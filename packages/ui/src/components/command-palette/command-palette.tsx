@@ -24,7 +24,6 @@ import { Dialog, DialogBody, DialogFooter, DialogPanel } from '../dialog'
 import { Icon } from '../icon'
 import { Input } from '../input'
 import type { CommandPaletteClose } from './command-palette-close'
-import { CommandPalettePreviewContext } from './context'
 import { useCommandPaletteState } from './use-command-palette-state'
 
 const messages = defineMessages({
@@ -214,9 +213,6 @@ export function CommandPalette({
 		attachList,
 		empty,
 		onKeyDown,
-		onPointerMove,
-		onPointerLeave,
-		previewStore,
 		virtualSources,
 	} = useCommandPaletteState({ open, query: queryProp, onQueryChange, onActiveChange })
 
@@ -303,13 +299,9 @@ export function CommandPalette({
 								role="listbox"
 								aria-label={placeholder}
 								data-slot="command-palette-list"
-								onPointerMove={onPointerMove}
-								onPointerLeave={onPointerLeave}
 							>
 								<VirtualItemSourceContext value={virtualSources}>
-									<CommandPalettePreviewContext value={previewStore}>
-										{children}
-									</CommandPalettePreviewContext>
+									{children}
 								</VirtualItemSourceContext>
 							</div>
 						</DialogBody>

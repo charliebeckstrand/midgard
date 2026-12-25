@@ -10,7 +10,6 @@ import {
 	followVirtualHighlight,
 	runRovingKey,
 	seedVirtualTopMatch,
-	setVirtualActive,
 	useA11yRoving,
 } from './use-a11y-roving'
 
@@ -67,8 +66,7 @@ export type VirtualHighlightOptions = {
  *
  * @returns `virtualSources`, the registry that a `VirtualOptions` registers its
  * source in; `onKeyDown`, the key handler of the input; and `anchorOnOpen`,
- * which an owner calls before an open that starts on the selection; and
- * `highlight`, which puts the highlight on a rendered option.
+ * which an owner calls before an open that starts on the selection.
  * @internal
  */
 export function useVirtualHighlight({
@@ -136,20 +134,6 @@ export function useVirtualHighlight({
 		},
 		[inputRef, rove, settle, sourceRef],
 	)
-
-	// The pointer sets the highlight as a key does, so the highlight is the reader's.
-	const highlight = useStableEvent((option: HTMLElement) => {
-		if (option.id === inputRef.current?.getAttribute('aria-activedescendant')) return
-
-		setVirtualActive([option], 0, inputRef, {
-			ariaSelected: manageAriaSelected,
-			container: listRef.current,
-		})
-
-		originRef.current = 'moved'
-
-		settle(sourceRef.current)
-	})
 
 	const anchorOnOpen = useCallback(() => {
 		anchorsRef.current = true
@@ -227,5 +211,5 @@ export function useVirtualHighlight({
 		return () => observer.disconnect()
 	}, [open, list, follow, sourceRef])
 
-	return { virtualSources, onKeyDown, anchorOnOpen, highlight }
+	return { virtualSources, onKeyDown, anchorOnOpen }
 }

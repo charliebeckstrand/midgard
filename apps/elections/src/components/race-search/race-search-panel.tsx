@@ -10,17 +10,16 @@ import {
 	CommandPaletteText,
 	useCommandPaletteDeferredQuery,
 } from 'ui/command-palette'
-import { Stack } from 'ui/structure/stack'
 import { Swatch } from 'ui/swatch'
-import { Text } from 'ui/text'
 import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
-import { delegation } from '../../utilities/race-math'
+import { leaders, marginLabel } from '../../utilities/race-math'
 import type { ElectionRaces, LinkGroup, SearchGroup, SearchRow } from '../../utilities/race-search'
 import { electionsSearchGroups, searchGroups } from '../../utilities/race-search'
-import type { OfficeRaces } from '../../utilities/results'
+import type { RaceEntry } from '../../utilities/results'
 import { useElectionRaces } from '../election-drawer/context'
-import { DelegationSummary, RaceSummary } from '../race-summary'
+import { HeadToHead } from '../race-card'
+import { CallDot } from '../race-summary'
 import { useRaceSearch } from './context'
 
 /**
@@ -38,7 +37,40 @@ function GroupHeading({ group }: { group: LinkGroup | SearchGroup }) {
 	)
 }
 
-/** The content of a row: the color of the leader of a race, the name, and the description. */
+/**
+ * The result of a race at the end of its row: the head-to-head bar of its two
+ * leaders, then the lead, such as `D+18.1`. The leads of a list align, so a
+ * reader compares the races down the column. A race that is not called has the
+ * amber dot. A narrow screen shows no bar, so the names keep their space. A race
+ * with no votes shows nothing.
+ */
+function RowResult({ race }: { race: RaceEntry }) {
+	const { leader, runnerUp } = leaders(race.candidates)
+
+	if (leader === undefined || leader.votes === 0) return null
+
+	return (
+		<span className="flex shrink-0 items-center gap-3">
+			{race.called ? null : <CallDot called={false} />}
+
+			{runnerUp === undefined ? null : (
+				// The lead and the names of the row say what the bar shows.
+				<span aria-hidden="true" className="w-28 max-sm:hidden">
+					<HeadToHead leader={leader} runnerUp={runnerUp} />
+				</span>
+			)}
+
+			<span className="min-w-14 text-right text-sm font-medium tabular-nums">
+				{marginLabel(race.candidates)}
+			</span>
+		</span>
+	)
+}
+
+/**
+ * The content of a row: the color of the leader of a race, the name, the
+ * description, and the result of a race.
+ */
 function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
 	return (
 		<>
@@ -51,59 +83,9 @@ function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
 					<CommandPaletteDescription>{row.description}</CommandPaletteDescription>
 				)}
 			</CommandPaletteText>
+
+			{row.race === null ? null : <RowResult race={row.race} />}
 		</>
-	)
-}
-
-/** The most candidates of a race that its preview shows. */
-const PREVIEW_ROWS = 4
-
-/**
- * The preview of a row in a popover. A race shows its leading candidates. A
- * state shows each of its offices, as the cards of its overview do.
- */
-function RacePreview({ label, races }: { label: string; races: readonly OfficeRaces[] }) {
-	const [first] = races
-
-	const race = races.length === 1 && first?.entries.length === 1 ? first.entries[0] : undefined
-
-	return (
-		<Stack gap="lg">
-			<div>
-				<div className="text-base/6 font-semibold">{label}</div>
-
-				{race === undefined ? null : <Text tone="muted">{race.contest.label}</Text>}
-			</div>
-
-			{race === undefined ? (
-				races.map(({ contest, entries: [only, ...rest] }) =>
-					only === undefined ? null : (
-						<Stack key={contest.slug} gap="md">
-							<span className="font-medium">{contest.label}</span>
-
-							{contest.depth === 'district' ? (
-								<DelegationSummary
-									delegation={delegation([only, ...rest].map((entry) => entry.candidates))}
-								/>
-							) : (
-								<RaceSummary
-									candidates={only.candidates}
-									reporting={only.reporting}
-									called={only.called}
-								/>
-							)}
-						</Stack>
-					),
-				)
-			) : (
-				<RaceSummary
-					candidates={race.candidates}
-					reporting={race.reporting}
-					called={race.called}
-					rows={PREVIEW_ROWS}
-				/>
-			)}
-		</Stack>
 	)
 }
 
@@ -124,7 +106,6 @@ function SearchResults({ election }: { election: Election }) {
 			{group.rows.map((row) => (
 				<CommandPaletteItem
 					key={row.key}
-					preview={<RacePreview label={row.label} races={row.races} />}
 					onAction={() => {
 						pick()
 
@@ -183,13 +164,7 @@ function ElectionsResults({ elections }: { elections: readonly ElectionRaces[] }
 			<GroupHeading group={group} />
 
 			{group.rows.map((row) => (
-				<CommandPaletteItem
-					key={row.key}
-					href={row.href}
-					preview={
-						row.races.length === 0 ? undefined : <RacePreview label={row.label} races={row.races} />
-					}
-				>
+				<CommandPaletteItem key={row.key} href={row.href}>
 					<RowContent row={row} />
 				</CommandPaletteItem>
 			))}

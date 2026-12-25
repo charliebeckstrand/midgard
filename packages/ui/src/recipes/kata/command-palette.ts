@@ -62,12 +62,6 @@ export const k = defineKata(
 			// therefore has the same space above it.
 			group: [flex.col, 'gap-0.5', dan.space.panel.above],
 			title: ['p-2', size.xs, text.muted, 'font-medium'],
-			// The preview popover keeps a readable width. In a window with less space
-			// beside the panel, it covers the end of the rows.
-			previewSurface: 'min-w-72',
-			// The content of the preview popover: one width, so the popover keeps its
-			// place while the reader moves through the rows.
-			preview: ['w-80 max-w-full p-2', 'font-normal'],
 			// The no-results status after the body: a persistent `<output>`
 			// (role=status). It never hides, because a live region speaks only while it
 			// is in the accessibility tree. The palette writes its text on zero results.

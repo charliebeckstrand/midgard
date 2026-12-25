@@ -1,21 +1,17 @@
 'use client'
 
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
-import { use, useId, useState } from 'react'
+import { use, useId } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
-import { useKeyedValue } from '../../hooks/use-keyed-value'
 import { inertLinkProps } from '../../primitives/link/link-inert'
 import { usePanelState } from '../../primitives/panel/context'
 import type { PolymorphicProps } from '../../primitives/polymorphic'
 import { Polymorphic } from '../../primitives/polymorphic'
 import { OptionRowContext } from '../../primitives/virtual/context'
 import { k } from '../../recipes/kata/command-palette'
-import { hasContent } from '../../utilities/children'
-import { TooltipAnchor } from '../tooltip/tooltip-anchor'
-import { CommandPalettePreviewContext } from './context'
 
 type CommandPaletteItemBaseProps = {
 	/**
@@ -33,14 +29,6 @@ type CommandPaletteItemBaseProps = {
 	onAction?: () => void
 	/** Closes the palette after the action. @defaultValue true */
 	closeOnAction?: boolean
-	/**
-	 * Content that shows in a popover beside the item, such as the result of a
-	 * race. It opens when the pointer rests on the item, or when an arrow key moves
-	 * to it. It does not open while the reader types, or on a touch screen. The
-	 * popover takes no press and no focus, and a screen reader does not read it, so
-	 * give no information there that the item does not lead to.
-	 */
-	preview?: ReactNode
 }
 
 // Href discrimination comes from the shared PolymorphicProps. Rendered custom:
@@ -76,9 +64,7 @@ export function CommandPaletteItem(props: CommandPaletteItemProps) {
 	// Outside a row, an explicit `id` wins.
 	const id = row?.id ?? props.id ?? autoId
 
-	const { disabled, className, children, onAction, closeOnAction = true, preview } = props
-
-	const hasPreview = hasContent(preview)
+	const { disabled, className, children, onAction, closeOnAction = true } = props
 
 	const onClick = (props as { onClick?: (event: MouseEvent<HTMLElement>) => void }).onClick
 
@@ -133,7 +119,7 @@ export function CommandPaletteItem(props: CommandPaletteItemProps) {
 		return <span {...inertLinkProps({ ...forwardedProps(props), ...optionProps })}>{children}</span>
 	}
 
-	const option = (
+	return (
 		<Polymorphic
 			as="button"
 			{...(forwardedProps(props) as ComponentProps<'button'>)}
@@ -144,46 +130,6 @@ export function CommandPaletteItem(props: CommandPaletteItemProps) {
 		>
 			{children}
 		</Polymorphic>
-	)
-
-	return (
-		<>
-			{option}
-			{hasPreview && <ItemPreview id={id}>{preview}</ItemPreview>}
-		</>
-	)
-}
-
-/**
- * The preview of an item, in a tooltip panel beside its row. It reads here, and
- * not in the item, whether it shows, so a move of the highlight renders no item.
- * The panel mounts on the first show, so a list of items mounts no closed panel.
- *
- * @internal
- */
-function ItemPreview({ id, children }: { id: string; children: ReactNode }) {
-	const open = useKeyedValue(use(CommandPalettePreviewContext) ?? null, id, false)
-
-	const [reference, setReference] = useState<HTMLElement | null>(null)
-
-	if (open && reference === null) setReference(document.getElementById(id))
-
-	if (reference === null) return null
-
-	return (
-		<TooltipAnchor
-			open={open}
-			reference={reference}
-			placement="right-start"
-			// Clears the padding of the dialog panel, so the popover sits beside the panel.
-			offset={32}
-			sides="roomier"
-			surfaceClassName={k().previewSurface}
-		>
-			<div inert data-slot="command-palette-preview" className={k().preview}>
-				{children}
-			</div>
-		</TooltipAnchor>
 	)
 }
 
@@ -200,7 +146,6 @@ function forwardedProps<
 	children: _children,
 	onAction: _onAction,
 	closeOnAction: _closeOnAction,
-	preview: _preview,
 	onClick: _onClick,
 	onMouseDown: _onMouseDown,
 	...rest

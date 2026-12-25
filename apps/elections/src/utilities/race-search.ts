@@ -39,8 +39,8 @@ export type SearchRow = {
 	description: string
 	/** The color of the leader of a race, or `null` for a state. */
 	slot: PartySlot | null
-	/** The races that the preview of the row shows: each office of a state, or one race. */
-	races: readonly OfficeRaces[]
+	/** The race that the row shows the result of, or `null` for a state. */
+	race: RaceEntry | null
 	step: DrawerStep
 }
 
@@ -141,12 +141,7 @@ export function searchGroups(races: readonly OfficeRaces[], query: string): Sear
 		label: state.name,
 		description: offices.join(', '),
 		slot: null,
-		races: races
-			.map(({ contest, entries }) => ({
-				contest,
-				entries: entries.filter((entry) => entry.state.key === state.key),
-			}))
-			.filter(({ entries }) => entries.length > 0),
+		race: null,
 		step: { region: state, office: null, district: null, view: 'overview', county: null },
 	}))
 
@@ -165,7 +160,7 @@ export function searchGroups(races: readonly OfficeRaces[], query: string): Sear
 			label: entryName(entry),
 			description: raceDescription(entry, query),
 			slot: entry.candidates[0]?.slot ?? null,
-			races: [{ contest, entries: [entry] }],
+			race: entry,
 			step: entryStep(entry),
 		}))
 
@@ -212,7 +207,7 @@ export function electionsSearchGroups(
 			label: electionName(election),
 			description: election.countryName,
 			slot: null,
-			races: [],
+			race: null,
 			href: electionPath(election),
 		}))
 

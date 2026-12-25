@@ -3,7 +3,6 @@
 import type { Placement } from '@floating-ui/react'
 import { useInteractions } from '@floating-ui/react'
 import { useMemo } from 'react'
-import type { FloatingSides } from '../../primitives/floating/floating-middleware'
 import { useFloatingPanel } from '../../primitives/floating/use-floating-panel'
 import type { TooltipContextValue } from './context'
 
@@ -30,12 +29,6 @@ export type TooltipAnchorOptions = {
 	 *   package.
 	 */
 	offset?: number
-	/**
-	 * How the panel selects its side. With `'roomier'`, it stays on the axis of
-	 * its placement, so it covers no sibling above or below the anchor.
-	 * @defaultValue 'flip'
-	 */
-	sides?: FloatingSides
 }
 
 /**
@@ -76,14 +69,12 @@ export function useTooltipAnchor({
 	reference,
 	placement = 'top',
 	offset = 8,
-	sides,
 }: TooltipAnchorOptions): TooltipContextValue {
 	const { refs, floatingStyles, getReference } = useFloatingPanel({
 		placement,
 		// Nothing to anchor to is nothing to show, whatever the caller passed.
 		open: open && reference !== null,
 		offset,
-		sides,
 		reference,
 	})
 
