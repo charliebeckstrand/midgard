@@ -1,11 +1,9 @@
 'use client'
 
-import { Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'ui/button'
 import { Dialog, DialogPanel, DialogTrigger } from 'ui/dialog'
 import { Field, Label } from 'ui/fieldset'
-import { Icon } from 'ui/icon'
 import { Input } from 'ui/input'
 import type { Passkey } from './account-api'
 import { useRenamePasskey } from './account-queries'
@@ -26,7 +24,7 @@ export function RenamePasskey({ passkey, label }: RenamePasskeyProps) {
 		<Dialog open={open} onOpenChange={setOpen}>
 			<DialogTrigger>
 				<Button variant="plain" color="blue" size="sm" aria-label={`Rename ${label}`}>
-					<Icon icon={<Pencil />} />
+					Rename
 				</Button>
 			</DialogTrigger>
 

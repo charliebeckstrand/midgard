@@ -60,7 +60,11 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 							<ListItem
 								prefix={<Icon icon={<KeyRound />} />}
 								suffix={
-									<>
+									<Flex
+										direction={{ initial: 'col', sm: 'row' }}
+										gap="xs"
+										className="density-set-[0.5,0.75,1,1.25,1.5]/[--touch-target-gap-y]"
+									>
 										<RenamePasskey passkey={passkey} label={label} />
 										<Button
 											variant="plain"
@@ -80,7 +84,7 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 										>
 											Remove
 										</Button>
-									</>
+									</Flex>
 								}
 							>
 								<ListLabel>{label}</ListLabel>

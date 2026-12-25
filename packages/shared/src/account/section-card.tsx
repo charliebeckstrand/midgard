@@ -20,19 +20,25 @@ export type SectionCardProps = {
  * @remarks
  * The title is a second-level heading, under the title of the page. It is larger
  * than the headings of the parts of a card.
+ * The title and the description share a column beside the action, so the
+ * description wraps before the action at each width.
  * Static: renders in React Server Components and in client pages.
  */
 export function SectionCard({ title, description, action, children }: SectionCardProps) {
 	return (
 		<Card>
 			<CardHeader>
-				<Flex align="center" justify="between" gap="md">
-					<CardTitle level={2} size="xl">
-						{title}
-					</CardTitle>
+				<Flex align="baseline" justify="between" gap="md">
+					<div className="min-w-0">
+						<CardTitle level={2} size="xl">
+							{title}
+						</CardTitle>
+						{description && (
+							<CardDescription className="text-pretty">{description}</CardDescription>
+						)}
+					</div>
 					{action}
 				</Flex>
-				{description && <CardDescription>{description}</CardDescription>}
 			</CardHeader>
 			{children}
 		</Card>
