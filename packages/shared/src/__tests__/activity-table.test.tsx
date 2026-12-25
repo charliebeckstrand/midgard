@@ -57,6 +57,16 @@ describe('ActivityTable', () => {
 		expect(screen.getByRole('cell', { name: 'Created new recovery codes' })).toBeInTheDocument()
 	})
 
+	it('shows the time in the format of the page, with no format from the app', () => {
+		const [event] = makeActivity(1)
+
+		const time = new Date(2026, 9, 6, 12, 40).toISOString()
+
+		render(<ActivityTable activity={[{ ...event, created_at: time } as Activity]} />)
+
+		expect(screen.getByRole('cell', { name: /^Oct 6, 2026, 12:40\sPM$/ })).toBeInTheDocument()
+	})
+
 	it.each(['Activity', 'IP address', 'Time'])('sorts by the %s column', (name) => {
 		render(<ActivityTable activity={makeActivity(3)} />)
 

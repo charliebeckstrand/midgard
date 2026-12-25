@@ -50,6 +50,16 @@ describe('AccountClient', () => {
 		expect(screen.queryByText(/signs you in with your device/)).not.toBeInTheDocument()
 	})
 
+	it('shows when a passkey was added in the format of the page, with no format from the app', () => {
+		renderAccount([
+			{ id: '1', created_at: new Date(2026, 9, 6, 12, 40).toISOString() },
+		] as Passkey[])
+
+		expect(screen.getByRole('list', { name: 'Passkeys' })).toHaveTextContent(
+			/Added Oct 6, 2026, 12:40\sPM/,
+		)
+	})
+
 	it('explains a passkey while the user has none', () => {
 		renderAccount([])
 
