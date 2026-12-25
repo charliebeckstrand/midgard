@@ -76,14 +76,14 @@ describe('the row of a race in the search', () => {
 		expect(row.innerHTML).toContain('Not called')
 	})
 
-	it('shows no result for a race with no votes and no call', () => {
+	it.each([false, true])('shows no result for a race with no votes, called: %s', (called) => {
 		const row = raceRow({
-			called: false,
+			called,
 			candidates: [leader, runnerUp].map((candidate) => ({
 				...candidate,
 				votes: 0,
 				percent: 0,
-				winner: false,
+				winner: called && candidate === runnerUp,
 			})),
 		})
 

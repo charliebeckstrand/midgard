@@ -43,15 +43,18 @@ function GroupHeading({ group }: { group: LinkGroup | SearchGroup }) {
  * leaders, then the lead, such as `D+18.1`. The leads of a list align, so a
  * reader compares the races down the column. A race that is not called has the
  * amber dot. A narrow screen shows no bar, so the names keep their space. A race
- * with no votes and no call shows nothing.
+ * of two or more candidates with no votes shows nothing.
  */
 function RowResult({ race }: { race: RaceEntry }) {
 	const { leader, runnerUp } = leaders(race.candidates)
 
-	if (leader === undefined || (leader.votes === 0 && !race.called)) return null
+	if (leader === undefined) return null
+
+	// With no votes, the first of two candidates leads nothing.
+	if (runnerUp !== undefined && leader.votes === 0) return null
 
 	return (
-		<Flex gap="md" className="shrink-0">
+		<Flex as="span" gap="md" className="shrink-0">
 			{race.called ? null : <CallDot called={false} />}
 
 			{runnerUp === undefined ? null : (

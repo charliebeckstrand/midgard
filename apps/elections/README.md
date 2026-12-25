@@ -118,7 +118,7 @@ When it hides some, its heading gives the count of all its matches, such as "Hou
 The row of a race names its two leaders.
 At its end, the row shows the lead, such as `D+18.1`, after a head-to-head bar of the two leaders.
 A narrow screen shows the lead with no bar.
-A race that is not called has an amber dot before its result, and a race with no votes and no call shows no result.
+A race that is not called has an amber dot before its result, and a race of two or more candidates with no votes shows no result.
 When the query finds a candidate that the row does not show, the row names that candidate after the leaders, so that each row shows why it matches.
 An empty query shows no rows, so the search of an election opens on the search field alone.
 
