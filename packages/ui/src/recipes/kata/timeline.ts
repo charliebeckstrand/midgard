@@ -223,8 +223,8 @@ export type TimelineVariants = {
 	orientation?: VariantProps<typeof k>['orientation']
 	/**
 	 * The style of the markers. A dot takes the `solid` or the `outline` fill of
-	 * {@link Swatch}. The disc of an icon takes the color of the line, or an
-	 * outline. `plain` shows an icon with no disc, and a dot stays `solid`. The
+	 * {@link Swatch}. The disc of an icon takes a fill in the color of the
+	 * row, or an outline. `plain` shows an icon with no disc, and a dot stays `solid`. The
 	 * root takes no class for it.
 	 * @defaultValue 'solid'
 	 */
