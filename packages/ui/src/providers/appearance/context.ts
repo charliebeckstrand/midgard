@@ -26,11 +26,10 @@ export type AppearanceContextValue = {
 }
 
 /**
- * The focus ring of the app, from the `<AppearanceProvider>` that encloses the
- * reader: the look of the choice `'default'` and the options of the Focus
- * picker. The choices are in a store, not in the context, so
- * {@link useAppearance} reads each one itself. `useFocusScope` throws outside an
- * `<AppearanceProvider>`.
+ * The focus ring of the app, from the nearest `<AppearanceProvider>`. It holds
+ * the look of the choice `'default'` and the options of the Focus picker. The
+ * choices are in a store, not in the context, so {@link useAppearance} reads
+ * each one itself. `useFocusScope` throws outside an `<AppearanceProvider>`.
  *
  * @internal
  */

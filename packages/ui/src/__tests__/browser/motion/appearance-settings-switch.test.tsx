@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import {
-	AppearanceProvider,
-	AppearanceSettings,
-	AppearanceSidebarField,
-} from '../../../providers/appearance'
+import { Field, Label } from '../../../components/fieldset'
+import { Input } from '../../../components/input'
+import { AppearanceProvider, AppearanceSettings } from '../../../providers/appearance'
 import { getSlot, present, renderUI, screen, waitFor } from '../../helpers'
 import { sampleUntil } from '../helpers/sample'
 import { budget } from '../helpers/wall-clock'
@@ -14,17 +12,28 @@ import { budget } from '../helpers/wall-clock'
  * mock `motion/react`, and the mock moves nothing.
  */
 describe('AppearanceSettings tab switch (real Motion)', () => {
+	/** The tab of an app, with one field, so it is shorter than the tab of the pickers. */
+	const game = {
+		label: 'Game',
+		children: (
+			<Field>
+				<Label>Name</Label>
+				<Input />
+			</Field>
+		),
+	}
+
 	/** Opens the dialog, and gives its parts once the first panel shows. */
 	async function openSettings() {
 		renderUI(
 			<AppearanceProvider>
-				<AppearanceSettings tabs={[{ label: 'Sidebar', children: <AppearanceSidebarField /> }]} />
+				<AppearanceSettings tabs={[game]} />
 			</AppearanceProvider>,
 		)
 
 		await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
 
-		const tab = await screen.findByRole('tab', { name: 'Sidebar' })
+		const tab = await screen.findByRole('tab', { name: 'Game' })
 
 		const box = getSlot(document, 'tab-contents')
 

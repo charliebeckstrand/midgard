@@ -87,7 +87,7 @@ describe('settings of an admin', () => {
 		expect(within(dialog).getByRole('tab', { name: 'Sidebar' })).toBeInTheDocument()
 	})
 
-	it('has no "Sidebar" tab in the drawer', async () => {
+	it('has no tabs in the drawer', async () => {
 		renderChrome()
 
 		fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }))
@@ -98,9 +98,9 @@ describe('settings of an admin', () => {
 
 		const dialog = await screen.findByRole('dialog', { name: 'Settings' })
 
-		expect(within(dialog).getByRole('tab', { name: 'UI' })).toBeInTheDocument()
+		expect(await within(dialog).findByRole('combobox', { name: 'Focus' })).toBeInTheDocument()
 
-		expect(within(dialog).queryByRole('tab', { name: 'Sidebar' })).not.toBeInTheDocument()
+		expect(within(dialog).queryByRole('tab')).not.toBeInTheDocument()
 	})
 })
 

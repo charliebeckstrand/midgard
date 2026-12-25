@@ -1187,8 +1187,8 @@ describe('AppearanceProvider at hydration', () => {
 
 		expect(renders).toEqual(['system solid', 'reduced glass'])
 
-		// The contexts of the provider carry stores, so a choice after hydration
-		// does not render a part that reads no choice.
+		// The choices of the reader are in stores, so a choice after hydration does
+		// not render a part that reads no choice.
 		expect(still).toEqual(['still'])
 
 		expect(onRecoverableError).not.toHaveBeenCalled()

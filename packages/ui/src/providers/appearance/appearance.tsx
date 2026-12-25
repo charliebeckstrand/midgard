@@ -147,8 +147,8 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * ring of an action or of the close button of a solid Alert or a toast takes the
  * text color of the fill, with each choice.
  *
- * @remarks The contexts of the provider carry stores, not values
- * ({@link useAppearance}). The server render and the hydration render read
+ * @remarks The choices of the reader are in stores, not in the values of the
+ * contexts ({@link useAppearance}). The server render and the hydration render read
  * the defaults (`'system'`, `'snug'`, `'system'`, `'locked'`, and `'solid'`),
  * and the stored choices apply in the render after hydration. Thus a reader
  * can put a choice in the markup, and a change of a choice renders only its
