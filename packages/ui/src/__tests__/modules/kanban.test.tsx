@@ -1763,6 +1763,37 @@ describe('KanbanColumnHandle', () => {
 		expect(order(container)).toEqual(['doing', 'todo', 'done'])
 	})
 
+	it('opens no menu while its column is lifted', () => {
+		const { container } = renderUI(<FullBoard onColumnReorder={vi.fn()} />)
+
+		liftColumn(container, 'todo')
+
+		fireEvent.click(getColumnHandle(container, 'todo'))
+
+		expect(screen.queryByRole('menuitem')).toBeNull()
+	})
+
+	it('runs a consumer onKeyDown before the lift, which can prevent it', () => {
+		const { container } = renderUI(
+			<Kanban
+				columns={threeColumns}
+				getKey={(item: Item) => item.id}
+				onColumnReorder={() => {}}
+				aria-label="Board"
+			>
+				<KanbanColumn value="todo" aria-label="Todo">
+					<KanbanColumnHeader>
+						<KanbanColumnHandle onKeyDown={(event) => event.preventDefault()} />
+					</KanbanColumnHeader>
+				</KanbanColumn>
+			</Kanban>,
+		)
+
+		liftColumn(container, 'todo')
+
+		expect(getColumn(container, 'todo')).not.toHaveAttribute('data-lifted')
+	})
+
 	it('ends the lift when the app leaves one column, which has no handle', () => {
 		function Shrinking({ count }: { count: number }) {
 			return (
