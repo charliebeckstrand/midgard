@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { AppearanceProvider, AppearanceSettings } from '../../../providers/appearance'
+import {
+	AppearanceProvider,
+	AppearanceSettings,
+	AppearanceSidebarField,
+} from '../../../providers/appearance'
 import { getSlot, present, renderUI, screen, waitFor } from '../../helpers'
 import { sampleUntil } from '../helpers/sample'
 import { budget } from '../helpers/wall-clock'
@@ -14,13 +18,13 @@ describe('AppearanceSettings tab switch (real Motion)', () => {
 	async function openSettings() {
 		renderUI(
 			<AppearanceProvider>
-				<AppearanceSettings />
+				<AppearanceSettings tabs={[{ label: 'Sidebar', children: <AppearanceSidebarField /> }]} />
 			</AppearanceProvider>,
 		)
 
 		await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
 
-		const tab = await screen.findByRole('tab', { name: 'Mark' })
+		const tab = await screen.findByRole('tab', { name: 'Sidebar' })
 
 		const box = getSlot(document, 'tab-contents')
 

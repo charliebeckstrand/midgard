@@ -1,22 +1,8 @@
 import type { StoredChoice } from '../../utilities/stored-choice.ts'
 import type { DensityLevel } from '../density/context.ts'
 import { densityLevels } from '../density/context.ts'
-import type {
-	FocusMode,
-	MarkMotionMode,
-	MotionMode,
-	SidebarMode,
-	SurfaceMode,
-	ThemeMode,
-} from './modes.ts'
-import {
-	focusModes,
-	markMotionModes,
-	motionModes,
-	sidebarModes,
-	surfaceModes,
-	themeModes,
-} from './modes.ts'
+import type { FocusMode, MotionMode, SidebarMode, SurfaceMode, ThemeMode } from './modes.ts'
+import { focusModes, motionModes, sidebarModes, surfaceModes, themeModes } from './modes.ts'
 
 /**
  * The theme choice. With no stored choice, it follows the OS.
@@ -49,18 +35,6 @@ export const MOTION: StoredChoice<MotionMode> = {
 	key: 'motion',
 	values: motionModes.map((option) => option.value),
 	fallback: 'system',
-}
-
-/**
- * The Mark motion choice. With no stored choice, the mode is `'default'`
- * ({@link MarkMotionMode}).
- *
- * @internal
- */
-export const MARK_MOTION: StoredChoice<MarkMotionMode> = {
-	key: 'markMotion',
-	values: markMotionModes.map((option) => option.value),
-	fallback: 'default',
 }
 
 /**
