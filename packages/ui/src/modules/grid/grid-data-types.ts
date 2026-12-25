@@ -74,7 +74,7 @@ import type {
  * fill the viewport, the grid loads batch after batch until they fill it or
  * `hasMore` is `false`. A search with few or no matches thus loads the whole
  * set, with no scroll. For a large server set, search and filter on the server
- * (`manual`), or set `hasMore` to `false` while a client search is active.
+ * (`manual: true`), or set `hasMore` to `false` while a client search is active.
  *
  * Seed the first page as `rows`. An empty `rows` shows the `empty` slot, or the
  * `error` of a failed first load, rather than auto-fetching. Use
@@ -180,10 +180,11 @@ export type GridSortOptions = {
 	onValueChange?: (sort: GridSortState[]) => void
 	/**
 	 * Server-side (manual) sorting: the consumer sorts `rows` and the grid leaves
-	 * their order untouched. When omitted, the grid sorts client-side by each
+	 * their order untouched. In client mode, the grid sorts by each
 	 * sortable column's value. That value is its {@link GridColumn.value}
 	 * accessor, or the row field named by the column id when none is given.
-	 * @defaultValue false
+	 * @defaultValue `true` with server pages or infinite scroll, because the grid does not hold each
+	 * row, else `false`.
 	 */
 	manual?: boolean
 	/**

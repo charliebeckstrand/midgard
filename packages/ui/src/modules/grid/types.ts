@@ -93,7 +93,7 @@ export type GridColumn<T> = {
 	 * column does not show it.
 	 */
 	suffix?: ReactNode
-	/** Lets the user sort this data column. Set `false` to opt a column out; sorting flows through the grid's `sort` binding. @defaultValue true */
+	/** Lets the user sort this data column. Set `false` to opt a column out; sorting flows through the grid's `sort` binding. @defaultValue `true`, or `false` in a grid with server pages or infinite scroll whose `sort` has no `onValueChange` and no `manual`. */
 	sortable?: boolean
 	/**
 	 * Client-side comparator for this column, overriding the smart default (which
@@ -513,7 +513,8 @@ export type GridSearchOptions = {
 	 * and the column filters ({@link GridColumnFiltersOptions.manual}), so set both the
 	 * same. If they disagree the grid runs manual for both (a dev warning fires)
 	 * and the client-side surface won't filter.
-	 * @defaultValue false
+	 * @defaultValue `true` with server pages, except in `'highlight'` mode, else `false`. With server
+	 * pages, a filter search with no `onValueChange` and no `manual` shows no search box.
 	 */
 	manual?: boolean
 	/**
@@ -575,7 +576,8 @@ export type GridColumnFiltersOptions = {
 	 * they disagree the grid runs manual for both (a dev warning fires) and the
 	 * client-side surface won't filter. With no filterable column, this flag has
 	 * no effect, and the search keeps its own mode.
-	 * @defaultValue false
+	 * @defaultValue `true` with server pages, else `false`. With server pages and no
+	 * `onValueChange` or `manual`, no column shows a filter.
 	 */
 	manual?: boolean
 	/**

@@ -4,6 +4,7 @@ import { memo, useMemo } from 'react'
 import { useMediaQuery } from '../../hooks/use-media-query'
 import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { resolveOption } from '../../utilities/resolve-option'
+import { resolveHeldRows, resolvePartialSet } from './engine/grid-data/partial-set'
 import { GridData } from './grid-data'
 import type { GridDataProps } from './grid-data-types'
 import type { GridPaginationOptions } from './types'
@@ -102,7 +103,16 @@ const DEFAULT_PAGINATION: GridPaginationOptions = {}
  * columns and rows. An embedded grid then rests when its data is unchanged.
  * @typeParam T - Shape of a single row.
  */
-function GridImpl<T>({ pagination, infiniteScroll, maxHeight, ...props }: GridProps<T>) {
+function GridImpl<T>({
+	pagination,
+	infiniteScroll,
+	maxHeight,
+	columns,
+	sort,
+	search,
+	columnFilters,
+	...props
+}: GridProps<T>) {
 	// Infinite scroll needs a scroll region, so it fills the box unless
 	// `maxHeight` gives a cap.
 	const cap = maxHeight ?? (infiniteScroll ? 'fill' : undefined)
@@ -115,6 +125,13 @@ function GridImpl<T>({ pagination, infiniteScroll, maxHeight, ...props }: GridPr
 	const resolved = useMemo(
 		() => resolveOption(pagination ?? fillPages, DEFAULT_PAGINATION) ?? undefined,
 		[pagination, fillPages],
+	)
+
+	const held = resolveHeldRows(resolved, infiniteScroll)
+
+	const transforms = useMemo(
+		() => resolvePartialSet(held, { columns, sort, search, columnFilters }),
+		[held, columns, sort, search, columnFilters],
 	)
 
 	const printing = useMediaQuery('print')
@@ -130,6 +147,7 @@ function GridImpl<T>({ pagination, infiniteScroll, maxHeight, ...props }: GridPr
 	return (
 		<GridData<T>
 			{...props}
+			{...transforms}
 			infiniteScroll={infiniteScroll}
 			windowed={windowed}
 			maxHeight={cap}
