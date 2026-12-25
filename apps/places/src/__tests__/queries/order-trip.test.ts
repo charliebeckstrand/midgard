@@ -42,7 +42,7 @@ function setup() {
 
 	const isStale = () => client.getQueryState(placesKeys.trips)?.isInvalidated
 
-	return { move, order, isStale }
+	return { client, move, order, isStale }
 }
 
 describe('orderTripMutation', () => {
@@ -101,6 +101,9 @@ describe('orderTripMutation', () => {
 
 		await vi.waitFor(() => expect(order('lisbon')).toEqual(['c', 'b', 'a']))
 
+		// The requests run one at a time, so Mimir stores the last move last.
+		expect(orderTrip).toHaveBeenCalledTimes(1)
+
 		first.resolve({ ...lisbon, visitOrder: ['b', 'a', 'c'] })
 
 		await moves[0]
@@ -123,13 +126,15 @@ describe('orderTripMutation', () => {
 	it('puts back the order of one trip while a move of another is in flight', async () => {
 		const first = pending()
 
-		vi.mocked(orderTrip).mockReturnValueOnce(first.promise).mockReturnValueOnce(pending().promise)
+		const second = pending()
+
+		vi.mocked(orderTrip).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
 
 		const { move, order, isStale } = setup()
 
 		const done = move('lisbon', ['b', 'a', 'c'])
 
-		void move('porto', ['y', 'x'])
+		const other = move('porto', ['y', 'x'])
 
 		await vi.waitFor(() => expect(order('porto')).toEqual(['y', 'x']))
 
@@ -143,5 +148,37 @@ describe('orderTripMutation', () => {
 
 		// A read of the trips now would put back the old order of the other trip.
 		expect(isStale()).toBe(false)
+
+		second.resolve({ ...porto, visitOrder: ['y', 'x'] })
+
+		await other
+
+		expect(isStale()).toBe(true)
+	})
+
+	it('drops a read of the trips that is in flight at the move', async () => {
+		vi.mocked(orderTrip).mockReturnValue(pending().promise)
+
+		const { client, move, order } = setup()
+
+		let answer!: (trips: Trip[]) => void
+
+		const read = client.fetchQuery({
+			queryKey: placesKeys.trips,
+			queryFn: () =>
+				new Promise<Trip[]>((done) => {
+					answer = done
+				}),
+		})
+
+		void move('lisbon', ['b', 'a', 'c'])
+
+		await vi.waitFor(() => expect(order('lisbon')).toEqual(['b', 'a', 'c']))
+
+		answer([lisbon, porto])
+
+		await read.catch(() => undefined)
+
+		expect(order('lisbon')).toEqual(['b', 'a', 'c'])
 	})
 })

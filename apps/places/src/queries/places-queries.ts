@@ -142,13 +142,14 @@ function orderCached(client: QueryClient, id: string, visitOrder: string[] | und
  * their requests run one at a time, in the order of the moves. Only the answer
  * to the last move of a trip in flight changes the cache, because each request
  * carries the full order. A failure of that move puts back the order from before
- * it. An earlier move can have failed too, so the trips are then read again,
- * unless a move of another trip is in flight: the read would hide that move.
+ * it.
+ *
+ * That order can be one that an earlier failed move left there. Thus the last
+ * move of all reads the trips again, and no sooner, because the read would hide
+ * a move in flight. An answer equal to the cache renders nothing.
  */
 export function orderTripMutation(client: QueryClient) {
 	// The mutation that asks is still in flight, so 1 is that move alone.
-	const isOnlyMove = () => client.isMutating({ mutationKey: placesKeys.tripOrder }) === 1
-
 	const isLastMove = (id: string) =>
 		client.isMutating({
 			mutationKey: placesKeys.tripOrder,
@@ -175,11 +176,14 @@ export function orderTripMutation(client: QueryClient) {
 			if (context === undefined || !isLastMove(id)) return
 
 			orderCached(client, id, context.before)
-
-			if (isOnlyMove()) void client.invalidateQueries({ queryKey: placesKeys.trips })
 		},
 		onSuccess: (trip) => {
 			if (isLastMove(trip.id)) orderCached(client, trip.id, trip.visitOrder)
+		},
+		onSettled: () => {
+			if (client.isMutating({ mutationKey: placesKeys.tripOrder }) === 1) {
+				void client.invalidateQueries({ queryKey: placesKeys.trips })
+			}
 		},
 	})
 }
