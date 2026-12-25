@@ -593,8 +593,8 @@ export function scatterPointText(
 /**
  * One series' readout cells, per unique x: each point's {@link scatterPointText},
  * after the name of the point where it has one. The points at one x share a
- * cell, so each name stays with its own value. Duplicates at an x are joined, and an em-dash stands where the series has no
- * point there.
+ * cell, so each name stays with its own value. An em-dash stands where the
+ * series has no point there.
  *
  * @internal
  */
