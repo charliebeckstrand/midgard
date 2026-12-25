@@ -120,6 +120,7 @@ At its end, the row shows the lead, such as `D+18.1`, after a head-to-head bar o
 A narrow screen shows the lead with no bar.
 A race that is not called has an amber dot before its result.
 A race of two or more candidates with no votes shows no result.
+The color of a row is the party of the winner, or of the leader while the race is not called.
 When the query finds a candidate that the row does not show, the row names that candidate after the leaders, so that each row shows why it matches.
 An empty query shows no rows, so the search of an election opens on the search field alone.
 
@@ -180,6 +181,10 @@ The Democratic party is blue and the Republican party is red.
 A choice with no party, a nonpartisan race, and a write-in are zinc.
 Each other party is amber.
 The margin of a race is the lead of the leader over the runner-up, of any party.
+A candidate with no votes does not lead.
+Thus a race with no votes has no margin, and it is not a closest race.
+The page of an office in a state still lists it, after the closest races.
+It has no color on a map until its call.
 
 A map shows the winner of each region.
 A race that is not called shows a soft tone of the color of the leader.

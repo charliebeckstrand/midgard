@@ -14,6 +14,16 @@ export function leaders(candidates: readonly Candidate[]): {
 	return { leader: candidates[0], runnerUp: candidates[1] }
 }
 
+/**
+ * The candidate that leads the count, or `undefined` before a vote is in: a
+ * candidate with no votes does not lead, although it is first in the list.
+ */
+export function voteLeader(candidates: readonly Candidate[]): Candidate | undefined {
+	const [first] = candidates
+
+	return first === undefined || first.votes === 0 ? undefined : first
+}
+
 /** Whether civicAPI called the race. A race with no winner is not called. */
 export function isCalled(candidates: readonly Candidate[]): boolean {
 	return candidates.some((candidate) => candidate.winner)
@@ -38,11 +48,13 @@ export function isCounting(
 }
 
 /**
- * The lead of the leader over the runner-up, in points, or `null` for a race
- * with one candidate, which is unopposed.
+ * The lead of the leader over the runner-up, in points. It is `null` for a race
+ * with no votes, and for a race with one candidate, which is unopposed.
  */
 export function lead(candidates: readonly Candidate[]): number | null {
-	const { leader, runnerUp } = leaders(candidates)
+	const leader = voteLeader(candidates)
+
+	const { runnerUp } = leaders(candidates)
 
 	if (leader === undefined || runnerUp === undefined) return null
 
@@ -56,14 +68,17 @@ function partyLetter(party: string): string {
 
 /**
  * The lead as text, such as `D+12.4`, with the letter of the leading party. An
- * unopposed race reads `Unopposed`.
+ * unopposed race reads `Unopposed`, and a race of two or more candidates with
+ * no votes gives `null`.
  */
-export function marginLabel(candidates: readonly Candidate[]): string {
+export function marginLabel(candidates: readonly Candidate[]): string | null {
+	const { leader, runnerUp } = leaders(candidates)
+
+	if (runnerUp === undefined) return 'Unopposed'
+
 	const points = lead(candidates)
 
-	const leader = candidates[0]
-
-	if (points === null || leader === undefined) return 'Unopposed'
+	if (points === null || leader === undefined) return null
 
 	return `${partyLetter(leader.party)}+${points.toFixed(1)}`
 }
@@ -75,7 +90,7 @@ type PartyCount = { party: string; slot: PartySlot; seats: number }
 export type Delegation = {
 	/** The seats won by each party, most seats first. */
 	parties: PartyCount[]
-	/** The seats not called that each party leads, most seats first. */
+	/** The seats not called that each party leads (`voteLeader`), most seats first. */
 	leads: PartyCount[]
 	called: number
 	total: number
@@ -106,7 +121,7 @@ export function delegation(districts: readonly (readonly Candidate[])[]): Delega
 	for (const candidates of districts) {
 		const winner = candidates.find((candidate) => candidate.winner)
 
-		const [leader] = candidates
+		const leader = voteLeader(candidates)
 
 		if (winner !== undefined) addSeat(won, winner)
 		else if (leader !== undefined) addSeat(led, leader)

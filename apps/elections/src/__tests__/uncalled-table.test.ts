@@ -6,7 +6,7 @@ import { UncalledTable } from '../components/uncalled-table'
 import { UncalledGrid } from '../components/uncalled-table/uncalled-grid'
 import { ELECTIONS, findContest } from '../elections/registry'
 import { readNationalRace } from '../server/civic-race'
-import { readEntries } from '../utilities/results'
+import { entryName, readEntries } from '../utilities/results'
 import senate from './fixtures/senate.json'
 
 vi.mock('next/navigation', () => ({
@@ -51,5 +51,71 @@ describe('UncalledTable', () => {
 
 		// The rows of a phone have no header, so a menu sorts them.
 		expect(container.querySelector('[data-slot="grid-phone-menu"]')).toHaveTextContent('Sort')
+	})
+
+	it('shows no leader and no lead for a race with no votes', () => {
+		const contest = election && findContest(election, 'senate')
+
+		if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
+
+		const [race] = readEntries(contest, readNationalRace(87528, senate))
+
+		const leader = race?.candidates[0]
+
+		if (race === undefined || leader === undefined) throw new Error('The fixture has no race.')
+
+		const candidates = race.candidates.map((candidate) => ({ ...candidate, votes: 0, percent: 0 }))
+
+		const { container } = render(
+			h(UncalledGrid, {
+				entries: [{ ...race, called: false, reporting: 0, lead: null, candidates }],
+				sort: [],
+				onSortChange: () => {},
+				onPick: () => {},
+			}),
+		)
+
+		expect(container).toHaveTextContent(race.state.name)
+
+		expect(container).not.toHaveTextContent('+')
+
+		expect(container).not.toHaveTextContent(leader.name)
+	})
+
+	it.each([
+		{ column: 'leader', direction: 'asc' },
+		{ column: 'lead', direction: 'asc' },
+		{ column: 'lead', direction: 'desc' },
+	] as const)('sorts a race with no votes last by $column, $direction', (sort) => {
+		const contest = election && findContest(election, 'senate')
+
+		if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
+
+		const [race, other] = readEntries(contest, readNationalRace(87528, senate))
+
+		const [first] = race?.candidates ?? []
+
+		if (race === undefined || other === undefined || first === undefined) {
+			throw new Error('The fixture has no two races.')
+		}
+
+		const counted = { ...race, lead: 5, candidates: [{ ...first, name: 'Zoe', votes: 1 }] }
+
+		const empty = { ...other, lead: null, candidates: [{ ...first, name: 'Ann', votes: 0 }] }
+
+		const { container } = render(
+			h(UncalledGrid, {
+				entries: [empty, counted],
+				sort: [sort],
+				onSortChange: () => {},
+				onPick: () => {},
+			}),
+		)
+
+		const text = container.textContent ?? ''
+
+		expect(text.indexOf(entryName(counted))).toBeGreaterThan(-1)
+
+		expect(text.indexOf(entryName(counted))).toBeLessThan(text.indexOf(entryName(empty)))
 	})
 })

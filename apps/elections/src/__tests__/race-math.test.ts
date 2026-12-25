@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { Candidate } from '../types'
-import { delegation, initials, isCalled, lead, marginLabel, surname } from '../utilities/race-math'
+import {
+	delegation,
+	initials,
+	isCalled,
+	lead,
+	marginLabel,
+	surname,
+	voteLeader,
+} from '../utilities/race-math'
 
 function candidate(party: string, percent: number, winner = false): Candidate {
 	const slot = party === 'Democratic' ? 'blue' : party === 'Republican' ? 'red' : 'amber'
@@ -11,6 +19,8 @@ function candidate(party: string, percent: number, winner = false): Candidate {
 const dLead = [candidate('Democratic', 55.2), candidate('Republican', 42.8)]
 
 const iLead = [candidate('Independent', 50.5), candidate('Republican', 48)]
+
+const noVotes = [candidate('Democratic', 0), candidate('Republican', 0)]
 
 const unopposed = [candidate('Democratic', 100, true)]
 
@@ -33,6 +43,25 @@ describe('race math', () => {
 		expect(marginLabel(iLead)).toBe('I+2.5')
 
 		expect(marginLabel(unopposed)).toBe('Unopposed')
+	})
+
+	it('gives no leader, no lead, and no margin to a race with no votes', () => {
+		expect(voteLeader(dLead)).toBe(dLead[0])
+
+		expect(voteLeader(noVotes)).toBeUndefined()
+
+		expect(lead(noVotes)).toBeNull()
+
+		expect(marginLabel(noVotes)).toBeNull()
+
+		expect(marginLabel([candidate('Democratic', 0)])).toBe('Unopposed')
+	})
+
+	it('counts no leader of a seat with no votes', () => {
+		expect(delegation([noVotes, dLead])).toMatchObject({
+			leads: [{ party: 'Democratic', seats: 1 }],
+			total: 2,
+		})
 	})
 
 	it('counts the called seats of a delegation by party, and the leaders of the seats not called', () => {

@@ -106,6 +106,12 @@ describe('the row of a race in the search', () => {
 		expect(within(row).queryByText(/\+/)).toBeNull()
 
 		expect(row.innerHTML).not.toContain('Not called')
+
+		// The runner-up of the list won the called race, so its color shows.
+		const swatch = row.querySelector('[data-slot="swatch"]')
+
+		if (called) expect(swatch?.className).toContain('red')
+		else expect(swatch).toHaveClass('invisible')
 	})
 
 	it('shows a called race with one candidate as unopposed, also with no votes', () => {
