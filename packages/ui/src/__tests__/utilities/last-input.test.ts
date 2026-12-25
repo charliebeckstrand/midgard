@@ -5,6 +5,7 @@ import {
 	lastInputEvent,
 	lastInputIsPointer,
 	lastKeyTarget,
+	lastPressWithin,
 } from '../../utilities/last-input'
 
 afterEach(__resetLastInput)
@@ -56,6 +57,32 @@ describe('lastInputIsPointer', () => {
 			expect(lastInputIsPointer()).toBe(false)
 		},
 	)
+})
+
+describe('lastPressWithin', () => {
+	it('names each element around the last press, also after a key', () => {
+		const pressed = document.createElement('div')
+
+		const icon = document.createElement('span')
+
+		const other = document.createElement('div')
+
+		pressed.append(icon)
+
+		document.body.append(pressed, other)
+
+		icon.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }))
+
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }))
+
+		expect(lastPressWithin(pressed)).toBe(true)
+
+		expect(lastPressWithin(other)).toBe(false)
+
+		pressed.remove()
+
+		other.remove()
+	})
 })
 
 describe('lastInputEvent', () => {

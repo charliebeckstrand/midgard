@@ -195,6 +195,16 @@ export function lastInputIsPointer(): boolean {
 }
 
 /**
+ * Whether the last press of a pointer landed in `element`. A later key or click
+ * does not clear it.
+ *
+ * @internal
+ */
+export function lastPressWithin(element: Element): boolean {
+	return pressPath.includes(element)
+}
+
+/**
  * The event of the last press or key on the page, whether its press is still
  * down, and whether it is a repeat of a held key. A click with no press, such
  * as `Enter` on a link, is a key input. A click that a phone moved from its

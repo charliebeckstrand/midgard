@@ -15,7 +15,7 @@ import { usePortalContainer } from '../../primitives/portal/context'
 import { PortalHost } from '../../primitives/portal/portal-host'
 import { k } from '../../recipes/kata/toast'
 import { subscribeDocumentEvent } from '../../utilities/document-listener'
-import { lastInputEvent, lastInputIsPointer } from '../../utilities/last-input'
+import { lastInputEvent, lastInputIsPointer, lastPressWithin } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import type { Responsive } from '../../utilities/responsive'
 import { adaptive, withInitial } from '../../utilities/responsive'
@@ -240,15 +240,16 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 
 /**
  * Whether the last input is a press of a pointer. A click from a screen reader
- * in the toast can come after an earlier press, and it is not a press. A script
- * click out of the toast, such as the download of an action, is part of the
- * press that ran the action.
+ * in the toast can come after an earlier press out of the toast, and it is not a
+ * press. After a press in the toast, a click with no pointer is a script click
+ * of its action, such as a download, and is part of that press.
  * @internal
  */
 function closedByPress(item: Element) {
 	const { event } = lastInputEvent()
 
 	const virtual =
+		!lastPressWithin(item) &&
 		event instanceof MouseEvent &&
 		isVirtualClick(event) &&
 		event.target instanceof Node &&
