@@ -380,6 +380,12 @@ export type CartesianLayoutInput = {
 	 */
 	times?: (number | null)[]
 	/**
+	 * The place of each row in time ({@link timePlaces}), for a vertical chart.
+	 * `undefined` leaves the rows evenly spaced. Only a bar chart is horizontal,
+	 * and its rows are evenly spaced.
+	 */
+	places?: readonly number[]
+	/**
 	 * BCP 47 tag for the time axis's calendar ticks: it sets both their label
 	 * format and the first weekday a week tick floors to. `undefined` falls back
 	 * to the runtime locale.
@@ -826,7 +832,7 @@ function verticalTickTarget(
  * @internal
  */
 export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame): CartesianLayout {
-	const { count } = input
+	const { count, places } = input
 
 	const { axes, width, height } = frame
 
@@ -883,6 +889,7 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 
 	const band = bandScale({
 		count,
+		places,
 		range: markInsetRange(bandExtent('vertical', plot), getBandPad(input, frame)),
 	})
 
@@ -897,6 +904,7 @@ export function verticalLayout(input: CartesianLayoutInput, frame: LayoutFrame):
 
 	const fitBand = bandScale({
 		count,
+		places,
 		range: markInsetRange([plot.x, plot.x + fitWidth], getBandPad(input, frame)),
 	})
 

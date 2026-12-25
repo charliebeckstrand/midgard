@@ -1,10 +1,9 @@
 /**
- * Time ticks for a date-keyed band axis: calendar-boundary ticks placed at
- * their true position between the evenly spaced row centers, formatted for the
- * locale. The rows stay index-aligned on the band scale, because this only
- * chooses, places, and labels the axis ticks. A date-keyed chart thus reuses
- * every mark, hit test, crosshair, and keyboard interaction unchanged. The
- * ticks track time, the marks track order.
+ * The places of the rows on a date-keyed band axis ({@link timePlaces}), and
+ * its time ticks: calendar-boundary ticks placed at their true position between
+ * the row centers, formatted for the locale. The rows stay index-aligned on the
+ * band scale, which takes their places. A date-keyed chart thus reuses every
+ * mark, hit test, crosshair, and keyboard interaction unchanged.
  *
  * Boundary stepping goes through `@internationalized/date`'s calendar
  * arithmetic (DST- and month-length-safe) rather than raw millisecond math.
@@ -172,6 +171,15 @@ function dateTimeInstant(parts: RegExpExecArray, timeZone: string | undefined): 
 	)
 }
 
+/**
+ * A string that names its own offset, such as `Z`, `GMT+2`, `EST`, or `-05:00`
+ * or `+00` after a time of day. A zone name in parentheses can follow, as `Date` writes it.
+ *
+ * @internal
+ */
+const OFFSET =
+	/(?:[\d\s]Z|(?:UTC?|GMT)(?:[+-]\d{1,2}(?::?\d{2})?)?|[ECMP][SD]T|:\d.*[+-]\d{1,2}(?::?\d{2})?)(?:\s*\([^)]*\))?$/i
+
 /** A month name, in English, as {@link DATE_SHAPED} reads one. @internal */
 const MONTH_NAME = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i
 
@@ -198,8 +206,8 @@ function yearless(value: string): boolean {
  * numeric date reads day-first, or year-first after a four-digit year, also as
  * a wall-clock date. `Date.parse` reads the dotted form month-first. A month
  * name with a day and no year, such as `Jun 10`, names no instant (see
- * {@link yearless}). Any other string goes through `Date.parse`, which reads a
- * string with no offset in the runtime zone. A string reads without its outer
+ * {@link yearless}). Any other string goes through `Date.parse`, and one with no
+ * offset, such as `06/10/2026`, also reads as a wall-clock time in `timeZone`. A string reads without its outer
  * whitespace, as the shape test of {@link dateCategoryFormat} does. Thus
  * ` 10.06.2026` reads day-first, and not month-first through `Date.parse`.
  *
@@ -249,7 +257,15 @@ function stringInstant(value: string, timeZone: string | undefined): number | nu
 
 	const time = Date.parse(value)
 
-	return Number.isNaN(time) ? null : time
+	if (Number.isNaN(time)) return null
+
+	if (timeZone === undefined || OFFSET.test(value)) return time
+
+	// `Date.parse` reads a string with no offset in the runtime zone, and moves a
+	// time that this zone skips. Read as UTC, the string keeps its wall clock.
+	const wall = Date.parse(`${value} UTC`)
+
+	return Number.isNaN(wall) ? time : wallDate(wallClock(wall, 'UTC'), timeZone).getTime()
 }
 
 /** Zeroes a datetime's time-of-day, for a day-or-coarser boundary. @internal */
@@ -474,6 +490,47 @@ function buildAnchors(times: (number | null)[]): Anchor[] {
 	if (!ascending) anchors.sort((a, b) => a.time - b.time)
 
 	return anchors
+}
+
+/**
+ * The place of each row in time, from 0 at the first row to 1 at the last, for
+ * the `places` of a band scale. Rows that run from the newest to the oldest keep
+ * that direction, so the first row is at 0 there too.
+ *
+ * A wall-clock value reads in UTC here, not in the zone of the chart. The
+ * places thus do not depend on the zone of the runtime, so the server and the
+ * browser draw one line. A `Date` or an epoch number is an instant, so it keeps
+ * its own time. Each wall-clock day is also as long as the next, with no short
+ * day at a change to daylight saving time.
+ *
+ * @param values - The raw `xKey` value of each row, in row order.
+ * @returns The places, or `undefined` for rows that time cannot place: a row holds no
+ * date, the rows are not in time order, or they span no time. The rows then
+ * stay evenly spaced.
+ * @internal
+ */
+export function timePlaces(values: readonly unknown[]): number[] | undefined {
+	const times: number[] = []
+
+	for (const value of values) {
+		const time = parseInstant(value, 'UTC')
+
+		if (time === null) return undefined
+
+		times.push(time)
+	}
+
+	const first = times[0] ?? 0
+
+	const span = (times.at(-1) ?? 0) - first
+
+	if (span === 0) return undefined
+
+	const places = times.map((time) => (time - first) / span)
+
+	return places.every((place, index) => index === 0 || place >= (places[index - 1] as number))
+		? places
+		: undefined
 }
 
 /** Picks the interval whose spacing is the smallest that meets the ideal step. @internal */
