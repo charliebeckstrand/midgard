@@ -7,7 +7,7 @@ import { k } from '../../recipes/kata/pdf-viewer'
 import { noop } from '../../utilities/noop'
 import { usePdfViewerContext, usePdfViewerPageContext } from './context'
 import type { PdfPageText } from './pdf-viewer-document-cache'
-import { steadySelection } from './pdf-viewer-text-selection'
+import { markSelecting } from './pdf-viewer-text-selection'
 
 /**
  * The text of a `src` document over the image of the page, as clear runs that the reader
@@ -54,7 +54,7 @@ function PdfViewerPageRuns({ documentText }: { documentText: PdfPageText }) {
 
 				layer.replaceChildren(runs)
 
-				release = steadySelection(runs)
+				release = markSelecting(runs)
 
 				// The search measures its matches in the runs.
 				showRuns(runs)

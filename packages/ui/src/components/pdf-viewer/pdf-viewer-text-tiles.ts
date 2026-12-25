@@ -1,0 +1,146 @@
+/** The four edges of a box, in a frame where the text is upright. */
+export type Box = { left: number; top: number; right: number; bottom: number }
+
+/**
+ * A run of text on a page: its box, in points, before its turn about the top left corner.
+ * `angle` is the turn, in radians.
+ *
+ * @internal
+ */
+export type TextRun = { x: number; y: number; width: number; height: number; angle: number }
+
+/** The space that a run takes on each side of its text, in points, along its own axes. */
+export type TilePadding = Box
+
+/** The box around the four corners of `run`, in a frame turned by `angle`. */
+function frameBox({ x, y, width, height, angle: own }: TextRun, angle: number): Box {
+	const across = [0, width, 0, width]
+
+	const down = [0, 0, height, height]
+
+	const xs: number[] = []
+
+	const ys: number[] = []
+
+	for (const [index, along] of across.entries()) {
+		const drop = down[index] ?? 0
+
+		const px = x + along * Math.cos(own) - drop * Math.sin(own)
+
+		const py = y + along * Math.sin(own) + drop * Math.cos(own)
+
+		xs.push(px * Math.cos(angle) + py * Math.sin(angle))
+
+		ys.push(py * Math.cos(angle) - px * Math.sin(angle))
+	}
+
+	return {
+		left: Math.min(...xs),
+		top: Math.min(...ys),
+		right: Math.max(...xs),
+		bottom: Math.max(...ys),
+	}
+}
+
+/** Swaps the two axes of `box`. */
+function flip({ left, top, right, bottom }: Box): Box {
+	return { left: top, top: left, right: bottom, bottom: right }
+}
+
+/** Two boxes that share less than this, in points, only touch. The turn of a frame rounds. */
+const TOUCH = 0.01
+
+/**
+ * Grows `box` to the left and to the right: to the middle of the gap to the nearest box that is
+ * level with it, or to the page edge.
+ */
+function widen(box: Box, boxes: Box[], page: Box): Box {
+	const before: number[] = []
+
+	const after: number[] = []
+
+	for (const other of boxes) {
+		if (other.top > box.bottom - TOUCH || other.bottom < box.top + TOUCH) continue
+
+		// A box that starts or ends inside this one is on that side, and leaves no gap there. A
+		// box that lies on this one, such as a text that is drawn twice, is on neither side.
+		if (other.left < box.left && other.right < box.right) before.push(other.right)
+		else if (other.left > box.left && other.right > box.right) after.push(other.left)
+	}
+
+	const last = Math.max(...before)
+
+	const next = Math.min(...after)
+
+	return {
+		...box,
+		left: Math.min(box.left, before.length > 0 ? (last + box.left) / 2 : page.left),
+		right: Math.max(box.right, after.length > 0 ? (next + box.right) / 2 : page.right),
+	}
+}
+
+/** The angle that the most runs have. */
+function mainAngle(runs: TextRun[]): number {
+	const counts = new Map<number, number>()
+
+	for (const { angle } of runs) counts.set(angle, (counts.get(angle) ?? 0) + 1)
+
+	let main = 0
+
+	let most = 0
+
+	for (const [angle, count] of counts) {
+		if (count > most) {
+			main = angle
+
+			most = count
+		}
+	}
+
+	return main
+}
+
+/**
+ * Divides the clear space of a page among its runs of text, so a point between two runs belongs
+ * to the nearest one.
+ *
+ * Each run grows along its line to the middle of the gap to the next run, and then up and down
+ * to the middle of the gap to the next line. A run at the edge of the text grows to the edge of
+ * the page.
+ *
+ * @remarks Only the runs at the most common angle grow. A run at a different angle, such as a
+ * watermark, keeps its box, and the others stop at it. Lines of unequal width can leave small
+ * holes between their tiles. A hole takes no selection (the `text` slot of the kata).
+ *
+ * @param runs - The runs that have ink.
+ * @param width - The width of the page in points.
+ * @param height - The height of the page in points.
+ * @returns The padding of each run, in the order of `runs`.
+ * @internal
+ */
+export function tileRuns(runs: TextRun[], width: number, height: number): TilePadding[] {
+	const angle = mainAngle(runs)
+
+	const page = frameBox({ x: 0, y: 0, width, height, angle: 0 }, angle)
+
+	const ink = runs.map((run) => frameBox(run, angle))
+
+	/** Widens each box whose run is at the main angle. */
+	const pass = (boxes: Box[], edges: Box) =>
+		boxes.map((box, index) => (runs[index]?.angle === angle ? widen(box, boxes, edges) : box))
+
+	const lines = pass(ink, page)
+
+	const tiles = pass(lines.map(flip), flip(page)).map(flip)
+
+	return ink.map((box, index) => {
+		const tile = tiles[index] ?? box
+
+		return {
+			left: box.left - tile.left,
+			top: box.top - tile.top,
+			right: tile.right - box.right,
+			bottom: tile.bottom - box.bottom,
+		}
+	})
+}

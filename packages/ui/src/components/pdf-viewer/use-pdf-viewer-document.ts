@@ -4,7 +4,7 @@ import type {
 	PDFDocumentLoadingTask,
 	PDFDocumentProxy,
 	PDFPageProxy,
-	TextLayer as PdfTextLayer,
+	PageViewport,
 } from 'pdfjs-dist'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { preload } from 'react-dom'
@@ -31,6 +31,8 @@ import {
 } from './pdf-viewer-document-cache'
 import { PdfFetchError } from './pdf-viewer-load-error'
 import { PDF_VIEWER_THUMBNAIL_WIDTH } from './pdf-viewer-rail'
+import type { TextRun } from './pdf-viewer-text-tiles'
+import { tileRuns } from './pdf-viewer-text-tiles'
 import type { PdfViewerSlot } from './types'
 
 /**
@@ -348,6 +350,90 @@ export function pageText(items: readonly object[]): string {
 	return text.replace(/\s+/g, ' ').trim()
 }
 
+/** The runs of a page and their fonts, as pdf.js reads them. */
+type TextContent = Awaited<ReturnType<PDFPageProxy['getTextContent']>>
+
+/**
+ * How far the tiles of two runs overlap, in points. An engine rounds the height of a line to a
+ * pixel, which would leave a seam between two tiles that only touch.
+ */
+const TILE_OVERLAP = 1
+
+/** The font size that pdf.js gives a run, in the unit of the page. */
+function fontHeight(run: HTMLElement): number {
+	return Number.parseFloat(run.style.getPropertyValue('--font-height'))
+}
+
+/**
+ * Pads each run over its share of the clear space of the page (see {@link tileRuns}). The
+ * padding is in `em`, so a zoom changes nothing here. A negative margin and the origin of the
+ * transform keep the text on its ink.
+ *
+ * A run of spaces has no ink. It takes no pointer, so a press on it goes to the text beside it.
+ */
+function padRuns(divs: HTMLElement[], content: TextContent, viewport: PageViewport) {
+	const { pageWidth, pageHeight } = viewport.rawDims as { pageWidth: number; pageHeight: number }
+
+	// pdf.js makes one run for each item that has a string, in the same order.
+	const items = content.items.filter((item) => 'str' in item)
+
+	const inked: { div: HTMLElement; run: TextRun }[] = []
+
+	for (const [index, div] of divs.entries()) {
+		const item = items[index]
+
+		if (!item) break
+
+		if (item.str.trim() === '') {
+			div.style.pointerEvents = 'none'
+
+			continue
+		}
+
+		const { left, top } = div.style
+
+		const degrees = Number.parseFloat(div.style.getPropertyValue('--rotate')) || 0
+
+		inked.push({
+			div,
+			run: {
+				x: (Number.parseFloat(left) / 100) * pageWidth,
+				y: (Number.parseFloat(top) / 100) * pageHeight,
+				width: content.styles[item.fontName]?.vertical ? item.height : item.width,
+				height: fontHeight(div),
+				angle: (degrees * Math.PI) / 180,
+			},
+		})
+	}
+
+	const tiles = tileRuns(
+		inked.map(({ run }) => run),
+		pageWidth,
+		pageHeight,
+	)
+
+	for (const [index, { div, run }] of inked.entries()) {
+		const tile = tiles[index]
+
+		if (!tile || run.height === 0) continue
+
+		const across = run.height * (Number.parseFloat(div.style.getPropertyValue('--scale-x')) || 1)
+
+		const [top, right, bottom, left] = [
+			(tile.top + TILE_OVERLAP) / run.height,
+			(tile.right + TILE_OVERLAP) / across,
+			(tile.bottom + TILE_OVERLAP) / run.height,
+			(tile.left + TILE_OVERLAP) / across,
+		].map((size) => `${size.toFixed(3)}em`)
+
+		div.style.padding = `${top} ${right} ${bottom} ${left}`
+
+		div.style.margin = `-${top} 0 0 -${left}`
+
+		div.style.transformOrigin = `${left} ${top}`
+	}
+}
+
 /**
  * Draws the text of a page as one element of clear runs, through the text layer of pdf.js.
  *
@@ -358,15 +444,16 @@ export function pageText(items: readonly object[]): string {
  * so the kata can multiply it by the size of a point in container units. A resize or a zoom
  * then draws nothing again.
  *
+ * Each run has padding over the clear space around it (see {@link tileRuns}). The runs are on
+ * their own in the page, so without the padding the browser finds no text near a point between
+ * two runs. It takes the start or the end of the page in its place, and a selection jumps there.
+ *
  * The places are those of the page before the rotation that the document gives it, and the page
  * image has that rotation. The element thus takes the box of the page before the rotation, and
  * turns it.
  * @internal
  */
-async function drawPageText(
-	page: PDFPageProxy,
-	content: ConstructorParameters<typeof PdfTextLayer>[0]['textContentSource'],
-): Promise<HTMLElement> {
+async function drawPageText(page: PDFPageProxy, content: TextContent): Promise<HTMLElement> {
 	const { TextLayer } = await loadPdfjs()
 
 	const viewport = page.getViewport({ scale: 1 })
@@ -380,10 +467,10 @@ async function drawPageText(
 	// pdf.js measures on a canvas that it leaves in the body.
 	TextLayer.cleanup()
 
-	for (const run of layer.textDivs) {
-		const height = Number.parseFloat(run.style.getPropertyValue('--font-height'))
+	padRuns(layer.textDivs, content, viewport)
 
-		run.style.setProperty('--font-height', String(height * viewport.userUnit))
+	for (const run of layer.textDivs) {
+		run.style.setProperty('--font-height', String(fontHeight(run) * viewport.userUnit))
 	}
 
 	// The width over the height of the turned page, for the box of a page on its side.

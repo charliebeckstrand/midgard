@@ -421,7 +421,7 @@ export const k = defineKata({
 				focus.inset,
 				// While a drag selects text, the space around the page takes no selection, so a drag
 				// that leaves the page holds its end.
-				'has-[[data-slot=pdf-viewer-text-backstop]]:select-none',
+				'has-[[data-selecting]]:select-none',
 			],
 			/**
 			 * Reserved gutter, only where a vertical scrollbar can come and go. Under
@@ -556,6 +556,8 @@ export const k = defineKata({
 						text: {
 							base: [
 								centered,
+								// Only the runs take a selection. A drag over a hole between their tiles holds.
+								'select-none',
 								'peer overflow-clip leading-none tracking-normal text-transparent forced-color-adjust-none',
 								'[text-size-adjust:none]',
 								'selection:bg-blue-600/25 selection:text-transparent',
@@ -566,14 +568,15 @@ export const k = defineKata({
 								'[&_:is(span,br)]:[transform:rotate(var(--rotate,0deg))_scaleX(var(--scale-x,1))_scale(calc(1/var(--min-font-size)))]',
 								// A line end has no ink, so it takes no wash.
 								'[&_br]:selection:bg-transparent',
-								// The backstop of a selection (see steadySelection), under the runs.
-								'[&_[data-slot=pdf-viewer-text-backstop]]:absolute [&_[data-slot=pdf-viewer-text-backstop]]:inset-0',
 							],
 							/**
 							 * Whether the loupe is on. A hold on touch then opens the lens, so it must not
 							 * also start a selection.
 							 */
-							loupe: { true: 'select-text pointer-coarse:select-none', false: 'select-text' },
+							loupe: {
+								true: '[&_:is(span,br)]:select-text pointer-coarse:[&_:is(span,br)]:select-none',
+								false: '[&_:is(span,br)]:select-text',
+							},
 						},
 						// Region overlay. The layer is the page image's twin (same box, same
 						// transform), so a region positioned in percentages of it lands on the same
@@ -591,7 +594,7 @@ export const k = defineKata({
 									// selects text goes through the regions too.
 									'peer-data-[slot=pdf-viewer-text-layer]:pointer-events-none',
 									'*:pointer-events-auto',
-									'peer-has-[[data-slot=pdf-viewer-text-backstop]]:*:pointer-events-none',
+									'peer-has-[[data-selecting]]:*:pointer-events-none',
 								],
 								false: 'pointer-events-none',
 							},

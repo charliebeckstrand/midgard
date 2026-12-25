@@ -3,7 +3,7 @@ import { commands, userEvent } from 'vitest/browser'
 import { makeInvoicePdf } from '../../__benchmarks__/browser/pdf-fixtures'
 import type { PdfViewerHighlight } from '../../components/pdf-viewer'
 import { PdfViewer } from '../../components/pdf-viewer'
-import { bySlot, getSlot, present, renderUI, screen, waitFor } from '../helpers'
+import { getSlot, present, renderUI, screen, waitFor } from '../helpers'
 import { press } from './helpers/drag'
 import { pageImage, servePdfFor } from './helpers/pdf-viewer'
 import { budget } from './helpers/wall-clock'
@@ -77,6 +77,15 @@ async function setup({ rotate, userUnit, highlights }: Setup = {}) {
 
 type Setup = { rotate?: 0 | 90 | 180 | 270; userUnit?: number; highlights?: PdfViewerHighlight[] }
 
+/** The box of the text of a run, without its padding. */
+function textBox(run: Element) {
+	const range = document.createRange()
+
+	range.selectNodeContents(run)
+
+	return range.getBoundingClientRect()
+}
+
 /** The text that the reader has selected. */
 const selected = () => String(document.getSelection())
 
@@ -97,7 +106,18 @@ describe('pdf viewer text layer (real browser)', () => {
 
 			const page = image.getBoundingClientRect()
 
-			const box = run('INVOICE').getBoundingClientRect()
+			const title = run('INVOICE')
+
+			const { x, y } = textBox(title)
+
+			// The run without its padding is the box of its text, at the same place.
+			Object.assign(title.style, { padding: '', margin: '', transformOrigin: '' })
+
+			const bare = textBox(title)
+
+			expect(Math.hypot(bare.x - x, bare.y - y)).toBeLessThan(0.1)
+
+			const box = title.getBoundingClientRect()
 
 			const point = Math.min(page.width, page.height) / PAGE_WIDTH
 
@@ -114,31 +134,59 @@ describe('pdf viewer text layer (real browser)', () => {
 		},
 	)
 
-	it('selects the text under a drag, and holds it over the space between the runs', async () => {
+	it.each([0, 90] as const)(
+		'gives the space of a page turned by %i to the runs, up to its edges, and none to a hole',
+		async (rotate) => {
+			const { layer } = await setup({ rotate })
+
+			const { x, y, width, height } = layer.getBoundingClientRect()
+
+			const missed: string[] = []
+
+			let points = 0
+
+			for (let across = 0.01; across < 1; across += 0.02) {
+				for (let down = 0.01; down < 1; down += 0.02) {
+					const hit = document.elementFromPoint(x + across * width, y + down * height)
+
+					points++
+
+					if (hit?.tagName !== 'SPAN' || hit.textContent?.trim() === '')
+						missed.push(`${across.toFixed(2)}, ${down.toFixed(2)}`)
+				}
+			}
+
+			// Lines of unequal width leave a few small holes, which take no selection.
+			expect(missed.length / points).toBeLessThan(0.01)
+
+			expect(getComputedStyle(present(layer.firstElementChild, 'the runs')).userSelect).toBe('none')
+		},
+	)
+
+	it('holds a selection on the text near the pointer, over the space between the runs', async () => {
 		const { container, layer, run } = await setup()
 
 		run('Linehaul segment 1, lane 0 to 0').id = 'from'
 
 		await press('#from', { x: 0.01, y: 0.5 })
 
+		const from = textBox(run('Linehaul segment 1, lane 0 to 0'))
+
+		const page = layer.getBoundingClientRect()
+
+		// The gap after the text, on its line.
+		await userEvent.hover(layer, {
+			force: true,
+			position: { x: from.right - page.left + 4, y: from.top - page.top + from.height / 2 },
+		})
+
+		await waitFor(() => expect(selected().trim()).toBe('Linehaul segment 1, lane 0 to 0'))
+
+		// The space beside the page.
 		await userEvent.hover(run('Linehaul segment 3, lane 62 to 34'))
 
 		await waitFor(() => expect(selected()).toContain('Linehaul segment 2, lane 31 to 17'))
 
-		expect(selected()).not.toContain('INVOICE')
-
-		// The margin at the bottom of the page is far from each run.
-		const { width, height } = layer.getBoundingClientRect()
-
-		await userEvent.hover(layer, { force: true, position: { x: width / 2, y: height * 0.98 } })
-
-		expect(selected()).toContain('Linehaul segment 2, lane 31 to 17')
-
-		expect(selected()).not.toContain('Linehaul segment 4')
-
-		expect(selected()).not.toContain('INVOICE')
-
-		// So is the space beside the page.
 		await userEvent.hover(getSlot(container, 'pdf-viewer-viewport'), {
 			force: true,
 			position: { x: 3, y: 200 },
@@ -151,8 +199,6 @@ describe('pdf viewer text layer (real browser)', () => {
 		await commands.releasePointer()
 
 		expect(selected()).toContain('Linehaul segment 2, lane 31 to 17')
-
-		expect(bySlot(container, 'pdf-viewer-text-backstop')).toBeNull()
 	})
 
 	it('selects the text under a region that a drag crosses', async () => {
