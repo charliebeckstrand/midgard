@@ -7,8 +7,10 @@ import { Field, Label } from '../../components/fieldset'
 import { Segment, SegmentControl, SegmentItem } from '../../components/segment'
 import type { TabContentsProps } from '../../components/tabs'
 import { TabContent, TabContents } from '../../components/tabs'
+import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
 import type { MessageDescriptor } from '../../primitives/intl/types'
+import { k } from '../../recipes/kata/panel'
 import { Stack } from '../../structure/stack'
 import { densityLevels } from '../density/context'
 import { UIProvider } from '../ui'
@@ -53,7 +55,9 @@ type AppearanceSettingsDialogProps = {
  * dialog shows its fields with no `Segment`.
  *
  * The tabs have different heights, so the panel is `fit`: it travels to the
- * height of each tab.
+ * height of each tab. The body and the tab panels are as wide as the dialog, so
+ * a slide moves the fields to the edge of the dialog, and nothing cuts them
+ * before it.
  *
  * @internal
  */
@@ -162,7 +166,7 @@ export function AppearanceSettingsDialog({
 				<DialogHeader>
 					<DialogTitle>{intl.formatMessage(appearanceMessages.settings)}</DialogTitle>
 				</DialogHeader>
-				<DialogBody>
+				<DialogBody className={cn(k.slide.body)}>
 					{portalRoot && (
 						<UIProvider portalContainer={portalRoot}>
 							{panels.length === 1 ? (
@@ -177,9 +181,13 @@ export function AppearanceSettingsDialog({
 												</SegmentItem>
 											))}
 										</SegmentControl>
-										<TabContents animate={animate}>
+										<TabContents animate={animate} className={cn(k.slide.contents)}>
 											{panels.map((panel) => (
-												<TabContent key={panel.value} value={panel.value}>
+												<TabContent
+													key={panel.value}
+													value={panel.value}
+													className={cn(k.slide.panel)}
+												>
 													{panel.content}
 												</TabContent>
 											))}

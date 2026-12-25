@@ -32,4 +32,12 @@ describe('Panel body room', () => {
 			expect(Number(margins[step]) + room, step).toBe(Number(inset[step]))
 		}
 	})
+
+	it('takes back the inset at each side for a region as wide as the panel', () => {
+		const bleed = findSteps([panel.bleed.mx], 'density-mx-')
+
+		for (const step of densitySteps) {
+			expect(Number(bleed[step]), step).toBe(-Number(inset[step]))
+		}
+	})
 })

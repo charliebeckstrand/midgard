@@ -3,13 +3,15 @@
  * `stack` is the column of the slots, at the gap of the slot rhythm, which a
  * region inside a panel takes to keep that rhythm. `bar` is the header of a
  * closable panel. `scroll` is the scroll region of a region inside a panel,
- * with the room of a panel body for the focus rings of its content.
+ * with the room of a panel body for the focus rings of its content. `slide`
+ * holds the parts of a dialog whose tab panels slide from edge to edge.
  */
 import { defineKata } from '../../core/recipe'
 import { dan, narabi } from '../kiso'
 import { panel, stack } from '../kumi/panel'
 
 const { fit, flex } = narabi
+const { bleed } = dan.space.panel
 
 /**
  * The header of a closable panel: a row with the column of the title (`lead`)
@@ -22,7 +24,21 @@ const bar = {
 	lead: [flex.col, 'min-w-0', 'flex-1', dan.gap.scale.sm],
 }
 
+/**
+ * A dialog whose tab panels slide. A sliding `TabContents` clips its panels, and
+ * a clip at the edge of the fields cuts their borders in the view. The body and
+ * the container thus go to the edges of the dialog, and the padding of each
+ * panel puts the fields back at the inset. The fields then go out of view at the
+ * edge of the dialog. The block padding keeps the clip off the borders of the
+ * first and the last field while the height travels.
+ */
+const slide = {
+	body: [bleed.mx, bleed.p, bleed.py],
+	contents: [bleed.mx, '-my-1'],
+	panel: [dan.space.panel.x, 'py-1'],
+}
+
 export const k = defineKata(
 	{ extends: panel },
-	{ stack, bar, scroll: [fit.scroll, dan.space.panel.room] },
+	{ stack, bar, scroll: [fit.scroll, dan.space.panel.room], slide },
 )
