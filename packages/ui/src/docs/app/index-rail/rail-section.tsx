@@ -5,7 +5,7 @@ import * as m from '../../../primitives/motion/motion-elements.ts'
 import { sen, ugoki } from '../../../recipes/kiso/index.ts'
 import { sectionIcon, sectionTint } from '../section-icon.tsx'
 import type { RailGroup } from './model.ts'
-import { DOT, MIN_DOT, toKey } from './model.ts'
+import { DOT, toKey } from './model.ts'
 
 /**
  * The line that the letters of an open section draw together at rest, in the
@@ -23,14 +23,16 @@ export const DOT_SPRING = ugoki.spring.snap
 /** The delay between the dots of two neighbor letters as they show, in seconds. */
 const REVEAL_STAGGER = 0.012
 
-/** The height of the letters of an open section, and the smallest height to which they shrink. */
-const open = (letters: number) => ({
-	height: `${letters * DOT}rem`,
-	minHeight: `${letters * MIN_DOT}rem`,
-})
+/**
+ * The height of the letters of an open section. On a short rail, the letters
+ * of all sections shrink by the same ratio. The rail hides them before a dot
+ * is smaller than `MIN_DOT` (`railHeightRules`). Thus they have no `minHeight`,
+ * which Motion moves also for a reader who asks for reduced motion.
+ */
+const open = (letters: number) => ({ height: `${letters * DOT}rem` })
 
 /** The height of the letters of a section that opens or closes. */
-const closed = { height: 0, minHeight: 0 }
+const closed = { height: 0 }
 
 /** The tint of the dot of a letter under a mouse: halfway between the soft tint and the solid tint of the section. */
 const POINTED = 'bg-current/70 dark:bg-current/78'
