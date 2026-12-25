@@ -1,4 +1,5 @@
 import { subscribeDocumentEvent } from '../../utilities/document-listener'
+import { isPrimaryPress } from '../../utilities/primary-press'
 
 /** Finds the child of `parent` that holds `node`, or `null`. */
 function findChild(parent: Element, node: Node | null): Element | null {
@@ -25,14 +26,14 @@ function isBackward({ anchorNode, anchorOffset, focusNode, focusOffset }: Select
  * page.
  *
  * Each run is on its own in the page, so the browser finds no text near a point between two
- * runs, and it takes the start or the end of the page in its place. A drag from line to line
- * would then flash the whole page. A backstop fills the page under the runs. It sits in the
- * document next to the run that holds the moving end of the selection, so a point between the
- * runs resolves to that end.
+ * runs. It takes the start or the end of the page in its place, so a drag from line to line
+ * would flash the whole page. A backstop fills the page under the runs. In the document, it is
+ * next to the run that holds the moving end of the selection. A point between the runs thus
+ * resolves to that end.
  *
  * @remarks The backstop is there only while the reader drags. While it is there, the
  * highlighted regions let the pointer through to the text under them (the `highlights` slot of
- * the kata), so one that stayed would take the next press from a region. A finger drags the
+ * the kata). A backstop that stayed would thus take the next press from a region. A finger drags the
  * handles of a selection with no pointer event, so on touch the backstop goes at the next press.
  *
  * @param runs - The element whose children are the runs of the page.
@@ -77,9 +78,10 @@ export function steadySelection(runs: HTMLElement): () => void {
 	}
 
 	function handleDown(event: PointerEvent) {
-		pressed = true
+		// A context menu can take the release of a secondary press, so such a press starts no drag.
+		pressed = isPrimaryPress(event)
 
-		pressedRun = event.target !== runs && runs.contains(event.target as Node)
+		pressedRun = pressed && event.target !== runs && runs.contains(event.target as Node)
 
 		touch = event.pointerType === 'touch'
 

@@ -402,9 +402,9 @@ export const k = defineKata({
 				'p-4',
 				// A tab stop while the page overflows. The scroll clips, so the ring is inset.
 				focus.inset,
-				// The space around a page with text takes no selection, so a drag that leaves the
-				// page holds its end.
-				'has-[[data-slot=pdf-viewer-text-layer]]:select-none',
+				// While a drag selects text, the space around the page takes no selection, so a drag
+				// that leaves the page holds its end.
+				'has-[[data-slot=pdf-viewer-text-backstop]]:select-none',
 			],
 			/**
 			 * Reserved gutter, only where a vertical scrollbar can come and go. Under

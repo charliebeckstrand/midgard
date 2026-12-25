@@ -2200,28 +2200,31 @@ describe('PdfViewer highlights', () => {
 	// The end of a drag that selects text on the page can send a click. Text that is selected
 	// elsewhere, as in an app that refuses the default of the press, has no part in it.
 	it.each([
-		{ place: 'on the page', clears: false },
-		{ place: 'outside the viewer', clears: true },
-	])('clears the region on a click with text selected $place: $clears', ({ clears }) => {
+		{ press: 'a drag', place: 'on the page', outside: false, distance: 20, clears: false },
+		{ press: 'a click', place: 'on the page', outside: false, distance: 0, clears: true },
+		{ press: 'a drag', place: 'outside the viewer', outside: true, distance: 20, clears: true },
+	])('clears the region on $press with text selected $place: $clears', (press) => {
 		const { container } = renderHighlights()
 
 		mouseClick(screen.getByLabelText('Total charges'))
 
 		const viewport = getSlot(container, 'pdf-viewer-viewport')
 
-		const outside = attach(Object.assign(document.createElement('p'), { textContent: 'Outside' }))
+		const elsewhere = attach(
+			Object.assign(document.createElement('p'), { textContent: 'Elsewhere' }),
+		)
 
 		onTestFinished(() => document.getSelection()?.removeAllRanges())
 
-		document.getSelection()?.selectAllChildren(clears ? outside : viewport)
+		document.getSelection()?.selectAllChildren(press.outside ? elsewhere : viewport)
 
-		fireEvent.mouseDown(viewport)
+		fireEvent.mouseDown(viewport, { clientX: 0 })
 
-		fireEvent.mouseUp(viewport)
+		fireEvent.mouseUp(viewport, { clientX: press.distance })
 
-		fireEvent.click(viewport, { detail: 1 })
+		fireEvent.click(viewport, { detail: 1, clientX: press.distance })
 
-		expect(screen.getByLabelText('Total charges').hasAttribute('aria-current')).toBe(!clears)
+		expect(screen.getByLabelText('Total charges').hasAttribute('aria-current')).toBe(!press.clears)
 	})
 
 	/** A press on another region moves the selection to it, and does not clear the selection first. */

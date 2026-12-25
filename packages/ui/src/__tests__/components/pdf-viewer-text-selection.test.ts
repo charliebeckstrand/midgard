@@ -7,6 +7,9 @@ import { attach, fireEvent } from '../helpers'
  * `browser/pdf-viewer-text-layer.test.tsx` checks what a drag selects.
  */
 
+/** The press of the main button. jsdom gives a pointer event no `isPrimary`. */
+const PRIMARY = { isPrimary: true, button: 0 }
+
 /** Holds a page of three runs, and gives the runs and the order of the children. */
 function setup() {
 	const page = document.createElement('div')
@@ -46,7 +49,7 @@ describe('steadySelection', () => {
 	it('puts the backstop after the run where a forward drag ends', () => {
 		const { one, two, order, select } = setup()
 
-		fireEvent.pointerDown(one)
+		fireEvent.pointerDown(one, PRIMARY)
 
 		select(one, 1, two, 2)
 
@@ -56,7 +59,7 @@ describe('steadySelection', () => {
 	it('puts the backstop before the run where a backward drag ends', () => {
 		const { two, three, order, select } = setup()
 
-		fireEvent.pointerDown(three)
+		fireEvent.pointerDown(three, PRIMARY)
 
 		select(three, 2, two, 1)
 
@@ -70,7 +73,7 @@ describe('steadySelection', () => {
 	it('puts the backstop before a run that a forward drag has only reached', () => {
 		const { one, three, order, select } = setup()
 
-		fireEvent.pointerDown(one)
+		fireEvent.pointerDown(one, PRIMARY)
 
 		select(one, 1, three, 0)
 
@@ -80,7 +83,7 @@ describe('steadySelection', () => {
 	it('has the backstop there from a press on a run, but not from a press between runs', () => {
 		const { page, one, order, select } = setup()
 
-		fireEvent.pointerDown(one)
+		fireEvent.pointerDown(one, PRIMARY)
 
 		select(one, 1, one, 1)
 
@@ -88,7 +91,7 @@ describe('steadySelection', () => {
 
 		fireEvent.pointerUp(one)
 
-		fireEvent.pointerDown(page)
+		fireEvent.pointerDown(page, PRIMARY)
 
 		select(one, 1, one, 1)
 
@@ -98,7 +101,7 @@ describe('steadySelection', () => {
 	it.each(['pointerUp', 'pointerCancel'] as const)('removes the backstop on %s', (end) => {
 		const { one, two, order, select } = setup()
 
-		fireEvent.pointerDown(one, { pointerType: 'mouse' })
+		fireEvent.pointerDown(one, { ...PRIMARY, pointerType: 'mouse' })
 
 		select(one, 1, two, 2)
 
@@ -112,10 +115,26 @@ describe('steadySelection', () => {
 		expect(order()).toBe('one two three')
 	})
 
+	it('has no backstop after a secondary press, whose release a context menu can take', () => {
+		const { one, two, order, select } = setup()
+
+		fireEvent.pointerDown(one, { ...PRIMARY, button: 2 })
+
+		select(one, 0, one, 3)
+
+		expect(order()).toBe('one two three')
+
+		fireEvent.pointerDown(one, { ...PRIMARY, button: 0, ctrlKey: true })
+
+		select(one, 0, two, 3)
+
+		expect(order()).toBe('one two three')
+	})
+
 	it('has the backstop while a finger drags a handle, which sends no pointer event', () => {
 		const { one, two, order, select } = setup()
 
-		fireEvent.pointerDown(one, { pointerType: 'touch' })
+		fireEvent.pointerDown(one, { ...PRIMARY, pointerType: 'touch' })
 
 		fireEvent.pointerCancel(one, { pointerType: 'touch' })
 
@@ -127,7 +146,7 @@ describe('steadySelection', () => {
 	it('leaves no backstop when it stops', () => {
 		const { one, two, order, select, stop } = setup()
 
-		fireEvent.pointerDown(one)
+		fireEvent.pointerDown(one, PRIMARY)
 
 		select(one, 1, two, 2)
 

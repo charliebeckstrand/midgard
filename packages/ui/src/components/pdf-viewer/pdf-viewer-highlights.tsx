@@ -265,8 +265,9 @@ function PdfViewerHighlightLayer() {
 
 		const hit = regionAt(event)
 
-		// A name is a child of the layer in the tree, so a pointer that reaches one arrives here.
-		// It is on no region: the preview goes, and does not stay under a pointer that left it.
+		// The layer's own background is not a region, and neither is a name, which is a child of
+		// the layer in the tree. A pointer that crosses either one clears the preview, so the last
+		// name does not stay under a pointer that left its region.
 		if (!hit) {
 			setPreviewing(false)
 
@@ -331,8 +332,8 @@ function PdfViewerHighlightLayer() {
 	 * blurs the field that the consumer focused for the selected region. A consumer that clears
 	 * its selection on blur, as a field list beside the viewer does, then drops the highlight
 	 * while the button is down. The focus shift also moves the caret that the consumer places
-	 * from `onHighlightClick`. Only a region takes the pointer, so a press elsewhere on the page
-	 * keeps its default, such as the start of a text selection.
+	 * from `onHighlightClick`. Scoped to a press in a region: a press elsewhere on the page keeps its
+	 * default, such as the start of a text selection.
 	 *
 	 * The press reports nothing. {@link handleClick} reports it on the release.
 	 */
@@ -412,12 +413,12 @@ function PdfViewerHighlightLayer() {
 
 		if (!interactive || !anyActive || !highlightsVisible || !viewport) return
 
-		let pressed: EventTarget | null = null
+		let press: globalThis.MouseEvent | null = null
 
 		let released: EventTarget | null = null
 
 		function handleDown(event: globalThis.MouseEvent) {
-			pressed = event.target
+			press = event
 		}
 
 		function handleRelease(event: globalThis.MouseEvent) {
@@ -429,12 +430,14 @@ function PdfViewerHighlightLayer() {
 		 * region click refuses it, and not a press that moved between elements.
 		 *
 		 * The drag that selects text can end on the run where it started, and it then sends a
-		 * click too. A press with no drag collapses the text selection before its click.
+		 * click too. The distance tells that drag from a click on text that is already selected.
 		 */
 		function isPagePress(event: globalThis.MouseEvent) {
-			if (event.ctrlKey || holdsSelection(viewport)) return false
+			if (event.ctrlKey || event.target !== press?.target || event.target !== released) return false
 
-			return event.target === pressed && event.target === released
+			const moved = event.clientX !== press.clientX || event.clientY !== press.clientY
+
+			return !(moved && holdsSelection(viewport))
 		}
 
 		function handleViewportClick(event: globalThis.MouseEvent) {

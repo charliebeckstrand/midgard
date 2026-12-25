@@ -180,6 +180,39 @@ describe('pdf viewer text layer (real browser)', () => {
 		expect(region).toHaveAttribute('aria-current', 'true')
 	})
 
+	it('washes the runs of a selection, but not the line ends, which have no ink', async () => {
+		const { layer, run } = await setup()
+
+		const wash = (element: Element) => getComputedStyle(element, '::selection').backgroundColor
+
+		const clear = 'rgba(0, 0, 0, 0)'
+
+		expect(wash(run('INVOICE'))).not.toBe(clear)
+
+		expect(wash(present(layer.querySelector('br'), 'a line end'))).toBe(clear)
+	})
+
+	it('clears the region on a click on text that is selected, and on the space beside the page', async () => {
+		const { container, run } = await setup({ highlights })
+
+		const region = await screen.findByRole('button', { name: 'Line number' })
+
+		const viewport = getSlot(container, 'pdf-viewer-viewport')
+
+		for (const click of [
+			() => userEvent.click(run('Total due on receipt')),
+			() => userEvent.click(viewport, { position: { x: 3, y: 200 } }),
+		]) {
+			await userEvent.click(region)
+
+			document.getSelection()?.selectAllChildren(run('Total due on receipt'))
+
+			await click()
+
+			expect(region).not.toHaveAttribute('aria-current')
+		}
+	})
+
 	it('keeps the selected region when a drag selects text', async () => {
 		const { layer, run } = await setup({ highlights })
 
