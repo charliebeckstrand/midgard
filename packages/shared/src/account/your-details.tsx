@@ -10,6 +10,7 @@ import { Input } from 'ui/input'
 import { useIntl } from 'ui/primitives/intl'
 import { Divider } from 'ui/structure/divider'
 import { Stack } from 'ui/structure/stack'
+import { RequestError } from '../auth'
 import { email as emailRule } from '../auth/form-validators'
 import { useConfirmEmailChange, useStartEmailChange, useUpdateName } from './account-queries'
 import { DialogForm } from './dialog-form'
@@ -17,6 +18,17 @@ import { Section } from './section'
 import { SectionCard } from './section-card'
 
 type DetailsValues = { name: string; email: string }
+
+/** The email change whose codes the gateway sent last. */
+type SentCodes = { email: string } & Schema<'EmailChange'>
+
+type EditDetailsProps = {
+	user: User
+	sent: SentCodes | undefined
+	onSent: (sent: SentCodes) => void
+	/** Runs after everything is saved. */
+	onDone: () => void
+}
 
 type CodeValues = { code: string; currentCode: string }
 
@@ -31,11 +43,14 @@ const codeInput = { inputMode: 'numeric', autoComplete: 'one-time-code' } as con
  *
  * @remarks
  * A new name saves at once. A new email saves after the user types the code
- * that the gateway sends to it. When the session did not pass a second step,
- * the current email gets a code too, and the dialog asks for both.
+ * that the gateway sends to it. When the current email is verified and the session
+ * did not pass a second step, that email gets a code too, and the dialog asks for
+ * both. The card keeps the change that waits, so a user who closed the dialog or
+ * went back can still type a code that is in the inbox.
  */
 export function YourDetails({ user }: { user: User }) {
 	const [open, setOpen] = useState(false)
+	const [sent, setSent] = useState<SentCodes>()
 
 	return (
 		<SectionCard
@@ -49,7 +64,7 @@ export function YourDetails({ user }: { user: User }) {
 					</DialogTrigger>
 
 					<DialogPanel height="fit">
-						<EditDetails user={user} onDone={() => setOpen(false)} />
+						<EditDetails user={user} sent={sent} onSent={setSent} onDone={() => setOpen(false)} />
 					</DialogPanel>
 				</Dialog>
 			}
@@ -71,7 +86,7 @@ export function YourDetails({ user }: { user: User }) {
  *
  * @internal
  */
-function EditDetails({ user, onDone }: { user: User; onDone: () => void }) {
+function EditDetails({ user, sent, onSent, onDone }: EditDetailsProps) {
 	const intl = useIntl()
 	const router = useRouter()
 	const updateName = useUpdateName()
@@ -79,8 +94,7 @@ function EditDetails({ user, onDone }: { user: User; onDone: () => void }) {
 	const confirmChange = useConfirmEmailChange()
 
 	const [values, setValues] = useState<DetailsValues>({ name: user.name ?? '', email: user.email })
-	// The email change that waits for its codes, if any.
-	const [change, setChange] = useState<Schema<'EmailChange'>>()
+	const [step, setStep] = useState<'details' | 'codes'>('details')
 
 	async function save(next: DetailsValues) {
 		const name = next.name.trim() || null
@@ -95,7 +109,16 @@ function EditDetails({ user, onDone }: { user: User; onDone: () => void }) {
 
 		if (email === user.email) return onDone()
 
-		setChange(await startChange.mutateAsync(email))
+		try {
+			onSent({ email, ...(await startChange.mutateAsync(email)) })
+		} catch (error) {
+			// The gateway sends one email a minute at most. The codes that it just sent still work.
+			const recent = error instanceof RequestError && error.code === 'email_recently_sent'
+
+			if (!recent || sent?.email !== email) throw error
+		}
+
+		setStep('codes')
 
 		// The step back shows what the user typed.
 		setValues({ ...next, email })
@@ -104,7 +127,7 @@ function EditDetails({ user, onDone }: { user: User; onDone: () => void }) {
 	async function confirm({ code, currentCode }: CodeValues) {
 		await confirmChange.mutateAsync({
 			code: removeSpaces(code),
-			current_code: change?.current_code_required ? removeSpaces(currentCode) : undefined,
+			current_code: sent?.current_code_required ? removeSpaces(currentCode) : undefined,
 		})
 
 		router.refresh()
@@ -112,13 +135,13 @@ function EditDetails({ user, onDone }: { user: User; onDone: () => void }) {
 		onDone()
 	}
 
-	if (change) {
+	if (step === 'codes' && sent) {
 		return (
 			<DialogForm<CodeValues>
 				key="codes"
 				title="Check your email"
 				description={
-					change.current_code_required
+					sent.current_code_required
 						? 'We sent a code to your new email, and another one to your current email.'
 						: 'We sent a code to your new email.'
 				}
@@ -126,17 +149,17 @@ function EditDetails({ user, onDone }: { user: User; onDone: () => void }) {
 				save={confirm}
 				submitLabel="Change email"
 				back={
-					<Button type="button" variant="plain" onClick={() => setChange(undefined)}>
+					<Button type="button" variant="plain" onClick={() => setStep('details')}>
 						Back
 					</Button>
 				}
 			>
 				<Field name="code" required>
-					<Label className="wrap-anywhere">Code sent to {values.email}</Label>
+					<Label className="wrap-anywhere">Code sent to {sent.email}</Label>
 					<Input {...codeInput} autoFocus />
 				</Field>
 
-				{change.current_code_required && (
+				{sent.current_code_required && (
 					<Field name="currentCode" required>
 						<Label className="wrap-anywhere">Code sent to {user.email}</Label>
 						<Input {...codeInput} />

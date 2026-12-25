@@ -305,7 +305,7 @@ describe('AccountClient', () => {
 
 		expect(sent).toEqual([{ route: 'PATCH /auth/account', body: { name } }])
 
-		expect(refresh).toHaveBeenCalled()
+		expect(refresh).toHaveBeenCalledOnce()
 	})
 
 	it('closes with no request when nothing changed', async () => {
@@ -343,6 +343,8 @@ describe('AccountClient', () => {
 				body: { code: '123456', current_code: '654321' },
 			},
 		])
+
+		expect(refresh).toHaveBeenCalledOnce()
 	})
 
 	it('shows a refused code, and goes back to the email that the user typed', async () => {
@@ -367,6 +369,34 @@ describe('AccountClient', () => {
 		press('Back')
 
 		expect(screen.getByLabelText('Email')).toHaveValue('new@example.com')
+	})
+
+	it('opens the codes again when the gateway sent them in the last minute', async () => {
+		const answers = [
+			Response.json({ current_code_required: false }),
+			Response.json({ code: 'email_recently_sent', message: 'Too soon.' }, { status: 429 }),
+			Response.json({ code: 'email_recently_sent', message: 'Too soon.' }, { status: 429 }),
+		]
+
+		stubGateway({ 'POST /auth/account/email': () => answers.shift() as Response })
+
+		await editDetails({ email: 'new@example.com' })
+
+		await screen.findByLabelText('Code sent to new@example.com')
+
+		press('Back')
+
+		press('Save')
+
+		await screen.findByLabelText('Code sent to new@example.com')
+
+		press('Back')
+
+		type('Email', 'other@example.com')
+
+		press('Save')
+
+		expect(await screen.findByText('Too soon.')).toBeInTheDocument()
 	})
 
 	it.each([
@@ -394,6 +424,8 @@ describe('AccountClient', () => {
 		expect(await screen.findByText(/Your new password is saved/)).toBeInTheDocument()
 
 		expect(sent).toEqual([{ route: 'PUT /auth/account/password', body }])
+
+		expect(refresh).toHaveBeenCalledOnce()
 	})
 
 	it('renames a passkey in the list', async () => {

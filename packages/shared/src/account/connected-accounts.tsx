@@ -37,7 +37,7 @@ const connectErrors: Record<string, string> = {
  * "Connect" leaves the app for the provider, and the gateway sends the browser
  * back to the security tab, or to `/account?error=<code>` when the connect fails. The
  * gateway accepts a connect or a disconnect only with a verified email, soon
- * after the sign-in, and after the second step. It keeps the last way to sign in. Before a connect,
+ * after the sign-in or a confirmation, and after the second step. It keeps the last way to sign in. Before a connect,
  * the page asks for each proof that the session lacks. A disconnect asks for confirmation first.
  */
 export function ConnectedAccounts({ providers, identities, connectError }: ConnectedAccountsProps) {

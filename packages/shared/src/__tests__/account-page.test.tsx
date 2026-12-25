@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { requireSession } from 'auth'
 import { renderToReadableStream } from 'react-dom/server'
 import { UIProvider } from 'ui/providers/ui'
@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { AccountFrame } from '../account/account-frame'
 import type { AccountPageProps } from '../account/account-page'
 import { AccountPage } from '../account/account-page'
-import { ensureSecondStep } from '../auth'
+import { bifrost, ensureSecondStep } from '../auth'
 
 const answers: Record<string, unknown> = {
 	'/auth/account': { has_password: true },
@@ -80,6 +80,17 @@ describe('AccountPage', () => {
 		expect(requireSession).toHaveBeenLastCalledWith(path)
 	})
 
+	it.each([
+		[true, 'Change'],
+		[false, 'Set'],
+	])('with a password: %s, the password card offers "%s"', async (has, action) => {
+		answers['/auth/account'] = { has_password: has }
+
+		await loadPage({ tab: 'security' })
+
+		expect(screen.getByRole('button', { name: action })).toBeInTheDocument()
+	})
+
 	it('shows the cards of the profile tab in a busy region while the data loads', async () => {
 		const controller = new AbortController()
 
@@ -132,5 +143,27 @@ describe('AccountFrame', () => {
 		void ensureSecondStep()
 
 		expect(await screen.findByRole('dialog')).toBeInTheDocument()
+	})
+
+	it('asks for the password when a change needs a recent sign-in', async () => {
+		const answer: Record<string, () => Response> = {
+			'/auth/account': () =>
+				Response.json({ user: { email: 'a@example.com' }, has_password: true }),
+			'/auth/mfa': () => Response.json(answers['/auth/mfa']),
+			'/auth/sessions': () => Response.json({ code: 'sign_in_again' }, { status: 403 }),
+		}
+
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (request: Request) => answer[new URL(request.url).pathname]?.()),
+		)
+
+		renderFrame()
+
+		void bifrost.DELETE('/auth/sessions')
+
+		const dialog = await screen.findByRole('dialog', { name: 'Confirm that it is you' })
+
+		expect(within(dialog).getByLabelText('Password')).toBeInTheDocument()
 	})
 })

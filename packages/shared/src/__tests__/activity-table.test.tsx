@@ -47,14 +47,17 @@ describe('ActivityTable', () => {
 		expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
 	})
 
-	it('names the creation of new recovery codes', () => {
+	it.each([
+		['recovery_codes_created', 'Created new recovery codes'],
+		['email_changed', 'Changed the email'],
+		['password_added', 'Set a password'],
+		['password_changed', 'Changed the password'],
+	])('names the action %s', (action, label) => {
 		const [event] = makeActivity(1)
 
-		render(
-			<ActivityTable activity={[{ ...event, action: 'recovery_codes_created' } as Activity]} />,
-		)
+		render(<ActivityTable activity={[{ ...event, action } as Activity]} />)
 
-		expect(screen.getByRole('cell', { name: 'Created new recovery codes' })).toBeInTheDocument()
+		expect(screen.getByRole('cell', { name: label })).toBeInTheDocument()
 	})
 
 	it('shows the time in the format of the page, with no format from the app', () => {

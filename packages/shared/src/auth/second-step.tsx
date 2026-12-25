@@ -1,7 +1,5 @@
 'use client'
 
-import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser'
-import { startAuthentication } from '@simplewebauthn/browser'
 import type { Schema } from 'auth'
 import type { ReactNode } from 'react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
@@ -19,6 +17,7 @@ import { Text } from 'ui/text'
 import { authMessages } from './auth-messages'
 import { bifrost } from './bifrost'
 import { ConfirmSignIn } from './confirm-sign-in'
+import { askForPasskey, passkeyErrorMessage } from './passkey-proof'
 import { expireSession } from './return-path'
 import type { SecondFactorMethod, SecondStepRequest } from './second-step-request'
 import { useLeaving } from './use-leaving'
@@ -208,23 +207,11 @@ export function SecondStep({
 		await sendCode('resent')
 	}
 
-	// The gateway names only the passkeys of this user. A cancel in the browser throws.
 	async function checkPasskey() {
 		try {
-			const { data: options, error } = await bifrost.POST('/auth/session/verify/options')
-
-			if (!options) {
-				setServerError(error?.message || intl.formatMessage(authMessages.passkeyCheckFailed))
-
-				return
-			}
-
-			// The gateway passes the options of the browser API through, so its spec names no fields.
-			const optionsJSON = options as PublicKeyCredentialRequestOptionsJSON
-
-			await submit({ passkey: await startAuthentication({ optionsJSON }) })
-		} catch {
-			setServerError(intl.formatMessage(authMessages.passkeyCheckFailed))
+			await submit(await askForPasskey())
+		} catch (error) {
+			setServerError(passkeyErrorMessage(intl, error))
 		}
 	}
 

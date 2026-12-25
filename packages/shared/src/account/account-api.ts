@@ -24,7 +24,7 @@ export async function fetchPasskeys(signal?: AbortSignal): Promise<Passkey[]> {
  *
  * The gateway gives the options of the ceremony, the browser makes the passkey,
  * and the gateway checks the result. The gateway accepts a change only within
- * ten minutes of the sign-in.
+ * ten minutes of the sign-in, or of a confirmation that it is still the user.
  *
  * The errors of the ceremony are technical. The function throws one message for
  * the reader in their place, as the passkey sign-in does.
@@ -170,8 +170,8 @@ export async function downloadAccount(): Promise<void> {
  * `/login`.
  *
  * @remarks
- * The gateway accepts it only soon after the sign-in, and after the second
- * step. It refuses an admin with a `403`. Then the function loads `/login` as a
+ * The gateway accepts it only soon after the sign-in or a confirmation, and after
+ * the second step. It refuses an admin with a `403`. Then the function loads `/login` as a
  * full page, as a sign-out does, so that no data of the user stays in a query
  * cache.
  */

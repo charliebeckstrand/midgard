@@ -10,7 +10,7 @@ import { keepSeededEntries } from '../queries/seed'
 export type AppMutationMeta = {
 	/**
 	 * The page shows the error of this mutation in place, so no toast shows it.
-	 * A `401` still goes to `/login`.
+	 * An error that ends the session still goes to `/login`.
 	 */
 	inlineError?: boolean
 }
@@ -100,7 +100,8 @@ function refetchAfterWrites(client: QueryClient): void {
 /**
  * Makes the `QueryClient` of an app. A query or a mutation that fails with a
  * `401` sends the page to `/login`. A session that waits for its second step
- * does too, on a page without a `SecondStepDialog`. Any other failed mutation
+ * does too, on a page without a `SecondStepDialog`. A mutation whose wrong tries
+ * ended the session goes to `/login?expired=true`. Any other failed mutation
  * shows its error in a toast, unless its `meta` sets `inlineError`.
  *
  * A query that the gateway refuses fails at once, so an ended session goes to
