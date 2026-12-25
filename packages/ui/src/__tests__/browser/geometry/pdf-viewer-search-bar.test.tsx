@@ -73,6 +73,15 @@ describe('PdfViewer search bar (real browser)', () => {
 			TOLERANCE,
 		)
 
+		// The position stays on one line, its digits keep one width, and a drag does not select it.
+		const style = getComputedStyle(status)
+
+		expect(style.whiteSpace).toBe('nowrap')
+
+		expect(style.fontVariantNumeric).toBe('tabular-nums')
+
+		expect(style.userSelect).toBe('none')
+
 		// The steps touch.
 		expect(next.getBoundingClientRect().left).toBe(previous.getBoundingClientRect().right)
 
