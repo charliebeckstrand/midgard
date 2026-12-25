@@ -8,7 +8,6 @@ export default function Required() {
 	return (
 		<Form
 			defaultValues={{ name: '' }}
-			validate={{ name: (value) => (value.trim() ? undefined : 'Enter your full name.') }}
 			onSubmit={() => new Promise((resolve) => setTimeout(resolve, 1000))}
 		>
 			<Stack gap="lg">

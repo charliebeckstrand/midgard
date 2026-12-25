@@ -254,7 +254,7 @@ export type TagInputProps = Omit<
  * `aria-required` and no native `required`. A native `required` on it stops the
  * submit of a field that has tags but an empty draft. A custom validity on the
  * draft stops a native submit only while the list is empty. A `<Form>` sets
- * `noValidate`, so its validators decide there.
+ * `noValidate`, and refuses the empty list itself.
  *
  * Tokens `validate` refuses stay in the draft, mark the field invalid, and show
  * the `invalidMessage` below the field until the next keystroke. A mistyped
@@ -297,7 +297,7 @@ export function TagInput({
 	const ambient = useControlProps({ id: props.id, disabled, readOnly, required })
 
 	// The inner Input is nameless, so the field registers the id that it renders.
-	const scope = useControlScope(name, ambient.id)
+	const scope = useControlScope(name, ambient.id, ambient)
 
 	const locked = ambient.disabled === true || ambient.readOnly === true
 

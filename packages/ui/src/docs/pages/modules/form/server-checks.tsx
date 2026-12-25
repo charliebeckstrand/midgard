@@ -28,7 +28,6 @@ export default function ServerChecks() {
 		<Form
 			defaultValues={{ username: '' }}
 			validateOn="change"
-			validate={{ username: (value) => (value ? undefined : 'Enter a username.') }}
 			checks={{ username: { ask: askUsername } }}
 			onSubmit={() => new Promise((resolve) => setTimeout(resolve, 1000))}
 		>
@@ -36,7 +35,7 @@ export default function ServerChecks() {
 				<Field autoComplete="username">
 					<Label>Username</Label>
 					<UsernameDescription />
-					<Input name="username" />
+					<Input name="username" required />
 					<Message name="username" />
 				</Field>
 				<FormSubmit>Register</FormSubmit>

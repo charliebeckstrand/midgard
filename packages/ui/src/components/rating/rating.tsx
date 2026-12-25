@@ -10,6 +10,7 @@ import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useControlLock } from '../../primitives/control/context'
+import { isUnset } from '../../primitives/form/form-empty'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
@@ -318,7 +319,11 @@ export function Rating({
 	// The row's id, in both forms. It is also the native grouping name, which is
 	// this row's own and never the bound field's: two ratings bound to different
 	// fields would otherwise share a group and clear each other.
-	const scope = useControlScope(name, resolvedId)
+	const scope = useControlScope(name, resolvedId, {
+		required: resolvedRequired,
+		disabled: resolvedDisabled,
+		isEmpty: isUnset,
+	})
 
 	const current = bound ?? 0
 

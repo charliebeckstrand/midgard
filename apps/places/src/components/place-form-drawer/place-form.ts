@@ -10,7 +10,6 @@ import type { LocationValues } from './location-form'
 import {
 	emptyLocation,
 	locationValidators,
-	required,
 	toLocationDraft,
 	toLocationValues,
 } from './location-form'
@@ -80,20 +79,17 @@ export type PlaceValues = LocationValues & {
  * Per-field validators, in the shape `Form` takes, for a reader with `trips`.
  * The location fields take {@link locationValidators}.
  *
- * An empty field reads the same way whichever it is. The reader is scanning a
- * column of messages, and one phrasing per field makes them compare the wording
- * instead of the field names. A field that is filled but wrong says what is
- * wrong with it, which is the only thing `required` cannot express.
+ * A control says that its field is required, and the form then refuses an empty
+ * value. A field that is filled but wrong says what is wrong with it, which is
+ * the only thing `required` cannot express.
  *
  * A visit on a trip falls on a day of the trip, which is the rule Mimir keeps.
  */
 export function placeValidators(trips: readonly Trip[]) {
 	return {
 		...locationValidators,
-		name: (value) => (value.trim() === '' ? required('Name') : undefined),
-		category: (value) => (value === undefined ? required('Category') : undefined),
 		visitedAt: (value, values) => {
-			if (value === undefined || Number.isNaN(value.getTime())) return required('Visited')
+			if (value === undefined) return undefined
 
 			const trip = trips.find((held) => held.id === values.tripId)
 
@@ -129,7 +125,7 @@ export function toVisitDraft(values: PlaceValues, photos: string[], id?: string)
 /**
  * Turns filled form values into the record the store takes.
  *
- * Every field it reads is one a validator proved, so each absent case falls back
+ * Every field it reads is one the form proved, so each absent case falls back
  * rather than asserting: a submit only reaches here once the form is valid, and
  * the route handler validates the body again regardless. A fallback keeps a
  * would-be impossible state legible instead of asserting it away.

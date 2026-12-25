@@ -62,16 +62,6 @@ describe('placeValidators', () => {
 		)
 	})
 
-	it('requires the address', () => {
-		expect(validators.address?.('  ', typed())).toBe('Address is required.')
-	})
-
-	it('does not require the address where the match is coordinates', () => {
-		expect(validators.address?.('', typed({ place: coordinates }))).toBeUndefined()
-
-		expect(validators.address?.('', typed({ place: sherwood }))).toBe('Address is required.')
-	})
-
 	it('takes a visit on a day of its trip, and refuses one outside', () => {
 		expect(validators.visitedAt?.(new Date(2026, 8, 27), typed({ tripId: 't1' }))).toBeUndefined()
 

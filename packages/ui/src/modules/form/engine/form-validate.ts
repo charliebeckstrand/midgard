@@ -6,11 +6,13 @@ import {
 } from '../../../primitives/form/form-path'
 import { isPlainObject } from '../../../utilities/is-record'
 import { sameValues } from '../../../utilities/same-values'
+import { hasRow } from './form-rows'
 import type {
 	CheckResult,
 	Errors,
 	FieldCheck,
 	FormChecks,
+	RequiredFields,
 	SchemaValidators,
 	ValidatorResult,
 	Validators,
@@ -161,8 +163,19 @@ function rowRules({ rule, question }: ReturnType<typeof entriesFor>): {
 }
 
 /**
- * The names of the fields that have a rule or a question. A list gives the name
- * of each such field in each of its rows.
+ * The names of the required fields. The control of a removed row is on the page
+ * until the next commit, so a field of an absent row does not count.
+ */
+function requiredNames(
+	required: RequiredFields | undefined,
+	values: Record<string, unknown>,
+): string[] {
+	return Object.keys(required?.fields ?? {}).filter((name) => hasRow(values, name))
+}
+
+/**
+ * The names of the fields that have a rule or a question, or that are required.
+ * A list gives the name of each such field in each of its rows.
  *
  * @internal
  */
@@ -170,8 +183,9 @@ export function validatedFields<T extends Record<string, unknown>>(
 	validate: Validators<T> | undefined,
 	questions: FormChecks<T> | undefined,
 	values: T,
+	required?: RequiredFields,
 ): string[] {
-	const names: string[] = []
+	const names = requiredNames(required, values)
 
 	for (const key of new Set([...Object.keys(validate ?? {}), ...Object.keys(questions ?? {})])) {
 		const entries = entriesFor(validate, questions, key)
@@ -193,7 +207,7 @@ export function validatedFields<T extends Record<string, unknown>>(
 		}
 	}
 
-	return names
+	return [...new Set(names)]
 }
 
 /** The issues that the server gave for a check, or `undefined` for none or for no answer yet. @internal */
@@ -203,8 +217,8 @@ export function answeredIssues(result: CheckResult | undefined): string[] | unde
 
 /**
  * The names of the fields in the rows of `list`: each key of a row, and each
- * field that has a rule or a question. It is empty for a field that holds no
- * list of plain objects and has no such rule.
+ * field that has a rule or a question, or that is required. It is empty for a
+ * field that holds no list of plain objects and has no such field.
  *
  * @internal
  */
@@ -213,6 +227,7 @@ export function rowFields<T extends Record<string, unknown>>(
 	questions: FormChecks<T> | undefined,
 	values: T,
 	list: string,
+	required?: RequiredFields,
 ): string[] {
 	const items = values[list]
 
@@ -220,11 +235,17 @@ export function rowFields<T extends Record<string, unknown>>(
 
 	const { rules, questions: asked } = rowRules(entriesFor(validate, questions, list))
 
-	return items.flatMap((row, index) => {
+	const names = items.flatMap((row, index) => {
 		const fields = { ...(isPlainObject(row) ? row : undefined), ...rules, ...asked }
 
 		return Object.keys(fields).map((field) => formatFormPath({ list, index, field }))
 	})
+
+	const needed = requiredNames(required, values).filter(
+		(name) => parseFormPath(values, name)?.list === list,
+	)
+
+	return [...new Set([...names, ...needed])]
 }
 
 /**
@@ -308,15 +329,17 @@ function nextCheck(
 }
 
 /**
- * Validates `names`: runs the rule of each field, then finds its question. A
- * field shows the issue of its rule, or else the issue that the server gave for
- * the question that it holds, or else nothing. A field keeps its check while
+ * Validates `names`: refuses each required field that is empty, runs the rule of
+ * each other field, then finds its question. A field shows the issue of its
+ * empty value or of its rule, or else the issue that the server gave for the
+ * question that it holds, or else nothing. A field keeps its check while
  * its rule passes and its question stays the same. It gives the same `checks`
  * reference when no field changes its check. It asks nothing: `useFormChecks`
  * asks the checks of the committed state.
  *
  * @param held - The checks of the form state.
  * @param typing - Whether a new question waits for its debounce.
+ * @param required - The fields whose control is `required`.
  * @internal
  */
 export function validateFields<T extends Record<string, unknown>>(
@@ -326,6 +349,7 @@ export function validateFields<T extends Record<string, unknown>>(
 	values: T,
 	names: readonly string[],
 	typing: boolean,
+	required?: RequiredFields,
 ): ValidationRun {
 	const errors: Errors = {}
 
@@ -336,7 +360,9 @@ export function validateFields<T extends Record<string, unknown>>(
 
 		const { rule, question, rest } = resolveRules(validate, questions, values, name)
 
-		const issues = normalizeIssues(rule?.(value, ...rest))
+		const issues = required?.fields[name]?.(value)
+			? [required.issue]
+			: normalizeIssues(rule?.(value, ...rest))
 
 		const about = issues ? undefined : questionAbout(question, value, rest)
 

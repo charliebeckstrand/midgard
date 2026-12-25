@@ -38,15 +38,11 @@ export const NO_POSITION = 'That match has no position. Pick another.'
  * The validators of the location fields, in the shape `Form` takes.
  *
  * A match with no position is a failure, and the search field is where the
- * reader can fix it. The search is not required. A record that the map data
- * does not have is added by its address, and the address is the field that is
- * required. Where the reader gives the coordinates in the search, the address
- * is not required.
+ * reader can fix it. The search is not required, because a record that the map
+ * data does not have is added by its address (`PlaceAddressField`).
  */
 export const locationValidators = {
 	place: (value) => (value === undefined || hasPosition(value) ? undefined : NO_POSITION),
-	address: (value, values) =>
-		value.trim() === '' && !isPositionMatch(values.place) ? required('Address') : undefined,
 } satisfies NonNullable<FormProps<LocationValues>['validate']>
 
 /** What the address field says of an address that the geocoder does not find. */
@@ -153,14 +149,6 @@ export function toLocationDraft(
 		latitude,
 		longitude,
 	}
-}
-
-/**
- * What an empty field says, in the one shape every one of them uses. The verb
- * agrees with the label: give `are` for a plural label, such as "Dates".
- */
-export function required(field: string, verb: 'is' | 'are' = 'is'): string {
-	return `${field} ${verb} required.`
 }
 
 /**

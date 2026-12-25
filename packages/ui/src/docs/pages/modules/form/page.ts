@@ -4,6 +4,7 @@ export default {
 	box: 'column',
 	tabs: ['Form', 'Filters'],
 	examples: [
+		'required-fields',
 		'validation',
 		'server-checks',
 		'repeating-fields',

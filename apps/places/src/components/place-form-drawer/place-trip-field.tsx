@@ -75,6 +75,7 @@ export function PlaceVisitedField({ trips, pending }: PlaceVisitedFieldProps) {
 			<Reveal loading={pending} fallback={<ControlSkeleton />}>
 				<DatePicker
 					name="visitedAt"
+					required
 					min={trip === undefined ? undefined : fromDay(trip.startsOn)}
 					max={trip === undefined ? undefined : fromDay(trip.endsOn)}
 				/>

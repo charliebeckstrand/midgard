@@ -835,6 +835,10 @@
 		"defaultMessage": "Keep editing",
 		"description": "The button that closes the question about unsaved changes and stays in the form."
 	},
+	"ui.form.required": {
+		"defaultMessage": "Fill in this field.",
+		"description": "The error of a required form field that the reader left empty."
+	},
 	"ui.form.restored": {
 		"defaultMessage": "Your unsaved changes are restored.",
 		"description": "Spoken by a screen reader when a form fills in the edits that the reader had not saved before a refresh."

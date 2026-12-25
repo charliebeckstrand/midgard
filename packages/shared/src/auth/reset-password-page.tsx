@@ -70,13 +70,13 @@ export function ResetPasswordPage() {
 
 					<Field>
 						<Label>{intl.formatMessage(authMessages.newPassword)}</Label>
-						<PasswordInput name="password" autoComplete="new-password" />
+						<PasswordInput name="password" required autoComplete="new-password" />
 						<Message name="password" />
 					</Field>
 
 					<Field>
 						<Label>{intl.formatMessage(authMessages.confirmPassword)}</Label>
-						<PasswordInput name="confirmPassword" autoComplete="new-password" />
+						<PasswordInput name="confirmPassword" required autoComplete="new-password" />
 						<Message name="confirmPassword" />
 					</Field>
 

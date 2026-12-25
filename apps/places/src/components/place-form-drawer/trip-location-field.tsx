@@ -20,6 +20,7 @@ export function TripLocationField() {
 
 			<AddressInput
 				name="location"
+				required
 				provider={areaGeocoder}
 				onValueChange={fillName}
 				placeholder="City, region, or country"

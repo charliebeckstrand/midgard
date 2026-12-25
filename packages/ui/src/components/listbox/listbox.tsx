@@ -332,7 +332,10 @@ export function Listbox<T>({
 
 	const prefixText = useControlAffixText(prefix, suffixText.describedBy, resolvedDisabled)
 
-	const scope = useControlScope(name, resolvedId)
+	const scope = useControlScope(name, resolvedId, {
+		required: resolvedRequired,
+		disabled: resolvedDisabled,
+	})
 
 	const listboxId = useId()
 

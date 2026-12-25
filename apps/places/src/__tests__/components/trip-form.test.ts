@@ -51,12 +51,10 @@ function row(match: AddressSuggestion | undefined, day: string, fields: Partial<
 	return { day: fromDay(day), match, ...fields }
 }
 
-const { match, name, category, day } = tripValidators.stops.row
+const { match, day } = tripValidators.stops.row
 
 describe('tripValidators', () => {
-	it('requires a location with a position', () => {
-		expect(tripValidators.location?.(undefined)).toBe('Location is required.')
-
+	it('refuses a location with no position', () => {
 		expect(tripValidators.location?.({ id: 'x', label: 'Nowhere' })).toBe(
 			'That match has no position. Pick another.',
 		)
@@ -64,44 +62,13 @@ describe('tripValidators', () => {
 		expect(tripValidators.location?.(lisbon)).toBeUndefined()
 	})
 
-	it('requires the dates', () => {
-		expect(tripValidators.days?.(undefined)).toBe('Dates are required.')
-	})
-
-	it('requires a place with a position in each row', () => {
-		expect(match(undefined)).toBe('Place is required.')
-
+	it('refuses a place with no position in a row', () => {
 		expect(match({ id: 'x', label: 'Nowhere' })).toBe('That match has no position. Pick another.')
 
 		expect(match(cafe)).toBeUndefined()
 	})
 
-	it('requires a category for a new place only', () => {
-		expect(category(undefined, filled(), row(cafe, '2026-09-25'))).toBe('Category is required.')
-
-		expect(
-			category(undefined, filled(), row(cafe, '2026-09-25', { placeId: 'p1' })),
-		).toBeUndefined()
-
-		// The field shows no category before the row has a place.
-		expect(category(undefined, filled(), row(undefined, '2026-09-25'))).toBeUndefined()
-
-		expect(category('food', filled(), row(cafe, '2026-09-25'))).toBeUndefined()
-	})
-
-	it('requires a name for coordinates only', () => {
-		expect(name(undefined, filled(), row(point, '2026-09-25'))).toBe('Name is required.')
-
-		expect(name('  ', filled(), row(point, '2026-09-25'))).toBe('Name is required.')
-
-		expect(name('Lookout', filled(), row(point, '2026-09-25'))).toBeUndefined()
-
-		expect(name(undefined, filled(), row(cafe, '2026-09-25'))).toBeUndefined()
-	})
-
-	it('requires a day of the trip in each row', () => {
-		expect(day(undefined, filled())).toBe('Day is required.')
-
+	it('refuses a day that is not in the trip', () => {
 		expect(day(fromDay('2026-09-29'), filled())).toBe('This day is not in the trip.')
 
 		expect(day(fromDay('2026-09-28'), filled())).toBeUndefined()

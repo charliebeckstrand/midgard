@@ -10,7 +10,6 @@ import {
 	hasPosition,
 	locationLine,
 	recordMatch,
-	required,
 	toLocationDraft,
 } from './location-form'
 import { isPositionMatch } from './place-coordinates'
@@ -55,26 +54,16 @@ export type TripValues = {
 }
 
 /**
- * The rules of one row of the Places field. Each row needs a match with a
- * position and a day of the trip. A new place also needs a category, and
- * coordinates need a name.
+ * The rules of one row of the Places field. A match needs a position, and the
+ * day is a day of the trip. The controls of the row say which fields are
+ * required.
  */
 const stopRules = {
-	match: (match: StopRow['match']) => {
-		if (match === undefined) return required('Place')
-
-		return hasPosition(match) ? undefined : NO_POSITION
-	},
-	name: (name: StopRow['name'], _values: TripValues, row: StopRow) =>
-		isPositionMatch(row.match) && !name?.trim() ? required('Name') : undefined,
-	category: (category: StopRow['category'], _values: TripValues, row: StopRow) =>
-		row.match !== undefined && row.placeId === undefined && category === undefined
-			? required('Category')
-			: undefined,
+	match: (match: StopRow['match']) =>
+		match === undefined || hasPosition(match) ? undefined : NO_POSITION,
 	day: (day: StopRow['day'], { days }: TripValues) => {
-		if (day === undefined) return required('Day')
-
 		const inside =
+			day === undefined ||
 			days === undefined ||
 			withinTrip({ startsOn: toDay(days[0]), endsOn: toDay(days[1]) }, toDay(day))
 
@@ -82,18 +71,9 @@ const stopRules = {
 	},
 }
 
-/** Per-field validators, in the shape `Form` takes. */
+/** Per-field validators, in the shape `Form` takes. A control says that its field is required. */
 export const tripValidators = {
-	location: (value) => {
-		if (value === undefined) return required('Location')
-
-		return hasPosition(value) ? undefined : NO_POSITION
-	},
-	name: (value) => (value.trim() === '' ? required('Name') : undefined),
-	days: (value) =>
-		value === undefined || value.some((day) => Number.isNaN(day.getTime()))
-			? required('Dates', 'are')
-			: undefined,
+	location: (value) => (value === undefined || hasPosition(value) ? undefined : NO_POSITION),
 	stops: { row: stopRules },
 } satisfies NonNullable<FormProps<TripValues>['validate']>
 
@@ -111,7 +91,7 @@ export function tripValues({ trip }: TripFormTarget): TripValues {
 /**
  * Turns filled form values into the trip the store takes. `photos` is the
  * object keys of the photos of the trip in their order, and `base` the trip
- * that an edit started from. Every field it reads is one a validator proved,
+ * that an edit started from. Every field it reads is one the form proved,
  * so an absent case falls back rather than asserting, as `toPlaceDraft` does.
  */
 export function toTripDraft(values: TripValues, photos: string[], base: Trip | null): TripDraft {

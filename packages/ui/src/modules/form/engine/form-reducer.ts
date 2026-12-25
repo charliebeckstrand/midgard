@@ -16,6 +16,7 @@ import type {
 	FormChecks,
 	FormRow,
 	FormState,
+	RequiredFields,
 	SettledCheck,
 	Validators,
 } from './types'
@@ -31,13 +32,13 @@ function touchFields<T extends Record<string, unknown>>(
 	state: FormState<T>,
 	action: Extract<FormAction<T>, { type: 'set-touched' }>,
 ): FormState<T> {
-	const { validate, questions } = action
+	const { validate, questions, required } = action
 
 	// The name of a list covers the fields of its rows, so a step of a form that
 	// marks the list shows the issue of an empty row.
 	const covered = action.names.flatMap((name) => [
 		name,
-		...rowFields(validate, questions, state.values, name),
+		...rowFields(validate, questions, state.values, name, required),
 	])
 
 	const names = covered.filter((name) => !state.touched[name] && hasRow(state.values, name))
@@ -52,7 +53,15 @@ function touchFields<T extends Record<string, unknown>>(
 		return { ...state, touched: nextTouched }
 	}
 
-	const run = validateFields(validate, questions, state.checks, state.values, names, false)
+	const run = validateFields(
+		validate,
+		questions,
+		state.checks,
+		state.values,
+		names,
+		false,
+		required,
+	)
 
 	return {
 		...state,
@@ -79,8 +88,9 @@ function changeValidationFields<T extends Record<string, unknown>>(
 	names: readonly string[],
 	validateOn: 'touched' | 'change',
 	state: FormState<T>,
+	required: RequiredFields | undefined,
 ): string[] {
-	return validatedFields(validate, questions, state.values).filter((key) => {
+	return validatedFields(validate, questions, state.values, required).filter((key) => {
 		if (Object.hasOwn(state.external, key)) return false
 
 		if (state.touched[key]) return true
@@ -167,8 +177,12 @@ function commitChange<T extends Record<string, unknown>>(
 	{
 		validate,
 		questions,
+		required,
 		validateOn,
-	}: Pick<Extract<FormAction<T>, { type: 'set-value' }>, 'validate' | 'questions' | 'validateOn'>,
+	}: Pick<
+		Extract<FormAction<T>, { type: 'set-value' }>,
+		'validate' | 'questions' | 'required' | 'validateOn'
+	>,
 ): FormState<T> {
 	const left = names.filter((name) => Object.hasOwn(state.external, name))
 
@@ -184,7 +198,7 @@ function commitChange<T extends Record<string, unknown>>(
 		return { ...next, checks: keepSameQuestions(next.checks, questions, next.values) }
 	}
 
-	const fields = changeValidationFields(validate, questions, names, validateOn, next)
+	const fields = changeValidationFields(validate, questions, names, validateOn, next, required)
 
 	const { errors, checks } = validateFields(
 		validate,
@@ -193,6 +207,7 @@ function commitChange<T extends Record<string, unknown>>(
 		next.values,
 		fields,
 		true,
+		required,
 	)
 
 	// A changed field left `external`, so its issue goes. A validator result
@@ -230,6 +245,46 @@ function setFieldValue<T extends Record<string, unknown>>(
 	const next = { ...base, values: writeField(state.values, name, value) }
 
 	return commitChange(next, path ? [name, path.list] : [name], action)
+}
+
+/**
+ * Applies the `check-required` action: validates again each named field that
+ * became required, or that is no longer required. It leaves a field that has no
+ * result yet, and a field in `external`.
+ *
+ * @internal
+ */
+function checkRequired<T extends Record<string, unknown>>(
+	state: FormState<T>,
+	{
+		names,
+		validate,
+		questions,
+		required,
+		validateOn,
+	}: Extract<FormAction<T>, { type: 'check-required' }>,
+): FormState<T> {
+	if (validateOn === 'submit') return state
+
+	const fields = names.filter((name) => {
+		if (!hasRow(state.values, name) || Object.hasOwn(state.external, name)) return false
+
+		return state.touched[name] || Object.hasOwn(state.errors, name)
+	})
+
+	if (fields.length === 0) return state
+
+	const { errors, checks } = validateFields(
+		validate,
+		questions,
+		state.checks,
+		state.values,
+		fields,
+		true,
+		required,
+	)
+
+	return { ...state, errors: { ...state.errors, ...errors }, checks }
 }
 
 /**
@@ -435,6 +490,8 @@ export function formReducer<T extends Record<string, unknown>>(
 			return changeListRows(state, action)
 		case 'set-touched':
 			return touchFields(state, action)
+		case 'check-required':
+			return checkRequired(state, action)
 		case 'set-errors-external':
 			return setExternalErrors(state, action.errors)
 		case 'set-form-error':

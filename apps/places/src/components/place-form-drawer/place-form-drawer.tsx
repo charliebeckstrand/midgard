@@ -165,7 +165,7 @@ export function PlaceFormDrawer({
 					<Field>
 						<Label>Name</Label>
 
-						<Input name="name" placeholder="What is it called?" />
+						<Input name="name" required placeholder="What is it called?" />
 
 						<Message name="name" />
 					</Field>

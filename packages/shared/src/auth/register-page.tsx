@@ -14,7 +14,7 @@ import { Text } from 'ui/text'
 import { AuthCard } from './auth-card'
 import { authMessages } from './auth-messages'
 import { bifrost } from './bifrost'
-import { chain, email, newPasswordRules, required } from './form-validators'
+import { email, newPasswordRules } from './form-validators'
 import { Turnstile } from './turnstile'
 import { useLeaving } from './use-leaving'
 
@@ -90,8 +90,7 @@ export function RegisterPage({ turnstileSiteKey }: RegisterPageProps) {
 			<Form<RegisterValues>
 				defaultValues={{ email: '', name: '', password: '', confirmPassword: '' }}
 				validate={{
-					email: chain(required(intl), email(intl)),
-					name: chain(required(intl)),
+					email: email(intl),
 					...newPasswordRules(intl),
 				}}
 				onSubmit={handleSubmit}
@@ -102,25 +101,25 @@ export function RegisterPage({ turnstileSiteKey }: RegisterPageProps) {
 
 					<Field>
 						<Label>{intl.formatMessage(authMessages.email)}</Label>
-						<Input type="email" name="email" autoComplete="email" />
+						<Input type="email" name="email" required autoComplete="email" />
 						<Message name="email" />
 					</Field>
 
 					<Field>
 						<Label>{intl.formatMessage(authMessages.fullName)}</Label>
-						<Input name="name" autoComplete="name" />
+						<Input name="name" required autoComplete="name" />
 						<Message name="name" />
 					</Field>
 
 					<Field>
 						<Label>{intl.formatMessage(authMessages.password)}</Label>
-						<PasswordInput name="password" autoComplete="new-password" />
+						<PasswordInput name="password" required autoComplete="new-password" />
 						<Message name="password" />
 					</Field>
 
 					<Field>
 						<Label>{intl.formatMessage(authMessages.confirmPassword)}</Label>
-						<PasswordInput name="confirmPassword" autoComplete="new-password" />
+						<PasswordInput name="confirmPassword" required autoComplete="new-password" />
 						<Message name="confirmPassword" />
 					</Field>
 

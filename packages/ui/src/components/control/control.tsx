@@ -29,7 +29,8 @@ export type ControlProps = {
 	 */
 	readOnly?: boolean
 	/**
-	 * Marks the control-aware descendants required.
+	 * Marks the control-aware descendants required. An enclosing `Form` refuses an
+	 * empty value of each one that takes a `required` prop, and of a `RadioGroup`.
 	 * @defaultValue `false`, or the state of the enclosing Control.
 	 */
 	required?: boolean

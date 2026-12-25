@@ -21,6 +21,7 @@ export function PlaceCategoryField() {
 			    writing a place without one. */}
 			<Listbox<PlaceCategory>
 				name="category"
+				required
 				placeholder="Pick a category"
 				clearable
 				displayValue={categoryDisplayValue}

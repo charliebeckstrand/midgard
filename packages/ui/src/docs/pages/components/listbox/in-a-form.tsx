@@ -13,7 +13,6 @@ export default function InAForm() {
 	return (
 		<Form
 			defaultValues={defaultValues}
-			validate={{ tag: (value) => (value === null ? 'Select a tag.' : undefined) }}
 			onSubmit={() => new Promise((resolve) => setTimeout(resolve, 1000))}
 		>
 			<Stack gap="lg">

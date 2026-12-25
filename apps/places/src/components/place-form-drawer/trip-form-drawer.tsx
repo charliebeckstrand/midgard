@@ -94,7 +94,7 @@ export function TripFormDrawer({
 			<Field>
 				<Label>Name</Label>
 
-				<Input name="name" placeholder="What is the trip called?" />
+				<Input name="name" required placeholder="What is the trip called?" />
 
 				<Message name="name" />
 			</Field>
@@ -102,7 +102,7 @@ export function TripFormDrawer({
 			<Field>
 				<Label>Dates</Label>
 
-				<DatePicker name="days" range />
+				<DatePicker name="days" range required />
 
 				<Message name="days" />
 			</Field>

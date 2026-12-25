@@ -7,7 +7,15 @@ import {
 	validateFields,
 	validatedFields,
 } from './form-validate'
-import type { Errors, FieldCheck, FormChecks, SchemaValidators, Touched, Validators } from './types'
+import type {
+	Errors,
+	FieldCheck,
+	FormChecks,
+	RequiredFields,
+	SchemaValidators,
+	Touched,
+	Validators,
+} from './types'
 
 /**
  * The validation of one submit: each field marked touched, the issues that the
@@ -36,18 +44,22 @@ export function validateSubmit<T extends Record<string, unknown>, O>(
 	questions: FormChecks<T> | undefined,
 	held: Record<string, FieldCheck>,
 	values: T,
+	required?: RequiredFields,
 ): SubmitValidation {
 	const touched: Touched = {}
 
 	for (const key in values) {
 		touched[key] = true
 
-		for (const name of rowFields(validate, questions, values, key)) touched[name] = true
+		for (const name of rowFields(validate, questions, values, key, required)) touched[name] = true
 	}
 
-	const names = validatedFields(validate, questions, values)
+	const names = validatedFields(validate, questions, values, required)
 
-	const run = validateFields(validate, questions, held, values, names, false)
+	// A required field can have no key in the values yet.
+	for (const name of names) touched[name] = true
+
+	const run = validateFields(validate, questions, held, values, names, false, required)
 
 	return { touched, formError: runFormRule(validate, values, run.errors), ...run }
 }

@@ -286,9 +286,5 @@
 	"shared.validation.passwordMismatch": {
 		"defaultMessage": "Enter the same password again.",
 		"description": "The error of the field that repeats the password, when the two differ."
-	},
-	"shared.validation.required": {
-		"defaultMessage": "Fill in this field.",
-		"description": "The error of a form field that the reader left empty."
 	}
 }

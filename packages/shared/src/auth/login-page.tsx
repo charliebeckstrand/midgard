@@ -23,7 +23,7 @@ import { AuthCard } from './auth-card'
 import { authMessages, continueWithMessage } from './auth-messages'
 import { bifrost } from './bifrost'
 import { ErrorAlert } from './error-alert'
-import { chain, email, required } from './form-validators'
+import { email } from './form-validators'
 import { menuMessages } from './menu-messages'
 import { returnPath } from './return-path'
 import { secondFactorMethods } from './second-step-request'
@@ -305,10 +305,7 @@ export function LoginPage({
 		<AuthLayout>
 			<Form<LoginValues>
 				defaultValues={{ email: '', password: '' }}
-				validate={{
-					email: chain(required(intl), email(intl)),
-					password: chain(required(intl)),
-				}}
+				validate={{ email: email(intl) }}
 				onSubmit={handleSubmit}
 				disabled={leaving}
 			>
@@ -321,13 +318,13 @@ export function LoginPage({
 
 					<Field>
 						<Label>{intl.formatMessage(authMessages.email)}</Label>
-						<Input ref={emailField} type="email" name="email" autoComplete="email" />
+						<Input ref={emailField} type="email" name="email" required autoComplete="email" />
 						<Message name="email" />
 					</Field>
 
 					<Field>
 						<Label>{intl.formatMessage(authMessages.password)}</Label>
-						<PasswordInput name="password" autoComplete="current-password" />
+						<PasswordInput name="password" required autoComplete="current-password" />
 						<Message name="password" />
 						{passwordReset && (
 							<Text className="text-right">
