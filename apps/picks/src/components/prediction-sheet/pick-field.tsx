@@ -10,7 +10,7 @@ import { Columns } from 'ui/structure/columns'
 import { Text } from 'ui/text'
 import type { Game } from '../../types'
 import { formatLine, pickLine } from '../../utilities/grade'
-import { isLocked } from '../../utilities/locks'
+import { isLocked, isOff } from '../../utilities/locks'
 import { LinePending, PendingDot } from '../pick-line'
 
 /**
@@ -46,6 +46,9 @@ export function PickField({ game }: { game: Game }) {
 
 						const line = pickLine(game, team.id)
 
+						// No line scores a game that is off, so none is pending.
+						const pending = line === null && !isOff(game)
+
 						const side = (
 							<Button
 								key={team.id}
@@ -73,9 +76,8 @@ export function PickField({ game }: { game: Game }) {
 								<span className={cn('font-medium', !picked && 'text-zinc-700 dark:text-zinc-300')}>
 									{team.abbreviation}
 								</span>
-								{line === null ? (
-									<PendingDot className="ms-auto" />
-								) : (
+								{pending ? <PendingDot className="ms-auto" /> : null}
+								{line === null ? null : (
 									<Text as="span" tone="muted" className="ms-auto tabular-nums">
 										{formatLine(line)}
 									</Text>
@@ -83,7 +85,7 @@ export function PickField({ game }: { game: Game }) {
 							</Button>
 						)
 
-						return line === null ? <LinePending key={team.id}>{side}</LinePending> : side
+						return pending ? <LinePending key={team.id}>{side}</LinePending> : side
 					})}
 				</Columns>
 			</fieldset>

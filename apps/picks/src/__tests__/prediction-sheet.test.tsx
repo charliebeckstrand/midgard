@@ -292,3 +292,33 @@ it('shows a postponed game as each other locked game, with no badge', () => {
 
 	expect(off.classes).toEqual(open.classes)
 })
+
+it('shows no pending line for a postponed game', () => {
+	const sheet = () => (
+		<UIProvider>
+			<PredictionSheet
+				season={2026}
+				week={week}
+				picks={{}}
+				onOpenChange={() => {}}
+				onSubmit={async () => undefined}
+			/>
+		</UIProvider>
+	)
+
+	games = [{ ...upcoming, spread: null }]
+
+	const { unmount } = render(sheet())
+
+	expect(screen.getAllByRole('button', { name: /Line pending/ })).toHaveLength(2)
+
+	unmount()
+
+	games = [{ ...upcoming, spread: null, state: 'postponed' }]
+
+	render(sheet())
+
+	expect(screen.getByRole('button', { name: /BUF/ })).toBeDisabled()
+
+	expect(screen.queryByRole('button', { name: /Line pending/ })).toBeNull()
+})
