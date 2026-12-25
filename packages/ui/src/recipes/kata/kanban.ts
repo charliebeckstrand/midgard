@@ -3,8 +3,8 @@
  * column and a card are each a `Card`, so the card kata gives their padding,
  * radius, and outline, and each steps with density. This kata adds the layout
  * and the drag states on top. The root slot is the board. The `column` slot
- * holds `base`, `header`, `title`, `body`, and `empty`, and `column.base` marks
- * the column a card is over. The `card` slot holds `base`, whose `lifted` axis
+ * holds `base`, `handle`, `header`, `title`, `body`, and `empty`, and
+ * `column.base` marks the column a card is over, a column that refuses the card, and a dragged column. The `card` slot holds `base`, whose `lifted` axis
  * raises a lifted card, the `content` column, the `active` clone of a dragged
  * card, and the `handle`, whose `lifted` axis marks a lifted card. `skeleton` is
  * the form of the lines of the `KanbanCardSkeleton`.
@@ -43,8 +43,31 @@ export const k = defineKata(
 						'dark:data-over:bg-white/10 dark:data-over:outline-white/40',
 					),
 					...forced.drop.over,
+					// The column under a dragged card that it refuses turns red. The cursor
+					// of the drag also shows it (`use-sortable-context`).
+					...mode(
+						'data-refused:bg-red-600/10 data-refused:outline-red-600',
+						'dark:data-refused:bg-red-500/15 dark:data-refused:outline-red-500',
+					),
+					// The dragged column passes over the columns that it moves. The tint is
+					// translucent, so an opaque fill of the same tone hides them.
+					'data-dragging:z-10 data-dragging:shadow-lg',
+					...mode('data-dragging:bg-zinc-100', 'dark:data-dragging:bg-zinc-800'),
+					...forced.lift.inset.dragging,
 				],
+				lifted: { true: focus.lifted.raise, false: '' },
 				slots: {
+					// The only drag surface of a column, in its header.
+					handle: {
+						base: [
+							flex.row,
+							'size-6 shrink-0 justify-center',
+							rounded.md,
+							...grab.grip,
+							focus.ring,
+						],
+						lifted: { true: focus.lifted.outline, false: '' },
+					},
 					header: [flex.row, dan.gap.scale.sm, size.md, text.default, 'font-semibold'],
 					// The title is the trigger of its truncation reveal, so `block` restates its
 					// display box over the `inline-flex` of the tooltip trigger.
