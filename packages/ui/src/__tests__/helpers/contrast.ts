@@ -42,7 +42,7 @@ const THEME: Map<string, string> = (() => {
  * (`[--ring:var(--color-zinc-950)]/40`).
  */
 const SHADE =
-	/(zinc|red|amber|green|emerald|blue|rose|violet|sky)-(\d{2,3})(?:\)\])?(?:\/(\d{1,3}))?/
+	/(zinc|red|orange|amber|green|emerald|blue|rose|violet|sky)-(\d{2,3})(?:\)\])?(?:\/(\d{1,3}))?/
 
 /** The two shadeless tokens, which carry their alpha the same way (`bg-white/10`, `[--bg:var(--color-white)]/10`). */
 const NEUTRAL = /\b(white|black)(?:\)\])?(?:\/(\d{1,3}))?\b/
