@@ -2,7 +2,6 @@ import { foldText } from 'ui/core'
 import type { Election } from '../elections/registry'
 import { electionPath } from '../elections/registry'
 import type { UsState } from '../elections/us-states'
-import type { PartySlot } from '../types'
 import type { DrawerStep } from './elections-url'
 import { drawerHref } from './elections-url'
 import type { ListedElection } from './levels'
@@ -37,9 +36,7 @@ export type SearchRow = {
 	 * each other candidate that the query finds (`raceDescription`).
 	 */
 	description: string
-	/** The color of the leader of a race, or `null` for a state. */
-	slot: PartySlot | null
-	/** The race that the row shows the result of, or `null` for a state. */
+	/** The race of the row, or `null` for a state or an election. */
 	race: RaceEntry | null
 	step: DrawerStep
 }
@@ -140,7 +137,6 @@ export function searchGroups(races: readonly OfficeRaces[], query: string): Sear
 		key: `state:${state.key}`,
 		label: state.name,
 		description: offices.join(', '),
-		slot: null,
 		race: null,
 		step: { region: state, office: null, district: null, view: 'overview', county: null },
 	}))
@@ -159,7 +155,6 @@ export function searchGroups(races: readonly OfficeRaces[], query: string): Sear
 			key: entryKey(entry),
 			label: entryName(entry),
 			description: raceDescription(entry, query),
-			slot: entry.candidates[0]?.slot ?? null,
 			race: entry,
 			step: entryStep(entry),
 		}))
@@ -206,7 +201,6 @@ export function electionsSearchGroups(
 			key: `election:${electionPath(election)}`,
 			label: electionName(election),
 			description: election.countryName,
-			slot: null,
 			race: null,
 			href: electionPath(election),
 		}))

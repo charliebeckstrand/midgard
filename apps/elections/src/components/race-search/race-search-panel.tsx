@@ -43,12 +43,12 @@ function GroupHeading({ group }: { group: LinkGroup | SearchGroup }) {
  * leaders, then the lead, such as `D+18.1`. The leads of a list align, so a
  * reader compares the races down the column. A race that is not called has the
  * amber dot. A narrow screen shows no bar, so the names keep their space. A race
- * with no votes shows nothing.
+ * with no votes and no call shows nothing.
  */
 function RowResult({ race }: { race: RaceEntry }) {
 	const { leader, runnerUp } = leaders(race.candidates)
 
-	if (leader === undefined || leader.votes === 0) return null
+	if (leader === undefined || (leader.votes === 0 && !race.called)) return null
 
 	return (
 		<Flex gap="md" className="shrink-0">
@@ -73,9 +73,11 @@ function RowResult({ race }: { race: RaceEntry }) {
  * description, and the result of a race.
  */
 function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
+	const slot = row.race?.candidates[0]?.slot
+
 	return (
 		<>
-			{row.slot === null ? null : <Swatch color={row.slot} className="mx-1" />}
+			{slot === undefined ? null : <Swatch color={slot} className="mx-1" />}
 
 			<CommandPaletteText>
 				<CommandPaletteLabel>{row.label}</CommandPaletteLabel>
