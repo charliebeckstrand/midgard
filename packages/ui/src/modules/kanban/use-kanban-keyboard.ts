@@ -1,7 +1,7 @@
 'use client'
 
 import type { KeyboardEvent, RefObject } from 'react'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { announce } from '../../core/announcer'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import type { KeyboardLiftBracket } from '../../hooks/use-keyboard-lifted'
@@ -149,7 +149,7 @@ function carryCard<T, C extends SortableContainer<T>>(
  * Home, and End move the focus between cards. Emits the next columns
  * through `onReorder`. A step across columns goes past each column that `rule`
  * refuses. Home and End move a lifted card to the ends of its column.
- * Returns the lifted-card state, the columns at the start of the lift, and the card
+ * Returns the lifted-card state and the card
  * `keydown`/`blur` handlers. The handlers keep their identity: `onCardKeyDown`
  * reads the lift and the columns of the last commit through a ref.
  */
@@ -207,18 +207,8 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 		columns.some((column) => column.items.some((item) => getKey(item) === cardId)),
 	)
 
-	// The columns at the start of the last lift, for the render.
-	const [liftOrigin, setLiftOrigin] = useState(columns)
-
-	// A surface that takes no lift, such as a locked board, ignores Space. The
-	// arrows still move the focus between the cards.
-	const toggleCard = (cardId: string, describe: () => string) => {
-		if (!enabled) return
-
-		setLiftOrigin(columns)
-
-		toggleLift(cardId, describe, columns)
-	}
+	/** The board at the start of the live lift. */
+	const readStart = () => indexBoard(readOrigin() ?? columns, getKey)
 
 	// A stable event, so that the key handler keeps one identity. With `columns`
 	// in its dependencies, the handler, and through it the board context, took a
@@ -248,7 +238,9 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 		if (event.key === ' ') {
 			event.preventDefault()
 
-			toggleCard(cardId, describe)
+			// A surface that takes no lift, such as a locked board, ignores Space.
+			// The arrows still move the focus between the cards.
+			if (enabled) toggleLift(cardId, describe, columns)
 
 			return
 		}
@@ -264,7 +256,7 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 			return
 		}
 
-		const start = indexBoard(readOrigin() ?? columns, getKey)
+		const start = readStart()
 
 		carryCard(board, cardId, key, event, {
 			canTake: (columnId) => canEnter(rule, board, start, cardId, columnId),
@@ -352,7 +344,6 @@ export function useKanbanKeyboard<T, C extends SortableContainer<T>>({
 
 	return {
 		liftedCardId,
-		liftOrigin,
 		setLiftedCardId,
 		onCardKeyDown,
 		onCardBlur,

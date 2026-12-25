@@ -245,7 +245,7 @@ describe('ruledOverMove', () => {
 
 	it('is the move of the drag over a container that takes the item', () => {
 		expect(ruledOverMove(notDone, board, board, 'a', 'later')).toEqual({
-			refused: false,
+			refusedId: null,
 			move: dragOverMove(board, 'a', 'later'),
 		})
 	})
@@ -254,16 +254,19 @@ describe('ruledOverMove', () => {
 		const moved = indexBoard(dragOverMove(board, 'b', 'later')?.containers ?? [], getKey)
 
 		for (const over of ['done', 'd']) {
-			const { refused, move } = ruledOverMove(notDone, moved, board, 'b', over)
+			const { refusedId, move } = ruledOverMove(notDone, moved, board, 'b', over)
 
-			expect(refused).toBe(true)
+			expect(refusedId).toBe('done')
 
 			expect(keys(move)).toEqual([['a', 'b', 'c'], ['d'], []])
 		}
 	})
 
 	it('has no move over a container that refuses an item that is at its start', () => {
-		expect(ruledOverMove(notDone, board, board, 'a', 'done')).toEqual({ refused: true, move: null })
+		expect(ruledOverMove(notDone, board, board, 'a', 'done')).toEqual({
+			refusedId: 'done',
+			move: null,
+		})
 	})
 })
 

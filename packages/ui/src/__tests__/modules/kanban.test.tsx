@@ -1579,26 +1579,6 @@ const getColumn = (root: HTMLElement, id: string) =>
 describe('Kanban canMove', () => {
 	const oneEach = (_item: Item, { to }: KanbanMove<Column>) => to.items.length < 1
 
-	it('dims only the columns that refuse the lifted card, until the drop', () => {
-		const { container } = renderUI(<FullBoard canMove={oneEach} />)
-
-		expect(getColumn(container, 'doing')).not.toHaveAttribute('data-refused')
-
-		const handle = liftedCard(container)
-
-		expect(getColumn(container, 'doing')).toHaveAttribute('data-refused')
-
-		expect(getColumn(container, 'doing')).toHaveAttribute('aria-disabled', 'true')
-
-		expect(getColumn(container, 'todo')).not.toHaveAttribute('data-refused')
-
-		expect(getColumn(container, 'done')).not.toHaveAttribute('data-refused')
-
-		fireEvent.keyDown(handle, { key: ' ' })
-
-		expect(getColumn(container, 'doing')).not.toHaveAttribute('data-refused')
-	})
-
 	it('steps a lifted card past a column that refuses it, and back to its start', () => {
 		const onReorder = vi.fn()
 

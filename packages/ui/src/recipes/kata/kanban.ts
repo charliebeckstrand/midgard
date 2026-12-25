@@ -43,8 +43,12 @@ export const k = defineKata(
 						'dark:data-over:bg-white/10 dark:data-over:outline-white/40',
 					),
 					...forced.drop.over,
-					// A column that refuses the held card dims at once, as a disabled part.
-					'data-refused:opacity-50',
+					// The column under a dragged card that it refuses turns red. The cursor
+					// of the drag also shows it (`use-sortable-context`).
+					...mode(
+						'data-refused:bg-red-600/10 data-refused:outline-red-600',
+						'dark:data-refused:bg-red-500/15 dark:data-refused:outline-red-500',
+					),
 					// The dragged column passes over the columns that it moves. The tint is
 					// translucent, so an opaque fill of the same tone hides them.
 					'data-dragging:z-10 data-dragging:shadow-lg',

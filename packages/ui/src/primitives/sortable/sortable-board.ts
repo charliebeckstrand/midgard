@@ -440,7 +440,7 @@ export function dragOverMove<T, C extends SortableContainer<T>>(
  * The move of a drag over `overId` under a rule. Over a container that refuses
  * the item, it is the {@link homeMove}. Else it is the {@link dragOverMove}.
  *
- * @returns Whether the container refuses the item, and the move, or `null` when
+ * @returns The id of the container when it refuses the item, and the move, or `null` when
  * the item stays where it is.
  * @internal
  */
@@ -450,14 +450,13 @@ export function ruledOverMove<T, C extends SortableContainer<T>>(
 	origin: SortableBoard<T, C>,
 	activeId: string,
 	overId: string,
-): { refused: boolean; move: BoardMove<C> | null } {
+): { refusedId: string | null; move: BoardMove<C> | null } {
 	const target = board.containers[targetContainerIndex(board, overId)]
 
-	const refused = target !== undefined && !canEnter(rule, board, origin, activeId, target.id)
+	if (target && !canEnter(rule, board, origin, activeId, target.id))
+		return { refusedId: target.id, move: homeMove(board, origin, activeId) }
 
-	const move = refused ? homeMove(board, origin, activeId) : dragOverMove(board, activeId, overId)
-
-	return { refused, move }
+	return { refusedId: null, move: dragOverMove(board, activeId, overId) }
 }
 
 /**

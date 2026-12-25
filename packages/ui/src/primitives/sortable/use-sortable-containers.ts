@@ -76,9 +76,10 @@ export function boardAnnouncements<T, C extends SortableContainer<T>>(
 
 			const origin = indexBoard(startContainers(), getKey)
 
-			const { refused, move } = ruledOverMove(rule, now, origin, itemId, id(over.id))
+			const { refusedId, move } = ruledOverMove(rule, now, origin, itemId, id(over.id))
 
-			if (refused) return move ? describeReturn(intl, names, itemId, move.slot) : undefined
+			if (refusedId !== null)
+				return move ? describeReturn(intl, names, itemId, move.slot) : undefined
 
 			const slot = overSlot(now, itemId, id(over.id))
 
@@ -195,9 +196,9 @@ export type SortableContainersOptions<T, C extends SortableContainer<T>> = {
  * to its place at the drag start, so a drop there changes nothing.
  *
  * @returns `activeId`, the key of the item that the drag moves (or `null`).
- * `origin`, the containers at the start of the live drag (or `null`).
  * `dropContainerId`, the container that the drop goes to when it is not the
- * container of the drag start (or `null`). `containerItemIds`, the item keys of each container for
+ * container of the drag start (or `null`). `refusedContainerId`, the container
+ * under the drag that refuses the item (or `null`). `containerItemIds`, the item keys of each container for
  * its `<SortableContext>`. `commits`, which is true while a move can commit.
  * `dndContextProps`, which spreads onto `<DndContext>`.
  *
@@ -218,8 +219,11 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 
 	const [activeId, setActiveId] = useState<string | null>(null)
 
-	// The containers at the drag start, while a drag is live.
-	const [origin, setOrigin] = useState<C[] | null>(null)
+	// The container that holds the item at the drag start.
+	const [originContainerId, setOriginContainerId] = useState<string | null>(null)
+
+	// The container under the drag that refuses the item.
+	const [refusedContainerId, setRefusedContainerId] = useState<string | null>(null)
 
 	// A container whose item ids do not change keeps its array. The array is the
 	// `items` of the container's `SortableContext`, so a new array renders each
@@ -252,10 +256,6 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 	// The live move on drag-over puts the item in the container that the drop
 	// goes to. That container shows the drop, unless the drag started in it.
 	const holderId = activeId === null ? null : (getHolder(activeId) ?? null)
-
-	const originContainerId = origin?.find((container) =>
-		container.items.some((item) => getKey(item) === activeId),
-	)?.id
 
 	const dropContainerId = holderId === originContainerId ? null : holderId
 
@@ -306,7 +306,7 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 
 		setActiveId(itemId)
 
-		setOrigin(containers)
+		setOriginContainerId(getHolder(itemId) ?? null)
 
 		const place = board.places.get(itemId)
 
@@ -317,41 +317,41 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 		if (item !== undefined) onDragStart?.(item)
 	})
 
-	const handleDragOver = useStableEvent((event: DragOverEvent) => {
+	const moveOver = (itemId: string, overId: string) => {
 		const fresh = freshMove.current
 
-		const { active, over } = event
-
-		if (!onReorder || !over) return
-
-		const overId = String(over.id)
+		if (!onReorder) return
 
 		// The collision check can read the rects from before the last move. An
 		// over in the container that the item left then moves the item back.
 		if (fresh !== null && getTarget(overId) === fresh.from) return
 
-		const itemId = String(active.id)
-
 		const from = getHolder(itemId)
 
 		const start = indexBoard(startContainers.current, getKey)
 
-		const { refused, move } = ruledOverMove(rule, board, start, itemId, overId)
+		const { refusedId, move } = ruledOverMove(rule, board, start, itemId, overId)
+
+		setRefusedContainerId(refusedId)
 
 		if (!move) return
 
 		onReorder(move.containers, move.detail)
 
 		// An item that is back at its start has no move for a cancel to undo.
-		originContainers.current = refused
-			? null
-			: (originContainers.current ?? startContainers.current)
+		originContainers.current =
+			refusedId === null ? (originContainers.current ?? startContainers.current) : null
 
 		if (from === undefined) return
 
 		settleFrame.clear()
 
 		freshMove.current = { from, containers }
+	}
+
+	const handleDragOver = useStableEvent(({ active, over }: DragOverEvent) => {
+		if (over) moveOver(String(active.id), String(over.id))
+		else setRefusedContainerId(null)
 	})
 
 	// The drop, the cancel, and the unmount end the drag the same way. It gives
@@ -362,7 +362,9 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 
 		setActiveId(null)
 
-		setOrigin(null)
+		setOriginContainerId(null)
+
+		setRefusedContainerId(null)
 
 		const start = originContainers.current
 
@@ -451,6 +453,7 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 		keyboard: 'lift',
 		announcements,
 		dragging: activeId !== null,
+		refused: refusedContainerId !== null,
 		interactive,
 	})
 
@@ -475,5 +478,12 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 		],
 	)
 
-	return { activeId, origin, dropContainerId, containerItemIds, commits, dndContextProps }
+	return {
+		activeId,
+		dropContainerId,
+		refusedContainerId,
+		containerItemIds,
+		commits,
+		dndContextProps,
+	}
 }

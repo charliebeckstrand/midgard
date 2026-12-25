@@ -101,22 +101,30 @@ function query(container: HTMLElement) {
 describe('Kanban column rule under a pointer drag (real browser)', () => {
 	const notFull = (_item: Item, { to }: KanbanMove<Column>) => to.id !== 'full'
 
-	it('dims the column that refuses the card, and a drop there changes nothing', async () => {
+	it('turns the column that refuses the card red, and a drop there changes nothing', async () => {
 		const onReorder = vi.fn()
 
 		const { container } = renderUI(<Board fits canMove={notFull} onReorder={onReorder} />)
 
 		const { column, card, grip } = query(container)
 
+		const cursor = () => document.head.querySelector('style[data-drag-cursor]')?.textContent
+
+		const resting = getComputedStyle(column('full')).outlineColor
+
 		const from = getCenter(grip('a'))
 
 		const held = await drag(grip('a'), from, [{ x: from.x, y: from.y + 20 }, getCenter(grip('b'))])
 
-		await expect.poll(() => getComputedStyle(column('full')).opacity).toBe('0.5')
+		await expect.poll(() => column('full').hasAttribute('data-refused')).toBe(true)
+
+		expect(getComputedStyle(column('full')).outlineColor).not.toBe(resting)
+
+		expect(cursor()).toContain('not-allowed')
 
 		expect(column('full')).not.toHaveAttribute('data-over')
 
-		expect(getComputedStyle(column('done')).opacity).toBe('1')
+		expect(column('done')).not.toHaveAttribute('data-refused')
 
 		await held.release()
 
@@ -125,6 +133,32 @@ describe('Kanban column rule under a pointer drag (real browser)', () => {
 		expect(onReorder).not.toHaveBeenCalled()
 
 		expect(column('full')).not.toHaveAttribute('data-refused')
+	})
+
+	it('ends the red and the not-allowed cursor when the card leaves the column', async () => {
+		const { container } = renderUI(<Board fits canMove={notFull} />)
+
+		const { column, grip } = query(container)
+
+		const from = getCenter(grip('a'))
+
+		const over = getCenter(grip('b'))
+
+		const held = await drag(grip('a'), from, [
+			{ x: from.x, y: from.y + 20 },
+			over,
+			getCenter(grip('c')),
+		])
+
+		await expect.poll(() => column('done').hasAttribute('data-over')).toBe(true)
+
+		expect(column('full')).not.toHaveAttribute('data-refused')
+
+		expect(document.head.querySelector('style[data-drag-cursor]')?.textContent).toContain(
+			'grabbing',
+		)
+
+		await held.release()
 	})
 
 	it('puts a card that entered another column back at its start over a column that refuses it', async () => {

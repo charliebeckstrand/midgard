@@ -57,8 +57,8 @@ export type KanbanColumnProps = ComponentProps<'div'> & {
  * after the live move on drag-over. The column that the drag started in does
  * not highlight.
  *
- * While the reader holds a card that the column refuses (`canMove`), the column
- * dims and takes `aria-disabled`.
+ * While a dragged card is over a column that refuses it (`canMove`), the column
+ * turns red and takes `data-refused`.
  *
  * On a disabled board, the group takes `aria-disabled`. AT then reads each
  * card of the column as inactive, as the dimmed body shows it. WCAG 1.4.3
@@ -82,7 +82,7 @@ export function KanbanColumn({
 
 	const { interactive: reorderable, liftedStore } = useKanbanColumnReorderContext()
 
-	const { dropColumnId, refusedColumnIds, columnItemIds } = useKanbanDragState()
+	const { dropColumnId, refusedColumnId, columnItemIds } = useKanbanDragState()
 
 	const known = columnItemIds[columnId]
 
@@ -156,8 +156,6 @@ export function KanbanColumn({
 		[registerTitle, titleId, knownIds],
 	)
 
-	const refused = refusedColumnIds.includes(columnId)
-
 	const generatedId = useId()
 
 	const groupId = id ?? generatedId
@@ -201,12 +199,11 @@ export function KanbanColumn({
 					data-slot="kanban-column"
 					data-column-id={columnId}
 					data-over={dataAttr(columnId === dropColumnId)}
-					data-refused={dataAttr(refused)}
+					data-refused={dataAttr(columnId === refusedColumnId)}
 					data-dragging={dataAttr(dragging)}
 					data-lifted={dataAttr(lifted)}
-					// The dimmed body shows the disabled board, and a dimmed column refuses
-					// the held card. This state tells AT.
-					aria-disabled={ariaAttr(disabled || refused)}
+					// The dimmed body shows the disabled board, and this state tells AT.
+					aria-disabled={ariaAttr(disabled)}
 					// Names the column from its rendered title; an explicit name wins,
 					// and the reference appears only while a title is mounted.
 					aria-label={ariaLabel}

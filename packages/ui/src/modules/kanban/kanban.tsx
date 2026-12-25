@@ -8,14 +8,11 @@ import { useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { keyMatcher, useKeyedStore } from '../../hooks/use-keyed-store'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
-import { useStableValue } from '../../hooks/use-stable-value'
 import { useFocusKeep } from '../../primitives/focus/use-focus-keep'
 import type { BoardReorderDetail } from '../../primitives/sortable/sortable-board'
-import { canEnter, indexBoard } from '../../primitives/sortable/sortable-board'
 import { useSortableContainers } from '../../primitives/sortable/use-sortable-containers'
 import { k } from '../../recipes/kata/kanban'
 import type { AccessibleName } from '../../types/accessible-name'
-import { sameElements } from '../../utilities/same-elements'
 import { KanbanColumnReorderContext, KanbanContext, KanbanDragStateContext } from './context'
 import { KanbanDragOverlay } from './kanban-drag-overlay'
 import { cardName, columnName } from './kanban-names'
@@ -70,13 +67,13 @@ export type KanbanProps<T, C extends KanbanColumnBase<T>> = AccessibleName &
 		/**
 		 * Tells whether a card can go from its column into another column. Give it
 		 * for a column with a limit, or for a step that only some cards can take. The
-		 * board asks again on each render while the reader moves a card, so return a
-		 * value and cause no effect. A card can always move in its own column, and
+		 * board asks many times during one move, so return a value and cause no
+		 * effect. A card can always move in its own column, and
 		 * go back to the column that it started in.
 		 *
-		 * While the reader holds a card, each column that refuses it dims. Over such
-		 * a column, a dragged card goes back to its start, so a drop there changes
-		 * nothing. The arrow keys go past the column, and the "Move to" menu shows
+		 * Over a column that refuses it, a dragged card goes back to its start, so a
+		 * drop there changes nothing. The column turns red, and the cursor shows
+		 * that it takes no drop. The arrow keys go past the column, and the "Move to" menu shows
 		 * its item as disabled. Omit it to let each card go into each column.
 		 */
 		canMove?: (item: T, move: KanbanMove<C>) => boolean
@@ -173,8 +170,8 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 
 	const {
 		activeId,
-		origin: dragOrigin,
 		dropContainerId: dropColumnId,
+		refusedContainerId: refusedColumnId,
 		containerItemIds: columnItemIds,
 		commits: moving,
 		dndContextProps,
@@ -212,23 +209,16 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 	// moves of a pointer drag, and makes its drop a cancel. The grip stops each
 	// new drag, but a drag that started before the lock goes on until its drop.
 	// The lock changes no render: the handles and the menus stay.
-	const {
-		liftedCardId,
-		liftOrigin,
-		setLiftedCardId,
-		onCardKeyDown,
-		onCardBlur,
-		cardMoves,
-		moveCard,
-	} = useKanbanKeyboard({
-		columns,
-		getKey,
-		onReorder: reorder,
-		rule: canMove,
-		bracket,
-		enabled: moving,
-		containerRef,
-	})
+	const { liftedCardId, setLiftedCardId, onCardKeyDown, onCardBlur, cardMoves, moveCard } =
+		useKanbanKeyboard({
+			columns,
+			getKey,
+			onReorder: reorder,
+			rule: canMove,
+			bracket,
+			enabled: moving,
+			containerRef,
+		})
 
 	const {
 		columnIds,
@@ -243,25 +233,6 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 		onDragStart: () => setLiftedCardId(null),
 		containerRef,
 	})
-
-	// The card that the reader holds, and the columns when the hold started.
-	const heldCardId = activeId ?? liftedCardId
-
-	const origin = activeId === null ? liftOrigin : dragOrigin
-
-	const refusedNow = useMemo(() => {
-		if (heldCardId === null || !canMove || !origin) return []
-
-		const now = indexBoard(columns, getKey)
-
-		const start = indexBoard(origin, getKey)
-
-		return columns
-			.map((column) => column.id)
-			.filter((columnId) => !canEnter(canMove, now, start, heldCardId, columnId))
-	}, [heldCardId, canMove, origin, columns, getKey])
-
-	const refusedColumnIds = useStableValue(refusedNow, sameElements)
 
 	// Each card reads its own lift from the store, so a lift renders only the card
 	// that lifts and the card that drops.
@@ -300,8 +271,8 @@ export function Kanban<T, C extends KanbanColumnBase<T>>({
 
 	// Column-facing drag state: churns every drag-over move; confined to columns.
 	const dragStateValue = useMemo(
-		() => ({ dropColumnId, refusedColumnIds, columnItemIds }),
-		[dropColumnId, refusedColumnIds, columnItemIds],
+		() => ({ dropColumnId, refusedColumnId, columnItemIds }),
+		[dropColumnId, refusedColumnId, columnItemIds],
 	)
 
 	return (

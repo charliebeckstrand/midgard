@@ -87,8 +87,8 @@ export type KanbanDragState = {
 	 * `null` while the card is in the column that the drag started in.
 	 */
 	dropColumnId: string | null
-	/** The ids of the columns that refuse the card that the reader holds now, by a pointer or a lift. */
-	refusedColumnIds: readonly string[]
+	/** The column under the dragged card that refuses it, or `null`. */
+	refusedColumnId: string | null
 	/** Column id → ordered card ids, for `SortableContext`. */
 	columnItemIds: Record<string, string[]>
 }
