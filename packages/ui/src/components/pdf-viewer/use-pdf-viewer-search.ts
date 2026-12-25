@@ -16,12 +16,9 @@ import type {
 	PdfViewerSearchOptions,
 	PdfViewerTextItem,
 } from './types'
-import type { PdfViewerTextSpan } from './use-pdf-viewer-document-search'
-import {
-	fold,
-	usePdfViewerDocumentPages,
-	usePdfViewerSpanRects,
-} from './use-pdf-viewer-document-search'
+import { fold, usePdfViewerDocumentPages } from './use-pdf-viewer-document-pages'
+import type { PdfViewerTextSpan } from './use-pdf-viewer-span-rects'
+import { usePdfViewerSpanRects } from './use-pdf-viewer-span-rects'
 
 /** The options of a search that `search` turns on with no object. */
 const SEARCH_DEFAULTS: Required<PdfViewerSearchOptions> = { highlight: true, navigate: true }
@@ -358,10 +355,12 @@ export function usePdfViewerSearch({
 	 * The request of the reader and the place of the current match. A step or a query is a new
 	 * request, so a step to the only match turns to it again. A change of `data` that moves the
 	 * current match is a new place, so the viewer follows it. A new `data` array with the same
-	 * text is neither, and does nothing.
+	 * text is neither, and does nothing. A match in the text of the document has no run, so its
+	 * place is its start, in that document.
 	 */
-	const currentKey =
-		target === undefined ? null : `${state.seq}:${target.page}:${target.items.join(',')}`
+	const currentKey = target
+		? [state.seq, src, target.page, target.items.join(',') || `@${target.start}`].join(':')
+		: null
 
 	// A stable event, so the field reads the page of the newest render and keeps one handler.
 	const setQuery = useStableEvent((next: string) => {
@@ -369,7 +368,8 @@ export function usePdfViewerSearch({
 	})
 
 	const step = useStableEvent((by: number) => {
-		if (current === null) return
+		// A step wraps at each end of the document, so it waits until the search has read each page.
+		if (current === null || reading) return
 
 		setState((prev) => ({ ...prev, seq: prev.seq + 1, index: (current + by + total) % total }))
 	})

@@ -59,7 +59,8 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 		else next()
 	}
 
-	const noMatch = current === null
+	// The steps wrap at each end of the document, so they wait for the last page.
+	const noStep = reading || current === null
 
 	// The total grows while the search reads, so the live region speaks it once, at the end.
 	function statusText() {
@@ -117,7 +118,7 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 							tooltip
 							aria-label={intl.formatMessage(pdfViewerMessages.previousMatch)}
 							icon={<Glyph icon={ChevronUp} />}
-							disabled={noMatch}
+							disabled={noStep}
 							onClick={previous}
 						/>
 						<IconButton
@@ -126,7 +127,7 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 							tooltip
 							aria-label={intl.formatMessage(pdfViewerMessages.nextMatch)}
 							icon={<Glyph icon={ChevronDown} />}
-							disabled={noMatch}
+							disabled={noStep}
 							onClick={next}
 						/>
 					</div>

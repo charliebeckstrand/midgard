@@ -169,9 +169,54 @@ describe('PdfViewer search', () => {
 
 		expect(screen.getByText('Searching…')).toBeInTheDocument()
 
+		expect(screen.getByRole('button', { name: 'Next match' })).toHaveAttribute(
+			'aria-disabled',
+			'true',
+		)
+
 		read.resolve({ text: '', draw: async () => document.createElement('div') })
 
 		expect(await screen.findByText('No text to search')).toBeInTheDocument()
+	})
+
+	it('holds the steps until each page is read', async () => {
+		const last = deferred<void>()
+
+		onTestFinished(() => resetDocumentCache())
+
+		const ids = Array.from({ length: 17 }, (_, index) => index + 1)
+
+		ensureDocumentLoad('/long.pdf', async (report) => {
+			report.open(ids.map((id) => ({ id, src: 'page.png', width: 850, height: 1100 })))
+
+			// The search reads 16 pages at a time, so page 17 is alone in the last read.
+			report.read(async (index) => {
+				if (index === 16) await last.promise
+
+				return { text: 'total', draw: async () => document.createElement('div') }
+			})
+		})
+
+		renderSearch({ pages: undefined, src: '/long.pdf', data: undefined })
+
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Search' })).toBeEnabled())
+
+		const { user, field } = await openSearch()
+
+		await user.type(field, 'total')
+
+		// The pages of the first read have their matches, and the last page has none yet.
+		await waitFor(() => expect(screen.getAllByText('1 match')).toHaveLength(16))
+
+		const next = screen.getByRole('button', { name: 'Next match' })
+
+		expect(next).toHaveAttribute('aria-disabled', 'true')
+
+		last.resolve()
+
+		expect(await screen.findByText('1 of 17')).toBeInTheDocument()
+
+		expect(next).not.toHaveAttribute('aria-disabled', 'true')
 	})
 
 	it('keeps the page with navigate false', async () => {

@@ -177,6 +177,34 @@ describe('usePdfViewerSearch on a src document', () => {
 		expect(goToPage).not.toHaveBeenCalled()
 	})
 
+	it('takes no step until each page is read, because a step wraps at the end', async () => {
+		const second = deferred<void>()
+
+		openDocument(
+			'/long.pdf',
+			Array.from({ length: 20 }, (_, index) => (index === 0 || index === 19 ? 'total' : '')),
+			(index) => (index < 16 ? Promise.resolve() : second.promise),
+		)
+
+		const { result } = renderSearch({ src: '/long.pdf', pageCount: 20 })
+
+		act(() => result.current.setQuery('total'))
+
+		await waitFor(() => expect(result.current.current).toBe(0))
+
+		act(() => result.current.previous())
+
+		second.resolve()
+
+		await waitFor(() => expect(result.current.reading).toBe(false))
+
+		expect(result.current.current).toBe(0)
+
+		act(() => result.current.previous())
+
+		expect(result.current.current).toBe(1)
+	})
+
 	it('starts at the first match once each page is read, when none follows the page on screen', async () => {
 		openDocument('/a.pdf', ['total', 'invoice'])
 
