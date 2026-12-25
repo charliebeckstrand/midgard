@@ -7,14 +7,14 @@ import { useConfirm } from 'ui/confirm'
 import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
 import { Stack } from 'ui/structure/stack'
 import { ensureSecondStep, oauthStartPath, signInProviderNames } from '../auth'
-import type { Seed } from '../queries'
 import type { Identity, Provider } from './account-api'
-import { useIdentities, useUnlinkIdentity } from './account-queries'
+import { useUnlinkIdentity } from './account-queries'
+import { accountTabPath } from './account-tab'
 
 type ConnectedAccountsProps = {
 	/** The providers that the user can connect. An app whose sign-in has no provider gives none. */
 	providers: Provider[]
-	identities: Seed<Identity[]>
+	identities: Identity[]
 	/** The `?error=` code that a connect came back with, if any. */
 	connectError?: string
 }
@@ -35,17 +35,12 @@ const connectErrors: Record<string, string> = {
  *
  * @remarks
  * "Connect" leaves the app for the provider, and the gateway sends the browser
- * back to `/account`, or to `/account?error=<code>` when the connect fails. The
+ * back to the security tab, or to `/account?error=<code>` when the connect fails. The
  * gateway accepts a connect or a disconnect only with a verified email, soon
  * after the sign-in, and after the second step. It keeps the last way to sign in. Before a connect,
  * the page asks for the second step when the session did not pass it. A disconnect asks for confirmation first.
  */
-export function ConnectedAccounts({
-	providers,
-	identities: initialIdentities,
-	connectError,
-}: ConnectedAccountsProps) {
-	const { data: identities } = useIdentities(initialIdentities)
+export function ConnectedAccounts({ providers, identities, connectError }: ConnectedAccountsProps) {
 	const unlink = useUnlinkIdentity()
 	const confirm = useConfirm()
 
@@ -118,7 +113,10 @@ export function ConnectedAccounts({
 												if (!(await ensureSecondStep())) return
 
 												window.location.assign(
-													oauthStartPath(provider, { link: true, returnTo: '/account' }),
+													oauthStartPath(provider, {
+														link: true,
+														returnTo: accountTabPath('security'),
+													}),
 												)
 											}}
 										>

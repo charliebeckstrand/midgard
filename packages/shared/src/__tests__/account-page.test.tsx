@@ -26,10 +26,17 @@ vi.mock('auth', () => ({
 	})),
 }))
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+const query = vi.hoisted(() => ({ search: '' }))
+
+vi.mock('next/navigation', () => ({
+	useRouter: () => ({ refresh: vi.fn() }),
+	useSearchParams: () => new URLSearchParams(query.search),
+}))
 
 /** Puts the page into the document with the markup that the server sends, in the providers of an app. */
 async function loadPage(params: Awaited<AccountPageProps['searchParams']> = {}, connect?: boolean) {
+	query.search = `${new URLSearchParams(params as Record<string, string>)}`
+
 	const stream = await renderToReadableStream(
 		<QueryClientProvider client={new QueryClient()}>
 			<UIProvider>

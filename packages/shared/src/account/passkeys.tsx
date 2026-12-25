@@ -9,15 +9,13 @@ import { Icon } from 'ui/icon'
 import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
 import { Flex } from 'ui/structure/flex'
 import { latestError } from '../providers'
-import type { Seed } from '../queries'
 import type { Passkey } from './account-api'
-import { useAddPasskey, usePasskeys, useRemovePasskey } from './account-queries'
+import { useAddPasskey, useRemovePasskey } from './account-queries'
 import { dateFormat } from './date-format'
 import { Section } from './section'
 
 type PasskeysProps = {
-	/** The passkeys that the server page read. */
-	passkeys: Seed<Passkey[]>
+	passkeys: Passkey[]
 }
 
 /**
@@ -27,8 +25,7 @@ type PasskeysProps = {
  * The user owns the passkeys, and no admin can change them. A removal asks for
  * confirmation first.
  */
-export function Passkeys({ passkeys: initialPasskeys }: PasskeysProps) {
-	const { data: passkeys } = usePasskeys(initialPasskeys)
+export function Passkeys({ passkeys }: PasskeysProps) {
 	const add = useAddPasskey()
 	const remove = useRemovePasskey()
 	const confirm = useConfirm()

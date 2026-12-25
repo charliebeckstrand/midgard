@@ -21,4 +21,7 @@ it('lists Account, with the email, directly above Sign out', async () => {
 	expect(items.map((item) => item.textContent)).toEqual(['Accountann@example.com', 'Sign out'])
 
 	expect(items[0]).toHaveAttribute('href', '/account')
+
+	// The menu has no heading with the name or the email.
+	expect(screen.getAllByText('ann@example.com')).toHaveLength(1)
 })

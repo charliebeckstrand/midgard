@@ -1,6 +1,7 @@
 'use client'
 
 import type { User } from 'auth'
+import { useSearchParams } from 'next/navigation'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { Heading } from 'ui/heading'
@@ -9,9 +10,9 @@ import { Stack } from 'ui/structure/stack'
 import { Tab, TabContent, TabContents, TabList, Tabs } from 'ui/tabs'
 import type { Seed } from '../queries'
 import type { Factors, Identity, Passkey, Provider } from './account-api'
-import { useFactors, useSendVerificationEmail } from './account-queries'
+import { useFactors, useIdentities, usePasskeys, useSendVerificationEmail } from './account-queries'
 import type { AccountTab } from './account-tab'
-import { accountTabPath } from './account-tab'
+import { accountTab, accountTabPath } from './account-tab'
 import type { Activity } from './activity-table'
 import { ActivityTable } from './activity-table'
 import { ConnectedAccounts } from './connected-accounts'
@@ -24,8 +25,6 @@ import { YourData } from './your-data'
 
 type AccountClientProps = {
 	user: User
-	/** The tab that the page opens on. */
-	tab: AccountTab
 	passkeys: Seed<Passkey[]>
 	factors: Seed<Factors>
 	identities: Seed<Identity[]>
@@ -46,26 +45,31 @@ type AccountClientProps = {
  *
  * @remarks
  * The server page seeds the `usePasskeys`, `useFactors`, and `useIdentities`
- * queries. The gateway accepts a change of the sign-in only soon after the
+ * queries. This component reads them, and not the security tab, because a
+ * hidden tab reads nothing, and a seeded query with no reader loses its data.
+ * The gateway accepts a change of the sign-in only soon after the
  * sign-in, and shows why when it refuses.
  *
  * A tab that the user opened stays mounted, so a switch of the tabs keeps the
  * setup of an authenticator app. New recovery codes go away with the switch, as
- * they do when the user leaves the page. The address follows the tab, and a refresh
+ * they do when the user leaves the page. The address holds the tab, so a refresh
  * opens the same tab.
  */
 export function AccountClient({
 	user,
-	tab,
-	passkeys,
+	passkeys: initialPasskeys,
 	factors: initialFactors,
-	identities,
+	identities: initialIdentities,
 	activity,
 	providers,
 	connectError,
 }: AccountClientProps) {
+	const { data: passkeys } = usePasskeys(initialPasskeys)
 	const { data: factors } = useFactors(initialFactors)
+	const { data: identities } = useIdentities(initialIdentities)
 	const sendLink = useSendVerificationEmail()
+	const params = useSearchParams()
+	const tab = accountTab({ tab: params.get('tab'), error: params.get('error') })
 	const admin = user.roles.includes('admin')
 
 	return (
@@ -93,7 +97,7 @@ export function AccountClient({
 			{sendLink.error && <Alert severity="error" title={sendLink.error.message} />}
 
 			<Tabs
-				defaultValue={tab}
+				value={tab}
 				onValueChange={(value) =>
 					window.history.replaceState(null, '', accountTabPath(value as AccountTab))
 				}

@@ -5,11 +5,36 @@ import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it, vi } from 'vitest'
 import type { Provider } from '../account/account-api'
 import { unlinkIdentity } from '../account/account-api'
+import { useIdentities } from '../account/account-queries'
 import { ConnectedAccounts } from '../account/connected-accounts'
 
 vi.mock('../account/account-api', () => ({ unlinkIdentity: vi.fn() }))
 
 const connectMessage = 'Disconnect your other account of that provider first.'
+
+const seed = {
+	data: [
+		{
+			provider: 'github' as const,
+			email: 'me@github.test',
+			created_at: '2026-11-01T00:00:00.000Z',
+		},
+	],
+	readAt: Date.now(),
+}
+
+/** The card, with the accounts of the query, as the account page gives them. */
+function Card({ providers }: { providers: Provider[] }) {
+	const { data: identities } = useIdentities(seed)
+
+	return (
+		<ConnectedAccounts
+			providers={providers}
+			identities={identities}
+			connectError="provider_linked"
+		/>
+	)
+}
 
 /** Renders the card with one GitHub account, after a connect that the gateway refused. */
 function renderCard(providers: Provider[] = ['github']) {
@@ -18,20 +43,7 @@ function renderCard(providers: Provider[] = ['github']) {
 	render(
 		<QueryClientProvider client={client}>
 			<UIProvider>
-				<ConnectedAccounts
-					providers={providers}
-					identities={{
-						data: [
-							{
-								provider: 'github',
-								email: 'me@github.test',
-								created_at: '2026-11-01T00:00:00.000Z',
-							},
-						],
-						readAt: Date.now(),
-					}}
-					connectError="provider_linked"
-				/>
+				<Card providers={providers} />
 			</UIProvider>
 		</QueryClientProvider>,
 	)

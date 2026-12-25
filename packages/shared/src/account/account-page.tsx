@@ -99,9 +99,7 @@ export type AccountPageProps = {
 async function Account({ searchParams, connect = false }: AccountPageProps) {
 	const { tab: tabParam, error } = await searchParams
 
-	const tab = accountTab({ tab: tabParam, error })
-
-	const { user } = await requireSession(accountTabPath(tab))
+	const { user } = await requireSession(accountTabPath(accountTab({ tab: tabParam, error })))
 
 	const [passkeys, factors, identities, activity, providers] = await Promise.all([
 		getPasskeys(),
@@ -114,7 +112,6 @@ async function Account({ searchParams, connect = false }: AccountPageProps) {
 	return (
 		<AccountClient
 			user={user}
-			tab={tab}
 			passkeys={seed(passkeys)}
 			factors={seed(factors)}
 			identities={seed(identities)}
@@ -137,13 +134,17 @@ function AccountLoading() {
 		<Stack gap="xl" aria-busy="true">
 			<Heading>Account</Heading>
 
-			<TabListSkeleton tabs={2} />
+			<Stack gap="lg">
+				<TabListSkeleton tabs={2} />
 
-			{['Your details', 'Your data'].map((title) => (
-				<SectionCard key={title} title={title}>
-					<TextSkeleton />
-				</SectionCard>
-			))}
+				<Stack gap="xl" className="pt-6">
+					{['Your details', 'Your data'].map((title) => (
+						<SectionCard key={title} title={title}>
+							<TextSkeleton />
+						</SectionCard>
+					))}
+				</Stack>
+			</Stack>
 		</Stack>
 	)
 }
@@ -154,7 +155,8 @@ function AccountLoading() {
  *
  * @remarks
  * `requireSession` checks the session, and sends a guest to `/login`, which
- * opens the page again after the sign-in. The page
+ * opens the page again after the sign-in. A layout that calls `requireSession`
+ * first sends the guest with no path, as in admin. The page
  * reads it in the boundary, so a navigation to the page shows the skeleton at
  * once. The gateway checks the session of each read and each change itself.
  * A change to how the user signs in can need the second step, so the app

@@ -14,5 +14,5 @@ export function accountTabPath(tab: AccountTab): string {
  * `?error=`, and its message is on the security tab.
  */
 export function accountTab({ tab, error }: { tab?: unknown; error?: unknown }): AccountTab {
-	return tab === 'security' || error !== undefined ? 'security' : 'profile'
+	return tab === 'security' || error != null ? 'security' : 'profile'
 }
