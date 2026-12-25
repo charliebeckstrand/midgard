@@ -87,12 +87,19 @@ describe('bandScale · places', () => {
 		expect([0, 1, 2, 3].map(scale.center)).toEqual([50, 80, 80, 350])
 	})
 
+	it('centers each band on its center', () => {
+		expect(scale.at(1) + scale.width / 2).toBeNear(scale.center(1), FLOAT)
+	})
+
 	it('ends each slot halfway to the next center', () => {
 		expect(bandBoundaries(scale, 4)).toEqual([65, 80, 215])
 	})
 
 	it('reads a point as the row with the nearest center', () => {
 		const rows = [-20, 50, 64, 66, 79, 81, 214, 216, 390].map((x) => nearestBandIndex(x, scale, 4))
+
+		// The end of a slot reads as the next row, as with equal slots.
+		expect(nearestBandIndex(65, scale, 4)).toBe(1)
 
 		// The two rows at 80 share the pointer: the first before it, the second after it.
 		expect(rows).toEqual([0, 0, 0, 1, 1, 2, 2, 3, 3])

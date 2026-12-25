@@ -232,23 +232,36 @@ describe('chart time axis · row places', () => {
 		expect((second - first) / (last - first)).toBeCloseTo(0.9, 2)
 	})
 
-	it('spaces the rows of a chart with bars evenly', () => {
-		const { container } = renderUI(
+	it('spaces the rows of a chart with bars evenly, also when a line becomes the bars', () => {
+		const data = UNEVEN.map((day, index) => ({ day, visits: 100 + index, goal: 90 }))
+
+		const combo = (goal: 'bar' | 'line') => (
 			<ComboChart
 				aria-label="Visits by day"
-				data={UNEVEN.map((day, index) => ({ day, visits: 100 + index, goal: 90 }))}
+				data={data}
 				series={[
 					{ type: 'line', xKey: 'day', yKey: 'visits' },
-					{ type: 'bar', xKey: 'day', yKey: 'goal' },
+					{ type: goal, xKey: 'day', yKey: 'goal' },
 				]}
 				width={600}
 				axes={{ x: { type: 'time' } }}
 				points
-			/>,
+			/>
 		)
 
-		const [first = 0, second = 0, last = 0] = markerXs(container)
+		const { container, rerender } = renderUI(combo('line'))
 
-		expect((second - first) / (last - first)).toBeCloseTo(0.5, 2)
+		// The first three markers are the points of the visits.
+		const share = () => {
+			const [first = 0, second = 0, last = 0] = markerXs(container)
+
+			return (second - first) / (last - first)
+		}
+
+		expect(share()).toBeCloseTo(0.1, 2)
+
+		rerender(combo('bar'))
+
+		expect(share()).toBeCloseTo(0.5, 2)
 	})
 })
