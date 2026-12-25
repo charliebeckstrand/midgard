@@ -188,17 +188,17 @@ export const k = defineKata({
 		},
 		/**
 		 * The search panel: the field, the position of the current match, and the two steps, in
-		 * one row. The field takes the free width, and the position keeps its own.
+		 * one row. The field takes the free width, and the position keeps its own. Before a query,
+		 * the field is alone in the row, and the steps are there only for more than one match.
 		 *
 		 * The position and the two steps are one group, `steps`, after the gap of the bar. The
 		 * position has the padding of the `xs` stop on each side, and the steps touch it and each
 		 * other. The glyph of a step is in the padding of its button, so the space from the
 		 * position to the glyph of the first step is near to the gap of the bar plus the padding
-		 * of the position: the space from the field to the position. The position is empty while
-		 * the field is empty, and then it drops its padding. The hit areas of the steps touch, so
-		 * they do not overlap, and the pointer meets no dead space between them. The steps are at the
-		 * `xs` stop, so their glyphs are near. A finger needs more room, so a step is wider on a
-		 * coarse pointer.
+		 * of the position: the space from the field to the position. The hit areas of the steps
+		 * touch, so they do not overlap, and the pointer meets no dead space between them. The
+		 * steps are at the `xs` stop, so their glyphs are near. A finger needs more room, so a step
+		 * is wider on a coarse pointer.
 		 */
 		search: {
 			slots: {
@@ -210,7 +210,7 @@ export const k = defineKata({
 					size.sm,
 					text.muted,
 					dan.space.scale.px.xs,
-					'empty:px-0 tabular-nums select-none whitespace-nowrap',
+					'tabular-nums select-none whitespace-nowrap',
 				],
 			},
 		},
