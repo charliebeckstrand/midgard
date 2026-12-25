@@ -101,7 +101,10 @@ export const k = defineKata(
 				base: dan.gap.toast,
 				edge: { top: 'pb-(--toast-gap)', bottom: 'pt-(--toast-gap)' },
 			},
-			card: 'w-(--ui-toast-card)',
+			// The card is as wide as the stack, which scrolls and thus clips. Under
+			// forced colors the outline of the card stays inside its box, so each side
+			// of the edge shows.
+			card: 'w-(--ui-toast-card) forced-colors:-outline-offset-1',
 		},
 		defaults: { edge: 'top' },
 	},
