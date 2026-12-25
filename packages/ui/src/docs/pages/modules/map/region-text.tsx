@@ -17,6 +17,8 @@ export default function RegionText() {
 			categories={zoneCategories}
 			regionId={stateName}
 			regionText={stateCode}
+			// A zoom gives room to a code that has none at the fit.
+			zoom
 			legend="right"
 		/>
 	)

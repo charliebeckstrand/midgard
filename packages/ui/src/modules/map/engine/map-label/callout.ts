@@ -36,6 +36,9 @@ const OVER_COST = 2
 /** The most that a spot can cost, in CSS pixels. Past it, a line is harder to follow than a zoom. */
 const COST_LIMIT = 125
 
+/** The ground that the start of a line keeps clear of other lines, in CSS pixels. */
+const START_CLEAR: MapLabelBox = { width: 6, height: 6 }
+
 /** The step between two spots, in cells of the ground. */
 const SPOT_STEP = 2
 
@@ -44,7 +47,13 @@ const SPOTS = 400
 
 type Spot = { at: MapPoint2D; cost: number; box: MapFrameBox }
 
-type Seat = { region: number; room: MapLabelRoom; spots: Spot[] }
+type Seat = {
+	region: number
+	room: MapLabelRoom
+	/** The ground around the start of the line, which no other line goes through. */
+	start: MapFrameBox
+	spots: Spot[]
+}
 
 type Placed = { seat: Seat; spot: Spot }
 
@@ -172,13 +181,21 @@ function openSpots(
 	return spots.sort((a, b) => a.cost - b.cost)
 }
 
-/** Whether two callouts have no box, no line, and no box under a line in common. */
+/** Whether the line of a callout goes clear of the text and of the start of another one. */
+function lineClears(a: Placed, b: Placed): boolean {
+	return (
+		lineEntry(a.seat.room, a.spot.at, b.spot.box) === null &&
+		lineEntry(a.seat.room, a.spot.at, b.seat.start) === null
+	)
+}
+
+/** Whether two callouts can stand together: no box and no line meets the other. */
 function isClear(a: Placed, b: Placed): boolean {
 	return (
 		!boxesMeet(a.spot.box, b.spot.box) &&
 		!linesCross(a.seat.room, a.spot.at, b.seat.room, b.spot.at) &&
-		lineEntry(a.seat.room, a.spot.at, b.spot.box) === null &&
-		lineEntry(b.seat.room, b.spot.at, a.spot.box) === null
+		lineClears(a, b) &&
+		lineClears(b, a)
 	)
 }
 
@@ -258,7 +275,9 @@ export function labelCallouts(
 			.filter((spot) => inner.every((text) => lineEntry(room, spot.at, text) === null))
 			.slice(0, SPOTS)
 
-		return spots.length === 0 ? [] : [{ region, room, spots }]
+		return spots.length === 0
+			? []
+			: [{ region, room, start: boxAround(room, START_CLEAR, unitsPerPixel), spots }]
 	})
 
 	// The smallest region goes first, because a reader cannot find it another way.
