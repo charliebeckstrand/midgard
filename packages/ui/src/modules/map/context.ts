@@ -73,7 +73,7 @@ export const [MapHoverActionsContext, useMapHoverActions] =
  * held apart from {@link MapHoverState}. The hover provider pins the target's
  * identity across a same-mark move, so the value changes only on a discrete
  * crossing, never as the pointer travels. A region whose category is unmatched
- * or toggled off never takes it, the same silence the tooltip keeps off data.
+ * or toggled off never takes it, because it has no legend entry to light.
  *
  * The value lives in a store, not in the context value. Each mark reads only
  * the answer it needs through {@link useMapPointed}, such as whether it dims. A

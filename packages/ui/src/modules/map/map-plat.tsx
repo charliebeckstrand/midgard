@@ -966,8 +966,8 @@ type MapRegionPointerState = {
  * one that matters is the hardest to confirm: a switched-off layer claiming no
  * ground from the marks above it.
  *
- * `earned` is what the map itself justifies: a matched category, a warming
- * reporter, or `nameRegions`. The caller's `regionPointer` beats all of it, and
+ * `earned` is what the map itself justifies: a matched category, a line of
+ * `regionDetail`, a warming reporter, or `nameRegions`. The caller's `regionPointer` beats all of it, and
  * beats it here rather than at each reader. A switched-off layer therefore
  * cannot go on answering through a channel one reader forgot to gate. The two delegated
  * handlers are that risk: they ride the group rather than the paths, so
@@ -1414,15 +1414,15 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 	)
 
 	// Whether the region paths answer the pointer at all, which anything reading
-	// what the pointer is on earns: a matched category, a warming reporter, or
-	// `nameRegions`. A plain navigation map (a geography and `onRegionPreload`, no
+	// what the pointer is on earns: a matched category, a line of `regionDetail`, a
+	// warming reporter, or `nameRegions`. A plain navigation map (a geography and `onRegionPreload`, no
 	// `data`) has no match to earn them, and without this the pointer half of its
 	// report would be dead; naming every region is itself a readout, so a map with
-	// no `data` that carries that prop would otherwise answer nothing. All three
-	// read the same on the first commit as on the next, which the bit above states
+	// no `data` that carries that prop would otherwise answer nothing. Each of them
+	// reads the same on the first commit as on the next, which the bit above states
 	// the layer must have.
 	//
-	// A caller can switch the layer off outright, which beats all three (see
+	// A caller can switch the layer off outright, which beats each of them (see
 	// `regionPointerState` for what that gate owes each reader).
 	const regions = regionPointerState(
 		regionPointer,

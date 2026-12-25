@@ -3,7 +3,8 @@ import { vi } from 'vitest'
 /**
  * Gives each element a box, and reports it to each `ResizeObserver` as a
  * browser does. jsdom has no layout, and a map draws the texts of its regions
- * only in a measured box. `afterEach(restoreBox)` takes the box away.
+ * only in a measured box. The config of the tests takes the box away
+ * before the next test.
  */
 export function stubBox(width: number, height: number) {
 	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
@@ -32,11 +33,4 @@ export function stubBox(width: number, height: number) {
 			disconnect() {}
 		},
 	)
-}
-
-/** Takes the box of {@link stubBox} away. */
-export function restoreBox() {
-	vi.restoreAllMocks()
-
-	vi.unstubAllGlobals()
 }

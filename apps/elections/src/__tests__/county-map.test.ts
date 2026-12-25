@@ -3,10 +3,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
 import type { MapFeatureCollection } from 'ui/modules/map'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { CountyMap } from '../components/race-detail/county-map'
 import { countyShapes } from '../server/county-shapes'
-import { restoreBox, stubBox } from './fixtures/measured-box'
+import { stubBox } from './fixtures/measured-box'
 
 vi.mock('../api/county-api', () => ({ fetchCountyShapes: vi.fn(() => new Promise(() => {})) }))
 
@@ -14,8 +14,6 @@ vi.mock('../api/county-api', () => ({ fetchCountyShapes: vi.fn(() => new Promise
 const shapes = JSON.parse(countyShapes('13')) as MapFeatureCollection
 
 describe('CountyMap', () => {
-	afterEach(restoreBox)
-
 	it('stops the pulse of the shapes when the race does not load', () => {
 		/** The regions of a map with no counties yet draw, and pulse. */
 		const pulses = (failed: boolean) => {

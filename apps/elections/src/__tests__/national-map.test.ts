@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { NationalMap } from '../components/national-map'
 import { findContest, findElection } from '../elections/registry'
 import { officeItems } from '../utilities/trail'
-import { restoreBox, stubBox } from './fixtures/measured-box'
+import { stubBox } from './fixtures/measured-box'
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
@@ -21,8 +21,6 @@ if (election === undefined || contest === undefined) {
 }
 
 describe('NationalMap', () => {
-	afterEach(restoreBox)
-
 	it('shows no zoom buttons, and the keys still zoom', async () => {
 		render(
 			h(NationalMap, {
