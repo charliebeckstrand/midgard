@@ -50,9 +50,11 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 	const {
 		calendar: { calendarRef, ...calendar },
 		footer,
-		inputs,
+		inputs: { endInputRef, onBlur: onInputBlur, ...inputs },
 		...state
 	} = useDatePickerRangeState({ ...props, onReset })
+
+	const { setReference, getReferenceProps } = state
 
 	const setConsumerRef = useComposedRefs<HTMLButtonElement | HTMLInputElement>(ref)
 
@@ -87,9 +89,9 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 					role="group"
 					aria-labelledby={state.labelledBy}
 					aria-label={ariaLabel}
-					ref={state.setReference}
+					ref={setReference}
 					className={cn(k.control, 'grid grid-cols-2 gap-2', className)}
-					{...state.getReferenceProps({ onBlur: inputs.onBlur })}
+					{...getReferenceProps({ onBlur: onInputBlur })}
 				>
 					<span id={startId} hidden>
 						{intl.formatMessage(datePickerMessages.start)}
@@ -114,7 +116,7 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 						<Control>
 							<DateInput
 								{...field}
-								ref={inputs.endInputRef}
+								ref={endInputRef}
 								value={inputs.end}
 								onValueChange={(date) => inputs.setEnd('end', date)}
 								clearable={false}
