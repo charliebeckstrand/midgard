@@ -1196,6 +1196,12 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * Each row reads a column's {@link GridColumn.value}, falling back to the row
 	 * field named by the column id; columns without either export an empty field.
 	 *
+	 * An Excel file has a bold, frozen header, and columns that fit their content
+	 * up to a limit. A `Date`, an ISO date (`2026-11-30`), or an ISO date with a
+	 * time becomes a date cell in the time zone of the reader. Excel then sorts
+	 * and filters it as a date. A date before March 1900 stays text, because
+	 * Excel does not count those days correctly.
+	 *
 	 * Print stays opt-in: add it through the `true` shorthand or an explicit entry.
 	 * It opens the browser print dialog and downloads no file.
 	 *
