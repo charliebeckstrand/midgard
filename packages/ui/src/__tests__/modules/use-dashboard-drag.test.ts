@@ -128,6 +128,33 @@ describe('useDashboardDrag', () => {
 		expect(announcements.onDragStart(announce('alpha'))).toMatch(/^Picked up alpha at /)
 	})
 
+	// dnd-kit takes each move of the box out of the pointer offset, and the tile does too.
+	it('gives dnd-kit the box of the start for the full drag, and a new box for the next one', () => {
+		const { context } = renderDrag(makeStore())
+
+		const node = document.createElement('div')
+
+		let top = 200
+
+		node.getBoundingClientRect = () => new DOMRect(0, top, 100, 40)
+
+		const measure = () => context.measuring?.draggable?.measure?.(node).top
+
+		act(() => context.onDragStart?.(start('alpha')))
+
+		expect(measure()).toBe(200)
+
+		top = 80
+
+		expect(measure()).toBe(200)
+
+		act(() => context.onDragEnd?.(announce('alpha') as DragEndEvent))
+
+		act(() => context.onDragStart?.(start('alpha')))
+
+		expect(measure()).toBe(80)
+	})
+
 	it('arms only the pointer sensor, because each grip takes the keyboard lift', () => {
 		const { context } = renderDrag(makeStore())
 

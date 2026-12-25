@@ -1,6 +1,7 @@
 'use client'
 
 import type { Announcements, DndContextProps, DragMoveEvent, DragStartEvent } from '@dnd-kit/core'
+import { getClientRect } from '@dnd-kit/core'
 import type { RefObject } from 'react'
 import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
@@ -305,9 +306,30 @@ export function useDashboardDrag({
 	// The drag in the re-pack, or `null` for a drag on the saved layout. It stays until the next start.
 	const stackRef = useRef<StackDrag | null>(null)
 
+	/** The box of the dragged tile at its first measure, or `null` before it. */
+	const boxRef = useRef<ReturnType<typeof getClientRect> | null>(null)
+
+	// dnd-kit takes each move of the measured box out of the pointer offset. In the
+	// re-pack, the tile takes its own move out (`useDashboardTileDrag`), so dnd-kit
+	// keeps the box of the start and no move counts two times.
+	const measuring = useMemo<DndContextProps['measuring']>(
+		() => ({
+			draggable: {
+				measure: (node) => {
+					boxRef.current ??= getClientRect(node, { ignoreTransform: true })
+
+					return boxRef.current
+				},
+			},
+		}),
+		[],
+	)
+
 	const handleDragStart = useCallback(
 		(event: DragStartEvent) => {
 			const id = String(event.active.id)
+
+			boxRef.current = null
 
 			const canvas = canvasRef.current
 
@@ -546,12 +568,13 @@ export function useDashboardDrag({
 	const context = useMemo<DndContextProps>(
 		() => ({
 			...contextProps,
+			measuring,
 			onDragStart: handleDragStart,
 			onDragMove: handleDragMove,
 			onDragEnd: handleDragEnd,
 			onDragCancel: handleDragCancel,
 		}),
-		[contextProps, handleDragStart, handleDragMove, handleDragEnd, handleDragCancel],
+		[contextProps, measuring, handleDragStart, handleDragMove, handleDragEnd, handleDragCancel],
 	)
 
 	return { context, cancelDrag }
