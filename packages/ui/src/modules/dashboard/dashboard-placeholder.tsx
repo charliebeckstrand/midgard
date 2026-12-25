@@ -21,15 +21,12 @@ export function DashboardPlaceholder() {
 
 	const projected = useDashboardStore((view) => view.projected)
 
-	const sized = useDashboardStore((_, state) => state.room === true)
-
-	// On a board that stays full, the landing cell changes its size, so it glides with the tiles.
+	// The landing cell changes its place and its size, so it glides with the tiles.
 	useDashboardFlip(ref, {
 		cell: cell ?? undefined,
 		carried: null,
-		snap: projected || !sized,
+		snap: projected,
 		stacked: false,
-		sized,
 	})
 
 	if (cell === null) return null

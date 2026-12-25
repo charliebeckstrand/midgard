@@ -1,7 +1,7 @@
 /**
  * The pure layout core of the dashboard: a fixed-column canvas of integer cells.
  *
- * A tile sits exactly where it is placed. There is no gravity and no compaction,
+ * A tile renders exactly where it is saved. There is no gravity and no compaction,
  * so the board moves only when a gesture moves it. Each operation takes cells and
  * returns a new array. A cell that the operation does not touch keeps its object,
  * so a caller can compare cells by identity.
@@ -49,7 +49,8 @@ export type DashboardLayoutItem = {
 	w: number
 	/**
 	 * The row span. Omit it for a tile with a fixed `ratio`, because that tile
-	 * derives its height from its width. The binding emits such a tile without `h`.
+	 * derives its height from its width. The binding emits `h` for such a tile only
+	 * when its row makes it higher, and an `h` under the derived height does nothing.
 	 */
 	h?: number
 	/**
@@ -254,7 +255,7 @@ export function minColumns(minWidth: number, gap: number, pitch: number, columns
 
 /**
  * Resolves one saved item to a cell. It rounds each value and clamps it into the
- * canvas. A tile with a fixed ratio takes its derived height, not the stored one.
+ * canvas. A tile with a fixed ratio takes at least its derived height.
  */
 export function resolveCell(
 	item: DashboardLayoutItem,
@@ -266,7 +267,11 @@ export function resolveCell(
 	// A tile that has not registered passes its raw props, so the ratio gets the check here too.
 	const ratio = usableRatio(demands?.ratio)
 
-	const h = heightAt(w, Math.max(1, Math.round(item.h ?? DEFAULT_CELL_HEIGHT)), ratio)
+	// A saved height counts for a tile with a ratio only when the row stretched it.
+	const h =
+		ratio === undefined
+			? Math.max(1, Math.round(item.h ?? DEFAULT_CELL_HEIGHT))
+			: Math.max(deriveHeight(w, ratio), Math.round(item.h ?? 0))
 
 	return {
 		id: item.id,
@@ -279,7 +284,8 @@ export function resolveCell(
 }
 
 /**
- * Writes a cell back as a saved item. A tile with a fixed ratio emits no `h`.
+ * Writes a cell back as a saved item. A tile with a fixed ratio emits `h` only when
+ * it is not the height that its width gives.
  *
  * @remarks
  * The ratio gets the check of {@link resolveCell}, so the write and the read
@@ -290,12 +296,14 @@ export function toLayoutItem(
 	cell: DashboardCell,
 	demands: DashboardTileDemands | undefined,
 ): DashboardLayoutItem {
+	const ratio = usableRatio(demands?.ratio)
+
 	return {
 		id: cell.id,
 		x: cell.x,
 		y: cell.y,
 		w: cell.w,
-		...(usableRatio(demands?.ratio) === undefined && { h: cell.h }),
+		...(cell.h !== heightAt(cell.w, Number.NaN, ratio) && { h: cell.h }),
 		...(cell.static && { static: true }),
 	}
 }
@@ -606,7 +614,10 @@ export function resolveLayout(
 			x: 0,
 			y: edge,
 			w: clampSpan(size?.w ?? DEFAULT_CELL_WIDTH, min?.w, max?.w),
-			h: clampSpan(size?.h ?? DEFAULT_CELL_HEIGHT, min?.h, max?.h),
+			h:
+				demand.ratio === undefined
+					? clampSpan(size?.h ?? DEFAULT_CELL_HEIGHT, min?.h, max?.h)
+					: undefined,
 		}
 
 		const cell = resolveCell(item, demand, columns)

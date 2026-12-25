@@ -17,14 +17,15 @@ import {
 	describeDragEnd,
 	describeDragMove,
 	describeDragStart,
+	describeOthers,
 	describeStackAtStart,
 	describeStackCancel,
 	describeStackEnd,
 	describeStackMove,
 	describeStackStart,
 } from './engine/dashboard-announcements'
-import type { DashboardOffset } from './engine/dashboard-drag'
-import { dragPreview, stackPreview, travelOffset } from './engine/dashboard-drag'
+import type { DashboardDragPlan, DashboardOffset } from './engine/dashboard-drag'
+import { planDrag, stackPreview, travelOffset } from './engine/dashboard-drag'
 import type { DashboardCell } from './engine/dashboard-layout'
 import { ROW_SUBDIVISION, readingOrder } from './engine/dashboard-layout'
 import type { DashboardStore } from './engine/dashboard-store'
@@ -133,13 +134,15 @@ function nearestPlace(stack: StackDrag, point: DashboardOffset): number {
 /**
  * Previews the target cell that the pointer travel `delta` reaches on the saved
  * layout. `target` holds the last target, so a move inside one unit does nothing.
+ * `plan` holds the previews of the drag, which the first move makes.
  */
 function moveOnGrid(
 	store: DashboardStore,
 	delta: DashboardOffset,
 	target: { current: { x: number; y: number } | null },
+	plan: { current: DashboardDragPlan | null },
 ): void {
-	const { gesture, columns, room } = store.getState()
+	const { gesture, columns } = store.getState()
 
 	if (gesture?.kind !== 'drag') return
 
@@ -154,13 +157,11 @@ function moveOnGrid(
 
 	const offset = travelOffset(origin, delta, travel, pitch, inline)
 
-	// In a right-to-left board a travel to the right moves toward column 0.
-	const x = room
-		? // The center of the tile can reach each column, so a tile as wide as the board can join a row.
-			Math.round(
-				clamp(origin.x + (inline * delta.x) / pitch, -origin.w / 2, columns - origin.w / 2),
-			)
-		: Math.round(origin.x + (inline * offset.x) / pitch)
+	// In a right-to-left board a travel to the right moves toward column 0. The center
+	// of the tile can reach each column, so a tile as wide as the board can join a row.
+	const x = Math.round(
+		clamp(origin.x + (inline * delta.x) / pitch, -origin.w / 2, columns - origin.w / 2),
+	)
 
 	const y = Math.round(origin.y + (offset.y * ROW_SUBDIVISION) / pitch)
 
@@ -170,14 +171,9 @@ function moveOnGrid(
 
 	target.current = { x, y }
 
-	const preview = dragPreview(
-		gesture.snapshot,
-		gesture.id,
-		x,
-		y,
-		columns,
-		tilingLimits(store, pitch),
-	)
+	plan.current ??= planDrag(gesture.snapshot, gesture.id, columns, tilingLimits(store, pitch))
+
+	const preview = plan.current(x, y)
 
 	// A step from no change to no change changes nothing that a reader sees.
 	if (preview === null && gesture.preview === null) return
@@ -265,12 +261,13 @@ function currentCell(store: DashboardStore, id: string): DashboardCell | null {
 /**
  * The pointer drag orchestration of the dashboard. dnd-kit supplies the
  * pointer sensor and the live region. The keyboard lift of each tile is in
- * `useDashboardTileDrag`, and it commits steps. The policy is the pure {@link dragPreview}, and
- * it reads only the snapshot from the start of the drag.
+ * `useDashboardTileDrag`, and it commits steps. The policy is the pure
+ * {@link planDrag}, and it reads only the snapshot from the start of the drag.
  *
- * The traveling tile decides the target, not the pointer. The target is the
- * start cell plus the pointer delta in grid units, rounded and clamped to the
- * travel range. Nothing re-simulates until the target changes by a whole unit.
+ * The target is the start cell plus the pointer delta in grid units, rounded. Its
+ * row stays in the travel range. Its column can go past the range by half of the
+ * tile, so the center of a wide tile reaches each column. Nothing re-simulates
+ * until the target changes by a whole unit.
  *
  * In the re-pack, a drag reorders the tiles as a list ({@link stackPreview}).
  * The target is the place of the tile whose start center is nearest to the
@@ -291,6 +288,9 @@ export function useDashboardDrag({
 
 	/** The last target, so a move inside one unit does nothing. */
 	const targetRef = useRef<{ x: number; y: number } | null>(null)
+
+	/** The previews of the live drag, or `null` before its first move. */
+	const planRef = useRef<DashboardDragPlan | null>(null)
 
 	// The handlers read the newest callbacks, and they keep their identity.
 	const commitCells = useStableEvent(commit)
@@ -328,6 +328,8 @@ export function useDashboardDrag({
 
 			targetRef.current = null
 
+			planRef.current = null
+
 			if (measure.view.projected) stackRef.current = startStack(measure.snapshot, id, canvas)
 
 			// The lift ends first, so each start of a drag follows the end of the last.
@@ -346,7 +348,7 @@ export function useDashboardDrag({
 
 			const stack = stackRef.current
 
-			if (stack === null) moveOnGrid(store, event.delta, targetRef)
+			if (stack === null) moveOnGrid(store, event.delta, targetRef, planRef)
 			else moveInStack(store, stack, event.delta)
 		},
 		[store],
@@ -455,7 +457,13 @@ export function useDashboardDrag({
 
 				if (cell === null) return undefined
 
-				return describeDragEnd(intl, getLabel(store, id), cell, store.getState().columns, settled)
+				const { gesture, columns } = store.getState()
+
+				const text = describeDragEnd(intl, getLabel(store, id), cell, columns, settled)
+
+				return settled && gesture?.preview
+					? describeOthers(intl, text, id, gesture.snapshot, gesture.preview)
+					: text
 			},
 			onDragCancel: ({ active }) => {
 				const id = String(active.id)

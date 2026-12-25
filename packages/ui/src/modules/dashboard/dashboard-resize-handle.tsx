@@ -32,6 +32,8 @@ export type DashboardResizeHandleProps = {
 	label: string
 	/** Whether this tile resizes now. */
 	resizing: boolean
+	/** Receives the edge when the splitter takes the focus, and `null` when the focus leaves. */
+	onFocusEdge: (edge: DashboardResizeEdge | null) => void
 }
 
 /** The axis that each edge drags along. The corner drags along both. */
@@ -79,6 +81,7 @@ export function DashboardResizeHandle({
 	range,
 	label,
 	resizing,
+	onFocusEdge,
 }: DashboardResizeHandleProps) {
 	const intl = useIntl()
 
@@ -175,6 +178,8 @@ export function DashboardResizeHandle({
 			min={least}
 			max={most === undefined ? undefined : Math.max(most, span)}
 			step={1}
+			onFocus={() => onFocusEdge(edge)}
+			onBlur={() => onFocusEdge(null)}
 			onValueChange={(next) => resizeTo(id, edge, next)}
 		/>
 	)

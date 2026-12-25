@@ -11,6 +11,7 @@ import { measureGesture } from './dashboard-gesture'
 import {
 	describeDragCancel,
 	describeMoved,
+	describeOthers,
 	describeResized,
 	describeStackCancel,
 	describeStackMove,
@@ -18,7 +19,7 @@ import {
 import type { DashboardStep } from './engine/dashboard-drag'
 import { nearestFit, stackPreview, stepPreview } from './engine/dashboard-drag'
 import type { DashboardCell } from './engine/dashboard-layout'
-import { fits, moveCell, readingOrder } from './engine/dashboard-layout'
+import { fits, moveCell, readingOrder, sameGeometry } from './engine/dashboard-layout'
 import { stepSpan } from './engine/dashboard-resize'
 import type { DashboardStore } from './engine/dashboard-store'
 import type { DashboardStepHandlers, DashboardTileStep } from './types'
@@ -89,7 +90,7 @@ function planSize(
 ): DashboardStepPlan | null {
 	const context = resizeContext(store, canvas, id)
 
-	const cells = context && stepSpan(context.snapshot, id, dw, dh, context.limits)
+	const cells = context && stepSpan(context.snapshot, id, dw, dh, context.limits, context.tiles)
 
 	const cell = cells?.find((item) => item.id === id)
 
@@ -97,7 +98,10 @@ function planSize(
 
 	const axis = dw === 0 ? 'rows' : 'columns'
 
-	return { cells, say: () => describeResized(intl, label, axis, cell) }
+	const say = () =>
+		describeOthers(intl, describeResized(intl, label, axis, cell), id, context.snapshot, cells)
+
+	return { cells, say }
 }
 
 /**
@@ -143,14 +147,20 @@ function planMove(
 
 	if (!preview || cell === undefined) return null
 
-	return { cells: preview.cells, say: () => describeMoved(intl, label, cell, columns) }
+	const { cells } = preview
+
+	const say = () =>
+		describeOthers(intl, describeMoved(intl, label, cell, columns), id, snapshot, cells)
+
+	return { cells, say }
 }
 
 /**
  * The cells that undo the lift of the tile `id`, or `null` when the tile is gone
  * or does not move. Each tile goes back to its cell in `origin`, but a tile of
  * `outside` keeps its cell of now. When these cells do not fit together, only
- * the tile `id` moves, to the free cell that is the nearest to its start.
+ * the tile `id` moves, at its span of the start, to the free cell that is the
+ * nearest to its start.
  */
 function returnCells(
 	store: DashboardStore,
@@ -183,9 +193,17 @@ function returnCells(
 	// saved layout had at the start goes back as it was.
 	if (cells.every((cell) => !outside.has(cell.id) || fits(returned, cell, columns))) return cells
 
-	const fit = nearestFit(canonical, id, x, y, columns)
+	const { w, h } = start
 
-	return fit && moveCell(canonical, id, fit.x, fit.y)
+	const sized = canonical.map((cell) =>
+		cell.id === id && !outside.has(id) ? { ...cell, w, h } : cell,
+	)
+
+	const fit = nearestFit(sized, id, x, y, columns)
+
+	if (fit !== null) return moveCell(sized, id, fit.x, fit.y)
+
+	return sameGeometry(sized, canonical) ? null : sized
 }
 
 /**

@@ -51,10 +51,17 @@ describe('minColumns', () => {
 })
 
 describe('resolveCell and toLayoutItem', () => {
-	it('clamps into the canvas and derives a ratio height', () => {
+	it('rounds and clamps into the canvas', () => {
 		const resolved = resolveCell({ id: 'a', x: 30, y: -2, w: 12, h: 99 }, { ratio: 16 / 9 }, 24)
 
-		expect(resolved).toEqual(cell('a', 12, 0, 12, 27))
+		expect(resolved).toEqual(cell('a', 12, 0, 12, 99))
+	})
+
+	it('keeps the saved height of a ratio tile only over the height of its width', () => {
+		const resolve = (h?: number) =>
+			resolveCell({ id: 'a', x: 0, y: 0, w: 12, h }, { ratio: 16 / 9 }, 24).h
+
+		expect([resolve(), resolve(10), resolve(40)]).toEqual([27, 27, 40])
 	})
 
 	it('reads a ratio that is not a finite number above 0 as a free-form tile', () => {
@@ -66,7 +73,9 @@ describe('resolveCell and toLayoutItem', () => {
 		}
 	})
 
-	it('writes a ratio tile back without h', () => {
+	it('writes h for a ratio tile only when its row stretches it', () => {
+		expect(toLayoutItem(cell('a', 0, 0, 12, 40), { ratio: 16 / 9 })).toHaveProperty('h', 40)
+
 		expect(toLayoutItem(cell('a', 0, 0, 12, 27), { ratio: 16 / 9 })).toEqual({
 			id: 'a',
 			x: 0,

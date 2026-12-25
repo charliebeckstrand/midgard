@@ -625,11 +625,15 @@
 	},
 	"ui.dashboard.moves": {
 		"defaultMessage": "{item} moves to {cell}.",
-		"description": "Spoken while a dragged tile is over an empty place."
+		"description": "Spoken while a dragged tile is over a place that it can take. The cell is that place."
 	},
 	"ui.dashboard.noStep": {
 		"defaultMessage": "No change",
 		"description": "The disabled item of the menu of a dashboard tile when the tile can neither move nor resize."
+	},
+	"ui.dashboard.others": {
+		"defaultMessage": "{count, plural, one {# other tile changed.} other {# other tiles changed.}}",
+		"description": "Spoken after the sentence for a tile that moved or changed its size. The count is the number of other tiles that moved or changed their size with it."
 	},
 	"ui.dashboard.position": {
 		"defaultMessage": "position {position, number} of {total, number}",

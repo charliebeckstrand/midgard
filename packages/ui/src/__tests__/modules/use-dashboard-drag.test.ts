@@ -90,10 +90,10 @@ describe('useDashboardDrag', () => {
 
 		act(() => context.onDragStart?.(start('alpha')))
 
-		// Eight columns to the right lands on beta, which shifts.
+		// Eight columns to the right lands past beta.
 		context.onDragMove?.(move('alpha', 400))
 
-		expect(store.getState().gesture).toMatchObject({ change: 'shift', partner: 'beta' })
+		expect(store.getState().gesture).toMatchObject({ change: 'move' })
 
 		context.onDragMove?.(move('alpha', 0))
 

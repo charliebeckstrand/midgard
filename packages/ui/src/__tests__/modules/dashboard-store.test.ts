@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
-import { dragPreview, stackPreview } from '../../modules/dashboard/engine/dashboard-drag'
+import { planDrag, stackPreview } from '../../modules/dashboard/engine/dashboard-drag'
 import type { DashboardCell } from '../../modules/dashboard/engine/dashboard-layout'
 import type { DashboardSelection } from '../../modules/dashboard/engine/dashboard-scope'
 import type { DashboardState, DashboardStore } from '../../modules/dashboard/engine/dashboard-store'
@@ -45,7 +45,7 @@ describe('createDashboardStore', () => {
 
 		const snapshot = [...before.cells.values()]
 
-		const preview = dragPreview(snapshot, 'c', 16, 0, 24)
+		const preview = planDrag(snapshot, 'c', 24, new Map())(16, 0)
 
 		store.setState({
 			gesture: {
@@ -240,7 +240,11 @@ describe('createDashboardStore', () => {
 		expect(store.getView().cells.get('c')).toMatchObject({ x: 0, y: 2, w: 24 })
 
 		store.setState({
-			gesture: { ...gesture, preview: stackPreview(snapshot, 'c', 0, 24), change: 'move' },
+			gesture: {
+				...gesture,
+				preview: stackPreview(snapshot, 'c', 0, 24, new Map()),
+				change: 'move',
+			},
 		})
 
 		const view = store.getView()

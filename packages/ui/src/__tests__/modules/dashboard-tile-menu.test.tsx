@@ -98,8 +98,11 @@ describe('the menu of a dashboard tile', () => {
 		// "Revenue" is in the top-left corner, with "Traffic" to its right and "c" under it.
 		expect(openMenu('Revenue')).toEqual([
 			'Move right',
+			'Move up',
 			'Move down',
+			'Increase width',
 			'Decrease width',
+			'Increase height',
 			'Decrease height',
 		])
 
@@ -117,15 +120,17 @@ describe('the menu of a dashboard tile', () => {
 
 		expect(lastEntry(onLayout, 'b')).toMatchObject({ x: 0, y: 0 })
 
-		await expectAnnouncement('Revenue moved to column 9 of 24, row 1, 8 columns wide.')
+		await expectAnnouncement(
+			'Revenue moved to column 9 of 24, row 1, 8 columns wide. 1 other tile changed.',
+		)
 
 		// The focus goes back to the grip, so the next step is one press away.
 		expect(screen.getByRole('button', { name: 'Move Revenue' })).toHaveFocus()
 
-		// Nothing is under the tile now, so a step down moves it one row, as the arrow key does.
+		// A step down gives the tile a row of its own under its row.
 		step('Revenue', 'Move down')
 
-		expect(lastEntry(onLayout, 'a')).toMatchObject({ x: 8, y: 1 })
+		expect(lastEntry(onLayout, 'a')).toMatchObject({ x: 0, y: 10, w: 24 })
 	})
 
 	it('resizes a tile with clicks only, and tells the live region', async () => {
@@ -137,13 +142,13 @@ describe('the menu of a dashboard tile', () => {
 
 		expect(lastEntry(onLayout, 'a')).toMatchObject({ w: 7, h: 10 })
 
-		await expectAnnouncement('Revenue resized to 7 columns wide.')
+		await expectAnnouncement('Revenue resized to 7 columns wide. 1 other tile changed.')
 
 		step('Revenue', 'Decrease height')
 
 		expect(lastEntry(onLayout, 'a')).toMatchObject({ w: 7, h: 9 })
 
-		await expectAnnouncement('Revenue resized to 9 rows high.')
+		await expectAnnouncement('Revenue resized to 9 rows high. 2 other tiles changed.')
 
 		step('Revenue', 'Increase width')
 

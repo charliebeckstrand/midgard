@@ -6,6 +6,7 @@ import {
 	describeDragEnd,
 	describeDragMove,
 	describeDragStart,
+	describeOthers,
 	describeStackAtStart,
 	describeStackCancel,
 	describeStackEnd,
@@ -79,6 +80,24 @@ describe('describeDragEnd', () => {
 		expect(describeDragEnd(intlEn, 'Revenue', CELL, 24, false)).toBe(
 			'Dropped Revenue. The board did not change.',
 		)
+	})
+})
+
+describe('describeOthers', () => {
+	it('counts the other tiles that change with the tile', () => {
+		const [b, c] = [
+			{ ...CELL, id: 'b' },
+			{ ...CELL, id: 'c' },
+		]
+
+		const say = (...after: DashboardCell[]) =>
+			describeOthers(intlEn, 'Revenue moved.', 'a', [CELL, b, c], after)
+
+		expect(say({ ...CELL, x: 9 }, b, c)).toBe('Revenue moved.')
+
+		expect(say({ ...CELL, x: 9 }, { ...b, w: 4 }, c)).toBe('Revenue moved. 1 other tile changed.')
+
+		expect(say(CELL, { ...b, w: 4 }, { ...c, y: 4 })).toBe('Revenue moved. 2 other tiles changed.')
 	})
 })
 

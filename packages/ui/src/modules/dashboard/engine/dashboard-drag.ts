@@ -3,7 +3,11 @@
  * it reads only the snapshot from the start of the drag. The preview therefore
  * can never feed back into the answer.
  *
- * The policy tries four answers in order:
+ * A board that reads as rows stays full: the tile takes the nearest place in a row
+ * or between two rows, and the tiles around it share the space
+ * (`dashboard-tiling`). A saved layout can hold tiles that interlock or overlap,
+ * so it has no rows to read. For such a board, the policy tries four answers in
+ * order ({@link freePreview}):
  *
  * 1. The target cells are free: the tile moves there.
  * 2. An equal-span tile covers at least half of the target: the two reorder. A
@@ -12,7 +16,7 @@
  *    therefore needs no precise aim, and the placeholder never goes away.
  * 4. When that nearest origin is the start cell, a drop changes nothing.
  *
- * Only the tiles that the answer names move. Nothing moves on its own.
+ * There, only the tiles that the answer names move.
  *
  * In the re-pack, the board is a stack of shelves, and a drag reorders it as a
  * list ({@link stackPreview}).
@@ -81,8 +85,8 @@ export function dragTravel(
 /**
  * The pointer offset in px, clamped so that the tile at `origin` stays inside
  * its travel range. The range is in columns, so a right-to-left board flips the
- * horizontal offset into columns and back. The carried tile paints this offset,
- * and the drag target is the origin plus this offset in grid units.
+ * horizontal offset into columns and back. The carried tile paints this offset, and
+ * the row of the drag target is the row of the origin plus this offset in grid units.
  *
  * @param offset - The pointer offset from the start of the drag, in px.
  * @param pitch - The column pitch in px, above 0.
@@ -249,9 +253,42 @@ function toPreview(place: DashboardTilingPlace | null): DashboardDragPreview | n
 	return place && { cells: place.cells, kind: 'move' }
 }
 
+/** The preview of the origin `(x, y)`, or `null` when a drop there changes nothing. */
+export type DashboardDragPlan = (x: number, y: number) => DashboardDragPreview | null
+
 /**
- * The preview for the tile `id` at the origin `(x, y)`, or `null` when a drop
- * there changes nothing. The caller rounds and clamps the origin first.
+ * The previews of one drag of the tile `id`. The caller rounds the origin. On a
+ * board that reads as rows, `x` can be outside the columns, so the center of a wide
+ * tile reaches each place.
+ *
+ * @remarks
+ * The places depend only on the snapshot, and their count grows with the count of
+ * tiles. So make one plan for a drag, and read it for each target.
+ */
+export function planDrag(
+	snapshot: readonly DashboardCell[],
+	id: string,
+	columns: number,
+	limits: DashboardLimits,
+): DashboardDragPlan {
+	const origin = snapshot.find((cell) => cell.id === id)
+
+	if (origin === undefined || origin.static) return () => null
+
+	const places = tilingPlaces(snapshot, id, columns, limits)
+
+	return (x, y) => {
+		if (x === origin.x && y === origin.y) return null
+
+		if (places) return toPreview(nearestPlace(places, origin, x, y))
+
+		return freePreview(snapshot, id, clamp(x, 0, columns - origin.w), y, columns)
+	}
+}
+
+/**
+ * The preview for the tile `id` at the origin `(x, y)` on a board that has no rows
+ * to read, or `null` when a drop there changes nothing.
  *
  * @remarks
  * A reorder engages at half coverage, not over half. Between two equal slots
@@ -259,25 +296,18 @@ function toPreview(place: DashboardTilingPlace | null): DashboardDragPreview | n
  * test would block that one column, and the shifted run would move home and
  * back for one step.
  */
-export function dragPreview(
+export function freePreview(
 	snapshot: readonly DashboardCell[],
 	id: string,
 	x: number,
 	y: number,
 	columns: number,
-	limits?: DashboardLimits,
 ): DashboardDragPreview | null {
 	const origin = snapshot.find((cell) => cell.id === id)
 
 	if (origin === undefined || origin.static) return null
 
 	if (x === origin.x && y === origin.y) return null
-
-	const places = limits && tilingPlaces(snapshot, id, columns, limits)
-
-	if (places) {
-		return toPreview(nearestPlace(places, origin, x, y))
-	}
 
 	const target = { ...origin, x, y }
 
@@ -320,10 +350,11 @@ function reorderPreview(
 /**
  * The preview for the tile `id` at place `index` in reading order, for a drag in
  * the re-pack, or `null` when a drop there changes nothing. The re-pack paints
- * the tiles in reading order, so the saved layout takes the new order.
+ * the tiles in reading order, so the saved layout takes the new order. A full
+ * board stays full when one move gives that order.
  *
  * @remarks
- * Each tile before the first place that the move changes keeps its cell, and so
+ * When no such move gives the order, the tiles fill shelves. Each tile before the first place that the move changes keeps its cell, and so
  * does each static tile. From that place on, the tiles fill shelves in the new
  * order, as the re-pack does. Each tile keeps its span. A shelf continues after
  * the tile before it, and a tile that does not fit in the columns starts a new
@@ -337,7 +368,7 @@ export function stackPreview(
 	id: string,
 	index: number,
 	columns: number,
-	limits?: DashboardLimits,
+	limits: DashboardLimits,
 ): DashboardCell[] | null {
 	const order = readingOrder(snapshot)
 
@@ -349,7 +380,7 @@ export function stackPreview(
 
 	if (origin === undefined || origin.static || from === to) return null
 
-	const places = limits && tilingPlaces(snapshot, id, columns, limits)
+	const places = tilingPlaces(snapshot, id, columns, limits)
 
 	const place = places && placeInOrder(places, snapshot, moveItem(order, from, to))
 
@@ -439,10 +470,11 @@ function staysInLine(
  *
  * The target walks one unit at a time from the cell of the tile, in the
  * direction of the step, to the edge of the travel range. The first target that
- * {@link dragPreview} answers with a change in that direction, and that keeps
+ * a drag answers with a change in that direction, and that keeps
  * the other axis of the tile, wins. So the step never takes the tile to another
  * row or column. A free cell next to the tile takes one step, as an arrow key
- * does. An equal-span tile on the same row or column changes places with it.
+ * does. An equal-span tile on the same row or column changes places with it. On a
+ * board that reads as rows, a step up or down goes through {@link stepRow}.
  * A swap with an equal-span tile that is offset on the other axis does not
  * count, and the walk goes on past it.
  */
@@ -451,15 +483,18 @@ export function stepPreview(
 	id: string,
 	{ axis, sign }: DashboardStep,
 	columns: number,
-	limits?: DashboardLimits,
+	limits: DashboardLimits,
 ): DashboardDragPreview | null {
 	const origin = snapshot.find((cell) => cell.id === id)
 
 	if (origin === undefined || origin.static) return null
 
-	const places = limits && axis === 'y' ? tilingPlaces(snapshot, id, columns, limits) : null
+	const places = tilingPlaces(snapshot, id, columns, limits)
 
-	if (places) return toPreview(stepRow(places, snapshot, origin, sign, columns))
+	if (places && axis === 'y') return toPreview(stepRow(places, snapshot, origin, sign, columns))
+
+	// A step along a row does not take the tile between two rows.
+	const inRow = places?.filter(({ line }) => line === undefined)
 
 	const { maxX, maxY } = dragTravel(snapshot, id, columns)
 
@@ -468,7 +503,9 @@ export function stepPreview(
 	for (let at = origin[axis] + sign; at >= 0 && at <= max; at += sign) {
 		const target = { x: origin.x, y: origin.y, [axis]: at }
 
-		const preview = dragPreview(snapshot, id, target.x, target.y, columns, limits)
+		const preview = inRow
+			? toPreview(nearestPlace(inRow, origin, target.x, target.y))
+			: freePreview(snapshot, id, target.x, target.y, columns)
 
 		const cell = preview?.cells.find((item) => item.id === id)
 
@@ -476,7 +513,7 @@ export function stepPreview(
 
 		const ahead = sign * (cell[axis] - origin[axis]) > 0
 
-		if (ahead && staysInLine(origin, cell, axis, limits !== undefined)) return preview
+		if (ahead && staysInLine(origin, cell, axis, places !== null)) return preview
 	}
 
 	return null

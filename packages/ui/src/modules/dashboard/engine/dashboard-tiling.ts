@@ -4,14 +4,21 @@
  * The policy reads the board as rows, and each row as tiles side by side or in
  * stacks. A tile that leaves a row gives its width to the tiles of that row. A
  * tile that joins a row takes a share of the width, and the row keeps its height.
- * A tile that lands between two rows takes a row of its own. An edge that moves
+ * A row that is too narrow for one more tile changes places with a tile of it: the
+ * two tiles take the space of each other. A tile that lands between two rows takes
+ * a row of its own. An edge that moves
  * is shared, so the tiles on its other side give or take the difference.
+ *
+ * A tile with a fixed ratio has the height of its width as its lowest height, and
+ * it stretches to the height of its row. A tile at its largest span leaves open
+ * the space that no tile can take.
  *
  * Each answer comes from the snapshot at the start of the gesture. An empty space
  * that the saved layout has stays until a move uses it. A static tile never
  * moves, so an answer that needs it to move does not count.
  */
 
+import { clamp } from '../../../utilities/clamp'
 import { sameElements } from '../../../utilities/same-elements'
 import type { DashboardCell } from './dashboard-layout'
 import { ROW_SUBDIVISION, bottom, deriveHeight, fits, readingOrder } from './dashboard-layout'
@@ -22,7 +29,11 @@ export type DashboardTileLimits = {
 	minW: number
 	/** The lowest row span. */
 	minH: number
-	/** The fixed ratio, which makes the height follow the width. */
+	/** The widest column span. */
+	maxW?: number
+	/** The highest row span. A tile with a fixed ratio ignores it. */
+	maxH?: number
+	/** The fixed ratio, which sets the lowest height at each width. */
 	ratio?: number
 }
 
@@ -173,7 +184,42 @@ function leastHeight(item: Item): number {
 	return item.kind === 'stack' ? sum(heights) : Math.max(0, ...heights)
 }
 
-/** Whether a tile of the item can take a height that its width does not set. */
+/**
+ * The widest width of an item. A saved width over the limit stays as saved. A
+ * stack is as wide as its narrowest limit, so each of its tiles fills it.
+ */
+function mostWidth(item: Item): number {
+	if (item.kind === 'gap') return Number.POSITIVE_INFINITY
+
+	if (item.kind === 'tile') {
+		if (item.cell.static) return item.w
+
+		return Math.max(item.cell.w, item.limits.maxW ?? Number.POSITIVE_INFINITY)
+	}
+
+	const widths = item.items.map(mostWidth)
+
+	return item.kind === 'row' ? sum(widths) : Math.max(leastWidth(item), Math.min(...widths))
+}
+
+/** The highest height of an item, as {@link mostWidth} reads the width. */
+function mostHeight(item: Item): number {
+	if (item.kind === 'gap') return Number.POSITIVE_INFINITY
+
+	if (item.kind === 'tile') {
+		if (item.cell.static) return item.cell.h
+
+		if (item.limits.ratio !== undefined) return Number.POSITIVE_INFINITY
+
+		return Math.max(item.cell.h, item.limits.maxH ?? Number.POSITIVE_INFINITY)
+	}
+
+	const heights = item.items.map(mostHeight)
+
+	return item.kind === 'stack' ? sum(heights) : Math.max(leastHeight(item), Math.min(...heights))
+}
+
+/** Whether a tile of the item has a height of its own, which no ratio sets. */
 function hasFreeHeight(item: Item): boolean {
 	if (item.kind === 'gap') return false
 
@@ -184,40 +230,42 @@ function hasFreeHeight(item: Item): boolean {
 
 /**
  * `total` shared by items of the sizes `sizes`, in whole units, or `null` when the
- * floors need more. Each share keeps the proportion of the sizes, and no share is
- * under its floor.
+ * floors need more. Each share keeps the proportion of the sizes, inside its floor
+ * and its ceiling. The shares are less than `total` when each one is at its ceiling.
  */
 export function shareSpan(
 	total: number,
 	sizes: readonly number[],
 	floors: readonly number[],
+	ceilings: readonly number[] = sizes.map(() => Number.POSITIVE_INFINITY),
 ): number[] | null {
 	if (sum(floors) > total) return null
 
-	const held = new Set<number>()
+	if (sum(ceilings) <= total) return [...ceilings]
 
-	let shares = sizes.map(() => 0)
+	const held = new Map<number, number>()
 
-	// Each pass holds the items that their share puts under the floor, so it ends.
+	// Each pass holds the shares on one side of their limits, so it ends. The side with
+	// the larger excess goes first, as in the flexible lengths of CSS.
 	for (;;) {
-		const free = total - sum(floors.filter((_, index) => held.has(index)))
-
 		const weight = sum(sizes.filter((_, index) => !held.has(index)))
 
-		const unit = weight === 0 ? 0 : free / weight
+		const unit = weight === 0 ? 0 : (total - sum([...held.values()])) / weight
 
-		shares = sizes.map((size, index) => (held.has(index) ? (floors[index] ?? 0) : size * unit))
+		const shares = sizes.map((size, index) => held.get(index) ?? size * unit)
 
-		const under = shares.flatMap((share, index) =>
-			!held.has(index) && share < (floors[index] ?? 0) ? [index] : [],
-		)
+		const under = shares.map((share, index) => Math.max(0, (floors[index] ?? 0) - share))
 
-		if (under.length === 0) break
+		const over = shares.map((share, index) => Math.max(0, share - (ceilings[index] ?? share)))
 
-		for (const index of under) held.add(index)
+		if (sum(under) + sum(over) === 0) return roundShares(shares, total)
+
+		const [excess, limits] = sum(under) >= sum(over) ? [under, floors] : [over, ceilings]
+
+		excess.forEach((amount, index) => {
+			if (amount > 0) held.set(index, limits[index] ?? 0)
+		})
 	}
-
-	return roundShares(shares, total)
 }
 
 /** The shares in whole units with the same total. The largest remainders round up. */
@@ -237,65 +285,75 @@ function roundShares(shares: readonly number[], total: number): number[] {
 	return whole
 }
 
+/** The limits of one axis of a group, by item. */
+type SpanLimits = { floors: readonly number[]; ceilings: readonly number[] }
+
 /**
  * The sizes that make `items` fill `total`, or `null`. The empty space gives way
- * first, and only the tiles grow.
+ * first, and only the tiles that are not static grow. Tiles at their ceilings
+ * leave the rest of the span open.
  */
 function fillSpan(
 	items: readonly Item[],
 	sizes: readonly number[],
-	floors: readonly number[],
+	{ floors, ceilings }: SpanLimits,
 	total: number,
 ): number[] | null {
 	const spare = total - sum(sizes)
 
 	if (spare === 0) return [...sizes]
 
-	const pickSizes = (matches: (item: Item) => boolean) =>
-		sizes.map((size, index) => (matches(items[index] as Item) ? size : 0))
+	const isElastic = (index: number) => {
+		const item = items[index] as Item
 
-	const pinned = pickSizes(isPinned)
+		return !isGap(item) && !isPinned(item)
+	}
 
-	const gaps = sum(pickSizes(isGap))
+	// With no tile to stretch, the items cannot fill a larger span.
+	if (spare > 0 && !sizes.some((_, index) => isElastic(index))) return null
 
-	const kept = Math.max(0, Math.min(gaps, gaps + spare))
+	const pickElastic = (values: readonly number[]) =>
+		values.map((value, index) => (isElastic(index) ? value : 0))
 
-	const empty = spare > 0 ? gaps : kept
+	const gaps = sizes.map((size, index) => (isGap(items[index] as Item) ? size : 0))
 
-	const emptySizes = shareSpan(
-		empty,
-		pickSizes(isGap),
-		sizes.map(() => 0),
-	)
+	const pinned = sizes.map((size, index) => (isPinned(items[index] as Item) ? size : 0))
+
+	const empty = Math.max(0, sum(gaps) + Math.min(0, spare))
+
+	const none = sizes.map(() => 0)
+
+	const emptySizes = shareSpan(empty, gaps, none, gaps) ?? none
 
 	const full = shareSpan(
 		total - empty - sum(pinned),
-		pickSizes((item) => !isGap(item) && !isPinned(item)),
-		floors.map((floor, index) => (isPinned(items[index] as Item) ? 0 : floor)),
+		pickElastic(sizes),
+		pickElastic(floors),
+		pickElastic(ceilings),
 	)
 
-	if (full === null || sum(full) + empty + sum(pinned) !== total) return null
-
-	return full.map((size, index) => size + (emptySizes?.[index] ?? 0) + (pinned[index] ?? 0))
+	return full?.map((size, i) => size + (emptySizes[i] ?? 0) + (pinned[i] ?? 0)) ?? null
 }
 
 // Fit
 
-/** Gives an item the width `w`, and returns whether it fits. */
+/** Gives an item the width `w`, or its widest width, and returns whether it fits. */
 function fitWidth(item: Item, w: number): boolean {
 	if (w < leastWidth(item)) return false
 
-	item.w = w
+	item.w = Math.min(w, mostWidth(item))
 
-	if (item.kind === 'stack') return item.items.every((child) => fitWidth(child, w))
+	if (item.kind === 'stack') return item.items.every((child) => fitWidth(child, item.w))
 
 	if (item.kind !== 'row') return true
+
+	const limits = { floors: item.items.map(leastWidth), ceilings: item.items.map(mostWidth) }
 
 	const widths = fillSpan(
 		item.items,
 		item.items.map((child) => child.w),
-		item.items.map(leastWidth),
-		w,
+		limits,
+		item.w,
 	)
 
 	return widths?.every((width, index) => fitWidth(item.items[index] as Item, width)) ?? false
@@ -303,25 +361,20 @@ function fitWidth(item: Item, w: number): boolean {
 
 /** Gives an item the height `h`. A tile that cannot take it leaves the rest open. */
 function fitHeight(item: Item, h: number): void {
-	item.h = h
+	item.h = Math.min(h, mostHeight(item))
 
 	if (item.kind === 'row') for (const child of item.items) fitHeight(child, h)
 
 	if (item.kind !== 'stack') return
 
-	const floors = item.items.map(leastHeight)
+	const limits = { floors: item.items.map(leastHeight), ceilings: item.items.map(mostHeight) }
 
-	const bases = item.items.map((child, index) =>
-		hasFreeHeight(child) || isGap(child) ? child.h : (floors[index] ?? 0),
-	)
+	const bases = item.items.map((child) => Math.max(child.h, leastHeight(child)))
 
-	// Only a tile with a free height grows. With none, the space under the stack stays open.
-	const elastic = item.items.some(hasFreeHeight)
-
-	const heights = (h < sum(bases) || elastic) && fillSpan(item.items, bases, floors, h)
+	const heights = fillSpan(item.items, bases, limits, h) ?? bases
 
 	item.items.forEach((child, index) => {
-		fitHeight(child, (heights || bases)[index] ?? child.h)
+		fitHeight(child, heights[index] ?? child.h)
 	})
 }
 
@@ -338,13 +391,25 @@ function openEnd(item: Item): number {
 	return last?.kind === 'gap' ? last.h : 0
 }
 
-/** The height that a row of the board takes: its own, or the height that its tiles need. */
+/** Whether each tile of the item has its saved width. */
+function keepsWidths(item: Item): boolean {
+	if (item.kind === 'gap') return true
+
+	return item.kind === 'tile' ? item.w === item.cell.w : item.items.every(keepsWidths)
+}
+
+/**
+ * The height that a row of the board takes: its own, or the height that its tiles
+ * need. A row where a ratio sets each height follows its widths when they change.
+ */
 function rowHeight(item: Item): number {
 	const least = leastHeight(item)
 
 	if (item.kind === 'gap') return item.h
 
-	return hasFreeHeight(item) ? Math.max(least, item.h - openEnd(item)) : least
+	if (hasFreeHeight(item)) return Math.max(least, item.h - openEnd(item))
+
+	return keepsWidths(item) ? Math.max(least, item.h) : least
 }
 
 /** Removes each empty item, and gives the items of a group to a parent of its kind. */
@@ -380,11 +445,7 @@ function writeCells(item: Item, x: number, y: number, cells: Map<string, Dashboa
 	if (item.kind === 'gap') return
 
 	if (item.kind === 'tile') {
-		const { cell, limits, w } = item
-
-		const free = !cell.static && limits.ratio === undefined
-
-		const h = free ? item.h : leastHeight(item)
+		const { cell, w, h } = item
 
 		cells.set(cell.id, { ...cell, x, y, w, h })
 
@@ -468,6 +529,7 @@ type Landing =
 	| { kind: 'between'; index: number }
 	| { kind: 'beside' | 'stacked'; id: string; after: boolean }
 	| { kind: 'gap'; index: number }
+	| { kind: 'swap'; id: string }
 
 /** The gaps of a board, in reading order. */
 function findGaps(group: Group): { gap: Gap; parent: Group }[] {
@@ -525,9 +587,24 @@ function land(board: Group, from: Tile, tile: Tile, landing: Landing): boolean {
 
 	if (path === null) return false
 
+	if (landing.kind === 'swap') return landSwapped(path, tile)
+
 	return landing.kind === 'beside'
 		? landBeside(path, from, tile, landing.after)
 		: landStacked(path, from, tile, landing.after)
+}
+
+/** Puts `tile` in the space of the tile at the end of `path`, unless that tile is static. */
+function landSwapped(path: readonly Item[], tile: Tile): boolean {
+	const item = path.at(-1) as Tile
+
+	tile.w = item.w
+
+	tile.h = item.h
+
+	replaceItem(path.at(-2) as Group, item, tile)
+
+	return !item.cell.static
 }
 
 /** Puts `tile` beside the tile at the end of `path`, or beside the stack that holds that tile. */
@@ -582,36 +659,51 @@ function landStacked(path: readonly Item[], from: Tile, tile: Tile, after: boole
 	return true
 }
 
+/** A copy of `group` with copies of its items, so that an edit does not change the group. */
+function cloneGroup(group: Group): Group {
+	const items = group.items.map((item) => ('items' in item ? cloneGroup(item) : { ...item }))
+
+	return { ...group, items }
+}
+
 /**
  * The board after the tile `id` takes `landing`, or `null`. The space that the
  * tile leaves goes to the tiles around it, or it stays open with `open`.
+ *
+ * @param source - The board of `snapshot`, which does not change.
  */
 function moveTo(
+	source: Group,
 	snapshot: readonly DashboardCell[],
 	id: string,
 	landing: Landing,
 	columns: number,
-	limits: DashboardLimits,
 	open: boolean,
 ): DashboardCell[] | null {
-	const board = readBoard(snapshot, columns, limits)
+	const board = cloneGroup(source)
 
-	const path = board && findTile(board, id)
+	const path = findTile(board, id)
 
 	const from = path?.at(-1) as Tile | undefined
 
 	const parent = path?.at(-2) as Group | undefined
 
-	if (board === null || from === undefined || parent === undefined) return null
+	if (from === undefined || parent === undefined) return null
 
 	const tile = { ...from }
+
+	const partner = landing.kind === 'swap' ? (findTile(board, landing.id)?.at(-1) as Tile) : null
 
 	if (!land(board, from, tile, landing)) return null
 
 	// The landing can put the parent in a new group, so the tile leaves the group that holds it now.
 	const holder = findPath(board, (item) => item === from)?.at(-2) as Group
 
-	replaceItem(holder, from, ...(open ? [{ kind: 'gap' as const, w: from.w, h: from.h }] : []))
+	const space = { w: from.w, h: from.h }
+
+	const left: Item[] = open ? [{ kind: 'gap', ...space }] : []
+
+	replaceItem(holder, from, ...(partner ? [{ ...partner, ...space }] : left))
 
 	// A stack stays inside the height of its row, so the rows under it do not move.
 	return settle(board, snapshot, columns, landing.kind === 'stacked')
@@ -643,11 +735,31 @@ export function tilingPlaces(
 	// A tile that has a row of its own already moves as a row, center to center.
 	const alone = findTile(board, id)?.length === 2
 
-	return listLandings(board, snapshot, id).flatMap((landing) => {
-		const cells =
-			moveTo(snapshot, id, landing, columns, limits, false) ??
-			moveTo(snapshot, id, landing, columns, limits, true)
+	const move = (landing: Landing) =>
+		moveTo(board, snapshot, id, landing, columns, false) ??
+		moveTo(board, snapshot, id, landing, columns, true)
 
+	const boards = listLandings(board, snapshot, id).map((landing) => ({
+		landing,
+		cells: move(landing),
+	}))
+
+	// A tile with no room beside it changes places with the dragged tile.
+	const joined = new Set(
+		boards.flatMap(({ landing, cells }) =>
+			landing.kind === 'beside' && cells !== null ? landing.id : [],
+		),
+	)
+
+	const swaps = snapshot
+		.filter((cell) => cell.id !== id && !joined.has(cell.id))
+		.map((cell) => {
+			const landing: Landing = { kind: 'swap', id: cell.id }
+
+			return { landing, cells: moveTo(board, snapshot, id, landing, columns, false) }
+		})
+
+	return [...boards, ...swaps].flatMap(({ landing, cells }) => {
 		const cell = cells?.find((item) => item.id === id)
 
 		if (!cells || cell === undefined) return []
@@ -662,10 +774,24 @@ export function tilingPlaces(
 const LINE_WEIGHT = 2
 
 /**
+ * Whether the row `y` is near the edge `line` between two rows: nearer to it than
+ * to the middle of the row that holds `y`. A tile that moves along a row thus stays
+ * in it, also in a low row.
+ */
+function isAtLine(y: number, line: number, lines: readonly number[]): boolean {
+	const far = lines.filter((other) => (other - y) * (line - y) < 0)
+
+	const height = Math.min(...far.map((other) => Math.abs(other - line)))
+
+	return Math.abs(line - y) < height / 4
+}
+
+/**
  * The place that is the nearest to the center of the tile at `(x, y)`, or `null`
  * when that is its start cell. A place in a row counts from its center, and one
  * column counts as four rows, so the distance is round on screen. A row of its own
- * counts from the edge that it opens, over the full width of the board.
+ * counts from the edge that it opens, over the full width of the board, and only
+ * when the center is near that edge ({@link isAtLine}).
  */
 export function nearestPlace(
 	places: readonly DashboardTilingPlace[],
@@ -689,10 +815,14 @@ export function nearestPlace(
 
 	let least = reach({ landing: origin })
 
+	const lines = places.flatMap(({ line }) => line ?? [])
+
 	for (const place of places) {
 		const next = reach(place)
 
 		if (next >= least) continue
+
+		if (place.line !== undefined && !isAtLine(centerY, place.line, lines)) continue
 
 		least = next
 
@@ -810,6 +940,26 @@ function findEdge(path: readonly Item[], kind: 'row' | 'stack', from: number) {
 	return null
 }
 
+/** Gives `amount` to `items` in order, up to their ceilings. Returns the rest. */
+function giveTo(
+	items: readonly Item[],
+	amount: number,
+	span: 'w' | 'h',
+	most: (item: Item) => number,
+): number {
+	let rest = amount
+
+	for (const item of items) {
+		const part = clamp(most(item) - item[span], 0, rest)
+
+		item[span] += part
+
+		rest -= part
+	}
+
+	return rest
+}
+
 /** Moves the end edge of the tile by `dw` columns, and returns whether the tiles beside it allow it. */
 function moveEndEdge(path: readonly Item[], dw: number): boolean {
 	const edge = findEdge(path, 'row', 1)
@@ -823,14 +973,12 @@ function moveEndEdge(path: readonly Item[], dw: number): boolean {
 
 	const after = group.items.slice(index + 1)
 
-	const rest = dw > 0 ? takeFrom(after, dw, 'w', leastWidth) : 0
-
-	if (dw < 0) (after[0] as Item).w -= dw
+	const rest = dw > 0 ? takeFrom(after, dw, 'w', leastWidth) : giveTo(after, -dw, 'w', mostWidth)
 
 	// Each group between the edge and the tile takes the change, so the tile takes all of it.
 	for (const part of path.slice(path.indexOf(item))) part.w += dw
 
-	return rest === 0 && item.w >= leastWidth(item)
+	return rest === 0 && item.w >= leastWidth(item) && item.w <= mostWidth(item)
 }
 
 /**
@@ -844,9 +992,14 @@ function moveBottomEdge(path: readonly Item[], dh: number): boolean {
 	const edge = findEdge(path, 'stack', 2)
 
 	if (edge === null) {
-		for (const part of path.slice(1)) part.h += dh
+		const parts = path.slice(1)
 
-		return row.h >= leastHeight(row)
+		for (const part of parts) part.h += dh
+
+		// The tile takes all of the change, so each group around it has to allow it.
+		return parts.every((part) =>
+			dh > 0 ? part.h <= mostHeight(part) : part.h >= leastHeight(part),
+		)
 	}
 
 	const { group, index } = edge
@@ -855,16 +1008,14 @@ function moveBottomEdge(path: readonly Item[], dh: number): boolean {
 
 	const after = group.items.slice(index + 1)
 
-	const rest = dh > 0 ? takeFrom(after, dh, 'h', leastHeight) : 0
-
-	if (dh < 0) (after[0] as Item).h -= dh
+	const rest = dh > 0 ? takeFrom(after, dh, 'h', leastHeight) : giveTo(after, -dh, 'h', mostHeight)
 
 	for (const part of path.slice(path.indexOf(item))) part.h += dh
 
 	// A stack with no more room makes its row taller.
-	row.h += rest
+	if (dh > 0) row.h += rest
 
-	return item.h >= leastHeight(item)
+	return (dh > 0 || rest === 0) && item.h >= leastHeight(item)
 }
 
 /**

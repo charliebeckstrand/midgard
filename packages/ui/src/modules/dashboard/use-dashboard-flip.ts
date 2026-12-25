@@ -23,8 +23,6 @@ export type DashboardFlipOptions = {
 	 * that the tile measures.
 	 */
 	stacked: boolean
-	/** Whether a change of size glides too, on a board that stays full. */
-	sized?: boolean
 }
 
 /** The width and the height of a box, in px. */
@@ -74,22 +72,19 @@ function stackGlideFrom(
 
 /**
  * The offset in px from the new cell back to where the tile was painted, or
- * `null` when the change snaps. A change of size snaps, and so does each change
- * that starts or ends a snap phase. Only a change that can glide reads the
- * width and the direction of the tile.
+ * `null` when the change snaps. Each change that starts or ends a snap phase snaps.
+ * Only a change that can glide reads the width of the canvas and the direction of
+ * the tile.
  */
 function glideFrom(
 	prev: Painted,
 	cell: DashboardCell,
 	snap: boolean,
 	el: HTMLElement,
-	sized: boolean,
 ): DashboardOffset | null {
 	if (snap || prev.snap) return null
 
 	const resized = prev.cell.w !== cell.w || prev.cell.h !== cell.h
-
-	if (resized && !sized) return null
 
 	const { carried } = prev
 
@@ -154,24 +149,29 @@ function glideOffset(
 	next: Painted,
 	el: HTMLElement,
 	reduce: boolean,
-	sized: boolean,
 ): DashboardOffset | null {
 	if (reduce) return null
 
 	return next.at === null
-		? glideFrom(prev, next.cell, next.snap, el, sized)
+		? glideFrom(prev, next.cell, next.snap, el)
 		: stackGlideFrom(prev, next.cell, next.at)
 }
 
+/** One glide: the transform, and the size when it changes. */
+type Glide = { move: AnimationPlaybackControls; size: AnimationPlaybackControls | null }
+
 /** The glide that runs on a tile, else `null`. */
-type Running = RefObject<AnimationPlaybackControls | null>
+type Running = RefObject<Glide | null>
 
 /**
  * Ends the glide that runs on the tile. The cancel commits no frame of the glide,
- * so the transform of a carry that started in the same commit stays.
+ * so the transform of a carry that started in the same commit stays. The stop of
+ * the size writes no frame, so the tile takes the size of its cell at once.
  */
 function endGlide(el: HTMLElement, running: Running): void {
-	running.current?.cancel()
+	running.current?.move.cancel()
+
+	running.current?.size?.stop()
 
 	running.current = null
 
@@ -180,6 +180,22 @@ function endGlide(el: HTMLElement, running: Running): void {
 	el.style.removeProperty('width')
 
 	el.style.removeProperty('height')
+}
+
+/**
+ * Plays the change of size of a tile. Motion writes the width and the height of an
+ * element on a later frame, also after a cancel, so this tween writes them itself.
+ */
+function glideSize(el: HTMLElement, [from, to]: [Size, Size]): AnimationPlaybackControls {
+	const paint = (progress: number) => {
+		el.style.width = `${from.width + (to.width - from.width) * progress}px`
+
+		el.style.height = `${from.height + (to.height - from.height) * progress}px`
+	}
+
+	paint(0)
+
+	return animate(0, 1, { ...k.motion.glide, onUpdate: paint })
 }
 
 /** Plays one glide from `offset` to rest, from the painted position of any glide that runs. */
@@ -197,27 +213,25 @@ function glide(
 
 	// The tile rests at `transform: none`. A transform of zero still makes the tile
 	// a containing block and a stacking context.
-	const controls = animate(
+	const move = animate(
 		el,
 		{
 			transform: [
 				`translate(${offset.x + painted.x}px, ${offset.y + painted.y}px)`,
 				'translate(0px, 0px)',
 			],
-			...(sizes && {
-				width: [sizes[0].width, sizes[1].width],
-				height: [sizes[0].height, sizes[1].height],
-			}),
 			transitionEnd: { transform: 'none' },
 		},
 		k.motion.glide,
 	)
 
-	running.current = controls
+	const current = { move, size: sizes && glideSize(el, sizes) }
+
+	running.current = current
 
 	// A glide that ends early never finishes, and the next glide or the pickup owns the tile.
-	controls.finished.then(() => {
-		if (running.current === controls) endGlide(el, running)
+	move.finished.then(() => {
+		if (running.current === current) endGlide(el, running)
 	})
 }
 
@@ -227,13 +241,14 @@ function startGlide(
 	prev: Painted,
 	next: Painted,
 	running: Running,
-	{ reduce, sized }: { reduce: boolean; sized: boolean },
+	reduce: boolean,
 ): void {
-	const offset = glideOffset(prev, next, el, reduce, sized)
+	const offset = glideOffset(prev, next, el, reduce)
 
 	if (offset === null) return
 
-	const sizes = sized ? readSizes(prev.cell, next.cell, el, running.current !== null) : null
+	const sizes =
+		next.at === null ? readSizes(prev.cell, next.cell, el, running.current !== null) : null
 
 	glide(el, offset, running, sizes)
 }
@@ -243,16 +258,17 @@ function startGlide(
  * change of grid position, so the tile plays the inverse offset as one transform
  * through Motion, on the `glide` tween of ugoki.
  *
- * The offset comes from grid units and from the pitch that the tile measures on
- * itself now. A stored pixel position is never read, so a resize of the container
+ * The offset comes from grid units and from the pitch that the canvas has
+ * now. A stored pixel position is never read, so a resize of the container
  * between two moves cannot cause a wrong glide. A dropped tile adds the pointer
  * offset that it carried, so it settles from exactly where the pointer let go.
  *
- * Only a move glides. A change of size snaps, a responsive re-pack snaps, and so
- * does each change under reduced motion. In the re-pack, a move of a gesture
- * glides from the layout box that the tile measures at its last commit. A new glide starts from the painted
- * position of a glide that runs, so a quick run of previews never jumps. A
- * pickup ends a glide that runs, so the tile follows the pointer at once.
+ * A change of size glides with the move, as the width and the height of the tile. A
+ * responsive re-pack snaps, and so does each change under reduced motion. In the
+ * re-pack, a move of a gesture glides from the layout box that the tile measures at
+ * its last commit. A new glide starts from the painted position and size of a glide
+ * that runs, so a quick run of previews never jumps. A pickup ends a glide that
+ * runs, so the tile follows the pointer at once.
  *
  * While it glides, a tile sits at z-index 20. The board opens no stacking
  * context, so a glide can pass over app chrome at 10 to 19 for its 200 ms.
@@ -261,11 +277,11 @@ function startGlide(
  */
 export function useDashboardFlip(
 	ref: RefObject<HTMLElement | null>,
-	{ cell, carried, snap, stacked, sized = false }: DashboardFlipOptions,
+	{ cell, carried, snap, stacked }: DashboardFlipOptions,
 ): void {
 	const prevRef = useRef<Painted | null>(null)
 
-	const running = useRef<AnimationPlaybackControls | null>(null)
+	const running = useRef<Glide | null>(null)
 
 	const readReducedMotion = usePrefersReducedMotionReader()
 
@@ -288,6 +304,6 @@ export function useDashboardFlip(
 			return
 		}
 
-		startGlide(el, prev, next, running, { reduce: readReducedMotion(), sized })
-	}, [ref, cell, carried, snap, stacked, sized, readReducedMotion])
+		startGlide(el, prev, next, running, readReducedMotion())
+	}, [ref, cell, carried, snap, stacked, readReducedMotion])
 }

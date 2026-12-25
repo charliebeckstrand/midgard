@@ -248,12 +248,6 @@ export type DashboardProps = AccessibleName &
 		 */
 		editing?: boolean
 		/**
-		 * Lets the tiles in the way of a drag or a resize make room for it. They show
-		 * their new places before the drop, and a cancel puts them back.
-		 * @defaultValue false
-		 */
-		makeRoom?: boolean
-		/**
 		 * The column count. The default divides into halves, thirds, quarters, sixths,
 		 * and eighths. A saved entry that does not fit the count clamps into it. When
 		 * the clamp puts a tile on another tile, the tile takes a new row under the
@@ -326,12 +320,21 @@ export type DashboardProps = AccessibleName &
  * the density of the page. For smaller tiles, put the board in a
  * `DensityProvider`.
  *
- * The board never moves a tile by itself. A drag moves a tile into free cells,
- * or it reorders it against an equal tile. Else the tile snaps to the nearest
- * free cell, and a drop changes nothing only when that cell is its start cell.
- * A resize grows a tile until it meets a neighbor or an edge. What you save is
- * what renders, gaps included. To close the gaps, call `tidy` on the `ref`
- * ({@link DashboardHandle}).
+ * A full board stays full after each move, and the tiles show their new places
+ * before the drop. A tile that leaves a row gives its width to that row, and a
+ * tile that joins a row takes a share of it. When the row has no room for one more
+ * tile, the tile changes places with a tile of the row. Between two rows, a tile
+ * gets a row of its own. An edge that a resize moves is shared with the tiles on its other side,
+ * and the bottom edge of a row moves for the full row. The end edge of the board
+ * does not move, so the last tile of a row has no splitter there. A static tile
+ * keeps its cell, and an edge stops where a tile reaches its smallest or its
+ * largest span. A cancel puts each tile back.
+ *
+ * With no gesture, the board never moves a tile. What you save is what renders,
+ * gaps included. To close the gaps, call `tidy` on the `ref`
+ * ({@link DashboardHandle}). A saved layout can hold tiles that interlock, so that
+ * no straight line divides them into rows. On such a board, a move changes only
+ * the moved tile, or it reorders two equal tiles.
  *
  * One gesture owns the board at a time, so the board refuses a second gesture
  * until the first one ends. Escape cancels a live gesture, and a dialog, sheet,
@@ -377,7 +380,6 @@ export function Dashboard({
 	filter,
 	selection,
 	editing = false,
-	makeRoom = false,
 	columns = DEFAULT_COLUMNS,
 	onDragStart,
 	onDragEnd,
@@ -423,7 +425,6 @@ export function Dashboard({
 			columns,
 			gap: GAP,
 			editing,
-			room: makeRoom,
 			layout: layoutValue ?? EMPTY_LAYOUT,
 			demands: new Map(),
 			declared,
@@ -452,10 +453,7 @@ export function Dashboard({
 		return store.close
 	}, [store])
 
-	useLayoutEffect(
-		() => store.setState({ columns, editing, room: makeRoom }),
-		[store, columns, editing, makeRoom],
-	)
+	useLayoutEffect(() => store.setState({ columns, editing }), [store, columns, editing])
 
 	// A commit bumps this count. The effect below writes each new layout into the
 	// store. After a commit, the same write also ends the settle phase. The render

@@ -9,6 +9,7 @@ import type { IntlShape } from '../../../primitives/intl/types'
 import { sortableMessages } from '../../../primitives/sortable/sortable-messages'
 import type { DashboardDragKind } from './dashboard-drag'
 import type { DashboardCell } from './dashboard-layout'
+import { sameGeometry } from './dashboard-layout'
 
 // The values of a message that names a tile at a cell.
 type TileAtCell = { item: string; cell: string }
@@ -31,6 +32,7 @@ const messages = defineMessages<{
 	removed: { item: string }
 	duplicated: { item: string }
 	tidied: { moved: number }
+	others: { count: number }
 }>({
 	position: {
 		id: 'ui.dashboard.position',
@@ -77,7 +79,8 @@ const messages = defineMessages<{
 	moves: {
 		id: 'ui.dashboard.moves',
 		defaultMessage: '{item} moves to {cell}.',
-		description: 'Spoken while a dragged tile is over an empty place.',
+		description:
+			'Spoken while a dragged tile is over a place that it can take. The cell is that place.',
 	},
 	droppedAt: {
 		id: 'ui.dashboard.droppedAt',
@@ -127,6 +130,12 @@ const messages = defineMessages<{
 		defaultMessage:
 			'{moved, plural, =0 {The board is already tidy.} one {Tidied the board. Moved # tile up.} other {Tidied the board. Moved # tiles up.}}',
 		description: 'Spoken when a tidy packs the board. The count is the number of tiles that moved.',
+	},
+	others: {
+		id: 'ui.dashboard.others',
+		defaultMessage: '{count, plural, one {# other tile changed.} other {# other tiles changed.}}',
+		description:
+			'Spoken after the sentence for a tile that moved or changed its size. The count is the number of other tiles that moved or changed their size with it.',
 	},
 })
 
@@ -204,6 +213,28 @@ export function describeDragEnd(
 				cell: describeCell(intl, cell, columns),
 			})
 		: intl.formatMessage(messages.droppedUnchanged, { item: label })
+}
+
+/**
+ * `text`, then the count of the other tiles that change from `before` to `after`
+ * with the tile `id`. With no other tile, it is only `text`.
+ */
+export function describeOthers(
+	intl: IntlShape,
+	text: string,
+	id: string,
+	before: readonly DashboardCell[],
+	after: readonly DashboardCell[],
+): string {
+	const starts = new Map(before.map((cell) => [cell.id, cell]))
+
+	const count = after.filter((cell) => {
+		const start = starts.get(cell.id)
+
+		return cell.id !== id && start !== undefined && !sameGeometry([start], [cell])
+	}).length
+
+	return count === 0 ? text : `${text} ${intl.formatMessage(messages.others, { count })}`
 }
 
 /** The text when a step of the menu of a tile moves the tile to `cell`. */

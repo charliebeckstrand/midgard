@@ -52,7 +52,7 @@ beforeEach(() => {
 
 		watched.get(element)?.push(glide)
 
-		return { cancel: glide.cancel, finished: new Promise(() => {}) }
+		return { cancel: glide.cancel, stop: vi.fn(), finished: new Promise(() => {}) }
 	}) as unknown as typeof animate)
 })
 
@@ -64,16 +64,14 @@ afterEach(() => {
 })
 
 /**
- * Gives the shell of the tile `name` what jsdom lacks for a glide. jsdom lays
- * nothing out, so the shell reports a width of 8 columns at a pitch of 50 px.
- * The stub of `animate` records each glide of the shell.
+ * Watches the shell of the tile `name`. The stub of `animate` records each glide of
+ * the shell.
  *
- * @returns Each glide of the tile, and a count of the reads of its width.
+ * @returns The shell, and each glide of the tile.
  */
 function watchGlides(name: string): {
 	shell: HTMLElement
 	glides: Glide[]
-	widthReads: () => number
 } {
 	const card = screen.getByRole('group', { name })
 
@@ -84,20 +82,9 @@ function watchGlides(name: string): {
 
 	const glides: Glide[] = []
 
-	let reads = 0
-
-	Object.defineProperty(shell, 'offsetWidth', {
-		configurable: true,
-		get: () => {
-			reads++
-
-			return 400
-		},
-	})
-
 	watched.set(shell, glides)
 
-	return { shell, glides, widthReads: () => reads }
+	return { shell, glides }
 }
 
 /** The press of the main mouse button, which the pointer sensor needs. */
@@ -106,7 +93,7 @@ const PRIMARY = { isPrimary: true, button: 0 }
 /** Lets the board settle after a drop. */
 const settle = () => act(tick)
 
-/** Lifts Revenue with the keyboard, and steps it 8 columns with `key`. Each step commits. */
+/** Lifts Revenue with the keyboard, and steps it past Traffic with `key`. The step commits. */
 async function carryRevenue(key: 'ArrowLeft' | 'ArrowRight'): Promise<HTMLElement> {
 	const grip = screen.getByRole('button', { name: 'Move Revenue' })
 
@@ -114,7 +101,7 @@ async function carryRevenue(key: 'ArrowLeft' | 'ArrowRight'): Promise<HTMLElemen
 
 	fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
 
-	for (let step = 0; step < 8; step++) fireEvent.keyDown(grip, { code: key, key })
+	fireEvent.keyDown(grip, { code: key, key })
 
 	return grip
 }
@@ -134,16 +121,22 @@ describe('the glide of a dashboard tile', () => {
 		expect(traffic.glides.at(-1)?.transform).toEqual([from, 'translate(0px, 0px)'])
 	})
 
-	it('snaps a keyboard resize, and reads no width for it', () => {
+	it('glides the sizes of both tiles when the edge between them moves', () => {
 		renderUI(<Board />)
 
-		const revenue = watchGlides('Revenue')
+		const [revenue, traffic] = [watchGlides('Revenue'), watchGlides('Traffic')]
 
-		pressSplitter('Revenue', 1, 'ArrowDown')
+		pressSplitter('Revenue', 0, 'ArrowLeft')
 
-		expect(revenue.glides).toEqual([])
+		// Each tile starts at its old size.
+		expect(revenue.shell.style).toMatchObject({ width: '400px', height: '125px' })
 
-		expect(revenue.widthReads()).toBe(0)
+		expect(traffic.shell.style).toMatchObject({ width: '400px', height: '125px' })
+
+		// Traffic grows from its start edge, so it also moves one column.
+		expect(traffic.glides).toMatchObject([
+			{ transform: ['translate(50px, 0px)', 'translate(0px, 0px)'] },
+		])
 	})
 
 	it('snaps each move under reduced motion', async () => {

@@ -1,14 +1,11 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
-import {
-	dragPreview,
-	stackPreview,
-	stepPreview,
-} from '../../modules/dashboard/engine/dashboard-drag'
+import { planDrag, stackPreview, stepPreview } from '../../modules/dashboard/engine/dashboard-drag'
 import type { DashboardCell } from '../../modules/dashboard/engine/dashboard-layout'
 import { bottom } from '../../modules/dashboard/engine/dashboard-layout'
 import { resizePreview } from '../../modules/dashboard/engine/dashboard-resize'
+import type { DashboardLimits } from '../../modules/dashboard/engine/dashboard-tiling'
 import { shareSpan } from '../../modules/dashboard/engine/dashboard-tiling'
 import { cell } from '../helpers/dashboard-cells'
 import { overlaps } from '../helpers/dashboard-overlaps'
@@ -23,6 +20,15 @@ const board = [
 	cell('g', 12, 44, 12, 27),
 ]
 
+const dragPreview = (
+	cells: readonly DashboardCell[],
+	id: string,
+	x: number,
+	y: number,
+	columns: number,
+	tiles: DashboardLimits,
+) => planDrag(cells, id, columns, tiles)(x, y)
+
 const limits = (cells: readonly DashboardCell[]) =>
 	new Map(cells.map((item) => [item.id, { minW: 5, minH: 14 }]))
 
@@ -30,7 +36,7 @@ const drag = (cells: readonly DashboardCell[], id: string, x: number, y: number)
 	dragPreview(cells, id, x, y, 24, limits(cells))?.cells ?? null
 
 const resize = (cells: readonly DashboardCell[], id: string, w: number, h: number) =>
-	resizePreview(cells, id, w, h, { columns: 24, minW: 5, tiles: limits(cells) })
+	resizePreview(cells, id, w, h, { columns: 24, minW: 5 }, limits(cells))
 
 const boxes = (cells: readonly DashboardCell[] | null) =>
 	Object.fromEntries((cells ?? []).map((item) => [item.id, [item.x, item.y, item.w, item.h]]))
@@ -74,6 +80,28 @@ describe('a drag on a full board', () => {
 		})
 	})
 
+	it('changes places with a tile of a row that has no room for one more tile', () => {
+		const tiles = new Map(board.map((item) => [item.id, { minW: 7, minH: 14 }]))
+
+		const moved = dragPreview(board, 'g', 16, 0, 24, tiles)?.cells ?? null
+
+		expect(boxes(moved)).toEqual({
+			...boxes(board),
+			g: [16, 0, 8, 20],
+			c: [12, 44, 12, 27],
+		})
+	})
+
+	it('does not change places with a static tile', () => {
+		const tiles = new Map(board.map((item) => [item.id, { minW: 7, minH: 14 }]))
+
+		const cells = board.map((item) => (item.id === 'c' ? { ...item, static: true } : item))
+
+		expect(boxes(dragPreview(cells, 'g', 16, 0, 24, tiles)?.cells ?? null)).not.toMatchObject({
+			g: [16, 0, 8, 20],
+		})
+	})
+
 	it('changes nothing after a short travel', () => {
 		expect(drag(board, 'a', 1, 3)).toBeNull()
 	})
@@ -89,6 +117,108 @@ describe('a drag on a full board', () => {
 
 		expect(boxes(drag(cells, 'a', 0, 46))).toMatchObject({ b: [0, 0, 16, 20], c: [16, 0, 8, 20] })
 	})
+})
+
+describe('the limits of a tile', () => {
+	const drop = (
+		cells: readonly DashboardCell[],
+		id: string,
+		x: number,
+		y: number,
+		limit: Record<string, object>,
+	) => {
+		const tiles = new Map(cells.map((item) => [item.id, { minW: 5, minH: 14, ...limit[item.id] }]))
+
+		return dragPreview(cells, id, x, y, 24, tiles)?.cells ?? null
+	}
+
+	it('stretches a ratio tile to the height of its row', () => {
+		const cells = [cell('a', 0, 0, 12, 40), cell('b', 12, 0, 12, 40), cell('r', 0, 40, 24, 48)]
+
+		const moved = drop(cells, 'r', 0, -4, { r: { ratio: 2 } })
+
+		expect(boxes(moved)).toEqual({ a: [0, 0, 8, 40], r: [8, 0, 8, 40], b: [16, 0, 8, 40] })
+	})
+
+	it('makes a row high enough for a ratio tile that joins it', () => {
+		const cells = [cell('a', 0, 0, 12, 14), cell('b', 12, 0, 12, 14), cell('r', 0, 14, 24, 48)]
+
+		const moved = drop(cells, 'r', -4, 2, { r: { ratio: 1 } })
+
+		expect(boxes(moved)).toMatchObject({ r: [0, 0, 8, 32], a: [8, 0, 8, 32], b: [16, 0, 8, 32] })
+	})
+
+	it('follows the widths in a row where a ratio sets each height', () => {
+		const ratio = { ratio: 2 }
+
+		const cells = [cell('p', 0, 0, 12, 24), cell('q', 12, 0, 12, 24), cell('a', 0, 24, 24, 20)]
+
+		const moved = drop(cells, 'q', 14, 42, { p: ratio, q: ratio })
+
+		expect(boxes(moved)).toMatchObject({ p: [0, 0, 24, 48] })
+
+		expect(open(moved ?? [])).toBe(0)
+	})
+
+	it('keeps the height of a stretched row that a move does not reach', () => {
+		const ratio = { ratio: 2 }
+
+		const cells = [...board, cell('p', 0, 71, 12, 30), cell('q', 12, 71, 12, 30)]
+
+		expect(boxes(drop(cells, 'd', 6, 20, { p: ratio, q: ratio }))).toMatchObject({
+			p: [0, 71, 12, 30],
+			q: [12, 71, 12, 30],
+		})
+	})
+
+	it('gives the space over the largest width of a tile to the other tiles', () => {
+		expect(boxes(drop(board, 'a', 0, 46, { b: { maxW: 9 } }))).toMatchObject({
+			b: [0, 0, 9, 20],
+			c: [9, 0, 15, 20],
+		})
+	})
+
+	it('stops an edge at the largest width of the tile beside it', () => {
+		const tiles = new Map([
+			['b', { minW: 5, minH: 4, maxW: 9 }],
+			['c', { minW: 5, minH: 4, maxW: 8 }],
+		])
+
+		const limit = { columns: 24, minW: 1 }
+
+		expect(boxes(resizePreview(board, 'a', 2, 20, limit, tiles))).toMatchObject({
+			a: [0, 0, 7, 20],
+			b: [7, 0, 9, 20],
+		})
+	})
+
+	it('stops the bottom edge of a row at the largest height of a tile', () => {
+		const tiles = new Map([['b', { minW: 5, minH: 4, maxH: 25 }]])
+
+		const next = resizePreview(board, 'a', 8, 40, { columns: 24, minW: 1 }, tiles)
+
+		expect(boxes(next)).toMatchObject({ a: [0, 0, 8, 25], b: [8, 0, 8, 25] })
+	})
+})
+
+it('keeps a tile in its low row when it moves along the row', () => {
+	const cells = [cell('a', 0, 0, 8, 6), cell('b', 8, 0, 8, 6), cell('c', 16, 0, 8, 6)]
+
+	for (let x = 0; x <= 16; x++) {
+		const moved = drag(cells, 'a', x, 0)
+
+		if (moved) expect(moved.every((item) => item.y === 0 && item.w === 8)).toBe(true)
+	}
+})
+
+it('steps along a row, and never into a row of its own', () => {
+	const step = (sign: 1 | -1) =>
+		boxes(stepPreview(board, 'b', { axis: 'x', sign }, 24, limits(board))?.cells ?? null).b
+
+	expect([step(-1), step(1)]).toEqual([
+		[0, 0, 8, 20],
+		[16, 0, 8, 20],
+	])
 })
 
 describe('a resize on a full board', () => {
@@ -123,6 +253,16 @@ describe('a resize on a full board', () => {
 			b: [12, 0, 12, 26],
 			c: [12, 26, 12, 14],
 		})
+	})
+
+	it('does not take the height of the tile over a tile at its lowest height', () => {
+		const cells = [cell('a', 0, 0, 12, 40), cell('b', 12, 0, 12, 20), cell('c', 12, 20, 12, 20)]
+
+		const low = resize(cells, 'c', 12, 1)
+
+		expect(boxes(low)).toMatchObject({ b: [12, 0, 12, 20], c: [12, 20, 12, 14] })
+
+		expect(resize(low ?? [], 'c', 12, 1)).toBeNull()
 	})
 
 	it('undoes a step with the opposite step', () => {
@@ -169,46 +309,65 @@ it('shares a span by proportion, down to the floors', () => {
 	expect(shareSpan(24, [8, 12, 12], [10, 10, 10])).toBeNull()
 })
 
-it('keeps a full board full from each target', () => {
-	const seen = { drags: 0, resizes: 0 }
+it.each([5, 7])(
+	'keeps a full board full from each target, with tiles of %i columns or more',
+	(minW) => {
+		const seen = { drags: 0, resizes: 0 }
 
-	const check = (cells: DashboardCell[] | null) => {
-		if (cells === null) return false
+		const check = (cells: DashboardCell[] | null) => {
+			if (cells === null) return false
 
-		expect(overlaps(cells)).toEqual([])
+			expect(overlaps(cells)).toEqual([])
 
-		expect(open(cells)).toBe(0)
+			expect(open(cells)).toBe(0)
 
-		return true
-	}
-
-	// Each board comes from a move on the last one, so the later boards have stacks.
-	let cells: DashboardCell[] = board
-
-	let seed = 11
-
-	const random = (max: number) => {
-		seed = (seed * 48271) % 2147483647
-
-		return seed % max
-	}
-
-	for (let run = 0; run < 1500; run++) {
-		const item = cells[random(cells.length)] as DashboardCell
-
-		const moved =
-			run % 3 === 0
-				? resize(cells, item.id, 5 + random(20), 10 + random(30))
-				: drag(cells, item.id, random(25) - Math.floor(item.w / 2), random(bottom(cells) + 1))
-
-		if (check(moved) && moved) {
-			seen[run % 3 === 0 ? 'resizes' : 'drags']++
-
-			cells = moved
+			return true
 		}
-	}
 
-	expect(seen.drags).toBeGreaterThan(300)
+		const tiles = new Map(board.map((item) => [item.id, { minW, minH: 14 }]))
 
-	expect(seen.resizes).toBeGreaterThan(100)
-})
+		// Each board comes from a move on the last one, so the later boards have stacks.
+		let cells: DashboardCell[] = board
+
+		let seed = 11
+
+		const random = (max: number) => {
+			seed = (seed * 48271) % 2147483647
+
+			return seed % max
+		}
+
+		for (let run = 0; run < 1500; run++) {
+			const item = cells[random(cells.length)] as DashboardCell
+
+			const moved =
+				run % 3 === 0
+					? resizePreview(
+							cells,
+							item.id,
+							5 + random(20),
+							10 + random(30),
+							{ columns: 24, minW },
+							tiles,
+						)
+					: (dragPreview(
+							cells,
+							item.id,
+							random(25) - Math.floor(item.w / 2),
+							random(bottom(cells) + 1),
+							24,
+							tiles,
+						)?.cells ?? null)
+
+			if (check(moved) && moved) {
+				seen[run % 3 === 0 ? 'resizes' : 'drags']++
+
+				cells = moved
+			}
+		}
+
+		expect(seen.drags).toBeGreaterThan(300)
+
+		expect(seen.resizes).toBeGreaterThan(100)
+	},
+)
