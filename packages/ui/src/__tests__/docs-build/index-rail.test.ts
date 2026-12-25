@@ -124,6 +124,65 @@ describe('the index rail of the docs build', () => {
 		expect(await rail.evaluate((element) => element.getBoundingClientRect().width)).toBe(0)
 	})
 
+	it('gives each letter its height, and scales the dots up under a mouse only', async (context) => {
+		const { expect } = context
+
+		// A tall viewport has the room for each letter at its full height. With
+		// reduced motion, a dot lands at once.
+		const tab = await launch(
+			{ viewport: { width: 1280, height: 1400 }, reducedMotion: 'reduce' },
+			context,
+		)
+
+		await tab.goto(`${origin}/button`)
+
+		await tab.waitForFunction(STYLED)
+
+		const letters = tab
+			.locator('[data-slot="sidebar"]')
+			.first()
+			.locator('[data-docs-rail="components"]')
+
+		const dots = letters.locator('[data-mark] > span')
+
+		/** The scale of each dot, with no value two times. */
+		const scales = () =>
+			dots.evaluateAll((elements) => [
+				...new Set(elements.map((element) => new DOMMatrix(getComputedStyle(element).transform).a)),
+			])
+
+		await expect.poll(scales).toEqual([0])
+
+		const box = await letters.boundingBox()
+
+		if (!box) throw new Error('The letters have no box.')
+
+		// 0.75rem for each letter (`DOT` of the model).
+		expect(box.height).toBeCloseTo((await dots.count()) * 12)
+
+		// Each try moves the mouse off and on again, because the Motion features
+		// can arrive after the first hover.
+		const hover = async () => {
+			await tab.mouse.move(0, 0)
+
+			await tab.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+
+			await tab.evaluate(async () => {
+				for (let frame = 0; frame < 2; frame++) {
+					await new Promise((resolve) => requestAnimationFrame(resolve))
+				}
+			})
+
+			return scales()
+		}
+
+		await expect.poll(hover).toEqual([1])
+
+		await tab.mouse.move(0, 0)
+
+		await expect.poll(scales).toEqual([0])
+	})
+
 	// Motion skips `height` for a reader who asks for reduced motion, but it
 	// plays `minHeight`. A `minHeight` that plays moves the marks of the sections
 	// after the letters (WCAG 2.3.3).

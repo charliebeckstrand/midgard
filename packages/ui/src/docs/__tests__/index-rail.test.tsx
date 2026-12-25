@@ -469,6 +469,12 @@ describe('IndexRail', () => {
 		localStorage.clear()
 	})
 
+	it('gives a mark to the letter of a section with one letter', () => {
+		const { marks } = renderSidebar([...PAGES, page('structure', 'Flex')])
+
+		expect(marks()).toContain('structure/F')
+	})
+
 	it('selects the mark whose band holds the press, at each edge of the band', () => {
 		const { track, selected } = renderSidebar()
 
