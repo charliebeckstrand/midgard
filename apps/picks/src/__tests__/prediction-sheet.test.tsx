@@ -1,15 +1,21 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { PredictionSheet } from '../components/prediction-sheet'
 import type { Spread, Week } from '../types'
-import { game } from './fixtures'
+import { game, team } from './fixtures'
 
 const upcoming = game({ id: 'g1', kickoff: '2099-09-10T00:20Z' })
 
+let games = [upcoming]
+
+afterEach(() => {
+	games = [upcoming]
+})
+
 vi.mock('../queries/picks-queries', () => ({
-	useWeekGames: () => ({ data: [upcoming], error: null }),
+	useWeekGames: () => ({ data: games, error: null }),
 }))
 
 const week: Week = {
@@ -206,4 +212,38 @@ it('keeps the sheet of another week open when an earlier save ends', async () =>
 	await act(async () => finish())
 
 	expect(onOpenChange).not.toHaveBeenCalled()
+})
+
+it('moves the focus to the first game with no pick after a refused save', async () => {
+	const later = { ...upcoming, spread: { favorite: '12', points: 3 } }
+
+	games = [
+		later,
+		{ ...later, id: 'g2', away: team({ id: '8', name: 'Detroit Lions' }) },
+		{ ...later, id: 'g3', away: team({ id: '9', name: 'Green Bay Packers' }) },
+	]
+
+	const onSubmit = vi.fn(async () => undefined)
+
+	render(
+		<UIProvider>
+			<PredictionSheet
+				season={2026}
+				week={week}
+				picks={{ 1: { g1: { team: '12', line: -3 } } }}
+				onOpenChange={() => {}}
+				onSubmit={onSubmit}
+			/>
+		</UIProvider>,
+	)
+
+	await press('Save changes')
+
+	const group = screen.getByRole('group', { name: /Detroit Lions/ })
+
+	expect(group).toContainElement(document.activeElement as HTMLElement)
+
+	expect(group).toHaveAccessibleDescription('Pick a side.')
+
+	expect(onSubmit).not.toHaveBeenCalled()
 })
