@@ -45,13 +45,14 @@ describe('toast edge under forced colors (real browser)', () => {
 
 				// The card slides in, so the test waits for it to come to rest.
 				await waitFor(() => {
-					const { outlineStyle, outlineWidth, outlineOffset, outlineColor } = getComputedStyle(card)
+					const { outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(card)
 
 					expect(outlineStyle).toBe('solid')
 
-					expect(showsOnCanvas(outlineColor)).toBe(true)
-
 					const reach = Number.parseFloat(outlineWidth) + Number.parseFloat(outlineOffset)
+
+					// The outline lies on the edge of the card, not over its content.
+					expect(reach).toBe(0)
 
 					const { top, right, bottom, left } = overhang(measureBox(card), measureBox(stack))
 
@@ -59,6 +60,10 @@ describe('toast edge under forced colors (real browser)', () => {
 						expect(side + reach).toBeLessThanOrEqual(0)
 					}
 				})
+
+				// The read adds a probe to the page, and `waitFor` runs again on each
+				// change of the page, so the read is outside the wait.
+				expect(showsOnCanvas(getComputedStyle(card).outlineColor)).toBe(true)
 			},
 		)
 	})
