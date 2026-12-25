@@ -1,6 +1,8 @@
 'use client'
 
 import { cn } from '../../../core/cn'
+import { fillClass, rawColor, resolvePaint } from '../../../plot/color/paint'
+import type { ChartSeriesColor } from '../../../plot/color/palette'
 import { k } from '../../../recipes/kata/chart'
 import type { ChartOrientation, PlotRect } from './chart-orientation'
 import { bandExtent } from './chart-orientation'
@@ -8,6 +10,18 @@ import type { BandScale } from './chart-scale'
 import { bandBoundaries } from './chart-scale'
 import type { ChartRangeSpan } from './context'
 import { useChartRangeSpan, useChartTier } from './context'
+
+/** The look of the selection of a cartesian chart. */
+export type ChartSelectionOptions = {
+	/**
+	 * The color of the wash behind the marks, over a range while the reader
+	 * draws it, and over the selected categories of a chart with no bars: a
+	 * palette slot, or a raw CSS color. The wash draws it at a low opacity, so
+	 * give a color at full strength.
+	 * @defaultValue 'blue'
+	 */
+	color?: ChartSeriesColor
+}
 
 /** Where the bands of a chart stand. @internal */
 type RangePlot = {
@@ -58,8 +72,9 @@ function selectedSpans(selected: ReadonlySet<number>): ChartRangeSpan[] {
  */
 export function ChartRangeBand({
 	selected,
+	color = 'blue',
 	...frame
-}: RangePlot & { selected: ReadonlySet<number> | null }) {
+}: RangePlot & ChartSelectionOptions & { selected: ReadonlySet<number> | null }) {
 	const spark = useChartTier() === 'spark'
 
 	const span = useChartRangeSpan()
@@ -68,12 +83,15 @@ export function ChartRangeBand({
 
 	const spans = span ? [span] : selectedSpans(selected ?? new Set())
 
+	const paint = resolvePaint(color)
+
 	return spans.map((item) => (
 		<rect
 			key={item.first}
 			data-slot="chart-range"
 			{...rangeBox(item, frame)}
-			className={cn(k.range.band)}
+			fill={rawColor(paint)}
+			className={cn(fillClass(paint), k.range.band)}
 		/>
 	))
 }

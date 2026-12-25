@@ -64,7 +64,10 @@ export type CartesianStops = {
 /** Props for {@link ChartCartesianFrame}. @internal */
 export type ChartCartesianFrameProps = AccessibleName &
 	Pick<ChartFrameProps, 'title' | 'subtitle' | 'contextMenu'> &
-	Pick<CartesianChartProps<unknown>, 'crosshair' | 'tooltip' | 'animate' | 'references'> & {
+	Pick<
+		CartesianChartProps<unknown>,
+		'crosshair' | 'tooltip' | 'animate' | 'references' | 'selection'
+	> & {
 		/** The resolved chart the frame reads its sizing, tier, legend, and readout off. */
 		chart: CartesianChart
 		/** A fresh copy of the chart for the menu's fullscreen view. */
@@ -448,6 +451,7 @@ export function ChartCartesianFrame({
 	tooltip,
 	animate = false,
 	references,
+	selection,
 	snapStops,
 	focusStops,
 	bars = false,
@@ -603,6 +607,7 @@ export function ChartCartesianFrame({
 
 			{chart.range && (
 				<ChartRangeBand
+					{...selection}
 					plot={chart.plot}
 					band={chart.band}
 					count={count}

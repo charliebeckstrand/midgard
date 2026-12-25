@@ -43,6 +43,7 @@ export {
 	type ChartHeaderActionsProps,
 } from './engine/chart-header-actions'
 export type { ChartOrientation } from './engine/chart-orientation'
+export type { ChartSelectionOptions } from './engine/chart-range-band'
 export type {
 	ChartReferenceCallout,
 	ChartReferenceCategory,

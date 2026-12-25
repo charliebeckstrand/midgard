@@ -24,6 +24,7 @@ import type { ChartCartesianAxesOptions, ChartValueAxisId } from './chart-axes/s
 import type { ChartContextMenuOptions } from './chart-context-menu'
 import type { ChartCrosshairOptions } from './chart-crosshair'
 import type { ChartAspectRatio } from './chart-frame/sizing'
+import type { ChartSelectionOptions } from './chart-range-band'
 import type {
 	ChartReferenceCallout,
 	ChartReferenceCategory,
@@ -563,9 +564,12 @@ export type CartesianFrameProps = {
 	 *
 	 * The chart holds no selection. Give the categories back in
 	 * {@link CartesianFrameProps.selectedCategories | selectedCategories}. A chart
-	 * with no bars then shows them as a band behind the marks.
+	 * with no bars then shows them as a wash behind the marks. `selection` sets
+	 * the color of the wash.
 	 */
 	onCategoryRangeSelect?: (categories: readonly string[], press: ChartPress) => void
+	/** The look of the selection that {@link CartesianFrameProps.onCategoryRangeSelect | onCategoryRangeSelect} draws. */
+	selection?: ChartSelectionOptions
 	/**
 	 * The categories that read as selected. Their marks keep full strength, and
 	 * the marks of each other category recede with the dim of a legend hover. A

@@ -1,4 +1,4 @@
-import type { ChartLegendPlacement } from 'ui/modules/chart'
+import type { ChartLegendPlacement, ChartSeriesColor } from 'ui/modules/chart'
 import { dayNames, monthNames, weekNames } from '../../../data/calendar.ts'
 import { cities } from '../../../data/places.ts'
 
@@ -259,4 +259,11 @@ export const funnel: { month: string; views: number; signups: number }[] = [
 	{ month: monthNames.apr, views: 6900, signups: 72 },
 	{ month: monthNames.may, views: 6100, signups: 55 },
 	{ month: monthNames.jun, views: 8300, signups: 94 },
+]
+
+export const selectionColors: { value: ChartSeriesColor; label: string }[] = [
+	{ value: 'blue', label: 'Blue' },
+	{ value: 'violet', label: 'Violet' },
+	{ value: 'green', label: 'Green' },
+	{ value: 'amber', label: 'Amber' },
 ]

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { describe, expect, vi } from 'vitest'
+import { AreaChart } from '../../modules/chart/area-chart'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { LineChart } from '../../modules/chart/line-chart'
 import { hannou } from '../../recipes/kiso'
@@ -591,6 +592,45 @@ describe('held range', () => {
 		rerender(line(['Jan', 'Feb'], false))
 
 		expect(allBySlot(container, 'chart-range')).toHaveLength(0)
+	})
+
+	it.each([
+		['BarChart', BarChart],
+		['LineChart', LineChart],
+		['AreaChart', AreaChart],
+	])('washes the range in the color of `selection` in %s', (_, Chart) => {
+		const chart = (color?: string) => (
+			<Chart
+				aria-label="Signups"
+				data={MONTHS}
+				series={SERIES}
+				width={400}
+				selection={color === undefined ? undefined : { color }}
+				onCategoryRangeSelect={() => {}}
+			/>
+		)
+
+		const { container, rerender } = renderUI(chart())
+
+		const plot = getSlot(container, 'chart-plot')
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight', shiftKey: true })
+
+		const wash = getSlot(container, 'chart-range')
+
+		expect(wash).toHaveClass('fill-blue-600')
+
+		rerender(chart('violet'))
+
+		expect(wash).toHaveClass('fill-violet-600')
+
+		rerender(chart('#e11d48'))
+
+		expect(wash).toHaveAttribute('fill', '#e11d48')
+
+		expect(wash).not.toHaveClass('fill-violet-600')
 	})
 
 	it('shows the range that runs in place of the held selection', () => {

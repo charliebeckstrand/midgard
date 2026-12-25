@@ -185,12 +185,12 @@ export const k = {
 	 * The attribute gives the layer the pointer cursor.
 	 */
 	hit: ['data-hit:cursor-pointer'],
-	/** The range select: the band behind the marks (`band`), and the touch rule of a plot that a finger drags sideways (`drag`). */
+	/** The range select: the wash behind the marks (`band`), whose fill the chart gives, and the touch rule of a plot that a finger drags sideways (`drag`). */
 	range: {
 		band: [
-			...mode('fill-blue-600/10', 'dark:fill-blue-400/20'),
+			...mode('opacity-10', 'dark:opacity-20'),
 			'pointer-events-none',
-			'forced-colors:fill-none forced-colors:stroke-[Highlight]',
+			'forced-colors:fill-none forced-colors:stroke-[Highlight] forced-colors:opacity-100',
 		],
 		drag: hannou.drag.horizontal,
 	},
