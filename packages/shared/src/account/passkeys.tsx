@@ -11,8 +11,11 @@ import { Flex } from 'ui/structure/flex'
 import { latestError } from '../providers'
 import type { Passkey } from './account-api'
 import { useAddPasskey, useRemovePasskey } from './account-queries'
-import { dateFormat } from './date-format'
+import { RenamePasskey } from './rename-passkey'
 import { Section } from './section'
+
+/** A day is enough for a passkey, and it fits next to the buttons on a phone. */
+const dayFormat = { dateStyle: 'medium' } as const
 
 type PasskeysProps = {
 	passkeys: Passkey[]
@@ -50,35 +53,52 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 					variant="outline"
 					aria-label="Passkeys"
 				>
-					{(passkey, index) => (
-						<ListItem
-							prefix={<Icon icon={<KeyRound />} />}
-							suffix={
-								<Button
-									variant="plain"
-									color="red"
-									size="sm"
-									disabled={remove.isPending}
-									onClick={async () => {
-										const confirmed = await confirm({
-											title: 'Remove this passkey?',
-											description: 'You cannot sign in with this passkey after you remove it.',
-											confirm: { label: 'Remove', color: 'red' },
-										})
+					{(passkey, index) => {
+						const label = passkey.name ?? `Passkey ${index + 1}`
 
-										if (confirmed) remove.mutate(passkey.id)
-									}}
-								>
-									Remove
-								</Button>
-							}
-						>
-							<ListLabel>Passkey {index + 1}</ListLabel>
-							<ListDescription>
-								Added <DateTime value={passkey.created_at} format={dateFormat} />
-							</ListDescription>
-						</ListItem>
-					)}
+						return (
+							<ListItem
+								prefix={<Icon icon={<KeyRound />} />}
+								suffix={
+									<>
+										<RenamePasskey passkey={passkey} label={label} />
+										<Button
+											variant="plain"
+											aria-label={`Remove ${label}`}
+											color="red"
+											size="sm"
+											disabled={remove.isPending}
+											onClick={async () => {
+												const confirmed = await confirm({
+													title: 'Remove this passkey?',
+													description: 'You cannot sign in with this passkey after you remove it.',
+													confirm: { label: 'Remove', color: 'red' },
+												})
+
+												if (confirmed) remove.mutate(passkey.id)
+											}}
+										>
+											Remove
+										</Button>
+									</>
+								}
+							>
+								<ListLabel>{label}</ListLabel>
+								<ListDescription>
+									Added <DateTime value={passkey.created_at} format={dayFormat} />
+								</ListDescription>
+								<ListDescription>
+									{passkey.last_used_at ? (
+										<>
+											Last used <DateTime value={passkey.last_used_at} format={dayFormat} />
+										</>
+									) : (
+										'Not used yet'
+									)}
+								</ListDescription>
+							</ListItem>
+						)
+					}}
 				</List>
 			)}
 			<Flex>

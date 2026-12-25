@@ -25,7 +25,9 @@ type ResetPasswordValues = { password: string; confirmPassword: string }
  *
  * @remarks
  * The gateway signs the user out on all devices, so the user signs in again with
- * the new password. A link works one time, for one hour.
+ * the new password. A link works one time. A reset link
+ * works for one hour. The link that undoes a change of the email opens this page
+ * too, and works for seven days.
  *
  * The app moves the token from the `?token=` of the link into memory before
  * the page hydrates (`takeLinkSecrets` of `shared/link-secrets`). The page

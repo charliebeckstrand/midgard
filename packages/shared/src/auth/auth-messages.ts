@@ -240,6 +240,19 @@ export const authMessages = defineMessages({
 		defaultMessage: 'The email was not verified. Try again.',
 		description: 'The error of an email verification that the gateway refused without a reason.',
 	},
+	noProof: {
+		id: 'shared.auth.noProof',
+		defaultMessage:
+			'You have no password to confirm with. We can email you a link to set one. Then sign in with it.',
+		description:
+			'The text of the check that it is still the reader, for a reader with no password and no passkey.',
+	},
+	passwordRejected: {
+		id: 'shared.auth.passwordRejected',
+		defaultMessage: 'That password was not accepted. Try again.',
+		description:
+			'The error of the check that it is still the reader, when the gateway gives no reason.',
+	},
 	passkeyCheckFailed: {
 		id: 'shared.auth.passkeyCheckFailed',
 		defaultMessage: 'The passkey check did not complete. Try again.',

@@ -1,18 +1,19 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it, vi } from 'vitest'
 import type { Provider } from '../account/account-api'
 import { unlinkIdentity } from '../account/account-api'
 import { useIdentities } from '../account/account-queries'
 import { ConnectedAccounts } from '../account/connected-accounts'
-import { ensureSecondStep } from '../auth'
+import { ensureRecentSignIn, ensureSecondStep } from '../auth'
 
 vi.mock('../account/account-api', () => ({ unlinkIdentity: vi.fn() }))
 
 vi.mock('../auth', async (original) => ({
 	...(await original<typeof import('../auth')>()),
+	ensureRecentSignIn: vi.fn(),
 	ensureSecondStep: vi.fn(),
 }))
 
@@ -102,6 +103,8 @@ describe('ConnectedAccounts', () => {
 	it('comes back to the security tab after a connect', async () => {
 		vi.mocked(ensureSecondStep).mockResolvedValue(true)
 
+		vi.mocked(ensureRecentSignIn).mockResolvedValue(true)
+
 		const assign = vi.fn()
 
 		vi.stubGlobal('location', { assign })
@@ -115,5 +118,27 @@ describe('ConnectedAccounts', () => {
 		const start = new URL(assign.mock.calls[0]?.[0], 'http://localhost')
 
 		expect(start.searchParams.get('return_to')).toBe('/account?tab=security')
+	})
+
+	it.each([
+		['the second step', false, true],
+		['the recent sign-in', true, false],
+	])('stays on the page without %s', async (_, step, recent) => {
+		vi.mocked(ensureSecondStep).mockResolvedValue(step)
+
+		vi.mocked(ensureRecentSignIn).mockResolvedValue(recent)
+
+		const assign = vi.fn()
+
+		vi.stubGlobal('location', { assign })
+
+		renderCard(['github', 'google'])
+
+		fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+
+		// The handler runs to its end in microtasks.
+		await act(async () => {})
+
+		expect(assign).not.toHaveBeenCalled()
 	})
 })

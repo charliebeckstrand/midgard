@@ -47,14 +47,33 @@ describe('ActivityTable', () => {
 		expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
 	})
 
-	it('names the creation of new recovery codes', () => {
+	it.each([
+		['recovery_codes_created', 'Created new recovery codes'],
+		['email_changed', 'Changed the email'],
+		['email_restored', 'Undid a change of the email'],
+		['password_added', 'Set a password'],
+		['password_changed', 'Changed the password'],
+	])('names the action %s', (action, label) => {
+		const [event] = makeActivity(1)
+
+		render(<ActivityTable activity={[{ ...event, action } as Activity]} />)
+
+		expect(screen.getByRole('cell', { name: label })).toBeInTheDocument()
+	})
+
+	it.each([
+		['user-1', 'Removed the other ways to sign in'],
+		[null, 'Second factors removed by the operator'],
+	])('names who removed the second factors, for the actor %s', (actor_id, label) => {
 		const [event] = makeActivity(1)
 
 		render(
-			<ActivityTable activity={[{ ...event, action: 'recovery_codes_created' } as Activity]} />,
+			<ActivityTable
+				activity={[{ ...event, action: 'second_factors_reset', actor_id } as Activity]}
+			/>,
 		)
 
-		expect(screen.getByRole('cell', { name: 'Created new recovery codes' })).toBeInTheDocument()
+		expect(screen.getByRole('cell', { name: label })).toBeInTheDocument()
 	})
 
 	it('shows the time in the format of the page, with no format from the app', () => {

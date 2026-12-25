@@ -9,7 +9,12 @@ import { AccountClient } from '../account/account-client'
 import type { AccountTab } from '../account/account-tab'
 import { accountTabPath } from '../account/account-tab'
 
-vi.mock('next/navigation', () => import('./helpers/address'))
+const refresh = vi.hoisted(() => vi.fn())
+
+vi.mock('next/navigation', async () => ({
+	...(await import('./helpers/address')),
+	useRouter: () => ({ refresh }),
+}))
 
 const user = { id: '1', email: 'a@example.com', is_verified: true, roles: ['admin'] } as User
 
@@ -19,6 +24,7 @@ type Options = {
 	passkeys?: Passkey[]
 	identities?: Identity[]
 	name?: string | null
+	hasPassword?: boolean
 	tab?: AccountTab
 	totp?: boolean
 }
@@ -28,6 +34,7 @@ function renderAccount({
 	passkeys = [],
 	identities = [],
 	name = null,
+	hasPassword = true,
 	tab = 'security',
 	totp = true,
 }: Options = {}) {
@@ -45,6 +52,7 @@ function renderAccount({
 			<UIProvider>
 				<AccountClient
 					user={{ ...user, name }}
+					hasPassword={hasPassword}
 					passkeys={{ data: passkeys, readAt }}
 					factors={{ data: { ...factors, totp }, readAt }}
 					identities={{ data: identities, readAt }}
@@ -131,7 +139,7 @@ describe('AccountClient', () => {
 			] as Passkey[],
 		})
 
-		fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0] as HTMLElement)
+		fireEvent.click(screen.getAllByRole('button', { name: 'Remove Passkey 1' })[0] as HTMLElement)
 
 		const confirm = await screen.findByRole('alertdialog')
 
@@ -236,7 +244,7 @@ describe('AccountClient', () => {
 		})
 
 		expect(screen.getByRole('list', { name: 'Passkeys' })).toHaveTextContent(
-			/Added Oct 6, 2026, 12:40\sPM/,
+			'Added Oct 6, 2026Not used yet',
 		)
 	})
 
@@ -246,5 +254,220 @@ describe('AccountClient', () => {
 		expect(screen.getByText(/signs you in with your device/)).toBeInTheDocument()
 
 		expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument()
+	})
+
+	/** Answers each request by its method and path, and keeps what each one sent. */
+	function stubGateway(answers: Record<string, () => Response>) {
+		const sent: Array<{ route: string; body: unknown }> = []
+
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (request: Request) => {
+				const route = `${request.method} ${new URL(request.url).pathname}`
+
+				sent.push({ route, body: await request.json().catch(() => undefined) })
+
+				return answers[route]?.() ?? new Response(null, { status: 404 })
+			}),
+		)
+
+		return sent
+	}
+
+	const type = (label: string, value: string) =>
+		fireEvent.change(screen.getByLabelText(label), { target: { value } })
+
+	const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+	async function editDetails(values: { name?: string; email?: string }) {
+		renderAccount({ name: 'Ann', tab: 'profile' })
+
+		press('Edit')
+
+		await screen.findByRole('dialog')
+
+		if (values.name !== undefined) type('Name', values.name)
+
+		if (values.email !== undefined) type('Email', values.email)
+
+		press('Save')
+	}
+
+	it.each([
+		[' Ann Lee ', 'Ann Lee'],
+		['', null],
+	])('saves the name "%s" as %s, and leaves the email', async (typed, name) => {
+		const sent = stubGateway({ 'PATCH /auth/account': () => Response.json({}) })
+
+		await editDetails({ name: typed })
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+		expect(sent).toEqual([{ route: 'PATCH /auth/account', body: { name } }])
+
+		expect(refresh).toHaveBeenCalledOnce()
+	})
+
+	it('closes with no request when nothing changed', async () => {
+		const sent = stubGateway({})
+
+		await editDetails({})
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+		expect(sent).toEqual([])
+	})
+
+	const CODE = 'Verification code'
+
+	it('changes the email with the code from the new inbox', async () => {
+		const sent = stubGateway({
+			'POST /auth/account/email': () => new Response(null, { status: 204 }),
+			'POST /auth/account/email/confirm': () => Response.json({}),
+		})
+
+		await editDetails({ email: 'new@example.com' })
+
+		expect(await screen.findByRole('dialog', { name: 'Check your email' })).toHaveTextContent(
+			'Enter the 6-digit code we sent to new@example.com.',
+		)
+
+		type(CODE, '123 456')
+
+		press('Change email')
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+		expect(sent).toEqual([
+			{ route: 'POST /auth/account/email', body: { email: 'new@example.com' } },
+			{ route: 'POST /auth/account/email/confirm', body: { code: '123456' } },
+		])
+
+		expect(refresh).toHaveBeenCalledOnce()
+	})
+
+	it('shows a refused code, and goes back to the email that the user typed', async () => {
+		stubGateway({
+			'POST /auth/account/email': () => new Response(null, { status: 204 }),
+			'POST /auth/account/email/confirm': () =>
+				Response.json({ message: 'That code is not correct.' }, { status: 400 }),
+		})
+
+		await editDetails({ email: 'new@example.com' })
+
+		await screen.findByLabelText(CODE)
+
+		type(CODE, '000000')
+
+		press('Change email')
+
+		expect(await screen.findByText('That code is not correct.')).toBeInTheDocument()
+
+		press('Back')
+
+		expect(screen.getByLabelText('Email')).toHaveValue('new@example.com')
+	})
+
+	it.each([
+		['email_recently_sent', 0],
+		['too_many_emails', 1],
+	])(
+		'asks for the code again in a dialog that closed, when the gateway answers %s',
+		async (code, notices) => {
+			const answers = [new Response(null, { status: 204 })]
+
+			stubGateway({
+				'POST /auth/account/email': () =>
+					answers.shift() ?? Response.json({ code, message: 'Not now.' }, { status: 429 }),
+			})
+
+			await editDetails({ email: 'new@example.com' })
+
+			await screen.findByLabelText(CODE)
+
+			fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+			await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+			press('Edit')
+
+			await screen.findByRole('dialog')
+
+			type('Email', 'new@example.com')
+
+			press('Save')
+
+			expect(await screen.findByLabelText(CODE)).toBeInTheDocument()
+
+			// After the daily limit, the last code can be too old, so the step says why no new one came.
+			expect(screen.queryAllByText('Not now.')).toHaveLength(notices)
+
+			press('Back')
+
+			// No code went to this email, so the dialog shows why.
+			type('Email', 'other@example.com')
+
+			press('Save')
+
+			expect(await screen.findByText('Not now.')).toBeInTheDocument()
+		},
+	)
+
+	it.each([
+		[true, 'Change', { password: 'a-new-password', current_password: 'the-old-one' }],
+		[false, 'Set', { password: 'a-new-password' }],
+	])('with a password: %s, the card offers "%s"', async (hasPassword, action, body) => {
+		const sent = stubGateway({
+			'PUT /auth/account/password': () => new Response(null, { status: 204 }),
+		})
+
+		renderAccount({ hasPassword })
+
+		press(action)
+
+		await screen.findByRole('dialog')
+
+		if (hasPassword) type('Current password', 'the-old-one')
+
+		type('New password', 'a-new-password')
+
+		type('Confirm password', 'a-new-password')
+
+		press('Save')
+
+		expect(await screen.findByText(/Your new password is saved/)).toBeInTheDocument()
+
+		expect(sent).toEqual([{ route: 'PUT /auth/account/password', body }])
+
+		expect(refresh).toHaveBeenCalledOnce()
+	})
+
+	it('renames a passkey in the list', async () => {
+		const passkey = {
+			id: '1',
+			name: null,
+			created_at: '2026-01-01T00:00:00Z',
+			last_used_at: '2026-02-01T12:00:00Z',
+		}
+
+		const sent = stubGateway({
+			'PATCH /auth/passkeys/1': () => Response.json({ ...passkey, name: 'My phone' }),
+		})
+
+		renderAccount({ passkeys: [passkey] })
+
+		expect(screen.getByText(/Last used/)).toHaveTextContent('Last used Feb 1, 2026')
+
+		press('Rename Passkey 1')
+
+		await screen.findByRole('dialog')
+
+		type('Name', ' My phone ')
+
+		press('Save')
+
+		expect(await screen.findByText('My phone')).toBeInTheDocument()
+
+		expect(sent).toEqual([{ route: 'PATCH /auth/passkeys/1', body: { name: 'My phone' } }])
 	})
 })
