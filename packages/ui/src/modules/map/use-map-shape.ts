@@ -50,7 +50,10 @@ export type MapFrameShape = {
 	 * A `fill` plot in a region of auto height takes this ratio.
 	 */
 	aspect: number
-	/** The active viewBox width: measured px once the container is measured, the canonical frame until then. */
+	/**
+	 * The active viewBox width: the measured box in whole px ({@link wholeLength})
+	 * once the container is measured, the canonical frame until then.
+	 */
 	viewWidth: number
 	/** The active viewBox height, paired with {@link viewWidth}. */
 	viewHeight: number
@@ -110,6 +113,20 @@ export type MapFrameShapeOptions = {
 	 * `width` and the SVG scales it down to meet the narrower box.
 	 */
 	sharedWidth: boolean
+}
+
+/** The floating-point noise that a width over a ratio can leave under a whole px. */
+const LENGTH_NOISE = 1e-6
+
+/**
+ * A measured length less its part of a pixel: the length that the
+ * `round(down, 100%, 1px)` of the measured plot SVG gives the box. A height of
+ * 243.99999999999997 is a box of 244 px, so the noise does not take a pixel.
+ *
+ * @internal
+ */
+function wholeLength(length: number): number {
+	return Math.floor(length + LENGTH_NOISE)
 }
 
 /**
@@ -192,8 +209,10 @@ export function useMapShape({
 		const canonicalWidth = canonical ? MAP_CANONICAL_WIDTH : 0
 
 		return {
-			viewWidth: frame ? frameWidth : canonicalWidth,
-			viewHeight: frame ? frameHeight : (canonical?.height ?? 0),
+			// The fit above takes the exact box, so the geography stays where the
+			// server drew it. Only the edge of the view is in whole px.
+			viewWidth: frame ? wholeLength(frameWidth) : canonicalWidth,
+			viewHeight: frame ? wholeLength(frameHeight) : (canonical?.height ?? 0),
 			frame,
 			project: (position: LngLat) => {
 				// Read from the fit on each call, because a passed instance can serve two

@@ -2,7 +2,7 @@ import { geoMercator } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
 import { MapPlat } from '../../../modules/map'
 import { firstRegion, getSlot, present, renderUI, waitFor } from '../../helpers'
-import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
+import { HALF_PIXEL, LAYOUT_UNIT } from '../../helpers/geometry/tolerance'
 import { FIXTURE_GEOJSON, FIXTURE_ROWS } from '../../helpers/map-geography'
 import { plotViewBox } from '../helpers/plot-view-box'
 
@@ -166,9 +166,12 @@ describe('MapPlat free-form fill sizing in a box of auto height (real browser)',
 
 		expect(ratio).toBeGreaterThan(0)
 
-		expect(plot.getBoundingClientRect().height).toBeNear(480 / ratio, HALF_PIXEL)
+		const { height } = plot.getBoundingClientRect()
 
-		expect(plotViewBox(container, 'map-plot').height).toBeNear(plot.clientHeight, HALF_PIXEL)
+		expect(height).toBeNear(480 / ratio, HALF_PIXEL)
+
+		// The view takes the box in whole px, rounded down.
+		expect(plotViewBox(container, 'map-plot').height).toBe(Math.floor(height))
 	})
 
 	it('keeps a legend of two rows in a box that is shorter than the ratio of the plot', async () => {
@@ -215,5 +218,62 @@ describe('MapPlat free-form fill sizing in a box of auto height (real browser)',
 		expect(getSlot(container, 'map-legend').getBoundingClientRect().bottom).toBeLessThanOrEqual(
 			frame.getBoundingClientRect().bottom + HALF_PIXEL,
 		)
+	})
+})
+
+describe('MapPlat edge of the plot SVG (real browser)', () => {
+	// WebKit can repaint a box that clips only to its size rounded down to whole
+	// px. An SVG that paints past that size leaves a line of old colors in a pan.
+	it.each([
+		['the ratio of the geography', { width: 392.6 }, undefined, 'ltr'],
+		['a right-to-left page', { width: 392.6 }, undefined, 'rtl'],
+		['a filled box', { width: 392.6, height: 245.3 }, false, 'ltr'],
+	] as const)('is on whole px inside the box, for %s', async (_, style, aspectRatio, dir) => {
+		const { container } = renderUI(
+			<div dir={dir} style={style}>
+				<MapPlat aria-label="Zones" geography={FIXTURE_GEOJSON} aspectRatio={aspectRatio} zoom />
+			</div>,
+		)
+
+		const plot = getSlot(container, 'map-plot')
+
+		const svg = present(plot.querySelector('svg'), 'the plot svg')
+
+		// The canonical frame is 1000 units wide until the measurement.
+		await waitFor(() => expect(plotViewBox(container, 'map-plot').width).toBeLessThan(1000))
+
+		const box = plot.getBoundingClientRect()
+
+		const drawn = svg.getBoundingClientRect()
+
+		expect(Number.isInteger(box.width) && Number.isInteger(box.height)).toBe(false)
+
+		expect(drawn.width).toBeNear(Math.floor(box.width), LAYOUT_UNIT)
+
+		expect(drawn.height).toBeNear(Math.floor(box.height), LAYOUT_UNIT)
+
+		expect(drawn.left).toBeNear(box.left, LAYOUT_UNIT)
+
+		expect(drawn.top).toBeNear(box.top, LAYOUT_UNIT)
+
+		// One frame unit is one px, so the SVG does not scale the geography.
+		const view = plotViewBox(container, 'map-plot')
+
+		expect(view.width).toBe(Math.floor(box.width))
+
+		expect(view.height).toBe(Math.floor(box.height))
+	})
+
+	it('keeps the last px of a height that the ratio leaves a part under a whole px', async () => {
+		// 390 / (975 / 610) is 243.99999999999997, and the box is 244 px high.
+		const { container } = renderUI(
+			<div style={{ width: 390 }}>
+				<MapPlat aria-label="Zones" geography={FIXTURE_GEOJSON} aspectRatio={975 / 610} />
+			</div>,
+		)
+
+		await waitFor(() => expect(plotViewBox(container, 'map-plot').width).toBe(390))
+
+		expect(plotViewBox(container, 'map-plot').height).toBe(244)
 	})
 })

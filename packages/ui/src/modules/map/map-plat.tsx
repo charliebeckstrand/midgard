@@ -1005,8 +1005,24 @@ const NO_REGIONS: readonly string[] = []
 /** The overlay selection of a map that selects no mark. One reference, so a held selection compares equal. */
 const NO_PICKS: readonly MapOverlaySelection[] = []
 
-/** The plot SVG once the frame is measured: the whole plot box, in its measured pixels. */
-const MEASURED_SVG = { className: 'absolute inset-0 block size-full' }
+/**
+ * The plot SVG once the frame is measured: the plot box in whole px, rounded
+ * down. The `viewBox` has the same size (`wholeLength` in `use-map-shape`), so
+ * one frame unit is one px.
+ *
+ * When a drawing moves, WebKit repaints a box that clips only to its size in
+ * whole px, which can be less than the box. It paints the box to the device
+ * pixel. On a box with a part of a pixel, a pan thus left a line of old colors
+ * at the bottom or at the right edge. The size rounded down is never more than
+ * the repaint. The SVG starts at the top-left corner in each direction of the
+ * text, because the repaint starts there.
+ *
+ * @fallback bug WebKit repaints a box that clips only to its size in whole px until enhanced
+ */
+const MEASURED_SVG = {
+	// biome-ignore lint/plugin/no-physical-side: the repaint of WebKit starts at the physical corner
+	className: 'absolute left-0 top-0 block h-[round(down,100%,1px)] w-[round(down,100%,1px)]',
+}
 
 /**
  * The plot SVG before the frame is measured. Its box is the plot box less
@@ -1863,7 +1879,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 
 	// The SVG fills its box through the viewBox rather than pixel dimensions, so
 	// the box (not the marks) owns the size. The view frame is the canonical
-	// one until the container is measured, then the measured pixels, so the
+	// one until the container is measured, then the measured box in whole px, so the
 	// geography paints on the first commit without waiting to be measured.
 	// Until the measurement, the SVG sits inside the inset of the fit
 	// (`plotSvgProps`).
