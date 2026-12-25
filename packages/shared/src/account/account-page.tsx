@@ -3,10 +3,12 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { Heading } from 'ui/heading'
 import { Stack } from 'ui/structure/stack'
+import { TabListSkeleton } from 'ui/tabs'
 import { TextSkeleton } from 'ui/text'
 import { seed } from '../queries'
 import type { Factors, Identity, Passkey } from './account-api'
 import { AccountClient } from './account-client'
+import { accountTab, accountTabPath } from './account-tab'
 import type { Activity } from './activity-table'
 import { SectionCard } from './section-card'
 
@@ -74,8 +76,11 @@ async function getActivity(): Promise<Activity[]> {
 
 /** Props for {@link AccountPage}. */
 export type AccountPageProps = {
-	/** The search params of the page. A refused connect comes back with `?error=<code>`. */
-	searchParams: Promise<{ error?: string | string[] }>
+	/**
+	 * The search params of the page. `?tab=security` opens the security tab, and
+	 * so does the `?error=<code>` that a refused connect comes back with.
+	 */
+	searchParams: Promise<{ tab?: string | string[]; error?: string | string[] }>
 	/**
 	 * Let the user connect a GitHub or Google account. Turn it on in an app whose
 	 * sign-in page shows the providers. Without it, the page shows only the
@@ -92,20 +97,24 @@ export type AccountPageProps = {
  * @internal
  */
 async function Account({ searchParams, connect = false }: AccountPageProps) {
-	const { user } = await requireSession()
+	const { tab: tabParam, error } = await searchParams
 
-	const [passkeys, factors, identities, activity, providers, { error }] = await Promise.all([
+	const tab = accountTab({ tab: tabParam, error })
+
+	const { user } = await requireSession(accountTabPath(tab))
+
+	const [passkeys, factors, identities, activity, providers] = await Promise.all([
 		getPasskeys(),
 		getFactors(),
 		getIdentities(),
 		getActivity(),
 		connect ? getSignInProviders() : [],
-		searchParams,
 	])
 
 	return (
 		<AccountClient
 			user={user}
+			tab={tab}
 			passkeys={seed(passkeys)}
 			factors={seed(factors)}
 			identities={seed(identities)}
@@ -117,29 +126,20 @@ async function Account({ searchParams, connect = false }: AccountPageProps) {
 }
 
 /**
- * The header and the cards of the account page while the data loads, each
- * with a skeleton line. The skeletons are `aria-hidden`, so the region is
+ * The header, the tabs, and the cards of the profile tab while the data loads.
+ * The page opens on that tab by default. The skeletons are `aria-hidden`, so the region is
  * `aria-busy` (CONVENTIONS §3.7).
  *
  * @internal
  */
-function AccountLoading({ connect }: Pick<AccountPageProps, 'connect'>) {
-	const titles = [
-		'Two-step sign-in',
-		...(connect ? ['Connected accounts'] : []),
-		'Recent activity',
-		'Your data',
-	]
-
+function AccountLoading() {
 	return (
 		<Stack gap="xl" aria-busy="true">
-			<Stack gap="xs">
-				<Heading>Account</Heading>
+			<Heading>Account</Heading>
 
-				<TextSkeleton className="w-48" />
-			</Stack>
+			<TabListSkeleton tabs={2} />
 
-			{titles.map((title) => (
+			{['Your details', 'Your data'].map((title) => (
 				<SectionCard key={title} title={title}>
 					<TextSkeleton />
 				</SectionCard>
@@ -153,7 +153,8 @@ function AccountLoading({ connect }: Pick<AccountPageProps, 'connect'>) {
  * `/account`. The gateway sends a refused connect back to that path.
  *
  * @remarks
- * `requireSession` checks the session, and sends a guest to `/login`. The page
+ * `requireSession` checks the session, and sends a guest to `/login`, which
+ * opens the page again after the sign-in. The page
  * reads it in the boundary, so a navigation to the page shows the skeleton at
  * once. The gateway checks the session of each read and each change itself.
  * A change to how the user signs in can need the second step, so the app
@@ -161,7 +162,7 @@ function AccountLoading({ connect }: Pick<AccountPageProps, 'connect'>) {
  */
 export function AccountPage(props: AccountPageProps) {
 	return (
-		<Suspense fallback={<AccountLoading connect={props.connect} />}>
+		<Suspense fallback={<AccountLoading />}>
 			<Account {...props} />
 		</Suspense>
 	)

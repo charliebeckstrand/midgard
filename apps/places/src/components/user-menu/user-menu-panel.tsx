@@ -51,7 +51,7 @@ export function UserMenuPanel({
 	return (
 		<Menu placement="bottom-end" defaultOpen={byKey ? 'key' : true}>
 			<MenuTrigger>
-				<Button variant="bare" aria-label="User menu">
+				<Button variant="bare" aria-label="Menu">
 					<Icon icon={<CircleUserRound />} />
 				</Button>
 			</MenuTrigger>

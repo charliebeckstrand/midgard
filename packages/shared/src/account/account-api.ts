@@ -116,6 +116,11 @@ export async function unlinkIdentity(provider: Provider): Promise<void> {
 	)
 }
 
+/** Ends every session of the signed-in user but this one. */
+export async function signOutElsewhere(): Promise<void> {
+	await unwrap(bifrost.DELETE('/auth/sessions'))
+}
+
 /** Everything that the gateway keeps about the signed-in user. */
 export type AccountExport = Schema<'AccountExport'>
 

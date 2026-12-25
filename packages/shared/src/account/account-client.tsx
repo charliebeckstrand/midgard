@@ -1,31 +1,22 @@
 'use client'
 
 import type { User } from 'auth'
-import { KeyRound } from 'lucide-react'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
-import { useConfirm } from 'ui/confirm'
-import { DateTime } from 'ui/date-time'
 import { Heading } from 'ui/heading'
-import { Icon } from 'ui/icon'
-import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
-import { Flex } from 'ui/structure/flex'
+import { Divider } from 'ui/structure/divider'
 import { Stack } from 'ui/structure/stack'
-import { Text } from 'ui/text'
-import { latestError } from '../providers'
+import { Tab, TabContent, TabContents, TabList, Tabs } from 'ui/tabs'
 import type { Seed } from '../queries'
 import type { Factors, Identity, Passkey, Provider } from './account-api'
-import {
-	useAddPasskey,
-	useFactors,
-	usePasskeys,
-	useRemovePasskey,
-	useSendVerificationEmail,
-} from './account-queries'
+import { useFactors, useSendVerificationEmail } from './account-queries'
+import type { AccountTab } from './account-tab'
+import { accountTabPath } from './account-tab'
 import type { Activity } from './activity-table'
 import { ActivityTable } from './activity-table'
 import { ConnectedAccounts } from './connected-accounts'
-import { dateFormat } from './date-format'
+import { OtherSessions } from './other-sessions'
+import { Passkeys } from './passkeys'
 import { Section } from './section'
 import { SectionCard } from './section-card'
 import { TwoStep } from './two-step'
@@ -33,6 +24,8 @@ import { YourData } from './your-data'
 
 type AccountClientProps = {
 	user: User
+	/** The tab that the page opens on. */
+	tab: AccountTab
 	passkeys: Seed<Passkey[]>
 	factors: Seed<Factors>
 	identities: Seed<Identity[]>
@@ -45,43 +38,39 @@ type AccountClientProps = {
 }
 
 /**
- * Account page: the name and the email of the signed-in user, the email notice, the passkeys, authenticator app, recovery
- * codes, GitHub and Google accounts, recent activity, and data of the user.
+ * Account page, in two tabs. Profile has the name, the email, and the data of
+ * the signed-in user. Security has everything about the sign-in: the second
+ * step, the GitHub and Google accounts, the other sessions, and the recent
+ * activity. The notice of an email that is not verified shows above both tabs.
  * The menu of the app holds sign-out.
  *
  * @remarks
- * The server page seeds the `usePasskeys`, `useFactors`, and `useIdentities` queries. The user owns the passkeys,
- * and no admin can change them. The gateway accepts a change only soon after
- * the sign-in, and shows why when it refuses. A removal asks for confirmation
- * first.
+ * The server page seeds the `usePasskeys`, `useFactors`, and `useIdentities`
+ * queries. The gateway accepts a change of the sign-in only soon after the
+ * sign-in, and shows why when it refuses.
+ *
+ * A tab that the user opened stays mounted, so a switch of the tabs keeps the
+ * setup of an authenticator app. New recovery codes go away with the switch, as
+ * they do when the user leaves the page. The address follows the tab, and a refresh
+ * opens the same tab.
  */
 export function AccountClient({
 	user,
-	passkeys: initialPasskeys,
+	tab,
+	passkeys,
 	factors: initialFactors,
 	identities,
 	activity,
 	providers,
 	connectError,
 }: AccountClientProps) {
-	const { data: passkeys } = usePasskeys(initialPasskeys)
 	const { data: factors } = useFactors(initialFactors)
-	const add = useAddPasskey()
-	const remove = useRemovePasskey()
 	const sendLink = useSendVerificationEmail()
-	const confirm = useConfirm()
-
-	const error = latestError(add, remove, sendLink)
+	const admin = user.roles.includes('admin')
 
 	return (
 		<Stack gap="xl">
-			<Stack gap="xs">
-				<Heading>Account</Heading>
-
-				<Text tone="muted" className="wrap-anywhere">
-					{user.name ? `${user.name} · ${user.email}` : user.email}
-				</Text>
-			</Stack>
+			<Heading>Account</Heading>
 
 			{!user.is_verified && (
 				<Alert
@@ -101,79 +90,60 @@ export function AccountClient({
 				/>
 			)}
 
-			{error && <Alert severity="error" title={error.message} />}
+			{sendLink.error && <Alert severity="error" title={sendLink.error.message} />}
 
-			<TwoStep factors={factors} admin={user.roles.includes('admin')}>
-				<Section
-					title="Passkeys"
-					description={
-						passkeys.length === 0
-							? 'You have no passkeys. A passkey signs you in with your device.'
-							: undefined
-					}
-				>
-					{passkeys.length > 0 && (
-						<List
-							items={passkeys}
-							getKey={(passkey) => passkey.id}
-							variant="outline"
-							aria-label="Passkeys"
-						>
-							{(passkey, index) => (
-								<ListItem
-									prefix={<Icon icon={<KeyRound />} />}
-									suffix={
-										<Button
-											variant="plain"
-											color="red"
-											size="sm"
-											disabled={remove.isPending}
-											onClick={async () => {
-												const confirmed = await confirm({
-													title: 'Remove this passkey?',
-													description: 'You cannot sign in with this passkey after you remove it.',
-													confirm: { label: 'Remove', color: 'red' },
-												})
+			<Tabs
+				defaultValue={tab}
+				onValueChange={(value) =>
+					window.history.replaceState(null, '', accountTabPath(value as AccountTab))
+				}
+			>
+				<TabList aria-label="Account">
+					<Tab value="profile">Profile</Tab>
+					<Tab value="security">Security</Tab>
+				</TabList>
 
-												if (confirmed) remove.mutate(passkey.id)
-											}}
-										>
-											Remove
-										</Button>
-									}
-								>
-									<ListLabel>Passkey {index + 1}</ListLabel>
-									<ListDescription>
-										Added <DateTime value={passkey.created_at} format={dateFormat} />
-									</ListDescription>
-								</ListItem>
-							)}
-						</List>
-					)}
-					<Flex>
-						<Button
-							variant="solid"
-							color="blue"
-							disabled={add.isPending}
-							onClick={() => add.mutate()}
-						>
-							Add
-						</Button>
-					</Flex>
-				</Section>
-			</TwoStep>
+				<TabContents mount="lazy" className="pt-6">
+					<TabContent value="profile">
+						<Stack gap="xl">
+							<SectionCard title="Your details">
+								<Stack gap="lg">
+									<Section title="Name" description={user.name || 'No name'} />
 
-			<ConnectedAccounts
-				providers={providers}
-				identities={identities}
-				connectError={connectError}
-			/>
+									<Divider soft />
 
-			<SectionCard title="Recent activity">
-				<ActivityTable activity={activity} />
-			</SectionCard>
+									<Section
+										title="Email"
+										description={<span className="wrap-anywhere">{user.email}</span>}
+									/>
+								</Stack>
+							</SectionCard>
 
-			<YourData admin={user.roles.includes('admin')} />
+							<YourData admin={admin} />
+						</Stack>
+					</TabContent>
+
+					<TabContent value="security">
+						<Stack gap="xl">
+							<TwoStep factors={factors} admin={admin}>
+								<Passkeys passkeys={passkeys} />
+							</TwoStep>
+
+							<ConnectedAccounts
+								providers={providers}
+								identities={identities}
+								connectError={connectError}
+							/>
+
+							<OtherSessions />
+
+							<SectionCard title="Recent activity">
+								<ActivityTable activity={activity} />
+							</SectionCard>
+						</Stack>
+					</TabContent>
+				</TabContents>
+			</Tabs>
 		</Stack>
 	)
 }

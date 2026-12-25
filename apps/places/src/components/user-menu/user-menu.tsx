@@ -70,7 +70,7 @@ export function UserMenu(props: UserMenuProps) {
 	return (
 		<Button
 			variant="bare"
-			aria-label="User menu"
+			aria-label="Menu"
 			aria-haspopup="menu"
 			aria-expanded={false}
 			onPointerEnter={preload}

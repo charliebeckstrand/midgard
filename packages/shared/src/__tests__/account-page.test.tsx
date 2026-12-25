@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
+import { requireSession } from 'auth'
 import { renderToReadableStream } from 'react-dom/server'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it, vi } from 'vitest'
 import { AccountFrame } from '../account/account-frame'
+import type { AccountPageProps } from '../account/account-page'
 import { AccountPage } from '../account/account-page'
 import { ensureSecondStep } from '../auth'
 
@@ -27,11 +29,11 @@ vi.mock('auth', () => ({
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
 /** Puts the page into the document with the markup that the server sends, in the providers of an app. */
-async function loadPage(connect?: boolean) {
+async function loadPage(params: Awaited<AccountPageProps['searchParams']> = {}, connect?: boolean) {
 	const stream = await renderToReadableStream(
 		<QueryClientProvider client={new QueryClient()}>
 			<UIProvider>
-				<AccountPage searchParams={Promise.resolve({})} connect={connect} />
+				<AccountPage searchParams={Promise.resolve(params)} connect={connect} />
 			</UIProvider>
 		</QueryClientProvider>,
 	)
@@ -44,42 +46,52 @@ async function loadPage(connect?: boolean) {
 
 describe('AccountPage', () => {
 	it('offers no new GitHub or Google account by default', async () => {
-		await loadPage()
+		await loadPage({ tab: 'security' })
 
-		expect(screen.getByRole('heading', { name: 'Download your data' })).toBeInTheDocument()
+		expect(screen.getByRole('heading', { name: 'Passkeys' })).toBeInTheDocument()
 
 		expect(screen.queryByText('Connected accounts')).not.toBeInTheDocument()
 	})
 
 	it('offers the providers of the gateway with connect', async () => {
-		await loadPage(true)
+		await loadPage({ tab: 'security' }, true)
 
 		expect(screen.getByRole('button', { name: 'Connect' })).toBeInTheDocument()
 	})
 
 	it.each([
-		[false, ['Two-step sign-in', 'Recent activity', 'Your data']],
-		[true, ['Two-step sign-in', 'Connected accounts', 'Recent activity', 'Your data']],
-	])(
-		'shows its cards in a busy region while the data loads, with connect %s',
-		async (connect, titles) => {
-			const controller = new AbortController()
+		[{}, 'Profile', '/account'],
+		[{ tab: 'other' }, 'Profile', '/account'],
+		[{ tab: 'security' }, 'Security', '/account?tab=security'],
+		[{ error: 'oauth_failed' }, 'Security', '/account?tab=security'],
+	])('opens for %o on the tab %s, and a sign-in comes back to it', async (params, tab, path) => {
+		await loadPage(params)
 
-			const stream = await renderToReadableStream(
-				<AccountPage searchParams={new Promise(() => {})} connect={connect} />,
-				{ signal: controller.signal, onError: () => {} },
-			)
+		expect(screen.getByRole('tab', { selected: true })).toHaveTextContent(tab)
 
-			// The abort ends the stream, and each boundary that still waits keeps its fallback.
-			controller.abort()
+		expect(requireSession).toHaveBeenLastCalledWith(path)
+	})
 
-			document.body.innerHTML = await new Response(stream).text()
+	it('shows the cards of the profile tab in a busy region while the data loads', async () => {
+		const controller = new AbortController()
 
-			const headings = document.querySelectorAll('[aria-busy="true"] h2')
+		const stream = await renderToReadableStream(
+			<AccountPage searchParams={new Promise(() => {})} />,
+			{ signal: controller.signal, onError: () => {} },
+		)
 
-			expect([...headings].map((heading) => heading.textContent)).toEqual(titles)
-		},
-	)
+		// The abort ends the stream, and each boundary that still waits keeps its fallback.
+		controller.abort()
+
+		document.body.innerHTML = await new Response(stream).text()
+
+		const headings = document.querySelectorAll('[aria-busy="true"] h2')
+
+		expect([...headings].map((heading) => heading.textContent)).toEqual([
+			'Your details',
+			'Your data',
+		])
+	})
 })
 
 describe('AccountFrame', () => {

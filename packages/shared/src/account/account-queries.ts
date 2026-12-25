@@ -17,6 +17,7 @@ import {
 	removePasskey,
 	removeTotp,
 	setEmailCodes,
+	signOutElsewhere,
 	startTotpSetup,
 	unlinkIdentity,
 } from './account-api'
@@ -171,6 +172,11 @@ export function useUnlinkIdentity() {
 			)
 		},
 	})
+}
+
+/** Ends every session of the signed-in user but this one. */
+export function useSignOutElsewhere() {
+	return useMutation({ mutationFn: signOutElsewhere, meta: { inlineError: true } })
 }
 
 /** Downloads the account of the signed-in user as a JSON file. */

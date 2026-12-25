@@ -41,7 +41,7 @@ async function press(detail: number): Promise<MenuProps['defaultOpen']> {
 
 	render(<UserMenu user={user} onAdd={() => {}} onAddTrip={() => {}} />)
 
-	fireEvent.click(screen.getByRole('button', { name: 'User menu' }), { detail })
+	fireEvent.click(screen.getByRole('button', { name: 'Menu' }), { detail })
 
 	await screen.findByRole('menu')
 
