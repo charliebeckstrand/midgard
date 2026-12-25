@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { useConfirm } from 'ui/confirm'
-import { cn } from 'ui/core'
 import type { SubmitResult } from 'ui/modules/form'
 import { Form, FormError, FormGuard, FormSubmit } from 'ui/modules/form'
 import {
@@ -16,13 +15,12 @@ import {
 	SheetPanel,
 	SheetTitle,
 } from 'ui/sheet'
-import { Columns } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useWeekGames } from '../../queries/picks-queries'
 import type { Game, SeasonPicks, TeamPicks, Week, WeekPicks } from '../../types'
-import { isLocked, isOff } from '../../utilities/locks'
+import { isLocked } from '../../utilities/locks'
 import { PickField } from './pick-field'
 
 /** The picked team of each game, by game id. */
@@ -137,12 +135,11 @@ function PredictionForm({
 						for each 3 points, or part of 3, that it gets.
 					</Text>
 
-					{/* One grid for all the games, so their sides line up. A week with a game that is off adds a column for its badge. */}
-					<Columns gap="md" className={cn(games.some(isOff) && 'grid-cols-[1fr_auto]')}>
+					<Stack gap="md">
 						{games.map((game) => (
 							<PickField key={game.id} game={game} />
 						))}
-					</Columns>
+					</Stack>
 				</Stack>
 			</SheetBody>
 

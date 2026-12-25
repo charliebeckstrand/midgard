@@ -247,3 +247,48 @@ it('moves the focus to the first game with no pick after a refused save', async 
 
 	expect(onSubmit).not.toHaveBeenCalled()
 })
+
+it('lays out the sides alike in a week with a postponed game', () => {
+	const later = { ...upcoming, spread: { favorite: '12', points: 3 } }
+
+	const list = () => {
+		const { unmount } = render(
+			<UIProvider>
+				<PredictionSheet
+					season={2026}
+					week={week}
+					picks={{}}
+					onOpenChange={() => {}}
+					onSubmit={async () => undefined}
+				/>
+			</UIProvider>,
+		)
+
+		const badge = screen.queryByText('Postponed')
+
+		const field = screen
+			.getByRole('group', { name: /Buffalo Bills/ })
+			.closest('[data-slot="field"]')
+
+		const classes = [field?.className, field?.parentElement?.className]
+
+		unmount()
+
+		return { badge, classes }
+	}
+
+	games = [later]
+
+	const open = list()
+
+	games = [
+		later,
+		{ ...later, id: 'g2', state: 'postponed', away: team({ id: '8', name: 'Detroit Lions' }) },
+	]
+
+	const off = list()
+
+	expect(off.badge).not.toBeNull()
+
+	expect(off.classes).toEqual(open.classes)
+})
