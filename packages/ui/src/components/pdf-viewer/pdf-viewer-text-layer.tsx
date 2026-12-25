@@ -6,6 +6,7 @@ import { ariaAttr } from '../../core/aria-attr'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { noop } from '../../utilities/noop'
 import { usePdfViewerContext } from './context'
+import type { PdfPageText } from './pdf-viewer-document-cache'
 import { steadySelection } from './pdf-viewer-text-selection'
 
 /**
@@ -21,15 +22,25 @@ import { steadySelection } from './pdf-viewer-text-selection'
  * @internal
  */
 export function PdfViewerTextLayer() {
-	const { documentText, ocrText, activePage, scale, visible, magnifierSettings } =
-		usePdfViewerContext()
+	const { documentText, visible } = usePdfViewerContext()
+
+	return documentText && visible ? <PdfViewerPageRuns documentText={documentText} /> : null
+}
+
+/**
+ * The layer of {@link PdfViewerTextLayer}. A component of its own, because its effect needs the
+ * mounted layer: the text can arrive before the page has a size to show it at.
+ * @internal
+ */
+function PdfViewerPageRuns({ documentText }: { documentText: PdfPageText }) {
+	const { ocrText, activePage, scale, magnifierSettings } = usePdfViewerContext()
 
 	const ref = useRef<HTMLDivElement>(null)
 
 	useEffect(() => {
 		const layer = ref.current
 
-		if (!layer || !documentText) return
+		if (!layer) return
 
 		let current = true
 
@@ -55,8 +66,6 @@ export function PdfViewerTextLayer() {
 			layer.replaceChildren()
 		}
 	}, [documentText])
-
-	if (!documentText || !visible) return null
 
 	return (
 		<div

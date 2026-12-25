@@ -30,8 +30,10 @@ function isBackward({ anchorNode, anchorOffset, focusNode, focusOffset }: Select
  * document next to the run that holds the moving end of the selection, so a point between the
  * runs resolves to that end.
  *
- * @remarks The backstop is there only from a change of the selection to the end of the press. A
- * press that starts between two runs then starts at the page, and not at an old selection.
+ * @remarks The backstop is there only while the reader drags. While it is there, the
+ * highlighted regions let the pointer through to the text under them (the `highlights` slot of
+ * the kata), so one that stayed would take the next press from a region. A finger drags the
+ * handles of a selection with no pointer event, so on touch the backstop goes at the next press.
  *
  * @param runs - The element whose children are the runs of the page.
  * @returns A function that stops the hold.
@@ -42,12 +44,28 @@ export function steadySelection(runs: HTMLElement): () => void {
 
 	backstop.dataset.slot = 'pdf-viewer-text-backstop'
 
+	let pressed = false
+
+	let pressedRun = false
+
+	let touch = false
+
+	/**
+	 * Whether the change of `selection` is a drag, or the start of one. A press on a run places
+	 * the backstop before the pointer moves, so the first move holds too. A press between two
+	 * runs waits for text, because a backstop under a plain click would change its target, and
+	 * WebKit then sends no click.
+	 */
+	function isDragged(selection: Selection) {
+		return selection.isCollapsed ? pressedRun : pressed || touch
+	}
+
 	function place() {
 		const selection = document.getSelection()
 
 		const run = findChild(runs, selection?.focusNode ?? null)
 
-		if (!selection || !run || run === backstop) return
+		if (!selection || !run || run === backstop || !isDragged(selection)) return
 
 		// An end at the start of a run holds none of its text, so it is the end of the run before.
 		const before = selection.focusOffset === 0 || isBackward(selection)
@@ -58,14 +76,30 @@ export function steadySelection(runs: HTMLElement): () => void {
 			run.insertAdjacentElement(before ? 'beforebegin' : 'afterend', backstop)
 	}
 
-	const remove = () => backstop.remove()
+	function handleDown(event: PointerEvent) {
+		pressed = true
+
+		pressedRun = event.target !== runs && runs.contains(event.target as Node)
+
+		touch = event.pointerType === 'touch'
+
+		backstop.remove()
+	}
+
+	function handleRelease() {
+		pressed = false
+
+		pressedRun = false
+
+		backstop.remove()
+	}
 
 	const stops = [
 		subscribeDocumentEvent('selectionchange', place),
-		subscribeDocumentEvent('pointerdown', remove),
-		subscribeDocumentEvent('pointerup', remove),
-		subscribeDocumentEvent('pointercancel', remove),
-		remove,
+		subscribeDocumentEvent('pointerdown', handleDown),
+		subscribeDocumentEvent('pointerup', handleRelease),
+		subscribeDocumentEvent('pointercancel', handleRelease),
+		handleRelease,
 	]
 
 	return () => {

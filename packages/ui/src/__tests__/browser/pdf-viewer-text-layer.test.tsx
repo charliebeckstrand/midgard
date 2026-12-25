@@ -3,7 +3,7 @@ import { commands, userEvent } from 'vitest/browser'
 import { makeInvoicePdf } from '../../__benchmarks__/browser/pdf-fixtures'
 import type { PdfViewerHighlight } from '../../components/pdf-viewer'
 import { PdfViewer } from '../../components/pdf-viewer'
-import { getSlot, present, renderUI, screen, waitFor } from '../helpers'
+import { bySlot, getSlot, present, renderUI, screen, waitFor } from '../helpers'
 import { press } from './helpers/drag'
 import { pageImage, servePdfFor } from './helpers/pdf-viewer'
 import { budget } from './helpers/wall-clock'
@@ -22,13 +22,19 @@ const PAGE_WIDTH = 612
 /** How far a run can be from its ink, in points. The boxes of the fonts differ by engine. */
 const INK_TOLERANCE = 3
 
-/** A region over the first cell of the first line of the invoice. */
+/** A region over the first cell of the first line of the invoice, and one over the fourth line. */
 const highlights: PdfViewerHighlight[] = [
 	{
 		id: 'line',
 		page: 1,
 		rect: { x: 0.08, y: 0.14, width: 0.03, height: 0.02 },
 		label: 'Line number',
+	},
+	{
+		id: 'fourth',
+		page: 1,
+		rect: { x: 0.14, y: 0.2, width: 0.4, height: 0.018 },
+		label: 'Fourth line',
 	},
 ]
 
@@ -66,7 +72,7 @@ async function setup({ rotate, highlights }: Setup = {}) {
 			`the run "${text}"`,
 		)
 
-	return { image, layer, run }
+	return { container, image, layer, run }
 }
 
 type Setup = { rotate?: 0 | 90 | 180 | 270; highlights?: PdfViewerHighlight[] }
@@ -104,7 +110,7 @@ describe('pdf viewer text layer (real browser)', () => {
 	})
 
 	it('selects the text under a drag, and holds it over the space between the runs', async () => {
-		const { layer, run } = await setup()
+		const { container, layer, run } = await setup()
 
 		run('Linehaul segment 1, lane 0 to 0').id = 'from'
 
@@ -127,13 +133,50 @@ describe('pdf viewer text layer (real browser)', () => {
 
 		expect(selected()).not.toContain('INVOICE')
 
+		// So is the space beside the page.
+		await userEvent.hover(getSlot(container, 'pdf-viewer-viewport'), {
+			force: true,
+			position: { x: 3, y: 200 },
+		})
+
+		expect(selected()).toContain('Linehaul segment 2, lane 31 to 17')
+
+		expect(selected()).not.toContain('INVOICE')
+
 		await commands.releasePointer()
 
 		expect(selected()).toContain('Linehaul segment 2, lane 31 to 17')
+
+		expect(bySlot(container, 'pdf-viewer-text-backstop')).toBeNull()
+	})
+
+	it('selects the text under a region that a drag crosses', async () => {
+		const { run } = await setup({ highlights })
+
+		run('Linehaul segment 1, lane 0 to 0').id = 'from'
+
+		await press('#from', { x: 0.01, y: 0.5 })
+
+		await userEvent.hover(run('Linehaul segment 2, lane 31 to 17'))
+
+		await userEvent.hover(run('Linehaul segment 4, lane 93 to 51'), { force: true })
+
+		await waitFor(() => expect(selected()).toContain('Linehaul segment 3, lane 62 to 34'))
+
+		expect(selected()).not.toContain('Linehaul segment 5')
+
+		await commands.releasePointer()
+
+		// The region takes a press again.
+		const region = screen.getByRole('button', { name: 'Fourth line' })
+
+		await userEvent.click(region)
+
+		expect(region).toHaveAttribute('aria-current', 'true')
 	})
 
 	it('keeps the selected region when a drag selects text', async () => {
-		const { run } = await setup({ highlights })
+		const { layer, run } = await setup({ highlights })
 
 		const region = await screen.findByRole('button', { name: 'Line number' })
 
@@ -152,10 +195,18 @@ describe('pdf viewer text layer (real browser)', () => {
 
 		expect(region).toHaveAttribute('aria-current', 'true')
 
-		// A press with no drag clears the text, and then the region.
+		// A press with no drag clears the text, and then the region. It also does so between runs.
 		await userEvent.click(run('Total due on receipt'))
 
 		expect(selected()).toBe('')
+
+		expect(region).not.toHaveAttribute('aria-current')
+
+		await userEvent.click(region)
+
+		const { width, height } = layer.getBoundingClientRect()
+
+		await userEvent.click(layer, { position: { x: width / 2, y: height * 0.98 } })
 
 		expect(region).not.toHaveAttribute('aria-current')
 	})

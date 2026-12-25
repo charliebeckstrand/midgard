@@ -11,7 +11,7 @@ import { budget } from '../helpers/wall-clock'
  */
 it.each([
 	{ magnifier: true, select: 'none' },
-	{ magnifier: false, select: 'auto' },
+	{ magnifier: false, select: 'text' },
 ])('gives the text of the page user-select $select', async ({ magnifier, select }) => {
 	const { container } = renderUI(
 		<div style={{ width: '360px', height: '600px' }}>

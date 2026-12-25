@@ -402,6 +402,9 @@ export const k = defineKata({
 				'p-4',
 				// A tab stop while the page overflows. The scroll clips, so the ring is inset.
 				focus.inset,
+				// The space around a page with text takes no selection, so a drag that leaves the
+				// page holds its end.
+				'has-[[data-slot=pdf-viewer-text-layer]]:select-none',
 			],
 			/**
 			 * Reserved gutter, only where a vertical scrollbar can come and go. Under
@@ -518,7 +521,7 @@ export const k = defineKata({
 						text: {
 							base: [
 								centered,
-								'overflow-clip leading-none tracking-normal text-transparent forced-color-adjust-none',
+								'peer overflow-clip leading-none tracking-normal text-transparent forced-color-adjust-none',
 								'[text-size-adjust:none]',
 								'selection:bg-blue-600/25 selection:text-transparent',
 								'[&_:is(span,br)]:absolute [&_:is(span,br)]:z-1',
@@ -526,6 +529,8 @@ export const k = defineKata({
 								'[&_:is(span,br)]:[transform-origin:0_0]',
 								'[&_:is(span,br)]:text-[length:calc(var(--font-height)*var(--pdf-point)*var(--min-font-size))]',
 								'[&_:is(span,br)]:[transform:rotate(var(--rotate,0deg))_scaleX(var(--scale-x,1))_scale(calc(1/var(--min-font-size)))]',
+								// A line end has no ink, so it takes no wash.
+								'[&_br]:selection:bg-transparent',
 								// The backstop of a selection (see steadySelection), under the runs.
 								'[&_[data-slot=pdf-viewer-text-backstop]]:absolute [&_[data-slot=pdf-viewer-text-backstop]]:inset-0',
 							],
@@ -533,21 +538,28 @@ export const k = defineKata({
 							 * Whether the loupe is on. A hold on touch then opens the lens, so it must not
 							 * also start a selection.
 							 */
-							loupe: { true: 'pointer-coarse:select-none', false: '' },
+							loupe: { true: 'select-text pointer-coarse:select-none', false: 'select-text' },
 						},
 						// Region overlay. The layer is the page image's twin (same box, same
 						// transform), so a region positioned in percentages of it lands on the same
 						// ink at every zoom and rotation, with no per-region math.
 						highlights: {
-							// Only a region takes the pointer. The layer lets it through to the text of the
-							// page.
-							base: [centered, 'pointer-events-none'],
+							base: [centered],
 							/**
 							 * The layer without `onActiveHighlightIdChange` is not `interactive`. Its regions are
 							 * decoration inside an `aria-hidden` layer, so there is nothing to press. Every region
 							 * still has its required `label`.
 							 */
-							interactive: { true: '*:pointer-events-auto', false: '' },
+							interactive: {
+								true: [
+									// Over the text of a page, only a region takes the pointer. A drag that
+									// selects text goes through the regions too.
+									'peer-data-[slot=pdf-viewer-text-layer]:pointer-events-none',
+									'*:pointer-events-auto',
+									'peer-has-[[data-slot=pdf-viewer-text-backstop]]:*:pointer-events-none',
+								],
+								false: 'pointer-events-none',
+							},
 							slots: {
 								/**
 								 * The name drawn over the selected region.
