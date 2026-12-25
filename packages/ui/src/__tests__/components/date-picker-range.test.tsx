@@ -176,12 +176,25 @@ describe('DatePicker range input', () => {
 		expect(end()).toHaveFocus()
 	})
 
-	it('shows no error while the calendar is open with one date', async () => {
+	it.each([
+		['a click', (user: ReturnType<typeof setupUser>) => openCalendar(user)],
+		[
+			'Enter on the button',
+			(user) =>
+				user
+					.tab()
+					.then(() => user.tab())
+					.then(() => user.keyboard('{Enter}')),
+		],
+		['ArrowDown', (user) => user.keyboard('{ArrowDown}')],
+	])('shows no error while %s opens the calendar with one date', async (_name, open) => {
 		const { user } = renderInputs()
 
 		await user.type(start(), '12282026')
 
-		await openCalendar(user)
+		await open(user)
+
+		expect(screen.getByRole('dialog')).toBeInTheDocument()
 
 		expect(screen.queryByText('Enter a valid date (MM/DD/YYYY).')).not.toBeInTheDocument()
 	})

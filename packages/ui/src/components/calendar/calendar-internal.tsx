@@ -61,7 +61,7 @@ export type CalendarInternalHandle = CalendarHandle & {
 	 */
 	footerKeyDown: (event: KeyboardEvent) => void
 	/**
-	 * The day where the focus enters the day grid of the shown month, as local
+	 * The day where the focus enters the days of the shown months, as local
 	 * midnight. It is the day that holds the Tab stop of the grid: the selected
 	 * day when it is between `min` and `max`, else today when it is between them
 	 * and in the month, else the first day between them. A day that
@@ -69,9 +69,9 @@ export type CalendarInternalHandle = CalendarHandle & {
 	 * as {@link CalendarRange} does, the selected day is the earliest of them in
 	 * the month. A parent that moves its own highlight into the grid reads it,
 	 * because the month buttons, the month picker, and the Page keys can move
-	 * the shown month away from the value.
+	 * the shown months away from the value.
 	 *
-	 * @returns The day, or `null` when the shown month holds no day between `min` and `max`, or when the calendar is disabled.
+	 * @returns The day, or `null` when the shown months hold no day between `min` and `max`, or when the calendar is disabled.
 	 */
 	getEntryDate: () => Date | null
 }

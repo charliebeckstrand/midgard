@@ -7,6 +7,7 @@ import { cn } from '../../core/cn'
 import { joinAriaIds } from '../../hooks/use-aria-ids'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/date-picker'
+import { isComposing } from '../../utilities/is-composing'
 import { Control } from '../control'
 import { useControl } from '../control/context'
 import { useControlTarget } from '../control/use-control-target'
@@ -102,9 +103,12 @@ export function DatePickerRangeInputs({
 							state.onReferenceBlur(event)
 						},
 						onInput: draft.reopen,
-						// After the handler of the DateInput, whose Enter commits its text.
+						// After the handler of the DateInput, whose Enter commits its text. An
+						// Enter on the calendar button opens the calendar.
 						onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-							if (event.key === 'Enter') draft.close()
+							const typing = event.target instanceof HTMLInputElement && !isComposing(event)
+
+							if (typing && event.key === 'Enter') draft.close()
 						},
 					})}
 				>

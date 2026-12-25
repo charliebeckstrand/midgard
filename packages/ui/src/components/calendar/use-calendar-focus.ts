@@ -87,7 +87,7 @@ export const NAVIGATION_KEYS = new Set([
  * @internal
  */
 type CalendarDayGrid = {
-	/** The days of the shown month, in order. The grid holds one button for each day. */
+	/** The days of each shown month, in order. The grid holds one button for each day. */
 	days: Date[]
 	min?: Date
 	max?: Date
@@ -373,7 +373,7 @@ const STEERED_HANDLERS = Object.freeze({
  * header. No arrow moves the focus from the grid to the footer.
  *
  * With `dayGrid`, the arrows move by date and never leave the grid. An arrow
- * that leaves the month steps the month, and so do the Page keys. That
+ * that leaves the shown months steps the view, and so does a Page key. That
  * includes ArrowUp on the top row and ArrowDown on the bottom row. The target
  * day is held between `min` and `max`, and the focus stays when the held day is
  * the focused day. Tab and Shift+Tab reach the header and the footer.
