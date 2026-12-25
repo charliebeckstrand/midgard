@@ -181,32 +181,28 @@ function quantileAt(sorted: number[], p: number): number {
 	return a + (b - a) * frac
 }
 
+/** The finite members of `values`, ascending. @internal */
+function sortedFinite(values: number[]): number[] {
+	return values.filter(Number.isFinite).sort((a, b) => a - b)
+}
+
 /**
- * The interior cut points, at most `count - 1`, splitting `values` into `count`
- * equal-count (quantile) buckets: the value at each `i / count` quantile of the
- * sorted finite values. Empty when there is nothing to split (no finite values,
- * a flat domain, or `count < 2`), so the caller paints a single bin.
+ * The interior cut points, at most `count - 1`, splitting `sorted`, an
+ * ascending array of finite values, into `count` equal-count (quantile)
+ * buckets: the value at each `i / count` quantile. Empty when there is nothing
+ * to split (no values, a flat domain, or `count < 2`), so the caller paints a
+ * single bin.
  *
  * The edges ascend, and each bucket holds a value. A value that many entries
  * share can fill more than one bucket, and its edges then repeat. Such a value
  * keeps one bucket: the repeated edge moves up to the next greater value, so
  * that value starts the next bucket. An edge that then does not pass the edge
  * before it drops, as does an edge that leaves no value in the bucket below it.
- * `values` then has fewer than `count` buckets.
+ * `sorted` then has fewer than `count` buckets.
  *
  * @internal
  */
-export function quantileThresholds(values: number[], count: number): number[] {
-	return sortedThresholds(sortedFinite(values), count)
-}
-
-/** The finite members of `values`, ascending. @internal */
-function sortedFinite(values: number[]): number[] {
-	return values.filter(Number.isFinite).sort((a, b) => a - b)
-}
-
-/** {@link quantileThresholds} over an already-sorted ascending finite array. @internal */
-function sortedThresholds(sorted: number[], count: number): number[] {
+function quantileThresholds(sorted: number[], count: number): number[] {
 	const first = sorted[0]
 
 	const last = sorted.at(-1)
@@ -296,7 +292,7 @@ export function resolveQuantileBins(
 
 	const max = sorted.at(-1) as number
 
-	const thresholds = sortedThresholds(sorted, Math.max(1, bins ?? colorRange.length))
+	const thresholds = quantileThresholds(sorted, Math.max(1, bins ?? colorRange.length))
 
 	// The painted buckets are the edges the data actually produced: `min`, each
 	// threshold, `max`. A flat domain (no thresholds) is one bin, otherwise at

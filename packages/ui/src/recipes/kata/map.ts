@@ -506,7 +506,11 @@ export const k = {
 				'motion-safe:dark:in-data-entry:starting:fill-zinc-800',
 			],
 		},
-		/** The fade of the wash of a geofence, after its boundary draws: `GEOFENCE_WASH`. */
+		/**
+		 * The fade of the wash of a geofence, held until its boundary has drawn, so
+		 * the shape reads before the color. It takes the tempo of the region fade,
+		 * because the wash is the same kind of fill-in.
+		 */
 		geofence: {
 			wash: [
 				'motion-safe:in-data-entry:[transition:opacity_400ms_cubic-bezier(0,0,0.58,1)_700ms]',

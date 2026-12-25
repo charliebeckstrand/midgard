@@ -47,7 +47,7 @@ export function ColorSwatches({ swatches }: ColorSwatchesProps) {
 			keyByOccurrence(swatches).map(({ key, value }) => {
 				const parsed = hexToHsva(value)
 
-				// The hex of the parse, for the match below (`sameHex`).
+				// The hex of the parse, for the match below.
 				return { key, swatch: value, parsed, hex: parsed && hsvaToHex(parsed, true) }
 			}),
 		[swatches],
@@ -69,8 +69,9 @@ export function ColorSwatches({ swatches }: ColorSwatchesProps) {
 	useDevWarning(nonHexWarning !== '', nonHexWarning)
 
 	// One radio of a group can be checked, so a repeated color checks its first chip only.
-	// Two colors match when their hexes match (`sameHex`), so the current color
-	// converts one time for each render.
+	// Two colors match when their hexes match, alpha included, so a hue or a
+	// saturation that does not show has no effect. The current color converts one
+	// time for each render.
 	const currentHex = hsvaToHex(hsva, true)
 
 	const checkedKey = parsedSwatches.find(({ hex }) => hex === currentHex)?.key
