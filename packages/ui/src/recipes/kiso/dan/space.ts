@@ -167,12 +167,13 @@ export const space = {
 		 */
 		flush: 'density-mb-[-2,-3,-4,-5,-6]',
 		/**
-		 * The slot gap of a panel (`gap.scale.lg`) above a child that follows a
-		 * sibling. A list in the body takes it to keep the rhythm of the panel
-		 * slots, such as the groups of a command palette below its search input.
-		 * The ramp is the gap, for the reason that `flush` gives.
+		 * The top margin that takes the change of the slot gap (`gap.scale.lg`) by
+		 * density away from the first child of a slot. A list whose rows have one
+		 * size at each density takes it, such as the groups of a command palette.
+		 * Its first child then stays at the `md` gap below the slot before it. Each
+		 * step is the `md` gap less the gap of the step.
 		 */
-		above: 'not-first:density-mt-[2,3,4,5,6]',
+		level: 'first:density-mt-[2,1,0,-1,-2]',
 		/**
 		 * The inset above the first slot, on the panel or on the slot. It is the one
 		 * space above the heading of each panel: a dialog, a drawer, a sheet, and the

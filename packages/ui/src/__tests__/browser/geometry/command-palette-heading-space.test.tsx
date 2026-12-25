@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
 import {
 	CommandPalette,
 	CommandPaletteDescription,
@@ -8,16 +9,23 @@ import {
 	CommandPaletteLabel,
 	CommandPaletteText,
 } from '../../../components/command-palette'
+import { DensityProvider, densityLevels } from '../../../providers/density'
 import { allBySlot, getSlot, noop, present, renderUI } from '../../helpers'
 
 /**
- * Command palette heading space (real layout). Each group heading must have the
- * same space above it. The first heading sits below the search input, across
- * the `gap-4` of the panel. A later heading sits below the last row of the
- * group before it. jsdom lays nothing out, so only a real browser can compare
- * the two.
+ * Command palette heading space (real layout). The text of each group heading
+ * must have the same space above it as below it. The first heading sits below
+ * the search input, across the slot gap of the panel. A later heading sits below
+ * the last row of the group before it. The slot gap follows the density, and the
+ * padding of a row follows the width of the page. jsdom lays nothing out, so only a real
+ * browser can compare the spaces.
  */
-describe('Command palette heading space (real browser)', () => {
+describe.each([
+	['a phone', 390],
+	['a wide page', 1024],
+])('Command palette heading space on %s (real browser)', (_name, width) => {
+	beforeAll(() => page.viewport(width, 844))
+
 	function row(label: string, description: string) {
 		return (
 			<CommandPaletteItem>
@@ -29,43 +37,54 @@ describe('Command palette heading space (real browser)', () => {
 		)
 	}
 
-	it('puts the same space above each group heading', () => {
-		renderUI(
-			<CommandPalette open onOpenChange={noop}>
-				<CommandPaletteGroup>
-					<CommandPaletteHeading>Places</CommandPaletteHeading>
-					{row("Stella's Ice Cream", 'Sherwood, Oregon')}
-				</CommandPaletteGroup>
-				<CommandPaletteGroup>
-					<CommandPaletteHeading>Go to</CommandPaletteHeading>
-					{row('Taiwan', 'Country')}
-					{row('Texas', 'US state')}
-				</CommandPaletteGroup>
-			</CommandPalette>,
-		)
+	const contentTop = (el: Element) =>
+		el.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(el).paddingTop)
 
-		const input = getSlot(document.body, 'command-palette-input')
+	const contentBottom = (el: Element) =>
+		el.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(el).paddingBottom)
 
-		const titles = allBySlot(document.body, 'command-palette-heading')
+	it.each(densityLevels)(
+		'puts the same space above and below the text of each group heading at $value density',
+		({ value }) => {
+			renderUI(
+				<DensityProvider density={value}>
+					<CommandPalette open onOpenChange={noop}>
+						<CommandPaletteGroup>
+							<CommandPaletteHeading>Places</CommandPaletteHeading>
+							{row("Stella's Ice Cream", 'Sherwood, Oregon')}
+						</CommandPaletteGroup>
+						<CommandPaletteGroup>
+							<CommandPaletteHeading>Go to</CommandPaletteHeading>
+							{row('Taiwan', 'Country')}
+							{row('Texas', 'US state')}
+						</CommandPaletteGroup>
+					</CommandPalette>
+				</DensityProvider>,
+			)
 
-		expect(titles).toHaveLength(2)
+			const input = getSlot(document.body, 'command-palette-input')
 
-		const first = present(titles[0], 'the first heading')
+			const titles = allBySlot(document.body, 'command-palette-heading')
 
-		const second = present(titles[1], 'the second heading')
+			expect(titles).toHaveLength(2)
 
-		const lastRowOfFirstGroup = present(
-			first.parentElement?.lastElementChild,
-			'the last row of the first group',
-		)
+			const first = present(titles[0], 'the first heading')
 
-		const above = (element: Element, previous: Element) =>
-			element.getBoundingClientRect().top - previous.getBoundingClientRect().bottom
+			const second = present(titles[1], 'the second heading')
 
-		const spaceAboveFirst = above(first, input)
+			const rows = allBySlot(document.body, 'command-palette-item')
 
-		expect(spaceAboveFirst).toBeGreaterThan(0)
+			const inputBottom = input.getBoundingClientRect().bottom
 
-		expect(above(second, lastRowOfFirstGroup)).toBe(spaceAboveFirst)
-	})
+			const space = contentTop(first) - inputBottom
+
+			expect(space).toBeGreaterThan(0)
+
+			expect(contentTop(present(rows[0], 'the first row')) - contentBottom(first)).toBe(space)
+
+			expect(contentTop(second) - contentBottom(present(rows[0], 'the first row'))).toBe(space)
+
+			expect(contentTop(present(rows[1], 'the second row')) - contentBottom(second)).toBe(space)
+		},
+	)
 })

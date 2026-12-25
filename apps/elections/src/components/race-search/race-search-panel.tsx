@@ -21,6 +21,7 @@ import type { RaceEntry } from '../../utilities/results'
 import { useElectionRaces } from '../election-drawer/context'
 import { HeadToHead } from '../race-card'
 import { CallDot } from '../race-summary'
+import { StateIcon } from '../state-icon'
 import { useRaceSearch } from './context'
 
 /**
@@ -69,9 +70,12 @@ function RowResult({ race }: { race: RaceEntry }) {
 }
 
 /**
- * The content of a row: the color of the winner or the leader of a race, the
- * name, the description, and the result of a race. A race with neither, such as
- * a race with no votes, shows no color and keeps its space, so the names align.
+ * The content of a row: the shape of a state or the color of the winner or the
+ * leader of a race, the name, the description, and the result of a race. A race
+ * with neither, such as a race with no votes, shows no color and keeps its space.
+ * The color takes the width of the shape, so the names of the states and the
+ * races align. The palette fixes the size of an icon at each density, so the
+ * size of the color is fixed too.
  */
 function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
 	const candidates = row.race?.candidates ?? []
@@ -80,8 +84,14 @@ function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
 
 	return (
 		<>
+			{row.state === null ? null : <StateIcon state={row.state} />}
+
 			{row.race === null ? null : (
-				<Swatch color={slot ?? 'zinc'} className={slot === undefined ? 'invisible mx-1' : 'mx-1'} />
+				<Swatch
+					size="md"
+					color={slot ?? 'zinc'}
+					className={slot === undefined ? 'invisible mx-1.25' : 'mx-1.25'}
+				/>
 			)}
 
 			<CommandPaletteText>

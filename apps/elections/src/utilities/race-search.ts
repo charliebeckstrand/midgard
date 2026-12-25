@@ -36,6 +36,8 @@ export type SearchRow = {
 	 * each other candidate that the query finds (`raceDescription`).
 	 */
 	description: string
+	/** The state of a row that is a state, or `null` for a race or an election. */
+	state: UsState | null
 	/** The race of the row, or `null` for a state or an election. */
 	race: RaceEntry | null
 	step: DrawerStep
@@ -137,6 +139,7 @@ export function searchGroups(races: readonly OfficeRaces[], query: string): Sear
 		key: `state:${state.key}`,
 		label: state.name,
 		description: offices.join(', '),
+		state,
 		race: null,
 		step: { region: state, office: null, district: null, view: 'overview', county: null },
 	}))
@@ -155,6 +158,7 @@ export function searchGroups(races: readonly OfficeRaces[], query: string): Sear
 			key: entryKey(entry),
 			label: entryName(entry),
 			description: raceDescription(entry, query),
+			state: null,
 			race: entry,
 			step: entryStep(entry),
 		}))
@@ -201,6 +205,7 @@ export function electionsSearchGroups(
 			key: `election:${electionPath(election)}`,
 			label: electionName(election),
 			description: election.countryName,
+			state: null,
 			race: null,
 			href: electionPath(election),
 		}))

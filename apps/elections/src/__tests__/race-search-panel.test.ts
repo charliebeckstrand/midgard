@@ -45,8 +45,8 @@ const runnerUp = {
 	winner: false,
 }
 
-/** The row of the race of Georgia, with the given result. */
-const raceRow = (result: Partial<RaceEntry>) => {
+/** Opens the search of every election on a query that matches Georgia and its race, with the given result. */
+const renderPanel = (result: Partial<RaceEntry>, query: string) => {
 	const entry: RaceEntry = { ...georgia, candidates: [leader, runnerUp], called: true, ...result }
 
 	render(
@@ -56,15 +56,42 @@ const raceRow = (result: Partial<RaceEntry>) => {
 			],
 			open: true,
 			onOpenChange: vi.fn(),
-			query: 'georgia senate',
+			query,
 			onQueryChange: vi.fn(),
 		}),
 	)
+}
+
+/** The row of the race of Georgia, with the given result. */
+const raceRow = (result: Partial<RaceEntry>) => {
+	renderPanel(result, 'georgia senate')
 
 	return screen.getByRole('option', { name: /Georgia/ })
 }
 
+describe('the row of a state in the search', () => {
+	it('starts with the shape of the state, and the row of a race does not', () => {
+		renderPanel({}, 'georgia')
+
+		const [state, race] = screen.getAllByRole('option', { name: /Georgia/ })
+
+		expect(state?.firstElementChild?.matches('svg[data-slot="icon"]')).toBe(true)
+
+		expect(race?.querySelector('[data-slot="icon"]')).toBeNull()
+	})
+})
+
 describe('the row of a race in the search', () => {
+	// The icon of a state row is 20 px wide at each density. The swatch is 10 px
+	// wide at `md`, so 5 px on each side aligns the names of the states and the races.
+	it('gives the color of the race the width of the shape of a state', () => {
+		const swatch = raceRow({}).querySelector('[data-slot="swatch"]')
+
+		expect(swatch?.classList).toContain('mx-1.25')
+
+		expect(swatch?.getAttribute('data-density')).toBe('md')
+	})
+
 	it('shows the lead and the head-to-head bar of a called race, with no dot', () => {
 		const row = raceRow({})
 
