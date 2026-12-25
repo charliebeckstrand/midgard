@@ -1871,6 +1871,10 @@
 		"defaultMessage": "No pages to display",
 		"description": "The text of a PDF viewer that has no pages."
 	},
+	"ui.pdfViewer.noText": {
+		"defaultMessage": "No text to search",
+		"description": "Shown when a PDF holds no text, such as a scan, so a search can find nothing."
+	},
 	"ui.pdfViewer.noThumbnails": {
 		"defaultMessage": "No pages",
 		"description": "The text of the panel of the small images of the pages of a PDF that did not load."
@@ -1942,6 +1946,10 @@
 	"ui.pdfViewer.searchQuery": {
 		"defaultMessage": "Search the document",
 		"description": "The name of the field where the reader types the text to find in a PDF."
+	},
+	"ui.pdfViewer.searching": {
+		"defaultMessage": "Searching…",
+		"description": "Shown while a search reads the text of a PDF."
 	},
 	"ui.pdfViewer.showMagnifier": {
 		"defaultMessage": "Show magnifier",

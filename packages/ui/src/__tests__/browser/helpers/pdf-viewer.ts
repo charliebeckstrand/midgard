@@ -99,8 +99,9 @@ type SearchParts = {
  * Opens the search panel of a viewer and types `query` into its field.
  *
  * @remarks
- * The viewer must have the text of its pages (`data`), so that the search is offered. The
- * helper waits until the position shows text, which can also say that nothing matches.
+ * The viewer must have a `src` or the text of its pages (`data`), so that the search is
+ * offered. The helper waits until the search has read each page and the position shows text,
+ * which can also say that nothing matches.
  *
  * @param container - The element that holds the viewer.
  * @param query - The text to type.
@@ -130,6 +131,8 @@ export const openSearch = vi.defineHelper(
 			const found = present(bySlot(container, 'pdf-viewer-search-status'), 'the position')
 
 			expect(found.textContent).not.toBe('')
+
+			expect(found.textContent).not.toBe('Searching…')
 
 			return found
 		})

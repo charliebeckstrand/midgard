@@ -23,7 +23,7 @@ import { PdfViewerZoomControls } from './pdf-viewer-zoom-controls'
  * the thumbnail control toggles the sidebar. Below the desktop breakpoint, it
  * opens the thumbnails in a Sheet. The highlight visibility toggle appears when
  * there are regions, the magnifier control when the consumer asked for a
- * loupe, and the search control when the consumer gave OCR `data`.
+ * loupe, and the search control when there is text to search.
  *
  * Reads everything from {@link PdfViewerContext}. The bar shows while the document opens, after
  * it opens with a page, and after a load that failed, so a failure keeps the layout of the

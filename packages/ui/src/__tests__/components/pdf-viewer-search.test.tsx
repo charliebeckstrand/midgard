@@ -1,8 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { PdfViewerPage, PdfViewerProps, PdfViewerTextItem } from '../../components/pdf-viewer'
 import { PdfViewer } from '../../components/pdf-viewer'
+import type { PdfPageText } from '../../components/pdf-viewer/pdf-viewer-document-cache'
+import {
+	ensureDocumentLoad,
+	resetDocumentCache,
+} from '../../components/pdf-viewer/pdf-viewer-document-cache'
 import { BREAKPOINT_WIDTHS } from '../../utilities/responsive'
-import { bySlot, renderUI, screen, setupUser, stubMatchMedia, waitFor } from '../helpers'
+import { bySlot, deferred, renderUI, screen, setupUser, stubMatchMedia, waitFor } from '../helpers'
 
 beforeEach(() => {
 	stubMatchMedia((query) => query === `(min-width: ${BREAKPOINT_WIDTHS.lg})`)
@@ -51,6 +56,7 @@ describe('PdfViewer search', () => {
 
 	it.for([
 		{ name: 'without data', props: { data: undefined } },
+		{ name: 'for a src that pages replace', props: { data: undefined, src: '/a.pdf' } },
 		{ name: 'with search false', props: { search: false } },
 	] satisfies { name: string; props: Partial<PdfViewerProps> }[])(
 		'offers no search $name',
@@ -140,6 +146,32 @@ describe('PdfViewer search', () => {
 			'aria-disabled',
 			'true',
 		)
+	})
+
+	it('says that it searches, and then that a document has no text', async () => {
+		const read = deferred<PdfPageText>()
+
+		onTestFinished(() => resetDocumentCache())
+
+		ensureDocumentLoad('/scan.pdf', async (report) => {
+			report.open([{ id: 1, src: 'page.png', width: 850, height: 1100 }])
+
+			report.read(() => read.promise)
+		})
+
+		renderSearch({ pages: undefined, src: '/scan.pdf', data: undefined })
+
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Search' })).toBeEnabled())
+
+		const { user, field } = await openSearch()
+
+		await user.type(field, 'total')
+
+		expect(screen.getByText('Searching…')).toBeInTheDocument()
+
+		read.resolve({ text: '', draw: async () => document.createElement('div') })
+
+		expect(await screen.findByText('No text to search')).toBeInTheDocument()
 	})
 
 	it('keeps the page with navigate false', async () => {

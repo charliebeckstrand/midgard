@@ -87,7 +87,10 @@ const data: PdfViewerTextItem[] = [
 ]
 
 function search(query: string, items: readonly PdfViewerTextItem[] = data) {
-	return matchText(indexText(items), query)
+	return matchText(indexText(items), query).map((match) => ({
+		page: match.page,
+		items: match.items,
+	}))
 }
 
 function renderSearch(props: Partial<PdfViewerSearchInput> = {}) {
