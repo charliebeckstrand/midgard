@@ -9,7 +9,6 @@ import { composeEventHandlers } from '../../../core/compose-event-handlers'
 import { focusFromInput } from '../../../primitives/focus/focus-from-input'
 import { cloneTriggerWithAction } from '../../../primitives/trigger/trigger-element'
 import type { ButtonVariants } from '../../../recipes/kata/button'
-import { k } from '../../../recipes/kata/form-filters'
 import { getTabbableElements } from '../../../utilities/tabbable'
 import { useFormFilters } from './context'
 
@@ -58,10 +57,10 @@ export type FormFiltersClearProps = Omit<ComponentProps<'button'>, 'color' | 'ch
  * @remarks
  * The trigger shows only while there is something to clear: a field holds a
  * value that the bar's default does not. A Clear over an unfiltered bar offers
- * to undo nothing. It takes no space until it appears, so the fields fill
- * the line of the bar while there is nothing to clear.
+ * to undo nothing. It renders nothing until then, so the fields fill the line
+ * of the bar while there is nothing to clear.
  *
- * A clear hides the trigger. When the trigger has the focus, the focus moves,
+ * A clear removes the trigger. When the trigger has the focus, the focus moves,
  * so it does not go to the `<body>`. After a clear from the keyboard, the focus
  * moves to the first control of the bar. After a pointer press, the focus moves
  * to the bar itself, so a tap does not open the keyboard of a phone.
@@ -78,18 +77,19 @@ export function FormFiltersClear({
 }: FormFiltersClearProps) {
 	const { clear, clearable } = useFormFilters()
 
-	const classes = cn(k({ idle: !clearable }).clear, className)
+	if (!clearable) return null
 
 	const handleClear = (event: MouseEvent) => {
 		const trigger = event.currentTarget
 
 		const focused = trigger.contains(document.activeElement)
 
+		// Read before the clear, which can remove the trigger at once.
+		const bar = trigger.closest<HTMLElement>('[data-slot="form-filters"]')
+
 		clear()
 
 		if (!focused) return
-
-		const bar = trigger.closest<HTMLElement>('[data-slot="form-filters"]')
 
 		// A click from the keyboard has no press count. A pointer press moves the
 		// focus to the bar, which opens no keyboard.
@@ -115,7 +115,7 @@ export function FormFiltersClear({
 		return cloneTriggerWithAction(
 			children,
 			handleClear,
-			classes ? { className: cn(children.props.className, classes) } : undefined,
+			className ? { className: cn(children.props.className, className) } : undefined,
 		)
 	}
 
@@ -127,7 +127,7 @@ export function FormFiltersClear({
 			color={color}
 			data-slot="form-filters-clear"
 			onClick={composeEventHandlers(onClick, handleClear, alwaysClear)}
-			className={classes}
+			className={className}
 		>
 			{children}
 		</Button>

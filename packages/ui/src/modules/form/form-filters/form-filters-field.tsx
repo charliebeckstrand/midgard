@@ -5,7 +5,7 @@ import { Children, cloneElement, isValidElement } from 'react'
 import type { FieldProps } from '../../../components/fieldset'
 import { Description, Field, Label, Message } from '../../../components/fieldset'
 import { cn } from '../../../core/cn'
-import { useFormFiltersAxis } from './context'
+import { useFormFiltersRegions } from './context'
 
 /** Fieldset decoration types passed through untouched rather than given the slot name. @internal */
 const DECORATION_TYPES = new Set<ElementType>([Label, Description, Message])
@@ -52,7 +52,7 @@ export type FormFiltersFieldProps = Omit<FieldProps, 'children'> & {
  * ```
  */
 export function FormFiltersField({ name, children, className, ...props }: FormFiltersFieldProps) {
-	const { width } = useFormFiltersAxis()
+	const { width } = useFormFiltersRegions()
 
 	// The first non-decoration child is the control. An object, not a `let`:
 	// the React Compiler rejects a reassignment inside a callback.

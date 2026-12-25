@@ -2,8 +2,7 @@
 
 import { createContext } from '../../../core/create-context'
 import type { ScrollRegionOptions } from '../../../hooks/use-scroll-region'
-import type { ResponsiveAlign, ResponsiveDirection } from '../../../structure/flex/variants'
-import { formFiltersAxis } from '../engine/form-filters-axis'
+import type { FormFiltersAxis } from '../engine/form-filters-axis'
 import type { FormFiltersLayout } from '../engine/types'
 
 /**
@@ -36,36 +35,27 @@ export const FormFiltersContext = formFilters[0]
  */
 export const useFormFilters = formFilters[1]
 
-/**
- * The accessible name of the enclosing {@link FormFilters} bar: its
- * `aria-label` as `label`, or its `aria-labelledby` as `labelledBy`. A `rail`
- * row takes this name while it scrolls, as a named region.
- *
- * @remarks
- * The name has a context of its own, so a new name renders only the row again,
- * and not each consumer of {@link useFormFilters}.
- *
- * @internal
- */
-export const [FormFiltersNameContext, useFormFiltersName] =
-	createContext<ScrollRegionOptions>('FormFiltersName')
+/** The axis that the regions of a bar share, and the name of the bar. @internal */
+export type FormFiltersRegionsContextValue = FormFiltersAxis & {
+	/**
+	 * The accessible name of the bar: its `aria-label` as `label`, or its
+	 * `aria-labelledby` as `labelledBy`. A `rail` row takes this name while it
+	 * scrolls, as a named region.
+	 */
+	name: ScrollRegionOptions
+}
 
 /**
- * The flex axis the bar's regions share, read from the layout.
+ * What {@link FormFiltersBar}, {@link FormFiltersRow}, and
+ * {@link FormFiltersField} read from the enclosing {@link FormFilters}. They
+ * lay out on one axis, so they read it from one place. A bar whose regions
+ * disagree cross-aligns.
  *
  * @remarks
- * {@link FormFiltersBar} and {@link FormFiltersRow} lay out on one axis, so
- * they read it from one place. A bar whose regions disagree cross-aligns.
+ * It is apart from {@link FormFiltersContext}, which changes with each filter
+ * value, so a keystroke in one field does not render each region and field.
  *
- * @returns The `rail` flag, the `direction` and `align` a `Flex` takes, and
- * the width class of each field.
  * @internal
  */
-export function useFormFiltersAxis(): {
-	rail: boolean
-	direction: ResponsiveDirection
-	align: ResponsiveAlign
-	width: string
-} {
-	return formFiltersAxis(useFormFilters().layout)
-}
+export const [FormFiltersRegionsContext, useFormFiltersRegions] =
+	createContext<FormFiltersRegionsContextValue>('FormFiltersRegions', { within: 'FormFilters' })

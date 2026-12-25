@@ -24,11 +24,7 @@ function readText(key: string): string | null {
 function readDraft(key: string): Record<string, unknown> | null {
 	const text = readText(key)
 
-	try {
-		return text === null ? null : decodeDraft(text)
-	} catch {
-		return null
-	}
+	return text === null ? null : decodeDraft(text)
 }
 
 function writeDraft(key: string, text: string | null) {

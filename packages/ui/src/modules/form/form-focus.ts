@@ -12,11 +12,11 @@ function byDocumentOrder(a: Element, b: Element): number {
 }
 
 /**
- * Moves the focus to the control with the id `id` in `doc`, and tells whether
- * the focus moved into it.
+ * Moves the focus to the control `target`, and tells whether the focus moved
+ * into it.
  *
  * @remarks Some controls put the id of their field on a wrapper, such as the
- * row of a `Rating` or a `RadioGroup`. When the element with the id does not
+ * row of a `Rating` or a `RadioGroup`. When that element does not
  * take the focus, the first element in it that is in the tab order takes it.
  * In a set of radios, that is the checked radio, as for Tab.
  *
@@ -25,10 +25,8 @@ function byDocumentOrder(a: Element, b: Element): number {
  * call moves to a different element also counts as focus in the control.
  * @internal
  */
-function focusControl(doc: Document, id: string): boolean {
-	const target = doc.getElementById(id)
-
-	if (!target) return false
+function focusControl(target: HTMLElement): boolean {
+	const doc = target.ownerDocument
 
 	const previous = doc.activeElement
 
@@ -69,5 +67,5 @@ export function focusFirstControl(
 
 	targets.sort(byDocumentOrder)
 
-	for (const target of targets) if (focusControl(doc, target.id)) return
+	for (const target of targets) if (focusControl(target)) return
 }

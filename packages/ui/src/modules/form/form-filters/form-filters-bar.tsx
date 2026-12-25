@@ -2,7 +2,7 @@
 
 import type { ComponentProps } from 'react'
 import { Flex } from '../../../structure/flex'
-import { useFormFiltersAxis } from './context'
+import { useFormFiltersRegions } from './context'
 
 /** Props for {@link FormFiltersBar}: the row-and-actions line of a filter bar. The `<div>` of the line takes the rest. */
 export type FormFiltersBarProps = ComponentProps<'div'>
@@ -17,7 +17,7 @@ export type FormFiltersBarProps = ComponentProps<'div'>
  * at every width. A `stack` drops to a column on a narrow screen.
  */
 export function FormFiltersBar({ children, className, ...props }: FormFiltersBarProps) {
-	const { direction, align } = useFormFiltersAxis()
+	const { direction, align } = useFormFiltersRegions()
 
 	return (
 		<Flex

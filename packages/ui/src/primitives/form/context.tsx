@@ -460,15 +460,7 @@ export function useFormField(name: string | undefined): FormFieldState | undefin
 
 	if (!name || !slice || !actions) return undefined
 
-	return {
-		value: slice.value,
-		errors: slice.errors,
-		touched: slice.touched,
-		dirty: slice.dirty,
-		validating: slice.validating,
-		setValue,
-		setTouched,
-	}
+	return { ...slice, setValue, setTouched }
 }
 
 /** The flags of a form or of a group of its fields. */

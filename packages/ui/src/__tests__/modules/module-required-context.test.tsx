@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { useFormFiltersName } from '../../modules/form/form-filters/context'
+import { useFormFiltersRegions } from '../../modules/form/form-filters/context'
 import {
 	useGridGroupByButton,
 	useGridHighlight,
@@ -15,7 +15,7 @@ import { renderUI } from '../helpers'
 // reader. A reader with no provider is a wrong mount, so it throws and does not
 // draw with a stand-in value.
 const READERS = [
-	['useFormFiltersName', useFormFiltersName, 'FormFiltersName'],
+	['useFormFiltersRegions', useFormFiltersRegions, 'FormFilters'],
 	['useMapPointed', () => useMapPointed(() => null), 'MapPointedMark'],
 	['useMapZoomView', useMapZoomView, 'MapZoom'],
 	['useGridSettle', useGridSettle, 'GridSettle'],

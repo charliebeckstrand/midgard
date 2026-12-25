@@ -15,10 +15,5 @@ export const k = defineKata({
 			// more fields behind it fades, and the row is a tab stop with an inset ring.
 			rail: { true: [...rail], false: '' },
 		},
-		clear: {
-			// A Clear over an unfiltered bar takes no space. The fields fill the line
-			// until it appears, and then share the line with it.
-			idle: { true: 'hidden', false: '' },
-		},
 	},
 })

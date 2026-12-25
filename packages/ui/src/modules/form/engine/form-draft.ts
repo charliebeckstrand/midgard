@@ -1,15 +1,11 @@
+import { isPlainObject } from '../../../utilities/is-record'
+
 // The text form of a draft. JSON holds plain values, and a tag holds each
 // value that JSON loses: `{ $date }` a `Date`, `{ $undefined }` a cleared
 // value, and `{ $object }` a record whose own keys start with `$`.
 
 /** The mark for a value that text cannot hold, such as a `File`. */
 const UNSUPPORTED: unique symbol = Symbol('unsupported')
-
-function isPlainObject(value: object): value is Record<string, unknown> {
-	const prototype = Object.getPrototypeOf(value)
-
-	return prototype === Object.prototype || prototype === null
-}
 
 /** Encodes a list, or gives `UNSUPPORTED` when text cannot hold one of its items. */
 function encodeList(values: readonly unknown[]): unknown {
@@ -91,9 +87,7 @@ export function decodeDraft(text: string): Record<string, unknown> | null {
 	try {
 		const draft: unknown = JSON.parse(text)
 
-		if (draft === null || typeof draft !== 'object' || Array.isArray(draft)) return null
-
-		return decodeRecord(draft as Record<string, unknown>)
+		return isPlainObject(draft) ? decodeRecord(draft) : null
 	} catch {
 		return null
 	}

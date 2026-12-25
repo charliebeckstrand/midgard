@@ -22,10 +22,11 @@ import {
 	hasFiltersToClear,
 	writeFilter,
 } from '../engine/form-filters'
+import { formFiltersAxis } from '../engine/form-filters-axis'
 import type { FormFiltersLayout } from '../engine/types'
 import { useFormStore } from '../use-form-store'
-import type { FormFiltersContextValue } from './context'
-import { FormFiltersContext, FormFiltersNameContext } from './context'
+import type { FormFiltersContextValue, FormFiltersRegionsContextValue } from './context'
+import { FormFiltersContext, FormFiltersRegionsContext } from './context'
 
 type FilterValue = Record<string, unknown>
 
@@ -187,7 +188,10 @@ export function FormFilters<T extends FilterValue = FilterValue>({
 
 	const labelledBy = 'aria-labelledby' in props ? props['aria-labelledby'] : undefined
 
-	const name = useMemo(() => ({ label, labelledBy }), [label, labelledBy])
+	const regions: FormFiltersRegionsContextValue = useMemo(
+		() => ({ ...formFiltersAxis(layout), name: { label, labelledBy } }),
+		[layout, label, labelledBy],
+	)
 
 	const context: FormFiltersContextValue = useMemo(
 		() => ({ value: filterValue, setValue, clear: handleClear, activeCount, clearable, layout }),
@@ -196,7 +200,7 @@ export function FormFilters<T extends FilterValue = FilterValue>({
 
 	return (
 		<FormFiltersContext value={context}>
-			<FormFiltersNameContext value={name}>
+			<FormFiltersRegionsContext value={regions}>
 				<FormProvider store={store} actions={formActions} resets={resets}>
 					{/* A bar inside a Form holds its own fields. Its own provider has no
 					submit, so the submit lock of the Form does not reach them, and it keeps
@@ -208,7 +212,7 @@ export function FormFilters<T extends FilterValue = FilterValue>({
 							{/* `min-w-auto` replaces the min-content floor of a `<fieldset>`, so
 							the bar sizes as a `<div>` does. The anchor comes after the spread,
 							because `FormFiltersClear` finds the bar by it. The bar takes the
-							focus from a clear trigger that hides, and it is not a tab stop. */}
+							focus from a clear trigger that goes, and it is not a tab stop. */}
 							<fieldset
 								{...props}
 								ref={setRef}
@@ -221,7 +225,7 @@ export function FormFilters<T extends FilterValue = FilterValue>({
 						</ControlScope>
 					</ControlTargetsContext>
 				</FormProvider>
-			</FormFiltersNameContext>
+			</FormFiltersRegionsContext>
 		</FormFiltersContext>
 	)
 }

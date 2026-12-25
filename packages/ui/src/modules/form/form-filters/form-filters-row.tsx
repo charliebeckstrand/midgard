@@ -8,7 +8,7 @@ import { useIntl } from '../../../primitives/intl/context'
 import { intlMessages } from '../../../primitives/intl/intl-messages'
 import { k } from '../../../recipes/kata/form-filters'
 import { Flex } from '../../../structure/flex'
-import { useFormFiltersAxis, useFormFiltersName } from './context'
+import { useFormFiltersRegions } from './context'
 
 /**
  * Props for {@link FormFiltersRow}: the field row of the bar, and the `equal`
@@ -60,9 +60,7 @@ export type FormFiltersRowProps = Omit<
  * scroll it. When the fields fit, the row carries none of these.
  */
 export function FormFiltersRow({ equal, className, children, ref, ...props }: FormFiltersRowProps) {
-	const { rail, direction, align } = useFormFiltersAxis()
-
-	const name = useFormFiltersName()
+	const { rail, direction, align, name } = useFormFiltersRegions()
 
 	const intl = useIntl()
 
