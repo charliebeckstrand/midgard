@@ -1640,6 +1640,11 @@ describe('Toast: useToast behavior', () => {
 
 			act(() => close.focus())
 
+			// The press before the key is not the input that closes the toast.
+			fireEvent.pointerDown(document.body, { pointerType: 'mouse' })
+
+			fireEvent.keyDown(close, { key: 'Enter' })
+
 			fireEvent.click(close)
 
 			// The newest toast is first in the list.
@@ -1897,6 +1902,139 @@ describe('Toast: useToast behavior', () => {
 			})
 
 			expect(save).toHaveFocus()
+		})
+
+		// A press on a button focuses it in Chromium, and focus in the next toast
+		// would hold its countdown after the pointer left.
+		it.for([
+			['the close button', 'Close'],
+			['an action that calls dismiss', 'Undo'],
+			['an action that clicks a link of the page and calls dismiss', 'Download'],
+			['an action that clicks a link of its toast and calls dismiss', 'Export'],
+		])(
+			'returns focus to the page control when a press on %s closes a toast',
+			async ([, name], { clock }) => {
+				const api = renderToasts(
+					{ duration: 1000 },
+					<>
+						<button type="button">Save</button>
+						<span data-testid="download" />
+						<Toast />
+					</>,
+				)
+
+				const save = screen.getByRole('button', { name: 'Save' })
+
+				act(() => save.focus())
+
+				act(() => {
+					api.toast({ title: 'First' })
+
+					api.toast({
+						id: 'second',
+						title: 'Second',
+						duration: Infinity,
+						actions: (
+							<>
+								<button type="button" onClick={() => api.dismiss('second')}>
+									Undo
+								</button>
+								<button
+									type="button"
+									onClick={() => {
+										screen.getByTestId('download').click()
+
+										api.dismiss('second')
+									}}
+								>
+									Download
+								</button>
+								<span data-testid="export" />
+								<button
+									type="button"
+									onClick={() => {
+										screen.getByTestId('export').click()
+
+										api.dismiss('second')
+									}}
+								>
+									Export
+								</button>
+							</>
+						),
+					})
+				})
+
+				const button = within(screen.getByText('Second').closest('li') as HTMLElement).getByRole(
+					'button',
+					{ name },
+				)
+
+				fireEvent.pointerDown(button, { pointerType: 'mouse' })
+
+				act(() => button.focus())
+
+				const focus = vi.spyOn(save, 'focus')
+
+				fireEvent.click(button, { detail: 1 })
+
+				expect(save).toHaveFocus()
+
+				// The reader can have scrolled away from the control, so the page stays
+				// still. A press shows no ring.
+				expect(focus).toHaveBeenCalledWith({ preventScroll: true, focusVisible: false })
+
+				await clock.advance(2000)
+
+				expect(screen.queryByText('First')).not.toBeInTheDocument()
+			},
+		)
+
+		it('moves focus to the next toast when a screen reader clicks after an earlier press', () => {
+			const api = renderToasts()
+
+			act(() => {
+				api.toast({ title: 'First', duration: Infinity })
+
+				api.toast({ title: 'Second', duration: Infinity })
+			})
+
+			const item = (title: string) => screen.getByText(title).closest('li') as HTMLElement
+
+			const close = within(item('Second')).getByRole('button', { name: 'Close' })
+
+			fireEvent.pointerDown(document.body, { pointerType: 'mouse' })
+
+			act(() => close.focus())
+
+			// A click with no pointer behind it has no count.
+			fireEvent.click(close, { detail: 0 })
+
+			expect(item('First')).toContainElement(document.activeElement as HTMLElement)
+		})
+
+		it('moves focus into no toast when a press closes one and no control had focus', () => {
+			const api = renderToasts()
+
+			act(() => {
+				api.toast({ title: 'First', duration: Infinity })
+
+				api.toast({ title: 'Second', duration: Infinity })
+			})
+
+			const second = screen.getByText('Second').closest('li') as HTMLElement
+
+			const close = within(second).getByRole('button', { name: 'Close' })
+
+			fireEvent.pointerDown(close, { pointerType: 'mouse' })
+
+			act(() => close.focus())
+
+			fireEvent.click(close, { detail: 1 })
+
+			expect(screen.getByText('First').closest('li')).not.toContainElement(
+				document.activeElement as HTMLElement,
+			)
 		})
 
 		it('does not move focus when a toast times out while focus is elsewhere', async ({ clock }) => {

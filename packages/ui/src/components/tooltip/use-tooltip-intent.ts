@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { isComposing } from '../../utilities/is-composing'
-import { lastInput } from '../../utilities/last-input'
+import { lastInput, lastInputIsPointer } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { tooltipBody } from './tooltip-body-loader'
 import { isReferenceDisabled, observeReferenceDisabled } from './tooltip-reference-disabled'
@@ -131,7 +131,7 @@ function focusOpens(event: FocusEvent): boolean {
 	if (!(target instanceof Element)) return true
 
 	if (isMacSafari() && !event.relatedTarget)
-		return lastInput() === null || lastInput() === 'keyboard' || target.matches(TYPEABLE)
+		return !lastInputIsPointer() || target.matches(TYPEABLE)
 
 	try {
 		return target.matches(':focus-visible')

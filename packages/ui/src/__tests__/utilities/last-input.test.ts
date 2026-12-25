@@ -3,7 +3,9 @@ import {
 	__resetLastInput,
 	lastInput,
 	lastInputEvent,
+	lastInputIsPointer,
 	lastKeyTarget,
+	lastPressWithin,
 } from '../../utilities/last-input'
 
 afterEach(__resetLastInput)
@@ -37,6 +39,49 @@ describe('lastInput', () => {
 		document.body.removeEventListener('pointerdown', stop)
 
 		expect(lastInput()).toBe('pen')
+	})
+})
+
+describe('lastInputIsPointer', () => {
+	it.each(['mouse', 'touch', 'pen'])(
+		'is true after a press of a %s, and false after a key and before the first input',
+		(pointerType) => {
+			expect(lastInputIsPointer()).toBe(false)
+
+			document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType }))
+
+			expect(lastInputIsPointer()).toBe(true)
+
+			document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }))
+
+			expect(lastInputIsPointer()).toBe(false)
+		},
+	)
+})
+
+describe('lastPressWithin', () => {
+	it('names each element around the last press, also after a key', () => {
+		const pressed = document.createElement('div')
+
+		const icon = document.createElement('span')
+
+		const other = document.createElement('div')
+
+		pressed.append(icon)
+
+		document.body.append(pressed, other)
+
+		icon.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }))
+
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }))
+
+		expect(lastPressWithin(pressed)).toBe(true)
+
+		expect(lastPressWithin(other)).toBe(false)
+
+		pressed.remove()
+
+		other.remove()
 	})
 })
 

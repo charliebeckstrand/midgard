@@ -3,6 +3,7 @@
 import { AnimatePresence } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { isVirtualClick } from '../../core/virtual-click'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useResponsiveValueIn } from '../../hooks/use-responsive-value'
 import { findBreakpointFrame, useMountedBreakpointFrame } from '../../primitives/breakpoint/context'
@@ -14,6 +15,7 @@ import { usePortalContainer } from '../../primitives/portal/context'
 import { PortalHost } from '../../primitives/portal/portal-host'
 import { k } from '../../recipes/kata/toast'
 import { subscribeDocumentEvent } from '../../utilities/document-listener'
+import { lastInputEvent, lastInputIsPointer, lastPressWithin } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import type { Responsive } from '../../utilities/responsive'
 import { adaptive, withInitial } from '../../utilities/responsive'
@@ -89,10 +91,13 @@ export type ToastProps = {
  *
  * When a toast that has focus closes, focus goes to the next toast, else to the
  * previous toast. This applies to each route that closes a toast: the close
- * button, an action that calls `dismiss(id)`, and an eviction by `max`. When it was the last toast, focus goes back to the element
- * that had focus before focus went into the stack (WCAG 2.4.3). When focus went
- * into the stack from the body, as with F8, focus does not go to an element. A
- * close while focus is not in the toast does not move focus.
+ * button, an action that calls `dismiss(id)`, and an eviction by `max`. When it
+ * was the last toast, focus goes back to the element that had focus before focus
+ * went into the stack (WCAG 2.4.3). After a press of a pointer, focus goes
+ * directly back to that element. Focus in the next toast would pause auto-dismiss
+ * after the pointer leaves. When focus went into the stack from the
+ * body, as with F8, focus does not go to an element. A close while focus is not
+ * in the toast does not move focus.
  *
  * While a toast shows, the viewport is a `section` with the name
  * "Notifications", so it is a `region` landmark, and a screen reader gets to
@@ -139,7 +144,7 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 	const viewportRef = useRef<HTMLElement>(null)
 
 	// The element that held focus before focus entered the stack. When the last
-	// toast closes, focus goes back to it.
+	// toast closes, or a pointer closes a toast, focus goes back to it.
 	const returnFocusRef = useRef<HTMLElement | null>(null)
 
 	const hasToasts = toasts.length > 0
@@ -234,11 +239,35 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 }
 
 /**
+ * Whether the last input is a press of a pointer. A click from a screen reader
+ * in the toast can come after an earlier press out of the toast, and it is not a
+ * press. After a press in the toast, a click with no pointer is a script click
+ * of its action, such as a download, and is part of that press.
+ * @internal
+ */
+function closedByPress(item: Element) {
+	const { event } = lastInputEvent()
+
+	const virtual =
+		!lastPressWithin(item) &&
+		event instanceof MouseEvent &&
+		isVirtualClick(event) &&
+		event.target instanceof Node &&
+		item.contains(event.target)
+
+	return lastInputIsPointer() && !virtual
+}
+
+/**
  * Moves focus out of the toast that closes, before its item goes `inert` and
  * focus falls to the body (WCAG 2.4.3). Focus goes to the nearest next toast
  * in the list that has a control, else to the nearest previous one, else to
- * `returnTo`. When focus is not in a toast, as on a close by pointer, nothing
- * moves.
+ * `returnTo`. When focus is not in a toast, nothing moves.
+ *
+ * After a press of a pointer, focus goes to `returnTo` and to no toast. The press
+ * on a button puts focus in its toast, except in WebKit. Focus in a neighbor
+ * would then hold every countdown after the pointer leaves. The page does not
+ * scroll, because the reader can have scrolled away from `returnTo`.
  * @internal
  */
 function returnFocus(returnTo: HTMLElement | null) {
@@ -247,6 +276,14 @@ function returnFocus(returnTo: HTMLElement | null) {
 	const item = active?.closest('[data-slot="toast-viewport"] li')
 
 	if (!item) return
+
+	const origin = returnTo?.isConnected ? returnTo : null
+
+	if (closedByPress(item)) {
+		focusFromInput(origin, { preventScroll: true })
+
+		return
+	}
 
 	// The items in list order, less the ones that already leave. An item is
 	// `inert` in its exit, and `data-leaving` from the commit before it, so toasts
@@ -268,7 +305,7 @@ function returnFocus(returnTo: HTMLElement | null) {
 					neighbor.querySelector<HTMLElement>('[data-slot="alert-close"]') ??
 					getTabbableElements(neighbor)[0],
 			)
-			.find(Boolean) ?? (returnTo?.isConnected ? returnTo : null)
+			.find(Boolean) ?? origin
 
 	focusFromInput(target)
 }
