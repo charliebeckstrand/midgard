@@ -307,7 +307,7 @@ describe('CurrentContents switch (real Motion)', () => {
 		expect(Math.max(...offsets)).toBeLessThan(0)
 	})
 
-	it('settles the incoming panel without a jump to its rest and back', async () => {
+	it('brings the incoming panel to its rest, with no overshoot and no jump', async () => {
 		renderTabs('slide')
 
 		await waitFor(() => expect(getPanel('a')).not.toBeNull())
@@ -357,18 +357,13 @@ describe('CurrentContents switch (real Motion)', () => {
 
 		slide.finish()
 
-		// The panel comes from the trailing side, and the spring takes it a little
-		// past its rest. The offset is at rest once as it passes, so the landing
-		// starts at the first offset at rest after the pass.
-		const past = offsets.findIndex((offset) => offset < -0.1)
+		expect(offsets[0]).toBeGreaterThan(1)
 
-		const first = offsets.findIndex((offset, index) => index > past && Math.abs(offset) < 0.01)
+		// The panel comes from the trailing side. A panel that passes its rest goes
+		// under the clip of the box, which cuts the border of content at the edge.
+		expect(Math.min(...offsets)).toBeGreaterThan(-0.1)
 
-		// The offsets after the first offset at rest.
-		const landed = first === -1 ? [] : offsets.slice(first)
-
-		// Before the fix, the spring curve went to the rest at the top of its
-		// overshoot and then went back past it, about 0.4% of the slide.
-		expect(landed.filter((offset) => Math.abs(offset) > 0.1)).toEqual([])
+		// The end of the curve meets the rest, so the landing shows no jump.
+		expect(offsets.at(-2)).toBeLessThan(1)
 	})
 })
