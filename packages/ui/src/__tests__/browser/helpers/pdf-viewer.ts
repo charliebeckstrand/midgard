@@ -91,7 +91,7 @@ type SearchParts = {
 	field: HTMLElement
 	/** The position of the current match. */
 	status: HTMLElement
-	/** The previous step and the next step. */
+	/** The previous step and the next step, or nothing for fewer than two matches. */
 	steps: HTMLButtonElement[]
 }
 
@@ -105,7 +105,7 @@ type SearchParts = {
  *
  * @param container - The element that holds the viewer.
  * @param query - The text to type.
- * @returns The field, the position, and the two steps.
+ * @returns The field, the position, and the steps.
  */
 export const openSearch = vi.defineHelper(
 	async (container: HTMLElement, query: string): Promise<SearchParts> => {

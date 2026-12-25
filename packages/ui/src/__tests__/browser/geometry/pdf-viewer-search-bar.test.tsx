@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { PdfViewer } from '../../../components/pdf-viewer'
-import { renderUI } from '../../helpers'
+import { getSlot, present, renderUI, waitFor } from '../../helpers'
 import { openSearch, whitePage } from '../helpers/pdf-viewer'
 
 /**
@@ -81,5 +82,27 @@ describe('PdfViewer search bar (real browser)', () => {
 
 		// No space between the steps gives a hit area room to grow.
 		expect(getComputedStyle(next).getPropertyValue('--touch-target-gap-x')).toBe('0px')
+	})
+
+	it('gives the field the whole row before a query', async () => {
+		const { container } = renderUI(
+			<PdfViewer
+				pages={[{ src: whitePage(), width: 612, height: 792 }]}
+				data={[{ page: 1, text: 'Total', rect: { x: 0.1, y: 0.1, width: 0.1, height: 0.03 } }]}
+			/>,
+		)
+
+		await userEvent.click(getSlot(container, 'pdf-viewer-search-trigger'))
+
+		const field = await waitFor(() =>
+			getSlot(getSlot(container, 'pdf-viewer-search'), 'control-frame'),
+		)
+
+		const row = present(
+			getSlot(container, 'pdf-viewer-search-status').parentElement?.parentElement,
+			'the row',
+		)
+
+		expect(field.getBoundingClientRect().right).toBeNear(row.getBoundingClientRect().right, 0.5)
 	})
 })

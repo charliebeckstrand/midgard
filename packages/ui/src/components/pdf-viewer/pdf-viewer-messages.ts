@@ -410,7 +410,7 @@ export const pdfViewerMessages: MessageSet<PdfViewerValues> = defineMessages<Pdf
 	searching: {
 		id: 'ui.pdfViewer.searching',
 		defaultMessage: 'Searching…',
-		description: 'Shown while a search reads the text of a PDF.',
+		description: 'Spoken while a search reads the text of a PDF. The reader sees a spinner.',
 	},
 	noText: {
 		id: 'ui.pdfViewer.noText',

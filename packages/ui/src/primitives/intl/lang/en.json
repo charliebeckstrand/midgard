@@ -1965,7 +1965,7 @@
 	},
 	"ui.pdfViewer.searching": {
 		"defaultMessage": "Searching…",
-		"description": "Shown while a search reads the text of a PDF."
+		"description": "Spoken while a search reads the text of a PDF. The reader sees a spinner."
 	},
 	"ui.pdfViewer.showMagnifier": {
 		"defaultMessage": "Show magnifier",
