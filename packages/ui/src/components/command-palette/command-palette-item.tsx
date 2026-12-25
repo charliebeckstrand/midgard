@@ -2,16 +2,20 @@
 
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 import { use, useId } from 'react'
+import { createPortal } from 'react-dom'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
+import { useKeyedValue } from '../../hooks/use-keyed-value'
 import { inertLinkProps } from '../../primitives/link/link-inert'
 import { usePanelState } from '../../primitives/panel/context'
 import type { PolymorphicProps } from '../../primitives/polymorphic'
 import { Polymorphic } from '../../primitives/polymorphic'
 import { OptionRowContext } from '../../primitives/virtual/context'
 import { k } from '../../recipes/kata/command-palette'
+import { hasContent } from '../../utilities/children'
+import { CommandPalettePreviewContext } from './context'
 
 type CommandPaletteItemBaseProps = {
 	/**
@@ -29,6 +33,13 @@ type CommandPaletteItemBaseProps = {
 	onAction?: () => void
 	/** Closes the palette after the action. @defaultValue true */
 	closeOnAction?: boolean
+	/**
+	 * Content that shows beside the results while the item has the highlight, such
+	 * as the result of a race. Only the item with the highlight renders it. The
+	 * pane shows from the `md` breakpoint, and only while an item of the list has a
+	 * `preview`. Give the palette a `width` with room for both, such as `4xl`.
+	 */
+	preview?: ReactNode
 }
 
 // Href discrimination comes from the shared PolymorphicProps. Rendered custom:
@@ -64,7 +75,13 @@ export function CommandPaletteItem(props: CommandPaletteItemProps) {
 	// Outside a row, an explicit `id` wins.
 	const id = row?.id ?? props.id ?? autoId
 
-	const { disabled, className, children, onAction, closeOnAction = true } = props
+	const { disabled, className, children, onAction, closeOnAction = true, preview } = props
+
+	const hasPreview = hasContent(preview)
+
+	const previewContext = use(CommandPalettePreviewContext)
+
+	const active = useKeyedValue(previewContext?.activeStore ?? null, id, false)
 
 	const onClick = (props as { onClick?: (event: MouseEvent<HTMLElement>) => void }).onClick
 
@@ -106,6 +123,7 @@ export function CommandPaletteItem(props: CommandPaletteItemProps) {
 		tabIndex: -1,
 		'data-slot': 'command-palette-item',
 		'data-disabled': dataAttr(disabled),
+		'data-preview': dataAttr(hasPreview),
 		'aria-disabled': ariaAttr(disabled),
 		className: cn(k.item().base, className),
 		onClick: handleSelect,
@@ -119,7 +137,7 @@ export function CommandPaletteItem(props: CommandPaletteItemProps) {
 		return <span {...inertLinkProps({ ...forwardedProps(props), ...optionProps })}>{children}</span>
 	}
 
-	return (
+	const option = (
 		<Polymorphic
 			as="button"
 			{...(forwardedProps(props) as ComponentProps<'button'>)}
@@ -130,6 +148,15 @@ export function CommandPaletteItem(props: CommandPaletteItemProps) {
 		>
 			{children}
 		</Polymorphic>
+	)
+
+	return (
+		<>
+			{option}
+			{active && hasPreview && previewContext?.pane
+				? createPortal(preview, previewContext.pane)
+				: null}
+		</>
 	)
 }
 
@@ -146,6 +173,7 @@ function forwardedProps<
 	children: _children,
 	onAction: _onAction,
 	closeOnAction: _closeOnAction,
+	preview: _preview,
 	onClick: _onClick,
 	onMouseDown: _onMouseDown,
 	...rest

@@ -1,7 +1,7 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import type { KeyboardEvent, RefCallback } from 'react'
+import type { KeyboardEvent, PointerEvent, RefCallback } from 'react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useVirtualHighlight } from '../../hooks/a11y/use-virtual-highlight'
 import { useControlledLatch } from '../../hooks/use-controlled-latch'
@@ -10,6 +10,8 @@ import { useReportedChangeEvent } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useDeferredQueryValue } from '../../primitives/query/use-query-value'
 import { optionRowKey } from '../../primitives/virtual/context'
+import type { KeyedStore } from '../../utilities/keyed-store'
+import { createKeyedStore } from '../../utilities/keyed-store'
 import { isReservedTextboxKey } from '../combobox/use-combobox-input'
 
 type CommandPaletteStateOptions = {
@@ -100,17 +102,27 @@ export function useCommandPaletteState({
 	// The id prefix of the options of a `VirtualOptions` inside `children`.
 	const optionIdPrefix = useId()
 
-	const reportActiveFromDom = () => {
-		if (onActiveChange === undefined) return
+	// Whether each option has the highlight, by its id. An item reads its own id,
+	// so a move of the highlight renders only the two items that it touches.
+	const [activeStore] = useState<KeyedStore<string, boolean>>(() => createKeyedStore(() => false))
 
+	const reportActiveFromDom = () => {
 		const id = inputRef.current?.getAttribute('aria-activedescendant') ?? null
+
+		activeStore.publish((key) => key === id)
+
+		if (onActiveChange === undefined) return
 
 		reportActive(id === null ? null : (optionRowKey(optionIdPrefix, id) ?? id))
 	}
 
 	const empty = useEmptyResults(listNode)
 
-	const { virtualSources, onKeyDown: highlightKeyDown } = useVirtualHighlight({
+	const {
+		virtualSources,
+		onKeyDown: highlightKeyDown,
+		highlight,
+	} = useVirtualHighlight({
 		open,
 		query: deferredQuery,
 		listRef,
@@ -148,6 +160,17 @@ export function useCommandPaletteState({
 		},
 		[lagging, query, highlightKeyDown],
 	)
+
+	// The highlight follows a mouse or a pen, so the row under the pointer is the
+	// row that Enter runs and that the preview shows. A scroll under a still
+	// pointer is no move, so it takes no highlight from the arrow keys.
+	const onPointerMove = useStableEvent((event: PointerEvent<HTMLElement>) => {
+		if (event.pointerType === 'touch' || (event.movementX === 0 && event.movementY === 0)) return
+
+		const option = (event.target as Element).closest<HTMLElement>(ITEM_SELECTOR)
+
+		if (option && event.currentTarget.contains(option)) highlight(option)
+	})
 
 	// Runs a held Enter when the deferred query catches up. The effects of the
 	// highlight run first in the same commit, so the Enter runs the highlighted
@@ -188,6 +211,8 @@ export function useCommandPaletteState({
 		attachList,
 		empty,
 		onKeyDown,
+		onPointerMove,
+		activeStore,
 		virtualSources,
 	}
 }
