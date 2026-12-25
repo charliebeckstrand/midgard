@@ -172,12 +172,13 @@ function dateTimeInstant(parts: RegExpExecArray, timeZone: string | undefined): 
 }
 
 /**
- * A string that names its own offset, such as `Z`, `GMT`, `EST`, or `-05:00`
- * after a time of day. A zone name in parentheses can follow, as `Date` writes it.
+ * A string that names its own offset, such as `Z`, `GMT+2`, `EST`, or `-05:00`
+ * or `+00` after a time of day. A zone name in parentheses can follow, as `Date` writes it.
  *
  * @internal
  */
-const OFFSET = /(?:\dZ|UTC|GMT|[ECMP][SD]T|:\d.*[+-]\d{2}:?\d{2})(?:\s*\([^)]*\))?$/i
+const OFFSET =
+	/(?:\dZ|(?:UTC|GMT)(?:[+-]\d{1,2}(?::?\d{2})?)?|[ECMP][SD]T|:\d.*[+-]\d{1,2}(?::?\d{2})?)(?:\s*\([^)]*\))?$/i
 
 /** A month name, in English, as {@link DATE_SHAPED} reads one. @internal */
 const MONTH_NAME = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i
@@ -258,11 +259,13 @@ function stringInstant(value: string, timeZone: string | undefined): number | nu
 
 	if (Number.isNaN(time)) return null
 
-	// `Date.parse` reads a string with no offset in the runtime zone, so its wall
-	// clock there is the one that the string names.
-	return timeZone === undefined || OFFSET.test(value)
-		? time
-		: wallDate(wallClock(time, undefined), timeZone).getTime()
+	if (timeZone === undefined || OFFSET.test(value)) return time
+
+	// `Date.parse` reads a string with no offset in the runtime zone, and moves a
+	// time that this zone skips. Read as UTC, the string keeps its wall clock.
+	const wall = Date.parse(`${value} UTC`)
+
+	return Number.isNaN(wall) ? time : wallDate(wallClock(wall, 'UTC'), timeZone).getTime()
 }
 
 /** Zeroes a datetime's time-of-day, for a day-or-coarser boundary. @internal */

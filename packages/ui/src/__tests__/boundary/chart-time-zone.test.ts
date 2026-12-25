@@ -61,6 +61,9 @@ describe('chart-time strings that only Date.parse reads', () => {
 
 		expect(parseInstant('Jun 10, 2026', 'UTC')).toBe(Date.UTC(2026, 5, 10))
 
+		// New York skips this hour.
+		expect(parseInstant('03/08/2026 02:30', 'UTC')).toBe(Date.UTC(2026, 2, 8, 2, 30))
+
 		expect(parseInstant('06/10/2026')).toBe(new Date(2026, 5, 10).getTime())
 	})
 
@@ -74,6 +77,8 @@ describe('chart-time strings that only Date.parse reads', () => {
 			'2026-06-10T04:30:00-05:00',
 			'Wed, 10 Jun 2026 09:30:00 GMT',
 			'Jun 10 2026 04:30 EST',
+			'2026-06-10 09:30:00+00',
+			'6/10/2026, 11:30:00 AM GMT+2',
 			new Date(instant).toString(),
 		]
 
