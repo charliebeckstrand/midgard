@@ -39,13 +39,13 @@ const highlights: PdfViewerHighlight[] = [
 ]
 
 /** Renders an invoice, and waits for the runs of its page. */
-async function setup({ rotate, highlights }: Setup = {}) {
+async function setup({ rotate, userUnit, highlights }: Setup = {}) {
 	onTestFinished(() => document.getSelection()?.removeAllRanges())
 
 	const { container } = renderUI(
 		<div style={{ width: '400px', height: '700px' }}>
 			<PdfViewer
-				src={servePdfFor(makeInvoicePdf(1, undefined, rotate))}
+				src={servePdfFor(makeInvoicePdf(1, undefined, rotate, userUnit))}
 				highlights={highlights}
 				onActiveHighlightIdChange={highlights && (() => {})}
 			/>
@@ -75,39 +75,44 @@ async function setup({ rotate, highlights }: Setup = {}) {
 	return { container, image, layer, run }
 }
 
-type Setup = { rotate?: 0 | 90 | 180 | 270; highlights?: PdfViewerHighlight[] }
+type Setup = { rotate?: 0 | 90 | 180 | 270; userUnit?: number; highlights?: PdfViewerHighlight[] }
 
 /** The text that the reader has selected. */
 const selected = () => String(document.getSelection())
 
 describe('pdf viewer text layer (real browser)', () => {
 	// The fixture writes "INVOICE" in 20 points, 54 points from the left edge, with its baseline
-	// 740 points above the bottom edge. A turn of the document moves the ink with the page.
+	// 740 points above the bottom edge. A turn of the document moves the ink with the page, and a
+	// user unit makes the page and its ink larger together.
 	it.each([
 		{ rotate: 0, left: 54, top: 36, width: 82, height: 20 },
+		{ rotate: 0, userUnit: 2, left: 54, top: 36, width: 82, height: 20 },
 		{ rotate: 90, left: 736, top: 54, width: 20, height: 82 },
 		{ rotate: 180, left: 476, top: 736, width: 82, height: 20 },
 		{ rotate: 270, left: 36, top: 476, width: 20, height: 82 },
-	] as const)('puts a run on its ink in a page turned by $rotate', async (expected) => {
-		const { image, run } = await setup({ rotate: expected.rotate })
+	] as const)(
+		'puts a run on its ink in a page turned by $rotate with user unit $userUnit',
+		async (expected) => {
+			const { image, run } = await setup(expected)
 
-		const page = image.getBoundingClientRect()
+			const page = image.getBoundingClientRect()
 
-		const box = run('INVOICE').getBoundingClientRect()
+			const box = run('INVOICE').getBoundingClientRect()
 
-		const point = Math.min(page.width, page.height) / PAGE_WIDTH
+			const point = Math.min(page.width, page.height) / PAGE_WIDTH
 
-		const near = (value: number, target: number) =>
-			expect(Math.abs(value / point - target)).toBeLessThanOrEqual(INK_TOLERANCE)
+			const near = (value: number, target: number) =>
+				expect(Math.abs(value / point - target)).toBeLessThanOrEqual(INK_TOLERANCE)
 
-		near(box.left - page.left, expected.left)
+			near(box.left - page.left, expected.left)
 
-		near(box.top - page.top, expected.top)
+			near(box.top - page.top, expected.top)
 
-		near(box.width, expected.width)
+			near(box.width, expected.width)
 
-		near(box.height, expected.height)
-	})
+			near(box.height, expected.height)
+		},
+	)
 
 	it('selects the text under a drag, and holds it over the space between the runs', async () => {
 		const { container, layer, run } = await setup()

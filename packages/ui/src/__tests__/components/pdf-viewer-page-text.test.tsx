@@ -110,6 +110,66 @@ describe('PdfViewer page text', () => {
 		expect(read.mock.calls.map(([index]) => index)).toEqual([0, 1])
 	})
 
+	it('drops the text of a page at once on a page turn', async () => {
+		const second = deferred<PdfPageText>()
+
+		ensureDocumentLoad('/slow.pdf', async (report) => {
+			report.open([1, 2].map((id) => ({ id, src: 'page.png', width: 918, height: 1188 })))
+
+			report.read((index) =>
+				index === 0 ? Promise.resolve(pdfText('Chapter one')) : second.promise,
+			)
+		})
+
+		const { container, rerender } = renderUI(<PdfViewer src="/slow.pdf" page={1} />)
+
+		await waitFor(() => expect(textLayer(container)?.textContent).toBe('Chapter one'))
+
+		rerender(<PdfViewer src="/slow.pdf" page={2} />)
+
+		expect(textLayer(container)).toBeNull()
+
+		second.resolve(pdfText('Chapter two'))
+
+		await waitFor(() => expect(textLayer(container)?.textContent).toBe('Chapter two'))
+	})
+
+	it('drops the runs of a page while the next page draws, and the late runs of a page', async () => {
+		const draws = [deferred<HTMLElement>(), deferred<HTMLElement>()]
+
+		const texts = ['Chapter one', 'Chapter two'].map((text, index) => ({
+			text,
+			draw: () => draws[index]?.promise as Promise<HTMLElement>,
+		}))
+
+		ensureDocumentLoad('/draws.pdf', async (report) => {
+			report.open([1, 2].map((id) => ({ id, src: 'page.png', width: 918, height: 1188 })))
+
+			report.read(async (index) => texts[index] as PdfPageText)
+		})
+
+		// Both texts are read, so a page turn keeps the layer and changes only its text.
+		await readPageText('/draws.pdf', 0)
+
+		const { container, rerender } = renderUI(<PdfViewer src="/draws.pdf" page={1} />)
+
+		await waitFor(() => expect(textLayer(container)).not.toBeNull())
+
+		rerender(<PdfViewer src="/draws.pdf" page={2} />)
+
+		await waitFor(() => expect(textLayer(container)).not.toBeNull())
+
+		draws[1]?.resolve(await pdfText('Chapter two').draw())
+
+		await waitFor(() => expect(textLayer(container)?.textContent).toBe('Chapter two'))
+
+		draws[0]?.resolve(await pdfText('Chapter one').draw())
+
+		await draws[0]?.promise
+
+		expect(textLayer(container)?.textContent).toBe('Chapter two')
+	})
+
 	it('draws no layer for a document page with no text', async () => {
 		const read = vi.fn(async () => pdfText(''))
 
