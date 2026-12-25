@@ -132,7 +132,8 @@ export const openSearch = vi.defineHelper(
 
 			expect(found.textContent).not.toBe('')
 
-			expect(found.textContent).not.toBe('Searching…')
+			// The spinner is there while the search reads the pages.
+			expect(bySlot(found, 'loading-spinner')).toBeNull()
 
 			return found
 		})

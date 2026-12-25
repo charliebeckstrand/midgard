@@ -47,6 +47,9 @@ async function openSearch() {
 	return { user, field }
 }
 
+/** The buttons that go to the next and to the previous match. */
+const steps = () => screen.queryAllByRole('button', { name: /^(Next|Previous) match$/ })
+
 describe('PdfViewer search', () => {
 	it('offers the search where data is given', () => {
 		renderSearch()
@@ -117,6 +120,28 @@ describe('PdfViewer search', () => {
 		expect(screen.getByText('2 of 2')).toBeInTheDocument()
 	})
 
+	it('shows the steps only for more than one match', async () => {
+		renderSearch()
+
+		const { user, field } = await openSearch()
+
+		expect(steps()).toHaveLength(0)
+
+		await user.type(field, 'total')
+
+		expect(steps()).toHaveLength(2)
+
+		await user.type(field, ' due')
+
+		expect(screen.getByText('1 of 1')).toBeInTheDocument()
+
+		expect(steps()).toHaveLength(0)
+
+		await user.clear(field)
+
+		expect(steps()).toHaveLength(0)
+	})
+
 	it('steps with the buttons of the panel', async () => {
 		renderSearch()
 
@@ -133,7 +158,7 @@ describe('PdfViewer search', () => {
 		expect(screen.getByText('1 of 2')).toBeInTheDocument()
 	})
 
-	it('says when nothing matches, and disables the steps', async () => {
+	it('says when nothing matches, and shows no steps', async () => {
 		const { baseElement } = renderSearch()
 
 		const { user, field } = await openSearch()
@@ -145,10 +170,7 @@ describe('PdfViewer search', () => {
 
 		expect(screen.getByText('No matches')).toBeInTheDocument()
 
-		expect(screen.getByRole('button', { name: 'Next match' })).toHaveAttribute(
-			'aria-disabled',
-			'true',
-		)
+		expect(steps()).toHaveLength(0)
 	})
 
 	it('says that it searches, and then that a document has no text', async () => {
@@ -162,7 +184,7 @@ describe('PdfViewer search', () => {
 			report.read(() => read.promise)
 		})
 
-		renderSearch({ pages: undefined, src: '/scan.pdf', data: undefined })
+		const { baseElement } = renderSearch({ pages: undefined, src: '/scan.pdf', data: undefined })
 
 		await waitFor(() => expect(screen.getByRole('button', { name: 'Search' })).toBeEnabled())
 
@@ -170,16 +192,26 @@ describe('PdfViewer search', () => {
 
 		await user.type(field, 'total')
 
-		expect(screen.getByText('Searching…')).toBeInTheDocument()
+		// The reader sees a spinner, and a screen reader hears the text from the live region.
+		const status = bySlot(baseElement, 'pdf-viewer-search-status')
 
-		expect(screen.getByRole('button', { name: 'Next match' })).toHaveAttribute(
-			'aria-disabled',
-			'true',
-		)
+		const spinner = bySlot(baseElement, 'loading-spinner')
+
+		expect(status).toContainElement(spinner)
+
+		expect(spinner).toHaveAttribute('aria-hidden', 'true')
+
+		expect(status).toHaveRole('status')
+
+		expect(screen.getByText('Searching…')).toHaveClass('sr-only')
+
+		expect(steps()).toHaveLength(0)
 
 		read.resolve({ text: '', draw: async () => document.createElement('div') })
 
 		expect(await screen.findByText('No text to search')).toBeInTheDocument()
+
+		expect(bySlot(baseElement, 'loading-spinner')).not.toBeInTheDocument()
 	})
 
 	it('holds the steps until each page is read', async () => {
@@ -211,15 +243,13 @@ describe('PdfViewer search', () => {
 		// The pages of the first read have their matches, and the last page has none yet.
 		await waitFor(() => expect(screen.getAllByText('1 match')).toHaveLength(16))
 
-		const next = screen.getByRole('button', { name: 'Next match' })
-
-		expect(next).toHaveAttribute('aria-disabled', 'true')
+		expect(steps()).toHaveLength(0)
 
 		last.resolve()
 
 		expect(await screen.findByText('1 of 17')).toBeInTheDocument()
 
-		expect(next).not.toHaveAttribute('aria-disabled', 'true')
+		expect(steps()).toHaveLength(2)
 	})
 
 	it('keeps the page with navigate false', async () => {

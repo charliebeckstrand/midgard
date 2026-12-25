@@ -9,6 +9,7 @@ import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { isComposing } from '../../utilities/is-composing'
 import { IconButton } from '../icon-button'
+import { Loading } from '../loading'
 import { Popover, PopoverContent, PopoverTrigger } from '../popover'
 import { SearchInput } from '../search-input'
 import { usePdfViewerSearchContext } from './context'
@@ -22,7 +23,8 @@ type PdfViewerSearchProps = {
 
 /**
  * The search control of the toolbar: a button that opens a panel, and the panel. The panel
- * holds the field, the position of the current match, and the two steps.
+ * holds the field. While the query is there, it also holds the position of the current match,
+ * and the two steps when there is more than one match.
  *
  * @remarks It renders nothing where the search is not offered, so the toolbar renders it
  * without a test of its own. The toolbar then reads nothing of the search, and a key that the
@@ -62,12 +64,21 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 		else next()
 	}
 
-	// The steps wrap at each end of the document, so they wait for the last page.
-	const noStep = reading || current === null
+	// One match has no other to go to. The steps wrap at each end of the document, so they wait
+	// for the last page.
+	const stepped = !reading && total > 1
 
 	// The total grows while the search reads, so the live region speaks it once, at the end.
-	function statusText() {
-		if (reading) return intl.formatMessage(pdfViewerMessages.searching)
+	function statusContent() {
+		if (reading) {
+			return (
+				<>
+					{/* The region speaks the text, so the spinner is hidden from a screen reader. */}
+					<Loading aria-hidden="true" className="block" />
+					<span className="sr-only">{intl.formatMessage(pdfViewerMessages.searching)}</span>
+				</>
+			)
+		}
 
 		if (textless) return intl.formatMessage(pdfViewerMessages.noText)
 
@@ -110,33 +121,35 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 						onKeyDown={handleKeyDown}
 						className={k().search.field}
 					/>
-					<div className={k().search.steps}>
-						{/* The live region is always in the tree, so the first change of its text is spoken. */}
+					{/* The live region is always in the tree, so the first change of its text is spoken. */}
+					<div className={query === '' ? 'sr-only' : k().search.steps}>
 						<span data-slot="pdf-viewer-search-status" {...status}>
-							{query === '' ? null : statusText()}
+							{query === '' ? null : statusContent()}
 						</span>
-						<IconButton
-							variant="plain"
-							size="xs"
-							className={k().search.step}
-							lockable={false}
-							tooltip
-							aria-label={intl.formatMessage(pdfViewerMessages.previousMatch)}
-							icon={<Glyph icon={ChevronUp} />}
-							disabled={noStep}
-							onClick={previous}
-						/>
-						<IconButton
-							variant="plain"
-							size="xs"
-							className={k().search.step}
-							lockable={false}
-							tooltip
-							aria-label={intl.formatMessage(pdfViewerMessages.nextMatch)}
-							icon={<Glyph icon={ChevronDown} />}
-							disabled={noStep}
-							onClick={next}
-						/>
+						{stepped && (
+							<>
+								<IconButton
+									variant="plain"
+									size="xs"
+									className={k().search.step}
+									lockable={false}
+									tooltip
+									aria-label={intl.formatMessage(pdfViewerMessages.previousMatch)}
+									icon={<Glyph icon={ChevronUp} />}
+									onClick={previous}
+								/>
+								<IconButton
+									variant="plain"
+									size="xs"
+									className={k().search.step}
+									lockable={false}
+									tooltip
+									aria-label={intl.formatMessage(pdfViewerMessages.nextMatch)}
+									icon={<Glyph icon={ChevronDown} />}
+									onClick={next}
+								/>
+							</>
+						)}
 					</div>
 				</div>
 			</PopoverContent>

@@ -45,7 +45,12 @@ describe('PdfViewer search bar (real browser)', () => {
 		const { container } = renderUI(
 			<PdfViewer
 				pages={[{ src: whitePage(), width: 612, height: 792 }]}
-				data={[{ page: 1, text: 'Total', rect: { x: 0.1, y: 0.1, width: 0.1, height: 0.03 } }]}
+				// Two matches, because one match has no steps.
+				data={[0.1, 0.3].map((y) => ({
+					page: 1,
+					text: 'Total',
+					rect: { x: 0.1, y, width: 0.1, height: 0.03 },
+				}))}
 			/>,
 		)
 
