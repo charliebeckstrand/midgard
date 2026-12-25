@@ -475,6 +475,9 @@ export const dataDisplayCases: readonly Case[] = [
 					<TimelineTimestamp>Feb 2026</TimelineTimestamp>
 					<TimelineTitle>Design completed</TimelineTitle>
 				</TimelineItem>
+				<TimelineItem marker={<Avatar initials="WC" alt="Wade Cooper" />}>
+					<TimelineTitle>Beta released</TimelineTitle>
+				</TimelineItem>
 			</Timeline>
 		),
 		skeleton: [
@@ -832,6 +835,11 @@ export const dataDisplayCases: readonly Case[] = [
 		name: 'code block',
 		element: <PrimedCodeBlock key="cb" />,
 		passthrough: [{ render: (props) => <PrimedCodeBlock {...props} />, slot: 'code-block' }],
+	},
+	{
+		// The numbers and the text on a band must read on the canvas of the block.
+		name: 'code block with line numbers and a marked line',
+		element: <PrimedCodeBlock key="cbl" lineNumbers markedLines={[1]} />,
 	},
 	{
 		// A mark fills the space behind its text with its own ink at 15%. That fill

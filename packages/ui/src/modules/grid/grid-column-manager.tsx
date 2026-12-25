@@ -20,12 +20,12 @@ import { columnLabel } from './engine/grid-column/label'
 import { gridMessages } from './engine/grid-messages'
 import { effectivePinSide } from './engine/grid-pin/overrides'
 import { applyColumnReorder } from './engine/grid-reorder-compute'
+import { GridCheckboxRow } from './grid-checkbox-row'
 import { GridColumnPinControl } from './grid-column-pin-control'
 import type { PinColumn } from './grid-context-menu-utilities'
 import type { GridPreferences } from './grid-data-types'
 import { GridGroupManager } from './grid-group-manager'
 import type { GridColumnGroup } from './grid-group-types'
-import { GridManagerCheckboxRow } from './grid-manager-checkbox-row'
 import type { GridColumnManagerItem } from './types'
 import { isColumnShown, useGridColumnVisibility } from './use-grid-column-visibility'
 
@@ -176,8 +176,8 @@ function GridColumnManagerFrozenGroup({
 		<List items={items} getKey={getKey} variant="plain">
 			{(col) => (
 				<ListItem prefix={frozenLeading(col, onPinChange)}>
-					<GridManagerCheckboxRow
-						columnTitle={col.title}
+					<GridCheckboxRow
+						label={col.title}
 						checked
 						disabled
 						aria-label={intl.formatMessage(gridMessages.frozenColumn, {
@@ -256,8 +256,8 @@ function GridColumnManagerOrderableList({
 				)
 			}
 		>
-			<GridManagerCheckboxRow
-				columnTitle={col.title}
+			<GridCheckboxRow
+				label={col.title}
 				checked={isColumnShown(col, hidden)}
 				disabled={col.hideable === false}
 				onChange={() => onToggle(col.id)}

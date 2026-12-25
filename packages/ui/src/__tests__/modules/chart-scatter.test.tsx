@@ -16,7 +16,7 @@ import { axisLabels } from '../helpers/axis-labels'
 import { CLICK } from '../helpers/press'
 import { CHART_RECEDE } from '../helpers/recede'
 
-type Stop = { distance: unknown; dwell: unknown; weight?: unknown }
+type Stop = { distance: unknown; dwell: unknown; weight?: unknown; city?: unknown }
 
 const STOPS: Stop[] = [
 	{ distance: 12, dwell: 34, weight: 4 },
@@ -124,6 +124,38 @@ describe('ScatterChart', () => {
 
 		// One unique-x column carries all three values, coincident ones included.
 		expect(bySlot(container, 'chart-table')?.textContent).toContain('5, 5, 9')
+	})
+
+	it('names each point beside its own value in the tooltip and the data table', async () => {
+		const { container } = renderUI(
+			scatter({
+				data: [
+					{ distance: 10, dwell: 5, city: 'Akron' },
+					{ distance: 10, dwell: 9, city: 'Lima' },
+					{ distance: 20, dwell: 7, city: ' ' },
+					{ distance: 30, dwell: 8, city: null },
+				],
+				series: [{ ...DWELL[0], nameKey: 'city' }],
+			}),
+		)
+
+		const cells = [...container.querySelectorAll('[data-slot="chart-table"] td')].slice(1)
+
+		// The points that share an x share a cell. A blank name and a null name leave the value alone.
+		expect(cells.map((cell) => cell.textContent)).toEqual(['Akron: 5, Lima: 9', '7', '8'])
+
+		const plot = getSlot(container, 'chart-plot')
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		expect(getSlot(document.body, 'chart-tooltip-row').textContent).toContain('Akron: 5, Lima: 9')
+
+		// The cursor speaks its one point, and the name leads.
+		await expectAnnouncement(/^Akron, 10, Dwell: 5\s*$/)
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		await expectAnnouncement(/^20, Dwell: 7\s*$/)
 	})
 
 	it('holds up against wide magnitude ranges and a lone point', () => {

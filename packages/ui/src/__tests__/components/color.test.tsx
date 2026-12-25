@@ -13,7 +13,6 @@ import {
 	hsvaToHex,
 	hsvaToRgba,
 	rgbaToHsva,
-	sameHex,
 	serializeColor,
 } from '../../components/color/color-utilities'
 import type { ColorFormat, Hsva } from '../../components/color/types'
@@ -125,22 +124,25 @@ describe('color conversions', () => {
 		}
 	})
 
+	/** The hex that a preset chip compares, alpha included. */
+	const hex = (hsva: Hsva) => hsvaToHex(hsva, true)
+
 	it('ignores hue when saturation or value collapses it', () => {
-		expect(sameHex({ h: 0, s: 0, v: 100, a: 1 }, { h: 200, s: 0, v: 100, a: 1 })).toBe(true)
+		expect(hex({ h: 0, s: 0, v: 100, a: 1 })).toBe(hex({ h: 200, s: 0, v: 100, a: 1 }))
 
-		expect(sameHex({ h: 0, s: 0, v: 0, a: 1 }, { h: 200, s: 0, v: 0, a: 1 })).toBe(true)
+		expect(hex({ h: 0, s: 0, v: 0, a: 1 })).toBe(hex({ h: 200, s: 0, v: 0, a: 1 }))
 
-		expect(sameHex({ h: 0, s: 100, v: 100, a: 1 }, { h: 120, s: 100, v: 100, a: 1 })).toBe(false)
+		expect(hex({ h: 0, s: 100, v: 100, a: 1 })).not.toBe(hex({ h: 120, s: 100, v: 100, a: 1 }))
 	})
 
 	it('ignores saturation at zero value, where every saturation renders black', () => {
-		expect(sameHex({ h: 0, s: 0, v: 0, a: 1 }, { h: 200, s: 50, v: 0, a: 1 })).toBe(true)
+		expect(hex({ h: 0, s: 0, v: 0, a: 1 })).toBe(hex({ h: 200, s: 50, v: 0, a: 1 }))
 
-		expect(sameHex({ h: 0, s: 100, v: 0, a: 1 }, { h: 0, s: 0, v: 0, a: 1 })).toBe(true)
+		expect(hex({ h: 0, s: 100, v: 0, a: 1 })).toBe(hex({ h: 0, s: 0, v: 0, a: 1 }))
 	})
 
 	it('matches hue 360 to hue 0, because both render the same color', () => {
-		expect(sameHex({ h: 360, s: 100, v: 100, a: 1 }, { h: 0, s: 100, v: 100, a: 1 })).toBe(true)
+		expect(hex({ h: 360, s: 100, v: 100, a: 1 })).toBe(hex({ h: 0, s: 100, v: 100, a: 1 }))
 	})
 
 	it('tells apart two colors that differ by one byte', () => {
@@ -153,10 +155,10 @@ describe('color conversions', () => {
 			['#f04444', '#ef4444'],
 			['#ff000081', '#ff000082'],
 		] as const) {
-			expect(sameHex(toHsva(a), toHsva(b)), `${a} and ${b}`).toBe(false)
+			expect(hex(toHsva(a)), `${a} and ${b}`).not.toBe(hex(toHsva(b)))
 		}
 
-		expect(sameHex({ h: 0, s: 100, v: 100, a: 0.5 }, toHsva('#ff000080'))).toBe(true)
+		expect(hex({ h: 0, s: 100, v: 100, a: 0.5 })).toBe(hex(toHsva('#ff000080')))
 	})
 
 	it('wraps a hue below 0 on the red arm to the top of the circle', () => {

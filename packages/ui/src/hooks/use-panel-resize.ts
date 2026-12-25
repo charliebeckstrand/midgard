@@ -301,8 +301,9 @@ export type PanelResizeOptions = {
  * ({@link AXES}). Which way the panel grows is a fact about the side
  * ({@link SIDES}), and so is which arrow grows it.
  *
- * The gesture only resizes. No drag and no arrow key closes the panel. `Escape`,
- * the backdrop, and the close controls of the panel do that. While a pointer
+ * The gesture only resizes. No drag of the bar and no arrow key closes the
+ * panel. `Escape`, the backdrop, the close controls of the panel, and the swipe
+ * of a drawer (`usePanelSwipe`) do that. While a pointer
  * drags, Escape and the context menu of a mouse cancel the drag instead
  * ({@link claimPressEnd}). The panel then goes back to its size before the
  * press, and stays open.

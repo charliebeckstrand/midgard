@@ -3,23 +3,19 @@ import { flushSync } from 'react-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { Checkbox } from '../../components/checkbox'
-import { Label } from '../../components/fieldset'
+import { Field } from '../../components/fieldset'
 import { Input } from '../../components/input'
 import { Radio } from '../../components/radio'
 import { SearchInput } from '../../components/search-input'
 import { RangeSlider } from '../../components/slider'
 import { Switch } from '../../components/switch'
 import { Textarea } from '../../components/textarea'
-import type { FormFiltersFieldProps } from '../../modules/form'
 import {
 	Form,
 	FormFilters,
 	FormFiltersBar,
 	FormFiltersClear,
-	FormFiltersField,
-	FormFiltersPrefix,
 	FormFiltersRow,
-	FormFiltersSuffix,
 	useFormFilters,
 } from '../../modules/form'
 import { useFormFiltersRegions } from '../../modules/form/form-filters/context'
@@ -60,16 +56,12 @@ function Toggle({
  * `onValueChange` spy of the bar, and `rerenderValue`, which renders the same
  * bar with another value.
  */
-function renderField(
-	name: string,
-	control: FormFiltersFieldProps['children'],
-	value: Record<string, unknown> = {},
-) {
+function renderField(control: ReactNode, value: Record<string, unknown> = {}) {
 	const onValueChange = vi.fn()
 
 	const bar = (next: Record<string, unknown>) => (
 		<FormFilters aria-label="Filters" value={next} onValueChange={onValueChange}>
-			<FormFiltersField name={name}>{control}</FormFiltersField>
+			<Field>{control}</Field>
 		</FormFilters>
 	)
 
@@ -93,9 +85,9 @@ describe('FormFilters group', () => {
 	it('exposes the bar as a named role="group"', () => {
 		renderUI(
 			<FormFilters aria-label="Order filters">
-				<FormFiltersField name="name">
-					<Input />
-				</FormFiltersField>
+				<Field>
+					<Input name="name" />
+				</Field>
 			</FormFilters>,
 		)
 
@@ -105,9 +97,9 @@ describe('FormFilters group', () => {
 	it('disables the Control cascade, also for a control that is not form-associated', () => {
 		const { container } = renderUI(
 			<FormFilters aria-label="Order filters" disabled>
-				<FormFiltersField name="price">
-					<RangeSlider />
-				</FormFiltersField>
+				<Field>
+					<RangeSlider name="price" />
+				</Field>
 			</FormFilters>,
 		)
 
@@ -115,9 +107,9 @@ describe('FormFilters group', () => {
 	})
 })
 
-describe('FormFiltersField', () => {
+describe('FormFilters fields', () => {
 	it('binds the slot to the control by name', () => {
-		const { container } = renderField('name', <Input />, { name: 'hello' })
+		const { container } = renderField(<Input name="name" />, { name: 'hello' })
 
 		const input = getSlot<HTMLInputElement>(container, 'input')
 
@@ -125,7 +117,7 @@ describe('FormFiltersField', () => {
 	})
 
 	it('drives a Checkbox via checked, reflecting the boolean slot', async () => {
-		const { container, onValueChange, rerenderValue } = renderField('done', <Checkbox />, {
+		const { container, onValueChange, rerenderValue } = renderField(<Checkbox name="done" />, {
 			done: true,
 		})
 
@@ -146,7 +138,7 @@ describe('FormFiltersField', () => {
 		expect(onValueChange).toHaveBeenCalledWith({ done: true })
 	})
 
-	it('binds a Radio group through the name that a custom control gets', async () => {
+	it('binds a Radio group through the name of a custom control', async () => {
 		const onValueChange = vi.fn()
 
 		function Rating({ name }: { name?: string }) {
@@ -165,9 +157,9 @@ describe('FormFiltersField', () => {
 
 		const { container, rerender } = renderUI(
 			<FormFilters aria-label="Filters" value={{ rating: 3 }} onValueChange={onValueChange}>
-				<FormFiltersField name="rating">
-					<Rating />
-				</FormFiltersField>
+				<Field>
+					<Rating name="rating" />
+				</Field>
 			</FormFilters>,
 		)
 
@@ -182,9 +174,9 @@ describe('FormFiltersField', () => {
 
 		rerender(
 			<FormFilters aria-label="Filters" value={{}} onValueChange={onValueChange}>
-				<FormFiltersField name="rating">
-					<Rating />
-				</FormFiltersField>
+				<Field>
+					<Rating name="rating" />
+				</Field>
 			</FormFilters>,
 		)
 
@@ -197,8 +189,7 @@ describe('FormFiltersField', () => {
 		const onClear = vi.fn()
 
 		const { container, onValueChange } = renderField(
-			'q',
-			<SearchInput onChange={onChange} onClear={onClear} />,
+			<SearchInput name="q" onChange={onChange} onClear={onClear} />,
 			{ q: 'a' },
 		)
 
@@ -216,7 +207,7 @@ describe('FormFiltersField', () => {
 	it('binds a control built on the Form field hooks', async () => {
 		const own = vi.fn()
 
-		const { onValueChange } = renderField('done', <Toggle onValueChange={own} />)
+		const { onValueChange } = renderField(<Toggle name="done" onValueChange={own} />)
 
 		await setupUser().click(screen.getByRole('button', { name: 'Toggle' }))
 
@@ -226,7 +217,7 @@ describe('FormFiltersField', () => {
 	})
 
 	it('drives a Switch via checked, reflecting the boolean slot', async () => {
-		const { container, onValueChange } = renderField('on', <Switch />)
+		const { container, onValueChange } = renderField(<Switch name="on" />)
 
 		const toggle = getSlot<HTMLInputElement>(container, 'switch')
 
@@ -238,7 +229,7 @@ describe('FormFiltersField', () => {
 	})
 
 	it('binds a Textarea through onChange', async () => {
-		const { container, onValueChange } = renderField('note', <Textarea />, { note: 'a' })
+		const { container, onValueChange } = renderField(<Textarea name="note" />, { note: 'a' })
 
 		const textarea = getSlot<HTMLTextAreaElement>(container, 'textarea')
 
@@ -250,14 +241,14 @@ describe('FormFiltersField', () => {
 	})
 
 	it('clears the slot from the SearchInput clear button', async () => {
-		const { onValueChange } = renderField('q', <SearchInput />, { q: 'a' })
+		const { onValueChange } = renderField(<SearchInput name="q" />, { q: 'a' })
 
 		await setupUser().click(screen.getByRole('button', { name: 'Clear search' }))
 
 		expect(onValueChange).toHaveBeenCalledWith({})
 	})
 
-	it('binds a custom control through the name that it gets', async () => {
+	it('binds a custom control through its name', async () => {
 		function RawInput({ name }: { name?: string }) {
 			const { value, setValue } = useFormValue<string>(name)
 
@@ -270,7 +261,7 @@ describe('FormFiltersField', () => {
 			)
 		}
 
-		const { container, onValueChange } = renderField('name', <RawInput />, { name: '' })
+		const { container, onValueChange } = renderField(<RawInput name="name" />, { name: '' })
 
 		const input = getSlot<HTMLInputElement>(container, 'raw-input')
 
@@ -281,39 +272,8 @@ describe('FormFiltersField', () => {
 		expect(onValueChange).toHaveBeenCalledWith(expect.objectContaining({ name: 'b' }))
 	})
 
-	// The element form gives the slot `name` to its control, so a wrapper binds
-	// when it passes `name` on, and binds nothing when it drops it.
-	it('binds a wrapper that passes name to its control', async () => {
-		function WrappedInput({ name }: { name?: string }) {
-			return <Input name={name} />
-		}
-
-		const { container, onValueChange } = renderField('name', <WrappedInput />, { name: '' })
-
-		await setupUser().type(getSlot<HTMLInputElement>(container, 'input'), 'b')
-
-		expect(onValueChange).toHaveBeenCalledWith({ name: 'b' })
-	})
-
-	it('leaves a wrapper that drops name unbound', async () => {
-		function WrappedInput() {
-			return <Input />
-		}
-
-		const { container, onValueChange } = renderField('name', <WrappedInput />, { name: '' })
-
-		const input = getSlot<HTMLInputElement>(container, 'input')
-
-		await setupUser().type(input, 'b')
-
-		// The control took the text, so the field rendered it and never bound it.
-		expect(input.value).toBe('b')
-
-		expect(onValueChange).not.toHaveBeenCalled()
-	})
-
 	it('lets the own value of a control win over the slot', () => {
-		const { container } = renderField('name', <Input value="own" onChange={() => {}} />, {
+		const { container } = renderField(<Input name="name" value="own" onChange={() => {}} />, {
 			name: 'slot',
 		})
 
@@ -329,9 +289,9 @@ describe('FormFiltersField', () => {
 			<Form defaultValues={{ q: 'form' }} onSubmit={onSubmit}>
 				<Input name="q" />
 				<FormFilters aria-label="Filters" value={{}} onValueChange={onValueChange}>
-					<FormFiltersField name="q">
-						<Input />
-					</FormFiltersField>
+					<Field>
+						<Input name="q" />
+					</Field>
 				</FormFilters>
 			</Form>,
 		)
@@ -344,42 +304,15 @@ describe('FormFiltersField', () => {
 
 		expect(inputs[0]?.value).toBe('form')
 	})
-
-	it('lets a wrapped decoration take the control slot', async () => {
-		const onChange = vi.fn()
-
-		function WrappedLabel() {
-			return <Label>Name</Label>
-		}
-
-		const { container } = renderUI(
-			<FormFilters aria-label="Filters" value={{ name: '' }} onValueChange={onChange}>
-				<FormFiltersField name="name">
-					<WrappedLabel />
-					<Input />
-				</FormFiltersField>
-			</FormFilters>,
-		)
-
-		const input = getSlot<HTMLInputElement>(container, 'input')
-
-		const user = setupUser()
-
-		await user.type(input, 'b')
-
-		expect(input.value).toBe('b')
-
-		expect(onChange).not.toHaveBeenCalled()
-	})
 })
 
 describe('FormFilters announcements', () => {
 	it('announces the active count politely when filters change, skipping mount', async () => {
 		const { rerender } = renderUI(
 			<FormFilters aria-label="Filters" value={{ name: 'a' }} onValueChange={() => {}}>
-				<FormFiltersField name="name">
-					<Input />
-				</FormFiltersField>
+				<Field>
+					<Input name="name" />
+				</Field>
 			</FormFilters>,
 		)
 
@@ -392,9 +325,9 @@ describe('FormFilters announcements', () => {
 
 		rerender(
 			<FormFilters aria-label="Filters" value={{ name: 'a', other: 'b' }} onValueChange={() => {}}>
-				<FormFiltersField name="name">
-					<Input />
-				</FormFiltersField>
+				<Field>
+					<Input name="name" />
+				</Field>
 			</FormFilters>,
 		)
 
@@ -412,9 +345,9 @@ describe('FormFiltersClear', () => {
 				value={{ name: 'hello', status: 'active' }}
 				onValueChange={onChange}
 			>
-				<FormFiltersField name="name">
-					<Input />
-				</FormFiltersField>
+				<Field>
+					<Input name="name" />
+				</Field>
 				<FormFiltersClear>
 					<Button>Clear</Button>
 				</FormFiltersClear>
@@ -432,9 +365,9 @@ describe('FormFiltersClear', () => {
 		function bar(props: { variant?: 'soft'; color?: 'red' }) {
 			return (
 				<FormFilters aria-label="Filters" value={{ name: 'hello' }}>
-					<FormFiltersField name="name">
-						<Input />
-					</FormFiltersField>
+					<Field>
+						<Input name="name" />
+					</Field>
 					<FormFiltersClear {...props}>Clear</FormFiltersClear>
 				</FormFilters>
 			)
@@ -460,9 +393,9 @@ describe('FormFiltersClear', () => {
 		// fallback's knobs must not reach it.
 		const { container } = renderUI(
 			<FormFilters aria-label="Filters" value={{ name: 'hello' }}>
-				<FormFiltersField name="name">
-					<Input />
-				</FormFiltersField>
+				<Field>
+					<Input name="name" />
+				</Field>
 				<FormFiltersClear variant="soft" color="red">
 					<Button>Clear</Button>
 				</FormFiltersClear>
@@ -486,9 +419,9 @@ describe('FormFiltersClear', () => {
 				defaultValue={defaults}
 				onValueChange={onChange}
 			>
-				<FormFiltersField name="name">
-					<Input />
-				</FormFiltersField>
+				<Field>
+					<Input name="name" />
+				</Field>
 				<FormFiltersClear>
 					<Button>Clear</Button>
 				</FormFiltersClear>
@@ -545,9 +478,9 @@ describe('FormFiltersClear', () => {
 				<FormFilters aria-label="Filters" layout={layout}>
 					<FormFiltersBar>
 						<FormFiltersRow>
-							<FormFiltersField name="name">
-								<Input aria-label="Name" />
-							</FormFiltersField>
+							<Field>
+								<Input name="name" aria-label="Name" />
+							</Field>
 						</FormFiltersRow>
 						<FormFiltersClear>Clear</FormFiltersClear>
 					</FormFiltersBar>
@@ -575,9 +508,9 @@ describe('FormFiltersClear', () => {
 	it('moves the focus when the caller commits the clear at once', async () => {
 		renderUI(
 			<FormFilters aria-label="Filters" onClear={() => flushSync(() => {})}>
-				<FormFiltersField name="name">
-					<Input aria-label="Name" />
-				</FormFiltersField>
+				<Field>
+					<Input name="name" aria-label="Name" />
+				</Field>
 				<FormFiltersClear>Clear</FormFiltersClear>
 			</FormFilters>,
 		)
@@ -600,9 +533,9 @@ describe('FormFiltersClear', () => {
 	it('moves the focus to the first control after a clear from the keyboard', async () => {
 		renderUI(
 			<FormFilters aria-label="Filters" defaultValue={{ name: 'hello' }} value={{ name: 'hi' }}>
-				<FormFiltersField name="name">
-					<Input aria-label="Name" />
-				</FormFiltersField>
+				<Field>
+					<Input name="name" aria-label="Name" />
+				</Field>
 				<FormFiltersClear>Clear</FormFiltersClear>
 			</FormFilters>,
 		)
@@ -619,9 +552,9 @@ describe('FormFiltersClear', () => {
 	it('moves the focus to the bar after a pointer clear, and opens no keyboard', async () => {
 		const { container } = renderUI(
 			<FormFilters aria-label="Filters" value={{ name: 'hi' }}>
-				<FormFiltersField name="name">
-					<Input aria-label="Name" />
-				</FormFiltersField>
+				<Field>
+					<Input name="name" aria-label="Name" />
+				</Field>
 				<FormFiltersClear>Clear</FormFiltersClear>
 			</FormFilters>,
 		)
@@ -651,9 +584,9 @@ describe('FormFiltersClear', () => {
 			<>
 				<input aria-label="Search" />
 				<FormFilters aria-label="Filters" value={{ name: 'hi' }}>
-					<FormFiltersField name="name">
-						<Input aria-label="Name" />
-					</FormFiltersField>
+					<Field>
+						<Input name="name" aria-label="Name" />
+					</Field>
 					<FormFiltersClear>Clear</FormFiltersClear>
 				</FormFilters>
 			</>,
@@ -716,12 +649,12 @@ describe('Filter (uncontrolled)', () => {
 			<FormFilters aria-label="Filters">
 				<FormFiltersBar>
 					<FormFiltersRow>
-						<FormFiltersField name="search">
-							<Input aria-label="Search" />
-						</FormFiltersField>
-						<FormFiltersField name="still">
-							<Still />
-						</FormFiltersField>
+						<Field>
+							<Input name="search" aria-label="Search" />
+						</Field>
+						<Field>
+							<Still name="still" />
+						</Field>
 					</FormFiltersRow>
 				</FormFiltersBar>
 			</FormFilters>,
@@ -741,9 +674,9 @@ describe('Filter (uncontrolled)', () => {
 	it('manages state internally with defaultValue', async () => {
 		const { container } = renderUI(
 			<FormFilters aria-label="Filters" defaultValue={{ name: '' }}>
-				<FormFiltersField name="name">
-					<Input />
-				</FormFiltersField>
+				<Field>
+					<Input name="name" />
+				</Field>
 				<ActiveCount />
 			</FormFilters>,
 		)
@@ -759,43 +692,6 @@ describe('Filter (uncontrolled)', () => {
 })
 
 describe('FormFilters extras', () => {
-	// The three regions were `ReactNode` props once. The context already escaped
-	// the row, so only the layout ever needed them; `FormFiltersBar` and `FormFiltersRow`
-	// give that layout a name.
-	it('renders the prefix and suffix regions where they are composed', () => {
-		const { container } = renderUI(
-			<FormFilters aria-label="Filters">
-				<FormFiltersPrefix>prefix node</FormFiltersPrefix>
-				<FormFiltersBar>
-					<FormFiltersRow>
-						<span>child</span>
-					</FormFiltersRow>
-				</FormFiltersBar>
-				<FormFiltersSuffix>suffix node</FormFiltersSuffix>
-			</FormFilters>,
-		)
-
-		expect(bySlot(container, 'form-filters-prefix')?.textContent).toBe('prefix node')
-
-		expect(bySlot(container, 'form-filters-suffix')?.textContent).toBe('suffix node')
-	})
-
-	it('renders no region a caller did not compose', () => {
-		const { container } = renderUI(
-			<FormFilters aria-label="Filters">
-				<FormFiltersBar>
-					<FormFiltersRow>
-						<span>child</span>
-					</FormFiltersRow>
-				</FormFiltersBar>
-			</FormFilters>,
-		)
-
-		expect(bySlot(container, 'form-filters-prefix')).toBeNull()
-
-		expect(bySlot(container, 'form-filters-suffix')).toBeNull()
-	})
-
 	it('invokes onClear in addition to clearing values', async () => {
 		const onClear = vi.fn()
 
@@ -842,12 +738,12 @@ describe('FormFilters extras', () => {
 			<FormFilters aria-label="Filters">
 				<FormFiltersBar>
 					<FormFiltersRow equal>
-						<FormFiltersField name="a">
-							<Input />
-						</FormFiltersField>
-						<FormFiltersField name="b">
-							<Input />
-						</FormFiltersField>
+						<Field>
+							<Input name="a" />
+						</Field>
+						<Field>
+							<Input name="b" />
+						</Field>
 					</FormFiltersRow>
 				</FormFiltersBar>
 			</FormFilters>,
@@ -861,9 +757,9 @@ describe('FormFilters extras', () => {
 
 		const { container } = renderUI(
 			<FormFilters aria-label="Filters" defaultValue={{ name: 'hello' }} onValueChange={onChange}>
-				<FormFiltersField name="name">
-					<Input />
-				</FormFiltersField>
+				<Field>
+					<Input name="name" />
+				</Field>
 			</FormFilters>,
 		)
 
@@ -939,9 +835,9 @@ describe('FormFilters native props', () => {
 			<FormFilters aria-label="Filters" value={{ q: 'a' }}>
 				<FormFiltersBar id="bar" data-probe="bar">
 					<FormFiltersRow id="row" aria-describedby="hint">
-						<FormFiltersField name="q" id="field" data-probe="field">
-							<Input aria-label="Query" />
-						</FormFiltersField>
+						<Field id="field" data-probe="field">
+							<Input name="q" aria-label="Query" />
+						</Field>
 					</FormFiltersRow>
 					<FormFiltersClear aria-describedby="hint">Clear</FormFiltersClear>
 				</FormFiltersBar>
@@ -973,9 +869,9 @@ describe('FormFilters native props', () => {
 							row = node
 						}}
 					>
-						<FormFiltersField name="q">
-							<Input aria-label="Query" />
-						</FormFiltersField>
+						<Field>
+							<Input name="q" aria-label="Query" />
+						</Field>
 					</FormFiltersRow>
 				</FormFiltersBar>
 			</FormFilters>,
@@ -989,9 +885,9 @@ describe('FormFilters native props', () => {
 			<FormFilters aria-label="Filters" layout={layout}>
 				<FormFiltersBar>
 					<FormFiltersRow className="px-6">
-						<FormFiltersField name="q">
-							<Input aria-label="Query" />
-						</FormFiltersField>
+						<Field>
+							<Input name="q" aria-label="Query" />
+						</Field>
 					</FormFiltersRow>
 				</FormFiltersBar>
 			</FormFilters>,

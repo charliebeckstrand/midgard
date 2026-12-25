@@ -2,15 +2,10 @@ import type { ReactElement } from 'react'
 import { useState } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
-import { Label } from '../../../components/fieldset'
+import { Field, Label } from '../../../components/fieldset'
 import { Input } from '../../../components/input'
 import { Timeline, TimelineItem, TimelineTitle } from '../../../components/timeline'
-import {
-	FormFilters,
-	FormFiltersBar,
-	FormFiltersField,
-	FormFiltersRow,
-} from '../../../modules/form'
+import { FormFilters, FormFiltersBar, FormFiltersRow } from '../../../modules/form'
 import { attach, frames, getSlot, renderUI, screen, waitFor } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
@@ -57,10 +52,10 @@ function Rail({
 				<FormFiltersBar>
 					<FormFiltersRow>
 						{FIELDS.slice(0, count).map((name) => (
-							<FormFiltersField key={name} name={name} className="w-48">
+							<Field key={name} className="w-48">
 								<Label>{name}</Label>
-								<Input placeholder={name} />
-							</FormFiltersField>
+								<Input name={name} placeholder={name} />
+							</Field>
 						))}
 					</FormFiltersRow>
 				</FormFiltersBar>

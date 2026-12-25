@@ -7,8 +7,6 @@ import {
 	SIZE_CLASSES,
 	adaptive,
 	mapResponsive,
-	resolveResponsive,
-	resolveVariant,
 	valueAt,
 	withInitial,
 } from '../../utilities/responsive'
@@ -66,22 +64,6 @@ describe('BREAKPOINT_WIDTHS', () => {
 describe('valueAt', () => {
 	it('holds a falsy value that a breakpoint names', () => {
 		expect(valueAt({ initial: 4, md: 0 }, 'xl', 4)).toBe(0)
-	})
-})
-
-describe('resolveResponsive', () => {
-	it('gives no breakpoint to the resolver for the initial entry', () => {
-		expect(
-			resolveResponsive({ initial: 'a', md: 'b' }, (value, bp) => `${bp ?? 'none'}:${value}`),
-		).toEqual(['none:a', 'md:b'])
-	})
-})
-
-describe('resolveVariant', () => {
-	it('joins the prefixed classes of each breakpoint with a space', () => {
-		expect(
-			resolveVariant({ initial: 'row', md: 'col' }, { row: 'flex-row gap-1', col: 'flex-col' }),
-		).toBe('flex-row gap-1 md:flex-col')
 	})
 })
 

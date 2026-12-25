@@ -14,7 +14,7 @@ import { holdRoot } from './helpers/root-state'
  * The contract of the density scopes, in computed style.
  *
  * Each case puts a stepped class under a chain of `data-density` scopes and reads the computed
- * value. The `readScopeStep` oracle (`readDensityStep`) gives the step that the case expects, and the
+ * value. The `readDensityStep` oracle gives the step that the case expects, and the
  * case also states that step. Thus a case holds the CSS and the oracle to one step.
  *
  * The cases cover the parts of the contract that `density-scope.test.tsx` does not hold: a root

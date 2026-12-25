@@ -102,7 +102,7 @@ describe('chart resize tracking (real browser)', () => {
 						<Tab value="bar">Bar</Tab>
 					</TabList>
 
-					<TabContents>
+					<TabContents animate="fade">
 						<TabContent value="bar">{chart()}</TabContent>
 					</TabContents>
 				</Tabs>

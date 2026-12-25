@@ -79,7 +79,7 @@ import type { SeriesMeta } from './chart-series'
 import { chartReadout, selectedIndices } from './chart-series'
 import { TICK_TEXT_STYLE } from './chart-text-width'
 import type { ChartPolicy, ChartTier } from './chart-tier'
-import { parseInstant } from './chart-time'
+import { parseInstant, timePlaces } from './chart-time'
 import type { ChartValueLabelOptions } from './chart-value-labels'
 import type {
 	CartesianChartProps,
@@ -715,12 +715,13 @@ export function useChartCartesian<T>(
 
 	const orientation = config.orientation ?? 'vertical'
 
-	// Rows align by index on one shared band scale, so the category field is
-	// only ever read for labels: the first series' xKey names it.
+	// Rows align by index on one shared band scale, so one category field gives
+	// the labels, and the places on a time axis: the first series' xKey names it.
 	const xKey = series[0]?.xKey
 
 	// A time axis reads the same category field as a date: the row instants
-	// place its calendar ticks, and a date formatter labels the readout to match.
+	// place its rows and its calendar ticks, and a date formatter labels the
+	// readout to match.
 	const timeAxis = axes.x?.type === 'time'
 
 	// The band axis writes dates in the ambient locale's field order, and a time
@@ -761,6 +762,16 @@ export function useChartCartesian<T>(
 	const metas = useMemo(
 		() => seriesMetas(data, series, config.swatch, stack),
 		[data, series, config.swatch, stack],
+	)
+
+	// A chart that draws bars gives each row one slot of an equal width, and a
+	// category rule marks the leading edge of that slot. Every series counts, so a
+	// legend toggle moves no row and no rule.
+	const bars = metas.some((meta) => meta.swatch === 'rect')
+
+	const places = useMemo(
+		() => (timeAxis && xKey && !bars ? timePlaces(data.map((datum) => datum[xKey])) : undefined),
+		[timeAxis, xKey, bars, data],
 	)
 
 	// Read off every series' values, so a legend toggle (which drops a series
@@ -911,6 +922,7 @@ export function useChartCartesian<T>(
 				categories,
 				bandKind,
 				times,
+				places,
 				locale,
 				timeZone,
 				count: data.length,
@@ -932,6 +944,7 @@ export function useChartCartesian<T>(
 			categories,
 			bandKind,
 			times,
+			places,
 			locale,
 			timeZone,
 			data.length,
@@ -1009,10 +1022,6 @@ export function useChartCartesian<T>(
 				: calloutInputs(references, rawCategories, referenceLabels.width),
 		[policy.tier, references, rawCategories, referenceLabels.width],
 	)
-
-	// A category rule marks the leading edge of its slot on a chart that draws
-	// bars, so every series counts, and a legend toggle does not move the rule.
-	const bars = metas.some((meta) => meta.swatch === 'rect')
 
 	const ruleStops = useMemo(
 		() => buildRuleStops({ references, rawCategories, bars, hidden: referenceHidden }, drawing),

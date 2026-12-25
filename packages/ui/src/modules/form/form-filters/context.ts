@@ -46,14 +46,13 @@ export type FormFiltersRegionsContextValue = FormFiltersAxis & {
 }
 
 /**
- * What {@link FormFiltersBar}, {@link FormFiltersRow}, and
- * {@link FormFiltersField} read from the enclosing {@link FormFilters}. They
- * lay out on one axis, so they read it from one place. A bar whose regions
- * disagree cross-aligns.
+ * What {@link FormFiltersBar} and {@link FormFiltersRow} read from the enclosing
+ * {@link FormFilters}. They lay out on one axis, so they read it from one place.
+ * A bar whose regions disagree cross-aligns.
  *
  * @remarks
  * It is apart from {@link FormFiltersContext}, which changes with each filter
- * value, so a keystroke in one field does not render each region and field.
+ * value, so a keystroke in one field does not render each region.
  *
  * @internal
  */

@@ -22,8 +22,8 @@ function emails(): (string | null)[] {
 	return screen.getAllByRole('link').map((link) => link.textContent)
 }
 
-/** Renders the grid of the three users. The seed stays fresh, so no query calls the gateway. */
-function renderUsers() {
+/** Renders the grid over `data`. The seed stays fresh, so no query calls the gateway. */
+function renderUsers(data: User[]) {
 	const client = new QueryClient({
 		defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY } },
 	})
@@ -31,7 +31,7 @@ function renderUsers() {
 	return render(
 		<QueryClientProvider client={client}>
 			<UIProvider>
-				<UsersClient users={{ data: users, readAt: Date.now() }} />
+				<UsersClient users={{ data, readAt: Date.now() }} />
 			</UIProvider>
 		</QueryClientProvider>,
 	)
@@ -39,7 +39,7 @@ function renderUsers() {
 
 describe('UsersClient', () => {
 	it('puts the oldest user first after one click on the created date', () => {
-		renderUsers()
+		renderUsers(users)
 
 		expect(emails()).toEqual(['c@example.com', 'b@example.com', 'a@example.com'])
 
@@ -51,7 +51,7 @@ describe('UsersClient', () => {
 	})
 
 	it('finds a user by a part of the email', async () => {
-		renderUsers()
+		renderUsers(users)
 
 		fireEvent.change(screen.getByPlaceholderText('Find a user'), { target: { value: 'b@' } })
 
@@ -60,7 +60,7 @@ describe('UsersClient', () => {
 
 	// The header row is hidden on a phone, so the menu is the one way to sort.
 	it('has the sort menu of the phone layout, also while the users load', () => {
-		const { unmount } = renderUsers()
+		const { unmount } = renderUsers(users)
 
 		expect(document.querySelector('[data-slot="grid-phone-menu"]')).toHaveTextContent('Created')
 
@@ -69,5 +69,16 @@ describe('UsersClient', () => {
 		render(<UsersLoading />)
 
 		expect(document.querySelector('[data-slot="grid-phone-menu"]')).toHaveTextContent('Created')
+	})
+
+	it('filters by role and by status, and by no other column', () => {
+		renderUsers(users)
+
+		const filters = screen.getAllByRole('button', { name: /^Filter / })
+
+		expect(filters.map((button) => button.getAttribute('aria-label'))).toEqual([
+			'Filter Role',
+			'Filter Status',
+		])
 	})
 })

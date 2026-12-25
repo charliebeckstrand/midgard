@@ -5,12 +5,22 @@
  * `pulse` animation. The dot geometry and the `solid` / `outline` fill come
  * from Swatch.
  */
+import type { Color } from '../../core/recipe'
 import { defineKata } from '../../core/recipe'
 import { ugoki, zu } from '../kiso'
 import type { SwatchVariants } from './swatch'
 
 const { marker } = zu
 const { css } = ugoki
+
+/** The palette color of each status. A part that shows a status with another fill reads it. */
+const hue = {
+	inactive: 'zinc',
+	active: 'green',
+	info: 'blue',
+	warning: 'amber',
+	error: 'red',
+} as const satisfies Record<string, Color>
 
 export const k = defineKata(
 	{
@@ -21,12 +31,13 @@ export const k = defineKata(
 	{
 		/** Each status's `zu.marker` currentColor shade, fed to Swatch's `color`. */
 		color: {
-			inactive: marker.zinc,
-			active: marker.green,
-			info: marker.blue,
-			warning: marker.amber,
-			error: marker.red,
+			inactive: marker[hue.inactive],
+			active: marker[hue.active],
+			info: marker[hue.info],
+			warning: marker[hue.warning],
+			error: marker[hue.error],
 		},
+		hue,
 	},
 )
 

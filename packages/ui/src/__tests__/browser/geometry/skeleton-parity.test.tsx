@@ -31,6 +31,7 @@ import {
 	DescriptionListSkeleton,
 	DescriptionTerm,
 } from '../../../components/description-list'
+import { Field } from '../../../components/fieldset'
 import { HeadingSkeleton } from '../../../components/heading'
 import { IconButton, IconButtonSkeleton } from '../../../components/icon-button'
 import { Input } from '../../../components/input'
@@ -96,7 +97,6 @@ import { ChatTranscript, ChatTranscriptSkeleton } from '../../../modules/chat'
 import {
 	FormFilters,
 	FormFiltersBar,
-	FormFiltersField,
 	FormFiltersRow,
 	FormFiltersSkeleton,
 } from '../../../modules/form'
@@ -775,6 +775,51 @@ describe('skeleton parity (real browser)', () => {
 		expect(skeleton).toStrictEqual(real)
 	})
 
+	it.each([
+		['vertical', 'sm'],
+		['vertical', 'md'],
+		['vertical', 'lg'],
+		['horizontal', 'sm'],
+		['horizontal', 'md'],
+		['horizontal', 'lg'],
+	] as const)(
+		'TimelineSkeleton with a marker has the box of a %s timeline with one at %s',
+		(orientation, size) => {
+			const real = box(
+				renderUI(
+					<Box density={size}>
+						<Timeline orientation={orientation}>
+							<TimelineItem>
+								<TimelineTitle>Kickoff</TimelineTitle>
+								<TimelineTimestamp>Jan 2026</TimelineTimestamp>
+							</TimelineItem>
+							<TimelineItem marker={<Avatar initials="WC" />}>
+								<TimelineTitle>Design</TimelineTitle>
+								<TimelineTimestamp>Feb 2026</TimelineTimestamp>
+							</TimelineItem>
+							<TimelineItem>
+								<TimelineTitle>Launch</TimelineTitle>
+								<TimelineTimestamp>Mar 2026</TimelineTimestamp>
+							</TimelineItem>
+						</Timeline>
+					</Box>,
+				).container.querySelector('[data-slot="timeline"]'),
+				'timeline',
+			)
+
+			const skeleton = box(
+				renderUI(
+					<Box density={size}>
+						<TimelineSkeleton marker items={3} orientation={orientation} />
+					</Box>,
+				).container.querySelector('ol'),
+				'skeleton',
+			)
+
+			expect(skeleton).toStrictEqual(real)
+		},
+	)
+
 	it.each(['horizontal', 'vertical'] as const)(
 		'TabListSkeleton has the height of a %s tab list',
 		(orientation) => {
@@ -950,9 +995,9 @@ describe('skeleton parity (real browser)', () => {
 						<FormFiltersBar>
 							<FormFiltersRow>
 								{['a', 'b', 'c'].map((name) => (
-									<FormFiltersField key={name} name={name} className="w-52">
-										<Input aria-label={name} />
-									</FormFiltersField>
+									<Field key={name} className="w-52">
+										<Input name={name} aria-label={name} />
+									</Field>
 								))}
 							</FormFiltersRow>
 						</FormFiltersBar>

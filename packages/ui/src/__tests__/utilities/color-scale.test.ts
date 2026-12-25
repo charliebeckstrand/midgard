@@ -4,7 +4,6 @@ import {
 	binColors,
 	binIndex,
 	quantileBinIndex,
-	quantileThresholds,
 	resolveBinScale,
 	resolveColorBins,
 	resolveQuantileBins,
@@ -138,7 +137,12 @@ describe('binIndex', () => {
 	})
 })
 
-describe('quantileThresholds', () => {
+/** The thresholds of `values` in `count` quantile bins. */
+function quantileThresholds(values: number[], count: number): number[] {
+	return resolveQuantileBins(values, ['#000000', '#ffffff'], count).thresholds
+}
+
+describe('resolveQuantileBins thresholds', () => {
 	it('cuts count-1 interior edges at the i/count quantiles of the sorted values', () => {
 		// 0..10 into 5 buckets: edges at the 20/40/60/80th percentiles.
 		expect(quantileThresholds([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5)).toEqual([2, 4, 6, 8])

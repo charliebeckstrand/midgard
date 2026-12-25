@@ -197,7 +197,7 @@ compareBenches('three charts in fading tab host · resize', (bench) => {
 				<Tab value="bar">Bar</Tab>
 			</TabList>
 
-			<TabContents>
+			<TabContents animate="fade">
 				<TabContent value="bar">
 					{bar('Revenue and costs by month')}
 

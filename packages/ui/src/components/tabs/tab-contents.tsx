@@ -12,7 +12,20 @@ import { useTabsContext } from './context'
 import { useTabPanelTabIndex } from './use-tab-panel-tab-index'
 
 /** Props for {@link TabContents}; the `tab`-slotted `CurrentContents` surface. */
-export type TabContentsProps = Omit<ComponentProps<typeof CurrentContents>, 'slotPrefix'>
+export type TabContentsProps = Omit<
+	ComponentProps<typeof CurrentContents>,
+	'slotPrefix' | 'animate'
+> & {
+	/**
+	 * Animation style for a panel switch. `'fade'` fades the outgoing panel out
+	 * and the incoming panel in. `'slide'` slides the two panels side by side,
+	 * toward the side of the incoming tab in the reading order. Both animate the
+	 * height of the container. `false` swaps the panels at once.
+	 *
+	 * @defaultValue false
+	 */
+	animate?: ComponentProps<typeof CurrentContents>['animate']
+}
 /** Props for {@link TabContent}; the `tab`-slotted `CurrentContent` surface. */
 export type TabContentProps = Omit<
 	ComponentProps<typeof CurrentContent>,
@@ -34,11 +47,11 @@ export type TabContentProps = Omit<
  * @remarks
  * `mount` defaults to `"active"`: only the active panel is mounted, so
  * switching unmounts the outgoing panel and resets its state. Under an
- * animation the unmount waits for the panel's exit. `animate` sets the switch:
- * `'fade'` (the default) fades the outgoing panel out and the incoming panel
- * in, `'slide'` slides the two panels side by side toward the side of the
- * incoming tab, and `false` swaps them at once. Both animations also animate
- * the container height across the swap.
+ * animation the unmount waits for the panel's exit. `animate` sets the switch.
+ * `false`, the default, swaps the panels at once. `'fade'` fades the outgoing
+ * panel out and the incoming panel in. `'slide'` slides the two panels side by
+ * side, toward the side of the incoming tab. Both animations also animate the
+ * container height across the swap.
  * Set `mount` to hold inactive panels: `mount="lazy"` defers never-visited
  * panels, and `mount="always"` keeps them all mounted. Held panels rest in
  * `<Activity mode="hidden">` (state preserved, effects paused); under an
@@ -55,12 +68,13 @@ export type TabContentProps = Omit<
  * In a vertical group the container fills the width beside the list. The width
  * then stays the same across a switch.
  */
-export function TabContents({ mount, className, ...props }: TabContentsProps) {
+export function TabContents({ animate = false, mount, className, ...props }: TabContentsProps) {
 	const tabsContext = useTabsContext()
 
 	return (
 		<CurrentContents
 			slotPrefix="tab"
+			animate={animate}
 			mount={mount}
 			className={cn(k({ orientation: tabsContext?.orientation }).contents, className)}
 			{...props}

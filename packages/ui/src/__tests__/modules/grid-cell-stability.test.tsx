@@ -159,9 +159,11 @@ describe('Grid rows across a fresh array of the same columns', () => {
 	// The column sets no `sortable`, so the grid gives it the default, and a
 	// fresh array that reached that step would give each cell a new column.
 	it.each([
-		['a plain grid', false],
-		['a navigable grid', true],
-	])('renders no cell in %s', (_, navigable) => {
+		['a plain grid', {}],
+		['a navigable grid', { navigable: true }],
+		// This grid takes the sort button off each column.
+		['a grid with server pages', { pagination: { rowCount: 40 } }],
+	])('renders no cell in %s', (_, props) => {
 		let calls = 0
 
 		const columns: GridColumn<Row>[] = [
@@ -185,7 +187,7 @@ describe('Grid rows across a fresh array of the same columns', () => {
 						Rerender
 					</button>
 
-					<Grid columns={[...columns]} rows={rows} getKey={(row) => row.id} navigable={navigable} />
+					<Grid columns={[...columns]} rows={rows} getKey={(row) => row.id} {...props} />
 				</>
 			)
 		}

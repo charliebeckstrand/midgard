@@ -13,7 +13,7 @@ import { PercentOdometer } from '../percent-odometer'
  * is not called. Green is a call, so no party color takes it. The dot has the
  * name `Called` or `Not called` for screen readers.
  */
-function CallDot({ called }: { called: boolean }) {
+export function CallDot({ called }: { called: boolean }) {
 	return called ? (
 		<StatusDot status="active" label="Called" />
 	) : (

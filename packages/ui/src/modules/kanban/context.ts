@@ -61,9 +61,10 @@ export type KanbanCardMoves = {
 	/**
 	 * Each other column, in the order of the board, with its accessible name and
 	 * its 1-based position on the board. The name is `''` for a column with no
-	 * name, and the menu then names it by its position.
+	 * name, and the menu then names it by its position. A `disabled` column
+	 * refuses the card.
 	 */
-	columns: { id: string; name: string; position: number }[]
+	columns: { id: string; name: string; position: number; disabled: boolean }[]
 }
 
 /** The target of a move from the "Move to" menu: a place in the column, or the end of another column. @internal */
@@ -86,6 +87,8 @@ export type KanbanDragState = {
 	 * `null` while the card is in the column that the drag started in.
 	 */
 	dropColumnId: string | null
+	/** The column under the dragged card that refuses it, or `null`. */
+	refusedColumnId: string | null
 	/** Column id → ordered card ids, for `SortableContext`. */
 	columnItemIds: Record<string, string[]>
 }
@@ -140,6 +143,67 @@ export type KanbanColumnContextValue = {
  */
 export const [KanbanColumnContext, useKanbanColumnContext] =
 	createContext<KanbanColumnContextValue>('KanbanColumn')
+
+/**
+ * The reorder of the columns, which each column and each
+ * {@link KanbanColumnHandle} reads. No card reads it.
+ *
+ * @internal
+ */
+export type KanbanColumnReorder = {
+	/** Whether the reader can move the columns. */
+	interactive: boolean
+	/** Whether a board whose columns reorder is disabled. */
+	disabled: boolean
+	/** Whether the board has one column or none, so no column has another place. */
+	single: boolean
+	/** Whether the keyboard lifted each column id. A column reads its own id with `useKeyedValue`. */
+	liftedStore: KeyedStore<string, boolean>
+	/** Keyboard handler for the column handles. It keeps its identity. */
+	onKeyDown: (columnId: string, event: KeyboardEvent) => void
+	/** Blur handler; clears the lift when the focus leaves a handle. */
+	onBlur: () => void
+	/** The moves that the menu of a column offers. Call it from an event. */
+	menuMoves: (columnId: string) => ReorderMove[]
+	/** Moves a column from its menu. The announcement takes `name`. */
+	menuMove: (columnId: string, move: ReorderMove, name: string) => void
+}
+
+/**
+ * The reorder of the columns. `<Kanban>` gives it, and each column below the
+ * board reads it.
+ *
+ * @internal
+ */
+export const [KanbanColumnReorderContext, useKanbanColumnReorderContext] =
+	createContext<KanbanColumnReorder>('KanbanColumnReorder', { within: 'Kanban' })
+
+/**
+ * Per-column drag state shared with its {@link KanbanColumnHandle}. It is apart
+ * from {@link KanbanColumnContextValue}, because each step of a column drag
+ * changes it, and the cards must not render then.
+ *
+ * @internal
+ */
+export type KanbanColumnDrag = Pick<
+	KanbanCardContextValue,
+	'setActivatorNodeRef' | 'attributes' | 'listeners' | 'dragging' | 'lifted'
+> & {
+	columnId: string
+	/** The ids of the elements that name the column, or `undefined` for a column with no name. */
+	nameId: string | undefined
+	/** Reads the accessible name and the direction of the column. */
+	readColumn: () => { name: string; rtl: boolean }
+}
+
+/**
+ * The drag state of one column. `<KanbanColumn>` gives it, and its handle reads
+ * it.
+ *
+ * @internal
+ */
+export const [KanbanColumnDragContext, useKanbanColumnDragContext] =
+	createContext<KanbanColumnDrag>('KanbanColumnDrag', { within: 'KanbanColumn' })
 
 /**
  * Per-card state shared with its {@link KanbanCardHandle}: the card key, the

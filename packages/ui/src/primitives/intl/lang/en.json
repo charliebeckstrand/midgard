@@ -343,6 +343,14 @@
 		"defaultMessage": "{language} code",
 		"description": "The name of a scrollable block of code in a known language, such as \"TypeScript code\". The language is a name, such as TypeScript."
 	},
+	"ui.codeBlock.lineRange": {
+		"defaultMessage": "{from} to {to}",
+		"description": "A range of line numbers in a block of code, such as \"4 to 6\". It is an item of the list of marked lines."
+	},
+	"ui.codeBlock.markedLines": {
+		"defaultMessage": "{count, plural, one {Marked line: {lines}} other {Marked lines: {lines}}}",
+		"description": "The text that a screen reader reads before a block of code with marked lines, such as \"Marked lines: 2, 4 to 6\". The lines are a list of line numbers and ranges of line numbers."
+	},
 	"ui.codeBlock.region": {
 		"defaultMessage": "Code",
 		"description": "The name of a scrollable block of code whose language is not known."
@@ -1095,6 +1103,10 @@
 		"defaultMessage": "Filter {column}",
 		"description": "The name of the header button that opens the filter of a grid column."
 	},
+	"ui.grid.findValue": {
+		"defaultMessage": "Find a value",
+		"description": "The hint text and the name of the field that searches the values of a grid column in its filter."
+	},
 	"ui.grid.forRow": {
 		"defaultMessage": "{cells} for {row}",
 		"description": "Adds the row to a save announcement of the grid, such as \"Name updated for Alice\"."
@@ -1511,6 +1523,10 @@
 		"defaultMessage": "Unpinned {column}",
 		"description": "Spoken when the reader unpins a column of the grid."
 	},
+	"ui.grid.valuesSelected": {
+		"defaultMessage": "{selected, number} of {total, number} selected",
+		"description": "How many values of a grid column its filter selects, above the list of the values."
+	},
 	"ui.grid.width": {
 		"defaultMessage": "Width",
 		"description": "The menu item of a grid column that opens the choices that make the column wider or narrower."
@@ -1535,6 +1551,14 @@
 		"defaultMessage": "Press and hold to confirm",
 		"description": "The description of a button that acts only after the reader presses and holds it."
 	},
+	"ui.jsonTree.copyPath": {
+		"defaultMessage": "Copy path",
+		"description": "The item of the menu of a row in a JSON tree that copies the path to the value of the row, such as items[0].name."
+	},
+	"ui.jsonTree.copyValue": {
+		"defaultMessage": "Copy value",
+		"description": "The item of the menu of a row in a JSON tree that copies the value of the row to the clipboard. An object or an array copies as JSON."
+	},
 	"ui.jsonTree.items": {
 		"defaultMessage": "{count, plural, one {# item} other {# items}}",
 		"description": "The count of the items in an object or an array of a JSON tree, such as \"3 items\"."
@@ -1542,6 +1566,10 @@
 	"ui.jsonTree.label": {
 		"defaultMessage": "JSON",
 		"description": "The accessible name of a tree that shows a JSON value, when no key names its root."
+	},
+	"ui.jsonTree.rowActions": {
+		"defaultMessage": "Row actions",
+		"description": "The name of the menu of a row in a JSON tree. A right-click or a long press on the row opens it."
 	},
 	"ui.kanban.column": {
 		"defaultMessage": "Column {position, number}",

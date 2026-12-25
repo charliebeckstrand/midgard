@@ -311,7 +311,7 @@
 
 /*
  * The breakpoint classes of the responsive variant axes of the components.
- * `resolveVariant` in `src/utilities/responsive.ts` puts the prefix on each class
+ * `atBreakpoint` in `src/utilities/responsive.ts` puts the prefix on each class
  * of a value at run time. `responsive-variants-boundary.test.ts` makes sure that each
  * class it can make is in these lines. DescriptionList `orientation` (`grid-cols-1` is a line above):
  */

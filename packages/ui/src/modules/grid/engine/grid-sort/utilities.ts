@@ -205,43 +205,17 @@ export type SmartSortField<T> = {
 }
 
 /**
- * Orders `rows` by an ordered {@link SmartSortField} list, off the engine. It
- * matches the smart sort of the reference table in the test helpers exactly,
- * so the parity tests hold it equal to the `getSortedRowModel` of a stock
- * engine. The grid runs the two halves itself, {@link cachedSortOrder} and
- * {@link materializeSort}, so that a re-sort by a signature already seen
- * reuses the order. This call composes them for the tests and the benchmarks.
+ * The order of `rows` by an ordered {@link SmartSortField} list: the row
+ * indices in sorted order, the *permutation*, not the rows. It matches the
+ * smart sort of the reference table in the test helpers exactly, so the parity
+ * tests hold it equal to the `getSortedRowModel` of a stock engine.
  *
  * A decorate-sort-undecorate. Each smart field's {@link SortKey} is computed
  * once per row (the costly `parseNumeric` and type checks). The sort then
- * compares pre-decoded keys with no reparsing. That is the per-comparison work
- * the cached comparator of the reference table also avoids, here without a
- * `WeakMap`/`Map` lookup apiece. Empties sink last under both directions; a `desc` field
- * negates only the non-empty comparison (the engine's negation-plus-pre-invert,
- * folded into one sign here). Fields are consulted in priority order, and equal
- * rows fall back to their original index. The sort is therefore stable, the
- * tie-break the engine's `sortIndex` supplies.
- *
- * @returns The reordered rows and their keys, each key taken at the row's
- * *original* index (the identity `getRowId` saw). It therefore matches the
- * `rowKeys` of the grid regardless of sorted position.
- * @internal
- */
-export function sortRowsSmart<T>(
-	rows: readonly T[],
-	getKey: (row: T, index: number) => string | number,
-	fields: SmartSortField<T>[],
-	collator: Intl.Collator,
-): { rows: readonly T[]; keys: (string | number)[] } {
-	return materializeSort(rows, computeSortOrder(rows, fields, collator), getKey)
-}
-
-/**
- * The costly half of {@link sortRowsSmart}. It decodes each smart field's
- * {@link SortKey} once (the `parseNumeric` and type checks), then sorts an index
- * array over the decoded keys. It returns the row indices in sorted order: the
- * *permutation*, not the rows. Fields are consulted in priority order and equal
- * rows fall back to their original index, so the order is stable.
+ * compares the decoded keys with no reparsing. Empties sink last under both
+ * directions; a `desc` field negates only the non-empty comparison. Fields are
+ * consulted in priority order, and equal rows fall back to their original
+ * index, so the order is stable.
  *
  * Split from {@link materializeSort} because the permutation depends only on
  * the rows and the fields, not on `getKey`. A re-sort of unchanged rows by a
@@ -405,8 +379,7 @@ export function cachedSortOrder<T>(
 }
 
 /**
- * The cheap half of {@link sortRowsSmart}. It projects a sort permutation (from
- * {@link computeSortOrder}) into the reordered rows and their keys in one
+ * Projects a sort permutation (from {@link computeSortOrder}) into the reordered rows and their keys in one
  * O(rows) pass. Each key is taken at the row's *original* index (the identity
  * `getRowId` saw). It therefore matches the engine path's `rowKeys` and the
  * body's `getRow` lookups regardless of sorted position.

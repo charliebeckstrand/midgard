@@ -19,7 +19,8 @@
 				"!$TURBO_ROOT$/apps/*/node_modules/**",
 				"$TURBO_ROOT$/packages/ui/package.json",
 				"$TURBO_ROOT$/packages/ui/src/**",
-				"$TURBO_ROOT$/packages/ui/scripts/**"
+				"$TURBO_ROOT$/packages/ui/scripts/**",
+				"$TURBO_ROOT$/packages/ui/styles/tailwind.css"
 			]
 		},
 		"test:workspace": {
@@ -58,7 +59,8 @@
 				"$TURBO_ROOT$/vitest.shared.mts",
 				"$TURBO_ROOT$/apps/**/*.{ts,tsx,mts,cts}",
 				"$TURBO_ROOT$/packages/ui/src/**",
-				"$TURBO_ROOT$/packages/ui/scripts/**"
+				"$TURBO_ROOT$/packages/ui/scripts/**",
+				"$TURBO_ROOT$/packages/ui/styles/tailwind.css"
 			]
 		}
 	}

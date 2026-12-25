@@ -7,6 +7,7 @@ import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import { usePanelFit } from '../../hooks/use-panel-fit'
 import { usePanelResize } from '../../hooks/use-panel-resize'
+import { usePanelSwipe } from '../../hooks/use-panel-swipe'
 import { Density } from '../../primitives/density/context'
 import { useReaderGlass } from '../../primitives/glass/context'
 import { MotionHeightContext } from '../../primitives/motion/context'
@@ -126,8 +127,8 @@ export type DrawerPanelProps = Omit<DrawerPanelVariants, 'surface' | 'height'> &
 		 * no grip. A shorter panel hides content behind a scroll, and a taller one
 		 * adds empty space.
 		 *
-		 * The grip does not close the panel. `Escape`, the backdrop, and the close
-		 * controls of the panel do that. While a pointer drags, `Escape` and the
+		 * The grip does not close the panel. A swipe down on the rest of the panel,
+		 * `Escape`, the backdrop, and the close controls do that. While a pointer drags, `Escape` and the
 		 * context menu of a mouse cancel the drag. The panel then goes back to its
 		 * size before the press, and stays open.
 		 *
@@ -159,8 +160,8 @@ export type DrawerPanelProps = Omit<DrawerPanelVariants, 'surface' | 'height'> &
  * it. It holds the open state, controlled (`open`/`onOpenChange`) or
  * uncontrolled (`defaultOpen`), and gives it to `<DrawerTrigger>` and
  * `<DrawerPanel>`. It renders no element. A trigger in the root opens an
- * uncontrolled drawer. Escape, the backdrop, and `<DrawerClose>` close it, and
- * focus then goes back to the trigger.
+ * uncontrolled drawer. Escape, the backdrop, `<DrawerClose>`, and a swipe down on
+ * a touch screen close it, and focus then goes back to the trigger.
  *
  * @example
  * ```tsx
@@ -201,6 +202,10 @@ export function Drawer(props: DrawerProps) {
  * its children, the drawer shows a footer with the standard Close button.
  *
  * @remarks
+ * On a touch screen, the panel follows a finger that swipes down. A release closes it past
+ * half of its height, or after a flick, and any other release springs it back. A body that is
+ * scrolled down scrolls first, and a `FormGuard` in the panel still asks before the close.
+ *
  * A registered `<DrawerTitle>` supplies `aria-labelledby` and takes precedence over the
  * `aria-label` fallback. The panel stops click propagation to keep the portal's synthetic
  * clicks off the consumer ancestors it renders under. The backdrop is a sibling, so a panel
@@ -221,7 +226,7 @@ export function DrawerPanel({
 }: DrawerPanelProps) {
 	const surface = useReaderGlass()
 
-	const { open, paneId } = usePanelState()
+	const { open, setOpen, paneId } = usePanelState()
 
 	// The grip only resizes, so only a panel with a fixed height shows it. A panel grown to
 	// its content (`auto` or `fit`) has no height for the grip to set.
@@ -251,11 +256,20 @@ export function DrawerPanel({
 		transition: k.fit,
 	})
 
-	// One node, three readers of it. The gesture writes the height the reader sets
-	// and the fit writes the height the content asks for; both need the element.
+	// A swipe down closes the panel through the setter of the root, so a check in
+	// the panel, such as a form with unsaved work, asks first.
+	const { ref: swipeRef, exit } = usePanelSwipe(open, () => setOpen(false), k.swipe)
+
+	// The exit is a variant, because Motion reads it as the exit starts. The panel
+	// renders with the props of its last open render then, before the swipe ended.
+	const variants = { exit: () => exit() ?? k.motion.exit }
+
+	// One node, and each reader of it. The gesture writes the height the reader sets,
+	// the fit writes the height the content asks for, and the swipe writes the
+	// position; each needs the element.
 	// A consumer `ref` joins them. The gesture reads the node only while the panel
 	// has a grip, as a sheet does, so a panel without one measures nothing for it.
-	const panelRef = useComposedRefs(grip ? resize.ref : undefined, fit.ref, ref)
+	const panelRef = useComposedRefs(grip ? resize.ref : undefined, fit.ref, swipeRef, ref)
 
 	const full = resize.size === null ? height === 'full' : resize.atCeiling
 
@@ -266,7 +280,7 @@ export function DrawerPanel({
 			{...props}
 			// The panel is a dialog. A `role` of the consumer does not reach it.
 			role="dialog"
-			motion={(reduced) => (reduced ? k.still : k.motion)}
+			motion={(reduced) => (reduced ? k.still : { ...k.motion, exit: 'exit', variants })}
 			ref={panelRef}
 			// The space recipe reads this anchor, so it comes after the spread (CONVENTIONS.md §3.9).
 			data-slot="drawer"

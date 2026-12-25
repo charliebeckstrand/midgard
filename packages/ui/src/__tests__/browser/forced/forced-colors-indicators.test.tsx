@@ -1,3 +1,4 @@
+import { Package } from 'lucide-react'
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -8,6 +9,7 @@ import { ColorPanel, ColorPicker } from '../../../components/color'
 import { Control } from '../../../components/control'
 import { DatePicker } from '../../../components/date-picker'
 import { HoldButton } from '../../../components/hold-button'
+import { Icon } from '../../../components/icon'
 import { Input } from '../../../components/input'
 import { JsonTree } from '../../../components/json-tree'
 import { List, ListItem } from '../../../components/list'
@@ -281,7 +283,8 @@ describe('controls show their state under forced colors (real browser)', () => {
 			expect(Number.parseFloat(style.outlineWidth)).toBeGreaterThan(0)
 		})
 
-		// The rails are pseudo-element backgrounds, and a solid dot is a background.
+		// The rails are pseudo-element backgrounds, and a solid dot is a background,
+		// as is the solid disc of an icon.
 		// The middle row has both rails. Each rail and each dot must paint in a
 		// color other than Canvas.
 		it.each(['solid', 'outline'] as const)(
@@ -298,10 +301,13 @@ describe('controls show their state under forced colors (real browser)', () => {
 						<TimelineItem color="green">
 							<TimelineTitle>Charlie</TimelineTitle>
 						</TimelineItem>
+						<TimelineItem marker={<Icon icon={Package} />}>
+							<TimelineTitle>Delta</TimelineTitle>
+						</TimelineItem>
 					</Timeline>,
 				)
 				const markers = [...container.querySelectorAll<HTMLElement>('[data-slot=timeline-marker]')]
-				expect(markers).toHaveLength(3)
+				expect(markers).toHaveLength(4)
 				const middle = present(markers[1], 'marker')
 				expect(showsOnCanvas(getComputedStyle(middle, '::before').backgroundColor)).toBe(true)
 

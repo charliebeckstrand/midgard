@@ -614,13 +614,17 @@ const spokenNames = {
 const at = (id: string) => ({ id }) as Active & Over
 
 /** The announcements while the containers of the last commit are `containers`. */
-const announce = (containers: SortableContainer<Card>[]) =>
+const announce = (
+	containers: SortableContainer<Card>[],
+	rule?: Parameters<typeof boardAnnouncements<Card, SortableContainer<Card>>>[5],
+) =>
 	boardAnnouncements(
 		intlEn,
 		() => containers,
 		() => start,
 		(item: Card) => item.id,
 		spokenNames,
+		rule,
 	)
 
 describe('boardAnnouncements', () => {
@@ -633,6 +637,24 @@ describe('boardAnnouncements', () => {
 	it('puts the item before the item under the pointer in a different container', () => {
 		expect(announce(start).onDragOver({ active: at('a'), over: at('d') })).toBe(
 			'A moved to position 1 of 2 in Done.',
+		)
+	})
+
+	it('says nothing over a container that refuses an item at its start', () => {
+		expect(
+			announce(start, () => false).onDragOver({ active: at('a'), over: at('d') }),
+		).toBeUndefined()
+	})
+
+	it('returns an item to its start over a container that refuses it', () => {
+		const moved: SortableContainer<Card>[] = [
+			{ id: 'todo', items: [{ id: 'b' }, { id: 'c' }] },
+			{ id: 'done', items: [{ id: 'd' }] },
+			{ id: 'later', items: [{ id: 'a' }] },
+		]
+
+		expect(announce(moved, () => false).onDragOver({ active: at('a'), over: at('d') })).toBe(
+			'Returned A to position 1 of 3 in Todo.',
 		)
 	})
 

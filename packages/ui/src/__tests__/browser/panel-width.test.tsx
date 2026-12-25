@@ -40,7 +40,7 @@ function SectionTabs({ orientation }: { orientation: TabsOrientation }) {
 				<Tab value="short">short</Tab>
 				<Tab value="long">long</Tab>
 			</TabList>
-			<TabContents data-testid="contents">
+			<TabContents animate="fade" data-testid="contents">
 				<TabContent value="short">{SHORT}</TabContent>
 				<TabContent value="long">{LONG}</TabContent>
 			</TabContents>

@@ -36,6 +36,8 @@ export type MenuMoveItem = {
 	key: string
 	label: string
 	icon?: ReactElement
+	/** Whether the item shows a move that the list refuses now. */
+	disabled?: boolean
 	onAction: () => void
 }
 
@@ -153,7 +155,7 @@ export function MenuMove({ read, empty, held = false, arrowOpens, children }: Me
 					<Fragment key={section[0]?.key}>
 						{index > 0 && <MenuSeparator />}
 						{section.map((item) => (
-							<MenuItem key={item.key} onAction={item.onAction}>
+							<MenuItem key={item.key} disabled={item.disabled} onAction={item.onAction}>
 								{item.icon && <Icon icon={item.icon} />}
 								<MenuLabel>{item.label}</MenuLabel>
 							</MenuItem>

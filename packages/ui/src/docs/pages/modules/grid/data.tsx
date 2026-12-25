@@ -67,13 +67,6 @@ export const columns: GridColumn<Person>[] = [
 	},
 ]
 
-// The columns of an example that pages from a server with no server sort. They
-// do not sort, as a client sort orders only the rows that loaded.
-export const serverColumns: GridColumn<Person>[] = columns.map((column) => ({
-	...column,
-	sortable: false,
-}))
-
 // Each column with a `value` that search, filters, and the client sort read.
 export const searchableColumns: GridColumn<Person>[] = columns.map((column) => ({
 	...column,

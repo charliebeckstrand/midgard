@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlaceList } from '../../components/place-summary'
 import { TripDetails, TripList } from '../../components/trip-summary'
 import { place, trip } from '../fixtures'
@@ -35,24 +35,6 @@ describe('summary rows in a windowed list', () => {
 		expect(name.parentElement?.parentElement).toHaveClass('grow')
 	})
 
-	it('sets the content height of a place row in the details of a trip', () => {
-		const { container } = render(
-			<TripDetails
-				trip={trip('lisbon', { name: 'Lisbon' })}
-				places={[
-					place('a', {
-						visits: [{ id: 'v', visitedAt: '2026-09-26', rating: 4, photos: [], tripId: 'lisbon' }],
-					}),
-				]}
-				onOpenPlace={() => {}}
-			/>,
-		)
-
-		expect(container.querySelector('ul')?.className).toContain(
-			'density-set-[18.5,19.5,20.5,21.5,22.5]/[--list-row-content-height]',
-		)
-	})
-
 	it('sets the content height of a trip row', () => {
 		const { container } = render(
 			<TripList
@@ -71,6 +53,15 @@ describe('summary rows in a windowed list', () => {
 })
 
 describe('TripDetails', () => {
+	// jsdom has no `scrollIntoView`, and a moved row scrolls into view.
+	beforeEach(() => {
+		Element.prototype.scrollIntoView = vi.fn()
+	})
+
+	// The reorderable list starts the load of its drag layer on mount. A load that
+	// is still open at the end of the file fails the run.
+	afterEach(() => vi.dynamicImportSettled())
+
 	it('shows the rating and the day of the visit on the trip, not of a later visit', () => {
 		const delicatessen = place('delicatessen', {
 			visits: [
@@ -79,7 +70,14 @@ describe('TripDetails', () => {
 			],
 		})
 
-		render(<TripDetails trip={trip('lisbon')} places={[delicatessen]} onOpenPlace={() => {}} />)
+		render(
+			<TripDetails
+				trip={trip('lisbon')}
+				places={[delicatessen]}
+				onOpenPlace={() => {}}
+				onOrder={() => {}}
+			/>,
+		)
 
 		expect(screen.getByText('Sep 26, 2026')).toBeInTheDocument()
 
@@ -98,10 +96,114 @@ describe('TripDetails', () => {
 			],
 		})
 
-		render(<TripDetails trip={trip('lisbon')} places={[twice]} onOpenPlace={onOpenPlace} />)
+		render(
+			<TripDetails
+				trip={trip('lisbon')}
+				places={[twice]}
+				onOpenPlace={onOpenPlace}
+				onOrder={() => {}}
+			/>,
+		)
 
 		fireEvent.click(screen.getByRole('button'))
 
 		expect(onOpenPlace).toHaveBeenCalledWith(twice)
+	})
+
+	it('lists the places by day, and gives the order of all the visits on a move in one day', () => {
+		const onOrder = vi.fn()
+
+		const stop = (id: string, visitedAt: string) =>
+			place(id, {
+				visits: [{ id: `${id}-visit`, visitedAt, rating: 0, photos: [], tripId: 'lisbon' }],
+			})
+
+		render(
+			<TripDetails
+				trip={trip('lisbon')}
+				places={[
+					stop('hotel', '2026-09-25'),
+					stop('lunch', '2026-09-26'),
+					stop('museum', '2026-09-26'),
+				]}
+				onOpenPlace={() => {}}
+				onOrder={onOrder}
+			/>,
+		)
+
+		const day = screen.getByRole('list', { name: 'Sep 26, 2026' })
+
+		expect(within(day).getAllByRole('listitem')).toHaveLength(2)
+
+		// A keyboard move: lift the row, then one step up.
+		const museum = within(day).getByRole('button', { name: 'museumFood' })
+
+		fireEvent.keyDown(museum, { key: ' ' })
+
+		fireEvent.keyDown(museum, { key: 'ArrowUp' })
+
+		expect(onOrder).toHaveBeenCalledExactlyOnceWith(['hotel-visit', 'museum-visit', 'lunch-visit'])
+
+		// The rows move in the same render, before the cached trip changes.
+		expect(within(day).getAllByRole('listitem')[0]).toHaveTextContent('museum')
+	})
+
+	it('shows the order of the trip again when the cached order changes', () => {
+		const stop = (id: string) =>
+			place(id, {
+				visits: [
+					{ id: `${id}-visit`, visitedAt: '2026-09-26', rating: 0, photos: [], tripId: 'lisbon' },
+				],
+			})
+
+		const details = (visitOrder: string[] | undefined) => (
+			<TripDetails
+				trip={trip('lisbon', { visitOrder })}
+				places={[stop('lunch'), stop('museum')]}
+				onOpenPlace={() => {}}
+				onOrder={() => {}}
+			/>
+		)
+
+		const first = () => screen.getAllByRole('listitem')[0]
+
+		const { rerender } = render(details(undefined))
+
+		const museum = screen.getByRole('button', { name: 'museumFood' })
+
+		fireEvent.keyDown(museum, { key: ' ' })
+
+		fireEvent.keyDown(museum, { key: 'ArrowUp' })
+
+		expect(first()).toHaveTextContent('museum')
+
+		// The cache takes the move, and then a failed save puts the old order back.
+		rerender(details(['museum-visit', 'lunch-visit']))
+
+		expect(first()).toHaveTextContent('museum')
+
+		rerender(details(undefined))
+
+		expect(first()).toHaveTextContent('lunch')
+	})
+
+	it('has no reorder in a day with one place', () => {
+		const only = place('only', {
+			visits: [{ id: 'v', visitedAt: '2026-09-26', rating: 0, photos: [], tripId: 'lisbon' }],
+		})
+
+		render(
+			<TripDetails
+				trip={trip('lisbon')}
+				places={[only]}
+				onOpenPlace={() => {}}
+				onOrder={() => {}}
+			/>,
+		)
+
+		expect(screen.queryByRole('button', { name: /^Move/ })).toBeNull()
+
+		// The list cancels the Space that lifts a row, and the row then does not open.
+		expect(fireEvent.keyDown(screen.getByRole('button'), { key: ' ' })).toBe(true)
 	})
 })

@@ -175,7 +175,7 @@ describe('Drawer height and size', () => {
 
 		expect(drawerPanel()).toHaveAttribute('data-full')
 
-		expect(drawerPanel()).toHaveClass('data-full:rounded-t-none')
+		expect(drawerPanel()).toHaveClass('not-data-swiping:data-full:rounded-t-none')
 	})
 
 	// `fit` grows to its content like `auto` and stops at the screen rather than

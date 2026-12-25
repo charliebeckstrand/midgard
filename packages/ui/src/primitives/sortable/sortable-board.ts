@@ -80,6 +80,15 @@ export type BoardNames = {
 	container: (containerId: string) => string
 }
 
+/**
+ * Tells whether an item can go from its container into another one. `from` is
+ * the container as it was at the start of the drag or the lift, so it holds the
+ * item. `to` is the container as it is now, without the item.
+ *
+ * @internal
+ */
+export type BoardRule<T, C> = (item: T, move: { from: C; to: C }) => boolean
+
 /** Indexes `containers` for the lookups of a board. @internal */
 export function indexBoard<T, C extends SortableContainer<T>>(
 	containers: readonly C[],
@@ -112,6 +121,38 @@ export function targetContainerIndex<T, C extends SortableContainer<T>>(
 	id: string,
 ): number {
 	return board.containerIndexes.get(id) ?? board.places.get(id)?.containerIndex ?? -1
+}
+
+/**
+ * Whether the item `itemId` can be in the container `containerId` of `now`. The
+ * `rule` decides for each container that the item was not in at the start of the
+ * drag or the lift (`origin`) and is not in now. The item can always stay, and it
+ * can always go back. Without a rule, the item can go into each container.
+ *
+ * @internal
+ */
+export function canEnter<T, C extends SortableContainer<T>>(
+	rule: BoardRule<T, C> | undefined,
+	now: SortableBoard<T, C>,
+	origin: SortableBoard<T, C>,
+	itemId: string,
+	containerId: string,
+): boolean {
+	const place = origin.places.get(itemId)
+
+	const from = place && origin.containers[place.containerIndex]
+
+	const item = place && from?.items[place.itemIndex]
+
+	const toIndex = now.containerIndexes.get(containerId)
+
+	const to = toIndex === undefined ? undefined : now.containers[toIndex]
+
+	if (!rule || !from || !to || item === undefined) return true
+
+	if (to.id === from.id || toIndex === now.places.get(itemId)?.containerIndex) return true
+
+	return rule(item, { from, to })
 }
 
 /**
@@ -346,6 +387,23 @@ export function returnMove<T, C extends SortableContainer<T>>(
 }
 
 /**
+ * The move of a drag over a container that refuses the item: the item `itemId`
+ * goes back to its place on the board of `origin` ({@link returnMove}).
+ *
+ * @returns `null` when the item is in its container of `origin` already.
+ * @internal
+ */
+export function homeMove<T, C extends SortableContainer<T>>(
+	now: SortableBoard<T, C>,
+	origin: SortableBoard<T, C>,
+	itemId: string,
+): BoardMove<C> | null {
+	const move = returnMove(now, origin, itemId)
+
+	return move && move.detail.fromContainer !== move.detail.toContainer ? move : null
+}
+
+/**
  * The move on drag-over: the item `activeId` goes into the container under the
  * pointer. Over an item, it goes in before that item. Over a container, it goes
  * last.
@@ -376,6 +434,29 @@ export function dragOverMove<T, C extends SortableContainer<T>>(
 		: (board.places.get(overId)?.itemIndex ?? target.items.length)
 
 	return boardMove(board, from, { containerIndex, itemIndex })
+}
+
+/**
+ * The move of a drag over `overId` under a rule. Over a container that refuses
+ * the item, it is the {@link homeMove}. Else it is the {@link dragOverMove}.
+ *
+ * @returns The id of the container when it refuses the item, and the move, or `null` when
+ * the item stays where it is.
+ * @internal
+ */
+export function ruledOverMove<T, C extends SortableContainer<T>>(
+	rule: BoardRule<T, C> | undefined,
+	board: SortableBoard<T, C>,
+	origin: SortableBoard<T, C>,
+	activeId: string,
+	overId: string,
+): { refusedId: string | null; move: BoardMove<C> | null } {
+	const target = board.containers[targetContainerIndex(board, overId)]
+
+	if (target && !canEnter(rule, board, origin, activeId, target.id))
+		return { refusedId: target.id, move: homeMove(board, origin, activeId) }
+
+	return { refusedId: null, move: dragOverMove(board, activeId, overId) }
 }
 
 /**

@@ -1,16 +1,11 @@
 import { Activity, Inbox, Pencil, Settings, Trash, Users } from 'lucide-react'
 import { useState } from 'react'
 import { foldText } from 'ui/core'
+import { Field } from 'ui/fieldset'
 import { Heading } from 'ui/heading'
 import { IconButton } from 'ui/icon-button'
 import { SidebarLayout } from 'ui/layouts'
-import {
-	FormFilters,
-	FormFiltersBar,
-	FormFiltersClear,
-	FormFiltersField,
-	FormFiltersRow,
-} from 'ui/modules/form'
+import { FormFilters, FormFiltersBar, FormFiltersClear, FormFiltersRow } from 'ui/modules/form'
 import { useIntl } from 'ui/primitives/intl'
 import { DensityProvider } from 'ui/providers/density'
 import { SearchInput } from 'ui/search-input'
@@ -53,15 +48,17 @@ function OrdersFilters({
 		<FormFilters aria-label="Order filters" value={value} onValueChange={onValueChange}>
 			<FormFiltersBar>
 				<FormFiltersRow>
-					<FormFiltersField name="id">
+					<Field>
 						<SearchInput
+							name="id"
 							aria-label="Order ID"
 							placeholder="Search by order ID"
 							autoComplete="off"
 						/>
-					</FormFiltersField>
-					<FormFiltersField name="status">
+					</Field>
+					<Field>
 						<Select
+							name="status"
 							aria-label="Status"
 							placeholder="All statuses"
 							displayValue={(value: OrderStatus) => orderStatuses[value]}
@@ -72,7 +69,7 @@ function OrdersFilters({
 								</SelectOption>
 							))}
 						</Select>
-					</FormFiltersField>
+					</Field>
 				</FormFiltersRow>
 				<FormFiltersClear>Clear</FormFiltersClear>
 			</FormFiltersBar>

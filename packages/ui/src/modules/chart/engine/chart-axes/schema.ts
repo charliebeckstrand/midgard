@@ -80,7 +80,7 @@ export type ChartCategoryAxis = {
 	 * epoch milliseconds, or an ISO string (a bare `YYYY-MM-DD` as a wall-clock
 	 * day). It lines the axis with calendar-boundary ticks (year, quarter, month,
 	 * week, day, hour) chosen against the tick target. Each tick sits at its true
-	 * position between the evenly spaced rows, formatted for the locale through
+	 * position between the rows, formatted for the locale through
 	 * `@internationalized/date`. The dates read in the `timeZone` of the nearest
 	 * `<LocaleProvider>`, else in the zone of the runtime. On a page that renders
 	 * on a server, set the zone, so the server and the browser agree. The tooltip
@@ -88,9 +88,16 @@ export type ChartCategoryAxis = {
 	 * carries one. The server and the browser can write different text for one
 	 * date, so the date text waits for hydration, and the server markup leaves
 	 * it blank.
-	 * Rows stay index-aligned, so spacing is uniform: the ticks track time, the
-	 * marks track order. Under `orientation="horizontal"` this types the vertical
-	 * band axis. Falls back to plain labels when fewer than two rows carry a
+	 *
+	 * On a line or an area chart, each row sits at its date, so a longer time
+	 * between two rows is a longer distance. The line runs straight across days
+	 * with no row. To break it there, give those days rows with a `null` value. A
+	 * stacked area reads a `null` as zero, so it does not break.
+	 * The rows must be in time order, oldest or newest first, and each must hold
+	 * a date. Otherwise, they are evenly spaced. A chart that draws bars also
+	 * spaces its rows evenly, because each bar needs a slot of the same width.
+	 *
+	 * Under `orientation="horizontal"` this types the vertical band axis. Falls back to plain labels when fewer than two rows carry a
 	 * parseable, spanning date.
 	 * @defaultValue 'category'
 	 */

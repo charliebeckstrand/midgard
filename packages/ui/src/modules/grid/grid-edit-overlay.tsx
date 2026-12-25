@@ -174,7 +174,8 @@ type GridEditOverlayProps<T> = {
  * the editors of the expanded row, of the open row, or of the one cell that a
  * cell-scoped session holds, with Cancel and Save. The editors stage into the session as the
  * editors in the table do. Save ends the session as Enter does, and Cancel,
- * Escape, and a press outside the overlay end it as Escape does.
+ * Escape, a press outside the overlay, and a swipe down on the drawer end it as
+ * Escape does.
  *
  * Save holds the overlay open, with its spinner, until the commit settles. An
  * async commit that the consumer refuses opens the row again with its errors.
