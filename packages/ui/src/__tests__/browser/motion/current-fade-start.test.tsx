@@ -25,7 +25,7 @@ describe('CurrentContents entrance start (real Motion)', () => {
 					<Tab value="a">A</Tab>
 					<Tab value="b">B</Tab>
 				</TabList>
-				<TabContents>
+				<TabContents animate="fade">
 					<TabContent value="a">
 						<div data-testid="a">A</div>
 					</TabContent>

@@ -92,7 +92,7 @@ export function PageTabs({ tabs, children }: { tabs: readonly string[]; children
 				})}
 			</TabList>
 			{intent && intent !== home && <PagePreload page={`${pageUrl}/${intent}`} />}
-			<TabContents animate={false}>
+			<TabContents>
 				<TabContent value={current}>
 					<Stack gap="xl">{outlet ?? children}</Stack>
 				</TabContent>

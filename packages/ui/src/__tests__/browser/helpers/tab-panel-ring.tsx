@@ -153,7 +153,7 @@ export const panels = {
 				<Tab value="a">Alpha</Tab>
 				<Tab value="b">Bravo</Tab>
 			</TabList>
-			<TabContents>
+			<TabContents animate="fade">
 				<TabContent value="a">Text of Alpha</TabContent>
 				<TabContent value="b">Text of Bravo</TabContent>
 			</TabContents>

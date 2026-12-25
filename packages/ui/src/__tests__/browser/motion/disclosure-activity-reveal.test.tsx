@@ -145,7 +145,7 @@ describe('an open disclosure panel that an Activity shows again (real Motion)', 
 					<Tab value="one">One</Tab>
 					<Tab value="two">Two</Tab>
 				</TabList>
-				<TabContents mount="always">
+				<TabContents animate="fade" mount="always">
 					<TabContent value="one">
 						<Collapse>
 							<CollapseTrigger>Toggle</CollapseTrigger>
