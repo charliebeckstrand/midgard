@@ -22,7 +22,10 @@ const VARIANTS: [string, Partial<JsonTreeProps>][] = [
 const mountTree = vi.defineHelper(async (props: Partial<JsonTreeProps>) => {
 	renderUI(<JsonTree data={DATA} defaultExpandDepth={3} search="Ada" {...props} />)
 
-	return present((await screen.findByText('"Ada"')).closest<HTMLElement>('[role="treeitem"]'))
+	return present(
+		(await screen.findByText('"Ada"')).closest<HTMLElement>('[role="treeitem"]'),
+		'the row',
+	)
 })
 
 /** Selects an item with the pointer, and gives the text that it wrote. */

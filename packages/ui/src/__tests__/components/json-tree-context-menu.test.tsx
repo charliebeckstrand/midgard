@@ -59,7 +59,9 @@ describe('JsonTree context menu', () => {
 	it('copies a branch as formatted JSON, from its closing bracket too', () => {
 		const { container } = renderTree()
 
-		fireEvent.contextMenu(present(container.querySelectorAll('[data-slot="json-close"]')[1]))
+		fireEvent.contextMenu(
+			present(container.querySelectorAll('[data-slot="json-close"]')[1], 'the closing bracket'),
+		)
 
 		expect(pick('Copy value')).toBe('[\n  {\n    "id": 7\n  }\n]')
 	})
@@ -88,6 +90,22 @@ describe('JsonTree context menu', () => {
 		expect(itemNames()).toEqual(['Copy value'])
 
 		expect(pick('Copy value')).toBe('plain')
+	})
+
+	it('leaves an empty root key out of the path', () => {
+		renderTree({ rootKey: '' })
+
+		fireEvent.contextMenu(screen.getByText('"id"'))
+
+		expect(pick('Copy path')).toBe('items[0].id')
+	})
+
+	it('copies from a branch that does not collapse', () => {
+		renderTree({ collapsible: false })
+
+		fireEvent.contextMenu(screen.getByText('"items"'))
+
+		expect(pick('Copy path')).toBe('items')
 	})
 
 	it('aims at each row that opens it in turn', () => {
