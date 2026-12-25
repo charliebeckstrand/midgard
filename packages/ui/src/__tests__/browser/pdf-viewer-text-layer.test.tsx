@@ -159,7 +159,7 @@ describe('pdf viewer text layer (real browser)', () => {
 			// A few small holes can stay, which take no selection.
 			expect(missed.length / points).toBeLessThan(0.01)
 
-			expect(getComputedStyle(present(layer.firstElementChild, 'the runs')).userSelect).toBe('none')
+			expect(getComputedStyle(layer).userSelect).toBe('none')
 		},
 	)
 
