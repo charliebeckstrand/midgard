@@ -1,6 +1,7 @@
 'use client'
 
 import { CalendarDays, MapPin } from 'lucide-react'
+import { useId } from 'react'
 import { Heading } from 'ui/heading'
 import { List } from 'ui/list'
 import { useIntl } from 'ui/primitives/intl'
@@ -8,13 +9,58 @@ import { Divider } from 'ui/structure/divider'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import type { Place, Trip } from '../../types'
-import { placeCount, tripVisits } from '../../utilities/places-trips'
-import { PLACE_ROW_CONTENT, PlaceRow } from '../place-summary'
+import type { TripDay } from '../../utilities/places-trips'
+import { firstTripVisit, placeCount, tripDays, tripVisits } from '../../utilities/places-trips'
+import { DayText } from '../day-text'
+import { PlaceRow } from '../place-summary'
 import { DaySpan, SummaryFact, SummaryPhotos, SummaryRow } from '../summary-drawer'
 
 /**
+ * The places of one day of a trip, under the day. The reader puts them in the
+ * order that they went, by a drag of the grip, the menu of the grip, or the
+ * keyboard. A day with one place has no order, so its row shows no grip.
+ */
+function TripDayPlaces({
+	trip,
+	day,
+	places,
+	onOpenPlace,
+	onReorder,
+}: TripDay & {
+	trip: Trip
+	onOpenPlace: (place: Place) => void
+	onReorder: (places: Place[]) => void
+}) {
+	const headingId = useId()
+
+	return (
+		<Stack gap="sm">
+			<Heading level={4} size="xs" id={headingId}>
+				<DayText value={day} />
+			</Heading>
+
+			<List
+				items={places}
+				getKey={(place) => place.id}
+				onReorder={onReorder}
+				aria-labelledby={headingId}
+			>
+				{(place) => (
+					<PlaceRow
+						place={{ ...place, visits: tripVisits(place, trip.id) }}
+						day={false}
+						onOpen={() => onOpenPlace(place)}
+					/>
+				)}
+			</List>
+		</Stack>
+	)
+}
+
+/**
  * The body of the panel over one trip: its destination and its days, its
- * photos, and its places in the order of the trip.
+ * photos, and its places by day. The places of a day are in the order that the
+ * reader gave them.
  *
  * A place row reads only the visits of this trip. Thus a later visit does not
  * change its rating or its day. The row opens the place, so the browser's Back
@@ -24,11 +70,25 @@ export function TripDetails({
 	trip,
 	places,
 	onOpenPlace,
+	onOrder,
 }: {
 	trip: Trip
+	/** The places of the trip, in the order of `placesByTrip`. */
 	places: readonly Place[]
 	onOpenPlace: (place: Place) => void
+	/** Stores the order of the visits of the trip, by their ids. */
+	onOrder: (visitIds: string[]) => void
 }) {
+	const days = tripDays(places, trip)
+
+	// The order holds every day, so a move in one day keeps the order of the others.
+	const reorder = (day: string, next: Place[]) =>
+		onOrder(
+			days
+				.flatMap((held) => (held.day === day ? next : held.places))
+				.flatMap((place) => firstTripVisit(place, trip)?.id ?? []),
+		)
+
 	return (
 		<Stack gap="md" className="pb-6">
 			<Stack gap="md">
@@ -54,14 +114,16 @@ export function TripDetails({
 			{places.length === 0 ? (
 				<Text tone="muted">No places on this trip yet.</Text>
 			) : (
-				<List items={places} getKey={(place) => place.id} className={PLACE_ROW_CONTENT}>
-					{(place) => (
-						<PlaceRow
-							place={{ ...place, visits: tripVisits(place, trip.id) }}
-							onOpen={() => onOpenPlace(place)}
-						/>
-					)}
-				</List>
+				days.map(({ day, places: held }) => (
+					<TripDayPlaces
+						key={day}
+						trip={trip}
+						day={day}
+						places={held}
+						onOpenPlace={onOpenPlace}
+						onReorder={(next) => reorder(day, next)}
+					/>
+				))
 			)}
 		</Stack>
 	)

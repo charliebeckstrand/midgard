@@ -36,6 +36,7 @@ function props(picked: readonly string[], items: readonly Place[]): NearbyDrawer
 		tripLink: { trips: new Map(), href: () => '#', open: vi.fn() },
 		placesByTrip: new Map(),
 		onOpenPlace: vi.fn(),
+		onOrderTrip: vi.fn(),
 	}
 }
 

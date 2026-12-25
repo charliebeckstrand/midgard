@@ -5,10 +5,15 @@ import type { FormatNumber, MapRecord, Place, Trip, Visit } from '../types'
  * its visits names the trip, so the trip stores no list of its own that could
  * fall out of step with the visits.
  *
- * Each list is in the order of the trip: by the first visit of each place that
- * names the trip, then by name.
+ * Each list is in the order of the trip: by the {@link firstTripVisit} of each
+ * place, then by name.
  */
-export function placesByTrip(places: readonly Place[]): Map<string, Place[]> {
+export function placesByTrip(
+	places: readonly Place[],
+	trips: readonly Trip[],
+): Map<string, Place[]> {
+	const orders = new Map(trips.map((trip) => [trip.id, trip.visitOrder]))
+
 	const byTrip = new Map<string, Place[]>()
 
 	for (const place of places) {
@@ -23,15 +28,19 @@ export function placesByTrip(places: readonly Place[]): Map<string, Place[]> {
 	}
 
 	for (const [id, list] of byTrip) {
+		const compare = compareVisits(orders.get(id))
+
+		const firsts = new Map(list.map((place) => [place, tripVisits(place, id).sort(compare)[0]]))
+
 		list.sort((a, b) => {
-			// Mimir stores the visits newest first, so the last one is the first of the trip.
-			const left = tripVisits(a, id).at(-1)?.visitedAt ?? ''
+			const left = firsts.get(a)
 
-			const right = tripVisits(b, id).at(-1)?.visitedAt ?? ''
+			const right = firsts.get(b)
 
-			if (left === right) return a.name.localeCompare(b.name)
+			// Each place of the list has a visit that names the trip.
+			const difference = left && right ? compare(left, right) : 0
 
-			return left < right ? -1 : 1
+			return difference || a.name.localeCompare(b.name)
 		})
 	}
 
@@ -41,6 +50,44 @@ export function placesByTrip(places: readonly Place[]): Map<string, Place[]> {
 /** The visits of a place that name a trip, newest first, as Mimir stores them. */
 export function tripVisits(place: Place, tripId: string): Visit[] {
 	return place.visits.filter((visit) => visit.tripId === tripId)
+}
+
+/**
+ * Compares two visits of a trip: by day, then by the order that the reader gave
+ * the visits of the day. A visit that the order leaves out goes last in its day.
+ */
+function compareVisits(order: readonly string[] = []): (a: Visit, b: Visit) => number {
+	const rankById = new Map(order.map((id, index) => [id, index]))
+
+	const rank = (visit: Visit) => rankById.get(visit.id) ?? rankById.size
+
+	return (a, b) => a.visitedAt.localeCompare(b.visitedAt) || rank(a) - rank(b)
+}
+
+/** The first visit of a place that names a trip. It gives the place its day and its position on the trip. */
+export function firstTripVisit(place: Place, trip: Trip): Visit | undefined {
+	return tripVisits(place, trip.id).sort(compareVisits(trip.visitOrder))[0]
+}
+
+/** One day of a trip, and the places whose first visit of the trip is on that day. */
+export type TripDay = { day: string; places: Place[] }
+
+/** The days of a trip that have places, from its places in the order of {@link placesByTrip}. */
+export function tripDays(places: readonly Place[], trip: Trip): TripDay[] {
+	const days: TripDay[] = []
+
+	for (const place of places) {
+		const day = firstTripVisit(place, trip)?.visitedAt
+
+		if (day === undefined) continue
+
+		const last = days.at(-1)
+
+		if (last?.day === day) last.places.push(place)
+		else days.push({ day, places: [place] })
+	}
+
+	return days
 }
 
 /** Trips newest first, by their first day, and by name where two start on one day. */
