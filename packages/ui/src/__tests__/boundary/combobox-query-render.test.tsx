@@ -7,7 +7,7 @@ import {
 } from '../../components/combobox'
 import { CommandPalette, useCommandPaletteDeferredQuery } from '../../components/command-palette'
 import { CommandPaletteItem } from '../../components/command-palette/command-palette-item'
-import { act, renderUI, screen, setupUser } from '../helpers'
+import { act, frames, renderUI, screen, setupUser } from '../helpers'
 import { clearOptionRenders, optionRenders } from '../helpers/option-renders'
 import '../setup/lazy-modules'
 
@@ -99,6 +99,9 @@ describe('query option renders', () => {
 				<PaletteResults />
 			</CommandPalette>,
 		)
+
+		// The panel renders one frame after its open (`usePainted`), so that render is done before the key.
+		await act(() => frames())
 
 		const user = setupUser()
 

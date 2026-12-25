@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Drawer, DrawerPanel } from '../../../components/drawer'
 import { Sheet, SheetPanel } from '../../../components/sheet'
 import { bySlot, renderUI, waitFor } from '../../helpers'
+import { nextPaint } from '../../helpers/frames'
 
 /**
  * The first frame after an open mounts and paints the panel, and the first frame
@@ -24,23 +25,6 @@ function countSlides(): () => number {
 	})
 
 	return () => spy.mock.calls.filter(([keyframes]) => keyframes && 'transform' in keyframes).length
-}
-
-/** Resolves after the browser paints the next frame, and before the frame after it. */
-function painted(): Promise<void> {
-	return new Promise((resolve) => {
-		requestAnimationFrame(() => {
-			const { port1, port2 } = new MessageChannel()
-
-			port1.onmessage = () => {
-				port1.close()
-
-				resolve()
-			}
-
-			port2.postMessage(null)
-		})
-	})
 }
 
 describe('the slide of a panel', () => {
@@ -66,7 +50,7 @@ describe('the slide of a panel', () => {
 
 		const { rerender } = renderUI(render(true))
 
-		await painted()
+		await nextPaint()
 
 		expect(bySlot(document.body, slot)).not.toBeNull()
 
@@ -86,7 +70,7 @@ describe('the slide of a panel', () => {
 
 		rerender(render(false))
 
-		await painted()
+		await nextPaint()
 
 		expect(slides()).toBe(entered)
 
