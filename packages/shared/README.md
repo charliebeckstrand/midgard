@@ -28,8 +28,10 @@ The one build step is the server of the app images (§2).
 Each app imports its `app/sources.css` after it, and names its own sources.
 `scripts/sources/css.ts` writes that file before `next build` and `next dev`, and git does not keep it.
 For `next build`, the file names each file of `shared/src` and `ui/src` that the app imports, so the CSS of the app holds no class of a module that the app does not use.
+It also takes out the breakpoint classes of `ui/tailwind.css` that the app cannot make.
+The script finds the breakpoints of the app from the keys of its maps, so write a responsive prop as a map with literal keys, such as `{ initial: 1, md: 2 }`.
 For `next dev`, it names all of `shared/src` and `ui/src`, so a new import gets its classes with no new run.
-`src/__tests__/css-sources.test.ts` holds the list of each app to its import graph.
+`src/__tests__/css-sources.test.ts` holds the list of each app to its import graph, and fails when the file takes out a class that the app can make.
 
 ## 2. The server of the app images
 

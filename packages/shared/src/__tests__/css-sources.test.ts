@@ -2,7 +2,8 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import {
 	SOURCES_FILE,
@@ -18,8 +19,13 @@ import {
 // because `next dev` scans all of `ui/src`. This test walks the graph again
 // with no bundler: it reads each import of each module and resolves it as Node
 // does. The list in `app/sources.css` must hold the same files as that walk.
-// The test reads the apps and `ui/src`, so they are inputs of the test tasks of
-// this package (`turbo.json`).
+// The file also takes out the breakpoint classes that the app cannot make. A
+// class that it takes out by mistake is lost in production only, too. This test
+// makes each breakpoint class of the app again, from the recipes that the walk
+// reaches and the breakpoint maps in the syntax trees of the app. The file must
+// take out none of them.
+// The test reads the apps, `ui/src`, and the stylesheet of `ui`, so they are
+// inputs of the test tasks of this package (`turbo.json`).
 
 const APPS_DIR = fileURLToPath(new URL('../../../../apps', import.meta.url))
 
@@ -99,6 +105,100 @@ function listedFiles(appDir: string, text: string): string[] {
 	return [...text.matchAll(/^@source '([^']+)';$/gm)].map((match) => resolve(from, match[1] ?? ''))
 }
 
+const BREAKPOINTS = new Set(['sm', 'md', 'lg', 'xl', '2xl'])
+
+/** The breakpoints that a default of `ui` names, through the size classes. */
+const DEFAULT_BREAKPOINTS = ['sm', 'lg']
+
+/** The breakpoints that the keys of the object literals in `file` name. */
+function mapBreakpoints(file: string): string[] {
+	const found: string[] = []
+
+	const visit = (node: ts.Node) => {
+		if (ts.isObjectLiteralElement(node) && node.name && !ts.isComputedPropertyName(node.name)) {
+			if (BREAKPOINTS.has(node.name.text)) found.push(node.name.text)
+		}
+
+		ts.forEachChild(node, visit)
+	}
+
+	visit(ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest))
+
+	return found
+}
+
+type Slot = { variants: Record<string, Record<string, unknown>>; compound: { class: unknown }[] }
+
+type Unit = { config: { responsive: string[]; slots: Record<string, Slot> } }
+
+function isUnit(value: unknown): value is Unit {
+	return typeof value === 'function' && 'config' in value
+}
+
+/** Each class of the responsive axes of a unit, and of the units that it holds, with no prefix. */
+function responsiveClasses(unit: Unit): string[] {
+	const { responsive, slots } = unit.config
+
+	const classes = Object.values(slots).flatMap(({ variants, compound }) => [
+		...responsive.flatMap((axis) => Object.values(variants[axis] ?? {})),
+		...compound.filter((rule) => responsive.some((axis) => axis in rule)).map((rule) => rule.class),
+	])
+
+	return [
+		...classes
+			.flat(Number.POSITIVE_INFINITY)
+			.flatMap((text) => (typeof text === 'string' ? text.split(' ') : [])),
+		...Object.values(unit as object)
+			.filter(isUnit)
+			.flatMap(responsiveClasses),
+	]
+}
+
+/** Each breakpoint class that the recipes of the app can make at run time. */
+async function breakpointClasses(appDir: string, walked: string[]): Promise<string[]> {
+	const [ui, shared] = [true, false].map((inUi) =>
+		walked.filter((file) => file.includes(`${sep}ui${sep}src${sep}`) === inUi),
+	) as [string[], string[]]
+
+	const breakpoints = new Set([
+		...DEFAULT_BREAKPOINTS,
+		...[...appEntries(appDir), ...shared].flatMap(mapBreakpoints),
+	])
+
+	const recipes = await Promise.all(
+		ui
+			.filter((file) => file.includes(`${sep}recipes${sep}kata${sep}`))
+			.map((file): Promise<object> => import(pathToFileURL(file).href)),
+	)
+
+	const names = new Set(recipes.flatMap(Object.values).filter(isUnit).flatMap(responsiveClasses))
+
+	return [...breakpoints].flatMap((breakpoint) => [...names].map((name) => `${breakpoint}:${name}`))
+}
+
+/** The classes that the text of `app/sources.css` takes out. */
+function excludedClasses(text: string): Set<string> {
+	return new Set(
+		[...text.matchAll(/^@source not inline\('\{([^}]+)\}:(.+)'\);$/gm)].flatMap(
+			([, breakpoints = '', name]) =>
+				breakpoints.split(',').map((breakpoint) => `${breakpoint}:${name}`),
+		),
+	)
+}
+
+/** Runs `test` on an app that holds one module, with the text `text`. */
+async function withApp(text: string, test: (appDir: string) => Promise<void>): Promise<void> {
+	const appDir = mkdtempSync(join(tmpdir(), 'css-sources-'))
+
+	try {
+		writeFileSync(join(appDir, 'page.ts'), text)
+
+		await test(appDir)
+	} finally {
+		rmSync(appDir, { recursive: true })
+	}
+}
+
 // The graph and the walk of each app run at collection, which has no budget
 // (CONVENTIONS.md §10.14). esbuild and the walk read some thousand files.
 const lists = await Promise.all(
@@ -107,17 +207,47 @@ const lists = await Promise.all(
 
 		const text = sourcesText(appDir, await graphSources(appDir))
 
-		return [app, listedFiles(appDir, text), walkGraph(appDir)] as const
+		const walked = walkGraph(appDir)
+
+		return {
+			app,
+			listed: listedFiles(appDir, text),
+			walked,
+			excluded: excludedClasses(text),
+			made: await breakpointClasses(appDir, walked),
+		}
 	}),
 )
 
 describe('css sources of each app', () => {
 	it.each(lists)(
-		'%s lists each module of shared and ui that it imports',
-		(_app, listed, walked) => {
+		'$app lists each module of shared and ui that it imports',
+		({ listed, walked }) => {
 			expect(listed).toEqual(walked)
 		},
 	)
+
+	it.each(lists)('$app keeps each breakpoint class that it can make', ({ excluded, made }) => {
+		expect(made).toContain('sm:grid-cols-2')
+
+		expect(made.filter((name) => excluded.has(name))).toEqual([])
+	})
+
+	it.each([
+		['no file holds, at no breakpoint', 'null', '{sm,md,lg,xl,2xl}'],
+		['a file holds, at the breakpoints of the defaults', `'grid-cols-2'`, '{md,xl,2xl}'],
+		['a map of the app names', `['grid-cols-2', { initial: 1, md: 2 }]`, '{xl,2xl}'],
+		['a map names with a quoted key', `['grid-cols-2', { '2xl': 2 }]`, '{md,xl}'],
+		['a file holds with its prefix', `'grid-cols-2 xl:grid-cols-2'`, '{md,2xl}'],
+	])('keeps a breakpoint class that %s', async (_case, value, breakpoints) => {
+		await withApp(`export const value = ${value}\n`, async (appDir) => {
+			const { excluded } = await graphSources(appDir)
+
+			expect(excluded.filter((pattern) => pattern.endsWith(':grid-cols-2'))).toEqual([
+				`${breakpoints}:grid-cols-2`,
+			])
+		})
+	})
 
 	it.each([
 		['a path in a variable', 'export const load = (name: string) => import(name)\n', 'import(name'],
@@ -129,15 +259,9 @@ describe('css sources of each app', () => {
 	])(
 		'stops on a dynamic import with %s, which the graph cannot follow',
 		async (_case, text, call) => {
-			const appDir = mkdtempSync(join(tmpdir(), 'css-sources-'))
-
-			try {
-				writeFileSync(join(appDir, 'page.ts'), text)
-
+			await withApp(text, async (appDir) => {
 				await expect(graphSources(appDir)).rejects.toThrow(call)
-			} finally {
-				rmSync(appDir, { recursive: true })
-			}
+			})
 		},
 	)
 })
