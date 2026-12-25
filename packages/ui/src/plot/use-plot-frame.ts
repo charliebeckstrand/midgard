@@ -145,9 +145,10 @@ function contentReserve({
  * Its `aspect` box takes the same height in CSS, from the width in whole px,
  * so the box and each drawing read one height.
  * A drawing that scales with its box (`exact`, a map) takes the height that the CSS
- * ratio gives the box, with no rounding. Its `viewBox` meets the box, so a
- * rounded height scales the drawing by the rounding. The drawing then moves by
- * a part of a pixel when it changes from the server frame to the measured one.
+ * ratio gives the box, with no rounding. The server drawing meets the exact
+ * box, so a fit to a rounded height scales the drawing by the rounding. The
+ * drawing then moves by a part of a pixel when it changes from the server frame
+ * to the measured one.
  *
  * @internal
  */
@@ -404,8 +405,8 @@ export function usePlotFrame(
 
 	// The size of the plot element. An axis the policy ignores stays 0, so it
 	// never re-renders the frame. A pixel drawing reads whole px. A scaled
-	// drawing reads the exact box (`getBoundingClientRect`), because its
-	// `viewBox` meets the box, and a rounded frame scales it by the rounding.
+	// drawing reads the exact box (`getBoundingClientRect`), because the server
+	// drawing meets that box, and a rounded frame scales it by the rounding.
 	const readSize = useCallback(
 		(el: HTMLDivElement): FrameSize | null => {
 			// A node the commit just detached (a layout branch re-arranged around
