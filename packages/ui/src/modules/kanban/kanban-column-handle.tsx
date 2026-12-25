@@ -8,7 +8,6 @@ import { MenuMoveGrip, placeMoveItems } from '../../components/menu/menu-move'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
-import { useIsRtl } from '../../hooks/use-is-rtl'
 import { useIntl } from '../../primitives/intl/context'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { k } from '../../recipes/kata/kanban'
@@ -56,8 +55,6 @@ export function KanbanColumnHandle({
 }: KanbanColumnHandleProps) {
 	const intl = useIntl()
 
-	const rtl = useIsRtl()
-
 	const labelId = useId()
 
 	const {
@@ -70,7 +67,8 @@ export function KanbanColumnHandle({
 		menuMove,
 	} = useKanbanColumnReorderContext()
 
-	const { columnId, nameId, readName, lifted, dragging, ...bindings } = useKanbanColumnDragContext()
+	const { columnId, nameId, readColumn, lifted, dragging, ...bindings } =
+		useKanbanColumnDragContext()
 
 	if (single || (!interactive && !disabled)) return null
 
@@ -92,9 +90,10 @@ export function KanbanColumnHandle({
 		)
 	}
 
-	// The menu reads the name when it opens, before its items sit in the column.
+	// The menu reads the name and the direction when it opens, before its items
+	// sit in the column.
 	const read = () => {
-		const name = readName()
+		const { name, rtl } = readColumn()
 
 		return [
 			placeMoveItems(intl, menuMoves(columnId), { orientation: 'horizontal', rtl }, (move) =>

@@ -1767,6 +1767,22 @@ describe('KanbanColumnHandle', () => {
 		expect(order(container)).toEqual(['doing', 'done', 'todo'])
 	})
 
+	it('names the menu moves by the side they go to in a right-to-left layout', async () => {
+		const { container } = renderUI(
+			<div dir="rtl">
+				<FullBoard onColumnReorder={vi.fn()} />
+			</div>,
+		)
+
+		const user = setupUser()
+
+		fireEvent.click(getColumnHandle(container, 'todo'))
+
+		await user.click(screen.getByRole('menuitem', { name: 'Move left' }))
+
+		expect(order(container)).toEqual(['doing', 'todo', 'done'])
+	})
+
 	it('ends the lift when the app leaves one column, which has no handle', () => {
 		function Shrinking({ count }: { count: number }) {
 			return (

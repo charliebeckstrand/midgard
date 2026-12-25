@@ -192,8 +192,8 @@ export type KanbanColumnDrag = Pick<
 	columnId: string
 	/** The ids of the elements that name the column, or `undefined` for a column with no name. */
 	nameId: string | undefined
-	/** Reads the accessible name of the column. */
-	readName: () => string
+	/** Reads the accessible name and the direction of the column. */
+	readColumn: () => { name: string; rtl: boolean }
 }
 
 /**

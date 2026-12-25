@@ -10,6 +10,7 @@ import { Card } from '../../components/card'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
+import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useKeyedValue } from '../../hooks/use-keyed-value'
 import { useSortableItem } from '../../primitives/sortable/use-sortable-item'
@@ -170,7 +171,10 @@ export function KanbanColumn({
 		() => ({
 			columnId,
 			nameId,
-			readName: () => columnName(columnRef.current?.parentElement ?? null, columnId),
+			readColumn: () => ({
+				name: columnName(columnRef.current?.parentElement ?? null, columnId),
+				rtl: isRtl(columnRef.current),
+			}),
 			setActivatorNodeRef,
 			attributes,
 			listeners,
