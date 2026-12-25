@@ -22,7 +22,7 @@ import {
 	AppearanceSidebarField,
 	useAppearance,
 } from '../../providers/appearance'
-import { FOCUS, MARK_MOTION } from '../../providers/appearance/appearance-storage'
+import { FOCUS } from '../../providers/appearance/appearance-storage'
 import { useGlass, useResolvedGlass } from '../../providers/glass'
 import { LocaleProvider, useLocale } from '../../providers/locale'
 import type { StoredChoice } from '../../utilities/stored-choice'
@@ -349,42 +349,29 @@ describe('AppearanceProvider', () => {
 		expect(document.documentElement).not.toHaveClass('surfaces-glass')
 	})
 
-	it('holds the Mark motion choice of the reader to the mark animate of the app', () => {
-		let read: () => string = () => ''
+	it('gives the marks the mark animate of the app, and reads no stored choice', () => {
+		// The key of a setting that the dialog had before. A reader can still hold it.
+		localStorage.setItem('markMotion', 'none')
 
 		function MarkProbe() {
-			const store = use(MarkMotionContext)
-
-			read = store.get
-
-			return null
+			return <output data-testid="mark">{use(MarkMotionContext)}</output>
 		}
 
-		renderUI(
-			<AppearanceProvider mark={{ animate: 'reduced' }}>
-				<MarkProbe />
-			</AppearanceProvider>,
-		)
-
-		expect(read()).toBe('reduced')
-
-		writeChoice(MARK_MOTION, 'none')
-
-		expect(read()).toBe('none')
-
-		cleanup()
-
-		renderUI(
+		const { rerender } = renderUI(
 			<AppearanceProvider>
 				<MarkProbe />
 			</AppearanceProvider>,
 		)
 
-		expect(read()).toBe('none')
+		expect(screen.getByTestId('mark')).toHaveTextContent('default')
 
-		writeChoice(MARK_MOTION, 'default')
+		rerender(
+			<AppearanceProvider mark={{ animate: 'reduced' }}>
+				<MarkProbe />
+			</AppearanceProvider>,
+		)
 
-		expect(read()).toBe('default')
+		expect(screen.getByTestId('mark')).toHaveTextContent('reduced')
 	})
 
 	it('throws when useAppearance has no provider', () => {
@@ -498,35 +485,15 @@ describe('AppearanceSettings', () => {
 		expect(dialog).toHaveTextContent('System')
 	})
 
-	it('shows the "UI" and "Mark" tabs when the app has no tabs', async () => {
+	it('shows the pickers with no tabs when the app has no tabs', async () => {
 		const dialog = await openSettings()
 
-		expect(
-			within(dialog)
-				.getAllByRole('tab')
-				.map((tab) => tab.textContent),
-		).toEqual(['UI', 'Mark'])
+		await within(dialog).findByRole('combobox', { name: 'Focus' })
+
+		expect(within(dialog).queryByRole('tablist')).not.toBeInTheDocument()
 	})
 
-	it('picks the Mark motion on the "Mark" tab', async () => {
-		const user = setupUser()
-
-		const dialog = await openSettings(undefined, user)
-
-		await user.click(within(dialog).getByRole('tab', { name: 'Mark' }))
-
-		const picker = await within(dialog).findByRole('combobox', { name: 'Animate' })
-
-		expect(picker).toHaveTextContent('Default')
-
-		await user.click(picker)
-
-		await user.click(screen.getByRole('option', { name: 'Reduced' }))
-
-		expect(localStorage.getItem('markMotion')).toBe('reduced')
-	})
-
-	it('picks the Focus on the "UI" tab, and marks the root with its class', async () => {
+	it('picks the Focus, and marks the root with its class', async () => {
 		const user = setupUser()
 
 		const dialog = await openSettings(undefined, user)
@@ -728,6 +695,20 @@ describe('AppearanceSettings', () => {
 		expect(document.documentElement.style.getPropertyValue('--focus-600')).toBe('rebeccapurple')
 	})
 
+	it.each([
+		['theme', 'dark'],
+		['density', 'compact'],
+		['motion', 'reduced'],
+		['sidebar', 'offcanvas'],
+		['surfaces', 'glass'],
+	])('gives the %s cookie back from localStorage when the cookie is missing', (key, value) => {
+		localStorage.setItem(key, value)
+
+		renderUI(<AppearanceProvider>{null}</AppearanceProvider>)
+
+		expect(document.cookie).toContain(`${key}=${value}`)
+	})
+
 	it('gives the focus cookie back from localStorage when the cookie is missing', () => {
 		localStorage.setItem('focus', 'aurora')
 
@@ -758,58 +739,6 @@ describe('AppearanceSettings', () => {
 		expect(document.documentElement).toHaveClass('focus-aurora')
 
 		expect(document.cookie).toContain('focus=aurora')
-	})
-
-	it('offers only the Mark motion that the app allows', async () => {
-		const user = setupUser()
-
-		const dialog = await openSettings(
-			<AppearanceProvider mark={{ animate: 'reduced' }}>
-				<AppearanceSettings />
-			</AppearanceProvider>,
-			user,
-		)
-
-		await user.click(within(dialog).getByRole('tab', { name: 'Mark' }))
-
-		const picker = await within(dialog).findByRole('combobox', { name: 'Animate' })
-
-		expect(picker).toHaveTextContent('Reduced')
-
-		await user.click(picker)
-
-		expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
-			'Reduced',
-			'None',
-		])
-	})
-
-	it('shows no tabs when the app allows one Mark motion and has no tabs', async () => {
-		const dialog = await openSettings(
-			<AppearanceProvider mark={{ animate: 'none' }}>
-				<AppearanceSettings />
-			</AppearanceProvider>,
-		)
-
-		await within(dialog).findByRole('combobox', { name: 'Focus' })
-
-		expect(within(dialog).queryByRole('tablist')).not.toBeInTheDocument()
-
-		expect(within(dialog).queryByRole('combobox', { name: 'Animate' })).not.toBeInTheDocument()
-	})
-
-	it('shows no "Mark" tab when the app allows one Mark motion', async () => {
-		const dialog = await openSettings(
-			<AppearanceProvider mark={{ animate: 'none' }}>
-				<AppearanceSettings tabs={[{ label: 'Game', children: <p>Game fields</p> }]} />
-			</AppearanceProvider>,
-		)
-
-		expect(
-			within(dialog)
-				.getAllByRole('tab')
-				.map((tab) => tab.textContent),
-		).toEqual(['UI', 'Game'])
 	})
 
 	it('switches the "UI" tab of the pickers and each tab of the app', async () => {
@@ -1272,8 +1201,8 @@ describe('AppearanceProvider at hydration', () => {
 
 		expect(renders).toEqual(['system solid', 'reduced glass'])
 
-		// The contexts of the provider carry stores, so a choice after hydration
-		// does not render a part that reads no choice.
+		// The choices of the reader are in stores, so a choice after hydration does
+		// not render a part that reads no choice.
 		expect(still).toEqual(['still'])
 
 		expect(onRecoverableError).not.toHaveBeenCalled()

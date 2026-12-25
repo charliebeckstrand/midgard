@@ -55,12 +55,10 @@ export type AppearanceSettingsProps = {
 	 */
 	children?: ReactNode
 	/**
-	 * Tabs of fields after the tabs of the dialog. A `Segment` at the top of
+	 * Tabs of fields after the tab of the pickers. A `Segment` at the top of
 	 * the dialog switches the tabs. The first tab is "UI", with the pickers and
-	 * `children`, and the second is "Mark", with the Mark motion picker, when
-	 * the app allows two or more Mark motion modes. Each tab of the list
-	 * follows them, in its order. The floating panels of each tab portal into
-	 * the dialog.
+	 * `children`, and each tab of the list follows it, in its order. The floating
+	 * panels of each tab portal into the dialog.
 	 */
 	tabs?: readonly AppearanceSettingsTab[]
 	/**
@@ -94,10 +92,7 @@ export type AppearanceSettingsProps = {
  * `trigger` gives another element in its place, such as a `SidebarItem`.
  *
  * A segment at the top of the dialog switches between the "UI" tab of the
- * pickers, the "Mark" tab of the Mark motion picker, and each tab of `tabs`.
- * The Mark motion picker offers only the modes that the `animate` of `mark`
- * allows. When it allows one mode, the dialog has no "Mark" tab. A dialog with
- * one tab has no segment.
+ * pickers and each tab of `tabs`. With no `tabs`, the dialog has no segment.
  * The dialog opens on the "UI" tab. `animate` sets how the panels switch: a
  * slide by default, a fade, or no animation. The dialog takes the height of the active tab,
  * and its body scrolls only when the screen has no more room for it.

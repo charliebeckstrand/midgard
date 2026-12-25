@@ -29,13 +29,13 @@ The integration point that an app mounts once in its client providers.
 
 | Export | Summary |
 |---|---|
-| `AppearanceProvider` | App-root owner of the theme, density, motion, sidebar, surfaces, Mark motion, and Focus preferences. It writes each preference except the Mark motion as classes on the root element. Each Mark reads the Mark motion when it moves. |
+| `AppearanceProvider` | App-root owner of the theme, density, motion, sidebar, surfaces, and Focus preferences. It writes each preference as classes on the root element. |
 | `AppearanceProviderProps` *(type)* | Props for `AppearanceProvider`: `children`, `mark`, the settings of the app for each `Mark`, and `focus`, the focus ring of the app. |
 | `AppearanceMarkOptions` *(type)* | The `mark` of `AppearanceProvider`: `animate`, the most motion of a `Mark` of the app. |
 | `AppearanceFocusOptions` *(type)* | The `focus` of `AppearanceProvider`: the `color` of the Focus "Default", and the `presets` of the Focus picker. |
 | `AppearanceFocusColor` *(type)* | A color of the focus ring of an app: `aurora`, a preset name, or a CSS color. |
 | `AppearanceFocusPreset` *(type)* | A preset of the Focus picker: `aurora`, a preset name, or a `name` and a CSS `color`. |
-| `AppearanceSettings` | Settings icon button that opens a dialog with the appearance, surfaces, density, motion, and Focus pickers, plus optional fields and tabs of the app. `trigger` replaces the button. A Mark tab holds the Mark motion picker when the app allows two or more modes. |
+| `AppearanceSettings` | Settings icon button that opens a dialog with the appearance, surfaces, density, motion, and Focus pickers, plus optional fields and tabs of the app. `trigger` replaces the button. |
 | `AppearanceDirectionField` | The Direction picker of `AppearanceSettings`: System, Left to right, or Right to left, for the outermost `LocaleProvider`. The dialog does not show it by default; give it as a child of `AppearanceSettings` to enable it. |
 | `AppearanceFocusField` | The Focus picker of `AppearanceSettings`, for the `focus` of the nearest `AppearanceProvider`. The dialog shows it; give it elsewhere, such as on a settings page, to let the reader pick the focus ring there. |
 | `AppearanceLanguageField` | The Language picker of `AppearanceSettings`, for the `locales` of the nearest `LocaleProvider`. Give it as a child of `AppearanceSettings`. |
@@ -49,8 +49,7 @@ The integration point that an app mounts once in its client providers.
 | `themeModes` | The theme modes, for a theme picker, each with a translated `message`. |
 | `MotionMode` *(type)* | Motion preference: `system` or `reduced`. |
 | `motionModes` | The motion modes, for a motion picker, each with a translated `message`. |
-| `MarkMotionMode` *(type)* | Mark motion preference: `default`, `reduced`, or `none`. |
-| `markMotionModes` | The Mark motion modes, for a Mark motion picker, each with a translated `message`. |
+| `MarkMotionMode` *(type)* | The `animate` of `AppearanceMarkOptions`: `default`, `reduced`, or `none`. |
 | `FocusMode` *(type)* | Focus preference: `default` (the `focus` of the app, else blue), `aurora` (a ring whose hue turns), or a preset such as `rose`. |
 | `focusModes` | The built-in Focus modes, for a Focus picker, each with a translated `message`. |
 | `SidebarMode` *(type)* | Sidebar preference for a `SidebarLayout`: `locked` or `offcanvas`. |

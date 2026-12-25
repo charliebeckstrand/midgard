@@ -40,24 +40,6 @@ const modeMessages = defineMessages({
 		description:
 			'A surfaces setting that paints dialogs, sheets, and drawers as translucent glass.',
 	},
-	markDefault: {
-		id: 'ui.settings.mark.motion.default',
-		defaultMessage: 'Default',
-		description:
-			'A Mark animate setting: the mark of the active item, such as the current tab, travels to the next item with a stretch.',
-	},
-	markReduced: {
-		id: 'ui.settings.mark.motion.reduced',
-		defaultMessage: 'Reduced',
-		description:
-			'A Mark animate setting: the mark of the active item fades out, and the mark of the next item fades in, with no travel.',
-	},
-	markNone: {
-		id: 'ui.settings.mark.motion.none',
-		defaultMessage: 'None',
-		description:
-			'A Mark animate setting: the mark of the active item moves to the next item at once, with no animation.',
-	},
 	focusDefault: {
 		id: 'ui.settings.mark.focus.default',
 		defaultMessage: 'Default',
@@ -158,7 +140,7 @@ export const surfaceModes: { message: MessageDescriptor; value: SurfaceMode }[] 
 ]
 
 /**
- * Mark motion preference an `<AppearanceProvider>` holds: how the mark of the
+ * The motion of each mark under an `<AppearanceProvider>`: how the mark of the
  * active item of a group, such as the current tab, moves to the next item.
  * `'default'` travels with a stretch and dips on a press. `'reduced'` fades
  * the mark out at its item and in at the next item, with no travel and no
@@ -167,31 +149,6 @@ export const surfaceModes: { message: MessageDescriptor; value: SurfaceMode }[] 
  * stretch, and with `'reduced'` it shows at once on the next word.
  */
 export type MarkMotionMode = MarkMotion
-
-/**
- * The Mark motion modes, for a Mark motion picker. Each mode has a `message`
- * that names the mode in the language of the reader.
- */
-export const markMotionModes: { message: MessageDescriptor; value: MarkMotionMode }[] = [
-	{ message: modeMessages.markDefault, value: 'default' },
-	{ message: modeMessages.markReduced, value: 'reduced' },
-	{ message: modeMessages.markNone, value: 'none' },
-]
-
-/** The Mark motion modes from the most motion to the least. */
-const MARK_MOTION_ORDER: readonly MarkMotionMode[] = ['default', 'reduced', 'none']
-
-/**
- * The Mark motion of `choice` held to `limit`: the mode with less motion of the two.
- *
- * @param choice - The choice of the reader.
- * @param limit - The most motion of the app.
- *
- * @internal
- */
-export function holdMarkMotion(choice: MarkMotionMode, limit: MarkMotionMode): MarkMotionMode {
-	return MARK_MOTION_ORDER.indexOf(choice) < MARK_MOTION_ORDER.indexOf(limit) ? limit : choice
-}
 
 /**
  * Focus preference an `<AppearanceProvider>` holds: the look of the focus

@@ -18,8 +18,8 @@ import { AppearanceFocusField } from './appearance-focus-field'
 import { appearanceMessages } from './appearance-messages'
 import type { AppearanceSettingsTab } from './appearance-settings'
 import { ChoiceListbox } from './choice-listbox'
-import { useAppearance, useMarkMotionLimit } from './context'
-import { holdMarkMotion, markMotionModes, motionModes, surfaceModes, themeModes } from './modes'
+import { useAppearance } from './context'
+import { motionModes, surfaceModes, themeModes } from './modes'
 
 /** Props for {@link AppearanceSettingsDialog}. @internal */
 type AppearanceSettingsDialogProps = {
@@ -48,11 +48,9 @@ type AppearanceSettingsDialogProps = {
  * fields render only after the node exists. `FloatingPortal` captures its
  * target on the first mount.
  *
- * A `Segment` switches the tab of the pickers ("UI"), the tab of the Mark
- * motion picker ("Mark"), and each tab of `tabs`. The dialog opens on the "UI"
- * tab, because only the active panel mounts. When the Mark motion limit of the
- * app leaves one choice, the dialog has no "Mark" tab. With one tab, the
- * dialog shows its fields with no `Segment`.
+ * A `Segment` switches the tab of the pickers ("UI") and each tab of `tabs`.
+ * The dialog opens on the "UI" tab, because only the active panel mounts. With
+ * no `tabs`, the dialog shows its fields with no `Segment`.
  *
  * The tabs have different heights, so the panel is `fit`: it travels to the
  * height of each tab. The body and the tab panels are as wide as the dialog, so
@@ -68,27 +66,8 @@ export function AppearanceSettingsDialog({
 	tabs,
 	animate,
 }: AppearanceSettingsDialogProps) {
-	const {
-		theme,
-		density,
-		motion,
-		surfaces,
-		markMotion,
-		setTheme,
-		setDensity,
-		setMotion,
-		setSurfaces,
-		setMarkMotion,
-	} = useAppearance()
-
-	// The app can limit the Mark motion, so the picker offers only the choices
-	// that have an effect, and shows the mode that the marks use. A limit that
-	// leaves one choice leaves nothing to pick, so the dialog has no "Mark" tab.
-	const markLimit = useMarkMotionLimit()
-
-	const markMotionChoices = markMotionModes.filter(
-		({ value }) => holdMarkMotion(value, markLimit) === value,
-	)
+	const { theme, density, motion, surfaces, setTheme, setDensity, setMotion, setSurfaces } =
+		useAppearance()
 
 	const intl = useIntl()
 
@@ -131,28 +110,9 @@ export function AppearanceSettingsDialog({
 		</Stack>
 	)
 
-	// The tabs of the dialog: the pickers ("UI"), the Mark motion picker
-	// ("Mark") when it has a choice, and each tab of the app.
+	// The tabs of the dialog: the pickers ("UI"), and each tab of the app.
 	const panels = [
 		{ value: 'ui', label: intl.formatMessage(appearanceMessages.interface), content: fields },
-		...(markMotionChoices.length > 1
-			? [
-					{
-						value: 'mark',
-						label: intl.formatMessage(appearanceMessages.mark),
-						content: (
-							<Field>
-								<Label>{intl.formatMessage(appearanceMessages.markMotion)}</Label>
-								<ChoiceListbox
-									options={choices(markMotionChoices)}
-									value={holdMarkMotion(markMotion, markLimit)}
-									onValueChange={setMarkMotion}
-								/>
-							</Field>
-						),
-					},
-				]
-			: []),
 		...(tabs ?? []).map((tab, index) => ({
 			value: `tab-${index}`,
 			label: tab.label,

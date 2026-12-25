@@ -4,8 +4,6 @@ import { use, useCallback } from 'react'
 import { createContext } from '../../core/create-context'
 import { dataAttr } from '../../core/data-attr'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
-import type { ReadableStore } from '../../utilities/emitter'
-import { createFixedStore } from '../../utilities/emitter'
 import type { MarkMotion } from './mark-springs'
 import type { MarkAxis, MarkScopeState } from './mark-travel'
 
@@ -43,15 +41,13 @@ export const [MarkScopeContext, useMarkScope] = createContext<MarkScopeContextVa
 })
 
 /**
- * The store of the Mark motion setting of the reader. `AppearanceProvider`
- * gives it, and it holds `'default'` outside one. The context carries the
- * store, not the value, and a mark reads the store only when it moves, so a
- * change of the setting renders no mark.
+ * The Mark motion setting of the app: the most motion that a mark takes.
+ * `AppearanceProvider` gives it, and it is `'default'` outside one.
  *
  * @internal
  */
-export const [MarkMotionContext] = createContext<ReadableStore<MarkMotion>>('MarkMotion', {
-	default: createFixedStore<MarkMotion>('default'),
+export const [MarkMotionContext] = createContext<MarkMotion>('MarkMotion', {
+	default: 'default',
 })
 
 /**
@@ -68,7 +64,7 @@ export const [MarkSpeedContext, useMarkSpeed] = createContext<number>('MarkSpeed
 /**
  * A function that gives how the marks of the nearest `MarkScope` move now:
  * `'none'` in a scope with `animate` off, and else the Mark motion setting of
- * the reader. Under reduced motion, the setting `'default'` gives `'reduced'`,
+ * the app. Under reduced motion, the setting `'default'` gives `'reduced'`,
  * so a mark dissolves and does not travel. The setting `'none'` stays. Call it
  * in a ref, an effect, or an event handler, not in the render.
  *
@@ -84,9 +80,7 @@ export function useMarkMotionReader(): () => MarkMotion {
 	return useCallback(() => {
 		if (!animate) return 'none'
 
-		const motion = setting.get()
-
-		return motion === 'default' && readReducedMotion() ? 'reduced' : motion
+		return setting === 'default' && readReducedMotion() ? 'reduced' : setting
 	}, [animate, readReducedMotion, setting])
 }
 

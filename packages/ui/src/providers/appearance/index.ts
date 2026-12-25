@@ -29,7 +29,6 @@ export {
 	type SurfaceMode,
 	type ThemeMode,
 	focusModes,
-	markMotionModes,
 	motionModes,
 	sidebarModes,
 	surfaceModes,

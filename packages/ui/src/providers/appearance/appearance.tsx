@@ -15,20 +15,11 @@ import type { ReadableStore } from '../../utilities/emitter'
 import { matchesMediaQuery, subscribeMediaQuery } from '../../utilities/media-query'
 import { readChoice, restoreChoiceCookie, subscribeChoices } from '../../utilities/stored-choice'
 import { levelToStep } from '../density/context'
-import {
-	DARK_SCHEME,
-	DENSITY,
-	MARK_MOTION,
-	MOTION,
-	SIDEBAR,
-	SURFACES,
-	THEME,
-} from './appearance-storage'
+import { DARK_SCHEME, DENSITY, MOTION, SIDEBAR, SURFACES, THEME } from './appearance-storage'
 import { AppearanceContext } from './context'
 import type { AppearanceFocusColor, AppearanceFocusOptions, FocusLook } from './focus-look'
 import { resolveFocus, resolveFocusLook } from './focus-look'
 import type { MarkMotionMode } from './modes'
-import { holdMarkMotion } from './modes'
 
 /**
  * The settings of the app for each `Mark`, the mark of the active item of a
@@ -36,11 +27,9 @@ import { holdMarkMotion } from './modes'
  */
 export type AppearanceMarkOptions = {
 	/**
-	 * The most motion that a mark of the app takes. The Mark motion choice of
-	 * the reader can reduce it, but not raise it: with `'reduced'`, a reader
-	 * who chooses `'default'` gets `'reduced'`. Give `'none'` to move each mark
-	 * at once for each reader. One mode then remains, so the settings dialog
-	 * of `AppearanceSettings` has no "Mark" tab.
+	 * The most motion that a mark of the app takes. Reduced motion holds
+	 * `'default'` to `'reduced'`. Give `'none'` to move each mark at once for
+	 * each reader.
 	 *
 	 * @defaultValue 'default'
 	 */
@@ -64,7 +53,7 @@ export type AppearanceProviderProps = {
 }
 
 /** The choices of the provider. */
-const CHOICES = [THEME, DENSITY, MOTION, SIDEBAR, SURFACES, MARK_MOTION]
+const CHOICES = [THEME, DENSITY, MOTION, SIDEBAR, SURFACES]
 
 /** Whether two values of the `focus` prop give the same focus ring. */
 function sameFocus(
@@ -100,14 +89,6 @@ const REDUCED_MOTION: ReadableStore<boolean> = {
 	subscribe: subscribeChoices,
 }
 
-/** The store of the Mark motion choice of the reader, held to `limit`, the most motion of the app. */
-function createMarkMotionStore(limit: MarkMotionMode): ReadableStore<MarkMotionMode> {
-	return {
-		get: () => holdMarkMotion(readChoice(MARK_MOTION), limit),
-		subscribe: subscribeChoices,
-	}
-}
-
 /** The store of whether the Surfaces choice is glass. */
 const GLASS_SURFACES: ReadableStore<boolean> = {
 	get: () => readChoice(SURFACES) === 'glass',
@@ -116,7 +97,7 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
 
 /**
  * A provider at the root of the app that holds the theme, density, motion,
- * sidebar, surface, Mark motion, and Focus preferences. It keeps them in `localStorage`. It toggles
+ * sidebar, surface, and Focus preferences. It keeps them in `localStorage`. It toggles
  * the `.dark` class on the root element, and while the theme is `'system'` it
  * follows the OS preference live. It writes the step of the density as a class
  * on the root element (`writeRootDensity`), which makes the root the density
@@ -154,10 +135,9 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * at hydration. A light theme adds the `light` class, so a `dark` variant can
  * follow the OS while the root has no theme class.
  *
- * The Mark motion choice sets how the mark of the active item of a group,
- * such as the current tab, moves to the next item ({@link MarkMotionMode}).
- * The `animate` of `mark` holds it to the most motion of the app. Each mark
- * reads the choice when it moves, so the choice needs no root mark.
+ * The `animate` of `mark` sets how the mark of the active item of a group,
+ * such as the current tab, moves to the next item ({@link MarkMotionMode}). The
+ * reader has no choice for the marks alone: a mark follows the motion choice.
  *
  * The Focus choice sets the look of each focus ring: `'aurora'` gives the root
  * the `focus-aurora` class, and a preset gives its class, such as `focus-rose`
@@ -167,8 +147,8 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * ring of an action or of the close button of a solid Alert or a toast takes the
  * text color of the fill, with each choice.
  *
- * @remarks The contexts of the provider carry stores, not values
- * ({@link useAppearance}). The server render and the hydration render read
+ * @remarks The choices of the reader are in stores, not in the values of the
+ * contexts ({@link useAppearance}). The server render and the hydration render read
  * the defaults (`'system'`, `'snug'`, `'system'`, `'locked'`, and `'solid'`),
  * and the stored choices apply in the render after hydration. Thus a reader
  * can put a choice in the markup, and a change of a choice renders only its
@@ -181,17 +161,11 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * (`useReducedMotionSetting`).
  */
 export function AppearanceProvider({ children, mark, focus: appFocus }: AppearanceProviderProps) {
-	const markLimit = mark?.animate ?? 'default'
-
-	const markMotion = useMemo(() => createMarkMotionStore(markLimit), [markLimit])
-
 	// An app writes `focus` inline, so the focus of the app is held by its
 	// content, and the stored choice keeps one identity while it stays.
 	const focusProp = useStableValue(appFocus, sameFocus)
 
 	const focus = useMemo(() => resolveFocus(focusProp), [focusProp])
-
-	const scope = useMemo(() => ({ markLimit, focus }), [markLimit, focus])
 
 	// A choice that is only in `localStorage` gets its cookie back, so the
 	// server can write its root mark on the next load.
@@ -278,10 +252,10 @@ export function AppearanceProvider({ children, mark, focus: appFocus }: Appearan
 	}, [focus])
 
 	return (
-		<AppearanceContext value={scope}>
+		<AppearanceContext value={focus}>
 			<ReducedMotionContext value={REDUCED_MOTION}>
 				<GlassSurfacesContext value={GLASS_SURFACES}>
-					<MarkMotionContext value={markMotion}>{children}</MarkMotionContext>
+					<MarkMotionContext value={mark?.animate ?? 'default'}>{children}</MarkMotionContext>
 				</GlassSurfacesContext>
 			</ReducedMotionContext>
 		</AppearanceContext>
