@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { PdfViewer } from '../../../components/pdf-viewer'
 import { getSlot, present, renderUI, waitFor } from '../../helpers'
+import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { openSearch, whitePage } from '../helpers/pdf-viewer'
 
 /**
@@ -103,6 +104,9 @@ describe('PdfViewer search bar (real browser)', () => {
 			'the row',
 		)
 
-		expect(field.getBoundingClientRect().right).toBeNear(row.getBoundingClientRect().right, 0.5)
+		expect(field.getBoundingClientRect().right).toBeNear(
+			row.getBoundingClientRect().right,
+			HALF_PIXEL,
+		)
 	})
 })
