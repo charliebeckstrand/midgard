@@ -65,9 +65,9 @@ describe('RaceDetail', () => {
 		expect(pulses({ onRetry: () => {}, retrying: false })).toBe(false)
 	})
 
-	it('disables the search of the counties when the race does not load', () => {
-		/** The search takes no text once the read of the race failed. */
-		const disabled = (error: RaceError | null) => {
+	it('shows no search of the counties when the race does not load', () => {
+		/** Whether the search shows, with or with no error of the read. */
+		const shows = (error: RaceError | null) => {
 			const view = render(
 				h(QueryClientProvider, {
 					client: new QueryClient(),
@@ -84,18 +84,16 @@ describe('RaceDetail', () => {
 				}),
 			)
 
-			const search = screen.getByRole<HTMLInputElement>('combobox', { name: 'Search counties' })
-
-			const state = search.disabled
+			const search = screen.queryByRole('combobox', { name: 'Search counties' })
 
 			view.unmount()
 
-			return state
+			return search !== null
 		}
 
-		expect(disabled(null)).toBe(false)
+		expect(shows(null)).toBe(true)
 
-		expect(disabled({ onRetry: () => {}, retrying: false })).toBe(true)
+		expect(shows({ onRetry: () => {}, retrying: false })).toBe(false)
 	})
 
 	it('names the first round with no day when civicAPI gives none', () => {

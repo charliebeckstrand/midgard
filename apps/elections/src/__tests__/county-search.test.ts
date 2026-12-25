@@ -28,7 +28,6 @@ describe('CountySearch', () => {
 					county('29095', 'Jackson'),
 					county('29189', 'St. Louis'),
 				],
-				failed: false,
 				onCounty,
 			}),
 		)
@@ -47,5 +46,40 @@ describe('CountySearch', () => {
 		fireEvent.click(await screen.findByRole('option', { name: 'St. Louis City' }))
 
 		expect(onCounty).toHaveBeenCalledExactlyOnceWith('29510')
+	})
+
+	it('finds a county as the map writes its name', async () => {
+		stubBox(400, 400)
+
+		render(
+			h(CountySearch, {
+				counties: [county('18141', 'St Joseph'), county('22059', 'La Salle')],
+				onCounty: () => {},
+			}),
+		)
+
+		const search = screen.getByRole('combobox', { name: 'Search counties' })
+
+		fireEvent.change(search, { target: { value: 'St. Joseph' } })
+
+		expect(await screen.findByRole('option', { name: 'St Joseph' })).toBeInTheDocument()
+
+		fireEvent.change(search, { target: { value: 'LaSalle' } })
+
+		expect(await screen.findByRole('option', { name: 'La Salle' })).toBeInTheDocument()
+	})
+
+	it('says that the counties load until the race gives them', async () => {
+		stubBox(400, 400)
+
+		render(h(CountySearch, { counties: undefined, onCounty: () => {} }))
+
+		fireEvent.change(screen.getByRole('combobox', { name: 'Search counties' }), {
+			target: { value: 'f' },
+		})
+
+		expect(await screen.findByRole('listbox')).toHaveAttribute('aria-busy', 'true')
+
+		expect(screen.queryByText('No results')).toBeNull()
 	})
 })
