@@ -695,6 +695,20 @@ describe('AppearanceSettings', () => {
 		expect(document.documentElement.style.getPropertyValue('--focus-600')).toBe('rebeccapurple')
 	})
 
+	it.each([
+		['theme', 'dark'],
+		['density', 'compact'],
+		['motion', 'reduced'],
+		['sidebar', 'offcanvas'],
+		['surfaces', 'glass'],
+	])('gives the %s cookie back from localStorage when the cookie is missing', (key, value) => {
+		localStorage.setItem(key, value)
+
+		renderUI(<AppearanceProvider>{null}</AppearanceProvider>)
+
+		expect(document.cookie).toContain(`${key}=${value}`)
+	})
+
 	it('gives the focus cookie back from localStorage when the cookie is missing', () => {
 		localStorage.setItem('focus', 'aurora')
 
