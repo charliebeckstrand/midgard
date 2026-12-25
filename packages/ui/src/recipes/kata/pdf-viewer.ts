@@ -125,6 +125,11 @@ export const k = defineKata({
 					base: 'relative',
 					opening: { true: 'invisible', false: '' },
 				},
+				/**
+				 * The page picker: a bare Listbox, so it takes the width of its number and its glyph. A
+				 * bare control draws no focus ring, so the frame draws one.
+				 */
+				picker: ['w-auto', 'tabular-nums', rounded.md, focus.outline],
 				/** The skeleton of the whole group while the document opens. It shows in the hidden group. */
 				skeleton: ['visible absolute inset-0 h-auto'],
 				total: [size.sm, text.muted, 'tabular-nums select-none whitespace-nowrap'],

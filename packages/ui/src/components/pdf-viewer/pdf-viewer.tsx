@@ -127,6 +127,13 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 */
 	fitToWidth?: boolean
 	/**
+	 * How the toolbar shows the zoom controls. `'buttons'` gives each control its own button.
+	 * `'menu'` puts them in a menu that one button opens, for a narrow toolbar: zoom in, zoom
+	 * out, reset zoom, and the fit-to-width toggle where `fitToWidth` offers it.
+	 * @defaultValue 'buttons'
+	 */
+	zoomControls?: 'buttons' | 'menu'
+	/**
 	 * The size of a page in points (1/72 in), which the viewer reserves until it knows the size of
 	 * the page: a `src` until the document opens, and a page of `pages` with no `width` and
 	 * `height` until its image loads.
@@ -328,6 +335,7 @@ export function PdfViewer({
 	zoomLevels,
 	fit,
 	fitToWidth,
+	zoomControls,
 	pageSize,
 	thumbnails,
 	highlights,
@@ -365,6 +373,7 @@ export function PdfViewer({
 		zoomLevels,
 		fit,
 		fitToWidth,
+		zoomControls,
 		pageSize,
 		thumbnails,
 		hasHighlights: !!highlights?.length,

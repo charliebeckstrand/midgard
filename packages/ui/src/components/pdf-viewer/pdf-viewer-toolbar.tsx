@@ -57,6 +57,7 @@ export function PdfViewerToolbar({
 		goToPage,
 		zoom,
 		fitToWidth,
+		zoomControls,
 		rotate,
 		documentSrc,
 		filename,
@@ -111,6 +112,7 @@ export function PdfViewerToolbar({
 						zoom={zoom}
 						disabled={controlsDisabled}
 						fitToWidth={fitToWidth}
+						layout={zoomControls}
 						failed={failed}
 					/>
 					<ToolbarGroup aria-label={intl.formatMessage(pdfViewerMessages.view)}>

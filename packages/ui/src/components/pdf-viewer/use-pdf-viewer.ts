@@ -138,6 +138,7 @@ type PdfViewerOptions = Pick<
 	| 'zoomLevels'
 	| 'fit'
 	| 'fitToWidth'
+	| 'zoomControls'
 	| 'pageSize'
 	| 'thumbnails'
 	| 'magnifier'
@@ -239,6 +240,8 @@ export type PdfViewerResult = PdfViewerPageTextResult & {
 	fit: PdfViewerFit
 	/** True where the toolbar shows the fit-to-width toggle. */
 	fitToWidth: boolean
+	/** Whether each zoom control has its own button, or one button opens a menu of them. */
+	zoomControls: NonNullable<PdfViewerProps['zoomControls']>
 	/**
 	 * The width over the height of the reserved page size. A thumbnail takes it while the
 	 * document loads, and where its page gives no size.
@@ -376,6 +379,7 @@ export function usePdfViewer({
 	zoomLevels = DEFAULT_ZOOM_LEVELS,
 	fit = 'page',
 	fitToWidth = false,
+	zoomControls = 'buttons',
 	pageSize: pageSizeProp,
 	thumbnails = PDF_VIEWER_THUMBNAILS,
 	hasHighlights = false,
@@ -722,6 +726,7 @@ export function usePdfViewer({
 			scale,
 			fit,
 			fitToWidth,
+			zoomControls,
 			reservedRatio: reservedSize.width / reservedSize.height,
 			documentSrc,
 			showThumbnails: focus?.showThumbnails ?? null,
@@ -773,6 +778,7 @@ export function usePdfViewer({
 			scale,
 			fit,
 			fitToWidth,
+			zoomControls,
 			reservedSize,
 			documentSrc,
 			focus,
