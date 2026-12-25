@@ -62,7 +62,6 @@ describe('the search of an election', () => {
 			expect.objectContaining({
 				label: 'Georgia',
 				description: 'Senate, House, Governor',
-				slot: null,
 				step: expect.objectContaining({ region: expect.objectContaining({ key: 'ga' }) }),
 			}),
 		])
@@ -210,7 +209,7 @@ describe('the search of an election', () => {
 	it('names no other candidate when the race or its leaders hold each word', () => {
 		const rows = searchGroups(races, 'a').flatMap((group) => group.rows)
 
-		for (const row of rows.filter((found) => found.slot !== null)) {
+		for (const row of rows.filter((found) => found.race !== null)) {
 			expect(row.description.split(', ').length).toBeLessThanOrEqual(2)
 		}
 	})
