@@ -22,7 +22,7 @@ function namedBreakpoints<T>(value: Responsive<T>): MinBreakpoint[] {
 
 /**
  * The value that a responsive prop holds at the viewport now. It is the
- * JavaScript twin of the classes that `resolveVariant` gives for the same
+ * JavaScript twin of the classes that a recipe gives for the same
  * value. Thus a component that must act on its layout (an arrow-key axis, an
  * `aria-orientation`, a motion) reads the same answer as its CSS.
  *

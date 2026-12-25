@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ENTRY_PROPERTIES } from '../../hooks/use-entry-window'
-import { GEOFENCE_WASH, POINT_POP, ROUTE_DRAW } from '../../modules/map/engine/map-motion'
+import { POINT_POP, REGION_FADE, ROUTE_DRAW } from '../../modules/map/engine/map-motion'
 import { k } from '../../recipes/kata/map'
 import type { Timing } from '../helpers/entry-transition'
 import {
@@ -16,7 +16,7 @@ describe('map entry classes', () => {
 		['disc.pop', k.entry.disc.pop, POINT_POP],
 		['line.draw', k.entry.line.draw, ROUTE_DRAW],
 		['summary.fade', k.entry.summary.fade, POINT_POP],
-		['geofence.wash', k.entry.geofence.wash, GEOFENCE_WASH],
+		['geofence.wash', k.entry.geofence.wash, { ...REGION_FADE, delay: ROUTE_DRAW.duration }],
 	] as const)('times the %s entry as its reveal', (_, classes, timing) => {
 		for (const css of cssTimings(classes)) expect(css).toBe(motionTiming(timing as Timing))
 	})

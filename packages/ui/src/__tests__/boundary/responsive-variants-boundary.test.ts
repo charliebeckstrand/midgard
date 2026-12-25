@@ -8,12 +8,12 @@ import clsx from 'clsx'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { noop } from '../../utilities/noop'
 import type { MinBreakpoint } from '../../utilities/responsive'
-import { BREAKPOINT_WIDTHS, resolveVariant } from '../../utilities/responsive'
+import { BREAKPOINT_WIDTHS, atBreakpoint } from '../../utilities/responsive'
 import { twMerge } from '../../utilities/tw-merge'
 import { uiRoot } from '../helpers/walk-source'
 
 // A responsive variant axis of a component gives the classes of one value at
-// each breakpoint (`resolveVariant`). A larger breakpoint must replace each
+// each breakpoint (`atBreakpoint`). A larger breakpoint must replace each
 // property that a smaller one sets, or a property of the smaller value stays in
 // force. So each value of an axis writes the same properties on the same
 // selectors, in the same layer. Each prefixed class must also have CSS from the
@@ -204,9 +204,7 @@ describe('the responsive variant axes of the components', () => {
 
 	it.each(AXES)('%s has CSS for each prefixed class from ui/tailwind.css alone', (_name, table) => {
 		const classes = MIN_BREAKPOINTS.flatMap((breakpoint) =>
-			Object.keys(table).flatMap((value) =>
-				resolveVariant({ [breakpoint]: value }, table).split(' '),
-			),
+			Object.values(table).flatMap((classes) => atBreakpoint(classes, breakpoint).split(' ')),
 		)
 
 		// The build with no candidates has only the inline classes. A class that
@@ -227,7 +225,7 @@ describe('the responsive variant axes of the components', () => {
 	})
 
 	it.each(AXES)('%s has each class with no prefix in the source', (_name, table) => {
-		const classes = Object.keys(table).flatMap((value) => resolveVariant(value, table).split(' '))
+		const classes = Object.values(table).flatMap((value) => value.split(' '))
 
 		expect(classes.filter((name) => name !== '' && !candidates.has(name))).toEqual([])
 	})

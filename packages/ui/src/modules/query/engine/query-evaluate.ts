@@ -272,21 +272,9 @@ export function imposesConstraint(operator: string, value: unknown): boolean {
 
 /**
  * Tests one operator against a field value and a rule value, or gives
- * `undefined` when the rule puts no constraint on the rows. See
- * {@link matchQueryRule} for the cases. The fold in {@link evaluateQuery} drops
- * such a rule.
- *
- * @internal
- */
-function testRule(operator: string, fieldValue: unknown, ruleValue: unknown): boolean | undefined {
-	if (!imposesConstraint(operator, ruleValue)) return undefined
-
-	return matchers[operator]?.(fieldValue, ruleValue)
-}
-
-/**
- * Tests one operator against a field value and a rule value. Four cases pass as
- * "no constraint", so a half-built or cleared rule never hides rows:
+ * `undefined` when the rule puts no constraint on the rows. The fold in
+ * {@link evaluateQuery} drops such a rule, so a half-built or cleared rule
+ * never hides rows. Four cases put no constraint:
  *
  * - an unknown operator;
  * - a value-requiring operator whose value is empty (a blank text box, a
@@ -300,8 +288,10 @@ function testRule(operator: string, fieldValue: unknown, ruleValue: unknown): bo
  *
  * @internal
  */
-export function matchQueryRule(operator: string, fieldValue: unknown, ruleValue: unknown): boolean {
-	return testRule(operator, fieldValue, ruleValue) ?? true
+function testRule(operator: string, fieldValue: unknown, ruleValue: unknown): boolean | undefined {
+	if (!imposesConstraint(operator, ruleValue)) return undefined
+
+	return matchers[operator]?.(fieldValue, ruleValue)
 }
 
 /**
@@ -335,8 +325,8 @@ function foldGroup(group: QueryGroup, getValue: (field: string) => unknown): boo
  * precedence: sequential, matching the builder's visual order).
  *
  * @remarks A child that puts no constraint on the rows drops out of the fold,
- * with its combinator. Such a child is a rule that {@link matchQueryRule} passes
- * as no constraint, or a group of such children. So `A OR (blank rule)` reads
+ * with its combinator. Such a child is a rule whose operator and value
+ * give none ({@link imposesConstraint}), or a group of such children. So `A OR (blank rule)` reads
  * as `A`, as the summary shows it. A query with no constraint matches every row.
  *
  * @param group - The query group (typically the root) to evaluate.

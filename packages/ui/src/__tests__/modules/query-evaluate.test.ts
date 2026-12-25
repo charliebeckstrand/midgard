@@ -7,7 +7,6 @@ import {
 	compileQuery,
 	evaluateQuery,
 	imposesConstraint,
-	matchQueryRule,
 } from '../../modules/query/engine/query-evaluate'
 import { createGroup, createRule } from '../../modules/query/engine/query-node'
 import { summarizeQuery } from '../../modules/query/engine/query-summary'
@@ -15,247 +14,260 @@ import type { QueryField, QueryRule } from '../../modules/query/engine/types'
 import { parseNumeric } from '../../utilities/parse-numeric'
 import { queryGroup, queryValue } from '../helpers/query-arbitrary'
 
-describe('matchQueryRule', () => {
+/** Whether a query of one rule keeps a row whose cell holds `cell`. */
+function matchRule(operator: string, cell: unknown, value: unknown): boolean {
+	const rule: QueryRule = {
+		id: 'rule',
+		type: 'rule',
+		field: 'cell',
+		operator,
+		value: value as JsonValue | undefined,
+	}
+
+	return evaluateQuery({ id: 'root', type: 'group', children: [rule] }, () => cell)
+}
+
+describe('evaluateQuery · one rule', () => {
 	it('matches a set operator when the cell holds one member', () => {
-		expect(matchQueryRule('in', 'Acme', ['globex', 'acme'])).toBe(true)
+		expect(matchRule('in', 'Acme', ['globex', 'acme'])).toBe(true)
 
-		expect(matchQueryRule('in', 'Initech', ['globex', 'acme'])).toBe(false)
+		expect(matchRule('in', 'Initech', ['globex', 'acme'])).toBe(false)
 
-		expect(matchQueryRule('notIn', 'Initech', ['globex', 'acme'])).toBe(true)
+		expect(matchRule('notIn', 'Initech', ['globex', 'acme'])).toBe(true)
 
-		expect(matchQueryRule('notIn', 'Acme', ['acme'])).toBe(false)
+		expect(matchRule('notIn', 'Acme', ['acme'])).toBe(false)
 
-		expect(matchQueryRule('in', '$1,234.50', [1234.5])).toBe(true)
+		expect(matchRule('in', '$1,234.50', [1234.5])).toBe(true)
 	})
 
 	it('matches a set operator against a cell that is a list', () => {
-		expect(matchQueryRule('in', ['urgent', 'cold'], ['cold'])).toBe(true)
+		expect(matchRule('in', ['urgent', 'cold'], ['cold'])).toBe(true)
 
-		expect(matchQueryRule('in', ['urgent'], ['cold'])).toBe(false)
+		expect(matchRule('in', ['urgent'], ['cold'])).toBe(false)
 
-		expect(matchQueryRule('notIn', ['urgent', 'cold'], ['cold'])).toBe(false)
+		expect(matchRule('notIn', ['urgent', 'cold'], ['cold'])).toBe(false)
 	})
 
 	it('puts no constraint for a set operator whose value is not a set', () => {
 		for (const value of ['acme', 1, [], ['acme', ''], ['acme', null], [true], [['a']], {}]) {
 			expect(imposesConstraint('in', value)).toBe(false)
 
-			expect(matchQueryRule('notIn', 'x', value as JsonValue)).toBe(true)
+			expect(matchRule('notIn', 'x', value as JsonValue)).toBe(true)
 		}
 
 		expect(imposesConstraint('in', ['acme', 2])).toBe(true)
 	})
 
 	it('matches text operators case-insensitively', () => {
-		expect(matchQueryRule('contains', 'Alice', 'ali')).toBe(true)
+		expect(matchRule('contains', 'Alice', 'ali')).toBe(true)
 
-		expect(matchQueryRule('startsWith', 'Alice', 'al')).toBe(true)
+		expect(matchRule('startsWith', 'Alice', 'al')).toBe(true)
 
-		expect(matchQueryRule('endsWith', 'Alice', 'CE')).toBe(true)
+		expect(matchRule('endsWith', 'Alice', 'CE')).toBe(true)
 
-		expect(matchQueryRule('equals', 'Alice', 'Alice')).toBe(true)
+		expect(matchRule('equals', 'Alice', 'Alice')).toBe(true)
 
-		expect(matchQueryRule('notEquals', 'Alice', 'Bob')).toBe(true)
+		expect(matchRule('notEquals', 'Alice', 'Bob')).toBe(true)
 
-		expect(matchQueryRule('equals', 'Lee', 'lee')).toBe(true)
+		expect(matchRule('equals', 'Lee', 'lee')).toBe(true)
 
-		expect(matchQueryRule('notEquals', 'Lee', 'lee')).toBe(false)
+		expect(matchRule('notEquals', 'Lee', 'lee')).toBe(false)
 	})
 
 	it('matches text operators with the accents ignored, as the quick search does', () => {
-		expect(matchQueryRule('contains', 'Café Olé', 'cafe')).toBe(true)
+		expect(matchRule('contains', 'Café Olé', 'cafe')).toBe(true)
 
-		expect(matchQueryRule('contains', 'Cafe', 'CAFÉ')).toBe(true)
+		expect(matchRule('contains', 'Cafe', 'CAFÉ')).toBe(true)
 
-		expect(matchQueryRule('startsWith', 'São Paulo', 'sao')).toBe(true)
+		expect(matchRule('startsWith', 'São Paulo', 'sao')).toBe(true)
 
-		expect(matchQueryRule('endsWith', 'Pão de Açúcar', 'acucar')).toBe(true)
+		expect(matchRule('endsWith', 'Pão de Açúcar', 'acucar')).toBe(true)
 
-		expect(matchQueryRule('equals', 'Zoë', 'zoe')).toBe(true)
+		expect(matchRule('equals', 'Zoë', 'zoe')).toBe(true)
 
-		expect(matchQueryRule('notEquals', 'Zoë', 'zoe')).toBe(false)
+		expect(matchRule('notEquals', 'Zoë', 'zoe')).toBe(false)
 
-		expect(matchQueryRule('in', 'Ångström', ['angstrom'])).toBe(true)
+		expect(matchRule('in', 'Ångström', ['angstrom'])).toBe(true)
 
-		expect(matchQueryRule('notIn', 'Ångström', ['angstrom'])).toBe(false)
+		expect(matchRule('notIn', 'Ångström', ['angstrom'])).toBe(false)
 	})
 
 	it('matches numeric operators', () => {
-		expect(matchQueryRule('gt', 5, 3)).toBe(true)
+		expect(matchRule('gt', 5, 3)).toBe(true)
 
-		expect(matchQueryRule('lte', 3, 3)).toBe(true)
+		expect(matchRule('lte', 3, 3)).toBe(true)
 
-		expect(matchQueryRule('lt', 5, 3)).toBe(false)
+		expect(matchRule('lt', 5, 3)).toBe(false)
 	})
 
 	it('reads money, grouped, and accounting values as the grid sorts them', () => {
-		expect(matchQueryRule('gt', '$1,200', 1000)).toBe(true)
+		expect(matchRule('gt', '$1,200', 1000)).toBe(true)
 
-		expect(matchQueryRule('lt', '(50)', 0)).toBe(true)
+		expect(matchRule('lt', '(50)', 0)).toBe(true)
 
-		expect(matchQueryRule('between', '$1,200', ['$1,000', '$2,000'])).toBe(true)
+		expect(matchRule('between', '$1,200', ['$1,000', '$2,000'])).toBe(true)
 	})
 
 	it('does not read a blank cell as zero', () => {
-		expect(matchQueryRule('gt', null, -1)).toBe(false)
+		expect(matchRule('gt', null, -1)).toBe(false)
 
-		expect(matchQueryRule('between', '', [-1, 1])).toBe(false)
+		expect(matchRule('between', '', [-1, 1])).toBe(false)
 	})
 
 	it('reads a number rule value against a cell as a number, as the order operators do', () => {
-		expect(matchQueryRule('equals', '$1,234.50', 1234.5)).toBe(true)
+		expect(matchRule('equals', '$1,234.50', 1234.5)).toBe(true)
 
-		expect(matchQueryRule('notEquals', '$1,234.50', 1234.5)).toBe(false)
+		expect(matchRule('notEquals', '$1,234.50', 1234.5)).toBe(false)
 
-		expect(matchQueryRule('equals', '18.0', 18)).toBe(true)
+		expect(matchRule('equals', '18.0', 18)).toBe(true)
 
-		expect(matchQueryRule('equals', null, 0)).toBe(false)
+		expect(matchRule('equals', null, 0)).toBe(false)
 
-		expect(matchQueryRule('notEquals', null, 0)).toBe(true)
+		expect(matchRule('notEquals', null, 0)).toBe(true)
 
 		// A text rule value keeps its text match.
-		expect(matchQueryRule('equals', '007', '7')).toBe(false)
+		expect(matchRule('equals', '007', '7')).toBe(false)
 	})
 
 	it('does not put a blank date cell before or after a date', () => {
 		for (const blank of [null, undefined, '', '  ']) {
-			expect(matchQueryRule('before', blank, '2026-01-15')).toBe(false)
+			expect(matchRule('before', blank, '2026-01-15')).toBe(false)
 
-			expect(matchQueryRule('after', blank, '2026-01-15')).toBe(false)
+			expect(matchRule('after', blank, '2026-01-15')).toBe(false)
 		}
 	})
 
 	it('does not put a date before or after itself', () => {
-		expect(matchQueryRule('before', '2026-01-15', '2026-01-15')).toBe(false)
+		expect(matchRule('before', '2026-01-15', '2026-01-15')).toBe(false)
 
-		expect(matchQueryRule('after', '2026-01-15', '2026-01-15')).toBe(false)
+		expect(matchRule('after', '2026-01-15', '2026-01-15')).toBe(false)
 
-		expect(matchQueryRule('before', '2026-01-14', '2026-01-15')).toBe(true)
+		expect(matchRule('before', '2026-01-14', '2026-01-15')).toBe(true)
 
-		expect(matchQueryRule('after', '2026-01-16', '2026-01-15')).toBe(true)
+		expect(matchRule('after', '2026-01-16', '2026-01-15')).toBe(true)
 	})
 
 	it('handles noValue and unknown operators', () => {
-		expect(matchQueryRule('isEmpty', '', undefined)).toBe(true)
+		expect(matchRule('isEmpty', '', undefined)).toBe(true)
 
-		expect(matchQueryRule('isNotEmpty', 'x', undefined)).toBe(true)
+		expect(matchRule('isNotEmpty', 'x', undefined)).toBe(true)
 
 		// An unknown (half-built) operator imposes no constraint.
-		expect(matchQueryRule('???', 'x', 'y')).toBe(true)
+		expect(matchRule('???', 'x', 'y')).toBe(true)
 
 		// An inherited object key is not a matcher, so it does not run.
-		expect(matchQueryRule('valueOf', 'x', 'y')).toBe(true)
+		expect(matchRule('valueOf', 'x', 'y')).toBe(true)
 	})
 
 	it('imposes no constraint when a value-requiring operator has an empty value', () => {
 		// A cleared date rule (operator "on" → equals, value blank) must match every
 		// row, not hide them all: the regression behind "clear the filter and the
 		// rows don't come back".
-		expect(matchQueryRule('equals', '2026-01-15', '')).toBe(true)
+		expect(matchRule('equals', '2026-01-15', '')).toBe(true)
 
-		expect(matchQueryRule('before', '2026-01-15', '')).toBe(true)
+		expect(matchRule('before', '2026-01-15', '')).toBe(true)
 
-		expect(matchQueryRule('after', '2026-01-15', undefined)).toBe(true)
+		expect(matchRule('after', '2026-01-15', undefined)).toBe(true)
 
 		// Same for a blank numeric comparison and a blank text match.
-		expect(matchQueryRule('gt', 5, '')).toBe(true)
+		expect(matchRule('gt', 5, '')).toBe(true)
 
-		expect(matchQueryRule('lt', 5, '')).toBe(true)
+		expect(matchRule('lt', 5, '')).toBe(true)
 
-		expect(matchQueryRule('contains', 'Alice', '   ')).toBe(true)
+		expect(matchRule('contains', 'Alice', '   ')).toBe(true)
 	})
 
 	it('still constrains when a value-requiring operator has a value', () => {
-		expect(matchQueryRule('equals', '2026-01-15', '2026-01-15')).toBe(true)
+		expect(matchRule('equals', '2026-01-15', '2026-01-15')).toBe(true)
 
-		expect(matchQueryRule('equals', '2026-01-15', '2026-02-01')).toBe(false)
+		expect(matchRule('equals', '2026-01-15', '2026-02-01')).toBe(false)
 
-		expect(matchQueryRule('before', '2026-01-15', '2026-02-01')).toBe(true)
+		expect(matchRule('before', '2026-01-15', '2026-02-01')).toBe(true)
 	})
 
 	it('matches the between range operator inclusively', () => {
-		expect(matchQueryRule('between', 5, [1, 10])).toBe(true)
+		expect(matchRule('between', 5, [1, 10])).toBe(true)
 
-		expect(matchQueryRule('between', 1, [1, 10])).toBe(true)
+		expect(matchRule('between', 1, [1, 10])).toBe(true)
 
-		expect(matchQueryRule('between', 10, [1, 10])).toBe(true)
+		expect(matchRule('between', 10, [1, 10])).toBe(true)
 
-		expect(matchQueryRule('between', 11, [1, 10])).toBe(false)
+		expect(matchRule('between', 11, [1, 10])).toBe(false)
 	})
 
 	it('treats a blank between bound as open-ended', () => {
 		// Only a lower bound: everything at or above it.
-		expect(matchQueryRule('between', 100, [10, ''])).toBe(true)
+		expect(matchRule('between', 100, [10, ''])).toBe(true)
 
-		expect(matchQueryRule('between', 5, [10, ''])).toBe(false)
+		expect(matchRule('between', 5, [10, ''])).toBe(false)
 
 		// Only an upper bound: everything at or below it.
-		expect(matchQueryRule('between', 5, ['', 10])).toBe(true)
+		expect(matchRule('between', 5, ['', 10])).toBe(true)
 
-		expect(matchQueryRule('between', 50, ['', 10])).toBe(false)
+		expect(matchRule('between', 50, ['', 10])).toBe(false)
 
 		// Both blank constrains nothing; a non-tuple value is ignored.
-		expect(matchQueryRule('between', 5, ['', ''])).toBe(true)
+		expect(matchRule('between', 5, ['', ''])).toBe(true)
 
-		expect(matchQueryRule('between', 5, undefined)).toBe(true)
+		expect(matchRule('between', 5, undefined)).toBe(true)
 
-		expect(matchQueryRule('between', 5, 7)).toBe(true)
+		expect(matchRule('between', 5, 7)).toBe(true)
 	})
 
 	it('imposes no constraint when a scalar operator reads a value that is not a scalar', () => {
-		expect(matchQueryRule('gt', 5, [10])).toBe(true)
+		expect(matchRule('gt', 5, [10])).toBe(true)
 
-		expect(matchQueryRule('contains', 'Alice', { text: 'Bob' })).toBe(true)
+		expect(matchRule('contains', 'Alice', { text: 'Bob' })).toBe(true)
 
-		expect(matchQueryRule('after', '2026-01-15', new Date('2026-01-01'))).toBe(true)
+		expect(matchRule('after', '2026-01-15', new Date('2026-01-01'))).toBe(true)
 	})
 
 	it('imposes no constraint when a between bound is not a scalar', () => {
-		expect(matchQueryRule('between', 5, [[10], ''])).toBe(true)
+		expect(matchRule('between', 5, [[10], ''])).toBe(true)
 
-		expect(matchQueryRule('between', 5, ['', { max: 1 }])).toBe(true)
+		expect(matchRule('between', 5, ['', { max: 1 }])).toBe(true)
 	})
 
 	it('imposes no constraint when a between value is not a pair', () => {
-		expect(matchQueryRule('between', 5, [10])).toBe(true)
+		expect(matchRule('between', 5, [10])).toBe(true)
 
-		expect(matchQueryRule('between', 5, [10, 20, 30])).toBe(true)
+		expect(matchRule('between', 5, [10, 20, 30])).toBe(true)
 	})
 
 	it('reads a whitespace-only between bound as open', () => {
-		expect(matchQueryRule('between', -5, ['  ', 10])).toBe(true)
+		expect(matchRule('between', -5, ['  ', 10])).toBe(true)
 
-		expect(matchQueryRule('between', 100, [10, '\t'])).toBe(true)
+		expect(matchRule('between', 100, [10, '\t'])).toBe(true)
 	})
 
 	it('reads a null between bound as open', () => {
-		expect(matchQueryRule('between', 5, [null, 10])).toBe(true)
+		expect(matchRule('between', 5, [null, 10])).toBe(true)
 
-		expect(matchQueryRule('between', 50, [null, 10])).toBe(false)
+		expect(matchRule('between', 50, [null, 10])).toBe(false)
 	})
 
 	it('imposes no constraint when a numeric operator reads a value that is not numeric', () => {
-		expect(matchQueryRule('gt', 5, 'abc')).toBe(true)
+		expect(matchRule('gt', 5, 'abc')).toBe(true)
 
-		expect(matchQueryRule('lte', 5, Number.NaN)).toBe(true)
+		expect(matchRule('lte', 5, Number.NaN)).toBe(true)
 
-		expect(matchQueryRule('between', 5, ['abc', 10])).toBe(true)
+		expect(matchRule('between', 5, ['abc', 10])).toBe(true)
 
-		expect(matchQueryRule('between', 50, [1, 'abc'])).toBe(true)
+		expect(matchRule('between', 50, [1, 'abc'])).toBe(true)
 	})
 
 	it('reads a numeric string as a number', () => {
-		expect(matchQueryRule('gt', 5, '3')).toBe(true)
+		expect(matchRule('gt', 5, '3')).toBe(true)
 
-		expect(matchQueryRule('gt', 5, '7')).toBe(false)
+		expect(matchRule('gt', 5, '7')).toBe(false)
 
-		expect(matchQueryRule('between', 50, ['1', '10'])).toBe(false)
+		expect(matchRule('between', 50, ['1', '10'])).toBe(false)
 	})
 
 	it('reads a boolean value as a scalar', () => {
-		expect(matchQueryRule('equals', true, true)).toBe(true)
+		expect(matchRule('equals', true, true)).toBe(true)
 
-		expect(matchQueryRule('equals', false, true)).toBe(false)
+		expect(matchRule('equals', false, true)).toBe(false)
 	})
 })
 
@@ -405,18 +417,18 @@ const nonScalar = () => fc.oneof(fc.array(fieldValue(), { minLength: 1 }), fc.ob
 /** A rule value that survives a trim, so the empty-value rule does not stand the operator down. */
 const stated = () => fc.string({ minLength: 1, maxLength: 6 }).filter((text) => text.trim() !== '')
 
-describe('matchQueryRule · properties', () => {
+describe('evaluateQuery · one rule · properties', () => {
 	test.prop([fc.constantFrom(...NEEDS_VALUE), fieldValue(), emptyValue()])(
 		'imposes no constraint when the rule value is empty',
 		(operator, value, blank) => {
-			expect(matchQueryRule(operator, value, blank)).toBe(true)
+			expect(matchRule(operator, value, blank)).toBe(true)
 		},
 	)
 
 	test.prop([fieldValue(), fieldValue()])(
 		'imposes no constraint for an operator it does not know',
 		(value, rule) => {
-			expect(matchQueryRule('notAnOperator', value, rule)).toBe(true)
+			expect(matchRule('notAnOperator', value, rule)).toBe(true)
 		},
 	)
 
@@ -429,7 +441,7 @@ describe('matchQueryRule · properties', () => {
 	])(
 		'imposes no constraint when a scalar operator reads a value that is not a scalar',
 		(operator, value, rule) => {
-			expect(matchQueryRule(operator, value, rule)).toBe(true)
+			expect(matchRule(operator, value, rule)).toBe(true)
 		},
 	)
 
@@ -438,7 +450,7 @@ describe('matchQueryRule · properties', () => {
 	test.prop([fieldValue(), nonScalar(), fc.oneof(numeric(), fc.constant('')), fc.boolean()])(
 		'imposes no constraint when a between bound is not a scalar',
 		(value, bound, other, first) => {
-			expect(matchQueryRule('between', value, first ? [bound, other] : [other, bound])).toBe(true)
+			expect(matchRule('between', value, first ? [bound, other] : [other, bound])).toBe(true)
 		},
 	)
 
@@ -450,7 +462,7 @@ describe('matchQueryRule · properties', () => {
 			.array(fc.oneof(numeric(), fc.constant('')), { maxLength: 5 })
 			.filter((range) => range.length !== 2),
 	])('imposes no constraint when a between value is not a pair', (value, range) => {
-		expect(matchQueryRule('between', value, range)).toBe(true)
+		expect(matchRule('between', value, range)).toBe(true)
 	})
 
 	// The rule value must survive a trim. A value-requiring operator stands down
@@ -459,20 +471,18 @@ describe('matchQueryRule · properties', () => {
 	test.prop([fieldValue(), stated()])(
 		'reads equals and notEquals as exact opposites',
 		(value, rule) => {
-			expect(matchQueryRule('equals', value, rule)).toBe(!matchQueryRule('notEquals', value, rule))
+			expect(matchRule('equals', value, rule)).toBe(!matchRule('notEquals', value, rule))
 		},
 	)
 
 	test.prop([fieldValue()])('reads isEmpty and isNotEmpty as exact opposites', (value) => {
-		expect(matchQueryRule('isEmpty', value, undefined)).toBe(
-			!matchQueryRule('isNotEmpty', value, undefined),
-		)
+		expect(matchRule('isEmpty', value, undefined)).toBe(!matchRule('isNotEmpty', value, undefined))
 	})
 
 	test.prop([fieldValue()])('never reads a value as both true and false', (value) => {
-		expect(
-			matchQueryRule('isTrue', value, undefined) && matchQueryRule('isFalse', value, undefined),
-		).toBe(false)
+		expect(matchRule('isTrue', value, undefined) && matchRule('isFalse', value, undefined)).toBe(
+			false,
+		)
 	})
 
 	// A prefix and a suffix are each a substring, so either match obliges the
@@ -488,19 +498,18 @@ describe('matchQueryRule · properties', () => {
 		const values = [`${rule}${after}`, `${before}${rule}`, other]
 
 		const bound = values.filter(
-			(value) =>
-				matchQueryRule('startsWith', value, rule) || matchQueryRule('endsWith', value, rule),
+			(value) => matchRule('startsWith', value, rule) || matchRule('endsWith', value, rule),
 		)
 
-		expect(bound.filter((value) => !matchQueryRule('contains', value, rule))).toEqual([])
+		expect(bound.filter((value) => !matchRule('contains', value, rule))).toEqual([])
 	})
 
 	test.prop([numeric(), numeric()])('reads gt and lte as exact opposites', (value, rule) => {
-		expect(matchQueryRule('gt', value, rule)).toBe(!matchQueryRule('lte', value, rule))
+		expect(matchRule('gt', value, rule)).toBe(!matchRule('lte', value, rule))
 	})
 
 	test.prop([numeric(), numeric()])('reads lt and gte as exact opposites', (value, rule) => {
-		expect(matchQueryRule('lt', value, rule)).toBe(!matchQueryRule('gte', value, rule))
+		expect(matchRule('lt', value, rule)).toBe(!matchRule('gte', value, rule))
 	})
 
 	// The range operator is the conjunction of its two bounds, which is the
@@ -508,16 +517,16 @@ describe('matchQueryRule · properties', () => {
 	test.prop([numeric(), numeric(), numeric()])(
 		'reads between as its lower bound and its upper bound together',
 		(value, low, high) => {
-			expect(matchQueryRule('between', value, [low, high])).toBe(
-				matchQueryRule('gte', value, low) && matchQueryRule('lte', value, high),
+			expect(matchRule('between', value, [low, high])).toBe(
+				matchRule('gte', value, low) && matchRule('lte', value, high),
 			)
 		},
 	)
 
 	test.prop([numeric(), numeric()])('opens a blank between bound', (value, bound) => {
-		expect(matchQueryRule('between', value, [bound, ''])).toBe(matchQueryRule('gte', value, bound))
+		expect(matchRule('between', value, [bound, ''])).toBe(matchRule('gte', value, bound))
 
-		expect(matchQueryRule('between', value, ['', bound])).toBe(matchQueryRule('lte', value, bound))
+		expect(matchRule('between', value, ['', bound])).toBe(matchRule('lte', value, bound))
 	})
 
 	// A bound of whitespace only is blank, as `isEmptyValue` reads it. So it is
@@ -525,13 +534,9 @@ describe('matchQueryRule · properties', () => {
 	test.prop([numeric(), numeric(), fc.constantFrom(' ', '  ', '\t', '\n')])(
 		'opens a whitespace-only between bound',
 		(value, bound, blank) => {
-			expect(matchQueryRule('between', value, [bound, blank])).toBe(
-				matchQueryRule('gte', value, bound),
-			)
+			expect(matchRule('between', value, [bound, blank])).toBe(matchRule('gte', value, bound))
 
-			expect(matchQueryRule('between', value, [blank, bound])).toBe(
-				matchQueryRule('lte', value, bound),
-			)
+			expect(matchRule('between', value, [blank, bound])).toBe(matchRule('lte', value, bound))
 		},
 	)
 
@@ -545,11 +550,11 @@ describe('matchQueryRule · properties', () => {
 	])(
 		'imposes no constraint when a numeric operator reads text that is not a number',
 		(operator, value, text, other) => {
-			expect(matchQueryRule(operator, value, text)).toBe(true)
+			expect(matchRule(operator, value, text)).toBe(true)
 
-			expect(matchQueryRule('between', value, [text, other])).toBe(true)
+			expect(matchRule('between', value, [text, other])).toBe(true)
 
-			expect(matchQueryRule('between', value, [other, text])).toBe(true)
+			expect(matchRule('between', value, [other, text])).toBe(true)
 		},
 	)
 })
