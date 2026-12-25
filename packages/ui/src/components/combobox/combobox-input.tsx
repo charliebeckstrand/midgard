@@ -23,6 +23,7 @@ import { defineMessages } from '../../primitives/intl/intl-messages'
 import { HeadlessProvider } from '../../providers/headless'
 import { k } from '../../recipes/kata/combobox'
 import { capitalizeFirst } from '../../utilities/capitalize-first'
+import { ControlUnnamed } from '../control/control-unnamed'
 import { useControlSurface } from '../control/use-control-surface'
 import { Input } from '../input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip'
@@ -174,37 +175,39 @@ export function ComboboxInput({
 	const setRefs = useComposedRefs(ref, resetRef, consumerRef)
 
 	const input = (inputRef: Ref<HTMLInputElement>) => (
-		<Input
-			invalid={invalid}
-			id={id}
-			ref={inputRef}
-			type={type}
-			role="combobox"
-			aria-haspopup="listbox"
-			aria-expanded={open}
-			aria-controls={open ? controlsId : undefined}
-			aria-autocomplete="list"
-			aria-label={ariaLabel}
-			aria-labelledby={ariaLabelledby}
-			aria-describedby={ariaDescribedBy}
-			title={title}
-			// role="combobox" overrides the native textbox semantics, so the
-			// required/readOnly host-language attributes need explicit ARIA to
-			// reach assistive tech.
-			aria-readonly={ariaAttr(readOnly)}
-			aria-required={ariaAttr(required)}
-			data-slot="combobox-input"
-			data-open={dataAttr(open)}
-			data-disabled={dataAttr(disabled)}
-			autoComplete={autoComplete}
-			disabled={disabled}
-			readOnly={readOnly}
-			required={required && !selected}
-			value={display}
-			placeholder={placeholder}
-			className={cn(k({ variant: surface }).field)}
-			{...handlers}
-		/>
+		<ControlUnnamed>
+			<Input
+				invalid={invalid}
+				id={id}
+				ref={inputRef}
+				type={type}
+				role="combobox"
+				aria-haspopup="listbox"
+				aria-expanded={open}
+				aria-controls={open ? controlsId : undefined}
+				aria-autocomplete="list"
+				aria-label={ariaLabel}
+				aria-labelledby={ariaLabelledby}
+				aria-describedby={ariaDescribedBy}
+				title={title}
+				// role="combobox" overrides the native textbox semantics, so the
+				// required/readOnly host-language attributes need explicit ARIA to
+				// reach assistive tech.
+				aria-readonly={ariaAttr(readOnly)}
+				aria-required={ariaAttr(required)}
+				data-slot="combobox-input"
+				data-open={dataAttr(open)}
+				data-disabled={dataAttr(disabled)}
+				autoComplete={autoComplete}
+				disabled={disabled}
+				readOnly={readOnly}
+				required={required && !selected}
+				value={display}
+				placeholder={placeholder}
+				className={cn(k({ variant: surface }).field)}
+				{...handlers}
+			/>
+		</ControlUnnamed>
 	)
 
 	return (

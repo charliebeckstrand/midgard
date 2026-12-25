@@ -14,6 +14,7 @@ import { TouchTarget } from '../../primitives/touch'
 import type { CheckboxVariants } from '../../recipes/kata/checkbox'
 import { k } from '../../recipes/kata/checkbox'
 import { useControl } from '../control/context'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import type { CheckboxGroupSelection } from './context'
@@ -96,7 +97,7 @@ export function Checkbox({
 	required,
 	invalid,
 	ref,
-	name,
+	name: nameProp,
 	value,
 	checked,
 	defaultChecked,
@@ -107,6 +108,11 @@ export function Checkbox({
 	...props
 }: CheckboxProps) {
 	const group = useCheckboxGroup()
+
+	const fieldName = useControlName(nameProp)
+
+	// The group takes the name of the Field, and its boxes do not.
+	const name = group ? nameProp : fieldName
 
 	// A box with its own `checked` keeps it, as an explicit `checked` wins over
 	// a bound field (CONVENTIONS §7.2). A box with no `value` has nothing to

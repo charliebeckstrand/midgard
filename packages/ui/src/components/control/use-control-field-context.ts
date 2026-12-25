@@ -22,6 +22,10 @@ const CONTROL_SLOTS = {
  * @internal
  */
 type ControlFieldOverrides = {
+	/** Not inherited: a nested wrapper holds another field. */
+	name?: string
+	/** Not inherited, as `name`. */
+	claimMessage?: () => () => void
 	autoComplete?: string
 	/** ORed with the parent, so a field cannot re-enable a disabled ancestor. */
 	disabled?: boolean
@@ -34,13 +38,13 @@ type ControlFieldOverrides = {
 
 /**
  * Builds the `ControlContext` value a field wrapper broadcasts. It inherits the
- * parent control cascade and adds the `useA11yScope` of the field id, with
+ * parent control cascade, except the `name`, and adds the `useA11yScope` of the field id, with
  * the label, description, and error slots.
  *
  * The field wrappers share it. {@link ControlField} (the envelope behind
  * `CheckboxField` / `RadioField` / `SwitchField`) passes no overrides and
- * inherits everything. `Field` passes its own `autoComplete`, `disabled`, and
- * `severity` props. `Control` passes all of its own cascade props.
+ * inherits everything but the name. `Field` passes its own `name`, `required`,
+ * `autoComplete`, `disabled`, and `severity` props. `Control` passes all of its own cascade props.
  *
  * @param id - The scoped field id the context broadcasts and the a11y slots key off.
  * @param overrides - The wrapper's own props, where it has them.
@@ -69,13 +73,16 @@ export function useControlFieldContext(
 
 	const isMounted = useCallback(() => mountedRef.current, [mountedRef])
 
-	const { autoComplete, disabled, readOnly, required, severity, variant } = overrides
+	const { name, claimMessage, autoComplete, disabled, readOnly, required, severity, variant } =
+		overrides
 
 	// Keyed on the destructured values, not the `overrides` object: call sites
 	// pass a fresh literal each render, which would defeat the memo.
 	return useMemo<ControlContextValue>(
 		() => ({
 			id,
+			name,
+			claimMessage,
 			autoComplete: autoComplete ?? parent?.autoComplete,
 			disabled: fieldsetDisabled || disabled || parent?.disabled,
 			readOnly: locked ? true : readOnly || parent?.readOnly,
@@ -94,6 +101,8 @@ export function useControlFieldContext(
 		}),
 		[
 			id,
+			name,
+			claimMessage,
 			autoComplete,
 			disabled,
 			readOnly,

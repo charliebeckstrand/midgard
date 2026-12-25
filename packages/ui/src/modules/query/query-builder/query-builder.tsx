@@ -4,6 +4,7 @@ import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, FocusEvent } from 'react'
 import { useCallback, useMemo, useState } from 'react'
 import { ControlContext, useControl } from '../../../components/control/context'
+import { useControlName } from '../../../components/control/use-control-name'
 import { useControlProps } from '../../../components/control/use-control-props'
 import { useControlScope } from '../../../components/control/use-control-scope'
 import { Fieldset } from '../../../components/fieldset'
@@ -166,7 +167,7 @@ export function QueryBuilder({
 	value,
 	defaultValue,
 	onValueChange,
-	name,
+	name: nameProp,
 	id,
 	disabled: disabledProp,
 	readOnly,
@@ -183,6 +184,8 @@ export function QueryBuilder({
 	ref,
 	...props
 }: QueryBuilderProps) {
+	const name = useControlName(nameProp)
+
 	// The tree of a bound field with no value yet. It keeps its id across renders.
 	const [empty] = useState(() => createGroup('and'))
 

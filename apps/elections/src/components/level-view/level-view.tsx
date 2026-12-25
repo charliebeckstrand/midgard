@@ -163,11 +163,10 @@ function LevelFilter({
 						<DialogBody>
 							<Stack gap="lg">
 								{fields.map((name) => (
-									<Field key={name}>
+									<Field name={name} key={name}>
 										<Label>{FILTER_LABELS[name]}</Label>
 
 										<Listbox<string>
-											name={name}
 											placeholder="Any"
 											clearable
 											displayValue={(picked) =>

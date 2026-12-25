@@ -28,6 +28,7 @@ import type { SelectionValueProps } from '../../types/selection-value'
 import { resolveOption } from '../../utilities/resolve-option'
 import { useControl } from '../control/context'
 import { useControlAffixText } from '../control/use-control-affix-text'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { useControlSurface } from '../control/use-control-surface'
@@ -232,7 +233,7 @@ export type ListboxProps<T> = ListboxBaseProps & {
  * and the arrow keys and type-ahead move through the full set by index.
  */
 export function Listbox<T>({
-	name,
+	name: nameProp,
 	value: valueProp,
 	defaultValue,
 	displayValue,
@@ -265,6 +266,8 @@ export function Listbox<T>({
 	'data-slot': slot = 'listbox',
 	children,
 }: ListboxProps<T>) {
+	const name = useControlName(nameProp)
+
 	const intl = useIntl()
 
 	const glass = useGlass()

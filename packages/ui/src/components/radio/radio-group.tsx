@@ -14,6 +14,7 @@ import type { RadioCardVariant } from '../../recipes/kata/radio-card'
 import { k as card } from '../../recipes/kata/radio-card'
 import type { ResponsiveColumnCount } from '../../structure/columns/variants'
 import { useControl } from '../control/context'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { RadioGroupContext } from './context'
@@ -142,7 +143,7 @@ export function RadioGroup<T extends string | number = string>({
 	value,
 	defaultValue,
 	onValueChange,
-	name,
+	name: nameProp,
 	id,
 	readOnly,
 	invalid,
@@ -155,6 +156,8 @@ export function RadioGroup<T extends string | number = string>({
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: RadioGroupProps<T>) {
+	const name = useControlName(nameProp)
+
 	const fieldId = useControl()?.id
 
 	const valued =

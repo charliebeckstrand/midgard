@@ -1,7 +1,7 @@
 import { Plus, Trash } from 'lucide-react'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Icon } from 'ui/icon'
 import { IconButton } from 'ui/icon-button'
 import { Input } from 'ui/input'
@@ -31,15 +31,13 @@ function Guests() {
 					<ListItem>
 						<Flex gap="sm" align="center" className="flex-1">
 							<Columns columns={{ initial: 1, sm: 2 }} gap="sm" className="flex-1">
-								<Field>
+								<Field name={row.name('name')}>
 									<Label>Name</Label>
-									<Input name={row.name('name')} />
-									<Message name={row.name('name')} />
+									<Input />
 								</Field>
-								<Field>
+								<Field name={row.name('email')}>
 									<Label>Email</Label>
-									<Input name={row.name('email')} type="email" />
-									<Message name={row.name('email')} />
+									<Input type="email" />
 								</Field>
 							</Columns>
 							<IconButton

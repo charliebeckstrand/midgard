@@ -316,16 +316,15 @@ export function LoginPage({
 						<QueryNotice returnFocusTo={emailField} />
 					</Suspense>
 
-					<Field>
+					<Field name="email" required>
 						<Label>{intl.formatMessage(authMessages.email)}</Label>
-						<Input ref={emailField} type="email" name="email" required autoComplete="email" />
-						<Message name="email" />
+						<Input ref={emailField} type="email" autoComplete="email" />
 					</Field>
 
-					<Field>
+					<Field name="password" required>
 						<Label>{intl.formatMessage(authMessages.password)}</Label>
-						<PasswordInput name="password" required autoComplete="current-password" />
-						<Message name="password" />
+						<PasswordInput autoComplete="current-password" />
+						<Message />
 						{passwordReset && (
 							<Text className="text-right">
 								<Link href="/forgot-password" underline>

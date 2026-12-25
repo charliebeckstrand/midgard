@@ -7,6 +7,7 @@ import { useIntl } from '../../primitives/intl/context'
 import { formatIntlDatePattern } from '../../primitives/intl/intl-date-pattern'
 import { isWindowBlur } from '../../utilities/is-window-blur'
 import type { FieldValidity } from '../control/types'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'
 import type { InputProps } from '../input'
@@ -118,13 +119,15 @@ export function CreditCardInputExpiry({
 	onValidityChange,
 	invalidMessage: invalidMessageProp,
 	invalid,
-	name,
+	name: nameProp,
 	onBlur,
 	ref,
 	'aria-label': ariaLabel,
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: CreditCardInputExpiryProps) {
+	const name = useControlName(nameProp)
+
 	const intl = useIntl()
 
 	const defaultMessage = intl.formatMessage(invalidExpiryMessage, {

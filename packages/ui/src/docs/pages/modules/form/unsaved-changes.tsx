@@ -1,5 +1,5 @@
 import { Badge } from 'ui/badge'
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import { Form, FormReset, FormSubmit, useFormStatus } from 'ui/modules/form'
 import { Flex } from 'ui/structure/flex'
@@ -32,14 +32,13 @@ export default function UnsavedChanges() {
 			}}
 		>
 			<Stack gap="lg">
-				<Field autoComplete="username">
+				<Field name="username" autoComplete="username">
 					<Label>Username</Label>
-					<Input name="username" />
-					<Message name="username" />
+					<Input />
 				</Field>
-				<Field>
+				<Field name="bio">
 					<Label>Bio</Label>
-					<Textarea name="bio" rows={3} />
+					<Textarea rows={3} />
 				</Field>
 				<Actions />
 			</Stack>

@@ -11,6 +11,7 @@ import { useIntl } from '../../primitives/intl/context'
 import { defineMessages } from '../../primitives/intl/intl-messages'
 import { isComposing } from '../../utilities/is-composing'
 import { resolveOption } from '../../utilities/resolve-option'
+import { useControlName } from '../control/use-control-name'
 import { Icon } from '../icon'
 import type { InputProps } from '../input'
 import { Input } from '../input'
@@ -98,12 +99,14 @@ export function SearchInput({
 	onClear,
 	onBlur,
 	onKeyDown,
-	name,
+	name: nameProp,
 	className,
 	suffix: extraSuffix,
 	ref,
 	...props
 }: SearchInputProps) {
+	const name = useControlName(nameProp)
+
 	const intl = useIntl()
 
 	const clear = resolveOption(clearable, { label: intl.formatMessage(messages.clear) })

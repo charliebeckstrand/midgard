@@ -9,6 +9,7 @@ import { useFormValue } from '../../primitives/form/use-form-value'
 import type { scale } from '../../recipes/kata/color-panel'
 import { k } from '../../recipes/kata/color-panel'
 import { Box } from '../../structure/box'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { ColorArea } from './color-area'
@@ -113,7 +114,7 @@ export type ColorPanelProps = ColorPanelNativeProps &
  * @see {@link ColorPicker} for the popover variant.
  */
 export function ColorPanel({
-	name,
+	name: nameProp,
 	value,
 	defaultValue,
 	format = 'hex',
@@ -126,6 +127,8 @@ export function ColorPanel({
 	'aria-describedby': ariaDescribedby,
 	...props
 }: ColorPanelProps) {
+	const name = useControlName(nameProp)
+
 	// The format discriminant keeps callers' value/onValueChange paired; the
 	// handler widens to both wire shapes.
 	const report = onValueChange as unknown as ((value: string | Hsva) => void) | undefined

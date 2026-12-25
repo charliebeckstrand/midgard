@@ -1,6 +1,6 @@
 'use client'
 
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Listbox } from 'ui/listbox'
 import type { PlaceCategory } from '../../types'
 import { CategoryOptions, categoryDisplayValue } from '../category-picker'
@@ -12,7 +12,7 @@ import { CategoryOptions, categoryDisplayValue } from '../category-picker'
  */
 export function PlaceCategoryField() {
 	return (
-		<Field>
+		<Field name="category" required>
 			<Label>Category</Label>
 
 			{/* Clearable, because a reader who picked the wrong one otherwise has
@@ -20,16 +20,12 @@ export function PlaceCategoryField() {
 			    clearing surfaces the field's own message on submit rather than
 			    writing a place without one. */}
 			<Listbox<PlaceCategory>
-				name="category"
-				required
 				placeholder="Pick a category"
 				clearable
 				displayValue={categoryDisplayValue}
 			>
 				<CategoryOptions />
 			</Listbox>
-
-			<Message name="category" />
 		</Field>
 	)
 }

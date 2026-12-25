@@ -10,7 +10,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from 'ui/card'
 import { Code } from 'ui/code'
 import { useConfirm } from 'ui/confirm'
 import { CopyButton } from 'ui/copy-button'
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import type { FormSubmitHandler } from 'ui/modules/form'
 import { Form, FormSubmit } from 'ui/modules/form'
@@ -193,10 +193,9 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 							onSubmit={handleConfirm}
 						>
 							<Stack gap="lg">
-								<Field>
+								<Field name="code">
 									<Label>Code from the app</Label>
-									<Input name="code" inputMode="numeric" autoComplete="one-time-code" />
-									<Message name="code" />
+									<Input inputMode="numeric" autoComplete="one-time-code" />
 								</Field>
 								<Flex gap="sm" wrap>
 									<FormSubmit color="blue">Turn on</FormSubmit>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useControl } from '../../components/control/context'
+import { useControlName } from '../../components/control/use-control-name'
 import { useControlProps } from '../../components/control/use-control-props'
 import { useControlScope } from '../../components/control/use-control-scope'
 import { useControlVariant } from '../../components/control/use-control-variant'
@@ -71,9 +72,11 @@ function stringAttributes(
 export function useWysiwygField(options: WysiwygFieldOptions) {
 	const control = useControl()
 
+	const name = useControlName(options.name)
+
 	const { onValueChange } = options
 
-	const form = useFormValue<string>(options.name, {
+	const form = useFormValue<string>(name, {
 		value: options.value,
 		defaultValue: options.defaultValue,
 		onValueChange: onValueChange && ((next) => onValueChange(next ?? '')),
@@ -89,7 +92,7 @@ export function useWysiwygField(options: WysiwygFieldOptions) {
 		'aria-describedby': options['aria-describedby'],
 	})
 
-	const scope = useControlScope(options.name, shared.id, shared)
+	const scope = useControlScope(name, shared.id, shared)
 
 	const disabled = Boolean(shared.disabled)
 

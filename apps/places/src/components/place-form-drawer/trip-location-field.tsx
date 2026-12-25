@@ -1,7 +1,7 @@
 'use client'
 
 import { AddressInput } from 'ui/address-input'
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { areaGeocoder } from './place-geocoder'
 import { useNameFill } from './use-name-fill'
 
@@ -15,18 +15,14 @@ export function TripLocationField() {
 	const fillName = useNameFill()
 
 	return (
-		<Field>
+		<Field name="location" required>
 			<Label>Location</Label>
 
 			<AddressInput
-				name="location"
-				required
 				provider={areaGeocoder}
 				onValueChange={fillName}
 				placeholder="City, region, or country"
 			/>
-
-			<Message name="location" />
 		</Field>
 	)
 }

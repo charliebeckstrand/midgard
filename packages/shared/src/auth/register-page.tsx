@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import { AuthLayout } from 'ui/layouts'
 import { Link } from 'ui/link'
@@ -99,28 +99,24 @@ export function RegisterPage({ turnstileSiteKey }: RegisterPageProps) {
 				<AuthCard title={intl.formatMessage(authMessages.registerTitle)}>
 					<FormError className="w-full" />
 
-					<Field>
+					<Field name="email" required>
 						<Label>{intl.formatMessage(authMessages.email)}</Label>
-						<Input type="email" name="email" required autoComplete="email" />
-						<Message name="email" />
+						<Input type="email" autoComplete="email" />
 					</Field>
 
-					<Field>
+					<Field name="name" required>
 						<Label>{intl.formatMessage(authMessages.fullName)}</Label>
-						<Input name="name" required autoComplete="name" />
-						<Message name="name" />
+						<Input autoComplete="name" />
 					</Field>
 
-					<Field>
+					<Field name="password" required>
 						<Label>{intl.formatMessage(authMessages.password)}</Label>
-						<PasswordInput name="password" required autoComplete="new-password" />
-						<Message name="password" />
+						<PasswordInput autoComplete="new-password" />
 					</Field>
 
-					<Field>
+					<Field name="confirmPassword" required>
 						<Label>{intl.formatMessage(authMessages.confirmPassword)}</Label>
-						<PasswordInput name="confirmPassword" required autoComplete="new-password" />
-						<Message name="confirmPassword" />
+						<PasswordInput autoComplete="new-password" />
 					</Field>
 
 					{turnstileSiteKey && (

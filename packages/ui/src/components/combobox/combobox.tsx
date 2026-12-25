@@ -33,6 +33,7 @@ import { resolveOption } from '../../utilities/resolve-option'
 import { scrollWithin } from '../../utilities/scroll-within'
 import { useControl } from '../control/context'
 import { useControlAffixText } from '../control/use-control-affix-text'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { useControlSurface } from '../control/use-control-surface'
@@ -366,7 +367,7 @@ export type ComboboxProps<T> = ComboboxBaseProps<T> & SelectionValueProps<T>
  */
 export function Combobox<T>({
 	id,
-	name,
+	name: nameProp,
 	value: valueProp,
 	defaultValue,
 	displayValue,
@@ -405,6 +406,8 @@ export function Combobox<T>({
 	'data-slot': slot = 'combobox',
 	children,
 }: ComboboxProps<T>) {
+	const name = useControlName(nameProp)
+
 	const intl = useIntl()
 
 	const glass = useGlass()

@@ -20,6 +20,7 @@ import type { RatingVariants, scale } from '../../recipes/kata/rating'
 import { k } from '../../recipes/kata/rating'
 import { clamp } from '../../utilities/clamp'
 import { rangeKeys } from '../../utilities/range-keys'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 
@@ -240,7 +241,7 @@ export function Rating({
 	onValueChange,
 	count = 5,
 	step = 1,
-	name,
+	name: nameProp,
 	size,
 	readOnly,
 	disabled,
@@ -262,6 +263,8 @@ export function Rating({
 	onBlur,
 	...props
 }: RatingProps) {
+	const name = useControlName(nameProp)
+
 	const intl = useIntl()
 
 	const getValueText =

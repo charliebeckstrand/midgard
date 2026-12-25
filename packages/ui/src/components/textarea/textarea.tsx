@@ -12,6 +12,7 @@ import type { TextareaVariants, scale } from '../../recipes/kata/textarea'
 import { k } from '../../recipes/kata/textarea'
 import { hasContent } from '../../utilities/children'
 import type { ControlVariant } from '../control/context'
+import { useControlName } from '../control/use-control-name'
 import { useInputControl } from '../input/use-input-control'
 import { TextareaGrip } from './textarea-grip'
 
@@ -105,7 +106,7 @@ export function Textarea({
 	required,
 	readOnly,
 	invalid,
-	name,
+	name: nameProp,
 	value,
 	defaultValue,
 	onChange,
@@ -117,6 +118,8 @@ export function Textarea({
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: TextareaProps) {
+	const name = useControlName(nameProp)
+
 	const field = useInputControl<HTMLTextAreaElement>({
 		id,
 		name,

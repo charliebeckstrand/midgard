@@ -7,6 +7,7 @@ import { useToggleOrder } from '../../hooks/use-toggle-order'
 import { useFormValue } from '../../primitives/form/use-form-value'
 import { ToggleGroup } from '../../primitives/toggle/toggle-group'
 import { useControl } from '../control/context'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { CheckboxGroupContext } from './context'
@@ -82,13 +83,15 @@ export function CheckboxGroup<T extends string | number = string>({
 	value,
 	defaultValue,
 	onValueChange,
-	name,
+	name: nameProp,
 	id,
 	onBlur,
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: CheckboxGroupProps<T>) {
+	const name = useControlName(nameProp)
+
 	const fieldId = useControl()?.id
 
 	const valued =

@@ -1,4 +1,4 @@
-import { Description, Field, Label, Message } from 'ui/fieldset'
+import { Description, Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import { Form, FormSubmit } from 'ui/modules/form'
 import { SignaturePad } from 'ui/signature-pad'
@@ -20,16 +20,15 @@ export default function InAForm() {
 			onSubmit={() => new Promise((resolve) => setTimeout(resolve, 1000))}
 		>
 			<Stack gap="lg">
-				<Field>
+				<Field name="signature">
 					<Label as="span">Signature</Label>
 					<Description>Sign with a mouse, a finger, or a stylus.</Description>
-					<SignaturePad name="signature" />
-					<Message name="signature" />
+					<SignaturePad />
 				</Field>
-				<Field>
+				<Field name="typedName">
 					<Label>Typed signature</Label>
 					<Description>Or type your full name to sign with the keyboard.</Description>
-					<Input name="typedName" autoComplete="name" />
+					<Input autoComplete="name" />
 				</Field>
 				<Flex>
 					<FormSubmit>Accept agreement</FormSubmit>

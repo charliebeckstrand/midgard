@@ -26,6 +26,10 @@ export type ControlSeverity = Severity
  */
 export type ControlContextValue = {
 	id: string
+	/** The name of the form field, from `<Field name>`. It does not inherit: a nested Field or Control starts with none. */
+	name?: string
+	/** Set with `name`. A Message that takes the place of the default message of the Field calls it on mount. */
+	claimMessage?: () => () => void
 	autoComplete?: string
 	disabled?: boolean
 	readOnly?: boolean

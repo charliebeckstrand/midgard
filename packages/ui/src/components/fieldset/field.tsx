@@ -1,6 +1,7 @@
 'use client'
 
 import type { ComponentProps } from 'react'
+import { useCallback, useState } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useIdScope } from '../../hooks/use-id-scope'
@@ -8,13 +9,27 @@ import { k } from '../../recipes/kata/fieldset'
 import type { ControlSeverity } from '../control/context'
 import { ControlContext } from '../control/context'
 import { useControlFieldContext } from '../control/use-control-field-context'
+import { MessageView } from './message'
 
 /**
- * Props for {@link Field}: the `htmlFor` id pin, the `autoComplete`/`disabled`
- * control overrides, the `severity` validation surface, plus the native `<div>`
+ * Props for {@link Field}: the `name` of the form field, the `htmlFor` id pin, the
+ * `required`/`autoComplete`/`disabled` control overrides, the `severity` validation surface, plus the native `<div>`
  * attributes.
  */
 export type FieldProps = {
+	/**
+	 * The name of the form field that the Field holds. The nested control binds
+	 * it, as with a `name` on the control. The Field then shows the error of the
+	 * form field after its children. An error `<Message>` in the Field takes the
+	 * place of that message. A `name` on the control wins for that control.
+	 */
+	name?: string
+	/**
+	 * Marks the nested control required. An enclosing `Form` refuses an empty
+	 * value of a control that takes a `required` prop, and of a `RadioGroup`.
+	 * @defaultValue `false`, or the state of the enclosing Control.
+	 */
+	required?: boolean
 	/** The `autocomplete` token of the nested control, such as `email`. */
 	autoComplete?: string
 	/**
@@ -39,10 +54,17 @@ export type FieldProps = {
  * enclosing Control, and merges `disabled` with the parent's.
  *
  * @remarks Supply `htmlFor` to pin the control id; otherwise one is generated.
- * Set `severity` to drive the control's validation chrome. Nest a `<Message>`
- * (optionally form-bound via its `name`) to render feedback below the control.
+ * Set `severity` to drive the control's validation chrome. Set `name` to
+ * bind the control to an enclosing `Form` and to show its error. Nest a
+ * `<Message>` to place that error, or to show other feedback.
+ *
+ * One Field holds one control, and each control in the Field binds its `name`. A
+ * nested Field, Control, CheckboxField, RadioField, or SwitchField does not take
+ * the `name`: give it to the control in there.
  */
 export function Field({
+	name,
+	required,
 	autoComplete,
 	className,
 	disabled,
@@ -53,7 +75,23 @@ export function Field({
 }: FieldProps) {
 	const scope = useIdScope({ id: htmlFor })
 
-	const value = useControlFieldContext(scope.id, { autoComplete, disabled, severity })
+	// The mounted messages that take the place of the default one.
+	const [claims, setClaims] = useState(0)
+
+	const claimMessage = useCallback(() => {
+		setClaims((count) => count + 1)
+
+		return () => setClaims((count) => count - 1)
+	}, [])
+
+	const value = useControlFieldContext(scope.id, {
+		name,
+		required,
+		claimMessage: name === undefined ? undefined : claimMessage,
+		autoComplete,
+		disabled,
+		severity,
+	})
 
 	return (
 		<ControlContext value={value}>
@@ -64,6 +102,7 @@ export function Field({
 				data-slot="field"
 			>
 				{children}
+				{name !== undefined && claims === 0 && <MessageView name={name} severity="error" />}
 			</div>
 		</ControlContext>
 	)

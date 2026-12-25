@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Fragment, createElement, useCallback, useState } from 'react'
 import { useIntl } from '../../primitives/intl/context'
 import { useControl } from '../control/context'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { useControlTypedVerdict } from '../control/use-control-typed-verdict'
@@ -110,6 +111,8 @@ export function splitProps<P extends FileUploadBaseProps>({
 export function useFileUploadState(props: FileUploadBaseProps): FileUploadRenderState {
 	const { multiple, maxCount, invalidMessage, ...options } = props
 
+	const name = useControlName(props.name)
+
 	const intl = useIntl()
 
 	// Mirrors Control/Field id + invalid + required + error-message wiring onto
@@ -127,7 +130,7 @@ export function useFileUploadState(props: FileUploadBaseProps): FileUploadRender
 
 	// The hidden input renders this id, so the name registers it, and a
 	// refused submit moves the focus to it, also with no Control.
-	const { id } = useControlScope(props.name, control?.id, { required, disabled })
+	const { id } = useControlScope(name, control?.id, { required, disabled })
 
 	// The files that the last pick or drop refused, until the next pick, drop,
 	// clear, or reset. The default text gives them back with their reasons.
@@ -172,6 +175,7 @@ export function useFileUploadState(props: FileUploadBaseProps): FileUploadRender
 
 	const handlers = useFileUploadHandlers({
 		...options,
+		name,
 		disabled,
 		readOnly,
 		// The error Message is an alert, and a caller of `onReject` with no

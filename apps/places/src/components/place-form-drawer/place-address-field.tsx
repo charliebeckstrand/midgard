@@ -1,7 +1,7 @@
 'use client'
 
 import type { AddressSuggestion } from 'ui/address-input'
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import { useFormActions, useFormValue } from 'ui/modules/form'
 import { isPositionMatch } from './place-coordinates'
@@ -24,11 +24,10 @@ export function PlaceAddressField() {
 	const { value: place } = useFormValue<AddressSuggestion>('place')
 
 	return (
-		<Field>
+		<Field name="address">
 			<Label>Address</Label>
 
 			<Input
-				name="address"
 				required={!isPositionMatch(place)}
 				autoComplete="street-address"
 				placeholder="Street, city, state, zip"
@@ -36,8 +35,6 @@ export function PlaceAddressField() {
 					if (!isPositionMatch(place)) actions?.setValue('place', undefined)
 				}}
 			/>
-
-			<Message name="address" />
 		</Field>
 	)
 }

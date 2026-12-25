@@ -11,6 +11,7 @@ import { keyByOccurrence } from '../../utilities/key-by-occurrence'
 import type { ComboboxProps } from '../combobox'
 import { Combobox, ComboboxDescription, ComboboxLabel, ComboboxOption } from '../combobox'
 import { useControlFallbackLabel } from '../control/use-control-fallback-label'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { Icon } from '../icon'
 import type { ClearableOptions } from '../input/input-clearable'
@@ -144,7 +145,7 @@ export type AddressInputProps = Omit<
  * to `placeholder`).
  */
 export function AddressInput({
-	name,
+	name: nameProp,
 	value,
 	defaultValue,
 	onValueChange,
@@ -158,6 +159,8 @@ export function AddressInput({
 	'aria-label': ariaLabel,
 	...props
 }: AddressInputProps) {
+	const name = useControlName(nameProp)
+
 	const intl = useIntl()
 
 	const placeholder = placeholderProp ?? intl.formatMessage(messages.placeholder)

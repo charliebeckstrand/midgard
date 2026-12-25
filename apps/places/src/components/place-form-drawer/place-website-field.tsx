@@ -2,7 +2,7 @@
 
 import { ExternalLink } from 'lucide-react'
 import { Button } from 'ui/button'
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Icon } from 'ui/icon'
 import { Input } from 'ui/input'
 import { useFormValue } from 'ui/modules/form'
@@ -21,11 +21,10 @@ export function PlaceWebsiteField() {
 	const address = value.trim()
 
 	return (
-		<Field>
+		<Field name="url">
 			<Label>Website</Label>
 
 			<Input
-				name="url"
 				type="url"
 				placeholder="https://"
 				suffix={
@@ -42,8 +41,6 @@ export function PlaceWebsiteField() {
 					) : null
 				}
 			/>
-
-			<Message name="url" />
 		</Field>
 	)
 }

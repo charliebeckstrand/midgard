@@ -3,6 +3,7 @@
 import type { Ref } from 'react'
 import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useFormValue } from '../../primitives/form/use-form-value'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { drawSnapshot } from './signature-pad-utilities'
@@ -62,7 +63,7 @@ export type SignaturePadStateOptions = {
  * so the old value does not paint after it.
  */
 export function useSignaturePadState({
-	name,
+	name: nameProp,
 	value,
 	defaultValue,
 	onValueChange,
@@ -74,6 +75,8 @@ export function useSignaturePadState({
 	onDrawStart,
 	ref,
 }: SignaturePadStateOptions) {
+	const name = useControlName(nameProp)
+
 	// Binds the data-URL value to an enclosing Form field by `name`. Keeps the
 	// `string | null` shape (§7.3): the cascade coerces a missing store value to
 	// `null`, and onValueChange never emits `undefined`.
