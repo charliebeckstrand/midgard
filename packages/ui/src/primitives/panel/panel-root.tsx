@@ -18,7 +18,7 @@ export type PanelRootProps = {
 	 * @defaultValue false
 	 */
 	defaultOpen?: boolean
-	/** Fires when the open state changes: from the trigger, a close part, Escape, or the backdrop. */
+	/** Fires when the open state changes: from the trigger, a close part, Escape, the backdrop, or a swipe on a `Drawer`. */
 	onOpenChange?: (open: boolean) => void
 	/** The trigger, the panel, and any other content. */
 	children: ReactNode
@@ -30,8 +30,8 @@ export type PanelRootProps = {
  * set, and uncontrolled from `defaultOpen` when it is not. It renders no element.
  *
  * @remarks A part in the panel can add a {@link PanelCloseCheck}. Each close that
- * the reader starts asks the checks first: Escape, the backdrop, and the close
- * parts. A change of `open` by the owner asks nothing.
+ * the reader starts asks the checks first: Escape, the backdrop, the close
+ * parts, and the swipe of a `Drawer`. A change of `open` by the owner asks nothing.
  *
  * @internal
  */

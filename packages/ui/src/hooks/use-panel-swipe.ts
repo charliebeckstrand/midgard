@@ -114,31 +114,47 @@ function hold(panel: HTMLElement, offset: number) {
 	panel.style.translate = `0 ${offset}px`
 }
 
-/**
- * Whether a part of `panel` under the finger keeps a swipe down for itself:
- *
- * - A scroller that is not at its top. The swipe scrolls it.
- * - A part whose touch rule gives no vertical pan, such as a map, a drag grip,
- *   or a signature. The part reads the finger itself.
- * - The field that has the focus. The swipe moves its caret or its selection.
- */
-function keepsSwipe(target: Element, panel: HTMLElement): boolean {
-	const active = panel.ownerDocument.activeElement
-
-	if (active?.contains(target) && active.matches('input, textarea, [contenteditable]')) return true
+/** The elements from `target` up to `panel`, without `panel`. */
+function partsUnder(target: Element, panel: HTMLElement): Element[] {
+	const parts: Element[] = []
 
 	for (let node: Element | null = target; node && node !== panel; node = node.parentElement) {
-		if (node.scrollTop > 0 || !PANS_DOWN.test(getComputedStyle(node).touchAction)) return true
+		parts.push(node)
 	}
 
-	return false
+	return parts
 }
 
-/** Whether the reader has text of `panel` selected, so a finger can drag a handle of the selection. */
-function hasSelection(panel: HTMLElement): boolean {
+/**
+ * Whether one of `parts` gives no vertical pan to the browser, such as a map, a
+ * drag grip, or a signature. The part reads the finger itself.
+ */
+function takesDrag(parts: readonly Element[]): boolean {
+	return parts.some((part) => !PANS_DOWN.test(getComputedStyle(part).touchAction))
+}
+
+/**
+ * Whether a swipe down on `parts` of a panel at rest is for them:
+ *
+ * - A scroller that is not at its top. The swipe scrolls it.
+ * - The field that has the focus. The swipe moves its caret or its selection.
+ * - A panel that holds selected text. The swipe can drag a handle of the selection.
+ */
+function keepsSwipe(parts: readonly Element[], panel: HTMLElement): boolean {
+	const { activeElement } = panel.ownerDocument
+
+	if (
+		activeElement?.matches('input, textarea, [contenteditable]') &&
+		parts.includes(activeElement)
+	) {
+		return true
+	}
+
 	const selection = panel.ownerDocument.getSelection()
 
-	return selection?.type === 'Range' && panel.contains(selection.anchorNode)
+	if (selection?.type === 'Range' && panel.contains(selection.anchorNode)) return true
+
+	return parts.some((part) => part.scrollTop > 0)
 }
 
 /**
@@ -186,7 +202,7 @@ export type PanelSwipe = {
  * Swipes a panel that is docked to the bottom edge down to close it.
  *
  * The panel follows one finger from any part of it that does not keep the swipe
- * ({@link keepsSwipe}). A swipe starts only on a move down past the slop of a
+ * ({@link takesDrag}, {@link keepsSwipe}). A swipe starts only on a move down past the slop of a
  * tap, and the panel then starts from its rest, so it does not jump by the slop.
  * It does not go above its rest. A mouse and a pen that hovers do not swipe.
  *
@@ -321,6 +337,9 @@ export function usePanelSwipe(
 
 		let press: Press | null = null
 
+		// Holds the listeners on the element where the finger landed.
+		let landed: AbortController | null = null
+
 		function findTouch(touches: TouchList) {
 			return Array.from(touches).find((touch) => touch.identifier === press?.id)
 		}
@@ -334,10 +353,17 @@ export function usePanelSwipe(
 			if (isOpen()) giveBack(node)
 		}
 
-		function release(closes: boolean) {
+		/** Ends the press, and its listeners on the element under the finger. */
+		function drop() {
 			press = null
 
+			landed?.abort()
+
 			node.removeAttribute('data-swiping')
+		}
+
+		function release(closes: boolean) {
+			drop()
 
 			if (!closes) {
 				giveBack(node)
@@ -358,10 +384,9 @@ export function usePanelSwipe(
 		function canSwipe(event: TouchEvent) {
 			if (event.touches.length !== 1 || !isOpen()) return false
 
-			return (
-				running.current !== null ||
-				!(keepsSwipe(event.target as Element, node) || hasSelection(node))
-			)
+			const parts = partsUnder(event.target as Element, node)
+
+			return !takesDrag(parts) && (running.current !== null || !keepsSwipe(parts, node))
 		}
 
 		/** Starts the swipe of `held` for a panel at `offset`, with the finger at `at`. */
@@ -371,12 +396,32 @@ export function usePanelSwipe(
 			node.setAttribute('data-swiping', '')
 		}
 
+		/**
+		 * Follows the finger also after React removes the element where it landed. A
+		 * touch keeps that element as its target, so its events then do not reach the panel.
+		 */
+		function follow(target: Element) {
+			landed = new AbortController()
+
+			const { signal } = landed
+
+			const orphan = (listener: (event: TouchEvent) => void) => (event: Event) => {
+				if (!node.contains(target)) listener(event as TouchEvent)
+			}
+
+			target.addEventListener('touchmove', orphan(onTouchMove), { passive: false, signal })
+
+			target.addEventListener('touchend', orphan(onTouchEnd), { passive: false, signal })
+
+			target.addEventListener('touchcancel', orphan(onTouchCancel), { passive: true, signal })
+		}
+
 		function onTouchStart(event: TouchEvent) {
 			const [touch] = event.changedTouches
 
 			if (press) {
 				// A second finger before the swipe starts is a pinch.
-				if (press.from === null) press = null
+				if (press.from === null) drop()
 
 				return
 			}
@@ -392,6 +437,8 @@ export function usePanelSwipe(
 
 			press = { id: identifier, gate, from: null, trail: [] }
 
+			follow(event.target as Element)
+
 			if (running.current) start(press, clientY, settle(node))
 		}
 
@@ -403,7 +450,7 @@ export function usePanelSwipe(
 
 			if (move === 'start') start(held, touch.clientY, 0)
 
-			if (move === 'leave') press = null
+			if (move === 'leave') drop()
 
 			return move === 'start'
 		}
@@ -415,7 +462,7 @@ export function usePanelSwipe(
 
 			// The panel closed under the finger, as by Escape. The exit moves it now.
 			if (!isOpen()) {
-				press = null
+				drop()
 
 				return
 			}
@@ -436,8 +483,8 @@ export function usePanelSwipe(
 
 			if (!press || !touch) return
 
-			if (press.from === null) {
-				press = null
+			if (press.from === null || !isOpen()) {
+				drop()
 
 				return
 			}
@@ -453,7 +500,10 @@ export function usePanelSwipe(
 		}
 
 		function onTouchCancel(event: TouchEvent) {
-			if (press && findTouch(event.changedTouches)) release(false)
+			if (!press || !findTouch(event.changedTouches)) return
+
+			if (isOpen()) release(false)
+			else drop()
 		}
 
 		node.addEventListener('touchstart', onTouchStart, { passive: true })
@@ -465,6 +515,8 @@ export function usePanelSwipe(
 		node.addEventListener('touchcancel', onTouchCancel, { passive: true })
 
 		return () => {
+			landed?.abort()
+
 			node.removeEventListener('touchstart', onTouchStart)
 
 			node.removeEventListener('touchmove', onTouchMove)
@@ -476,6 +528,12 @@ export function usePanelSwipe(
 	}, [panel, isOpen, dismiss, settle, giveBack, throwAway])
 
 	const exit = useStableEvent(() => {
+		if (!panel || isOpen()) return null
+
+		// Motion reads the exit in a layout effect of the panel, which runs before the
+		// effect above. A close by another way thus starts its throw here.
+		if (!running.current?.thrown) throwAway(panel)
+
 		if (!running.current?.thrown) return null
 
 		const duration = Number(running.current.animation.effect?.getComputedTiming().duration)
