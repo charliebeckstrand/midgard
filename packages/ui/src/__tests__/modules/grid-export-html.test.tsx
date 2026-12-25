@@ -178,6 +178,7 @@ describe('rowsToXlsxInSteps, the format', () => {
 
 	it.each([
 		['a day before the count of Excel', '1900-02-28'],
+		['a day after the count of Excel', '+010000-01-01T00:00:00Z'],
 		['a day that is not in the calendar', '2026-02-30'],
 		['a text that holds a date', 'Due 2026-12-18'],
 		['a year and a month', '2026-12'],
