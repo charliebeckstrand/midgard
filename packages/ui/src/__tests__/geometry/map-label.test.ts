@@ -12,6 +12,7 @@ import {
 import type { MapLabelBox } from '../../modules/map/engine/map-label/room'
 import { labelRooms, labelShapes } from '../../modules/map/engine/map-label/room'
 import type { MapPoint2D } from '../../modules/map/engine/types'
+import { FLOAT } from '../helpers/geometry/tolerance'
 
 /**
  * The places of the texts of the regions. Each geography is flat and 1000 units
@@ -65,21 +66,20 @@ describe('labelRooms', () => {
 	it('puts a text at the center of its region, with the room of the tighter axis', () => {
 		const { rooms } = readRooms([[rect(0, 0, 1000, 200)]], 1)
 
-		expect(rooms[0]?.x).toBeCloseTo(500, 6)
+		expect(rooms[0]?.x).toBeNear(500, FLOAT)
 
-		expect(rooms[0]?.y).toBeCloseTo(100, 6)
+		expect(rooms[0]?.y).toBeNear(100, FLOAT)
 
 		// 200 units hold a height of 10 px at 20 units for each pixel.
-		expect(rooms[0]?.reach).toBeCloseTo(20, 6)
+		expect(rooms[0]?.reach).toBeNear(20, FLOAT)
 	})
 
 	it('stands on the largest part of a region of many parts', () => {
 		const { rooms } = readRooms([[rect(0, 0, 100, 100), rect(600, 0, 400, 400)]], 1)
 
-		expect(rooms[0]).toMatchObject({
-			x: expect.closeTo(800, 6),
-			y: expect.closeTo(200, 6),
-		})
+		expect(rooms[0]?.x).toBeNear(800, FLOAT)
+
+		expect(rooms[0]?.y).toBeNear(200, FLOAT)
 	})
 
 	it('leaves a center that cannot hold the text, only as far as the text needs', () => {
@@ -199,7 +199,9 @@ describe('labelCallouts', () => {
 
 		for (const [index, a] of placed.entries()) {
 			for (const b of placed.slice(index + 1)) {
-				expect(Math.abs(a.x - b.x) >= width || Math.abs(a.y - b.y) >= height).toBe(true)
+				const apart = Math.abs(a.x - b.x) >= width || Math.abs(a.y - b.y) >= height
+
+				expect(apart).toBe(true)
 			}
 		}
 	})
@@ -275,11 +277,11 @@ describe('calloutLineEnd', () => {
 	const from: MapPoint2D = { x: 0, y: 0 }
 
 	it('stops the line at the edge of the text, at each zoom', () => {
-		expect(calloutLineEnd({ x: 100, y: 0, from }, TEXT, 1).x).toBeCloseTo(90, 9)
+		expect(calloutLineEnd({ x: 100, y: 0, from }, TEXT, 1).x).toBeNear(90, FLOAT)
 
-		expect(calloutLineEnd({ x: 100, y: 0, from }, TEXT, 0.5).x).toBeCloseTo(95, 9)
+		expect(calloutLineEnd({ x: 100, y: 0, from }, TEXT, 0.5).x).toBeNear(95, FLOAT)
 
-		expect(calloutLineEnd({ x: 0, y: -100, from }, TEXT, 1).y).toBeCloseTo(-95, 9)
+		expect(calloutLineEnd({ x: 0, y: -100, from }, TEXT, 1).y).toBeNear(-95, FLOAT)
 	})
 
 	it('draws no line where the text covers the region', () => {
