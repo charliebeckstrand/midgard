@@ -134,9 +134,12 @@ describe('PdfViewer search', () => {
 	})
 
 	it('says when nothing matches, and disables the steps', async () => {
-		renderSearch()
+		const { baseElement } = renderSearch()
 
 		const { user, field } = await openSearch()
+
+		// With no query there is nothing to say.
+		expect(bySlot(baseElement, 'pdf-viewer-search-status')).toBeEmptyDOMElement()
 
 		await user.type(field, 'refund')
 

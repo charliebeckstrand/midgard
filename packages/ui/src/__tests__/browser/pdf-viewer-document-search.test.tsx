@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import type { PageTurn } from '../../__benchmarks__/browser/pdf-fixtures'
 import { makeInvoicePdf } from '../../__benchmarks__/browser/pdf-fixtures'
 import { PdfViewer } from '../../components/pdf-viewer'
 import { fold } from '../../components/pdf-viewer/use-pdf-viewer-document-pages'
@@ -21,7 +22,7 @@ const PAGE = { width: 612, height: 792 }
 /** How far a mark can be from its ink, in points. The boxes of the fonts differ by engine. */
 const INK_TOLERANCE = 4
 
-function setup(pageCount = 1, rotate: 0 | 90 | 180 | 270 = 0) {
+function setup(pageCount = 1, rotate: PageTurn | readonly PageTurn[] = 0) {
 	return renderUI(
 		<div style={{ width: '400px', height: '600px' }}>
 			<PdfViewer
@@ -107,12 +108,20 @@ describe('pdf viewer search of the document text (real browser)', () => {
 		}
 	})
 
-	it('marks the match in a page that the document turns', async () => {
-		const { container } = setup(1, 90)
+	it('marks the match in a page that the document turns, after a page that it does not', async () => {
+		const { container } = setup(2, [0, 90])
 
 		await pageImage(container)
 
 		await openSearch(container, 'due on')
+
+		await marks(container, 1)
+
+		await userEvent.keyboard('{Enter}')
+
+		await waitFor(() =>
+			expect(getSlot(container, 'pdf-viewer-page-status')).toHaveTextContent('Page 2 of 2'),
+		)
 
 		const [mark] = await marks(container, 1)
 
