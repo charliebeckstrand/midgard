@@ -25,9 +25,10 @@ import { RadioGroupContext } from './context'
  *
  * @remarks
  * The group holds the value of its radios when it sets `value`,
- * `defaultValue`, `onValueChange`, or `name`. The group binds the Form field
- * of `name` (CONVENTIONS §7.2), and not each {@link Radio}, because a radio
- * group is one value across its inputs.
+ * `defaultValue`, `onValueChange`, or `name`, or takes the `name` of the
+ * enclosing Field. The group binds the Form field of that name
+ * (CONVENTIONS §7.2), and not each {@link Radio}, because a radio group is one
+ * value across its inputs.
  */
 // An enclosing `<fieldset>`'s `<legend>` does not name a `radiogroup` div.
 export type RadioGroupProps<T extends string | number = string> = {

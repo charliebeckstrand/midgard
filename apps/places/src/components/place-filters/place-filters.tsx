@@ -226,9 +226,8 @@ export function PlaceFilters({
 					    painted and the map reads as one surface with the places on it. It
 					    shows only while the visited regions feature is on. */}
 					{flags.visitedRegions ? (
-						<Field className="w-52">
+						<Field name="visitedRegions" className="w-52">
 							<Listbox<PlaceVisitFilter>
-								name="visitedRegions"
 								aria-label="Visited"
 								placeholder="Visited or not"
 								clearable

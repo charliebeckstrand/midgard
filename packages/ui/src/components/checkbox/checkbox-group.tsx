@@ -18,7 +18,8 @@ import { CheckboxGroupContext } from './context'
  *
  * @remarks
  * The group holds the values of its checkboxes when it sets `value`,
- * `defaultValue`, `onValueChange`, or `name`.
+ * `defaultValue`, `onValueChange`, or `name`, or takes the `name` of the
+ * enclosing Field.
  */
 // An enclosing `<fieldset>`'s `<legend>` does not name a `group` div.
 export type CheckboxGroupProps<T extends string | number = string> = {
