@@ -6,15 +6,12 @@ import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
 import { k } from '../../recipes/kata/pdf-viewer'
-import { usePdfViewerContext, usePdfViewerMagnifierContext } from './context'
-import { hasRaster } from './pdf-viewer-document-cache'
-import { PdfViewerHighlights } from './pdf-viewer-highlights'
+import { usePdfViewerContext } from './context'
+import { PdfViewerColumn } from './pdf-viewer-column'
 import { PdfViewerLoadFailure } from './pdf-viewer-load-failure'
-import { PdfViewerMagnifier } from './pdf-viewer-magnifier'
-import { pageLabel, pdfViewerMessages } from './pdf-viewer-messages'
-import { PdfViewerPageImage } from './pdf-viewer-page-image'
-import { PdfViewerSearchHits } from './pdf-viewer-search-hits'
-import { PdfViewerTextLayer } from './pdf-viewer-text-layer'
+import { pdfViewerMessages } from './pdf-viewer-messages'
+import { PdfViewerPageView } from './pdf-viewer-page-view'
+import type { PdfViewerTextItem } from './types'
 
 /**
  * The text of the status live region: "Page X of Y" once the document has a page, else
@@ -29,9 +26,21 @@ function statusText(
 	return opening ? intl.formatMessage(pdfViewerMessages.loading) : null
 }
 
+/** Props for {@link PdfViewerViewport}. @internal */
+type PdfViewerViewportProps = {
+	/**
+	 * The OCR text of the consumer. A prop and not a part of the viewer context, because its
+	 * identity can change in each render of the consumer.
+	 */
+	data: readonly PdfViewerTextItem[] | undefined
+	/** The `src` that the viewer loads, or `undefined` when the consumer gives `pages`. */
+	src: string | undefined
+}
+
 /**
  * Renders the pane of the viewer. With a page frame, the pane holds the scroll
- * box, and the scroll box holds the active page image. Without a frame, the
+ * box, and the scroll box holds the active page, or the column of pages of a continuous scroll
+ * ({@link PdfViewerColumn}). Without a frame, the
  * pane holds the empty state of a document with no page. A page shows as soon as its
  * raster lands: an image, or a bitmap on a canvas ({@link PdfViewerPageImage}).
  * A page that has not rendered yet shows the loading placeholder in the frame
@@ -55,13 +64,14 @@ function statusText(
  * `aria-label`'d placeholder.
  * @internal
  */
-export function PdfViewerViewport() {
+export function PdfViewerViewport({ data, src }: PdfViewerViewportProps) {
 	const {
 		viewportRef,
-		frameRef,
-		scale,
+		pane,
+		continuous,
 		activePage,
 		safePage,
+		targetPage,
 		total,
 		loading,
 		pending,
@@ -69,15 +79,10 @@ export function PdfViewerViewport() {
 		retry,
 		retrying,
 		documentSrc,
-		visible,
 		zoom,
-		measureImage,
-		ocrText,
 	} = usePdfViewerContext()
 
-	const { setReference, referenceProps } = usePdfViewerMagnifierContext()
-
-	const { aspectRatio, naturalWidth, frame, page } = scale
+	const { aspectRatio, naturalWidth } = pane
 
 	const intl = useIntl()
 
@@ -97,8 +102,6 @@ export function PdfViewerViewport() {
 	})
 
 	const composedViewportRef = useComposedRefs(viewportRef, scrollRegionRef)
-
-	const composedFrameRef = useComposedRefs(setReference, frameRef)
 
 	// The gutter follows the fit of the page, because the fit-to-width toggle can give the page
 	// a width fit in a viewer whose own `fit` is `'page'`.
@@ -123,11 +126,12 @@ export function PdfViewerViewport() {
 	 */
 	const framed = loading || pending || !!activePage || !!error
 
-	// What the frame holds until the raster of the page lands: the failure, else the loading
-	// placeholder.
-	const standIn = error ? (
+	// The frame holds the failure, else the loading placeholder, until the raster of the page lands.
+	const failure = error && (
 		<PdfViewerLoadFailure error={error} src={documentSrc} retry={retry} retrying={retrying} />
-	) : (
+	)
+
+	const loadingPage = (
 		<output
 			aria-label={intl.formatMessage(pdfViewerMessages.loading)}
 			className={k().viewport.page.placeholder}
@@ -151,41 +155,16 @@ export function PdfViewerViewport() {
 			</div>
 			{framed ? (
 				<div ref={composedViewportRef} data-slot="pdf-viewer-viewport" className={viewport.base}>
-					<div
-						// The frame, not the image: it is the box the loupe's own copy is sized from,
-						// and it does not move under rotation the way the image inside it does.
-						ref={composedFrameRef}
-						{...referenceProps}
-						data-slot="pdf-viewer-page-frame"
-						className={k().viewport.page.frame}
-						style={frame}
-					>
-						{hasRaster(activePage) && activePage ? (
-							<>
-								<PdfViewerPageImage
-									key={activePage.id ?? safePage}
-									page={activePage}
-									alt={pageLabel(intl, activePage, safePage)}
-									className={k().viewport.page.base}
-									style={{ ...page, visibility: visible ? 'visible' : 'hidden' }}
-									onMeasure={measureImage}
-								/>
-								<PdfViewerTextLayer />
-								<PdfViewerHighlights />
-								<PdfViewerSearchHits />
-								<PdfViewerMagnifier />
-							</>
-						) : (
-							standIn
-						)}
-					</div>
-					{/* The OCR text of the page, after its image in the reading order, so a screen
-					    reader reads the content of the page and not only its name (WCAG 1.1.1). Not
-					    live: a page turn speaks "Page X of Y", and the reader goes on into the text. */}
-					{ocrText && (
-						<div data-slot="pdf-viewer-page-text" className="sr-only">
-							{ocrText}
-						</div>
+					{continuous && total > 0 ? (
+						<PdfViewerColumn data={data} src={src} failure={failure} />
+					) : (
+						<PdfViewerPageView
+							page={activePage}
+							pageNumber={targetPage}
+							standIn={failure ?? loadingPage}
+							data={data}
+							src={src}
+						/>
 					)}
 				</div>
 			) : (

@@ -3,8 +3,9 @@
 import { useLayoutEffect, useRef } from 'react'
 import { dataAttr } from '../../core/data-attr'
 import { k } from '../../recipes/kata/pdf-viewer'
-import { usePdfViewerContext, usePdfViewerSearchContext } from './context'
+import { usePdfViewerPageContext, usePdfViewerSearchContext } from './context'
 import { rectStyle } from './pdf-viewer-highlight-geometry'
+import { usePdfViewerSearchHits } from './use-pdf-viewer-search-hits'
 
 /**
  * Gates the layer of search matches: it renders only when the page is measured and a match
@@ -15,17 +16,19 @@ import { rectStyle } from './pdf-viewer-highlight-geometry'
  * @internal
  */
 export function PdfViewerSearchHits() {
-	const { visible } = usePdfViewerContext()
+	const { visible, page, pageNumber, runs, rotation } = usePdfViewerPageContext()
 
-	const { hits } = usePdfViewerSearchContext()
+	const search = usePdfViewerSearchContext()
+
+	const hits = usePdfViewerSearchHits({ search, pageNumber, page, runs, rotation })
 
 	if (!visible || hits.length === 0) return null
 
-	return <PdfViewerSearchHitLayer />
+	return <PdfViewerSearchHitLayer hits={hits} />
 }
 
 /**
- * Draws the matches of the search on the page on screen, inside the frame of the page and
+ * Draws the matches of the search on a page, inside the frame of the page and
  * under its transform.
  *
  * @remarks Decoration: the layer is `aria-hidden` and takes no pointer events. The panel of
@@ -37,10 +40,10 @@ export function PdfViewerSearchHits() {
  * page, because the match can arrive with the next page.
  * @internal
  */
-function PdfViewerSearchHitLayer() {
-	const { scale } = usePdfViewerContext()
+function PdfViewerSearchHitLayer({ hits }: { hits: ReturnType<typeof usePdfViewerSearchHits> }) {
+	const { scale } = usePdfViewerPageContext()
 
-	const { hits, color, reveal } = usePdfViewerSearchContext()
+	const { color, reveal } = usePdfViewerSearchContext()
 
 	const layerRef = useRef<HTMLDivElement>(null)
 

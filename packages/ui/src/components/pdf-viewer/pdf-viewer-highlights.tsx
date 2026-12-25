@@ -17,10 +17,15 @@ import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { isScrollbarPress } from '../../utilities/scrollbar-press'
-import { usePdfViewerContext, usePdfViewerHighlightsContext } from './context'
+import {
+	usePdfViewerContext,
+	usePdfViewerHighlightsContext,
+	usePdfViewerPageContext,
+} from './context'
 import { rectStyle } from './pdf-viewer-highlight-geometry'
 import { PdfViewerHighlightLabel } from './pdf-viewer-highlight-label'
 import { pdfViewerMessages } from './pdf-viewer-messages'
+import type { PdfViewerRegion } from './use-pdf-viewer-highlights'
 import { HIGHLIGHT_ID_ATTR, HIGHLIGHT_SELECTOR } from './use-pdf-viewer-highlights'
 
 /**
@@ -117,32 +122,36 @@ export function PdfViewerHighlightsAnnouncer() {
  * @internal
  */
 export function PdfViewerHighlights() {
-	const { visible } = usePdfViewerContext()
+	const { visible, page, pageNumber } = usePdfViewerPageContext()
 
-	const { regions } = usePdfViewerHighlightsContext()
+	const { getRegions } = usePdfViewerHighlightsContext()
+
+	const regions = getRegions(pageNumber, page)
 
 	if (!visible || regions.length === 0) return null
 
-	return <PdfViewerHighlightLayer />
+	return <PdfViewerHighlightLayer regions={regions} />
 }
 
 /**
- * Draws the active page's highlighted regions over the page image, inside the same frame
+ * Draws the highlighted regions of a page over the page image, inside the same frame
  * and under the same transform.
  *
- * @remarks Only the active page's regions are in the DOM. A long packet keeps one page's
- * worth of nodes and one page's worth of keyboard reachability, whatever the document's
- * total. One delegated click handler serves every region, so the layer allocates one
+ * @remarks Only the regions of a page on screen are in the DOM. In a continuous scroll, that is
+ * each page in or near the view. A long packet thus keeps the nodes and the tab stops of a few
+ * pages, whatever the document's total. One delegated click handler serves every region, so the layer allocates one
  * closure rather than one per region.
  *
  * When `onActiveHighlightIdChange` is set, each region is a real `<button>`. Without it, the
  * regions are decoration inside an `aria-hidden` layer, because a press has nothing to report to.
  * @internal
  */
-function PdfViewerHighlightLayer() {
-	const { scale, highlightsVisible, viewportRef } = usePdfViewerContext()
+function PdfViewerHighlightLayer({ regions }: { regions: PdfViewerRegion[] }) {
+	const { highlightsVisible, viewportRef } = usePdfViewerContext()
 
-	const { regions, interactive, activeLabel, activate, press, clear, revealRef, revealOnShow } =
+	const { scale } = usePdfViewerPageContext()
+
+	const { interactive, activeLabel, activate, press, clear, revealRef, revealOnShow } =
 		usePdfViewerHighlightsContext()
 
 	const intl = useIntl()
@@ -175,11 +184,16 @@ function PdfViewerHighlightLayer() {
 	 * Whether anything is selected at all. While something is, every other region drops its
 	 * color: one wash among many reads as a field of color rather than as a selection.
 	 *
-	 * It is read off `activeLabel`, which the provider already derives with the same scan. A
-	 * label is required of every highlight, so a name in hand and a selected region are the same
-	 * fact. One scan per layer render rather than two.
+	 * It is read off `activeLabel`, which the provider already derives. A label is required of every
+	 * highlight, so a name in hand and a selected region are the same fact. In a continuous scroll,
+	 * the selected region can be on another page that shows.
 	 */
 	const anyActive = activeLabel !== null
+
+	// The selected region of this page. Its layer is the one that has its name.
+	const active = regions.find((region) => region.active)
+
+	const holdsActive = active !== undefined
 
 	// The active region is what the reveal scrolls to and what the label hangs off.
 	const activeRegionRef = useComposedRefs<HTMLElement>(revealRef, setAnchor)
@@ -414,7 +428,7 @@ function PdfViewerHighlightLayer() {
 	useEffect(() => {
 		const viewport = viewportRef.current
 
-		if (!interactive || !anyActive || !highlightsVisible || !viewport) return
+		if (!interactive || !holdsActive || !highlightsVisible || !viewport) return
 
 		let pressed: EventTarget | null = null
 
@@ -479,7 +493,7 @@ function PdfViewerHighlightLayer() {
 
 			viewport.removeEventListener('click', handleViewportClick)
 		}
-	}, [interactive, anyActive, highlightsVisible, viewportRef, clear])
+	}, [interactive, holdsActive, highlightsVisible, viewportRef, clear])
 
 	return (
 		<div
@@ -549,7 +563,7 @@ function PdfViewerHighlightLayer() {
 			<PdfViewerActiveName
 				ref={nameRef}
 				anchor={anchor}
-				label={activeLabel}
+				label={active?.label ?? null}
 				open={highlightsVisible}
 			/>
 

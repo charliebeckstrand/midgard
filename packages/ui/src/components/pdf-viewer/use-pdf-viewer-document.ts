@@ -24,6 +24,7 @@ import {
 	focusPage,
 	getDocumentSnapshot,
 	removeFocus,
+	showPages,
 	showThumbnails,
 	sizePage,
 	subscribeDocument,
@@ -545,13 +546,15 @@ export function usePdfViewerDocument(src: string | undefined): PdfDocumentResult
 export type PdfViewerDocumentFocus = {
 	/** Names the thumbnails that the rail shows, as 0-based indices. */
 	showThumbnails: (indices: number[]) => void
+	/** Names the pages in or near the view of a continuous scroll, as 0-based indices. */
+	showPages: (indices: number[]) => void
 	/**
-	 * Gives the width of the page on screen, in CSS pixels. When the page shows wider than its
-	 * raster, the queue renders it again at a larger scale, so its text stays sharp.
+	 * Gives the width of the page at a 0-based index on screen, in CSS pixels. When the page shows
+	 * wider than its raster, the queue renders it again at a larger scale, so its text stays sharp.
 	 *
 	 * @returns The function that withdraws the width.
 	 */
-	sizeRaster: (width: number) => () => void
+	sizeRaster: (index: number, width: number) => () => void
 }
 
 /**
@@ -588,7 +591,9 @@ export function usePdfViewerDocumentFocus(
 				? {
 						showThumbnails: (indices: number[]) => showThumbnails(src, token, indices),
 						// The same density as a render.
-						sizeRaster: (width: number) => sizePage(src, token, width * pixelDensity(1)),
+						sizeRaster: (index: number, width: number) =>
+							sizePage(src, token, index, width * pixelDensity(1)),
+						showPages: (indices: number[]) => showPages(src, token, indices),
 					}
 				: null,
 		[src, token],

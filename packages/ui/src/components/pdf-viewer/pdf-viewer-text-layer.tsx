@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { noop } from '../../utilities/noop'
-import { usePdfViewerContext, usePdfViewerSearchContext } from './context'
+import { usePdfViewerContext, usePdfViewerPageContext } from './context'
 import type { PdfPageText } from './pdf-viewer-document-cache'
 import { steadySelection } from './pdf-viewer-text-selection'
 
@@ -22,7 +22,7 @@ import { steadySelection } from './pdf-viewer-text-selection'
  * @internal
  */
 export function PdfViewerTextLayer() {
-	const { documentText, visible } = usePdfViewerContext()
+	const { documentText, visible } = usePdfViewerPageContext()
 
 	return documentText && visible ? <PdfViewerPageRuns documentText={documentText} /> : null
 }
@@ -33,9 +33,9 @@ export function PdfViewerTextLayer() {
  * @internal
  */
 function PdfViewerPageRuns({ documentText }: { documentText: PdfPageText }) {
-	const { ocrText, activePage, scale, magnifierSettings } = usePdfViewerContext()
+	const { magnifierSettings } = usePdfViewerContext()
 
-	const { showRuns } = usePdfViewerSearchContext()
+	const { ocrText, page, scale, showRuns } = usePdfViewerPageContext()
 
 	const ref = useRef<HTMLDivElement>(null)
 
@@ -82,7 +82,7 @@ function PdfViewerPageRuns({ documentText }: { documentText: PdfPageText }) {
 			style={
 				{
 					...scale.page,
-					'--pdf-point': `calc(${scale.page.width} / ${activePage?.pointWidth})`,
+					'--pdf-point': `calc(${scale.page.width} / ${page?.pointWidth})`,
 				} as CSSProperties
 			}
 		/>

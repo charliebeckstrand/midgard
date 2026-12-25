@@ -7,9 +7,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { resolveOption } from '../../utilities/resolve-option'
 import { scrollWithin } from '../../utilities/scroll-within'
-import { toFractionRect } from './pdf-viewer-highlight-geometry'
 import type {
-	PdfViewerHighlightRect,
 	PdfViewerHighlightUnit,
 	PdfViewerPage,
 	PdfViewerSearchHighlightOptions,
@@ -18,7 +16,6 @@ import type {
 } from './types'
 import { fold, usePdfViewerDocumentPages } from './use-pdf-viewer-document-pages'
 import type { PdfViewerTextSpan } from './use-pdf-viewer-span-rects'
-import { usePdfViewerSpanRects } from './use-pdf-viewer-span-rects'
 
 /** The options of a search that `search` turns on with no object. */
 const SEARCH_DEFAULTS: Required<PdfViewerSearchOptions> = { highlight: true, navigate: true }
@@ -209,22 +206,12 @@ export type PdfViewerSearchInput = {
 	src?: string
 	/** The number of pages of the open `src` document, or `0` while it loads. */
 	pageCount?: number
-	/** The turn of the page on screen by the reader, in degrees clockwise. */
-	rotation?: number
-	/** The page on screen; supplies the extent that a physical unit divides by. */
+	/** The current page, or `undefined` while the document has none. */
 	activePage: PdfViewerPage | undefined
-	/** Which page is on screen, 1-based. Only its matches are drawn. */
+	/** The current page, 1-based. A new query starts at its matches. */
 	safePage: number
-	/** Turns to the page of the current match. */
+	/** Brings the page of the current match into view. */
 	goToPage: (page: number) => void
-}
-
-/** One box of a match on the page on screen, in page fractions. @internal */
-type PdfViewerSearchHit = {
-	key: string
-	rect: PdfViewerHighlightRect
-	/** True when the box is a part of the current match. */
-	current: boolean
 }
 
 /** The state of the search, provided through {@link PdfViewerSearchContext}. @internal */
@@ -251,14 +238,14 @@ export type PdfViewerSearchResult = {
 	reveal: (layer: HTMLElement | null) => void
 	next: () => void
 	previous: () => void
-	/** Takes the drawn runs of the page on screen from the text layer, or `null` when they go. */
-	showRuns: (runs: HTMLElement | null) => void
 	/**
-	 * The boxes of the matches on the page on screen: one for each run of `data` that a match
-	 * touches, and one for each part of a match in the text of the document. Empty when
-	 * `highlight` is `false`.
+	 * The matches that the pages mark, in the order of the document. Empty when `highlight` is
+	 * `false`. See {@link usePdfViewerSearchHits}.
 	 */
-	hits: PdfViewerSearchHit[]
+	marked: readonly PdfViewerTextMatch[]
+	/** The OCR runs that a match names by index, and the unit of their boxes. */
+	data: readonly PdfViewerTextItem[] | undefined
+	highlightUnit: PdfViewerHighlightUnit
 	/** The number of matches on each page that has one, for the marks of the thumbnail rail. */
 	pageMatches: ReadonlyMap<number, number>
 	color: Color
@@ -278,14 +265,16 @@ type SearchState = {
 	index: number | null
 }
 
+/** The matches of a search that marks none. One identity, so the pages measure nothing again. */
+const NO_MATCHES: PdfViewerTextMatch[] = []
+
 const IDLE: SearchState = { query: '', seq: 0, anchor: 1, index: null }
 
 /**
  * Resolves the search of the viewer: the matches of the query in the OCR data and in the text
- * of the `src` document, the current match, the page turn that follows it, and the boxes of the
- * page on screen.
+ * of the `src` document, the current match, and the page turn that follows it.
  *
- * @returns The {@link PdfViewerSearchResult} that the toolbar control and the layer render from.
+ * @returns The {@link PdfViewerSearchResult} that the toolbar control and the pages render from.
  * @remarks The index of the text is built only while a query is there, and again only when
  * `data` changes identity. A consumer that loads its OCR data once therefore folds it once for
  * each query that the reader starts.
@@ -301,7 +290,6 @@ export function usePdfViewerSearch({
 	highlightUnit = 'fraction',
 	src,
 	pageCount = 0,
-	rotation = 0,
 	activePage,
 	safePage,
 	goToPage,
@@ -404,21 +392,6 @@ export function usePdfViewerSearch({
 	}, [navigate, loaded, currentKey, targetPage, safePage, goToPage])
 
 	/*
-	 * One box for each run on the page, not one for each match. A run can hold several matches,
-	 * such as "t" in "Total", and a wash for each would stack, so the density of the matches
-	 * would set how dark a run is. A run is current when a match of the current match touches it.
-	 */
-	const runs = new Map<number, boolean>()
-
-	if (marks) {
-		matches.forEach((match, index) => {
-			if (match.page !== safePage) return
-
-			for (const item of match.items) runs.set(item, runs.get(item) === true || index === current)
-		})
-	}
-
-	/*
 	 * The reveal latch: the key of the last match that scrolled into view.
 	 *
 	 * It is here, not in the layer, for the reason that the highlight overlay keeps its latch in
@@ -432,6 +405,10 @@ export function usePdfViewerSearch({
 	const reveal = useCallback(
 		(layer: HTMLElement | null) => {
 			if (currentKey === null || revealedRef.current === currentKey) return
+
+			// A continuous scroll also holds the pages near the current one, and a search that does not
+			// navigate must not scroll to them.
+			if (!navigate && targetPage !== safePage) return
 
 			const node = layer?.querySelector<HTMLElement>('[data-current]')
 
@@ -448,42 +425,8 @@ export function usePdfViewerSearch({
 				behavior: readReducedMotion() ? 'auto' : 'smooth',
 			})
 		},
-		[currentKey, readReducedMotion],
+		[currentKey, navigate, targetPage, safePage, readReducedMotion],
 	)
-
-	const hits: PdfViewerSearchHit[] = []
-
-	for (const [item, isCurrent] of runs) {
-		const run = data?.[item]
-
-		const rect = run && toFractionRect(run.rect, highlightUnit, activePage)
-
-		// A physical unit with no page extent to divide by draws nothing, as a highlight does.
-		if (rect) hits.push({ key: String(item), rect, current: isCurrent })
-	}
-
-	const [drawn, showRuns] = useState<HTMLElement | null>(null)
-
-	// The matches that touch no run of `data` are in the text of the document.
-	const spans = useMemo(
-		() =>
-			marks
-				? matches.flatMap((match, index) =>
-						match.page === safePage && match.items.length === 0 ? [{ ...match, index }] : [],
-					)
-				: [],
-		[matches, safePage, marks],
-	)
-
-	const rects = usePdfViewerSpanRects({ spans, runs: drawn, rotation })
-
-	rects.forEach((boxes, at) => {
-		const index = spans[at]?.index
-
-		boxes.forEach((rect, part) => {
-			hits.push({ key: `${index}-${part}`, rect, current: index === current })
-		})
-	})
 
 	return {
 		offered,
@@ -494,10 +437,11 @@ export function usePdfViewerSearch({
 		total,
 		current,
 		reveal,
-		showRuns,
 		next,
 		previous,
-		hits,
+		marked: marks ? matches : NO_MATCHES,
+		data,
+		highlightUnit,
 		pageMatches,
 		color,
 	}

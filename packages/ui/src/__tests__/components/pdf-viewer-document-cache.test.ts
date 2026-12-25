@@ -11,6 +11,7 @@ import {
 	getDocumentSnapshot,
 	removeFocus,
 	resetDocumentCache,
+	showPages,
 	showThumbnails,
 	sizePage,
 	subscribeDocument,
@@ -701,6 +702,28 @@ describe('pdf viewer document cache · render queue', () => {
 		expect(documentCacheState()[0]).toMatchObject({ thumbnails: 3, rendering: false })
 	})
 
+	it('renders the pages near the view of a scroll after its page, and keeps them', async () => {
+		const pages = await served('/a.pdf', 20)
+
+		const viewer = {}
+
+		focusPage('/a.pdf', viewer, 6)
+
+		showPages('/a.pdf', viewer, [5, 6, 7, 8])
+
+		for (let page = 0; page < 6; page++) await pages.landBitmap(800)
+
+		expect(pages.asked()).toEqual(['6:full', '5:full', '7:full', '8:full', '4:full', '9:full'])
+
+		showPages('/a.pdf', viewer, [])
+
+		focusPage('/a.pdf', viewer, 15)
+
+		await flush()
+
+		expect(pages.asked().slice(6)).toEqual(['15:full'])
+	})
+
 	it('cancels a render that nobody wants after a move, and renders the new page next', async () => {
 		const pages = await served('/a.pdf', 20)
 
@@ -968,7 +991,7 @@ describe('pdf viewer document cache · sharp rasters', () => {
 
 		focusPage('/a.pdf', viewer, 2)
 
-		sizePage('/a.pdf', viewer, 1600)
+		sizePage('/a.pdf', viewer, 2, 1600)
 
 		const base = await pages.landBitmap(800)
 
@@ -991,13 +1014,13 @@ describe('pdf viewer document cache · sharp rasters', () => {
 		focusPage('/a.pdf', viewer, 0)
 
 		// 1.1 times the slot rounds up to 1.25.
-		sizePage('/a.pdf', viewer, 880)
+		sizePage('/a.pdf', viewer, 0, 880)
 
 		await pages.landBitmap(800)
 
 		expect(pages.asked()).toEqual(['0:full', '0:full@1.25'])
 
-		sizePage('/a.pdf', viewer, 8000)
+		sizePage('/a.pdf', viewer, 0, 8000)
 
 		await pages.landBitmap(1000)
 
@@ -1012,14 +1035,14 @@ describe('pdf viewer document cache · sharp rasters', () => {
 
 		focusPage('/a.pdf', viewer, 0)
 
-		sizePage('/a.pdf', viewer, 1600)
+		sizePage('/a.pdf', viewer, 0, 1600)
 
 		await pages.landBitmap(800)
 
 		await pages.landBitmap(1600)
 
 		for (const width of [800, 1200, 1600]) {
-			sizePage('/a.pdf', viewer, width)
+			sizePage('/a.pdf', viewer, 0, width)
 
 			await flush()
 		}
@@ -1040,7 +1063,7 @@ describe('pdf viewer document cache · sharp rasters', () => {
 
 			focusPage('/a.pdf', viewer, 0)
 
-			sizePage('/a.pdf', viewer, 1600)
+			sizePage('/a.pdf', viewer, 0, 1600)
 
 			const base = await pages.landBitmap(800)
 
@@ -1048,7 +1071,7 @@ describe('pdf viewer document cache · sharp rasters', () => {
 
 			await flush()
 
-			sizePage('/a.pdf', viewer, 1601)
+			sizePage('/a.pdf', viewer, 0, 1601)
 
 			await flush()
 
@@ -1067,7 +1090,7 @@ describe('pdf viewer document cache · sharp rasters', () => {
 
 		focusPage('/a.pdf', viewer, 0)
 
-		const remove = sizePage('/a.pdf', viewer, 1600)
+		const remove = sizePage('/a.pdf', viewer, 0, 1600)
 
 		remove()
 

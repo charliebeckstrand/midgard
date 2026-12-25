@@ -11,6 +11,7 @@ import {
 	matchText,
 	usePdfViewerSearch,
 } from '../../components/pdf-viewer/use-pdf-viewer-search'
+import { usePdfViewerSearchHits } from '../../components/pdf-viewer/use-pdf-viewer-search-hits'
 import { attach, mockDomGeometry, noop } from '../helpers'
 
 /**
@@ -97,9 +98,24 @@ function search(query: string, items: readonly PdfViewerTextItem[] = data) {
 	}))
 }
 
+/** The search, with the boxes of its matches on the current page. */
+function useSearchOfPage(input: PdfViewerSearchInput) {
+	const search = usePdfViewerSearch(input)
+
+	const hits = usePdfViewerSearchHits({
+		search,
+		pageNumber: input.safePage,
+		page: input.activePage,
+		runs: null,
+		rotation: 0,
+	})
+
+	return { ...search, hits }
+}
+
 function renderSearch(props: Partial<PdfViewerSearchInput> = {}) {
 	return renderHook((next: Partial<PdfViewerSearchInput>) =>
-		usePdfViewerSearch({
+		useSearchOfPage({
 			data,
 			activePage: letter,
 			safePage: 1,

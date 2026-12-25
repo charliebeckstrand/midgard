@@ -7,6 +7,7 @@ import {
 } from '../../components/pdf-viewer/pdf-viewer-document-cache'
 import type { PdfViewerSearchInput } from '../../components/pdf-viewer/use-pdf-viewer-search'
 import { usePdfViewerSearch } from '../../components/pdf-viewer/use-pdf-viewer-search'
+import { usePdfViewerSearchHits } from '../../components/pdf-viewer/use-pdf-viewer-search-hits'
 import { deferred, noop } from '../helpers'
 
 /**
@@ -47,10 +48,25 @@ function openDocument(
 	return read
 }
 
+/** The search, with the boxes of its matches on the current page. */
+function useSearchOfPage(input: PdfViewerSearchInput) {
+	const search = usePdfViewerSearch(input)
+
+	const hits = usePdfViewerSearchHits({
+		search,
+		pageNumber: input.safePage,
+		page: input.activePage,
+		runs: null,
+		rotation: 0,
+	})
+
+	return { ...search, hits }
+}
+
 function renderSearch(props: Partial<PdfViewerSearchInput>) {
 	return renderHook(
 		(next: Partial<PdfViewerSearchInput>) =>
-			usePdfViewerSearch({
+			useSearchOfPage({
 				activePage: { id: 1, src: 'page.png' },
 				safePage: 1,
 				goToPage: noop,

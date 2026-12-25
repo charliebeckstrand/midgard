@@ -5,7 +5,7 @@ import {
 	ensureDocumentLoad,
 	resetDocumentCache,
 } from '../../components/pdf-viewer/pdf-viewer-document-cache'
-import { act, bySlot, deferred, renderUI } from '../helpers'
+import { act, bySlot, deferred, renderUI, screen } from '../helpers'
 
 /** The status live region of the viewer. */
 function status(container: HTMLElement) {
@@ -63,5 +63,19 @@ describe('PdfViewer load status', () => {
 		await act(async () => {})
 
 		expect(status(container)).toBeEmptyDOMElement()
+	})
+
+	it('shows a page failure of a continuous scroll once, in the place of the current page', async () => {
+		ensureDocumentLoad('/torn.pdf', async (report) => {
+			report.open([1, 2, 3].map((id) => ({ id, src: '', width: 918, height: 1188 })))
+
+			throw new Error('page failed')
+		})
+
+		renderUI(<PdfViewer src="/torn.pdf" scroll="continuous" defaultPage={2} />)
+
+		await act(async () => {})
+
+		expect(screen.getByRole('alert').closest('[data-index]')).toHaveAttribute('data-index', '1')
 	})
 })

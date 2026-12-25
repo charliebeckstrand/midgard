@@ -1,6 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { usePdfViewerPageRotation } from '../../components/pdf-viewer/use-pdf-viewer-page-rotation'
+import {
+	isRotationTransposed,
+	usePdfViewerPageRotation,
+} from '../../components/pdf-viewer/use-pdf-viewer-page-rotation'
 
 describe('usePdfViewerPageRotation', () => {
 	// Each rotate() advances the active page by 90°. A turn to 360° is untransposed again.
@@ -14,9 +17,9 @@ describe('usePdfViewerPageRotation', () => {
 
 		for (let turn = 0; turn < turns; turn++) act(() => result.current.rotate())
 
-		expect(result.current.rotation).toBe(rotation)
+		expect(result.current.getRotation(1)).toBe(rotation)
 
-		expect(result.current.transposed).toBe(transposed)
+		expect(isRotationTransposed(result.current.getRotation(1))).toBe(transposed)
 	})
 
 	it('preserves rotation per page when the active page changes', () => {
@@ -26,14 +29,16 @@ describe('usePdfViewerPageRotation', () => {
 
 		act(() => result.current.rotate())
 
-		expect(result.current.rotation).toBe(90)
+		expect(result.current.getRotation(1)).toBe(90)
 
 		rerender({ page: 2 })
 
-		expect(result.current.rotation).toBe(0)
+		expect(result.current.getRotation(2)).toBe(0)
 
-		rerender({ page: 1 })
+		expect(result.current.getRotation(1)).toBe(90)
 
-		expect(result.current.rotation).toBe(90)
+		act(() => result.current.rotate())
+
+		expect(result.current.getRotation(2)).toBe(90)
 	})
 })

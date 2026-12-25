@@ -99,7 +99,10 @@ describe('usePdfViewerHighlights', () => {
 			usePdfViewerHighlights({ highlights, activePage: letter, safePage: 1, goToPage: noop }),
 		)
 
-		expect(result.current.regions.map((region) => region.id)).toEqual(['total', 'tax'])
+		expect(result.current.getRegions(1, letter).map((region) => region.id)).toEqual([
+			'total',
+			'tax',
+		])
 	})
 
 	it('fills the default color, and keeps the one a region named', () => {
@@ -107,7 +110,10 @@ describe('usePdfViewerHighlights', () => {
 			usePdfViewerHighlights({ highlights, activePage: letter, safePage: 1, goToPage: noop }),
 		)
 
-		expect(result.current.regions.map((region) => region.color)).toEqual(['amber', 'blue'])
+		expect(result.current.getRegions(1, letter).map((region) => region.color)).toEqual([
+			'amber',
+			'blue',
+		])
 	})
 
 	it('divides an inch rect by the extent of the page it is given', () => {
@@ -129,7 +135,7 @@ describe('usePdfViewerHighlights', () => {
 			}),
 		)
 
-		expect(result.current.regions[0]?.rect).toEqual({
+		expect(result.current.getRegions(1, letter)[0]?.rect).toEqual({
 			x: expect.closeTo(0.1, 10),
 			y: expect.closeTo(0.2, 10),
 			width: expect.closeTo(0.3, 10),
@@ -150,7 +156,7 @@ describe('usePdfViewerHighlights', () => {
 			}),
 		)
 
-		expect(result.current.regions).toEqual([])
+		expect(result.current.getRegions(1, unmeasured)).toEqual([])
 
 		rerender()
 
@@ -160,6 +166,27 @@ describe('usePdfViewerHighlights', () => {
 
 		expect(warn.mock.calls[0]?.[0]).toContain('highlightUnit="inch"')
 	})
+
+	it.each([
+		{ continuous: false, label: null },
+		{ continuous: true, label: 'PRO number' },
+	])(
+		'names a region of another page only in a continuous scroll: $continuous',
+		({ continuous, label }) => {
+			const { result } = renderHook(() =>
+				usePdfViewerHighlights({
+					highlights,
+					activeHighlightId: 'pro',
+					activePage: letter,
+					safePage: 1,
+					continuous,
+					goToPage: noop,
+				}),
+			)
+
+			expect(result.current.activeLabel).toBe(label)
+		},
+	)
 
 	it('turns to the page of the active region once, and not again while it stays active', () => {
 		const goToPage = vi.fn()

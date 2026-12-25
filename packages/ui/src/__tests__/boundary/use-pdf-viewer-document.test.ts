@@ -403,7 +403,7 @@ describe('usePdfViewerDocument · base raster', () => {
 			const focus = usePdfViewerDocumentFocus('/a0.pdf', 1)
 
 			// The frame of the page gives its width from a `ResizeObserver`, which jsdom does not run.
-			useEffect(() => focus?.sizeRaster(600), [focus])
+			useEffect(() => focus?.sizeRaster(0, 600), [focus])
 		})
 
 		await waitFor(() => expect(canvases.length).toBeGreaterThan(0))

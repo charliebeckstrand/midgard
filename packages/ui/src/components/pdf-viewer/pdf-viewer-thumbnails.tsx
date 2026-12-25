@@ -74,7 +74,7 @@ export function PdfViewerThumbnails() {
 		root,
 		showThumbnails,
 		searchOffered,
-		reservedRatio,
+		reservedSize,
 	} = usePdfViewerContext()
 
 	const sidebarRef = useRef<HTMLElement>(null)
@@ -154,7 +154,7 @@ export function PdfViewerThumbnails() {
 							items={thumbnails}
 							loading={loadingTiles}
 							failed={!!error}
-							defaultRatio={reservedRatio}
+							defaultRatio={reservedSize.width / reservedSize.height}
 							safePage={safePage}
 							goToPage={goToPage}
 							scrollCurrentIntoView={scrollWithin}
@@ -189,7 +189,7 @@ export function PdfViewerThumbnails() {
 							items={thumbnails}
 							loading={loadingTiles}
 							failed={!!error}
-							defaultRatio={reservedRatio}
+							defaultRatio={reservedSize.width / reservedSize.height}
 							safePage={safePage}
 							goToPage={goToPage}
 							scrollCurrentIntoView={scrollWithin}

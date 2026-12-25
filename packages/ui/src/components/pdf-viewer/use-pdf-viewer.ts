@@ -8,6 +8,7 @@ import type { OffcanvasLayout } from '../../utilities/offcanvas-layout'
 import { resolveOption } from '../../utilities/resolve-option'
 import type { Responsive } from '../../utilities/responsive'
 import { adaptive, mapResponsive } from '../../utilities/responsive'
+import type { Size } from '../../utilities/size'
 import type { PdfViewerProps } from './pdf-viewer'
 import { resolveDownloadName } from './pdf-viewer-utilities'
 import type {
@@ -20,6 +21,7 @@ import type {
 	PdfViewerThumbnailLayout,
 	PdfViewerZoom,
 } from './types'
+import type { PdfViewerDocumentFocus } from './use-pdf-viewer-document'
 import { usePdfViewerDocument, usePdfViewerDocumentFocus } from './use-pdf-viewer-document'
 import type { MagnifierChoice, ResolvedMagnifier } from './use-pdf-viewer-magnifier'
 import {
@@ -29,13 +31,11 @@ import {
 } from './use-pdf-viewer-magnifier'
 import { usePdfViewerPageRotation } from './use-pdf-viewer-page-rotation'
 import type { PageScaleResult } from './use-pdf-viewer-page-scale'
-import { usePdfViewerPageScale } from './use-pdf-viewer-page-scale'
+import { readPointSize, usePdfViewerPageScale } from './use-pdf-viewer-page-scale'
 import { usePdfViewerPageSize } from './use-pdf-viewer-page-size'
-import type { PdfViewerPageTextResult } from './use-pdf-viewer-page-text'
-import { usePdfViewerPageText } from './use-pdf-viewer-page-text'
 import { usePdfViewerPagination } from './use-pdf-viewer-pagination'
-import { usePdfViewerRasterWidth } from './use-pdf-viewer-raster-width'
 import { usePdfViewerRetry } from './use-pdf-viewer-retry'
+import { usePdfViewerScroll } from './use-pdf-viewer-scroll'
 
 /** What a load that opened a document with no page reports. @internal */
 const EMPTY_DOCUMENT = new Error('The document has no pages.')
@@ -140,10 +140,10 @@ type PdfViewerOptions = Pick<
 	| 'fitToWidth'
 	| 'zoomControls'
 	| 'pageSize'
+	| 'scroll'
 	| 'thumbnails'
 	| 'magnifier'
 	| 'onHighlightsVisibleChange'
-	| 'data'
 > & {
 	/** Whether the consumer supplied any highlight regions; gates the toolbar's visibility toggle. */
 	hasHighlights?: boolean
@@ -152,7 +152,7 @@ type PdfViewerOptions = Pick<
 }
 
 /** The viewer's full derived state, provided through {@link PdfViewerContext} to every sub-component. @internal */
-export type PdfViewerResult = PdfViewerPageTextResult & {
+export type PdfViewerResult = {
 	/**
 	 * Resolved pages: consumer `pages`, or the slots of the `src` document. The slots arrive
 	 * when the document opens, and a slot whose page has not rendered has an empty `src`.
@@ -167,12 +167,24 @@ export type PdfViewerResult = PdfViewerPageTextResult & {
 	 * this is the page that the viewer asks for. The toolbar shows it from the first paint.
 	 */
 	targetPage: number
+	/** Makes a page the current page. In a continuous scroll, the viewer scrolls to its start. */
 	goToPage: (page: number) => void
+	/**
+	 * Brings a page into view, for a region or a match on it. In a continuous scroll, a page that
+	 * shows in part stays where it is, and the reveal of the region or the match scrolls to it.
+	 */
+	showPage: (page: number) => void
+	/** Whether the pages stack in one scroll. */
+	continuous: boolean
+	/** The ref callback of the column of pages. See {@link usePdfViewerScroll}. */
+	columnRef: (column: HTMLElement | null) => (() => void) | undefined
 	zoom: PdfViewerZoom
-	/** The turn of the page on screen by the reader, in degrees clockwise. It only grows. */
-	rotation: number
+	/** The turn of a 1-based page by the reader, in degrees clockwise. It only grows. */
+	getRotation: (page: number) => number
+	/** Turns the current page by 90 degrees. */
 	rotate: () => void
-	scale: PageScaleResult
+	/** The size of the pane, from the current page, or from the first page of a continuous scroll. */
+	pane: Pick<PageScaleResult, 'aspectRatio' | 'naturalWidth'>
 	/** Source for download / print: the same-origin blob URL when loaded from `src`, else the raw `src`. */
 	documentSrc: string | undefined
 	/**
@@ -180,12 +192,13 @@ export type PdfViewerResult = PdfViewerPageTextResult & {
 	 * only those. `null` for pages that a caller supplies.
 	 */
 	showThumbnails: ((indices: number[]) => void) | null
+	/** Names the pages in or near the view of a continuous scroll. `null` as `showThumbnails` is. */
+	showPages: PdfViewerDocumentFocus['showPages'] | null
 	/**
-	 * The ref callback of the page frame. It gives the cache the width of the page on screen,
-	 * so a page that shows wider than its raster renders again sharp. See
-	 * {@link usePdfViewerRasterWidth}.
+	 * Gives the cache the width of a page on screen, so a page that shows wider than its raster
+	 * renders again sharp. `null` as `showThumbnails` is. See {@link usePdfViewerRasterWidth}.
 	 */
-	frameRef: (frame: HTMLElement | null) => (() => void) | undefined
+	sizeRaster: PdfViewerDocumentFocus['sizeRaster'] | null
 	/**
 	 * The download name: the `filename` of the consumer, else a name from `src` when the
 	 * download goes through the blob URL, which has no name of its own.
@@ -243,10 +256,10 @@ export type PdfViewerResult = PdfViewerPageTextResult & {
 	/** Whether each zoom control has its own button, or one button opens a menu of them. */
 	zoomControls: NonNullable<PdfViewerProps['zoomControls']>
 	/**
-	 * The width over the height of the reserved page size. A thumbnail takes it while the
-	 * document loads, and where its page gives no size.
+	 * The size in points that a page takes while its own size is not known. A thumbnail takes its
+	 * ratio while the document loads, and where its page gives no size.
 	 */
-	reservedRatio: number
+	reservedSize: Size
 	/** True when the consumer supplied any highlight regions. A boolean, never the array: the toolbar reads this, and an array identity changes every render. */
 	hasHighlights: boolean
 	/**
@@ -258,13 +271,10 @@ export type PdfViewerResult = PdfViewerPageTextResult & {
 	/** Whether the highlight overlay is shown; toggled from the toolbar. Defaults to shown. */
 	highlightsVisible: boolean
 	setHighlightsVisible: (visible: boolean) => void
-	/**
-	 * True once the size of the page is known. It gates the image and the layers over it, so a
-	 * page does not paint in the box of the reserved size.
-	 */
-	visible: boolean
-	/** Records the natural size of the page's `<img>`. See {@link usePdfViewerPageSize}. */
-	measureImage: (image: HTMLImageElement) => void
+	/** The intrinsic size of a page, or `null` before its image loads. See {@link usePdfViewerPageSize}. */
+	getPageSize: (page: PdfViewerPage | undefined) => Size | null
+	/** Records the natural size of the `<img>` of a page. See {@link usePdfViewerPageSize}. */
+	measureImage: (page: PdfViewerPage, image: HTMLImageElement) => void
 	/** The viewer's root element, once mounted. State, not a ref: the thumbnail Sheet portals into it, so a render reads it. */
 	root: HTMLElement | null
 	/** The callback ref that mounts {@link root}. */
@@ -381,12 +391,12 @@ export function usePdfViewer({
 	fitToWidth = false,
 	zoomControls = 'buttons',
 	pageSize: pageSizeProp,
+	scroll = 'page',
 	thumbnails = PDF_VIEWER_THUMBNAILS,
 	hasHighlights = false,
 	searchOffered = false,
 	magnifier: magnifierProp,
 	onHighlightsVisibleChange,
-	data,
 }: PdfViewerOptions): PdfViewerResult {
 	// The document lifecycle settles outside each call site that this hook runs, so the report
 	// watches the committed snapshot. An effect raises it, through `useEffectEvent`.
@@ -586,7 +596,11 @@ export function usePdfViewer({
 
 	const total = pages.length
 
-	const { safePage, targetPage, goToPage } = usePdfViewerPagination({
+	const {
+		safePage,
+		targetPage,
+		goToPage: turnToPage,
+	} = usePdfViewerPagination({
 		total,
 		page,
 		defaultPage,
@@ -643,6 +657,16 @@ export function usePdfViewer({
 	const [root, setRoot] = useState<HTMLElement | null>(null)
 	const viewportRef = useRef<HTMLDivElement>(null)
 
+	const continuous = scroll === 'continuous'
+
+	const { goToPage, showPage, columnRef } = usePdfViewerScroll({
+		continuous,
+		viewportRef,
+		total,
+		safePage,
+		turnToPage,
+	})
+
 	const activePage = total > 0 ? pages[safePage - 1] : undefined
 
 	// The document's own identity, not the resolved `pages`: the cache republishes
@@ -650,24 +674,17 @@ export function usePdfViewer({
 	// each page of a streaming load.
 	const documentKey = useDocumentKey(pagesProp, src)
 
-	const { rotation, transposed, rotate } = usePdfViewerPageRotation(safePage, documentKey)
+	const { getRotation, rotate } = usePdfViewerPageRotation(safePage, documentKey)
 
-	const { pageSize, measureImage } = usePdfViewerPageSize(activePage)
+	const { getPageSize, measureImage } = usePdfViewerPageSize()
+
+	// The page that sizes the pane. A continuous scroll keeps the first page, before a turn, so the
+	// viewer keeps its height while the reader scrolls past pages of other sizes.
+	const panePage = continuous ? pages[0] : activePage
 
 	// The aspect ratio sets the viewport height. The reserved size gives it before the page
 	// size is known. Unset when there is no content to display.
 	const hasContent = !!src || total > 0
-
-	// Primitive dependencies: the cache republishes the slot of a page as it renders, so the
-	// slot identity changes while its points stay the same.
-	const pointWidth = activePage?.pointWidth
-
-	const pointHeight = activePage?.pointHeight
-
-	const pointSize = useMemo(
-		() => (pointWidth && pointHeight ? { width: pointWidth, height: pointHeight } : null),
-		[pointWidth, pointHeight],
-	)
 
 	// Primitive dependencies, so an inline `pageSize` literal keeps one identity. A size with no
 	// area reserves nothing useful, so it takes Letter.
@@ -683,11 +700,11 @@ export function usePdfViewer({
 		[reservedWidth, reservedHeight],
 	)
 
-	const scale = usePdfViewerPageScale({
-		pageSize,
-		pointSize,
+	const pane = usePdfViewerPageScale({
+		pageSize: getPageSize(panePage),
+		pointSize: readPointSize(panePage),
 		reservedSize,
-		rotation,
+		rotation: continuous ? 0 : getRotation(safePage),
 		zoom: zoom.value,
 		hasContent,
 		fit: zoom.fit,
@@ -696,17 +713,6 @@ export function usePdfViewer({
 	// Before the document opens, the target page is the one the viewer asks for. The cache
 	// clamps it to the page count.
 	const focus = usePdfViewerDocumentFocus(loadSrc, targetPage)
-
-	const frameRef = usePdfViewerRasterWidth(focus?.sizeRaster ?? null, transposed)
-
-	const visible = !!pageSize
-
-	const { ocrText, documentText } = usePdfViewerPageText({
-		data,
-		src: loadSrc,
-		page: safePage,
-		loading,
-	})
 
 	// Memoized; PdfViewerContext value identity stays stable across renders
 	// that don't touch its fields.
@@ -718,19 +724,21 @@ export function usePdfViewer({
 			safePage,
 			targetPage,
 			goToPage,
-			ocrText,
-			documentText,
+			showPage,
+			continuous,
+			columnRef,
 			zoom,
-			rotation,
+			getRotation,
 			rotate,
-			scale,
+			pane,
 			fit,
 			fitToWidth,
 			zoomControls,
-			reservedRatio: reservedSize.width / reservedSize.height,
+			reservedSize,
 			documentSrc,
 			showThumbnails: focus?.showThumbnails ?? null,
-			frameRef,
+			showPages: focus?.showPages ?? null,
+			sizeRaster: focus?.sizeRaster ?? null,
 			filename: downloadName,
 			loading,
 			pending,
@@ -748,7 +756,7 @@ export function usePdfViewer({
 			searchOffered,
 			highlightsVisible,
 			setHighlightsVisible,
-			visible,
+			getPageSize,
 			measureImage,
 			root,
 			setRoot,
@@ -770,19 +778,19 @@ export function usePdfViewer({
 			safePage,
 			targetPage,
 			goToPage,
-			ocrText,
-			documentText,
+			showPage,
+			continuous,
+			columnRef,
 			zoom,
-			rotation,
+			getRotation,
 			rotate,
-			scale,
+			pane,
 			fit,
 			fitToWidth,
 			zoomControls,
 			reservedSize,
 			documentSrc,
 			focus,
-			frameRef,
 			downloadName,
 			loading,
 			pending,
@@ -800,7 +808,7 @@ export function usePdfViewer({
 			highlightsVisible,
 			setHighlightsVisible,
 			setMagnifierOn,
-			visible,
+			getPageSize,
 			measureImage,
 			root,
 			magnifierAsked,

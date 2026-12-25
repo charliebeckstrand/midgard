@@ -2429,11 +2429,11 @@ describe('PdfViewer highlight state scoping', () => {
 		// A context consumer inside the wrapped subtree: it must still update, which is what
 		// makes the bailout above it meaningful rather than merely inert.
 		function RegionPress() {
-			const { regions, activate } = usePdfViewerHighlightsContext()
+			const { getRegions, activate } = usePdfViewerHighlightsContext()
 
 			return (
 				<button type="button" onClick={() => activate('total')}>
-					{regions.some((region) => region.active) ? 'active' : 'idle'}
+					{getRegions(1, sizedPages[0]).some((region) => region.active) ? 'active' : 'idle'}
 				</button>
 			)
 		}

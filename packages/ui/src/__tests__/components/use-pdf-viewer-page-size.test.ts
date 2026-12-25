@@ -13,51 +13,41 @@ function loadedImage(naturalWidth: number, naturalHeight: number): HTMLImageElem
 	return img
 }
 
+const plain: PdfViewerPage = { id: 1, src: '/p.png' }
+
 describe('usePdfViewerPageSize', () => {
 	it('returns null before any natural size is captured and no caller dimensions exist', () => {
-		const { result } = renderHook(() => usePdfViewerPageSize({ src: '/p.png' } as PdfViewerPage))
+		const { result } = renderHook(() => usePdfViewerPageSize())
 
-		expect(result.current.pageSize).toBeNull()
+		expect(result.current.getPageSize(plain)).toBeNull()
+
+		expect(result.current.getPageSize(undefined)).toBeNull()
 	})
 
 	it('prefers caller-supplied width and height from the page model', () => {
-		const { result } = renderHook(() =>
-			usePdfViewerPageSize({ src: '/p.png', width: 200, height: 300 }),
-		)
+		const { result } = renderHook(() => usePdfViewerPageSize())
 
-		expect(result.current.pageSize).toEqual({ width: 200, height: 300 })
+		act(() => result.current.measureImage(plain, loadedImage(150, 250)))
+
+		expect(result.current.getPageSize({ ...plain, width: 200, height: 300 })).toEqual({
+			width: 200,
+			height: 300,
+		})
 	})
 
-	it('captures the natural size on image load when no caller dimensions exist', () => {
-		const { result } = renderHook(() => usePdfViewerPageSize({ src: '/p.png' } as PdfViewerPage))
+	it('keeps the natural size of each image, and gives none to another image', () => {
+		const { result } = renderHook(() => usePdfViewerPageSize())
 
-		act(() => {
-			result.current.measureImage(loadedImage(150, 250))
-		})
+		act(() => result.current.measureImage(plain, loadedImage(150, 250)))
 
-		expect(result.current.pageSize).toEqual({ width: 150, height: 250 })
-	})
+		const other = { id: 1, src: '/b.png' }
 
-	it('drops the natural size when the page shows another image', () => {
-		const { result, rerender } = renderHook(
-			({ page }: { page: PdfViewerPage }) => usePdfViewerPageSize(page),
-			{ initialProps: { page: { id: 1, src: '/a.png' } } },
-		)
+		expect(result.current.getPageSize(other)).toBeNull()
 
-		act(() => {
-			result.current.measureImage(loadedImage(100, 200))
-		})
+		act(() => result.current.measureImage(other, loadedImage(300, 400)))
 
-		expect(result.current.pageSize).toEqual({ width: 100, height: 200 })
+		expect(result.current.getPageSize(other)).toEqual({ width: 300, height: 400 })
 
-		rerender({ page: { id: 1, src: '/b.png' } })
-
-		expect(result.current.pageSize).toBeNull()
-
-		act(() => {
-			result.current.measureImage(loadedImage(300, 400))
-		})
-
-		expect(result.current.pageSize).toEqual({ width: 300, height: 400 })
+		expect(result.current.getPageSize(plain)).toEqual({ width: 150, height: 250 })
 	})
 })

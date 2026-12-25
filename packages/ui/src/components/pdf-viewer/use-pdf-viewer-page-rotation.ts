@@ -16,12 +16,10 @@ export function isRotationTransposed(rotation: number): boolean {
 	return normalized === 90 || normalized === 270
 }
 
-/** Active-page rotation state returned by {@link usePdfViewerPageRotation}. @internal */
+/** The rotation state returned by {@link usePdfViewerPageRotation}. @internal */
 type PageRotationResult = {
-	/** Raw rotation in degrees for the active page. Can be ≥ 360. */
-	rotation: number
-	/** True at 90° / 270°, where the page's bbox width and height are swapped. False at 0° and 180°. */
-	transposed: boolean
+	/** The raw rotation of a 1-based page in degrees. Can be ≥ 360. */
+	getRotation: (page: number) => number
 	/** Rotates the active page 90° clockwise. */
 	rotate: () => void
 }
@@ -33,7 +31,7 @@ type PageRotationResult = {
  *
  * @param documentKey - Identity of the current document; rotations reset when it
  * changes, so a new document starts unrotated.
- * @returns `{ rotation, transposed, rotate }` for the active page.
+ * @returns `{ getRotation, rotate }`: the rotation of each page, and the turn of the active page.
  * @internal
  */
 export function usePdfViewerPageRotation(page: number, documentKey?: unknown): PageRotationResult {
@@ -51,13 +49,11 @@ export function usePdfViewerPageRotation(page: number, documentKey?: unknown): P
 		setRotations({})
 	}
 
-	const rotation = rotations[page] ?? 0
-
-	const transposed = isRotationTransposed(rotation)
+	const getRotation = useCallback((number: number) => rotations[number] ?? 0, [rotations])
 
 	const rotate = useCallback(() => {
 		setRotations((prev) => ({ ...prev, [page]: (prev[page] ?? 0) + 90 }))
 	}, [page])
 
-	return { rotation, transposed, rotate }
+	return { getRotation, rotate }
 }
