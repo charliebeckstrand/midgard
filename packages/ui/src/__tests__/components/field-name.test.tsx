@@ -560,7 +560,7 @@ describe('Field name', () => {
 		const onSubmit = vi.fn()
 
 		const { container } = renderUI(
-			<Form onSubmit={onSubmit}>
+			<Form<{ days: [Date, Date] | null }> defaultValues={{ days: null }} onSubmit={onSubmit}>
 				<Field name="days">
 					<Label>Days</Label>
 					<DatePicker range input />
@@ -571,6 +571,8 @@ describe('Field name', () => {
 		await user.type(screen.getByRole('textbox', { name: 'Days Start' }), '05012026')
 
 		await user.type(screen.getByRole('textbox', { name: 'Days End' }), '05/0')
+
+		await user.tab()
 
 		await submit(container)
 
