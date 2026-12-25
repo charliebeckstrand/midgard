@@ -50,7 +50,8 @@ describe('AccountPage', () => {
 	it('offers no new GitHub or Google account by default', async () => {
 		await renderPage(<AccountPage searchParams={Promise.resolve({})} />)
 
-		expect(await screen.findByRole('heading', { name: 'Your data' })).toBeInTheDocument()
+		// The loading state has no such heading, so the data is on the page.
+		expect(await screen.findByRole('heading', { name: 'Download your data' })).toBeInTheDocument()
 
 		expect(screen.queryByText('Connected accounts')).not.toBeInTheDocument()
 
