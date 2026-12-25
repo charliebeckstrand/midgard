@@ -6,7 +6,7 @@ import { UncalledTable } from '../components/uncalled-table'
 import { UncalledGrid } from '../components/uncalled-table/uncalled-grid'
 import { ELECTIONS, findContest } from '../elections/registry'
 import { readNationalRace } from '../server/civic-race'
-import { readEntries } from '../utilities/results'
+import { entryName, readEntries } from '../utilities/results'
 import senate from './fixtures/senate.json'
 
 vi.mock('next/navigation', () => ({
@@ -80,5 +80,38 @@ describe('UncalledTable', () => {
 		expect(container).not.toHaveTextContent('+')
 
 		expect(container).not.toHaveTextContent(leader.name)
+	})
+
+	it('sorts a race with no votes after each race with a leader', () => {
+		const contest = election && findContest(election, 'senate')
+
+		if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
+
+		const [race, other] = readEntries(contest, readNationalRace(87528, senate))
+
+		const [first] = race?.candidates ?? []
+
+		if (race === undefined || other === undefined || first === undefined) {
+			throw new Error('The fixture has no two races.')
+		}
+
+		const counted = { ...race, candidates: [{ ...first, name: 'Zoe', votes: 1 }] }
+
+		const empty = { ...other, candidates: [{ ...first, name: 'Ann', votes: 0 }] }
+
+		const { container } = render(
+			h(UncalledGrid, {
+				entries: [counted, empty],
+				sort: [{ column: 'leader', direction: 'asc' }],
+				onSortChange: () => {},
+				onPick: () => {},
+			}),
+		)
+
+		const text = container.textContent ?? ''
+
+		expect(text.indexOf(entryName(counted))).toBeGreaterThan(-1)
+
+		expect(text.indexOf(entryName(counted))).toBeLessThan(text.indexOf(entryName(empty)))
 	})
 })

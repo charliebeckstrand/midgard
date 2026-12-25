@@ -71,7 +71,7 @@ function RowResult({ race }: { race: RaceEntry }) {
 /**
  * The content of a row: the color of the winner or the leader of a race, the
  * name, the description, and the result of a race. A race with neither, such as
- * a race with no votes, has no color.
+ * a race with no votes, shows no color and keeps its space, so the names align.
  */
 function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
 	const candidates = row.race?.candidates ?? []
@@ -80,7 +80,9 @@ function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
 
 	return (
 		<>
-			{slot === undefined ? null : <Swatch color={slot} className="mx-1" />}
+			{row.race === null ? null : (
+				<Swatch color={slot ?? 'zinc'} className={slot === undefined ? 'invisible mx-1' : 'mx-1'} />
+			)}
 
 			<CommandPaletteText>
 				<CommandPaletteLabel>{row.label}</CommandPaletteLabel>

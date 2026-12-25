@@ -111,7 +111,7 @@ describe('the row of a race in the search', () => {
 		const swatch = row.querySelector('[data-slot="swatch"]')
 
 		if (called) expect(swatch?.className).toContain('red')
-		else expect(swatch).toBeNull()
+		else expect(swatch).toHaveClass('invisible')
 	})
 
 	it('shows a called race with one candidate as unopposed, also with no votes', () => {
