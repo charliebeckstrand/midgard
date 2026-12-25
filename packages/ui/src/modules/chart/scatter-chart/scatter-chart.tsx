@@ -275,7 +275,8 @@ function ScatterHitLayer(props: {
  * number, and values arrive in any order, duplicates included. It therefore
  * holds up against ragged or machine-generated datasets. A point whose x or y
  * fails to parse drops out, never the scale. A `sizeKey` on a series adds the
- * bubble encoding ({@link BubbleChart} requires it). The legend toggles series,
+ * bubble encoding ({@link BubbleChart} requires it), and a `nameKey` names each
+ * point in the readouts. The legend toggles series,
  * the tooltip reads every series at the pointed x, and a visually-hidden data
  * table carries full value parity.
  *
@@ -546,11 +547,18 @@ export function ScatterChart<T>(props: ScatterChartProps<T>) {
 
 	const readout = useScatterChartReadout(visible, uniqueXs, format, formatX, formatSize)
 
-	// The text of one point: the x, the series, and the value with its size. The
-	// readout joins the points that share an x, so it cannot tell them apart.
+	// The text of one point: its name, the x, the series, and the value with its
+	// size. The readout joins the points that share an x, so it cannot tell them
+	// apart.
 	const pointText = (meta: ScatterMeta | undefined, point: ScatterDatum | undefined) =>
 		meta && point
-			? `${formatX(point.x)}, ${meta.label}: ${scatterPointText(point, format, sizeLabel(meta, formatSize))}`
+			? [
+					point.name,
+					formatX(point.x),
+					`${meta.label}: ${scatterPointText(point, format, sizeLabel(meta, formatSize))}`,
+				]
+					.filter((part) => part !== null)
+					.join(', ')
 			: null
 
 	// A keyboard stop speaks its one point.

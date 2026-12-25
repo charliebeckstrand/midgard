@@ -130,6 +130,13 @@ export type ScatterChartSeries<T> = Pick<ChartSeries<T>, 'yKey' | 'yName' | 'col
 	/** The field holding each point's numeric x position. */
 	xKey: DataKey<T>
 	/**
+	 * The field holding the name of each point, such as the state that a disc
+	 * stands for. The tooltip, the data table, and the CSV read the name before
+	 * the value of its point, as `Ohio: 34`. The keyboard cursor speaks it first.
+	 * A point whose name is `null` or blank reads with no name.
+	 */
+	nameKey?: DataKey<T>
+	/**
 	 * The field sizing each point: the bubble encoding. The area of a disc is in
 	 * proportion to its size. The largest size across every sized series takes
 	 * the `maxSize` diameter, so one size draws one area in each series. A small

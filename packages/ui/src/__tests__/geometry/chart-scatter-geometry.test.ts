@@ -23,10 +23,10 @@ describe('scatter geometry', () => {
 	it('keys on the ascending unique x values across series', () => {
 		expect(
 			uniqueXValues([
-				[{ x: 3, y: 1, row: 0, size: null }],
+				[{ x: 3, y: 1, row: 0, size: null, name: null }],
 				[
-					{ x: 1, y: 2, row: 0, size: null },
-					{ x: 3, y: 4, row: 1, size: null },
+					{ x: 1, y: 2, row: 0, size: null, name: null },
+					{ x: 3, y: 4, row: 1, size: null, name: null },
 				],
 			]),
 		).toEqual([1, 3])
@@ -66,13 +66,15 @@ describe('scatter geometry', () => {
 			y: row,
 			row,
 			size: row % 7 === 0 ? null : row,
+			name: null,
 		}))
 
 		expect(sizePeak([many])).toBe(499_999)
 
-		expect(sizePeak([[{ x: 0, y: 0, row: 0, size: null }]])).toBeNull()
+		expect(sizePeak([[{ x: 0, y: 0, row: 0, size: null, name: null }]])).toBeNull()
 
-		const sized = (sizes: number[]) => sizes.map((size, row) => ({ x: row, y: row, row, size }))
+		const sized = (sizes: number[]) =>
+			sizes.map((size, row) => ({ x: row, y: row, row, size, name: null }))
 
 		expect(sizePeak([sized([1, 10]), sized([10, 100])])).toBe(100)
 	})
@@ -149,7 +151,8 @@ describe('scatter geometry', () => {
 	})
 
 	it('leaves a negative size out of the largest size', () => {
-		const sized = (sizes: number[]) => sizes.map((size, row) => ({ x: row, y: row, row, size }))
+		const sized = (sizes: number[]) =>
+			sizes.map((size, row) => ({ x: row, y: row, row, size, name: null }))
 
 		expect(sizePeak([sized([-5, 4, 16])])).toBe(16)
 

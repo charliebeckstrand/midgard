@@ -24,5 +24,10 @@ export function FilterValue({
 		}),
 	)
 
-	return <JsonTree data={data} expanded={expanded} onExpandedChange={onExpandedChange} />
+	// The bar is a flex column, which would stretch the tree across it.
+	return (
+		<div>
+			<JsonTree data={data} expanded={expanded} onExpandedChange={onExpandedChange} />
+		</div>
+	)
 }
