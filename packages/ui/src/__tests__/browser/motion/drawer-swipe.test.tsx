@@ -429,6 +429,41 @@ describe('Drawer swipe (real browser)', () => {
 		expect(Math.abs(readTop(panel) - rest)).toBeLessThanOrEqual(HALF_PIXEL)
 	})
 
+	it('ends the return near the rest, and gives a caught panel back to a pinch', async () => {
+		const { panel, rest } = await openPanel()
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 100, 0)
+
+		finger('touchmove', 50, 112, 100)
+
+		finger('touchmove', 50, 162, 200)
+
+		finger('touchend', 50, 162, 600)
+
+		const frames = panel
+			.getAnimations()
+			.flatMap(({ effect }) => (effect instanceof KeyframeEffect ? effect.getKeyframes() : []))
+
+		const before = String(frames.at(-2)?.translate).split(' ')[1]
+
+		// The last visible step is a fraction of a pixel, and no frame waits below it.
+		expect(Number.parseFloat(before ?? '')).toBeGreaterThan(0.5)
+
+		makeFinger(screen.getByText('Swipe'))('touchstart', 50, 300, 700)
+
+		expect(panel.getAnimations()).toEqual([])
+
+		makeFinger(screen.getByText('Swipe'), 2)('touchstart', 90, 300, 710)
+
+		expect(panel.getAnimations()).toHaveLength(1)
+
+		await expect.poll(() => panel.getAnimations().length).toBe(0)
+
+		expect(Math.abs(readTop(panel) - rest)).toBeLessThanOrEqual(HALF_PIXEL)
+	})
+
 	it('takes a panel that springs back from where it is', async () => {
 		const { panel, rest } = await openPanel()
 

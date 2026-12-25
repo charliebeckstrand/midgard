@@ -215,9 +215,9 @@ export type PanelSwipe = {
  * Swipes a panel that is docked to the bottom edge down to close it.
  *
  * The panel follows one finger from any part of it that does not keep the swipe
- * ({@link takesDrag}, {@link keepsSwipe}). A swipe starts only on a move down past the slop of a
- * tap, and the panel then starts from its rest, so it does not jump by the slop.
- * It does not go above its rest. A mouse and a pen that hovers do not swipe.
+ * ({@link takesDrag}, {@link keepsSwipe}). On a panel at rest, a swipe starts only
+ * on a move down past the slop of a tap. The panel then starts from its rest, so
+ * it does not jump by the slop. It does not go above its rest. A mouse and a pen that hovers do not swipe.
  *
  * The position is the `translate` of the panel, which no other code writes:
  * Motion writes `transform`, and the height hooks write `height`. A move of the
@@ -231,8 +231,9 @@ export type PanelSwipe = {
  * call at once and then reads the open state. When the
  * panel is still open, because a check asks the reader first or the owner
  * refuses, the panel springs back. A finger that lands during the return takes
- * the panel where it is. A tap then still presses the control under the finger,
- * and a swipe up past the rest scrolls.
+ * the panel where it is. A tap then still presses the control under the finger.
+ * A swipe up scrolls when its first moves bring the panel home. A longer one
+ * brings the panel to its rest, and the next swipe scrolls.
  *
  * The `touchmove` listener is native and not passive, and it is on the panel
  * before a finger lands. A browser decides at the start of a touch whether a
