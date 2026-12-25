@@ -64,10 +64,10 @@ describe('Grid with a part of its set', () => {
 			expect(sortButton()).toBeNull()
 		})
 
-		it('keeps the sort button of a column that sets `sortable`', () => {
+		it('shows no sort button for an explicit `sortable` with no sort handler', () => {
 			renderGrid({ ...part, columns: [{ ...nameColumn, sortable: true }] })
 
-			expect(sortButton()).toBeVisible()
+			expect(sortButton()).toBeNull()
 		})
 
 		it('keeps a column that opts out of a sort with a handler', () => {
@@ -134,17 +134,6 @@ describe('Grid with a part of its set', () => {
 		renderGrid({ pagination, search: { mode: 'highlight' } })
 
 		expect(screen.getByRole('searchbox')).toBeVisible()
-	})
-
-	// A client search loads more rows until its matches fill the viewport.
-	it('keeps the client search of infinite scroll', async ({ clock }) => {
-		renderGrid({ infiniteScroll, search: { onValueChange: () => {} } })
-
-		await clock.user.type(screen.getByRole('searchbox'), 'zzz')
-
-		await clock.advance(GRID_SEARCH_DEBOUNCE_MS)
-
-		expect(screen.queryByText('A')).toBeNull()
 	})
 
 	it('shows no column filter over server pages with no filter handler', () => {

@@ -1123,9 +1123,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 
 	/**
 	 * Quick-search binding; renders a search field above the table that searches
-	 * columns declaring a {@link GridColumn.value} accessor. Client-side by
-	 * default, where the client view of the grid filters the rows; set `manual`
-	 * for server-side.
+	 * columns declaring a {@link GridColumn.value} accessor. The client view of
+	 * the grid filters the rows, or the consumer does it on the server (see
+	 * {@link GridSearchOptions.manual}).
 	 *
 	 * @see {@link GridSearchOptions}
 	 */

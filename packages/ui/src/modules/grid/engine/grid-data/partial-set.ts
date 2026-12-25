@@ -11,12 +11,14 @@ import { isManualPagination } from '../grid-pagination-utilities'
 type GridHeldRows = 'all' | 'page' | 'loaded'
 
 /** The props that sort, search, and filter the rows. @internal */
-type GridTransformProps<T> = {
-	columns: GridColumn<T>[]
+type GridTransformProps = {
 	sort?: GridSortOptions
 	search?: GridSearchOptions
 	columnFilters?: GridColumnFiltersOptions
 }
+
+/** The transforms that no column offers. @internal */
+type GridColumnLimits = { unsortable: boolean; unfilterable: boolean }
 
 /** The {@link GridHeldRows} of a grid, from how it loads its rows. @internal */
 export function resolveHeldRows(
@@ -50,38 +52,51 @@ function pagedSearch(search: GridSearchOptions | undefined): GridSearchOptions |
  *
  * A grid cannot sort, search, or filter the rows that it does not hold. Thus a
  * transform of a part of the set is server-side by default, and a transform
- * that no one answers shows no control. An explicit `manual` wins, and so does
- * an explicit `sortable` on a column.
+ * that no one answers shows no control (see {@link resolveColumnLimits}). An
+ * explicit `manual` wins.
  *
- * The loaded rows of infinite scroll take the sort defaults only. A client
+ * The loaded rows of infinite scroll take the sort default only. A client
  * search or filter there loads more rows until its matches fill the viewport
  * (see `GridInfiniteScrollOptions`).
  *
  * @internal
  */
-export function resolvePartialSet<T>(
+export function resolveTransforms(
 	held: GridHeldRows,
-	{ columns, sort, search, columnFilters }: GridTransformProps<T>,
-): GridTransformProps<T> {
-	if (held === 'all') return { columns, sort, search, columnFilters }
+	{ sort, search, columnFilters }: GridTransformProps,
+): GridTransformProps {
+	if (held === 'all') return { sort, search, columnFilters }
 
-	const paged = held === 'page'
-
-	const sortOff = isUnanswered(sort)
-
-	const filtersOff = paged && isUnanswered(columnFilters)
+	if (held === 'loaded') return { sort: serverSide(sort), search, columnFilters }
 
 	return {
-		columns:
-			sortOff || filtersOff
-				? columns.map((column) => ({
-						...column,
-						sortable: sortOff ? (column.sortable ?? false) : column.sortable,
-						filterable: filtersOff ? false : column.filterable,
-					}))
-				: columns,
 		sort: serverSide(sort),
-		search: paged ? pagedSearch(search) : search,
-		columnFilters: paged ? serverSide(columnFilters) : columnFilters,
+		search: pagedSearch(search),
+		columnFilters: serverSide(columnFilters),
 	}
+}
+
+/** The controls that no column shows, because no one answers a sort or a filter of the rest of the set. @internal */
+export function resolveColumnLimits(
+	held: GridHeldRows,
+	{ sort, columnFilters }: GridTransformProps,
+): GridColumnLimits {
+	return {
+		unsortable: held !== 'all' && isUnanswered(sort),
+		unfilterable: held === 'page' && isUnanswered(columnFilters),
+	}
+}
+
+/** `columns` without the controls that `limits` names, or the same array when it names none. @internal */
+export function limitColumns<T>(
+	columns: GridColumn<T>[],
+	{ unsortable, unfilterable }: GridColumnLimits,
+): GridColumn<T>[] {
+	if (!unsortable && !unfilterable) return columns
+
+	return columns.map((column) => ({
+		...column,
+		...(unsortable ? { sortable: false } : {}),
+		...(unfilterable ? { filterable: false } : {}),
+	}))
 }
