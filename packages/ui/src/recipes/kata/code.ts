@@ -66,15 +66,15 @@ export const k = defineKata({
 				// The numbers are outside the scroll box, so they stay in view and the edge
 				// fade does not touch them. A selection does not hold them. They come
 				// after the code in the markup. The code is always left to right, so they
-				// are on its left also in a right-to-left frame. The colors read on the
-				// canvas and on a band, as those of the copy button do.
+				// are on its left also in a right-to-left frame. The colors read on a band
+				// over the canvas of each bundled theme of Shiki.
 				/** The column of the line numbers. */
 				numbers: [
 					'shrink-0 ltr:-order-1 text-end rtl:text-start',
 					'font-mono tabular-nums whitespace-pre select-none',
 					dan.space.code.numbers,
 					text,
-					'text-zinc-400 group-has-[[data-canvas=light]]/code-block:text-zinc-600',
+					'text-zinc-300 group-has-[[data-canvas=light]]/code-block:text-zinc-600',
 				],
 				marks: {
 					slots: {
@@ -90,6 +90,7 @@ export const k = defineKata({
 						/** The band of one run of marked lines, with a bar at its start edge. */
 						band: [
 							'border-s-2 border-blue-500 bg-blue-500/20',
+							'group-has-[[data-canvas=light]]/code-block:border-blue-600',
 							'group-has-[[data-canvas=light]]/code-block:bg-blue-500/10',
 							// Forced colors remove the wash, and the bar stays.
 							'forced-colors:border-[Highlight]',

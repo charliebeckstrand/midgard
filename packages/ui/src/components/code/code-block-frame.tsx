@@ -13,8 +13,8 @@ import { CodeBlockMarksText } from './code-block-marks-text'
 
 /**
  * The frame of a `CodeBlock`: the root `<div>`, the code that `children`
- * gives, the line numbers and the bands of the marked lines, and the CopyButton
- * of `code` when `copy` is true. The numbers and the bands read only `code`, so
+ * gives, and the CopyButton of `code` when `copy` is true. It also holds the
+ * line numbers and the bands of the marked lines. The numbers and the bands read only `code`, so
  * they do not wait for the highlight.
  *
  * @remarks Static leaf: renders in React Server Components.

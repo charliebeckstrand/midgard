@@ -1,13 +1,15 @@
 // @vitest-environment node
+import { normalizeTheme } from 'shiki/core'
+import { bundledThemes } from 'shiki/themes'
 import { describe, expect, it } from 'vitest'
 import { k } from '../../recipes/kata/code'
 import { WCAG_AA_TEXT, WCAG_NON_TEXT, contrastRatio, parseColor } from '../../utilities/contrast'
 import { getContrast, tinted } from '../helpers/contrast'
 
 /**
- * The line numbers and the bands of a code block, on the canvas of the default
- * theme and on a white canvas. A canvas does not follow the color mode, so each
- * canvas has its own colors.
+ * The line numbers and the bands of a code block, on the canvas of each theme
+ * that Shiki bundles. A canvas does not follow the color mode, so a dark and a
+ * light canvas have their own colors.
  */
 const LIGHT = 'group-has-[[data-canvas=light]]/code-block:'
 
@@ -22,31 +24,36 @@ function readClass(slot: string, prefix: string): string {
 
 const { numbers, marks } = k().block
 
-describe.each([
-	['dark', '#0d1117', ''],
-	['light', '#ffffff', LIGHT],
-])('the lines of a code block on a %s canvas', (_type, color, variant) => {
-	const canvas = parseColor(color)
+const themes = await Promise.all(
+	Object.entries(bundledThemes).map(async ([name, load]) => {
+		const { type, bg } = normalizeTheme((await load()).default)
 
-	const band = tinted(readClass(marks.band, `${variant}bg-blue`), canvas)
+		return { name, variant: type === 'light' ? LIGHT : '', canvas: parseColor(bg.slice(0, 7)) }
+	}),
+)
 
-	it('keeps the numbers readable on the canvas and on a band (WCAG 1.4.3)', () => {
+describe('the lines of a code block on the canvas of each bundled theme', () => {
+	it.each(themes)('keeps the numbers readable, also on a band ($name, WCAG 1.4.3)', (theme) => {
+		const { variant, canvas } = theme
+
 		const ink = readClass(numbers, `${variant}text-zinc`)
+
+		const band = tinted(readClass(marks.band, `${variant}bg-blue`), canvas)
 
 		expect(getContrast(ink, canvas)).toBeGreaterThanOrEqual(WCAG_AA_TEXT)
 
 		expect(getContrast(ink, band)).toBeGreaterThanOrEqual(WCAG_AA_TEXT)
 	})
 
-	it('keeps the bar visible on the canvas (WCAG 1.4.11)', () => {
-		const bar = readClass(marks.band, 'border-blue')
+	it.each(themes)('keeps the bar visible ($name, WCAG 1.4.11)', ({ variant, canvas }) => {
+		const bar = readClass(marks.band, `${variant}border-blue`)
 
 		expect(getContrast(bar, canvas)).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
 	})
 })
 
 it('keeps the comments of the default theme readable on a band (WCAG 1.4.3)', () => {
-	const band = tinted(readClass(k().block.marks.band, 'bg-blue'), parseColor('#0d1117'))
+	const band = tinted(readClass(marks.band, 'bg-blue'), parseColor('#0d1117'))
 
 	expect(contrastRatio('#8b949e', band)).toBeGreaterThanOrEqual(WCAG_AA_TEXT)
 })

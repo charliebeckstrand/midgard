@@ -7,8 +7,8 @@ import type { MarkedRun } from './code-block-lines'
 /**
  * The bands of the marked lines of a `CodeBlock`, one for each run. The layer
  * does not scroll, so a band spans the frame at each scroll position. The code
- * does not wrap, so the height of a line is always `1lh`, and the margin of a
- * band is the lines between it and the band before it.
+ * does not wrap, so the height of a line is always `1lh`. The margin of a band
+ * is the lines between it and the band before it.
  *
  * @remarks Static leaf: renders in React Server Components.
  * @internal
