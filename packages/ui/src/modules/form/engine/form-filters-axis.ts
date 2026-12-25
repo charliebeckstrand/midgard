@@ -9,8 +9,8 @@ const STACK_DIRECTION = adaptive({ compact: 'col', medium: 'row' })
 const STACK_ALIGN = adaptive({ compact: 'start', medium: 'end' })
 
 /**
- * The flex axis of the regions of a bar: the `rail` flag, the `direction` and
- * `align` that a `Flex` takes, and the class by which a row sizes its fields.
+ * The flex axis of the regions of a bar: the `rail` flag, and the `direction`
+ * and `align` that a `Flex` takes.
  *
  * @internal
  */
@@ -18,7 +18,6 @@ export type FormFiltersAxis = {
 	rail: boolean
 	direction: ResponsiveDirection
 	align: ResponsiveAlign
-	sizing: string
 }
 
 /**
@@ -39,9 +38,5 @@ export function formFiltersAxis(layout: FormFiltersLayout): FormFiltersAxis {
 		// rail is a row at every width. A stack is a row from the breakpoint where
 		// `direction` turns to a row.
 		align: rail ? 'end' : STACK_ALIGN,
-		// A stacked field fills its column. A rail's field keeps the width that it
-		// was given and does not shrink, so the row overflows and scrolls. `:where`
-		// has no specificity, so a class of the field wins.
-		sizing: rail ? '[:where(&>*)]:shrink-0' : '[:where(&>*)]:w-full',
 	}
 }

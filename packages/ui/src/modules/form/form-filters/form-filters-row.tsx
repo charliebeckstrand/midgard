@@ -66,7 +66,7 @@ export type FormFiltersRowProps = Omit<
  * scroll it. When the fields fit, the row carries none of these.
  */
 export function FormFiltersRow({ equal, className, children, ref, ...props }: FormFiltersRowProps) {
-	const { rail, direction, align, sizing, name } = useFormFiltersRegions()
+	const { rail, direction, align, name } = useFormFiltersRegions()
 
 	const intl = useIntl()
 
@@ -88,7 +88,7 @@ export function FormFiltersRow({ equal, className, children, ref, ...props }: Fo
 			align={align}
 			full
 			flex="auto"
-			className={cn(sizing, k({ equal, rail }).row, className)}
+			className={cn(k({ equal, rail }).row, className)}
 		>
 			{children}
 		</Flex>

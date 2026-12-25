@@ -147,16 +147,13 @@ describe('formFiltersAxis', () => {
 			rail: true,
 			direction: 'row',
 			align: 'end',
-			sizing: '[:where(&>*)]:shrink-0',
 		})
 	})
 
 	it('drops a stack to a column on a compact viewport', () => {
-		const { rail, direction, align, sizing } = formFiltersAxis('stack')
+		const { rail, direction, align } = formFiltersAxis('stack')
 
 		expect(rail).toBe(false)
-
-		expect(sizing).toBe('[:where(&>*)]:w-full')
 
 		expect(direction).toEqual({ initial: 'col', sm: 'row' })
 
