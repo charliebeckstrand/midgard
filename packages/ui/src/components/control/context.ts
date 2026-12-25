@@ -72,7 +72,8 @@ export const ControlContext = control[0]
 /**
  * Reads the form-field cascade of the enclosing `<Control>` or `<Field>`.
  * Carries id, autoComplete, disabled, readOnly, required, severity, and
- * variant: every prop a nested form field can inherit. Also the data bridge
+ * variant: every prop a nested form field can inherit. It also carries the
+ * `name` of the Field, which the control binds (`useControlName`). Also the data bridge
  * between `<Field>` (label, help, errors, validation) and the underlying
  * form field.
  *

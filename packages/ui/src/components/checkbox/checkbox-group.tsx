@@ -50,7 +50,8 @@ export type CheckboxGroupProps<T extends string | number = string> = {
  * `<fieldset>` legend does not name the group.
  *
  * The group holds the values of its checkboxes when it sets `value`,
- * `defaultValue`, `onValueChange`, or `name`. Then each checkbox with a
+ * `defaultValue`, `onValueChange`, or `name`, or takes the `name` of the
+ * enclosing Field. Then each checkbox with a
  * `value` and no `checked` follows the group. It is checked when the value of
  * the group holds its `value`. A toggle calls its `onChange`, and then adds the
  * `value` to the group or removes it. A value that comes back goes to the place
@@ -58,7 +59,7 @@ export type CheckboxGroupProps<T extends string | number = string> = {
  * `name`. It marks the field touched on a toggle and on a blur. An error of
  * that field makes each box invalid. An uncontrolled group goes back to
  * `defaultValue` on a native form reset, and `onValueChange` reports it. A
- * group with none of these props holds no value, and each checkbox keeps its
+ * group with none of these holds no value, and each checkbox keeps its
  * own state.
  *
  * @remarks It adds no roving-focus or arrow-key handling. Each checkbox stays

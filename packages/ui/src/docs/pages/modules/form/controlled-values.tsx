@@ -52,13 +52,13 @@ export default function ControlledValues() {
 			<Stack gap="lg">
 				<Fieldset aria-label="Profile" disabled={loading}>
 					<Stack gap="lg">
-						<Field autoComplete="name">
+						<Field name="name" autoComplete="name">
 							<Label>Name</Label>
-							<Input name="name" />
+							<Input />
 						</Field>
-						<Field autoComplete="email">
+						<Field name="email" autoComplete="email">
 							<Label>Email</Label>
-							<Input name="email" type="email" />
+							<Input type="email" />
 						</Field>
 					</Stack>
 				</Fieldset>

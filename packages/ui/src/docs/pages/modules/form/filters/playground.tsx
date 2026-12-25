@@ -16,13 +16,13 @@ export default function FiltersPlayground() {
 		<FormFilters aria-label="Filters" defaultValue={{ status: 'active' }}>
 			<FormFiltersBar>
 				<FormFiltersRow>
-					<Field>
+					<Field name="search">
 						<Label>Search</Label>
-						<Input name="search" placeholder="Search" />
+						<Input placeholder="Search" />
 					</Field>
-					<Field>
+					<Field name="status">
 						<Label>Status</Label>
-						<Select name="status" nullable placeholder="All statuses" displayValue={getLabel}>
+						<Select nullable placeholder="All statuses" displayValue={getLabel}>
 							{statuses.map((status) => (
 								<SelectOption key={status.value} value={status.value}>
 									<SelectLabel>{status.label}</SelectLabel>

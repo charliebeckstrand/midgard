@@ -131,8 +131,9 @@ function useMessageName(
 }
 
 /**
- * The view of a {@link Message}, with its `name` resolved. A `Field` renders it
- * for its default message, because that message takes no place of its own.
+ * The view of a {@link Message}, with its `name` resolved. It does not take the
+ * place of the default message of a `Field`. Thus the default message and the
+ * refusal text of a control render it.
  *
  * @internal
  */

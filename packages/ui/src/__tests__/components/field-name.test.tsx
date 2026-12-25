@@ -523,6 +523,28 @@ describe('Field name', () => {
 		expect(onSubmit).not.toHaveBeenCalled()
 	})
 
+	it('keeps the error of the field next to the refusal text of a TagInput', async () => {
+		const user = setupUser()
+
+		const { container } = renderUI(
+			<Form<{ tags: string[] }> defaultValues={{ tags: [] }} onSubmit={() => {}}>
+				<Field name="tags" required>
+					<TagInput validate={() => false} invalidMessage="Not a tag." />
+				</Field>
+			</Form>,
+		)
+
+		await submit(container)
+
+		const [error] = messages(container)
+
+		await user.type(screen.getByRole('textbox'), 'x{Enter}')
+
+		expect(messages(container)).toHaveLength(2)
+
+		expect(error).toBeInTheDocument()
+	})
+
 	it('compares the two fields of a PasswordConfirm', async () => {
 		const user = setupUser()
 

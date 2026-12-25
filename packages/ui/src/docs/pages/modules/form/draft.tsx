@@ -11,9 +11,9 @@ export default function Draft() {
 			<FormDraft name="docs:bio" />
 			<Stack gap="lg">
 				<Text tone="muted">Type a bio, then refresh the page.</Text>
-				<Field>
+				<Field name="bio">
 					<Label>Bio</Label>
-					<Textarea name="bio" rows={3} />
+					<Textarea rows={3} />
 				</Field>
 				<Flex gap="sm">
 					<FormSubmit>Save</FormSubmit>

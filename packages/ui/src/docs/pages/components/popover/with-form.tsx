@@ -30,9 +30,9 @@ export default function WithForm() {
 				<PopoverContent aria-label="Rename the file" initialFocus>
 					<form onSubmit={save}>
 						<Stack gap="md">
-							<Field>
+							<Field name="name" required>
 								<Label>Name</Label>
-								<Input name="name" defaultValue={name} required />
+								<Input defaultValue={name} />
 							</Field>
 							<Flex justify="end" gap="sm">
 								<PopoverClose>

@@ -39,17 +39,17 @@ export default function WithDatePicker() {
 		>
 			<FormFiltersBar>
 				<FormFiltersRow>
-					<Field>
+					<Field name="search">
 						<Label>Search</Label>
-						<Input name="search" placeholder="Search" />
+						<Input placeholder="Search" />
 					</Field>
-					<Field>
+					<Field name="dateRange">
 						<Label>Date range</Label>
-						<DatePicker name="dateRange" range />
+						<DatePicker range />
 					</Field>
-					<Field>
+					<Field name="category">
 						<Label>Category</Label>
-						<Select name="category" nullable placeholder="All categories" displayValue={getLabel}>
+						<Select nullable placeholder="All categories" displayValue={getLabel}>
 							{categories.map((category) => (
 								<SelectOption key={category.value} value={category.value}>
 									<SelectLabel>{category.label}</SelectLabel>

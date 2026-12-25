@@ -17,13 +17,13 @@ export default function FormErrorExample() {
 		>
 			<Stack gap="lg">
 				<FormError />
-				<Field autoComplete="email">
+				<Field name="email" autoComplete="email">
 					<Label>Email</Label>
-					<Input name="email" type="email" />
+					<Input type="email" />
 				</Field>
-				<Field autoComplete="current-password">
+				<Field name="password" autoComplete="current-password">
 					<Label>Password</Label>
-					<Input name="password" type="password" />
+					<Input type="password" />
 				</Field>
 				<FormSubmit>Sign in</FormSubmit>
 			</Stack>
