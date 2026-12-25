@@ -214,6 +214,8 @@ export type PdfViewerSearchInput = {
 	goToPage: (page: number) => void
 	/** Ends the scroll to the current page, before the reveal scrolls to a match on it. */
 	settlePage?: (node: Element) => void
+	/** Whether the pages stack in one scroll, so that the reader can scroll to the page of a match. */
+	continuous?: boolean
 }
 
 /** The state of the search, provided through {@link PdfViewerSearchContext}. @internal */
@@ -296,6 +298,7 @@ export function usePdfViewerSearch({
 	safePage,
 	goToPage,
 	settlePage,
+	continuous = false,
 }: PdfViewerSearchInput): PdfViewerSearchResult {
 	const offered = isSearchOffered(data, src, search)
 
@@ -394,15 +397,19 @@ export function usePdfViewerSearch({
 	const loaded = activePage !== undefined
 
 	useEffect(() => {
-		if (!navigate || !loaded || currentKey === null || targetPage === undefined) return
+		if (!loaded || currentKey === null || targetPage === undefined) return
 
 		if (navigatedRef.current === currentKey) return
 
 		navigatedRef.current = currentKey
 
 		// In a continuous scroll, the reveal has scrolled to a match on a page near the view already.
-		if (targetPage !== safePage && revealedRef.current !== currentKey) goToPage(targetPage)
-	}, [navigate, loaded, currentKey, targetPage, safePage, goToPage])
+		if (targetPage === safePage || revealedRef.current === currentKey) return
+
+		if (navigate) goToPage(targetPage)
+		// The reader can scroll to the page of the match later, and the reveal must not scroll then.
+		else if (continuous) revealedRef.current = currentKey
+	}, [navigate, continuous, loaded, currentKey, targetPage, safePage, goToPage])
 
 	const readReducedMotion = usePrefersReducedMotionReader()
 
@@ -415,11 +422,11 @@ export function usePdfViewerSearch({
 			// No box of the current match on this page yet: keep the latch for the page that has it.
 			if (!node || node.getClientRects().length === 0) return
 
-			revealedRef.current = currentKey
-
-			// A continuous scroll also draws the pages near the current one. A search that does not
-			// navigate must not scroll to them, and not when the reader scrolls there later.
+			// A continuous scroll also draws the pages near the current one, and a search that does not
+			// navigate must not scroll to them.
 			if (!navigate && targetPage !== safePage) return
+
+			revealedRef.current = currentKey
 
 			settlePage?.(node)
 

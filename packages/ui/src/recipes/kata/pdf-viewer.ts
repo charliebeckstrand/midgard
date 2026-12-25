@@ -452,14 +452,19 @@ export const k = defineKata({
 				/**
 				 * The column of pages of a continuous scroll. The viewer keeps the place of the reader
 				 * itself, because Safari has no scroll anchoring, so the browser must not also do it.
+				 *
+				 * `waiting` is server markup that must scroll to a later page first.
 				 */
-				column: [
-					flex.col,
-					'items-center-safe',
-					'w-full shrink-0',
-					'gap-4 *:scroll-mt-4',
-					'[overflow-anchor:none]',
-				],
+				column: {
+					base: [
+						flex.col,
+						'items-center-safe',
+						'w-full shrink-0',
+						'gap-4 *:scroll-mt-4',
+						'[overflow-anchor:none]',
+					],
+					waiting: { true: 'invisible', false: '' },
+				},
 				page: {
 					base: [centered, 'shadow-lg', 'bg-white'],
 					slots: {

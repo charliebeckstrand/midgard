@@ -321,54 +321,74 @@ describe('PdfViewer continuous scroll', () => {
 	})
 
 	describe('over server markup', () => {
-		/** Paints the server markup, and gives a reader of the top of page 4 and the hydration. */
-		function renderServer() {
-			const element = <Viewer defaultPage={4} />
+		/** Paints the server markup of a viewer, and gives its scroll box and the hydration. */
+		function renderServer(props: Partial<PdfViewerProps>) {
+			const element = <Viewer {...props} />
 
 			const container = attach(serverMarkup(element))
 
 			const viewport = present(bySlot(container, 'pdf-viewer-viewport'), 'the viewport')
 
-			const top = () =>
-				present(viewport.querySelector('[data-index="3"]'), 'page 4').getBoundingClientRect().top -
-				viewport.getBoundingClientRect().top
+			const box = (page: number) =>
+				present(viewport.querySelector(`[data-index="${page - 1}"]`), `page ${page}`)
 
-			return { viewport, top, hydrate: () => hydrate(container, element) }
+			return { viewport, box, hydrate: () => hydrate(container, element) }
 		}
 
-		it('keeps a later page where the server markup painted it', async () => {
-			const { viewport, top, hydrate } = renderServer()
+		it('shows no page until the hydration has scrolled to a later page', async () => {
+			const { viewport, box, hydrate } = renderServer({ defaultPage: 4 })
 
-			const painted = top()
-
-			expect(painted).toBeLessThan(40)
+			expect(box(1)).not.toBeVisible()
 
 			const { consoleError } = hydrate()
 
-			await frames()
-
 			expect(consoleError).not.toHaveBeenCalled()
 
-			expect(top()).toBeNear(painted, 1)
+			expect(box(4)).toBeVisible()
 
-			// The pages before it are there, for the reader to scroll back to.
-			expect(viewport.scrollTop).toBeGreaterThan(viewport.clientHeight * 2.9)
+			const top = box(4).getBoundingClientRect().top - viewport.getBoundingClientRect().top
+
+			expect(top).toBeLessThan(40)
+
+			expect(top).toBeGreaterThanOrEqual(0)
+
+			// The pages near the view draw, on each side.
+			await waitFor(() => {
+				for (const page of [3, 4, 5]) {
+					expect(bySlot(box(page), 'pdf-viewer-page-frame')).not.toBeNull()
+				}
+			})
+		})
+
+		it('scrolls to a region low on a later page that is taller than the view', async () => {
+			const { viewport, hydrate } = renderServer({
+				defaultPage: 4,
+				defaultZoom: 2,
+				highlights: [{ id: 'low', page: 4, rect: lowBox, label: 'Low' }],
+				defaultActiveHighlightId: 'low',
+			})
+
+			hydrate()
+
+			await waitFor(() => expectInView(viewport, '[data-pdf-highlight-id="low"]'))
 		})
 
 		it('keeps the place that the reader scrolled to before the hydration', async () => {
-			const { viewport, top, hydrate } = renderServer()
+			const { viewport, box, hydrate } = renderServer({})
+
+			expect(box(1)).toBeVisible()
 
 			viewport.scrollTop = viewport.clientHeight * 1.2
 
-			const scrolled = top()
+			const offset = viewport.scrollTop
 
 			hydrate()
 
 			await frames()
 
-			expect(top()).toBeNear(scrolled, 1)
+			expect(viewport.scrollTop).toBe(offset)
 
-			expect(current()).toBe('5')
+			expect(current()).toBe('2')
 		})
 	})
 
@@ -404,11 +424,13 @@ describe('PdfViewer continuous scroll', () => {
 		// The match is in view later, because the reader scrolls there.
 		await user.keyboard('{Enter}')
 
-		for (const part of [4.8, 5.2, 5.6]) {
-			viewport.scrollTop = viewport.clientHeight * part
+		viewport.scrollTop = viewport.clientHeight * 5.7
 
-			await waitFor(() => expect(current()).toBe(String(Math.round(part + 1))))
-		}
+		await waitFor(() => expect(current()).toBe('7'))
+
+		await waitFor(() =>
+			expect(viewport.querySelector('[data-index="6"] [data-current]')).not.toBeNull(),
+		)
 
 		expect(scrollTo).not.toHaveBeenCalled()
 	})

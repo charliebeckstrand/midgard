@@ -112,8 +112,8 @@ function restorePlace(viewport: HTMLElement, { page, middle }: ReadingPlace) {
  * then puts the same place of the document back on screen, before the paint. The browser has scroll
  * anchoring for this, but Safari does not have it, so the column turns it off.
  *
- * Server markup cannot scroll. The column thus leaves out the pages before the current one until the
- * hydration, and then the same observer keeps the current page where the server markup painted it.
+ * Server markup cannot scroll, so {@link PdfViewerColumn} hides a column that opens at a later page
+ * until the hydration has scrolled it.
  * @internal
  */
 export function usePdfViewerScroll({
@@ -157,6 +157,17 @@ export function usePdfViewerScroll({
 		return true
 	}, [viewportRef, moveTo])
 
+	/** Takes the place of the reader from the scroll, and makes its page the current page. */
+	const readScroll = useStableEvent((viewport: HTMLElement) => {
+		seenRef.current = readScroller(viewport)
+
+		const place = readPlace(viewport, total)
+
+		placeRef.current = place
+
+		if (place.page !== safePage) turnToPage(place.page)
+	})
+
 	// The page can change with no scroll: from the controls, from the consumer, and with a document
 	// that opens at a later page. A page that the scroll made current is there already.
 	const settlePage = useStableEvent((node: Element | null) => {
@@ -177,8 +188,9 @@ export function usePdfViewerScroll({
 
 		settledRef.current = { column, page: safePage }
 
-		// The reader can scroll server markup before the hydration, and their place holds.
-		if (opened && !hydrated && viewport.scrollTop > 0) {
+		// The reader can scroll server markup before the hydration, and their place holds. The markup of
+		// a later page is not visible yet, so there is no place in it.
+		if (opened && !hydrated && safePage === 1 && viewport.scrollTop > 0) {
 			readScroll(viewport)
 
 			return
@@ -190,17 +202,6 @@ export function usePdfViewerScroll({
 	})
 
 	useLayoutEffect(() => settlePage(viewportRef.current))
-
-	/** Takes the place of the reader from the scroll, and makes its page the current page. */
-	function readScroll(viewport: HTMLElement) {
-		seenRef.current = readScroller(viewport)
-
-		const place = readPlace(viewport, total)
-
-		placeRef.current = place
-
-		if (place.page !== safePage) turnToPage(place.page)
-	}
 
 	const handleScroll = useStableEvent(() => {
 		const viewport = viewportRef.current

@@ -33,8 +33,8 @@ const FILL = { width: '100%', height: '100%' }
  * scroll moves nothing, and a long document costs one empty box for each page out of view. Only
  * the pages in or near the view, and the current page, mount their image and their layers.
  *
- * Server markup cannot scroll to a later page, so it starts at the current page. The render after the
- * hydration adds the pages before it, and {@link usePdfViewerScroll} keeps the current page in place.
+ * Server markup cannot scroll to a later page. The column is thus invisible until the hydration has
+ * scrolled it there, so the reader does not see the first page go by.
  * @internal
  */
 export function PdfViewerColumn({ data, src, failure }: PdfViewerColumnProps) {
@@ -51,10 +51,12 @@ export function PdfViewerColumn({ data, src, failure }: PdfViewerColumnProps) {
 	const hydrated = useHydrated()
 
 	return (
-		<div ref={composedRef} data-slot="pdf-viewer-column" className={k().viewport.column}>
+		<div
+			ref={composedRef}
+			data-slot="pdf-viewer-column"
+			className={k({ waiting: !hydrated && safePage > 1 }).viewport.column}
+		>
 			{pages.map((page, index) => {
-				if (!hydrated && index < safePage - 1) return null
-
 				const current = index === safePage - 1
 
 				return (
