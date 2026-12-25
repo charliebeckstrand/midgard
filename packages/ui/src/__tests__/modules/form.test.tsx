@@ -2838,6 +2838,43 @@ describe('Form around a form in a portal', () => {
 })
 
 describe('Form rules', () => {
+	it('keeps its actions when validateOn changes, and writes by the new mode', () => {
+		const seen = new Set<unknown>()
+
+		function Write() {
+			const actions = useFormActions()
+
+			seen.add(actions)
+
+			return (
+				<button type="button" onClick={() => actions?.setValue('name', 'a')}>
+					Write
+				</button>
+			)
+		}
+
+		const view = (validateOn: 'submit' | 'change') => (
+			<Form defaultValues={{ name: '' }} validate={{ name: () => 'No.' }} validateOn={validateOn}>
+				<Write />
+				<Message name="name" />
+			</Form>
+		)
+
+		const { rerender } = renderUI(view('submit'))
+
+		fireEvent.click(screen.getByRole('button'))
+
+		expect(screen.queryByText('No.')).toBeNull()
+
+		rerender(view('change'))
+
+		fireEvent.click(screen.getByRole('button'))
+
+		expect(screen.getByText('No.')).toBeInTheDocument()
+
+		expect(seen.size).toBe(1)
+	})
+
 	it('checks a write from a layout effect with the rules of its commit', () => {
 		function Write({ value }: { value: string }) {
 			const actions = useFormActions()

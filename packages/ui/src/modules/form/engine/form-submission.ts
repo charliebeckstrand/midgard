@@ -149,9 +149,11 @@ type HelperIssues = {
 export function readSubmitResult(raw: unknown, helpers: HelperIssues) {
 	const result = isRecord(raw) ? raw : {}
 
-	const fieldErrors = isRecord(result.fieldErrors)
-		? (result.fieldErrors as HelperIssues['fieldErrors'])
-		: undefined
+	// A list is no map of fields, but its issues must still fail the attempt.
+	const fieldErrors =
+		typeof result.fieldErrors === 'object' && result.fieldErrors !== null
+			? (result.fieldErrors as HelperIssues['fieldErrors'])
+			: undefined
 
 	const formError =
 		typeof result.formError === 'string' && result.formError !== '' ? result.formError : null

@@ -146,6 +146,10 @@ describe('readSubmitResult', () => {
 		})
 	})
 
+	it('fails for a list in place of the field issues', () => {
+		expect(readSubmitResult({ fieldErrors: ['Taken.'] }, none)).toMatchObject({ failed: true })
+	})
+
 	it('counts neither a failure nor a save for a result that did not save', () => {
 		expect(readSubmitResult({ saved: false }, none)).toMatchObject({ failed: false, saved: false })
 	})
