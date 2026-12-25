@@ -968,6 +968,27 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 */
 	grandTotalRow?: boolean
 
+	/**
+	 * The ids of the columns that a row shows on a phone, below the `sm`
+	 * breakpoint. The first id is the title of the row, or the next one while the
+	 * reader hides that column. The other columns follow on
+	 * the line below it, in the order of the grid. The controls of the row stay
+	 * beside the title. The header row is hidden, so a sort menu takes its place
+	 * in the toolbar, and a filter menu when a column filters. Name each column that a
+	 * person needs to choose a row, and leave the rest to the page that the row
+	 * opens.
+	 *
+	 * A row shows no column titles there, so name columns whose values are clear
+	 * without one. The select-all checkbox is in the header row, so it is hidden
+	 * too.
+	 *
+	 * It has no effect while the rows are in groups, or on a grid with
+	 * {@link GridDataProps.expandable}, {@link GridDataProps.editable}, or
+	 * {@link GridDataProps.grandTotalRow}.
+	 * @defaultValue The table scrolls sideways at each width.
+	 */
+	phoneColumns?: readonly (string | number)[]
+
 	/** The row selection, controlled or uncontrolled, and the action bar while rows are selected ({@link GridSelectionOptions}). */
 	selection?: GridSelectionOptions<T>
 

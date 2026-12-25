@@ -95,6 +95,7 @@ type GridValues = {
 	sortBy: { column: string }
 	sortByPriority: { column: string; priority: number }
 	unpinColumn: { column: string }
+	filter: Record<never, never>
 	filterNamed: { column: string }
 	filterActive: { column: string }
 	editFilters: Record<never, never>
@@ -611,6 +612,12 @@ export const gridMessages: MessageSet<GridValues> = defineMessages<GridValues>({
 		id: 'ui.grid.unpinColumn',
 		defaultMessage: 'Unpin {column}',
 		description: 'The name of the button in the header of a pinned column that unpins it.',
+	},
+	filter: {
+		id: 'ui.grid.filter',
+		defaultMessage: 'Filter',
+		description:
+			'The name of the button that opens the list of the columns that filter, in the phone layout of a grid.',
 	},
 	filterNamed: {
 		id: 'ui.grid.filterNamed',

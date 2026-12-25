@@ -248,6 +248,8 @@ export function resolveTableProps(args: {
 	/** Formats the default name of an unnamed grid. */
 	intl: IntlShape
 	tableProps: TableElementProps | undefined
+	/** Whether the table has a phone layout (see {@link GridDataProps.phoneColumns}). */
+	phone: boolean
 	/** Cursor props (tab stop, `aria-activedescendant`, key/focus handlers) under `navigable`. */
 	navTableProps: GridNavTableProps | undefined
 	loading: boolean
@@ -270,7 +272,9 @@ export function resolveTableProps(args: {
 	/** Whether the automatic layout holds least widths (see `resolveResizeLayout`). */
 	held?: boolean
 }): TableElementProps {
-	const role = args.tableProps?.role ?? tableRole(args)
+	// The phone layout changes the display of the table, and a browser can then
+	// drop the role that the element has, so the table states it.
+	const role = args.tableProps?.role ?? tableRole(args) ?? (args.phone ? 'table' : undefined)
 
 	return {
 		...args.tableProps,
@@ -287,6 +291,7 @@ export function resolveTableProps(args: {
 		// The body marks the stripe of each row (see `itemStripe`), so the
 		// `striped` table shades a row by its mark, not by its place in the `<tbody>`.
 		'data-stripe-marks': '',
+		...(args.phone ? { 'data-grid-phone': '' } : {}),
 		...(role ? { role } : {}),
 		...(role === 'grid' || role === 'treegrid' ? compositeProps(args) : {}),
 		// Withheld over a loading/error/empty placeholder (a single spanning cell),

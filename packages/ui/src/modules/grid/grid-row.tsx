@@ -8,10 +8,11 @@ import { dataAttr } from '../../core/data-attr'
 import * as m from '../../primitives/motion/motion-elements'
 import { k } from '../../recipes/kata/grid'
 import { noop } from '../../utilities/noop'
-import { GridReorderKitContext, useGridUnselectable } from './context'
+import { GridReorderKitContext, useGridPhone, useGridUnselectable } from './context'
 import type { GridDetailExpansion } from './engine/grid-group/resolve'
 import { detailOpen } from './engine/grid-items/items'
 import { isNewRowAddColumn } from './engine/grid-new-row-column'
+import { phoneCellClass, phoneOwnClass } from './engine/grid-phone'
 import { pinnedCellProps } from './engine/grid-pin/styles'
 import type { GridCellClick, GridRowClick } from './engine/grid-row/cell'
 import { cellMarkerAt, cellPropsAt, cellRowIndex } from './engine/grid-row/cell'
@@ -333,6 +334,8 @@ export function GridRowImpl<T>({
 
 	const takesSelection = selectable && !unselectable.has(rowKey)
 
+	const phone = useGridPhone()
+
 	// One element, chosen per row. Only a motion row gets the motion props: React
 	// rejects an unknown camelCase prop on a DOM element, even an undefined one.
 	const Row = (animate ? MotionTableRow : TableRow) as typeof MotionTableRow
@@ -377,7 +380,11 @@ export function GridRowImpl<T>({
 			// A clickable row carries the pointer cursor (see `k.row.clickable`); its
 			// hover wash is the shared `<Table hover>` variant
 			// that `GridData` enables for any row- or cell-level click handler.
+			// The phone layout changes the display of the row, and a browser can then
+			// drop the role that the element has.
+			role={phone ? 'row' : undefined}
 			className={cn(
+				phone && k.phone.row,
 				loading && k.row.loading,
 				rowClickableClass({ onRowClick, onCellClick, onRowDoubleClick, onCellDoubleClick }),
 				sortable && k.row.reorder.dragging,
@@ -400,9 +407,16 @@ export function GridRowImpl<T>({
 					return (
 						<TableCell
 							key={col.id}
+							role={phone ? 'cell' : undefined}
 							{...cursorProps}
 							aria-colindex={ariaColIndex}
-							className={cn(specialClass, pinned.className, cursorProps?.className)}
+							className={cn(
+								specialClass,
+								phoneOwnClass(col, phone),
+								pinned.className,
+								cursorProps?.className,
+								phoneCellClass(col, phone, pinned.pin !== undefined),
+							)}
 							style={{ ...cursorProps?.style, ...pinned.style }}
 							data-grid-pin={pinned.pin}
 						>

@@ -162,6 +162,7 @@ export function useGridEditCursor<T>({
 	scrollRowIntoViewRef,
 	scrollContainerRef,
 	tableRef,
+	phone,
 	refs,
 	editSource,
 }: GridCursorInput<T>): GridCursor<T> {
@@ -247,6 +248,7 @@ export function useGridEditCursor<T>({
 		scrollRowIntoViewRef,
 		scrollContainerRef,
 		tableRef,
+		phone,
 		refs,
 		newRowRef,
 		editsAt,
