@@ -603,6 +603,9 @@ export function useChartKeyboard(
 	// and the effects read and write it.
 	const written = useRef<Vec | null>(null)
 
+	// Whether the last key pressed ended a range. Its repeats then stay with the chart.
+	const ended = useRef(false)
+
 	const active = enabled && targets !== undefined && hasFocusTargets(targets)
 
 	// Release what the cursor held once navigation switches off (the rules or
@@ -720,11 +723,11 @@ export function useChartKeyboard(
 
 	// Enter and Space activate the point under the cursor, as a click does. With
 	// no callback to fire, the press stays with the browser, so Space scrolls.
-	// The repeats of a held key do nothing, so the key that ends a range picks no point.
+	// The repeats of a held key fire nothing, and the key that ended a range does not scroll.
 	const activate = (event: KeyboardEvent<HTMLElement>) => {
 		const repeats = isHeldActivation(event)
 
-		if (!onActivate && !(range && repeats)) return
+		if (!onActivate && !(repeats && ended.current)) return
 
 		event.preventDefault()
 
@@ -734,11 +737,15 @@ export function useChartKeyboard(
 	// Enter and Space finish a range that runs. The first Escape drops it, and the
 	// cursor stays. Returns whether the key ended a range.
 	const endsRange = (event: KeyboardEvent<HTMLElement>): boolean => {
+		if (!event.repeat) ended.current = false
+
 		const finishes = isActivationKey(event.key)
 
 		if (!range?.running() || !(finishes || event.key === 'Escape')) return false
 
 		event.preventDefault()
+
+		ended.current = finishes
 
 		if (finishes) range.end(KEY_PRESS)
 		else range.drop()

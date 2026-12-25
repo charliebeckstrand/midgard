@@ -271,19 +271,26 @@ describe('chart range select with a pointer', () => {
 		expect(onRange).toHaveBeenCalledTimes(1)
 	})
 
-	it('keeps a drag of the mouse when a palm lands on the plot', () => {
-		const { hit, at, drag, lift, onRange } = setup()
+	it.each(['hover', 'click'] as const)(
+		'ignores the tap of a palm during a drag, with a tooltip on %s',
+		(trigger) => {
+			const { hit, at, drag, lift, onRange, onClick } = setup({ tooltip: { trigger } })
 
-		drag(1, [2])
+			drag(1, [2])
 
-		fireEvent.pointerDown(hit, { ...at(4, 'touch'), pointerId: 2 })
+			fireEvent.pointerDown(hit, { ...at(4, 'touch'), pointerId: 2 })
 
-		fireEvent.pointerMove(hit, at(3))
+			fireEvent.pointerUp(hit, { ...at(4, 'touch'), pointerId: 2 })
 
-		lift(3)
+			fireEvent.pointerMove(hit, at(3))
 
-		expect(onRange).toHaveBeenCalledExactlyOnceWith(['Feb', 'Mar', 'Apr'], mouse)
-	})
+			lift(3)
+
+			expect(onRange).toHaveBeenCalledExactlyOnceWith(['Feb', 'Mar', 'Apr'], mouse)
+
+			expect(onClick).not.toHaveBeenCalled()
+		},
+	)
 
 	it('picks with a pen on a horizontal chart after a drag of the mouse', () => {
 		const { drag, lift, onRange, onClick } = setup({ orientation: 'horizontal' })
@@ -464,6 +471,51 @@ describe('chart range select with the keyboard', () => {
 		expect(onRange).toHaveBeenCalledTimes(1)
 
 		expect(onClick).not.toHaveBeenCalled()
+	})
+
+	it('scrolls with a held Space, except with the one that ended a range', () => {
+		const { plot, press } = setup({ onCategoryClick: undefined })
+
+		const repeat = () => fireEvent.keyDown(plot, { key: ' ', repeat: true })
+
+		press('ArrowRight')
+
+		// `fireEvent` returns `false` for a canceled key.
+		expect([press(' '), repeat()]).toEqual([true, true])
+
+		press('ArrowRight', true)
+
+		expect([press(' '), repeat()]).toEqual([false, false])
+	})
+
+	it('drops the range when the chart narrows to a sparkline', () => {
+		const chart = (width: number) => (
+			<LineChart
+				aria-label="Signups"
+				data={MONTHS}
+				series={SERIES}
+				width={width}
+				onCategoryRangeSelect={() => {}}
+			/>
+		)
+
+		const { container, rerender } = renderUI(chart(400))
+
+		const plot = getSlot(container, 'chart-plot')
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight', shiftKey: true })
+
+		expect(bySlot(container, 'chart-range')).toBeInTheDocument()
+
+		rerender(chart(100))
+
+		expect(getSlot(container, 'chart')).toHaveAttribute('data-tier', 'spark')
+
+		rerender(chart(400))
+
+		expect(bySlot(container, 'chart-range')).not.toBeInTheDocument()
 	})
 
 	it('does not bring a range back with the rows that it started on', () => {
