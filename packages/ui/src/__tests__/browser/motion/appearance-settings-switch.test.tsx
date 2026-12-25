@@ -10,7 +10,8 @@ import { budget } from '../helpers/wall-clock'
  * mock `motion/react`, and the mock moves nothing.
  */
 describe('AppearanceSettings tab switch (real Motion)', () => {
-	it('slides the panels side by side by default', async () => {
+	/** Opens the dialog, and gives its parts once the first panel shows. */
+	async function openSettings() {
 		renderUI(
 			<AppearanceProvider>
 				<AppearanceSettings />
@@ -26,6 +27,12 @@ describe('AppearanceSettings tab switch (real Motion)', () => {
 		const panels = () => [...box.querySelectorAll<HTMLElement>('[data-slot="tab-content"]')]
 
 		await waitFor(() => expect(panels()).toHaveLength(1))
+
+		return { tab, box, panels }
+	}
+
+	it('slides the panels side by side by default', async () => {
+		const { tab, box, panels } = await openSettings()
 
 		const outgoing = panels()[0]
 
@@ -46,5 +53,64 @@ describe('AppearanceSettings tab switch (real Motion)', () => {
 		)
 
 		expect(Math.min(...offsets)).toBeLessThan(-1)
+	})
+
+	it('clips the panels at the edges of the dialog, and keeps the fields at its inset', async () => {
+		const { box, panels } = await openSettings()
+
+		const dialog = getSlot(document, 'dialog')
+
+		const edges = box.getBoundingClientRect()
+
+		const body = getSlot(document, 'dialog-body').getBoundingClientRect()
+
+		const inner = {
+			left: dialog.getBoundingClientRect().left + dialog.clientLeft,
+			right: dialog.getBoundingClientRect().left + dialog.clientLeft + dialog.clientWidth,
+		}
+
+		for (const clip of [edges, body]) {
+			expect(clip.left).toBeCloseTo(inner.left, 1)
+
+			expect(clip.right).toBeCloseTo(inner.right, 1)
+		}
+
+		const field = getSlot(panels()[0] as HTMLElement, 'field').getBoundingClientRect()
+
+		const title = getSlot(document, 'dialog-title').getBoundingClientRect()
+
+		expect(field.left).toBeCloseTo(title.left, 1)
+
+		// The clip keeps clear of the borders of the first field and the last field.
+		expect(field.top - edges.top).toBeCloseTo(4, 1)
+	})
+
+	it('brings the incoming panel to its rest and never past it', async () => {
+		const { tab, box, panels } = await openSettings()
+
+		const outgoing = panels()[0]
+
+		// The offset of the incoming panel, which comes from the trailing side.
+		const offsets: number[] = []
+
+		tab.click()
+
+		await sampleUntil(
+			() => {
+				const incoming = panels().find((panel) => panel !== outgoing)
+
+				if (incoming)
+					offsets.push(incoming.getBoundingClientRect().left - box.getBoundingClientRect().left)
+
+				return outgoing?.isConnected
+			},
+			(connected) => !connected,
+			{ deadline: budget(5000) },
+		)
+
+		expect(Math.max(...offsets)).toBeGreaterThan(1)
+
+		// The spring of the mark goes past its rest by more than the border of a field.
+		expect(Math.min(...offsets)).toBeGreaterThan(-0.1)
 	})
 })
