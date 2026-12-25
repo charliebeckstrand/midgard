@@ -44,7 +44,6 @@ const actionLabels: Record<string, string> = {
 	reactivated: 'Reactivated by an admin',
 	promoted: 'Made an admin by the operator',
 	demoted: 'Removed from the admins by the operator',
-	second_factors_reset: 'Second factors removed by the operator',
 }
 
 /**
@@ -53,7 +52,7 @@ const actionLabels: Record<string, string> = {
  *
  * @internal
  */
-function describe({ action, detail }: Activity): string {
+function describe({ action, actor_id, detail }: Activity): string {
 	const name = detail ? (providerNames[detail] ?? detail) : ''
 
 	switch (action) {
@@ -63,6 +62,11 @@ function describe({ action, detail }: Activity): string {
 			return `Connected a ${name} account`
 		case 'account_disconnected':
 			return `Disconnected a ${name} account`
+		case 'second_factors_reset':
+			// The operator has no account, so only a user is an actor.
+			return actor_id
+				? 'Removed the other ways to sign in'
+				: 'Second factors removed by the operator'
 		default:
 			return actionLabels[action] ?? action
 	}

@@ -61,6 +61,21 @@ describe('ActivityTable', () => {
 		expect(screen.getByRole('cell', { name: label })).toBeInTheDocument()
 	})
 
+	it.each([
+		['user-1', 'Removed the other ways to sign in'],
+		[null, 'Second factors removed by the operator'],
+	])('names who removed the second factors, for the actor %s', (actor_id, label) => {
+		const [event] = makeActivity(1)
+
+		render(
+			<ActivityTable
+				activity={[{ ...event, action: 'second_factors_reset', actor_id } as Activity]}
+			/>,
+		)
+
+		expect(screen.getByRole('cell', { name: label })).toBeInTheDocument()
+	})
+
 	it('shows the time in the format of the page, with no format from the app', () => {
 		const [event] = makeActivity(1)
 

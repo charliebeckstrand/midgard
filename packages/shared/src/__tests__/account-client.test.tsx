@@ -328,7 +328,9 @@ describe('AccountClient', () => {
 
 		await editDetails({ email: 'new@example.com' })
 
-		await screen.findByText('Enter the 6-digit code we sent to new@example.com.')
+		expect(await screen.findByRole('dialog', { name: 'Check your email' })).toHaveTextContent(
+			'Enter the 6-digit code we sent to new@example.com.',
+		)
 
 		type(CODE, '123 456')
 
@@ -366,9 +368,12 @@ describe('AccountClient', () => {
 		expect(screen.getByLabelText('Email')).toHaveValue('new@example.com')
 	})
 
-	it.each(['email_recently_sent', 'too_many_emails'])(
+	it.each([
+		['email_recently_sent', 0],
+		['too_many_emails', 1],
+	])(
 		'asks for the code again in a dialog that closed, when the gateway answers %s',
-		async (code) => {
+		async (code, notices) => {
 			const answers = [new Response(null, { status: 204 })]
 
 			stubGateway({
@@ -393,6 +398,9 @@ describe('AccountClient', () => {
 			press('Save')
 
 			expect(await screen.findByLabelText(CODE)).toBeInTheDocument()
+
+			// After the daily limit, the last code can be too old, so the step says why no new one came.
+			expect(screen.queryAllByText('Not now.')).toHaveLength(notices)
 
 			press('Back')
 
