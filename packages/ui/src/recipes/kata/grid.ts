@@ -377,6 +377,15 @@ export const k = {
 			...border.color.subtle,
 			'bg-[image:linear-gradient(var(--row-wash),var(--row-wash))] sm:bg-none',
 		],
+		// The ink of a value: muted, then the ink of a cell from `sm`. The two classes
+		// that read it go before the `className` of the column, so its ink wins.
+		ink: [
+			'[--phone-ink:var(--color-zinc-600)] sm:[--phone-ink:var(--color-zinc-950)]',
+			'dark:[--phone-ink:var(--color-zinc-400)] dark:sm:[--phone-ink:var(--color-white)]',
+			...mode('text-(color:--phone-ink)', 'dark:text-(color:--phone-ink)'),
+		],
+		// The type and the display take no specificity (`:where`), so the `className`
+		// of a column wins over them at each width.
 		cell: {
 			// The wash is on the row (see `row`), and the width rules of the columns do
 			// not apply (see `fit.scope`).
@@ -385,21 +394,24 @@ export const k = {
 				'[--grid-unfit:none] sm:[--grid-unfit:inherit]',
 				'[--grid-held:none] sm:[--grid-held:inherit]',
 			],
-			title: ['order-1 min-w-0 flex-1', 'font-medium sm:[font-weight:inherit]'],
+			title: [
+				'order-1 min-w-0 flex-1',
+				'[:where(&)]:font-medium sm:[:where(&)]:[font-weight:inherit]',
+			],
 			// The values wrap. Each value moves up by the padding of the two cells, less
 			// 4px, so that 4px stays between two lines.
 			value: [
-				'order-3 min-w-0 max-w-full self-center sm:max-w-none',
+				'order-3 min-w-0 self-center',
+				'[:where(&)]:max-w-full sm:[:where(&)]:max-w-none',
 				'-mt-[calc(var(--grid-row-padding)-var(--spacing))]',
-				size.sm,
-				'sm:[font-size:inherit] sm:[line-height:inherit]',
-				...mode('text-zinc-600 sm:text-zinc-950', 'dark:text-zinc-400 dark:sm:text-white'),
+				'[:where(&)]:text-sm',
+				'sm:[:where(&)]:[font-size:inherit] sm:[:where(&)]:[line-height:inherit]',
 			],
 			start: 'order-0 w-auto sm:w-px',
 			// A control is higher than the title. The negative margin lets it reach
 			// into the line of the values, so it does not add space above them.
 			end: 'order-1 w-auto -mb-(--grid-row-padding) sm:w-px',
-			hidden: 'hidden sm:table-cell',
+			hidden: '[:where(&)]:hidden sm:[:where(&)]:table-cell',
 			// A cell of a loading row has no content to give it a width, so the values
 			// share their line.
 			loading: 'flex-1',
@@ -418,7 +430,7 @@ export const k = {
 			row: [flex.row, 'items-center', dan.gap.scale.sm, 'sm:contents'],
 			lead: 'min-w-0 flex-1 sm:contents',
 			menu: [flex.row, 'shrink-0 items-center', dan.gap.scale.sm, 'sm:hidden'],
-			// A toolbar that holds only the menus.
+			// A toolbar, or its top row, that holds only the menus.
 			only: 'sm:hidden',
 		},
 	},

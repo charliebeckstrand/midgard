@@ -968,7 +968,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 
 	/**
 	 * The ids of the columns that a row shows on a phone, below the `sm`
-	 * breakpoint. The first id is the title of the row. The other columns follow on
+	 * breakpoint. The first id is the title of the row, or the next one while the
+	 * reader hides that column. The other columns follow on
 	 * the line below it, in the order of the grid. The controls of the row stay
 	 * beside the title. The header row is hidden, so a sort menu takes its place
 	 * in the toolbar, and a filter menu when a column filters. Name each column that a

@@ -16,8 +16,14 @@ describe('Grid phoneColumns on a wide screen (real browser)', () => {
 
 	const columns: GridColumn<Row>[] = [
 		{ id: 'pick', selectable: true },
-		{ id: 'name', title: 'Name', width: 200, cell: (row) => row.name },
-		{ id: 'city', title: 'City', cell: (row) => row.city },
+		{ id: 'name', title: 'Name', className: 'font-bold', width: 200, cell: (row) => row.name },
+		{
+			id: 'city',
+			title: 'City',
+			cell: (row) => row.city,
+			// A style of the column wins over the style that the phone layout gives.
+			className: 'text-xs text-red-600',
+		},
 		{ id: 'hidden', title: 'Hidden', cell: (row) => row.id },
 		{ id: 'do', actions: () => <button type="button">Do</button> },
 	]

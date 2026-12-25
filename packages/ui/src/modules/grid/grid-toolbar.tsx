@@ -285,6 +285,8 @@ type GridToolbarRowProps = Omit<
 > & {
 	/** What the menus of the phone layout read, or `null` with no menus. */
 	menu: GridPhoneMenuProps | null
+	/** Whether the row holds only the menus, so it leaves with them. */
+	menuOnly: boolean
 	/** Moves the focus out of a control of the row before the control unmounts. */
 	releaseFocus: () => void
 }
@@ -293,6 +295,7 @@ type GridToolbarRowProps = Omit<
 function GridToolbarRow({
 	filter,
 	menu,
+	menuOnly,
 	content,
 	columnFilters,
 	releaseFocus,
@@ -301,7 +304,7 @@ function GridToolbarRow({
 	const showContent = hasContent(content)
 
 	return (
-		<div className={cn(k.toolbar.bar)}>
+		<div className={cn(k.toolbar.bar, menuOnly && k.phone.toolbar.only)}>
 			{/* The menus of the phone layout share a line with the content of the
 			    consumer, else with the search. */}
 			<GridPhoneLine menu={showContent ? null : menu}>
@@ -405,6 +408,7 @@ export function GridToolbar({
 				<GridToolbarRow
 					{...row}
 					menu={menu}
+					menuOnly={!showRow}
 					releaseFocus={() => {
 						if (toolbarRef.current) focusFromInput(toolbarFocusFallback(toolbarRef.current))
 					}}

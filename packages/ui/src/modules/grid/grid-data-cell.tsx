@@ -7,7 +7,7 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { k } from '../../recipes/kata/grid'
 import { GridReorderContext, useGridPhone } from './context'
-import { phoneCellClass } from './engine/grid-phone'
+import { phoneCellClass, phoneInkClass } from './engine/grid-phone'
 import { isFrozen } from './engine/grid-pin/overrides'
 import { pinnedCellProps } from './engine/grid-pin/styles'
 import { columnShiftStyle } from './engine/grid-reorder-compute'
@@ -68,7 +68,7 @@ function GridDataCellImpl<T>({
 				id={col.id}
 				columnIndex={columnIndex}
 				ariaColIndex={ariaColIndex}
-				className={cn(fit.className, col.className)}
+				className={cn(fit.className, phoneInkClass(col, phone), col.className)}
 				phoneClass={phoneCellClass(col, phone, false)}
 				fitStyle={fit.style}
 				cellProps={phone ? { role: 'cell', ...cellProps } : cellProps}
@@ -90,6 +90,7 @@ function GridDataCellImpl<T>({
 			data-grid-col={col.id}
 			className={cn(
 				fit.className,
+				phoneInkClass(col, phone),
 				pinned.className,
 				cellProps?.className,
 				phoneCellClass(col, phone, pinned.pin !== undefined),

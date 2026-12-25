@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { GridColumn, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { NEW_ROW_ADD_COLUMN_ID } from '../../modules/grid/engine/grid-new-row-column'
-import { phonePlace } from '../../modules/grid/engine/grid-phone'
+import { phonePlace, shownPhoneIds } from '../../modules/grid/engine/grid-phone'
 import { bySlot, getSlot, renderUI, screen, setupUser, within } from '../helpers'
 
 type Row = { id: number; name: string; city: string; count: number }
@@ -50,6 +50,12 @@ describe('phonePlace', () => {
 		[{ id: NEW_ROW_ADD_COLUMN_ID, actions: () => null }, 'hidden'],
 	])('puts %o at %s', (column, place) => {
 		expect(phonePlace(column as GridColumn<Row>, ['name', '7'])).toBe(place)
+	})
+})
+
+describe('shownPhoneIds', () => {
+	it('gives the place of a hidden title to the next column', () => {
+		expect(shownPhoneIds(['name', 7, 'city'], new Set(['name']))).toEqual(['7', 'city'])
 	})
 })
 
@@ -155,7 +161,12 @@ describe('Grid phoneColumns: the sort menu', () => {
 
 		rerender(<PhoneGrid selection={{ value: new Set([1]), ...props }} />)
 
-		expect(getSlot(container, 'grid-toolbar')).not.toHaveClass('sm:hidden')
+		const toolbar = getSlot(container, 'grid-toolbar')
+
+		expect(toolbar).not.toHaveClass('sm:hidden')
+
+		// The row of the menus leaves alone, so it adds no gap over the actions.
+		expect(toolbar.firstElementChild).toHaveClass('sm:hidden')
 	})
 
 	it('has no filter menu when no column filters', () => {
@@ -221,16 +232,17 @@ describe('Grid phoneColumns: the table', () => {
 
 		const cell = (id: string) => container.querySelector(`tbody [data-grid-col="${id}"]`)
 
-		expect(cell('city')).toHaveClass('hidden')
+		expect(cell('city')).toHaveClass('[:where(&)]:hidden')
 
 		rerender(<PhoneGrid phoneColumns={['name', 'city']} />)
 
-		expect(cell('city')).not.toHaveClass('hidden')
+		expect(cell('city')).not.toHaveClass('[:where(&)]:hidden')
 
-		expect(cell('count')).toHaveClass('hidden')
+		expect(cell('count')).toHaveClass('[:where(&)]:hidden')
 	})
 
 	it.each<[string, Partial<GridProps<Row>>]>([
+		['each named column hidden', { preferences: { hidden: ['name', 'count'] } }],
 		['no phoneColumns', { phoneColumns: undefined }],
 		['expandable rows', { expandable: { render: () => 'Detail' } }],
 		['editing', { editable: { rows: new Set(), onCommit: () => {} } }],

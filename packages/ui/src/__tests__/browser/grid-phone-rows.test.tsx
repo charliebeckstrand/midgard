@@ -30,6 +30,7 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 			title: 'Count',
 			value: (row) => row.count,
 			cell: (row) => `${row.count} visits`,
+			className: 'text-[rgb(255,0,0)]',
 		},
 		{ id: 'last', title: 'Last', cell: () => 'Last' },
 		{ id: 'do', actions: () => <button type="button">Do</button> },
@@ -72,6 +73,13 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 
 		// The title is pinned. A fill on it would cover the values that move up to it.
 		expect(getComputedStyle(cell('name')).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+
+		const ink = (id: string) => getComputedStyle(cell(id)).color
+
+		// The values are muted, and the title is not. An ink of the column wins.
+		expect(ink('id')).not.toBe(ink('name'))
+
+		expect(ink('count')).toBe('rgb(255, 0, 0)')
 
 		const title = cell('name').getBoundingClientRect()
 

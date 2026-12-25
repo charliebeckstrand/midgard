@@ -10,7 +10,7 @@ import { Card } from 'ui/card'
 import { useConfirm } from 'ui/confirm'
 import { DateTime } from 'ui/date-time'
 import { Link } from 'ui/link'
-import type { GridColumn } from 'ui/modules/grid'
+import type { GridColumn, GridProps } from 'ui/modules/grid'
 import { Grid } from 'ui/modules/grid'
 import { Stack } from 'ui/structure/stack'
 import { useSetUserActive, useUsers } from './users-queries'
@@ -71,6 +71,16 @@ const PHONE_COLUMNS = ['email', 'role', 'status', 'created']
 const SEARCH = { placeholder: 'Find a user' }
 
 /**
+ * The sort of the users grid, newest first. A click that cleared it would show
+ * the order of the gateway, which can be the same order. The loading grid names
+ * the same column in its sort menu. @internal
+ */
+const SORT: GridProps<User>['sort'] = {
+	defaultValue: [{ column: 'created', direction: 'desc' }],
+	cycle: 'toggle',
+}
+
+/**
  * Users grid, sortable by each column (newest first by default), with an action that deactivates or reactivates each user.
  *
  * @remarks
@@ -125,9 +135,7 @@ export function UsersClient({ users: initialUsers }: UsersClientProps) {
 					search={SEARCH}
 					rows={users}
 					getKey={(user) => user.id}
-					// A click that cleared the default sort would show the order of the
-					// gateway, which can be the same order.
-					sort={{ defaultValue: [{ column: 'created', direction: 'desc' }], cycle: 'toggle' }}
+					sort={SORT}
 				/>
 			</Card>
 		</Stack>
@@ -145,6 +153,7 @@ export function UsersLoading() {
 				columns={usersColumns(() => null)}
 				phoneColumns={PHONE_COLUMNS}
 				search={SEARCH}
+				sort={SORT}
 				rows={[]}
 				getKey={(user) => user.id}
 				loading

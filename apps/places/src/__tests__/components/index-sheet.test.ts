@@ -51,6 +51,12 @@ describe('IndexSheet', () => {
 		expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1)
 	})
 
+	it('has the sort menu of the phone layout', () => {
+		render(h(IndexSheet<Place>, props(true, [a])))
+
+		expect(document.querySelector('[data-slot="grid-phone-menu"]')).toHaveTextContent('Sort')
+	})
+
 	it('opens on the region of the view', () => {
 		const { rerender } = render(h(IndexSheet<Place>, props(false, [a, b, c])))
 

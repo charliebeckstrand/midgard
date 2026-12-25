@@ -17,6 +17,22 @@ import { isNewRowAddColumn } from './grid-new-row-column'
 type GridPhonePlace = 'title' | 'value' | 'start' | 'end' | 'hidden'
 
 /**
+ * The ids of {@link GridDataProps.phoneColumns} as text, less the columns that
+ * the reader hid, so that a hidden title gives its place to the next column.
+ * `null` with no column left, and the grid then shows its table.
+ *
+ * @internal
+ */
+export function shownPhoneIds(
+	phoneColumns: readonly (string | number)[],
+	hidden: ReadonlySet<string>,
+): readonly string[] | null {
+	const shown = phoneColumns.map(String).filter((id) => !hidden.has(id))
+
+	return shown.length > 0 ? shown : null
+}
+
+/**
  * The place of the cell of `col` in the phone layout. `phone` is the list of
  * column ids of {@link GridDataProps.phoneColumns}, as text.
  *
@@ -49,6 +65,20 @@ export function phoneCellClass<T>(
 	if (!phone) return undefined
 
 	return cn(k.phone.cell.base, k.phone.cell[phonePlace(col, phone)], pinned && k.phone.cell.pinned)
+}
+
+/**
+ * The ink of the cell of `col` in the phone layout, or `undefined` for a cell
+ * that keeps its own. It goes before the `className` of the column in the class
+ * list, so an ink of the column wins.
+ *
+ * @internal
+ */
+export function phoneInkClass<T>(
+	col: GridColumn<T>,
+	phone: readonly string[] | null,
+): string | undefined {
+	return phone && phonePlace(col, phone) === 'value' ? cn(k.phone.ink) : undefined
 }
 
 /**

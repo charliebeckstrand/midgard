@@ -9,6 +9,7 @@ import { useDensityScope } from '../../primitives/density/context'
 import { useDensityStep } from '../../primitives/density/use-density-step'
 import { useIntl } from '../../primitives/intl/context'
 import { sameElements } from '../../utilities/same-elements'
+import { shownPhoneIds } from './engine/grid-phone'
 import { resolveCursorRequest } from './grid-data-resolvers'
 import type { GridDataProps, GridEditSource } from './grid-data-types'
 import type { GridCursorInput } from './use-grid-cursor'
@@ -150,7 +151,7 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 	// more than data rows, or fields, keeps the table.
 	const phone = useStableValue(
 		phoneColumns && !groupingMode.active && !detail.active && !editable && !grandTotalRow
-			? phoneColumns.map(String)
+			? shownPhoneIds(phoneColumns, columnView.layoutHidden)
 			: null,
 		samePhone,
 	)
