@@ -59,8 +59,8 @@ export type PlacesIndexProps = {
 }
 
 /**
- * My places: every place as a row of an {@link IndexSheet}, with its category,
- * its region, its visits, its rating, and its menu. It opens sorted by name.
+ * My places: every place as a row of an {@link IndexSheet}, with its region,
+ * its category, its visits, its rating, and its menu. It opens sorted by name.
  */
 export function PlacesIndex({
 	open,
@@ -79,6 +79,7 @@ export function PlacesIndex({
 	const columns = useMemo<GridColumn<Place>[]>(
 		() => [
 			{ id: 'name', title: 'Name', value: (place) => place.name, cell: (place) => place.name },
+			...locationColumns<Place>(regionByPlace, stateByPlace),
 			{
 				id: 'category',
 				title: 'Category',
@@ -91,7 +92,6 @@ export function PlacesIndex({
 					return category ? <Badge color={category.color}>{category.label}</Badge> : null
 				},
 			},
-			...locationColumns<Place>(regionByPlace, stateByPlace),
 			{
 				id: 'visits',
 				title: 'Visits',
@@ -131,7 +131,7 @@ export function PlacesIndex({
 			region={region}
 			columns={columns}
 			// The city and the visits are in the drawer that the row opens.
-			phoneColumns={['name', 'category', 'region', 'rating']}
+			phoneColumns={['name', 'region', 'category', 'rating']}
 			sort={{ defaultValue: [{ column: 'name', direction: 'asc' }] }}
 			searchPlaceholder="Find a place"
 			empty="No places match."
