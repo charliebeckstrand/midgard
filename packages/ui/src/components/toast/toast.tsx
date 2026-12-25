@@ -3,6 +3,7 @@
 import { AnimatePresence } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { isVirtualClick } from '../../core/virtual-click'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useResponsiveValueIn } from '../../hooks/use-responsive-value'
 import { findBreakpointFrame, useMountedBreakpointFrame } from '../../primitives/breakpoint/context'
@@ -14,7 +15,7 @@ import { usePortalContainer } from '../../primitives/portal/context'
 import { PortalHost } from '../../primitives/portal/portal-host'
 import { k } from '../../recipes/kata/toast'
 import { subscribeDocumentEvent } from '../../utilities/document-listener'
-import { lastInputIsPointer } from '../../utilities/last-input'
+import { lastInputEvent, lastInputIsPointer } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import type { Responsive } from '../../utilities/responsive'
 import { adaptive, withInitial } from '../../utilities/responsive'
@@ -93,8 +94,8 @@ export type ToastProps = {
  * button, an action that calls `dismiss(id)`, and an eviction by `max`. When it
  * was the last toast, focus goes back to the element that had focus before focus
  * went into the stack (WCAG 2.4.3). After a press of a pointer, focus goes
- * directly back to that element, because focus in the next toast would pause
- * auto-dismiss after the pointer leaves. When focus went into the stack from the
+ * directly back to that element. Focus in the next toast would pause auto-dismiss
+ * after the pointer leaves. When focus went into the stack from the
  * body, as with F8, focus does not go to an element. A close while focus is not
  * in the toast does not move focus.
  *
@@ -238,6 +239,17 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 }
 
 /**
+ * Whether the last input is a press of a pointer. A click from a screen reader
+ * can come after an earlier press, and it is not a press.
+ * @internal
+ */
+function closedByPress() {
+	const { event } = lastInputEvent()
+
+	return lastInputIsPointer() && !(event instanceof MouseEvent && isVirtualClick(event))
+}
+
+/**
  * Moves focus out of the toast that closes, before its item goes `inert` and
  * focus falls to the body (WCAG 2.4.3). Focus goes to the nearest next toast
  * in the list that has a control, else to the nearest previous one, else to
@@ -245,7 +257,8 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
  *
  * After a press of a pointer, focus goes to `returnTo` and to no toast. The press
  * on a button puts focus in its toast, except in WebKit. Focus in a neighbor
- * would then hold every countdown after the pointer leaves.
+ * would then hold every countdown after the pointer leaves. The page does not
+ * scroll, because the reader can have scrolled away from `returnTo`.
  * @internal
  */
 function returnFocus(returnTo: HTMLElement | null) {
@@ -257,8 +270,8 @@ function returnFocus(returnTo: HTMLElement | null) {
 
 	const origin = returnTo?.isConnected ? returnTo : null
 
-	if (lastInputIsPointer()) {
-		focusFromInput(origin)
+	if (closedByPress()) {
+		focusFromInput(origin, { preventScroll: true })
 
 		return
 	}
