@@ -159,12 +159,13 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * The `animate` of `mark` holds it to the most motion of the app. Each mark
  * reads the choice when it moves, so the choice needs no root mark.
  *
- * The Focus choice sets the look of each focus ring, but not in a solid Alert or
- * a toast, whose rings take the text color of the fill: `'aurora'` gives the root
+ * The Focus choice sets the look of each focus ring: `'aurora'` gives the root
  * the `focus-aurora` class, and a preset gives its class, such as `focus-rose`
  * (`core/focus`). A CSS color of the app goes in the focus variables of the
  * root. The `focus` prop gives the look of the choice `'default'`, and
- * can replace the presets of the picker ({@link AppearanceFocusOptions}).
+ * can replace the presets of the picker ({@link AppearanceFocusOptions}). A ring
+ * on the fill of a solid Alert or a toast takes the text color of that fill, with
+ * each choice.
  *
  * @remarks The contexts of the provider carry stores, not values
  * ({@link useAppearance}). The server render and the hydration render read

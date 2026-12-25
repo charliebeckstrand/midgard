@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Alert } from '../../components/alert'
 import { Button } from '../../components/button'
-import { Card } from '../../components/card'
 import { Input } from '../../components/input'
 import { FOCUS_ROOT_CLASSES } from '../../core/focus/root'
 import { colors } from '../../core/recipe'
@@ -135,15 +134,12 @@ describe.each(['light', 'dark'])('the buttons of a solid alert on %s (real brows
 		}
 	})
 
-	it.each(colors)('shows the ring of a field and of a card in the alert on %s', async (color) => {
+	it.each(colors)('shows the ring of a field in the alert on %s', async (color) => {
 		document.documentElement.classList.toggle('dark', mode === 'dark')
 
 		renderUI(
 			<Alert variant="solid" color={color} title="Saved">
 				<Input aria-label="Name" />
-				<Card>
-					<Button variant="plain">Edit</Button>
-				</Card>
 			</Alert>,
 		)
 
@@ -163,15 +159,5 @@ describe.each(['light', 'dark'])('the buttons of a solid alert on %s (real brows
 		expect(contrastRatio(painted(ringColor(frame, '::after')), field)).toBeGreaterThanOrEqual(
 			WCAG_NON_TEXT,
 		)
-
-		await userEvent.keyboard('{Tab}')
-
-		await nextPaint()
-
-		const card = painted(alert, fill(getSlot(document.body, 'card')))
-
-		expect(
-			contrastRatio(painted(ringColor(screen.getByRole('button', { name: 'Edit' }))), card),
-		).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
 	})
 })

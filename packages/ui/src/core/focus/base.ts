@@ -9,8 +9,9 @@
  * `focus-rose`, gives an element and its contents the two colors of the
  * preset. On the root, it gives them to the page. An app can also set the two
  * variables to a color of its own. A surface that sets `--focus-ink`, such as a
- * solid Alert, gives its rings that color in place of the two. The plugin also adds the `focus-aurora`
- * variant, which applies under the class of the `'aurora'` setting.
+ * solid Alert, gives that color to each ring on its fill, in place of the two.
+ * The plugin also adds the `focus-aurora` variant, which applies under the class
+ * of the `'aurora'` setting.
  *
  * The `focus-hue` utility goes on each element that paints a focus ring,
  * while the ring shows. With the `aurora` setting, it gives the element and its
