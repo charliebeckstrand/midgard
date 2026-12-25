@@ -42,19 +42,20 @@ describe('lastInput', () => {
 })
 
 describe('lastInputIsPointer', () => {
-	it('is true after a press, and false after a key and before the first input', () => {
-		expect(lastInputIsPointer()).toBe(false)
+	it.each(['mouse', 'touch', 'pen'])(
+		'is true after a press of a %s, and false after a key and before the first input',
+		(pointerType) => {
+			expect(lastInputIsPointer()).toBe(false)
 
-		document.body.dispatchEvent(
-			new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }),
-		)
+			document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType }))
 
-		expect(lastInputIsPointer()).toBe(true)
+			expect(lastInputIsPointer()).toBe(true)
 
-		document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }))
+			document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }))
 
-		expect(lastInputIsPointer()).toBe(false)
-	})
+			expect(lastInputIsPointer()).toBe(false)
+		},
+	)
 })
 
 describe('lastInputEvent', () => {

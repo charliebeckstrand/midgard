@@ -1948,15 +1948,44 @@ describe('Toast: useToast behavior', () => {
 
 				act(() => button.focus())
 
+				const focus = vi.spyOn(save, 'focus')
+
 				fireEvent.click(button, { detail: 1 })
 
 				expect(save).toHaveFocus()
+
+				// The reader can have scrolled away from the control, so the page stays
+				// still. A press shows no ring.
+				expect(focus).toHaveBeenCalledWith({ preventScroll: true, focusVisible: false })
 
 				await clock.advance(2000)
 
 				expect(screen.queryByText('First')).not.toBeInTheDocument()
 			},
 		)
+
+		it('moves focus to the next toast when a screen reader clicks after an earlier press', () => {
+			const api = renderToasts()
+
+			act(() => {
+				api.toast({ title: 'First', duration: Infinity })
+
+				api.toast({ title: 'Second', duration: Infinity })
+			})
+
+			const item = (title: string) => screen.getByText(title).closest('li') as HTMLElement
+
+			const close = within(item('Second')).getByRole('button', { name: 'Close' })
+
+			fireEvent.pointerDown(document.body, { pointerType: 'mouse' })
+
+			act(() => close.focus())
+
+			// A click with no pointer behind it has no count.
+			fireEvent.click(close, { detail: 0 })
+
+			expect(item('First')).toContainElement(document.activeElement as HTMLElement)
+		})
 
 		it('moves focus into no toast when a press closes one and no control had focus', () => {
 			const api = renderToasts()
