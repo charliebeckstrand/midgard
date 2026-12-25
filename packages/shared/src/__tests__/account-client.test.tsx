@@ -425,9 +425,15 @@ describe('AccountClient', () => {
 
 		expect(screen.queryAllByText('No passwords added.')).toHaveLength(hasPassword ? 0 : 1)
 
+		expect(screen.queryAllByRole('listitem').map((item) => item.textContent)).toEqual(
+			hasPassword ? ['Your password'] : [],
+		)
+
 		press(action)
 
-		await screen.findByRole('dialog')
+		expect(await screen.findByRole('dialog')).toHaveAccessibleDescription(
+			'A new password signs you out everywhere else.',
+		)
 
 		if (hasPassword) type('Current password', 'the-old-one')
 

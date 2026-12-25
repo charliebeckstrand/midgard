@@ -2,7 +2,7 @@
 
 import { LockKeyhole, Pencil } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { startTransition, useState } from 'react'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { Dialog, DialogPanel, DialogTrigger } from 'ui/dialog'
@@ -22,8 +22,8 @@ import { SectionCard } from './section-card'
 type PasswordValues = { currentPassword: string; password: string; confirmPassword: string }
 
 /**
- * Card of the password of the signed-in user: a list item that changes it, or a
- * button that adds the first one, for an account that GitHub or Google made.
+ * Card of the password of the signed-in user. A list item changes the password.
+ * An account that GitHub or Google made can have none, and a button adds it.
  *
  * @remarks
  * A change needs the current password. Both sign the user out everywhere else.
@@ -98,9 +98,14 @@ export function Password({ hasPassword }: { hasPassword: boolean }) {
 									current_password: hasPassword ? currentPassword : undefined,
 								})
 
-								router.refresh()
+								// The button that opened the dialog can go away with the refresh. One
+								// commit closes the dialog too, so the focus returns to the button
+								// that takes its place.
+								startTransition(() => {
+									router.refresh()
 
-								setOpen(false)
+									setOpen(false)
+								})
 							}}
 							submitLabel="Save"
 						>
