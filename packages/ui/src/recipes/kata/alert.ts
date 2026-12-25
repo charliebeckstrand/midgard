@@ -8,6 +8,19 @@ const { flex } = narabi
 const { forced, ring } = sen
 
 /**
+ * The colors that a solid alert with white text gives its buttons. The colors
+ * of the Focus setting are too near to the fills (blue on blue is 1:1), so with
+ * each setting the focus ring takes the text color of the fill (WCAG 1.4.11). A
+ * wash of white text brings the fill nearer to the text of a hovered button
+ * (3.81:1 on green), so the hover is a dark wash, which keeps 4.5:1 on each fill
+ * (WCAG 1.4.3).
+ */
+const white = '[--focus-ink:var(--color-white)] [--ui-inherit-wash:rgb(0_0_0/0.15)]'
+
+/** The same colors on amber, whose text is dark. */
+const amber = '[--focus-ink:var(--color-amber-950)] [--ui-inherit-wash:rgb(0_0_0/0.15)]'
+
+/**
  * Alert kata. The padding, the text, and the title take the step of the
  * nearest density scope, and Icon takes the same step. The close button is
  * centered on the height of the alert. At `md` the alert is `p-4` with
@@ -32,7 +45,13 @@ export const k = defineKata({
 	},
 	// The colors at rest, from the palette of iro. An alert takes no hover.
 	palette: definePalette({
-		solid: palette.solid,
+		solid: {
+			zinc: [palette.solid.zinc, white],
+			red: [palette.solid.red, white],
+			amber: [palette.solid.amber, amber],
+			green: [palette.solid.green, white],
+			blue: [palette.solid.blue, white],
+		},
 		soft: palette.soft,
 		outline: palette.outline,
 		plain: palette.plain,
