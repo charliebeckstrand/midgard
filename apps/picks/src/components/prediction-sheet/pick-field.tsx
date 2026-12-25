@@ -19,7 +19,8 @@ import { LinePending, PendingDot } from '../pick-line'
  * pick. A game that has kicked off is locked. A game without a line takes a
  * pick all the same. Each side then shows {@link PendingDot} in the place of
  * the line, and a tooltip on hover says so. A postponed or a canceled game is
- * locked too. The card of the game on the week page says that it is off.
+ * locked too, and it shows no dot, because no line scores it. The card of the
+ * game on the week page says that it is off.
  *
  * The sides are the control of the field, so a refused save moves the focus to
  * the first game with no pick.
