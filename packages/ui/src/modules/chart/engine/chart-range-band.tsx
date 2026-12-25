@@ -39,11 +39,11 @@ function rangeBox({ first, last }: ChartRangeSpan, frame: RangePlot): PlotRect {
 		: { x: plot.x, y: start, width: plot.width, height: size }
 }
 
-/** The runs of adjacent indexes in `selected`. @internal */
+/** The runs of adjacent indexes in `selected`, which holds them in the order of the data. @internal */
 function selectedSpans(selected: ReadonlySet<number>): ChartRangeSpan[] {
 	const spans: ChartRangeSpan[] = []
 
-	for (const index of [...selected].sort((a, b) => a - b)) {
+	for (const index of selected) {
 		const run = spans.at(-1)
 
 		if (run?.last === index - 1) run.last = index
