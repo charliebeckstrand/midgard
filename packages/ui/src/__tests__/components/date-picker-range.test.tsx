@@ -450,6 +450,46 @@ describe('DatePicker range input + Form', () => {
 		expect(end()).toHaveAttribute('aria-invalid', 'true')
 	})
 
+	it('binds the name of its Field once, and shows one error', async () => {
+		const onSubmit = vi.fn()
+
+		const user = setupUser()
+
+		renderUI(
+			<Form defaultValues={{ span: [DEC_28, JAN_3] }} onSubmit={onSubmit}>
+				<Field name="span" required>
+					<Label>Dates</Label>
+					<DatePicker range input />
+				</Field>
+				<button type="submit">Submit</button>
+			</Form>,
+		)
+
+		expect(start()).toHaveValue('12/28/2026')
+
+		await user.click(screen.getByRole('button', { name: 'Clear end date' }))
+
+		const submit = screen.getByRole('button', { name: 'Submit' })
+
+		await user.click(submit)
+
+		expect(onSubmit).not.toHaveBeenCalled()
+
+		expect(start()).toHaveValue('12/28/2026')
+
+		expect(end()).toHaveFocus()
+
+		expect(screen.getAllByText('Enter a valid date (MM/DD/YYYY).')).toHaveLength(1)
+
+		expect(screen.queryByText('Fill in this field.')).not.toBeInTheDocument()
+
+		await user.keyboard('01092027')
+
+		await user.click(submit)
+
+		expect(onSubmit.mock.lastCall?.[0]).toEqual({ span: [DEC_28, JAN_9] })
+	})
+
 	it('refuses a submit with Enter in the filled field', async () => {
 		const { user, onSubmit } = renderForm()
 

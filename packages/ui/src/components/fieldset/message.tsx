@@ -1,7 +1,7 @@
 'use client'
 
 import type { HTMLAttributes, ReactNode } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import type { Severity } from '../../core/severity'
 import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'
@@ -30,6 +30,7 @@ export type MessageProps = {
 	 * The name of a field of the enclosing `Form`. The message then shows the
 	 * errors of that field. An error that the control shows itself, such as the
 	 * invalid date of a `DateInput`, does not show two times.
+	 * @defaultValue The `name` of the enclosing Field, for an `error` message with no text of its own.
 	 */
 	name?: string
 	/**
@@ -96,42 +97,47 @@ function resolveElementId(
 }
 
 /**
- * Validation or status feedback for a form control. The `error` severity
- * registers its id into the field's `aria-describedby`. Bound to a form field by
- * `name`, it auto-renders that field's first error, or every error as a `<ul>`
- * inside a `<div>` with `all`. It suppresses itself when there are none, or
- * when the control shows the error itself, such as a `DateInput` that cannot read
- * its text. The
- * `warning` severity renders its children and also registers into
- * `aria-describedby`, because it tells about the value of the field. The
- * `success` severity renders its children and does not register as a
- * description.
+ * The form field that a message binds: its own `name`, else the `name` of the
+ * enclosing Field. A message with a tone other than `error`, or with its own
+ * text, does not take the name of the Field.
  *
- * @remarks Only a message with no form binding is a live region. An `error`
- * message renders `role="alert"`, because the app decides when it appears. A
- * `warning` or `success` message renders `role="status"`. A screen reader can
- * miss a status region that mounts together with its text (WCAG 4.1.3). Thus a
- * polite message that mounts after the first commit of its `<Field>` or
- * `<Control>` also sends its text to the shared announcer, as an `Alert` does.
+ * An error message for the field of the Field takes the place of the default
+ * message of the Field, also when it shows its own text. Thus the Field shows
+ * one error.
  *
- * A form-bound message is not a live region. Its id stays in the
- * `aria-describedby` of the control, and the control keeps `aria-invalid`. A
- * refused submit moves the focus to the first invalid control, and the screen
- * reader then speaks the error. Thus a submit does not start many alerts together, and a keystroke that changes the
- * error does not interrupt the reader. The trade-off: an error that appears on
- * blur is spoken only when the reader goes back to the field or submits. The
- * form announces the issue that the server gives for a check, when it lands
- * while its control has the focus.
- *
- * @remarks A nested `<Message>` is presentational: it does not mark the control
- * invalid. Drive the validation color (and, for `error`, `aria-invalid`) with
- * `<Field severity>` / `<Control severity>`, an explicit `invalid`, or a form
- * binding. Its type scale takes the step of the nearest density scope.
- *
- * A form-bound message registers the id of its control with the form. A
- * refused submit can then move the focus to that control.
+ * @internal
  */
-export function Message({
+function useMessageName(
+	name: string | undefined,
+	severity: MessageSeverity | undefined,
+	children: ReactNode,
+): string | undefined {
+	const control = useControl()
+
+	const ownText = name === undefined && hasContent(children)
+
+	// A message with its own text takes the tone of its Field, as in MessageView.
+	const isError = (severity ?? (ownText ? control?.severity : undefined) ?? 'error') === 'error'
+
+	const ambient = isError && !ownText ? control?.name : undefined
+
+	const claims = isError && (name === undefined || name === control?.name)
+
+	const claimMessage = claims ? control?.claimMessage : undefined
+
+	useLayoutEffect(() => claimMessage?.(), [claimMessage])
+
+	return name ?? ambient
+}
+
+/**
+ * The view of a {@link Message}, with its `name` resolved. It does not take the
+ * place of the default message of a `Field`. Thus the default message and the
+ * refusal text of a control render it.
+ *
+ * @internal
+ */
+export function MessageView({
 	severity: severityProp,
 	className,
 	id,
@@ -259,4 +265,44 @@ export function Message({
 			{content}
 		</p>
 	)
+}
+
+/**
+ * Validation or status feedback for a form control. The `error` severity
+ * registers its id into the field's `aria-describedby`. Bound to a form field by
+ * its `name`, or by the `name` of the enclosing Field, it auto-renders that field's first error, or every error as a `<ul>`
+ * inside a `<div>` with `all`. It suppresses itself when there are none, or
+ * when the control shows the error itself, such as a `DateInput` that cannot read
+ * its text. The
+ * `warning` severity renders its children and also registers into
+ * `aria-describedby`, because it tells about the value of the field. The
+ * `success` severity renders its children and does not register as a
+ * description.
+ *
+ * @remarks Only a message with no form binding is a live region. An `error`
+ * message renders `role="alert"`, because the app decides when it appears. A
+ * `warning` or `success` message renders `role="status"`. A screen reader can
+ * miss a status region that mounts together with its text (WCAG 4.1.3). Thus a
+ * polite message that mounts after the first commit of its `<Field>` or
+ * `<Control>` also sends its text to the shared announcer, as an `Alert` does.
+ *
+ * A form-bound message is not a live region. Its id stays in the
+ * `aria-describedby` of the control, and the control keeps `aria-invalid`. A
+ * refused submit moves the focus to the first invalid control, and the screen
+ * reader then speaks the error. Thus a submit does not start many alerts together, and a keystroke that changes the
+ * error does not interrupt the reader. The trade-off: an error that appears on
+ * blur is spoken only when the reader goes back to the field or submits. The
+ * form announces the issue that the server gives for a check, when it lands
+ * while its control has the focus.
+ *
+ * @remarks A nested `<Message>` is presentational: it does not mark the control
+ * invalid. Drive the validation color (and, for `error`, `aria-invalid`) with
+ * `<Field severity>` / `<Control severity>`, an explicit `invalid`, or a form
+ * binding. Its type scale takes the step of the nearest density scope.
+ *
+ * A form-bound message registers the id of its control with the form. A
+ * refused submit can then move the focus to that control.
+ */
+export function Message({ name, ...props }: MessageProps) {
+	return <MessageView {...props} name={useMessageName(name, props.severity, props.children)} />
 }

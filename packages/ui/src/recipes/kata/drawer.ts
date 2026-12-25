@@ -22,8 +22,11 @@ const { css } = ugoki
  */
 const RESIZING = 'data-resizing:transition-none'
 
-/** Rounded top corners, square while the panel stands at the screen edge (`data-full`). */
-const SQUARE_AT_EDGE = 'rounded-t-2xl data-full:rounded-t-none'
+/**
+ * Rounded top corners, square while the panel stands at the screen edge
+ * (`data-full`). A swipe takes the panel off that edge (`data-swiping`).
+ */
+const SQUARE_AT_EDGE = 'rounded-t-2xl not-data-swiping:data-full:rounded-t-none'
 
 export const k = defineKata(
 	{
@@ -130,6 +133,8 @@ export const k = defineKata(
 		 * unit moves on is the kata's to state.
 		 */
 		fit: ugoki.spring.fit,
+		/** The travels of a panel that a swipe releases, for {@link usePanelSwipe}. */
+		swipe: { back: ugoki.spring.fit, away: ugoki.spring.throw },
 	},
 )
 

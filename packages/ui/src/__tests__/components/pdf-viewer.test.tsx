@@ -26,6 +26,7 @@ import { BREAKPOINT_WIDTHS } from '../../utilities/responsive'
 import {
 	act,
 	allBySlot,
+	attach,
 	bySlot,
 	deferred,
 	expectAnnouncement,
@@ -2194,6 +2195,41 @@ describe('PdfViewer highlights', () => {
 		expect(onActiveHighlightIdChange).toHaveBeenLastCalledWith(null)
 
 		expect(screen.getByLabelText('Total charges')).not.toHaveAttribute('aria-current')
+	})
+
+	// The end of a drag that selects text on the page can send a click. A click on text that was
+	// selected before the press is not such a drag, and text outside the viewer has no part in it.
+	it.each([
+		{ place: 'on the page during the press', during: true, outside: false, clears: false },
+		{ place: 'on the page before the press', during: false, outside: false, clears: true },
+		{ place: 'outside the viewer during the press', during: true, outside: true, clears: true },
+	])('clears the region on a click with text selected $place: $clears', (press) => {
+		const { container } = renderHighlights()
+
+		mouseClick(screen.getByLabelText('Total charges'))
+
+		const viewport = getSlot(container, 'pdf-viewer-viewport')
+
+		const elsewhere = attach(
+			Object.assign(document.createElement('p'), { textContent: 'Elsewhere' }),
+		)
+
+		onTestFinished(() => document.getSelection()?.removeAllRanges())
+
+		const select = () =>
+			document.getSelection()?.selectAllChildren(press.outside ? elsewhere : viewport)
+
+		if (!press.during) select()
+
+		fireEvent.mouseDown(viewport)
+
+		if (press.during) select()
+
+		fireEvent.mouseUp(viewport)
+
+		fireEvent.click(viewport, { detail: 1 })
+
+		expect(screen.getByLabelText('Total charges').hasAttribute('aria-current')).toBe(!press.clears)
 	})
 
 	/** A press on another region moves the selection to it, and does not clear the selection first. */

@@ -17,13 +17,14 @@ import type {
 	ChartLegendOptions,
 	ChartLegendPlacement,
 } from '../../../plot/legend/schema'
-import type { ChartItemClick } from '../../../plot/press'
+import type { ChartItemClick, ChartPress } from '../../../plot/press'
 import type { AccessibleName } from '../../../types/accessible-name'
 import type { Orientation } from '../../../types/orientation'
 import type { ChartCartesianAxesOptions, ChartValueAxisId } from './chart-axes/schema'
 import type { ChartContextMenuOptions } from './chart-context-menu'
 import type { ChartCrosshairOptions } from './chart-crosshair'
 import type { ChartAspectRatio } from './chart-frame/sizing'
+import type { ChartSelectionOptions } from './chart-range-band'
 import type {
 	ChartReferenceCallout,
 	ChartReferenceCategory,
@@ -129,6 +130,13 @@ export type PieChartSeries<T> = Omit<ChartSeries<T>, 'color' | 'axis' | 'dashed'
 export type ScatterChartSeries<T> = Pick<ChartSeries<T>, 'yKey' | 'yName' | 'color'> & {
 	/** The field holding each point's numeric x position. */
 	xKey: DataKey<T>
+	/**
+	 * The field holding the name of each point, such as the state that a disc
+	 * stands for. The tooltip, the data table, and the CSV read the name before
+	 * the value of its point, as `Ohio: 34`. The keyboard cursor speaks it first.
+	 * A point whose name is `null` or blank reads with no name.
+	 */
+	nameKey?: DataKey<T>
 	/**
 	 * The field sizing each point: the bubble encoding. The area of a disc is in
 	 * proportion to its size. The largest size across every sized series takes
@@ -542,6 +550,26 @@ export type CartesianFrameProps = {
 	 * cursor. Space then does not scroll the page.
 	 */
 	onCategoryClick?: ChartItemClick
+	/**
+	 * Fires when the reader finishes a range of categories, with each category
+	 * from the first to the last in the order of the data, and the
+	 * {@link ChartPress} that drew it. A category is the raw value that
+	 * `onCategoryClick` reports. Set it to turn the range on.
+	 *
+	 * A mouse drags across the plot. A finger or a pen drags sideways, and a
+	 * swipe up or down still scrolls the page. On a horizontal bar chart a finger
+	 * only taps, because its categories run down the page. On the keyboard, Shift
+	 * with an arrow, Home, or End extends a range from the cursor, Enter or Space
+	 * finishes it, and Escape drops it. A press that does not drag stays a click.
+	 *
+	 * The chart holds no selection. Give the categories back in
+	 * {@link CartesianFrameProps.selectedCategories | selectedCategories}. A chart
+	 * with no bars then shows them as a band behind the marks. `selection` sets
+	 * the color of the band.
+	 */
+	onCategoryRangeSelect?: (categories: readonly string[], press: ChartPress) => void
+	/** The look of the selection that {@link CartesianFrameProps.onCategoryRangeSelect | onCategoryRangeSelect} draws. */
+	selection?: ChartSelectionOptions
 	/**
 	 * The categories that read as selected. Their marks keep full strength, and
 	 * the marks of each other category recede with the dim of a legend hover. A

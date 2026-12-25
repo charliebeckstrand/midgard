@@ -6,7 +6,7 @@
  * - The magnifier's `settings` dialog.
  * - The collapsible `sidebar`, the `thumbnails` rail, and each `thumbnail`.
  * - The search panel of the toolbar.
- * - The `viewport`, with its `page` frame, the magnifier `lens`, the
+ * - The `viewport`, with its `page` frame, the `text` layer, the magnifier `lens`, the
  *   `highlights` layer with each `region`, and the `search` layer with each `hit`.
  */
 import type { VariantProps } from '../../core/recipe'
@@ -402,6 +402,9 @@ export const k = defineKata({
 				'p-4',
 				// A tab stop while the page overflows. The scroll clips, so the ring is inset.
 				focus.inset,
+				// While a drag selects text, the space around the page takes no selection, so a drag
+				// that leaves the page holds its end.
+				'has-[[data-slot=pdf-viewer-text-backstop]]:select-none',
 			],
 			/**
 			 * Reserved gutter, only where a vertical scrollbar can come and go. Under
@@ -505,6 +508,38 @@ export const k = defineKata({
 								stage: ['absolute top-1/2 left-1/2 origin-top-left @container-size'],
 							},
 						},
+						/**
+						 * The text of the page: clear runs over the page image, for a selection. pdf.js
+						 * makes the runs, and gives each one its place, its `--font-height` in points, its
+						 * `--scale-x` and its `--rotate`. The layer gives `--pdf-point`, the size of a
+						 * point on the page. `--min-font-size` is the smallest font that the browser
+						 * draws: a run draws larger by it and scales back down.
+						 *
+						 * Forced colors do not change the page image, so they must not paint the runs over
+						 * its ink.
+						 */
+						text: {
+							base: [
+								centered,
+								'peer overflow-clip leading-none tracking-normal text-transparent forced-color-adjust-none',
+								'[text-size-adjust:none]',
+								'selection:bg-blue-600/25 selection:text-transparent',
+								'[&_:is(span,br)]:absolute [&_:is(span,br)]:z-1',
+								'[&_:is(span,br)]:cursor-text [&_:is(span,br)]:whitespace-pre',
+								'[&_:is(span,br)]:[transform-origin:0_0]',
+								'[&_:is(span,br)]:text-[length:calc(var(--font-height)*var(--pdf-point)*var(--min-font-size))]',
+								'[&_:is(span,br)]:[transform:rotate(var(--rotate,0deg))_scaleX(var(--scale-x,1))_scale(calc(1/var(--min-font-size)))]',
+								// A line end has no ink, so it takes no wash.
+								'[&_br]:selection:bg-transparent',
+								// The backstop of a selection (see steadySelection), under the runs.
+								'[&_[data-slot=pdf-viewer-text-backstop]]:absolute [&_[data-slot=pdf-viewer-text-backstop]]:inset-0',
+							],
+							/**
+							 * Whether the loupe is on. A hold on touch then opens the lens, so it must not
+							 * also start a selection.
+							 */
+							loupe: { true: 'select-text pointer-coarse:select-none', false: 'select-text' },
+						},
 						// Region overlay. The layer is the page image's twin (same box, same
 						// transform), so a region positioned in percentages of it lands on the same
 						// ink at every zoom and rotation, with no per-region math.
@@ -515,7 +550,16 @@ export const k = defineKata({
 							 * decoration inside an `aria-hidden` layer, so there is nothing to press. Every region
 							 * still has its required `label`.
 							 */
-							interactive: { true: '', false: 'pointer-events-none' },
+							interactive: {
+								true: [
+									// Over the text of a page, only a region takes the pointer. A drag that
+									// selects text goes through the regions too.
+									'peer-data-[slot=pdf-viewer-text-layer]:pointer-events-none',
+									'*:pointer-events-auto',
+									'peer-has-[[data-slot=pdf-viewer-text-backstop]]:*:pointer-events-none',
+								],
+								false: 'pointer-events-none',
+							},
 							slots: {
 								/**
 								 * The name drawn over the selected region.

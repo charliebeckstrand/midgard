@@ -79,6 +79,7 @@ function JsonTreeNodeRowContent({
 		return (
 			<JsonTreeLeafRow
 				depth={node.depth}
+				path={node.path}
 				keyName={node.keyName}
 				value={node.value}
 				highlighted={node.highlighted}
@@ -93,13 +94,14 @@ function JsonTreeNodeRowContent({
 	const isArray = Array.isArray(node.value)
 
 	if (node.type === 'branch-close') {
-		return <JsonTreeBranchClose isArray={isArray} />
+		return <JsonTreeBranchClose isArray={isArray} path={node.path} />
 	}
 
 	return (
 		<div data-slot="json-node" data-highlighted={dataAttr(node.highlighted)}>
 			<JsonTreeBranchHeader
 				depth={node.depth}
+				path={node.path}
 				keyName={node.keyName}
 				isArray={isArray}
 				open={node.open}

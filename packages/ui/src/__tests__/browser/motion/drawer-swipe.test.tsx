@@ -1,0 +1,571 @@
+import { useState } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
+import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../components/drawer'
+import { Input } from '../../../components/input'
+import { Form, FormGuard } from '../../../modules/form'
+import { UIProvider } from '../../../providers/ui'
+import { getSlot, renderUI, screen } from '../../helpers'
+import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
+import { makeFinger } from '../helpers/finger'
+import { sampleMotionFrames, waitForOverlayRest } from '../helpers/motion-frame'
+
+/**
+ * A swipe down on a `Drawer` follows the finger, and a release closes the panel
+ * or springs it back.
+ *
+ * Real Motion is necessary: the exit starts from the place and the speed of the
+ * release, and the instant mock has neither.
+ */
+
+function Probe({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
+	const [open, setOpen] = useState(true)
+
+	return (
+		<Drawer
+			open={open}
+			onOpenChange={(next) => {
+				onOpenChange?.(next)
+
+				setOpen(next)
+			}}
+		>
+			<DrawerPanel height="half">
+				<DrawerTitle>Swipe</DrawerTitle>
+				<DrawerBody>
+					<button type="button">Tap</button>
+					<div data-testid="map" style={{ touchAction: 'none', height: 40 }} />
+					<div data-testid="slider" style={{ touchAction: 'pan-y', height: 40 }} />
+					<div style={{ height: 2000 }} />
+				</DrawerBody>
+			</DrawerPanel>
+		</Drawer>
+	)
+}
+
+async function openPanel(ui = <Probe />) {
+	renderUI(ui)
+
+	const panel = getSlot(document, 'drawer')
+
+	await waitForOverlayRest(panel)
+
+	return { panel, rest: panel.getBoundingClientRect().top }
+}
+
+const readTop = (panel: HTMLElement) => panel.getBoundingClientRect().top
+
+const panelIsGone = () => document.querySelector('[data-slot="drawer"]') === null
+
+describe('Drawer swipe (real browser)', () => {
+	it('follows the finger from its rest, with no jump past the slop', async () => {
+		const { panel, rest } = await openPanel()
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 100)
+
+		// The first move down is canceled, so iOS starts no scroll.
+		expect(finger('touchmove', 50, 104).defaultPrevented).toBe(true)
+
+		expect(readTop(panel)).toBeCloseTo(rest, 0)
+
+		finger('touchmove', 50, 112)
+
+		expect(readTop(panel)).toBeCloseTo(rest, 0)
+
+		finger('touchmove', 50, 172)
+
+		expect(Math.abs(readTop(panel) - rest - 60)).toBeLessThanOrEqual(HALF_PIXEL)
+
+		// It does not go above its rest.
+		finger('touchmove', 50, 60)
+
+		expect(Math.abs(readTop(panel) - rest)).toBeLessThanOrEqual(HALF_PIXEL)
+	})
+
+	it('springs back after a short, slow swipe, with no close', async () => {
+		const onOpenChange = vi.fn()
+
+		const { panel, rest } = await openPanel(<Probe onOpenChange={onOpenChange} />)
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 100, 0)
+
+		finger('touchmove', 50, 112, 100)
+
+		finger('touchmove', 50, 162, 200)
+
+		// The finger rests before the lift, so the release has no speed.
+		finger('touchend', 50, 162, 600)
+
+		const tops: number[] = []
+
+		await sampleMotionFrames(
+			() => {
+				tops.push(readTop(panel))
+
+				return panel.getAnimations().length
+			},
+			(running) => running === 0,
+		)
+
+		expect(tops[0]).toBeGreaterThan(rest + 1)
+
+		// No frame turns back toward the finger, and no frame goes above the rest.
+		expect(tops.every((top, index) => top <= (tops[index - 1] ?? top) + HALF_PIXEL)).toBe(true)
+
+		expect(Math.abs(readTop(panel) - rest)).toBeLessThanOrEqual(HALF_PIXEL)
+
+		expect(panel.style.translate).toBe('')
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+	})
+
+	it('closes on a flick, from where the finger let go', async () => {
+		const { panel, rest } = await openPanel()
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 100, 0)
+
+		finger('touchmove', 50, 112, 10)
+
+		finger('touchmove', 50, 132, 26)
+
+		finger('touchmove', 50, 152, 42)
+
+		// iOS reports the lift on the spot of the last move.
+		const lift = finger('touchend', 50, 152, 44)
+
+		expect(lift.defaultPrevented).toBe(true)
+
+		const tops: number[] = []
+
+		await sampleMotionFrames(() => {
+			if (panel.isConnected) tops.push(readTop(panel))
+
+			return panelIsGone()
+		}, Boolean)
+
+		expect(tops[0]).toBeGreaterThanOrEqual(rest + 40 - HALF_PIXEL)
+
+		expect(tops.every((top, index) => top >= (tops[index - 1] ?? top) - HALF_PIXEL)).toBe(true)
+
+		expect(Math.max(...tops)).toBeGreaterThan(window.innerHeight * 0.75)
+	})
+
+	it('leaves the grip to the resize, also while the panel springs back', async () => {
+		const { panel } = await openPanel(
+			<Drawer defaultOpen>
+				<DrawerPanel height="half" handle>
+					<DrawerTitle>Swipe</DrawerTitle>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 100, 0)
+
+		finger('touchmove', 50, 112, 100)
+
+		finger('touchmove', 50, 212, 200)
+
+		finger('touchend', 50, 212, 600)
+
+		expect(panel.getAnimations().length).toBeGreaterThan(0)
+
+		makeFinger(getSlot(document, 'drawer-handle'))('touchstart', 50, 300, 610)
+
+		expect(panel).not.toHaveAttribute('data-swiping')
+
+		expect(panel.getAnimations().length).toBeGreaterThan(0)
+	})
+
+	it('comes back from where it is when it opens during its exit', async () => {
+		function Reopen() {
+			const [open, setOpen] = useState(true)
+
+			return (
+				<>
+					<button type="button" onClick={() => setOpen(true)}>
+						Reopen
+					</button>
+					<Drawer open={open} onOpenChange={setOpen}>
+						<DrawerPanel height="half">
+							<DrawerTitle>Swipe</DrawerTitle>
+						</DrawerPanel>
+					</Drawer>
+				</>
+			)
+		}
+
+		const { panel, rest } = await openPanel(<Reopen />)
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 100, 0)
+
+		finger('touchmove', 50, 112, 10)
+
+		finger('touchmove', 50, 152, 30)
+
+		finger('touchend', 50, 152, 31)
+
+		// The exit runs: the overlay is closed, and the panel is on its way off.
+		await expect.poll(() => getSlot(document, 'overlay')).toHaveAttribute('data-overlay-closed')
+
+		screen.getByText('Reopen').click()
+
+		await expect
+			.poll(() => panel.getAnimations().length + Math.round(readTop(panel) - rest))
+			.toBe(0)
+
+		expect(panel.style.translate).toBe('')
+
+		expect(panel).toHaveAttribute('data-open')
+	})
+
+	it('leaves from where it is when Escape closes it during the return', async () => {
+		const { panel, rest } = await openPanel()
+
+		const height = panel.offsetHeight
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 100, 0)
+
+		finger('touchmove', 50, 112, 100)
+
+		finger('touchmove', 50, 212, 200)
+
+		finger('touchend', 50, 212, 600)
+
+		await userEvent.keyboard('{Escape}')
+
+		const tops: number[] = []
+
+		await sampleMotionFrames(() => {
+			if (panel.isConnected) tops.push(readTop(panel))
+
+			return panelIsGone()
+		}, Boolean)
+
+		expect(tops.every((top, index) => top >= (tops[index - 1] ?? top) - HALF_PIXEL)).toBe(true)
+
+		expect(Math.max(...tops)).toBeGreaterThan(rest + height * 0.75)
+
+		// One travel moves the panel: the slide of the preset does not add to the throw.
+		expect(Math.max(...tops)).toBeLessThanOrEqual(rest + height + 1 + HALF_PIXEL)
+	})
+
+	it('keeps the swipe when the element under the finger leaves the page', async () => {
+		const { panel, rest } = await openPanel()
+
+		const target = document.createElement('p')
+
+		getSlot(document, 'drawer-body').prepend(target)
+
+		const finger = makeFinger(target)
+
+		finger('touchstart', 50, 100, 0)
+
+		finger('touchmove', 50, 112, 100)
+
+		target.remove()
+
+		finger('touchmove', 50, 162, 200)
+
+		expect(Math.abs(readTop(panel) - rest - 50)).toBeLessThanOrEqual(HALF_PIXEL)
+
+		finger('touchend', 50, 162, 600)
+
+		await expect.poll(() => panel.getAnimations().length).toBe(0)
+
+		expect(panel.style.translate).toBe('')
+
+		expect(panel).not.toHaveAttribute('data-swiping')
+	})
+
+	it.each(['touchend', 'touchcancel'] as const)(
+		'leaves the panel to its exit when Escape closes it under the finger, on %s',
+		async (lift) => {
+			const { panel } = await openPanel()
+
+			const finger = makeFinger(screen.getByText('Swipe'))
+
+			finger('touchstart', 50, 100, 0)
+
+			finger('touchmove', 50, 112, 100)
+
+			finger('touchmove', 50, 162, 200)
+
+			await userEvent.keyboard('{Escape}')
+
+			const thrown = panel.getAnimations()
+
+			const offset = panel.style.translate
+
+			finger(lift, 50, 162, 600)
+
+			// The lift gives the panel back to nothing: the same travel runs, to the same end.
+			expect(panel.getAnimations()).toEqual(thrown)
+
+			expect(panel.style.translate).toBe(offset)
+
+			expect(offset).not.toBe('')
+
+			expect(panel).not.toHaveAttribute('data-swiping')
+
+			await expect.poll(panelIsGone).toBe(true)
+		},
+	)
+
+	it('leaves a swipe to the focused field, to selected text, and to a pinch', async () => {
+		const { panel, rest } = await openPanel(
+			<Drawer defaultOpen>
+				<DrawerPanel>
+					<DrawerTitle>Swipe</DrawerTitle>
+					<DrawerBody>
+						<Input aria-label="Name" />
+					</DrawerBody>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		const title = screen.getByText('Swipe')
+
+		const swipe = (target: Element, pinch = false) => {
+			const finger = makeFinger(target)
+
+			finger('touchstart', 50, 100)
+
+			if (pinch) makeFinger(target, 2)('touchstart', 90, 100)
+
+			finger('touchmove', 50, 112)
+
+			finger('touchmove', 50, 142)
+
+			const moved = Math.round(readTop(panel) - rest)
+
+			finger('touchcancel', 50, 142)
+
+			return moved
+		}
+
+		const field = screen.getByLabelText('Name')
+
+		await userEvent.click(field)
+
+		expect(swipe(field)).toBe(0)
+
+		expect(swipe(title, true)).toBe(0)
+
+		getSelection()?.selectAllChildren(title)
+
+		expect(swipe(title)).toBe(0)
+
+		getSelection()?.removeAllRanges()
+
+		expect(swipe(title)).toBe(30)
+	})
+
+	it('lets a tap and a scroll through while the panel springs back', async () => {
+		const { panel, rest } = await openPanel()
+
+		const tap = screen.getByText('Tap')
+
+		/** Pulls the panel by 50 px, lets go, and stops the return at `time`. */
+		const pull = (time: number) => {
+			const finger = makeFinger(screen.getByText('Swipe'))
+
+			finger('touchstart', 50, 100, 0)
+
+			finger('touchmove', 50, 112, 100)
+
+			finger('touchmove', 50, 162, 200)
+
+			finger('touchend', 50, 162, 600)
+
+			for (const animation of panel.getAnimations()) {
+				animation.pause()
+
+				animation.currentTime = time
+			}
+		}
+
+		pull(60)
+
+		const first = makeFinger(tap)
+
+		first('touchstart', 50, 300, 700)
+
+		// The browser clicks the control only when the page does not cancel the lift.
+		expect(first('touchend', 50, 301, 750).defaultPrevented).toBe(false)
+
+		expect(panel.getAnimations().length).toBeGreaterThan(0)
+
+		await expect.poll(() => panel.getAnimations().length).toBe(0)
+
+		// Near the rest, a swipe up takes the panel home, and then scrolls the body.
+		pull(300)
+
+		expect(readTop(panel) - rest).toBeGreaterThan(0)
+
+		expect(readTop(panel) - rest).toBeLessThan(10)
+
+		const second = makeFinger(tap)
+
+		second('touchstart', 50, 300, 700)
+
+		second('touchmove', 50, 285, 710)
+
+		expect(second('touchmove', 50, 260, 720).defaultPrevented).toBe(false)
+
+		await expect.poll(() => panel.getAnimations().length).toBe(0)
+
+		expect(Math.abs(readTop(panel) - rest)).toBeLessThanOrEqual(HALF_PIXEL)
+	})
+
+	it('ends the return near the rest, and gives a caught panel back to a pinch', async () => {
+		const { panel, rest } = await openPanel()
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 100, 0)
+
+		finger('touchmove', 50, 112, 100)
+
+		finger('touchmove', 50, 162, 200)
+
+		finger('touchend', 50, 162, 600)
+
+		const frames = panel
+			.getAnimations()
+			.flatMap(({ effect }) => (effect instanceof KeyframeEffect ? effect.getKeyframes() : []))
+
+		const before = String(frames.at(-2)?.translate).split(' ')[1]
+
+		// The last visible step is a fraction of a pixel, and no frame waits below it.
+		expect(Number.parseFloat(before ?? '')).toBeGreaterThan(0.5)
+
+		makeFinger(screen.getByText('Swipe'))('touchstart', 50, 300, 700)
+
+		expect(panel.getAnimations()).toEqual([])
+
+		makeFinger(screen.getByText('Swipe'), 2)('touchstart', 90, 300, 710)
+
+		expect(panel.getAnimations()).toHaveLength(1)
+
+		await expect.poll(() => panel.getAnimations().length).toBe(0)
+
+		expect(Math.abs(readTop(panel) - rest)).toBeLessThanOrEqual(HALF_PIXEL)
+	})
+
+	it('takes a panel that springs back from where it is', async () => {
+		const { panel, rest } = await openPanel()
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 100, 0)
+
+		finger('touchmove', 50, 112, 100)
+
+		finger('touchmove', 50, 212, 200)
+
+		finger('touchend', 50, 212, 600)
+
+		for (const animation of panel.getAnimations()) {
+			animation.pause()
+
+			animation.currentTime = 60
+		}
+
+		const caught = readTop(panel)
+
+		expect(caught).toBeGreaterThan(rest + 10)
+
+		finger('touchstart', 50, 300, 700)
+
+		expect(Math.abs(readTop(panel) - caught)).toBeLessThanOrEqual(HALF_PIXEL)
+
+		finger('touchmove', 50, 305, 710)
+
+		expect(Math.abs(readTop(panel) - caught - 5)).toBeLessThanOrEqual(HALF_PIXEL)
+	})
+
+	it('leaves a swipe to a scrolled body, a map, and a sideways drag', async () => {
+		const { panel, rest } = await openPanel()
+
+		const drag = (target: Element, dx: number, dy: number) => {
+			const finger = makeFinger(target)
+
+			finger('touchstart', 50, 100)
+
+			finger('touchmove', 50 + dx, 100 + dy)
+
+			const move = finger('touchmove', 50 + dx * 2, 100 + dy * 2)
+
+			const moved = readTop(panel) - rest
+
+			finger('touchcancel', 50, 100)
+
+			return { moved, prevented: move.defaultPrevented }
+		}
+
+		const still = { moved: 0, prevented: false }
+
+		expect(drag(screen.getByTestId('map'), 0, 30)).toEqual(still)
+
+		expect(drag(screen.getByTestId('slider'), 30, 4)).toEqual(still)
+
+		expect(drag(screen.getByText('Tap'), 0, -30)).toEqual(still)
+
+		// A vertical swipe that starts on a slider still moves the panel.
+		expect(drag(screen.getByTestId('slider'), 0, 30).moved).toBeGreaterThan(20)
+
+		await expect.poll(() => panel.getAnimations().length).toBe(0)
+
+		getSlot(document, 'drawer-body').scrollTop = 200
+
+		expect(drag(screen.getByText('Tap'), 0, 30)).toEqual(still)
+	})
+
+	it('springs back while a form with unsaved work asks', async () => {
+		const { panel, rest } = await openPanel(
+			<UIProvider>
+				<Drawer defaultOpen>
+					<DrawerPanel>
+						<DrawerTitle>Swipe</DrawerTitle>
+						<Form defaultValues={{ name: '' }}>
+							<FormGuard />
+							<DrawerBody>
+								<Input name="name" aria-label="Name" />
+							</DrawerBody>
+						</Form>
+					</DrawerPanel>
+				</Drawer>
+			</UIProvider>,
+		)
+
+		await userEvent.fill(screen.getByLabelText('Name'), 'Ada')
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 100, 0)
+
+		finger('touchmove', 50, 112, 10)
+
+		finger('touchmove', 50, 212, 60)
+
+		finger('touchend', 50, 212, 61)
+
+		expect(await screen.findByText('Discard unsaved changes?')).toBeVisible()
+
+		await expect.poll(() => panel.getAnimations().length).toBe(0)
+
+		expect(Math.abs(readTop(panel) - rest)).toBeLessThanOrEqual(HALF_PIXEL)
+	})
+})

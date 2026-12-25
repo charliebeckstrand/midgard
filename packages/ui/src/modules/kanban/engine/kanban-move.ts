@@ -64,26 +64,31 @@ export function stepToColumnEnd<T, C extends SortableContainer<T>>(
 /**
  * The keyboard step across the board: the card `cardId` moves to the end of
  * the column before it (`direction` `-1`) or after it (`1`) in the order of
- * `columns`.
+ * `columns`. The step goes past each column that `canTake` refuses.
  *
- * @returns `null` at the first or the last column. A step does not wrap.
+ * @returns `null` when no column on that side takes the card. A step does not
+ * wrap.
  */
 export function stepAcrossColumns<T, C extends SortableContainer<T>>(
 	board: SortableBoard<T, C>,
 	cardId: string,
 	direction: -1 | 1,
+	canTake: (columnId: string) => boolean = () => true,
 ): BoardMove<C> | null {
 	const from = board.places.get(cardId)
 
 	if (!from) return null
 
-	const columnIndex = from.containerIndex + direction
+	const { containers } = board
 
-	const target = board.containers[columnIndex]
+	for (let i = from.containerIndex + direction; i >= 0 && i < containers.length; i += direction) {
+		const target = containers[i]
 
-	if (!target) return null
+		if (target && canTake(target.id))
+			return boardMove(board, from, { containerIndex: i, itemIndex: target.items.length })
+	}
 
-	return boardMove(board, from, { containerIndex: columnIndex, itemIndex: target.items.length })
+	return null
 }
 
 /**

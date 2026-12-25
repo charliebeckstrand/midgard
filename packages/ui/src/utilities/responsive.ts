@@ -65,9 +65,9 @@ export type Adaptive<M> = {
 
 /**
  * The responsive value of a component default, from its value in each size
- * class. The result is a per-breakpoint map, so `resolveVariant` and
- * `useResponsiveValue` take it, and a consumer can still pass a map of its
- * own. The result type keeps each literal, so a tool that reads the type of
+ * class. The result is a per-breakpoint map, so the recipe of a responsive
+ * axis and `useResponsiveValue` take it, and a consumer can still pass a map of
+ * its own. The result type keeps each literal, so a tool that reads the type of
  * an exported default reads the same map.
  *
  * @param map - The value in each size class.
@@ -90,35 +90,6 @@ export function adaptive<const M extends SizeClassMap<unknown>>(map: M): Adaptiv
 }
 
 /**
- * Resolves a {@link Responsive} value to an ordered list of classes by calling
- * `resolver` once per defined breakpoint, ascending. A bare (non-object) value
- * resolves to a single class with no breakpoint; `'initial'` passes `undefined`
- * as the breakpoint so the resolver emits an unprefixed utility.
- *
- * @param value - The single or per-breakpoint value; `undefined` yields `[]`.
- * @param resolver - Maps a value (and optional breakpoint) to a class string.
- * @returns The resolved classes in breakpoint order.
- */
-export function resolveResponsive<T>(
-	value: Responsive<T> | undefined,
-	resolver: (value: T, bp?: Breakpoint) => string,
-): string[] {
-	if (value === undefined) return []
-
-	if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-		const byBreakpoint: Partial<Record<Breakpoint, T>> = value
-
-		return BREAKPOINTS.flatMap((bp) => {
-			const entry = byBreakpoint[bp]
-
-			return entry === undefined ? [] : [resolver(entry, bp === 'initial' ? undefined : bp)]
-		})
-	}
-
-	return [resolver(value)]
-}
-
-/**
  * Puts each class of `classes` behind the variant of `bp`, so `p-2` at `md`
  * becomes `md:p-2`. `'initial'` and `undefined` give `classes` unchanged.
  *
@@ -127,7 +98,7 @@ export function resolveResponsive<T>(
  * `ui/tailwind.css`.
  *
  * @param classes - The unprefixed classes, separated by spaces.
- * @param bp - The breakpoint; the resolver of {@link resolveResponsive} gives it.
+ * @param bp - The breakpoint.
  * @returns The classes for that breakpoint.
  */
 export function atBreakpoint(classes: string, bp?: Breakpoint): string {
@@ -167,10 +138,10 @@ export function valueAt<T>(value: Responsive<T>, bp: Breakpoint, fallback: T): T
 
 /**
  * Gives a per-breakpoint map an `initial` value when it names none. Without
- * one, `resolveVariant` gives no unprefixed classes, and the CSS below the
- * first named breakpoint is that of no value. A component that also reads the
- * value in JavaScript fills the map first, with the fallback of its
- * `useResponsiveValue` call, so that its CSS and its JavaScript agree there.
+ * one, a recipe gives the classes of the default of the axis below the first
+ * named breakpoint. A component that also reads the value in JavaScript fills
+ * the map first, with the fallback of its `useResponsiveValue` call, so that
+ * its CSS and its JavaScript agree there.
  *
  * @param value - The single or per-breakpoint value.
  * @param fallback - The value below the first breakpoint that the map names.
@@ -206,28 +177,4 @@ export function mapResponsive<T, U>(value: Responsive<T>, fn: (value: T) => U): 
 	}
 
 	return mapped
-}
-
-/**
- * The classes of a responsive variant axis of a recipe. `table` gives the
- * unprefixed classes of each value, and each breakpoint that `value` names
- * takes the classes of its value behind its prefix.
- *
- * Each value of `table` must write the same CSS properties on the same
- * selectors, in the same layer. A larger breakpoint then replaces each
- * property of a smaller one, and no property of the smaller value stays in
- * force. `responsive-variants-boundary.test.ts` holds each table to this rule.
- *
- * Tailwind's scanner does not see a prefixed class, so each one must be in an
- * `@source inline(...)` line of `ui/tailwind.css`, as for {@link atBreakpoint}.
- *
- * @param value - The single or per-breakpoint value of the axis.
- * @param table - The unprefixed classes of each value, separated by spaces.
- * @returns The classes of each named breakpoint, in breakpoint order.
- */
-export function resolveVariant<T extends string>(
-	value: Responsive<T>,
-	table: Record<T, string>,
-): string {
-	return resolveResponsive(value, (entry, bp) => atBreakpoint(table[entry], bp)).join(' ')
 }

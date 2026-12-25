@@ -10,8 +10,10 @@ import type { MapOverlayEntry, MapOverlayKind } from './engine/map-overlay/entry
 import { markRows } from './engine/map-overlay/readout'
 import { selectedMarkRows } from './engine/map-overlay/selection'
 import type { MapCategoryMeta } from './engine/map-region/category'
+import type { MapRegionDetail } from './engine/map-region/data'
 import type { MapOverlaySelection } from './engine/types'
 import { mapMessages } from './map-messages'
+import { detailText } from './map-tooltip'
 
 /** Props for {@link MapTable}. @internal */
 export type MapTableProps = {
@@ -24,6 +26,8 @@ export type MapTableProps = {
 	/** Each region's own formatted value (numeric mode); the cell shows it instead
 	 * of the bin range. `null` in categorical mode, where the category label reads. */
 	regionValues: (string | null)[]
+	/** The detail lines of each region (`regionDetail`), after its value. `null` on a map with none. */
+	regionDetails: (readonly MapRegionDetail[])[] | null
 	categories: MapCategoryMeta[]
 	/** Registered overlays, appended as their own rows. */
 	entries: MapOverlayEntry[]
@@ -98,6 +102,7 @@ export const MapTable = memo(function MapTable({
 	regionNames,
 	regionCategory,
 	regionValues,
+	regionDetails,
 	categories,
 	entries,
 	selected,
@@ -121,17 +126,22 @@ export const MapTable = memo(function MapTable({
 		return keys.map((key, index) => {
 			const category = regionCategory[index]
 
-			const categoryLabel = category == null ? undefined : categories[category]?.label
+			const label = category == null ? undefined : categories[category]?.label
+
+			const parts = [
+				regionValues[index] ?? label,
+				...(regionDetails?.[index] ?? []).map(detailText),
+			].filter((part) => part !== undefined)
 
 			return (
 				<MapTableRow
 					key={key}
 					name={rowName(intl, regionNames[index], picked.has(index))}
-					value={regionValues[index] ?? categoryLabel ?? READOUT_GAP}
+					value={parts.length === 0 ? READOUT_GAP : parts.join(', ')}
 				/>
 			)
 		})
-	}, [keys, regionNames, regionCategory, regionValues, categories, selected, intl])
+	}, [keys, regionNames, regionCategory, regionValues, regionDetails, categories, selected, intl])
 
 	// One row per dot, so the table carries what the tooltip gives the pointer,
 	// through the one resolver both surfaces read. The readout is built off the

@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import type { AddressSuggestion } from 'ui/address-input'
 import { AddressInput } from 'ui/address-input'
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { useFormActions } from 'ui/modules/form'
 import { addressLine } from './location-form'
 import { isPositionMatch } from './place-coordinates'
@@ -93,17 +93,14 @@ export function PlaceSearchField() {
 	})
 
 	return (
-		<Field {...entry.fieldProps}>
+		<Field name="place" {...entry.fieldProps}>
 			<Label>Search</Label>
 
 			<AddressInput
-				name="place"
 				provider={placeSearch}
 				onValueChange={fill}
 				placeholder="Search or enter coordinates"
 			/>
-
-			<Message name="place" />
 		</Field>
 	)
 }

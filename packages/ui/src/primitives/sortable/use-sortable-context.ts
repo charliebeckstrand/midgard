@@ -39,6 +39,13 @@ export type SortableContextOptions = {
 	/** Whether a drag is live. The page holds the grabbing cursor while it is. */
 	dragging: boolean
 	/**
+	 * Whether the drag is over a place that refuses the item. The page then holds
+	 * the not-allowed cursor.
+	 *
+	 * @defaultValue false
+	 */
+	refused?: boolean
+	/**
 	 * Whether the owner takes a drop when no lock applies. A drag that runs when
 	 * the owner stops taking a drop ends as a cancel at its drop.
 	 *
@@ -97,6 +104,7 @@ export function useSortableContext({
 	keyboardCoordinateGetter,
 	announcements,
 	dragging,
+	refused = false,
 	interactive = true,
 }: SortableContextOptions) {
 	const intl = useIntl()
@@ -111,7 +119,7 @@ export function useSortableContext({
 
 	const id = useId()
 
-	useDragCursor(dragging)
+	useDragCursor(dragging, refused ? 'not-allowed' : 'grabbing')
 
 	const instructions =
 		keyboard === 'sensor' ? sortableMessages.sensorInstructions : sortableMessages.liftInstructions

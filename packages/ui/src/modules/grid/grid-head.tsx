@@ -281,7 +281,7 @@ function GridHeaderCell<T>({
 		filter: filters,
 		// The column's live query, read here (this cell re-renders on filter
 		// changes) so the memoized header re-renders when it changes: the
-		// filter button's controlled QueryBuilder reads it, not `filter` live.
+		// filter button's sheet reads it, not `filter` live.
 		filterQuery: filters?.getQuery(column.id),
 		// Frozen-column controls; the header reads them so a pinned cell sticks.
 		pinning,

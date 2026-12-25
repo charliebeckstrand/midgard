@@ -1,11 +1,6 @@
-import {
-	fireEvent,
-	render,
-	screen,
-	waitForElementToBeRemoved,
-	within,
-} from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, vi } from 'vitest'
+import { it } from '../../__tests__/helpers/fake-clock'
 import TileErrors from '../pages/modules/dashboard/tile-errors.tsx'
 import GridErrorState from '../pages/modules/grid/state/error.tsx'
 import GridLoadError from '../pages/modules/grid/virtualization/load-error.tsx'
@@ -69,19 +64,26 @@ describe('the Error state example of Grid', () => {
 })
 
 describe('the Load error example of Grid', () => {
-	it('keeps the loaded rows, and Retry loads the next page', async () => {
+	// The grid asks for a further page after the last assertion. On the fake clock,
+	// the setup runs the timer of that request. On the real clock, it can fire
+	// after jsdom is gone.
+	it('keeps the loaded rows, and Retry loads the next page', async ({ clock }) => {
 		// The grid fills a viewport that has a height. jsdom gives each box none.
 		vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(320)
 
 		render(<GridLoadError />)
 
-		const retry = await screen.findByRole('button', { name: 'Retry' }, { timeout: 3000 })
+		await clock.advance(500)
+
+		const retry = screen.getByRole('button', { name: 'Retry' })
 
 		expect(screen.getByText('Wade Cooper')).toBeInTheDocument()
 
 		fireEvent.click(retry)
 
-		await waitForElementToBeRemoved(retry, { timeout: 3000 })
+		await clock.advance(500)
+
+		expect(retry).not.toBeInTheDocument()
 
 		expect(screen.getByText('Tom Cook')).toBeInTheDocument()
 	})

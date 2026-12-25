@@ -60,6 +60,7 @@ const ELEMENT_ATTRS_ALLOWED = new Map([
 	['modules/chat/chat-list-item.tsx', 'renders an `<li>` or a `<div>`'],
 	['modules/query/query-chips.tsx', 'renders a `<fieldset>` or a `<div>`'],
 	['modules/kanban/kanban-card-handle.tsx', 'renders a `<span>` or a `<button>`'],
+	['modules/kanban/kanban-column-handle.tsx', 'renders a `<span>` or a `<button>`'],
 	['modules/kanban/kanban-column-body.tsx', 'renders a `<ul>` or a `<div>`'],
 	[
 		'components/file-upload/file-upload-drop.tsx',

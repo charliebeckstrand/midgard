@@ -32,6 +32,12 @@ describe('ActivityTable', () => {
 		expect(addresses()).toEqual(['192.0.2.102', '192.0.2.101'])
 	})
 
+	it('has the sort menu of the phone layout', () => {
+		render(<ActivityTable activity={makeActivity(1)} />)
+
+		expect(document.querySelector('[data-slot="grid-phone-menu"]')).toHaveTextContent('Time')
+	})
+
 	it('shows no page controls for one page of events', () => {
 		render(<ActivityTable activity={makeActivity(10)} />)
 

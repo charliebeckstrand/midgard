@@ -1,4 +1,4 @@
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Form, FormSubmit } from 'ui/modules/form'
 import { Rating } from 'ui/rating'
 import { Flex } from 'ui/structure/flex'
@@ -16,10 +16,9 @@ export default function InAForm() {
 			onSubmit={() => new Promise((resolve) => setTimeout(resolve, 1000))}
 		>
 			<Stack gap="lg">
-				<Field>
+				<Field name="score">
 					<Label as="span">How was your order?</Label>
-					<Rating name="score" />
-					<Message name="score" />
+					<Rating />
 				</Field>
 				<Flex>
 					<FormSubmit>Send review</FormSubmit>

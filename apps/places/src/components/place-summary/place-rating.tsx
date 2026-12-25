@@ -36,7 +36,9 @@ export function PlaceRating({ place, tooltip = true }: { place: Place; tooltip?:
 	return (
 		<Tooltip>
 			<TooltipTrigger>
-				<span>{stars}</span>
+				{/* The stars sit on the baseline of a line of text, above its center. A
+				    flex box has no such line, so a row centers them on its text. */}
+				<span className="flex w-fit">{stars}</span>
 			</TooltipTrigger>
 
 			<TooltipContent>{source}</TooltipContent>

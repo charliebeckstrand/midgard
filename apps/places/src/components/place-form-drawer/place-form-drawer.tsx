@@ -1,6 +1,6 @@
 'use client'
 
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { useHeldOnClose, useToday } from 'ui/hooks'
 import { Input } from 'ui/input'
 import { Rating } from 'ui/rating'
@@ -162,12 +162,10 @@ export function PlaceFormDrawer({
 						<PlaceSearchField />
 					</ColumnsItem>
 
-					<Field>
+					<Field name="name" required>
 						<Label>Name</Label>
 
-						<Input name="name" required placeholder="What is it called?" />
-
-						<Message name="name" />
+						<Input placeholder="What is it called?" />
 					</Field>
 
 					<PlaceCategoryField />
@@ -203,10 +201,10 @@ export function PlaceFormDrawer({
 					</ColumnsItem>
 
 					<ColumnsItem span="full">
-						<Field>
+						<Field name="rating">
 							<Label as="span">Rating</Label>
 
-							<Rating name="rating" size="lg" step={0.5} />
+							<Rating size="lg" step={0.5} />
 						</Field>
 					</ColumnsItem>
 

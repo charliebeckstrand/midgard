@@ -1,4 +1,4 @@
-import { Description, Field, Label, Message } from 'ui/fieldset'
+import { Description, Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import { Form, FormSubmit, useFormField } from 'ui/modules/form'
 import { Stack } from 'ui/structure/stack'
@@ -32,11 +32,10 @@ export default function ServerChecks() {
 			onSubmit={() => new Promise((resolve) => setTimeout(resolve, 1000))}
 		>
 			<Stack gap="lg">
-				<Field autoComplete="username">
+				<Field name="username" required autoComplete="username">
 					<Label>Username</Label>
 					<UsernameDescription />
-					<Input name="username" required />
-					<Message name="username" />
+					<Input />
 				</Field>
 				<FormSubmit>Register</FormSubmit>
 			</Stack>

@@ -23,15 +23,14 @@ export default function Validation() {
 			onSubmit={() => new Promise((resolve) => setTimeout(resolve, 1000))}
 		>
 			<Stack gap="lg">
-				<Field autoComplete="new-password">
+				<Field name="password" autoComplete="new-password">
 					<Label>Password</Label>
-					<PasswordInput name="password" />
-					<Message name="password" all />
+					<PasswordInput />
+					<Message all />
 				</Field>
-				<Field autoComplete="new-password">
+				<Field name="confirm" autoComplete="new-password">
 					<Label>Confirm password</Label>
-					<PasswordInput name="confirm" />
-					<Message name="confirm" />
+					<PasswordInput />
 				</Field>
 				<FormSubmit>Create account</FormSubmit>
 			</Stack>

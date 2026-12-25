@@ -14,6 +14,7 @@ import { claimPressEnd, createAxisGate, holdTouchScroll } from './touch-axis-int
 /**
  * How a press starts to act: `press` for a press that acts at once, `tap` for
  * the tap of a finger or a pen, and `drag` for the drag of a finger or a pen.
+ * On a surface with `clicks`, a mouse press is a `tap` or a `drag` too.
  *
  * @internal
  */
@@ -24,7 +25,8 @@ type TouchAxisActions = {
 	/**
 	 * The press starts to act, at the point where it started. A mouse press,
 	 * and each press of a surface with no `orientation`, starts at the
-	 * `pointerdown`. On a one-axis surface, a press of a finger or a pen starts
+	 * `pointerdown`. A mouse press on a surface with `clicks` starts at its
+	 * drag or at its release, as a finger does. On a one-axis surface, a press of a finger or a pen starts
 	 * at its first move along the axis (`drag`), or at its release when it
 	 * stays a tap (`tap`). Return `false` to end the press there, such as on
 	 * a read-only control that only takes the focus, or on a handle that a tap
@@ -51,20 +53,22 @@ type TouchAxisActions = {
  * A press that runs: its gate, its element and pointer, which a cancel with no
  * pointer event releases, and whether a mouse makes it.
  */
-type Press = { gate: AxisGate; element: HTMLElement; pointerId: number; mouse: boolean }
+type Press = { gate: AxisGate; element: Element; pointerId: number; mouse: boolean }
 
 /**
  * The press of a pointer on a track or a surface that drags: the one press
  * rule of the touch rule of `hannou.drag`.
  *
  * A press starts to act when its intent is known. A mouse does not scroll the
- * page, so its press is known at the `pointerdown`. On a one-axis surface, a
+ * page, so its press is known at the `pointerdown`, except on a surface with
+ * `clicks`, where it can be a click or a drag. On a one-axis surface, a
  * finger or a pen can scroll the page, so its press is known only at its first
  * move along the axis, or at its release. A tap that does not move is thus
  * never a drag.
  *
  * The surface takes `hannou.drag` for `orientation`, so the browser gives a
- * swipe along the other axis to the page. A mouse press acts at once. A press
+ * swipe along the other axis to the page. A mouse press acts at once, except on a
+ * surface with `clicks`, where it waits for a drag in any direction. A press
  * of a finger or a pen waits for its intent ({@link createAxisGate}). A press
  * that moves more along the axis, past the slop of a tap, is a drag, and it
  * starts at the point where it landed. A finger that moves more along the
@@ -91,6 +95,7 @@ type Press = { gate: AxisGate; element: HTMLElement; pointerId: number; mouse: b
  * not, because a long press sends one on Android.
  *
  * @param options.orientation - The axis of a one-axis drag. Leave it out for a drag along both axes.
+ * @param options.clicks - Whether the surface also takes a click. A mouse press then waits for its drag past the slop of a tap, and the `pointerdown` keeps its default, so a press that does not drag still focuses and clicks.
  * @param options.disabled - Whether a press does nothing. It cancels a press that runs.
  * @param options.cursor - The cursor that the page holds while a drag runs.
  * @param options.coalesce - Whether `onMove` gets at most one move in each frame, the last one. A release gives the move that waits before the press ends, and a cancel drops it.
@@ -103,9 +108,10 @@ export function useTouchAxis(
 		disabled: boolean
 		cursor: DragCursor
 		coalesce?: boolean
+		clicks?: boolean
 	},
 ) {
-	const { orientation, disabled, cursor, coalesce = false } = options
+	const { orientation, disabled, cursor, coalesce = false, clicks = false } = options
 
 	// The handlers run from pointer events. A new callback must not re-arm a
 	// press that runs.
@@ -120,7 +126,8 @@ export function useTouchAxis(
 	// The pointer that drives the press. A palm that lands during a drag does nothing.
 	const [owner] = useState(createPressOwner)
 
-	// Whether the press acts: a mouse press, or a drag of a finger or a pen.
+	// Whether the press acts: a mouse press, or a drag of a finger or a pen. With
+	// `clicks`, a mouse press acts only at its drag.
 	const actingRef = useRef(false)
 
 	// The press that runs, until its end.
@@ -239,19 +246,19 @@ export function useTouchAxis(
 		return true
 	}
 
-	function onPointerDown(event: PointerEvent<HTMLElement>) {
+	function onPointerDown(event: PointerEvent<Element>) {
 		if (disabled || !owner.claim(event)) return
 
 		holdTextSelection(event)
 
-		event.preventDefault()
+		if (!clicks) event.preventDefault()
 
 		// The capture keeps the moves and the release of a press that leaves the
 		// surface, also while its intent waits. It does not stop the pan of the browser.
 		event.currentTarget.setPointerCapture(event.pointerId)
 
 		const gate: AxisGate = orientation
-			? createAxisGate(event, orientation)
+			? createAxisGate(event, orientation, clicks)
 			: { origin: { x: event.clientX, y: event.clientY }, read: () => 'drag' }
 
 		pressRef.current = {
@@ -264,7 +271,7 @@ export function useTouchAxis(
 		if (gate.read(gate.origin) === 'drag') start(gate.origin, 'press')
 	}
 
-	function onPointerMove(event: PointerEvent<HTMLElement>) {
+	function onPointerMove(event: PointerEvent<Element>) {
 		const gate = pressRef.current?.gate
 
 		if (gate === undefined || !owner.owns(event)) return
@@ -291,7 +298,7 @@ export function useTouchAxis(
 	}
 
 	// The release of a tap acts at the point where the press landed.
-	function onPointerUp(event: PointerEvent<HTMLElement>) {
+	function onPointerUp(event: PointerEvent<Element>) {
 		const gate = pressRef.current?.gate
 
 		if (gate === undefined || !owner.owns(event)) return
@@ -307,7 +314,7 @@ export function useTouchAxis(
 		finish(false)
 	}
 
-	function onPointerCancel(event: PointerEvent<HTMLElement>) {
+	function onPointerCancel(event: PointerEvent<Element>) {
 		if (owner.owns(event)) cancel()
 	}
 
@@ -315,7 +322,7 @@ export function useTouchAxis(
 	// cancel, or a node that leaves the page. A finger starts with an implicit
 	// capture on the element that it pressed, and the press moves the capture
 	// to the surface. That loss bubbles to the surface, and does not end it.
-	function onLostPointerCapture(event: PointerEvent<HTMLElement>) {
+	function onLostPointerCapture(event: PointerEvent<Element>) {
 		if (event.target === event.currentTarget && owner.owns(event)) cancel()
 	}
 

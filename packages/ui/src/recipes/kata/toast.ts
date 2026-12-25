@@ -93,15 +93,19 @@ export const k = defineKata(
 			},
 			/**
 			 * The item of each toast, padded by the gap on the side that faces the next
-			 * toast. The gap steps with the density. The exit animates the padding to 0,
-			 * so the neighbors slide in. The padding is a class, so the exit starts from
-			 * its computed length.
+			 * toast. The gap steps with the density. When the time of a toast is up, the
+			 * exit animates the padding to 0, so the neighbors slide in. Under reduced
+			 * motion, the toast fades and keeps its padding. The padding is a class, so
+			 * the exit starts from its computed length.
 			 */
 			item: {
 				base: dan.gap.toast,
 				edge: { top: 'pb-(--toast-gap)', bottom: 'pt-(--toast-gap)' },
 			},
-			card: 'w-(--ui-toast-card)',
+			// The card is as wide as the stack, which scrolls and thus clips. Under
+			// forced colors the outline of the card stays inside its box, so each side
+			// of the edge shows.
+			card: 'w-(--ui-toast-card) forced-colors:-outline-offset-1',
 		},
 		defaults: { edge: 'top' },
 	},

@@ -126,12 +126,20 @@ type PdfRasterResult = string | ImageBitmap | null
  */
 type PdfPageRenderer = (index: number, raster: PdfPageRaster, factor?: number) => PdfRenderJob
 
+/** The text that a document holds for one page. @internal */
+export type PdfPageText = {
+	/** The text of the page in one line, or an empty string for a page with no text, such as a scan. */
+	text: string
+	/** Draws the text as clear runs, each over its ink in the page image. Each call gives a new element. */
+	draw: () => Promise<HTMLElement>
+}
+
 /**
  * Reads the text of the page at the 0-based `index`, from the document that the load keeps
- * open. Resolves to an empty string for a page with no text, such as a scan.
+ * open.
  * @internal
  */
-type PdfPageReader = (index: number) => Promise<string>
+type PdfPageReader = (index: number) => Promise<PdfPageText>
 
 /** The render in flight for an entry. @internal */
 type RunningJob = {
@@ -170,7 +178,7 @@ type Held = {
 	/** Reads the text of one page on request, from the document that the load keeps open. */
 	reader: PdfPageReader | null
 	/** The text of each page that a viewer asked for, by 0-based index, so each page reads once. */
-	texts: Map<number, Promise<string>>
+	texts: Map<number, Promise<PdfPageText>>
 	/**
 	 * The page that each viewer shows, as a 0-based index, keyed by a token of the viewer.
 	 *
@@ -1018,13 +1026,13 @@ export function canReadPageText(src: string | undefined): boolean {
 /**
  * Reads the text of the page at the 0-based `index` of `src`.
  *
- * @returns The text of the page, an empty string for a page with no text, or `null` when no
- * open document can read it: no `src`, a load that has not opened, or a read that failed.
+ * @returns The text of the page, or `null` when no open document can read it: no `src`, a load
+ * that has not opened, or a read that failed.
  * @remarks The entry keeps each read, so a page that a viewer shows again reads no text
  * again. A failed read is not kept, and the next ask tries again.
  * @internal
  */
-export function readPageText(src: string | undefined, index: number): Promise<string | null> {
+export function readPageText(src: string | undefined, index: number): Promise<PdfPageText | null> {
 	const held = src ? documents.get(src) : undefined
 
 	const reader = held?.reader

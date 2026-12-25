@@ -121,6 +121,18 @@ type MapPlatBaseProps = AccessibleName &
 		 */
 		regionLabel?: (feature: MapFeature) => string
 		/**
+		 * The short text that draws on a region, such as a postal code. A zoom does
+		 * not change its size, and a narrow map draws it a step smaller. It draws at
+		 * the center of the region where it fits. A region too small for it takes the
+		 * text beside it on open ground, with a line to the region. A press on that
+		 * text is a press on the region. A text with neither place shows once a zoom
+		 * gives it room.
+		 *
+		 * @remarks A map where fewer than half of the texts fit, such as a map of
+		 * counties, draws no text beside a region.
+		 */
+		regionText?: (feature: MapFeature) => string | undefined
+		/**
 		 * Frame width in px. Omitted, the map measures its container and fills
 		 * it; pass a width for a fixed frame (and for deterministic SSR output).
 		 * The frame is never narrower than 12rem (`min-w-48`), whatever its
@@ -954,8 +966,8 @@ type MapRegionPointerState = {
  * one that matters is the hardest to confirm: a switched-off layer claiming no
  * ground from the marks above it.
  *
- * `earned` is what the map itself justifies: a matched category, a warming
- * reporter, or `nameRegions`. The caller's `regionPointer` beats all of it, and
+ * `earned` is what the map itself justifies: a matched category, a line of
+ * `regionDetail`, a warming reporter, or `nameRegions`. The caller's `regionPointer` beats all of it, and
  * beats it here rather than at each reader. A switched-off layer therefore
  * cannot go on answering through a channel one reader forgot to gate. The two delegated
  * handlers are that risk: they ride the group rather than the paths, so
@@ -1119,6 +1131,8 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		data: _data,
 		regionKey: _regionKey,
 		formatValue: _formatValue,
+		regionDetail: _regionDetail,
+		regionText,
 		categories: _categories,
 		bins: _bins,
 		binning: _binning,
@@ -1181,11 +1195,22 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		regionNames,
 		regionCategory,
 		regionValues,
+		regionDetails,
 		regionNumbers,
 		domain: valueExtent,
 		thresholds: valueThresholds,
 		format: formatRegionValue,
 	} = useMapRegionReadout(shape.features, props, regionIds, regionLabel, needsRegionNames(props))
+
+	// Held by content, so an inline `regionText` does not place the texts again on
+	// each render.
+	const regionTexts = useStableValue(
+		useMemo(
+			() => (regionText ? shape.features.map((feature) => regionText(feature) || null) : null),
+			[shape.features, regionText],
+		),
+		(prev, next) => sameElements(prev ?? undefined, next ?? undefined),
+	)
 
 	// The group of the region paths. The legend reads the color wash of a toggle
 	// from it.
@@ -1382,20 +1407,22 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 	// menu ride the group rather than the paths, so a click-only map binds nothing
 	// per path and still claims the ground under every dot.
 	const regionsRead = useMemo(
-		() => regionCategory.some((category) => category !== null),
-		[regionCategory],
+		() =>
+			regionCategory.some((category) => category !== null) ||
+			(regionDetails?.some((detail) => detail.length > 0) ?? false),
+		[regionCategory, regionDetails],
 	)
 
 	// Whether the region paths answer the pointer at all, which anything reading
-	// what the pointer is on earns: a matched category, a warming reporter, or
-	// `nameRegions`. A plain navigation map (a geography and `onRegionPreload`, no
+	// what the pointer is on earns: a matched category, a line of `regionDetail`, a
+	// warming reporter, or `nameRegions`. A plain navigation map (a geography and `onRegionPreload`, no
 	// `data`) has no match to earn them, and without this the pointer half of its
 	// report would be dead; naming every region is itself a readout, so a map with
-	// no `data` that carries that prop would otherwise answer nothing. All three
-	// read the same on the first commit as on the next, which the bit above states
+	// no `data` that carries that prop would otherwise answer nothing. Each of them
+	// reads the same on the first commit as on the next, which the bit above states
 	// the layer must have.
 	//
-	// A caller can switch the layer off outright, which beats all three (see
+	// A caller can switch the layer off outright, which beats each of them (see
 	// `regionPointerState` for what that gate owes each reader).
 	const regions = regionPointerState(
 		regionPointer,
@@ -1675,8 +1702,8 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		[entries],
 	)
 
-	// Whether anything at all can read out: a matched region, a named region
-	// (`nameRegions`), a registered overlay, or a selected region. The table takes
+	// Whether anything at all can read out: a region with a category or a detail, a
+	// named region (`nameRegions`), a registered overlay, or a selected region. The table takes
 	// this wider reading: a mark's own row is an output a map with no rows still
 	// has, and the row of a selected region is where the selection reads as
 	// selected.
@@ -1707,6 +1734,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 			regionNames,
 			regionCategory,
 			regionValues,
+			regionDetails,
 			categories: categoryMetas,
 			entries: tooltipEntries,
 			hidden,
@@ -1717,6 +1745,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 			regionNames,
 			regionCategory,
 			regionValues,
+			regionDetails,
 			categoryMetas,
 			tooltipEntries,
 			hidden,
@@ -1880,6 +1909,8 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 							onRegionContextMenu={regions.contextMenu}
 							selected={selected}
 							loading={loading}
+							texts={regionTexts}
+							statics={shape.statics}
 						/>
 
 						{overlays.children}
@@ -1902,6 +1933,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 					regionNames={regionNames}
 					regionCategory={regionCategory}
 					regionValues={regionValues}
+					regionDetails={regionDetails}
 					categories={categoryMetas}
 					entries={entries}
 					selected={selected}
@@ -1917,6 +1949,7 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 			regionNames,
 			regionCategory,
 			regionValues,
+			regionDetails,
 			categoryMetas,
 			entries,
 			selected,

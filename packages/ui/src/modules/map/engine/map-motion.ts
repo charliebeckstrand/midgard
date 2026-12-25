@@ -28,15 +28,6 @@ export const ROUTE_DRAW = mark.draw
 /** A point's pop from its center: the chart's pop tempo, staggered instead of held. @internal */
 export const POINT_POP = mark.pop
 
-/**
- * A geofence's wash, held until its boundary has drawn. The outline traces the
- * zone, then the fill settles inside it, so the shape reads before the color
- * does. The region fade's tempo, because the wash is the same kind of fill-in.
- *
- * @internal
- */
-export const GEOFENCE_WASH = { ...REGION_FADE, delay: ROUTE_DRAW.duration } as const
-
 /** A marker's connector draw, held until the start pin (a `POINT_POP`) has popped. @internal */
 export const MARKER_DRAW = { ...ROUTE_DRAW, delay: POINT_POP.duration } as const
 

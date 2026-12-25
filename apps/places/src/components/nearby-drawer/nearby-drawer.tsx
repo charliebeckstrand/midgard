@@ -5,7 +5,7 @@ import { useCallback, useState } from 'react'
 import { Heading } from 'ui/heading'
 import { useIntl } from 'ui/primitives/intl'
 import { Stack } from 'ui/structure/stack'
-import type { FormatNumber, MapRecord, Place, PlaceCategory } from '../../types'
+import type { FormatNumber, MapRecord, Place, PlaceCategory, Trip } from '../../types'
 import { isTrip, recordCount, sortTrips } from '../../utilities/places-trips'
 import type { PlaceOrder } from '../../utilities/places-visits'
 import { sortPlaces } from '../../utilities/places-visits'
@@ -37,6 +37,8 @@ export type NearbyDrawerProps = SummaryFrame<MapRecord> & {
 	placesByTrip: ReadonlyMap<string, readonly Place[]>
 	/** Opens a place of an open trip, as a step the reader can walk back out of. */
 	onOpenPlace: (place: Place) => void
+	/** Stores the order of the visits of an open trip, by their ids. */
+	onOrderTrip: (trip: Trip, visitIds: string[]) => void
 }
 
 /** The empty list of a trip with no places yet, held so its identity is stable. */
@@ -127,6 +129,7 @@ export function NearbyDrawer({
 	tripLink,
 	placesByTrip,
 	onOpenPlace,
+	onOrderTrip,
 	picked,
 	...frame
 }: NearbyDrawerProps) {
@@ -213,6 +216,7 @@ export function NearbyDrawer({
 						trip={record}
 						places={placesByTrip.get(record.id) ?? NO_PLACES}
 						onOpenPlace={onOpenPlace}
+						onOrder={(visitIds) => onOrderTrip(record, visitIds)}
 					/>
 				) : (
 					<PlaceDetails place={record} actions={placeActions} tripLink={tripLink} />

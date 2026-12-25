@@ -15,18 +15,18 @@ import { useAnimationFrame } from '../../hooks/use-animation-frame'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../intl/context'
 import type { IntlShape } from '../intl/types'
-import type { BoardNames, BoardReorderDetail, SortableContainer } from './sortable-board'
+import type { BoardNames, BoardReorderDetail, BoardRule, SortableContainer } from './sortable-board'
 import {
 	currentSlot,
 	describeMove,
 	describeReturn,
-	dragOverMove,
 	dropMove,
 	indexBoard,
 	namedSlot,
 	overSlot,
 	returnMove,
 	reuseContainerIds,
+	ruledOverMove,
 	targetContainerIndex,
 } from './sortable-board'
 import { sortableDroppedText, sortablePickedUpText } from './sortable-messages'
@@ -43,14 +43,17 @@ import { useSortableContext } from './use-sortable-context'
  * item back there.
  * @param getKey - The key of an item.
  * @param names - The names of the items and the containers.
+ * @param rule - The rule of the containers that an item can enter. Over a
+ * container that refuses the item, the item goes back to its start.
  * @internal
  */
-export function boardAnnouncements<T>(
+export function boardAnnouncements<T, C extends SortableContainer<T>>(
 	intl: IntlShape,
-	containers: () => readonly SortableContainer<T>[],
-	startContainers: () => readonly SortableContainer<T>[],
+	containers: () => readonly C[],
+	startContainers: () => readonly C[],
 	getKey: (item: T) => string,
 	names: BoardNames,
+	rule?: BoardRule<T, C>,
 ): Announcements {
 	const id = (value: UniqueIdentifier) => String(value)
 
@@ -69,7 +72,16 @@ export function boardAnnouncements<T>(
 
 			const itemId = id(active.id)
 
-			const slot = overSlot(board(), itemId, id(over.id))
+			const now = board()
+
+			const origin = indexBoard(startContainers(), getKey)
+
+			const { refusedId, move } = ruledOverMove(rule, now, origin, itemId, id(over.id))
+
+			if (refusedId !== null)
+				return move ? describeReturn(intl, names, itemId, move.slot) : undefined
+
+			const slot = overSlot(now, itemId, id(over.id))
 
 			return slot ? describeMove(intl, names, itemId, slot) : undefined
 		},
@@ -130,6 +142,11 @@ export type SortableContainersOptions<T, C extends SortableContainer<T>> = {
 	 */
 	disabled?: boolean
 	/**
+	 * The rule of the containers that an item can enter. Over a container that
+	 * refuses the item, a drag puts the item back at its start.
+	 */
+	rule?: BoardRule<T, C>
+	/**
 	 * The names of the items and the containers for the announcements. The hook
 	 * reads them at drag time, so each call can read the DOM of that moment.
 	 */
@@ -175,9 +192,13 @@ export type SortableContainersOptions<T, C extends SortableContainer<T>> = {
  * before the move. Thus a drag near the edge of two containers does not flip
  * the item between them.
  *
+ * Over a container that `rule` refuses, a drag reports the move of the item back
+ * to its place at the drag start, so a drop there changes nothing.
+ *
  * @returns `activeId`, the key of the item that the drag moves (or `null`).
  * `dropContainerId`, the container that the drop goes to when it is not the
- * container of the drag start (or `null`). `containerItemIds`, the item keys of each container for
+ * container of the drag start (or `null`). `refusedContainerId`, the container
+ * under the drag that refuses the item (or `null`). `containerItemIds`, the item keys of each container for
  * its `<SortableContext>`. `commits`, which is true while a move can commit.
  * `dndContextProps`, which spreads onto `<DndContext>`.
  *
@@ -188,6 +209,7 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 	getKey,
 	onReorder,
 	disabled = false,
+	rule,
 	names,
 	collisionDetection = closestCorners,
 	onDragStart,
@@ -199,6 +221,9 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 
 	// The container that holds the item at the drag start.
 	const [originContainerId, setOriginContainerId] = useState<string | null>(null)
+
+	// The container under the drag that refuses the item.
+	const [refusedContainerId, setRefusedContainerId] = useState<string | null>(null)
 
 	// A container whose item ids do not change keeps its array. The array is the
 	// `items` of the container's `SortableContext`, so a new array renders each
@@ -292,36 +317,41 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 		if (item !== undefined) onDragStart?.(item)
 	})
 
-	const handleDragOver = useStableEvent((event: DragOverEvent) => {
+	const moveOver = (itemId: string, overId: string) => {
 		const fresh = freshMove.current
 
-		const { active, over } = event
-
-		if (!onReorder || !over) return
-
-		const overId = String(over.id)
+		if (!onReorder) return
 
 		// The collision check can read the rects from before the last move. An
 		// over in the container that the item left then moves the item back.
 		if (fresh !== null && getTarget(overId) === fresh.from) return
 
-		const itemId = String(active.id)
-
 		const from = getHolder(itemId)
 
-		const move = dragOverMove(board, itemId, overId)
+		const start = indexBoard(startContainers.current, getKey)
+
+		const { refusedId, move } = ruledOverMove(rule, board, start, itemId, overId)
+
+		setRefusedContainerId(refusedId)
 
 		if (!move) return
 
 		onReorder(move.containers, move.detail)
 
-		if (originContainers.current === null) originContainers.current = startContainers.current
+		// An item that is back at its start has no move for a cancel to undo.
+		originContainers.current =
+			refusedId === null ? (originContainers.current ?? startContainers.current) : null
 
 		if (from === undefined) return
 
 		settleFrame.clear()
 
 		freshMove.current = { from, containers }
+	}
+
+	const handleDragOver = useStableEvent(({ active, over }: DragOverEvent) => {
+		if (over) moveOver(String(active.id), String(over.id))
+		else setRefusedContainerId(null)
 	})
 
 	// The drop, the cancel, and the unmount end the drag the same way. It gives
@@ -334,7 +364,9 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 
 		setOriginContainerId(null)
 
-		const origin = originContainers.current
+		setRefusedContainerId(null)
+
+		const start = originContainers.current
 
 		const ended = live.current
 
@@ -342,7 +374,7 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 
 		live.current = null
 
-		return { origin, ended }
+		return { start, ended }
 	}
 
 	const handleDragEnd = useStableEvent((event: DragEndEvent) => {
@@ -366,11 +398,11 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 	// its place at the drag start. It reads the item of the live
 	// drag, so the unmount can call it with no event.
 	const handleDragCancel = useStableEvent((_event?: DragCancelEvent) => {
-		const { origin, ended } = endDrag()
+		const { start, ended } = endDrag()
 
 		if (ended === null) return
 
-		const move = origin && returnMove(board, indexBoard(origin, getKey), ended.id)
+		const move = start && returnMove(board, indexBoard(start, getKey), ended.id)
 
 		if (move) onReorder?.(move.containers, move.detail)
 
@@ -393,15 +425,24 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 
 	const containerName = useStableEvent((containerId: string) => names.container(containerId))
 
+	const readRule = useStableEvent((item: T, move: { from: C; to: C }) => rule?.(item, move) ?? true)
+
 	const intl = useIntl()
 
 	const announcements = useMemo(
 		() =>
-			boardAnnouncements(intl, readContainers, readStartContainers, readKey, {
-				item: itemName,
-				container: containerName,
-			}),
-		[intl, readContainers, readStartContainers, readKey, itemName, containerName],
+			boardAnnouncements(
+				intl,
+				readContainers,
+				readStartContainers,
+				readKey,
+				{
+					item: itemName,
+					container: containerName,
+				},
+				readRule,
+			),
+		[intl, readContainers, readStartContainers, readKey, itemName, containerName, readRule],
 	)
 
 	// A move stops while the board is disabled or locked, such as a `Form` while
@@ -412,6 +453,7 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 		keyboard: 'lift',
 		announcements,
 		dragging: activeId !== null,
+		refused: refusedContainerId !== null,
 		interactive,
 	})
 
@@ -436,5 +478,12 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 		],
 	)
 
-	return { activeId, dropContainerId, containerItemIds, commits, dndContextProps }
+	return {
+		activeId,
+		dropContainerId,
+		refusedContainerId,
+		containerItemIds,
+		commits,
+		dndContextProps,
+	}
 }

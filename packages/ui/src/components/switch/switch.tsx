@@ -14,6 +14,7 @@ import { Mark, MarkScope } from '../../primitives/mark'
 import { TouchTarget } from '../../primitives/touch'
 import type { SwitchVariants } from '../../recipes/kata/switch'
 import { k } from '../../recipes/kata/switch'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 
@@ -76,7 +77,7 @@ export function Switch({
 	readOnly,
 	required,
 	invalid,
-	name,
+	name: nameProp,
 	checked,
 	defaultChecked,
 	onChange,
@@ -87,6 +88,8 @@ export function Switch({
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: SwitchProps) {
+	const name = useControlName(nameProp)
+
 	const {
 		checked: resolvedChecked,
 		onChange: resolvedOnChange,

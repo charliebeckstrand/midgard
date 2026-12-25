@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'auth'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it } from 'vitest'
-import { UsersClient } from '../../app/(signed-in)/(dashboard)/users/client'
+import { UsersClient, UsersLoading } from '../../app/(signed-in)/(dashboard)/users/client'
 
 /** Three users, newest first, as the gateway can list them. */
 const users = ['c', 'b', 'a'].map((name, index) => ({
@@ -22,20 +22,24 @@ function emails(): (string | null)[] {
 	return screen.getAllByRole('link').map((link) => link.textContent)
 }
 
+/** Renders the grid over `data`. The seed stays fresh, so no query calls the gateway. */
+function renderUsers(data: User[]) {
+	const client = new QueryClient({
+		defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY } },
+	})
+
+	return render(
+		<QueryClientProvider client={client}>
+			<UIProvider>
+				<UsersClient users={{ data, readAt: Date.now() }} />
+			</UIProvider>
+		</QueryClientProvider>,
+	)
+}
+
 describe('UsersClient', () => {
 	it('puts the oldest user first after one click on the created date', () => {
-		// The seed stays fresh, so no query calls the gateway.
-		const client = new QueryClient({
-			defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY } },
-		})
-
-		render(
-			<QueryClientProvider client={client}>
-				<UIProvider>
-					<UsersClient users={{ data: users, readAt: Date.now() }} />
-				</UIProvider>
-			</QueryClientProvider>,
-		)
+		renderUsers(users)
 
 		expect(emails()).toEqual(['c@example.com', 'b@example.com', 'a@example.com'])
 
@@ -44,5 +48,37 @@ describe('UsersClient', () => {
 		fireEvent.click(within(header).getAllByRole('button')[0] as HTMLElement)
 
 		expect(emails()).toEqual(['a@example.com', 'b@example.com', 'c@example.com'])
+	})
+
+	it('finds a user by a part of the email', async () => {
+		renderUsers(users)
+
+		fireEvent.change(screen.getByPlaceholderText('Find a user'), { target: { value: 'b@' } })
+
+		await waitFor(() => expect(emails()).toEqual(['b@example.com']))
+	})
+
+	// The header row is hidden on a phone, so the menu is the one way to sort.
+	it('has the sort menu of the phone layout, also while the users load', () => {
+		const { unmount } = renderUsers(users)
+
+		expect(document.querySelector('[data-slot="grid-phone-menu"]')).toHaveTextContent('Created')
+
+		unmount()
+
+		render(<UsersLoading />)
+
+		expect(document.querySelector('[data-slot="grid-phone-menu"]')).toHaveTextContent('Created')
+	})
+
+	it('filters by role and by status, and by no other column', () => {
+		renderUsers(users)
+
+		const filters = screen.getAllByRole('button', { name: /^Filter / })
+
+		expect(filters.map((button) => button.getAttribute('aria-label'))).toEqual([
+			'Filter Role',
+			'Filter Status',
+		])
 	})
 })

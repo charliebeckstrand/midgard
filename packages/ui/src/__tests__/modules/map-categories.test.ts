@@ -25,6 +25,7 @@ const slotPaint = (color: MapSeriesColor) => ({
 	kind: 'class',
 	fill: k.series[color].fill,
 	text: k.series[color].text,
+	label: k.series[color].label,
 })
 
 describe('a category tone and stripes', () => {
@@ -33,7 +34,7 @@ describe('a category tone and stripes', () => {
 			{ value: 'East', color: 'red', tone: 'soft' },
 		])
 
-		expect(meta?.paint).toEqual({ kind: 'class', fill: k.soft.red.fill, text: k.soft.red.text })
+		expect(meta?.paint).toEqual({ kind: 'class', ...k.soft.red })
 	})
 
 	it('paints a tinted category in the solid step of its slot at 35% alpha', () => {
@@ -41,7 +42,7 @@ describe('a category tone and stripes', () => {
 			{ value: 'East', color: 'green', tone: 'tint' },
 		])
 
-		expect(meta?.paint).toEqual({ kind: 'class', fill: k.tint.green.fill, text: k.tint.green.text })
+		expect(meta?.paint).toEqual({ kind: 'class', ...k.tint.green })
 
 		// The tint is the solid class with an alpha, so it keeps the hue of the slot in each mode.
 		expect(k.tint.green.fill).toEqual(k.series.green.fill.map((fill) => `${fill}/35`))
@@ -70,8 +71,12 @@ describe('a category tone and stripes', () => {
 
 		expect(solid?.paint).toEqual({
 			kind: 'stripes',
-			first: { fill: k.series.blue.fill, text: k.series.blue.text },
-			second: { fill: k.series.red.fill, text: k.series.red.text },
+			first: {
+				fill: k.series.blue.fill,
+				text: k.series.blue.text,
+				label: k.series.blue.label,
+			},
+			second: { fill: k.series.red.fill, text: k.series.red.text, label: k.series.red.label },
 		})
 
 		expect(soft?.paint).toMatchObject({ kind: 'stripes', second: { fill: k.soft.red.fill } })

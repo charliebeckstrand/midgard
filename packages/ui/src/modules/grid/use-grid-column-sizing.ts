@@ -7,6 +7,7 @@ import type { DensityStep } from '../../core/density/steps'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { rewatchResize } from '../../utilities/rewatch-resize'
 import { isDataColumn } from './engine/grid-column/data'
+import { showsPhoneLayout } from './engine/grid-phone'
 import type { GridFitMode } from './engine/grid-sizing/fit-layout'
 import { headerCells } from './engine/grid-sizing/fit-layout'
 import { isContentSized, measureColumns } from './engine/grid-sizing/measure'
@@ -361,7 +362,8 @@ export function useGridColumnSizing<T>({
 	const readEnv = useCallback((): ColumnSizerEnv<T> | null => {
 		const container = containerRef?.current
 
-		if (!container?.clientWidth) return null
+		// The phone layout has no columns to measure.
+		if (!container?.clientWidth || showsPhoneLayout(container.querySelector('table'))) return null
 
 		if (cacheSignatureRef.current !== structSignature) {
 			sizer.forget()

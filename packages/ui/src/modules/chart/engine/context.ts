@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { createContext } from '../../../core/create-context'
 import type { Vec } from '../../../plot/coords'
+import type { ChartPress } from '../../../plot/press'
 import type { FrameReserve } from '../../../plot/use-plot-frame'
 import type { ValueStore } from '../../../utilities/emitter'
 import type { ChartTier } from './chart-tier'
@@ -334,6 +335,37 @@ export type ChartEmphasis = {
 export const [ChartEmphasisContext, useChartEmphasis] =
 	createContext<ChartEmphasis>('ChartEmphasis')
 
+/** The first and the last index of a range of categories. @internal */
+export type ChartRangeSpan = { first: number; last: number }
+
+/**
+ * The range that the reader draws over the categories, or `null` with none. The
+ * band and its label read it, so a drag renders them and the marks that recede.
+ *
+ * @internal
+ */
+export const [ChartRangeContext, useChartRangeSpan] = createContext<ChartRangeSpan | null>(
+	'ChartRange',
+)
+
+/**
+ * The stable setters of the range that a drag or the keyboard draws.
+ *
+ * @internal
+ */
+export type ChartRangeActions = {
+	/** Whether a range runs. The pointer then reads no mark. */
+	running: () => boolean
+	/** Starts a range at a category. */
+	start: (index: number) => void
+	/** Moves the free end of the range to a category, and returns the range, or `null` with none. */
+	extend: (index: number) => ChartRangeSpan | null
+	/** Ends the range, and reports its categories. With no range, it reports nothing. */
+	end: (press: ChartPress) => void
+	/** Ends the range with no report. */
+	drop: () => void
+}
+
 /**
  * The stable setters of the frame. Each keeps its identity, so a writer does
  * not render again when the state it writes changes. A reader of the state
@@ -376,6 +408,8 @@ export type ChartActions = {
 	 * hover holds no point, so the hover does not tell it.
 	 */
 	keyHolds: () => boolean
+	/** The setters of the range that the reader draws. */
+	range: ChartRangeActions
 }
 
 export const [ChartActionsContext, useChartActions] = createContext<ChartActions>('ChartActions')

@@ -123,35 +123,6 @@ export function isDensityStep(value: unknown): value is DensityStep {
 	return (densitySteps as readonly unknown[]).includes(value)
 }
 
-/**
- * Reads the step that the stepped classes give `element`, from its
- * `data-density` scopes, as the CSS does. The nearest scope with
- * a step wins, the element itself included. A control slot between the
- * element and that scope takes the slot step of it ({@link slotStep}), and a
- * slot in a slot counts once.
- *
- * @param boundary - The element where the walk stops. The walk does not read it.
- * @param outer - The step above `boundary`, which applies when no scope is below it.
- *
- * @internal
- */
-export function readScopeStep<O extends DensityStep | null>(
-	element: Element,
-	boundary: Element | null,
-	outer: O,
-): DensityStep | O {
-	let inSlot = false
-
-	for (let node: Element | null = element; node && node !== boundary; node = node.parentElement) {
-		const value = node.getAttribute('data-density')
-
-		if (value === 'slot') inSlot = true
-		else if (isDensityStep(value)) return inSlot ? slotStep(value) : value
-	}
-
-	return inSlot && outer !== null ? slotStep(outer) : outer
-}
-
 /** The steps that the root marks with a class. */
 const markedSteps = Object.keys(rootDensityClasses) as MarkedStep[]
 

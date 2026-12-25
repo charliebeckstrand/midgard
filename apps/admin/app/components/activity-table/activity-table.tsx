@@ -99,11 +99,13 @@ export function ActivityTable({ activity }: ActivityTableProps) {
 	return (
 		<Grid
 			columns={columns}
+			phoneColumns={['activity', 'time', 'ip']}
 			rows={activity}
 			getKey={(event) => event.id}
-			// The fixed layout keeps the columns equal, whatever they hold. On a phone
-			// the table scrolls sideways, so the text of a column keeps its room.
-			tableProps={{ 'aria-label': 'Recent activity', className: 'table-fixed min-w-208' }}
+			// The fixed layout keeps the columns equal, whatever they hold. Below the
+			// least width, the table scrolls sideways, so the text of a column keeps its
+			// room. On a phone, each event is a row of two lines.
+			tableProps={{ 'aria-label': 'Recent activity', className: 'table-fixed sm:min-w-208' }}
 			resizable={false}
 			// The unsorted order is newest first too, so a click that clears the sort
 			// would change nothing.

@@ -1,6 +1,11 @@
 'use client'
 
-import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist'
+import type {
+	PDFDocumentLoadingTask,
+	PDFDocumentProxy,
+	PDFPageProxy,
+	TextLayer as PdfTextLayer,
+} from 'pdfjs-dist'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { preload } from 'react-dom'
 import { clamp } from '../../utilities/clamp'
@@ -343,6 +348,59 @@ export function pageText(items: readonly object[]): string {
 }
 
 /**
+ * Draws the text of a page as one element of clear runs, through the text layer of pdf.js.
+ *
+ * @returns An element that fills the box of the page image. The layer that holds it styles the
+ * runs (the `text` slot of the kata).
+ * @remarks pdf.js gives the place of each run as a percentage of the page, and its font size in
+ * pixels, in the unit of the page. The size is written again here as a plain number of points,
+ * so the kata can multiply it by the size of a point in container units. A resize or a zoom
+ * then draws nothing again.
+ *
+ * The places are those of the page before the rotation that the document gives it, and the page
+ * image has that rotation. The element thus takes the box of the page before the rotation, and
+ * turns it.
+ * @internal
+ */
+async function drawPageText(
+	page: PDFPageProxy,
+	content: ConstructorParameters<typeof PdfTextLayer>[0]['textContentSource'],
+): Promise<HTMLElement> {
+	const { TextLayer } = await loadPdfjs()
+
+	const viewport = page.getViewport({ scale: 1 })
+
+	const element = document.createElement('div')
+
+	const layer = new TextLayer({ textContentSource: content, container: element, viewport })
+
+	await layer.render()
+
+	// pdf.js measures on a canvas that it leaves in the body.
+	TextLayer.cleanup()
+
+	for (const run of layer.textDivs) {
+		const height = Number.parseFloat(run.style.getPropertyValue('--font-height'))
+
+		run.style.setProperty('--font-height', String(height * viewport.userUnit))
+	}
+
+	// The width over the height of the turned page, for the box of a page on its side.
+	const turned = viewport.rotation % 180 === 0 ? 1 : viewport.width / viewport.height
+
+	Object.assign(element.style, {
+		position: 'absolute',
+		top: '50%',
+		left: '50%',
+		width: `${100 / turned}%`,
+		height: `${100 * turned}%`,
+		transform: `translate(-50%, -50%) rotate(${viewport.rotation}deg)`,
+	})
+
+	return element
+}
+
+/**
  * Fetches the PDF at `src`, publishes a slot for each page, and gives the cache the renderer of
  * its pages.
  *
@@ -406,11 +464,14 @@ async function rasterizeDocument(src: string, report: PdfLoadReport): Promise<vo
 		report.read(async (index) => {
 			const page = parsed[index]
 
-			if (!page) return ''
+			if (!page) throw new RangeError(`The document has no page at index ${index}`)
 
 			const content = await page.getTextContent()
 
-			return pageText(content.items)
+			return {
+				text: pageText(content.items),
+				draw: () => drawPageText(page, content),
+			}
 		})
 
 		report.serve((index, raster, factor = 1) => {

@@ -23,7 +23,7 @@ type MapHoverProviderProps = {
 	/** Whether the region paths take the pointer. A switched-off layer gives the scroll-settle resolve no region target. */
 	regionsTracked: boolean
 	plotRef: RefObject<HTMLDivElement | null>
-	/** Whether a region's category is matched and shown: the pointed-emphasis gate, the same silence the tooltip keeps off data. */
+	/** Whether a region's category is matched and shown: the pointed-emphasis gate. Another region has no legend entry to light. */
 	regionActive: (index: number) => boolean
 	/**
 	 * The ids of the marks that an overlay target names: its own, or each set of a

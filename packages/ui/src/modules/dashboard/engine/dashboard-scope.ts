@@ -8,9 +8,10 @@
  * chart therefore does not filter itself down to the bar that the user clicked.
  */
 
+import { sameMembers } from '../../../utilities/same-elements'
 import { toggleListItem } from '../../../utilities/toggle-item'
 import { isQueryActive } from '../../query/engine/query-active'
-import { asText, evaluateQuery } from '../../query/engine/query-evaluate'
+import { asText, evaluateQuery, isBlank } from '../../query/engine/query-evaluate'
 import type { QueryGroup, QueryNode, QueryRule } from '../../query/engine/types'
 
 /**
@@ -35,7 +36,7 @@ export type DashboardSelectOptions = {
 	/**
 	 * Adds the value to the selection, or removes it when it is already there.
 	 * Without this flag, the value replaces the selection, and a second select of
-	 * the only value clears it.
+	 * the only value clears it. A list adds each of its values, and removes none.
 	 * @defaultValue false
 	 */
 	additive?: boolean
@@ -44,6 +45,9 @@ export type DashboardSelectOptions = {
 /**
  * The selections after `source` selects `value` in `field`. Each source keeps at
  * most one selection for each field. A selection with no values goes away.
+ *
+ * A list as `value` selects each of its values, such as the range of a chart. The
+ * same list a second time clears the selection.
  */
 export function selectValue(
 	selections: readonly DashboardSelection[],
@@ -52,7 +56,7 @@ export function selectValue(
 	value: unknown,
 	{ additive = false }: DashboardSelectOptions = {},
 ): DashboardSelection[] {
-	const text = asText(value)
+	const texts = Array.isArray(value) ? [...new Set(value.map(asText))] : [asText(value)]
 
 	const index = selections.findIndex((item) => item.source === source && item.field === field)
 
@@ -60,11 +64,9 @@ export function selectValue(
 
 	let values: readonly string[]
 
-	if (additive) {
-		values = toggleListItem(prev, text)
-	} else {
-		values = prev.length === 1 && prev[0] === text ? [] : [text]
-	}
+	if (!additive) values = sameMembers(new Set(prev), new Set(texts)) ? [] : texts
+	else if (Array.isArray(value)) values = [...new Set([...prev, ...texts])]
+	else values = toggleListItem(prev, asText(value))
 
 	const rest = selections.filter((_, position) => position !== index)
 
@@ -135,25 +137,35 @@ export function selectedValues(
 }
 
 /**
- * One selection as a query group: a rule for each value, joined with `or`. A
- * value takes an `equals` rule, and an empty value `''` takes an `isEmpty` rule.
- * The evaluator reads an `equals` rule with an empty value as no constraint. That
- * rule then drops out of the fold, and the blank rows drop with it.
+ * One selection as a query group. One value takes an `equals` rule, and more
+ * values take one `in` rule, so a long range adds one rule. An empty value `''`
+ * takes its own `isEmpty` rule, joined with `or`, because the evaluator reads no
+ * blank value in the other two. For the same reason, a value of only whitespace
+ * stays out of the `in` rule.
  */
 function selectionGroup(selection: DashboardSelection): QueryGroup {
 	const prefix = `dashboard-selection:${selection.source}:${selection.field}`
+
+	const filled = selection.values.filter((value) => !isBlank(value))
+
+	const rules: Pick<QueryRule, 'operator' | 'value'>[] = []
+
+	if (filled.length > 1) rules.push({ operator: 'in', value: filled })
+	else if (filled.length === 1) rules.push({ operator: 'equals', value: filled[0] })
+
+	if (selection.values.includes('')) rules.push({ operator: 'isEmpty', value: null })
 
 	return {
 		id: prefix,
 		type: 'group',
 		combinator: 'and',
-		children: selection.values.map(
-			(value, index): QueryRule => ({
+		children: rules.map(
+			(rule, index): QueryRule => ({
 				id: `${prefix}:${index}`,
 				type: 'rule',
 				combinator: index === 0 ? undefined : 'or',
 				field: selection.field,
-				...(value === '' ? { operator: 'isEmpty', value: null } : { operator: 'equals', value }),
+				...rule,
 			}),
 		),
 	}

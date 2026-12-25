@@ -32,6 +32,7 @@ function props(open: boolean, items: readonly Place[]): IndexSheetProps<Place> {
 		regionByItem,
 		region: 'Oregon',
 		columns: [{ id: 'name', title: 'Name', value: (item) => item.name, cell: (item) => item.name }],
+		phoneColumns: ['name'],
 		sort: undefined,
 		searchPlaceholder: 'Search',
 		empty: EMPTY,
@@ -48,6 +49,12 @@ describe('IndexSheet', () => {
 		render(h(IndexSheet<Place>, props(true, [a, b, c])))
 
 		expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1)
+	})
+
+	it('has the sort menu of the phone layout', () => {
+		render(h(IndexSheet<Place>, props(true, [a])))
+
+		expect(document.querySelector('[data-slot="grid-phone-menu"]')).toHaveTextContent('Sort')
 	})
 
 	it('opens on the region of the view', () => {

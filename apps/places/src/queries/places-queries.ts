@@ -12,6 +12,7 @@ import {
 	fetchPlaces,
 	fetchTrips,
 	fetchVisits,
+	orderTrip,
 	savePlace,
 	saveTrip,
 	setVisit,
@@ -37,6 +38,7 @@ import { placeDraft } from '../utilities/places-visits'
 export const placesKeys = {
 	all: ['places'] as const,
 	trips: ['trips'] as const,
+	tripOrder: ['trip-order'] as const,
 	visits: ['visits'] as const,
 }
 
@@ -121,6 +123,74 @@ export function useSaveTrip() {
 			client.setQueryData<Trip[]>(placesKeys.trips, (trips) => mergeById(trips, [trip]))
 		},
 	})
+}
+
+type TripOrder = { id: string; visitIds: string[] }
+
+/** The cached trips, with the order of the visits of one trip replaced. */
+function orderCached(client: QueryClient, id: string, visitOrder: string[] | undefined) {
+	client.setQueryData<Trip[]>(placesKeys.trips, (trips) =>
+		(trips ?? []).map((trip) => (trip.id === id ? { ...trip, visitOrder } : trip)),
+	)
+}
+
+/**
+ * Puts the visits of a trip in an order. The cache takes the order before the
+ * request answers, so each surface that lists the places shows it.
+ *
+ * Each step of a keyboard move is a mutation. The mutations share one scope, so
+ * their requests run one at a time, in the order of the moves. Only the answer
+ * to the last move of a trip in flight changes the cache, because each request
+ * carries the full order. A failure of that move puts back the order from before
+ * it.
+ *
+ * That order can be one that an earlier failed move left there. Thus the last
+ * move of all reads the trips again, and no sooner, because the read would hide
+ * a move in flight. An answer equal to the cache renders nothing.
+ */
+export function orderTripMutation(client: QueryClient) {
+	// The mutation that asks is still in flight, so 1 is that move alone.
+	const isLastMove = (id: string) =>
+		client.isMutating({
+			mutationKey: placesKeys.tripOrder,
+			predicate: (mutation) => (mutation.state.variables as TripOrder | undefined)?.id === id,
+		}) === 1
+
+	return mutationOptions({
+		scope: { id: 'trip-order' },
+		mutationKey: placesKeys.tripOrder,
+		mutationFn: ({ id, visitIds }: TripOrder) => orderTrip(id, visitIds),
+		onMutate: async ({ id, visitIds }: TripOrder) => {
+			// A refetch that lands after the move would overwrite it.
+			await client.cancelQueries({ queryKey: placesKeys.trips })
+
+			const before = client
+				.getQueryData<Trip[]>(placesKeys.trips)
+				?.find((trip) => trip.id === id)?.visitOrder
+
+			orderCached(client, id, visitIds)
+
+			return { before }
+		},
+		onError: (_error, { id }, context) => {
+			if (context === undefined || !isLastMove(id)) return
+
+			orderCached(client, id, context.before)
+		},
+		onSuccess: (trip) => {
+			if (isLastMove(trip.id)) orderCached(client, trip.id, trip.visitOrder)
+		},
+		onSettled: () => {
+			if (client.isMutating({ mutationKey: placesKeys.tripOrder }) === 1) {
+				void client.invalidateQueries({ queryKey: placesKeys.trips })
+			}
+		},
+	})
+}
+
+/** {@link orderTripMutation} on the client of the app. */
+export function useOrderTrip() {
+	return useMutation(orderTripMutation(useQueryClient()))
 }
 
 /** A visit with its link to a trip cleared. */

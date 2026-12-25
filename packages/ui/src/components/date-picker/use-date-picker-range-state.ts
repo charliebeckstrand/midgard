@@ -11,6 +11,7 @@ import { resolveLocale } from '../../utilities/resolve-locale'
 import type { CalendarInternalHandle } from '../calendar/calendar-internal'
 import { formatDayName } from '../calendar/calendar-utilities'
 import { useCalendarRangeSelection } from '../calendar/use-calendar-range-selection'
+import { useControlName } from '../control/use-control-name'
 import { useControlPickerField } from '../control/use-control-picker-field'
 import { useControlPickerPopover } from '../control/use-control-picker-popover'
 import type { DatePickerBaseProps, DatePickerRangeProps } from './date-picker'
@@ -62,7 +63,7 @@ function rangeLabel(
  * @internal
  */
 export function useDatePickerRangeState({
-	name,
+	name: nameProp,
 	value: valueProp,
 	defaultValue,
 	onValueChange,
@@ -87,6 +88,8 @@ export function useDatePickerRangeState({
 		/** Fires on a reset of the field. */
 		onReset?: () => void
 	}) {
+	const name = useControlName(nameProp)
+
 	// The trigger label reads the same ambient locale the Calendar beside it does.
 	const ambient = useLocale()
 

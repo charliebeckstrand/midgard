@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, onTestFinished, vi } from 'vitest'
-import { it } from '../../__tests__/helpers/fake-clock'
+import { it, onFakeClock } from '../../__tests__/helpers/fake-clock'
 import ControlledValues from '../pages/modules/form/controlled-values.tsx'
 
 // The form syncs `values` only on a change of reference. So each press of
@@ -21,6 +21,10 @@ const getClear = () => screen.getByRole('button', { name: 'Clear' })
 const queryClear = () => screen.queryByRole('button', { name: 'Clear' })
 
 describe('ControlledValues', () => {
+	// A case can end while a profile loads. On the fake clock, the setup runs the
+	// timer of that load. On the real clock, it can fire after jsdom is gone.
+	onFakeClock()
+
 	it('shows Clear only while a field holds a value', () => {
 		const { name, email } = setup()
 

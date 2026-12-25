@@ -62,7 +62,7 @@ function JsonTreeNodeView({ keyName, value, searchState }: JsonNodeProps) {
 		userOpen: userOpenMemory,
 	} = useJsonTreeContext()
 
-	const nodePath = path ? joinPath(path, keyName ?? '$') : encodePathSegment(keyName ?? '$')
+	const nodePath = depth > 0 ? joinPath(path, keyName ?? '$') : encodePathSegment(keyName ?? '$')
 
 	const branch = isBranch(value)
 
@@ -139,7 +139,13 @@ function JsonTreeNodeView({ keyName, value, searchState }: JsonNodeProps) {
 	// row.
 	if (!branch) {
 		return (
-			<JsonTreeLeafRow depth={depth} keyName={keyName} value={value} highlighted={highlighted} />
+			<JsonTreeLeafRow
+				depth={depth}
+				path={nodePath}
+				keyName={keyName}
+				value={value}
+				highlighted={highlighted}
+			/>
 		)
 	}
 
@@ -165,6 +171,7 @@ function JsonTreeNodeView({ keyName, value, searchState }: JsonNodeProps) {
 		<div data-slot="json-node" data-highlighted={dataAttr(highlighted)}>
 			<JsonTreeBranchHeader
 				depth={depth}
+				path={nodePath}
 				keyName={keyName}
 				isArray={isArray}
 				open={open}
@@ -194,7 +201,7 @@ function JsonTreeNodeView({ keyName, value, searchState }: JsonNodeProps) {
 									<JsonTreeEntries entries={entries} />
 								</JsonTreeContext>
 							</div>
-							<JsonTreeBranchClose isArray={isArray} />
+							<JsonTreeBranchClose isArray={isArray} path={nodePath} />
 						</m.div>
 					)}
 				</AnimatePresence>
@@ -217,7 +224,7 @@ type JsonTreeEntriesProps = {
  * @internal
  */
 const JsonTreeEntries = memo(function JsonTreeEntries({ entries }: JsonTreeEntriesProps) {
-	const { depth, search, searchIndex } = useJsonTreeContext()
+	const { depth, path, search, searchIndex } = useJsonTreeContext()
 
 	const states = useEntriesSearch(search, searchIndex, entries)
 
@@ -235,6 +242,7 @@ const JsonTreeEntries = memo(function JsonTreeEntries({ entries }: JsonTreeEntri
 			<JsonTreeLeaf
 				key={String(key)}
 				depth={depth}
+				path={joinPath(path, key)}
 				keyName={key}
 				value={value}
 				highlighted={entry.highlighted}

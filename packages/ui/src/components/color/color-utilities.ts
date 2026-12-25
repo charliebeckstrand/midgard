@@ -39,18 +39,6 @@ function roundHsva({ h, s, v, a }: Hsva): Hsva {
 }
 
 /**
- * True when two colors render the same: the RGB bytes and the alpha byte must
- * match. A hue or a saturation that does not show has no effect, as on a gray
- * or on black. Hue 360 matches hue 0. A difference of one byte, as in
- * `#fefefe` and `#ffffff`, makes the colors different.
- *
- * @internal
- */
-export function sameHex(a: Hsva, b: Hsva): boolean {
-	return hsvaToHex(a, true) === hsvaToHex(b, true)
-}
-
-/**
  * Convert HSVA to RGBA; `r`/`g`/`b` round to integers `0-255`, alpha passes through clamped.
  *
  * @internal

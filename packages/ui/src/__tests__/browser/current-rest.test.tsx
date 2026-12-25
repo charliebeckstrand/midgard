@@ -17,7 +17,7 @@ describe('fade-held panel rest (real browser)', () => {
 					<Tab value="a">A</Tab>
 					<Tab value="b">B</Tab>
 				</TabList>
-				<TabContents mount="always">
+				<TabContents animate="fade" mount="always">
 					<TabContent value="a">Panel A</TabContent>
 					<TabContent value="b">Panel B</TabContent>
 				</TabContents>

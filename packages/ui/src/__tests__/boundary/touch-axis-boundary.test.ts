@@ -67,6 +67,7 @@ const PRESS_ELEMENTS: Record<string, string[]> = {
 		'modules/dashboard/dashboard-resize-handle.tsx',
 	],
 	'modules/grid/grid-column-resize-handle.tsx': ['modules/grid/grid-column-resize-handle.tsx'],
+	'modules/chart/engine/use-chart-range.ts': ['modules/chart/engine/chart-hit-area.tsx'],
 	'plot/legend/range-legend.tsx': ['plot/legend/range-legend.tsx'],
 }
 
@@ -80,6 +81,7 @@ const HOLD_EXEMPT: Record<string, string> = {
 		'The Lightbox is a modal overlay, and no page scrolls under it.',
 	'modules/map/map-zoom-overview.tsx':
 		'The inset aims the view along both axes, and takes `touch-none`.',
+	'hooks/use-panel-swipe.ts': 'The swipe cancels its own touch moves, from the first one.',
 }
 
 describe('touch-axis boundary', () => {

@@ -274,7 +274,7 @@ Each entry names the change and the scenarios it moved.
    The column accessor the sort reads is the shared `columnAccessor` (one resolution sort, filter, aggregation, and export now all read through).
    Sort 100k 162 → 40 (from 7× behind AG to 1.7×, still trailing both rivals), 10k 25 → 9.5 (now edging AG, still behind MUI).
    The residual is the re-decode on a direction flip: the open `WeakMap`-cache lever above.
-   The grid now runs the two halves of `sortRowsSmart` itself (`cachedSortOrder` and `materializeSort`), and `sortRowsSmart` stays as the composed form for the tests and the benchmarks.
+   The grid now runs the two halves of `sortRowsSmart` itself (`cachedSortOrder` and `materializeSort`), and the composed form is gone.
 
 9. **Off-engine quick search** ([`search.ts`](../../../modules/grid/engine/grid-search/search.ts) `searchRowIndices`, [`use-grid-client-view.ts`](../../../modules/grid/use-grid-client-view.ts) `useGridClientView`, 2026-09-25, this container).
    The quick search was the last common transform that forced the engine model.
@@ -285,7 +285,7 @@ Each entry names the change and the scenarios it moved.
    At 100k the module now leads both contenders (AG 234.7ms, MUI 177.0ms), and at 10k it sits level with MUI.
    The contenders and the sort flips stayed within noise.
    A search next to pagination, a column filter, or grouping still runs in the engine.
-   The grid now runs `compileSearch` and `filterRowIndices` itself (entry 11), and `searchRowIndices` stays as the composed form for the tests.
+   The grid now runs `compileSearch` and `filterRowIndices` itself (entry 11), and the composed form is gone.
 
 10. **Settle through a store, not the rows** ([`settle.ts`](../../../modules/grid/engine/grid-sizing/settle.ts) `GridSettleStore`, [`use-grid-truncation.ts`](../../../modules/grid/use-grid-truncation.ts), 2026-09-25, this container).
     Each row took the settled width of every column as a prop, only so that a visited cell could measure its truncation again.

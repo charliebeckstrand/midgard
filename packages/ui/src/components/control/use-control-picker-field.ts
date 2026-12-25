@@ -3,6 +3,7 @@
 import { useCallback } from 'react'
 import type { SetValue } from '../../hooks/use-controllable'
 import { useFormValue } from '../../primitives/form/use-form-value'
+import { useControlName } from './use-control-name'
 import { useControlProps } from './use-control-props'
 import { useControlScope } from './use-control-scope'
 
@@ -53,7 +54,7 @@ type PickerFieldOptions<T> = PickerResetOption & {
  * @internal
  */
 export function useControlPickerField<T>({
-	name,
+	name: nameProp,
 	value,
 	defaultValue,
 	onValueChange,
@@ -66,6 +67,8 @@ export function useControlPickerField<T>({
 	'aria-labelledby': ariaLabelledby,
 	invalid,
 }: PickerFieldOptions<T>) {
+	const name = useControlName(nameProp)
+
 	const bound = useFormValue<T>(name, { value, defaultValue, onValueChange, onReset })
 
 	const controlProps = useControlProps({

@@ -2,7 +2,6 @@ import { foldText } from '../../../../core/fold-text'
 import { getOrCompute } from '../../../../utilities/get-or-compute'
 import type { GridColumn } from '../../types'
 import type { RowTest } from '../grid-filter/filter'
-import { filterRowIndices } from '../grid-filter/filter'
 
 /**
  * The text that joins the cells of a row in its haystack. A query that holds
@@ -103,23 +102,4 @@ export function compileSearch<T>(
 
 		return false
 	}
-}
-
-/**
- * The indices of the rows that the quick search keeps, in data order. See
- * {@link compileSearch} for the rows that stay. The grid runs `compileSearch`
- * and `filterRowIndices` itself, with the column filters in the same pass. This
- * call composes them for the tests.
- *
- * @param query - The search text. An empty query keeps every row.
- * @internal
- */
-export function searchRowIndices<T>(
-	rows: readonly T[],
-	columns: readonly GridColumn<T>[],
-	query: string,
-): number[] {
-	const test = compileSearch(rows, columns, query)
-
-	return filterRowIndices(rows, test ? [test] : [])
 }

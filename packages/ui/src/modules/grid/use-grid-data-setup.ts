@@ -4,9 +4,12 @@ import { useComposedRefs } from 'motion/react'
 import type { RefCallback } from 'react'
 import { useRef } from 'react'
 import { useDevWarning } from '../../hooks/use-dev-warning'
+import { useStableValue } from '../../hooks/use-stable-value'
 import { useDensityScope } from '../../primitives/density/context'
 import { useDensityStep } from '../../primitives/density/use-density-step'
 import { useIntl } from '../../primitives/intl/context'
+import { sameElements } from '../../utilities/same-elements'
+import { shownPhoneIds } from './engine/grid-phone'
 import { resolveCursorRequest } from './grid-data-resolvers'
 import type { GridDataProps, GridEditSource } from './grid-data-types'
 import type { GridCursorInput } from './use-grid-cursor'
@@ -16,6 +19,11 @@ import { useGridIndexRefs } from './use-grid-index'
 import type { GridScrollRowIntoView } from './use-grid-navigation'
 import { useGridRangeFiguresOps } from './use-grid-range-figures'
 import { useGridRowHeight } from './use-grid-row-height'
+
+/** Whether two lists of phone columns hold the same ids in the same order. @internal */
+function samePhone(a: readonly string[] | null, b: readonly string[] | null): boolean {
+	return sameElements(a ?? undefined, b ?? undefined)
+}
 
 /**
  * The first phase of {@link GridData}, ahead of the cursor: the invariants of
@@ -33,6 +41,8 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		rows,
 		getKey,
 		preferences,
+		phoneColumns,
+		grandTotalRow = false,
 		columnOrder: columnOrderConfigProp,
 		pinning: pinningConfig,
 		columnManager: columnManagerConfigProp,
@@ -137,6 +147,15 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		wrapperRef,
 	})
 
+	// The columns of the phone layout, or `null` with none. A body that renders
+	// more than data rows, or fields, keeps the table.
+	const phone = useStableValue(
+		phoneColumns && !groupingMode.active && !detail.active && !editable && !grandTotalRow
+			? shownPhoneIds(phoneColumns, columnView.layoutHidden)
+			: null,
+		samePhone,
+	)
+
 	// A windowed grid takes its estimate from a measured row (see
 	// `useGridRowHeight`). A grid with no window reads no estimate, so it
 	// measures nothing.
@@ -216,12 +235,14 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		scrollRowIntoViewRef,
 		scrollContainerRef: scrollRef,
 		tableRef,
+		phone,
 		refs: indexRefs,
 		editSource,
 	}
 
 	return {
 		density,
+		phone,
 		overlayScope,
 		step,
 		stickyHeader,

@@ -2,8 +2,16 @@
 
 import { memo, useMemo } from 'react'
 import { useMediaQuery } from '../../hooks/use-media-query'
+import { useStableValue } from '../../hooks/use-stable-value'
 import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { resolveOption } from '../../utilities/resolve-option'
+import { sameElements } from '../../utilities/same-elements'
+import {
+	limitColumns,
+	resolveColumnLimits,
+	resolveHeldRows,
+	resolveTransforms,
+} from './engine/grid-data/partial-set'
 import { GridData } from './grid-data'
 import type { GridDataProps } from './grid-data-types'
 import type { GridPaginationOptions } from './types'
@@ -55,7 +63,7 @@ const DEFAULT_PAGINATION: GridPaginationOptions = {}
 
 /**
  * Data grid over a flat `rows` source. Maps each row through `columns`, keys rows
- * via `getKey`, and sorts its rows by column value itself. It shares that state
+ * via `getKey`, and sorts its rows by column value itself when it holds each row. It shares that state
  * with head and cells through context. Sort, selection, and `columnOrder`
  * are controllable. Selecting rows surfaces a batch-action {@link Toolbar}, and
  * a column manager dialog reorders and hides columns. The `columnReorder` adds header
@@ -102,7 +110,16 @@ const DEFAULT_PAGINATION: GridPaginationOptions = {}
  * columns and rows. An embedded grid then rests when its data is unchanged.
  * @typeParam T - Shape of a single row.
  */
-function GridImpl<T>({ pagination, infiniteScroll, maxHeight, ...props }: GridProps<T>) {
+function GridImpl<T>({
+	pagination,
+	infiniteScroll,
+	maxHeight,
+	columns,
+	sort,
+	search,
+	columnFilters,
+	...props
+}: GridProps<T>) {
 	// Infinite scroll needs a scroll region, so it fills the box unless
 	// `maxHeight` gives a cap.
 	const cap = maxHeight ?? (infiniteScroll ? 'fill' : undefined)
@@ -115,6 +132,25 @@ function GridImpl<T>({ pagination, infiniteScroll, maxHeight, ...props }: GridPr
 	const resolved = useMemo(
 		() => resolveOption(pagination ?? fillPages, DEFAULT_PAGINATION) ?? undefined,
 		[pagination, fillPages],
+	)
+
+	const held = resolveHeldRows(resolved, infiniteScroll)
+
+	const transforms = useMemo(
+		() => resolveTransforms(held, { sort, search, columnFilters }),
+		[held, sort, search, columnFilters],
+	)
+
+	const { unsortable, unfilterable } = resolveColumnLimits(held, { sort, columnFilters })
+
+	// A fresh array of the same columns holds the previous reference, as a
+	// consumer that builds the array in render passes it. Each column phase then
+	// keeps its output, and the rows and cells hold their memo.
+	const heldColumns = useStableValue(columns, sameElements)
+
+	const limitedColumns = useMemo(
+		() => limitColumns(heldColumns, { unsortable, unfilterable }),
+		[heldColumns, unsortable, unfilterable],
 	)
 
 	const printing = useMediaQuery('print')
@@ -130,6 +166,8 @@ function GridImpl<T>({ pagination, infiniteScroll, maxHeight, ...props }: GridPr
 	return (
 		<GridData<T>
 			{...props}
+			{...transforms}
+			columns={limitedColumns}
 			infiniteScroll={infiniteScroll}
 			windowed={windowed}
 			maxHeight={cap}

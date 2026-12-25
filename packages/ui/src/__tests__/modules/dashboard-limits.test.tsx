@@ -35,6 +35,24 @@ function renderLimited(initial: DashboardLayoutItem[], tile: ReactNode) {
 }
 
 describe('DashboardTile limits', () => {
+	it('keeps the end splitter of a tile on a board with tiles that interlock', () => {
+		const initial = [
+			{ id: 'a', x: 0, y: 0, w: 16, h: 8 },
+			{ id: 'b', x: 16, y: 0, w: 8, h: 16 },
+			{ id: 'c', x: 8, y: 16, w: 16, h: 8 },
+			{ id: 'd', x: 0, y: 8, w: 8, h: 16 },
+		]
+
+		const onLayout = renderLimited(
+			initial,
+			initial.map(({ id }) => <DashboardTile key={id} id={id} minWidth={0} />),
+		)
+
+		pressSplitter('b', 0, 'ArrowLeft')
+
+		expect(lastEntry(onLayout, 'b')).toMatchObject({ x: 16, w: 7 })
+	})
+
 	it('stops a keyboard resize at maxSize, and commits nothing past it', () => {
 		const onLayout = renderLimited(
 			[{ id: 'a', x: 0, y: 0, w: 9, h: 10 }],

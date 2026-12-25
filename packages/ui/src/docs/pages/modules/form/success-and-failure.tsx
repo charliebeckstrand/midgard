@@ -24,9 +24,9 @@ export default function SuccessAndFailure({ fail }: { fail: boolean }) {
 				onSettled={setOutcome}
 			>
 				<Stack gap="lg">
-					<Field autoComplete="email">
+					<Field name="email" autoComplete="email">
 						<Label>Email</Label>
-						<Input name="email" type="email" />
+						<Input type="email" />
 					</Field>
 					<FormSubmit>Subscribe</FormSubmit>
 				</Stack>

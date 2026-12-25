@@ -26,7 +26,7 @@ export type KanbanColumnTitleProps = Omit<CardTitleProps, 'id' | 'size'>
  * A long title truncates to one line. While it truncates, a hover of the
  * title, and a keyboard focus in the column, show the full title in a tooltip
  * (WCAG 1.4.10). The title is not focusable, so the keyboard reaches it
- * through the cards of the column. This is the reveal of the title of a
+ * through the handle and the cards of the column. This is the reveal of the title of a
  * dashboard tile. The title names the column, so the tooltip adds no
  * description.
  *
@@ -37,7 +37,7 @@ export function KanbanColumnTitle({ className, ref, children, ...props }: Kanban
 
 	useEffect(() => registerTitle(), [registerTitle])
 
-	// The column arms the measure: a focus that shows the reveal is on a card of the column.
+	// The column arms the measure: a focus that shows the reveal is on a handle or a card of the column.
 	const [truncationRef, truncated] = useTruncation<HTMLHeadingElement>({ armRef: columnRef })
 
 	const setTitle = useComposedRefs<HTMLHeadingElement>(ref, truncationRef)

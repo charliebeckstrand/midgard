@@ -6,12 +6,14 @@ import { noop } from '../utilities/noop'
 
 /**
  * A cursor that a drag holds on the whole page. `grabbing` is the closed hand of
- * a move. The others are the cursors that the drag surfaces show at rest.
+ * a move. `not-allowed` is a move over a place that takes no drop. The others
+ * are the cursors that the drag surfaces show at rest.
  *
  * @internal
  */
 export type DragCursor =
 	| 'grabbing'
+	| 'not-allowed'
 	| 'col-resize'
 	| 'row-resize'
 	| 'ew-resize'

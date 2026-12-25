@@ -3,7 +3,7 @@ import { Profiler, act, useLayoutEffect } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
-import type { CodeBlockVariants } from '../../components/code'
+import type { CodeBlockProps, CodeBlockVariants } from '../../components/code'
 import {
 	CodeBlock,
 	hasCodeBlockHighlight,
@@ -11,6 +11,7 @@ import {
 	warmCodeBlock,
 } from '../../components/code/code-block'
 import {
+	allBySlot,
 	attach,
 	bySlot,
 	expectAnnouncement,
@@ -489,6 +490,116 @@ describe('CodeBlock size', () => {
 		const { container } = renderUI(<CodeBlock code="const scope = 1" />)
 
 		expect(getSlot(container, 'code-block')).not.toHaveAttribute('data-density')
+
+		await settled(container)
+	})
+})
+
+describe('CodeBlock lines', () => {
+	const five = (token: string) => [1, 2, 3, 4, 5].map((line) => `${token}-${line}`).join('\n')
+
+	/** The margin and the height of each band of the block, in lines. */
+	function bands(container: HTMLElement) {
+		return allBySlot(container, 'code-block-mark').map((band) => [
+			band.style.marginTop,
+			band.style.height,
+		])
+	}
+
+	it('shows no numbers and no marks by default', async () => {
+		const { container } = renderUI(<CodeBlock code={five('plain')} />)
+
+		expect(bySlot(container, 'code-block-line-numbers')).toBeNull()
+
+		expect(bands(container)).toEqual([])
+
+		expect(screen.queryByText(/^Marked/)).toBeNull()
+
+		await settled(container)
+	})
+
+	it('numbers the lines that it shows, outside the code and out of the accessibility tree', async () => {
+		const { container } = renderUI(<CodeBlock code={`\n\n${five('number')}\n\n`} lineNumbers />)
+
+		// The plain fallback shows the numbers too.
+		expect(container.querySelector('pre.shiki')).toBeNull()
+
+		const numbers = getSlot(container, 'code-block-line-numbers')
+
+		expect(numbers.textContent).toBe('1\n2\n3\n4\n5')
+
+		expect(numbers).toHaveAttribute('aria-hidden', 'true')
+
+		await settled(container)
+
+		expect(container.querySelector('pre.shiki')?.textContent).toBe(five('number'))
+
+		expect(getSlot(container, 'code-block-line-numbers')).toBe(numbers)
+	})
+
+	it('copies the code with no numbers and no text of the marks', async () => {
+		const writeText = vi.fn().mockResolvedValue(undefined)
+
+		stubClipboard({ writeText })
+
+		const { container } = renderUI(
+			<CodeBlock code={five('copied')} lineNumbers markedLines={[2]} />,
+		)
+
+		fireEvent.click(getSlot(container, 'copy-button'))
+
+		await expectAnnouncement('Copied')
+
+		expect(writeText).toHaveBeenCalledWith(five('copied'))
+
+		await settled(container)
+	})
+
+	it.each<[string, CodeBlockProps['markedLines'], string[][], string]>([
+		['one line', [3], [['2lh', '1lh']], 'Marked line: 3'],
+		[
+			'a line and a range',
+			[2, [4, 5]],
+			[
+				['1lh', '1lh'],
+				['1lh', '2lh'],
+			],
+			'Marked lines: 2, 4 to 5',
+		],
+		[
+			'lines in any order that meet or overlap',
+			[4, [2, 3], 3],
+			[['1lh', '3lh']],
+			'Marked lines: 2 to 4',
+		],
+		[
+			'a range inside another range',
+			[
+				[1, 4],
+				[2, 3],
+			],
+			[['0lh', '4lh']],
+			'Marked lines: 1 to 4',
+		],
+		['a range past the two ends', [[0, 9]], [['0lh', '5lh']], 'Marked lines: 1 to 5'],
+	])('marks %s', async (name, markedLines, expected, text) => {
+		const { container } = renderUI(<CodeBlock code={five(name)} markedLines={markedLines} />)
+
+		expect(bands(container)).toEqual(expected)
+
+		expect(screen.getByText(text)).toBeInTheDocument()
+
+		await settled(container)
+	})
+
+	it('marks nothing for a line outside the code', async () => {
+		const { container } = renderUI(
+			<CodeBlock code={five('outside')} markedLines={[0, 6, [7, 9], [3, 2]]} />,
+		)
+
+		expect(bands(container)).toEqual([])
+
+		expect(screen.queryByText(/^Marked/)).toBeNull()
 
 		await settled(container)
 	})

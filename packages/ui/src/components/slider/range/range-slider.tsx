@@ -16,6 +16,7 @@ import { k } from '../../../recipes/kata/slider-range'
 import { invalidAttrs } from '../../../utilities/invalid-attrs'
 import { pct } from '../../../utilities/pct'
 import { useControl } from '../../control/context'
+import { useControlName } from '../../control/use-control-name'
 import { useControlProps } from '../../control/use-control-props'
 import { useControlScope } from '../../control/use-control-scope'
 import { boundRange } from './range-utilities'
@@ -197,7 +198,7 @@ const ungated = { checkForDefaultPrevented: false }
  */
 export function RangeSlider({
 	id,
-	name,
+	name: nameProp,
 	value,
 	defaultValue,
 	onValueChange,
@@ -227,6 +228,8 @@ export function RangeSlider({
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: RangeSliderProps) {
+	const name = useControlName(nameProp)
+
 	const intl = useIntl()
 
 	const labels = labelsProp ?? [

@@ -1,5 +1,7 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
+import type { MouseEvent, PointerEvent } from 'react'
 import { useCallback, useRef } from 'react'
 import { cn } from '../../../core/cn'
 import type { ChartPress } from '../../../plot/press'
@@ -15,6 +17,7 @@ import type { ChartMarkRef } from './context'
 import { targetMark, useChartTier } from './context'
 import type { ChartHitTest, ChartPins, ChartTargetAt } from './use-chart-pointer'
 import { isOutside, toFrame, useChartPointer } from './use-chart-pointer'
+import { useChartRangePress } from './use-chart-range'
 
 /**
  * How the hit layer resolves the hover index: the band under the pointer on a
@@ -100,6 +103,11 @@ export type ChartHitAreaProps = ChartHitIndex & {
 	onIndexClick?: (index: number, press: ChartPress) => void
 	/** Reports a click on a mark, through the same hit test the isolation uses: a scatter point. */
 	onMarkClick?: (mark: ChartMarkRef, press: ChartPress) => void
+	/**
+	 * Whether a drag over the plot draws a range of bands ({@link useChartRangePress}).
+	 * @defaultValue false
+	 */
+	ranges?: boolean
 	/** The data points that a click can pin ({@link ChartPins}). */
 	pins: () => ChartPins
 }
@@ -141,6 +149,7 @@ function ChartHitRect({
 	snaps = false,
 	onIndexClick,
 	onMarkClick,
+	ranges = false,
 	pins,
 }: ChartHitAreaProps) {
 	const ref = useRef<SVGRectElement>(null)
@@ -192,11 +201,29 @@ function ChartHitRect({
 		pins,
 	})
 
+	const rangePress = useChartRangePress({
+		enabled: ranges,
+		orientation,
+		indexAt: ({ x, y }) => {
+			const box = ref.current?.getBoundingClientRect()
+
+			const point = box && toFrame(plot, box, x, y)
+
+			return point ? axisIndex(point.x, point.y) : null
+		},
+	})
+
+	const { holdRef } = rangePress
+
+	const refs = useComposedRefs<SVGRectElement>(ref, holdRef)
+
+	const drag = rangePress.handlers
+
 	const clickable = (trigger === 'click' && snaps) || onIndexClick || onMarkClick
 
 	return (
 		<rect
-			ref={ref}
+			ref={refs}
 			data-slot="chart-hit"
 			x={plot.x}
 			y={plot.y}
@@ -204,8 +231,45 @@ function ChartHitRect({
 			height={plot.height}
 			fill="none"
 			pointerEvents="all"
-			className={cn(k.hit, clickable && 'cursor-pointer')}
+			className={cn(
+				k.hit,
+				ranges && 'cursor-crosshair',
+				clickable && 'cursor-pointer',
+				rangePress.touches && k.range.drag,
+			)}
 			{...handlers}
+			{...(drag && {
+				...drag,
+				// The range reads each event first, so the pointer reads no mark while one runs.
+				onPointerDown: (event: PointerEvent<SVGElement>) => {
+					drag.onPointerDown(event)
+
+					handlers.onPointerDown?.(event)
+				},
+				onPointerMove: (event: PointerEvent<SVGElement>) => {
+					drag.onPointerMove(event)
+
+					handlers.onPointerMove?.(event)
+				},
+				onPointerUp: (event: PointerEvent<SVGElement>) => {
+					drag.onPointerUp(event)
+
+					handlers.onPointerUp?.(event)
+				},
+				onPointerCancel: (event: PointerEvent<SVGElement>) => {
+					drag.onPointerCancel(event)
+
+					handlers.onPointerCancel?.()
+				},
+				onContextMenu: (event: MouseEvent<SVGElement>) => {
+					drag.onContextMenu()
+
+					handlers.onContextMenu?.(event)
+				},
+				onClick: (event: MouseEvent<SVGElement>) => {
+					if (!rangePress.dragged()) handlers.onClick?.(event)
+				},
+			})}
 		/>
 	)
 }

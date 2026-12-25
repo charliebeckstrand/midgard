@@ -1,12 +1,16 @@
 /**
- * The resize clamp of the dashboard. A tile grows until it meets a neighbor, the
- * edge of the canvas, or its maximum span, and it never shrinks under its minimum
- * span. A resize changes the resized tile only; it never pushes a neighbor.
+ * The resize policy of the dashboard. On a board that reads as rows, the edge that
+ * moves is shared, so the tiles on its other side give or take the difference
+ * (`dashboard-tiling`). On a board with tiles that interlock, a resize changes the
+ * resized tile only, and the tile grows until it meets a neighbor or the edge of
+ * the canvas. A tile stays between its minimum and its maximum span in each case.
  */
 
 import { clamp } from '../../../utilities/clamp'
 import type { DashboardCell, DashboardTileDemands } from './dashboard-layout'
 import { clampSpan, fits, heightAt, minColumns, sameGeometry } from './dashboard-layout'
+import type { DashboardLimits } from './dashboard-tiling'
+import { tilingResize } from './dashboard-tiling'
 
 /** The edge that a resize handle drives. The corner drives both axes. */
 export type DashboardResizeEdge = 'e' | 's' | 'se'
@@ -116,12 +120,35 @@ export function drivesHeight(edge: DashboardResizeEdge, ratio: number | undefine
 }
 
 /**
- * The cells after the tile `id` resizes toward `w` × `h`, or `null` when the
- * tile cannot change. The width resolves first, then the height. Each axis
+ * The cells after the tile `id` resizes toward `w` × `h`, or `null` when no tile
+ * changes.
+ *
+ * @param tiles - The limits of each tile, which the tiles around the edge keep.
+ */
+export function resizePreview(
+	snapshot: readonly DashboardCell[],
+	id: string,
+	w: number,
+	h: number,
+	limits: DashboardResizeLimits,
+	tiles: DashboardLimits,
+): DashboardCell[] | null {
+	const origin = snapshot.find((cell) => cell.id === id)
+
+	if (origin === undefined || origin.static) return null
+
+	const tiled = tilingPreview(snapshot, origin, w, h, limits, tiles)
+
+	return tiled === undefined ? freeResize(snapshot, id, w, h, limits) : tiled
+}
+
+/**
+ * The cells after the tile `id` resizes toward `w` × `h` on a board that has no
+ * rows to read, or `null` when the tile cannot change. The width resolves first, then the height. Each axis
  * clamps into its limits, and then it backs off one unit at a time until the cell
  * fits. The width never passes the right edge, even for a larger minimum.
  */
-export function resizePreview(
+export function freeResize(
 	snapshot: readonly DashboardCell[],
 	id: string,
 	w: number,
@@ -162,6 +189,40 @@ export function resizePreview(
 	return snapshot.map((cell) => (cell.id === id ? next : cell))
 }
 
+/**
+ * The resize on a board that stays full, or `undefined` when the board has no rows
+ * to read. The edge goes as near to the target as the tiles around it allow.
+ */
+function tilingPreview(
+	snapshot: readonly DashboardCell[],
+	origin: DashboardCell,
+	w: number,
+	h: number,
+	limits: DashboardResizeLimits,
+	tiles: DashboardLimits,
+): DashboardCell[] | null | undefined {
+	const { columns, ratio } = limits
+
+	const { minW, maxW, minH, maxH } = resizeRange(limits, origin.x)
+
+	const resize = (width: number, height: number) =>
+		tilingResize(snapshot, origin.id, width, height, columns, tiles)
+
+	if (resize(origin.w, origin.h) === null) return undefined
+
+	let width = clampSpan(Math.round(w), minW, maxW)
+
+	while (width !== origin.w && resize(width, origin.h) === null) width += width < origin.w ? 1 : -1
+
+	let height = ratio === undefined ? clampSpan(Math.round(h), minH, maxH) : origin.h
+
+	while (height !== origin.h && resize(width, height) === null) {
+		height += height < origin.h ? 1 : -1
+	}
+
+	return width === origin.w && height === origin.h ? null : resize(width, height)
+}
+
 /** Whether two previews paint the same board. Two `null` previews are the same. */
 export function samePreview(
 	a: readonly DashboardCell[] | null,
@@ -185,12 +246,13 @@ export function stepSpan(
 	dw: number,
 	dh: number,
 	limits: DashboardResizeLimits,
+	tiles: DashboardLimits,
 ): DashboardCell[] | null {
 	const origin = snapshot.find((cell) => cell.id === id)
 
 	if (origin === undefined || (dh !== 0 && limits.ratio !== undefined)) return null
 
-	const preview = resizePreview(snapshot, id, origin.w + dw, origin.h + dh, limits)
+	const preview = resizePreview(snapshot, id, origin.w + dw, origin.h + dh, limits, tiles)
 
 	const next = preview?.find((cell) => cell.id === id)
 

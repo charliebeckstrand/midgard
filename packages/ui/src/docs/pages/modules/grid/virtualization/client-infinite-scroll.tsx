@@ -6,7 +6,8 @@ export default function ClientInfiniteScroll() {
 	const [count, setCount] = useState(20)
 
 	// Each row is in memory. The grid shows a slice of the rows that grows as
-	// the scroll nears its end, and `hasMore` stops it at the last row.
+	// the scroll nears its end, and `hasMore` stops it at the last row. The columns
+	// do not sort, because a sort would order only that slice.
 	return (
 		<Grid
 			tableProps={{ 'aria-label': 'People' }}

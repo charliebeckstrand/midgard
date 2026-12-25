@@ -41,17 +41,17 @@ export default function WithForm() {
 					<SheetContent>
 						<SheetBody>
 							<Stack gap="lg">
-								<Field autoComplete="name">
+								<Field name="name" autoComplete="name">
 									<Label>Full name</Label>
-									<Input name="name" />
+									<Input />
 								</Field>
-								<Field autoComplete="email">
+								<Field name="email" autoComplete="email">
 									<Label>Email</Label>
-									<Input name="email" type="email" />
+									<Input type="email" />
 								</Field>
-								<Field>
+								<Field name="bio">
 									<Label>Bio</Label>
-									<Textarea name="bio" placeholder="Tell your team about yourself" rows={4} />
+									<Textarea placeholder="Tell your team about yourself" rows={4} />
 								</Field>
 							</Stack>
 						</SheetBody>

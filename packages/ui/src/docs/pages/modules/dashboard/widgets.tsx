@@ -137,22 +137,27 @@ export function UnitsActions() {
 	return <ChartHeaderActions chart={unitsChart(useDashboardRows(sales))} />
 }
 
-function trendChart(rows: readonly Sale[]) {
+// A drag across the months filters the other tiles to them. A click filters to
+// one month, and a second click clears it.
+function trendChart(rows: readonly Sale[], scope: DashboardScope) {
 	return (
 		<LineChart
 			aria-label="Revenue by month"
 			data={sumBy(rows, 'month', 'revenue')}
 			series={[{ xKey: 'key', yKey: 'total', yName: 'Revenue' }]}
+			selectedCategories={scope.selected('month')}
+			onCategoryRangeSelect={(months) => scope.select('month', months)}
+			onCategoryClick={(month) => scope.select('month', month)}
 		/>
 	)
 }
 
 export function Trend() {
-	return trendChart(useDashboardRows(sales))
+	return trendChart(useDashboardRows(sales), useDashboardScope())
 }
 
 export function TrendActions() {
-	return <ChartHeaderActions chart={trendChart(useDashboardRows(sales))} />
+	return <ChartHeaderActions chart={trendChart(useDashboardRows(sales), useDashboardScope())} />
 }
 
 export type KpiProps = { value: 'revenue' | 'units' }

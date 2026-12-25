@@ -1,1 +1,1 @@
-export { RaceCard, RaceCardGrid, type RaceCardProps } from './race-card'
+export { HeadToHead, RaceCard, RaceCardGrid, type RaceCardProps } from './race-card'

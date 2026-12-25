@@ -40,6 +40,8 @@ export type IndexSheetProps<T extends Located> = {
 	region?: string | null
 	/** The columns of the grid. */
 	columns: GridColumn<T>[]
+	/** The columns that a row shows on a phone, the name first (see `GridProps.phoneColumns`). */
+	phoneColumns: GridProps<T>['phoneColumns']
 	/** The order the grid opens in. */
 	sort: GridProps<T>['sort']
 	/** The placeholder of the search of the grid. */
@@ -74,6 +76,7 @@ export function IndexSheet<T extends Located>({
 	regionByItem,
 	region,
 	columns,
+	phoneColumns,
 	sort,
 	searchPlaceholder,
 	empty,
@@ -140,6 +143,7 @@ export function IndexSheet<T extends Located>({
 				    not render whole, so past 100 rows the grid windows them. */}
 					<Grid<T>
 						columns={columns}
+						phoneColumns={phoneColumns}
 						rows={rows}
 						// The second filter, on the grid's own row across from its search: the
 						// two do the same job, where under the panel's title this one read as

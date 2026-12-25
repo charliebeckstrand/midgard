@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page } from 'vitest/browser'
+import type { ToastPosition } from '../../components/toast'
 import { Toast, ToastProvider, useToast } from '../../components/toast'
 import type { DensityStep } from '../../core/density'
 import { densitySteps } from '../../core/density'
-import { renderUI, waitFor } from '../helpers'
+import { present, renderUI, waitFor } from '../helpers'
 import { holdRoot } from './helpers/root-state'
 
 /** The space between two stacked toasts at each root step: the `sm` stop of `dan.gap.scale`. */
@@ -34,20 +35,21 @@ function Fire() {
 
 /**
  * The gap between two toasts and the width of each card step with the root
- * density, as the padding and the text of each card do. Rides the real browser
+ * density, as the padding and the text of each card do. A card at a full edge
+ * fills the stack. Rides the real browser
  * because jsdom loads no stylesheet.
  */
 describe('Toast density (real browser)', () => {
 	// The positions apply from the `sm` breakpoint up.
 	beforeAll(() => page.viewport(960, 640))
 
-	function renderStack(step: DensityStep) {
+	function renderStack(step: DensityStep, position: ToastPosition = 'top-right') {
 		holdRoot(step)
 
 		renderUI(
 			<ToastProvider>
 				<Fire />
-				<Toast position="top-right" />
+				<Toast position={position} />
 			</ToastProvider>,
 		)
 	}
@@ -82,4 +84,25 @@ describe('Toast density (real browser)', () => {
 			}
 		})
 	})
+
+	it.each(['top', 'bottom'] as const)(
+		'fills the stack with each card at the %s edge',
+		async (edge) => {
+			renderStack('md', edge)
+
+			await waitFor(() => {
+				const cards = [...document.querySelectorAll<HTMLElement>('[data-slot="alert"]')]
+
+				expect(cards).toHaveLength(2)
+
+				for (const card of cards) {
+					const stack = present(card.closest('ol'), 'the stack')
+
+					expect(stack.clientWidth).toBeGreaterThan(WIDTH_PX.md)
+
+					expect(card.getBoundingClientRect().width).toBeCloseTo(stack.clientWidth, 1)
+				}
+			})
+		},
+	)
 })

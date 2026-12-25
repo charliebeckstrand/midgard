@@ -26,6 +26,10 @@ export type ControlSeverity = Severity
  */
 export type ControlContextValue = {
 	id: string
+	/** The name of the form field, from `<Field name>`. It does not inherit: a nested Field or Control starts with none. */
+	name?: string
+	/** Set with `name`. A Message that takes the place of the default message of the Field calls it on mount. */
+	claimMessage?: () => () => void
 	autoComplete?: string
 	disabled?: boolean
 	readOnly?: boolean
@@ -68,7 +72,8 @@ export const ControlContext = control[0]
 /**
  * Reads the form-field cascade of the enclosing `<Control>` or `<Field>`.
  * Carries id, autoComplete, disabled, readOnly, required, severity, and
- * variant: every prop a nested form field can inherit. Also the data bridge
+ * variant: every prop a nested form field can inherit. It also carries the
+ * `name` of the Field, which the control binds (`useControlName`). Also the data bridge
  * between `<Field>` (label, help, errors, validation) and the underlying
  * form field.
  *

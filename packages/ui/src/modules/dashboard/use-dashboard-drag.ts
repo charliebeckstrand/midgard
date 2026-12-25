@@ -1,12 +1,14 @@
 'use client'
 
 import type { Announcements, DndContextProps, DragMoveEvent, DragStartEvent } from '@dnd-kit/core'
+import { getClientRect } from '@dnd-kit/core'
 import type { RefObject } from 'react'
 import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useIntl } from '../../primitives/intl/context'
 import type { IntlShape } from '../../primitives/intl/types'
 import { useSortableContext } from '../../primitives/sortable/use-sortable-context'
+import { clamp } from '../../utilities/clamp'
 import type { DashboardCommit } from './dashboard-gesture'
 import { endGesture, measureGesture, startGesture } from './dashboard-gesture'
 import type { DashboardStackPlace } from './engine/dashboard-announcements'
@@ -16,18 +18,20 @@ import {
 	describeDragEnd,
 	describeDragMove,
 	describeDragStart,
+	describeOthers,
 	describeStackAtStart,
 	describeStackCancel,
 	describeStackEnd,
 	describeStackMove,
 	describeStackStart,
 } from './engine/dashboard-announcements'
-import type { DashboardOffset } from './engine/dashboard-drag'
-import { dragPreview, stackPreview, travelOffset } from './engine/dashboard-drag'
+import type { DashboardDragPlan, DashboardOffset } from './engine/dashboard-drag'
+import { planDrag, stackPreview, travelOffset } from './engine/dashboard-drag'
 import type { DashboardCell } from './engine/dashboard-layout'
 import { ROW_SUBDIVISION, readingOrder } from './engine/dashboard-layout'
 import type { DashboardStore } from './engine/dashboard-store'
 import type { DashboardGestureEnd, DashboardGestureStart } from './types'
+import { tilingLimits } from './use-dashboard-resize'
 
 /** Options for {@link useDashboardDrag}. @internal */
 export type DashboardDragOptions = {
@@ -131,11 +135,13 @@ function nearestPlace(stack: StackDrag, point: DashboardOffset): number {
 /**
  * Previews the target cell that the pointer travel `delta` reaches on the saved
  * layout. `target` holds the last target, so a move inside one unit does nothing.
+ * `plan` holds the previews of the drag, which the first move makes.
  */
 function moveOnGrid(
 	store: DashboardStore,
 	delta: DashboardOffset,
 	target: { current: { x: number; y: number } | null },
+	plan: { current: DashboardDragPlan | null },
 ): void {
 	const { gesture, columns } = store.getState()
 
@@ -152,8 +158,11 @@ function moveOnGrid(
 
 	const offset = travelOffset(origin, delta, travel, pitch, inline)
 
-	// In a right-to-left board a travel to the right moves toward column 0.
-	const x = Math.round(origin.x + (inline * offset.x) / pitch)
+	// In a right-to-left board a travel to the right moves toward column 0. The center
+	// of the tile can reach each column, so a tile as wide as the board can join a row.
+	const x = Math.round(
+		clamp(origin.x + (inline * delta.x) / pitch, -origin.w / 2, columns - origin.w / 2),
+	)
 
 	const y = Math.round(origin.y + (offset.y * ROW_SUBDIVISION) / pitch)
 
@@ -163,7 +172,9 @@ function moveOnGrid(
 
 	target.current = { x, y }
 
-	const preview = dragPreview(gesture.snapshot, gesture.id, x, y, columns)
+	plan.current ??= planDrag(gesture.snapshot, gesture.id, columns, tilingLimits(store, pitch))
+
+	const preview = plan.current(x, y)
 
 	// A step from no change to no change changes nothing that a reader sees.
 	if (preview === null && gesture.preview === null) return
@@ -205,7 +216,13 @@ function moveInStack(store: DashboardStore, stack: StackDrag, delta: DashboardOf
 
 	stack.index = index
 
-	const preview = stackPreview(gesture.snapshot, gesture.id, index, columns)
+	const preview = stackPreview(
+		gesture.snapshot,
+		gesture.id,
+		index,
+		columns,
+		tilingLimits(store, gesture.pitch),
+	)
 
 	// A step from no change to no change changes nothing that a reader sees.
 	if (preview === null && gesture.preview === null) return
@@ -245,12 +262,13 @@ function currentCell(store: DashboardStore, id: string): DashboardCell | null {
 /**
  * The pointer drag orchestration of the dashboard. dnd-kit supplies the
  * pointer sensor and the live region. The keyboard lift of each tile is in
- * `useDashboardTileDrag`, and it commits steps. The policy is the pure {@link dragPreview}, and
- * it reads only the snapshot from the start of the drag.
+ * `useDashboardTileDrag`, and it commits steps. The policy is the pure
+ * {@link planDrag}, and it reads only the snapshot from the start of the drag.
  *
- * The traveling tile decides the target, not the pointer. The target is the
- * start cell plus the pointer delta in grid units, rounded and clamped to the
- * travel range. Nothing re-simulates until the target changes by a whole unit.
+ * The target is the start cell plus the pointer delta in grid units, rounded. Its
+ * row stays in the travel range. Its column can go past the range by half of the
+ * tile, so the center of a wide tile reaches each column. Nothing re-simulates
+ * until the target changes by a whole unit.
  *
  * In the re-pack, a drag reorders the tiles as a list ({@link stackPreview}).
  * The target is the place of the tile whose start center is nearest to the
@@ -272,6 +290,9 @@ export function useDashboardDrag({
 	/** The last target, so a move inside one unit does nothing. */
 	const targetRef = useRef<{ x: number; y: number } | null>(null)
 
+	/** The previews of the live drag, or `null` before its first move. */
+	const planRef = useRef<DashboardDragPlan | null>(null)
+
 	// The handlers read the newest callbacks, and they keep their identity.
 	const commitCells = useStableEvent(commit)
 
@@ -285,9 +306,32 @@ export function useDashboardDrag({
 	// The drag in the re-pack, or `null` for a drag on the saved layout. It stays until the next start.
 	const stackRef = useRef<StackDrag | null>(null)
 
+	/** The box of the dragged tile at its first measure, or `null` before it. */
+	const boxRef = useRef<ReturnType<typeof getClientRect> | null>(null)
+
+	// dnd-kit takes each move of the measured box out of the pointer offset. In the
+	// re-pack, the tile takes its own move out (`useDashboardTileDrag`), so dnd-kit
+	// keeps the box of the start and no move counts two times.
+	const measuring = useMemo<DndContextProps['measuring']>(
+		() => ({
+			draggable: {
+				measure: (node) => {
+					const box = boxRef.current ?? getClientRect(node, { ignoreTransform: true })
+
+					boxRef.current = box
+
+					return box
+				},
+			},
+		}),
+		[],
+	)
+
 	const handleDragStart = useCallback(
 		(event: DragStartEvent) => {
 			const id = String(event.active.id)
+
+			boxRef.current = null
 
 			const canvas = canvasRef.current
 
@@ -308,6 +352,8 @@ export function useDashboardDrag({
 
 			targetRef.current = null
 
+			planRef.current = null
+
 			if (measure.view.projected) stackRef.current = startStack(measure.snapshot, id, canvas)
 
 			// The lift ends first, so each start of a drag follows the end of the last.
@@ -326,7 +372,7 @@ export function useDashboardDrag({
 
 			const stack = stackRef.current
 
-			if (stack === null) moveOnGrid(store, event.delta, targetRef)
+			if (stack === null) moveOnGrid(store, event.delta, targetRef, planRef)
 			else moveInStack(store, stack, event.delta)
 		},
 		[store],
@@ -435,7 +481,13 @@ export function useDashboardDrag({
 
 				if (cell === null) return undefined
 
-				return describeDragEnd(intl, getLabel(store, id), cell, store.getState().columns, settled)
+				const { gesture, columns } = store.getState()
+
+				const text = describeDragEnd(intl, getLabel(store, id), cell, columns, settled)
+
+				return settled && gesture?.preview
+					? describeOthers(intl, text, id, gesture.snapshot, gesture.preview)
+					: text
 			},
 			onDragCancel: ({ active }) => {
 				const id = String(active.id)
@@ -518,12 +570,13 @@ export function useDashboardDrag({
 	const context = useMemo<DndContextProps>(
 		() => ({
 			...contextProps,
+			measuring,
 			onDragStart: handleDragStart,
 			onDragMove: handleDragMove,
 			onDragEnd: handleDragEnd,
 			onDragCancel: handleDragCancel,
 		}),
-		[contextProps, handleDragStart, handleDragMove, handleDragEnd, handleDragCancel],
+		[contextProps, measuring, handleDragStart, handleDragMove, handleDragEnd, handleDragCancel],
 	)
 
 	return { context, cancelDrag }

@@ -11,6 +11,8 @@ import { isComposing } from '../../utilities/is-composing'
 import { resolveOption } from '../../utilities/resolve-option'
 import { Control } from '../control'
 import { useControl } from '../control/context'
+import { ControlUnnamed } from '../control/control-unnamed'
+import { useControlName } from '../control/use-control-name'
 import { useControlTarget } from '../control/use-control-target'
 import { DateInput } from '../date-input'
 import { DateInputNameContext, DateInputResetContext } from '../date-input/context'
@@ -57,9 +59,11 @@ export function DatePickerRangeInputs({
 
 	const endInputId = useId()
 
+	const formName = useControlName(picker.name)
+
 	// The start field registers the id of the Field. While only the end field needs
 	// a date, a refused submit moves the focus there.
-	useControlTarget(draft.start && !draft.end ? picker.name : undefined, endInputId)
+	useControlTarget(draft.start && !draft.end ? formName : undefined, endInputId)
 
 	const setStartRef = useComposedRefs<HTMLInputElement>(startRef, consumerRef)
 
@@ -102,7 +106,7 @@ export function DatePickerRangeInputs({
 
 	return (
 		<DateInputResetContext value={resets}>
-			<DateInputNameContext value={picker.name}>
+			<DateInputNameContext value={formName}>
 				<div
 					data-slot="control"
 					// A density scope, because the widths of the fields step with their text.
@@ -132,22 +136,24 @@ export function DatePickerRangeInputs({
 						{name('end')}
 					</span>
 					<div className={cn(k.control, k.range.start)}>
-						<DateInput
-							{...field}
-							ref={setStartRef}
-							id={state.triggerId}
-							value={draft.start}
-							onValueChange={(date) => draft.setEnd('start', date)}
-							invalid={isInvalid('start')}
-							clearable={clearable('start')}
-							prefix={picker.prefix}
-							// The end field shows the one calendar icon.
-							suffix={false}
-							// Passed raw: the Input beneath DateInput merges the label and the
-							// description of the Field.
-							aria-labelledby={joinAriaIds([picker['aria-labelledby'], startId])}
-							aria-describedby={joinAriaIds([picker['aria-describedby'], draft.describedBy])}
-						/>
+						<ControlUnnamed>
+							<DateInput
+								{...field}
+								ref={setStartRef}
+								id={state.triggerId}
+								value={draft.start}
+								onValueChange={(date) => draft.setEnd('start', date)}
+								invalid={isInvalid('start')}
+								clearable={clearable('start')}
+								prefix={picker.prefix}
+								// The end field shows the one calendar icon.
+								suffix={false}
+								// Passed raw: the Input beneath DateInput merges the label and the
+								// description of the Field.
+								aria-labelledby={joinAriaIds([picker['aria-labelledby'], startId])}
+								aria-describedby={joinAriaIds([picker['aria-describedby'], draft.describedBy])}
+							/>
+						</ControlUnnamed>
 					</div>
 					{/* The id of the Field names the start field, so the end field takes its own. */}
 					<Control id={endInputId} className={cn(k.range.end)}>

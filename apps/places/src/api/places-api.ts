@@ -61,6 +61,13 @@ export function saveTrip(id: string, draft: TripDraft): Promise<Trip> {
 	return unwrap(mimir.PUT('/api/trips/{id}', { params: { path: { id } }, body: draft }))
 }
 
+/** Puts the visits of one trip in an order and hands back the stored record. */
+export function orderTrip(id: string, visitIds: string[]): Promise<Trip> {
+	return unwrap(
+		mimir.PUT('/api/trips/{id}/order', { params: { path: { id } }, body: { visitIds } }),
+	)
+}
+
 /** Removes one trip. Its places and their visits stay. */
 export async function deleteTrip(id: string): Promise<void> {
 	await unwrap(mimir.DELETE('/api/trips/{id}', { params: { path: { id } } }))

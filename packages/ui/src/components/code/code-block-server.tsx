@@ -15,8 +15,8 @@ import { DEFAULT_LANG, DEFAULT_THEME, snippetKey, trimBlankLines } from './code-
  * highlighter that the client `CodeBlock` uses on the server. It writes the markup into the server output.
  * The client gets the markup in the payload of the page. Thus the client loads
  * no worker, no grammar, and no theme for the block, and nothing suspends when
- * the block hydrates. Only the scroll region and the CopyButton are client
- * parts. The output is the output of the client `CodeBlock`.
+ * the block hydrates. Only the scroll region, the CopyButton, and the hidden
+ * text of the marked lines are client parts. The output is the output of the client `CodeBlock`.
  *
  * The code suspends in a Suspense boundary of its own, as in the client
  * `CodeBlock`. Thus a stream sends the frame, the CopyButton, and the plain
@@ -41,13 +41,22 @@ export function CodeBlockServer({
 	theme,
 	copy = true,
 	size,
+	lineNumbers = false,
+	markedLines,
 	label,
 	...props
 }: CodeBlockProps) {
 	const code = trimBlankLines(rawCode)
 
 	return (
-		<CodeBlockFrame code={code} copy={copy} size={size} {...props}>
+		<CodeBlockFrame
+			code={code}
+			copy={copy}
+			size={size}
+			lineNumbers={lineNumbers}
+			markedLines={markedLines}
+			{...props}
+		>
 			<Suspense
 				fallback={<CodeBlockContent code={code} lang={lang} label={label} highlight={null} />}
 			>

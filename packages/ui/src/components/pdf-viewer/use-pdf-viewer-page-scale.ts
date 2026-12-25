@@ -81,7 +81,7 @@ export type PageScaleResult = {
 	 *
 	 * @remarks Computed here, once, because more than one box wears it. The page image and
 	 * every layer drawn over it have to sit in exactly the same place, under exactly
-	 * the same rotation. Those layers are the highlights and the search hits. Two
+	 * the same rotation. Those layers are the text, the highlights, and the search hits. Two
 	 * hand-written copies would make "the copies agree" something a test has to assert.
 	 */
 	page: CSSProperties

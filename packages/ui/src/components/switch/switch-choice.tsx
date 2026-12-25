@@ -12,6 +12,7 @@ import { defineMessages } from '../../primitives/intl/intl-messages'
 import { Mark, MarkScope } from '../../primitives/mark'
 import type { SwitchVariants, scale } from '../../recipes/kata/switch'
 import { k } from '../../recipes/kata/switch'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 
@@ -130,7 +131,7 @@ export function SwitchChoice<T extends string = string>({
 	value,
 	defaultValue,
 	onValueChange,
-	name,
+	name: nameProp,
 	size,
 	color,
 	readOnly,
@@ -147,6 +148,8 @@ export function SwitchChoice<T extends string = string>({
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: SwitchChoiceProps<T>) {
+	const name = useControlName(nameProp)
+
 	const intl = useIntl()
 
 	const {

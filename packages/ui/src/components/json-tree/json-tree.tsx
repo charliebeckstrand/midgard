@@ -16,6 +16,7 @@ import { defineMessage } from '../../primitives/intl/intl-messages'
 import { WINDOW_ABOVE } from '../../primitives/virtual/virtual-policy'
 import { k } from '../../recipes/kata/json-tree'
 import { toggleItem } from '../../utilities/toggle-item'
+import { ContextMenu } from '../context-menu'
 import { treeMoveTarget } from '../tree/tree-keyboard'
 import { JsonTreeContext } from './context'
 import { TREE_ITEM_SELECTOR } from './json-tree-constants'
@@ -25,6 +26,7 @@ import type { JsonTreeCollapsible, JsonTreeSearch } from './json-tree-utilities'
 import { collectMatchPaths, hasMoreNodes, normalizeSearch } from './json-tree-utilities'
 import { JsonTreeVirtualized } from './json-tree-virtualized'
 import type { JsonValue } from './types'
+import { useJsonTreeCopy } from './use-json-tree-copy'
 import { NO_PATHS, unionExpandedSet } from './use-json-tree-expansion'
 import { useSearchIndex, useSearchStore } from './use-json-tree-search'
 import { useJsonTreeSearchSeed } from './use-json-tree-search-seed'
@@ -40,7 +42,7 @@ const labelMessage = defineMessage({
  * Props for {@link JsonTree}: the `data` value, expansion controls, `search`, and an optional `maxHeight` scroll region.
  * The `<div>` of the tree takes the rest. The tree sets its `role` after the rest.
  */
-export type JsonTreeProps = Omit<ComponentProps<'div'>, 'children'> & {
+export type JsonTreeProps = Omit<ComponentProps<'div'>, 'children' | 'contextMenu'> & {
 	/** The JSON value to render. */
 	data: JsonValue
 	/** Root label (renders as the root key). */
@@ -105,6 +107,21 @@ export type JsonTreeProps = Omit<ComponentProps<'div'>, 'children'> & {
 	 */
 	maxHeight?: string
 	/**
+	 * Opens a menu on a right-click or a long press on a row, and on the
+	 * ContextMenu key or Shift+F10 on the focused row. Its items are Copy value
+	 * and Copy path. `false` keeps the native menu of the browser.
+	 *
+	 * @remarks
+	 * A string copies with no quotes, and an object or an array copies as
+	 * formatted JSON, with the entries that a `search` filter hides. A path
+	 * copies as `items[0].name`, or as `["my key"]` for a key that is not an
+	 * identifier. It starts below the root, so it holds no `rootKey`, and the
+	 * root has no Copy path.
+	 *
+	 * @defaultValue true
+	 */
+	contextMenu?: boolean
+	/**
 	 * Accessible name for the tree.
 	 *
 	 * @defaultValue The `rootKey`, or `'JSON'` in the language of the reader with no `rootKey`.
@@ -138,6 +155,10 @@ function expansionReader(expanded: ReadonlySet<string> | undefined): (path: stri
  * child and `ArrowLeft` moves to the parent. The two keys swap in a
  * right-to-left layout.
  *
+ * Ctrl+C or Cmd+C copies the value of the focused row, when no text is
+ * selected. The menu of a row also copies its path (see
+ * {@link JsonTreeProps.contextMenu}).
+ *
  * In a window of rows (see {@link JsonTreeProps.maxHeight}), Home, End and the
  * arrows also reach rows outside the window: the tree scrolls the row in and
  * focuses it when it mounts. When the focused row scrolls out of the window,
@@ -157,12 +178,14 @@ export function JsonTree({
 	onExpandedChange,
 	search,
 	maxHeight,
+	contextMenu = true,
 	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledby,
 	className,
 	style,
 	ref: consumerRef,
 	onKeyDown,
+	onContextMenu,
 	...props
 }: JsonTreeProps) {
 	const intl = useIntl()
@@ -306,32 +329,35 @@ export function JsonTree({
 		[defaultExpandDepth, collapsible, searchStore, indexFor, controlled, expansion, toggleExpanded],
 	)
 
-	if (windowed) {
-		return (
-			<JsonTreeVirtualized
-				rootProps={{ ...props, style: rootStyle }}
-				ref={ref}
-				setRoot={setRoot}
-				data={data}
-				rootKey={rootKey}
-				defaultExpandDepth={defaultExpandDepth}
-				collapsible={collapsible}
-				expanded={expanded}
-				onExpandedChange={onExpandedChange}
-				searchValue={searchValue}
-				filter={filter}
-				searchIndex={searchIndex}
-				matchPaths={matchPaths}
-				userOpen={userOpen}
-				onKeyDown={onKeyDown}
-				aria-label={label}
-				aria-labelledby={ariaLabelledby}
-				className={rootClassName}
-			/>
-		)
-	}
+	const { items, name, aimMenu } = useJsonTreeCopy({ ref, data, rootKey, contextMenu })
 
-	return (
+	// `aimMenu` reads a cancel itself, because a cancel must also stop the menu.
+	const handleContextMenu = composeEventHandlers(onContextMenu, aimMenu, {
+		checkForDefaultPrevented: false,
+	})
+
+	const tree = windowed ? (
+		<JsonTreeVirtualized
+			rootProps={{ ...props, onContextMenu: handleContextMenu, style: rootStyle }}
+			ref={ref}
+			setRoot={setRoot}
+			data={data}
+			rootKey={rootKey}
+			defaultExpandDepth={defaultExpandDepth}
+			collapsible={collapsible}
+			expanded={expanded}
+			onExpandedChange={onExpandedChange}
+			searchValue={searchValue}
+			filter={filter}
+			searchIndex={searchIndex}
+			matchPaths={matchPaths}
+			userOpen={userOpen}
+			onKeyDown={onKeyDown}
+			aria-label={label}
+			aria-labelledby={ariaLabelledby}
+			className={rootClassName}
+		/>
+	) : (
 		<JsonTreeContext value={contextValue}>
 			<div
 				data-slot="json-tree"
@@ -342,6 +368,7 @@ export function JsonTree({
 				aria-labelledby={ariaLabelledby}
 				className={rootClassName}
 				style={rootStyle}
+				onContextMenu={handleContextMenu}
 				// Roving takes no gate: the consumer's handler runs first, then roving.
 				onKeyDown={composeEventHandlers(onKeyDown, handleKeyDown, {
 					checkForDefaultPrevented: false,
@@ -350,5 +377,12 @@ export function JsonTree({
 				<JsonTreeRoot keyName={rootKey} value={data} />
 			</div>
 		</JsonTreeContext>
+	)
+
+	// The wrapper stays when the menu is off, so the rows keep their state.
+	return (
+		<ContextMenu defaults={items} disabled={!contextMenu} aria-label={name}>
+			{tree}
+		</ContextMenu>
 	)
 }

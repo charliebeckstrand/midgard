@@ -66,6 +66,8 @@ function runBefore<R>(task: () => R, end: () => void): R {
  * - `liftedId`: the lifted item of the last render, or `null`.
  * - `readLifted`: the lifted item of the last write. A second key in the same
  *   tick reads the lift of the first. It keeps its identity.
+ * - `readOrigin`: the order of the surface at the start of the live lift, or
+ *   `null`. It keeps its identity.
  * - `setLiftedId`: sets the lift. It writes `readLifted` before the commit.
  * - `toggleLift(id, describe, origin)`: lifts `id`, or drops it when it is
  *   lifted. It announces "Picked up" or "Dropped" with the text that `describe`
@@ -128,6 +130,8 @@ export function useKeyboardLifted<O>(
 	)
 
 	const readLifted = useCallback(() => liftedRef.current, [])
+
+	const readOrigin = useCallback(() => originRef.current?.value ?? null, [])
 
 	// A layout effect, so the frame that shows the disabled surface shows no lift.
 	useLayoutEffect(() => {
@@ -243,6 +247,7 @@ export function useKeyboardLifted<O>(
 	return {
 		liftedId,
 		readLifted,
+		readOrigin,
 		setLiftedId,
 		toggleLift,
 		drop,

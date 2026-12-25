@@ -52,6 +52,23 @@ export type CodeBlockProps = Omit<ComponentProps<'div'>, 'children' | 'lang'> & 
 	/** Renders a CopyButton beside the code. @defaultValue true */
 	copy?: boolean
 	/**
+	 * Shows the number of each line beside the code. The first line that the
+	 * block shows is line 1. The numbers stay in view while the code scrolls, and
+	 * no copy holds them.
+	 *
+	 * @defaultValue false
+	 */
+	lineNumbers?: boolean
+	/**
+	 * The lines to mark with a band: a line number, or a `[from, to]` range that
+	 * includes both lines. The numbers are those that `lineNumbers` shows, so the
+	 * blank lines that the block removes do not count. A number outside the code
+	 * marks nothing. A screen reader reads the marked lines before the code.
+	 *
+	 * @example `[2, [4, 6]]`
+	 */
+	markedLines?: readonly (number | readonly [from: number, to: number])[]
+	/**
 	 * The density step of the block. A `size` opens a density scope on the
 	 * block, so the padding, the gap, and the code text take that step. With no
 	 * `size`, the block takes the step of the nearest density scope.
@@ -318,6 +335,10 @@ export function hasCodeBlockHighlight(
  * Markup paints only for the current code. While `code` streams, one
  * tokenization runs at a time and the next one takes the newest code.
  *
+ * The line numbers and the bands of `markedLines` read only the code, so they
+ * show in the first paint, also beside the plain fallback. Their colors read on
+ * a dark and on a light canvas, as those of the CopyButton do.
+ *
  * A refused copy shows the failed state of the CopyButton, which announces
  * "Copy failed" as it announces "Copied".
  *
@@ -340,13 +361,22 @@ export function CodeBlock({
 	theme,
 	copy = true,
 	size,
+	lineNumbers = false,
+	markedLines,
 	label,
 	...props
 }: CodeBlockProps) {
 	const code = trimBlankLines(rawCode)
 
 	return (
-		<CodeBlockFrame code={code} copy={copy} size={size} {...props}>
+		<CodeBlockFrame
+			code={code}
+			copy={copy}
+			size={size}
+			lineNumbers={lineNumbers}
+			markedLines={markedLines}
+			{...props}
+		>
 			{/*
 			 * Only the code suspends, so the frame and the CopyButton hydrate at once.
 			 * The block suspends only on the server and in the hydration render. On

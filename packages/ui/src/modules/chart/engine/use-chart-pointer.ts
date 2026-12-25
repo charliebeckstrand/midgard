@@ -258,7 +258,7 @@ export function useChartPointer({
 
 	// The setters alone, which keep their identity: a crossing from mark to mark
 	// renders the marks, not this hit layer.
-	const { point: setPointed, targetMenu, takePointer, keyHolds } = useChartActions()
+	const { point: setPointed, targetMenu, takePointer, keyHolds, range } = useChartActions()
 
 	// The target the pointer currently holds, fed back into the resolver so a
 	// bounded catch can stay sticky: a held mark keeps the emphasis across the edge
@@ -330,7 +330,8 @@ export function useChartPointer({
 	// also leaves a readout and an emphasis that the keyboard took.
 	const track = useCallback(
 		(clientX: number, clientY: number, node: Element | null) => {
-			if (node === null && keyHolds()) return
+			// A range that runs keeps the readout shut.
+			if (range.running() || (node === null && keyHolds())) return
 
 			const hit = hitAt(clientX, clientY, node)
 
@@ -340,7 +341,7 @@ export function useChartPointer({
 
 			point(hit?.target ?? null)
 		},
-		[hitAt, keyHolds, write, point],
+		[hitAt, keyHolds, range, write, point],
 	)
 
 	// A click pins the band under it; clicking the shown band again clears it, so
@@ -385,6 +386,9 @@ export function useChartPointer({
 		(clientX: number, clientY: number, node: Element | null, press: ChartPress) => {
 			if (onIndexClick === undefined && onMarkClick === undefined) return
 
+			// The tap of a palm during a drag.
+			if (range.running()) return
+
 			const hit = hitAt(clientX, clientY, node)
 
 			// A press on value rules alone reads no data, so it activates nothing.
@@ -394,7 +398,7 @@ export function useChartPointer({
 
 			if (hit.mark !== null) onMarkClick?.(hit.mark, press)
 		},
-		[hitAt, onIndexClick, onMarkClick],
+		[hitAt, range, onIndexClick, onMarkClick],
 	)
 
 	// The click trigger's pointer move: isolation stays a hover affordance even with
@@ -409,6 +413,8 @@ export function useChartPointer({
 
 	const pointCursor = useCallback(
 		(clientX: number, clientY: number, node: Element | null) => {
+			if (range.running()) return
+
 			const hit = hitAt(clientX, clientY, node)
 
 			// With no event, the keyboard cursor keeps the emphasis that it took.
@@ -416,7 +422,7 @@ export function useChartPointer({
 
 			if (!readsAnywhere) ref.current?.toggleAttribute('data-hit', hit?.onData === true)
 		},
-		[ref, hitAt, keyHolds, readsAnywhere, point],
+		[ref, hitAt, keyHolds, range, readsAnywhere, point],
 	)
 
 	// Carries the pinned readout to its data point after a commit that moved the

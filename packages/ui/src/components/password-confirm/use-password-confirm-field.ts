@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { useFormResetSync } from '../../hooks/use-form-reset-sync'
 import { useFormField } from '../../primitives/form/context'
+import { useControlName } from '../control/use-control-name'
 import type { PasswordInputProps } from '../password-input'
 import { usePasswordConfirm } from './context'
 import type { PasswordConfirmRole } from './password-confirm-utilities'
@@ -39,9 +40,11 @@ type PasswordConfirmFieldResult = {
  */
 export function usePasswordConfirmField(
 	role: PasswordConfirmRole,
-	{ name, value, defaultValue, onChange, ref }: PasswordConfirmFieldOptions,
+	{ name: nameProp, value, defaultValue, onChange, ref }: PasswordConfirmFieldOptions,
 ): PasswordConfirmFieldResult {
 	const { setValue, setName, setEdited } = usePasswordConfirm()
+
+	const name = useControlName(nameProp)
 
 	const field = useFormField(name)
 

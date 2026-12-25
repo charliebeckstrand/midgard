@@ -48,5 +48,8 @@ describe('UncalledTable', () => {
 		expect(container).toHaveTextContent('99%')
 
 		expect(container).not.toHaveTextContent('100%')
+
+		// The rows of a phone have no header, so a menu sorts them.
+		expect(container.querySelector('[data-slot="grid-phone-menu"]')).toHaveTextContent('Sort')
 	})
 })

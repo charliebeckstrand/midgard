@@ -95,9 +95,12 @@ type GridValues = {
 	sortBy: { column: string }
 	sortByPriority: { column: string; priority: number }
 	unpinColumn: { column: string }
+	filter: Record<never, never>
 	filterNamed: { column: string }
 	filterActive: { column: string }
 	editFilters: Record<never, never>
+	findValue: Record<never, never>
+	valuesSelected: { selected: number; total: number }
 	clearFilters: Record<never, never>
 	reorderRows: Record<never, never>
 	actionsColumn: Record<never, never>
@@ -610,6 +613,12 @@ export const gridMessages: MessageSet<GridValues> = defineMessages<GridValues>({
 		defaultMessage: 'Unpin {column}',
 		description: 'The name of the button in the header of a pinned column that unpins it.',
 	},
+	filter: {
+		id: 'ui.grid.filter',
+		defaultMessage: 'Filter',
+		description:
+			'The name of the button that opens the list of the columns that filter, in the phone layout of a grid.',
+	},
 	filterNamed: {
 		id: 'ui.grid.filterNamed',
 		defaultMessage: 'Filter {column}',
@@ -629,6 +638,18 @@ export const gridMessages: MessageSet<GridValues> = defineMessages<GridValues>({
 		id: 'ui.grid.clearFilters',
 		defaultMessage: 'Clear filters',
 		description: 'The menu item and the button that remove the filters of a grid.',
+	},
+	findValue: {
+		id: 'ui.grid.findValue',
+		defaultMessage: 'Find a value',
+		description:
+			'The hint text and the name of the field that searches the values of a grid column in its filter.',
+	},
+	valuesSelected: {
+		id: 'ui.grid.valuesSelected',
+		defaultMessage: '{selected, number} of {total, number} selected',
+		description:
+			'How many values of a grid column its filter selects, above the list of the values.',
 	},
 	reorderRows: {
 		id: 'ui.grid.reorderRows',

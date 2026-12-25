@@ -14,6 +14,7 @@ import type { RadioCardVariant } from '../../recipes/kata/radio-card'
 import { k as card } from '../../recipes/kata/radio-card'
 import type { ResponsiveColumnCount } from '../../structure/columns/variants'
 import { useControl } from '../control/context'
+import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
 import { useControlScope } from '../control/use-control-scope'
 import { RadioGroupContext } from './context'
@@ -24,9 +25,10 @@ import { RadioGroupContext } from './context'
  *
  * @remarks
  * The group holds the value of its radios when it sets `value`,
- * `defaultValue`, `onValueChange`, or `name`. The group binds the Form field
- * of `name` (CONVENTIONS §7.2), and not each {@link Radio}, because a radio
- * group is one value across its inputs.
+ * `defaultValue`, `onValueChange`, or `name`, or takes the `name` of the
+ * enclosing Field. The group binds the Form field of that name
+ * (CONVENTIONS §7.2), and not each {@link Radio}, because a radio group is one
+ * value across its inputs.
  */
 // An enclosing `<fieldset>`'s `<legend>` does not name a `radiogroup` div.
 export type RadioGroupProps<T extends string | number = string> = {
@@ -111,14 +113,15 @@ export type RadioGroupProps<T extends string | number = string> = {
  * disc to it, as the mark of a Segment travels (`animate`).
  *
  * The group holds the value of its radios when it sets `value`,
- * `defaultValue`, `onValueChange`, or `name`. Then each radio with a `value`
+ * `defaultValue`, `onValueChange`, or `name`, or takes the `name` of the
+ * enclosing Field. Then each radio with a `value`
  * and no `checked` follows the group. It is checked when its `value` is the
  * value of the group. Such a radio with no `name` takes the native grouping
  * name of the group. A check of a radio calls its `onChange` and then sets the value
  * of the group. The group binds the Form field of `name`. It marks the field
  * touched on a check and on a blur. An error of that field makes each radio
  * invalid. An uncontrolled group goes back to `defaultValue` on a native form
- * reset, and `onValueChange` reports it. A group with none of these props holds
+ * reset, and `onValueChange` reports it. A group with none of these holds
  * no value, and each radio keeps its own native state.
  *
  * @remarks It adds no roving-focus or arrow-key handling: the radios of one
@@ -142,7 +145,7 @@ export function RadioGroup<T extends string | number = string>({
 	value,
 	defaultValue,
 	onValueChange,
-	name,
+	name: nameProp,
 	id,
 	readOnly,
 	invalid,
@@ -155,6 +158,8 @@ export function RadioGroup<T extends string | number = string>({
 	'aria-describedby': ariaDescribedBy,
 	...props
 }: RadioGroupProps<T>) {
+	const name = useControlName(nameProp)
+
 	const fieldId = useControl()?.id
 
 	const valued =

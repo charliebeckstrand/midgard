@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { announce } from 'ui/core'
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import { AuthLayout } from 'ui/layouts'
 import { Link } from 'ui/link'
@@ -76,10 +76,9 @@ export function ForgotPasswordPage() {
 
 					<FormError className="w-full" />
 
-					<Field>
+					<Field name="email" required>
 						<Label>{intl.formatMessage(authMessages.email)}</Label>
-						<Input type="email" name="email" required autoComplete="email" />
-						<Message name="email" />
+						<Input type="email" autoComplete="email" />
 					</Field>
 
 					<FormSubmit className="w-full">

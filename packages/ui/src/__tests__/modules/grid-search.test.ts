@@ -3,7 +3,8 @@ import { fc, test } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
 import { foldText } from '../../core/fold-text'
 import type { GridColumn, GridColumnFilterState } from '../../modules/grid'
-import { searchRowIndices } from '../../modules/grid/engine/grid-search/search'
+import { filterRowIndices } from '../../modules/grid/engine/grid-filter/filter'
+import { compileSearch } from '../../modules/grid/engine/grid-search/search'
 import { resolveClientView } from '../../modules/grid/engine/grid-table/state'
 import { engineTable } from '../helpers/grid-engine'
 
@@ -42,6 +43,13 @@ function engineSearch(rows: Row[], query: string): number[] {
 		.rows.map((row) => row.index)
 }
 
+/** The indices of the rows that the search keeps, through the row pass of the grid. */
+function searchRowIndices(rows: Row[], columns: GridColumn<Row>[], query: string): number[] {
+	const test = compileSearch(rows, columns, query)
+
+	return filterRowIndices(rows, test ? [test] : [])
+}
+
 const cell = fc.oneof(
 	fc.string({ maxLength: 6 }),
 	fc.integer({ min: -50, max: 500 }),
@@ -63,7 +71,7 @@ const cell = fc.oneof(
 
 const rowsArb = fc.array(fc.record({ name: cell, code: cell, note: cell }), { maxLength: 30 })
 
-describe('searchRowIndices', () => {
+describe('compileSearch', () => {
 	test.prop([
 		rowsArb,
 		fc.oneof(

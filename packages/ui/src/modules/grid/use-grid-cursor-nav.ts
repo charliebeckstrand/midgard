@@ -21,6 +21,7 @@ import { pointsAt } from './engine/grid-edit/utilities'
 import { cellText } from './engine/grid-export/accessor'
 import { gridMessages } from './engine/grid-messages'
 import { isNewRowAddColumn } from './engine/grid-new-row-column'
+import { phonePlace, showsPhoneLayout } from './engine/grid-phone'
 import { rangeFigures as figuresOf } from './engine/grid-range/figures'
 import { toHtmlTable } from './engine/grid-range/html'
 import type { GridRangeCells } from './engine/grid-range/range'
@@ -111,6 +112,7 @@ export function useGridCursorNav<T>({
 	scrollRowIntoViewRef,
 	scrollContainerRef,
 	tableRef,
+	phone,
 	refs,
 	newRowRef,
 	editsAt,
@@ -126,6 +128,7 @@ export function useGridCursorNav<T>({
 	| 'scrollRowIntoViewRef'
 	| 'scrollContainerRef'
 	| 'tableRef'
+	| 'phone'
 	| 'refs'
 > & {
 	/** Whether the grid carries a keyboard cursor (`navigable` or editable). */
@@ -150,6 +153,16 @@ export function useGridCursorNav<T>({
 		return at === -1 ? colCountRef.current : at
 	})
 
+	const hiddenCols = useStableEvent(() => {
+		if (!phone || !showsPhoneLayout(tableRef.current)) return null
+
+		return (col: number) => {
+			const column = cursorColumnsRef.current[col]
+
+			return column !== undefined && phonePlace(column, phone) === 'hidden'
+		}
+	})
+
 	const nav = useGridNavigation({
 		enabled,
 		rowsRef,
@@ -165,6 +178,7 @@ export function useGridCursorNav<T>({
 		editsAt,
 		range: enabled && range,
 		rangeCols,
+		hiddenCols,
 	})
 
 	// The controls in the cells leave the tab order, so the grid is one tab stop.

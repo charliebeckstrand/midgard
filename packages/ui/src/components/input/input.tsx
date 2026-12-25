@@ -17,6 +17,7 @@ import { hasContent } from '../../utilities/children'
 import { resolveOption } from '../../utilities/resolve-option'
 import type { ControlVariant } from '../control/context'
 import { useControlAffixText } from '../control/use-control-affix-text'
+import { useControlName } from '../control/use-control-name'
 import { clearNativeInput } from './input-clear'
 import { InputClearButton } from './input-clear-button'
 import type { ClearableOptions } from './input-clearable'
@@ -154,7 +155,7 @@ export function Input({
 	readOnly,
 	autoComplete,
 	invalid,
-	name,
+	name: nameProp,
 	value,
 	defaultValue,
 	onChange,
@@ -166,6 +167,8 @@ export function Input({
 	'aria-describedby': ariaDescribedBy,
 	...rest
 }: InputProps) {
+	const name = useControlName(nameProp)
+
 	const intl = useIntl()
 
 	useFormPrivateField(type === 'password' ? name : undefined)

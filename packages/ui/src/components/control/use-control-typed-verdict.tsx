@@ -14,7 +14,7 @@ import {
 } from 'react'
 import { useAriaIds } from '../../hooks/use-aria-ids'
 import { afterPress } from '../../utilities/after-press'
-import { Message } from '../fieldset'
+import { MessageView } from '../fieldset/message'
 import { useControl, useControlTargets } from './context'
 
 type ControlTypedVerdictOptions = {
@@ -60,7 +60,8 @@ type ControlTypedVerdict = {
  * The built-in Message always takes an id of its own, so it never shares the
  * id of the error slot of a Field with a different error Message. Inside a
  * Control, the Message registers its id into the `aria-describedby` of the
- * field. Outside one, the input references it.
+ * field. Outside one, the input references it. It does not take the place of
+ * the default message of a Field, so an error of the form still shows.
  *
  * A value from outside clears the verdict during render, where a report must
  * not run. Thus `clear` counts the clears, and an effect carries the report,
@@ -117,9 +118,9 @@ export function useControlTypedVerdict({
 		},
 		describedBy: ids,
 		message: shown ? (
-			<Message severity="error" id={messageId}>
+			<MessageView severity="error" id={messageId}>
 				{message}
-			</Message>
+			</MessageView>
 		) : null,
 	}
 }

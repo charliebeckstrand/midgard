@@ -78,7 +78,7 @@ The app writes the view it opened on as soon as the opening rule settles, so the
 
 `My places` opens the same set as rows, over the map, and `My trips` opens the trips.
 The map answers what is near here; the index answers where that place was, which is the question a hundred dots cannot.
-It lists what the filter bar admits, so the two surfaces never disagree, and its own search finds within that.
+It lists what the filter bar admits, so the two surfaces never disagree, and its own search and column filters find within that.
 
 ## Trips
 
@@ -94,6 +94,11 @@ The region grouping, the drill, the panel, the index, and the palette are generi
 
 A trip stores no list of places.
 A place is on a trip when one of its visits names the trip with `tripId`, and the Trip field of a visit is the one control that sets it.
+The panel of a trip lists its places by day.
+A place is under the day of its first visit on the trip.
+A visit has a day and no time, so the reader puts the places of one day in the order that they went.
+The trip keeps that order as `visitOrder`, a list of visit ids that says nothing about which visits are on the trip.
+A place that the order leaves out goes last in its day, by name.
 A delete of a trip keeps its places and their visits, and Mimir clears the link.
 The Show field of the bar picks the kinds that the map draws, and it shows only while the reader has a trip.
 

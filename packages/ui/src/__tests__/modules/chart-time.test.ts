@@ -7,6 +7,7 @@ import {
 	dateCategoryFormat,
 	parseInstant,
 	timeCategory,
+	timePlaces,
 	timeTicks,
 } from '../../modules/chart/engine/chart-time'
 
@@ -577,5 +578,40 @@ describe('chart-time in a set zone', () => {
 		const date = new Date(Date.UTC(2025, 11, 31, 20))
 
 		expect(dateCategoryFormat([date], 2026, 'en-US', TOKYO)?.(date)).toBe('01/01')
+	})
+})
+
+describe('timePlaces', () => {
+	it('gives each row its share of the time between the first row and the last', () => {
+		expect(timePlaces(['2026-01-01', '2026-01-02', '2026-01-11'])).toEqual([0, 0.1, 1])
+
+		expect(timePlaces(['2026-01-11', '2026-01-02', '2026-01-01'])).toEqual([
+			expect.closeTo(0),
+			0.9,
+			1,
+		])
+	})
+
+	it('gives two rows at one instant one place', () => {
+		expect(timePlaces(['2026-01-01', '2026-01-02', '2026-01-02', '2026-01-03'])).toEqual([
+			0, 0.5, 0.5, 1,
+		])
+	})
+
+	it('returns nothing for rows that time cannot place', () => {
+		// No row, one row, and rows of one instant.
+		expect(timePlaces([])).toBeUndefined()
+
+		expect(timePlaces(['2026-01-01'])).toBeUndefined()
+
+		expect(timePlaces(['2026-01-01', '2026-01-01'])).toBeUndefined()
+
+		// A row with no date.
+		expect(timePlaces(['2026-01-01', null, '2026-01-03'])).toBeUndefined()
+
+		// Rows out of order, inside the ends and past them.
+		expect(timePlaces(['2026-01-01', '2026-01-05', '2026-01-03', '2026-01-09'])).toBeUndefined()
+
+		expect(timePlaces(['2026-01-02', '2026-01-01', '2026-01-03'])).toBeUndefined()
 	})
 })

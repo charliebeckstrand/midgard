@@ -50,7 +50,7 @@ function LeaderRow({ candidate }: { candidate: Candidate }) {
  * The bar of a head-to-head: the leader from the start and the runner-up from
  * the end, as shares of the two, with a mark at 50%.
  */
-function HeadToHead({ leader, runnerUp }: { leader: Candidate; runnerUp: Candidate }) {
+export function HeadToHead({ leader, runnerUp }: { leader: Candidate; runnerUp: Candidate }) {
 	const both = leader.percent + runnerUp.percent
 
 	const share = (candidate: Candidate) => (both === 0 ? 50 : (candidate.percent / both) * 100)

@@ -29,6 +29,7 @@ import {
 	ServerPrepaint,
 	cappedSteps,
 } from '../chart-prepaint/prepaint'
+import { ChartRangeBand } from '../chart-range-band'
 import { referenceText } from '../chart-reference'
 import { ChartReferenceLines, ChartReferenceList, pointerRules } from '../chart-reference-lines'
 import { snapTargets, snappedSeriesAt } from '../chart-snap'
@@ -63,7 +64,10 @@ export type CartesianStops = {
 /** Props for {@link ChartCartesianFrame}. @internal */
 export type ChartCartesianFrameProps = AccessibleName &
 	Pick<ChartFrameProps, 'title' | 'subtitle' | 'contextMenu'> &
-	Pick<CartesianChartProps<unknown>, 'crosshair' | 'tooltip' | 'animate' | 'references'> & {
+	Pick<
+		CartesianChartProps<unknown>,
+		'crosshair' | 'tooltip' | 'animate' | 'references' | 'selection'
+	> & {
 		/** The resolved chart the frame reads its sizing, tier, legend, and readout off. */
 		chart: CartesianChart
 		/** A fresh copy of the chart for the menu's fullscreen view. */
@@ -447,6 +451,7 @@ export function ChartCartesianFrame({
 	tooltip,
 	animate = false,
 	references,
+	selection,
 	snapStops,
 	focusStops,
 	bars = false,
@@ -507,7 +512,7 @@ export function ChartCartesianFrame({
 				tooltip: showTooltip,
 				menu: menuReadsMark,
 				crosshair: rails,
-				onPress: chart.onBandClick,
+				onPress: chart.onBandClick ?? chart.range,
 			}),
 		orientation,
 		rules: pointerStops,
@@ -581,6 +586,7 @@ export function ChartCartesianFrame({
 			}}
 			keyboardEmphasis
 			onActivate={chart.onBandClick}
+			range={chart.range}
 			selected={chart.selected}
 			orientation={orientation}
 			className={className}
@@ -598,6 +604,17 @@ export function ChartCartesianFrame({
 			<ChartCartesianAxes chart={chart} />
 
 			{underlay}
+
+			{chart.range && (
+				<ChartRangeBand
+					{...selection}
+					plot={chart.plot}
+					band={chart.band}
+					count={count}
+					orientation={orientation}
+					selected={bars === false ? chart.selected : null}
+				/>
+			)}
 
 			{crosshairOver && marksLayer}
 
@@ -623,6 +640,7 @@ export function ChartCartesianFrame({
 					trigger={trigger}
 					snaps={snapping}
 					onIndexClick={chart.onBandClick}
+					ranges={chart.range !== undefined}
 					pins={() => ({ keys: chart.rawCategories, points: focus.points })}
 				/>
 			)}

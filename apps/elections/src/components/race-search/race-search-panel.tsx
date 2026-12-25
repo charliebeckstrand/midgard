@@ -10,12 +10,17 @@ import {
 	CommandPaletteText,
 	useCommandPaletteDeferredQuery,
 } from 'ui/command-palette'
+import { Flex } from 'ui/structure/flex'
 import { Swatch } from 'ui/swatch'
 import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
+import { leaders, marginLabel } from '../../utilities/race-math'
 import type { ElectionRaces, LinkGroup, SearchGroup, SearchRow } from '../../utilities/race-search'
 import { electionsSearchGroups, searchGroups } from '../../utilities/race-search'
+import type { RaceEntry } from '../../utilities/results'
 import { useElectionRaces } from '../election-drawer/context'
+import { HeadToHead } from '../race-card'
+import { CallDot } from '../race-summary'
 import { useRaceSearch } from './context'
 
 /**
@@ -33,11 +38,49 @@ function GroupHeading({ group }: { group: LinkGroup | SearchGroup }) {
 	)
 }
 
-/** The content of a row: the color of the leader of a race, the name, and the description. */
+/**
+ * The result of a race at the end of its row: the head-to-head bar of its two
+ * leaders, then the lead, such as `D+18.1`. The leads of a list align, so a
+ * reader compares the races down the column. A race that is not called has the
+ * amber dot. A narrow screen shows no bar, so the names keep their space. A race
+ * of two or more candidates with no votes shows nothing.
+ */
+function RowResult({ race }: { race: RaceEntry }) {
+	const { leader, runnerUp } = leaders(race.candidates)
+
+	if (leader === undefined) return null
+
+	// With no votes, the first of two candidates leads nothing.
+	if (runnerUp !== undefined && leader.votes === 0) return null
+
+	return (
+		<Flex as="span" gap="md" className="shrink-0">
+			{race.called ? null : <CallDot called={false} />}
+
+			{runnerUp === undefined ? null : (
+				// The lead and the names of the row say what the bar shows.
+				<span aria-hidden="true" className="w-28 max-sm:hidden">
+					<HeadToHead leader={leader} runnerUp={runnerUp} />
+				</span>
+			)}
+
+			<span className="min-w-14 text-right text-sm font-medium tabular-nums">
+				{marginLabel(race.candidates)}
+			</span>
+		</Flex>
+	)
+}
+
+/**
+ * The content of a row: the color of the leader of a race, the name, the
+ * description, and the result of a race.
+ */
 function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
+	const slot = row.race?.candidates[0]?.slot
+
 	return (
 		<>
-			{row.slot === null ? null : <Swatch color={row.slot} className="mx-1" />}
+			{slot === undefined ? null : <Swatch color={slot} className="mx-1" />}
 
 			<CommandPaletteText>
 				<CommandPaletteLabel>{row.label}</CommandPaletteLabel>
@@ -46,6 +89,8 @@ function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
 					<CommandPaletteDescription>{row.description}</CommandPaletteDescription>
 				)}
 			</CommandPaletteText>
+
+			{row.race === null ? null : <RowResult race={row.race} />}
 		</>
 	)
 }

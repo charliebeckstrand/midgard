@@ -11,7 +11,7 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from 'ui/dialog'
-import { Field, Label, Message } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
 import { Form, FormSubmit } from 'ui/modules/form'
 import { Stack } from 'ui/structure/stack'
@@ -40,14 +40,13 @@ export default function WithForm() {
 				>
 					<DialogBody>
 						<Stack gap="lg">
-							<Field>
+							<Field name="name">
 								<Label>Project name</Label>
-								<Input name="name" placeholder="My project" />
-								<Message name="name" />
+								<Input placeholder="My project" />
 							</Field>
-							<Field>
+							<Field name="description">
 								<Label>Project description</Label>
-								<Textarea name="description" placeholder="A short description of your project" />
+								<Textarea placeholder="A short description of your project" />
 							</Field>
 						</Stack>
 					</DialogBody>

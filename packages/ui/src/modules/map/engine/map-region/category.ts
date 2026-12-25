@@ -22,7 +22,7 @@ import type { DataKey, MapCategory, MapSwatchKey } from '../types'
  *
  * @internal
  */
-export type MapSlotInk = { fill: string[]; text: string[] }
+export type MapSlotInk = { fill: string[]; text: string[]; label: string[] }
 
 /**
  * How a resolved category or bin paints its region and legend swatch. A
@@ -163,7 +163,11 @@ const inksByTone = { solid: k.series, soft: k.soft, tint: k.tint } satisfies Rec
 function slotInk(color: MapSeriesColor, tone: MapCategory['tone'] = 'solid'): MapSlotInk {
 	const ink = inksByTone[tone][color]
 
-	return { fill: ink.fill, text: ink.text }
+	return {
+		fill: ink.fill,
+		text: ink.text,
+		label: ink.label,
+	}
 }
 
 /**

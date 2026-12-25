@@ -10,7 +10,7 @@ import type {
 } from '../../modules/dashboard'
 import { Dashboard, DashboardTile } from '../../modules/dashboard'
 import { ControlScope } from '../../primitives/control/context'
-import { fireEvent, getSlot, present, renderUI, screen } from '../helpers'
+import { fireEvent, getSlot, present, renderUI, screen, tick } from '../helpers'
 import { stubCanvasWidth, useControlledLayout } from '../helpers/dashboard-board'
 
 stubCanvasWidth()
@@ -137,6 +137,48 @@ describe('Dashboard pointer resize', () => {
 		expect(spies.onLayout).toHaveBeenCalledTimes(1)
 
 		expect(area(container)).toBe('1 / 1 / span 10 / span 10')
+	})
+
+	/** The count of the splitters that the keyboard reaches. */
+	const countSplitters = () => screen.getAllByRole('separator', { name: 'Resize Revenue' }).length
+
+	it('keeps a focused end splitter at the end of the board until the focus leaves', () => {
+		renderUI(<Board spies={makeSpies()} />)
+
+		const east = eastSplitter()
+
+		act(() => east.focus())
+
+		fireEvent.keyDown(east, { key: 'End' })
+
+		expect(east).toHaveAttribute('aria-valuenow', '24')
+
+		expect(east).toHaveFocus()
+
+		act(() => east.blur())
+
+		expect(countSplitters()).toBe(1)
+	})
+
+	it('forgets the focused splitter when edit mode ends', async () => {
+		const spies = makeSpies()
+
+		const { rerender } = renderUI(<Board spies={spies} />)
+
+		const east = eastSplitter()
+
+		act(() => east.focus())
+
+		fireEvent.keyDown(east, { key: 'End' })
+
+		rerender(<Board editing={false} spies={spies} />)
+
+		// The header row measures its title again at rest.
+		await act(tick)
+
+		rerender(<Board spies={spies} />)
+
+		expect(countSplitters()).toBe(1)
 	})
 
 	it('scrolls a focused splitter into view after a keyboard step, and not during a pointer resize', () => {

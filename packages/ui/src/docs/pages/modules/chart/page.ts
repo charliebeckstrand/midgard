@@ -1,5 +1,5 @@
 import type { PageSource } from '../../../plugin/page-source.ts'
-import { legendPlacements } from './data.ts'
+import { legendPlacements, selectionColors } from './data.ts'
 
 export default {
 	box: 'ratio',
@@ -33,6 +33,10 @@ export default {
 		'tooltip-trigger',
 		'title-and-subtitle',
 		'select-a-category',
+		{
+			file: 'select-a-range',
+			controls: { color: { label: 'Color', start: 'blue', options: selectionColors } },
+		},
 		'context-menu-items',
 	],
 } satisfies PageSource

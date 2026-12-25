@@ -15,6 +15,7 @@ import {
 	entryStep,
 	matchesSearch,
 	partyCounties,
+	raceDetail,
 	raceWinner,
 	readEntries,
 	seatGroups,
@@ -289,7 +290,45 @@ describe('the Winner map', () => {
 			{ ...ak, district: '02', candidates: leader('R', 'red') },
 		]
 
-		expect(stateRows(tied, delegations(tied))).toEqual([{ fips: '02', winner: null }])
+		expect(stateRows(tied, delegations(tied))).toMatchObject([{ fips: '02', winner: null }])
+	})
+})
+
+describe('the detail of a region of a map', () => {
+	const ga = senateEntries.find((entry) => entry.state.key === 'ga')
+
+	if (ga === undefined) throw new Error('The fixture has no Georgia Senate race.')
+
+	it('gives the two leaders with their shares, then the percent reporting', () => {
+		const [first, second] = ga.candidates
+
+		expect(raceDetail({ ...ga, reporting: 99.9 })).toEqual([
+			{ value: `${first?.percent.toFixed(2)}%`, label: first?.name, color: first?.slot },
+			{ value: `${second?.percent.toFixed(2)}%`, label: second?.name, color: second?.slot },
+			{ value: '99%', label: 'reporting' },
+		])
+	})
+
+	it('names no leader of a race with no votes', () => {
+		const candidates = ga.candidates.map((candidate) => ({ ...candidate, votes: 0, percent: 0 }))
+
+		expect(raceDetail({ candidates, reporting: 0 })).toEqual([{ value: '0%', label: 'reporting' }])
+	})
+
+	it('gives the seats of each party of a House delegation', () => {
+		const states = delegations(houseEntries)
+
+		const row = stateRows(houseEntries, states).find(({ fips }) => fips === '13')
+
+		expect(row?.detail).toEqual(
+			states.get('ga')?.parties.map(({ party, seats, slot }) => ({
+				value: String(seats),
+				label: party,
+				color: slot,
+			})),
+		)
+
+		expect(row?.detail.length).toBeGreaterThan(0)
 	})
 })
 
