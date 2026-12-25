@@ -4,6 +4,7 @@ import { PdfViewer } from '../../../components/pdf-viewer'
 import { getSlot, present, renderUI, waitFor } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { openSearch, whitePage } from '../helpers/pdf-viewer'
+import { holdRootClass } from '../helpers/root-state'
 
 /**
  * The row of the search panel of a PdfViewer: the field, the position of the current match, and
@@ -82,6 +83,9 @@ describe('PdfViewer search bar (real browser)', () => {
 
 		expect(style.userSelect).toBe('none')
 
+		// The floor of a step for a mouse: a bare button is only 22 px.
+		expect(previous.getBoundingClientRect()).toMatchObject({ width: 26, height: 26 })
+
 		// The steps touch.
 		expect(next.getBoundingClientRect().left).toBe(previous.getBoundingClientRect().right)
 
@@ -94,46 +98,51 @@ describe('PdfViewer search bar (real browser)', () => {
 		expect(getComputedStyle(next).getPropertyValue('--touch-target-gap-x')).toBe('0px')
 	})
 
-	it('mutes the other step while the pointer is on one', async () => {
-		const { container } = renderUI(
-			<PdfViewer
-				pages={[{ src: whitePage(), width: 612, height: 792 }]}
-				data={[0.1, 0.3].map((y) => ({
-					page: 1,
-					text: 'Total',
-					rect: { x: 0.1, y, width: 0.1, height: 0.03 },
-				}))}
-			/>,
-		)
+	it.each(['light', 'dark'])(
+		'mutes the other step while the pointer is on one, in %s',
+		async (mode) => {
+			if (mode === 'dark') holdRootClass('dark')
 
-		const { field, status, steps } = await openSearch(container, 'total')
+			const { container } = renderUI(
+				<PdfViewer
+					pages={[{ src: whitePage(), width: 612, height: 792 }]}
+					data={[0.1, 0.3].map((y) => ({
+						page: 1,
+						text: 'Total',
+						rect: { x: 0.1, y, width: 0.1, height: 0.03 },
+					}))}
+				/>,
+			)
 
-		const [previous, next] = steps
+			const { field, status, steps } = await openSearch(container, 'total')
 
-		if (!previous || !next) throw new Error('expected the two steps')
+			const [previous, next] = steps
 
-		const colors = () => [previous, next].map((step) => getComputedStyle(step).color)
+			if (!previous || !next) throw new Error('expected the two steps')
 
-		const strong = getComputedStyle(getSlot(container, 'pdf-viewer-search')).color
+			const colors = () => [previous, next].map((step) => getComputedStyle(step).color)
 
-		// The position has the muted color.
-		const muted = getComputedStyle(status).color
+			const strong = getComputedStyle(getSlot(container, 'pdf-viewer-search')).color
 
-		await userEvent.hover(field)
+			// The position has the muted color.
+			const muted = getComputedStyle(status).color
 
-		expect(colors()).toEqual([strong, strong])
+			await userEvent.hover(field)
 
-		await userEvent.hover(next)
+			expect(colors()).toEqual([strong, strong])
 
-		expect(colors()).toEqual([muted, strong])
+			await userEvent.hover(next)
 
-		await userEvent.hover(previous)
+			expect(colors()).toEqual([muted, strong])
 
-		expect(colors()).toEqual([strong, muted])
+			await userEvent.hover(previous)
 
-		// No wash: only the color shows the hover.
-		expect(getComputedStyle(previous).backgroundColor).toBe('rgba(0, 0, 0, 0)')
-	})
+			expect(colors()).toEqual([strong, muted])
+
+			// No wash: only the color shows the hover.
+			expect(getComputedStyle(previous).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+		},
+	)
 
 	it('gives the field the whole row before a query', async () => {
 		const { container } = renderUI(
