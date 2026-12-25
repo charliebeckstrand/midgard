@@ -40,8 +40,8 @@ describe('pdf viewer highlight press (real browser)', () => {
 		},
 	]
 
-	/** The layer over the page. Its middle is clear of both regions. */
-	const PAGE = '[data-slot="pdf-viewer-highlights"]'
+	/** The image of the page. Its middle is clear of both regions. */
+	const PAGE = '[data-slot="pdf-viewer-page-image"]'
 
 	function setup() {
 		const onActiveHighlightIdChange = vi.fn()

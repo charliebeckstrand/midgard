@@ -31,6 +31,7 @@ import { usePdfViewerPageRotation } from './use-pdf-viewer-page-rotation'
 import type { PageScaleResult } from './use-pdf-viewer-page-scale'
 import { usePdfViewerPageScale } from './use-pdf-viewer-page-scale'
 import { usePdfViewerPageSize } from './use-pdf-viewer-page-size'
+import type { PdfViewerPageTextResult } from './use-pdf-viewer-page-text'
 import { usePdfViewerPageText } from './use-pdf-viewer-page-text'
 import { usePdfViewerPagination } from './use-pdf-viewer-pagination'
 import { usePdfViewerRasterWidth } from './use-pdf-viewer-raster-width'
@@ -150,7 +151,7 @@ type PdfViewerOptions = Pick<
 }
 
 /** The viewer's full derived state, provided through {@link PdfViewerContext} to every sub-component. @internal */
-export type PdfViewerResult = {
+export type PdfViewerResult = PdfViewerPageTextResult & {
 	/**
 	 * Resolved pages: consumer `pages`, or the slots of the `src` document. The slots arrive
 	 * when the document opens, and a slot whose page has not rendered has an empty `src`.
@@ -166,11 +167,6 @@ export type PdfViewerResult = {
 	 */
 	targetPage: number
 	goToPage: (page: number) => void
-	/**
-	 * The text of the page that the viewer shows, for assistive technology, or `null` when the
-	 * viewer has none. See {@link usePdfViewerPageText}.
-	 */
-	pageText: string | null
 	zoom: PdfViewerZoom
 	rotate: () => void
 	scale: PageScaleResult
@@ -699,7 +695,7 @@ export function usePdfViewer({
 
 	const visible = !!pageSize
 
-	const pageText = usePdfViewerPageText({
+	const { ocrText, documentText } = usePdfViewerPageText({
 		data,
 		src: loadSrc,
 		page: safePage,
@@ -716,7 +712,8 @@ export function usePdfViewer({
 			safePage,
 			targetPage,
 			goToPage,
-			pageText,
+			ocrText,
+			documentText,
 			zoom,
 			rotate,
 			scale,
@@ -765,7 +762,8 @@ export function usePdfViewer({
 			safePage,
 			targetPage,
 			goToPage,
-			pageText,
+			ocrText,
+			documentText,
 			zoom,
 			rotate,
 			scale,

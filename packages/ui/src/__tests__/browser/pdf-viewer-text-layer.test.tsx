@@ -1,0 +1,162 @@
+import { describe, expect, it, onTestFinished } from 'vitest'
+import { commands, userEvent } from 'vitest/browser'
+import { makeInvoicePdf } from '../../__benchmarks__/browser/pdf-fixtures'
+import type { PdfViewerHighlight } from '../../components/pdf-viewer'
+import { PdfViewer } from '../../components/pdf-viewer'
+import { getSlot, present, renderUI, screen, waitFor } from '../helpers'
+import { press } from './helpers/drag'
+import { pageImage, servePdfFor } from './helpers/pdf-viewer'
+import { budget } from './helpers/wall-clock'
+
+/**
+ * The text of a `src` document sits over the page image as clear runs, so the reader selects
+ * and copies it.
+ *
+ * pdf.js reads the text and the browser lays it out, so each case renders a real document. The
+ * drags use the real mouse, because only the browser turns a drag into a selection.
+ */
+
+/** The width of the fixture page in points. */
+const PAGE_WIDTH = 612
+
+/** How far a run can be from its ink, in points. The boxes of the fonts differ by engine. */
+const INK_TOLERANCE = 3
+
+/** A region over the first cell of the first line of the invoice. */
+const highlights: PdfViewerHighlight[] = [
+	{
+		id: 'line',
+		page: 1,
+		rect: { x: 0.08, y: 0.14, width: 0.03, height: 0.02 },
+		label: 'Line number',
+	},
+]
+
+/** Renders an invoice, and waits for the runs of its page. */
+async function setup({ rotate, highlights }: Setup = {}) {
+	onTestFinished(() => document.getSelection()?.removeAllRanges())
+
+	const { container } = renderUI(
+		<div style={{ width: '400px', height: '700px' }}>
+			<PdfViewer
+				src={servePdfFor(makeInvoicePdf(1, undefined, rotate))}
+				highlights={highlights}
+				onActiveHighlightIdChange={highlights && (() => {})}
+			/>
+		</div>,
+	)
+
+	const image = await pageImage(container)
+
+	const layer = await waitFor(
+		() => {
+			const found = getSlot(container, 'pdf-viewer-text-layer')
+
+			expect(found.querySelector('span')).not.toBeNull()
+
+			return found
+		},
+		{ timeout: budget(10_000) },
+	)
+
+	/** The run whose text is `text`. */
+	const run = (text: string) =>
+		present(
+			[...layer.querySelectorAll('span')].find((span) => span.textContent === text),
+			`the run "${text}"`,
+		)
+
+	return { image, layer, run }
+}
+
+type Setup = { rotate?: 0 | 90 | 180 | 270; highlights?: PdfViewerHighlight[] }
+
+/** The text that the reader has selected. */
+const selected = () => String(document.getSelection())
+
+describe('pdf viewer text layer (real browser)', () => {
+	// The fixture writes "INVOICE" in 20 points, 54 points from the left edge, with its baseline
+	// 740 points above the bottom edge. A turn of the document moves the ink with the page.
+	it.each([
+		{ rotate: 0, left: 54, top: 36, width: 82, height: 20 },
+		{ rotate: 90, left: 736, top: 54, width: 20, height: 82 },
+		{ rotate: 180, left: 476, top: 736, width: 82, height: 20 },
+		{ rotate: 270, left: 36, top: 476, width: 20, height: 82 },
+	] as const)('puts a run on its ink in a page turned by $rotate', async (expected) => {
+		const { image, run } = await setup({ rotate: expected.rotate })
+
+		const page = image.getBoundingClientRect()
+
+		const box = run('INVOICE').getBoundingClientRect()
+
+		const point = Math.min(page.width, page.height) / PAGE_WIDTH
+
+		const near = (value: number, target: number) =>
+			expect(Math.abs(value / point - target)).toBeLessThanOrEqual(INK_TOLERANCE)
+
+		near(box.left - page.left, expected.left)
+
+		near(box.top - page.top, expected.top)
+
+		near(box.width, expected.width)
+
+		near(box.height, expected.height)
+	})
+
+	it('selects the text under a drag, and holds it over the space between the runs', async () => {
+		const { layer, run } = await setup()
+
+		run('Linehaul segment 1, lane 0 to 0').id = 'from'
+
+		await press('#from', { x: 0.01, y: 0.5 })
+
+		await userEvent.hover(run('Linehaul segment 3, lane 62 to 34'))
+
+		await waitFor(() => expect(selected()).toContain('Linehaul segment 2, lane 31 to 17'))
+
+		expect(selected()).not.toContain('INVOICE')
+
+		// The margin at the bottom of the page is far from each run.
+		const { width, height } = layer.getBoundingClientRect()
+
+		await userEvent.hover(layer, { force: true, position: { x: width / 2, y: height * 0.98 } })
+
+		expect(selected()).toContain('Linehaul segment 2, lane 31 to 17')
+
+		expect(selected()).not.toContain('Linehaul segment 4')
+
+		expect(selected()).not.toContain('INVOICE')
+
+		await commands.releasePointer()
+
+		expect(selected()).toContain('Linehaul segment 2, lane 31 to 17')
+	})
+
+	it('keeps the selected region when a drag selects text', async () => {
+		const { run } = await setup({ highlights })
+
+		const region = await screen.findByRole('button', { name: 'Line number' })
+
+		await userEvent.click(region)
+
+		expect(region).toHaveAttribute('aria-current', 'true')
+
+		run('Linehaul segment 1, lane 0 to 0').id = 'from'
+
+		await press('#from', { x: 0.01, y: 0.5 })
+
+		// The drag ends on the run where it started, so the browser sends a click to it.
+		await commands.releasePointer('#from')
+
+		expect(selected()).toContain('Linehaul')
+
+		expect(region).toHaveAttribute('aria-current', 'true')
+
+		// A press with no drag clears the text, and then the region.
+		await userEvent.click(run('Total due on receipt'))
+
+		expect(selected()).toBe('')
+
+		expect(region).not.toHaveAttribute('aria-current')
+	})
+})

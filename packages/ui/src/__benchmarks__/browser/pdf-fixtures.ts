@@ -55,11 +55,13 @@ function invoicePage(pageNumber: number, pageCount: number) {
  * Builds a PDF of `pageCount` invoice pages.
  *
  * @param size - The size of each page in points. The invoice stays at the bottom-left corner.
+ * @param rotate - The turn that the document gives each page, in degrees clockwise.
  * @returns The bytes of the file, with a correct cross-reference table.
  */
 export function makeInvoicePdf(
 	pageCount: number,
 	size: { width: number; height: number } = { width: 612, height: 792 },
+	rotate: 0 | 90 | 180 | 270 = 0,
 ): Uint8Array {
 	// Object 1 is the catalog, 2 the page tree, 3 the font. Each page takes two
 	// objects: the page, then its content stream.
@@ -80,7 +82,7 @@ export function makeInvoicePdf(
 		kids.push(`${pageId} 0 R`)
 
 		objects[pageId] =
-			`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${size.width} ${size.height}] ` +
+			`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${size.width} ${size.height}] /Rotate ${rotate} ` +
 			`/Resources << /Font << /F1 3 0 R >> >> /Contents ${contentId} 0 R >>`
 
 		objects[contentId] = `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`

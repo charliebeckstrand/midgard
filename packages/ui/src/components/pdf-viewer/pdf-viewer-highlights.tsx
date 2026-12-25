@@ -57,6 +57,13 @@ function within(element: HTMLElement | null, x: number, y: number) {
 	return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom
 }
 
+/** Whether the reader has text selected in `element`. */
+function holdsSelection(element: HTMLElement | null): boolean {
+	const selection = document.getSelection()
+
+	return !!selection && !selection.isCollapsed && !!element?.contains(selection.anchorNode)
+}
+
 /**
  * Announces the selection, and renders nothing.
  *
@@ -258,8 +265,8 @@ function PdfViewerHighlightLayer() {
 
 		const hit = regionAt(event)
 
-		// The layer's own background is not a region: crossing it clears the preview rather than
-		// leaving the last one named under a pointer that has left it.
+		// A name is a child of the layer in the tree, so a pointer that reaches one arrives here.
+		// It is on no region: the preview goes, and does not stay under a pointer that left it.
 		if (!hit) {
 			setPreviewing(false)
 
@@ -324,8 +331,8 @@ function PdfViewerHighlightLayer() {
 	 * blurs the field that the consumer focused for the selected region. A consumer that clears
 	 * its selection on blur, as a field list beside the viewer does, then drops the highlight
 	 * while the button is down. The focus shift also moves the caret that the consumer places
-	 * from `onHighlightClick`. Scoped to a press in a region: the layer's background keeps every
-	 * default that it had.
+	 * from `onHighlightClick`. Only a region takes the pointer, so a press elsewhere on the page
+	 * keeps its default, such as the start of a text selection.
 	 *
 	 * The press reports nothing. {@link handleClick} reports it on the release.
 	 */
@@ -417,12 +424,23 @@ function PdfViewerHighlightLayer() {
 			released = event.target
 		}
 
+		/**
+		 * Whether the click ends a press at one place. Not a Ctrl-click, for the reason that the
+		 * region click refuses it, and not a press that moved between elements.
+		 *
+		 * The drag that selects text can end on the run where it started, and it then sends a
+		 * click too. A press with no drag collapses the text selection before its click.
+		 */
+		function isPagePress(event: globalThis.MouseEvent) {
+			if (event.ctrlKey || holdsSelection(viewport)) return false
+
+			return event.target === pressed && event.target === released
+		}
+
 		function handleViewportClick(event: globalThis.MouseEvent) {
 			const target = event.target as HTMLElement
 
-			// No Ctrl-click, for the reason that the region click refuses it, and no click of a
-			// press that moved between elements.
-			if (event.ctrlKey || target !== pressed || target !== released) return
+			if (!isPagePress(event)) return
 
 			if (target.closest(HIGHLIGHT_SELECTOR)) return
 
