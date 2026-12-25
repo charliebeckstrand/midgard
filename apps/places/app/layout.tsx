@@ -6,8 +6,13 @@ import { AppProviders } from 'shared/providers'
 import './globals.css'
 
 export const metadata: Metadata = {
+	// A link preview needs the full address of its picture.
+	metadataBase: new URL('https://places.ivoryimage.dev'),
 	title: appTitle('Places'),
-	description: 'The places you have been, on one map.',
+	description: 'The places you have been.',
+	// A message app has no session, so the proxy sends it to the sign-in for each
+	// link. Without this title, the preview of each link says "Sign in".
+	openGraph: { title: 'Places' },
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {

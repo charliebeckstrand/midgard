@@ -44,3 +44,25 @@ export async function readSection(params: Promise<SectionParams>): Promise<Secti
 
 	return { election, kind: 'state', state }
 }
+
+/** The params of a route of an office in a state. */
+export type StateOfficeParams = SectionParams & { office: string }
+
+/**
+ * The election, the state, and the office of the params of a route, or the
+ * not-found page where the section is not a state or the election has no such
+ * office.
+ */
+export async function readStateOffice(
+	params: Promise<StateOfficeParams>,
+): Promise<{ election: Election; state: UsState; contest: Contest }> {
+	const [section, { office }] = await Promise.all([readSection(params), params])
+
+	if (section.kind !== 'state') notFound()
+
+	const contest = findContest(section.election, office)
+
+	if (contest === undefined) notFound()
+
+	return { election: section.election, state: section.state, contest }
+}

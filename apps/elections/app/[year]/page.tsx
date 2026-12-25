@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { LevelPage } from '@/components/level-page'
 import { ELECTIONS, findElections } from '@/elections/registry'
+import { listPreview } from '@/server/preview'
 import { yearCrumbs } from '@/utilities/trail'
 
 type Params = { params: Promise<{ year: string }> }
@@ -17,7 +18,9 @@ export const instant = false
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
 	const { year } = await params
 
-	return { title: `${year} elections` }
+	const title = `${year} elections`
+
+	return { title, openGraph: listPreview(title, findElections(year)) }
 }
 
 /** The elections of a year, of every country. */

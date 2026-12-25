@@ -43,6 +43,19 @@ function extend(bounds: number[], coordinates: unknown): void {
 	for (const child of coordinates) extend(bounds, child)
 }
 
+/** The bounds of the shapes of a collection: the smallest x and y, then the largest x and y. */
+export function shapeBounds(collection: MapFeatureCollection): [number, number, number, number] {
+	const bounds: number[] = []
+
+	for (const { geometry } of collection.features) {
+		if (geometry !== null && 'coordinates' in geometry) extend(bounds, geometry.coordinates)
+	}
+
+	const [x0 = 0, y0 = 0, x1 = 1, y1 = 1] = bounds
+
+	return [x0, y0, x1, y1]
+}
+
 /**
  * The counties of a state from `us-atlas`, as one feature collection in JSON.
  * The id of each county is its 5-digit FIPS code, and its name is in
@@ -89,15 +102,7 @@ export function countyAspect(stateFips: string): number {
 
 	if (cached !== undefined) return cached
 
-	const collection = JSON.parse(countyShapes(stateFips)) as {
-		features: { geometry: { coordinates: unknown } | null }[]
-	}
-
-	const bounds: number[] = []
-
-	for (const shape of collection.features) extend(bounds, shape.geometry?.coordinates)
-
-	const [x0 = 0, y0 = 0, x1 = 1, y1 = 1] = bounds
+	const [x0, y0, x1, y1] = shapeBounds(JSON.parse(countyShapes(stateFips)) as MapFeatureCollection)
 
 	const aspect = y1 > y0 ? (x1 - x0) / (y1 - y0) : 1
 

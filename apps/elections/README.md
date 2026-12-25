@@ -154,6 +154,20 @@ While civicAPI is down, that page shows the error page.
 Thus the static shell keeps no failure and no old race.
 An answer that the parser cannot read still fails the build.
 
+## The link previews
+
+A message app shows a title, a line of text, and a picture for a shared address (`src/server/preview.ts`).
+A message app keeps a preview after it sends the message, so a preview tells only called results.
+A race that is not called shows its candidates with no share, and its map stays gray.
+
+An address with an open Drawer gives the preview of the race, the office, or the state that the Drawer shows.
+A district takes its own text, and the picture of the House of its state.
+A page that lists elections takes the picture of its newest election.
+
+The `preview-image` route of each page of an election draws the picture with `ImageResponse` from `next/og` (`src/components/preview-picture`).
+`ImageResponse` runs no `ui` and no stylesheet, so a picture takes its classes from `tw` and draws its own map and seat arc.
+The full address of a picture comes from the `metadataBase` of the root layout.
+
 ## The design
 
 Each screen shows only what a reader needs.
