@@ -10,6 +10,7 @@ import {
 	CommandPaletteText,
 	useCommandPaletteDeferredQuery,
 } from 'ui/command-palette'
+import { Flex } from 'ui/structure/flex'
 import { Swatch } from 'ui/swatch'
 import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
@@ -50,7 +51,7 @@ function RowResult({ race }: { race: RaceEntry }) {
 	if (leader === undefined || leader.votes === 0) return null
 
 	return (
-		<span className="flex shrink-0 items-center gap-3">
+		<Flex gap="md" className="shrink-0">
 			{race.called ? null : <CallDot called={false} />}
 
 			{runnerUp === undefined ? null : (
@@ -63,7 +64,7 @@ function RowResult({ race }: { race: RaceEntry }) {
 			<span className="min-w-14 text-right text-sm font-medium tabular-nums">
 				{marginLabel(race.candidates)}
 			</span>
-		</span>
+		</Flex>
 	)
 }
 
