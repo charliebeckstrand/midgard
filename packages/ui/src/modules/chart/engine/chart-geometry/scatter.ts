@@ -36,6 +36,8 @@ export type ScatterDatum = {
 	row: number
 	/** The raw size measure; `null` where the series carries none or it fails to parse. */
 	size: number | null
+	/** The name of the point; `null` where the series reads none or the field is blank. */
+	name: string | null
 }
 
 /** The key fields one series reads, minus the presentation the component owns. @internal */
@@ -43,6 +45,12 @@ type ScatterKeys<T> = {
 	xKey: keyof T & string
 	yKey: keyof T & string
 	sizeKey?: keyof T & string
+	nameKey?: keyof T & string
+}
+
+/** The name in a field of a row: its text, or `null` for a nullish or blank field. @internal */
+function parseName(value: unknown): string | null {
+	return String(value ?? '').trim() || null
 }
 
 /**
@@ -68,7 +76,9 @@ export function scatterData<T>(data: T[], keys: ScatterKeys<T>): ScatterDatum[] 
 
 		const size = keys.sizeKey === undefined ? null : parseNumeric(datum[keys.sizeKey])
 
-		points.push({ x, y, row, size })
+		const name = keys.nameKey === undefined ? null : parseName(datum[keys.nameKey])
+
+		points.push({ x, y, row, size, name })
 	}
 
 	return points
@@ -581,8 +591,9 @@ export function scatterPointText(
 }
 
 /**
- * One series' readout cells, per unique x: each point's {@link scatterPointText}.
- * Duplicates at an x are joined, and an em-dash stands where the series has no
+ * One series' readout cells, per unique x: each point's {@link scatterPointText},
+ * after the name of the point where it has one. The points at one x share a
+ * cell, so each name stays with its own value. Duplicates at an x are joined, and an em-dash stands where the series has no
  * point there.
  *
  * @internal
@@ -596,7 +607,11 @@ export function scatterReadoutValues(
 	const byX = groupByX(points, (point) => point)
 
 	return uniqueXs.map((x) => {
-		const cells = (byX.get(x) ?? []).map((point) => scatterPointText(point, format, formatSize))
+		const cells = (byX.get(x) ?? []).map((point) => {
+			const text = scatterPointText(point, format, formatSize)
+
+			return point.name === null ? text : `${point.name}: ${text}`
+		})
 
 		return cells.length > 0 ? cells.join(', ') : READOUT_GAP
 	})

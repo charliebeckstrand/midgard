@@ -57,12 +57,38 @@ export const operations: { week: string; shipments: number; exceptions: number }
 	{ week: weekNames.w8, shipments: 1834, exceptions: 22 },
 ]
 
-export type Stop = { distance: number; dwell: number; handling: number; weight: number }
+export type Stop = {
+	city: string
+	distance: number
+	dwell: number
+	handling: number
+	weight: number
+}
 
-export const stops: Stop[] = Array.from({ length: 16 }, (_, index) => {
+const stopCities = [
+	'Akron',
+	'Canton',
+	'Dayton',
+	'Toledo',
+	'Lima',
+	'Marion',
+	'Mansfield',
+	'Newark',
+	'Lorain',
+	'Elyria',
+	'Findlay',
+	'Sandusky',
+	'Athens',
+	'Chillicothe',
+	'Zanesville',
+	'Youngstown',
+]
+
+export const stops: Stop[] = stopCities.map((city, index) => {
 	const distance = 8 + index * 6 + Math.round(10 * Math.sin(index * 2.1))
 
 	return {
+		city,
 		distance,
 		dwell: 14 + Math.round(distance / 4 + 9 * Math.sin(index * 1.3)),
 		handling: 8 + Math.round(distance / 6 + 7 * Math.cos(index * 1.7)),
