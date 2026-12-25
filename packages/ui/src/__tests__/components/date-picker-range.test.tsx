@@ -251,6 +251,14 @@ describe('DatePicker range input', () => {
 		expect(end()).toHaveAttribute('aria-invalid', 'true')
 	})
 
+	it('lets an explicit invalid win over the refusal of the empty field', async () => {
+		const { user } = renderInputs({ invalid: false })
+
+		await user.type(start(), '12282026{Enter}')
+
+		expect(end()).not.toHaveAttribute('aria-invalid', 'true')
+	})
+
 	it('leaves the Enter that confirms an input method to that method', async () => {
 		const { user } = renderInputs()
 

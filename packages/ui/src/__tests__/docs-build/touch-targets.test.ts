@@ -126,8 +126,9 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 	},
 	{
 		finding: 'overlap control-frame/date-input | suffix/icon-button',
-		paths: ['/date-input'],
-		reason: 'The hit area of the clear button grows into the input.',
+		paths: ['/date-input', '/date-picker'],
+		reason:
+			'The hit area of the clear button, or of the calendar button of a range, grows into the input.',
 	},
 	{
 		finding: 'overlap control-frame/datepicker-input | suffix/icon-button',
