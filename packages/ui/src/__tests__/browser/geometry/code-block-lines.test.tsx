@@ -121,7 +121,16 @@ describe('the lines of a code block (real browser)', () => {
 	it.each(['ltr', 'rtl'] as const)('puts the numbers at the left of the code (%s)', (dir) => {
 		const { block, scroller } = renderLines({ lineNumbers: true }, dir)
 
-		const column = getSlot(block, 'code-block-line-numbers').getBoundingClientRect()
+		const numbers = getSlot(block, 'code-block-line-numbers')
+
+		const column = numbers.getBoundingClientRect()
+
+		// The inset is on the left of the numbers, and the scroll box gives the gap.
+		const digit = numberBox(numbers, 0)
+
+		expect(digit.right).toBeNear(column.right, PIXEL)
+
+		expect(digit.left - column.left).toBeGreaterThan(PIXEL)
 
 		expect(column.right).toBeLessThanOrEqual(scroller.getBoundingClientRect().left)
 
