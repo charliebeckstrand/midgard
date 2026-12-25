@@ -8,6 +8,7 @@ import type { IntlShape } from '../../primitives/intl/types'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { usePdfViewerContext } from './context'
 import { PdfViewerColumn } from './pdf-viewer-column'
+import { PdfViewerHighlightsPageClick } from './pdf-viewer-highlights'
 import { PdfViewerLoadFailure } from './pdf-viewer-load-failure'
 import { pdfViewerMessages } from './pdf-viewer-messages'
 import { PdfViewerPageView } from './pdf-viewer-page-view'
@@ -153,6 +154,7 @@ export function PdfViewerViewport({ data, src }: PdfViewerViewportProps) {
 			<div data-slot="pdf-viewer-page-status" {...pageStatus}>
 				{status}
 			</div>
+			{activePage && <PdfViewerHighlightsPageClick />}
 			{framed ? (
 				<div ref={composedViewportRef} data-slot="pdf-viewer-viewport" className={viewport.base}>
 					{continuous && total > 0 ? (

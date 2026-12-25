@@ -102,7 +102,9 @@ export function PdfViewerThumbnailList({
 
 	const intl = useIntl()
 
-	const visible = usePdfViewerVisiblePages(listRef, items.length, onVisibleChange)
+	const keys = items.map((item) => item.key)
+
+	const visible = usePdfViewerVisiblePages(listRef, keys, onVisibleChange)
 
 	if (items.length === 0 && !loading) {
 		// Not a list: a list of one message would read as a page.

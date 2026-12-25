@@ -3,6 +3,7 @@
 import { useComposedRefs } from 'motion/react'
 import type { ReactNode } from 'react'
 import { useRef } from 'react'
+import { useHydrated } from '../../hooks/use-hydrated'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { usePdfViewerContext } from './context'
@@ -31,6 +32,9 @@ const FILL = { width: '100%', height: '100%' }
  * @remarks Each page has a box of its final size from the first paint, because CSS sizes it. So a
  * scroll moves nothing, and a long document costs one empty box for each page out of view. Only
  * the pages in or near the view, and the current page, mount their image and their layers.
+ *
+ * Server markup cannot scroll to a later page, so it starts at the current page. The render after the
+ * hydration adds the pages before it, and {@link usePdfViewerScroll} keeps the current page in place.
  * @internal
  */
 export function PdfViewerColumn({ data, src, failure }: PdfViewerColumnProps) {
@@ -40,16 +44,22 @@ export function PdfViewerColumn({ data, src, failure }: PdfViewerColumnProps) {
 
 	const composedRef = useComposedRefs(listRef, columnRef)
 
-	const visible = usePdfViewerVisiblePages(listRef, pages.length, showPages)
+	const keys = pages.map((page, index) => page.id ?? index)
+
+	const visible = usePdfViewerVisiblePages(listRef, keys, showPages)
+
+	const hydrated = useHydrated()
 
 	return (
 		<div ref={composedRef} data-slot="pdf-viewer-column" className={k().viewport.column}>
 			{pages.map((page, index) => {
+				if (!hydrated && index < safePage - 1) return null
+
 				const current = index === safePage - 1
 
 				return (
 					<PdfViewerColumnPage
-						key={page.id ?? index}
+						key={keys[index]}
 						page={page}
 						pageNumber={index + 1}
 						near={current || visible.includes(index)}

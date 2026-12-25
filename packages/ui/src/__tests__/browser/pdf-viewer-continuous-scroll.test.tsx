@@ -3,7 +3,19 @@ import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { PdfViewerProps } from '../../components/pdf-viewer'
 import { PdfViewer } from '../../components/pdf-viewer'
-import { allBySlot, bySlot, noop, present, renderUI, screen, setupUser, waitFor } from '../helpers'
+import {
+	allBySlot,
+	attach,
+	bySlot,
+	frames,
+	noop,
+	present,
+	renderUI,
+	screen,
+	setupUser,
+	waitFor,
+} from '../helpers'
+import { hydrate, serverMarkup } from '../helpers/hydrate'
 import { whitePage } from './helpers/pdf-viewer'
 import { settledRect } from './helpers/sample'
 
@@ -52,6 +64,18 @@ function renderColumn(props: Partial<PdfViewerProps> = {}) {
 		)
 
 	return { ...view, viewport, top, readMiddle, drawn }
+}
+
+/** Fails unless the node of `selector` is in the view of the scroll box as a whole. */
+function expectInView(viewport: HTMLElement, selector: string) {
+	const box = present(viewport.querySelector(selector), selector).getBoundingClientRect()
+
+	const port = viewport.getBoundingClientRect()
+
+	// A scroll offset can round to a whole pixel.
+	expect(box.top).toBeGreaterThanOrEqual(port.top - 1)
+
+	expect(box.bottom).toBeLessThanOrEqual(port.bottom + 1)
 }
 
 const current = () => screen.getByLabelText('Current page').textContent
@@ -222,17 +246,129 @@ describe('PdfViewer continuous scroll', () => {
 
 		await waitFor(() => expect(current()).toBe('7'))
 
-		await waitFor(() => {
-			const region = present(
-				view.container.querySelector('[data-pdf-highlight-id="far"]'),
-				'the region',
-			).getBoundingClientRect()
+		await waitFor(() => expectInView(view.viewport, '[data-pdf-highlight-id="far"]'))
+	})
 
-			const port = view.viewport.getBoundingClientRect()
+	it.each([
+		['the page that the viewer opens at', 1, 1],
+		['the next page, near the view', 1, 2],
+		['a page far from the view', 1, 7],
+		['a later page that the viewer opens at', 4, 4],
+	])(
+		'scrolls to a region low on %s, where a page is taller than the view',
+		async (_, defaultPage, page) => {
+			const { viewport } = renderColumn({
+				defaultPage,
+				defaultZoom: 2,
+				highlights: [{ id: 'low', page, rect: lowBox, label: 'Low' }],
+				defaultActiveHighlightId: 'low',
+			})
 
-			expect(region.top).toBeGreaterThanOrEqual(port.top)
+			await waitFor(() => expectInView(viewport, '[data-pdf-highlight-id="low"]'))
+		},
+	)
 
-			expect(region.bottom).toBeLessThanOrEqual(port.bottom)
+	it('scrolls to a match low on the next page, where a page is taller than the view', async () => {
+		const data = [1, 2, 7].map((page) => ({ page, text: 'Total', rect: lowBox }))
+
+		const { viewport } = renderColumn({ data, defaultZoom: 2 })
+
+		const user = setupUser()
+
+		await user.click(screen.getByRole('button', { name: 'Search' }))
+
+		await user.keyboard('total')
+
+		for (const page of [1, 2, 7]) {
+			await waitFor(() => expectInView(viewport, `[data-index="${page - 1}"] [data-current]`))
+
+			await user.keyboard('{Enter}')
+		}
+	})
+
+	it('draws the pages near the view of a new document with as many pages', async () => {
+		const view = renderColumn()
+
+		await waitFor(() => expect(view.drawn()).toEqual([1, 2]))
+
+		view.rerender(<Viewer pages={pages.map((page) => ({ ...page, id: `new-${page.id}` }))} />)
+
+		// The observer reports the boxes that went away.
+		await frames()
+
+		await waitFor(() => expect(view.drawn()).toEqual([1, 2]))
+	})
+
+	it('scrolls to the current page again when the pages come back', async () => {
+		const view = renderColumn()
+
+		view.viewport.scrollTop = view.viewport.clientHeight * 4.6
+
+		await waitFor(() => expect(current()).toBe('6'))
+
+		// One page at a time removes the column, and its page fits in the view.
+		view.rerender(<Viewer scroll="page" />)
+
+		expect(view.viewport.scrollTop).toBe(0)
+
+		view.rerender(<Viewer />)
+
+		expect(current()).toBe('6')
+
+		expect(view.top(6)).toBeLessThan(40)
+
+		expect(view.top(6)).toBeGreaterThanOrEqual(0)
+	})
+
+	describe('over server markup', () => {
+		/** Paints the server markup, and gives a reader of the top of page 4 and the hydration. */
+		function renderServer() {
+			const element = <Viewer defaultPage={4} />
+
+			const container = attach(serverMarkup(element))
+
+			const viewport = present(bySlot(container, 'pdf-viewer-viewport'), 'the viewport')
+
+			const top = () =>
+				present(viewport.querySelector('[data-index="3"]'), 'page 4').getBoundingClientRect().top -
+				viewport.getBoundingClientRect().top
+
+			return { viewport, top, hydrate: () => hydrate(container, element) }
+		}
+
+		it('keeps a later page where the server markup painted it', async () => {
+			const { viewport, top, hydrate } = renderServer()
+
+			const painted = top()
+
+			expect(painted).toBeLessThan(40)
+
+			const { consoleError } = hydrate()
+
+			await frames()
+
+			expect(consoleError).not.toHaveBeenCalled()
+
+			expect(top()).toBeNear(painted, 1)
+
+			// The pages before it are there, for the reader to scroll back to.
+			expect(viewport.scrollTop).toBeGreaterThan(viewport.clientHeight * 2.9)
+		})
+
+		it('keeps the place that the reader scrolled to before the hydration', async () => {
+			const { viewport, top, hydrate } = renderServer()
+
+			viewport.scrollTop = viewport.clientHeight * 1.2
+
+			const scrolled = top()
+
+			hydrate()
+
+			await frames()
+
+			expect(top()).toBeNear(scrolled, 1)
+
+			expect(current()).toBe('5')
 		})
 	})
 
@@ -264,6 +400,35 @@ describe('PdfViewer continuous scroll', () => {
 		)
 
 		expect(scrollTo).not.toHaveBeenCalled()
+
+		// The match is in view later, because the reader scrolls there.
+		await user.keyboard('{Enter}')
+
+		for (const part of [4.8, 5.2, 5.6]) {
+			viewport.scrollTop = viewport.clientHeight * part
+
+			await waitFor(() => expect(current()).toBe(String(Math.round(part + 1))))
+		}
+
+		expect(scrollTo).not.toHaveBeenCalled()
+	})
+
+	it('clears the selection on a click where the selected region is on a page not drawn', async () => {
+		const onActiveHighlightIdChange = vi.fn()
+
+		const { viewport, drawn } = renderColumn({
+			highlights: [{ id: 'first', page: 1, rect: lowBox, label: 'First' }],
+			defaultActiveHighlightId: 'first',
+			onActiveHighlightIdChange,
+		})
+
+		viewport.scrollTop = viewport.clientHeight * 5
+
+		await waitFor(() => expect(drawn()).not.toContain(1))
+
+		await userEvent.click(viewport, { position: { x: 250, y: viewport.clientHeight / 2 } })
+
+		expect(onActiveHighlightIdChange).toHaveBeenCalledWith(null)
 	})
 
 	it('keeps the selection on a click on its name, also where another page has regions', async () => {

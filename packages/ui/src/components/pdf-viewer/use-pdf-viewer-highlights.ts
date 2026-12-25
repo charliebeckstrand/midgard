@@ -1,5 +1,6 @@
 'use client'
 
+import type { RefObject } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import type { Color } from '../../core/recipe/colors'
 import { useControllable } from '../../hooks/use-controllable'
@@ -54,6 +55,8 @@ export type PdfViewerHighlightsOptions = {
 	continuous?: boolean
 	/** Brings the page of an activated region into view. */
 	goToPage: (page: number) => void
+	/** Ends the scroll to the current page, before the reveal scrolls to a region on it. */
+	settlePage?: (node: Element) => void
 }
 
 /** One region of a page, converted and resolved for painting. @internal */
@@ -64,6 +67,18 @@ export type PdfViewerRegion = {
 	/** Box in `[0, 1]` page fractions: whatever unit the caller supplied, normalized. */
 	rect: PdfViewerHighlightRect
 	active: boolean
+}
+
+/**
+ * What the layer can ask of the selected region's name.
+ *
+ * @internal
+ */
+export type PdfViewerActiveNameHandle = {
+	/** Whether the name's own box covers a point, in client coordinates. */
+	covers: (x: number, y: number) => boolean
+	/** Tells the name the pointer is reading a box it covers, so it goes faint. */
+	setBehind: (behind: boolean) => void
 }
 
 /** The overlay's state, provided through {@link PdfViewerHighlightsContext}. @internal */
@@ -80,6 +95,18 @@ export type PdfViewerHighlightsResult = {
 	activeLabel: string | null
 	/** True when a region is active on any page, so that a clear can be told from a page turn. */
 	selected: boolean
+	/**
+	 * The selected region's name, reached imperatively. The layer that has the region attaches it.
+	 *
+	 * Whether the name is being read through (and therefore whether it is faint) is the name's own
+	 * state, and not that of the layer. A flip held in the layer would re-render each region to change
+	 * one class on a panel a few fibers away. It would also dirty the layer's layout, just before the
+	 * next pointer move reads a rect against it.
+	 *
+	 * A handle rather than a callback prop because the traffic runs the other way. The layer and the
+	 * viewport see the pointer; the name is what knows where its own box is.
+	 */
+	nameRef: RefObject<PdfViewerActiveNameHandle | null>
 	activate: (id: string) => void
 	/** Reports a press on any region, the already-active one included. */
 	press: (id: string) => void
@@ -126,12 +153,15 @@ export function usePdfViewerHighlights({
 	safePage,
 	continuous = false,
 	goToPage,
+	settlePage,
 }: PdfViewerHighlightsOptions): PdfViewerHighlightsResult {
 	const [activeId, setActiveId] = useControllable<string>({
 		value: activeHighlightId,
 		defaultValue: defaultActiveHighlightId,
 		onValueChange: onActiveHighlightIdChange,
 	})
+
+	const nameRef = useRef<PdfViewerActiveNameHandle | null>(null)
 
 	const readReducedMotion = usePrefersReducedMotionReader()
 
@@ -180,6 +210,14 @@ export function usePdfViewerHighlights({
 
 	useMissingExtentWarning(missingExtent, highlightUnit)
 
+	// Reveal-once latch, cleared on any change of the active id (including to null, so
+	// re-selecting the same region reveals again) rather than in the ref's own detach,
+	// which StrictMode's dev replay of a moved fiber would trip into scrolling twice. The
+	// clear is a layout effect. The region's ref attaches before it in the same commit,
+	// so a latch that already names the new id stays, and any other latch clears before
+	// a later attach reads it.
+	const revealedRef = useRef<string | null>(null)
+
 	// The active region can be on a page that the viewer does not show. A list beside the
 	// viewer can select by field, not by page. Thus navigate to it. Latched on the
 	// id: goToPage fires the consumer's onPageChange even when the page is unchanged, so a
@@ -203,16 +241,11 @@ export function usePdfViewerHighlights({
 
 		navigatedForRef.current = activeId
 
-		goToPage(activeHighlightPage)
-	}, [activeId, activeHighlightPage, goToPage, loaded])
+		// The reveal has scrolled to a region on a page near the view already.
+		if (continuous && revealedRef.current === activeId) return
 
-	// Reveal-once latch, cleared on any change of the active id (including to null, so
-	// re-selecting the same region reveals again) rather than in the ref's own detach,
-	// which StrictMode's dev replay of a moved fiber would trip into scrolling twice. The
-	// clear is a layout effect. The region's ref attaches before it in the same commit,
-	// so a latch that already names the new id stays, and any other latch clears before
-	// a later attach reads it.
-	const revealedRef = useRef<string | null>(null)
+		goToPage(activeHighlightPage)
+	}, [activeId, activeHighlightPage, continuous, goToPage, loaded])
 
 	// The active region that attached with no box: the overlay is hidden, not unmounted, so
 	// the node is in the tree at display: none. It waits here for the overlay to be shown,
@@ -248,6 +281,8 @@ export function usePdfViewerHighlights({
 
 			revealedRef.current = id
 
+			settlePage?.(node)
+
 			// scrollWithin, not scrollIntoView: the viewer can sit inside a drawer, and
 			// walking every ancestor scroller would yank the whole screen. Both axes,
 			// because the viewport overflows both above fit.
@@ -257,7 +292,7 @@ export function usePdfViewerHighlights({
 				behavior: readReducedMotion() ? 'auto' : 'smooth',
 			})
 		},
-		[readReducedMotion],
+		[settlePage, readReducedMotion],
 	)
 
 	const revealOnShow = useCallback(() => {
@@ -285,6 +320,7 @@ export function usePdfViewerHighlights({
 		interactive: onActiveHighlightIdChange !== undefined,
 		activeLabel,
 		selected: !!activeId,
+		nameRef,
 		activate: setActiveId,
 		press,
 		clear,

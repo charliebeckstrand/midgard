@@ -174,6 +174,8 @@ export type PdfViewerResult = {
 	 * shows in part stays where it is, and the reveal of the region or the match scrolls to it.
 	 */
 	showPage: (page: number) => void
+	/** Ends the scroll to the current page. See `usePdfViewerScroll`. */
+	settlePage: (node: Element) => void
 	/** Whether the pages stack in one scroll. */
 	continuous: boolean
 	/** The ref callback of the column of pages. See {@link usePdfViewerScroll}. */
@@ -659,7 +661,7 @@ export function usePdfViewer({
 
 	const continuous = scroll === 'continuous'
 
-	const { goToPage, showPage, columnRef } = usePdfViewerScroll({
+	const { goToPage, showPage, settlePage, columnRef } = usePdfViewerScroll({
 		continuous,
 		viewportRef,
 		total,
@@ -725,6 +727,7 @@ export function usePdfViewer({
 			targetPage,
 			goToPage,
 			showPage,
+			settlePage,
 			continuous,
 			columnRef,
 			zoom,
@@ -779,6 +782,7 @@ export function usePdfViewer({
 			targetPage,
 			goToPage,
 			showPage,
+			settlePage,
 			continuous,
 			columnRef,
 			zoom,

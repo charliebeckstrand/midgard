@@ -15,21 +15,26 @@ import { getScroller } from '../../utilities/get-scroller'
  * of the Sheet does not change what the observer sees.
  * Where nothing can observe (the server, and jsdom without a stub), every item counts as in
  * view. The cleanup reports none to `onVisibleChange`, because a list that unmounts or hides
- * shows nothing.
+ * shows nothing. An item with another React key is a new node, so `keys` has the key of each item, and
+ * the observer starts again when they change.
  * @returns The 0-based indices of the pages in view, in order.
  * @internal
  */
 export function usePdfViewerVisiblePages(
 	list: RefObject<HTMLElement | null>,
-	count: number,
+	keys: readonly (string | number)[],
 	onVisibleChange: ((indices: number[]) => void) | null | undefined,
 ) {
 	const [visible, setVisible] = useState<readonly number[]>([])
 
+	const { length } = keys
+
+	const identity = JSON.stringify(keys)
+
 	useEffect(() => {
 		const element = list.current
 
-		if (!element || count === 0) return
+		if (!element || identity === '[]') return
 
 		const report = (indices: number[]) => {
 			setVisible(indices)
@@ -38,7 +43,7 @@ export function usePdfViewerVisiblePages(
 		}
 
 		if (typeof IntersectionObserver === 'undefined') {
-			report(Array.from({ length: count }, (_, index) => index))
+			report(Array.from({ length }, (_, index) => index))
 
 			return () => onVisibleChange?.([])
 		}
@@ -70,7 +75,7 @@ export function usePdfViewerVisiblePages(
 
 			onVisibleChange?.([])
 		}
-	}, [list, count, onVisibleChange])
+	}, [list, length, identity, onVisibleChange])
 
 	return visible
 }

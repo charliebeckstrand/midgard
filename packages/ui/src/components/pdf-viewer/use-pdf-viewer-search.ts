@@ -212,6 +212,8 @@ export type PdfViewerSearchInput = {
 	safePage: number
 	/** Brings the page of the current match into view. */
 	goToPage: (page: number) => void
+	/** Ends the scroll to the current page, before the reveal scrolls to a match on it. */
+	settlePage?: (node: Element) => void
 }
 
 /** The state of the search, provided through {@link PdfViewerSearchContext}. @internal */
@@ -293,6 +295,7 @@ export function usePdfViewerSearch({
 	activePage,
 	safePage,
 	goToPage,
+	settlePage,
 }: PdfViewerSearchInput): PdfViewerSearchResult {
 	const offered = isSearchOffered(data, src, search)
 
@@ -370,6 +373,15 @@ export function usePdfViewerSearch({
 	const previous = useStableEvent(() => step(-1))
 
 	/*
+	 * The reveal latch: the key of the last match that scrolled into view.
+	 *
+	 * It is here, not in the layer, for the reason that the highlight overlay keeps its latch in
+	 * its hook. The layer unmounts on a page with no match. A latch in the layer would go with
+	 * it, and a return to the page of the current match would scroll to the match again.
+	 */
+	const revealedRef = useRef<string | null>(null)
+
+	/*
 	 * Turns to the page of the current match, once for each match.
 	 *
 	 * Latched on the key of the current match, for the reason that the highlight overlay latches
@@ -388,17 +400,9 @@ export function usePdfViewerSearch({
 
 		navigatedRef.current = currentKey
 
-		if (targetPage !== safePage) goToPage(targetPage)
+		// In a continuous scroll, the reveal has scrolled to a match on a page near the view already.
+		if (targetPage !== safePage && revealedRef.current !== currentKey) goToPage(targetPage)
 	}, [navigate, loaded, currentKey, targetPage, safePage, goToPage])
-
-	/*
-	 * The reveal latch: the key of the last match that scrolled into view.
-	 *
-	 * It is here, not in the layer, for the reason that the highlight overlay keeps its latch in
-	 * its hook. The layer unmounts on a page with no match. A latch in the layer would go with
-	 * it, and a return to the page of the current match would scroll to the match again.
-	 */
-	const revealedRef = useRef<string | null>(null)
 
 	const readReducedMotion = usePrefersReducedMotionReader()
 
@@ -406,16 +410,18 @@ export function usePdfViewerSearch({
 		(layer: HTMLElement | null) => {
 			if (currentKey === null || revealedRef.current === currentKey) return
 
-			// A continuous scroll also holds the pages near the current one, and a search that does not
-			// navigate must not scroll to them.
-			if (!navigate && targetPage !== safePage) return
-
 			const node = layer?.querySelector<HTMLElement>('[data-current]')
 
 			// No box of the current match on this page yet: keep the latch for the page that has it.
 			if (!node || node.getClientRects().length === 0) return
 
 			revealedRef.current = currentKey
+
+			// A continuous scroll also draws the pages near the current one. A search that does not
+			// navigate must not scroll to them, and not when the reader scrolls there later.
+			if (!navigate && targetPage !== safePage) return
+
+			settlePage?.(node)
 
 			// scrollWithin, not scrollIntoView, for the reason the highlight reveal gives: the
 			// viewer can sit inside a drawer.
@@ -425,7 +431,7 @@ export function usePdfViewerSearch({
 				behavior: readReducedMotion() ? 'auto' : 'smooth',
 			})
 		},
-		[currentKey, navigate, targetPage, safePage, readReducedMotion],
+		[currentKey, navigate, targetPage, safePage, settlePage, readReducedMotion],
 	)
 
 	return {

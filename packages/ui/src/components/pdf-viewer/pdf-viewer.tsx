@@ -140,7 +140,7 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 *
 	 * @remarks Without this, the first paint reserves a US Letter page. A document of another size
 	 * then changes the height of the viewer when it opens. Give the size of the first page that the
-	 * viewer shows. `readPdfPageSize` of `ui/server` reads it from the file on the server. A known
+	 * viewer shows, or of the first page of the document in a continuous scroll. `readPdfPageSize` of `ui/server` reads it from the file on the server. A known
 	 * size also works, for example `{ width: 595, height: 842 }` for A4. In a host that sizes to
 	 * its content, it also sets the width of the viewer.
 	 * @defaultValue `{ width: 612, height: 792 }`
@@ -403,6 +403,7 @@ export function PdfViewer({
 		safePage,
 		continuous,
 		showPage,
+		settlePage,
 		loading,
 		total,
 		thumbsOpen,
@@ -447,6 +448,7 @@ export function PdfViewer({
 						activePage={activePage}
 						safePage={safePage}
 						goToPage={showPage}
+						settlePage={settlePage}
 					>
 						<PdfViewerToolbar pagePickerRef={pagePickerRef} />
 						<div className={k().body}>
@@ -466,6 +468,7 @@ export function PdfViewer({
 								safePage={safePage}
 								continuous={continuous}
 								goToPage={showPage}
+								settlePage={settlePage}
 							>
 								<PdfViewerViewport data={data} src={loadSrc} />
 							</PdfViewerHighlightsProvider>
