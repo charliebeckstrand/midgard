@@ -15,6 +15,7 @@ import {
 	KanbanCardSkeleton,
 	KanbanColumn,
 	KanbanColumnBody,
+	KanbanColumnHandle,
 	KanbanColumnHeader,
 	KanbanColumnTitle,
 } from '../../../modules/kanban'
@@ -224,8 +225,9 @@ export const dataComplexCases: readonly Case[] = [
 		],
 	},
 	{
-		// A board that reorders: each card has its drag handle, and the menu that
-		// moves it with one pointer and no drag (WCAG 2.2 SC 2.5.7).
+		// A board that reorders: each card and each column has its drag handle,
+		// which also opens the menu that moves it with one pointer and no drag
+		// (WCAG 2.2 SC 2.5.7).
 		name: 'kanban (reorderable)',
 		element: (
 			<Kanban
@@ -233,11 +235,13 @@ export const dataComplexCases: readonly Case[] = [
 				columns={kanbanColumns}
 				getKey={(load: Load) => load.id}
 				onReorder={noop}
+				onColumnReorder={noop}
 				aria-label="Loads"
 			>
 				{kanbanColumns.map((column) => (
 					<KanbanColumn key={column.id} value={column.id} aria-label={column.title}>
 						<KanbanColumnHeader>
+							<KanbanColumnHandle />
 							<KanbanColumnTitle>{column.title}</KanbanColumnTitle>
 						</KanbanColumnHeader>
 						<KanbanColumnBody>

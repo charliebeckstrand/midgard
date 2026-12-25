@@ -5,6 +5,7 @@ import {
 	AccordionSkeleton,
 	AccordionTrigger,
 } from '../../../components/accordion'
+import { Audio } from '../../../components/audio'
 import { Avatar, AvatarGroup, AvatarSkeleton } from '../../../components/avatar'
 import {
 	Badge,
@@ -28,6 +29,7 @@ import {
 	DescriptionTerm,
 } from '../../../components/description-list'
 import { Field, Label } from '../../../components/fieldset'
+import { Highlight, HighlightSpeech, HighlightText } from '../../../components/highlight'
 import { Icon } from '../../../components/icon'
 import { Kbd } from '../../../components/kbd'
 import { List, ListDescription, ListItem, ListLabel, ListSkeleton } from '../../../components/list'
@@ -146,6 +148,9 @@ const listTasks = [
 ]
 
 const blockCode = 'pnpm install'
+
+/** A speech that does not start, so no word lights. */
+const highlightSpeech = new HighlightSpeech()
 
 /**
  * A `CodeBlock` whose highlight is in the cache before it renders, so the first
@@ -951,5 +956,23 @@ export const dataDisplayCases: readonly Case[] = [
 		// aria-hidden and need no case).
 		name: 'icon',
 		element: <Icon key="ic" icon={<svg />} label="Information" />,
+	},
+	{
+		// A player with no audio yet: a named group with the Play toggle, and a
+		// read-only seek bar that gives its time as text.
+		name: 'audio',
+		element: <Audio key="au" />,
+	},
+	{
+		// Read-along text: each word is in a span of its own, and the text keeps its
+		// contrast and its one reading.
+		name: 'highlight',
+		element: (
+			<Highlight key="hl" speech={highlightSpeech}>
+				<Text>
+					<HighlightText text="A hungry fox saw some grapes on a high vine." />
+				</Text>
+			</Highlight>
+		),
 	},
 ]
