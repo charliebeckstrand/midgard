@@ -22,6 +22,7 @@ import {
 	useDeletePlace,
 	useDeleteTrip,
 	useDeleteVisit,
+	useOrderTrip,
 	usePlaces,
 	useSavePlace,
 	useSaveTrip,
@@ -717,6 +718,8 @@ export function PlacesApp({
 
 	const saveTrip = useSaveTrip()
 
+	const orderTrip = useOrderTrip()
+
 	const deleteTrip = useDeleteTrip()
 
 	const { data: visits } = useVisits(initialVisits)
@@ -810,7 +813,7 @@ export function PlacesApp({
 
 	// The places of each trip, read off every place, so a trip lists its places
 	// whatever the bar admits.
-	const tripPlaces = useMemo(() => placesByTrip(places), [places])
+	const tripPlaces = useMemo(() => placesByTrip(places, trips), [places, trips])
 
 	// Both kinds as one collection, the places first. A point of the map and the
 	// panel over it can stand for both kinds, and the ids of places and trips are
@@ -1172,6 +1175,7 @@ export function PlacesApp({
 					tripLink={tripLink}
 					placesByTrip={tripPlaces}
 					onOpenPlace={openPlace}
+					onOrderTrip={(trip, visitIds) => orderTrip.mutate({ id: trip.id, visitIds })}
 				/>
 			</LazyPanel>
 

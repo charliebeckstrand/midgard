@@ -630,7 +630,7 @@ export interface paths {
 		get?: never
 		/**
 		 * Replace a trip
-		 * @description Keeps its id, when it was added, and its visits.
+		 * @description Keeps its id, when it was added, its visits, and their order.
 		 */
 		put: {
 			parameters: {
@@ -757,6 +757,88 @@ export interface paths {
 				}
 			}
 		}
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
+	'/api/trips/{id}/order': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		get?: never
+		/**
+		 * Order the visits of a trip
+		 * @description Replaces the trip’s `visitOrder`. An id that names no visit of the trip is left out.
+		 */
+		put: {
+			parameters: {
+				query?: never
+				header?: never
+				path: {
+					/** @description The id of the trip */
+					id: string
+				}
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['TripOrder']
+				}
+			}
+			responses: {
+				/** @description Visits ordered */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Trip']
+					}
+				}
+				/** @description Invalid order */
+				400: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No user role, or email not verified */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No trip with that id */
+				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		post?: never
+		delete?: never
 		options?: never
 		head?: never
 		patch?: never
@@ -1244,6 +1326,8 @@ export interface components {
 			 */
 			endsOn: string
 			photos: components['schemas']['Photo'][]
+			/** @description The ids of the trip’s visits in the order the user put them, for the visits of one day. It can name a visit that has left the trip, and leave out one that joined since. */
+			visitOrder?: string[]
 		}
 		/** @description The picks of each week with any, by week number */
 		SeasonPicks: {
@@ -1350,6 +1434,10 @@ export interface components {
 			endsOn: string
 			/** @description Pictures of the trip, in the order the user put them */
 			photos: string[]
+		}
+		TripOrder: {
+			/** @description The ids of visits of the trip, first to last */
+			visitIds: string[]
 		}
 		PhotoUpload: {
 			/** @description What a draft sends for the photo once it is uploaded */

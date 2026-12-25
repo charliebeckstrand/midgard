@@ -141,7 +141,7 @@ describe('filterTrips', () => {
 		})
 	}
 
-	const byTrip = placesByTrip([onTrip('cafe', spring, 'food'), onTrip('park', fall, 'nature')])
+	const byTrip = placesByTrip([onTrip('cafe', spring, 'food'), onTrip('park', fall, 'nature')], [])
 
 	it('admits every trip on an empty bar', () => {
 		expect(filterTrips(trips, {}, byTrip)).toEqual(trips)

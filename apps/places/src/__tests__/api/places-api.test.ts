@@ -8,6 +8,10 @@ const signs = vi.hoisted(() => [] as (number | 'error')[])
 
 vi.mock('shared/mimir', () => ({
 	createMimirClient: () => ({
+		PUT: async (path: string, init: unknown) => ({
+			data: { path, init },
+			response: { ok: true, status: 200 },
+		}),
 		POST: async (path: string, { body }: { body: { contentType: string } }) => {
 			starts.push({ path, body })
 
@@ -111,7 +115,7 @@ class FakeRequest {
 	}
 }
 
-const { uploadPhoto, PhotoUploadError } = await import('../../api/places-api')
+const { orderTrip, uploadPhoto, PhotoUploadError } = await import('../../api/places-api')
 
 const jpeg = (name = 'a.jpg') => new File(['abcd'], name, { type: 'image/jpeg' })
 
@@ -133,6 +137,15 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.useRealTimers()
+})
+
+describe('orderTrip', () => {
+	it('sends the ids of the visits in their order', async () => {
+		expect(await orderTrip('t1', ['b', 'a'])).toEqual({
+			path: '/api/trips/{id}/order',
+			init: { params: { path: { id: 't1' } }, body: { visitIds: ['b', 'a'] } },
+		})
+	})
 })
 
 describe('uploadPhoto', () => {

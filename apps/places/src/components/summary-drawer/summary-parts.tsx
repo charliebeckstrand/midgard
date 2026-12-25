@@ -48,7 +48,8 @@ export function SummaryRow({
 		// cursor, focus ring, and hover wash come from. The card variant's
 		// wash is an opaque step, so a hovered row stays a surface over
 		// the map rather than turning see-through to it. The content area
-		// is a button, so Tab reaches each row and Enter or Space opens it.
+		// is a button, so Tab reaches each row and Enter opens it. Space opens
+		// it too, but in a list that reorders, Space lifts the row.
 		<ListItem as="button" type="button" onClick={onOpen}>
 			{/* The end slot sits in the middle of the name and the lines under it. In a
 			windowed list the row has a fixed height, and a row with fewer lines sits in

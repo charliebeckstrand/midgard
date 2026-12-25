@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
 	drawnRecords,
+	firstTripVisit,
 	isTrip,
 	placeCount,
 	placesByTrip,
 	recordCount,
 	sortTrips,
+	tripDays,
 	withinTrip,
 } from '../../utilities/places-trips'
 import { place, trip } from '../fixtures'
@@ -25,7 +27,7 @@ describe('placesByTrip', () => {
 
 		const home = place('home')
 
-		const byTrip = placesByTrip([late, home, early])
+		const byTrip = placesByTrip([late, home, early], [])
 
 		expect(byTrip.get('t1')).toEqual([early, late])
 
@@ -40,7 +42,7 @@ describe('placesByTrip', () => {
 			],
 		})
 
-		expect(placesByTrip([twice]).get('t1')).toEqual([twice])
+		expect(placesByTrip([twice], []).get('t1')).toEqual([twice])
 	})
 
 	it('puts a place at its first visit of the trip, then by name', () => {
@@ -61,7 +63,77 @@ describe('placesByTrip', () => {
 
 		const cafe = on('cafe', '2026-09-26')
 
-		expect(placesByTrip([market, cafe, hotel]).get('t1')).toEqual([hotel, cafe, market])
+		expect(placesByTrip([market, cafe, hotel], []).get('t1')).toEqual([hotel, cafe, market])
+	})
+})
+
+/** A place with one visit on trip `t1` for each day, with the ids `<id>-0`, `<id>-1`, and so on. */
+function makeStop(id: string, ...days: string[]) {
+	return place(id, {
+		visits: days.map((visitedAt, index) => ({
+			id: `${id}-${index}`,
+			visitedAt,
+			rating: 0,
+			photos: [],
+			tripId: 't1',
+		})),
+	})
+}
+
+describe('the order of the visits of a trip', () => {
+	it('puts the places of one day in the order of the trip', () => {
+		const cafe = makeStop('cafe', '2026-09-26')
+
+		const museum = makeStop('museum', '2026-09-26')
+
+		const ordered = trip('t1', { visitOrder: ['museum-0', 'cafe-0'] })
+
+		expect(placesByTrip([cafe, museum], [ordered]).get('t1')).toEqual([museum, cafe])
+	})
+
+	it('does not move a place to another day', () => {
+		const early = makeStop('early', '2026-09-25')
+
+		const late = makeStop('late', '2026-09-26')
+
+		const ordered = trip('t1', { visitOrder: ['late-0', 'early-0'] })
+
+		expect(placesByTrip([late, early], [ordered]).get('t1')).toEqual([early, late])
+	})
+
+	it('puts the places that the order leaves out last in their day, by name', () => {
+		const stops = ['bar', 'atrium', 'zoo'].map((id) => makeStop(id, '2026-09-26'))
+
+		const ordered = trip('t1', { visitOrder: ['deleted', 'zoo-0'] })
+
+		const listed = placesByTrip(stops, [ordered]).get('t1')
+
+		expect(listed?.map((held) => held.id)).toEqual(['zoo', 'atrium', 'bar'])
+	})
+
+	it('takes the first ordered visit where a place has two on one day', () => {
+		const hotel = makeStop('hotel', '2026-09-26', '2026-09-26')
+
+		expect(firstTripVisit(hotel, trip('t1', { visitOrder: ['hotel-1'] }))?.id).toBe('hotel-1')
+	})
+})
+
+describe('tripDays', () => {
+	it('puts each place under the day of its first visit of the trip', () => {
+		const hotel = makeStop('hotel', '2026-09-27', '2026-09-25')
+
+		const cafe = makeStop('cafe', '2026-09-25')
+
+		const museum = makeStop('museum', '2026-09-27')
+
+		const lisbon = trip('t1')
+
+		const places = placesByTrip([museum, cafe, hotel], [lisbon]).get('t1') ?? []
+
+		expect(tripDays(places, lisbon)).toEqual([
+			{ day: '2026-09-25', places: [cafe, hotel] },
+			{ day: '2026-09-27', places: [museum] },
+		])
 	})
 })
 
