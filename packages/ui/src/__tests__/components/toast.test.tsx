@@ -1640,6 +1640,11 @@ describe('Toast: useToast behavior', () => {
 
 			act(() => close.focus())
 
+			// The press before the key is not the input that closes the toast.
+			fireEvent.pointerDown(document.body, { pointerType: 'mouse' })
+
+			fireEvent.keyDown(close, { key: 'Enter' })
+
 			fireEvent.click(close)
 
 			// The newest toast is first in the list.
@@ -1897,6 +1902,84 @@ describe('Toast: useToast behavior', () => {
 			})
 
 			expect(save).toHaveFocus()
+		})
+
+		// A press on a button focuses it in Chromium, and focus in the next toast
+		// would hold its countdown after the pointer left.
+		it.for([
+			['the close button', 'Close'],
+			['an action that calls dismiss', 'Undo'],
+		])(
+			'returns focus to the page control when a press on %s closes a toast',
+			async ([, name], { clock }) => {
+				const api = renderToasts(
+					{ duration: 1000 },
+					<>
+						<button type="button">Save</button>
+						<Toast />
+					</>,
+				)
+
+				const save = screen.getByRole('button', { name: 'Save' })
+
+				act(() => save.focus())
+
+				act(() => {
+					api.toast({ title: 'First' })
+
+					api.toast({
+						id: 'second',
+						title: 'Second',
+						duration: Infinity,
+						actions: (
+							<button type="button" onClick={() => api.dismiss('second')}>
+								Undo
+							</button>
+						),
+					})
+				})
+
+				const button = within(screen.getByText('Second').closest('li') as HTMLElement).getByRole(
+					'button',
+					{ name },
+				)
+
+				fireEvent.pointerDown(button, { pointerType: 'mouse' })
+
+				act(() => button.focus())
+
+				fireEvent.click(button, { detail: 1 })
+
+				expect(save).toHaveFocus()
+
+				await clock.advance(2000)
+
+				expect(screen.queryByText('First')).not.toBeInTheDocument()
+			},
+		)
+
+		it('moves focus into no toast when a press closes one and no control had focus', () => {
+			const api = renderToasts()
+
+			act(() => {
+				api.toast({ title: 'First', duration: Infinity })
+
+				api.toast({ title: 'Second', duration: Infinity })
+			})
+
+			const second = screen.getByText('Second').closest('li') as HTMLElement
+
+			const close = within(second).getByRole('button', { name: 'Close' })
+
+			fireEvent.pointerDown(close, { pointerType: 'mouse' })
+
+			act(() => close.focus())
+
+			fireEvent.click(close, { detail: 1 })
+
+			expect(screen.getByText('First').closest('li')).not.toContainElement(
+				document.activeElement as HTMLElement,
+			)
 		})
 
 		it('does not move focus when a toast times out while focus is elsewhere', async ({ clock }) => {

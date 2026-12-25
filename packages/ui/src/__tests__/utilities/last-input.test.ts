@@ -3,6 +3,7 @@ import {
 	__resetLastInput,
 	lastInput,
 	lastInputEvent,
+	lastInputIsPointer,
 	lastKeyTarget,
 } from '../../utilities/last-input'
 
@@ -37,6 +38,22 @@ describe('lastInput', () => {
 		document.body.removeEventListener('pointerdown', stop)
 
 		expect(lastInput()).toBe('pen')
+	})
+})
+
+describe('lastInputIsPointer', () => {
+	it('is true after a press, and false after a key and before the first input', () => {
+		expect(lastInputIsPointer()).toBe(false)
+
+		document.body.dispatchEvent(
+			new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }),
+		)
+
+		expect(lastInputIsPointer()).toBe(true)
+
+		document.body.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'a' }))
+
+		expect(lastInputIsPointer()).toBe(false)
 	})
 })
 

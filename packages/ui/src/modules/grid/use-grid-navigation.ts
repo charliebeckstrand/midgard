@@ -10,7 +10,7 @@ import { clamp } from '../../utilities/clamp'
 import { createEmitter } from '../../utilities/emitter'
 import { isComposing } from '../../utilities/is-composing'
 import { isActivationKey, isPageKey, pageRows } from '../../utilities/keyboard-navigation'
-import { lastInput } from '../../utilities/last-input'
+import { lastInputIsPointer } from '../../utilities/last-input'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { noopSubscribe } from '../../utilities/noop'
 import type { PressOwner } from '../../utilities/primary-press'
@@ -192,16 +192,6 @@ function useNullableState<T>(): [
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Meta', 'Alt', 'AltGraph', 'CapsLock'])
 
 /**
- * Whether the last input on the page is a key, or no input came yet. A
- * press of a pointer is the other input.
- */
-function keyInput(): boolean {
-	const input = lastInput()
-
-	return input === null || input === 'keyboard'
-}
-
-/**
  * The active cell of the cursor as an external store. The cells subscribe to
  * it, each to its own flag, and the event handlers read it. The hook writes it
  * in a layout effect, so every reader after a commit sees the value of that
@@ -241,7 +231,7 @@ function createActiveCursor() {
 			if (next?.row !== active?.row || next?.col !== active?.col) {
 				changed++
 
-				shown = keyInput()
+				shown = !lastInputIsPointer()
 
 				if (next && sameCoord(settled, next)) revealed = changed
 
@@ -1404,7 +1394,7 @@ export function useGridNavigation({
 
 	const onFocus = useCallback(
 		(event: FocusEvent<HTMLTableElement>) => {
-			const pressed = pressedRef.current && !keyInput()
+			const pressed = pressedRef.current && lastInputIsPointer()
 
 			pressedRef.current = false
 

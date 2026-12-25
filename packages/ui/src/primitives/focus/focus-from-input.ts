@@ -1,4 +1,4 @@
-import { lastInput } from '../../utilities/last-input'
+import { lastInputIsPointer } from '../../utilities/last-input'
 import { takesText } from './focus-keyboard'
 
 /**
@@ -33,9 +33,5 @@ export function focusFromInput(
 		return
 	}
 
-	const input = lastInput()
-
-	const pointer = input !== null && input !== 'keyboard'
-
-	element.focus(pointer ? { ...options, focusVisible: false } : options)
+	element.focus(lastInputIsPointer() ? { ...options, focusVisible: false } : options)
 }

@@ -185,6 +185,16 @@ export function lastInput(): string | null {
 }
 
 /**
+ * Whether the last input on the page is a press of a pointer. A key press is
+ * the other input, and before the first input the answer is `false`.
+ *
+ * @internal
+ */
+export function lastInputIsPointer(): boolean {
+	return current !== null && current !== 'keyboard'
+}
+
+/**
  * The event of the last press or key on the page, whether its press is still
  * down, and whether it is a repeat of a held key. A click with no press, such
  * as `Enter` on a link, is a key input. A click that a phone moved from its
