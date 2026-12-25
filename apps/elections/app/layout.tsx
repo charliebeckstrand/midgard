@@ -2,13 +2,18 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { appTitle } from 'shared/pages'
 import { AppProviders } from 'shared/providers'
-import { APP_NAME } from '@/utilities/trail'
+import { ELECTIONS } from '@/elections/registry'
+import { listPreview } from '@/server/preview'
+import { APP_DESCRIPTION, APP_NAME } from '@/utilities/trail'
 
 import './globals.css'
 
 export const metadata: Metadata = {
+	// A link preview needs the full address of its picture.
+	metadataBase: new URL('https://elections.ivoryimage.dev'),
 	title: appTitle(APP_NAME),
-	description: 'Election results by state, district, and county.',
+	description: APP_DESCRIPTION,
+	openGraph: listPreview(APP_NAME, ELECTIONS),
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -7,6 +7,10 @@ describe('the matcher of the proxy', () => {
 		expect(unstable_doesMiddlewareMatch({ config, url: '/icon.png' })).toBe(false)
 	})
 
+	it('lets the picture of a link preview load without a session, as a message app has none', () => {
+		expect(unstable_doesMiddlewareMatch({ config, url: '/opengraph-image.png' })).toBe(false)
+	})
+
 	it('runs on each page and each API route', () => {
 		for (const url of ['/', '/login', '/api/places']) {
 			expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true)

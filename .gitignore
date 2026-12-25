@@ -44,7 +44,7 @@ npm-debug.log*
 .claude/settings.local.json
 .playwright-mcp/
 
-# raster images: only an app keeps an image, in its public/ folder or as its app/icon.png.
+# raster images: only an app keeps an image, in its public/ folder or as its app/icon.png and app/opengraph-image.png.
 # Save a screenshot of a check outside the repository.
 *.png
 *.jpg
@@ -53,6 +53,7 @@ npm-debug.log*
 !apps/*/public/**/*.jpg
 !apps/*/public/**/*.jpeg
 !apps/*/app/icon.png
+!apps/*/app/opengraph-image.png
 
 # tsup (the transient config bundle that a build writes and deletes)
 tsup.config.bundled_*

@@ -1,6 +1,6 @@
 # Places
 
-The places you have been, on one map.
+The places you have been.
 
 ```bash
 pnpm --filter places dev
@@ -16,6 +16,12 @@ pnpm --filter places test
 
 The suite covers what the app holds: the page, the utilities, the API client, the queries, the schemas of the forms, the proxy matcher, and the components.
 It does not test the parts of `ui` that the components compose, because `ui` carries its own suite.
+
+## The link preview
+
+Each link of the app gives a message app the same preview: the name, the description, and `app/opengraph-image.png`.
+A message app has no session, so the proxy sends it to the sign-in, and the preview reads no record of a person.
+The pins of the picture are samples.
 
 ## The map
 

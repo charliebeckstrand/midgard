@@ -64,6 +64,9 @@ export function electionCrumbs(election: Election, state?: UsState): Crumb[] {
 /** The name of the app, after the title of each page but the home page. */
 export const APP_NAME = 'Elections'
 
+/** What the app shows: the description of each page, and of a link preview with no result to tell. */
+export const APP_DESCRIPTION = 'Election results by state, district, and county.'
+
 /**
  * The title of a page of an election, such as `2026 Midterms Georgia Senate`:
  * the year, the election, and each name under the election.

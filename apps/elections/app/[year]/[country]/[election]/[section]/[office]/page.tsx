@@ -1,46 +1,26 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ElectionDrawer } from '@/components/election-drawer'
-import type { Contest, Election } from '@/elections/registry'
-import { findContest } from '@/elections/registry'
-import type { UsState } from '@/elections/us-states'
 import type { SearchParams } from '@/server/drawer'
 import { drawerSeed } from '@/server/drawer'
-import type { SectionParams } from '@/server/params'
-import { readSection } from '@/server/params'
+import type { StateOfficeParams } from '@/server/params'
+import { readStateOffice } from '@/server/params'
+import { readPreview } from '@/server/preview'
 import { electionResults } from '@/server/results'
 import { pageTitle } from '@/utilities/trail'
 
-type Params = {
-	params: Promise<SectionParams & { office: string }>
-	searchParams: SearchParams
-}
+type Params = { params: Promise<StateOfficeParams>; searchParams: SearchParams }
 
 /** The page reads the results before it renders, so the first frame has them. */
 export const instant = false
 
-/**
- * The election, the state, and the office of the page, or the not-found page
- * where the section is not a state or the election has no such office.
- */
-async function readStateOffice(
-	params: Params['params'],
-): Promise<{ election: Election; state: UsState; contest: Contest }> {
-	const [section, { office }] = await Promise.all([readSection(params), params])
-
-	if (section.kind !== 'state') notFound()
-
-	const contest = findContest(section.election, office)
-
-	if (contest === undefined) notFound()
-
-	return { election: section.election, state: section.state, contest }
-}
-
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Params): Promise<Metadata> {
 	const { election, state, contest } = await readStateOffice(params)
 
-	return { title: pageTitle(election, state.name, contest.label) }
+	return {
+		title: pageTitle(election, state.name, contest.label),
+		openGraph: await readPreview(election, { state, contest, district: null }, searchParams),
+	}
 }
 
 /**

@@ -13,6 +13,21 @@ import { race } from './races'
 /** The search params of a page, as Next gives them. */
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
+/** The search params of a page, as `readDrawerStep` reads them. The first value of a repeated param counts. */
+export async function readSearch(
+	searchParams: SearchParams,
+): Promise<{ get: (name: string) => string | null }> {
+	const search = await searchParams
+
+	return {
+		get: (name) => {
+			const value = search[name]
+
+			return (Array.isArray(value) ? value[0] : value) ?? null
+		},
+	}
+}
+
 /**
  * The race of the step of the Drawer that the address names, read on the
  * server, so a reload paints the Drawer whole. `null` for a closed Drawer, or a
@@ -25,15 +40,7 @@ export async function drawerSeed(
 	results: readonly OfficeRaces[],
 	searchParams: SearchParams,
 ): Promise<DrawerSeed | null> {
-	const search = await searchParams
-
-	const step = readDrawerStep(election, {
-		get: (name) => {
-			const value = search[name]
-
-			return (Array.isArray(value) ? value[0] : value) ?? null
-		},
-	})
+	const step = readDrawerStep(election, await readSearch(searchParams))
 
 	const entry = step === null ? undefined : stepEntry(results, step)
 
