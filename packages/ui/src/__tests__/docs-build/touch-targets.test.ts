@@ -289,7 +289,7 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 	{
 		finding: 'crowded control-frame/listbox-button',
 		paths: ['/pdf-viewer'],
-		reason: 'The page select of PdfViewer is 33 × 44 px, in the toolbar.',
+		reason: 'The page select of PdfViewer is 33 × 44 px with its frame, in the toolbar.',
 	},
 	// Rows of a list or a tree.
 	{

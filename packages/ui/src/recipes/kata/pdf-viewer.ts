@@ -136,7 +136,7 @@ export const k = defineKata({
 					'tabular-nums',
 					rounded.md,
 					focus.outline,
-					'pointer-coarse:*:data-[slot=control-frame]:py-2.5',
+					'pointer-coarse:*:data-[slot=control-frame]:min-h-11',
 					'pointer-coarse:*:data-[slot=control-frame]:-my-2.5',
 				],
 				/** The skeleton of the whole group while the document opens. It shows in the hidden group. */

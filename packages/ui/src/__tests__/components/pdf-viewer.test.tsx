@@ -2746,6 +2746,7 @@ describe('PdfViewer zoom menu', () => {
 
 		expect(toggle()).toBeUnchecked()
 	})
+
 	it('is a menu of its button for the keyboard: a name, the first row, and the focus back', async () => {
 		const user = setupUser()
 
@@ -2809,4 +2810,22 @@ describe('PdfViewer zoom menu', () => {
 			expect(screen.queryByRole(role)).not.toBeInTheDocument()
 		},
 	)
+
+	it('stays closed when the buttons take its place and it comes back', async () => {
+		const { rerender } = renderUI(<PdfViewer pages={pages} zoomControls="menu" />)
+
+		await setupUser().click(screen.getByRole('button', { name: 'Zoom' }))
+
+		expect(await screen.findByRole('menu')).toBeInTheDocument()
+
+		rerender(<PdfViewer pages={pages} zoomControls="buttons" />)
+
+		rerender(<PdfViewer pages={pages} zoomControls="menu" />)
+
+		expect(screen.getByRole('button', { name: 'Zoom' })).toBeEnabled()
+
+		await act(async () => {})
+
+		expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+	})
 })

@@ -1,6 +1,7 @@
 'use client'
 
 import { Maximize, Maximize2, ZoomIn, ZoomOut } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useMemo, useState } from 'react'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
@@ -22,6 +23,43 @@ type PdfViewerZoomControlsProps = {
 	layout: NonNullable<PdfViewerProps['zoomControls']>
 	/** Shows the fit-to-width toggle unpressed, because a load that failed has no page to fit. */
 	failed: boolean
+}
+
+/**
+ * The button and the dropdown of the `'menu'` layout. It holds its own open state, so a change to
+ * the `'buttons'` layout unmounts the state too, and the menu comes back closed.
+ */
+function ZoomMenu({ disabled, children }: { disabled: boolean; children: ReactNode }) {
+	const [open, setOpen] = useState(false)
+
+	// A document that leaves disables the button and closes its menu. The next document must not
+	// open the menu again, so the state goes, and not only its effect.
+	if (disabled && open) setOpen(false)
+
+	const intl = useIntl()
+
+	return (
+		<Menu
+			placement="bottom"
+			// A sheet would cover the page that the reader zooms.
+			sheet={false}
+			open={open}
+			onOpenChange={setOpen}
+		>
+			<MenuTrigger>
+				<IconButton
+					variant="plain"
+					lockable={false}
+					tooltip
+					aria-label={intl.formatMessage(pdfViewerMessages.zoom)}
+					icon={<Glyph icon={ZoomIn} />}
+					disabled={disabled}
+					data-slot="pdf-viewer-zoom-trigger"
+				/>
+			</MenuTrigger>
+			<MenuContent>{children}</MenuContent>
+		</Menu>
+	)
 }
 
 /**
@@ -62,61 +100,36 @@ export function PdfViewerZoomControls({
 
 	const percent = (level: number) => intl.formatNumber(level, { style: 'percent' })
 
-	const [open, setOpen] = useState(false)
-
-	// A document that leaves disables the button and closes its menu. The next document must not
-	// open the menu again, so the state goes, and not only its effect.
-	if (disabled && open) setOpen(false)
-
 	const atMin = zoom.value <= minZoom
 	const atMax = zoom.value >= maxZoom
 	const atReset = zoom.value === 1 && zoom.fit === zoom.defaultFit
 
 	if (layout === 'menu') {
 		return (
-			<Menu
-				placement="bottom"
-				// A sheet would cover the page that the reader zooms.
-				sheet={false}
-				open={open}
-				onOpenChange={setOpen}
-			>
-				<MenuTrigger>
-					<IconButton
-						variant="plain"
-						lockable={false}
-						tooltip
-						aria-label={intl.formatMessage(pdfViewerMessages.zoom)}
-						icon={<Glyph icon={ZoomIn} />}
-						disabled={disabled}
-						data-slot="pdf-viewer-zoom-trigger"
-					/>
-				</MenuTrigger>
-				<MenuContent>
-					<MenuItem closeOnAction={false} disabled={atMax} onAction={zoomIn}>
-						<Icon icon={<Glyph icon={ZoomIn} />} />
-						<MenuLabel>{intl.formatMessage(pdfViewerMessages.zoomIn)}</MenuLabel>
+			<ZoomMenu disabled={disabled}>
+				<MenuItem closeOnAction={false} disabled={atMax} onAction={zoomIn}>
+					<Icon icon={<Glyph icon={ZoomIn} />} />
+					<MenuLabel>{intl.formatMessage(pdfViewerMessages.zoomIn)}</MenuLabel>
+				</MenuItem>
+				<MenuItem closeOnAction={false} disabled={atMin} onAction={zoomOut}>
+					<Icon icon={<Glyph icon={ZoomOut} />} />
+					<MenuLabel>{intl.formatMessage(pdfViewerMessages.zoomOut)}</MenuLabel>
+				</MenuItem>
+				<MenuItem disabled={atReset} onAction={resetZoom}>
+					<Icon icon={<Glyph icon={Maximize} />} />
+					<MenuLabel>{intl.formatMessage(pdfViewerMessages.resetZoom)}</MenuLabel>
+				</MenuItem>
+				{fitToWidth && (
+					<MenuItem
+						closeOnAction={false}
+						checked={fittedToWidth}
+						onAction={() => fitWidth(!fittedToWidth)}
+					>
+						<Icon icon={<Glyph icon={Maximize2} />} />
+						<MenuLabel>{intl.formatMessage(pdfViewerMessages.fitToWidth)}</MenuLabel>
 					</MenuItem>
-					<MenuItem closeOnAction={false} disabled={atMin} onAction={zoomOut}>
-						<Icon icon={<Glyph icon={ZoomOut} />} />
-						<MenuLabel>{intl.formatMessage(pdfViewerMessages.zoomOut)}</MenuLabel>
-					</MenuItem>
-					<MenuItem disabled={atReset} onAction={resetZoom}>
-						<Icon icon={<Glyph icon={Maximize} />} />
-						<MenuLabel>{intl.formatMessage(pdfViewerMessages.resetZoom)}</MenuLabel>
-					</MenuItem>
-					{fitToWidth && (
-						<MenuItem
-							closeOnAction={false}
-							checked={fittedToWidth}
-							onAction={() => fitWidth(!fittedToWidth)}
-						>
-							<Icon icon={<Glyph icon={Maximize2} />} />
-							<MenuLabel>{intl.formatMessage(pdfViewerMessages.fitToWidth)}</MenuLabel>
-						</MenuItem>
-					)}
-				</MenuContent>
-			</Menu>
+				)}
+			</ZoomMenu>
 		)
 	}
 
