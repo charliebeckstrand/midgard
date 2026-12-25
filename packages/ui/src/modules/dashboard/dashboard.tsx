@@ -248,6 +248,12 @@ export type DashboardProps = AccessibleName &
 		 */
 		editing?: boolean
 		/**
+		 * Lets the tiles in the way of a drag or a resize make room for it. They show
+		 * their new places before the drop, and a cancel puts them back.
+		 * @defaultValue false
+		 */
+		makeRoom?: boolean
+		/**
 		 * The column count. The default divides into halves, thirds, quarters, sixths,
 		 * and eighths. A saved entry that does not fit the count clamps into it. When
 		 * the clamp puts a tile on another tile, the tile takes a new row under the
@@ -371,6 +377,7 @@ export function Dashboard({
 	filter,
 	selection,
 	editing = false,
+	makeRoom = false,
 	columns = DEFAULT_COLUMNS,
 	onDragStart,
 	onDragEnd,
@@ -416,6 +423,7 @@ export function Dashboard({
 			columns,
 			gap: GAP,
 			editing,
+			room: makeRoom,
 			layout: layoutValue ?? EMPTY_LAYOUT,
 			demands: new Map(),
 			declared,
@@ -444,7 +452,10 @@ export function Dashboard({
 		return store.close
 	}, [store])
 
-	useLayoutEffect(() => store.setState({ columns, editing }), [store, columns, editing])
+	useLayoutEffect(
+		() => store.setState({ columns, editing, room: makeRoom }),
+		[store, columns, editing, makeRoom],
+	)
 
 	// A commit bumps this count. The effect below writes each new layout into the
 	// store. After a commit, the same write also ends the settle phase. The render

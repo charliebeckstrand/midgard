@@ -32,6 +32,7 @@ import {
 	shiftCells,
 	swapCells,
 } from './dashboard-layout'
+import { besidePeer, inLine, makeRoom, onLine, reorderLine, travelDistance } from './dashboard-room'
 
 /** How a drag preview changes the board. */
 export type DashboardDragKind = 'move' | 'shift' | 'swap'
@@ -258,6 +259,7 @@ export function dragPreview(
 	x: number,
 	y: number,
 	columns: number,
+	room = false,
 ): DashboardDragPreview | null {
 	const origin = snapshot.find((cell) => cell.id === id)
 
@@ -271,13 +273,121 @@ export function dragPreview(
 		return { cells: moveCell(snapshot, id, x, y), kind: 'move' }
 	}
 
+	if (room) {
+		const line = linePreview(snapshot, origin, target)
+
+		if (line !== null) return line
+
+		// The tile covers a neighbor of its own row or column, and it did not pass it yet.
+		if (holdsLine(snapshot, origin, target)) return null
+	}
+
 	const reorder = reorderPreview(snapshot, origin, target)
 
 	if (reorder !== null) return reorder
 
 	const snap = nearestFit(snapshot, id, x, y, columns)
 
+	const insert = room ? insertPreview(snapshot, origin, target, snap ?? origin) : null
+
+	if (insert !== null) return insert
+
 	return snap === null ? null : { cells: moveCell(snapshot, id, snap.x, snap.y), kind: 'move' }
+}
+
+const LINE_AXES = ['x', 'y'] as const
+
+/** Whether the peer that covers the most of `target` is in the line that the tile did not leave. */
+function holdsLine(
+	snapshot: readonly DashboardCell[],
+	origin: DashboardCell,
+	target: DashboardCell,
+): boolean {
+	const peer = dominantPeer(snapshot, origin, target)
+
+	return (
+		peer !== undefined &&
+		LINE_AXES.some((axis) => onLine(origin, target, axis) && inLine(origin, peer, axis))
+	)
+}
+
+/** The reorder of the row or the column of the tile, or `null` when the tile passes no neighbor. */
+function linePreview(
+	snapshot: readonly DashboardCell[],
+	origin: DashboardCell,
+	target: DashboardCell,
+): DashboardDragPreview | null {
+	for (const axis of LINE_AXES) {
+		const reorder = onLine(origin, target, axis) && reorderLine(snapshot, origin, target, axis)
+
+		if (reorder) return { ...reorder, kind: 'shift' }
+	}
+
+	return null
+}
+
+/**
+ * The tile over or under a peer that `target` meets, where the tiles in the way
+ * make room. The nearest such place wins. It is `null` when the free place `free`
+ * is nearer, so a short travel keeps the start cell. An equal-span peer that
+ * covers the most of `target` swaps, so it does not make room.
+ */
+function insertPreview(
+	snapshot: readonly DashboardCell[],
+	origin: DashboardCell,
+	target: DashboardCell,
+	free: { x: number; y: number },
+): DashboardDragPreview | null {
+	const dominant = dominantPeer(snapshot, origin, target)
+
+	if (dominant === undefined || reorderable(dominant, origin)) return null
+
+	let nearest = travelDistance(free, target)
+
+	let cells: DashboardCell[] | null = null
+
+	for (const peer of snapshot) {
+		if (peer.id === origin.id || overlapArea(peer, target) === 0) continue
+
+		const beside = besidePeer(origin, target, peer)
+
+		const change = tradePlaces(snapshot, origin, peer, beside)
+
+		const place = change?.place ?? beside
+
+		const distance = travelDistance(place, target)
+
+		if (distance >= nearest) continue
+
+		if (snapshot.some((cell) => cell.static && overlapArea(cell, place) > 0)) continue
+
+		nearest = distance
+
+		cells = change?.cells ?? makeRoom(snapshot, [place], origin)
+	}
+
+	return cells && { cells, kind: 'move' }
+}
+
+/**
+ * The board where the tile passes under `peer`, and the peer moves up into the
+ * place that the tile left. It is `null` when the peer does not fit there.
+ */
+function tradePlaces(
+	snapshot: readonly DashboardCell[],
+	origin: DashboardCell,
+	peer: DashboardCell,
+	beside: DashboardCell,
+): { place: DashboardCell; cells: DashboardCell[] } | null {
+	if (peer.static || beside.y !== peer.y + peer.h) return null
+
+	const place = { ...beside, y: beside.y - origin.h }
+
+	const cells = makeRoom(snapshot, [place], origin)
+
+	const next = cells.find((cell) => cell.id === peer.id)
+
+	return next !== undefined && next.y < peer.y ? { place, cells } : null
 }
 
 /** The reorder against an equal-span partner that covers at least half of `target`, or `null`. */
@@ -413,6 +523,7 @@ export function stepPreview(
 	id: string,
 	{ axis, sign }: DashboardStep,
 	columns: number,
+	room = false,
 ): DashboardDragPreview | null {
 	const origin = snapshot.find((cell) => cell.id === id)
 
@@ -427,8 +538,8 @@ export function stepPreview(
 	for (let at = origin[axis] + sign; at >= 0 && at <= max; at += sign) {
 		const preview =
 			axis === 'x'
-				? dragPreview(snapshot, id, at, origin.y, columns)
-				: dragPreview(snapshot, id, origin.x, at, columns)
+				? dragPreview(snapshot, id, at, origin.y, columns, room)
+				: dragPreview(snapshot, id, origin.x, at, columns, room)
 
 		const cell = preview?.cells.find((item) => item.id === id)
 

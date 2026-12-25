@@ -53,11 +53,14 @@ export function resizeContext(store: DashboardStore, canvas: HTMLElement | null,
 
 	const { pitch, inline, snapshot } = measure
 
-	const { columns, gap, demands } = store.getState()
+	const { columns, gap, demands, room } = store.getState()
 
 	const demand = demands.get(id)
 
-	const limits = resizeLimits(demand, columns, resizeFloor(demand, { columns, gap, pitch }))
+	const limits = {
+		...resizeLimits(demand, columns, resizeFloor(demand, { columns, gap, pitch })),
+		room,
+	}
 
 	return { origin, pitch, inline, snapshot, limits }
 }

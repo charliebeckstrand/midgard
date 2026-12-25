@@ -7,6 +7,7 @@
 import { clamp } from '../../../utilities/clamp'
 import type { DashboardCell, DashboardTileDemands } from './dashboard-layout'
 import { clampSpan, fits, heightAt, minColumns, sameGeometry } from './dashboard-layout'
+import { growCell } from './dashboard-room'
 
 /** The edge that a resize handle drives. The corner drives both axes. */
 export type DashboardResizeEdge = 'e' | 's' | 'se'
@@ -25,6 +26,8 @@ export type DashboardResizeLimits = {
 	maxH?: number
 	/** The fixed ratio of the tile, which makes its height follow its width. */
 	ratio?: number
+	/** Whether the tiles in the way make room for the resize. */
+	room?: boolean
 }
 
 /** The measure of the canvas that the width floor of a resize reads. */
@@ -132,32 +135,35 @@ export function resizePreview(
 
 	if (origin === undefined || origin.static) return null
 
-	const { columns, ratio } = limits
+	const { columns, ratio, room } = limits
 
 	const { minW, maxW, minH, maxH } = resizeRange(limits, origin.x)
 
+	// The tile grows into its neighbors, and only a static tile stops it.
+	const holds = (next: DashboardCell) =>
+		room ? growCell(snapshot, origin, next, columns) !== null : fits(snapshot, next, columns)
+
 	let width = clampSpan(Math.round(w), minW, maxW)
 
-	while (
-		width > minW &&
-		!fits(snapshot, { ...origin, w: width, h: heightAt(width, origin.h, ratio) }, columns)
-	) {
+	while (width > minW && !holds({ ...origin, w: width, h: heightAt(width, origin.h, ratio) })) {
 		width -= 1
 	}
 
 	let height = heightAt(width, clampSpan(Math.round(h), minH, maxH), ratio)
 
 	if (ratio === undefined) {
-		while (height > minH && !fits(snapshot, { ...origin, w: width, h: height }, columns)) {
+		while (height > minH && !holds({ ...origin, w: width, h: height })) {
 			height -= 1
 		}
 	}
 
 	const next = { ...origin, w: width, h: height }
 
-	if (!fits(snapshot, next, columns)) return null
+	if (!holds(next)) return null
 
 	if (next.w === origin.w && next.h === origin.h) return null
+
+	if (room) return growCell(snapshot, origin, next, columns)
 
 	return snapshot.map((cell) => (cell.id === id ? next : cell))
 }

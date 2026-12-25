@@ -137,7 +137,7 @@ function moveOnGrid(
 	delta: DashboardOffset,
 	target: { current: { x: number; y: number } | null },
 ): void {
-	const { gesture, columns } = store.getState()
+	const { gesture, columns, room } = store.getState()
 
 	if (gesture?.kind !== 'drag') return
 
@@ -163,7 +163,7 @@ function moveOnGrid(
 
 	target.current = { x, y }
 
-	const preview = dragPreview(gesture.snapshot, gesture.id, x, y, columns)
+	const preview = dragPreview(gesture.snapshot, gesture.id, x, y, columns, room)
 
 	// A step from no change to no change changes nothing that a reader sees.
 	if (preview === null && gesture.preview === null) return

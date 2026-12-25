@@ -61,6 +61,8 @@ export type DashboardState = {
 	gap: number
 	/** Whether the app asks for edit mode. */
 	editing: boolean
+	/** Whether the tiles in the way make room for a drag or a resize. */
+	room?: boolean
 	/** The saved layout. */
 	layout: readonly DashboardLayoutItem[]
 	/** The demands of the mounted tiles, in mount order. */

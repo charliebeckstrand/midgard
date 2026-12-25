@@ -121,7 +121,7 @@ function planMove(
 
 	const { snapshot, view } = measure
 
-	const { columns } = store.getState()
+	const { columns, room } = store.getState()
 
 	if (view.projected) {
 		if (move.axis !== 'y') return null
@@ -137,7 +137,7 @@ function planMove(
 		return cells && { cells, say: () => describeStackMove(intl, label, place) }
 	}
 
-	const preview = stepPreview(snapshot, id, move, columns)
+	const preview = stepPreview(snapshot, id, move, columns, room)
 
 	const cell = preview?.cells.find((item) => item.id === id)
 
