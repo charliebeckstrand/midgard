@@ -109,15 +109,18 @@ function mainAngle(runs: TextRun[]): number {
 
 /**
  * Divides the clear space of a page among its runs of text, so a point between two runs belongs
- * to the nearest one.
+ * to one near it.
  *
  * The runs grow on all sides in steps, from a short step to a long one. Each run stops at the
  * middle of the gap to the next run or line, or at the edge of the page. The steps give the
- * space to a run that is near before a run that is far can reach it. A blank line of a column
- * thus stays with that column, and an empty cell of a table with its row. Then the runs take
- * the space that is left beside them.
+ * space to a run that is near before a run that is far can reach it. Then the runs take the
+ * space that is left beside them.
  *
- * @remarks Only the runs at the most common angle grow. A run at a different angle, such as a
+ * @remarks A tile is one box, so in a wide clear space it can take points that are nearer to a
+ * different run, such as in a large gap in one of two columns. A tile that stopped there would
+ * leave a hole, and a point in a hole has no text near it.
+ *
+ * Only the runs at the most common angle grow. A run at a different angle, such as a
  * watermark, keeps its box, and the others stop at it. A few small holes can stay between the
  * tiles. A hole takes no selection (the `text` slot of the kata).
  *
