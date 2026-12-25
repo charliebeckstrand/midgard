@@ -51,6 +51,15 @@ describe('Drawer swipe under reduced motion', () => {
 
 		finger('touchend', 50, 212, 741)
 
+		// The throw of the swipe does not run. Only the tween of the exit can.
+		expect(
+			panel
+				.getAnimations()
+				.filter((animation) => animation.effect instanceof KeyframeEffect)
+				.flatMap((animation) => (animation.effect as KeyframeEffect).getKeyframes())
+				.filter((frame) => 'translate' in frame),
+		).toEqual([])
+
 		await expect.poll(() => document.querySelector('[data-slot="drawer"]')).toBeNull()
 	})
 })

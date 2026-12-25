@@ -289,25 +289,39 @@ describe('Drawer swipe (real browser)', () => {
 		expect(panel).not.toHaveAttribute('data-swiping')
 	})
 
-	it('leaves the panel to its exit when Escape closes it under the finger', async () => {
-		const { panel } = await openPanel()
+	it.each(['touchend', 'touchcancel'] as const)(
+		'leaves the panel to its exit when Escape closes it under the finger, on %s',
+		async (lift) => {
+			const { panel } = await openPanel()
 
-		const finger = makeFinger(screen.getByText('Swipe'))
+			const finger = makeFinger(screen.getByText('Swipe'))
 
-		finger('touchstart', 50, 100, 0)
+			finger('touchstart', 50, 100, 0)
 
-		finger('touchmove', 50, 112, 100)
+			finger('touchmove', 50, 112, 100)
 
-		finger('touchmove', 50, 162, 200)
+			finger('touchmove', 50, 162, 200)
 
-		await userEvent.keyboard('{Escape}')
+			await userEvent.keyboard('{Escape}')
 
-		finger('touchend', 50, 162, 600)
+			const thrown = panel.getAnimations()
 
-		expect(panel).not.toHaveAttribute('data-swiping')
+			const offset = panel.style.translate
 
-		await expect.poll(panelIsGone).toBe(true)
-	})
+			finger(lift, 50, 162, 600)
+
+			// The lift gives the panel back to nothing: the same travel runs, to the same end.
+			expect(panel.getAnimations()).toEqual(thrown)
+
+			expect(panel.style.translate).toBe(offset)
+
+			expect(offset).not.toBe('')
+
+			expect(panel).not.toHaveAttribute('data-swiping')
+
+			await expect.poll(panelIsGone).toBe(true)
+		},
+	)
 
 	it('leaves a swipe to the focused field, to selected text, and to a pinch', async () => {
 		const { panel, rest } = await openPanel(
