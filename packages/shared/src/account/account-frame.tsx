@@ -19,12 +19,13 @@ export type AccountFrameProps = {
  *
  * @remarks
  * The root layout of an app can stop the page scroll, so the frame scrolls on
- * its own.
+ * its own. The column grows with its content, so the space below the last card
+ * scrolls into view.
  */
 export function AccountFrame({ app, children }: AccountFrameProps) {
 	return (
 		<div className="h-full overflow-y-auto">
-			<Container width="md" padding="md" className="py-4 pb-8 lg:pb-12">
+			<Container width="md" padding="md" className="h-auto py-4 pb-8 lg:pb-12">
 				<Button href="/" variant="plain" className="mb-4">
 					<Icon icon={<ArrowLeft />} />
 					{app}

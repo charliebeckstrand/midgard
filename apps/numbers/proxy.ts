@@ -12,8 +12,9 @@ import { VS_SEGMENT, createSeed, runPath } from '@/utilities/seed'
  * prerenders the shell of the layout, and the response starts with a `200`
  * before the page runs. The redirect then needs a script.
  *
- * Sign-in is optional, so no route needs a session. An auth or API request gets
- * the address of the browser and the signature of the app (`forwardClientIp`).
+ * Sign-in is optional, so the proxy gates no route. The page at `/account` reads
+ * the session itself. An auth or API request gets the address of the browser and
+ * the signature of the app (`forwardClientIp`).
  */
 export async function proxy(request: NextRequest): Promise<NextResponse> {
 	const { pathname } = request.nextUrl

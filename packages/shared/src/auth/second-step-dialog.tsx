@@ -31,7 +31,8 @@ function loadPanel(): Promise<void> {
 
 /**
  * Dialog of the second step, for `ensureSecondStep` and
- * `fetchWithSecondStep`. Mount it one time, in the providers of the app.
+ * `fetchWithSecondStep`. Mount it one time on a page: in the providers of the
+ * app, or in the `AccountFrame` of `shared/account`.
  *
  * @remarks
  * The dialog module loads when the gateway first asks for the second step.

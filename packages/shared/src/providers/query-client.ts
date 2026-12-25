@@ -37,7 +37,7 @@ type AppQueryClientOptions = {
 /**
  * Whether the page must go to the sign-in page. A `401` means that the session
  * ended. A session can also wait for its second step, for example after a
- * sign-in in another tab. An app without a `SecondStepDialog` asks for that step
+ * sign-in in another tab. A page without a `SecondStepDialog` asks for that step
  * only on `/login`.
  */
 function needsSignIn(error: Error): boolean {
@@ -93,7 +93,7 @@ function refetchAfterWrites(client: QueryClient): void {
 /**
  * Makes the `QueryClient` of an app. A query or a mutation that fails with a
  * `401` sends the page to `/login`. A session that waits for its second step
- * does too, in an app without a `SecondStepDialog`. Any other failed mutation
+ * does too, on a page without a `SecondStepDialog`. Any other failed mutation
  * shows its error in a toast, unless its `meta` sets `inlineError`.
  *
  * A query that the gateway refuses fails at once, so an ended session goes to

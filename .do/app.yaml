@@ -144,8 +144,8 @@ services:
         scope: BUILD_TIME
         value: elections
 
-  # Sign-in is optional in the numbers app, and no page needs a session. `/`
-  # sends the reader to the address of a new seed.
+  # Sign-in is optional in the numbers app, and only `/account` needs a session.
+  # `/` sends the reader to the address of a new seed.
   - name: numbers
     github:
       repo: charliebeckstrand/midgard
