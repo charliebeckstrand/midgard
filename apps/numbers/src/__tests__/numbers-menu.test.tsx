@@ -26,7 +26,8 @@ const prefetch = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, prefetch }) }))
 
 /** A user, verified or not. */
-const makeUser = (verified: boolean) => ({ id: 'user-1', is_verified: verified }) as User
+const makeUser = (verified: boolean) =>
+	({ id: 'user-1', email: 'ann@example.com', is_verified: verified }) as User
 
 /** Renders the closed menu with the providers of the app, on a page of `route`. */
 function renderMenu(user?: User, route: Route = 'solo') {
@@ -71,6 +72,24 @@ describe('NumbersMenu', () => {
 		)
 
 		expect(rows).toEqual(['Standard', 'Vs CPU', '---', 'Sign in'])
+	})
+
+	it('lists Account between Stats and Sign out for a signed-in reader', async () => {
+		renderMenu(makeUser(true))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
+
+		const items = await screen.findAllByRole('menuitem')
+
+		expect(items.map((item) => item.textContent)).toEqual([
+			'Standard',
+			'Vs CPU',
+			'Stats',
+			'Accountann@example.com',
+			'Sign out',
+		])
+
+		expect(items[3]).toHaveAttribute('href', '/account')
 	})
 
 	it.each([

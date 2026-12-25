@@ -1,5 +1,6 @@
 'use client'
 
+import { SectionCard } from 'shared/account'
 import { latestError } from 'shared/providers'
 import type { Seed } from 'shared/queries'
 import { Alert } from 'ui/alert'
@@ -10,7 +11,6 @@ import { DateTime } from 'ui/date-time'
 import { Stack } from 'ui/structure/stack'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'ui/table'
 import { Text } from 'ui/text'
-import { SectionCard } from '@/components/section-card'
 import type { Ban, Threat } from './security-api'
 import { useBans, useRemoveBan, useResolveThreat, useThreats } from './security-queries'
 

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+	ensureRecentSignIn,
 	ensureSecondStep,
 	fetchWithSecondStep,
 	secondFactorMethods,
@@ -97,7 +98,7 @@ describe('ensureSecondStep', () => {
 			true,
 		])
 
-		expect(open).toHaveBeenCalledExactlyOnceWith(['passkey'])
+		expect(open).toHaveBeenCalledExactlyOnceWith({ kind: 'second-step', methods: ['passkey'] })
 	})
 
 	it('fails without a mounted dialog', async () => {
@@ -171,5 +172,90 @@ describe('fetchWithSecondStep', () => {
 		expect(response.status).toBe(403)
 
 		expect(fetch).toHaveBeenCalledTimes(1)
+	})
+})
+
+const signInAgain = () => Response.json({ code: 'sign_in_again' }, { status: 403 })
+
+// The routes that say how the user can confirm a sign-in.
+const account = {
+	'/auth/account': () => Response.json({ user: { email: 'a@example.com' }, has_password: true }),
+	'/auth/mfa': () => Response.json(factors),
+}
+
+describe('a change that needs a recent sign-in', () => {
+	it('asks for the password or a passkey, and sends the request again', async () => {
+		const answers = [signInAgain(), new Response(null, { status: 204 })]
+
+		stubGateway({ ...account, '/auth/passkeys': () => answers.shift() as Response })
+
+		const open = vi.fn(async () => true)
+
+		setSecondStepDialog(open)
+
+		const response = await fetchWithSecondStep(new Request('http://localhost/auth/passkeys'))
+
+		expect(response.status).toBe(204)
+
+		expect(open).toHaveBeenCalledExactlyOnceWith({
+			kind: 'sign-in',
+			email: 'a@example.com',
+			password: true,
+			passkey: true,
+		})
+	})
+
+	it('asks for the second step and then for the sign-in, each one time', async () => {
+		const answers = [stepRequired(), signInAgain(), signInAgain()]
+
+		stubGateway({
+			...unpassed,
+			...account,
+			'/auth/passkeys': () => answers.shift() as Response,
+		})
+
+		const open = vi.fn(async () => true)
+
+		setSecondStepDialog(open)
+
+		const response = await fetchWithSecondStep(new Request('http://localhost/auth/passkeys'))
+
+		expect(response.status).toBe(403)
+
+		expect(open.mock.calls).toMatchObject([[{ kind: 'second-step' }], [{ kind: 'sign-in' }]])
+	})
+})
+
+describe('ensureRecentSignIn', () => {
+	// The clock of the gateway, which is a year ahead of the clock of the device.
+	const now = Date.now() + 365 * 86_400_000
+
+	const minutesAgo = (minutes: number) => new Date(now - minutes * 60_000).toISOString()
+
+	it.each([
+		['a sign-in', { created_at: minutesAgo(2), confirmed_at: null }, 0],
+		['a confirmation', { created_at: minutesAgo(90), confirmed_at: minutesAgo(2) }, 0],
+		['an old confirmation', { created_at: minutesAgo(90), confirmed_at: minutesAgo(12) }, 1],
+		['an old sign-in', { created_at: minutesAgo(12), confirmed_at: null }, 1],
+	])('counts from %s, by the clock of the gateway', async (_, session, asks) => {
+		stubGateway({
+			...account,
+			'/auth/session': () =>
+				Response.json(session, { headers: { date: new Date(now).toUTCString() } }),
+		})
+
+		const open = vi.fn(async () => true)
+
+		setSecondStepDialog(open)
+
+		await expect(ensureRecentSignIn()).resolves.toBe(true)
+
+		expect(open).toHaveBeenCalledTimes(asks)
+	})
+
+	it('resolves to false with no session', async () => {
+		stubGateway({})
+
+		await expect(ensureRecentSignIn()).resolves.toBe(false)
 	})
 })

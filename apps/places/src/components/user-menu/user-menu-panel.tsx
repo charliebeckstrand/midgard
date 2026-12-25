@@ -1,7 +1,7 @@
 'use client'
 
 import { CircleUserRound, Luggage, MapPinned, Plus } from 'lucide-react'
-import { SignOutMenuItem, VerifyEmailMenuItem } from 'shared/auth'
+import { AccountMenuItem, SignOutMenuItem, VerifyEmailMenuItem } from 'shared/auth'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from 'ui/menu'
@@ -25,11 +25,11 @@ export type UserMenuPanelProps = UserMenuProps & {
  * the account. Each record group adds one record and opens its list, and a
  * list item shows only once there is a record to list. A user whose email is
  * not verified can also send a verification link, because records can't be
- * changed until it is. The heading is the name of the user,
- * with the email below it. A user with no name gets the email as the heading.
+ * changed until it is. The account item shows the email of the user.
  *
- * @remarks The verification and sign-out items are `VerifyEmailMenuItem` and
- * `SignOutMenuItem` from `shared/auth`.
+ * @remarks The verification, account, and sign-out items are
+ * `VerifyEmailMenuItem`, `AccountMenuItem`, and `SignOutMenuItem` from
+ * `shared/auth`.
  *
  * `UserMenu` loads this module in idle time, and renders the menu open in
  * place of its button on the first press.
@@ -51,12 +51,12 @@ export function UserMenuPanel({
 	return (
 		<Menu placement="bottom-end" defaultOpen={byKey ? 'key' : true}>
 			<MenuTrigger>
-				<Button variant="bare" aria-label="User menu">
+				<Button variant="bare" aria-label="Menu">
 					<Icon icon={<CircleUserRound />} />
 				</Button>
 			</MenuTrigger>
 
-			<MenuContent title={user.name ?? user.email} description={user.name ? user.email : undefined}>
+			<MenuContent>
 				<MenuItem onAction={onAdd}>
 					<Icon icon={<Plus />} />
 					<MenuLabel>Add place</MenuLabel>
@@ -86,6 +86,8 @@ export function UserMenuPanel({
 				<MenuSeparator />
 
 				<VerifyEmailMenuItem user={user} />
+
+				<AccountMenuItem user={user} />
 
 				<SignOutMenuItem />
 			</MenuContent>

@@ -5,6 +5,7 @@ import { DateTime } from 'ui/date-time'
 import type { GridColumn } from 'ui/modules/grid'
 import { Grid } from 'ui/modules/grid'
 import { Text } from 'ui/text'
+import { dateFormat } from './date-format'
 
 /** One event in the history of an account, as the gateway lists it. */
 export type Activity = Schema<'Activity'>
@@ -27,6 +28,10 @@ const providerNames: Record<string, string> = { github: 'GitHub', google: 'Googl
 const actionLabels: Record<string, string> = {
 	signed_out_elsewhere: 'Signed out on the other devices',
 	email_verified: 'Verified the email',
+	email_changed: 'Changed the email',
+	email_restored: 'Undid a change of the email',
+	password_added: 'Set a password',
+	password_changed: 'Changed the password',
 	password_reset: 'Reset the password',
 	passkey_added: 'Added a passkey',
 	passkey_removed: 'Removed a passkey',
@@ -39,7 +44,6 @@ const actionLabels: Record<string, string> = {
 	reactivated: 'Reactivated by an admin',
 	promoted: 'Made an admin by the operator',
 	demoted: 'Removed from the admins by the operator',
-	second_factors_reset: 'Second factors removed by the operator',
 }
 
 /**
@@ -48,7 +52,7 @@ const actionLabels: Record<string, string> = {
  *
  * @internal
  */
-function describe({ action, detail }: Activity): string {
+function describe({ action, actor_id, detail }: Activity): string {
 	const name = detail ? (providerNames[detail] ?? detail) : ''
 
 	switch (action) {
@@ -58,6 +62,11 @@ function describe({ action, detail }: Activity): string {
 			return `Connected a ${name} account`
 		case 'account_disconnected':
 			return `Disconnected a ${name} account`
+		case 'second_factors_reset':
+			// The operator has no account, so only a user is an actor.
+			return actor_id
+				? 'Removed the other ways to sign in'
+				: 'Second factors removed by the operator'
 		default:
 			return actionLabels[action] ?? action
 	}
@@ -80,7 +89,7 @@ const columns: GridColumn<Activity>[] = [
 		title: 'Time',
 		width: COLUMN_WIDTH,
 		value: (event) => event.created_at,
-		cell: (event) => <DateTime value={event.created_at} />,
+		cell: (event) => <DateTime value={event.created_at} format={dateFormat} />,
 	},
 ]
 

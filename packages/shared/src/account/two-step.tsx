@@ -3,7 +3,6 @@
 import dynamic from 'next/dynamic'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
-import { latestError } from 'shared/providers'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from 'ui/card'
@@ -18,6 +17,7 @@ import { Columns } from 'ui/structure/columns'
 import { Divider } from 'ui/structure/divider'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
+import { latestError } from '../providers'
 import type { Factors, TotpSetup } from './account-api'
 import {
 	useConfirmTotp,
@@ -259,14 +259,14 @@ type RecoveryCodesProps = {
  *
  * @internal
  * @remarks
- * The new codes stay until the user leaves the page or removes the last second
+ * The new codes stay until the user leaves the tab or the page, or removes the last second
  * factor. The section holds them, so they go away when it closes.
  */
 function RecoveryCodes({ count, pending, onMake }: RecoveryCodesProps) {
 	const [codes, setCodes] = useState<string[] | null>(null)
 	const confirm = useConfirm()
 
-	// Next keeps a page that the user left, with its state, in a hidden `Activity`.
+	// A page or a tab that the user left stays, with its state, in a hidden `Activity`.
 	// Only the cleanup of an effect runs then, so it removes the codes.
 	useEffect(() => () => setCodes(null), [])
 

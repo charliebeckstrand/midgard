@@ -3,16 +3,13 @@ import { renderToReadableStream } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import SecurityPage from '../../app/(signed-in)/(dashboard)/security/page'
 import UserDetailsPage from '../../app/(signed-in)/(dashboard)/users/[userId]/page'
-import AccountPage from '../../app/(signed-in)/account/page'
 
 // Each read stays pending, so each page shows only its loading state.
 const pending = vi.hoisted(() => () => new Promise<never>(() => {}))
 
 vi.mock('auth', () => ({
 	bifrost: { GET: pending },
-	getSignInProviders: pending,
 	requireGateway: pending,
-	requireSession: pending,
 }))
 
 /** Puts the markup of the page into the document, with its loading state in place of the data. */
@@ -37,11 +34,6 @@ const pages: [string, ReactElement, string[]][] = [
 		'UserDetailsPage',
 		<UserDetailsPage key="page" params={Promise.resolve({ userId: 'u1' })} />,
 		['Details', 'Recent activity'],
-	],
-	[
-		'AccountPage',
-		<AccountPage key="page" searchParams={Promise.resolve({})} />,
-		['Two-step sign-in', 'Connected accounts', 'Recent activity', 'Your data'],
 	],
 ]
 

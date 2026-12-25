@@ -82,11 +82,16 @@ export async function getFactors(): Promise<Factors | undefined> {
  * @remarks
  * Call it from the layout of a segment that each signed-in user can open. The
  * proxy only finds the cookie, so this call is the check of the session itself.
+ *
+ * @param returnTo - The path that the `/login` page opens after the sign-in.
+ * Without it, the page opens `/`.
  */
-export async function requireSession(): Promise<Session> {
+export async function requireSession(returnTo?: string): Promise<Session> {
 	const session = await getSession()
 
-	if (!session) redirect('/login')
+	if (!session) {
+		redirect(returnTo ? `/login?${new URLSearchParams({ next: returnTo })}` : '/login')
+	}
 
 	return session
 }

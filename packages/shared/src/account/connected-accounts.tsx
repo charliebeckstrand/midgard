@@ -1,20 +1,20 @@
 'use client'
 
-import { ensureSecondStep, oauthStartPath, signInProviderNames } from 'shared/auth'
-import type { Seed } from 'shared/queries'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from 'ui/card'
 import { useConfirm } from 'ui/confirm'
 import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
 import { Stack } from 'ui/structure/stack'
+import { ensureRecentSignIn, ensureSecondStep, oauthStartPath, signInProviderNames } from '../auth'
 import type { Identity, Provider } from './account-api'
-import { useIdentities, useUnlinkIdentity } from './account-queries'
+import { useUnlinkIdentity } from './account-queries'
+import { accountTabPath } from './account-tab'
 
 type ConnectedAccountsProps = {
-	/** The providers that the gateway has set up. */
+	/** The providers that the user can connect. An app whose sign-in has no provider gives none. */
 	providers: Provider[]
-	identities: Seed<Identity[]>
+	identities: Identity[]
 	/** The `?error=` code that a connect came back with, if any. */
 	connectError?: string
 }
@@ -35,21 +35,16 @@ const connectErrors: Record<string, string> = {
  *
  * @remarks
  * "Connect" leaves the app for the provider, and the gateway sends the browser
- * back to `/account`, or to `/account?error=<code>` when the connect fails. The
+ * back to the security tab, or to `/account?error=<code>` when the connect fails. The
  * gateway accepts a connect or a disconnect only with a verified email, soon
- * after the sign-in, and after the second step. It keeps the last way to sign in. Before a connect,
- * the page asks for the second step when the session did not pass it. A disconnect asks for confirmation first.
+ * after the sign-in or a confirmation, and after the second step. It keeps the last way to sign in. Before a connect,
+ * the page asks for each proof that the session lacks. A disconnect asks for confirmation first.
  */
-export function ConnectedAccounts({
-	providers,
-	identities: initialIdentities,
-	connectError,
-}: ConnectedAccountsProps) {
-	const { data: identities } = useIdentities(initialIdentities)
+export function ConnectedAccounts({ providers, identities, connectError }: ConnectedAccountsProps) {
 	const unlink = useUnlinkIdentity()
 	const confirm = useConfirm()
 
-	// A provider that the gateway turned off still shows while an account of it is connected.
+	// A provider that the user cannot connect still shows while an account of it is connected.
 	const shown = [
 		...new Set<Provider>([...providers, ...identities.map((identity) => identity.provider)]),
 	]
@@ -67,9 +62,11 @@ export function ConnectedAccounts({
 				<CardTitle level={2} size="xl">
 					Connected accounts
 				</CardTitle>
-				<CardDescription>
-					Sign in with one of these accounts in place of your password.
-				</CardDescription>
+				{providers.length > 0 && (
+					<CardDescription>
+						Sign in with one of these accounts in place of your password.
+					</CardDescription>
+				)}
 			</CardHeader>
 
 			<Stack gap="md">
@@ -113,10 +110,13 @@ export function ConnectedAccounts({
 											size="sm"
 											// A full page load: the gateway answers with a redirect to the provider.
 											onClick={async () => {
-												if (!(await ensureSecondStep())) return
+												if (!(await ensureSecondStep()) || !(await ensureRecentSignIn())) return
 
 												window.location.assign(
-													oauthStartPath(provider, { link: true, returnTo: '/account' }),
+													oauthStartPath(provider, {
+														link: true,
+														returnTo: accountTabPath('security'),
+													}),
 												)
 											}}
 										>

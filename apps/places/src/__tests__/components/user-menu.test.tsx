@@ -18,15 +18,22 @@ vi.mock('ui/menu', () => {
 	const Part = ({ children }: { children?: ReactNode }) => <>{children}</>
 
 	return {
-		Menu: ({ defaultOpen }: MenuProps) => {
+		Menu: ({ defaultOpen, children }: MenuProps) => {
 			opens.push(defaultOpen)
 
-			return <div role="menu" />
+			return <div role="menu">{children}</div>
 		},
-		MenuContent: Part,
+		MenuContent: ({ title, children }: { title?: ReactNode; children?: ReactNode }) => (
+			<>
+				{title}
+				{children}
+			</>
+		),
+		MenuDescription: Part,
 		MenuItem: Part,
 		MenuLabel: Part,
 		MenuSeparator: Part,
+		MenuText: Part,
 		MenuTrigger: Part,
 	}
 })
@@ -39,7 +46,7 @@ async function press(detail: number): Promise<MenuProps['defaultOpen']> {
 
 	render(<UserMenu user={user} onAdd={() => {}} onAddTrip={() => {}} />)
 
-	fireEvent.click(screen.getByRole('button', { name: 'User menu' }), { detail })
+	fireEvent.click(screen.getByRole('button', { name: 'Menu' }), { detail })
 
 	await screen.findByRole('menu')
 
@@ -54,6 +61,14 @@ async function press(detail: number): Promise<MenuProps['defaultOpen']> {
 describe('UserMenu', () => {
 	it("opens the menu with defaultOpen 'key' after a key press", async () => {
 		expect(await press(0)).toBe('key')
+	})
+
+	it('shows the email one time, below Account, and not as the heading', async () => {
+		await press(1)
+
+		expect(screen.getByText('me@example.com')).toBeInTheDocument()
+
+		expect(screen.getByRole('menu').textContent).toMatch(/Accountme@example\.com/)
 	})
 
 	it('opens the menu with defaultOpen true after a pointer press', async () => {

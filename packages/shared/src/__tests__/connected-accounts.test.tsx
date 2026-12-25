@@ -1,0 +1,144 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { UIProvider } from 'ui/providers/ui'
+import { describe, expect, it, vi } from 'vitest'
+import type { Provider } from '../account/account-api'
+import { unlinkIdentity } from '../account/account-api'
+import { useIdentities } from '../account/account-queries'
+import { ConnectedAccounts } from '../account/connected-accounts'
+import { ensureRecentSignIn, ensureSecondStep } from '../auth'
+
+vi.mock('../account/account-api', () => ({ unlinkIdentity: vi.fn() }))
+
+vi.mock('../auth', async (original) => ({
+	...(await original<typeof import('../auth')>()),
+	ensureRecentSignIn: vi.fn(),
+	ensureSecondStep: vi.fn(),
+}))
+
+const connectMessage = 'Disconnect your other account of that provider first.'
+
+const seed = {
+	data: [
+		{
+			provider: 'github' as const,
+			email: 'me@github.test',
+			created_at: '2026-11-01T00:00:00.000Z',
+		},
+	],
+	readAt: Date.now(),
+}
+
+/** The card, with the accounts of the query, as the account page gives them. */
+function Card({ providers }: { providers: Provider[] }) {
+	const { data: identities } = useIdentities(seed)
+
+	return (
+		<ConnectedAccounts
+			providers={providers}
+			identities={identities}
+			connectError="provider_linked"
+		/>
+	)
+}
+
+/** Renders the card with one GitHub account, after a connect that the gateway refused. */
+function renderCard(providers: Provider[] = ['github']) {
+	const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
+
+	render(
+		<QueryClientProvider client={client}>
+			<UIProvider>
+				<Card providers={providers} />
+			</UIProvider>
+		</QueryClientProvider>,
+	)
+}
+
+/** Disconnects the GitHub account, and confirms it. */
+async function disconnect() {
+	fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+
+	const dialog = await screen.findByRole('alertdialog')
+
+	fireEvent.click(within(dialog).getByRole('button', { name: 'Disconnect' }))
+}
+
+describe('ConnectedAccounts', () => {
+	it('clears the message of a refused connect when the user disconnects the account', async () => {
+		vi.mocked(unlinkIdentity).mockResolvedValue(undefined)
+
+		renderCard()
+
+		expect(screen.getByText(connectMessage)).toBeInTheDocument()
+
+		await disconnect()
+
+		expect(await screen.findByText('Not connected')).toBeInTheDocument()
+
+		expect(screen.queryByText(connectMessage)).not.toBeInTheDocument()
+	})
+
+	it('shows the error of a refused disconnect in place of the message of the connect', async () => {
+		vi.mocked(unlinkIdentity).mockRejectedValue(new Error('This is your last way to sign in.'))
+
+		renderCard()
+
+		await disconnect()
+
+		expect(await screen.findByText('This is your last way to sign in.')).toBeInTheDocument()
+
+		await waitFor(() => expect(screen.queryByText(connectMessage)).not.toBeInTheDocument())
+	})
+
+	it('lets the user disconnect an account in an app that connects none', () => {
+		renderCard([])
+
+		expect(screen.getByRole('button', { name: 'Disconnect' })).toBeInTheDocument()
+
+		expect(screen.queryByText(/^Sign in with one of these/)).not.toBeInTheDocument()
+	})
+
+	it('comes back to the security tab after a connect', async () => {
+		vi.mocked(ensureSecondStep).mockResolvedValue(true)
+
+		vi.mocked(ensureRecentSignIn).mockResolvedValue(true)
+
+		const assign = vi.fn()
+
+		vi.stubGlobal('location', { assign })
+
+		renderCard(['github', 'google'])
+
+		fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+
+		await waitFor(() => expect(assign).toHaveBeenCalledOnce())
+
+		const start = new URL(assign.mock.calls[0]?.[0], 'http://localhost')
+
+		expect(start.searchParams.get('return_to')).toBe('/account?tab=security')
+	})
+
+	it.each([
+		['the second step', false, true],
+		['the recent sign-in', true, false],
+	])('stays on the page without %s', async (_, step, recent) => {
+		vi.mocked(ensureSecondStep).mockResolvedValue(step)
+
+		vi.mocked(ensureRecentSignIn).mockResolvedValue(recent)
+
+		const assign = vi.fn()
+
+		vi.stubGlobal('location', { assign })
+
+		renderCard(['github', 'google'])
+
+		fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+
+		// The handler runs to its end in microtasks.
+		await act(async () => {})
+
+		expect(assign).not.toHaveBeenCalled()
+	})
+})

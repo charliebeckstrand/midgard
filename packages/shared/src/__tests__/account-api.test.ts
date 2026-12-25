@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { startRegistration } from '@simplewebauthn/browser'
 import { describe, expect, it, vi } from 'vitest'
-import { addPasskey, setEmailCodes } from '../../app/(signed-in)/account/account-api'
+import { addPasskey, setEmailCodes } from '../account/account-api'
 
 vi.mock('@simplewebauthn/browser', () => ({ startRegistration: vi.fn() }))
 

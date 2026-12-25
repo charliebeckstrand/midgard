@@ -1,9 +1,9 @@
 'use client'
 
 import type { User } from 'auth'
-import { LogOut, MailCheck } from 'lucide-react'
+import { CircleUserRound, LogOut, MailCheck } from 'lucide-react'
 import { Icon } from 'ui/icon'
-import { MenuItem, MenuLabel, MenuSeparator } from 'ui/menu'
+import { MenuDescription, MenuItem, MenuLabel, MenuSeparator, MenuText } from 'ui/menu'
 import { useIntl } from 'ui/primitives/intl'
 import { signOut } from './account'
 import { menuMessages } from './menu-messages'
@@ -17,7 +17,7 @@ import { useSendVerification } from './use-send-verification'
  * result. While the request runs, and after the link is sent, the item is
  * disabled. Thus a second press sends no second request, which the gateway
  * refuses. Put it directly above
- * {@link SignOutMenuItem}.
+ * {@link AccountMenuItem}.
  */
 export function VerifyEmailMenuItem({ user }: { user: User }) {
 	const intl = useIntl()
@@ -35,6 +35,27 @@ export function VerifyEmailMenuItem({ user }: { user: User }) {
 
 			<MenuSeparator />
 		</>
+	)
+}
+
+/**
+ * The user menu item that opens the account page of the app, at `/account`. The
+ * email of the user shows below the label, so the menu tells which account is
+ * signed in. Put it directly above {@link SignOutMenuItem}.
+ */
+export function AccountMenuItem({ user }: { user: User }) {
+	const intl = useIntl()
+
+	return (
+		<MenuItem href="/account">
+			<Icon icon={<CircleUserRound />} />
+			<MenuText>
+				<MenuLabel>{intl.formatMessage(menuMessages.account)}</MenuLabel>
+				<MenuDescription>
+					<span className="truncate">{user.email}</span>
+				</MenuDescription>
+			</MenuText>
+		</MenuItem>
 	)
 }
 

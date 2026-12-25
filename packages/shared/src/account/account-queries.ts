@@ -1,12 +1,13 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { sendVerificationEmail } from 'shared/auth'
-import type { Seed } from 'shared/queries'
-import { seededQuery } from 'shared/queries'
+import { sendVerificationEmail } from '../auth'
+import type { Seed } from '../queries'
+import { seededQuery } from '../queries'
 import type { Factors, Identity, Passkey, Provider } from './account-api'
 import {
 	addPasskey,
+	confirmEmailChange,
 	confirmTotp,
 	deleteAccount,
 	downloadAccount,
@@ -16,9 +17,14 @@ import {
 	generateRecoveryCodes,
 	removePasskey,
 	removeTotp,
+	renamePasskey,
 	setEmailCodes,
+	setPassword,
+	signOutElsewhere,
+	startEmailChange,
 	startTotpSetup,
 	unlinkIdentity,
+	updateName,
 } from './account-api'
 
 // Each mutation sets `inlineError`, because the page shows its error in place.
@@ -90,6 +96,41 @@ export function useRemovePasskey() {
 			client.invalidateQueries({ queryKey: accountKeys.factors })
 		},
 	})
+}
+
+/** Names a passkey, and writes it into the cached list. */
+export function useRenamePasskey() {
+	const client = useQueryClient()
+
+	return useMutation({
+		meta: { inlineError: true },
+		mutationFn: renamePasskey,
+		onSuccess: (renamed) => {
+			client.setQueryData<Passkey[]>(accountKeys.passkeys, (passkeys) =>
+				passkeys?.map((passkey) => (passkey.id === renamed.id ? renamed : passkey)),
+			)
+		},
+	})
+}
+
+/** Changes the name of the signed-in user. */
+export function useUpdateName() {
+	return useMutation({ mutationFn: updateName, meta: { inlineError: true } })
+}
+
+/** Starts the change of the email of the signed-in user. */
+export function useStartEmailChange() {
+	return useMutation({ mutationFn: startEmailChange, meta: { inlineError: true } })
+}
+
+/** Changes the email with the code that the gateway sent. */
+export function useConfirmEmailChange() {
+	return useMutation({ mutationFn: confirmEmailChange, meta: { inlineError: true } })
+}
+
+/** Changes the password of the signed-in user, or sets the first one. */
+export function useSetPassword() {
+	return useMutation({ mutationFn: setPassword, meta: { inlineError: true } })
 }
 
 /** Emails the signed-in user a new link that verifies the email. */
@@ -171,6 +212,11 @@ export function useUnlinkIdentity() {
 			)
 		},
 	})
+}
+
+/** Ends every session of the signed-in user but this one. */
+export function useSignOutElsewhere() {
+	return useMutation({ mutationFn: signOutElsewhere, meta: { inlineError: true } })
 }
 
 /** Downloads the account of the signed-in user as a JSON file. */

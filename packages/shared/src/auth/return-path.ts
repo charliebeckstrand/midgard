@@ -49,3 +49,14 @@ export function returnPath(): string {
 
 	return `${url.pathname}${url.search}${url.hash}`
 }
+
+/**
+ * Opens the sign-in page with the notice that too many wrong tries ended the
+ * session (`QueryNotice`).
+ *
+ * @internal
+ * @remarks A full page load, so that no state of the session stays.
+ */
+export function expireSession(): void {
+	window.location.assign('/login?expired=true')
+}

@@ -1,4 +1,8 @@
 {
+	"shared.auth.account": {
+		"defaultMessage": "Account",
+		"description": "The user menu item that opens the account page."
+	},
 	"shared.auth.accountExists": {
 		"defaultMessage": "An account with that email already exists. Sign in with it, then connect this account from the account page.",
 		"description": "The error of a GitHub or Google sign-in whose email belongs to another account of the app."
@@ -127,6 +131,10 @@
 		"defaultMessage": "Don't have an account?",
 		"description": "The text before the link to the register page."
 	},
+	"shared.auth.noProof": {
+		"defaultMessage": "You have no password to confirm with. We can email you a link to set one. Then sign in with it.",
+		"description": "The text of the check that it is still the reader, for a reader with no password and no passkey."
+	},
 	"shared.auth.oauthFailed": {
 		"defaultMessage": "That sign-in did not complete. Try again.",
 		"description": "The error of a GitHub or Google sign-in that did not complete."
@@ -146,6 +154,10 @@
 	"shared.auth.password": {
 		"defaultMessage": "Password",
 		"description": "The label of the password field of an auth form."
+	},
+	"shared.auth.passwordRejected": {
+		"defaultMessage": "That password was not accepted. Try again.",
+		"description": "The error of the check that it is still the reader, when the gateway gives no reason."
 	},
 	"shared.auth.passwordSet": {
 		"defaultMessage": "Your password is set. Sign in.",

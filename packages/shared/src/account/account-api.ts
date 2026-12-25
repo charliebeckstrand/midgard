@@ -1,8 +1,8 @@
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser'
 import { startRegistration } from '@simplewebauthn/browser'
 import type { Schema, SignInProvider } from 'auth'
-import { bifrost, unwrap } from 'shared/auth'
 import { downloadBlob } from 'ui/core'
+import { bifrost, unwrap } from '../auth'
 
 /**
  * The requests that the account page sends from the client. Each goes to a
@@ -24,7 +24,7 @@ export async function fetchPasskeys(signal?: AbortSignal): Promise<Passkey[]> {
  *
  * The gateway gives the options of the ceremony, the browser makes the passkey,
  * and the gateway checks the result. The gateway accepts a change only within
- * ten minutes of the sign-in.
+ * ten minutes of the sign-in, or of a confirmation that it is still the user.
  *
  * The errors of the ceremony are technical. The function throws one message for
  * the reader in their place, as the passkey sign-in does.
@@ -45,6 +45,34 @@ export async function addPasskey(): Promise<Passkey> {
 /** Removes one passkey of the signed-in user. */
 export async function removePasskey(id: string): Promise<void> {
 	await unwrap(bifrost.DELETE('/auth/passkeys/{id}', { params: { path: { id } } }))
+}
+
+/** Names one passkey of the signed-in user, and returns the passkey. */
+export async function renamePasskey({ id, name }: { id: string; name: string }): Promise<Passkey> {
+	return unwrap(bifrost.PATCH('/auth/passkeys/{id}', { params: { path: { id } }, body: { name } }))
+}
+
+/** Changes the name of the signed-in user. `null` removes it. */
+export async function updateName(name: string | null): Promise<void> {
+	await unwrap(bifrost.PATCH('/auth/account', { body: { name } }))
+}
+
+/**
+ * Starts the change of the email of the signed-in user. The gateway sends a code
+ * to the new email.
+ */
+export async function startEmailChange(email: string): Promise<void> {
+	await unwrap(bifrost.POST('/auth/account/email', { body: { email } }))
+}
+
+/** Changes the email with the code of {@link startEmailChange}. */
+export async function confirmEmailChange(code: string): Promise<void> {
+	await unwrap(bifrost.POST('/auth/account/email/confirm', { body: { code } }))
+}
+
+/** Changes the password of the signed-in user, or sets the first one. */
+export async function setPassword(change: Schema<'PasswordChange'>): Promise<void> {
+	await unwrap(bifrost.PUT('/auth/account/password', { body: change }))
 }
 
 /** The second factors of the signed-in user, as the gateway reports them. */
@@ -116,6 +144,11 @@ export async function unlinkIdentity(provider: Provider): Promise<void> {
 	)
 }
 
+/** Ends every session of the signed-in user but this one. */
+export async function signOutElsewhere(): Promise<void> {
+	await unwrap(bifrost.DELETE('/auth/sessions'))
+}
+
 /** Everything that the gateway keeps about the signed-in user. */
 export type AccountExport = Schema<'AccountExport'>
 
@@ -137,8 +170,8 @@ export async function downloadAccount(): Promise<void> {
  * `/login`.
  *
  * @remarks
- * The gateway accepts it only soon after the sign-in, and after the second
- * step. It refuses an admin with a `403`. Then the function loads `/login` as a
+ * The gateway accepts it only soon after the sign-in or a confirmation, and after
+ * the second step. It refuses an admin with a `403`. Then the function loads `/login` as a
  * full page, as a sign-out does, so that no data of the user stays in a query
  * cache.
  */

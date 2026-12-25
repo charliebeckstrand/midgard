@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { Activity } from '../../app/components/activity-table'
-import { ActivityTable } from '../../app/components/activity-table'
+import type { Activity } from '../account/activity-table'
+import { ActivityTable } from '../account/activity-table'
 
 /** Makes `count` events, newest first. The first event has the highest address. */
 function makeActivity(count: number): Activity[] {
@@ -46,14 +47,43 @@ describe('ActivityTable', () => {
 		expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
 	})
 
-	it('names the creation of new recovery codes', () => {
+	it.each([
+		['recovery_codes_created', 'Created new recovery codes'],
+		['email_changed', 'Changed the email'],
+		['email_restored', 'Undid a change of the email'],
+		['password_added', 'Set a password'],
+		['password_changed', 'Changed the password'],
+	])('names the action %s', (action, label) => {
+		const [event] = makeActivity(1)
+
+		render(<ActivityTable activity={[{ ...event, action } as Activity]} />)
+
+		expect(screen.getByRole('cell', { name: label })).toBeInTheDocument()
+	})
+
+	it.each([
+		['user-1', 'Removed the other ways to sign in'],
+		[null, 'Second factors removed by the operator'],
+	])('names who removed the second factors, for the actor %s', (actor_id, label) => {
 		const [event] = makeActivity(1)
 
 		render(
-			<ActivityTable activity={[{ ...event, action: 'recovery_codes_created' } as Activity]} />,
+			<ActivityTable
+				activity={[{ ...event, action: 'second_factors_reset', actor_id } as Activity]}
+			/>,
 		)
 
-		expect(screen.getByRole('cell', { name: 'Created new recovery codes' })).toBeInTheDocument()
+		expect(screen.getByRole('cell', { name: label })).toBeInTheDocument()
+	})
+
+	it('shows the time in the format of the page, with no format from the app', () => {
+		const [event] = makeActivity(1)
+
+		const time = new Date(2026, 9, 6, 12, 40).toISOString()
+
+		render(<ActivityTable activity={[{ ...event, created_at: time } as Activity]} />)
+
+		expect(screen.getByRole('cell', { name: /^Oct 6, 2026, 12:40\sPM$/ })).toBeInTheDocument()
 	})
 
 	it.each(['Activity', 'IP address', 'Time'])('sorts by the %s column', (name) => {

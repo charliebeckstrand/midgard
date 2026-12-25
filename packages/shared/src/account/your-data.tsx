@@ -1,14 +1,14 @@
 'use client'
 
-import { latestError } from 'shared/providers'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { useConfirm } from 'ui/confirm'
 import { Divider } from 'ui/structure/divider'
 import { Stack } from 'ui/structure/stack'
-import { SectionCard } from '@/components/section-card'
+import { latestError } from '../providers'
 import { useDeleteAccount, useDownloadAccount } from './account-queries'
 import { Section } from './section'
+import { SectionCard } from './section-card'
 
 type YourDataProps = {
 	/** An admin cannot delete the account until the admin role is removed. */

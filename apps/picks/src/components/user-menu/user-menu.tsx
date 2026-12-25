@@ -2,18 +2,18 @@
 
 import type { User } from 'auth'
 import { CircleUserRound } from 'lucide-react'
-import { SignOutMenuItem, VerifyEmailMenuItem } from 'shared/auth'
+import { AccountMenuItem, SignOutMenuItem, VerifyEmailMenuItem } from 'shared/auth'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import { Menu, MenuContent, MenuTrigger } from 'ui/menu'
 
 /**
- * The menu of the signed-in user: sign out, and send a verification link when
- * the email is not verified. The heading is the name of the user, with the
- * email below it. A user with no name gets the email as the heading.
+ * The menu of the signed-in user: the account page, sign out, and send a
+ * verification link when the email is not verified. The account item
+ * shows the email of the user.
  *
- * @remarks The items are `VerifyEmailMenuItem` and `SignOutMenuItem` from
- * `shared/auth`.
+ * @remarks The items are `VerifyEmailMenuItem`, `AccountMenuItem`, and
+ * `SignOutMenuItem` from `shared/auth`.
  */
 export function UserMenu({ user }: { user: User }) {
 	return (
@@ -24,8 +24,10 @@ export function UserMenu({ user }: { user: User }) {
 				</Button>
 			</MenuTrigger>
 
-			<MenuContent title={user.name ?? user.email} description={user.name ? user.email : undefined}>
+			<MenuContent>
 				<VerifyEmailMenuItem user={user} />
+
+				<AccountMenuItem user={user} />
 
 				<SignOutMenuItem />
 			</MenuContent>

@@ -1,18 +1,19 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { Activity } from 'react'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it, vi } from 'vitest'
-import type { Factors } from '../../app/(signed-in)/account/account-api'
+import type { Factors } from '../account/account-api'
 import {
 	confirmTotp,
 	generateRecoveryCodes,
 	setEmailCodes,
 	startTotpSetup,
-} from '../../app/(signed-in)/account/account-api'
-import { TwoStep } from '../../app/(signed-in)/account/two-step'
+} from '../account/account-api'
+import { TwoStep } from '../account/two-step'
 
-vi.mock('../../app/(signed-in)/account/account-api', () => ({
+vi.mock('../account/account-api', () => ({
 	confirmTotp: vi.fn(async () => undefined),
 	generateRecoveryCodes: vi.fn(),
 	removeTotp: vi.fn(),

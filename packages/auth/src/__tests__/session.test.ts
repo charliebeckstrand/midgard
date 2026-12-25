@@ -170,6 +170,14 @@ describe('requireSession', () => {
 
 		expect(await readRedirect(requireSession())).toBe('/login')
 	})
+
+	it('names the page to open after the sign-in', async () => {
+		stubGateway(401)
+
+		expect(await readRedirect(requireSession('/account?tab=security'))).toBe(
+			'/login?next=%2Faccount%3Ftab%3Dsecurity',
+		)
+	})
 })
 
 describe('requireAdmin', () => {
