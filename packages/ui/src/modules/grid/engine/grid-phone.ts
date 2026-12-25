@@ -53,8 +53,9 @@ export function phonePlace<T>(col: GridColumn<T>, phone: readonly string[]): Gri
 /**
  * The classes of the cell of `col` in the phone layout, or `undefined` for a
  * grid with none. They go last in the class list of the cell. The recipe
- * (`k.phone.cell`) writes each class that a column can also set so that the
- * `className` of the column wins.
+ * (`k.phone.cell`) writes the type, the widths, and the display so that the
+ * `className` of the column wins. The other classes set the place of the cell
+ * in the row, and they win over the column.
  *
  * @internal
  */
