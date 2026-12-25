@@ -103,6 +103,22 @@ describe('FormFilters stack alignment (real browser)', () => {
 
 		expect(search?.width).toBeGreaterThan(400)
 	})
+
+	it('fits the placeholders of a skeleton with no layout in the row', () => {
+		const { container } = renderUI(
+			<div className="w-80">
+				<FormFiltersSkeleton />
+			</div>,
+		)
+
+		const placeholders = [...container.querySelectorAll('[data-slot="placeholder"]')]
+
+		expect(placeholders).toHaveLength(3)
+
+		for (const placeholder of placeholders) {
+			expect(placeholder.getBoundingClientRect().width).toBeLessThan(320 / 3)
+		}
+	})
 })
 
 /**
@@ -192,5 +208,10 @@ describe('FormFilters rail alignment (real browser)', () => {
 		for (const placeholder of placeholders) {
 			expect(placeholder.getBoundingClientRect().width).toBeNear(208, PIXEL)
 		}
+
+		// The bar clips the fields that do not fit, so its parent does not overflow.
+		const parent = container.querySelector('.w-80')
+
+		expect(parent?.scrollWidth).toBe(parent?.clientWidth)
 	})
 })
