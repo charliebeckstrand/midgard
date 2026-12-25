@@ -47,6 +47,12 @@ export const fields: QueryField[] = [
 		type: 'select',
 		options: products.map((value) => ({ value, label: value })),
 	},
+	{
+		name: 'month',
+		label: 'Month',
+		type: 'select',
+		options: months.map((month) => ({ value: month, label: month })),
+	},
 	{ name: 'revenue', label: 'Revenue', type: 'number' },
 ]
 

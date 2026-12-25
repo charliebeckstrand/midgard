@@ -26,6 +26,7 @@ type ChartValues = {
 	moreEntries: Record<never, never>
 	series: Record<never, never>
 	references: Record<never, never>
+	range: { first: string; last: string; count: number }
 }
 
 /**
@@ -105,6 +106,13 @@ export const chartMessages: MessageSet<ChartValues> = defineMessages<ChartValues
 		defaultMessage: 'Page {page, number} of {count, number}',
 		description:
 			'The text for a screen reader between the page buttons of a legend, such as "Page 2 of 3". The screen shows "2 / 3".',
+	},
+	range: {
+		id: 'ui.chart.range',
+		defaultMessage:
+			'{count, plural, one {{first}, # selected} other {{first} to {last}, # selected}}',
+		description:
+			'The text that a screen reader speaks for the range of categories that the keyboard draws on a chart, such as "March to June, 4 selected". The count is the number of the categories.',
 	},
 	showMore: {
 		id: 'ui.chart.showMore',

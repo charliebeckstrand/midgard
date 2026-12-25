@@ -185,6 +185,15 @@ export const k = {
 	 * The attribute gives the layer the pointer cursor.
 	 */
 	hit: ['data-hit:cursor-pointer'],
+	/** The range select: the band behind the marks (`band`), whose fill the chart gives, and the touch rule of a plot that a finger drags sideways (`drag`). */
+	range: {
+		band: [
+			...mode('opacity-10', 'dark:opacity-20'),
+			'pointer-events-none',
+			'forced-colors:fill-none forced-colors:stroke-[Highlight] forced-colors:opacity-100',
+		],
+		drag: hannou.drag.horizontal,
+	},
 	/**
 	 * The keyboard focus rings. The plot region takes an inset ring over its
 	 * drawing when arrow-key navigation is enabled. A box that clips, such as the

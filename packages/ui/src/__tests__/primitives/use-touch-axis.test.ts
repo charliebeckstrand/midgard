@@ -10,7 +10,9 @@ import { makePointerEvent, touchMoveCanceled } from '../helpers'
  * reads `touch-action` in a real browser, is in `browser/coarse/color-slider-swipe.test.tsx`.
  */
 describe('useTouchAxis', () => {
-	function setup(options: { disabled?: boolean; refuse?: boolean; coalesce?: boolean } = {}) {
+	function setup(
+		options: { disabled?: boolean; refuse?: boolean; coalesce?: boolean; clicks?: boolean } = {},
+	) {
 		const node = document.createElement('div')
 
 		vi.spyOn(node, 'setPointerCapture')
@@ -30,6 +32,7 @@ describe('useTouchAxis', () => {
 					disabled,
 					cursor: 'pointer',
 					coalesce: options.coalesce,
+					clicks: options.clicks,
 					onStart,
 					onMove,
 					onCancel,
@@ -68,6 +71,37 @@ describe('useTouchAxis', () => {
 		api().onPointerMove(event({ pointerType: 'mouse', clientX: 12, clientY: 5 }))
 
 		expect(onMove).toHaveBeenCalledWith({ x: 12, y: 5 })
+	})
+
+	it('waits for the slop of a mouse press on a surface that clicks, in each direction', () => {
+		const { api, event, onStart, onMove } = setup({ clicks: true })
+
+		const down = event({ pointerType: 'mouse', clientX: 10, clientY: 5 })
+
+		api().onPointerDown(down)
+
+		// The default focuses the surface, so a click still does.
+		expect(down.preventDefault).not.toHaveBeenCalled()
+
+		api().onPointerMove(event({ pointerType: 'mouse', clientX: 12, clientY: 5 }))
+
+		expect(onStart).not.toHaveBeenCalled()
+
+		api().onPointerMove(event({ pointerType: 'mouse', clientX: 10, clientY: 60 }))
+
+		expect(onStart).toHaveBeenCalledExactlyOnceWith({ x: 10, y: 5 }, 'drag')
+
+		expect(onMove).toHaveBeenCalledExactlyOnceWith({ x: 10, y: 60 })
+	})
+
+	it('reports a mouse press that does not move as a tap on a surface that clicks', () => {
+		const { api, event, onStart } = setup({ clicks: true })
+
+		api().onPointerDown(event({ pointerType: 'mouse', clientX: 10, clientY: 5 }))
+
+		api().onPointerUp(event({ pointerType: 'mouse', clientX: 10, clientY: 5 }))
+
+		expect(onStart).toHaveBeenCalledExactlyOnceWith({ x: 10, y: 5 }, 'tap')
 	})
 
 	it('starts the drag of a finger where it landed, past the slop, and follows the same move', () => {

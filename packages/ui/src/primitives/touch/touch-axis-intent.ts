@@ -85,11 +85,14 @@ export type AxisGate = {
  * moves more along the other axis is a pan. A pen does not pan the page in
  * each browser, so its wait goes on, and a browser that pans the page cancels
  * the pointer. A mouse does not scroll the page by a drag, so a mouse press is
- * a drag at once. The drag of a finger or a pen holds the page still until its
- * pointer ends, on a surface that takes {@link holdTouchScroll}.
+ * a drag at once. On a surface that also takes a click (`clicks`), a mouse press
+ * is a drag past the slop, in any direction. The drag of a finger or a pen
+ * holds the page still until its pointer ends, on a surface that takes
+ * {@link holdTouchScroll}.
  *
  * @param press - The `pointerdown` of the press.
  * @param orientation - The axis of the drag.
+ * @param clicks - Whether the surface also takes the click of a mouse.
  * @returns The gate of the press.
  * @internal
  */
@@ -102,13 +105,14 @@ export function createAxisGate(
 		target?: EventTarget | null
 	},
 	orientation: Orientation,
+	clicks = false,
 ): AxisGate {
 	const origin = { x: press.clientX, y: press.clientY }
 
 	const pointer =
 		press.pointerType === 'touch' || press.pointerType === 'pen' ? press.pointerType : 'mouse'
 
-	let verdict: AxisIntent = pointer === 'mouse' ? 'drag' : 'press'
+	let verdict: AxisIntent = pointer === 'mouse' && !clicks ? 'drag' : 'press'
 
 	return {
 		origin,
@@ -116,6 +120,13 @@ export function createAxisGate(
 			if (verdict !== 'press') return verdict
 
 			const intent = axisIntent(origin, to, orientation)
+
+			// A mouse does not scroll the page by a drag, so each direction drags.
+			if (pointer === 'mouse') {
+				if (intent !== 'press') verdict = 'drag'
+
+				return verdict
+			}
 
 			// Only the pan of a finger is the scroll of the page for sure. A pen
 			// that moves along the other axis can still drag.
@@ -125,7 +136,7 @@ export function createAxisGate(
 
 			// A drag of a finger or a pen holds the page still until its pointer
 			// ends. With no surface that holds the page, there is nothing to hold.
-			if (verdict === 'drag' && pointer !== 'mouse' && press.target && holders > 0) {
+			if (verdict === 'drag' && press.target && holders > 0) {
 				dragTargets.set(press.pointerId, press.target)
 			}
 
@@ -157,7 +168,7 @@ export function createAxisGate(
  * @returns The cleanup that removes the listeners.
  * @internal
  */
-export function holdTouchScroll(element: HTMLElement | null) {
+export function holdTouchScroll<E extends GlobalEventHandlers>(element: E | null) {
 	if (!element) return
 
 	// The release of a pointer can come to another element than the surface,

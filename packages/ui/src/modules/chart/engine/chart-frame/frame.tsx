@@ -27,6 +27,7 @@ import { ChartContextMenu } from '../chart-context-menu'
 import { ChartHeader } from '../chart-header'
 import { createChartHoverStore } from '../chart-hover-store'
 import { ChartMenuButton } from '../chart-menu-button'
+import { chartMessages } from '../chart-messages'
 import type { ChartOrientation } from '../chart-orientation'
 import type { ChartSnap } from '../chart-snap'
 import { ChartTable } from '../chart-table'
@@ -38,6 +39,8 @@ import type {
 	ChartHoverState,
 	ChartMarkRef,
 	ChartMenuMark,
+	ChartRangeActions,
+	ChartRangeSpan,
 	ChartSelectionKey,
 	ChartTarget,
 } from '../context'
@@ -49,6 +52,7 @@ import {
 	ChartMarkEmphasisContext,
 	ChartMarkEmphasisStoreContext,
 	ChartPlotReserveContext,
+	ChartRangeContext,
 	ChartSeriesEmphasisContext,
 	ChartTierContext,
 	chartMarkEmphasis,
@@ -58,10 +62,12 @@ import {
 import type { ChartReadoutNote, ChartReadoutSource } from '../types'
 import { ChartEntryContext, useChartEntry } from '../use-chart-entry'
 import type { ChartFrameBox } from '../use-chart-frame-sizing'
-import type { ChartCursorPoint, ChartFocusTargets } from '../use-chart-keyboard'
+import type { ChartCursorPoint, ChartFocusTargets, ChartKeyboardRange } from '../use-chart-keyboard'
 import { useChartKeyboard } from '../use-chart-keyboard'
 import { useChartMenuReadsMark } from '../use-chart-menu'
 import type { ChartMarkAt } from '../use-chart-pointer'
+import type { ChartRangeSource } from '../use-chart-range'
+import { useChartRange } from '../use-chart-range'
 
 /** The stable no-op the keyboard takes when its stops name no single series. @internal */
 function ignoreActiveSeries(_series: number | null): void {}
@@ -292,16 +298,17 @@ export function plotName(label: PlotName): PlotName {
 
 /**
  * Whether something answers the keyboard cursor: the tooltip, a click that Enter
- * and Space fire, or a context menu that reads the mark under it. A
+ * and Space fire, a range that Shift extends, or a context menu that reads the mark under it. A
  * sparkline reads no mark, so its cursor has none.
  */
 function keyboardAnswers(
 	tooltip: boolean,
-	clickable: boolean,
+	onActivate: ChartFrameProps['onActivate'],
+	range: ChartRangeSource | undefined,
 	menuReadsMark: boolean,
 	spark: boolean,
 ): boolean {
-	return !spark && (tooltip || clickable || menuReadsMark)
+	return !spark && (tooltip || onActivate !== undefined || range !== undefined || menuReadsMark)
 }
 
 /**
@@ -660,6 +667,8 @@ export type ChartFrameProps = AccessibleName & {
 	 * the browser.
 	 */
 	onActivate?: (index: number, press: ChartPress, stop: number) => void
+	/** What a range select reads. Absent, a drag and Shift with an arrow draw no range. */
+	range?: ChartRangeSource
 	/**
 	 * The keys of the held selection, or `null`: hover indices, or the keys
 	 * that {@link selectionKey} gives. Marks that read the mark emphasis keep full
@@ -756,6 +765,61 @@ function pointText(
 			: readout && describeReadout(readout(), index, series, order)
 
 		return text && selectedText(intl, text, isSelected(index, series, stop))
+	}
+}
+
+/** The indexes that read lit: those of a range that runs, else the held selection. @internal */
+function litIndexes(
+	span: ChartRangeSpan | null,
+	selected: ReadonlySet<number> | null,
+): ReadonlySet<number> | null {
+	if (span === null) return selected
+
+	return new Set(
+		Array.from({ length: span.last - span.first + 1 }, (_, offset) => span.first + offset),
+	)
+}
+
+/**
+ * The range that the keyboard draws. Each step speaks the range, and the key
+ * that ends it arms the pick speech first ({@link useChartPickSpeech}). It is
+ * `undefined` where the chart takes no range.
+ *
+ * @internal
+ */
+function keyboardRange(
+	range: ChartRangeActions,
+	source: ChartRangeSource | undefined,
+	intl: IntlShape,
+	arm: () => void,
+): ChartKeyboardRange | undefined {
+	if (source === undefined) return undefined
+
+	return {
+		running: range.running,
+		drop: range.drop,
+		step: (from, to) => {
+			if (!range.running()) range.start(from)
+
+			const span = range.extend(to)
+
+			if (span === null) return
+
+			const { first, last } = span
+
+			announce(
+				intl.formatMessage(chartMessages.range, {
+					first: source.labels[first] ?? '',
+					last: source.labels[last] ?? '',
+					count: last - first + 1,
+				}),
+			)
+		},
+		end: (press) => {
+			arm()
+
+			range.end(press)
+		},
 	}
 }
 
@@ -878,6 +942,7 @@ export function ChartFrame({
 	menuPoints,
 	keyboardEmphasis = false,
 	onActivate,
+	range: rangeSource,
 	selected = null,
 	selectionKey,
 	orientation,
@@ -946,6 +1011,8 @@ export function ChartFrame({
 		setMenuTarget(menuMark(index, mark, menuPoints)),
 	)
 
+	const { span, actions: range } = useChartRange(rangeSource)
+
 	// The setters keep their identity, so the value does too.
 	const actions = useMemo<ChartActions>(
 		() => ({
@@ -957,8 +1024,9 @@ export function ChartFrame({
 				keyHeld.current = false
 			},
 			keyHolds: () => keyHeld.current,
+			range,
 		}),
-		[point, setSeriesFocus, targetMenu],
+		[point, setSeriesFocus, targetMenu, range],
 	)
 
 	// The frame owns the spark posture end to end: it stands the tooltip and
@@ -974,7 +1042,7 @@ export function ChartFrame({
 	// (and the keyboard cursor whose only output is that tooltip) stand down. The
 	// accessible name and the data table still carry its values. Every wider tier
 	// keeps the caller's `tooltip`.
-	const tooltipShown = tooltip && !spark
+	const tooltipShown = tooltip && !spark && span === null
 
 	const menuReadsMark = useChartMenuReadsMark(contextMenu)
 
@@ -1014,7 +1082,7 @@ export function ChartFrame({
 	} = useChartKeyboard(
 		focus,
 		orientation ?? 'vertical',
-		readout !== null && keyboardAnswers(tooltip, onActivate !== undefined, menuReadsMark, spark),
+		readout !== null && keyboardAnswers(tooltip, onActivate, rangeSource, menuReadsMark, spark),
 		hoverStore,
 		keyboardEmphasis ? setSeriesFocus : ignoreActiveSeries,
 		announceRead,
@@ -1027,6 +1095,7 @@ export function ChartFrame({
 
 			if (onStop) point(null)
 		},
+		keyboardRange(range, rangeSource, intl, () => armPick()),
 	)
 
 	const armPick = useChartPickSpeech(cursorPoint, isSelected, describeRead)
@@ -1068,9 +1137,12 @@ export function ChartFrame({
 		[pointed, ruleNotes],
 	)
 
+	// A range that runs lights its own data, in place of the held selection.
+	const lit = useMemo(() => litIndexes(span, selected), [span, selected])
+
 	const markEmphasis = useMemo(
-		() => chartMarkEmphasis(pointedMarks, markSeries, selected, selectionKey?.mark),
-		[pointedMarks, markSeries, selected, selectionKey],
+		() => chartMarkEmphasis(pointedMarks, markSeries, lit, selectionKey?.mark),
+		[pointedMarks, markSeries, lit, selectionKey],
 	)
 
 	// The same emphasis as a store, for the readers of one mark. It publishes after
@@ -1237,38 +1309,40 @@ export function ChartFrame({
 
 			<ChartEntryContext value={entry}>
 				<ChartTierContext value={tier ?? 'standard'}>
-					<ChartLegendWidthContext value={chrome.legendWidth}>
-						<ChartEmphasisContext value={emphasis}>
-							<ChartMarkEmphasisContext value={markEmphasis}>
-								<ChartMarkEmphasisStoreContext value={markStore}>
-									<ChartActionsContext value={actions}>
-										<ChartSeriesEmphasisContext value={seriesEmphasis}>
-											<ChartHoverContext value={hoverStore}>
-												<ChartPlotReserveContext value={reserve}>
-													<ChartFigure
-														plot={plotRegion}
-														header={chrome.header}
-														labelledBy={chrome.labelledBy}
-														legend={chrome.legend}
-														legendPlacement={legendPlacement}
-														beside={legendBeside}
-														rail={rail}
-														aside={aside}
-														containerFill={containerFill}
-														capped={capped}
-														aspect={aspect}
-														height={height}
-													/>
-												</ChartPlotReserveContext>
+					<ChartRangeContext value={span}>
+						<ChartLegendWidthContext value={chrome.legendWidth}>
+							<ChartEmphasisContext value={emphasis}>
+								<ChartMarkEmphasisContext value={markEmphasis}>
+									<ChartMarkEmphasisStoreContext value={markStore}>
+										<ChartActionsContext value={actions}>
+											<ChartSeriesEmphasisContext value={seriesEmphasis}>
+												<ChartHoverContext value={hoverStore}>
+													<ChartPlotReserveContext value={reserve}>
+														<ChartFigure
+															plot={plotRegion}
+															header={chrome.header}
+															labelledBy={chrome.labelledBy}
+															legend={chrome.legend}
+															legendPlacement={legendPlacement}
+															beside={legendBeside}
+															rail={rail}
+															aside={aside}
+															containerFill={containerFill}
+															capped={capped}
+															aspect={aspect}
+															height={height}
+														/>
+													</ChartPlotReserveContext>
 
-												{chrome.footer}
-											</ChartHoverContext>
-										</ChartSeriesEmphasisContext>
-									</ChartActionsContext>
-								</ChartMarkEmphasisStoreContext>
-							</ChartMarkEmphasisContext>
-						</ChartEmphasisContext>
-					</ChartLegendWidthContext>
+													{chrome.footer}
+												</ChartHoverContext>
+											</ChartSeriesEmphasisContext>
+										</ChartActionsContext>
+									</ChartMarkEmphasisStoreContext>
+								</ChartMarkEmphasisContext>
+							</ChartEmphasisContext>
+						</ChartLegendWidthContext>
+					</ChartRangeContext>
 				</ChartTierContext>
 			</ChartEntryContext>
 
