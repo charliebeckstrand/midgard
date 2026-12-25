@@ -1504,6 +1504,20 @@ describe('Grid select filter checklist', () => {
 		expect(onValueChange).toHaveBeenLastCalledWith([])
 	})
 
+	it('applies no filter for a sheet with no value checked', () => {
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<Grid columns={[name, role]} rows={rows} getKey={getKey} columnFilters={{ onValueChange }} />,
+		)
+
+		open('Role')
+
+		apply()
+
+		expect(onValueChange.mock.calls.flat(2)).toEqual([])
+	})
+
 	it('checks the values that an applied query of another shape keeps', () => {
 		renderUI(
 			<Grid
