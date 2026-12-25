@@ -158,23 +158,18 @@ describe('chart range select with a pointer', () => {
 		expect(onClick).not.toHaveBeenCalled()
 	})
 
-	it('shows the band and the label only while the range runs, and closes the tooltip', async () => {
+	it('shows the band only while the range runs, and closes the tooltip', () => {
 		const { container, hit, at, drag, lift } = setup()
 
 		fireEvent.pointerMove(hit, at(1))
 
 		drag(1, [3])
 
-		// A move waits for the next frame.
-		await waitFor(() =>
-			expect(getSlot(container, 'chart-range-label')).toHaveTextContent('Feb to Apr, 3 selected'),
-		)
+		expect(getSlot(container, 'chart-range')).toBeInTheDocument()
 
 		expect(document.querySelector('[data-slot="chart-tooltip-row"]')).not.toBeInTheDocument()
 
 		lift(3)
-
-		expect(bySlot(container, 'chart-range-label')).not.toBeInTheDocument()
 
 		expect(bySlot(container, 'chart-range')).not.toBeInTheDocument()
 	})
@@ -348,21 +343,6 @@ describe('chart range select with a pointer', () => {
 		)
 
 		expect(getSlot(container, 'chart-range')).toHaveAttribute('x', hit.getAttribute('x'))
-	})
-
-	it('shifts the label with its place, so it stays inside the frame', async () => {
-		const { container, drag } = setup()
-
-		drag(3, [4])
-
-		await waitFor(() =>
-			expect(getSlot(container, 'chart-range-label')).toHaveTextContent('Apr to May'),
-		)
-
-		const { left, translate } = getSlot(container, 'chart-range-label').style
-
-		// The label shifts by the share of the frame (400px) that its center passed.
-		expect(Number.parseFloat(translate)).toBeCloseTo((-100 * Number.parseFloat(left)) / 400)
 	})
 
 	it('works with no tooltip and no click callback', () => {
@@ -663,7 +643,5 @@ describe('held range', () => {
 		fireEvent.keyDown(plot, { key: 'Enter' })
 
 		expect(getSlot(container, 'chart-range')).toHaveAttribute('width', drawn)
-
-		expect(bySlot(container, 'chart-range-label')).not.toBeInTheDocument()
 	})
 })

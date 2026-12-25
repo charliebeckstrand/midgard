@@ -125,7 +125,7 @@
 	},
 	"ui.chart.range": {
 		"defaultMessage": "{count, plural, one {{first}, # selected} other {{first} to {last}, # selected}}",
-		"description": "The range of categories that the reader draws on a chart, such as \"March to June, 4 selected\". The count is the number of the categories."
+		"description": "The text that a screen reader speaks for the range of categories that the keyboard draws on a chart, such as \"March to June, 4 selected\". The count is the number of the categories."
 	},
 	"ui.chart.references": {
 		"defaultMessage": "References",

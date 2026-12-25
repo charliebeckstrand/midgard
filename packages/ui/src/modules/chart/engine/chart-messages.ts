@@ -112,7 +112,7 @@ export const chartMessages: MessageSet<ChartValues> = defineMessages<ChartValues
 		defaultMessage:
 			'{count, plural, one {{first}, # selected} other {{first} to {last}, # selected}}',
 		description:
-			'The range of categories that the reader draws on a chart, such as "March to June, 4 selected". The count is the number of the categories.',
+			'The text that a screen reader speaks for the range of categories that the keyboard draws on a chart, such as "March to June, 4 selected". The count is the number of the categories.',
 	},
 	showMore: {
 		id: 'ui.chart.showMore',

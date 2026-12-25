@@ -29,7 +29,6 @@ import { createChartHoverStore } from '../chart-hover-store'
 import { ChartMenuButton } from '../chart-menu-button'
 import { chartMessages } from '../chart-messages'
 import type { ChartOrientation } from '../chart-orientation'
-import { rangeValues } from '../chart-range-band'
 import type { ChartSnap } from '../chart-snap'
 import { ChartTable } from '../chart-table'
 import type { ChartTier } from '../chart-tier'
@@ -804,7 +803,17 @@ function keyboardRange(
 
 			const span = range.extend(to)
 
-			if (span) announce(intl.formatMessage(chartMessages.range, rangeValues(span, source.labels)))
+			if (span === null) return
+
+			const { first, last } = span
+
+			announce(
+				intl.formatMessage(chartMessages.range, {
+					first: source.labels[first] ?? '',
+					last: source.labels[last] ?? '',
+					count: last - first + 1,
+				}),
+			)
 		},
 		end: (press) => {
 			arm()

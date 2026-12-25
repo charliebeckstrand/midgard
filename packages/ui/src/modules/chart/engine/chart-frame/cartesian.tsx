@@ -29,8 +29,7 @@ import {
 	ServerPrepaint,
 	cappedSteps,
 } from '../chart-prepaint/prepaint'
-import type { RangePlot } from '../chart-range-band'
-import { ChartRangeBand, ChartRangeLabel } from '../chart-range-band'
+import { ChartRangeBand } from '../chart-range-band'
 import { referenceText } from '../chart-reference'
 import { ChartReferenceLines, ChartReferenceList, pointerRules } from '../chart-reference-lines'
 import { snapTargets, snappedSeriesAt } from '../chart-snap'
@@ -355,19 +354,6 @@ function cartesianLegend(chart: CartesianChart): { legend: ReactNode; footer: Re
 	}
 }
 
-/** The HTML layer over the drawing: the callouts, and the label of a range that runs. @internal */
-function cartesianLayer(chart: CartesianChart, plot: RangePlot, callouts: ReactNode): ReactNode {
-	if (!chart.range) return callouts
-
-	return (
-		<>
-			{callouts}
-
-			<ChartRangeLabel {...plot} width={chart.frame.width} categories={chart.range.labels} />
-		</>
-	)
-}
-
 /**
  * The text of the plot of a cartesian chart in a drawing of the prepaint
  * ({@link plotText}): the drawing at a size, with what the chart reads apart
@@ -535,8 +521,6 @@ export function ChartCartesianFrame({
 		snap,
 	})
 
-	const rangePlot = { plot: chart.plot, band: chart.band, count, orientation }
-
 	const marksLayer = (
 		<ChartMarksLayer animate={animate} dataKey={chart.dataKey}>
 			{marks}
@@ -569,9 +553,7 @@ export function ChartCartesianFrame({
 			textHostRef={chart.textHostRef}
 			frame={chart.frame}
 			// The callouts draw over the whole drawing, so no rule or label cuts a badge.
-			layer={cartesianLayer(
-				chart,
-				rangePlot,
+			layer={
 				callouts.length > 0 && (
 					<ChartCallouts
 						callouts={callouts}
@@ -580,8 +562,8 @@ export function ChartCartesianFrame({
 						animate={animate}
 						dataKey={chart.dataKey}
 					/>
-				),
-			)}
+				)
+			}
 			{...cartesianLegend(chart)}
 			legendPlacement={resolvedLegend.placement}
 			readout={chart.readout}
@@ -620,7 +602,13 @@ export function ChartCartesianFrame({
 			{underlay}
 
 			{chart.range && (
-				<ChartRangeBand {...rangePlot} selected={bars === false ? chart.selected : null} />
+				<ChartRangeBand
+					plot={chart.plot}
+					band={chart.band}
+					count={count}
+					orientation={orientation}
+					selected={bars === false ? chart.selected : null}
+				/>
 			)}
 
 			{crosshairOver && marksLayer}
