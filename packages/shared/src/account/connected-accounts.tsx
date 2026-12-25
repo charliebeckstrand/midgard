@@ -2,7 +2,6 @@
 
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
-import { Card, CardDescription, CardHeader, CardTitle } from 'ui/card'
 import { useConfirm } from 'ui/confirm'
 import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
 import { Stack } from 'ui/structure/stack'
@@ -10,6 +9,7 @@ import { ensureRecentSignIn, ensureSecondStep, oauthStartPath, signInProviderNam
 import type { Identity, Provider } from './account-api'
 import { useUnlinkIdentity } from './account-queries'
 import { accountTabPath } from './account-tab'
+import { SectionCard } from './section-card'
 
 type ConnectedAccountsProps = {
 	/** The providers that the user can connect. An app whose sign-in has no provider gives none. */
@@ -57,18 +57,14 @@ export function ConnectedAccounts({ providers, identities, connectError }: Conne
 	const error = unlink.isIdle ? connectMessage : unlink.error?.message
 
 	return (
-		<Card>
-			<CardHeader>
-				<CardTitle level={2} size="xl">
-					Connected accounts
-				</CardTitle>
-				{providers.length > 0 && (
-					<CardDescription>
-						Sign in with one of these accounts in place of your password.
-					</CardDescription>
-				)}
-			</CardHeader>
-
+		<SectionCard
+			title="Connected accounts"
+			description={
+				providers.length > 0
+					? 'Sign in with one of these accounts in place of your password.'
+					: undefined
+			}
+		>
 			<Stack gap="md">
 				{error && <Alert severity="error" title={error} />}
 
@@ -134,6 +130,6 @@ export function ConnectedAccounts({ providers, identities, connectError }: Conne
 					}}
 				</List>
 			</Stack>
-		</Card>
+		</SectionCard>
 	)
 }

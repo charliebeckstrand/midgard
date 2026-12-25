@@ -5,7 +5,6 @@ import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
-import { Card, CardDescription, CardHeader, CardTitle } from 'ui/card'
 import { Code } from 'ui/code'
 import { useConfirm } from 'ui/confirm'
 import { CopyButton } from 'ui/copy-button'
@@ -27,6 +26,7 @@ import {
 	useStartTotpSetup,
 } from './account-queries'
 import { Section } from './section'
+import { SectionCard } from './section-card'
 
 /**
  * The code of the QR code and its encoder. Only a user who sets up an
@@ -82,18 +82,14 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 	}
 
 	return (
-		<Card>
-			<CardHeader>
-				<CardTitle level={2} size="xl">
-					Two-step sign-in
-				</CardTitle>
-				{!factors.enabled && (
-					<CardDescription>
-						Turn on email codes, or add a passkey or an authenticator app.
-					</CardDescription>
-				)}
-			</CardHeader>
-
+		<SectionCard
+			title="Two-step sign-in"
+			description={
+				!factors.enabled
+					? 'Turn on email codes, or add a passkey or an authenticator app.'
+					: undefined
+			}
+		>
 			<Stack gap="lg">
 				{error && <Alert severity="error" title={error.message} />}
 
@@ -240,7 +236,7 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 					</>
 				)}
 			</Stack>
-		</Card>
+		</SectionCard>
 	)
 }
 

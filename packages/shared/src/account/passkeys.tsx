@@ -8,6 +8,7 @@ import { DateTime } from 'ui/date-time'
 import { Icon } from 'ui/icon'
 import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
 import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 import { latestError } from '../providers'
 import type { Passkey } from './account-api'
 import { useAddPasskey, useRemovePasskey } from './account-queries'
@@ -60,7 +61,7 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 							<ListItem
 								prefix={<Icon icon={<KeyRound />} />}
 								suffix={
-									<>
+									<Stack gap="sm">
 										<RenamePasskey passkey={passkey} label={label} />
 										<Button
 											variant="plain"
@@ -80,7 +81,7 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 										>
 											Remove
 										</Button>
-									</>
+									</Stack>
 								}
 							>
 								<ListLabel>{label}</ListLabel>
