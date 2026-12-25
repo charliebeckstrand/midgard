@@ -37,8 +37,8 @@ const extras = {
 	// has one button more. Where the two do not fit, the end field wraps below.
 	range: {
 		group: ['flex flex-wrap items-start', dan.gap.default],
-		start: 'min-w-[min(100%,--spacing(35))] flex-1',
-		end: 'min-w-[min(100%,--spacing(41))] flex-1',
+		start: [dan.size.dateRange.start, 'min-w-[min(100%,var(--date-range-start))] flex-1'],
+		end: [dan.size.dateRange.end, 'min-w-[min(100%,var(--date-range-end))] flex-1'],
 		message: 'w-full',
 	},
 	icon: [flex.row, 'pointer-events-none', text.muted],

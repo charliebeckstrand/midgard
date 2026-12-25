@@ -105,6 +105,8 @@ export function DatePickerRangeInputs({
 			<DateInputNameContext value={picker.name}>
 				<div
 					data-slot="control"
+					// A density scope, because the widths of the fields step with their text.
+					data-density={picker.size}
 					ref={setReference}
 					className={cn(k.range.group, picker.className)}
 					{...getReferenceProps({

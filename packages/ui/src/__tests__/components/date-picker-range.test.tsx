@@ -256,6 +256,18 @@ describe('DatePicker range input', () => {
 		expect(end()).toHaveValue('01/09/2027')
 	})
 
+	it('puts the range back on a blur when the owner refuses the clear', async () => {
+		const { user } = renderInputs({ value: [DEC_28, JAN_3] })
+
+		await user.click(screen.getByRole('button', { name: 'Clear end date' }))
+
+		await user.click(screen.getByRole('button', { name: 'After' }))
+
+		expect(end()).toHaveValue('01/03/2027')
+
+		expect(end()).not.toHaveAttribute('aria-invalid', 'true')
+	})
+
 	it('takes no error when a clear empties the two fields', async () => {
 		const { user } = renderInputs({ defaultValue: [DEC_28, JAN_3] })
 

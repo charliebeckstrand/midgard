@@ -110,17 +110,18 @@ export function useDatePickerRangeDraft({
 		setClosed(false)
 	}
 
-	// The value can change one render after the draft, as the store of a Form
-	// does. So only a new value can drop the draft, and not a value that did not
-	// follow it yet.
+	// The store of a Form gives the new value one render after the draft. So the
+	// draft yields only to a new value, which came from outside the two fields, and
+	// at the close of the entry to a value that its owner did not change.
 	const [seen, setSeen] = useState(value)
 
-	if (!sameRange(value, seen)) {
-		setSeen(value)
+	const changed = !sameRange(value, seen)
 
-		// Another value than the range of the draft came from outside the two fields.
-		if (draft && !sameRange(value, toRange(draft))) drop()
-	}
+	if (changed) setSeen(value)
+
+	const yields = changed || (closed && value != null)
+
+	if (draft && yields && !sameRange(value, toRange(draft))) drop()
 
 	const dates: RangeDraft = draft ?? toDraft(value)
 

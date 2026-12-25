@@ -65,18 +65,21 @@ describe('DatePicker trigger width', () => {
 		expect(frame(container)).toBe(600)
 	})
 
-	// 312px is the width of a form on a phone 360px wide.
+	// 327px is the width of a form on a phone 375px wide.
 	it.each([
-		['one row', 312, 1],
-		['two rows', 272, 2],
-		['a narrow parent', 100, 2],
-	])('keeps the two typed fields of a range in %s', (_, width, rows) => {
+		['one row', 327, 1, undefined],
+		['two rows', 272, 2, undefined],
+		['a narrow parent', 100, 2, undefined],
+		['one row at a small step', 270, 1, 'xs'],
+		['two rows at a large step', 327, 2, 'xl'],
+	] as const)('keeps the two typed fields of a range in %s', (_, width, rows, size) => {
 		const { container } = renderUI(
 			<div style={{ width }}>
 				<DatePicker
 					aria-label="Dates"
 					range
 					input
+					size={size}
 					defaultValue={[new Date(2026, 11, 28), new Date(2027, 0, 3)]}
 				/>
 			</div>,
