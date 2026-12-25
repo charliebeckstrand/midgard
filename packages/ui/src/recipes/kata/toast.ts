@@ -93,9 +93,10 @@ export const k = defineKata(
 			},
 			/**
 			 * The item of each toast, padded by the gap on the side that faces the next
-			 * toast. The gap steps with the density. The exit animates the padding to 0,
-			 * so the neighbors slide in. The padding is a class, so the exit starts from
-			 * its computed length.
+			 * toast. The gap steps with the density. When the time of a toast is up, the
+			 * exit animates the padding to 0, so the neighbors slide in. Under reduced
+			 * motion, the toast fades and keeps its padding. The padding is a class, so
+			 * the exit starts from its computed length.
 			 */
 			item: {
 				base: dan.gap.toast,

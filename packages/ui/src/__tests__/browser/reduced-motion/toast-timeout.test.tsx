@@ -12,10 +12,11 @@ const EDGES = ['top', 'bottom'] as const
  * Real-browser check of a toast whose time is up, for a reader who asks for
  * reduced motion (WCAG 2.3.3). The toast fades out at its full size, and its
  * neighbor goes to its new place in one step.
- * `../floating-motion/toast-reused-exit.test.tsx` holds exits with full motion.
+ * `../floating-motion/toast-reused-exit.test.tsx` holds the collapse with full
+ * motion.
  */
 describe('toast timeout under reduced motion (real browser)', () => {
-	it.each(EDGES)('changes no size and slides no neighbor at the %s edge', async (edge) => {
+	it.each(EDGES)('fades the toast and slides no neighbor at the %s edge', async (edge) => {
 		let api = {} as ToastContextValue
 
 		function Api() {
@@ -58,6 +59,7 @@ describe('toast timeout under reduced motion (real browser)', () => {
 			() => ({
 				// A toast that left the page has no box.
 				height: leaving.isConnected ? leaving.getBoundingClientRect().height : null,
+				opacity: leaving.isConnected ? Number(getComputedStyle(leaving).opacity) : null,
 				top: staying.getBoundingClientRect().top,
 			}),
 			async () => waitFor(() => expect(leaving.isConnected).toBe(false)),
@@ -68,6 +70,9 @@ describe('toast timeout under reduced motion (real browser)', () => {
 		)
 
 		expect(new Set(heights)).toEqual(new Set([height]))
+
+		// The toast fades, and does not go in one step.
+		expect(frames.some(({ opacity }) => opacity !== null && opacity > 0 && opacity < 1)).toBe(true)
 
 		const end = staying.getBoundingClientRect().top
 

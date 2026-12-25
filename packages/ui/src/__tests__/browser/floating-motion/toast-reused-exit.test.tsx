@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { Toast, ToastProvider, useToast } from '../../../components/toast'
 import type { ToastContextValue } from '../../../components/toast/context'
 import { act, fireEvent, present, renderUI, screen, waitFor } from '../../helpers'
+import { sampleWindow } from '../helpers/sample'
 
 /**
  * Toasts that leave, with real exits (real Motion). The jsdom Motion mock ends
  * an exit at once, so only this project holds a toast in its exit.
+ * `../reduced-motion/toast-timeout.test.tsx` holds the timeout under reduced motion.
  */
 describe('toasts in their exit (real browser)', () => {
 	function renderToasts(): ToastContextValue {
@@ -87,6 +89,25 @@ describe('toasts in their exit (real browser)', () => {
 		expect(leaving).toBeInTheDocument()
 
 		expect(item('Alpha')).toContainElement(document.activeElement as HTMLElement)
+	})
+
+	it('collapses a toast whose time is up over more than one frame', async () => {
+		const api = renderToasts()
+
+		act(() => {
+			api.toast({ id: 'a', title: 'Alpha', duration: 50 })
+		})
+
+		const item = present(document.querySelector('[data-slot="toast-viewport"] li'), 'the item')
+
+		const full = item.getBoundingClientRect().height
+
+		const heights = await sampleWindow(
+			() => (item.isConnected ? item.getBoundingClientRect().height : 0),
+			async () => waitFor(() => expect(item.isConnected).toBe(false)),
+		)
+
+		expect(heights.some((height) => height > full * 0.25 && height < full * 0.75)).toBe(true)
 	})
 
 	it('shows a toast that takes the id of a toast in its exit at its own height', async () => {
