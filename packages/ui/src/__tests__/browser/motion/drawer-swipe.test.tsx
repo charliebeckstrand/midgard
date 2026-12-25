@@ -372,6 +372,63 @@ describe('Drawer swipe (real browser)', () => {
 		expect(swipe(title)).toBe(30)
 	})
 
+	it('lets a tap and a scroll through while the panel springs back', async () => {
+		const { panel, rest } = await openPanel()
+
+		const tap = screen.getByText('Tap')
+
+		/** Pulls the panel by 50 px, lets go, and stops the return at `time`. */
+		const pull = (time: number) => {
+			const finger = makeFinger(screen.getByText('Swipe'))
+
+			finger('touchstart', 50, 100, 0)
+
+			finger('touchmove', 50, 112, 100)
+
+			finger('touchmove', 50, 162, 200)
+
+			finger('touchend', 50, 162, 600)
+
+			for (const animation of panel.getAnimations()) {
+				animation.pause()
+
+				animation.currentTime = time
+			}
+		}
+
+		pull(60)
+
+		const first = makeFinger(tap)
+
+		first('touchstart', 50, 300, 700)
+
+		// The browser clicks the control only when the page does not cancel the lift.
+		expect(first('touchend', 50, 301, 750).defaultPrevented).toBe(false)
+
+		expect(panel.getAnimations().length).toBeGreaterThan(0)
+
+		await expect.poll(() => panel.getAnimations().length).toBe(0)
+
+		// Near the rest, a swipe up takes the panel home, and then scrolls the body.
+		pull(300)
+
+		expect(readTop(panel) - rest).toBeGreaterThan(0)
+
+		expect(readTop(panel) - rest).toBeLessThan(10)
+
+		const second = makeFinger(tap)
+
+		second('touchstart', 50, 300, 700)
+
+		second('touchmove', 50, 285, 710)
+
+		expect(second('touchmove', 50, 260, 720).defaultPrevented).toBe(false)
+
+		await expect.poll(() => panel.getAnimations().length).toBe(0)
+
+		expect(Math.abs(readTop(panel) - rest)).toBeLessThanOrEqual(HALF_PIXEL)
+	})
+
 	it('takes a panel that springs back from where it is', async () => {
 		const { panel, rest } = await openPanel()
 

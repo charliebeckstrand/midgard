@@ -34,6 +34,9 @@ const CLOSED = 0.5
  */
 const LEAD = 0.25
 
+/** The distance from its rest, in px, at which a return ends. The rest of the spring is too slow and too small to see. */
+const HOME = 0.5
+
 /** The time between two keyframes of a travel, in milliseconds. */
 const STEP = 1000 / 120
 
@@ -47,6 +50,8 @@ type Sample = { at: number; time: number }
 type Press = {
 	id: number
 	gate: AxisGate
+	/** How far the panel was below its rest when the finger landed: 0 at rest, more when it took a return. */
+	caught: number
 	/** The place of the finger where the panel is at rest, or `null` before the swipe starts. */
 	from: number | null
 	trail: Sample[]
@@ -87,7 +92,7 @@ function readOffset(panel: HTMLElement): number {
 /**
  * The keyframes of a spring that moves a panel from `from` to `to` px below its
  * rest, one for each {@link STEP}. It starts at `velocity` px per second, and it
- * ends where it passes `end`.
+ * ends where it passes `end`, or within {@link HOME} of its rest.
  */
 function buildTravel(
 	options: SpringOptions,
@@ -100,7 +105,7 @@ function buildTravel(
 	for (let ended = false; !ended; ) {
 		const { value, done } = generator.next(frames.length * STEP)
 
-		ended = done || (to > from && value >= end)
+		ended = done || (to > from ? value >= end : value <= HOME)
 
 		// A panel does not go above its rest.
 		frames.push({ translate: `0 ${ended ? end : Math.max(0, value)}px` })
@@ -159,22 +164,30 @@ function keepsSwipe(parts: readonly Element[], panel: HTMLElement): boolean {
 
 /**
  * What a move means to a press that is not a swipe yet: `wait` inside the slop
- * of a tap, `start` for a swipe down, and `leave` for a move that is not for the
+ * of a tap, `start` for a swipe, and `leave` for a move that is not for the
  * panel. The part under the finger can take the move, a scroll can run, or the
- * finger can go up or to a side. A move down is canceled from the first one.
+ * finger can go to a side. It can also go up as far as the panel is off its
+ * rest. The panel is then home, and the move scrolls. A move that is for the
+ * panel is canceled from the first one.
  */
-function readMove({ gate }: Press, touch: Touch, event: TouchEvent): 'wait' | 'start' | 'leave' {
+function readMove(
+	{ gate, caught }: Press,
+	touch: Touch,
+	event: TouchEvent,
+): 'wait' | 'start' | 'leave' {
 	if (event.defaultPrevented || !event.cancelable) return 'leave'
 
 	const intent = gate.read({ x: touch.clientX, y: touch.clientY })
 
-	const down = touch.clientY - gate.origin.y > Math.abs(touch.clientX - gate.origin.x)
+	const travel = touch.clientY - gate.origin.y
 
-	if (down) event.preventDefault()
+	const moves = Math.abs(travel) > Math.abs(touch.clientX - gate.origin.x) && caught + travel > 0
+
+	if (moves) event.preventDefault()
 
 	if (intent === 'press') return 'wait'
 
-	return down ? 'start' : 'leave'
+	return moves ? 'start' : 'leave'
 }
 
 /** The motion of the panel that a swipe released. @internal */
@@ -218,7 +231,8 @@ export type PanelSwipe = {
  * call at once and then reads the open state. When the
  * panel is still open, because a check asks the reader first or the owner
  * refuses, the panel springs back. A finger that lands during the return takes
- * the panel where it is.
+ * the panel where it is. A tap then still presses the control under the finger,
+ * and a swipe up past the rest scrolls.
  *
  * The `touchmove` listener is native and not passive, and it is on the panel
  * before a finger lands. A browser decides at the start of a touch whether a
@@ -362,6 +376,13 @@ export function usePanelSwipe(
 			node.removeAttribute('data-swiping')
 		}
 
+		/** Ends a press that is not a swipe. A panel that the finger took goes on to its rest. */
+		function leave() {
+			drop()
+
+			if (isOpen()) giveBack(node)
+		}
+
 		function release(closes: boolean) {
 			drop()
 
@@ -389,13 +410,6 @@ export function usePanelSwipe(
 			return !takesDrag(parts) && (running.current !== null || !keepsSwipe(parts, node))
 		}
 
-		/** Starts the swipe of `held` for a panel at `offset`, with the finger at `at`. */
-		function start(held: Press, at: number, offset: number) {
-			held.from = at - offset
-
-			node.setAttribute('data-swiping', '')
-		}
-
 		/**
 		 * Follows the finger also after React removes the element where it landed. A
 		 * touch keeps that element as its target, so its events then do not reach the panel.
@@ -421,7 +435,7 @@ export function usePanelSwipe(
 
 			if (press) {
 				// A second finger before the swipe starts is a pinch.
-				if (press.from === null) drop()
+				if (press.from === null) leave()
 
 				return
 			}
@@ -435,11 +449,11 @@ export function usePanelSwipe(
 				'vertical',
 			)
 
-			press = { id: identifier, gate, from: null, trail: [] }
+			press = { id: identifier, gate, caught: 0, from: null, trail: [] }
 
 			follow(event.target as Element)
 
-			if (running.current) start(press, clientY, settle(node))
+			if (running.current) press.caught = settle(node)
 		}
 
 		/** Whether `held` swipes the panel with this move. It drops a press that is not for the panel. */
@@ -448,11 +462,26 @@ export function usePanelSwipe(
 
 			const move = readMove(held, touch, event)
 
-			if (move === 'start') start(held, touch.clientY, 0)
+			if (move === 'leave') {
+				leave()
 
-			if (move === 'leave') drop()
+				return false
+			}
 
-			return move === 'start'
+			// A panel that the finger took follows it at once, so it does not wait out the slop.
+			const from = held.caught > 0 ? held.gate.origin.y - held.caught : touch.clientY
+
+			if (move === 'start') {
+				held.from = from
+
+				node.setAttribute('data-swiping', '')
+
+				return true
+			}
+
+			if (held.caught > 0) hold(node, Math.max(0, touch.clientY - from))
+
+			return false
 		}
 
 		function onTouchMove(event: TouchEvent) {
@@ -483,8 +512,10 @@ export function usePanelSwipe(
 
 			if (!press || !touch) return
 
+			// A lift inside the slop is a tap, also on a panel that springs back. The page
+			// does not cancel it, so the browser clicks the control under the finger.
 			if (press.from === null || !isOpen()) {
-				drop()
+				leave()
 
 				return
 			}
