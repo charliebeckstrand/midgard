@@ -592,13 +592,14 @@ export function valueScale(
 }
 
 /**
- * A band scale: evenly sized category slots across the range, each band
- * centered in its slot with symmetric air around it.
+ * A band scale: one slot for each category across the range, each band
+ * centered in its slot with symmetric air around it. The slots are of one size,
+ * unless the rows take places of their own ({@link BandScaleOptions.places}).
  *
  * @internal
  */
 export type BandScale = {
-	/** Slot width: band plus its share of padding. */
+	/** Slot width: band plus its share of padding. With `places`, the mean slot width. */
 	step: number
 	/** Drawable band width inside each slot. */
 	width: number
@@ -606,6 +607,8 @@ export type BandScale = {
 	at: (index: number) => number
 	/** The center of band `index`, where line points and x ticks sit. */
 	center: (index: number) => number
+	/** The slot that a coordinate falls in, not clamped: it can be negative or past the last band. */
+	slotAt: (pos: number) => number
 }
 
 /** Options for {@link bandScale}. @internal */
@@ -619,26 +622,76 @@ export type BandScaleOptions = {
 	 * @defaultValue 0.2
 	 */
 	padding?: number
+	/**
+	 * The place of each band center between the first center (0) and the last
+	 * (1), in ascending order, one for each category. A time axis gives the place
+	 * of each row in time. Omitted, the centers are evenly spaced.
+	 */
+	places?: readonly number[]
 }
 
 /**
  * Splits the range into `count` equal slots and sizes a centered band inside
  * each; a zero or negative count yields zero-width bands rather than `NaN`s.
  *
+ * With `places`, the first and the last center stay where the equal slots put
+ * them, and each other center sits at its place between them. Evenly spaced
+ * places thus give the equal slots. A slot then ends halfway to the next
+ * center.
+ *
  * @internal
  */
-export function bandScale({ count, range, padding = 0.2 }: BandScaleOptions): BandScale {
+export function bandScale({ count, range, padding = 0.2, places }: BandScaleOptions): BandScale {
 	const [from, to] = range
 
 	const step = count > 0 ? (to - from) / count : 0
 
 	const width = Math.max(0, step * (1 - clamp(padding, 0, 1)))
 
+	if (places) {
+		const center = (index: number) => from + step / 2 + (places[index] ?? 0) * (to - from - step)
+
+		return {
+			step,
+			width,
+			at: (index) => center(index) - width / 2,
+			center,
+			slotAt: (pos) => placedSlotAt(pos, center, count),
+		}
+	}
+
 	const at = (index: number) => from + index * step + (step - width) / 2
 
 	const center = (index: number) => from + index * step + step / 2
 
-	return { step, width, at, center }
+	return { step, width, at, center, slotAt: (pos) => Math.floor((pos - from) / step) }
+}
+
+/**
+ * The slot that a coordinate falls in where each center has a place of its own:
+ * the count of the slot ends at or before it. The ends ascend with the places,
+ * so a binary search finds it.
+ *
+ * @internal
+ */
+function placedSlotAt(pos: number, center: (index: number) => number, count: number): number {
+	let low = 0
+
+	let high = count - 1
+
+	while (low < high) {
+		const mid = (low + high) >> 1
+
+		if (slotEnd(center, mid) <= pos) low = mid + 1
+		else high = mid
+	}
+
+	return low
+}
+
+/** The end of a slot before the last one: halfway to the next center. @internal */
+function slotEnd(center: (index: number) => number, index: number): number {
+	return (center(index) + center(index + 1)) / 2
 }
 
 /**
@@ -656,7 +709,7 @@ export function bandBoundaries(scale: BandScale, count: number): number[] {
 	const boundaries = new Array<number>(count - 1)
 
 	for (let index = 0; index < count - 1; index++) {
-		boundaries[index] = scale.center(index) + scale.step / 2
+		boundaries[index] = slotEnd(scale.center, index)
 	}
 
 	return boundaries
@@ -671,7 +724,7 @@ export function bandBoundaries(scale: BandScale, count: number): number[] {
 function rawBandIndex(pos: number, scale: BandScale, count: number): number | null {
 	if (count <= 0 || scale.step <= 0) return null
 
-	return Math.floor((pos - (scale.center(0) - scale.step / 2)) / scale.step)
+	return scale.slotAt(pos)
 }
 
 /**

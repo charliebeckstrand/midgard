@@ -4,6 +4,7 @@ import {
 	dateCategoryFormat,
 	parseInstant,
 	timeCategory,
+	timePlaces,
 	timeTicks,
 } from '../../modules/chart/engine/chart-time'
 
@@ -75,5 +76,16 @@ describe('chart-time ticks over the spring daylight-saving gap', () => {
 		expect(keys.length).toBeGreaterThan(1)
 
 		expect(new Set(keys).size).toBe(keys.length)
+	})
+})
+
+describe('chart-time places over a daylight-saving change', () => {
+	it('gives the days one length, whatever the zone of the runtime', () => {
+		inNewYork()
+
+		// 2026-03-08 has 23 hours in New York.
+		const days = ['2026-03-07', '2026-03-08', '2026-03-09', '2026-03-10', '2026-03-11']
+
+		expect(timePlaces(days)).toEqual([0, 0.25, 0.5, 0.75, 1])
 	})
 })

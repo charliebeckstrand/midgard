@@ -408,6 +408,16 @@ const DATED: Record<string, ReactElement> = {
 			axes={{ x: { type: 'time' } }}
 		/>
 	),
+	'uneven time': (
+		<LineChart
+			aria-label="Orders"
+			// The first five rows and the last one, so the last sits three days on.
+			data={DATES.filter((_, index) => index < 5 || index === 7)}
+			series={DATED_SERIES}
+			axes={{ x: { type: 'time' } }}
+			fill
+		/>
+	),
 }
 
 /** Six series whose switches take two rows of a legend from about 384 px. */

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { ComboChart } from '../../modules/chart/combo-chart'
 import { LineChart } from '../../modules/chart/line-chart'
 import { LocaleProvider } from '../../providers/locale'
-import { bySlot, renderUI } from '../helpers'
+import { allBySlot, bySlot, renderUI } from '../helpers'
 
 /** A quarter of daily rows keyed by ISO date, `2026-01-01` onward. */
 const DAILY = Array.from({ length: 90 }, (_, index) => {
@@ -184,5 +185,70 @@ describe('chart time axis', () => {
 		expect(headers).toContainEqual(expect.stringMatching(/^Feb 1, 2026, 5:00\sAM$/))
 
 		expect(bySlot(container, 'chart-axis-x')?.textContent).toMatch(/5:00\sAM/)
+	})
+})
+
+describe('chart time axis · row places', () => {
+	/** The x of each point marker of a line chart over `days`, one row for each. */
+	function markers(days: string[], type: 'category' | 'time' = 'time') {
+		const { container } = renderUI(
+			<LineChart
+				aria-label="Visits by day"
+				data={days.map((day, index) => ({ day, visits: 100 + index }))}
+				series={[{ xKey: 'day', yKey: 'visits', yName: 'Visits' }]}
+				width={600}
+				axes={{ x: { type } }}
+				points
+			/>,
+		)
+
+		return markerXs(container)
+	}
+
+	function markerXs(container: HTMLElement) {
+		return allBySlot(container, 'chart-point').map((point) => Number(point.getAttribute('cx')))
+	}
+
+	const UNEVEN = ['2026-01-01', '2026-01-02', '2026-01-11']
+
+	it('places each row of a line at its date', () => {
+		const [first = 0, second = 0, last = 0] = markers(UNEVEN)
+
+		// One day of the ten between the first row and the last.
+		expect((second - first) / (last - first)).toBeCloseTo(0.1, 2)
+	})
+
+	it('keeps the ends and the even spacing of rows at one interval', () => {
+		const daily = ['2026-01-01', '2026-01-02', '2026-01-03', '2026-01-04']
+
+		expect(markers(daily)).toEqual(markers(daily, 'category'))
+	})
+
+	it('keeps rows that run from the newest to the oldest in that direction', () => {
+		const [first = 0, second = 0, last = 0] = markers(UNEVEN.toReversed())
+
+		expect(first).toBeLessThan(last)
+
+		expect((second - first) / (last - first)).toBeCloseTo(0.9, 2)
+	})
+
+	it('spaces the rows of a chart with bars evenly', () => {
+		const { container } = renderUI(
+			<ComboChart
+				aria-label="Visits by day"
+				data={UNEVEN.map((day, index) => ({ day, visits: 100 + index, goal: 90 }))}
+				series={[
+					{ type: 'line', xKey: 'day', yKey: 'visits' },
+					{ type: 'bar', xKey: 'day', yKey: 'goal' },
+				]}
+				width={600}
+				axes={{ x: { type: 'time' } }}
+				points
+			/>,
+		)
+
+		const [first = 0, second = 0, last = 0] = markerXs(container)
+
+		expect((second - first) / (last - first)).toBeCloseTo(0.5, 2)
 	})
 })

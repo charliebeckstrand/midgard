@@ -1,10 +1,9 @@
 /**
- * Time ticks for a date-keyed band axis: calendar-boundary ticks placed at
- * their true position between the evenly spaced row centers, formatted for the
- * locale. The rows stay index-aligned on the band scale, because this only
- * chooses, places, and labels the axis ticks. A date-keyed chart thus reuses
- * every mark, hit test, crosshair, and keyboard interaction unchanged. The
- * ticks track time, the marks track order.
+ * The places of the rows on a date-keyed band axis ({@link timePlaces}), and
+ * its time ticks: calendar-boundary ticks placed at their true position between
+ * the row centers, formatted for the locale. The rows stay index-aligned on the
+ * band scale, which takes their places. A date-keyed chart thus reuses every
+ * mark, hit test, crosshair, and keyboard interaction unchanged.
  *
  * Boundary stepping goes through `@internationalized/date`'s calendar
  * arithmetic (DST- and month-length-safe) rather than raw millisecond math.
@@ -474,6 +473,46 @@ function buildAnchors(times: (number | null)[]): Anchor[] {
 	if (!ascending) anchors.sort((a, b) => a.time - b.time)
 
 	return anchors
+}
+
+/**
+ * The place of each row in time, from 0 at the first row to 1 at the last, for
+ * the `places` of a band scale. Rows that run from the newest to the oldest keep
+ * that direction, so the first row is at 0 there too.
+ *
+ * A wall-clock value reads in UTC here, not in the zone of the chart. The
+ * places thus do not depend on the zone of the runtime, so the server and the
+ * browser draw one line. Each day is also as long as the next, with no short
+ * day at a change to daylight saving time.
+ *
+ * @param values - The raw `xKey` value of each row, in row order.
+ * @returns The places, or `undefined` for rows that time cannot place: a row holds no
+ * date, the rows are not in time order, or they span no time. The rows then
+ * stay evenly spaced.
+ * @internal
+ */
+export function timePlaces(values: readonly unknown[]): number[] | undefined {
+	const times: number[] = []
+
+	for (const value of values) {
+		const time = parseInstant(value, 'UTC')
+
+		if (time === null) return undefined
+
+		times.push(time)
+	}
+
+	const first = times[0] ?? 0
+
+	const span = (times.at(-1) ?? 0) - first
+
+	if (span === 0) return undefined
+
+	const places = times.map((time) => (time - first) / span)
+
+	return places.every((place, index) => index === 0 || place >= (places[index - 1] as number))
+		? places
+		: undefined
 }
 
 /** Picks the interval whose spacing is the smallest that meets the ideal step. @internal */
