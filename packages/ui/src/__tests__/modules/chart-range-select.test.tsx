@@ -12,6 +12,7 @@ import {
 	waitFor,
 } from '../helpers'
 import { it } from '../helpers/fake-clock'
+import { CHART_RECEDE } from '../helpers/recede'
 
 /**
  * The range select of the cartesian charts: a drag, or Shift with a key, draws a range of
@@ -177,6 +178,23 @@ describe('chart range select with a pointer', () => {
 		expect(bySlot(container, 'chart-range')).not.toBeInTheDocument()
 	})
 
+	it('recedes the marks outside a range that runs, in place of the held selection', () => {
+		const { container, press } = setup({ labels: { values: true }, selectedCategories: ['May'] })
+
+		const receded = () =>
+			allBySlot(container, 'chart-bar-label').map((label) =>
+				label.getAttribute('class')?.includes(CHART_RECEDE),
+			)
+
+		expect(receded()).toEqual([true, true, true, true, false])
+
+		press('ArrowRight')
+
+		press('ArrowRight', true)
+
+		expect(receded()).toEqual([false, false, true, true, true])
+	})
+
 	it('drops a range whose categories change under it', () => {
 		const { drag, lift, rerender, chart, onRange } = setup()
 
@@ -250,6 +268,54 @@ describe('chart range select with a pointer', () => {
 		lift(3)
 
 		expect(onRange).toHaveBeenCalledTimes(1)
+	})
+
+	it('keeps a drag of the mouse when a palm lands on the plot', () => {
+		const { hit, at, drag, lift, onRange } = setup()
+
+		drag(1, [2])
+
+		fireEvent.pointerDown(hit, { ...at(4, 'touch'), pointerId: 2 })
+
+		fireEvent.pointerMove(hit, at(3))
+
+		lift(3)
+
+		expect(onRange).toHaveBeenCalledExactlyOnceWith(['Feb', 'Mar', 'Apr'], mouse)
+	})
+
+	it('picks with a pen on a horizontal chart after a drag of the mouse', () => {
+		const { drag, lift, onRange, onClick } = setup({ orientation: 'horizontal' })
+
+		drag(1, [3])
+
+		lift(3)
+
+		drag(0, [], 'pen')
+
+		lift(0, 'pen')
+
+		expect(onRange).toHaveBeenCalledTimes(1)
+
+		expect(onClick).toHaveBeenCalledTimes(1)
+	})
+
+	it('keeps the focus on the plot when Escape drops a drag', () => {
+		const { drag, plot, press, onClick } = setup()
+
+		plot.focus()
+
+		press('ArrowRight')
+
+		drag(1, [3])
+
+		press('Escape')
+
+		expect(plot).toHaveFocus()
+
+		press('Enter')
+
+		expect(onClick).toHaveBeenCalledTimes(1)
 	})
 
 	it('works with no tooltip and no click callback', () => {
@@ -332,6 +398,38 @@ describe('chart range select with the keyboard', () => {
 		expect(onRange).not.toHaveBeenCalled()
 	})
 
+	it('picks nothing with the repeats of the key that ends a range', () => {
+		const { plot, press, onRange, onClick } = setup()
+
+		press('ArrowRight')
+
+		press('ArrowRight', true)
+
+		press('Enter')
+
+		fireEvent.keyDown(plot, { key: 'Enter', repeat: true })
+
+		expect(onRange).toHaveBeenCalledTimes(1)
+
+		expect(onClick).not.toHaveBeenCalled()
+	})
+
+	it('does not bring a range back with the rows that it started on', () => {
+		const { container, press, rerender, chart } = setup()
+
+		press('ArrowRight')
+
+		press('ArrowRight', true)
+
+		rerender(chart([]))
+
+		rerender(chart())
+
+		expect(getSlot(container, 'chart-plot')).toBeInTheDocument()
+
+		expect(bySlot(container, 'chart-range')).not.toBeInTheDocument()
+	})
+
 	it('keeps the cursor on the first Escape, so Enter then picks its category', () => {
 		const { press, onClick } = setup()
 
@@ -347,7 +445,44 @@ describe('chart range select with the keyboard', () => {
 	})
 })
 
-describe('held range on a chart with no bars', () => {
+describe('held range', () => {
+	it('shows no band on a chart with bars, whose marks recede', () => {
+		const { container } = setup({ selectedCategories: ['Jan', 'Feb'] })
+
+		expect(bySlot(container, 'chart-range')).not.toBeInTheDocument()
+	})
+
+	it('speaks the state of the last category after Enter ends a range', async () => {
+		function Picker() {
+			const [selected, setSelected] = useState<readonly string[]>([])
+
+			return (
+				<BarChart
+					aria-label="Signups"
+					data={MONTHS}
+					series={SERIES}
+					width={400}
+					selectedCategories={selected}
+					onCategoryRangeSelect={setSelected}
+				/>
+			)
+		}
+
+		const { container } = renderUI(<Picker />)
+
+		const plot = getSlot(container, 'chart-plot')
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight', shiftKey: true })
+
+		await expectAnnouncement('Jan to Feb, 2 selected')
+
+		fireEvent.keyDown(plot, { key: 'Enter' })
+
+		await expectAnnouncement('Feb, A: 11, selected')
+	})
+
 	it('shows one band for each run of selected categories', () => {
 		const onRange = vi.fn()
 

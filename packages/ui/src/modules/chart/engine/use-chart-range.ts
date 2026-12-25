@@ -1,12 +1,13 @@
 'use client'
 
 import type { PointerEvent } from 'react'
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useStableEvent } from '../../../hooks/use-stable-event'
 import type { ChartPress } from '../../../plot/press'
 import type { AxisPoint } from '../../../primitives/touch/touch-axis-intent'
 import { useTouchAxis } from '../../../primitives/touch/use-touch-axis'
 import { createValueStore } from '../../../utilities/emitter'
+import { isPrimaryPress } from '../../../utilities/primary-press'
 import { sameElements } from '../../../utilities/same-elements'
 import type { ChartOrientation } from './chart-orientation'
 import { crossOrientation } from './chart-orientation'
@@ -105,6 +106,11 @@ export function useChartRange(source: ChartRangeSource | undefined): {
 
 	const range = live(held)
 
+	// Ended for good, so it does not come back with the categories that it started on.
+	useLayoutEffect(() => {
+		if (range === null) store.set(null)
+	}, [range, store])
+
 	const span = useMemo(() => range && rangeSpan(range), [range])
 
 	return { span, actions }
@@ -139,8 +145,15 @@ export function useChartRangePress({
 
 	const hoverStore = useChartHoverStore()
 
-	const press = useRef<{ type: ChartPress['pointerType']; menu: boolean; dragged: boolean }>({
+	const press = useRef<{
+		type: ChartPress['pointerType']
+		/** Whether the pointer of the press is down, and can draw a range. */
+		down: boolean
+		menu: boolean
+		dragged: boolean
+	}>({
 		type: 'mouse',
+		down: false,
 		menu: false,
 		dragged: false,
 	})
@@ -173,7 +186,11 @@ export function useChartRangePress({
 			if (index !== null) range.extend(index)
 		},
 		onCancel: range.drop,
-		onEnd: () => range.end({ pointerType: press.current.type, count: 1 }),
+		onEnd: () => {
+			press.current.down = false
+
+			range.end({ pointerType: press.current.type, count: 1 })
+		},
 	})
 
 	const touches = enabled && orientation === 'vertical'
@@ -187,18 +204,24 @@ export function useChartRangePress({
 			? {
 					...axis,
 					onPointerDown: (event: PointerEvent<SVGElement>) => {
+						// A palm that lands during a drag does nothing.
+						if (press.current.down) return
+
 						const type = event.pointerType
 
 						// A press takes the plot from a range that the keyboard draws.
-						if (event.isPrimary) range.drop()
-
-						if (type !== 'mouse' && !touches) return
+						range.drop()
 
 						press.current = {
 							type: type === 'touch' || type === 'pen' ? type : 'mouse',
+							down: false,
 							menu: false,
 							dragged: false,
 						}
+
+						if (type !== 'mouse' && !touches) return
+
+						press.current.down = isPrimaryPress(event)
 
 						axis.onPointerDown(event)
 					},

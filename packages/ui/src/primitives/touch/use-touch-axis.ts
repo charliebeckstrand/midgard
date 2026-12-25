@@ -25,7 +25,8 @@ type TouchAxisActions = {
 	/**
 	 * The press starts to act, at the point where it started. A mouse press,
 	 * and each press of a surface with no `orientation`, starts at the
-	 * `pointerdown`. On a one-axis surface, a press of a finger or a pen starts
+	 * `pointerdown`. A mouse press on a surface with `clicks` starts at its
+	 * drag or at its release, as a finger does. On a one-axis surface, a press of a finger or a pen starts
 	 * at its first move along the axis (`drag`), or at its release when it
 	 * stays a tap (`tap`). Return `false` to end the press there, such as on
 	 * a read-only control that only takes the focus, or on a handle that a tap
@@ -59,13 +60,15 @@ type Press = { gate: AxisGate; element: Element; pointerId: number; mouse: boole
  * rule of the touch rule of `hannou.drag`.
  *
  * A press starts to act when its intent is known. A mouse does not scroll the
- * page, so its press is known at the `pointerdown`. On a one-axis surface, a
+ * page, so its press is known at the `pointerdown`, except on a surface with
+ * `clicks`, where it can be a click or a drag. On a one-axis surface, a
  * finger or a pen can scroll the page, so its press is known only at its first
  * move along the axis, or at its release. A tap that does not move is thus
  * never a drag.
  *
  * The surface takes `hannou.drag` for `orientation`, so the browser gives a
- * swipe along the other axis to the page. A mouse press acts at once. A press
+ * swipe along the other axis to the page. A mouse press acts at once, except on a
+ * surface with `clicks`, where it waits for a drag in any direction. A press
  * of a finger or a pen waits for its intent ({@link createAxisGate}). A press
  * that moves more along the axis, past the slop of a tap, is a drag, and it
  * starts at the point where it landed. A finger that moves more along the

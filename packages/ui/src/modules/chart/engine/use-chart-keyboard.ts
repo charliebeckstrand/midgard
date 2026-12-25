@@ -10,7 +10,12 @@ import { KEY_PRESS } from '../../../plot/press'
 import type { PlotTabStopProps } from '../../../plot/use-plot-tab-stop'
 import { usePlotTabStop } from '../../../plot/use-plot-tab-stop'
 import { clamp } from '../../../utilities/clamp'
-import { isActivationKey, isArrowKey, wrap } from '../../../utilities/keyboard-navigation'
+import {
+	isActivationKey,
+	isArrowKey,
+	isHeldActivation,
+	wrap,
+} from '../../../utilities/keyboard-navigation'
 import { hasBrowserModifier } from '../../../utilities/modifier-keys'
 import type { ChartOrientation } from './chart-orientation'
 import { project, valueCoord } from './chart-orientation'
@@ -604,7 +609,11 @@ export function useChartKeyboard(
 	// series removed, the tooltip unmounted), so no stale dim, crosshair, or
 	// readout lingers with no way to clear it (a blur never fires). The cursor gate
 	// keeps this from clearing a hover the pointer owns.
-	const letGo = useEffectEvent(() => onStep?.(false))
+	const letGo = useEffectEvent(() => {
+		onStep?.(false)
+
+		range?.drop()
+	})
 
 	useEffect(() => {
 		if (!active) {
@@ -711,12 +720,15 @@ export function useChartKeyboard(
 
 	// Enter and Space activate the point under the cursor, as a click does. With
 	// no callback to fire, the press stays with the browser, so Space scrolls.
+	// The repeats of a held key do nothing, so the key that ends a range picks no point.
 	const activate = (event: KeyboardEvent<HTMLElement>) => {
-		if (!onActivate) return
+		const repeats = isHeldActivation(event)
+
+		if (!onActivate && !(range && repeats)) return
 
 		event.preventDefault()
 
-		if (held !== null) onActivate(held.index, KEY_PRESS, held.stop)
+		if (held !== null && !repeats) onActivate?.(held.index, KEY_PRESS, held.stop)
 	}
 
 	// Enter and Space finish a range that runs. The first Escape drops it, and the
@@ -755,7 +767,8 @@ export function useChartKeyboard(
 	}
 
 	const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-		if (!targets || hasBrowserModifier(event) || endsRange(event)) return
+		// A drag on the plot claims its Escape, and the cursor and the focus then stay.
+		if (!targets || event.defaultPrevented || hasBrowserModifier(event) || endsRange(event)) return
 
 		if (isActivationKey(event.key)) {
 			activate(event)
