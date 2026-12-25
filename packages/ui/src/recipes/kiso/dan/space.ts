@@ -529,6 +529,11 @@ export const space = {
 		bottom: '[&>li]:density-pb-[4,6,8,10,12]',
 		/** The top padding of a horizontal timeline item, which the list projects onto its items. */
 		top: '[&>li]:density-pt-[4,6,8,10,12]',
+		/**
+		 * The top padding when a row holds a disc: the `top` ramp plus the 14 px
+		 * that a disc is taller than a dot.
+		 */
+		disc: '[&:has(>li>[data-disc])>li]:density-pt-[7.5,9.5,11.5,13.5,15.5]',
 	},
 	calendar: {
 		header: {

@@ -1,20 +1,21 @@
 /**
  * Timeline kata: the unit of `<Timeline>`. The root slot is the list, and the
- * `item`, `marker`, `dot`, `title`, `description`, and `timestamp` slots are
+ * `item`, `marker`, `dot`, `disc`, `title`, `description`, and `timestamp` slots are
  * the parts of a row. The root and `marker` have an `orientation` axis. The `lineBefore` and
  * `lineAfter` axes of `marker` paint the connector rails, and `color` is the
- * fill of a decorative dot in each hue. `skeleton` is the form of the
+ * fill of a decorative dot in each hue. `tint` is the colors of a disc. `skeleton` is the form of the
  * `TimelineSkeleton` rows.
  */
 import type { Color, VariantProps } from '../../core/recipe'
 import { defineKata, mode } from '../../core/recipe'
-import { dan, iro, kokkaku, narabi, omote, ugoki, zu } from '../kiso'
+import { dan, iro, kasane, kokkaku, narabi, omote, ugoki, zu } from '../kiso'
 import type { SwatchVariants } from './swatch'
 
-const { text } = iro
+const { palette, text } = iro
+const { rounded } = kasane
 const { marker } = zu
 const { flex } = narabi
-const { rail } = omote
+const { bg, rail } = omote
 const { css } = ugoki
 
 /**
@@ -42,7 +43,16 @@ const lineAfter = {
 
 export const k = defineKata(
 	{
-		base: 'list-none p-0 m-0',
+		/**
+		 * `--timeline-inset` is the space around a dot that gives it the box of a
+		 * disc. It is 0 until a row of the list holds a disc. The space then puts the
+		 * titles of the list on one line. Each list sets it,
+		 * so a nested timeline does not take the value of the list around it.
+		 */
+		base: [
+			'list-none p-0 m-0',
+			'[--timeline-inset:0px] has-[>li>[data-disc]]:[--timeline-inset:--spacing(1.75)]',
+		],
 		/**
 		 * The list projects the layout of its orientation onto its direct `li`
 		 * items, so an item reads no orientation and renders on the server. The
@@ -52,8 +62,9 @@ export const k = defineKata(
 		 * the last item has the specificity of one class, below a `last:` class
 		 * that a consumer gives the item. The item
 		 * spacing takes the step of the nearest density scope. At `md` an item is
-		 * `pb-8` (`pt-8` when horizontal) with a `gap-x-4` column gap. The
-		 * marker and the gap between horizontal columns keep one size.
+		 * `pb-8` (`pt-8` when horizontal) with a `gap-x-4` column gap. A disc in a
+		 * row adds its extra height to the top padding of each horizontal item.
+		 * The dot, the disc, and the gap between horizontal columns keep one size.
 		 */
 		orientation: {
 			// The first column of an item takes the width of the marker, which is the
@@ -64,6 +75,9 @@ export const k = defineKata(
 				dan.gap.timeline.x,
 				dan.space.timeline.bottom,
 				'[:where(&>li):last-child]:pb-0',
+				// A disc can be taller than the line of a title, so the title sits on
+				// the center line of its marker.
+				'[:where(&>li>[data-slot=timeline-title])]:self-center',
 			],
 			// The row scrolls in the list. While it overflows, the edge with more
 			// content behind it fades, and the list is a tab stop with an inset ring.
@@ -75,6 +89,7 @@ export const k = defineKata(
 				...rail,
 				'[:where(&>li)]:flex [:where(&>li)]:flex-col [:where(&>li)]:min-w-48 [:where(&>li)]:ps-[6.5px] [:where(&>li)]:pe-8 [:where(&>li):last-child]:pe-0',
 				dan.space.timeline.top,
+				dan.space.timeline.disc,
 			],
 		},
 		slots: {
@@ -86,7 +101,7 @@ export const k = defineKata(
 			marker: {
 				base: [
 					flex.inline,
-					'z-10 relative size-3.5 justify-center',
+					'z-10 relative justify-center',
 					// Line segments anchor to the marker and are clipped to the item via
 					// overflow-hidden; adjacent items meet at the shared edge. A segment is
 					// longer than an item, also one taller than the screen. It is not
@@ -105,6 +120,7 @@ export const k = defineKata(
 				orientation: {
 					vertical: [
 						'col-start-1 row-start-1 self-center justify-self-center',
+						'm-(--timeline-inset)',
 						'before:bottom-full before:left-1/2 before:-translate-x-1/2',
 						'before:h-[100000px] before:w-0.5',
 						'after:top-full after:left-1/2 after:-translate-x-1/2',
@@ -113,7 +129,7 @@ export const k = defineKata(
 					horizontal: [
 						// The marker sets no inline offset, so it keeps its static place: the
 						// start of the content box of the item, where the content starts.
-						'absolute top-0',
+						'absolute top-0 my-(--timeline-inset)',
 						'before:inset-e-full before:top-1/2 before:-translate-y-1/2',
 						'before:h-0.5 before:w-[100000px]',
 						'after:inset-s-full after:top-1/2 after:-translate-y-1/2',
@@ -122,12 +138,40 @@ export const k = defineKata(
 				},
 				lineBefore,
 				lineAfter,
+				/** The box of the marker: a disc for the `marker` of a row, or a dot. */
+				disc: {
+					true: 'size-7 [--timeline-inset:0px]',
+					false: 'size-3.5',
+				},
 				slots: {
 					// The inner dot (a StatusDot or a decorative Swatch) fills the marker box
 					// and rides above the connector rails.
 					dot: {
 						base: 'z-10 relative size-full',
 						/** The pulse animation of a decorative dot. A StatusDot pulses itself. */
+						pulse: {
+							true: css.pulse,
+							false: '',
+						},
+					},
+					/**
+					 * The disc of an icon. Its colors are in `tint`. `plain` keeps the space
+					 * of the disc and paints nothing. An avatar fills the disc, so the disc
+					 * then paints nothing too. Forced colors show the transparent border.
+					 */
+					disc: {
+						base: [
+							flex.inline,
+							'z-10 relative size-full justify-center',
+							rounded.full,
+							'has-data-[slot=avatar]:border-0 has-data-[slot=avatar]:bg-transparent',
+						],
+						variant: {
+							solid: 'border border-transparent',
+							outline: ['border-2 border-current', ...bg.surface],
+							plain: '',
+						},
+						/** The pulse animation of a disc. */
 						pulse: {
 							true: css.pulse,
 							false: '',
@@ -145,10 +189,32 @@ export const k = defineKata(
 			description: [dan.text.body, 'col-start-2 row-start-2 order-2'],
 			timestamp: [dan.text.small, ...text.muted, 'col-start-2 row-start-3 order-3 mt-1'],
 		},
-		defaults: { orientation: 'vertical', lineBefore: 'zinc', lineAfter: 'zinc', pulse: false },
+		defaults: {
+			orientation: 'vertical',
+			lineBefore: 'zinc',
+			lineAfter: 'zinc',
+			disc: false,
+			variant: 'solid',
+			pulse: false,
+		},
 	},
-	// The fill of a decorative dot in each hue is the `zu.marker` shade.
-	{ color: marker, skeleton: kokkaku.timeline },
+	{
+		/** The fill of a decorative dot in each hue: the `zu.marker` shade. */
+		color: marker,
+		/**
+		 * The colors of a disc in each hue. The zinc fill is the color of the zinc
+		 * rail, so a neutral disc and its line read as one.
+		 */
+		tint: {
+			solid: {
+				...palette.soft,
+				zinc: mode('bg-zinc-200 text-zinc-800', 'dark:bg-zinc-700 dark:text-zinc-100'),
+			},
+			outline: palette.plain,
+			plain: palette.plain,
+		},
+		skeleton: kokkaku.timeline,
+	},
 )
 
 /** Recipe variant props for {@link Timeline}: the `orientation` axis of its kata, and the `variant` style of its markers, for consumers composing custom slots. */
@@ -156,9 +222,11 @@ export type TimelineVariants = {
 	/** The axis of the timeline. @defaultValue 'vertical' */
 	orientation?: VariantProps<typeof k>['orientation']
 	/**
-	 * The style of the markers and the connector lines: the `solid` or the
-	 * `outline` fill of {@link Swatch}. The root takes no class for it.
+	 * The style of the markers. A dot takes the `solid` or the `outline` fill of
+	 * {@link Swatch}. The disc of an icon takes a fill in the color of the
+	 * row, or an outline. `plain` shows an icon with no disc, and a dot stays `solid`. The
+	 * root takes no class for it.
 	 * @defaultValue 'solid'
 	 */
-	variant?: Extract<SwatchVariants['variant'], 'solid' | 'outline'>
+	variant?: Extract<SwatchVariants['variant'], 'solid' | 'outline'> | 'plain'
 }

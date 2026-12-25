@@ -475,6 +475,9 @@ export const dataDisplayCases: readonly Case[] = [
 					<TimelineTimestamp>Feb 2026</TimelineTimestamp>
 					<TimelineTitle>Design completed</TimelineTitle>
 				</TimelineItem>
+				<TimelineItem marker={<Avatar initials="WC" alt="Wade Cooper" />}>
+					<TimelineTitle>Beta released</TimelineTitle>
+				</TimelineItem>
 			</Timeline>
 		),
 		skeleton: [

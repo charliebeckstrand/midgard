@@ -30,7 +30,12 @@ export function TimelineTitle({ className, level, children, ...props }: Timeline
 	const Element = level === undefined ? 'div' : (`h${level}` as const)
 
 	return (
-		<Element data-slot="timeline-title" {...props} className={cn(k().title, className)}>
+		<Element
+			{...props}
+			// The list selects the anchor to center the title on its marker, so it comes after the spread.
+			data-slot="timeline-title"
+			className={cn(k().title, className)}
+		>
 			{children}
 		</Element>
 	)
