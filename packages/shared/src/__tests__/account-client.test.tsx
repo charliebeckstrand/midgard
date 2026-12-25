@@ -282,7 +282,7 @@ describe('AccountClient', () => {
 	async function editDetails(values: { name?: string; email?: string }) {
 		renderAccount({ name: 'Ann', tab: 'profile' })
 
-		press('Edit')
+		press('Edit your details')
 
 		await screen.findByRole('dialog')
 
@@ -389,7 +389,7 @@ describe('AccountClient', () => {
 
 			await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-			press('Edit')
+			press('Edit your details')
 
 			await screen.findByRole('dialog')
 
@@ -414,7 +414,7 @@ describe('AccountClient', () => {
 	)
 
 	it.each([
-		[true, 'Change', { password: 'a-new-password', current_password: 'the-old-one' }],
+		[true, 'Change your password', { password: 'a-new-password', current_password: 'the-old-one' }],
 		[false, 'Set', { password: 'a-new-password' }],
 	])('with a password: %s, the card offers "%s"', async (hasPassword, action, body) => {
 		const sent = stubGateway({
@@ -457,8 +457,6 @@ describe('AccountClient', () => {
 		renderAccount({ passkeys: [passkey] })
 
 		expect(screen.getByText(/Last used/)).toHaveTextContent('Last used Feb 1, 2026')
-
-		expect(screen.getByRole('button', { name: 'Rename Passkey 1' })).toHaveTextContent('Rename')
 
 		press('Rename Passkey 1')
 

@@ -1,11 +1,13 @@
 'use client'
 
+import { Pencil } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { Dialog, DialogPanel, DialogTrigger } from 'ui/dialog'
 import { Field, Label } from 'ui/fieldset'
+import { Icon } from 'ui/icon'
 import { PasswordInput } from 'ui/password-input'
 import { useIntl } from 'ui/primitives/intl'
 import { newPasswordRules } from '../auth/form-validators'
@@ -39,9 +41,15 @@ export function Password({ hasPassword }: { hasPassword: boolean }) {
 			action={
 				<Dialog open={open} onOpenChange={setOpen}>
 					<DialogTrigger>
-						<Button variant="solid" color="blue">
-							{hasPassword ? 'Change' : 'Set'}
-						</Button>
+						{hasPassword ? (
+							<Button variant="plain" color="blue" aria-label="Change your password">
+								<Icon icon={<Pencil />} />
+							</Button>
+						) : (
+							<Button variant="solid" color="blue">
+								Set
+							</Button>
+						)}
 					</DialogTrigger>
 
 					<DialogPanel>

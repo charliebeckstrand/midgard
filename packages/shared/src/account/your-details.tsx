@@ -1,12 +1,14 @@
 'use client'
 
 import type { User } from 'auth'
+import { Pencil } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { Dialog, DialogPanel, DialogTrigger } from 'ui/dialog'
 import { Field, Label } from 'ui/fieldset'
+import { Icon } from 'ui/icon'
 import { Input } from 'ui/input'
 import { useIntl } from 'ui/primitives/intl'
 import { Divider } from 'ui/structure/divider'
@@ -51,8 +53,8 @@ export function YourDetails({ user }: { user: User }) {
 			action={
 				<Dialog open={open} onOpenChange={setOpen}>
 					<DialogTrigger>
-						<Button variant="solid" color="blue">
-							Edit
+						<Button variant="plain" color="blue" aria-label="Edit your details">
+							<Icon icon={<Pencil />} />
 						</Button>
 					</DialogTrigger>
 
