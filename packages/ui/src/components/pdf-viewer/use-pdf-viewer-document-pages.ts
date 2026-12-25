@@ -8,8 +8,8 @@ import { readPageText } from './pdf-viewer-document-cache'
  * How many pages the search reads at a time.
  *
  * @remarks Each read of a group renders the search once. One page at a time would match the
- * whole text again for each page, and the whole document at once would hold the first match
- * until the last page is read.
+ * whole text again for each page. The whole document at once would hold the first match until
+ * the last page is read.
  */
 const PAGES_PER_READ = 16
 

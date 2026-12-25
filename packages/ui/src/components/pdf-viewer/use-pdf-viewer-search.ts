@@ -147,8 +147,8 @@ export function isSearchOffered(
  * The index of the current match, or `null` when there is none.
  *
  * @remarks With no step, it is the first match on or after the anchor page, else the first
- * match. While pages are still to read, a match that the text so far does not hold can come with
- * the next pages, so the search waits for it and turns to no other match.
+ * match. That match can be on a page that is left to read. The search then waits for it, and
+ * turns to no other match.
  * @internal
  */
 function currentMatch(
@@ -239,7 +239,10 @@ export type PdfViewerSearchResult = {
 	textless: boolean
 	/** The number of matches in the whole document, or in the pages read so far. */
 	total: number
-	/** The 0-based index of the current match, or `null` when there is no match. */
+	/**
+	 * The 0-based index of the current match. It is `null` with no match, and while the search
+	 * still reads the pages that can hold it.
+	 */
 	current: number | null
 	/**
 	 * Scrolls the current match in `layer` into view, once for each match. The layer of matches

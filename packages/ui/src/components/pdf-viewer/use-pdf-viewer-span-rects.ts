@@ -11,7 +11,7 @@ type TextPart = { node: Text; start: number; end: number }
  * The place in `runs` of each character of the text that the search compares.
  *
  * @remarks The search folds the text of the page, and the fold can change the length of a
- * text: "é" can be one character or two, and a run of white space becomes one space. This walk
+ * text. "é" can be one character or two, and a run of white space becomes one space. This walk
  * applies the same fold to the drawn runs, one character at a time, and keeps the source of
  * each result. The end of a line (`br`) is a space, as it is in the text of the page. It has
  * no source, because it has no ink.
