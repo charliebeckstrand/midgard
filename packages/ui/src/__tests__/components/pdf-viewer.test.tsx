@@ -2747,6 +2747,32 @@ describe('PdfViewer zoom menu', () => {
 		expect(toggle()).toBeUnchecked()
 	})
 
+	it.each(['menu', 'buttons'] as const)(
+		'gives each control its own icon with the %s layout',
+		async (zoomControls) => {
+			const user = setupUser()
+
+			renderUI(
+				<PdfViewer
+					pages={pages}
+					zoomControls={zoomControls}
+					fitToWidth
+					magnifier
+					search
+					data={[]}
+				/>,
+			)
+
+			if (zoomControls === 'menu') await user.click(screen.getByRole('button', { name: 'Zoom' }))
+
+			const icons = Array.from(document.body.querySelectorAll('svg'), (icon) => icon.innerHTML)
+
+			expect(icons.length).toBeGreaterThan(6)
+
+			expect(new Set(icons).size).toBe(icons.length)
+		},
+	)
+
 	it('is a menu of its button for the keyboard: a name, the first row, and the focus back', async () => {
 		const user = setupUser()
 
