@@ -2,11 +2,18 @@
 import statesAtlas from 'us-atlas/states-10m.json'
 import { describe, expect, it } from 'vitest'
 import type { MapTopology } from '../../modules/map'
-import { MAP_CANONICAL_WIDTH } from '../../modules/map/engine/map-constants'
+import { MAP_CANONICAL_WIDTH, MAP_FIT_INSET } from '../../modules/map/engine/map-constants'
 import { staticMapGeometry } from '../../modules/map/engine/map-geometry/cache'
+import {
+	calloutLineEnd,
+	calloutTarget,
+	labelCallouts,
+} from '../../modules/map/engine/map-label/callout'
+import { groundAt, isOpen, labelGround } from '../../modules/map/engine/map-label/ground'
 import { labelRings, ringSpan, walkRing } from '../../modules/map/engine/map-label/rings'
 import type { MapLabelBox } from '../../modules/map/engine/map-label/room'
 import { labelRooms } from '../../modules/map/engine/map-label/room'
+import type { MapPoint2D } from '../../modules/map/engine/types'
 import { FLOAT } from '../helpers/geometry/tolerance'
 
 /**
@@ -58,6 +65,24 @@ function readRooms(regions: Rings[]) {
 		makeGeometry(regions),
 		regions.map(() => TEXT),
 	)
+}
+
+/** The callouts of a map at a scale, or `null` where one text has no place. */
+function readCallouts(regions: Rings[], unitsPerPixel: number) {
+	const statics = makeGeometry(regions)
+
+	const boxes = regions.map(() => TEXT)
+
+	return labelCallouts(statics, labelRooms(statics, boxes), boxes, unitsPerPixel)
+}
+
+/** The callout of one region. */
+function readCallout(regions: Rings[], unitsPerPixel: number, region: number) {
+	const callout = readCallouts(regions, unitsPerPixel)?.[region]
+
+	if (callout == null) throw new Error('The region has no callout.')
+
+	return callout
 }
 
 describe('labelRooms', () => {
@@ -212,6 +237,253 @@ describe('labelRooms', () => {
 	})
 })
 
+describe('labelGround', () => {
+	// The frame is 1000 by 602, and a cell is 4 units.
+	const ground = labelGround(
+		makeGeometry([
+			[rect(0, 0, 402, 300)],
+			// No scan line crosses it: the center of its row is at 402.
+			[rect(600, 400, 1, 1)],
+			[rect(0, 600.5, 1000, 1.5)],
+		]),
+	)
+
+	if (ground === null) throw new Error('The geometry has no ground.')
+
+	const boxAt = (left: number, top: number) => ({ left, top, right: left + 4, bottom: top + 4 })
+
+	it('holds the cell that a region covers only in part', () => {
+		expect(groundAt(ground, 401, 150)).toBe(1)
+
+		expect(isOpen(ground, boxAt(400, 150))).toBe(false)
+
+		expect(isOpen(ground, boxAt(404, 150))).toBe(true)
+	})
+
+	it('holds a region that is smaller than a cell', () => {
+		expect(groundAt(ground, 600.5, 400.5)).toBe(2)
+
+		expect(isOpen(ground, { left: 580, top: 380, right: 620, bottom: 420 })).toBe(false)
+	})
+
+	it('takes a box that ends inside a drawn cell as covered', () => {
+		expect(isOpen(ground, { left: 590, top: 400, right: 601, bottom: 404 })).toBe(false)
+	})
+
+	it('holds the last row of a frame that ends inside a cell', () => {
+		expect(groundAt(ground, 2, 601)).toBe(3)
+	})
+
+	it('is open past the frame', () => {
+		// The first cell of the next row is drawn.
+		expect(groundAt(ground, 1001, 150)).toBe(0)
+
+		expect(groundAt(ground, -1, 150)).toBe(0)
+	})
+})
+
+/** Two wide regions, and one too small for a text, with open ground on its right side. */
+const COAST: Rings[] = [
+	[rect(0, 0, 800, 300)],
+	[rect(0, 300, 800, 300)],
+	[rect(800, 290, 10, 10)],
+	// A far region holds the frame open on the right side.
+	[rect(990, 0, 10, 600)],
+]
+
+describe('labelCallouts', () => {
+	it('seats the text of a small region on open ground, with a line from the region', () => {
+		const callouts = readCallouts(COAST, 1)
+
+		const callout = readCallout(COAST, 1, 2)
+
+		// The target is clear of the regions on its left side.
+		expect(callout.x - calloutTarget(TEXT).width / 2).toBeGreaterThanOrEqual(800)
+
+		expect(callout.from.x).toBeGreaterThan(800)
+
+		expect(callout.from.x).toBeLessThan(810)
+
+		expect(callouts?.[0]).toBeNull()
+	})
+
+	it('gives each callout the target size of WCAG 2.5.8', () => {
+		expect(calloutTarget({ width: 6, height: 9 })).toEqual({ width: 24, height: 24 })
+
+		expect(calloutTarget({ width: 40, height: 9 }).width).toBeGreaterThan(40)
+	})
+
+	it('keeps the targets of neighbors apart', () => {
+		const small = [0, 1, 2].map((row): Rings => [rect(800, 280 + row * 12, 10, 10)])
+
+		const callouts = readCallouts(
+			[
+				[rect(0, 0, 800, 200)],
+				[rect(0, 200, 800, 200)],
+				[rect(0, 400, 800, 200)],
+				...small,
+				[rect(900, 0, 100, 600)],
+			],
+			1,
+		)
+
+		const placed = (callouts ?? []).flatMap((callout) => callout ?? [])
+
+		const { width, height } = calloutTarget(TEXT)
+
+		expect(placed).toHaveLength(3)
+
+		for (const [index, a] of placed.entries()) {
+			for (const b of placed.slice(index + 1)) {
+				const apart = Math.abs(a.x - b.x) >= width || Math.abs(a.y - b.y) >= height
+
+				expect(apart).toBe(true)
+			}
+		}
+	})
+
+	it('needs no callout where each region holds its text', () => {
+		expect(readCallouts([[rect(0, 0, 500, 500)], [rect(500, 0, 500, 500)]], 1)).toEqual([
+			null,
+			null,
+		])
+	})
+
+	it('gives up where most regions cannot hold their text', () => {
+		const counties = [0, 1, 2].map((row): Rings => [rect(800, row * 60, 10, 10)])
+
+		expect(readCallouts([[rect(0, 0, 790, 600)], ...counties, [rect(999, 0, 1, 1)]], 1)).toBeNull()
+
+		// Two more regions that hold their text make room for the same callouts.
+		const wide = [0, 1, 2].map((row): Rings => [rect(0, row * 200, 790, 200)])
+
+		expect(readCallouts([...wide, ...counties, [rect(998, 0, 2, 600)]], 0.09)).not.toBeNull()
+	})
+
+	it('gives up for each region where one has no open ground in reach', () => {
+		const inland: Rings[] = [
+			[rect(0, 0, 495, 600)],
+			[rect(505, 0, 395, 600)],
+			[rect(495, 0, 10, 295)],
+			[rect(495, 305, 10, 295)],
+			[rect(0, 600, MAP_CANONICAL_WIDTH, 300)],
+		]
+
+		const coastal: Rings = [rect(900, 100, 10, 10)]
+
+		expect(readCallouts([...inland, coastal, [rect(495, 295, 10, 10)]], 1)).toBeNull()
+	})
+})
+
+describe('the line of a callout', () => {
+	/** A small region behind a strip of its neighbor, `depth` units from the open ground. */
+	const inland = (depth: number): Rings[] => [
+		[rect(0, 0, 800 - depth, 600)],
+		[rect(800 - depth, 0, depth, 290), rect(800 - depth, 300, depth, 300)],
+		[rect(800 - depth + 10, 290, depth - 10, 10)],
+		[rect(800 - depth, 290, 10, 10)],
+		[rect(900, 0, 100, 600)],
+	]
+
+	/** A small region at the end of a slot too low for a text. The open ground starts at `edge`. */
+	const slotted = (edge: number): Rings[] => [
+		[rect(0, 0, edge, 295), rect(0, 295, 395, 10)],
+		[rect(0, 305, edge, 295)],
+		[rect(395, 295, 10, 10)],
+		[rect(700, 0, 300, 600)],
+	]
+
+	it('goes over a neighbor to the open ground', () => {
+		expect(readCallouts(inland(30), 1)).not.toBeNull()
+	})
+
+	it('goes no farther over a neighbor than a reader can follow', () => {
+		// The open ground is in reach of the line, because the line can be 110px long.
+		expect(readCallouts(inland(80), 1)).toBeNull()
+
+		// The limit is in pixels: at two units for each pixel, the same strip is 40px.
+		expect(readCallouts(inland(80), 2)).not.toBeNull()
+	})
+
+	it('reaches a spot up to 110px away', () => {
+		// The center of a target 24px wide is 104px from the region, and then 120px.
+		expect(readCallouts(slotted(490), 1)).not.toBeNull()
+
+		expect(readCallouts(slotted(508), 1)).toBeNull()
+	})
+
+	it('takes a longer way over open ground before a short way over a neighbor', () => {
+		const callouts = readCallouts(
+			[
+				[rect(0, 0, 300, 600)],
+				// The slot on the left side, which is open.
+				[rect(355, 0, 45, 295)],
+				[rect(355, 305, 45, 295)],
+				[rect(400, 295, 10, 10)],
+				// The neighbor on the right side, with the nearest open ground behind it.
+				[rect(410, 0, 16, 600)],
+				[rect(600, 0, 400, 600)],
+			],
+			1,
+		)
+
+		const callout = callouts?.[3]
+
+		if (callout == null) throw new Error('The small region has no callout.')
+
+		expect(callout.x).toBeLessThan(355)
+	})
+
+	it('reaches a spot at the edge of the plot that is past the last whole step', () => {
+		const callouts = readCallouts(
+			[
+				[rect(0, 0, 980, 295), rect(0, 295, 902.5, 10), rect(980, 0, 20, 200)],
+				[rect(0, 305, 980, 295)],
+				[rect(902.5, 295, 10, 10)],
+			],
+			1,
+		)
+
+		// The box of the target ends at the inset of the plot, 89.5 units from the region.
+		expect(callouts?.[2]?.x).toBeNear(1000 + MAP_FIT_INSET - 12, FLOAT)
+	})
+
+	it('goes clear of the text of a neighbor', () => {
+		const far: Rings[] = [[rect(0, 0, 400, 600)], [rect(410, 0, 30, 600)], [rect(700, 0, 300, 600)]]
+
+		const text = readRooms(far)[1]
+
+		if (text == null) throw new Error('The neighbor has no text.')
+
+		// A level line from the small region goes 4 units below the center of the text.
+		const { from, x, y } = readCallout([...far, [rect(400, text.y - 1, 10, 10)]], 1, 3)
+
+		const inText = Array.from({ length: 401 }, (_, step) => step / 400).filter(
+			(share) =>
+				Math.abs(from.x + (x - from.x) * share - text.x) < TEXT.width / 2 &&
+				Math.abs(from.y + (y - from.y) * share - text.y) < TEXT.height / 2,
+		)
+
+		expect(inText).toEqual([])
+	})
+
+	it('holds the box of a region at the edge inside the plot, and no farther from the edge', () => {
+		const callouts = readCallouts(
+			[[rect(0, 0, 300, 600)], [rect(300, 0, 700, 500)], [rect(300, 596, 4, 4)]],
+			2,
+		)
+
+		const callout = callouts?.[2]
+
+		if (callout == null) throw new Error('The small region has no callout.')
+
+		// The map ends at 600, and the plot keeps its inset around the map.
+		const bottom = callout.y + calloutTarget(TEXT).height
+
+		expect(bottom).toBeNear(600 + MAP_FIT_INSET * 2, FLOAT)
+	})
+})
+
 describe('the states of the US', () => {
 	const statics = staticMapGeometry(statesAtlas as unknown as MapTopology, 'states', 'albers-usa')
 
@@ -239,6 +511,78 @@ describe('the states of the US', () => {
 
 		// The District of Columbia, and Rhode Island.
 		expect(waitingAt(3000)).toEqual([11, 44])
+	})
+
+	/** The FIPS codes of the states with a line at a width of the map, or `null` for a map with no text. */
+	const lineAt = (width: number) => {
+		const callouts = labelCallouts(
+			statics,
+			rooms,
+			statics.features.map(() => code),
+			MAP_CANONICAL_WIDTH / width,
+		)
+
+		return (
+			callouts && statics.features.filter((_, index) => callouts[index]).map(({ id }) => Number(id))
+		)
+	}
+
+	it('gives a place to each state on a wide map, and to none on a phone', () => {
+		expect(lineAt(343)).toBeNull()
+
+		for (const width of [600, 700, 800, 900, 1000, 1100]) {
+			expect(lineAt(width)?.sort((a, b) => a - b)).toEqual(waitingAt(width))
+		}
+	})
+
+	it('keeps each line clear of the other lines, targets, and texts', () => {
+		const unitsPerPixel = MAP_CANONICAL_WIDTH / 900
+
+		const callouts = labelCallouts(
+			statics,
+			rooms,
+			statics.features.map(() => code),
+			unitsPerPixel,
+		)
+
+		const placed = (callouts ?? []).flatMap((callout) => callout ?? [])
+
+		const inside = rooms.flatMap((room) => (room && room.reach >= unitsPerPixel ? [room] : []))
+
+		/** Whether a line goes through a box, by points a small step apart. */
+		const goesThrough = (
+			{ from, x, y }: (typeof placed)[number],
+			at: MapPoint2D,
+			box: MapLabelBox,
+		) =>
+			Array.from({ length: 401 }, (_, step) => step / 400).some(
+				(share) =>
+					Math.abs(from.x + (x - from.x) * share - at.x) < (box.width / 2) * unitsPerPixel &&
+					Math.abs(from.y + (y - from.y) * share - at.y) < (box.height / 2) * unitsPerPixel,
+			)
+
+		const side = (a: MapPoint2D, b: MapPoint2D, c: MapPoint2D) =>
+			Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))
+
+		type Line = (typeof placed)[number]
+
+		const crosses = (a: Line, b: Line) =>
+			side(a.from, a, b.from) !== side(a.from, a, b) &&
+			side(b.from, b, a.from) !== side(b.from, b, a)
+
+		const meets = (a: Line, b: Line) =>
+			crosses(a, b) ||
+			goesThrough(a, b, calloutTarget(code)) ||
+			goesThrough(a, b.from, { width: 6, height: 6 })
+
+		const met = placed.flatMap((a) => [
+			...inside.filter((room) => goesThrough(a, room, code)),
+			...placed.filter((b) => a !== b && meets(a, b)),
+		])
+
+		expect(placed.length).toBeGreaterThan(4)
+
+		expect(met).toEqual([])
 	})
 
 	it('touches no border with the box of a text at its reach', () => {
@@ -274,5 +618,21 @@ describe('the states of the US', () => {
 		})
 
 		expect(crossed).toEqual([])
+	})
+})
+
+describe('calloutLineEnd', () => {
+	const from: MapPoint2D = { x: 0, y: 0 }
+
+	it('stops the line at the edge of the text, at each zoom', () => {
+		expect(calloutLineEnd({ x: 100, y: 0, from }, TEXT, 1).x).toBeNear(90, FLOAT)
+
+		expect(calloutLineEnd({ x: 100, y: 0, from }, TEXT, 0.5).x).toBeNear(95, FLOAT)
+
+		expect(calloutLineEnd({ x: 0, y: -100, from }, TEXT, 1).y).toBeNear(-95, FLOAT)
+	})
+
+	it('draws no line where the text covers the region', () => {
+		expect(calloutLineEnd({ x: 5, y: 0, from }, TEXT, 1)).toEqual({ x: 0, y: 0 })
 	})
 })

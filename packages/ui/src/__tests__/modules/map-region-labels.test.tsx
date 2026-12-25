@@ -1,5 +1,5 @@
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { MapFeature, MapFeatureCollection } from '../../modules/map'
 import { MapMarker, MapPlat } from '../../modules/map'
 import { k } from '../../recipes/kata/map'
@@ -53,7 +53,7 @@ function square(id: string, x: number, y: number, side: number): MapFeature {
 	return block(id, x, y, side, side)
 }
 
-/** Three wide regions, and a small one on their coast. */
+/** Two wide regions and a small one on their coast, with open ground beside it. */
 const COAST: MapFeatureCollection = {
 	type: 'FeatureCollection',
 	features: [
@@ -77,6 +77,14 @@ function coastPlat(extra?: Partial<Parameters<typeof MapPlat>[0]>) {
 				...extra,
 			} as Parameters<typeof MapPlat>[0])}
 		/>
+	)
+}
+
+/** The target of the callout of the small region. */
+function calloutTarget(container: HTMLElement) {
+	return present(
+		getSlot(container, 'map-region-callout').querySelector('rect'),
+		'the target of the callout',
 	)
 }
 
@@ -148,7 +156,9 @@ describe('MapPlat regionText', () => {
 
 			const { container } = renderUI(coastPlat({ geography }))
 
-			return drawnTexts(container).includes(id)
+			const callouts = allBySlot(container, 'map-region-callout')
+
+			return !callouts.some((callout) => callout.textContent === id)
 		}
 
 		// The capitals and their clear space are 10.7px high.
@@ -173,7 +183,9 @@ describe('MapPlat regionText', () => {
 
 			const { container } = renderUI(coastPlat({ geography }))
 
-			return drawnTexts(container).includes(id)
+			const callouts = allBySlot(container, 'map-region-callout')
+
+			return !callouts.some((callout) => callout.textContent === id)
 		}
 
 		const width = textExtent('Morgan', 'xs-semibold')?.width ?? 0
@@ -191,39 +203,47 @@ describe('MapPlat regionText', () => {
 
 		rerender(coastPlat({ regionText: ({ id }: MapFeature) => `${id}2` }))
 
-		expect(drawnTexts(container)).toEqual(['A2', 'B2', 'Z2'])
+		expect(drawnTexts(container)).toEqual(['A2', 'B2', 'S2', 'Z2'])
 	})
 
-	it('draws no text for a region that is too small, until the zoom gives it room', () => {
-		const { container } = renderUI(coastPlat({ zoom: true }))
+	it('draws no text where one region has no place for its own', () => {
+		// The small region is between two others, with no open ground in reach.
+		const geography: MapFeatureCollection = {
+			type: 'FeatureCollection',
+			features: [
+				block('A', 0, 0, 1000, 295),
+				block('B', 0, 305, 1000, 295),
+				block('C', 0, 295, 495, 10),
+				block('D', 505, 295, 495, 10),
+				block('S', 495, 295, 10, 10),
+			],
+		}
 
-		expect(drawnTexts(container)).toEqual(['A', 'B', 'Z'])
+		const { container } = renderUI(coastPlat({ geography, zoom: true }))
 
-		const plot = getSlot(container, 'map-plot')
+		expect(getSlot(container, 'map-region-labels')).toBeInTheDocument()
 
-		for (let press = 0; press < 5; press++) fireEvent.keyDown(plot, { key: '+' })
+		expect(drawnTexts(container)).toEqual([])
 
-		expect(drawnTexts(container)).toEqual(['A', 'B', 'S', 'Z'])
+		fireEvent.keyDown(getSlot(container, 'map-plot'), { key: '+' })
+
+		expect(drawnTexts(container)).toEqual([])
 	})
 
-	it('keeps the place of each text through a zoom and a resize', () => {
+	it('keeps the place of each text inside its region through a zoom', () => {
 		const places = (container: HTMLElement) =>
 			Array.from(
 				getSlot(container, 'map-region-labels').querySelectorAll('text'),
 				(text) => /translate\([^)]*\)/.exec(text.getAttribute('transform') ?? '')?.[0],
 			)
 
-		const { container, rerender } = renderUI(coastPlat({ zoom: true }))
+		const { container } = renderUI(coastPlat({ zoom: true }))
 
 		const before = places(container)
 
 		expect(before[0]).toBeDefined()
 
 		fireEvent.keyDown(getSlot(container, 'map-plot'), { key: '+' })
-
-		expect(places(container)).toEqual(before)
-
-		rerender(coastPlat({ zoom: true, width: 400 }))
 
 		expect(places(container)).toEqual(before)
 	})
@@ -274,5 +294,79 @@ describe('MapPlat regionText', () => {
 		)
 
 		expect(dimmed).toEqual([true, false, true])
+	})
+})
+
+describe('a text beside its region', () => {
+	it('draws for the region that is too small, with a line', () => {
+		const { container } = renderUI(coastPlat())
+
+		const callouts = allBySlot(container, 'map-region-callout')
+
+		expect(callouts.map((callout) => callout.textContent)).toEqual(['S'])
+
+		expect(callouts[0]?.querySelector('path')?.getAttribute('d')).toMatch(/^M[\d.]+ [\d.]+L/)
+	})
+
+	it('takes the same place after a resize as on a map that starts at that width', () => {
+		const long = { regionText: ({ id }: MapFeature) => `${id} long name` }
+
+		const { container, rerender } = renderUI(coastPlat({ ...long, width: 1000 }))
+
+		rerender(coastPlat({ ...long, width: 700 }))
+
+		const { container: fresh } = renderUI(coastPlat({ ...long, width: 700 }))
+
+		expect(getSlot(container, 'map-region-callout')).toBeInTheDocument()
+
+		expect(getSlot(container, 'map-region-labels').innerHTML).toBe(
+			getSlot(fresh, 'map-region-labels').innerHTML,
+		)
+	})
+
+	it('reports a click as a click on the region', () => {
+		const onRegionClick = vi.fn()
+
+		const { container } = renderUI(coastPlat({ onRegionClick }))
+
+		fireEvent.click(calloutTarget(container))
+
+		expect(onRegionClick).toHaveBeenCalledOnce()
+
+		expect(onRegionClick.mock.calls[0]?.slice(0, 2)).toEqual(['S', 2])
+	})
+
+	it('shows the tooltip of the region under a pointer, and not under a touch', () => {
+		const { container } = renderUI(coastPlat())
+
+		const target = calloutTarget(container)
+
+		fireEvent.pointerEnter(target, { clientX: 440, clientY: 390, pointerType: 'touch' })
+
+		expect(bySlot(container, 'tooltip-content')).toBeNull()
+
+		fireEvent.pointerEnter(target, { clientX: 440, clientY: 390, pointerType: 'mouse' })
+
+		expect(getSlot(container, 'tooltip-content').textContent).toContain('Region S')
+	})
+
+	it('takes the cursor of a disabled region', () => {
+		const { container } = renderUI(
+			coastPlat({ onRegionClick: vi.fn(), isRegionDisabled: (id: string) => id === 'S' }),
+		)
+
+		expect(calloutTarget(container).getAttribute('class')).toContain(k.region.disabled)
+	})
+
+	it('goes into the region once the zoom gives it room', () => {
+		const { container } = renderUI(coastPlat({ zoom: true }))
+
+		const plot = getSlot(container, 'map-plot')
+
+		for (let press = 0; press < 5; press++) fireEvent.keyDown(plot, { key: '+' })
+
+		expect(bySlot(container, 'map-region-callout')).toBeNull()
+
+		expect(drawnTexts(container)).toEqual(['A', 'B', 'S', 'Z'])
 	})
 })

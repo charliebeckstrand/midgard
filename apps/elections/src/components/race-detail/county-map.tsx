@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import type { MapFeature, MapFeatureCollection, MapRegionDetail } from 'ui/modules/map'
+import type { MapFeatureCollection, MapRegionDetail } from 'ui/modules/map'
 import { MapPlat } from 'ui/modules/map'
 import { useCountyShapes } from '../../queries/county-queries'
 import type { CountyResult } from '../../types'
@@ -43,10 +43,6 @@ type CountyRow = { fips: string; winner: string | null; detail: MapRegionDetail[
 
 /** What the map says of a county after its leader. */
 const countyDetail = (row: CountyRow) => row.detail
-
-/** The name of a county, which the map draws on it. */
-const countyText = (feature: MapFeature) =>
-	typeof feature.properties?.name === 'string' ? feature.properties.name : undefined
 
 /**
  * The counties of a race on a map of its state, colored by the side that leads
@@ -118,7 +114,6 @@ export function CountyMap({
 			data={rows}
 			categoryKey="winner"
 			colorName="Leader"
-			regionText={countyText}
 			regionDetail={countyDetail}
 			categories={WINNER_CATEGORIES.filter((category) => present.has(category.value))}
 			// The page and the Drawer scroll under the map, so the default modifier

@@ -6,7 +6,6 @@ import type { MapFeatureCollection } from 'ui/modules/map'
 import { describe, expect, it, vi } from 'vitest'
 import { CountyMap } from '../components/race-detail/county-map'
 import { countyShapes } from '../server/county-shapes'
-import { stubBox } from './fixtures/measured-box'
 
 vi.mock('../api/county-api', () => ({ fetchCountyShapes: vi.fn(() => new Promise(() => {})) }))
 
@@ -46,9 +45,7 @@ describe('CountyMap', () => {
 		expect(pulses(true)).toBe(false)
 	})
 
-	it('draws the name of a county, and gives the detail of one with no votes yet', async () => {
-		stubBox(4000, 4000)
-
+	it('gives the detail of a county with no votes yet', () => {
 		render(
 			h(QueryClientProvider, {
 				client: new QueryClient(),
@@ -69,8 +66,6 @@ describe('CountyMap', () => {
 			screen.getByRole('rowheader', { name: 'Fulton' }).closest('tr')?.querySelector('td')
 				?.textContent,
 		).toBe('0% reporting')
-
-		expect(await screen.findByText('Fulton', { selector: 'svg text' })).toBeDefined()
 	})
 
 	it('shows no zoom buttons, and the keys still zoom', async () => {

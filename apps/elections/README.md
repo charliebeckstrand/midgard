@@ -208,8 +208,10 @@ A race that is not called shows a soft tone of the color of the leader.
 A county shows the soft tone until its vote is fully in, or until its race is fully in and called.
 A House delegation of two parties shows the stripes of both.
 A state with no race ignores a click.
-The postal code of each state draws on it, and a county map draws the name of each county.
-A code or a name that does not fit in its region shows after a zoom.
+On a wide screen, the postal code of each state draws on the national map.
+A state too small for its code has the code beside it with a line, and a click on that code opens the state.
+On a phone, the codes do not all fit, so the map draws none.
+A county map draws no names: the tooltip and the search give the name of a county.
 The tooltip of a region gives its two leaders with their shares, and the percent reporting.
 For a House delegation, it gives the seats of each party.
 
