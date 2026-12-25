@@ -45,37 +45,52 @@ describe('the slide of a panel', () => {
 				</Sheet>
 			),
 		],
-	])('of a %s starts after the first frame of the open and of the close', async (slot, render) => {
-		const slides = countSlides()
+	])(
+		'of a %s starts after the first frame of the open, the close, and an open in the exit',
+		async (slot, render) => {
+			const slides = countSlides()
 
-		const { rerender } = renderUI(render(true))
+			const { rerender } = renderUI(render(true))
 
-		await nextPaint()
+			await nextPaint()
 
-		expect(bySlot(document.body, slot)).not.toBeNull()
+			expect(bySlot(document.body, slot)).not.toBeNull()
 
-		expect(slides()).toBe(0)
+			expect(slides()).toBe(0)
 
-		await waitFor(() => expect(slides()).toBeGreaterThan(0))
+			await waitFor(() => expect(slides()).toBeGreaterThan(0))
 
-		await waitFor(() => {
-			const panel = bySlot(document.body, slot)
+			await waitFor(() => {
+				const panel = bySlot(document.body, slot)
 
-			expect(panel?.getAnimations()).toHaveLength(0)
+				expect(panel?.getAnimations()).toHaveLength(0)
 
-			expect(panel && getComputedStyle(panel).transform).toBe('none')
-		})
+				expect(panel && getComputedStyle(panel).transform).toBe('none')
+			})
 
-		const entered = slides()
+			const entered = slides()
 
-		rerender(render(false))
+			rerender(render(false))
 
-		await nextPaint()
+			await nextPaint()
 
-		expect(slides()).toBe(entered)
+			expect(slides()).toBe(entered)
 
-		await waitFor(() => expect(slides()).toBeGreaterThan(entered))
+			await waitFor(() => expect(slides()).toBeGreaterThan(entered))
 
-		await waitFor(() => expect(bySlot(document.body, slot)).toBeNull())
-	})
+			const left = slides()
+
+			rerender(render(true))
+
+			await nextPaint()
+
+			expect(slides()).toBe(left)
+
+			await waitFor(() => expect(slides()).toBeGreaterThan(left))
+
+			rerender(render(false))
+
+			await waitFor(() => expect(bySlot(document.body, slot)).toBeNull())
+		},
+	)
 })

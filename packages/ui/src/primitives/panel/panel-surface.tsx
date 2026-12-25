@@ -117,14 +117,14 @@ function PanelPane({
 		if (atRest && hydrated) rest()
 	}, [atRest, hydrated])
 
-	// Motion reads the presence to start the exit. A panel that closes before its
-	// enter starts has no exit to show, so it does not wait. The content reads the
-	// real presence, so a surface in it closes at once with the panel.
-	const held =
-		presence && !present && painted === true ? { ...presence, isPresent: true } : presence
+	// Motion reads the presence to start the exit, and the enter of a panel that opens
+	// again during its exit. A panel that closes before its first enter starts has no
+	// exit to show, so it does not wait. The content reads the real presence, so a
+	// surface in it closes at once with the panel.
+	const shown = presence && painted !== null ? { ...presence, isPresent: painted } : presence
 
 	return (
-		<PresenceContext value={held}>
+		<PresenceContext value={shown}>
 			<m.div {...props} animate={painted === null ? undefined : animate}>
 				<PresenceContext value={presence}>{children}</PresenceContext>
 			</m.div>
