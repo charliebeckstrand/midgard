@@ -1,4 +1,7 @@
+import { Package } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
+import { Avatar } from '../../components/avatar'
+import { Icon } from '../../components/icon'
 import {
 	Timeline,
 	TimelineDescription,
@@ -207,6 +210,67 @@ describe('TimelineItem marker', () => {
 		)
 
 		expect(bySlot(container, 'timeline-marker')).toHaveClass('absolute', 'top-0')
+	})
+})
+
+describe('TimelineItem marker content', () => {
+	it('shows the content in place of the dot, and paints the lines of the row', () => {
+		const { container } = renderUI(
+			<Timeline>
+				<TimelineItem marker={<Icon icon={Package} />} lineBefore="blue" lineAfter="amber" />
+			</Timeline>,
+		)
+
+		const marker = getSlot(container, 'timeline-marker')
+
+		expect(marker).toContainElement(getSlot(container, 'icon'))
+
+		expect(bySlot(container, 'status-dot')).not.toBeInTheDocument()
+
+		expect(bySlot(container, 'swatch')).not.toBeInTheDocument()
+
+		expect(marker).toHaveClass('before:bg-blue-600', 'after:bg-amber-600')
+	})
+
+	it('keeps the name of the content', () => {
+		renderUI(
+			<Timeline>
+				<TimelineItem marker={<Avatar initials="WC" alt="Wade Cooper" />} />
+			</Timeline>,
+		)
+
+		expect(screen.getByRole('listitem')).toContainElement(
+			screen.getByRole('img', { name: 'Wade Cooper' }),
+		)
+	})
+
+	it.each([undefined, null, false, ''])('keeps the dot for the empty marker %j', (marker) => {
+		const { container } = renderUI(
+			<Timeline>
+				<TimelineItem marker={marker} />
+			</Timeline>,
+		)
+
+		expect(bySlot(container, 'status-dot')).toBeInTheDocument()
+
+		expect(bySlot(container, 'timeline-marker')).not.toHaveAttribute('data-disc')
+	})
+
+	it('gives the variant of the row to the disc over the variant of the list', () => {
+		const { container } = renderUI(
+			<Timeline variant="outline">
+				<TimelineItem variant="solid" marker={<Icon icon={Package} />} />
+				<TimelineItem marker={<Icon icon={Package} />} />
+			</Timeline>,
+		)
+
+		const [own, inherited] = [...container.querySelectorAll('[data-slot="icon"]')].map(
+			(icon) => icon.parentElement,
+		)
+
+		expect(own).not.toHaveClass('border-2')
+
+		expect(inherited).toHaveClass('border-2')
 	})
 })
 

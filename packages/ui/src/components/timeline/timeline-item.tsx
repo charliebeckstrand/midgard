@@ -8,7 +8,7 @@ import { TimelineMarker } from './timeline-marker'
 
 /**
  * Props for {@link TimelineItem}. The marker keys ({@link TimelineMarkerConfig})
- * set the dot and the connector lines of the row. The `<li>` takes the rest. The
+ * set the marker and the connector lines of the row. The `<li>` takes the rest. The
  * row gives `color` to its marker.
  */
 export type TimelineItemProps = Omit<ComponentProps<'li'>, 'color'> & {
@@ -19,6 +19,7 @@ export type TimelineItemProps = Omit<ComponentProps<'li'>, 'color'> & {
 	current?: boolean
 	/**
 	 * Overrides the marker treatment inherited from `<Timeline>` for this row only.
+	 * It sets the fill of the dot, or of the disc behind an icon.
 	 *
 	 * @defaultValue `'solid'`, or the `variant` of the enclosing `<Timeline>`.
 	 */
@@ -42,16 +43,11 @@ export function TimelineItem(props: TimelineItemProps) {
 		lineAfter,
 		status,
 		color,
+		marker,
 		className,
 		children,
 		...rest
 	} = props
-
-	// `status` and `color` exclude each other, so the config holds one of them.
-	const markerConfig: TimelineMarkerConfig =
-		status !== undefined
-			? { pulse, lineBefore, lineAfter, status }
-			: { pulse, lineBefore, lineAfter, color }
 
 	return (
 		<li
@@ -61,7 +57,15 @@ export function TimelineItem(props: TimelineItemProps) {
 			aria-current={current ? 'step' : undefined}
 			className={cn(k().item, className)}
 		>
-			<TimelineMarker {...markerConfig} variant={variant} />
+			<TimelineMarker
+				pulse={pulse}
+				lineBefore={lineBefore}
+				lineAfter={lineAfter}
+				status={status}
+				color={color}
+				marker={marker}
+				variant={variant}
+			/>
 			{children}
 		</li>
 	)

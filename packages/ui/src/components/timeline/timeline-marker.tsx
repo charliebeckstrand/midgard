@@ -1,9 +1,12 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { cn } from '../../core/cn'
+import { dataAttr } from '../../core/data-attr'
 import { useIntl } from '../../primitives/intl/context'
 import type { Color } from '../../recipes'
 import { k } from '../../recipes/kata/timeline'
+import { hasContent } from '../../utilities/children'
 import type { StatusDotProps } from '../status'
 import { StatusDot } from '../status'
 import { statusMessages } from '../status/status-messages'
@@ -12,9 +15,9 @@ import type { TimelineVariant } from './context'
 import { useTimeline } from './context'
 
 /**
- * The marker keys of {@link TimelineItem}. `status` and `color` are mutually exclusive:
- * `status` drives a semantic `<StatusDot>` (and names it), `color` paints a
- * decorative dot.
+ * The marker keys of {@link TimelineItem}. `status`, `color`, and `marker` are
+ * mutually exclusive: `status` drives a semantic `<StatusDot>` (and names it),
+ * `color` paints a decorative dot, and `marker` takes the place of the dot.
  */
 export type TimelineMarkerConfig = {
 	/**
@@ -35,6 +38,7 @@ export type TimelineMarkerConfig = {
 			 */
 			status?: StatusDotProps['status']
 			color?: never
+			marker?: never
 	  }
 	| {
 			/**
@@ -44,15 +48,35 @@ export type TimelineMarkerConfig = {
 			 */
 			color?: Color
 			status?: never
+			marker?: never
+	  }
+	| {
+			/**
+			 * An `<Icon>` or an `<Avatar>` in place of the dot. The icon sits in a
+			 * disc, and the avatar fills the disc. Give them no `size`. Give the icon
+			 * a `label`, or the avatar an `alt`, when it tells something that the text
+			 * of the row does not.
+			 *
+			 * @defaultValue No marker: the row shows a dot.
+			 */
+			marker?: ReactNode
+			status?: never
+			color?: never
+			pulse?: never
 	  }
 )
 
+/** Props for {@link TimelineMarker}: each marker key, and the `variant` of the row. @internal */
+type TimelineMarkerProps = Pick<TimelineMarkerConfig, keyof TimelineMarkerConfig> & {
+	variant?: TimelineVariant | undefined
+}
+
 /**
- * Dot and connector lines for a timeline row. It renders a semantic, labeled
- * `<StatusDot>` when `status` is set, and a decorative `<Swatch>` dot in the
- * requested hue when `color` is set. Both are styled to the orientation from
- * context, and to the `variant` of the row or else of the context. ARIA stays
- * on the parent `<li>`; the marker itself is decorative.
+ * Marker and connector lines for a timeline row. It renders a semantic, labeled
+ * `<StatusDot>` when `status` is set, a decorative `<Swatch>` dot in the
+ * requested hue when `color` is set, and a disc around `marker` when that has
+ * content. Each one is styled to the orientation from context, and to the
+ * `variant` of the row or else of the context. ARIA stays on the parent `<li>`.
  *
  * @internal
  */
@@ -60,24 +84,35 @@ export function TimelineMarker({
 	status,
 	color,
 	pulse,
+	marker,
 	lineBefore,
 	lineAfter,
 	variant: variantProp,
-}: TimelineMarkerConfig & { variant?: TimelineVariant | undefined }) {
+}: TimelineMarkerProps) {
 	const { orientation, variant: contextVariant } = useTimeline()
 
 	const variant = variantProp ?? contextVariant
 
 	const intl = useIntl()
 
+	const disc = hasContent(marker)
+
 	return (
 		<span
 			data-slot="timeline-marker"
+			// The list reads the mark to give each row a marker of one size.
+			data-disc={dataAttr(disc)}
 			// ARIA stays on the TimelineItem <li>, which announces aria-current; the
-			// decorative marker carries none.
-			className={k({ orientation, lineBefore, lineAfter }).marker.base}
+			// marker carries none.
+			className={k({ orientation, lineBefore, lineAfter, disc }).marker.base}
 		>
-			{color != null ? (
+			{disc && (
+				// The step of an avatar with the size of the disc.
+				<span data-density="sm" className={k({ variant }).marker.disc}>
+					{marker}
+				</span>
+			)}
+			{!disc && color != null && (
 				// A color-only marker is decorative: paint the dot straight from the
 				// marker hue via <Swatch>. <StatusDot> forces its own status color and
 				// omits `color`, so the requested hue can reach the dot only this way.
@@ -86,7 +121,8 @@ export function TimelineMarker({
 					variant={variant}
 					className={cn(k.color[color], k({ pulse }).marker.dot)}
 				/>
-			) : (
+			)}
+			{!disc && color == null && (
 				<StatusDot
 					variant={variant}
 					status={status}
