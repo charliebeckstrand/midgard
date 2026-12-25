@@ -350,9 +350,6 @@ export function useChartPointer({
 	// one gesture both pins the readout and drives the consumer's activation.
 	const toggle = useCallback(
 		(clientX: number, clientY: number, node: Element | null, press: ChartPress) => {
-			// The tap of a palm during a drag.
-			if (range.running()) return
-
 			const hit = hitAt(clientX, clientY, node)
 
 			// A click on value rules alone reads no data, so it pins nothing and reports
@@ -380,7 +377,7 @@ export function useChartPointer({
 
 			if (mark !== null) onMarkClick?.(mark, press)
 		},
-		[hitAt, range, snaps, hoverStore, write, pins, onIndexClick, onMarkClick],
+		[hitAt, snaps, hoverStore, write, pins, onIndexClick, onMarkClick],
 	)
 
 	// The hover trigger's activation click: resolve the band under the click and

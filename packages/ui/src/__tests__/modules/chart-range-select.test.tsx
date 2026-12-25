@@ -518,14 +518,17 @@ describe('chart range select with the keyboard', () => {
 		expect(bySlot(container, 'chart-range')).not.toBeInTheDocument()
 	})
 
-	it('does not bring a range back with the rows that it started on', () => {
+	it.each([
+		['no rows', []],
+		['other rows', MONTHS.slice(1)],
+	])('does not bring a range back after %s', (_, rows) => {
 		const { container, press, rerender, chart } = setup()
 
 		press('ArrowRight')
 
 		press('ArrowRight', true)
 
-		rerender(chart([]))
+		rerender(chart(rows))
 
 		rerender(chart())
 
