@@ -88,6 +88,7 @@ export type GlyphIconName =
 	| 'Printer'
 	| 'RotateCcw'
 	| 'RotateCw'
+	| 'Route'
 	| 'ScanSearch'
 	| 'Search'
 	| 'Settings2'

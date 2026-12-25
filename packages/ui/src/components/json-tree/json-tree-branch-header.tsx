@@ -22,6 +22,8 @@ const itemsMessage = defineMessage<{ count: number }>({
 
 type JsonTreeBranchHeaderProps = {
 	depth: number
+	/** The node path of the row. The copy of the tree finds the value of the row by it. */
+	path: string
 	keyName?: string | number
 	isArray: boolean
 	open: boolean
@@ -58,6 +60,7 @@ type JsonTreeBranchHeaderProps = {
  */
 export function JsonTreeBranchHeader({
 	depth,
+	path,
 	keyName,
 	isArray,
 	open,
@@ -118,7 +121,7 @@ export function JsonTreeBranchHeader({
 
 	if (!collapsible) {
 		return (
-			<div className={k().row}>
+			<div data-path={path} className={k().row}>
 				<div
 					id={id}
 					role="treeitem"
@@ -139,7 +142,7 @@ export function JsonTreeBranchHeader({
 	}
 
 	return (
-		<div className={k().row}>
+		<div data-path={path} className={k().row}>
 			<button
 				type="button"
 				id={id}
