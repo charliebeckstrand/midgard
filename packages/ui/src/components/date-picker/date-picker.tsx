@@ -80,6 +80,10 @@ export type DatePickerSingleProps = {
 
 /** Range arm of {@link DatePickerProps} (`range: true`); value is a `[Date, Date]` pair. */
 export type DatePickerRangeProps = {
+	/**
+	 * Selects a `[Date, Date]` range. The popover shows two months on a viewport
+	 * of the `md` breakpoint or wider, and one month below it.
+	 */
 	range: true
 	relative?: false
 	/** Controlled range: the start and the end. `undefined` leaves the picker uncontrolled; `null` keeps it controlled with no range. */
@@ -97,12 +101,27 @@ export type DatePickerRangeProps = {
 	/** Fires when the value changes, with the new value. */
 	onValueChange?: (value: [Date, Date] | null) => void
 	/**
-	 * Renders a typed start field and a typed end field in place of the trigger.
-	 * The calendar opens from the button of the end field.
+	 * Renders a typed start field and a typed end field in place of the popover
+	 * trigger. The button in the end field opens the calendar, and so do ArrowDown
+	 * and ArrowUp in a field. The open moves the focus to the calendar.
+	 *
+	 * The value changes when the two fields hold a date. Dates in the wrong order
+	 * make the same range, and the fields show them in order when the focus leaves
+	 * them. While only one field holds a date, the value is empty. When the focus
+	 * then leaves the fields, the empty field shows an error, and an enclosing
+	 * `Form` refuses a submit.
+	 *
+	 * The fields show the pattern of the date as their placeholder, and no clear
+	 * button, so `placeholder`, `clearable`, `truncate`, and `dateText` have no
+	 * effect.
 	 * @defaultValue false
 	 */
 	input?: boolean
-	/** Pattern of the typed dates while `input` is set. */
+	/**
+	 * Pattern of the typed dates while `input` is set. The trigger label does not
+	 * read it.
+	 * @defaultValue the layout of the locale, as on {@link DateInput}.
+	 */
 	format?: DateInputFormat
 	/**
 	 * The ref of the element that takes the focus: the trigger button, or the
@@ -400,7 +419,8 @@ export type DatePickerProps = DatePickerBaseProps &
  * therefore never loses the field. It also keeps the reference group out of
  * the modal trap's `aria-hidden` marking, and closes its own Tab cycle. On a
  * phone, the dialog covers the field, so the dialog takes the focus as the
- * calendar variants do. The `relative` variant's preset list uses real focusable toggle
+ * calendar variants do. A `range` with `input` has two fields, so its open
+ * always moves the focus to the calendar. The `relative` variant's preset list uses real focusable toggle
  * buttons, shown as chips in the trigger. It swaps to Start/End `input`-mode
  * date fields for a custom range.
  *

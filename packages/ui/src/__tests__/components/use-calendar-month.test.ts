@@ -274,3 +274,20 @@ describe('useCalendarMonth: year limits', () => {
 		expect(onMonthChange).not.toHaveBeenCalled()
 	})
 })
+
+describe('useCalendarMonth: two months', () => {
+	it.each([
+		['the second month', new Date(2027, 0, 9), 11],
+		['the month after the two', new Date(2027, 1, 9), 1],
+		['the month before the two', new Date(2026, 10, 9), 10],
+	])('anchors on the value in %s', (_name, next, month) => {
+		const { result, rerender } = renderHook(
+			({ value }) => useCalendarMonth({ value, activeGridDate: null, months: 2 }),
+			{ initialProps: { value: new Date(2026, 11, 28) } },
+		)
+
+		rerender({ value: next })
+
+		expect(result.current.month).toBe(month)
+	})
+})

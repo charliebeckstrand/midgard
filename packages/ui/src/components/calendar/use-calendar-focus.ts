@@ -240,8 +240,8 @@ function preventAndStop(event: KeyboardEvent, stopPropagation: boolean): void {
 /** Every day button of a day grid, the disabled days too. @internal */
 const DAY_BUTTON = 'button'
 
-/** The button of `date` in `grid`, if a shown month holds it. @internal */
-function dayButton(grid: HTMLElement | null, date: Date): HTMLElement | undefined {
+/** Finds the button of `date` in `grid`, or `undefined` when no shown month holds it. @internal */
+function findDayButton(grid: HTMLElement | null, date: Date): HTMLElement | undefined {
 	const day = toIsoDay(date)
 
 	return queryItems(grid, DAY_BUTTON).find((button) => button.dataset.date === day)
@@ -297,14 +297,8 @@ function moveDay(
 
 	const date = fromCalendarDate(to)
 
-	if (isSameMonth(to, from)) {
-		focusFromInput(dayButton(grid, date))
-
-		return true
-	}
-
-	// A calendar of two months can show the day already.
-	const shown = dayButton(grid, date)
+	// A calendar of two months can show a day of another month.
+	const shown = findDayButton(grid, date)
 
 	if (shown) {
 		focusFromInput(shown)
@@ -317,12 +311,10 @@ function moveDay(
 	// The owner of a controlled month can keep the month, or move it later, so
 	// the focus goes to the day only when the grid shows it. Else it stays on the
 	// focused day, and the day waits for the next month that mounts.
-	const day = toIsoDay(date)
-
-	const target = queryItems(grid, DAY_BUTTON).find((button) => button.dataset.date === day)
+	const target = findDayButton(grid, date)
 
 	if (target) focusFromInput(target)
-	else pendingDay.current = day
+	else pendingDay.current = toIsoDay(date)
 
 	return true
 }

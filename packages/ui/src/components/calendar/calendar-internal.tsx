@@ -410,7 +410,7 @@ export function CalendarInternal({
 			data-disabled={dataAttr(resolvedDisabled)}
 			data-readonly={dataAttr(resolvedReadOnly)}
 			density={density}
-			className={cn(k().base, second && k().wide, className)}
+			className={cn(k().base, second && k().pair.root, className)}
 		>
 			<CalendarHeader
 				headerRef={headerRef}
@@ -434,8 +434,8 @@ export function CalendarInternal({
 
 			{second ? (
 				// One roving zone over the two listboxes.
-				<Box ref={gridRef} onKeyDown={handleGridKeyDown} className={k().pair}>
-					<div className={k().month}>
+				<Box ref={gridRef} onKeyDown={handleGridKeyDown} className={k().pair.months}>
+					<div className={k().pair.month}>
 						<CalendarGrid
 							{...grid}
 							days={shownDays}
@@ -444,7 +444,7 @@ export function CalendarInternal({
 							listboxId={field.listboxId}
 						/>
 					</div>
-					<div className={k().month}>
+					<div className={k().pair.month}>
 						<CalendarGrid
 							{...grid}
 							days={shown ? secondDays : NO_DAYS}

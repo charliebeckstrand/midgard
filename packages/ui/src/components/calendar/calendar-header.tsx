@@ -82,7 +82,7 @@ export const CalendarHeader = memo(function CalendarHeader({
 			nextIndex={2}
 			disabled={disabled}
 		>
-			<div className={secondMonth ? k().header2 : 'contents'}>
+			<div className={secondMonth ? k().pair.header : 'contents'}>
 				<CalendarPicker
 					year={year}
 					month={month}
@@ -99,7 +99,7 @@ export const CalendarHeader = memo(function CalendarHeader({
 					disabled={disabled}
 				/>
 				{secondMonth ? (
-					<span className={k().monthTitle}>{formatMonthName(secondMonth, localeTag)}</span>
+					<span className={k().pair.title}>{formatMonthName(secondMonth, localeTag)}</span>
 				) : null}
 			</div>
 		</CalendarToolbar>

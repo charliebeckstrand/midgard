@@ -180,12 +180,12 @@ describe('useDatePickerRangeState', () => {
 			expect(result.current.footer.footerButtons).toEqual([])
 		})
 
-		it('keeps clear while a range is being selected, so the panel keeps its height', () => {
+		it('hides clear while a range is being selected', () => {
 			const result = openRange({ defaultValue: [Jan1, Jan31] })
 
 			act(() => result.current.calendar.onDayClick(Jan10))
 
-			expect(result.current.footer.footerButtons).toEqual(['clear'])
+			expect(result.current.footer.footerButtons).toEqual([])
 		})
 	})
 

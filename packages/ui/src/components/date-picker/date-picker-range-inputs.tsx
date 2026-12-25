@@ -1,0 +1,144 @@
+'use client'
+
+import { useComposedRefs } from 'motion/react'
+import type { Ref } from 'react'
+import { useId } from 'react'
+import { cn } from '../../core/cn'
+import { composeEventHandlers } from '../../core/compose-event-handlers'
+import { joinAriaIds } from '../../hooks/use-aria-ids'
+import { useIntl } from '../../primitives/intl/context'
+import { k } from '../../recipes/kata/date-picker'
+import { Control } from '../control'
+import { useControl } from '../control/context'
+import { DateInput } from '../date-input'
+import { DateInputNameContext, DateInputResetContext } from '../date-input/context'
+import type { DatePickerBaseProps, DatePickerRangeProps } from './date-picker'
+import { DatePickerCalendarButton } from './date-picker-calendar-button'
+import { datePickerMessages } from './date-picker-messages'
+import type { useDatePickerRangeState } from './use-date-picker-range-state'
+
+type RangeState = ReturnType<typeof useDatePickerRangeState>
+
+/** Props for {@link DatePickerRangeInputs}. @internal */
+type DatePickerRangeInputsProps = {
+	/** The props of the picker. */
+	picker: DatePickerBaseProps & DatePickerRangeProps
+	/** The state of the picker, which positions the calendar from the two fields. */
+	state: Omit<RangeState, 'calendar' | 'footer' | 'draft' | 'entryFocusRef'>
+	draft: RangeState['draft']
+	/** The count of the resets of the field ({@link DateInputResetContext}). */
+	resets: number
+	/** The `ref` of the picker, which gets the start field. */
+	consumerRef: Ref<HTMLInputElement>
+}
+
+/**
+ * The start field and the end field of a range {@link DatePicker} in `input`
+ * mode. The end field holds the button that opens the calendar.
+ *
+ * @internal
+ */
+export function DatePickerRangeInputs({
+	picker,
+	state,
+	draft: { startRef, endRef, ...draft },
+	resets,
+	consumerRef,
+}: DatePickerRangeInputsProps) {
+	const { setReference, getReferenceProps, onTriggerKeyDown } = state
+
+	const intl = useIntl()
+
+	const startId = useId()
+
+	const endId = useId()
+
+	const setStartRef = useComposedRefs<HTMLInputElement>(startRef, consumerRef)
+
+	// The Label of the Field names each of the two fields, ahead of its own name.
+	const labelId = joinAriaIds([useControl()?.labelledBy, picker['aria-labelledby']])
+
+	const name = (end: 'start' | 'end') => {
+		const text = intl.formatMessage(datePickerMessages[end])
+
+		return picker['aria-label'] && !labelId ? `${picker['aria-label']} ${text}` : text
+	}
+
+	// Without an error of the picker, `undefined` lets a DateInput report its own
+	// typed-entry error.
+	const isInvalid = (end: 'start' | 'end') =>
+		picker.invalid ?? (draft.missing ? draft.missing === end : state.invalid || undefined)
+
+	const field = {
+		format: picker.format,
+		min: picker.min,
+		max: picker.max,
+		isDayDisabled: picker.isDayDisabled,
+		size: picker.size,
+		disabled: state.disabled,
+		readOnly: state.readOnly,
+		required: state.required,
+		clearable: false,
+		onKeyDown: onTriggerKeyDown,
+	}
+
+	return (
+		<DateInputResetContext value={resets}>
+			<DateInputNameContext value={picker.name}>
+				<div
+					data-slot="control"
+					ref={setReference}
+					className={cn(k.range, picker.className)}
+					{...getReferenceProps({
+						onBlur: composeEventHandlers(draft.settle, state.onReferenceBlur),
+					})}
+				>
+					<span id={startId} hidden>
+						{name('start')}
+					</span>
+					<span id={endId} hidden>
+						{name('end')}
+					</span>
+					<div className={cn(k.control)}>
+						<DateInput
+							{...field}
+							ref={setStartRef}
+							id={state.triggerId}
+							value={draft.start}
+							onValueChange={(date) => draft.setEnd('start', date)}
+							invalid={isInvalid('start')}
+							prefix={picker.prefix}
+							// The end field shows the one calendar icon.
+							suffix={false}
+							// Passed raw: the Input beneath DateInput merges the label and the
+							// description of the Field.
+							aria-labelledby={joinAriaIds([picker['aria-labelledby'], startId])}
+							aria-describedby={joinAriaIds([picker['aria-describedby'], draft.describedBy])}
+						/>
+					</div>
+					{/* The id of the Field names the start field, so the end field takes its own. */}
+					<Control>
+						<DateInput
+							{...field}
+							ref={endRef}
+							value={draft.end}
+							onValueChange={(date) => draft.setEnd('end', date)}
+							invalid={isInvalid('end')}
+							suffix={
+								<DatePickerCalendarButton
+									open={state.open}
+									// readOnly blocks the open, but a controlled `open` can still close.
+									disabled={state.disabled || (state.readOnly && !state.open)}
+									onActivate={() => state.onOpenChange(!state.open)}
+								/>
+							}
+							aria-labelledby={joinAriaIds([labelId, endId])}
+							aria-describedby={joinAriaIds([state.describedBy, draft.describedBy])}
+						/>
+					</Control>
+					{draft.message && <div className="col-span-full">{draft.message}</div>}
+				</div>
+			</DateInputNameContext>
+		</DateInputResetContext>
+	)
+}
