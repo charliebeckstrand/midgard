@@ -10,9 +10,8 @@ import { useReportedChangeEvent } from '../../hooks/use-reported-change'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { useDeferredQueryValue } from '../../primitives/query/use-query-value'
 import { optionRowKey } from '../../primitives/virtual/context'
-import type { KeyedStore } from '../../utilities/keyed-store'
-import { createKeyedStore } from '../../utilities/keyed-store'
 import { isReservedTextboxKey } from '../combobox/use-combobox-input'
+import { useCommandPalettePreview } from './use-command-palette-preview'
 
 type CommandPaletteStateOptions = {
 	open: boolean
@@ -58,8 +57,12 @@ export function useCommandPaletteState({
 
 	const query = controlled ? (queryProp ?? '') : heldQuery
 
+	const { previewStore, showPreview, hidePreview } = useCommandPalettePreview()
+
 	// An edit of the reader. A controlled palette holds no query, so it only reports.
 	const setQuery = useStableEvent((next: string) => {
+		hidePreview()
+
 		if (!controlled) setHeldQuery(next)
 
 		onQueryChange?.(next)
@@ -102,15 +105,8 @@ export function useCommandPaletteState({
 	// The id prefix of the options of a `VirtualOptions` inside `children`.
 	const optionIdPrefix = useId()
 
-	// Whether each option has the highlight, by its id. A preview reads the id
-	// of its item, so a move of the highlight renders only the two previews that
-	// it touches.
-	const [activeStore] = useState<KeyedStore<string, boolean>>(() => createKeyedStore(() => false))
-
 	const reportActiveFromDom = () => {
 		const id = inputRef.current?.getAttribute('aria-activedescendant') ?? null
-
-		activeStore.publish((key) => key === id)
 
 		if (onActiveChange === undefined) return
 
@@ -157,20 +153,30 @@ export function useCommandPaletteState({
 				return
 			}
 
+			const before = inputRef.current?.getAttribute('aria-activedescendant') ?? null
+
 			highlightKeyDown(event)
+
+			const after = inputRef.current?.getAttribute('aria-activedescendant') ?? null
+
+			if (after !== before) showPreview(after)
 		},
-		[lagging, query, highlightKeyDown],
+		[lagging, query, highlightKeyDown, showPreview],
 	)
 
 	// The highlight follows a mouse or a pen, so the row under the pointer is the
-	// row that Enter runs and that the preview shows. A scroll under a still
+	// row that Enter runs and that shows its preview. A scroll under a still
 	// pointer is no move, so it takes no highlight from the arrow keys.
 	const onPointerMove = useStableEvent((event: PointerEvent<HTMLElement>) => {
 		if (event.pointerType === 'touch' || (event.movementX === 0 && event.movementY === 0)) return
 
 		const option = (event.target as Element).closest<HTMLElement>(ITEM_SELECTOR)
 
-		if (option && event.currentTarget.contains(option)) highlight(option)
+		if (!option) return
+
+		highlight(option)
+
+		showPreview(option.id)
 	})
 
 	// Runs a held Enter when the deferred query catches up. The effects of the
@@ -191,6 +197,10 @@ export function useCommandPaletteState({
 
 		if (live) highlightKeyDown(held.event)
 	}, [lagging, open, query, highlightKeyDown])
+
+	useEffect(() => {
+		if (!open) hidePreview()
+	}, [open, hidePreview])
 
 	// Resets the query when closed, during render rather than in an effect, so
 	// the closing palette paints no stale filter. The owner of a controlled
@@ -213,7 +223,8 @@ export function useCommandPaletteState({
 		empty,
 		onKeyDown,
 		onPointerMove,
-		activeStore,
+		onPointerLeave: hidePreview,
+		previewStore,
 		virtualSources,
 	}
 }

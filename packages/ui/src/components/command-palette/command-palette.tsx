@@ -2,7 +2,7 @@
 
 import { Search } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import type { KeybindingFilter, KeybindingsMap } from 'tinykeys'
 import { defaultKeybindingsHandlerIgnore } from 'tinykeys'
 import { useControllableFlag } from '../../hooks/use-controllable'
@@ -215,13 +215,10 @@ export function CommandPalette({
 		empty,
 		onKeyDown,
 		onPointerMove,
-		activeStore,
+		onPointerLeave,
+		previewStore,
 		virtualSources,
 	} = useCommandPaletteState({ open, query: queryProp, onQueryChange, onActiveChange })
-
-	const [pane, setPane] = useState<HTMLElement | null>(null)
-
-	const previewContext = useMemo(() => ({ activeStore, pane }), [activeStore, pane])
 
 	const triggerBindings = useMemo<KeybindingsMap>(() => {
 		if (triggerShortcut === false) return {}
@@ -299,27 +296,23 @@ export function CommandPalette({
 						</div>
 						{/* A press on the chrome of the list, such as a heading or the gap
 						    between the rows, keeps the focus on the input, as a row does. */}
-						<div data-slot="command-palette-results" className={results.split}>
-							<DialogBody onMouseDown={keepInputFocus} className={results.base}>
-								<div
-									ref={attachList}
-									id={listboxId}
-									role="listbox"
-									aria-label={placeholder}
-									data-slot="command-palette-list"
-									onPointerMove={onPointerMove}
-								>
-									<VirtualItemSourceContext value={virtualSources}>
-										<CommandPalettePreviewContext value={previewContext}>
-											{children}
-										</CommandPalettePreviewContext>
-									</VirtualItemSourceContext>
-								</div>
-							</DialogBody>
-							{/* The preview of the highlighted item renders in the pane through a
-						    portal, so the listbox owns only options. */}
-							<div ref={setPane} data-slot="command-palette-preview" className={results.preview} />
-						</div>
+						<DialogBody onMouseDown={keepInputFocus} className={results.base}>
+							<div
+								ref={attachList}
+								id={listboxId}
+								role="listbox"
+								aria-label={placeholder}
+								data-slot="command-palette-list"
+								onPointerMove={onPointerMove}
+								onPointerLeave={onPointerLeave}
+							>
+								<VirtualItemSourceContext value={virtualSources}>
+									<CommandPalettePreviewContext value={previewStore}>
+										{children}
+									</CommandPalettePreviewContext>
+								</VirtualItemSourceContext>
+							</div>
+						</DialogBody>
 						{/* The listbox owns only options (`aria-required-children`), so the
 						    no-results status is an `<output>` after the body, which hides
 						    while the listbox is empty. The status stays in the accessibility

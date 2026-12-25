@@ -59,9 +59,8 @@ function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
 const PREVIEW_ROWS = 4
 
 /**
- * The preview of a row beside the list. A race shows its leading candidates in
- * full, with the votes. A state shows each of its offices, as the cards of its
- * overview do.
+ * The preview of a row in a popover. A race shows its leading candidates. A
+ * state shows each of its offices, as the cards of its overview do.
  */
 function RacePreview({ label, races }: { label: string; races: readonly OfficeRaces[] }) {
 	const [first] = races
@@ -102,7 +101,6 @@ function RacePreview({ label, races }: { label: string; races: readonly OfficeRa
 					reporting={race.reporting}
 					called={race.called}
 					rows={PREVIEW_ROWS}
-					detail
 				/>
 			)}
 		</Stack>
@@ -169,7 +167,6 @@ export function RaceSearchPanel({
 			onOpenChange={onOpenChange}
 			query={query}
 			onQueryChange={onQueryChange}
-			width="4xl"
 			placeholder="Search states, races, and candidates"
 		>
 			<SearchResults election={election} />
@@ -229,7 +226,6 @@ export function ElectionsSearchPanel({
 			onOpenChange={onOpenChange}
 			query={query}
 			onQueryChange={onQueryChange}
-			width="4xl"
 			placeholder="Search elections, races, and candidates"
 		>
 			<ElectionsResults elections={elections} />

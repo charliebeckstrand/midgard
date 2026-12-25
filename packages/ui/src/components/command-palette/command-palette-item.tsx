@@ -1,8 +1,7 @@
 'use client'
 
 import type { ComponentProps, MouseEvent, ReactNode } from 'react'
-import { use, useId } from 'react'
-import { createPortal } from 'react-dom'
+import { use, useId, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
@@ -15,6 +14,7 @@ import { Polymorphic } from '../../primitives/polymorphic'
 import { OptionRowContext } from '../../primitives/virtual/context'
 import { k } from '../../recipes/kata/command-palette'
 import { hasContent } from '../../utilities/children'
+import { TooltipAnchor } from '../tooltip/tooltip-anchor'
 import { CommandPalettePreviewContext } from './context'
 
 type CommandPaletteItemBaseProps = {
@@ -34,10 +34,11 @@ type CommandPaletteItemBaseProps = {
 	/** Closes the palette after the action. @defaultValue true */
 	closeOnAction?: boolean
 	/**
-	 * Content that shows beside the results while the item has the highlight, such
-	 * as the result of a race. Only the item with the highlight renders it. The
-	 * pane shows from the `md` breakpoint, and only while an item of the list has a
-	 * `preview`. Give the palette a `width` with room for both, such as `4xl`.
+	 * Content that shows in a popover beside the item, such as the result of a
+	 * race. It opens when the pointer rests on the item, or when an arrow key moves
+	 * to it. It does not open while the reader types, or on a touch screen. The
+	 * popover takes no press and no focus, and a screen reader does not read it, so
+	 * give no information there that the item does not lead to.
 	 */
 	preview?: ReactNode
 }
@@ -119,7 +120,6 @@ export function CommandPaletteItem(props: CommandPaletteItemProps) {
 		tabIndex: -1,
 		'data-slot': 'command-palette-item',
 		'data-disabled': dataAttr(disabled),
-		'data-preview': dataAttr(hasPreview),
 		'aria-disabled': ariaAttr(disabled),
 		className: cn(k.item().base, className),
 		onClick: handleSelect,
@@ -155,18 +155,36 @@ export function CommandPaletteItem(props: CommandPaletteItemProps) {
 }
 
 /**
- * The preview of an item, which renders in the pane of the palette while the
- * item has the highlight. It reads the highlight here and not in the item, so a
- * move of the highlight renders no item.
+ * The preview of an item, in a tooltip panel beside its row. It reads here, and
+ * not in the item, whether it shows, so a move of the highlight renders no item.
+ * The panel mounts on the first show, so a list of items mounts no closed panel.
  *
  * @internal
  */
 function ItemPreview({ id, children }: { id: string; children: ReactNode }) {
-	const context = use(CommandPalettePreviewContext)
+	const open = useKeyedValue(use(CommandPalettePreviewContext) ?? null, id, false)
 
-	const active = useKeyedValue(context?.activeStore ?? null, id, false)
+	const [reference, setReference] = useState<HTMLElement | null>(null)
 
-	return active && context?.pane ? createPortal(children, context.pane) : null
+	if (open && reference === null) setReference(document.getElementById(id))
+
+	if (reference === null) return null
+
+	return (
+		<TooltipAnchor
+			open={open}
+			reference={reference}
+			placement="right-start"
+			// Clears the padding of the dialog panel, so the popover sits beside the panel.
+			offset={32}
+			sides="roomier"
+			surfaceClassName={k().previewSurface}
+		>
+			<div inert data-slot="command-palette-preview" className={k().preview}>
+				{children}
+			</div>
+		</TooltipAnchor>
+	)
 }
 
 /**

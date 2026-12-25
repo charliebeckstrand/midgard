@@ -52,25 +52,8 @@ export const k = defineKata(
 		// rule reads the presence of a result and not `:empty` on the listbox:
 		// WebKit does not match `:has()` again when a `:empty` inside it changes,
 		// so the body stayed hidden after the first rows came.
-		base: [
-			'min-w-0 flex-1',
-			'not-has-[[role=option],[data-slot=virtual-options]:not([data-empty])]:hidden',
-		],
+		base: 'not-has-[[role=option],[data-slot=virtual-options]:not([data-empty])]:hidden',
 		slots: {
-			// The row of the list and the preview pane. It hides as the body does. With
-			// a preview it has one height, so the panel does not jump while the
-			// highlight moves between previews of different heights.
-			split: [
-				'group/results flex min-h-0',
-				'not-has-[[role=option],[data-slot=virtual-options]:not([data-empty])]:hidden',
-				'md:has-data-preview:h-120 md:has-data-preview:gap-6',
-			],
-			// The pane shows from `md`, and only while a result has a preview.
-			preview: [
-				'hidden min-w-0 flex-1 overflow-y-auto md:group-has-data-preview/results:block',
-				'border-s ps-6 pe-1',
-				...mode('border-zinc-950/10', 'dark:border-white/10'),
-			],
 			// The search field takes the free width, and the X close stays at the end.
 			search: [flex.row, dan.gap.scale.sm],
 			field: ['min-w-0', 'flex-1'],
@@ -79,6 +62,12 @@ export const k = defineKata(
 			// therefore has the same space above it.
 			group: [flex.col, 'gap-0.5', dan.space.panel.above],
 			title: ['p-2', size.xs, text.muted, 'font-medium'],
+			// The preview popover keeps a readable width. In a window with less space
+			// beside the panel, it covers the end of the rows.
+			previewSurface: 'min-w-72',
+			// The content of the preview popover: one width, so the popover keeps its
+			// place while the reader moves through the rows.
+			preview: ['w-80 max-w-full p-2', 'font-normal'],
 			// The no-results status after the body: a persistent `<output>`
 			// (role=status). It never hides, because a live region speaks only while it
 			// is in the accessibility tree. The palette writes its text on zero results.
