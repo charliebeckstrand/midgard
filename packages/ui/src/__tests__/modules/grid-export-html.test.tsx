@@ -66,6 +66,7 @@ describe('rowsToXlsxInSteps, the workbook', () => {
 				'xl/workbook.xml',
 				'xl/_rels/workbook.xml.rels',
 				'xl/worksheets/sheet1.xml',
+				'xl/styles.xml',
 			]),
 		)
 	})
@@ -74,7 +75,7 @@ describe('rowsToXlsxInSteps, the workbook', () => {
 		const sheet = sheetXml(await rowsToXlsxInSteps(columns, rows))
 
 		expect(sheet).toContain(
-			'<row r="1"><c r="A1" t="inlineStr"><is><t xml:space="preserve">Name</t></is></c>',
+			'<row r="1"><c r="A1" s="1" t="inlineStr"><is><t xml:space="preserve">Name</t></is></c>',
 		)
 
 		expect(sheet).toContain('<t xml:space="preserve">Alice</t>')
@@ -141,6 +142,108 @@ describe('rowsToXlsxInSteps, the workbook', () => {
 	})
 })
 
+describe('rowsToXlsxInSteps, the format', () => {
+	type Item = { value: unknown }
+
+	const valueColumns: GridColumn<Item>[] = [
+		{ id: 'value', title: 'Value', cell: () => null, value: (row) => row.value },
+	]
+
+	const valueSheet = async (...values: unknown[]) =>
+		sheetXml(
+			await rowsToXlsxInSteps(
+				valueColumns,
+				values.map((value) => ({ value })),
+			),
+		)
+
+	it.each([
+		['an ISO date', '2026-12-18', '<c r="A2" s="2"><v>46374</v></c>'],
+		['a Date at midnight', new Date(2026, 11, 18), '<c r="A2" s="2"><v>46374</v></c>'],
+		['an ISO date with a time', '2026-12-18T18:00:00Z', '<c r="A2" s="3"><v>46374.75</v></c>'],
+		['a Date with a time', new Date(2026, 11, 18, 6), '<c r="A2" s="3"><v>46374.25</v></c>'],
+		['the first day that Excel counts', '1900-03-01', '<c r="A2" s="2"><v>61</v></c>'],
+		['the last day that Excel counts', '9999-12-31', '<c r="A2" s="2"><v>2958465</v></c>'],
+		['a time on the last day', '9999-12-31T12:00:00Z', '<c r="A2" s="3"><v>2958465.5</v></c>'],
+	])('writes %s as a date cell', async (_name, value, cell) => {
+		expect(await valueSheet(value)).toContain(cell)
+	})
+
+	it.each([
+		['a day before the count of Excel', '1900-02-28'],
+		['a day that is not in the calendar', '2026-02-30'],
+		['a text that holds a date', 'Due 2026-12-18'],
+		['a year and a month', '2026-12'],
+		['a number in a text', '46374'],
+	])('keeps %s as text', async (_name, value) => {
+		expect(await valueSheet(value)).toContain(
+			`<c r="A2" t="inlineStr"><is><t xml:space="preserve">${value}</t></is></c>`,
+		)
+	})
+
+	it('writes an invalid Date as an empty cell', async () => {
+		expect(await valueSheet(new Date(Number.NaN))).toContain('<c r="A2"/>')
+	})
+
+	it('keeps a label that reads as a date as a text header', async () => {
+		const sheet = sheetXml(
+			await rowsToXlsxInSteps([{ id: 'day', title: '2026-12-18', cell: () => null }], []),
+		)
+
+		expect(sheet).toContain('<c r="A1" s="1" t="inlineStr">')
+	})
+
+	it('gives the header a bold font, and each date format its pattern', async () => {
+		const parts = unzipSync(await rowsToXlsxInSteps(columns, rows))
+
+		const styles = new DOMParser().parseFromString(
+			strFromU8(parts['xl/styles.xml'] as Uint8Array),
+			'application/xml',
+		)
+
+		const formats = [...styles.querySelectorAll('cellXfs > xf')]
+
+		const fonts = [...styles.querySelectorAll('fonts > font')]
+
+		const isBold = formats.map((format) =>
+			Boolean(fonts[Number(format.getAttribute('fontId'))]?.querySelector('b')),
+		)
+
+		expect(isBold).toEqual([false, true, false, false])
+
+		const patterns = formats.map((format) =>
+			styles
+				.querySelector(`numFmt[numFmtId="${format.getAttribute('numFmtId')}"]`)
+				?.getAttribute('formatCode'),
+		)
+
+		expect(patterns).toEqual([undefined, undefined, 'mmm d, yyyy', 'mmm d, yyyy h:mm AM/PM'])
+	})
+
+	it('freezes the header row', async () => {
+		expect(await valueSheet('a')).toContain(
+			'<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>',
+		)
+	})
+
+	it.each([
+		['its label', ['a'], 7],
+		['its longest value', ['a', 'maria.lopez@example.com', 'b'], 25],
+		['a number', [123456789], 11],
+		['a date', ['2026-12-18'], 14],
+		['a date with a time', ['2026-12-18T18:00:00Z'], 23],
+		['the limit, for a long text', ['x'.repeat(500)], 60],
+	])('makes a column as wide as %s', async (_name, values, width) => {
+		expect(await valueSheet(...values)).toContain(
+			`<cols><col min="1" max="1" width="${width}" customWidth="1"/></cols><sheetData>`,
+		)
+	})
+
+	it('writes no columns element for a grid with no data column', async () => {
+		expect(sheetXml(await rowsToXlsxInSteps([], rows))).not.toContain('<cols>')
+	})
+})
+
 describe('rowsToXlsxInSteps', () => {
 	// Enough rows that the worksheet XML spans more than one step of the writer.
 	const many: Row[] = Array.from({ length: 30_000 }, (_, id) => ({
@@ -153,6 +256,25 @@ describe('rowsToXlsxInSteps', () => {
 		const post = vi.spyOn(MessagePort.prototype, 'postMessage')
 
 		await rowsToXlsxInSteps(columns, many)
+
+		expect(post).toHaveBeenCalled()
+	})
+
+	it('gives the main thread back while it measures the columns', async () => {
+		const post = vi.spyOn(MessagePort.prototype, 'postMessage')
+
+		// Empty cells make less worksheet XML than one step of the writer.
+		const sparse: GridColumn<number>[] = Array.from({ length: 20 }, (_, id) => ({
+			id,
+			title: '',
+			cell: () => null,
+			value: () => null,
+		}))
+
+		await rowsToXlsxInSteps(
+			sparse,
+			Array.from({ length: 1700 }, (_, index) => index),
+		)
 
 		expect(post).toHaveBeenCalled()
 	})
@@ -201,7 +323,7 @@ describe('cellText', () => {
 		expect(cellText(undefined)).toBe('')
 	})
 
-	it('gives the same text to CSV, HTML, and XLSX', async () => {
+	it('gives the same text to CSV, HTML, and XLSX, except a date', async () => {
 		const items = [
 			{ id: 1, when: date },
 			{ id: 2, when: { a: 1 } },
@@ -215,7 +337,8 @@ describe('cellText', () => {
 
 		const sheet = sheetXml(await rowsToXlsxInSteps(itemColumns, items))
 
-		expect(sheet).toContain('<t xml:space="preserve">2026-09-29T14:30:00.000Z</t>')
+		// A date is a date cell in Excel, and text in the other two.
+		expect(sheet).not.toContain('2026-09-29T14:30:00.000Z')
 
 		expect(sheet).toContain('<t xml:space="preserve">{&quot;a&quot;:1}</t>')
 	})
