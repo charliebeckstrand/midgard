@@ -17,10 +17,15 @@ import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { isPrimaryPress } from '../../utilities/primary-press'
 import { isScrollbarPress } from '../../utilities/scrollbar-press'
-import { usePdfViewerContext, usePdfViewerHighlightsContext } from './context'
+import {
+	usePdfViewerContext,
+	usePdfViewerHighlightsContext,
+	usePdfViewerPageContext,
+} from './context'
 import { rectStyle } from './pdf-viewer-highlight-geometry'
 import { PdfViewerHighlightLabel } from './pdf-viewer-highlight-label'
 import { pdfViewerMessages } from './pdf-viewer-messages'
+import type { PdfViewerActiveNameHandle, PdfViewerRegion } from './use-pdf-viewer-highlights'
 import { HIGHLIGHT_ID_ATTR, HIGHLIGHT_SELECTOR } from './use-pdf-viewer-highlights'
 
 /**
@@ -107,6 +112,115 @@ export function PdfViewerHighlightsAnnouncer() {
 }
 
 /**
+ * Puts the selection down on a click that lands on no region, and renders nothing.
+ *
+ * @remarks The viewport mounts one for all its pages, and not one for each
+ * page. In a continuous scroll, the reader can scroll until the layer of the selected region
+ * unmounts, and a click on another page must still clear the selection.
+ * @internal
+ */
+export function PdfViewerHighlightsPageClick() {
+	const { highlightsVisible, viewportRef } = usePdfViewerContext()
+
+	const { interactive, activeLabel, nameRef, clear } = usePdfViewerHighlightsContext()
+
+	const anyActive = activeLabel !== null
+
+	/*
+	 * A click that lands on no region puts the selection down.
+	 *
+	 * On the viewport rather than on the layer, because the reader's "somewhere else" is the
+	 * whole page surface. That includes the matte a fitted page sits in. The layer covers the
+	 * page image alone. A native listener rather than a prop, for the same reason. The viewport
+	 * is rendered a component away. Reading the overlay's context there would re-render the
+	 * page frame, the image and the lens on every activation. That is the cost the overlay's
+	 * own provider exists to avoid.
+	 *
+	 * A click, not a press, for the reason a region acts on its click (WCAG 2.5.2). The click
+	 * counts only when the press and the release land on the same element. A press that moved
+	 * to another element before its release gets its click on an element that holds both ends.
+	 * That is a press the reader took back, such as a press on a region that moved off it, and
+	 * it puts nothing down. The click target alone cannot show it: a press on the page that
+	 * moved onto a region gets its click on the page, where the press started.
+	 *
+	 * Registered only while there is a selection to put down, so a viewer at rest carries no
+	 * listener. Not while the overlay is hidden either. There the boxes are off screen, and
+	 * the selection is meant to survive a reader reading the page underneath.
+	 */
+	useEffect(() => {
+		const viewport = viewportRef.current
+
+		if (!interactive || !anyActive || !highlightsVisible || !viewport) return
+
+		let pressed: EventTarget | null = null
+
+		let released: EventTarget | null = null
+
+		let selectedBefore: ReturnType<typeof readSelection> = null
+
+		function handleDown(event: globalThis.MouseEvent) {
+			pressed = event.target
+
+			if (viewport) selectedBefore = readSelection(viewport)
+		}
+
+		function handleRelease(event: globalThis.MouseEvent) {
+			released = event.target
+		}
+
+		/**
+		 * Whether the click ends a press at one place. Not a Ctrl-click, for the reason that the
+		 * region click refuses it, and not a press that moved between elements.
+		 *
+		 * The drag that selects text can end on the run where it started, and it then sends a
+		 * click too. It leaves a selection that was not there at the press, and a click on text that
+		 * is already selected does not.
+		 */
+		function isPagePress(event: globalThis.MouseEvent) {
+			if (event.ctrlKey || event.target !== pressed || event.target !== released) return false
+
+			const selected = viewport && readSelection(viewport)
+
+			return !selected || selected.every((end, index) => end === selectedBefore?.[index])
+		}
+
+		function handleViewportClick(event: globalThis.MouseEvent) {
+			const target = event.target as HTMLElement
+
+			if (!isPagePress(event)) return
+
+			if (target.closest(HIGHLIGHT_SELECTOR)) return
+
+			// The selected region's name is not somewhere else. It takes no pointer events, so a
+			// click on it arrives here as a click on the page under it, and putting the selection
+			// down would be the page answering a click on its own label.
+			if (nameRef.current?.covers(event.clientX, event.clientY)) return
+
+			// The scrollbar gutter is not the page either: a press there starts a pan.
+			if (target === viewport && isScrollbarPress(event, viewport)) return
+
+			clear()
+		}
+
+		viewport.addEventListener('mousedown', handleDown)
+
+		viewport.addEventListener('mouseup', handleRelease)
+
+		viewport.addEventListener('click', handleViewportClick)
+
+		return () => {
+			viewport.removeEventListener('mousedown', handleDown)
+
+			viewport.removeEventListener('mouseup', handleRelease)
+
+			viewport.removeEventListener('click', handleViewportClick)
+		}
+	}, [interactive, anyActive, highlightsVisible, viewportRef, nameRef, clear])
+
+	return null
+}
+
+/**
  * Gates the overlay.
  *
  * @remarks The layer is a separate component below, not an early return inside one,
@@ -117,32 +231,36 @@ export function PdfViewerHighlightsAnnouncer() {
  * @internal
  */
 export function PdfViewerHighlights() {
-	const { visible } = usePdfViewerContext()
+	const { visible, page, pageNumber } = usePdfViewerPageContext()
 
-	const { regions } = usePdfViewerHighlightsContext()
+	const { getRegions } = usePdfViewerHighlightsContext()
+
+	const regions = getRegions(pageNumber, page)
 
 	if (!visible || regions.length === 0) return null
 
-	return <PdfViewerHighlightLayer />
+	return <PdfViewerHighlightLayer regions={regions} />
 }
 
 /**
- * Draws the active page's highlighted regions over the page image, inside the same frame
+ * Draws the highlighted regions of a page over the page image, inside the same frame
  * and under the same transform.
  *
- * @remarks Only the active page's regions are in the DOM. A long packet keeps one page's
- * worth of nodes and one page's worth of keyboard reachability, whatever the document's
- * total. One delegated click handler serves every region, so the layer allocates one
+ * @remarks Only the regions of a page on screen are in the DOM. In a continuous scroll, that is
+ * each page in or near the view. A long packet thus keeps the nodes and the tab stops of a few
+ * pages, whatever the document's total. One delegated click handler serves every region, so the layer allocates one
  * closure rather than one per region.
  *
  * When `onActiveHighlightIdChange` is set, each region is a real `<button>`. Without it, the
  * regions are decoration inside an `aria-hidden` layer, because a press has nothing to report to.
  * @internal
  */
-function PdfViewerHighlightLayer() {
-	const { scale, highlightsVisible, viewportRef } = usePdfViewerContext()
+function PdfViewerHighlightLayer({ regions }: { regions: PdfViewerRegion[] }) {
+	const { highlightsVisible } = usePdfViewerContext()
 
-	const { regions, interactive, activeLabel, activate, press, clear, revealRef, revealOnShow } =
+	const { scale } = usePdfViewerPageContext()
+
+	const { interactive, activeLabel, nameRef, activate, press, clear, revealRef, revealOnShow } =
 		usePdfViewerHighlightsContext()
 
 	const intl = useIntl()
@@ -175,11 +293,14 @@ function PdfViewerHighlightLayer() {
 	 * Whether anything is selected at all. While something is, every other region drops its
 	 * color: one wash among many reads as a field of color rather than as a selection.
 	 *
-	 * It is read off `activeLabel`, which the provider already derives with the same scan. A
-	 * label is required of every highlight, so a name in hand and a selected region are the same
-	 * fact. One scan per layer render rather than two.
+	 * It is read off `activeLabel`, which the provider already derives. A label is required of every
+	 * highlight, so a name in hand and a selected region are the same fact. In a continuous scroll,
+	 * the selected region can be on another page that shows.
 	 */
 	const anyActive = activeLabel !== null
+
+	// The selected region of this page. Its layer is the one that has its name.
+	const active = regions.find((region) => region.active)
 
 	// The active region is what the reveal scrolls to and what the label hangs off.
 	const activeRegionRef = useComposedRefs<HTMLElement>(revealRef, setAnchor)
@@ -228,20 +349,6 @@ function PdfViewerHighlightLayer() {
 	 * reader come back to the same box without the name flickering through a remount.
 	 */
 	const [previewing, setPreviewing] = useState(false)
-
-	/*
-	 * The selected region's name, reached imperatively.
-	 *
-	 * Whether the name is being read through (and therefore whether it is faint) is the
-	 * name's own state. It is held there rather than here for the reason the name is a leaf
-	 * at all (see {@link PdfViewerHighlightLabel}). A flip held here would re-render each
-	 * region to change one class on a panel a few fibers away. It would also dirty the
-	 * layer's layout, just before the next pointer move reads a rect against it.
-	 *
-	 * A handle rather than a callback prop because the traffic runs the other way. The layer is
-	 * what sees the pointer; the name is what knows where its own box is.
-	 */
-	const nameRef = useRef<PdfViewerActiveNameHandle | null>(null)
 
 	/*
 	 * The region the pointer last named, looked up rather than merely confirmed. Whether it is
@@ -390,97 +497,6 @@ function PdfViewerHighlightLayer() {
 		handleRovingKeyDown(event)
 	}
 
-	/*
-	 * A click that lands on no region puts the selection down.
-	 *
-	 * On the viewport rather than on the layer, because the reader's "somewhere else" is the
-	 * whole page surface. That includes the matte a fitted page sits in. The layer covers the
-	 * page image alone. A native listener rather than a prop, for the same reason. The viewport
-	 * is rendered a component away. Reading the overlay's context there would re-render the
-	 * page frame, the image and the lens on every activation. That is the cost the overlay's
-	 * own provider exists to avoid.
-	 *
-	 * A click, not a press, for the reason a region acts on its click (WCAG 2.5.2). The click
-	 * counts only when the press and the release land on the same element. A press that moved
-	 * to another element before its release gets its click on an element that holds both ends.
-	 * That is a press the reader took back, such as a press on a region that moved off it, and
-	 * it puts nothing down. The click target alone cannot show it: a press on the page that
-	 * moved onto a region gets its click on the page, where the press started.
-	 *
-	 * Registered only while there is a selection to put down, so a viewer at rest carries no
-	 * listener. Not while the overlay is hidden either. There the boxes are off screen, and
-	 * the selection is meant to survive a reader reading the page underneath.
-	 */
-	useEffect(() => {
-		const viewport = viewportRef.current
-
-		if (!interactive || !anyActive || !highlightsVisible || !viewport) return
-
-		let pressed: EventTarget | null = null
-
-		let released: EventTarget | null = null
-
-		let selectedBefore: ReturnType<typeof readSelection> = null
-
-		function handleDown(event: globalThis.MouseEvent) {
-			pressed = event.target
-
-			if (viewport) selectedBefore = readSelection(viewport)
-		}
-
-		function handleRelease(event: globalThis.MouseEvent) {
-			released = event.target
-		}
-
-		/**
-		 * Whether the click ends a press at one place. Not a Ctrl-click, for the reason that the
-		 * region click refuses it, and not a press that moved between elements.
-		 *
-		 * The drag that selects text can end on the run where it started, and it then sends a
-		 * click too. It leaves a selection that was not there at the press, and a click on text that
-		 * is already selected does not.
-		 */
-		function isPagePress(event: globalThis.MouseEvent) {
-			if (event.ctrlKey || event.target !== pressed || event.target !== released) return false
-
-			const selected = viewport && readSelection(viewport)
-
-			return !selected || selected.every((end, index) => end === selectedBefore?.[index])
-		}
-
-		function handleViewportClick(event: globalThis.MouseEvent) {
-			const target = event.target as HTMLElement
-
-			if (!isPagePress(event)) return
-
-			if (target.closest(HIGHLIGHT_SELECTOR)) return
-
-			// The selected region's name is not somewhere else. It takes no pointer events, so a
-			// click on it arrives here as a click on the page under it, and putting the selection
-			// down would be the page answering a click on its own label.
-			if (nameRef.current?.covers(event.clientX, event.clientY)) return
-
-			// The scrollbar gutter is not the page either: a press there starts a pan.
-			if (target === viewport && isScrollbarPress(event, viewport)) return
-
-			clear()
-		}
-
-		viewport.addEventListener('mousedown', handleDown)
-
-		viewport.addEventListener('mouseup', handleRelease)
-
-		viewport.addEventListener('click', handleViewportClick)
-
-		return () => {
-			viewport.removeEventListener('mousedown', handleDown)
-
-			viewport.removeEventListener('mouseup', handleRelease)
-
-			viewport.removeEventListener('click', handleViewportClick)
-		}
-	}, [interactive, anyActive, highlightsVisible, viewportRef, clear])
-
 	return (
 		<div
 			ref={layerRef}
@@ -547,9 +563,9 @@ function PdfViewerHighlightLayer() {
 			 * did before there was a preview at all.
 			 */}
 			<PdfViewerActiveName
-				ref={nameRef}
+				ref={active ? nameRef : undefined}
 				anchor={anchor}
-				label={activeLabel}
+				label={active?.label ?? null}
 				open={highlightsVisible}
 			/>
 
@@ -571,18 +587,6 @@ function PdfViewerHighlightLayer() {
 			/>
 		</div>
 	)
-}
-
-/**
- * What the layer can ask of the selected region's name.
- *
- * @internal
- */
-type PdfViewerActiveNameHandle = {
-	/** Whether the name's own box covers a point, in client coordinates. */
-	covers: (x: number, y: number) => boolean
-	/** Tells the name the pointer is reading a box it covers, so it goes faint. */
-	setBehind: (behind: boolean) => void
 }
 
 /**
@@ -614,7 +618,7 @@ function PdfViewerActiveName({
 	anchor: HTMLElement | null
 	label: string | null
 	open: boolean
-	ref: Ref<PdfViewerActiveNameHandle>
+	ref: Ref<PdfViewerActiveNameHandle> | undefined
 }) {
 	const [behind, setBehind] = useState(false)
 

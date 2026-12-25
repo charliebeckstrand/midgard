@@ -11,7 +11,6 @@ import type { Responsive } from '../../utilities/responsive'
 import { Sheet } from '../sheet'
 import { PdfViewerContext } from './context'
 import { PdfViewerHighlightsProvider } from './pdf-viewer-highlights-provider'
-import { PdfViewerMagnifierProvider } from './pdf-viewer-magnifier-provider'
 import { pdfViewerMessages } from './pdf-viewer-messages'
 import { PdfViewerSearchProvider } from './pdf-viewer-search-provider'
 import { PdfViewerThumbnails } from './pdf-viewer-thumbnails'
@@ -141,15 +140,29 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 *
 	 * @remarks Without this, the first paint reserves a US Letter page. A document of another size
 	 * then changes the height of the viewer when it opens. Give the size of the first page that the
-	 * viewer shows. `readPdfPageSize` of `ui/server` reads it from the file on the server. A known
-	 * size also works, for example `{ width: 595, height: 842 }` for A4. In a host that sizes to
-	 * its content, it also sets the width of the viewer.
+	 * viewer shows, or of the first page of the document in a continuous scroll. `readPdfPageSize`
+	 * of `ui/server` reads it from the file on the server. A known size also works, for example
+	 * `{ width: 595, height: 842 }` for A4. In a host that sizes to its content, it also sets the
+	 * width of the viewer.
 	 * @defaultValue `{ width: 612, height: 792 }`
 	 */
 	pageSize?: PdfViewerPageSize
 	/**
+	 * How the reader moves through the pages. `'page'` shows one page at a time. `'continuous'`
+	 * stacks the pages in one scroll, and the page at the middle of the view is the current page.
+	 *
+	 * @remarks In a continuous scroll, `page` and the page controls scroll to the start of a page,
+	 * and `onPageChange` fires as the reader scrolls. Zoom applies to each page, and Rotate turns the
+	 * current page. The viewer draws the pages in or near the view. The others keep their place and
+	 * their size, so give each page of `pages` its `width` and `height`.
+	 *
+	 * The viewer takes its height from the first page under `fit: 'page'`.
+	 * @defaultValue 'page'
+	 */
+	scroll?: 'page' | 'continuous'
+	/**
 	 * Regions to draw over the pages: extracted-field boxes on a scan, search hits, any
-	 * "look here" mark the consumer owns. Only the active page's are rendered.
+	 * "look here" mark the consumer owns. Only those of the pages on screen are rendered.
 	 *
 	 * @remarks Identity need not be stable. The viewer filters by page and converts at the
 	 * point of use, rather than memoizing a derived array. An inline build every render
@@ -313,8 +326,7 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
  * focus goes to the surface that holds the viewer, where that surface keeps the focus.
  *
  * `highlights` is a controlled projection, and the viewer never changes it. The viewer has no
- * annotation authoring, no form fields, and no continuous scroll, and it finds no regions of
- * its own.
+ * annotation authoring and no form fields, and it finds no regions of its own.
  *
  * The page is an image. The text of a `src` document sits over it as clear text, so the reader
  * selects and copies it as in any page, and a screen reader reads it (WCAG 1.1.1). On a page
@@ -338,6 +350,7 @@ export function PdfViewer({
 	fitToWidth,
 	zoomControls,
 	pageSize,
+	scroll,
 	thumbnails,
 	highlights,
 	highlightUnit,
@@ -376,24 +389,24 @@ export function PdfViewer({
 		fitToWidth,
 		zoomControls,
 		pageSize,
+		scroll,
 		thumbnails,
 		hasHighlights: !!highlights?.length,
 		searchOffered: isSearchOffered(data, loadSrc, search),
 		magnifier,
 		onHighlightsVisibleChange,
-		data,
 	})
 
 	const {
 		setRoot,
 		fit: fitMode,
-		magnifierSettings,
 		activePage,
 		safePage,
-		goToPage,
+		continuous,
+		showPage,
+		settlePage,
 		loading,
 		total,
-		rotation,
 		thumbsOpen,
 		setThumbsOpen,
 	} = context
@@ -433,33 +446,34 @@ export function PdfViewer({
 						highlightUnit={highlightUnit}
 						src={loadSrc}
 						pageCount={loading ? 0 : total}
-						rotation={rotation}
 						activePage={activePage}
 						safePage={safePage}
-						goToPage={goToPage}
+						goToPage={showPage}
+						settlePage={settlePage}
+						continuous={continuous}
 					>
 						<PdfViewerToolbar pagePickerRef={pagePickerRef} />
 						<div className={k().body}>
 							<PdfViewerThumbnails />
-							<PdfViewerMagnifierProvider settings={magnifierSettings}>
-								<PdfViewerHighlightsProvider
-									highlights={highlights}
-									highlightUnit={highlightUnit}
-									activeHighlightId={activeHighlightId}
-									onHighlightClick={onHighlightClick}
-									defaultActiveHighlightId={defaultActiveHighlightId}
-									onActiveHighlightIdChange={onActiveHighlightIdChange}
-									// What the overlay needs from the document beneath it, handed
-									// down rather than read back out of `PdfViewerContext`, the
-									// same way the loupe takes its settings. The overlay's own
-									// state stays inside the provider.
-									activePage={activePage}
-									safePage={safePage}
-									goToPage={goToPage}
-								>
-									<PdfViewerViewport />
-								</PdfViewerHighlightsProvider>
-							</PdfViewerMagnifierProvider>
+							<PdfViewerHighlightsProvider
+								highlights={highlights}
+								highlightUnit={highlightUnit}
+								activeHighlightId={activeHighlightId}
+								onHighlightClick={onHighlightClick}
+								defaultActiveHighlightId={defaultActiveHighlightId}
+								onActiveHighlightIdChange={onActiveHighlightIdChange}
+								// What the overlay needs from the document beneath it, handed
+								// down rather than read back out of `PdfViewerContext`, the
+								// same way the loupe takes its settings. The overlay's own
+								// state stays inside the provider.
+								activePage={activePage}
+								safePage={safePage}
+								continuous={continuous}
+								goToPage={showPage}
+								settlePage={settlePage}
+							>
+								<PdfViewerViewport data={data} src={loadSrc} />
+							</PdfViewerHighlightsProvider>
 						</div>
 					</PdfViewerSearchProvider>
 				</section>

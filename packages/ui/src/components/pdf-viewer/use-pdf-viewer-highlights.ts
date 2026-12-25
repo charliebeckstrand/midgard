@@ -1,5 +1,6 @@
 'use client'
 
+import type { RefObject } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import type { Color } from '../../core/recipe/colors'
 import { useControllable } from '../../hooks/use-controllable'
@@ -44,18 +45,23 @@ export type PdfViewerHighlightsOptions = {
 	onActiveHighlightIdChange?: (id: string | null) => void
 	onHighlightClick?: (id: string) => void
 	/**
-	 * The page on screen; supplies the extent a physical {@link PdfViewerHighlightUnit} divides by.
-	 * `undefined` while the document has no pages, which holds the navigation to a region.
+	 * The current page. It decides the warning for a page with no extent and, one page at a time, the
+	 * announced label. The regions of a page take the extent of their own page. `undefined` while the
+	 * document has no pages, which holds the navigation to a region.
 	 */
 	activePage: PdfViewerPage | undefined
-	/** Which page is on screen, 1-based. Only its regions are drawn. */
+	/** The current page, 1-based. */
 	safePage: number
-	/** Turns to the page an activated region sits on, when it is not the page on screen. */
+	/** Whether the pages stack in one scroll, so that a region on another page can be on screen. */
+	continuous?: boolean
+	/** Brings the page of an activated region into view. */
 	goToPage: (page: number) => void
+	/** Ends the scroll to the current page, before the reveal scrolls to a region on it. */
+	settlePage?: (node: Element) => void
 }
 
-/** One region of the active page, converted and resolved for painting. @internal */
-type PdfViewerRegion = {
+/** One region of a page, converted and resolved for painting. @internal */
+export type PdfViewerRegion = {
 	id: string
 	label: string
 	color: Color
@@ -64,16 +70,44 @@ type PdfViewerRegion = {
 	active: boolean
 }
 
+/**
+ * What the layer can ask of the selected region's name.
+ *
+ * @internal
+ */
+export type PdfViewerActiveNameHandle = {
+	/** Whether the name's own box covers a point, in client coordinates. */
+	covers: (x: number, y: number) => boolean
+	/** Tells the name the pointer is reading a box it covers, so it goes faint. */
+	setBehind: (behind: boolean) => void
+}
+
 /** The overlay's state, provided through {@link PdfViewerHighlightsContext}. @internal */
 export type PdfViewerHighlightsResult = {
-	/** Regions on the active page only, in the caller's order. */
-	regions: PdfViewerRegion[]
+	/** The regions on a 1-based page, in the caller's order. */
+	getRegions: (pageNumber: number, page: PdfViewerPage | undefined) => PdfViewerRegion[]
 	/** True when regions are controls: `onActiveHighlightIdChange` is set. */
 	interactive: boolean
-	/** Label of the active region, for the announcement; `null` when none is active on this page. */
+	/**
+	 * Label of the active region, for the announcement. One page at a time, it is `null` when the
+	 * region is on another page. In a continuous scroll, a scroll past the page of the region is not
+	 * a change of the selection, so the label stays.
+	 */
 	activeLabel: string | null
 	/** True when a region is active on any page, so that a clear can be told from a page turn. */
 	selected: boolean
+	/**
+	 * The selected region's name, reached imperatively. The layer that has the region attaches it.
+	 *
+	 * Whether the name is being read through (and therefore whether it is faint) is the name's own
+	 * state, and not that of the layer. A flip held in the layer would re-render each region to change
+	 * one class on a panel a few fibers away. It would also dirty the layer's layout, just before the
+	 * next pointer move reads a rect against it.
+	 *
+	 * A handle rather than a callback prop because the traffic runs the other way. The layer and the
+	 * viewport see the pointer; the name is what knows where its own box is.
+	 */
+	nameRef: RefObject<PdfViewerActiveNameHandle | null>
 	activate: (id: string) => void
 	/** Reports a press on any region, the already-active one included. */
 	press: (id: string) => void
@@ -94,7 +128,7 @@ export type PdfViewerHighlightsResult = {
 }
 
 /**
- * Resolves the highlight overlay's state: the active page's regions in page fractions, the
+ * Resolves the highlight overlay's state: the regions of each page in page fractions, the
  * controllable active-region binding, and the reveal that follows it.
  *
  * @returns The {@link PdfViewerHighlightsResult} the layer renders from.
@@ -118,7 +152,9 @@ export function usePdfViewerHighlights({
 	onHighlightClick,
 	activePage,
 	safePage,
+	continuous = false,
 	goToPage,
+	settlePage,
 }: PdfViewerHighlightsOptions): PdfViewerHighlightsResult {
 	const [activeId, setActiveId] = useControllable<string>({
 		value: activeHighlightId,
@@ -126,46 +162,62 @@ export function usePdfViewerHighlights({
 		onValueChange: onActiveHighlightIdChange,
 	})
 
+	const nameRef = useRef<PdfViewerActiveNameHandle | null>(null)
+
 	const readReducedMotion = usePrefersReducedMotionReader()
 
-	const regions: PdfViewerRegion[] = []
+	// The active region can be on a page that the viewer is not showing, because the list beside the
+	// viewer selects by field, not by page.
+	const activeHighlight = activeId
+		? highlights?.find((highlight) => highlight.id === activeId)
+		: undefined
 
-	let missingExtent = false
+	const activeHighlightPage = activeHighlight?.page
 
-	// Looks past the page filter below: the active region can sit on a page the viewer is
-	// not showing, because the list beside the viewer selects by field, not by page. Read
-	// before that filter, so the one pass serves both it and the regions.
-	let activeHighlightPage: number | undefined
+	function getRegions(pageNumber: number, page: PdfViewerPage | undefined) {
+		const regions: PdfViewerRegion[] = []
 
-	for (const highlight of highlights ?? []) {
-		if (activeId && activeHighlightPage === undefined && highlight.id === activeId) {
-			activeHighlightPage = highlight.page
+		for (const highlight of highlights ?? []) {
+			if (highlight.page !== pageNumber) continue
+
+			const rect = toFractionRect(highlight.rect, highlightUnit, page)
+
+			// A physical unit with no page extent to divide by: render nothing for this region
+			// rather than guess a page size. Warned about once, below.
+			if (!rect) continue
+
+			regions.push({
+				id: highlight.id,
+				label: highlight.label,
+				color: highlight.color ?? DEFAULT_HIGHLIGHT_COLOR,
+				rect,
+				active: highlight.id === activeId,
+			})
 		}
 
-		if (highlight.page !== safePage) continue
-
-		const rect = toFractionRect(highlight.rect, highlightUnit, activePage)
-
-		// A physical unit with no page extent to divide by: render nothing for this region
-		// rather than guess a page size. Warned about once, below.
-		if (!rect) {
-			missingExtent = true
-
-			continue
-		}
-
-		regions.push({
-			id: highlight.id,
-			label: highlight.label,
-			color: highlight.color ?? DEFAULT_HIGHLIGHT_COLOR,
-			rect,
-			active: highlight.id === activeId,
-		})
+		return regions
 	}
 
-	const activeLabel = regions.find((region) => region.active)?.label ?? null
+	const onScreen = (highlight: PdfViewerHighlight) =>
+		highlight.page === safePage &&
+		toFractionRect(highlight.rect, highlightUnit, activePage) !== null
+
+	const activeLabel =
+		activeHighlight && (continuous || onScreen(activeHighlight)) ? activeHighlight.label : null
+
+	const missingExtent = !!highlights?.some(
+		(highlight) => highlight.page === safePage && !onScreen(highlight),
+	)
 
 	useMissingExtentWarning(missingExtent, highlightUnit)
+
+	// Reveal-once latch, cleared on any change of the active id (including to null, so
+	// re-selecting the same region reveals again) rather than in the ref's own detach,
+	// which StrictMode's dev replay of a moved fiber would trip into scrolling twice. The
+	// clear is a layout effect. The region's ref attaches before it in the same commit,
+	// so a latch that already names the new id stays, and any other latch clears before
+	// a later attach reads it.
+	const revealedRef = useRef<string | null>(null)
 
 	// The active region can be on a page that the viewer does not show. A list beside the
 	// viewer can select by field, not by page. Thus navigate to it. Latched on the
@@ -190,16 +242,11 @@ export function usePdfViewerHighlights({
 
 		navigatedForRef.current = activeId
 
-		goToPage(activeHighlightPage)
-	}, [activeId, activeHighlightPage, goToPage, loaded])
+		// The reveal has scrolled to a region on a page near the view already.
+		if (continuous && revealedRef.current === activeId) return
 
-	// Reveal-once latch, cleared on any change of the active id (including to null, so
-	// re-selecting the same region reveals again) rather than in the ref's own detach,
-	// which StrictMode's dev replay of a moved fiber would trip into scrolling twice. The
-	// clear is a layout effect. The region's ref attaches before it in the same commit,
-	// so a latch that already names the new id stays, and any other latch clears before
-	// a later attach reads it.
-	const revealedRef = useRef<string | null>(null)
+		goToPage(activeHighlightPage)
+	}, [activeId, activeHighlightPage, continuous, goToPage, loaded])
 
 	// The active region that attached with no box: the overlay is hidden, not unmounted, so
 	// the node is in the tree at display: none. It waits here for the overlay to be shown,
@@ -235,6 +282,8 @@ export function usePdfViewerHighlights({
 
 			revealedRef.current = id
 
+			settlePage?.(node)
+
 			// scrollWithin, not scrollIntoView: the viewer can sit inside a drawer, and
 			// walking every ancestor scroller would yank the whole screen. Both axes,
 			// because the viewport overflows both above fit.
@@ -244,7 +293,7 @@ export function usePdfViewerHighlights({
 				behavior: readReducedMotion() ? 'auto' : 'smooth',
 			})
 		},
-		[readReducedMotion],
+		[settlePage, readReducedMotion],
 	)
 
 	const revealOnShow = useCallback(() => {
@@ -268,10 +317,11 @@ export function usePdfViewerHighlights({
 	const press = useStableEvent((id: string) => onHighlightClick?.(id))
 
 	return {
-		regions,
+		getRegions,
 		interactive: onActiveHighlightIdChange !== undefined,
 		activeLabel,
 		selected: !!activeId,
+		nameRef,
 		activate: setActiveId,
 		press,
 		clear,

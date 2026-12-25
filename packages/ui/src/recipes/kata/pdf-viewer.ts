@@ -449,9 +449,27 @@ export const k = defineKata({
 					],
 					framed: { true: '@container-size', false: '' },
 				},
+				/**
+				 * The column of pages of a continuous scroll. The viewer keeps the place of the reader
+				 * itself, because Safari has no scroll anchoring, so the browser must not also do it.
+				 *
+				 * `waiting` is server markup that must scroll to a later page first.
+				 */
+				column: {
+					base: [
+						flex.col,
+						'items-center-safe',
+						'w-full shrink-0',
+						'gap-4 *:scroll-mt-4',
+						'[overflow-anchor:none]',
+					],
+					waiting: { true: 'invisible', false: '' },
+				},
 				page: {
 					base: [centered, 'shadow-lg', 'bg-white'],
 					slots: {
+						/** A page of a continuous scroll with no image: out of view, or before its image lands. */
+						blank: ['block w-full h-full', 'shadow-lg', 'bg-white'],
 						// A size container, so the page and the layers over it fill it in its container units.
 						frame: ['relative shrink-0 @container-size'],
 						// An `<output>` is inline, so `block` gives it the box of the frame.

@@ -1,16 +1,16 @@
 'use client'
 
-import type { ReactNode, Ref, RefObject } from 'react'
-import { useEffect, useId, useRef, useState } from 'react'
+import type { ReactNode, Ref } from 'react'
+import { useId, useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { dataAttr } from '../../core/data-attr'
 import { useIntl } from '../../primitives/intl/context'
 import { Mark, MarkScope } from '../../primitives/mark'
 import type { PdfViewerVariants } from '../../recipes/kata/pdf-viewer'
 import { k } from '../../recipes/kata/pdf-viewer'
-import { getScroller } from '../../utilities/get-scroller'
 import { rangeKeys } from '../../utilities/range-keys'
 import { pdfViewerMessages } from './pdf-viewer-messages'
+import { usePdfViewerVisiblePages } from './use-pdf-viewer-visible-pages'
 
 /** One entry in the thumbnail rail. @internal */
 type PdfViewerThumbnailItem = {
@@ -71,75 +71,6 @@ type PdfViewerThumbnailListProps = {
 }
 
 /**
- * Finds the tiles of `list` that are in view, or within 200px of it, through one observer.
- *
- * @remarks One observer for the whole rail, not one for each tile. The root of the observer is
- * the scroll container of the rail, so a tile scrolled out of the rail is out of view, and the
- * 200px margin grows the rail. The root is inside the Sheet, so the slide of the Sheet does not
- * change what the observer sees.
- * Where nothing can observe (the server, and jsdom without a stub), every tile counts as in
- * view. The cleanup reports none to `onVisibleChange`, because a rail that unmounts or hides
- * shows nothing.
- * @returns The 0-based indices of the tiles in view, in order.
- * @internal
- */
-function useVisibleTiles(
-	list: RefObject<HTMLUListElement | null>,
-	count: number,
-	onVisibleChange: ((indices: number[]) => void) | null | undefined,
-) {
-	const [visible, setVisible] = useState<readonly number[]>([])
-
-	useEffect(() => {
-		const element = list.current
-
-		if (!element || count === 0) return
-
-		const report = (indices: number[]) => {
-			setVisible(indices)
-
-			onVisibleChange?.(indices)
-		}
-
-		if (typeof IntersectionObserver === 'undefined') {
-			report(Array.from({ length: count }, (_, index) => index))
-
-			return () => onVisibleChange?.([])
-		}
-
-		const seen = new Set<number>()
-
-		// The root is the node that scrolls the tiles: the rail itself in the list
-		// layout, and the body of the Sheet in the grid layout. A margin grows the
-		// root only, and the scroller clips each tile before the margin of the
-		// viewport can apply.
-		const observer = new IntersectionObserver(
-			(entries) => {
-				for (const entry of entries) {
-					const index = Number((entry.target as HTMLElement).dataset.index)
-
-					if (entry.isIntersecting) seen.add(index)
-					else seen.delete(index)
-				}
-
-				report([...seen].sort((a, b) => a - b))
-			},
-			{ root: getScroller(element), rootMargin: '200px' },
-		)
-
-		for (const tile of element.querySelectorAll('[data-index]')) observer.observe(tile)
-
-		return () => {
-			observer.disconnect()
-
-			onVisibleChange?.([])
-		}
-	}, [list, count, onVisibleChange])
-
-	return visible
-}
-
-/**
  * The thumbnail rail shared by the sidebar and grid layouts. Renders skeleton
  * placeholders until the pages are known, then one button per page. A list with no
  * pages and no load on the way, such as after a load that failed, shows a muted
@@ -171,7 +102,9 @@ export function PdfViewerThumbnailList({
 
 	const intl = useIntl()
 
-	const visible = useVisibleTiles(listRef, items.length, onVisibleChange)
+	const keys = items.map((item) => item.key)
+
+	const visible = usePdfViewerVisiblePages(listRef, keys, onVisibleChange)
 
 	if (items.length === 0 && !loading) {
 		// Not a list: a list of one message would read as a page.

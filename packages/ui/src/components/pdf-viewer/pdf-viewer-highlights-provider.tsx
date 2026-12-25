@@ -17,7 +17,7 @@ type PdfViewerHighlightsProviderProps = PdfViewerHighlightsOptions & { children:
  * its context, not `PdfViewer`, and therefore not the toolbar or the thumbnail rail. The
  * `children` element it receives keeps its identity across an activation, so React skips
  * the viewport subtree too; only the layer, a context consumer, re-renders. An uncontrolled
- * activation renders the gate, the layer, and the announcer, and nothing else.
+ * activation renders the gate, the layer, the announcer, and the page click, and nothing else.
  *
  * That holds for selection the viewer owns. A consumer whose `onActiveHighlightIdChange`
  * stores the id above `&lt;PdfViewer&gt;` re-renders the whole viewer from its own state change,

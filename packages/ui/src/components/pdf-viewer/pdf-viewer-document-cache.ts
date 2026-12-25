@@ -187,10 +187,16 @@ type Held = {
 	 */
 	focus: Map<object, number>
 	/**
-	 * The width, in device pixels, at which each viewer shows its page, keyed by the token of the
-	 * viewer. A width above the width of the slot asks for a sharp raster of that page.
+	 * The pages in or near the view of each viewer that scrolls through its pages, as 0-based
+	 * indices, keyed by the token of the viewer. A viewer of one page at a time names none.
 	 */
-	widths: Map<object, number>
+	near: Map<object, number[]>
+	/**
+	 * The width, in device pixels, at which each viewer shows each of its pages, by 0-based index,
+	 * keyed by the token of the viewer. A width above the width of the slot asks for a sharp raster
+	 * of that page.
+	 */
+	widths: Map<object, Map<number, number>>
 	/**
 	 * The thumbnails that each viewer's rail shows, as 0-based indices, keyed by the token of the
 	 * viewer. A rail that is closed or scrolled away shows none, and the queue renders none for it.
@@ -353,6 +359,7 @@ function heldFor(src: string): Held {
 		reader: null,
 		texts: new Map(),
 		focus: new Map(),
+		near: new Map(),
 		widths: new Map(),
 		thumbnails: new Map(),
 		rasters: [],
@@ -605,7 +612,8 @@ function wantedPages(held: Held): number[] {
  * The pages that the viewers of `held` show, as 0-based indices, the viewer that moved last
  * first.
  *
- * @remarks A focus past the last page counts as the last page.
+ * @remarks The page of the focus comes before the other pages that a viewer scrolls past. A focus
+ * past the last page counts as the last page.
  * @internal
  */
 function shownPages(held: Held): number[] {
@@ -613,7 +621,9 @@ function shownPages(held: Held): number[] {
 
 	if (count === 0) return []
 
-	return [...new Set([...held.focus.values()].reverse().map((index) => clamp(index, 0, count - 1)))]
+	const shown = [...held.focus.values()].reverse().concat([...held.near.values()].reverse().flat())
+
+	return [...new Set(shown.map((index) => clamp(index, 0, count - 1)))]
 }
 
 /**
@@ -631,11 +641,7 @@ function sharpFactor(held: Held, index: number): number {
 
 	let width = 0
 
-	for (const [token, shown] of held.focus) {
-		if (clamp(shown, 0, held.snapshot.pages.length - 1) === index) {
-			width = Math.max(width, held.widths.get(token) ?? 0)
-		}
-	}
+	for (const widths of held.widths.values()) width = Math.max(width, widths.get(index) ?? 0)
 
 	const needed = Math.ceil((width / page.width) * SHARP_STEP) / SHARP_STEP
 
@@ -1053,27 +1059,56 @@ export function readPageText(src: string | undefined, index: number): Promise<Pd
 }
 
 /**
- * Names the width, in device pixels, at which the viewer `token` shows its page.
+ * Names the width, in device pixels, at which the viewer `token` shows the page at the 0-based
+ * `index`.
  *
- * @returns The function that removes the width of the viewer.
+ * @returns The function that removes the width of the page.
  * @remarks A page that shows wider than its slot looks soft, because the browser scales its
  * raster up. When the width asks for a larger raster, the queue renders the page again at a
  * larger scale. This render comes after the full rasters of the shown pages. See
  * {@link sharpFactor}.
  * @internal
  */
-export function sizePage(src: string | undefined, token: object, width: number): () => void {
+export function sizePage(
+	src: string | undefined,
+	token: object,
+	index: number,
+	width: number,
+): () => void {
 	if (!src) return () => {}
 
 	const held = heldFor(src)
 
-	held.widths.set(token, width)
+	const widths = getOrCompute(held.widths, token, () => new Map<number, number>())
+
+	widths.set(index, width)
 
 	pump(src, held)
 
 	return () => {
-		held.widths.delete(token)
+		widths.delete(index)
+
+		if (widths.size === 0) held.widths.delete(token)
 	}
+}
+
+/**
+ * Names the pages in or near the view of the viewer `token`, as 0-based indices, for a viewer that
+ * scrolls through its pages.
+ *
+ * @remarks The queue renders these after the page of the focus, and keeps their rasters. An empty
+ * list withdraws them, as a viewer that unmounts does.
+ * @internal
+ */
+export function showPages(src: string | undefined, token: object, indices: number[]) {
+	if (!src) return
+
+	const held = heldFor(src)
+
+	if (indices.length === 0) held.near.delete(token)
+	else held.near.set(token, indices)
+
+	pump(src, held)
 }
 
 /**

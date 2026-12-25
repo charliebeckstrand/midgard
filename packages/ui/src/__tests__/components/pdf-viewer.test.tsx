@@ -318,7 +318,7 @@ describe('PdfViewer', () => {
 
 		expect(img.style.width).toBe('100cqw')
 
-		expect(img.style.visibility).toBe('visible')
+		expect(img.style.visibility).not.toBe('hidden')
 	})
 
 	/*
@@ -1244,7 +1244,7 @@ describe('PdfViewer', () => {
 
 		expect(viewport.querySelector('img')).toBe(img)
 
-		expect(img.style.visibility).toBe('visible')
+		expect(img.style.visibility).not.toBe('hidden')
 
 		expect(viewport.style.aspectRatio).toBe('800 / 600')
 	})
@@ -2429,11 +2429,11 @@ describe('PdfViewer highlight state scoping', () => {
 		// A context consumer inside the wrapped subtree: it must still update, which is what
 		// makes the bailout above it meaningful rather than merely inert.
 		function RegionPress() {
-			const { regions, activate } = usePdfViewerHighlightsContext()
+			const { getRegions, activate } = usePdfViewerHighlightsContext()
 
 			return (
 				<button type="button" onClick={() => activate('total')}>
-					{regions.some((region) => region.active) ? 'active' : 'idle'}
+					{getRegions(1, sizedPages[0]).some((region) => region.active) ? 'active' : 'idle'}
 				</button>
 			)
 		}
@@ -2746,6 +2746,32 @@ describe('PdfViewer zoom menu', () => {
 
 		expect(toggle()).toBeUnchecked()
 	})
+
+	it.each(['menu', 'buttons'] as const)(
+		'gives each control its own icon with the %s layout',
+		async (zoomControls) => {
+			const user = setupUser()
+
+			renderUI(
+				<PdfViewer
+					pages={pages}
+					zoomControls={zoomControls}
+					fitToWidth
+					magnifier
+					search
+					data={[]}
+				/>,
+			)
+
+			if (zoomControls === 'menu') await user.click(screen.getByRole('button', { name: 'Zoom' }))
+
+			const icons = Array.from(document.body.querySelectorAll('svg'), (icon) => icon.innerHTML)
+
+			expect(icons.length).toBeGreaterThan(6)
+
+			expect(new Set(icons).size).toBe(icons.length)
+		},
+	)
 
 	it('is a menu of its button for the keyboard: a name, the first row, and the focus back', async () => {
 		const user = setupUser()

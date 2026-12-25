@@ -3,7 +3,11 @@
 import { FloatingPortal } from '@floating-ui/react'
 import { usePortalContainer } from '../../primitives/portal/context'
 import { k } from '../../recipes/kata/pdf-viewer'
-import { usePdfViewerContext, usePdfViewerMagnifierContext } from './context'
+import {
+	usePdfViewerContext,
+	usePdfViewerMagnifierContext,
+	usePdfViewerPageContext,
+} from './context'
 import { hasRaster } from './pdf-viewer-document-cache'
 import { PdfViewerPageImage } from './pdf-viewer-page-image'
 import { lensOffset } from './use-pdf-viewer-magnifier'
@@ -30,14 +34,16 @@ import { lensOffset } from './use-pdf-viewer-magnifier'
  * @internal
  */
 export function PdfViewerMagnifier() {
-	const { magnifierSettings, activePage, scale, visible } = usePdfViewerContext()
+	const { magnifierSettings } = usePdfViewerContext()
+
+	const { page, scale, visible } = usePdfViewerPageContext()
 
 	const { open, point, frame, setFloating, floatingProps, floatingStyles } =
 		usePdfViewerMagnifierContext()
 
 	const root = usePortalContainer()
 
-	if (!magnifierSettings || !open || !point || !activePage || !hasRaster(activePage) || !visible) {
+	if (!magnifierSettings || !open || !point || !page || !hasRaster(page) || !visible) {
 		return null
 	}
 
@@ -66,7 +72,7 @@ export function PdfViewerMagnifier() {
 					}}
 				>
 					<PdfViewerPageImage
-						page={activePage}
+						page={page}
 						alt=""
 						className={k().viewport.page.base}
 						style={scale.page}

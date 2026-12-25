@@ -3,8 +3,15 @@
 import type { CSSProperties } from 'react'
 import { useMemo } from 'react'
 import type { Size } from '../../utilities/size'
-import type { PdfViewerFit } from './types'
+import type { PdfViewerFit, PdfViewerPage } from './types'
 import { isRotationTransposed } from './use-pdf-viewer-page-rotation'
+
+/** The size of a page in points, or `null` where the page does not carry it. @internal */
+export function readPointSize(page: PdfViewerPage | undefined): Size | null {
+	return page?.pointWidth && page.pointHeight
+		? { width: page.pointWidth, height: page.pointHeight }
+		: null
+}
 
 /** Inputs to {@link usePdfViewerPageScale}. @internal */
 type PageScaleOptions = {
@@ -116,18 +123,18 @@ const PX_PER_POINT = 96 / 72
  */
 function resolveNaturalWidth(
 	hasContent: boolean,
-	pageSize: Size | null,
-	pointSize: Size | null,
+	pageSize: Size,
+	pointSize: Size,
 	reservedSize: Size,
 	transposed: boolean,
 ): number | undefined {
 	if (!hasContent) return undefined
 
-	if (pointSize && pointSize.width > 0 && pointSize.height > 0) {
+	if (pointSize.width > 0 && pointSize.height > 0) {
 		return (transposed ? pointSize.height : pointSize.width) * PX_PER_POINT
 	}
 
-	if (pageSize && pageSize.width > 0 && pageSize.height > 0) {
+	if (pageSize.width > 0 && pageSize.height > 0) {
 		return transposed ? pageSize.height : pageSize.width
 	}
 
@@ -158,13 +165,27 @@ function resolveFrameWidth(ratio: number, zoom: number, fit: PdfViewerFit): stri
  * @internal
  */
 export function usePdfViewerPageScale(input: PageScaleOptions): PageScaleResult {
-	const { pageSize, pointSize = null, reservedSize, rotation, zoom, hasContent, fit } = input
+	const { reservedSize, rotation, zoom, hasContent, fit } = input
+
+	// Primitive dependencies: the cache republishes the slot of a page as it renders, so a caller
+	// that reads the sizes off the slot gives new objects with the same numbers.
+	const pageWidth = input.pageSize?.width ?? 0
+
+	const pageHeight = input.pageSize?.height ?? 0
+
+	const pointWidth = input.pointSize?.width ?? 0
+
+	const pointHeight = input.pointSize?.height ?? 0
 
 	return useMemo(() => {
+		const pageSize = { width: pageWidth, height: pageHeight }
+
+		const pointSize = { width: pointWidth, height: pointHeight }
+
 		const transposed = isRotationTransposed(rotation)
 
 		// A page with no area has no ratio, so it takes the reserved size.
-		const box = pageSize && pageSize.width > 0 && pageSize.height > 0 ? pageSize : reservedSize
+		const box = pageWidth > 0 && pageHeight > 0 ? pageSize : reservedSize
 
 		const { width, height } = box
 
@@ -187,5 +208,15 @@ export function usePdfViewerPageScale(input: PageScaleOptions): PageScaleResult 
 			frame,
 			page,
 		}
-	}, [pageSize, pointSize, reservedSize, rotation, zoom, hasContent, fit])
+	}, [
+		pageWidth,
+		pageHeight,
+		pointWidth,
+		pointHeight,
+		reservedSize,
+		rotation,
+		zoom,
+		hasContent,
+		fit,
+	])
 }
