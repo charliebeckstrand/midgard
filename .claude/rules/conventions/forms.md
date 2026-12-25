@@ -13,9 +13,10 @@ While a `Form` submits, it locks its fields and buttons; a `Button` that must st
 A part outside the module writes a field only through the setter of `useFormField` (`form-write-boundary.test.ts`).
 
 7.2 Bindable controls take `name` to bind their value to the enclosing form field.
-Give the `name` and `required` to the `Field`, which hands them to its control and shows the error of the form field.
+Give the `name` and `required` to the `Field`.
+The `Field` passes them to its control, and shows the error of the form field.
 Add a `Message` only to place that error or to change it.
-Give the `name` to the control only where no `Field` holds it alone, such as in a `Control` or a `CheckboxField`.
+In a `Control` or a `CheckboxField`, give the `name` to the control.
 Resolution order: an explicit `value` or `checked` prop, then the bound field, then internal state.
 `Form.defaultValues` is the one source of defaults for a bound field.
 A new bindable control resolves its name with `useControlName`, and composes `useFormValue`, `useInputValue`, or `useFormToggle`, never a bespoke branch.
