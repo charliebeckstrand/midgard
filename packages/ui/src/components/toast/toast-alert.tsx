@@ -14,8 +14,13 @@ import { Alert } from '../alert'
 import { severityColors } from '../alert/alert-severity'
 import type { ToastData, ToastSeverity } from './types'
 
-/** Fade-out for a user dismissal; the height collapse is left to the neighbors' layout spring. @internal */
-const manualDismiss = { opacity: 0, transition: k.motion.dismiss }
+/**
+ * Fade-out for a user dismissal, and for each exit under reduced motion. The
+ * toast keeps its size, and the layout spring of the neighbors closes the slot.
+ * Under reduced motion, the neighbors close the slot in one step.
+ * @internal
+ */
+const fadeOut = { opacity: 0, transition: k.motion.dismiss }
 
 /**
  * Collapse for an auto-dismissal from a top viewport edge: height and the gap
@@ -107,7 +112,9 @@ export function ToastAlert({
 
 	// The slide moves `transform`, which `MotionConfig` does not hold still, so the
 	// toast reads the setting itself (WCAG 2.3.3).
-	const presets = usePrefersReducedMotion() ? k.still : k.motion
+	const still = usePrefersReducedMotion()
+
+	const presets = still ? k.still : k.motion
 
 	const motionConfig = positionTop ? presets.top : presets.bottom
 
@@ -229,7 +236,10 @@ export function ToastAlert({
 			data-leaving={dataAttr(toast.dismissed)}
 			className={k({ edge }).item}
 			style={{ zIndex }}
-			exit={toast.dismissed ? manualDismiss : autoDismiss}
+			// The collapse moves the neighbors in each frame, and Motion holds only its
+			// `height` still under reduced motion, not its padding. Thus the toast
+			// fades there (WCAG 2.3.3).
+			exit={toast.dismissed || still ? fadeOut : autoDismiss}
 			transition={layoutTransition}
 		>
 			<m.div
