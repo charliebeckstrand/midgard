@@ -138,6 +138,19 @@ describe('the lines of a code block (real browser)', () => {
 		expect(selection?.toString().trim()).toBe(LINES.join('\n'))
 	})
 
+	it('puts a band under the code, so the pointer reaches the text', () => {
+		const { scroller, rows } = renderLines({ markedLines: [1] })
+
+		const row = rows[0]
+
+		if (!row) throw new Error('expected a first row')
+
+		// The hit order is the paint order, so the top element is the code.
+		const hit = document.elementFromPoint(row.left + 10, (row.top + row.bottom) / 2)
+
+		expect(scroller).toContainElement(hit as HTMLElement | null)
+	})
+
 	it('shows the bands through the background that Shiki writes on the markup', () => {
 		const { block } = renderLines({ markedLines: [1] })
 
