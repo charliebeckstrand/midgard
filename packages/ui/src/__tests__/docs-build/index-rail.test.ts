@@ -124,84 +124,92 @@ describe('the index rail of the docs build', () => {
 		expect(await rail.evaluate((element) => element.getBoundingClientRect().width)).toBe(0)
 	})
 
-	it('collapses the letters of a section that closes', async (context) => {
-		const { expect } = context
+	// Motion skips `height` for a reader who asks for reduced motion, and it
+	// plays each other length, such as `minHeight`. A length that plays moves
+	// the marks of the sections after the letters (WCAG 2.3.3).
+	it.for([
+		{ reducedMotion: 'no-preference', slides: true },
+		{ reducedMotion: 'reduce', slides: false },
+	] as const)(
+		'collapses the letters of a section that closes with $reducedMotion',
+		async ({ reducedMotion, slides }, context) => {
+			const { expect } = context
 
-		const tab = await launch({ viewport: { width: 1280, height: 720 } }, context)
+			const tab = await launch({ viewport: { width: 1280, height: 720 }, reducedMotion }, context)
 
-		await tab.goto(`${origin}/button`)
+			await tab.goto(`${origin}/button`)
 
-		await tab.waitForFunction(STYLED)
+			await tab.waitForFunction(STYLED)
 
-		const letters = tab
-			.locator('[data-slot="sidebar"]')
-			.first()
-			.locator('[data-docs-rail="components"]')
+			const letters = tab
+				.locator('[data-slot="sidebar"]')
+				.first()
+				.locator('[data-docs-rail="components"]')
 
-		await expect.poll(() => letters.count()).toBe(1)
+			await expect.poll(() => letters.count()).toBe(1)
 
-		// The exit holds the letters only when the Motion features of the root are
-		// in. They load in a chunk after the hydration, and the DOM does not show
-		// when they arrive. Before them, Motion removes an exiting child at once.
-		// A dot scales up only with the features. A mouse on the letters reveals
-		// their dots, and a dot animates only on a change that comes after the
-		// features. Thus each try moves the mouse off and on again, and the poll
-		// waits until the first dot grows. A busy machine can load the chunk late.
-		const box = await letters.boundingBox()
+			// The exit holds the letters only when the Motion features of the root are
+			// in. They load in a chunk after the hydration, and the DOM does not show
+			// when they arrive. Before them, Motion removes an exiting child at once.
+			// A dot scales up only with the features. A mouse on the letters reveals
+			// their dots, and a dot animates only on a change that comes after the
+			// features. Thus each try moves the mouse off and on again, and the poll
+			// waits until the first dot grows. A busy machine can load the chunk late.
+			const box = await letters.boundingBox()
 
-		if (!box) throw new Error('The letters have no box.')
+			if (!box) throw new Error('The letters have no box.')
 
-		const dot = letters.locator('[data-mark] > span').first()
+			const dot = letters.locator('[data-mark] > span').first()
 
-		const grows = async () => {
-			await tab.mouse.move(0, 0)
+			const grows = async () => {
+				await tab.mouse.move(0, 0)
 
-			await tab.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+				await tab.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
 
-			return dot.evaluate(async (element) => {
-				for (let frame = 0; frame < 2; frame++) {
-					await new Promise((resolve) => requestAnimationFrame(resolve))
-				}
+				return dot.evaluate(async (element) => {
+					for (let frame = 0; frame < 2; frame++) {
+						await new Promise((resolve) => requestAnimationFrame(resolve))
+					}
 
-				return getComputedStyle(element).transform !== 'matrix(0, 0, 0, 0, 0, 0)'
-			})
-		}
-
-		await expect.poll(grows).toBe(true)
-
-		await tab.mouse.move(0, 0)
-
-		// A frame after the close, the letters are still there and exit: an
-		// exit holds them until its height lands at zero.
-		const exiting = await tab.evaluate(async () => {
-			const sidebar = document.querySelector('[data-slot="sidebar"]')
-
-			const title = sidebar?.querySelector<HTMLElement>(
-				'[data-docs-section="components"] [data-slot="collapse-trigger"]',
-			)
-
-			title?.click()
-
-			await new Promise((resolve) => requestAnimationFrame(resolve))
-
-			const group = sidebar?.querySelector<HTMLElement>('[data-docs-rail="components"]')
-
-			// The letters are in the DOM in each frame until the exit ends.
-			let frames = 0
-
-			while (group?.isConnected && frames < 120) {
-				frames++
-
-				await new Promise((resolve) => requestAnimationFrame(resolve))
+					return getComputedStyle(element).transform !== 'matrix(0, 0, 0, 0, 0, 0)'
+				})
 			}
 
-			return { inert: group?.inert ?? false, frames }
-		})
+			await expect.poll(grows).toBe(true)
 
-		expect(exiting.inert).toBe(true)
+			await tab.mouse.move(0, 0)
 
-		expect(exiting.frames).toBeGreaterThan(1)
+			// The height of the letters in each frame from the close until the exit
+			// ends and the letters leave the DOM.
+			const exiting = await tab.evaluate(async () => {
+				const sidebar = document.querySelector('[data-slot="sidebar"]')
 
-		await expect.poll(() => letters.count()).toBe(0)
-	})
+				const group = sidebar?.querySelector<HTMLElement>('[data-docs-rail="components"]')
+
+				const title = sidebar?.querySelector<HTMLElement>(
+					'[data-docs-section="components"] [data-slot="collapse-trigger"]',
+				)
+
+				title?.click()
+
+				const heights: number[] = []
+
+				while (group?.isConnected && heights.length < 120) {
+					await new Promise((resolve) => requestAnimationFrame(resolve))
+
+					heights.push(group.getBoundingClientRect().height)
+				}
+
+				return { inert: group?.inert ?? false, heights }
+			})
+
+			expect(exiting.inert).toBe(true)
+
+			const moving = exiting.heights.filter((height) => height > 0 && height < box.height)
+
+			expect(moving.length > 0).toBe(slides)
+
+			await expect.poll(() => letters.count()).toBe(0)
+		},
+	)
 })
