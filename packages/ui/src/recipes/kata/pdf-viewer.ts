@@ -199,6 +199,9 @@ export const k = defineKata({
 		 * touch, so they do not overlap, and the pointer meets no dead space between them. The
 		 * steps are at the `xs` stop, so their glyphs are near. A finger needs more room, so a step
 		 * is wider on a coarse pointer.
+		 *
+		 * The steps take the text color of the panel. The position next to them is muted, and a
+		 * step in the zinc of a plain button is as muted in dark mode, so it looks disabled.
 		 */
 		search: {
 			slots: {

@@ -82,6 +82,11 @@ describe('PdfViewer search bar (real browser)', () => {
 
 		expect(style.userSelect).toBe('none')
 
+		// The steps have the text color of the panel, so they do not look disabled.
+		const panel = getComputedStyle(getSlot(container, 'pdf-viewer-search'))
+
+		for (const step of [previous, next]) expect(getComputedStyle(step).color).toBe(panel.color)
+
 		// The steps touch.
 		expect(next.getBoundingClientRect().left).toBe(previous.getBoundingClientRect().right)
 

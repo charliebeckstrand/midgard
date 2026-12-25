@@ -130,6 +130,7 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 							<>
 								<IconButton
 									variant="plain"
+									color="inherit"
 									size="xs"
 									className={k().search.step}
 									lockable={false}
@@ -140,6 +141,7 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 								/>
 								<IconButton
 									variant="plain"
+									color="inherit"
 									size="xs"
 									className={k().search.step}
 									lockable={false}
