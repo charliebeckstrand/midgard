@@ -61,7 +61,7 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 							<ListItem
 								prefix={<Icon icon={<KeyRound />} />}
 								suffix={
-									<Stack gap="sm" className="density-set-[1,1.5,2,2.5,3]/[--touch-target-gap-y]">
+									<Stack className="[--touch-target-gap-y:0px]">
 										<RenamePasskey passkey={passkey} label={label} />
 										<Button
 											variant="plain"
