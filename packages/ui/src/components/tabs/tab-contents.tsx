@@ -47,10 +47,10 @@ export type TabContentProps = Omit<
  * @remarks
  * `mount` defaults to `"active"`: only the active panel is mounted, so
  * switching unmounts the outgoing panel and resets its state. Under an
- * animation the unmount waits for the panel's exit. `animate` sets the switch:
- * `false` (the default) swaps the panels at once, `'fade'` fades the outgoing
- * panel out and the incoming panel in, and `'slide'` slides the two panels side
- * by side toward the side of the incoming tab. Both animations also animate the
+ * animation the unmount waits for the panel's exit. `animate` sets the switch.
+ * `false`, the default, swaps the panels at once. `'fade'` fades the outgoing
+ * panel out and the incoming panel in. `'slide'` slides the two panels side by
+ * side, toward the side of the incoming tab. Both animations also animate the
  * container height across the swap.
  * Set `mount` to hold inactive panels: `mount="lazy"` defers never-visited
  * panels, and `mount="always"` keeps them all mounted. Held panels rest in
