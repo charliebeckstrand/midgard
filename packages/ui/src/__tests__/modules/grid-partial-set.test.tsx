@@ -46,7 +46,7 @@ const shownRows = () =>
 
 const sortButton = () => screen.queryByRole('button', { name: /^Sort by Name/ })
 
-const filterButton = () => screen.queryByRole('button', { name: /filter/i })
+const filterButton = () => screen.queryByRole('button', { name: /^Filter/ })
 
 /**
  * A grid that holds one server page, or the loaded rows of infinite scroll,
