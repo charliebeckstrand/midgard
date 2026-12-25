@@ -112,6 +112,20 @@ describe('a drag on a full board', () => {
 		expect(boxes(drag(cells, 'a', 15, 22))).toMatchObject({ a: [16, 20, 8, 24], b: [0, 0, 12, 20] })
 	})
 
+	it('gives a saved gap to the tile that joins its row', () => {
+		const cells = [cell('a', 0, 0, 8, 20), cell('b', 8, 0, 8, 20), cell('c', 0, 20, 8, 20)]
+
+		expect(boxes(drag(cells, 'c', -2, 2))).toEqual({
+			c: [0, 0, 8, 20],
+			a: [8, 0, 8, 20],
+			b: [16, 0, 8, 20],
+		})
+	})
+
+	it('stays in its row until its center is near the edge of the row', () => {
+		expect(boxes(drag(board, 'a', 5, 4))).toMatchObject({ a: [8, 0, 8, 20], b: [0, 0, 8, 20] })
+	})
+
 	it('moves no static tile', () => {
 		const cells = board.map((item) => (item.id === 'c' ? { ...item, static: true } : item))
 
@@ -192,6 +206,36 @@ describe('the limits of a tile', () => {
 		})
 	})
 
+	it('holds a stack at the largest width of one of its tiles', () => {
+		const cells = [cell('a', 0, 0, 12, 40), cell('b', 12, 0, 12, 20), cell('c', 12, 20, 12, 20)]
+
+		const tiles = new Map([['b', { minW: 5, minH: 14, maxW: 12 }]])
+
+		expect(resizePreview(cells, 'a', 8, 40, { columns: 24, minW: 5 }, tiles)).toBeNull()
+	})
+
+	it('lowers a row where a ratio sets each height when its tiles get narrower', () => {
+		const ratio = { ratio: 2 }
+
+		const cells = [cell('p', 0, 0, 12, 24), cell('q', 12, 0, 12, 24), cell('r', 0, 24, 24, 48)]
+
+		const moved = drop(cells, 'r', 0, -10, { p: ratio, q: ratio, r: ratio })
+
+		expect((moved ?? []).map(({ w, h }) => [w, h])).toEqual([
+			[8, 16],
+			[8, 16],
+			[8, 16],
+		])
+	})
+
+	it('does not give a ratio tile a height from its bottom edge', () => {
+		const tiles = new Map([['a', { minW: 5, minH: 4, ratio: 1.6 }]])
+
+		const limit = { columns: 24, minW: 5, ratio: 1.6 }
+
+		expect(resizePreview(board, 'a', 8, 40, limit, tiles)).toBeNull()
+	})
+
 	it('stops the bottom edge of a row at the largest height of a tile', () => {
 		const tiles = new Map([['b', { minW: 5, minH: 4, maxH: 25 }]])
 
@@ -225,6 +269,40 @@ it('steps a narrow tile with a row of its own into the next row, and closes its 
 	})
 
 	expect(step(-1)).toBeNull()
+
+	// A drag goes past the next row when the centers of the two places are near.
+	expect(boxes(planDrag(cells, 'a', 24, tiles)(0, 16)?.cells ?? null)).toEqual({
+		a: [0, 20, 10, 20],
+		b: [0, 0, 24, 20],
+		c: [0, 40, 24, 20],
+	})
+})
+
+it('steps past a row that has no room for the tile', () => {
+	const cells = [cell('a', 0, 0, 24, 20), cell('b', 0, 20, 24, 24), cell('c', 0, 44, 24, 20)]
+
+	const tiles = new Map(cells.map(({ id }) => [id, { minW: 13, minH: 14 }]))
+
+	const step = (id: string, sign: 1 | -1) =>
+		boxes(stepPreview(cells, id, { axis: 'y', sign }, 24, tiles)?.cells ?? null)
+
+	expect(step('a', 1)).toMatchObject({ b: [0, 0, 24, 24], a: [0, 24, 24, 20], c: [0, 44, 24, 20] })
+
+	expect(step('c', -1)).toMatchObject({ a: [0, 0, 24, 20], c: [0, 20, 24, 20], b: [0, 40, 24, 24] })
+})
+
+it('steps up into a row of its own directly above its row', () => {
+	const next = stepPreview(board, 'd', { axis: 'y', sign: -1 }, 24, limits(board))
+
+	expect(boxes(next?.cells ?? null)).toMatchObject({ d: [0, 20, 24, 24], e: [0, 44, 24, 24] })
+})
+
+it('steps from a stack to a place beside it in the same row', () => {
+	const cells = [cell('a', 0, 0, 12, 40), cell('b', 12, 0, 12, 20), cell('c', 12, 20, 12, 20)]
+
+	const next = stepPreview(cells, 'c', { axis: 'x', sign: -1 }, 24, limits(cells))
+
+	expect(next?.cells.find(({ id }) => id === 'c')).toMatchObject({ y: 0, h: 40 })
 })
 
 it('steps along a row, and never into a row of its own', () => {
@@ -279,6 +357,35 @@ describe('a resize on a full board', () => {
 		expect(boxes(low)).toMatchObject({ b: [12, 0, 12, 20], c: [12, 20, 12, 14] })
 
 		expect(resize(low ?? [], 'c', 12, 1)).toBeNull()
+	})
+
+	it('takes the empty space beside a tile before its width', () => {
+		const cells = [cell('a', 0, 0, 8, 20), cell('b', 8, 0, 8, 20)]
+
+		expect(boxes(resize(cells, 'a', 10, 20))).toEqual({ a: [0, 0, 10, 20], b: [10, 0, 8, 20] })
+	})
+
+	it('makes the row higher when a stack has no more room', () => {
+		const cells = [cell('a', 0, 0, 12, 40), cell('b', 12, 0, 12, 20), cell('c', 12, 20, 12, 20)]
+
+		expect(boxes(resize(cells, 'b', 12, 40))).toEqual({
+			a: [0, 0, 12, 54],
+			b: [12, 0, 12, 40],
+			c: [12, 40, 12, 14],
+		})
+	})
+
+	it('stops an edge in a stack when its row cannot get higher', () => {
+		const cells = [cell('a', 0, 0, 12, 40), cell('b', 12, 0, 12, 20), cell('c', 12, 20, 12, 20)]
+
+		const tiles = new Map([
+			['a', { minW: 5, minH: 14, maxH: 40 }],
+			['c', { minW: 5, minH: 14 }],
+		])
+
+		const next = resizePreview(cells, 'b', 12, 60, { columns: 24, minW: 5 }, tiles)
+
+		expect(boxes(next)).toMatchObject({ b: [12, 0, 12, 26], c: [12, 26, 12, 14] })
 	})
 
 	it('stops the edge of a tile in a nested stack at its lowest height', () => {

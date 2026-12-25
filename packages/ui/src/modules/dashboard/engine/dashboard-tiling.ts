@@ -14,7 +14,8 @@
  * the space that no tile can take.
  *
  * Each answer comes from the snapshot at the start of the gesture. An empty space
- * that the saved layout has stays until a move uses it. A static tile never
+ * that the saved layout has stays until a move uses it, or until the last tile
+ * leaves its row. A static tile never
  * moves, so an answer that needs it to move does not count.
  */
 
@@ -866,9 +867,41 @@ export function nearestPlace(
 }
 
 /**
+ * How far a step of a tile with a row of its own goes to a place, or `null` for a
+ * place that is not ahead. Of the places in one row, the first one is the nearest,
+ * and a place past a row comes after the places in that row.
+ */
+function rankRow(
+	{ cells, landing }: DashboardTilingPlace,
+	snapshot: readonly DashboardCell[],
+	origin: DashboardCell,
+	sign: 1 | -1,
+	columns: number,
+): number | null {
+	const moves = snapshot.flatMap((from) => {
+		const to = cells.find(({ id }) => id === from.id)
+
+		return to && from.id !== origin.id ? [{ ahead: sign * (from.y - origin.y), to }] : []
+	})
+
+	const mates = moves.filter(({ to }) => to.y === landing.y)
+
+	if (mates.length > 0) {
+		const ahead = Math.min(...mates.map((move) => move.ahead))
+
+		return ahead > 0 ? ahead * columns + landing.x : null
+	}
+
+	const crossed = moves.filter(({ ahead, to }) => ahead > 0 && sign * (to.y - landing.y) < 0)
+
+	return crossed.length > 0 ? (Math.max(...crossed.map((move) => move.ahead)) + 1) * columns : null
+}
+
+/**
  * One step up (`-1`) or down (`1`) of the tile `id`, or `null` when no place is
  * there. A tile in a row takes a row of its own next to it. A tile with a row of
- * its own joins the next row. Repeated steps thus reach each row.
+ * its own joins the next row, or it goes past a row that has no room for it.
+ * Repeated steps thus reach each row.
  */
 export function stepRow(
 	places: readonly DashboardTilingPlace[],
@@ -879,21 +912,12 @@ export function stepRow(
 ): DashboardTilingPlace | null {
 	const alone = hasOwnRow(snapshot, origin)
 
-	const rank = ({ cells, landing, line }: DashboardTilingPlace): number | null => {
-		if (!alone) {
-			const ahead = sign * (landing.y - origin.y)
+	const rank = (place: DashboardTilingPlace): number | null => {
+		if (alone) return rankRow(place, snapshot, origin, sign, columns)
 
-			return line !== undefined && (sign === 1 ? ahead > 0 : ahead >= 0) ? ahead : null
-		}
+		const ahead = sign * (place.landing.y - origin.y)
 
-		const mates = cells.filter((cell) => cell.id !== origin.id && cell.y === landing.y)
-
-		const starts = snapshot.filter((cell) => mates.some((mate) => mate.id === cell.id))
-
-		const ahead = Math.min(...starts.map((cell) => sign * (cell.y - origin.y)))
-
-		// Of the places in one row, the first one wins.
-		return starts.length > 0 && ahead > 0 ? ahead * columns + landing.x : null
+		return place.line !== undefined && (sign === 1 ? ahead > 0 : ahead >= 0) ? ahead : null
 	}
 
 	let best: DashboardTilingPlace | null = null
@@ -1060,7 +1084,9 @@ function moveBottomEdge(path: readonly Item[], dh: number): boolean {
 	// A stack with no more room makes its row taller.
 	if (dh > 0) row.h += rest
 
-	return (dh > 0 || rest === 0) && allowsHeight(parts, dh)
+	if (rest > 0 && (dh < 0 || row.h > mostHeight(row))) return false
+
+	return allowsHeight(parts, dh)
 }
 
 /**
