@@ -80,6 +80,7 @@ const HOLD_EXEMPT: Record<string, string> = {
 		'The Lightbox is a modal overlay, and no page scrolls under it.',
 	'modules/map/map-zoom-overview.tsx':
 		'The inset aims the view along both axes, and takes `touch-none`.',
+	'hooks/use-panel-swipe.ts': 'The swipe cancels its own touch moves, from the first one.',
 }
 
 describe('touch-axis boundary', () => {

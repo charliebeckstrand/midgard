@@ -27,4 +27,6 @@ export const spring = {
 	 * strip of nothing under the last line.
 	 */
 	fit: { type: 'spring', stiffness: 260, damping: 34 },
+	/** A panel that a swipe throws off its edge: critically damped, so it keeps the speed of the finger and does not turn. */
+	throw: { type: 'spring', stiffness: 160, damping: 25.3 },
 } as const
