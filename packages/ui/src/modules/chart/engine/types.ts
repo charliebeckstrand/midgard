@@ -564,8 +564,8 @@ export type CartesianFrameProps = {
 	 *
 	 * The chart holds no selection. Give the categories back in
 	 * {@link CartesianFrameProps.selectedCategories | selectedCategories}. A chart
-	 * with no bars then shows them as a wash behind the marks. `selection` sets
-	 * the color of the wash.
+	 * with no bars then shows them as a band behind the marks. `selection` sets
+	 * the color of the band.
 	 */
 	onCategoryRangeSelect?: (categories: readonly string[], press: ChartPress) => void
 	/** The look of the selection that {@link CartesianFrameProps.onCategoryRangeSelect | onCategoryRangeSelect} draws. */

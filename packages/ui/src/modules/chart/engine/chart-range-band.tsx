@@ -14,10 +14,11 @@ import { useChartRangeSpan, useChartTier } from './context'
 /** The look of the selection of a cartesian chart. */
 export type ChartSelectionOptions = {
 	/**
-	 * The color of the wash behind the marks, over a range while the reader
-	 * draws it, and over the selected categories of a chart with no bars: a
-	 * palette slot, or a raw CSS color. The wash draws it at a low opacity, so
-	 * give a color at full strength.
+	 * The color of the band behind the marks: a palette slot, or a raw CSS
+	 * color. A chart with `onCategoryRangeSelect` draws the band over a range
+	 * while the reader draws it, and over the selected categories where the chart
+	 * has no bars. The band draws the color at a low opacity, so give a color at
+	 * full strength.
 	 * @defaultValue 'blue'
 	 */
 	color?: ChartSeriesColor

@@ -159,16 +159,22 @@ describe('chart range select with a pointer', () => {
 		expect(onClick).not.toHaveBeenCalled()
 	})
 
-	it('shows the band only while the range runs, and closes the tooltip', () => {
-		const { container, hit, at, drag, lift } = setup()
+	it('shows the band only while the range runs, and closes the tooltip and the crosshair', () => {
+		const { container, hit, at, drag, lift } = setup({ crosshair: { snap: true } })
 
 		fireEvent.pointerMove(hit, at(1))
+
+		expect(document.querySelector('[data-slot="chart-tooltip-row"]')).toBeInTheDocument()
+
+		expect(bySlot(container, 'chart-crosshair')).toBeInTheDocument()
 
 		drag(1, [3])
 
 		expect(getSlot(container, 'chart-range')).toBeInTheDocument()
 
 		expect(document.querySelector('[data-slot="chart-tooltip-row"]')).not.toBeInTheDocument()
+
+		expect(bySlot(container, 'chart-crosshair')).not.toBeInTheDocument()
 
 		lift(3)
 
@@ -392,6 +398,18 @@ describe('chart range select with the keyboard', () => {
 		expect(onClick).not.toHaveBeenCalled()
 	})
 
+	it('closes the tooltip of the cursor while the range runs', () => {
+		const { press } = setup()
+
+		press('ArrowRight')
+
+		expect(document.querySelector('[data-slot="chart-tooltip-row"]')).toBeInTheDocument()
+
+		press('ArrowRight', true)
+
+		expect(document.querySelector('[data-slot="chart-tooltip-row"]')).not.toBeInTheDocument()
+	})
+
 	it('extends to an end with Shift and End', () => {
 		const { press, onRange } = setup()
 
@@ -598,7 +616,7 @@ describe('held range', () => {
 		['BarChart', BarChart],
 		['LineChart', LineChart],
 		['AreaChart', AreaChart],
-	])('washes the range in the color of `selection` in %s', (_, Chart) => {
+	])('fills the band with the color of `selection` in %s', (_, Chart) => {
 		const chart = (color?: string) => (
 			<Chart
 				aria-label="Signups"
@@ -618,19 +636,27 @@ describe('held range', () => {
 
 		fireEvent.keyDown(plot, { key: 'ArrowRight', shiftKey: true })
 
-		const wash = getSlot(container, 'chart-range')
+		const band = getSlot(container, 'chart-range')
 
-		expect(wash).toHaveClass('fill-blue-600')
+		expect(band).toHaveClass('fill-blue-600')
+
+		// Faint, so the gridlines read through it. Forced colors draw its edge alone.
+		expect(band).toHaveClass(
+			'opacity-10',
+			'dark:opacity-20',
+			'forced-colors:opacity-100',
+			'forced-colors:stroke-[Highlight]',
+		)
 
 		rerender(chart('violet'))
 
-		expect(wash).toHaveClass('fill-violet-600')
+		expect(band).toHaveClass('fill-violet-600')
 
 		rerender(chart('#e11d48'))
 
-		expect(wash).toHaveAttribute('fill', '#e11d48')
+		expect(band).toHaveAttribute('fill', '#e11d48')
 
-		expect(wash).not.toHaveClass('fill-violet-600')
+		expect(band).not.toHaveClass('fill-violet-600')
 	})
 
 	it('shows the range that runs in place of the held selection', () => {
