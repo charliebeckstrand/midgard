@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { Activity } from '../../app/components/activity-table'
-import { ActivityTable } from '../../app/components/activity-table'
+import type { Activity } from '../account/activity-table'
+import { ActivityTable } from '../account/activity-table'
 
 /** Makes `count` events, newest first. The first event has the highest address. */
 function makeActivity(count: number): Activity[] {

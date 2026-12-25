@@ -1,7 +1,7 @@
 'use client'
 
 import { CircleUserRound, Luggage, MapPinned, Plus } from 'lucide-react'
-import { SignOutMenuItem, VerifyEmailMenuItem } from 'shared/auth'
+import { AccountMenuItem, SignOutMenuItem, VerifyEmailMenuItem } from 'shared/auth'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from 'ui/menu'
@@ -28,8 +28,9 @@ export type UserMenuPanelProps = UserMenuProps & {
  * changed until it is. The heading is the name of the user,
  * with the email below it. A user with no name gets the email as the heading.
  *
- * @remarks The verification and sign-out items are `VerifyEmailMenuItem` and
- * `SignOutMenuItem` from `shared/auth`.
+ * @remarks The verification, account, and sign-out items are
+ * `VerifyEmailMenuItem`, `AccountMenuItem`, and `SignOutMenuItem` from
+ * `shared/auth`.
  *
  * `UserMenu` loads this module in idle time, and renders the menu open in
  * place of its button on the first press.
@@ -86,6 +87,8 @@ export function UserMenuPanel({
 				<MenuSeparator />
 
 				<VerifyEmailMenuItem user={user} />
+
+				<AccountMenuItem />
 
 				<SignOutMenuItem />
 			</MenuContent>

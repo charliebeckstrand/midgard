@@ -2,6 +2,7 @@ import { bifrost, requireGateway } from 'auth'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
+import { ActivityTable, SectionCard } from 'shared/account'
 import { Badge } from 'ui/badge'
 import {
 	Breadcrumb,
@@ -16,9 +17,7 @@ import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/descrip
 import { HeadingSkeleton } from 'ui/heading'
 import { Stack } from 'ui/structure/stack'
 import { TextSkeleton } from 'ui/text'
-import { ActivityTable } from '@/components/activity-table'
 import { PageHeader } from '@/components/page-header'
-import { SectionCard } from '@/components/section-card'
 
 export const metadata: Metadata = { title: 'User' }
 

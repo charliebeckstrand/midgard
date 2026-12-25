@@ -2,20 +2,17 @@
 
 import type { User } from 'auth'
 import { KeyRound } from 'lucide-react'
-import { latestError } from 'shared/providers'
-import type { Seed } from 'shared/queries'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { useConfirm } from 'ui/confirm'
 import { DateTime } from 'ui/date-time'
+import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
 import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
-import type { Activity } from '@/components/activity-table'
-import { ActivityTable } from '@/components/activity-table'
-import { PageHeader } from '@/components/page-header'
-import { SectionCard } from '@/components/section-card'
+import { latestError } from '../providers'
+import type { Seed } from '../queries'
 import type { Factors, Identity, Passkey, Provider } from './account-api'
 import {
 	useAddPasskey,
@@ -24,8 +21,12 @@ import {
 	useRemovePasskey,
 	useSendVerificationEmail,
 } from './account-queries'
+import type { Activity } from './activity-table'
+import { ActivityTable } from './activity-table'
 import { ConnectedAccounts } from './connected-accounts'
+import { dateFormat } from './date-format'
 import { Section } from './section'
+import { SectionCard } from './section-card'
 import { TwoStep } from './two-step'
 import { YourData } from './your-data'
 
@@ -36,7 +37,7 @@ type AccountClientProps = {
 	identities: Seed<Identity[]>
 	/** The recent activity of the user, newest first. */
 	activity: Activity[]
-	/** The providers that the gateway has set up. */
+	/** The providers that the user can connect. */
 	providers: Provider[]
 	/** The `?error=` code that a connect came back with, if any. */
 	connectError?: string
@@ -46,7 +47,7 @@ type AccountClientProps = {
  * Account page: the email notice, the passkeys, authenticator app, recovery
  * codes, GitHub and Google accounts, recent activity, and data of the
  * signed-in user.
- * The chrome holds sign-out: in the account menu, or in the drawer of a phone.
+ * The menu of the app holds sign-out.
  *
  * @remarks
  * The server page seeds the `usePasskeys`, `useFactors`, and `useIdentities` queries. The user owns the passkeys,
@@ -74,7 +75,7 @@ export function AccountClient({
 
 	return (
 		<Stack gap="xl">
-			<PageHeader title="Account" />
+			<Heading>Account</Heading>
 
 			{!user.is_verified && (
 				<Alert
@@ -137,7 +138,7 @@ export function AccountClient({
 								>
 									<ListLabel>Passkey {index + 1}</ListLabel>
 									<ListDescription>
-										Added <DateTime value={passkey.created_at} />
+										Added <DateTime value={passkey.created_at} format={dateFormat} />
 									</ListDescription>
 								</ListItem>
 							)}

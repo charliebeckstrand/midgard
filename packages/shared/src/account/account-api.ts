@@ -1,8 +1,8 @@
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser'
 import { startRegistration } from '@simplewebauthn/browser'
 import type { Schema, SignInProvider } from 'auth'
-import { bifrost, unwrap } from 'shared/auth'
 import { downloadBlob } from 'ui/core'
+import { bifrost, unwrap } from '../auth'
 
 /**
  * The requests that the account page sends from the client. Each goes to a

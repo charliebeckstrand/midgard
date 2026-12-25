@@ -73,6 +73,24 @@ describe('NumbersMenu', () => {
 		expect(rows).toEqual(['Standard', 'Vs CPU', '---', 'Sign in'])
 	})
 
+	it('lists Account between Stats and Sign out for a signed-in reader', async () => {
+		renderMenu(makeUser(true))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
+
+		const items = await screen.findAllByRole('menuitem')
+
+		expect(items.map((item) => item.textContent)).toEqual([
+			'Standard',
+			'Vs CPU',
+			'Stats',
+			'Account',
+			'Sign out',
+		])
+
+		expect(items[3]).toHaveAttribute('href', '/account')
+	})
+
 	it.each([
 		['solo', 'Standard'],
 		['vsCpu', 'Vs CPU'],

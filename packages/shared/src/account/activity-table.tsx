@@ -5,6 +5,7 @@ import { DateTime } from 'ui/date-time'
 import type { GridColumn } from 'ui/modules/grid'
 import { Grid } from 'ui/modules/grid'
 import { Text } from 'ui/text'
+import { dateFormat } from './date-format'
 
 /** One event in the history of an account, as the gateway lists it. */
 export type Activity = Schema<'Activity'>
@@ -80,7 +81,7 @@ const columns: GridColumn<Activity>[] = [
 		title: 'Time',
 		width: COLUMN_WIDTH,
 		value: (event) => event.created_at,
-		cell: (event) => <DateTime value={event.created_at} />,
+		cell: (event) => <DateTime value={event.created_at} format={dateFormat} />,
 	},
 ]
 

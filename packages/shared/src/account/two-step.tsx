@@ -3,7 +3,6 @@
 import dynamic from 'next/dynamic'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
-import { latestError } from 'shared/providers'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from 'ui/card'
@@ -18,6 +17,7 @@ import { Columns } from 'ui/structure/columns'
 import { Divider } from 'ui/structure/divider'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
+import { latestError } from '../providers'
 import type { Factors, TotpSetup } from './account-api'
 import {
 	useConfirmTotp,

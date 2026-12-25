@@ -1,4 +1,8 @@
 {
+	"shared.auth.account": {
+		"defaultMessage": "Account",
+		"description": "The user menu item that opens the account page."
+	},
 	"shared.auth.accountExists": {
 		"defaultMessage": "An account with that email already exists. Sign in with it, then connect this account from the account page.",
 		"description": "The error of a GitHub or Google sign-in whose email belongs to another account of the app."

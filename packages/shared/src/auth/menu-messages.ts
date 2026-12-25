@@ -4,12 +4,17 @@ import { defineMessages } from 'ui/primitives/intl'
  * The messages of the user menu items, and of a control that sends the link
  * to verify the email (`useSendVerification`), in the language of the reader.
  * They are not in `authMessages`, because the menu loads with each signed-in
- * page, and these four messages then do not bring the messages of each auth
+ * page, and these messages then do not bring the messages of each auth
  * page.
  *
  * @internal
  */
 export const menuMessages = defineMessages({
+	account: {
+		id: 'shared.auth.account',
+		defaultMessage: 'Account',
+		description: 'The user menu item that opens the account page.',
+	},
 	signOut: {
 		id: 'shared.auth.signOut',
 		defaultMessage: 'Sign out',

@@ -1,12 +1,12 @@
 import { bifrost } from 'auth'
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
+import { SectionCard } from 'shared/account'
 import { seed } from 'shared/queries'
 import { Alert } from 'ui/alert'
 import { Stack } from 'ui/structure/stack'
 import { TextSkeleton } from 'ui/text'
 import { PageHeader } from '@/components/page-header'
-import { SectionCard } from '@/components/section-card'
 import { SecurityClient } from './client'
 
 export const metadata: Metadata = { title: 'Security' }

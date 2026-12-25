@@ -1,18 +1,18 @@
 'use client'
 
-import { ensureSecondStep, oauthStartPath, signInProviderNames } from 'shared/auth'
-import type { Seed } from 'shared/queries'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from 'ui/card'
 import { useConfirm } from 'ui/confirm'
 import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
 import { Stack } from 'ui/structure/stack'
+import { ensureSecondStep, oauthStartPath, signInProviderNames } from '../auth'
+import type { Seed } from '../queries'
 import type { Identity, Provider } from './account-api'
 import { useIdentities, useUnlinkIdentity } from './account-queries'
 
 type ConnectedAccountsProps = {
-	/** The providers that the gateway has set up. */
+	/** The providers that the user can connect. An app whose sign-in has no provider gives none. */
 	providers: Provider[]
 	identities: Seed<Identity[]>
 	/** The `?error=` code that a connect came back with, if any. */
@@ -49,7 +49,7 @@ export function ConnectedAccounts({
 	const unlink = useUnlinkIdentity()
 	const confirm = useConfirm()
 
-	// A provider that the gateway turned off still shows while an account of it is connected.
+	// A provider that the user cannot connect still shows while an account of it is connected.
 	const shown = [
 		...new Set<Provider>([...providers, ...identities.map((identity) => identity.provider)]),
 	]
@@ -67,9 +67,11 @@ export function ConnectedAccounts({
 				<CardTitle level={2} size="xl">
 					Connected accounts
 				</CardTitle>
-				<CardDescription>
-					Sign in with one of these accounts in place of your password.
-				</CardDescription>
+				{providers.length > 0 && (
+					<CardDescription>
+						Sign in with one of these accounts in place of your password.
+					</CardDescription>
+				)}
 			</CardHeader>
 
 			<Stack gap="md">

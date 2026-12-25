@@ -1,10 +1,11 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import type { User } from 'auth'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it } from 'vitest'
-import type { Passkey } from '../../app/(signed-in)/account/account-api'
-import { AccountClient } from '../../app/(signed-in)/account/client'
+import type { Passkey } from '../account/account-api'
+import { AccountClient } from '../account/account-client'
 
 const user = { id: '1', email: 'a@example.com', is_verified: true, roles: ['admin'] } as User
 

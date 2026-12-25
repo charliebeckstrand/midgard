@@ -17,7 +17,7 @@ pnpm --filter picks test
 ```
 
 `withAuth` sends each `/auth/*` and `/api/*` path that the app does not serve to the gateway at `BIFROST_URL` (see [`.env.example`](.env.example)).
-The sign-in pages come from `shared`, as in the places app.
+The sign-in pages and the account page at `/account` come from `shared`, as in the places app.
 
 ## The schedule and the scores
 

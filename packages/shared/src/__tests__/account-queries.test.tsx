@@ -1,18 +1,19 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import type { Factors, Identity, Passkey } from '../../app/(signed-in)/account/account-api'
-import { addPasskey } from '../../app/(signed-in)/account/account-api'
+import type { Factors, Identity, Passkey } from '../account/account-api'
+import { addPasskey } from '../account/account-api'
 import {
 	accountKeys,
 	useAddPasskey,
 	useRemovePasskey,
 	useSetEmailCodes,
 	useUnlinkIdentity,
-} from '../../app/(signed-in)/account/account-queries'
+} from '../account/account-queries'
 
-vi.mock('../../app/(signed-in)/account/account-api', () => ({
+vi.mock('../account/account-api', () => ({
 	addPasskey: vi.fn(),
 	removePasskey: vi.fn(async () => undefined),
 	setEmailCodes: vi.fn(async () => undefined),

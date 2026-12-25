@@ -1,23 +1,25 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it, vi } from 'vitest'
-import { unlinkIdentity } from '../../app/(signed-in)/account/account-api'
-import { ConnectedAccounts } from '../../app/(signed-in)/account/connected-accounts'
+import type { Provider } from '../account/account-api'
+import { unlinkIdentity } from '../account/account-api'
+import { ConnectedAccounts } from '../account/connected-accounts'
 
-vi.mock('../../app/(signed-in)/account/account-api', () => ({ unlinkIdentity: vi.fn() }))
+vi.mock('../account/account-api', () => ({ unlinkIdentity: vi.fn() }))
 
 const connectMessage = 'Disconnect your other account of that provider first.'
 
 /** Renders the card with one GitHub account, after a connect that the gateway refused. */
-function renderCard() {
+function renderCard(providers: Provider[] = ['github']) {
 	const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
 
 	render(
 		<QueryClientProvider client={client}>
 			<UIProvider>
 				<ConnectedAccounts
-					providers={['github']}
+					providers={providers}
 					identities={{
 						data: [
 							{
@@ -69,5 +71,13 @@ describe('ConnectedAccounts', () => {
 		expect(await screen.findByText('This is your last way to sign in.')).toBeInTheDocument()
 
 		await waitFor(() => expect(screen.queryByText(connectMessage)).not.toBeInTheDocument())
+	})
+
+	it('lets the user disconnect an account in an app that connects none', () => {
+		renderCard([])
+
+		expect(screen.getByRole('button', { name: 'Disconnect' })).toBeInTheDocument()
+
+		expect(screen.queryByText(/^Sign in with one of these/)).not.toBeInTheDocument()
 	})
 })
