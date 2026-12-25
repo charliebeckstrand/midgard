@@ -238,6 +238,18 @@ describe('Field name', () => {
 		expect(screen.getByRole('textbox')).toHaveValue('0150')
 	})
 
+	it('lets the name of a Checkbox win', () => {
+		renderUI(
+			<Form defaultValues={{ city: false, terms: true }} onSubmit={() => {}}>
+				<Field name="city">
+					<Checkbox name="terms" aria-label="Terms" />
+				</Field>
+			</Form>,
+		)
+
+		expect(screen.getByRole('checkbox')).toBeChecked()
+	})
+
 	it.each([
 		['no name', <Message key="m" />],
 		['the name of the Field', <Message key="m" name="city" />],
@@ -333,6 +345,74 @@ describe('Field name', () => {
 		expect(getSlot(container, 'field').lastElementChild).toHaveTextContent('Unknown city.')
 	})
 
+	it('takes a Message with the name of a warning Field for the error of the field', async () => {
+		const { container } = renderUI(
+			<FailingForm>
+				<Field name="city" severity="warning">
+					<Input aria-label="City" />
+					<Message name="city">Far away.</Message>
+				</Field>
+			</FailingForm>,
+		)
+
+		await submit(container)
+
+		expect(messages(container).map((node) => node.textContent)).toEqual(['Unknown city.'])
+	})
+
+	it('keeps the default message next to a Message of another field', async () => {
+		const { container } = renderUI(
+			<Form
+				defaultValues={{ city: '', zip: '' }}
+				onSubmit={() => ({ fieldErrors: { city: 'Unknown city.', zip: 'Unknown code.' } })}
+			>
+				<Field name="city">
+					<Input aria-label="City" />
+					<Message name="zip" />
+				</Field>
+			</Form>,
+		)
+
+		await submit(container)
+
+		expect(messages(container).map((node) => node.textContent)).toEqual([
+			'Unknown code.',
+			'Unknown city.',
+		])
+	})
+
+	it('shows no default message while one of two Messages stays', async () => {
+		const tree = (both: boolean) => (
+			<FailingForm>
+				<Field name="city">
+					{both && <Message />}
+					<Input aria-label="City" />
+					<Message />
+				</Field>
+			</FailingForm>
+		)
+
+		const { container, rerender } = renderUI(tree(true))
+
+		await submit(container)
+
+		rerender(tree(false))
+
+		expect(messages(container)).toHaveLength(1)
+	})
+
+	it('inherits the required state of a Control', () => {
+		renderUI(
+			<Control required>
+				<Field name="city">
+					<Input aria-label="City" />
+				</Field>
+			</Control>,
+		)
+
+		expect(screen.getByRole('textbox')).toBeRequired()
+	})
+
 	it('renders no empty message in a warning Field outside a Form', () => {
 		const { container } = renderUI(
 			<Field name="city" severity="warning">
@@ -413,6 +493,28 @@ describe('Field name', () => {
 		)
 
 		await user.type(screen.getByRole('textbox', { name: 'Day' }), '05/01/20')
+
+		await user.tab()
+
+		await submit(container)
+
+		expect(onSubmit).not.toHaveBeenCalled()
+	})
+
+	it('reports an expiry that a CreditCardInputExpiry cannot read', async () => {
+		const user = setupUser()
+
+		const onSubmit = vi.fn()
+
+		const { container } = renderUI(
+			<Form defaultValues={{ expiry: '' }} onSubmit={onSubmit}>
+				<Field name="expiry">
+					<CreditCardInputExpiry />
+				</Field>
+			</Form>,
+		)
+
+		await user.type(screen.getByRole('textbox'), '01/20')
 
 		await user.tab()
 
