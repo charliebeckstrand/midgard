@@ -127,10 +127,18 @@ export const k = defineKata({
 				},
 				/**
 				 * The page picker: a bare Listbox, so it takes the width of its number and its glyph. A
-				 * bare control draws no focus ring, so the frame draws one. It has no inset either, so on a
-				 * coarse pointer it takes the height of the buttons next to it.
+				 * bare control draws no focus ring, so the frame draws one. It has no inset either, so it is
+				 * one line high. On a coarse pointer, the frame grows to the touch floor, and its margin
+				 * takes the growth back, so the bar keeps its height.
 				 */
-				picker: ['w-auto pointer-coarse:py-1.5', 'tabular-nums', rounded.md, focus.outline],
+				picker: [
+					'w-auto',
+					'tabular-nums',
+					rounded.md,
+					focus.outline,
+					'pointer-coarse:*:data-[slot=control-frame]:py-2.5',
+					'pointer-coarse:*:data-[slot=control-frame]:-my-2.5',
+				],
 				/** The skeleton of the whole group while the document opens. It shows in the hidden group. */
 				skeleton: ['visible absolute inset-0 h-auto'],
 				total: [size.sm, text.muted, 'tabular-nums select-none whitespace-nowrap'],

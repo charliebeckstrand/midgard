@@ -64,6 +64,10 @@ export function PdfViewerZoomControls({
 
 	const [open, setOpen] = useState(false)
 
+	// A document that leaves disables the button and closes its menu. The next document must not
+	// open the menu again, so the state goes, and not only its effect.
+	if (disabled && open) setOpen(false)
+
 	const atMin = zoom.value <= minZoom
 	const atMax = zoom.value >= maxZoom
 	const atReset = zoom.value === 1 && zoom.fit === zoom.defaultFit
@@ -74,9 +78,8 @@ export function PdfViewerZoomControls({
 				placement="bottom"
 				// A sheet would cover the page that the reader zooms.
 				sheet={false}
-				// A document that leaves disables the button, so its menu closes too.
-				open={open && !disabled}
-				onOpenChange={(next) => setOpen(next && !disabled)}
+				open={open}
+				onOpenChange={setOpen}
 			>
 				<MenuTrigger>
 					<IconButton

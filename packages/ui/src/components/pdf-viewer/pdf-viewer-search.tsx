@@ -43,6 +43,9 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 
 	const [open, setOpen] = useState(false)
 
+	// A document that leaves closes the panel, and the next document must not open it again.
+	if (disabled && open) setOpen(false)
+
 	// The panel gives the field the focus at each open (`initialFocus`).
 	const fieldRef = useRef<HTMLInputElement | null>(null)
 
@@ -77,8 +80,8 @@ export function PdfViewerSearch({ disabled }: PdfViewerSearchProps) {
 		<Popover
 			// Centered under the control. The panel shifts to stay in the viewport at an edge.
 			placement="bottom"
-			open={open && !disabled}
-			onOpenChange={(nextOpen) => setOpen(nextOpen && !disabled)}
+			open={open}
+			onOpenChange={setOpen}
 		>
 			<PopoverTrigger>
 				<IconButton

@@ -22,6 +22,7 @@ import {
 import { PdfViewerZoomControls } from '../../components/pdf-viewer/pdf-viewer-zoom-controls'
 import type { PdfViewerFit, PdfViewerSlot } from '../../components/pdf-viewer/types'
 import { Toolbar } from '../../components/toolbar'
+import { NO_HOVER_QUERY, PHONE_QUERY } from '../../utilities/media-query'
 import { BREAKPOINT_WIDTHS } from '../../utilities/responsive'
 import {
 	act,
@@ -2767,17 +2768,45 @@ describe('PdfViewer zoom menu', () => {
 		expect(screen.queryByRole('menu')).not.toBeInTheDocument()
 	})
 
-	it('closes when the document leaves', async () => {
-		const user = setupUser()
+	it('stays a dropdown on a phone, because a sheet covers the page', async () => {
+		stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
 
-		const { rerender } = renderUI(<PdfViewer pages={pages} zoomControls="menu" />)
-
-		await user.click(screen.getByRole('button', { name: 'Zoom' }))
+		await openZoomMenu()
 
 		expect(screen.getByRole('menu')).toBeInTheDocument()
 
-		rerender(<PdfViewer src="/next.pdf" zoomControls="menu" />)
-
-		await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 	})
+
+	it.each([
+		{ control: 'Zoom', role: 'menu' },
+		{ control: 'Search', role: 'dialog' },
+	])(
+		'closes $control when the document leaves, and keeps it closed for the next',
+		async ({ control, role }) => {
+			const user = setupUser()
+
+			const viewer = (next: Partial<PdfViewerProps>) => <PdfViewer zoomControls="menu" {...next} />
+
+			const data = [{ page: 1, text: 'Total', rect: { x: 0, y: 0, width: 1, height: 1 } }]
+
+			const { rerender } = renderUI(viewer({ pages, data }))
+
+			await user.click(screen.getByRole('button', { name: control }))
+
+			expect(await screen.findByRole(role)).toBeInTheDocument()
+
+			rerender(viewer({ src: '/next.pdf', data }))
+
+			await waitFor(() => expect(screen.queryByRole(role)).not.toBeInTheDocument())
+
+			rerender(viewer({ pages, data }))
+
+			expect(screen.getByRole('button', { name: control })).toBeEnabled()
+
+			await act(async () => {})
+
+			expect(screen.queryByRole(role)).not.toBeInTheDocument()
+		},
+	)
 })
