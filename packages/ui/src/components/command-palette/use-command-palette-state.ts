@@ -102,8 +102,9 @@ export function useCommandPaletteState({
 	// The id prefix of the options of a `VirtualOptions` inside `children`.
 	const optionIdPrefix = useId()
 
-	// Whether each option has the highlight, by its id. An item reads its own id,
-	// so a move of the highlight renders only the two items that it touches.
+	// Whether each option has the highlight, by its id. A preview reads the id
+	// of its item, so a move of the highlight renders only the two previews that
+	// it touches.
 	const [activeStore] = useState<KeyedStore<string, boolean>>(() => createKeyedStore(() => false))
 
 	const reportActiveFromDom = () => {

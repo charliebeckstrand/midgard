@@ -79,10 +79,6 @@ export function CommandPaletteItem(props: CommandPaletteItemProps) {
 
 	const hasPreview = hasContent(preview)
 
-	const previewContext = use(CommandPalettePreviewContext)
-
-	const active = useKeyedValue(previewContext?.activeStore ?? null, id, false)
-
 	const onClick = (props as { onClick?: (event: MouseEvent<HTMLElement>) => void }).onClick
 
 	const onMouseDown = (props as { onMouseDown?: (event: MouseEvent<HTMLElement>) => void })
@@ -153,11 +149,24 @@ export function CommandPaletteItem(props: CommandPaletteItemProps) {
 	return (
 		<>
 			{option}
-			{active && hasPreview && previewContext?.pane
-				? createPortal(preview, previewContext.pane)
-				: null}
+			{hasPreview && <ItemPreview id={id}>{preview}</ItemPreview>}
 		</>
 	)
+}
+
+/**
+ * The preview of an item, which renders in the pane of the palette while the
+ * item has the highlight. It reads the highlight here and not in the item, so a
+ * move of the highlight renders no item.
+ *
+ * @internal
+ */
+function ItemPreview({ id, children }: { id: string; children: ReactNode }) {
+	const context = use(CommandPalettePreviewContext)
+
+	const active = useKeyedValue(context?.activeStore ?? null, id, false)
+
+	return active && context?.pane ? createPortal(children, context.pane) : null
 }
 
 /**
