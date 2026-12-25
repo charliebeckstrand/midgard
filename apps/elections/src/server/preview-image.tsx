@@ -12,6 +12,7 @@ import {
 } from '../components/preview-picture'
 import type { Contest, Election } from '../elections/registry'
 import type { UsState } from '../elections/us-states'
+import { stateOfFips } from '../elections/us-states'
 import { delegationSeats, scopeName } from '../utilities/preview'
 import { delegation } from '../utilities/race-math'
 import { countyWinner, delegations } from '../utilities/results'
@@ -45,20 +46,30 @@ export async function electionImage(election: Election): Promise<Response> {
 export async function officeImage(contest: Contest): Promise<Response> {
 	const { national, entries } = await contestResult(contest)
 
-	const rows = stateRows(entries, contest.depth === 'district' ? delegations(entries) : null)
+	const byState = contest.depth === 'district' ? delegations(entries) : null
+
+	const winners = stateRows(entries, byState).map(({ fips, winner }): [string, string | null] => {
+		const state = byState?.get(stateOfFips(fips)?.key ?? '')
+
+		// The Winner map calls a tie of the called seats a split, also while a seat
+		// is not called. That tie can still break, so the picture shows no result.
+		const open = state !== undefined && state.called < state.total
+
+		return [fips, winner === 'Split' && open ? null : winner]
+	})
 
 	return drawPicture(
 		<OfficePicture
 			title={contest.plural}
 			parties={national.parties}
 			shapes={statePaths()}
-			winners={new Map(rows.map((row) => [row.fips, row.winner]))}
+			winners={new Map(winners)}
 			mapWidth={NATION_MAP_WIDTH}
 		/>,
 	)
 }
 
-/** The picture of a state in an election: the result of each office. A state with no race renders the not-found page. */
+/** The picture of a state in an election: the result of each office. A state with no race gives a 404. */
 export async function stateImage(election: Election, state: UsState): Promise<Response> {
 	const all = await electionResults(election)
 
@@ -77,7 +88,7 @@ export async function stateImage(election: Election, state: UsState): Promise<Re
  * The picture of an office in a state: the two leaders of its one race, or the
  * seats of its districts, with the leader of each county. The counties take a
  * color only once each race is called. An office with no race in the state
- * renders the not-found page.
+ * gives a 404.
  */
 export async function stateOfficeImage(contest: Contest, state: UsState): Promise<Response> {
 	const result = await contestResult(contest)

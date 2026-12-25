@@ -20,8 +20,8 @@ export type PictureMapProps = {
 
 /**
  * The map of a preview picture. Only a region with a called result has a
- * color: a lead, which the maps of the app show in a soft tone, is neutral
- * here, because the picture stays in a message after the count moves. A region
+ * color, because the picture stays in a message after the count moves. A lead
+ * is neutral here, and the maps of the app show it in a soft tone. A region
  * with no race is fainter than a region with no call.
  *
  * `ImageResponse` colors text only, so each color is one layer whose shapes

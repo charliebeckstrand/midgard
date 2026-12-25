@@ -72,14 +72,14 @@ function SeatCounts({ parties }: { parties: readonly PartySeats[] }) {
 	)
 }
 
-/** The seats of each chamber of an election as an arc, with the seats of the blue side and the red side. */
-export function ElectionPicture({
-	election,
-	results,
-}: {
+/** Props for {@link ElectionPicture}. */
+export type ElectionPictureProps = {
 	election: Election
 	results: readonly ContestResult[]
-}) {
+}
+
+/** The seats of each chamber of an election as an arc, with the seats of the blue side and the red side. */
+export function ElectionPicture({ election, results }: ElectionPictureProps) {
 	return (
 		<Frame>
 			<div tw="flex text-6xl">{`${election.year} ${election.name}`}</div>
@@ -105,21 +105,18 @@ export function ElectionPicture({
 	)
 }
 
-/** The seats of an office beside a map: of the nation, or of a state with many districts. */
-export function OfficePicture({
-	title,
-	parties,
-	shapes,
-	winners,
-	mapWidth,
-}: {
+/** Props for {@link OfficePicture}. */
+export type OfficePictureProps = {
 	title: string
 	parties: readonly PartySeats[]
 	shapes: ShapePaths
 	winners: ReadonlyMap<string, string | null>
 	/** The width of the box of the map, in px. */
 	mapWidth: number
-}) {
+}
+
+/** The seats of an office beside a map: of the nation, or of a state with many districts. */
+export function OfficePicture({ title, parties, shapes, winners, mapWidth }: OfficePictureProps) {
 	return (
 		<SplitFrame
 			title={title}
@@ -151,18 +148,16 @@ function LeaderRow({ candidate, called }: { candidate: Candidate; called: boolea
 	)
 }
 
-/** The two leaders of a race beside the counties of its state. */
-export function RacePicture({
-	title,
-	entry,
-	shapes,
-	winners,
-}: {
+/** Props for {@link RacePicture}. */
+export type RacePictureProps = {
 	title: string
 	entry: RaceEntry
 	shapes: ShapePaths
 	winners: ReadonlyMap<string, string | null>
-}) {
+}
+
+/** The two leaders of a race beside the counties of its state. */
+export function RacePicture({ title, entry, shapes, winners }: RacePictureProps) {
 	return (
 		<SplitFrame
 			title={title}
@@ -177,17 +172,16 @@ export function RacePicture({
 	)
 }
 
-/** Each office of a state with its called result, beside the shape of the state. */
-export function StatePicture({
-	state,
-	results,
-	shapes,
-}: {
+/** Props for {@link StatePicture}. */
+export type StatePictureProps = {
 	state: UsState
 	/** The results of the offices with a race in the state. */
 	results: readonly ContestResult[]
 	shapes: ShapePaths
-}) {
+}
+
+/** Each office of a state with its called result, beside the shape of the state. */
+export function StatePicture({ state, results, shapes }: StatePictureProps) {
 	const offices = results.map((result) => ({
 		contest: result.contest,
 		outcome: officeOutcome(result, state) || 'Not called',

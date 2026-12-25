@@ -83,7 +83,7 @@ The script waits for events of the page: hydration, the stylesheet, the fonts, a
 Do not add a wait for a time.
 
 - Save each screenshot outside the repository, such as in the scratchpad.
-  `.gitignore` ignores each raster image of the repository, except in `apps/*/public/`.
+  `.gitignore` ignores each raster image of the repository, except in `apps/*/public/` and the `icon.png` and `opengraph-image.png` of an app.
 - Use `--scale 1` for a screenshot that only you read, and `--scale 2` for a screenshot that a person reads.
 - Use `--selector '[data-slot="chart"]'` to shoot each element that matches, not the viewport.
 - The docs scroll in a box, not in the window.
