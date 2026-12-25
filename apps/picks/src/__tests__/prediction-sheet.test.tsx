@@ -292,3 +292,27 @@ it('lays out the sides alike in a week with a postponed game', () => {
 
 	expect(off.classes).toEqual(open.classes)
 })
+
+it('stacks the badge of a postponed game under its sides', () => {
+	games = [{ ...upcoming, state: 'postponed' }]
+
+	render(
+		<UIProvider>
+			<PredictionSheet
+				season={2026}
+				week={week}
+				picks={{}}
+				onOpenChange={() => {}}
+				onSubmit={async () => undefined}
+			/>
+		</UIProvider>,
+	)
+
+	const sides = screen.getByRole('group', { name: /Buffalo Bills/ })
+
+	expect(sides.nextElementSibling).toHaveTextContent('Postponed')
+
+	expect(sides.nextElementSibling).toHaveAttribute('data-slot', 'badge')
+
+	expect(sides.parentElement).toHaveClass('flex-col')
+})
