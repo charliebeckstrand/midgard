@@ -266,9 +266,9 @@ function* measureColumns<T>(
 }
 
 /**
- * Writes a workbook in steps. It measures the columns, and then the worksheet XML is compressed as it is made,
- * one {@link STEP_LENGTH} at a time, and the generator yields after each step.
- * It returns the zipped workbook bytes.
+ * Writes a workbook in steps. It measures the columns first. Then it compresses
+ * the worksheet XML as it is made, one {@link STEP_LENGTH} at a time, and yields
+ * after each step. It returns the zipped workbook bytes.
  */
 function* writeXlsx<T>(
 	columns: GridColumn<T>[],
@@ -346,8 +346,8 @@ function* writeXlsx<T>(
 /**
  * Serializes rows to a real `.xlsx` workbook, a zip of minimal OOXML parts,
  * over many tasks. One worksheet holds a bold, frozen header row of column
- * labels and one row per datum, in columns as wide as their content. Numbers
- * and dates become native cells, everything else inline strings. The columns
+ * labels and one row per datum, in columns that {@link measureColumns} sizes.
+ * Numbers and dates become native cells, everything else inline strings. The columns
  * and cell values come from the same export accessors that CSV and print read,
  * so every export type emits the same data. Those two write a date as text.
  *

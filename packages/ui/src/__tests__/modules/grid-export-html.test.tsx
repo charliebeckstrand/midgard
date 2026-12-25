@@ -136,9 +136,16 @@ describe('rowsToXlsxInSteps, the workbook', () => {
 			{ id: 'count', title: 'Count', cell: (row) => row.count, value: (row) => row.count },
 		]
 
-		const sheet = sheetXml(await rowsToXlsxInSteps(itemColumns, [{ id: 1, count: 42 }]))
+		const sheet = sheetXml(
+			await rowsToXlsxInSteps(itemColumns, [
+				{ id: 1, count: 42 },
+				{ id: 2, count: 0 },
+			]),
+		)
 
 		expect(sheet).toContain('<c r="A2"><v>42</v></c>')
+
+		expect(sheet).toContain('<c r="A3"><v>0</v></c>')
 	})
 })
 
@@ -255,7 +262,8 @@ describe('rowsToXlsxInSteps', () => {
 	it('gives the main thread back between steps', async () => {
 		const post = vi.spyOn(MessagePort.prototype, 'postMessage')
 
-		await rowsToXlsxInSteps(columns, many)
+		// Fewer cells than one step of the measure, so only the writer can yield.
+		await rowsToXlsxInSteps(columns, many.slice(0, 12_000))
 
 		expect(post).toHaveBeenCalled()
 	})
