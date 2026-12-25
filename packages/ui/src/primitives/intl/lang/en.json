@@ -1531,6 +1531,14 @@
 		"defaultMessage": "Press and hold to confirm",
 		"description": "The description of a button that acts only after the reader presses and holds it."
 	},
+	"ui.jsonTree.copyPath": {
+		"defaultMessage": "Copy path",
+		"description": "The item of the menu of a row in a JSON tree that copies the path to the value of the row, such as items[0].name."
+	},
+	"ui.jsonTree.copyValue": {
+		"defaultMessage": "Copy value",
+		"description": "The item of the menu of a row in a JSON tree that copies the value of the row to the clipboard. An object or an array copies as JSON."
+	},
 	"ui.jsonTree.items": {
 		"defaultMessage": "{count, plural, one {# item} other {# items}}",
 		"description": "The count of the items in an object or an array of a JSON tree, such as \"3 items\"."
@@ -1538,6 +1546,10 @@
 	"ui.jsonTree.label": {
 		"defaultMessage": "JSON",
 		"description": "The accessible name of a tree that shows a JSON value, when no key names its root."
+	},
+	"ui.jsonTree.rowActions": {
+		"defaultMessage": "Row actions",
+		"description": "The name of the menu of a row in a JSON tree. A right-click or a long press on the row opens it."
 	},
 	"ui.kanban.column": {
 		"defaultMessage": "Column {position, number}",
