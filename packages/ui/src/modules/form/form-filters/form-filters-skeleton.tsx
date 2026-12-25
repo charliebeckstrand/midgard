@@ -39,7 +39,7 @@ export function FormFiltersSkeleton({
 	fieldClassName,
 	className,
 }: FormFiltersSkeletonProps) {
-	const { rail, direction, align, width } = formFiltersAxis(layout)
+	const { rail, direction, align, sizing } = formFiltersAxis(layout)
 
 	return (
 		<Flex
@@ -47,10 +47,10 @@ export function FormFiltersSkeleton({
 			gap="sm"
 			align={align}
 			full
-			className={cn(rail && 'overflow-hidden', className)}
+			className={cn(sizing, rail && 'overflow-hidden', className)}
 		>
 			{rangeKeys(fields, 'field').map((fieldKey) => (
-				<ControlSkeleton key={fieldKey} className={cn(width, fieldClassName)} />
+				<ControlSkeleton key={fieldKey} className={fieldClassName} />
 			))}
 		</Flex>
 	)

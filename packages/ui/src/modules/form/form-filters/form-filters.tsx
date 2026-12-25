@@ -60,10 +60,9 @@ export type FormFiltersProps<T extends FilterValue = FilterValue> = AccessibleNa
 		 */
 		layout?: FormFiltersLayout
 		/**
-		 * The bar's regions, in order. An optional {@link FormFiltersPrefix} comes
-		 * first. Then a {@link FormFiltersBar}, holding a {@link FormFiltersRow} of
-		 * fields and whatever acts on the whole bar. Then an optional
-		 * {@link FormFiltersSuffix}.
+		 * A {@link FormFiltersBar}, holding a {@link FormFiltersRow} of fields and
+		 * whatever acts on the whole bar. Content above or below that line goes
+		 * before or after it.
 		 */
 		children: ReactNode
 	}
@@ -73,17 +72,18 @@ export type FormFiltersProps<T extends FilterValue = FilterValue> = AccessibleNa
 const NO_FILTERS: Record<string, unknown> = {}
 
 /**
- * A bar of filter controls over a `Record` value. Through context, it gives
- * each {@link FormFiltersField} and {@link FormFiltersClear} inside it a
- * setter, a clear action, and the count of the active fields. It removes an
- * empty field (`undefined`, `null`, `''`, or an empty array) from the value, so
+ * A bar of filter controls over a `Record` value. It is the form store of its
+ * fields, so a field is written as in a `Form`: a control binds the slot of its
+ * `name`, and a `Field` around it holds its `Label`. The bar removes an empty
+ * field (`undefined`, `null`, `''`, or an empty array) from the value, so
  * the value holds only the set fields.
  *
  * @remarks
  * Give `value` and `onValueChange` to control the bar, or `defaultValue` to let
- * it hold its own value. The bar is the form store of its fields. A control in
- * the bar binds the slot of its `name`, as it binds a field of a `Form`. A bar
- * in a `Form` holds its own fields, and they do not reach the `Form`.
+ * it hold its own value. The own `value` or `checked` of a control wins over the
+ * slot, as in a `Form`. A control that does not bind by `name` binds through
+ * `useFormValue`. A bar in a `Form` holds its own fields, and they do not reach
+ * the `Form`.
  * A clear sets the value to `defaultValue`, or to an empty record when there is
  * no default. The bar is a `<fieldset>`, which has the `group` role. Give
  * `aria-label` or `aria-labelledby` to name it. When the count of the active
@@ -95,6 +95,21 @@ const NO_FILTERS: Record<string, unknown> = {}
  * {@link FormFiltersClear} works anywhere inside the provider.
  * {@link FormFiltersBar} and {@link FormFiltersRow} give the layout a name, and
  * take the `equal` and scroll knobs that go with it.
+ *
+ * @example
+ * ```tsx
+ * <FormFilters aria-label="Filters">
+ * 	<FormFiltersBar>
+ * 		<FormFiltersRow>
+ * 			<Field>
+ * 				<Label>Search</Label>
+ * 				<Input name="search" />
+ * 			</Field>
+ * 		</FormFiltersRow>
+ * 		<FormFiltersClear>Clear</FormFiltersClear>
+ * 	</FormFiltersBar>
+ * </FormFilters>
+ * ```
  *
  * @typeParam T - Shape of the filter-value record.
  */

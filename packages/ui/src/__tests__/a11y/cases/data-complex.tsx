@@ -1,11 +1,11 @@
 import { ColumnPicker } from '../../../components/column-picker'
-import { Label } from '../../../components/fieldset'
+import { Field, Label } from '../../../components/fieldset'
 import { Input } from '../../../components/input'
 import { JsonTree } from '../../../components/json-tree'
 import { PivotTable } from '../../../components/pivot-table'
 import type { DashboardLayoutItem } from '../../../modules/dashboard'
 import { Dashboard, DashboardTile } from '../../../modules/dashboard'
-import { FormFilters, FormFiltersField, FormFiltersSkeleton } from '../../../modules/form'
+import { FormFilters, FormFiltersSkeleton } from '../../../modules/form'
 import type { GridColumn } from '../../../modules/grid'
 import { Grid } from '../../../modules/grid'
 import {
@@ -346,15 +346,14 @@ export const dataComplexCases: readonly Case[] = [
 	// The grid modes that change the role, the row count, or the row indices.
 	...gridCases,
 	{
-		// Filter bar: FormFiltersField owns the control context; Label names the
-		// Input directly (no Field wrapper) and the value binds through the slot.
+		// Filter bar: the Label names the Input, and the value binds by `name`.
 		name: 'filters',
 		element: (
 			<FormFilters key="fl" aria-label="Filters" defaultValue={{ search: undefined }}>
-				<FormFiltersField name="search">
+				<Field>
 					<Label>Search</Label>
-					<Input placeholder="Search" />
-				</FormFiltersField>
+					<Input name="search" placeholder="Search" />
+				</Field>
 			</FormFilters>
 		),
 		skeleton: [

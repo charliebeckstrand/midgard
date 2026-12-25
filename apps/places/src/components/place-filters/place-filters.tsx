@@ -5,12 +5,12 @@ import { Combobox, ComboboxLabel, ComboboxOption, useComboboxDeferredQuery } fro
 import { ControlSkeleton } from 'ui/control'
 import { foldText } from 'ui/core'
 import type { DatePickerRelativeValue } from 'ui/date-picker'
+import { Field } from 'ui/fieldset'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
 import {
 	FormFilters,
 	FormFiltersBar,
 	FormFiltersClear,
-	FormFiltersField,
 	FormFiltersRow,
 	useFormValue,
 } from 'ui/modules/form'
@@ -82,7 +82,7 @@ function MatchingRegions({ regionNames }: { regionNames: readonly string[] }) {
  * filtering, not to empty the map. The bar drops an empty array from its value,
  * so an empty pick unsets the field.
  */
-function ShowField({ name }: { name?: string }) {
+function ShowField({ name }: { name: string }) {
 	const { value: kinds, setValue: setKinds } = useFormValue<RecordKind[]>(name)
 
 	return (
@@ -115,14 +115,14 @@ function ShowField({ name }: { name?: string }) {
  * drops an empty array from its value: a reader who clears the last category
  * means to stop filtering.
  */
-function CategoriesField({ name }: { name?: string }) {
+function CategoriesField({ name }: { name: string }) {
 	const { value: categories, setValue: setCategories } = useFormValue<PlaceCategory[]>(name)
 
 	return <CategoryPicker value={categories ?? []} onValueChange={setCategories} />
 }
 
 /** When the reader visited the places that the map draws, as relative ranges. */
-function VisitedWhenField({ name }: { name?: string }) {
+function VisitedWhenField({ name }: { name: string }) {
 	const { value: visited, setValue: setVisited } = useFormValue<DatePickerRelativeValue[]>(name)
 
 	return (
@@ -160,11 +160,10 @@ function VisitedWhenField({ name }: { name?: string }) {
  * inside the United States), because the same control means a different grain at
  * each level and a fixed label would be wrong at one of them.
  *
- * The single Listbox binds its slot by the `name` that its `FormFiltersField`
- * gives it. A control that binds by `name` reads the slot as
- * `value={fieldValue ?? null}`, and neither a multi-select Listbox nor the
- * relative DatePicker takes a `null`: each holds an array. So each of those is
- * a component that binds its slot through that `name` with `useFormValue`, and
+ * The single Listbox binds its slot by `name`. A control that binds by `name`
+ * reads the slot as `value={fieldValue ?? null}`, and neither a multi-select
+ * Listbox nor the relative DatePicker takes a `null`: each holds an array. So
+ * each of those is a component that binds its slot with `useFormValue`, and
  * names the type of its slot, so it needs no cast.
  */
 export function PlaceFilters({
@@ -206,7 +205,7 @@ export function PlaceFilters({
 						aria-label={regionLabel}
 						placeholder={regionLabel}
 						clearable
-						className="w-52 shrink-0"
+						className="w-52"
 						displayValue={(region) => region}
 						value={drilled}
 						onValueChange={onDrill}
@@ -217,9 +216,9 @@ export function PlaceFilters({
 					{/* Only while the reader has a trip: with places alone there is
 					    nothing to choose between. */}
 					{hasTrips ? (
-						<FormFiltersField name="show" className="w-52">
-							<ShowField />
-						</FormFiltersField>
+						<Field className="w-52">
+							<ShowField name="show" />
+						</Field>
 					) : null}
 
 					{/* A paint filter, not a place filter: it decides which regions carry the
@@ -227,8 +226,9 @@ export function PlaceFilters({
 					    painted and the map reads as one surface with the places on it. It
 					    shows only while the visited regions feature is on. */}
 					{flags.visitedRegions ? (
-						<FormFiltersField name="visitedRegions" className="w-52">
+						<Field className="w-52">
 							<Listbox<PlaceVisitFilter>
+								name="visitedRegions"
 								aria-label="Visited"
 								placeholder="Visited or not"
 								clearable
@@ -242,16 +242,16 @@ export function PlaceFilters({
 									<ListboxLabel>Not visited</ListboxLabel>
 								</ListboxOption>
 							</Listbox>
-						</FormFiltersField>
+						</Field>
 					) : null}
 
-					<FormFiltersField name="categories" className="w-52">
-						<CategoriesField />
-					</FormFiltersField>
+					<Field className="w-52">
+						<CategoriesField name="categories" />
+					</Field>
 
-					<FormFiltersField name="visited" className="w-52">
-						<VisitedWhenField />
-					</FormFiltersField>
+					<Field className="w-52">
+						<VisitedWhenField name="visited" />
+					</Field>
 				</FormFiltersRow>
 
 				{/* Only once something is set. A Clear standing over an unfiltered bar
