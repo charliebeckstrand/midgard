@@ -110,31 +110,38 @@ describe('PdfViewer page text', () => {
 		expect(read.mock.calls.map(([index]) => index)).toEqual([0, 1])
 	})
 
-	it('drops the text of a page at once on a page turn', async () => {
-		const second = deferred<PdfPageText>()
+	it.each([
+		{ change: 'a page turn', src: '/one.pdf', page: 2 },
+		{ change: 'a new src', src: '/two.pdf', page: 1 },
+	])('drops the text of a page at once on $change', async (next) => {
+		const late = deferred<PdfPageText>()
 
-		ensureDocumentLoad('/slow.pdf', async (report) => {
-			report.open([1, 2].map((id) => ({ id, src: 'page.png', width: 918, height: 1188 })))
+		for (const src of ['/one.pdf', '/two.pdf']) {
+			ensureDocumentLoad(src, async (report) => {
+				report.open([1, 2].map((id) => ({ id, src: 'page.png', width: 918, height: 1188 })))
 
-			report.read((index) =>
-				index === 0 ? Promise.resolve(pdfText('Chapter one')) : second.promise,
-			)
-		})
+				report.read((index) =>
+					src === '/one.pdf' && index === 0
+						? Promise.resolve(pdfText('Chapter one'))
+						: late.promise,
+				)
+			})
+		}
 
-		const { container, rerender } = renderUI(<PdfViewer src="/slow.pdf" page={1} />)
+		const { container, rerender } = renderUI(<PdfViewer src="/one.pdf" page={1} />)
 
 		await waitFor(() => expect(textLayer(container)?.textContent).toBe('Chapter one'))
 
-		rerender(<PdfViewer src="/slow.pdf" page={2} />)
+		rerender(<PdfViewer src={next.src} page={next.page} />)
 
 		expect(textLayer(container)).toBeNull()
 
-		second.resolve(pdfText('Chapter two'))
+		late.resolve(pdfText('Chapter two'))
 
 		await waitFor(() => expect(textLayer(container)?.textContent).toBe('Chapter two'))
 	})
 
-	it('drops the runs of a page while the next page draws, and the late runs of a page', async () => {
+	it('drops the late runs of a page after a page turn', async () => {
 		const draws = [deferred<HTMLElement>(), deferred<HTMLElement>()]
 
 		const texts = ['Chapter one', 'Chapter two'].map((text, index) => ({
@@ -147,9 +154,6 @@ describe('PdfViewer page text', () => {
 
 			report.read(async (index) => texts[index] as PdfPageText)
 		})
-
-		// Both texts are read, so a page turn keeps the layer and changes only its text.
-		await readPageText('/draws.pdf', 0)
 
 		const { container, rerender } = renderUI(<PdfViewer src="/draws.pdf" page={1} />)
 

@@ -62,8 +62,6 @@ function PdfViewerPageRuns({ documentText }: { documentText: PdfPageText }) {
 			current = false
 
 			release()
-
-			layer.replaceChildren()
 		}
 	}, [documentText])
 
