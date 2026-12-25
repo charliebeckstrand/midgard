@@ -78,6 +78,9 @@ describe('chart-time strings that only Date.parse reads', () => {
 			'Wed, 10 Jun 2026 09:30:00 GMT',
 			'Jun 10 2026 04:30 EST',
 			'2026-06-10 09:30:00+00',
+			'2026-06-10 09:30:00 Z',
+			'Wed, 10 Jun 2026 09:30:00 UT',
+			'6/10/2026, 9:30:00 AM Z',
 			'6/10/2026, 11:30:00 AM GMT+2',
 			new Date(instant).toString(),
 		]

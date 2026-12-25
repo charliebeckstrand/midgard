@@ -178,7 +178,7 @@ function dateTimeInstant(parts: RegExpExecArray, timeZone: string | undefined): 
  * @internal
  */
 const OFFSET =
-	/(?:\dZ|(?:UTC|GMT)(?:[+-]\d{1,2}(?::?\d{2})?)?|[ECMP][SD]T|:\d.*[+-]\d{1,2}(?::?\d{2})?)(?:\s*\([^)]*\))?$/i
+	/(?:[\d\s]Z|(?:UTC?|GMT)(?:[+-]\d{1,2}(?::?\d{2})?)?|[ECMP][SD]T|:\d.*[+-]\d{1,2}(?::?\d{2})?)(?:\s*\([^)]*\))?$/i
 
 /** A month name, in English, as {@link DATE_SHAPED} reads one. @internal */
 const MONTH_NAME = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i
