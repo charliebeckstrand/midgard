@@ -45,8 +45,9 @@ export type GridColumnFilterOptions = {
 	type?: QueryFieldType
 	/**
 	 * Options for a `select` {@link GridColumnFilterOptions.type}, which the
-	 * checklist shows by their labels in this order. Omit to offer the
-	 * column's own values instead, faceted from the data (the distinct
+	 * checklist shows by their labels in this order. An option with a blank value
+	 * does not show, because no rule matches a blank cell by its value. Omit to
+	 * offer the column's own values instead, faceted from the data (the distinct
 	 * {@link GridColumn.value}s among the rows other filters leave, sorted and
 	 * de-duplicated). Each of these shows as the {@link GridColumn.cell} of the
 	 * first row that holds it, and takes no press.

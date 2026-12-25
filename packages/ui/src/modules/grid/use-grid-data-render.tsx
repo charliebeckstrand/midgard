@@ -302,6 +302,7 @@ export function useGridDataRender<T>(
 		// Under a cursor (navigable or editable) these carry the cursor/editor
 		// wiring (see `GridCursor`).
 		columns: engineColumns,
+		facetColumns: columns,
 		getKey,
 		selection,
 		columnOrder,

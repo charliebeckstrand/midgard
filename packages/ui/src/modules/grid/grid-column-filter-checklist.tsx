@@ -31,7 +31,7 @@ type GridColumnFilterChecklistProps = {
 	onDraftChange: (draft: QueryGroup) => void
 }
 
-/** Keeps Enter in the search field from applying the filter, because the reader only searches. @internal */
+/** Stops Enter in the search field, so that a search does not apply the filter. @internal */
 function holdSubmit(event: KeyboardEvent) {
 	if (event.key === 'Enter' && !isComposing(event)) event.preventDefault()
 }

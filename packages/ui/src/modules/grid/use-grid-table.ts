@@ -81,6 +81,12 @@ type GridTableParams<T> = {
 	rows: readonly T[]
 	/** The full column set; the column layout resolves which render (and in what order) from the order/visibility/pinning state below. */
 	columns: GridColumn<T>[]
+	/**
+	 * The columns of the consumer, whose cells a filter checklist shows. Under a
+	 * cursor, the cells of `columns` hold the parts of the cursor and the editor.
+	 * @defaultValue `columns`
+	 */
+	facetColumns?: GridColumn<T>[]
 	getKey: (row: T, index: number) => string | number
 	/** Selected row keys. An export takes the selected rows when there are any (see `rowsForExport`). */
 	selection?: Set<string | number>
@@ -562,6 +568,7 @@ function useSizingPreference(config: GridColumnSizingOptions | undefined, contro
 export function useGridTable<T>({
 	rows,
 	columns,
+	facetColumns = columns,
 	getKey,
 	selection,
 	columnOrder = EMPTY_COLUMN_ORDER,
@@ -964,7 +971,12 @@ export function useGridTable<T>({
 		[globalConfigured, resolvedGlobalFilter, globalFilterConfig, setGlobalFilter],
 	)
 
-	const facetCells = useFacetSource({ rows, columns, columnTests, query: searchQuery })
+	const facetCells = useFacetSource({
+		rows,
+		columns: facetColumns,
+		columnTests,
+		query: searchQuery,
+	})
 
 	const filters = useFilterView({
 		write: writeColumnFilters,

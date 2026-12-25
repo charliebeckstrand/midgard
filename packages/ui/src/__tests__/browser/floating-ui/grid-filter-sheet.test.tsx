@@ -8,8 +8,8 @@ import { getCenter } from '../../helpers/geometry/box'
 /**
  * Per-column filter Sheet against the real floating engine. A filterable
  * column's header button opens a right-side modal `Sheet` hosting a single-field
- * `QueryBuilder`, or a checklist for a `select` column; edits stay in a draft until Apply settles them onto the
- * engine. The rule's operator `Select` (and a `date` column's calendar) portal
+ * `QueryBuilder`, or a checklist for a `select` column. Edits stay in a draft
+ * until Apply settles them onto the engine. The rule's operator `Select` (and a `date` column's calendar) portal
  * into their own floating-ui portals, outside the sheet's DOM subtree: a press
  * inside one must not register as an outside dismiss, and the surface must layer
  * above the sheet rather than behind its backdrop. The jsdom suite mocks

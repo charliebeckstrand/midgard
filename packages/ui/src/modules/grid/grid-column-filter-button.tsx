@@ -212,8 +212,8 @@ export function GridColumnFilterButton({
 	if (open && !sheetMounted) setSheetMounted(true)
 
 	// Open the sheet on the applied query, so editing always resumes from what's in
-	// effect. With no applied query it opens on one new rule. An unapplied draft
-	// is dropped on close.
+	// effect. With no applied query it opens on the seed ({@link seedQuery}). An
+	// unapplied draft is dropped on close.
 	function openSheet() {
 		const next = takesFacets(column) ? filter.facets(column.id, query) : null
 

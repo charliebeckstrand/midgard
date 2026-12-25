@@ -1636,6 +1636,17 @@ describe('Grid select filter checklist', () => {
 		expect(within(screen.getByRole('dialog')).getByText('Developer')).toBeInTheDocument()
 	})
 
+	it('shows the text of a value whose column has no cell in a grid with a cursor', async () => {
+		renderUI(
+			<Grid columns={[name, { ...role, cell: undefined }]} rows={rows} getKey={getKey} navigable />,
+		)
+
+		// A grid with a cursor also sets state after the event that opens the sheet.
+		await act(async () => open('Role'))
+
+		expect(within(screen.getByRole('dialog')).getByText('Developer')).toBeInTheDocument()
+	})
+
 	it('reopens the sheet on the applied spelling of a value that the facets fold', () => {
 		renderUI(
 			<Grid

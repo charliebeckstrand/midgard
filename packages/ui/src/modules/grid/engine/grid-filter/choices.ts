@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { foldText } from '../../../../core/fold-text'
 import { isQueryActive } from '../../../query/engine/query-active'
-import { evaluateQuery } from '../../../query/engine/query-evaluate'
+import { evaluateQuery, isBlank } from '../../../query/engine/query-evaluate'
 import { createGroup, createRule } from '../../../query/engine/query-node'
 import type { QueryField, QueryGroup } from '../../../query/engine/types'
 import type { GridColumnFacets } from '../grid-table/filter-view'
@@ -48,9 +48,11 @@ export function choicesQuery(field: QueryField, values: readonly string[]): Quer
 
 /**
  * The choices of the checklist: the declared `options` of the column in their
- * order, else each faceted value. A value that the applied query keeps, and that
- * no choice holds, comes last with a count of 0. It has no row while another
- * filter hides its rows. The reader can then see it and clear it.
+ * order, else each faceted value. A declared option with a blank value is not a
+ * choice, because an `in` rule with a blank member filters no row. A value that
+ * the applied query keeps, and that no choice holds, comes last with a count of
+ * 0. It has no row while another filter hides its rows. The reader can then see
+ * it and clear it.
  *
  * @param options - The declared options of the column.
  * @param facets - The facets of the column, or `null` when the consumer filters.
@@ -69,7 +71,9 @@ export function filterChoices(
 	const countRows = (value: string) => (facets ? (counts.get(foldText(value)) ?? 0) : undefined)
 
 	const choices: GridFilterChoice[] = options
-		? options.map(({ label, value }) => ({ label, value, count: countRows(value) }))
+		? options
+				.filter(({ value }) => !isBlank(value))
+				.map(({ label, value }) => ({ label, value, count: countRows(value) }))
 		: values.map((facet) => ({ ...facet, label: facet.value }))
 
 	if (!applied) return choices
