@@ -308,6 +308,27 @@ describe('Kanban column reorder under a pointer drag (real browser)', () => {
 		expect(onColumnReorder).not.toHaveBeenCalled()
 	})
 
+	it('does not scroll the board when it mounts with the focus in a column', () => {
+		const items: Column[] = start.map((column) => ({ ...column, items: [] }))
+
+		const { container } = renderUI(
+			<Kanban columns={items} getKey={(item: Item) => item.id} aria-label="Board">
+				{items.map((column) => (
+					<KanbanColumn key={column.id} value={column.id} aria-label={column.id}>
+						<button type="button" ref={(node) => node?.focus({ preventScroll: true })}>
+							{column.id}
+						</button>
+					</KanbanColumn>
+				))}
+			</Kanban>,
+		)
+
+		// The last column takes the focus, and it is past the edge of the board.
+		expect(document.activeElement).toHaveTextContent('done')
+
+		expect(getSlot(container, 'kanban').scrollLeft).toBe(0)
+	})
+
 	it('drags a card, not a column, when the two have the same key', async () => {
 		const onColumnReorder = vi.fn()
 
