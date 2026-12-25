@@ -27,9 +27,23 @@ const [first, second] = georgia.candidates
 
 if (first === undefined || second === undefined) throw new Error('The race has no two leaders.')
 
-const leader = { ...first, party: 'Democratic', votes: 60, percent: 60, winner: true }
+const leader = {
+	...first,
+	party: 'Democratic',
+	slot: 'blue' as const,
+	votes: 60,
+	percent: 60,
+	winner: true,
+}
 
-const runnerUp = { ...second, party: 'Republican', votes: 40, percent: 40, winner: false }
+const runnerUp = {
+	...second,
+	party: 'Republican',
+	slot: 'red' as const,
+	votes: 40,
+	percent: 40,
+	winner: false,
+}
 
 /** The row of the race of Georgia, with the given result. */
 const raceRow = (result: Partial<RaceEntry>) => {
@@ -55,6 +69,8 @@ describe('the row of a race in the search', () => {
 		const row = raceRow({})
 
 		expect(within(row).getByText('D+20.0')).toBeTruthy()
+
+		expect(row.querySelector('[data-slot="swatch"]')?.className).toContain('blue')
 
 		// The lead and the names say what the bar shows, so a screen reader skips it.
 		expect(
