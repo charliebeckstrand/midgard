@@ -1,91 +1,60 @@
 import { subscribeDocumentEvent } from '../../utilities/document-listener'
 import { isPrimaryPress } from '../../utilities/primary-press'
 
-/** Finds the child of `parent` that holds `node`, or `null`. */
-function findChild(parent: Element, node: Node | null): Element | null {
-	for (let at = node; at; at = at.parentNode) {
-		if (at.parentNode === parent) return at as Element
-	}
-
-	return null
-}
-
-/** Whether the moving end of `selection` is before its fixed end. */
-function isBackward({ anchorNode, anchorOffset, focusNode, focusOffset }: Selection): boolean {
-	if (!anchorNode || !focusNode) return false
-
-	if (anchorNode === focusNode) return focusOffset < anchorOffset
-
-	const order = anchorNode.compareDocumentPosition(focusNode)
-
-	return (order & Node.DOCUMENT_POSITION_PRECEDING) !== 0
-}
-
 /**
- * Keeps a selection where it is while its end is over the clear space between the runs of a
- * page.
+ * Marks the runs of a page with `data-selecting` while the reader selects their text.
  *
- * Each run is on its own in the page, so the browser finds no text near a point between two
- * runs. It takes the start or the end of the page in its place, so a drag from line to line
- * would flash the whole page. A backstop fills the page under the runs. In the document, it is
- * next to the run that holds the moving end of the selection. A point between the runs thus
- * resolves to that end.
+ * The kata reads the mark. The highlighted regions then let the pointer through to the text
+ * under them, and the space around the page takes no selection. A drag that crosses a region
+ * or leaves the page thus holds its end.
  *
- * @remarks The backstop is there only while the reader drags. While it is there, the
- * highlighted regions let the pointer through to the text under them (the `highlights` slot of
- * the kata). A backstop that stayed would thus take the next press from a region. A finger drags the
- * handles of a selection with no pointer event, so on touch the backstop goes at the next press.
+ * @remarks A finger drags the handles of a selection with no pointer event. On touch, the mark
+ * thus stays while the page has selected text.
  *
  * @param runs - The element whose children are the runs of the page.
- * @returns A function that stops the hold.
+ * @returns A function that stops the marks.
  * @internal
  */
-export function steadySelection(runs: HTMLElement): () => void {
-	const backstop = document.createElement('div')
-
-	backstop.dataset.slot = 'pdf-viewer-text-backstop'
-
+export function markSelecting(runs: HTMLElement): () => void {
 	let pressed = false
 
 	let pressedRun = false
 
 	let touch = false
 
-	/**
-	 * Whether the change of `selection` is a drag, or the start of one. A press on a run places
-	 * the backstop before the pointer moves, so the first move holds too. A press between two
-	 * runs waits for text, because a backstop under a plain click would change its target, and
-	 * WebKit then sends no click.
-	 */
-	function isDragged(selection: Selection) {
-		return selection.isCollapsed ? pressedRun : pressed || touch
+	function mark(selecting: boolean) {
+		if (selecting) runs.dataset.selecting = ''
+		else delete runs.dataset.selecting
 	}
 
-	function place() {
+	/** Whether the page has selected text. */
+	function isSelected() {
 		const selection = document.getSelection()
 
-		const run = findChild(runs, selection?.focusNode ?? null)
+		return (
+			selection !== null &&
+			!selection.isCollapsed &&
+			selection.rangeCount > 0 &&
+			selection.getRangeAt(0).intersectsNode(runs)
+		)
+	}
 
-		if (!selection || !run || run === backstop || !isDragged(selection)) return
+	function handleChange() {
+		const held = pressed || touch
 
-		// An end at the start of a run holds none of its text, so it is the end of the run before.
-		const before = selection.focusOffset === 0 || isBackward(selection)
-
-		const neighbor = before ? run.previousSibling : run.nextSibling
-
-		if (neighbor !== backstop)
-			run.insertAdjacentElement(before ? 'beforebegin' : 'afterend', backstop)
+		mark(pressedRun || (held && isSelected()))
 	}
 
 	function handleDown(event: PointerEvent) {
 		// A context menu can take the release of a secondary press, so such a press starts no drag.
 		pressed = isPrimaryPress(event)
 
-		pressedRun = pressed && event.target !== runs && runs.contains(event.target as Node)
+		pressedRun = pressed && runs.contains(event.target as Node)
 
 		touch = event.pointerType === 'touch'
 
-		backstop.remove()
+		// A press on a region keeps its target, also while the page has selected text.
+		mark(pressedRun)
 	}
 
 	function handleRelease() {
@@ -93,18 +62,26 @@ export function steadySelection(runs: HTMLElement): () => void {
 
 		pressedRun = false
 
-		backstop.remove()
+		mark(false)
+	}
+
+	function handleCancel() {
+		handleRelease()
+
+		// The hold that selects text cancels the pointer of the finger.
+		handleChange()
 	}
 
 	const stops = [
-		subscribeDocumentEvent('selectionchange', place),
+		subscribeDocumentEvent('selectionchange', handleChange),
 		subscribeDocumentEvent('pointerdown', handleDown),
 		subscribeDocumentEvent('pointerup', handleRelease),
-		subscribeDocumentEvent('pointercancel', handleRelease),
-		handleRelease,
+		subscribeDocumentEvent('pointercancel', handleCancel),
 	]
 
 	return () => {
 		for (const stop of stops) stop()
+
+		delete runs.dataset.selecting
 	}
 }

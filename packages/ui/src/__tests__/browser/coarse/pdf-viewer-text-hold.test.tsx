@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { makeInvoicePdf } from '../../../__benchmarks__/browser/pdf-fixtures'
 import { PdfViewer } from '../../../components/pdf-viewer'
-import { getSlot, renderUI, waitFor } from '../../helpers'
+import { getSlot, present, renderUI, waitFor } from '../../helpers'
 import { pageImage, servePdfFor } from '../helpers/pdf-viewer'
 import { budget } from '../helpers/wall-clock'
 
@@ -21,9 +21,10 @@ it.each([
 
 	await pageImage(container)
 
-	const layer = await waitFor(() => getSlot(container, 'pdf-viewer-text-layer'), {
-		timeout: budget(10_000),
-	})
+	const run = await waitFor(
+		() => present(getSlot(container, 'pdf-viewer-text-layer').querySelector('span'), 'a run'),
+		{ timeout: budget(10_000) },
+	)
 
-	expect(getComputedStyle(layer).userSelect).toBe(select)
+	expect(getComputedStyle(run).userSelect).toBe(select)
 })

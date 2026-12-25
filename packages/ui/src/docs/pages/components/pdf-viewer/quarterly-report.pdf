@@ -27,12 +27,6 @@ BT /F1 9.0 Tf 486.97 752.00 Td (First quarter 2026) Tj ET
 0.75 w 54.00 742.00 m 558.00 742.00 l S
 0.094 0.094 0.106 rg
 BT /F2 20.0 Tf 54.00 700.00 Td (Summary) Tj ET
-0.894 0.894 0.906 RG
-0.75 w 54.00 50.00 m 558.00 50.00 l S
-0.443 0.443 0.478 rg
-BT /F1 8.0 Tf 54.00 32.00 Td (A made-up document for the PdfViewer demo.) Tj ET
-0.443 0.443 0.478 rg
-BT /F1 8.0 Tf 517.08 32.00 Td (Page 1 of 4) Tj ET
 0.094 0.094 0.106 rg
 BT /F1 10.5 Tf 54.00 668.00 Td (In the first quarter of 2026, the store sold tea, coffee, and cocoa in four regions. Sales were highest in) Tj ET
 0.094 0.094 0.106 rg
@@ -107,6 +101,12 @@ BT /F1 10.5 Tf 70.00 301.00 Td (Cocoa sales in March were 33% lower than in Janu
 56.00 284.00 4.00 4.00 re f
 0.094 0.094 0.106 rg
 BT /F1 10.5 Tf 70.00 282.00 Td (The largest order of the quarter was $412.80, on March 28.) Tj ET
+0.894 0.894 0.906 RG
+0.75 w 54.00 50.00 m 558.00 50.00 l S
+0.443 0.443 0.478 rg
+BT /F1 8.0 Tf 54.00 32.00 Td (A made-up document for the PdfViewer demo.) Tj ET
+0.443 0.443 0.478 rg
+BT /F1 8.0 Tf 517.08 32.00 Td (Page 1 of 4) Tj ET
 endstream
 endobj
 7 0 obj
@@ -125,12 +125,6 @@ BT /F1 9.0 Tf 486.97 752.00 Td (First quarter 2026) Tj ET
 0.75 w 54.00 742.00 m 558.00 742.00 l S
 0.094 0.094 0.106 rg
 BT /F2 20.0 Tf 54.00 700.00 Td (Sales by region) Tj ET
-0.894 0.894 0.906 RG
-0.75 w 54.00 50.00 m 558.00 50.00 l S
-0.443 0.443 0.478 rg
-BT /F1 8.0 Tf 54.00 32.00 Td (A made-up document for the PdfViewer demo.) Tj ET
-0.443 0.443 0.478 rg
-BT /F1 8.0 Tf 517.08 32.00 Td (Page 2 of 4) Tj ET
 0.094 0.094 0.106 rg
 BT /F1 10.5 Tf 54.00 668.00 Td (Each group of bars is one region. Each bar is the sales of one product in that region over the quarter.) Tj ET
 0.020 0.588 0.412 rg
@@ -295,6 +289,12 @@ BT /F1 10.5 Tf 391.89 115.00 Td ($1,880) Tj ET
 BT /F1 10.5 Tf 520.05 115.00 Td ($11,710) Tj ET
 0.894 0.894 0.906 RG
 0.75 w 54.00 107.00 m 558.00 107.00 l S
+0.894 0.894 0.906 RG
+0.75 w 54.00 50.00 m 558.00 50.00 l S
+0.443 0.443 0.478 rg
+BT /F1 8.0 Tf 54.00 32.00 Td (A made-up document for the PdfViewer demo.) Tj ET
+0.443 0.443 0.478 rg
+BT /F1 8.0 Tf 517.08 32.00 Td (Page 2 of 4) Tj ET
 endstream
 endobj
 9 0 obj
@@ -313,12 +313,6 @@ BT /F1 9.0 Tf 486.97 752.00 Td (First quarter 2026) Tj ET
 0.75 w 54.00 742.00 m 558.00 742.00 l S
 0.094 0.094 0.106 rg
 BT /F2 20.0 Tf 54.00 700.00 Td (Sales by month) Tj ET
-0.894 0.894 0.906 RG
-0.75 w 54.00 50.00 m 558.00 50.00 l S
-0.443 0.443 0.478 rg
-BT /F1 8.0 Tf 54.00 32.00 Td (A made-up document for the PdfViewer demo.) Tj ET
-0.443 0.443 0.478 rg
-BT /F1 8.0 Tf 517.08 32.00 Td (Page 3 of 4) Tj ET
 0.094 0.094 0.106 rg
 BT /F1 10.5 Tf 54.00 668.00 Td (Each line is the sales of one product in each month of the quarter.) Tj ET
 0.020 0.588 0.412 rg
@@ -445,6 +439,12 @@ BT /F2 10.5 Tf 391.89 155.00 Td ($7,830) Tj ET
 BT /F2 10.5 Tf 520.05 155.00 Td ($48,210) Tj ET
 0.894 0.894 0.906 RG
 0.75 w 54.00 147.00 m 558.00 147.00 l S
+0.894 0.894 0.906 RG
+0.75 w 54.00 50.00 m 558.00 50.00 l S
+0.443 0.443 0.478 rg
+BT /F1 8.0 Tf 54.00 32.00 Td (A made-up document for the PdfViewer demo.) Tj ET
+0.443 0.443 0.478 rg
+BT /F1 8.0 Tf 517.08 32.00 Td (Page 3 of 4) Tj ET
 endstream
 endobj
 11 0 obj
@@ -463,12 +463,6 @@ BT /F1 9.0 Tf 486.97 752.00 Td (First quarter 2026) Tj ET
 0.75 w 54.00 742.00 m 558.00 742.00 l S
 0.094 0.094 0.106 rg
 BT /F2 20.0 Tf 54.00 700.00 Td (Largest orders) Tj ET
-0.894 0.894 0.906 RG
-0.75 w 54.00 50.00 m 558.00 50.00 l S
-0.443 0.443 0.478 rg
-BT /F1 8.0 Tf 54.00 32.00 Td (A made-up document for the PdfViewer demo.) Tj ET
-0.443 0.443 0.478 rg
-BT /F1 8.0 Tf 517.08 32.00 Td (Page 4 of 4) Tj ET
 0.094 0.094 0.106 rg
 BT /F1 10.5 Tf 54.00 668.00 Td (The 16 largest of the 1,284 orders of the quarter, from the most recent.) Tj ET
 0.957 0.957 0.961 rg
@@ -743,6 +737,12 @@ BT /F1 10.0 Tf 515.86 187.00 Td ($224.10) Tj ET
 0.75 w 54.00 179.00 m 558.00 179.00 l S
 0.094 0.094 0.106 rg
 BT /F2 10.0 Tf 402.50 159.00 Td (Total of these orders: $4,790.85) Tj ET
+0.894 0.894 0.906 RG
+0.75 w 54.00 50.00 m 558.00 50.00 l S
+0.443 0.443 0.478 rg
+BT /F1 8.0 Tf 54.00 32.00 Td (A made-up document for the PdfViewer demo.) Tj ET
+0.443 0.443 0.478 rg
+BT /F1 8.0 Tf 517.08 32.00 Td (Page 4 of 4) Tj ET
 endstream
 endobj
 13 0 obj
