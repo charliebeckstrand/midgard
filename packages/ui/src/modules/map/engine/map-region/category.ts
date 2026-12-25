@@ -22,7 +22,7 @@ import type { DataKey, MapCategory, MapSwatchKey } from '../types'
  *
  * @internal
  */
-export type MapSlotInk = { fill: string[]; text: string[]; label: readonly string[] }
+export type MapSlotInk = { fill: string[]; text: string[]; label: string[] }
 
 /**
  * How a resolved category or bin paints its region and legend swatch. A
@@ -151,7 +151,7 @@ export function activeCategory(
 /** The inks of the slots, by the tone of a category. */
 const inksByTone = { solid: k.series, soft: k.soft, tint: k.tint } satisfies Record<
 	NonNullable<MapCategory['tone']>,
-	Record<MapSeriesColor, Omit<MapSlotInk, 'label'>>
+	Record<MapSeriesColor, MapSlotInk>
 >
 
 /**
@@ -166,7 +166,7 @@ function slotInk(color: MapSeriesColor, tone: MapCategory['tone'] = 'solid'): Ma
 	return {
 		fill: ink.fill,
 		text: ink.text,
-		label: tone === 'solid' ? k.series[color].label : k.region.label[tone],
+		label: ink.label,
 	}
 }
 

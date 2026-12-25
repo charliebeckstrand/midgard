@@ -121,11 +121,12 @@ type MapPlatBaseProps = AccessibleName &
 		 */
 		regionLabel?: (feature: MapFeature) => string
 		/**
-		 * The short text that draws on a region, such as a postal code. It holds one
-		 * size in CSS pixels, and draws at the center of the region where it fits. A
-		 * region too small for it takes the text beside it on open ground, with a
-		 * line to the region, and a press on that text is a press on the region. A
-		 * text with neither place shows once a zoom gives it room.
+		 * The short text that draws on a region, such as a postal code. A zoom does
+		 * not change its size, and a narrow map draws it a step smaller. It draws at
+		 * the center of the region where it fits. A region too small for it takes the
+		 * text beside it on open ground, with a line to the region. A press on that
+		 * text is a press on the region. A text with neither place shows once a zoom
+		 * gives it room.
 		 *
 		 * @remarks A map where fewer than half of the texts fit, such as a map of
 		 * counties, draws no text beside a region.
@@ -1406,8 +1407,10 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 	// menu ride the group rather than the paths, so a click-only map binds nothing
 	// per path and still claims the ground under every dot.
 	const regionsRead = useMemo(
-		() => regionCategory.some((category) => category !== null),
-		[regionCategory],
+		() =>
+			regionCategory.some((category) => category !== null) ||
+			(regionDetails?.some((detail) => detail.length > 0) ?? false),
+		[regionCategory, regionDetails],
 	)
 
 	// Whether the region paths answer the pointer at all, which anything reading

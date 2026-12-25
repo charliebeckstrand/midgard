@@ -34,7 +34,7 @@ describe('a category tone and stripes', () => {
 			{ value: 'East', color: 'red', tone: 'soft' },
 		])
 
-		expect(meta?.paint).toEqual({ kind: 'class', ...k.soft.red, label: k.region.label.soft })
+		expect(meta?.paint).toEqual({ kind: 'class', ...k.soft.red })
 	})
 
 	it('paints a tinted category in the solid step of its slot at 35% alpha', () => {
@@ -42,7 +42,7 @@ describe('a category tone and stripes', () => {
 			{ value: 'East', color: 'green', tone: 'tint' },
 		])
 
-		expect(meta?.paint).toEqual({ kind: 'class', ...k.tint.green, label: k.region.label.tint })
+		expect(meta?.paint).toEqual({ kind: 'class', ...k.tint.green })
 
 		// The tint is the solid class with an alpha, so it keeps the hue of the slot in each mode.
 		expect(k.tint.green.fill).toEqual(k.series.green.fill.map((fill) => `${fill}/35`))

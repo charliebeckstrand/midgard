@@ -51,6 +51,16 @@ describe('MapPlat regionDetail', () => {
 		expect(openTooltip(container, 2)?.textContent).toMatch(/Gamma.*59%.*Leader C/)
 	})
 
+	it('answers the pointer and fills the table where no row has a listed category', () => {
+		const { container } = renderUI(
+			categoricalPlat({ ...DETAILED, data: [{ state: 'C', zone: 'Unknown' }] }),
+		)
+
+		expect(openTooltip(container, 2)?.textContent).toMatch(/Gamma.*59%.*Leader C/)
+
+		expect(getSlot(container, 'map-table').textContent).toContain('59% Leader C')
+	})
+
 	it('takes the lines away with a category that the legend toggled off', () => {
 		const { container } = renderUI(
 			categoricalPlat({

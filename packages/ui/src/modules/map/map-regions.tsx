@@ -330,8 +330,9 @@ const MapRegionsBase = memo(function MapRegionsBase({
  * state changes. An overlay child registering its legend entry re-renders the
  * plat, but the region layer holds. The pointed mark arrives through its own
  * context, past the memo. It lands on the recede wrapper and the lit overlay
- * only. A crossing therefore re-renders one copy path, while the
- * three-thousand-path base stands.
+ * only, and on the texts, which dim with the layer. A crossing therefore
+ * re-renders one copy path and the texts, while the three-thousand-path base
+ * stands.
  * @internal
  */
 export const MapRegions = memo(function MapRegions({

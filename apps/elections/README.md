@@ -185,7 +185,8 @@ A state with no race ignores a click.
 The postal code of each state draws on it, and a county map draws the name of each county.
 A state too small for its code has the code beside it with a line, and a tap on that code opens the state.
 A name that has no room shows after a zoom.
-The tooltip of a region gives its two leaders with their shares and the percent reporting, or the seats of each party for a House delegation.
+The tooltip of a region gives its two leaders with their shares, and the percent reporting.
+For a House delegation, it gives the seats of each party.
 
 The reader can zoom and pan each map with gestures and keys.
 A map has no zoom buttons.

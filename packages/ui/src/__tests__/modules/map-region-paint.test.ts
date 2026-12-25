@@ -61,9 +61,9 @@ describe('the ink of a text on a region', () => {
 
 		expect(inkOn(paintWith({ stripes: 'red' }))).toBe(solid)
 
-		expect(inkOn(paintWith({ tone: 'soft' }))).toBe(k.region.label.soft.join(' '))
+		expect(inkOn(paintWith({ tone: 'soft' }))).toBe(k.soft.blue.label.join(' '))
 
-		expect(inkOn(paintWith({ tone: 'tint' }))).toBe(k.region.label.tint.join(' '))
+		expect(inkOn(paintWith({ tone: 'tint' }))).toBe(k.tint.blue.label.join(' '))
 	})
 
 	it('takes the ink of the surface on a category that the legend toggled off', () => {

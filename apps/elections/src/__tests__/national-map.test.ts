@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NationalMap } from '../components/national-map'
 import { findContest, findElection } from '../elections/registry'
 import { officeItems } from '../utilities/trail'
+import { restoreBox, stubBox } from './fixtures/measured-box'
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
@@ -20,6 +21,8 @@ if (election === undefined || contest === undefined) {
 }
 
 describe('NationalMap', () => {
+	afterEach(restoreBox)
+
 	it('shows no zoom buttons, and the keys still zoom', async () => {
 		render(
 			h(NationalMap, {
@@ -41,7 +44,9 @@ describe('NationalMap', () => {
 		expect(await screen.findByText('Zoom 160%')).toBeDefined()
 	})
 
-	it('says the detail of each state in the data table, also of a state with no winner yet', () => {
+	it('draws the code of a state, and says its detail in the data table, with a winner or not', async () => {
+		stubBox(1000, 625)
+
 		render(
 			h(NationalMap, {
 				election,
@@ -66,5 +71,7 @@ describe('NationalMap', () => {
 		expect(cell('Georgia')).toBe('Democratic, 59.03% Jon Ossoff')
 
 		expect(cell('Alaska')).toBe('0% reporting')
+
+		expect(await screen.findByText('GA', { selector: 'svg text' })).toBeDefined()
 	})
 })
