@@ -268,6 +268,28 @@ describe('PdfViewer continuous scroll', () => {
 		},
 	)
 
+	it('stays at a region that the reveal scrolled to, on a page drawn below the view', async () => {
+		const props = {
+			defaultZoom: 2,
+			highlights: [{ id: 'low', page: 2, rect: lowBox, label: 'Low' }],
+			activeHighlightId: null,
+		}
+
+		const { viewport, drawn, top, rerender } = renderColumn(props)
+
+		await waitFor(() => expect(drawn()).toContain(1))
+
+		viewport.scrollTop = top(2) - viewport.clientHeight - 60
+
+		await waitFor(() => expect(drawn()).toContain(2))
+
+		expect(top(2)).toBeGreaterThan(viewport.clientHeight)
+
+		rerender(<Viewer {...props} activeHighlightId="low" />)
+
+		await waitFor(() => expectInView(viewport, '[data-pdf-highlight-id="low"]'))
+	})
+
 	it('scrolls to a match low on the next page, where a page is taller than the view', async () => {
 		const data = [1, 2, 7].map((page) => ({ page, text: 'Total', rect: lowBox }))
 

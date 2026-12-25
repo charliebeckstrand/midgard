@@ -1,8 +1,13 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { usePdfViewerPageScale } from '../../components/pdf-viewer/use-pdf-viewer-page-scale'
+import {
+	readPointSize,
+	usePdfViewerPageScale,
+} from '../../components/pdf-viewer/use-pdf-viewer-page-scale'
 
 const page = { width: 100, height: 200 }
+
+const LETTER = { width: 612, height: 792 }
 
 type ScaleOverrides = Partial<Parameters<typeof usePdfViewerPageScale>[0]>
 
@@ -17,7 +22,7 @@ function renderScale(overrides: ScaleOverrides = {}) {
 			zoom: 1,
 			fit: 'page',
 			hasContent: true,
-			reservedSize: { width: 612, height: 792 },
+			reservedSize: LETTER,
 			...overrides,
 		}),
 	).result
@@ -40,8 +45,12 @@ describe('usePdfViewerPageScale', () => {
 		expect(result.current.naturalWidth).toBeCloseTo((842 * 96) / 72)
 	})
 
-	it('takes the reserved size for a page with no area', () => {
-		const result = renderScale({ pageSize: { width: 0, height: 0 } })
+	it.each([
+		{ width: 0, height: 0 },
+		{ width: 100, height: 0 },
+		{ width: 0, height: 100 },
+	])('takes the reserved size for a page of $width by $height', (pageSize) => {
+		const result = renderScale({ pageSize })
 
 		expect(result.current.aspectRatio).toBe('612 / 792')
 
@@ -121,15 +130,35 @@ describe('usePdfViewerPageScale fit', () => {
 
 describe('usePdfViewerPageScale naturalWidth', () => {
 	it('converts the page points to CSS pixels at 96 px per inch', () => {
-		const result = renderScale({ pointSize: { width: 612, height: 792 } })
+		const result = renderScale({ pointSize: LETTER })
 
 		expect(result.current.naturalWidth).toBe(816)
 	})
 
 	it('takes the page height in points when the page is transposed', () => {
-		const result = renderScale({ pointSize: { width: 612, height: 792 }, rotation: 90 })
+		const result = renderScale({ pointSize: LETTER, rotation: 90 })
 
 		expect(result.current.naturalWidth).toBe(1056)
+	})
+
+	it('follows a change of the height in points alone', () => {
+		const { result, rerender } = renderHook(
+			(height: number) =>
+				usePdfViewerPageScale({
+					pageSize: page,
+					pointSize: { width: 612, height },
+					reservedSize: LETTER,
+					rotation: 90,
+					zoom: 1,
+					fit: 'page',
+					hasContent: true,
+				}),
+			{ initialProps: 792 },
+		)
+
+		rerender(396)
+
+		expect(result.current.naturalWidth).toBe(528)
 	})
 
 	it('falls back to the page pixels when the page carries no points', () => {
@@ -150,5 +179,15 @@ describe('usePdfViewerPageScale naturalWidth', () => {
 
 	it('is undefined when the viewer has no content', () => {
 		expect(renderScale({ hasContent: false }).current.naturalWidth).toBeUndefined()
+	})
+})
+
+describe('readPointSize', () => {
+	it.each([{ pointWidth: 612 }, { pointHeight: 792 }, {}])('gives no size for %o', (points) => {
+		expect(readPointSize({ src: 'page.png', ...points })).toBeNull()
+	})
+
+	it('gives the size of a page that carries both', () => {
+		expect(readPointSize({ src: 'page.png', pointWidth: 612, pointHeight: 792 })).toEqual(LETTER)
 	})
 })
