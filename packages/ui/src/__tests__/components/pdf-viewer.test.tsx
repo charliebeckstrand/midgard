@@ -2745,4 +2745,39 @@ describe('PdfViewer zoom menu', () => {
 
 		expect(toggle()).toBeUnchecked()
 	})
+	it('is a menu of its button for the keyboard: a name, the first row, and the focus back', async () => {
+		const user = setupUser()
+
+		renderUI(<PdfViewer pages={pages} zoomControls="menu" />)
+
+		const trigger = screen.getByRole('button', { name: 'Zoom' })
+
+		act(() => trigger.focus())
+
+		await user.keyboard('{Enter}')
+
+		expect(await screen.findByRole('menu', { name: 'Zoom' })).toBeInTheDocument()
+
+		await waitFor(() => expect(item('Zoom in')).toHaveFocus())
+
+		await user.keyboard('{Escape}')
+
+		await waitFor(() => expect(trigger).toHaveFocus())
+
+		expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+	})
+
+	it('closes when the document leaves', async () => {
+		const user = setupUser()
+
+		const { rerender } = renderUI(<PdfViewer pages={pages} zoomControls="menu" />)
+
+		await user.click(screen.getByRole('button', { name: 'Zoom' }))
+
+		expect(screen.getByRole('menu')).toBeInTheDocument()
+
+		rerender(<PdfViewer src="/next.pdf" zoomControls="menu" />)
+
+		await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+	})
 })

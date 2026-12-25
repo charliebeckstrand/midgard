@@ -1,7 +1,7 @@
 'use client'
 
 import { Maximize, Maximize2, ZoomIn, ZoomOut } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Glyph } from '../../primitives/glyph/glyph'
 import { useIntl } from '../../primitives/intl/context'
 import { Icon } from '../icon'
@@ -62,13 +62,22 @@ export function PdfViewerZoomControls({
 
 	const percent = (level: number) => intl.formatNumber(level, { style: 'percent' })
 
+	const [open, setOpen] = useState(false)
+
 	const atMin = zoom.value <= minZoom
 	const atMax = zoom.value >= maxZoom
 	const atReset = zoom.value === 1 && zoom.fit === zoom.defaultFit
 
 	if (layout === 'menu') {
 		return (
-			<Menu>
+			<Menu
+				placement="bottom"
+				// A sheet would cover the page that the reader zooms.
+				sheet={false}
+				// A document that leaves disables the button, so its menu closes too.
+				open={open && !disabled}
+				onOpenChange={(next) => setOpen(next && !disabled)}
+			>
 				<MenuTrigger>
 					<IconButton
 						variant="plain"
