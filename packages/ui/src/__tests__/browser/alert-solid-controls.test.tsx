@@ -66,12 +66,13 @@ function renderAlert(color: (typeof colors)[number]) {
 
 	const close = screen.getByRole('button', { name: 'Close' })
 
-	const fill = getComputedStyle(
+	const { backgroundColor: fill, color: text } = getComputedStyle(
 		present(close.closest('[data-slot="alert"]'), 'the alert'),
-	).backgroundColor
+	)
 
 	return {
 		fill,
+		text,
 		close,
 		undo: screen.getByRole('button', { name: 'Undo' }),
 		retry: screen.getByRole('button', { name: 'Retry' }),
@@ -91,12 +92,12 @@ afterEach(() => {
  */
 describe.each(['light', 'dark'])('the buttons of a solid alert on %s (real browser)', (mode) => {
 	describe.each([undefined, ...FOCUS_ROOT_CLASSES])('with the Focus class %s', (focus) => {
-		it.each(colors)('shows the focus ring at 3:1 on %s', async (color) => {
+		it.each(colors)('shows the focus ring in the text color, at 3:1, on %s', async (color) => {
 			document.documentElement.classList.toggle('dark', mode === 'dark')
 
 			if (focus) document.documentElement.classList.add(focus)
 
-			const { fill, close, undo, retry } = renderAlert(color)
+			const { fill, text, close, undo, retry } = renderAlert(color)
 
 			const ring = {
 				undo: () => ringColor(undo),
@@ -111,9 +112,11 @@ describe.each(['light', 'dark'])('the buttons of a solid alert on %s (real brows
 
 				expect(button.matches(':focus-visible')).toBe(true)
 
-				expect(
-					contrastRatio(painted(ring[name as keyof typeof ring]()), painted(fill)),
-				).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+				const stroke = painted(ring[name as keyof typeof ring]())
+
+				expect(stroke).toEqual(painted(text))
+
+				expect(contrastRatio(stroke, painted(fill))).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
 			}
 		})
 	})
