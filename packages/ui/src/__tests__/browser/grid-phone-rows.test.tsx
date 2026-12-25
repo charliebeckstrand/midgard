@@ -29,11 +29,14 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 			id: 'count',
 			title: 'Count',
 			value: (row) => row.count,
-			cell: (row) => `${row.count} visits`,
+			cell: (row) => <span className="inline-flex h-8 items-center">{row.count} visits</span>,
 			className: 'text-[rgb(255,0,0)]',
 		},
 		{ id: 'last', title: 'Last', cell: () => 'Last' },
-		{ id: 'do', actions: () => <button type="button">Do</button> },
+		{
+			id: 'do',
+			actions: () => <button type="button" className="inline-flex size-8" aria-label="Do" />,
+		},
 	]
 
 	function renderPhone(props: Partial<GridProps<Row>> = {}) {
@@ -89,13 +92,45 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 
 		expect(button.left).toBeGreaterThanOrEqual(title.right)
 
+		// The button is on the center of the title line. The values, one of them higher
+		// than the text beside it, are on one center too.
+		expect(middle(present(row.querySelector('button'), 'the button'))).toBeCloseTo(
+			middle(cell('name')),
+			1,
+		)
+
+		const content = (id: string) =>
+			middle(present(cell(id).querySelector('[data-grid-content]'), 'the content'))
+
+		expect(content('id')).toBeCloseTo(content('count'), 1)
+
 		expect(id?.left).toBe(title.left)
 
 		expect(id?.top).toBeGreaterThan(title.top)
 
-		expect(count?.top).toBe(id?.top)
-
 		expect(count?.left).toBeGreaterThanOrEqual(id?.right ?? Number.POSITIVE_INFINITY)
+	})
+
+	const middle = (element: Element) => {
+		const { top, height } = element.getBoundingClientRect()
+
+		return top + height / 2
+	}
+
+	it('centers the checkbox on the title line', () => {
+		const { row, cell } = renderPhone({
+			columns: [{ id: 'pick', selectable: true }, ...columns],
+		})
+
+		expect(middle(getSlot(row, 'checkbox'))).toBeCloseTo(middle(cell('name')), 0)
+	})
+
+	it('shows the rule of the row alone in an outline grid', () => {
+		const { row, cell } = renderPhone({ outline: true })
+
+		expect(getComputedStyle(cell('name')).borderBottomWidth).toBe('0px')
+
+		expect(getComputedStyle(row).borderBottomWidth).toBe('1px')
 	})
 
 	it('moves the cursor over the cells on screen only', async () => {

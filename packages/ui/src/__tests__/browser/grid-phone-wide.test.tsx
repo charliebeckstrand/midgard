@@ -71,10 +71,10 @@ describe('Grid phoneColumns on a wide screen (real browser)', () => {
 	}
 
 	/**
-	 * The flex and margin properties, which a table part does not read, and the
+	 * The flex, alignment, and margin properties, which a table part does not read, and the
 	 * border color of a row, whose border has no width.
 	 */
-	const INERT = /^(?:border-.*color$|order|flex-|align-self|margin-|clip-path|contain$)/
+	const INERT = /^(?:border-.*color$|order|flex-|align-self|align-items|margin-|clip-path|contain$)/
 
 	it.each([false, true])('has the style of a grid with none, outline %s', (outline) => {
 		const plain = styles({}, outline)

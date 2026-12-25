@@ -253,6 +253,8 @@ describe('Grid phoneColumns: the table', () => {
 
 		expect(phoneTable(container)).toBeNull()
 
+		expect(container.querySelector('table')).not.toHaveClass('block')
+
 		expect(bySlot(container, 'grid-phone-menu')).toBeNull()
 	})
 })

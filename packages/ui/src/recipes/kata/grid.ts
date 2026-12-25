@@ -414,10 +414,17 @@ export const k = {
 				'[:where(&)]:text-sm',
 				'sm:[:where(&)]:[font-size:inherit] sm:[:where(&)]:[line-height:inherit]',
 			],
-			start: 'order-0',
-			// A control is higher than the title. The negative margin lets it reach
-			// into the line of the values, so it does not add space above them.
-			end: 'order-1 -mb-(--grid-row-padding)',
+			// A checkbox is lower than the title, so the cell centers it on that line.
+			start: 'order-0 flex items-center sm:table-cell',
+			// The control is on the center of the title line. It is higher than the
+			// title, so the negative margins let its padding reach out of the line, and
+			// it does not add space above the values.
+			// The box of the actions is a flex box, because an icon button sits on the
+			// baseline of a line, which is not its center.
+			end: [
+				'order-1 self-center -my-(--grid-row-padding)',
+				'[&>[data-grid-fit]]:flex sm:[&>[data-grid-fit]]:block [&>[data-grid-fit]]:items-center',
+			],
 			hidden: '[:where(&)]:hidden sm:[:where(&)]:table-cell',
 			// A cell of a loading row has no content to give it a width, so the values
 			// share their line.
