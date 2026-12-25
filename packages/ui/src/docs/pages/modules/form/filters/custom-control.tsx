@@ -1,14 +1,7 @@
 import { useState } from 'react'
-import { Label } from 'ui/fieldset'
+import { Field, Label } from 'ui/fieldset'
 import { Input } from 'ui/input'
-import {
-	FormFilters,
-	FormFiltersBar,
-	FormFiltersClear,
-	FormFiltersField,
-	FormFiltersRow,
-	FormFiltersSuffix,
-} from 'ui/modules/form'
+import { FormFilters, FormFiltersBar, FormFiltersClear, FormFiltersRow } from 'ui/modules/form'
 import { Radio, RadioField, RadioGroup } from 'ui/radio'
 import { Flex } from 'ui/structure/flex'
 import { FilterValue } from './parts.tsx'
@@ -20,9 +13,8 @@ type Value = {
 
 const ratings = [3, 4, 5]
 
-// The field gives `name` to its control, so a wrapper passes it on to the
-// control that binds it.
-function MinRating({ name }: { name?: string }) {
+// A control of your own takes `name` and gives it to the control that binds it.
+function MinRating({ name }: { name: string }) {
 	return (
 		<RadioGroup<number> name={name}>
 			<Flex gap="md" align="center" className="min-h-9">
@@ -51,20 +43,18 @@ export default function CustomControl() {
 		>
 			<FormFiltersBar>
 				<FormFiltersRow>
-					<FormFiltersField name="search">
+					<Field>
 						<Label>Search</Label>
-						<Input placeholder="Search" />
-					</FormFiltersField>
-					<FormFiltersField name="minRating">
+						<Input name="search" placeholder="Search" />
+					</Field>
+					<Field>
 						<Label>Minimum rating</Label>
-						<MinRating />
-					</FormFiltersField>
+						<MinRating name="minRating" />
+					</Field>
 				</FormFiltersRow>
 				<FormFiltersClear>Clear</FormFiltersClear>
 			</FormFiltersBar>
-			<FormFiltersSuffix>
-				<FilterValue expanded={expanded} onExpandedChange={setExpanded} />
-			</FormFiltersSuffix>
+			<FilterValue expanded={expanded} onExpandedChange={setExpanded} />
 		</FormFilters>
 	)
 }

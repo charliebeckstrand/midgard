@@ -42,9 +42,15 @@ export type FormFiltersRowProps = Omit<
 
 /**
  * The field row of a {@link FormFilters} bar: the region that scrolls under a
- * `rail` layout, holding the {@link FormFiltersField}s.
+ * `rail` layout, holding the fields.
  *
  * @remarks
+ * The row sizes each `Field` in it. In a `stack`, a field fills the width that
+ * the row has for it. In a `rail`, a field keeps its own width and does not
+ * shrink. A class of the field wins over both. Put a control in a `Field` also
+ * when it has no `Label`: some controls, such as a `Listbox`, render no box that
+ * the row can size.
+ *
  * A `rail`'s scroll rides the fields alone, so anything outside this row (a
  * {@link FormFiltersClear}, say) stays put while they travel under it. An action
  * that scrolls out of reach of what it acts on is one the reader has to go
