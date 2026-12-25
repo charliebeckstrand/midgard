@@ -57,11 +57,15 @@ function within(element: HTMLElement | null, x: number, y: number) {
 	return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom
 }
 
-/** Whether the reader has text selected in `element`. */
-function holdsSelection(element: HTMLElement | null): boolean {
+/** The two ends of the text that the reader has selected in `element`, or `null` with none. */
+function readSelection(element: HTMLElement) {
 	const selection = document.getSelection()
 
-	return !!selection && !selection.isCollapsed && !!element?.contains(selection.anchorNode)
+	if (!selection || selection.isCollapsed || !element.contains(selection.anchorNode)) return null
+
+	const { anchorNode, anchorOffset, focusNode, focusOffset } = selection
+
+	return [anchorNode, anchorOffset, focusNode, focusOffset]
 }
 
 /**
@@ -265,9 +269,8 @@ function PdfViewerHighlightLayer() {
 
 		const hit = regionAt(event)
 
-		// The layer's own background is not a region, and neither is a name, which is a child of
-		// the layer in the tree. A pointer that crosses either one clears the preview, so the last
-		// name does not stay under a pointer that left its region.
+		// The layer's own background is not a region: crossing it clears the preview rather than
+		// leaving the last one named under a pointer that has left it.
 		if (!hit) {
 			setPreviewing(false)
 
@@ -413,12 +416,16 @@ function PdfViewerHighlightLayer() {
 
 		if (!interactive || !anyActive || !highlightsVisible || !viewport) return
 
-		let press: globalThis.MouseEvent | null = null
+		let pressed: EventTarget | null = null
 
 		let released: EventTarget | null = null
 
+		let selectedBefore: ReturnType<typeof readSelection> = null
+
 		function handleDown(event: globalThis.MouseEvent) {
-			press = event
+			pressed = event.target
+
+			if (viewport) selectedBefore = readSelection(viewport)
 		}
 
 		function handleRelease(event: globalThis.MouseEvent) {
@@ -430,14 +437,15 @@ function PdfViewerHighlightLayer() {
 		 * region click refuses it, and not a press that moved between elements.
 		 *
 		 * The drag that selects text can end on the run where it started, and it then sends a
-		 * click too. The distance tells that drag from a click on text that is already selected.
+		 * click too. It leaves a selection that was not there at the press, and a click on text that
+		 * is already selected does not.
 		 */
 		function isPagePress(event: globalThis.MouseEvent) {
-			if (event.ctrlKey || event.target !== press?.target || event.target !== released) return false
+			if (event.ctrlKey || event.target !== pressed || event.target !== released) return false
 
-			const moved = event.clientX !== press.clientX || event.clientY !== press.clientY
+			const selected = viewport && readSelection(viewport)
 
-			return !(moved && holdsSelection(viewport))
+			return !selected || selected.every((end, index) => end === selectedBefore?.[index])
 		}
 
 		function handleViewportClick(event: globalThis.MouseEvent) {

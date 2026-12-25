@@ -2197,13 +2197,13 @@ describe('PdfViewer highlights', () => {
 		expect(screen.getByLabelText('Total charges')).not.toHaveAttribute('aria-current')
 	})
 
-	// The end of a drag that selects text on the page can send a click. Text that is selected
-	// elsewhere, as in an app that refuses the default of the press, has no part in it.
+	// The end of a drag that selects text on the page can send a click. A click on text that was
+	// selected before the press is not such a drag, and text outside the viewer has no part in it.
 	it.each([
-		{ press: 'a drag', place: 'on the page', outside: false, distance: 20, clears: false },
-		{ press: 'a click', place: 'on the page', outside: false, distance: 0, clears: true },
-		{ press: 'a drag', place: 'outside the viewer', outside: true, distance: 20, clears: true },
-	])('clears the region on $press with text selected $place: $clears', (press) => {
+		{ place: 'on the page during the press', during: true, outside: false, clears: false },
+		{ place: 'on the page before the press', during: false, outside: false, clears: true },
+		{ place: 'outside the viewer during the press', during: true, outside: true, clears: true },
+	])('clears the region on a click with text selected $place: $clears', (press) => {
 		const { container } = renderHighlights()
 
 		mouseClick(screen.getByLabelText('Total charges'))
@@ -2216,13 +2216,18 @@ describe('PdfViewer highlights', () => {
 
 		onTestFinished(() => document.getSelection()?.removeAllRanges())
 
-		document.getSelection()?.selectAllChildren(press.outside ? elsewhere : viewport)
+		const select = () =>
+			document.getSelection()?.selectAllChildren(press.outside ? elsewhere : viewport)
 
-		fireEvent.mouseDown(viewport, { clientX: 0 })
+		if (!press.during) select()
 
-		fireEvent.mouseUp(viewport, { clientX: press.distance })
+		fireEvent.mouseDown(viewport)
 
-		fireEvent.click(viewport, { detail: 1, clientX: press.distance })
+		if (press.during) select()
+
+		fireEvent.mouseUp(viewport)
+
+		fireEvent.click(viewport, { detail: 1 })
 
 		expect(screen.getByLabelText('Total charges').hasAttribute('aria-current')).toBe(!press.clears)
 	})

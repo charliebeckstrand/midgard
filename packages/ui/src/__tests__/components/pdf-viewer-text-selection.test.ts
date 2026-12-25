@@ -115,16 +115,17 @@ describe('steadySelection', () => {
 		expect(order()).toBe('one two three')
 	})
 
-	it('has no backstop after a secondary press, whose release a context menu can take', () => {
+	it.each([
+		{ press: 'a right press', init: { button: 2 } },
+		{ press: 'a Ctrl press', init: { button: 0, ctrlKey: true } },
+	])('has no backstop after $press, whose release a context menu can take', ({ init }) => {
 		const { one, two, order, select } = setup()
 
-		fireEvent.pointerDown(one, { ...PRIMARY, button: 2 })
+		fireEvent.pointerDown(one, { ...PRIMARY, ...init })
 
-		select(one, 0, one, 3)
+		select(one, 1, one, 1)
 
 		expect(order()).toBe('one two three')
-
-		fireEvent.pointerDown(one, { ...PRIMARY, button: 0, ctrlKey: true })
 
 		select(one, 0, two, 3)
 
