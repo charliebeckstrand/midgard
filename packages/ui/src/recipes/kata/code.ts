@@ -92,8 +92,9 @@ export const k = defineKata({
 							'border-s-2 border-blue-500 bg-blue-500/20',
 							'group-has-[[data-canvas=light]]/code-block:border-blue-600',
 							'group-has-[[data-canvas=light]]/code-block:bg-blue-500/10',
-							// Forced colors remove the wash, and the bar stays.
-							'forced-colors:border-[Highlight]',
+							// Forced colors remove the wash, and the bar stays. The `!` wins over the
+							// `:has()` of a light canvas.
+							'forced-colors:border-[Highlight]!',
 						],
 					},
 				},

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { CodeBlock } from '../../../components/code'
+import { CodeBlock, primeCodeBlock } from '../../../components/code'
 import { getSlot, renderUI } from '../../helpers'
 import { eachAuthorScheme, showsOnCanvas, systemColor } from '../helpers/forced-colors'
 
@@ -9,8 +9,17 @@ import { eachAuthorScheme, showsOnCanvas, systemColor } from '../helpers/forced-
  * is in `geometry/code-block-lines.test.tsx`.
  */
 eachAuthorScheme(() => {
-	it('keeps the bar of a marked line in the highlight color', () => {
-		const { container } = renderUI(<CodeBlock code="const marked = 1" markedLines={[1]} />)
+	it.each([
+		['github-dark-default', '#0d1117', 'dark'],
+		['github-light-default', '#ffffff', 'light'],
+	] as const)('keeps the bar of a marked line in the highlight color (%s)', (theme, bg, type) => {
+		const code = 'const marked = 1'
+
+		primeCodeBlock({ code, theme, bg, type, html: `<pre class="shiki"><code>${code}</code></pre>` })
+
+		const { container } = renderUI(<CodeBlock code={code} theme={theme} markedLines={[1]} />)
+
+		expect(container.querySelector('[data-canvas]')).toHaveAttribute('data-canvas', type)
 
 		const style = getComputedStyle(getSlot(container, 'code-block-mark'))
 
