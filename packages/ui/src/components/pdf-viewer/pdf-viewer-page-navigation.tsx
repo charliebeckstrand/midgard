@@ -3,6 +3,7 @@
 import type { Ref } from 'react'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/pdf-viewer'
+import { Control } from '../control'
 import { Listbox, ListboxLabel, ListboxOption } from '../listbox'
 import { Placeholder } from '../placeholder'
 import { ToolbarGroup } from '../toolbar'
@@ -50,27 +51,30 @@ export function PdfViewerPageNavigation({
 			aria-label={intl.formatMessage(pdfViewerMessages.pageNavigation)}
 			className={k({ opening }).toolbar.navigation}
 		>
-			<Listbox<number>
-				ref={ref}
-				aria-label={intl.formatMessage(pdfViewerMessages.currentPage)}
-				value={page}
-				onValueChange={(next) => {
-					if (next !== null) goToPage(next)
-				}}
-				displayValue={(pageNumber) => intl.formatNumber(pageNumber)}
-				disabled={opening}
-				className="tabular-nums"
-			>
-				{pages.map((entry, index) => {
-					const pageNumber = index + 1
+			{/* A bare control: the number reads as text, and the glyph after it says that it opens. */}
+			<Control variant="bare">
+				<Listbox<number>
+					ref={ref}
+					aria-label={intl.formatMessage(pdfViewerMessages.currentPage)}
+					value={page}
+					onValueChange={(next) => {
+						if (next !== null) goToPage(next)
+					}}
+					displayValue={(pageNumber) => intl.formatNumber(pageNumber)}
+					disabled={opening}
+					className={k().toolbar.picker}
+				>
+					{pages.map((entry, index) => {
+						const pageNumber = index + 1
 
-					return (
-						<ListboxOption key={entry.id ?? index} value={pageNumber}>
-							<ListboxLabel>{pageLabel(intl, entry, pageNumber)}</ListboxLabel>
-						</ListboxOption>
-					)
-				})}
-			</Listbox>
+						return (
+							<ListboxOption key={entry.id ?? index} value={pageNumber}>
+								<ListboxLabel>{pageLabel(intl, entry, pageNumber)}</ListboxLabel>
+							</ListboxOption>
+						)
+					})}
+				</Listbox>
+			</Control>
 			{/* A screen reader reads "of 12", not "slash 12". The visible count is hidden from it,
 			    because the sentence below says the count in the language of the reader. */}
 			<span aria-hidden="true" className="mx-1 select-none">

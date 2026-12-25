@@ -22,6 +22,7 @@ import {
 import { PdfViewerZoomControls } from '../../components/pdf-viewer/pdf-viewer-zoom-controls'
 import type { PdfViewerFit, PdfViewerSlot } from '../../components/pdf-viewer/types'
 import { Toolbar } from '../../components/toolbar'
+import { NO_HOVER_QUERY, PHONE_QUERY } from '../../utilities/media-query'
 import { BREAKPOINT_WIDTHS } from '../../utilities/responsive'
 import {
 	act,
@@ -1458,6 +1459,7 @@ describe('PdfViewerZoomControls', () => {
 					zoom={{ value: zoomValue, levels: zoomLevels, setValue, fit, defaultFit: 'page', fitTo }}
 					disabled={false}
 					fitToWidth
+					layout="buttons"
 					failed={failed}
 				/>
 			</Toolbar>,
@@ -2672,5 +2674,158 @@ describe('PdfViewer fit', () => {
 		const { container } = renderUI(<PdfViewer pages={sizedPages} />)
 
 		expect(bySlot(container, 'pdf-viewer')).not.toHaveClass('h-full')
+	})
+})
+
+describe('PdfViewer zoom menu', () => {
+	async function openZoomMenu(props: Partial<PdfViewerProps> = {}) {
+		const user = setupUser()
+
+		renderUI(<PdfViewer pages={pages} zoomLevels={[0.5, 1, 2]} zoomControls="menu" {...props} />)
+
+		await user.click(screen.getByRole('button', { name: 'Zoom' }))
+
+		return user
+	}
+
+	const item = (name: string) => screen.getByRole('menuitem', { name })
+
+	it('puts the zoom controls in the menu of one button', async () => {
+		await openZoomMenu()
+
+		expect(screen.getAllByRole('menuitem').map((row) => row.textContent)).toEqual([
+			'Zoom in',
+			'Zoom out',
+			'Reset zoom',
+		])
+
+		for (const name of ['Zoom in', 'Zoom out', 'Reset zoom']) {
+			expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+		}
+
+		// The page is at its reset zoom, so a reset changes nothing.
+		expect(item('Reset zoom')).toHaveAttribute('aria-disabled', 'true')
+	})
+
+	it('stays open for the steps, stops at each end, and closes on a reset', async () => {
+		const user = await openZoomMenu()
+
+		await user.click(item('Zoom in'))
+
+		expect(item('Zoom in')).toHaveAttribute('aria-disabled', 'true')
+
+		await user.click(item('Zoom out'))
+
+		await user.click(item('Zoom out'))
+
+		expect(item('Zoom out')).toHaveAttribute('aria-disabled', 'true')
+
+		expect(item('Zoom in')).not.toHaveAttribute('aria-disabled', 'true')
+
+		await user.click(item('Reset zoom'))
+
+		await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument())
+
+		await user.click(screen.getByRole('button', { name: 'Zoom' }))
+
+		expect(item('Reset zoom')).toHaveAttribute('aria-disabled', 'true')
+	})
+
+	it('holds the fit-to-width toggle where the viewer offers it', async () => {
+		const user = await openZoomMenu({ fitToWidth: true })
+
+		const toggle = () => screen.getByRole('menuitemcheckbox', { name: 'Fit to width' })
+
+		expect(toggle()).toBeUnchecked()
+
+		await user.click(toggle())
+
+		expect(toggle()).toBeChecked()
+
+		await user.click(toggle())
+
+		expect(toggle()).toBeUnchecked()
+	})
+
+	it('is a menu of its button for the keyboard: a name, the first row, and the focus back', async () => {
+		const user = setupUser()
+
+		renderUI(<PdfViewer pages={pages} zoomControls="menu" />)
+
+		const trigger = screen.getByRole('button', { name: 'Zoom' })
+
+		act(() => trigger.focus())
+
+		await user.keyboard('{Enter}')
+
+		expect(await screen.findByRole('menu', { name: 'Zoom' })).toBeInTheDocument()
+
+		await waitFor(() => expect(item('Zoom in')).toHaveFocus())
+
+		await user.keyboard('{Escape}')
+
+		await waitFor(() => expect(trigger).toHaveFocus())
+
+		expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+	})
+
+	it('stays a dropdown on a phone, because a sheet covers the page', async () => {
+		stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
+
+		await openZoomMenu()
+
+		expect(screen.getByRole('menu')).toBeInTheDocument()
+
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+	})
+
+	it.each([
+		{ control: 'Zoom', role: 'menu' },
+		{ control: 'Search', role: 'dialog' },
+	])(
+		'closes $control when the document leaves, and keeps it closed for the next',
+		async ({ control, role }) => {
+			const user = setupUser()
+
+			const viewer = (next: Partial<PdfViewerProps>) => <PdfViewer zoomControls="menu" {...next} />
+
+			const data = [{ page: 1, text: 'Total', rect: { x: 0, y: 0, width: 1, height: 1 } }]
+
+			const { rerender } = renderUI(viewer({ pages, data }))
+
+			await user.click(screen.getByRole('button', { name: control }))
+
+			expect(await screen.findByRole(role)).toBeInTheDocument()
+
+			rerender(viewer({ src: '/next.pdf', data }))
+
+			await waitFor(() => expect(screen.queryByRole(role)).not.toBeInTheDocument())
+
+			rerender(viewer({ pages, data }))
+
+			expect(screen.getByRole('button', { name: control })).toBeEnabled()
+
+			await act(async () => {})
+
+			expect(screen.queryByRole(role)).not.toBeInTheDocument()
+		},
+	)
+
+	it('stays closed when the buttons take its place and it comes back', async () => {
+		const { rerender } = renderUI(<PdfViewer pages={pages} zoomControls="menu" />)
+
+		await setupUser().click(screen.getByRole('button', { name: 'Zoom' }))
+
+		expect(await screen.findByRole('menu')).toBeInTheDocument()
+
+		rerender(<PdfViewer pages={pages} zoomControls="buttons" />)
+
+		rerender(<PdfViewer pages={pages} zoomControls="menu" />)
+
+		expect(screen.getByRole('button', { name: 'Zoom' })).toBeEnabled()
+
+		await act(async () => {})
+
+		expect(screen.queryByRole('menu')).not.toBeInTheDocument()
 	})
 })

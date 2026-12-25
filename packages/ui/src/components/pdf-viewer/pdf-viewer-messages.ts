@@ -185,7 +185,8 @@ export const pdfViewerMessages: MessageSet<PdfViewerValues> = defineMessages<Pdf
 	zoom: {
 		id: 'ui.pdfViewer.zoom',
 		defaultMessage: 'Zoom',
-		description: 'The name of the group of zoom controls of a PDF.',
+		description:
+			'The name of the group of zoom controls of a PDF, and of the button that opens them as a menu.',
 	},
 	zoomOut: {
 		id: 'ui.pdfViewer.zoomOut',
