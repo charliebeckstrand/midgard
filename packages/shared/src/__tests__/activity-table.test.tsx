@@ -50,6 +50,7 @@ describe('ActivityTable', () => {
 	it.each([
 		['recovery_codes_created', 'Created new recovery codes'],
 		['email_changed', 'Changed the email'],
+		['email_restored', 'Undid a change of the email'],
 		['password_added', 'Set a password'],
 		['password_changed', 'Changed the password'],
 	])('names the action %s', (action, label) => {

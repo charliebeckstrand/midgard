@@ -123,7 +123,7 @@ export function useStartEmailChange() {
 	return useMutation({ mutationFn: startEmailChange, meta: { inlineError: true } })
 }
 
-/** Changes the email with the codes that the gateway sent. */
+/** Changes the email with the code that the gateway sent. */
 export function useConfirmEmailChange() {
 	return useMutation({ mutationFn: confirmEmailChange, meta: { inlineError: true } })
 }

@@ -318,19 +318,19 @@ describe('AccountClient', () => {
 		expect(sent).toEqual([])
 	})
 
-	it('changes the email with the codes from both inboxes', async () => {
+	const CODE = 'Code from your email'
+
+	it('changes the email with the code from the new inbox', async () => {
 		const sent = stubGateway({
-			'POST /auth/account/email': () => Response.json({ current_code_required: true }),
+			'POST /auth/account/email': () => new Response(null, { status: 204 }),
 			'POST /auth/account/email/confirm': () => Response.json({}),
 		})
 
 		await editDetails({ email: 'new@example.com' })
 
-		await screen.findByLabelText('Code sent to new@example.com')
+		await screen.findByText('Enter the 6-digit code we sent to new@example.com.')
 
-		type('Code sent to new@example.com', '123 456')
-
-		type('Code sent to a@example.com', '654321')
+		type(CODE, '123 456')
 
 		press('Change email')
 
@@ -338,10 +338,7 @@ describe('AccountClient', () => {
 
 		expect(sent).toEqual([
 			{ route: 'POST /auth/account/email', body: { email: 'new@example.com' } },
-			{
-				route: 'POST /auth/account/email/confirm',
-				body: { code: '123456', current_code: '654321' },
-			},
+			{ route: 'POST /auth/account/email/confirm', body: { code: '123456' } },
 		])
 
 		expect(refresh).toHaveBeenCalledOnce()
@@ -349,18 +346,16 @@ describe('AccountClient', () => {
 
 	it('shows a refused code, and goes back to the email that the user typed', async () => {
 		stubGateway({
-			'POST /auth/account/email': () => Response.json({ current_code_required: false }),
+			'POST /auth/account/email': () => new Response(null, { status: 204 }),
 			'POST /auth/account/email/confirm': () =>
 				Response.json({ message: 'That code is not correct.' }, { status: 400 }),
 		})
 
 		await editDetails({ email: 'new@example.com' })
 
-		await screen.findByLabelText('Code sent to new@example.com')
+		await screen.findByLabelText(CODE)
 
-		expect(screen.queryByLabelText('Code sent to a@example.com')).not.toBeInTheDocument()
-
-		type('Code sent to new@example.com', '000000')
+		type(CODE, '000000')
 
 		press('Change email')
 
@@ -371,33 +366,44 @@ describe('AccountClient', () => {
 		expect(screen.getByLabelText('Email')).toHaveValue('new@example.com')
 	})
 
-	it('opens the codes again when the gateway sent them in the last minute', async () => {
-		const answers = [
-			Response.json({ current_code_required: false }),
-			Response.json({ code: 'email_recently_sent', message: 'Too soon.' }, { status: 429 }),
-			Response.json({ code: 'email_recently_sent', message: 'Too soon.' }, { status: 429 }),
-		]
+	it.each(['email_recently_sent', 'too_many_emails'])(
+		'asks for the code again in a dialog that closed, when the gateway answers %s',
+		async (code) => {
+			const answers = [new Response(null, { status: 204 })]
 
-		stubGateway({ 'POST /auth/account/email': () => answers.shift() as Response })
+			stubGateway({
+				'POST /auth/account/email': () =>
+					answers.shift() ?? Response.json({ code, message: 'Not now.' }, { status: 429 }),
+			})
 
-		await editDetails({ email: 'new@example.com' })
+			await editDetails({ email: 'new@example.com' })
 
-		await screen.findByLabelText('Code sent to new@example.com')
+			await screen.findByLabelText(CODE)
 
-		press('Back')
+			fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 
-		press('Save')
+			await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-		await screen.findByLabelText('Code sent to new@example.com')
+			press('Edit')
 
-		press('Back')
+			await screen.findByRole('dialog')
 
-		type('Email', 'other@example.com')
+			type('Email', 'new@example.com')
 
-		press('Save')
+			press('Save')
 
-		expect(await screen.findByText('Too soon.')).toBeInTheDocument()
-	})
+			expect(await screen.findByLabelText(CODE)).toBeInTheDocument()
+
+			press('Back')
+
+			// No code went to this email, so the dialog shows why.
+			type('Email', 'other@example.com')
+
+			press('Save')
+
+			expect(await screen.findByText('Not now.')).toBeInTheDocument()
+		},
+	)
 
 	it.each([
 		[true, 'Change', { password: 'a-new-password', current_password: 'the-old-one' }],

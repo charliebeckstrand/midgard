@@ -894,7 +894,7 @@ export interface paths {
 		put?: never
 		/**
 		 * Set a new password
-		 * @description Uses the token of a reset link to set a new password, marks the email verified, and ends every session of the user. With `remove_sign_ins`, also removes every other way to sign in.
+		 * @description Uses the token of a reset link to set a new password, marks the email verified, and ends every session of the user. With `remove_sign_ins`, also removes every other way to sign in. The token that undoes an email change also gives the old email back, and always removes the other ways to sign in.
 		 */
 		post: {
 			parameters: {
@@ -1213,7 +1213,7 @@ export interface paths {
 		put?: never
 		/**
 		 * Start changing your email
-		 * @description Sends a six-digit code to the new email. The email stays as it is until `POST /email/confirm` gets the code. Needs the second step, when the user has a second factor, and a sign-in from the last ten minutes. When the current email is verified and the session has not passed a second step, the current email gets a code too. The answer is the same when another account has the email.
+		 * @description Sends a six-digit code to the new email. The email stays as it is until `POST /email/confirm` gets the code. Needs the second step, when the user has a second factor, and a sign-in or a confirmation from the last ten minutes. The answer is the same when another account has the email.
 		 */
 		post: {
 			parameters: {
@@ -1229,13 +1229,11 @@ export interface paths {
 			}
 			responses: {
 				/** @description Code sent */
-				200: {
+				204: {
 					headers: {
 						[name: string]: unknown
 					}
-					content: {
-						'application/json': components['schemas']['EmailChange']
-					}
+					content?: never
 				}
 				/** @description Not authenticated */
 				401: {
@@ -1292,7 +1290,7 @@ export interface paths {
 		put?: never
 		/**
 		 * Change your email
-		 * @description Finishes the change that this session started, within ten minutes. The new email counts as verified, every other session ends, and the old email gets a notice when it was verified. The fifth wrong try ends the change.
+		 * @description Finishes the change that this session started, within ten minutes. The new email counts as verified, and every other session ends. A verified old email first gets a link that undoes the change for seven days, and `/auth/reset-password/confirm` takes its token. The fifth wrong try ends the change.
 		 */
 		post: {
 			parameters: {
@@ -1316,7 +1314,7 @@ export interface paths {
 						'application/json': components['schemas']['User']
 					}
 				}
-				/** @description A code is not correct, or it has expired */
+				/** @description The code is not correct, or it has expired */
 				400: {
 					headers: {
 						[name: string]: unknown
@@ -1327,6 +1325,15 @@ export interface paths {
 				}
 				/** @description Not authenticated */
 				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Too many emails were sent today to send the old email its link */
+				429: {
 					headers: {
 						[name: string]: unknown
 					}
@@ -2735,6 +2742,7 @@ export interface components {
 			| 'signed_out_elsewhere'
 			| 'email_verified'
 			| 'email_changed'
+			| 'email_restored'
 			| 'password_reset'
 			| 'password_added'
 			| 'password_changed'
@@ -2869,10 +2877,6 @@ export interface components {
 			/** @description The new name, or null for none */
 			name: string | null
 		}
-		EmailChange: {
-			/** @description Whether the current email also got a code, which the confirmation needs */
-			current_code_required: boolean
-		}
 		EmailChangeRequest: {
 			/**
 			 * Format: email
@@ -2883,8 +2887,6 @@ export interface components {
 		EmailChangeConfirm: {
 			/** @description The code sent to the new email */
 			code: string
-			/** @description The code sent to the current email, when `current_code_required` */
-			current_code?: string
 		}
 		PasskeyList: {
 			data: components['schemas']['Passkey'][]

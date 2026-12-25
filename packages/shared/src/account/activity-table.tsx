@@ -29,6 +29,7 @@ const actionLabels: Record<string, string> = {
 	signed_out_elsewhere: 'Signed out on the other devices',
 	email_verified: 'Verified the email',
 	email_changed: 'Changed the email',
+	email_restored: 'Undid a change of the email',
 	password_added: 'Set a password',
 	password_changed: 'Changed the password',
 	password_reset: 'Reset the password',

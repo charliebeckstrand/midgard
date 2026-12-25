@@ -13,7 +13,12 @@ vi.mock('../auth/return-path', () => ({ expireSession: vi.fn() }))
 const ok = () => new Response(null, { status: 204 })
 
 /** Renders the form against a gateway that gives `answer` to a proof. */
-function renderForm({ password = true, passkey = true, answer = ok } = {}) {
+function renderForm({
+	password = true,
+	passkey = true,
+	answer = ok,
+	options = () => Response.json({}),
+} = {}) {
 	const onVerified = vi.fn()
 
 	const sent: Array<[path: string, body: unknown]> = []
@@ -25,7 +30,7 @@ function renderForm({ password = true, passkey = true, answer = ok } = {}) {
 
 			sent.push([path, await request.json().catch(() => undefined)])
 
-			return path === '/auth/session/verify/options' ? Response.json({}) : answer()
+			return path === '/auth/session/verify/options' ? options() : answer()
 		}),
 	)
 
@@ -74,6 +79,29 @@ describe('ConfirmSignIn', () => {
 		await waitFor(() => expect(onVerified).toHaveBeenCalled())
 
 		expect(sent.at(-1)).toEqual(['/auth/session/confirm', { passkey: { id: 'key' } }])
+	})
+
+	it.each([
+		[
+			'the user cancels the passkey',
+			() => Response.json({}),
+			'The passkey check did not complete. Try again.',
+		],
+		[
+			'the gateway refuses the check',
+			() => Response.json({ message: 'You have no passkeys' }, { status: 409 }),
+			'You have no passkeys',
+		],
+	])('says so when %s', async (_, options, message) => {
+		vi.mocked(startAuthentication).mockRejectedValue(new DOMException('no', 'NotAllowedError'))
+
+		const { onVerified } = renderForm({ options })
+
+		fireEvent.click(screen.getByRole('button', { name: 'Use a passkey' }))
+
+		expect(await screen.findByText(message)).toBeInTheDocument()
+
+		expect(onVerified).not.toHaveBeenCalled()
 	})
 
 	it('shows why the gateway refused the password', async () => {

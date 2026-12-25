@@ -12,10 +12,10 @@ import { ErrorAlert } from './error-alert'
  *
  * @internal
  * @remarks
- * Three forms keep this hook. The email check has no form. The second step and the
- * confirmation of a sign-in each keep one alert for a passkey check and a form,
- * and the alert is outside the form. When the user changes the type of code, the code form resets, and
- * the reset clears the error state of the form.
+ * It serves a view with no form, such as the email check, and a view with one
+ * alert for a passkey check and a form, such as the second step. There, the alert
+ * is outside the form. When the user changes the type of code, the code form
+ * resets, and the reset clears the error state of the form.
  *
  * @returns The alert to render, or `null` without an error, and the setter.
  * An empty message clears the error. When the user dismisses the alert, the

@@ -59,15 +59,15 @@ export async function updateName(name: string | null): Promise<void> {
 
 /**
  * Starts the change of the email of the signed-in user. The gateway sends a code
- * to the new email. The answer says whether the current email got a code too.
+ * to the new email.
  */
-export async function startEmailChange(email: string): Promise<Schema<'EmailChange'>> {
-	return unwrap(bifrost.POST('/auth/account/email', { body: { email } }))
+export async function startEmailChange(email: string): Promise<void> {
+	await unwrap(bifrost.POST('/auth/account/email', { body: { email } }))
 }
 
-/** Changes the email with the codes of {@link startEmailChange}. */
-export async function confirmEmailChange(codes: Schema<'EmailChangeConfirm'>): Promise<void> {
-	await unwrap(bifrost.POST('/auth/account/email/confirm', { body: codes }))
+/** Changes the email with the code of {@link startEmailChange}. */
+export async function confirmEmailChange(code: string): Promise<void> {
+	await unwrap(bifrost.POST('/auth/account/email/confirm', { body: { code } }))
 }
 
 /** Changes the password of the signed-in user, or sets the first one. */
