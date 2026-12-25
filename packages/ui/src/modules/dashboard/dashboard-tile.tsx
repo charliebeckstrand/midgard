@@ -2,7 +2,7 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
-import { useCallback, useId, useMemo } from 'react'
+import { useCallback, useId, useMemo, useState } from 'react'
 import { Placeholder } from '../../components/placeholder'
 import { cn } from '../../core/cn'
 import type { Mount } from '../../primitives/mount'
@@ -13,6 +13,7 @@ import { DashboardTileCard } from './dashboard-tile-card'
 import { DashboardTileEdges } from './dashboard-tile-edges'
 import type { DashboardTileSize } from './engine/dashboard-layout'
 import { gridArea, shelfPaint, usableRatio } from './engine/dashboard-layout'
+import type { DashboardResizeEdge } from './engine/dashboard-resize'
 import type { DashboardState, DashboardView } from './engine/dashboard-store'
 import { useDashboardFlip } from './use-dashboard-flip'
 import { useDashboardStore } from './use-dashboard-store'
@@ -140,10 +141,11 @@ export type DashboardTileProps = {
 	widgetActions?: ReactNode
 	/**
 	 * Fixes the `width / height` ratio of the cell of the tile, for example `16 / 9`
-	 * for a chart. The header row comes out of the cell, so the content box is
+	 * for a chart. The ratio gives the lowest height, and the tile stretches to the
+	 * height of its row. The header row comes out of the cell, so the content box is
 	 * wider than the ratio. A chart in it keeps its own ratio and caps at the box.
 	 * In the re-pack, the tile stretches to a taller tile of its shelf.
-	 * The saved layout then stores no height, because the height follows the width.
+	 * The saved layout stores a height only for a tile that its row stretches.
 	 * Omit it for a free-form tile, which resizes on both axes. A value that is not
 	 * a finite number above 0, such as the 0/0 of an image before it loads, counts
 	 * as no ratio.
@@ -329,8 +331,8 @@ export type DashboardTileProps = {
  * stays closed when the carried tile stops at an edge and the pointer goes on.
  *
  * The tile renders again only when its own cell or its own flags change. A move
- * glides, and each change of size snaps. Each tile has its own error boundary and
- * its own Suspense boundary, so a widget that fails or waits affects only its tile.
+ * and a change of size glide. Each tile has its own error boundary and its own
+ * Suspense boundary, so a widget that fails or waits affects only its tile.
  * The description and the actions each have a pair of their own.
  *
  * @remarks
@@ -408,8 +410,18 @@ export function DashboardTile(props: DashboardTileProps) {
 
 	const setRef = useComposedRefs(setNodeRef, ref)
 
-	// A step of a keyboard lift snaps, so the scroll that follows it reads the new cell.
-	useDashboardFlip(node, { cell, carried: drag.carried, snap: projected || drag.lifted, stacked })
+	const [focusedEdge, setFocusedEdge] = useState<DashboardResizeEdge | null>(null)
+
+	// A step of a keyboard lift or of a focused splitter snaps, so the scroll that
+	// follows it reads the new cell.
+	const stepping = drag.lifted || (focusedEdge !== null && !resizing)
+
+	useDashboardFlip(node, {
+		cell,
+		carried: drag.carried,
+		snap: projected || stepping,
+		stacked,
+	})
 
 	const { reportError } = useDashboardActions()
 
@@ -483,6 +495,8 @@ export function DashboardTile(props: DashboardTileProps) {
 					label={label}
 					freeHeight={usableRatio(ratio) === undefined}
 					resizing={resizing}
+					focusedEdge={focusedEdge}
+					onFocusEdge={setFocusedEdge}
 				/>
 			)}
 		</div>

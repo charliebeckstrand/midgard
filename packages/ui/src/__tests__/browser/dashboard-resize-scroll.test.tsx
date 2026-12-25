@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { DashboardLayoutItem } from '../../modules/dashboard'
 import { Dashboard, DashboardTile } from '../../modules/dashboard'
-import { fireEvent, frames, getSlot, present, renderUI, screen } from '../helpers'
+import { fireEvent, frames, getSlot, renderUI, screen } from '../helpers'
 import { lastEntry, useControlledLayout } from '../helpers/dashboard-board'
 
 /**
@@ -32,9 +32,8 @@ describe('dashboard resize in a scroll box (real browser)', () => {
 		)
 	}
 
-	/** The south splitter of the tile. */
-	const southSplitter = () =>
-		present(screen.getAllByRole('separator', { name: 'Resize A' })[1], 'the south splitter')
+	/** The south splitter of the tile, which is its only splitter at the full width of the board. */
+	const southSplitter = () => screen.getByRole('separator', { name: 'Resize A' })
 
 	/** The pointer fields for a press at the center of `splitter`, and the client y of that center. */
 	function grip(splitter: HTMLElement) {

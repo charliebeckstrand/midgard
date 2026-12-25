@@ -28,16 +28,20 @@ describe('inlineSign', () => {
 function Board({
 	dir,
 	onLayout,
+	initial = [{ id: 'a', x: 4, y: 0, w: 8, h: 10 }],
 }: {
 	dir: 'ltr' | 'rtl'
+	initial?: DashboardLayoutItem[]
 	onLayout: (next: DashboardLayoutItem[]) => void
 }) {
-	const layout = useControlledLayout([{ id: 'a', x: 4, y: 0, w: 8, h: 10 }], onLayout)
+	const layout = useControlledLayout(initial, onLayout)
 
 	return (
 		<div dir={dir}>
 			<Dashboard aria-label="Board" editing layout={layout}>
-				<DashboardTile id="a" title="A" minWidth={0} />
+				{initial.map(({ id }) => (
+					<DashboardTile key={id} id={id} title={id.toUpperCase()} minWidth={0} />
+				))}
 			</Dashboard>
 		</div>
 	)
@@ -71,22 +75,22 @@ describe('a right-to-left board', () => {
 	})
 
 	it.each([
-		['rtl', 'ArrowLeft', 6],
-		['rtl', 'ArrowRight', 2],
-		['ltr', 'ArrowLeft', 2],
-		['ltr', 'ArrowRight', 6],
+		['rtl', 'ArrowLeft', 16],
+		['rtl', 'ArrowRight', 0],
+		['ltr', 'ArrowLeft', 0],
+		['ltr', 'ArrowRight', 16],
 	] as const)('moves a tile of a %s board with %s to column %i', async (dir, code, x) => {
 		const onLayout = vi.fn()
 
-		renderUI(<Board dir={dir} onLayout={onLayout} />)
+		const row = ['b', 'a', 'c'].map((id, index) => ({ id, x: index * 8, y: 0, w: 8, h: 10 }))
+
+		renderUI(<Board dir={dir} initial={row} onLayout={onLayout} />)
 
 		const grip = screen.getByRole('button', { name: 'Move A' })
 
 		act(() => grip.focus())
 
 		fireEvent.keyDown(grip, { code: 'Space', key: ' ' })
-
-		fireEvent.keyDown(grip, { code, key: code })
 
 		fireEvent.keyDown(grip, { code, key: code })
 

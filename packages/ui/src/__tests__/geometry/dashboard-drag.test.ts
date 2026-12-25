@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import {
-	dragPreview,
 	dragTravel,
+	freePreview,
 	nearestFit,
 	stackPreview,
 	stepPreview,
@@ -10,7 +10,7 @@ import {
 } from '../../modules/dashboard/engine/dashboard-drag'
 import type { DashboardCell } from '../../modules/dashboard/engine/dashboard-layout'
 import { ROW_SUBDIVISION, fits } from '../../modules/dashboard/engine/dashboard-layout'
-import { cell, origins } from '../helpers/dashboard-cells'
+import { NO_LIMITS, cell, interlock, origins } from '../helpers/dashboard-cells'
 
 describe('stackPreview', () => {
 	// The docs board: three cards on a shelf, then two charts of another height.
@@ -23,9 +23,9 @@ describe('stackPreview', () => {
 	]
 
 	it('moves a tile before a tile of another height', () => {
-		const preview = stackPreview(board, 'regions', 0, 24)
+		const preview = stackPreview(interlock(board), 'regions', 0, 24, NO_LIMITS)
 
-		expect(origins(preview ?? undefined)).toEqual({
+		expect(origins(preview ?? undefined)).toMatchObject({
 			regions: [0, 0],
 			revenue: [12, 0],
 			units: [0, 27],
@@ -35,9 +35,9 @@ describe('stackPreview', () => {
 	})
 
 	it('moves the first tile to the second place, and nothing past the run', () => {
-		const preview = stackPreview(board, 'revenue', 1, 24)
+		const preview = stackPreview(interlock(board), 'revenue', 1, 24, NO_LIMITS)
 
-		expect(origins(preview ?? undefined)).toEqual({
+		expect(origins(preview ?? undefined)).toMatchObject({
 			units: [0, 0],
 			revenue: [8, 0],
 			sold: [16, 0],
@@ -49,7 +49,9 @@ describe('stackPreview', () => {
 	it('keeps each tile before the run in its cell, also past a gap', () => {
 		const gapped = [cell('a', 4, 0, 8, 10), cell('b', 0, 30, 8, 10), cell('c', 8, 30, 8, 10)]
 
-		expect(origins(stackPreview(gapped, 'c', 1, 24) ?? undefined)).toEqual({
+		expect(
+			origins(stackPreview(interlock(gapped), 'c', 1, 24, NO_LIMITS) ?? undefined),
+		).toMatchObject({
 			a: [4, 0],
 			c: [12, 0],
 			b: [0, 10],
@@ -59,28 +61,28 @@ describe('stackPreview', () => {
 	it('keeps a static tile, and moves a tile down past it', () => {
 		const held = [cell('s', 8, 0, 8, 10, true), cell('a', 0, 0, 8, 10), cell('b', 0, 10, 8, 10)]
 
-		const preview = stackPreview(held, 'b', 0, 24)
+		const preview = stackPreview(interlock(held), 'b', 0, 24, NO_LIMITS)
 
-		expect(origins(preview ?? undefined)).toEqual({ s: [8, 0], b: [0, 0], a: [8, 10] })
+		expect(origins(preview ?? undefined)).toMatchObject({ s: [8, 0], b: [0, 0], a: [8, 10] })
 
 		expect(preview?.every((item) => fits(preview, item, 24))).toBe(true)
 	})
 
 	it('changes nothing at the start place or for a static tile', () => {
-		expect(stackPreview(board, 'units', 1, 24)).toBeNull()
+		expect(stackPreview(interlock(board), 'units', 1, 24, NO_LIMITS)).toBeNull()
 
-		expect(stackPreview([cell('s', 0, 0, 8, 10, true)], 's', 0, 24)).toBeNull()
+		expect(stackPreview([cell('s', 0, 0, 8, 10, true)], 's', 0, 24, NO_LIMITS)).toBeNull()
 
 		// A place past the end clamps to the last place, which is the start place of a lone tile.
-		expect(stackPreview([cell('a', 0, 0, 8, 10)], 'a', 3, 24)).toBeNull()
+		expect(stackPreview([cell('a', 0, 0, 8, 10)], 'a', 3, 24, NO_LIMITS)).toBeNull()
 	})
 })
 
-describe('dragPreview', () => {
+describe('freePreview', () => {
 	const board = [cell('a', 0, 0, 8, 10), cell('b', 8, 0, 8, 10), cell('c', 0, 10, 16, 10)]
 
 	it('moves a tile into free cells', () => {
-		const preview = dragPreview(board, 'a', 16, 0, 24)
+		const preview = freePreview(board, 'a', 16, 0, 24)
 
 		expect(preview?.kind).toBe('move')
 
@@ -88,11 +90,11 @@ describe('dragPreview', () => {
 	})
 
 	it('moves a tile below the lowest tile', () => {
-		expect(dragPreview(board, 'a', 0, 20, 24)?.kind).toBe('move')
+		expect(freePreview(board, 'a', 0, 20, 24)?.kind).toBe('move')
 	})
 
 	it('shifts against an equal tile in the same row', () => {
-		const preview = dragPreview(board, 'a', 8, 0, 24)
+		const preview = freePreview(board, 'a', 8, 0, 24)
 
 		expect(preview).toMatchObject({ kind: 'shift', partner: 'b' })
 
@@ -102,7 +104,7 @@ describe('dragPreview', () => {
 	it('swaps with an equal tile in another row', () => {
 		const rows = [cell('a', 0, 0, 8, 10), cell('b', 8, 10, 8, 10)]
 
-		const preview = dragPreview(rows, 'a', 8, 10, 24)
+		const preview = freePreview(rows, 'a', 8, 10, 24)
 
 		expect(preview).toMatchObject({ kind: 'swap', partner: 'b' })
 
@@ -111,9 +113,9 @@ describe('dragPreview', () => {
 
 	it('engages a reorder at exactly half coverage', () => {
 		// At x = 4 the target covers half of b and half of a's own origin.
-		expect(dragPreview(board, 'a', 4, 0, 24)?.kind).toBe('shift')
+		expect(freePreview(board, 'a', 4, 0, 24)?.kind).toBe('shift')
 
-		expect(dragPreview(board, 'a', 3, 0, 24)).toBeNull()
+		expect(freePreview(board, 'a', 3, 0, 24)).toBeNull()
 	})
 
 	it('reorders with the equal-span peer at a half-coverage tie, in each array order', () => {
@@ -124,15 +126,15 @@ describe('dragPreview', () => {
 
 		const c = cell('c', 16, 0, 8, 12)
 
-		expect(dragPreview([a, c, b], 'a', 12, 0, 24)).toMatchObject({ kind: 'shift', partner: 'b' })
+		expect(freePreview([a, c, b], 'a', 12, 0, 24)).toMatchObject({ kind: 'shift', partner: 'b' })
 
-		expect(dragPreview([a, b, c], 'a', 12, 0, 24)).toMatchObject({ kind: 'shift', partner: 'b' })
+		expect(freePreview([a, b, c], 'a', 12, 0, 24)).toMatchObject({ kind: 'shift', partner: 'b' })
 	})
 
 	it('snaps past an unequal partner to the nearest free origin', () => {
 		// The target covers c, which is wider, so no reorder. Row 20 under c is free,
 		// and from row 12 it is nearer than the start cell.
-		const preview = dragPreview(board, 'a', 0, 12, 24)
+		const preview = freePreview(board, 'a', 0, 12, 24)
 
 		expect(preview?.kind).toBe('move')
 
@@ -142,24 +144,24 @@ describe('dragPreview', () => {
 	it('snaps past a static partner, and never moves it', () => {
 		const locked = [cell('a', 0, 0, 8, 10), cell('b', 8, 0, 8, 10, true)]
 
-		const preview = dragPreview(locked, 'a', 8, 0, 24)
+		const preview = freePreview(locked, 'a', 8, 0, 24)
 
 		expect(origins(preview?.cells)).toEqual({ a: [8, 10], b: [8, 0] })
 	})
 
 	it('snaps home, which changes nothing, when the start cell is nearest', () => {
-		expect(dragPreview(board, 'a', 0, 0, 24)).toBeNull()
+		expect(freePreview(board, 'a', 0, 0, 24)).toBeNull()
 
 		// One column over, the target overlaps b; the start cell is the nearest fit.
-		expect(dragPreview(board, 'a', 1, 0, 24)).toBeNull()
+		expect(freePreview(board, 'a', 1, 0, 24)).toBeNull()
 	})
 
 	it('never moves a static tile', () => {
-		expect(dragPreview([cell('a', 0, 0, 8, 10, true)], 'a', 8, 0, 24)).toBeNull()
+		expect(freePreview([cell('a', 0, 0, 8, 10, true)], 'a', 8, 0, 24)).toBeNull()
 	})
 
 	it('keeps the cells that the change does not touch by identity', () => {
-		const preview = dragPreview(board, 'a', 16, 0, 24)
+		const preview = freePreview(board, 'a', 16, 0, 24)
 
 		expect(preview?.cells[1]).toBe(board[1])
 
@@ -310,41 +312,46 @@ describe('stepPreview', () => {
 	it('moves a tile one column into a free cell, as an arrow key does', () => {
 		const board = [cell('a', 0, 0, 8, 10), cell('b', 16, 0, 8, 10)]
 
-		expect(origins(stepPreview(board, 'a', right, 24)?.cells)).toEqual({ a: [1, 0], b: [16, 0] })
+		expect(origins(stepPreview(interlock(board), 'a', right, 24, NO_LIMITS)?.cells)).toMatchObject({
+			a: [1, 0],
+			b: [16, 0],
+		})
 	})
 
 	it('shifts a tile past an equal neighbor on its row', () => {
 		const board = [cell('a', 0, 0, 8, 10), cell('b', 8, 0, 8, 10)]
 
-		const preview = stepPreview(board, 'a', right, 24)
+		const preview = stepPreview(interlock(board), 'a', right, 24, NO_LIMITS)
 
 		expect(preview).toMatchObject({ kind: 'shift', partner: 'b' })
 
-		expect(origins(preview?.cells)).toEqual({ b: [0, 0], a: [8, 0] })
+		expect(origins(preview?.cells)).toMatchObject({ b: [0, 0], a: [8, 0] })
 	})
 
 	it('swaps a tile with an equal tile under it', () => {
 		const board = [cell('a', 0, 0, 8, 10), cell('b', 0, 10, 8, 10)]
 
-		const preview = stepPreview(board, 'a', down, 24)
+		const preview = stepPreview(interlock(board), 'a', down, 24, NO_LIMITS)
 
 		expect(preview).toMatchObject({ kind: 'swap', partner: 'b' })
 
-		expect(origins(preview?.cells)).toEqual({ a: [0, 10], b: [0, 0] })
+		expect(origins(preview?.cells)).toMatchObject({ a: [0, 10], b: [0, 0] })
 	})
 
 	it('skips a swap with an equal tile on another row or column', () => {
 		// At column 7 the target covers half of "b", and a drag there swaps the two.
 		const offsetRow = [cell('a', 0, 0, 8, 10), cell('b', 8, 4, 8, 10)]
 
-		expect(origins(stepPreview(offsetRow, 'a', right, 24)?.cells)).toEqual({
+		expect(
+			origins(stepPreview(interlock(offsetRow), 'a', right, 24, NO_LIMITS)?.cells),
+		).toMatchObject({
 			a: [16, 0],
 			b: [8, 4],
 		})
 
 		const offsetColumn = [cell('a', 0, 0, 8, 10), cell('b', 4, 10, 8, 10)]
 
-		const down = stepPreview(offsetColumn, 'a', { axis: 'y', sign: 1 }, 24)
+		const down = stepPreview(interlock(offsetColumn), 'a', { axis: 'y', sign: 1 }, 24, NO_LIMITS)
 
 		expect(down?.cells.find((item) => item.id === 'a')?.x).toBe(0)
 	})
@@ -352,33 +359,39 @@ describe('stepPreview', () => {
 	it('jumps past an unequal neighbor to the next free cell on the row', () => {
 		const board = [cell('a', 0, 0, 6, 10), cell('b', 6, 0, 10, 10)]
 
-		expect(origins(stepPreview(board, 'a', right, 24)?.cells)).toEqual({ a: [16, 0], b: [6, 0] })
+		expect(origins(stepPreview(interlock(board), 'a', right, 24, NO_LIMITS)?.cells)).toMatchObject({
+			a: [16, 0],
+			b: [6, 0],
+		})
 	})
 
 	it('keeps the row of the tile, so a blocked row gives no step', () => {
 		// A drag far to the right snaps under "b", on another row. The step does not take that.
 		const board = [cell('a', 0, 0, 8, 10), cell('b', 8, 0, 16, 10)]
 
-		expect(stepPreview(board, 'a', right, 24)).toBeNull()
+		expect(stepPreview(interlock(board), 'a', right, 24, NO_LIMITS)).toBeNull()
 	})
 
 	it('gives no step past an edge', () => {
 		const board = [cell('a', 0, 0, 8, 10), cell('b', 16, 0, 8, 10)]
 
-		expect(stepPreview(board, 'a', left, 24)).toBeNull()
+		expect(stepPreview(interlock(board), 'a', left, 24, NO_LIMITS)).toBeNull()
 
-		expect(stepPreview(board, 'a', up, 24)).toBeNull()
+		expect(stepPreview(interlock(board), 'a', up, 24, NO_LIMITS)).toBeNull()
 	})
 
 	it('moves a tile down into the row band under the lowest tile', () => {
 		const board = [cell('a', 0, 0, 8, 10), cell('b', 8, 0, 8, 20)]
 
-		expect(origins(stepPreview(board, 'a', down, 24)?.cells)).toEqual({ a: [0, 1], b: [8, 0] })
+		expect(origins(stepPreview(interlock(board), 'a', down, 24, NO_LIMITS)?.cells)).toMatchObject({
+			a: [0, 1],
+			b: [8, 0],
+		})
 	})
 
 	it('moves no static tile', () => {
 		const board = [cell('a', 0, 0, 8, 10, true)]
 
-		expect(stepPreview(board, 'a', right, 24)).toBeNull()
+		expect(stepPreview(interlock(board), 'a', right, 24, NO_LIMITS)).toBeNull()
 	})
 })

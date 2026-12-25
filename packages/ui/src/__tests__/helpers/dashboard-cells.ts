@@ -1,4 +1,5 @@
 import type { DashboardCell } from '../../modules/dashboard/engine/dashboard-layout'
+import type { DashboardLimits } from '../../modules/dashboard/engine/dashboard-tiling'
 
 /**
  * Cell fixtures for the node suites of the dashboard engine.
@@ -36,3 +37,23 @@ export function origins(
 ): Record<string, [number, number]> {
 	return Object.fromEntries((cells ?? []).map((item) => [item.id, [item.x, item.y]]))
 }
+
+/**
+ * `cells` over four tiles that interlock, so that no straight line divides the
+ * board into rows. A gesture on such a board changes only the tiles that it names.
+ *
+ * @param cells - The cells of the board, over row 100.
+ * @returns The cells, and then the four tiles `lock-1` to `lock-4`.
+ */
+export function interlock(cells: readonly DashboardCell[]): DashboardCell[] {
+	return [
+		...cells,
+		cell('lock-1', 0, 100, 16, 8),
+		cell('lock-2', 16, 100, 8, 16),
+		cell('lock-3', 8, 116, 16, 8),
+		cell('lock-4', 0, 108, 8, 16),
+	]
+}
+
+/** No limit on any tile. */
+export const NO_LIMITS: DashboardLimits = new Map()

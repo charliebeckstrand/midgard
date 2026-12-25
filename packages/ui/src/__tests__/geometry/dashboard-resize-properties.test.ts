@@ -9,7 +9,7 @@ import {
 	heightAt,
 } from '../../modules/dashboard/engine/dashboard-layout'
 import type { DashboardResizeLimits } from '../../modules/dashboard/engine/dashboard-resize'
-import { resizePreview, resizeRange } from '../../modules/dashboard/engine/dashboard-resize'
+import { freeResize, resizeRange } from '../../modules/dashboard/engine/dashboard-resize'
 import { cell } from '../helpers/dashboard-cells'
 
 // The tables of `dashboard-resize.test.ts` hold the documented examples. The
@@ -145,11 +145,11 @@ describe('resizeRange · properties', () => {
 	})
 })
 
-describe('resizePreview · properties', () => {
+describe('freeResize · properties', () => {
 	test.prop([anyResize()])(
 		'changes the resized tile only, and never a static one',
 		({ cells, origin, w, h, limits }) => {
-			const next = resizePreview(cells, origin.id, w, h, limits)
+			const next = freeResize(cells, origin.id, w, h, limits)
 
 			if (origin.static) expect(next).toBeNull()
 
@@ -170,7 +170,7 @@ describe('resizePreview · properties', () => {
 	test.prop([anyResize()])(
 		'gives a span inside the resize range that fits the board',
 		({ columns, cells, origin, w, h, limits }) => {
-			const next = resizePreview(cells, origin.id, w, h, limits)
+			const next = freeResize(cells, origin.id, w, h, limits)
 
 			if (next === null) return
 
@@ -199,7 +199,7 @@ describe('resizePreview · properties', () => {
 	test.prop([anyResize()])(
 		'stops each axis at the first unit that fits',
 		({ columns, cells, origin, w, h, limits }) => {
-			const next = resizePreview(cells, origin.id, w, h, limits)
+			const next = freeResize(cells, origin.id, w, h, limits)
 
 			if (next === null) return
 

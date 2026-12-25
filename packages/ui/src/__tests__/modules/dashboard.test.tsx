@@ -551,8 +551,8 @@ describe('Dashboard', () => {
 
 		const splitters = allBySlot(container, 'dashboard-resize-handle')
 
-		// Two edges on each of two ratio tiles, and three on the free-form tile.
-		expect(splitters).toHaveLength(7)
+		// Two on the ratio tile "a", none on "b" at the end edge of the board, and three on the free-form tile.
+		expect(splitters).toHaveLength(5)
 
 		// jsdom applies no Tailwind CSS, so the class carries the pin. A touch screen
 		// matches no hover, and a tap matches no focus-visible.
@@ -1134,14 +1134,11 @@ describe('Dashboard', () => {
 		})
 
 		it('keeps a tile that moved from outside into the start cell', () => {
-			// The row of Revenue is free, so each step moves it one column.
-			const clear = GRID.map((item) => (item.id === 'b' ? { ...item, y: 20 } : item))
-
-			const { board, press } = renderLive(clear)
+			const { board, press } = renderLive()
 
 			press(' ')
 
-			for (let step = 0; step < 12; step++) press('ArrowRight')
+			press('ArrowRight')
 
 			act(() => board.change?.({ x: 0, y: 0 }))
 
@@ -1151,6 +1148,27 @@ describe('Dashboard', () => {
 
 			// The free cell that is the nearest to the start.
 			expect(board.layout.find((item) => item.id === 'a')).toMatchObject({ x: 0, y: 10 })
+		})
+
+		it.each([
+			['to the nearest free cell', { h: 12 }, { x: 0, y: 12 }],
+			['in the cell of the step when that is the nearest one', {}, { x: 0, y: 10 }],
+		])('gives the tile its start span back, %s', (_, change, place) => {
+			const row = GRID.map((item) => (item.id === 'c' ? { ...item, x: 16, y: 0 } : item))
+
+			const { board, press } = renderLive(row)
+
+			press(' ')
+
+			press('ArrowDown')
+
+			expect(board.layout.find((item) => item.id === 'a')).toMatchObject({ y: 10, w: 24 })
+
+			act(() => board.change?.({ x: 0, y: 0, ...change }))
+
+			press('Escape')
+
+			expect(board.layout.find((item) => item.id === 'a')).toMatchObject({ ...place, w: 8, h: 10 })
 		})
 
 		// A minimum width wider than the canvas puts the board in the re-pack.
@@ -1176,7 +1194,6 @@ describe('Dashboard', () => {
 		})
 
 		it('puts back each tile that a step moved when nothing changed from outside', () => {
-			// The step in the re-pack closes the gap over Orders.
 			const gapped = GRID.map((item) => (item.id === 'c' ? { ...item, y: 30 } : item))
 
 			const { board, press } = renderLive(gapped, 2000)
@@ -1185,7 +1202,8 @@ describe('Dashboard', () => {
 
 			press('ArrowDown')
 
-			expect(board.layout.find((item) => item.id === 'c')?.y).not.toBe(30)
+			// Traffic takes the first place.
+			expect(board.layout.find((item) => item.id === 'b')?.x).toBe(0)
 
 			press('Escape')
 
@@ -1299,7 +1317,7 @@ describe('Dashboard', () => {
 
 		afterEach(pointerSensorDetached)
 
-		it('drags a card with the pointer into free cells, and ends the drop once', () => {
+		it('drags a card with the pointer to the end of its row, which fills, and ends the drop once', () => {
 			const { container, onLayout, onDragStart, onDragEnd } = renderGrid()
 
 			const card = screen.getByRole('group', { name: 'Revenue' })
@@ -1318,17 +1336,18 @@ describe('Dashboard', () => {
 			expect(card).toHaveAttribute('data-dragging')
 
 			// At a 50 px pitch, 800 px is 16 columns: the free cells at the end of the first row.
+			// Traffic and Revenue share the full width.
 			fireEvent.pointerMove(document, { ...PRIMARY, clientX: 800, clientY: 0 })
 
 			expect(bySlot(container, 'dashboard-placeholder')?.style.gridArea).toBe(
-				'1 / 17 / span 10 / span 8',
+				'1 / 13 / span 10 / span 12',
 			)
 
 			fireEvent.pointerUp(document, { ...PRIMARY, clientX: 800, clientY: 0 })
 
 			expect(onLayout).toHaveBeenCalledTimes(1)
 
-			expect(onLayout.mock.lastCall?.[0]).toContainEqual({ id: 'a', x: 16, y: 0, w: 8, h: 10 })
+			expect(onLayout.mock.lastCall?.[0]).toContainEqual({ id: 'a', x: 12, y: 0, w: 12, h: 10 })
 
 			expect(onDragEnd).toHaveBeenCalledExactlyOnceWith(
 				expect.objectContaining({ id: 'a', canceled: false }),
@@ -1639,7 +1658,7 @@ describe('Dashboard', () => {
 		expect(Object.fromEntries(renders)).toEqual({ a: 2, c: 2 })
 	})
 
-	it('renders only the dragged tile on a preview frame', async () => {
+	it('renders only the tiles that change on a preview frame', async () => {
 		const { renders, Counted } = tileCounter()
 
 		const { container } = renderUI(
@@ -1660,20 +1679,22 @@ describe('Dashboard', () => {
 
 		onTestFinished(pointerSensorDetached)
 
-		const grip = screen.getByRole('button', { name: 'Move Traffic' })
+		const grip = screen.getByRole('button', { name: 'Move Orders' })
 
 		const carry = carryTile(grip)
 
+		carry.move('ArrowRight', 7)
+
 		renders.clear()
 
-		// One column to the right, Traffic moves into free cells.
+		// Eight columns to the right, Orders fills its row. The row over it does not change.
 		carry.move('ArrowRight')
 
 		expect(bySlot(container, 'dashboard-placeholder')?.style.gridArea).toBe(
-			'1 / 10 / span 10 / span 8',
+			'11 / 1 / span 10 / span 24',
 		)
 
-		expect(Object.fromEntries(renders)).toEqual({ b: 1 })
+		expect(Object.fromEntries(renders)).toEqual({ c: 1 })
 
 		fireEvent.keyDown(grip, { code: 'Escape', key: 'Escape' })
 	})
@@ -2400,7 +2421,7 @@ describe('Dashboard gesture owner', () => {
 		)
 
 		// The app keeps its value, so it declines the drop.
-		await drop(await lift('Move Revenue', 'ArrowDown', 4))
+		await drop(await lift('Move Revenue', 'ArrowRight', 12))
 
 		expect(onValueChange).toHaveBeenCalledTimes(1)
 
@@ -2816,12 +2837,12 @@ describe('Dashboard gesture owner', () => {
 	it('narrates a return to the start cell as the start, not as a place it cannot go', async () => {
 		renderUI(<Grid />)
 
-		// One column to the right, Orders moves into free cells.
-		const grip = await lift('Move Orders', 'ArrowRight', 1)
+		// Eight columns to the right, Orders fills its row.
+		const grip = await lift('Move Orders', 'ArrowRight', 8)
 
-		expect(dragNarration()).toBe('Orders moves to column 2 of 24, row 11, 8 columns wide.')
+		expect(dragNarration()).toBe('Orders moves to column 1 of 24, row 11, 24 columns wide.')
 
-		step('ArrowLeft')
+		for (let index = 0; index < 8; index++) step('ArrowLeft')
 
 		expect(dragNarration()).toBe(
 			'Orders is over its start place, column 1 of 24, row 11, 8 columns wide. A drop now changes nothing.',
@@ -2850,12 +2871,10 @@ describe('Dashboard gesture owner', () => {
 	it('narrates Escape after a preview, and ends the drag once as canceled', async () => {
 		const { onLayout, onDragStart, onDragEnd } = renderGrid()
 
-		// Eight columns to the right, Revenue covers Traffic in its own row, so the two shift.
+		// Eight columns to the right, Revenue covers Traffic in its own row, so the two change places.
 		const grip = await lift('Move Revenue', 'ArrowRight', 8)
 
-		expect(dragNarration()).toBe(
-			'Revenue moves before or after Traffic, to column 9 of 24, row 1, 8 columns wide.',
-		)
+		expect(dragNarration()).toBe('Revenue moves to column 9 of 24, row 1, 8 columns wide.')
 
 		fireEvent.keyDown(grip, { code: 'Escape', key: 'Escape' })
 
@@ -2872,19 +2891,20 @@ describe('Dashboard gesture owner', () => {
 		expect(onDragEnd).toHaveBeenCalledExactlyOnceWith({ id: 'a', canceled: true, layout: GRID })
 	})
 
-	it('narrates an ArrowDown swap, and ends the drop once', async () => {
+	it('narrates a move into another row, and ends the drop once', async () => {
 		const { onLayout, onDragStart, onDragEnd } = renderGrid()
 
-		// Ten rows down, Revenue covers Orders in another row, so the two swap.
+		// Ten rows down, Revenue takes the place of Orders, and Orders moves aside. Traffic takes the width
+		// that Revenue leaves, and the saved gap stays.
 		const grip = await lift('Move Revenue', 'ArrowDown', 10)
 
-		expect(dragNarration()).toBe(
-			'Revenue swaps with Orders, to column 1 of 24, row 11, 8 columns wide.',
-		)
+		expect(dragNarration()).toBe('Revenue moves to column 1 of 24, row 11, 8 columns wide.')
 
 		await drop(grip)
 
-		expect(dragNarration()).toBe('Dropped Revenue at column 1 of 24, row 11, 8 columns wide.')
+		expect(dragNarration()).toBe(
+			'Dropped Revenue at column 1 of 24, row 11, 8 columns wide. 2 other tiles changed.',
+		)
 
 		expect(onLayout).toHaveBeenCalledTimes(1)
 
@@ -2892,7 +2912,9 @@ describe('Dashboard gesture owner', () => {
 
 		expect(next).toContainEqual({ id: 'a', x: 0, y: 10, w: 8, h: 10 })
 
-		expect(next).toContainEqual({ id: 'c', x: 0, y: 0, w: 8, h: 10 })
+		expect(next).toContainEqual({ id: 'c', x: 8, y: 10, w: 8, h: 10 })
+
+		expect(next).toContainEqual({ id: 'b', x: 0, y: 0, w: 16, h: 10 })
 
 		expect(readArea(grip)).toBe('11 / 1 / span 10 / span 8')
 

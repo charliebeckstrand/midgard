@@ -18,6 +18,7 @@ import {
 	samePreview,
 } from './engine/dashboard-resize'
 import type { DashboardStore } from './engine/dashboard-store'
+import type { DashboardLimits } from './engine/dashboard-tiling'
 import type {
 	DashboardGestureEnd,
 	DashboardGestureStart,
@@ -37,6 +38,46 @@ export type DashboardResizeOptions = {
 	onResizeStart?: (event: DashboardGestureStart) => void
 	/** Receives the end of each pointer resize. */
 	onResizeEnd?: (event: DashboardGestureEnd) => void
+}
+
+/** The narrowest column span that a reorder in the re-pack gives a tile with no `minSize`. */
+const LEAST_WIDTH = 5
+
+/** The lowest row span that a move gives a tile with no `minSize`, which holds a small widget. */
+const LEAST_HEIGHT = 14
+
+/** The lowest row span that a resize gives a tile with no `minSize`, which holds its header row. */
+const LEAST_RESIZE_HEIGHT = 4
+
+/**
+ * The limits of each tile, for a change of the board that another tile makes.
+ *
+ * @internal
+ */
+export function tilingLimits(
+	store: DashboardStore,
+	pitch: number,
+	leastHeight = LEAST_HEIGHT,
+): DashboardLimits {
+	const { columns, gap, demands } = store.getState()
+
+	// The re-pack is too narrow for each legible width, so there only the span limits count.
+	const { projected } = store.getView()
+
+	return new Map(
+		[...demands].map(([id, demand]) => [
+			id,
+			{
+				minW: projected
+					? (demand.minSize?.w ?? LEAST_WIDTH)
+					: resizeFloor(demand, { columns, gap, pitch }),
+				minH: demand.minSize?.h ?? leastHeight,
+				maxW: demand.maxSize?.w,
+				maxH: demand.maxSize?.h,
+				ratio: demand.ratio,
+			},
+		]),
+	)
 }
 
 /**
@@ -59,15 +100,21 @@ export function resizeContext(store: DashboardStore, canvas: HTMLElement | null,
 
 	const limits = resizeLimits(demand, columns, resizeFloor(demand, { columns, gap, pitch }))
 
-	return { origin, pitch, inline, snapshot, limits }
+	return {
+		origin,
+		pitch,
+		inline,
+		snapshot,
+		limits,
+		tiles: tilingLimits(store, pitch, LEAST_RESIZE_HEIGHT),
+	}
 }
 
 /**
  * The resize gestures of the dashboard: `startResize` for the press of a
  * splitter, and one arrow-key step on a focused splitter. The pure
- * {@link resizePreview} decides each preview, so a tile grows until it meets a
- * neighbor or an edge. A pointer
- * drag counts its travel in the canvas, so a scroll during the drag keeps the
+ * {@link resizePreview} decides each preview, so the tiles around the edge give or
+ * take the difference. A pointer drag counts its travel in the canvas, so a scroll during the drag keeps the
  * edge under the pointer. The canvas does not get shorter during the drag, so a
  * shrink never clamps a scroll into more travel.
  *
@@ -99,7 +146,7 @@ export function useDashboardResize({
 
 			if (canvas === null || context === null) return null
 
-			const { origin, pitch, inline, snapshot, limits } = context
+			const { origin, pitch, inline, snapshot, limits, tiles } = context
 
 			// The travel counts in the canvas and not in the viewport. A scroll during the
 			// gesture moves the content under the pointer, so the edge moves with the content.
@@ -148,7 +195,7 @@ export function useDashboardResize({
 
 				const dh = drivesHeight(edge, limits.ratio) ? ((y - from.y) * ROW_SUBDIVISION) / pitch : 0
 
-				const preview = resizePreview(snapshot, id, origin.w + dw, origin.h + dh, limits)
+				const preview = resizePreview(snapshot, id, origin.w + dw, origin.h + dh, limits, tiles)
 
 				if (samePreview(preview, gesture.preview)) return
 
@@ -207,13 +254,13 @@ export function useDashboardResize({
 
 			if (context === null) return
 
-			const { origin, snapshot, limits } = context
+			const { origin, snapshot, limits, tiles } = context
 
 			const w = drivesWidth(edge) ? span : origin.w
 
 			const h = drivesHeight(edge, limits.ratio) ? span : origin.h
 
-			const preview = resizePreview(snapshot, id, w, h, limits)
+			const preview = resizePreview(snapshot, id, w, h, limits, tiles)
 
 			if (preview === null) return
 
