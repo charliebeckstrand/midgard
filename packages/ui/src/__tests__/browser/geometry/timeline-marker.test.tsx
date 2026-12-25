@@ -95,7 +95,20 @@ describe('Timeline marker', () => {
 			expect(row.marker.start).toBe(row.title.start)
 		}
 
-		expect(icon.title.top).toBeGreaterThan(icon.marker.bottom)
+		renderUI(
+			<DensityProvider density={density}>
+				<Timeline orientation="horizontal" aria-label="Dots">
+					<TimelineItem>
+						<TimelineTitle>Packed</TimelineTitle>
+					</TimelineItem>
+				</Timeline>
+			</DensityProvider>,
+		)
+
+		const plain = read(items(screen.getByRole('list', { name: 'Dots' }))[0])
+
+		// The title keeps its distance from the marker when the marker is a disc.
+		expect(icon.title.top - icon.marker.bottom).toBe(plain.title.top - plain.marker.bottom)
 	})
 
 	it.each(levels)('fills the disc with an avatar at a %s provider', (density) => {
@@ -140,6 +153,30 @@ describe('Timeline marker', () => {
 		expect(paint(<Icon icon={Package} />, 'Icon')).not.toEqual(clear)
 	})
 
+	it.each(['vertical', 'horizontal'] as const)(
+		'keeps the place of the dots of a %s list around a list with a disc',
+		(orientation) => {
+			const outer = (name: string, marker?: ReactNode) => {
+				renderUI(
+					<Timeline orientation={orientation} aria-label={name}>
+						<TimelineItem>
+							<TimelineTitle>Packed</TimelineTitle>
+							<Timeline className="order-4 col-start-2">
+								<TimelineItem marker={marker}>
+									<TimelineTitle>Labeled</TimelineTitle>
+								</TimelineItem>
+							</Timeline>
+						</TimelineItem>
+					</Timeline>,
+				)
+
+				return read(items(screen.getByRole('list', { name }))[0])
+			}
+
+			expect(outer('Disc', <Icon icon={Package} />)).toEqual(outer('Dot'))
+		},
+	)
+
 	it('keeps the dot column of a timeline inside a row with a disc', () => {
 		renderUI(
 			<Timeline aria-label="Outer">
@@ -160,7 +197,7 @@ describe('Timeline marker', () => {
 	})
 
 	it.each(['vertical', 'horizontal'] as const)(
-		'puts the title line of a %s skeleton on the line of the title, also in a tall box',
+		'puts the parts of a %s skeleton in the place of the real parts, also in a tall box',
 		(orientation) => {
 			const { container } = renderUI(
 				<DensityProvider density="compact">
@@ -175,14 +212,22 @@ describe('Timeline marker', () => {
 				</DensityProvider>,
 			)
 
-			const title = getSlot(container, 'timeline-title').getBoundingClientRect()
+			/** The box of `part`, from the corner of its list. */
+			const place = (part: Element | null) => {
+				const el = present(part, 'part')
 
-			const line = present(
-				container.querySelector('ol[aria-hidden] div[data-slot=placeholder]'),
-				'title line',
-			).getBoundingClientRect()
+				const box = el.getBoundingClientRect()
 
-			expect([line.top, line.height]).toEqual([title.top, title.height])
+				const list = present(el.closest('ol'), 'list').getBoundingClientRect()
+
+				return { left: box.left - list.left, top: box.top - list.top, height: box.height }
+			}
+
+			const [skeletonMarker, skeletonTitle] = container.querySelectorAll('ol[aria-hidden] li > *')
+
+			expect(place(skeletonMarker ?? null)).toEqual(place(getSlot(container, 'timeline-marker')))
+
+			expect(place(skeletonTitle ?? null)).toEqual(place(getSlot(container, 'timeline-title')))
 		},
 	)
 })
