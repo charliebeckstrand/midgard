@@ -1909,6 +1909,7 @@ describe('Toast: useToast behavior', () => {
 		it.for([
 			['the close button', 'Close'],
 			['an action that calls dismiss', 'Undo'],
+			['an action that clicks a download link and calls dismiss', 'Download'],
 		])(
 			'returns focus to the page control when a press on %s closes a toast',
 			async ([, name], { clock }) => {
@@ -1916,6 +1917,7 @@ describe('Toast: useToast behavior', () => {
 					{ duration: 1000 },
 					<>
 						<button type="button">Save</button>
+						<span data-testid="download" />
 						<Toast />
 					</>,
 				)
@@ -1932,9 +1934,21 @@ describe('Toast: useToast behavior', () => {
 						title: 'Second',
 						duration: Infinity,
 						actions: (
-							<button type="button" onClick={() => api.dismiss('second')}>
-								Undo
-							</button>
+							<>
+								<button type="button" onClick={() => api.dismiss('second')}>
+									Undo
+								</button>
+								<button
+									type="button"
+									onClick={() => {
+										screen.getByTestId('download').click()
+
+										api.dismiss('second')
+									}}
+								>
+									Download
+								</button>
+							</>
 						),
 					})
 				})

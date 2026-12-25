@@ -240,13 +240,21 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 
 /**
  * Whether the last input is a press of a pointer. A click from a screen reader
- * can come after an earlier press, and it is not a press.
+ * in the toast can come after an earlier press, and it is not a press. A script
+ * click out of the toast, such as the download of an action, is part of the
+ * press that ran the action.
  * @internal
  */
-function closedByPress() {
+function closedByPress(item: Element) {
 	const { event } = lastInputEvent()
 
-	return lastInputIsPointer() && !(event instanceof MouseEvent && isVirtualClick(event))
+	const virtual =
+		event instanceof MouseEvent &&
+		isVirtualClick(event) &&
+		event.target instanceof Node &&
+		item.contains(event.target)
+
+	return lastInputIsPointer() && !virtual
 }
 
 /**
@@ -270,7 +278,7 @@ function returnFocus(returnTo: HTMLElement | null) {
 
 	const origin = returnTo?.isConnected ? returnTo : null
 
-	if (closedByPress()) {
+	if (closedByPress(item)) {
 		focusFromInput(origin, { preventScroll: true })
 
 		return
