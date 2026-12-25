@@ -11,6 +11,7 @@ import type {
 	CheckResult,
 	Errors,
 	FieldCheck,
+	FieldRules,
 	FormChecks,
 	RequiredFields,
 	SchemaValidators,
@@ -130,8 +131,7 @@ type QuestionEntry = Question | { row: Record<string, Question | undefined> } | 
 
 /** The entries of one key of the values. */
 function entriesFor<T>(
-	validate: Validators<T> | undefined,
-	questions: FormChecks<T> | undefined,
+	{ validate, questions }: FieldRules<T>,
 	key: string,
 ): { rule: RuleEntry; question: QuestionEntry } {
 	return {
@@ -180,15 +180,15 @@ function requiredNames(
  * @internal
  */
 export function validatedFields<T extends Record<string, unknown>>(
-	validate: Validators<T> | undefined,
-	questions: FormChecks<T> | undefined,
+	rules: FieldRules<T>,
 	values: T,
-	required?: RequiredFields,
 ): string[] {
+	const { validate, questions, required } = rules
+
 	const names = requiredNames(required, values)
 
 	for (const key of new Set([...Object.keys(validate ?? {}), ...Object.keys(questions ?? {})])) {
-		const entries = entriesFor(validate, questions, key)
+		const entries = entriesFor(rules, key)
 
 		const own = ownRules(entries)
 
@@ -223,25 +223,23 @@ export function answeredIssues(result: CheckResult | undefined): string[] | unde
  * @internal
  */
 export function rowFields<T extends Record<string, unknown>>(
-	validate: Validators<T> | undefined,
-	questions: FormChecks<T> | undefined,
+	rules: FieldRules<T>,
 	values: T,
 	list: string,
-	required?: RequiredFields,
 ): string[] {
 	const items = values[list]
 
 	if (!Array.isArray(items)) return []
 
-	const { rules, questions: asked } = rowRules(entriesFor(validate, questions, list))
+	const row = rowRules(entriesFor(rules, list))
 
-	const names = items.flatMap((row, index) => {
-		const fields = { ...(isPlainObject(row) ? row : undefined), ...rules, ...asked }
+	const names = items.flatMap((item, index) => {
+		const fields = { ...(isPlainObject(item) ? item : undefined), ...row.rules, ...row.questions }
 
 		return Object.keys(fields).map((field) => formatFormPath({ list, index, field }))
 	})
 
-	const needed = requiredNames(required, values).filter(
+	const needed = requiredNames(rules.required, values).filter(
 		(name) => parseFormPath(values, name)?.list === list,
 	)
 
@@ -253,8 +251,7 @@ export function rowFields<T extends Record<string, unknown>>(
  * one gets after the value.
  */
 function resolveRules<T extends Record<string, unknown>>(
-	validate: Validators<T> | undefined,
-	questions: FormChecks<T> | undefined,
+	rules: FieldRules<T>,
 	values: T,
 	name: string,
 ): {
@@ -264,11 +261,11 @@ function resolveRules<T extends Record<string, unknown>>(
 } {
 	const path = parseFormPath(values, name)
 
-	if (!path) return { ...ownRules(entriesFor(validate, questions, name)), rest: [values] }
+	if (!path) return { ...ownRules(entriesFor(rules, name)), rest: [values] }
 
 	const { list, index, field } = path
 
-	const row = rowRules(entriesFor(validate, questions, list))
+	const row = rowRules(entriesFor(rules, list))
 
 	return {
 		rule: row.rules[field],
@@ -295,7 +292,7 @@ export function findQuestion<T extends Record<string, unknown>>(
 	values: T,
 	name: string,
 ): unknown {
-	const { question, rest } = resolveRules(undefined, questions, values, name)
+	const { question, rest } = resolveRules({ validate: undefined, questions }, values, name)
 
 	return questionAbout(question, readField(values, name), rest)
 }
@@ -339,18 +336,17 @@ function nextCheck(
  *
  * @param held - The checks of the form state.
  * @param typing - Whether a new question waits for its debounce.
- * @param required - The fields whose control is `required`.
  * @internal
  */
 export function validateFields<T extends Record<string, unknown>>(
-	validate: Validators<T> | undefined,
-	questions: FormChecks<T> | undefined,
+	rules: FieldRules<T>,
 	held: Record<string, FieldCheck>,
 	values: T,
 	names: readonly string[],
 	typing: boolean,
-	required?: RequiredFields,
 ): ValidationRun {
+	const { required } = rules
+
 	const errors: Errors = {}
 
 	let checks = held
@@ -358,7 +354,7 @@ export function validateFields<T extends Record<string, unknown>>(
 	for (const name of names) {
 		const value = readField(values, name)
 
-		const { rule, question, rest } = resolveRules(validate, questions, values, name)
+		const { rule, question, rest } = resolveRules(rules, values, name)
 
 		const issues = required?.fields[name]?.(value)
 			? [required.issue]

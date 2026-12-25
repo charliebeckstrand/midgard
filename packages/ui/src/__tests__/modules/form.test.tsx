@@ -2568,6 +2568,22 @@ describe('Form focus on a refused submit', () => {
 		expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus()
 	})
 
+	it('goes on to the next control when a control drops the focus', async () => {
+		const { container } = renderUI(
+			<Form defaultValues={{ email: '', name: '' }} validate={{ email: required, name: required }}>
+				<Input name="email" aria-label="Email" onFocus={(event) => event.currentTarget.blur()} />
+				<Input name="name" aria-label="Name" />
+				<button type="submit">Submit</button>
+			</Form>,
+		)
+
+		screen.getByRole('button', { name: 'Submit' }).focus()
+
+		await submit(container)
+
+		expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus()
+	})
+
 	it('moves the focus to the first control with a returned issue', async () => {
 		const { container } = renderUI(
 			<Form
@@ -2818,5 +2834,32 @@ describe('Form around a form in a portal', () => {
 		expect(outer.onSubmit).not.toHaveBeenCalled()
 
 		expect(outer.onReset).not.toHaveBeenCalled()
+	})
+})
+
+describe('Form rules', () => {
+	it('checks a write from a layout effect with the rules of its commit', () => {
+		function Write({ value }: { value: string }) {
+			const actions = useFormActions()
+
+			useLayoutEffect(() => {
+				actions?.setValue('name', value)
+			}, [actions, value])
+
+			return null
+		}
+
+		const view = (issue: string) => (
+			<Form defaultValues={{ name: '' }} validate={{ name: () => issue }} validateOn="change">
+				<Write value={issue} />
+				<Message name="name" />
+			</Form>
+		)
+
+		const { rerender } = renderUI(view('First.'))
+
+		rerender(view('Second.'))
+
+		expect(screen.getByText('Second.')).toBeInTheDocument()
 	})
 })

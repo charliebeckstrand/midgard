@@ -513,17 +513,27 @@ describe('the names of the required fields', () => {
 	it('names a field once, and leaves out a field of an absent row', () => {
 		expect(
 			validatedFields(
-				{ name: () => undefined },
-				undefined,
+				{
+					validate: { name: () => undefined },
+					questions: undefined,
+					required: required('name', 'rows.0.code', 'rows.1.code'),
+				},
 				values,
-				required('name', 'rows.0.code', 'rows.1.code'),
 			),
 		).toEqual(['name', 'rows.0.code'])
 	})
 
 	it('gives a list only the fields of its own rows', () => {
 		expect(
-			rowFields(undefined, undefined, values, 'rows', required('rows.0.code', 'other.0.code')),
+			rowFields(
+				{
+					validate: undefined,
+					questions: undefined,
+					required: required('rows.0.code', 'other.0.code'),
+				},
+				values,
+				'rows',
+			),
 		).toEqual(['rows.0.code'])
 	})
 

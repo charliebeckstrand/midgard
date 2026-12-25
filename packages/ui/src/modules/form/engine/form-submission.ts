@@ -1,5 +1,6 @@
 import type { FormFieldRefusal } from '../../../primitives/form/form-field-targets'
 import { hasFormIssues } from '../../../primitives/form/form-issues'
+import { isRecord } from '../../../utilities/is-record'
 import {
 	normalizeIssues,
 	rowFields,
@@ -7,15 +8,7 @@ import {
 	validateFields,
 	validatedFields,
 } from './form-validate'
-import type {
-	Errors,
-	FieldCheck,
-	FormChecks,
-	RequiredFields,
-	SchemaValidators,
-	Touched,
-	Validators,
-} from './types'
+import type { Errors, FieldCheck, FieldRules, Touched } from './types'
 
 /**
  * The validation of one submit: each field marked touched, the issues that the
@@ -39,29 +32,27 @@ export type SubmitValidation = {
  *
  * @internal
  */
-export function validateSubmit<T extends Record<string, unknown>, O>(
-	validate: Validators<T> | SchemaValidators<T, O> | undefined,
-	questions: FormChecks<T> | undefined,
+export function validateSubmit<T extends Record<string, unknown>>(
+	rules: FieldRules<T>,
 	held: Record<string, FieldCheck>,
 	values: T,
-	required?: RequiredFields,
 ): SubmitValidation {
 	const touched: Touched = {}
 
 	for (const key in values) {
 		touched[key] = true
 
-		for (const name of rowFields(validate, questions, values, key, required)) touched[name] = true
+		for (const name of rowFields(rules, values, key)) touched[name] = true
 	}
 
-	const names = validatedFields(validate, questions, values, required)
+	const names = validatedFields(rules, values)
 
 	// A required field can have no key in the values yet.
 	for (const name of names) touched[name] = true
 
-	const run = validateFields(validate, questions, held, values, names, false, required)
+	const run = validateFields(rules, held, values, names, false)
 
-	return { touched, formError: runFormRule(validate, values, run.errors), ...run }
+	return { touched, formError: runFormRule(rules.validate, values, run.errors), ...run }
 }
 
 /**
@@ -128,41 +119,6 @@ export function invalidFields(errors: Errors): Record<string, string[]> {
 }
 
 /**
- * Reads the `fieldErrors` of a submit handler return. The return of a handler
- * is `unknown`, so each step checks the shape.
- *
- * @returns The `fieldErrors` record, or `undefined` when the return has none.
- * @internal
- */
-export function extractFieldErrors(
-	raw: unknown,
-): Record<string, string | string[] | undefined> | undefined {
-	if (raw === null || typeof raw !== 'object') return undefined
-
-	if (!('fieldErrors' in raw)) return undefined
-
-	const fieldErrors = (raw as { fieldErrors?: unknown }).fieldErrors
-
-	if (fieldErrors === null || typeof fieldErrors !== 'object') return undefined
-
-	return fieldErrors as Record<string, string | string[] | undefined>
-}
-
-/**
- * Reads the `formError` of a submit handler return: the issue of the whole
- * form, or `null` when the return has none or an empty one.
- *
- * @internal
- */
-export function extractFormError(raw: unknown): string | null {
-	if (raw === null || typeof raw !== 'object' || !('formError' in raw)) return null
-
-	const formError = (raw as { formError?: unknown }).formError
-
-	return typeof formError === 'string' && formError !== '' ? formError : null
-}
-
-/**
  * True when an entry of `fieldErrors` holds an issue. An entry of `''` is an
  * issue. An entry of `undefined` or `[]` clears its field and is no issue.
  *
@@ -182,7 +138,8 @@ type HelperIssues = {
 }
 
 /**
- * Reads the return of a submit handler. An entry with an issue, an issue of the
+ * Reads the return of a submit handler. The return is `unknown`, so each step
+ * checks the shape, and an empty `formError` is none. An entry with an issue, an issue of the
  * whole form, or a helper issue that stays fails the attempt. `''` normalizes to
  * `['']`, an issue. An attempt with no issue saved the values, unless the
  * handler gives `{ saved: false }`.
@@ -190,18 +147,21 @@ type HelperIssues = {
  * @internal
  */
 export function readSubmitResult(raw: unknown, helpers: HelperIssues) {
-	const fieldErrors = extractFieldErrors(raw)
+	const result = isRecord(raw) ? raw : {}
 
-	const formError = extractFormError(raw)
+	const fieldErrors = isRecord(result.fieldErrors)
+		? (result.fieldErrors as HelperIssues['fieldErrors'])
+		: undefined
+
+	const formError =
+		typeof result.formError === 'string' && result.formError !== '' ? result.formError : null
 
 	const failed =
 		helpers.formError ||
 		formError !== null ||
 		hasFieldIssues({ ...helpers.fieldErrors, ...fieldErrors })
 
-	const refused = raw !== null && typeof raw === 'object' && 'saved' in raw && raw.saved === false
-
-	return { fieldErrors, formError, failed, saved: !failed && !refused }
+	return { fieldErrors, formError, failed, saved: !failed && result.saved !== false }
 }
 
 /**

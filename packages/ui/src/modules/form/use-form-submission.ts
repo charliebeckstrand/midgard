@@ -1,7 +1,7 @@
 'use client'
 
 import type { Dispatch, RefObject, SyntheticEvent } from 'react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import type { FormStore } from '../../primitives/form/context'
@@ -22,14 +22,11 @@ import type {
 	FieldCheck,
 	FieldName,
 	FormAction,
-	FormChecks,
 	FormHelpers,
-	RequiredFields,
-	SchemaValidators,
+	FormRules,
 	SettledCheck,
 	SubmitOutcome,
 	SubmitValues,
-	Validators,
 } from './engine/types'
 import type { FormProps } from './form'
 import { focusFirstControl } from './form-focus'
@@ -41,12 +38,8 @@ type FormSubmissionOptions<T extends Record<string, unknown>, O> = Pick<
 > & {
 	store: FormStore
 	dispatch: Dispatch<FormAction<T>>
-	/** The newest validators. Only the handlers read it. */
-	validateRef: RefObject<Validators<T> | SchemaValidators<T, O> | undefined>
-	/** The newest questions. Only the handlers read it. */
-	questionsRef: RefObject<FormChecks<T> | undefined>
-	/** Reads the required fields of the page. */
-	readRequired: () => RequiredFields
+	/** Reads the rules of the form as they stand at the call. */
+	readRules: () => FormRules<T>
 	/** The checks of the committed state. */
 	checksRef: RefObject<Record<string, FieldCheck>>
 	/** Asks the open checks, and waits for their results. */
@@ -57,8 +50,8 @@ type FormSubmissionOptions<T extends Record<string, unknown>, O> = Pick<
 	setFormError: (formError: string | null) => void
 	/** Counts a write that does not go through `setErrors` or `setFormError`, when `FormError` shows one of its issues. */
 	countWrite: (errors: Errors, formError: string | null) => void
-	/** Whether a submit has failed since the last reset. Each failure sets it. */
-	failedRef: RefObject<boolean>
+	/** Marks that a submit failed. A refused submit fails. So does a handler that throws, or that returns or sets a field issue or an issue of the whole form. */
+	markFailed: () => void
 	/** Resets the store only, and leaves an in-flight submit live. */
 	resetForm: (nextDefaults?: Record<string, unknown>) => void
 	/** The issue of the whole form after an `onSubmit` that throws. */
@@ -67,13 +60,11 @@ type FormSubmissionOptions<T extends Record<string, unknown>, O> = Pick<
 	targets?: FormFieldTargets
 }
 
-/** The submit handler, the supersede action, and the failure count of {@link useFormSubmission}. @internal */
+/** The submit handler and the supersede action of {@link useFormSubmission}. @internal */
 type FormSubmissionResult = {
 	handleSubmit: (event: SyntheticEvent<HTMLFormElement>) => Promise<void>
 	/** Discards the in-flight submit, and clears `submitting`. */
 	supersede: () => void
-	/** How many submit attempts have failed. A refused submit fails. So does a handler that throws, or that returns or sets a field issue or an issue of the whole form. */
-	failures: number
 }
 
 /**
@@ -105,16 +96,14 @@ function focusInvalid(doc: Document, errors: Errors, targets: FormFieldTargets |
 export function useFormSubmission<T extends Record<string, unknown>, O = never>({
 	store,
 	dispatch,
-	validateRef,
-	questionsRef,
-	readRequired,
+	readRules,
 	checksRef,
 	askChecks,
 	setSubmitting,
 	setErrors,
 	setFormError,
 	countWrite,
-	failedRef,
+	markFailed,
 	resetForm,
 	onSubmit,
 	onSettled,
@@ -122,14 +111,6 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 	failureMessage = '',
 	targets,
 }: FormSubmissionOptions<T, O>): FormSubmissionResult {
-	const [failures, setFailures] = useState(0)
-
-	const fail = useCallback(() => {
-		failedRef.current = true
-
-		setFailures((count) => count + 1)
-	}, [failedRef])
-
 	const reportSettled = useStableEvent((outcome: SubmitOutcome<SubmitValues<T, O>>) =>
 		onSettled?.(outcome),
 	)
@@ -291,7 +272,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				flushSync(() => {
 					write()
 
-					fail()
+					markFailed()
 
 					release()
 				})
@@ -381,7 +362,7 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			release,
 			resetForm,
 			supersede,
-			fail,
+			markFailed,
 			failureMessage,
 			reportSettled,
 			settleSaved,
@@ -421,9 +402,10 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 				flushSync(() => {
 					dispatch(write)
 
-					countWrite(errors, formError)
+					// Before the count, which counts the issue of a field only after a failure.
+					markFailed()
 
-					fail()
+					countWrite(errors, formError)
 
 					// Ends the hold of a submit that waited for its checks.
 					release()
@@ -436,15 +418,9 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 
 			// Read one time: the prop can change while the submit waits, and the output
 			// comes from the map that passed the values.
-			const validate = validateRef.current
+			const rules = readRules()
 
-			const validation = validateSubmit(
-				validate,
-				questionsRef.current,
-				checksRef.current,
-				submitValues,
-				readRequired(),
-			)
+			const validation = validateSubmit(rules, checksRef.current, submitValues)
 
 			const { errors, formError } = refuseUnread(validation, targets?.getRefusals())
 
@@ -480,26 +456,24 @@ export function useFormSubmission<T extends Record<string, unknown>, O = never>(
 			}
 
 			// A submit that passes has an output: the values, or the output of a schema.
-			const submitOutput = runFormOutput(validate, submitValues) as SubmitValues<T, O>
+			const submitOutput = runFormOutput(rules.validate, submitValues) as SubmitValues<T, O>
 
 			await runHandler(submitValues, submitOutput, waited?.held, doc)
 		},
 		[
 			store,
 			dispatch,
-			validateRef,
-			questionsRef,
-			readRequired,
+			readRules,
 			checksRef,
 			awaitChecks,
 			runHandler,
 			countWrite,
 			release,
-			fail,
+			markFailed,
 			reportInvalid,
 			targets,
 		],
 	)
 
-	return { handleSubmit, supersede, failures }
+	return { handleSubmit, supersede }
 }

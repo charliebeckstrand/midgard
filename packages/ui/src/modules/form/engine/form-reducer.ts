@@ -15,10 +15,9 @@ import type {
 	FormAction,
 	FormChecks,
 	FormRow,
+	FormRules,
 	FormState,
-	RequiredFields,
 	SettledCheck,
-	Validators,
 } from './types'
 
 /**
@@ -32,14 +31,9 @@ function touchFields<T extends Record<string, unknown>>(
 	state: FormState<T>,
 	action: Extract<FormAction<T>, { type: 'set-touched' }>,
 ): FormState<T> {
-	const { validate, questions, required } = action
-
 	// The name of a list covers the fields of its rows, so a step of a form that
 	// marks the list shows the issue of an empty row.
-	const covered = action.names.flatMap((name) => [
-		name,
-		...rowFields(validate, questions, state.values, name, required),
-	])
+	const covered = action.names.flatMap((name) => [name, ...rowFields(action, state.values, name)])
 
 	const names = covered.filter((name) => !state.touched[name] && hasRow(state.values, name))
 
@@ -53,15 +47,7 @@ function touchFields<T extends Record<string, unknown>>(
 		return { ...state, touched: nextTouched }
 	}
 
-	const run = validateFields(
-		validate,
-		questions,
-		state.checks,
-		state.values,
-		names,
-		false,
-		required,
-	)
+	const run = validateFields(action, state.checks, state.values, names, false)
 
 	return {
 		...state,
@@ -83,19 +69,18 @@ function touchFields<T extends Record<string, unknown>>(
  * @internal
  */
 function changeValidationFields<T extends Record<string, unknown>>(
-	validate: Validators<T> | undefined,
-	questions: FormChecks<T> | undefined,
+	rules: FormRules<T>,
 	names: readonly string[],
-	validateOn: 'touched' | 'change',
 	state: FormState<T>,
-	required: RequiredFields | undefined,
 ): string[] {
-	return validatedFields(validate, questions, state.values, required).filter((key) => {
+	return validatedFields(rules, state.values).filter((key) => {
 		if (Object.hasOwn(state.external, key)) return false
 
 		if (state.touched[key]) return true
 
-		return validateOn === 'change' && (names.includes(key) || Object.hasOwn(state.errors, key))
+		return (
+			rules.validateOn === 'change' && (names.includes(key) || Object.hasOwn(state.errors, key))
+		)
 	})
 }
 
@@ -174,15 +159,7 @@ function nextDirty<T extends Record<string, unknown>>(
 function commitChange<T extends Record<string, unknown>>(
 	state: FormState<T>,
 	names: readonly string[],
-	{
-		validate,
-		questions,
-		required,
-		validateOn,
-	}: Pick<
-		Extract<FormAction<T>, { type: 'set-value' }>,
-		'validate' | 'questions' | 'required' | 'validateOn'
-	>,
+	rules: FormRules<T>,
 ): FormState<T> {
 	const left = names.filter((name) => Object.hasOwn(state.external, name))
 
@@ -192,23 +169,15 @@ function commitChange<T extends Record<string, unknown>>(
 
 	const next = { ...state, external, dirty: nextDirty(state, names) }
 
-	if (validateOn === 'submit') {
+	if (rules.validateOn === 'submit') {
 		// The issues stay until the next submit, but the answer to an old question
 		// must not land on the new value.
-		return { ...next, checks: keepSameQuestions(next.checks, questions, next.values) }
+		return { ...next, checks: keepSameQuestions(next.checks, rules.questions, next.values) }
 	}
 
-	const fields = changeValidationFields(validate, questions, names, validateOn, next, required)
+	const fields = changeValidationFields(rules, names, next)
 
-	const { errors, checks } = validateFields(
-		validate,
-		questions,
-		next.checks,
-		next.values,
-		fields,
-		true,
-		required,
-	)
+	const { errors, checks } = validateFields(rules, next.checks, next.values, fields, true)
 
 	// A changed field left `external`, so its issue goes. A validator result
 	// replaces it, and with no result (no validator for the field) the field has
@@ -256,17 +225,11 @@ function setFieldValue<T extends Record<string, unknown>>(
  */
 function checkRequired<T extends Record<string, unknown>>(
 	state: FormState<T>,
-	{
-		names,
-		validate,
-		questions,
-		required,
-		validateOn,
-	}: Extract<FormAction<T>, { type: 'check-required' }>,
+	action: Extract<FormAction<T>, { type: 'check-required' }>,
 ): FormState<T> {
-	if (validateOn === 'submit') return state
+	if (action.validateOn === 'submit') return state
 
-	const fields = names.filter((name) => {
+	const fields = action.names.filter((name) => {
 		if (!hasRow(state.values, name) || Object.hasOwn(state.external, name)) return false
 
 		return state.touched[name] || Object.hasOwn(state.errors, name)
@@ -274,15 +237,7 @@ function checkRequired<T extends Record<string, unknown>>(
 
 	if (fields.length === 0) return state
 
-	const { errors, checks } = validateFields(
-		validate,
-		questions,
-		state.checks,
-		state.values,
-		fields,
-		true,
-		required,
-	)
+	const { errors, checks } = validateFields(action, state.checks, state.values, fields, true)
 
 	return { ...state, errors: { ...state.errors, ...errors }, checks }
 }

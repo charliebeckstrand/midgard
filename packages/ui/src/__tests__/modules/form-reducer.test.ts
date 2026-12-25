@@ -49,10 +49,15 @@ describe('validatedFields', () => {
 		const { values } = initialState()
 
 		expect(
-			validatedFields<Values>({ name: validators.name }, { name: { ask }, age: { ask } }, values),
+			validatedFields<Values>(
+				{ validate: { name: validators.name }, questions: { name: { ask }, age: { ask } } },
+				values,
+			),
 		).toEqual(['name', 'age'])
 
-		expect(validatedFields<Values>(undefined, undefined, values)).toEqual([])
+		expect(validatedFields<Values>({ validate: undefined, questions: undefined }, values)).toEqual(
+			[],
+		)
 	})
 })
 
@@ -90,7 +95,7 @@ describe('validateFields', () => {
 	])('%s', (_name, validate, values, names, errors) => {
 		const held = {}
 
-		const run = validateFields(validate, undefined, held, values, names, true)
+		const run = validateFields({ validate, questions: undefined }, held, values, names, true)
 
 		expect(run.errors).toStrictEqual(errors)
 
@@ -101,8 +106,7 @@ describe('validateFields', () => {
 		const ask = vi.fn(async () => 'Taken.')
 
 		const { errors, checks } = validateFields<Values>(
-			validators,
-			{ name: { ask, debounce: 300 } },
+			{ validate: validators, questions: { name: { ask, debounce: 300 } } },
 			{},
 			{ name: 'ada', age: 0 },
 			['name'],
@@ -122,8 +126,7 @@ describe('validateFields', () => {
 		const held = { name: makeCheck('ada', { issues: ['Taken.'] }), age: makeCheck(1) }
 
 		const { errors, checks } = validateFields<Values>(
-			validators,
-			{ name: { ask: async () => undefined } },
+			{ validate: validators, questions: { name: { ask: async () => undefined } } },
 			held,
 			{ name: '', age: 1 },
 			['name'],
@@ -139,8 +142,10 @@ describe('validateFields', () => {
 		const held = { name: makeCheck('ada', { issues: ['Taken.'] }) }
 
 		const { errors, checks } = validateFields<Values>(
-			validators,
-			{ name: { ask: async () => undefined, about: (value) => value.trim() } },
+			{
+				validate: validators,
+				questions: { name: { ask: async () => undefined, about: (value) => value.trim() } },
+			},
 			held,
 			{ name: 'ada ', age: 0 },
 			['name'],
