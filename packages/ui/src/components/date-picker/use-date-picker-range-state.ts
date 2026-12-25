@@ -193,10 +193,11 @@ export function useDatePickerRangeState({
 		[closeCalendar, field.readOnly, select, setValue],
 	)
 
-	// `footer.clear` (default on) gates the only footer button this variant has.
+	// The field has its own clear button, so the footer is off by default. Its
+	// `clear` gates the only footer button this variant has.
 	// readOnly drops it, because the button cannot write a value.
 	const showClear =
-		!field.readOnly && resolveFooter(footer).clear && rangeStart === null && value != null
+		!field.readOnly && resolveFooter(footer ?? false).clear && rangeStart === null && value != null
 
 	const footerButtons = useMemo<FooterButton[]>(() => (showClear ? ['clear'] : []), [showClear])
 

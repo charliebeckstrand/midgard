@@ -32,8 +32,15 @@ const extras = {
 	// the nested message. Reuse that same adjacency here to space the message
 	// from the input exactly as a <Field> would.
 	control: field,
-	// The two typed fields of a range, side by side.
-	range: ['grid grid-cols-2 items-start', dan.gap.default],
+	// The two typed fields of a range, side by side at one width. In a narrow
+	// form, each keeps the width of a full date and its buttons, and the end field
+	// has one button more. Where the two do not fit, the end field wraps below.
+	range: {
+		group: ['flex flex-wrap items-start', dan.gap.default],
+		start: 'min-w-[min(100%,--spacing(35))] flex-1',
+		end: 'min-w-[min(100%,--spacing(41))] flex-1',
+		message: 'w-full',
+	},
 	icon: [flex.row, 'pointer-events-none', text.muted],
 	placeholder: text.muted,
 	/** The positioned wrapper of the popover. The floating surface gives it the focus ring. */

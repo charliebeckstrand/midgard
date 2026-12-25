@@ -64,4 +64,37 @@ describe('DatePicker trigger width', () => {
 
 		expect(frame(container)).toBe(600)
 	})
+
+	// 312px is the width of a form on a phone 360px wide.
+	it.each([
+		['one row', 312, 1],
+		['two rows', 272, 2],
+		['a narrow parent', 100, 2],
+	])('keeps the two typed fields of a range in %s', (_, width, rows) => {
+		const { container } = renderUI(
+			<div style={{ width }}>
+				<DatePicker
+					aria-label="Dates"
+					range
+					input
+					defaultValue={[new Date(2026, 11, 28), new Date(2027, 0, 3)]}
+				/>
+			</div>,
+		)
+
+		const inputs = [...container.querySelectorAll('input')]
+
+		const tops = new Set(inputs.map((input) => input.getBoundingClientRect().top))
+
+		expect(tops.size).toBe(rows)
+
+		for (const box of container.querySelectorAll('[data-slot="control-frame"]')) {
+			expect(box.getBoundingClientRect().width).toBeLessThanOrEqual(width)
+		}
+
+		// The buttons take no room from a full date.
+		if (width < 200) return
+
+		for (const input of inputs) expect(input.scrollWidth).toBeLessThanOrEqual(input.clientWidth)
+	})
 })

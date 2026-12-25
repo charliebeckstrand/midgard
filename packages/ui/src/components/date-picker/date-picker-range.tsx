@@ -30,7 +30,7 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 		input = false,
 		size,
 		truncate = true,
-		clearable = false,
+		clearable = true,
 		prefix,
 		className,
 		'aria-label': ariaLabel,

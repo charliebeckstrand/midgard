@@ -5,7 +5,7 @@ import { DatePicker } from '../../components/date-picker'
 import { Field, Label } from '../../components/fieldset'
 import { Form, FormGuard } from '../../modules/form'
 import { UIProvider } from '../../providers/ui'
-import { fireEvent, renderUI, screen, setupUser } from '../helpers'
+import { act, fireEvent, renderUI, screen, setupUser } from '../helpers'
 import { axe } from '../helpers/axe'
 import { it } from '../helpers/fake-clock'
 import { stubMatchMedia } from '../helpers/stub-match-media'
@@ -180,11 +180,11 @@ describe('DatePicker range input', () => {
 		['a click', (user: ReturnType<typeof setupUser>) => openCalendar(user)],
 		[
 			'Enter on the button',
-			(user) =>
-				user
-					.tab()
-					.then(() => user.tab())
-					.then(() => user.keyboard('{Enter}')),
+			(user) => {
+				act(() => screen.getByRole('button', { name: 'Open calendar' }).focus())
+
+				return user.keyboard('{Enter}')
+			},
 		],
 		['ArrowDown', (user) => user.keyboard('{ArrowDown}')],
 	])('shows no error while %s opens the calendar with one date', async (_name, open) => {
@@ -200,7 +200,7 @@ describe('DatePicker range input', () => {
 	})
 
 	it('drops a lone date when the calendar gives a range, also after a clear', async () => {
-		const { user } = renderInputs()
+		const { user } = renderInputs({ footer: true })
 
 		await user.type(start(), '12282026')
 
@@ -219,6 +219,69 @@ describe('DatePicker range input', () => {
 		expect(start()).toHaveValue('')
 
 		expect(end()).toHaveValue('')
+	})
+
+	it('clears one field, and refuses it only when the focus leaves', async () => {
+		const onValueChange = vi.fn()
+
+		const { user } = renderInputs({ defaultValue: [DEC_28, JAN_3], onValueChange })
+
+		// A blur first closes the entry, so the clear must open it again.
+		await user.click(end())
+
+		await user.click(screen.getByRole('button', { name: 'After' }))
+
+		await user.click(screen.getByRole('button', { name: 'Clear end date' }))
+
+		expect(onValueChange).toHaveBeenLastCalledWith(null)
+
+		expect(start()).toHaveValue('12/28/2026')
+
+		expect(end()).toHaveValue('')
+
+		expect(end()).toHaveFocus()
+
+		expect(end()).not.toHaveAttribute('aria-invalid', 'true')
+
+		await user.keyboard('01092027')
+
+		expect(onValueChange).toHaveBeenLastCalledWith([DEC_28, JAN_9])
+
+		await user.click(screen.getByRole('button', { name: 'Clear start date' }))
+
+		await user.click(screen.getByRole('button', { name: 'After' }))
+
+		expect(start()).toHaveAttribute('aria-invalid', 'true')
+
+		expect(end()).toHaveValue('01/09/2027')
+	})
+
+	it('takes no error when a clear empties the two fields', async () => {
+		const { user } = renderInputs({ defaultValue: [DEC_28, JAN_3] })
+
+		await user.click(screen.getByRole('button', { name: 'Clear start date' }))
+
+		await user.click(screen.getByRole('button', { name: 'Clear end date' }))
+
+		await user.click(screen.getByRole('button', { name: 'After' }))
+
+		expect(start()).not.toHaveAttribute('aria-invalid', 'true')
+
+		expect(end()).not.toHaveAttribute('aria-invalid', 'true')
+	})
+
+	it('names each clear button after its field, and drops them with clearable={false}', () => {
+		const { unmount } = renderInputs({ clearable: { label: 'Remove' } })
+
+		expect(screen.getByRole('button', { name: 'Remove Start' })).toBeInTheDocument()
+
+		expect(screen.getByRole('button', { name: 'Remove End' })).toBeInTheDocument()
+
+		unmount()
+
+		renderInputs({ clearable: false, defaultValue: [DEC_28, JAN_3] })
+
+		expect(screen.queryByRole('button', { name: /^Clear/ })).not.toBeInTheDocument()
 	})
 
 	it('reads the text in the given format', async () => {
@@ -357,6 +420,22 @@ describe('DatePicker range input + Form', () => {
 		await submit()
 
 		expect(onSubmit.mock.calls[0]?.[0]).toEqual({ span: [DEC_28, JAN_3] })
+	})
+
+	it('keeps the other date when the reader clears one of the two', async () => {
+		const { user, onSubmit, submit } = renderForm([DEC_28, JAN_3])
+
+		await user.click(screen.getByRole('button', { name: 'Clear end date' }))
+
+		expect(start()).toHaveValue('12/28/2026')
+
+		await submit()
+
+		expect(onSubmit).not.toHaveBeenCalled()
+
+		expect(start()).toHaveValue('12/28/2026')
+
+		expect(end()).toHaveAttribute('aria-invalid', 'true')
 	})
 
 	it('refuses a submit with Enter in the filled field', async () => {

@@ -818,6 +818,7 @@ describe('DatePicker footer', () => {
 			<DatePicker
 				key="range"
 				range
+				footer
 				readOnly
 				open
 				value={[new Date(2025, 5, 1), new Date(2025, 5, 3)]}
@@ -1108,12 +1109,38 @@ describe('DatePicker range', () => {
 		expect(range?.map((day) => day.getDate())).toEqual([12, 12])
 	})
 
-	it('exposes the clear footer button when a range is set', async () => {
+	it('shows no footer by default, and Clear with footer', async () => {
 		const defaultValue: [Date, Date] = [new Date(2025, 5, 1), new Date(2025, 5, 3)]
 
-		await openPicker({ range: true, defaultValue })
+		const { rerender } = renderUI(<DatePicker range open defaultValue={defaultValue} />)
+
+		expect(screen.queryByRole('toolbar', { name: 'Date picker actions' })).not.toBeInTheDocument()
+
+		rerender(<DatePicker range open defaultValue={defaultValue} footer />)
 
 		expect(footerClear()).toBeInTheDocument()
+	})
+
+	it('clears the range from the trigger by default', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<DatePicker
+				range
+				defaultValue={[new Date(2025, 5, 1), new Date(2025, 5, 3)]}
+				onValueChange={onValueChange}
+			/>,
+		)
+
+		await user.click(screen.getByRole('button', { name: 'Clear selection' }))
+
+		expect(onValueChange).toHaveBeenLastCalledWith(null)
+
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+		expect(screen.queryByRole('button', { name: 'Clear selection' })).not.toBeInTheDocument()
 	})
 })
 

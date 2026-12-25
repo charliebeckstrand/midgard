@@ -113,9 +113,9 @@ export type DatePickerRangeProps = {
 	 * then leaves the fields, the empty field shows an error, and an enclosing
 	 * `Form` refuses a submit.
 	 *
-	 * The fields show the pattern of the date as their placeholder, and no clear
-	 * button, so `placeholder`, `clearable`, `truncate`, and `dateText` have no
-	 * effect.
+	 * Each field has its own clear button (`clearable`). The fields show the
+	 * pattern of the date as their placeholder, so `placeholder`, `truncate`, and
+	 * `dateText` have no effect.
 	 * @defaultValue false
 	 */
 	input?: boolean
@@ -291,7 +291,11 @@ export type DatePickerBaseProps = {
 	 * names the button, by default `'Clear selection'`, or `'Clear date'` in
 	 * `input` mode, in the language of the reader.
 	 *
-	 * @defaultValue false
+	 * With `range` and `input`, each of the two fields has its own clear button,
+	 * by default `'Clear start date'` and `'Clear end date'`. A `label` takes the
+	 * name of the field after it.
+	 *
+	 * @defaultValue `true` for a `range`, else `false`.
 	 */
 	clearable?: boolean | ClearableOptions
 	/**
@@ -308,9 +312,11 @@ export type DatePickerBaseProps = {
 	 * to `false` hides that button (e.g. `footer={{ today: false }}` keeps Clear
 	 * but drops the Today shortcut). Honored across variants, though `today`
 	 * only renders in the single-date variant. The relative variant also gives it
-	 * to the calendars of its Start and End fields.
+	 * to the calendars of its Start and End fields. The field of a `range` has
+	 * its own clear button, so its calendar shows no footer by default; `true`
+	 * shows Clear there.
 	 *
-	 * @defaultValue true
+	 * @defaultValue `false` for a `range`, else `true`.
 	 */
 	footer?: boolean | DatePickerFooterOptions
 	className?: string
@@ -391,8 +397,8 @@ export type DatePickerProps = DatePickerBaseProps &
  * `value`. The picker takes the step of the nearest density scope, and an
  * explicit `size` opens a scope. With `input`, a typed DateInput replaces the
  * trigger and the calendar opens from its suffix button. A `clearable` clear
- * button replaces the calendar icon once a value is set, mirroring
- * Listbox/Combobox, which default it off as well.
+ * button replaces the calendar icon once a value is set, as on Listbox and
+ * Combobox. It is on by default for a `range`, and off for the other variants.
  *
  * The trigger fills its parent, as each other control does. The parent, such
  * as a form column, sets the width. With `input`, the DateInput also fills its

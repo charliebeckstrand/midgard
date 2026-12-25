@@ -8,6 +8,7 @@ import { joinAriaIds } from '../../hooks/use-aria-ids'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/date-picker'
 import { isComposing } from '../../utilities/is-composing'
+import { resolveOption } from '../../utilities/resolve-option'
 import { Control } from '../control'
 import { useControl } from '../control/context'
 import { useControlTarget } from '../control/use-control-target'
@@ -71,6 +72,17 @@ export function DatePickerRangeInputs({
 		return picker['aria-label'] && !labelId ? `${picker['aria-label']} ${text}` : text
 	}
 
+	const clear = resolveOption(picker.clearable ?? true, { label: '' })
+
+	// The two clear buttons need two names, so a label of the consumer takes the
+	// name of the field after it.
+	const clearable = (end: 'start' | 'end') =>
+		clear !== null && {
+			label: clear.label
+				? `${clear.label} ${intl.formatMessage(datePickerMessages[end])}`
+				: intl.formatMessage(datePickerMessages[end === 'start' ? 'clearStart' : 'clearEnd']),
+		}
+
 	// Without an error of the picker, `undefined` lets a DateInput report its own
 	// typed-entry error.
 	const isInvalid = (end: 'start' | 'end') =>
@@ -85,7 +97,6 @@ export function DatePickerRangeInputs({
 		disabled: state.disabled,
 		readOnly: state.readOnly,
 		required: state.required,
-		clearable: false,
 		onKeyDown: onTriggerKeyDown,
 	}
 
@@ -95,7 +106,7 @@ export function DatePickerRangeInputs({
 				<div
 					data-slot="control"
 					ref={setReference}
-					className={cn(k.range, picker.className)}
+					className={cn(k.range.group, picker.className)}
 					{...getReferenceProps({
 						onBlur: (event: FocusEvent<HTMLElement>) => {
 							draft.settle(event, state.open)
@@ -118,7 +129,7 @@ export function DatePickerRangeInputs({
 					<span id={endId} hidden>
 						{name('end')}
 					</span>
-					<div className={cn(k.control)}>
+					<div className={cn(k.control, k.range.start)}>
 						<DateInput
 							{...field}
 							ref={setStartRef}
@@ -126,6 +137,7 @@ export function DatePickerRangeInputs({
 							value={draft.start}
 							onValueChange={(date) => draft.setEnd('start', date)}
 							invalid={isInvalid('start')}
+							clearable={clearable('start')}
 							prefix={picker.prefix}
 							// The end field shows the one calendar icon.
 							suffix={false}
@@ -136,13 +148,14 @@ export function DatePickerRangeInputs({
 						/>
 					</div>
 					{/* The id of the Field names the start field, so the end field takes its own. */}
-					<Control id={endInputId}>
+					<Control id={endInputId} className={cn(k.range.end)}>
 						<DateInput
 							{...field}
 							ref={endRef}
 							value={draft.end}
 							onValueChange={(date) => draft.setEnd('end', date)}
 							invalid={isInvalid('end')}
+							clearable={clearable('end')}
 							suffix={
 								<DatePickerCalendarButton
 									open={state.open}
@@ -155,7 +168,7 @@ export function DatePickerRangeInputs({
 							aria-describedby={joinAriaIds([state.describedBy, draft.describedBy])}
 						/>
 					</Control>
-					{draft.message && <div className="col-span-full">{draft.message}</div>}
+					{draft.message && <div className={cn(k.range.message)}>{draft.message}</div>}
 				</div>
 			</DateInputNameContext>
 		</DateInputResetContext>

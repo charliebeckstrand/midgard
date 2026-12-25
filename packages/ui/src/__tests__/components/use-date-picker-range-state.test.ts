@@ -168,20 +168,20 @@ describe('useDatePickerRangeState', () => {
 	describe('footerButtons', () => {
 		it('shows clear when there is a committed value and no in-progress selection', () => {
 			const { result } = renderHook(() =>
-				useDatePickerRangeState({ range: true, defaultValue: [Jan1, Jan31] }),
+				useDatePickerRangeState({ range: true, footer: true, defaultValue: [Jan1, Jan31] }),
 			)
 
 			expect(result.current.footer.footerButtons).toEqual(['clear'])
 		})
 
 		it('shows no footer buttons when there is no value', () => {
-			const { result } = renderHook(() => useDatePickerRangeState({ range: true }))
+			const { result } = renderHook(() => useDatePickerRangeState({ range: true, footer: true }))
 
 			expect(result.current.footer.footerButtons).toEqual([])
 		})
 
 		it('hides clear while a range is being selected', () => {
-			const result = openRange({ defaultValue: [Jan1, Jan31] })
+			const result = openRange({ footer: true, defaultValue: [Jan1, Jan31] })
 
 			act(() => result.current.calendar.onDayClick(Jan10))
 

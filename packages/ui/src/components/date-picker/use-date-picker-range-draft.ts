@@ -17,9 +17,12 @@ type RangeEnd = 'start' | 'end'
 /** The dates of the two fields, each in the field where the reader typed it. @internal */
 type RangeDraft = Record<RangeEnd, Date | null>
 
+/** The value of the picker, which has the two ends or is empty. @internal */
+type RangeValue = readonly [Date, Date] | null | undefined
+
 type DatePickerRangeDraftOptions = {
 	name: string | undefined
-	value: readonly [Date, Date] | null | undefined
+	value: RangeValue
 	setValue: (value: [Date, Date] | undefined) => void
 	format: DatePickerRangeProps['format']
 	disabled: boolean
@@ -32,16 +35,18 @@ function toRange({ start, end }: RangeDraft): [Date, Date] | undefined {
 	return start && end ? orderDates(start, end) : undefined
 }
 
-/** Whether `value` is the range that `draft` gives. Another value came from outside the two fields. */
-function isValueOfDraft(
-	value: readonly [Date, Date] | null | undefined,
-	draft: RangeDraft,
-): boolean {
-	const range = toRange(draft)
+/** Gives the date of each field for a value. */
+function toDraft(value: RangeValue): RangeDraft {
+	const [start, end] = value ?? [null, null]
 
-	if (!range || !value) return !range && !value
+	return { start, end }
+}
 
-	return sameDay(range[0], value[0]) && sameDay(range[1], value[1])
+/** Whether two values hold the same two days, or are both empty. */
+function sameRange(a: RangeValue, b: RangeValue): boolean {
+	if (!a || !b) return !a && !b
+
+	return sameDay(a[0], b[0]) && sameDay(a[1], b[1])
 }
 
 /**
@@ -105,9 +110,19 @@ export function useDatePickerRangeDraft({
 		setClosed(false)
 	}
 
-	if (draft && !isValueOfDraft(value, draft)) drop()
+	// The value can change one render after the draft, as the store of a Form
+	// does. So only a new value can drop the draft, and not a value that did not
+	// follow it yet.
+	const [seen, setSeen] = useState(value)
 
-	const dates: RangeDraft = draft ?? { start: value?.[0] ?? null, end: value?.[1] ?? null }
+	if (!sameRange(value, seen)) {
+		setSeen(value)
+
+		// Another value than the range of the draft came from outside the two fields.
+		if (draft && !sameRange(value, toRange(draft))) drop()
+	}
+
+	const dates: RangeDraft = draft ?? toDraft(value)
 
 	const held = dates.start ?? dates.end
 

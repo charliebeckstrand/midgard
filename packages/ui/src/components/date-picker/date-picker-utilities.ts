@@ -23,7 +23,7 @@ const NO_FOOTER: Required<DatePickerFooterOptions> = { today: false, clear: fals
 
 /**
  * Resolves the `footer` prop of a date picker to the buttons that the footer
- * can show. The footer is on by default.
+ * can show. The footer is on by default; the range variant gives `false`.
  * @internal
  */
 export function resolveFooter(
