@@ -45,8 +45,9 @@ export type PdfViewerHighlightsOptions = {
 	onActiveHighlightIdChange?: (id: string | null) => void
 	onHighlightClick?: (id: string) => void
 	/**
-	 * The page on screen; supplies the extent a physical {@link PdfViewerHighlightUnit} divides by.
-	 * `undefined` while the document has no pages, which holds the navigation to a region.
+	 * The current page. It decides the warning for a page with no extent and, one page at a time, the
+	 * announced label. The regions of a page take the extent of their own page. `undefined` while the
+	 * document has no pages, which holds the navigation to a region.
 	 */
 	activePage: PdfViewerPage | undefined
 	/** The current page, 1-based. */
