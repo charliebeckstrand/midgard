@@ -118,6 +118,7 @@ const CONTROLS: [string, ReactElement<{ name?: string }>][] = [
 	['DatePicker', <DatePicker key="c" defaultOpen />],
 	['DatePicker input', <DatePicker key="c" input defaultOpen />],
 	['DatePicker range', <DatePicker key="c" range defaultOpen />],
+	['DatePicker range input', <DatePicker key="c" range input defaultOpen />],
 	['DatePicker relative', <DatePicker key="c" relative defaultOpen />],
 	['FileUploadButton', <FileUploadButton key="c" />],
 	['FileUploadDrop', <FileUploadDrop key="c" />],
@@ -547,6 +548,29 @@ describe('Field name', () => {
 		await user.type(screen.getByRole('textbox', { name: 'Day' }), '05/01/20')
 
 		await user.tab()
+
+		await submit(container)
+
+		expect(onSubmit).not.toHaveBeenCalled()
+	})
+
+	it('reports the text that a typed range of a DatePicker cannot read', async () => {
+		const user = setupUser()
+
+		const onSubmit = vi.fn()
+
+		const { container } = renderUI(
+			<Form onSubmit={onSubmit}>
+				<Field name="days">
+					<Label>Days</Label>
+					<DatePicker range input />
+				</Field>
+			</Form>,
+		)
+
+		await user.type(screen.getByRole('textbox', { name: 'Days Start' }), '05012026')
+
+		await user.type(screen.getByRole('textbox', { name: 'Days End' }), '05/0')
 
 		await submit(container)
 
