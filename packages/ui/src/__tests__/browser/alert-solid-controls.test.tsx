@@ -2,15 +2,14 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Alert } from '../../components/alert'
 import { Button } from '../../components/button'
+import { Card } from '../../components/card'
+import { Input } from '../../components/input'
 import { FOCUS_ROOT_CLASSES } from '../../core/focus/root'
 import { colors } from '../../core/recipe'
 import type { Srgb } from '../../utilities/contrast'
-import { WCAG_NON_TEXT, contrastRatio } from '../../utilities/contrast'
-import { present, renderUI, screen } from '../helpers'
+import { WCAG_AA_TEXT, WCAG_NON_TEXT, contrastRatio } from '../../utilities/contrast'
+import { getSlot, present, renderUI, screen } from '../helpers'
 import { nextPaint } from '../helpers/frames'
-
-/** The WCAG floor of normal text (1.4.3). */
-const TEXT_AA = 4.5
 
 /** The color that `layers` paint, the first at the bottom, as the browser blends them. */
 function painted(...layers: string[]): Srgb {
@@ -35,11 +34,14 @@ function painted(...layers: string[]): Srgb {
 	return [red / 255, green / 255, blue / 255]
 }
 
-/** The color of the ring in a computed `box-shadow`: the shadow with a spread of 2 px. */
-function ringColor(element: Element): string {
-	const { boxShadow } = getComputedStyle(element)
+/**
+ * The color of the ring of `element`: the shadow with a spread of 2 px. A field
+ * draws it on the `::after` of its frame.
+ */
+function ringColor(element: Element, pseudo?: '::after'): string {
+	const { boxShadow } = getComputedStyle(element, pseudo)
 
-	const [, color] = /([a-z]+\([^)]*\)) 0px 0px 0px 2px/.exec(boxShadow) ?? []
+	const color = /([a-z]+\([^)]*\)) 0px 0px 0px 2px/.exec(boxShadow)?.[1]
 
 	if (color === undefined) throw new Error(`No 2 px ring in "${boxShadow}"`)
 
@@ -128,8 +130,48 @@ describe.each(['light', 'dark'])('the buttons of a solid alert on %s (real brows
 			expect(painted(fill, backgroundColor)).not.toEqual(painted(fill))
 
 			expect(contrastRatio(painted(text), painted(fill, backgroundColor))).toBeGreaterThanOrEqual(
-				TEXT_AA,
+				WCAG_AA_TEXT,
 			)
 		}
+	})
+
+	it.each(colors)('shows the ring of a field and of a card in the alert on %s', async (color) => {
+		document.documentElement.classList.toggle('dark', mode === 'dark')
+
+		renderUI(
+			<Alert variant="solid" color={color} title="Saved">
+				<Input aria-label="Name" />
+				<Card>
+					<Button variant="plain">Edit</Button>
+				</Card>
+			</Alert>,
+		)
+
+		const fill = (element: Element, pseudo?: '::before') =>
+			getComputedStyle(element, pseudo).backgroundColor
+
+		const alert = fill(getSlot(document.body, 'alert'))
+
+		await userEvent.keyboard('{Tab}')
+
+		await nextPaint()
+
+		const frame = present(screen.getByRole('textbox', { name: 'Name' }).parentElement, 'the frame')
+
+		const field = painted(alert, fill(frame), fill(frame, '::before'))
+
+		expect(contrastRatio(painted(ringColor(frame, '::after')), field)).toBeGreaterThanOrEqual(
+			WCAG_NON_TEXT,
+		)
+
+		await userEvent.keyboard('{Tab}')
+
+		await nextPaint()
+
+		const card = painted(alert, fill(getSlot(document.body, 'card')))
+
+		expect(
+			contrastRatio(painted(ringColor(screen.getByRole('button', { name: 'Edit' }))), card),
+		).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
 	})
 })

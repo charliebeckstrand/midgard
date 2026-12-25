@@ -63,7 +63,8 @@
  * blue-500, the two colors of the preset of the Focus setting of the reader,
  * or a color of the app (`core/focus`). Blue-600 on dark is below 3:1 against a dark popover
  * (2.97:1), a dark field (2.96:1), and a dark soft fill. Blue-500 clears 3:1
- * against each of them (WCAG 1.4.11).
+ * against each of them (WCAG 1.4.11). A surface whose fill hides these colors,
+ * such as a solid Alert, sets `--focus-ink`, and each ring in it takes that color.
  *
  * Each painter also takes `focus-hue` while its ring shows. With the `aurora`
  * Focus setting, the class turns the hue of the two colors on that painter

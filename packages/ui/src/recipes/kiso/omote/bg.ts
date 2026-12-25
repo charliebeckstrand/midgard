@@ -14,10 +14,12 @@ export const bg = {
 	/**
 	 * The opaque surface fill. It also sets `--surface-fill` to the same color in
 	 * each mode. The property inherits, so a sticky descendant (a grid header or a
-	 * frozen column) reads the fill of the surface that holds it.
+	 * frozen column) reads the fill of the surface that holds it. The fill covers
+	 * the surface around it, so it also drops the focus color of that surface
+	 * (`--focus-ink`), such as the white of a solid Alert.
 	 */
 	surface: mode(
-		['bg-white', '[--surface-fill:var(--color-white)]'],
+		['bg-white', '[--surface-fill:var(--color-white)]', '[--focus-ink:initial]'],
 		['dark:bg-zinc-900', 'dark:[--surface-fill:var(--color-zinc-900)]'],
 	),
 	/**
