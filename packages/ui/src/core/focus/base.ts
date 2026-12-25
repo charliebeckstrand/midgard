@@ -8,8 +8,9 @@
  * (`FOCUS_DEFAULT`). The class of a preset (`focusToneClass`), such as
  * `focus-rose`, gives an element and its contents the two colors of the
  * preset. On the root, it gives them to the page. An app can also set the two
- * variables to a color of its own. A surface that sets `--focus-ink`, such as a
- * solid Alert, gives that color to each ring on its fill, in place of the two.
+ * variables to a color of its own. A box that sets `--focus-ink`, such as
+ * the actions of a solid Alert, gives that color to each ring in it, in place of
+ * the two.
  * The plugin also adds the `focus-aurora` variant, which applies under the class
  * of the `'aurora'` setting.
  *

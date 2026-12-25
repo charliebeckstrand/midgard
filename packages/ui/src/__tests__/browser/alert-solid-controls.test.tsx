@@ -7,7 +7,7 @@ import { FOCUS_ROOT_CLASSES } from '../../core/focus/root'
 import { colors } from '../../core/recipe'
 import type { Srgb } from '../../utilities/contrast'
 import { WCAG_AA_TEXT, WCAG_NON_TEXT, contrastRatio } from '../../utilities/contrast'
-import { getSlot, present, renderUI, screen } from '../helpers'
+import { present, renderUI, screen } from '../helpers'
 import { nextPaint } from '../helpers/frames'
 
 /** The color that `layers` paint, the first at the bottom, as the browser blends them. */
@@ -85,7 +85,8 @@ afterEach(() => {
 /**
  * The buttons of a solid alert on each fill. The colors of the Focus setting are
  * too near to the fills, and a wash of the text on hover brings the fill nearer
- * to the text, so the alert gives its buttons colors of its own.
+ * to the text, so the alert gives its buttons colors of its own. The body of the alert keeps the
+ * color of the Focus setting, because it can hold a part with a white fill.
  */
 describe.each(['light', 'dark'])('the buttons of a solid alert on %s (real browser)', (mode) => {
 	describe.each([undefined, ...FOCUS_ROOT_CLASSES])('with the Focus class %s', (focus) => {
@@ -134,30 +135,33 @@ describe.each(['light', 'dark'])('the buttons of a solid alert on %s (real brows
 		}
 	})
 
-	it.each(colors)('shows the ring of a field in the alert on %s', async (color) => {
-		document.documentElement.classList.toggle('dark', mode === 'dark')
+	it.each(colors)(
+		'gives a field in the body the color of the Focus setting on %s',
+		async (color) => {
+			document.documentElement.classList.toggle('dark', mode === 'dark')
 
-		renderUI(
-			<Alert variant="solid" color={color} title="Saved">
-				<Input aria-label="Name" />
-			</Alert>,
-		)
+			renderUI(
+				<>
+					<Input aria-label="Page" />
+					<Alert variant="solid" color={color} title="Saved">
+						<Input aria-label="Body" />
+					</Alert>
+				</>,
+			)
 
-		const fill = (element: Element, pseudo?: '::before') =>
-			getComputedStyle(element, pseudo).backgroundColor
+			const rings: string[] = []
 
-		const alert = fill(getSlot(document.body, 'alert'))
+			for (const name of ['Page', 'Body']) {
+				await userEvent.keyboard('{Tab}')
 
-		await userEvent.keyboard('{Tab}')
+				await nextPaint()
 
-		await nextPaint()
+				const field = screen.getByRole('textbox', { name })
 
-		const frame = present(screen.getByRole('textbox', { name: 'Name' }).parentElement, 'the frame')
+				rings.push(ringColor(present(field.parentElement, 'the frame'), '::after'))
+			}
 
-		const field = painted(alert, fill(frame), fill(frame, '::before'))
-
-		expect(contrastRatio(painted(ringColor(frame, '::after')), field)).toBeGreaterThanOrEqual(
-			WCAG_NON_TEXT,
-		)
-	})
+			expect(rings[1]).toBe(rings[0])
+		},
+	)
 })

@@ -7,21 +7,28 @@ const { rounded } = kasane
 const { flex } = narabi
 const { forced, ring } = sen
 
-/** The hover of a button in a solid alert. */
+/**
+ * The hover of a button in a solid alert. A wash of white text brings the fill
+ * nearer to the text of the button (3.81:1 on green), so the wash is dark, which
+ * keeps 4.5:1 on each fill (WCAG 1.4.3).
+ */
 const wash = '[--ui-inherit-wash:color-mix(in_oklab,var(--color-black)_15%,transparent)]'
 
-/**
- * The colors that a solid alert with white text gives its buttons. The colors
- * of the Focus setting are too near to the fills (blue on blue is 1:1), so with
- * each setting the focus ring takes the text color of the fill (WCAG 1.4.11). A
- * wash of white text brings the fill nearer to the text of a hovered button
- * (3.81:1 on green), so the hover is a dark wash, which keeps 4.5:1 on each fill
- * (WCAG 1.4.3).
- */
-const white = ['[--focus-ink:var(--color-white)]', wash]
+/** The colors that a solid alert with white text gives its buttons: `focusInk` and `wash`. */
+const white = ['[--ui-alert-ink:var(--color-white)]', wash]
 
 /** The same colors on amber, whose text is dark. */
-const amber = ['[--focus-ink:var(--color-amber-950)]', wash]
+const amber = ['[--ui-alert-ink:var(--color-amber-950)]', wash]
+
+/**
+ * The focus color of the buttons of a solid alert. The colors of the Focus
+ * setting are too near to the fills (blue on blue is 1:1), so with each setting
+ * the ring takes the text color of the fill (WCAG 1.4.11). It is on the slots of
+ * the buttons, not on the alert, because the body can hold a part with a fill of
+ * its own, such as a white field. The other variants set no `--ui-alert-ink`, so
+ * their buttons keep the color of the Focus setting.
+ */
+const focusInk = '[--focus-ink:var(--ui-alert-ink)]'
 
 /**
  * Alert kata. The padding, the text, and the title take the step of the
@@ -76,8 +83,8 @@ export const k = defineKata({
 			columns: { true: ['grid grid-cols-[auto_minmax(0,1fr)]', dan.gap.x.sm], false: flex.col },
 		},
 		body: 'col-start-2',
-		actions: [flex.row, dan.gap.scale.xs, 'col-start-2'],
-		close: [flex.row, 'shrink-0 self-center'],
+		actions: [flex.row, dan.gap.scale.xs, 'col-start-2', focusInk],
+		close: [flex.row, 'shrink-0 self-center', focusInk],
 	},
 	defaults: { variant: 'soft', color: 'zinc', columns: false },
 })

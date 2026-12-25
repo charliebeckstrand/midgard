@@ -163,9 +163,9 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * the `focus-aurora` class, and a preset gives its class, such as `focus-rose`
  * (`core/focus`). A CSS color of the app goes in the focus variables of the
  * root. The `focus` prop gives the look of the choice `'default'`, and
- * can replace the presets of the picker ({@link AppearanceFocusOptions}). A ring
- * on the fill of a solid Alert or a toast takes the text color of that fill, with
- * each choice.
+ * can replace the presets of the picker ({@link AppearanceFocusOptions}). The
+ * ring of an action or of the close button of a solid Alert or a toast takes the
+ * text color of the fill, with each choice.
  *
  * @remarks The contexts of the provider carry stores, not values
  * ({@link useAppearance}). The server render and the hydration render read
