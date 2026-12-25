@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Grid } from 'ui/modules/grid'
 import type { Person } from '../data.tsx'
-import { makePerson, serverColumns } from '../data.tsx'
+import { columns, makePerson } from '../data.tsx'
 
 const TOTAL = 200
 
@@ -37,7 +37,7 @@ export default function ServerInfiniteScroll() {
 	return (
 		<Grid
 			tableProps={{ 'aria-label': 'People' }}
-			columns={serverColumns}
+			columns={columns}
 			rows={rows}
 			getKey={(row) => row.id}
 			infiniteScroll={{
