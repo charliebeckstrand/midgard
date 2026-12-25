@@ -182,7 +182,7 @@ describe('usePdfViewerSearch on a src document', () => {
 
 		openDocument(
 			'/long.pdf',
-			Array.from({ length: 20 }, (_, index) => (index === 0 || index === 19 ? 'total' : '')),
+			Array.from({ length: 20 }, (_, index) => ([0, 5, 19].includes(index) ? 'total' : '')),
 			(index) => (index < 16 ? Promise.resolve() : second.promise),
 		)
 
@@ -202,7 +202,7 @@ describe('usePdfViewerSearch on a src document', () => {
 
 		act(() => result.current.previous())
 
-		expect(result.current.current).toBe(1)
+		expect(result.current.current).toBe(2)
 	})
 
 	it('starts at the first match once each page is read, when none follows the page on screen', async () => {

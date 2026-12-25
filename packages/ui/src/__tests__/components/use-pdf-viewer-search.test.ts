@@ -467,6 +467,41 @@ describe('usePdfViewerSearch', () => {
 		expect(scrollTo).toHaveBeenCalledTimes(scrolls + 1)
 	})
 
+	it('scrolls again when late OCR data makes another match of the same page current', async () => {
+		onTestFinished(() => resetDocumentCache())
+
+		ensureDocumentLoad('/a.pdf', async (report) => {
+			report.open([1, 2].map((id) => ({ id, src: 'page.png' })))
+
+			report.read(async (index) => ({
+				text: index === 0 ? 'total' : 'total, total',
+				draw: async () => document.createElement('div'),
+			}))
+		})
+
+		const { scrollTo, layer } = zoomedViewport()
+
+		const { result, rerender } = renderSearch({ src: '/a.pdf', pageCount: 2, data: undefined })
+
+		act(() => result.current.setQuery('total'))
+
+		await waitFor(() => expect(result.current.total).toBe(3))
+
+		// The last match: the second one on page 2.
+		act(() => result.current.previous())
+
+		act(() => result.current.reveal(layer(true)))
+
+		expect(scrollTo).toHaveBeenCalledOnce()
+
+		// Page 1 now has two matches, so the third match is the first one on page 2.
+		rerender({ data: [{ page: 1, text: 'total total', rect: box }] })
+
+		act(() => result.current.reveal(layer(true)))
+
+		expect(scrollTo).toHaveBeenCalledTimes(2)
+	})
+
 	it('waits to scroll until the box of the current match has a layout', () => {
 		const { scrollTo, layer } = zoomedViewport()
 
