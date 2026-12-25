@@ -148,14 +148,15 @@ export const space = {
 		 * A region in the panel that is as wide as the panel. `mx` is the negative
 		 * margin that takes back the inset at the left edge and at the right edge
 		 * (`x`). The ramp is the negative of `x` at each step, and
-		 * `panel-body-room.test.ts` holds it. `body` is the padding of a body with
-		 * that margin: the inset at the sides, and the `room` at the top and at the
-		 * bottom. It writes the four sides, because the plain `p-1` of the `room`
-		 * outranks a stepped class for the sides alone.
+		 * `panel-body-room.test.ts` holds it. `p` and `py` are the padding of a body
+		 * with that margin: the inset at the sides, and the `room` at the top and at
+		 * the bottom. `p` writes the four sides, because the plain `p-1` of the
+		 * `room` outranks a stepped class for the sides alone.
 		 */
 		bleed: {
 			mx: 'density-mx-[-3,-4.5,-6,-7.5,-9]',
-			body: [scale.p.xl, 'density-py-[1,1,1,1,1]'],
+			p: scale.p.xl,
+			py: 'density-py-[1,1,1,1,1]',
 		},
 		/**
 		 * The negative bottom margin that cancels the slot gap of a panel

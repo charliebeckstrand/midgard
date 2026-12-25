@@ -11,6 +11,7 @@ import { dan, narabi } from '../kiso'
 import { panel, stack } from '../kumi/panel'
 
 const { fit, flex } = narabi
+const { bleed } = dan.space.panel
 
 /**
  * The header of a closable panel: a row with the column of the title (`lead`)
@@ -32,8 +33,8 @@ const bar = {
  * first and the last field while the height travels.
  */
 const slide = {
-	body: [dan.space.panel.bleed.mx, dan.space.panel.bleed.body],
-	contents: [dan.space.panel.bleed.mx, '-my-1'],
+	body: [bleed.mx, bleed.p, bleed.py],
+	contents: [bleed.mx, '-my-1'],
 	panel: [dan.space.panel.x, 'py-1'],
 }
 

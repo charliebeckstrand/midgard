@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { AppearanceProvider, AppearanceSettings } from '../../../providers/appearance'
-import { getSlot, renderUI, screen, waitFor } from '../../helpers'
+import { getSlot, present, renderUI, screen, waitFor } from '../../helpers'
 import { sampleUntil } from '../helpers/sample'
 import { budget } from '../helpers/wall-clock'
 
@@ -75,7 +75,7 @@ describe('AppearanceSettings tab switch (real Motion)', () => {
 			expect(clip.right).toBeCloseTo(inner.right, 1)
 		}
 
-		const field = getSlot(panels()[0] as HTMLElement, 'field').getBoundingClientRect()
+		const field = getSlot(present(panels()[0], 'panel'), 'field').getBoundingClientRect()
 
 		const title = getSlot(document, 'dialog-title').getBoundingClientRect()
 
@@ -85,13 +85,16 @@ describe('AppearanceSettings tab switch (real Motion)', () => {
 		expect(field.top - edges.top).toBeCloseTo(4, 1)
 	})
 
-	it('brings the incoming panel to its rest and never past it', async () => {
+	it('brings the incoming panel and the height to their rest and never past it', async () => {
 		const { tab, box, panels } = await openSettings()
 
 		const outgoing = panels()[0]
 
 		// The offset of the incoming panel, which comes from the trailing side.
 		const offsets: number[] = []
+
+		// The height of the box, which shrinks to the shorter incoming panel.
+		const heights: number[] = []
 
 		tab.click()
 
@@ -101,6 +104,8 @@ describe('AppearanceSettings tab switch (real Motion)', () => {
 
 				if (incoming)
 					offsets.push(incoming.getBoundingClientRect().left - box.getBoundingClientRect().left)
+
+				heights.push(box.getBoundingClientRect().height)
 
 				return outgoing?.isConnected
 			},
@@ -112,5 +117,11 @@ describe('AppearanceSettings tab switch (real Motion)', () => {
 
 		// The spring of the mark goes past its rest by more than the border of a field.
 		expect(Math.min(...offsets)).toBeGreaterThan(-0.1)
+
+		const rest = present(panels()[0], 'incoming panel').getBoundingClientRect().height
+
+		expect(Math.max(...heights)).toBeGreaterThan(rest + 1)
+
+		expect(Math.min(...heights)).toBeGreaterThan(rest - 0.1)
 	})
 })
