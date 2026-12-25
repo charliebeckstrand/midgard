@@ -17,6 +17,18 @@
  * that the graph cannot follow stops the run, because its classes would be lost
  * in production only. `src/__tests__/css-sources.test.ts` compares the list with
  * the graph.
+ *
+ * `ui/tailwind.css` builds the breakpoint classes of each responsive prop at
+ * each breakpoint, because a recipe makes them at run time. For `next build`,
+ * the file takes out each one that the app cannot make, with
+ * `@source not inline(...)`. A class stays when both of these are true:
+ *
+ * - The class with no prefix is in a file that the app reaches.
+ * - A default of `ui` names the breakpoint, or a module of the app or of
+ *   `shared` has a key with the name of the breakpoint. A responsive prop thus
+ *   takes a map that names its breakpoints as keys, such as `{ initial: 1, md: 2 }`.
+ *
+ * A class that a file holds with its prefix also stays.
  */
 
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -24,6 +36,11 @@ import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'esbuild'
 import { build } from 'esbuild'
+import {
+	DEFAULT_BREAKPOINTS,
+	MIN_BREAKPOINTS,
+	inlineBreakpointClasses,
+} from 'ui/scripts/source/breakpoint-classes'
 
 const PACKAGES_DIR = fileURLToPath(new URL('../../..', import.meta.url))
 
@@ -49,9 +66,10 @@ export const SOURCES_FILE = join('app', 'sources.css')
 
 /**
  * What `app/sources.css` names: the paths that Tailwind scans, the paths that
- * the scan skips, and a note for the header of the file.
+ * the scan skips, the patterns of the classes that Tailwind does not build, and
+ * a note for the header of the file.
  */
-export type Sources = { note: string; scanned: string[]; skipped: string[] }
+export type Sources = { note: string; scanned: string[]; skipped: string[]; excluded: string[] }
 
 /** All of each source tree, for `next dev`, so a new import needs no new run. */
 const FULL: Sources = {
@@ -60,6 +78,7 @@ const FULL: Sources = {
 	skipped: Object.entries(PACKAGES).flatMap(([name, dirs]) =>
 		dirs.map((dir) => join(srcDir(name), dir)),
 	),
+	excluded: [],
 }
 
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?)$/
@@ -103,6 +122,39 @@ const externalPackages: Plugin = {
 	},
 }
 
+/** A key of an object with the name of a breakpoint. A class prefix has no space after its colon. */
+const BREAKPOINT_KEY = new RegExp(`(?<![\\w-])(${MIN_BREAKPOINTS.join('|')})['"]?:\\s`, 'g')
+
+/**
+ * The breakpoint classes of `ui/tailwind.css` that the app cannot make, as
+ * patterns such as `{md,xl}:flex-row`. `files` are the files that the app
+ * reaches.
+ */
+function unusedBreakpointClasses(files: readonly string[]): string[] {
+	const texts = files.map((file) => ({ file, text: readFileSync(file, 'utf8') }))
+
+	const breakpoints = new Set<string>(DEFAULT_BREAKPOINTS)
+
+	for (const { file, text } of texts) {
+		if (file.startsWith(srcDir('ui') + sep)) continue
+
+		for (const [, breakpoint = ''] of text.matchAll(BREAKPOINT_KEY)) breakpoints.add(breakpoint)
+	}
+
+	const source = texts.map(({ text }) => text).join('\n')
+
+	return inlineBreakpointClasses().flatMap((name) => {
+		const reached = source.includes(name)
+
+		const unused = MIN_BREAKPOINTS.filter(
+			(breakpoint) =>
+				!(reached && (breakpoints.has(breakpoint) || source.includes(`${breakpoint}:${name}`))),
+		)
+
+		return unused.length === 0 ? [] : [`{${unused.join(',')}}:${name}`]
+	})
+}
+
 /** The source modules that each `new URL(…, import.meta.url)` of a module names. */
 function urlReferences(file: string, text: string): string[] {
 	return [...text.matchAll(URL_REFERENCE)]
@@ -112,7 +164,8 @@ function urlReferences(file: string, text: string): string[] {
 
 /**
  * The sources of the app at `appDir` for `next build`: each file of
- * `shared/src` and `ui/src` that the app reaches, as an absolute path, in order.
+ * `shared/src` and `ui/src` that the app reaches, as an absolute path, in order,
+ * and the breakpoint classes that the app cannot make.
  *
  * @throws When esbuild cannot follow an import, such as a dynamic import with no
  * literal path.
@@ -164,17 +217,26 @@ export async function graphSources(appDir: string): Promise<Sources> {
 		SOURCE_DIRS.some((dir) => file.startsWith(dir + sep)),
 	)
 
-	return { note: 'the files that the app imports', scanned: scanned.sort(), skipped: [] }
+	return {
+		note: 'the files that the app imports, without the breakpoint classes that it cannot make',
+		scanned: scanned.sort(),
+		skipped: [],
+		excluded: unusedBreakpointClasses([...reached]),
+	}
 }
 
 /** The text of `app/sources.css` of the app at `appDir`. */
-export function sourcesText(appDir: string, { note, scanned, skipped }: Sources): string {
+export function sourcesText(appDir: string, { note, scanned, skipped, excluded }: Sources): string {
 	const from = dirname(join(appDir, SOURCES_FILE))
 
 	const line = (path: string, not = ''): string =>
 		`@source ${not}'${relative(from, path).split(sep).join('/')}';`
 
-	const lines = [...scanned.map((path) => line(path)), ...skipped.map((path) => line(path, 'not '))]
+	const lines = [
+		...scanned.map((path) => line(path)),
+		...skipped.map((path) => line(path, 'not ')),
+		...excluded.map((pattern) => `@source not inline('${pattern}');`),
+	]
 
 	return `/* Written by \`shared/scripts/sources/css.ts\`: ${note}. Not in git. */\n${lines.join('\n')}\n`
 }
