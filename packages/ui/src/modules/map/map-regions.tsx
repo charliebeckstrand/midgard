@@ -359,8 +359,7 @@ export const MapRegions = memo(function MapRegions({
 
 	// One stable handler for every region, reading the pointed index off the
 	// mark's own anchor attribute: a layer re-render allocates no per-region
-	// closures, and the memoized Region's props hold their identity. A text beside
-	// its region carries the same anchor, and takes the same handler.
+	// closures, and the memoized Region's props hold their identity.
 	const track = useCallback(
 		(event: PointerEvent<SVGElement>) => {
 			// A touch reads nothing from the map. See `useMapTouchTap`.
@@ -423,12 +422,9 @@ export const MapRegions = memo(function MapRegions({
 			<MapRegionLabels
 				texts={texts}
 				statics={statics}
-				fit={1 / frame.k}
 				regionCategory={regionCategory}
 				paints={paints}
 				{...lit}
-				disabled={disabled}
-				onTrack={handleTrack}
 			/>
 		)
 

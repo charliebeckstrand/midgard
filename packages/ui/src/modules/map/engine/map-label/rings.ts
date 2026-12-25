@@ -1,6 +1,6 @@
 /**
- * The rings of the regions in the canonical frame, for the engines that place
- * the text of a region (`room.ts`, `callout.ts`).
+ * The rings of the regions in the canonical frame, for the engine that places
+ * the text of a region (`room.ts`).
  */
 
 import { getOrCompute } from '../../../../utilities/get-or-compute'
