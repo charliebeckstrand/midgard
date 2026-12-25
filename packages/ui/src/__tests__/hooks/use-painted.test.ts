@@ -67,4 +67,23 @@ describe('usePainted', () => {
 
 		expect(callbacks.size).toBe(0)
 	})
+
+	it('gives each change after its paint, also a change back to the first value', () => {
+		const { result, rerender } = renderHook(
+			({ value }: { value: boolean }) => usePainted(value, true),
+			{ initialProps: { value: true } },
+		)
+
+		for (const value of [false, true]) {
+			rerender({ value })
+
+			expect(result.current).toBe(!value)
+
+			runFrame()
+
+			runFrame()
+
+			expect(result.current).toBe(value)
+		}
+	})
 })

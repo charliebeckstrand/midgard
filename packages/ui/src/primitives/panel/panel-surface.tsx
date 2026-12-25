@@ -94,6 +94,9 @@ function splitRoot<T extends object>(props: T): { root: Record<string, unknown>;
  * after a close can render the page. Thus an animation that starts in the commit
  * is almost done when that frame shows, and the reader sees a jump. The panel
  * waits at the start of its motion for that frame.
+ *
+ * An open during the exit does not wait. The exit goes on during a wait, so it
+ * could end before Motion sees the open. The panel thus turns back at once.
  */
 function PanelPane({
 	onRest,
@@ -117,14 +120,14 @@ function PanelPane({
 		if (atRest && hydrated) rest()
 	}, [atRest, hydrated])
 
-	// Motion reads the presence to start the exit, and the enter of a panel that opens
-	// again during its exit. A panel that closes before its first enter starts has no
-	// exit to show, so it does not wait. The content reads the real presence, so a
-	// surface in it closes at once with the panel.
-	const shown = presence && painted !== null ? { ...presence, isPresent: painted } : presence
+	// Motion reads the presence to start the exit. A panel that closes before its
+	// enter starts has no exit to show, so it does not wait. The content reads the
+	// real presence, so a surface in it closes at once with the panel.
+	const held =
+		presence && !present && painted === true ? { ...presence, isPresent: true } : presence
 
 	return (
-		<PresenceContext value={shown}>
+		<PresenceContext value={held}>
 			<m.div {...props} animate={painted === null ? undefined : animate}>
 				<PresenceContext value={presence}>{children}</PresenceContext>
 			</m.div>

@@ -45,52 +45,69 @@ describe('the slide of a panel', () => {
 				</Sheet>
 			),
 		],
-	])(
-		'of a %s starts after the first frame of the open, the close, and an open in the exit',
-		async (slot, render) => {
-			const slides = countSlides()
+	])('of a %s starts after the first frame of the open and of the close', async (slot, render) => {
+		const slides = countSlides()
 
-			const { rerender } = renderUI(render(true))
+		const { rerender } = renderUI(render(true))
 
-			await nextPaint()
+		await nextPaint()
 
-			expect(bySlot(document.body, slot)).not.toBeNull()
+		expect(bySlot(document.body, slot)).not.toBeNull()
 
-			expect(slides()).toBe(0)
+		expect(slides()).toBe(0)
 
-			await waitFor(() => expect(slides()).toBeGreaterThan(0))
+		await waitFor(() => expect(slides()).toBeGreaterThan(0))
 
-			await waitFor(() => {
-				const panel = bySlot(document.body, slot)
+		await waitFor(() => {
+			const panel = bySlot(document.body, slot)
 
-				expect(panel?.getAnimations()).toHaveLength(0)
+			expect(panel?.getAnimations()).toHaveLength(0)
 
-				expect(panel && getComputedStyle(panel).transform).toBe('none')
-			})
+			expect(panel && getComputedStyle(panel).transform).toBe('none')
+		})
 
-			const entered = slides()
+		const entered = slides()
 
-			rerender(render(false))
+		rerender(render(false))
 
-			await nextPaint()
+		await nextPaint()
 
-			expect(slides()).toBe(entered)
+		expect(slides()).toBe(entered)
 
-			await waitFor(() => expect(slides()).toBeGreaterThan(entered))
+		await waitFor(() => expect(slides()).toBeGreaterThan(entered))
 
-			const left = slides()
+		await waitFor(() => expect(bySlot(document.body, slot)).toBeNull())
+	})
 
-			rerender(render(true))
+	it('completes the close of a panel that opens and closes again in its exit', async () => {
+		const onCloseComplete = vi.fn()
 
-			await nextPaint()
+		const slides = countSlides()
 
-			expect(slides()).toBe(left)
+		const render = (open: boolean) => (
+			<Drawer open={open} onOpenChange={() => {}}>
+				<DrawerPanel aria-label="Panel" onCloseComplete={onCloseComplete}>
+					Body
+				</DrawerPanel>
+			</Drawer>
+		)
 
-			await waitFor(() => expect(slides()).toBeGreaterThan(left))
+		const { rerender } = renderUI(render(true))
 
-			rerender(render(false))
+		await waitFor(() => expect(slides()).toBeGreaterThan(0))
 
-			await waitFor(() => expect(bySlot(document.body, slot)).toBeNull())
-		},
-	)
+		const entered = slides()
+
+		rerender(render(false))
+
+		await waitFor(() => expect(slides()).toBeGreaterThan(entered))
+
+		rerender(render(true))
+
+		rerender(render(false))
+
+		await waitFor(() => expect(bySlot(document.body, 'drawer')).toBeNull())
+
+		expect(onCloseComplete).toHaveBeenCalledOnce()
+	})
 })

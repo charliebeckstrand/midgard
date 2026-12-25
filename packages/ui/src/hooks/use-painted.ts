@@ -17,15 +17,15 @@ import { flushSync } from 'react-dom'
  * @param initial - The value until the first paint.
  * @internal
  */
-export function usePainted<T, I>(value: T, initial: I): T | I {
-	const [painted, setPainted] = useState<T | I>(initial)
+export function usePainted(value: boolean, initial: boolean | null): boolean | null {
+	const [painted, setPainted] = useState(initial)
 
 	useLayoutEffect(() => {
-		if (Object.is(painted, value)) return
+		if (painted === value) return
 
 		let frame = requestAnimationFrame(() => {
 			frame = requestAnimationFrame(() => {
-				flushSync(() => setPainted(() => value))
+				flushSync(() => setPainted(value))
 			})
 		})
 
