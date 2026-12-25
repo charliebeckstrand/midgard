@@ -28,7 +28,7 @@ export default function ColumnLimit() {
 			getKey={(load: Load) => load.id}
 			onReorder={setColumns}
 			canMove={(_load, { to }) => to.items.length < (limits[to.id] ?? Number.POSITIVE_INFINITY)}
-			aria-label="Load dispatch board"
+			aria-label="Load board with a limit"
 		>
 			{columns.map((column) => (
 				<KanbanColumn key={column.id} value={column.id}>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useComposedRefs } from 'motion/react'
@@ -22,6 +23,7 @@ import {
 	useKanbanDragState,
 } from './context'
 import { columnName } from './kanban-names'
+import { columnDragId } from './use-kanban-columns'
 
 // One frozen array for every column that names nothing, so a mis-keyed column
 // does not mint a new identity per render and miss the memo below.
@@ -93,8 +95,8 @@ export function KanbanColumn({
 		`Kanban: <KanbanColumn value="${columnId}"> names no column in the board's \`columns\`. The column renders, takes no drop, and holds no cards.`,
 	)
 
-	// The column is the drop target of a card, and also an item in the row of the
-	// columns.
+	const { setNodeRef: setDropRef } = useDroppable({ id: columnId, disabled: !interactive })
+
 	const {
 		setNodeRef,
 		setActivatorNodeRef,
@@ -105,8 +107,8 @@ export function KanbanColumn({
 		dragging,
 		index,
 	} = useSortableItem({
-		id: columnId,
-		disabled: { draggable: !reorderable, droppable: !interactive && !reorderable },
+		id: columnDragId(columnId),
+		disabled: !reorderable,
 	})
 
 	const lifted = useKeyedValue(liftedStore, columnId)
@@ -115,16 +117,22 @@ export function KanbanColumn({
 
 	// A keyboard move keeps the focus on the handle, so the browser does not scroll
 	// the column into view. A column that holds the focus scrolls when it moves.
+	// The first index is no move, so a mount does not scroll the board.
+	const lastIndex = useRef(index)
+
 	useEffect(() => {
-		if (index < 0) return
+		if (index < 0 || index === lastIndex.current) return
+
+		lastIndex.current = index
 
 		const column = columnRef.current
 
 		if (column?.contains(document.activeElement)) scrollWithin(column, { inline: 'nearest' })
 	}, [index])
 
-	// The droppable and the title read the node, so a consumer `ref` joins them.
-	const setColumn = useComposedRefs(setNodeRef, columnRef, ref)
+	// The droppable, the sortable, and the title read the node, so a consumer
+	// `ref` joins them.
+	const setColumn = useComposedRefs(setDropRef, setNodeRef, columnRef, ref)
 
 	const titleId = useId()
 

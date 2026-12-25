@@ -16,12 +16,8 @@ import { sortableMessages } from './sortable-messages'
 export type SortableItemOptions = {
 	/** Stable id matching the enclosing `SortableContext` items array. */
 	id: string
-	/**
-	 * Disable pointer + keyboard interaction for this item. An object disables the
-	 * drag of the item and the drop on it apart.
-	 * @defaultValue false
-	 */
-	disabled?: boolean | { draggable: boolean; droppable: boolean }
+	/** Disable pointer + keyboard interaction for this item. @defaultValue false */
+	disabled?: boolean
 }
 
 /**

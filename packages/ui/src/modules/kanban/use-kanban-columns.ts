@@ -17,7 +17,22 @@ import type { ReorderDetail } from '../../types/reorder-detail'
 import { querySlot } from '../../utilities/query-slot'
 import { columnName } from './kanban-names'
 
+const COLUMN_PREFIX = 'kanban-column:'
+
 const getColumnId = (column: { id: string }) => column.id
+
+/**
+ * The dnd-kit id of a column as an item of the row. A card and a column can have
+ * the same key, and dnd-kit holds each item by its id, so the column takes a
+ * prefix.
+ *
+ * @internal
+ */
+export const columnDragId = (columnId: string) => COLUMN_PREFIX + columnId
+
+const getDragId = (column: { id: string }) => columnDragId(column.id)
+
+const isColumn = (id: UniqueIdentifier) => String(id).startsWith(COLUMN_PREFIX)
 
 /** The props of the `<DndContext>` for the drag of one kind of item. */
 type KanbanDndProps = SortableContextProps &
@@ -110,15 +125,25 @@ export function useKanbanColumns<T, C extends SortableContainer<T>>({
 			focusItem,
 			itemName: (columnId) => columnName(containerRef.current, columnId),
 			stepFor: (key) => columnStep(key, containerRef.current),
-			enabled: interactive && !locked,
+			// One column has no handle, so a lift would have no control to end it.
+			enabled: interactive && !locked && columns.length > 1,
 		})
 
 	const liftedStore = useKeyedStore(liftedId, keyMatcher)
 
+	// The move names the column by its own key, not by its dnd-kit id.
+	const reorderByDrag =
+		onReorder &&
+		((next: C[], { from, to }: ReorderDetail) => {
+			const key = columns[from]?.id
+
+			if (key !== undefined) onReorder(next, { key, from, to })
+		})
+
 	const { itemIds, strategy, activeId, dndContextProps } = useSortableList({
 		items: columns,
-		getKey: getColumnId,
-		onReorder,
+		getKey: getDragId,
+		onReorder: reorderByDrag,
 		orientation: 'horizontal',
 		disabled,
 		onDragStart: () => {
@@ -139,7 +164,7 @@ export function useKanbanColumns<T, C extends SortableContainer<T>>({
 	)
 
 	const joinDrag = (cards: KanbanDndProps): DndContextProps =>
-		joinKanbanDrags(cards, dndContextProps, itemIds, dragging, bounds)
+		joinKanbanDrags(cards, dndContextProps, dragging, bounds)
 
 	const reorder = useMemo(
 		() => ({
@@ -176,12 +201,9 @@ export function useKanbanColumns<T, C extends SortableContainer<T>>({
 function joinKanbanDrags(
 	cards: KanbanDndProps,
 	columns: KanbanDndProps,
-	columnIds: readonly string[],
 	dragging: boolean,
 	columnBounds: Modifier,
 ): DndContextProps {
-	const isColumn = (id: UniqueIdentifier) => columnIds.includes(String(id))
-
 	const spoken = (id: UniqueIdentifier) =>
 		(isColumn(id) ? columns : cards).accessibility.announcements
 
@@ -192,6 +214,13 @@ function joinKanbanDrags(
 			droppableContainers: args.droppableContainers.filter(({ id }) => isColumn(id)),
 		})
 
+	// A card goes into the cards and the columns, never into the row of the columns.
+	const cardCollision: CollisionDetection = (args) =>
+		(cards.collisionDetection ?? closestCenter)({
+			...args,
+			droppableContainers: args.droppableContainers.filter(({ id }) => !isColumn(id)),
+		})
+
 	const live = dragging ? columns : cards
 
 	return {
@@ -199,7 +228,7 @@ function joinKanbanDrags(
 		sensors: cards.sensors,
 		cancelDrop: live.cancelDrop,
 		modifiers: dragging ? [columnBounds] : undefined,
-		collisionDetection: dragging ? columnCollision : cards.collisionDetection,
+		collisionDetection: dragging ? columnCollision : cardCollision,
 		accessibility: {
 			...cards.accessibility,
 			announcements: {

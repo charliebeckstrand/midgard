@@ -26,7 +26,7 @@ export default function ReorderColumns() {
 			getKey={(load: Load) => load.id}
 			onReorder={setColumns}
 			onColumnReorder={setColumns}
-			aria-label="Load dispatch board"
+			aria-label="Load board with columns to reorder"
 		>
 			{columns.map((column) => (
 				<KanbanColumn key={column.id} value={column.id}>

@@ -104,7 +104,7 @@ export type KanbanProps<T, C extends KanbanColumnBase<T>> = AccessibleName &
  * within and across columns by pointer drag (with a drag overlay) or keyboard
  * lift, and emits the next `columns` array through `onReorder`. With no
  * `onReorder`, the board is read-only: each card takes `data-readonly`, and the
- * handles render nothing. With `onReorder` and `disabled`, the board is
+ * card handles render nothing. With `onReorder` and `disabled`, the board is
  * disabled: each card and each column body take `data-disabled`, each body
  * dims, each column group takes `aria-disabled`, and each handle shows a muted
  * grip. The board gives the state of the

@@ -1767,6 +1767,37 @@ describe('KanbanColumnHandle', () => {
 		expect(order(container)).toEqual(['doing', 'done', 'todo'])
 	})
 
+	it('ends the lift when the app leaves one column, which has no handle', () => {
+		function Shrinking({ count }: { count: number }) {
+			return (
+				<Kanban
+					columns={threeColumns.slice(0, count)}
+					getKey={(item: Item) => item.id}
+					onColumnReorder={() => {}}
+					aria-label="Board"
+				>
+					{threeColumns.slice(0, count).map((column) => (
+						<KanbanColumn key={column.id} value={column.id} aria-label={column.title}>
+							<KanbanColumnHeader>
+								<KanbanColumnHandle />
+							</KanbanColumnHeader>
+						</KanbanColumn>
+					))}
+				</Kanban>
+			)
+		}
+
+		const { container, rerender } = renderUI(<Shrinking count={2} />)
+
+		liftColumn(container, 'todo')
+
+		expect(getColumn(container, 'todo')).toHaveAttribute('data-lifted')
+
+		rerender(<Shrinking count={1} />)
+
+		expect(getColumn(container, 'todo')).not.toHaveAttribute('data-lifted')
+	})
+
 	it('ends the lift of a card when a column lifts', () => {
 		const { container } = renderUI(<FullBoard onColumnReorder={vi.fn()} />)
 

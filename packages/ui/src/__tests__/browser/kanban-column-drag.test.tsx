@@ -38,14 +38,16 @@ function Board({
 	onReorder,
 	onColumnReorder,
 	fits = false,
+	initial = start,
 }: {
+	initial?: Column[]
 	/** Whether the columns are narrow, so the board does not scroll during a drag. */
 	fits?: boolean
 	canMove?: (item: Item, move: KanbanMove<Column>) => boolean
 	onReorder?: (next: Column[]) => void
 	onColumnReorder?: (next: Column[], detail: KanbanColumnReorderDetail) => void
 }) {
-	const [columns, setColumns] = useState(start)
+	const [columns, setColumns] = useState(initial)
 
 	return (
 		<Kanban
@@ -304,5 +306,91 @@ describe('Kanban column reorder under a pointer drag (real browser)', () => {
 		await expect.poll(() => column('done').contains(card('a'))).toBe(true)
 
 		expect(onColumnReorder).not.toHaveBeenCalled()
+	})
+
+	it('drags a card, not a column, when the two have the same key', async () => {
+		const onColumnReorder = vi.fn()
+
+		const same: Column[] = [
+			{ id: '1', items: [{ id: '1' }] },
+			{ id: '2', items: [{ id: '2' }] },
+		]
+
+		const { container } = renderUI(<Board fits initial={same} onColumnReorder={onColumnReorder} />)
+
+		const { column, card, grip } = query(container)
+
+		const from = getCenter(grip('1'))
+
+		const held = await drag(grip('1'), from, [{ x: from.x, y: from.y + 20 }, getCenter(grip('2'))])
+
+		await held.release()
+
+		await expect.poll(() => column('2').contains(card('1'))).toBe(true)
+
+		expect(onColumnReorder).not.toHaveBeenCalled()
+	})
+
+	it('names the moved column by its own key', async () => {
+		const onColumnReorder = vi.fn<(next: Column[], detail: KanbanColumnReorderDetail) => void>()
+
+		const { container } = renderUI(<Board fits onColumnReorder={onColumnReorder} />)
+
+		const { columnGrip } = query(container)
+
+		const from = getCenter(columnGrip('todo'))
+
+		const held = await drag(columnGrip('todo'), from, [
+			{ x: from.x + 20, y: from.y },
+			getCenter(columnGrip('done')),
+		])
+
+		await held.release()
+
+		await expect
+			.poll(() => onColumnReorder.mock.lastCall?.[1])
+			.toEqual({ key: 'todo', from: 0, to: 2 })
+	})
+
+	it('holds a column in the row of a right-to-left board', async () => {
+		const { container } = renderUI(
+			<div dir="rtl">
+				<Board />
+			</div>,
+		)
+
+		const { column, columnGrip } = query(container)
+
+		const board = getSlot(container, 'kanban')
+
+		const width = board.scrollWidth
+
+		const { left } = column('todo').getBoundingClientRect()
+
+		const from = getCenter(columnGrip('todo'))
+
+		const held = await drag(columnGrip('todo'), from, [
+			{ x: from.x - 20, y: from.y },
+			{ x: from.x - 40, y: from.y },
+		])
+
+		// The first column is at the right end, and follows the pointer to the left.
+		await expect.poll(() => column('todo').getBoundingClientRect().left).toBeCloseTo(left - 40, 0)
+
+		await held.release()
+
+		const past = await drag(columnGrip('todo'), from, [
+			{ x: from.x - 20, y: from.y },
+			{ x: from.x - 2000, y: from.y },
+		])
+
+		// The row ends to the left of the visible box of the board.
+		const end = board.getBoundingClientRect().left - (width - board.clientWidth)
+
+		await expect.poll(() => column('todo').getBoundingClientRect().left).toBeCloseTo(end, 0)
+
+		expect(board.scrollWidth).toBe(width)
+
+		await past.release()
 	})
 })
