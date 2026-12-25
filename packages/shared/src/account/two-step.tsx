@@ -63,8 +63,7 @@ type CodeValues = { code: string }
  * The account page passes its passkeys section as `children`. An authenticator app
  * stays off until the user types a code from it, so a failed scan never turns
  * on a factor that the user cannot use. Recovery codes show only once, when the
- * gateway makes them (see {@link RecoveryCodes}). The card says what to turn on
- * only while two-factor authentication is off.
+ * gateway makes them (see {@link RecoveryCodes}).
  */
 export function TwoStep({ factors, admin, children }: TwoStepProps) {
 	const start = useStartTotpSetup()
@@ -84,14 +83,7 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 	}
 
 	return (
-		<SectionCard
-			title="Two-factor authentication"
-			description={
-				!factors.enabled
-					? 'Enable email codes, or add a passkey or an authenticator app.'
-					: undefined
-			}
-		>
+		<SectionCard title="Two-factor authentication">
 			<Stack gap="lg">
 				{error && <Alert severity="error" title={error.message} />}
 

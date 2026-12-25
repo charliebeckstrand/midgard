@@ -164,6 +164,7 @@ describe('AccountClient', () => {
 	it.each([
 		['Sign out', 'Sign out'],
 		['Remove Passkey 1', 'Remove'],
+		['Remove the authenticator app', 'Remove'],
 	])('shows why the gateway refused, after %s', async (name, confirmName) => {
 		vi.stubGlobal(
 			'fetch',
@@ -414,13 +415,15 @@ describe('AccountClient', () => {
 
 	it.each([
 		[true, 'Change your password', { password: 'a-new-password', current_password: 'the-old-one' }],
-		[false, 'Set', { password: 'a-new-password' }],
+		[false, 'Add a password', { password: 'a-new-password' }],
 	])('with a password: %s, the card offers "%s"', async (hasPassword, action, body) => {
 		const sent = stubGateway({
 			'PUT /auth/account/password': () => new Response(null, { status: 204 }),
 		})
 
 		renderAccount({ hasPassword })
+
+		expect(screen.queryAllByText('No passwords added.')).toHaveLength(hasPassword ? 0 : 1)
 
 		press(action)
 
@@ -441,6 +444,25 @@ describe('AccountClient', () => {
 		expect(refresh).toHaveBeenCalledOnce()
 	})
 
+	it.each([
+		['Edit your details', 'profile'],
+		['Change your password', 'security'],
+		['Rename Passkey 1', 'security'],
+		['Remove Passkey 1', 'security'],
+		['Remove the authenticator app', 'security'],
+	] as const)('shows an icon and no text in the button "%s"', (name, tab) => {
+		renderAccount({
+			passkeys: [{ id: '1', created_at: '2026-01-01T00:00:00Z' }] as Passkey[],
+			tab,
+		})
+
+		const button = screen.getByRole('button', { name })
+
+		expect(button).toHaveTextContent(/^$/)
+
+		expect(button.querySelector('svg')).toBeInTheDocument()
+	})
+
 	it('renames a passkey in the list', async () => {
 		const passkey = {
 			id: '1',
@@ -456,14 +478,6 @@ describe('AccountClient', () => {
 		renderAccount({ passkeys: [passkey] })
 
 		expect(screen.getByText(/Last used/)).toHaveTextContent('Last used Feb 1, 2026')
-
-		for (const name of ['Rename Passkey 1', 'Remove Passkey 1']) {
-			const button = screen.getByRole('button', { name })
-
-			expect(button).toHaveTextContent(/^$/)
-
-			expect(button.querySelector('svg')).toBeInTheDocument()
-		}
 
 		press('Rename Passkey 1')
 

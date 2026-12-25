@@ -51,6 +51,8 @@ describe('ActivityTable', () => {
 		['recovery_codes_created', 'Created new recovery codes'],
 		['email_changed', 'Changed the email'],
 		['email_restored', 'Undid a change of the email'],
+		['email_codes_on', 'Enabled email codes'],
+		['email_codes_off', 'Disabled email codes'],
 		['password_added', 'Set a password'],
 		['password_changed', 'Changed the password'],
 	])('names the action %s', (action, label) => {

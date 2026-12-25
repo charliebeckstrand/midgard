@@ -82,7 +82,7 @@ describe('AccountPage', () => {
 
 	it.each([
 		[true, 'Change your password'],
-		[false, 'Set'],
+		[false, 'Add a password'],
 	])('with a password: %s, the password card offers "%s"', async (has, action) => {
 		answers['/auth/account'] = { has_password: has }
 

@@ -56,14 +56,10 @@ function renderTwoStep(value: Factors, admin = false) {
 }
 
 describe('TwoStep', () => {
-	it('says what to turn on only while two-factor authentication is off', () => {
-		const { update } = renderTwoStep(factors({}))
+	it('names the card', () => {
+		renderTwoStep(factors({}))
 
-		expect(screen.getByText(/^Enable email codes, or add/)).toBeInTheDocument()
-
-		update(factors({ enabled: true, email: true }))
-
-		expect(screen.queryByText(/^Enable email codes, or add/)).not.toBeInTheDocument()
+		expect(screen.getByRole('heading', { name: 'Two-factor authentication' })).toBeInTheDocument()
 	})
 
 	it('turns on the emailed codes of a user', async () => {
