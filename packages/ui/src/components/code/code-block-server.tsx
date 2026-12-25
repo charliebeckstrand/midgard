@@ -41,13 +41,22 @@ export function CodeBlockServer({
 	theme,
 	copy = true,
 	size,
+	lineNumbers = false,
+	markedLines,
 	label,
 	...props
 }: CodeBlockProps) {
 	const code = trimBlankLines(rawCode)
 
 	return (
-		<CodeBlockFrame code={code} copy={copy} size={size} {...props}>
+		<CodeBlockFrame
+			code={code}
+			copy={copy}
+			size={size}
+			lineNumbers={lineNumbers}
+			markedLines={markedLines}
+			{...props}
+		>
 			<Suspense
 				fallback={<CodeBlockContent code={code} lang={lang} label={label} highlight={null} />}
 			>

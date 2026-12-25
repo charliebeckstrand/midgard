@@ -103,6 +103,13 @@ export const space = {
 		 * of the block, which the scroll box beside it does not cover.
 		 */
 		copy: [top, 'density-pe-[2,3,4,5,6]'],
+		/**
+		 * The inset of the line numbers of a code block: the top, the bottom, and
+		 * the left padding of the block. The code is always left to right, so the
+		 * numbers are on its left in each direction. The scroll box beside them
+		 * gives the gap to the code.
+		 */
+		numbers: [scale.py.lg, 'ltr:density-ps-[2,3,4,5,6] rtl:density-pe-[2,3,4,5,6]'],
 	},
 	/** The padding of a popover panel. */
 	popover: scale.p.lg,

@@ -2,10 +2,11 @@
  * Code kata: serves both inline `<Code>` (the stepped `mark` surface) and the
  * block `<CodeBlock>`. The root slot is the inline mark. The other slots are
  * the chrome of the block: its `block` frame, the `canvas` of the theme, the
- * `content` and the `fallback` inside it, the `line` box of the copy button,
- * and the `copy` button, in the colors of a dark or a light canvas. The chrome takes the step of the
- * nearest density scope. At `md` the scroll box is `p-4`, and the code is
- * `text-sm`.
+ * `content` and the `fallback` inside it, the `numbers` of the lines, the
+ * `marks` of the marked lines, the `line` box of the copy button, and the
+ * `copy` button. The numbers, the marks, and the copy button take the colors of
+ * a dark or a light canvas. The chrome takes the step of the nearest density
+ * scope. At `md` the scroll box is `p-4`, and the code is `text-sm`.
  */
 import type { ScaleStep } from '../../core/density'
 import { defineScale } from '../../core/density'
@@ -62,6 +63,39 @@ export const k = defineKata({
 				content: ['flex-1', dan.space.alert, ...rail, text],
 				/** The plain code of the block before the highlighter is ready. */
 				fallback: 'text-zinc-400',
+				// The numbers are outside the scroll box, so they stay in view and the edge
+				// fade does not touch them. A selection does not hold them. They come
+				// after the code in the markup. The code is always left to right, so they
+				// are on its left also in a right-to-left frame. The colors read on the
+				// canvas and on a band, as those of the copy button do.
+				/** The column of the line numbers. */
+				numbers: [
+					'shrink-0 ltr:-order-1 text-end rtl:text-start',
+					'font-mono tabular-nums whitespace-pre select-none',
+					dan.space.code.numbers,
+					text,
+					'text-zinc-400 group-has-[[data-canvas=light]]/code-block:text-zinc-600',
+				],
+				marks: {
+					slots: {
+						// Shiki writes the background of the theme on the `<pre>`, which would
+						// cover the bands under it. The canvas layer paints the same background.
+						/** The frame of a block with marked lines. */
+						host: '[&_pre]:bg-transparent!',
+						// The layer takes the padding and the text of the scroll box, so one line
+						// of it is one code line. It has the level of the canvas and comes after
+						// it, so the bands are over the canvas and under the code.
+						/** The layer of the bands. */
+						layer: ['absolute inset-0 -z-1', dan.space.scale.py.lg, text],
+						/** The band of one run of marked lines, with a bar at its start edge. */
+						band: [
+							'border-s-2 border-blue-500 bg-blue-500/20',
+							'group-has-[[data-canvas=light]]/code-block:bg-blue-500/10',
+							// Forced colors remove the wash, and the bar stays.
+							'forced-colors:border-[Highlight]',
+						],
+					},
+				},
 				copy: {
 					slots: {
 						// The copy button sits in the flex row, not in an absolute position. Its
