@@ -71,6 +71,26 @@ describe('rowsToXlsxInSteps, the workbook', () => {
 		)
 	})
 
+	it('gives each part the same zip flags in its local header and in the directory', async () => {
+		const workbook = await rowsToXlsxInSteps(columns, rows)
+
+		const view = new DataView(workbook.buffer, workbook.byteOffset, workbook.byteLength)
+
+		/** The offset of each record that starts with a signature. */
+		const offsets = (signature: number) =>
+			Array.from({ length: view.byteLength - 3 }, (_, offset) => offset).filter(
+				(offset) => view.getUint32(offset, true) === signature,
+			)
+
+		const local = offsets(0x04034b50).map((offset) => view.getUint16(offset + 6, true))
+
+		const directory = offsets(0x02014b50).map((offset) => view.getUint16(offset + 8, true))
+
+		expect(local).toHaveLength(Object.keys(unzipSync(workbook)).length)
+
+		expect(directory).toEqual(local)
+	})
+
 	it('emits a header row of labels and one escaped inline-string row per datum', async () => {
 		const sheet = sheetXml(await rowsToXlsxInSteps(columns, rows))
 

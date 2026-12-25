@@ -340,7 +340,38 @@ function* writeXlsx<T>(
 		offset += chunk.length
 	}
 
+	flagDataDescriptors(workbook)
+
 	return workbook
+}
+
+/**
+ * Sets the data-descriptor flag (bit 3) of each entry in the central directory
+ * of a zip that `Zip` wrote. `Zip` writes the sizes of a part after its data, and
+ * sets the flag in the local header of the part only. The ZIP format wants the
+ * same flags in both places, and LibreOffice refuses a file where they differ.
+ */
+function flagDataDescriptors(zip: Uint8Array): void {
+	const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength)
+
+	// The end record is the last 22 bytes, because the zip has no comment. It
+	// gives the number of entries at 10, and the offset of the first one at 16.
+	const end = zip.byteLength - 22
+
+	const entries = view.getUint16(end + 10, true)
+
+	let entry = view.getUint32(end + 16, true)
+
+	for (let index = 0; index < entries; index++) {
+		view.setUint16(entry + 8, view.getUint16(entry + 8, true) | 0x8, true)
+
+		// An entry is 46 bytes, then its name, its extra field, and its comment.
+		entry +=
+			46 +
+			view.getUint16(entry + 28, true) +
+			view.getUint16(entry + 30, true) +
+			view.getUint16(entry + 32, true)
+	}
 }
 
 /**
