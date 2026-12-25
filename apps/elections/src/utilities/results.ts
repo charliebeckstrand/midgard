@@ -354,7 +354,8 @@ export function countyWinner(county: Pick<CountyResult, 'candidates' | 'counted'
  * seats is the winner when every seat is called, and leads while a seat is
  * not. A delegation with no called seat takes the lead of the side that leads
  * the most of its seats, as a statewide race that is not called does. With no
- * seat called and a tie of the leads, or with no seat, it has no category.
+ * seat called, it has no category for a tie of the leads, for no votes in any
+ * seat, or for no seat.
  */
 export function delegationWinner(state: Delegation): string | null {
 	const [first, second] = state.parties

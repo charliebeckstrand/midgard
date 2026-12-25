@@ -182,7 +182,8 @@ A choice with no party, a nonpartisan race, and a write-in are zinc.
 Each other party is amber.
 The margin of a race is the lead of the leader over the runner-up, of any party.
 A candidate with no votes does not lead.
-Thus a race that is not called and has no votes has no leader, no margin, and no color on a map, and it is not a closest race.
+Thus a race with no votes has no margin, and it is not a closest race.
+It has no color on a map until its call.
 
 A map shows the winner of each region.
 A race that is not called shows a soft tone of the color of the leader.

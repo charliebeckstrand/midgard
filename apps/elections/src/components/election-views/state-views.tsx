@@ -67,8 +67,9 @@ export function StateOverviewView({
 
 /**
  * An office of an election in a state: the map of its counties, then its races
- * that are not called, closest first, and its called races. Each group shows
- * only when it holds a race. A card opens its race in the Drawer.
+ * that are not called, closest first, and its called races. A race that is not
+ * called shows only when it has a lead (`closestRaces`). Each group shows only
+ * when it holds a race. A card opens its race in the Drawer.
  */
 export function StateOfficeView({
 	election,

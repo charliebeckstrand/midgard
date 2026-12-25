@@ -48,9 +48,8 @@ export function isCounting(
 }
 
 /**
- * The lead of the leader over the runner-up, in points, or `null` for a race
- * with no lead: a race with no votes, or a race with one candidate, which is
- * unopposed.
+ * The lead of the leader over the runner-up, in points. It is `null` for a race
+ * with no votes, and for a race with one candidate, which is unopposed.
  */
 export function lead(candidates: readonly Candidate[]): number | null {
 	const leader = voteLeader(candidates)

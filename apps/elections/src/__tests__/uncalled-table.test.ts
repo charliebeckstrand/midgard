@@ -82,7 +82,11 @@ describe('UncalledTable', () => {
 		expect(container).not.toHaveTextContent(leader.name)
 	})
 
-	it('sorts a race with no votes after each race with a leader', () => {
+	it.each([
+		{ column: 'leader', direction: 'asc' },
+		{ column: 'lead', direction: 'asc' },
+		{ column: 'lead', direction: 'desc' },
+	] as const)('sorts a race with no votes last by $column, $direction', (sort) => {
 		const contest = election && findContest(election, 'senate')
 
 		if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
@@ -95,14 +99,14 @@ describe('UncalledTable', () => {
 			throw new Error('The fixture has no two races.')
 		}
 
-		const counted = { ...race, candidates: [{ ...first, name: 'Zoe', votes: 1 }] }
+		const counted = { ...race, lead: 5, candidates: [{ ...first, name: 'Zoe', votes: 1 }] }
 
-		const empty = { ...other, candidates: [{ ...first, name: 'Ann', votes: 0 }] }
+		const empty = { ...other, lead: null, candidates: [{ ...first, name: 'Ann', votes: 0 }] }
 
 		const { container } = render(
 			h(UncalledGrid, {
-				entries: [counted, empty],
-				sort: [{ column: 'leader', direction: 'asc' }],
+				entries: [empty, counted],
+				sort: [sort],
 				onSortChange: () => {},
 				onPick: () => {},
 			}),

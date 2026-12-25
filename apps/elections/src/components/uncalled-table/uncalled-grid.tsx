@@ -51,9 +51,9 @@ const COLUMNS: GridColumn<RaceEntry>[] = [
 	{
 		id: 'lead',
 		title: 'Lead',
-		// The lead sorts by its number, not by its label. A race with no lead sorts as the widest.
+		// The lead sorts by its number, not by its label. A race with no lead sorts last.
 		cell: (entry) => <span className="tabular-nums">{marginLabel(entry.candidates)}</span>,
-		value: (entry) => entry.lead ?? Number.POSITIVE_INFINITY,
+		value: (entry) => entry.lead,
 	},
 	{
 		id: 'reporting',
