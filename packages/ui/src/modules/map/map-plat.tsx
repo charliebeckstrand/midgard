@@ -1702,8 +1702,8 @@ export function MapPlat<T = never>(props: MapPlatProps<T>) {
 		[entries],
 	)
 
-	// Whether anything at all can read out: a matched region, a named region
-	// (`nameRegions`), a registered overlay, or a selected region. The table takes
+	// Whether anything at all can read out: a region with a category or a detail, a
+	// named region (`nameRegions`), a registered overlay, or a selected region. The table takes
 	// this wider reading: a mark's own row is an output a map with no rows still
 	// has, and the row of a selected region is where the selection reads as
 	// selected.
