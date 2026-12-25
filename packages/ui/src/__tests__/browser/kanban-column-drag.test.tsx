@@ -148,6 +148,11 @@ describe('Kanban column rule under a pointer drag (real browser)', () => {
 			{ x: back.x, y: back.y + 4 },
 		])
 
+		// The live region of the drag says that the card is back, not in the full column.
+		await expect
+			.poll(() => document.querySelector('[id^="DndLiveRegion"]')?.textContent)
+			.toBe('Returned a to position 1 of 1 in todo.')
+
 		await held.release()
 
 		expect(onReorder.mock.calls[0]?.[0][2]?.items.map((item) => item.id)).toContain('a')
