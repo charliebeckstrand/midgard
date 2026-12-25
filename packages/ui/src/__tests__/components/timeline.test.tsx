@@ -158,6 +158,24 @@ describe('TimelineItem marker', () => {
 		expect(dot).toHaveAccessibleName('Error')
 	})
 
+	it.each([{ status: 'info' }, { color: 'blue' }] as const)(
+		'pulses the dot of a row with %o',
+		(dot) => {
+			const { container } = renderUI(
+				<Timeline>
+					<TimelineItem {...dot} pulse />
+					<TimelineItem {...dot} />
+				</Timeline>,
+			)
+
+			const [pulsing, still] = [
+				...container.querySelectorAll('[data-slot="timeline-marker"] > *'),
+			].map((el) => el.className.includes('animate-pulse'))
+
+			expect({ pulsing, still }).toEqual({ pulsing: true, still: false })
+		},
+	)
+
 	it('leaves a color-only marker decorative', () => {
 		const { container } = renderUI(
 			<Timeline>
