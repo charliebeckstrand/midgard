@@ -1,5 +1,6 @@
 import type { ChartLegendPlacement } from 'ui/modules/chart'
 import { dayNames, monthNames, weekNames } from '../../../data/calendar.ts'
+import { cities } from '../../../data/places.ts'
 
 export type Month = { month: string; revenue: number; costs: number; margin: number }
 
@@ -65,36 +66,19 @@ export type Stop = {
 	weight: number
 }
 
-const stopCities = [
-	'Akron',
-	'Canton',
-	'Dayton',
-	'Toledo',
-	'Lima',
-	'Marion',
-	'Mansfield',
-	'Newark',
-	'Lorain',
-	'Elyria',
-	'Findlay',
-	'Sandusky',
-	'Athens',
-	'Chillicothe',
-	'Zanesville',
-	'Youngstown',
-]
+export const stops: Stop[] = Object.values(cities)
+	.slice(0, 16)
+	.map((city, index) => {
+		const distance = 8 + index * 6 + Math.round(10 * Math.sin(index * 2.1))
 
-export const stops: Stop[] = stopCities.map((city, index) => {
-	const distance = 8 + index * 6 + Math.round(10 * Math.sin(index * 2.1))
-
-	return {
-		city,
-		distance,
-		dwell: 14 + Math.round(distance / 4 + 9 * Math.sin(index * 1.3)),
-		handling: 8 + Math.round(distance / 6 + 7 * Math.cos(index * 1.7)),
-		weight: 2 + ((index * 5) % 17),
-	}
-})
+		return {
+			city,
+			distance,
+			dwell: 14 + Math.round(distance / 4 + 9 * Math.sin(index * 1.3)),
+			handling: 8 + Math.round(distance / 6 + 7 * Math.cos(index * 1.7)),
+			weight: 2 + ((index * 5) % 17),
+		}
+	})
 
 /** The freight rate in dollars a pound, and the weight in pounds. */
 export type FreightMonth = { month: string; rate: number; weight: number }
