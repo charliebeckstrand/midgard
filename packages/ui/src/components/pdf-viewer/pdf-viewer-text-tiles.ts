@@ -1,3 +1,5 @@
+import { clamp } from '../../utilities/clamp'
+
 /** The four edges of a box, in a frame where the text is upright. */
 export type Box = { left: number; top: number; right: number; bottom: number }
 
@@ -52,9 +54,9 @@ const TOUCH = 0.01
 
 /**
  * Grows `box` to the left and to the right: by `share` of the gap to the nearest box that is
- * level with it, or to the page edge.
+ * level with it, or to the page edge, and at most by `reach`.
  */
-function widen(box: Box, boxes: Box[], page: Box, share: number): Box {
+function widen(box: Box, boxes: Box[], page: Box, share: number, reach: number): Box {
 	const before: number[] = []
 
 	const after: number[] = []
@@ -68,16 +70,21 @@ function widen(box: Box, boxes: Box[], page: Box, share: number): Box {
 		else if (other.left > box.left && other.right > box.right) after.push(other.left)
 	}
 
-	const last = Math.max(...before)
+	const gapBefore =
+		before.length > 0 ? (box.left - Math.max(...before)) * share : box.left - page.left
 
-	const next = Math.min(...after)
+	const gapAfter =
+		after.length > 0 ? (Math.min(...after) - box.right) * share : page.right - box.right
 
-	const left = before.length > 0 ? box.left + (last - box.left) * share : page.left
-
-	const right = after.length > 0 ? box.right + (next - box.right) * share : page.right
-
-	return { ...box, left: Math.min(box.left, left), right: Math.max(box.right, right) }
+	return {
+		...box,
+		left: box.left - clamp(gapBefore, 0, reach),
+		right: box.right + clamp(gapAfter, 0, reach),
+	}
 }
+
+/** How far a box grows in each step, as a part of the longer side of the page. */
+const STEPS = [1 / 256, 1 / 64, 1 / 16, 1 / 4, 1]
 
 /** The angle that the most runs have. */
 function mainAngle(runs: TextRun[]): number {
@@ -104,10 +111,11 @@ function mainAngle(runs: TextRun[]): number {
  * Divides the clear space of a page among its runs of text, so a point between two runs belongs
  * to the nearest one.
  *
- * Each run grows up and down to the middle of the gap to the next line, and then along its line
- * to the middle of the gap to the next run. A run at the edge of the text grows to the edge of
- * the page. The lines come first, so a blank line in one column goes to that column, and not to
- * the text beside it. Then each run takes the space that is left beside it.
+ * The runs grow on all sides in steps, from a short step to a long one. Each run stops at the
+ * middle of the gap to the next run or line, or at the edge of the page. The steps give the
+ * space to a run that is near before a run that is far can reach it. A blank line of a column
+ * thus stays with that column, and an empty cell of a table with its row. Then the runs take
+ * the space that is left beside them.
  *
  * @remarks Only the runs at the most common angle grow. A run at a different angle, such as a
  * watermark, keeps its box, and the others stop at it. A few small holes can stay between the
@@ -126,28 +134,35 @@ export function tileRuns(runs: TextRun[], width: number, height: number): TilePa
 
 	const ink = runs.map((run) => frameBox(run, angle))
 
-	/** Widens each box whose run is at the main angle, by its half of each gap. */
-	const halve = (boxes: Box[], edges: Box) =>
-		boxes.map((box, index) => (runs[index]?.angle === angle ? widen(box, boxes, edges, 0.5) : box))
+	/** Widens each box whose run is at the main angle, by at most its half of each gap. */
+	const halve = (boxes: Box[], edges: Box, reach: number) =>
+		boxes.map((box, index) =>
+			runs[index]?.angle === angle ? widen(box, boxes, edges, 0.5, reach) : box,
+		)
 
 	/** Widens these boxes one by one, by the whole of each gap that is left. */
 	const fill = (boxes: Box[], edges: Box) => {
 		const filled = [...boxes]
 
 		for (const [index, box] of boxes.entries()) {
-			if (runs[index]?.angle === angle) filled[index] = widen(box, filled, edges, 1)
+			if (runs[index]?.angle === angle)
+				filled[index] = widen(box, filled, edges, 1, Number.POSITIVE_INFINITY)
 		}
 
 		return filled
 	}
 
+	const size = Math.max(width, height)
+
 	let tiles = ink
 
-	for (const pass of [halve, fill]) {
-		const columns = pass(tiles.map(flip), flip(page)).map(flip)
+	for (const step of STEPS) {
+		const taller = halve(tiles.map(flip), flip(page), size * step).map(flip)
 
-		tiles = pass(columns, page)
+		tiles = halve(taller, page, size * step)
 	}
+
+	tiles = fill(fill(tiles.map(flip), flip(page)).map(flip), page)
 
 	return ink.map((box, index) => {
 		const tile = tiles[index] ?? box

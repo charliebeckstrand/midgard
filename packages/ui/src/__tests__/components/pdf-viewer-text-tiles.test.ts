@@ -56,6 +56,18 @@ describe('tileRuns', () => {
 		expect(left).toEqual([30, 10, 160, 10])
 	})
 
+	it('gives the empty cells of a column to their rows, and not to a cell far above them', () => {
+		const rows = Array.from({ length: 8 }, (_, index) => run(10, 20 + index * 20, 30))
+
+		const tiles = tile(run(60, 20, 30), ...rows)
+
+		// The last row takes the space to the edge of the page.
+		expect(tiles.at(-1)).toEqual([5, 60, 30, 10])
+
+		// The one cell of the column stays off the rows from the third one down.
+		expect(tiles[0]?.[2]).toBeLessThan(30)
+	})
+
 	it('grows along the text of a page that is written on its side', () => {
 		// A quarter turn clockwise: the text goes down the page, and its lines go to the left.
 		const turn = Math.PI / 2
