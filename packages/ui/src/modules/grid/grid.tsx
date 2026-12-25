@@ -143,8 +143,9 @@ function GridImpl<T>({
 
 	const { unsortable, unfilterable } = resolveColumnLimits(held, { sort, columnFilters })
 
-	// A fresh array of the same columns holds the previous reference, so the
-	// limits make no new column, and the cells hold their memo.
+	// A fresh array of the same columns holds the previous reference, as a
+	// consumer that builds the array in render passes it. Each column phase then
+	// keeps its output, and the rows and cells hold their memo.
 	const heldColumns = useStableValue(columns, sameElements)
 
 	const limitedColumns = useMemo(

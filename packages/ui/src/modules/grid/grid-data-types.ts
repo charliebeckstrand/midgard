@@ -314,7 +314,8 @@ export type GridGroupByOptions<T = unknown> = {
 	 * and skips a row that `getKey` gives no key. Sorting the grouped column reorders
 	 * the group blocks client-side, by group value, and each header's
 	 * children move with it. Sorting any other column stays manual, emitted
-	 * through the `sort` binding for the backend to honor. Under manual
+	 * through the `sort` binding for the backend to honor. With server pages, no
+	 * column sorts unless `sort` has an `onValueChange` or a `manual`. Under manual
 	 * pagination the backend pages the grouped sequence, so each row takes its
 	 * `aria-rowindex` from the page offset. The page size and `rowCount` then
 	 * count the rows of that sequence, headers included.
