@@ -318,7 +318,7 @@ describe('PdfViewer', () => {
 
 		expect(img.style.width).toBe('100cqw')
 
-		expect(img.style.visibility).toBe('visible')
+		expect(img.style.visibility).not.toBe('hidden')
 	})
 
 	/*
@@ -1244,7 +1244,7 @@ describe('PdfViewer', () => {
 
 		expect(viewport.querySelector('img')).toBe(img)
 
-		expect(img.style.visibility).toBe('visible')
+		expect(img.style.visibility).not.toBe('hidden')
 
 		expect(viewport.style.aspectRatio).toBe('800 / 600')
 	})

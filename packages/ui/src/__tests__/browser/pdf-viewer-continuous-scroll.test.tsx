@@ -340,6 +340,9 @@ describe('PdfViewer continuous scroll', () => {
 
 			expect(box(1)).not.toBeVisible()
 
+			// A scroll of the empty pane is not a place in the document.
+			viewport.scrollTop = viewport.clientHeight * 1.2
+
 			const { consoleError } = hydrate()
 
 			expect(consoleError).not.toHaveBeenCalled()
@@ -352,12 +355,27 @@ describe('PdfViewer continuous scroll', () => {
 
 			expect(top).toBeGreaterThanOrEqual(0)
 
+			expect(current()).toBe('4')
+
 			// The pages near the view draw, on each side.
 			await waitFor(() => {
 				for (const page of [3, 4, 5]) {
 					expect(bySlot(box(page), 'pdf-viewer-page-frame')).not.toBeNull()
 				}
 			})
+		})
+
+		it('hides the image of a later page that is in the first view', () => {
+			const { box, hydrate } = renderServer({ defaultPage: 2, defaultZoom: 0.5 })
+
+			const image = present(box(2).querySelector('img'), 'the image of page 2')
+
+			// Not `toBeVisible`: it fails for a hidden ancestor, also where the image overrides it.
+			expect(getComputedStyle(image).visibility).toBe('hidden')
+
+			hydrate()
+
+			expect(getComputedStyle(image).visibility).toBe('visible')
 		})
 
 		it('scrolls to a region low on a later page that is taller than the view', async () => {

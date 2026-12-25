@@ -89,7 +89,7 @@ export function PdfViewerPageView({
 					pageNumber={pageNumber}
 					transposed={isRotationTransposed(rotation)}
 					frameStyle={frameStyle ?? scale.frame}
-					imageStyle={{ ...scale.page, visibility: visible ? 'visible' : 'hidden' }}
+					imageStyle={{ ...scale.page, visibility: visible ? undefined : 'hidden' }}
 					standIn={standIn}
 				/>
 			</PdfViewerMagnifierProvider>
