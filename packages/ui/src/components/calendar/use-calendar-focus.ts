@@ -373,7 +373,7 @@ const STEERED_HANDLERS = Object.freeze({
  * header. No arrow moves the focus from the grid to the footer.
  *
  * With `dayGrid`, the arrows move by date and never leave the grid. An arrow
- * that leaves the shown months steps the view, and so does a Page key. That
+ * or a Page key that leaves the shown months steps the view. That
  * includes ArrowUp on the top row and ArrowDown on the bottom row. The target
  * day is held between `min` and `max`, and the focus stays when the held day is
  * the focused day. Tab and Shift+Tab reach the header and the footer.

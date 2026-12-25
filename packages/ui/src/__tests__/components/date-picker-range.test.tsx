@@ -5,7 +5,7 @@ import { DatePicker } from '../../components/date-picker'
 import { Field, Label } from '../../components/fieldset'
 import { Form, FormGuard } from '../../modules/form'
 import { UIProvider } from '../../providers/ui'
-import { renderUI, screen, setupUser } from '../helpers'
+import { fireEvent, renderUI, screen, setupUser } from '../helpers'
 import { axe } from '../helpers/axe'
 import { it } from '../helpers/fake-clock'
 import { stubMatchMedia } from '../helpers/stub-match-media'
@@ -249,6 +249,16 @@ describe('DatePicker range input', () => {
 		await user.keyboard('{Escape}')
 
 		expect(end()).toHaveAttribute('aria-invalid', 'true')
+	})
+
+	it('leaves the Enter that confirms an input method to that method', async () => {
+		const { user } = renderInputs()
+
+		await user.type(start(), '12282026')
+
+		fireEvent.keyDown(start(), { key: 'Enter', isComposing: true })
+
+		expect(end()).not.toHaveAttribute('aria-invalid', 'true')
 	})
 
 	it('refuses the empty field when the blur itself completes the other date', async () => {

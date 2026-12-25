@@ -49,7 +49,7 @@ export function useDatePickerGridEntry(
  *
  * @param listboxId - The id that the picker gives the day listbox.
  * @returns A ref whose `current` is the day button, or `null` when the shown
- * month holds no enabled day. The focus manager then focuses its default.
+ * months hold no enabled day. The focus manager then focuses its default.
  * @internal
  */
 export function useDatePickerGridEntryFocus(
