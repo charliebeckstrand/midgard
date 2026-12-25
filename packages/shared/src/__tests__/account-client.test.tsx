@@ -9,8 +9,8 @@ import { AccountClient } from '../account/account-client'
 
 const user = { id: '1', email: 'a@example.com', is_verified: true, roles: ['admin'] } as User
 
-/** Renders the account page of an admin with the given passkeys. */
-function renderAccount(passkeys: Passkey[]) {
+/** Renders the account page of an admin with the given passkeys and name. */
+function renderAccount(passkeys: Passkey[], name: string | null = null) {
 	// The seeds stay fresh, so no query calls the gateway.
 	const client = new QueryClient({
 		defaultOptions: { queries: { staleTime: Number.POSITIVE_INFINITY, retry: false } },
@@ -22,7 +22,7 @@ function renderAccount(passkeys: Passkey[]) {
 		<QueryClientProvider client={client}>
 			<UIProvider>
 				<AccountClient
-					user={user}
+					user={{ ...user, name }}
 					passkeys={{ data: passkeys, readAt }}
 					factors={{
 						data: { enabled: true, email: true, passkeys: 1, totp: true, recovery_codes: 8 },
@@ -38,6 +38,15 @@ function renderAccount(passkeys: Passkey[]) {
 }
 
 describe('AccountClient', () => {
+	it.each([
+		['Ann', 'Ann · a@example.com'],
+		[null, 'a@example.com'],
+	])('shows whose account it is, with the name %s', (name, text) => {
+		renderAccount([], name)
+
+		expect(screen.getByText(text)).toBeInTheDocument()
+	})
+
 	it('puts the add button after the passkeys, with no description', () => {
 		renderAccount([{ id: '1', created_at: '2026-01-01T00:00:00Z' }] as Passkey[])
 

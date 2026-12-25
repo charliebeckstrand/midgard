@@ -133,7 +133,11 @@ function AccountLoading({ connect }: Pick<AccountPageProps, 'connect'>) {
 
 	return (
 		<Stack gap="xl" aria-busy="true">
-			<Heading>Account</Heading>
+			<Stack gap="xs">
+				<Heading>Account</Heading>
+
+				<TextSkeleton className="w-48" />
+			</Stack>
 
 			{titles.map((title) => (
 				<SectionCard key={title} title={title}>

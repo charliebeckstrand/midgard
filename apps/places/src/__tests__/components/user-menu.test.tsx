@@ -24,9 +24,11 @@ vi.mock('ui/menu', () => {
 			return <div role="menu" />
 		},
 		MenuContent: Part,
+		MenuDescription: Part,
 		MenuItem: Part,
 		MenuLabel: Part,
 		MenuSeparator: Part,
+		MenuText: Part,
 		MenuTrigger: Part,
 	}
 })

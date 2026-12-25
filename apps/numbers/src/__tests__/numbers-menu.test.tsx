@@ -26,7 +26,8 @@ const prefetch = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, prefetch }) }))
 
 /** A user, verified or not. */
-const makeUser = (verified: boolean) => ({ id: 'user-1', is_verified: verified }) as User
+const makeUser = (verified: boolean) =>
+	({ id: 'user-1', email: 'ann@example.com', is_verified: verified }) as User
 
 /** Renders the closed menu with the providers of the app, on a page of `route`. */
 function renderMenu(user?: User, route: Route = 'solo') {
@@ -84,7 +85,7 @@ describe('NumbersMenu', () => {
 			'Standard',
 			'Vs CPU',
 			'Stats',
-			'Account',
+			'Accountann@example.com',
 			'Sign out',
 		])
 

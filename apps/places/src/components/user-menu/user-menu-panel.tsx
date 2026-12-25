@@ -25,8 +25,7 @@ export type UserMenuPanelProps = UserMenuProps & {
  * the account. Each record group adds one record and opens its list, and a
  * list item shows only once there is a record to list. A user whose email is
  * not verified can also send a verification link, because records can't be
- * changed until it is. The heading is the name of the user,
- * with the email below it. A user with no name gets the email as the heading.
+ * changed until it is. The account item shows the email of the user.
  *
  * @remarks The verification, account, and sign-out items are
  * `VerifyEmailMenuItem`, `AccountMenuItem`, and `SignOutMenuItem` from
@@ -57,7 +56,7 @@ export function UserMenuPanel({
 				</Button>
 			</MenuTrigger>
 
-			<MenuContent title={user.name ?? user.email} description={user.name ? user.email : undefined}>
+			<MenuContent>
 				<MenuItem onAction={onAdd}>
 					<Icon icon={<Plus />} />
 					<MenuLabel>Add place</MenuLabel>
@@ -88,7 +87,7 @@ export function UserMenuPanel({
 
 				<VerifyEmailMenuItem user={user} />
 
-				<AccountMenuItem />
+				<AccountMenuItem user={user} />
 
 				<SignOutMenuItem />
 			</MenuContent>

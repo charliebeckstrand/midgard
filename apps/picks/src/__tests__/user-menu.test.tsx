@@ -7,7 +7,7 @@ import { UserMenu } from '../components/user-menu'
 
 const user = { id: 'u1', email: 'ann@example.com', name: null, is_verified: true } as User
 
-it('lists Account directly above Sign out', async () => {
+it('lists Account, with the email, directly above Sign out', async () => {
 	render(
 		<UIProvider>
 			<UserMenu user={user} />
@@ -18,7 +18,7 @@ it('lists Account directly above Sign out', async () => {
 
 	const items = await screen.findAllByRole('menuitem')
 
-	expect(items.map((item) => item.textContent)).toEqual(['Account', 'Sign out'])
+	expect(items.map((item) => item.textContent)).toEqual(['Accountann@example.com', 'Sign out'])
 
 	expect(items[0]).toHaveAttribute('href', '/account')
 })

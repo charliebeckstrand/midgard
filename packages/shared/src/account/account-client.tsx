@@ -11,6 +11,7 @@ import { Icon } from 'ui/icon'
 import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
+import { Text } from 'ui/text'
 import { latestError } from '../providers'
 import type { Seed } from '../queries'
 import type { Factors, Identity, Passkey, Provider } from './account-api'
@@ -44,9 +45,8 @@ type AccountClientProps = {
 }
 
 /**
- * Account page: the email notice, the passkeys, authenticator app, recovery
- * codes, GitHub and Google accounts, recent activity, and data of the
- * signed-in user.
+ * Account page: the name and the email of the signed-in user, the email notice, the passkeys, authenticator app, recovery
+ * codes, GitHub and Google accounts, recent activity, and data of the user.
  * The menu of the app holds sign-out.
  *
  * @remarks
@@ -75,7 +75,13 @@ export function AccountClient({
 
 	return (
 		<Stack gap="xl">
-			<Heading>Account</Heading>
+			<Stack gap="xs">
+				<Heading>Account</Heading>
+
+				<Text tone="muted" className="wrap-anywhere">
+					{user.name ? `${user.name} · ${user.email}` : user.email}
+				</Text>
+			</Stack>
 
 			{!user.is_verified && (
 				<Alert

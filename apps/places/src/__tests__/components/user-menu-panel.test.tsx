@@ -7,7 +7,7 @@ import { UserMenuPanel } from '../../components/user-menu/user-menu-panel'
 
 const user = { id: 'u1', email: 'ann@example.com', name: null, is_verified: true } as User
 
-it('lists Account directly above Sign out', async () => {
+it('lists Account, with the email, directly above Sign out', async () => {
 	render(
 		<UIProvider>
 			<UserMenuPanel user={user} onAdd={() => {}} onAddTrip={() => {}} byKey={false} />
@@ -16,7 +16,10 @@ it('lists Account directly above Sign out', async () => {
 
 	const items = await screen.findAllByRole('menuitem')
 
-	expect(items.map((item) => item.textContent).slice(-2)).toEqual(['Account', 'Sign out'])
+	expect(items.map((item) => item.textContent).slice(-2)).toEqual([
+		'Accountann@example.com',
+		'Sign out',
+	])
 
 	expect(items.at(-2)).toHaveAttribute('href', '/account')
 })

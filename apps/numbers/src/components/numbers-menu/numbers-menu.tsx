@@ -111,7 +111,7 @@ export function NumbersMenu({ user, route }: NumbersMenuProps) {
 								<MenuLabel>Stats</MenuLabel>
 							</MenuItem>
 
-							<AccountMenuItem />
+							<AccountMenuItem user={user} />
 
 							<SignOutMenuItem />
 						</>
