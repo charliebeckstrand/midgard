@@ -53,6 +53,26 @@ describe('selectValue', () => {
 		expect(selectedValues(selections, 'map', 'region')).toEqual(['South'])
 	})
 
+	it('selects a list of values, and clears it on a second select of the list', () => {
+		const march = selectValue([], 'trend', 'month', ['March', 'April', 'April'])
+
+		expect(selectedValues(march, 'trend', 'month')).toEqual(['March', 'April'])
+
+		expect(selectValue(march, 'trend', 'month', ['March', 'April'])).toEqual([])
+
+		const may = selectValue(march, 'trend', 'month', ['April', 'May'])
+
+		expect(selectedValues(may, 'trend', 'month')).toEqual(['April', 'May'])
+	})
+
+	it('adds a list when additive, and removes no value', () => {
+		const march = selectValue([], 'trend', 'month', ['March', 'April'])
+
+		const more = selectValue(march, 'trend', 'month', ['April', 'May'], { additive: true })
+
+		expect(selectedValues(more, 'trend', 'month')).toEqual(['March', 'April', 'May'])
+	})
+
 	it('stores values as text, as the equals operator reads them', () => {
 		expect(selectValue([], 'bars', 'year', 2024)[0]?.values).toEqual(['2024'])
 	})
@@ -97,6 +117,26 @@ describe('scopeQuery and scopeRows', () => {
 			'North',
 			'West',
 		])
+	})
+
+	it('makes one rule of a long list of values', () => {
+		const days = Array.from({ length: 90 }, (_, day) => `day ${day}`)
+
+		const query = scopeQuery(undefined, selectValue([], 'trend', 'day', days), null)
+
+		expect(query.children).toEqual([
+			expect.objectContaining({
+				children: [expect.objectContaining({ field: 'day', operator: 'in', value: days })],
+			}),
+		])
+	})
+
+	it('matches the empty rows beside the other values of a list', () => {
+		const query = scopeQuery(undefined, selectValue([], 'map', 'region', ['West', '', '  ']), null)
+
+		const rows = [{ region: 'West' }, { region: null }, { region: 'North' }]
+
+		expect(scopeRows(rows, query, (row) => row.region)).toEqual([rows[0], rows[1]])
 	})
 
 	it('reports an empty scope, which matches each row', () => {

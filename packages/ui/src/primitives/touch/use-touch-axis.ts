@@ -14,6 +14,7 @@ import { claimPressEnd, createAxisGate, holdTouchScroll } from './touch-axis-int
 /**
  * How a press starts to act: `press` for a press that acts at once, `tap` for
  * the tap of a finger or a pen, and `drag` for the drag of a finger or a pen.
+ * On a surface with `clicks`, a mouse press is a `tap` or a `drag` too.
  *
  * @internal
  */
@@ -51,7 +52,7 @@ type TouchAxisActions = {
  * A press that runs: its gate, its element and pointer, which a cancel with no
  * pointer event releases, and whether a mouse makes it.
  */
-type Press = { gate: AxisGate; element: HTMLElement; pointerId: number; mouse: boolean }
+type Press = { gate: AxisGate; element: Element; pointerId: number; mouse: boolean }
 
 /**
  * The press of a pointer on a track or a surface that drags: the one press
@@ -91,6 +92,7 @@ type Press = { gate: AxisGate; element: HTMLElement; pointerId: number; mouse: b
  * not, because a long press sends one on Android.
  *
  * @param options.orientation - The axis of a one-axis drag. Leave it out for a drag along both axes.
+ * @param options.clicks - Whether the surface also takes a click. A mouse press then waits for its drag past the slop of a tap, and the `pointerdown` keeps its default, so a press that does not drag still focuses and clicks.
  * @param options.disabled - Whether a press does nothing. It cancels a press that runs.
  * @param options.cursor - The cursor that the page holds while a drag runs.
  * @param options.coalesce - Whether `onMove` gets at most one move in each frame, the last one. A release gives the move that waits before the press ends, and a cancel drops it.
@@ -103,9 +105,10 @@ export function useTouchAxis(
 		disabled: boolean
 		cursor: DragCursor
 		coalesce?: boolean
+		clicks?: boolean
 	},
 ) {
-	const { orientation, disabled, cursor, coalesce = false } = options
+	const { orientation, disabled, cursor, coalesce = false, clicks = false } = options
 
 	// The handlers run from pointer events. A new callback must not re-arm a
 	// press that runs.
@@ -239,19 +242,19 @@ export function useTouchAxis(
 		return true
 	}
 
-	function onPointerDown(event: PointerEvent<HTMLElement>) {
+	function onPointerDown(event: PointerEvent<Element>) {
 		if (disabled || !owner.claim(event)) return
 
 		holdTextSelection(event)
 
-		event.preventDefault()
+		if (!clicks) event.preventDefault()
 
 		// The capture keeps the moves and the release of a press that leaves the
 		// surface, also while its intent waits. It does not stop the pan of the browser.
 		event.currentTarget.setPointerCapture(event.pointerId)
 
 		const gate: AxisGate = orientation
-			? createAxisGate(event, orientation)
+			? createAxisGate(event, orientation, clicks)
 			: { origin: { x: event.clientX, y: event.clientY }, read: () => 'drag' }
 
 		pressRef.current = {
@@ -264,7 +267,7 @@ export function useTouchAxis(
 		if (gate.read(gate.origin) === 'drag') start(gate.origin, 'press')
 	}
 
-	function onPointerMove(event: PointerEvent<HTMLElement>) {
+	function onPointerMove(event: PointerEvent<Element>) {
 		const gate = pressRef.current?.gate
 
 		if (gate === undefined || !owner.owns(event)) return
@@ -291,7 +294,7 @@ export function useTouchAxis(
 	}
 
 	// The release of a tap acts at the point where the press landed.
-	function onPointerUp(event: PointerEvent<HTMLElement>) {
+	function onPointerUp(event: PointerEvent<Element>) {
 		const gate = pressRef.current?.gate
 
 		if (gate === undefined || !owner.owns(event)) return
@@ -307,7 +310,7 @@ export function useTouchAxis(
 		finish(false)
 	}
 
-	function onPointerCancel(event: PointerEvent<HTMLElement>) {
+	function onPointerCancel(event: PointerEvent<Element>) {
 		if (owner.owns(event)) cancel()
 	}
 
@@ -315,7 +318,7 @@ export function useTouchAxis(
 	// cancel, or a node that leaves the page. A finger starts with an implicit
 	// capture on the element that it pressed, and the press moves the capture
 	// to the surface. That loss bubbles to the surface, and does not end it.
-	function onLostPointerCapture(event: PointerEvent<HTMLElement>) {
+	function onLostPointerCapture(event: PointerEvent<Element>) {
 		if (event.target === event.currentTarget && owner.owns(event)) cancel()
 	}
 

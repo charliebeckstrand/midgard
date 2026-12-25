@@ -14,7 +14,7 @@ import { isActivationKey, isArrowKey, wrap } from '../../../utilities/keyboard-n
 import { hasBrowserModifier } from '../../../utilities/modifier-keys'
 import type { ChartOrientation } from './chart-orientation'
 import { project, valueCoord } from './chart-orientation'
-import type { ChartHoverStore } from './context'
+import type { ChartHoverStore, ChartRangeActions } from './context'
 
 /**
  * The per-category anchor points a chart hands its frame for keyboard
@@ -316,6 +316,23 @@ function keyAction(
 	}
 }
 
+/** Whether a key walks the categories: an arrow of the band axis, Home, or End. @internal */
+function stepsCategories(
+	key: string,
+	orientation: ChartOrientation,
+	targets: ChartFocusTargets,
+): boolean {
+	const action = keyAction(key, orientation, targets.categoryArrows)
+
+	return action !== null && action !== 'clear' && action !== 'value+' && action !== 'value-'
+}
+
+/** How the keyboard cursor draws a range of categories. @internal */
+export type ChartKeyboardRange = Pick<ChartRangeActions, 'running' | 'end' | 'drop'> & {
+	/** Carries the range from the category under the cursor to the next one. */
+	step: (from: number, to: number) => void
+}
+
 /** The outcome of a keypress: whether it was a navigation key, and where the cursor lands. @internal */
 export type CursorMove = {
 	/** True when the key drove navigation, so the caller suppresses the browser default. */
@@ -557,6 +574,9 @@ type ChartKeyboard = {
  * reference line, or no cursor, calls nothing.
  * @param onStep - Called with `true` on each key that moves the cursor, before
  * the cursor writes its readout. Called with `false` when the cursor goes. The frame clears the emphasis of the pointer through it.
+ * @param range - The range that Shift with a key of the band axis draws from the
+ * cursor. Enter or Space ends it. Escape, a blur, and each other key of the
+ * cursor drop it. Absent, Shift changes no key.
  * @internal
  */
 export function useChartKeyboard(
@@ -569,6 +589,7 @@ export function useChartKeyboard(
 	onReadReference?: (reference: number) => void,
 	onActivate?: (index: number, press: ChartPress, stop: number) => void,
 	onStep?: (onStop: boolean) => void,
+	range?: ChartKeyboardRange,
 ): ChartKeyboard {
 	const [cursor, setCursor] = useState<ChartCursor | null>(null)
 
@@ -698,8 +719,43 @@ export function useChartKeyboard(
 		if (held !== null) onActivate(held.index, KEY_PRESS, held.stop)
 	}
 
+	// Enter and Space finish a range that runs. The first Escape drops it, and the
+	// cursor stays. Returns whether the key ended a range.
+	const endsRange = (event: KeyboardEvent<HTMLElement>): boolean => {
+		const finishes = isActivationKey(event.key)
+
+		if (!range?.running() || !(finishes || event.key === 'Escape')) return false
+
+		event.preventDefault()
+
+		if (finishes) range.end(KEY_PRESS)
+		else range.drop()
+
+		return true
+	}
+
+	// Shift with a key that walks the categories carries a range to `next`. Each
+	// other key that moves the cursor drops the range. Returns whether a range runs.
+	const extendsRange = (
+		event: KeyboardEvent<HTMLElement>,
+		stops: ChartFocusTargets,
+		next: ChartCursor | null,
+	): boolean => {
+		if (!range) return false
+
+		if (event.shiftKey && live && next && stepsCategories(event.key, orientation, stops)) {
+			range.step(live.category, next.category)
+
+			return true
+		}
+
+		range.drop()
+
+		return false
+	}
+
 	const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-		if (!targets || hasBrowserModifier(event)) return
+		if (!targets || hasBrowserModifier(event) || endsRange(event)) return
 
 		if (isActivationKey(event.key)) {
 			activate(event)
@@ -728,11 +784,25 @@ export function useChartKeyboard(
 
 		// The first arrow enters at the first point rather than stepping past it;
 		// Home / End are absolute jumps and place directly.
-		read(applyCursor(cursor === null && isArrowKey(event.key) ? firstCursor(targets) : move.cursor))
+		const next = cursor === null && isArrowKey(event.key) ? firstCursor(targets) : move.cursor
+
+		const landed = applyCursor(next)
+
+		if (!extendsRange(event, targets, next)) read(landed)
 	}
 
 	return {
-		tabStop: active ? { tabIndex: 0, onKeyDown, onBlur } : null,
+		tabStop: active
+			? {
+					tabIndex: 0,
+					onKeyDown,
+					onBlur: (event) => {
+						range?.drop()
+
+						onBlur(event)
+					},
+				}
+			: null,
 		// The rule is read from the clamped cursor, so it goes in the same render as
 		// the rule or the cursor, and no copy of it can outlive either.
 		reference: active ? cursorRule(live, targets) : null,

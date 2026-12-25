@@ -133,7 +133,7 @@ export function DashboardResizeHandle({
 	})
 
 	// A finger that drags the edge holds the page still.
-	const setRef = useComposedRefs(ref, holdRef, setNode)
+	const setRef = useComposedRefs<HTMLElement>(ref, holdRef, setNode)
 
 	// The span of the last check, so the scroll below runs on a new span only.
 	const checkedSpan = useRef(span)

@@ -1,0 +1,406 @@
+import { useState } from 'react'
+import { describe, expect, vi } from 'vitest'
+import { BarChart } from '../../modules/chart/bar-chart'
+import { LineChart } from '../../modules/chart/line-chart'
+import {
+	allBySlot,
+	bySlot,
+	expectAnnouncement,
+	fireEvent,
+	getSlot,
+	renderUI,
+	waitFor,
+} from '../helpers'
+import { it } from '../helpers/fake-clock'
+
+/**
+ * The range select of the cartesian charts: a drag, or Shift with a key, draws a range of
+ * categories, and `onCategoryRangeSelect` reports it once. The scroll of a real finger is in
+ * `browser/coarse/chart-range-select-touch.test.tsx`.
+ */
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May'].map((month, at) => ({ month, a: 10 + at }))
+
+const SERIES = [{ xKey: 'month' as const, yKey: 'a' as const, yName: 'A' }]
+
+type SetupProps = Partial<Parameters<typeof BarChart<(typeof MONTHS)[number]>>[0]>
+
+function setup(props: SetupProps = {}) {
+	const onRange = vi.fn()
+
+	const onClick = vi.fn()
+
+	const chart = (data = MONTHS) => (
+		<BarChart
+			aria-label="Signups"
+			data={data}
+			series={SERIES}
+			width={400}
+			onCategoryRangeSelect={onRange}
+			onCategoryClick={onClick}
+			{...props}
+		/>
+	)
+
+	const { container, rerender } = renderUI(chart())
+
+	const hit = getSlot(container, 'chart-hit')
+
+	const horizontal = props.orientation === 'horizontal'
+
+	const extent = Number(hit.getAttribute(horizontal ? 'height' : 'width'))
+
+	/** The pointer at the center of a category. jsdom gives the layer no box, so a point is an offset. */
+	const at = (index: number, pointerType = 'mouse') => {
+		const along = (extent / MONTHS.length) * (index + 0.5)
+
+		return {
+			pointerId: 1,
+			isPrimary: true,
+			button: 0,
+			pointerType,
+			clientX: horizontal ? 5 : along,
+			clientY: horizontal ? along : 5,
+		}
+	}
+
+	/** Presses at one category and moves to the next ones, with no release. */
+	const drag = (from: number, to: number[], pointerType?: string) => {
+		fireEvent.pointerDown(hit, at(from, pointerType))
+
+		for (const index of to) fireEvent.pointerMove(hit, at(index, pointerType))
+	}
+
+	/** Lifts at a category, with the click that a browser sends after it. */
+	const lift = (index: number, pointerType?: string) => {
+		fireEvent.pointerUp(hit, at(index, pointerType))
+
+		if (pointerType !== 'touch') fireEvent.click(hit, { ...at(index), detail: 1 })
+	}
+
+	const plot = getSlot(container, 'chart-plot')
+
+	const press = (key: string, shiftKey = false) => fireEvent.keyDown(plot, { key, shiftKey })
+
+	return { container, rerender, chart, hit, at, drag, lift, plot, press, onRange, onClick }
+}
+
+const mouse = { pointerType: 'mouse', count: 1 }
+
+describe('chart range select with a pointer', () => {
+	it('reports each category of a drag once, and not the click of its release', () => {
+		const { drag, lift, onRange, onClick } = setup()
+
+		drag(1, [2, 3])
+
+		expect(onRange).not.toHaveBeenCalled()
+
+		lift(3)
+
+		expect(onRange).toHaveBeenCalledExactlyOnceWith(['Feb', 'Mar', 'Apr'], mouse)
+
+		expect(onClick).not.toHaveBeenCalled()
+	})
+
+	it('keeps the order of the data on a drag back', () => {
+		const { drag, lift, onRange } = setup()
+
+		drag(3, [1])
+
+		lift(1)
+
+		expect(onRange).toHaveBeenCalledExactlyOnceWith(['Feb', 'Mar', 'Apr'], mouse)
+	})
+
+	it('stops at the ends of the plot', () => {
+		const { drag, lift, onRange } = setup()
+
+		drag(3, [20])
+
+		lift(20)
+
+		expect(onRange).toHaveBeenCalledExactlyOnceWith(['Apr', 'May'], mouse)
+	})
+
+	it('keeps a press that does not move a click, also after a drag', () => {
+		const { drag, lift, onRange, onClick } = setup()
+
+		drag(1, [2])
+
+		lift(2)
+
+		drag(4, [])
+
+		lift(4)
+
+		expect(onRange).toHaveBeenCalledTimes(1)
+
+		expect(onClick).toHaveBeenCalledExactlyOnceWith('May', 4, mouse)
+	})
+
+	it('drops the range on Escape, with no report and no click', () => {
+		const { container, drag, lift, onRange, onClick } = setup()
+
+		drag(1, [3])
+
+		expect(bySlot(container, 'chart-range')).toBeInTheDocument()
+
+		fireEvent.keyDown(document.body, { key: 'Escape' })
+
+		expect(bySlot(container, 'chart-range')).not.toBeInTheDocument()
+
+		lift(3)
+
+		expect(onRange).not.toHaveBeenCalled()
+
+		expect(onClick).not.toHaveBeenCalled()
+	})
+
+	it('shows the band and the label only while the range runs, and closes the tooltip', async () => {
+		const { container, hit, at, drag, lift } = setup()
+
+		fireEvent.pointerMove(hit, at(1))
+
+		drag(1, [3])
+
+		// A move waits for the next frame.
+		await waitFor(() =>
+			expect(getSlot(container, 'chart-range-label')).toHaveTextContent('Feb to Apr, 3 selected'),
+		)
+
+		expect(document.querySelector('[data-slot="chart-tooltip-row"]')).not.toBeInTheDocument()
+
+		lift(3)
+
+		expect(bySlot(container, 'chart-range-label')).not.toBeInTheDocument()
+
+		expect(bySlot(container, 'chart-range')).not.toBeInTheDocument()
+	})
+
+	it('drops a range whose categories change under it', () => {
+		const { drag, lift, rerender, chart, onRange } = setup()
+
+		drag(1, [3])
+
+		rerender(chart(MONTHS.slice(1)))
+
+		lift(3)
+
+		expect(onRange).not.toHaveBeenCalled()
+	})
+
+	it('keeps a range over new values of the same categories', () => {
+		const { drag, lift, rerender, chart, onRange } = setup()
+
+		drag(1, [2])
+
+		rerender(chart(MONTHS.map((row) => ({ ...row, a: row.a + 1 }))))
+
+		lift(2)
+
+		expect(onRange).toHaveBeenCalledExactlyOnceWith(['Feb', 'Mar'], mouse)
+	})
+
+	it('selects with a sideways finger, and still picks with a tap', () => {
+		const { drag, lift, onRange, onClick } = setup()
+
+		drag(1, [2, 3], 'touch')
+
+		lift(3, 'touch')
+
+		expect(onRange).toHaveBeenCalledExactlyOnceWith(['Feb', 'Mar', 'Apr'], {
+			pointerType: 'touch',
+			count: 1,
+		})
+
+		expect(onClick).not.toHaveBeenCalled()
+
+		drag(0, [], 'touch')
+
+		lift(0, 'touch')
+
+		expect(onClick).toHaveBeenCalledExactlyOnceWith('Jan', 0, { pointerType: 'touch', count: 1 })
+	})
+
+	it('draws no range from a finger that opened the menu', () => {
+		const { hit, at, drag, lift, onRange } = setup()
+
+		drag(1, [], 'touch')
+
+		fireEvent.contextMenu(hit, at(1))
+
+		fireEvent.pointerMove(hit, at(3, 'touch'))
+
+		lift(3, 'touch')
+
+		expect(onRange).not.toHaveBeenCalled()
+	})
+
+	it('takes a mouse but no finger on a horizontal chart', () => {
+		const { drag, lift, onRange } = setup({ orientation: 'horizontal' })
+
+		drag(1, [3], 'touch')
+
+		lift(3, 'touch')
+
+		expect(onRange).not.toHaveBeenCalled()
+
+		drag(1, [3])
+
+		lift(3)
+
+		expect(onRange).toHaveBeenCalledTimes(1)
+	})
+
+	it('works with no tooltip and no click callback', () => {
+		const { drag, lift, onRange } = setup({ tooltip: false, onCategoryClick: undefined })
+
+		drag(0, [1])
+
+		lift(1)
+
+		expect(onRange).toHaveBeenCalledExactlyOnceWith(['Jan', 'Feb'], mouse)
+	})
+
+	it('draws nothing with no range callback', () => {
+		const { container, drag, lift, onClick } = setup({ onCategoryRangeSelect: undefined })
+
+		drag(1, [3])
+
+		expect(bySlot(container, 'chart-range')).not.toBeInTheDocument()
+
+		lift(3)
+
+		expect(onClick).toHaveBeenCalledTimes(1)
+	})
+})
+
+describe('chart range select with the keyboard', () => {
+	const key = { pointerType: 'keyboard', count: 1 }
+
+	it('extends with Shift and an arrow, speaks each step, and reports on Enter', async () => {
+		const { press, onRange, onClick } = setup()
+
+		press('ArrowRight')
+
+		press('ArrowRight')
+
+		press('ArrowRight', true)
+
+		press('ArrowRight', true)
+
+		await expectAnnouncement('Feb to Apr, 3 selected')
+
+		press('Enter')
+
+		expect(onRange).toHaveBeenCalledExactlyOnceWith(['Feb', 'Mar', 'Apr'], key)
+
+		expect(onClick).not.toHaveBeenCalled()
+	})
+
+	it('extends to an end with Shift and End', () => {
+		const { press, onRange } = setup()
+
+		press('ArrowRight')
+
+		press('End', true)
+
+		press(' ')
+
+		expect(onRange).toHaveBeenCalledExactlyOnceWith(['Jan', 'Feb', 'Mar', 'Apr', 'May'], key)
+	})
+
+	it.each([
+		['Escape', () => {}],
+		['ArrowRight', () => {}],
+		['Tab', (plot: HTMLElement) => fireEvent.blur(plot)],
+	])('drops the range on %s', (name, then) => {
+		const { container, plot, press, onRange } = setup()
+
+		press('ArrowRight')
+
+		press('ArrowRight', true)
+
+		expect(bySlot(container, 'chart-range')).toBeInTheDocument()
+
+		press(name)
+
+		then(plot)
+
+		expect(bySlot(container, 'chart-range')).not.toBeInTheDocument()
+
+		expect(onRange).not.toHaveBeenCalled()
+	})
+
+	it('keeps the cursor on the first Escape, so Enter then picks its category', () => {
+		const { press, onClick } = setup()
+
+		press('ArrowRight')
+
+		press('ArrowRight', true)
+
+		press('Escape')
+
+		press('Enter')
+
+		expect(onClick).toHaveBeenCalledExactlyOnceWith('Feb', 1, key)
+	})
+})
+
+describe('held range on a chart with no bars', () => {
+	it('shows one band for each run of selected categories', () => {
+		const onRange = vi.fn()
+
+		const line = (selected: string[], ranged = true) => (
+			<LineChart
+				aria-label="Signups"
+				data={MONTHS}
+				series={SERIES}
+				width={400}
+				selectedCategories={selected}
+				onCategoryRangeSelect={ranged ? onRange : undefined}
+			/>
+		)
+
+		const { container, rerender } = renderUI(line(['Jan', 'Feb', 'Apr']))
+
+		expect(allBySlot(container, 'chart-range')).toHaveLength(2)
+
+		rerender(line(['Jan', 'Feb'], false))
+
+		expect(allBySlot(container, 'chart-range')).toHaveLength(0)
+	})
+
+	it('holds the band after the app takes the range', () => {
+		function Picker() {
+			const [selected, setSelected] = useState<readonly string[]>([])
+
+			return (
+				<LineChart
+					aria-label="Signups"
+					data={MONTHS}
+					series={SERIES}
+					width={400}
+					selectedCategories={selected}
+					onCategoryRangeSelect={setSelected}
+				/>
+			)
+		}
+
+		const { container } = renderUI(<Picker />)
+
+		const plot = getSlot(container, 'chart-plot')
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight', shiftKey: true })
+
+		const drawn = getSlot(container, 'chart-range').getAttribute('width')
+
+		fireEvent.keyDown(plot, { key: 'Enter' })
+
+		expect(getSlot(container, 'chart-range')).toHaveAttribute('width', drawn)
+
+		expect(bySlot(container, 'chart-range-label')).not.toBeInTheDocument()
+	})
+})

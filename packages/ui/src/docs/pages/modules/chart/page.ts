@@ -33,6 +33,7 @@ export default {
 		'tooltip-trigger',
 		'title-and-subtitle',
 		'select-a-category',
+		'select-a-range',
 		'context-menu-items',
 	],
 } satisfies PageSource

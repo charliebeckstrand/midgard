@@ -29,6 +29,8 @@ import {
 	ServerPrepaint,
 	cappedSteps,
 } from '../chart-prepaint/prepaint'
+import type { RangePlot } from '../chart-range-band'
+import { ChartRangeBand, ChartRangeLabel } from '../chart-range-band'
 import { referenceText } from '../chart-reference'
 import { ChartReferenceLines, ChartReferenceList, pointerRules } from '../chart-reference-lines'
 import { snapTargets, snappedSeriesAt } from '../chart-snap'
@@ -353,6 +355,19 @@ function cartesianLegend(chart: CartesianChart): { legend: ReactNode; footer: Re
 	}
 }
 
+/** The HTML layer over the drawing: the callouts, and the label of a range that runs. @internal */
+function cartesianLayer(chart: CartesianChart, plot: RangePlot, callouts: ReactNode): ReactNode {
+	if (!chart.range) return callouts
+
+	return (
+		<>
+			{callouts}
+
+			<ChartRangeLabel {...plot} width={chart.frame.width} categories={chart.range.labels} />
+		</>
+	)
+}
+
 /**
  * The text of the plot of a cartesian chart in a drawing of the prepaint
  * ({@link plotText}): the drawing at a size, with what the chart reads apart
@@ -507,7 +522,7 @@ export function ChartCartesianFrame({
 				tooltip: showTooltip,
 				menu: menuReadsMark,
 				crosshair: rails,
-				onPress: chart.onBandClick,
+				onPress: chart.onBandClick ?? chart.range,
 			}),
 		orientation,
 		rules: pointerStops,
@@ -519,6 +534,8 @@ export function ChartCartesianFrame({
 		snapping,
 		snap,
 	})
+
+	const rangePlot = { plot: chart.plot, band: chart.band, count, orientation }
 
 	const marksLayer = (
 		<ChartMarksLayer animate={animate} dataKey={chart.dataKey}>
@@ -552,7 +569,9 @@ export function ChartCartesianFrame({
 			textHostRef={chart.textHostRef}
 			frame={chart.frame}
 			// The callouts draw over the whole drawing, so no rule or label cuts a badge.
-			layer={
+			layer={cartesianLayer(
+				chart,
+				rangePlot,
 				callouts.length > 0 && (
 					<ChartCallouts
 						callouts={callouts}
@@ -561,8 +580,8 @@ export function ChartCartesianFrame({
 						animate={animate}
 						dataKey={chart.dataKey}
 					/>
-				)
-			}
+				),
+			)}
 			{...cartesianLegend(chart)}
 			legendPlacement={resolvedLegend.placement}
 			readout={chart.readout}
@@ -581,6 +600,7 @@ export function ChartCartesianFrame({
 			}}
 			keyboardEmphasis
 			onActivate={chart.onBandClick}
+			range={chart.range}
 			selected={chart.selected}
 			orientation={orientation}
 			className={className}
@@ -598,6 +618,10 @@ export function ChartCartesianFrame({
 			<ChartCartesianAxes chart={chart} />
 
 			{underlay}
+
+			{chart.range && (
+				<ChartRangeBand {...rangePlot} selected={bars === false ? chart.selected : null} />
+			)}
 
 			{crosshairOver && marksLayer}
 
@@ -623,6 +647,7 @@ export function ChartCartesianFrame({
 					trigger={trigger}
 					snaps={snapping}
 					onIndexClick={chart.onBandClick}
+					ranges={chart.range !== undefined}
 					pins={() => ({ keys: chart.rawCategories, points: focus.points })}
 				/>
 			)}

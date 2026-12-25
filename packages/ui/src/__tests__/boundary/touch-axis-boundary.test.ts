@@ -67,6 +67,7 @@ const PRESS_ELEMENTS: Record<string, string[]> = {
 		'modules/dashboard/dashboard-resize-handle.tsx',
 	],
 	'modules/grid/grid-column-resize-handle.tsx': ['modules/grid/grid-column-resize-handle.tsx'],
+	'modules/chart/engine/use-chart-range.ts': ['modules/chart/engine/chart-hit-area.tsx'],
 	'plot/legend/range-legend.tsx': ['plot/legend/range-legend.tsx'],
 }
 

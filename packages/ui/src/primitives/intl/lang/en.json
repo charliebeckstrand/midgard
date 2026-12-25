@@ -123,6 +123,10 @@
 		"defaultMessage": "Previous legend entries",
 		"description": "The name of the button that shows the page of legend entries before."
 	},
+	"ui.chart.range": {
+		"defaultMessage": "{count, plural, one {{first}, # selected} other {{first} to {last}, # selected}}",
+		"description": "The range of categories that the reader draws on a chart, such as \"March to June, 4 selected\". The count is the number of the categories."
+	},
 	"ui.chart.references": {
 		"defaultMessage": "References",
 		"description": "The heading of the part of a chart legend that names the reference lines, such as a target or a release date."

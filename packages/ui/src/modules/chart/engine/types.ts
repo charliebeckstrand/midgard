@@ -17,7 +17,7 @@ import type {
 	ChartLegendOptions,
 	ChartLegendPlacement,
 } from '../../../plot/legend/schema'
-import type { ChartItemClick } from '../../../plot/press'
+import type { ChartItemClick, ChartPress } from '../../../plot/press'
 import type { AccessibleName } from '../../../types/accessible-name'
 import type { Orientation } from '../../../types/orientation'
 import type { ChartCartesianAxesOptions, ChartValueAxisId } from './chart-axes/schema'
@@ -549,6 +549,23 @@ export type CartesianFrameProps = {
 	 * cursor. Space then does not scroll the page.
 	 */
 	onCategoryClick?: ChartItemClick
+	/**
+	 * Fires when the reader finishes a range of categories, with each category
+	 * from the first to the last in the order of the data, and the
+	 * {@link ChartPress} that drew it. A category is the raw value that
+	 * `onCategoryClick` reports. Set it to turn the range on.
+	 *
+	 * A mouse drags across the plot. A finger or a pen drags sideways, and a
+	 * swipe up or down still scrolls the page. On a horizontal bar chart a finger
+	 * only taps, because its categories run down the page. On the keyboard, Shift
+	 * with an arrow, Home, or End extends a range from the cursor, Enter or Space
+	 * finishes it, and Escape drops it. A press that does not drag stays a click.
+	 *
+	 * The chart holds no selection. Give the categories back in
+	 * {@link CartesianFrameProps.selectedCategories | selectedCategories}. A chart
+	 * with no bars then shows them as a band behind the marks.
+	 */
+	onCategoryRangeSelect?: (categories: readonly string[], press: ChartPress) => void
 	/**
 	 * The categories that read as selected. Their marks keep full strength, and
 	 * the marks of each other category recede with the dim of a legend hover. A

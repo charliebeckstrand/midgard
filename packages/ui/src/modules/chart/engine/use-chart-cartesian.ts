@@ -90,6 +90,8 @@ import type {
 import type { ChartFrameBox, FrameAt } from './use-chart-frame-sizing'
 import { useChartFrameSizing } from './use-chart-frame-sizing'
 import { playsExit, useLandedHidden } from './use-chart-landed-hidden'
+import type { ChartRangeSource } from './use-chart-range'
+import { rangeSource } from './use-chart-range'
 import type { ReferenceLabelCut, ReferenceLabelWidth } from './use-chart-reference-label-width'
 import { useReferenceLabelWidth } from './use-chart-reference-label-width'
 import { useChartTextWidth } from './use-chart-text-width'
@@ -119,6 +121,7 @@ export type CartesianData<T> = Pick<
 	| 'texture'
 	| 'references'
 	| 'onCategoryClick'
+	| 'onCategoryRangeSelect'
 	| 'selectedCategories'
 	| 'formatValue'
 	| 'title'
@@ -486,6 +489,8 @@ export type CartesianChart = CartesianDrawing & {
 	 * the category under the keyboard cursor.
 	 */
 	onBandClick?: (index: number, press: ChartPress) => void
+	/** What a range select reads, or `undefined` with no `onCategoryRangeSelect`. */
+	range?: ChartRangeSource
 	/**
 	 * The consumer's `selectedCategories` resolved to data indices, or `null` when
 	 * nothing is selected. Pass it to the frame, which lights these data and
@@ -882,6 +887,8 @@ export function useChartCartesian<T>(
 				onCategoryClick(rawCategories[index] ?? '', index, press)
 		: undefined
 
+	const range = rangeSource(rawCategories, categories, props.onCategoryRangeSelect)
+
 	// The held selection keys off the same raw category that a click reports.
 	const selected = useMemo(
 		() => selectedIndices(rawCategories, props.selectedCategories),
@@ -1133,6 +1140,7 @@ export function useChartCartesian<T>(
 		formatAxisValue,
 		rawCategories,
 		onBandClick,
+		range,
 		selected,
 		prepaint,
 	}

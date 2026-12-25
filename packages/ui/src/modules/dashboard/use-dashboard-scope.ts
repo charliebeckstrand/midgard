@@ -43,7 +43,8 @@ export type DashboardScope = {
 	selected: (field: string) => readonly string[]
 	/**
 	 * Selects `value` in `field`, as this reader. Without `additive`, the value
-	 * replaces the selection, and a second select of the only value clears it.
+	 * replaces the selection, and a second select of the only value clears it. A
+	 * list selects each of its values, such as the range of a chart.
 	 */
 	select: (field: string, value: unknown, options?: DashboardSelectOptions) => void
 	/** Clears the selection of this reader in `field`, or in each field. */
