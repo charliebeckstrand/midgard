@@ -65,6 +65,14 @@ describe('selectValue', () => {
 		expect(selectedValues(may, 'trend', 'month')).toEqual(['April', 'May'])
 	})
 
+	it('replaces a list with a part of it', () => {
+		const spring = selectValue([], 'trend', 'month', ['March', 'April'])
+
+		expect(
+			selectedValues(selectValue(spring, 'trend', 'month', 'April'), 'trend', 'month'),
+		).toEqual(['April'])
+	})
+
 	it('adds a list when additive, and removes no value', () => {
 		const march = selectValue([], 'trend', 'month', ['March', 'April'])
 

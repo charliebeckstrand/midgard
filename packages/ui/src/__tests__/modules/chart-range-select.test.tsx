@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { describe, expect, vi } from 'vitest'
 import { BarChart } from '../../modules/chart/bar-chart'
 import { LineChart } from '../../modules/chart/line-chart'
+import { hannou } from '../../recipes/kiso'
 import {
 	allBySlot,
 	bySlot,
@@ -318,6 +319,45 @@ describe('chart range select with a pointer', () => {
 		expect(onClick).toHaveBeenCalledTimes(1)
 	})
 
+	it('leaves a pen and the scroll of a finger to a horizontal chart', () => {
+		const { hit, drag, lift, onRange } = setup({ orientation: 'horizontal' })
+
+		expect(hit).not.toHaveClass(...hannou.drag.horizontal)
+
+		drag(1, [3], 'pen')
+
+		lift(3, 'pen')
+
+		expect(onRange).not.toHaveBeenCalled()
+	})
+
+	it('covers the plot from edge to edge for each category', async () => {
+		const { container, hit, drag } = setup()
+
+		drag(0, [4])
+
+		await waitFor(() =>
+			expect(getSlot(container, 'chart-range')).toHaveAttribute('width', hit.getAttribute('width')),
+		)
+
+		expect(getSlot(container, 'chart-range')).toHaveAttribute('x', hit.getAttribute('x'))
+	})
+
+	it('shifts the label with its place, so it stays inside the frame', async () => {
+		const { container, drag } = setup()
+
+		drag(3, [4])
+
+		await waitFor(() =>
+			expect(getSlot(container, 'chart-range-label')).toHaveTextContent('Apr to May'),
+		)
+
+		const { left, translate } = getSlot(container, 'chart-range-label').style
+
+		// The label shifts by the share of the frame (400px) that its center passed.
+		expect(Number.parseFloat(translate)).toBeCloseTo((-100 * Number.parseFloat(left)) / 400)
+	})
+
 	it('works with no tooltip and no click callback', () => {
 		const { drag, lift, onRange } = setup({ tooltip: false, onCategoryClick: undefined })
 
@@ -396,6 +436,18 @@ describe('chart range select with the keyboard', () => {
 		expect(bySlot(container, 'chart-range')).not.toBeInTheDocument()
 
 		expect(onRange).not.toHaveBeenCalled()
+	})
+
+	it('drops the range on Shift with an arrow of the value axis', () => {
+		const { container, press } = setup()
+
+		press('ArrowRight')
+
+		press('ArrowRight', true)
+
+		press('ArrowUp', true)
+
+		expect(bySlot(container, 'chart-range')).not.toBeInTheDocument()
 	})
 
 	it('picks nothing with the repeats of the key that ends a range', () => {
@@ -497,13 +549,34 @@ describe('held range', () => {
 			/>
 		)
 
-		const { container, rerender } = renderUI(line(['Jan', 'Feb', 'Apr']))
+		const { container, rerender } = renderUI(line(['Feb', 'Apr', 'Jan']))
 
 		expect(allBySlot(container, 'chart-range')).toHaveLength(2)
 
 		rerender(line(['Jan', 'Feb'], false))
 
 		expect(allBySlot(container, 'chart-range')).toHaveLength(0)
+	})
+
+	it('shows the range that runs in place of the held selection', () => {
+		const { container } = renderUI(
+			<LineChart
+				aria-label="Signups"
+				data={MONTHS}
+				series={SERIES}
+				width={400}
+				selectedCategories={['Mar', 'May']}
+				onCategoryRangeSelect={() => {}}
+			/>,
+		)
+
+		const plot = getSlot(container, 'chart-plot')
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight' })
+
+		fireEvent.keyDown(plot, { key: 'ArrowRight', shiftKey: true })
+
+		expect(allBySlot(container, 'chart-range')).toHaveLength(1)
 	})
 
 	it('holds the band after the app takes the range', () => {
