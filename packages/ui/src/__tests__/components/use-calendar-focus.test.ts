@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { useCalendarFocus } from '../../components/calendar/use-calendar-focus'
+import { toIsoDay } from '../../core/iso-day'
 import { attach, makeKeyEvent, present } from '../helpers'
 
 function makeContainer(buttonCount: number) {
@@ -358,6 +359,8 @@ function setupJune({
 
 	for (const [index, button] of grid.querySelectorAll('button').entries()) {
 		const day = days[index] as Date
+
+		button.dataset.date = toIsoDay(day)
 
 		button.disabled =
 			(range.min !== undefined && day < range.min) || (range.max !== undefined && day > range.max)

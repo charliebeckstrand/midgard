@@ -12,8 +12,8 @@ import type { CalendarDayContextValue, CalendarDayProps } from './calendar-inter
 import { dayOptionId, getDayState } from './calendar-utilities'
 
 type CalendarGridProps = {
-	gridRef: RefObject<HTMLDivElement | null>
-	onGridKeyDown: KeyboardEventHandler<HTMLElement>
+	gridRef?: RefObject<HTMLDivElement | null>
+	onGridKeyDown?: KeyboardEventHandler<HTMLElement>
 	/** Short weekday labels, pre-ordered to the active locale's first day. */
 	weekdays: string[]
 	/** Whether the weekday labels wait for hydration. Then `weekdays` holds the text of their skeletons. */
@@ -38,6 +38,8 @@ type CalendarGridProps = {
 	 * point at it. Each day cell then takes the id that {@link dayOptionId} gives.
 	 */
 	listboxId?: string
+	/** The prefix of the id of each day. @defaultValue `listboxId` */
+	dayIdPrefix?: string
 	/** The `aria-labelledby` of the listbox: the Label of the bound Field, then the listbox itself. */
 	labelledBy?: string
 	/** The `aria-describedby` of the listbox: the description and the error of the bound Field. */
@@ -92,6 +94,7 @@ export const CalendarGrid = memo(function CalendarGrid({
 	monthLabel,
 	localeTag,
 	listboxId,
+	dayIdPrefix = listboxId,
 	labelledBy,
 	describedBy,
 	multiselectable,
@@ -144,7 +147,7 @@ export const CalendarGrid = memo(function CalendarGrid({
 								variant={dayProps?.variant}
 								color={dayProps?.color}
 								className={dayProps?.className}
-								id={listboxId ? dayOptionId(listboxId, date) : undefined}
+								id={dayIdPrefix ? dayOptionId(dayIdPrefix, date) : undefined}
 								gridColumnStart={gridColumnStart}
 								localeTag={localeTag}
 								named={named}

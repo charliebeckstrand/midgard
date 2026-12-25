@@ -240,6 +240,13 @@ function preventAndStop(event: KeyboardEvent, stopPropagation: boolean): void {
 /** Every day button of a day grid, the disabled days too. @internal */
 const DAY_BUTTON = 'button'
 
+/** The button of `date` in `grid`, if a shown month holds it. @internal */
+function dayButton(grid: HTMLElement | null, date: Date): HTMLElement | undefined {
+	const day = toIsoDay(date)
+
+	return queryItems(grid, DAY_BUTTON).find((button) => button.dataset.date === day)
+}
+
 /**
  * Moves the focus of a day grid by the date model of the key. Each arrow and
  * each Page key move the focus to the target day, held between `min` and
@@ -291,7 +298,16 @@ function moveDay(
 	const date = fromCalendarDate(to)
 
 	if (isSameMonth(to, from)) {
-		focusFromInput(buttons[to.day - 1])
+		focusFromInput(dayButton(grid, date))
+
+		return true
+	}
+
+	// A calendar of two months can show the day already.
+	const shown = dayButton(grid, date)
+
+	if (shown) {
+		focusFromInput(shown)
 
 		return true
 	}

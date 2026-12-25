@@ -1,7 +1,9 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode, Ref, RefObject } from 'react'
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
+import { cn } from '../../core/cn'
 import type { ScaleStep } from '../../core/density/scale'
 import { useControllable } from '../../hooks/use-controllable'
 import { useStableEvent } from '../../hooks/use-stable-event'
@@ -18,6 +20,7 @@ import type {
 } from './calendar-internal'
 import { CalendarInternal } from './calendar-internal'
 import { isBeforeDay, isBetween, orderDates, sameDay } from './calendar-utilities'
+import { useCalendarRangeDrag } from './use-calendar-range-drag'
 import { useCalendarRangeSelection } from './use-calendar-range-selection'
 
 /** Props for {@link CalendarRange}: the range value, the shown month, bounds, the disabled and read-only states, locale/size, `ref`, and the native `<div>` attributes of the root. */
@@ -124,6 +127,16 @@ export type CalendarRangeInternalProps = Omit<CalendarRangeProps, 'ref'> & {
 	footerRef?: RefObject<HTMLElement | null>
 	/** Id for the day listbox, which also gives each day its id. The prop passes through to `<Calendar>`. */
 	listboxId?: string
+	/** The committed range of a parent that steers the endpoints. Its ends drag, and its start anchors the view. */
+	committed?: readonly [Date, Date] | null
+	/** Picks up an end of `committed`. */
+	onPickUp?: (date: Date) => void
+	/** Commits a range that a drag gave. */
+	onRangeDrop?: (range: [Date, Date]) => void
+	/** Drops the pick of a canceled drag. */
+	onDragCancel?: () => void
+	/** How many months show, side by side. @defaultValue 1 */
+	months?: 1 | 2
 	/** The imperative handle of the calendar (`CalendarInternalHandle`). */
 	ref?: Ref<CalendarInternalHandle>
 }
@@ -260,6 +273,11 @@ export function CalendarRangeInternal({
 	active,
 	footerRef,
 	listboxId,
+	committed: committedProp,
+	onPickUp,
+	onRangeDrop,
+	onDragCancel,
+	months,
 	ref,
 	locale,
 	size,
@@ -278,7 +296,7 @@ export function CalendarRangeInternal({
 		onValueChange,
 	})
 
-	const { select, reset, endpoints } = useCalendarRangeSelection(value)
+	const { select, pickUp, reset, endpoints } = useCalendarRangeSelection(value)
 
 	// A parent that steers an endpoint owns the pick.
 	const owned = rangeStartProp === undefined && rangeEndProp === undefined
@@ -319,19 +337,58 @@ export function CalendarRangeInternal({
 		[owned, select, reset, setValue, onDayClick],
 	)
 
-	const rangeStart = owned ? endpoints.rangeStart : rangeStartProp
+	const handleOwnedDrop = (range: [Date, Date]) => {
+		setValue(range)
 
-	const rangeEnd = owned ? endpoints.rangeEnd : rangeEndProp
+		reset()
+	}
 
-	const hoverDate = owned ? endpoints.hoverDate : hoverDateProp
+	// The pick of the calendar, or the pick that the parent steers.
+	const { rangeStart, rangeEnd, hoverDate, committed, ...pick } = owned
+		? {
+				...endpoints,
+				committed: value,
+				onHover: ownedHover,
+				onPickUp: pickUp,
+				onDrop: handleOwnedDrop,
+				onCancel: reset,
+			}
+		: {
+				rangeStart: rangeStartProp,
+				rangeEnd: rangeEndProp,
+				hoverDate: hoverDateProp,
+				committed: committedProp,
+				onHover: onHoverDateChangeProp,
+				onPickUp,
+				onDrop: onRangeDrop,
+				onCancel: onDragCancel,
+			}
 
 	// A locked range takes no pick, so it shows no preview of one and reports no
 	// hover.
 	const preview = locked ? undefined : hoverDate
 
-	let onHover: ((date: Date | null) => void) | undefined
+	const onHover = locked ? undefined : pick.onHover
 
-	if (!locked) onHover = owned ? ownedHover : onHoverDateChangeProp
+	const calendarRef = useRef<CalendarInternalHandle>(null)
+
+	const setCalendarRef = useComposedRefs(calendarRef, ref)
+
+	const picking = committed == null || rangeEnd == null
+
+	const drag = useCalendarRangeDrag({
+		range: picking ? null : committed,
+		disabled: locked,
+		onPress: handleDayClick,
+		onPickUp: pick.onPickUp,
+		onPreview: onHover,
+		onDrop: pick.onDrop,
+		onCancel: pick.onCancel,
+		onStep: useCallback((step: -1 | 1) => {
+			if (step === 1) calendarRef.current?.nextMonth()
+			else calendarRef.current?.prevMonth()
+		}, []),
+	})
 
 	// A preview needs a start. With no `rangeStart`, the hover marks no day, and a
 	// lone `rangeEnd` stays the end.
@@ -359,20 +416,27 @@ export function CalendarRangeInternal({
 				selected: isCommitted(date, rangeStart, rangeEnd),
 				variant,
 				color: isInnerRange || isEdge ? 'blue' : undefined,
-				className: k({ inner: isInnerRange, start: isStartEdge, end: isEndEdge }).day.range,
+				className: cn(
+					k({ inner: isInnerRange, start: isStartEdge, end: isEndEdge }).day.range,
+					// An end that can move takes the drag of a finger, and shows the grab cursor.
+					!locked && !picking && isEdge && 'cursor-grab touch-none',
+				),
 				...hoverHandlers(onHover, date),
 			}
 		},
-		[rangeStart, rangeEnd, effectiveEnd, onHover],
+		[rangeStart, rangeEnd, effectiveEnd, onHover, locked, picking],
 	)
 
 	return (
 		<CalendarInternal
 			{...props}
-			ref={ref}
+			{...drag}
+			ref={setCalendarRef}
 			// The first endpoint anchors the view, so the grid follows a parent that
 			// moves the range to another month. `getDayProps` owns the selection.
-			value={rangeStart ?? rangeEnd ?? null}
+			// While a pick runs, the view stays, though the held end is in another month.
+			value={committed?.[0] ?? (owned ? null : (rangeStart ?? rangeEnd ?? null))}
+			months={months}
 			onDayClick={handleDayClick}
 			disabled={disabled}
 			readOnly={readOnly}

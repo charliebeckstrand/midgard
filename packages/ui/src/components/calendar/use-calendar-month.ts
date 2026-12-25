@@ -22,6 +22,8 @@ type CalendarMonthOptions = {
 	/** The first month of an uncontrolled view: any day of it. It wins over `value` as the seed. */
 	defaultMonth?: Date
 	onMonthChange?: (month: Date) => void
+	/** How many months the view shows from its month on. A date in one of them does not move the view. */
+	months?: number
 }
 
 /** The `value` and the roved grid date that the view last followed. @internal */
@@ -44,12 +46,15 @@ function stepMonth(month: Date, delta: number): Date {
 }
 
 /** The month that `date` moves the view to, or `null` when the view shows it already. @internal */
-function reanchor(date: Date | null | undefined, viewDate: Date): Date | null {
+function reanchor(date: Date | null | undefined, viewDate: Date, months = 1): Date | null {
 	if (!date) return null
 
 	const month = toMonth(date)
 
-	return sameInstant(month, viewDate) ? null : month
+	const ahead =
+		(month.getFullYear() - viewDate.getFullYear()) * 12 + month.getMonth() - viewDate.getMonth()
+
+	return ahead >= 0 && ahead < months ? null : month
 }
 
 /**
@@ -90,6 +95,7 @@ export function useCalendarMonth({
 	month: monthProp,
 	defaultMonth,
 	onMonthChange,
+	months = 1,
 }: CalendarMonthOptions) {
 	const controlled = useControlledLatch(monthProp)
 
@@ -161,8 +167,8 @@ export function useCalendarMonth({
 
 		// The value wins when both move to a different month.
 		const next =
-			(valueMoved ? reanchor(value, viewDate) : null) ??
-			(gridMoved ? reanchor(activeGridDate, viewDate) : null)
+			(valueMoved ? reanchor(value, viewDate, months) : null) ??
+			(gridMoved ? reanchor(activeGridDate, viewDate, months) : null)
 
 		// The owner of a controlled view moves it.
 		if (next && !controlled) setViewDate(next)

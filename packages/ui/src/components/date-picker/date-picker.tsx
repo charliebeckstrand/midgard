@@ -97,10 +97,19 @@ export type DatePickerRangeProps = {
 	/** Fires when the value changes, with the new value. */
 	onValueChange?: (value: [Date, Date] | null) => void
 	/**
-	 * The ref of the element that takes the focus: the trigger button. Give it as
-	 * the `initialFocus` of a `DialogPanel`, or focus it on mount.
+	 * Renders a typed start field and a typed end field in place of the trigger.
+	 * The calendar opens from the button of the end field.
+	 * @defaultValue false
 	 */
-	ref?: Ref<HTMLButtonElement>
+	input?: boolean
+	/** Pattern of the typed dates while `input` is set. */
+	format?: DateInputFormat
+	/**
+	 * The ref of the element that takes the focus: the trigger button, or the
+	 * start field while `input` is set. Give it as the `initialFocus` of a
+	 * `DialogPanel`, or focus it on mount.
+	 */
+	ref?: Ref<HTMLButtonElement | HTMLInputElement>
 }
 
 /**

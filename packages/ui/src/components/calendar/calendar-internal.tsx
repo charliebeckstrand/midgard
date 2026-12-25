@@ -21,6 +21,7 @@ import type { CalendarHandle, CalendarProps } from './calendar'
 import { CalendarGrid } from './calendar-grid'
 import { CalendarHeader } from './calendar-header'
 import {
+	firstOfMonth,
 	formatMonthName,
 	getCalendarDays,
 	getDayState,
@@ -135,6 +136,8 @@ export type CalendarInternalProps = Omit<CalendarProps, 'ref'> & {
 	 * that `active` highlights. That is the active-descendant pattern.
 	 */
 	listboxId?: string
+	/** How many months show, side by side. @defaultValue 1 */
+	months?: 1 | 2
 	/**
 	 * Marks the day listbox `aria-multiselectable`. Set it when `getDayProps`
 	 * selects more than one day, as {@link CalendarRange} does for its two
@@ -176,6 +179,7 @@ export function CalendarInternal({
 	getDayProps,
 	footerRef,
 	listboxId,
+	months = 1,
 	multiselectable,
 	animate = true,
 	ref,
@@ -231,9 +235,24 @@ export function CalendarInternal({
 		month: monthProp,
 		defaultMonth,
 		onMonthChange,
+		months,
 	})
 
-	const days = useMemo(() => getCalendarDays(year, month), [year, month])
+	const second = useMemo(
+		() => (months === 2 ? firstOfMonth(year, month + 1) : null),
+		[months, year, month],
+	)
+
+	const firstDays = useMemo(() => getCalendarDays(year, month), [year, month])
+
+	const secondDays = useMemo(
+		() => (second ? getCalendarDays(second.getFullYear(), second.getMonth()) : NO_DAYS),
+		[second],
+	)
+
+	// The days of the two months are consecutive, so the roving steps cross from
+	// one month to the other as in one grid.
+	const days = useMemo(() => [...firstDays, ...secondDays], [firstDays, secondDays])
 
 	const [pickerOpen, setPickerOpen] = useState(false)
 
@@ -358,9 +377,30 @@ export function CalendarInternal({
 	// take their names after hydration.
 	const gridLabel = hydrated ? shownLabel : ''
 
-	const shownDays = shown ? days : NO_DAYS
+	const shownDays = shown ? firstDays : NO_DAYS
 
 	const headerActiveIndex = active?.zone === 'header' ? active.index : null
+
+	const grid = {
+		weekdays,
+		today,
+		value,
+		activeGridDate,
+		isDisabled,
+		isDayDisabled,
+		getDayProps,
+		onSelect: handleSelect,
+		pending,
+		named: hydrated,
+		localeTag,
+		labelledBy: field.labelledBy,
+		describedBy: field.describedBy,
+		multiselectable,
+		animate,
+		disabled: resolvedDisabled,
+		readOnly: resolvedReadOnly,
+		validation: field.validation,
+	}
 
 	return (
 		<Box
@@ -370,7 +410,7 @@ export function CalendarInternal({
 			data-disabled={dataAttr(resolvedDisabled)}
 			data-readonly={dataAttr(resolvedReadOnly)}
 			density={density}
-			className={cn(k().base, className)}
+			className={cn(k().base, second && k().wide, className)}
 		>
 			<CalendarHeader
 				headerRef={headerRef}
@@ -380,6 +420,7 @@ export function CalendarInternal({
 				month={month}
 				today={today}
 				monthLabel={shownLabel}
+				secondMonth={second}
 				pending={pending}
 				monthLabels={monthLabels}
 				localeTag={localeTag}
@@ -391,32 +432,35 @@ export function CalendarInternal({
 				onNextMonth={nextMonth}
 			/>
 
-			<CalendarGrid
-				gridRef={gridRef}
-				onGridKeyDown={handleGridKeyDown}
-				weekdays={weekdays}
-				days={shownDays}
-				firstDayColumn={firstDayColumn}
-				today={today}
-				value={value}
-				activeGridDate={activeGridDate}
-				isDisabled={isDisabled}
-				isDayDisabled={isDayDisabled}
-				getDayProps={getDayProps}
-				onSelect={handleSelect}
-				monthLabel={gridLabel}
-				pending={pending}
-				named={hydrated}
-				localeTag={localeTag}
-				listboxId={field.listboxId}
-				labelledBy={field.labelledBy}
-				describedBy={field.describedBy}
-				multiselectable={multiselectable}
-				animate={animate}
-				disabled={resolvedDisabled}
-				readOnly={resolvedReadOnly}
-				validation={field.validation}
-			/>
+			{second ? (
+				// One roving zone over the two listboxes.
+				<Box ref={gridRef} onKeyDown={handleGridKeyDown} className={k().pair}>
+					<CalendarGrid
+						{...grid}
+						days={shownDays}
+						firstDayColumn={firstDayColumn}
+						monthLabel={gridLabel}
+						listboxId={field.listboxId}
+					/>
+					<CalendarGrid
+						{...grid}
+						days={shown ? secondDays : NO_DAYS}
+						firstDayColumn={getFirstDayColumn(second.getFullYear(), second.getMonth(), localeTag)}
+						monthLabel={hydrated ? formatMonthName(second, localeTag) : ''}
+						dayIdPrefix={field.listboxId}
+					/>
+				</Box>
+			) : (
+				<CalendarGrid
+					{...grid}
+					gridRef={gridRef}
+					onGridKeyDown={handleGridKeyDown}
+					days={shownDays}
+					firstDayColumn={firstDayColumn}
+					monthLabel={gridLabel}
+					listboxId={field.listboxId}
+				/>
+			)}
 		</Box>
 	)
 }

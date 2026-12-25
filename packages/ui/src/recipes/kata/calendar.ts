@@ -70,6 +70,9 @@ const days = [
 	touch.flush.y,
 ]
 
+/** The width of each month of a pair. */
+const pairWidth = ['*:density-w-[56,56,68,80,80]', 'pointer-coarse:*:density-w-[70,70,77,84,84]']
+
 const weekday = [
 	flex.row,
 	'justify-center',
@@ -86,6 +89,12 @@ export const k = defineKata(
 			grid: 'grid grid-cols-7',
 			days,
 			header,
+			// A calendar of two months: the header row spans the two, and each month
+			// keeps the width of a calendar.
+			wide: 'w-max!',
+			pair: ['flex gap-6', pairWidth],
+			header2: 'grid flex-1 grid-cols-2 items-center justify-items-center',
+			monthTitle: 'font-medium',
 			footer,
 			picker: {
 				slots: {

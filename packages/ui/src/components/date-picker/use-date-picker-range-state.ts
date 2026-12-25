@@ -1,7 +1,7 @@
 'use client'
 
-import type { KeyboardEvent } from 'react'
-import { useCallback, useId, useMemo, useRef } from 'react'
+import type { FocusEvent, KeyboardEvent } from 'react'
+import { useCallback, useId, useMemo, useRef, useState } from 'react'
 
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 import { useHydrated } from '../../hooks/use-hydrated'
@@ -9,7 +9,7 @@ import { useIntl } from '../../primitives/intl/context'
 import { useLocale } from '../../providers/locale/context'
 import { resolveLocale } from '../../utilities/resolve-locale'
 import type { CalendarInternalHandle } from '../calendar/calendar-internal'
-import { formatDayName } from '../calendar/calendar-utilities'
+import { formatDayName, orderDates, sameDay } from '../calendar/calendar-utilities'
 import { useCalendarRangeSelection } from '../calendar/use-calendar-range-selection'
 import { useControlPickerField } from '../control/use-control-picker-field'
 import { useControlPickerPopover } from '../control/use-control-picker-popover'
@@ -34,6 +34,20 @@ function rangeLabel(
 	if (!value) return ''
 
 	return formatRange(value[0], value[1], ambient.locale, ambient.dateFormat)
+}
+
+/** The two typed ends of a range, in the order of the fields. @internal */
+type RangeDraft = { start: Date | null; end: Date | null }
+
+/** Whether `value` is what `draft` commits: no value while an end is empty, else its two days. */
+function matchesDraft(draft: RangeDraft, value: readonly [Date, Date] | null | undefined): boolean {
+	if (!draft.start || !draft.end) return value == null
+
+	if (value == null) return false
+
+	const [first, last] = orderDates(draft.start, draft.end)
+
+	return sameDay(first, value[0]) && sameDay(last, value[1])
 }
 
 /**
@@ -77,7 +91,11 @@ export function useDatePickerRangeState({
 	defaultOpen,
 	onOpenChange: onOpenChangeProp,
 	dateText,
-}: DatePickerBaseProps & DatePickerRangeProps) {
+	input = false,
+	onReset: onResetProp,
+}: DatePickerBaseProps & DatePickerRangeProps & { onReset?: () => void }) {
+	const [draft, setDraft] = useState<RangeDraft | null>(null)
+
 	// The trigger label reads the same ambient locale the Calendar beside it does.
 	const ambient = useLocale()
 
@@ -89,6 +107,11 @@ export function useDatePickerRangeState({
 		value: valueProp,
 		defaultValue,
 		onValueChange,
+		onReset: () => {
+			setDraft(null)
+
+			onResetProp?.()
+		},
 		disabled,
 		readOnly,
 		required,
@@ -102,6 +125,8 @@ export function useDatePickerRangeState({
 
 	const footerRef = useRef<HTMLDivElement>(null)
 
+	const endInputRef = useRef<HTMLInputElement>(null)
+
 	// The id of the day listbox. Each day takes an id from it, and the open finds
 	// the day to focus by that id.
 	const listboxId = useId()
@@ -112,7 +137,13 @@ export function useDatePickerRangeState({
 	// deferred to `onExitComplete` (and re-run on the next open) so the pinned
 	// start and previewed end survive the exit animation rather than collapsing
 	// onto the committed value mid-fade.
-	const { rangeStart, select, reset: resetSelection, endpoints } = useCalendarRangeSelection(value)
+	const {
+		rangeStart,
+		select,
+		pickUp,
+		reset: resetSelection,
+		endpoints,
+	} = useCalendarRangeSelection(value)
 
 	const {
 		open,
@@ -137,13 +168,49 @@ export function useDatePickerRangeState({
 		readOnly: field.readOnly,
 		setTouched,
 		onOpen: resetSelection,
+		returnFocusTo: input ? endInputRef : undefined,
 	})
 
+	// The typed ends as they stand. A value that this draft did not write wins.
+	const typed = draft !== null && matchesDraft(draft, value) ? draft : null
+
+	const ends: RangeDraft = typed ?? { start: value?.[0] ?? null, end: value?.[1] ?? null }
+
+	const setEnd = (end: keyof RangeDraft, date: Date | null) => {
+		const next = { ...ends, [end]: date }
+
+		setDraft(next)
+
+		setValue(next.start && next.end ? orderDates(next.start, next.end) : undefined)
+	}
+
+	// Two dates in the wrong order swap when the focus leaves the two fields.
+	const onInputBlur = (event: FocusEvent<HTMLElement>) => {
+		if (event.currentTarget.contains(event.relatedTarget)) return
+
+		if (draft?.start && draft.end) setDraft(null)
+
+		onReferenceBlur(event)
+	}
+
 	const handleClear = useCallback(() => {
+		setDraft(null)
+
 		setValue(undefined)
 
 		closeCalendar()
 	}, [closeCalendar, setValue])
+
+	const handleDrop = useCallback(
+		(range: [Date, Date]) => {
+			setDraft(null)
+
+			setValue(range)
+
+			resetSelection()
+		},
+		[resetSelection, setValue],
+	)
 
 	const handleSelect = useCallback(
 		(date: Date) => {
@@ -158,6 +225,8 @@ export function useDatePickerRangeState({
 			// The selection pins the end, so the span stays rendered through the
 			// exit animation. The commit runs now: the trigger and `onValueChange`
 			// update on this click instead of waiting for `onExitComplete`.
+			setDraft(null)
+
 			setValue(range)
 
 			closeCalendar()
@@ -167,8 +236,7 @@ export function useDatePickerRangeState({
 
 	// `footer.clear` (default on) gates the only footer button this variant has.
 	// readOnly drops it, because the button cannot write a value.
-	const showClear =
-		!field.readOnly && resolveFooter(footer).clear && rangeStart === null && value != null
+	const showClear = !field.readOnly && resolveFooter(footer).clear && value != null
 
 	const footerButtons = useMemo<FooterButton[]>(() => (showClear ? ['clear'] : []), [showClear])
 
@@ -224,11 +292,17 @@ export function useDatePickerRangeState({
 			...endpoints,
 			// A press, not a change: the second press of a range commits it.
 			onDayClick: handleSelect,
+			committed: value ?? null,
+			onPickUp: pickUp,
+			// A drag adjusts the range, so the calendar stays open for the other end.
+			onRangeDrop: handleDrop,
+			onDragCancel: resetSelection,
 			calendarRef,
 			listboxId,
 			footerRef,
 		},
 		entryFocusRef,
+		inputs: { ...ends, setEnd, endInputRef, onBlur: onInputBlur },
 		footer: {
 			active: null,
 			footerButtons,
