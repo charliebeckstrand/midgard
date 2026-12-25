@@ -20,8 +20,8 @@ function arcPoint(share: number): string {
 }
 
 /**
- * The seats of a chamber as an arc: the seats of each party in the order of
- * the seat chart of the app, with the seats that are not called in gray.
+ * The seats of a chamber as an arc, in the order of the seat chart of the app.
+ * The seats that are not called are gray.
  */
 export function SeatArc({
 	contest,

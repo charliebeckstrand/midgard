@@ -85,8 +85,8 @@ export async function stateImage(election: Election, state: UsState): Promise<Re
 }
 
 /**
- * The picture of an office in a state: the two leaders of its one race, or the
- * seats of its districts, with the leader of each county. The counties take a
+ * The picture of an office in a state, with the leader of each county. It shows
+ * the two leaders of its one race, or the seats of its districts. The counties take a
  * color only once each race is called. An office with no race in the state
  * gives a 404.
  */

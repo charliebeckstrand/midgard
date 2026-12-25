@@ -39,9 +39,8 @@ export function listPreview(
 
 /**
  * The link preview of an address of an election: its title, its called result,
- * and its picture. The `preview-image` route of the page that shows the scope
- * draws the picture, so an address with an open Drawer takes the picture of
- * the page of its race.
+ * and its picture. The `preview-image` route of a page draws its picture. Thus
+ * an address with an open Drawer takes the picture of the page of its race.
  *
  * @param page - The scope of the page.
  */

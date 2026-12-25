@@ -7,7 +7,7 @@ import { stateOfSlug } from '../elections/us-states'
 /** The params of a route of an election. */
 export type ElectionParams = { year: string; country: string; election: string }
 
-/** The election that the params of a route name. A route that names none renders the not-found page. */
+/** The election that the params of a route name. A route that names none is not found. */
 export async function readElection(params: Promise<ElectionParams>): Promise<Election> {
 	const { year, country, election } = await params
 
@@ -29,7 +29,7 @@ export type Section =
 /**
  * The election and the section of the params of a route, such as the Senate in
  * `/2026/us/midterms/senate` or Georgia in `/2026/us/midterms/georgia`. A
- * segment that names no office and no state renders the not-found page.
+ * segment that names no office and no state is not found.
  */
 export async function readSection(params: Promise<SectionParams>): Promise<Section> {
 	const [election, { section }] = await Promise.all([readElection(params), params])
@@ -49,9 +49,8 @@ export async function readSection(params: Promise<SectionParams>): Promise<Secti
 export type StateOfficeParams = SectionParams & { office: string }
 
 /**
- * The election, the state, and the office of the params of a route, or the
- * not-found page where the section is not a state or the election has no such
- * office.
+ * The election, the state, and the office of the params of a route. A section
+ * that is no state, or an office that the election does not have, is not found.
  */
 export async function readStateOffice(
 	params: Promise<StateOfficeParams>,
