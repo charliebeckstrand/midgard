@@ -94,7 +94,7 @@ export const k = defineKata(
 					// The month names in the header row, each over its month.
 					header: 'grid flex-1 grid-cols-2 items-center justify-items-center',
 					title: 'font-medium',
-					months: 'flex gap-6',
+					months: ['flex', dan.gap.scale.xl],
 					month: [dan.size.calendar.width, dan.size.calendar.touch],
 				},
 			},

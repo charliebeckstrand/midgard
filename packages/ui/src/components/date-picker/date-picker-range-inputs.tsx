@@ -1,15 +1,15 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import type { Ref } from 'react'
+import type { FocusEvent, KeyboardEvent, Ref } from 'react'
 import { useId } from 'react'
 import { cn } from '../../core/cn'
-import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { joinAriaIds } from '../../hooks/use-aria-ids'
 import { useIntl } from '../../primitives/intl/context'
 import { k } from '../../recipes/kata/date-picker'
 import { Control } from '../control'
 import { useControl } from '../control/context'
+import { useControlTarget } from '../control/use-control-target'
 import { DateInput } from '../date-input'
 import { DateInputNameContext, DateInputResetContext } from '../date-input/context'
 import type { DatePickerBaseProps, DatePickerRangeProps } from './date-picker'
@@ -53,6 +53,12 @@ export function DatePickerRangeInputs({
 
 	const endId = useId()
 
+	const endInputId = useId()
+
+	// The start field registers the id of the Field. While only the end field needs
+	// a date, a refused submit moves the focus there.
+	useControlTarget(draft.start && !draft.end ? picker.name : undefined, endInputId)
+
 	const setStartRef = useComposedRefs<HTMLInputElement>(startRef, consumerRef)
 
 	// The Label of the Field names each of the two fields, ahead of its own name.
@@ -90,7 +96,16 @@ export function DatePickerRangeInputs({
 					ref={setReference}
 					className={cn(k.range, picker.className)}
 					{...getReferenceProps({
-						onBlur: composeEventHandlers(draft.settle, state.onReferenceBlur),
+						onBlur: (event: FocusEvent<HTMLElement>) => {
+							draft.settle(event, state.open)
+
+							state.onReferenceBlur(event)
+						},
+						onInput: draft.reopen,
+						// After the handler of the DateInput, whose Enter commits its text.
+						onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+							if (event.key === 'Enter') draft.close()
+						},
 					})}
 				>
 					<span id={startId} hidden>
@@ -117,7 +132,7 @@ export function DatePickerRangeInputs({
 						/>
 					</div>
 					{/* The id of the Field names the start field, so the end field takes its own. */}
-					<Control>
+					<Control id={endInputId}>
 						<DateInput
 							{...field}
 							ref={endRef}

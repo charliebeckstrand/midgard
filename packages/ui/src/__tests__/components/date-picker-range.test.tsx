@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, vi } from 'vitest'
 import type { DatePickerProps } from '../../components/date-picker'
 import { DatePicker } from '../../components/date-picker'
 import { Field, Label } from '../../components/fieldset'
-import { Form } from '../../modules/form'
+import { Form, FormGuard } from '../../modules/form'
+import { UIProvider } from '../../providers/ui'
 import { renderUI, screen, setupUser } from '../helpers'
 import { axe } from '../helpers/axe'
 import { it } from '../helpers/fake-clock'
@@ -207,6 +208,50 @@ describe('DatePicker range input', () => {
 		expect(end()).toHaveValue('')
 	})
 
+	it('reads the text in the given format', async () => {
+		const onValueChange = vi.fn()
+
+		const { user } = renderInputs({ format: 'YYYY-MM-DD', onValueChange })
+
+		await user.type(start(), '20261228')
+
+		await user.type(end(), '20270103')
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith([DEC_28, JAN_3])
+	})
+
+	it('refuses the empty field after Enter, and after the calendar closes with no pick', async () => {
+		const { user } = renderInputs()
+
+		await user.type(start(), '12282026{Enter}')
+
+		expect(end()).toHaveAttribute('aria-invalid', 'true')
+
+		await user.type(start(), '{Backspace}6')
+
+		expect(end()).not.toHaveAttribute('aria-invalid', 'true')
+
+		await openCalendar(user)
+
+		await user.keyboard('{Escape}')
+
+		expect(end()).toHaveAttribute('aria-invalid', 'true')
+	})
+
+	it('refuses the empty field when the blur itself completes the other date', async () => {
+		const { user } = renderInputs({ defaultValue: [DEC_28, JAN_3] })
+
+		await user.clear(end())
+
+		await user.type(start(), '{Backspace}', { initialSelectionStart: 1, initialSelectionEnd: 1 })
+
+		await user.click(screen.getByRole('button', { name: 'After' }))
+
+		expect(start()).toHaveValue('02/28/2026')
+
+		expect(end()).toHaveAttribute('aria-invalid', 'true')
+	})
+
 	it('opens the calendar with ArrowDown, and leaves Enter to the field', async () => {
 		const { user } = renderInputs()
 
@@ -242,14 +287,17 @@ describe('DatePicker range input + Form', () => {
 		const user = setupUser()
 
 		renderUI(
-			<Form defaultValues={{ span }} onSubmit={onSubmit}>
-				<Field>
-					<Label>Dates</Label>
-					<DatePicker range input name="span" />
-				</Field>
-				<button type="submit">Submit</button>
-				<button type="reset">Reset</button>
-			</Form>,
+			<UIProvider>
+				<Form defaultValues={{ span }} onSubmit={onSubmit}>
+					<FormGuard />
+					<Field>
+						<Label>Dates</Label>
+						<DatePicker range input name="span" />
+					</Field>
+					<button type="submit">Submit</button>
+					<button type="reset">Reset</button>
+				</Form>
+			</UIProvider>,
 		)
 
 		const submit = () => user.click(screen.getByRole('button', { name: 'Submit' }))
@@ -266,6 +314,8 @@ describe('DatePicker range input + Form', () => {
 
 		expect(onSubmit).not.toHaveBeenCalled()
 
+		expect(end()).toHaveFocus()
+
 		// The error of the form field is the error of the empty field only.
 		expect(end()).toHaveAttribute('aria-invalid', 'true')
 
@@ -276,6 +326,27 @@ describe('DatePicker range input + Form', () => {
 		await submit()
 
 		expect(onSubmit.mock.calls[0]?.[0]).toEqual({ span: [DEC_28, JAN_3] })
+	})
+
+	it('refuses a submit with Enter in the filled field', async () => {
+		const { user, onSubmit } = renderForm()
+
+		await user.type(start(), '12282026{Enter}')
+
+		expect(onSubmit).not.toHaveBeenCalled()
+	})
+
+	it('counts a lone date as an unsaved edit', async () => {
+		const { user } = renderForm()
+
+		// `FormGuard` holds the unload while the form has an unsaved edit.
+		const holdsUnload = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+
+		expect(holdsUnload()).toBe(false)
+
+		await user.type(start(), '12282026')
+
+		expect(holdsUnload()).toBe(true)
 	})
 
 	it('drops a lone date on a reset', async () => {
@@ -305,7 +376,7 @@ describe('DatePicker range input + Form', () => {
 
 describe('DatePicker range months', () => {
 	beforeEach(() => {
-		stubMatchMedia((query) => query.includes('width >= '))
+		stubMatchMedia((query) => !query.includes('width'))
 	})
 
 	it('shows the month of the start and the next month', async () => {
@@ -322,7 +393,7 @@ describe('DatePicker range months', () => {
 	})
 
 	it('shows one month where two do not fit', async () => {
-		stubMatchMedia(() => false)
+		stubMatchMedia((query) => query.includes('width < '))
 
 		const { user } = renderInputs({ defaultValue: [DEC_28, JAN_3] })
 
@@ -357,6 +428,22 @@ describe('DatePicker range months', () => {
 		expect(day(/February 28/)).toHaveFocus()
 
 		expect(onMonthChange).toHaveBeenCalledOnce()
+	})
+
+	it('keeps the Tab stop on the selected day, not on today in the first month', async ({
+		clock,
+	}) => {
+		clock.set(new Date(2026, 11, 25, 12))
+
+		const { user } = renderInputs({ defaultValue: [JAN_3, JAN_9] })
+
+		await openCalendar(user)
+
+		await user.click(screen.getByRole('button', { name: 'Previous month' }))
+
+		const stops = screen.getAllByRole('option').filter((option) => option.tabIndex === 0)
+
+		expect(stops).toEqual([day(/January 3,/)])
 	})
 
 	it('keeps the view when a pick starts in the second month', async () => {

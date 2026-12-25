@@ -56,7 +56,7 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 	const dialog = useControlPickerDialog(props.dialog)
 
 	// A range often crosses the end of a month, so two months show where they fit.
-	const wide = useMediaQuery(`(width >= ${BREAKPOINT_WIDTHS.md})`)
+	const narrow = useMediaQuery(`(width < ${BREAKPOINT_WIDTHS.md})`)
 
 	const intl = useIntl()
 
@@ -102,7 +102,7 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 					min={props.min}
 					max={props.max}
 					isDayDisabled={props.isDayDisabled}
-					months={wide && !dialog ? 2 : 1}
+					months={narrow || dialog ? 1 : 2}
 					rangeStart={calendar.rangeStart}
 					rangeEnd={calendar.rangeEnd}
 					hoverDate={calendar.hoverDate}

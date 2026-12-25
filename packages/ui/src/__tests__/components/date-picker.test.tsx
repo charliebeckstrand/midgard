@@ -26,6 +26,10 @@ import { axe } from '../helpers/axe'
 import { it } from '../helpers/fake-clock'
 import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
 import { expectAnnouncement } from '../helpers/live-region'
+import { stubMatchMedia } from '../helpers/stub-match-media'
+
+// A narrow viewport with a mouse, where the popover of a range shows one month.
+const isNarrow = (query: string) => query.includes('width < ') && !query.includes('hover')
 
 // The footer Clear and the trigger clear share the "Clear selection" name; scope
 // footer-clear queries to the popover toolbar so the closed trigger's clear (now
@@ -290,6 +294,8 @@ describe('DatePicker', () => {
 	})
 
 	it('lets an explicit disabled={false} enable the range days under a disabled Control', async () => {
+		stubMatchMedia(isNarrow)
+
 		const user = setupUser()
 
 		const { container } = renderUI(
@@ -310,6 +316,8 @@ describe('DatePicker', () => {
 	})
 
 	it('marks the range listbox read-only from the readOnly prop', () => {
+		stubMatchMedia(isNarrow)
+
 		renderUI(
 			<DatePicker range readOnly open value={[new Date(2025, 5, 15), new Date(2025, 5, 18)]} />,
 		)
@@ -1083,6 +1091,8 @@ describe('DatePicker keyboard', () => {
 
 describe('DatePicker range', () => {
 	it('commits a one-day range on two presses of the same day', async () => {
+		stubMatchMedia(isNarrow)
+
 		const onValueChange = vi.fn()
 
 		const defaultValue: [Date, Date] = [new Date(2025, 5, 1), new Date(2025, 5, 2)]
@@ -2355,6 +2365,8 @@ describe('DatePicker validation', () => {
 	it.each(variants.slice(0, 2))(
 		'leaves the open %s listbox without the error pair',
 		(_, variant) => {
+			stubMatchMedia(isNarrow)
+
 			renderUI(
 				<Field severity="error">
 					<DatePicker {...variant} aria-label="Due date" defaultOpen />

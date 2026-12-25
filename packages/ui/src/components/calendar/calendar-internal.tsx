@@ -434,7 +434,12 @@ export function CalendarInternal({
 
 			{second ? (
 				// One roving zone over the two listboxes.
-				<Box ref={gridRef} onKeyDown={handleGridKeyDown} className={k().pair.months}>
+				<Box
+					data-slot="calendar-months"
+					ref={gridRef}
+					onKeyDown={handleGridKeyDown}
+					className={k().pair.months}
+				>
 					<div className={k().pair.month}>
 						<CalendarGrid
 							{...grid}

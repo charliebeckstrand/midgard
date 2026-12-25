@@ -82,7 +82,9 @@ export type DatePickerSingleProps = {
 export type DatePickerRangeProps = {
 	/**
 	 * Selects a `[Date, Date]` range. The popover shows two months on a viewport
-	 * of the `md` breakpoint or wider, and one month below it.
+	 * of the `md` breakpoint or wider, and one month below it. The arrow keys and
+	 * the Page keys cross the two months, and Home and End go to the first and the
+	 * last day of the two.
 	 */
 	range: true
 	relative?: false

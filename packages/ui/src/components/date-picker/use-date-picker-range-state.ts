@@ -130,6 +130,15 @@ export function useDatePickerRangeState({
 	// onto the committed value mid-fade.
 	const { rangeStart, select, reset: resetSelection, endpoints } = useCalendarRangeSelection(value)
 
+	const draft = useDatePickerRangeDraft({
+		name,
+		value,
+		setValue,
+		format,
+		disabled: field.disabled,
+		endRef: endInputRef,
+	})
+
 	const {
 		open,
 		openPicker: openCalendar,
@@ -153,18 +162,9 @@ export function useDatePickerRangeState({
 		readOnly: field.readOnly,
 		setTouched,
 		onOpen: resetSelection,
+		onClose: draft.close,
 		// The button that opens the calendar is in the end field.
 		returnFocusTo: input ? endInputRef : undefined,
-	})
-
-	const draft = useDatePickerRangeDraft({
-		name,
-		value,
-		setValue,
-		format,
-		disabled: field.disabled,
-		open,
-		endRef: endInputRef,
 	})
 
 	const handleClear = useCallback(() => {

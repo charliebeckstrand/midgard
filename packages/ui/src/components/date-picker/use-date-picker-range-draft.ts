@@ -1,7 +1,7 @@
 'use client'
 
 import type { FocusEvent, RefObject } from 'react'
-import { useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { useFormUnreadText } from '../../primitives/form/context'
 import { useIntl } from '../../primitives/intl/context'
 import { useLocale } from '../../providers/locale/context'
@@ -23,8 +23,6 @@ type DatePickerRangeDraftOptions = {
 	setValue: (value: [Date, Date] | undefined) => void
 	format: DatePickerRangeProps['format']
 	disabled: boolean
-	/** Whether the calendar is open. */
-	open: boolean
 	/** The input of the end field, which also gets the focus when the calendar closes. */
 	endRef: RefObject<HTMLInputElement | null>
 }
@@ -57,14 +55,16 @@ function isValueOfDraft(
  * focus leaves them. A value from outside, such as a pick in the calendar,
  * drops the draft.
  *
- * When the focus leaves the fields and only one holds a date, the picker
- * refuses the empty one, as {@link DateInput} refuses a date that is not
+ * The reader closes the entry when the focus leaves the fields, with Enter, or
+ * with a close of the calendar. When only one field then holds a date, the
+ * picker refuses the empty one, as {@link DateInput} refuses a date that is not
  * complete. An enclosing `Form` then refuses a submit, so it does not lose the
  * date of the other field.
  *
  * @returns The date of each field, `missing` (the field that the picker
- * refuses), `setEnd`, `settle` for the blur of the group, `drop` for a reset,
- * the refs of the two inputs, and the `message` with its `describedBy`.
+ * refuses), `setEnd`, `settle` for the blur of the group, `close` for each
+ * other close of the entry, `reopen` for an edit, `drop` for a reset, the ref of
+ * the start input, and the `message` with its `describedBy`.
  * @internal
  */
 export function useDatePickerRangeDraft({
@@ -73,10 +73,13 @@ export function useDatePickerRangeDraft({
 	setValue,
 	format,
 	disabled,
-	open,
 	endRef,
 }: DatePickerRangeDraftOptions) {
 	const [draft, setDraft] = useState<RangeDraft | null>(null)
+
+	// Whether the reader finished the entry: the focus left the fields, Enter, or
+	// a close of the calendar. The next edit opens it again.
+	const [closed, setClosed] = useState(false)
 
 	// The range before the draft lost it, for the draft of an enclosing Form.
 	const [lastValue, setLastValue] = useState<readonly [Date, Date]>()
@@ -99,7 +102,7 @@ export function useDatePickerRangeDraft({
 	const drop = () => {
 		setDraft(null)
 
-		verdict.clear()
+		setClosed(false)
 	}
 
 	if (draft && !isValueOfDraft(value, draft)) drop()
@@ -119,12 +122,10 @@ export function useDatePickerRangeDraft({
 
 		setDraft(next)
 
-		verdict.setInvalid(false)
-
 		setValue(toRange(next))
 	}
 
-	const settle = (event: FocusEvent<HTMLElement>) => {
+	const settle = (event: FocusEvent<HTMLElement>, open: boolean) => {
 		if (isWindowBlur(event) || event.currentTarget.contains(event.relatedTarget)) return
 
 		// The blur of an input can commit its date in this same event, so the
@@ -132,13 +133,21 @@ export function useDatePickerRangeDraft({
 		setDraft((current) => (current && toRange(current) ? null : current))
 
 		// The open calendar has the focus, and a pick gives the two ends.
-		if (open) return
-
-		// A field with text that is no date shows its own message.
-		const empty = (dates.start ? endRef : startRef).current?.value === ''
-
-		verdict.setInvalid(partial && empty)
+		if (!open) setClosed(true)
 	}
+
+	const close = useCallback(() => setClosed(true), [])
+
+	const { setInvalid } = verdict
+
+	const emptyRef = dates.start ? endRef : startRef
+
+	// The verdict follows the commit of the dates: the blur or the Enter that
+	// closes the entry can also commit the date of a field. A field with text that
+	// is no date shows its own message.
+	useLayoutEffect(() => {
+		setInvalid(closed && partial && emptyRef.current?.value === '')
+	}, [closed, partial, emptyRef, setInvalid])
 
 	let missing: RangeEnd | undefined
 
@@ -148,8 +157,10 @@ export function useDatePickerRangeDraft({
 		...dates,
 		missing,
 		setEnd,
-		settle,
 		drop,
+		close,
+		reopen: () => setClosed(false),
+		settle,
 		startRef,
 		endRef,
 		describedBy: verdict.describedBy,
