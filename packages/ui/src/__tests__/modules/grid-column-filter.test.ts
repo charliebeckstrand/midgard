@@ -5,6 +5,7 @@ import type { GridColumn, GridColumnFilterState } from '../../modules/grid'
 import {
 	compileColumnFilters,
 	filterRowIndices,
+	tallyValues,
 } from '../../modules/grid/engine/grid-filter/filter'
 import { compileSearch } from '../../modules/grid/engine/grid-search/search'
 import type { QueryGroup } from '../../modules/query/engine/types'
@@ -111,5 +112,41 @@ describe('compileColumnFilters', () => {
 		]
 
 		expect(offEngineFilter(rows, filters, '')).toEqual([0, 1])
+	})
+})
+
+describe('tallyValues', () => {
+	it('keeps each value as the cell gives it, with a list and a null cell as keys', () => {
+		const tags = ['a', 'b']
+
+		const tallies = tallyValues([tags, null, tags, 'a'], (row) => row, [])
+
+		expect([...tallies].map(([value, { count }]) => [value, count])).toEqual([
+			[tags, 2],
+			[null, 1],
+			['a', 1],
+		])
+	})
+
+	it('renders each value as the cell of the first row that passes and holds it', () => {
+		const rows = [
+			{ id: 1, name: 'x' },
+			{ id: 2, name: 'a' },
+			{ id: 3, name: 'b' },
+			{ id: 4, name: 'a' },
+			{ id: 5, name: 'b' },
+		]
+
+		const tallies = tallyValues(
+			rows,
+			(row) => row.name,
+			[(row) => row.id > 1],
+			(row) => `row ${row.id}`,
+		)
+
+		expect([...tallies.values()].map(({ count, content }) => [count, content?.()])).toEqual([
+			[2, 'row 2'],
+			[2, 'row 3'],
+		])
 	})
 })

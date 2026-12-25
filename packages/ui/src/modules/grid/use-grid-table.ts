@@ -24,6 +24,7 @@ import {
 	columnWidths,
 	resizeBounds,
 } from './engine/grid-column/width'
+import type { CellTally } from './engine/grid-filter/filter'
 import { compileColumnFilters } from './engine/grid-filter/filter'
 import { applyRowKeyOrder } from './engine/grid-group/row-manager'
 import type { GridGroup, GridLeaf, GroupExpansion } from './engine/grid-group/tree'
@@ -80,6 +81,12 @@ type GridTableParams<T> = {
 	rows: readonly T[]
 	/** The full column set; the column layout resolves which render (and in what order) from the order/visibility/pinning state below. */
 	columns: GridColumn<T>[]
+	/**
+	 * The columns of the consumer, whose cells a filter checklist shows. Under a
+	 * cursor, the cells of `columns` hold the parts of the cursor and the editor.
+	 * @defaultValue `columns`
+	 */
+	facetColumns?: GridColumn<T>[]
 	getKey: (row: T, index: number) => string | number
 	/** Selected row keys. An export takes the selected rows when there are any (see `rowsForExport`). */
 	selection?: Set<string | number>
@@ -468,10 +475,10 @@ function useFilterView<T>(args: {
 	columns: GridColumn<T>[]
 	applied: GridColumnFilterState[]
 	affordance: GridColumnFilter['affordance'] | undefined
-	/** The facet values of each column (see {@link useFacetSource}). */
-	facetValues: (id: string) => Iterable<unknown>
+	/** The faceted cells of each column (see {@link useFacetSource}). */
+	facetCells: (id: string) => ReadonlyMap<unknown, CellTally>
 }): GridColumnFilter | null {
-	const { write, enabled, manual, columns, applied, facetValues } = args
+	const { write, enabled, manual, columns, applied, facetCells } = args
 
 	const affordance = args.affordance ?? 'header'
 
@@ -484,8 +491,8 @@ function useFilterView<T>(args: {
 	const { locale } = useLocale()
 
 	const actions = useMemo(
-		() => columnFilterActions(write, filterableIds(columns), manual, facetValues, locale),
-		[write, columns, manual, facetValues, locale],
+		() => columnFilterActions(write, filterableIds(columns), manual, facetCells, locale),
+		[write, columns, manual, facetCells, locale],
 	)
 
 	return useMemo(
@@ -561,6 +568,7 @@ function useSizingPreference(config: GridColumnSizingOptions | undefined, contro
 export function useGridTable<T>({
 	rows,
 	columns,
+	facetColumns = columns,
 	getKey,
 	selection,
 	columnOrder = EMPTY_COLUMN_ORDER,
@@ -963,7 +971,12 @@ export function useGridTable<T>({
 		[globalConfigured, resolvedGlobalFilter, globalFilterConfig, setGlobalFilter],
 	)
 
-	const facetValues = useFacetSource({ rows, columns, columnTests, query: searchQuery })
+	const facetCells = useFacetSource({
+		rows,
+		columns: facetColumns,
+		columnTests,
+		query: searchQuery,
+	})
 
 	const filters = useFilterView({
 		write: writeColumnFilters,
@@ -972,7 +985,7 @@ export function useGridTable<T>({
 		columns,
 		applied: resolvedColumnFilters,
 		affordance: columnFiltersConfig?.affordance,
-		facetValues,
+		facetCells,
 	})
 
 	const pinning = useGridPinningView({

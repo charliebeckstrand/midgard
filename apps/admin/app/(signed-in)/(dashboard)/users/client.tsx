@@ -39,10 +39,17 @@ function usersColumns(action: (user: User) => ReactNode): GridColumn<User>[] {
 				</Link>
 			),
 		},
-		{ id: 'role', title: 'Role', value: roleName, cell: roleName },
+		{
+			id: 'role',
+			title: 'Role',
+			value: roleName,
+			cell: roleName,
+			filterable: { type: 'select' },
+		},
 		{
 			id: 'status',
 			title: 'Status',
+			filterable: { type: 'select' },
 			value: (user) => (user.is_active ? 'Active' : 'Inactive'),
 			cell: (user) => (
 				<Badge color={user.is_active ? 'green' : 'zinc'}>
@@ -65,7 +72,7 @@ function usersColumns(action: (user: User) => ReactNode): GridColumn<User>[] {
 }
 
 /**
- * Users grid, sortable by each column (newest first by default), with an action that deactivates or reactivates each user.
+ * Users grid, sortable by each column (newest first by default) and filtered by role and status, with an action that deactivates or reactivates each user.
  *
  * @remarks
  * The server page seeds the `useUsers` query. An admin changes only the status

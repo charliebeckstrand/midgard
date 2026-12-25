@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { GridColumn } from '../../../modules/grid'
 import { Grid } from '../../../modules/grid'
-import { fireEvent, renderUI, screen, waitFor } from '../../helpers'
+import { fireEvent, renderUI, screen, waitFor, within } from '../../helpers'
 import { getCenter } from '../../helpers/geometry/box'
 
 /**
  * Per-column filter Sheet against the real floating engine. A filterable
  * column's header button opens a right-side modal `Sheet` hosting a single-field
- * `QueryBuilder`; edits stay in a draft until Apply settles them onto the
- * engine. The rule's operator `Select` (and a `date` column's calendar) portal
+ * `QueryBuilder`, or a checklist for a `select` column. Edits stay in a draft
+ * until Apply settles them onto the engine. The rule's operator `Select` (and a `date` column's calendar) portal
  * into their own floating-ui portals, outside the sheet's DOM subtree: a press
  * inside one must not register as an outside dismiss, and the surface must layer
  * above the sheet rather than behind its backdrop. The jsdom suite mocks
@@ -131,6 +131,96 @@ describe('grid column filter sheet (real browser)', () => {
 		expect(screen.getByText('Bob')).toBeInTheDocument()
 
 		expect(screen.getByRole('button', { name: 'Filter Name' })).not.toHaveAttribute('data-active')
+	})
+})
+
+/**
+ * A `select` column lists its values in the sheet. The browser owns the parts
+ * that jsdom does not have: the submit of a form on Enter, a press on the inert
+ * content of a label, and the window of a long list.
+ */
+describe('grid column filter checklist (real browser)', () => {
+	type City = { id: number; name: string }
+
+	const columns: GridColumn<City>[] = [
+		{
+			id: 'name',
+			title: 'Name',
+			cell: (row) => <a href="#away">{row.name}</a>,
+			value: (row) => row.name,
+			filterable: { type: 'select' },
+		},
+	]
+
+	/** Renders a grid of `names`, and opens the filter of the column. */
+	async function openChecklist(names: string[]) {
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={names.map((name, id) => ({ id, name }))}
+				getKey={(row) => row.id}
+			/>,
+		)
+
+		await userEvent.click(screen.getByRole('button', { name: 'Filter Name' }))
+
+		const sheet = within(await screen.findByRole('dialog'))
+
+		await waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus())
+
+		return sheet
+	}
+
+	it('checks a value on a press on its cell, which does not follow its link', async () => {
+		const sheet = await openChecklist(['Bend', 'Salem'])
+
+		const { x, y } = getCenter(sheet.getByText('Bend'))
+
+		const pressed = document.elementFromPoint(x, y)
+
+		expect(pressed).toBeInstanceOf(HTMLLabelElement)
+
+		await userEvent.click(pressed as HTMLElement)
+
+		expect(sheet.getByRole('checkbox', { name: 'Bend' })).toBeChecked()
+
+		expect(location.hash).toBe('')
+	})
+
+	it('stays open on Enter in the search field, and applies on Enter on a checkbox', async () => {
+		const sheet = await openChecklist(['Bend', 'Salem'])
+
+		await userEvent.type(sheet.getByRole('searchbox'), 'sal{Enter}')
+
+		await userEvent.click(sheet.getByRole('checkbox', { name: 'Salem' }))
+
+		await userEvent.keyboard('{Enter}')
+
+		await waitFor(() => expect(screen.queryByText('Bend')).toBeNull())
+
+		expect(screen.getByText('Salem')).toBeInTheDocument()
+	})
+
+	it('renders the values in view of a long list, and truncates a long value', async () => {
+		const long = `A${' very long city name'.repeat(20)}`
+
+		const sheet = await openChecklist([
+			long,
+			...Array.from({ length: 300 }, (_, index) => `City ${index}`),
+		])
+
+		expect(sheet.getAllByRole('checkbox').length).toBeLessThan(100)
+
+		const list = sheet.getByRole('list', { name: 'Name' })
+
+		expect(list.scrollWidth).toBe(list.clientWidth)
+
+		// Each row has the height of a hit area on a coarse pointer, and no gap.
+		expect(list.scrollHeight).toBe(301 * 44)
+
+		await userEvent.fill(sheet.getByRole('searchbox'), 'city 299')
+
+		await waitFor(() => expect(sheet.getAllByRole('checkbox')).toHaveLength(1))
 	})
 })
 

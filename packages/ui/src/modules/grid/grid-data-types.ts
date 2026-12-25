@@ -1135,7 +1135,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	/**
 	 * Per-column filter binding. Columns opt in through {@link GridColumn.filterable},
 	 * with a {@link GridColumn.value} accessor. Each filterable column shows a filter
-	 * button in its header, which opens a query-builder sheet. Shares the table-wide
+	 * button in its header, which opens a filter sheet. Shares the table-wide
 	 * filter mode with {@link GridDataProps.search}.
 	 *
 	 * @see {@link GridColumnFiltersOptions}

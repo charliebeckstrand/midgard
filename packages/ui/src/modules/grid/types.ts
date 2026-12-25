@@ -27,20 +27,30 @@ export type GridAggregate<T> = GridAggregation | ((rows: T[]) => unknown)
 export type GridColumnFilterOptions = {
 	/**
 	 * Editor the filter sheet uses for this column: a text input, a number
-	 * input, a {@link GridColumnFilterOptions.options} select, a date picker, or a
-	 * boolean is-true/is-false toggle. The column's {@link GridColumn.value} must
+	 * input, a date picker, a boolean is-true/is-false toggle, or, for `select`, a
+	 * checklist of values. The column's {@link GridColumn.value} must
 	 * return a value the matching operators compare against: an ISO `YYYY-MM-DD`
 	 * string for `date`, a boolean for `boolean`. A `number` filter's `between`
 	 * bounds clamp to the `[min, max]` of the column's own values, among the rows
 	 * that other filters leave.
+	 *
+	 * The checklist has a search field, and shows the number of rows that hold
+	 * each value, among the rows that other filters leave. A row matches when it
+	 * holds one of the checked values. The query then has one `in` rule, so give
+	 * `setOperators` to the field that a saved query parses with. Under
+	 * {@link GridColumnFiltersOptions.manual} the checklist shows no counts,
+	 * because the grid holds only the server page.
 	 * @defaultValue 'text'
 	 */
 	type?: QueryFieldType
 	/**
-	 * Options for a `select` {@link GridColumnFilterOptions.type}. Omit to offer the
-	 * column's own values instead, faceted from the data (the distinct
+	 * Options for a `select` {@link GridColumnFilterOptions.type}, which the
+	 * checklist shows by their labels in this order. An option with a blank value
+	 * does not show, because no rule matches a blank cell by its value. Omit to
+	 * offer the column's own values instead, faceted from the data (the distinct
 	 * {@link GridColumn.value}s among the rows other filters leave, sorted and
-	 * de-duplicated).
+	 * de-duplicated). Each of these shows as the {@link GridColumn.cell} of the
+	 * first row that holds it, and takes no press.
 	 */
 	options?: NonNullable<QueryField['options']>
 }
@@ -111,7 +121,7 @@ export type GridColumn<T> = {
 	 */
 	sort?: (a: T, b: T) => number
 	/**
-	 * Adds a filter button to this column's header that opens a query-builder
+	 * Adds a filter button to this column's header that opens a filter
 	 * sheet (settled with Apply); requires {@link GridColumn.value}. `true` takes
 	 * a text editor. A {@link GridColumnFilterOptions} is itself the opt-in, and
 	 * chooses the editor and its options. A grid with server pages shows the
@@ -562,7 +572,7 @@ export type GridColumnFilterState = { id: string; value: QueryGroup }
  *
  * @remarks Columns opt in with {@link GridColumn.filterable} (which needs a
  * {@link GridColumn.value} accessor). Each filterable column shows a filter
- * button in its header. The button opens a query-builder sheet.
+ * button in its header. The button opens a filter sheet.
  * {@link GridColumnFiltersOptions.manual} gives the mode, which
  * shares the table-wide filter mode with {@link GridSearchOptions}.
  *

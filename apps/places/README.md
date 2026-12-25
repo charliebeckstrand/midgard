@@ -78,7 +78,7 @@ The app writes the view it opened on as soon as the opening rule settles, so the
 
 `My places` opens the same set as rows, over the map, and `My trips` opens the trips.
 The map answers what is near here; the index answers where that place was, which is the question a hundred dots cannot.
-It lists what the filter bar admits, so the two surfaces never disagree, and its own search finds within that.
+It lists what the filter bar admits, so the two surfaces never disagree, and its own search and column filters find within that.
 
 ## Trips
 

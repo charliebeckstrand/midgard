@@ -7,6 +7,7 @@ import type {
 	GridPaginationOptions,
 	GridSortState,
 } from '../../modules/grid'
+import type { GridColumnFacets } from '../../modules/grid/engine/grid-table/filter-view'
 import { toColumnFacets } from '../../modules/grid/engine/grid-table/filter-view'
 import { useGridTable } from '../../modules/grid/use-grid-table'
 import type { EngineTransforms } from '../helpers/grid-engine'
@@ -179,6 +180,14 @@ describe('engine sort of an undefined cell', () => {
 })
 
 describe('useGridTable facets', () => {
+	/** Facets with no content, which only the grid gives. */
+	function plainFacets(facets: GridColumnFacets | null | undefined) {
+		return {
+			span: facets?.span,
+			values: facets?.values.map(({ value, count }) => ({ value, count })),
+		}
+	}
+
 	/** The facets of each filterable column, as the grid gives them. */
 	function gridFacets(rows: Row[], transforms: EngineTransforms) {
 		const { result } = renderHook(() =>
@@ -196,7 +205,7 @@ describe('useGridTable facets', () => {
 
 		const { filters } = result.current
 
-		return columns.map((col) => filters?.facets(col.id))
+		return columns.map((col) => plainFacets(filters?.facets(col.id)))
 	}
 
 	/** The same facets, read from the faceted model of a stock engine table. */
@@ -207,9 +216,14 @@ describe('useGridTable facets', () => {
 			filters: transforms.filters ?? [],
 		})
 
-		return columns.map((col) =>
-			toColumnFacets(table.getColumn(String(col.id))?.getFacetedUniqueValues().keys() ?? []),
-		)
+		return columns.map((col) => {
+			const counts: Map<unknown, number> =
+				table.getColumn(String(col.id))?.getFacetedUniqueValues() ?? new Map()
+
+			return plainFacets(
+				toColumnFacets(new Map([...counts].map(([value, count]) => [value, { count }]))),
+			)
+		})
 	}
 
 	test.prop([rowsArb, fc.string({ maxLength: 2 }), fc.boolean(), filtersArb], { numRuns: 60 })(
@@ -241,13 +255,13 @@ describe('useGridTable filter view', () => {
 
 		expect(result.current.filters).toBe(view)
 
-		expect(view?.facets('name').values).toEqual(['b'])
+		expect(view?.facets('name')?.values).toMatchObject([{ value: 'b', count: 1 }])
 
 		rerender({ rows: [...first, { id: 2, name: 'c', amount: 3 }], query: '' })
 
 		expect(result.current.filters).toBe(view)
 
-		expect(view?.facets('name').values).toEqual(['a', 'b', 'c'])
+		expect(view?.facets('name')?.values.map((facet) => facet.value)).toEqual(['a', 'b', 'c'])
 	})
 })
 

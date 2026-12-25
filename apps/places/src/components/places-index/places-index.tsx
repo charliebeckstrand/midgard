@@ -82,6 +82,7 @@ export function PlacesIndex({
 			{
 				id: 'category',
 				title: 'Category',
+				filterable: { type: 'select' },
 				// Sorted and searched by the name the reader reads, never by the stored
 				// value: they are looking for "Food", and `food` is what the file says.
 				value: (place) => categoryLabel(place.category),

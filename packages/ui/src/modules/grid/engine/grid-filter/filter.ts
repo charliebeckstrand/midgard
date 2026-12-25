@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { compileQuery } from '../../../query/engine/query-evaluate'
 import { isQueryGroup } from '../../../query/engine/query-node'
 import type { GridColumn, GridColumnFilterState } from '../../types'
@@ -95,29 +96,46 @@ function passes<T>(row: T, index: number, tests: readonly RowTest<T>[]): boolean
 	return true
 }
 
+/** What the rows that hold one cell value give a facet. @internal */
+export type CellTally = {
+	/** The number of rows that hold the value. */
+	count: number
+	/** Renders the cell of the first row that holds the value. */
+	content?: () => ReactNode
+}
+
 /**
- * The distinct values that `read` gives for the rows that pass every test.
- * Two values are the same when a `Set` holds them as one.
+ * The distinct values that a column gives for the rows that pass every test,
+ * each with its {@link CellTally}. Two values are the same when a `Map` holds
+ * them as one key.
  *
  * @remarks
  * `useFacetSource` in `use-grid-facet-source.ts` passes the filters that the facets
- * of a column read. The result then holds the keys of the faceted unique
- * values of the engine.
+ * of a column read. The result then holds the keys and the counts of the faceted
+ * unique values of the engine.
  *
  * @internal
  */
-export function uniqueValues<T>(
+export function tallyValues<T>(
 	rows: readonly T[],
 	read: (row: T) => unknown,
 	tests: readonly RowTest<T>[],
-): Set<unknown> {
-	const values = new Set<unknown>()
+	cell?: (row: T) => ReactNode,
+): Map<unknown, CellTally> {
+	const tallies = new Map<unknown, CellTally>()
 
 	for (let index = 0; index < rows.length; index++) {
 		const row = rows[index] as T
 
-		if (passes(row, index, tests)) values.add(read(row))
+		if (!passes(row, index, tests)) continue
+
+		const value = read(row)
+
+		const tally = tallies.get(value)
+
+		if (tally) tally.count++
+		else tallies.set(value, { count: 1, content: cell && (() => cell(row)) })
 	}
 
-	return values
+	return tallies
 }

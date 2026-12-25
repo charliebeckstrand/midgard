@@ -2,7 +2,7 @@ import '../setup/grid-modules'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { GridColumn, GridColumnFilterState } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
-import type { QueryField, QueryGroup } from '../../modules/query'
+import type { QueryField, QueryGroup, QueryRule } from '../../modules/query'
 import { createGroup, createRule, parseQuery, serializeQuery } from '../../modules/query'
 import { PortalContext } from '../../primitives/portal/context'
 import { DensityProvider } from '../../providers/density'
@@ -10,6 +10,7 @@ import { Box } from '../../structure/box'
 import { createFixedStore } from '../../utilities/emitter'
 import {
 	act,
+	ariaTarget,
 	fireEvent,
 	getAllSlots,
 	readDensityStep,
@@ -1343,114 +1344,379 @@ describe('Grid numeric range filter', () => {
 	})
 })
 
-describe('Grid faceted select filter', () => {
-	type Row = { id: number; name: string; role: string }
+describe('Grid select filter checklist', () => {
+	type Row = { id: number; name: string; role: string; team: string }
 
 	const getKey = (row: Row) => row.id
 
 	const rows: Row[] = [
-		{ id: 1, name: 'Alice', role: 'Developer' },
-		{ id: 2, name: 'Bob', role: 'Designer' },
-		{ id: 3, name: 'Cara', role: 'Developer' },
+		{ id: 1, name: 'Alice', role: 'Developer', team: 'Web' },
+		{ id: 2, name: 'Bob', role: 'Designer', team: 'Web' },
+		{ id: 3, name: 'Cara', role: 'Developer', team: 'App' },
+		{ id: 4, name: 'Dan', role: 'Manager', team: 'App' },
 	]
 
-	it('offers a select filter the column values when it declares no options', () => {
-		const columns: GridColumn<Row>[] = [
-			{ id: 'name', title: 'Name', cell: (row) => row.name, value: (row) => row.name },
-			{
-				id: 'role',
-				title: 'Role',
-				cell: (row) => row.role,
-				value: (row) => row.role,
-				filterable: { type: 'select' },
-			},
-		]
+	const name: GridColumn<Row> = {
+		id: 'name',
+		title: 'Name',
+		cell: (row) => row.name,
+		value: (row) => row.name,
+	}
 
-		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} />)
+	const role: GridColumn<Row> = {
+		id: 'role',
+		title: 'Role',
+		cell: (row) => row.role,
+		value: (row) => row.role,
+		filterable: { type: 'select' },
+	}
 
-		fireEvent.click(screen.getByRole('button', { name: 'Filter Role' }))
+	const team: GridColumn<Row> = {
+		id: 'team',
+		title: 'Team',
+		cell: (row) => row.team,
+		value: (row) => row.team,
+		filterable: { type: 'select' },
+	}
 
-		// The value editor is a Select; opening it reveals the faceted options.
-		fireEvent.click(screen.getByRole('combobox', { name: 'Role value' }))
-
-		// The column's own distinct values, sorted and de-duplicated (two, not three).
-		expect(screen.getByRole('option', { name: 'Designer' })).toBeInTheDocument()
-
-		expect(screen.getByRole('option', { name: 'Developer' })).toBeInTheDocument()
-
-		expect(screen.getAllByRole('option')).toHaveLength(2)
+	const roleRule = (operator: string, value: QueryRule['value']) => ({
+		...createRule({ name: 'role', label: 'Role', type: 'select' }),
+		operator,
+		value,
 	})
 
-	it('reopens the sheet on the applied spelling of a value that the facets fold', () => {
-		type Place = { id: number; place: string }
+	/** The name and the row count of each checkbox of the open sheet, in order. */
+	const listed = () =>
+		within(screen.getByRole('dialog'))
+			.queryAllByRole('checkbox')
+			.map((box) => [box.getAttribute('aria-label'), describedText(box)])
 
-		const columns: GridColumn<Place>[] = [
-			{
-				id: 'place',
-				title: 'Place',
-				cell: (row) => row.place,
-				value: (row) => row.place,
-				filterable: { type: 'select' },
-			},
-		]
+	/** The names of the checked boxes of the open sheet. */
+	const checked = () =>
+		within(screen.getByRole('dialog'))
+			.queryAllByRole('checkbox', { checked: true })
+			.map((box) => box.getAttribute('aria-label'))
 
-		const placeField: QueryField = { name: 'place', label: 'Place', type: 'select' }
+	/** The text that a screen reader reads after the name of `el`. */
+	const describedText = (el: HTMLElement) =>
+		el.hasAttribute('aria-describedby')
+			? ariaTarget(el, 'aria-describedby').querySelector('.sr-only')?.textContent
+			: undefined
 
-		// `Café` comes first, so it is the facet of the fold, but the filter holds `cafe`.
-		const applied = createGroup('and', [
-			{ ...createRule(placeField), operator: 'equals', value: 'cafe' },
+	/** The count of the checked values, above the list. */
+	const summary = () => within(screen.getByRole('dialog')).getAllByRole('status')[0]?.textContent
+
+	const names = () =>
+		screen
+			.getAllByRole('row', { hidden: true })
+			.slice(1)
+			.map((row) => within(row).getAllByRole('cell', { hidden: true })[0]?.textContent)
+
+	const open = (column: string) =>
+		fireEvent.click(screen.getByRole('button', { name: `Filter ${column}` }))
+
+	const edit = (column: string) => {
+		fireEvent.click(screen.getByRole('button', { name: `Filter ${column}, active` }))
+
+		fireEvent.click(screen.getByRole('menuitem', { name: 'Edit filters' }))
+	}
+
+	const tick = (value: string) => fireEvent.click(screen.getByRole('checkbox', { name: value }))
+
+	const apply = () => fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+
+	it('lists each value of the column with the number of its rows, and no query builder', () => {
+		renderUI(<Grid columns={[name, role]} rows={rows} getKey={getKey} />)
+
+		open('Role')
+
+		expect(listed()).toEqual([
+			['Designer', '1 row'],
+			['Developer', '2 rows'],
+			['Manager', '1 row'],
 		])
 
+		expect(checked()).toEqual([])
+
+		expect(summary()).toBe('0 of 3 selected')
+
+		expect(screen.queryByRole('button', { name: 'Add rule' })).toBeNull()
+	})
+
+	it('keeps the rows of every checked value on Apply, as one `in` rule in list order', () => {
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<Grid columns={[name, role]} rows={rows} getKey={getKey} columnFilters={{ onValueChange }} />,
+		)
+
+		open('Role')
+
+		tick('Manager')
+
+		tick('Designer')
+
+		expect(summary()).toBe('2 of 3 selected')
+
+		// The ticks are a draft until Apply.
+		expect(names()).toEqual(['Alice', 'Bob', 'Cara', 'Dan'])
+
+		apply()
+
+		expect(names()).toEqual(['Bob', 'Dan'])
+
+		expect(onValueChange.mock.lastCall?.[0]).toMatchObject([
+			{
+				id: 'role',
+				value: { children: [{ field: 'role', operator: 'in', value: ['Designer', 'Manager'] }] },
+			},
+		])
+	})
+
+	it('reopens on the applied values, and clears the filter with no value checked', () => {
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<Grid columns={[name, role]} rows={rows} getKey={getKey} columnFilters={{ onValueChange }} />,
+		)
+
+		open('Role')
+
+		tick('Developer')
+
+		apply()
+
+		edit('Role')
+
+		expect(checked()).toEqual(['Developer'])
+
+		// The column's own filter does not take values off its list.
+		expect(listed()).toHaveLength(3)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
+
+		expect(checked()).toEqual([])
+
+		apply()
+
+		expect(names()).toHaveLength(4)
+
+		expect(onValueChange).toHaveBeenLastCalledWith([])
+	})
+
+	it('applies no filter for a sheet with no value checked', () => {
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<Grid columns={[name, role]} rows={rows} getKey={getKey} columnFilters={{ onValueChange }} />,
+		)
+
+		open('Role')
+
+		apply()
+
+		expect(onValueChange.mock.calls.flat(2)).toEqual([])
+	})
+
+	it('checks the values that an applied query of another shape keeps', () => {
 		renderUI(
 			<Grid
-				columns={columns}
-				rows={[
-					{ id: 1, place: 'Café' },
-					{ id: 2, place: 'cafe' },
-				]}
-				getKey={(row) => row.id}
-				columnFilters={{ defaultValue: [{ id: 'place', value: applied }] }}
+				columns={[name, role]}
+				rows={rows}
+				getKey={getKey}
+				columnFilters={{
+					defaultValue: [
+						{ id: 'role', value: createGroup('and', [roleRule('notEquals', 'Developer')]) },
+					],
+				}}
 			/>,
 		)
 
-		fireEvent.click(screen.getByRole('button', { name: /^Filter Place/ }))
+		edit('Role')
 
-		fireEvent.click(screen.getByRole('menuitem', { name: 'Edit filters' }))
-
-		// The trigger capitalizes its label, so `cafe` reads `Cafe`. With no option
-		// for `cafe`, it shows its placeholder.
-		expect(screen.getByRole('combobox', { name: 'Place value' })).toHaveTextContent('Cafe')
-
-		fireEvent.click(screen.getByRole('combobox', { name: 'Place value' }))
-
-		// One option for the fold, in the applied spelling, and it is the selected one.
-		expect(screen.getAllByRole('option')).toHaveLength(1)
-
-		expect(screen.getByRole('option', { name: 'Cafe' })).toHaveAttribute('aria-selected', 'true')
+		expect(checked()).toEqual(['Designer', 'Manager'])
 	})
 
-	it('uses explicit filterable.options over the faceted values when provided', () => {
-		const columns: GridColumn<Row>[] = [
-			{ id: 'name', title: 'Name', cell: (row) => row.name, value: (row) => row.name },
-			{
-				id: 'role',
-				title: 'Role',
-				cell: (row) => row.role,
-				value: (row) => row.role,
-				filterable: { type: 'select', options: [{ label: 'Engineer', value: 'Engineer' }] },
+	it('shows only the values that match the search, and keeps the hidden checks', () => {
+		renderUI(<Grid columns={[name, role]} rows={rows} getKey={getKey} />)
+
+		open('Role')
+
+		tick('Manager')
+
+		const search = screen.getByRole('searchbox', { name: 'Find a value' })
+
+		fireEvent.change(search, { target: { value: ' DES ' } })
+
+		expect(listed()).toEqual([['Designer', '1 row']])
+
+		tick('Designer')
+
+		expect(summary()).toBe('2 of 3 selected')
+
+		fireEvent.change(search, { target: { value: 'zzz' } })
+
+		expect(listed()).toEqual([])
+
+		expect(screen.getByText('No results')).toBeInTheDocument()
+
+		apply()
+
+		expect(names()).toEqual(['Bob', 'Dan'])
+	})
+
+	it('does not apply the filter on Enter in the search field', () => {
+		renderUI(<Grid columns={[name, role]} rows={rows} getKey={getKey} />)
+
+		open('Role')
+
+		const search = screen.getByRole('searchbox', { name: 'Find a value' })
+
+		// `fireEvent` returns `false` when a handler cancels the default action.
+		expect(fireEvent.keyDown(search, { key: 'Enter' })).toBe(false)
+
+		expect(fireEvent.keyDown(search, { key: 'a' })).toBe(true)
+	})
+
+	it('counts the rows that the other filters leave, and keeps an applied value with none', () => {
+		renderUI(
+			<Grid
+				columns={[name, role, team]}
+				rows={rows}
+				getKey={getKey}
+				columnFilters={{
+					defaultValue: [
+						{ id: 'role', value: createGroup('and', [roleRule('in', ['Developer', 'Manager'])]) },
+					],
+				}}
+			/>,
+		)
+
+		open('Team')
+
+		tick('Web')
+
+		apply()
+
+		edit('Role')
+
+		expect(listed()).toEqual([
+			['Designer', '1 row'],
+			['Developer', '1 row'],
+			['Manager', '0 rows'],
+		])
+
+		expect(checked()).toEqual(['Developer', 'Manager'])
+	})
+
+	it('shows a value as its cell, which takes no press and does not name the checkbox', () => {
+		const linked: GridColumn<Row> = {
+			...role,
+			cell: (row) => <a href={`#${row.id}`}>{`Open ${row.role}`}</a>,
+		}
+
+		renderUI(<Grid columns={[name, linked]} rows={rows} getKey={getKey} />)
+
+		open('Role')
+
+		const link = within(screen.getByRole('dialog')).getByText('Open Developer')
+
+		expect(link).toHaveAttribute('href', '#1')
+
+		expect(link.closest('[inert]')).not.toBeNull()
+
+		expect(screen.getByRole('checkbox', { name: 'Developer' })).toBeInTheDocument()
+	})
+
+	it('shows the text of a value whose column has no cell', () => {
+		renderUI(<Grid columns={[name, { ...role, cell: undefined }]} rows={rows} getKey={getKey} />)
+
+		open('Role')
+
+		expect(within(screen.getByRole('dialog')).getByText('Developer')).toBeInTheDocument()
+	})
+
+	it('shows the text of a value whose column has no cell in a grid with a cursor', async () => {
+		renderUI(
+			<Grid columns={[name, { ...role, cell: undefined }]} rows={rows} getKey={getKey} navigable />,
+		)
+
+		// A grid with a cursor also sets state after the event that opens the sheet.
+		await act(async () => open('Role'))
+
+		expect(within(screen.getByRole('dialog')).getByText('Developer')).toBeInTheDocument()
+	})
+
+	it('reopens the sheet on the applied spelling of a value that the facets fold', () => {
+		renderUI(
+			<Grid
+				columns={[name, role]}
+				rows={[
+					{ id: 1, name: 'A', role: 'Café', team: '' },
+					{ id: 2, name: 'B', role: 'cafe', team: '' },
+				]}
+				getKey={getKey}
+				columnFilters={{
+					defaultValue: [{ id: 'role', value: createGroup('and', [roleRule('equals', 'cafe')]) }],
+				}}
+			/>,
+		)
+
+		edit('Role')
+
+		expect(listed()).toEqual([['cafe', '2 rows']])
+
+		expect(checked()).toEqual(['cafe'])
+	})
+
+	it('lists declared options by their labels, in their order, over the values of the rows', () => {
+		const declared: GridColumn<Row> = {
+			...role,
+			filterable: {
+				type: 'select',
+				options: [
+					{ label: 'Runs a team', value: 'Manager' },
+					{ label: 'Tests', value: 'Tester' },
+					{ label: 'Draws', value: 'Designer' },
+				],
 			},
-		]
+		}
 
-		renderUI(<Grid columns={columns} rows={rows} getKey={getKey} />)
+		renderUI(<Grid columns={[name, declared]} rows={rows} getKey={getKey} />)
 
-		fireEvent.click(screen.getByRole('button', { name: 'Filter Role' }))
+		open('Role')
 
-		fireEvent.click(screen.getByRole('combobox', { name: 'Role value' }))
+		expect(listed()).toEqual([
+			['Runs a team', '1 row'],
+			['Tests', '0 rows'],
+			['Draws', '1 row'],
+		])
 
-		// The explicit option wins; the data values (Developer/Designer) don't appear.
-		expect(screen.getByRole('option', { name: 'Engineer' })).toBeInTheDocument()
+		tick('Runs a team')
 
-		expect(screen.queryByRole('option', { name: 'Developer' })).toBeNull()
+		apply()
+
+		expect(names()).toEqual(['Dan'])
+	})
+
+	it('shows no counts when the consumer filters', () => {
+		const declared: GridColumn<Row> = {
+			...role,
+			filterable: { type: 'select', options: [{ label: 'Manager', value: 'Manager' }] },
+		}
+
+		renderUI(
+			<Grid
+				columns={[name, declared]}
+				rows={rows}
+				getKey={getKey}
+				columnFilters={{ manual: true }}
+			/>,
+		)
+
+		open('Role')
+
+		expect(listed()).toEqual([['Manager', undefined]])
 	})
 })
 
