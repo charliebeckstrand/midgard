@@ -834,6 +834,11 @@ export const dataDisplayCases: readonly Case[] = [
 		passthrough: [{ render: (props) => <PrimedCodeBlock {...props} />, slot: 'code-block' }],
 	},
 	{
+		// The numbers and the text on a band must read on the canvas of the block.
+		name: 'code block with line numbers and a marked line',
+		element: <PrimedCodeBlock key="cbl" lineNumbers markedLines={[1]} />,
+	},
+	{
 		// A mark fills the space behind its text with its own ink at 15%. That fill
 		// lowers the contrast of the ink. Muted and intent text clear 4.5:1 on the
 		// page by a small margin only, so a mark in that text falls below 4.5:1

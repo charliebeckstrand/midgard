@@ -343,6 +343,14 @@
 		"defaultMessage": "{language} code",
 		"description": "The name of a scrollable block of code in a known language, such as \"TypeScript code\". The language is a name, such as TypeScript."
 	},
+	"ui.codeBlock.lineRange": {
+		"defaultMessage": "{from} to {to}",
+		"description": "A range of line numbers in a block of code, such as \"4 to 6\". It is an item of the list of marked lines."
+	},
+	"ui.codeBlock.markedLines": {
+		"defaultMessage": "{count, plural, one {Marked line: {lines}} other {Marked lines: {lines}}}",
+		"description": "The text that a screen reader reads before a block of code with marked lines, such as \"Marked lines: 2, 4 to 6\". The lines are a list of line numbers and ranges of line numbers."
+	},
 	"ui.codeBlock.region": {
 		"defaultMessage": "Code",
 		"description": "The name of a scrollable block of code whose language is not known."
