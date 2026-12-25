@@ -248,7 +248,7 @@ it('moves the focus to the first game with no pick after a refused save', async 
 	expect(onSubmit).not.toHaveBeenCalled()
 })
 
-it('lays out the sides alike in a week with a postponed game', () => {
+it('shows a postponed game as each other locked game, with no badge', () => {
 	const later = { ...upcoming, spread: { favorite: '12', points: 3 } }
 
 	const list = () => {
@@ -288,31 +288,7 @@ it('lays out the sides alike in a week with a postponed game', () => {
 
 	const off = list()
 
-	expect(off.badge).not.toBeNull()
+	expect(off.badge).toBeNull()
 
 	expect(off.classes).toEqual(open.classes)
-})
-
-it('stacks the badge of a postponed game under its sides', () => {
-	games = [{ ...upcoming, state: 'postponed' }]
-
-	render(
-		<UIProvider>
-			<PredictionSheet
-				season={2026}
-				week={week}
-				picks={{}}
-				onOpenChange={() => {}}
-				onSubmit={async () => undefined}
-			/>
-		</UIProvider>,
-	)
-
-	const sides = screen.getByRole('group', { name: /Buffalo Bills/ })
-
-	expect(sides.nextElementSibling).toHaveTextContent('Postponed')
-
-	expect(sides.nextElementSibling).toHaveAttribute('data-slot', 'badge')
-
-	expect(sides.parentElement).toHaveClass('flex-col')
 })

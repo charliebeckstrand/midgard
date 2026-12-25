@@ -67,7 +67,7 @@ const OFF_BADGES = {
  * a badge that says why it is off: `Postponed`, or `Canceled` in red.
  * The kickoff reads `TBD` while the league has not set the time.
  */
-export function GameStatus({ game }: { game: Game }) {
+function GameStatus({ game }: { game: Game }) {
 	if (game.state === 'scheduled') {
 		if (game.kickoff === null) return <span className="block truncate">TBD</span>
 
