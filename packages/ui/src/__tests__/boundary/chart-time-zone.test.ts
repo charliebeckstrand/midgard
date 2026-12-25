@@ -53,6 +53,34 @@ describe('chart-time partial ISO dates west of UTC', () => {
 	})
 })
 
+describe('chart-time strings that only Date.parse reads', () => {
+	it('reads a string with no offset in the zone of the chart', () => {
+		inNewYork()
+
+		expect(parseInstant('06/10/2026', 'Asia/Tokyo')).toBe(Date.parse('2026-06-10T00:00+09:00'))
+
+		expect(parseInstant('Jun 10, 2026', 'UTC')).toBe(Date.UTC(2026, 5, 10))
+
+		expect(parseInstant('06/10/2026')).toBe(new Date(2026, 5, 10).getTime())
+	})
+
+	it('keeps the instant of a string that names its offset', () => {
+		inNewYork()
+
+		const instant = Date.UTC(2026, 5, 10, 9, 30)
+
+		const strings = [
+			'2026-06-10T09:30:00Z',
+			'2026-06-10T04:30:00-05:00',
+			'Wed, 10 Jun 2026 09:30:00 GMT',
+			'Jun 10 2026 04:30 EST',
+			new Date(instant).toString(),
+		]
+
+		for (const value of strings) expect(parseInstant(value, 'Asia/Tokyo')).toBe(instant)
+	})
+})
+
 describe('chart-time ticks over the spring daylight-saving gap', () => {
 	it('keeps one tick for each distinct instant', () => {
 		inNewYork()
@@ -87,5 +115,8 @@ describe('chart-time places over a daylight-saving change', () => {
 		const days = ['2026-03-07', '2026-03-08', '2026-03-09', '2026-03-10', '2026-03-11']
 
 		expect(timePlaces(days)).toEqual([0, 0.25, 0.5, 0.75, 1])
+
+		// `Date.parse` reads these in the runtime zone.
+		expect(timePlaces(['03/07/2026', '03/08/2026', '03/09/2026'])).toEqual([0, 0.5, 1])
 	})
 })

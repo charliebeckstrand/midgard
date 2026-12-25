@@ -91,7 +91,8 @@ export type ChartCategoryAxis = {
 	 *
 	 * On a line or an area chart, each row sits at its date, so a longer time
 	 * between two rows is a longer distance. The line runs straight across days
-	 * with no row. To break it there, give those days rows with a `null` value.
+	 * with no row. To break it there, give those days rows with a `null` value. A
+	 * stacked area reads a `null` as zero, so it does not break.
 	 * The rows must be in time order, oldest or newest first, and each must hold
 	 * a date. Otherwise, they are evenly spaced. A chart that draws bars also
 	 * spaces its rows evenly, because each bar needs a slot of the same width.

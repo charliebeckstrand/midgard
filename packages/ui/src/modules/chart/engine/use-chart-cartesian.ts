@@ -715,8 +715,8 @@ export function useChartCartesian<T>(
 
 	const orientation = config.orientation ?? 'vertical'
 
-	// Rows align by index on one shared band scale, so the category field is
-	// only ever read for labels: the first series' xKey names it.
+	// Rows align by index on one shared band scale, so one category field gives
+	// the labels, and the places on a time axis: the first series' xKey names it.
 	const xKey = series[0]?.xKey
 
 	// A time axis reads the same category field as a date: the row instants

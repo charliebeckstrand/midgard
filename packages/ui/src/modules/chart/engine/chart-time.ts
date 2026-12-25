@@ -171,6 +171,14 @@ function dateTimeInstant(parts: RegExpExecArray, timeZone: string | undefined): 
 	)
 }
 
+/**
+ * A string that names its own offset, such as `Z`, `GMT`, `EST`, or `-05:00`
+ * after a time of day. A zone name in parentheses can follow, as `Date` writes it.
+ *
+ * @internal
+ */
+const OFFSET = /(?:\dZ|UTC|GMT|[ECMP][SD]T|:\d.*[+-]\d{2}:?\d{2})(?:\s*\([^)]*\))?$/i
+
 /** A month name, in English, as {@link DATE_SHAPED} reads one. @internal */
 const MONTH_NAME = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i
 
@@ -197,8 +205,8 @@ function yearless(value: string): boolean {
  * numeric date reads day-first, or year-first after a four-digit year, also as
  * a wall-clock date. `Date.parse` reads the dotted form month-first. A month
  * name with a day and no year, such as `Jun 10`, names no instant (see
- * {@link yearless}). Any other string goes through `Date.parse`, which reads a
- * string with no offset in the runtime zone. A string reads without its outer
+ * {@link yearless}). Any other string goes through `Date.parse`, and one with no
+ * offset, such as `06/10/2026`, also reads as a wall-clock time in `timeZone`. A string reads without its outer
  * whitespace, as the shape test of {@link dateCategoryFormat} does. Thus
  * ` 10.06.2026` reads day-first, and not month-first through `Date.parse`.
  *
@@ -248,7 +256,13 @@ function stringInstant(value: string, timeZone: string | undefined): number | nu
 
 	const time = Date.parse(value)
 
-	return Number.isNaN(time) ? null : time
+	if (Number.isNaN(time)) return null
+
+	// `Date.parse` reads a string with no offset in the runtime zone, so its wall
+	// clock there is the one that the string names.
+	return timeZone === undefined || OFFSET.test(value)
+		? time
+		: wallDate(wallClock(time, undefined), timeZone).getTime()
 }
 
 /** Zeroes a datetime's time-of-day, for a day-or-coarser boundary. @internal */
@@ -482,7 +496,8 @@ function buildAnchors(times: (number | null)[]): Anchor[] {
  *
  * A wall-clock value reads in UTC here, not in the zone of the chart. The
  * places thus do not depend on the zone of the runtime, so the server and the
- * browser draw one line. Each day is also as long as the next, with no short
+ * browser draw one line. A `Date` or an epoch number is an instant, so it keeps
+ * its own time. Each wall-clock day is also as long as the next, with no short
  * day at a change to daylight saving time.
  *
  * @param values - The raw `xKey` value of each row, in row order.

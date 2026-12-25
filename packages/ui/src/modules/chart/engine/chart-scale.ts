@@ -607,7 +607,10 @@ export type BandScale = {
 	at: (index: number) => number
 	/** The center of band `index`, where line points and x ticks sit. */
 	center: (index: number) => number
-	/** The slot that a coordinate falls in, not clamped: it can be negative or past the last band. */
+	/**
+	 * The slot that a coordinate falls in. With equal slots, it is not clamped: it
+	 * can be negative or past the last band. With `places`, it is clamped to the bands.
+	 */
 	slotAt: (pos: number) => number
 }
 
@@ -716,8 +719,8 @@ export function bandBoundaries(scale: BandScale, count: number): number[] {
 }
 
 /**
- * The slot that a coordinate falls in, not clamped: it can be negative or past
- * the last band. `null` when there are no bands.
+ * The slot that a coordinate falls in ({@link BandScale.slotAt}). `null` when
+ * there are no bands.
  *
  * @internal
  */
@@ -742,7 +745,8 @@ export function nearestBandIndex(x: number, scale: BandScale, count: number): nu
 /**
  * The index of the band that a coordinate falls in; `null` outside the range or
  * when there are no bands. The strict form of {@link nearestBandIndex}, for a
- * hit test that must miss past the ends.
+ * hit test that must miss past the ends. It reads only equal slots: a scale with
+ * `places` clamps to its bands.
  *
  * @internal
  */
