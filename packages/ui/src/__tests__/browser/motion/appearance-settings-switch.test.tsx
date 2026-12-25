@@ -62,7 +62,9 @@ describe('AppearanceSettings tab switch (real Motion)', () => {
 
 		const edges = box.getBoundingClientRect()
 
-		const body = getSlot(document, 'dialog-body').getBoundingClientRect()
+		const bodyElement = getSlot(document, 'dialog-body')
+
+		const body = bodyElement.getBoundingClientRect()
 
 		const inner = {
 			left: dialog.getBoundingClientRect().left + dialog.clientLeft,
@@ -83,6 +85,20 @@ describe('AppearanceSettings tab switch (real Motion)', () => {
 
 		// The clip keeps clear of the borders of the first field and the last field.
 		expect(field.top - edges.top).toBeCloseTo(4, 1)
+
+		// The room for that clip moves nothing: the field stands one stack gap below
+		// the segment, and the body has only the room of a panel body on each side.
+		const segment = present(box.previousElementSibling, 'segment').getBoundingClientRect()
+
+		const gap = Number.parseFloat(getComputedStyle(present(box.parentElement, 'stack')).rowGap)
+
+		expect(field.top - segment.bottom).toBeCloseTo(gap, 1)
+
+		const group = present(box.closest('[data-slot="segment"]'), 'segment group')
+
+		expect(group.getBoundingClientRect().top - body.top).toBeCloseTo(4, 1)
+
+		expect(getComputedStyle(bodyElement).paddingBottom).toBe('4px')
 	})
 
 	it('brings the incoming panel and the height to their rest and never past it', async () => {
