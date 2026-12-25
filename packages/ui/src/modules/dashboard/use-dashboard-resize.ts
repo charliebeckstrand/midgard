@@ -57,10 +57,19 @@ export function resizeContext(store: DashboardStore, canvas: HTMLElement | null,
 
 	const demand = demands.get(id)
 
-	const limits = {
-		...resizeLimits(demand, columns, resizeFloor(demand, { columns, gap, pitch })),
-		room,
-	}
+	const measured = { columns, gap, pitch }
+
+	// The tiles that make room keep the width that a resize of their own keeps.
+	const neighbors = room
+		? new Map(
+				[...demands].map(([key, other]) => [
+					key,
+					{ minW: resizeFloor(other, measured), ratio: other.ratio },
+				]),
+			)
+		: undefined
+
+	const limits = { ...resizeLimits(demand, columns, resizeFloor(demand, measured)), neighbors }
 
 	return { origin, pitch, inline, snapshot, limits }
 }

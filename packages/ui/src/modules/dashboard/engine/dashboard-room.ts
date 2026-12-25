@@ -11,7 +11,7 @@
 import { clamp } from '../../../utilities/clamp'
 import { moveItem } from '../../../utilities/move-item'
 import type { DashboardCell } from './dashboard-layout'
-import { ROW_SUBDIVISION, collides, fits, patchCells } from './dashboard-layout'
+import { ROW_SUBDIVISION, collides, fits, heightAt, patchCells } from './dashboard-layout'
 
 /** The keys of a cell along one axis and across it. */
 const AXES = {
@@ -228,52 +228,104 @@ export function travelDistance(
 	return ((a.x - b.x) * ROW_SUBDIVISION) ** 2 + (a.y - b.y) ** 2
 }
 
+/** What a resize reads of a tile beside it: its narrowest column span, and its fixed ratio. */
+export type DashboardNeighbor = { minW: number; ratio?: number }
+
 /**
- * The board after the tile `id` grows to `next`, or `null` when a static tile is
- * in the way. The tiles beside it slide over while the row has room. When the row
- * is full, the tiles in the way move down.
+ * The board after `origin` grows to `next`, or `null` when a static tile is in
+ * the way. The tiles beside it slide into the free space of the row, and then they
+ * get narrower, the nearest one first. When each one is at its narrowest span, the
+ * tiles in the way move down at their full width.
  */
 export function growCell(
 	snapshot: readonly DashboardCell[],
 	origin: DashboardCell,
 	next: DashboardCell,
 	columns: number,
+	neighbors: ReadonlyMap<string, DashboardNeighbor>,
 ): DashboardCell[] | null {
 	if (next.x + next.w > columns || meetsStatic(snapshot, next)) return null
 
-	return makeRoom(snapshot, slideRight(snapshot, origin, next, columns) ?? [next])
+	return makeRoom(snapshot, squeezeRight(snapshot, origin, next, columns, neighbors) ?? [next])
 }
 
-/** `next` and the tiles that slide right to clear it, or `null` when the row has no room. */
-function slideRight(
+/** The rightmost edge that a tile can reach: with the tiles after it at full width, and at their narrowest. */
+type Reach = { full: number; least: number }
+
+/** The reach of each tile of `beside`, which is in order of column. A static tile stops the reach. */
+function findReach(
+	beside: readonly DashboardCell[],
+	columns: number,
+	leastWidth: (cell: DashboardCell) => number,
+): Map<string, Reach> {
+	const reach = new Map<string, Reach>()
+
+	for (const cell of beside.toReversed()) {
+		let full = columns
+
+		let least = columns
+
+		for (const other of beside) {
+			const limit = reach.get(other.id)
+
+			const after = other.x >= cell.x + cell.w && sharesRow(cell, other)
+
+			if (limit === undefined || !after) continue
+
+			full = Math.min(full, other.static ? other.x : limit.full - other.w)
+
+			least = Math.min(least, other.static ? other.x : limit.least - leastWidth(other))
+		}
+
+		reach.set(cell.id, { full, least })
+	}
+
+	return reach
+}
+
+/** `next` and the tiles beside it that slide or narrow to clear it, or `null` when the row has no room. */
+function squeezeRight(
 	snapshot: readonly DashboardCell[],
 	origin: DashboardCell,
 	next: DashboardCell,
 	columns: number,
+	neighbors: ReadonlyMap<string, DashboardNeighbor>,
 ): DashboardCell[] | null {
-	const slid = [next]
-
 	const beside = snapshot
 		.filter((cell) => cell.id !== origin.id && cell.x >= origin.x + origin.w)
 		.sort((a, b) => a.x - b.x)
 
+	// A saved span can be under the narrowest span, and then it stays as saved.
+	const leastWidth = (cell: DashboardCell) => Math.min(cell.w, neighbors.get(cell.id)?.minW ?? 1)
+
+	const reach = findReach(beside, columns, leastWidth)
+
+	const placed = [next]
+
 	for (const cell of beside) {
-		let x = cell.x
-
-		let hit = slid.find((other) => collides(other, cell))
-
-		while (hit !== undefined) {
-			x = hit.x + hit.w
-
-			hit = slid.find((other) => collides(other, { ...cell, x }))
-		}
+		// The tiles before this one that it must clear.
+		const x = placed.reduce(
+			(edge, other) => (sharesRow(other, cell) ? Math.max(edge, other.x + other.w) : edge),
+			cell.x,
+		)
 
 		if (x === cell.x) continue
 
-		if (cell.static || x + cell.w > columns) return null
+		const { full, least } = reach.get(cell.id) ?? { full: columns, least: columns }
 
-		slid.push({ ...cell, x })
+		const right = Math.max(Math.min(x + cell.w, full), x + leastWidth(cell))
+
+		if (cell.static || right > least) return null
+
+		const w = right - x
+
+		placed.push({ ...cell, x, w, h: heightAt(w, cell.h, neighbors.get(cell.id)?.ratio) })
 	}
 
-	return slid.some((cell) => meetsStatic(snapshot, cell)) ? null : slid
+	return placed.some((cell) => meetsStatic(snapshot, cell)) ? null : placed
+}
+
+/** Whether two cells share a row. */
+function sharesRow(a: DashboardCell, b: DashboardCell): boolean {
+	return a.y < b.y + b.h && b.y < a.y + a.h
 }

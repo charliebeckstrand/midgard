@@ -7,6 +7,7 @@
 import { clamp } from '../../../utilities/clamp'
 import type { DashboardCell, DashboardTileDemands } from './dashboard-layout'
 import { clampSpan, fits, heightAt, minColumns, sameGeometry } from './dashboard-layout'
+import type { DashboardNeighbor } from './dashboard-room'
 import { growCell } from './dashboard-room'
 
 /** The edge that a resize handle drives. The corner drives both axes. */
@@ -26,8 +27,8 @@ export type DashboardResizeLimits = {
 	maxH?: number
 	/** The fixed ratio of the tile, which makes its height follow its width. */
 	ratio?: number
-	/** Whether the tiles in the way make room for the resize. */
-	room?: boolean
+	/** The limits of the other tiles, when they make room for the resize. */
+	neighbors?: ReadonlyMap<string, DashboardNeighbor>
 }
 
 /** The measure of the canvas that the width floor of a resize reads. */
@@ -135,13 +136,15 @@ export function resizePreview(
 
 	if (origin === undefined || origin.static) return null
 
-	const { columns, ratio, room } = limits
+	const { columns, ratio, neighbors } = limits
 
 	const { minW, maxW, minH, maxH } = resizeRange(limits, origin.x)
 
 	// The tile grows into its neighbors, and only a static tile stops it.
 	const holds = (next: DashboardCell) =>
-		room ? growCell(snapshot, origin, next, columns) !== null : fits(snapshot, next, columns)
+		neighbors
+			? growCell(snapshot, origin, next, columns, neighbors) !== null
+			: fits(snapshot, next, columns)
 
 	let width = clampSpan(Math.round(w), minW, maxW)
 
@@ -163,7 +166,7 @@ export function resizePreview(
 
 	if (next.w === origin.w && next.h === origin.h) return null
 
-	if (room) return growCell(snapshot, origin, next, columns)
+	if (neighbors) return growCell(snapshot, origin, next, columns, neighbors)
 
 	return snapshot.map((cell) => (cell.id === id ? next : cell))
 }

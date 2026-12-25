@@ -17,7 +17,11 @@ const board = [
 ]
 
 const grow = (cells: readonly DashboardCell[], id: string, w: number, h: number) =>
-	resizePreview(cells, id, w, h, { columns: 24, minW: 1, room: true })
+	resizePreview(cells, id, w, h, {
+		columns: 24,
+		minW: 1,
+		neighbors: new Map(cells.map((item) => [item.id, { minW: 6 }])),
+	})
 
 describe('a resize that makes room', () => {
 	it('slides the neighbor over while the row has room', () => {
@@ -26,8 +30,45 @@ describe('a resize that makes room', () => {
 		expect(origins(grow(cells, 'a', 12, 10) ?? [])).toEqual({ a: [0, 0], b: [12, 0] })
 	})
 
-	it('moves the tiles in the way down when the row is full', () => {
-		expect(origins(grow(board, 'a', 10, 20) ?? [])).toEqual({
+	const row = (w: number) =>
+		grow(board, 'a', w, 20)
+			?.slice(0, 3)
+			.map((item) => [item.x, item.w])
+
+	it('narrows the nearest neighbor of a full row first, then the next one', () => {
+		expect(row(9)).toEqual([
+			[0, 9],
+			[9, 7],
+			[16, 8],
+		])
+
+		expect(row(10)).toEqual([
+			[0, 10],
+			[10, 6],
+			[16, 8],
+		])
+
+		expect(row(12)).toEqual([
+			[0, 12],
+			[12, 6],
+			[18, 6],
+		])
+	})
+
+	it('derives the height of a neighbor with a fixed ratio', () => {
+		const cells = [cell('a', 0, 0, 12, 24), cell('b', 12, 0, 12, 24)]
+
+		const result = resizePreview(cells, 'a', 16, 24, {
+			columns: 24,
+			minW: 1,
+			neighbors: new Map([['b', { minW: 6, ratio: 2 }]]),
+		})
+
+		expect(result?.[1]).toMatchObject({ x: 16, w: 8, h: 16 })
+	})
+
+	it('moves the tiles in the way down when each neighbor is at its narrowest span', () => {
+		expect(origins(grow(board, 'a', 13, 20) ?? [])).toEqual({
 			a: [0, 0],
 			b: [8, 20],
 			c: [16, 0],
@@ -148,7 +189,14 @@ it('leaves no overlap, moves no static tile, and stays on the board, from any ta
 
 					if (item.static) expect(item).toBe(cells[index])
 
-					if (item.id !== id) expect(item).toMatchObject({ w: cells[index]?.w, h: cells[index]?.h })
+					// A neighbor narrows to its narrowest span at most, and it keeps its height.
+					if (item.id !== id) {
+						const { w: from = 0, h } = cells[index] ?? {}
+
+						expect(item.h).toBe(h)
+
+						expect(item.w <= from && item.w >= Math.min(from, 6)).toBe(true)
+					}
 				}
 			}
 		}
