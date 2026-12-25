@@ -1,6 +1,6 @@
 'use client'
 
-import { Maximize, Maximize2, ZoomIn, ZoomOut } from 'lucide-react'
+import { Maximize, Maximize2, ScanSearch, ZoomIn, ZoomOut } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useMemo, useState } from 'react'
 import { Glyph } from '../../primitives/glyph/glyph'
@@ -52,7 +52,7 @@ function ZoomMenu({ disabled, children }: { disabled: boolean; children: ReactNo
 					lockable={false}
 					tooltip
 					aria-label={intl.formatMessage(pdfViewerMessages.zoom)}
-					icon={<Glyph icon={ZoomIn} />}
+					icon={<Glyph icon={ScanSearch} />}
 					disabled={disabled}
 					data-slot="pdf-viewer-zoom-trigger"
 				/>
