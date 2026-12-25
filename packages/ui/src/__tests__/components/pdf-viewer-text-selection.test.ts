@@ -108,6 +108,24 @@ describe('markSelecting', () => {
 		expect(marked()).toBe(false)
 	})
 
+	it('does not mark the page for a selection of text outside it', () => {
+		const { select, marked } = setup()
+
+		const beside = attach(Object.assign(document.createElement('p'), { textContent: 'beside' }))
+
+		fireEvent.pointerDown(beside, { ...PRIMARY, pointerType: 'touch' })
+
+		document.getSelection()?.selectAllChildren(beside)
+
+		fireEvent(document, new Event('selectionchange'))
+
+		expect(marked()).toBe(false)
+
+		select(2)
+
+		expect(marked()).toBe(true)
+	})
+
 	it('leaves no mark when it stops', () => {
 		const { one, select, stop, marked } = setup()
 
