@@ -148,6 +148,7 @@ describe('readPreview', () => {
 			title: 'Louisiana 5th District, 2026 Midterms',
 			description: expect.stringMatching(/won with \d+\.\d\d%\.$/),
 			url: `${BASE}/louisiana/house/preview-image`,
+			alt: 'Map of Louisiana House, 2026 Midterms',
 		})
 	})
 
@@ -192,14 +193,10 @@ describe('readPreview', () => {
 		expect((await preview('region=dc')).url).toBe(`${BASE}/preview-image`)
 	})
 
-	it('names the map of the picture, which for a district is the map of its state', async () => {
+	it('names the map of the picture', async () => {
 		stubRaces()
 
 		expect((await preview()).alt).toBe('Map of 2026 Midterms')
-
-		expect((await preview('region=ga&office=house&district=06')).alt).toBe(
-			'Map of Georgia House, 2026 Midterms',
-		)
 	})
 
 	it('tells no count of a race that is not called', async () => {
