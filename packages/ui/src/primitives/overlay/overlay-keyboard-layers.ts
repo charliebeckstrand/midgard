@@ -25,7 +25,7 @@ import { opensKeyboard, takesText } from '../focus/focus-keyboard'
  * address bar.
  *
  * A tap on a field of a layer does not pan the page ({@link holdPage}), because the
- * layer itself keeps the field above the keyboard. A finger can still pan the page.
+ * layer itself fits the room over the keyboard. A finger can still pan the page.
  * Each layer cancels that pan with its top, so no layer moves on the screen with the
  * page. It does so from the time that a layer owns the keyboard until the page is
  * back at its place. The pan is one value for the whole stack ({@link followPan}).
@@ -390,7 +390,8 @@ function write(layer: KeyboardLayer) {
  * With the keyboard down, iOS 27 takes the last one. In each other case, iOS takes the
  * first one. So the field gets this focus before the default action, and again at the
  * click, which is in the same task. The default action still puts the caret at the
- * finger.
+ * finger. A tap on editable content is on an element in the field, so it keeps the
+ * pan.
  */
 function holdPage(event: MouseEvent) {
 	const field = event.target instanceof Element ? event.target : null
