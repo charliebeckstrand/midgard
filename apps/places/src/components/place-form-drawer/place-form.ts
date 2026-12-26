@@ -36,18 +36,13 @@ export const MAX_PHOTOS = 12
 
 /**
  * A photo in a form: a stored photo, or a new file that a save uploads. The
- * key of a new file is the form's own, so that the list can hold it.
+ * grid of the form gives a new file its key.
  */
 export type PhotoEntry = Photo | { key: string; file: File }
 
 /** Whether a photo in a form is a new file. */
 export function isNewPhoto(entry: PhotoEntry): entry is { key: string; file: File } {
 	return 'file' in entry
-}
-
-/** A new file as a photo in a form. */
-export function newPhoto(file: File): PhotoEntry {
-	return { key: crypto.randomUUID(), file }
 }
 
 /**

@@ -18,7 +18,12 @@ import { CurrencyInput } from '../../../components/currency-input'
 import { DateInput } from '../../../components/date-input'
 import { DatePicker } from '../../../components/date-picker'
 import { Field, Label, Message } from '../../../components/fieldset'
-import { FileUploadButton, FileUploadDrop, FileUploadInput } from '../../../components/file-upload'
+import {
+	FileUploadButton,
+	FileUploadDrop,
+	FileUploadGrid,
+	FileUploadInput,
+} from '../../../components/file-upload'
 import { IconButton, IconButtonSkeleton } from '../../../components/icon-button'
 import { Input } from '../../../components/input'
 import { MaskInput, phoneMask, zipcodeMask } from '../../../components/mask-input'
@@ -41,6 +46,10 @@ import { TagInput } from '../../../components/tag-input'
 import { Textarea, TextareaSkeleton } from '../../../components/textarea'
 import { useFormField } from '../../../modules/form'
 import type { Case } from './types'
+
+/** A photo that loads with no request. */
+const PHOTO =
+	'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%228%22%20height=%228%22/%3E'
 
 // A license-plate mask: uppercase, alphanumeric, grouped 3-4 (mirrors the demo).
 function formatLicensePlate(raw: string) {
@@ -270,6 +279,30 @@ export const inputCases: readonly Case[] = [
 					<>
 						<Label>Attachment</Label>
 						<FileUploadDrop name={name} />
+					</>
+				),
+				defaultValue: undefined,
+			},
+		],
+	},
+	{
+		name: 'file upload (photo grid)',
+		element: (
+			<FileUploadGrid
+				key="fug"
+				defaultValue={[
+					{ key: 'a', url: PHOTO },
+					{ key: 'b', url: PHOTO },
+				]}
+				progress={new Map([['b', 0.5]])}
+			/>
+		),
+		formField: [
+			{
+				render: ({ name }) => (
+					<>
+						<Label>Photos</Label>
+						<FileUploadGrid name={name} />
 					</>
 				),
 				defaultValue: undefined,

@@ -13,6 +13,7 @@ import type { SortingStrategy } from '@dnd-kit/sortable'
 import {
 	arrayMove,
 	horizontalListSortingStrategy,
+	rectSortingStrategy,
 	verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -113,8 +114,8 @@ export type SortableListOptions<T> = {
 	 * the item from it. Without it, the next order holds.
 	 */
 	settle?: (next: T[], item: T) => T[]
-	/** Layout axis. @defaultValue 'vertical' */
-	orientation?: Orientation
+	/** Layout axis, or `'grid'` for items in rows that wrap. @defaultValue 'vertical' */
+	orientation?: Orientation | 'grid'
 	/**
 	 * Disable pointer + keyboard interaction. A drag that runs when the list
 	 * turns disabled, or when a lock scope locks it, ends as a cancel at its drop.
@@ -213,7 +214,14 @@ export function useSortableList<T>({
 
 	const horizontalStrategy = rtl ? horizontalRtlSortingStrategy : horizontalListSortingStrategy
 
-	const strategy = orientation === 'vertical' ? verticalListSortingStrategy : horizontalStrategy
+	const strategies = {
+		vertical: verticalListSortingStrategy,
+		horizontal: horizontalStrategy,
+		// It moves each item to the box of another item, so it holds in each direction of the text.
+		grid: rectSortingStrategy,
+	}
+
+	const strategy = strategies[orientation]
 
 	const handleDragStart = useCallback(
 		(event: DragStartEvent) => {

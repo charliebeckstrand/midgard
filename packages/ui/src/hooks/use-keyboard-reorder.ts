@@ -43,9 +43,10 @@ export type KeyboardReorderOptions<T> = {
 	itemName: (id: string) => string
 	/**
 	 * How far a key moves in the flat order, or `null` for a key that does not step. Home and End
-	 * are not steps: the hook handles them.
+	 * are not steps: the hook handles them. `index` is the place of the item, for a grid whose first
+	 * and last rows have no row past them.
 	 */
-	stepFor: (key: string) => number | null
+	stepFor: (key: string, index: number) => number | null
 	/** Whether the surface takes a lift. See `useKeyboardLifted`. */
 	enabled: boolean
 }
@@ -247,7 +248,7 @@ export function useKeyboardReorder<T>(options: KeyboardReorderOptions<T>) {
 
 		const at = { id, index, last: items.length - 1, describe }
 
-		const step = stepFor(event.key)
+		const step = stepFor(event.key, index)
 
 		// The lift of the last write, not the last render, so a second key in the same tick
 		// carries the item that the first one lifted.

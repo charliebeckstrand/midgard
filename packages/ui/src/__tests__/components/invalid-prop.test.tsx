@@ -5,7 +5,12 @@ import { ColorPicker } from '../../components/color'
 import { Combobox } from '../../components/combobox'
 import { Control } from '../../components/control'
 import { DatePicker } from '../../components/date-picker'
-import { FileUploadButton, FileUploadDrop, FileUploadInput } from '../../components/file-upload'
+import {
+	FileUploadButton,
+	FileUploadDrop,
+	FileUploadGrid,
+	FileUploadInput,
+} from '../../components/file-upload'
 import { Listbox } from '../../components/listbox'
 import { Radio, RadioGroup } from '../../components/radio'
 import { Rating } from '../../components/rating'
@@ -109,6 +114,10 @@ const FIELDS: {
 	{
 		name: 'FileUploadDrop',
 		render: (invalid, name) => <FileUploadDrop name={name} invalid={invalid} />,
+	},
+	{
+		name: 'FileUploadGrid',
+		render: (invalid, name) => <FileUploadGrid name={name} invalid={invalid} />,
 	},
 	{
 		name: 'FileUploadInput',

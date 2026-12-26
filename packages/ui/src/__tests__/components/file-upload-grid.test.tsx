@@ -1,0 +1,569 @@
+import type { ReactElement } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Description, Field, Label } from '../../components/fieldset'
+import type { FileUploadPhoto } from '../../components/file-upload'
+import { FileUploadGrid } from '../../components/file-upload'
+import { Form } from '../../modules/form'
+import { ControlScope } from '../../primitives/control/context'
+import {
+	act,
+	expectAnnouncement,
+	fireEvent,
+	getSlot,
+	makeFileList,
+	present,
+	renderUI,
+	screen,
+	setupUser,
+	waitFor,
+} from '../helpers'
+
+/** Stored photos with the given keys. */
+function stored(...keys: string[]): FileUploadPhoto[] {
+	return keys.map((key) => ({ key, url: `https://photos.test/${key}.png` }))
+}
+
+function png(name = 'new.png') {
+	return new File(['x'], name, { type: 'image/png' })
+}
+
+function fileInput(root: ParentNode = document) {
+	return present<HTMLInputElement>(root.querySelector('input[type="file"]'), 'input[type="file"]')
+}
+
+/** Selects `files` through the hidden input, as the native picker does. */
+function pick(...files: File[]) {
+	fireEvent.change(fileInput(), { target: { files: makeFileList(files) } })
+}
+
+function paste(target: Element, ...files: File[]) {
+	return fireEvent.paste(target, {
+		clipboardData: { files: makeFileList(files), types: ['Files'] },
+	})
+}
+
+function tiles() {
+	return [...document.querySelectorAll<HTMLElement>('[data-slot="file-upload-tile"]')]
+}
+
+/** The keys of the photos in the order of the page. */
+function keys() {
+	return tiles().map((tile) => tile.dataset.key)
+}
+
+function removeButton(position: number) {
+	return screen.getByRole('button', { name: `Remove photo ${position}` })
+}
+
+function grip(position: number) {
+	return getSlot<HTMLButtonElement>(
+		present(tiles()[position - 1], `tile ${position}`),
+		'file-upload-grip',
+	)
+}
+
+/** The next photos that the last call of `spy` gave. */
+function lastPhotos(spy: ReturnType<typeof vi.fn>): FileUploadPhoto[] {
+	return spy.mock.lastCall?.[0]
+}
+
+let made = 0
+
+const createObjectURL = vi.fn(() => `blob:${++made}`)
+
+const revokeObjectURL = vi.fn()
+
+beforeEach(() => {
+	made = 0
+
+	createObjectURL.mockClear()
+
+	revokeObjectURL.mockClear()
+
+	vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL }))
+})
+
+afterEach(() => {
+	vi.unstubAllGlobals()
+})
+
+describe('FileUploadGrid photos', () => {
+	it('adds the picked files after the stored photos, each with its own key', () => {
+		const onValueChange = vi.fn()
+
+		renderUI(<FileUploadGrid defaultValue={stored('a')} onValueChange={onValueChange} />)
+
+		const files = [png('1.png'), png('2.png')]
+
+		pick(...files)
+
+		const next = lastPhotos(onValueChange)
+
+		expect(next.map((photo) => ('file' in photo ? photo.file : photo.key))).toEqual(['a', ...files])
+
+		expect(new Set(next.map((photo) => photo.key)).size).toBe(3)
+
+		expect(tiles()).toHaveLength(3)
+	})
+
+	it('adds the files of a drop on the grid', () => {
+		renderUI(<FileUploadGrid defaultValue={stored('a')} />)
+
+		fireEvent.drop(getSlot(document.body, 'file-upload'), {
+			dataTransfer: { types: ['Files'], files: makeFileList([png()]) },
+		})
+
+		expect(tiles()).toHaveLength(2)
+	})
+
+	it('marks the add tile while a file is over the grid', () => {
+		renderUI(<FileUploadGrid defaultValue={stored('a')} />)
+
+		const add = screen.getByRole('button', { name: 'Add photos' })
+
+		fireEvent.dragEnter(getSlot(document.body, 'file-upload'), {
+			dataTransfer: { types: ['Files'], files: makeFileList([]) },
+		})
+
+		expect(add).toHaveAttribute('data-drag-over')
+	})
+
+	it('removes a photo', () => {
+		const onValueChange = vi.fn()
+
+		renderUI(<FileUploadGrid defaultValue={stored('a', 'b')} onValueChange={onValueChange} />)
+
+		fireEvent.click(removeButton(1))
+
+		expect(lastPhotos(onValueChange)).toEqual(stored('b'))
+
+		expect(keys()).toEqual(['b'])
+	})
+
+	it('shows the photos of a controlled value, and no photo for null', () => {
+		const { rerender } = renderUI(<FileUploadGrid value={stored('a')} />)
+
+		fireEvent.click(removeButton(1))
+
+		expect(keys()).toEqual(['a'])
+
+		rerender(<FileUploadGrid value={null} />)
+
+		expect(tiles()).toHaveLength(0)
+	})
+
+	it('shows no grip on a single photo', () => {
+		renderUI(<FileUploadGrid defaultValue={stored('a')} />)
+
+		expect(document.querySelector('[data-slot="file-upload-grip"]')).toBeNull()
+	})
+
+	it('names the group, and gives way to the Label of a Field', () => {
+		const { unmount } = renderUI(<FileUploadGrid />)
+
+		expect(screen.getByRole('group', { name: 'Photos' })).toBeInTheDocument()
+
+		unmount()
+
+		renderUI(
+			<Field>
+				<Label>Visit</Label>
+				<FileUploadGrid />
+			</Field>,
+		)
+
+		expect(screen.getByRole('group', { name: 'Visit' })).toBeInTheDocument()
+
+		expect(screen.getByRole('button', { name: /^Visit Drop photos here/ })).toBeInTheDocument()
+	})
+
+	it('opens a photo in the viewer', async () => {
+		renderUI(<FileUploadGrid defaultValue={stored('a', 'b')} />)
+
+		const image = screen.getByAltText('Photo 2 of 2')
+
+		// jsdom loads no image, and a photo opens when the viewer knows its size.
+		Object.defineProperties(image, { naturalWidth: { value: 800 }, naturalHeight: { value: 600 } })
+
+		fireEvent.load(image)
+
+		await setupUser().click(screen.getByRole('button', { name: 'Photo 2 of 2' }))
+
+		expect(screen.getByRole('dialog', { name: 'Photos' })).toBeInTheDocument()
+	})
+
+	it('shows the progress of a photo that uploads, and of no other', () => {
+		renderUI(<FileUploadGrid defaultValue={stored('a', 'b')} progress={new Map([['b', 0.25]])} />)
+
+		const gauge = screen.getByRole('progressbar', { name: 'Photo 2 upload' })
+
+		expect(gauge).toHaveAttribute('aria-valuenow', '0.25')
+
+		expect(screen.getAllByRole('progressbar')).toHaveLength(1)
+	})
+})
+
+describe('FileUploadGrid limit', () => {
+	it('counts the photos that it holds, and names the whole limit in the refusal', () => {
+		const onReject = vi.fn()
+
+		const files = [png('1.png'), png('2.png'), png('3.png')]
+
+		renderUI(<FileUploadGrid defaultValue={stored('a')} maxCount={3} onReject={onReject} />)
+
+		pick(...files)
+
+		expect(tiles()).toHaveLength(3)
+
+		expect(onReject).toHaveBeenCalledWith([{ file: files[2], reason: 'count' }])
+
+		expect(screen.getByRole('alert')).toHaveTextContent('3 files')
+	})
+
+	it('has no add tile while it is full', () => {
+		renderUI(<FileUploadGrid defaultValue={stored('a', 'b')} maxCount={2} />)
+
+		expect(screen.queryByRole('button', { name: 'Add photos' })).toBeNull()
+
+		fireEvent.click(removeButton(1))
+
+		expect(screen.getByRole('button', { name: 'Add photos' })).toBeInTheDocument()
+	})
+
+	it('drops the refusal when a photo leaves', () => {
+		renderUI(<FileUploadGrid defaultValue={stored('a')} maxCount={1} />)
+
+		pick(png())
+
+		expect(screen.getByRole('alert')).toBeInTheDocument()
+
+		fireEvent.click(removeButton(1))
+
+		expect(screen.queryByRole('alert')).toBeNull()
+	})
+})
+
+describe('FileUploadGrid focus', () => {
+	it('goes to the photo that takes the place of a removed photo', async () => {
+		renderUI(<FileUploadGrid defaultValue={stored('a', 'b', 'c')} />)
+
+		act(() => removeButton(2).focus())
+
+		fireEvent.click(removeButton(2))
+
+		await waitFor(() => expect(removeButton(2)).toHaveFocus())
+
+		fireEvent.click(removeButton(2))
+
+		await waitFor(() => expect(removeButton(1)).toHaveFocus())
+	})
+
+	it('goes to the drop zone after the last photo leaves', async () => {
+		renderUI(<FileUploadGrid defaultValue={stored('a')} />)
+
+		act(() => removeButton(1).focus())
+
+		fireEvent.click(removeButton(1))
+
+		await waitFor(() =>
+			expect(screen.getByRole('button', { name: /Drop photos here/ })).toHaveFocus(),
+		)
+	})
+
+	it('goes from the drop zone to the add tile after the first pick', async () => {
+		renderUI(<FileUploadGrid />)
+
+		act(() => screen.getByRole('button', { name: /Drop photos here/ }).focus())
+
+		pick(png())
+
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Add photos' })).toHaveFocus())
+	})
+
+	it('goes to the last photo when a pick fills the grid', async () => {
+		renderUI(<FileUploadGrid defaultValue={stored('a')} maxCount={3} />)
+
+		act(() => screen.getByRole('button', { name: 'Add photos' }).focus())
+
+		pick(png(), png())
+
+		await waitFor(() => expect(removeButton(3)).toHaveFocus())
+	})
+})
+
+describe('FileUploadGrid order', () => {
+	/** Renders six photos in rows of three. jsdom has no layout, so the test gives the columns. */
+	function renderRows(count = 6) {
+		const onValueChange = vi.fn()
+
+		renderUI(
+			<FileUploadGrid
+				defaultValue={stored(...['a', 'b', 'c', 'd', 'e', 'f'].slice(0, count))}
+				onValueChange={onValueChange}
+			/>,
+		)
+
+		present(tiles()[0]?.parentElement, 'list').style.gridTemplateColumns = '96px 96px 96px'
+
+		return onValueChange
+	}
+
+	/** Lifts the photo at `position` and presses `pressed` on its grip. */
+	function lift(position: number, ...pressed: string[]) {
+		const button = grip(position)
+
+		act(() => button.focus())
+
+		for (const key of [' ', ...pressed]) fireEvent.keyDown(button, { key })
+	}
+
+	it.each([
+		['ArrowRight', 1, 'b,a,c,d,e,f'],
+		['ArrowLeft', 4, 'a,b,d,c,e,f'],
+		['ArrowDown', 2, 'a,c,d,e,b,f'],
+		['ArrowUp', 5, 'a,e,b,c,d,f'],
+		['ArrowUp', 2, 'a,b,c,d,e,f'],
+		['ArrowDown', 5, 'a,b,c,d,e,f'],
+	])('moves a lifted photo with %s from place %i', (key, position, order) => {
+		renderRows()
+
+		lift(position, key)
+
+		expect(keys().join()).toBe(order)
+	})
+
+	it('moves a photo down into a short last row, to its end', () => {
+		renderRows(4)
+
+		lift(3, 'ArrowDown')
+
+		expect(keys().join()).toBe('a,b,d,c')
+	})
+
+	it('puts the photo back on Escape', () => {
+		renderRows()
+
+		lift(1, 'ArrowRight', 'Escape')
+
+		expect(keys().join()).toBe('a,b,c,d,e,f')
+	})
+
+	it('announces a photo by its place', async () => {
+		renderRows()
+
+		lift(2, 'ArrowDown')
+
+		await expectAnnouncement('Photo 2 moved to position 5 of 6', 'assertive')
+	})
+
+	it('moves a photo from the menu of its grip', async () => {
+		renderRows()
+
+		fireEvent.click(grip(2))
+
+		fireEvent.click(await screen.findByRole('menuitem', { name: 'Move to end' }))
+
+		expect(keys().join()).toBe('a,c,d,e,f,b')
+	})
+})
+
+describe('FileUploadGrid paste', () => {
+	const inForm = (field: ReactElement) => (
+		<div data-testid="panel" tabIndex={-1}>
+			<button type="button">Close</button>
+			<Form defaultValues={{}}>
+				<input aria-label="Name" />
+				{field}
+			</Form>
+		</div>
+	)
+
+	it('takes a picture that the reader pastes in another field of the form', () => {
+		renderUI(inForm(<FileUploadGrid />))
+
+		paste(screen.getByRole('textbox', { name: 'Name' }), png())
+
+		expect(tiles()).toHaveLength(1)
+	})
+
+	it('takes a paste on the panel around the form', () => {
+		renderUI(inForm(<FileUploadGrid />))
+
+		paste(screen.getByTestId('panel'), png())
+
+		expect(tiles()).toHaveLength(1)
+	})
+
+	it.each([
+		['with no focus', () => document.body],
+		['outside the form', () => screen.getByRole('button', { name: 'Close' })],
+	])('leaves a paste %s alone', (_, target) => {
+		renderUI(inForm(<FileUploadGrid />))
+
+		paste(target(), png())
+
+		expect(tiles()).toHaveLength(0)
+	})
+
+	it('leaves a paste in another file upload to it', () => {
+		renderUI(
+			inForm(
+				<>
+					<FileUploadGrid data-testid="first" />
+					<FileUploadGrid data-testid="second" />
+				</>,
+			),
+		)
+
+		paste(screen.getByTestId('second'), png())
+
+		expect(tiles()).toHaveLength(1)
+
+		expect(screen.getByTestId('second')).toContainElement(present(tiles()[0], 'tile'))
+	})
+
+	it('gives a paste outside the uploads of a form to one of them', () => {
+		renderUI(
+			inForm(
+				<>
+					<FileUploadGrid />
+					<FileUploadGrid />
+				</>,
+			),
+		)
+
+		paste(screen.getByRole('textbox', { name: 'Name' }), png())
+
+		expect(tiles()).toHaveLength(1)
+	})
+
+	it('leaves a paste that a field took', () => {
+		renderUI(
+			inForm(
+				<>
+					<textarea aria-label="Review" onPaste={(event) => event.preventDefault()} />
+					<FileUploadGrid />
+				</>,
+			),
+		)
+
+		paste(screen.getByRole('textbox', { name: 'Review' }), png())
+
+		expect(tiles()).toHaveLength(0)
+	})
+
+	it('takes a paste on the grid with no form', () => {
+		renderUI(<FileUploadGrid />)
+
+		paste(screen.getByRole('button', { name: /Drop photos here/ }), png())
+
+		expect(tiles()).toHaveLength(1)
+	})
+})
+
+describe('FileUploadGrid states', () => {
+	it.each([
+		['disabled', <FileUploadGrid key="g" disabled defaultValue={stored('a', 'b')} />],
+		['readOnly', <FileUploadGrid key="g" readOnly defaultValue={stored('a', 'b')} />],
+		[
+			'locked by its form',
+			<ControlScope key="g" locked>
+				<FileUploadGrid defaultValue={stored('a', 'b')} />
+			</ControlScope>,
+		],
+	])('takes no change while it is %s', (_, element) => {
+		renderUI(element)
+
+		fireEvent.click(removeButton(1))
+
+		paste(getSlot(document.body, 'file-upload'), png())
+
+		const button = grip(1)
+
+		fireEvent.keyDown(button, { key: ' ' })
+
+		fireEvent.keyDown(button, { key: 'ArrowRight' })
+
+		expect(keys()).toEqual(['a', 'b'])
+	})
+
+	it('meets `required` with a stored photo', () => {
+		renderUI(<FileUploadGrid required defaultValue={stored('a')} />)
+
+		expect(fileInput().required).toBe(false)
+
+		fireEvent.click(removeButton(1))
+
+		expect(fileInput().required).toBe(true)
+	})
+
+	it('goes back to its first photos on a form reset, and drops the refusal', async () => {
+		const { container } = renderUI(
+			<form>
+				<FileUploadGrid defaultValue={stored('a', 'b')} accept="image/*" />
+			</form>,
+		)
+
+		fireEvent.click(removeButton(1))
+
+		pick(new File(['x'], 'a.txt', { type: 'text/plain' }))
+
+		expect(screen.getByRole('alert')).toBeInTheDocument()
+
+		act(() => present<HTMLFormElement>(container.querySelector('form'), 'form').reset())
+
+		await waitFor(() => expect(keys()).toEqual(['a', 'b']))
+
+		expect(screen.queryByRole('alert')).toBeNull()
+	})
+
+	it('describes the add tile with the Description of its Field', () => {
+		renderUI(
+			<Field>
+				<Label>Photos</Label>
+				<FileUploadGrid />
+				<Description>JPEG only</Description>
+			</Field>,
+		)
+
+		expect(screen.getByRole('button', { name: /Drop photos here/ })).toHaveAccessibleDescription(
+			'JPEG only',
+		)
+	})
+})
+
+describe('FileUploadGrid previews', () => {
+	it('makes one object URL for a new file, and keeps it through a move', () => {
+		renderUI(<FileUploadGrid defaultValue={stored('a')} />)
+
+		pick(png())
+
+		const image = () => document.querySelector('img[src="blob:1"]')
+
+		expect(image()).not.toBeNull()
+
+		fireEvent.keyDown(grip(2), { key: ' ' })
+
+		fireEvent.keyDown(grip(2), { key: 'ArrowLeft' })
+
+		expect(image()).not.toBeNull()
+
+		expect(createObjectURL).toHaveBeenCalledTimes(1)
+
+		expect(revokeObjectURL).not.toHaveBeenCalled()
+	})
+
+	it('revokes the URL of a file that leaves, and each URL on unmount', () => {
+		const { unmount } = renderUI(<FileUploadGrid />)
+
+		pick(png('1.png'), png('2.png'))
+
+		fireEvent.click(removeButton(1))
+
+		expect(revokeObjectURL.mock.calls).toEqual([['blob:1']])
+
+		unmount()
+
+		expect(revokeObjectURL.mock.calls).toEqual([['blob:1'], ['blob:2']])
+	})
+})

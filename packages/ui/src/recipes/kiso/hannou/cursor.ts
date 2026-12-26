@@ -48,6 +48,18 @@ const drag = [
 ]
 
 /**
+ * The rules of a drag grip, which `grab.grip` and `grab.overlay` read. A grip
+ * can carry a tooltip, whose trigger sets a help cursor on the grip and on its
+ * icon. The grip states its hands under the same variants, so `cn` drops the
+ * help cursor.
+ */
+const grip = [
+	...drag,
+	'not-disabled:not-data-disabled:cursor-grab not-disabled:not-data-disabled:data-dragging:cursor-grabbing',
+	'not-disabled:not-data-disabled:*:cursor-[inherit]',
+]
+
+/**
  * What a surface the reader drags looks and behaves like.
  *
  * The closed hand follows the live drag, not `:active`. A right-click presses an
@@ -84,17 +96,8 @@ export const grab = {
 	 * muted at rest, takes the strong foreground on hover and while its move menu
 	 * is open, and takes the rules of `default`. Each grip has this one look, so a
 	 * reader adds only its box, its focus ring, and its dim.
-	 *
-	 * A grip can carry a tooltip, whose trigger sets a help cursor on the grip and
-	 * on its icon. The grip states its hands under the same variants, so `cn`
-	 * drops the help cursor.
 	 */
-	grip: [
-		...iro.text.muted,
-		...fg.hover,
-		...fg.open,
-		...drag,
-		'not-disabled:not-data-disabled:cursor-grab not-disabled:not-data-disabled:data-dragging:cursor-grabbing',
-		'not-disabled:not-data-disabled:*:cursor-[inherit]',
-	],
+	grip: [...iro.text.muted, ...fg.hover, ...fg.open, ...grip],
+	/** A drag grip on a photo: the rules of `grip`, with no ink. The reader adds an ink that shows on the photo. */
+	overlay: grip,
 } as const

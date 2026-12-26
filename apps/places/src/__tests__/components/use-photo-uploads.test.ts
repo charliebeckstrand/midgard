@@ -17,9 +17,10 @@ vi.mock('../../api/places-api', () => ({
 
 const { usePhotoUploads } = await import('../../components/place-form-drawer/use-photo-uploads')
 
-const { newPhoto } = await import('../../components/place-form-drawer/place-form')
-
-const file = (name: string) => newPhoto(new File(['a'], name, { type: 'image/jpeg' }))
+const file = (name: string) => ({
+	key: name,
+	file: new File(['a'], name, { type: 'image/jpeg' }),
+})
 
 afterEach(() => {
 	cleanup()

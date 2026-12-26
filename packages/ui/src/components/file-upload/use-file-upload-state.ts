@@ -36,6 +36,8 @@ export type FileUploadRenderState = ReturnType<typeof useFileUploadHandlers> & {
 	describedBy: string | undefined
 	/** The error Message of the last refusal, or `null`. Render it after the component. */
 	refusal: ReactNode
+	/** Drops the refusal, for a component whose own value resets. */
+	clearRefusal: () => void
 	hasFiles: boolean
 	/** Forces the selection tooltip open for the "x files selected" summary,
 	 * whose collapsed count hides the names. A single name needs it only when
@@ -102,13 +104,15 @@ export function splitProps<P extends FileUploadBaseProps>({
  * and the derived selection flags.
  *
  * @remarks
- * The three components differ in what they draw, not in how they pick. This is
- * the "how", held once, which is what made three explicit components cheaper
+ * The components differ in what they draw, not in how they pick. This is
+ * the "how", held once, which is what made explicit components cheaper
  * than the `variant` discriminant they replace.
  *
+ * @param held - The number of files that the component holds beside the
+ * selection. They take room under `maxCount`, and they meet `required`.
  * @internal
  */
-export function useFileUploadState(props: FileUploadBaseProps): FileUploadRenderState {
+export function useFileUploadState(props: FileUploadBaseProps, held = 0): FileUploadRenderState {
 	const { multiple, maxCount, invalidMessage, ...options } = props
 
 	const name = useControlName(props.name)
@@ -184,7 +188,10 @@ export function useFileUploadState(props: FileUploadBaseProps): FileUploadRender
 		announceRefused: !messageShown && props.onReject === undefined,
 		onRefuse,
 		maxCount: limit,
+		held,
 	})
+
+	const clearRefusal = useCallback(() => onRefuse([]), [onRefuse])
 
 	// The refusal and the bound field come from the handlers, after the
 	// resolution of the Control, so the explicit prop applies here, as on TagInput.
@@ -200,6 +207,7 @@ export function useFileUploadState(props: FileUploadBaseProps): FileUploadRender
 		invalid,
 		describedBy: verdict.describedBy,
 		refusal: createElement(Fragment, { key: refusals }, verdict.message),
+		clearRefusal,
 		hasFiles,
 		showTooltip: Boolean(multiple && handlers.files.length > 1),
 		hiddenInput: {
@@ -213,7 +221,7 @@ export function useFileUploadState(props: FileUploadBaseProps): FileUploadRender
 			readOnly,
 			required,
 			invalid,
-			filesEmpty: !hasFiles,
+			filesEmpty: !hasFiles && held === 0,
 			onChange: handlers.handleChange,
 		},
 	}

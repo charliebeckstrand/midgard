@@ -52,9 +52,10 @@ const PLAN_NO_ANSWER = vi.hoisted(() => new Error('no answer'))
 
 const { photoKeys } = await import('../../components/place-form-drawer/photo-keys')
 
-const { newPhoto } = await import('../../components/place-form-drawer/place-form')
-
-const file = (name: string) => newPhoto(new File(['a'], name, { type: 'image/jpeg' }))
+const file = (name: string) => ({
+	key: name,
+	file: new File(['a'], name, { type: 'image/jpeg' }),
+})
 
 const ignore = () => {}
 

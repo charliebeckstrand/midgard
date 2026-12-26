@@ -2,12 +2,24 @@ import { defineKata, mode } from '../../core/recipe'
 import { dan, hannou, iro, ji, kasane, narabi, sen } from '../kiso'
 import { button, input } from '../kumi/control'
 
-const { cursor, disabled } = hannou
+const { cursor, disabled, grab } = hannou
 const { text } = iro
 const { size } = ji
 const { rounded } = kasane
 const { flex } = narabi
-const { border, focus, forced } = sen
+const { border, focus, forced, ring } = sen
+
+/**
+ * A control on a photo. It does not follow the color scheme, because the photo
+ * does not. It has the fill of the pill of a `Lightbox`, whose contrast holds on
+ * each photo. Forced colors keep the alpha of a fill, so it is opaque there.
+ */
+const chip = [
+	'absolute top-1 bg-zinc-800/80 text-zinc-100 ring-white/10',
+	'forced-colors:bg-[Canvas]',
+	...ring.line[1].outset,
+	rounded.md,
+]
 
 export const k = {
 	/** The row of `FileUploadButton`: the trigger and the `Reset` button beside it. */
@@ -68,6 +80,41 @@ export const k = {
 	],
 	icon: 'shrink-0',
 	label: ['font-medium', text.default],
+	/** The tiles of `FileUploadGrid`: as many columns as fit, each at least 96 px wide. */
+	grid: [
+		'grid list-none grid-cols-[repeat(auto-fill,minmax(--spacing(24),1fr))]',
+		dan.gap.scale.sm,
+	],
+	/** One photo of `FileUploadGrid`, with its controls. */
+	tile: {
+		base: [
+			'relative aspect-square',
+			rounded.lg,
+			// A held photo passes over the photos that it moves.
+			'data-dragging:z-10 data-dragging:shadow-lg',
+			'data-lifted:z-10 data-lifted:shadow-lg',
+		],
+		photo: 'size-full',
+		/** The dim over a photo that uploads, with the gauge in its center. A press goes to the photo. */
+		progress: [
+			flex.row,
+			'pointer-events-none absolute inset-0 justify-center bg-zinc-950/40',
+			rounded.lg,
+		],
+		grip: [
+			...chip,
+			'start-1',
+			flex.row,
+			'size-7 justify-center',
+			focus.ring,
+			...grab.overlay,
+			...disabled.base,
+		],
+		remove: [...chip, 'end-1 size-7'],
+		/** The add tile. It can be alone in its row, so it sets its own height. */
+		last: 'aspect-square',
+		add: ['size-full px-2 text-center', size.sm],
+	},
 	/**
 	 * The unit of `FileUploadInput`, which extends the input group. The field is
 	 * the display button (the `button` field of a trigger), which lays out its
