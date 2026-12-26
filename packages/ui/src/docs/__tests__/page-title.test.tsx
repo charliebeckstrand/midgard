@@ -7,6 +7,11 @@ import { FIRST_WRITE_DELAY_MS } from '../../core/announcer.ts'
 import { PageTabs } from '../kit/page-tabs.tsx'
 import { renderShell } from './helpers/render-shell.tsx'
 
+// The provider of the search loads the palette 1 s after its mount. This import
+// loads it at collection, so a slow case does not wait for it
+// (`preload-boundary.test.ts`).
+import '../search/ui/search-palette.tsx'
+
 // Each tab of a page has its own address, so each tab has its own title
 // (WCAG 2.4.2). A move to a new page announces the title of the new page,
 // because the focus stays on the link in the sidebar.

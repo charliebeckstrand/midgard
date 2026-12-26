@@ -6,6 +6,11 @@ import { hydrateOnPlatform } from '../../__tests__/helpers/hydrate.tsx'
 import { SearchButton, SearchIconButton } from '../search/ui/search-button.tsx'
 import { DocsSearch } from '../search/ui/search-provider.tsx'
 
+// The provider of the search loads the palette 1 s after its mount. This import
+// loads it at collection, so a slow case does not wait for it
+// (`preload-boundary.test.ts`).
+import '../search/ui/search-palette.tsx'
+
 // The key of the search button is in the HTML of the build, so it is in the
 // first paint. The build cannot know the platform, so it writes ⌘K and ⌃K and
 // shows ⌘K. The client shows ⌃K after the hydration on other platforms.

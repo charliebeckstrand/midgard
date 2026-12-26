@@ -6,6 +6,11 @@ import { PageOpenContext } from '../app/context.ts'
 import { PageTabs } from '../kit/page-tabs.tsx'
 import { renderShell } from './helpers/render-shell.tsx'
 
+// The provider of the search loads the palette 1 s after its mount. This import
+// loads it at collection, so a slow case does not wait for it
+// (`preload-boundary.test.ts`).
+import '../search/ui/search-palette.tsx'
+
 // A tab opens its page as a link does (`app/use-page-open.ts`), and a tab that
 // the reader points at preloads the code of its page (`app/page-preload.tsx`).
 // Both find the route of the tab from its URL, so the URL must hold the

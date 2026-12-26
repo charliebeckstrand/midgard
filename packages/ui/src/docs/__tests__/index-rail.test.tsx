@@ -26,6 +26,11 @@ import { DocsSidebar } from '../app/sidebar.tsx'
 import type { PageLink } from '../plugin/pages.ts'
 import { DocsSearch } from '../search/ui/search-provider.tsx'
 
+// The provider of the search loads the palette 1 s after its mount. This import
+// loads it at collection, so a slow case does not wait for it
+// (`preload-boundary.test.ts`).
+import '../search/ui/search-palette.tsx'
+
 // The index rail of the docs sidebar. With the icons, it has a mark for each
 // section, and a dot for each letter of each open section after its own.
 // Without the icons, it has the dots only. Each mark has a band as high as the

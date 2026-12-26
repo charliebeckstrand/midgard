@@ -11,6 +11,11 @@ import { DocsSidebar } from '../app/sidebar.tsx'
 import type { PageLink } from '../plugin/pages.ts'
 import { DocsSearch } from '../search/ui/search-provider.tsx'
 
+// The provider of the search loads the palette 1 s after its mount. This import
+// loads it at collection, so a slow case does not wait for it
+// (`preload-boundary.test.ts`).
+import '../search/ui/search-palette.tsx'
+
 // The title of each section of the docs sidebar opens and closes the section.
 // Each section starts open. The state of each section persists in
 // `localStorage` and in a cookie, and the docs server marks the root element
