@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { GridColumn, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { NEW_ROW_ADD_COLUMN_ID } from '../../modules/grid/engine/grid-new-row-column'
-import { phonePlace, shownPhoneIds } from '../../modules/grid/engine/grid-phone'
+import { phonePlace, samePhone, shownPhone } from '../../modules/grid/engine/grid-phone'
 import { bySlot, getSlot, renderUI, screen, setupUser, within } from '../helpers'
 
 type Row = { id: number; name: string; city: string; count: number }
@@ -42,6 +42,7 @@ describe('phonePlace', () => {
 	it.each([
 		[{ id: 'name' }, 'title'],
 		[{ id: 7 }, 'value'],
+		[{ id: 'badge' }, 'last'],
 		[{ id: 'city' }, 'hidden'],
 		[{ id: 'pick', selectable: true }, 'start'],
 		[{ id: 'open', expander: true }, 'start'],
@@ -49,13 +50,50 @@ describe('phonePlace', () => {
 		[{ id: 'do', actions: () => null }, 'end'],
 		[{ id: NEW_ROW_ADD_COLUMN_ID, actions: () => null }, 'hidden'],
 	])('puts %o at %s', (column, place) => {
-		expect(phonePlace(column as GridColumn<Row>, ['name', '7'])).toBe(place)
+		expect(
+			phonePlace(column as GridColumn<Row>, { ids: ['name', '7', 'badge'], lastFrom: 2 }),
+		).toBe(place)
 	})
 })
 
-describe('shownPhoneIds', () => {
+describe('shownPhone', () => {
 	it('gives the place of a hidden title to the next column', () => {
-		expect(shownPhoneIds(['name', 7, 'city'], new Set(['name']))).toEqual(['7', 'city'])
+		expect(shownPhone(['name', 7, 'city'], new Set(['name']))).toEqual({
+			ids: ['7', 'city'],
+			lastFrom: 2,
+		})
+	})
+
+	it('starts the last line at the first shown column of the list at the end', () => {
+		expect(shownPhone(['name', 'city', ['count', 7]], new Set(['city', 'count']))).toEqual({
+			ids: ['name', '7'],
+			lastFrom: 1,
+		})
+	})
+
+	it('has no last line while the reader hides each of its columns', () => {
+		expect(shownPhone(['name', 'city', ['count']], new Set(['count']))).toEqual({
+			ids: ['name', 'city'],
+			lastFrom: 2,
+		})
+	})
+
+	it('is null while the reader hides each column', () => {
+		expect(shownPhone(['name', ['count']], new Set(['name', 'count']))).toBeNull()
+	})
+})
+
+describe('samePhone', () => {
+	it('holds for the same columns on the same lines only', () => {
+		const phone = { ids: ['name', 'city'], lastFrom: 1 }
+
+		expect(samePhone(phone, { ids: ['name', 'city'], lastFrom: 1 })).toBe(true)
+
+		expect(samePhone(phone, { ids: ['name', 'city'], lastFrom: 2 })).toBe(false)
+
+		expect(samePhone(phone, { ids: ['name', 'count'], lastFrom: 1 })).toBe(false)
+
+		expect(samePhone(phone, null)).toBe(false)
 	})
 })
 

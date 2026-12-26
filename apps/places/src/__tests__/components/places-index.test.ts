@@ -26,7 +26,7 @@ function renderPlaces(places = [place('a')]) {
 
 describe('PlacesIndex', () => {
 	// A row on a phone shows its values in the order of the columns.
-	it('shows where a place is before its category', () => {
+	it('shows where a place is, then its last visit, before its category', () => {
 		renderPlaces()
 
 		const row = screen.getByRole('row', { name: /Oregon/ })
@@ -35,7 +35,7 @@ describe('PlacesIndex', () => {
 			.getAllByRole('gridcell')
 			.map((cell) => cell.textContent)
 
-		expect(cells.slice(0, 4)).toEqual(['a', 'Oregon', '', 'Food'])
+		expect(cells.slice(0, 5)).toEqual(['a', 'Oregon', '', 'Aug 15, 2026', 'Food'])
 	})
 
 	it('shows the day of the newest visit', () => {
