@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Dialog, DialogPanel } from '../../../components/dialog'
+import { Drawer, DrawerPanel } from '../../../components/drawer'
 import { Input } from '../../../components/input'
 import { act, frames, getSlot, renderUI, screen, waitFor } from '../../helpers'
 import { hasIntermediate, sampleTravel, sampleWindow, settledRect } from '../helpers/sample'
@@ -17,10 +18,8 @@ const KEYBOARD = 300
 /** The room between the panel and each edge of its box. */
 const INSET = 16
 
-/** Sets the height and the pan of the visual viewport, and sends its `resize`. */
-function setViewportHeight(height: number, pan = 0) {
-	vi.spyOn(VisualViewport.prototype, 'offsetTop', 'get').mockReturnValue(pan)
-
+/** Sets the height of the visual viewport, and sends its `resize`. */
+function setViewportHeight(height: number) {
 	vi.spyOn(VisualViewport.prototype, 'height', 'get').mockReturnValue(height)
 
 	act(() => {
@@ -29,12 +28,12 @@ function setViewportHeight(height: number, pan = 0) {
 }
 
 /** The keyboard goes up for the field of the dialog. */
-function keyboardUp(pan?: number) {
+function keyboardUp() {
 	act(() => {
 		screen.getByRole('textbox', { name: 'Name' }).focus()
 	})
 
-	setViewportHeight(window.innerHeight - KEYBOARD, pan)
+	setViewportHeight(window.innerHeight - KEYBOARD)
 }
 
 /** The field loses the focus, and the keyboard goes down. */
@@ -135,32 +134,67 @@ describe('the travel of a dialog as the on-screen keyboard goes down', () => {
 		},
 	)
 
-	// iOS pans the page to the field, and the pan ends with the keyboard. A top
-	// that goes to 0 at once makes the panel jump up the screen.
-	it('moves the top of the box with its height when a pan of the page ends', async ({ signal }) => {
+	// The box of a drawer goes back to the screen edge at once, and it takes the panel
+	// along. A travel of the panel would drop its top edge and raise it again.
+	it('keeps the top edge of a full fit drawer in place as the keyboard goes down', async ({
+		signal,
+	}) => {
+		renderUI(
+			<Drawer open onOpenChange={() => {}}>
+				<DrawerPanel height="fit" footer={false} aria-label="Edit">
+					<Input aria-label="Name" />
+					<div style={{ height: window.innerHeight }} />
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		const panel = getSlot(document.body, 'drawer')
+
+		await settledRect(panel, { frames: 5 })
+
+		signal.throwIfAborted()
+
+		keyboardUp()
+
+		await frames(2)
+
+		signal.throwIfAborted()
+
+		const tops = await sampleWindow(() => panel.getBoundingClientRect().top, keyboardDown, {
+			duration: 600,
+		})
+
+		for (const top of tops) expect(top).toBeCloseTo(0, 0)
+
+		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight, 0)
+	})
+
+	it('travels on to a lower height that comes in the travel', async ({ signal }) => {
 		await renderDialog('fit')
 
 		signal.throwIfAborted()
 
 		const box = getSlot(document.body, 'overlay')
 
-		keyboardUp(40)
+		keyboardUp()
 
-		const fitted = box.getBoundingClientRect()
+		setViewportHeight(window.innerHeight)
 
-		expect(fitted.top).toBeCloseTo(40, 0)
+		await frames(3)
 
-		const boxes = await sampleWindow(() => box.getBoundingClientRect(), keyboardDown, {
-			duration: 1200,
-		})
+		signal.throwIfAborted()
 
-		for (const { top, height } of boxes) {
-			const left = (window.innerHeight - height) / (window.innerHeight - fitted.height)
+		const end = window.innerHeight - 40
 
-			expect(top).toBeCloseTo(40 * left ** 2, 0)
-		}
+		const heights = await sampleWindow(
+			() => box.getBoundingClientRect().height,
+			() => setViewportHeight(end),
+			{ duration: 1000 },
+		)
 
-		expect(boxes.at(-1)?.top).toBeCloseTo(0, 0)
+		expect(hasIntermediate(heights.slice(1), window.innerHeight - KEYBOARD, end)).toBe(true)
+
+		expect(heights.at(-1)).toBeCloseTo(end, 0)
 	})
 
 	// The field keeps the focus, so the box stays fitted to the visual viewport
@@ -292,6 +326,8 @@ describe('the travel of a dialog as the on-screen keyboard goes down', () => {
 			setViewportHeight(window.innerHeight - covered)
 
 			await frames(1)
+
+			signal.throwIfAborted()
 
 			heights.push(box.getBoundingClientRect().height)
 		}

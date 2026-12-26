@@ -201,8 +201,6 @@ export function DialogPanel({
 	// The fit reads the node. A consumer `ref` joins it.
 	const panelRef = useComposedRefs(fit.ref, ref)
 
-	const heightHost = height === 'fit' ? fit.host : null
-
 	const slots = k({ surface, width, align })
 
 	return (
@@ -213,13 +211,12 @@ export function DialogPanel({
 			motion={() => k.motion}
 			// A floating panel goes back in one motion as the on-screen keyboard goes down.
 			keyboard="travel"
-			heightHost={heightHost}
 			ref={panelRef}
 			className={cn(slots.base, className)}
 		>
 			{/* Content that moves its own height tells a `fit` panel, which then follows it. An
 			`auto` panel gives `null`, so its content does not tell a `fit` panel outside it. */}
-			<MotionHeightContext value={heightHost}>
+			<MotionHeightContext value={height === 'fit' ? fit.host : null}>
 				<Density step={size}>
 					{children}
 					{footer === false ? null : (

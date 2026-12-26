@@ -2,9 +2,10 @@ import type { MotionValue } from 'motion'
 import { springValue } from 'motion'
 import type { RefObject } from 'react'
 import { k } from '../../recipes/kata/overlay'
+import { isApplePlatform } from '../../utilities/apple-platform'
 import { closestFloatingPortal, portalReference } from '../../utilities/floating-portal-registry'
-import { opensKeyboard } from '../focus/focus-keyboard'
-import type { MotionHeightHost } from '../motion/context'
+import { focusFromInput } from '../focus/focus-from-input'
+import { opensKeyboard, takesText } from '../focus/focus-keyboard'
 
 /**
  * The overlays fixed to the viewport, and the one rule that sets how each
@@ -17,12 +18,17 @@ import type { MotionHeightHost } from '../motion/context'
  * up the screen with the pan.
  *
  * The rule: the keyboard belongs to the layer of the focused field. That layer
- * alone fits its box to the visual viewport, so it stays above the keyboard.
- * Each other layer keeps its full box and cancels the pan, so it does not move
- * on the screen. A layer is not resized or moved for a keyboard that it does
- * not own. One layer is an exception: the box of a Dialog that goes back from
- * its own fit. It goes only as far as the keyboard on screen lets it, also when
- * that keyboard is for another field, such as the address bar.
+ * alone takes the height of the visual viewport, so it stays above the keyboard.
+ * Each other layer keeps its full height. One layer is an exception: the box of
+ * a Dialog that goes back from its own fit. It goes only as far as the keyboard
+ * on screen lets it, also when that keyboard is for another field, such as the
+ * address bar.
+ *
+ * A tap on a field of a layer does not pan the page ({@link holdPage}), because the
+ * layer itself fits the room over the keyboard. A finger can still pan the page.
+ * Each layer cancels that pan with its top, so no layer moves on the screen with the
+ * page. It does so from the time that a layer owns the keyboard until the page is
+ * back at its place. The pan is one value for the whole stack ({@link followPan}).
  *
  * The layer of a field is the overlay that holds the field. A field in a
  * floating surface, such as a popover, is in the layer that the surface
@@ -36,34 +42,25 @@ import type { MotionHeightHost } from '../motion/context'
 /** The box of a layer, in pixels from the top of the layout viewport. A `null` height keeps the full height. @internal */
 type LayerBox = { top: number; height: number | null }
 
-/** The box of a fit, which always has a height. @internal */
-type FitBox = LayerBox & { height: number }
-
-/** How the box of a layer travels back as the keyboard goes down. @internal */
-export type KeyboardTravel = {
-	/**
-	 * The `fit` panel in the box, or `null`. It follows the travel of the box and
-	 * starts no travel of its own.
-	 */
-	host: MotionHeightHost | null
-	/** Whether the reader asks for reduced motion. The box then does not travel. */
-	readReducedMotion: () => boolean
-}
-
 /** A layer that {@link registerKeyboardLayer} adds. @internal */
 type KeyboardLayer = {
 	/** The root of the overlay, fixed to the viewport. */
 	node: HTMLElement
 	/** The backdrop in the root. It has the height of the largest viewport. */
 	backdrop: RefObject<HTMLElement | null>
-	/** The travel of a floating panel, or `null` for a panel that follows the keyboard down. */
-	travel: KeyboardTravel | null
+	/**
+	 * For a box that travels back as the keyboard goes down: whether the reader asks
+	 * for reduced motion, so it does not travel. `null` for a box that follows the keyboard.
+	 */
+	readReducedMotion: (() => boolean) | null
 	/** The box on the screen, or `null` while the layer has its full box. */
 	box: LayerBox | null
-	/** The fit for the keyboard, and the width of the screen that it fits, or `null` with no such fit. */
-	fit: { box: FitBox; width: number } | null
-	/** The travel in flight: the box that it left, its height now, and the call that ends it. */
-	flight: { from: FitBox; height: MotionValue<number>; end: () => void } | null
+	/** The height that the box goes to, or `null` for the full height. */
+	height: number | null
+	/** Whether the height is a fit for the keyboard, which the layer keeps until the keyboard is gone. */
+	fitted: boolean
+	/** The height of the box now, while it travels to `height`. */
+	flight: MotionValue<number> | null
 }
 
 const layers = new Set<KeyboardLayer>()
@@ -73,6 +70,19 @@ let focused: Element | null = null
 
 /** The layer that owns the keyboard on screen, or `null`. */
 let owner: KeyboardLayer | null = null
+
+/**
+ * Whether the layers cancel the pan of the page. They do from the time that a
+ * layer owns the keyboard until the page is back at its place. The owner can go
+ * first, because the page loses the focus before iOS moves it back.
+ */
+let cancels = false
+
+/** The pan that the layers cancel, in pixels. */
+let pan = 0
+
+/** The size of the visual viewport at the last report, with no pinch zoom. */
+let screen = { width: 0, height: 0 }
 
 /** Removes the listeners. Set while a layer is registered. */
 let stop: (() => void) | undefined
@@ -84,23 +94,24 @@ let stop: (() => void) | undefined
  *
  * @param node - The root of the overlay, fixed to the viewport.
  * @param backdrop - The backdrop in the root.
- * @param travel - The travel of a layer whose box goes back in one motion as the
- * keyboard goes down, or `null`. The box of a floating panel, such as a Dialog,
- * travels. A panel docked to an edge follows the keyboard, so it stays on its
- * edge.
+ * @param readReducedMotion - The motion setting of the reader, for a box that goes
+ * back in one motion as the keyboard goes down, or `null`. The box of a floating
+ * panel, such as a Dialog, travels. A panel docked to an edge follows the keyboard,
+ * so it stays on its edge.
  * @internal
  */
 export function registerKeyboardLayer(
 	node: HTMLElement,
 	backdrop: RefObject<HTMLElement | null>,
-	travel: KeyboardTravel | null,
+	readReducedMotion: (() => boolean) | null,
 ): () => void {
 	const layer: KeyboardLayer = {
 		node,
 		backdrop,
-		travel,
+		readReducedMotion,
 		box: null,
-		fit: null,
+		height: null,
+		fitted: false,
 		flight: null,
 	}
 
@@ -108,6 +119,8 @@ export function registerKeyboardLayer(
 
 	if (!stop) {
 		focused = document.activeElement
+
+		if (window.visualViewport) screen = readScreen(window.visualViewport)
 
 		stop = listen()
 	}
@@ -121,7 +134,7 @@ export function registerKeyboardLayer(
 
 		if (owner === layer) owner = null
 
-		layer.flight?.end()
+		land(layer)
 
 		setBox(node, null)
 
@@ -133,6 +146,8 @@ export function registerKeyboardLayer(
 			stop = undefined
 
 			focused = null
+
+			cancels = false
 		} else {
 			update()
 		}
@@ -192,7 +207,7 @@ function covered(layer: KeyboardLayer, viewport: VisualViewport): boolean {
 }
 
 /**
- * Finds the owner of the keyboard, and writes the box of each layer.
+ * Finds the owner of the keyboard, and sets the box of each layer.
  *
  * A focused field takes the keyboard, so its layer owns it. A field on the
  * page gives the keyboard to no layer. A focus that moves to an element that
@@ -210,31 +225,43 @@ function update() {
 	if (opensKeyboard(focused)) owner = findLayer(focused)
 	else if (fillsWindow(viewport)) owner = null
 
-	for (const layer of layers) fitLayer(layer, viewport)
+	const last = screen
+
+	screen = readScreen(viewport)
+
+	// Less than one pixel is rounding.
+	const turned = Math.abs(screen.width - last.width) >= 1
+
+	followPan(viewport)
+
+	for (const layer of layers) {
+		fitLayer(layer, viewport, turned)
+
+		write(layer)
+	}
 }
 
-/** The box that `layer` takes for the keyboard on screen, or `null` for its full box. */
-function findBox(layer: KeyboardLayer, viewport: VisualViewport): LayerBox | null {
-	const top = pan(viewport)
-
-	// The box reads the visual viewport alone. On iOS, the window and the visual
-	// viewport change at different times for the keyboard, so a box that mixes
-	// the two is wrong between the two changes.
-	if (layer === owner && !zoomed(viewport)) return { top, height: viewport.height }
-
-	return owner !== null && top > 0 ? { top, height: null } : null
+/** The size of `viewport`. A pinch zoom makes the visual viewport smaller, and the scale puts that back. */
+function readScreen({ width, height, scale }: VisualViewport): { width: number; height: number } {
+	return { width: width * scale, height: height * scale }
 }
 
 /**
- * The pan of the visual viewport down the page. iOS Chrome gives a negative
- * offset while it pans the page to the field, and the box then stays at the top.
+ * Sets the pan of the layers to the pan of the visual viewport.
+ *
+ * iOS Chrome gives a negative offset while it pans the page to the field, and
+ * the layers then stay at the top.
  */
-function pan(viewport: VisualViewport): number {
-	return zoomed(viewport) ? 0 : Math.max(0, viewport.offsetTop)
+function followPan(viewport: VisualViewport) {
+	const top = zoomed(viewport) ? 0 : Math.max(0, viewport.offsetTop)
+
+	cancels = owner !== null || (cancels && top > 0)
+
+	pan = cancels ? top : 0
 }
 
 /**
- * Writes the box of `layer` for the visual viewport.
+ * Sets the height of `layer` for the visual viewport.
  *
  * A layer that travels keeps its fit from the time that the keyboard covers a
  * part of the largest viewport. The fit then goes to each height of the visual
@@ -244,119 +271,80 @@ function pan(viewport: VisualViewport): number {
  * desktop browser covers no part of the largest viewport, so there the box
  * follows the window.
  */
-function fitLayer(layer: KeyboardLayer, viewport: VisualViewport) {
-	// A pinch zoom makes the visual viewport smaller, and the scale puts that back.
-	const width = viewport.width * viewport.scale
+function fitLayer(layer: KeyboardLayer, viewport: VisualViewport, turned: boolean) {
+	if (!layer.fitted || layer.height === null || turned) {
+		land(layer)
 
-	const height = viewport.height * viewport.scale
-
-	const last = layer.fit
-
-	// Less than one pixel is rounding.
-	if (last === null || Math.abs(last.width - width) >= 1) {
-		layer.flight?.end()
-
-		startFit(layer, viewport, width)
+		startFit(layer, viewport)
 
 		return
 	}
 
-	const next = {
-		top: pan(viewport),
-		height: layer === owner ? height : Math.max(last.box.height, height),
+	const next = layer === owner ? screen.height : Math.max(layer.height, screen.height)
+
+	if (next === layer.height) return
+
+	const from = layer.flight?.get() ?? layer.height
+
+	layer.height = next
+
+	if (next > from && !layer.readReducedMotion?.()) {
+		startTravel(layer, from, next, viewport)
+	} else {
+		land(layer)
+
+		endFit(layer, viewport)
 	}
-
-	if (sameBox(last.box, next)) return
-
-	layer.fit = { box: next, width }
-
-	const from = layer.box
-
-	if (from && isFit(from) && next.height > from.height && !layer.travel?.readReducedMotion()) {
-		startTravel(layer, from, next.height, viewport)
-
-		return
-	}
-
-	layer.flight?.end()
-
-	write(layer, next)
-
-	if (next.height > last.box.height) endFit(layer, viewport)
-}
-
-/** Writes the box that `layer` takes now, and keeps it as a fit when it is for the keyboard. */
-function startFit(layer: KeyboardLayer, viewport: VisualViewport, width: number) {
-	const next = findBox(layer, viewport)
-
-	layer.fit =
-		layer.travel !== null && next !== null && isFit(next) && covered(layer, viewport)
-			? { box: next, width }
-			: null
-
-	write(layer, next)
 }
 
 /**
- * Takes the box of `layer` from `from` to its fit on one spring. It starts at the
- * first change of the visual viewport, while the keyboard still goes down. The
- * spring starts slower than the keyboard, so the panel stays clear of the band
+ * Gives `layer` the height that it takes now, and keeps it as a fit when it is
+ * for the keyboard. The height comes from the visual viewport alone. On iOS, the
+ * window and the visual viewport change at different times for the keyboard, so
+ * a height that mixes the two is wrong between the two changes.
+ */
+function startFit(layer: KeyboardLayer, viewport: VisualViewport) {
+	layer.height = layer === owner && !zoomed(viewport) ? viewport.height : null
+
+	layer.fitted =
+		layer.readReducedMotion !== null && layer.height !== null && covered(layer, viewport)
+}
+
+/**
+ * Takes the box of `layer` from the height `from` to `to` on one spring. It starts
+ * at the first change of the visual viewport, while the keyboard still goes down.
+ * The spring starts slower than the keyboard, so the panel stays clear of the band
  * that the keyboard uncovers, where iOS Chrome paints no fixed box.
  *
  * iOS can report the visual viewport one time, or on each frame of the
  * keyboard. A report during the travel steers the spring, which keeps its speed.
- * The top goes with the height. The pan of the page ends with the keyboard, and a
- * top that goes back at once makes the panel jump up the screen.
  */
-function startTravel(layer: KeyboardLayer, from: FitBox, to: number, viewport: VisualViewport) {
-	if (layer.flight) {
-		layer.flight.from = from
+function startTravel(layer: KeyboardLayer, from: number, to: number, viewport: VisualViewport) {
+	if (!layer.flight) {
+		// The spring is at rest when no pixel moves.
+		layer.flight = springValue(from, { ...k.fit, restDelta: 0.5, restSpeed: 2 })
 
-		layer.flight.height.set(to)
+		layer.flight.on('change', () => write(layer))
 
-		return
+		layer.flight.on('animationComplete', () => {
+			endFit(layer, viewport)
+
+			land(layer)
+		})
 	}
 
-	// The spring is at rest when no pixel moves, and a panel that follows it is then free.
-	const height = springValue(from.height, { ...k.fit, restDelta: 0.5, restSpeed: 2 })
+	layer.flight.set(to)
+}
 
-	const land = layer.travel?.host?.move()
+/** Ends the travel of `layer` at the height that the box goes to. */
+function land(layer: KeyboardLayer) {
+	if (!layer.flight) return
 
-	layer.flight = {
-		from,
-		height,
-		end: () => {
-			layer.flight = null
+	layer.flight.destroy()
 
-			height.destroy()
+	layer.flight = null
 
-			land?.()
-		},
-	}
-
-	height.on('change', (at) => {
-		if (!layer.flight || !layer.fit) return
-
-		const { from: start } = layer.flight
-
-		const { box: end } = layer.fit
-
-		const left = (end.height - at) / (end.height - start.height)
-
-		// iOS moves the pan back with the keyboard, about two times as fast as the
-		// spring. The square of the way that is left has that tempo.
-		write(layer, { top: end.top + (start.top - end.top) * left ** 2, height: at })
-	})
-
-	height.on('animationComplete', () => {
-		if (layer.fit) write(layer, layer.fit.box)
-
-		endFit(layer, viewport)
-
-		layer.flight?.end()
-	})
-
-	height.set(to)
+	write(layer)
 }
 
 /**
@@ -366,12 +354,7 @@ function startTravel(layer: KeyboardLayer, from: FitBox, to: number, viewport: V
  * A shorter keyboard, such as the keyboard of the address bar, keeps the fit too.
  */
 function endFit(layer: KeyboardLayer, viewport: VisualViewport) {
-	if (layer.fit && fillsWindow(viewport)) startFit(layer, viewport, layer.fit.width)
-}
-
-/** Whether `box` is a fit, and not the full height. */
-function isFit(box: LayerBox): box is FitBox {
-	return box.height !== null
+	if (fillsWindow(viewport)) startFit(layer, viewport)
 }
 
 /** Whether `a` and `b` are the same box. */
@@ -379,15 +362,47 @@ function sameBox(a: LayerBox | null, b: LayerBox | null): boolean {
 	return a?.top === b?.top && a?.height === b?.height
 }
 
-/** Writes `box` to `layer`, and moves its backdrop with it. A write that changes nothing is skipped. */
-function write(layer: KeyboardLayer, box: LayerBox | null) {
+/** Writes the box of `layer` now, and moves its backdrop with it. A write that changes nothing is skipped. */
+function write(layer: KeyboardLayer) {
+	const height = layer.flight?.get() ?? layer.height
+
+	const box = height === null && pan === 0 ? null : { top: pan, height }
+
 	if (sameBox(layer.box, box)) return
 
 	layer.box = box
 
 	setBox(layer.node, box)
 
-	if (layer.backdrop.current) setBackdrop(layer.backdrop.current, box?.top ?? 0)
+	if (layer.backdrop.current) setBackdrop(layer.backdrop.current, pan)
+}
+
+/**
+ * Focuses the field of a layer that a tap presses, with no pan of the page.
+ *
+ * On iOS, the focus of a tap pans the page. The field goes to the center of the room
+ * over the keyboard, also when it is in view. iOS reports only the end
+ * of the pan, so no box can follow it, and the panel moves on the screen. A focus
+ * with `preventScroll` pans nothing.
+ *
+ * The browser focuses the field as the default action of `mousedown`, with no
+ * `preventScroll`. When two focuses follow each other, iOS takes the options of one.
+ * With the keyboard down, iOS 27 takes the last one. In each other case, iOS takes the
+ * first one. So the field gets this focus before the default action, and again at the
+ * click, which is in the same task. The default action still puts the caret at the
+ * finger. A tap on editable content is on an element in the field, so it keeps the
+ * pan.
+ */
+function holdPage(event: MouseEvent) {
+	const field = event.target instanceof Element ? event.target : null
+
+	if (!takesText(field) || !findLayer(field)) return
+
+	// A handler that stops the default action keeps the focus where it is.
+	const focuses =
+		event.type === 'click' ? field === document.activeElement : !event.defaultPrevented
+
+	if (focuses) focusFromInput(field, { preventScroll: true })
 }
 
 /** Adds the listeners of the visual viewport and of the focus. Returns the call that removes them. */
@@ -399,6 +414,13 @@ function listen(): () => void {
 	window.visualViewport?.addEventListener('resize', update, { signal })
 
 	window.visualViewport?.addEventListener('scroll', update, { signal })
+
+	// Of the platforms of Apple, only iOS has an on-screen keyboard.
+	if (isApplePlatform()) {
+		document.addEventListener('mousedown', holdPage, { signal })
+
+		document.addEventListener('click', holdPage, { signal, capture: true })
+	}
 
 	// The listeners are on the document, because a floating surface that opens
 	// from a layer is not in the layer. The target of `focusin` has the focus.

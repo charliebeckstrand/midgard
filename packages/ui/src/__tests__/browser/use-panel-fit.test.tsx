@@ -21,6 +21,9 @@ import { hasIntermediate, sampleTravel, sampleUntil } from './helpers/sample'
 
 const CEILING: PanelCeiling = () => 10_000
 
+/** The `max-height` of the panel. */
+const readCap: PanelCeiling = (node) => Number.parseFloat(getComputedStyle(node).maxHeight)
+
 /** A linear travel that is long enough for a case to act during it. */
 const TRAVEL = { duration: 0.4, ease: 'linear' } as const
 
@@ -45,8 +48,12 @@ function Probe({
 	useImperativeHandle(ref, () => fit.host, [fit.host])
 
 	return (
-		<div ref={fit.ref} data-testid="panel" style={{ width: 400 }}>
-			{children ?? <div data-testid="content" style={{ height: 100 }} />}
+		// The box that the panel docks in. As the root of an overlay, it does not take
+		// its height from the panel.
+		<div data-testid="box" style={{ position: 'relative', height: 1000 }}>
+			<div ref={fit.ref} data-testid="panel" style={{ width: 400 }}>
+				{children ?? <div data-testid="content" style={{ height: 100 }} />}
+			</div>
 		</div>
 	)
 }
@@ -93,13 +100,87 @@ describe('usePanelFit (real browser)', () => {
 	// The cap already took the panel down. A travel would show nothing, and its pin
 	// would hold the panel when the cap goes back up.
 	it('writes no height when the ceiling of the panel comes down', async () => {
-		await renderRested({
-			getCeiling: (node) => Number.parseFloat(getComputedStyle(node).maxHeight),
-		})
+		await renderRested({ getCeiling: readCap })
 
 		panel().style.maxHeight = '60px'
 
 		expect(await readPins()).toEqual(NO_PIN)
+	})
+
+	// The box around the panel takes the panel along, as when the keyboard goes
+	// down. A travel would hold the panel and let go of it late.
+	it('follows a ceiling that goes up, and then travels with its content', async () => {
+		await renderRested({ getCeiling: readCap })
+
+		for (const cap of ['60px', '80px', '200px']) {
+			panel().style.maxHeight = cap
+
+			expect(await readPins(2)).toEqual(['', ''])
+		}
+
+		expect(panel().getBoundingClientRect().height).toBe(100)
+
+		content().style.height = '50px'
+
+		expect((await readPins()).at(-1)).not.toBe('')
+	})
+
+	// The box grows away from the panel, and the panel keeps its height. The panel
+	// is then below its ceiling, and the content moves it from there.
+	it('reads the ceiling again when only the box around the panel grows', async () => {
+		await renderRested({ getCeiling: (_, extent) => extent })
+
+		screen.getByTestId('box').style.height = '100px'
+
+		await waitFor(() => expect(panel()).toHaveAttribute('data-full'))
+
+		screen.getByTestId('box').style.height = '300px'
+
+		await waitFor(() => expect(panel()).not.toHaveAttribute('data-full'))
+
+		content().style.height = '50px'
+
+		expect((await readPins()).at(-1)).not.toBe('')
+	})
+
+	it('reads a ceiling that goes up by a part of a pixel as the same ceiling', async () => {
+		await renderRested({ getCeiling: readCap })
+
+		panel().style.maxHeight = '60px'
+
+		await frames()
+
+		panel().style.maxHeight = '60.4px'
+
+		content().style.height = '20px'
+
+		expect((await readPins()).at(-1)).not.toBe('')
+	})
+
+	// The pin holds the panel during its travel, so a ceiling that goes up then
+	// does not take the panel along.
+	it('travels to a ceiling that went up during a travel', async () => {
+		await renderRested({ getCeiling: readCap })
+
+		panel().style.maxHeight = '60px'
+
+		content().style.height = '20px'
+
+		await waitFor(() => expect(panel().getBoundingClientRect().height).toBe(20))
+
+		await waitFor(() => expect(panel().style.height).toBe(''))
+
+		content().style.height = '100px'
+
+		await frames()
+
+		expect(panel().style.height).not.toBe('')
+
+		panel().style.maxHeight = '200px'
+
+		const heights = await sampleTravel(panel(), 60, 100)
+
+		expect(hasIntermediate(heights, 60, 100)).toBe(true)
 	})
 
 	it('writes no height while a drag holds the panel', async () => {

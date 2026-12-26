@@ -633,18 +633,170 @@ describe('overlay with the on-screen keyboard', () => {
 
 		expect(box.height).toBeCloseTo(height, 0)
 
-		// The keyboard goes down, and the pan with it. The drawer gets its box back.
-		vi.spyOn(VisualViewport.prototype, 'offsetTop', 'get').mockReturnValue(0)
+		// On iOS Chrome, the window gets as short as the visual viewport.
+		const { innerHeight } = window
+
+		const windowHeight = vi
+			.spyOn(window, 'innerHeight', 'get')
+			.mockReturnValue(innerHeight - KEYBOARD)
 
 		act(() => {
-			screen.getByRole('textbox', { name: 'Name' }).blur()
+			window.visualViewport?.dispatchEvent(new Event('resize'))
 		})
+
+		expect(drawer.getBoundingClientRect().top).toBeCloseTo(40, 0)
+
+		// The browser takes the focus first, and the page is still panned then.
+		act(() => {
+			window.dispatchEvent(new FocusEvent('blur'))
+		})
+
+		expect(drawer.getBoundingClientRect().top).toBeCloseTo(40, 0)
+
+		windowHeight.mockRestore()
+
+		// The keyboard goes down, and the pan with it. The drawer gets its box back.
+		vi.spyOn(VisualViewport.prototype, 'offsetTop', 'get').mockReturnValue(0)
 
 		setViewportHeight(window.innerHeight)
 
 		expect(drawer.getBoundingClientRect().top).toBeCloseTo(0, 0)
 
 		expect((drawer as HTMLElement).style.top).toBe('')
+	})
+
+	it('gives a new drawer its full box while the page of a closed dialog is still panned', () => {
+		const { unmount } = renderUI(
+			<Dialog open onOpenChange={() => {}}>
+				<DialogPanel aria-label="Search">
+					<Input aria-label="Name" />
+				</DialogPanel>
+			</Dialog>,
+		)
+
+		focusField()
+
+		vi.spyOn(VisualViewport.prototype, 'offsetTop', 'get').mockReturnValue(40)
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		expect(getSlot(document.body, 'overlay').style.top).toBe('40px')
+
+		unmount()
+
+		renderUI(
+			<Drawer open onOpenChange={() => {}}>
+				<DrawerPanel aria-label="Edit">Body</DrawerPanel>
+			</Drawer>,
+		)
+
+		expect(getSlot(document.body, 'overlay').style.top).toBe('')
+	})
+
+	// iOS pans the page to the center of a field that a tap focuses, unless the focus
+	// has `preventScroll`. Chromium has no such pan, so the cases read the focus calls.
+	describe('a tap on a field on iOS', () => {
+		/** Presses the field `Name`, and gives the options of each focus call on it. */
+		async function pressField(): Promise<(FocusOptions | undefined)[]> {
+			const field = screen.getByRole('textbox', { name: 'Name' })
+
+			const focus = vi.spyOn(field, 'focus')
+
+			await userEvent.click(field, { position: { x: 40, y: 10 } })
+
+			return focus.mock.calls.map(([options]) => options)
+		}
+
+		it('focuses a field of a dialog with no pan, before and after the browser does', async ({
+			signal,
+		}) => {
+			vi.spyOn(navigator, 'platform', 'get').mockReturnValue('iPhone')
+
+			renderUI(
+				<Dialog open onOpenChange={() => {}}>
+					<DialogPanel aria-label="Search">
+						<Input aria-label="Name" defaultValue="A county with a long name" />
+					</DialogPanel>
+				</Dialog>,
+			)
+
+			const calls = await pressField()
+
+			signal.throwIfAborted()
+
+			expect(calls).toEqual([
+				expect.objectContaining({ preventScroll: true }),
+				expect.objectContaining({ preventScroll: true }),
+			])
+
+			const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Name' })
+
+			expect(field).toHaveFocus()
+
+			// The press still puts the caret in the text.
+			expect(field.selectionStart).toBeGreaterThan(0)
+
+			expect(field.selectionStart).toBeLessThan(field.value.length)
+		})
+
+		it('leaves the focus to the browser on a platform other than iOS', async ({ signal }) => {
+			vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Linux armv81')
+
+			renderUI(
+				<Dialog open onOpenChange={() => {}}>
+					<DialogPanel aria-label="Search">
+						<Input aria-label="Name" />
+					</DialogPanel>
+				</Dialog>,
+			)
+
+			const calls = await pressField()
+
+			signal.throwIfAborted()
+
+			expect(calls).toEqual([])
+		})
+
+		it('leaves a field on the page to the browser', async ({ signal }) => {
+			vi.spyOn(navigator, 'platform', 'get').mockReturnValue('iPhone')
+
+			renderUI(
+				<>
+					<div style={{ position: 'relative', zIndex: 1000 }}>
+						<Input aria-label="Name" />
+					</div>
+					<Drawer open onOpenChange={() => {}}>
+						<DrawerPanel modal={false} aria-label="Edit">
+							Body
+						</DrawerPanel>
+					</Drawer>
+				</>,
+			)
+
+			const calls = await pressField()
+
+			signal.throwIfAborted()
+
+			expect(calls).toEqual([])
+		})
+
+		it('does not focus a field whose press the app stops', async ({ signal }) => {
+			vi.spyOn(navigator, 'platform', 'get').mockReturnValue('iPhone')
+
+			renderUI(
+				<Dialog open onOpenChange={() => {}}>
+					<DialogPanel aria-label="Search">
+						<Input aria-label="Name" onMouseDown={(event) => event.preventDefault()} />
+					</DialogPanel>
+				</Dialog>,
+			)
+
+			const calls = await pressField()
+
+			signal.throwIfAborted()
+
+			expect(calls).toEqual([])
+		})
 	})
 
 	// A modal overlay stops a touch pan of the page under it. A non-modal one

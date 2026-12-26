@@ -15,9 +15,9 @@ import { usePrefersReducedMotionReader } from './use-prefers-reduced-motion'
  * One rule, for every comparison below: two readings within a pixel of each
  * other are the same reading.
  *
- * Layout answers in fractions, and each of the three asks whether something is
- * so: the window resized, the content changed, the panel reached its ceiling.
- * Read exactly, a fraction of a pixel answers yes to all three.
+ * Layout answers in fractions, and each comparison asks whether something is
+ * so: the window resized, the content changed, the panel reached its ceiling, the
+ * ceiling went up. Read exactly, a fraction of a pixel answers yes to each.
  */
 const SUBPIXEL = 1
 
@@ -39,6 +39,44 @@ function markFull(panel: HTMLElement, full: boolean) {
 	} else if (panel.getAttribute('data-full') === FIT_FULL) {
 		panel.removeAttribute('data-full')
 	}
+}
+
+/**
+ * The height that the travel of a panel to `next` starts from. The panel takes
+ * `next` in one step when that is its height now.
+ *
+ * A width change is the window being resized, and the height that comes with it
+ * is layout reflowing rather than content changing. Starting from the arrived
+ * height leaves nowhere to travel: a panel that eased after a window edge would
+ * trail the one the reader is holding.
+ *
+ * Measured against {@link SUBPIXEL} rather than exactly, because an exact
+ * comparison reads layout's own fractions as a resize, and the panel then arrives
+ * at its new height with no travel at all, for no reason a reader could see.
+ *
+ * A ceiling that goes up takes along the panel that stood at it, as when the box
+ * of a Dialog travels back from the keyboard. The box moves the panel then, and
+ * not the content, so the panel follows the box.
+ *
+ * A panel is never drawn above its ceiling, so the travel starts there at the
+ * highest. A ceiling that comes down, as when the keyboard covers the box of a
+ * Dialog, already took the panel with it. A travel from the old height would show
+ * nothing, and its pin would hold the panel when the ceiling goes back up.
+ *
+ * @param rested - The box that the panel last rested at, or `null` before the first one.
+ * @param stood - The ceiling that the panel stood at then, or `null` for a panel below it.
+ */
+function findOrigin(
+	rested: BorderBox | null,
+	stood: number | null,
+	next: BorderBox,
+	ceiling: number,
+): number {
+	if (rested === null || Math.abs(rested.inline - next.inline) >= SUBPIXEL) return next.block
+
+	if (stood !== null && ceiling - stood >= SUBPIXEL) return next.block
+
+	return Math.min(rested.block, ceiling)
 }
 
 /** What {@link usePanelFit} needs. @internal */
@@ -101,7 +139,7 @@ export type PanelFitOptions = {
  * any other.
  *
  * @returns A callback ref to attach to the panel, beside the gesture's own, and
- * the host to provide to the content of the panel and to its overlay.
+ * the host to provide to the content of the panel.
  * @internal
  */
 export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelFitOptions): {
@@ -122,8 +160,8 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 	// Whether the last run on this panel found a drag that held the height.
 	const held = useRef(false)
 
-	// The number of motions of the content or the overlay that run now, and what
-	// the panel does when the last one lands.
+	// The number of motions of the content that run now, and what the panel does
+	// when the last one lands.
 	const moves = useRef(0)
 
 	const onRest = useRef<(() => void) | null>(null)
@@ -182,6 +220,10 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 		// rather than traveling to it, and so is also how the baseline is taken.
 		let rested: BorderBox | null = null
 
+		// The ceiling that the panel stood at on the last reading, or `null` for a
+		// panel below its ceiling.
+		let stood: number | null = null
+
 		let travel: AnimationPlaybackControls | null = null
 
 		// Whether the next delivery is the re-read on the arrival of a travel.
@@ -195,38 +237,29 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 			if (travel === null) rested = measureBox(panel)
 		}
 
+		const readCeiling = () => getCeiling(panel, dockExtent(panel, 'height'))
+
+		/** Rests the panel at `next` under `ceiling`. */
+		const rest = (next: BorderBox, ceiling: number) => {
+			rested = next
+
+			stood = next.block >= ceiling - SUBPIXEL ? ceiling : null
+
+			markFull(panel, stood !== null)
+		}
+
 		const observer = new ResizeObserver(([entry]) => {
 			const next = measureBox(panel, entry?.borderBoxSize?.[0])
 
-			const ceiling = getCeiling(panel, dockExtent(panel, 'height'))
+			const ceiling = readCeiling()
 
 			const settling = arriving
 
 			arriving = false
 
-			// A width change is the window being resized, and the height that comes
-			// with it is layout reflowing rather than content changing. Starting from
-			// the arrived height leaves nowhere to travel: a panel that eased after a
-			// window edge would trail the one the reader is holding.
-			//
-			// Measured against `SUBPIXEL` rather than exactly, because an exact
-			// comparison reads layout's own fractions as a resize, and the panel then
-			// arrives at its new height with no travel at all, for no reason a reader
-			// could see.
-			//
-			// A panel is never drawn above its ceiling, so the travel starts there at
-			// the highest. A ceiling that comes down, as when the keyboard covers the
-			// box of a Dialog, already took the panel with it. A travel from the old
-			// height would show nothing, and its pin would hold the panel when the
-			// ceiling goes back up.
-			const from =
-				rested !== null && Math.abs(rested.inline - next.inline) < SUBPIXEL
-					? Math.min(rested.block, ceiling)
-					: next.block
+			const from = findOrigin(rested, stood, next, ceiling)
 
-			rested = next
-
-			markFull(panel, next.block >= ceiling - SUBPIXEL)
+			rest(next, ceiling)
 
 			if (Math.abs(from - next.block) < SUBPIXEL || readReducedMotion()) return
 
@@ -244,6 +277,10 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 				// nor the closures that captured this panel and observer.
 				travel = null
 
+				// The ceiling can go up under the pin, which held the panel, so the panel
+				// travels to it from here.
+				stood = null
+
 				// Delivers the box once by itself, which is the re-read a travel needs:
 				// content swapped while the panel was pinned moved nothing observable,
 				// so the height it now asks for is only knowable from here.
@@ -255,6 +292,14 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 
 		observer.observe(panel)
 
+		// The box that the panel docks in can grow away from a panel that keeps its
+		// height, so the ceiling is read again then too. A travel reads it on arrival.
+		const dock = new ResizeObserver(() => {
+			if (rested !== null && travel === null) rest(rested, readCeiling())
+		})
+
+		if (panel.offsetParent) dock.observe(panel.offsetParent)
+
 		return () => {
 			// Stopping leaves the pin where the last frame put it, which is what a
 			// panel handing its height to a drag needs: the render that starts the
@@ -263,6 +308,8 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 			travel?.stop()
 
 			observer.disconnect()
+
+			dock.disconnect()
 
 			onRest.current = null
 
