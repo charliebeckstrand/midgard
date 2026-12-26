@@ -43,9 +43,7 @@ export async function LevelPage({ crumbs, heading, elections }: LevelPageProps) 
 			<h1 className="sr-only">{heading}</h1>
 
 			<LevelView
-				elections={listed
-					.map(({ election }) => election)
-					.filter((election) => paths.has(electionPath(election)))}
+				elections={listed.filter((election) => paths.has(electionPath(election)))}
 				flags={Object.fromEntries(
 					elections.map((election) => [
 						election.country,

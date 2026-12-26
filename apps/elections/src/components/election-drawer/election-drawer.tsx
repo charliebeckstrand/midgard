@@ -559,7 +559,11 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 
 	const entry = step === null ? undefined : stepEntry(results, step)
 
-	const read = useRace(entry?.raceId ?? null, seed?.kind === 'race' ? unpackSeed(seed.race) : null)
+	const read = useRace(
+		election,
+		entry?.raceId ?? null,
+		seed?.kind === 'race' ? unpackSeed(seed.race) : null,
+	)
 
 	// The shapes belong to the region of the seeded race, so only that race takes
 	// them.

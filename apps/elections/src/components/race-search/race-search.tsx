@@ -6,7 +6,7 @@ import { Button } from 'ui/button'
 import { useIntentLoad, useKeybindings } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import type { Election } from '../../elections/registry'
-import type { ElectionRaces } from '../../utilities/race-search'
+import type { ListedElection } from '../../utilities/levels'
 import { useRaceSearch } from './context'
 
 /**
@@ -22,7 +22,7 @@ const loadPanel = () => import('./race-search-panel')
  */
 export type RaceSearchProps =
 	| { election: Election; elections?: never }
-	| { elections: readonly ElectionRaces[]; election?: never }
+	| { elections: readonly ListedElection[]; election?: never }
 
 /**
  * The search of an election, in the header of each of its pages: an icon
@@ -30,9 +30,10 @@ export type RaceSearchProps =
  * the races of the election. A pick opens the Drawer of the page on the place
  * or the race, as a press on the map does. The races come from `ElectionRacesProvider`.
  *
- * On a level page, the search holds each election, and the places and the races of
- * each (`elections`). A pick goes to the page of the election, with the Drawer
- * on the place or the race.
+ * On a level page, the search holds each election, and the places and the races
+ * of each (`elections`). The browser reads the races when the search opens,
+ * because the races of every election are too large for a page. A pick goes to
+ * the page of the election, with the Drawer on the place or the race.
  *
  * ⌘K or Ctrl+K also opens the search. The page does not show the shortcut.
  *

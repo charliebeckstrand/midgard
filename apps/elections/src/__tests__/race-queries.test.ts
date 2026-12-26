@@ -5,14 +5,22 @@ import type { ReactNode } from 'react'
 import { createElement as h } from 'react'
 import type { Seed } from 'shared/queries'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchRace } from '../api/race-api'
-import { useRace } from '../queries/race-queries'
+import { fetchElectionRaces, fetchRace } from '../api/race-api'
+import { findElection } from '../elections/registry'
+import { useElectionsRaces, useRace } from '../queries/race-queries'
 import { US_READER } from '../server/readers/us'
 import { subregionNames } from '../server/subregion-names'
 import type { Race } from '../types'
 import gaSenate from './fixtures/ga-senate.json'
 
-vi.mock('../api/race-api', () => ({ fetchRace: vi.fn() }))
+vi.mock('../api/race-api', () => ({ fetchElectionRaces: vi.fn(), fetchRace: vi.fn() }))
+
+const midterms = findElection('2026', 'us', 'midterms')
+
+const brazil = findElection('2026', 'br', 'general')
+
+if (midterms === undefined || brazil === undefined)
+	throw new Error('The registry has no 2026 elections.')
 
 const georgia = US_READER.readRace(87087, gaSenate, '13', subregionNames('us'))
 
@@ -38,9 +46,12 @@ beforeEach(() => {
 
 describe('useRace', () => {
 	it('shows the seed of the page with no read', () => {
-		const { result } = renderHook(() => useRace(87087, { data: georgia, readAt: Date.now() }), {
-			wrapper,
-		})
+		const { result } = renderHook(
+			() => useRace(midterms, 87087, { data: georgia, readAt: Date.now() }),
+			{
+				wrapper,
+			},
+		)
 
 		expect(result.current.data).toBe(georgia)
 
@@ -51,7 +62,7 @@ describe('useRace', () => {
 		const readAt = Date.now()
 
 		const { result, rerender } = renderHook(
-			({ seed }: { seed: Seed<Race> }) => useRace(87087, seed),
+			({ seed }: { seed: Seed<Race> }) => useRace(midterms, 87087, seed),
 			{
 				wrapper,
 				initialProps: { seed: { data: georgia, readAt } },
@@ -72,7 +83,7 @@ describe('useRace', () => {
 		client.setQueryData(['race', 87087], later, { updatedAt: readAt })
 
 		const { result } = renderHook(
-			() => useRace(87087, { data: georgia, readAt: readAt - 60_000 }),
+			() => useRace(midterms, 87087, { data: georgia, readAt: readAt - 60_000 }),
 			{
 				wrapper,
 			},
@@ -84,10 +95,37 @@ describe('useRace', () => {
 	it('reads a race that the page did not seed', async () => {
 		vi.mocked(fetchRace).mockResolvedValue(georgia)
 
-		const { result } = renderHook(() => useRace(87087, null), { wrapper })
+		const { result } = renderHook(() => useRace(midterms, 87087, null), { wrapper })
 
 		await waitFor(() => expect(result.current.data).toBe(georgia))
 
 		expect(fetchRace).toHaveBeenCalledTimes(1)
+	})
+})
+
+describe('useElectionsRaces', () => {
+	it('gives the races of each election that reads, and tells of a read that failed', async () => {
+		const listed = [midterms, brazil].map((election) => ({ ...election, status: 'past' as const }))
+
+		const races = midterms.contests.map((contest) => ({ contest, entries: [] }))
+
+		vi.mocked(fetchElectionRaces).mockImplementation(async (election) => {
+			if (election.country === 'br') throw new Error('The races did not load. Try again.')
+
+			return races
+		})
+
+		const { result } = renderHook(() => useElectionsRaces(listed), { wrapper })
+
+		expect(result.current).toMatchObject({ loading: true, failed: false })
+
+		await waitFor(() => expect(result.current.loading).toBe(false))
+
+		expect(result.current.failed).toBe(true)
+
+		expect(result.current.elections).toEqual([
+			{ election: listed[0], races },
+			{ election: listed[1], races: [] },
+		])
 	})
 })
