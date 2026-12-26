@@ -69,8 +69,9 @@ let focused: Element | null = null
 let owner: KeyboardLayer | null = null
 
 /**
- * Whether the layers cancel the pan of the page. The pan is for the field of a
- * layer from the time that a layer owns the keyboard until the keyboard is gone.
+ * Whether the layers cancel the pan of the page. They do from the time that a
+ * layer owns the keyboard until the page is back at its place. The owner can go
+ * first, because the page loses the focus before iOS moves it back.
  */
 let cancels = false
 
@@ -220,15 +221,8 @@ function update() {
 
 	if (!viewport) return
 
-	if (opensKeyboard(focused)) {
-		owner = findLayer(focused)
-
-		cancels ||= owner !== null
-	} else if (fillsWindow(viewport)) {
-		owner = null
-	}
-
-	if (fillsWindow(viewport)) cancels = false
+	if (opensKeyboard(focused)) owner = findLayer(focused)
+	else if (fillsWindow(viewport)) owner = null
 
 	const last = screen
 
@@ -268,7 +262,11 @@ function readScreen({ width, height, scale }: VisualViewport): { width: number; 
  * the layers then stay at the top.
  */
 function followPan(viewport: VisualViewport, keyboard: boolean) {
-	const end = cancels && !zoomed(viewport) ? Math.max(0, viewport.offsetTop) : 0
+	const top = zoomed(viewport) ? 0 : Math.max(0, viewport.offsetTop)
+
+	cancels = owner !== null || (cancels && top > 0)
+
+	const end = cancels ? top : 0
 
 	// Of the platforms of Apple, only iOS has an on-screen keyboard.
 	if (end !== pan.end) setPan(end, keyboard && isApplePlatform())

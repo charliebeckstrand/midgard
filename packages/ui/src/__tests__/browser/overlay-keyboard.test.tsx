@@ -633,12 +633,27 @@ describe('overlay with the on-screen keyboard', () => {
 
 		expect(box.height).toBeCloseTo(height, 0)
 
+		// On iOS Chrome, the window gets as short as the visual viewport.
+		const { innerHeight } = window
+
+		const windowHeight = vi
+			.spyOn(window, 'innerHeight', 'get')
+			.mockReturnValue(innerHeight - KEYBOARD)
+
+		act(() => {
+			window.visualViewport?.dispatchEvent(new Event('resize'))
+		})
+
+		expect(drawer.getBoundingClientRect().top).toBeCloseTo(40, 0)
+
 		// The browser takes the focus first, and the page is still panned then.
 		act(() => {
 			window.dispatchEvent(new FocusEvent('blur'))
 		})
 
 		expect(drawer.getBoundingClientRect().top).toBeCloseTo(40, 0)
+
+		windowHeight.mockRestore()
 
 		// The keyboard goes down, and the pan with it. The drawer gets its box back.
 		vi.spyOn(VisualViewport.prototype, 'offsetTop', 'get').mockReturnValue(0)
