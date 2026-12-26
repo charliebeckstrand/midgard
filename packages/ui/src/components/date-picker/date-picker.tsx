@@ -104,8 +104,10 @@ export type DatePickerRangeProps = {
 	onValueChange?: (value: [Date, Date] | null) => void
 	/**
 	 * Renders a typed start field and a typed end field in place of the popover
-	 * trigger. The button in the end field opens the calendar, and so do ArrowDown
-	 * and ArrowUp in a field. The open moves the focus to the calendar.
+	 * trigger. The button in each field opens the calendar to change the day of
+	 * that field, and so do ArrowDown and ArrowUp in it. The open moves the focus
+	 * to that day, and one press changes it. While the other field is empty, the
+	 * calendar takes a start and an end.
 	 *
 	 * The value changes when the two fields hold a date. Dates in the wrong order
 	 * make the same range, and the fields show them in order when the focus leaves

@@ -12,7 +12,7 @@ import { resolveDateInputFormat } from '../date-input/date-input-utilities'
 import type { DatePickerRangeProps } from './date-picker'
 
 /** An end of a range, by the name of its field. @internal */
-type RangeEnd = 'start' | 'end'
+export type RangeEnd = 'start' | 'end'
 
 /** The dates of the two fields, each in the field where the reader typed it. @internal */
 type RangeDraft = Record<RangeEnd, Date | null>

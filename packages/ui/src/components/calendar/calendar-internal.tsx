@@ -139,6 +139,12 @@ export type CalendarInternalProps = Omit<CalendarProps, 'ref'> & {
 	/** How many months show, side by side. @defaultValue 1 */
 	months?: 1 | 2
 	/**
+	 * The day that `getEntryDate` gives while a shown month holds it and it is
+	 * between `min` and `max`. Without it, the entry day is the day that holds
+	 * the Tab stop of the grid.
+	 */
+	entryDate?: Date | null
+	/**
 	 * Marks the day listbox `aria-multiselectable`. Set it when `getDayProps`
 	 * selects more than one day, as {@link CalendarRange} does for its two
 	 * endpoints.
@@ -180,6 +186,7 @@ export function CalendarInternal({
 	footerRef,
 	listboxId,
 	months = 1,
+	entryDate,
 	multiselectable,
 	animate = true,
 	ref,
@@ -309,7 +316,15 @@ export function CalendarInternal({
 			openPicker,
 			footerKeyDown: handleFooterKeyDown,
 			// A month that waits for hydration draws no day, so it holds no entry.
-			getEntryDate: () => (shown ? dayTabStop(days, today, isDisabled, isSelected) : null),
+			getEntryDate: () => {
+				if (!shown) return null
+
+				const entry = entryDate && days.find((date) => sameDay(date, entryDate))
+
+				if (entry && !isDisabled(entry)) return entry
+
+				return dayTabStop(days, today, isDisabled, isSelected)
+			},
 		}),
 		[
 			prevMonth,
@@ -317,6 +332,7 @@ export function CalendarInternal({
 			openPicker,
 			handleFooterKeyDown,
 			shown,
+			entryDate,
 			days,
 			today,
 			isDisabled,

@@ -10,6 +10,8 @@ import { datePickerMessages } from './date-picker-messages'
 type DatePickerCalendarButtonProps = {
 	open: boolean
 	disabled?: boolean
+	/** The id of the text that tells which field the button is in, for a picker of two fields. */
+	'aria-describedby'?: string
 	/** Toggles the popover open/closed. */
 	onActivate: () => void
 }
@@ -23,6 +25,7 @@ type DatePickerCalendarButtonProps = {
 export function DatePickerCalendarButton({
 	open,
 	disabled,
+	'aria-describedby': ariaDescribedBy,
 	onActivate,
 }: DatePickerCalendarButtonProps) {
 	const intl = useIntl()
@@ -34,6 +37,7 @@ export function DatePickerCalendarButton({
 	return (
 		<IconButton
 			aria-label={label}
+			aria-describedby={ariaDescribedBy}
 			aria-haspopup="dialog"
 			aria-expanded={open}
 			icon={CalendarIcon}

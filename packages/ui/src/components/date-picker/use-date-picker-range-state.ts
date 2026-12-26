@@ -1,10 +1,12 @@
 'use client'
 
 import type { KeyboardEvent } from 'react'
-import { useCallback, useId, useMemo, useRef } from 'react'
+import { useCallback, useId, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 import { useHydrated } from '../../hooks/use-hydrated'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { useIntl } from '../../primitives/intl/context'
 import { useLocale } from '../../providers/locale/context'
 import { resolveLocale } from '../../utilities/resolve-locale'
@@ -20,6 +22,7 @@ import { formatRange, resolveFooter, serverLabel } from './date-picker-utilities
 import { useDatePickerGridEntryFocus } from './use-date-picker-grid-entry'
 import type { FooterButton } from './use-date-picker-keyboard'
 import { handleClosedKey } from './use-date-picker-keyboard'
+import type { RangeEnd } from './use-date-picker-range-draft'
 import { useDatePickerRangeDraft } from './use-date-picker-range-draft'
 
 /**
@@ -43,7 +46,8 @@ function rangeLabel(
  * rules of `useCalendarRangeSelection`, committed as `[Date, Date]` through
  * the Form/Control binding. It also holds popover wiring, the key handler of
  * the closed trigger, and the clear footer. With `input`, `draft` holds the
- * typed ends ({@link useDatePickerRangeDraft}). In the open dialog, DOM focus moves through the days, and the
+ * typed ends ({@link useDatePickerRangeDraft}), and `openEnd` opens the
+ * calendar to move one of the two. In the open dialog, DOM focus moves through the days, and the
  * calendar owns the keys. The focus of a day previews the end of the range, as
  * a hover does. The first press announces the start and asks for the end.
  *
@@ -56,6 +60,8 @@ function rangeLabel(
  * committed value mid-fade.
  *
  * @returns Trigger props, popover plumbing, `onTriggerKeyDown`,
+ * `onFieldKeyDown` (the same for a typed field), `openEnd`, `activeEnd` (the
+ * end whose field opened the calendar last),
  * `onExitComplete` (resets the in-progress selection after the exit
  * animation), `entryFocusRef` (the day that gets focus on open), and the
  * `calendar`/`footer` prop bundles. `calendar` exposes
@@ -131,7 +137,15 @@ export function useDatePickerRangeState({
 	// deferred to `onExitComplete` (and re-run on the next open) so the pinned
 	// start and previewed end survive the exit animation rather than collapsing
 	// onto the committed value mid-fade.
-	const { rangeStart, select, reset: resetSelection, endpoints } = useCalendarRangeSelection(value)
+	const {
+		rangeStart,
+		select,
+		moveEnd,
+		reset: resetSelection,
+		endpoints,
+	} = useCalendarRangeSelection(value)
+
+	const [activeEnd, setActiveEnd] = useState<RangeEnd>('end')
 
 	const draft = useDatePickerRangeDraft({
 		name,
@@ -166,9 +180,38 @@ export function useDatePickerRangeState({
 		setTouched,
 		onOpen: resetSelection,
 		onClose: draft.close,
-		// The button that opens the calendar is in the end field.
-		returnFocusTo: input ? endInputRef : undefined,
+		returnFocusTo: input ? { start: draft.startRef, end: endInputRef }[activeEnd] : undefined,
 	})
+
+	// Opens the calendar to move one end. The day of the other field stays, so one
+	// press gives the range. While the other field is empty, no day can stay, and
+	// the calendar takes the two presses of a new range.
+	const openEnd = (end: RangeEnd) => {
+		if (field.readOnly) return
+
+		const fixed = end === 'start' ? draft.end : draft.start
+
+		const start = () => {
+			setActiveEnd(end)
+
+			// The open resets the selection, so the move comes after it.
+			openCalendar()
+
+			if (fixed) moveEnd(fixed, draft[end])
+		}
+
+		if (!open) {
+			start()
+
+			return
+		}
+
+		// The other field takes over the open calendar. The view can move, which
+		// unmounts the focused day, so the focus goes to the entry day at once.
+		flushSync(start)
+
+		focusFromInput(entryFocusRef.current)
+	}
 
 	const handleClear = useCallback(() => {
 		setValue(undefined)
@@ -208,10 +251,14 @@ export function useDatePickerRangeState({
 	// the focus.
 	const onTriggerKeyDown = useCallback(
 		(event: KeyboardEvent<HTMLElement>) => {
-			if (!field.disabled && !open) handleClosedKey(event, openCalendar, input)
+			if (!field.disabled && !open) handleClosedKey(event, openCalendar, false)
 		},
-		[field.disabled, input, open, openCalendar],
+		[field.disabled, open, openCalendar],
 	)
+
+	const onFieldKeyDown = (end: RangeEnd, event: KeyboardEvent<HTMLElement>) => {
+		if (!field.disabled && !open) handleClosedKey(event, () => openEnd(end), true)
+	}
 
 	// The first press sets the start and the dialog stays open. A screen reader
 	// then hears the start and that the next press sets the end (WCAG 4.1.3).
@@ -244,6 +291,9 @@ export function useDatePickerRangeState({
 		onOpenChange,
 		onReferenceBlur,
 		onTriggerKeyDown,
+		onFieldKeyDown,
+		openEnd,
+		activeEnd,
 		onExitComplete: resetSelection,
 		setReference,
 		setFloating: refs.setFloating,

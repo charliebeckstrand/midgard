@@ -106,6 +106,7 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 					rangeStart={calendar.rangeStart}
 					rangeEnd={calendar.rangeEnd}
 					hoverDate={calendar.hoverDate}
+					entryDate={calendar.entryDate}
 					onHoverDateChange={calendar.onHoverDateChange}
 					onMonthChange={props.onMonthChange}
 					listboxId={calendar.listboxId}

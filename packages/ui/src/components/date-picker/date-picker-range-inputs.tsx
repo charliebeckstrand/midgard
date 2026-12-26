@@ -38,7 +38,7 @@ type DatePickerRangeInputsProps = {
 
 /**
  * The start field and the end field of a range {@link DatePicker} in `input`
- * mode. The end field holds the button that opens the calendar.
+ * mode. Each field holds a button that opens the calendar to move its end.
  *
  * @internal
  */
@@ -49,7 +49,7 @@ export function DatePickerRangeInputs({
 	resets,
 	consumerRef,
 }: DatePickerRangeInputsProps) {
-	const { setReference, getReferenceProps, onTriggerKeyDown } = state
+	const { setReference, getReferenceProps } = state
 
 	const intl = useIntl()
 
@@ -101,7 +101,20 @@ export function DatePickerRangeInputs({
 		disabled: state.disabled,
 		readOnly: state.readOnly,
 		required: state.required,
-		onKeyDown: onTriggerKeyDown,
+	}
+
+	const calendarButton = (end: 'start' | 'end') => {
+		const open = state.open && state.activeEnd === end
+
+		return (
+			<DatePickerCalendarButton
+				open={open}
+				// readOnly blocks the open, but a controlled `open` can still close.
+				disabled={state.disabled || (state.readOnly && !open)}
+				aria-describedby={end === 'start' ? startId : endId}
+				onActivate={() => (open ? state.onOpenChange(false) : state.openEnd(end))}
+			/>
+		)
 	}
 
 	return (
@@ -135,7 +148,7 @@ export function DatePickerRangeInputs({
 					<span id={endId} hidden>
 						{name('end')}
 					</span>
-					<div className={cn(k.control, k.range.start)}>
+					<div className={cn(k.control, k.range.field)}>
 						<ControlUnnamed>
 							<DateInput
 								{...field}
@@ -146,8 +159,8 @@ export function DatePickerRangeInputs({
 								invalid={isInvalid('start')}
 								clearable={clearable('start')}
 								prefix={picker.prefix}
-								// The end field shows the one calendar icon.
-								suffix={false}
+								suffix={calendarButton('start')}
+								onKeyDown={(event) => state.onFieldKeyDown('start', event)}
 								// Passed raw: the Input beneath DateInput merges the label and the
 								// description of the Field.
 								aria-labelledby={joinAriaIds([picker['aria-labelledby'], startId])}
@@ -156,7 +169,7 @@ export function DatePickerRangeInputs({
 						</ControlUnnamed>
 					</div>
 					{/* The id of the Field names the start field, so the end field takes its own. */}
-					<Control id={endInputId} className={cn(k.range.end)}>
+					<Control id={endInputId} className={cn(k.range.field)}>
 						<DateInput
 							{...field}
 							ref={endRef}
@@ -164,14 +177,8 @@ export function DatePickerRangeInputs({
 							onValueChange={(date) => draft.setEnd('end', date)}
 							invalid={isInvalid('end')}
 							clearable={clearable('end')}
-							suffix={
-								<DatePickerCalendarButton
-									open={state.open}
-									// readOnly blocks the open, but a controlled `open` can still close.
-									disabled={state.disabled || (state.readOnly && !state.open)}
-									onActivate={() => state.onOpenChange(!state.open)}
-								/>
-							}
+							suffix={calendarButton('end')}
+							onKeyDown={(event) => state.onFieldKeyDown('end', event)}
 							aria-labelledby={joinAriaIds([labelId, endId])}
 							aria-describedby={joinAriaIds([state.describedBy, draft.describedBy])}
 						/>
