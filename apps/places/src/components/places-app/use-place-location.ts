@@ -10,6 +10,7 @@ import {
 	PANEL_START,
 	readAdding,
 	readFilter,
+	readListing,
 	readLocation,
 	readSelected,
 	readStep,
@@ -48,13 +49,21 @@ export type PlaceLocationHandle = PlaceLocation & {
 	 * One write, because both are the address: written apart, the first would
 	 * leave a history entry standing on a map the reader never saw, and the second
 	 * would be composed against the address the first had not yet landed.
+	 *
+	 * `listing` is the index that the panel is a step of, or `null` for a panel of
+	 * its own.
 	 */
-	openAt: (view: PlaceView, selected: PlaceSelection) => void
+	openAt: (view: PlaceView, selected: PlaceSelection, listing: RecordKind | null) => void
 	/**
-	 * The address that {@link openAt} writes for the same view and selection,
-	 * for a link that opens it from a new tab.
+	 * The address that {@link openAt} writes for the same arguments, for a link
+	 * that opens it from a new tab.
 	 */
-	toHref: (view: PlaceView, selected: PlaceSelection) => string
+	toHref: (view: PlaceView, selected: PlaceSelection, listing: RecordKind | null) => string
+	/**
+	 * Opens the index of one kind on its list, or closes it with `null`, as a step
+	 * the reader can walk back out of.
+	 */
+	setListing: (listing: RecordKind | null) => void
 	/**
 	 * States the view the opening rule settled on, without a history entry.
 	 *
@@ -138,13 +147,15 @@ export function usePlaceLocation(): PlaceLocationHandle {
 
 	const step = useSlice(params, readStep)
 
+	const listing = readListing(params)
+
 	const adding = readAdding(params)
 
 	// Where the reader is, whole. Held rather than rebuilt, so a setter that
 	// changes one part is not a new identity for the parts it leaves alone.
 	const location = useMemo<PlaceLocation>(
-		() => ({ view, filter, selected, step, adding }),
-		[view, filter, selected, step, adding],
+		() => ({ view, filter, selected, step, listing, adding }),
+		[view, filter, selected, step, listing, adding],
 	)
 
 	// Takes the parts that move and composes them over the parts that do not, so
@@ -178,13 +189,14 @@ export function usePlaceLocation(): PlaceLocationHandle {
 	}, [])
 
 	const openAt = useCallback(
-		(view: PlaceView, selected: PlaceSelection) =>
-			write({ view, selected, step: PANEL_START }, 'walk'),
+		(view: PlaceView, selected: PlaceSelection, listing: RecordKind | null) =>
+			write({ view, selected, step: PANEL_START, listing }, 'walk'),
 		[write],
 	)
 
 	const toHref = useCallback(
-		(view: PlaceView, selected: PlaceSelection) => compose({ view, selected, step: PANEL_START }),
+		(view: PlaceView, selected: PlaceSelection, listing: RecordKind | null) =>
+			compose({ view, selected, step: PANEL_START, listing }),
 		[compose],
 	)
 
@@ -192,7 +204,7 @@ export function usePlaceLocation(): PlaceLocationHandle {
 		// The open panel is left behind by design: a place picked in one region is
 		// not what the reader is looking at once they have gone somewhere else, so
 		// pointing the map is opening it on nothing.
-		(view: PlaceView) => openAt(view, NOTHING_SELECTED),
+		(view: PlaceView) => openAt(view, NOTHING_SELECTED, null),
 		[openAt],
 	)
 
@@ -203,7 +215,13 @@ export function usePlaceLocation(): PlaceLocationHandle {
 	const setAdding = useCallback((adding: RecordKind | null) => write({ adding }, 'stay'), [write])
 
 	const setSelected = useCallback(
-		(selected: PlaceSelection) => write({ selected, step: PANEL_START }, 'walk'),
+		(selected: PlaceSelection) => write({ selected, step: PANEL_START, listing: null }, 'walk'),
+		[write],
+	)
+
+	const setListing = useCallback(
+		(listing: RecordKind | null) =>
+			write({ selected: NOTHING_SELECTED, step: PANEL_START, listing }, 'walk'),
 		[write],
 	)
 
@@ -214,11 +232,13 @@ export function usePlaceLocation(): PlaceLocationHandle {
 		filter,
 		selected,
 		step,
+		listing,
 		adding,
 		setView,
 		setFilter,
 		setSelected,
 		setStep,
+		setListing,
 		settleView,
 		openAt,
 		toHref,

@@ -4,8 +4,9 @@ import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { PlacesIndex } from '../../components/places-index'
 import { place, placeOn } from '../fixtures'
+import { makeRecordTools } from '../record-tools'
 
-/** Renders the open sheet over `places`, each in Oregon. */
+/** Renders the open drawer over `places`, each in Oregon. */
 function renderPlaces(places = [place('a')]) {
 	render(
 		h(PlacesIndex, {
@@ -14,12 +15,9 @@ function renderPlaces(places = [place('a')]) {
 			places,
 			regionByPlace: new Map(places.map(({ id }) => [id, 'Oregon'])),
 			onOpen: vi.fn(),
-			actions: {
-				onAddVisit: vi.fn(),
-				onEditVisit: vi.fn(),
-				onEdit: vi.fn(),
-				onDelete: vi.fn(),
-			},
+			opened: null,
+			onBack: vi.fn(),
+			tools: makeRecordTools(),
 		}),
 	)
 }

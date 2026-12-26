@@ -4,6 +4,7 @@ import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { TripsIndex } from '../../components/trips-index'
 import { place, trip } from '../fixtures'
+import { makeRecordTools } from '../record-tools'
 
 const lisbon = trip('lisbon', { name: 'Lisbon' })
 
@@ -17,9 +18,12 @@ describe('TripsIndex', () => {
 				onOpenChange: vi.fn(),
 				trips: [lisbon],
 				regionByTrip: new Map([['lisbon', 'Portugal']]),
-				placesByTrip: new Map([['lisbon', [place('a', { name: 'Time Out Market' })]]]),
+				opened: null,
+				onBack: vi.fn(),
+				tools: makeRecordTools({
+					placesByTrip: new Map([['lisbon', [place('a', { name: 'Time Out Market' })]]]),
+				}),
 				onOpen: vi.fn(),
-				actions: { onAddPlace: vi.fn(), onEditTrip: vi.fn(), onDeleteTrip: vi.fn() },
 			}),
 		)
 

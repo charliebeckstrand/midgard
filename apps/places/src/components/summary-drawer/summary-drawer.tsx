@@ -2,16 +2,13 @@
 
 import type { ReactNode } from 'react'
 import { useMemo } from 'react'
-import { Drawer, DrawerBody, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
 import { useHeldOnClose } from 'ui/hooks'
 import { useIntl } from 'ui/primitives/intl'
-import { Flex } from 'ui/structure/flex'
-import { Stack } from 'ui/structure/stack'
 import type { FormatNumber, Located } from '../../types'
 import type { PlacePanelStep } from '../../utilities/places-url'
 import { groupName } from '../../utilities/places-view'
 import type { PlaceTrailStep } from '../place-trail'
-import { PlaceTrail } from '../place-trail'
+import { TrailDrawer } from '../trail-drawer'
 
 /**
  * The list the drawer shows, and the name of the group's own step over it.
@@ -178,7 +175,8 @@ export type SummaryFrame<T extends Located> = Pick<
 /**
  * The drawer that shows what a point stands for: a list of records, or
  * one record. The caller gives the bodies, the regions of the trail, and the
- * step. The drawer makes the crumbs of the trail and sets the size.
+ * step. The drawer makes the crumbs of the trail, and {@link TrailDrawer} is its
+ * frame.
  *
  * It is as tall as the step it is showing. One record leaves most of the map
  * up, including the dot that opened the panel; a region with records enough
@@ -193,11 +191,9 @@ export type SummaryFrame<T extends Located> = Pick<
  * that merged the whole region opens as the region's list, with no step of its
  * own. A lone dot opens straight into its record.
  *
- * The title is the trail rather than a name, so it is also the way back: each
- * crumb returns to the list it names. There is no Back button, because the crumb
- * is one. The caller holds the step of the trail in the address, so a reload or
- * a shared link opens the panel on the same crumb, and the browser's Back button
- * walks back along the trail.
+ * The caller holds the step of the trail in the address, so a reload or a shared
+ * link opens the panel on the same crumb, and the browser's Back button walks
+ * back along the trail.
  */
 export function SummaryDrawer<T extends Located>({
 	items,
@@ -258,61 +254,20 @@ export function SummaryDrawer<T extends Located>({
 		[where, group, item, listed.length, onNavigate, onStepChange],
 	)
 
-	const title = steps.map((step) => step.label).join(' › ')
-
 	return (
-		<Drawer open={open} onOpenChange={onOpenChange}>
-			<DrawerPanel
-				// Grown to what each step holds, because this panel is navigated: the
-				// crumb walks between the region's list and one record, and the two are
-				// not the same size. A fixed height fits one of them: a list of twelve
-				// scrolls inside a box built for one record, and a record sits in a box
-				// built for the list with half of it empty under the review.
-				//
-				// The travel is what makes that work rather than the size: a container
-				// moving because its contents changed reads as the panel collapsing under
-				// the reader's hand, and the same move at the speed of the crumb reads as
-				// the panel following it. A region with records enough covers the map, which
-				// is the honest answer for a step with that much to show. The crumb above
-				// is how the reader gets back to it.
-				height="fit"
-				// The header holds the close, so the panel shows no Close row.
-				footer={false}
-				aria-label={title}
-			>
-				<DrawerHeader closable>
-					<Flex justify="between" align="center" gap="md">
-						{/* `min-w-0` is what lets the trail inside give way. Without it this flex
-				    child holds its full width, so a long trail runs past the panel edge
-				    instead of truncating: the crumbs cannot shrink below a parent that
-				    will not. `flex-1` gives the trail the panel's full width, which is the room
-				    of its fit. */}
-						<Stack gap="sm" className="flex-1 min-w-0">
-							{/* The title is the trail, so it doubles as the way back and the panel
-					    needs no Back button of its own. `DrawerTitle` names the panel; the
-					    crumbs are what the reader reads and act on. */}
-							<DrawerTitle className="sr-only">{title}</DrawerTitle>
-
-							<PlaceTrail className="text-base/7" steps={steps} />
-						</Stack>
-
-						{/* The menu of the open record sits by the close, where a row of the
-				    index sheet has its own. A list row in this panel is a way into a
-				    record, not a record, so the list has no menu. */}
-						{item ? menu(item) : null}
-					</Flex>
-				</DrawerHeader>
-
-				<DrawerBody>
-					{item
-						? details(item)
-						: list({
-								list: listed,
-								shown,
-								open: (id) => onStepChange({ opened: id, widened: heldStep.widened }),
-							})}
-				</DrawerBody>
-			</DrawerPanel>
-		</Drawer>
+		<TrailDrawer
+			open={open}
+			onOpenChange={onOpenChange}
+			steps={steps}
+			menu={item ? menu(item) : null}
+		>
+			{item
+				? details(item)
+				: list({
+						list: listed,
+						shown,
+						open: (id) => onStepChange({ opened: id, widened: heldStep.widened }),
+					})}
+		</TrailDrawer>
 	)
 }

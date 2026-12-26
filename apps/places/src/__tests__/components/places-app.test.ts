@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { User } from 'auth'
 import { createElement as h } from 'react'
 import { seed } from 'shared/queries'
@@ -79,5 +79,39 @@ describe('PlacesApp', () => {
 		expect(map.visited).toEqual(new Set([UNITED_STATES, 'France']))
 
 		expect(screen.getByText('2 countries, 1 state visited')).toBeInTheDocument()
+	})
+
+	it('opens a place of My places under the crumb of the list, and goes back to it', async () => {
+		renderApp(`country=${UNITED_STATES}&state=Oregon&place=portland&list=places`)
+
+		await screen.findByRole('dialog', { name: 'My places › portland' })
+
+		const push = vi.spyOn(window.history, 'pushState')
+
+		fireEvent.click(screen.getByRole('link', { name: 'My places' }))
+
+		expect(push.mock.lastCall?.[2]).toContain('list=places')
+	})
+
+	it('opens a picked place under the crumb of its region', async () => {
+		renderApp(`country=${UNITED_STATES}&state=Oregon&place=portland`)
+
+		expect(await screen.findByRole('dialog', { name: 'Oregon › portland' })).toBeInTheDocument()
+	})
+
+	it('puts an open index and its record into the address', async () => {
+		const push = vi.spyOn(window.history, 'pushState')
+
+		renderApp('country=all&list=places')
+
+		fireEvent.click(await screen.findByRole('gridcell', { name: 'portland' }))
+
+		const query = new URLSearchParams(String(push.mock.lastCall?.[2]).split('?')[1])
+
+		expect(Object.fromEntries(query)).toMatchObject({
+			state: 'Oregon',
+			place: 'portland',
+			list: 'places',
+		})
 	})
 })

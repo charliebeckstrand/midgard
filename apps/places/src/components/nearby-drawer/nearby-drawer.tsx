@@ -5,17 +5,17 @@ import { useCallback, useState } from 'react'
 import { Heading } from 'ui/heading'
 import { useIntl } from 'ui/primitives/intl'
 import { Stack } from 'ui/structure/stack'
-import type { FormatNumber, MapRecord, Place, PlaceCategory, Trip } from '../../types'
+import type { FormatNumber, MapRecord, Place, PlaceCategory } from '../../types'
 import { isTrip, recordCount, sortTrips } from '../../utilities/places-trips'
 import type { PlaceOrder } from '../../utilities/places-visits'
 import { sortPlaces } from '../../utilities/places-visits'
-import type { PlaceActions, TripActions, VisitActions } from '../place-menu'
-import { PlaceMenu, placeMenuItems, tripMenuItems } from '../place-menu'
-import type { PlaceListProps, TripLink } from '../place-summary'
-import { PlaceDetails, PlaceList } from '../place-summary'
+import type { PlaceListProps } from '../place-summary'
+import { PlaceList } from '../place-summary'
+import type { RecordTools } from '../record-details'
+import { RecordDetails, RecordMenu } from '../record-details'
 import type { SummaryFrame } from '../summary-drawer'
 import { SummaryDrawer } from '../summary-drawer'
-import { TripDetails, TripList } from '../trip-summary'
+import { TripList } from '../trip-summary'
 
 /** Props for {@link NearbyDrawer}. See {@link SummaryFrame} for the frame. */
 export type NearbyDrawerProps = SummaryFrame<MapRecord> & {
@@ -24,25 +24,9 @@ export type NearbyDrawerProps = SummaryFrame<MapRecord> & {
 	 * returns the pickers of the list to their start.
 	 */
 	picked: readonly string[]
-	/**
-	 * What the menus of an open place and of its visits do. The panels and the
-	 * confirmations are the caller's.
-	 */
-	placeActions: PlaceActions & VisitActions
-	/** What the menu of an open trip does. */
-	tripActions: TripActions
-	/** The way from a visit to its trip. */
-	tripLink: TripLink
-	/** The places of each trip, by the trip's id, in the order of the trip. */
-	placesByTrip: ReadonlyMap<string, readonly Place[]>
-	/** Opens a place of an open trip, as a step the reader can walk back out of. */
-	onOpenPlace: (place: Place) => void
-	/** Stores the order of the visits of an open trip, by their ids. */
-	onOrderTrip: (trip: Trip, visitIds: string[]) => void
+	/** What an open record needs from the app. */
+	tools: RecordTools
 }
-
-/** The empty list of a trip with no places yet, held so its identity is stable. */
-const NO_PLACES: readonly Place[] = []
 
 /** The places of a list of records, in their order. */
 function getPlaces(records: readonly MapRecord[]): Place[] {
@@ -123,16 +107,7 @@ function NearbyList({ list, shown, placesByTrip, onOpen, ...pickers }: NearbyLis
  * category picker and a sort picker; trips list newest first. See
  * {@link SummaryDrawer} for the trail, the steps, and the size.
  */
-export function NearbyDrawer({
-	placeActions,
-	tripActions,
-	tripLink,
-	placesByTrip,
-	onOpenPlace,
-	onOrderTrip,
-	picked,
-	...frame
-}: NearbyDrawerProps) {
+export function NearbyDrawer({ tools, picked, ...frame }: NearbyDrawerProps) {
 	const intl = useIntl()
 
 	// Held, because the trail is keyed on it.
@@ -200,33 +175,13 @@ export function NearbyDrawer({
 			{...frame}
 			narrow={narrow}
 			count={count}
-			menu={(record) => (
-				<PlaceMenu
-					items={
-						isTrip(record)
-							? tripMenuItems(record, tripActions)
-							: placeMenuItems(record, placeActions)
-					}
-					aria-label={`Actions for ${record.name}`}
-				/>
-			)}
-			details={(record) =>
-				isTrip(record) ? (
-					<TripDetails
-						trip={record}
-						places={placesByTrip.get(record.id) ?? NO_PLACES}
-						onOpenPlace={onOpenPlace}
-						onOrder={(visitIds) => onOrderTrip(record, visitIds)}
-					/>
-				) : (
-					<PlaceDetails place={record} actions={placeActions} tripLink={tripLink} />
-				)
-			}
+			menu={(record) => <RecordMenu record={record} {...tools} />}
+			details={(record) => <RecordDetails record={record} {...tools} />}
 			list={({ list, shown, open }) => (
 				<NearbyList
 					list={list}
 					shown={shown}
-					placesByTrip={placesByTrip}
+					placesByTrip={tools.placesByTrip}
 					categories={categories}
 					onCategoriesChange={setCategories}
 					order={order}

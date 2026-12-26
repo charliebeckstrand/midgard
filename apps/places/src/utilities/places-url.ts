@@ -25,7 +25,8 @@ import { UNITED_STATES } from './places-view'
  * - `when`: repeated, one `YYYY-MM-DD..YYYY-MM-DD` span per committed range.
  * - `place`, `trip`: repeated, one per record the open panel stands for.
  * - `open`: the record of the panel's list that the reader went into.
- * - `list`: `all` while the panel lists every record of its region.
+ * - `list`: `all` while the panel lists every record of its region, or `places`
+ *   or `trips` while My places or My trips is open.
  * - `add`: `place` or `trip` while the form for a new one is open.
  */
 export type PlaceLocation = {
@@ -45,6 +46,11 @@ export type PlaceLocation = {
 	 * that a reload or a shared link opens the panel on the same crumb.
 	 */
 	step: PlacePanelStep
+	/**
+	 * The kind whose index is open (My places or My trips), or `null`. With a
+	 * selected record beside it, the reader went into that record from the index.
+	 */
+	listing: RecordKind | null
 	/**
 	 * The kind of record whose form for a new one is open, or `null`. It is in
 	 * the address so that a reload or a shared link opens the form again. An
@@ -209,6 +215,16 @@ export function readStep(params: URLSearchParams): PlacePanelStep {
 	}
 }
 
+/**
+ * The kind whose index is open, or `null`. It shares the `list` key with the
+ * step, because an open panel goes back to one list: the index or the region's.
+ */
+export function readListing(params: URLSearchParams): RecordKind | null {
+	const listing = text(params, 'list')
+
+	return RECORD_KINDS.find((kind) => kind === listing) ?? null
+}
+
 /** The kind of record whose form for a new one is open, or `null`. */
 export function readAdding(params: URLSearchParams): RecordKind | null {
 	const add = text(params, 'add')
@@ -230,6 +246,7 @@ export function readLocation(params: URLSearchParams): PlaceLocation {
 		filter: readFilter(params),
 		selected: readSelected(params),
 		step: readStep(params),
+		listing: readListing(params),
 		adding: readAdding(params),
 	}
 }
@@ -264,6 +281,7 @@ export function writeLocation({
 	filter,
 	selected,
 	step,
+	listing,
 	adding,
 }: PlaceLocation): URLSearchParams {
 	const params = new URLSearchParams()
@@ -285,6 +303,8 @@ export function writeLocation({
 	}
 
 	writeSelected(params, selected, step)
+
+	if (listing !== null) params.set('list', listing)
 
 	if (adding !== null) params.set('add', KIND_KEY[adding])
 
