@@ -208,7 +208,10 @@ describe('overlay with the on-screen keyboard', () => {
 
 	// The keyboard of the address bar replaces the keyboard of the field, so the
 	// visual viewport does not get taller.
-	it('keeps the box of a dialog while another keyboard covers the page', async () => {
+	it.each([
+		['as tall', KEYBOARD],
+		['taller', KEYBOARD + 100],
+	])('keeps the box of a dialog while another keyboard, %s, covers the page', async (_, other) => {
 		renderUI(
 			<Dialog open onOpenChange={() => {}}>
 				<DialogPanel aria-label="Search">
@@ -224,6 +227,8 @@ describe('overlay with the on-screen keyboard', () => {
 		act(() => {
 			window.dispatchEvent(new FocusEvent('blur'))
 		})
+
+		setViewportHeight(window.innerHeight - other)
 
 		await pause(300)
 

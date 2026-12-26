@@ -166,6 +166,20 @@ describe('usePanelFit (real browser)', () => {
 		await waitFor(() => expect(panel()).not.toHaveAttribute('data-full'))
 	})
 
+	// The mark squares the corner as the panel leaves for the edge of the screen.
+	it('marks a panel at the start of its travel to the ceiling', async () => {
+		await renderRested()
+
+		content().style.height = '10500px'
+
+		await sampleUntil(
+			() => panel().style.height,
+			(pin) => pin !== '',
+		)
+
+		expect(panel()).toHaveAttribute('data-full')
+	})
+
 	describe('content that moves its own height', () => {
 		const host: { current: MotionHeightHost | null } = { current: null }
 
