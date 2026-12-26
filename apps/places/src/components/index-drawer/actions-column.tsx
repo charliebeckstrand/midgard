@@ -23,8 +23,8 @@ export function actionsColumn<T>(
 		// each side), with 8px to spare.
 		width: 54,
 		// On a phone, the filter button of the toolbar is above the ellipsis. That
-		// button is `plain` (38px) and this one is `bare` (30px), so 4px of end
-		// padding, and not the 8px of a cell, puts the two icons on one line.
+		// button is `plain` (38px), and this one is `bare` (30px). Thus the cell
+		// takes 4px of end padding, and not 8px, to line up the two icons.
 		className: 'max-sm:pe-1',
 		actions: (row) => <PlaceMenu items={items(row)} aria-label={`Actions for ${name(row)}`} />,
 	}
