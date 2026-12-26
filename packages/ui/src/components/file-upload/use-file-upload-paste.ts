@@ -5,8 +5,8 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 
 /**
  * Whether a paste at `target` is for the grid at `root`. The form around
- * the root gives its pastes to it, and so does the panel around that form, which
- * takes the focus on a press on empty space. A paste in another grid is for that
+ * the root gives its pastes to it. So does the panel around that form, because a
+ * press on empty space moves the focus to the panel. A paste in another grid is for that
  * one, and a paste with no focus is for none.
  */
 function takesPaste(root: HTMLElement, target: Element): boolean {

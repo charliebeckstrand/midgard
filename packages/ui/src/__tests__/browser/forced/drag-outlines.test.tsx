@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Card } from '../../../components/card'
-import { FileUploadDrop } from '../../../components/file-upload'
+import { FileUploadDrop, FileUploadGrid } from '../../../components/file-upload'
 import { cn } from '../../../core/cn'
 import { ChatPrompt } from '../../../modules/chat'
 import { Kanban, KanbanColumn, KanbanColumnBody } from '../../../modules/kanban'
@@ -58,6 +58,13 @@ const targets: [name: string, ui: ReactElement, state: string, host: string, pai
 
 const lifts: [name: string, ui: ReactElement, state: string, host: string, offset: string][] = [
 	['a QueryBuilder node', builder, 'data-lifted', '[data-slot="query-sortable"]', '2px'],
+	[
+		'a photo of a FileUploadGrid',
+		<FileUploadGrid key="photos" defaultValue={[{ key: 'a', url: 'data:,' }]} />,
+		'data-lifted',
+		'[data-slot="file-upload-tile"]',
+		'2px',
+	],
 	[
 		'the copy of a QueryBuilder node',
 		<div key="copy" data-slot="copy" className={cn(queryBuilder().sortable.copy)} />,

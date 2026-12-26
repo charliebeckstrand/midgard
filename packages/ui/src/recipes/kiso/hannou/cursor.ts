@@ -94,8 +94,9 @@ export const grab = {
 	/**
 	 * A drag grip: the handle that is the only drag surface of its item. It is
 	 * muted at rest, takes the strong foreground on hover and while its move menu
-	 * is open, and takes the rules of `default`. Each grip has this one look, so a
-	 * reader adds only its box, its focus ring, and its dim.
+	 * is open, and takes the rules of `default`. Each grip on a surface has this one
+	 * look, so a reader adds only its box, its focus ring, and its dim. A grip on a
+	 * photo takes `overlay`.
 	 */
 	grip: [...iro.text.muted, ...fg.hover, ...fg.open, ...grip],
 	/** A drag grip on a photo: the rules of `grip`, with no ink. The reader adds an ink that shows on the photo. */

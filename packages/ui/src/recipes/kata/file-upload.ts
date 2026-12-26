@@ -91,8 +91,8 @@ export const k = {
 			'relative aspect-square',
 			rounded.lg,
 			// A held photo passes over the photos that it moves.
-			'data-dragging:z-10 data-dragging:shadow-lg',
 			'data-lifted:z-10 data-lifted:shadow-lg',
+			...forced.lift.outset.lifted,
 		],
 		photo: 'size-full',
 		/** The dim over a photo that uploads, with the gauge in its center. A press goes to the photo. */
@@ -110,7 +110,9 @@ export const k = {
 			...grab.overlay,
 			...disabled.base,
 		],
-		remove: [...chip, 'end-1 size-7'],
+		// The hover wash of the button would be light under the light icon, so the
+		// chip gives a dark one.
+		remove: [...chip, 'end-1 size-7 [--ui-inherit-wash:var(--color-zinc-700)]'],
 		/** The add tile. It can be alone in its row, so it sets its own height. */
 		last: 'aspect-square',
 		add: ['size-full px-2 text-center', size.sm],

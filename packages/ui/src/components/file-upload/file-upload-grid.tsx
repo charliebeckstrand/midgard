@@ -84,7 +84,8 @@ const MODIFIERS = [restrictToParentElement]
  * grid with a photo meets `required`.
  *
  * When the focused control leaves with its photo, the focus moves to the remove
- * button of the photo that takes its place, and else to the drop zone. When a
+ * button of the photo that takes its place. With no photo left, it moves to the
+ * drop zone. When a
  * pick fills the grid and the add tile leaves, the focus moves to the last
  * remove button (WCAG 2.4.3).
  *

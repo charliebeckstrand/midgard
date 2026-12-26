@@ -82,8 +82,7 @@ export function FileUploadGridTile({
 			data-slot="file-upload-tile"
 			data-key={id}
 			data-index={index}
-			data-dragging={dataAttr(dragging)}
-			data-lifted={dataAttr(lifted)}
+			data-lifted={dataAttr(dragging || lifted)}
 			className={cn(k.tile.base)}
 			style={{ transform: CSS.Translate.toString(transform), transition }}
 		>
