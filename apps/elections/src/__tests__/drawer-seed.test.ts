@@ -106,6 +106,7 @@ describe('the seed of the overview of a county', () => {
 
 		expect(seed).toMatchObject({
 			kind: 'subregion',
+			region: 'ga',
 			id: '13121',
 			results: {
 				data: {

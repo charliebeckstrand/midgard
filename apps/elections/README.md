@@ -101,7 +101,8 @@ The flags come from `country-flag-icons`, and the server renders them.
 The trail of the header is the title of a level page, so the heading of the body is only for a screen reader.
 
 The Drawer shows a state, its offices, its districts, and its counties over each page of an election.
-Its step is in the search params: `?region=ga` opens the overview of a state, `&office=senate` its race, `&district=06` a district of the House, and `&county=13121` a county of that race.
+Its step is in the search params: `?region=ga` opens the overview of a state, `&office=senate` its race, and `&district=06` a district of the House.
+`&county=13121` then opens a county of that race.
 `?region=ga&county=13121`, with no office, opens the overview of a county.
 A county that is not in the state shows the overview of the state.
 `&view=counties` opens a race on its map (By county), so a reload opens the same view.
@@ -128,7 +129,8 @@ The Drawer shows a race from the national results at once, and reads the race fo
 When that read fails, an alert under the view switch says so, and its Retry button reads the race again.
 The county map then stops its pulse.
 
-The overview of a county has a card for each race on its ballots, such as the Senate and each House district that the county is in.
+The overview of a county has a card for each race on its ballots.
+Examples are the Senate, and each House district that the county is in.
 A card shows the two leaders in the county, and it opens the county in that race.
 `/api/elections/2026/us/midterms/regions/ga/13121` gives these results, because the page does not hold the counties of each race.
 
