@@ -18,7 +18,9 @@ type Case = {
 	slot: () => Element
 	relation: 'toBeLabelledBy' | 'toBeDescribedBy'
 	/** The tree, with the part or without it. */
-	tree: (part: boolean) => ReactElement
+	tree: (part: boolean, id?: string) => ReactElement
+	/** Whether the part takes the `id` of `tree`. */
+	takesId?: boolean
 }
 
 /** Shows the `aria-labelledby` that a popup of the field takes from its Label. */
@@ -46,42 +48,47 @@ const CASES: Case[] = [
 		owner: () => screen.getByTestId('popup'),
 		slot: () => getSlot(document.body, 'label'),
 		relation: 'toBeLabelledBy',
-		tree: (part) => field(part && <Label>Name</Label>),
+		takesId: true,
+		tree: (part, id) => field(part && <Label id={id}>Name</Label>),
 	},
 	{
 		name: 'Description',
 		owner: () => screen.getByRole('textbox'),
 		slot: () => getSlot(document.body, 'description'),
 		relation: 'toBeDescribedBy',
-		tree: (part) => field(part && <Description>Your full name.</Description>),
+		takesId: true,
+		tree: (part, id) => field(part && <Description id={id}>Your full name.</Description>),
 	},
 	{
 		name: 'Message',
 		owner: () => screen.getByRole('textbox'),
 		slot: () => getSlot(document.body, 'message'),
 		relation: 'toBeDescribedBy',
-		tree: (part) => field(part && <Message>Enter a name.</Message>),
+		takesId: true,
+		tree: (part, id) => field(part && <Message id={id}>Enter a name.</Message>),
 	},
 	{
 		name: 'PasswordStrength',
 		owner: () => screen.getByRole('textbox'),
 		slot: () => screen.getByRole('list'),
 		relation: 'toBeDescribedBy',
-		tree: (part) => field(part && <PasswordStrength value="" checklist />),
+		tree: (part) => field(<PasswordStrength value="" checklist={part} />),
 	},
 	{
 		name: 'DialogTitle',
 		owner: () => screen.getByRole('dialog'),
 		slot: () => getSlot(document.body, 'dialog-title'),
 		relation: 'toBeLabelledBy',
-		tree: (part) => dialog(part && <DialogTitle>Delete</DialogTitle>),
+		takesId: true,
+		tree: (part, id) => dialog(part && <DialogTitle id={id}>Delete</DialogTitle>),
 	},
 	{
 		name: 'DialogDescription',
 		owner: () => screen.getByRole('dialog'),
 		slot: () => getSlot(document.body, 'dialog-description'),
 		relation: 'toBeDescribedBy',
-		tree: (part) => dialog(part && <DialogDescription>It is final.</DialogDescription>),
+		takesId: true,
+		tree: (part, id) => dialog(part && <DialogDescription id={id}>It is final.</DialogDescription>),
 	},
 	{
 		name: 'the body of Confirm',
@@ -99,9 +106,10 @@ const CASES: Case[] = [
 		owner: () => screen.getByRole('group'),
 		slot: () => getSlot(document.body, 'command-palette-heading'),
 		relation: 'toBeLabelledBy',
-		tree: (part) => (
+		takesId: true,
+		tree: (part, id) => (
 			<CommandPaletteGroup>
-				{part && <CommandPaletteHeading>Pages</CommandPaletteHeading>}
+				{part && <CommandPaletteHeading id={id}>Pages</CommandPaletteHeading>}
 			</CommandPaletteGroup>
 		),
 	},
@@ -112,7 +120,7 @@ const CASES: Case[] = [
  * effect. A caller can then flush a render and move the focus at once, as a
  * refused submit does, and the reference is there.
  */
-describe('a part that mounts later', () => {
+describe('a part with an ARIA reference', () => {
 	it.for(CASES)('$name is in the ARIA reference at the end of its flush', (testCase) => {
 		const { owner, slot, relation, tree } = testCase
 
@@ -125,4 +133,33 @@ describe('a part that mounts later', () => {
 			expect(owner())[relation](slot())
 		})
 	})
+
+	it.for(CASES)('$name leaves the ARIA reference when it unmounts', (testCase) => {
+		const { owner, slot, relation, tree } = testCase
+
+		const { rerender } = renderUI(tree(true))
+
+		expect(owner())[relation](slot())
+
+		rerender(tree(false))
+
+		expect(owner()).not.toHaveAttribute(
+			relation === 'toBeLabelledBy' ? 'aria-labelledby' : 'aria-describedby',
+		)
+	})
+
+	it.for(CASES.filter(({ takesId }) => takesId))(
+		'$name keeps the ARIA reference when its id changes',
+		(testCase) => {
+			const { owner, slot, relation, tree } = testCase
+
+			const { rerender } = renderUI(tree(true, 'first'))
+
+			rerender(tree(true, 'second'))
+
+			expect(slot()).toHaveAttribute('id', 'second')
+
+			expect(owner())[relation](slot())
+		},
+	)
 })
