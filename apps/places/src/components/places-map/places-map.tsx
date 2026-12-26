@@ -49,8 +49,12 @@ function summaryNames(labels: readonly string[], format: FormatNumber): string {
 /** The id of the one mark that draws every record. */
 const RECORDS_MARK = 'records'
 
-/** The box the map fills, with the margin that keeps the geography off the chrome. */
-const FRAME_INSET = 'size-full p-6 sm:p-10'
+/**
+ * The box the map fills, with the margin that keeps the geography off the chrome.
+ * The margin at the foot holds the line of `VisitedCount`, so a zoomed map and
+ * its overview stay clear of the line.
+ */
+const FRAME_INSET = 'size-full p-6 pb-10 sm:p-10'
 
 /** Props for {@link PlacesMap}. */
 export type PlacesMapProps = {
