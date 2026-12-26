@@ -205,9 +205,9 @@ export function Drawer(props: DrawerProps) {
  *
  * @remarks
  * On a touch screen, the panel follows a finger that swipes down, and the dim of the page
- * behind it gets lighter with it. A release closes it past
- * half of its height, or after a flick, and any other release springs it back. A body that is
- * scrolled down scrolls first, and a `FormGuard` in the panel still asks before the close.
+ * behind it gets lighter with it. A release closes it past half of its height, or after a
+ * flick, and any other release springs it back. A body that is scrolled down scrolls first,
+ * and a `FormGuard` in the panel still asks before the close.
  *
  * A registered `<DrawerTitle>` supplies `aria-labelledby` and takes precedence over the
  * `aria-label` fallback. The panel stops click propagation to keep the portal's synthetic
@@ -259,10 +259,10 @@ export function DrawerPanel({
 		transition: k.fit,
 	})
 
-	// A swipe down closes the panel through the setter of the root, so a check in
-	// the panel, such as a form with unsaved work, asks first.
 	const dimSwipeRef = useRef<DimSwipe>(null)
 
+	// A swipe down closes the panel through the setter of the root, so a check in
+	// the panel, such as a form with unsaved work, asks first.
 	const { ref: swipeRef, exit } = usePanelSwipe(open, () => setOpen(false), k.swipe, dimSwipeRef)
 
 	// The exit is a variant, because Motion reads it as the exit starts. The panel

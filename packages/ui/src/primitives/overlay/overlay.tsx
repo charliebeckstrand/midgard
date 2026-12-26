@@ -4,7 +4,15 @@ import type { FloatingRootContext } from '@floating-ui/react'
 import { useFloatingRootContext } from '@floating-ui/react'
 import { useComposedRefs, useIsPresent } from 'motion/react'
 import type { ComponentProps, ReactElement, ReactNode, RefObject } from 'react'
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import {
+	useCallback,
+	useEffect,
+	useEffectEvent,
+	useImperativeHandle,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { CLOSED_OVERLAY_ATTRIBUTE } from '../../core/overlay/base'
@@ -281,18 +289,14 @@ export function Overlay({
 	if (open && !present) setPresent(true)
 
 	// An overlay fixed to the viewport dims the page, in place of a scrim.
-	const { dims, settle } = usePageDim(floating, open, backdrop && !scoped, surface, dimSwipeRef)
+	const { dims, settle, getSwipe } = usePageDim(floating, open, backdrop && !scoped, surface)
 
-	// An overlay that paints a scrim swipes the scrim.
-	useLayoutEffect(() => {
-		if (!dimSwipeRef || !floating || !backdropRef.current || !backdrop || dims) return
+	// The swipe moves the dim of the page, or the scrim of an overlay that paints one.
+	useImperativeHandle<DimSwipe | null, DimSwipe | null>(dimSwipeRef, () => {
+		const scrim = floating && backdrop && !dims ? backdropRef.current : null
 
-		dimSwipeRef.current = createScrimSwipe(backdropRef.current)
-
-		return () => {
-			dimSwipeRef.current = null
-		}
-	}, [dimSwipeRef, floating, backdrop, dims])
+		return scrim ? createScrimSwipe(scrim) : getSwipe()
+	}, [floating, backdrop, dims, getSwipe])
 
 	useScrollLock(present && !scoped && modal)
 
@@ -508,7 +512,8 @@ export function Overlay({
  * exit completes, so the page that the server painted does not change at
  * hydration. `settle` ends this, at the end of the exit.
  *
- * @returns Whether the overlay dims the page, and the call for the end of its exit.
+ * @returns Whether the overlay dims the page, the call for the end of its exit, and
+ * the swipe of the dim.
  * @internal
  */
 function usePageDim(
@@ -516,8 +521,7 @@ function usePageDim(
 	open: boolean,
 	active: boolean,
 	surface: 'flat' | 'glass',
-	swipeRef: RefObject<DimSwipe | null> | undefined,
-): { dims: boolean; settle: () => void } {
+): { dims: boolean; settle: () => void; getSwipe: () => DimSwipe | null } {
 	const hydrated = useHydrated()
 
 	const [restored, setRestored] = useState(open && !hydrated)
@@ -539,23 +543,21 @@ function usePageDim(
 
 		handleRef.current = handle
 
-		if (swipeRef) swipeRef.current = handle.swipe
-
 		return () => {
 			handle.release()
 
 			handleRef.current = null
-
-			if (swipeRef) swipeRef.current = null
 		}
-	}, [dims, box, swipeRef])
+	}, [dims, box])
 
 	// A change of the dim keeps the marks, so the filter fades to the new dim.
 	useLayoutEffect(() => {
 		handleRef.current?.set(dim)
 	}, [dim])
 
-	return { dims, settle: () => setRestored(false) }
+	const getSwipe = useCallback(() => handleRef.current?.swipe ?? null, [])
+
+	return { dims, settle: () => setRestored(false), getSwipe }
 }
 
 /**

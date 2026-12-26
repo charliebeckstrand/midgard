@@ -117,6 +117,26 @@ describe('Drawer swipe and the dim of the page', () => {
 		expect(page.style.cssText).toBe('')
 	})
 
+	it('lets the page go when the finger brings the panel back to its rest', async () => {
+		const { page, height } = await openOver(
+			<Drawer defaultOpen>
+				<SwipePanel />
+			</Drawer>,
+		)
+
+		const { finger } = pull(0.4, height)
+
+		finger('touchmove', 50, 100, 400)
+
+		finger('touchend', 50, 100, 800)
+
+		await expect.poll(() => page.hasAttribute('data-page-dim-held')).toBe(false)
+
+		expect(readDim(page)).toBe(0.5)
+
+		expect(page.style.cssText).toBe('')
+	})
+
 	it('clears the page with the panel that a release throws away', async () => {
 		const { page, height } = await openOver(
 			<Drawer defaultOpen>
@@ -128,7 +148,16 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		finger('touchend', 50, end, 600)
 
-		const dims = await sampleDim(page, () => !page.hasAttribute('data-page-dim'))
+		let fades = 0
+
+		const dims = await sampleDim(page, () => {
+			fades += page.getAnimations().filter((move) => move instanceof CSSTransition).length
+
+			return !page.hasAttribute('data-page-dim')
+		})
+
+		// The page clears in the time of the panel. The close does not start a fade.
+		expect(fades).toBe(0)
 
 		expect(dims[0]).toBeGreaterThan(0.1)
 

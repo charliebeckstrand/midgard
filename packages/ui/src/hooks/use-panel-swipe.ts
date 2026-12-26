@@ -38,7 +38,7 @@ const LEAD = 0.25
 /** The distance from its rest, in px, at which a return ends. The rest of the spring is too slow and too small to see. */
 const HOME = 0.5
 
-/** The fade of the dim under reduced motion, in milliseconds. The panel does not travel then. */
+/** The fade of the dim under reduced motion, in milliseconds: the time of the fade of an overlay. */
 const FADE = 150
 
 /** The time between two keyframes of a travel, in milliseconds. */

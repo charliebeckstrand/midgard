@@ -8,8 +8,8 @@ type Mark = {
 	dim: PageDim
 	/** The share of the dim that a swipe leaves, or `null` with no swipe. */
 	share: number | null
-	/** Ends the travel of the share on `element`, which another overlay dims. */
-	stop: (element: Element) => void
+	/** Ends the travel of the share, for another overlay that opens over the page. */
+	stop: () => void
 }
 
 /**
@@ -60,15 +60,19 @@ function show(element: Element) {
 
 	const alone = all.filter(({ dim }) => dim !== 'clear').length === 1
 
-	// The filter then fades from its place to the dim of the other overlay.
-	if (held && !alone) held.stop(element)
-
 	// An unchanged value is not written, because a swipe calls this for each move.
 	if (element.getAttribute(PAGE_DIM_ATTRIBUTE) !== strongest) {
 		element.setAttribute(PAGE_DIM_ATTRIBUTE, strongest)
 	}
 
 	writeShare(element, held && alone ? held.share : null)
+}
+
+/** Ends the travel of each other overlay that dims one of `elements`. `own` is the mark of the caller. */
+function stopOthers(elements: readonly Element[], own: Mark) {
+	const all = new Set(elements.flatMap((element) => [...(marks.get(element)?.values() ?? [])]))
+
+	for (const mark of all) if (mark !== own) mark.stop()
 }
 
 /** The part of a dim that a swipe on the panel of its overlay moves. @internal */
@@ -86,81 +90,55 @@ export type DimSwipe = {
  * Creates the swipe of the dim that `elements` paint. `write` gives them the share.
  * The travel animates `property`: the `filter` of the page runs in the animation
  * engine of the browser, so it keeps its frames, in step with the panel, while
- * React renders the close.
- *
- * When another overlay dims an element during a travel, its travel stops, and its
- * filter fades from there. The element gets the share of that place first, and a
- * flush puts it in place, because Chromium starts no transition of a property in
- * the change that ends an animation of it.
+ * React renders the close. `stop` ends a travel where it is, and `close` ends only
+ * a return to the whole dim.
  */
 function createDimSwipe(
 	elements: readonly Element[],
 	property: 'filter' | typeof PAGE_DIM_SHARE,
 	write: (share: number | null) => void,
-): DimSwipe & { stop: (element: Element) => void; close: () => void } {
-	let running: {
-		animations: Map<Element, Animation>
-		shares: readonly number[]
-		last: number
-	} | null = null
-
-	/** The share that the travel of `animation` paints now. */
-	function readShare(animation: Animation, shares: readonly number[]) {
-		const progress = animation.effect?.getComputedTiming().progress ?? 1
-
-		return shares[Math.round(progress * (shares.length - 1))] ?? 1
-	}
+): DimSwipe & { stop: () => void; close: () => void } {
+	let running: { animations: Animation[]; shares: readonly number[] } | null = null
 
 	function put(share: number | null) {
-		for (const animation of running?.animations.values() ?? []) animation.cancel()
+		for (const animation of running?.animations ?? []) animation.cancel()
 
 		running = null
 
 		write(share)
 	}
 
-	/** Ends at the last share of a travel. The flush puts the whole dim in place, so letting it go starts no fade. */
-	function land(last: number) {
-		put(last)
-
-		if (last !== 1) return
+	/**
+	 * Lets the dim go at `share`, and the filter fades from there. The flush puts the
+	 * share in place first, because Chromium starts no transition of a property in the
+	 * change that ends an animation of it. From the whole dim, there is no fade.
+	 */
+	function letGo(share: number) {
+		put(share)
 
 		forceStyleFlush()
 
 		write(null)
 	}
 
+	/** Lets the dim go at the place that its travel paints now. */
+	function stop() {
+		if (!running) return
+
+		const { animations, shares } = running
+
+		const progress = animations[0]?.effect?.getComputedTiming().progress ?? 1
+
+		letGo(shares[Math.round(progress * (shares.length - 1))] ?? 1)
+	}
+
 	const readValues = () =>
 		elements.map((element) => getComputedStyle(element).getPropertyValue(property))
 
 	return {
-		stop: (element) => {
-			const animation = running?.animations.get(element)
-
-			if (!running || !animation) return
-
-			const share = readShare(animation, running.shares)
-
-			animation.cancel()
-
-			writeShare(element, share)
-
-			forceStyleFlush()
-
-			running.animations.delete(element)
-
-			if (running.animations.size === 0) put(null)
-		},
+		stop,
 		close: () => {
-			const [animation] = running?.animations.values() ?? []
-
-			if (running?.last !== 1 || !animation) return
-
-			put(readShare(animation, running.shares))
-
-			forceStyleFlush()
-
-			write(null)
+			if (running?.shares.at(-1) === 1) stop()
 		},
 		hold: put,
 		travel: (shares, duration) => {
@@ -168,15 +146,15 @@ function createDimSwipe(
 
 			const last = shares.at(-1) ?? 1
 
-			put(last)
-
-			const to = readValues()
-
 			put(first)
 
 			const from = readValues()
 
-			const animations = new Map<Element, Animation>()
+			put(last)
+
+			const to = readValues()
+
+			const animations: Animation[] = []
 
 			for (const [index, element] of elements.entries()) {
 				const start = from[index] ?? ''
@@ -193,13 +171,15 @@ function createDimSwipe(
 					{ duration, fill: 'forwards' },
 				)
 
-				if (last === 1) animation.onfinish = () => land(last)
+				if (last === 1) animation.onfinish = () => letGo(1)
 
-				animations.set(element, animation)
+				animations.push(animation)
 			}
 
-			if (animations.size > 0) running = { animations, shares, last }
-			else land(last)
+			running = { animations, shares }
+
+			// With nothing to move, a dim that is whole is let go at once.
+			if (animations.length === 0 && last === 1) letGo(1)
 		},
 	}
 }
@@ -262,7 +242,7 @@ export function createPageDim(page: Iterable<Element>, box: Element): PageDimHan
 	let strength: PageDim = 'clear'
 
 	// All elements share one object, so a write in a write shows the last values.
-	const mark: Mark = { dim: current, share: null, stop: (element) => stop(element) }
+	const mark: Mark = { dim: current, share: null, stop: () => stop() }
 
 	function write() {
 		mark.dim = mark.share === null ? current : strength
@@ -287,6 +267,9 @@ export function createPageDim(page: Iterable<Element>, box: Element): PageDimHan
 	return {
 		swipe,
 		set: (dim) => {
+			// An overlay that opens takes the page from a travel, and the filter fades from there.
+			if (dim !== 'clear') stopOthers(elements, mark)
+
 			const fresh = elements.filter((element) => !marks.has(element))
 
 			for (const element of fresh) {
@@ -307,7 +290,7 @@ export function createPageDim(page: Iterable<Element>, box: Element): PageDimHan
 			write()
 		},
 		release: () => {
-			for (const element of elements) stop(element)
+			stop()
 
 			for (const element of elements) {
 				marks.get(element)?.delete(owner)
