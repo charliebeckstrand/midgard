@@ -15,9 +15,9 @@ import { usePrefersReducedMotionReader } from './use-prefers-reduced-motion'
  * One rule, for every comparison below: two readings within a pixel of each
  * other are the same reading.
  *
- * Layout answers in fractions, and each of the four asks whether something is
+ * Layout answers in fractions, and each comparison asks whether something is
  * so: the window resized, the content changed, the panel reached its ceiling, the
- * ceiling went up. Read exactly, a fraction of a pixel answers yes to all four.
+ * ceiling went up. Read exactly, a fraction of a pixel answers yes to each.
  */
 const SUBPIXEL = 1
 

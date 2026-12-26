@@ -115,8 +115,6 @@ describe('the travel of a dialog as the on-screen keyboard goes down', () => {
 
 			signal.throwIfAborted()
 
-			signal.throwIfAborted()
-
 			const fitted = panel.getBoundingClientRect()
 
 			expect(fitted.height).toBeLessThan(rest.height)
