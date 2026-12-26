@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fetchElectionRaces, fetchRace } from '../api/race-api'
 import { findElection } from '../elections/registry'
 
@@ -14,8 +14,6 @@ function answer(response: Response) {
 
 	return fetch
 }
-
-afterEach(() => vi.unstubAllGlobals())
 
 describe('race api', () => {
 	it('asks the route handler of the election for one race', async () => {

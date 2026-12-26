@@ -7,8 +7,8 @@ type Context = { params: Promise<ElectionParams> }
 /**
  * The races of each office of an election, for the search of a level page. That
  * search holds every election, and the races of all of them are too large for
- * a page, because Messages shows no link preview for a page over 1 MB. Thus the
- * browser asks for the races of each election here when the search opens.
+ * a page: Messages shows no link preview for a page over 1 MB. Thus the browser
+ * asks for the races of each election here when the search opens.
  */
 export async function GET(_request: Request, { params }: Context) {
 	const { year, country, election: slug } = await params

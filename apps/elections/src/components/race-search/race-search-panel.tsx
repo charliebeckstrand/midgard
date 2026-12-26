@@ -181,8 +181,8 @@ export function RaceSearchPanel({ election, ...palette }: RaceSearchPanelProps) 
  * The groups of every election that match the query. Only this part renders
  * again on a keystroke. The elections show at once, and the races of an election
  * show when they load. For a query, a last row tells that races still load or
- * did not load, so the search does not say that a race does not exist. The row is
- * no command, so the highlight skips it, and a live region speaks its text.
+ * did not load. Without it, the search says that a race does not exist. The row
+ * is no command, so the highlight skips it, and a live region speaks its text.
  */
 function ElectionsResults({ elections }: { elections: readonly ListedElection[] }) {
 	const query = useCommandPaletteDeferredQuery()
@@ -195,7 +195,9 @@ function ElectionsResults({ elections }: { elections: readonly ListedElection[] 
 
 	const failure = read.failed ? "Couldn't load every race" : null
 
-	const status = query.trim() === '' ? null : read.loading ? 'Loading races…' : failure
+	const progress = read.loading ? 'Loading races…' : failure
+
+	const status = query.trim() === '' ? null : progress
 
 	useA11yAnnouncements(status)
 
