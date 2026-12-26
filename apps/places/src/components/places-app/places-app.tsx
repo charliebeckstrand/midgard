@@ -1103,6 +1103,7 @@ export function PlacesApp({
 					userId={user.id}
 					places={places}
 					trips={trips}
+					view={view}
 					onOpenChange={closeForms}
 					onAddVisit={(place, entry) => {
 						setForm({ kind: 'visit', place, visit: null, entry, trip: formTarget?.trip })

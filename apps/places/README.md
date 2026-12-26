@@ -64,6 +64,7 @@ A pick also fills the category, from the kind of place that the map data gives, 
 `place-category-match.ts` holds the kinds that tell a category, and each other kind leaves the field empty.
 
 The search of a place prefers the matches near the location of the trip that the Trip field names, or of the new trip.
+With no trip, the search in the form of a place prefers the matches in the state or the country on the map.
 
 When the match is a place on record, the form says so under the name and offers a new visit to that place.
 The visit takes the day, the trip, the rating, the photos, and the review that the reader filled.

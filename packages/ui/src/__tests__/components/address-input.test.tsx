@@ -769,6 +769,35 @@ describe('createPhotonProvider', () => {
 		expect(url.searchParams.get('lat')).toBe('44.64')
 
 		expect(url.searchParams.get('lon')).toBe('-124.05')
+
+		// Photon has its own zoom for a bias that states none.
+		expect(url.searchParams.has('zoom')).toBe(false)
+	})
+
+	it.each([7, 0])('carries a zoom of %i of the bias', async (zoom) => {
+		const fetchMock = stubEmptyFetch()
+
+		const provider = createPhotonProvider({ bias: { latitude: 44, longitude: -120.5, zoom } })
+
+		await provider('diner', { signal: new AbortController().signal })
+
+		expect(requestedUrl(fetchMock).searchParams.get('zoom')).toBe(String(zoom))
+	})
+
+	it('leaves the zoom of the bias out of a search near a postal code', async () => {
+		const fetchMock = stubPostcode(SHERWOOD)
+
+		const provider = createPhotonProvider({
+			bias: { latitude: 44, longitude: -120.5, zoom: 7 },
+			region: 'US',
+		})
+
+		await provider('ice cream 97140', { signal: new AbortController().signal })
+
+		expect(requestedUrls(fetchMock).map((url) => url.searchParams.get('zoom'))).toEqual([
+			null,
+			null,
+		])
 	})
 
 	it('repeats each layer and tag as its own term, which is how Photon reads them', async () => {

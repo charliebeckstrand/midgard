@@ -1,15 +1,17 @@
 import { createPhotonProvider } from 'ui/address-input'
+import type { MapArea } from '../../utilities/places-area'
 import type { Position } from './place-coordinates'
 import { withPositions } from './place-coordinates'
 
 /**
- * The search of a place that prefers the matches near a position, such as the
- * position of the trip that the place is on. With no position, it prefers none.
+ * The search of a place that prefers the matches near a position or in an area.
+ * The position is that of the trip that the place is on, and the area is the
+ * state or the country on the map. With neither, it prefers none.
  *
  * Photon ranks by prominence and returns businesses beside plain addresses, so a
  * name typed in the search resolves to the business that carries it.
  */
-export function createPlaceSearch(near?: Position) {
+export function createPlaceSearch(near?: Position | MapArea) {
 	return withPositions(createPhotonProvider({ limit: 8, bias: near }))
 }
 

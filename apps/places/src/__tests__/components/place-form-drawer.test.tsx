@@ -7,6 +7,7 @@ import { PlaceFormDrawer } from '../../components/place-form-drawer'
 import { ADDRESS_NOT_FOUND } from '../../components/place-form-drawer/location-form'
 import type { PlaceFormTarget } from '../../components/place-form-drawer/place-form'
 import type { Place } from '../../types'
+import { WORLD } from '../../utilities/places-view'
 import { place, trip, visitWith } from '../fixtures'
 
 const { geocode } = vi.hoisted(() => ({ geocode: vi.fn<AddressProvider>() }))
@@ -46,6 +47,7 @@ function renderDrawer(target: PlaceFormTarget, places: Place[] = []) {
 			onAddVisit={onAddVisit}
 			places={places}
 			trips={[]}
+			view={WORLD}
 		/>,
 		{ wrapper: UIProvider },
 	)

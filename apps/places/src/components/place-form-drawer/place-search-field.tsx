@@ -6,6 +6,8 @@ import { AddressInput } from 'ui/address-input'
 import { Field, Label } from 'ui/fieldset'
 import { useFormActions, useFormValue } from 'ui/modules/form'
 import type { Trip } from '../../types'
+import { viewArea } from '../../utilities/places-area'
+import type { PlaceView } from '../../utilities/places-view'
 import { addressLine } from './location-form'
 import { isPositionMatch } from './place-coordinates'
 import { createPlaceSearch } from './place-geocoder'
@@ -30,9 +32,10 @@ import { usePositionEntry } from './use-position-entry'
  * or from the record on file, because it names a different position. They leave
  * one that the reader typed for this position.
  *
- * The search prefers the matches near the trip that the Trip field names.
+ * The search prefers the matches near the trip that the Trip field names. With
+ * no trip, it prefers the matches in the state or the country on the map.
  */
-export function PlaceSearchField({ trips }: { trips: readonly Trip[] }) {
+export function PlaceSearchField({ trips, view }: { trips: readonly Trip[]; view: PlaceView }) {
 	const actions = useFormActions()
 
 	const fillName = useNameFill()
@@ -43,7 +46,12 @@ export function PlaceSearchField({ trips }: { trips: readonly Trip[] }) {
 
 	const trip = trips.find((held) => held.id === tripId)
 
-	const provider = useMemo(() => createPlaceSearch(trip), [trip])
+	const { country, state } = view
+
+	const provider = useMemo(
+		() => createPlaceSearch(trip ?? viewArea({ country, state })),
+		[trip, country, state],
+	)
 
 	const [recorded] = useState(() => actions?.getValue('address'))
 
