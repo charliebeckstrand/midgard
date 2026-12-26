@@ -11,6 +11,7 @@ import type {
 	NewRowEntry,
 } from './engine/grid-edit/utilities'
 import type { GridGroupByContextValue } from './engine/grid-group/resolve'
+import type { GridPhone } from './engine/grid-phone'
 import type { GridSettleStore } from './engine/grid-sizing/settle'
 import type { GridSortState } from './engine/grid-sort/state'
 import type { PinColumn } from './grid-context-menu-utilities'
@@ -66,17 +67,16 @@ export const [GridUnselectableContext, useGridUnselectable] = createContext<
 >('GridUnselectable', { default: new Set() })
 
 /**
- * The ids of the columns that a row shows on a phone (see
+ * The columns that a row shows on a phone (see
  * {@link GridDataProps.phoneColumns}), or `null` for a grid with no phone
- * layout. The list keeps its identity while its ids stay the same, so a render
- * of the grid does not render the cells.
+ * layout. The value keeps its identity while its columns stay the same, so a
+ * render of the grid does not render the cells.
  *
  * @internal
  */
-export const [GridPhoneContext, useGridPhone] = createContext<readonly string[] | null>(
-	'GridPhone',
-	{ default: null },
-)
+export const [GridPhoneContext, useGridPhone] = createContext<GridPhone | null>('GridPhone', {
+	default: null,
+})
 
 /**
  * Reads the store of settled column widths (see {@link GridSettleStore}). A

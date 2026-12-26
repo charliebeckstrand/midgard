@@ -6,6 +6,7 @@ import type { Aggregation } from '../../utilities/aggregate'
 import type { GridNavStore } from './context'
 import { GridEditingSessionContext } from './context'
 import type { GridNewRowPosition } from './engine/grid-cursor/position'
+import type { GridPhone } from './engine/grid-phone'
 import type { GridRangeFill } from './engine/grid-range/fill'
 import type { GridCellActivate, GridRowActivate } from './engine/grid-row/bridges'
 import type { GridCellClick, GridCellClickContext } from './engine/grid-row/cell'
@@ -53,8 +54,8 @@ export type GridCursorInput<T> = {
 	scrollContainerRef: RefObject<HTMLElement | null>
 	/** The grid `<table>`, the cursor's tab stop. The editing layer reseats focus on it. */
 	tableRef: RefObject<HTMLTableElement | null>
-	/** The ids of the columns of the phone layout, or `null` with none (see {@link GridDataProps.phoneColumns}). */
-	phone: readonly string[] | null
+	/** The columns of the phone layout, or `null` with none (see {@link GridDataProps.phoneColumns}). */
+	phone: GridPhone | null
 	refs: GridCursorRefs<T>
 	/**
 	 * The grid's own inputs in this render, the value that `editSourceRef` holds.

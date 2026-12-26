@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import type { GridColumn } from '../../modules/grid'
+import type { GridColumn, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { ariaTarget, getSlot, present, renderUI, waitFor } from '../helpers'
 
@@ -34,7 +34,7 @@ describe('Grid phoneColumns on a wide screen (real browser)', () => {
 	]
 
 	/** The computed style of the table and each part of it, by property. */
-	function styles(props: { phoneColumns?: string[] }, outline: boolean) {
+	function styles(props: Pick<GridProps<Row>, 'phoneColumns'>, outline: boolean) {
 		const { container, unmount } = renderUI(
 			<Grid<Row>
 				columns={columns}
@@ -58,11 +58,16 @@ describe('Grid phoneColumns on a wide screen (real browser)', () => {
 			const style = getComputedStyle(part)
 
 			// A custom property and an `order` have no effect on a table cell.
-			return Object.fromEntries(
-				[...style]
+			return Object.fromEntries([
+				...[...style]
 					.filter((name) => !name.startsWith('--'))
 					.map((name) => [name, style.getPropertyValue(name)]),
-			)
+				// The line breaks of a phone row are the pseudo-elements of the row.
+				...(part.matches('tr') ? ['::before', '::after'] : []).map((pseudo) => [
+					pseudo,
+					getComputedStyle(part, pseudo).content,
+				]),
+			])
 		})
 
 		unmount()
@@ -76,21 +81,28 @@ describe('Grid phoneColumns on a wide screen (real browser)', () => {
 	 */
 	const INERT = /^(?:border-.*color$|order|flex-|align-self|align-items|margin-|clip-path|contain$)/
 
-	it.each([false, true])('has the style of a grid with none, outline %s', (outline) => {
-		const plain = styles({}, outline)
+	it.each([
+		{ outline: false, phoneColumns: ['name', 'city'] },
+		{ outline: true, phoneColumns: ['name', 'city'] },
+		{ outline: false, phoneColumns: ['name', ['city']] },
+	] satisfies Pick<GridProps<Row>, 'outline' | 'phoneColumns'>[])(
+		'has the style of a grid with none: %o',
+		({ outline, phoneColumns }) => {
+			const plain = styles({}, outline)
 
-		const phone = styles({ phoneColumns: ['name', 'city'] }, outline)
+			const phone = styles({ phoneColumns }, outline)
 
-		expect(phone).toHaveLength(plain.length)
+			expect(phone).toHaveLength(plain.length)
 
-		const moved = phone.flatMap((style, part) =>
-			Object.keys(style)
-				.filter((name) => !INERT.test(name) && style[name] !== plain[part]?.[name])
-				.map((name) => `${part} ${name}: ${plain[part]?.[name]} -> ${style[name]}`),
-		)
+			const moved = phone.flatMap((style, part) =>
+				Object.keys(style)
+					.filter((name) => !INERT.test(name) && style[name] !== plain[part]?.[name])
+					.map((name) => `${part} ${name}: ${plain[part]?.[name]} -> ${style[name]}`),
+			)
 
-		expect(moved).toEqual([])
-	})
+			expect(moved).toEqual([])
+		},
+	)
 
 	it('moves the cursor over each column and to the header', async () => {
 		const { container } = renderUI(
