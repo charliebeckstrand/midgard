@@ -19,7 +19,7 @@ type SectionProps = {
 /**
  * One part of a card of the account page, such as the passkeys: a title,
  * the content under it, and then an action. An error shows between the content
- * and the action, so a long list does not push it off the screen of a phone.
+ * and the action, next to the button that adds an item, also under a long list.
  */
 export function Section({ title, description, error, action, children }: SectionProps) {
 	return (

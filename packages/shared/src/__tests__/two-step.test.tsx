@@ -199,7 +199,7 @@ describe('TwoStep', () => {
 		expect(screen.queryByText('That code is not correct.')).not.toBeInTheDocument()
 	})
 
-	it('keeps the error of a code that the gateway refuses while the tab is hidden', async () => {
+	it('shows the error of a refused code when the user left the tab during the request', async () => {
 		let refuse: (error: Error) => void = () => {}
 
 		vi.mocked(confirmTotp).mockReturnValueOnce(
