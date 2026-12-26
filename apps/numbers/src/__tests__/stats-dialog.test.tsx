@@ -96,6 +96,19 @@ describe('StatsDialog', () => {
 		expect(first?.parentElement).toBe(second?.parentElement)
 
 		expect(first?.parentElement).toHaveClass('flex-wrap')
+
+		// Each pair fills the rest of its line, and its two tiles have equal widths.
+		expect(first).toHaveClass('flex-auto')
+
+		expect(tile('Played')).toHaveClass('flex-1')
+	})
+
+	it('gives a value that loads the width of a value, so the tiles wrap as they do with the values', () => {
+		useStats.mockReturnValue({ data: undefined, isError: false })
+
+		renderDialog(true, 'vsCpu')
+
+		expect(tile('Played')?.lastElementChild).toHaveClass('w-14')
 	})
 
 	it.each([

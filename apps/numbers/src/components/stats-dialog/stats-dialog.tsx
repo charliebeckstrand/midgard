@@ -31,7 +31,8 @@ type Tile = [label: string, value: string | undefined]
 /**
  * A row of tiles of equal width, with a skeleton for each value that loads. The
  * row asks its parent for the width of its content, not of its widest tile
- * times the count, so two rows share a line when their content fits.
+ * times the count. Thus two rows share a line when their content fits. A
+ * skeleton is as wide as a value, so the rows wrap as they do with the values.
  */
 function TileRow({ tiles }: { tiles: readonly Tile[] }) {
 	return (
