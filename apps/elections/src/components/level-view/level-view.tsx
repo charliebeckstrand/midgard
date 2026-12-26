@@ -23,6 +23,7 @@ import { Form, FormSubmit } from 'ui/modules/form'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
+import { Text } from 'ui/text'
 import type {
 	ElectionDays,
 	LevelFilterOptions,
@@ -34,6 +35,7 @@ import {
 	activeFilters,
 	filterElections,
 	levelFilterOptions,
+	monthDay,
 	openingDay,
 	statusGroups,
 } from '../../utilities/levels'
@@ -73,6 +75,8 @@ function ListView({
 /**
  * The calendar view: a month in which only an election day can be picked, and
  * under it the elections of the picked day. A day with no election is disabled.
+ * A move to another month picks its first election day (`monthDay`), so the
+ * elections under the calendar are always of the month that it shows.
  */
 function CalendarView({
 	elections,
@@ -94,11 +98,14 @@ function CalendarView({
 			<Calendar
 				value={picked === null ? null : fromIsoDay(picked)}
 				onDayClick={(day) => setPicked(toIsoDay(day))}
+				onMonthChange={(month) => setPicked(monthDay(elections, toIsoDay(month)))}
 				isDayDisabled={(day) => !dates.has(toIsoDay(day))}
 				className="w-fit"
 			/>
 
-			{picked === null || shown.length === 0 ? null : (
+			{picked === null ? (
+				<Text>No elections this month</Text>
+			) : (
 				<section>
 					<Stack gap="sm">
 						<Heading level={2}>
