@@ -361,9 +361,9 @@ function startTravel(layer: KeyboardLayer, from: FitBox, to: number, viewport: V
 
 /**
  * Ends the fit of `layer` when the visual viewport fills the window. The box has
- * that height then, so it does not move. The owner of a keyboard that still
- * covers a part keeps its fit. A shorter keyboard, such as the keyboard of the
- * address bar, keeps the fit too.
+ * that height then, so it does not move. The owner keeps its fit while the
+ * browser covers a part of the largest viewport, with a keyboard or a toolbar.
+ * A shorter keyboard, such as the keyboard of the address bar, keeps the fit too.
  */
 function endFit(layer: KeyboardLayer, viewport: VisualViewport) {
 	if (layer.fit && fillsWindow(viewport)) startFit(layer, viewport, layer.fit.width)
