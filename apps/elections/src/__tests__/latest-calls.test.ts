@@ -16,7 +16,7 @@ const contest = midterms && findContest(midterms, 'senate')
 
 if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
 
-const entries = readEntries(contest, readNationalRace(87528, senate))
+const entries = readEntries('us', contest, readNationalRace(87528, senate))
 
 const result = { contest, national: readNationalRace(87528, senate), entries }
 
@@ -25,7 +25,7 @@ const called = readRace(87087, gaSenate, '13', atlasCountyNames)
 
 describe('latestCalls', () => {
 	it('leaves out a called race that gives no call time, because its last update is not when it was called', async () => {
-		const delaware = entries.find((entry) => entry.state.key === 'de')
+		const delaware = entries.find((entry) => entry.region.key === 'de')
 
 		if (delaware === undefined || !delaware.called) {
 			throw new Error('The fixture has no called Delaware race.')

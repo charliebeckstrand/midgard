@@ -3,6 +3,7 @@ import { findContest, findElection } from '../elections/registry'
 import { readNationalRace, readRace } from '../server/civic-race'
 import { atlasCountyNames } from '../server/county-names'
 import { applyRunoffs } from '../server/runoffs'
+import { subregions } from '../server/subregions'
 import type { ListedElection } from '../utilities/levels'
 import type { ElectionRaces } from '../utilities/race-search'
 import { SEARCH_LIMIT, electionsSearchGroups, searchGroups } from '../utilities/race-search'
@@ -32,29 +33,32 @@ const houseRace = applyRunoffs(
 const races: OfficeRaces[] = [
 	{
 		contest: contest('senate'),
-		entries: readEntries(contest('senate'), readNationalRace(87528, senate)),
+		entries: readEntries('us', contest('senate'), readNationalRace(87528, senate)),
 	},
 	{
 		contest: contest('house'),
-		entries: readEntries(contest('house'), houseRace),
+		entries: readEntries('us', contest('house'), houseRace),
 	},
 	{
 		contest: contest('governor'),
-		entries: readEntries(contest('governor'), readNationalRace(87535, governors)),
+		entries: readEntries('us', contest('governor'), readNationalRace(87535, governors)),
 	},
 ]
 
-const headings = (query: string) => searchGroups(races, query).map((group) => group.heading)
+/** The groups of the election for a query, with no subregions. */
+const search = (query: string) => searchGroups({ country: 'us', races, subregions: [] }, query)
+
+const headings = (query: string) => search(query).map((group) => group.heading)
 
 describe('the search of an election', () => {
 	it('lists nothing for an empty query', () => {
-		expect(searchGroups(races, '')).toEqual([])
+		expect(search('')).toEqual([])
 
-		expect(searchGroups(races, '  ')).toEqual([])
+		expect(search('  ')).toEqual([])
 	})
 
 	it('finds a state, then its races of each office, with at most the limit of each', () => {
-		const groups = searchGroups(races, 'georgia')
+		const groups = search('georgia')
 
 		expect(groups.map((group) => group.heading)).toEqual(['States', 'Senate', 'House', 'Governor'])
 
@@ -72,7 +76,7 @@ describe('the search of an election', () => {
 	})
 
 	it('lists the states that match, by name, with at most the limit', () => {
-		const names = searchGroups(races, 'a')[0]?.rows.map((row) => row.label) ?? []
+		const names = search('a')[0]?.rows.map((row) => row.label) ?? []
 
 		expect(names).toHaveLength(SEARCH_LIMIT)
 
@@ -80,7 +84,7 @@ describe('the search of an election', () => {
 	})
 
 	it('finds a state by its postal code, with its races of each office', () => {
-		const groups = searchGroups(races, 'TX')
+		const groups = search('TX')
 
 		expect(groups.map((group) => [group.heading, group.rows[0]?.key])).toEqual([
 			['States', 'state:tx'],
@@ -91,7 +95,7 @@ describe('the search of an election', () => {
 
 	it('finds a district by its code, with or without the leading zero', () => {
 		for (const query of ['LA-05', 'la-5']) {
-			const groups = searchGroups(races, query)
+			const groups = search(query)
 
 			expect(groups.map((group) => group.rows.map((row) => row.key))).toEqual([['house:la-05']])
 
@@ -101,7 +105,7 @@ describe('the search of an election', () => {
 
 	it('names no other candidate when a postal code of the race holds the word', () => {
 		// The Senate race of Rhode Island has a fourth candidate `Write-in`, which holds `ri`.
-		const row = searchGroups(races, 'RI')
+		const row = search('RI')
 			.flatMap((group) => group.rows)
 			.find((found) => found.key === 'senate:ri')
 
@@ -109,7 +113,7 @@ describe('the search of an election', () => {
 	})
 
 	it('lists the state of a postal code before each other match', () => {
-		const groups = searchGroups(races, 'or')
+		const groups = search('or')
 
 		expect(groups.find((group) => group.heading === 'States')?.rows[0]?.label).toBe('Oregon')
 
@@ -118,7 +122,7 @@ describe('the search of an election', () => {
 
 	it('lists the races by the name of the state, then by district', () => {
 		const rows = (heading: string) =>
-			searchGroups(races, heading)
+			search(heading)
 				.find((group) => group.heading === heading)
 				?.rows.map((row) => row.key)
 				.slice(0, 3)
@@ -129,7 +133,7 @@ describe('the search of an election', () => {
 	})
 
 	it('counts each match of a group, also the matches that do not show', () => {
-		const groups = searchGroups(races, 'georgia')
+		const groups = search('georgia')
 
 		expect(groups.map((group) => [group.heading, group.rows.length, group.total])).toEqual([
 			['States', 1, 1],
@@ -140,7 +144,7 @@ describe('the search of an election', () => {
 	})
 
 	it('finds a race by its office and its district, and opens the Drawer on it', () => {
-		const [house] = searchGroups(races, 'georgia house 6th')
+		const [house] = search('georgia house 6th')
 
 		expect(house?.heading).toBe('House')
 
@@ -149,12 +153,12 @@ describe('the search of an election', () => {
 		expect(house?.rows[0]).toMatchObject({
 			key: 'house:ga-06',
 			label: 'Georgia 6th District',
-			step: { region: { key: 'ga' }, office: 'house', district: '06', county: null },
+			step: { region: { key: 'ga' }, office: 'house', district: '06', subregion: null },
 		})
 	})
 
 	it('finds a race by a candidate, and names its two leaders', () => {
-		const [race] = searchGroups(races, 'georgia senate')[0]?.rows ?? []
+		const [race] = search('georgia senate')[0]?.rows ?? []
 
 		const leader = race?.description.split(', ')[0]
 
@@ -162,7 +166,7 @@ describe('the search of an election', () => {
 
 		expect(race.description.split(', ').length).toBeLessThanOrEqual(2)
 
-		const groups = searchGroups(races, leader.toUpperCase())
+		const groups = search(leader.toUpperCase())
 
 		expect(
 			groups.find((group) => group.heading === 'Senate')?.rows.map((row) => row.key),
@@ -191,7 +195,7 @@ describe('the search of an election', () => {
 
 		const surname = third.name.split(' ').at(-1) ?? ''
 
-		const row = searchGroups(races, `${entry.state.name} ${surname}`)
+		const row = search(`${entry.region.name} ${surname}`)
 			.flatMap((group) => group.rows)
 			.find((found) => found.key === entryKey(entry))
 
@@ -199,7 +203,7 @@ describe('the search of an election', () => {
 	})
 
 	it('finds a race by a candidate of only its first round, and names that candidate once', () => {
-		const [house] = searchGroups(races, 'cordell')
+		const [house] = search('cordell')
 
 		expect(house?.rows.map((row) => [row.key, row.description])).toEqual([
 			['house:la-05', 'Gabe Firment, Patricia "Pat" Moore, Misti Cordell'],
@@ -207,7 +211,7 @@ describe('the search of an election', () => {
 	})
 
 	it('names no other candidate when the race or its leaders hold each word', () => {
-		const rows = searchGroups(races, 'a').flatMap((group) => group.rows)
+		const rows = search('a').flatMap((group) => group.rows)
 
 		for (const row of rows.filter((found) => found.race !== null)) {
 			expect(row.description.split(', ').length).toBeLessThanOrEqual(2)
@@ -216,6 +220,106 @@ describe('the search of an election', () => {
 
 	it('leaves out a group with no match', () => {
 		expect(headings('qqqq')).toEqual([])
+	})
+})
+
+describe('the subregions in the search of an election', () => {
+	const scope = { country: 'us', races, subregions: subregions('us') }
+
+	const counties = (query: string) =>
+		searchGroups(scope, query).find((group) => group.heading === 'Counties')
+
+	/** The first rows of the counties, each with its state. */
+	const names = (query: string) =>
+		counties(query)?.rows.map((row) => `${row.label}, ${row.description}`) ?? []
+
+	it('finds a county by its name, after the states, and opens its overview', () => {
+		expect(searchGroups(scope, 'iowa').map((group) => group.heading)).toEqual([
+			'States',
+			'Counties',
+			'Senate',
+			'Governor',
+		])
+
+		expect(counties('fulton ga')?.rows).toEqual([
+			expect.objectContaining({
+				key: 'county:13121',
+				label: 'Fulton',
+				description: 'Georgia',
+				subregion: expect.objectContaining({ id: '13121', parent: 'ga' }),
+				step: expect.objectContaining({ office: null, subregion: '13121' }),
+			}),
+		])
+	})
+
+	it.each([
+		['the postal code of its state', 'washington or', ['Washington, Oregon']],
+		['a postal code that its name also holds', 'calhoun al', ['Calhoun, Alabama']],
+		['the name of its state', 'washington oregon', ['Washington, Oregon']],
+		['the word for its level', 'miami-dade county', ['Miami-Dade, Florida']],
+		['its name with no space', 'lasalle il', ['LaSalle, Illinois']],
+		['its name with a space', 'la salle il', ['LaSalle, Illinois']],
+		['its name with no period', 'st lawrence', ['St. Lawrence, New York']],
+	])('finds a county by %s', (_what, query, expected) => {
+		expect(names(query)).toEqual(expected)
+	})
+
+	it('lists no county for the name of its state alone', () => {
+		expect(counties('georgia')).toBeUndefined()
+
+		// A county of the name of another state still matches.
+		expect(names('delaware')).toContain('Delaware, Ohio')
+	})
+
+	it('lists a whole name before its start, and its start before another part', () => {
+		const all = names('lake')
+
+		expect(all[0]).toBe('Lake, California')
+
+		expect(names('clay').every((name) => name.startsWith('Clay,'))).toBe(true)
+
+		expect(counties('clay')?.total).toBeGreaterThan(SEARCH_LIMIT)
+	})
+
+	it('lists the counties of the state of a postal code before a better match of the name', () => {
+		// Orange starts with the word, and Morrow only holds it.
+		expect(names('or')[0]).toMatch(/, Oregon$/)
+	})
+
+	it('tells a city from the county of its name', () => {
+		expect(names('baltimore')).toEqual(['Baltimore, Maryland', 'Baltimore City, Maryland'])
+	})
+
+	it('lists a county only where its state has a race', () => {
+		const [senate] = races
+
+		if (senate === undefined) throw new Error('The election has no Senate.')
+
+		const only = {
+			...scope,
+			races: [{ ...senate, entries: senate.entries.filter(({ region }) => region.key === 'ga') }],
+		}
+
+		expect(
+			searchGroups(only, 'washington')
+				.find((group) => group.heading === 'Counties')
+				?.rows.map((row) => row.description),
+		).toEqual(['Georgia'])
+	})
+
+	it('leads from the search of every election to the overview of the county', () => {
+		if (midterms === undefined) throw new Error('The registry has no 2026 midterms.')
+
+		const [group] = electionsSearchGroups(
+			[{ election: { ...midterms, status: 'live' }, races }],
+			new Map([['us', subregions('us')]]),
+			'fulton ga',
+		)
+
+		expect(group).toMatchObject({
+			heading: 'Counties, 2026 Midterms',
+			rows: [{ href: '/2026/us/midterms?region=ga&county=13121' }],
+		})
 	})
 })
 
@@ -237,7 +341,7 @@ describe('the search of every election', () => {
 	]
 
 	it('lists only the elections for an empty query, each to its overview', () => {
-		const groups = electionsSearchGroups(elections, '')
+		const groups = electionsSearchGroups(elections, new Map(), '')
 
 		expect(groups).toEqual([
 			{
@@ -253,7 +357,7 @@ describe('the search of every election', () => {
 
 	it('finds an election by its year, its name, or its country', () => {
 		const labels = (query: string) =>
-			electionsSearchGroups(elections, query)
+			electionsSearchGroups(elections, new Map(), query)
 				.find((group) => group.heading === 'Elections')
 				?.rows.map((row) => row.label)
 
@@ -265,7 +369,7 @@ describe('the search of every election', () => {
 	})
 
 	it('names the election in the heading of each group of races, and leads to its Drawer', () => {
-		const groups = electionsSearchGroups(elections, 'georgia house 6th')
+		const groups = electionsSearchGroups(elections, new Map(), 'georgia house 6th')
 
 		expect(groups.map((group) => group.heading)).toEqual(['House, 2026 Midterms'])
 
@@ -276,9 +380,9 @@ describe('the search of every election', () => {
 	})
 
 	it('gives the same matches as the search of the election', () => {
-		const one = searchGroups(races, 'georgia')
+		const one = search('georgia')
 
-		const every = electionsSearchGroups(elections, 'georgia')
+		const every = electionsSearchGroups(elections, new Map(), 'georgia')
 
 		expect(every.map((group) => group.heading)).toEqual(
 			one.map((group) => `${group.heading}, 2026 Midterms`),

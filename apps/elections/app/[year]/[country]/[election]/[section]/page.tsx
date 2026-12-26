@@ -14,7 +14,7 @@ type Params = { params: Promise<SectionParams>; searchParams: SearchParams }
 
 /**
  * The offices of each election of the registry, which prerender with the
- * build, as the layout does. A state renders on its first visit.
+ * build, as the layout does. A region renders on its first visit.
  */
 export function generateStaticParams({
 	params,
@@ -34,9 +34,9 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
 
 	const { election } = section
 
-	const name = section.kind === 'office' ? section.contest.label : section.state.name
+	const name = section.kind === 'office' ? section.contest.label : section.region.name
 
-	const own = section.kind === 'office' ? { contest: section.contest } : { state: section.state }
+	const own = section.kind === 'office' ? { contest: section.contest } : { region: section.region }
 
 	return {
 		title: pageTitle(election, name),
@@ -45,9 +45,9 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
 }
 
 /**
- * The page of an office of an election, or the overview of a state. A layout
+ * The page of an office of an election, or the overview of a region. A layout
  * renders the view: the national map of the office, or the overview of the
- * state. The page holds the Drawer. A section with no race renders the
+ * region. The page holds the Drawer. A section with no race renders the
  * not-found page.
  */
 export default async function SectionPage({ params, searchParams }: Params) {
@@ -62,7 +62,7 @@ export default async function SectionPage({ params, searchParams }: Params) {
 	const own =
 		section.kind === 'office'
 			? entries.filter((entry) => entry.contest.slug === section.contest.slug)
-			: entries.filter((entry) => entry.state.key === section.state.key)
+			: entries.filter((entry) => entry.region.key === section.region.key)
 
 	if (own.length === 0) notFound()
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
+import { findRegion } from '../elections/regions'
 import type { Election } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
-import { stateOfKey } from '../elections/us-states'
 import { readNationalRace, readRace } from '../server/civic-race'
 import { atlasCountyNames } from '../server/county-names'
 import { listPreview, readPreview } from '../server/preview'
@@ -78,7 +78,7 @@ async function preview(query = '', page: Partial<PreviewScope> = {}) {
 
 	const { title, description, images } = await readPreview(
 		election,
-		{ state: null, contest: null, district: null, ...page },
+		{ region: null, contest: null, district: null, ...page },
 		Promise.resolve(params),
 	)
 
@@ -116,14 +116,14 @@ describe('readPreview', () => {
 
 		expect(office.description).toMatch(/^\d+ \w+, \d+ \w+/)
 
-		const state = await preview('', { state: stateOfKey('ga') })
+		const region = await preview('', { region: findRegion('us', 'ga') })
 
-		expect(state).toMatchObject({
+		expect(region).toMatchObject({
 			title: 'Georgia, 2026 Midterms',
 			url: `${BASE}/georgia/preview-image`,
 		})
 
-		expect(state.description).toMatch(/House: \d+ Republicans, \d+ Democrats\./)
+		expect(region.description).toMatch(/House: \d+ Republicans, \d+ Democrats\./)
 	})
 
 	it('previews the race of an open Drawer, not the page under it', async () => {

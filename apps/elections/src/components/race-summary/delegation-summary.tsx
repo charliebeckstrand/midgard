@@ -9,12 +9,12 @@ import type { Delegation } from '../../utilities/race-math'
 import { barColor } from '../../utilities/race-math'
 
 /**
- * The seats of a state. It shows in the House card of the overview of a state,
- * in the Drawer and on the page of the state. It also shows in the Drawer over
- * the districts on the House step. It lists the seats that each party won,
- * each with a bar of its share of the seats, then the count of the seats
- * called. With no seat called, only the count shows. A changed
- * count rolls to its new value.
+ * The seats of a region. It shows in the House card of the overview of a
+ * region, in the Drawer and on the page of the region. It also shows in the
+ * Drawer over the districts on the House step. It lists the seats that each
+ * party won, each with a bar of its share of the seats, then the count of the
+ * seats called. With no seat called, only the count shows. A changed count
+ * rolls to its new value.
  */
 export function DelegationSummary({ delegation }: { delegation: Delegation }) {
 	const { parties, called, total } = delegation

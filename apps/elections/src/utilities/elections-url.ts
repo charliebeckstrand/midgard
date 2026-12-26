@@ -1,77 +1,88 @@
+import type { Region, RegionLevel } from '../elections/regions'
+import { countryRegions, findRegion, regionSlug } from '../elections/regions'
 import type { Contest, Election } from '../elections/registry'
 import { electionPath, findContest } from '../elections/registry'
-import type { UsState } from '../elections/us-states'
-import { stateOfKey, stateSlug } from '../elections/us-states'
 
-/** The view of a race: its overview, or its counties on a map. */
-export type RaceView = 'overview' | 'counties'
+/** The view of a race: its overview, or its subregions on a map. */
+export type RaceView = 'overview' | 'map'
 
 /**
  * The step of the Drawer of an election, which the address holds, such as
- * `?region=ga&office=house&district=06&view=counties&county=13121`.
+ * `?region=ga&office=house&district=06&view=counties&county=13121`. The param of a
+ * subregion and the value of the map view are the names of its level, such as
+ * `county` and `counties`.
  *
- * - A state alone: the overview, with the race of each office in the state.
- * - A state and a statewide office: the race in full, with its counties.
- * - A state and the House: the delegation and its districts. The step keeps the
- *   view and the county, which show again on a switch to a statewide office.
- * - A district too: the race of the district in full, with its counties.
- * - A county too: the race in that county.
+ * - A region alone: the overview, with the race of each office in the region.
+ * - A region and a subregion: the overview of the subregion, with each race on
+ *   its ballots.
+ * - A region and a region-wide office: the race in full, with its subregions.
+ * - A region and the House: the delegation and its districts. The step keeps
+ *   the view and the subregion, which show again on a switch to a region-wide
+ *   office.
+ * - A district too: the race of the district in full, with its subregions.
+ * - A subregion too: the race in that subregion.
  */
 export type DrawerStep = {
-	region: UsState
-	/** The slug of an office, or `null` for the overview of the state. */
+	region: Region
+	/** The slug of an office, or `null` for the overview of the region or the subregion. */
 	office: string | null
 	/** The district of a district race: two digits such as `06`, or `al` for an at-large seat. */
 	district: string | null
 	/**
-	 * The view of the race of the step. The address holds `view=counties` for the
-	 * map and no param for the overview, so a reload opens the same view. A
-	 * county keeps the view of its race, so the crumb of the race leads back to
-	 * that view.
+	 * The view of the race of the step. The address holds a param for the map and
+	 * none for the overview, so a reload opens the same view. A subregion keeps
+	 * the view of its race, so the crumb of the race leads back to that view.
 	 */
 	view: RaceView
-	/** The 5-digit FIPS code of a county. */
-	county: string | null
+	/** The id of a subregion, such as the FIPS code of a county. */
+	subregion: string | null
 }
 
 /**
- * The step of a state, or of the office, the district, or the county in it that
+ * The step of a region, or of the office, the district, or the subregion in it that
  * `under` names. What `under` omits is `null`, and the view is the overview.
  */
 export function drawerStep(
-	region: UsState,
+	region: Region,
 	under: Partial<Omit<DrawerStep, 'region'>> = {},
 ): DrawerStep {
-	return { region, office: null, district: null, view: 'overview', county: null, ...under }
+	return { region, office: null, district: null, view: 'overview', subregion: null, ...under }
 }
 
-/** A district segment: two digits, or `al` for the at-large seat of a state. */
+/** A district segment: two digits, or `al` for the at-large seat of a region. */
 const DISTRICT = /^(\d{2}|al)$/
-
-/** A 5-digit FIPS code of a county. */
-const COUNTY = /^\d{5}$/
 
 /**
  * Reads the step of the Drawer from the search params, against the registry
  * entry. A param that names nothing of the election is dropped with each param
  * under it, so a bad address opens the Drawer on the nearest step that it does
- * name, or keeps it closed.
+ * name, or keeps it closed. The browser does not hold the subregions, so an id
+ * of a subregion that the region does not have stays in the step, and the reads
+ * of its results drop it.
  */
 export function readDrawerStep(
 	election: Election,
 	params: { get: (name: string) => string | null },
 ): DrawerStep | null {
-	const region = stateOfKey(params.get('region') ?? '')
+	const region = findRegion(election.country, params.get('region') ?? '')
 
 	if (region === undefined) return null
 
-	const contest = findContest(election, params.get('office') ?? '')
+	const { subregion: level } = countryRegions(election.country)
+
+	const id = params.get(level.slug)
+
+	const subregion = id !== null && level.id.test(id) ? id : null
+
+	const office = params.get('office')
+
+	if (office === null) return drawerStep(region, { subregion })
+
+	const contest = findContest(election, office)
 
 	if (contest === undefined) return drawerStep(region)
 
 	const district = params.get('district')
-
-	const county = params.get('county')
 
 	const step = drawerStep(region, { office: contest.slug })
 
@@ -81,11 +92,16 @@ export function readDrawerStep(
 		step.district = district
 	}
 
-	if (params.get('view') === 'counties') step.view = 'counties'
+	if (params.get('view') === mapView(level)) step.view = 'map'
 
-	if (county !== null && COUNTY.test(county)) step.county = county
+	step.subregion = subregion
 
 	return step
+}
+
+/** The value of the view param for the map of a race: the subregions that it shows, such as `counties`. */
+function mapView(level: RegionLevel): string {
+	return level.plural.toLowerCase()
 }
 
 /**
@@ -97,12 +113,14 @@ function drawerSearch(step: DrawerStep | null): URLSearchParams {
 
 	if (step === null) return search
 
+	const { subregion: level } = countryRegions(step.region.country)
+
 	const values = {
 		region: step.region.key,
 		office: step.office,
 		district: step.district,
-		view: step.view === 'counties' ? step.view : null,
-		county: step.county,
+		view: step.view === 'map' ? mapView(level) : null,
+		[level.slug]: step.subregion,
 	}
 
 	for (const [name, value] of Object.entries(values)) {
@@ -123,8 +141,8 @@ export function officePath(election: Election, contest: Contest | null): string 
  * The path of a state in an election, or of an office in the state, such as
  * `/2026/us/midterms/georgia` or `/2026/us/midterms/georgia/senate`.
  */
-export function statePath(election: Election, state: UsState, contest: Contest | null): string {
-	const base = `${electionPath(election)}/${stateSlug(state)}`
+export function regionPath(election: Election, region: Region, contest: Contest | null): string {
+	const base = `${electionPath(election)}/${regionSlug(region)}`
 
 	return contest === null ? base : `${base}/${contest.slug}`
 }

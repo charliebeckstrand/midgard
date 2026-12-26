@@ -59,11 +59,11 @@ describe('readRace', () => {
 			['Mike Collins', 'red', false],
 		])
 
-		expect(race.counties).toHaveLength(Object.keys(gaSenate.region_results).length)
+		expect(race.subregions).toHaveLength(Object.keys(gaSenate.region_results).length)
 
-		expect(race.counties.every((county) => /^13\d{3}$/.test(county.fips))).toBe(true)
+		expect(race.subregions.every((subregion) => /^13\d{3}$/.test(subregion.id))).toBe(true)
 
-		expect(race.counties.find((county) => county.name === 'Fulton')?.fips).toBe('13121')
+		expect(race.subregions.find((subregion) => subregion.name === 'Fulton')?.id).toBe('13121')
 	})
 
 	it('sorts the candidates of the race and of each county most votes first, in any order that civicAPI sends', () => {
@@ -74,7 +74,7 @@ describe('readRace', () => {
 			'Mike Collins',
 		])
 
-		const { votes, sorted } = readVoteOrder(race.counties)
+		const { votes, sorted } = readVoteOrder(race.subregions)
 
 		expect(votes).toEqual(sorted)
 	})
@@ -97,15 +97,15 @@ describe('readRace', () => {
 	it('reads the counties inside a House district', () => {
 		const race = readRace(87078, ga06, '13', atlasCountyNames)
 
-		expect(race.counties.length).toBeGreaterThan(0)
+		expect(race.subregions.length).toBeGreaterThan(0)
 
-		expect(race.counties.every((county) => county.fips.startsWith('13'))).toBe(true)
+		expect(race.subregions.every((subregion) => subregion.id.startsWith('13'))).toBe(true)
 	})
 
 	it('joins a county with no FIPS code to the atlas county of the same name', () => {
 		const race = readRace(87229, mnSenate, '27', atlasCountyNames)
 
-		const codes = new Map(race.counties.map((county) => [county.name, county.fips]))
+		const codes = new Map(race.subregions.map((subregion) => [subregion.name, subregion.id]))
 
 		expect(codes.get('Lac Qui Parle')).toBe('27073')
 
@@ -117,37 +117,41 @@ describe('readRace', () => {
 	it('joins a county row with no code to the atlas county of the same name without its periods', () => {
 		const race = readRace(87136, in02, '18', atlasCountyNames)
 
-		expect(race.counties.find((county) => county.name === 'St Joseph')?.fips).toBe('18141')
+		expect(race.subregions.find((subregion) => subregion.name === 'St Joseph')?.id).toBe('18141')
 	})
 
 	it('leaves out a county row with no code and no votes, such as Chicago inside Cook', () => {
 		const race = readRace(87112, il01, '17', atlasCountyNames)
 
-		expect(race.counties.map((county) => county.fips).sort()).toEqual(['17031', '17091', '17197'])
+		expect(race.subregions.map((subregion) => subregion.id).sort()).toEqual([
+			'17031',
+			'17091',
+			'17197',
+		])
 	})
 
 	it('adds the two new Alaska areas into the Valdez-Cordova county of the atlas, and leaves out the state house districts', () => {
 		const race = readRace(86916, akSenate, '02', atlasCountyNames)
 
-		const fips = race.counties.map((county) => county.fips)
+		const ids = race.subregions.map((subregion) => subregion.id)
 
-		expect(fips).toContain('02261')
+		expect(ids).toContain('02261')
 
-		expect(fips).not.toContain('02063')
+		expect(ids).not.toContain('02063')
 
-		expect(fips).not.toContain('02066')
+		expect(ids).not.toContain('02066')
 
-		const regions = Object.values(
+		const rows = Object.values(
 			akSenate.region_results as Record<string, { fips?: string; candidates: { votes: number }[] }>,
 		)
 
-		const parts = regions
-			.filter((region) => region.fips === '02063' || region.fips === '02066')
-			.flatMap((region) => region.candidates.map((candidate) => candidate.votes))
+		const parts = rows
+			.filter((row) => row.fips === '02063' || row.fips === '02066')
+			.flatMap((row) => row.candidates.map((candidate) => candidate.votes))
 
 		expect(parts.length).toBeGreaterThan(0)
 
-		const merged = race.counties.find((county) => county.fips === '02261')
+		const merged = race.subregions.find((subregion) => subregion.id === '02261')
 
 		expect(merged?.candidates.reduce((sum, candidate) => sum + candidate.votes, 0)).toBe(
 			parts.reduce((sum, votes) => sum + votes, 0),
@@ -159,7 +163,7 @@ describe('readRace', () => {
 		expect(merged?.reporting).toBeCloseTo(72.17, 1)
 
 		// Every county of the race is a borough or a census area with a code.
-		expect(race.counties.every((county) => /^02\d{3}$/.test(county.fips))).toBe(true)
+		expect(race.subregions.every((subregion) => /^02\d{3}$/.test(subregion.id))).toBe(true)
 	})
 
 	it('ends the count of each county once its race is called at 99.9% reporting', () => {
@@ -172,8 +176,8 @@ describe('readRace', () => {
 
 			const raw = { ...akSenate, percent_reporting: reporting, candidates }
 
-			return readRace(86916, raw, '02', atlasCountyNames).counties.find(
-				(county) => county.fips === '02261',
+			return readRace(86916, raw, '02', atlasCountyNames).subregions.find(
+				(subregion) => subregion.id === '02261',
 			)?.counted
 		}
 
@@ -190,7 +194,9 @@ describe('readRace', () => {
 
 			const raw = { ...gaSenate, percent_reporting: 50, region_results: { appling } }
 
-			return readRace(87087, raw, '13', atlasCountyNames).counties.map((county) => county.counted)
+			return readRace(87087, raw, '13', atlasCountyNames).subregions.map(
+				(subregion) => subregion.counted,
+			)
 		}
 
 		expect(counted(99.9)).toEqual([true])
@@ -210,7 +216,9 @@ describe('readRace', () => {
 				},
 			}
 
-			return readRace(86916, raw, '02', atlasCountyNames).counties.map((county) => county.counted)
+			return readRace(86916, raw, '02', atlasCountyNames).subregions.map(
+				(subregion) => subregion.counted,
+			)
 		}
 
 		expect(counted(99.9, 99.9)).toEqual([true])
@@ -223,7 +231,7 @@ describe('readRace', () => {
 	it('uses the county rows of Connecticut and leaves out its towns and planning regions', () => {
 		const race = readRace(87026, ctGovernor, '09', atlasCountyNames)
 
-		expect(race.counties.map((county) => county.fips).sort()).toEqual([
+		expect(race.subregions.map((subregion) => subregion.id).sort()).toEqual([
 			'09001',
 			'09003',
 			'09005',

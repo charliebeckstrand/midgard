@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation'
+import type { Region } from '../elections/regions'
+import { findRegionBySlug } from '../elections/regions'
 import type { Contest, Election } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
-import type { UsState } from '../elections/us-states'
-import { stateOfSlug } from '../elections/us-states'
 
 /** The params of a route of an election. */
 export type ElectionParams = { year: string; country: string; election: string }
@@ -18,18 +18,18 @@ export async function readElection(params: Promise<ElectionParams>): Promise<Ele
 	return found
 }
 
-/** The params of a route under an election: an office, or a state. */
+/** The params of a route under an election: an office, or a region. */
 export type SectionParams = ElectionParams & { section: string }
 
-/** The page that a section segment names: an office of the election, or a state. */
+/** The page that a section segment names: an office of the election, or a region. */
 export type Section =
 	| { election: Election; kind: 'office'; contest: Contest }
-	| { election: Election; kind: 'state'; state: UsState }
+	| { election: Election; kind: 'region'; region: Region }
 
 /**
  * The election and the section of the params of a route, such as the Senate in
  * `/2026/us/midterms/senate` or Georgia in `/2026/us/midterms/georgia`. A
- * segment that names no office and no state is not found.
+ * segment that names no office and no region is not found.
  */
 export async function readSection(params: Promise<SectionParams>): Promise<Section> {
 	const [election, { section }] = await Promise.all([readElection(params), params])
@@ -38,30 +38,31 @@ export async function readSection(params: Promise<SectionParams>): Promise<Secti
 
 	if (contest !== undefined) return { election, kind: 'office', contest }
 
-	const state = stateOfSlug(section)
+	const region = findRegionBySlug(election.country, section)
 
-	if (state === undefined) notFound()
+	if (region === undefined) notFound()
 
-	return { election, kind: 'state', state }
+	return { election, kind: 'region', region }
 }
 
-/** The params of a route of an office in a state. */
-export type StateOfficeParams = SectionParams & { office: string }
+/** The params of a route of an office in a region. */
+export type RegionOfficeParams = SectionParams & { office: string }
 
 /**
- * The election, the state, and the office of the params of a route. A section
- * that is no state, or an office that the election does not have, is not found.
+ * The election, the region, and the office of the params of a route. A section
+ * that is no region, or an office that the election does not have, is not
+ * found.
  */
-export async function readStateOffice(
-	params: Promise<StateOfficeParams>,
-): Promise<{ election: Election; state: UsState; contest: Contest }> {
+export async function readRegionOffice(
+	params: Promise<RegionOfficeParams>,
+): Promise<{ election: Election; region: Region; contest: Contest }> {
 	const [section, { office }] = await Promise.all([readSection(params), params])
 
-	if (section.kind !== 'state') notFound()
+	if (section.kind !== 'region') notFound()
 
 	const contest = findContest(section.election, office)
 
 	if (contest === undefined) notFound()
 
-	return { election: section.election, state: section.state, contest }
+	return { election: section.election, region: section.region, contest }
 }

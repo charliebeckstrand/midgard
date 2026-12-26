@@ -15,21 +15,22 @@ describe('packRace', () => {
 	})
 
 	it('sends the counties in less than half of their size', () => {
-		expect(size(packRace(georgia).counties)).toBeLessThan(size(georgia.counties) / 2)
+		expect(size(packRace(georgia).subregions)).toBeLessThan(size(georgia.subregions) / 2)
 	})
 
 	it('keeps a county candidate that differs from the race, and one that the race does not hold', () => {
-		const [county] = georgia.counties
+		const [subregion] = georgia.subregions
 
-		const [first] = county?.candidates ?? []
+		const [first] = subregion?.candidates ?? []
 
-		if (county === undefined || first === undefined) throw new Error('The fixture has no county.')
+		if (subregion === undefined || first === undefined)
+			throw new Error('The fixture has no county.')
 
 		const race = {
 			...georgia,
-			counties: [
+			subregions: [
 				{
-					...county,
+					...subregion,
 					candidates: [
 						{ ...first, winner: !first.winner },
 						{ ...first, party: 'Other' },

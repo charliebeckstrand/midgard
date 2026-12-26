@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { countryRegions, findRegion, findRegionBySlug, regionSlug } from '../elections/regions'
 import { ELECTIONS, findContest, findElection } from '../elections/registry'
-import { US_STATES, stateOfKey, stateOfSlug, stateSlug } from '../elections/us-states'
 import {
 	districtName,
 	districtOfKey,
 	drawerHref,
 	officePath,
 	readDrawerStep,
-	statePath,
+	regionPath,
 } from '../utilities/elections-url'
 
 const found = findElection('2026', 'us', 'midterms')
@@ -18,7 +18,7 @@ const midterms = found
 
 const senate = findContest(midterms, 'senate')
 
-const georgia = stateOfKey('ga')
+const georgia = findRegion('us', 'ga')
 
 if (georgia === undefined) throw new Error('The states have no Georgia.')
 
@@ -31,7 +31,9 @@ describe('the registry', () => {
 	it('gives no office a slug that is also the key of a region', () => {
 		for (const election of ELECTIONS) {
 			for (const contest of election.contests) {
-				expect(US_STATES.some((state) => state.key === contest.slug)).toBe(false)
+				expect(countryRegions('us').regions.some((region) => region.key === contest.slug)).toBe(
+					false,
+				)
 			}
 		}
 	})
@@ -50,7 +52,7 @@ describe('the step of the Drawer', () => {
 			office: null,
 			district: null,
 			view: 'overview',
-			county: null,
+			subregion: null,
 		})
 
 		expect(read('region=ga&office=senate&county=13121')).toEqual({
@@ -58,7 +60,7 @@ describe('the step of the Drawer', () => {
 			office: 'senate',
 			district: null,
 			view: 'overview',
-			county: '13121',
+			subregion: '13121',
 		})
 
 		expect(read('region=ga&office=house&district=06&county=13121')).toEqual({
@@ -66,21 +68,35 @@ describe('the step of the Drawer', () => {
 			office: 'house',
 			district: '06',
 			view: 'overview',
-			county: '13121',
+			subregion: '13121',
 		})
 
 		expect(read('region=ak&office=house&district=al')?.district).toBe('al')
 	})
 
+	it('reads the overview of a county, and writes the same address', () => {
+		const step = read('region=ga&county=13121')
+
+		expect(step).toEqual({
+			region: georgia,
+			office: null,
+			district: null,
+			view: 'overview',
+			subregion: '13121',
+		})
+
+		expect(drawerHref('/2026/us/midterms', step)).toBe('/2026/us/midterms?region=ga&county=13121')
+	})
+
 	it('reads the view of a race, and keeps it on a county of the race', () => {
-		expect(read('region=ak&office=governor&view=counties')?.view).toBe('counties')
+		expect(read('region=ak&office=governor&view=counties')?.view).toBe('map')
 
 		expect(read('region=ga&office=house&district=06&view=counties&county=13121')).toEqual({
 			region: georgia,
 			office: 'house',
 			district: '06',
-			view: 'counties',
-			county: '13121',
+			view: 'map',
+			subregion: '13121',
 		})
 
 		expect(read('region=ga&office=senate&view=map')?.view).toBe('overview')
@@ -99,9 +115,9 @@ describe('the step of the Drawer', () => {
 
 		expect(read('region=ga&office=house&district=6')?.district).toBeNull()
 
-		expect(read('region=ga&office=house&district=6&county=13121')?.county).toBeNull()
+		expect(read('region=ga&office=house&district=6&county=13121')?.subregion).toBeNull()
 
-		expect(read('region=ga&office=senate&county=131')?.county).toBeNull()
+		expect(read('region=ga&office=senate&county=131')?.subregion).toBeNull()
 	})
 
 	it('writes the address of a step, and the reverse of readDrawerStep', () => {
@@ -120,7 +136,7 @@ describe('the step of the Drawer', () => {
 				office: null,
 				district: null,
 				view: 'overview',
-				county: null,
+				subregion: null,
 			}),
 		).toBe(`${path}?region=ga`)
 
@@ -129,7 +145,7 @@ describe('the step of the Drawer', () => {
 			office: 'house',
 			district: '06',
 			view: 'overview',
-			county: null,
+			subregion: null,
 		})
 
 		expect(href).toBe('/2026/us/midterms/senate?region=ga&office=house&district=06')
@@ -140,8 +156,8 @@ describe('the step of the Drawer', () => {
 				region: georgia,
 				office: 'senate',
 				district: null,
-				view: 'counties',
-				county: '13121',
+				view: 'map',
+				subregion: '13121',
 			}),
 		).toBe('/2026/us/midterms/senate?region=ga&office=senate&view=counties&county=13121')
 
@@ -150,19 +166,19 @@ describe('the step of the Drawer', () => {
 			office: 'house',
 			district: '06',
 			view: 'overview',
-			county: null,
+			subregion: null,
 		})
 	})
 })
 
 describe('the House of a state with no district', () => {
-	it('keeps the view and the county, for a switch to a statewide office', () => {
+	it('keeps the view and the county, for a switch to a region-wide office', () => {
 		expect(read('region=ga&office=house&view=counties&county=13121')).toEqual({
 			region: georgia,
 			office: 'house',
 			district: null,
-			view: 'counties',
-			county: '13121',
+			view: 'map',
+			subregion: '13121',
 		})
 	})
 })
@@ -193,26 +209,28 @@ describe('districts', () => {
 
 describe('the path of a state', () => {
 	it('names a state by its name in lower case, with a hyphen for each space', () => {
-		const newYork = stateOfKey('ny')
+		const newYork = findRegion('us', 'ny')
 
 		if (newYork === undefined) throw new Error('The states have no New York.')
 
-		expect(stateSlug(newYork)).toBe('new-york')
+		expect(regionSlug(newYork)).toBe('new-york')
 
-		expect(stateOfSlug('new-york')).toBe(newYork)
+		expect(findRegionBySlug('us', 'new-york')).toBe(newYork)
 
-		expect(stateOfSlug('ny')).toBeUndefined()
+		expect(findRegionBySlug('us', 'ny')).toBeUndefined()
 	})
 
 	it('gives each state a slug that is not the slug of an office', () => {
 		const offices = new Set(ELECTIONS.flatMap((election) => election.contests.map((c) => c.slug)))
 
-		expect(US_STATES.filter((state) => offices.has(stateSlug(state)))).toEqual([])
+		expect(
+			countryRegions('us').regions.filter((region) => offices.has(regionSlug(region))),
+		).toEqual([])
 	})
 
 	it('writes the path of a state and of an office in the state', () => {
-		expect(statePath(midterms, georgia, null)).toBe('/2026/us/midterms/georgia')
+		expect(regionPath(midterms, georgia, null)).toBe('/2026/us/midterms/georgia')
 
-		expect(senate && statePath(midterms, georgia, senate)).toBe('/2026/us/midterms/georgia/senate')
+		expect(senate && regionPath(midterms, georgia, senate)).toBe('/2026/us/midterms/georgia/senate')
 	})
 })

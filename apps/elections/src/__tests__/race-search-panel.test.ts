@@ -1,13 +1,30 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { ElectionsSearchPanel } from '../components/race-search/race-search-panel'
+import { ElectionRacesProvider } from '../components/election-drawer/context'
+import { RaceSearchProvider } from '../components/race-search'
+import { ElectionsSearchPanel, RaceSearchPanel } from '../components/race-search/race-search-panel'
 import { findContest, findElection } from '../elections/registry'
 import { readNationalRace } from '../server/civic-race'
 import type { RaceEntry } from '../utilities/results'
 import { readEntries } from '../utilities/results'
 import senate from './fixtures/senate.json'
+
+/** The path of the outline of Fulton. */
+const FULTON = 'M0 0l48 0 0 48z'
+
+vi.mock('next/navigation', () => ({
+	usePathname: () => window.location.pathname,
+	useSearchParams: () => new URLSearchParams(window.location.search),
+}))
+
+vi.mock('../api/region-api', () => ({
+	fetchSubregions: vi.fn(async () => [
+		{ id: '13121', name: 'Fulton', parent: 'ga', path: 'M0 0l48 0 0 48z' },
+	]),
+}))
 
 const election = findElection('2026', 'us', 'midterms')
 
@@ -17,8 +34,8 @@ const contest = findContest(election, 'senate')
 
 if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
 
-const georgia = readEntries(contest, readNationalRace(87528, senate)).find(
-	(entry) => entry.state.key === 'ga',
+const georgia = readEntries('us', contest, readNationalRace(87528, senate)).find(
+	(entry) => entry.region.key === 'ga',
 )
 
 if (georgia === undefined) throw new Error('The fixture has no race of Georgia.')
@@ -50,14 +67,17 @@ const renderPanel = (result: Partial<RaceEntry>, query: string) => {
 	const entry: RaceEntry = { ...georgia, candidates: [leader, runnerUp], called: true, ...result }
 
 	render(
-		h(ElectionsSearchPanel, {
-			elections: [
-				{ election: { ...election, status: 'live' }, races: [{ contest, entries: [entry] }] },
-			],
-			open: true,
-			onOpenChange: vi.fn(),
-			query,
-			onQueryChange: vi.fn(),
+		h(QueryClientProvider, {
+			client: new QueryClient(),
+			children: h(ElectionsSearchPanel, {
+				elections: [
+					{ election: { ...election, status: 'live' }, races: [{ contest, entries: [entry] }] },
+				],
+				open: true,
+				onOpenChange: vi.fn(),
+				query,
+				onQueryChange: vi.fn(),
+			}),
 		}),
 	)
 }
@@ -73,11 +93,49 @@ describe('the row of a state in the search', () => {
 	it('starts with the shape of the state, and the row of a race does not', () => {
 		renderPanel({}, 'georgia')
 
-		const [state, race] = screen.getAllByRole('option', { name: /Georgia/ })
+		const [region, race] = screen.getAllByRole('option', { name: /Georgia/ })
 
-		expect(state?.firstElementChild?.matches('svg[data-slot="icon"]')).toBe(true)
+		expect(region?.firstElementChild?.matches('svg[data-slot="icon"]')).toBe(true)
 
 		expect(race?.querySelector('[data-slot="icon"]')).toBeNull()
+	})
+})
+
+describe('the row of a county in the search', () => {
+	it('shows once the counties load, with the shape of the county and the name of its state', async () => {
+		renderPanel({}, 'fulton')
+
+		const row = await screen.findByRole('option', { name: /Fulton.*Georgia/ })
+
+		expect(row.querySelector('svg[data-slot="icon"] path')?.getAttribute('d')).toBe(FULTON)
+
+		expect(row.getAttribute('href')).toBe('/2026/us/midterms?region=ga&county=13121')
+	})
+
+	it('shows in the search of one election too, and a pick opens the overview of the county', async () => {
+		window.history.replaceState(null, '', '/2026/us/midterms')
+
+		render(
+			h(QueryClientProvider, {
+				client: new QueryClient(),
+				children: h(ElectionRacesProvider, {
+					races: [{ contest, entries: [georgia] }],
+					children: h(RaceSearchProvider, {
+						children: h(RaceSearchPanel, {
+							election,
+							open: true,
+							onOpenChange: vi.fn(),
+							query: 'fulton',
+							onQueryChange: vi.fn(),
+						}),
+					}),
+				}),
+			}),
+		)
+
+		fireEvent.click(await screen.findByRole('option', { name: /Fulton.*Georgia/ }))
+
+		expect(window.location.search).toBe('?region=ga&county=13121')
 	})
 })
 

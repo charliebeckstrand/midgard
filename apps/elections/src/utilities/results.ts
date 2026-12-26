@@ -1,16 +1,16 @@
 import { foldText } from 'ui/core'
 import type { MapCategory, MapRegionDetail } from 'ui/modules/map'
+import type { Region } from '../elections/regions'
+import { findRegion } from '../elections/regions'
 import type { Contest } from '../elections/registry'
-import type { UsState } from '../elections/us-states'
-import { stateOfKey } from '../elections/us-states'
 import type {
 	Candidate,
-	CountyResult,
 	FirstRound,
 	NationalRace,
 	PartySeats,
 	PartySlot,
 	RegionRace,
+	RegionResult,
 } from '../types'
 import type { DrawerStep } from './elections-url'
 import { districtName, districtOfKey, drawerStep } from './elections-url'
@@ -27,13 +27,13 @@ import {
 
 /**
  * The races of a contest as the screens read them: each race with its office,
- * its state, and its district. The national race of a contest gives them.
+ * its region, and its district. The national race of a contest gives them.
  */
 
 /** One race of a contest, such as the Georgia Senate race or the 6th District of Georgia. */
 export type RaceEntry = {
 	contest: Contest
-	state: UsState
+	region: Region
 	/** The district of a district race, such as `06`, or `null` for a statewide race. */
 	district: string | null
 	raceId: number
@@ -49,35 +49,40 @@ export type RaceEntry = {
 
 /**
  * The races of a contest from its national race. A region whose key names no
- * state throws, as the parser does for a field it cannot read.
+ * region throws, as the parser does for a field it cannot read.
  */
-export function readEntries(contest: Contest, national: NationalRace): RaceEntry[] {
-	return national.regions.map((region) => readEntry(contest, region))
+export function readEntries(
+	country: string,
+	contest: Contest,
+	national: NationalRace,
+): RaceEntry[] {
+	return national.regions.map((race) => readEntry(country, contest, race))
 }
 
-function readEntry(contest: Contest, region: RegionRace): RaceEntry {
-	const [stateKey = ''] = region.key.split('-')
+function readEntry(country: string, contest: Contest, race: RegionRace): RaceEntry {
+	const [key = ''] = race.key.split('-')
 
-	const state = stateOfKey(stateKey)
+	const region = findRegion(country, key)
 
-	if (state === undefined) throw new Error(`The region ${region.key} names no state of the US.`)
+	if (region === undefined)
+		throw new Error(`The race of ${race.key} names no region of the country ${country}.`)
 
-	const district = contest.depth === 'district' ? districtOfKey(region.key) : null
+	const district = contest.depth === 'district' ? districtOfKey(race.key) : null
 
 	if (contest.depth === 'district' && district === null) {
-		throw new Error(`The region ${region.key} names no district.`)
+		throw new Error(`The race of ${race.key} names no district.`)
 	}
 
 	return {
 		contest,
-		state,
+		region,
 		district,
-		raceId: region.raceId,
-		reporting: region.reporting,
-		candidates: region.candidates,
-		firstRound: region.firstRound,
-		called: isCalled(region.candidates),
-		lead: lead(region.candidates),
+		raceId: race.raceId,
+		reporting: race.reporting,
+		candidates: race.candidates,
+		firstRound: race.firstRound,
+		called: isCalled(race.candidates),
+		lead: lead(race.candidates),
 	}
 }
 
@@ -90,28 +95,38 @@ export type RaceCall = {
 }
 
 /** The name of a race without its office: `Georgia`, or `Georgia 6th District`. */
-export function entryName(entry: Pick<RaceEntry, 'state' | 'district'>): string {
+export function entryName(entry: Pick<RaceEntry, 'region' | 'district'>): string {
 	return entry.district === null
-		? entry.state.name
-		: `${entry.state.name} ${districtName(entry.district)}`
+		? entry.region.name
+		: `${entry.region.name} ${districtName(entry.district)}`
 }
 
 /**
- * The texts that name the place of a race in a search: its name, then its codes.
- * A statewide race has the postal code of its state, such as `ga`. A district
- * has its code with and without the leading zero, such as `la-05` and `la-5`,
- * and each of them holds the postal code.
+ * The texts that name the place of a race in a search: its name, then its
+ * codes. A region-wide race has the key of its region, such as the postal code `ga`. A
+ * district has its code with and without the leading zero, such as `la-05` and
+ * `la-5`, and each of them holds the key.
  */
-export function placeTexts(entry: Pick<RaceEntry, 'state' | 'district'>): string[] {
-	const { state, district } = entry
+export function placeTexts(entry: Pick<RaceEntry, 'region' | 'district'>): string[] {
+	const { region, district } = entry
 
-	if (district === null) return [entryName(entry), state.key]
+	if (district === null) return [entryName(entry), region.key]
 
 	return [
 		entryName(entry),
-		`${state.key}-${district}`,
-		`${state.key}-${district.replace(/^0/, '')}`,
+		`${region.key}-${district}`,
+		`${region.key}-${district.replace(/^0/, '')}`,
 	]
+}
+
+/**
+ * The letters and digits of the name of a place, folded for a search. civicAPI
+ * and the atlas write some names in two ways, such as `St Joseph` and
+ * `St. Joseph`, or `La Salle` and `LaSalle`. Thus the periods and the spaces do
+ * not count.
+ */
+export function foldPlace(name: string): string {
+	return foldText(name).replace(/[^\p{L}\p{N}]/gu, '')
 }
 
 /** The words of a query, each folded for a search (`foldText`). */
@@ -154,9 +169,9 @@ export function matchesSearch(entry: RaceEntry, query: string): boolean {
 
 /** A key of a race that is unique in an election, such as `senate:ga` or `house:ga-06`. */
 export function entryKey(entry: RaceEntry): string {
-	const region = entry.district === null ? entry.state.key : `${entry.state.key}-${entry.district}`
+	const place = entry.district === null ? entry.region.key : `${entry.region.key}-${entry.district}`
 
-	return `${entry.contest.slug}:${region}`
+	return `${entry.contest.slug}:${place}`
 }
 
 /**
@@ -215,36 +230,37 @@ export function seatGroups(contest: Contest, parties: readonly PartySeats[]): Se
 	return groups.sort((a, b) => a.order - b.order).map(({ order: _order, ...group }) => group)
 }
 
-/** The seats of each state of a district contest, by state key. */
+/** The seats of each region of a district contest, by region key. */
 export function delegations(entries: readonly RaceEntry[]): Map<string, Delegation> {
-	const byState = new Map<string, Candidate[][]>()
+	const byRegion = new Map<string, Candidate[][]>()
 
 	for (const entry of entries) {
-		const districts = byState.get(entry.state.key) ?? []
+		const districts = byRegion.get(entry.region.key) ?? []
 
 		districts.push(entry.candidates)
 
-		byState.set(entry.state.key, districts)
+		byRegion.set(entry.region.key, districts)
 	}
 
-	return new Map([...byState].map(([key, districts]) => [key, delegation(districts)]))
+	return new Map([...byRegion].map(([key, districts]) => [key, delegation(districts)]))
 }
 
 /** The races of one office, as the Drawer reads them. */
 export type OfficeRaces = { contest: Contest; entries: readonly RaceEntry[] }
 
-/** The races of each office in one state, in the order of the registry. */
-export function stateRaces(results: readonly OfficeRaces[], state: UsState): OfficeRaces[] {
+/** The races of each office in one region, in the order of the registry. */
+export function regionRaces(results: readonly OfficeRaces[], region: Region): OfficeRaces[] {
 	return results.map(({ contest, entries }) => ({
 		contest,
-		entries: entries.filter((entry) => entry.state.key === state.key),
+		entries: entries.filter((entry) => entry.region.key === region.key),
 	}))
 }
 
 /**
- * The race that a step of the Drawer shows in full: the race of a statewide
- * office, or of a district. The overview and the delegation of a state show no
- * one race, so they give `undefined`, as does a race that the results do not hold.
+ * The race that a step of the Drawer shows in full: the race of a region-wide
+ * office, or of a district. The overview and the delegation of a region show no
+ * one race, so they give `undefined`, as does a race that the results do not
+ * hold.
  */
 export function stepEntry(
 	results: readonly OfficeRaces[],
@@ -257,17 +273,17 @@ export function stepEntry(
 	if (office.contest.depth === 'district' && step.district === null) return undefined
 
 	return office.entries.find(
-		(entry) => entry.state.key === step.region.key && entry.district === step.district,
+		(entry) => entry.region.key === step.region.key && entry.district === step.district,
 	)
 }
 
 /**
- * The step of the Drawer after a switch to another office of the same state. It
- * keeps the view and the county, and drops the district, which belongs to the
- * old office. An office with one race in the state, such as the House of
+ * The step of the Drawer after a switch to another office of the same region.
+ * It keeps the view and the subregion, and drops the district, which belongs to
+ * the old office. An office with one race in the region, such as the House of
  * Wyoming, opens on that race. A switch to the office of the step moves nothing.
  *
- * @param races - The races of the state (see {@link stateRaces}).
+ * @param races - The races of the region (see {@link regionRaces}).
  * @param step - The step before the switch.
  * @param office - The slug of the office to switch to.
  */
@@ -285,9 +301,9 @@ export function switchOffice(
 	return { ...step, office, district }
 }
 
-/** The step of the Drawer on the race of an entry: its office in its state, or its district. */
+/** The step of the Drawer on the race of an entry: its office in its region, or its district. */
 export function entryStep(entry: RaceEntry): DrawerStep {
-	return drawerStep(entry.state, { office: entry.contest.slug, district: entry.district })
+	return drawerStep(entry.region, { office: entry.contest.slug, district: entry.district })
 }
 
 /** The newest update of a set of races, as an ISO time, or `null` for none. */
@@ -322,7 +338,7 @@ export const WINNER_CATEGORIES: readonly MapCategory[] = [
 ]
 
 /**
- * What a map says of a race or a county: its two leaders with their shares,
+ * What a map says of a race or a subregion: its two leaders with their shares,
  * and the percent reporting, cut to a whole number so that a count short of
  * 100 never shows `100%`. A candidate with no votes does not lead, so a race
  * with no votes gives the reporting alone.
@@ -350,7 +366,7 @@ export function raceDetail({
 }
 
 /**
- * The category of a statewide race on the Winner map: the side of the winner,
+ * The category of a region-wide race on the Winner map: the side of the winner,
  * or the lead of the side of the leader while the race is not called. A race
  * that is not called has no category before its first votes.
  */
@@ -365,51 +381,53 @@ export function raceWinner(entry: Pick<RaceEntry, 'candidates' | 'called'>): str
 }
 
 /**
- * The category of a county on the county map: the side of its leader. It takes
- * the solid tone once its count ended (`counted`), and the soft tone while it
- * counts. A county with no votes has no category.
+ * The category of a subregion on the subregion map: the side of its leader. It
+ * takes the solid tone once its count ended (`counted`), and the soft tone
+ * while it counts. A subregion with no votes has no category.
  */
-export function countyWinner(county: Pick<CountyResult, 'candidates' | 'counted'>): string | null {
-	const leader = voteLeader(county.candidates)
+export function subregionWinner(
+	subregion: Pick<RegionResult, 'candidates' | 'counted'>,
+): string | null {
+	const leader = voteLeader(subregion.candidates)
 
 	const side = leader === undefined ? undefined : SIDE[leader.slot]
 
 	if (side === undefined) return null
 
-	return county.counted ? side : `${side} lead`
+	return subregion.counted ? side : `${side} lead`
 }
 
-/** One county of the county map: its FIPS code, its category, or `null` with no votes yet, and its tooltip lines. */
-export type CountyRow = { fips: string; winner: string | null; detail: MapRegionDetail[] }
+/** One subregion of the subregion map: its id, its category, or `null` with no votes yet, and its tooltip lines. */
+export type SubregionRow = { id: string; winner: string | null; detail: MapRegionDetail[] }
 
 /**
- * The rows of the county map of a race. The page of a state makes them on the
- * server, because the candidates of each county are several times their size.
- * Messages shows no link preview for a page over 1 MB.
+ * The rows of the subregion map of a race. The page of a region makes them on
+ * the server, because the candidates of each subregion are several times their
+ * size. Messages shows no link preview for a page over 1 MB.
  */
-export function countyRows(counties: readonly CountyResult[]): CountyRow[] {
-	return counties.map((county) => ({
-		fips: county.fips,
-		winner: countyWinner(county),
-		detail: raceDetail(county),
+export function subregionRows(subregions: readonly RegionResult[]): SubregionRow[] {
+	return subregions.map((subregion) => ({
+		id: subregion.id,
+		winner: subregionWinner(subregion),
+		detail: raceDetail(subregion),
 	}))
 }
 
 /**
  * The category of a delegation on the Winner map. A side with more than half
- * of the seats of the state is the winner. A tie of the two largest sides of
+ * of the seats of the region is the winner. A tie of the two largest sides of
  * the called seats is `Split`. Short of that, the side with the most called
  * seats is the winner when every seat is called, and leads while a seat is
  * not. A delegation with no called seat takes the lead of the side that leads
- * the most of its seats, as a statewide race that is not called does. With no
+ * the most of its seats, as a region-wide race that is not called does. With no
  * seat called, it has no category for a tie of the leads, for no votes in any
  * seat, or for no seat.
  */
-export function delegationWinner(state: Delegation): string | null {
-	const [first, second] = state.parties
+export function delegationWinner({ parties, leads, called, total }: Delegation): string | null {
+	const [first, second] = parties
 
 	if (first === undefined) {
-		const [leader, runnerUp] = state.leads
+		const [leader, runnerUp] = leads
 
 		const side = leader === undefined ? undefined : SIDE[leader.slot]
 
@@ -422,39 +440,39 @@ export function delegationWinner(state: Delegation): string | null {
 
 	const side = SIDE[first.slot]
 
-	if (first.seats > state.total / 2) return side ?? null
+	if (first.seats > total / 2) return side ?? null
 
 	if (second !== undefined && second.seats === first.seats) return 'Split'
 
 	if (side === undefined) return null
 
-	return state.called === state.total ? side : `${side} lead`
+	return called === total ? side : `${side} lead`
 }
 
 /**
- * The counties of many races of one office in a state, such as the districts
- * of the House, as one county map: the votes of each party in each county,
- * added over the races. The count of a county ends once it ends in each race
- * there, and the county takes the lowest percent reporting of its races. Each
- * party is one row, most votes first, and no row is a winner.
+ * The counties of many races of one office in a state, such as the districts of
+ * the House, as one subregion map: the votes of each party in each subregion,
+ * added over the races. The count of a subregion ends once it ends in each race
+ * there, and the subregion takes the lowest percent reporting of its races.
+ * Each party is one row, most votes first, and no row is a winner.
  *
- * @param races - The counties of each race.
+ * @param races - The subregions of each race.
  */
-export function partyCounties(races: readonly (readonly CountyResult[])[]): CountyResult[] {
-	const byFips = new Map<string, { county: CountyResult; votes: Map<string, Candidate> }>()
+export function partySubregions(races: readonly (readonly RegionResult[])[]): RegionResult[] {
+	const byId = new Map<string, { subregion: RegionResult; votes: Map<string, Candidate> }>()
 
-	for (const counties of races) {
-		for (const county of counties) {
-			const held = byFips.get(county.fips) ?? {
-				county: { ...county, candidates: [] },
+	for (const subregions of races) {
+		for (const subregion of subregions) {
+			const held = byId.get(subregion.id) ?? {
+				subregion: { ...subregion, candidates: [] },
 				votes: new Map<string, Candidate>(),
 			}
 
-			held.county.reporting = Math.min(held.county.reporting, county.reporting)
+			held.subregion.reporting = Math.min(held.subregion.reporting, subregion.reporting)
 
-			held.county.counted = held.county.counted && county.counted
+			held.subregion.counted = held.subregion.counted && subregion.counted
 
-			for (const candidate of county.candidates) {
+			for (const candidate of subregion.candidates) {
 				const party = held.votes.get(candidate.party)
 
 				held.votes.set(candidate.party, {
@@ -468,17 +486,17 @@ export function partyCounties(races: readonly (readonly CountyResult[])[]): Coun
 				})
 			}
 
-			byFips.set(county.fips, held)
+			byId.set(subregion.id, held)
 		}
 	}
 
-	return [...byFips.values()].map(({ county, votes }) => {
+	return [...byId.values()].map(({ subregion, votes }) => {
 		const total = [...votes.values()].reduce((sum, party) => sum + party.votes, 0)
 
 		const candidates = [...votes.values()]
 			.map((party) => ({ ...party, percent: total === 0 ? 0 : (party.votes / total) * 100 }))
 			.sort((a, b) => b.votes - a.votes)
 
-		return { ...county, candidates }
+		return { ...subregion, candidates }
 	})
 }

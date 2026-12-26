@@ -5,7 +5,7 @@ import type { Race } from '../types'
  * (`app/api/races/[id]`) reads it from civicAPI.
  */
 
-/** One race with its counties. */
+/** One race with its subregions. */
 export async function fetchRace(id: number, signal?: AbortSignal): Promise<Race> {
 	const response = await fetch(`/api/races/${id}`, { signal })
 

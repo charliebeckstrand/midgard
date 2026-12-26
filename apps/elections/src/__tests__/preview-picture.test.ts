@@ -2,13 +2,23 @@ import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { PreviewPicture } from '../components/preview-picture'
+import { findRegion } from '../elections/regions'
 import { PREVIEW_SIZE } from '../server/preview'
-import { countyPaths, statePaths } from '../server/shape-paths'
+import { countryPaths, subregionPaths } from '../server/shape-paths'
+
+/** The state of a key. */
+function state(key: string) {
+	const region = findRegion('us', key)
+
+	if (region === undefined) throw new Error(`The US has no ${key}.`)
+
+	return region
+}
 
 /** The markup of a map with one Winner category for each state of `winners`. */
 function mapMarkup(winners: Record<string, string | null>) {
 	return renderToStaticMarkup(
-		h(PreviewPicture, { shapes: statePaths(), winners: new Map(Object.entries(winners)) }),
+		h(PreviewPicture, { shapes: countryPaths('us'), winners: new Map(Object.entries(winners)) }),
 	)
 }
 
@@ -30,9 +40,9 @@ describe('PreviewPicture', () => {
 	})
 
 	it.each([
-		['Nebraska, which is wide', countyPaths('31')],
-		['Idaho, which is tall', countyPaths('16')],
-		['the nation', statePaths()],
+		['Nebraska, which is wide', subregionPaths(state('ne'))],
+		['Idaho, which is tall', subregionPaths(state('id'))],
+		['the nation', countryPaths('us')],
 	])('keeps the shape of %s, and fills the picture', (_name, shapes) => {
 		const markup = renderToStaticMarkup(h(PreviewPicture, { shapes, winners: new Map() }))
 
@@ -54,11 +64,11 @@ describe('PreviewPicture', () => {
 	})
 })
 
-describe('countyPaths', () => {
+describe('subregionPaths', () => {
 	it('gives each county of a state a closed path', () => {
-		const { paths, viewBox } = countyPaths('13')
+		const { paths, viewBox } = subregionPaths(state('ga'))
 
-		expect([...paths.keys()].every((fips) => fips.startsWith('13'))).toBe(true)
+		expect([...paths.keys()].every((id) => id.startsWith('13'))).toBe(true)
 
 		expect([...paths.values()].every((path) => /^M.+Z$/.test(path))).toBe(true)
 

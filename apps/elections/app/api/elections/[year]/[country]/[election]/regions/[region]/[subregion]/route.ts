@@ -1,0 +1,29 @@
+import { findRegion } from '@/elections/regions'
+import { findElection } from '@/elections/registry'
+import type { ElectionParams } from '@/server/params'
+import { electionResults } from '@/server/results'
+import { subregionResults } from '@/server/subregion-results'
+
+type Context = { params: Promise<ElectionParams & { region: string; subregion: string }> }
+
+/**
+ * The results of an election in one subregion, such as each race of a county,
+ * for its overview in the Drawer. The national results do not give them, so the
+ * browser asks for them here when the Drawer opens on the subregion.
+ */
+export async function GET(_request: Request, { params }: Context) {
+	const { year, country, election: slug, region: key, subregion } = await params
+
+	const election = findElection(year, country, slug)
+
+	const region = findRegion(country, key)
+
+	const results =
+		election === undefined || region === undefined
+			? null
+			: await subregionResults(await electionResults(election), region, subregion)
+
+	return results === null
+		? Response.json({ message: 'Unknown region' }, { status: 404 })
+		: Response.json(results)
+}

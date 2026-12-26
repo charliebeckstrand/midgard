@@ -7,7 +7,7 @@ import type { DateText } from 'ui/server'
  */
 export type PartySlot = MapSeriesColor
 
-/** One candidate of a race, or of one county of a race. */
+/** One candidate of a race, or of one subregion of a race. */
 export type Candidate = {
 	name: string
 	/** The party, as civicAPI names it, such as `Democratic`. */
@@ -22,16 +22,16 @@ export type Candidate = {
 	incumbent: boolean
 }
 
-/** The result of a race in one county, joined to the county atlas by its FIPS code. */
-export type CountyResult = {
-	/** The 5-digit FIPS code, the id of the county in `us-atlas`. */
-	fips: string
+/** The result of a race in one subregion, such as a county, joined to the atlas of the subregions by its id. */
+export type RegionResult = {
+	/** The id of the subregion in the atlas, such as the FIPS code `13121`. */
+	id: string
 	name: string
 	/** The percent of the expected vote that is in, from 0 to 100. */
 	reporting: number
 	/**
-	 * The count of the county ended: its vote is fully in, or its race is fully
-	 * in and called. civicAPI leaves many counties of an ended race at a lower
+	 * The count of the subregion ended: its vote is fully in, or its race is fully
+	 * in and called. civicAPI leaves many subregions of an ended race at a lower
 	 * percent reporting.
 	 */
 	counted: boolean
@@ -48,14 +48,30 @@ export type Race = {
 	reporting: number
 	/** When civicAPI last changed the race, as an ISO time. */
 	updated: string
-	/** When the polls closed, where civicAPI gives it, with its text in the zone of the state. */
+	/** When the polls closed, where civicAPI gives it, with its text in the zone of the region. */
 	pollsClose: DateText | null
-	/** When civicAPI called the race, where it gives it, with its text in the zone of the state. */
+	/** When civicAPI called the race, where it gives it, with its text in the zone of the region. */
 	calledAt: DateText | null
 	/** The candidates, most votes first. */
 	candidates: Candidate[]
-	/** The counties of the race. A House race gives the counties inside its district. */
-	counties: CountyResult[]
+	/** The subregions of the race. A race of a district gives the subregions inside its district. */
+	subregions: RegionResult[]
+}
+
+/** The result of one race in one subregion, for the overview of the subregion. */
+export type SubregionRace = {
+	/** The id of the race, as the national results give it. */
+	raceId: number
+	reporting: number
+	/** The two leaders in the subregion, most votes first. */
+	candidates: Candidate[]
+}
+
+/** The results of an election in one subregion, such as a county: each race on its ballots. */
+export type SubregionResults = {
+	id: string
+	name: string
+	races: SubregionRace[]
 }
 
 /** The first round of a race that a runoff decides. */

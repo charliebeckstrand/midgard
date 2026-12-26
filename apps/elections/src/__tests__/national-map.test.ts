@@ -25,7 +25,7 @@ describe('NationalMap', () => {
 			h(NationalMap, {
 				election,
 				contest,
-				rows: [{ fips: '13', winner: null, detail: [] }],
+				rows: [{ id: '13', winner: null, detail: [] }],
 				closest: [],
 			}),
 		)
@@ -48,18 +48,19 @@ describe('NationalMap', () => {
 				contest,
 				rows: [
 					{
-						fips: '13',
+						id: '13',
 						winner: 'Democratic',
 						detail: [{ value: '59.03%', label: 'Jon Ossoff', color: 'blue' }],
 					},
-					{ fips: '02', winner: null, detail: [{ value: '0%', label: 'reporting' }] },
+					{ id: '02', winner: null, detail: [{ value: '0%', label: 'reporting' }] },
 				],
 				closest: [],
 			}),
 		)
 
-		const cell = (state: string) =>
-			screen.getByRole('rowheader', { name: state }).closest('tr')?.querySelector('td')?.textContent
+		const cell = (region: string) =>
+			screen.getByRole('rowheader', { name: region }).closest('tr')?.querySelector('td')
+				?.textContent
 
 		expect(cell('Georgia')).toBe('Democratic, 59.03% Jon Ossoff')
 

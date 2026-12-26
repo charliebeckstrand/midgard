@@ -1,5 +1,6 @@
 'use client'
 
+import type { UseQueryResult } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import type { ComponentType } from 'react'
@@ -13,12 +14,14 @@ import { Placeholder } from 'ui/placeholder'
 import { SearchInput } from 'ui/search-input'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Stack } from 'ui/structure/stack'
+import { countryRegions } from '../../elections/regions'
 import type { Election } from '../../elections/registry'
 import { useDrawerStep } from '../../hooks/use-drawer'
 import { useRace } from '../../queries/race-queries'
-import type { CountyResult, Race } from '../../types'
+import { useSubregionName, useSubregionResults } from '../../queries/region-queries'
+import type { Race, RegionResult, SubregionResults } from '../../types'
 import type { DrawerStep, RaceView } from '../../utilities/elections-url'
-import { districtName, drawerHref, drawerStep, statePath } from '../../utilities/elections-url'
+import { districtName, drawerHref, drawerStep, regionPath } from '../../utilities/elections-url'
 import { delegation, isCalled } from '../../utilities/race-math'
 import type { PackedRace } from '../../utilities/race-pack'
 import { unpackSeed } from '../../utilities/race-pack'
@@ -26,32 +29,45 @@ import type { OfficeRaces, RaceEntry } from '../../utilities/results'
 import {
 	entryKey,
 	matchesSearch,
-	stateRaces,
+	regionRaces,
 	stepEntry,
 	switchOffice,
 } from '../../utilities/results'
 import { contestItems } from '../../utilities/trail'
 import { OfficeCard } from '../office-card'
 import { RaceCard } from '../race-card'
-import type { CountyMapSeed, RaceError } from '../race-detail'
-import { RaceDetail, usePreloadCountyMap } from '../race-detail'
-import type { CountyMapProps } from '../race-detail/county-map'
+import type { SubregionMapSeed } from '../race-detail'
+import { RaceDetail, usePreloadSubregionMap } from '../race-detail'
+import type { SubregionMapProps } from '../race-detail/subregion-map'
 import { useBackToSearch } from '../race-search'
 import { DelegationSummary, RaceSummary } from '../race-summary'
 import type { DrawerView, TrailCrumb } from '../result-drawer'
 import { ResultDrawer } from '../result-drawer'
+import type { ReadError } from '../retry-alert'
+import { SubregionOverview } from '../subregion-overview'
 import { useElectionRaces } from './context'
 
 /**
  * What the page read on the server for the step of the address, so a reload
- * paints the Drawer whole: the race, and its county map where the step opens
- * on the map of the race.
+ * paints the Drawer whole: the race, and its map where the step opens on the map
+ * of the race, or the results of a subregion.
  */
-export type DrawerSeed = {
-	race: Seed<PackedRace>
-	/** The county map of the race, or `null` where the step shows no map. */
-	map: CountyMapSeed | null
-}
+export type DrawerSeed =
+	| {
+			kind: 'race'
+			race: Seed<PackedRace>
+			/** The map of the race, or `null` where the step shows no map. */
+			map: SubregionMapSeed | null
+	  }
+	| {
+			kind: 'subregion'
+			/** The key of the region of the address, which can name a subregion of another region. */
+			region: string
+			/** The id of the subregion of the step. */
+			id: string
+			/** The results of the subregion, or `null` for an id that the region does not have. */
+			results: Seed<SubregionResults | null>
+	  }
 
 /** Props for {@link ElectionDrawer}. */
 export type ElectionDrawerProps = {
@@ -63,20 +79,27 @@ export type ElectionDrawerProps = {
 /** Moves the Drawer to a step, or closes it with `null`. */
 type Go = (step: DrawerStep | null) => void
 
-/** The view of the race of the step, which the address holds, so a county keeps it. */
+/** The view of the race of the step, which the address holds, so a subregion keeps it. */
 type Views = { view: RaceView; onViewChange: (view: RaceView) => void }
 
-/** The county map of the race (see `RaceDetailProps`): the seeded shapes, and the map from the page. */
+/** The subregion map of the race (see `RaceDetailProps`): the seeded shapes, and the map from the page. */
 type Maps = {
 	shapes: MapFeatureCollection | null
-	CountyMap: ComponentType<CountyMapProps> | null
+	SubregionMap: ComponentType<SubregionMapProps> | null
 }
 
-/** The layout of a county: each candidate in full, or one short line each. */
-type CountyLayout = 'detailed' | 'condensed'
+/** The subregion of a step: its name when a read gave it, and for its overview, the results and the error of their read. */
+type Place = {
+	name: string | undefined
+	results: SubregionResults | undefined
+	error: ReadError | null
+}
 
-/** The layout of a county, which the Drawer holds across counties and races. */
-type Layouts = { layout: CountyLayout; onLayoutChange: (layout: CountyLayout) => void }
+/** The layout of a subregion: each candidate in full, or one short line each. */
+type SubregionLayout = 'detailed' | 'condensed'
+
+/** The layout of a subregion, which the Drawer holds across subregions and races. */
+type Layouts = { layout: SubregionLayout; onLayoutChange: (layout: SubregionLayout) => void }
 
 /** The search of the districts of an office, which the Drawer holds across a visit to a district. */
 type Search = { query: string; onQueryChange: (query: string) => void }
@@ -85,10 +108,10 @@ type Search = { query: string; onQueryChange: (query: string) => void }
 const SEARCH_ABOVE = 3
 
 /**
- * The trail of a step: the state, which is its overview and leads back to it;
- * then, on an office, the office with the menu of the offices of the state, and
- * the district where there is one. The caller adds the county. Each crumb that
- * leads back has the address of its step on the page at `path`.
+ * The trail of a step: the region, which is its overview and leads back to it;
+ * then, on an office, the office with the menu of the offices of the region,
+ * and the district where there is one. The caller adds the subregion. Each
+ * crumb that leads back has the address of its step on the page at `path`.
  */
 function drawerTrail(
 	election: Election,
@@ -99,13 +122,14 @@ function drawerTrail(
 ): TrailCrumb[] {
 	const { region, office } = step
 
-	// The overview of the state is the state alone.
-	if (office === null) return [{ label: region.name }]
-
 	const back = (target: DrawerStep) => ({
 		href: drawerHref(path, target),
 		onPick: () => go(target),
 	})
+
+	// The overview of the region is the region alone. The caller adds a subregion,
+	// and the last crumb of a trail is never a link.
+	if (office === null) return [{ label: region.name, ...back(drawerStep(region)) }]
 
 	const offices = new Set(
 		races.filter((entry) => entry.entries.length > 0).map((entry) => entry.contest.slug),
@@ -120,7 +144,7 @@ function drawerTrail(
 		},
 		{
 			label: items.find((item) => item.value === office)?.label ?? office,
-			// The crumb of a statewide race leads back to the view of the race.
+			// The crumb of a region-wide race leads back to the view of the race.
 			...back(
 				drawerStep(region, { office, view: step.district === null ? step.view : 'overview' }),
 			),
@@ -136,7 +160,7 @@ function drawerTrail(
 	if (step.district !== null) {
 		trail.push({
 			label: districtName(step.district),
-			...back({ ...step, county: null }),
+			...back({ ...step, subregion: null }),
 		})
 	}
 
@@ -144,11 +168,11 @@ function drawerTrail(
 }
 
 /**
- * The overview of a state: a card of each office with a race in the state,
+ * The overview of a region: a card of each office with a race in the region,
  * which leads to the office. Under the cards, a link leads to the page of the
- * state, except on a page of that state.
+ * region, except on a page of that region.
  */
-function StateOverview({
+function RegionOverview({
 	election,
 	races,
 	step,
@@ -161,7 +185,7 @@ function StateOverview({
 }) {
 	const pathname = usePathname()
 
-	const page = statePath(election, step.region, null)
+	const page = regionPath(election, step.region, null)
 
 	const onPage = pathname === page || pathname.startsWith(`${page}/`)
 
@@ -191,11 +215,11 @@ function StateOverview({
 }
 
 /**
- * The delegation of a state, then a card of each district, which leads to the
- * district. Above {@link SEARCH_ABOVE} districts, a search over the cards finds a
- * district by its name, its code, or the name of a candidate.
+ * The delegation of a region, then a card of each district, which leads to the
+ * district. Above {@link SEARCH_ABOVE} districts, a search over the cards finds
+ * a district by its name, its code, or the name of a candidate.
  */
-function StateDelegation({
+function RegionDelegation({
 	office,
 	step,
 	go,
@@ -241,7 +265,7 @@ function StateDelegation({
 			) : null}
 
 			{districts.map((district) => {
-				const target = { ...step, district: district.district, county: null }
+				const target = { ...step, district: district.district, subregion: null }
 
 				return (
 					<RaceCard
@@ -257,7 +281,7 @@ function StateDelegation({
 }
 
 /**
- * One county of a race. A Segment at the top switches between two layouts:
+ * One subregion of a race. A Segment at the top switches between two layouts:
  *
  * - Detailed: each candidate with an avatar, the party, and the votes, as the
  *   overview of the race shows them.
@@ -266,14 +290,14 @@ function StateDelegation({
  * While the race loads after a switch of office, placeholders hold the height of
  * each candidate and of the percent reporting. Thus the panel keeps its height.
  */
-function CountyView({
-	county,
+function SubregionView({
+	subregion,
 	candidates,
 	called,
 	layouts,
 }: {
-	/** The county, or `undefined` while the race loads. */
-	county: CountyResult | undefined
+	/** The subregion, or `undefined` while the race loads. */
+	subregion: RegionResult | undefined
 	/** The number of candidates of the race. */
 	candidates: number
 	called: boolean
@@ -283,7 +307,7 @@ function CountyView({
 		<Stack gap="xl">
 			<Segment
 				value={layouts.layout}
-				onValueChange={(next) => layouts.onLayoutChange(next as CountyLayout)}
+				onValueChange={(next) => layouts.onLayoutChange(next as SubregionLayout)}
 			>
 				<SegmentControl aria-label="Layout">
 					<SegmentItem value="detailed">Detailed</SegmentItem>
@@ -291,7 +315,7 @@ function CountyView({
 				</SegmentControl>
 			</Segment>
 
-			{county === undefined ? (
+			{subregion === undefined ? (
 				<Stack gap="lg" aria-busy="true">
 					<Stack gap="md">
 						{Array.from({ length: candidates }, (_, index) => (
@@ -306,8 +330,8 @@ function CountyView({
 				</Stack>
 			) : (
 				<RaceSummary
-					candidates={county.candidates}
-					reporting={county.reporting}
+					candidates={subregion.candidates}
+					reporting={subregion.reporting}
 					called={called}
 					rows="all"
 					detail={layouts.layout === 'detailed'}
@@ -318,15 +342,15 @@ function CountyView({
 }
 
 /**
- * The view of one race: the race in full, or one county of it. While the race
- * loads, `place` names the county when the race before it held the county, so a
- * switch of office stays on the county. With no name, the Drawer holds the race.
+ * The view of one race: the race in full, or one subregion of it. While the
+ * race loads, `known` names the subregion, so a switch of office stays on the
+ * subregion. With no name, the Drawer holds the race.
  */
 function raceView(
 	entry: RaceEntry,
 	race: Race | undefined,
-	error: RaceError | null,
-	place: string | undefined,
+	error: ReadError | null,
+	known: string | undefined,
 	trail: TrailCrumb[],
 	step: DrawerStep,
 	go: Go,
@@ -348,17 +372,17 @@ function raceView(
 			</Badge>
 		)
 
-	const county = race?.counties.find(({ fips }) => fips === step.county)
+	const subregion = race?.subregions.find(({ id }) => id === step.subregion)
 
-	const name = race === undefined && error === null ? place : county?.name
+	const name = race === undefined && error === null ? known : subregion?.name
 
 	if (name !== undefined) {
 		return {
 			steps: [...trail, { label: name }],
 			badge,
 			body: (
-				<CountyView
-					county={county}
+				<SubregionView
+					subregion={subregion}
 					candidates={entry.candidates.length}
 					called={race === undefined ? entry.called : isCalled(race.candidates)}
 					layouts={layouts}
@@ -375,18 +399,18 @@ function raceView(
 				entry={entry}
 				race={race}
 				error={error}
-				onCounty={(fips) => go({ ...step, county: fips })}
+				onSubregion={(id) => go({ ...step, subregion: id })}
 				view={views.view}
 				onViewChange={views.onViewChange}
 				shapes={maps.shapes}
-				CountyMap={maps.CountyMap}
+				SubregionMap={maps.SubregionMap}
 			/>
 		),
 	}
 }
 
 /**
- * The view of a step: the overview of the state, the delegation of the House,
+ * The view of a step: the overview of the region, the delegation of the House,
  * or one race. `null` for a step whose race the results do not hold.
  */
 function drawerView(
@@ -395,69 +419,130 @@ function drawerView(
 	step: DrawerStep,
 	entry: RaceEntry | undefined,
 	race: Race | undefined,
-	error: RaceError | null,
-	place: string | undefined,
+	error: ReadError | null,
 	go: Go,
 	views: Views,
 	layouts: Layouts,
 	search: Search,
 	path: string,
 	maps: Maps,
+	place: Place | null,
 ): DrawerView | null {
-	const races = stateRaces(results, step.region)
+	const races = regionRaces(results, step.region)
 
 	const trail = drawerTrail(election, races, step, go, path)
 
 	const office = races.find((candidate) => candidate.contest.slug === step.office)
 
+	if (office === undefined && step.subregion !== null && place !== null) {
+		const name = place.name ?? countryRegions(election.country).subregion.label
+
+		return {
+			steps: [...trail, { label: name }],
+			body: (
+				<SubregionOverview
+					id={step.subregion}
+					name={name}
+					offices={races}
+					races={place.results?.races}
+					error={place.error}
+					path={path}
+					go={go}
+				/>
+			),
+		}
+	}
+
 	if (office === undefined) {
 		return {
 			steps: trail,
-			body: <StateOverview election={election} races={races} step={step} go={go} />,
+			body: <RegionOverview election={election} races={races} step={step} go={go} />,
 		}
 	}
 
 	if (entry !== undefined)
-		return raceView(entry, race, error, place, trail, step, go, views, layouts, maps)
+		return raceView(entry, race, error, place?.name, trail, step, go, views, layouts, maps)
 
 	if (office.contest.depth !== 'district' || step.district !== null) return null
 
 	return {
 		steps: trail,
-		body: <StateDelegation office={office} step={step} go={go} search={search} />,
+		body: <RegionDelegation office={office} step={step} go={go} search={search} />,
 	}
 }
 
 /**
- * The error of the read of a race, or `null` when the Drawer has the race or
+ * The error of a read, or `null` when the Drawer has what it reads or
  * no read of it failed. A read again of a query with no data clears its error
  * until the read ends. Thus the count of errors holds the alert in place, and
  * its button shows the read.
  */
-function raceError(read: ReturnType<typeof useRace>, race: Race | undefined): RaceError | null {
-	if (race !== undefined || read.errorUpdateCount === 0) return null
+function readError(
+	read: Pick<UseQueryResult, 'errorUpdateCount' | 'refetch' | 'isFetching'>,
+	loaded: boolean,
+): ReadError | null {
+	if (loaded || read.errorUpdateCount === 0) return null
 
 	return { onRetry: () => void read.refetch(), retrying: read.isFetching }
 }
 
 /**
- * The Drawer of an election, on each page of it. A state opens it; the address
+ * The subregion of a step, or `null` for a step with none, and for a subregion
+ * that the region does not have. A step on such a subregion with no office
+ * shows the overview of the region. Only the overview of a subregion reads its
+ * results; the race of a subregion takes the name from a read before it.
+ *
+ * @param held - The name from the race that the Drawer showed before, if any.
+ */
+function usePlace(
+	election: Election,
+	step: DrawerStep | null,
+	seed: DrawerSeed | null,
+	held: string | undefined,
+): Place | null {
+	const id = step?.subregion ?? null
+
+	const read = useSubregionResults(
+		election,
+		step?.region ?? null,
+		id,
+		seed?.kind === 'subregion' && seed.region === step?.region.key && seed.id === id
+			? seed.results
+			: null,
+		step?.office === null,
+	)
+
+	const known = useSubregionName(election.country, id)
+
+	if (id === null || read.data === null) return null
+
+	return {
+		name: read.data?.name ?? held ?? known,
+		results: read.data,
+		error: readError(read, read.data !== undefined),
+	}
+}
+
+/**
+ * The Drawer of an election, on each page of it. A region opens it; the address
  * holds its step (see {@link useDrawerStep}). It reads the races from the
  * `ElectionRacesProvider` of the layout of the election.
  *
- * Its trail is the state, the office, then the district and the county where
- * the reader went that deep, such as `Georgia › House › 6th District › Fulton`.
- * The state alone is its overview, and the state crumb leads back to it. The
- * office crumb opens the offices of the state, and an office with no race in
- * the state is disabled. A switch of office keeps the county and the view of
- * the race (see {@link switchOffice}).
+ * Its trail is the region, the office, then the district and the subregion
+ * where the reader went that deep, such as `Georgia › House › 6th District ›
+ * Fulton`. The region alone is its overview, and the region crumb leads back to
+ * it. The office crumb opens the offices of the region, and an office with no
+ * race in the region is disabled. A switch of office keeps the subregion and the
+ * view of the race (see {@link switchOffice}).
  *
- * - The overview: a card of each office of the state, which leads to the
- *   office, and a link to the page of the state.
- * - A statewide office or a district: the race, with a Segment between its
- *   overview and its counties on a map.
- * - The House: the delegation of the state, then a card of each district.
- * - A county: the race in that county, with a Segment between a detailed and a
+ * - The overview: a card of each office of the region, which leads to the
+ *   office, and a link to the page of the region.
+ * - The overview of a subregion: a card of each race on its ballots, which
+ *   leads to the race in the subregion.
+ * - A region-wide office or a district: the race, with a Segment between its
+ *   overview and its subregions on a map.
+ * - The House: the delegation of the region, then a card of each district.
+ * - A subregion: the race in that subregion, with a Segment between a detailed and a
  *   condensed layout of the candidates.
  *
  * A pick in the search of the header opens the Drawer with Back to search,
@@ -473,33 +558,41 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 
 	const entry = step === null ? undefined : stepEntry(results, step)
 
-	const read = useRace(entry?.raceId ?? null, seed && unpackSeed(seed.race))
+	const read = useRace(entry?.raceId ?? null, seed?.kind === 'race' ? unpackSeed(seed.race) : null)
 
-	// The shapes belong to the state of the seeded race, so only that race takes them.
+	// The shapes belong to the region of the seeded race, so only that race takes
+	// them.
 	const shapes =
-		seed !== null && seed.race.data.id === entry?.raceId ? (seed.map?.shapes ?? null) : null
+		seed?.kind === 'race' && seed.race.data.id === entry?.raceId ? (seed.map?.shapes ?? null) : null
 
 	// The map of the first seed stays for the life of the Drawer. A refresh reads
 	// the seed again for the address of the moment, and a change of the map would
 	// mount a new map, at its first zoom. Its code serves each race. The
 	// initializer returns the component, because `useState` calls a function value.
-	const [CountyMap] = useState(() => seed?.map?.CountyMap ?? null)
+	const [SubregionMap] = useState(() =>
+		seed?.kind === 'race' ? (seed.map?.SubregionMap ?? null) : null,
+	)
 
-	const maps: Maps = { shapes, CountyMap }
+	const maps: Maps = { shapes, SubregionMap }
 
-	usePreloadCountyMap(step?.region.key ?? null, shapes)
+	usePreloadSubregionMap(step?.region ?? null, shapes)
 
 	const race = read.data?.id === entry?.raceId ? read.data : undefined
 
-	const error = raceError(read, race)
+	const error = readError(read, race !== undefined)
 
-	// The race of the read before names the county until the race of the step loads.
-	const place = read.data?.counties.find(({ fips }) => fips === step?.county)?.name
+	const place = usePlace(
+		election,
+		step,
+		seed,
+		// The race of the read before names the subregion until the race of the step loads.
+		read.data?.subregions.find(({ id }) => id === step?.subregion)?.name,
+	)
 
-	// The address holds the view of the race, so a reload opens the same view.
-	// A switch of view writes over the entry, so Back walks the trail and not the
-	// switches. A county keeps the view, so the map stays across a visit to one of
-	// its counties.
+	// The address holds the view of the race, so a reload opens the same view. A
+	// switch of view writes over the entry, so Back walks the trail and not the
+	// switches. A subregion keeps the view, so the map stays across a visit to one
+	// of its subregions.
 	const views: Views = {
 		view: step?.view ?? 'overview',
 		onViewChange: (next) => {
@@ -507,13 +600,13 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 		},
 	}
 
-	// The layout of a county is a choice of the reader, so it stays across
-	// counties and races.
-	const [layout, setLayout] = useState<CountyLayout>('detailed')
+	// The layout of a subregion is a choice of the reader, so it stays across
+	// subregions and races.
+	const [layout, setLayout] = useState<SubregionLayout>('detailed')
 
 	const layouts: Layouts = { layout, onLayoutChange: setLayout }
 
-	// The search belongs to an office of a state: it stays across a visit to one
+	// The search belongs to an office of a region: it stays across a visit to one
 	// of its districts, and empties once the Drawer leaves the office.
 	const scope = step === null || step.office === null ? null : `${step.region.key}:${step.office}`
 
@@ -538,13 +631,13 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 					entry,
 					race,
 					error,
-					place,
 					go,
 					views,
 					layouts,
 					search,
 					pathname,
 					maps,
+					place,
 				)
 
 	return <ResultDrawer view={view && { ...view, onBackToSearch }} onClose={() => go(null)} />

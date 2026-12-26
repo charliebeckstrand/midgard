@@ -1,0 +1,109 @@
+'use client'
+
+import { queryOptions, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { Seed } from 'shared/queries'
+import { seededQuery } from 'shared/queries'
+import type { MapFeatureCollection } from 'ui/modules/map'
+import { fetchSubregionResults, fetchSubregionShapes, fetchSubregions } from '../api/region-api'
+import type { Region, SubregionShape } from '../elections/regions'
+import type { Election } from '../elections/registry'
+import { electionPath } from '../elections/registry'
+import type { SubregionResults } from '../types'
+import { useNewerSeed } from './race-queries'
+
+/**
+ * The read of the shapes of the subregions of a region. The shapes do not change
+ * while the app runs, so a region reads them once. The Drawer prefetches them
+ * with the same options when it opens on the region.
+ */
+export function subregionShapesQuery(region: Region) {
+	return queryOptions({
+		queryKey: ['subregion-shapes', region.country, region.key],
+		queryFn: ({ signal }) => fetchSubregionShapes(region, signal),
+		staleTime: Number.POSITIVE_INFINITY,
+	})
+}
+
+/**
+ * The shapes of the subregions of a region, for the map of the Drawer and of the
+ * page of the region. The shapes do not change while the app runs, so shapes
+ * that the page read on the server fill the entry with no read. They go in as
+ * a plain `initialData` and not through `seededQuery`: the Drawer prefetch and
+ * the page of the region share the entry, and a `gcTime` of `0` drops it
+ * (CONVENTIONS §6.4).
+ *
+ * @param seed - The shapes of the region that the page read on the server, or `null`.
+ */
+export function useSubregionShapes(region: Region, seed: MapFeatureCollection | null) {
+	return useQuery({ ...subregionShapesQuery(region), initialData: seed ?? undefined })
+}
+
+/** The read of the subregions of a country, which do not change while the app runs. */
+function subregionsQuery(country: string) {
+	return queryOptions({
+		queryKey: ['subregions', country],
+		queryFn: ({ signal }) => fetchSubregions(country, signal),
+		staleTime: Number.POSITIVE_INFINITY,
+	})
+}
+
+/**
+ * The subregions of some countries, by the code of the country. A country that
+ * is not read yet, or whose read failed, is not in the map.
+ */
+export function useSubregions(
+	countries: readonly string[],
+): ReadonlyMap<string, readonly SubregionShape[]> {
+	const reads = useQueries({ queries: countries.map(subregionsQuery) })
+
+	return new Map(
+		reads.flatMap(({ data }, index) => {
+			const country = countries[index]
+
+			return data === undefined || country === undefined ? [] : [[country, data] as const]
+		}),
+	)
+}
+
+/**
+ * The name of a subregion that the search read before, or `undefined`. Thus a
+ * pick in the search shows the name of the subregion before its results load.
+ */
+export function useSubregionName(country: string, id: string | null): string | undefined {
+	const client = useQueryClient()
+
+	return client
+		.getQueryData(subregionsQuery(country).queryKey)
+		?.find((subregion) => subregion.id === id)?.name
+}
+
+/**
+ * The results of an election in a subregion, for its overview in the Drawer, or
+ * no read for `null`. The data is `null` for a subregion that the region does
+ * not have. `seed` is the read of the page for the step of the address, and a
+ * newer seed replaces the data, as the race of the Drawer does (`useRace`).
+ *
+ * @param enabled - Whether to read. With `false`, the data is only what a read
+ * before it left in the cache.
+ */
+export function useSubregionResults(
+	election: Election,
+	region: Region | null,
+	subregion: string | null,
+	seed: Seed<SubregionResults | null> | null,
+	enabled: boolean,
+) {
+	const queryKey = ['subregion-results', electionPath(election), region?.key, subregion]
+
+	useNewerSeed(queryKey, seed)
+
+	return useQuery({
+		queryKey,
+		queryFn: ({ signal }) =>
+			region === null || subregion === null
+				? null
+				: fetchSubregionResults(election, region, subregion, signal),
+		enabled: enabled && region !== null && subregion !== null,
+		...(seed === null ? {} : seededQuery(seed)),
+	})
+}

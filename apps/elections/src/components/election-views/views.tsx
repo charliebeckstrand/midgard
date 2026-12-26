@@ -9,7 +9,7 @@ import { isCounting } from '../../utilities/race-math'
 import { closestRaces, delegations, newestUpdate } from '../../utilities/results'
 import { ClosestRaces } from '../closest-races'
 import { LatestCalls } from '../latest-calls'
-import { NationalMap, stateRows } from '../national-map'
+import { NationalMap, regionRows } from '../national-map'
 import { PageBody } from '../page-frame'
 import { SeatCard } from '../seat-card'
 import { UncalledTable } from '../uncalled-table'
@@ -70,7 +70,7 @@ export function OfficeView({ election, result }: { election: Election; result: C
 			<NationalMap
 				election={election}
 				contest={contest}
-				rows={stateRows(
+				rows={regionRows(
 					result.entries,
 					contest.depth === 'district' ? delegations(result.entries) : null,
 				)}

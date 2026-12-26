@@ -40,7 +40,7 @@ export function isCalled(candidates: readonly Candidate[]): boolean {
  */
 const FULL_REPORTING = 99.9
 
-/** Whether the expected vote of a race or a county is fully in. */
+/** Whether the expected vote of a race or a subregion is fully in. */
 export function isFullyIn(reporting: number): boolean {
 	return reporting >= FULL_REPORTING
 }
@@ -117,7 +117,7 @@ function bySeats(counts: Map<string, PartyCount>): PartyCount[] {
 	return [...counts.values()].sort((a, b) => b.seats - a.seats)
 }
 
-/** The delegation of a state from the races of its districts. */
+/** The delegation of a region from the races of its districts. */
 export function delegation(districts: readonly (readonly Candidate[])[]): Delegation {
 	const won = new Map<string, PartyCount>()
 

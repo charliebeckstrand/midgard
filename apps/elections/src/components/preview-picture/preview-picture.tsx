@@ -14,7 +14,7 @@ type Layer = { key: string; ink: string; path: string; fill?: string; opacity?: 
 /** Props for {@link PreviewPicture}. */
 export type PreviewPictureProps = {
 	shapes: ShapePaths
-	/** The Winner category of each region that has a race, by FIPS code. */
+	/** The Winner category of each region that has a race, by id. */
 	winners: ReadonlyMap<string, string | null>
 }
 
@@ -32,14 +32,14 @@ export type PreviewPictureProps = {
 export function PreviewPicture({ shapes, winners }: PreviewPictureProps) {
 	const categories = WINNER_CATEGORIES.filter((category) => category.tone !== 'soft')
 
-	const data = (has: (fips: string) => boolean) =>
-		[...shapes.paths].flatMap(([fips, path]) => (has(fips) ? [path] : [])).join('')
+	const data = (has: (id: string) => boolean) =>
+		[...shapes.paths].flatMap(([id, path]) => (has(id) ? [path] : [])).join('')
 
-	const wins = (value: string) => data((fips) => winners.get(fips) === value)
+	const wins = (value: string) => data((id) => winners.get(id) === value)
 
 	const layers: Layer[] = [
 		{ key: 'empty', ink: NEUTRAL, opacity: 0.15, path: data(() => true) },
-		{ key: 'open', ink: NEUTRAL, opacity: 0.4, path: data((fips) => winners.has(fips)) },
+		{ key: 'open', ink: NEUTRAL, opacity: 0.4, path: data((id) => winners.has(id)) },
 		...categories.map(({ value, color = 'zinc' }) => ({
 			key: value,
 			ink: partyInk(color),

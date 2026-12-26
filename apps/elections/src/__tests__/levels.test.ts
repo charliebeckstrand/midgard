@@ -104,7 +104,7 @@ describe('the level pages', () => {
 	})
 
 	it('gives an election the status of its count', () => {
-		const [first] = readEntries(contest, readNationalRace(87528, senate))
+		const [first] = readEntries('us', contest, readNationalRace(87528, senate))
 
 		const [leader] = first?.candidates ?? []
 

@@ -28,8 +28,8 @@ export function generateStaticParams(): ElectionParams[] {
 /**
  * The frame of the pages of an election. The header lives here, not in each
  * page, so a navigation inside the election keeps it in place. Its trail ends
- * at the election, or at the state on a page of a state: the office switch
- * names the office, and the Drawer names the state that it shows. There is no
+ * at the election, or at the region on a page of a region: the office switch
+ * names the office, and the Drawer names the region that it shows. There is no
  * loading page: a navigation keeps the page in view until the next page is
  * whole, and a reload paints the whole page in its first frame.
  *
@@ -42,8 +42,8 @@ export function generateStaticParams(): ElectionParams[] {
  * The layout renders the view of each page: the overview and the national map
  * of each office. The view of the current page shows, and the other views stay
  * mounted and hidden, so a switch shows a view that is already rendered. On a
- * page of a state, each of these views is hidden, and the layout of the state
- * renders the views of the state. A page holds only its Drawer.
+ * page of a region, each of these views is hidden, and the layout of the region
+ * renders the views of the region. A page holds only its Drawer.
  */
 export default async function ElectionLayout({
 	params,

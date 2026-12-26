@@ -1,10 +1,10 @@
-import type { StateOfficeParams } from '@/server/params'
-import { readStateOffice } from '@/server/params'
-import { stateOfficeImage } from '@/server/preview-image'
+import type { RegionOfficeParams } from '@/server/params'
+import { readRegionOffice } from '@/server/params'
+import { regionOfficeImage } from '@/server/preview-image'
 
-/** The picture of the link preview of an office in a state. */
-export async function GET(_request: Request, { params }: { params: Promise<StateOfficeParams> }) {
-	const { state, contest } = await readStateOffice(params)
+/** The picture of the link preview of an office in a region. */
+export async function GET(_request: Request, { params }: { params: Promise<RegionOfficeParams> }) {
+	const { election, region, contest } = await readRegionOffice(params)
 
-	return stateOfficeImage(contest, state)
+	return regionOfficeImage(election, contest, region)
 }

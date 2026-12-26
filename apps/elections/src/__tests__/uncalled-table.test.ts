@@ -32,7 +32,7 @@ describe('UncalledTable', () => {
 
 		if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
 
-		const [race] = readEntries(contest, readNationalRace(87528, senate))
+		const [race] = readEntries('us', contest, readNationalRace(87528, senate))
 
 		if (race === undefined) throw new Error('The fixture has no race.')
 
@@ -60,7 +60,7 @@ describe('UncalledTable', () => {
 
 		if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
 
-		const [race] = readEntries(contest, readNationalRace(87528, senate))
+		const [race] = readEntries('us', contest, readNationalRace(87528, senate))
 
 		const leader = race?.candidates[0]
 
@@ -77,7 +77,7 @@ describe('UncalledTable', () => {
 			}),
 		)
 
-		expect(container).toHaveTextContent(race.state.name)
+		expect(container).toHaveTextContent(race.region.name)
 
 		expect(container).not.toHaveTextContent('+')
 
@@ -93,7 +93,7 @@ describe('UncalledTable', () => {
 
 		if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
 
-		const [race, other] = readEntries(contest, readNationalRace(87528, senate))
+		const [race, other] = readEntries('us', contest, readNationalRace(87528, senate))
 
 		const [first] = race?.candidates ?? []
 

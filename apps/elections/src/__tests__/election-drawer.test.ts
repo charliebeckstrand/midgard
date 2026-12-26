@@ -5,6 +5,7 @@ import { createElement as h } from 'react'
 import { seed } from 'shared/queries'
 import { describe, expect, it, vi } from 'vitest'
 import { fetchRace } from '../api/race-api'
+import { fetchSubregionResults } from '../api/region-api'
 import { ElectionDrawer } from '../components/election-drawer'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
 import type { RaceSearchState } from '../components/race-search'
@@ -14,6 +15,7 @@ import { findContest, findElection } from '../elections/registry'
 import { readNationalRace, readRace } from '../server/civic-race'
 import { atlasCountyNames } from '../server/county-names'
 import { applyRunoffs } from '../server/runoffs'
+import type { SubregionResults } from '../types'
 import { readEntries } from '../utilities/results'
 import gaSenate from './fixtures/ga-senate.json'
 import house from './fixtures/house.json'
@@ -33,10 +35,14 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('../api/race-api', () => ({ fetchRace: vi.fn(() => new Promise(() => {})) }))
 
-vi.mock('../api/county-api', () => ({ fetchCountyShapes: vi.fn(() => new Promise(() => {})) }))
+vi.mock('../api/region-api', () => ({
+	fetchSubregionShapes: vi.fn(() => new Promise(() => {})),
+	fetchSubregions: vi.fn(() => new Promise(() => {})),
+	fetchSubregionResults: vi.fn(() => new Promise(() => {})),
+}))
 
-vi.mock('../components/race-detail/load-county-map', () => ({
-	loadCountyMap: () => new Promise(() => {}),
+vi.mock('../components/race-detail/load-subregion-map', () => ({
+	loadSubregionMap: () => new Promise(() => {}),
 }))
 
 const midterms = findElection('2026', 'us', 'midterms')
@@ -60,8 +66,8 @@ const houseRace = applyRunoffs(
 )
 
 const races = [
-	{ contest, entries: readEntries(contest, readNationalRace(87528, senate)) },
-	{ contest: houseContest, entries: readEntries(houseContest, houseRace) },
+	{ contest, entries: readEntries('us', contest, readNationalRace(87528, senate)) },
+	{ contest: houseContest, entries: readEntries('us', houseContest, houseRace) },
 ]
 
 /** The Georgia Senate race, as the page seeds it. */
@@ -76,7 +82,7 @@ function drawer(client: QueryClient, raceSeed: typeof georgia | null = georgia) 
 			children: h(RaceSearchProvider, {
 				children: h(ElectionDrawer, {
 					election,
-					seed: raceSeed === null ? null : { race: raceSeed, map: null },
+					seed: raceSeed === null ? null : { kind: 'race', race: raceSeed, map: null },
 				}),
 			}),
 		}),
@@ -111,7 +117,11 @@ describe('ElectionDrawer', () => {
 									search = state
 								},
 							}),
-							h(ElectionDrawer, { key: 'drawer', election, seed: { race: georgia, map: null } }),
+							h(ElectionDrawer, {
+								key: 'drawer',
+								election,
+								seed: { kind: 'race', race: georgia, map: null },
+							}),
 						],
 					}),
 				}),
@@ -167,7 +177,11 @@ describe('ElectionDrawer', () => {
 					children: h(RaceSearchProvider, {
 						children: [
 							h(RaceSearch, { key: 'search', election }),
-							h(ElectionDrawer, { key: 'drawer', election, seed: { race: georgia, map: null } }),
+							h(ElectionDrawer, {
+								key: 'drawer',
+								election,
+								seed: { kind: 'race', race: georgia, map: null },
+							}),
 						],
 					}),
 				}),
@@ -202,9 +216,12 @@ describe('ElectionDrawer', () => {
 
 	it('gives the counts of a group that hides matches in the search of every election', async () => {
 		render(
-			h(RaceSearchProvider, {
-				children: h(RaceSearch, {
-					elections: [{ election: { ...election, status: 'live' }, races }],
+			h(QueryClientProvider, {
+				client: new QueryClient(),
+				children: h(RaceSearchProvider, {
+					children: h(RaceSearch, {
+						elections: [{ election: { ...election, status: 'live' }, races }],
+					}),
 				}),
 			}),
 		)
@@ -300,9 +317,9 @@ describe('ElectionDrawer', () => {
 	})
 
 	it('shows a county in detail, and holds the layout across counties', () => {
-		const county = (fips: string) => `/2026/us/midterms?region=ga&office=senate&county=${fips}`
+		const subregion = (id: string) => `/2026/us/midterms?region=ga&office=senate&county=${id}`
 
-		window.history.replaceState(null, '', county('13001'))
+		window.history.replaceState(null, '', subregion('13001'))
 
 		const client = new QueryClient()
 
@@ -321,7 +338,7 @@ describe('ElectionDrawer', () => {
 		expect(screen.queryByText('Republican')).toBeNull()
 
 		act(() => {
-			window.history.pushState(null, '', county('13003'))
+			window.history.pushState(null, '', subregion('13003'))
 
 			view.rerender(drawer(client))
 		})
@@ -513,6 +530,168 @@ describe('ElectionDrawer', () => {
 			.find((link) => link.textContent?.startsWith('Georgia 6th District'))
 
 		expect(sixth?.getAttribute('href')).toBe('/2026/us/midterms?region=ga&office=house&district=06')
+	})
+
+	describe('on the overview of a county', () => {
+		const entries = races.flatMap((office) => office.entries)
+
+		/** The result of Fulton in a race of Georgia. */
+		const result = (office: string, district: string | null) => {
+			const entry = entries.find(
+				(held) =>
+					held.contest.slug === office && held.region.key === 'ga' && held.district === district,
+			)
+
+			if (entry === undefined) throw new Error(`Georgia has no ${office} ${district}.`)
+
+			return { raceId: entry.raceId, reporting: 90, candidates: entry.candidates.slice(0, 2) }
+		}
+
+		const fulton: SubregionResults = {
+			id: '13121',
+			name: 'Fulton',
+			races: [result('senate', null), result('house', '05'), result('house', '06')],
+		}
+
+		/** Opens the overview of Fulton on a seed. */
+		const open = (data: SubregionResults | null) => {
+			window.history.replaceState(null, '', '/2026/us/midterms?region=ga&county=13121')
+
+			const place = { kind: 'subregion' as const, region: 'ga', id: '13121', results: seed(data) }
+
+			return render(
+				h(QueryClientProvider, {
+					client: new QueryClient(),
+					children: h(ElectionRacesProvider, {
+						races,
+						children: h(RaceSearchProvider, {
+							children: h(ElectionDrawer, { election, seed: place }),
+						}),
+					}),
+				}),
+			)
+		}
+
+		it('shows a card of each race there, and a card opens the race in the county', () => {
+			open(fulton)
+
+			expect(screen.getByRole('dialog', { name: /Fulton/ })).toBeInTheDocument()
+
+			const cards = ['Senate', 'House 5th District', 'House 6th District'].map(
+				(title) => screen.getByText(title).closest('a') as HTMLAnchorElement,
+			)
+
+			expect(cards.map((card) => card.getAttribute('href'))).toEqual([
+				'/2026/us/midterms?region=ga&office=senate&county=13121',
+				'/2026/us/midterms?region=ga&office=house&district=05&county=13121',
+				'/2026/us/midterms?region=ga&office=house&district=06&county=13121',
+			])
+
+			expect(screen.queryByText('House 1st District')).toBeNull()
+
+			act(() => cards[0]?.click())
+
+			expect(window.location.search).toBe('?region=ga&office=senate&county=13121')
+
+			// The race did not load yet, and the overview gave the name.
+			expect(screen.getByRole('dialog', { name: /Fulton/ })).toBeInTheDocument()
+
+			expect(screen.getByRole('radio', { name: 'Detailed' })).toBeInTheDocument()
+		})
+
+		it('moves to the results of a newer read of the page', () => {
+			window.history.replaceState(null, '', '/2026/us/midterms?region=ga&county=13121')
+
+			const client = new QueryClient()
+
+			const tree = (data: SubregionResults, readAt: number) =>
+				h(QueryClientProvider, {
+					client,
+					children: h(ElectionRacesProvider, {
+						races,
+						children: h(RaceSearchProvider, {
+							children: h(ElectionDrawer, {
+								election,
+								seed: { kind: 'subregion', region: 'ga', id: '13121', results: { data, readAt } },
+							}),
+						}),
+					}),
+				})
+
+			const now = Date.now()
+
+			const { rerender } = render(tree({ ...fulton, races: [] }, now))
+
+			expect(screen.getByText('No results yet.')).toBeInTheDocument()
+
+			rerender(tree(fulton, now + 1000))
+
+			expect(screen.getByText('House 5th District')).toBeInTheDocument()
+		})
+
+		it('takes no seed of the county under another state', () => {
+			window.history.replaceState(null, '', '/2026/us/midterms?region=al&county=13121')
+
+			const client = new QueryClient()
+
+			// The page of the bad address found no such county in Alabama.
+			const tree = () =>
+				h(QueryClientProvider, {
+					client,
+					children: h(ElectionRacesProvider, {
+						races,
+						children: h(RaceSearchProvider, {
+							children: h(ElectionDrawer, {
+								election,
+								seed: { kind: 'subregion', region: 'al', id: '13121', results: seed(null) },
+							}),
+						}),
+					}),
+				})
+
+			const { rerender } = render(tree())
+
+			act(() => {
+				window.history.pushState(null, '', '/2026/us/midterms?region=ga&county=13121')
+
+				rerender(tree())
+			})
+
+			// The overview of the county holds its place, and not the overview of Georgia.
+			expect(screen.queryByRole('link', { name: 'View Georgia' })).toBeNull()
+
+			expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
+		})
+
+		it('says that a county with no result has none', () => {
+			open({ ...fulton, races: [] })
+
+			expect(screen.getByText('No results yet.')).toBeInTheDocument()
+		})
+
+		it('shows the overview of the state for a county that is not in it', () => {
+			open(null)
+
+			expect(screen.queryByText('Fulton')).toBeNull()
+
+			expect(screen.getByRole('link', { name: 'View Georgia' })).toBeInTheDocument()
+		})
+
+		it('says that the results did not load, and reads them again on Retry', async () => {
+			window.history.replaceState(null, '', '/2026/us/midterms?region=ga&county=13121')
+
+			vi.mocked(fetchSubregionResults)
+				.mockRejectedValueOnce(new Error('down'))
+				.mockResolvedValueOnce(fulton)
+
+			render(drawer(new QueryClient({ defaultOptions: { queries: { retry: false } } }), null))
+
+			expect(await screen.findByText('The results of County did not load.')).toBeInTheDocument()
+
+			fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+			expect(await screen.findByText('House 5th District')).toBeInTheDocument()
+		})
 	})
 
 	describe('a switch of office', () => {

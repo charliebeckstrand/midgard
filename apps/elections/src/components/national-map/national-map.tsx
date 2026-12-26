@@ -3,69 +3,74 @@
 import type { MapFeature } from 'ui/modules/map'
 import { MapPlat } from 'ui/modules/map'
 import { Stack } from 'ui/structure/stack'
-import statesAtlas from 'us-atlas/states-albers-10m.json'
+import { countryAtlas } from '../../elections/atlases'
+import { countryRegions, findRegionById } from '../../elections/regions'
 import type { Contest, Election } from '../../elections/registry'
-import { stateOfFips } from '../../elections/us-states'
 import { useDrawerStep } from '../../hooks/use-drawer'
 import { drawerStep } from '../../utilities/elections-url'
 import type { RaceEntry } from '../../utilities/results'
 import { WINNER_CATEGORIES } from '../../utilities/results'
 import { ClosestRaces } from '../closest-races'
-import type { StateRow } from './state-rows'
+import type { RegionRow } from './region-rows'
 
 /** Props for {@link NationalMap}. */
 export type NationalMapProps = {
 	election: Election
 	contest: Contest
-	/** Each state with a race of the office, and its Winner category, from `stateRows`. */
-	rows: StateRow[]
+	/** Each region with a race of the office, and its Winner category, from `regionRows`. */
+	rows: RegionRow[]
 	/** The closest races of the office that are not called, which show under the map. */
 	closest: readonly RaceEntry[]
 }
 
-/** The postal code of a state, which the map draws on it. */
-const stateCode = (feature: MapFeature) => stateOfFips(String(feature.id))?.key.toUpperCase()
-
-/** What the map says of a state after its winner. */
-const stateDetail = (row: StateRow) => row.detail
+/** What the map says of a region after its winner. */
+const regionDetail = (row: RegionRow) => row.detail
 
 /**
- * The national map of an office, colored by the winner of each state. A click
- * on a state with a race opens the Drawer on the office in the state. A state with no race of the office is disabled: it takes
- * no click, no pointer cursor, and no hover. The reader can zoom and pan the
- * map with gestures and keys, and it has no zoom buttons. Under the map, the
- * closest races open the Drawer on their race.
+ * The national map of an office, colored by the winner of each region. A click
+ * on a region with a race opens the Drawer on the office in the region. A
+ * region with no race of the office is disabled: it takes no click, no pointer
+ * cursor, and no hover. The reader can zoom and pan the map with gestures and
+ * keys, and it has no zoom buttons. Under the map, the closest races open the
+ * Drawer on their race.
  */
 export function NationalMap({ election, contest, rows, closest }: NationalMapProps) {
 	const { step, go } = useDrawerStep(election)
 
-	// The map colors the states with a category. A state with a race and no
+	// The map colors the regions with a category. A region with a race and no
 	// category yet stays neutral, and a click still opens it.
 	const present = new Set(rows.map((row) => row.winner))
 
-	// A state with no race of the office has no row, so the map disables it.
-	const raced = new Set(rows.map((row) => row.fips))
+	// A region with no race of the office has no row, so the map disables it.
+	const raced = new Set(rows.map((row) => row.id))
+
+	const atlas = countryAtlas(election.country)
+
+	const { region: level } = countryRegions(election.country)
 
 	return (
 		<Stack gap="xl">
 			<MapPlat
-				aria-label={`${election.year} ${contest.label} results by state`}
-				geography={statesAtlas}
-				geographyObject="states"
+				aria-label={`${election.year} ${contest.label} results by ${level.slug}`}
+				geography={atlas.topology}
+				geographyObject={atlas.object}
 				projection="identity"
-				regionKey="fips"
-				selectedRegions={step ? [step.region.fips] : []}
-				onRegionClick={(fips: string) => {
-					const state = stateOfFips(fips)
+				regionKey="id"
+				selectedRegions={step ? [step.region.id] : []}
+				onRegionClick={(id: string) => {
+					const region = findRegionById(election.country, id)
 
-					if (state !== undefined) go(drawerStep(state, { office: contest.slug }))
+					if (region !== undefined) go(drawerStep(region, { office: contest.slug }))
 				}}
-				isRegionDisabled={(fips: string) => !raced.has(fips)}
+				isRegionDisabled={(id: string) => !raced.has(id)}
 				data={rows}
 				categoryKey="winner"
 				colorName="Winner"
-				regionText={stateCode}
-				regionDetail={stateDetail}
+				// The key of the region, such as a postal code, which the map draws on it.
+				regionText={(feature: MapFeature) =>
+					findRegionById(election.country, String(feature.id))?.key.toUpperCase()
+				}
+				regionDetail={regionDetail}
 				categories={WINNER_CATEGORIES.filter((category) => present.has(category.value))}
 				legend="right"
 				// The page scrolls under the map, so the default modifier stays: shift

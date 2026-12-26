@@ -1,16 +1,16 @@
 import { notFound } from 'next/navigation'
 import { ImageResponse } from 'next/og'
-import { stateRows } from '../components/national-map'
+import { regionRows } from '../components/national-map'
 import type { PreviewPictureProps } from '../components/preview-picture'
 import { PreviewPicture } from '../components/preview-picture'
+import type { Region } from '../elections/regions'
+import { findRegionById } from '../elections/regions'
 import type { Contest, Election } from '../elections/registry'
-import type { UsState } from '../elections/us-states'
-import { stateOfFips } from '../elections/us-states'
-import { countyWinner, delegations } from '../utilities/results'
+import { delegations, subregionWinner } from '../utilities/results'
 import { PREVIEW_SIZE } from './preview'
+import { regionOffices } from './region'
 import { contestResult, electionResults } from './results'
-import { countyPaths, statePaths } from './shape-paths'
-import { stateOffices } from './state'
+import { countryPaths, subregionPaths } from './shape-paths'
 
 /**
  * The time that a cache keeps a picture, in seconds. A called result changes
@@ -37,62 +37,69 @@ export async function electionImage(election: Election): Promise<Response> {
 
 	if (contest === undefined) notFound()
 
-	return officeImage(contest)
+	return officeImage(election, contest)
 }
 
-/** The picture of an office of an election: the winner of each state. */
-export async function officeImage(contest: Contest): Promise<Response> {
-	const { entries } = await contestResult(contest)
+/** The picture of an office of an election: the winner of each region. */
+export async function officeImage(election: Election, contest: Contest): Promise<Response> {
+	const { entries } = await contestResult(election.country, contest)
 
-	const byState = contest.depth === 'district' ? delegations(entries) : null
+	const byRegion = contest.depth === 'district' ? delegations(entries) : null
 
-	const winners = stateRows(entries, byState).map(({ fips, winner }): [string, string | null] => {
-		const state = byState?.get(stateOfFips(fips)?.key ?? '')
+	const winners = regionRows(entries, byRegion).map(({ id, winner }): [string, string | null] => {
+		const seats = byRegion?.get(findRegionById(election.country, id)?.key ?? '')
 
 		// The Winner map calls a tie of the called seats a split, also while a seat
 		// is not called. That tie can still break, so the picture shows no result.
-		const open = state !== undefined && state.called < state.total
+		const open = seats !== undefined && seats.called < seats.total
 
-		return [fips, winner === 'Split' && open ? null : winner]
+		return [id, winner === 'Split' && open ? null : winner]
 	})
 
-	return drawMap({ shapes: statePaths(), winners: new Map(winners) })
+	return drawMap({ shapes: countryPaths(election.country), winners: new Map(winners) })
 }
 
 /**
- * The picture of a state in an election: its counties in one gray, because its
- * offices have different results. A state with no race gives a 404.
+ * The picture of a region in an election: its subregions in one gray, because
+ * its offices have different results. A region with no race gives a 404.
  */
-export async function stateImage(election: Election, state: UsState): Promise<Response> {
+export async function regionImage(election: Election, region: Region): Promise<Response> {
 	const results = await electionResults(election)
 
 	const raced = results.some((result) =>
-		result.entries.some((entry) => entry.state.key === state.key),
+		result.entries.some((entry) => entry.region.key === region.key),
 	)
 
 	if (!raced) notFound()
 
-	const shapes = countyPaths(state.fips)
+	const shapes = subregionPaths(region)
 
-	return drawMap({ shapes, winners: new Map([...shapes.paths.keys()].map((fips) => [fips, null])) })
+	return drawMap({ shapes, winners: new Map([...shapes.paths.keys()].map((id) => [id, null])) })
 }
 
 /**
- * The picture of an office in a state: the leader of each county. The counties
- * take a color only once each race is called. An office with no race in the
- * state gives a 404.
+ * The picture of an office in a region: the leader of each subregion. The
+ * subregions take a color only once each race is called. An office with no race
+ * in the region gives a 404.
  */
-export async function stateOfficeImage(contest: Contest, state: UsState): Promise<Response> {
-	const [office] = await stateOffices([await contestResult(contest)], state)
+export async function regionOfficeImage(
+	election: Election,
+	contest: Contest,
+	region: Region,
+): Promise<Response> {
+	const [office] = await regionOffices([await contestResult(election.country, contest)], region)
 
 	if (office === undefined) notFound()
 
 	const called = office.entries.every((entry) => entry.called)
 
 	return drawMap({
-		shapes: countyPaths(state.fips),
+		shapes: subregionPaths(region),
 		winners: new Map(
-			office.counties.map((county) => [county.fips, called ? countyWinner(county) : null]),
+			office.subregions.map((subregion) => [
+				subregion.id,
+				called ? subregionWinner(subregion) : null,
+			]),
 		),
 	})
 }

@@ -21,10 +21,10 @@ export type Contest = {
 	 */
 	runoffs?: Readonly<Record<string, number>>
 	/**
-	 * Where the races of the office sit: one in each `state`, or one in each
-	 * `district` of a state.
+	 * Where the races of the office sit: one in each `region` of the country, or
+	 * one in each `district` of a region.
 	 */
-	depth: 'state' | 'district'
+	depth: 'region' | 'district'
 	/** The number of seats, the whole chamber or every governorship. */
 	seats: number
 	/** The seats that win control. A contest with no control, such as the governors, has none. */
@@ -62,7 +62,7 @@ export const ELECTIONS: readonly Election[] = [
 				label: 'Senate',
 				plural: 'Senate',
 				aggregate: 87528,
-				depth: 'state',
+				depth: 'region',
 				seats: 100,
 				majority: 51,
 			},
@@ -81,7 +81,7 @@ export const ELECTIONS: readonly Election[] = [
 				label: 'Governor',
 				plural: 'Governors',
 				aggregate: 87535,
-				depth: 'state',
+				depth: 'region',
 				seats: 50,
 			},
 		],

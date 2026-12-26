@@ -6,8 +6,8 @@ import type { OfficeItem } from '../../utilities/trail'
 
 /**
  * The switch between the overview and the page of each office of an
- * election, or of a state on the pages of a state. An office with no race in
- * the state is disabled.
+ * election, or of a region on the pages of a region. An office with no race in
+ * the region is disabled.
  *
  * A pick writes the address of the item in place, with no navigation. The
  * layout already renders the view of each item, and shows the view of the

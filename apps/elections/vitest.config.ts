@@ -6,8 +6,12 @@ import { sharedTest } from '../../vitest.shared.mts'
  * of civicAPI, the registry, the URL codec, and the race math. None of them
  * touch a DOM, so the environment is node. A test of a hook or a component
  * opens with `// @vitest-environment jsdom`, and only that file runs in jsdom.
+ *
+ * A route handler of `app/api` imports by the `@/` paths of the tsconfig, so the
+ * resolver reads them.
  */
 export default defineConfig({
+	resolve: { tsconfigPaths: true },
 	test: {
 		...sharedTest,
 		environment: 'node',

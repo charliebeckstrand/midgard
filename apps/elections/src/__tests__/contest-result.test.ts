@@ -30,9 +30,9 @@ describe('contestResult', () => {
 			Response.json(ANSWERS[url.slice(url.lastIndexOf('/') + 1)]),
 		)
 
-		const { entries, national } = await contestResult(contest)
+		const { entries, national } = await contestResult('us', contest)
 
-		const louisiana = entries.filter((entry) => entry.state.key === 'la')
+		const louisiana = entries.filter((entry) => entry.region.key === 'la')
 
 		expect(
 			louisiana.map(({ district, called, candidates }) => [

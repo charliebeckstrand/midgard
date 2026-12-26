@@ -21,9 +21,9 @@ if (election === undefined || contest === undefined) {
 	throw new Error('The registry has no 2026 Senate.')
 }
 
-const entries = readEntries(contest, readNationalRace(87528, senate))
+const entries = readEntries('us', contest, readNationalRace(87528, senate))
 
-const georgia = entries.find((entry) => entry.state.key === 'ga')
+const georgia = entries.find((entry) => entry.region.key === 'ga')
 
 if (georgia === undefined) throw new Error('The fixture has no Georgia race.')
 

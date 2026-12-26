@@ -2,8 +2,6 @@
 
 import type { ComponentType } from 'react'
 import { Activity, Suspense, lazy, useMemo } from 'react'
-import { Alert } from 'ui/alert'
-import { Button } from 'ui/button'
 import { Collapse, CollapseIndicator, CollapsePanel, CollapseTrigger } from 'ui/collapse'
 import { DateTime } from 'ui/date-time'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
@@ -15,36 +13,31 @@ import type { DateText } from 'ui/server'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
+import { countryRegions } from '../../elections/regions'
 import type { Candidate, FirstRound, Race } from '../../types'
 import type { RaceView } from '../../utilities/elections-url'
 import { isCalled } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
-import { countyRows, entryName } from '../../utilities/results'
+import { entryName, subregionRows } from '../../utilities/results'
 import { CandidateList, RaceSummary } from '../race-summary'
-import type { CountyMapProps } from './county-map'
-import { CountySearch } from './county-search'
-import { loadCountyMap } from './load-county-map'
+import type { ReadError } from '../retry-alert'
+import { RetryAlert } from '../retry-alert'
+import { loadSubregionMap } from './load-subregion-map'
+import type { SubregionMapProps } from './subregion-map'
+import { SubregionSearch } from './subregion-search'
 
 /**
- * The county map of a race whose address opens on the map, which the page
+ * The subregion map of a race whose address opens on the map, which the page
  * passes from the server, so that the first paint and hydration draw the map.
  */
-export type CountyMapSeed = {
-	/** The county shapes of the state of the race. */
+export type SubregionMapSeed = {
+	/** The subregion shapes of the region of the race. */
 	shapes: MapFeatureCollection
 	/**
-	 * The county map, as a client reference from the page. The browser loads its
-	 * chunk before it hydrates the Drawer.
+	 * The subregion map, as a client reference from the page. The browser loads
+	 * its chunk before it hydrates the Drawer.
 	 */
-	CountyMap: ComponentType<CountyMapProps>
-}
-
-/** A race that did not load, and the read of it again. */
-export type RaceError = {
-	/** Reads the race again. */
-	onRetry: () => void
-	/** A read again is in flight. */
-	retrying: boolean
+	SubregionMap: ComponentType<SubregionMapProps>
 }
 
 /** Props for {@link RaceDetail}. */
@@ -52,29 +45,29 @@ export type RaceDetailProps = {
 	/** The race of the national results, which the Drawer has before the race loads. */
 	entry: Pick<
 		RaceEntry,
-		'candidates' | 'reporting' | 'called' | 'state' | 'district' | 'contest' | 'firstRound'
+		'candidates' | 'reporting' | 'called' | 'region' | 'district' | 'contest' | 'firstRound'
 	>
-	/** The race with its counties, or `undefined` while it loads or after it fails. */
+	/** The race with its subregions, or `undefined` while it loads or after it fails. */
 	race: Race | undefined
 	/**
 	 * The race did not load, or `null`. An alert with a Retry button then shows
-	 * under the Segment, and the county map stops its pulse.
+	 * under the Segment, and the subregion map stops its pulse.
 	 */
-	error: RaceError | null
-	/** Opens a county of the race, by its FIPS code. */
-	onCounty: (fips: string) => void
+	error: ReadError | null
+	/** Opens a subregion of the race, by its id. */
+	onSubregion: (id: string) => void
 	/** The view. The address holds it, so a reload opens the same view. */
 	view: RaceView
 	onViewChange: (view: RaceView) => void
 	/**
-	 * The county shapes of the state, which the page read on the server where the
-	 * address opens the race on its map, so the first paint draws the map. `null`
-	 * reads them in the browser.
+	 * The subregion shapes of the region, which the page read on the server where
+	 * the address opens the race on its map, so the first paint draws the map.
+	 * `null` reads them in the browser.
 	 */
 	shapes: MapFeatureCollection | null
 	/**
-	 * The county map from the page (`CountyMapSeed`), or `null` to load the map
-	 * from its chunk. With it, the map renders with no Suspense boundary.
+	 * The subregion map from the page (`SubregionMapSeed`), or `null` to load the
+	 * map from its chunk. With it, the map renders with no Suspense boundary.
 	 *
 	 * After hydration, the Drawer moves into its portal and mounts again. The
 	 * lazy map then waits for its chunk again and shows the placeholder, so a
@@ -85,13 +78,15 @@ export type RaceDetailProps = {
 	 * The value must stay the same for the life of the Drawer: a change swaps the
 	 * element type and mounts a new map, which drops its zoom.
 	 */
-	CountyMap: ComponentType<CountyMapProps> | null
+	SubregionMap: ComponentType<SubregionMapProps> | null
 }
 
-/** The county map, from its chunk. */
-const LazyCountyMap = lazy(() => loadCountyMap().then((module) => ({ default: module.CountyMap })))
+/** The subregion map, from its chunk. */
+const LazySubregionMap = lazy(() =>
+	loadSubregionMap().then((module) => ({ default: module.SubregionMap })),
+)
 
-/** The still shape of the county map while its code loads. */
+/** The still shape of the subregion map while its code loads. */
 const MAP_PLACEHOLDER = (
 	<div aria-busy="true">
 		<Placeholder className="aspect-[4/3] h-auto w-full" />
@@ -103,7 +98,7 @@ const MAP_PLACEHOLDER = (
  * the row keeps its height when the time arrives, then the time. A time that
  * the race does not give reads `Unknown`, so the row stays.
  *
- * The server writes the text of the time, in the zone of the state (see
+ * The server writes the text of the time, in the zone of the region (see
  * `readRace`). The browser does not format it again, so the hydration render
  * has the text of the HTML, and a reload paints the time, not a skeleton.
  */
@@ -188,13 +183,13 @@ function FirstRoundSection({ round }: { round: FirstRound }) {
 }
 
 /**
- * One race in full, the body of the Drawer on a statewide race or a district.
+ * One race in full, the body of the Drawer on a region-wide race or a district.
  * A Segment at the top switches between two views:
  *
  * - Overview: the candidates with their party and votes, then the facts of the
  *   race. A race that a runoff decides then has its first round, closed.
- * - By county: a search of the counties of the race over their map. A pick in
- *   the search or a click on the map opens the county. A race that did not load
+ * - By county: a search of the subregions of the race over their map. A pick in
+ *   the search or a click on the map opens the subregion. A race that did not load
  *   has no search.
  *
  * The candidates and the facts show from the national results at once. The
@@ -210,27 +205,29 @@ export function RaceDetail({
 	entry,
 	race,
 	error,
-	onCounty,
+	onSubregion,
 	view,
 	onViewChange,
 	shapes,
-	CountyMap,
+	SubregionMap,
 }: RaceDetailProps) {
 	const candidates = race?.candidates ?? entry.candidates
 
 	const called = race === undefined ? entry.called : isCalled(race.candidates)
 
-	const counties = race?.counties
+	const subregions = race?.subregions
 
-	const rows = useMemo(() => counties && countyRows(counties), [counties])
+	const rows = useMemo(() => subregions && subregionRows(subregions), [subregions])
 
-	const countyMap = {
+	const { subregion: level } = countryRegions(entry.region.country)
+
+	const subregionMap = {
 		label: `${entryName(entry)} ${entry.contest.label}`,
-		state: entry.state.key,
-		statewide: entry.district === null,
-		counties: rows,
+		region: entry.region,
+		whole: entry.district === null,
+		subregions: rows,
 		failed: error !== null,
-		onCounty,
+		onSubregion,
 		shapes,
 	}
 
@@ -239,20 +236,12 @@ export function RaceDetail({
 			<Segment value={view} onValueChange={(next) => onViewChange(next as RaceView)}>
 				<SegmentControl aria-label="View">
 					<SegmentItem value="overview">Overview</SegmentItem>
-					<SegmentItem value="counties">By county</SegmentItem>
+					<SegmentItem value="map">By {level.slug}</SegmentItem>
 				</SegmentControl>
 			</Segment>
 
 			{error === null ? null : (
-				<Alert
-					severity="error"
-					description="The details of this race did not load."
-					actions={
-						<Button loading={error.retrying} onClick={error.onRetry}>
-							Retry
-						</Button>
-					}
-				/>
+				<RetryAlert description="The details of this race did not load." error={error} />
 			)}
 
 			{view === 'overview' ? (
@@ -271,17 +260,17 @@ export function RaceDetail({
 				</>
 			) : null}
 
-			{view === 'counties' && error === null ? (
-				<CountySearch counties={counties} onCounty={onCounty} />
+			{view === 'map' && error === null ? (
+				<SubregionSearch level={level} subregions={subregions} onSubregion={onSubregion} />
 			) : null}
 
-			<Activity mode={view === 'counties' ? 'visible' : 'hidden'}>
-				{CountyMap === null ? (
+			<Activity mode={view === 'map' ? 'visible' : 'hidden'}>
+				{SubregionMap === null ? (
 					<Suspense fallback={MAP_PLACEHOLDER}>
-						<LazyCountyMap {...countyMap} />
+						<LazySubregionMap {...subregionMap} />
 					</Suspense>
 				) : (
-					<CountyMap {...countyMap} />
+					<SubregionMap {...subregionMap} />
 				)}
 			</Activity>
 		</Stack>

@@ -5,12 +5,12 @@ import type { RaceEntry } from '../../utilities/results'
 import { LinkCard } from '../link-card'
 import { DelegationSummary, RaceSummary } from '../race-summary'
 
-/** Props for {@link OfficeCard}: the office, its races in the state, and where a pick goes. */
+/** Props for {@link OfficeCard}: the office, its races in the region, and where a pick goes. */
 export type OfficeCardProps = {
 	contest: Contest
-	/** The races of the office in the state: one statewide race, or each district. */
+	/** The races of the office in the region: one region-wide race, or each district. */
 	entries: readonly RaceEntry[]
-	/** The address of the office: the page of the office in the state, or the page with the Drawer on the office. */
+	/** The address of the office: the page of the office in the region, or the page with the Drawer on the office. */
 	href: string
 	/**
 	 * Moves the Drawer to the office on a plain click, in place of the
@@ -20,12 +20,12 @@ export type OfficeCardProps = {
 }
 
 /**
- * A card of one office in the overview of a state: the office, then the race
- * or the delegation of the state. An office with no race in the state shows
+ * A card of one office in the overview of a region: the office, then the race
+ * or the delegation of the region. An office with no race in the region shows
  * nothing. The whole card is one link. In the Drawer, a plain click moves the
  * Drawer to the office in place, as a race card does, and a new tab opens the
- * page with the Drawer on the office. On the page of a state, it is a link to
- * the page of the office in the state.
+ * page with the Drawer on the office. On the page of a region, it is a link to
+ * the page of the office in the region.
  */
 export function OfficeCard({ contest, entries, onPick, href }: OfficeCardProps) {
 	const [only] = entries

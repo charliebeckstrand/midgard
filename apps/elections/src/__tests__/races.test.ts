@@ -192,7 +192,7 @@ describe('race', () => {
 
 		const read = await race(87087)
 
-		expect(read.counties.length).toBeGreaterThan(0)
+		expect(read.subregions.length).toBeGreaterThan(0)
 
 		expect(cacheLife).toHaveBeenCalledOnce()
 	})

@@ -1,9 +1,9 @@
+import type { Region } from '../elections/regions'
 import type { Contest, Election } from '../elections/registry'
 import { electionPath, findContest } from '../elections/registry'
-import type { UsState } from '../elections/us-states'
 import type { PartySeats } from '../types'
 import type { DrawerStep } from './elections-url'
-import { officePath, statePath } from './elections-url'
+import { officePath, regionPath } from './elections-url'
 import type { Delegation } from './race-math'
 import { SHARE_DIGITS, delegation, winningCandidate } from './race-math'
 import type { RaceEntry } from './results'
@@ -24,9 +24,9 @@ export type PreviewResult = {
 	entries: readonly RaceEntry[]
 }
 
-/** What a preview is about: an election, or a state, an office, or a district of it. */
+/** What a preview is about: an election, or a region, an office, or a district of it. */
 export type PreviewScope = {
-	state: UsState | null
+	region: Region | null
 	contest: Contest | null
 	/** The district of a district race, such as `06`, or `null`. */
 	district: string | null
@@ -39,7 +39,7 @@ function scopeEntries(results: readonly PreviewResult[], scope: PreviewScope): R
 		.filter(
 			(entry) =>
 				(scope.contest === null || entry.contest.slug === scope.contest.slug) &&
-				(scope.state === null || entry.state.key === scope.state.key) &&
+				(scope.region === null || entry.region.key === scope.region.key) &&
 				(scope.district === null || entry.district === scope.district),
 		)
 }
@@ -60,27 +60,27 @@ export function previewScope(
 ): PreviewScope {
 	if (step === null) return page
 
-	const state = { state: step.region, contest: null, district: null }
+	const region = { region: step.region, contest: null, district: null }
 
-	const office = { ...state, contest: findContest(election, step.office ?? '') ?? null }
+	const office = { ...region, contest: findContest(election, step.office ?? '') ?? null }
 
 	const race = { ...office, district: step.district }
 
-	return [race, office, state].find((scope) => scopeEntries(results, scope).length > 0) ?? page
+	return [race, office, region].find((scope) => scopeEntries(results, scope).length > 0) ?? page
 }
 
-/** The path of the page that shows a scope. The page of a district is the page of its office in the state. */
-export function scopePath(election: Election, { state, contest }: PreviewScope): string {
-	if (state !== null) return statePath(election, state, contest)
+/** The path of the page that shows a scope. The page of a district is the page of its office in the region. */
+export function scopePath(election: Election, { region, contest }: PreviewScope): string {
+	if (region !== null) return regionPath(election, region, contest)
 
 	return contest === null ? electionPath(election) : officePath(election, contest)
 }
 
 /** The name of a scope, such as `Georgia Senate`, or `null` for the whole election. */
-function scopeName({ state, contest, district }: PreviewScope): string | null {
-	if (state !== null && district !== null) return entryName({ state, district })
+function scopeName({ region, contest, district }: PreviewScope): string | null {
+	if (region !== null && district !== null) return entryName({ region, district })
 
-	return [state?.name, contest?.label].filter(Boolean).join(' ') || null
+	return [region?.name, contest?.label].filter(Boolean).join(' ') || null
 }
 
 /** The title of a preview, with its own part first: `Georgia Senate, 2026 Midterms`. */
@@ -123,19 +123,19 @@ function raceText(entry: RaceEntry | undefined): string {
 
 	if (winner === undefined) return ''
 
-	// A state can count no votes for a race with one candidate.
+	// A region can count no votes for a race with one candidate.
 	const share = winner.votes === 0 ? '' : ` with ${winner.percent.toFixed(SHARE_DIGITS)}%`
 
 	return `${winner.name} won${share}`
 }
 
 /**
- * The result of an office in a state: the winner of its one race, or the
+ * The result of an office in a region: the winner of its one race, or the
  * called seats of its districts. An office with no called race gives an empty
  * text.
  */
-function officeOutcome(result: PreviewResult, state: UsState): string {
-	const own = result.entries.filter((entry) => entry.state.key === state.key)
+function officeOutcome(result: PreviewResult, region: Region): string {
+	const own = result.entries.filter((entry) => entry.region.key === region.key)
 
 	const [only, ...others] = own
 
@@ -167,23 +167,23 @@ function officesText(
 
 /** The called result of a scope as text, or an empty text for none. */
 function outcomeText(results: readonly PreviewResult[], scope: PreviewScope): string {
-	const { state, contest } = scope
+	const { region, contest } = scope
 
 	const result = results.find((held) => held.contest.slug === contest?.slug)
 
 	const partySeats = (held: PreviewResult) => seatsText(held.national.parties)
 
-	if (state === null) {
+	if (region === null) {
 		return result === undefined
 			? officesText(chambers(results), partySeats)
 			: sentence(partySeats(result))
 	}
 
-	if (result === undefined) return officesText(results, (held) => officeOutcome(held, state))
+	if (result === undefined) return officesText(results, (held) => officeOutcome(held, region))
 
 	const [race, ...others] = scopeEntries(results, scope)
 
-	return sentence(others.length === 0 ? raceText(race) : officeOutcome(result, state))
+	return sentence(others.length === 0 ? raceText(race) : officeOutcome(result, region))
 }
 
 /** The description of a preview: the called result of its scope, or what the app shows. */
