@@ -1,18 +1,20 @@
 'use client'
 
+import { useRef } from 'react'
 import { Field, Label } from 'ui/fieldset'
 import { useHeldOnClose, useToday } from 'ui/hooks'
 import { Input } from 'ui/input'
 import { Rating } from 'ui/rating'
 import { ColumnsItem } from 'ui/structure/columns'
-import type { PlaceDraft, Trip } from '../../types'
+import type { Place, PlaceDraft, Trip } from '../../types'
 import { FormDrawer } from './form-drawer'
 import { ADDRESS_NOT_FOUND, createLocator, locationChecks } from './location-form'
 import { PlaceAddressField } from './place-address-field'
 import { PlaceCategoryField } from './place-category-field'
-import type { PlaceFormTarget, PlaceValues } from './place-form'
+import type { PlaceFormTarget, PlaceValues, VisitEntry } from './place-form'
 import { placeValidators, targetValues, toPlaceDraft, toVisitPlaceDraft } from './place-form'
 import { placeSearch } from './place-geocoder'
+import { PlaceOnRecordAlert } from './place-on-record-alert'
 import { PlacePhotosField } from './place-photos-field'
 import { PlaceReviewField } from './place-review-field'
 import { PlaceSearchField } from './place-search-field'
@@ -33,9 +35,15 @@ export type PlaceFormDrawerProps = {
 	/**
 	 * Writes the place, with the visit of the form in it where the target is a
 	 * visit. A rejection leaves the drawer open with the entry intact, and the
-	 * drawer shows the message of the error.
+	 * drawer shows the message of the error. It gives the stored place.
 	 */
-	onSubmit: (draft: PlaceDraft) => Promise<unknown>
+	onSubmit: (draft: PlaceDraft) => Promise<Place>
+	/** Opens the stored place, after a save that the reader started as a new place. */
+	onOpenPlace: (place: Place) => void
+	/** Opens the form of a new visit in place of this one, for a new place that is already on record. */
+	onAddVisit: (place: Place, entry: VisitEntry) => void
+	/** The places on record, which a new place is compared with. */
+	places: readonly Place[]
 	/** The trips of the reader, which the Trip field of a visit picks from. */
 	trips: readonly Trip[]
 }
@@ -60,6 +68,18 @@ function targetWords(target: PlaceFormTarget): { title: string; submit: string; 
 	return target.place === null
 		? { title: 'Add place', submit: 'Add place', editing: false }
 		: { title: 'Edit place', submit: 'Save changes', editing: true }
+}
+
+/**
+ * Whether the record of a target opens after the save. The reader who started on
+ * a new place sees it in its own view, because the map can show a different
+ * region. A place that they added from a trip shows in the open list of the
+ * trip, and an edit goes back to where it started.
+ */
+function opensAfterSave(target: PlaceFormTarget): boolean {
+	if (target.trip !== undefined) return false
+
+	return target.kind === 'place' ? target.place === null : target.entry !== undefined
 }
 
 /** A key that changes with the record that a target writes. */
@@ -95,6 +115,9 @@ export function PlaceFormDrawer({
 	userId,
 	onOpenChange,
 	onSubmit,
+	onOpenPlace,
+	onAddVisit,
+	places,
 	trips,
 }: PlaceFormDrawerProps) {
 	// The target of the last open, so that the fields stay while the drawer
@@ -104,6 +127,9 @@ export function PlaceFormDrawer({
 	const today = useToday()
 
 	const uploads = usePhotoUploads()
+
+	// The place that the last submit stored, which the drawer then opens.
+	const stored = useRef<Place | null>(null)
 
 	const defaultValues = targetValues(seed, today)
 
@@ -132,9 +158,12 @@ export function PlaceFormDrawer({
 			defaultValues={defaultValues}
 			validate={placeValidators(trips)}
 			checks={ADDRESS_CHECKS}
+			onSaved={() => {
+				if (stored.current !== null && opensAfterSave(seed)) onOpenPlace(stored.current)
+			}}
 			onSubmit={async (values) => {
 				if (seed.kind === 'visit') {
-					await onSubmit(
+					stored.current = await onSubmit(
 						toVisitPlaceDraft(values, seed.place, seed.visit, await uploads.upload(values.photos)),
 					)
 
@@ -147,7 +176,7 @@ export function PlaceFormDrawer({
 					return { fieldErrors: { address: ADDRESS_NOT_FOUND } }
 				}
 
-				await onSubmit(
+				stored.current = await onSubmit(
 					toPlaceDraft(values, located, await uploads.upload(values.photos), seed.place),
 				)
 
@@ -159,8 +188,12 @@ export function PlaceFormDrawer({
 					{/* The search leads across both columns, because it is the field
 					    that fills the others. */}
 					<ColumnsItem span="full">
-						<PlaceSearchField />
+						<PlaceSearchField near={seed.trip} />
 					</ColumnsItem>
+
+					{seed.place === null ? (
+						<PlaceOnRecordAlert places={places} onAddVisit={onAddVisit} />
+					) : null}
 
 					<Field name="name" required>
 						<Label>Name</Label>

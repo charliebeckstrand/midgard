@@ -15,6 +15,9 @@ function placeDrawer(userId: string, id?: string) {
 		onOpenChange: vi.fn(),
 		onSubmit: vi.fn(),
 		trips: [],
+		onOpenPlace: vi.fn(),
+		onAddVisit: vi.fn(),
+		places: [],
 	})
 }
 
@@ -25,6 +28,7 @@ function tripDrawer(userId: string, id?: string) {
 		userId,
 		onOpenChange: vi.fn(),
 		onSubmit: vi.fn(),
+		onOpenTrip: vi.fn(),
 		places: [],
 	})
 }

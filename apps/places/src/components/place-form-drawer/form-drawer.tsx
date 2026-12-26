@@ -63,6 +63,8 @@ export type FormDrawerProps<V extends Record<string, unknown>> = {
 	 * the drawer closes.
 	 */
 	onSubmit: (values: V) => Promise<SubmitResult<V> | undefined>
+	/** Fires after a submit that saved closes the drawer. A submit that the reader left does not fire it. */
+	onSaved?: () => void
 	/** The fields, in the two columns of the body. */
 	children: ReactNode
 }
@@ -90,6 +92,7 @@ export function FormDrawer<V extends Record<string, unknown>>({
 	validate,
 	checks,
 	onSubmit,
+	onSaved,
 	children,
 }: FormDrawerProps<V>) {
 	return (
@@ -144,7 +147,11 @@ export function FormDrawer<V extends Record<string, unknown>>({
 					// submit that ends after the reader closed this form and opened another
 					// one does not close the new form or show its message there.
 					onSettled={(outcome) => {
-						if (outcome.ok && open) onOpenChange(false)
+						if (!outcome.ok || !open) return
+
+						onOpenChange(false)
+
+						onSaved?.()
 					}}
 				>
 					<FormGuard />

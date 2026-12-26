@@ -1,11 +1,12 @@
 'use client'
 
+import { useRef } from 'react'
 import { DatePicker } from 'ui/date-picker'
 import { Field, Label } from 'ui/fieldset'
 import { useHeldOnClose } from 'ui/hooks'
 import { Input } from 'ui/input'
 import { ColumnsItem } from 'ui/structure/columns'
-import type { Place, TripDraft, TripStop } from '../../types'
+import type { Place, Trip, TripDraft, TripStop } from '../../types'
 import { FormDrawer } from './form-drawer'
 import { createLocator } from './location-form'
 import { placeSearch } from './place-geocoder'
@@ -26,9 +27,12 @@ export type TripFormDrawerProps = {
 	/**
 	 * Writes the trip, with the stops of a new one. A rejection leaves the
 	 * drawer open with the entry intact, and the drawer shows the message of the
-	 * error, such as new days that leave a visit outside the trip.
+	 * error, such as new days that leave a visit outside the trip. It gives the
+	 * stored trip.
 	 */
-	onSubmit: (draft: TripDraft, stops: TripStop[]) => Promise<unknown>
+	onSubmit: (draft: TripDraft, stops: TripStop[]) => Promise<Trip>
+	/** Opens the stored trip, after a save of a new one. */
+	onOpenTrip: (trip: Trip) => void
 	/** The places on record, which lead the search of each row of the Places field. */
 	places: readonly Place[]
 }
@@ -53,6 +57,7 @@ export function TripFormDrawer({
 	userId,
 	onOpenChange,
 	onSubmit,
+	onOpenTrip,
 	places,
 }: TripFormDrawerProps) {
 	// The target of the last open, so that the fields stay while the drawer
@@ -62,6 +67,9 @@ export function TripFormDrawer({
 	const editing = seed.trip !== null
 
 	const uploads = usePhotoUploads()
+
+	// The trip that the last submit stored, which the drawer then opens.
+	const stored = useRef<Trip | null>(null)
 
 	const formKey = `trip:${seed.trip?.id ?? 'new'}`
 
@@ -76,13 +84,16 @@ export function TripFormDrawer({
 			draft={`${userId}:${formKey}`}
 			defaultValues={tripValues(seed)}
 			validate={tripValidators}
+			onSaved={() => {
+				if (stored.current !== null && !editing) onOpenTrip(stored.current)
+			}}
 			onSubmit={async (values) => {
 				const [photos, stops] = await Promise.all([
 					uploads.upload(values.photos),
 					locateStops(values.stops, locate),
 				])
 
-				await onSubmit(toTripDraft(values, photos, seed.trip), toTripStops(stops))
+				stored.current = await onSubmit(toTripDraft(values, photos, seed.trip), toTripStops(stops))
 
 				return undefined
 			}}

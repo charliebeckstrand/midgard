@@ -1001,6 +1001,17 @@ export function PlacesApp({
 		[openAt, recordView],
 	)
 
+	// Opens a record that a form just stored. The groupings of this render do not
+	// have it yet, so it is grouped alone.
+	const openStored = useCallback(
+		(kind: RecordKind, record: MapRecord) => {
+			const view = viewFor(groupRecords([record]), record, () => atlasBounded('countries'))
+
+			openAt(view, only(kind, record))
+		},
+		[openAt],
+	)
+
 	// The trips by id, held apart from the link below, which changes with the
 	// address while the trips do not.
 	const tripsById = useMemo(() => new Map(trips.map((trip) => [trip.id, trip])), [trips])
@@ -1090,8 +1101,15 @@ export function PlacesApp({
 					key={formKey}
 					target={formTarget}
 					userId={user.id}
+					places={places}
 					trips={trips}
 					onOpenChange={closeForms}
+					onAddVisit={(place, entry) => {
+						setForm({ kind: 'visit', place, visit: null, entry, trip: formTarget?.trip })
+
+						if (adding !== null) setAdding(null)
+					}}
+					onOpenPlace={(place) => openStored('places', place)}
 					onSubmit={(draft) => {
 						const place = formTarget?.place ?? null
 
@@ -1109,12 +1127,13 @@ export function PlacesApp({
 					userId={user.id}
 					places={places}
 					onOpenChange={closeForms}
-					onSubmit={(draft, stops) => {
+					onOpenTrip={(trip) => openStored('trips', trip)}
+					onSubmit={async (draft, stops) => {
 						const trip = tripTarget?.trip ?? null
 
-						return trip === null
-							? addTrip.mutateAsync({ draft, stops })
-							: saveTrip.mutateAsync({ id: trip.id, draft })
+						if (trip !== null) return saveTrip.mutateAsync({ id: trip.id, draft })
+
+						return (await addTrip.mutateAsync({ draft, stops })).trip
 					}}
 				/>
 			</LazyPanel>
