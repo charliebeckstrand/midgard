@@ -235,7 +235,7 @@ export function useGridDataRender<T>(
 
 	const engineColumns = cursor.columns
 
-	const { sort, setSort, toggleSort, clearable } = useGridSort(sortConfig)
+	const { sort, setSort, toggleSort, clearable, sortIconOnly } = useGridSort(sortConfig)
 
 	// Server-side (manual) sort pulses the rows at a reduced opacity from the moment
 	// the grid emits the sort change until the consumer hands back the reordered
@@ -921,7 +921,14 @@ export function useGridDataRender<T>(
 						<GridToolbar
 							filter={globalFilter}
 							phone={phone !== null}
-							phoneMenu={{ columns: visibleColumns, sort, setSort, clearable, filters }}
+							phoneMenu={{
+								columns: visibleColumns,
+								sort,
+								setSort,
+								clearable,
+								sortIconOnly,
+								filters,
+							}}
 							content={toolbar}
 							showColumnManager={showButton}
 							columnManagerLabel={managerLabel}

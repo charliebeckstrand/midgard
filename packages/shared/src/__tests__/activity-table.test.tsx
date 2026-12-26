@@ -36,7 +36,9 @@ describe('ActivityTable', () => {
 	it('has the sort menu of the phone layout', () => {
 		render(<ActivityTable activity={makeActivity(1)} />)
 
-		expect(document.querySelector('[data-slot="grid-phone-menu"]')).toHaveTextContent('Time')
+		expect(
+			document.querySelector('[data-slot="grid-phone-menu"] [aria-label="Sort by Time"]'),
+		).toBeInTheDocument()
 	})
 
 	it('shows no page controls for one page of events', () => {

@@ -107,16 +107,16 @@ describe('samePhone', () => {
 })
 
 describe('Grid phoneColumns: the sort menu', () => {
-	it('names the sorted column, and sorts by the column that the reader picks', async () => {
+	it('shows the direction as an icon, and sorts by the column that the reader picks', async () => {
 		const user = setupUser()
 
 		renderUI(<PhoneGrid sort={{ defaultValue: [{ column: 'name', direction: 'desc' }] }} />)
 
 		expect(names()).toEqual(['Bea', 'Abe'])
 
-		expect(sortButton().querySelector('.lucide-arrow-down')).toBeInTheDocument()
+		expect(sortButton().querySelector('.lucide-arrow-down-wide-narrow')).toBeInTheDocument()
 
-		expect(sortButton()).toHaveTextContent('Name')
+		expect(sortButton()).toHaveTextContent('')
 
 		expect(sortButton()).toHaveAttribute('data-variant', 'plain')
 
@@ -141,6 +141,31 @@ describe('Grid phoneColumns: the sort menu', () => {
 		await user.click(screen.getByRole('menuitemcheckbox', { name: 'Sort ascending' }))
 
 		expect(names()).toEqual(['Abe', 'Bea'])
+
+		expect(sortButton().querySelector('.lucide-arrow-up-wide-narrow')).toBeInTheDocument()
+	})
+
+	it('shows the title of the sorted column beside the icon without iconOnly', () => {
+		renderUI(
+			<PhoneGrid
+				sort={{
+					defaultValue: [{ column: 'name', direction: 'asc' }],
+					toolbar: { iconOnly: false },
+				}}
+			/>,
+		)
+
+		expect(sortButton()).toHaveTextContent('Name')
+
+		expect(sortButton().querySelector('.lucide-arrow-up-wide-narrow')).toBeInTheDocument()
+	})
+
+	it('shows "Sort" beside the icon while nothing sorts', () => {
+		renderUI(<PhoneGrid sort={{ toolbar: { iconOnly: false } }} />)
+
+		const menu = within(getSlot(document.body, 'grid-phone-menu'))
+
+		expect(menu.getByRole('button', { name: 'Sort' })).toHaveTextContent('Sort')
 	})
 
 	it('keeps the direction when the column changes', async () => {
