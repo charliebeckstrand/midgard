@@ -151,7 +151,7 @@ export function FileUploadGrid({
 	useFileUploadPaste(root, state.handlePaste)
 
 	// The remove button of the photo at `at`, or of the last photo when the grid is shorter.
-	const removeButton = (at = photos.length) =>
+	const removeButton = (at: number) =>
 		gridRef.current?.querySelector<HTMLElement>(
 			`[data-index="${Math.min(at, photos.length - 1)}"] [data-slot="file-upload-remove"]`,
 		) ?? null
@@ -163,7 +163,7 @@ export function FileUploadGrid({
 
 			if (at) return removeButton(Number(at)) ?? addRef.current
 
-			return addRef.current ?? removeButton()
+			return addRef.current ?? removeButton(photos.length)
 		},
 	})
 
@@ -216,7 +216,7 @@ export function FileUploadGrid({
 					{...state.hiddenInput}
 					inputRef={inputRef}
 					ariaLabel={intl.formatMessage(fileUploadMessages.addPhotos)}
-					forwardFocus={() => focusFromInput(addRef.current ?? removeButton())}
+					forwardFocus={() => focusFromInput(addRef.current ?? removeButton(photos.length))}
 				/>
 				{empty ? (
 					add
