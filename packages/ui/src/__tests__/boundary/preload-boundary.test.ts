@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { walkSource } from '../../../scripts/source/walk'
 import { runtimeFiles } from '../helpers/import-graph'
 import { parseImports, resolveSource } from '../helpers/source-imports'
-import { docblockEnvironment, srcDir, srcRelative } from '../helpers/walk-source'
+import { docblockEnvironment, docsTestDir, srcDir, srcRelative } from '../helpers/walk-source'
 
 // A preload is a setup module whose top-level await loads lazy modules before
 // the cases of a file. Some test files import a preload themselves, and do not
@@ -26,10 +26,20 @@ import { docblockEnvironment, srcDir, srcRelative } from '../helpers/walk-source
 //   before its imports, so the import binds the doubles. The load is not in a
 //   hook, because a hook has the hook limit, and the cold load of the query
 //   builder passed it.
+// - In `docs`, each file that reaches the provider of the docs search imports
+//   the palette (`search-palette.tsx`). The provider loads the palette 1 s after
+//   its mount, so a case that lives longer than 1 s starts the load. The palette
+//   imports the entries of the search, and the docs plugin reads the API of each
+//   component to make them. On a machine with other work, such as the pre-push
+//   gate, that took more than the hook limit. The wait for the load at the end of
+//   the case (`setup/index.ts`) then failed, and each later case found an empty
+//   page.
 
 const testsDir = join(srcDir, '__tests__')
 
 const setupDir = join(testsDir, 'setup')
+
+const searchDir = join(srcDir, 'docs', 'search', 'ui')
 
 /** The folders of `src/__tests__` that `unit` does not run (`vitest.config.ts`). */
 const OTHER_PROJECTS = new Set(['browser', 'compiler', 'docs-build', 'boundary', 'geometry'])
@@ -68,6 +78,19 @@ function integrationFiles(): Map<string, string> {
 	return files
 }
 
+/** The test files of `docs`: each jsdom test file of the docs app. */
+function docsFiles(): Map<string, string> {
+	const files = new Map<string, string>()
+
+	walkSource(docsTestDir, (file, content) => {
+		if (/\.test\.tsx?$/.test(file) && docblockEnvironment(content) !== 'node') {
+			files.set(file, content)
+		}
+	})
+
+	return files
+}
+
 /** A preload, the modules that hold its lazy loads, and the test files that must import it. */
 type Preload = {
 	project: string
@@ -97,6 +120,12 @@ const preloads: Preload[] = [
 			join(srcDir, 'modules', 'query', 'query-builder', 'use-query-builder-dnd.ts'),
 		]),
 		files: integrationFiles(),
+	},
+	{
+		project: 'docs',
+		preload: join(searchDir, 'search-palette.tsx'),
+		loaders: new Set([join(searchDir, 'search-provider.tsx')]),
+		files: docsFiles(),
 	},
 ]
 
@@ -141,7 +170,7 @@ describe('preload boundary', () => {
 	)
 
 	it('reads the files of each project, and finds files that reach a loader', () => {
-		const [grid, lazy] = preloads as [Preload, Preload]
+		const [grid, lazy, search] = preloads as [Preload, Preload, Preload]
 
 		// The control: the grid suite reaches each grid loader through the barrel.
 		expect(grid.files.size).toBeGreaterThan(400)
@@ -159,5 +188,13 @@ describe('preload boundary', () => {
 		)
 
 		expect(reachesLoader(lazy, join(testsDir, 'boundary', 'chart-time-zone.test.ts'))).toBe(false)
+
+		// The shell of the docs reaches the provider of the search, and a page alone
+		// does not.
+		expect(search.files.size).toBeGreaterThan(30)
+
+		expect(reachesLoader(search, join(docsTestDir, 'root-locale.test.tsx'))).toBe(true)
+
+		expect(reachesLoader(search, join(docsTestDir, 'page.test.tsx'))).toBe(false)
 	})
 })

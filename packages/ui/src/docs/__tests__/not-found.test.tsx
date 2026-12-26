@@ -5,6 +5,11 @@ import { setupUser } from '../../__tests__/helpers/setup-user.ts'
 import NotFound from '../app/routes/not-found.tsx'
 import { DocsSearch, SearchPaletteHost } from '../search/ui/search-provider.tsx'
 
+// The provider of the search loads the palette 1 s after its mount. This import
+// loads it at collection, so a slow case does not wait for it
+// (`preload-boundary.test.ts`).
+import '../search/ui/search-palette.tsx'
+
 // The not-found page suggests the pages that the path most likely names, and
 // offers the search.
 

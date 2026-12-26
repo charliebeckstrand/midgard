@@ -6,6 +6,11 @@ import Page, { ErrorBoundary as PageErrorBoundary } from '../app/routes/page.tsx
 import routes from '../app/routes.ts'
 import { renderShell } from './helpers/render-shell.tsx'
 
+// The provider of the search loads the palette 1 s after its mount. This import
+// loads it at collection, so a slow case does not wait for it
+// (`preload-boundary.test.ts`).
+import '../search/ui/search-palette.tsx'
+
 // A page that fails to render shows the error in place of the page only. The
 // shell, with the sidebar and the header, stays, so the reader can open
 // another page.

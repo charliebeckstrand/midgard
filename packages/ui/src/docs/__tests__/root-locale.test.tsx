@@ -9,6 +9,11 @@ import { renderShell } from './helpers/render-shell.tsx'
 // times only its own work (CONVENTIONS.md §10.14).
 import '../../providers/appearance/appearance-settings-dialog.tsx'
 
+// The provider of the search loads the palette 1 s after its mount. This import
+// loads it at collection, so a slow case does not wait for it
+// (`preload-boundary.test.ts`).
+import '../search/ui/search-palette.tsx'
+
 // The build renders each page in Node, and the browser hydrates it. A page with
 // no locale reads the runtime default of each side, and the two can differ. So
 // the shell gives each page a fixed locale until hydration, and then the locale
