@@ -154,6 +154,12 @@ export function PlaceFormDrawer({
 			formKey={`${targetKey(seed)}:${today === null ? 'pending' : 'known'}`}
 			draft={`${userId}:${targetKey(seed)}`}
 			defaultValues={defaultValues}
+			// An edit of a place shows no field of a visit.
+			refusedField={
+				showsVisitFields
+					? { 'visit-outside-trip': 'visitedAt', 'photo-missing': 'photos' }
+					: undefined
+			}
 			validate={placeValidators(trips)}
 			checks={ADDRESS_CHECKS}
 			onSaved={() => {

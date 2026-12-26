@@ -52,7 +52,10 @@ export function ForgotPasswordPage() {
 
 			setNotice(false)
 
-			return { formError: error?.message || intl.formatMessage(authMessages.requestFailed) }
+			const message = error?.message || intl.formatMessage(authMessages.requestFailed)
+
+			// The email is the one value of the form, so a `400` refuses it.
+			return response.status === 400 ? { fieldErrors: { email: message } } : { formError: message }
 		} catch {
 			setNotice(false)
 

@@ -83,6 +83,7 @@ export function TripFormDrawer({
 			formKey={formKey}
 			draft={`${userId}:${formKey}`}
 			defaultValues={tripValues(seed)}
+			refusedField={{ 'trip-days-exclude-visits': 'days', 'photo-missing': 'photos' }}
 			validate={tripValidators}
 			onSaved={() => {
 				if (stored.current !== null && !editing) onOpenTrip(stored.current)

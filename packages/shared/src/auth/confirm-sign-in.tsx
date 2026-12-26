@@ -39,8 +39,11 @@ type PasswordValues = { password: string }
  * @internal
  * @remarks
  * A user with neither, whose account comes from GitHub or Google, gets the link
- * that sets a password. The fifth wrong try ends the session, and the page goes
- * to `/login?expired=true`.
+ * that sets a password.
+ *
+ * A refused password shows its error on the field. An alert over the form shows
+ * each other error, such as a refused passkey. The fifth wrong try ends the
+ * session, and the page goes to `/login?expired=true`.
  */
 export function ConfirmSignIn({
 	email,
@@ -67,7 +70,16 @@ export function ConfirmSignIn({
 
 			if (response.status === 410) return leave(expireSession)
 
-			setServerError(error?.message || intl.formatMessage(authMessages.passwordRejected))
+			const message = error?.message || intl.formatMessage(authMessages.passwordRejected)
+
+			// A `400` refuses the proof, so the field of a typed password shows it.
+			if (response.status === 400 && 'password' in proof) {
+				setServerError('')
+
+				return { fieldErrors: { password: message } }
+			}
+
+			setServerError(message)
 		} catch {
 			setServerError(intl.formatMessage(authMessages.unexpected))
 		}

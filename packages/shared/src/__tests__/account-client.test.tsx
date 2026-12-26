@@ -528,6 +528,53 @@ describe('AccountClient', () => {
 	})
 
 	it.each([
+		['password_rejected', 400, 'Current password'],
+		['password_breached', 400, 'New password'],
+		['email_unverified', 403, null],
+	])('shows the refusal %s of a new password on its field', async (code, status, label) => {
+		stubGateway({
+			'PUT /auth/account/password': () => Response.json({ message: 'Refused.', code }, { status }),
+		})
+
+		renderAccount({ hasPassword: true })
+
+		press('Change your password')
+
+		await screen.findByRole('dialog')
+
+		const labels = ['Current password', 'New password', 'Confirm password']
+
+		for (const each of labels) type(each, 'a-new-password')
+
+		press('Save')
+
+		await screen.findByText('Refused.')
+
+		for (const each of labels) {
+			const field = screen.getByLabelText(each)
+
+			if (each === label) expect(field).toHaveAccessibleDescription('Refused.')
+			else expect(field).toBeValid()
+		}
+	})
+
+	it('shows on the email field that the new email is the email of the account', async () => {
+		stubGateway({
+			'POST /auth/account/email': () =>
+				Response.json(
+					{ message: 'That is already your email', code: 'email_unchanged' },
+					{ status: 409 },
+				),
+		})
+
+		await editDetails({ email: 'SAME@example.com' })
+
+		await screen.findByText('That is already your email')
+
+		expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('That is already your email')
+	})
+
+	it.each([
 		['Edit your details', 'profile'],
 		['Change your password', 'security'],
 		['Rename Passkey 1', 'security'],
