@@ -51,9 +51,14 @@ function startsWords(held: readonly string[], query: readonly string[]): boolean
  * How well a command matches a folded query, from 6 to 0. A larger number is a
  * better match, and 0 is no match.
  *
- * The order is: the full label, the start of the label, the start of words in
- * the label, the start of words in the label and the keywords, text in the
- * label, and the start of words in the label, the keywords, and the prose. Each word of the query can match a different word, in any order, so
+ * - 6: the full label.
+ * - 5: the start of the label.
+ * - 4: the start of words in the label.
+ * - 3: the start of words in the label and the keywords.
+ * - 2: text in the label.
+ * - 1: the start of words in the label, the keywords, and the prose.
+ *
+ * Each word of the query can match a different word, in any order, so
  * `powell portland` finds Powell’s in Portland.
  */
 export function commandScore(command: PaletteCommand, query: string): number {

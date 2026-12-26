@@ -38,6 +38,21 @@ describe('PlacesIndex', () => {
 		expect(cells.slice(0, 4)).toEqual(['a', 'Oregon', '', 'Food'])
 	})
 
+	it('shows the day of the newest visit', () => {
+		const visit = { rating: 4, photos: [] }
+
+		renderPlaces([
+			place('a', {
+				visits: [
+					{ ...visit, id: 'v2', visitedAt: '2026-02-01' },
+					{ ...visit, id: 'v1', visitedAt: '2024-12-30' },
+				],
+			}),
+		])
+
+		expect(screen.getByRole('gridcell', { name: 'Feb 1, 2026' })).toBeInTheDocument()
+	})
+
 	it('sorts by the day of the last visit', () => {
 		renderPlaces([
 			placeOn('old', '2024-12-30'),

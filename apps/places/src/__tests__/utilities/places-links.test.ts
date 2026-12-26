@@ -17,6 +17,8 @@ describe('websiteHost', () => {
 		['HTTPS://WWW.Powells.com/?q=1', 'Powells.com'],
 		['https://shop.example.com?table=2', 'shop.example.com'],
 		['https://example.com#menu', 'example.com'],
+		['https:/katz.com/menu', 'katz.com'],
+		['https:katz.com', 'katz.com'],
 		['https://www.münchen.de/', 'münchen.de'],
 	])('reads %s as %s', (url, host) => {
 		expect(websiteHost(url)).toBe(host)

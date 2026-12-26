@@ -16,7 +16,8 @@ export function directionsHref({ latitude, longitude }: Place): string {
 /**
  * The host of a website, with no `www.`, such as `pasteisdebelem.pt`. It reads
  * the address as text, because `URL` writes a host with accents in Punycode.
+ * The form also takes an address with one slash or none after the scheme.
  */
 export function websiteHost(url: string): string {
-	return url.replace(/^https?:\/\/(?:www\.)?/i, '').replace(/[/?#].*$/, '')
+	return url.replace(/^https?:\/*(?:www\.)?/i, '').replace(/[/?#].*$/, '')
 }
