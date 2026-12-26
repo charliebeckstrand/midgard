@@ -1,0 +1,141 @@
+import { queryOptions } from '@tanstack/react-query'
+import type { MapFeatureCollection, MapTopology } from 'ui/modules/map'
+import { atlasBounded, atlasRegions } from './places-atlas'
+import type { BoundedRegion } from './places-geography'
+import { boundRegions, decodeRegions, namedRegion, nearParts } from './places-geography'
+import { UNITED_STATES, drawnRegions } from './places-view'
+
+/**
+ * The territories that the fine atlas has as countries and the states atlas has
+ * as regions of the United States. A record there is in the United States, so
+ * none of them has a map of its own.
+ */
+const UNITED_STATES_TERRITORIES = new Set([
+	'American Samoa',
+	'Guam',
+	'N. Mariana Is.',
+	'U.S. Virgin Is.',
+])
+
+/**
+ * How far from the box of the country in the world map a part of that country still draws
+ * on the map of the country, in kilometers.
+ *
+ * A country can hold land across an ocean. The fine atlas draws the Caribbean
+ * islands of the Netherlands, and a frame that fits them shows the Netherlands
+ * 23 times smaller. The islands that a reader expects are nearer: Rhodes,
+ * Shetland, Jeju, and Okinawa draw. Madeira, the Canary Islands, and the
+ * Galápagos do not.
+ */
+const NEAR_KM = 500
+
+/** The geometry of the countries: where each one is, and what the map of one country draws. */
+export type CountryAtlas = {
+	/** Each country beside its box, to find the country of a record. */
+	bounded: () => readonly BoundedRegion[]
+	/**
+	 * What the map of the country `name` draws, as a collection of one, or `null`
+	 * where the atlas does not have that country. A country keeps its identity
+	 * from call to call, because the map fits again for a new one.
+	 */
+	map: (name: string) => MapFeatureCollection | null
+}
+
+/** Keeps the map that `cut` gives for each country. */
+function heldMaps(cut: (name: string) => MapFeatureCollection | null): CountryAtlas['map'] {
+	const maps = new Map<string, MapFeatureCollection | null>()
+
+	return (name) => {
+		const held = maps.get(name)
+
+		if (held !== undefined) return held
+
+		const map = cut(name)
+
+		maps.set(name, map)
+
+		return map
+	}
+}
+
+/**
+ * The countries as the world map draws them. The app has them from the first
+ * render, and it uses them until {@link countryAtlasQuery} settles. They lack
+ * the countries of `SMALL_COUNTRIES`.
+ */
+export const WORLD_COUNTRIES: CountryAtlas = {
+	bounded: () => atlasBounded('countries'),
+	map: heldMaps((name) => namedRegion(atlasRegions('countries'), name)),
+}
+
+/** The {@link CountryAtlas} of the fine topology. */
+function fineAtlas(topology: MapTopology): CountryAtlas {
+	const regions = drawnRegions(decodeRegions(topology, 'countries'))
+
+	if (regions === null) throw new Error('The atlas of the countries holds no regions')
+
+	let bounded: readonly BoundedRegion[] | undefined
+
+	return {
+		bounded: () => {
+			// A record off the coast of a territory takes the United States, and not
+			// the next foreign island.
+			bounded ??= boundRegions(regions).map((region) =>
+				UNITED_STATES_TERRITORIES.has(region.name) ? { ...region, name: UNITED_STATES } : region,
+			)
+
+			return bounded
+		},
+		map: heldMaps((name) => {
+			if (UNITED_STATES_TERRITORIES.has(name)) return null
+
+			const fine = namedRegion(regions, name)
+
+			const world = atlasBounded('countries').find((region) => region.name === name)
+
+			return fine === null || world === undefined ? fine : nearParts(fine, world.bounds, NEAR_KM)
+		}),
+	}
+}
+
+/** The load of the fine atlas, held so that each caller gets the same maps. */
+let load: Promise<CountryAtlas> | undefined
+
+/**
+ * Loads the countries at 50m, the fine cut of `world-atlas`: a coastline that
+ * holds at the zoom of a city, and the small countries that the 110m world
+ * leaves out, such as Singapore. The 10m cut is five times larger again.
+ *
+ * It is a chunk of its own, because it is larger than the rest of the geometry
+ * together and a reader of the world does not need it. A failed load leaves
+ * nothing, so the next call tries again. Its error is the text that the app shows.
+ */
+export function loadCountryAtlas(): Promise<CountryAtlas> {
+	load ??= import('world-atlas/countries-50m.json').then(
+		(module) => fineAtlas(module.default),
+		(error: unknown) => {
+			load = undefined
+
+			throw new Error('The map of this country did not load. Check the connection and try again.', {
+				cause: error,
+			})
+		},
+	)
+
+	return load
+}
+
+/**
+ * The query of the fine atlas in the browser. The atlas never changes, so the
+ * query runs one time and keeps its answer.
+ *
+ * The query cache of a render on the server is empty, and so is the cache at
+ * hydration. The two renders thus both draw {@link WORLD_COUNTRIES}.
+ */
+export const countryAtlasQuery = queryOptions({
+	queryKey: ['country-atlas'],
+	queryFn: loadCountryAtlas,
+	staleTime: Number.POSITIVE_INFINITY,
+	gcTime: Number.POSITIVE_INFINITY,
+	structuralSharing: false,
+})

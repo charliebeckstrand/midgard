@@ -58,8 +58,12 @@ const FRAME_INSET = 'size-full p-6 pb-10 sm:p-10'
 
 /** Props for {@link PlacesMap}. */
 export type PlacesMapProps = {
-	/** The atlas the view draws, decoded. */
-	regions: MapFeatureCollection
+	/**
+	 * The atlas the view draws, decoded, or the one country that the view is cut
+	 * to. `null` while the geometry of that country loads: the map keeps its frame
+	 * and draws nothing.
+	 */
+	regions: MapFeatureCollection | null
 	/** The places to draw, already filtered, so the map draws what the bar admits. */
 	places: readonly Place[]
 	/** Where the map is pointed, which decides the frame and the projection. */
@@ -134,7 +138,10 @@ export function PlacesMap({
 	// Memoized on the cut, because the map keys its decode, its fit, and its paths
 	// on the geography's identity: a fresh collection each render would refit the
 	// map on every pointer move.
-	const geography = useMemo(() => regionFrame(regions, cut), [regions, cut])
+	const geography = useMemo(
+		() => (regions === null ? null : regionFrame(regions, cut)),
+		[regions, cut],
+	)
 
 	// What the whole atlas draws under: Mercator for the world, the composite for
 	// the United States.
