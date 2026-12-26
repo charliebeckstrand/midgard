@@ -1,3 +1,4 @@
+import { connection } from 'next/server'
 import type { Election } from '../../elections/registry'
 import { electionPath } from '../../elections/registry'
 import { listedElections } from '../../server/results'
@@ -25,9 +26,16 @@ export type LevelPageProps = {
  * holds every election at each level. The page renders the flag of each
  * country on the server, and writes the text of each election day there. The
  * page shows no results, so it has no footer.
+ *
+ * The page renders on each request, with no Suspense, so its first paint is
+ * whole and shows the view of the address (`LevelView`).
  */
 export async function LevelPage({ crumbs, heading, elections }: LevelPageProps) {
 	const listed = await listedElections()
+
+	// The address gives the view, and a prerender has no search params. A static
+	// page cannot tell the server which view to render.
+	await connection()
 
 	const paths = new Set(elections.map(electionPath))
 

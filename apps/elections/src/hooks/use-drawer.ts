@@ -1,10 +1,9 @@
 'use client'
 
-import { useSearchParams } from 'next/navigation'
 import type { Election } from '../elections/registry'
 import type { DrawerStep } from '../utilities/elections-url'
 import { drawerHref, readDrawerStep } from '../utilities/elections-url'
-import { addressLeads, currentAddress, useAddress, writeAddress } from './use-address'
+import { currentAddress, useAddressQuery, writeAddress } from './use-address'
 
 /**
  * The history entries that the Drawer wrote since it last opened: the address
@@ -26,23 +25,6 @@ if (typeof window !== 'undefined') {
 		else if (entries.addresses[entries.position + 1] === address) entries.position += 1
 		else entries.addresses = []
 	})
-}
-
-/**
- * The query of the step. The address of the browser gives it while the browser
- * leads the router (`addressLeads`). Else, the router gives it, as on the
- * server, at the hydration, and while a navigation to another page renders.
- */
-function stepQuery(address: string | null, pathname: string, params: URLSearchParams): string {
-	if (address === null) return params.toString()
-
-	const mark = address.indexOf('?')
-
-	const path = mark === -1 ? address : address.slice(0, mark)
-
-	if (!addressLeads(path, pathname)) return params.toString()
-
-	return mark === -1 ? '' : address.slice(mark + 1)
 }
 
 /**
@@ -144,13 +126,7 @@ export function useDrawerStep(election: Election): {
 	step: DrawerStep | null
 	go: DrawerGo
 } {
-	const { address, pathname } = useAddress()
-
-	const params = useSearchParams()
-
-	const query = stepQuery(address, pathname, params)
-
-	const step = readDrawerStep(election, new URLSearchParams(query))
+	const step = readDrawerStep(election, useAddressQuery())
 
 	const go = useDrawerGo(election)
 

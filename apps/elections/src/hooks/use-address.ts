@@ -1,12 +1,12 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { useEffect, useSyncExternalStore } from 'react'
 
 /*
- * The address of the browser, for the parts of an election that move without
- * a navigation: the Drawer and the office switch. Each writes the address in
- * place (`history.pushState`), and the page follows that address at once.
+ * The address of the browser, for the parts of a page that move without a
+ * navigation: the Drawer, the office switch, and the view of a level page.
+ * Each writes the address in place, and the page follows that address at once.
  *
  * The router takes each change of the address too, but it applies the change
  * in a transition. A transition waits for each router request in flight, such
@@ -100,7 +100,7 @@ export function addressLeads(path: string, pathname: string): boolean {
  * and the path of the router. Each write and each Back or Forward renders the
  * reader again at once.
  */
-export function useAddress(): { address: string | null; pathname: string } {
+function useAddress(): { address: string | null; pathname: string } {
 	const pathname = usePathname()
 
 	const address = useSyncExternalStore(subscribe, currentAddress, noAddress)
@@ -125,4 +125,22 @@ export function useAddressPath(): { path: string; pathname: string } {
 	const path = address === null ? pathname : (address.split('?')[0] ?? address)
 
 	return { path: addressLeads(path, pathname) ? path : pathname, pathname }
+}
+
+/**
+ * The search params that the page shows. The address of the browser gives them
+ * while the browser leads the router (see {@link addressLeads}). Else, the
+ * router gives them, as on the server, at the hydration, and while a
+ * navigation to another page renders.
+ */
+export function useAddressQuery(): URLSearchParams {
+	const { address, pathname } = useAddress()
+
+	const params = useSearchParams()
+
+	if (address === null) return params
+
+	const path = address.split('?')[0] ?? address
+
+	return addressLeads(path, pathname) ? new URLSearchParams(address.slice(path.length)) : params
 }
