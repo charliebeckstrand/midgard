@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import { describe, expect, it, vi } from 'vitest'
@@ -46,9 +46,7 @@ describe('CountyMap', () => {
 		expect(pulses(true)).toBe(false)
 	})
 
-	it('draws the name of a county, and gives the detail of one with no votes yet', async () => {
-		stubBox(4000, 4000)
-
+	it('gives the detail of a county with no votes yet', () => {
 		render(
 			h(QueryClientProvider, {
 				client: new QueryClient(),
@@ -69,8 +67,31 @@ describe('CountyMap', () => {
 			screen.getByRole('rowheader', { name: 'Fulton' }).closest('tr')?.querySelector('td')
 				?.textContent,
 		).toBe('0% reporting')
+	})
 
-		expect(await screen.findByText('Fulton', { selector: 'svg text' })).toBeDefined()
+	it('draws no names on the counties', async () => {
+		stubBox(4000, 4000)
+
+		const { container } = render(
+			h(QueryClientProvider, {
+				client: new QueryClient(),
+				children: h(CountyMap, {
+					label: 'Georgia Senate',
+					state: 'ga',
+					statewide: true,
+					counties: undefined,
+					failed: false,
+					shapes,
+				}),
+			}),
+		)
+
+		// The map reads its box in a microtask, and then it can draw a text.
+		await act(async () => {})
+
+		expect(container.querySelector('[data-region-index]')).not.toBeNull()
+
+		expect(container.querySelector('svg text')).toBeNull()
 	})
 
 	it('shows no zoom buttons, and the keys still zoom', async () => {

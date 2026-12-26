@@ -121,15 +121,14 @@ type MapPlatBaseProps = AccessibleName &
 		 */
 		regionLabel?: (feature: MapFeature) => string
 		/**
-		 * The short text that draws on a region, such as a postal code. A zoom does
-		 * not change its size, and a narrow map draws it a step smaller. It draws at
-		 * the center of the region where it fits. A region too small for it takes the
-		 * text beside it on open ground, with a line to the region. A press on that
-		 * text is a press on the region. A text with neither place shows once a zoom
-		 * gives it room.
+		 * The short text of a region, such as a postal code, at 10px. It draws in the
+		 * middle of the widest part of the region. A region too small for it takes the
+		 * text beside it on open ground, with a line. A press on that text is a press
+		 * on the region.
 		 *
-		 * @remarks A map where fewer than half of the texts fit, such as a map of
-		 * counties, draws no text beside a region.
+		 * @remarks The map draws the text of each region, or none. No text draws where
+		 * one has no place, or where more than a quarter of them would need a line.
+		 * Examples are a narrow plot and a map of counties.
 		 */
 		regionText?: (feature: MapFeature) => string | undefined
 		/**

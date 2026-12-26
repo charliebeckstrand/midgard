@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { MapFeature, MapFeatureCollection } from '../../modules/map'
 import { MapMarker, MapPlat } from '../../modules/map'
 import { k } from '../../recipes/kata/map'
+import { textExtent } from '../../utilities/text-extent'
 import { allBySlot, bySlot, fireEvent, getSlot, present, renderUI } from '../helpers'
 import { categoricalPlat } from '../helpers/map-plat'
 
@@ -16,7 +17,19 @@ function drawnTexts(container: HTMLElement) {
 	)
 }
 
-function square(id: string, x: number, y: number, side: number): MapFeature {
+/** The scale of the drawn text of a region. */
+function textScale(container: HTMLElement, name: string) {
+	const texts = getSlot(container, 'map-region-labels').querySelectorAll('text')
+
+	const text = present(
+		Array.from(texts).find((node) => node.textContent === name),
+		`the text ${name}`,
+	)
+
+	return Number(/scale\(([\d.]+)/.exec(text.getAttribute('transform') ?? '')?.[1])
+}
+
+function block(id: string, x: number, y: number, width: number, height: number): MapFeature {
 	return {
 		type: 'Feature',
 		id,
@@ -26,14 +39,18 @@ function square(id: string, x: number, y: number, side: number): MapFeature {
 			coordinates: [
 				[
 					[x, y],
-					[x + side, y],
-					[x + side, y + side],
-					[x, y + side],
+					[x + width, y],
+					[x + width, y + height],
+					[x, y + height],
 					[x, y],
 				],
 			],
 		},
 	}
+}
+
+function square(id: string, x: number, y: number, side: number): MapFeature {
+	return block(id, x, y, side, side)
 }
 
 /** Two wide regions and a small one on their coast, with open ground beside it. */
@@ -46,6 +63,9 @@ const COAST: MapFeatureCollection = {
 		square('Z', 700, 0, 300),
 	],
 }
+
+/** The coast with more wide regions, so that one more text can stand beside its region. */
+const ROOMY = [...COAST.features, ...[0, 1, 2].map((row) => square('W', 700, 310 + row * 160, 150))]
 
 function coastPlat(extra?: Partial<Parameters<typeof MapPlat>[0]>) {
 	return (
@@ -109,35 +129,134 @@ describe('MapPlat regionText', () => {
 		expect(none).toContain(k.region.label.ground[0])
 	})
 
-	it('draws the texts a step smaller on a map under 500px wide', () => {
-		const sizes = (width: number) => {
-			const { container } = renderUI(coastPlat({ width }))
+	it('draws each text at one size, whatever the room and the zoom', () => {
+		const geography = { ...COAST, features: [...COAST.features, square('N', 200, 850, 16)] }
 
-			return Array.from(
-				getSlot(container, 'map-region-labels').querySelectorAll('text'),
-				(text) => /\btext-(?:2xs|xs)\b/.exec(text.getAttribute('class') ?? '')?.[0],
-			)
-		}
+		const { container } = renderUI(coastPlat({ geography, zoom: true }))
 
-		expect(new Set(sizes(1000))).toEqual(new Set(['text-xs']))
+		const text = present(getSlot(container, 'map-region-labels').querySelector('text'), 'a text')
 
-		expect(new Set(sizes(400))).toEqual(new Set(['text-2xs']))
+		expect(text.getAttribute('class')).toContain('text-2xs')
+
+		const before = textScale(container, 'A')
+
+		// The frame is 1000px wide, so a unit is near one CSS pixel.
+		expect(before).toBeCloseTo(1, 1)
+
+		expect(textScale(container, 'N')).toBe(before)
+
+		fireEvent.keyDown(getSlot(container, 'map-plot'), { key: '+' })
+
+		// The group of the regions carries the zoom, so the text scales against it.
+		expect(textScale(container, 'A')).toBeLessThan(before)
+
+		expect(textScale(container, 'N')).toBe(textScale(container, 'A'))
 	})
 
-	it('gives the smaller text room in a region that the full size does not fit', () => {
-		// 27 units are 10.8px at a width of 400: over the 9.2px of the small text, under the 11px of the full one.
-		const geography = {
-			...COAST,
-			features: [...COAST.features, square('N', 500, 600, 27)],
+	it('keeps a text off the border, with its descenders and its marks', () => {
+		const fits = (id: string, side: number) => {
+			const geography = { ...COAST, features: [...ROOMY, square(id, 200, 850, side)] }
+
+			const { container } = renderUI(coastPlat({ geography }))
+
+			const callouts = allBySlot(container, 'map-region-callout')
+
+			return !callouts.some((callout) => callout.textContent === id)
 		}
 
-		const { container } = renderUI(coastPlat({ geography, width: 400 }))
+		// The capitals and their clear space are 10.7px high.
+		expect(fits('L', 10.7)).toBe(false)
 
-		expect(
-			allBySlot(container, 'map-region-callout').map((callout) => callout.textContent),
-		).not.toContain('N')
+		expect(fits('L', 11.1)).toBe(true)
 
-		expect(drawnTexts(container)).toContain('N')
+		// A letter that goes below the line needs 4.2px more.
+		expect(fits('j', 15)).toBe(false)
+
+		expect(fits('j', 15.4)).toBe(true)
+
+		// So does a mark on a letter.
+		expect(fits('É', 15)).toBe(false)
+
+		expect(fits('É', 15.4)).toBe(true)
+	})
+
+	it('keeps a text off the borders at its sides', () => {
+		const fits = (id: string, width: number) => {
+			const geography = { ...COAST, features: [...ROOMY, block(id, 200, 850, width, 100)] }
+
+			const { container } = renderUI(coastPlat({ geography }))
+
+			const callouts = allBySlot(container, 'map-region-callout')
+
+			return !callouts.some((callout) => callout.textContent === id)
+		}
+
+		const width = textExtent('Morgan', 'xs-semibold')?.width ?? 0
+
+		// 10px of the 12px of the table, and 1.75px of clear space on each side.
+		const box = (width * 10) / 12 + 3.5
+
+		expect(fits('Morgan', box)).toBe(false)
+
+		expect(fits('Morgan', box + 1.5)).toBe(true)
+	})
+
+	it('places new texts as on a map that starts with them', () => {
+		const long = coastPlat({ regionText: ({ id }: MapFeature) => `${id} long name` })
+
+		const { container, rerender } = renderUI(coastPlat())
+
+		rerender(long)
+
+		const { container: fresh } = renderUI(long)
+
+		expect(drawnTexts(container)).toContain('S long name')
+
+		expect(getSlot(container, 'map-region-labels').innerHTML).toBe(
+			getSlot(fresh, 'map-region-labels').innerHTML,
+		)
+	})
+
+	it('draws no text where one region has no place for its own', () => {
+		// The small region is between two others, with no open ground in reach.
+		const geography: MapFeatureCollection = {
+			type: 'FeatureCollection',
+			features: [
+				block('A', 0, 0, 1000, 295),
+				block('B', 0, 305, 1000, 295),
+				block('C', 0, 295, 495, 10),
+				block('D', 505, 295, 495, 10),
+				block('S', 495, 295, 10, 10),
+			],
+		}
+
+		const { container } = renderUI(coastPlat({ geography, zoom: true }))
+
+		expect(getSlot(container, 'map-region-labels')).toBeInTheDocument()
+
+		expect(drawnTexts(container)).toEqual([])
+
+		fireEvent.keyDown(getSlot(container, 'map-plot'), { key: '+' })
+
+		expect(drawnTexts(container)).toEqual([])
+	})
+
+	it('keeps the place of each text inside its region through a zoom', () => {
+		const places = (container: HTMLElement) =>
+			Array.from(
+				getSlot(container, 'map-region-labels').querySelectorAll('text'),
+				(text) => /translate\([^)]*\)/.exec(text.getAttribute('transform') ?? '')?.[0],
+			)
+
+		const { container } = renderUI(coastPlat({ zoom: true }))
+
+		const before = places(container)
+
+		expect(before[0]).toBeDefined()
+
+		fireEvent.keyDown(getSlot(container, 'map-plot'), { key: '+' })
+
+		expect(places(container)).toEqual(before)
 	})
 
 	it('dims each text but the one of the pointed region', () => {
@@ -205,10 +324,9 @@ describe('a text beside its region', () => {
 
 		const { container, rerender } = renderUI(coastPlat({ ...long, width: 1000 }))
 
-		// The narrow map draws its texts in the small size.
-		rerender(coastPlat({ ...long, width: 400 }))
+		rerender(coastPlat({ ...long, width: 700 }))
 
-		const { container: fresh } = renderUI(coastPlat({ ...long, width: 400 }))
+		const { container: fresh } = renderUI(coastPlat({ ...long, width: 700 }))
 
 		expect(getSlot(container, 'map-region-callout')).toBeInTheDocument()
 

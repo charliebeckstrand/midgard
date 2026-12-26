@@ -227,7 +227,7 @@ export const k = {
 		border: ink.surface,
 		/** The text of a region (`MapPlat`'s `regionText`). */
 		label: {
-			text: ['select-none', 'font-semibold'],
+			text: ['select-none', 'text-2xs', 'font-semibold'],
 			/** The ink on the surface, and on the neutral fill of a region with no category. */
 			ground: mode('fill-zinc-900', 'dark:fill-white'),
 			/** The ink on a numeric bin: the pole that contrasts with its fill, in both modes. */

@@ -1,10 +1,10 @@
 /**
  * Where the text of a region draws inside the region.
  *
- * The size of a text is fixed in CSS pixels, so a zoom or a larger frame only
- * gives it more room. One number for each place therefore answers for each
- * scale: the most frame units that one CSS pixel can span while the text stays
- * inside (`reach`). More room never takes a text away.
+ * Each region has one place for its text: the middle of its open ground. The
+ * place reads no scale, so a zoom or a resize moves no text on the ground. One
+ * number then answers for each scale: the most frame units that one CSS pixel
+ * can span while the box of the text stays inside (`reach`).
  *
  * The search measures distance in units of half the text box, and takes the
  * larger of the two axes. The largest box of the shape of the text is then a
@@ -26,16 +26,8 @@ export type MapLabelRoom = MapPoint2D & {
 	reach: number
 }
 
-/** One region against the box of its text, in units of half that box. @internal */
-export type MapLabelShape = {
-	box: MapLabelBox
-	/** The edges, four numbers each. */
-	edges: Float64Array
-	/** The center of area of the largest ring. */
-	center: MapPoint2D
-	/** The point with the most room, and that room. */
-	widest: MapPoint2D & { room: number }
-}
+/** A point against the box of a text, in units of half that box, with its distance to the nearest edge. */
+type RoomPoint = MapPoint2D & { room: number }
 
 /** The edges of one region, in units of half its text box. */
 function regionEdges(rings: MapDrawnRings, region: number, box: MapLabelBox): Float64Array {
@@ -63,49 +55,6 @@ function regionEdges(rings: MapDrawnRings, region: number, box: MapLabelBox): Fl
 	}
 
 	return edges
-}
-
-/** The center of area of the largest ring of a region, in the canonical frame. */
-function regionCenter(rings: MapDrawnRings, region: number): MapPoint2D | null {
-	const [first, end] = ringSpan(rings, region)
-
-	let largest = 0
-
-	let center: MapPoint2D | null = null
-
-	for (let ring = first; ring < end; ring++) {
-		// Each point is taken from the first one, so a small ring far from the
-		// origin keeps its precision.
-		const start = (rings.ringStart[ring] as number) * 2
-
-		const ox = rings.points[start] as number
-
-		const oy = rings.points[start + 1] as number
-
-		let area = 0
-
-		let x = 0
-
-		let y = 0
-
-		walkRing(rings, ring, (ax, ay, bx, by) => {
-			const cross = (ax - ox) * (by - oy) - (bx - ox) * (ay - oy)
-
-			area += cross
-
-			x += (ax + bx - ox * 2) * cross
-
-			y += (ay + by - oy * 2) * cross
-		})
-
-		if (Math.abs(area) <= largest) continue
-
-		largest = Math.abs(area)
-
-		center = { x: ox + x / (3 * area), y: oy + y / (3 * area) }
-	}
-
-	return center
 }
 
 /** The distance from zero to a span, `0` where the span holds zero. */
@@ -185,7 +134,7 @@ const ROOM_GAIN = 1.02
 const START_CELLS = 16
 
 /** The point with the most room: it splits each cell that can still hold a better one. */
-function widestRoom(edges: Float64Array): MapLabelShape['widest'] | null {
+function widestRoom(edges: Float64Array): RoomPoint | null {
 	const [x0, y0, x1, y1] = bufferBounds(edges)
 
 	const size = Math.max(x1 - x0, y1 - y0)
@@ -228,15 +177,91 @@ function widestRoom(edges: Float64Array): MapLabelShape['widest'] | null {
 }
 
 /**
- * Each region against the box of its text, or `null` for a region with no text
- * or no area. It reads no scale, so a resize does not search again.
+ * The share of its most room that ground must have to be open. A larger share
+ * puts the text at the widest point, which can be near one end of the region. A
+ * smaller one counts ground that is too narrow for the text.
+ */
+const OPEN_ROOM = 0.6
+
+/**
+ * The steps from the widest point to the nearest edge. The step stays small
+ * against the open ground, because in a slanted region that ground is a narrow
+ * band, and a long step goes over its side.
+ */
+const ROOM_STEPS = 8
+
+/** The most steps across a region, which bounds the search in a region that is almost a line. */
+const REGION_STEPS = 256
+
+/**
+ * The middle of the open ground: each point around the widest one that has the
+ * room, joined up. The widest point alone can be at one end of that ground, as
+ * in a long region, where each point of the middle line has the same room.
+ */
+function middleRoom(edges: Float64Array, widest: RoomPoint): RoomPoint {
+	const need = widest.room * OPEN_ROOM
+
+	const [x0, y0, x1, y1] = bufferBounds(edges)
+
+	const step = Math.max(widest.room / ROOM_STEPS, Math.max(x1 - x0, y1 - y0) / REGION_STEPS)
+
+	const ground = [widest]
+
+	const seen = new Set(['0,0'])
+
+	const queue: [number, number][] = [[0, 0]]
+
+	for (const [column, row] of queue) {
+		for (const [nextColumn, nextRow] of [
+			[column - 1, row],
+			[column + 1, row],
+			[column, row - 1],
+			[column, row + 1],
+		] as const) {
+			const key = `${nextColumn},${nextRow}`
+
+			if (seen.has(key)) continue
+
+			seen.add(key)
+
+			const x = widest.x + nextColumn * step
+
+			const y = widest.y + nextRow * step
+
+			const room = roomAt(edges, x, y, need)
+
+			if (room < need) continue
+
+			ground.push({ x, y, room })
+
+			queue.push([nextColumn, nextRow])
+		}
+	}
+
+	const middle = {
+		x: ground.reduce((sum, { x }) => sum + x, 0) / ground.length,
+		y: ground.reduce((sum, { y }) => sum + y, 0) / ground.length,
+	}
+
+	const room = roomAt(edges, middle.x, middle.y, need)
+
+	if (room >= need) return { ...middle, room }
+
+	const distance = (at: MapPoint2D) => Math.hypot(at.x - middle.x, at.y - middle.y)
+
+	return ground.reduce((best, at) => (distance(at) < distance(best) ? at : best))
+}
+
+/**
+ * The place of each text inside its region: the middle of the open ground.
+ * `null` for a region with no text or no area.
  *
  * @internal
  */
-export function labelShapes(
+export function labelRooms(
 	statics: StaticMapGeometry,
 	boxes: readonly (MapLabelBox | null)[],
-): (MapLabelShape | null)[] {
+): (MapLabelRoom | null)[] {
 	const rings = labelRings(statics)
 
 	return boxes.map((box, region) => {
@@ -246,65 +271,10 @@ export function labelShapes(
 
 		const widest = widestRoom(edges)
 
-		const center = regionCenter(rings, region)
+		if (widest === null) return null
 
-		if (widest === null || center === null) return null
+		const { x, y, room } = middleRoom(edges, widest)
 
-		return {
-			box,
-			edges,
-			center: { x: (center.x * 2) / box.width, y: (center.y * 2) / box.height },
-			widest,
-		}
-	})
-}
-
-/** The most room that a centered text asks for, as a share of the room that it needs. */
-const CLEAR = 1.75
-
-/** The steps from the center of a region to its widest point. */
-const STEPS = 24
-
-/** The first point from the center toward the widest one that holds the text with some room to spare. */
-function centeredRoom(
-	{ edges, center, widest }: MapLabelShape,
-	unitsPerPixel: number,
-): MapLabelShape['widest'] {
-	if (widest.room <= unitsPerPixel) return widest
-
-	// A tight region asks for half of its spare room, so its text stays near the center.
-	const need = Math.min(unitsPerPixel * CLEAR, (unitsPerPixel + widest.room) / 2)
-
-	for (let step = 0; step < STEPS; step++) {
-		const x = center.x + ((widest.x - center.x) * step) / STEPS
-
-		const y = center.y + ((widest.y - center.y) * step) / STEPS
-
-		const room = roomAt(edges, x, y, need)
-
-		if (room > need) return { x, y, room }
-	}
-
-	return widest
-}
-
-/**
- * The place of each text inside its region. A text that fits at
- * `unitsPerPixel` goes to the center of the region, or as near to it as it
- * fits. Each other text goes to the widest point, where a zoom gives it room
- * first.
- *
- * @internal
- */
-export function labelRooms(
-	shapes: readonly (MapLabelShape | null)[],
-	unitsPerPixel: number,
-): (MapLabelRoom | null)[] {
-	return shapes.map((shape) => {
-		if (shape === null) return null
-
-		const { x, y, room } = centeredRoom(shape, unitsPerPixel)
-
-		return { x: (x * shape.box.width) / 2, y: (y * shape.box.height) / 2, reach: room }
+		return { x: (x * box.width) / 2, y: (y * box.height) / 2, reach: room }
 	})
 }
