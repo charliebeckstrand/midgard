@@ -77,7 +77,7 @@ export function scopePath(election: Election, { state, contest }: PreviewScope):
 }
 
 /** The name of a scope, such as `Georgia Senate`, or `null` for the whole election. */
-export function scopeName({ state, contest, district }: PreviewScope): string | null {
+function scopeName({ state, contest, district }: PreviewScope): string | null {
 	if (state !== null && district !== null) return entryName({ state, district })
 
 	return [state?.name, contest?.label].filter(Boolean).join(' ') || null
@@ -93,7 +93,7 @@ export function previewTitle(election: Election, scope: PreviewScope): string {
 }
 
 /** The name of a party for its count of seats, such as `Democrats`, or `Democrat` for one seat. */
-export function partyNoun({ name, seats }: PartySeats): string {
+function partyNoun({ name, seats }: PartySeats): string {
 	return seats === 1 ? name.replace(/s$/, '') : name
 }
 
@@ -108,10 +108,7 @@ function sentence(text: string): string {
 }
 
 /** The called seats of a delegation, with the names that the national race gives the parties. */
-export function delegationSeats(
-	{ parties }: Delegation,
-	national: readonly PartySeats[],
-): PartySeats[] {
+function delegationSeats({ parties }: Delegation, national: readonly PartySeats[]): PartySeats[] {
 	return parties.map(({ party, slot, seats }) => ({
 		party,
 		slot,
@@ -137,7 +134,7 @@ function raceText(entry: RaceEntry | undefined): string {
  * called seats of its districts. An office with no called race gives an empty
  * text.
  */
-export function officeOutcome(result: PreviewResult, state: UsState): string {
+function officeOutcome(result: PreviewResult, state: UsState): string {
 	const own = result.entries.filter((entry) => entry.state.key === state.key)
 
 	const [only, ...others] = own
@@ -152,7 +149,7 @@ export function officeOutcome(result: PreviewResult, state: UsState): string {
 }
 
 /** The offices whose seats decide the control of a chamber, such as the Senate. */
-export function chambers(results: readonly PreviewResult[]): PreviewResult[] {
+function chambers(results: readonly PreviewResult[]): PreviewResult[] {
 	return results.filter((result) => result.contest.majority !== undefined)
 }
 

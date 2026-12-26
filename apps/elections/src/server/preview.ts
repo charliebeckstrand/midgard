@@ -15,9 +15,9 @@ export const PREVIEW_SIZE = { width: 1200, height: 630 }
 /** The scope of the page of an election. */
 export const ELECTION_SCOPE: PreviewScope = { state: null, contest: null, district: null }
 
-/** The picture of the page of a path, which the `preview-image` route of the page draws. */
-function previewImage(path: string, alt: string) {
-	return { ...PREVIEW_SIZE, url: `${path}/preview-image`, alt }
+/** The map of the page of a path, which the `preview-image` route of the page draws. */
+function previewImage(path: string, map: string) {
+	return { ...PREVIEW_SIZE, url: `${path}/preview-image`, alt: `Map of ${map}` }
 }
 
 /**
@@ -54,11 +54,11 @@ export async function readPreview(
 	const scope = previewScope(election, results, page, readDrawerStep(election, search))
 
 	// The picture of a district is the picture of its office in the state.
-	const alt = previewDescription(results, { ...scope, district: null })
+	const map = previewTitle(election, { ...scope, district: null })
 
 	return {
 		title: previewTitle(election, scope),
 		description: previewDescription(results, scope),
-		images: previewImage(scopePath(election, scope), alt),
+		images: previewImage(scopePath(election, scope), map),
 	}
 }

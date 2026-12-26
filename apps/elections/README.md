@@ -168,8 +168,12 @@ An address with an open Drawer gives the preview of the race, the office, or the
 A district takes its own text, and the picture of the House of its state.
 A page that lists elections takes the picture of its newest election.
 
+The picture is a map with no words, because the message app shows the title under it.
+An election takes the map of its House, which has a result for each state, and an office takes its own map.
+A state shows its counties in one gray, and an office in a state shows the leader of each county.
+
 The `preview-image` route of each page of an election draws the picture with `ImageResponse` from `next/og` (`src/components/preview-picture`).
-`ImageResponse` runs no `ui` and no stylesheet, so a picture takes its classes from `tw` and draws its own map and seat arc.
+`ImageResponse` runs no `ui` and no stylesheet, so a picture takes its classes from `tw` and draws its own map.
 The full address of a picture comes from the `metadataBase` of the root layout.
 
 Messages shows no preview for a page whose HTML is over 1 MB, so each page of an election stays under that size.

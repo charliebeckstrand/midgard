@@ -87,20 +87,34 @@ async function markupText(picture: Promise<Response>): Promise<string> {
 }
 
 describe('the picture of a preview', () => {
-	it('draws the seats of the chambers of an election, and a cache keeps the picture for minutes', async () => {
+	it('draws the map of the House for an election, and a cache keeps the picture for minutes', async () => {
 		stubRaces()
 
 		const response = await electionImage(midterms)
 
 		expect(response.headers.get('Cache-Control')).toBe('public, max-age=300')
 
-		const markup = await response.text()
+		expect(await response.text()).toBe(await markupText(officeImage(houseContest)))
+	})
 
-		expect(markup).toContain('2026 Midterms')
+	it('draws a map with no words', async () => {
+		stubRaces()
 
-		expect(markup).toContain('House')
+		const pictures = [
+			electionImage(midterms),
+			officeImage(senateContest),
+			stateImage(midterms, ga),
+			stateOfficeImage(senateContest, ga),
+			stateOfficeImage(houseContest, ga),
+		]
 
-		expect(markup).not.toContain('Governor')
+		for (const picture of pictures) {
+			const markup = await markupText(picture)
+
+			expect(markup).toContain('<path')
+
+			expect(markup.replace(/<[^>]*>/g, '')).toBe('')
+		}
 	})
 
 	it('draws the stripes of a split state only once each of its seats is called', async () => {
@@ -128,18 +142,10 @@ describe('the picture of a preview', () => {
 		expect(open).not.toMatch(/absolute text-(blue|red)-600/)
 	})
 
-	it('draws each office of a state, with no result for an office that is not called', async () => {
+	it('draws a state in one gray', async () => {
 		stubRaces()
 
-		expect(await markupText(stateImage(midterms, ga))).toContain('Jon Ossoff')
-
-		stubRaces({ region: uncall })
-
-		const markup = await markupText(stateImage(midterms, ga))
-
-		expect(markup).not.toContain('Jon Ossoff')
-
-		expect(markup).toContain('Not called')
+		expect(await markupText(stateImage(midterms, ga))).not.toMatch(/absolute text-(blue|red)-600/)
 	})
 
 	it('colors the counties of a race only once the race is called', async () => {
@@ -154,16 +160,6 @@ describe('the picture of a preview', () => {
 		expect(await markupText(stateOfficeImage(senateContest, ga))).not.toMatch(
 			/absolute text-(blue|red)-600/,
 		)
-	})
-
-	it('draws the seats of a state with many districts', async () => {
-		stubRaces()
-
-		const markup = await markupText(stateOfficeImage(houseContest, ga))
-
-		expect(markup).toContain('Georgia House')
-
-		expect(markup).toContain('Republicans')
 	})
 
 	it('gives a 404 for a state or an office with no race', async () => {
