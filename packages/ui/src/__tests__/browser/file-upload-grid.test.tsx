@@ -90,7 +90,7 @@ describe('FileUploadGrid controls on a photo (real browser)', () => {
 			)
 
 			for (const slot of ['file-upload-grip', 'file-upload-remove']) {
-				const control = present(container.querySelector(`[data-slot="${slot}"]`), slot)
+				const control = getSlot(container, slot)
 
 				const ratio = () => {
 					const { color, backgroundColor } = getComputedStyle(control)
