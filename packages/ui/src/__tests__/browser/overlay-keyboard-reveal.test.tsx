@@ -167,7 +167,9 @@ describe('the focused field as the on-screen keyboard goes up', () => {
 		expect(panel.getBoundingClientRect().top).toBe(top)
 	})
 
-	it('leaves the body where the reader scrolls it, with the keyboard up and as it goes down', async () => {
+	it('leaves the body where the reader scrolls it, with the keyboard up and as it goes down', async ({
+		signal,
+	}) => {
 		const { body } = renderDialog()
 
 		focusField('Low')
@@ -184,6 +186,8 @@ describe('the focused field as the on-screen keyboard goes up', () => {
 		})
 
 		await frames(5)
+
+		signal.throwIfAborted()
 
 		expect(body.scrollTop).toBe(0)
 
