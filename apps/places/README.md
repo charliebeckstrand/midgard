@@ -52,7 +52,8 @@ The world also opens for a place that no country holds, and for one in the Unite
 
 ## The visited regions
 
-The map tints each country and each state that holds a visit, and a line under the map counts them, such as `4 countries, 7 states`.
+The map tints each country and each state that holds a visit, and the legend under the map counts them, such as `4 countries, 7 states`.
+A press on the legend turns the tint off and on, and the count stays.
 Both come from the places, so there is nothing to mark by hand.
 A visit with a day in the future is a plan, so it does not count until that day.
 A trip alone does not tint a region, because its location is where it goes and not a visit.
@@ -95,7 +96,7 @@ A place on a trip that is open, or added over the list of the trips, leaves that
 
 ## The address
 
-Where the reader is lives in the address bar, not in React state: the view, the filter, the open index, the open place or trip, and an open form for a new place or trip.
+Where the reader is lives in the address bar, not in React state: the view, the filter, the tint of the visited regions, the open index, the open place or trip, and an open form for a new place or trip.
 `src/utilities/places-url.ts` is the codec and `src/components/places-app/use-place-location.ts` binds it to the address bar, so a reload keeps the map, the Back button walks the drills, and a place is a link.
 
 The unsaved entry of a form is not in the address.
@@ -107,7 +108,7 @@ Each open and each close of a place then waited on those reads.
 Next patches the two History calls, so `useSearchParams` gets the new address and the server gets no request.
 
 A drill, an opened index, and an opened place are steps the reader can walk back out of, so each takes a history entry.
-Narrowing the bar does not.
+A change to the bar or to the tint does not.
 Otherwise leaving the page would cost one Back press per category picked.
 
 An empty `country` is the world stated outright, which is what parts it from an address the reader has not written yet.

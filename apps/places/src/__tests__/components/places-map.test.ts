@@ -20,6 +20,9 @@ const handlers: {
 /** The rows of the tint that the map gave to its regions at the last render. */
 let rows: readonly object[] = []
 
+/** The legend groups that the map switched off at the last render. */
+let hidden: MapPlatProps['hiddenItems']
+
 /** The zoom that the map gave to the plat at the last render. */
 let zoom: MapPlatProps['zoom']
 
@@ -30,12 +33,15 @@ vi.mock('ui/modules/map', async (original) => ({
 	MapPlat: (props: {
 		onRegionClick: typeof handlers.region
 		data: readonly object[]
+		hiddenItems: MapPlatProps['hiddenItems']
 		zoom: MapPlatProps['zoom']
 		children: ReactNode
 	}) => {
 		handlers.region = props.onRegionClick
 
 		rows = props.data
+
+		hidden = props.hiddenItems
 
 		zoom = props.zoom
 
@@ -65,6 +71,7 @@ function renderMap(fields: Partial<PlacesMapProps> = {}) {
 		trips: [],
 		view: WORLD,
 		visited: new Set(),
+		tinted: true,
 		onDrill,
 		selected: { places: [], trips: [] },
 		onSelect,
@@ -120,6 +127,18 @@ describe('PlacesMap tint', () => {
 			{ region: 'France', visited: 'Visited' },
 			{ region: 'Japan', visited: 'Visited' },
 		])
+	})
+
+	it('switches off the category of the tint, and keeps its rows', () => {
+		renderMap({ visited })
+
+		expect(hidden).toEqual(new Set())
+
+		renderMap({ visited, tinted: false })
+
+		expect(hidden).toEqual(new Set(['category:Visited']))
+
+		expect(rows).toHaveLength(2)
 	})
 
 	it('tints nothing in a view cut to one region', () => {

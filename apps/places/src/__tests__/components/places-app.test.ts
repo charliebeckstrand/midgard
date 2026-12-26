@@ -117,6 +117,38 @@ describe('PlacesApp', () => {
 		expect(screen.getByText('2 countries, 1 state visited')).toBeInTheDocument()
 	})
 
+	it('turns the tint off from the legend, in the address and without a history entry', () => {
+		vi.spyOn(window.history, 'pushState')
+
+		vi.spyOn(window.history, 'replaceState')
+
+		renderApp('country=all&category=food')
+
+		expect(map.tinted).toBe(true)
+
+		fireEvent.click(screen.getByRole('button', { name: '2 countries, 1 state visited' }))
+
+		expect(written('replaceState')).toEqual({ country: 'all', category: 'food', visited: 'off' })
+
+		expect(window.history.pushState).not.toHaveBeenCalled()
+	})
+
+	it('opens with the tint off where the address says so, and turns it on again', () => {
+		vi.spyOn(window.history, 'replaceState')
+
+		renderApp('country=all&visited=off')
+
+		expect(map.tinted).toBe(false)
+
+		const entry = screen.getByRole('button', { name: '2 countries, 1 state visited' })
+
+		expect(entry).toHaveAttribute('aria-pressed', 'false')
+
+		fireEvent.click(entry)
+
+		expect(written('replaceState')).toEqual({ country: 'all' })
+	})
+
 	it('opens a place of My places under the crumb of the list, and goes back to it', async () => {
 		vi.spyOn(window.history, 'pushState')
 

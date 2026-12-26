@@ -64,7 +64,7 @@ import { PlaceTrail } from '../place-trail'
 import { PlacesMap } from '../places-map'
 import type { RecordTools } from '../record-details'
 import { UserMenu } from '../user-menu'
-import { VisitedCount } from '../visited-count'
+import { VisitedLegend } from '../visited-legend'
 import { LazyPanel } from './lazy-panel'
 import { usePlaceLocation } from './use-place-location'
 
@@ -605,12 +605,14 @@ export function PlacesApp({
 	const {
 		view: stated,
 		filter,
+		tinted,
 		selected,
 		step,
 		listing,
 		adding,
 		setView,
 		setFilter,
+		setTinted,
 		setSelected,
 		setStep,
 		setListing,
@@ -1151,6 +1153,7 @@ export function PlacesApp({
 						trips={shownTrips}
 						view={view}
 						visited={visited[atlas]}
+						tinted={tinted}
 						onDrill={(region) => setView(drillInto(view, region))}
 						onPreload={handlePreload}
 						selected={selected}
@@ -1166,6 +1169,7 @@ export function PlacesApp({
 							trips={preloadedMap.trips}
 							view={preloadedMap.view}
 							visited={preloadedMap.visited}
+							tinted={tinted}
 							onDrill={(region) => setView(drillInto(preloadedMap.view, region))}
 							selected={NOTHING_SELECTED}
 							onSelect={setSelected}
@@ -1173,7 +1177,7 @@ export function PlacesApp({
 					</Activity>
 				)}
 
-				<VisitedCount view={view} visited={visited} />
+				<VisitedLegend view={view} visited={visited} tinted={tinted} onTintedChange={setTinted} />
 
 				<PlacesError error={error ?? (regions === null ? atlasError : null)} />
 			</div>

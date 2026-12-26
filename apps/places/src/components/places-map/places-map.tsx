@@ -29,6 +29,15 @@ const VISITED = 'Visited'
  */
 const VISITED_CATEGORIES: MapCategory[] = [{ value: VISITED, color: VISITED_COLOR, tone: 'tint' }]
 
+/**
+ * The groups of the legend of the plat that are off while the map does not tint
+ * the visited regions, by the id that `MapPlat` gives a category.
+ */
+const UNTINTED: ReadonlySet<string> = new Set([`category:${VISITED}`])
+
+/** The groups that are off while the map tints them. */
+const TINTED: ReadonlySet<string> = new Set()
+
 /** The most names that the readout of a summary gives before it counts the rest. */
 const SUMMARY_NAMES = 3
 
@@ -51,10 +60,10 @@ const RECORDS_MARK = 'records'
 
 /**
  * The box the map fills, with the margin that keeps the geography off the chrome.
- * The margin at the foot holds the line of `VisitedCount`, so a zoomed map and
- * its overview stay clear of the line.
+ * The margin at the foot is the height of `VisitedLegend`, so a zoomed map and
+ * its overview stay clear of the entry and of its hit area on a touch screen.
  */
-const FRAME_INSET = 'size-full p-6 pb-10 sm:p-10'
+const FRAME_INSET = 'size-full px-6 pt-6 pb-14 sm:px-10 sm:pt-10'
 
 /** Props for {@link PlacesMap}. */
 export type PlacesMapProps = {
@@ -70,6 +79,8 @@ export type PlacesMapProps = {
 	view: PlaceView
 	/** The regions of the drawn atlas that hold a visit, by the name that atlas gives them. */
 	visited: ReadonlySet<string>
+	/** Whether the map tints the visited regions. */
+	tinted: boolean
 	/** Fires when a region is picked, with the name its atlas gave it. */
 	onDrill: (region: string) => void
 	/**
@@ -112,6 +123,7 @@ export function PlacesMap({
 	trips,
 	view,
 	visited,
+	tinted,
 	onDrill,
 	onPreload,
 	selected,
@@ -248,9 +260,10 @@ export function PlacesMap({
 				// and its places are one thing here, so both stay forward and the
 				// pointer changes nothing but the readout.
 				recede={false}
-				// `VisitedCount` is the key to the tint, and the swatches of the filter bar
-				// are the key to the dots.
+				// `VisitedLegend` is the key to the tint and its switch, through
+				// `hiddenItems`, and the swatches of the filter bar are the key to the dots.
 				legend={false}
+				hiddenItems={tinted ? TINTED : UNTINTED}
 				// `modifier: false` is the rare form, and this is the case it is for:
 				// the map is the screen. The page behind it does not scroll (the
 				// layout gives the map the leftover height and nothing overflows), so
