@@ -8,6 +8,7 @@
 import { resolveOption } from '../../../../utilities/resolve-option'
 import { MAP_ZOOM_FIT, MAP_ZOOM_MAX } from '../map-constants'
 import type { MapZoomControlsPlacement } from '../types'
+import { roundScale } from './transform'
 
 /**
  * A key the reader holds to hand the wheel to the map. Only the shift key: a
@@ -131,7 +132,7 @@ export function mapZoomSettings(
 	if (options === null || options.max <= MAP_ZOOM_FIT) return null
 
 	return {
-		max: options.max,
+		max: roundScale(options.max),
 		modifier: options.modifier === false ? null : options.modifier,
 		controls: controlsPlacement(options.controls),
 		overview: options.overview,

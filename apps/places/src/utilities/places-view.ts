@@ -1,7 +1,7 @@
 import type { MapFeatureCollection } from 'ui/modules/map'
 import type { FormatNumber, Located, VisitScope } from '../types'
 import type { BoundedRegion } from './places-geography'
-import { boxHolds, regionName } from './places-geography'
+import { boxHolds, geographyKm, regionName } from './places-geography'
 
 /**
  * How the United States names itself in `world-atlas`, which is the one country
@@ -116,6 +116,43 @@ export function viewAtlas(view: PlaceView): PlaceAtlas {
  */
 export function viewRegion(view: PlaceView): string | null {
 	return viewAtlas(view) === 'states' ? view.state : view.country
+}
+
+/**
+ * How far the lower 48 states reach from coast to coast, in kilometers. It is a
+ * constant because a measure of the whole atlas walks each of its outlines on
+ * the first render.
+ */
+const UNITED_STATES_KM = 4_600
+
+/**
+ * The ground that the map of a country or a state shows from side to side at
+ * its deepest zoom, in kilometers. On a phone, two places a few city blocks
+ * apart then draw as two dots.
+ */
+const DEEPEST_KM = 2.5
+
+/**
+ * How far in the world zooms. To reach the ground of a city from the world, the
+ * map needs a scale of 16,000, and there WebKit does not paint the dots. The way
+ * in to a city from the world is through its country.
+ */
+const WORLD_ZOOM_MAX = 8
+
+/**
+ * How far in the map of a view zooms, as a multiple of the whole view.
+ *
+ * In a country or a state it follows the size of the geography, so each one
+ * stops at about the same ground. One multiple for all of them cannot do that:
+ * 8 times shows a few towns of Rhode Island, but in Oregon it leaves the places
+ * of Portland in one dot.
+ *
+ * @param geography What the view draws, as `regionFrame` cuts it.
+ */
+export function viewZoomMax(view: PlaceView, geography: MapFeatureCollection): number {
+	if (view.country === null) return WORLD_ZOOM_MAX
+
+	return (viewRegion(view) === null ? UNITED_STATES_KM : geographyKm(geography)) / DEEPEST_KM
 }
 
 /**

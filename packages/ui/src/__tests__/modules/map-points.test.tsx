@@ -334,6 +334,51 @@ describe('MapPoints', () => {
 		expect(onClick).toHaveBeenLastCalledWith('fleet', 1, [1], KEY)
 	})
 
+	it('holds a dot and a count in place and in size at a deep zoom', () => {
+		// Two stops at one position, so their summary holds at every scale, and a
+		// lone stop at the center of the view.
+		const pile: MapPointDatum[] = [{ at: DEPOT }, { at: DEPOT }, { at: YARD }]
+
+		const { container, plot } = renderNavigable(
+			<MapPlat aria-label="Test map" geography={FIXTURE_GEOJSON} width={400} zoom={{ max: 4000 }}>
+				<MapPoints id="fleet" label="Stops" points={pile} />
+			</MapPlat>,
+		)
+
+		const numbers = (text: string | null | undefined) =>
+			(text?.match(/-?[\d.]+/g) ?? []).map(Number)
+
+		/** Where the lone dot starts its path, at the current zoom. */
+		const dotAt = () => numbers(getSlot(container, 'map-points-dot').getAttribute('d')).slice(0, 2)
+
+		/** The count's own position and scale. */
+		const countAt = () => numbers(getSlot(container, 'map-points-count').getAttribute('transform'))
+
+		for (let step = 0; step < 20; step++) fireEvent.keyDown(plot, { key: '+' })
+
+		const [, , k = 0] = numbers(getSlot(container, 'map-zoom').getAttribute('transform'))
+
+		expect(k).toBe(4000)
+
+		// The count draws at its size in pixels: its own scale takes the zoom back.
+		expect((countAt()[2] ?? 0) * k).toBeCloseTo(1, 1)
+
+		// The hit circle draws at the exact position. The dot and the count sit on
+		// it, to a tenth of a pixel on the screen.
+		const hits = allBySlot(container, 'map-points-hit').map((hit) => [
+			Number(hit.getAttribute('cx')),
+			Number(hit.getAttribute('cy')),
+		])
+
+		const drawn = [countAt(), dotAt()]
+
+		for (const [index, [cx = 0, cy = 0]] of hits.entries()) {
+			expect(Math.abs((drawn[index]?.[0] ?? 0) - cx) * k).toBeLessThan(0.1)
+
+			expect(Math.abs((drawn[index]?.[1] ?? 0) - cy) * k).toBeLessThan(0.1)
+		}
+	})
+
 	it('reads the point under the pointer after a zoom regroups the dots', () => {
 		const points = [
 			{ at: DEPOT, label: 'Depot' },

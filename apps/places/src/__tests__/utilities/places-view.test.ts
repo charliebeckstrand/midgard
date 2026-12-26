@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Place } from '../../types'
-import { atlasBounded } from '../../utilities/places-atlas'
+import { atlasBounded, atlasRegions } from '../../utilities/places-atlas'
+import { regionFrame } from '../../utilities/places-geography'
 import { groupRecords } from '../../utilities/places-grouping'
 import type { PlaceView } from '../../utilities/places-view'
 import {
@@ -26,6 +27,7 @@ import {
 	viewKey,
 	viewMark,
 	viewRegion,
+	viewZoomMax,
 } from '../../utilities/places-view'
 import { place, placeAt } from '../fixtures'
 
@@ -58,6 +60,40 @@ describe('viewRegion', () => {
 		expect(viewRegion(FRANCE)).toBe('France')
 
 		expect(viewRegion(OREGON)).toBe('Oregon')
+	})
+})
+
+describe('viewZoomMax', () => {
+	const zoomMax = (view: PlaceView) =>
+		viewZoomMax(view, regionFrame(atlasRegions(viewAtlas(view)), viewRegion(view)))
+
+	/** The ground that the deepest zoom shows, from the known reach of the region. */
+	const ground = (view: PlaceView, km: number) => km / zoomMax(view)
+
+	it('leaves the ground of a city to the view of its country', () => {
+		expect(zoomMax(WORLD)).toBe(8)
+	})
+
+	// The reach of each region, east to west or north to south, from an almanac.
+	it('stops each country and state at about the same ground, whatever the size of the region', () => {
+		for (const [view, km] of [
+			[UNITED_STATES_VIEW, 4_600],
+			[OREGON, 640],
+			[{ country: 'Portugal', state: null }, 560],
+			[{ country: 'Chile', state: null }, 4_300],
+		] as const) {
+			expect(ground(view, km), JSON.stringify(view)).toBeGreaterThan(2)
+
+			expect(ground(view, km), JSON.stringify(view)).toBeLessThan(3)
+		}
+	})
+
+	// The box of Alaska wraps, with its west side east of its east side. Read as a
+	// plain range, its width is negative and the height answers for it.
+	it('measures a region across the antimeridian the short way round', () => {
+		expect(zoomMax({ country: UNITED_STATES, state: 'Alaska' })).toBeGreaterThan(1_000)
+
+		expect(zoomMax({ country: UNITED_STATES, state: 'Alaska' })).toBeLessThan(2_000)
 	})
 })
 

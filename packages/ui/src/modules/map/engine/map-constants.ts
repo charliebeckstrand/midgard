@@ -237,6 +237,14 @@ export const MAP_ZOOM_FIT = 1
 export const MAP_ZOOM_MAX = 8
 
 /**
+ * The least share of each side of the overview inset that the frame on the view
+ * covers. On the smallest inset it is about six pixels, which a reader still
+ * finds. It is under the share that the view has at {@link MAP_ZOOM_MAX}, so
+ * only a map with a deeper limit reaches it. @internal
+ */
+export const MAP_OVERVIEW_LEAST = 1 / 12
+
+/**
  * Scale change per pixel of wheel travel, taken through `Math.exp` so the zoom
  * is geometric. One notch out undoes one notch in, wherever the scale stands.
  * @internal

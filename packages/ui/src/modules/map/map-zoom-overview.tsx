@@ -6,9 +6,10 @@ import { cn } from '../../core/cn'
 import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
 import { useTouchAxis } from '../../primitives/touch/use-touch-axis'
 import { k } from '../../recipes/kata/map'
+import { clamp } from '../../utilities/clamp'
 import { getOrCompute } from '../../utilities/get-or-compute'
 import { useMapZoomView } from './context'
-import { MAP_ZOOM_FIT } from './engine/map-constants'
+import { MAP_OVERVIEW_LEAST, MAP_ZOOM_FIT } from './engine/map-constants'
 import type { MapClientBox } from './engine/map-projection/frame'
 import { clientToFrame } from './engine/map-projection/frame'
 import { invertTransform, transformAttribute } from './engine/map-zoom/transform'
@@ -92,12 +93,11 @@ function MapZoomOverviewInset({
 
 	const end = invertTransform({ x: view.width, y: view.height }, transform)
 
-	const shown = {
-		x: Math.max(start.x, 0),
-		y: Math.max(start.y, 0),
-		width: Math.min(end.x, view.width) - Math.max(start.x, 0),
-		height: Math.min(end.y, view.height) - Math.max(start.y, 0),
-	}
+	const x = shownSpan(start.x, end.x, view.width)
+
+	const y = shownSpan(start.y, end.y, view.height)
+
+	const shown = { x: x.from, y: y.from, width: x.length, height: y.length }
 
 	function aim(point: AxisPoint) {
 		if (box.current === null) return
@@ -184,6 +184,25 @@ function MapZoomOverviewInset({
 			</svg>
 		</div>
 	)
+}
+
+/**
+ * The part of one side of the thumbnail that the frame on the view covers, in
+ * frame units. The view is cut at the edges of the side. A deep zoom shows so
+ * little ground that the true frame is a speck, so the frame stops at a share
+ * of the side ({@link MAP_OVERVIEW_LEAST}). It then stands around the middle of
+ * the view, and stays inside the side.
+ *
+ * @internal
+ */
+function shownSpan(from: number, to: number, side: number): { from: number; length: number } {
+	const start = Math.max(from, 0)
+
+	const end = Math.min(to, side)
+
+	const length = Math.max(end - start, side * MAP_OVERVIEW_LEAST)
+
+	return { from: clamp((start + end - length) / 2, 0, side - length), length }
 }
 
 /** The silhouettes already joined, by the path array of the plat: one string for each geography. */

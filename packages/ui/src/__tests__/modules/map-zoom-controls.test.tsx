@@ -113,6 +113,16 @@ describe('MapZoomControls', () => {
 		expect(readTransform(container)).toBe('translate(0 0) scale(1)')
 	})
 
+	it('marks zoom-in at a ceiling with more decimals than the scale holds', () => {
+		const { container, zoomIn } = renderControls({ zoom: { max: 4 / 3 } })
+
+		fireEvent.click(zoomIn())
+
+		expect(readTransform(container)).toContain('scale(1.3333)')
+
+		expect(zoomIn()).toHaveAttribute('aria-disabled', 'true')
+	})
+
 	it('marks a button at the end of its range aria-disabled, and drops its press', () => {
 		const { container, zoomIn, zoomOut, reset } = renderControls({ zoom: { max: 2 } })
 
