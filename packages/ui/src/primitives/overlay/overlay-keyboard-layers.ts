@@ -257,7 +257,8 @@ function update() {
  * iOS would pan the page to the field, but {@link holdPage} stops that pan. The scroll
  * is only for a visual viewport that gets shorter, not for each focus. A tap on
  * a field while the keyboard is up thus moves nothing under the finger. A field that the
- * reader scrolls away comes back only when the keyboard gets taller.
+ * reader scrolls away comes back only when the viewport gets shorter again, as for a taller
+ * keyboard or a turn of the phone.
  *
  * Each scroller around the field shows the field, from the nearest one out. A field that is
  * taller than its scroller, such as a long text, fills it. The next one then shows that
