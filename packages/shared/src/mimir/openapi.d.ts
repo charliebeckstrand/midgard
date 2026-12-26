@@ -1261,7 +1261,10 @@ export interface components {
 			/** @description The business or place name */
 			name: string
 			category: components['schemas']['PlaceCategory']
-			/** Format: uri */
+			/**
+			 * @description The website, as the user typed it. It can leave out the scheme, and a link to it then opens `https://`
+			 * @example katzs.com
+			 */
 			url?: string
 			/** @description Newest visit first */
 			visits: components['schemas']['Visit'][]
@@ -1376,7 +1379,10 @@ export interface components {
 			/** @description The business or place name */
 			name: string
 			category: components['schemas']['PlaceCategory']
-			/** Format: uri */
+			/**
+			 * @description The website, as the user typed it. It can leave out the scheme, and a link to it then opens `https://`
+			 * @example katzs.com
+			 */
 			url?: string
 			visits: components['schemas']['VisitDraft'][]
 		}

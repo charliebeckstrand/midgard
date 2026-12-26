@@ -15,6 +15,8 @@ describe('websiteHref', () => {
 		['https://katz.com/menu?day=1', 'https://katz.com/menu?day=1'],
 		['https:/katz.com/menu', 'https://katz.com/menu'],
 		['https:katz.com', 'https://katz.com/'],
+		['katz.com/menu', 'https://katz.com/menu'],
+		['katz.com:8080', 'https://katz.com:8080/'],
 	])('opens %s at %s', (url, href) => {
 		expect(websiteHref(url)).toBe(href)
 	})
@@ -29,6 +31,8 @@ describe('websiteHost', () => {
 		['https://example.com#menu', 'example.com'],
 		['https:/katz.com/menu', 'katz.com'],
 		['https:katz.com', 'katz.com'],
+		['katz.com', 'katz.com'],
+		['www.katz.com/menu', 'katz.com'],
 		['https://www.münchen.de/', 'münchen.de'],
 	])('reads %s as %s', (url, host) => {
 		expect(websiteHost(url)).toBe(host)

@@ -1,5 +1,6 @@
 import { CATEGORY_VALUES } from '../constants'
 import type { PlaceCategory } from '../types'
+import { websiteHref, withScheme } from '../utilities/places-links'
 
 /**
  * The field readers that the client edges use. Mimir, in asgard, validates each
@@ -27,28 +28,32 @@ export function isDay(value: unknown): value is string {
 	return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value)
 }
 
+/** The end of a host with a top-level domain, such as `.com`. A host such as `localhost`, an IP address, or `example.` has none. */
+const TOP_LEVEL_DOMAIN = /\.(?:[a-z]{2,}|xn--[a-z0-9-]+)$/i
+
 /**
- * Whether a string is an absolute http(s) address. The form uses it, so that it
- * refuses the same addresses that Mimir refuses.
+ * Whether a string is an http(s) address, or an address with no scheme, such as
+ * `katzs.com/menu`. The form uses it, so that it refuses the same addresses that
+ * Mimir refuses.
+ *
+ * An address with no scheme must have a host with a top-level domain, so that a
+ * word and a different scheme are not addresses. It must have no user name, so
+ * that an email address is not one.
  */
 export function isWebAddress(value: string): boolean {
-	try {
-		const url = new URL(value)
+	const address = withScheme(value)
 
-		return url.protocol === 'http:' || url.protocol === 'https:'
-	} catch {
-		return false
-	}
+	if (!URL.canParse(address)) return false
+
+	const { username, hostname } = new URL(address)
+
+	return address === value || (username === '' && TOP_LEVEL_DOMAIN.test(hostname))
 }
 
 /**
- * Whether a string is a web address that can open: an absolute http(s) address
- * with a host that ends in a top-level domain. A host such as `localhost`, an
- * IP address, or `example.` has no top-level domain, so the form does not
- * offer to open it.
+ * Whether a string is a web address that can open: one with a host that ends in
+ * a top-level domain. The form does not offer to open a different address.
  */
 export function isWebsite(value: string): boolean {
-	if (!isWebAddress(value)) return false
-
-	return /\.(?:[a-z]{2,}|xn--[a-z0-9-]+)$/i.test(new URL(value).hostname)
+	return isWebAddress(value) && TOP_LEVEL_DOMAIN.test(new URL(websiteHref(value)).hostname)
 }
