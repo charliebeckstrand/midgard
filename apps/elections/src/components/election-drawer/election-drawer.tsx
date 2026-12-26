@@ -264,7 +264,7 @@ function StateDelegation({
  * - Condensed: each candidate with a swatch, the name, and the share.
  *
  * While the race loads after a switch of office, placeholders hold the height of
- * each candidate and of the percent reporting, so the panel keeps its height.
+ * each candidate and of the percent reporting. Thus the panel keeps its height.
  */
 function CountyView({
 	county,
