@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { Field, Label } from 'ui/fieldset'
 import { Form } from 'ui/modules/form'
 import { UIProvider } from 'ui/providers/ui'
@@ -103,6 +104,54 @@ describe('CodeInput', () => {
 		await edit(value, 'insertFromPaste')
 
 		expect(onSubmit).not.toHaveBeenCalled()
+	})
+
+	it.each(['historyUndo', 'historyRedo'])(
+		'does not submit the code that %s gives',
+		async (type) => {
+			const { onSubmit, edit } = renderCode()
+
+			await edit('123456', type)
+
+			expect(onSubmit).not.toHaveBeenCalled()
+		},
+	)
+
+	it('does not submit a code from before the hydration, and submits a later paste', async () => {
+		const onSubmit = vi.fn()
+
+		const form = (
+			<UIProvider>
+				<Form defaultValues={{ code: '' }} onSubmit={({ code }) => onSubmit(code)}>
+					<Field name="code">
+						<Label>Code</Label>
+						<CodeInput />
+					</Field>
+				</Form>
+			</UIProvider>
+		)
+
+		const container = document.body.appendChild(document.createElement('div'))
+
+		container.innerHTML = renderToString(form)
+
+		const field = screen.getByLabelText<HTMLInputElement>('Code')
+
+		field.value = '123456'
+
+		await act(async () => {
+			render(form, { container, hydrate: true })
+		})
+
+		expect(field).toHaveValue('123456')
+
+		expect(onSubmit).not.toHaveBeenCalled()
+
+		await act(async () => {
+			fireEvent.input(field, { target: { value: '908172' }, inputType: 'insertFromPaste' })
+		})
+
+		expect(onSubmit).toHaveBeenCalledExactlyOnceWith('908172')
 	})
 
 	it('does not submit a paste with `autoSubmit` off', async () => {

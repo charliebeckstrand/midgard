@@ -1,6 +1,7 @@
 'use client'
 
 import type { ChangeEvent } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { InputProps } from 'ui/input'
 import { Input } from 'ui/input'
 import { useFormField } from 'ui/modules/form'
@@ -36,25 +37,47 @@ function isOneKeyEdit(prev: string, next: string) {
  * A paste or an autofill that gives the six digits submits the form. Typed digits
  * do not, so the user can correct a refused code, and then submits with the button
  * or Enter. A browser does not name an autofill in its `input` event, so the field
- * finds one as an edit that no single key can make.
+ * finds one as an edit that no single key can make. An undo, a redo, and the text
+ * from before the hydration do not submit, because the user can have typed it.
  */
 export function CodeInput({ autoSubmit = true, ...props }: CodeInputProps) {
 	const value = String(useFormField('code')?.value ?? '')
 
+	const inputRef = useRef<HTMLInputElement>(null)
+
+	// The text from before the hydration. The form repeats it as one edit.
+	const earlyText = useRef('')
+
+	useLayoutEffect(() => {
+		earlyText.current = inputRef.current?.value ?? ''
+	}, [])
+
 	function handleChange({ target, nativeEvent }: ChangeEvent<HTMLInputElement>) {
+		const early = target.value === earlyText.current
+
+		earlyText.current = ''
+
 		const code = withoutSpaces(target.value)
 
-		if (!autoSubmit || !/^\d{6}$/.test(code)) return
+		if (!autoSubmit || early || !/^\d{6}$/.test(code)) return
 
-		const pasted = (nativeEvent as InputEvent).inputType === 'insertFromPaste'
+		const { inputType } = nativeEvent as InputEvent
 
-		if (!pasted && isOneKeyEdit(withoutSpaces(value), code)) return
+		if (inputType === 'historyUndo' || inputType === 'historyRedo') return
+
+		if (inputType !== 'insertFromPaste' && isOneKeyEdit(withoutSpaces(value), code)) return
 
 		// The form stores the value after this handler, and a submit reads that value.
 		queueMicrotask(() => target.form?.requestSubmit())
 	}
 
 	return (
-		<Input inputMode="numeric" autoComplete="one-time-code" {...props} onChange={handleChange} />
+		<Input
+			inputMode="numeric"
+			autoComplete="one-time-code"
+			{...props}
+			ref={inputRef}
+			onChange={handleChange}
+		/>
 	)
 }
