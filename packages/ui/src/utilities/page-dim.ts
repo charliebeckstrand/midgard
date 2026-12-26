@@ -56,19 +56,19 @@ function show(element: Element) {
 
 	for (const { dim } of all) if (order[dim] > order[strongest]) strongest = dim
 
+	const held = all.find(({ share }) => share !== null)
+
+	const alone = all.filter(({ dim }) => dim !== 'clear').length === 1
+
+	// The filter then fades from its place to the dim of the other overlay.
+	if (held && !alone) held.stop(element)
+
 	// An unchanged value is not written, because a swipe calls this for each move.
 	if (element.getAttribute(PAGE_DIM_ATTRIBUTE) !== strongest) {
 		element.setAttribute(PAGE_DIM_ATTRIBUTE, strongest)
 	}
 
-	const held = all.find(({ share }) => share !== null)
-
-	const alone = all.filter(({ dim }) => dim !== 'clear').length === 1
-
 	writeShare(element, held && alone ? held.share : null)
-
-	// The filter then fades from the share to the dim of the other overlay.
-	if (held && !alone) held.stop(element)
 }
 
 /** The part of a dim that a swipe on the panel of its overlay moves. @internal */
@@ -88,15 +88,28 @@ export type DimSwipe = {
  * engine of the browser, so it keeps its frames, in step with the panel, while
  * React renders the close.
  *
- * The share under a travel stays at the start of the travel. When another overlay
- * dims an element in that time, its travel stops, and its filter fades from there.
+ * When another overlay dims an element during a travel, its travel stops, and its
+ * filter fades from there. The element gets the share of that place first, and a
+ * flush puts it in place, because Chromium starts no transition of a property in
+ * the change that ends an animation of it.
  */
 function createDimSwipe(
 	elements: readonly Element[],
 	property: 'filter' | typeof PAGE_DIM_SHARE,
 	write: (share: number | null) => void,
 ): DimSwipe & { stop: (element: Element) => void; close: () => void } {
-	let running: { animations: Map<Element, Animation>; last: number } | null = null
+	let running: {
+		animations: Map<Element, Animation>
+		shares: readonly number[]
+		last: number
+	} | null = null
+
+	/** The share that the travel of `animation` paints now. */
+	function readShare(animation: Animation, shares: readonly number[]) {
+		const progress = animation.effect?.getComputedTiming().progress ?? 1
+
+		return shares[Math.round(progress * (shares.length - 1))] ?? 1
+	}
 
 	function put(share: number | null) {
 		for (const animation of running?.animations.values() ?? []) animation.cancel()
@@ -126,14 +139,28 @@ function createDimSwipe(
 
 			if (!running || !animation) return
 
+			const share = readShare(animation, running.shares)
+
 			animation.cancel()
+
+			writeShare(element, share)
+
+			forceStyleFlush()
 
 			running.animations.delete(element)
 
-			if (running.animations.size === 0) put(running.last === 1 ? null : running.last)
+			if (running.animations.size === 0) put(null)
 		},
 		close: () => {
-			if (running?.last === 1) put(null)
+			const [animation] = running?.animations.values() ?? []
+
+			if (running?.last !== 1 || !animation) return
+
+			put(readShare(animation, running.shares))
+
+			forceStyleFlush()
+
+			write(null)
 		},
 		hold: put,
 		travel: (shares, duration) => {
@@ -171,7 +198,7 @@ function createDimSwipe(
 				animations.set(element, animation)
 			}
 
-			if (animations.size > 0) running = { animations, last }
+			if (animations.size > 0) running = { animations, shares, last }
 			else land(last)
 		},
 	}

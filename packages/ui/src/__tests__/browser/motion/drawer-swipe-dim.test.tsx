@@ -87,9 +87,17 @@ describe('Drawer swipe and the dim of the page', () => {
 			</Drawer>,
 		)
 
+		const child = page.appendChild(document.createElement('p'))
+
 		const { finger, end } = pull(0.4, height)
 
 		expect(readDim(page)).toBeCloseTo(0.3, 2)
+
+		// The blur of 8 px gets smaller with the dim.
+		expect(getComputedStyle(page).filter).toMatch(/^blur\(4\.8\d*px\)/)
+
+		// The share stays on the marked element, so a move does not restyle its contents.
+		expect(getComputedStyle(child).getPropertyValue('--page-dim-share')).toBe('1')
 
 		finger('touchend', 50, end, 600)
 
@@ -290,6 +298,9 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		// The page is at 0.2 at the release. The throw runs for the frames before the question.
 		expect(Math.min(...dims)).toBeGreaterThan(0.1)
+
+		// The question dims the page in more than one step.
+		expect(dims.some((dim) => dim > 0.25 && dim < 0.45)).toBe(true)
 
 		await expect.poll(() => readDim(page)).toBe(0.5)
 	})
