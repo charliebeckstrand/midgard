@@ -56,6 +56,12 @@ describe('placeValidators', () => {
 		expect(validators.place?.(undefined)).toBeUndefined()
 	})
 
+	it('takes a website with no scheme, and refuses text that is not an address', () => {
+		expect(validators.url(' katzs.com ')).toBeUndefined()
+
+		expect(validators.url('katzs')).toBe('That is not a web address.')
+	})
+
 	it('refuses a match with no position', () => {
 		expect(validators.place?.({ id: 'a', label: 'A' })).toBe(
 			'That match has no position. Pick another.',
