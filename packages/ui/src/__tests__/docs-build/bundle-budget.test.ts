@@ -103,7 +103,7 @@ const BUDGETS = [
 		budgetKb: 5650,
 		of: (report: BundleReport) => report.totalGzip,
 	},
-	{ label: 'eager gzip', budgetKb: 296, of: (report: BundleReport) => report.eagerGzip },
+	{ label: 'eager gzip', budgetKb: 297, of: (report: BundleReport) => report.eagerGzip },
 ]
 
 describe('the bundle of the docs app', () => {

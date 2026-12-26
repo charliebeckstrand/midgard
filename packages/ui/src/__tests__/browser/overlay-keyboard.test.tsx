@@ -4,7 +4,7 @@ import { Dialog, DialogPanel } from '../../components/dialog'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../components/drawer'
 import { Input } from '../../components/input'
 import { Overlay } from '../../primitives/overlay/overlay'
-import { act, getSlot, renderUI, screen, waitFor } from '../helpers'
+import { act, attach, getSlot, renderUI, screen, waitFor } from '../helpers'
 import { budget, pause } from './helpers/wall-clock'
 
 /**
@@ -105,6 +105,31 @@ describe('overlay with the on-screen keyboard', () => {
 		setViewportHeight(visual)
 
 		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(visual, 0)
+	})
+
+	// The box of an overlay in a container is the container, not the viewport.
+	it('leaves the box of a drawer in a container to the container', () => {
+		const container = document.createElement('div')
+
+		container.style.cssText = 'position: relative; height: 400px'
+
+		attach(container)
+
+		renderUI(
+			<Drawer open onOpenChange={() => {}}>
+				<DrawerPanel container={container} aria-label="Edit">
+					<DrawerBody>
+						<Input aria-label="Name" />
+					</DrawerBody>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		focusField()
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		expect(getSlot(container, 'overlay').getBoundingClientRect().height).toBeCloseTo(400, 0)
 	})
 
 	it('keeps the backdrop over the full viewport, under the keyboard too', () => {
