@@ -10,6 +10,7 @@ import {
 	CommandPaletteText,
 	useCommandPaletteDeferredQuery,
 } from 'ui/command-palette'
+import { useA11yAnnouncements } from 'ui/hooks'
 import { Flex } from 'ui/structure/flex'
 import { Swatch } from 'ui/swatch'
 import { OUTLINE_SIZE } from '../../elections/regions'
@@ -180,7 +181,8 @@ export function RaceSearchPanel({ election, ...palette }: RaceSearchPanelProps) 
  * The groups of every election that match the query. Only this part renders
  * again on a keystroke. The elections show at once, and the races of an election
  * show when they load. For a query, a last row tells that races still load or
- * did not load, so the search does not say that a race does not exist.
+ * did not load, so the search does not say that a race does not exist. The row is
+ * no command, so the highlight skips it, and a live region speaks its text.
  */
 function ElectionsResults({ elections }: { elections: readonly ListedElection[] }) {
 	const query = useCommandPaletteDeferredQuery()
@@ -193,7 +195,9 @@ function ElectionsResults({ elections }: { elections: readonly ListedElection[] 
 
 	const failure = read.failed ? "Couldn't load every race" : null
 
-	const status = read.loading ? 'Loading races…' : failure
+	const status = query.trim() === '' ? null : read.loading ? 'Loading races…' : failure
+
+	useA11yAnnouncements(status)
 
 	return (
 		<>
@@ -209,11 +213,9 @@ function ElectionsResults({ elections }: { elections: readonly ListedElection[] 
 				</CommandPaletteGroup>
 			))}
 
-			{status === null || query.trim() === '' ? null : (
-				<CommandPaletteItem disabled>
-					<CommandPaletteText>
-						<CommandPaletteLabel>{status}</CommandPaletteLabel>
-					</CommandPaletteText>
+			{status === null ? null : (
+				<CommandPaletteItem disabled className="disabled:opacity-100 data-disabled:opacity-100">
+					<CommandPaletteDescription>{status}</CommandPaletteDescription>
 				</CommandPaletteItem>
 			)}
 		</>

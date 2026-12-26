@@ -76,20 +76,22 @@ const renderPanel = (result: Partial<RaceEntry>, query: string) => {
 	renderElections(client, query)
 }
 
-/** Opens the search of every election on a query, with the reads that a client holds. */
-const renderElections = (client: QueryClient, query: string) =>
-	render(
-		h(QueryClientProvider, {
-			client,
-			children: h(ElectionsSearchPanel, {
-				elections: [{ ...election, status: 'live' }],
-				open: true,
-				onOpenChange: vi.fn(),
-				query,
-				onQueryChange: vi.fn(),
-			}),
+/** The search of every election on a query, with the reads that a client holds. */
+const electionsPanel = (client: QueryClient, query: string) =>
+	h(QueryClientProvider, {
+		client,
+		children: h(ElectionsSearchPanel, {
+			elections: [{ ...election, status: 'live' }],
+			open: true,
+			onOpenChange: vi.fn(),
+			query,
+			onQueryChange: vi.fn(),
 		}),
-	)
+	})
+
+/** Opens that search. */
+const renderElections = (client: QueryClient, query: string) =>
+	render(electionsPanel(client, query))
 
 /** The row of the race of Georgia, with the given result. */
 const raceRow = (result: Partial<RaceEntry>) => {
@@ -259,6 +261,20 @@ describe('the races of a level page', () => {
 
 		await waitFor(() =>
 			expect(screen.getByRole('option')).toHaveTextContent("Couldn't load every race"),
+		)
+	})
+
+	it('speaks that the races load when a query starts, because the highlight skips the row', async () => {
+		const client = new QueryClient()
+
+		const view = render(electionsPanel(client, ''))
+
+		view.rerender(electionsPanel(client, 'georgia senate'))
+
+		await waitFor(() =>
+			expect(document.querySelector('[data-slot="live-region"]')).toHaveTextContent(
+				'Loading races…',
+			),
 		)
 	})
 
