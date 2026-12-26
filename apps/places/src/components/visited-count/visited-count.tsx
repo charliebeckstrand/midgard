@@ -18,7 +18,7 @@ export type VisitedCountProps = {
 }
 
 /**
- * How many countries and states the reader visited, in the corner of the map.
+ * How many countries and states the reader visited, centered under the map.
  * Its swatch is the key to the tint of the visited regions. It takes no
  * pointer, so a press on it reaches the map under it.
  */
@@ -33,7 +33,8 @@ export function VisitedCount({ view, visited }: VisitedCountProps) {
 		<Flex
 			gap="sm"
 			align="center"
-			className="pointer-events-none absolute bottom-0 left-0 px-6 py-4"
+			justify="center"
+			className="pointer-events-none absolute inset-x-0 bottom-0 px-6 py-4"
 		>
 			<Swatch variant="soft" color={VISITED_COLOR} />
 
