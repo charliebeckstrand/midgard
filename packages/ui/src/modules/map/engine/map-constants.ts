@@ -44,9 +44,11 @@ export const REGION_EMPHASIZED_STROKE_WIDTH = 1.5
 /**
  * Decimal places kept in a region path's `d` string. Region geometry draws in
  * frame units (canonical 1000-wide or measured px), where one decimal is
- * sub-pixel at the fit. A zoom scales the step. One decimal of a national frame
- * is still only a few hundred meters, which is finer than the outlines of an
- * atlas. The default of d3-geo, three, thus serializes detail that no atlas has.
+ * sub-pixel at the fit. A zoom scales the step, so at a deep zoom an outline
+ * can stand many pixels from its true line. For a country, the step is about
+ * half a kilometer in the canonical frame, and more than a kilometer in a
+ * measured frame as narrow as a phone. The outlines of a national atlas are
+ * coarse too, so a deep view is for the marks and not for the borders.
  * Trimming to one shrinks the strings (~27% on a US states atlas). They
  * therefore cost less to build on the mount critical path, and less for the
  * browser to parse.
