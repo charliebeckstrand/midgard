@@ -343,6 +343,50 @@ describe('FileUploadGrid focus', () => {
 	})
 })
 
+describe('FileUploadGrid focus on a photo that uploads', () => {
+	const uploading = new Map([['b', 0.5]])
+
+	it('goes to the thumbnail when it takes the place of a removed photo', async () => {
+		renderUI(<FileUploadGrid defaultValue={stored('a', 'b')} progress={uploading} />)
+
+		photo(2)
+
+		act(() => removeButton(1).focus())
+
+		fireEvent.click(removeButton(1))
+
+		await waitFor(() => expect(photo(1)).toHaveFocus())
+	})
+
+	it('goes to the last thumbnail when the grid fills', async () => {
+		const { rerender } = renderUI(
+			<FileUploadGrid value={stored('a', 'b')} maxCount={3} progress={uploading} />,
+		)
+
+		photo(2)
+
+		act(() => screen.getByRole('button', { name: 'Add photos' }).focus())
+
+		rerender(<FileUploadGrid value={stored('a', 'b')} maxCount={2} progress={uploading} />)
+
+		await waitFor(() => expect(photo(2)).toHaveFocus())
+	})
+
+	it('goes to a control of the grid while the last thumbnail loads', async () => {
+		const { rerender } = renderUI(
+			<FileUploadGrid value={stored('a')} maxCount={2} progress={uploading} />,
+		)
+
+		photo(1)
+
+		act(() => screen.getByRole('button', { name: 'Add photos' }).focus())
+
+		rerender(<FileUploadGrid value={stored('a', 'b')} maxCount={2} progress={uploading} />)
+
+		await waitFor(() => expect(photo(1)).toHaveFocus())
+	})
+})
+
 describe('FileUploadGrid order', () => {
 	/** Renders six photos in rows of three. jsdom has no layout, so the test gives the columns. */
 	function renderRows(count = 6) {

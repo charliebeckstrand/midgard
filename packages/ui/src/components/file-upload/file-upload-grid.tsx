@@ -86,9 +86,9 @@ const MODIFIERS = [restrictToParentElement]
  *
  * When the focused control leaves with its photo, the focus moves to the remove
  * button of the photo that takes its place. With no photo left, it moves to the
- * drop zone. When a
- * pick fills the grid and the add button leaves, the focus moves to the last
- * remove button (WCAG 2.4.3).
+ * drop zone. When a pick fills the grid and the add button leaves, the focus
+ * moves to the last remove button (WCAG 2.4.3). A photo that uploads has no
+ * remove button, so its thumbnail takes the focus.
  *
  * While a `Form` submits, the grid takes no change, and the photos still open.
  *
@@ -158,20 +158,32 @@ export function FileUploadGrid({
 
 	useFileUploadPaste(root, state.handlePaste)
 
-	// The remove button of the photo at `at`, or of the last photo when the grid is shorter.
-	const removeButton = (at: number) =>
-		gridRef.current?.querySelector<HTMLElement>(
-			`[data-index="${Math.min(at, photos.length - 1)}"] [data-slot="file-upload-remove"]`,
-		) ?? null
+	// The remove button of the photo at `at`, or of the last photo when the grid is
+	// shorter. A photo that uploads has none, so its thumbnail takes the focus.
+	const photoControl = (at: number) => {
+		const tile = gridRef.current?.querySelector(`[data-index="${Math.min(at, photos.length - 1)}"]`)
+
+		return (
+			tile?.querySelector<HTMLElement>('[data-slot="file-upload-remove"]') ??
+			tile?.querySelector<HTMLElement>('button:enabled') ??
+			null
+		)
+	}
+
+	// The add button, or the last photo of a full grid. The thumbnail of a new photo
+	// takes no focus until it loads, so the first control of the grid comes last.
+	const endControl = () =>
+		addRef.current ??
+		photoControl(photos.length) ??
+		gridRef.current?.querySelector<HTMLElement>('button:enabled') ??
+		null
 
 	useFocusKeep(root, {
 		restore: (lost) => {
 			// The tile that left keeps the index of its last render.
 			const at = lost.closest('[data-slot="file-upload-tile"]')?.getAttribute('data-index')
 
-			if (at) return removeButton(Number(at)) ?? addRef.current
-
-			return addRef.current ?? removeButton(photos.length)
+			return (at && photoControl(Number(at))) || endControl()
 		},
 	})
 
@@ -228,7 +240,7 @@ export function FileUploadGrid({
 					{...state.hiddenInput}
 					inputRef={inputRef}
 					ariaLabel={intl.formatMessage(fileUploadMessages.addPhotos)}
-					forwardFocus={() => focusFromInput(addRef.current ?? removeButton(photos.length))}
+					forwardFocus={() => focusFromInput(endControl())}
 				/>
 				{empty ? (
 					add
