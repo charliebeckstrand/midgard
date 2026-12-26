@@ -20,6 +20,12 @@ describe('PlaceWebsiteField', () => {
 			'https://katz.com/menu',
 		)
 
-		expect(screen.getByRole('textbox', { name: 'Website' })).toHaveValue(url)
+		const input = screen.getByRole('textbox', { name: 'Website' })
+
+		expect(input).toHaveValue(url)
+
+		expect(input).toBeValid()
+
+		expect(input).toHaveAttribute('placeholder', 'example.com')
 	})
 })

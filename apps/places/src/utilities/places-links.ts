@@ -20,9 +20,9 @@ export function withScheme(address: string): string {
 
 /**
  * The address that a link to a website opens. The record holds the address as
- * the reader typed it, which can have no scheme, such as `katzs.com`, or one
- * slash after the scheme, such as `https:/katzs.com`. The browser reads such a
- * link as a path of the app, so the link takes the address that `URL` writes.
+ * the reader typed it. It can have no scheme, such as `katzs.com`, or one slash
+ * after the scheme, such as `https:/katzs.com`. The browser reads such a link
+ * as a path of the app, so the link takes the address that `URL` writes.
  */
 export function websiteHref(url: string): string {
 	return new URL(withScheme(url)).href
