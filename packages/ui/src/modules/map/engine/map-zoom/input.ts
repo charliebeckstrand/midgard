@@ -26,10 +26,10 @@ export type MapZoomOptions = {
 	/**
 	 * How far in the map zooms.
 	 *
-	 * The overview inset aims by its own pixels, so at a limit of about a hundred
-	 * and up a press on it lands only near a place. A map that zooms so far gives
-	 * the reader another single-pointer path to what it shows, such as a pick on a
-	 * summary that lists its members.
+	 * The overview inset aims by its own pixels. From a limit of about a hundred
+	 * up, a press on it lands only near a place. Such a map needs another
+	 * single-pointer path to what it shows, such as a pick on a summary that lists
+	 * its members.
 	 * @defaultValue 8
 	 */
 	max?: number
@@ -73,7 +73,8 @@ export type MapZoomOptions = {
 	 * The buttons are the single-pointer path to each scale, which WCAG 2.2
 	 * SC 2.5.1 and SC 2.5.7 require: without them, only a pinch or the wheel
 	 * zooms. They step the view about its center, so they do not move it to
-	 * other ground: `overview` is the single-pointer path for the pan. Set
+	 * other ground: `overview` is the single-pointer path for the pan, up to the
+	 * depth that `max` tells. Set
 	 * `false` only where the page gives the reader another single-pointer path
 	 * to each scale.
 	 *
@@ -85,8 +86,8 @@ export type MapZoomOptions = {
 	 * whole geography in a bottom corner of the plot, with a frame on the part
 	 * the view shows. A press on the thumbnail centers the view there, and a
 	 * drag on it moves the view along. It gives the pointer a single-pointer
-	 * path to all of the ground (WCAG 2.2 SC 2.5.7), and it tells the reader
-	 * where the view is. It sits on the side of the zoom buttons, or at the
+	 * path to all of the ground (WCAG 2.2 SC 2.5.7), up to the depth that `max`
+	 * tells. It also tells the reader where the view is. It sits on the side of the zoom buttons, or at the
 	 * right where there are none.
 	 *
 	 * The inset is for the pointer alone, and takes no focus. The arrow keys

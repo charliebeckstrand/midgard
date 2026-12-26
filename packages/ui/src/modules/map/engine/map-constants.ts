@@ -44,9 +44,9 @@ export const REGION_EMPHASIZED_STROKE_WIDTH = 1.5
 /**
  * Decimal places kept in a region path's `d` string. Region geometry draws in
  * frame units (canonical 1000-wide or measured px), where one decimal is
- * sub-pixel at the fit. A zoom scales the step, but one decimal of a national
- * frame is a few hundred meters, which is finer than the outlines of an atlas.
- * d3-geo's default of three therefore serializes detail that no view shows true.
+ * sub-pixel at the fit. A zoom scales the step. One decimal of a national frame
+ * is still only a few hundred meters, which is finer than the outlines of an
+ * atlas. The default of d3-geo, three, thus serializes detail that no atlas has.
  * Trimming to one shrinks the strings (~27% on a US states atlas). They
  * therefore cost less to build on the mount critical path, and less for the
  * browser to parse.
@@ -241,9 +241,9 @@ export const MAP_ZOOM_MAX = 8
 /**
  * The least share of each side of the overview inset that the frame on the view
  * covers. On the smallest inset it is about six pixels, which a reader still
- * finds. It is under the share that the view has at {@link MAP_ZOOM_MAX}, so at
- * the default limit only a small map reaches it, where a pan past the edge cuts
- * the view. @internal
+ * finds. It is under the share that the view has at {@link MAP_ZOOM_MAX}. At the
+ * default limit, only a small map reaches it, where a pan past the edge cuts the
+ * view. @internal
  */
 export const MAP_OVERVIEW_LEAST = 1 / 12
 

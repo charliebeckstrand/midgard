@@ -26,11 +26,12 @@ type MapZoomOverviewProps = {
  * The overview inset of a zoomed map: a thumbnail of the whole geography, with
  * a frame on the part that the view shows. A press on the thumbnail centers
  * the view on the ground under it, and a drag keeps the view under the
- * pointer. It is a single-pointer path to all of the ground of a zoomed map,
- * which WCAG 2.2 SC 2.5.7 requires beside the drag, and it tells the reader
- * where the view is. At a limit far past the default, one pixel of the
- * thumbnail covers more ground than the view shows, so a press then aims only
- * near a place.
+ * pointer. It also tells the reader where the view is.
+ *
+ * At the default limit, it is a single-pointer path to all of the ground of a
+ * zoomed map, which WCAG 2.2 SC 2.5.7 requires beside the drag. At a limit far
+ * past the default, one pixel of the thumbnail covers more ground than the view
+ * shows. A press then aims only near a place.
  *
  * It shows only while the view is zoomed in. At the fit the whole map is in
  * view, so there is nothing to show and nowhere to go.
