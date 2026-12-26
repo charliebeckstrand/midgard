@@ -14,6 +14,7 @@ function renderDetails() {
 	render(
 		h(PlaceDetails, {
 			place: place('a', {
+				url: 'https://www.pasteisdebelem.pt/en/',
 				visits: [{ id: 'v1', visitedAt: '2026-09-26', rating: 4, photos: [], tripId: 't1' }],
 			}),
 			actions: { onEditVisit: vi.fn(), onDeleteVisit: vi.fn() },
@@ -25,6 +26,22 @@ function renderDetails() {
 }
 
 describe('PlaceDetails', () => {
+	it('links to the directions and to the website, and names the website by its host', () => {
+		renderDetails()
+
+		const directions = screen.getByRole('link', { name: 'Get directions' })
+
+		expect(directions).toHaveAttribute(
+			'href',
+			'https://www.google.com/maps/dir/?api=1&destination=44.63,-124.05',
+		)
+
+		expect(screen.getByRole('link', { name: 'pasteisdebelem.pt' })).toHaveAttribute(
+			'href',
+			'https://www.pasteisdebelem.pt/en/',
+		)
+	})
+
 	it('opens the trip of a visit in place on a click', () => {
 		const { open, link } = renderDetails()
 

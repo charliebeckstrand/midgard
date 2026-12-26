@@ -1,6 +1,17 @@
 'use client'
 
-import { ArrowUpDown, CalendarDays, Copy, Globe, Heart, Luggage, MapPin, Tag } from 'lucide-react'
+import {
+	ArrowUpDown,
+	CalendarDays,
+	Copy,
+	Globe,
+	Heart,
+	Luggage,
+	MapPin,
+	Navigation,
+	Tag,
+} from 'lucide-react'
+import { Button } from 'ui/button'
 import { CopyButton } from 'ui/copy-button'
 import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
@@ -15,6 +26,7 @@ import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { CATEGORY_BY_VALUE } from '../../constants'
 import type { Place, PlaceCategory, Trip, Visit } from '../../types'
+import { directionsHref, websiteHost } from '../../utilities/places-links'
 import type { PlaceOrder } from '../../utilities/places-visits'
 import { PLACE_ORDER_LABEL } from '../../utilities/places-visits'
 import { CategoryPicker } from '../category-picker'
@@ -63,22 +75,34 @@ function VisitTrip({ trip, link }: { trip: Trip; link: TripLink }) {
 }
 
 /**
- * The address of a place on one line, cut with an ellipsis, and a button that
- * copies the full address. The button is taller than a line, so it sits by the
- * fact and not in it, as the menu of a visit does. The row is one line high,
- * the same as the rows under it, so the button goes out of the row above and
- * below: by up to 6px, at the loose density. The row is the first row of the
- * drawer body, a box that scrolls and clips what goes out, so
- * {@link PlaceDetails} has a top padding of that size.
+ * The address of a place on one line, cut with an ellipsis, a link that opens
+ * the directions to the place, and a button that copies the full address. The
+ * two controls are taller than a line, so they sit by the fact and not in it,
+ * as the menu of a visit does. The row is one line high, the same as the rows
+ * under it, so the controls go out of the row above and below: by up to 6px, at
+ * the loose density. The row is the first row of the drawer body, a box that
+ * scrolls and clips what goes out, so {@link PlaceDetails} has a top padding of
+ * that size.
  */
-function PlaceAddress({ address }: { address: string }) {
+function PlaceAddress({ place }: { place: Place }) {
 	return (
 		<Flex justify="between" align="center" gap="sm" className="h-lh">
 			<SummaryFact icon={<MapPin />}>
-				<Text className="truncate">{address}</Text>
+				<Text className="truncate">{place.address}</Text>
 			</SummaryFact>
 
-			<CopyButton text={address} icon={<Copy />} aria-label="Copy address" />
+			<Flex align="center" gap="xs">
+				<Button
+					href={directionsHref(place)}
+					target="_blank"
+					variant="bare"
+					aria-label="Get directions"
+				>
+					<Icon icon={<Navigation />} />
+				</Button>
+
+				<CopyButton text={place.address} icon={<Copy />} aria-label="Copy address" />
+			</Flex>
 		</Flex>
 	)
 }
@@ -169,15 +193,15 @@ export function PlaceDetails({
 	const category = CATEGORY_BY_VALUE.get(place.category)
 
 	return (
-		// `pt-1.5` holds the top of the copy button in the first row.
+		// `pt-1.5` holds the top of the controls in the first row.
 		<Stack gap="md" className="pt-1.5 pb-6">
 			<Stack gap="md">
-				<PlaceAddress address={place.address} />
+				<PlaceAddress place={place} />
 
 				{place.url ? (
 					<SummaryFact icon={<Globe />}>
 						<Link href={place.url} target="_blank" underline>
-							{place.url}
+							{websiteHost(place.url)}
 						</Link>
 					</SummaryFact>
 				) : null}

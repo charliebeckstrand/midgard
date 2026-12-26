@@ -1,0 +1,22 @@
+import type { Place } from '../types'
+
+/**
+ * The address that opens the directions to a place, from where the reader is,
+ * in Google Maps. A phone with the app opens the app, and each other device
+ * opens the web page.
+ *
+ * It names the place by its coordinates, not by its address line, because the
+ * coordinates are the exact position, and an address can match more than one
+ * place.
+ */
+export function directionsHref({ latitude, longitude }: Place): string {
+	return `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`
+}
+
+/**
+ * The host of a website, with no `www.`, such as `pasteisdebelem.pt`. It reads
+ * the address as text, because `URL` writes a host with accents in Punycode.
+ */
+export function websiteHost(url: string): string {
+	return url.replace(/^https?:\/\/(?:www\.)?/i, '').replace(/[/?#].*$/, '')
+}

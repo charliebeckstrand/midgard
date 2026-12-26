@@ -63,6 +63,29 @@ describe('placeSource', () => {
 		expect(openPlace).toHaveBeenCalledWith(places[1])
 	})
 
+	it('matches the review of each visit, after the places that match by name', () => {
+		const visit = { visitedAt: '2026-08-15', rating: 4, photos: [] }
+
+		const deli = place('deli', {
+			name: 'Katz’s Delicatessen',
+			visits: [
+				{ ...visit, id: 'v2', review: 'Long line.' },
+				{ ...visit, id: 'v1' },
+				{ ...visit, id: 'v0', review: 'Get the **pastrami**.' },
+			],
+			createdAt: '2026-10-01T00:00:00.000Z',
+		})
+
+		const named = place('named', { name: 'Pastrami House' })
+
+		const source = placeSource([deli, named], () => {}, NO_ACTIONS)
+
+		expect(matchCommands(source, 'pastrami').map((command) => command.id)).toEqual([
+			'named',
+			'deli',
+		])
+	})
+
 	it('gives each place the rows of the place menu', () => {
 		const actions = {
 			onAddVisit: vi.fn(),

@@ -72,6 +72,9 @@ export function placeSource(
 					place.address,
 					categoryLabel(place.category),
 				].join(' '),
+				// A place that only a review names comes after the places that match by
+				// their name or their location.
+				prose: place.visits.map((visit) => visit.review).join(' '),
 				run: () => openPlace(place),
 				menu: placeMenuItems(place, actions),
 			}),
