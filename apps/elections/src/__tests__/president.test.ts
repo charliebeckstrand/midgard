@@ -15,7 +15,9 @@ import acreRunoff from './fixtures/br-ac-president-runoff.json'
 import firstRound from './fixtures/br-president.json'
 import runoff from './fixtures/br-president-runoff.json'
 
-vi.mock('next/cache', () => ({ cacheLife: vi.fn() }))
+const cacheLife = vi.hoisted(() => vi.fn())
+
+vi.mock('next/cache', () => ({ cacheLife }))
 
 const ANSWERS: Record<string, unknown> = {
 	130870: firstRound,
@@ -50,6 +52,8 @@ afterEach(() => {
 	vi.unstubAllGlobals()
 
 	vi.restoreAllMocks()
+
+	cacheLife.mockReset()
 })
 
 describe('the reader of the president of Brazil', () => {
@@ -115,6 +119,18 @@ describe('the runoff of a race for the whole country', () => {
 		expect(acre?.firstRound?.candidates[0]?.percent).toBe(64.56)
 	})
 
+	it('keeps the race for a minute while only the whole race is open', async () => {
+		const open = { ...runoff, percent_reporting: 99.5 }
+
+		vi.stubGlobal('fetch', async () => Response.json(open))
+
+		const read = await nationalRace(162819)
+
+		expect(isCounting(read.regions)).toBe(false)
+
+		expect(cacheLife).toHaveBeenCalledExactlyOnceWith('minutes')
+	})
+
 	it('throws for a runoff with other states, and for a race of another kind', () => {
 		const first = BR_READER.readNationalRace(130870, firstRound, [])
 
@@ -144,7 +160,9 @@ describe('the runoff of a race for the whole country', () => {
 
 describe('the results of the president of Brazil', () => {
 	it('gives a state the party of its leader, not of the winner of the race', async () => {
-		const { entries } = await contestResult('br', contest)
+		const result = await contestResult('br', contest)
+
+		const { entries } = result
 
 		const acre = entries.find(({ region }) => region.key === 'ac')
 
@@ -156,17 +174,26 @@ describe('the results of the president of Brazil', () => {
 
 		expect(marginLabel('br', acre)).toBe('PL+33.1')
 
-		expect(electionStatus([{ contest, entries }])).toBe('past')
+		expect(electionStatus([result])).toBe('past')
+
+		if (result.national.whole === null) throw new Error('The race is not for the whole country.')
+
+		// Each state is fully in, and the votes from abroad are still counted.
+		const national = { whole: { ...result.national.whole, reporting: 99.5 } }
+
+		expect(electionStatus([{ national, entries }])).toBe('live')
 	})
 
 	it('calls no state before the race is called', async () => {
-		const { entries } = await contestResult('br', { ...contest, runoff: undefined })
+		const result = await contestResult('br', { ...contest, runoff: undefined })
+
+		const { entries } = result
 
 		expect(entries.map(({ called }) => called)).toEqual([false, false])
 
 		expect(entries.map(raceWinner)).toEqual(['PL lead', 'PL lead'])
 
-		expect(electionStatus([{ contest, entries }])).toBe('live')
+		expect(electionStatus([result])).toBe('live')
 
 		const [acre] = entries
 

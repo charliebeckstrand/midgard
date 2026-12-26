@@ -50,10 +50,12 @@ Its lead is the lead for the last seat: in a race for two seats, the lead of the
 
 The race for president of Brazil is one race for the whole country (`whole` in `NationalRace`).
 Each state holds a part of it.
-A part fills no seat, so it has no winner: a map gives a state the color of its leader, and the pages of the election list no part as an open race.
+A part fills no seat, so it has no winner.
+Thus a map gives a state the color of its leader, and the pages of the election list no part as an open race.
 The page of a state shows its own part.
 A part is called once the whole race is called.
 The votes from abroad are in no state, so they count only in the totals of the race.
+The count of the race ends when those totals are fully in, and not only the states.
 
 civicAPI does not have the winner of the governor of Rio de Janeiro.
 The electoral court confirmed that winner after a new count, so the reader of Brazil names the winner by hand, with the source (`CONFIRMED` in `src/server/readers/br.ts`).
@@ -88,7 +90,7 @@ Thus the overview of its election has no Latest calls, and its races show no tim
 ## The elections
 
 `src/elections/registry.ts` holds the elections.
-A new election is one more entry, with the same routes and screens: the screens read the depth of each contest (`region` or `district`) and its majority, never the name of an office.
+A new election is one more entry, with the same routes and screens: the screens read the depth of each contest (`country`, `region`, or `district`) and its majority, never the name of an office.
 The status of an election comes from its races, and no one sets it.
 An election with no votes is still to come, and it is past once each of its races is fully in and called.
 
@@ -111,7 +113,8 @@ A new country needs its own data, and no new screen:
 - Its parties, with their colors, their codes, and their order (`src/elections/parties.ts`).
 - The source of its maps, and whether civicAPI gives the times of its races (`src/elections/sources.ts`).
 
-An office has one race for the whole country, such as a president, one race in each region, or one race in each district (`depth` in the registry).
+The registry says where the races of an office are (`depth`).
+An office has one race for the whole country, one in each region, or one in each district.
 
 The shapes of the US come from `us-atlas`.
 No package has the shapes of Brazil, so the repository holds them (`src/elections/atlases`).

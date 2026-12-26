@@ -2,7 +2,7 @@ import { cacheLife } from 'next/cache'
 import { findRegion } from '../elections/regions'
 import type { NationalRace, Race } from '../types'
 import type { CountedRace } from '../utilities/race-math'
-import { isCounting } from '../utilities/race-math'
+import { countedRaces, isCounting } from '../utilities/race-math'
 import { fetchRace } from './civic'
 import { countryReader } from './readers'
 import type { RegionRead } from './readers/types'
@@ -168,7 +168,7 @@ async function cachedNationalRace(
 
 	const race = applyRunoffs(national, held)
 
-	countLife(race.whole === null ? race.regions : [race.whole, ...race.regions])
+	countLife(countedRaces([{ national: race, entries: race.regions }]))
 
 	return { ok: true, value: race }
 }

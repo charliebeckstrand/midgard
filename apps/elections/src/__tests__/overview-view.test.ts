@@ -7,8 +7,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { OfficeView, OverviewView } from '../components/election-views/views'
 import { findContest, findElection } from '../elections/registry'
 import { BR_READER } from '../server/readers/br'
+import { applyCountryRunoff } from '../server/runoffs'
 import { readEntries } from '../utilities/results'
 import firstRound from './fixtures/br-president.json'
+import runoff from './fixtures/br-president-runoff.json'
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
@@ -60,11 +62,40 @@ describe('OverviewView', () => {
 
 		overview.unmount()
 
-		show(OfficeView({ election, result }))
+		const office = show(OfficeView({ election, result }))
+
+		expect(screen.queryByRole('button', { name: /First round/ })).toBeNull()
 
 		// The votes of the whole country, over the map.
 		expect(screen.getAllByText('55,960,522').length).toBeGreaterThan(0)
 
 		expect(screen.queryByRole('heading', { name: 'Closest races' })).toBeNull()
+
+		office.unmount()
+
+		const second = applyCountryRunoff(national, BR_READER.readNationalRace(162819, runoff, []))
+
+		if (second.whole === null) throw new Error('The race is not for the whole country.')
+
+		// Each state is fully in, and the votes from abroad are still counted.
+		const counting = { ...second, whole: { ...second.whole, reporting: 99.5 } }
+
+		const late = {
+			contest,
+			national: counting,
+			entries: readEntries('br', contest, counting),
+		}
+
+		const lateOverview = show(await OverviewView({ election, results: [late] }))
+
+		expect(screen.getByText(/^Counting/)).toBeTruthy()
+
+		lateOverview.unmount()
+
+		show(OfficeView({ election, result: late }))
+
+		expect(screen.getByRole('button', { name: 'First round, October 4' })).toBeTruthy()
+
+		expect(screen.getByText(/^Counting/)).toBeTruthy()
 	})
 })

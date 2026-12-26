@@ -6,7 +6,7 @@ import { countrySource } from '../../elections/sources'
 import type { ContestResult } from '../../server/results'
 import { latestCalls } from '../../server/results'
 import { officePath } from '../../utilities/elections-url'
-import { isCalled, isCounting } from '../../utilities/race-math'
+import { countedRaces, isCalled, isCounting } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
 import { closestRaces, delegations, newestUpdate } from '../../utilities/results'
 import { ClosestRaces } from '../closest-races'
@@ -42,7 +42,7 @@ export async function OverviewView({
 		<PageBody
 			status={{
 				country: election.country,
-				counting: isCounting(entries),
+				counting: isCounting(countedRaces(results)),
 				updated: newestUpdate(results.map((result) => result.national)),
 			}}
 		>
@@ -97,7 +97,7 @@ export function OfficeView({ election, result }: { election: Election; result: C
 		<PageBody
 			status={{
 				country: election.country,
-				counting: isCounting(result.entries),
+				counting: isCounting(countedRaces([result])),
 				updated: national.updated,
 			}}
 		>

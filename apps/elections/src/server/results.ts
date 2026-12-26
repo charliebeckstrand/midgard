@@ -95,9 +95,12 @@ export async function latestCalls(
 export async function listedElections(): Promise<ElectionRaces[]> {
 	const listed = await Promise.all(
 		ELECTIONS.map(async (election): Promise<ElectionRaces> => {
-			const races = officeRaces(await electionResults(election))
+			const results = await electionResults(election)
 
-			return { election: { ...election, status: electionStatus(races) }, races }
+			return {
+				election: { ...election, status: electionStatus(results) },
+				races: officeRaces(results),
+			}
 		}),
 	)
 

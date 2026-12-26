@@ -117,7 +117,8 @@ describe('the level pages', () => {
 			called: winner,
 		})
 
-		const status = (...entries: ReturnType<typeof race>[]) => electionStatus([{ contest, entries }])
+		const status = (...entries: ReturnType<typeof race>[]) =>
+			electionStatus([{ national: { whole: null }, entries }])
 
 		expect(electionStatus([])).toBe('upcoming')
 

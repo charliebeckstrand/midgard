@@ -1,6 +1,6 @@
 import type { IntlShape } from 'ui/primitives/intl'
 import { partyCode } from '../elections/parties'
-import type { Candidate, PartySlot } from '../types'
+import type { Candidate, NationalRace, PartySlot } from '../types'
 
 /**
  * The numbers of a race that the screens show, from its two leading
@@ -62,6 +62,23 @@ export type CountedRace = ContestedRace & {
 	reporting: number
 	/** Whether the race is called, where a wider race decides it (see `RaceEntry`). */
 	called?: boolean
+}
+
+/** The races of one office: the national race, and its race or its part in each region. */
+export type CountedOffice = {
+	national: Pick<NationalRace, 'whole'>
+	entries: readonly CountedRace[]
+}
+
+/**
+ * The races whose counts decide whether the count of the offices goes on. A race
+ * for the whole country counts votes that no region has, such as the votes from
+ * abroad, so it is one of them.
+ */
+export function countedRaces(offices: readonly CountedOffice[]): CountedRace[] {
+	return offices.flatMap(({ national, entries }) =>
+		national.whole === null ? entries : [national.whole, ...entries],
+	)
 }
 
 /** Whether votes are still counted: one of the races is not fully in, or not called. */
