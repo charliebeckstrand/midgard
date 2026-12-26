@@ -66,7 +66,7 @@ A pick also fills the category, from the kind of place that the map data gives, 
 The search of a place prefers the matches near the location of the trip that the Trip field names, or of the new trip.
 With no trip, the search in the form of a place prefers the matches in the state or the country on the map.
 
-When the match is a place on record, the form says so and offers a new visit to that place.
+When the match is a place on record, the form says so under the name and offers a new visit to that place.
 The visit takes the day, the trip, the rating, the photos, and the review that the reader filled.
 A record holds no id of the geocoder, so `place-on-record.ts` compares the positions, and then the names of two near positions.
 The form still saves a second place, because two places can share a position.

@@ -286,7 +286,7 @@ describe('PlaceFormDrawer', () => {
 
 		const { onAddVisit } = renderDrawer({ kind: 'place', place: null }, [held])
 
-		expect(screen.queryByText('You have this place')).toBeNull()
+		expect(screen.queryByText(/You have this place/)).toBeNull()
 
 		const search = screen.getByLabelText('Search')
 
@@ -296,9 +296,16 @@ describe('PlaceFormDrawer', () => {
 
 		fireEvent.click(await screen.findByRole('option'))
 
-		expect(screen.getByText('You have this place')).toBeInTheDocument()
+		// The match has no name, so the message gives the name on record.
+		const name = screen.getByLabelText('Name')
 
-		expect(screen.getByText('Harbor Inn')).toBeInTheDocument()
+		expect(screen.getByText('You have this place as Harbor Inn.')).toBeInTheDocument()
+
+		expect(name).toHaveAccessibleDescription(/You have this place/)
+
+		fireEvent.change(name, { target: { value: 'Harbor Inn' } })
+
+		expect(screen.getByText('You have this place.')).toBeInTheDocument()
 
 		await act(async () => {
 			fireEvent.click(screen.getByRole('button', { name: 'Add visit' }))
