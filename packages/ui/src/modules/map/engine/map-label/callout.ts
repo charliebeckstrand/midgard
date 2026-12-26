@@ -147,6 +147,9 @@ function lengthOver(ground: MapLabelGround, from: MapPoint2D, to: MapPoint2D, re
  * thus never between two steps.
  */
 function spotSteps(center: number, limit: number, step: number, lo: number, hi: number): number[] {
+	// The box is larger than the plot.
+	if (lo > hi) return []
+
 	const count = Math.ceil(limit / step)
 
 	const steps = Array.from({ length: count * 2 + 1 }, (_, index) =>

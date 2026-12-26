@@ -479,6 +479,23 @@ describe('the line of a callout', () => {
 		expect(inText).toEqual([])
 	})
 
+	it('gives no spot to a text wider than the plot', () => {
+		const wide: Rings = [rect(0, 0, 1000, 300)]
+
+		// The ground below the small region is open, down to the last region.
+		const statics = makeGeometry([wide, wide, wide, [rect(500, 300, 10, 10)], [rect(0, 899, 1, 1)]])
+
+		const place = (width: number) => {
+			const boxes = [TEXT, TEXT, TEXT, { width, height: 10 }, null]
+
+			return labelCallouts(statics, labelRooms(statics, boxes), boxes, 5)
+		}
+
+		expect(place(150)).not.toBeNull()
+
+		expect(place(230)).toBeNull()
+	})
+
 	it('holds the box of a region at the edge inside the plot, and no farther from the edge', () => {
 		const callouts = readCallouts(
 			[[rect(0, 0, 300, 600)], [rect(300, 0, 700, 500)], [rect(300, 596, 4, 4)]],
