@@ -191,7 +191,8 @@ To find a region, the app measures each state and tests the position of the reco
 In the browser, that work held up the hydration.
 The server finds the countries in the 50m world.
 The app does the work itself only for a record that is new or that moved.
-A new record outside the United States opens after its save, so that save waits for the 50m world and the record opens in the correct country.
+The save of a new record outside the United States waits for the 50m world.
+Thus the app puts that record in the correct country.
 
 The index and the form drawer load after the map.
 The index carries the data grid, and the form carries the address search and the date picker.

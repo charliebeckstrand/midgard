@@ -16,8 +16,8 @@ import { regionSeed } from '../../utilities/places-grouping'
 import { UNITED_STATES } from '../../utilities/places-view'
 import { placeAt, trip } from '../fixtures'
 
-// A case that opens a country starts the load of this file. The transform of it
-// takes half a second, and it slows the case that runs then.
+// A case that opens a country starts the load of this file. The import keeps its
+// transform out of the time limit of that case.
 import 'world-atlas/countries-50m.json'
 
 const address = vi.hoisted(() => ({ query: '' }))
