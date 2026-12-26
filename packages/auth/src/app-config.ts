@@ -46,10 +46,14 @@ export const appConfig: NextConfig = {
 	// the dependencies that it traces. The Dockerfile at the repository root
 	// copies that server into the image that App Platform runs.
 	output: 'standalone',
-	// When `next dev` finds a coding agent, it writes an `AGENTS.md` and a
-	// `CLAUDE.md` into the app. The agent rules of the repository are in the
-	// root `CLAUDE.md`, so the app keeps no second copy.
+	// By default, `next dev` writes blocks for coding agents into an `AGENTS.md`
+	// in the app: its agent rules, and how to handle its upgrade reminders. The
+	// agent rules of the repository are in the root `CLAUDE.md`, so the app keeps
+	// neither block. `agentUpgrade: false` also turns off the reminders of
+	// `next dev` and `next build`, security advisories included. A person bumps
+	// `next`, because the repository patches it (`patchedDependencies`).
 	agentRules: false,
+	experimental: { agentUpgrade: false },
 	// The React Compiler memoizes each component and hook of the app, and of the
 	// `ui` source it imports. `ui` runs its tests compiled (`test:compiler`), and
 	// its grid reads the table engine through one boundary (CONVENTIONS §10.7).
