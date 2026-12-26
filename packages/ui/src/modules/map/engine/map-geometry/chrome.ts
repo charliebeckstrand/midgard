@@ -327,8 +327,8 @@ function boundedGraticule(step: number, bound: GeoExtent | null): GeoGeometryObj
  * (`inverse`, from `invertingPiece`).
  *
  * Both parts ride one `geoPath`, whose one decimal is the region paths'. Chrome
- * draws in the same frame units, where a second decimal serializes detail no
- * display resolves.
+ * draws in the same frame units, and the reason is the same
+ * (`REGION_PATH_DIGITS`).
  *
  * `view` is the viewBox, in frame units. `frame` is the measured fit
  * (`measuredMapFit`), and `null` at the canonical stage. The path streams the

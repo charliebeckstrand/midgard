@@ -85,6 +85,62 @@ describe('MapZoomOverview', () => {
 		expect(flat.inset()).toBeNull()
 	})
 
+	it('keeps the frame on the view a size that a reader finds at a deep zoom', () => {
+		const { inset, zoomIn, transform, frame } = renderOverview({ zoom: { max: 1000 } })
+
+		/** A side of the frame on the view, as a share of the same side of the thumbnail. */
+		const share = (side: 'width' | 'height') =>
+			Number(inset()?.querySelector('rect')?.getAttribute(side)) / frame[side]
+
+		zoomIn()
+
+		const [, , k = 1] = (transform()?.match(/-?[\d.]+/g) ?? []).map(Number)
+
+		// The frame is the true share of the ground while a reader can see it.
+		expect(share('width')).toBeCloseTo(1 / k, 4)
+
+		for (let step = 0; step < 20; step++) zoomIn()
+
+		expect(transform()).toContain('scale(1000)')
+
+		expect(share('width')).toBeCloseTo(1 / 12, 4)
+
+		expect(share('height')).toBeCloseTo(1 / 12, 4)
+
+		const rect = inset()?.querySelector('rect')
+
+		// The view is at the center of the map, and so is the frame on it.
+		expect(Number(rect?.getAttribute('x')) + Number(rect?.getAttribute('width')) / 2).toBeCloseTo(
+			frame.width / 2,
+			0,
+		)
+	})
+
+	it('keeps the frame inside the thumbnail at a corner of the map', () => {
+		const { inset, zoomIn, measure, frame, box } = renderOverview({ zoom: { max: 1000 } })
+
+		for (let step = 0; step < 20; step++) zoomIn()
+
+		measure()
+
+		fireEvent.pointerDown(inset() as HTMLElement, {
+			pointerId: 1,
+			button: 0,
+			isPrimary: true,
+			clientX: box.left + box.width,
+			clientY: box.top + box.height,
+		})
+
+		const rect = inset()?.querySelector('rect')
+
+		const far = (from: string, side: string) =>
+			Number(rect?.getAttribute(from)) + Number(rect?.getAttribute(side))
+
+		expect(far('x', 'width')).toBeCloseTo(frame.width, 3)
+
+		expect(far('y', 'height')).toBeCloseTo(frame.height, 3)
+	})
+
 	it('centers the view on the ground under a press, and follows a drag', () => {
 		const { inset, zoomIn, transform, measure, frame, box } = renderOverview()
 

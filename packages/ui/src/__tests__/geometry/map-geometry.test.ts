@@ -697,8 +697,35 @@ describe('lineAnchor', () => {
 
 describe('dotPath', () => {
 	it('draws a zero-length segment at the rounded position', () => {
-		// The round linecap paints the dot; the rounding matches linePath's.
-		expect(dotPath({ x: 12.3456, y: 7.8912 })).toBe('M12.346,7.891l0,0')
+		// The round linecap paints the dot; the rounding is the one of each mark.
+		expect(dotPath({ x: 12.3456789, y: 7.8912345 })).toBe('M12.345679,7.891235l0,0')
+	})
+})
+
+describe('the rounding of a mark at a deep zoom', () => {
+	// At a scale of a thousand, a mark is a fraction of a frame unit across.
+	it('keeps the size of a square', () => {
+		expect(squareDotStroke({ x: 5.0123, y: 6.0456 }, 0.011).d).toContain(
+			'M5.009,6.0423H5.0156V6.0489H5.009Z',
+		)
+	})
+
+	it('keeps the radius of a ring', () => {
+		expect(ringArcs({ x: 0, y: 0 }, 0.0125, [1, 1])[0]).toBe(
+			'M0,-0.0125A0.0125,0.0125 0 0 1 0,0.0125',
+		)
+	})
+
+	it('keeps both ordinates of a line', () => {
+		expect(
+			linePath(
+				[
+					[1.00012, 2.00034],
+					[3.00056, 4.00078],
+				],
+				([x, y]) => ({ x, y }),
+			),
+		).toBe('M1.00012,2.00034L3.00056,4.00078')
 	})
 })
 
@@ -709,15 +736,15 @@ describe('ringArcs', () => {
 		// to the top as two arcs of half its length.
 		expect(ringArcs({ x: 0, y: 0 }, 10, [1, 3])).toEqual([
 			'M0,-10A10,10 0 0 1 10,0',
-			'M10,0A10,10 0 0 1 -7.071,7.071A10,10 0 0 1 0,-10',
+			'M10,0A10,10 0 0 1 -7.071068,7.071068A10,10 0 0 1 0,-10',
 		])
 	})
 
 	it('draws a share that is nearly the whole ring as two arcs', () => {
-		// At a radius of 27, a share of 400000 to 1 ends 0.0004 units from where it
-		// starts, under the three-decimal grid. One arc would then start and end at
+		// At a radius of 27, a share of 4 billion to 1 ends 0.00000004 units from
+		// where it starts, under the six-decimal grid. One arc would then start and end at
 		// one point, and SVG drops an arc like that.
-		const [large] = ringArcs({ x: 0, y: 0 }, 27, [400000, 1])
+		const [large] = ringArcs({ x: 0, y: 0 }, 27, [4_000_000_000, 1])
 
 		expect(large).toBe('M0,-27A27,27 0 0 1 0,27A27,27 0 0 1 0,-27')
 	})

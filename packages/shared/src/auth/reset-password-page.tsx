@@ -53,7 +53,11 @@ export function ResetPasswordPage() {
 				return
 			}
 
-			return { formError: error?.message || intl.formatMessage(authMessages.resetFailed) }
+			const message = error?.message || intl.formatMessage(authMessages.resetFailed)
+
+			return error?.code === 'password_breached'
+				? { fieldErrors: { password: message } }
+				: { formError: message }
 		} catch {
 			return { formError: intl.formatMessage(authMessages.unexpected) }
 		}

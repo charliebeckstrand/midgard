@@ -4,6 +4,8 @@ import type { RefObject } from 'react'
 import { k } from '../../recipes/kata/overlay'
 import { isApplePlatform } from '../../utilities/apple-platform'
 import { closestFloatingPortal, portalReference } from '../../utilities/floating-portal-registry'
+import { getScroller } from '../../utilities/get-scroller'
+import { scrollNodeWithin } from '../../utilities/scroll-within'
 import { focusFromInput } from '../focus/focus-from-input'
 import { opensKeyboard, takesText } from '../focus/focus-keyboard'
 
@@ -30,6 +32,10 @@ import { opensKeyboard, takesText } from '../focus/focus-keyboard'
  * page. It does so from the time that a layer owns the keyboard until the page is
  * back at its place. The pan is one value for the whole stack ({@link followPan}).
  *
+ * The panel in a shorter box is shorter too, so its body can hide the field that the
+ * reader tapped. The body then scrolls to the field ({@link revealField}). The panel does
+ * not move for it.
+ *
  * The layer of a field is the overlay that holds the field. A field in a
  * floating surface, such as a popover, is in the layer that the surface
  * opened from. A Dialog that opens from a Drawer is a layer of its own, so a
@@ -48,11 +54,10 @@ type KeyboardLayer = {
 	node: HTMLElement
 	/** The backdrop in the root. It has the height of the largest viewport. */
 	backdrop: RefObject<HTMLElement | null>
-	/**
-	 * For a box that travels back as the keyboard goes down: whether the reader asks
-	 * for reduced motion, so it does not travel. `null` for a box that follows the keyboard.
-	 */
-	readReducedMotion: (() => boolean) | null
+	/** Whether the box travels back as the keyboard goes down. If not, it follows the keyboard. */
+	travels: boolean
+	/** Whether the reader asks for reduced motion. The box then does not travel, and the body does not glide. */
+	readReducedMotion: () => boolean
 	/** The box on the screen, or `null` while the layer has its full box. */
 	box: LayerBox | null
 	/** The height that the box goes to, or `null` for the full height. */
@@ -94,20 +99,22 @@ let stop: (() => void) | undefined
  *
  * @param node - The root of the overlay, fixed to the viewport.
  * @param backdrop - The backdrop in the root.
- * @param readReducedMotion - The motion setting of the reader, for a box that goes
- * back in one motion as the keyboard goes down, or `null`. The box of a floating
- * panel, such as a Dialog, travels. A panel docked to an edge follows the keyboard,
- * so it stays on its edge.
+ * @param travels - Whether the box goes back in one motion as the keyboard goes
+ * down. The box of a floating panel, such as a Dialog, travels. A panel docked to an
+ * edge follows the keyboard, so it stays on its edge.
+ * @param readReducedMotion - The motion setting of the reader.
  * @internal
  */
 export function registerKeyboardLayer(
 	node: HTMLElement,
 	backdrop: RefObject<HTMLElement | null>,
-	readReducedMotion: (() => boolean) | null,
+	travels: boolean,
+	readReducedMotion: () => boolean,
 ): () => void {
 	const layer: KeyboardLayer = {
 		node,
 		backdrop,
+		travels,
 		readReducedMotion,
 		box: null,
 		height: null,
@@ -239,6 +246,47 @@ function update() {
 
 		write(layer)
 	}
+
+	if (last.height - screen.height >= 1) revealField(viewport)
+}
+
+/**
+ * Scrolls the body of the owner to the focused field, when the keyboard takes the
+ * room that shows the field. A field in view does not move.
+ *
+ * iOS would pan the page to the field, but {@link holdPage} stops that pan. The scroll
+ * is only for a visual viewport that gets shorter, not for each focus. A tap on
+ * a field while the keyboard is up thus moves nothing under the finger. A field that the
+ * reader scrolls away comes back only when the viewport gets shorter again, as for a taller
+ * keyboard or a turn of the phone.
+ *
+ * Each scroller around the field shows the field, from the nearest one out. A field that is
+ * taller than its scroller, such as a long text, fills it. The next one then shows that
+ * scroller. Only the last scroller glides. The others move at once, so each one measures
+ * the field at its new place.
+ */
+function revealField(viewport: VisualViewport) {
+	if (!owner || !opensKeyboard(focused) || !covered(owner, viewport)) return
+
+	const behavior = owner.readReducedMotion() ? 'auto' : 'smooth'
+
+	let target = focused
+
+	let scroller = getScroller(target.parentElement, { overflowing: true })
+
+	while (scroller) {
+		const outer = getScroller(scroller.parentElement, { overflowing: true })
+
+		scrollNodeWithin(scroller, target, {
+			block: 'nearest',
+			behavior: outer ? 'instant' : behavior,
+			clearPadding: true,
+		})
+
+		if (target.offsetHeight > scroller.clientHeight) target = scroller
+
+		scroller = outer
+	}
 }
 
 /** The size of `viewport`. A pinch zoom makes the visual viewport smaller, and the scale puts that back. */
@@ -288,7 +336,7 @@ function fitLayer(layer: KeyboardLayer, viewport: VisualViewport, turned: boolea
 
 	layer.height = next
 
-	if (next > from && !layer.readReducedMotion?.()) {
+	if (next > from && !layer.readReducedMotion()) {
 		startTravel(layer, from, next, viewport)
 	} else {
 		land(layer)
@@ -306,8 +354,7 @@ function fitLayer(layer: KeyboardLayer, viewport: VisualViewport, turned: boolea
 function startFit(layer: KeyboardLayer, viewport: VisualViewport) {
 	layer.height = layer === owner && !zoomed(viewport) ? viewport.height : null
 
-	layer.fitted =
-		layer.readReducedMotion !== null && layer.height !== null && covered(layer, viewport)
+	layer.fitted = layer.travels && layer.height !== null && covered(layer, viewport)
 }
 
 /**

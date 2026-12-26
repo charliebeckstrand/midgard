@@ -29,9 +29,9 @@
  * Frame arithmetic, React-free, like the rest of the engine.
  */
 
-import { round } from '../../../../plot/coords'
 import { clamp } from '../../../../utilities/clamp'
 import { POINT_HIT_RADIUS } from '../map-constants'
+import { roundFrame } from '../map-projection/frame'
 import type { MapPoint2D } from '../types'
 import { bucket, squared, toCellKey, walkNear } from './grid'
 
@@ -277,12 +277,12 @@ function cutGround(
 /**
  * A ring as an SVG `points` attribute.
  *
- * Rounded to a thousandth of a frame unit, through the `round` the `d` builders take. The ring is
+ * Rounded through {@link roundFrame}, as the `d` builders round. The ring is
  * regenerated on every zoom notch and every refit. Full float expansion puts seventeen significant
  * figures per ordinate into the DOM, for a boundary no one can see to that precision.
  *
  * @internal
  */
 export function groundPoints(ring: MapGround): string {
-	return ring.map((point) => `${round(point.x)},${round(point.y)}`).join(' ')
+	return ring.map((point) => `${roundFrame(point.x)},${roundFrame(point.y)}`).join(' ')
 }

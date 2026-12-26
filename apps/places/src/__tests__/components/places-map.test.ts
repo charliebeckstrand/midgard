@@ -3,10 +3,12 @@ import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createElement as h } from 'react'
 import type { ChartPress } from 'ui/modules/chart'
+import type { MapPlatProps } from 'ui/modules/map'
 import { describe, expect, it, vi } from 'vitest'
 import type { PlacesMapProps } from '../../components/places-map/places-map'
 import { PlacesMap } from '../../components/places-map/places-map'
-import { WORLD } from '../../utilities/places-view'
+import { atlasRegions } from '../../utilities/places-atlas'
+import { UNITED_STATES_VIEW, WORLD, viewZoomMax } from '../../utilities/places-view'
 import { place } from '../fixtures'
 
 /** The handlers that the map gave to the two marks at the last render. */
@@ -18,6 +20,9 @@ const handlers: {
 /** The rows of the tint that the map gave to its regions at the last render. */
 let rows: readonly object[] = []
 
+/** The zoom that the map gave to the plat at the last render. */
+let zoom: MapPlatProps['zoom']
+
 // The marks keep the handlers that the map gives them and draw nothing. The
 // engine sends each press to these handlers, and `ui` tests how it does that.
 vi.mock('ui/modules/map', async (original) => ({
@@ -25,11 +30,14 @@ vi.mock('ui/modules/map', async (original) => ({
 	MapPlat: (props: {
 		onRegionClick: typeof handlers.region
 		data: readonly object[]
+		zoom: MapPlatProps['zoom']
 		children: ReactNode
 	}) => {
 		handlers.region = props.onRegionClick
 
 		rows = props.data
+
+		zoom = props.zoom
 
 		return props.children
 	},
@@ -118,5 +126,19 @@ describe('PlacesMap tint', () => {
 		renderMap({ visited, view: { country: 'France', state: null } })
 
 		expect(rows).toEqual([])
+	})
+})
+
+describe('PlacesMap zoom', () => {
+	it('zooms in as far as the view allows, and follows the view', () => {
+		const regions = atlasRegions('states')
+
+		renderMap({ regions, view: UNITED_STATES_VIEW })
+
+		expect(zoom).toMatchObject({ max: viewZoomMax(UNITED_STATES_VIEW, regions) })
+
+		renderMap()
+
+		expect(zoom).toMatchObject({ max: 8 })
 	})
 })

@@ -16,7 +16,7 @@ import { drawnRecords, isTrip } from '../../utilities/places-trips'
 import type { PlaceSelection } from '../../utilities/places-url'
 import { selectedIds } from '../../utilities/places-url'
 import type { PlaceView } from '../../utilities/places-view'
-import { viewAtlas, viewFrame, viewRegion } from '../../utilities/places-view'
+import { viewAtlas, viewFrame, viewRegion, viewZoomMax } from '../../utilities/places-view'
 import { isSingleTap, recordStops } from './places-map-utilities'
 
 /** What the readout calls a visited region, which is also the value of its one category. */
@@ -172,6 +172,9 @@ export function PlacesMap({
 		[geography, cut, atlasProjection],
 	)
 
+	// Held, because it measures the outline of a cut region.
+	const maxZoom = useMemo(() => viewZoomMax(view, geography), [view, geography])
+
 	// One row per visited region, on a whole atlas alone. The tint tells the
 	// visited regions from the others, and a view cut to one region has no others.
 	const rows = useMemo(
@@ -252,8 +255,9 @@ export function PlacesMap({
 				// It earns more than it looks. The dots merge by pixel distance, so the
 				// summaries a world frame draws separate into their own places as the
 				// view closes on them. That is the same question the summary drawer
-				// answers, asked on the map instead.
-				zoom={{ modifier: false }}
+				// answers, asked on the map instead. The limit is deep enough that the
+				// places of one city separate too (`viewZoomMax`).
+				zoom={{ modifier: false, max: maxZoom }}
 				// The map is navigated, not read: a region with no places still opens
 				// into somewhere, so the pointer names every one of them rather than
 				// only the regions a row painted.

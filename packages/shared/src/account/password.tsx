@@ -158,6 +158,10 @@ export function Password({ hasPassword, changedAt, hasPasskey }: PasswordProps) 
 									setOpen(false)
 								})
 							}}
+							refusedField={{
+								password_rejected: 'currentPassword',
+								password_breached: 'password',
+							}}
 							submitLabel="Save"
 						>
 							{hasPassword && (

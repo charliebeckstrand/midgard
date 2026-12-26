@@ -10,7 +10,7 @@
 import { clamp } from '../../../../utilities/clamp'
 import { MAP_ZOOM_FIT } from '../map-constants'
 import type { MapClientBox } from '../map-projection/frame'
-import { clientToFrame } from '../map-projection/frame'
+import { clientToFrame, roundFrame } from '../map-projection/frame'
 import type { MapPoint2D } from '../types'
 
 /**
@@ -63,7 +63,7 @@ export const MAP_FIT_TRANSFORM: MapTransform = { x: 0, y: 0, k: MAP_ZOOM_FIT }
 
 /** The transform as the `<g>`'s own attribute. @internal */
 export function transformAttribute(transform: MapTransform): string {
-	return `translate(${round(transform.x)} ${round(transform.y)}) scale(${round(transform.k)})`
+	return `translate(${roundFrame(transform.x)} ${roundFrame(transform.y)}) scale(${roundFrame(transform.k)})`
 }
 
 /** Where the transform draws a frame point. @internal */
@@ -273,25 +273,26 @@ export function centerTransform(
 
 /**
  * The scale held between the fit and the ceiling: the one place that rule is
- * written. The scale is held to the four decimals that the attribute draws,
- * because a finer scale draws nothing different. A step factor such as 1.6 has
- * no exact binary value, so a product of steps keeps rounding noise. Without
+ * written. The scale is held to four decimals ({@link roundScale}), because a
+ * finer scale draws nothing different. A step factor such as 1.6 has no exact
+ * binary value, so a product of steps keeps rounding noise. Without
  * this grid, two steps in and two steps out come back at 1.0000000000000002,
  * and the map reads as zoomed in at the fit. On the grid, a step out lands on
  * the scale that the step in started from, and the last step out lands on the
  * fit.
  */
 function clampScale(k: number, max: number): number {
-	return clamp(round(k), MAP_ZOOM_FIT, Math.max(MAP_ZOOM_FIT, max))
+	return clamp(roundScale(k), MAP_ZOOM_FIT, Math.max(MAP_ZOOM_FIT, max))
 }
 
 /**
- * Four decimals, so the attribute stays short at every scale the map reaches.
- * The region layer carries the canonical paths on a scale under 1 (a
- * 1000-unit frame onto a smaller box), and the marks take the exact fit. At
- * four decimals, the two agree to 0.05 px across the canonical frame. Three
- * decimals let them part by up to half a pixel.
+ * A scale on the grid that each view sits on: four decimals. The ceiling of a
+ * map sits on it too (`mapZoomSettings`). No view reaches a ceiling between two
+ * steps of the grid, so a zoom-in control there never tells that it is at the
+ * end.
+ *
+ * @internal
  */
-function round(value: number): number {
-	return Math.round(value * 10_000) / 10_000
+export function roundScale(k: number): number {
+	return Math.round(k * 10_000) / 10_000
 }
