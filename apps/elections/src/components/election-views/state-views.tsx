@@ -5,18 +5,10 @@ import type { StateOffice } from '../../server/state'
 import { statePath } from '../../utilities/elections-url'
 import { isCounting } from '../../utilities/race-math'
 import { closestFirst, countyRows, newestUpdate } from '../../utilities/results'
-import type { StateScope } from '../../utilities/trail'
-import { OVERVIEW, officeItems } from '../../utilities/trail'
 import { ClosestRaces } from '../closest-races'
 import { OfficeCard } from '../office-card'
 import { PageBody } from '../page-frame'
-import { PageTitle } from '../page-title'
 import { StateMap } from '../state-map'
-
-/** The state of a page and the offices with a race in it, for the office switch. */
-function stateScope(state: UsState, offices: readonly StateOffice[]): StateScope {
-	return { state, offices: new Set(offices.map((office) => office.contest.slug)) }
-}
 
 /**
  * The overview of a state in an election: a card of each office with a race
@@ -45,12 +37,6 @@ export function StateOverviewView({
 				),
 			}}
 		>
-			<PageTitle
-				heading={state.name}
-				items={officeItems(election, stateScope(state, offices))}
-				value={OVERVIEW}
-			/>
-
 			<Columns columns={{ initial: 1, md: 2, lg: 3 }}>
 				{offices.map(({ contest, entries: races }) => (
 					<OfficeCard
@@ -75,13 +61,11 @@ export function StateOfficeView({
 	election,
 	state,
 	office,
-	offices,
 	aspect,
 }: {
 	election: Election
 	state: UsState
 	office: StateOffice
-	offices: readonly StateOffice[]
 	/** The ratio of the width to the height of the state, for the frame of the map. */
 	aspect: number
 }) {
@@ -91,12 +75,6 @@ export function StateOfficeView({
 
 	return (
 		<PageBody status={{ counting: isCounting(entries), updated }}>
-			<PageTitle
-				heading={state.name}
-				items={officeItems(election, stateScope(state, offices))}
-				value={contest.slug}
-			/>
-
 			<StateMap
 				election={election}
 				contest={contest}

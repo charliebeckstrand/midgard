@@ -8,7 +8,7 @@ import { ELECTIONS, electionPath } from '@/elections/registry'
 import type { ElectionParams } from '@/server/params'
 import { readElection } from '@/server/params'
 import { electionResults, officeRaces } from '@/server/results'
-import { OVERVIEW, pageTitle } from '@/utilities/trail'
+import { OVERVIEW, officeItems, pageTitle } from '@/utilities/trail'
 
 /**
  * The elections of the registry, which prerender with the build. The static
@@ -61,6 +61,7 @@ export default async function ElectionLayout({
 	const views = {
 		[OVERVIEW]: {
 			title: pageTitle(election),
+			heading: 'Overview',
 			view: <OverviewView election={election} results={results} />,
 		},
 		...Object.fromEntries(
@@ -68,6 +69,7 @@ export default async function ElectionLayout({
 				result.contest.slug,
 				{
 					title: pageTitle(election, result.contest.label),
+					heading: result.contest.plural,
 					view: <OfficeView key={result.contest.slug} election={election} result={result} />,
 				},
 			]),
@@ -82,7 +84,11 @@ export default async function ElectionLayout({
 						<ElectionHeader election={election} search={<RaceSearch election={election} />} />
 					}
 				>
-					<ElectionViews base={electionPath(election)} views={views} />
+					<ElectionViews
+						base={electionPath(election)}
+						items={officeItems(election)}
+						views={views}
+					/>
 
 					{children}
 				</PageColumn>

@@ -7,7 +7,7 @@ import { readSection } from '@/server/params'
 import { electionResults } from '@/server/results'
 import { stateOffices } from '@/server/state'
 import { statePath } from '@/utilities/elections-url'
-import { OVERVIEW, pageTitle } from '@/utilities/trail'
+import { OVERVIEW, officeItems, pageTitle } from '@/utilities/trail'
 
 /**
  * The frame of a section of an election: an office, or a state. The layout of
@@ -42,6 +42,7 @@ export default async function SectionLayout({
 	const views = {
 		[OVERVIEW]: {
 			title: pageTitle(election, state.name),
+			heading: state.name,
 			view: <StateOverviewView election={election} state={state} offices={offices} />,
 		},
 		...Object.fromEntries(
@@ -49,13 +50,13 @@ export default async function SectionLayout({
 				office.contest.slug,
 				{
 					title: pageTitle(election, state.name, office.contest.label),
+					heading: state.name,
 					view: (
 						<StateOfficeView
 							key={office.contest.slug}
 							election={election}
 							state={state}
 							office={office}
-							offices={offices}
 							aspect={aspect}
 						/>
 					),
@@ -66,7 +67,14 @@ export default async function SectionLayout({
 
 	return (
 		<>
-			<ElectionViews base={statePath(election, state, null)} views={views} />
+			<ElectionViews
+				base={statePath(election, state, null)}
+				items={officeItems(election, {
+					state,
+					offices: new Set(offices.map((office) => office.contest.slug)),
+				})}
+				views={views}
+			/>
 
 			{children}
 		</>
