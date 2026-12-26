@@ -26,7 +26,7 @@ import { preloadDataDialogs } from './grid-data-dialogs'
 import type { GridSelectionOptions } from './grid-data-types'
 import { GridFilter } from './grid-filter'
 import type { GridPhoneMenuProps } from './grid-phone-menu'
-import { GridPhoneLine, hasPhoneMenu } from './grid-phone-menu'
+import { GridPhoneLine, filteredColumns, hasPhoneMenu } from './grid-phone-menu'
 import type { GridToolbarButtonOptions } from './types'
 
 /** Props for {@link GridToolbar}. @internal */
@@ -198,12 +198,18 @@ function GridBatchBar({ toolbarRef, batchActions, selection, setSelection }: Gri
 	)
 }
 
+/** Props for {@link GridClearFilters}. @internal */
+type GridClearFiltersProps = {
+	onClear: () => void
+	className: string
+}
+
 /** The "Clear filters" button of the toolbar, shown while a filter constrains rows. @internal */
-function GridClearFilters({ onClear }: { onClear: () => void }) {
+function GridClearFilters({ onClear, className }: GridClearFiltersProps) {
 	const intl = useIntl()
 
 	return (
-		<Button type="button" variant="soft" color="amber" onClick={onClear}>
+		<Button type="button" variant="soft" color="amber" className={className} onClick={onClear}>
 			{intl.formatMessage(gridMessages.clearFilters)}
 		</Button>
 	)
@@ -303,6 +309,10 @@ function GridToolbarRow({
 }: GridToolbarRowProps) {
 	const showContent = hasContent(content)
 
+	// The filter menu of the phone layout has its own "Clear filters". A filter on a
+	// column that the reader hides is not in that menu, so its button stays.
+	const menuClears = menu !== null && filteredColumns(menu.columns, menu.filters).length > 0
+
 	return (
 		<div className={cn(k.toolbar.bar, menuOnly && k.phone.toolbar.only)}>
 			{/* The menus of the phone layout share a line with the content of the
@@ -315,6 +325,7 @@ function GridToolbarRow({
 			    from the table tools; surfaces only while a filter constrains rows. */}
 			{columnFilters?.active && (
 				<GridClearFilters
+					className={cn(menuClears && k.phone.toolbar.wide)}
 					onClear={() => {
 						releaseFocus()
 
@@ -356,7 +367,9 @@ function showsTools({
  * The Grid's toolbar region: the single place its above-table controls are
  * assembled. The top row carries the quick-search field at the start, and a
  * "Table tools" cluster at the end. While a column filter constrains rows, an
- * amber "Clear filters" button joins the search and lifts them all. The tools
+ * amber "Clear filters" button joins the search and lifts them all. On a phone,
+ * the filter menu of the phone layout holds that action instead. The button stays
+ * when the only filter is on a column that the reader hides. The tools
  * cluster holds the column-manager trigger and, when any export type is active,
  * an "Export" dropdown listing one item per action. That dropdown's trigger
  * swaps the download icon for a spinner while an async export is in flight. The

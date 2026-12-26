@@ -4,6 +4,7 @@ import type { GridColumn, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { NEW_ROW_ADD_COLUMN_ID } from '../../modules/grid/engine/grid-new-row-column'
 import { phonePlace, samePhone, shownPhone } from '../../modules/grid/engine/grid-phone'
+import { createGroup, createRule } from '../../modules/query/engine/query-node'
 import { bySlot, getSlot, renderUI, screen, setupUser, within } from '../helpers'
 
 type Row = { id: number; name: string; city: string; count: number }
@@ -37,6 +38,14 @@ const names = () => screen.getAllByText(/^(Abe|Bea)$/).map((cell) => cell.textCo
 /** The sort button of the phone menu. The hidden header has a button of the same name. */
 const sortButton = () =>
 	within(getSlot(document.body, 'grid-phone-menu')).getByRole('button', { name: 'Sort by Name' })
+
+/** A filter of one column that is on. */
+const on = (id: string) => ({
+	id,
+	value: createGroup('and', [
+		{ ...createRule({ name: id, label: id, type: 'text' }), operator: 'contains', value: 'o' },
+	]),
+})
 
 describe('phonePlace', () => {
 	it.each([
@@ -105,9 +114,11 @@ describe('Grid phoneColumns: the sort menu', () => {
 
 		expect(names()).toEqual(['Bea', 'Abe'])
 
-		const menu = getSlot(document.body, 'grid-phone-menu')
+		expect(sortButton().querySelector('.lucide-arrow-down')).toBeInTheDocument()
 
-		expect(menu).toHaveTextContent('Name')
+		expect(sortButton()).toHaveTextContent('Name')
+
+		expect(sortButton()).toHaveAttribute('data-variant', 'plain')
 
 		await user.click(sortButton())
 
@@ -119,6 +130,9 @@ describe('Grid phoneColumns: the sort menu', () => {
 			'Sort ascending',
 			'Sort descending',
 		])
+
+		// The menu says what it does, not the sort that is on.
+		expect(screen.getByRole('menu', { name: 'Sort' })).toBeInTheDocument()
 
 		expect(screen.getByRole('menuitemcheckbox', { name: 'Name' })).toBeChecked()
 
@@ -141,6 +155,52 @@ describe('Grid phoneColumns: the sort menu', () => {
 		await user.click(screen.getByRole('menuitemcheckbox', { name: 'Count' }))
 
 		expect(onValueChange).toHaveBeenCalledWith([{ column: 'count', direction: 'desc' }])
+	})
+
+	it('clears the sort', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(<PhoneGrid sort={{ value: [{ column: 'name', direction: 'asc' }], onValueChange }} />)
+
+		await user.click(sortButton())
+
+		await user.click(screen.getByRole('menuitem', { name: 'Clear sort' }))
+
+		expect(onValueChange).toHaveBeenCalledWith([])
+	})
+
+	it('clears the sort of a grid with no sort options', async () => {
+		const user = setupUser()
+
+		renderUI(<PhoneGrid />)
+
+		const menu = within(getSlot(document.body, 'grid-phone-menu'))
+
+		await user.click(menu.getByRole('button', { name: 'Sort' }))
+
+		await user.click(screen.getByRole('menuitemcheckbox', { name: 'Name' }))
+
+		await user.click(sortButton())
+
+		await user.click(screen.getByRole('menuitem', { name: 'Clear sort' }))
+
+		expect(menu.getByRole('button', { name: 'Sort' })).toBeInTheDocument()
+	})
+
+	it('does not clear a sort that only toggles', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<PhoneGrid
+				sort={{ defaultValue: [{ column: 'name', direction: 'asc' }], cycle: 'toggle' }}
+			/>,
+		)
+
+		await user.click(sortButton())
+
+		expect(screen.queryByRole('menuitem', { name: 'Clear sort' })).toBeNull()
 	})
 
 	it('offers no direction while nothing sorts', async () => {
@@ -218,15 +278,91 @@ describe('Grid phoneColumns: the sort menu', () => {
 
 		renderUI(
 			<PhoneGrid
-				columns={columns.map((column) =>
-					column.id === 'note' ? column : { ...column, filterable: true },
-				)}
+				columns={columns.map((column) => ({ ...column, filterable: true }))}
+				columnFilters={{ defaultValue: [on('city')] }}
 			/>,
 		)
 
-		await user.click(screen.getByRole('button', { name: 'Filter' }))
+		const menu = within(getSlot(document.body, 'grid-phone-menu'))
 
-		expect(screen.getAllByRole('menuitemcheckbox', { checked: false })).toHaveLength(3)
+		await user.click(menu.getByRole('button', { name: 'Filter City, active' }))
+
+		expect(
+			screen.getAllByRole('menuitemcheckbox', { checked: true }).map((item) => item.textContent),
+		).toEqual(['City'])
+	})
+
+	it('names each column whose filter is on, and checks it in the menu', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<PhoneGrid
+				columns={columns.map((column) => ({ ...column, filterable: true }))}
+				columnFilters={{
+					// The blank filter of the third column filters nothing.
+					defaultValue: [on('name'), on('city'), { id: 'count', value: createGroup('and', []) }],
+				}}
+			/>,
+		)
+
+		const menu = within(getSlot(document.body, 'grid-phone-menu'))
+
+		const button = menu.getByRole('button', { name: 'Filter Name and City, active' })
+
+		expect(button).toHaveAttribute('data-variant', 'plain')
+
+		expect(button.className).toMatch(/text-blue/)
+
+		// The shape states the filter too, not the color alone (WCAG 1.4.1).
+		expect(button.querySelector('.lucide-list-filter-plus')).toBeInTheDocument()
+
+		await user.click(button)
+
+		expect(screen.getByRole('menu', { name: 'Filter' })).toBeInTheDocument()
+
+		expect(
+			screen.getAllByRole('menuitemcheckbox', { checked: true }).map((item) => item.textContent),
+		).toEqual(['Name', 'City'])
+	})
+
+	it('clears the filters from the filter menu, which holds the button of the toolbar on a phone', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<PhoneGrid
+				columns={columns.map((column) => ({ ...column, filterable: true }))}
+				columnFilters={{ defaultValue: [on('city')] }}
+			/>,
+		)
+
+		const menu = within(getSlot(document.body, 'grid-phone-menu'))
+
+		expect(screen.getByRole('button', { name: 'Clear filters' })).toHaveClass(
+			'hidden',
+			'sm:inline-flex',
+		)
+
+		await user.click(menu.getByRole('button', { name: 'Filter City, active' }))
+
+		await user.click(screen.getByRole('menuitem', { name: 'Clear filters' }))
+
+		await user.click(menu.getByRole('button', { name: 'Filter' }))
+
+		expect(screen.queryByRole('menuitem', { name: 'Clear filters' })).toBeNull()
+
+		expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull()
+	})
+
+	it('keeps "Clear filters" in the toolbar for a filter of a hidden column', () => {
+		renderUI(
+			<PhoneGrid
+				columns={columns.map((column) => ({ ...column, filterable: true }))}
+				columnFilters={{ defaultValue: [on('city')] }}
+				columnManager={{ hidden: new Set(['city']) }}
+			/>,
+		)
+
+		expect(screen.getByRole('button', { name: 'Clear filters' })).not.toHaveClass('hidden')
 	})
 
 	it('renders no menu when no column sorts or filters', () => {

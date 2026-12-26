@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowDown, ArrowUp, ArrowUpDown, ListFilter } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ListFilter, ListFilterPlus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '../../components/button'
 import { Icon } from '../../components/icon'
@@ -20,7 +20,7 @@ import { isQueryActive } from '../query/engine/query-active'
 import type { GridSortState } from './context'
 import { columnLabel, findColumnLabel } from './engine/grid-column/label'
 import { gridMessages } from './engine/grid-messages'
-import { sameColumn } from './engine/grid-sort/state'
+import { EMPTY_SORT, sameColumn } from './engine/grid-sort/state'
 import type { GridColumnFilter } from './engine/grid-table/filter-view'
 import type { GridColumn } from './types'
 
@@ -31,6 +31,8 @@ export type GridPhoneMenuProps = {
 	/** The active sort, in priority order. The menu shows and changes the first entry. */
 	sort: GridSortState[]
 	setSort: (sort: GridSortState[]) => void
+	/** Whether the sort menu offers "Clear sort", as the third click of a column header does. */
+	clearable: boolean
 	/** The column filters, or `null` when no column filters. */
 	filters: GridColumnFilter | null
 }
@@ -46,20 +48,39 @@ export function hasPhoneMenu({
 	return columns.some((column) => column.sortable || filters?.canFilter(column.id))
 }
 
+/** The visible columns whose filter constrains rows. @internal */
+export function filteredColumns<C extends Pick<GridColumn<unknown>, 'id'>>(
+	columns: readonly C[],
+	filters: GridColumnFilter | null,
+): C[] {
+	return columns.filter((column) => {
+		const query = filters?.canFilter(column.id) ? filters.getQuery(column.id) : undefined
+
+		return query !== undefined && isQueryActive(query)
+	})
+}
+
 /**
  * The sort menu and the filter menu of the phone layout, where the header row
  * is hidden. The sort button shows the title of the sorted column and the
- * direction. The filter menu opens the same sheet as the filter button of the
- * column header, which stays mounted in the hidden row.
+ * direction. The two buttons have no border, so the search field is the one box of
+ * the row. While a filter is on, the filter menu offers "Clear filters". The filter menu opens the same sheet as the filter button of the
+ * column header, which stays mounted in the hidden row. While a filter is on,
+ * the filter button takes the look of that header button and names the columns
+ * that filter.
  *
  * @internal
  */
-export function GridPhoneMenu({ columns, sort, setSort, filters }: GridPhoneMenuProps) {
+export function GridPhoneMenu({ columns, sort, setSort, clearable, filters }: GridPhoneMenuProps) {
 	const intl = useIntl()
 
 	const sortable = columns.filter((column) => column.sortable)
 
 	const filterable = columns.filter((column) => filters?.canFilter(column.id))
+
+	const filtered = filteredColumns(filterable, filters)
+
+	const filtering = filtered.length > 0
 
 	const [active] = sort
 
@@ -76,7 +97,7 @@ export function GridPhoneMenu({ columns, sort, setSort, filters }: GridPhoneMenu
 					<MenuTrigger>
 						<Button
 							type="button"
-							variant="outline"
+							variant="plain"
 							prefix={<Icon icon={active ? arrow : ArrowUpDown} />}
 							aria-label={
 								label === undefined
@@ -87,7 +108,7 @@ export function GridPhoneMenu({ columns, sort, setSort, filters }: GridPhoneMenu
 							{label ?? intl.formatMessage(gridMessages.sort)}
 						</Button>
 					</MenuTrigger>
-					<MenuContent>
+					<MenuContent title={intl.formatMessage(gridMessages.sort)}>
 						{sortable.map((column) => (
 							<MenuItem
 								key={column.id}
@@ -112,6 +133,11 @@ export function GridPhoneMenu({ columns, sort, setSort, filters }: GridPhoneMenu
 								>
 									<MenuLabel>{intl.formatMessage(gridMessages.sortDescending)}</MenuLabel>
 								</MenuItem>
+								{clearable && (
+									<MenuItem onAction={() => setSort(EMPTY_SORT)}>
+										<MenuLabel>{intl.formatMessage(gridMessages.clearSort)}</MenuLabel>
+									</MenuItem>
+								)}
 							</>
 						)}
 					</MenuContent>
@@ -122,25 +148,36 @@ export function GridPhoneMenu({ columns, sort, setSort, filters }: GridPhoneMenu
 				<Menu placement="bottom-end">
 					<MenuTrigger>
 						<IconButton
-							variant="outline"
-							icon={ListFilter}
-							aria-label={intl.formatMessage(gridMessages.filter)}
+							variant="plain"
+							color={filtering ? 'blue' : undefined}
+							icon={filtering ? ListFilterPlus : ListFilter}
+							aria-label={
+								filtering
+									? intl.formatMessage(gridMessages.filterActive, {
+											column: intl.formatList(filtered.map(columnLabel)),
+										})
+									: intl.formatMessage(gridMessages.filter)
+							}
 						/>
 					</MenuTrigger>
-					<MenuContent>
-						{filterable.map((column) => {
-							const query = filters.getQuery(column.id)
-
-							return (
-								<MenuItem
-									key={column.id}
-									checked={query !== undefined && isQueryActive(query)}
-									onAction={() => filters.requestOpen(column.id)}
-								>
-									<MenuLabel>{columnLabel(column)}</MenuLabel>
+					<MenuContent title={intl.formatMessage(gridMessages.filter)}>
+						{filterable.map((column) => (
+							<MenuItem
+								key={column.id}
+								checked={filtered.includes(column)}
+								onAction={() => filters.requestOpen(column.id)}
+							>
+								<MenuLabel>{columnLabel(column)}</MenuLabel>
+							</MenuItem>
+						))}
+						{filtering && (
+							<>
+								<MenuSeparator />
+								<MenuItem onAction={() => filters.clear()}>
+									<MenuLabel>{intl.formatMessage(gridMessages.clearFilters)}</MenuLabel>
 								</MenuItem>
-							)
-						})}
+							</>
+						)}
 					</MenuContent>
 				</Menu>
 			)}
