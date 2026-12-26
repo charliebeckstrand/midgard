@@ -20,6 +20,16 @@ const { flex } = narabi
 const { rail } = omote
 const { focus, forced } = sen
 
+/**
+ * The grip of a column and of a card. It holds the focus of what it lifts, so
+ * while the keyboard lifts, it takes the accent in the shape of its own focus
+ * ring.
+ */
+const handle = {
+	base: [flex.row, 'size-6 shrink-0 justify-center', rounded.md, ...grab.grip, focus.ring],
+	lifted: { true: focus.lifted.outline, false: '' },
+}
+
 export const k = defineKata(
 	{
 		// While the columns overflow, the edge with more columns behind it fades, and
@@ -58,16 +68,7 @@ export const k = defineKata(
 				lifted: { true: focus.lifted.raise, false: '' },
 				slots: {
 					// The only drag surface of a column, in its header.
-					handle: {
-						base: [
-							flex.row,
-							'size-6 shrink-0 justify-center',
-							rounded.md,
-							...grab.grip,
-							focus.ring,
-						],
-						lifted: { true: focus.lifted.outline, false: '' },
-					},
+					handle,
 					header: [flex.row, dan.gap.scale.sm, size.md, text.default, 'font-semibold'],
 					// The title is the trigger of its truncation reveal, so `block` restates its
 					// display box over the `inline-flex` of the tooltip trigger.
@@ -110,19 +111,8 @@ export const k = defineKata(
 					// The clone of a dragged card in the drag overlay. Forced colors remove
 					// the shadow, so there the clone draws the outline of `forced.lift`.
 					active: ['z-10 shadow-lg opacity-95', ...forced.lift.inset.held],
-					handle: {
-						// The only drag surface of an interactive card, and its keyboard stop.
-						base: [
-							flex.row,
-							'size-6 shrink-0 justify-center',
-							rounded.md,
-							...grab.grip,
-							focus.ring,
-						],
-						// The handle holds the focus of a lifted card, so it takes the accent in
-						// the shape of its own focus ring.
-						lifted: { true: focus.lifted.outline, false: '' },
-					},
+					// The only drag surface of an interactive card, and its keyboard stop.
+					handle,
 				},
 			},
 		},

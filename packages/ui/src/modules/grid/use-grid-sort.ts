@@ -18,6 +18,8 @@ export function useGridSort(config: GridSortOptions | undefined): {
 	sort: GridSortState[]
 	setSort: (sort: GridSortState[]) => void
 	toggleSort: (column: string | number, additive: boolean) => void
+	/** Whether the reader can go back to no sort, which the `'toggle'` cycle does not permit. */
+	clearable: boolean
 } {
 	// The empty list is the unsorted state.
 	const [sort, setSort] = useControllableBinding(config, EMPTY_SORT)
@@ -30,5 +32,5 @@ export function useGridSort(config: GridSortOptions | undefined): {
 		[setSort, cycle],
 	)
 
-	return { sort, setSort, toggleSort }
+	return { sort, setSort, toggleSort, clearable: cycle !== 'toggle' }
 }

@@ -627,7 +627,8 @@ export const gridMessages: MessageSet<GridValues> = defineMessages<GridValues>({
 	filterActive: {
 		id: 'ui.grid.filterActive',
 		defaultMessage: 'Filter {column}, active',
-		description: 'The name of the header button of a grid column whose filter is on.',
+		description:
+			'The name of the header button of a grid column whose filter is on. On a phone, one button names each such column, and {column} is a list.',
 	},
 	editFilters: {
 		id: 'ui.grid.editFilters',

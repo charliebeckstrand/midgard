@@ -93,7 +93,8 @@ export const k = defineKata(
 					root: 'w-max!',
 					// The month names in the header row, each over its month.
 					header: 'grid flex-1 grid-cols-2 items-center justify-items-center',
-					title: 'font-medium',
+					// The look of the month button beside it, which opens the picker.
+					title: ['font-semibold', palette.plain.zinc],
 					months: ['flex', dan.gap.scale.xl],
 					month: [dan.size.calendar.width, dan.size.calendar.touch],
 				},

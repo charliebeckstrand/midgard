@@ -4,6 +4,7 @@ import type { GridColumn, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { NEW_ROW_ADD_COLUMN_ID } from '../../modules/grid/engine/grid-new-row-column'
 import { phonePlace, shownPhoneIds } from '../../modules/grid/engine/grid-phone'
+import { createGroup, createRule } from '../../modules/query/engine/query-node'
 import { bySlot, getSlot, renderUI, screen, setupUser, within } from '../helpers'
 
 type Row = { id: number; name: string; city: string; count: number }
@@ -82,6 +83,9 @@ describe('Grid phoneColumns: the sort menu', () => {
 			'Sort descending',
 		])
 
+		// The menu says what it does, not the sort that is on.
+		expect(screen.getByRole('menu', { name: 'Sort' })).toBeInTheDocument()
+
 		expect(screen.getByRole('menuitemcheckbox', { name: 'Name' })).toBeChecked()
 
 		expect(screen.getByRole('menuitemcheckbox', { name: 'Sort descending' })).toBeChecked()
@@ -103,6 +107,34 @@ describe('Grid phoneColumns: the sort menu', () => {
 		await user.click(screen.getByRole('menuitemcheckbox', { name: 'Count' }))
 
 		expect(onValueChange).toHaveBeenCalledWith([{ column: 'count', direction: 'desc' }])
+	})
+
+	it('clears the sort', async () => {
+		const user = setupUser()
+
+		const onValueChange = vi.fn()
+
+		renderUI(<PhoneGrid sort={{ value: [{ column: 'name', direction: 'asc' }], onValueChange }} />)
+
+		await user.click(sortButton())
+
+		await user.click(screen.getByRole('menuitem', { name: 'Clear sort' }))
+
+		expect(onValueChange).toHaveBeenCalledWith([])
+	})
+
+	it('does not clear a sort that only toggles', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<PhoneGrid
+				sort={{ defaultValue: [{ column: 'name', direction: 'asc' }], cycle: 'toggle' }}
+			/>,
+		)
+
+		await user.click(sortButton())
+
+		expect(screen.queryByRole('menuitem', { name: 'Clear sort' })).toBeNull()
 	})
 
 	it('offers no direction while nothing sorts', async () => {
@@ -189,6 +221,36 @@ describe('Grid phoneColumns: the sort menu', () => {
 		await user.click(screen.getByRole('button', { name: 'Filter' }))
 
 		expect(screen.getAllByRole('menuitemcheckbox', { checked: false })).toHaveLength(3)
+	})
+
+	it('names each column whose filter is on, and checks it in the menu', async () => {
+		const user = setupUser()
+
+		const on = (id: string) => ({
+			id,
+			value: createGroup('and', [
+				{ ...createRule({ name: id, label: id, type: 'text' }), operator: 'contains', value: 'o' },
+			]),
+		})
+
+		renderUI(
+			<PhoneGrid
+				columns={columns.map((column) =>
+					column.id === 'note' ? column : { ...column, filterable: true },
+				)}
+				columnFilters={{ defaultValue: [on('name'), on('city')] }}
+			/>,
+		)
+
+		const menu = within(getSlot(document.body, 'grid-phone-menu'))
+
+		await user.click(menu.getByRole('button', { name: 'Filter Name and City, active' }))
+
+		expect(screen.getByRole('menu', { name: 'Filter' })).toBeInTheDocument()
+
+		expect(
+			screen.getAllByRole('menuitemcheckbox', { checked: true }).map((item) => item.textContent),
+		).toEqual(['Name', 'City'])
 	})
 
 	it('renders no menu when no column sorts or filters', () => {

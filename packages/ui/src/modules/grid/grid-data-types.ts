@@ -205,6 +205,8 @@ export type GridSortOptions = {
 	 * empty sort state re-applies a server default, where the tri-state third
 	 * click reads as a dead click. Additive (Shift-click) multi-column semantics are
 	 * unchanged under either cycle.
+	 * The sort menu of {@link GridDataProps.phoneColumns} offers "Clear sort" only
+	 * under `'tri-state'`.
 	 * @defaultValue 'tri-state'
 	 */
 	cycle?: 'tri-state' | 'toggle'
