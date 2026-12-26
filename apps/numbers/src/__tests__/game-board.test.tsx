@@ -260,7 +260,11 @@ describe('GameBoard Reset', () => {
 	})
 
 	it('gives the focus to a slot that can take the next number when a pressed slot fills', () => {
-		renderBoard()
+		// The second number of `odin` is larger than the first, so each open slot
+		// is after the pressed slot.
+		window.history.replaceState(null, '', '/odin')
+
+		renderBoard(true, { seed: 'odin' })
 
 		const pressed = screen.getByRole('button', { name: 'Slot 10' })
 
@@ -273,9 +277,7 @@ describe('GameBoard Reset', () => {
 		// The filled slot gives up the focus, so it is off and keeps its full color.
 		expect(pressed).toBeDisabled()
 
-		expect(document.activeElement).toHaveAccessibleName(/^Slot \d+$/)
-
-		expect(document.activeElement).toBeEnabled()
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Slot 11' }))
 	})
 
 	it('gives the focus to Reset when a pressed Draw ends the run, because the bar then has no Draw', () => {
