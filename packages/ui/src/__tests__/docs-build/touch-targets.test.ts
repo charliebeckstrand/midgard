@@ -152,7 +152,7 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 		reason: 'The hit area of a suffix button grows into the input.',
 	},
 	{
-		finding: 'overlap file-upload-tile/file-upload-remove | file-upload-tile/lightbox-trigger',
+		finding: 'overlap file-upload-tile/file-upload-remove | menu/lightbox-trigger',
 		paths: ['/file-upload'],
 		reason: 'The remove button of a photo is on the photo, whose press opens the viewer.',
 	},
