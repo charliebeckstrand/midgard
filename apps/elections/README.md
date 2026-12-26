@@ -110,6 +110,7 @@ A new country needs its own data, and no new screen:
 - The shapes of its regions (`src/elections/atlases.ts`) and of its subregions (`src/server/subregion-atlases.ts`), projected onto a flat frame.
 - Its elections in the registry.
 - A reader of its races (`src/server/readers`).
+  `createRaceReader` reads one race from a few rules of the country, such as the seats that a race fills and the place that a row counts in.
 - Its parties, with their colors, their codes, and their order (`src/elections/parties.ts`).
 - The source of its maps, and whether civicAPI gives the times of its races (`src/elections/sources.ts`).
 

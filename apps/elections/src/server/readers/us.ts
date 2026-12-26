@@ -1,20 +1,18 @@
 import { partySlot } from '../../elections/parties'
-import { findRegionById } from '../../elections/regions'
-import type { NationalRace, PartySeats, Race, RegionRace } from '../../types'
-import { isCounting } from '../../utilities/race-math'
-import type { Json, RowPlace, SubregionNames } from './fields'
+import type { NationalRace, PartySeats } from '../../types'
+import type { Json, RowPlace } from './fields'
 import {
 	CivicShapeError,
 	count,
 	foldName,
 	list,
 	raceDay,
-	raceTime,
 	readCandidates,
-	readSubregions,
+	readRegionRace,
 	record,
 	text,
 } from './fields'
+import { createRaceReader } from './race'
 import type { CountryReader } from './types'
 
 /** The seats that each race of the US fills. */
@@ -80,44 +78,12 @@ function readCounty(
 	return fips === null ? null : (MERGED[fips] ?? { id: fips, name })
 }
 
-/**
- * Reads one race, as `race/{id}` gives it. The times of the race get their
- * text in the zone of the state here, on the server (see {@link raceTime}).
- *
- * @param id - The id of the race.
- * @param value - The answer of civicAPI.
- * @param stateFips - The 2-digit FIPS code of the state of the race.
- * @param names - The county codes of each state by name, for a county with no code.
- */
-function readRace(id: number, value: unknown, stateFips: string, names: SubregionNames): Race {
-	const raw = record(value, 'race')
-
-	const state = findRegionById('us', stateFips)
-
-	if (state === undefined) throw new Error(`No state of the US has the FIPS code ${stateFips}.`)
-
-	const reporting = count(raw.percent_reporting, 'race.percent_reporting')
-
-	const candidates = readCandidates('us', raw.candidates, 'race.candidates')
-
-	const ended = !isCounting([{ reporting, candidates, seats: SEATS }])
-
-	const atlas = names(stateFips)
-
-	return {
-		id,
-		special: /\bspecial\b/i.test(text(raw.election_name, 'race.election_name')),
-		reporting,
-		updated: text(raw.last_updated, 'race.last_updated'),
-		pollsClose: raceTime(raw.polls_close, state.zone),
-		calledAt: raceTime(raw.called_at, state.zone),
-		candidates,
-		seats: SEATS,
-		subregions: readSubregions('us', raw.region_results, ended, (row, name, path) =>
-			readCounty(row, name, path, atlas),
-		),
-	}
-}
+const readRace = createRaceReader({
+	country: 'us',
+	special: (raw) => /\bspecial\b/i.test(text(raw.election_name, 'race.election_name')),
+	seats: () => SEATS,
+	place: readCounty,
+})
 
 /** The seats of each party of a national race that holds one, most seats first. */
 function readParties(value: unknown): PartySeats[] {
@@ -140,21 +106,6 @@ function readParties(value: unknown): PartySeats[] {
 		.sort((a, b) => b.seats - a.seats)
 }
 
-function readRegion(key: string, value: unknown): RegionRace {
-	const path = `race.region_results.${key}`
-
-	const raw = record(value, path)
-
-	return {
-		key,
-		raceId: count(raw.election_id, `${path}.election_id`),
-		reporting: count(raw.percent_reporting, `${path}.percent_reporting`),
-		candidates: readCandidates('us', raw.candidates, `${path}.candidates`),
-		seats: SEATS,
-		firstRound: null,
-	}
-}
-
 /**
  * Reads a national race, as an aggregate such as `race/87528` gives it: the
  * seats of each party, and the race of each region.
@@ -169,7 +120,11 @@ function readNationalRace(id: number, value: unknown): NationalRace {
 		parties: readParties(raw.candidates),
 		whole: null,
 		regions: Object.entries(record(raw.region_results, 'race.region_results')).map(
-			([key, region]) => readRegion(key, region),
+			([key, region]) => {
+				const path = `race.region_results.${key}`
+
+				return readRegionRace('us', key, record(region, path), path, SEATS)
+			},
 		),
 	}
 }

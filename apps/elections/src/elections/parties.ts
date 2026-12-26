@@ -88,14 +88,26 @@ export function partyCode(country: string, party: string): string {
 	return countryParties(country).code(party)
 }
 
+/** The name of the soft tone of a party on a map, such as `Democratic lead`. */
+function leadCategory(party: string): string {
+	return `${party} lead`
+}
+
 /**
- * The name of a color on the maps of a country, such as `Democratic` for blue,
- * or `undefined` for a color that no party has, such as zinc in the US.
+ * The category of a color on the Winner map of a country: the party of the
+ * color, such as `Democratic`, or its lead, such as `Democratic lead`. `null` for a
+ * color that no party has, such as zinc in the US.
+ *
+ * @param won - The party won, or its count ended. Else, the party leads.
  */
-export function slotLabel(country: string, slot: PartySlot): string | undefined {
+export function winnerCategory(country: string, slot: PartySlot, won: boolean): string | null {
 	const { parties, other } = countryParties(country)
 
-	return [...parties, other].find((held) => held.slot === slot)?.party
+	const party = [...parties, other].find((held) => held.slot === slot)?.party
+
+	if (party === undefined) return null
+
+	return won ? party : leadCategory(party)
 }
 
 /** The category of a tie of two parties in a region with many seats. */
@@ -105,7 +117,7 @@ export const SPLIT = 'Split'
 function partyCategories({ party, slot }: Party): MapCategory[] {
 	return [
 		{ value: party, color: slot },
-		{ value: `${party} lead`, color: slot, tone: 'soft' },
+		{ value: leadCategory(party), color: slot, tone: 'soft' },
 	]
 }
 

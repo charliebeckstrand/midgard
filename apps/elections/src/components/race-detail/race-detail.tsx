@@ -15,6 +15,7 @@ import { countryRegions } from '../../elections/regions'
 import { countrySource } from '../../elections/sources'
 import type { Candidate, Race } from '../../types'
 import type { RaceView } from '../../utilities/elections-url'
+import { totalVotes } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
 import { entryName, isRaceCalled, subregionRows } from '../../utilities/results'
 import { FirstRoundSection, RaceSummary } from '../race-summary'
@@ -144,13 +145,11 @@ function RaceFacts({
 	times: boolean
 	race: Race | undefined
 }) {
-	const votes = candidates.reduce((sum, candidate) => sum + candidate.votes, 0)
-
 	return (
 		<DescriptionList>
 			<DescriptionTerm>Total votes</DescriptionTerm>
 			<DescriptionDetails>
-				<Odometer value={votes} />
+				<Odometer value={totalVotes(candidates)} />
 			</DescriptionDetails>
 
 			{times ? (
