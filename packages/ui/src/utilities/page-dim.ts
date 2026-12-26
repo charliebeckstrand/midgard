@@ -1,14 +1,15 @@
 import { mix } from 'motion'
 import type { PageDim } from '../core/overlay/base'
 import { HELD_DIM_ATTRIBUTE, PAGE_DIM_ATTRIBUTE, PAGE_DIM_SHARE } from '../core/overlay/base'
+import { forceStyleFlush } from './force-style-flush'
 
 /** The dim that one overlay gives to an element. */
 type Mark = {
 	dim: PageDim
 	/** The share of the dim that a swipe leaves, or `null` with no swipe. */
 	share: number | null
-	/** Ends the travel of the share, for another overlay that dims the element. */
-	stop: () => void
+	/** Ends the travel of the share on `element`, which another overlay dims. */
+	stop: (element: Element) => void
 }
 
 /**
@@ -67,7 +68,7 @@ function show(element: Element) {
 	writeShare(element, held && alone ? held.share : null)
 
 	// The filter then fades from the share to the dim of the other overlay.
-	if (held && !alone) held.stop()
+	if (held && !alone) held.stop(element)
 }
 
 /** The part of a dim that a swipe on the panel of its overlay moves. @internal */
@@ -79,8 +80,6 @@ export type DimSwipe = {
 	 * stays at the last share. At 1, the swipe then lets the dim go.
 	 */
 	travel: (shares: readonly number[], duration: number) => void
-	/** Lets the dim go. It fades to its value. */
-	rest: () => void
 }
 
 /**
@@ -90,47 +89,50 @@ export type DimSwipe = {
  * React renders the close.
  *
  * The share under a travel stays at the start of the travel. When another overlay
- * dims the page in that time, the travel stops, and the filter fades from there.
+ * dims an element in that time, its travel stops, and its filter fades from there.
  */
 function createDimSwipe(
 	elements: readonly Element[],
 	property: 'filter' | typeof PAGE_DIM_SHARE,
 	write: (share: number | null) => void,
-): DimSwipe & { stop: () => void } {
-	let running: { animations: Animation[]; last: number } | null = null
-
-	function cancel() {
-		for (const animation of running?.animations ?? []) animation.cancel()
-
-		running = null
-	}
+): DimSwipe & { stop: (element: Element) => void } {
+	let running: { animations: Map<Element, Animation>; last: number } | null = null
 
 	function put(share: number | null) {
-		cancel()
+		for (const animation of running?.animations.values() ?? []) animation.cancel()
+
+		running = null
 
 		write(share)
 	}
 
-	const readValues = () =>
-		elements.map((element) => getComputedStyle(element).getPropertyValue(property))
-
-	/** Ends at the last share of a travel. The read puts the whole dim in place, so letting it go starts no fade. */
+	/** Ends at the last share of a travel. The flush puts the whole dim in place, so letting it go starts no fade. */
 	function land(last: number) {
 		put(last)
 
 		if (last !== 1) return
 
-		readValues()
+		forceStyleFlush()
 
 		write(null)
 	}
 
+	const readValues = () =>
+		elements.map((element) => getComputedStyle(element).getPropertyValue(property))
+
 	return {
-		stop: () => {
-			if (running) put(running.last === 1 ? null : running.last)
+		stop: (element) => {
+			const animation = running?.animations.get(element)
+
+			if (!running || !animation) return
+
+			animation.cancel()
+
+			running.animations.delete(element)
+
+			if (running.animations.size === 0) put(running.last === 1 ? null : running.last)
 		},
 		hold: put,
-		rest: () => put(null),
 		travel: (shares, duration) => {
 			const first = shares[0] ?? 1
 
@@ -144,27 +146,30 @@ function createDimSwipe(
 
 			const from = readValues()
 
-			// Another overlay dims the page, or the dim is at its end already.
-			if (from.every((value, index) => value === to[index])) {
-				land(last)
+			const animations = new Map<Element, Animation>()
 
-				return
-			}
+			for (const [index, element] of elements.entries()) {
+				const start = from[index] ?? ''
 
-			const animations = elements.map((element, index) => {
-				const step = mix(from[index] ?? '', to[index] ?? '')
+				const end = to[index] ?? ''
 
-				return element.animate(
+				// An element that another overlay dims does not change.
+				if (start === end) continue
+
+				const step = mix(start, end)
+
+				const animation = element.animate(
 					shares.map((share) => ({ [property]: step((share - first) / (last - first)) })),
 					{ duration, fill: 'forwards' },
 				)
-			})
 
-			running = { animations, last }
+				if (last === 1) animation.onfinish = () => land(last)
 
-			const [lead] = animations
+				animations.set(element, animation)
+			}
 
-			if (last === 1 && lead) lead.onfinish = () => land(last)
+			if (animations.size > 0) running = { animations, last }
+			else land(last)
 		},
 	}
 }
@@ -226,10 +231,11 @@ export function createPageDim(page: Iterable<Element>, box: Element): PageDimHan
 	// The strength of the last dim that is not clear. A swipe holds a share of it.
 	let strength: PageDim = 'clear'
 
-	let held: number | null = null
+	// One object for each element, so a write in a write shows the last values.
+	const mark: Mark = { dim: current, share: null, stop: (element) => stop(element) }
 
 	function write() {
-		const mark = { dim: held === null ? current : strength, share: held, stop }
+		mark.dim = mark.share === null ? current : strength
 
 		for (const element of elements) {
 			const dims = marks.get(element) ?? new Map<object, Mark>()
@@ -243,7 +249,7 @@ export function createPageDim(page: Iterable<Element>, box: Element): PageDimHan
 	}
 
 	const { stop, ...swipe } = createDimSwipe(elements, 'filter', (share) => {
-		held = share
+		mark.share = share
 
 		write()
 	})
@@ -260,7 +266,7 @@ export function createPageDim(page: Iterable<Element>, box: Element): PageDimHan
 				writeShare(element, 1)
 			}
 
-			for (const element of fresh) void getComputedStyle(element).filter
+			if (fresh.length > 0) forceStyleFlush()
 
 			current = dim
 
@@ -269,7 +275,7 @@ export function createPageDim(page: Iterable<Element>, box: Element): PageDimHan
 			write()
 		},
 		release: () => {
-			stop()
+			for (const element of elements) stop(element)
 
 			for (const element of elements) {
 				marks.get(element)?.delete(owner)

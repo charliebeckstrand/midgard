@@ -38,6 +38,9 @@ const LEAD = 0.25
 /** The distance from its rest, in px, at which a return ends. The rest of the spring is too slow and too small to see. */
 const HOME = 0.5
 
+/** The fade of the dim under reduced motion, in milliseconds. The panel does not travel then. */
+const FADE = 150
+
 /** The time between two keyframes of a travel, in milliseconds. */
 const STEP = 1000 / 120
 
@@ -285,11 +288,18 @@ export function usePanelSwipe(
 		dimRef.current?.hold(dimShare(offset, node.offsetHeight))
 	})
 
+	/** Whether a swipe or a travel holds the panel, also at its rest. A panel that no finger moved gives no style read. */
+	const isHeld = useStableEvent(
+		(node: HTMLElement) => running.current !== null || node.style.translate !== '',
+	)
+
+	/** Fades the dim to `share` from the place of the panel, for a panel that does not travel. */
+	const fade = useStableEvent((node: HTMLElement, from: number, share: number) => {
+		dimRef.current?.travel([dimShare(from, node.offsetHeight), share], FADE)
+	})
+
 	/** Stops a travel where it paints now, and gives that offset. */
 	const settle = useStableEvent((node: HTMLElement) => {
-		// A panel at rest gives no style read, so an open costs no layout.
-		if (!running.current && node.style.translate === '') return 0
-
 		const offset = readOffset(node)
 
 		running.current?.animation.cancel()
@@ -331,6 +341,8 @@ export function usePanelSwipe(
 
 	/** Takes the panel from where it is to its rest, from the speed of the release. */
 	const giveBack = useStableEvent((node: HTMLElement) => {
+		if (!isHeld(node)) return
+
 		const from = settle(node)
 
 		const velocity = speed.current * 1000
@@ -342,16 +354,18 @@ export function usePanelSwipe(
 		if (from > 0 && !readReducedMotion()) {
 			run(node, buildTravel(back, { from, to: 0, end: 0, velocity }), false)
 		} else {
-			dimRef.current?.rest()
+			fade(node, from, 1)
 		}
 	})
 
 	/** Takes a panel that is off its rest the rest of the way off its edge. */
 	const throwAway = useStableEvent((node: HTMLElement) => {
+		if (!isHeld(node)) return
+
 		const from = settle(node)
 
 		if (from === 0 || readReducedMotion()) {
-			dimRef.current?.rest()
+			fade(node, from, 0)
 
 			return
 		}

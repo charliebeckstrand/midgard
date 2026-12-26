@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { Drawer, DrawerPanel, DrawerTitle } from '../../../components/drawer'
-import { getSlot, renderUI, screen } from '../../helpers'
+import { attach, getSlot, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { makeFinger } from '../helpers/finger'
+import { sampleMotionFrames } from '../helpers/motion-frame'
 
 /**
  * Under reduced motion, a `Drawer` still follows the finger, because the reader
@@ -61,5 +62,67 @@ describe('Drawer swipe under reduced motion', () => {
 		).toEqual([])
 
 		await expect.poll(() => document.querySelector('[data-slot="drawer"]')).toBeNull()
+	})
+
+	// A fade is not a motion, so the dim fades from the place of the release.
+	it('fades the dim after the release, also of a scrim', async () => {
+		const container = attach(document.createElement('div'))
+
+		container.style.cssText = 'position: relative; height: 400px'
+
+		renderUI(
+			<Drawer defaultOpen>
+				<DrawerPanel height="half" container={container}>
+					<DrawerTitle>Swipe</DrawerTitle>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		const panel = getSlot(document, 'drawer')
+
+		const scrim = getSlot(document, 'overlay-backdrop')
+
+		const readShare = () => Number(getComputedStyle(scrim).getPropertyValue('--page-dim-share'))
+
+		await expect.poll(() => panel.getAnimations().length).toBe(0)
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		const pull = (share: number, time: number) => {
+			finger('touchstart', 50, 100, time)
+
+			finger('touchmove', 50, 112, time + 100)
+
+			finger('touchmove', 50, 112 + panel.offsetHeight * share, time + 200)
+
+			expect(readShare()).toBeCloseTo(1 - share, 2)
+
+			finger('touchend', 50, 112 + panel.offsetHeight * share, time + 600)
+		}
+
+		pull(0.4, 0)
+
+		expect(readShare()).toBeLessThan(0.9)
+
+		await expect.poll(readShare).toBe(1)
+
+		await expect.poll(() => scrim.style.cssText).not.toContain('--page-dim-share')
+
+		pull(0.6, 1000)
+
+		expect(readShare()).toBeLessThan(0.41)
+
+		const shares: number[] = []
+
+		await sampleMotionFrames(
+			() => {
+				if (scrim.isConnected) shares.push(readShare())
+
+				return scrim.isConnected
+			},
+			(connected) => !connected,
+		)
+
+		expect(shares.every((share) => share < 0.41)).toBe(true)
 	})
 })

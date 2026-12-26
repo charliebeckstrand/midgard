@@ -193,11 +193,29 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		await waitFor(() => expect(readDim(lower)).toBe(0.5))
 
-		pull(0.4, height)
+		const { finger, end } = pull(0.6, height)
 
-		expect(readDim(lower)).toBeCloseTo(0.3, 2)
+		expect(readDim(lower)).toBeCloseTo(0.2, 2)
 
 		expect(readDim(page)).toBe(0.5)
+
+		finger('touchend', 50, end, 600)
+
+		const pageDims: number[] = []
+
+		const dims = await sampleDim(lower, () => {
+			pageDims.push(readDim(page))
+
+			return !lower.hasAttribute('data-page-dim')
+		})
+
+		// The lower overlay clears with the panel, in more than one step and with no
+		// step back, and the page keeps its dim.
+		expect(dims.every((dim, index) => dim <= (dims[index - 1] ?? 0.2) + 0.001)).toBe(true)
+
+		expect(dims.filter((dim) => dim > 0.01 && dim < 0.19).length).toBeGreaterThan(1)
+
+		expect(new Set(pageDims)).toEqual(new Set([0.5]))
 	})
 
 	it('goes back to the whole dim, with no flash, when a form asks before the close', async () => {
