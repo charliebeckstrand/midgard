@@ -6,8 +6,9 @@ import { runtimeFiles } from '../helpers/import-graph'
 import { parseImports, resolveSource } from '../helpers/source-imports'
 import { docblockEnvironment, docsTestDir, srcDir, srcRelative } from '../helpers/walk-source'
 
-// A preload is a setup module whose top-level await loads lazy modules before
-// the cases of a file. Some test files import a preload themselves, and do not
+// A preload is a module that a test file imports so that lazy modules load before
+// its cases. It is a setup module whose top-level await loads them, or it is the
+// lazy module itself. Some test files import a preload themselves, and do not
 // get it from the setup of their project (`vitest.config.ts`). Each test file of
 // such a project whose static imports reach a loader of the preload imports the
 // preload, and no other file does. The walk is the walk of Vitest for these
