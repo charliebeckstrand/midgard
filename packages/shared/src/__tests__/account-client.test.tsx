@@ -47,7 +47,7 @@ function renderAccount({
 
 	window.history.replaceState(null, '', accountTabPath(tab))
 
-	render(
+	const page = (hasPassword: boolean) => (
 		<QueryClientProvider client={client}>
 			<UIProvider>
 				<AccountClient
@@ -60,8 +60,13 @@ function renderAccount({
 					providers={[]}
 				/>
 			</UIProvider>
-		</QueryClientProvider>,
+		</QueryClientProvider>
 	)
+
+	const { rerender } = render(page(hasPassword))
+
+	/** Renders the page as a refresh does after the password came or went. */
+	return { refreshWith: (hasPassword: boolean) => rerender(page(hasPassword)) }
 }
 
 describe('AccountClient', () => {
@@ -497,6 +502,58 @@ describe('AccountClient', () => {
 			expect(refresh).toHaveBeenCalledTimes(refreshes)
 		},
 	)
+
+	it('shows only the last result, and focuses "Add", after a new password and its removal', async () => {
+		stubGateway({
+			'PUT /auth/account/password': () => new Response(null, { status: 204 }),
+			'DELETE /auth/account/password': () => new Response(null, { status: 204 }),
+		})
+
+		const { refreshWith } = renderAccount({
+			hasPassword: false,
+			passkeys: [{ id: '1', created_at: '2026-01-01T00:00:00Z' }] as Passkey[],
+		})
+
+		const add = async () => {
+			press('Add a password')
+
+			await screen.findByRole('dialog')
+
+			type('New password', 'a-new-password')
+
+			type('Confirm password', 'a-new-password')
+
+			press('Save')
+
+			await screen.findByText(/Your new password is saved/)
+		}
+
+		await add()
+
+		refreshWith(true)
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+		press('Remove your password')
+
+		fireEvent.click(
+			within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
+		)
+
+		expect(await screen.findByText(/Your password is removed/)).toBeInTheDocument()
+
+		expect(screen.queryByText(/Your new password is saved/)).not.toBeInTheDocument()
+
+		await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+
+		refreshWith(false)
+
+		expect(screen.getByRole('button', { name: 'Add a password' })).toHaveFocus()
+
+		await add()
+
+		expect(screen.queryByText(/Your password is removed/)).not.toBeInTheDocument()
+	})
 
 	it('offers no removal of the password without a passkey', () => {
 		renderAccount()

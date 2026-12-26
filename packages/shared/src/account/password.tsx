@@ -30,11 +30,12 @@ type PasswordProps = {
 }
 
 /**
- * Card of the password of the signed-in user. A list item changes the password.
+ * Card of the password of the signed-in user. A list item changes or removes the password.
  * An account that GitHub or Google made can have none, and a button adds it.
  *
  * @remarks
- * A change needs the current password. Each change signs the user out everywhere else.
+ * A new password in place of the old one needs the current password. A new password
+ * and a removal sign the user out everywhere else.
  */
 export function Password({ hasPassword, hasPasskey }: PasswordProps) {
 	const intl = useIntl()
