@@ -78,13 +78,13 @@ export function race(id: number): Promise<Race> {
 	return unwrap(cachedRace(id))
 }
 
-/** The code of the country of an answer, such as `us`. A country that the app does not have throws. */
-function readCountry(raw: unknown): CountryCode {
+/** The code of the country of the answer of a race, such as `us`. A country that the app does not have throws. */
+function readCountry(id: number, raw: unknown): CountryCode {
 	const { country } = (raw ?? {}) as { country?: unknown }
 
 	const code = String(country).toLowerCase()
 
-	if (!isCountryCode(code)) throw new Error(`The app has no country ${code}.`)
+	if (!isCountryCode(code)) throw new Error(`Race ${id} names no country of the app.`)
 
 	return code
 }
@@ -100,7 +100,7 @@ async function readRegionRace(id: number): Promise<Read<RegionRead>> {
 
 	const raw = read.raw
 
-	const country = readCountry(raw)
+	const country = readCountry(id, raw)
 
 	const { province } = (raw ?? {}) as { province?: unknown }
 
@@ -125,7 +125,7 @@ async function readNational(id: number): Promise<Read<NationalRace>> {
 
 	if (!read.ok) return read
 
-	const { reader } = COUNTRY_SERVERS[readCountry(read.raw)]
+	const { reader } = COUNTRY_SERVERS[readCountry(id, read.raw)]
 
 	const reads = await Promise.all(reader.regionRaceIds(read.raw).map(readRegionRace))
 
