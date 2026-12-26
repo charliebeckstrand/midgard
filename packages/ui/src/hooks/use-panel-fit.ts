@@ -198,6 +198,8 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 		const observer = new ResizeObserver(([entry]) => {
 			const next = measureBox(panel, entry?.borderBoxSize?.[0])
 
+			const ceiling = getCeiling(panel, dockExtent(panel, 'height'))
+
 			const settling = arriving
 
 			arriving = false
@@ -211,14 +213,20 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 			// comparison reads layout's own fractions as a resize, and the panel then
 			// arrives at its new height with no travel at all, for no reason a reader
 			// could see.
+			//
+			// A panel is never drawn above its ceiling, so the travel starts there at
+			// the highest. A ceiling that comes down, as when the keyboard covers the
+			// box of a Dialog, already took the panel with it. A travel from the old
+			// height would show nothing, and its pin would hold the panel when the
+			// ceiling goes back up.
 			const from =
 				rested !== null && Math.abs(rested.inline - next.inline) < SUBPIXEL
-					? rested.block
+					? Math.min(rested.block, ceiling)
 					: next.block
 
 			rested = next
 
-			markFull(panel, next.block >= getCeiling(panel, dockExtent(panel, 'height')) - SUBPIXEL)
+			markFull(panel, next.block >= ceiling - SUBPIXEL)
 
 			if (Math.abs(from - next.block) < SUBPIXEL || readReducedMotion()) return
 

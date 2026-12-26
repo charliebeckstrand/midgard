@@ -133,9 +133,9 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight, 0)
 	})
 
-	// A floating panel holds its place as the keyboard goes down, so nothing on
-	// the page follows the keyboard one or two frames late.
-	it('keeps the box of a dialog at the keyboard when the keyboard goes down', () => {
+	// A floating panel travels back, so its box does not step to the edge of the
+	// keyboard. The step would show one or two frames late on iOS Chrome.
+	it('does not step the box of a dialog to the full viewport when the keyboard goes down', () => {
 		renderUI(
 			<Dialog open onOpenChange={() => {}}>
 				<DialogPanel align="top" aria-label="Search">
@@ -162,7 +162,7 @@ describe('overlay with the on-screen keyboard', () => {
 	// The dialog gave no room back, so a tall panel stayed cut off at the place
 	// of the keyboard until it closed.
 	it.each(['auto', 'fit'] as const)(
-		'gives the full box back to a dialog with height %s when the keyboard is at rest',
+		'gives the full box back to a dialog with height %s when the keyboard goes down',
 		async (height) => {
 			renderUI(
 				<Dialog open onOpenChange={() => {}}>
@@ -208,7 +208,10 @@ describe('overlay with the on-screen keyboard', () => {
 
 	// The keyboard of the address bar replaces the keyboard of the field, so the
 	// visual viewport does not get taller.
-	it('keeps the box of a dialog while another keyboard covers the page', async () => {
+	it.each([
+		['as tall', KEYBOARD],
+		['taller', KEYBOARD + 100],
+	])('keeps the box of a dialog while another keyboard, %s, covers the page', async (_, other) => {
 		renderUI(
 			<Dialog open onOpenChange={() => {}}>
 				<DialogPanel aria-label="Search">
@@ -224,6 +227,8 @@ describe('overlay with the on-screen keyboard', () => {
 		act(() => {
 			window.dispatchEvent(new FocusEvent('blur'))
 		})
+
+		setViewportHeight(window.innerHeight - other)
 
 		await pause(300)
 

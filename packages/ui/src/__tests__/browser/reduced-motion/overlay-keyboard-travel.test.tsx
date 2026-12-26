@@ -6,8 +6,8 @@ import { hasIntermediate, sampleWindow } from '../helpers/sample'
 
 /**
  * A dialog takes its full box back in one step under reduced motion, when the
- * on-screen keyboard is at rest. Chromium shows no keyboard, so each case sets the height of the visual
- * viewport and sends its `resize`. The half with full motion is
+ * on-screen keyboard goes down. Chromium shows no keyboard, so each case sets
+ * the height of the visual viewport and sends its `resize`. The half with full motion is
  * `motion/overlay-keyboard-travel.test.tsx`.
  */
 

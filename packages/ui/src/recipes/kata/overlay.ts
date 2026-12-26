@@ -36,7 +36,7 @@ export const k = defineKata(
 	},
 	{
 		motion: overlay,
-		/** The travel of the box back to its full height when the on-screen keyboard is at rest. It is the tempo of a `fit` panel. */
+		/** The travel of the box back to its full height as the on-screen keyboard goes down. It is the tempo of a `fit` panel. */
 		fit: ugoki.spring.fit,
 	},
 )

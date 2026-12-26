@@ -6,16 +6,21 @@ import { hasIntermediate, sampleTravel, sampleWindow, settledRect } from '../hel
 import { budget, pause } from '../helpers/wall-clock'
 
 /**
- * The travel of a dialog back to its full box when the on-screen keyboard is at
- * rest. Chromium shows no keyboard, so each case sets the height of the visual
+ * The travel of a dialog back to its full box as the on-screen keyboard goes
+ * down. Chromium shows no keyboard, so each case sets the height of the visual
  * viewport and sends its `resize`. The half with reduced motion is
  * `reduced-motion/overlay-keyboard-travel.test.tsx`.
  */
 
 const KEYBOARD = 300
 
-/** Sets the height of the visual viewport and sends its `resize`. */
-function setViewportHeight(height: number) {
+/** The room between the panel and each edge of its box. */
+const INSET = 16
+
+/** Sets the height and the pan of the visual viewport, and sends its `resize`. */
+function setViewportHeight(height: number, pan = 0) {
+	vi.spyOn(VisualViewport.prototype, 'offsetTop', 'get').mockReturnValue(pan)
+
 	vi.spyOn(VisualViewport.prototype, 'height', 'get').mockReturnValue(height)
 
 	act(() => {
@@ -24,12 +29,12 @@ function setViewportHeight(height: number) {
 }
 
 /** The keyboard goes up for the field of the dialog. */
-function keyboardUp() {
+function keyboardUp(pan?: number) {
 	act(() => {
 		screen.getByRole('textbox', { name: 'Name' }).focus()
 	})
 
-	setViewportHeight(window.innerHeight - KEYBOARD)
+	setViewportHeight(window.innerHeight - KEYBOARD, pan)
 }
 
 /** The field loses the focus, and the keyboard goes down. */
@@ -77,7 +82,7 @@ async function renderDialog(height: 'auto' | 'fit') {
 	return settledRect(getSlot(document.body, 'dialog'), { frames: 5 })
 }
 
-describe('the travel of a dialog after the on-screen keyboard', () => {
+describe('the travel of a dialog as the on-screen keyboard goes down', () => {
 	it.for(['auto', 'fit'] as const)(
 		'moves a dialog with height %s to its rest place in one motion',
 		async (height, { signal }) => {
@@ -85,15 +90,15 @@ describe('the travel of a dialog after the on-screen keyboard', () => {
 
 			signal.throwIfAborted()
 
+			const box = getSlot(document.body, 'overlay')
+
 			const rest = panel.getBoundingClientRect()
 
 			keyboardUp()
 
-			// A `fit` panel pins its height until its travel down to the fit lands.
-			// The observer of the panel starts the travel two frames later at most.
-			await frames(2)
-
-			await waitFor(() => expect(panel.style.height).toBe(''), { timeout: budget(2000) })
+			// The keyboard goes down soon after it went up. A panel that still travels
+			// to the fit would hold its height here, and then travel two more times.
+			await frames(5)
 
 			signal.throwIfAborted()
 
@@ -101,27 +106,62 @@ describe('the travel of a dialog after the on-screen keyboard', () => {
 
 			expect(fitted.height).toBeLessThan(rest.height)
 
-			const boxes = await sampleWindow(() => panel.getBoundingClientRect(), keyboardDown, {
-				duration: 1200,
-			})
+			const samples = await sampleWindow(
+				() => ({ panel: panel.getBoundingClientRect(), box: box.getBoundingClientRect() }),
+				keyboardDown,
+				{ duration: 1200 },
+			)
 
-			const heights = boxes.map((box) => box.height)
-
-			const tops = boxes.map((box) => box.top)
+			const heights = samples.map((sample) => sample.panel.height)
 
 			expect(hasIntermediate(heights, fitted.height, rest.height)).toBe(true)
 
-			// The panel grows and never shrinks, and its top goes to its rest place
-			// and never past it. A travel of the panel that chases the box does both.
-			expect(heights).toEqual(heights.toSorted((a, b) => a - b))
+			// The panel fills the box between its insets until its content fits, so the
+			// panel and the box are one motion.
+			for (const sample of samples) {
+				expect(sample.panel.height).toBeCloseTo(
+					Math.min(sample.box.height - 2 * INSET, rest.height),
+					0,
+				)
+			}
 
-			expect(Math.max(...tops)).toBeLessThanOrEqual(rest.top + 1)
+			expect(heights).toEqual(heights.toSorted((a, b) => a - b))
 
 			expect(heights.at(-1)).toBeCloseTo(rest.height, 0)
 
-			expect(tops.at(-1)).toBeCloseTo(rest.top, 0)
+			expect(samples.at(-1)?.panel.top).toBeCloseTo(rest.top, 0)
+
+			expect(box.style.height).toBe('')
 		},
 	)
+
+	// iOS pans the page to the field, and the pan ends with the keyboard. A top
+	// that goes to 0 at once makes the panel jump up the screen.
+	it('moves the top of the box with its height when a pan of the page ends', async ({ signal }) => {
+		await renderDialog('fit')
+
+		signal.throwIfAborted()
+
+		const box = getSlot(document.body, 'overlay')
+
+		keyboardUp(40)
+
+		const fitted = box.getBoundingClientRect()
+
+		expect(fitted.top).toBeCloseTo(40, 0)
+
+		const boxes = await sampleWindow(() => box.getBoundingClientRect(), keyboardDown, {
+			duration: 1200,
+		})
+
+		for (const { top, height } of boxes) {
+			const left = (window.innerHeight - height) / (window.innerHeight - fitted.height)
+
+			expect(top).toBeCloseTo(40 * left ** 2, 0)
+		}
+
+		expect(boxes.at(-1)?.top).toBeCloseTo(0, 0)
+	})
 
 	// The field keeps the focus, so the box stays fitted to the visual viewport
 	// and writes its height again when the travel lands.
@@ -145,7 +185,38 @@ describe('the travel of a dialog after the on-screen keyboard', () => {
 		expect(box.offsetHeight).toBe(window.innerHeight - KEYBOARD / 2)
 	})
 
-	it('travels to a new height of the content after the box is at rest', async ({ signal }) => {
+	// The button of Android that hides the keyboard leaves the focus on the field.
+	it('gives the full box back when the field loses the focus after the travel', async ({
+		signal,
+	}) => {
+		await renderDialog('fit')
+
+		signal.throwIfAborted()
+
+		const box = getSlot(document.body, 'overlay')
+
+		const { height } = box.getBoundingClientRect()
+
+		keyboardUp()
+
+		const fitted = box.offsetHeight
+
+		setViewportHeight(window.innerHeight)
+
+		await sampleTravel(box, fitted, height)
+
+		await pause(600)
+
+		signal.throwIfAborted()
+
+		act(() => {
+			screen.getByRole('textbox', { name: 'Name' }).blur()
+		})
+
+		expect(box.style.height).toBe('')
+	})
+
+	it('travels to a new height of the content after the box lands', async ({ signal }) => {
 		const panel = await renderDialog('fit')
 
 		signal.throwIfAborted()
@@ -202,9 +273,9 @@ describe('the travel of a dialog after the on-screen keyboard', () => {
 		await shrinkContent(panel)
 	})
 
-	// iOS Chrome changes the visual viewport on each frame while the keyboard goes
-	// down. The steps together last longer than the rest of the keyboard.
-	it('holds the box while the keyboard goes down over many frames', async ({ signal }) => {
+	// iOS can report the visual viewport on each frame while the keyboard goes
+	// down. A travel that starts again at each report would stand still.
+	it('goes on in one motion when the keyboard goes down over many frames', async ({ signal }) => {
 		await renderDialog('fit')
 
 		signal.throwIfAborted()
@@ -213,26 +284,31 @@ describe('the travel of a dialog after the on-screen keyboard', () => {
 
 		keyboardUp()
 
-		const fitted = box.offsetHeight
+		const heights = [box.offsetHeight]
 
-		// A slow frame of a loaded machine would be a rest, so the case fakes the timer.
-		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-
-		for (const covered of [240, 180, 120, 60, 0]) {
+		for (let covered = KEYBOARD - 20; covered >= 0; covered -= 20) {
 			signal.throwIfAborted()
 
 			setViewportHeight(window.innerHeight - covered)
 
-			vi.advanceTimersByTime(60)
+			await frames(1)
 
-			// A travel that starts too early changes the height on its first frames.
-			await frames(2)
-
-			expect(box.offsetHeight).toBe(fitted)
+			heights.push(box.getBoundingClientRect().height)
 		}
+
+		expect(heights).toEqual(heights.toSorted((a, b) => a - b))
+
+		// The box is on its way before the last report.
+		expect(heights.at(-1)).toBeGreaterThan(window.innerHeight - KEYBOARD + 20)
+
+		await waitFor(() => expect(box.offsetHeight).toBe(window.innerHeight), {
+			timeout: budget(2000),
+		})
 	})
 
-	it('holds the box when the keyboard comes back before its rest', async ({ signal }) => {
+	// The keyboard of the address bar replaces the keyboard of the field, and it
+	// can be shorter.
+	it('keeps the box above a shorter keyboard that is not for its field', async ({ signal }) => {
 		await renderDialog('fit')
 
 		signal.throwIfAborted()
@@ -241,14 +317,20 @@ describe('the travel of a dialog after the on-screen keyboard', () => {
 
 		keyboardUp()
 
-		const fitted = box.offsetHeight
+		act(() => {
+			window.dispatchEvent(new FocusEvent('blur'))
+		})
 
-		keyboardDown()
+		setViewportHeight(window.innerHeight - KEYBOARD / 2)
 
-		keyboardUp()
+		await pause(1200)
 
-		await pause(300)
+		expect(box.offsetHeight).toBe(window.innerHeight - KEYBOARD / 2)
 
-		expect(box.offsetHeight).toBe(fitted)
+		signal.throwIfAborted()
+
+		setViewportHeight(window.innerHeight)
+
+		await waitFor(() => expect(box.style.height).toBe(''), { timeout: budget(3000) })
 	})
 })

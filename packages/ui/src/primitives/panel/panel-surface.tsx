@@ -57,7 +57,7 @@ export type PanelSurfaceProps<P extends PanelMotion> = PanelOverlayProps &
 		 */
 		motion: (reduced: boolean) => P
 		/** How the overlay follows the on-screen keyboard (`Overlay`). @defaultValue 'follow' */
-		keyboard?: 'follow' | 'hold'
+		keyboard?: 'follow' | 'travel'
 		/** Takes the swipe of the dim behind the panel (`Overlay`). */
 		dimSwipeRef?: OverlayProps['dimSwipeRef']
 		/** The `fit` panel that follows the travel of the overlay (`Overlay`). @defaultValue null */
