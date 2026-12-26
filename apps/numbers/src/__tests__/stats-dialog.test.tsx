@@ -76,6 +76,20 @@ describe('StatsDialog', () => {
 	})
 
 	it.each([
+		['solo', 'grid-cols-3'],
+		['vsCpu', 'grid-cols-2'],
+	] as const)('fills each row of tiles (%s)', (mode, columns) => {
+		useStats.mockReturnValue({
+			data: { solo: modeStats(4, null), vsCpu: modeStats(9, 4 / 9) },
+			isError: false,
+		})
+
+		renderDialog(true, mode)
+
+		expect(tile('Played')?.parentElement).toHaveClass(columns)
+	})
+
+	it.each([
 		['solo', 'Standard'],
 		['vsCpu', 'Vs CPU'],
 	] as const)('opens on the tab of the mode of the page (%s)', (mode, name) => {
