@@ -8,7 +8,7 @@ type Mark = {
 	dim: PageDim
 	/** The share of the dim that a swipe leaves, or `null` with no swipe. */
 	share: number | null
-	/** Ends the travel of the share, for another overlay that opens over the page. */
+	/** Ends the travel of the share, for another overlay that opens or closes over the page. */
 	stop: () => void
 }
 
@@ -88,8 +88,8 @@ export type DimSwipe = {
 
 /**
  * Creates the swipe of the dim that `elements` paint. `write` gives them the share.
- * The travel animates `property`: the `filter` of the page runs in the animation
- * engine of the browser, so it keeps its frames, in step with the panel, while
+ * The travel animates `property`. The `filter` of the page runs in the animation
+ * engine of the browser. Thus it keeps its frames, in step with the panel, while
  * React renders the close. `stop` ends a travel where it is, and `close` ends only
  * a return to the whole dim.
  */
@@ -241,7 +241,7 @@ export function createPageDim(page: Iterable<Element>, box: Element): PageDimHan
 	// The strength of the last dim that is not clear. A swipe holds a share of it.
 	let strength: PageDim = 'clear'
 
-	// All elements share one object, so a write in a write shows the last values.
+	// All elements share one mark, because the overlay gives each the same dim.
 	const mark: Mark = { dim: current, share: null, stop: () => stop() }
 
 	function write() {
@@ -267,8 +267,8 @@ export function createPageDim(page: Iterable<Element>, box: Element): PageDimHan
 	return {
 		swipe,
 		set: (dim) => {
-			// An overlay that opens takes the page from a travel, and the filter fades from there.
-			if (dim !== 'clear') stopOthers(elements, mark)
+			// An overlay that opens or closes ends a travel on the page, and the filter fades from there.
+			stopOthers(elements, mark)
 
 			const fresh = elements.filter((element) => !marks.has(element))
 

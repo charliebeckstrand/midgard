@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
+import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Dialog, DialogPanel } from '../../../components/dialog'
@@ -253,6 +254,33 @@ describe('Drawer swipe and the dim of the page', () => {
 		expect(dims.filter((dim) => dim > 0.01 && dim < 0.19).length).toBeGreaterThan(1)
 
 		expect(new Set(pageDims)).toEqual(new Set([0.5]))
+	})
+
+	it('fades the page when the swipe closes the overlay under the drawer too', async () => {
+		function Both() {
+			const [open, setOpen] = useState(true)
+
+			return (
+				<>
+					<Dialog open={open} onOpenChange={setOpen}>
+						<DialogPanel aria-label="Lower">Lower</DialogPanel>
+					</Dialog>
+					<Drawer open={open} onOpenChange={setOpen}>
+						<SwipePanel />
+					</Drawer>
+				</>
+			)
+		}
+
+		const { page, height } = await openOver(<Both />)
+
+		const { finger, end } = pull(0.6, height)
+
+		finger('touchend', 50, end, 600)
+
+		const dims = await sampleDim(page, () => !page.hasAttribute('data-page-dim'))
+
+		expect(dims.filter((dim) => dim > 0.02 && dim < 0.48).length).toBeGreaterThan(1)
 	})
 
 	it('gives the page to an overlay that opens as the panel springs back', async () => {
