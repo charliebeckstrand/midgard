@@ -14,7 +14,7 @@ function renderDetails() {
 	render(
 		h(PlaceDetails, {
 			place: place('a', {
-				url: 'https://www.pasteisdebelem.pt/en/',
+				url: 'https:/www.pasteisdebelem.pt/en/',
 				visits: [{ id: 'v1', visitedAt: '2026-09-26', rating: 4, photos: [], tripId: 't1' }],
 			}),
 			actions: { onEditVisit: vi.fn(), onDeleteVisit: vi.fn() },

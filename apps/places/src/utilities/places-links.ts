@@ -14,6 +14,16 @@ export function directionsHref({ latitude, longitude }: Place): string {
 }
 
 /**
+ * The address that a link to a website opens. The form takes each http(s)
+ * address that `URL` reads, also one with one slash after the scheme, such as
+ * `https:/katz.com`. The browser reads such a link as a path of the app, so the
+ * link takes the address that `URL` writes.
+ */
+export function websiteHref(url: string): string {
+	return new URL(url).href
+}
+
+/**
  * The host of a website, with no `www.`, such as `pasteisdebelem.pt`. It reads
  * the address as text, because `URL` writes a host with accents in Punycode.
  * The form also takes an address with one slash or none after the scheme.

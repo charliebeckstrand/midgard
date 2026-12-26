@@ -26,7 +26,7 @@ import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { CATEGORY_BY_VALUE } from '../../constants'
 import type { Place, PlaceCategory, Trip, Visit } from '../../types'
-import { directionsHref, websiteHost } from '../../utilities/places-links'
+import { directionsHref, websiteHost, websiteHref } from '../../utilities/places-links'
 import type { PlaceOrder } from '../../utilities/places-visits'
 import { PLACE_ORDER_LABEL } from '../../utilities/places-visits'
 import { CategoryPicker } from '../category-picker'
@@ -200,7 +200,7 @@ export function PlaceDetails({
 
 				{place.url ? (
 					<SummaryFact icon={<Globe />}>
-						<Link href={place.url} target="_blank" underline>
+						<Link href={websiteHref(place.url)} target="_blank" underline>
 							{websiteHost(place.url)}
 						</Link>
 					</SummaryFact>

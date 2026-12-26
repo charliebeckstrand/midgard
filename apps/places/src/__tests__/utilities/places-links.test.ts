@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { directionsHref, websiteHost } from '../../utilities/places-links'
+import { directionsHref, websiteHost, websiteHref } from '../../utilities/places-links'
 import { placeAt } from '../fixtures'
 
 describe('directionsHref', () => {
@@ -7,6 +7,16 @@ describe('directionsHref', () => {
 		expect(directionsHref(placeAt('a', [-9.2032, 38.6975]))).toBe(
 			'https://www.google.com/maps/dir/?api=1&destination=38.6975,-9.2032',
 		)
+	})
+})
+
+describe('websiteHref', () => {
+	it.each([
+		['https://katz.com/menu?day=1', 'https://katz.com/menu?day=1'],
+		['https:/katz.com/menu', 'https://katz.com/menu'],
+		['https:katz.com', 'https://katz.com/'],
+	])('opens %s at %s', (url, href) => {
+		expect(websiteHref(url)).toBe(href)
 	})
 })
 
