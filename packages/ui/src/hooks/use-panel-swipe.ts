@@ -38,9 +38,6 @@ const LEAD = 0.25
 /** The distance from its rest, in px, at which a return ends. The rest of the spring is too slow and too small to see. */
 const HOME = 0.5
 
-/** The fade of the dim under reduced motion, in milliseconds: the time of the fade of an overlay. */
-const FADE = 150
-
 /** The time between two keyframes of a travel, in milliseconds. */
 const STEP = 1000 / 120
 
@@ -200,11 +197,13 @@ function readMove(
 }
 
 /** The motion of the panel that a swipe released. @internal */
-export type PanelSwipeSprings = {
+export type PanelSwipeMotion = {
 	/** The return of a panel that stays open. */
 	back: SpringOptions
 	/** The travel of a panel that closes, from where the finger let it go. */
 	away: SpringOptions
+	/** The time in ms of the fade of the dim behind a panel that does not travel, as under reduced motion. */
+	fade: number
 }
 
 /** What {@link usePanelSwipe} hands back. @internal */
@@ -256,15 +255,15 @@ export type PanelSwipe = {
  *
  * @param open - Whether the panel is open.
  * @param onDismiss - Asks the owner to close the panel.
- * @param springs - The two travels. The kata of the panel states them.
- * @param dimRef - The dim behind the panel, or `null` with no dim.
+ * @param motion - The two travels and the fade. The kata of the panel states them.
+ * @param dimSwipeRef - The dim behind the panel, or `null` with no dim.
  * @internal
  */
 export function usePanelSwipe(
 	open: boolean,
 	onDismiss: () => void,
-	{ back, away }: PanelSwipeSprings,
-	dimRef: RefObject<DimSwipe | null>,
+	{ back, away, fade }: PanelSwipeMotion,
+	dimSwipeRef: RefObject<DimSwipe | null>,
 ): PanelSwipe {
 	// State, because the panel mounts in a portal, on a later commit than the open.
 	const [panel, setPanel] = useState<HTMLDivElement | null>(null)
@@ -286,7 +285,7 @@ export function usePanelSwipe(
 	const place = useStableEvent((node: HTMLElement, offset: number) => {
 		hold(node, offset)
 
-		dimRef.current?.hold(dimShare(offset, node.offsetHeight))
+		dimSwipeRef.current?.hold(dimShare(offset, node.offsetHeight))
 	})
 
 	/**
@@ -298,8 +297,8 @@ export function usePanelSwipe(
 	)
 
 	/** Fades the dim to `share` from the place of the panel, for a panel that does not travel. */
-	const fade = useStableEvent((node: HTMLElement, from: number, share: number) => {
-		dimRef.current?.travel([dimShare(from, node.offsetHeight), share], FADE)
+	const fadeDim = useStableEvent((node: HTMLElement, from: number, share: number) => {
+		dimSwipeRef.current?.travel([dimShare(from, node.offsetHeight), share], fade)
 	})
 
 	/** Stops a travel where it paints now, and gives that offset. */
@@ -324,7 +323,7 @@ export function usePanelSwipe(
 
 		const height = node.offsetHeight
 
-		dimRef.current?.travel(
+		dimSwipeRef.current?.travel(
 			offsets.map((offset) => dimShare(offset, height)),
 			duration,
 		)
@@ -361,7 +360,7 @@ export function usePanelSwipe(
 		if (from > 0 && !readReducedMotion()) {
 			run(node, buildTravel(back, { from, to: 0, end: 0, velocity }), false)
 		} else {
-			fade(node, from, 1)
+			fadeDim(node, from, 1)
 		}
 	})
 
@@ -372,7 +371,7 @@ export function usePanelSwipe(
 		const from = settle(node)
 
 		if (from === 0 || readReducedMotion()) {
-			fade(node, from, 0)
+			fadeDim(node, from, 0)
 
 			return
 		}

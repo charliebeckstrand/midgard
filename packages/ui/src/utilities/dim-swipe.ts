@@ -48,7 +48,7 @@ export function createDimSwipe(
 	let running: { animations: Animation[]; shares: readonly number[] } | null = null
 
 	/** Ends a travel, and writes the share. */
-	function put(share: number | null) {
+	function put(share: number) {
 		for (const animation of running?.animations ?? []) animation.cancel()
 
 		running = null

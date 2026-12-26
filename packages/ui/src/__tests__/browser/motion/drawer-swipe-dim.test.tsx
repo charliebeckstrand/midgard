@@ -31,7 +31,7 @@ function SwipePanel({ children }: { children?: ReactNode }) {
 async function openOver(ui: ReactElement) {
 	const page = attach(document.createElement('main'))
 
-	renderUI(ui)
+	const { rerender } = renderUI(ui)
 
 	const panel = getSlot(document, 'drawer')
 
@@ -39,7 +39,7 @@ async function openOver(ui: ReactElement) {
 
 	await waitFor(() => expect(readDim(page)).toBe(0.5))
 
-	return { page, panel, height: panel.offsetHeight }
+	return { page, panel, height: panel.offsetHeight, rerender }
 }
 
 describe('Drawer swipe and the dim of the page', () => {
@@ -263,22 +263,9 @@ describe('Drawer swipe and the dim of the page', () => {
 			</>
 		)
 
-		const page = attach(document.createElement('main'))
+		const { rerender, ...drawer } = await openOver(ui(false))
 
-		const { rerender } = renderUI(ui(false))
-
-		const panel = getSlot(document, 'drawer')
-
-		await waitForOverlayRest(panel)
-
-		await waitFor(() => expect(readDim(page)).toBe(0.5))
-
-		return {
-			page,
-			height: panel.offsetHeight,
-			open: () => rerender(ui(true)),
-			close: () => rerender(ui(false)),
-		}
+		return { ...drawer, open: () => rerender(ui(true)), close: () => rerender(ui(false)) }
 	}
 
 	it('gives the page to an overlay that opens as the panel springs back', async () => {

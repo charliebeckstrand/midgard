@@ -22,15 +22,17 @@ type Mark = {
  * the last overlay releases it. A swipe on an overlay lightens an element only
  * when no other overlay dims it.
  */
-const marks = new Map<Element, Map<object, Mark>>()
+const marks = new Map<Element, Set<Mark>>()
 
 const order: Record<PageDim, number> = { clear: 0, flat: 1, glass: 2 }
 
 /** Writes the strongest dim of `element` to its attribute, or removes the attribute with no mark. */
 function show(element: Element) {
-	const dims = marks.get(element)
+	const [strongest, next] = [...(marks.get(element) ?? [])].sort(
+		(a, b) => order[b.dim] - order[a.dim],
+	)
 
-	if (!dims || dims.size === 0) {
+	if (!strongest) {
 		marks.delete(element)
 
 		element.removeAttribute(PAGE_DIM_ATTRIBUTE)
@@ -40,9 +42,7 @@ function show(element: Element) {
 		return
 	}
 
-	const [strongest, next] = [...dims.values()].sort((a, b) => order[b.dim] - order[a.dim])
-
-	const dim = strongest?.dim ?? 'clear'
+	const { dim, share } = strongest
 
 	const alone = !next || next.dim === 'clear'
 
@@ -51,7 +51,7 @@ function show(element: Element) {
 		element.setAttribute(PAGE_DIM_ATTRIBUTE, dim)
 	}
 
-	writeDimShare(element, alone && strongest ? strongest.share : null)
+	writeDimShare(element, alone ? share : null)
 }
 
 /**
@@ -75,7 +75,7 @@ function clearFresh(elements: readonly Element[]) {
 
 /** Ends the travel of each other overlay that dims one of `elements`. `own` is the mark of the caller. */
 function stopOthers(elements: readonly Element[], own: Mark) {
-	const all = new Set(elements.flatMap((element) => [...(marks.get(element)?.values() ?? [])]))
+	const all = new Set(elements.flatMap((element) => [...(marks.get(element) ?? [])]))
 
 	for (const mark of all) if (mark !== own) mark.stop()
 }
@@ -118,8 +118,6 @@ export type PageDimHandle = {
  * @internal
  */
 export function createPageDim(page: Iterable<Element>, box: Element): PageDimHandle {
-	const owner = {}
-
 	const layer = zIndex(box)
 
 	const elements: Element[] = []
@@ -138,11 +136,7 @@ export function createPageDim(page: Iterable<Element>, box: Element): PageDimHan
 		mark.dim = mark.share === null ? current : strength
 
 		for (const element of elements) {
-			const dims = marks.get(element) ?? new Map<object, Mark>()
-
-			marks.set(element, dims)
-
-			dims.set(owner, mark)
+			marks.set(element, (marks.get(element) ?? new Set()).add(mark))
 
 			show(element)
 		}
@@ -177,7 +171,7 @@ export function createPageDim(page: Iterable<Element>, box: Element): PageDimHan
 			stop()
 
 			for (const element of elements) {
-				marks.get(element)?.delete(owner)
+				marks.get(element)?.delete(mark)
 
 				show(element)
 			}

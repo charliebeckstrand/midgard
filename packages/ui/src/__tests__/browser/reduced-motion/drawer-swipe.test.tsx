@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Drawer, DrawerPanel, DrawerTitle } from '../../../components/drawer'
-import { attach, getSlot, renderUI, screen } from '../../helpers'
+import { attach, fireEvent, getSlot, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { pull, readDim, sampleDim } from '../helpers/drawer-swipe'
 import { makeFinger } from '../helpers/finger'
@@ -9,28 +8,8 @@ import { sampleMotionFrames } from '../helpers/motion-frame'
 
 /**
  * Under reduced motion, a `Drawer` still follows the finger, because the reader
- * moves it. The travels after the release land at once.
+ * moves it. After the release, the panel lands at once, and the dim behind it fades.
  */
-
-function Page({ open: initial }: { open: boolean }) {
-	const [open, setOpen] = useState(initial)
-
-	const [last, setLast] = useState(initial)
-
-	if (initial !== last) {
-		setLast(initial)
-
-		setOpen(initial)
-	}
-
-	return (
-		<Drawer open={open} onOpenChange={setOpen}>
-			<DrawerPanel height="half">
-				<DrawerTitle>Swipe</DrawerTitle>
-			</DrawerPanel>
-		</Drawer>
-	)
-}
 
 describe('Drawer swipe under reduced motion', () => {
 	it('follows the finger, and lands at once after the release', async () => {
@@ -90,7 +69,13 @@ describe('Drawer swipe under reduced motion', () => {
 	async function pullOver(share: number) {
 		const page = attach(document.createElement('main'))
 
-		const { rerender } = renderUI(<Page open />)
+		renderUI(
+			<Drawer defaultOpen>
+				<DrawerPanel height="half">
+					<DrawerTitle>Swipe</DrawerTitle>
+				</DrawerPanel>
+			</Drawer>,
+		)
 
 		const panel = getSlot(document, 'drawer')
 
@@ -104,7 +89,7 @@ describe('Drawer swipe under reduced motion', () => {
 
 		lift()
 
-		return { page, held, close: () => rerender(<Page open={false} />) }
+		return { page, held, close: () => fireEvent.keyDown(panel, { key: 'Escape' }) }
 	}
 
 	it('fades the dim of the page to clear after a release that closes', async () => {
