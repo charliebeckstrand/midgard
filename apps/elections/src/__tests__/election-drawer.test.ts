@@ -514,4 +514,137 @@ describe('ElectionDrawer', () => {
 
 		expect(sixth?.getAttribute('href')).toBe('/2026/us/midterms?region=ga&office=house&district=06')
 	})
+
+	describe('a switch of office', () => {
+		/** Opens the office menu of the Drawer, and picks an office. */
+		const switchTo = async (from: string, to: string) => {
+			fireEvent.click(screen.getByRole('button', { name: `Switch from ${from}` }))
+
+			fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: to }))
+		}
+
+		/** Opens the office menu of a crumb that leads nowhere, and picks an office. */
+		const switchFromLast = async (from: string, to: string) => {
+			fireEvent.click(screen.getByRole('button', { name: from }))
+
+			fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: to }))
+		}
+
+		it('marks the current office with a check', async () => {
+			stubBox(400, 400)
+
+			window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
+
+			render(drawer(new QueryClient()))
+
+			fireEvent.click(screen.getByRole('button', { name: 'Senate' }))
+
+			const checked = await screen.findAllByRole('menuitemcheckbox', { checked: true })
+
+			expect(checked.map((item) => item.textContent)).toEqual(['Senate'])
+		})
+
+		it('keeps the county and the view, also through the districts of the House', async () => {
+			stubBox(400, 400)
+
+			window.history.replaceState(
+				null,
+				'',
+				'/2026/us/midterms?region=ga&office=senate&view=counties&county=13121',
+			)
+
+			render(drawer(new QueryClient()))
+
+			await switchTo('Senate', 'House')
+
+			expect(window.location.search).toBe('?region=ga&office=house&view=counties&county=13121')
+
+			await switchFromLast('House', 'Senate')
+
+			expect(window.location.search).toBe('?region=ga&office=senate&view=counties&county=13121')
+
+			expect(screen.getByRole('radio', { name: 'Detailed' })).toBeInTheDocument()
+		})
+
+		it('drops the district, and stays on the race for a pick of its own office', async () => {
+			stubBox(400, 400)
+
+			window.history.replaceState(
+				null,
+				'',
+				'/2026/us/midterms?region=ga&office=house&district=06&view=counties',
+			)
+
+			render(drawer(new QueryClient(), null))
+
+			await switchTo('House', 'House')
+
+			expect(window.location.search).toBe('?region=ga&office=house&district=06&view=counties')
+
+			await switchTo('House', 'Senate')
+
+			expect(window.location.search).toBe('?region=ga&office=senate&view=counties')
+		})
+
+		it('opens the one House race of a state with one district', async () => {
+			stubBox(400, 400)
+
+			window.history.replaceState(null, '', '/2026/us/midterms?region=ak&office=senate')
+
+			render(drawer(new QueryClient(), null))
+
+			await switchFromLast('Senate', 'House')
+
+			expect(window.location.search).toBe('?region=ak&office=house&district=al')
+		})
+
+		it('stays on the county while the race loads, and shows the race when it does not load', async () => {
+			stubBox(400, 400)
+
+			let fail: (error: Error) => void = () => {}
+
+			vi.mocked(fetchRace).mockReturnValueOnce(
+				new Promise((_, reject) => {
+					fail = reject
+				}),
+			)
+
+			window.history.replaceState(
+				null,
+				'',
+				'/2026/us/midterms?region=ga&office=senate&county=13121',
+			)
+
+			// The seed stays fresh, so the first read is the read of the other race.
+			const client = new QueryClient({
+				defaultOptions: { queries: { retry: false, staleTime: Number.POSITIVE_INFINITY } },
+			})
+
+			const view = render(drawer(client))
+
+			// Another race that counts the county, as a switch to Governor opens.
+			act(() => {
+				window.history.pushState(
+					null,
+					'',
+					'/2026/us/midterms?region=ga&office=house&district=06&county=13121',
+				)
+
+				view.rerender(drawer(client))
+			})
+
+			expect(screen.getByRole('navigation').textContent).toContain('Fulton')
+
+			expect(screen.getByRole('radio', { name: 'Detailed' })).toBeInTheDocument()
+
+			// The votes of the race before do not show under the new office.
+			expect(screen.queryByText('Jon Ossoff')).toBeNull()
+
+			act(() => fail(new Error('The race did not load. Try again.')))
+
+			expect(await screen.findByRole('alert')).toBeInTheDocument()
+
+			expect(screen.getByRole('navigation').textContent).not.toContain('Fulton')
+		})
+	})
 })

@@ -92,6 +92,10 @@ A plain click moves the Drawer in place, with no navigation.
 A search over the map finds a county of the race by its name, and a pick opens the county.
 The search ignores periods and spaces, because civicAPI and the atlas write some names in two ways, such as `La Salle` and `LaSalle`.
 A county keeps the view of its race.
+A switch of office in the Drawer keeps the view and the county, and a green check marks the current office in the menu.
+A switch to the House of a state with one district opens the race of that district.
+With two or more districts, it opens the list of districts.
+The address then keeps the view and the county for the next switch.
 On a reload on the map, the page reads the county shapes on the server, so the first paint draws the map.
 
 `src/utilities/elections-url.ts` reads and writes the paths and the params, and `src/hooks/use-drawer.ts` moves the Drawer.

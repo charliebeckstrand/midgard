@@ -261,6 +261,30 @@ export function stepEntry(
 	)
 }
 
+/**
+ * The step of the Drawer after a switch to another office of the same state. It
+ * keeps the view and the county, and drops the district, which belongs to the
+ * old office. An office with one race in the state, such as the House of
+ * Wyoming, opens on that race. A switch to the office of the step moves nothing.
+ *
+ * @param races - The races of the state (see {@link stateRaces}).
+ * @param step - The step before the switch.
+ * @param office - The slug of the office to switch to.
+ */
+export function switchOffice(
+	races: readonly OfficeRaces[],
+	step: DrawerStep,
+	office: string,
+): DrawerStep {
+	if (office === step.office) return step
+
+	const entries = races.find(({ contest }) => contest.slug === office)?.entries ?? []
+
+	const district = entries.length === 1 ? (entries[0]?.district ?? null) : null
+
+	return { ...step, office, district }
+}
+
 /** The step of the Drawer on the race of an entry: its office in its state, or its district. */
 export function entryStep(entry: RaceEntry): DrawerStep {
 	return drawerStep(entry.state, { office: entry.contest.slug, district: entry.district })

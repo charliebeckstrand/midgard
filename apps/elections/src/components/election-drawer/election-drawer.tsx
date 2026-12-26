@@ -9,6 +9,7 @@ import { Badge } from 'ui/badge'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import type { MapFeatureCollection } from 'ui/modules/map'
+import { Placeholder } from 'ui/placeholder'
 import { SearchInput } from 'ui/search-input'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Stack } from 'ui/structure/stack'
@@ -22,7 +23,13 @@ import { delegation, isCalled } from '../../utilities/race-math'
 import type { PackedRace } from '../../utilities/race-pack'
 import { unpackSeed } from '../../utilities/race-pack'
 import type { OfficeRaces, RaceEntry } from '../../utilities/results'
-import { entryKey, matchesSearch, stateRaces, stepEntry } from '../../utilities/results'
+import {
+	entryKey,
+	matchesSearch,
+	stateRaces,
+	stepEntry,
+	switchOffice,
+} from '../../utilities/results'
 import { contestItems } from '../../utilities/trail'
 import { OfficeCard } from '../office-card'
 import { RaceCard } from '../race-card'
@@ -119,8 +126,9 @@ function drawerTrail(
 			),
 			menu: items.map((item) => ({
 				label: item.label,
+				current: item.value === office,
 				disabled: item.disabled,
-				onPick: () => go(drawerStep(region, { office: item.value })),
+				onPick: () => go(switchOffice(races, step, item.value)),
 			})),
 		},
 	]
@@ -254,13 +262,20 @@ function StateDelegation({
  * - Detailed: each candidate with an avatar, the party, and the votes, as the
  *   overview of the race shows them.
  * - Condensed: each candidate with a swatch, the name, and the share.
+ *
+ * While the race loads after a switch of office, placeholders hold the height of
+ * each candidate and of the percent reporting. Thus the panel keeps its height.
  */
 function CountyView({
 	county,
+	candidates,
 	called,
 	layouts,
 }: {
-	county: CountyResult
+	/** The county, or `undefined` while the race loads. */
+	county: CountyResult | undefined
+	/** The number of candidates of the race. */
+	candidates: number
 	called: boolean
 	layouts: Layouts
 }) {
@@ -276,25 +291,42 @@ function CountyView({
 				</SegmentControl>
 			</Segment>
 
-			<RaceSummary
-				candidates={county.candidates}
-				reporting={county.reporting}
-				called={called}
-				rows="all"
-				detail={layouts.layout === 'detailed'}
-			/>
+			{county === undefined ? (
+				<Stack gap="lg" aria-busy="true">
+					<Stack gap="md">
+						{Array.from({ length: candidates }, (_, index) => (
+							<Placeholder
+								key={index}
+								className={layouts.layout === 'detailed' ? 'h-18.5 w-full' : 'h-10 w-full'}
+							/>
+						))}
+					</Stack>
+
+					<Placeholder className="h-6 w-36" />
+				</Stack>
+			) : (
+				<RaceSummary
+					candidates={county.candidates}
+					reporting={county.reporting}
+					called={called}
+					rows="all"
+					detail={layouts.layout === 'detailed'}
+				/>
+			)}
 		</Stack>
 	)
 }
 
 /**
- * The view of one race: the race in full, or one county of it. The county shows
- * once the race loads; until then the Drawer holds the race.
+ * The view of one race: the race in full, or one county of it. While the race
+ * loads, `place` names the county when the race before it held the county, so a
+ * switch of office stays on the county. With no name, the Drawer holds the race.
  */
 function raceView(
 	entry: RaceEntry,
 	race: Race | undefined,
 	error: RaceError | null,
+	place: string | undefined,
 	trail: TrailCrumb[],
 	step: DrawerStep,
 	go: Go,
@@ -318,11 +350,20 @@ function raceView(
 
 	const county = race?.counties.find(({ fips }) => fips === step.county)
 
-	if (race !== undefined && county !== undefined) {
+	const name = race === undefined && error === null ? place : county?.name
+
+	if (name !== undefined) {
 		return {
-			steps: [...trail, { label: county.name }],
+			steps: [...trail, { label: name }],
 			badge,
-			body: <CountyView county={county} called={isCalled(race.candidates)} layouts={layouts} />,
+			body: (
+				<CountyView
+					county={county}
+					candidates={entry.candidates.length}
+					called={race === undefined ? entry.called : isCalled(race.candidates)}
+					layouts={layouts}
+				/>
+			),
 		}
 	}
 
@@ -355,6 +396,7 @@ function drawerView(
 	entry: RaceEntry | undefined,
 	race: Race | undefined,
 	error: RaceError | null,
+	place: string | undefined,
 	go: Go,
 	views: Views,
 	layouts: Layouts,
@@ -376,7 +418,7 @@ function drawerView(
 	}
 
 	if (entry !== undefined)
-		return raceView(entry, race, error, trail, step, go, views, layouts, maps)
+		return raceView(entry, race, error, place, trail, step, go, views, layouts, maps)
 
 	if (office.contest.depth !== 'district' || step.district !== null) return null
 
@@ -407,7 +449,8 @@ function raceError(read: ReturnType<typeof useRace>, race: Race | undefined): Ra
  * the reader went that deep, such as `Georgia › House › 6th District › Fulton`.
  * The state alone is its overview, and the state crumb leads back to it. The
  * office crumb opens the offices of the state, and an office with no race in
- * the state is disabled.
+ * the state is disabled. A switch of office keeps the county and the view of
+ * the race (see {@link switchOffice}).
  *
  * - The overview: a card of each office of the state, which leads to the
  *   office, and a link to the page of the state.
@@ -449,6 +492,9 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 	const race = read.data?.id === entry?.raceId ? read.data : undefined
 
 	const error = raceError(read, race)
+
+	// The race of the read before names the county until the race of the step loads.
+	const place = read.data?.counties.find(({ fips }) => fips === step?.county)?.name
 
 	// The address holds the view of the race, so a reload opens the same view.
 	// A switch of view writes over the entry, so Back walks the trail and not the
@@ -492,6 +538,7 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 					entry,
 					race,
 					error,
+					place,
 					go,
 					views,
 					layouts,
