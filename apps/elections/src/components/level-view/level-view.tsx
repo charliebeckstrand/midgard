@@ -34,6 +34,7 @@ import {
 	activeFilters,
 	filterElections,
 	levelFilterOptions,
+	monthDay,
 	openingDay,
 	statusGroups,
 } from '../../utilities/levels'
@@ -73,6 +74,9 @@ function ListView({
 /**
  * The calendar view: a month in which only an election day can be picked, and
  * under it the elections of the picked day. A day with no election is disabled.
+ * A move to another month picks its first election day (`monthDay`), so the
+ * elections under the calendar are always of the month that it shows. A month
+ * with no election has nothing under it.
  */
 function CalendarView({
 	elections,
@@ -85,6 +89,10 @@ function CalendarView({
 }) {
 	const [picked, setPicked] = useState(() => openingDay(elections))
 
+	// The view holds the month, so the month and its pick render together. The
+	// focus then enters the days of a new month on the picked day.
+	const [month, setMonth] = useState(() => (picked === null ? undefined : fromIsoDay(picked)))
+
 	const dates = new Set(elections.map((election) => election.date))
 
 	const shown = elections.filter((election) => election.date === picked)
@@ -94,11 +102,17 @@ function CalendarView({
 			<Calendar
 				value={picked === null ? null : fromIsoDay(picked)}
 				onDayClick={(day) => setPicked(toIsoDay(day))}
+				month={month}
+				onMonthChange={(next) => {
+					setMonth(next)
+
+					setPicked(monthDay(elections, toIsoDay(next)))
+				}}
 				isDayDisabled={(day) => !dates.has(toIsoDay(day))}
 				className="w-fit"
 			/>
 
-			{picked === null || shown.length === 0 ? null : (
+			{picked === null ? null : (
 				<section>
 					<Stack gap="sm">
 						<Heading level={2}>

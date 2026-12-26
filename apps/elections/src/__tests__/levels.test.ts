@@ -9,6 +9,7 @@ import {
 	electionStatus,
 	filterElections,
 	levelFilterOptions,
+	monthDay,
 	openingDay,
 	statusGroups,
 } from '../utilities/levels'
@@ -100,6 +101,16 @@ describe('the level pages', () => {
 		expect(openingDay([general2024, general2020])).toBe('2024-11-05')
 
 		expect(openingDay([])).toBeNull()
+	})
+
+	it('picks the first election day of a month, and no day in a month with no election', () => {
+		expect(monthDay(all, '2026-11-01')).toBe('2026-11-03')
+
+		expect(monthDay([locals, midterms], '2026-11-01')).toBe('2026-11-03')
+
+		expect(monthDay(all, '2024-11-01')).toBe('2024-11-05')
+
+		expect(monthDay(all, '2026-10-01')).toBeNull()
 	})
 
 	it('gives an election the status of its count', () => {
