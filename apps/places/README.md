@@ -182,7 +182,7 @@ Without that limit, the Caribbean islands of the Netherlands make the Netherland
 
 ## The first load
 
-The first paint is the settled page, except for the outline of one country, which becomes sharper after it.
+The first paint is the settled page, except for the map of one country, which draws again when the 50m world arrives.
 The states and the world are in the code and the page reads the places and the trips on the server, so the first render has the opening view, the grouping, and the map in the frame that the address states.
 A fetch of the atlas after hydration showed the United States first, and then faded to the state that the address named.
 
@@ -191,7 +191,7 @@ To find a region, the app measures each state and tests the position of the reco
 In the browser, that work held up the hydration.
 The server finds the countries in the 50m world.
 The app does the work itself only for a record that is new or that moved.
-A save of a record outside the United States waits for the 50m world, so the record opens in the correct country.
+A new record outside the United States opens after its save, so that save waits for the 50m world and the record opens in the correct country.
 
 The index and the form drawer load after the map.
 The index carries the data grid, and the form carries the address search and the date picker.

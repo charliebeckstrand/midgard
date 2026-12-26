@@ -15,11 +15,9 @@ describe('places atlas', () => {
 	it('names each country of the fine atlas', async () => {
 		const { bounded } = await loadCountryAtlas()
 
-		expect([...atlasNames('countries')].sort()).toEqual(
-			bounded()
-				.map((region) => region.name)
-				.sort(),
-		)
+		const names = new Set(bounded().map((region) => region.name))
+
+		expect([...atlasNames('countries')].sort()).toEqual([...names].sort())
 	})
 
 	it('draws no Antarctica', () => {

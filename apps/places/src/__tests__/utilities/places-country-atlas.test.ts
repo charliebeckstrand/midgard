@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { atlasNames } from '../../utilities/places-atlas'
 import { WORLD_COUNTRIES, loadCountryAtlas } from '../../utilities/places-country-atlas'
 import { boundRegions, boxHolds, geographyKm } from '../../utilities/places-geography'
+import { groupRecords } from '../../utilities/places-grouping'
+import { UNITED_STATES } from '../../utilities/places-view'
 import { placeAt } from '../fixtures'
 
 /** Whether the fine map of `country` shows a position. */
@@ -57,6 +59,15 @@ describe('loadCountryAtlas', () => {
 		expect(map('Guam')).toBeNull()
 
 		expect(atlasNames('countries')).not.toContain('Guam')
+
+		// Off the coast of St. John, which the British Virgin Islands are near.
+		const { countries } = groupRecords(
+			[placeAt('reef', [-64.76, 18.3])],
+			undefined,
+			await loadCountryAtlas(),
+		)
+
+		expect(countries.get('reef')).toBe(UNITED_STATES)
 	})
 
 	// A ring with no area can read as the globe less that ring, which holds every place.

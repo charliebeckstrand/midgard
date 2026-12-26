@@ -2,13 +2,13 @@ import { queryOptions } from '@tanstack/react-query'
 import type { MapFeatureCollection, MapTopology } from 'ui/modules/map'
 import { atlasBounded, atlasRegions } from './places-atlas'
 import type { BoundedRegion } from './places-geography'
-import { boundRegions, decodeRegions, namedRegion, nearParts, regionName } from './places-geography'
-import { drawnRegions } from './places-view'
+import { boundRegions, decodeRegions, namedRegion, nearParts } from './places-geography'
+import { UNITED_STATES, drawnRegions } from './places-view'
 
 /**
  * The territories that the fine atlas has as countries and the states atlas has
- * as regions of the United States. A record there is in the United States, so a
- * country of the same name has nothing to show.
+ * as regions of the United States. A record there is in the United States, so
+ * none of them has a map of its own.
  */
 const UNITED_STATES_TERRITORIES = new Set([
 	'American Samoa',
@@ -70,24 +70,25 @@ export const WORLD_COUNTRIES: CountryAtlas = {
 
 /** The {@link CountryAtlas} of the fine topology. */
 function fineAtlas(topology: MapTopology): CountryAtlas {
-	const drawn = drawnRegions(decodeRegions(topology, 'countries'))
+	const regions = drawnRegions(decodeRegions(topology, 'countries'))
 
-	if (drawn === null) throw new Error('The atlas of the countries holds no regions')
-
-	const regions: MapFeatureCollection = {
-		type: 'FeatureCollection',
-		features: drawn.features.filter((region) => !UNITED_STATES_TERRITORIES.has(regionName(region))),
-	}
+	if (regions === null) throw new Error('The atlas of the countries holds no regions')
 
 	let bounded: readonly BoundedRegion[] | undefined
 
 	return {
 		bounded: () => {
-			bounded ??= boundRegions(regions)
+			// A record off the coast of a territory takes the United States, and not
+			// the next foreign island.
+			bounded ??= boundRegions(regions).map((region) =>
+				UNITED_STATES_TERRITORIES.has(region.name) ? { ...region, name: UNITED_STATES } : region,
+			)
 
 			return bounded
 		},
 		map: heldMaps((name) => {
+			if (UNITED_STATES_TERRITORIES.has(name)) return null
+
 			const fine = namedRegion(regions, name)
 
 			const world = atlasBounded('countries').find((region) => region.name === name)

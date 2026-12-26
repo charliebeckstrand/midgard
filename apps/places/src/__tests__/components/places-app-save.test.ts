@@ -131,6 +131,24 @@ describe('PlacesApp save', () => {
 		expect(opened).toEqual({ country: 'Singapore', loaded: true })
 	})
 
+	it('does not wait for the fine atlas in an edit, which opens nothing', async () => {
+		const stored = placeAt('stored', SINGAPORE)
+
+		vi.mocked(savePlace).mockResolvedValue(stored)
+
+		const load = vi.spyOn(QueryClient.prototype, 'ensureQueryData')
+
+		await opensIn('place', async () => {
+			act(() => form?.onAddVisit(stored, undefined as never))
+
+			await act(async () => void (await form?.onSubmit({} as PlaceDraft)))
+		})
+
+		expect(vi.mocked(savePlace)).toHaveBeenCalled()
+
+		expect(load).not.toHaveBeenCalled()
+	})
+
 	it('opens a new trip in that country', async () => {
 		const [longitude, latitude] = SINGAPORE
 

@@ -1035,11 +1035,15 @@ export function PlacesApp({
 					onSubmit={async (draft) => {
 						const place = formTarget?.place ?? null
 
-						return settleStored(
-							await (place === null
-								? addPlace.mutateAsync(draft)
-								: savePlace.mutateAsync({ id: place.id, draft })),
-						)
+						if (place === null) return settleStored(await addPlace.mutateAsync(draft))
+
+						const saved = await savePlace.mutateAsync({ id: place.id, draft })
+
+						// The visit that takes the entry of a new place opens the place. An
+						// edit opens nothing, so it does not wait.
+						return formTarget?.kind === 'visit' && formTarget.entry !== undefined
+							? settleStored(saved)
+							: saved
 					}}
 				/>
 			</LazyPanel>
