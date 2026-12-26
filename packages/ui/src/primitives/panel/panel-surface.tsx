@@ -168,8 +168,8 @@ function PanelPane({
  * - A field that opens the on-screen keyboard (`opensKeyboard`) takes the
  *   focus at the open, also in a panel that slides in. iOS opens the
  *   keyboard only for a focus in the press that opened the panel, so a focus
- *   at the arrival opens no keyboard. The keyboard scrolls to show its field
- *   in any case, and the overlay fits the visual viewport over the keyboard.
+ *   at the arrival opens no keyboard. The overlay fits the visual viewport
+ *   over the keyboard.
  * - The surface reads the Surfaces setting of the reader, or the glass of the
  *   popover that the panel replaces. The dim of the page under the overlay
  *   follows it. The panel clears the popover glass for its contents.

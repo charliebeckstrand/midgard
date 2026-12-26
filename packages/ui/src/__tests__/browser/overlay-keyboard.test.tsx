@@ -693,35 +693,6 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(getSlot(document.body, 'overlay').style.top).toBe('')
 	})
 
-	// The panel gets shorter with the keyboard, and iOS moves nothing to the field.
-	it('keeps a field at the end of a panel that scrolls above the keyboard', () => {
-		renderUI(
-			<Drawer open onOpenChange={() => {}}>
-				<DrawerPanel aria-label="Edit">
-					<DrawerBody>
-						<div style={{ height: window.innerHeight - 200 }} />
-						<Input aria-label="Name" />
-						<div style={{ height: 400 }} />
-					</DrawerBody>
-				</DrawerPanel>
-			</Drawer>,
-		)
-
-		const field = screen.getByRole('textbox', { name: 'Name' })
-
-		act(() => field.focus({ preventScroll: true }))
-
-		const { bottom } = field.getBoundingClientRect()
-
-		expect(bottom).toBeGreaterThan(window.innerHeight - KEYBOARD)
-
-		expect(bottom).toBeLessThan(window.innerHeight)
-
-		setViewportHeight(window.innerHeight - KEYBOARD)
-
-		expect(field.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight - KEYBOARD)
-	})
-
 	// iOS pans the page to the center of a field that a tap focuses, unless the focus
 	// has `preventScroll`. Chromium has no such pan, so the cases read the focus calls.
 	describe('a tap on a field on iOS', () => {

@@ -4,7 +4,6 @@ import type { RefObject } from 'react'
 import { k } from '../../recipes/kata/overlay'
 import { isApplePlatform } from '../../utilities/apple-platform'
 import { closestFloatingPortal, portalReference } from '../../utilities/floating-portal-registry'
-import { scrollWithin } from '../../utilities/scroll-within'
 import { focusFromInput } from '../focus/focus-from-input'
 import { opensKeyboard, takesText } from '../focus/focus-keyboard'
 
@@ -240,9 +239,6 @@ function update() {
 
 		write(layer)
 	}
-
-	// The keyboard can cover the field in a panel that scrolls.
-	if (owner && screen.height < last.height && takesText(focused)) scrollWithin(focused)
 }
 
 /** The size of `viewport`. A pinch zoom makes the visual viewport smaller, and the scale puts that back. */
@@ -384,8 +380,8 @@ function write(layer: KeyboardLayer) {
 /**
  * Focuses the field of a layer that a tap presses, with no pan of the page.
  *
- * On iOS, the focus of a tap pans the page until the field is in the center of the
- * room over the keyboard, also when the field is in view. iOS reports only the end
+ * On iOS, the focus of a tap pans the page. The field goes to the center of the room
+ * over the keyboard, also when it is in view. iOS reports only the end
  * of the pan, so no box can follow it, and the panel moves on the screen. A focus
  * with `preventScroll` pans nothing.
  *
