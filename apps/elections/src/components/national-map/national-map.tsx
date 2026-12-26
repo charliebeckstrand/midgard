@@ -4,12 +4,12 @@ import type { MapFeature } from 'ui/modules/map'
 import { MapPlat } from 'ui/modules/map'
 import { Stack } from 'ui/structure/stack'
 import { countryAtlas } from '../../elections/atlases'
+import { winnerCategories } from '../../elections/parties'
 import { countryRegions, findRegionById } from '../../elections/regions'
 import type { Contest, Election } from '../../elections/registry'
 import { useDrawerStep } from '../../hooks/use-drawer'
 import { drawerStep } from '../../utilities/elections-url'
 import type { RaceEntry } from '../../utilities/results'
-import { WINNER_CATEGORIES } from '../../utilities/results'
 import { ClosestRaces } from '../closest-races'
 import type { RegionRow } from './region-rows'
 
@@ -71,7 +71,9 @@ export function NationalMap({ election, contest, rows, closest }: NationalMapPro
 					findRegionById(election.country, String(feature.id))?.key.toUpperCase()
 				}
 				regionDetail={regionDetail}
-				categories={WINNER_CATEGORIES.filter((category) => present.has(category.value))}
+				categories={winnerCategories(election.country).filter((category) =>
+					present.has(category.value),
+				)}
 				legend="right"
 				// The page scrolls under the map, so the default modifier stays: shift
 				// and the wheel zoom, and two fingers pinch. One finger scrolls the page

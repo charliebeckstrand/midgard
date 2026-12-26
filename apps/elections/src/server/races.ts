@@ -1,20 +1,20 @@
 import { cacheLife } from 'next/cache'
 import { findRegion } from '../elections/regions'
-import type { Candidate, NationalRace, Race } from '../types'
-import { isCounting } from '../utilities/race-math'
+import type { NationalRace, Race } from '../types'
+import type { CountedRace } from '../utilities/race-math'
+import { countedRaces, isCounting } from '../utilities/race-math'
 import { fetchRace } from './civic'
-import { readNationalRace, readRace } from './civic-race'
-import { atlasCountyNames } from './county-names'
-import { applyRunoffs } from './runoffs'
+import { countryReader } from './readers'
+import type { RegionRead } from './readers/types'
+import { applyCountryRunoff, applyRunoffs } from './runoffs'
+import { subregionNames } from './subregion-names'
 
 /**
  * Sets the cache life of a read from the count of its races. A count that goes
  * on, or a race that has no winner, reads again each minute. Races that are
  * fully in and called hold for hours.
  */
-function countLife(
-	races: readonly { reporting: number; candidates: readonly Candidate[] }[],
-): void {
+function countLife(races: readonly CountedRace[]): void {
 	cacheLife(isCounting(races) ? 'minutes' : 'hours')
 }
 
@@ -55,17 +55,20 @@ async function unwrap<T>(read: Promise<Read<T>>): Promise<T> {
  * @remarks
  * The cache keeps the parsed race, not the answer, which is large for the
  * House. Each refresh reads the cache, so a hundred readers cost one upstream
- * read a minute, and one more for each runoff.
+ * read a minute, one more for each runoff, and one for each race that the reader
+ * of the country needs (`regionRaceIds`).
  *
  * @param id - The id of the national race.
  * @param runoffs - The race of the runoff of each region that has one, by the
  * key of the region. The region takes its result from the runoff.
+ * @param runoff - The runoff of a race for the whole country.
  */
 export function nationalRace(
 	id: number,
 	runoffs: Readonly<Record<string, number>> = {},
+	runoff: number | null = null,
 ): Promise<NationalRace> {
-	return unwrap(cachedNationalRace(id, runoffs))
+	return unwrap(cachedNationalRace(id, runoffs, runoff))
 }
 
 /** One race of a region or a district, with its subregions. */
@@ -73,36 +76,76 @@ export function race(id: number): Promise<Race> {
 	return unwrap(cachedRace(id))
 }
 
+/** The code of the country of an answer, such as `us`. */
+function readCountry(raw: unknown): string {
+	const { country } = (raw ?? {}) as { country?: unknown }
+
+	return String(country).toLowerCase()
+}
+
 /**
  * Reads one race of a region or a district from civicAPI and parses it. It sets
  * no cache life, so the cache scope that calls it sets its own.
  */
-async function readRegionRace(id: number): Promise<Read<Race>> {
+async function readRegionRace(id: number): Promise<Read<RegionRead>> {
 	const read = await fetchRace(id)
 
 	if (!read.ok) return read
 
 	const raw = read.raw
 
-	const { country, province } = (raw ?? {}) as { country?: unknown; province?: unknown }
+	const country = readCountry(raw)
 
-	const region = findRegion(String(country).toLowerCase(), String(province).toLowerCase())
+	const { province } = (raw ?? {}) as { province?: unknown }
+
+	// civicAPI names a state as `GA` in the US and as `BR-SP` in Brazil.
+	const key = String(province).toLowerCase().split('-').at(-1) ?? ''
+
+	const region = findRegion(country, key)
 
 	if (region === undefined) throw new Error(`Race ${id} names no region of its country.`)
 
-	return { ok: true, value: readRace(id, raw, region.id, atlasCountyNames) }
+	const race = countryReader(country).readRace(id, raw, region.id, subregionNames(country))
+
+	return { ok: true, value: { region, race } }
+}
+
+/**
+ * Reads a national race from civicAPI, with the race of each region that its
+ * reader needs. It sets no cache life, as `readRegionRace`.
+ */
+async function readNational(id: number): Promise<Read<NationalRace>> {
+	const read = await fetchRace(id)
+
+	if (!read.ok) return read
+
+	const reader = countryReader(readCountry(read.raw))
+
+	const reads = await Promise.all(reader.regionRaceIds(read.raw).map(readRegionRace))
+
+	const races: RegionRead[] = []
+
+	for (const each of reads) {
+		if (!each.ok) return { ok: false, message: `${each.message} Race ${id} needs it for a region.` }
+
+		races.push(each.value)
+	}
+
+	return { ok: true, value: reader.readNationalRace(id, read.raw, races) }
 }
 
 async function cachedNationalRace(
 	id: number,
 	runoffs: Readonly<Record<string, number>>,
+	runoff: number | null,
 ): Promise<Read<NationalRace>> {
 	'use cache'
 
-	// Each runoff comes from civicAPI, not from the cache of the race, whose
+	// Each race comes from civicAPI, not from the cache of the race, whose
 	// entry can be old already. This entry would then serve it after its time.
-	const [read, ...rounds] = await Promise.all([
-		fetchRace(id),
+	const [read, second, ...rounds] = await Promise.all([
+		readNational(id),
+		runoff === null ? null : readNational(runoff),
 		...Object.entries(runoffs).map(async ([key, raceId]) => ({
 			key,
 			read: await readRegionRace(raceId),
@@ -111,17 +154,21 @@ async function cachedNationalRace(
 
 	if (!read.ok) return failed(read.message)
 
+	if (second?.ok === false) return failed(`${second.message} Race ${id} needs it for its runoff.`)
+
 	const held = new Map<string, Race>()
 
 	for (const round of rounds) {
 		if (!round.read.ok) return failed(`${round.read.message} Race ${id} needs it for a runoff.`)
 
-		held.set(round.key, round.read.value)
+		held.set(round.key, round.read.value.race)
 	}
 
-	const race = applyRunoffs(readNationalRace(id, read.raw), held)
+	const national = second === null ? read.value : applyCountryRunoff(read.value, second.value)
 
-	countLife(race.regions)
+	const race = applyRunoffs(national, held)
+
+	countLife(countedRaces([{ national: race, entries: race.regions }]))
 
 	return { ok: true, value: race }
 }
@@ -133,7 +180,9 @@ async function cachedRace(id: number): Promise<Read<Race>> {
 
 	if (!read.ok) return failed(read.message)
 
-	countLife([read.value])
+	const { race } = read.value
 
-	return read
+	countLife([race])
+
+	return { ok: true, value: race }
 }

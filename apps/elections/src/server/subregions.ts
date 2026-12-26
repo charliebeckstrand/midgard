@@ -2,8 +2,8 @@ import type { MapFeature } from 'ui/modules/map'
 import type { Subregion, SubregionShape } from '../elections/regions'
 import { OUTLINE_SIZE, findRegionById } from '../elections/regions'
 import type { Ring } from '../utilities/atlas-shapes'
-import { atlasFeatures, iconRings, ringsBounds } from '../utilities/atlas-shapes'
-import { subregionAtlas } from './subregion-atlases'
+import { iconRings, ringsBounds } from '../utilities/atlas-shapes'
+import { subregionAtlas, subregionFeatures } from './subregion-atlases'
 
 /** The subregions of each country, by its code. Built once. */
 const byCountry = new Map<string, readonly SubregionShape[]>()
@@ -75,7 +75,7 @@ export function subregions(country: string): readonly SubregionShape[] {
 
 	const atlas = subregionAtlas(country)
 
-	const read = atlasFeatures(atlas).features.flatMap((shape): SubregionShape[] => {
+	const read = subregionFeatures(country).flatMap((shape): SubregionShape[] => {
 		const id = String(shape.id)
 
 		const parent = findRegionById(country, atlas.regionId(id))?.key

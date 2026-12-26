@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { readRace } from '../server/civic-race'
-import { atlasCountyNames } from '../server/county-names'
+import { US_READER } from '../server/readers/us'
+import { subregionNames } from '../server/subregion-names'
 import { packRace, unpackRace, unpackSeed } from '../utilities/race-pack'
 import gaSenate from './fixtures/ga-senate.json'
 
-const georgia = readRace(87087, gaSenate, '13', atlasCountyNames)
+const georgia = US_READER.readRace(87087, gaSenate, '13', subregionNames('us'))
 
 /** The size of a value as JSON. */
 const size = (value: unknown) => JSON.stringify(value).length

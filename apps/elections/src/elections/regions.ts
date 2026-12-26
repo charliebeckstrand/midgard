@@ -1,3 +1,5 @@
+import { foldText } from 'ui/core'
+import { BR } from './br-regions'
 import { US } from './us-regions'
 
 /**
@@ -5,8 +7,8 @@ import { US } from './us-regions'
  * as the states of the US, and the subregions in each, such as its counties.
  * The screens take each word for a place from its level, never from a literal.
  *
- * A new country is one more entry of {@link COUNTRIES}, with its shapes in
- * `atlases.ts` and `server/subregion-atlases.ts`. The regions are few, so they
+ * A new country is one more entry of {@link COUNTRIES}, with the parts that the
+ * README lists. The regions are few, so they
  * are in the code of the browser. The subregions are many, so the server holds
  * them (`server/subregions.ts`).
  *
@@ -64,7 +66,7 @@ export type CountryRegions = {
 }
 
 /** The regions of each country, by its code. */
-const COUNTRIES: Readonly<Record<string, CountryRegions>> = { us: US }
+const COUNTRIES: Readonly<Record<string, CountryRegions>> = { br: BR, us: US }
 
 /** Whether the app has the regions of a country. */
 export function hasRegions(country: string): boolean {
@@ -80,9 +82,12 @@ export function countryRegions(country: string): CountryRegions {
 	return found
 }
 
-/** The segment of a region in the URL: its name in lower case, with a hyphen for each space, such as `new-york`. */
+/**
+ * The segment of a region in the URL: its name in lower case with no accents,
+ * and with a hyphen for each space, such as `new-york` or `sao-paulo`.
+ */
 export function regionSlug(region: Region): string {
-	return region.name.toLowerCase().replaceAll(' ', '-')
+	return foldText(region.name).replaceAll(' ', '-')
 }
 
 /** The regions of each country, by one of their texts. */

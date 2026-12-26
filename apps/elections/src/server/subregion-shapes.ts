@@ -1,8 +1,8 @@
 import type { MapFeatureCollection } from 'ui/modules/map'
 import type { Region } from '../elections/regions'
 import type { Bounds } from '../utilities/atlas-shapes'
-import { atlasFeatures, featurePolygons, ringsBounds } from '../utilities/atlas-shapes'
-import { subregionAtlas } from './subregion-atlases'
+import { featurePolygons, ringsBounds } from '../utilities/atlas-shapes'
+import { subregionFeatures } from './subregion-atlases'
 
 /**
  * The scale that rounds a coordinate: `100` keeps two decimals. The atlas is
@@ -42,9 +42,10 @@ export function subregionShapes(region: Region): string {
 
 	if (cached !== undefined) return cached
 
-	const atlas = subregionAtlas(region.country)
-
-	const collection = atlasFeatures(atlas, (id) => atlas.regionId(id) === region.id)
+	const collection: MapFeatureCollection = {
+		type: 'FeatureCollection',
+		features: subregionFeatures(region.country, region.id),
+	}
 
 	const json = JSON.stringify(collection, (_key, value) =>
 		typeof value === 'number' ? Math.round(value * PLACES) / PLACES : value,

@@ -34,6 +34,7 @@ const bandColor: Record<PaletteColor, string> = {
 	rose: 'bg-rose-600',
 	violet: 'bg-violet-600',
 	sky: 'bg-sky-600',
+	orange: 'bg-orange-600',
 }
 
 /**
@@ -57,6 +58,7 @@ const outline: Record<PaletteColor, string> = {
 	rose: '!outline-rose-600',
 	violet: '!outline-violet-600',
 	sky: '!outline-sky-600',
+	orange: '!outline-orange-600',
 }
 
 export const k = defineKata({

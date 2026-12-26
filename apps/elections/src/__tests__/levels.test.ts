@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace } from '../server/civic-race'
+import { US_READER } from '../server/readers/us'
 import type { ListedElection } from '../utilities/levels'
 import {
 	NO_FILTER,
@@ -104,7 +104,7 @@ describe('the level pages', () => {
 	})
 
 	it('gives an election the status of its count', () => {
-		const [first] = readEntries('us', contest, readNationalRace(87528, senate))
+		const [first] = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
 
 		const [leader] = first?.candidates ?? []
 
@@ -114,9 +114,11 @@ describe('the level pages', () => {
 			...first,
 			reporting,
 			candidates: [{ ...leader, votes, winner }],
+			called: winner,
 		})
 
-		const status = (...entries: ReturnType<typeof race>[]) => electionStatus([{ contest, entries }])
+		const status = (...entries: ReturnType<typeof race>[]) =>
+			electionStatus([{ national: { whole: null }, entries }])
 
 		expect(electionStatus([])).toBe('upcoming')
 

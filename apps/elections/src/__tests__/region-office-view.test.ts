@@ -4,7 +4,7 @@ import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { RegionOfficeView } from '../components/election-views/region-views'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace } from '../server/civic-race'
+import { US_READER } from '../server/readers/us'
 import { entryName, readEntries } from '../utilities/results'
 import house from './fixtures/house.json'
 
@@ -26,9 +26,11 @@ if (election === undefined || contest === undefined) {
 
 describe('StateOfficeView', () => {
 	it('lists each race that is not called, and a race with no votes after the closest races', () => {
-		const [empty, counted] = readEntries('us', contest, readNationalRace(87524, house)).filter(
-			(entry) => entry.region.key === 'ga',
-		)
+		const [empty, counted] = readEntries(
+			'us',
+			contest,
+			US_READER.readNationalRace(87524, house, []),
+		).filter((entry) => entry.region.key === 'ga')
 
 		if (empty === undefined || counted === undefined) {
 			throw new Error('The fixture has no two races of Georgia.')

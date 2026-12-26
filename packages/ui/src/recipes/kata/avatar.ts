@@ -4,7 +4,7 @@ import type { VariantProps } from '../../core/recipe'
 import { defineKata, definePalette, mode } from '../../core/recipe'
 import { dan, iro, kasane, kokkaku, narabi } from '../kiso'
 
-const { palette } = iro
+const { extended, palette } = iro
 const { rounded } = kasane
 const { flex } = narabi
 
@@ -42,11 +42,10 @@ export const k = defineKata(
 			outline: 'border',
 		},
 		// The colors at rest, from the palette of iro. An avatar takes no hover.
-		palette: definePalette({
-			solid: palette.solid,
-			soft: palette.soft,
-			outline: palette.outline,
-		}),
+		palette: definePalette(
+			{ solid: palette.solid, soft: palette.soft, outline: palette.outline },
+			{ solid: extended.solid, soft: extended.soft, outline: extended.outline },
+		),
 		defaults: { variant: 'solid', color: 'zinc' },
 		slots: {
 			initials: ['select-none fill-current text-[48px] uppercase', 'font-medium'],

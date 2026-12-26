@@ -1,0 +1,109 @@
+{
+	"election_name": "Brazil President Runoff",
+	"election_type": "President",
+	"election_scope": "General",
+	"election_date": "2026-10-25T05:00:00.000Z",
+	"country": "BR",
+	"province": null,
+	"district": null,
+	"municipality": null,
+	"polls_open": null,
+	"polls_close": null,
+	"is_disputed": false,
+	"has_map": true,
+	"registered_voters": null,
+	"percent_reporting": 99.9,
+	"test_data": false,
+	"last_updated": "2026-10-26T15:05:27.206Z",
+	"round": 1,
+	"candidates": [
+		{
+			"name": "Luiz Inácio Lula da Silva",
+			"candidate_id": 1241928,
+			"party": "PT",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": true,
+			"advanced": false,
+			"color": "#C0122D",
+			"votes": 64256232,
+			"percent": 51.79
+		},
+		{
+			"name": "Flavio Nantes Bolsonaro",
+			"candidate_id": 1241927,
+			"party": "PL",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#30306C",
+			"votes": 59826041,
+			"percent": 48.21
+		}
+	],
+	"region_results": {
+		"acre": {
+			"name": "Acre",
+			"type": "State",
+			"election_id": 162829,
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 287715,
+					"percent": 66.57,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 144513,
+					"percent": 33.43,
+					"color": "#C0122D",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"são_paulo": {
+			"name": "São Paulo",
+			"type": "State",
+			"election_id": 162854,
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 14139178,
+					"percent": 53.85,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 12119274,
+					"percent": 46.15,
+					"color": "#C0122D",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		}
+	}
+}

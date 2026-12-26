@@ -45,13 +45,14 @@ function GroupHeading({ group }: { group: LinkGroup | SearchGroup }) {
  * The result of a race at the end of its row: the head-to-head bar of its two
  * leaders, then the lead, such as `D+18.1`. The leads of a list align, so a
  * reader compares the races down the column. A race that is not called has the
- * amber dot. A narrow screen shows no bar, so the names keep their space. A race
+ * amber dot. A race that fills more than one seat has no bar (`RaceCard`), and
+ * its lead is for the last seat. A narrow screen shows no bar, so the names keep their space. A race
  * of two or more candidates with no votes shows nothing.
  */
 function RowResult({ race }: { race: RaceEntry }) {
 	const { leader, runnerUp } = leaders(race.candidates)
 
-	const margin = marginLabel(race.candidates)
+	const margin = marginLabel(race.region.country, race)
 
 	if (leader === undefined || margin === null) return null
 
@@ -59,7 +60,7 @@ function RowResult({ race }: { race: RaceEntry }) {
 		<Flex as="span" gap="md" className="shrink-0">
 			{race.called ? null : <CallDot called={false} />}
 
-			{runnerUp === undefined ? null : (
+			{runnerUp === undefined || race.seats > 1 ? null : (
 				// The lead and the names of the row say what the bar shows.
 				<span aria-hidden="true" className="w-28 max-sm:hidden">
 					<HeadToHead leader={leader} runnerUp={runnerUp} />

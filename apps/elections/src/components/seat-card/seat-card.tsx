@@ -7,12 +7,15 @@ import { Odometer } from 'ui/odometer'
 import { HeaderActions } from 'ui/primitives/header'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
+import { headParties } from '../../elections/parties'
 import type { Contest } from '../../elections/registry'
 import type { PartySeats } from '../../types'
 import { seatGroups } from '../../utilities/results'
 
 /** Props for {@link SeatCard}. */
 export type SeatCardProps = {
+	/** The code of the country of the election, which gives the order of the parties. */
+	country: string
 	contest: Contest
 	/** The seats of each party, most seats first. */
 	parties: readonly PartySeats[]
@@ -34,22 +37,21 @@ function SeatCount({ party }: { party: PartySeats | undefined }) {
 }
 
 /**
- * The balance of power of one office: a hemicycle of its seats, and the seats
- * of the blue side and the red side as large counts, blue at the start and red
- * at the end. An office with a majority gets a dashed line at it. The menu of
- * the chart sits at the end of the title row.
+ * The balance of power of one office: a hemicycle of its seats, with a large
+ * count at each end for the seats of its two head parties (`headParties`). The
+ * two are the sides of the US, or the largest parties of a country with no
+ * sides. An office with a majority gets a dashed line at it. The menu of the
+ * chart sits at the end of the title row.
  */
-export function SeatCard({ contest, parties, href }: SeatCardProps) {
-	const blue = parties.find((party) => party.slot === 'blue')
-
-	const red = parties.find((party) => party.slot === 'red')
+export function SeatCard({ country, contest, parties, href }: SeatCardProps) {
+	const [start, end] = headParties(country, parties)
 
 	// One element: the chart renders it, and ChartHeaderActions in the title row
 	// reads its props to draw the buttons of the chart, also before the mount.
 	const chart = (
 		<SeatChart
 			aria-label={`${contest.label} seats`}
-			groups={seatGroups(contest, parties).map((group) => ({
+			groups={seatGroups(country, contest, parties).map((group) => ({
 				seats: group.seats,
 				color: group.slot,
 				label: group.label,
@@ -79,10 +81,10 @@ export function SeatCard({ contest, parties, href }: SeatCardProps) {
 					{chart}
 
 					<Flex align="end" justify="between" gap="lg">
-						<SeatCount party={blue} />
+						<SeatCount party={start} />
 
 						<div className="text-end">
-							<SeatCount party={red} />
+							<SeatCount party={end} />
 						</div>
 					</Flex>
 				</Stack>

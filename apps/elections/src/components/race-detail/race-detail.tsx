@@ -2,7 +2,6 @@
 
 import type { ComponentType } from 'react'
 import { Activity, Suspense, lazy, useMemo } from 'react'
-import { Collapse, CollapseIndicator, CollapsePanel, CollapseTrigger } from 'ui/collapse'
 import { DateTime } from 'ui/date-time'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
 import type { MapFeatureCollection } from 'ui/modules/map'
@@ -10,16 +9,15 @@ import { Odometer } from 'ui/odometer'
 import { Placeholder } from 'ui/placeholder'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import type { DateText } from 'ui/server'
-import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { countryRegions } from '../../elections/regions'
-import type { Candidate, FirstRound, Race } from '../../types'
+import { countrySource } from '../../elections/sources'
+import type { Candidate, Race } from '../../types'
 import type { RaceView } from '../../utilities/elections-url'
-import { isCalled } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
-import { entryName, subregionRows } from '../../utilities/results'
-import { CandidateList, RaceSummary } from '../race-summary'
+import { entryName, isRaceCalled, subregionRows } from '../../utilities/results'
+import { FirstRoundSection, RaceSummary } from '../race-summary'
 import type { ReadError } from '../retry-alert'
 import { RetryAlert } from '../retry-alert'
 import { loadSubregionMap } from './load-subregion-map'
@@ -45,7 +43,14 @@ export type RaceDetailProps = {
 	/** The race of the national results, which the Drawer has before the race loads. */
 	entry: Pick<
 		RaceEntry,
-		'candidates' | 'reporting' | 'called' | 'region' | 'district' | 'contest' | 'firstRound'
+		| 'candidates'
+		| 'reporting'
+		| 'called'
+		| 'seats'
+		| 'region'
+		| 'district'
+		| 'contest'
+		| 'firstRound'
 	>
 	/** The race with its subregions, or `undefined` while it loads or after it fails. */
 	race: Race | undefined
@@ -124,15 +129,19 @@ function FactTime({ time }: { time: DateText | null | undefined }) {
  *
  * The rows come from what the Drawer has before the race loads: the polls
  * always, and the call when a candidate won. The race only fills in the times,
- * so the facts keep their height when the race loads.
+ * so the facts keep their height when the race loads. A country with no times
+ * (`countrySource`) has only the votes.
  */
 function RaceFacts({
 	candidates,
 	called,
+	times,
 	race,
 }: {
 	candidates: readonly Candidate[]
 	called: boolean
+	/** Whether civicAPI gives times for the country of the race. */
+	times: boolean
 	race: Race | undefined
 }) {
 	const votes = candidates.reduce((sum, candidate) => sum + candidate.votes, 0)
@@ -144,12 +153,16 @@ function RaceFacts({
 				<Odometer value={votes} />
 			</DescriptionDetails>
 
-			<DescriptionTerm>Polls closed</DescriptionTerm>
-			<DescriptionDetails>
-				<FactTime time={race?.pollsClose} />
-			</DescriptionDetails>
+			{times ? (
+				<>
+					<DescriptionTerm>Polls closed</DescriptionTerm>
+					<DescriptionDetails>
+						<FactTime time={race?.pollsClose} />
+					</DescriptionDetails>
+				</>
+			) : null}
 
-			{called ? (
+			{times && called ? (
 				<>
 					<DescriptionTerm>Called</DescriptionTerm>
 					<DescriptionDetails>
@@ -158,27 +171,6 @@ function RaceFacts({
 				</>
 			) : null}
 		</DescriptionList>
-	)
-}
-
-/**
- * The first round of a race that a runoff decides, in a section that opens on a
- * click: each candidate with the share. The result over it is the runoff.
- */
-function FirstRoundSection({ round }: { round: FirstRound }) {
-	return (
-		<Collapse>
-			<CollapseTrigger>
-				<Flex as="span" gap="sm" className="text-base/6 font-semibold">
-					{round.day === null ? 'First round' : `First round, ${round.day.text}`}
-					<CollapseIndicator />
-				</Flex>
-			</CollapseTrigger>
-
-			<CollapsePanel className="pt-4">
-				<CandidateList candidates={round.candidates} />
-			</CollapsePanel>
-		</Collapse>
 	)
 }
 
@@ -213,11 +205,14 @@ export function RaceDetail({
 }: RaceDetailProps) {
 	const candidates = race?.candidates ?? entry.candidates
 
-	const called = race === undefined ? entry.called : isCalled(race.candidates)
+	const called = isRaceCalled(entry, race)
 
 	const subregions = race?.subregions
 
-	const rows = useMemo(() => subregions && subregionRows(subregions), [subregions])
+	const rows = useMemo(
+		() => subregions && subregionRows(entry.region.country, subregions),
+		[entry.region.country, subregions],
+	)
 
 	const { subregion: level } = countryRegions(entry.region.country)
 
@@ -254,7 +249,12 @@ export function RaceDetail({
 						detail
 					/>
 
-					<RaceFacts candidates={candidates} called={called} race={race} />
+					<RaceFacts
+						candidates={candidates}
+						called={called}
+						times={countrySource(entry.region.country).times}
+						race={race}
+					/>
 
 					{entry.firstRound === null ? null : <FirstRoundSection round={entry.firstRound} />}
 				</>

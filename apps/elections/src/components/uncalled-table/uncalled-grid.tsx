@@ -52,7 +52,9 @@ const COLUMNS: GridColumn<RaceEntry>[] = [
 		id: 'lead',
 		title: 'Lead',
 		// The lead sorts by its number, not by its label. A race with no lead sorts last.
-		cell: (entry) => <span className="tabular-nums">{marginLabel(entry.candidates)}</span>,
+		cell: (entry) => (
+			<span className="tabular-nums">{marginLabel(entry.region.country, entry)}</span>
+		),
 		value: (entry) => entry.lead,
 	},
 	{

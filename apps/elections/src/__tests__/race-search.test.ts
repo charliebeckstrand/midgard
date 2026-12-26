@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace, readRace } from '../server/civic-race'
-import { atlasCountyNames } from '../server/county-names'
+import { US_READER } from '../server/readers/us'
 import { applyRunoffs } from '../server/runoffs'
+import { subregionNames } from '../server/subregion-names'
 import { subregions } from '../server/subregions'
 import type { ListedElection } from '../utilities/levels'
 import type { ElectionRaces } from '../utilities/race-search'
@@ -26,14 +26,14 @@ const contest = (slug: string) => {
 
 /** The House, with the runoff of the Louisiana 5th District. */
 const houseRace = applyRunoffs(
-	readNationalRace(87524, house),
-	new Map([['la-05', readRace(192000, runoff, '22', atlasCountyNames)]]),
+	US_READER.readNationalRace(87524, house, []),
+	new Map([['la-05', US_READER.readRace(192000, runoff, '22', subregionNames('us'))]]),
 )
 
 const races: OfficeRaces[] = [
 	{
 		contest: contest('senate'),
-		entries: readEntries('us', contest('senate'), readNationalRace(87528, senate)),
+		entries: readEntries('us', contest('senate'), US_READER.readNationalRace(87528, senate, [])),
 	},
 	{
 		contest: contest('house'),
@@ -41,7 +41,11 @@ const races: OfficeRaces[] = [
 	},
 	{
 		contest: contest('governor'),
-		entries: readEntries('us', contest('governor'), readNationalRace(87535, governors)),
+		entries: readEntries(
+			'us',
+			contest('governor'),
+			US_READER.readNationalRace(87535, governors, []),
+		),
 	},
 ]
 

@@ -18,7 +18,11 @@ function state(key: string) {
 /** The markup of a map with one Winner category for each state of `winners`. */
 function mapMarkup(winners: Record<string, string | null>) {
 	return renderToStaticMarkup(
-		h(PreviewPicture, { shapes: countryPaths('us'), winners: new Map(Object.entries(winners)) }),
+		h(PreviewPicture, {
+			country: 'us',
+			shapes: countryPaths('us'),
+			winners: new Map(Object.entries(winners)),
+		}),
 	)
 }
 
@@ -44,7 +48,9 @@ describe('PreviewPicture', () => {
 		['Idaho, which is tall', subregionPaths(state('id'))],
 		['the nation', countryPaths('us')],
 	])('keeps the shape of %s, and fills the picture', (_name, shapes) => {
-		const markup = renderToStaticMarkup(h(PreviewPicture, { shapes, winners: new Map() }))
+		const markup = renderToStaticMarkup(
+			h(PreviewPicture, { country: 'us', shapes, winners: new Map() }),
+		)
 
 		const [, width, height] = markup.match(/<svg[^>]* width="([\d.]+)" height="([\d.]+)"/) ?? []
 

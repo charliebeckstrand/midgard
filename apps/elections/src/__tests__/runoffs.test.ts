@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { readNationalRace, readRace } from '../server/civic-race'
-import { atlasCountyNames } from '../server/county-names'
+import { US_READER } from '../server/readers/us'
 import { applyRunoffs } from '../server/runoffs'
+import { subregionNames } from '../server/subregion-names'
 import type { NationalRace } from '../types'
 import house from './fixtures/house.json'
 import runoffRace from './fixtures/la-05-runoff.json'
 
-const national = readNationalRace(87524, house)
+const national = US_READER.readNationalRace(87524, house, [])
 
-const runoff = readRace(192000, runoffRace, '22', atlasCountyNames)
+const runoff = US_READER.readRace(192000, runoffRace, '22', subregionNames('us'))
 
 const runoffs = new Map([['la-05', runoff]])
 
@@ -48,6 +48,7 @@ describe('applyRunoffs', () => {
 			raceId: 192000,
 			reporting: runoff.reporting,
 			candidates: runoff.candidates,
+			seats: 1,
 			firstRound: {
 				day: { at: '2026-11-03T05:00:00.000Z', locale: 'en', text: 'November 3' },
 				candidates: findDistrict(national)?.candidates,
@@ -60,7 +61,7 @@ describe('applyRunoffs', () => {
 	})
 
 	it('gives a first round with no day when civicAPI gives none', () => {
-		const undated = readNationalRace(87524, { ...house, election_date: null })
+		const undated = US_READER.readNationalRace(87524, { ...house, election_date: null }, [])
 
 		expect(findDistrict(applyRunoffs(undated, runoffs))?.firstRound?.day).toBeNull()
 	})

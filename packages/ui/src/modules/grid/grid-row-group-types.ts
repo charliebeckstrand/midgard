@@ -14,9 +14,9 @@ import type { ControllableBinding } from '../../hooks/use-controllable'
  *
  * @remarks The `color` accepts any {@link PaletteColor}: the standard palette
  * (`zinc` / `red` / `amber` / `green` / `blue`), plus the extended set (`rose` /
- * `violet` / `sky`). It tints the rail of the group, on its header, its rows,
- * and its total row. The aggregates keep their own color. It matches the
- * {@link Badge} surface, so the manager's color presets read the same there.
+ * `violet` / `sky` / `orange`). It tints the rail of the group, on its header,
+ * its rows, and its total row. The aggregates keep their own color. It matches
+ * the {@link Badge} surface, so the manager's color presets read the same there.
  */
 export type GridRowGroup = {
 	/**

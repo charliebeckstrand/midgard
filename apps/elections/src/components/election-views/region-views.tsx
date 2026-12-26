@@ -29,6 +29,7 @@ export function RegionOverviewView({
 	return (
 		<PageBody
 			status={{
+				country: election.country,
 				counting: isCounting(entries),
 				updated: newestUpdate(
 					offices.flatMap((office) =>
@@ -74,13 +75,13 @@ export function RegionOfficeView({
 	const uncalled = entries.filter((entry) => !entry.called)
 
 	return (
-		<PageBody status={{ counting: isCounting(entries), updated }}>
+		<PageBody status={{ country: election.country, counting: isCounting(entries), updated }}>
 			<RegionMap
 				election={election}
 				contest={contest}
 				region={region}
 				entries={entries}
-				subregions={subregionRows(subregions)}
+				subregions={subregionRows(region.country, subregions)}
 				aspect={aspect}
 			/>
 

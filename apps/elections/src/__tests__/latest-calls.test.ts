@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace, readRace } from '../server/civic-race'
-import { atlasCountyNames } from '../server/county-names'
 import { race } from '../server/races'
+import { US_READER } from '../server/readers/us'
 import { latestCalls } from '../server/results'
+import { subregionNames } from '../server/subregion-names'
 import { readEntries } from '../utilities/results'
 import gaSenate from './fixtures/ga-senate.json'
 import senate from './fixtures/senate.json'
@@ -16,12 +16,12 @@ const contest = midterms && findContest(midterms, 'senate')
 
 if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
 
-const entries = readEntries('us', contest, readNationalRace(87528, senate))
+const entries = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
 
-const result = { contest, national: readNationalRace(87528, senate), entries }
+const result = { contest, national: US_READER.readNationalRace(87528, senate, []), entries }
 
 /** A called race with a winner, as `race/{id}` gives it. */
-const called = readRace(87087, gaSenate, '13', atlasCountyNames)
+const called = US_READER.readRace(87087, gaSenate, '13', subregionNames('us'))
 
 describe('latestCalls', () => {
 	it('leaves out a called race that gives no call time, because its last update is not when it was called', async () => {

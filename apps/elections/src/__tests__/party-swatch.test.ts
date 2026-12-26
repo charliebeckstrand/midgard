@@ -6,7 +6,7 @@ import { LatestCalls } from '../components/latest-calls'
 import { RaceCard } from '../components/race-card'
 import { RaceSummary } from '../components/race-summary'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace } from '../server/civic-race'
+import { US_READER } from '../server/readers/us'
 import { readEntries } from '../utilities/results'
 import senate from './fixtures/senate.json'
 
@@ -23,7 +23,7 @@ if (election === undefined || contest === undefined) {
 	throw new Error('The registry has no 2026 Senate.')
 }
 
-const entries = readEntries('us', contest, readNationalRace(87528, senate))
+const entries = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
 
 const entry = entries.find((candidate) => candidate.called && candidate.candidates.length >= 2)
 

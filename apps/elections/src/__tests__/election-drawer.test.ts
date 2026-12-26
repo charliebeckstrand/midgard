@@ -12,11 +12,14 @@ import type { RaceSearchState } from '../components/race-search'
 import { RaceSearch, RaceSearchProvider, useRaceSearch } from '../components/race-search'
 import type { Election } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace, readRace } from '../server/civic-race'
-import { atlasCountyNames } from '../server/county-names'
+import { BR_READER } from '../server/readers/br'
+import { US_READER } from '../server/readers/us'
 import { applyRunoffs } from '../server/runoffs'
+import { subregionNames } from '../server/subregion-names'
 import type { SubregionResults } from '../types'
 import { readEntries } from '../utilities/results'
+import acreRunoff from './fixtures/br-ac-president-runoff.json'
+import brPresident from './fixtures/br-president.json'
 import gaSenate from './fixtures/ga-senate.json'
 import house from './fixtures/house.json'
 import runoff from './fixtures/la-05-runoff.json'
@@ -61,17 +64,17 @@ if (houseContest === undefined) throw new Error('The registry has no 2026 House.
 
 /** The House, with the runoff of the Louisiana 5th District. */
 const houseRace = applyRunoffs(
-	readNationalRace(87524, house),
-	new Map([['la-05', readRace(192000, runoff, '22', atlasCountyNames)]]),
+	US_READER.readNationalRace(87524, house, []),
+	new Map([['la-05', US_READER.readRace(192000, runoff, '22', subregionNames('us'))]]),
 )
 
 const races = [
-	{ contest, entries: readEntries('us', contest, readNationalRace(87528, senate)) },
+	{ contest, entries: readEntries('us', contest, US_READER.readNationalRace(87528, senate, [])) },
 	{ contest: houseContest, entries: readEntries('us', houseContest, houseRace) },
 ]
 
 /** The Georgia Senate race, as the page seeds it. */
-const georgia = seed(readRace(87087, gaSenate, '13', atlasCountyNames))
+const georgia = seed(US_READER.readRace(87087, gaSenate, '13', subregionNames('us')))
 
 /** The Drawer of a page, which reads its step from the address. */
 function drawer(client: QueryClient, raceSeed: typeof georgia | null = georgia) {
@@ -373,6 +376,59 @@ describe('ElectionDrawer', () => {
 		const candidates = georgia.data.candidates.map((candidate) => ({ ...candidate, winner: false }))
 
 		render(drawer(new QueryClient(), seed({ ...georgia.data, candidates })))
+
+		expect(screen.getByLabelText('Not called')).toBeInTheDocument()
+
+		expect(screen.queryByLabelText('Called')).toBeNull()
+	})
+
+	it('does not call a municipality before the race for the whole country is called', () => {
+		const brazil = findElection('2026', 'br', 'general')
+
+		const president = brazil && findContest(brazil, 'president')
+
+		if (brazil === undefined || president === undefined) {
+			throw new Error('The registry has no president.')
+		}
+
+		// The first round, which is not called.
+		const national = BR_READER.readNationalRace(130870, brPresident, [])
+
+		const entries = readEntries('br', president, national)
+
+		const id = entries.find(({ region }) => region.key === 'ac')?.raceId ?? 0
+
+		const acre = BR_READER.readRace(id, acreRunoff, '12', subregionNames('br'))
+
+		const [municipality] = acre.subregions
+
+		if (municipality === undefined) throw new Error('The fixture has no municipality.')
+
+		window.history.replaceState(
+			null,
+			'',
+			`/2026/br/general?region=ac&office=president&municipality=${municipality.id}`,
+		)
+
+		render(
+			h(QueryClientProvider, {
+				client: new QueryClient(),
+				children: h(ElectionRacesProvider, {
+					races: [{ contest: president, entries }],
+					children: h(RaceSearchProvider, {
+						children: h(ElectionDrawer, {
+							election: brazil,
+							seed: { kind: 'race', race: seed(acre), map: null },
+						}),
+					}),
+				}),
+			}),
+		)
+
+		const votes = municipality.candidates[0]?.votes.toLocaleString('en') ?? ''
+
+		// The results of the municipality, not of the state.
+		expect(screen.getAllByText(votes).length).toBeGreaterThan(0)
 
 		expect(screen.getByLabelText('Not called')).toBeInTheDocument()
 

@@ -32,6 +32,10 @@ const fill = {
 		amber: meter.amber.bg,
 		green: meter.green.bg,
 		blue: meter.blue.bg,
+		rose: meter.rose.bg,
+		violet: meter.violet.bg,
+		sky: meter.sky.bg,
+		orange: meter.orange.bg,
 	},
 }
 

@@ -1,0 +1,187 @@
+{
+	"election_name": "Brazil President",
+	"election_type": "President",
+	"election_scope": "General",
+	"election_date": "2026-10-04T05:00:00.000Z",
+	"country": "BR",
+	"province": null,
+	"district": null,
+	"municipality": null,
+	"polls_open": null,
+	"polls_close": null,
+	"is_disputed": false,
+	"has_map": true,
+	"registered_voters": null,
+	"percent_reporting": 99.9,
+	"test_data": false,
+	"last_updated": "2026-10-05T19:16:47.234Z",
+	"round": 1,
+	"candidates": [
+		{
+			"name": "Flavio Nantes Bolsonaro",
+			"candidate_id": 325414,
+			"party": "PL",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": true,
+			"advanced": true,
+			"color": "#30306C",
+			"votes": 55960522,
+			"seats": 0,
+			"percent": 47.04
+		},
+		{
+			"name": "Luiz Inácio Lula da Silva",
+			"candidate_id": 325415,
+			"party": "PT",
+			"incumbent": true,
+			"major_candidate": true,
+			"winner": true,
+			"advanced": true,
+			"color": "#C0122D",
+			"votes": 53720998,
+			"seats": 0,
+			"percent": 45.16
+		},
+		{
+			"name": "Augusto Jorge Cury",
+			"candidate_id": 325416,
+			"party": "Avante",
+			"incumbent": false,
+			"major_candidate": false,
+			"winner": false,
+			"advanced": false,
+			"color": "#2EABB1",
+			"votes": 3438831,
+			"seats": 0,
+			"percent": 2.89
+		}
+	],
+	"region_results": {
+		"acre": {
+			"name": "Acre",
+			"type": "State",
+			"election_id": 130982,
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 302807,
+					"percent": 64.56,
+					"color": "#30306C",
+					"winner": true,
+					"advanced": true,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 134770,
+					"percent": 28.73,
+					"color": "#C0122D",
+					"winner": true,
+					"advanced": true,
+					"incumbent": true,
+					"major_candidate": true
+				},
+				{
+					"name": "Augusto Jorge Cury",
+					"party": "Avante",
+					"votes": 13523,
+					"percent": 2.88,
+					"color": "#2EABB1",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": false
+				}
+			]
+		},
+		"são_paulo": {
+			"name": "São Paulo",
+			"type": "State",
+			"election_id": 131007,
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 12922023,
+					"percent": 51.93,
+					"color": "#30306C",
+					"winner": true,
+					"advanced": true,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 9505413,
+					"percent": 38.2,
+					"color": "#C0122D",
+					"winner": true,
+					"advanced": true,
+					"incumbent": true,
+					"major_candidate": true
+				},
+				{
+					"name": "Augusto Jorge Cury",
+					"party": "Avante",
+					"votes": 892368,
+					"percent": 3.59,
+					"color": "#2EABB1",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": false
+				}
+			]
+		},
+		"abroad": {
+			"name": "Abroad",
+			"type": "Abroad",
+			"fill": "#C0122D",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 157387,
+					"percent": 47.57,
+					"color": "#C0122D",
+					"winner": true,
+					"advanced": true,
+					"incumbent": true,
+					"major_candidate": true
+				},
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 143900,
+					"percent": 43.49,
+					"color": "#30306C",
+					"winner": true,
+					"advanced": true,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Augusto Jorge Cury",
+					"party": "Avante",
+					"votes": 9734,
+					"percent": 2.94,
+					"color": "#2EABB1",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": false
+				}
+			]
+		}
+	}
+}

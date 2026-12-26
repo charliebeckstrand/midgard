@@ -20,12 +20,18 @@ export type Contest = {
 	 * region, with no winner. The result of the region then comes from the runoff.
 	 */
 	runoffs?: Readonly<Record<string, number>>
+	/** The civicAPI race of the runoff of a race for the whole country. */
+	runoff?: number
 	/**
-	 * Where the races of the office sit: one in each `region` of the country, or
-	 * one in each `district` of a region.
+	 * Where the races of the office sit: one for the whole `country`, one in each
+	 * `region`, or one in each `district`.
 	 */
-	depth: 'region' | 'district'
-	/** The number of seats, the whole chamber or every governorship. */
+	depth: 'country' | 'region' | 'district'
+	/**
+	 * The number of seats that the seat chart shows: the whole chamber, every
+	 * governorship, or the seats of this election where the aggregate does not
+	 * give the seats that are not up.
+	 */
 	seats: number
 	/** The seats that win control. A contest with no control, such as the governors, has none. */
 	majority?: number
@@ -83,6 +89,43 @@ export const ELECTIONS: readonly Election[] = [
 				aggregate: 87535,
 				depth: 'region',
 				seats: 50,
+			},
+		],
+	},
+	{
+		year: 2026,
+		country: 'br',
+		countryName: 'Brazil',
+		slug: 'general',
+		name: 'General Election',
+		date: '2026-10-04',
+		contests: [
+			{
+				slug: 'president',
+				label: 'President',
+				plural: 'President',
+				aggregate: 130870,
+				runoff: 162819,
+				depth: 'country',
+				seats: 1,
+			},
+			{
+				slug: 'senate',
+				label: 'Senate',
+				plural: 'Senate',
+				aggregate: 131010,
+				depth: 'region',
+				// Two of the three seats of each state. The other 27 are up in 2030.
+				seats: 54,
+			},
+			{
+				slug: 'governor',
+				label: 'Governor',
+				plural: 'Governors',
+				aggregate: 131009,
+				runoffs: { ac: 162820, am: 162821, df: 162822, es: 162823, rn: 162824, to: 162826 },
+				depth: 'region',
+				seats: 27,
 			},
 		],
 	},

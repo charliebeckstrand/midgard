@@ -1,0 +1,737 @@
+{
+	"election_name": "Brazil President Runoff - Acre",
+	"election_type": "President",
+	"election_scope": "General",
+	"election_date": "2026-10-25T05:00:00.000Z",
+	"country": "BR",
+	"province": "BR-AC",
+	"district": null,
+	"municipality": null,
+	"polls_open": null,
+	"polls_close": null,
+	"is_disputed": false,
+	"has_map": true,
+	"registered_voters": null,
+	"percent_reporting": 99.9,
+	"test_data": false,
+	"last_updated": "2026-10-26T15:05:28.396Z",
+	"round": 1,
+	"candidates": [
+		{
+			"name": "Flavio Nantes Bolsonaro",
+			"candidate_id": 1242517,
+			"party": "PL",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#30306C",
+			"votes": 287715,
+			"percent": 66.57
+		},
+		{
+			"name": "Luiz Inácio Lula da Silva",
+			"candidate_id": 1242518,
+			"party": "PT",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#C0122D",
+			"votes": 144513,
+			"percent": 33.43
+		}
+	],
+	"region_results": {
+		"acre": {
+			"name": "Acre",
+			"type": "State",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 287715,
+					"percent": 66.57,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 144513,
+					"percent": 33.43,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"bujari": {
+			"name": "Bujari",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 5034,
+					"percent": 67.23,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 2454,
+					"percent": 32.77,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"assis_brasil": {
+			"name": "Assis Brasil",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 3183,
+					"percent": 61.66,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 1979,
+					"percent": 38.34,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"capixaba": {
+			"name": "Capixaba",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 3825,
+					"percent": 69.7,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 1663,
+					"percent": 30.3,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"porto_acre": {
+			"name": "Porto Acre",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 7534,
+					"percent": 73.25,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 2752,
+					"percent": 26.75,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"santa_rosa_do_purus": {
+			"name": "Santa Rosa do Purus",
+			"type": "Municipality",
+			"fill": "#C0122D",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 1476,
+					"percent": 56.79,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 1123,
+					"percent": 43.21,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"marechal_thaumaturgo": {
+			"name": "Marechal Thaumaturgo",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 4017,
+					"percent": 59.75,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 2706,
+					"percent": 40.25,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"brasiléia": {
+			"name": "Brasiléia",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 10173,
+					"percent": 70.71,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 4213,
+					"percent": 29.29,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"porto_walter": {
+			"name": "Porto Walter",
+			"type": "Municipality",
+			"fill": "#C0122D",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 2421,
+					"percent": 53.28,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 2123,
+					"percent": 46.72,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"cruzeiro_do_sul": {
+			"name": "Cruzeiro do Sul",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 32149,
+					"percent": 71.11,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 13062,
+					"percent": 28.89,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"rodrigues_alves": {
+			"name": "Rodrigues Alves",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 6157,
+					"percent": 73.74,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 2193,
+					"percent": 26.26,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"mâncio_lima": {
+			"name": "Mâncio Lima",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 6985,
+					"percent": 67.82,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 3315,
+					"percent": 32.18,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"jordão": {
+			"name": "Jordão",
+			"type": "Municipality",
+			"fill": "#C0122D",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 2068,
+					"percent": 56.17,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 1614,
+					"percent": 43.83,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"epitaciolândia": {
+			"name": "Epitaciolândia",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 7649,
+					"percent": 72.97,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 2834,
+					"percent": 27.03,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"acrelândia": {
+			"name": "Acrelândia",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 5751,
+					"percent": 77.74,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 1647,
+					"percent": 22.26,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"feijó": {
+			"name": "Feijó",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 7812,
+					"percent": 51.43,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 7377,
+					"percent": 48.57,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"rio_branco": {
+			"name": "Rio Branco",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 133227,
+					"percent": 66.55,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 66955,
+					"percent": 33.45,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"sena_madureira": {
+			"name": "Sena Madureira",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 14348,
+					"percent": 72.31,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 5494,
+					"percent": 27.69,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"tarauacá": {
+			"name": "Tarauacá",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 10300,
+					"percent": 57.13,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 7729,
+					"percent": 42.87,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"xapuri": {
+			"name": "Xapuri",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 5729,
+					"percent": 62.5,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 3438,
+					"percent": 37.5,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"plácido_de_castro": {
+			"name": "Plácido de Castro",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 5984,
+					"percent": 70.13,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 2549,
+					"percent": 29.87,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"senador_guiomard": {
+			"name": "Senador Guiomard",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 9492,
+					"percent": 70.79,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 3916,
+					"percent": 29.21,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"manoel_urbano": {
+			"name": "Manoel Urbano",
+			"type": "Municipality",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Flavio Nantes Bolsonaro",
+					"party": "PL",
+					"votes": 3506,
+					"percent": 60.68,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Luiz Inácio Lula da Silva",
+					"party": "PT",
+					"votes": 2272,
+					"percent": 39.32,
+					"color": "#C0122D",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		}
+	}
+}

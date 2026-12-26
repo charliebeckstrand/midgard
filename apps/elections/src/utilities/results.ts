@@ -1,5 +1,6 @@
 import { foldText } from 'ui/core'
-import type { MapCategory, MapRegionDetail } from 'ui/modules/map'
+import type { MapRegionDetail } from 'ui/modules/map'
+import { SPLIT, seatOrder, slotLabel } from '../elections/parties'
 import type { Region } from '../elections/regions'
 import { findRegion } from '../elections/regions'
 import type { Contest } from '../elections/registry'
@@ -9,6 +10,7 @@ import type {
 	NationalRace,
 	PartySeats,
 	PartySlot,
+	Race,
 	RegionRace,
 	RegionResult,
 } from '../types'
@@ -40,10 +42,13 @@ export type RaceEntry = {
 	reporting: number
 	/** The candidates, most votes first. */
 	candidates: Candidate[]
+	/** The seats that the race fills, or 0 for the part of a race for the whole country (see `Race`). */
+	seats: number
 	/** The first round, for a race that a runoff decides, or `null`. */
 	firstRound: FirstRound | null
+	/** Whether the race is called. A part of a race for the whole country is called with that race. */
 	called: boolean
-	/** The lead in points, or `null` for an unopposed race or a race with no votes. */
+	/** The lead for the last seat in points, or `null` for an unopposed race or a race with no votes. */
 	lead: number | null
 }
 
@@ -56,10 +61,17 @@ export function readEntries(
 	contest: Contest,
 	national: NationalRace,
 ): RaceEntry[] {
-	return national.regions.map((race) => readEntry(country, contest, race))
+	return national.regions.map((race) =>
+		readEntry(country, contest, race, isCalled(national.whole ?? race)),
+	)
 }
 
-function readEntry(country: string, contest: Contest, race: RegionRace): RaceEntry {
+function readEntry(
+	country: string,
+	contest: Contest,
+	race: RegionRace,
+	called: boolean,
+): RaceEntry {
 	const [key = ''] = race.key.split('-')
 
 	const region = findRegion(country, key)
@@ -80,10 +92,22 @@ function readEntry(country: string, contest: Contest, race: RegionRace): RaceEnt
 		raceId: race.raceId,
 		reporting: race.reporting,
 		candidates: race.candidates,
+		seats: race.seats,
 		firstRound: race.firstRound,
-		called: isCalled(race.candidates),
-		lead: lead(race.candidates),
+		called,
+		lead: lead(race),
 	}
+}
+
+/**
+ * Whether the race of an entry is called: as the race says once it loads. The
+ * part of a race for the whole country does not know it, so the entry says it.
+ */
+export function isRaceCalled(
+	entry: Pick<RaceEntry, 'called' | 'seats'>,
+	race: Race | undefined,
+): boolean {
+	return race === undefined || entry.seats === 0 ? entry.called : isCalled(race)
 }
 
 /** One call of a race: the race, its winner, and when civicAPI called it. */
@@ -204,15 +228,16 @@ export type SeatGroup = {
 	hollow?: boolean
 }
 
-/** The order of the parties on the arc, from the start side: blue, then amber, then red. */
-const ARC_ORDER: Record<string, number> = { blue: 0, amber: 1, red: 3 }
-
 /**
- * The seats of a chamber as the groups of a seat chart. The blue parties come
- * first and the red parties last, with the other parties and the seats not
- * called between them, so the majority line falls between the two sides.
+ * The seats of a contest as the groups of a seat chart, in the order of the
+ * country (`seatOrder`), then most seats first. The seats that are not called
+ * are one hollow group.
  */
-export function seatGroups(contest: Contest, parties: readonly PartySeats[]): SeatGroup[] {
+export function seatGroups(
+	country: string,
+	contest: Contest,
+	parties: readonly PartySeats[],
+): SeatGroup[] {
 	const held = parties.reduce((sum, party) => sum + party.seats, 0)
 
 	const open = Math.max(0, contest.seats - held)
@@ -221,11 +246,17 @@ export function seatGroups(contest: Contest, parties: readonly PartySeats[]): Se
 		label: party.name,
 		seats: party.seats,
 		slot: party.slot,
-		order: ARC_ORDER[party.slot] ?? 1,
+		order: seatOrder(country, party.slot),
 	}))
 
 	if (open > 0)
-		groups.push({ label: 'Not called', seats: open, slot: 'zinc', hollow: true, order: 2 })
+		groups.push({
+			label: 'Not called',
+			seats: open,
+			slot: 'zinc',
+			hollow: true,
+			order: seatOrder(country, null),
+		})
 
 	return groups.sort((a, b) => a.order - b.order).map(({ order: _order, ...group }) => group)
 }
@@ -315,28 +346,6 @@ export function newestUpdate(races: readonly { updated: string }[]): string | nu
 	)
 }
 
-/** The name of the side of a slot on a two-party map, for the categories of the Winner map. */
-const SIDE: Partial<Record<PartySlot, string>> = {
-	blue: 'Democratic',
-	red: 'Republican',
-	amber: 'Independent and other',
-}
-
-/**
- * The categories of the Winner map, in the order of its legend. A race that is
- * not called takes the soft tone of the side that leads it, so it reads apart
- * from a win.
- */
-export const WINNER_CATEGORIES: readonly MapCategory[] = [
-	{ value: 'Democratic', color: 'blue' },
-	{ value: 'Democratic lead', color: 'blue', tone: 'soft' },
-	{ value: 'Split', color: 'blue', stripes: 'red' },
-	{ value: 'Independent and other lead', color: 'amber', tone: 'soft' },
-	{ value: 'Independent and other', color: 'amber' },
-	{ value: 'Republican lead', color: 'red', tone: 'soft' },
-	{ value: 'Republican', color: 'red' },
-]
-
 /**
  * What a map says of a race or a subregion: its two leaders with their shares,
  * and the percent reporting, cut to a whole number so that a count short of
@@ -366,14 +375,20 @@ export function raceDetail({
 }
 
 /**
- * The category of a region-wide race on the Winner map: the side of the winner,
- * or the lead of the side of the leader while the race is not called. A race
- * that is not called has no category before its first votes.
+ * The category of a region-wide race on the Winner map: the party of the winner,
+ * or the lead of the party of the leader while the race is not called. A race
+ * that fills more than one seat takes the party of its first winner. The part of
+ * a race for the whole country takes the party of its leader, because the race is
+ * not won there. A race that is not called has no category before its first votes.
  */
-export function raceWinner(entry: Pick<RaceEntry, 'candidates' | 'called'>): string | null {
-	const leader = entry.called ? winningCandidate(entry.candidates) : voteLeader(entry.candidates)
+export function raceWinner(
+	entry: Pick<RaceEntry, 'region' | 'candidates' | 'called' | 'seats'>,
+): string | null {
+	const won = entry.called && entry.seats > 0
 
-	const side = leader === undefined ? undefined : SIDE[leader.slot]
+	const leader = won ? winningCandidate(entry.candidates) : voteLeader(entry.candidates)
+
+	const side = leader === undefined ? undefined : slotLabel(entry.region.country, leader.slot)
 
 	if (side === undefined) return null
 
@@ -381,16 +396,17 @@ export function raceWinner(entry: Pick<RaceEntry, 'candidates' | 'called'>): str
 }
 
 /**
- * The category of a subregion on the subregion map: the side of its leader. It
+ * The category of a subregion on the subregion map: the party of its leader. It
  * takes the solid tone once its count ended (`counted`), and the soft tone
  * while it counts. A subregion with no votes has no category.
  */
 export function subregionWinner(
+	country: string,
 	subregion: Pick<RegionResult, 'candidates' | 'counted'>,
 ): string | null {
 	const leader = voteLeader(subregion.candidates)
 
-	const side = leader === undefined ? undefined : SIDE[leader.slot]
+	const side = leader === undefined ? undefined : slotLabel(country, leader.slot)
 
 	if (side === undefined) return null
 
@@ -405,10 +421,13 @@ export type SubregionRow = { id: string; winner: string | null; detail: MapRegio
  * the server, because the candidates of each subregion are several times their
  * size. Messages shows no link preview for a page over 1 MB.
  */
-export function subregionRows(subregions: readonly RegionResult[]): SubregionRow[] {
+export function subregionRows(
+	country: string,
+	subregions: readonly RegionResult[],
+): SubregionRow[] {
 	return subregions.map((subregion) => ({
 		id: subregion.id,
-		winner: subregionWinner(subregion),
+		winner: subregionWinner(country, subregion),
 		detail: raceDetail(subregion),
 	}))
 }
@@ -423,13 +442,16 @@ export function subregionRows(subregions: readonly RegionResult[]): SubregionRow
  * seat called, it has no category for a tie of the leads, for no votes in any
  * seat, or for no seat.
  */
-export function delegationWinner({ parties, leads, called, total }: Delegation): string | null {
+export function delegationWinner(
+	country: string,
+	{ parties, leads, called, total }: Delegation,
+): string | null {
 	const [first, second] = parties
 
 	if (first === undefined) {
 		const [leader, runnerUp] = leads
 
-		const side = leader === undefined ? undefined : SIDE[leader.slot]
+		const side = leader === undefined ? undefined : slotLabel(country, leader.slot)
 
 		if (side === undefined || (runnerUp !== undefined && runnerUp.seats === leader?.seats)) {
 			return null
@@ -438,11 +460,11 @@ export function delegationWinner({ parties, leads, called, total }: Delegation):
 		return `${side} lead`
 	}
 
-	const side = SIDE[first.slot]
+	const side = slotLabel(country, first.slot)
 
 	if (first.seats > total / 2) return side ?? null
 
-	if (second !== undefined && second.seats === first.seats) return 'Split'
+	if (second !== undefined && second.seats === first.seats) return SPLIT
 
 	if (side === undefined) return null
 

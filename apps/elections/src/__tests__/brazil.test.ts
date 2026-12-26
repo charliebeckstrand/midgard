@@ -1,0 +1,285 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { countryAtlas } from '../elections/atlases'
+import { countryRegions, findRegion, findRegionBySlug } from '../elections/regions'
+import type { Contest } from '../elections/registry'
+import { findContest, findElection } from '../elections/registry'
+import { race } from '../server/races'
+import { BR_READER } from '../server/readers/br'
+import { CivicShapeError } from '../server/readers/fields'
+import { contestResult } from '../server/results'
+import { subregionNames } from '../server/subregion-names'
+import { subregions } from '../server/subregions'
+import type { Race } from '../types'
+import { atlasFeatures } from '../utilities/atlas-shapes'
+import { previewDescription } from '../utilities/preview'
+import { isCalled, isCounting, winningCandidates } from '../utilities/race-math'
+import { raceWinner } from '../utilities/results'
+import acreGovernor from './fixtures/br-ac-governor.json'
+import acreRunoff from './fixtures/br-ac-governor-runoff.json'
+import governors from './fixtures/br-governors.json'
+import matoGrossoSenate from './fixtures/br-mt-senate.json'
+import rioGovernor from './fixtures/br-rj-governor.json'
+import senate from './fixtures/br-senate.json'
+import saoPauloSenate from './fixtures/br-sp-senate.json'
+
+vi.mock('next/cache', () => ({ cacheLife: vi.fn() }))
+
+/** The answer of civicAPI to each race, by its id. */
+const ANSWERS: Record<string, unknown> = {
+	130871: acreGovernor,
+	130889: rioGovernor,
+	130908: matoGrossoSenate,
+	130923: saoPauloSenate,
+	131009: governors,
+	131010: senate,
+	162820: acreRunoff,
+}
+
+const names = subregionNames('br')
+
+/** The names of the winners of a race. */
+const winners = ({ candidates }: Pick<Race, 'candidates'>) =>
+	winningCandidates(candidates).map((candidate) => candidate.name)
+
+/** An office of the 2026 general election of Brazil. */
+function office(slug: string): Contest {
+	const election = findElection('2026', 'br', 'general')
+
+	const contest = election && findContest(election, slug)
+
+	if (contest === undefined) throw new Error(`The registry has no 2026 ${slug} of Brazil.`)
+
+	return contest
+}
+
+beforeEach(() => {
+	vi.stubGlobal('fetch', async (url: string) => {
+		const id = url.slice(url.lastIndexOf('/') + 1)
+
+		return id in ANSWERS ? Response.json(ANSWERS[id]) : new Response(null, { status: 503 })
+	})
+})
+
+afterEach(() => {
+	vi.unstubAllGlobals()
+
+	vi.restoreAllMocks()
+})
+
+describe('the regions of Brazil', () => {
+	it('has a shape for each state, with the same id', () => {
+		const shapes = atlasFeatures(countryAtlas('br')).features.map((shape) => shape.id)
+
+		expect(shapes.toSorted()).toEqual(
+			countryRegions('br')
+				.regions.map((region) => region.id)
+				.toSorted(),
+		)
+	})
+
+	it('puts each municipality of the atlas in a state, with an id of the level', () => {
+		const { subregion } = countryRegions('br')
+
+		const read = subregions('br')
+
+		expect(read).toHaveLength(5570)
+
+		expect(read.every(({ id }) => subregion.id.test(id))).toBe(true)
+
+		expect(new Set(read.map(({ parent }) => parent)).size).toBe(27)
+	})
+
+	it('drops the accents of a name in an address', () => {
+		expect(findRegionBySlug('br', 'sao-paulo')).toBe(findRegion('br', 'sp'))
+	})
+})
+
+describe('the reader of Brazil', () => {
+	it('calls a Senate race for the winner of each of its two seats', () => {
+		const read = BR_READER.readRace(130923, saoPauloSenate, '35', names)
+
+		expect(read.seats).toBe(2)
+
+		expect(winners(read)).toEqual(['Guilherme Muraro Derrite', 'Andre Luis do Prado'])
+
+		expect(isCounting([read])).toBe(false)
+	})
+
+	it('joins a municipality by its name, and leaves out the row of the state', () => {
+		const { subregions: read } = BR_READER.readRace(130923, saoPauloSenate, '35', names)
+
+		expect(read.map(({ id, name }) => [id, name]).toSorted()).toEqual([
+			['3509502', 'Campinas'],
+			['3550308', 'São Paulo'],
+		])
+	})
+
+	it('adds a municipality that the atlas does not have to the one that held it', () => {
+		const { subregions: read } = BR_READER.readRace(130908, matoGrossoSenate, '51', names)
+
+		const rows = matoGrossoSenate.region_results
+
+		const votes = (row: { candidates: { name: string; votes: number }[] }) =>
+			row.candidates.reduce((sum, candidate) => sum + candidate.votes, 0)
+
+		const sorriso = read.find((subregion) => subregion.id === '5107925')
+
+		expect(sorriso?.name).toBe('Sorriso')
+
+		expect(sorriso && votes(sorriso)).toBe(votes(rows.sorriso) + votes(rows.boa_esperança_do_norte))
+	})
+
+	it('throws for a municipality that no atlas shape has', () => {
+		const { sorriso } = matoGrossoSenate.region_results
+
+		const raw = {
+			...matoGrossoSenate,
+			region_results: { nowhere: { ...sorriso, name: 'Nowhere' } },
+		}
+
+		expect(() => BR_READER.readRace(130908, raw, '51', names)).toThrow(CivicShapeError)
+	})
+
+	it('does not call a first round for the two candidates of its runoff', () => {
+		const read = BR_READER.readRace(130871, acreGovernor, '12', names)
+
+		expect(isCalled(read)).toBe(false)
+
+		expect(winners(read)).toEqual([])
+
+		expect(read.subregions.flatMap(winners)).toEqual([])
+	})
+
+	it('calls Rio de Janeiro for the winner that the court confirmed', () => {
+		const read = BR_READER.readRace(130889, rioGovernor, '33', names)
+
+		expect(winners(read)).toEqual(['Douglas Ruas dos Santos'])
+
+		expect(read.subregions.flatMap(winners)).toEqual([
+			'Douglas Ruas dos Santos',
+			'Douglas Ruas dos Santos',
+		])
+	})
+
+	it('takes the winner of civicAPI over the winner that the court confirmed, once it gives one', () => {
+		const raw = {
+			...rioGovernor,
+			candidates: rioGovernor.candidates.map((candidate) => ({
+				...candidate,
+				winner: candidate.name === 'Eduardo da Costa Paes',
+			})),
+		}
+
+		expect(winners(BR_READER.readRace(130889, raw, '33', names))).toEqual(['Eduardo da Costa Paes'])
+	})
+})
+
+describe('the results of Brazil', () => {
+	it('reads the candidates and the seats of the Senate from the race of each state', async () => {
+		const { entries, national } = await contestResult('br', office('senate'))
+
+		expect(entries.map((entry) => [entry.region.key, entry.called, raceWinner(entry)])).toEqual([
+			// A party with no color of its own has the category of the other parties.
+			['mt', true, 'Other'],
+			['sp', true, 'PP'],
+		])
+
+		expect(national.parties.map(({ party, slot, seats }) => [party, slot, seats])).toEqual([
+			['PL', 'blue', 2],
+			['União', 'zinc', 1],
+			['PP', 'sky', 1],
+		])
+	})
+
+	it('gives a national race the newest update of its states, and its parties by their seats', async () => {
+		const updated = '2026-10-06T00:00:00.000Z'
+
+		const [mt, sp] = await Promise.all([race(130908), race(130923)])
+
+		const region = (key: string, read: Race) => {
+			const found = findRegion('br', key)
+
+			if (found === undefined) throw new Error(`Brazil has no state ${key}.`)
+
+			return { region: found, race: read }
+		}
+
+		const national = BR_READER.readNationalRace(131010, senate, [
+			region('sp', { ...sp, updated }),
+			region('mt', mt),
+		])
+
+		expect(national.updated).toBe(updated)
+
+		expect(national.parties.map(({ seats }) => seats)).toEqual([2, 1, 1])
+	})
+
+	it('gives a governor the result of the runoff, and one seat', async () => {
+		const { entries, national } = await contestResult('br', {
+			...office('governor'),
+			runoffs: { ac: 162820 },
+		})
+
+		const acre = entries.find((entry) => entry.region.key === 'ac')
+
+		expect(acre?.raceId).toBe(162820)
+
+		expect(acre && winners(acre)).toEqual(['Mailza Assis Cameli'])
+
+		expect(acre?.firstRound?.candidates).toHaveLength(3)
+
+		expect(national.parties.map(({ party, seats }) => [party, seats])).toEqual([
+			['PL', 1],
+			['PP', 1],
+		])
+	})
+
+	it('fails the national race when the race of a state does not answer', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+		const answer = fetch
+
+		vi.stubGlobal('fetch', async (url: string) =>
+			url.endsWith('/130908') ? new Response(null, { status: 503 }) : answer(url),
+		)
+
+		await expect(contestResult('br', office('senate'))).rejects.toThrow(/130908.*131010/)
+	})
+
+	it('reads one race by its id, with the region of its ISO code', async () => {
+		expect(winners(await race(130923))).toHaveLength(2)
+	})
+
+	it('names each winner of a race for two seats in a link preview', async () => {
+		const result = await contestResult('br', office('senate'))
+
+		const region = findRegion('br', 'sp') ?? null
+
+		expect(previewDescription([result], { region, contest: result.contest, district: null })).toBe(
+			'Guilherme Muraro Derrite won with 30.59% and Andre Luis do Prado with 29.28%.',
+		)
+
+		expect(previewDescription([result], { region, contest: null, district: null })).toBe(
+			'Senate: Guilherme Muraro Derrite and Andre Luis do Prado.',
+		)
+	})
+
+	it('keeps the name of a party with one seat in a link preview', async () => {
+		const result = await contestResult('br', office('senate'))
+
+		const republicanos = {
+			party: 'Republicanos',
+			name: 'Republicanos',
+			slot: 'violet',
+			seats: 1,
+		} as const
+
+		expect(
+			previewDescription([{ ...result, national: { parties: [republicanos], whole: null } }], {
+				region: null,
+				contest: result.contest,
+				district: null,
+			}),
+		).toBe('1 Republicanos.')
+	})
+})

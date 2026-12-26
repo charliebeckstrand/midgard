@@ -7,9 +7,9 @@ import { newestUpdate } from '../utilities/results'
  * party of its winner. The region keeps its first round.
  *
  * @remarks
- * civicAPI counts one seat for each region that it called. It never calls the
- * first round of a runoff, so the national race holds no seat for the region. A
- * region that the national race did call already has its seat, and adds none.
+ * A national race counts the seats of each region that is called. The first
+ * round of a runoff is not called, so the national race holds no seat for the
+ * region. A region that is called already has its seat, and adds none.
  *
  * A runoff of a region that the national race does not hold throws, because a
  * skipped runoff would change a total with no sign.
@@ -43,6 +43,7 @@ export function applyRunoffs(
 			raceId: runoff.id,
 			reporting: runoff.reporting,
 			candidates: runoff.candidates,
+			seats: runoff.seats,
 			firstRound: { day: national.day, candidates: region.candidates },
 		})
 	}
@@ -62,4 +63,46 @@ function addSeat(parties: readonly PartySeats[], { party, slot }: Candidate): Pa
 	}
 
 	return parties.map((held) => (held.party === party ? { ...held, seats: held.seats + 1 } : held))
+}
+
+/**
+ * Gives a race for the whole country the result of its runoff. The race, and
+ * the part of each region, keep their first round.
+ *
+ * A region that only one of the two rounds holds throws, because a skipped
+ * region would change the map with no sign.
+ *
+ * @param first - The first round.
+ * @param runoff - The runoff.
+ */
+export function applyCountryRunoff(first: NationalRace, runoff: NationalRace): NationalRace {
+	if (
+		first.whole === null ||
+		runoff.whole === null ||
+		first.regions.length !== runoff.regions.length
+	) {
+		throw new Error(`The race ${runoff.id} is not the runoff of the race ${first.id}.`)
+	}
+
+	const regions = new Map(first.regions.map((region) => [region.key, region]))
+
+	return {
+		...runoff,
+		id: first.id,
+		day: first.day,
+		updated: newestUpdate([first, runoff]) ?? runoff.updated,
+		whole: {
+			...runoff.whole,
+			firstRound: { day: first.day, candidates: first.whole.candidates },
+		},
+		regions: runoff.regions.map((region) => {
+			const round = regions.get(region.key)
+
+			if (round === undefined) {
+				throw new Error(`The race ${first.id} has no region ${region.key} for its runoff.`)
+			}
+
+			return { ...region, firstRound: { day: first.day, candidates: round.candidates } }
+		}),
+	}
 }

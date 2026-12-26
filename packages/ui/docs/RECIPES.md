@@ -46,7 +46,7 @@ The substrate that kumi and kata call, in [`src/core/recipe/`](../src/core/recip
 | `mode` | Fuses a colocated light (`hiru`) and dark (`yoru`) value into the flat `string[]` the engine consumes. |
 | `VariantProps` *(type)* | Extracts the prop shape from a recipe or a kata; used to type the consumer-facing `<Name>Variants` export. |
 | `colors` / `Color` *(type)* | The standard palette color set: `zinc` · `red` · `amber` · `green` · `blue`. |
-| `extendedColors` / `PaletteColor` *(type)* | The opt-in extended set (`rose` · `violet` · `sky`), and the union of standard plus extended. |
+| `extendedColors` / `PaletteColor` *(type)* | The opt-in extended set (`rose` · `violet` · `sky` · `orange`), and the union of standard plus extended. |
 
 ## Barrel surface
 

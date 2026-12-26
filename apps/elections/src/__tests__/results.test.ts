@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { regionRows } from '../components/national-map/region-rows'
 import { findRegion } from '../elections/regions'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace } from '../server/civic-race'
+import { US_READER } from '../server/readers/us'
 import { delegation } from '../utilities/race-math'
 import type { RaceEntry } from '../utilities/results'
 import {
@@ -37,9 +37,13 @@ if (midterms === undefined || senateContest === undefined || houseContest === un
 	throw new Error('The registry has no 2026 midterms.')
 }
 
-const senateEntries = readEntries('us', senateContest, readNationalRace(87528, senate))
+const senateEntries = readEntries(
+	'us',
+	senateContest,
+	US_READER.readNationalRace(87528, senate, []),
+)
 
-const houseEntries = readEntries('us', houseContest, readNationalRace(87524, house))
+const houseEntries = readEntries('us', houseContest, US_READER.readNationalRace(87524, house, []))
 
 describe('the races of a contest', () => {
 	it('reads each region into its state and district', () => {
@@ -126,7 +130,7 @@ describe('a race with no votes', () => {
 	}))
 
 	it('is never a closest race', () => {
-		const national = readNationalRace(87528, senate)
+		const national = US_READER.readNationalRace(87528, senate, [])
 
 		const [region] = national.regions
 
@@ -145,7 +149,7 @@ describe('a race with no votes', () => {
 	})
 
 	it('takes no category on the Winner map until it is called', () => {
-		expect(raceWinner({ candidates, called: false })).toBeNull()
+		expect(raceWinner({ ...race, candidates, called: false })).toBeNull()
 
 		const [first, ...others] = candidates
 
@@ -153,7 +157,7 @@ describe('a race with no votes', () => {
 
 		const called = [{ ...first, slot: 'red' as const, winner: true }, ...others]
 
-		expect(raceWinner({ candidates: called, called: true })).toBe('Republican')
+		expect(raceWinner({ ...race, candidates: called, called: true })).toBe('Republican')
 	})
 })
 
@@ -220,7 +224,7 @@ describe('the race of a step of the Drawer', () => {
 
 describe('the seat chart', () => {
 	it('puts the blue side first, the seats not called between, and the red side last', () => {
-		const groups = seatGroups(houseContest, [
+		const groups = seatGroups('us', houseContest, [
 			{ party: 'Republican', name: 'Republicans', slot: 'red', seats: 161 },
 			{ party: 'Democratic', name: 'Democrats', slot: 'blue', seats: 252 },
 		])
@@ -257,22 +261,22 @@ describe('the Winner map', () => {
 
 		const leads = [candidate('red', 900), candidate('blue', 600)]
 
-		expect(subregionWinner({ candidates: leads, counted: true })).toBe('Republican')
+		expect(subregionWinner('us', { candidates: leads, counted: true })).toBe('Republican')
 
-		expect(subregionWinner({ candidates: leads, counted: false })).toBe('Republican lead')
+		expect(subregionWinner('us', { candidates: leads, counted: false })).toBe('Republican lead')
 
-		expect(subregionWinner({ candidates: [candidate('blue', 0)], counted: true })).toBeNull()
+		expect(subregionWinner('us', { candidates: [candidate('blue', 0)], counted: true })).toBeNull()
 	})
 
 	it('gives a map row of a county its category and its detail, and not its candidates', () => {
-		const [entry] = readEntries('us', senateContest, readNationalRace(87528, senate))
+		const [entry] = readEntries('us', senateContest, US_READER.readNationalRace(87528, senate, []))
 
 		if (entry === undefined) throw new Error('The fixture has no race.')
 
 		const subregion = { reporting: 100, counted: true, candidates: entry.candidates }
 
-		expect(subregionRows([{ ...subregion, id: '13121', name: 'Fulton' }])).toEqual([
-			{ id: '13121', winner: subregionWinner(subregion), detail: raceDetail(subregion) },
+		expect(subregionRows('us', [{ ...subregion, id: '13121', name: 'Fulton' }])).toEqual([
+			{ id: '13121', winner: subregionWinner('us', subregion), detail: raceDetail(subregion) },
 		])
 	})
 
@@ -281,9 +285,9 @@ describe('the Winner map', () => {
 
 		const montana = byRegion.get('mt')
 
-		expect(montana && delegationWinner(montana)).toBe('Split')
+		expect(montana && delegationWinner('us', montana)).toBe('Split')
 
-		expect(delegationWinner(delegation([]))).toBeNull()
+		expect(delegationWinner('us', delegation([]))).toBeNull()
 	})
 
 	it('gives a delegation to a side with most of its seats, and a lead short of that', () => {
@@ -297,7 +301,7 @@ describe('the Winner map', () => {
 			seat('R', 'red', false),
 		])
 
-		expect(delegationWinner(won)).toBe('Democratic')
+		expect(delegationWinner('us', won)).toBe('Democratic')
 
 		const open = delegation([
 			seat('D', 'blue', true),
@@ -305,7 +309,7 @@ describe('the Winner map', () => {
 			seat('R', 'red', false),
 		])
 
-		expect(delegationWinner(open)).toBe('Split')
+		expect(delegationWinner('us', open)).toBe('Split')
 
 		const lead = delegation([
 			seat('R', 'red', true),
@@ -313,7 +317,7 @@ describe('the Winner map', () => {
 			seat('D', 'blue', false),
 		])
 
-		expect(delegationWinner(lead)).toBe('Republican lead')
+		expect(delegationWinner('us', lead)).toBe('Republican lead')
 	})
 
 	it('gives a delegation with no called seat the lead of the side that leads most of its seats', () => {
@@ -322,14 +326,14 @@ describe('the Winner map', () => {
 		]
 
 		// An at-large seat that is not called, such as Alaska.
-		expect(delegationWinner(delegation([seat('R', 'red')]))).toBe('Republican lead')
+		expect(delegationWinner('us', delegation([seat('R', 'red')]))).toBe('Republican lead')
 
 		expect(
-			delegationWinner(delegation([seat('D', 'blue'), seat('D', 'blue'), seat('R', 'red')])),
+			delegationWinner('us', delegation([seat('D', 'blue'), seat('D', 'blue'), seat('R', 'red')])),
 		).toBe('Democratic lead')
 
 		// A tie of the leads has no category.
-		expect(delegationWinner(delegation([seat('D', 'blue'), seat('R', 'red')]))).toBeNull()
+		expect(delegationWinner('us', delegation([seat('D', 'blue'), seat('R', 'red')]))).toBeNull()
 	})
 
 	it('keeps a row for a state with a race and no category, so the map opens it', () => {
@@ -506,6 +510,6 @@ describe('the counties of many races', () => {
 			['Republican', 10],
 		])
 
-		expect(subregionWinner(dekalb ?? { candidates: [], counted: false })).toBe('Democratic')
+		expect(subregionWinner('us', dekalb ?? { candidates: [], counted: false })).toBe('Democratic')
 	})
 })

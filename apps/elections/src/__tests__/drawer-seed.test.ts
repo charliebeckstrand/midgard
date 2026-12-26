@@ -13,10 +13,10 @@ import { SubregionMap } from '../components/race-detail/subregion-map'
 import { RaceSearchProvider } from '../components/race-search'
 import type { Election } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace, readRace } from '../server/civic-race'
-import { atlasCountyNames } from '../server/county-names'
 import { drawerSeed } from '../server/drawer'
 import { race } from '../server/races'
+import { US_READER } from '../server/readers/us'
+import { subregionNames } from '../server/subregion-names'
 import { packRace } from '../utilities/race-pack'
 import { readEntries } from '../utilities/results'
 import gaSenate from './fixtures/ga-senate.json'
@@ -45,9 +45,11 @@ if (midterms === undefined || contest === undefined) {
 
 const election: Election = midterms
 
-const races = [{ contest, entries: readEntries('us', contest, readNationalRace(87528, senate)) }]
+const races = [
+	{ contest, entries: readEntries('us', contest, US_READER.readNationalRace(87528, senate, [])) },
+]
 
-const georgia = readRace(87087, gaSenate, '13', atlasCountyNames)
+const georgia = US_READER.readRace(87087, gaSenate, '13', subregionNames('us'))
 
 vi.mocked(race).mockResolvedValue(georgia)
 
@@ -78,6 +80,25 @@ describe('drawerSeed', () => {
 		expect((await readSeed('region=ga&office=senate&view=counties&county=13121'))?.map).toBeNull()
 
 		expect(await readSeed('region=ga')).toBeNull()
+	})
+
+	it('leaves a race of too many subregions to the browser, so the page stays under 1 MB', async () => {
+		const [county] = georgia.subregions
+
+		if (county === undefined) throw new Error('The fixture has no county.')
+
+		const withCounties = (length: number) => ({
+			...georgia,
+			subregions: Array.from({ length }, () => county),
+		})
+
+		vi.mocked(race).mockResolvedValueOnce(withCounties(300))
+
+		expect(await readSeed('region=ga&office=senate')).not.toBeNull()
+
+		vi.mocked(race).mockResolvedValueOnce(withCounties(301))
+
+		expect(await readSeed('region=ga&office=senate&view=counties')).toBeNull()
 	})
 })
 

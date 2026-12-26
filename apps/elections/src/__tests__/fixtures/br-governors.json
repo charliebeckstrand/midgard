@@ -1,0 +1,176 @@
+{
+	"election_name": "Brazil Governors",
+	"election_type": "Governor",
+	"election_scope": "Statewide",
+	"election_date": "2026-10-04T05:00:00.000Z",
+	"country": "BR",
+	"province": null,
+	"district": null,
+	"municipality": null,
+	"polls_open": null,
+	"polls_close": null,
+	"is_disputed": false,
+	"has_map": true,
+	"registered_voters": null,
+	"percent_reporting": 99.9,
+	"test_data": false,
+	"last_updated": "2026-10-05T19:17:36.060Z",
+	"round": 1,
+	"seats": 27,
+	"maps": [
+		{
+			"name": "Brazil",
+			"map": "assets/Brazil.svg"
+		},
+		{
+			"name": "Brazil",
+			"map": "https://civicapi.org/data/geojson/countries/BR.json"
+		}
+	],
+	"candidates": [
+		{
+			"name": "Republicanos",
+			"candidate_id": 345846,
+			"party": "Republicanos",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#005CA9",
+			"votes": 23959808,
+			"seats": 3,
+			"percent": 21.37
+		},
+		{
+			"name": "PT",
+			"candidate_id": 345847,
+			"party": "PT",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#C0122D",
+			"votes": 23106514,
+			"seats": 3,
+			"percent": 20.61
+		},
+		{
+			"name": "PL",
+			"candidate_id": 345848,
+			"party": "PL",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#30306C",
+			"votes": 18229249,
+			"seats": 5,
+			"percent": 16.26
+		},
+		{
+			"name": "PSD",
+			"candidate_id": 345849,
+			"party": "PSD",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#FFA400",
+			"votes": 13691138,
+			"seats": 4,
+			"percent": 12.21
+		}
+	],
+	"region_results": {
+		"acre": {
+			"name": "Acre",
+			"type": "State",
+			"election_id": 130871,
+			"fill": "#54b8ea",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "PP",
+					"party": "PP",
+					"votes": 218760,
+					"percent": 49.76,
+					"color": "#54b8ea",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true,
+					"seats": 0
+				},
+				{
+					"name": "Republicanos",
+					"party": "Republicanos",
+					"votes": 141859,
+					"percent": 32.27,
+					"color": "#005CA9",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true,
+					"seats": 0
+				},
+				{
+					"name": "PSDB",
+					"party": "PSDB",
+					"votes": 44946,
+					"percent": 10.22,
+					"color": "#0f2bc5",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true,
+					"seats": 0
+				}
+			]
+		},
+		"rio_de_janeiro": {
+			"name": "Rio de Janeiro",
+			"type": "State",
+			"election_id": 130889,
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "PL",
+					"party": "PL",
+					"votes": 4271199,
+					"percent": 49.27,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true,
+					"seats": 0
+				},
+				{
+					"name": "PSD",
+					"party": "PSD",
+					"votes": 3706984,
+					"percent": 42.76,
+					"color": "#FFA400",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true,
+					"seats": 0
+				},
+				{
+					"name": "Republicanos",
+					"party": "Republicanos",
+					"votes": 274411,
+					"percent": 3.17,
+					"color": "#005CA9",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": false,
+					"seats": 0
+				}
+			]
+		}
+	}
+}

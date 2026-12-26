@@ -3,11 +3,11 @@
 import { useMemo } from 'react'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import { MapPlat } from 'ui/modules/map'
+import { winnerCategories } from '../../elections/parties'
 import type { Region } from '../../elections/regions'
 import { countryRegions } from '../../elections/regions'
 import { useSubregionShapes } from '../../queries/region-queries'
 import type { SubregionRow } from '../../utilities/results'
-import { WINNER_CATEGORIES } from '../../utilities/results'
 
 /** Props for {@link SubregionMap}. */
 export type SubregionMapProps = {
@@ -47,7 +47,7 @@ const NO_ROWS: SubregionRow[] = []
 const subregionDetail = (row: SubregionRow) => row.detail
 
 /**
- * The subregions of a race on a map of its region, colored by the side that
+ * The subregions of a race on a map of its region, colored by the party that
  * leads each subregion. A district race draws only the subregions of the
  * district. A click on a subregion opens it. A subregion with no result is
  * disabled, so it takes no click, no pointer cursor, and no hover. The reader
@@ -107,7 +107,9 @@ export function SubregionMap({
 			categoryKey="winner"
 			colorName="Leader"
 			regionDetail={subregionDetail}
-			categories={WINNER_CATEGORIES.filter((category) => present.has(category.value))}
+			categories={winnerCategories(region.country).filter((category) =>
+				present.has(category.value),
+			)}
 			// The page and the Drawer scroll under the map, so the default modifier
 			// stays: shift and the wheel zoom, and two fingers pinch. One finger
 			// scrolls at the fit and pans a zoomed map.

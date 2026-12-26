@@ -4,7 +4,7 @@ import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { RaceCard } from '../components/race-card'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace } from '../server/civic-race'
+import { US_READER } from '../server/readers/us'
 import { readEntries } from '../utilities/results'
 import senate from './fixtures/senate.json'
 
@@ -14,7 +14,7 @@ const contest = election && findContest(election, 'senate')
 
 if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
 
-const [entry] = readEntries('us', contest, readNationalRace(87528, senate))
+const [entry] = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
 
 if (entry === undefined) throw new Error('The fixture has no race.')
 
@@ -49,5 +49,20 @@ describe('RaceCard', () => {
 		}
 
 		expect(onPick).not.toHaveBeenCalled()
+	})
+
+	it('has no head-to-head bar for a race that fills more than one seat', () => {
+		const { rerender } = render(h(RaceCard, { entry, href, onPick: vi.fn() }))
+
+		expect(screen.queryByRole('img', { name: /against/ })).not.toBeNull()
+
+		// The candidates of the part of a race for the whole country run against each other.
+		rerender(h(RaceCard, { entry: { ...entry, seats: 0 }, href, onPick: vi.fn() }))
+
+		expect(screen.queryByRole('img', { name: /against/ })).not.toBeNull()
+
+		rerender(h(RaceCard, { entry: { ...entry, seats: 2 }, href, onPick: vi.fn() }))
+
+		expect(screen.queryByRole('img', { name: /against/ })).toBeNull()
 	})
 })

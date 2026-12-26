@@ -3,8 +3,9 @@
  *
  * `colors` is the **standard** palette every chromatic kata carries by
  * default. `extendedColors` is an **opt-in** set a kata offers when it writes
- * those hues in its `color` axis. Badge and Button read the `extended` palette
- * of iro, and Checkbox and Radio read the `color` map of the `check` group.
+ * those hues in its `color` axis. Avatar, Badge, and Button read the `extended`
+ * palette of iro. Checkbox and Radio read the `color` map of the `check` group.
+ * The progress parts and Sparkline read the `zu.meter` shades.
  *
  * The recipe engine derives a palette's `color` axis from the keys of the
  * matrix it's handed (`engine/palette.ts`). A kata that writes the extended
@@ -14,7 +15,7 @@
  * variant of `palette` and `hover` in `iro/palette.ts`, and its rows to the
  * other maps in `iro/*`. Adding an extended color: append to `extendedColors`,
  * add its strings to `extended` and `hover`, and add its entry to the `color`
- * map of the `check` group.
+ * map of the `check` group and to `zu.meter`.
  */
 
 export const colors = ['zinc', 'red', 'amber', 'green', 'blue'] as const
@@ -28,7 +29,7 @@ export type Color = (typeof colors)[number]
  * component offers these only when its kata declares the wider palette (e.g.
  * Badge).
  */
-export const extendedColors = ['rose', 'violet', 'sky'] as const
+export const extendedColors = ['rose', 'violet', 'sky', 'orange'] as const
 
 /** An extended palette color. @see {@link extendedColors} */
 export type ExtendedColor = (typeof extendedColors)[number]

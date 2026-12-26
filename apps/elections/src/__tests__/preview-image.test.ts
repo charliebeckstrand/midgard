@@ -5,10 +5,10 @@ import type { Region } from '../elections/regions'
 import { findRegion } from '../elections/regions'
 import type { Contest, Election } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace, readRace } from '../server/civic-race'
-import { atlasCountyNames } from '../server/county-names'
 import { electionImage, officeImage, regionImage, regionOfficeImage } from '../server/preview-image'
 import { nationalRace, race } from '../server/races'
+import { US_READER } from '../server/readers/us'
+import { subregionNames } from '../server/subregion-names'
 import type { NationalRace, RegionRace } from '../types'
 import gaSenate from './fixtures/ga-senate.json'
 import governors from './fixtures/governors.json'
@@ -27,12 +27,12 @@ vi.mock('next/og', () => ({
 }))
 
 const RACES: Record<number, NationalRace> = {
-	87528: readNationalRace(87528, senate),
-	87524: readNationalRace(87524, house),
-	87535: readNationalRace(87535, governors),
+	87528: US_READER.readNationalRace(87528, senate, []),
+	87524: US_READER.readNationalRace(87524, house, []),
+	87535: US_READER.readNationalRace(87535, governors, []),
 }
 
-const georgia = readRace(87087, gaSenate, '13', atlasCountyNames)
+const georgia = US_READER.readRace(87087, gaSenate, '13', subregionNames('us'))
 
 // The fixture is from a count that goes on, so end the count of each county.
 const subregions = georgia.subregions.map((subregion) => ({ ...subregion, counted: true }))

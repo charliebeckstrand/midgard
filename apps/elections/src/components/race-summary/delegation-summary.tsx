@@ -6,7 +6,6 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Swatch } from 'ui/swatch'
 import type { Delegation } from '../../utilities/race-math'
-import { barColor } from '../../utilities/race-math'
 
 /**
  * The seats of a region. It shows in the House card of the overview of a
@@ -39,7 +38,7 @@ export function DelegationSummary({ delegation }: { delegation: Delegation }) {
 								aria-label={`${party.party}, ${party.seats} of ${total} seats`}
 								value={party.seats}
 								max={total}
-								color={barColor(party.slot)}
+								color={party.slot}
 								size="sm"
 							/>
 						</Stack>

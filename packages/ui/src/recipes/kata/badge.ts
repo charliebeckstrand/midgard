@@ -3,7 +3,7 @@
  * × `radius` matrix over the signature kasane chrome. The size steps are
  * `density-*` classes in the base, not an axis.
  * Its `color` axis carries the standard hues and the extended hues (rose /
- * violet / sky). The colors come from the palette of iro: the colors at rest,
+ * violet / sky / orange). The colors come from the palette of iro: the colors at rest,
  * and the hover for a badge that is a link.
  */
 

@@ -22,12 +22,13 @@ import { useSubregionName, useSubregionResults } from '../../queries/region-quer
 import type { Race, RegionResult, SubregionResults } from '../../types'
 import type { DrawerStep, RaceView } from '../../utilities/elections-url'
 import { districtName, drawerHref, drawerStep, regionPath } from '../../utilities/elections-url'
-import { delegation, isCalled } from '../../utilities/race-math'
+import { delegation } from '../../utilities/race-math'
 import type { PackedRace } from '../../utilities/race-pack'
 import { unpackSeed } from '../../utilities/race-pack'
 import type { OfficeRaces, RaceEntry } from '../../utilities/results'
 import {
 	entryKey,
+	isRaceCalled,
 	matchesSearch,
 	regionRaces,
 	stepEntry,
@@ -384,7 +385,7 @@ function raceView(
 				<SubregionView
 					subregion={subregion}
 					candidates={entry.candidates.length}
-					called={race === undefined ? entry.called : isCalled(race.candidates)}
+					called={isRaceCalled(entry, race)}
 					layouts={layouts}
 				/>
 			),

@@ -7,7 +7,7 @@ import { ElectionRacesProvider } from '../components/election-drawer/context'
 import { RaceSearchProvider } from '../components/race-search'
 import { ElectionsSearchPanel, RaceSearchPanel } from '../components/race-search/race-search-panel'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace } from '../server/civic-race'
+import { US_READER } from '../server/readers/us'
 import type { RaceEntry } from '../utilities/results'
 import { readEntries } from '../utilities/results'
 import senate from './fixtures/senate.json'
@@ -34,7 +34,7 @@ const contest = findContest(election, 'senate')
 
 if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
 
-const georgia = readEntries('us', contest, readNationalRace(87528, senate)).find(
+const georgia = readEntries('us', contest, US_READER.readNationalRace(87528, senate, [])).find(
 	(entry) => entry.region.key === 'ga',
 )
 
@@ -203,6 +203,16 @@ describe('the row of a race in the search', () => {
 		const row = raceRow({ candidates: [{ ...leader, votes: 0, percent: 0 }] })
 
 		expect(within(row).getByText('Unopposed')).toBeTruthy()
+
+		expect(within(row).queryByRole('img', { name: /against/, hidden: true })).toBeNull()
+	})
+
+	it('shows the lead for the last seat, with no bar, for a race that fills two seats', () => {
+		const third = { ...runnerUp, name: 'Third', votes: 10, percent: 10 }
+
+		const row = raceRow({ seats: 2, candidates: [leader, { ...runnerUp, winner: true }, third] })
+
+		expect(within(row).getByText('R+30.0')).toBeTruthy()
 
 		expect(within(row).queryByRole('img', { name: /against/, hidden: true })).toBeNull()
 	})
