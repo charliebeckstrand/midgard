@@ -8,7 +8,7 @@ import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { Code } from 'ui/code'
 import { useConfirm } from 'ui/confirm'
-import { CopyButton } from 'ui/copy-button'
+import { CopyButton, useCopyButtonState } from 'ui/copy-button'
 import { Field, Label } from 'ui/fieldset'
 import { Icon } from 'ui/icon'
 import { Input } from 'ui/input'
@@ -101,7 +101,6 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 								factors.email ? (
 									<Button
 										variant="solid"
-										color="red"
 										disabled={setCodes.isPending}
 										onClick={async () => {
 											const confirmed = await confirm({
@@ -280,7 +279,7 @@ function RecoveryCodes({ count, pending, onMake }: RecoveryCodesProps) {
 			<Section
 				title="Recovery codes"
 				description="Keep these codes in a safe place. Each code works once, in place of your second factor. They do not show again."
-				action={<CopyButton text={codes.join('\n')} aria-label="Copy the recovery codes" />}
+				action={<CopyCodes codes={codes} />}
 			>
 				{/* The list is `contents`, so each code is a cell of the grid. */}
 				<Columns columns={2} gap="sm" className="font-mono">
@@ -323,5 +322,24 @@ function RecoveryCodes({ count, pending, onMake }: RecoveryCodesProps) {
 				</Button>
 			}
 		/>
+	)
+}
+
+/**
+ * The button that copies the new recovery codes. For two seconds, its label is the result.
+ *
+ * @internal
+ */
+function CopyCodes({ codes }: { codes: string[] }) {
+	const { copied, failed, copy } = useCopyButtonState({ text: codes.join('\n') })
+
+	return (
+		<Button
+			variant="solid"
+			color={copied ? 'green' : failed ? 'red' : undefined}
+			onClick={() => void copy()}
+		>
+			{copied ? 'Copied' : failed ? 'Copy failed' : 'Copy codes'}
+		</Button>
 	)
 }

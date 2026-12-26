@@ -171,6 +171,27 @@ describe('TwoStep', () => {
 		expect(await screen.findByText('new-code')).toBeInTheDocument()
 	})
 
+	it.each([
+		['Copied', () => Promise.resolve()],
+		['Copy failed', () => Promise.reject(new Error('denied'))],
+	])('copies the new recovery codes, and the button then says "%s"', async (result, write) => {
+		const writeText = vi.fn(write)
+
+		vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+
+		vi.mocked(generateRecoveryCodes).mockResolvedValue(['first-code', 'second-code'])
+
+		renderTwoStep(factors({ enabled: true, passkeys: 1 }))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Create codes' }))
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Copy codes' }))
+
+		expect(await screen.findByRole('button', { name: result })).toBeInTheDocument()
+
+		expect(writeText).toHaveBeenCalledWith('first-code\nsecond-code')
+	})
+
 	it('does not show the recovery codes again after the user turns two-factor authentication off and on', async () => {
 		vi.mocked(generateRecoveryCodes).mockResolvedValue(['first-code'])
 

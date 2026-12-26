@@ -469,6 +469,41 @@ describe('AccountClient', () => {
 		expect(button.querySelector('svg')).toBeInTheDocument()
 	})
 
+	it.each([
+		[204, 'Your password is removed. You are signed out everywhere else.', 1],
+		[409, 'Add a passkey first', 0],
+	])(
+		'removes the password after the user confirms, for the answer %i',
+		async (status, notice, refreshes) => {
+			const sent = stubGateway({
+				'DELETE /auth/account/password': () =>
+					status === 204
+						? new Response(null, { status })
+						: Response.json({ message: 'Add a passkey first', code: 'passkey_needed' }, { status }),
+			})
+
+			renderAccount({ passkeys: [{ id: '1', created_at: '2026-01-01T00:00:00Z' }] as Passkey[] })
+
+			press('Remove your password')
+
+			const dialog = await screen.findByRole('alertdialog')
+
+			expect(sent).toEqual([])
+
+			fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
+
+			expect(await screen.findByText(notice)).toBeInTheDocument()
+
+			expect(refresh).toHaveBeenCalledTimes(refreshes)
+		},
+	)
+
+	it('offers no removal of the password without a passkey', () => {
+		renderAccount()
+
+		expect(screen.queryByRole('button', { name: 'Remove your password' })).not.toBeInTheDocument()
+	})
+
 	it('renames a passkey in the list', async () => {
 		const passkey = {
 			id: '1',

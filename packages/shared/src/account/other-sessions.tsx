@@ -3,9 +3,9 @@
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { useConfirm } from 'ui/confirm'
+import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { useSignOutElsewhere } from './account-queries'
-import { Section } from './section'
 import { SectionCard } from './section-card'
 
 /**
@@ -21,35 +21,34 @@ export function OtherSessions() {
 	const confirm = useConfirm()
 
 	return (
-		<SectionCard title="Other devices">
-			<Stack gap="lg">
+		<SectionCard
+			title="Other devices"
+			description="Sign out on your other devices and in the other apps."
+		>
+			<Stack gap="md">
 				{signOut.error && <Alert severity="error" title={signOut.error.message} />}
 
 				{signOut.isSuccess && (
 					<Alert severity="success" title="You are signed out everywhere else." />
 				)}
 
-				<Section
-					title="Sign out everywhere else"
-					description="Ends your sign-ins on other devices and in the other apps."
-					action={
-						<Button
-							variant="solid"
-							disabled={signOut.isPending}
-							onClick={async () => {
-								const confirmed = await confirm({
-									title: 'Sign out everywhere else?',
-									description: 'You stay signed in only here.',
-									confirm: { label: 'Sign out', color: 'red' },
-								})
+				<Flex>
+					<Button
+						variant="solid"
+						disabled={signOut.isPending}
+						onClick={async () => {
+							const confirmed = await confirm({
+								title: 'Sign out everywhere else?',
+								description: 'You stay signed in only here.',
+								confirm: { label: 'Sign out', color: 'red' },
+							})
 
-								if (confirmed) signOut.mutate()
-							}}
-						>
-							Sign out
-						</Button>
-					}
-				/>
+							if (confirmed) signOut.mutate()
+						}}
+					>
+						Sign out
+					</Button>
+				</Flex>
 			</Stack>
 		</SectionCard>
 	)
