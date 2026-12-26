@@ -5,6 +5,7 @@ import type { AddressSuggestion } from 'ui/address-input'
 import { useFormValue } from 'ui/modules/form'
 import type { PlaceCategory } from '../../types'
 import { matchCategory } from './place-category-match'
+import { isPositionMatch } from './place-coordinates'
 
 /**
  * Writes the category of a picked match into the field `category`. The field
@@ -13,7 +14,8 @@ import { matchCategory } from './place-category-match'
  * As with the name (`useNameFill`), a pick leaves a category that the reader
  * picked, and replaces one that an earlier pick wrote. A match that does not
  * tell its category clears the one of the earlier pick, because that one is of
- * a different place.
+ * a different place. Coordinates leave the category, as they leave the name,
+ * because they can be the exact position of the same place.
  */
 export function useCategoryFill(
 	category: string,
@@ -30,7 +32,7 @@ export function useCategoryFill(
 	}, [stale, setFilled])
 
 	return (match) => {
-		if (held && held !== last) return
+		if (isPositionMatch(match) || (held && held !== last)) return
 
 		const next = matchCategory(match)
 

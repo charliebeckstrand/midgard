@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { groupRecords, readRegionSeed, regionSeed } from '../../utilities/places-grouping'
+import {
+	groupRecords,
+	newRecordView,
+	readRegionSeed,
+	regionSeed,
+} from '../../utilities/places-grouping'
 import { UNITED_STATES } from '../../utilities/places-view'
 import { placeAt } from '../fixtures'
 
@@ -75,5 +80,16 @@ describe('regionSeed', () => {
 			unnamed: 'France',
 			named: UNITED_STATES,
 		})
+	})
+})
+
+describe('newRecordView', () => {
+	it('gives the state, the country, or the world of a record that no grouping holds', () => {
+		expect(records.map(newRecordView)).toEqual([
+			{ country: UNITED_STATES, state: 'Oregon' },
+			{ country: 'France', state: null },
+			{ country: 'France', state: null },
+			{ country: null, state: null },
+		])
 	})
 })

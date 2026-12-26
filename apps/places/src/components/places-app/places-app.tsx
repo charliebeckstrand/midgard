@@ -35,7 +35,7 @@ import { atlasBounded, atlasNames, atlasRegions } from '../../utilities/places-a
 import { filterPlaces, filterTrips, showsKind } from '../../utilities/places-filter'
 import { regionName } from '../../utilities/places-geography'
 import type { Groupings, RegionSeed } from '../../utilities/places-grouping'
-import { groupRecords, readRegionSeed } from '../../utilities/places-grouping'
+import { groupRecords, newRecordView, readRegionSeed } from '../../utilities/places-grouping'
 import type { PaletteSource } from '../../utilities/places-palette'
 import { placesByTrip } from '../../utilities/places-trips'
 import type { PlaceSelection } from '../../utilities/places-url'
@@ -1001,13 +1001,13 @@ export function PlacesApp({
 		[openAt, recordView],
 	)
 
-	// Opens a record that a form just stored. The groupings of this render do not
-	// have it yet, so it is grouped alone.
+	// Opens a record that a form just stored, which the groupings of this render
+	// do not have yet.
 	const openStored = useCallback(
 		(kind: RecordKind, record: MapRecord) => {
-			const view = viewFor(groupRecords([record]), record, () => atlasBounded('countries'))
+			openAt(newRecordView(record), only(kind, record))
 
-			openAt(view, only(kind, record))
+			setListing(null)
 		},
 		[openAt],
 	)
@@ -1109,7 +1109,13 @@ export function PlacesApp({
 
 						if (adding !== null) setAdding(null)
 					}}
-					onOpenPlace={(place) => openStored('places', place)}
+					onOpenPlace={(place) => {
+						// A place that the reader adds to a trip from an open panel or list
+						// leaves that surface open, so they can add the next one.
+						const stays = formTarget?.trip && (listing !== null || summary.items.length > 0)
+
+						if (!stays) openStored('places', place)
+					}}
 					onSubmit={(draft) => {
 						const place = formTarget?.place ?? null
 

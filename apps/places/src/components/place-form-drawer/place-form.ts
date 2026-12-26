@@ -24,8 +24,8 @@ import {
  * and puts the date on the first day of the trip.
  *
  * A new visit has an `entry` where the reader started on a new place and it was
- * already on record. The entry is the visit fields of that form, and `trip` is
- * the trip that the form was opened from.
+ * already on record. The entry is the visit fields of that form
+ * (`VisitEntryFill`), and `trip` is the trip that the form was opened from.
  */
 export type PlaceFormTarget =
 	| { kind: 'place'; place: Place | null; trip?: Trip }
@@ -223,18 +223,11 @@ export function targetValues(target: PlaceFormTarget, today: Date | null): Place
 
 	const visit = target.kind === 'visit' ? target.visit : null
 
-	const entry = target.kind === 'visit' ? target.entry : undefined
-
-	const seeded = toVisitValues(visit, today, target.trip)
-
 	return {
 		...(place === null ? emptyLocation() : toLocationValues(place)),
 		name: place?.name ?? '',
 		category: place?.category,
 		url: place?.url ?? '',
-		...seeded,
-		...entry,
-		// The reader can have cleared the day, and a new visit then starts on its own.
-		visitedAt: entry?.visitedAt ?? seeded.visitedAt,
+		...toVisitValues(visit, today, target.trip),
 	}
 }

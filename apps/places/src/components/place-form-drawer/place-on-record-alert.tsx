@@ -7,7 +7,7 @@ import { useFormActions, useFormValue } from 'ui/modules/form'
 import { ColumnsItem } from 'ui/structure/columns'
 import type { Place } from '../../types'
 import type { VisitEntry } from './place-form'
-import { samePlace } from './place-on-record'
+import { findSamePlace } from './place-on-record'
 
 /** Props for {@link PlaceOnRecordAlert}. */
 export type PlaceOnRecordAlertProps = {
@@ -29,7 +29,7 @@ export function PlaceOnRecordAlert({ places, onAddVisit }: PlaceOnRecordAlertPro
 
 	const { value: match } = useFormValue<AddressSuggestion>('place')
 
-	const place = match ? places.find((held) => samePlace(held, match)) : undefined
+	const place = match ? findSamePlace(places, match) : undefined
 
 	if (place === undefined) return null
 

@@ -21,6 +21,7 @@ import { PlaceSearchField } from './place-search-field'
 import { PlaceTripField, PlaceVisitedField } from './place-trip-field'
 import { PlaceWebsiteField } from './place-website-field'
 import { usePhotoUploads } from './use-photo-uploads'
+import { VisitEntryFill } from './visit-entry-fill'
 
 /** Props for {@link PlaceFormDrawer}. */
 export type PlaceFormDrawerProps = {
@@ -38,7 +39,7 @@ export type PlaceFormDrawerProps = {
 	 * drawer shows the message of the error. It gives the stored place.
 	 */
 	onSubmit: (draft: PlaceDraft) => Promise<Place>
-	/** Opens the stored place, after a save that the reader started as a new place. */
+	/** Opens the stored place, after a save that the reader started as a new place. It fires when the drawer has closed. */
 	onOpenPlace: (place: Place) => void
 	/** Opens the form of a new visit in place of this one, for a new place that is already on record. */
 	onAddVisit: (place: Place, entry: VisitEntry) => void
@@ -70,15 +71,8 @@ function targetWords(target: PlaceFormTarget): { title: string; submit: string; 
 		: { title: 'Edit place', submit: 'Save changes', editing: true }
 }
 
-/**
- * Whether the record of a target opens after the save. The reader who started on
- * a new place sees it in its own view, because the map can show a different
- * region. A place that they added from a trip shows in the open list of the
- * trip, and an edit goes back to where it started.
- */
-function opensAfterSave(target: PlaceFormTarget): boolean {
-	if (target.trip !== undefined) return false
-
+/** Whether the reader started on a new place, also where it was already on record. */
+function startsNew(target: PlaceFormTarget): boolean {
 	return target.kind === 'place' ? target.place === null : target.entry !== undefined
 }
 
@@ -159,7 +153,7 @@ export function PlaceFormDrawer({
 			validate={placeValidators(trips)}
 			checks={ADDRESS_CHECKS}
 			onSaved={() => {
-				if (stored.current !== null && opensAfterSave(seed)) onOpenPlace(stored.current)
+				if (stored.current !== null && startsNew(seed)) onOpenPlace(stored.current)
 			}}
 			onSubmit={async (values) => {
 				if (seed.kind === 'visit') {
@@ -188,7 +182,7 @@ export function PlaceFormDrawer({
 					{/* The search leads across both columns, because it is the field
 					    that fills the others. */}
 					<ColumnsItem span="full">
-						<PlaceSearchField near={seed.trip} />
+						<PlaceSearchField trips={trips} />
 					</ColumnsItem>
 
 					{seed.place === null ? (
@@ -215,6 +209,10 @@ export function PlaceFormDrawer({
 
 			{showsVisitFields ? (
 				<>
+					{seed.kind === 'visit' && seed.entry !== undefined ? (
+						<VisitEntryFill entry={seed.entry} />
+					) : null}
+
 					<ColumnsItem span="full">
 						<PlaceVisitedField
 							trips={trips}

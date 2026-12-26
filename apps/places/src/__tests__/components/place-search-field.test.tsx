@@ -4,8 +4,10 @@ import type { AddressSuggestion } from 'ui/address-input'
 import { Form, useFormValue } from 'ui/modules/form'
 import { describe, expect, it, vi } from 'vitest'
 import { PlaceAddressField } from '../../components/place-form-drawer/place-address-field'
-import type { Position } from '../../components/place-form-drawer/place-coordinates'
 import { PlaceSearchField } from '../../components/place-form-drawer/place-search-field'
+import { trip } from '../fixtures'
+
+const TRIP = trip('t1', { latitude: 38.7, longitude: -9.1 })
 
 const STORED: AddressSuggestion = {
 	id: 'p1',
@@ -33,10 +35,10 @@ function Category() {
 }
 
 /** The two location fields, with the values of a new place or of a record on file. */
-function renderFields(values: { place?: AddressSuggestion; address: string }, near?: Position) {
+function renderFields(values: { place?: AddressSuggestion; address: string; tripId?: string }) {
 	render(
 		<Form defaultValues={{ place: undefined, name: '', ...values }}>
-			<PlaceSearchField near={near} />
+			<PlaceSearchField trips={[TRIP]} />
 
 			<PlaceAddressField />
 
@@ -145,7 +147,7 @@ describe('PlaceSearchField', () => {
 	it('prefers the matches near the trip of the place', async () => {
 		const fetchMock = stubInn()
 
-		const { search } = renderFields({ address: '' }, { latitude: 38.7, longitude: -9.1 })
+		const { search } = renderFields({ address: '', tripId: TRIP.id })
 
 		await pick(search, 'Harbor')
 

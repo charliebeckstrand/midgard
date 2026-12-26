@@ -30,6 +30,11 @@ function distanceKm(place: Place, latitude: number, longitude: number): number {
 	return Math.hypot(north, east * scale) * KM_PER_DEGREE
 }
 
+/** Whether a match has the name of a place, in any case and with any accents. */
+function sameName(place: Place, match: AddressSuggestion): boolean {
+	return match.name !== undefined && foldText(match.name) === foldText(place.name)
+}
+
 /**
  * Whether a match of the search is a place on record.
  *
@@ -44,9 +49,19 @@ export function samePlace(place: Place, match: AddressSuggestion): boolean {
 
 	if (apart <= SAME_POSITION_KM) return true
 
-	return (
-		match.name !== undefined &&
-		apart <= SAME_NAME_KM &&
-		foldText(match.name) === foldText(place.name)
-	)
+	return apart <= SAME_NAME_KM && sameName(place, match)
+}
+
+/**
+ * The place on record that a match of the search is, or `undefined` for none.
+ * Two places can share a position, such as two shops in one building. The one
+ * with the name of the match then wins.
+ */
+export function findSamePlace(
+	places: readonly Place[],
+	match: AddressSuggestion,
+): Place | undefined {
+	const same = places.filter((place) => samePlace(place, match))
+
+	return same.find((place) => sameName(place, match)) ?? same[0]
 }

@@ -7,7 +7,7 @@ import { PlaceFormDrawer } from '../../components/place-form-drawer'
 import { ADDRESS_NOT_FOUND } from '../../components/place-form-drawer/location-form'
 import type { PlaceFormTarget } from '../../components/place-form-drawer/place-form'
 import type { Place } from '../../types'
-import { place, trip, visitWith } from '../fixtures'
+import { place, visitWith } from '../fixtures'
 
 const { geocode } = vi.hoisted(() => ({ geocode: vi.fn<AddressProvider>() }))
 
@@ -192,7 +192,6 @@ describe('PlaceFormDrawer', () => {
 
 		it.each([
 			['opens a visit that started as a new place', { entry }, 1],
-			['stays on the open trip', { entry, trip: trip('t1') }, 0],
 			['opens nothing after a plain new visit', {}, 0],
 		])('%s', async (_case, target, times) => {
 			const { onOpenPlace } = renderDrawer({ kind: 'visit', place: held, visit: null, ...target })
@@ -211,6 +210,38 @@ describe('PlaceFormDrawer', () => {
 
 			expect(onOpenPlace).not.toHaveBeenCalled()
 		})
+	})
+
+	it('holds the visit fields of a new place as edits, so a close asks before it drops them', async () => {
+		const entry = { visitedAt: undefined, rating: 3, photos: [], review: 'Great pie' }
+
+		renderDrawer({ kind: 'visit', place: place('p1'), visit: null, entry })
+
+		await act(async () => {
+			fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+		})
+
+		expect(await screen.findByText('Discard unsaved changes?')).toBeInTheDocument()
+	})
+
+	it('writes the visit fields of a new place into the visit', async () => {
+		const entry = { visitedAt: undefined, rating: 3, photos: [], review: 'Great pie' }
+
+		const { onSubmit } = renderDrawer({ kind: 'visit', place: place('p1'), visit: null, entry })
+
+		await save('Add visit')
+
+		expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({
+				visits: expect.arrayContaining([
+					expect.objectContaining({
+						rating: 3,
+						review: 'Great pie',
+						visitedAt: expect.stringMatching(/^\d{4}-/),
+					}),
+				]),
+			}),
+		)
 	})
 
 	it('says that a match is on record, and moves the visit fields to a new visit', async () => {

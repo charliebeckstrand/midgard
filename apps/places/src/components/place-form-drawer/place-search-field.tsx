@@ -4,9 +4,9 @@ import { useMemo, useRef, useState } from 'react'
 import type { AddressSuggestion } from 'ui/address-input'
 import { AddressInput } from 'ui/address-input'
 import { Field, Label } from 'ui/fieldset'
-import { useFormActions } from 'ui/modules/form'
+import { useFormActions, useFormValue } from 'ui/modules/form'
+import type { Trip } from '../../types'
 import { addressLine } from './location-form'
-import type { Position } from './place-coordinates'
 import { isPositionMatch } from './place-coordinates'
 import { createPlaceSearch } from './place-geocoder'
 import { useCategoryFill } from './use-category-fill'
@@ -30,17 +30,20 @@ import { usePositionEntry } from './use-position-entry'
  * or from the record on file, because it names a different position. They leave
  * one that the reader typed for this position.
  *
- * The search prefers the matches near `near`, the position of the trip that the
- * place is on.
+ * The search prefers the matches near the trip that the Trip field names.
  */
-export function PlaceSearchField({ near }: { near?: Position }) {
+export function PlaceSearchField({ trips }: { trips: readonly Trip[] }) {
 	const actions = useFormActions()
 
 	const fillName = useNameFill()
 
 	const fillCategory = useCategoryFill('category', 'filledCategory')
 
-	const provider = useMemo(() => createPlaceSearch(near), [near])
+	const { value: tripId } = useFormValue<string>('tripId')
+
+	const trip = trips.find((held) => held.id === tripId)
+
+	const provider = useMemo(() => createPlaceSearch(trip), [trip])
 
 	const [recorded] = useState(() => actions?.getValue('address'))
 

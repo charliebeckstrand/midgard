@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { Form, FormDraft, useFormValue } from 'ui/modules/form'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { positionMatch } from '../../components/place-form-drawer/place-coordinates'
 import { useCategoryFill } from '../../components/place-form-drawer/use-category-fill'
 
 /** The tag of each match that a button picks. */
@@ -31,6 +32,13 @@ function Picks() {
 					{name}
 				</button>
 			))}
+
+			<button
+				type="button"
+				onClick={() => fill(positionMatch({ latitude: 45.7184, longitude: -123.9351 }))}
+			>
+				Coordinates
+			</button>
 
 			<button type="button" onClick={() => setValue('nature')}>
 				Pick nature
@@ -78,6 +86,16 @@ describe('useCategoryFill', () => {
 		press('Bank')
 
 		expect(category()).toBe('none')
+	})
+
+	it('leaves the category for coordinates, which can be the same place', () => {
+		show()
+
+		press('Cafe')
+
+		press('Coordinates')
+
+		expect(category()).toBe('food')
 	})
 
 	it('leaves a category that the reader picked', () => {
