@@ -34,5 +34,9 @@ export const k = defineKata(
 		slots: { backdrop: { base: 'absolute inset-0', surface: backdrop.axis } },
 		defaults: { scoped: false },
 	},
-	{ motion: overlay },
+	{
+		motion: overlay,
+		/** The travel of the box back to its full height when the on-screen keyboard is at rest. It is the tempo of a `fit` panel. */
+		fit: ugoki.spring.fit,
+	},
 )

@@ -18,6 +18,7 @@ import { keepFocusOnClosePress } from '../focus/focus-press'
 import { useFocusKeep } from '../focus/use-focus-keep'
 import { useFocusReturn } from '../focus/use-focus-return'
 import { useInitialFocus } from '../focus/use-initial-focus'
+import type { MotionHeightHost } from '../motion/context'
 import * as m from '../motion/motion-elements'
 import { PortalSurfaceContext } from '../portal/context'
 import { Portal } from '../portal/portal'
@@ -59,13 +60,18 @@ export type OverlayProps = {
 	 * keyboard of a field in it. `follow` fits the box to the keyboard as it
 	 * goes up and down, so a panel docked to an edge stays on that edge. `hold`
 	 * fits the box as the keyboard goes up, so a floating panel does not move as
-	 * the keyboard goes down. The box stays until the overlay closes or the screen
-	 * turns. Only
-	 * the overlay of the focused field follows the keyboard. An overlay under it
+	 * the keyboard goes down. When the keyboard is at rest, the box travels back to
+	 * its full height. Only the overlay of the focused field follows the keyboard. An overlay under it
 	 * keeps its box, and it does not move when iOS pans the page.
 	 * @defaultValue 'follow'
 	 */
 	keyboard?: 'follow' | 'hold'
+	/**
+	 * The `fit` panel in the box (`usePanelFit`). It follows the box as the box
+	 * travels back from its `hold`, and starts no travel of its own.
+	 * @defaultValue null
+	 */
+	heightHost?: MotionHeightHost | null
 	children: ReactNode
 	/**
 	 * Optional element to portal into. When provided, the overlay is scoped to this
@@ -219,6 +225,7 @@ export function Overlay({
 	dismissOnBackdrop = true,
 	surface = 'flat',
 	keyboard = 'follow',
+	heightHost = null,
 	children,
 	container: containerProp,
 	initialFocus,
@@ -287,7 +294,7 @@ export function Overlay({
 
 	// A box fixed to the viewport keeps clear of the on-screen keyboard of a field
 	// in it, and does not move for the keyboard of a layer above it.
-	useOverlayKeyboard(floating, backdropRef, present && !scoped, keyboard === 'hold')
+	useOverlayKeyboard(floating, backdropRef, present && !scoped, keyboard === 'hold', heightHost)
 
 	useEffect(() => {
 		// A press of an earlier open does not count for this one.
