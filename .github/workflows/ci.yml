@@ -413,7 +413,7 @@ jobs:
   # `wysiwyg-floating-ui-webkit`, `wysiwyg-floating-motion-webkit`), the exit
   # of a floating panel in WebKit (`floating-exit-webkit`), the first paint
   # of a chat transcript in the two browsers (`first-paint-firefox`,
-  # `first-paint-webkit`), and the line wrap files in WebKit (`wrap-webkit`).
+  # `first-paint-webkit`), and the layout files in WebKit (`layout-webkit`).
   # A separate job, not a matrix entry of `browser`:
   # only this job runs the two browsers. The instances hold a few files, so one job runs them with no
   # shard. `--project` runs only them, so the Chromium instances stay in
