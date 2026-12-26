@@ -195,12 +195,7 @@ export function SecondStep({
 		try {
 			const { response, error } = await bifrost.POST('/auth/session/verify/email')
 
-			if (response.ok) {
-				// The new code replaces the typed one, so its error goes too.
-				if (next === 'resent') codeForm.current?.reset()
-
-				return setDelivery(next)
-			}
+			if (response.ok) return setDelivery(next)
 
 			const recent = error?.code === 'email_recently_sent'
 

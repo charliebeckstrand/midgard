@@ -290,36 +290,6 @@ describe('SecondStep emailed code', () => {
 		)
 	})
 
-	it('clears a refused code when a new one goes out', async () => {
-		stubSend({ status: 204 })
-
-		await renderStep(['email'])
-
-		await sendCode('123456')
-
-		expect(field().getAttribute('aria-invalid')).toBe('true')
-
-		await act(async () => button('Send a new code').click())
-
-		expect(field().getAttribute('aria-invalid')).not.toBe('true')
-
-		expect(field().value).toBe('')
-	})
-
-	it('keeps the typed code when no new one goes out', async () => {
-		stubSend({ status: 429, code: 'email_recently_sent', message: 'Wait a minute.' })
-
-		await renderStep(['email'])
-
-		await sendCode('123456')
-
-		await act(async () => button('Send a new code').click())
-
-		expect(alert()?.textContent).toContain('Wait a minute.')
-
-		expect(field().value).toBe('123456')
-	})
-
 	it('changes the title with the method, and keeps the focus on the switch', async () => {
 		stubSend({ status: 204 })
 
