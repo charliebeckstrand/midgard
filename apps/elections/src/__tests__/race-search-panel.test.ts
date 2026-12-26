@@ -249,7 +249,8 @@ describe('the races of a level page', () => {
 
 		expect(await screen.findByRole('option', { name: /Georgia/ })).toBeInTheDocument()
 
-		expect(screen.queryByText('Loading races…')).toBeNull()
+		// The live region can still hold the text, so this reads only the rows.
+		expect(screen.queryByRole('option', { name: 'Loading races…' })).toBeNull()
 	})
 
 	it('tells that races did not load', async () => {
