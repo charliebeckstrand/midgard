@@ -1,4 +1,5 @@
 import type { MapFeatureCollection } from 'ui/modules/map'
+import type { CountryCode } from '../countries/types'
 import type { Region, SubregionShape } from '../elections/regions'
 import type { Election } from '../elections/registry'
 import { electionPath } from '../elections/registry'
@@ -24,7 +25,7 @@ export async function fetchSubregionShapes(
 
 /** The subregions of a country with their outlines, for the search. */
 export async function fetchSubregions(
-	country: string,
+	country: CountryCode,
 	signal?: AbortSignal,
 ): Promise<SubregionShape[]> {
 	const response = await fetch(`/api/regions/${country}`, { signal })

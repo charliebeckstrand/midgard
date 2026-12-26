@@ -1,3 +1,4 @@
+import type { CountryCode } from '../../countries/types'
 import { findRegionById } from '../../elections/regions'
 import type { Candidate } from '../../types'
 import { isCounting } from '../../utilities/race-math'
@@ -8,7 +9,7 @@ import type { CountryReader } from './types'
 /** What the reader of one race needs to know of a country. */
 export type RaceRules = {
 	/** The code of the country. */
-	country: string
+	country: CountryCode
 	/** Whether the race is a special election. */
 	special: (raw: Json) => boolean
 	/** The seats that the race fills. */

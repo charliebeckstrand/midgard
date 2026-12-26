@@ -16,7 +16,7 @@ export async function GET(_request: Request, { params }: Context) {
 
 	const election = findElection(year, country, slug)
 
-	const region = findRegion(country, key)
+	const region = election && findRegion(election.country, key)
 
 	const results =
 		election === undefined || region === undefined

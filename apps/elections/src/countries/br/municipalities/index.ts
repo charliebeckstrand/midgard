@@ -1,4 +1,4 @@
-import type { Atlas } from '../../atlases'
+import type { Atlas } from '../../types'
 import ac from './ac.json'
 import al from './al.json'
 import am from './am.json'

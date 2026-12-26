@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { CountryCode } from '../countries/types'
 import { headParties, partyCode, partySlot, winnerCategories } from '../elections/parties'
 import type { Contest } from '../elections/registry'
 import type { PartySeats } from '../types'
@@ -14,7 +15,7 @@ const contest: Contest = {
 }
 
 /** The seats of a party in a country, with its color. */
-function seats(country: string, party: string, count: number): PartySeats {
+function seats(country: CountryCode, party: string, count: number): PartySeats {
 	return { party, name: party, slot: partySlot(country, party), seats: count }
 }
 

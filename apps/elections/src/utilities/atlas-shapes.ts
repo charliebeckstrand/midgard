@@ -1,6 +1,6 @@
 import { feature } from 'topojson-client'
 import type { MapFeature, MapFeatureCollection } from 'ui/modules/map'
-import type { Atlas } from '../elections/atlases'
+import type { Atlas } from '../countries/types'
 
 /**
  * The shapes of an atlas as SVG reads them. An atlas is already projected, so a

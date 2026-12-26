@@ -14,7 +14,7 @@ import { Placeholder } from 'ui/placeholder'
 import { SearchInput } from 'ui/search-input'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Stack } from 'ui/structure/stack'
-import { countryRegions } from '../../elections/regions'
+import { COUNTRIES } from '../../countries'
 import type { Election } from '../../elections/registry'
 import { useDrawerStep } from '../../hooks/use-drawer'
 import { useRace } from '../../queries/race-queries'
@@ -436,7 +436,7 @@ function drawerView(
 	const office = races.find((candidate) => candidate.contest.slug === step.office)
 
 	if (office === undefined && step.subregion !== null && place !== null) {
-		const name = place.name ?? countryRegions(election.country).subregion.label
+		const name = place.name ?? COUNTRIES[election.country].subregion.label
 
 		return {
 			steps: [...trail, { label: name }],

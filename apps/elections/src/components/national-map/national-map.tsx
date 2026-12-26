@@ -3,9 +3,10 @@
 import type { MapFeature } from 'ui/modules/map'
 import { MapPlat } from 'ui/modules/map'
 import { Stack } from 'ui/structure/stack'
-import { countryAtlas } from '../../elections/atlases'
+import { COUNTRIES } from '../../countries'
+import { COUNTRY_ATLASES } from '../../countries/atlases'
 import { winnerCategories } from '../../elections/parties'
-import { countryRegions, findRegionById } from '../../elections/regions'
+import { findRegionById } from '../../elections/regions'
 import type { Contest, Election } from '../../elections/registry'
 import { useDrawerStep } from '../../hooks/use-drawer'
 import { drawerStep } from '../../utilities/elections-url'
@@ -44,9 +45,9 @@ export function NationalMap({ election, contest, rows, closest }: NationalMapPro
 	// A region with no race of the office has no row, so the map disables it.
 	const raced = new Set(rows.map((row) => row.id))
 
-	const atlas = countryAtlas(election.country)
+	const atlas = COUNTRY_ATLASES[election.country]
 
-	const { region: level } = countryRegions(election.country)
+	const { region: level } = COUNTRIES[election.country]
 
 	return (
 		<Stack gap="xl">

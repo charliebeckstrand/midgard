@@ -25,7 +25,7 @@ pnpm --filter elections test
 [civicAPI](https://civicapi.org) gives the results.
 It is free, needs no key, and asks for attribution, which the footer of each page with results gives.
 The server of the app is the only reader.
-`src/server/civic.ts` reads `race/{id}`, and the reader of the country (`src/server/readers`) reads each field of the answer into the types of the app.
+`src/server/civic.ts` reads `race/{id}`, and the reader of the country (`reader.ts` in `src/countries/<code>`) reads each field of the answer into the types of the app.
 A reader fails closed: an answer without a field that the screens need throws, and the error page shows it.
 A skipped row would change a total with no sign.
 
@@ -58,7 +58,7 @@ The votes from abroad are in no state, so they count only in the totals of the r
 The count of the race ends when those totals are fully in, and not only the states.
 
 civicAPI does not have the winner of the governor of Rio de Janeiro.
-The electoral court confirmed that winner after a new count, so the reader of Brazil names the winner by hand, with the source (`CONFIRMED` in `src/server/readers/br.ts`).
+The electoral court confirmed that winner after a new count, so the reader of Brazil names the winner by hand, with the source (`CONFIRMED` in `src/countries/br/reader.ts`).
 The name counts only while civicAPI marks more winners than seats.
 
 The cache keeps each parsed race for a minute while the count goes on, and for hours once the race is fully in and called.
@@ -85,7 +85,7 @@ In Brazil, a row has no code, so a municipality joins the atlas by its name in i
 Boa Esperança do Norte is newer than the atlas, so its votes add into Sorriso.
 
 civicAPI gives no time of the polls and no time of a call for Brazil.
-Thus the overview of its election has no Latest calls, and its races show no times (`src/elections/sources.ts`).
+Thus the overview of its election has no Latest calls, and its races show no times (`times` in its `country.ts`).
 
 ## The elections
 
@@ -99,26 +99,36 @@ An election with no votes is still to come, and it is past once each of its race
 The screens know two levels of place: a region and its subregions.
 In the US, a region is a state, and a subregion is a county.
 In Brazil, a region is a state, and a subregion is a municipality.
-`src/elections/regions.ts` holds the names of both levels for each country, its regions, and the form of the id of a subregion.
+Each country holds the names of both levels, its regions, and the form of the id of a subregion.
 The labels, the headings of the search, and the params, such as `county` or `municipality`, come from the names of the levels.
 Thus no screen names a state or a county.
 This file says "county" for a subregion of any country.
 
-A new country needs its own data, and no new screen:
+## The countries
 
-- Its regions, such as `src/elections/us-regions.ts`, in `regions.ts`.
-- The shapes of its regions (`src/elections/atlases.ts`) and of its subregions (`src/server/subregion-atlases.ts`), projected onto a flat frame.
-- Its elections in the registry.
-- A reader of its races (`src/server/readers`).
-  `createRaceReader` reads one race from a few rules of the country, such as the seats that a race fills and the place that a row counts in.
-- Its parties, with their colors, their codes, and their order (`src/elections/parties.ts`).
-- The source of its maps, and whether civicAPI gives the times of its races (`src/elections/sources.ts`).
+A new country needs its own data, and no new screen.
+Its data is in one folder, `src/countries/<code>`, with the lowercase ISO 3166-1 alpha-2 code as its name:
+
+| File | Holds | Loads in |
+| --- | --- | --- |
+| `country.ts` | The name, the two levels, the regions, the parties with their colors and codes, the source of the maps, and whether civicAPI gives the times of its races | The browser |
+| `atlas.ts` | The shapes of the regions, projected onto a flat frame | The browser, with the map or the search |
+| `server.ts` | The reader of the races, and the shapes of the subregions on the same frame | The server |
+
+To add a country:
+
+1. Add its code to `CountryCode` in `src/countries/types.ts`.
+   The type check then fails at each record that has no entry for the code.
+2. Add its folder, and its entry in `index.ts`, `atlases.ts`, and `server.ts` of `src/countries`.
+3. Write its reader.
+   `createRaceReader` (`src/server/readers/race.ts`) reads one race from a few rules of the country, such as the seats that a race fills and the place that a row counts in.
+4. Add its elections to the registry.
 
 The registry says where the races of an office are (`depth`).
 An office has one race for the whole country, one in each region, or one in each district.
 
 The shapes of the US come from `us-atlas`.
-No package has the shapes of Brazil, so the repository holds them (`src/elections/atlases`).
+No package has the shapes of Brazil, so the repository holds them (`src/countries/br`).
 They come from the municipal mesh of the IBGE, the statistics office of Brazil: `https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR`, with `intrarregiao=municipio` and `qualidade=intermediaria`.
 The terms of the mesh are [compatible with Creative Commons BY 4.0](https://biblioteca.ibge.gov.br/visualizacao/livros/liv102169.pdf), which permits a changed copy and asks for a credit.
 The footer gives the credit.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { US_READER } from '../countries/us/reader'
 import { findContest, findElection } from '../elections/registry'
-import { US_READER } from '../server/readers/us'
 import { applyRunoffs } from '../server/runoffs'
 import { subregionNames } from '../server/subregion-names'
 import { subregions } from '../server/subregions'
@@ -228,7 +228,7 @@ describe('the search of an election', () => {
 })
 
 describe('the subregions in the search of an election', () => {
-	const scope = { country: 'us', races, subregions: subregions('us') }
+	const scope = { country: 'us' as const, races, subregions: subregions('us') }
 
 	const counties = (query: string) =>
 		searchGroups(scope, query).find((group) => group.heading === 'Counties')

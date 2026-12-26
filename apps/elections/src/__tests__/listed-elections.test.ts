@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import { US_READER } from '../countries/us/reader'
 import { findElection } from '../elections/registry'
-import { US_READER } from '../server/readers/us'
 import { isKnownRace, listedElections } from '../server/results'
 import type { NationalRace } from '../types'
 import senate from './fixtures/senate.json'

@@ -1,4 +1,6 @@
-import type { CountryRegions, Region } from './regions'
+import type { Region } from '../../elections/regions'
+import { NO_PARTY } from '../no-party'
+import type { Country, Party } from '../types'
 
 /**
  * The states and the District of Columbia, by name. The key is the lowercase
@@ -60,9 +62,28 @@ const STATES: readonly Omit<Region, 'country'>[] = [
 	{ key: 'wy', name: 'Wyoming', id: '56', zone: 'America/Denver' },
 ]
 
-/** The regions of the US: its states, and the counties in each. */
-export const US: CountryRegions = {
+const DEMOCRATIC: Party = { party: 'Democratic', slot: 'blue' }
+
+const REPUBLICAN: Party = { party: 'Republican', slot: 'red' }
+
+/** The US: its states, and the counties in each. */
+export const US: Country = {
+	name: 'United States',
 	region: { slug: 'state', label: 'State', plural: 'States' },
 	subregion: { slug: 'county', label: 'County', plural: 'Counties', id: /^\d{5}$/ },
 	regions: STATES.map((state) => ({ ...state, country: 'us' })),
+	parties: {
+		parties: [DEMOCRATIC, REPUBLICAN],
+		// Amber is only for a third party, so a nonpartisan race takes zinc.
+		other: { party: 'Independent and other', slot: 'amber' },
+		none: new Set(['Nonpartisan', 'Write-In', NO_PARTY]),
+		sides: [DEMOCRATIC, REPUBLICAN],
+		code: (party) => party.charAt(0).toUpperCase(),
+	},
+	// The cartographic boundary files, the source of the maps of `us-atlas`.
+	maps: {
+		name: 'US Census Bureau',
+		href: 'https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html',
+	},
+	times: true,
 }

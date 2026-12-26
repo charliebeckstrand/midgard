@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { countryRegions, findRegion, findRegionBySlug, regionSlug } from '../elections/regions'
+import { COUNTRIES } from '../countries'
+import { findRegion, findRegionBySlug, regionSlug } from '../elections/regions'
 import { ELECTIONS, findContest, findElection } from '../elections/registry'
 import {
 	districtName,
@@ -31,9 +32,7 @@ describe('the registry', () => {
 	it('gives no office a slug that is also the key of a region', () => {
 		for (const election of ELECTIONS) {
 			for (const contest of election.contests) {
-				expect(countryRegions('us').regions.some((region) => region.key === contest.slug)).toBe(
-					false,
-				)
+				expect(COUNTRIES.us.regions.some((region) => region.key === contest.slug)).toBe(false)
 			}
 		}
 	})
@@ -223,9 +222,7 @@ describe('the path of a state', () => {
 	it('gives each state a slug that is not the slug of an office', () => {
 		const offices = new Set(ELECTIONS.flatMap((election) => election.contests.map((c) => c.slug)))
 
-		expect(
-			countryRegions('us').regions.filter((region) => offices.has(regionSlug(region))),
-		).toEqual([])
+		expect(COUNTRIES.us.regions.filter((region) => offices.has(regionSlug(region)))).toEqual([])
 	})
 
 	it('writes the path of a state and of an office in the state', () => {

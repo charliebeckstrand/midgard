@@ -1,3 +1,5 @@
+import type { CountryCode } from '../countries/types'
+
 /**
  * The elections that the app shows. A new election is one more entry, with
  * the same routes and screens: the screens read the `depth` and the
@@ -40,9 +42,7 @@ export type Contest = {
 /** One election, such as the 2026 midterms of the US. */
 export type Election = {
 	year: number
-	/** The lowercase ISO 3166-1 alpha-2 code of the country, such as `us`. */
-	country: string
-	countryName: string
+	country: CountryCode
 	/** The segment of the election in the URL, unique in its country and year, such as `midterms`. */
 	slug: string
 	/** The name of the election, such as `Midterms`. */
@@ -58,7 +58,6 @@ export const ELECTIONS: readonly Election[] = [
 	{
 		year: 2026,
 		country: 'us',
-		countryName: 'United States',
 		slug: 'midterms',
 		name: 'Midterms',
 		date: '2026-11-03',
@@ -95,7 +94,6 @@ export const ELECTIONS: readonly Election[] = [
 	{
 		year: 2026,
 		country: 'br',
-		countryName: 'Brazil',
 		slug: 'general',
 		name: 'General Election',
 		date: '2026-10-04',

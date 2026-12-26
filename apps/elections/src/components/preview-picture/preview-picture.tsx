@@ -1,3 +1,4 @@
+import type { CountryCode } from '../../countries/types'
 import { winnerCategories } from '../../elections/parties'
 import type { ShapePaths } from '../../server/shape-paths'
 import { partyInk } from './ink'
@@ -14,7 +15,7 @@ type Layer = { key: string; ink: string; path: string; fill?: string; opacity?: 
 /** Props for {@link PreviewPicture}. */
 export type PreviewPictureProps = {
 	/** The code of the country of the map, which gives the color of each category. */
-	country: string
+	country: CountryCode
 	shapes: ShapePaths
 	/** The Winner category of each region that has a race, by id. */
 	winners: ReadonlyMap<string, string | null>

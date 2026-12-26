@@ -1,4 +1,6 @@
-import type { CountryRegions, Region } from './regions'
+import type { Region } from '../../elections/regions'
+import { NO_PARTY } from '../no-party'
+import type { Country } from '../types'
 
 /**
  * The states of Brazil and the Federal District, by name. The key is the
@@ -36,8 +38,9 @@ const STATES: readonly Omit<Region, 'country'>[] = [
 	{ key: 'to', name: 'Tocantins', id: '17', zone: 'America/Araguaina' },
 ]
 
-/** The states and the municipalities of Brazil. The id of a municipality is its 7-digit code of the IBGE. */
-export const BR: CountryRegions = {
+/** Brazil: its states, and the municipalities in each. */
+export const BR: Country = {
+	name: 'Brazil',
 	region: { slug: 'state', label: 'State', plural: 'States' },
 	subregion: {
 		slug: 'municipality',
@@ -46,4 +49,24 @@ export const BR: CountryRegions = {
 		id: /^\d{7}$/,
 	},
 	regions: STATES.map((state) => ({ ...state, country: 'br' })),
+	parties: {
+		parties: [
+			{ party: 'PL', slot: 'blue' },
+			{ party: 'PT', slot: 'red' },
+			{ party: 'Republicanos', slot: 'violet' },
+			{ party: 'PP', slot: 'sky' },
+			{ party: 'PSD', slot: 'orange' },
+			{ party: 'MDB', slot: 'amber' },
+		],
+		other: { party: 'Other', slot: 'zinc' },
+		none: new Set([NO_PARTY]),
+		// Most parties are known by their code, and civicAPI gives it as the name.
+		code: (party) => party,
+	},
+	// The municipal mesh, the source of the shapes of this folder. Its terms ask for this credit.
+	maps: {
+		name: 'IBGE',
+		href: 'https://www.ibge.gov.br/en/geosciences/territorial-organization/territorial-meshes/18890-municipal-mesh.html',
+	},
+	times: false,
 }

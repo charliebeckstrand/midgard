@@ -1,6 +1,5 @@
 import { partySlot } from '../../elections/parties'
-import type { NationalRace, PartySeats } from '../../types'
-import type { Json, RowPlace } from './fields'
+import type { Json, RowPlace } from '../../server/readers/fields'
 import {
 	CivicShapeError,
 	count,
@@ -11,9 +10,10 @@ import {
 	readRegionRace,
 	record,
 	text,
-} from './fields'
-import { createRaceReader } from './race'
-import type { CountryReader } from './types'
+} from '../../server/readers/fields'
+import { createRaceReader } from '../../server/readers/race'
+import type { CountryReader } from '../../server/readers/types'
+import type { NationalRace, PartySeats } from '../../types'
 
 /** The seats that each race of the US fills. */
 const SEATS = 1

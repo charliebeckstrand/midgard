@@ -1,10 +1,12 @@
 import type { MapFeature } from 'ui/modules/map'
+import { COUNTRY_SERVERS } from '../countries/server'
+import type { CountryCode } from '../countries/types'
 import type { Subregion, SubregionShape } from '../elections/regions'
 import { OUTLINE_SIZE, findRegionById } from '../elections/regions'
 import type { Ring } from '../utilities/atlas-shapes'
 import { iconRings, ringsBounds } from '../utilities/atlas-shapes'
 import { cacheByKey } from './cache-by-key'
-import { subregionAtlas, subregionFeatures } from './subregion-atlases'
+import { subregionFeatures } from './subregion-features'
 
 /** Whether a ring is more than one place. The atlas draws some small cities, and their holes in a county, as a point. */
 function hasExtent(ring: Ring): boolean {
@@ -66,8 +68,8 @@ function iconPath(shape: MapFeature): string {
  * subregions of one region can have one name, such as Baltimore County and the
  * city of Baltimore. The city then has `City` after its name.
  */
-export const subregions = cacheByKey(String, (country: string): readonly SubregionShape[] => {
-	const atlas = subregionAtlas(country)
+export const subregions = cacheByKey(String, (country: CountryCode): readonly SubregionShape[] => {
+	const atlas = COUNTRY_SERVERS[country].subregions
 
 	const read = subregionFeatures(country).flatMap((shape): SubregionShape[] => {
 		const id = String(shape.id)

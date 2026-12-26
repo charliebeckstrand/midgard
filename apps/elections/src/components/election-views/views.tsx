@@ -1,8 +1,8 @@
 import { Heading } from 'ui/heading'
 import { Columns } from 'ui/structure/columns'
 import { Stack } from 'ui/structure/stack'
+import { COUNTRIES } from '../../countries'
 import type { Election } from '../../elections/registry'
-import { countrySource } from '../../elections/sources'
 import type { ContestResult } from '../../server/results'
 import { latestCalls } from '../../server/results'
 import { officePath } from '../../utilities/elections-url'
@@ -36,7 +36,7 @@ export async function OverviewView({
 	results: readonly ContestResult[]
 }) {
 	// A country with no call times would show an empty list next to called races.
-	const calls = countrySource(election.country).times ? await latestCalls(results, 5) : null
+	const calls = COUNTRIES[election.country].times ? await latestCalls(results, 5) : null
 
 	const entries = results.flatMap((result) => result.entries)
 

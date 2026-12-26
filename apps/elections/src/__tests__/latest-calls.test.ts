@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
+import { US_READER } from '../countries/us/reader'
 import { findContest, findElection } from '../elections/registry'
 import { race } from '../server/races'
-import { US_READER } from '../server/readers/us'
 import { latestCalls } from '../server/results'
 import { subregionNames } from '../server/subregion-names'
 import { readEntries } from '../utilities/results'

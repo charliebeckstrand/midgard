@@ -1,4 +1,5 @@
 import type { IntlShape } from 'ui/primitives/intl'
+import type { CountryCode } from '../countries/types'
 import { partyCode } from '../elections/parties'
 import type { Candidate, NationalRace, PartySlot } from '../types'
 
@@ -120,7 +121,7 @@ export function lead(race: ContestedRace): number | null {
  *
  * @param country - The code of the country of the race.
  */
-export function marginLabel(country: string, race: ContestedRace): string | null {
+export function marginLabel(country: CountryCode, race: ContestedRace): string | null {
 	const { last, next } = lastSeat(race)
 
 	if (next === undefined) return 'Unopposed'

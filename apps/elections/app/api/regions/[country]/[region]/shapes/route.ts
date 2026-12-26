@@ -1,3 +1,4 @@
+import { isCountryCode } from '@/countries'
 import { findRegion } from '@/elections/regions'
 import { subregionShapes } from '@/server/subregion-shapes'
 
@@ -18,7 +19,7 @@ const DAY = 86_400
 export async function GET(_request: Request, { params }: Context) {
 	const { country, region: key } = await params
 
-	const region = findRegion(country, key)
+	const region = isCountryCode(country) ? findRegion(country, key) : undefined
 
 	if (region === undefined) return Response.json({ message: 'Unknown region' }, { status: 404 })
 

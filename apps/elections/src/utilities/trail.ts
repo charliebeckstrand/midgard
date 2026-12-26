@@ -1,3 +1,4 @@
+import { COUNTRIES } from '../countries'
 import type { Region } from '../elections/regions'
 import type { Election } from '../elections/registry'
 import { electionPath } from '../elections/registry'
@@ -48,7 +49,7 @@ export function electionCrumbs(election: Election, region?: Region): Crumb[] {
 	const year = String(election.year)
 
 	const crumbs: Crumb[] = [
-		...countryCrumbs(year, election.countryName).map((crumb) => ({
+		...countryCrumbs(year, COUNTRIES[election.country].name).map((crumb) => ({
 			...crumb,
 			href: crumb.href ?? `/${year}/${election.country}`,
 		})),

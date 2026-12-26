@@ -7,6 +7,7 @@ import { Odometer } from 'ui/odometer'
 import { HeaderActions } from 'ui/primitives/header'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
+import type { CountryCode } from '../../countries/types'
 import { headParties } from '../../elections/parties'
 import type { Contest } from '../../elections/registry'
 import type { PartySeats } from '../../types'
@@ -15,7 +16,7 @@ import { seatGroups } from '../../utilities/results'
 /** Props for {@link SeatCard}. */
 export type SeatCardProps = {
 	/** The code of the country of the election, which gives the order of the parties. */
-	country: string
+	country: CountryCode
 	contest: Contest
 	/** The seats of each party, most seats first. */
 	parties: readonly PartySeats[]

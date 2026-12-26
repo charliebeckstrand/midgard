@@ -1,6 +1,7 @@
 import { foldText } from 'ui/core'
+import { COUNTRIES } from '../countries'
+import type { CountryCode } from '../countries/types'
 import type { Region, SubregionShape } from '../elections/regions'
-import { countryRegions } from '../elections/regions'
 import type { Election } from '../elections/registry'
 import { electionPath } from '../elections/registry'
 import type { DrawerStep } from './elections-url'
@@ -62,7 +63,7 @@ export const SEARCH_LIMIT = 8
 /** What a search of an election looks in. */
 export type SearchScope = {
 	/** The code of the country of the election. */
-	country: string
+	country: CountryCode
 	races: readonly OfficeRaces[]
 	/** The subregions of the country, or none until the browser reads them. */
 	subregions: readonly SubregionShape[]
@@ -155,7 +156,7 @@ function subregionMatches(
 	{ country, races, subregions }: SearchScope,
 	query: string,
 ): { subregion: SubregionShape; region: Region }[] {
-	const { subregion: level } = countryRegions(country)
+	const { subregion: level } = COUNTRIES[country]
 
 	const regions = new Map(regionOffices(races).map(({ region }) => [region.key, region]))
 
@@ -233,7 +234,7 @@ export function searchGroups(scope: SearchScope, query: string): SearchGroup[] {
 
 	const { country, races } = scope
 
-	const levels = countryRegions(country)
+	const levels = COUNTRIES[country]
 
 	const regions = sortMatches(
 		regionOffices(races).filter(({ region }) => matchesWords([region.name, region.key], query)),
@@ -321,17 +322,17 @@ export type LinkGroup = Omit<SearchGroup, 'rows'> & { rows: LinkRow[] }
  */
 export function electionsSearchGroups(
 	elections: readonly ElectionRaces[],
-	subregions: ReadonlyMap<string, readonly SubregionShape[]>,
+	subregions: ReadonlyMap<CountryCode, readonly SubregionShape[]>,
 	query: string,
 ): LinkGroup[] {
 	const rows: LinkRow[] = elections
 		.filter(({ election }) =>
-			matchesWords([String(election.year), election.name, election.countryName], query),
+			matchesWords([String(election.year), election.name, COUNTRIES[election.country].name], query),
 		)
 		.map(({ election }) => ({
 			key: `election:${electionPath(election)}`,
 			label: electionName(election),
-			description: election.countryName,
+			description: COUNTRIES[election.country].name,
 			region: null,
 			subregion: null,
 			race: null,

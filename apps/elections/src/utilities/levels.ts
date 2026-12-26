@@ -1,5 +1,6 @@
 import type { DateText } from 'ui/server'
 import { formatDateText } from 'ui/server'
+import { COUNTRIES } from '../countries'
 import type { Election } from '../elections/registry'
 import type { CountedOffice } from './race-math'
 import { countedRaces, isCounting } from './race-math'
@@ -77,7 +78,7 @@ export function levelFilterOptions(elections: readonly Election[]): LevelFilterO
 			{ value: String(election.year), label: String(election.year) },
 		]),
 		country: distinct(elections, (election) => [
-			{ value: election.country, label: election.countryName },
+			{ value: election.country, label: COUNTRIES[election.country].name },
 		]),
 	}
 }

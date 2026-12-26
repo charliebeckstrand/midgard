@@ -5,6 +5,7 @@ import type { Seed } from 'shared/queries'
 import { seededQuery } from 'shared/queries'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import { fetchSubregionResults, fetchSubregionShapes, fetchSubregions } from '../api/region-api'
+import type { CountryCode } from '../countries/types'
 import type { Region, SubregionShape } from '../elections/regions'
 import type { Election } from '../elections/registry'
 import { electionPath } from '../elections/registry'
@@ -39,7 +40,7 @@ export function useSubregionShapes(region: Region, seed: MapFeatureCollection | 
 }
 
 /** The read of the subregions of a country, which do not change while the app runs. */
-function subregionsQuery(country: string) {
+function subregionsQuery(country: CountryCode) {
 	return queryOptions({
 		queryKey: ['subregions', country],
 		queryFn: ({ signal }) => fetchSubregions(country, signal),
@@ -52,8 +53,8 @@ function subregionsQuery(country: string) {
  * is not read yet, or whose read failed, is not in the map.
  */
 export function useSubregions(
-	countries: readonly string[],
-): ReadonlyMap<string, readonly SubregionShape[]> {
+	countries: readonly CountryCode[],
+): ReadonlyMap<CountryCode, readonly SubregionShape[]> {
 	const reads = useQueries({ queries: countries.map(subregionsQuery) })
 
 	return new Map(
@@ -69,7 +70,7 @@ export function useSubregions(
  * The name of a subregion that the search read before, or `undefined`. Thus a
  * pick in the search shows the name of the subregion before its results load.
  */
-export function useSubregionName(country: string, id: string | null): string | undefined {
+export function useSubregionName(country: CountryCode, id: string | null): string | undefined {
 	const client = useQueryClient()
 
 	return client

@@ -1,6 +1,8 @@
 import type { DateText } from 'ui/server'
 import { formatDateText } from 'ui/server'
-import { NO_PARTY, partySlot } from '../../elections/parties'
+import { NO_PARTY } from '../../countries/no-party'
+import type { CountryCode } from '../../countries/types'
+import { partySlot } from '../../elections/parties'
 import type { Candidate, RegionRace, RegionResult } from '../../types'
 import { addCandidates, isFullyIn, totalVotes } from '../../utilities/race-math'
 
@@ -112,7 +114,7 @@ function readParty(value: unknown, path: string): string {
 	return text(value, path)
 }
 
-function readCandidate(country: string, value: unknown, path: string): Candidate {
+function readCandidate(country: CountryCode, value: unknown, path: string): Candidate {
 	const raw = record(value, path)
 
 	const party = readParty(raw.party, `${path}.party`)
@@ -129,7 +131,7 @@ function readCandidate(country: string, value: unknown, path: string): Candidate
 }
 
 /** The candidates of a race or a region, most votes first. */
-export function readCandidates(country: string, value: unknown, path: string): Candidate[] {
+export function readCandidates(country: CountryCode, value: unknown, path: string): Candidate[] {
 	const candidates = list(value, path).map((entry, index) =>
 		readCandidate(country, entry, `${path}[${index}]`),
 	)
@@ -141,7 +143,7 @@ export function readCandidates(country: string, value: unknown, path: string): C
 
 /** The race of a region in a national race, or its part of a race for the whole country, from its row. */
 export function readRegionRace(
-	country: string,
+	country: CountryCode,
 	key: string,
 	row: Json,
 	path: string,
@@ -213,7 +215,7 @@ export type RowPlace = { id: string; name: string }
  * leaves out, because another row holds its votes.
  */
 export function readSubregions(
-	country: string,
+	country: CountryCode,
 	value: unknown,
 	ended: boolean,
 	place: (row: Json, name: string, path: string) => RowPlace | null,
