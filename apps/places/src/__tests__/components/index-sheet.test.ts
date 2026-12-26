@@ -54,7 +54,9 @@ describe('IndexSheet', () => {
 	it('has the sort menu of the phone layout', () => {
 		render(h(IndexSheet<Place>, props(true, [a])))
 
-		expect(document.querySelector('[data-slot="grid-phone-menu"]')).toHaveTextContent('Sort')
+		expect(
+			document.querySelector('[data-slot="grid-phone-menu"] [aria-label="Sort"]'),
+		).toBeInTheDocument()
 	})
 
 	it('opens on the region of the view', () => {

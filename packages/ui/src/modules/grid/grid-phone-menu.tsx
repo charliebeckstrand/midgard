@@ -1,6 +1,12 @@
 'use client'
 
-import { ArrowDown, ArrowUp, ArrowUpDown, ListFilter, ListFilterPlus } from 'lucide-react'
+import {
+	ArrowDownWideNarrow,
+	ArrowUpDown,
+	ArrowUpWideNarrow,
+	ListFilter,
+	ListFilterPlus,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '../../components/button'
 import { Icon } from '../../components/icon'
@@ -22,6 +28,7 @@ import { columnLabel, findColumnLabel } from './engine/grid-column/label'
 import { gridMessages } from './engine/grid-messages'
 import { EMPTY_SORT, sameColumn } from './engine/grid-sort/state'
 import type { GridColumnFilter } from './engine/grid-table/filter-view'
+import type { GridSortOptions } from './grid-data-types'
 import type { GridColumn } from './types'
 
 /** Props for {@link GridPhoneMenu}. @internal */
@@ -33,6 +40,8 @@ export type GridPhoneMenuProps = {
 	setSort: (sort: GridSortState[]) => void
 	/** Whether the sort menu offers "Clear sort", as the third click of a column header does. */
 	clearable: boolean
+	/** Whether the sort button shows its icon alone ({@link GridSortOptions.toolbar}). */
+	sortIconOnly: boolean
 	/** The column filters, or `null` when no column filters. */
 	filters: GridColumnFilter | null
 }
@@ -62,8 +71,9 @@ export function filteredColumns<C extends Pick<GridColumn<unknown>, 'id'>>(
 
 /**
  * The sort menu and the filter menu of the phone layout, where the header row
- * is hidden. The sort button shows the title of the sorted column and the
- * direction. The two buttons have no border, so the search field is the one box of
+ * is hidden. The icon of the sort button shows the direction. The title of the
+ * sorted column is in its accessible name, and on the button without
+ * `sortIconOnly`. The two buttons have no border, so the search field is the one box of
  * the row. While a filter is on, the filter menu offers "Clear filters". The filter menu opens the same sheet as the filter button of the
  * column header, which stays mounted in the hidden row. While a filter is on,
  * the filter button takes the look of that header button and names the columns
@@ -71,7 +81,14 @@ export function filteredColumns<C extends Pick<GridColumn<unknown>, 'id'>>(
  *
  * @internal
  */
-export function GridPhoneMenu({ columns, sort, setSort, clearable, filters }: GridPhoneMenuProps) {
+export function GridPhoneMenu({
+	columns,
+	sort,
+	setSort,
+	clearable,
+	sortIconOnly,
+	filters,
+}: GridPhoneMenuProps) {
 	const intl = useIntl()
 
 	const sortable = columns.filter((column) => column.sortable)
@@ -88,25 +105,32 @@ export function GridPhoneMenu({ columns, sort, setSort, clearable, filters }: Gr
 
 	const label = active && findColumnLabel(columns, active.column)
 
-	const arrow = direction === 'asc' ? ArrowUp : ArrowDown
+	const arrow = direction === 'asc' ? ArrowUpWideNarrow : ArrowDownWideNarrow
+
+	const sortIcon = active ? arrow : ArrowUpDown
+
+	const sortName =
+		label === undefined
+			? intl.formatMessage(gridMessages.sort)
+			: intl.formatMessage(gridMessages.sortBy, { column: label })
 
 	return (
 		<div data-slot="grid-phone-menu" className={cn(k.phone.toolbar.menu)}>
 			{sortable.length > 0 && (
 				<Menu placement="bottom-end">
 					<MenuTrigger>
-						<Button
-							type="button"
-							variant="plain"
-							prefix={<Icon icon={active ? arrow : ArrowUpDown} />}
-							aria-label={
-								label === undefined
-									? undefined
-									: intl.formatMessage(gridMessages.sortBy, { column: label })
-							}
-						>
-							{label ?? intl.formatMessage(gridMessages.sort)}
-						</Button>
+						{sortIconOnly ? (
+							<IconButton variant="plain" icon={sortIcon} aria-label={sortName} />
+						) : (
+							<Button
+								type="button"
+								variant="plain"
+								prefix={<Icon icon={sortIcon} />}
+								aria-label={sortName}
+							>
+								{label ?? intl.formatMessage(gridMessages.sort)}
+							</Button>
+						)}
 					</MenuTrigger>
 					<MenuContent title={intl.formatMessage(gridMessages.sort)}>
 						{sortable.map((column) => (

@@ -210,6 +210,19 @@ export type GridSortOptions = {
 	 * @defaultValue 'tri-state'
 	 */
 	cycle?: 'tri-state' | 'toggle'
+	/**
+	 * The look of the sort button that {@link GridDataProps.phoneColumns} puts in
+	 * the toolbar on a phone. The icon shows the direction. The accessible name
+	 * of the button has the title of the sorted column in each look.
+	 */
+	toolbar?: {
+		/**
+		 * Shows the icon alone. `false` shows the title of the sorted column
+		 * beside the icon, or "Sort" while nothing sorts.
+		 * @defaultValue true
+		 */
+		iconOnly?: boolean
+	}
 }
 
 /**

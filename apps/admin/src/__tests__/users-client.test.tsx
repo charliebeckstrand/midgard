@@ -62,13 +62,17 @@ describe('UsersClient', () => {
 	it('has the sort menu of the phone layout, also while the users load', () => {
 		const { unmount } = renderUsers(users)
 
-		expect(document.querySelector('[data-slot="grid-phone-menu"]')).toHaveTextContent('Created')
+		expect(
+			document.querySelector('[data-slot="grid-phone-menu"] [aria-label="Sort by Created"]'),
+		).toBeInTheDocument()
 
 		unmount()
 
 		render(<UsersLoading />)
 
-		expect(document.querySelector('[data-slot="grid-phone-menu"]')).toHaveTextContent('Created')
+		expect(
+			document.querySelector('[data-slot="grid-phone-menu"] [aria-label="Sort by Created"]'),
+		).toBeInTheDocument()
 	})
 
 	it('filters by role and by status, and by no other column', () => {
