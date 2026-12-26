@@ -6,8 +6,8 @@ type CountyTally = [index: number, votes: number, percent: number, winner: boole
 
 /**
  * A race as the page sends it to the Drawer. Each county of a race repeats the
- * name, the party, and the color of each candidate, such as the 152 candidates
- * of the New Jersey Senate. Messages shows no link preview for a page over
+ * name, the party, and the color of each candidate. The New Jersey Senate has
+ * 152 candidates. Messages shows no link preview for a page over
  * 1 MB, so a county here holds only its counts.
  */
 export type PackedRace = Omit<Race, 'counties'> & {
@@ -69,8 +69,8 @@ const unpacked = new WeakMap<Seed<PackedRace>, Seed<Race>>()
 
 /**
  * The seed of a race from its packed seed. One packed seed always gives the
- * same object, because `seededQuery` finds the last data of a race by the
- * identity of its seed when the reader goes back to the page.
+ * same object. `seededQuery` finds the last data of a race by the identity of
+ * its seed when the reader goes back to the page.
  */
 export function unpackSeed(packed: Seed<PackedRace>): Seed<Race> {
 	const held = unpacked.get(packed)

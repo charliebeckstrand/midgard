@@ -360,8 +360,8 @@ export type CountyRow = { fips: string; winner: string | null; detail: MapRegion
 
 /**
  * The rows of the county map of a race. The page of a state makes them on the
- * server, because the candidates of each county are several times their size,
- * and Messages shows no link preview for a page over 1 MB.
+ * server, because the candidates of each county are several times their size.
+ * Messages shows no link preview for a page over 1 MB.
  */
 export function countyRows(counties: readonly CountyResult[]): CountyRow[] {
 	return counties.map((county) => ({
