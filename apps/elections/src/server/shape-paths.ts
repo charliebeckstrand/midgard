@@ -1,7 +1,8 @@
 import type { MapFeatureCollection } from 'ui/modules/map'
-import states from 'us-atlas/states-albers-10m.json'
+import { countryAtlas } from '../elections/atlases'
+import type { Region } from '../elections/regions'
 import { atlasFeatures, boundsViewBox, featurePolygons, ringsPath } from '../utilities/atlas-shapes'
-import { boundsAspect, countyCollection, shapeBounds } from './county-shapes'
+import { boundsAspect, shapeBounds, subregionCollection } from './subregion-shapes'
 
 /** The shapes of a map as SVG path data, for a picture that no browser draws. */
 export type ShapePaths = {
@@ -10,7 +11,7 @@ export type ShapePaths = {
 	aspect: number
 	/** The width of the line between two regions, in the units of the box: the same share of each map. */
 	unit: number
-	/** The path data of each region, by FIPS code. */
+	/** The path data of each region, by id. */
 	paths: ReadonlyMap<string, string>
 }
 
@@ -32,12 +33,12 @@ function shapePaths(collection: MapFeatureCollection): ShapePaths {
 	}
 }
 
-/** The states of the US. */
-export function statePaths(): ShapePaths {
-	return shapePaths(atlasFeatures(states, states.objects.states.geometries))
+/** The regions of a country, such as the states of the US. */
+export function countryPaths(country: string): ShapePaths {
+	return shapePaths(atlasFeatures(countryAtlas(country)))
 }
 
-/** The counties of a state. */
-export function countyPaths(stateFips: string): ShapePaths {
-	return shapePaths(countyCollection(stateFips))
+/** The subregions of a region, such as the counties of a state. */
+export function subregionPaths(region: Region): ShapePaths {
+	return shapePaths(subregionCollection(region))
 }

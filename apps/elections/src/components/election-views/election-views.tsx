@@ -32,7 +32,7 @@ function viewKey(base: string, path: string): string | null {
  * the election, keeps the view of the router until the router renders that
  * page.
  *
- * @param base - The path of the overview: the election, or a state.
+ * @param base - The path of the overview: the election, or a region.
  * @param views - The view of each key: {@link OVERVIEW}, or the slug of an office.
  */
 export function ElectionViews({

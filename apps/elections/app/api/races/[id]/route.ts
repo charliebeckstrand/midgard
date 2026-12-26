@@ -4,9 +4,9 @@ import { isKnownRace } from '@/server/results'
 type Context = { params: Promise<{ id: string }> }
 
 /**
- * One race with its counties, for the Drawer. The national results give each
- * race but not its counties, so the browser asks for them here when the Drawer
- * opens on a race. The race reader caches each race.
+ * One race with its subregions, for the Drawer. The national results give each
+ * race but not its subregions, so the browser asks for them here when the
+ * Drawer opens on a race. The race reader caches each race.
  */
 export async function GET(_request: Request, { params }: Context) {
 	const { id } = await params

@@ -54,9 +54,25 @@ The towns of New England and the state house districts of Alaska are parts of a 
 ## The elections
 
 `src/elections/registry.ts` holds the elections.
-A new election is one more entry, with the same routes and screens: the screens read the depth of each contest (`state` or `district`) and its majority, never the name of an office.
+A new election is one more entry, with the same routes and screens: the screens read the depth of each contest (`region` or `district`) and its majority, never the name of an office.
 The status of an election comes from its races, and no one sets it.
 An election with no votes is still to come, and it is past once each of its races is fully in and called.
+
+## The regions
+
+The screens know two levels of place: a region and its subregions.
+In the US, a region is a state, and a subregion is a county.
+`src/elections/regions.ts` holds the names of both levels for each country, its regions, and the form of the id of a subregion.
+The labels, the headings of the search, and the `county` param come from the names of the levels, so no screen names a state or a county.
+This file says "state" and "county", because the US is the only country now.
+
+A new country needs its own data, and no new screen:
+
+- Its regions, such as `src/elections/us-regions.ts`, in `regions.ts`.
+- The shapes of its regions (`src/elections/atlases.ts`) and of its subregions (`src/server/subregion-atlases.ts`).
+- Its elections in the registry.
+- A reader of its races, as `src/server/civic-race.ts` is for the US.
+- The sides and the colors of its parties.
 
 ## The routes
 
@@ -84,7 +100,9 @@ The flags come from `country-flag-icons`, and the server renders them.
 The trail of the header is the title of a level page, so the heading of the body is only for a screen reader.
 
 The Drawer shows a state, its offices, its districts, and its counties over each page of an election.
-Its step is in the search params: `?region=ga` opens the overview of a state, `&office=senate` its race, `&district=06` a district of the House, and `&county=13121` a county.
+Its step is in the search params: `?region=ga` opens the overview of a state, `&office=senate` its race, `&district=06` a district of the House, and `&county=13121` a county of that race.
+`?region=ga&county=13121`, with no office, opens the overview of a county.
+A county that is not in the state shows the overview of the state.
 `&view=counties` opens a race on its map (By county), so a reload opens the same view.
 A switch of view writes over the history entry, so Back walks the trail and not the switches.
 A race card, a row of the latest calls, an office card of the Drawer, and a crumb of its trail are links to the address of their step, so a new tab or a copied link opens the same step.
@@ -105,19 +123,26 @@ The Drawer shows a race from the national results at once, and reads the race fo
 When that read fails, an alert under the view switch says so, and its Retry button reads the race again.
 The county map then stops its pulse.
 
+The overview of a county has a card for each race on its ballots, such as the Senate and each House district that the county is in.
+A card shows the two leaders in the county, and it opens the county in that race.
+`/api/elections/2026/us/midterms/regions/ga/13121` gives these results, because the page does not hold the counties of each race.
+
 A race that a runoff decides shows the runoff, with a "Runoff" badge after the trail.
 Its first round is in a closed section under the facts, with the share of each candidate.
 The search also finds a candidate of only the first round.
 
-The search in the header of an election finds its states and races, and a pick opens the Drawer on the page.
-The search in the header of each level page finds each election and the states and races of each, and a pick opens the page of the election with the Drawer on the state or the race.
+The search in the header of an election finds its states, counties, and races, and a pick opens the Drawer on the page.
+The search in the header of each level page finds each election and the states, counties, and races of each, and a pick opens the page of the election with the Drawer on the pick.
 `src/utilities/race-search.ts` gives the rows of both.
 A state also matches by its postal code, such as `TX`, and a district by its code, such as `LA-05` or `LA-5`.
 The search for a district in the Drawer matches the same codes.
 A state whose postal code is in the query comes first, and then the order is by the name of the state.
 A group shows at most eight rows.
 When it hides some, its heading gives the count of all its matches, such as "House (8 of 38)".
-The row of a state starts with the shape of the state, which the browser draws from the atlas of the national map (`src/components/state-icon`).
+The row of a state starts with the shape of the state, which the browser draws from the atlas of the national map (`src/components/region-icon`).
+The row of a county starts with the shape of the county, and the name of its state is under the name of the county.
+A county matches by its own name, and a word for its state narrows the matches, such as "washington or" for the county in Oregon.
+The browser reads the counties and their shapes from `/api/regions/us` when the search opens, and not with the page, so they add nothing to the HTML.
 The row of a race names its two leaders.
 At its end, the row shows the lead, such as `D+18.1`, after a head-to-head bar of the two leaders.
 A narrow screen shows the lead with no bar.
@@ -178,7 +203,7 @@ The full address of a picture comes from the `metadataBase` of the root layout.
 
 Messages shows no preview for a page whose HTML is over 1 MB, so each page of an election stays under that size.
 The app turns off Partial Prefetching, which puts a second copy of the page data into the HTML (`next.config.ts`).
-The server gives a state map its finished rows (`countyRows`), and not the candidates of each county.
+The server gives a state map its finished rows (`subregionRows`), and not the candidates of each county.
 The race of an open Drawer travels packed (`src/utilities/race-pack.ts`).
 The largest address is a Texas race on its county map, at 0.99 MB.
 

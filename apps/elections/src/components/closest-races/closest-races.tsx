@@ -14,7 +14,7 @@ import { RaceCard, RaceCardGrid } from '../race-card'
  * The closest races of a page that are not called, under a heading. The page
  * picks them on the server with `closestRaces`, so it sends only the races
  * that show. A card opens its race in the Drawer. Once each race is called,
- * the section shows nothing. The page of a state also lists its called races
+ * the section shows nothing. The page of a region also lists its called races
  * under their own heading.
  *
  * @param office - Shows the office under the name of each race, for races of many offices.

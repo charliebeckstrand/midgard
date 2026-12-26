@@ -16,15 +16,15 @@ export type ContestResult = {
 }
 
 /** The results of one contest of an election. */
-export async function contestResult(contest: Contest): Promise<ContestResult> {
+export async function contestResult(country: string, contest: Contest): Promise<ContestResult> {
 	const national = await nationalRace(contest.aggregate, contest.runoffs)
 
-	return { contest, national, entries: readEntries(contest, national) }
+	return { contest, national, entries: readEntries(country, contest, national) }
 }
 
 /** The results of every contest of an election, in the order of the registry. */
 export function electionResults(election: Election): Promise<ContestResult[]> {
-	return Promise.all(election.contests.map(contestResult))
+	return Promise.all(election.contests.map((contest) => contestResult(election.country, contest)))
 }
 
 /** The races of each office, without the national race, which the browser does not read. */
@@ -43,7 +43,7 @@ export async function isKnownRace(id: number): Promise<boolean> {
 }
 
 /**
- * The newest calls of the statewide races, newest first. The national races
+ * The newest calls of the region-wide races, newest first. The national races
  * mark a winner but give no call time, so each called race is read for it. A
  * race without `called_at` is left out: its last update moves with each count,
  * so it does not tell when the race was called.
@@ -56,7 +56,7 @@ export async function latestCalls(
 	count: number,
 ): Promise<RaceCall[]> {
 	const called = results
-		.filter((result) => result.contest.depth === 'state')
+		.filter((result) => result.contest.depth === 'region')
 		.flatMap((result) => result.entries)
 		.filter((entry) => entry.called)
 

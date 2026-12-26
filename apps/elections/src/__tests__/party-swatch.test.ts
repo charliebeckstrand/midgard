@@ -23,7 +23,7 @@ if (election === undefined || contest === undefined) {
 	throw new Error('The registry has no 2026 Senate.')
 }
 
-const entries = readEntries(contest, readNationalRace(87528, senate))
+const entries = readEntries('us', contest, readNationalRace(87528, senate))
 
 const entry = entries.find((candidate) => candidate.called && candidate.candidates.length >= 2)
 

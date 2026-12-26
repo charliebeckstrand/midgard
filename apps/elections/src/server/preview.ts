@@ -13,7 +13,7 @@ import { electionResults } from './results'
 export const PREVIEW_SIZE = { width: 1200, height: 630 }
 
 /** The scope of the page of an election. */
-export const ELECTION_SCOPE: PreviewScope = { state: null, contest: null, district: null }
+export const ELECTION_SCOPE: PreviewScope = { region: null, contest: null, district: null }
 
 /** The map of the page of a path, which the `preview-image` route of the page draws. */
 function previewImage(path: string, map: string) {
@@ -53,7 +53,7 @@ export async function readPreview(
 
 	const scope = previewScope(election, results, page, readDrawerStep(election, search))
 
-	// The picture of a district is the picture of its office in the state.
+	// The picture of a district is the picture of its office in the region.
 	const map = previewTitle(election, { ...scope, district: null })
 
 	return {

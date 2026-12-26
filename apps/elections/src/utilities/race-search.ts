@@ -1,7 +1,8 @@
 import { foldText } from 'ui/core'
+import type { Region, SubregionShape } from '../elections/regions'
+import { countryRegions } from '../elections/regions'
 import type { Election } from '../elections/registry'
 import { electionPath } from '../elections/registry'
-import type { UsState } from '../elections/us-states'
 import type { DrawerStep } from './elections-url'
 import { drawerHref, drawerStep } from './elections-url'
 import type { ListedElection } from './levels'
@@ -11,6 +12,7 @@ import {
 	entryKey,
 	entryName,
 	entryStep,
+	foldPlace,
 	matchesWords,
 	placeTexts,
 	searchWords,
@@ -18,27 +20,29 @@ import {
 
 /**
  * The search of an election, in the header of each of its pages. A row is a
- * state or a race, and a pick opens the Drawer on it.
+ * region or a race, and a pick opens the Drawer on it.
  *
  * The search of every election, in the header of each level page,
  * holds the rows of each election too, and a row of each election. A pick
- * opens the page of the election, with the Drawer on the state or the race.
+ * opens the page of the election, with the Drawer on the region or the race.
  */
 
-/** One row of the search: a state or a race, and the step of the Drawer that it opens. */
+/** One row of the search: a region, a subregion, or a race, and the step of the Drawer that it opens. */
 export type SearchRow = {
-	/** A key that is unique in the search, such as `state:ga` or `house:ga-06`. */
+	/** A key that is unique in the search, such as `state:ga`, `county:13121`, or `house:ga-06`. */
 	key: string
 	/** The name of the state or the race, such as `Georgia` or `Georgia 6th District`. */
 	label: string
 	/**
-	 * The offices of a state, or the candidates of a race: the two leaders, and
+	 * The offices of a region, the region of a subregion, or the candidates of a race: the two leaders, and
 	 * each other candidate that the query finds (`raceDescription`).
 	 */
 	description: string
-	/** The state of a row that is a state, or `null` for a race or an election. */
-	state: UsState | null
-	/** The race of the row, or `null` for a state or an election. */
+	/** The region of a row that is a region, or `null` for each other row. */
+	region: Region | null
+	/** The subregion of a row that is a subregion, or `null` for each other row. */
+	subregion: SubregionShape | null
+	/** The race of the row, or `null` for each other row. */
 	race: RaceEntry | null
 	step: DrawerStep
 }
@@ -55,17 +59,26 @@ export type SearchGroup = {
 /** The most rows of a group that show for a query. */
 export const SEARCH_LIMIT = 8
 
-/** The states with a race of any office, each with the labels of its offices. */
-function stateOffices(races: readonly OfficeRaces[]): { state: UsState; offices: string[] }[] {
-	const byKey = new Map<string, { state: UsState; offices: string[] }>()
+/** What a search of an election looks in. */
+export type SearchScope = {
+	/** The code of the country of the election. */
+	country: string
+	races: readonly OfficeRaces[]
+	/** The subregions of the country, or none until the browser reads them. */
+	subregions: readonly SubregionShape[]
+}
+
+/** The regions with a race of any office, each with the labels of its offices. */
+function regionOffices(races: readonly OfficeRaces[]): { region: Region; offices: string[] }[] {
+	const byKey = new Map<string, { region: Region; offices: string[] }>()
 
 	for (const { contest, entries } of races) {
-		for (const { state } of entries) {
-			const held = byKey.get(state.key) ?? { state, offices: [] }
+		for (const { region } of entries) {
+			const held = byKey.get(region.key) ?? { region, offices: [] }
 
 			if (!held.offices.includes(contest.label)) held.offices.push(contest.label)
 
-			byKey.set(state.key, held)
+			byKey.set(region.key, held)
 		}
 	}
 
@@ -73,17 +86,82 @@ function stateOffices(races: readonly OfficeRaces[]): { state: UsState; offices:
 }
 
 /**
- * The matches of a group in the order of their rows. A state whose postal code
- * is a word of the query comes first, so `in` lists Indiana before Illinois. Then
- * the order is by the name of the state. The races of one state keep their
+ * The matches of a group in the order of their rows. A region whose key is a
+ * word of the query comes first, so `in` lists Indiana before Illinois. Then
+ * the order is by the name of the region. The races of one region keep their
  * order, which is by district.
  */
-function sortMatches<T extends { state: UsState }>(matches: readonly T[], query: string): T[] {
+function sortMatches<T extends { region: Region }>(matches: readonly T[], query: string): T[] {
 	const words = searchWords(query)
 
-	const rank = ({ state }: T) => (words.includes(state.key) ? 0 : 1)
+	const rank = ({ region }: T) => (words.includes(region.key) ? 0 : 1)
 
-	return matches.toSorted((a, b) => rank(a) - rank(b) || a.state.name.localeCompare(b.state.name))
+	return matches.toSorted((a, b) => rank(a) - rank(b) || a.region.name.localeCompare(b.region.name))
+}
+
+/**
+ * How well the name of a subregion matches the words of a query: `0` for the
+ * whole name, `1` for its start, and `2` for another part. `null` for no match.
+ *
+ * Each word must be in the name of the subregion, start a word of the name of
+ * its region, or be the key of its region or the name of its level. So
+ * `washington or` finds Washington in Oregon, and not in Georgia. One word at
+ * least must be in the name of the subregion, so `georgia` does not list each
+ * subregion of Georgia.
+ */
+function nameRank(name: string, words: readonly string[], place: readonly string[]): number | null {
+	const own = words.filter((word) => name.includes(word))
+
+	const known = (word: string) => own.includes(word) || place.some((text) => text.startsWith(word))
+
+	if (own.length === 0 || !words.every(known)) return null
+
+	const text = own.join('')
+
+	if (name === text) return 0
+
+	return name.startsWith(text) ? 1 : 2
+}
+
+/**
+ * The subregions that match a query, best first: the subregions of a region
+ * whose key is a word of the query, then by the match of the name
+ * (`nameRank`), then by name, then by region. A subregion shows only when its
+ * region has a race.
+ */
+function subregionMatches(
+	{ country, races, subregions }: SearchScope,
+	query: string,
+): { subregion: SubregionShape; region: Region }[] {
+	const { subregion: level } = countryRegions(country)
+
+	const regions = new Map(regionOffices(races).map(({ region }) => [region.key, region]))
+
+	const words = searchWords(query).map(foldPlace).filter(Boolean)
+
+	const matches = subregions.flatMap((subregion) => {
+		const region = regions.get(subregion.parent)
+
+		if (region === undefined) return []
+
+		const rank = nameRank(foldPlace(subregion.name), words, [
+			...searchWords(region.name),
+			region.key,
+			level.slug,
+		])
+
+		return rank === null ? [] : [{ subregion, region, rank }]
+	})
+
+	const keyRank = ({ region }: { region: Region }) => (words.includes(region.key) ? 0 : 1)
+
+	return matches.sort(
+		(a, b) =>
+			keyRank(a) - keyRank(b) ||
+			a.rank - b.rank ||
+			a.subregion.name.localeCompare(b.subregion.name) ||
+			a.region.name.localeCompare(b.region.name),
+	)
 }
 
 /** The most leaders of a race that its row names. */
@@ -117,34 +195,57 @@ function raceDescription(entry: RaceEntry, query: string): string {
 }
 
 /**
- * The groups of the search for a query: the states, then the races of each
+ * The groups of the search for a query: the regions, the subregions, then the races of each
  * office in the order of the registry. A group with no match is left out.
  *
- * A state matches by its name or its postal code. A race matches as in the
+ * A region matches by its name or its key, such as a postal code. A subregion
+ * matches by its name, and its region narrows it (`subregionMatches`). A race matches as in the
  * search of the Drawer (`matchesSearch`), and by its office too, so
  * `georgia senate` finds the race.
  * An empty query gives no group, so the search opens on the search field
  * alone. A query gives at most {@link SEARCH_LIMIT} rows of each group, in the
  * order of `sortMatches`, and the count of all the matches of the group.
  */
-export function searchGroups(races: readonly OfficeRaces[], query: string): SearchGroup[] {
+export function searchGroups(scope: SearchScope, query: string): SearchGroup[] {
 	if (query.trim() === '') return []
 
-	const states = sortMatches(
-		stateOffices(races).filter(({ state }) => matchesWords([state.name, state.key], query)),
+	const { country, races } = scope
+
+	const levels = countryRegions(country)
+
+	const regions = sortMatches(
+		regionOffices(races).filter(({ region }) => matchesWords([region.name, region.key], query)),
 		query,
 	)
 
-	const stateRows: SearchRow[] = states.slice(0, SEARCH_LIMIT).map(({ state, offices }) => ({
-		key: `state:${state.key}`,
-		label: state.name,
+	const regionRows: SearchRow[] = regions.slice(0, SEARCH_LIMIT).map(({ region, offices }) => ({
+		key: `${levels.region.slug}:${region.key}`,
+		label: region.name,
 		description: offices.join(', '),
-		state,
+		region,
+		subregion: null,
 		race: null,
-		step: drawerStep(state),
+		step: drawerStep(region),
 	}))
 
-	const groups: SearchGroup[] = [{ heading: 'States', rows: stateRows, total: states.length }]
+	const subregions = subregionMatches(scope, query)
+
+	const subregionRows: SearchRow[] = subregions
+		.slice(0, SEARCH_LIMIT)
+		.map(({ subregion, region }) => ({
+			key: `${levels.subregion.slug}:${subregion.id}`,
+			label: subregion.name,
+			description: region.name,
+			region: null,
+			subregion,
+			race: null,
+			step: drawerStep(region, { subregion: subregion.id }),
+		}))
+
+	const groups: SearchGroup[] = [
+		{ heading: levels.region.plural, rows: regionRows, total: regions.length },
+		{ heading: levels.subregion.plural, rows: subregionRows, total: subregions.length },
+	]
 
 	for (const { contest, entries } of races) {
 		const matches = sortMatches(
@@ -158,7 +259,8 @@ export function searchGroups(races: readonly OfficeRaces[], query: string): Sear
 			key: entryKey(entry),
 			label: entryName(entry),
 			description: raceDescription(entry, query),
-			state: null,
+			region: null,
+			subregion: null,
 			race: entry,
 			step: entryStep(entry),
 		}))
@@ -176,7 +278,7 @@ export type ElectionRaces = {
 	races: readonly OfficeRaces[]
 }
 
-/** One row of the search of every election: an election, a state, or a race, and the address of its page. */
+/** One row of the search of every election: an election, a region, or a race, and the address of its page. */
 export type LinkRow = Omit<SearchRow, 'step'> & { href: string }
 
 /** One group of the search of every election. */
@@ -192,9 +294,12 @@ export type LinkGroup = Omit<SearchGroup, 'rows'> & { rows: LinkRow[] }
  * The heading of each group of an election names the election, such as
  * `Senate, 2026 Midterms`, because a pick leaves the list for the page of
  * that election.
+ *
+ * @param subregions - The subregions of each country, by its code.
  */
 export function electionsSearchGroups(
 	elections: readonly ElectionRaces[],
+	subregions: ReadonlyMap<string, readonly SubregionShape[]>,
 	query: string,
 ): LinkGroup[] {
 	const rows: LinkRow[] = elections
@@ -205,7 +310,8 @@ export function electionsSearchGroups(
 			key: `election:${electionPath(election)}`,
 			label: electionName(election),
 			description: election.countryName,
-			state: null,
+			region: null,
+			subregion: null,
 			race: null,
 			href: electionPath(election),
 		}))
@@ -214,7 +320,11 @@ export function electionsSearchGroups(
 
 	// An empty query gives no group of an election (`searchGroups`).
 	for (const { election, races } of elections) {
-		for (const group of searchGroups(races, query)) {
+		const { country } = election
+
+		const scope = { country, races, subregions: subregions.get(country) ?? [] }
+
+		for (const group of searchGroups(scope, query)) {
 			groups.push({
 				heading: `${group.heading}, ${electionName(election)}`,
 				total: group.total,

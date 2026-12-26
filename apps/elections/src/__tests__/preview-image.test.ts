@@ -1,15 +1,15 @@
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import type { Region } from '../elections/regions'
+import { findRegion } from '../elections/regions'
 import type { Contest, Election } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
-import type { UsState } from '../elections/us-states'
-import { stateOfKey } from '../elections/us-states'
 import { readNationalRace, readRace } from '../server/civic-race'
 import { atlasCountyNames } from '../server/county-names'
-import { electionImage, officeImage, stateImage, stateOfficeImage } from '../server/preview-image'
+import { electionImage, officeImage, regionImage, regionOfficeImage } from '../server/preview-image'
 import { nationalRace, race } from '../server/races'
-import type { NationalRace } from '../types'
+import type { NationalRace, RegionRace } from '../types'
 import gaSenate from './fixtures/ga-senate.json'
 import governors from './fixtures/governors.json'
 import house from './fixtures/house.json'
@@ -35,12 +35,14 @@ const RACES: Record<number, NationalRace> = {
 const georgia = readRace(87087, gaSenate, '13', atlasCountyNames)
 
 // The fixture is from a count that goes on, so end the count of each county.
-const counties = georgia.counties.map((county) => ({ ...county, counted: true }))
-
-type Region = NationalRace['regions'][number]
+const subregions = georgia.subregions.map((subregion) => ({ ...subregion, counted: true }))
 
 /** Gives the races to the reads of a picture, each region through its change. */
-function stubRaces({ region = (value) => value }: { region?: (value: Region) => Region } = {}) {
+function stubRaces({
+	region = (value) => value,
+}: {
+	region?: (value: RegionRace) => RegionRace
+} = {}) {
 	vi.mocked(nationalRace).mockImplementation(async (id) => {
 		const national = RACES[id]
 
@@ -49,11 +51,11 @@ function stubRaces({ region = (value) => value }: { region?: (value: Region) => 
 		return { ...national, regions: national.regions.map(region) }
 	})
 
-	vi.mocked(race).mockImplementation(async (id) => ({ ...georgia, id, counties }))
+	vi.mocked(race).mockImplementation(async (id) => ({ ...georgia, id, subregions }))
 }
 
 /** The same region with no winner. */
-function uncall(value: Region): Region {
+function uncall(value: RegionRace): RegionRace {
 	return {
 		...value,
 		candidates: value.candidates.map((candidate) => ({ ...candidate, winner: false })),
@@ -61,18 +63,18 @@ function uncall(value: Region): Region {
 }
 
 /** The election, the office, and the state that the cases name. */
-function named(office: string, key: string): [Election, Contest, UsState] {
+function named(office: string, key: string): [Election, Contest, Region] {
 	const election = findElection('2026', 'us', 'midterms')
 
 	const contest = election && findContest(election, office)
 
-	const state = stateOfKey(key)
+	const region = findRegion('us', key)
 
-	if (election === undefined || contest === undefined || state === undefined) {
+	if (election === undefined || contest === undefined || region === undefined) {
 		throw new Error(`The midterms have no ${office} or no ${key}.`)
 	}
 
-	return [election, contest, state]
+	return [election, contest, region]
 }
 
 const [midterms, senateContest, ga] = named('senate', 'ga')
@@ -94,14 +96,14 @@ describe('the picture of a preview', () => {
 
 		expect(response.headers.get('Cache-Control')).toBe('public, max-age=300')
 
-		expect(await response.text()).toBe(await markupText(officeImage(houseContest)))
+		expect(await response.text()).toBe(await markupText(officeImage(midterms, houseContest)))
 	})
 
 	it('draws the map of the first office for an election with no districts', async () => {
 		stubRaces()
 
 		expect(await markupText(electionImage({ ...midterms, contests: [senateContest] }))).toBe(
-			await markupText(officeImage(senateContest)),
+			await markupText(officeImage(midterms, senateContest)),
 		)
 	})
 
@@ -110,10 +112,10 @@ describe('the picture of a preview', () => {
 
 		const pictures = [
 			electionImage(midterms),
-			officeImage(senateContest),
-			stateImage(midterms, ga),
-			stateOfficeImage(senateContest, ga),
-			stateOfficeImage(houseContest, ga),
+			officeImage(midterms, senateContest),
+			regionImage(midterms, ga),
+			regionOfficeImage(midterms, senateContest, ga),
+			regionOfficeImage(midterms, houseContest, ga),
 		]
 
 		for (const picture of pictures) {
@@ -128,7 +130,7 @@ describe('the picture of a preview', () => {
 	it('draws the stripes of a split state only once each of its seats is called', async () => {
 		stubRaces()
 
-		expect(await markupText(officeImage(houseContest))).toContain('url(#stripes)')
+		expect(await markupText(officeImage(midterms, houseContest))).toContain('url(#stripes)')
 
 		// Wisconsin has a tie of its called seats in the fixture. A tie of fewer seats can still break.
 		const [first, second] = ['Democratic', 'Republican'].map(
@@ -143,7 +145,7 @@ describe('the picture of a preview', () => {
 			region: (value) => (value.key === first || value.key === second ? value : uncall(value)),
 		})
 
-		const open = await markupText(officeImage(houseContest))
+		const open = await markupText(officeImage(midterms, houseContest))
 
 		expect(open).not.toContain('url(#stripes)')
 
@@ -153,19 +155,19 @@ describe('the picture of a preview', () => {
 	it('draws a state in one gray', async () => {
 		stubRaces()
 
-		expect(await markupText(stateImage(midterms, ga))).not.toMatch(/absolute text-(blue|red)-600/)
+		expect(await markupText(regionImage(midterms, ga))).not.toMatch(/absolute text-(blue|red)-600/)
 	})
 
 	it('colors the counties of a race only once the race is called', async () => {
 		stubRaces()
 
-		expect(await markupText(stateOfficeImage(senateContest, ga))).toContain(
+		expect(await markupText(regionOfficeImage(midterms, senateContest, ga))).toContain(
 			'absolute text-blue-600',
 		)
 
 		stubRaces({ region: uncall })
 
-		expect(await markupText(stateOfficeImage(senateContest, ga))).not.toMatch(
+		expect(await markupText(regionOfficeImage(midterms, senateContest, ga))).not.toMatch(
 			/absolute text-(blue|red)-600/,
 		)
 	})
@@ -173,8 +175,8 @@ describe('the picture of a preview', () => {
 	it('gives a 404 for a state or an office with no race', async () => {
 		stubRaces()
 
-		await expect(stateImage(midterms, dc)).rejects.toThrow(/404/)
+		await expect(regionImage(midterms, dc)).rejects.toThrow(/404/)
 
-		await expect(stateOfficeImage(senateContest, ca)).rejects.toThrow(/404/)
+		await expect(regionOfficeImage(midterms, senateContest, ca)).rejects.toThrow(/404/)
 	})
 })

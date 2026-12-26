@@ -1,5 +1,5 @@
 import { cacheLife } from 'next/cache'
-import { stateOfKey } from '../elections/us-states'
+import { findRegion } from '../elections/regions'
 import type { Candidate, NationalRace, Race } from '../types'
 import { isCounting } from '../utilities/race-math'
 import { fetchRace } from './civic'
@@ -68,29 +68,29 @@ export function nationalRace(
 	return unwrap(cachedNationalRace(id, runoffs))
 }
 
-/** One race of a state or a district, with its counties. */
+/** One race of a region or a district, with its subregions. */
 export function race(id: number): Promise<Race> {
 	return unwrap(cachedRace(id))
 }
 
 /**
- * Reads one race of a state or a district from civicAPI and parses it. It sets
+ * Reads one race of a region or a district from civicAPI and parses it. It sets
  * no cache life, so the cache scope that calls it sets its own.
  */
-async function readStateRace(id: number): Promise<Read<Race>> {
+async function readRegionRace(id: number): Promise<Read<Race>> {
 	const read = await fetchRace(id)
 
 	if (!read.ok) return read
 
 	const raw = read.raw
 
-	const province = (raw as { province?: unknown } | null)?.province
+	const { country, province } = (raw ?? {}) as { country?: unknown; province?: unknown }
 
-	const state = typeof province === 'string' ? stateOfKey(province.toLowerCase()) : undefined
+	const region = findRegion(String(country).toLowerCase(), String(province).toLowerCase())
 
-	if (state === undefined) throw new Error(`Race ${id} names no state of the US.`)
+	if (region === undefined) throw new Error(`Race ${id} names no region of its country.`)
 
-	return { ok: true, value: readRace(id, raw, state.fips, atlasCountyNames) }
+	return { ok: true, value: readRace(id, raw, region.id, atlasCountyNames) }
 }
 
 async function cachedNationalRace(
@@ -105,7 +105,7 @@ async function cachedNationalRace(
 		fetchRace(id),
 		...Object.entries(runoffs).map(async ([key, raceId]) => ({
 			key,
-			read: await readStateRace(raceId),
+			read: await readRegionRace(raceId),
 		})),
 	])
 
@@ -129,7 +129,7 @@ async function cachedNationalRace(
 async function cachedRace(id: number): Promise<Read<Race>> {
 	'use cache'
 
-	const read = await readStateRace(id)
+	const read = await readRegionRace(id)
 
 	if (!read.ok) return failed(read.message)
 

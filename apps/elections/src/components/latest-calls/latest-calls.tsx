@@ -18,7 +18,7 @@ import { entryKey, entryStep } from '../../utilities/results'
  * `Texas House 3rd District`.
  */
 function raceName(entry: RaceEntry): string {
-	const office = `${entry.state.name} ${entry.contest.label}`
+	const office = `${entry.region.name} ${entry.contest.label}`
 
 	return entry.district === null ? office : `${office} ${districtName(entry.district)}`
 }

@@ -1,14 +1,14 @@
 import type { DateText } from 'ui/server'
 import { formatDateText } from 'ui/server'
-import { stateOfFips } from '../elections/us-states'
+import { findRegionById } from '../elections/regions'
 import type {
 	Candidate,
-	CountyResult,
 	NationalRace,
 	PartySeats,
 	PartySlot,
 	Race,
 	RegionRace,
+	RegionResult,
 } from '../types'
 import { isCounting, isFullyIn } from '../utilities/race-math'
 
@@ -198,7 +198,7 @@ const MERGED: Record<string, { fips: string; name: string }> = {
 }
 
 /** The votes of a county or a part of one. */
-function countedVotes(part: CountyResult): number {
+function countedVotes(part: RegionResult): number {
 	return part.candidates.reduce((sum, candidate) => sum + candidate.votes, 0)
 }
 
@@ -208,7 +208,7 @@ function countedVotes(part: CountyResult): number {
  * is in. The expected vote of a part is its votes over its percent reporting,
  * so a part with 0% reporting has no known expected vote and adds none.
  */
-function mergeCounty(a: CountyResult, b: CountyResult): CountyResult {
+function mergeCounty(a: RegionResult, b: RegionResult): RegionResult {
 	const votes = new Map<string, Candidate>()
 
 	for (const candidate of [...a.candidates, ...b.candidates]) {
@@ -289,10 +289,10 @@ function readCounties(
 	stateFips: string,
 	names: CountyNames,
 	ended: boolean,
-): CountyResult[] {
+): RegionResult[] {
 	const rows = record(value, path)
 
-	const counties = new Map<string, CountyResult>()
+	const counties = new Map<string, RegionResult>()
 
 	for (const [slug, entry] of Object.entries(rows)) {
 		const at = `${path}.${slug}`
@@ -309,17 +309,17 @@ function readCounties(
 
 		const reporting = count(row.percent_reporting, `${at}.percent_reporting`)
 
-		const county: CountyResult = {
-			fips: merged?.fips ?? fips,
+		const county: RegionResult = {
+			id: merged?.fips ?? fips,
 			name: merged?.name ?? name,
 			reporting,
 			counted: ended || isFullyIn(reporting),
 			candidates: readCandidates(row.candidates, `${at}.candidates`),
 		}
 
-		const held = counties.get(county.fips)
+		const held = counties.get(county.id)
 
-		counties.set(county.fips, held ? mergeCounty(held, county) : county)
+		counties.set(county.id, held ? mergeCounty(held, county) : county)
 	}
 
 	return [...counties.values()]
@@ -337,7 +337,7 @@ function readCounties(
 export function readRace(id: number, value: unknown, stateFips: string, names: CountyNames): Race {
 	const raw = record(value, 'race')
 
-	const state = stateOfFips(stateFips)
+	const state = findRegionById('us', stateFips)
 
 	if (state === undefined) throw new Error(`No state of the US has the FIPS code ${stateFips}.`)
 
@@ -355,7 +355,7 @@ export function readRace(id: number, value: unknown, stateFips: string, names: C
 		pollsClose: raceTime(raw.polls_close, state.zone),
 		calledAt: raceTime(raw.called_at, state.zone),
 		candidates,
-		counties: readCounties(raw.region_results, 'race.region_results', stateFips, names, ended),
+		subregions: readCounties(raw.region_results, 'race.region_results', stateFips, names, ended),
 	}
 }
 

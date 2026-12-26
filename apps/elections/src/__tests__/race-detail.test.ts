@@ -4,16 +4,16 @@ import { render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import { describe, expect, it, vi } from 'vitest'
-import type { RaceError } from '../components/race-detail'
 import { RaceDetail } from '../components/race-detail'
-import { CountyMap } from '../components/race-detail/county-map'
+import { SubregionMap } from '../components/race-detail/subregion-map'
+import type { ReadError } from '../components/retry-alert'
 import { findContest, findElection } from '../elections/registry'
 import { readNationalRace } from '../server/civic-race'
-import { countyShapes } from '../server/county-shapes'
+import { subregionShapes } from '../server/subregion-shapes'
 import { readEntries } from '../utilities/results'
 import senate from './fixtures/senate.json'
 
-vi.mock('../api/county-api', () => ({ fetchCountyShapes: vi.fn(() => new Promise(() => {})) }))
+vi.mock('../api/region-api', () => ({ fetchSubregionShapes: vi.fn(() => new Promise(() => {})) }))
 
 const election = findElection('2026', 'us', 'midterms')
 
@@ -21,19 +21,19 @@ const contest = election && findContest(election, 'senate')
 
 if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
 
-const entry = readEntries(contest, readNationalRace(87528, senate)).find(
-	(candidate) => candidate.state.key === 'ga',
+const entry = readEntries('us', contest, readNationalRace(87528, senate)).find(
+	(candidate) => candidate.region.key === 'ga',
 )
 
 if (entry === undefined) throw new Error('The fixture has no Georgia race.')
 
 /** The county shapes of Georgia, as the page reads them on the server. */
-const shapes = JSON.parse(countyShapes('13')) as MapFeatureCollection
+const shapes = JSON.parse(subregionShapes(entry.region)) as MapFeatureCollection
 
 describe('RaceDetail', () => {
 	it('stops the pulse of the county map when the race does not load', () => {
 		/** The regions of the map of a race that has not loaded draw, and pulse. */
-		const pulses = (error: RaceError | null) => {
+		const pulses = (error: ReadError | null) => {
 			const view = render(
 				h(QueryClientProvider, {
 					client: new QueryClient(),
@@ -41,11 +41,11 @@ describe('RaceDetail', () => {
 						entry,
 						race: undefined,
 						error,
-						onCounty: () => {},
-						view: 'counties',
+						onSubregion: () => {},
+						view: 'map',
 						onViewChange: () => {},
 						shapes,
-						CountyMap,
+						SubregionMap,
 					}),
 				}),
 			)
@@ -67,7 +67,7 @@ describe('RaceDetail', () => {
 
 	it('shows no search of the counties when the race does not load', () => {
 		/** Whether the search shows, with or with no error of the read. */
-		const shows = (error: RaceError | null) => {
+		const shows = (error: ReadError | null) => {
 			const view = render(
 				h(QueryClientProvider, {
 					client: new QueryClient(),
@@ -75,11 +75,11 @@ describe('RaceDetail', () => {
 						entry,
 						race: undefined,
 						error,
-						onCounty: () => {},
-						view: 'counties',
+						onSubregion: () => {},
+						view: 'map',
 						onViewChange: () => {},
 						shapes,
-						CountyMap,
+						SubregionMap,
 					}),
 				}),
 			)
@@ -104,11 +104,11 @@ describe('RaceDetail', () => {
 					entry: { ...entry, firstRound: { day: null, candidates: entry.candidates } },
 					race: undefined,
 					error: null,
-					onCounty: () => {},
+					onSubregion: () => {},
 					view: 'overview',
 					onViewChange: () => {},
 					shapes,
-					CountyMap,
+					SubregionMap,
 				}),
 			}),
 		)

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Region } from '../elections/regions'
 import type { Election } from '../elections/registry'
-import type { UsState } from '../elections/us-states'
 
 /**
  * The search of the router. `null` follows the address of the browser. A
@@ -28,7 +28,7 @@ let useDrawerStep: typeof import('../hooks/use-drawer').useDrawerStep
 
 let midterms: Election
 
-let georgia: UsState
+let georgia: Region
 
 // The Drawer keeps the record of its history entries, and the address keeps
 // the path that leads the router, in module scope. A case that opens the
@@ -39,10 +39,10 @@ let georgia: UsState
 beforeEach(async () => {
 	vi.resetModules()
 
-	const [drawer, registry, states] = await Promise.all([
+	const [drawer, registry, regions] = await Promise.all([
 		import('../hooks/use-drawer'),
 		import('../elections/registry'),
-		import('../elections/us-states'),
+		import('../elections/regions'),
 	])
 
 	useDrawerGo = drawer.useDrawerGo
@@ -53,13 +53,13 @@ beforeEach(async () => {
 
 	if (election === undefined) throw new Error('The registry has no 2026 midterms.')
 
-	const state = states.stateOfKey('ga')
+	const region = regions.findRegion('us', 'ga')
 
-	if (state === undefined) throw new Error('No state has the key ga.')
+	if (region === undefined) throw new Error('No state has the key ga.')
 
 	midterms = election
 
-	georgia = state
+	georgia = region
 })
 
 describe('useDrawerStep', () => {
@@ -98,7 +98,7 @@ describe('useDrawerStep', () => {
 				office: null,
 				district: null,
 				view: 'overview',
-				county: null,
+				subregion: null,
 			}),
 		)
 
@@ -147,18 +147,18 @@ describe('useDrawerStep', () => {
 			office: 'senate',
 			district: null,
 			view: 'overview',
-			county: null,
+			subregion: null,
 		} as const
 
 		act(() => result.current.go(race))
 
 		const before = window.history.length
 
-		act(() => result.current.go({ ...race, view: 'counties' }, 'replace'))
+		act(() => result.current.go({ ...race, view: 'map' }, 'replace'))
 
 		expect(window.history.length).toBe(before)
 
-		expect(result.current.step?.view).toBe('counties')
+		expect(result.current.step?.view).toBe('map')
 
 		const back = vi.spyOn(window.history, 'go').mockImplementation(() => undefined)
 
@@ -189,7 +189,7 @@ describe('useDrawerStep', () => {
 				office: 'senate',
 				district: null,
 				view: 'overview',
-				county: null,
+				subregion: null,
 			}),
 		)
 
@@ -204,7 +204,7 @@ describe('useDrawerStep', () => {
 				office: 'senate',
 				district: null,
 				view: 'overview',
-				county: null,
+				subregion: null,
 			}),
 		)
 

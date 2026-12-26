@@ -1,23 +1,23 @@
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
-import { ElectionViews, StateOfficeView, StateOverviewView } from '@/components/election-views'
-import { countyAspect } from '@/server/county-shapes'
+import { ElectionViews, RegionOfficeView, RegionOverviewView } from '@/components/election-views'
 import type { SectionParams } from '@/server/params'
 import { readSection } from '@/server/params'
+import { regionOffices } from '@/server/region'
 import { electionResults } from '@/server/results'
-import { stateOffices } from '@/server/state'
-import { statePath } from '@/utilities/elections-url'
+import { subregionAspect } from '@/server/subregion-shapes'
+import { regionPath } from '@/utilities/elections-url'
 import { OVERVIEW, pageTitle } from '@/utilities/trail'
 
 /**
- * The frame of a section of an election: an office, or a state. The layout of
+ * The frame of a section of an election: an office, or a region. The layout of
  * the election renders the national map of an office, so an office passes its
  * page through.
  *
- * A state renders the view of each of its pages: the overview of the state
- * and each office with a race in the state. As in the layout of the election,
+ * A region renders the view of each of its pages: the overview of the region
+ * and each office with a race in the region. As in the layout of the election,
  * the view of the current page shows, and the other views stay mounted and
- * hidden, so a switch between the offices of the state shows a view that is
+ * hidden, so a switch between the offices of the region shows a view that is
  * already rendered. A page holds only its Drawer.
  */
 export default async function SectionLayout({
@@ -31,29 +31,29 @@ export default async function SectionLayout({
 
 	if (section.kind === 'office') return children
 
-	const { election, state } = section
+	const { election, region } = section
 
-	const offices = await stateOffices(await electionResults(election), state)
+	const offices = await regionOffices(await electionResults(election), region)
 
 	if (offices.length === 0) notFound()
 
-	const aspect = countyAspect(state.fips)
+	const aspect = subregionAspect(region)
 
 	const views = {
 		[OVERVIEW]: {
-			title: pageTitle(election, state.name),
-			view: <StateOverviewView election={election} state={state} offices={offices} />,
+			title: pageTitle(election, region.name),
+			view: <RegionOverviewView election={election} region={region} offices={offices} />,
 		},
 		...Object.fromEntries(
 			offices.map((office) => [
 				office.contest.slug,
 				{
-					title: pageTitle(election, state.name, office.contest.label),
+					title: pageTitle(election, region.name, office.contest.label),
 					view: (
-						<StateOfficeView
+						<RegionOfficeView
 							key={office.contest.slug}
 							election={election}
-							state={state}
+							region={region}
 							office={office}
 							offices={offices}
 							aspect={aspect}
@@ -66,7 +66,7 @@ export default async function SectionLayout({
 
 	return (
 		<>
-			<ElectionViews base={statePath(election, state, null)} views={views} />
+			<ElectionViews base={regionPath(election, region, null)} views={views} />
 
 			{children}
 		</>

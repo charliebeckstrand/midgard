@@ -65,14 +65,14 @@ describe('race math', () => {
 	})
 
 	it('counts the called seats of a delegation by party, and the leaders of the seats not called', () => {
-		const state = delegation([
+		const region = delegation([
 			[candidate('Republican', 60, true), candidate('Democratic', 40)],
 			[candidate('Republican', 55, true), candidate('Democratic', 45)],
 			[candidate('Democratic', 70, true), candidate('Republican', 30)],
 			[candidate('Democratic', 50), candidate('Republican', 49)],
 		])
 
-		expect(state).toEqual({
+		expect(region).toEqual({
 			parties: [
 				{ party: 'Republican', slot: 'red', seats: 2 },
 				{ party: 'Democratic', slot: 'blue', seats: 1 },

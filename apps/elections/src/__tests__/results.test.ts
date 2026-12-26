@@ -1,27 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import { stateRows } from '../components/national-map/state-rows'
+import { regionRows } from '../components/national-map/region-rows'
+import { findRegion } from '../elections/regions'
 import { findContest, findElection } from '../elections/registry'
-import { stateOfKey } from '../elections/us-states'
 import { readNationalRace } from '../server/civic-race'
 import { delegation } from '../utilities/race-math'
 import type { RaceEntry } from '../utilities/results'
 import {
 	closestRaces,
-	countyRows,
-	countyWinner,
 	delegationWinner,
 	delegations,
 	entryKey,
 	entryName,
 	entryStep,
 	matchesSearch,
-	partyCounties,
+	partySubregions,
 	raceDetail,
 	raceWinner,
 	readEntries,
+	regionRaces,
 	seatGroups,
-	stateRaces,
 	stepEntry,
+	subregionRows,
+	subregionWinner,
 } from '../utilities/results'
 import { contestItems, electionCrumbs, officeItems } from '../utilities/trail'
 import house from './fixtures/house.json'
@@ -37,13 +37,13 @@ if (midterms === undefined || senateContest === undefined || houseContest === un
 	throw new Error('The registry has no 2026 midterms.')
 }
 
-const senateEntries = readEntries(senateContest, readNationalRace(87528, senate))
+const senateEntries = readEntries('us', senateContest, readNationalRace(87528, senate))
 
-const houseEntries = readEntries(houseContest, readNationalRace(87524, house))
+const houseEntries = readEntries('us', houseContest, readNationalRace(87524, house))
 
 describe('the races of a contest', () => {
 	it('reads each region into its state and district', () => {
-		const ga06 = houseEntries.find((entry) => entry.state.key === 'ga' && entry.district === '06')
+		const ga06 = houseEntries.find((entry) => entry.region.key === 'ga' && entry.district === '06')
 
 		expect(ga06 && entryName(ga06)).toBe('Georgia 6th District')
 
@@ -51,7 +51,7 @@ describe('the races of a contest', () => {
 	})
 
 	it('finds a race by its district or a candidate, with each word of the query', () => {
-		const ga06 = houseEntries.find((entry) => entry.state.key === 'ga' && entry.district === '06')
+		const ga06 = houseEntries.find((entry) => entry.region.key === 'ga' && entry.district === '06')
 
 		if (ga06 === undefined) throw new Error('The fixture has no Georgia 6th District.')
 
@@ -132,7 +132,7 @@ describe('a race with no votes', () => {
 
 		if (region === undefined) throw new Error('The fixture has no region.')
 
-		const [entry] = readEntries(senateContest, {
+		const [entry] = readEntries('us', senateContest, {
 			...national,
 			regions: [{ ...region, candidates }],
 		})
@@ -163,12 +163,12 @@ describe('the race of a step of the Drawer', () => {
 		{ contest: houseContest, entries: houseEntries },
 	]
 
-	const georgia = stateOfKey('ga')
+	const georgia = findRegion('us', 'ga')
 
 	if (georgia === undefined) throw new Error('The states have no Georgia.')
 
 	it('gives the race of a statewide office, or of a district', () => {
-		const ga06 = houseEntries.find((entry) => entry.state.key === 'ga' && entry.district === '06')
+		const ga06 = houseEntries.find((entry) => entry.region.key === 'ga' && entry.district === '06')
 
 		if (ga06 === undefined) throw new Error('The House has no Georgia 6th District.')
 
@@ -180,8 +180,8 @@ describe('the race of a step of the Drawer', () => {
 				office: 'senate',
 				district: null,
 				view: 'overview',
-				county: null,
-			})?.state.key,
+				subregion: null,
+			})?.region.key,
 		).toBe('ga')
 	})
 
@@ -192,7 +192,7 @@ describe('the race of a step of the Drawer', () => {
 				office: null,
 				district: null,
 				view: 'overview',
-				county: null,
+				subregion: null,
 			}),
 		).toBeUndefined()
 
@@ -202,17 +202,17 @@ describe('the race of a step of the Drawer', () => {
 				office: 'house',
 				district: null,
 				view: 'overview',
-				county: null,
+				subregion: null,
 			}),
 		).toBeUndefined()
 	})
 
 	it('keeps each office in the races of a state, with only the races of the state', () => {
-		const races = stateRaces(results, georgia)
+		const races = regionRaces(results, georgia)
 
 		expect(races.map((office) => office.contest.slug)).toEqual(['senate', 'house'])
 
-		expect(races.every((office) => office.entries.every((entry) => entry.state === georgia))).toBe(
+		expect(races.every((office) => office.entries.every((entry) => entry.region === georgia))).toBe(
 			true,
 		)
 	})
@@ -235,9 +235,9 @@ describe('the seat chart', () => {
 
 describe('the Winner map', () => {
 	it('colors a statewide race by its winner, or by the lead of its leader', () => {
-		const ga = senateEntries.find((entry) => entry.state.key === 'ga')
+		const ga = senateEntries.find((entry) => entry.region.key === 'ga')
 
-		const ak = senateEntries.find((entry) => entry.state.key === 'ak')
+		const ak = senateEntries.find((entry) => entry.region.key === 'ak')
 
 		expect(ga && raceWinner(ga)).toBe('Democratic')
 
@@ -257,29 +257,29 @@ describe('the Winner map', () => {
 
 		const leads = [candidate('red', 900), candidate('blue', 600)]
 
-		expect(countyWinner({ candidates: leads, counted: true })).toBe('Republican')
+		expect(subregionWinner({ candidates: leads, counted: true })).toBe('Republican')
 
-		expect(countyWinner({ candidates: leads, counted: false })).toBe('Republican lead')
+		expect(subregionWinner({ candidates: leads, counted: false })).toBe('Republican lead')
 
-		expect(countyWinner({ candidates: [candidate('blue', 0)], counted: true })).toBeNull()
+		expect(subregionWinner({ candidates: [candidate('blue', 0)], counted: true })).toBeNull()
 	})
 
 	it('gives a map row of a county its category and its detail, and not its candidates', () => {
-		const [entry] = readEntries(senateContest, readNationalRace(87528, senate))
+		const [entry] = readEntries('us', senateContest, readNationalRace(87528, senate))
 
 		if (entry === undefined) throw new Error('The fixture has no race.')
 
-		const county = { reporting: 100, counted: true, candidates: entry.candidates }
+		const subregion = { reporting: 100, counted: true, candidates: entry.candidates }
 
-		expect(countyRows([{ ...county, fips: '13121', name: 'Fulton' }])).toEqual([
-			{ fips: '13121', winner: countyWinner(county), detail: raceDetail(county) },
+		expect(subregionRows([{ ...subregion, id: '13121', name: 'Fulton' }])).toEqual([
+			{ id: '13121', winner: subregionWinner(subregion), detail: raceDetail(subregion) },
 		])
 	})
 
 	it('marks a tie of the called seats of a state as Split', () => {
-		const byState = delegations(houseEntries)
+		const byRegion = delegations(houseEntries)
 
-		const montana = byState.get('mt')
+		const montana = byRegion.get('mt')
 
 		expect(montana && delegationWinner(montana)).toBe('Split')
 
@@ -337,7 +337,7 @@ describe('the Winner map', () => {
 			{ name: party, party, slot, votes: 1, percent: 100, winner: false, incumbent: false },
 		]
 
-		const ak = houseEntries.find((entry) => entry.state.key === 'ak')
+		const ak = houseEntries.find((entry) => entry.region.key === 'ak')
 
 		if (ak === undefined) throw new Error('The House fixture has no Alaska race.')
 
@@ -347,12 +347,12 @@ describe('the Winner map', () => {
 			{ ...ak, district: '02', candidates: leader('R', 'red') },
 		]
 
-		expect(stateRows(tied, delegations(tied))).toMatchObject([{ fips: '02', winner: null }])
+		expect(regionRows(tied, delegations(tied))).toMatchObject([{ id: '02', winner: null }])
 	})
 })
 
 describe('the detail of a region of a map', () => {
-	const ga = senateEntries.find((entry) => entry.state.key === 'ga')
+	const ga = senateEntries.find((entry) => entry.region.key === 'ga')
 
 	if (ga === undefined) throw new Error('The fixture has no Georgia Senate race.')
 
@@ -373,12 +373,12 @@ describe('the detail of a region of a map', () => {
 	})
 
 	it('gives the seats of each party of a House delegation', () => {
-		const states = delegations(houseEntries)
+		const regions = delegations(houseEntries)
 
-		const row = stateRows(houseEntries, states).find(({ fips }) => fips === '13')
+		const row = regionRows(houseEntries, regions).find(({ id }) => id === '13')
 
 		expect(row?.detail).toEqual(
-			states.get('ga')?.parties.map(({ party, seats, slot }) => ({
+			regions.get('ga')?.parties.map(({ party, seats, slot }) => ({
 				value: String(seats),
 				label: party,
 				color: slot,
@@ -404,7 +404,7 @@ describe('the trail and the office switch', () => {
 	})
 
 	it('ends the trail of a page of a state at the state', () => {
-		const georgia = stateOfKey('ga')
+		const georgia = findRegion('us', 'ga')
 
 		const crumbs = electionCrumbs(midterms, georgia)
 
@@ -414,11 +414,11 @@ describe('the trail and the office switch', () => {
 	})
 
 	it('leads the switch of a state to the pages of the state, with no pick for an office it has no race of', () => {
-		const georgia = stateOfKey('ga')
+		const georgia = findRegion('us', 'ga')
 
 		if (georgia === undefined) throw new Error('The states have no Georgia.')
 
-		const items = officeItems(midterms, { state: georgia, offices: new Set(['house']) })
+		const items = officeItems(midterms, { region: georgia, offices: new Set(['house']) })
 
 		expect(items.map((item) => [item.href, item.disabled])).toEqual([
 			['/2026/us/midterms/georgia', false],
@@ -460,10 +460,10 @@ describe('the counties of many races', () => {
 	})
 
 	it('adds the votes of each party in a county over the races, and keeps the lowest percent reporting', () => {
-		const counties = partyCounties([
+		const subregions = partySubregions([
 			[
 				{
-					fips: '13121',
+					id: '13121',
 					name: 'Fulton',
 					reporting: 99.9,
 					counted: true,
@@ -472,14 +472,14 @@ describe('the counties of many races', () => {
 			],
 			[
 				{
-					fips: '13121',
+					id: '13121',
 					name: 'Fulton',
 					reporting: 80,
 					counted: false,
 					candidates: [candidate('Republican', 'red', 250), candidate('Democratic', 'blue', 50)],
 				},
 				{
-					fips: '13089',
+					id: '13089',
 					name: 'DeKalb',
 					reporting: 99.9,
 					counted: true,
@@ -488,9 +488,9 @@ describe('the counties of many races', () => {
 			],
 		])
 
-		expect(counties).toHaveLength(2)
+		expect(subregions).toHaveLength(2)
 
-		const [fulton, dekalb] = counties
+		const [fulton, dekalb] = subregions
 
 		expect(fulton?.reporting).toBe(80)
 
@@ -506,6 +506,6 @@ describe('the counties of many races', () => {
 			['Republican', 10],
 		])
 
-		expect(countyWinner(dekalb ?? { candidates: [], counted: false })).toBe('Democratic')
+		expect(subregionWinner(dekalb ?? { candidates: [], counted: false })).toBe('Democratic')
 	})
 })

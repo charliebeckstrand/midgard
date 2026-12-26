@@ -6,10 +6,10 @@ import type { Root } from 'react-dom/client'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { fetchCountyShapes } from '../api/county-api'
+import { fetchSubregionShapes } from '../api/region-api'
 import { ElectionDrawer } from '../components/election-drawer'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
-import { CountyMap } from '../components/race-detail/county-map'
+import { SubregionMap } from '../components/race-detail/subregion-map'
 import { RaceSearchProvider } from '../components/race-search'
 import type { Election } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
@@ -33,7 +33,7 @@ vi.mock('../server/races', () => ({ race: vi.fn() }))
 
 vi.mock('../api/race-api', () => ({ fetchRace: vi.fn(() => new Promise(() => {})) }))
 
-vi.mock('../api/county-api', () => ({ fetchCountyShapes: vi.fn(() => new Promise(() => {})) }))
+vi.mock('../api/region-api', () => ({ fetchSubregionShapes: vi.fn(() => new Promise(() => {})) }))
 
 const midterms = findElection('2026', 'us', 'midterms')
 
@@ -45,17 +45,21 @@ if (midterms === undefined || contest === undefined) {
 
 const election: Election = midterms
 
-const races = [{ contest, entries: readEntries(contest, readNationalRace(87528, senate)) }]
+const races = [{ contest, entries: readEntries('us', contest, readNationalRace(87528, senate)) }]
 
 const georgia = readRace(87087, gaSenate, '13', atlasCountyNames)
 
 vi.mocked(race).mockResolvedValue(georgia)
 
 /** The seed of the Drawer for a query string. */
-function readSeed(query: string) {
+async function readSeed(query: string) {
 	const params = Object.fromEntries(new URLSearchParams(query))
 
-	return drawerSeed(election, races, Promise.resolve(params))
+	const seed = await drawerSeed(election, races, Promise.resolve(params))
+
+	if (seed?.kind === 'subregion') throw new Error('The step shows no race.')
+
+	return seed
 }
 
 describe('drawerSeed', () => {
@@ -66,7 +70,7 @@ describe('drawerSeed', () => {
 
 		expect(seed?.map?.shapes.features.length).toBe(159)
 
-		expect(seed?.map?.CountyMap).toBe(CountyMap)
+		expect(seed?.map?.SubregionMap).toBe(SubregionMap)
 
 		expect((await readSeed('region=ga&office=senate'))?.map).toBeNull()
 
@@ -74,6 +78,31 @@ describe('drawerSeed', () => {
 		expect((await readSeed('region=ga&office=senate&view=counties&county=13121'))?.map).toBeNull()
 
 		expect(await readSeed('region=ga')).toBeNull()
+	})
+})
+
+describe('the seed of the overview of a county', () => {
+	const seedPlace = (query: string) =>
+		drawerSeed(election, races, Promise.resolve(Object.fromEntries(new URLSearchParams(query))))
+
+	it('reads the two leaders of each race in the county', async () => {
+		const county = georgia.subregions.find(({ id }) => id === '13121')
+
+		expect(await seedPlace('region=ga&county=13121')).toMatchObject({
+			kind: 'subregion',
+			id: '13121',
+			results: {
+				data: {
+					id: '13121',
+					name: 'Fulton',
+					races: [{ reporting: county?.reporting, candidates: county?.candidates.slice(0, 2) }],
+				},
+			},
+		})
+	})
+
+	it('gives no results for a county of another state', async () => {
+		expect(await seedPlace('region=ga&county=48201')).toMatchObject({ results: { data: null } })
 	})
 })
 
@@ -106,7 +135,7 @@ describe('ElectionDrawer', () => {
 
 		expect(plot?.querySelectorAll('path[data-region-index]').length).toBeGreaterThan(0)
 
-		expect(fetchCountyShapes).not.toHaveBeenCalled()
+		expect(fetchSubregionShapes).not.toHaveBeenCalled()
 	})
 
 	it('keeps the map of the first seed when a refresh gives a seed with no map', async () => {

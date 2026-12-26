@@ -12,8 +12,10 @@ import {
 } from 'ui/command-palette'
 import { Flex } from 'ui/structure/flex'
 import { Swatch } from 'ui/swatch'
+import { OUTLINE_SIZE } from '../../elections/regions'
 import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
+import { useSubregions } from '../../queries/region-queries'
 import { leaders, marginLabel, voteLeader, winningCandidate } from '../../utilities/race-math'
 import type { ElectionRaces, LinkGroup, SearchGroup, SearchRow } from '../../utilities/race-search'
 import { electionsSearchGroups, searchGroups } from '../../utilities/race-search'
@@ -21,7 +23,7 @@ import type { RaceEntry } from '../../utilities/results'
 import { useElectionRaces } from '../election-drawer/context'
 import { HeadToHead } from '../race-card'
 import { CallDot } from '../race-summary'
-import { StateIcon } from '../state-icon'
+import { OutlineIcon, RegionIcon } from '../region-icon'
 import { useRaceSearch } from './context'
 
 /**
@@ -70,10 +72,10 @@ function RowResult({ race }: { race: RaceEntry }) {
 }
 
 /**
- * The content of a row: the shape of a state or the color of the winner or the
+ * The content of a row: the shape of a place or the color of the winner or the
  * leader of a race, the name, the description, and the result of a race. A race
  * with neither, such as a race with no votes, shows no color and keeps its space.
- * The color takes the width of the shape, so the names of the states and the
+ * The color takes the width of the shape, so the names of the places and the
  * races align. The palette fixes the size of an icon at each density, so the
  * size of the color is fixed too.
  */
@@ -84,7 +86,11 @@ function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
 
 	return (
 		<>
-			{row.state === null ? null : <StateIcon state={row.state} />}
+			{row.region === null ? null : <RegionIcon region={row.region} />}
+
+			{row.subregion === null ? null : (
+				<OutlineIcon path={row.subregion.path} viewBox={`0 0 ${OUTLINE_SIZE} ${OUTLINE_SIZE}`} />
+			)}
 
 			{row.race === null ? null : (
 				<Swatch
@@ -117,7 +123,11 @@ function SearchResults({ election }: { election: Election }) {
 
 	const { pick } = useRaceSearch()
 
-	return searchGroups(races, query).map((group) => (
+	const { country } = election
+
+	const subregions = useSubregions([country]).get(country) ?? []
+
+	return searchGroups({ country, races, subregions }, query).map((group) => (
 		<CommandPaletteGroup key={group.heading}>
 			<GroupHeading group={group} />
 
@@ -151,13 +161,13 @@ export type RaceSearchPanelProps = PaletteState & { election: Election }
 
 /**
  * The command palette of the search of an election. An empty query lists
- * nothing. A query lists the states, then the races of each office, that match
- * it (`searchGroups`). A pick closes the palette and opens the Drawer on the
- * state or the race, with Back to search.
+ * nothing. A query lists the regions, the subregions, then the races of each
+ * office, that match it (`searchGroups`). A pick closes the palette and opens
+ * the Drawer on the place or the race, with Back to search.
  */
 export function RaceSearchPanel({ election, ...palette }: RaceSearchPanelProps) {
 	return (
-		<CommandPalette {...palette} placeholder="Search states, races, and candidates">
+		<CommandPalette {...palette} placeholder="Search places, races, and candidates">
 			<SearchResults election={election} />
 		</CommandPalette>
 	)
@@ -167,7 +177,11 @@ export function RaceSearchPanel({ election, ...palette }: RaceSearchPanelProps) 
 function ElectionsResults({ elections }: { elections: readonly ElectionRaces[] }) {
 	const query = useCommandPaletteDeferredQuery()
 
-	return electionsSearchGroups(elections, query).map((group) => (
+	const countries = [...new Set(elections.map(({ election }) => election.country))]
+
+	const subregions = useSubregions(countries)
+
+	return electionsSearchGroups(elections, subregions, query).map((group) => (
 		<CommandPaletteGroup key={group.heading}>
 			<GroupHeading group={group} />
 
@@ -185,9 +199,9 @@ export type ElectionsSearchPanelProps = PaletteState & { elections: readonly Ele
 
 /**
  * The command palette of the search of every election. An empty query lists
- * the elections. A query lists the elections, then the states and the races of
+ * the elections. A query lists the elections, then the regions and the races of
  * each election, that match it (`electionsSearchGroups`). A pick goes to the
- * page of the election, with the Drawer on the state or the race.
+ * page of the election, with the Drawer on the region or the race.
  */
 export function ElectionsSearchPanel({ elections, ...palette }: ElectionsSearchPanelProps) {
 	return (

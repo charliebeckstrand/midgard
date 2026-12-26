@@ -1,5 +1,6 @@
 'use client'
 
+import type { QueryKey } from '@tanstack/react-query'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import type { Seed } from 'shared/queries'
@@ -8,9 +9,26 @@ import { fetchRace } from '../api/race-api'
 import type { Race } from '../types'
 
 /**
- * One race with its counties, for the Drawer, or no read for `null`. `seed` is
- * the race that the page read on the server for the step of the address, so a
- * reload paints the Drawer whole. It fills only the query of its own race.
+ * Puts a seed from a new render of the page into the entry of a query.
+ * `seededQuery` fills only an empty entry, so a seed that is newer than the
+ * entry goes in here.
+ */
+export function useNewerSeed<Data>(queryKey: QueryKey, seed: Seed<Data> | null) {
+	const client = useQueryClient()
+
+	useEffect(() => {
+		if (seed === null) return
+
+		if ((client.getQueryState(queryKey)?.dataUpdatedAt ?? 0) < seed.readAt) {
+			client.setQueryData(queryKey, seed.data, { updatedAt: seed.readAt })
+		}
+	}, [client, queryKey, seed])
+}
+
+/**
+ * One race with its subregions, for the Drawer, or no read for `null`. `seed`
+ * is the race that the page read on the server for the step of the address, so
+ * a reload paints the Drawer whole. It fills only the query of its own race.
  *
  * The query has no clock of its own. Each new render of the page on the
  * server, such as after a navigation, reads the race of the Drawer again into
@@ -23,23 +41,14 @@ import type { Race } from '../types'
  * @param seed - The race that the page read, or `null`.
  */
 export function useRace(id: number | null, seed: Seed<Race> | null) {
-	const client = useQueryClient()
-
 	const seeded = seed !== null && seed.data.id === id ? seed : null
 
-	// `seededQuery` fills only an empty entry, so a seed from a new render goes in here.
-	useEffect(() => {
-		if (seeded === null) return
+	const queryKey = ['race', id]
 
-		const key = ['race', seeded.data.id]
-
-		if ((client.getQueryState(key)?.dataUpdatedAt ?? 0) < seeded.readAt) {
-			client.setQueryData(key, seeded.data, { updatedAt: seeded.readAt })
-		}
-	}, [client, seeded])
+	useNewerSeed(queryKey, seeded)
 
 	return useQuery({
-		queryKey: ['race', id],
+		queryKey,
 		queryFn: ({ signal }) => fetchRace(id ?? 0, signal),
 		enabled: id !== null,
 		...(seeded !== null ? seededQuery(seeded) : {}),

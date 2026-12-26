@@ -1,27 +1,27 @@
 import type { Seed } from 'shared/queries'
-import type { Candidate, CountyResult, Race } from '../types'
+import type { Candidate, Race, RegionResult } from '../types'
 
-/** A candidate in one county: the index in the candidates of the race, the votes, the percent, and the winner mark. */
-type CountyTally = [index: number, votes: number, percent: number, winner: boolean]
+/** A candidate in one subregion: the index in the candidates of the race, the votes, the percent, and the winner mark. */
+type SubregionTally = [index: number, votes: number, percent: number, winner: boolean]
 
 /**
- * A race as the page sends it to the Drawer. Each county of a race repeats the
- * name, the party, and the color of each candidate. The New Jersey Senate has
- * 152 candidates. Messages shows no link preview for a page over
- * 1 MB, so a county here holds only its counts.
+ * A race as the page sends it to the Drawer. Each subregion of a race repeats
+ * the name, the party, and the color of each candidate. The New Jersey Senate
+ * has 152 candidates. Messages shows no link preview for a page over 1 MB, so a
+ * subregion here holds only its counts.
  */
-export type PackedRace = Omit<Race, 'counties'> & {
-	counties: (Omit<CountyResult, 'candidates'> & {
+export type PackedRace = Omit<Race, 'subregions'> & {
+	subregions: (Omit<RegionResult, 'candidates'> & {
 		/** A candidate that the race does not hold in the same form stays whole. */
-		candidates: (CountyTally | Candidate)[]
+		candidates: (SubregionTally | Candidate)[]
 	})[]
 }
 
-/** Packs the counties of a race. {@link unpackRace} gives the same race back. */
+/** Packs the subregions of a race. {@link unpackRace} gives the same race back. */
 export function packRace(race: Race): PackedRace {
 	const indexes = new Map(race.candidates.map((candidate, index) => [candidate.name, index]))
 
-	const pack = (candidate: Candidate): CountyTally | Candidate => {
+	const pack = (candidate: Candidate): SubregionTally | Candidate => {
 		const index = indexes.get(candidate.name) ?? -1
 
 		const held = race.candidates[index]
@@ -36,16 +36,16 @@ export function packRace(race: Race): PackedRace {
 
 	return {
 		...race,
-		counties: race.counties.map((county) => ({
-			...county,
-			candidates: county.candidates.map(pack),
+		subregions: race.subregions.map((subregion) => ({
+			...subregion,
+			candidates: subregion.candidates.map(pack),
 		})),
 	}
 }
 
-/** The race of a {@link packRace}, with the candidates of each county in full. */
+/** The race of a {@link packRace}, with the candidates of each subregion in full. */
 export function unpackRace(race: PackedRace): Race {
-	const unpack = (packed: CountyTally | Candidate): Candidate[] => {
+	const unpack = (packed: SubregionTally | Candidate): Candidate[] => {
 		if (!Array.isArray(packed)) return [packed]
 
 		const [index, votes, percent, winner] = packed
@@ -57,9 +57,9 @@ export function unpackRace(race: PackedRace): Race {
 
 	return {
 		...race,
-		counties: race.counties.map((county) => ({
-			...county,
-			candidates: county.candidates.flatMap(unpack),
+		subregions: race.subregions.map((subregion) => ({
+			...subregion,
+			candidates: subregion.candidates.flatMap(unpack),
 		})),
 	}
 }

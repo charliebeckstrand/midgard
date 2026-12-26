@@ -1,14 +1,14 @@
+import type { Region } from '../elections/regions'
 import type { Election } from '../elections/registry'
 import { electionPath } from '../elections/registry'
-import type { UsState } from '../elections/us-states'
-import { officePath, statePath } from './elections-url'
+import { officePath, regionPath } from './elections-url'
 
 /**
  * The trail of a page, which is its title: the list of every election, the
- * year, the country, the election, and on the page of a state the state, such
- * as `Elections › 2026 › United States › Midterms › Georgia`. The office is not
- * a crumb, because the office switch under the title names it. The state of the
- * Drawer is not a crumb, because the Drawer shows it.
+ * year, the country, the election, and on the page of a region the region, such
+ * as `Elections › 2026 › United States › Midterms › Georgia`. The office is
+ * not a crumb, because the office switch under the title names it. The region
+ * of the Drawer is not a crumb, because the Drawer shows it.
  */
 
 /** One crumb of the trail. */
@@ -42,9 +42,9 @@ export function countryCrumbs(year: string, countryName: string): Crumb[] {
 
 /**
  * The trail of a page of an election, from the list of every election down to
- * the election, and to the state on a page of a state.
+ * the election, and to the region on a page of a region.
  */
-export function electionCrumbs(election: Election, state?: UsState): Crumb[] {
+export function electionCrumbs(election: Election, region?: Region): Crumb[] {
 	const year = String(election.year)
 
 	const crumbs: Crumb[] = [
@@ -55,8 +55,8 @@ export function electionCrumbs(election: Election, state?: UsState): Crumb[] {
 		{ label: election.name, href: electionPath(election) },
 	]
 
-	if (state !== undefined)
-		crumbs.push({ label: state.name, href: statePath(election, state, null) })
+	if (region !== undefined)
+		crumbs.push({ label: region.name, href: regionPath(election, region, null) })
 
 	return crumbs
 }
@@ -85,51 +85,52 @@ export type OfficeItem = {
 	label: string
 	/** The page of the item. */
 	href: string
-	/** The office has no race in the state, so the item takes no pick. */
+	/** The office has no race in the region, so the item takes no pick. */
 	disabled: boolean
 }
 
-/** The state of the pages of an office switch, and the offices with a race in the state. */
-export type StateScope = { state: UsState; offices: ReadonlySet<string> }
+/** The region of the pages of an office switch, and the offices with a race in the state. */
+export type RegionScope = { region: Region; offices: ReadonlySet<string> }
 
 /**
  * The items of the office switch of a page: the overview, then each office.
- * Each item leads to its page: a national page, or a page of the state of
+ * Each item leads to its page: a national page, or a page of the region of
  * `scope`.
  */
-export function officeItems(election: Election, scope?: StateScope): OfficeItem[] {
+export function officeItems(election: Election, scope?: RegionScope): OfficeItem[] {
 	return [
 		{
 			value: OVERVIEW,
 			label: 'Overview',
 			href:
-				scope === undefined ? officePath(election, null) : statePath(election, scope.state, null),
+				scope === undefined ? officePath(election, null) : regionPath(election, scope.region, null),
 			disabled: false,
 		},
-		...contestItems(election, scope?.offices, scope?.state),
+		...contestItems(election, scope?.offices, scope?.region),
 	]
 }
 
 /**
  * The item of each office, such as for the office menu of the Drawer. In a
- * state, an office with no race in the state stays in the list, disabled, so
- * the list keeps its shape from state to state.
+ * region, an office with no race in the region stays in the list, disabled, so
+ * the list keeps its shape from region to region.
  *
  * @param election - The election of the page.
- * @param offices - The slugs of the offices with a race in the state. Omit it
+ * @param offices - The slugs of the offices with a race in the region. Omit it
  * where each office has races.
- * @param state - The state whose pages the items lead to. Omit it for the
+ * @param region - The region whose pages the items lead to. Omit it for the
  * national pages.
  */
 export function contestItems(
 	election: Election,
 	offices?: ReadonlySet<string>,
-	state?: UsState,
+	region?: Region,
 ): OfficeItem[] {
 	return election.contests.map((contest) => ({
 		value: contest.slug,
 		label: contest.label,
-		href: state === undefined ? officePath(election, contest) : statePath(election, state, contest),
+		href:
+			region === undefined ? officePath(election, contest) : regionPath(election, region, contest),
 		disabled: offices !== undefined && !offices.has(contest.slug),
 	}))
 }
