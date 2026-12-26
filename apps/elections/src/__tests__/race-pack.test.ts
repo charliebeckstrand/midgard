@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readRace } from '../server/civic-race'
 import { atlasCountyNames } from '../server/county-names'
-import { packRace, unpackRace } from '../utilities/race-pack'
+import { packRace, unpackRace, unpackSeed } from '../utilities/race-pack'
 import gaSenate from './fixtures/ga-senate.json'
 
 const georgia = readRace(87087, gaSenate, '13', atlasCountyNames)
@@ -40,5 +40,17 @@ describe('packRace', () => {
 		}
 
 		expect(unpackRace(packRace(race))).toEqual(race)
+	})
+})
+
+describe('unpackSeed', () => {
+	it('gives one seed for one packed seed, so a return to the page finds the last data', () => {
+		const packed = { data: packRace(georgia), readAt: 1 }
+
+		const seed = unpackSeed(packed)
+
+		expect(seed).toEqual({ data: georgia, readAt: 1 })
+
+		expect(unpackSeed(packed)).toBe(seed)
 	})
 })

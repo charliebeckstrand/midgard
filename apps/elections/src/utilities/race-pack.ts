@@ -1,3 +1,4 @@
+import type { Seed } from 'shared/queries'
 import type { Candidate, CountyResult, Race } from '../types'
 
 /** A candidate in one county: the index in the candidates of the race, the votes, the percent, and the winner mark. */
@@ -61,4 +62,24 @@ export function unpackRace(race: PackedRace): Race {
 			candidates: county.candidates.flatMap(unpack),
 		})),
 	}
+}
+
+/** The seed that each packed seed gave. */
+const unpacked = new WeakMap<Seed<PackedRace>, Seed<Race>>()
+
+/**
+ * The seed of a race from its packed seed. One packed seed always gives the
+ * same object, because `seededQuery` finds the last data of a race by the
+ * identity of its seed when the reader goes back to the page.
+ */
+export function unpackSeed(packed: Seed<PackedRace>): Seed<Race> {
+	const held = unpacked.get(packed)
+
+	if (held !== undefined) return held
+
+	const seed = { data: unpackRace(packed.data), readAt: packed.readAt }
+
+	unpacked.set(packed, seed)
+
+	return seed
 }

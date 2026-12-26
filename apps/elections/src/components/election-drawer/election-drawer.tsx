@@ -3,7 +3,7 @@
 import { ArrowRight } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import type { ComponentType } from 'react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import type { Seed } from 'shared/queries'
 import { Badge } from 'ui/badge'
 import { Button } from 'ui/button'
@@ -20,7 +20,7 @@ import type { DrawerStep, RaceView } from '../../utilities/elections-url'
 import { districtName, drawerHref, drawerStep, statePath } from '../../utilities/elections-url'
 import { delegation, isCalled } from '../../utilities/race-math'
 import type { PackedRace } from '../../utilities/race-pack'
-import { unpackRace } from '../../utilities/race-pack'
+import { unpackSeed } from '../../utilities/race-pack'
 import type { OfficeRaces, RaceEntry } from '../../utilities/results'
 import { entryKey, matchesSearch, stateRaces, stepEntry } from '../../utilities/results'
 import { contestItems } from '../../utilities/trail'
@@ -430,15 +430,7 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 
 	const entry = step === null ? undefined : stepEntry(results, step)
 
-	const packed = seed?.race ?? null
-
-	// `useRace` tells a new read by the identity of its seed.
-	const raceSeed = useMemo(
-		() => packed && { data: unpackRace(packed.data), readAt: packed.readAt },
-		[packed],
-	)
-
-	const read = useRace(entry?.raceId ?? null, raceSeed)
+	const read = useRace(entry?.raceId ?? null, seed && unpackSeed(seed.race))
 
 	// The shapes belong to the state of the seeded race, so only that race takes them.
 	const shapes =
