@@ -4,7 +4,7 @@
  * together, because Tailwind's scanner finds only whole class literals.
  *
  * `palette` holds the colors at rest, in the standard hues, and `extended`
- * holds the extended hues of a kata that opts into them (Badge, Button).
+ * holds the extended hues of a kata that opts into them (Avatar, Badge, Button).
  * `hover` holds the response to the pointer, gated on the disabled states. It
  * is apart because only a control takes a hover: Button reads it, a Badge reads
  * it only when it has an `href`, and Alert and Avatar do not read it.

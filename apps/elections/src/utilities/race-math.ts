@@ -38,7 +38,7 @@ export function winningCandidate(candidates: readonly Candidate[]): Candidate | 
 /** The candidates of a race, and the seats that it fills. */
 export type ContestedRace = { candidates: readonly Candidate[]; seats: number }
 
-/** Whether civicAPI called the race: each seat that it fills has a winner. */
+/** Whether the race is called: each seat that it fills has a winner. */
 export function isCalled({ candidates, seats }: ContestedRace): boolean {
 	return winningCandidates(candidates).length >= seats
 }

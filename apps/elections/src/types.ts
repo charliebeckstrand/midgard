@@ -17,7 +17,7 @@ export type Candidate = {
 	votes: number
 	/** The share of the votes, from 0 to 100. */
 	percent: number
-	/** The candidate won a seat, as the reader of the country reads it from civicAPI. */
+	/** The candidate won a seat, as the reader of the country gives it. */
 	winner: boolean
 	incumbent: boolean
 }
