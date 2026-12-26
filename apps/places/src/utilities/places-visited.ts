@@ -1,4 +1,5 @@
-import type { FormatNumber, MapRecord } from '../types'
+import type { FormatNumber, MapRecord, Place } from '../types'
+import { toDay } from './places-filter'
 import type { Groupings } from './places-grouping'
 import { isTrip } from './places-trips'
 import type { PlaceAtlas, PlaceView } from './places-view'
@@ -17,27 +18,41 @@ const NOT_STATES = new Set([
 	'United States Virgin Islands',
 ])
 
-/** The regions of one grouping that hold a place. */
-function holdingPlace(byRegion: ReadonlyMap<string, readonly MapRecord[]>): Set<string> {
+/** The regions of one grouping that hold a visit. */
+function holdingVisit(
+	byRegion: ReadonlyMap<string, readonly MapRecord[]>,
+	today: string | null,
+): Set<string> {
 	const names = new Set<string>()
 
 	for (const [name, records] of byRegion) {
-		if (records.some((record) => !isTrip(record))) names.add(name)
+		if (records.some((record) => !isTrip(record) && wasVisited(record, today))) names.add(name)
 	}
 
 	return names
 }
 
+/** Whether a visit to a place is on `today` or before it. */
+function wasVisited(place: Place, today: string | null): boolean {
+	return today === null || place.visits.some((visit) => visit.visitedAt <= today)
+}
+
 /**
- * The regions that hold a visit, in both atlases. Each place has a visit, so
- * they are the regions that hold a place. A trip alone does not count: its
- * location is where it goes, and not a visit.
+ * The regions that hold a visit, in both atlases. A visit after `today` is a
+ * plan, such as one on a trip that has not started, and does not count. A trip
+ * alone does not count either: its location is where it goes, and not a visit.
+ *
+ * @param today - The day of the reader, or `null` while it is not known
+ * (`useToday`). Each visit then counts, so the first paint has the tint of
+ * each visit that the reader made.
  */
-export function visitedRegions({
-	byState,
-	byCountry,
-}: Pick<Groupings<MapRecord>, 'byState' | 'byCountry'>): VisitedRegions {
-	return { states: holdingPlace(byState), countries: holdingPlace(byCountry) }
+export function visitedRegions(
+	{ byState, byCountry }: Pick<Groupings<MapRecord>, 'byState' | 'byCountry'>,
+	today: Date | null,
+): VisitedRegions {
+	const day = today === null ? null : toDay(today)
+
+	return { states: holdingVisit(byState, day), countries: holdingVisit(byCountry, day) }
 }
 
 /** A count and its noun, or `null` for a count of 0. */

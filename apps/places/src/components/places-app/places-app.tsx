@@ -7,7 +7,7 @@ import type { Seed } from 'shared/queries'
 import { Alert } from 'ui/alert'
 import type { ConfirmOptions } from 'ui/confirm'
 import { useConfirm } from 'ui/confirm'
-import { useIdleLoad } from 'ui/hooks'
+import { useIdleLoad, useToday } from 'ui/hooks'
 import { useIntl } from 'ui/primitives/intl'
 import { AppearanceSettings } from 'ui/providers/appearance'
 import { Flex } from 'ui/structure/flex'
@@ -537,8 +537,8 @@ function PlacesError({ error }: { error: Error | null }) {
  * which record is open), because each of them is read by more than one child
  * and none of them belongs to a single panel. `user` is the signed-in user, for
  * the menu. `places` and `trips` are the records that the page read on the
- * server. With them, the filter bar, the squares, and the visited regions are
- * correct on the first paint. `regions` is the region of
+ * server. With them, the filter bar and the squares are correct on the first
+ * paint. `regions` is the region of
  * each of those records (`regionSeed`), so the hydration does not test each
  * position against the atlas again.
  */
@@ -677,9 +677,11 @@ export function PlacesApp({
 	// re-renders on each drawer, filter, and drill.
 	const groupings = useMemo(() => groupRecords(located, settled), [located, settled])
 
+	const today = useToday()
+
 	// The regions that hold a visit. Read off every place and not the ones that the
 	// bar admits: a filter changes which dots show, not where the reader has been.
-	const visited = useMemo(() => visitedRegions(groupings), [groupings])
+	const visited = useMemo(() => visitedRegions(groupings, today), [groupings, today])
 
 	// The view: the address's, or the smallest geography this app draws that holds
 	// every record until the address states one. The atlases are in the code and

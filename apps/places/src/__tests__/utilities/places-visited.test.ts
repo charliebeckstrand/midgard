@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { MapRecord } from '../../types'
+import { fromDay } from '../../utilities/places-filter'
 import { groupRecords } from '../../utilities/places-grouping'
 import { UNITED_STATES, UNITED_STATES_VIEW, WORLD } from '../../utilities/places-view'
 import type { VisitedRegions } from '../../utilities/places-visited'
 import { visitedCount, visitedRegions } from '../../utilities/places-visited'
-import { placeAt, trip } from '../fixtures'
+import { placeAt, placeOn, trip } from '../fixtures'
 
 /** The regions that hold a visit, for `records`. */
 function visited(...records: MapRecord[]): VisitedRegions {
-	return visitedRegions(groupRecords(records))
+	return visitedRegions(groupRecords(records), fromDay('2026-12-26'))
 }
 
 const portland = placeAt('portland', [-122.67, 45.52])
@@ -29,6 +30,20 @@ describe('visitedRegions', () => {
 
 	it('leaves out a region that holds only a trip', () => {
 		expect(visited(paris, trip('lisbon')).countries).toEqual(new Set(['France']))
+	})
+
+	const lisbon = { longitude: -9.2, latitude: 38.7 }
+
+	it('counts a visit of today, and not one in the future', () => {
+		expect(visited(placeOn('a', '2026-12-26', lisbon)).countries).toEqual(new Set(['Portugal']))
+
+		expect(visited(placeOn('a', '2026-12-27', lisbon)).countries).toEqual(new Set())
+	})
+
+	it('counts each visit while the day of the reader is not known', () => {
+		const groupings = groupRecords([placeOn('a', '2026-12-27', lisbon)])
+
+		expect(visitedRegions(groupings, null).countries).toEqual(new Set(['Portugal']))
 	})
 })
 

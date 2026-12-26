@@ -50,14 +50,14 @@ The world also opens for a place that no country holds, and for one in the Unite
 
 The map tints each country and each state that holds a visit, and a line in the corner counts them, such as `4 countries, 7 states`.
 Both come from the places, so there is nothing to mark by hand.
-A place always has a visit, so a region is visited when it holds a place.
+A visit with a day in the future is a plan, so it does not count until that day.
 A trip alone does not tint a region, because its location is where it goes and not a visit.
 The filter bar changes neither: it picks the dots, not where the reader has been.
 
 The world counts countries and states, and the United States counts states.
 A view cut to one region shows no tint and no count, because it has no other region to compare.
-The states atlas also draws Washington, D.C., and the territories.
-They take the tint, and the count leaves them out because they are not states.
+The states atlas also holds Washington, D.C., and the territories, and the count of states leaves them out.
+Washington, D.C., takes the tint, and the map of the United States does not draw the territories.
 
 ## The search of a place
 
