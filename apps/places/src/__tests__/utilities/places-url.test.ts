@@ -22,6 +22,7 @@ function write(location: Partial<PlaceLocation>): string {
 		filter: {},
 		selected: NOTHING_SELECTED,
 		step: PANEL_START,
+		listing: null,
 		adding: null,
 		...location,
 	}).toString()
@@ -33,6 +34,7 @@ const NOTHING: PlaceLocation = {
 	filter: {},
 	selected: NOTHING_SELECTED,
 	step: PANEL_START,
+	listing: null,
 	adding: null,
 }
 
@@ -143,6 +145,18 @@ describe('readLocation', () => {
 		expect(read('place=a1&list=some').step).toEqual(PANEL_START)
 	})
 
+	it('reads the open index, with or without a record that it opened', () => {
+		expect(read('list=places')).toMatchObject({ listing: 'places', selected: NOTHING_SELECTED })
+
+		expect(read('place=a1&list=places')).toMatchObject({
+			listing: 'places',
+			selected: { places: ['a1'], trips: [] },
+			step: PANEL_START,
+		})
+
+		expect(read('place=a1&list=all').listing).toBeNull()
+	})
+
 	it('drops a step with no open panel', () => {
 		expect(read('open=b2&list=all').step).toEqual(PANEL_START)
 	})
@@ -206,6 +220,14 @@ describe('writeLocation', () => {
 		expect(write({ selected: { places: [], trips: ['t1'] } })).toBe('trip=t1')
 	})
 
+	it('writes the open index after its record', () => {
+		expect(write({ selected: { places: ['a1'], trips: [] }, listing: 'places' })).toBe(
+			'place=a1&list=places',
+		)
+
+		expect(write({ listing: 'trips' })).toBe('list=trips')
+	})
+
 	it('writes no step without an open panel', () => {
 		expect(write({ step: { opened: 'b2', widened: true } })).toBe('')
 	})
@@ -235,6 +257,7 @@ describe('a location round trip', () => {
 			},
 			selected: { places: ['a1'], trips: ['b2'] },
 			step: { opened: 'b2', widened: true },
+			listing: null,
 			adding: 'trips',
 		}
 
@@ -247,6 +270,7 @@ describe('a location round trip', () => {
 			filter: {},
 			selected: NOTHING_SELECTED,
 			step: PANEL_START,
+			listing: null,
 			adding: null,
 		}
 
@@ -259,6 +283,7 @@ describe('a location round trip', () => {
 			filter: {},
 			selected: NOTHING_SELECTED,
 			step: PANEL_START,
+			listing: null,
 			adding: null,
 		}
 

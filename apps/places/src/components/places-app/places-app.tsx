@@ -60,6 +60,7 @@ import type { TripLink } from '../place-summary'
 import type { PlaceTrailStep } from '../place-trail'
 import { PlaceTrail } from '../place-trail'
 import { PlacesMap } from '../places-map'
+import type { RecordTools } from '../record-details'
 import { UserMenu } from '../user-menu'
 import { VisitedCount } from '../visited-count'
 import { LazyPanel } from './lazy-panel'
@@ -112,6 +113,9 @@ const NEW_TRIP: TripFormTarget = { trip: null }
 const NO_PLACES: Place[] = []
 
 const NO_TRIPS: Trip[] = []
+
+/** The ids of a summary drawer that is closed, held so its identity is stable. */
+const NO_IDS: string[] = []
 
 /** What the region picker calls itself, per atlas. */
 const REGION_LABEL = {
@@ -574,19 +578,23 @@ export function PlacesApp({
 	const deleteTrip = useDeleteTrip()
 
 	// Where the reader is: the view, the filter, what the open panel stands for,
-	// and the step of its trail that it shows, all read from the address bar
-	// rather than held here. `view` is `null` until the address states one, which
-	// is what leaves the opening rule below to say it exactly once.
+	// the step of its trail that it shows, and the index that is up, all read from
+	// the address bar rather than held here. `view` is `null` until the address
+	// states one, which is what leaves the opening rule below to say it exactly
+	// once.
 	const {
 		view: stated,
 		filter,
 		selected,
 		step,
+		listing,
 		adding,
 		setView,
 		setFilter,
 		setSelected,
 		setStep,
+		setListing,
+		backToList,
 		settleView,
 		openAt,
 		toHref,
@@ -595,12 +603,6 @@ export function PlacesApp({
 
 	const { formTarget, tripTarget, formKey, tripKey, setForm, setTripForm, closeForms } =
 		useFormTargets(adding, setAdding)
-
-	// Which index is up. Its own state rather than a mode of the drawers: it docks
-	// from the side and they dock from the bottom, so a reader can have a record
-	// open and its list open at once, which is what opening one from the other
-	// leaves them with.
-	const [listing, setListing] = useState<RecordKind | null>(null)
 
 	const confirm = useConfirm()
 
@@ -732,8 +734,12 @@ export function PlacesApp({
 	)
 
 	// What the summary drawer stands for: the places and the trips of the picked
-	// point, as one list.
-	const summaryIds = useMemo(() => selectedIds(selected), [selected])
+	// point, as one list. Under an index the selection is the record that the
+	// reader went into from it, which the drawer of the index shows.
+	const summaryIds = useMemo(
+		() => (listing === null ? selectedIds(selected) : NO_IDS),
+		[listing, selected],
+	)
 
 	const summary = useSummary(summaryIds, located, groupings, drawn)
 
@@ -826,27 +832,42 @@ export function PlacesApp({
 	// Opens one record on the view that `recordView` gives, in one step: the view
 	// and the selection are both the address, so writing them apart would leave a
 	// history entry standing on a map the reader never saw, and the second write
-	// would drop the first.
-	const openPlace = useCallback(
-		(place: Place) => openAt(recordView(place), only('places', place)),
+	// would drop the first. `from` is the index that the record is a step of.
+	const openRecord = useCallback(
+		(kind: RecordKind, record: Located, from: RecordKind | null) =>
+			openAt(recordView(record), only(kind, record), from),
 		[openAt, recordView],
 	)
 
-	const openTrip = useCallback(
-		(trip: Trip) => openAt(recordView(trip), only('trips', trip)),
-		[openAt, recordView],
-	)
+	const openPlace = useCallback((place: Place) => openRecord('places', place, null), [openRecord])
+
+	const openTrip = useCallback((trip: Trip) => openRecord('trips', trip, null), [openRecord])
 
 	// Opens a record that a form just stored, which the groupings of this render
 	// do not have yet.
 	const openStored = useCallback(
-		(kind: RecordKind, record: MapRecord) => {
-			openAt(newRecordView(record), only(kind, record))
-
-			setListing(null)
-		},
+		(kind: RecordKind, record: MapRecord) =>
+			openAt(newRecordView(record), only(kind, record), null),
 		[openAt],
 	)
+
+	// The record that the reader went into from an index, or `null` on its list.
+	const opened = useMemo(() => {
+		if (listing === null) return null
+
+		const [id] = selectedIds(selected)
+
+		return located.find((record) => record.id === id) ?? null
+	}, [listing, selected, located])
+
+	// The address names a record that is not there, after a delete or in an old
+	// link. The drawer shows the list then, so the address and the map go back to
+	// the list too.
+	const lost = listing !== null && opened === null && selectedIds(selected).length > 0
+
+	useEffect(() => {
+		if (lost) backToList('stay')
+	}, [lost, backToList])
 
 	// The trips by id, held apart from the link below, which changes with the
 	// address while the trips do not.
@@ -857,10 +878,10 @@ export function PlacesApp({
 	const tripLink = useMemo<TripLink>(
 		() => ({
 			trips: tripsById,
-			href: (trip) => toHref(recordView(trip), only('trips', trip)),
-			open: openTrip,
+			href: (trip) => toHref(recordView(trip), only('trips', trip), listing),
+			open: (trip) => openRecord('trips', trip, listing),
 		}),
-		[tripsById, toHref, recordView, openTrip],
+		[tripsById, toHref, recordView, openRecord, listing],
 	)
 
 	// The palette's sources. Each has its own memo, so a change to one does not
@@ -894,7 +915,7 @@ export function PlacesApp({
 	const hasPlaces = places.length > 0
 
 	// A list item shows only once there is a list to read. Over an empty store it
-	// would open on an empty sheet. Held, because the palette source is a memo
+	// would open on an empty drawer. Held, because the palette source is a memo
 	// keyed on it.
 	const recordCommands = useMemo<ActionSourceInput>(
 		() => ({
@@ -903,7 +924,7 @@ export function PlacesApp({
 			onAddTrip: () => setAdding('trips'),
 			onListTrips: hasTrips ? () => setListing('trips') : undefined,
 		}),
-		[hasPlaces, hasTrips, setAdding],
+		[hasPlaces, hasTrips, setAdding, setListing],
 	)
 
 	const actionCommands = useMemo(() => actionSource(recordCommands), [recordCommands])
@@ -915,6 +936,24 @@ export function PlacesApp({
 				: [placeCommands, regionCommands, actionCommands],
 		[hasTrips, placeCommands, tripCommands, regionCommands, actionCommands],
 	)
+
+	// What an open record needs, in the summary drawer and in the two indexes. A
+	// record that opens another one keeps the index that the reader came from.
+	const tools: RecordTools = {
+		placeActions: actions,
+		tripActions,
+		tripLink,
+		placesByTrip: tripPlaces,
+		onOpenPlace: (place) => openRecord('places', place, listing),
+		onOrderTrip: (trip, visitIds) => orderTrip.mutate({ id: trip.id, visitIds }),
+	}
+
+	const indexFrame = {
+		onOpenChange: () => setListing(null),
+		opened,
+		onBack: () => backToList('walk'),
+		tools,
+	}
 
 	return (
 		<Flex direction="col" className="h-full">
@@ -979,39 +1018,28 @@ export function PlacesApp({
 			    the two never disagree about what is in play. */}
 			<LazyPanel open={listing === 'places'} loaded={panelsLoaded}>
 				<PlacesIndex
+					{...indexFrame}
 					open={listing === 'places'}
-					onOpenChange={(open) => setListing(open ? 'places' : null)}
 					places={filtered}
 					regionByPlace={drawn.regions}
-					// The region the view is cut to, which the sheet opens on where it holds
+					// The region the view is cut to, which the list opens on where it holds
 					// anything. The reader came from that projection, so it is the narrowing
 					// they already made; clearing the filter widens it back to the bar's.
 					region={cut}
 					stateByPlace={drawn.states}
-					actions={actions}
-					onOpen={(place) => {
-						openPlace(place)
-
-						setListing(null)
-					}}
+					onOpen={(place) => openRecord('places', place, 'places')}
 				/>
 			</LazyPanel>
 
 			<LazyPanel open={listing === 'trips'} loaded={panelsLoaded}>
 				<TripsIndex
+					{...indexFrame}
 					open={listing === 'trips'}
-					onOpenChange={(open) => setListing(open ? 'trips' : null)}
 					trips={filteredTrips}
 					regionByTrip={drawn.regions}
 					region={cut}
 					stateByTrip={drawn.states}
-					placesByTrip={tripPlaces}
-					actions={tripActions}
-					onOpen={(trip) => {
-						openTrip(trip)
-
-						setListing(null)
-					}}
+					onOpen={(trip) => openRecord('trips', trip, 'trips')}
 				/>
 			</LazyPanel>
 
@@ -1025,12 +1053,7 @@ export function PlacesApp({
 					onStepChange={setStep}
 					onNavigate={handleNavigate}
 					onOpenChange={() => setSelected(NOTHING_SELECTED)}
-					placeActions={actions}
-					tripActions={tripActions}
-					tripLink={tripLink}
-					placesByTrip={tripPlaces}
-					onOpenPlace={openPlace}
-					onOrderTrip={(trip, visitIds) => orderTrip.mutate({ id: trip.id, visitIds })}
+					tools={tools}
 				/>
 			</LazyPanel>
 

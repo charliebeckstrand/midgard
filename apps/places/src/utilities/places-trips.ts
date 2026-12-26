@@ -1,5 +1,6 @@
 import type { FormatNumber, MapRecord, Place, RecordKind, Trip, Visit } from '../types'
 import type { PlaceLocation } from './places-url'
+import { selectedIds } from './places-url'
 
 /**
  * The places of every trip, by the trip's id. A place is on a trip when one of
@@ -125,11 +126,14 @@ export function showsTrip(
 ): boolean {
 	const tripIds = getTripIds(place)
 
-	if (listing === 'trips') return tripIds.length > 0
+	const picked = selectedIds(selected)
+
+	// An index with no record open is on its list.
+	if (listing !== null && picked.length === 0) return listing === 'trips' && tripIds.length > 0
 
 	// The panel starts on the record of a lone pick, unless the reader went up to
 	// the list of its region (`SummaryDrawer`).
-	const [lone, ...others] = [...selected.places, ...selected.trips]
+	const [lone, ...others] = picked
 
 	const start = step.widened || others.length > 0 ? undefined : lone
 

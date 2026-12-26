@@ -93,7 +93,7 @@ A place on a trip that is open, or added over the list of the trips, leaves that
 
 ## The address
 
-Where the reader is lives in the address bar, not in React state: the view, the filter, the open place or trip, and an open form for a new place or trip.
+Where the reader is lives in the address bar, not in React state: the view, the filter, the open index, the open place or trip, and an open form for a new place or trip.
 `src/utilities/places-url.ts` is the codec and `src/components/places-app/use-place-location.ts` binds it to the address bar, so a reload keeps the map, the Back button walks the drills, and a place is a link.
 
 The unsaved entry of a form is not in the address.
@@ -104,7 +104,7 @@ A router step runs the server page again, and the page reads the session, the pl
 Each open and each close of a place then waited on those reads.
 Next patches the two History calls, so `useSearchParams` gets the new address and the server gets no request.
 
-A drill and an opened place are steps the reader can walk back out of, so each takes a history entry.
+A drill, an opened index, and an opened place are steps the reader can walk back out of, so each takes a history entry.
 Narrowing the bar does not.
 Otherwise leaving the page would cost one Back press per category picked.
 
@@ -113,9 +113,23 @@ The app writes the view it opened on as soon as the opening rule settles, so the
 
 ## The index
 
-`My places` opens the same set as rows, over the map, and `My trips` opens the trips.
+`My places` opens the same set as rows, in a drawer over the map, and `My trips` opens the trips.
 The map answers what is near here; the index answers where that place was, which is the question a hundred dots cannot.
 It lists what the filter bar admits, so the two surfaces never disagree, and its own search and column filters find within that.
+
+A row opens its record in the same drawer, and the trail starts at the list, such as `My places › Cream Northwest`.
+A step from there to another record, such as from a place to its trip, stays under the list.
+A record that opens outside an index, such as from the map, the search, or a save, starts its trail at its region.
+The first crumb goes back to the list, with its search, its sort, its filters, and its scroll position, and it puts the map back where it was.
+
+The code is in small parts:
+
+- `trail-drawer` is the frame that each drawer of a record shares: the trail, the menu, and the close.
+- `record-details` is the body and the menu of one open place or trip.
+- `index-drawer` holds the two steps of an index, the list and the record, and the grid with its region filter.
+- `places-index` and `trips-index` give the columns of each kind.
+
+A record moves the map to its own view, so `use-place-location.ts` keeps the view of the list in the history entry of the record.
 
 ## Trips
 

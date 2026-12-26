@@ -7,6 +7,7 @@ import { NearbyDrawer } from '../../components/nearby-drawer'
 import type { Place } from '../../types'
 import { PANEL_START } from '../../utilities/places-url'
 import { place, trip } from '../fixtures'
+import { makeRecordTools } from '../record-tools'
 
 const a = place('a')
 
@@ -25,18 +26,7 @@ function props(picked: readonly string[], items: readonly Place[]): NearbyDrawer
 		onStepChange: vi.fn(),
 		onOpenChange: vi.fn(),
 		onNavigate: vi.fn(),
-		placeActions: {
-			onAddVisit: vi.fn(),
-			onEditVisit: vi.fn(),
-			onEdit: vi.fn(),
-			onDelete: vi.fn(),
-			onDeleteVisit: vi.fn(),
-		},
-		tripActions: { onAddPlace: vi.fn(), onEditTrip: vi.fn(), onDeleteTrip: vi.fn() },
-		tripLink: { trips: new Map(), href: () => '#', open: vi.fn() },
-		placesByTrip: new Map(),
-		onOpenPlace: vi.fn(),
-		onOrderTrip: vi.fn(),
+		tools: makeRecordTools(),
 	}
 }
 
@@ -108,7 +98,9 @@ describe('NearbyDrawer', () => {
 			...props(['lisbon'], []),
 			items: [lisbon],
 			regionItems: [lisbon],
-			placesByTrip: new Map([['lisbon', [stop('lunch'), stop('museum')]]]),
+			tools: makeRecordTools({
+				placesByTrip: new Map([['lisbon', [stop('lunch'), stop('museum')]]]),
+			}),
 		}
 
 		render(h(NearbyDrawer, drawer))
@@ -119,7 +111,7 @@ describe('NearbyDrawer', () => {
 
 		fireEvent.keyDown(museum, { key: 'ArrowUp' })
 
-		expect(drawer.onOrderTrip).toHaveBeenCalledExactlyOnceWith(lisbon, [
+		expect(drawer.tools.onOrderTrip).toHaveBeenCalledExactlyOnceWith(lisbon, [
 			'museum-visit',
 			'lunch-visit',
 		])
