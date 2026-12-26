@@ -148,7 +148,7 @@ describe('LoginPage with the second step', () => {
 		await renderStep()
 
 		// The form of the second step is a chunk of its own, so it can show later.
-		const code = await screen.findByLabelText('Code from your email')
+		const code = await screen.findByLabelText('Verification code')
 
 		expect(screen.getByRole('heading', { name: 'Check your email' })).toBeInTheDocument()
 
@@ -167,7 +167,7 @@ describe('LoginPage with the second step', () => {
 
 		await renderStep()
 
-		fireEvent.click(await screen.findByRole('button', { name: 'Use a passkey' }))
+		fireEvent.click(await screen.findByRole('button', { name: 'Use an existing passkey' }))
 
 		await vi.waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/users?page=2'))
 	})
@@ -179,13 +179,13 @@ describe('LoginPage with the second step', () => {
 
 		await renderStep()
 
-		fireEvent.click(await screen.findByRole('button', { name: 'Use a passkey' }))
+		fireEvent.click(await screen.findByRole('button', { name: 'Use an existing passkey' }))
 
 		expect(
 			await screen.findByText('The passkey check did not complete. Try again.'),
 		).toBeInTheDocument()
 
-		expect(screen.getByRole('button', { name: 'Use a passkey' })).toBeInTheDocument()
+		expect(screen.getByRole('button', { name: 'Use an existing passkey' })).toBeInTheDocument()
 
 		expect(replace).not.toHaveBeenCalled()
 	})
