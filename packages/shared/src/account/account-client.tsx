@@ -27,6 +27,8 @@ type AccountClientProps = {
 	user: User
 	/** Whether the user can sign in with a password. */
 	hasPassword: boolean
+	/** When the user last set the password. `null` when the gateway does not know. */
+	passwordChangedAt: string | null
 	passkeys: Seed<Passkey[]>
 	factors: Seed<Factors>
 	identities: Seed<Identity[]>
@@ -60,6 +62,7 @@ type AccountClientProps = {
 export function AccountClient({
 	user,
 	hasPassword,
+	passwordChangedAt,
 	passkeys: initialPasskeys,
 	factors: initialFactors,
 	identities: initialIdentities,
@@ -121,7 +124,11 @@ export function AccountClient({
 
 					<TabContent value="security">
 						<Stack gap="xl">
-							<Password hasPassword={hasPassword} hasPasskey={passkeys.length > 0} />
+							<Password
+								hasPassword={hasPassword}
+								changedAt={passwordChangedAt}
+								hasPasskey={passkeys.length > 0}
+							/>
 
 							<TwoStep factors={factors} admin={admin}>
 								<Passkeys passkeys={passkeys} />

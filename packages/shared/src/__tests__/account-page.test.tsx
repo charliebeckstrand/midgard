@@ -81,15 +81,23 @@ describe('AccountPage', () => {
 	})
 
 	it.each([
-		[true, 'Change your password'],
-		[false, 'Add a password'],
-	])('with a password: %s, the password card offers "%s"', async (has, action) => {
-		answers['/auth/account'] = { has_password: has }
+		[true, new Date(2026, 9, 6, 12, 40).toISOString(), 'Change your password'],
+		[true, null, 'Change your password'],
+		[false, null, 'Add a password'],
+	])(
+		'with a password: %s, changed at %s, the password card offers "%s"',
+		async (has, at, action) => {
+			answers['/auth/account'] = { has_password: has, password_changed_at: at }
 
-		await loadPage({ tab: 'security' })
+			await loadPage({ tab: 'security' })
 
-		expect(screen.getByRole('button', { name: action })).toBeInTheDocument()
-	})
+			expect(screen.getByRole('button', { name: action })).toBeInTheDocument()
+
+			expect(screen.queryAllByText(/^Last changed/).map((line) => line.textContent)).toEqual(
+				at ? ['Last changed Oct 6, 2026'] : [],
+			)
+		},
+	)
 
 	it('shows the cards of the profile tab in a busy region while the data loads', async () => {
 		const controller = new AbortController()

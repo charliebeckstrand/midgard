@@ -53,6 +53,7 @@ function renderAccount({
 				<AccountClient
 					user={{ ...user, name }}
 					hasPassword={hasPassword}
+					passwordChangedAt={null}
 					passkeys={{ data: passkeys, readAt }}
 					factors={{ data: { ...factors, totp }, readAt }}
 					identities={{ data: identities, readAt }}

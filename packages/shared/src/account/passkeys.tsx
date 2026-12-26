@@ -10,12 +10,10 @@ import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
 import { latestError } from '../providers'
 import type { Passkey } from './account-api'
 import { useAddPasskey, useRemovePasskey } from './account-queries'
+import { dayFormat } from './day-format'
 import { ItemActions } from './item-actions'
 import { RenamePasskey } from './rename-passkey'
 import { Section } from './section'
-
-/** A day is enough for a passkey, and it fits next to the buttons on a phone. */
-const dayFormat = { dateStyle: 'medium' } as const
 
 type PasskeysProps = {
 	passkeys: Passkey[]
