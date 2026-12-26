@@ -1,7 +1,6 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { RequestError } from 'shared/auth'
 import { Button } from 'ui/button'
 import {
 	Drawer,
@@ -55,11 +54,6 @@ export type FormDrawerProps<V extends Record<string, unknown>> = {
 	/** The name of the draft that keeps the unsaved entry through a refresh. Each user and each record has its own. */
 	draft: string
 	defaultValues: V
-	/**
-	 * The field that shows the message of a refused write, for each `code` of
-	 * Mimir that is about one field.
-	 */
-	refusedField?: Readonly<Record<string, keyof V & string>>
 	validate: FormProps<V>['validate']
 	/** The questions to a server about the fields, where a field has one. */
 	checks?: FormProps<V>['checks']
@@ -95,7 +89,6 @@ export function FormDrawer<V extends Record<string, unknown>>({
 	formKey,
 	draft,
 	defaultValues,
-	refusedField,
 	validate,
 	checks,
 	onSubmit,
@@ -138,25 +131,16 @@ export function FormDrawer<V extends Record<string, unknown>>({
 					defaultValues={defaultValues}
 					validate={validate}
 					checks={checks}
-					// Why a write failed is the issue of the field that `refusedField` gives,
-					// else of the whole form. The route also refuses a write for reasons that
-					// no field shows, such as an email that is not verified or a full list.
-					// Without the message, a refused write only left the drawer open. The form
-					// clears it on the next submit, and a new open mounts a new form with none.
+					// Why a write failed is the issue of the whole form. The route refuses a
+					// write for reasons that no field shows, such as an email that is not
+					// verified or a full list. Without the message, a refused write only left
+					// the drawer open. The form clears it on the next submit, and a new open
+					// mounts a new form with none.
 					onSubmit={async (values) => {
 						try {
 							return await onSubmit(values)
 						} catch (error) {
-							const message = failureMessage(error)
-
-							const field =
-								error instanceof RequestError && error.code !== undefined
-									? refusedField?.[error.code]
-									: undefined
-
-							return field === undefined
-								? { formError: message }
-								: { fieldErrors: { [field]: message } }
+							return { formError: failureMessage(error) }
 						}
 					}}
 					// Only a submit that nothing superseded settles, or writes its issue. A

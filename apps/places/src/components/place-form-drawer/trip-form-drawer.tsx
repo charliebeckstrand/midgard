@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
+import { RequestError } from 'shared/auth'
 import { DatePicker } from 'ui/date-picker'
 import { Field, Label } from 'ui/fieldset'
 import { useHeldOnClose } from 'ui/hooks'
@@ -27,8 +28,8 @@ export type TripFormDrawerProps = {
 	/**
 	 * Writes the trip, with the stops of a new one. A rejection leaves the
 	 * drawer open with the entry intact, and the drawer shows the message of the
-	 * error, such as new days that leave a visit outside the trip. It gives the
-	 * stored trip.
+	 * error. The Dates field shows the message for new days that leave a visit
+	 * outside the trip. It gives the stored trip.
 	 */
 	onSubmit: (draft: TripDraft, stops: TripStop[]) => Promise<Trip>
 	/** Opens the stored trip, after a save of a new one. */
@@ -83,7 +84,6 @@ export function TripFormDrawer({
 			formKey={formKey}
 			draft={`${userId}:${formKey}`}
 			defaultValues={tripValues(seed)}
-			refusedField={{ 'trip-days-exclude-visits': 'days', 'photo-missing': 'photos' }}
 			validate={tripValidators}
 			onSaved={() => {
 				if (stored.current !== null && !editing) onOpenTrip(stored.current)
@@ -94,7 +94,19 @@ export function TripFormDrawer({
 					locateStops(values.stops, locate),
 				])
 
-				stored.current = await onSubmit(toTripDraft(values, photos, seed.trip), toTripStops(stops))
+				try {
+					stored.current = await onSubmit(
+						toTripDraft(values, photos, seed.trip),
+						toTripStops(stops),
+					)
+				} catch (error) {
+					// The one refusal of Mimir that is about one field of the form.
+					if (error instanceof RequestError && error.code === 'trip-days-exclude-visits') {
+						return { fieldErrors: { days: error.message } }
+					}
+
+					throw error
+				}
 
 				return undefined
 			}}

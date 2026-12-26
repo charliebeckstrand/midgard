@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { RequestError } from 'shared/auth'
 import type { AddressProvider, AddressSuggestion } from 'ui/address-input'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -186,57 +185,6 @@ describe('PlaceFormDrawer', () => {
 		expect(onSubmit).toHaveBeenCalledOnce()
 
 		expect(geocode).not.toHaveBeenCalled()
-	})
-
-	it('shows a refused photo on the photos, until the reader removes it', async () => {
-		const visit = visitWith(
-			'v1',
-			['a', 'b'].map((key) => ({ key, url: `/${key}`, originalUrl: `/${key}` })),
-		)
-
-		const { onSubmit } = renderDrawer({
-			kind: 'visit',
-			place: place('p1', { visits: [visit] }),
-			visit,
-		})
-
-		onSubmit.mockRejectedValue(new RequestError('A photo is gone.', 409, 'photo-missing'))
-
-		await save('Save visit')
-
-		expect(screen.getAllByText('A photo is gone.')).toHaveLength(1)
-
-		const add = screen.getByRole('button', { name: /Add photos/ })
-
-		expect(add).toHaveAccessibleDescription('A photo is gone.')
-
-		expect(add).toBeInvalid()
-
-		await save('Remove photo 1')
-
-		expect(screen.queryByText('A photo is gone.')).toBeNull()
-	})
-
-	it('shows on the day that a visit is outside its trip', async () => {
-		const { onSubmit } = renderDrawer({ kind: 'visit', place: place('p1'), visit: null })
-
-		onSubmit.mockRejectedValue(new RequestError('Outside the trip.', 400, 'visit-outside-trip'))
-
-		await save('Add visit')
-
-		expect(screen.getAllByText('Outside the trip.')).toHaveLength(1)
-
-		expect(screen.getByLabelText('Visited')).toBeInvalid()
-	})
-
-	it('shows the refusal of a visit in an alert where the form shows no visit', async () => {
-		const { onSubmit } = renderDrawer({ kind: 'place', place: place('p1') })
-
-		onSubmit.mockRejectedValue(new RequestError('Outside the trip.', 400, 'visit-outside-trip'))
-
-		await save('Save changes')
-
-		expect(screen.getByRole('alert')).toHaveTextContent('Outside the trip.')
 	})
 
 	describe('after a save', () => {

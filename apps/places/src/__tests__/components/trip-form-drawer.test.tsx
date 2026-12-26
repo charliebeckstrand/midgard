@@ -180,6 +180,30 @@ it('shows on the dates that the new days leave out a visit', async () => {
 	expect(screen.getByRole('textbox', { name: 'Name' })).toBeValid()
 })
 
+it('shows each other refusal in an alert', async () => {
+	const onSubmit = vi.fn(async () => {
+		throw new RequestError('A photo is gone.', 409, 'photo-missing')
+	})
+
+	render(
+		<TripFormDrawer
+			target={{ trip: trip('t1') }}
+			userId="ada"
+			onOpenChange={vi.fn()}
+			onSubmit={onSubmit}
+			onOpenTrip={vi.fn()}
+			places={[]}
+		/>,
+		{ wrapper: UIProvider },
+	)
+
+	await press('Save changes')
+
+	expect(screen.getByRole('alert')).toHaveTextContent('A photo is gone.')
+
+	expect(screen.getByRole('textbox', { name: 'Dates Start' })).toBeValid()
+})
+
 it('opens nothing after an edit of a trip', async () => {
 	const onSubmit = vi.fn(async () => STORED)
 

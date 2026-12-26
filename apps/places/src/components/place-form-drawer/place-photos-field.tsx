@@ -127,14 +127,13 @@ export type PlacePhotosFieldProps = {
  * photos button under the list, as the other add buttons of the forms are. A
  * pick adds its files to the end of the list, and takes as many as the list has
  * room for. The field names each file that a pick refuses and why, until a
- * later pick refuses none. It also shows the error of a save that Mimir refuses
- * for a photo. A pick into the empty field and the removal of the last photo
- * swap the file field and the button. The focus then moves to the control that
- * comes, or to the Remove button of the last photo when a pick fills the list
- * and disables the button.
+ * later pick refuses none. A pick into the empty field and the removal of the
+ * last photo swap the file field and the button. The focus then moves to the
+ * control that comes, or to the Remove button of the last photo when a pick
+ * fills the list and disables the button.
  */
 export function PlacePhotosField({ progress }: PlacePhotosFieldProps) {
-	const { value: photos = [], setValue, invalid } = useFormValue<PhotoEntry[]>('photos')
+	const { value: photos = [], setValue } = useFormValue<PhotoEntry[]>('photos')
 
 	const [rejected, setRejected] = useState<FileRejection[]>([])
 
@@ -223,7 +222,7 @@ export function PlacePhotosField({ progress }: PlacePhotosFieldProps) {
 	}
 
 	return (
-		<Field severity={invalid ? 'error' : undefined}>
+		<Field>
 			<Label>Photos</Label>
 
 			{photos.length === 0 ? (
@@ -314,8 +313,6 @@ export function PlacePhotosField({ progress }: PlacePhotosFieldProps) {
 			{room > 0 ? null : (
 				<Description>{MAX_PHOTOS} photos is the most. Remove one to add another.</Description>
 			)}
-
-			<Message name="photos" />
 
 			{/* A status message, because the file upload leaves the feedback of a
 			    refusal to the field that takes `onReject` (WCAG 4.1.3). */}
