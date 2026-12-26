@@ -1,5 +1,6 @@
 'use client'
 
+import { Smartphone, Trash } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
@@ -9,7 +10,9 @@ import { Code } from 'ui/code'
 import { useConfirm } from 'ui/confirm'
 import { CopyButton } from 'ui/copy-button'
 import { Field, Label } from 'ui/fieldset'
+import { Icon } from 'ui/icon'
 import { Input } from 'ui/input'
+import { List, ListItem, ListLabel } from 'ui/list'
 import type { FormSubmitHandler } from 'ui/modules/form'
 import { Form, FormSubmit } from 'ui/modules/form'
 import { Columns } from 'ui/structure/columns'
@@ -54,15 +57,14 @@ type TwoStepProps = {
 type CodeValues = { code: string }
 
 /**
- * Card of the two-step sign-in of the signed-in user: the switch of
+ * Card of the two-factor authentication of the signed-in user: the switch of
  * the emailed codes, the passkeys, the authenticator app, and the recovery codes.
  *
  * @remarks
  * The account page passes its passkeys section as `children`. An authenticator app
  * stays off until the user types a code from it, so a failed scan never turns
  * on a factor that the user cannot use. Recovery codes show only once, when the
- * gateway makes them (see {@link RecoveryCodes}). The card says what to turn on
- * only while two-step sign-in is off.
+ * gateway makes them (see {@link RecoveryCodes}).
  */
 export function TwoStep({ factors, admin, children }: TwoStepProps) {
 	const start = useStartTotpSetup()
@@ -82,14 +84,7 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 	}
 
 	return (
-		<SectionCard
-			title="Two-step sign-in"
-			description={
-				!factors.enabled
-					? 'Turn on email codes, or add a passkey or an authenticator app.'
-					: undefined
-			}
-		>
+		<SectionCard title="Two-factor authentication">
 			<Stack gap="lg">
 				{error && <Alert severity="error" title={error.message} />}
 
@@ -110,24 +105,24 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 										disabled={setCodes.isPending}
 										onClick={async () => {
 											const confirmed = await confirm({
-												title: 'Turn off email codes?',
+												title: 'Disable email codes?',
 												description: 'You then sign in without a code.',
-												confirm: { label: 'Turn off', color: 'red' },
+												confirm: { label: 'Disable', color: 'red' },
 											})
 
 											if (confirmed) setCodes.mutate(false)
 										}}
 									>
-										Turn off
+										Disable
 									</Button>
 								) : (
 									<Button
 										variant="solid"
-										color="blue"
+										color="green"
 										disabled={setCodes.isPending}
 										onClick={() => setCodes.mutate(true)}
 									>
-										Turn on
+										Enable
 									</Button>
 								)
 							}
@@ -142,28 +137,42 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 				<Divider soft />
 
 				{factors.totp ? (
-					<Section
-						title="Authenticator app"
-						description="Your authenticator app is on."
-						action={
-							<Button
-								variant="solid"
-								color="red"
-								disabled={removeApp.isPending}
-								onClick={async () => {
-									const confirmed = await confirm({
-										title: 'Remove the authenticator app?',
-										description: 'Its codes stop working when you remove it.',
-										confirm: { label: 'Remove', color: 'red' },
-									})
+					<Section title="Authenticator app">
+						<List
+							items={[{ id: 'totp' }]}
+							getKey={(item) => item.id}
+							variant="outline"
+							aria-label="Authenticator app"
+						>
+							{() => (
+								<ListItem
+									prefix={<Icon icon={<Smartphone />} />}
+									suffix={
+										<Button
+											variant="plain"
+											color="red"
+											size="sm"
+											aria-label="Remove the authenticator app"
+											disabled={removeApp.isPending}
+											onClick={async () => {
+												const confirmed = await confirm({
+													title: 'Remove the authenticator app?',
+													description: 'Its codes stop working when you remove it.',
+													confirm: { label: 'Remove', color: 'red' },
+												})
 
-									if (confirmed) removeApp.mutate()
-								}}
-							>
-								Remove
-							</Button>
-						}
-					/>
+												if (confirmed) removeApp.mutate()
+											}}
+										>
+											<Icon icon={<Trash />} />
+										</Button>
+									}
+								>
+									<ListLabel>Your authenticator app</ListLabel>
+								</ListItem>
+							)}
+						</List>
+					</Section>
 				) : setup ? (
 					<Section
 						title="Authenticator app"
@@ -194,7 +203,7 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 									<Input inputMode="numeric" autoComplete="one-time-code" />
 								</Field>
 								<Flex gap="sm" wrap>
-									<FormSubmit color="blue">Turn on</FormSubmit>
+									<FormSubmit color="green">Enable</FormSubmit>
 									<Button type="button" variant="plain" onClick={() => setSetup(null)}>
 										Cancel
 									</Button>
@@ -270,7 +279,7 @@ function RecoveryCodes({ count, pending, onMake }: RecoveryCodesProps) {
 		return (
 			<Section
 				title="Recovery codes"
-				description="Keep these codes in a safe place. Each code works once, in place of your second step. They do not show again."
+				description="Keep these codes in a safe place. Each code works once, in place of your second factor. They do not show again."
 				action={<CopyButton text={codes.join('\n')} aria-label="Copy the recovery codes" />}
 			>
 				{/* The list is `contents`, so each code is a cell of the grid. */}
@@ -290,7 +299,7 @@ function RecoveryCodes({ count, pending, onMake }: RecoveryCodesProps) {
 			title="Recovery codes"
 			description={
 				count === 0
-					? 'You have no recovery codes. Create some, so that you can sign in if your second step does not work.'
+					? 'You have no recovery codes. Create some, so that you can sign in if your second factor does not work.'
 					: `You have ${count} unused recovery ${count === 1 ? 'code' : 'codes'}.`
 			}
 			action={

@@ -1,13 +1,19 @@
 'use client'
 
+import { LockKeyhole, Pencil } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { startTransition, useState } from 'react'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { Dialog, DialogPanel, DialogTrigger } from 'ui/dialog'
 import { Field, Label } from 'ui/fieldset'
+import { Icon } from 'ui/icon'
+import { List, ListItem, ListLabel } from 'ui/list'
 import { PasswordInput } from 'ui/password-input'
 import { useIntl } from 'ui/primitives/intl'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
+import { Text } from 'ui/text'
 import { newPasswordRules } from '../auth/form-validators'
 import { useSetPassword } from './account-queries'
 import { DialogForm } from './dialog-form'
@@ -16,8 +22,8 @@ import { SectionCard } from './section-card'
 type PasswordValues = { currentPassword: string; password: string; confirmPassword: string }
 
 /**
- * Card that changes the password of the signed-in user, or sets the first one
- * for an account that GitHub or Google made.
+ * Card of the password of the signed-in user. A list item changes the password.
+ * An account that GitHub or Google made can have none, and a button adds it.
  *
  * @remarks
  * A change needs the current password. Both sign the user out everywhere else.
@@ -29,24 +35,61 @@ export function Password({ hasPassword }: { hasPassword: boolean }) {
 	const [open, setOpen] = useState(false)
 
 	return (
-		<SectionCard
-			title="Password"
-			description={
-				hasPassword
-					? 'A new password signs you out everywhere else.'
-					: 'You have no password. Set one to sign in with your email too.'
-			}
-			action={
+		<SectionCard title="Password">
+			<Stack gap="md">
+				{setPassword.isSuccess && (
+					<Alert
+						severity="success"
+						title="Your new password is saved. You are signed out everywhere else."
+					/>
+				)}
+
 				<Dialog open={open} onOpenChange={setOpen}>
-					<DialogTrigger>
-						<Button variant="solid" color="blue">
-							{hasPassword ? 'Change' : 'Set'}
-						</Button>
-					</DialogTrigger>
+					{hasPassword ? (
+						<List
+							items={[{ id: 'password' }]}
+							getKey={(item) => item.id}
+							variant="outline"
+							aria-label="Password"
+						>
+							{() => (
+								<ListItem
+									prefix={<Icon icon={<LockKeyhole />} />}
+									suffix={
+										<DialogTrigger>
+											<Button
+												variant="plain"
+												color="blue"
+												size="sm"
+												aria-label="Change your password"
+											>
+												<Icon icon={<Pencil />} />
+											</Button>
+										</DialogTrigger>
+									}
+								>
+									<ListLabel>Your password</ListLabel>
+								</ListItem>
+							)}
+						</List>
+					) : (
+						<>
+							<Text tone="muted">No passwords added.</Text>
+
+							<Flex>
+								<DialogTrigger>
+									<Button variant="solid" color="blue" aria-label="Add a password">
+										Add
+									</Button>
+								</DialogTrigger>
+							</Flex>
+						</>
+					)}
 
 					<DialogPanel>
 						<DialogForm<PasswordValues>
-							title={hasPassword ? 'Change your password' : 'Set a password'}
+							title={hasPassword ? 'Change your password' : 'Add a password'}
+							description="A new password signs you out everywhere else."
 							defaultValues={{ currentPassword: '', password: '', confirmPassword: '' }}
 							validate={newPasswordRules(intl)}
 							save={async ({ currentPassword, password }) => {
@@ -55,9 +98,14 @@ export function Password({ hasPassword }: { hasPassword: boolean }) {
 									current_password: hasPassword ? currentPassword : undefined,
 								})
 
-								router.refresh()
+								// The button that opened the dialog can go away with the refresh. One
+								// commit closes the dialog too, so the focus returns to the button
+								// that takes its place.
+								startTransition(() => {
+									router.refresh()
 
-								setOpen(false)
+									setOpen(false)
+								})
 							}}
 							submitLabel="Save"
 						>
@@ -80,14 +128,7 @@ export function Password({ hasPassword }: { hasPassword: boolean }) {
 						</DialogForm>
 					</DialogPanel>
 				</Dialog>
-			}
-		>
-			{setPassword.isSuccess && (
-				<Alert
-					severity="success"
-					title="Your new password is saved. You are signed out everywhere else."
-				/>
-			)}
+			</Stack>
 		</SectionCard>
 	)
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { KeyRound } from 'lucide-react'
+import { KeyRound, Trash } from 'lucide-react'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { useConfirm } from 'ui/confirm'
@@ -22,7 +22,7 @@ type PasskeysProps = {
 }
 
 /**
- * The passkeys of the signed-in user, in the card of the two-step sign-in.
+ * The passkeys of the signed-in user, in the card of the two-factor authentication.
  *
  * @remarks
  * The user owns the passkeys, and no admin can change them. A removal asks for
@@ -43,6 +43,11 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 					? 'You have no passkeys. A passkey signs you in with your device.'
 					: undefined
 			}
+			action={
+				<Button variant="solid" color="blue" disabled={add.isPending} onClick={() => add.mutate()}>
+					Add
+				</Button>
+			}
 		>
 			{error && <Alert severity="error" title={error.message} />}
 
@@ -61,9 +66,8 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 								prefix={<Icon icon={<KeyRound />} />}
 								suffix={
 									<Flex
-										direction={{ initial: 'col', sm: 'row' }}
 										gap="xs"
-										className="density-set-[0.5,0.75,1,1.25,1.5]/[--touch-target-gap-y]"
+										className="density-set-[0.5,0.75,1,1.25,1.5]/[--touch-target-gap-x]"
 									>
 										<RenamePasskey passkey={passkey} label={label} />
 										<Button
@@ -82,7 +86,7 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 												if (confirmed) remove.mutate(passkey.id)
 											}}
 										>
-											Remove
+											<Icon icon={<Trash />} />
 										</Button>
 									</Flex>
 								}
@@ -105,11 +109,6 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 					}}
 				</List>
 			)}
-			<Flex>
-				<Button variant="solid" color="blue" disabled={add.isPending} onClick={() => add.mutate()}>
-					Add
-				</Button>
-			</Flex>
 		</Section>
 	)
 }

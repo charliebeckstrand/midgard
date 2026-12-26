@@ -56,20 +56,16 @@ function renderTwoStep(value: Factors, admin = false) {
 }
 
 describe('TwoStep', () => {
-	it('says what to turn on only while two-step sign-in is off', () => {
-		const { update } = renderTwoStep(factors({}))
+	it('names the card', () => {
+		renderTwoStep(factors({}))
 
-		expect(screen.getByText(/^Turn on email codes, or add/)).toBeInTheDocument()
-
-		update(factors({ enabled: true, email: true }))
-
-		expect(screen.queryByText(/^Turn on email codes, or add/)).not.toBeInTheDocument()
+		expect(screen.getByRole('heading', { name: 'Two-factor authentication' })).toBeInTheDocument()
 	})
 
 	it('turns on the emailed codes of a user', async () => {
 		renderTwoStep(factors({}))
 
-		fireEvent.click(screen.getByRole('button', { name: 'Turn on' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Enable' }))
 
 		await vi.waitFor(() => expect(vi.mocked(setEmailCodes).mock.calls[0]?.[0]).toBe(true))
 	})
@@ -77,13 +73,13 @@ describe('TwoStep', () => {
 	it('turns off the emailed codes only after the user confirms', async () => {
 		renderTwoStep(factors({ enabled: true, email: true }))
 
-		fireEvent.click(screen.getByRole('button', { name: 'Turn off' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Disable' }))
 
 		const dialog = await screen.findByRole('alertdialog')
 
 		expect(setEmailCodes).not.toHaveBeenCalled()
 
-		fireEvent.click(within(dialog).getByRole('button', { name: 'Turn off' }))
+		fireEvent.click(within(dialog).getByRole('button', { name: 'Disable' }))
 
 		await vi.waitFor(() => expect(vi.mocked(setEmailCodes).mock.calls[0]?.[0]).toBe(false))
 	})
@@ -93,7 +89,7 @@ describe('TwoStep', () => {
 
 		expect(screen.queryByText('Email codes')).not.toBeInTheDocument()
 
-		expect(screen.queryByRole('button', { name: 'Turn off' })).not.toBeInTheDocument()
+		expect(screen.queryByRole('button', { name: 'Disable' })).not.toBeInTheDocument()
 	})
 
 	it('does not turn on the authenticator app when the user cancels the setup', async () => {
@@ -125,7 +121,7 @@ describe('TwoStep', () => {
 			}),
 		)
 
-		// An admin has no switch for the emailed codes, so one button says "Turn on".
+		// An admin has no switch for the emailed codes, so one button says "Enable".
 		renderTwoStep(factors({}), true)
 
 		fireEvent.click(screen.getByRole('button', { name: 'Add' }))
@@ -134,7 +130,7 @@ describe('TwoStep', () => {
 			target: { value: '123456' },
 		})
 
-		const button = screen.getByRole('button', { name: 'Turn on' })
+		const button = screen.getByRole('button', { name: 'Enable' })
 
 		await act(async () => {
 			fireEvent.click(button)
@@ -175,7 +171,7 @@ describe('TwoStep', () => {
 		expect(await screen.findByText('new-code')).toBeInTheDocument()
 	})
 
-	it('does not show the recovery codes again after the user turns two-step sign-in off and on', async () => {
+	it('does not show the recovery codes again after the user turns two-factor authentication off and on', async () => {
 		vi.mocked(generateRecoveryCodes).mockResolvedValue(['first-code'])
 
 		const { update } = renderTwoStep(factors({ enabled: true, email: false, passkeys: 1 }))

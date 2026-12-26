@@ -163,7 +163,8 @@ describe('AccountClient', () => {
 
 	it.each([
 		['Sign out', 'Sign out'],
-		['Remove', 'Remove'],
+		['Remove Passkey 1', 'Remove'],
+		['Remove the authenticator app', 'Remove'],
 	])('shows why the gateway refused, after %s', async (name, confirmName) => {
 		vi.stubGlobal(
 			'fetch',
@@ -172,8 +173,7 @@ describe('AccountClient', () => {
 
 		renderAccount({ passkeys: [{ id: '1', created_at: '2026-01-01T00:00:00Z' }] as Passkey[] })
 
-		// "Remove" of the passkey comes before "Remove" of the authenticator app.
-		fireEvent.click(screen.getAllByRole('button', { name })[0] as HTMLElement)
+		fireEvent.click(screen.getByRole('button', { name }))
 
 		const confirm = await screen.findByRole('alertdialog')
 
@@ -282,7 +282,7 @@ describe('AccountClient', () => {
 	async function editDetails(values: { name?: string; email?: string }) {
 		renderAccount({ name: 'Ann', tab: 'profile' })
 
-		press('Edit')
+		press('Edit your details')
 
 		await screen.findByRole('dialog')
 
@@ -389,7 +389,7 @@ describe('AccountClient', () => {
 
 			await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-			press('Edit')
+			press('Edit your details')
 
 			await screen.findByRole('dialog')
 
@@ -414,8 +414,8 @@ describe('AccountClient', () => {
 	)
 
 	it.each([
-		[true, 'Change', { password: 'a-new-password', current_password: 'the-old-one' }],
-		[false, 'Set', { password: 'a-new-password' }],
+		[true, 'Change your password', { password: 'a-new-password', current_password: 'the-old-one' }],
+		[false, 'Add a password', { password: 'a-new-password' }],
 	])('with a password: %s, the card offers "%s"', async (hasPassword, action, body) => {
 		const sent = stubGateway({
 			'PUT /auth/account/password': () => new Response(null, { status: 204 }),
@@ -423,9 +423,17 @@ describe('AccountClient', () => {
 
 		renderAccount({ hasPassword })
 
+		expect(screen.queryAllByText('No passwords added.')).toHaveLength(hasPassword ? 0 : 1)
+
+		expect(
+			screen.queryAllByRole('list', { name: 'Password' }).map((list) => list.textContent),
+		).toEqual(hasPassword ? ['Your password'] : [])
+
 		press(action)
 
-		await screen.findByRole('dialog')
+		expect(await screen.findByRole('dialog')).toHaveAccessibleDescription(
+			'A new password signs you out everywhere else.',
+		)
 
 		if (hasPassword) type('Current password', 'the-old-one')
 
@@ -440,6 +448,25 @@ describe('AccountClient', () => {
 		expect(sent).toEqual([{ route: 'PUT /auth/account/password', body }])
 
 		expect(refresh).toHaveBeenCalledOnce()
+	})
+
+	it.each([
+		['Edit your details', 'profile'],
+		['Change your password', 'security'],
+		['Rename Passkey 1', 'security'],
+		['Remove Passkey 1', 'security'],
+		['Remove the authenticator app', 'security'],
+	] as const)('shows an icon and no text in the button "%s"', (name, tab) => {
+		renderAccount({
+			passkeys: [{ id: '1', created_at: '2026-01-01T00:00:00Z' }] as Passkey[],
+			tab,
+		})
+
+		const button = screen.getByRole('button', { name })
+
+		expect(button).toHaveTextContent(/^$/)
+
+		expect(button.querySelector('svg')).toBeInTheDocument()
 	})
 
 	it('renames a passkey in the list', async () => {
@@ -457,8 +484,6 @@ describe('AccountClient', () => {
 		renderAccount({ passkeys: [passkey] })
 
 		expect(screen.getByText(/Last used/)).toHaveTextContent('Last used Feb 1, 2026')
-
-		expect(screen.getByRole('button', { name: 'Rename Passkey 1' })).toHaveTextContent('Rename')
 
 		press('Rename Passkey 1')
 
