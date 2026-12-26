@@ -234,7 +234,7 @@ export function createPageDim(page: Iterable<Element>, box: Element): PageDimHan
 	// The strength of the last dim that is not clear. A swipe holds a share of it.
 	let strength: PageDim = 'clear'
 
-	// One object for each element, so a write in a write shows the last values.
+	// All elements share one object, so a write in a write shows the last values.
 	const mark: Mark = { dim: current, share: null, stop: (element) => stop(element) }
 
 	function write() {

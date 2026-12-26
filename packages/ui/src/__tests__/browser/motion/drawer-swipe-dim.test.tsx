@@ -218,6 +218,47 @@ describe('Drawer swipe and the dim of the page', () => {
 		expect(new Set(pageDims)).toEqual(new Set([0.5]))
 	})
 
+	it('gives the page to an overlay that opens as the panel springs back', async () => {
+		const ui = (open: boolean) => (
+			<>
+				<Drawer defaultOpen>
+					<SwipePanel />
+				</Drawer>
+				<Dialog open={open} onOpenChange={() => {}}>
+					<DialogPanel aria-label="Upper">Upper</DialogPanel>
+				</Dialog>
+			</>
+		)
+
+		const page = attach(document.createElement('main'))
+
+		const { rerender } = renderUI(ui(false))
+
+		const panel = getSlot(document, 'drawer')
+
+		await waitForOverlayRest(panel)
+
+		await waitFor(() => expect(readDim(page)).toBe(0.5))
+
+		const { finger, end } = pull(0.4, panel.offsetHeight)
+
+		finger('touchend', 50, end, 600)
+
+		const travels = () =>
+			page.getAnimations().filter((animation) => !(animation instanceof CSSTransition))
+
+		expect(travels()).toHaveLength(1)
+
+		rerender(ui(true))
+
+		// The travel would hide the dim of the Dialog until its end. The fade takes over.
+		expect(travels()).toHaveLength(0)
+
+		expect(readDim(page)).toBeLessThan(0.5)
+
+		await expect.poll(() => readDim(page)).toBe(0.5)
+	})
+
 	it('goes back to the whole dim, with no flash, when a form asks before the close', async () => {
 		const { page, panel, height } = await openOver(
 			<UIProvider>
