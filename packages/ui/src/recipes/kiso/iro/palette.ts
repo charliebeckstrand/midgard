@@ -97,32 +97,37 @@ export const palette = {
 	},
 } as const
 
-/** The extended hues (rose / violet / sky) of each variant, for a kata that opts into them. */
+/** The extended hues (rose / violet / sky / orange) of each variant, for a kata that opts into them. */
 export const extended = {
 	solid: {
 		rose: `bg-rose-600 text-white ${onFill}`,
 		violet: `bg-violet-600 text-white ${onFill}`,
 		sky: `bg-sky-700 text-white ${onFill}`,
+		orange: `bg-orange-700 text-white ${onFill}`,
 	},
 	soft: {
 		rose: 'bg-rose-500/15 text-rose-800 dark:text-rose-400',
 		violet: 'bg-violet-500/15 text-violet-800 dark:text-violet-400',
 		sky: 'bg-sky-500/15 text-sky-800 dark:text-sky-400',
+		orange: 'bg-orange-500/15 text-orange-800 dark:text-orange-400',
 	},
 	outline: {
 		rose: 'ring-rose-600 dark:ring-rose-700 text-rose-800 dark:text-rose-400',
 		violet: 'ring-violet-600 dark:ring-violet-700 text-violet-800 dark:text-violet-400',
 		sky: 'ring-sky-600 dark:ring-sky-700 text-sky-800 dark:text-sky-400',
+		orange: 'ring-orange-600 dark:ring-orange-700 text-orange-800 dark:text-orange-400',
 	},
 	plain: {
 		rose: 'text-rose-800 dark:text-rose-400',
 		violet: 'text-violet-800 dark:text-violet-400',
 		sky: 'text-sky-800 dark:text-sky-400',
+		orange: 'text-orange-800 dark:text-orange-400',
 	},
 	bare: {
 		rose: 'text-rose-700 dark:text-rose-400',
 		violet: 'text-violet-700 dark:text-violet-400',
 		sky: 'text-sky-700 dark:text-sky-400',
+		orange: 'text-orange-700 dark:text-orange-400',
 	},
 } as const
 
@@ -136,6 +141,7 @@ const wash = {
 	rose: 'not-disabled:not-data-disabled:hover:bg-rose-500/15',
 	violet: 'not-disabled:not-data-disabled:hover:bg-violet-500/15',
 	sky: 'not-disabled:not-data-disabled:hover:bg-sky-500/15',
+	orange: 'not-disabled:not-data-disabled:hover:bg-orange-500/15',
 } as const
 
 export const hover = {
@@ -148,6 +154,7 @@ export const hover = {
 		rose: 'not-disabled:not-data-disabled:hover:bg-rose-700',
 		violet: 'not-disabled:not-data-disabled:hover:bg-violet-700',
 		sky: 'not-disabled:not-data-disabled:hover:bg-sky-800',
+		orange: 'not-disabled:not-data-disabled:hover:bg-orange-800',
 	},
 	soft: {
 		zinc: 'not-disabled:not-data-disabled:hover:bg-zinc-500/30 dark:not-disabled:not-data-disabled:hover:text-zinc-300',
@@ -161,6 +168,8 @@ export const hover = {
 		violet:
 			'not-disabled:not-data-disabled:hover:bg-violet-500/30 dark:not-disabled:not-data-disabled:hover:text-violet-300',
 		sky: 'not-disabled:not-data-disabled:hover:bg-sky-500/30 dark:not-disabled:not-data-disabled:hover:text-sky-300',
+		orange:
+			'not-disabled:not-data-disabled:hover:bg-orange-500/30 dark:not-disabled:not-data-disabled:hover:text-orange-300',
 	},
 	outline: wash,
 	plain: wash,
@@ -176,5 +185,7 @@ export const hover = {
 		violet:
 			'not-disabled:not-data-disabled:hover:text-violet-800 dark:not-disabled:not-data-disabled:hover:text-violet-300',
 		sky: 'not-disabled:not-data-disabled:hover:text-sky-800 dark:not-disabled:not-data-disabled:hover:text-sky-300',
+		orange:
+			'not-disabled:not-data-disabled:hover:text-orange-800 dark:not-disabled:not-data-disabled:hover:text-orange-300',
 	},
 } as const

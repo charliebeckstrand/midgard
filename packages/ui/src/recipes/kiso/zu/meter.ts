@@ -12,7 +12,7 @@
  * Layer: kiso · Concern: meter
  */
 
-import type { Color } from '../../../core/recipe'
+import type { PaletteColor } from '../../../core/recipe'
 import { palette } from './palette'
 
 const { series } = palette
@@ -23,4 +23,8 @@ export const meter = {
 	amber: series.amber,
 	green: series.green,
 	blue: series.blue,
-} as const satisfies Record<Color, Record<'bg' | 'stroke' | 'fill', string[]>>
+	rose: series.rose,
+	violet: series.violet,
+	sky: series.sky,
+	orange: series.orange,
+} as const satisfies Record<PaletteColor, Record<'bg' | 'stroke' | 'fill', string[]>>

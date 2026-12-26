@@ -145,6 +145,8 @@ const color = {
 		'dark:[--check-bg:var(--color-violet-500)]',
 	),
 	sky: '[--check-mark:var(--color-white)] [--check-bg:var(--color-sky-600)] [--check-border:var(--color-sky-800)]/90',
+	orange:
+		'[--check-mark:var(--color-white)] [--check-bg:var(--color-orange-600)] [--check-border:var(--color-orange-800)]/90',
 } as const
 
 export const check = defineGroup({

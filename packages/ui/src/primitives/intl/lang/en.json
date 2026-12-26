@@ -1252,7 +1252,7 @@
 		"description": "The hidden word after the name of a grid that names its page navigation."
 	},
 	"ui.grid.paletteColor": {
-		"defaultMessage": "{color, select, zinc {Zinc} red {Red} amber {Amber} green {Green} blue {Blue} rose {Rose} violet {Violet} sky {Sky} other {{color}}}",
+		"defaultMessage": "{color, select, zinc {Zinc} red {Red} amber {Amber} green {Green} blue {Blue} rose {Rose} violet {Violet} sky {Sky} orange {Orange} other {{color}}}",
 		"description": "The name of a color that a group of a grid can take."
 	},
 	"ui.grid.partial": {

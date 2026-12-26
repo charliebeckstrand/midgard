@@ -5,6 +5,7 @@ import clsx from 'clsx'
 import { describe, expect, it } from 'vitest'
 import { colors, extendedColors } from '../../core/recipe'
 import { k as checkbox } from '../../recipes/kata/checkbox'
+import { k as progress } from '../../recipes/kata/progress'
 import { k as radio } from '../../recipes/kata/radio'
 import { k as switchKata } from '../../recipes/kata/switch'
 import { k as timeline } from '../../recipes/kata/timeline'
@@ -49,6 +50,14 @@ describe('one graphic shade for each hue', () => {
 		expect(readShades(zu.meter[hue].fill, hue)).toEqual(slot)
 
 		expect(readShades(slider.slots.base.color[hue], hue)).toEqual(slot)
+	})
+
+	it.each(extendedColors)('gives %s the shade of its series slot in the meter', (hue) => {
+		const slot = readShades(zu.palette.series[hue].bg, hue)
+
+		expect(readShades(zu.meter[hue].fill, hue)).toEqual(slot)
+
+		expect(readShades(progress({ color: hue }).bar.fill, hue)).toEqual(slot)
 	})
 
 	// The zinc rail is a structural line, not a mark of a state, so it takes the zinc border tone.

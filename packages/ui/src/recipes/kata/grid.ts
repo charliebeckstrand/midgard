@@ -131,6 +131,7 @@ const railColor: Record<PaletteColor, string[]> = {
 	rose: [...railLayer, 'before:-bottom-(--table-rule)', 'before:bg-rose-600'],
 	violet: [...railLayer, 'before:-bottom-(--table-rule)', 'before:bg-violet-600'],
 	sky: [...railLayer, 'before:-bottom-(--table-rule)', 'before:bg-sky-600'],
+	orange: [...railLayer, 'before:-bottom-(--table-rule)', 'before:bg-orange-600'],
 }
 
 /**

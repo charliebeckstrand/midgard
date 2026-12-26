@@ -11,7 +11,7 @@ import type { ControllableBinding } from '../../hooks/use-controllable'
  * @remarks The band's color accepts any {@link PaletteColor}, rendered through
  * {@link Badge}, so the presets match the Badge surface exactly. That is the
  * standard palette (`zinc` / `red` / `amber` / `green` / `blue`) plus the
- * extended set (`rose` / `violet` / `sky`).
+ * extended set (`rose` / `violet` / `sky` / `orange`).
  */
 export type GridColumnGroup = {
 	/** Stable identity for the group; keys its band and its column-manager zone. */

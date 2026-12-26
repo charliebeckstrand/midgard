@@ -548,7 +548,7 @@ export const gridMessages: MessageSet<GridValues> = defineMessages<GridValues>({
 	paletteColor: {
 		id: 'ui.grid.paletteColor',
 		defaultMessage:
-			'{color, select, zinc {Zinc} red {Red} amber {Amber} green {Green} blue {Blue} rose {Rose} violet {Violet} sky {Sky} other {{color}}}',
+			'{color, select, zinc {Zinc} red {Red} amber {Amber} green {Green} blue {Blue} rose {Rose} violet {Violet} sky {Sky} orange {Orange} other {{color}}}',
 		description: 'The name of a color that a group of a grid can take.',
 	},
 	apply: {
