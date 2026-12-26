@@ -73,17 +73,17 @@ export type OverlayProps = {
 	/**
 	 * How the box of an overlay fixed to the viewport follows the on-screen
 	 * keyboard of a field in it. `follow` fits the box to the keyboard as it
-	 * goes up and down, so a panel docked to an edge stays on that edge. `hold`
-	 * fits the box as the keyboard goes up, so a floating panel does not move as
-	 * the keyboard goes down. When the keyboard is at rest, the box travels back to
-	 * its full height. Only the overlay of the focused field follows the keyboard. An overlay under it
-	 * keeps its box, and it does not move when iOS pans the page.
+	 * goes up and down, so a panel docked to an edge stays on that edge. `travel`
+	 * fits the box as the keyboard goes up. When the keyboard starts to go down,
+	 * the box travels back to its full height in one motion. Only the overlay of
+	 * the focused field follows the keyboard. An overlay under it keeps its box,
+	 * and it does not move when iOS pans the page.
 	 * @defaultValue 'follow'
 	 */
-	keyboard?: 'follow' | 'hold'
+	keyboard?: 'follow' | 'travel'
 	/**
 	 * The `fit` panel in the box (`usePanelFit`). It follows the box as the box
-	 * travels back from its `hold`, and starts no travel of its own.
+	 * travels back, and starts no travel of its own.
 	 * @defaultValue null
 	 */
 	heightHost?: MotionHeightHost | null
@@ -317,7 +317,7 @@ export function Overlay({
 
 	// A box fixed to the viewport keeps clear of the on-screen keyboard of a field
 	// in it, and does not move for the keyboard of a layer above it.
-	useOverlayKeyboard(floating, backdropRef, present && !scoped, keyboard === 'hold', heightHost)
+	useOverlayKeyboard(floating, backdropRef, present && !scoped, keyboard === 'travel', heightHost)
 
 	useEffect(() => {
 		// A press of an earlier open does not count for this one.

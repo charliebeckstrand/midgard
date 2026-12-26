@@ -27,13 +27,20 @@ const TRAVEL = { duration: 0.4, ease: 'linear' } as const
 type ProbeProps = {
 	enabled?: boolean
 	dragged?: boolean
+	getCeiling?: PanelCeiling
 	/** Gets the host that the content of the panel tells of its motions. */
 	ref?: Ref<MotionHeightHost>
 	children?: ReactNode
 }
 
-function Probe({ enabled = true, dragged = false, ref, children }: ProbeProps) {
-	const fit = usePanelFit({ enabled, dragged, getCeiling: CEILING, transition: TRAVEL })
+function Probe({
+	enabled = true,
+	dragged = false,
+	getCeiling = CEILING,
+	ref,
+	children,
+}: ProbeProps) {
+	const fit = usePanelFit({ enabled, dragged, getCeiling, transition: TRAVEL })
 
 	useImperativeHandle(ref, () => fit.host, [fit.host])
 
@@ -81,6 +88,18 @@ describe('usePanelFit (real browser)', () => {
 		expect(await readPins()).toEqual(NO_PIN)
 
 		expect(panel().getBoundingClientRect().height).toBe(200)
+	})
+
+	// The cap already took the panel down. A travel would show nothing, and its pin
+	// would hold the panel when the cap goes back up.
+	it('writes no height when the ceiling of the panel comes down', async () => {
+		await renderRested({
+			getCeiling: (node) => Number.parseFloat(getComputedStyle(node).maxHeight),
+		})
+
+		panel().style.maxHeight = '60px'
+
+		expect(await readPins()).toEqual(NO_PIN)
 	})
 
 	it('writes no height while a drag holds the panel', async () => {

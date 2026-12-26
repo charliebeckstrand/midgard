@@ -167,7 +167,7 @@ export function Dialog(props: DialogProps) {
  * panel, its close parts, and its dismissal share the open-state setter of the root.
  * A click in the panel stops at the panel, so it does not reach a clickable ancestor of the
  * Dialog. On a phone, the panel stays above the on-screen keyboard of a field in it. It
- * keeps that place as the keyboard goes down, and moves back when the keyboard is at rest. With a
+ * goes back to its place and its height in one motion as the keyboard goes down. With a
  * `container`, the panel stays in the box of that element. The
  * breakpoints of `align`, which select the place of the panel, still read the viewport,
  * or the width of the breakpoint frame that holds the container. The
@@ -211,8 +211,8 @@ export function DialogPanel({
 			{...props}
 			data-density={size}
 			motion={() => k.motion}
-			// A floating panel holds its place as the on-screen keyboard goes down.
-			keyboard="hold"
+			// A floating panel goes back in one motion as the on-screen keyboard goes down.
+			keyboard="travel"
 			heightHost={heightHost}
 			ref={panelRef}
 			className={cn(slots.base, className)}
