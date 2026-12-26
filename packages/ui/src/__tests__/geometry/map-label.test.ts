@@ -469,7 +469,8 @@ describe('the line of a callout', () => {
 
 		const alone = readCallout([wide, frame, coastal], 1, 2)
 
-		expect(readCallout([wide, frame, coastal, inland], 1, 2)).toEqual(alone)
+		// The inland region comes first, so the order of the regions does not help.
+		expect(readCallout([wide, frame, inland, coastal], 1, 3)).toEqual(alone)
 	})
 
 	it('goes clear of the text of a neighbor', () => {
