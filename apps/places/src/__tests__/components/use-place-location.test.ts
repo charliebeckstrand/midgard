@@ -55,6 +55,23 @@ describe('usePlaceLocation', () => {
 		expect(result.current).toMatchObject({ listing: null, selected: NOTHING_SELECTED })
 	})
 
+	// The palette opens over an index, and its region command points the map.
+	it('closes an open index as the map goes to a region', () => {
+		const { result, step } = renderLocation('country=all&list=places')
+
+		step((location) => location.setView(JAPAN))
+
+		expect(result.current).toMatchObject({ view: JAPAN, listing: null })
+	})
+
+	it('closes an open index for a pick on the map', () => {
+		const { result, step } = renderLocation('country=all&list=places')
+
+		step((location) => location.setSelected(cream))
+
+		expect(result.current).toMatchObject({ selected: cream, listing: null })
+	})
+
 	it('restores the view of the list from a record, also after a step to another record', () => {
 		const { result, step } = renderLocation('country=all&list=places')
 
