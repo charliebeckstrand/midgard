@@ -40,24 +40,15 @@ export const cursor = [
  */
 export const press = ['select-none *:select-none']
 
-/** The drag rules: `grab.default`, which `grab.grip` also reads. */
-const drag = [
+/** The drag rules that each surface takes: the hands, and no text selection or callout. */
+const hold = [
 	'cursor-grab data-dragging:cursor-grabbing',
 	'disabled:cursor-not-allowed data-disabled:cursor-not-allowed',
-	'touch-none select-none **:select-none [-webkit-touch-callout:none]',
+	'select-none **:select-none [-webkit-touch-callout:none]',
 ]
 
-/**
- * The rules of a drag grip, which `grab.grip` and `grab.overlay` read. A grip
- * can carry a tooltip, whose trigger sets a help cursor on the grip and on its
- * icon. The grip states its hands under the same variants, so `cn` drops the
- * help cursor.
- */
-const grip = [
-	...drag,
-	'not-disabled:not-data-disabled:cursor-grab not-disabled:not-data-disabled:data-dragging:cursor-grabbing',
-	'not-disabled:not-data-disabled:*:cursor-[inherit]',
-]
+/** The rules of `hold`, and no touch scrolling. */
+const drag = [...hold, 'touch-none']
 
 /**
  * What a surface the reader drags looks and behaves like.
@@ -92,13 +83,27 @@ export const grab = {
 	 */
 	default: drag,
 	/**
+	 * A surface that a finger drags only after a hold, such as a photo of a grid:
+	 * the rules of `default` without `touch-none`, so a swipe on it scrolls the
+	 * page. Its sensor takes `touch: 'hold'` (`useSortableSensors`).
+	 */
+	hold,
+	/**
 	 * A drag grip: the handle that is the only drag surface of its item. It is
 	 * muted at rest, takes the strong foreground on hover and while its move menu
-	 * is open, and takes the rules of `default`. Each grip on a surface has this one
-	 * look, so a reader adds only its box, its focus ring, and its dim. A grip on a
-	 * photo takes `overlay`.
+	 * is open, and takes the rules of `default`. Each grip has this one look, so a
+	 * reader adds only its box, its focus ring, and its dim.
+	 *
+	 * A grip can carry a tooltip, whose trigger sets a help cursor on the grip and
+	 * on its icon. The grip states its hands under the same variants, so `cn`
+	 * drops the help cursor.
 	 */
-	grip: [...iro.text.muted, ...fg.hover, ...fg.open, ...grip],
-	/** A drag grip on a photo: the rules of `grip`, with no ink. The reader adds an ink that shows on the photo. */
-	overlay: grip,
+	grip: [
+		...iro.text.muted,
+		...fg.hover,
+		...fg.open,
+		...drag,
+		'not-disabled:not-data-disabled:cursor-grab not-disabled:not-data-disabled:data-dragging:cursor-grabbing',
+		'not-disabled:not-data-disabled:*:cursor-[inherit]',
+	],
 } as const

@@ -156,11 +156,6 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 		paths: ['/file-upload'],
 		reason: 'The remove button of a photo is on the photo, whose press opens the viewer.',
 	},
-	{
-		finding: 'overlap file-upload-tile/lightbox-trigger | menu/file-upload-grip',
-		paths: ['/file-upload'],
-		reason: 'The grip of a photo is on the photo, whose press opens the viewer.',
-	},
 
 	{
 		finding: 'overlap control-frame/password-input | suffix/icon-button',

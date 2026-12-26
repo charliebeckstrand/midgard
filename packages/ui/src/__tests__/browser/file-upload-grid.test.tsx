@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { FileUploadGrid } from '../../components/file-upload'
-import { WCAG_NON_TEXT, contrastRatio } from '../../utilities/contrast'
-import { act, allBySlot, getSlot, present, renderUI } from '../helpers'
+import { act, allBySlot, fireEvent, getSlot, present, renderUI, waitFor } from '../helpers'
+import { swallowsClicks } from '../helpers/residue'
 import { drag } from './helpers/drag'
-import { painted } from './helpers/painted'
+import { makeFinger } from './helpers/finger'
+import { pause } from './helpers/wall-clock'
 
 /** A photo that loads with no request. */
 const url =
@@ -23,11 +24,19 @@ function rows() {
 	return [...shown.values()]
 }
 
-function grip(key: string) {
+/** The button of the photo with `key`, when its image has loaded. */
+async function photo(key: string) {
 	const tile = document.querySelector<HTMLElement>(`[data-key="${key}"]`)
 
-	return getSlot(present(tile, `photo ${key}`), 'file-upload-grip')
+	const button = getSlot<HTMLButtonElement>(present(tile, `photo ${key}`), 'lightbox-trigger')
+
+	await expect.poll(() => button.disabled).toBe(false)
+
+	return button
 }
+
+/** The key of the photo that a pointer holds. */
+const held = () => document.querySelector('[data-lifted]')?.getAttribute('data-key')
 
 function center(element: Element) {
 	const { left, top, width, height } = element.getBoundingClientRect()
@@ -49,31 +58,119 @@ describe('FileUploadGrid order (real browser)', () => {
 		)
 	})
 
-	it('drags a photo by its grip to another row', async () => {
+	it('drags a photo to another row, and opens no viewer at the drop', async () => {
 		expect(rows()).toEqual(['abc', 'de'])
 
-		const from = center(grip('a'))
+		const from = await photo('a')
 
-		const to = center(grip('e'))
+		const start = center(from)
+
+		const end = center(await photo('e'))
 
 		const path = Array.from({ length: 6 }, (_, index) => ({
-			x: from.x + ((index + 1) * (to.x - from.x)) / 6,
-			y: from.y + ((index + 1) * (to.y - from.y)) / 6,
+			x: start.x + ((index + 1) * (end.x - start.x)) / 6,
+			y: start.y + ((index + 1) * (end.y - start.y)) / 6,
 		}))
 
-		const held = await drag(grip('a'), from, path)
+		const press = await drag(from, start, path)
 
-		await expect
-			.poll(() => document.querySelector('[data-lifted]')?.getAttribute('data-key'))
-			.toBe('a')
+		await expect.poll(held).toBe('a')
 
-		await held.release()
+		fireEvent.click(from)
+
+		await press.release()
 
 		await expect.poll(rows).toEqual(['bcd', 'ea'])
+
+		expect(document.querySelector('[role="dialog"]')).toBeNull()
+	})
+
+	it('drags a photo with a finger after a hold, and keeps the page still', async () => {
+		const from = await photo('a')
+
+		const start = center(from)
+
+		const end = center(await photo('b'))
+
+		const finger = makeFinger(from)
+
+		finger('touchstart', start.x, start.y)
+
+		await expect.poll(held).toBe('a')
+
+		const move = finger('touchmove', end.x, end.y)
+
+		expect(move.defaultPrevented).toBe(true)
+
+		// dnd-kit moves the photo under the finger, and the photo that gives way shows the new place.
+		await expect
+			.poll(() => document.querySelector<HTMLElement>('[data-key="b"]')?.style.transform)
+			.toContain('translate3d(-')
+
+		finger('touchend', end.x, end.y)
+
+		await expect.poll(rows).toEqual(['bac', 'de'])
+
+		await waitFor(() => expect(swallowsClicks()).toBe(false))
+	})
+
+	it('opens the move menu on a longer hold, and closes it when the photo moves', async () => {
+		const from = await photo('a')
+
+		const start = center(from)
+
+		const end = center(await photo('b'))
+
+		const finger = makeFinger(from)
+
+		const press = { pointerType: 'touch', isPrimary: true, clientX: start.x, clientY: start.y }
+
+		fireEvent.pointerDown(from, press)
+
+		finger('touchstart', start.x, start.y)
+
+		const item = () => document.querySelector('[role="menuitem"]')
+
+		await expect.poll(item).not.toBeNull()
+
+		expect(held()).toBe('a')
+
+		finger('touchmove', end.x, end.y)
+
+		await expect.poll(item).toBeNull()
+
+		expect(held()).toBe('a')
+
+		finger('touchend', end.x, end.y)
+
+		fireEvent.pointerUp(from, press)
+
+		await waitFor(() => expect(swallowsClicks()).toBe(false))
+	})
+
+	it('leaves a swipe on a photo to the scroll of the page', async () => {
+		const from = await photo('a')
+
+		const { x, y } = center(from)
+
+		const finger = makeFinger(from)
+
+		finger('touchstart', x, y)
+
+		expect(finger('touchmove', x, y - 20).defaultPrevented).toBe(false)
+
+		// Longer than the hold that lifts a photo.
+		await pause(400)
+
+		expect(held()).toBeUndefined()
+
+		finger('touchend', x, y - 20)
 	})
 
 	it('moves a lifted photo by one row with the down arrow key', async () => {
-		act(() => grip('b').focus())
+		const button = await photo('b')
+
+		act(() => button.focus())
 
 		await userEvent.keyboard(' {ArrowDown} ')
 
@@ -81,29 +178,39 @@ describe('FileUploadGrid order (real browser)', () => {
 	})
 })
 
-describe('FileUploadGrid controls on a photo (real browser)', () => {
-	it.each(['white', 'black'])(
-		'shows each icon at 3:1 on a %s photo, also on hover',
-		async (photo) => {
-			const { container } = renderUI(
-				<FileUploadGrid defaultValue={['a', 'b'].map((key) => ({ key, url }))} />,
-			)
+describe('FileUploadGrid remove button (real browser)', () => {
+	it.each(['ltr', 'rtl'])('is round, over the top end corner of the photo in %s text', (dir) => {
+		const { container } = renderUI(
+			<div dir={dir}>
+				<FileUploadGrid defaultValue={[{ key: 'a', url }]} />
+			</div>,
+		)
 
-			for (const slot of ['file-upload-grip', 'file-upload-remove']) {
-				const control = getSlot(container, slot)
+		const tile = getSlot(container, 'file-upload-tile').getBoundingClientRect()
 
-				const ratio = () => {
-					const { color, backgroundColor } = getComputedStyle(control)
+		const remove = getSlot(container, 'file-upload-remove')
 
-					return contrastRatio(painted(color), painted(photo, backgroundColor))
-				}
+		const box = remove.getBoundingClientRect()
 
-				expect(ratio()).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+		expect(box.width).toBe(box.height)
 
-				await userEvent.hover(control)
+		expect(Number.parseFloat(getComputedStyle(remove).borderRadius)).toBeGreaterThanOrEqual(
+			box.width / 2,
+		)
 
-				expect(ratio()).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
-			}
-		},
-	)
+		expect(box.top).toBeLessThan(tile.top)
+
+		if (dir === 'ltr') expect(box.right).toBeGreaterThan(tile.right)
+		else expect(box.left).toBeLessThan(tile.left)
+	})
+
+	it('stays in the box of the grid, so a panel that clips does not cut it', () => {
+		const { container } = renderUI(<FileUploadGrid defaultValue={[{ key: 'a', url }]} />)
+
+		const grid = getSlot(container, 'file-upload-grid').getBoundingClientRect()
+
+		expect(
+			getSlot(container, 'file-upload-remove').getBoundingClientRect().top,
+		).toBeGreaterThanOrEqual(grid.top)
+	})
 })

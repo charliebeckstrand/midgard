@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ReducedMotionContext } from '../../primitives/motion/context'
 import { useSortableSensors } from '../../primitives/sortable/use-sortable-sensors'
 import { createFixedStore } from '../../utilities/emitter'
+import { __resetTextSelectionHold } from '../../utilities/hold-text-selection'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import { stubMatchMedia } from '../helpers'
 
@@ -57,6 +58,28 @@ describe('useSortableSensors', () => {
 
 		expect(withoutKeyboard.length).toBe(withKeyboard.length - 1)
 	})
+
+	it.each([
+		['move', 'touch', true],
+		['hold', 'touch', false],
+		['hold', 'mouse', true],
+		['hold', 'pen', true],
+	] as const)(
+		'with touch: %s, the pointer sensor takes a %s press: %s',
+		(touch, pointerType, takes) => {
+			const [pointer] = renderHook(() => useSortableSensors({ touch })).result.current
+
+			const activator = pointer?.sensor.activators[0]
+
+			const event = {
+				nativeEvent: new PointerEvent('pointerdown', { isPrimary: true, pointerType }),
+			}
+
+			expect(activator?.handler(event as never, pointer?.options as never, {} as never)).toBe(takes)
+
+			__resetTextSelectionHold()
+		},
+	)
 
 	it('threads a custom keyboardCoordinateGetter into the keyboard sensor', () => {
 		const keyboardCoordinateGetter = () => undefined

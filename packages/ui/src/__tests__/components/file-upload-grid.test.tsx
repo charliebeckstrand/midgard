@@ -56,11 +56,25 @@ function removeButton(position: number) {
 	return screen.getByRole('button', { name: `Remove photo ${position}` })
 }
 
-function grip(position: number) {
-	return getSlot<HTMLButtonElement>(
+/**
+ * The button of the photo at `position`. jsdom loads no image, and a photo is
+ * disabled until its image gives a size, so the helper loads it first.
+ */
+function photo(position: number) {
+	const button = getSlot<HTMLButtonElement>(
 		present(tiles()[position - 1], `tile ${position}`),
-		'file-upload-grip',
+		'lightbox-trigger',
 	)
+
+	if (!button.disabled) return button
+
+	const image = present(button.querySelector('img'), 'img')
+
+	Object.defineProperties(image, { naturalWidth: { value: 800 }, naturalHeight: { value: 600 } })
+
+	fireEvent.load(image)
+
+	return button
 }
 
 /** The next photos that the last call of `spy` gave. */
@@ -113,16 +127,28 @@ describe('FileUploadGrid photos', () => {
 		expect(tiles()).toHaveLength(2)
 	})
 
-	it('marks the add tile while a file is over the grid', () => {
+	it('frames the photos while a file is over the grid', () => {
 		renderUI(<FileUploadGrid defaultValue={stored('a')} />)
 
-		const add = screen.getByRole('button', { name: 'Add photos' })
+		expect(document.querySelector('[data-drag-over]')).toBeNull()
 
 		fireEvent.dragEnter(getSlot(document.body, 'file-upload-grid'), {
 			dataTransfer: { types: ['Files'], files: makeFileList([]) },
 		})
 
-		expect(add).toHaveAttribute('data-drag-over')
+		expect(document.querySelector('[data-drag-over]')).not.toBeNull()
+	})
+
+	it('has the add button below the photos, and not in their list', () => {
+		renderUI(<FileUploadGrid defaultValue={stored('a')} />)
+
+		const add = screen.getByRole('button', { name: 'Add photos' })
+
+		const list = screen.getByRole('list')
+
+		expect(list).not.toContainElement(add)
+
+		expect(list.compareDocumentPosition(add)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 	})
 
 	it('removes a photo', () => {
@@ -149,10 +175,13 @@ describe('FileUploadGrid photos', () => {
 		expect(tiles()).toHaveLength(0)
 	})
 
-	it('shows no grip on a single photo', () => {
+	it('leaves the menu of the browser on a single photo, which cannot move', () => {
 		renderUI(<FileUploadGrid defaultValue={stored('a')} />)
 
-		expect(document.querySelector('[data-slot="file-upload-grip"]')).toBeNull()
+		// `fireEvent` gives false for an event that a handler took.
+		expect(fireEvent.contextMenu(photo(1))).toBe(true)
+
+		expect(photo(1)).not.toHaveAccessibleDescription()
 	})
 
 	it('names the group, and gives way to the Label of a Field', () => {
@@ -174,17 +203,10 @@ describe('FileUploadGrid photos', () => {
 		expect(screen.getByRole('button', { name: /^Visit Drop photos here/ })).toBeInTheDocument()
 	})
 
-	it('opens a photo in the viewer', async () => {
+	it('opens a photo in the viewer', () => {
 		renderUI(<FileUploadGrid defaultValue={stored('a', 'b')} />)
 
-		const image = screen.getByAltText('Photo 2 of 2')
-
-		// jsdom loads no image, and a photo opens when the viewer knows its size.
-		Object.defineProperties(image, { naturalWidth: { value: 800 }, naturalHeight: { value: 600 } })
-
-		fireEvent.load(image)
-
-		await setupUser().click(screen.getByRole('button', { name: 'Photo 2 of 2' }))
+		fireEvent.click(photo(2))
 
 		expect(screen.getByRole('dialog', { name: 'Photos' })).toBeInTheDocument()
 	})
@@ -223,7 +245,7 @@ describe('FileUploadGrid limit', () => {
 		expect(screen.getByRole('alert')).toHaveTextContent('3 files')
 	})
 
-	it('has no add tile while it is full', () => {
+	it('has no add button while it is full', () => {
 		renderUI(<FileUploadGrid defaultValue={stored('a', 'b')} maxCount={2} />)
 
 		expect(screen.queryByRole('button', { name: 'Add photos' })).toBeNull()
@@ -292,7 +314,7 @@ describe('FileUploadGrid focus', () => {
 		)
 	})
 
-	it('goes from the drop zone to the add tile after the first pick', async () => {
+	it('goes from the drop zone to the add button after the first pick', async () => {
 		renderUI(<FileUploadGrid />)
 
 		act(() => screen.getByRole('button', { name: /Drop photos here/ }).focus())
@@ -330,9 +352,9 @@ describe('FileUploadGrid order', () => {
 		return onValueChange
 	}
 
-	/** Lifts the photo at `position` and presses `pressed` on its grip. */
+	/** Lifts the photo at `position` and presses `pressed` on it. */
 	function lift(position: number, ...pressed: string[]) {
-		const button = grip(position)
+		const button = photo(position)
 
 		act(() => button.focus())
 
@@ -370,18 +392,54 @@ describe('FileUploadGrid order', () => {
 		expect(keys().join()).toBe('a,b,c,d,e,f')
 	})
 
-	it('marks a lifted photo and its grip, until the grip loses the focus', () => {
+	it('marks a lifted photo, until it loses the focus', () => {
 		renderRows()
 
 		lift(2)
 
 		expect(tiles()[1]).toHaveAttribute('data-lifted')
 
-		expect(grip(2)).toHaveAttribute('data-dragging')
+		expect(photo(2)).toHaveAttribute('data-dragging')
 
-		act(() => grip(2).blur())
+		act(() => photo(2).blur())
 
 		expect(tiles()[1]).not.toHaveAttribute('data-lifted')
+	})
+
+	it('opens no viewer with the Space that lifts a photo or the Enter that drops it', async () => {
+		renderRows()
+
+		const user = setupUser()
+
+		const button = photo(1)
+
+		act(() => button.focus())
+
+		await user.keyboard(' ')
+
+		expect(tiles()[0]).toHaveAttribute('data-lifted')
+
+		await user.keyboard('{Enter}')
+
+		expect(tiles()[0]).not.toHaveAttribute('data-lifted')
+
+		expect(screen.queryByRole('dialog')).toBeNull()
+
+		await user.keyboard('{Enter}')
+
+		expect(screen.getByRole('dialog', { name: 'Photos' })).toBeInTheDocument()
+	})
+
+	it('moves the focus between the photos with the arrow keys', () => {
+		renderRows()
+
+		for (const position of [1, 2]) photo(position)
+
+		act(() => photo(1).focus())
+
+		fireEvent.keyDown(photo(1), { key: 'ArrowRight' })
+
+		expect(photo(2)).toHaveFocus()
 	})
 
 	it('drops a lift when the grid turns read-only', () => {
@@ -405,7 +463,7 @@ describe('FileUploadGrid order', () => {
 
 		expect(keys().join()).toBe('b,a,c')
 
-		fireEvent.click(grip(1))
+		fireEvent.contextMenu(photo(1))
 
 		fireEvent.click(await screen.findByRole('menuitem', { name: 'Move left' }))
 
@@ -420,10 +478,10 @@ describe('FileUploadGrid order', () => {
 		await expectAnnouncement('Photo 2 moved to position 5 of 6', 'assertive')
 	})
 
-	it('moves a photo from the menu of its grip', async () => {
+	it('moves a photo from its menu', async () => {
 		renderRows()
 
-		fireEvent.click(grip(2))
+		fireEvent.contextMenu(photo(2))
 
 		fireEvent.click(await screen.findByRole('menuitem', { name: 'Move to end' }))
 
@@ -542,11 +600,14 @@ describe('FileUploadGrid states', () => {
 
 		paste(getSlot(document.body, 'file-upload-grid'), png())
 
-		const button = grip(1)
+		const button = photo(1)
 
 		fireEvent.keyDown(button, { key: ' ' })
 
 		fireEvent.keyDown(button, { key: 'ArrowRight' })
+
+		// `fireEvent` gives false for an event that the move menu took.
+		expect(fireEvent.contextMenu(button)).toBe(true)
 
 		expect(keys()).toEqual(['a', 'b'])
 	})
@@ -581,7 +642,7 @@ describe('FileUploadGrid states', () => {
 		expect(screen.queryByRole('alert')).toBeNull()
 	})
 
-	it('describes the add tile with the Description of its Field', () => {
+	it('describes the drop zone with the Description of its Field', () => {
 		renderUI(
 			<Field>
 				<Label>Photos</Label>
@@ -606,9 +667,9 @@ describe('FileUploadGrid previews', () => {
 
 		expect(image()).not.toBeNull()
 
-		fireEvent.keyDown(grip(2), { key: ' ' })
+		fireEvent.keyDown(photo(2), { key: ' ' })
 
-		fireEvent.keyDown(grip(2), { key: 'ArrowLeft' })
+		fireEvent.keyDown(photo(2), { key: 'ArrowLeft' })
 
 		expect(image()).not.toBeNull()
 

@@ -54,8 +54,9 @@ type FileUploadGridReorderOptions = {
 
 /**
  * The reorder of the photos of a grid: the pointer drag of dnd-kit, the keyboard
- * lift on the grip, and the move menu of the grip. Each announcement names a
- * photo by its place, because a stored photo has no name.
+ * lift, and the move menu of a photo. A finger holds a photo before it drags, so
+ * a swipe scrolls the page. Each announcement names a photo by its place, because
+ * a stored photo has no name.
  *
  * @internal
  */
@@ -80,13 +81,14 @@ export function useFileUploadGridReorder({
 		disabled: !enabled,
 		describe: ({ key }) => itemName(key),
 		keyboard: 'lift',
+		touch: 'hold',
 	})
 
 	const focusItem = useCallback(
 		(id: string) => {
 			const tile = querySlot(gridRef.current, 'file-upload-tile', 'key', id)
 
-			focusFromInput(tile?.querySelector<HTMLElement>('[data-slot="file-upload-grip"]'))
+			focusFromInput(tile?.querySelector<HTMLElement>('[data-slot="lightbox-trigger"]'))
 		},
 		[gridRef],
 	)

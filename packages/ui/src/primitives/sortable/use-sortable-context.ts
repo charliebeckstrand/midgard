@@ -12,6 +12,7 @@ import { useDragCursor } from '../../hooks/use-drag-cursor'
 import { useControlLock } from '../control/context'
 import { useIntl } from '../intl/context'
 import { sortableMessages } from './sortable-messages'
+import type { SortableTouch } from './use-sortable-sensors'
 import { useSortableSensors } from './use-sortable-sensors'
 
 /**
@@ -34,6 +35,8 @@ export type SortableContextOptions = {
 	 * @defaultValue `sortableKeyboardCoordinates`
 	 */
 	keyboardCoordinateGetter?: KeyboardCoordinateGetter
+	/** How a finger starts a drag: with a move on a grip, or with a hold. @defaultValue 'move' */
+	touch?: SortableTouch
 	/** The live-region text of each drag step, in the language of the reader. */
 	announcements: Announcements
 	/** Whether a drag is live. The page holds the grabbing cursor while it is. */
@@ -102,6 +105,7 @@ export type SortableContextProps = {
 export function useSortableContext({
 	keyboard,
 	keyboardCoordinateGetter,
+	touch,
 	announcements,
 	dragging,
 	refused = false,
@@ -115,7 +119,11 @@ export function useSortableContext({
 
 	const cancelDrop = commits ? undefined : cancelEveryDrop
 
-	const sensors = useSortableSensors({ keyboard: keyboard === 'sensor', keyboardCoordinateGetter })
+	const sensors = useSortableSensors({
+		keyboard: keyboard === 'sensor',
+		keyboardCoordinateGetter,
+		touch,
+	})
 
 	const id = useId()
 

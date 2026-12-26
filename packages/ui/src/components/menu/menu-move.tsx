@@ -11,7 +11,7 @@ import {
 	ChevronUp,
 	GripVertical,
 } from 'lucide-react'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { Fragment, useState } from 'react'
 import { cn } from '../../core/cn'
 import type { ReorderMove } from '../../hooks/use-keyboard-reorder'
@@ -22,6 +22,7 @@ import type { SortableGripProps } from '../../primitives/sortable/sortable-grip'
 import { SortableGrip } from '../../primitives/sortable/sortable-grip'
 import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { TouchTarget } from '../../primitives/touch'
+import { TOUCH_TAP_THRESHOLD } from '../../primitives/touch/use-touch-tap'
 import type { Orientation } from '../../types/orientation'
 import { Icon } from '../icon'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../tooltip'
@@ -102,6 +103,21 @@ export function placeMoveItems(
 	}))
 }
 
+/** The items of a move menu, with a separator between two sections. */
+function MenuMoveSections({ sections }: { sections: MenuMoveItem[][] }) {
+	return sections.map((section, index) => (
+		<Fragment key={section[0]?.key}>
+			{index > 0 && <MenuSeparator />}
+			{section.map((item) => (
+				<MenuItem key={item.key} disabled={item.disabled} onAction={item.onAction}>
+					{item.icon && <Icon icon={item.icon} />}
+					<MenuLabel>{item.label}</MenuLabel>
+				</MenuItem>
+			))}
+		</Fragment>
+	))
+}
+
 /** Props for {@link MenuMove}. @internal */
 type MenuMoveProps = {
 	/**
@@ -151,17 +167,48 @@ export function MenuMove({ read, empty, held = false, arrowOpens, children }: Me
 						<MenuLabel>{empty}</MenuLabel>
 					</MenuItem>
 				)}
-				{filled.map((section, index) => (
-					<Fragment key={section[0]?.key}>
-						{index > 0 && <MenuSeparator />}
-						{section.map((item) => (
-							<MenuItem key={item.key} disabled={item.disabled} onAction={item.onAction}>
-								{item.icon && <Icon icon={item.icon} />}
-								<MenuLabel>{item.label}</MenuLabel>
-							</MenuItem>
-						))}
-					</Fragment>
-				))}
+				<MenuMoveSections sections={filled} />
+			</MenuContent>
+		</Menu>
+	)
+}
+
+/** Travel, in CSS px, past which a held item is on its way, so its menu closes. */
+const HELD_SLOP = TOUCH_TAP_THRESHOLD
+
+/** Props for {@link MenuMoveSurface}. @internal */
+type MenuMoveSurfaceProps = Pick<MenuMoveProps, 'read'> & {
+	/** Whether the item takes no move now. The native menu of the browser then opens. */
+	disabled: boolean
+	/** How far a drag moved the item from its place, or `null` at rest. */
+	offset: { x: number; y: number } | null
+	/** The item, which drags with no grip. It holds a focusable element, from which a key opens the menu. */
+	children: ReactNode
+}
+
+/**
+ * The move menu of an item that drags with no grip: the single-pointer path of
+ * the drag (WCAG 2.2 SC 2.5.7). The menu opens on a right-click, on the
+ * ContextMenu key or Shift+F10, and on a long press. A press that then moves the
+ * item closes the menu, and the drag goes on.
+ *
+ * @internal
+ */
+export function MenuMoveSurface({ read, disabled, offset, children }: MenuMoveSurfaceProps) {
+	const [sections, setSections] = useState<MenuMoveItem[][]>([])
+
+	const moved = offset !== null && Math.hypot(offset.x, offset.y) > HELD_SLOP
+
+	return (
+		<Menu
+			disabled={disabled || moved}
+			onOpenChange={(open) => {
+				if (open) setSections(read())
+			}}
+		>
+			{children}
+			<MenuContent>
+				<MenuMoveSections sections={sections} />
 			</MenuContent>
 		</Menu>
 	)

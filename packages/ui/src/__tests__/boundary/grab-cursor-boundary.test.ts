@@ -71,6 +71,13 @@ describe('grab-cursor boundary', () => {
 		).toContain('touch-none')
 	})
 
+	it('keeps the scroll of the page on a surface that a touch holds first', () => {
+		expect(
+			hannou.grab.default,
+			`build hannou.grab.default from hannou.grab.hold and touch-none (${HOME})`,
+		).toEqual([...hannou.grab.hold, 'touch-none'])
+	})
+
 	it('shows not-allowed on a disabled surface in each spelling of disabled', () => {
 		const classes = hannou.grab.default.join(' ').split(/\s+/)
 

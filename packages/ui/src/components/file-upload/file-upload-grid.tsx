@@ -53,7 +53,7 @@ export type FileUploadGridProps = Omit<ComponentProps<'div'>, 'defaultValue' | '
 		progress?: ReadonlyMap<string, number>
 		/**
 		 * The maximum number of photos in the grid, the stored photos included. The
-		 * add tile leaves a full grid. The grid gives each file past the limit to `onReject`.
+		 * add button leaves a full grid. The grid gives each file past the limit to `onReject`.
 		 */
 		maxCount?: number
 	}
@@ -64,18 +64,18 @@ const MODIFIERS = [restrictToParentElement]
 /**
  * An editable grid of photos over a hidden `<input type="file">`. It holds the
  * stored photos and the new files as one list in the order of the reader. An
- * empty grid is one wide drop zone. A grid with photos ends with an add tile,
- * until it holds `maxCount` photos.
+ * empty grid is one wide drop zone. A grid with photos has an add button below
+ * them, until it holds `maxCount` photos.
  *
  * The reader adds photos with the picker, with a drop on the grid, or with a
  * paste anywhere in the enclosing form. The new photos go to the end. A press
  * on a photo opens it in a `Lightbox`, which steps through the photos of the
- * grid. Each photo has a remove button and a grip.
+ * grid. Each photo has a remove button over its corner.
  *
  * @remarks
- * Only the grip drags a photo, so a finger on a photo scrolls the page. A press
- * on the grip opens its move menu. On the keyboard, Space on the grip lifts the
- * photo. The left and right arrow keys then move it one place, and the up and
+ * The whole photo drags, with no grip. A mouse drags it at once. A finger holds it
+ * for a moment first, so a swipe on a photo scrolls the page. A right-click or a
+ * longer hold opens the move menu. On the keyboard, Space on a photo lifts it. The left and right arrow keys then move it one place, and the up and
  * down arrow keys move it one row. Space or Enter drops it, and Escape puts it
  * back.
  *
@@ -86,7 +86,7 @@ const MODIFIERS = [restrictToParentElement]
  * When the focused control leaves with its photo, the focus moves to the remove
  * button of the photo that takes its place. With no photo left, it moves to the
  * drop zone. When a
- * pick fills the grid and the add tile leaves, the focus moves to the last
+ * pick fills the grid and the add button leaves, the focus moves to the last
  * remove button (WCAG 2.4.3).
  *
  * While a `Form` submits, the grid takes no change, and the photos still open.
@@ -143,7 +143,7 @@ export function FileUploadGrid({
 		photos.length,
 	)
 
-	const { control, disabled, readOnly } = state
+	const { control, disabled, readOnly, dragOver } = state
 
 	const inputRef = useComposedRefs(state.hiddenInput.inputRef, resetRef)
 
@@ -174,10 +174,12 @@ export function FileUploadGrid({
 		},
 	})
 
+	const editable = !disabled && !readOnly
+
 	const { drag, liftedId, onItemKeyDown, onItemBlur, readMoves } = useFileUploadGridReorder({
 		photos,
 		gridRef,
-		enabled: !disabled && !readOnly,
+		enabled: editable,
 		onReorder: change,
 	})
 
@@ -208,14 +210,14 @@ export function FileUploadGrid({
 			<Box
 				aria-label={control?.labelledBy ? undefined : label}
 				aria-labelledby={control?.labelledBy}
-				// The add tile leaves a full grid, so the group also has the error and the Description.
+				// The add button leaves a full grid, so the group also has the error and the Description.
 				aria-describedby={state.describedBy}
 				{...props}
 				ref={setRootRef}
 				role="group"
 				// A paste in a grid finds the grid by this slot.
 				data-slot="file-upload-grid"
-				className={cn('relative', className)}
+				className={cn('relative', !empty && k.photos, className)}
 				onDragEnter={composeEventHandlers(onDragEnter, state.handleDragEnter)}
 				onDragOver={composeEventHandlers(onDragOver, state.handleDragOver)}
 				onDragLeave={composeEventHandlers(onDragLeave, state.handleDragLeave)}
@@ -251,7 +253,7 @@ export function FileUploadGrid({
 												index={index}
 												viewerIndex={viewerIndexes.get(photo.key)}
 												progress={progress?.get(photo.key)}
-												sortable={photos.length > 1}
+												movable={editable && photos.length > 1}
 												lifted={liftedId === photo.key}
 												disabled={disabled}
 												readMoves={readMoves}
@@ -260,11 +262,12 @@ export function FileUploadGrid({
 												onRemove={remove}
 											/>
 										))}
-										{full ? null : <li className={cn(k.tile.last)}>{add}</li>}
 									</ul>
 								</SortableContext>
 							</DndContext>
 						</Lightbox>
+						{!full && add}
+						{dragOver && <div aria-hidden data-drag-over="" className={cn(k.drop)} />}
 					</ControlScope>
 				)}
 			</Box>

@@ -34,6 +34,7 @@ import {
 	sortableReturnedText,
 } from './sortable-messages'
 import { useSortableContext } from './use-sortable-context'
+import type { SortableTouch } from './use-sortable-sensors'
 
 /**
  * dnd-kit modifier that holds a drag on the x-axis. It zeroes the vertical part
@@ -141,6 +142,8 @@ export type SortableListOptions<T> = {
 	 * @defaultValue 'sensor'
 	 */
 	keyboard?: 'sensor' | 'lift'
+	/** How a finger starts a drag: with a move on a grip, or with a hold. @defaultValue 'move' */
+	touch?: SortableTouch
 }
 
 /** A rect seen in a mirror: its left and right edges swap sides of zero. */
@@ -193,6 +196,7 @@ export function useSortableList<T>({
 	onDragEnd,
 	describe,
 	keyboard = 'sensor',
+	touch,
 }: SortableListOptions<T>) {
 	const intl = useIntl()
 
@@ -316,6 +320,7 @@ export function useSortableList<T>({
 	// as a cancel at its drop. No drop that commits nothing is announced.
 	const { contextProps } = useSortableContext({
 		keyboard,
+		touch,
 		announcements,
 		dragging: activeId !== null,
 		interactive,

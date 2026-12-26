@@ -21,7 +21,7 @@ export const hannou = {
 	busy,
 	/** Cursor feedback: pointer when interactive, not-allowed when disabled, and the default cursor when read-only. */
 	cursor,
-	/** A surface the reader drags: the grab cursors, and the touch and selection rules a drag needs (`default`), and the look of a drag grip (`grip`), also on a photo (`overlay`). */
+	/** A surface the reader drags: the grab cursors, and the touch and selection rules a drag needs (`default`), the same rules for a drag that a touch starts with a hold (`hold`), and the look of a drag grip (`grip`). */
 	grab,
 	/** The touch rule of a surface that a finger drags along one axis: it keeps the pan of the other axis. */
 	drag,

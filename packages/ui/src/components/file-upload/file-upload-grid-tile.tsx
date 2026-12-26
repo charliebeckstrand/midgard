@@ -6,13 +6,13 @@ import type { KeyboardEvent } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useIntl } from '../../primitives/intl/context'
-import { sortableMessages } from '../../primitives/sortable/sortable-messages'
 import { useSortableItem } from '../../primitives/sortable/use-sortable-item'
+import { useTakenSpace } from '../../primitives/sortable/use-taken-space'
 import { k } from '../../recipes/kata/file-upload'
 import { IconButton } from '../icon-button'
 import { LightboxTrigger } from '../lightbox'
 import type { MenuMoveItem } from '../menu/menu-move'
-import { MenuMoveGrip } from '../menu/menu-move'
+import { MenuMoveSurface } from '../menu/menu-move'
 import { ProgressGauge } from '../progress'
 import { fileUploadMessages } from './file-upload-messages'
 
@@ -26,26 +26,26 @@ export type FileUploadGridTileProps = {
 	viewerIndex: number | undefined
 	/** The share of the photo that has uploaded, from 0 to 1, or `undefined` when it does not upload. */
 	progress: number | undefined
-	/** Whether the grid shows its grips. A grid with one photo has no order to change. */
-	sortable: boolean
+	/** Whether the photo can move. A grid with one photo has no order to change. */
+	movable: boolean
 	/** Whether the keyboard holds the photo. */
 	lifted: boolean
 	disabled: boolean | undefined
 	/** Reads the items of the move menu of the photo, when the menu opens. */
 	readMoves: (id: string) => MenuMoveItem[][]
-	/** The reorder keys of the grip. */
+	/** The reorder keys of the photo. */
 	onKeyDown: (id: string, event: KeyboardEvent) => void
-	/** Drops a keyboard lift when the grip loses the focus. */
+	/** Drops a keyboard lift when the photo loses the focus. */
 	onBlur: () => void
 	onRemove: (id: string) => void
 }
 
 /**
  * One photo of a {@link FileUploadGrid}: the thumbnail, which opens the viewer,
- * with a grip in the top start corner and a remove button in the top end corner.
- * Only the grip drags, so a finger on the photo scrolls the page. A press on the
- * grip opens the move menu, the path with one pointer and no drag (WCAG 2.2 SC
- * 2.5.7).
+ * with a remove button over the top end corner. The whole photo drags. A mouse
+ * drags at once, and a finger drags after a hold, so a swipe scrolls the page. A
+ * right-click or a longer hold opens the move menu, the path with one pointer and
+ * no drag (WCAG 2.2 SC 2.5.7).
  *
  * @internal
  */
@@ -54,7 +54,7 @@ export function FileUploadGridTile({
 	index,
 	viewerIndex,
 	progress,
-	sortable,
+	movable,
 	lifted,
 	disabled,
 	readMoves,
@@ -64,15 +64,14 @@ export function FileUploadGridTile({
 }: FileUploadGridTileProps) {
 	const intl = useIntl()
 
-	const {
-		setNodeRef,
-		setActivatorNodeRef,
-		attributes,
-		listeners,
-		transform,
-		transition,
-		dragging,
-	} = useSortableItem({ id, disabled })
+	const { setNodeRef, attributes, listeners, transform, transition, dragging } = useSortableItem({
+		id,
+		disabled: !movable,
+	})
+
+	const held = dragging || lifted
+
+	const { onSpaceDown, onSpaceUp } = useTakenSpace(held)
 
 	const position = index + 1
 
@@ -82,13 +81,34 @@ export function FileUploadGridTile({
 			data-slot="file-upload-tile"
 			data-key={id}
 			data-index={index}
-			data-lifted={dataAttr(dragging || lifted)}
+			data-lifted={dataAttr(held)}
 			className={cn(k.tile.base)}
 			style={{ transform: CSS.Translate.toString(transform), transition }}
 		>
-			{viewerIndex !== undefined && (
-				<LightboxTrigger index={viewerIndex} className={cn(k.tile.photo)} />
-			)}
+			<MenuMoveSurface
+				read={() => readMoves(id)}
+				disabled={!movable}
+				offset={dragging ? transform : null}
+			>
+				{/* The box takes the press, so a photo whose image does not load still drags. */}
+				<div {...listeners} className={cn(k.tile.surface)}>
+					{viewerIndex !== undefined && (
+						<LightboxTrigger
+							index={viewerIndex}
+							aria-describedby={movable ? attributes['aria-describedby'] : undefined}
+							data-dragging={dataAttr(held)}
+							onKeyDown={(event) => {
+								if (movable) onKeyDown(id, event)
+
+								onSpaceDown(event)
+							}}
+							onKeyUp={onSpaceUp}
+							onBlur={onBlur}
+							className={cn(k.tile.photo, movable && k.tile.movable)}
+						/>
+					)}
+				</div>
+			</MenuMoveSurface>
 			{progress !== undefined && (
 				<div className={cn(k.tile.progress)}>
 					<ProgressGauge
@@ -100,32 +120,11 @@ export function FileUploadGridTile({
 					/>
 				</div>
 			)}
-			{sortable && (
-				<MenuMoveGrip
-					data-slot="file-upload-grip"
-					sortable={{
-						setActivatorNodeRef,
-						attributes,
-						listeners: {
-							...listeners,
-							onKeyDown: (event: KeyboardEvent) => onKeyDown(id, event),
-							onBlur,
-						},
-						dragging: dragging || lifted,
-					}}
-					label={intl.formatMessage(sortableMessages.moveHandle, {
-						item: intl.formatMessage(fileUploadMessages.photo, { position }),
-					})}
-					read={() => readMoves(id)}
-					size="sm"
-					disabled={disabled}
-					className={cn(k.tile.grip)}
-				/>
-			)}
 			<IconButton
 				data-slot="file-upload-remove"
 				size="xs"
-				color="inherit"
+				variant="solid"
+				color="red"
 				icon={X}
 				aria-label={intl.formatMessage(fileUploadMessages.removePhoto, { position })}
 				disabled={disabled}

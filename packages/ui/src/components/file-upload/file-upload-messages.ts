@@ -88,7 +88,7 @@ export const fileUploadMessages: MessageSet<FileUploadValues> = defineMessages<F
 	addPhotos: {
 		id: 'ui.fileUpload.addPhotos',
 		defaultMessage: 'Add photos',
-		description: 'The label of the last tile of a photo grid, which opens the file picker.',
+		description: 'The label of the button below a photo grid, which opens the file picker.',
 	},
 	photos: {
 		id: 'ui.fileUpload.photos',
@@ -98,8 +98,7 @@ export const fileUploadMessages: MessageSet<FileUploadValues> = defineMessages<F
 	photo: {
 		id: 'ui.fileUpload.photo',
 		defaultMessage: 'Photo {position, number}',
-		description:
-			'The name of a photo in the announcements of a reorder and on its drag handle, such as "Photo 2".',
+		description: 'The name of a photo in the announcements of a reorder, such as "Photo 2".',
 	},
 	photoOf: {
 		id: 'ui.fileUpload.photoOf',

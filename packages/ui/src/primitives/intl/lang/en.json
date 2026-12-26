@@ -797,7 +797,7 @@
 	},
 	"ui.fileUpload.addPhotos": {
 		"defaultMessage": "Add photos",
-		"description": "The label of the last tile of a photo grid, which opens the file picker."
+		"description": "The label of the button below a photo grid, which opens the file picker."
 	},
 	"ui.fileUpload.announced": {
 		"defaultMessage": "{count, plural, one {Selected {names}} other {Selected # files: {names}}}",
@@ -821,7 +821,7 @@
 	},
 	"ui.fileUpload.photo": {
 		"defaultMessage": "Photo {position, number}",
-		"description": "The name of a photo in the announcements of a reorder and on its drag handle, such as \"Photo 2\"."
+		"description": "The name of a photo in the announcements of a reorder, such as \"Photo 2\"."
 	},
 	"ui.fileUpload.photoOf": {
 		"defaultMessage": "Photo {position, number} of {total, number}",

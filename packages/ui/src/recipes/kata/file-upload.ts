@@ -7,18 +7,25 @@ const { text } = iro
 const { size } = ji
 const { rounded } = kasane
 const { flex } = narabi
-const { border, focus, forced, ring } = sen
+const { border, focus, forced } = sen
 
 /**
- * A control on a photo. It does not follow the color scheme, because the photo
- * does not. It has the fill of the pill of a `Lightbox`, whose contrast holds on
- * each photo. Forced colors keep the alpha of a fill, so it is opaque there.
+ * The drag of files over a drop target: the neutral step of a drop target, as the
+ * drop targets of Kanban and QueryBuilder take it. It is the edge of the hover and
+ * the tint fill. Forced colors remove the fill, so there it draws an outline.
  */
-const chip = [
-	'absolute top-1 bg-zinc-800/80 text-zinc-100 ring-white/10',
-	'forced-colors:bg-[Canvas]',
-	...ring.line[1].outset,
-	rounded.md,
+const dragOver = [
+	...mode(
+		[
+			'data-drag-over:border-zinc-400 contrast-more:data-drag-over:border-zinc-950/70',
+			'data-drag-over:bg-zinc-950/5',
+		],
+		[
+			'dark:data-drag-over:border-zinc-500 dark:contrast-more:data-drag-over:border-white/70',
+			'dark:data-drag-over:bg-white/10',
+		],
+	),
+	...forced.drop.files,
 ]
 
 export const k = {
@@ -37,20 +44,7 @@ export const k = {
 		rounded.lg,
 		'border border-dashed',
 		...border.color.emphasis,
-		// A drag over the zone takes the neutral step of a drop target, as the drop
-		// targets of Kanban and QueryBuilder do: the edge of the hover and the tint
-		// fill. Forced colors remove the fill, so there the zone draws an outline.
-		...mode(
-			[
-				'data-drag-over:border-zinc-400 contrast-more:data-drag-over:border-zinc-950/70',
-				'data-drag-over:bg-zinc-950/5',
-			],
-			[
-				'dark:data-drag-over:border-zinc-500 dark:contrast-more:data-drag-over:border-white/70',
-				'dark:data-drag-over:bg-white/10',
-			],
-		),
-		...forced.drop.files,
+		...dragOver,
 		...disabled.base,
 	],
 	// The empty zone, which is one trigger: the frame, with the focus ring, the
@@ -80,12 +74,23 @@ export const k = {
 	],
 	icon: 'shrink-0',
 	label: ['font-medium', text.default],
-	/** The tiles of `FileUploadGrid`: as many columns as fit, each at least 96 px wide. */
+	/** `FileUploadGrid` with photos: the photos, and the add button below them. */
+	photos: ['flex flex-col items-start', dan.gap.scale.md],
+	/**
+	 * The photos of `FileUploadGrid`: as many columns as fit, each at least 96 px
+	 * wide. The padding holds the remove buttons, which pass the corner of a photo,
+	 * so no parent clips them.
+	 */
 	grid: [
-		'grid list-none grid-cols-[repeat(auto-fill,minmax(--spacing(24),1fr))]',
-		dan.gap.scale.sm,
+		'grid w-full list-none grid-cols-[repeat(auto-fill,minmax(--spacing(24),1fr))] gap-4 pe-2 pt-2',
 	],
-	/** One photo of `FileUploadGrid`, with its controls. */
+	/** The frame around the photos while files are over them. A press goes through it. */
+	drop: [
+		'pointer-events-none absolute -inset-1 z-20 border border-dashed border-transparent',
+		rounded.lg,
+		...dragOver,
+	],
+	/** One photo of `FileUploadGrid`, with its remove button. */
 	tile: {
 		base: [
 			'relative aspect-square',
@@ -94,28 +99,26 @@ export const k = {
 			'data-lifted:z-10 data-lifted:shadow-lg',
 			...forced.lift.outset.lifted,
 		],
+		/** The part of the tile that drags. */
+		surface: 'size-full',
 		photo: 'size-full',
+		/** The rules of a photo that the reader can drag. The hands replace the zoom cursor. */
+		movable: grab.hold,
 		/** The dim over a photo that uploads, with the gauge in its center. A press goes to the photo. */
 		progress: [
 			flex.row,
 			'pointer-events-none absolute inset-0 justify-center bg-zinc-950/40',
 			rounded.lg,
 		],
-		grip: [
-			...chip,
-			'start-1',
-			flex.row,
-			'size-7 justify-center',
-			focus.ring,
-			...grab.overlay,
-			...disabled.base,
+		/**
+		 * The remove button, over the top end corner. The wide hit area of a touch
+		 * goes toward the photo and not past the button, so it adds no sideways scroll
+		 * to a narrow panel.
+		 */
+		remove: [
+			'absolute -top-2 -end-2 rounded-full',
+			'pointer-coarse:ltr:*:data-[slot=touch-target]:-ml-2 pointer-coarse:rtl:*:data-[slot=touch-target]:ml-2',
 		],
-		// The hover wash of the button would be light under the light icon, so the
-		// chip gives a dark one.
-		remove: [...chip, 'end-1 size-7 [--ui-inherit-wash:var(--color-zinc-700)]'],
-		/** The add tile. It can be alone in its row, so it sets its own height. */
-		last: 'aspect-square',
-		add: ['size-full px-2 text-center', size.sm],
 	},
 	/**
 	 * The unit of `FileUploadInput`, which extends the input group. The field is
