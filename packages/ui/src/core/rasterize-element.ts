@@ -547,7 +547,8 @@ export async function drawClone(
  * `<canvas>`, and a `<video>` draw empty. The value of a form field that the
  * reader typed does not show, because a clone copies attributes only. A
  * `::before` or an `::after` does not draw, because the clone has no style sheet. Thus the
- * mark of a `Highlight`, which paints on a `::before`, does not show. A sticky
+ * mark of a `Highlight`, which paints on a `::before`, does not show. A box
+ * that an open overlay dims loses its own `filter` with the dim. A sticky
  * box in a scrolled box draws where the scroll puts the content. The capture
  * moves each child of a scrolled box with `translate`, and a translated box is
  * the containing block of each positioned box in it. Thus a fixed or absolute
