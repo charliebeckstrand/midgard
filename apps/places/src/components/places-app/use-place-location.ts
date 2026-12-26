@@ -14,6 +14,7 @@ import {
 	readLocation,
 	readSelected,
 	readStep,
+	readTinted,
 	readView,
 	selectedIds,
 	writeLocation,
@@ -37,6 +38,8 @@ export type PlaceLocationHandle = PlaceLocation & {
 	setView: (view: PlaceView) => void
 	/** Narrows the bar, without a history entry of its own. */
 	setFilter: (filter: PlaceFilterValue) => void
+	/** Turns the tint of the visited regions on or off, without a history entry of its own. */
+	setTinted: (tinted: boolean) => void
 	/**
 	 * Opens the panel on some records, or closes it with an empty selection. The
 	 * panel opens at its start, whatever step it was on before.
@@ -184,6 +187,8 @@ export function usePlaceLocation(): PlaceLocationHandle {
 
 	const step = useSlice(params, readStep)
 
+	const tinted = readTinted(params)
+
 	const listing = readListing(params)
 
 	const adding = readAdding(params)
@@ -191,8 +196,8 @@ export function usePlaceLocation(): PlaceLocationHandle {
 	// Where the reader is, whole. Held rather than rebuilt, so a setter that
 	// changes one part is not a new identity for the parts it leaves alone.
 	const location = useMemo<PlaceLocation>(
-		() => ({ view, filter, selected, step, listing, adding }),
-		[view, filter, selected, step, listing, adding],
+		() => ({ view, filter, tinted, selected, step, listing, adding }),
+		[view, filter, tinted, selected, step, listing, adding],
 	)
 
 	// Takes the parts that move and composes them over the parts that do not, so
@@ -269,6 +274,8 @@ export function usePlaceLocation(): PlaceLocationHandle {
 
 	const setFilter = useCallback((filter: PlaceFilterValue) => write({ filter }, 'stay'), [write])
 
+	const setTinted = useCallback((tinted: boolean) => write({ tinted }, 'stay'), [write])
+
 	const setAdding = useCallback((adding: RecordKind | null) => write({ adding }, 'stay'), [write])
 
 	const setSelected = useCallback(
@@ -287,12 +294,14 @@ export function usePlaceLocation(): PlaceLocationHandle {
 	return {
 		view,
 		filter,
+		tinted,
 		selected,
 		step,
 		listing,
 		adding,
 		setView,
 		setFilter,
+		setTinted,
 		setSelected,
 		setStep,
 		setListing,

@@ -23,6 +23,7 @@ import { UNITED_STATES } from './places-view'
  * - `show`: repeated, one per kind of record the map draws, while it draws
  *   one kind alone.
  * - `when`: repeated, one `YYYY-MM-DD..YYYY-MM-DD` span per committed range.
+ * - `visited`: `off` while the map does not tint the visited regions.
  * - `place`, `trip`: repeated, one per record the open panel stands for.
  * - `open`: the record of the panel's list that the reader went into.
  * - `list`: `all` while the panel lists every record of its region, or `places`
@@ -39,6 +40,8 @@ export type PlaceLocation = {
 	 */
 	view: PlaceView | null
 	filter: PlaceFilterValue
+	/** Whether the map tints the visited regions. The legend of the map sets it. */
+	tinted: boolean
 	/** The records the open panel stands for. */
 	selected: PlaceSelection
 	/**
@@ -109,6 +112,9 @@ const WIDENED = 'all'
  * region picker over the map calls the same thing.
  */
 const EVERYWHERE = 'all'
+
+/** What `visited` holds while the map does not tint the visited regions. */
+const UNTINTED = 'off'
 
 /** The two halves of a day span, as one `YYYY-MM-DD..YYYY-MM-DD` field. */
 const SPAN = /^([^.]+)\.\.([^.]+)$/
@@ -197,6 +203,11 @@ export function readFilter(params: URLSearchParams): PlaceFilterValue {
 	}
 }
 
+/** Whether the map tints the visited regions, which it does unless the address says not to. */
+export function readTinted(params: URLSearchParams): boolean {
+	return text(params, 'visited') !== UNTINTED
+}
+
 /** The records the open panel stands for, of both kinds. */
 export function readSelected(params: URLSearchParams): PlaceSelection {
 	return { places: list(params, KIND_KEY.places), trips: list(params, KIND_KEY.trips) }
@@ -244,6 +255,7 @@ export function readLocation(params: URLSearchParams): PlaceLocation {
 	return {
 		view: readView(params),
 		filter: readFilter(params),
+		tinted: readTinted(params),
 		selected: readSelected(params),
 		step: readStep(params),
 		listing: readListing(params),
@@ -279,6 +291,7 @@ function writeSelected(params: URLSearchParams, selected: PlaceSelection, step: 
 export function writeLocation({
 	view,
 	filter,
+	tinted,
 	selected,
 	step,
 	listing,
@@ -301,6 +314,8 @@ export function writeLocation({
 	for (const span of filter.visited ?? []) {
 		params.append('when', `${toDay(span.from)}..${toDay(span.to)}`)
 	}
+
+	if (!tinted) params.set('visited', UNTINTED)
 
 	writeSelected(params, selected, step)
 

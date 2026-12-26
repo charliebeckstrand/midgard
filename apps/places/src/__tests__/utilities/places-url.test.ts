@@ -20,6 +20,7 @@ function write(location: Partial<PlaceLocation>): string {
 	return writeLocation({
 		view: null,
 		filter: {},
+		tinted: true,
 		selected: NOTHING_SELECTED,
 		step: PANEL_START,
 		listing: null,
@@ -32,6 +33,7 @@ function write(location: Partial<PlaceLocation>): string {
 const NOTHING: PlaceLocation = {
 	view: null,
 	filter: {},
+	tinted: true,
 	selected: NOTHING_SELECTED,
 	step: PANEL_START,
 	listing: null,
@@ -115,6 +117,12 @@ describe('readLocation', () => {
 	// for. The schema's own day reader is what says no.
 	it('drops a span shaped like days that names no date', () => {
 		expect(read('when=2026-13-45..2026-13-46').filter.visited).toBeUndefined()
+	})
+
+	it('reads the tint as off for its one value, and as on for any other', () => {
+		expect(read('visited=off').tinted).toBe(false)
+
+		expect(read('visited=no').tinted).toBe(true)
 	})
 
 	it('reads the open places', () => {
@@ -203,6 +211,12 @@ describe('writeLocation', () => {
 		).toBe('category=food&category=nature&when=2026-01-01..2026-06-30')
 	})
 
+	it('writes the tint only while it is off', () => {
+		expect(write({ tinted: false })).toBe('visited=off')
+
+		expect(write({ tinted: true })).toBe('')
+	})
+
 	it('writes the open places, then the open trips', () => {
 		expect(write({ selected: { places: ['a1', 'b2'], trips: [] } })).toBe('place=a1&place=b2')
 
@@ -255,6 +269,7 @@ describe('a location round trip', () => {
 					{ from: fromDay('2026-08-01'), to: fromDay('2026-08-31') },
 				],
 			},
+			tinted: false,
 			selected: { places: ['a1'], trips: ['b2'] },
 			step: { opened: 'b2', widened: true },
 			listing: null,
@@ -268,6 +283,7 @@ describe('a location round trip', () => {
 		const location: PlaceLocation = {
 			view: WORLD,
 			filter: {},
+			tinted: true,
 			selected: NOTHING_SELECTED,
 			step: PANEL_START,
 			listing: null,
@@ -281,6 +297,7 @@ describe('a location round trip', () => {
 		const location: PlaceLocation = {
 			view: { country: "Côte d'Ivoire", state: null },
 			filter: {},
+			tinted: true,
 			selected: NOTHING_SELECTED,
 			step: PANEL_START,
 			listing: null,

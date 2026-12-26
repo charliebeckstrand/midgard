@@ -49,5 +49,5 @@ export const RECORD_KIND_META: Readonly<
 	trips: { label: 'Trips', shape: 'square', color: 'amber' },
 }
 
-/** The color of the visited regions: the tint on the map, and the swatch of the count that names it. */
+/** The color of the visited regions: the tint on the map, and the swatch of the legend that names it. */
 export const VISITED_COLOR: PlaceColor = 'green'
