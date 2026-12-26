@@ -141,6 +141,31 @@ describe('scrollWithin', () => {
 			expect(vi.mocked(scroller.scrollTo).mock.calls).toEqual(expected ? [[expected]] : [])
 		})
 
+		// The node is 250 tall, and the scroller box spans y 0 to 100. Native
+		// `scrollIntoView` aligns the edge that is in view, and moves nothing when the
+		// node covers the box.
+		it.each<[string, number, ScrollToOptions | null]>([
+			['aligns the top of a taller node whose top is in view', 60, { top: 60, behavior: 'auto' }],
+			[
+				'aligns the bottom of a taller node whose bottom is in view',
+				-200,
+				{ top: -50, behavior: 'auto' },
+			],
+			['is a no-op when a taller node covers the scroller', -80, null],
+		])('%s (nearest)', (_name, nodeY, expected) => {
+			stubScrollable()
+
+			const { scroller, node } = makeScrollable()
+
+			scroller.getBoundingClientRect = () => DOMRect.fromRect({ y: 0, height: 100 })
+
+			node.getBoundingClientRect = () => DOMRect.fromRect({ y: nodeY, height: 250 })
+
+			scrollWithin(node)
+
+			expect(vi.mocked(scroller.scrollTo).mock.calls).toEqual(expected ? [[expected]] : [])
+		})
+
 		it('subtracts the scroller top border from the offset', () => {
 			stubScrollable()
 

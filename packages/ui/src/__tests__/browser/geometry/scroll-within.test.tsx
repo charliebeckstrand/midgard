@@ -142,6 +142,33 @@ describe('scrollWithin against a real scroller', () => {
 		)
 	})
 
+	it.each(['start', 'end'] as const)(
+		'keeps the scroll padding of the scroller clear on each axis for %s',
+		async (alignment) => {
+			const { scroller, target, go } = mounted({ block: alignment, inline: alignment })
+
+			scroller.style.scrollPadding = '6px 7px 8px 9px'
+
+			go()
+
+			const room = scroller.getBoundingClientRect()
+
+			// The scrollbars take no room, or their room is not in the client box.
+			const edges = {
+				start: { x: room.left + 9, y: room.top + 6 },
+				end: { x: room.left + scroller.clientWidth - 7, y: room.top + scroller.clientHeight - 8 },
+			}[alignment]
+
+			await waitFor(() => {
+				const box = target.getBoundingClientRect()
+
+				expect(alignment === 'start' ? box.left : box.right).toBeNear(edges.x, HALF_PIXEL)
+
+				expect(alignment === 'start' ? box.top : box.bottom).toBeNear(edges.y, HALF_PIXEL)
+			})
+		},
+	)
+
 	it('passes a nearer box that overflows only on the inline axis, with no inline option', async () => {
 		renderUI(
 			<div data-testid="scroller" style={{ height: 100, overflow: 'auto' }}>

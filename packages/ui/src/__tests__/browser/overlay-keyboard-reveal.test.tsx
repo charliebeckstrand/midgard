@@ -1,0 +1,264 @@
+import type { ReactNode } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { Dialog, DialogBody, DialogPanel, DialogTitle } from '../../components/dialog'
+import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../components/drawer'
+import { Input } from '../../components/input'
+import { Sheet, SheetBody, SheetPanel, SheetTitle } from '../../components/sheet'
+import { act, frames, getSlot, renderUI, screen, waitFor } from '../helpers'
+
+/**
+ * The body of a panel scrolls to the focused field when the on-screen keyboard takes
+ * the room that shows it. The panel does not move for it, and a field in view stays.
+ *
+ * Chromium shows no keyboard, so each case sets the height of the visual viewport and
+ * sends its `resize`. The focus has `preventScroll`, as a tap on a field has on iOS.
+ */
+
+const KEYBOARD = 300
+
+/** The reach of a focus ring past its control. The body keeps it clear. */
+const RING = 4
+
+/** Sets the height of the visual viewport, and sends its `resize`. */
+function setViewportHeight(height: number) {
+	vi.spyOn(VisualViewport.prototype, 'height', 'get').mockReturnValue(height)
+
+	act(() => {
+		window.visualViewport?.dispatchEvent(new Event('resize'))
+	})
+}
+
+function getField(name: string) {
+	return screen.getByRole('textbox', { name })
+}
+
+function focusField(name: string) {
+	act(() => getField(name).focus({ preventScroll: true }))
+}
+
+function keyboardUp() {
+	setViewportHeight(window.innerHeight - KEYBOARD)
+}
+
+/** Asserts that `element` is in the room that `body` shows, with room for its focus ring. */
+function expectShown(element: HTMLElement, body: HTMLElement) {
+	const box = element.getBoundingClientRect()
+
+	const room = body.getBoundingClientRect()
+
+	// Half a pixel is layout rounding.
+	expect(box.top - RING).toBeGreaterThanOrEqual(room.top - 0.5)
+
+	expect(box.bottom + RING).toBeLessThanOrEqual(room.bottom + 0.5)
+}
+
+/** A form that is taller than the screen: `First` at its top, `Low` near the foot of the screen. */
+function LongForm({ children }: { children?: ReactNode }) {
+	return (
+		<>
+			<Input aria-label="First" />
+			<div style={{ height: window.innerHeight - KEYBOARD }} />
+			{children ?? <Input aria-label="Low" />}
+			<div style={{ height: window.innerHeight }} />
+		</>
+	)
+}
+
+/** A full-height Dialog with a long form. Gives its panel and its body. */
+function renderDialog(children?: ReactNode) {
+	renderUI(
+		<Dialog open onOpenChange={() => {}}>
+			<DialogPanel>
+				<DialogTitle>Edit</DialogTitle>
+				<DialogBody>
+					<LongForm>{children}</LongForm>
+				</DialogBody>
+			</DialogPanel>
+		</Dialog>,
+	)
+
+	return {
+		panel: getSlot(document.body, 'dialog'),
+		body: getSlot(document.body, 'dialog-body'),
+	}
+}
+
+describe('the focused field as the on-screen keyboard goes up', () => {
+	it.each([
+		[
+			'dialog',
+			<Dialog key="dialog" open onOpenChange={() => {}}>
+				<DialogPanel>
+					<DialogTitle>Edit</DialogTitle>
+					<DialogBody>
+						<LongForm />
+					</DialogBody>
+				</DialogPanel>
+			</Dialog>,
+		],
+		[
+			'drawer',
+			<Drawer key="drawer" open onOpenChange={() => {}}>
+				<DrawerPanel>
+					<DrawerTitle>Edit</DrawerTitle>
+					<DrawerBody>
+						<LongForm />
+					</DrawerBody>
+				</DrawerPanel>
+			</Drawer>,
+		],
+		[
+			'sheet',
+			<Sheet key="sheet" open onOpenChange={() => {}}>
+				<SheetPanel>
+					<SheetTitle>Edit</SheetTitle>
+					<SheetBody>
+						<LongForm />
+					</SheetBody>
+				</SheetPanel>
+			</Sheet>,
+		],
+	])('scrolls the body of a %s to a field that the keyboard covers', async (slot, element) => {
+		renderUI(element)
+
+		const body = getSlot(document.body, `${slot}-body`)
+
+		focusField('Low')
+
+		// The focus alone scrolls nothing.
+		expect(body.scrollTop).toBe(0)
+
+		keyboardUp()
+
+		await waitFor(() => expectShown(getField('Low'), body))
+	})
+
+	it('holds a full-height dialog and its body for a field that stays in view', async () => {
+		const { panel, body } = renderDialog()
+
+		const { top } = panel.getBoundingClientRect()
+
+		const field = getField('First').getBoundingClientRect().top
+
+		focusField('First')
+
+		keyboardUp()
+
+		await frames(5)
+
+		expect(body.scrollTop).toBe(0)
+
+		expect(panel.getBoundingClientRect().top).toBe(top)
+
+		expect(getField('First').getBoundingClientRect().top).toBe(field)
+	})
+
+	it('holds the top edge of a full-height dialog while its body scrolls', async () => {
+		const { panel, body } = renderDialog()
+
+		const { top } = panel.getBoundingClientRect()
+
+		focusField('Low')
+
+		keyboardUp()
+
+		await waitFor(() => expectShown(getField('Low'), body))
+
+		expect(panel.getBoundingClientRect().top).toBe(top)
+	})
+
+	it('leaves the body where the reader scrolls it, with the keyboard up and as it goes down', async () => {
+		const { body } = renderDialog()
+
+		focusField('Low')
+
+		keyboardUp()
+
+		await waitFor(() => expectShown(getField('Low'), body))
+
+		body.scrollTop = 0
+
+		// A pan of the page changes no height.
+		act(() => {
+			window.visualViewport?.dispatchEvent(new Event('scroll'))
+		})
+
+		await frames(5)
+
+		expect(body.scrollTop).toBe(0)
+
+		setViewportHeight(window.innerHeight)
+
+		await frames(5)
+
+		expect(body.scrollTop).toBe(0)
+	})
+
+	// The keyboard is then for the address bar, or for no field.
+	it('scrolls to no field when a button has the focus', async () => {
+		const { body } = renderDialog(
+			<>
+				<Input aria-label="Low" />
+				<button type="button">Pick</button>
+			</>,
+		)
+
+		focusField('First')
+
+		act(() => screen.getByRole('button', { name: 'Pick' }).focus({ preventScroll: true }))
+
+		keyboardUp()
+
+		await frames(5)
+
+		expect(body.scrollTop).toBe(0)
+	})
+
+	// A desktop window that gets shorter covers no part of the largest viewport.
+	it('leaves the body as a desktop window gets shorter', async () => {
+		const { body } = renderDialog()
+
+		setViewportHeight(window.innerHeight + 100)
+
+		focusField('Low')
+
+		body.scrollTop = body.scrollHeight
+
+		setViewportHeight(window.innerHeight)
+
+		await frames(5)
+
+		expect(getField('Low').getBoundingClientRect().bottom).toBeLessThan(
+			body.getBoundingClientRect().top,
+		)
+	})
+
+	it('scrolls past a box that clips, such as a card', async () => {
+		const { body } = renderDialog(
+			<div style={{ overflow: 'hidden' }}>
+				<Input aria-label="Low" />
+			</div>,
+		)
+
+		focusField('Low')
+
+		keyboardUp()
+
+		await waitFor(() => expectShown(getField('Low'), body))
+	})
+
+	// The field is taller than its own scroller, so the body shows that scroller.
+	it('scrolls the body to the scroller of a long text', async () => {
+		const { body } = renderDialog(
+			<div data-testid="scroller" style={{ height: 80, overflowY: 'auto' }}>
+				<textarea aria-label="Low" style={{ display: 'block', height: 400 }} />
+			</div>,
+		)
+
+		focusField('Low')
+
+		keyboardUp()
+
+		await waitFor(() => expectShown(screen.getByTestId('scroller'), body))
+	})
+})
