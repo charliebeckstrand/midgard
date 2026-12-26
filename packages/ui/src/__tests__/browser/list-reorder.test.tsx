@@ -292,11 +292,11 @@ describe('List pointer reorder (real browser)', () => {
 
 		await held.release()
 
-		await frames()
+		// The rows glide back, so the page shows the moved order until they pass
+		// each other.
+		await expect.poll(() => shownOrder(list)).toEqual(['a', 'b', 'c'])
 
 		expect(onReorder).not.toHaveBeenCalled()
-
-		expect(shownOrder(getSlot(container, 'list'))).toEqual(['a', 'b', 'c'])
 	})
 
 	// The consumer handler of the grip runs first, and dnd-kit starts no drag
