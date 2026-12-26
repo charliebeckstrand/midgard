@@ -25,23 +25,39 @@ describe('the view of a level page', () => {
 	it('opens on the list, and writes a switch over the history entry', () => {
 		render(view())
 
-		expect(screen.getByRole('radio', { name: 'List' })).toBeChecked()
+		expect(screen.getByRole('tab', { name: 'List', selected: true })).toBeInTheDocument()
 
 		const entries = window.history.length
 
-		fireEvent.click(screen.getByRole('radio', { name: 'Calendar' }))
+		fireEvent.click(screen.getByRole('tab', { name: 'Calendar' }))
 
 		expect(screen.getByRole('button', { name: 'Next month' })).toBeInTheDocument()
 
 		expect(window.location.search).toBe('?view=calendar')
 
-		fireEvent.click(screen.getByRole('radio', { name: 'List' }))
+		fireEvent.click(screen.getByRole('tab', { name: 'List' }))
 
 		expect(screen.queryByRole('button', { name: 'Next month' })).toBeNull()
 
 		expect(`${window.location.pathname}${window.location.search}`).toBe('/2026')
 
 		expect(window.history).toHaveLength(entries)
+	})
+
+	it('moves only the focus with an arrow key, and keeps the view and the address', () => {
+		render(view())
+
+		const list = screen.getByRole('tab', { name: 'List' })
+
+		list.focus()
+
+		fireEvent.keyDown(list, { key: 'ArrowRight' })
+
+		expect(screen.getByRole('tab', { name: 'Calendar' })).toHaveFocus()
+
+		expect(screen.queryByRole('button', { name: 'Next month' })).toBeNull()
+
+		expect(window.location.search).toBe('')
 	})
 
 	it('renders the calendar of the address on the server', () => {
@@ -55,7 +71,7 @@ describe('the view of a level page', () => {
 
 		render(view())
 
-		expect(screen.getByRole('radio', { name: 'List' })).toBeChecked()
+		expect(screen.getByRole('tab', { name: 'List', selected: true })).toBeInTheDocument()
 	})
 })
 
@@ -65,7 +81,7 @@ describe('the calendar of a level page', () => {
 
 		const step = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
-		fireEvent.click(screen.getByRole('radio', { name: 'Calendar' }))
+		fireEvent.click(screen.getByRole('tab', { name: 'Calendar' }))
 
 		expect(screen.getByRole('heading', { name: 'November 3, 2026' })).toBeInTheDocument()
 

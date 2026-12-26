@@ -119,6 +119,9 @@ export function LevelView({
 		<>
 			<Segment
 				value={view}
+				// A pick writes the address and shows a different view, so an arrow key
+				// moves only the focus, and Enter or Space picks.
+				activation="manual"
 				onValueChange={(next) =>
 					writeAddress(levelHref(window.location.pathname, next as LevelViewKind), 'replace')
 				}
