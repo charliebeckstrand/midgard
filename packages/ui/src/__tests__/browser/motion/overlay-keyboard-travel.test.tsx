@@ -155,9 +155,9 @@ describe('the travel of a dialog as the on-screen keyboard goes down', () => {
 		})
 
 		for (const { top, height } of boxes) {
-			const share = (height - fitted.height) / (window.innerHeight - fitted.height)
+			const left = (window.innerHeight - height) / (window.innerHeight - fitted.height)
 
-			expect(top).toBeCloseTo(40 * (1 - share), 0)
+			expect(top).toBeCloseTo(40 * left ** 2, 0)
 		}
 
 		expect(boxes.at(-1)?.top).toBeCloseTo(0, 0)

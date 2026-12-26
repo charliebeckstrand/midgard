@@ -298,8 +298,8 @@ function fitLayer(layer: KeyboardLayer, viewport: VisualViewport) {
  *
  * iOS can report the visual viewport one time, or on each frame of the
  * keyboard. A report during the travel steers the spring, which keeps its speed.
- * The top goes with the height, so a pan of the page that ends with the keyboard
- * does not make the panel jump.
+ * The top goes with the height. The pan of the page ends with the keyboard, and a
+ * top that goes back at once makes the panel jump up the screen.
  */
 function startTravel(layer: KeyboardLayer, from: FitBox, to: number) {
 	if (layer.flight) {
@@ -334,9 +334,11 @@ function startTravel(layer: KeyboardLayer, from: FitBox, to: number) {
 
 		const { box: end } = layer.fit
 
-		const share = (at - start.height) / (end.height - start.height)
+		const left = (end.height - at) / (end.height - start.height)
 
-		write(layer, { top: start.top + (end.top - start.top) * share, height: at })
+		// iOS moves the pan back with the keyboard, about two times as fast as the
+		// spring. The square of the way that is left has that tempo.
+		write(layer, { top: end.top + (start.top - end.top) * left ** 2, height: at })
 	})
 
 	height.on('animationComplete', () => {
