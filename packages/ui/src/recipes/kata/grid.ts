@@ -214,6 +214,19 @@ const headerRow = ['pointer-coarse:gap-x-6', dan.gap.touch.cell]
  */
 const coarseRow = 'pointer-coarse:h-11'
 
+/**
+ * A value of the phone layout, on each line below the title. The values wrap.
+ * Each value moves up by the padding of the two cells, less 4px, so that 4px
+ * stays between two lines.
+ */
+const phoneValue = [
+	'self-center [:where(&)]:min-w-0',
+	'[:where(&)]:max-w-full sm:[:where(&)]:max-w-none',
+	'-mt-[calc(var(--grid-row-padding)-var(--spacing))]',
+	'[:where(&)]:text-sm',
+	'sm:[:where(&)]:[font-size:inherit] sm:[:where(&)]:[line-height:inherit]',
+]
+
 export const k = {
 	// On the `<table>`: tabular figures. Each digit has the same width, so the
 	// digits of a column align, and two values of the same length have the same
@@ -377,6 +390,8 @@ export const k = {
 			...border.color.subtle,
 			'bg-[image:linear-gradient(var(--row-wash),var(--row-wash))] sm:bg-none',
 		],
+		// On a data row with a last line, which starts after a break of its own.
+		last: "after:order-4 after:basis-full after:content-[''] sm:after:content-none",
 		// The classes that take the place of a class of the cell itself. They go before
 		// the `className` of the column, which thus wins over them. Each reads one
 		// property that changes at `sm`, so the column drops the two values with it.
@@ -405,15 +420,8 @@ export const k = {
 				'order-1 flex-1 [:where(&)]:min-w-0',
 				'[:where(&)]:font-medium sm:[:where(&)]:[font-weight:inherit]',
 			],
-			// The values wrap. Each value moves up by the padding of the two cells, less
-			// 4px, so that 4px stays between two lines.
-			value: [
-				'order-3 self-center [:where(&)]:min-w-0',
-				'[:where(&)]:max-w-full sm:[:where(&)]:max-w-none',
-				'-mt-[calc(var(--grid-row-padding)-var(--spacing))]',
-				'[:where(&)]:text-sm',
-				'sm:[:where(&)]:[font-size:inherit] sm:[:where(&)]:[line-height:inherit]',
-			],
+			value: ['order-3', ...phoneValue],
+			last: ['order-5', ...phoneValue],
 			// A checkbox is lower than the title, so the cell centers it on that line.
 			start: 'order-0 flex items-center sm:table-cell',
 			// The control is on the center of the title line. It is higher than the

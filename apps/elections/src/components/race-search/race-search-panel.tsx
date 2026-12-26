@@ -14,7 +14,7 @@ import { Flex } from 'ui/structure/flex'
 import { Swatch } from 'ui/swatch'
 import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
-import { leaders, marginLabel, voteLeader } from '../../utilities/race-math'
+import { leaders, marginLabel, voteLeader, winningCandidate } from '../../utilities/race-math'
 import type { ElectionRaces, LinkGroup, SearchGroup, SearchRow } from '../../utilities/race-search'
 import { electionsSearchGroups, searchGroups } from '../../utilities/race-search'
 import type { RaceEntry } from '../../utilities/results'
@@ -80,7 +80,7 @@ function RowResult({ race }: { race: RaceEntry }) {
 function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
 	const candidates = row.race?.candidates ?? []
 
-	const slot = (candidates.find((candidate) => candidate.winner) ?? voteLeader(candidates))?.slot
+	const slot = (winningCandidate(candidates) ?? voteLeader(candidates))?.slot
 
 	return (
 		<>
@@ -137,9 +137,8 @@ function SearchResults({ election }: { election: Election }) {
 	))
 }
 
-/** Props for {@link RaceSearchPanel}. */
-export type RaceSearchPanelProps = {
-	election: Election
+/** The state of the palette of a search, which `RaceSearch` holds. */
+type PaletteState = {
 	open: boolean
 	onOpenChange: (open: boolean) => void
 	/** The query, which the search holds across a close. */
@@ -147,27 +146,18 @@ export type RaceSearchPanelProps = {
 	onQueryChange: (query: string) => void
 }
 
+/** Props for {@link RaceSearchPanel}. */
+export type RaceSearchPanelProps = PaletteState & { election: Election }
+
 /**
  * The command palette of the search of an election. An empty query lists
  * nothing. A query lists the states, then the races of each office, that match
  * it (`searchGroups`). A pick closes the palette and opens the Drawer on the
  * state or the race, with Back to search.
  */
-export function RaceSearchPanel({
-	election,
-	open,
-	onOpenChange,
-	query,
-	onQueryChange,
-}: RaceSearchPanelProps) {
+export function RaceSearchPanel({ election, ...palette }: RaceSearchPanelProps) {
 	return (
-		<CommandPalette
-			open={open}
-			onOpenChange={onOpenChange}
-			query={query}
-			onQueryChange={onQueryChange}
-			placeholder="Search states, races, and candidates"
-		>
+		<CommandPalette {...palette} placeholder="Search states, races, and candidates">
 			<SearchResults election={election} />
 		</CommandPalette>
 	)
@@ -191,14 +181,7 @@ function ElectionsResults({ elections }: { elections: readonly ElectionRaces[] }
 }
 
 /** Props for {@link ElectionsSearchPanel}. */
-export type ElectionsSearchPanelProps = {
-	elections: readonly ElectionRaces[]
-	open: boolean
-	onOpenChange: (open: boolean) => void
-	/** The query, which the search holds across a close. */
-	query: string
-	onQueryChange: (query: string) => void
-}
+export type ElectionsSearchPanelProps = PaletteState & { elections: readonly ElectionRaces[] }
 
 /**
  * The command palette of the search of every election. An empty query lists
@@ -206,21 +189,9 @@ export type ElectionsSearchPanelProps = {
  * each election, that match it (`electionsSearchGroups`). A pick goes to the
  * page of the election, with the Drawer on the state or the race.
  */
-export function ElectionsSearchPanel({
-	elections,
-	open,
-	onOpenChange,
-	query,
-	onQueryChange,
-}: ElectionsSearchPanelProps) {
+export function ElectionsSearchPanel({ elections, ...palette }: ElectionsSearchPanelProps) {
 	return (
-		<CommandPalette
-			open={open}
-			onOpenChange={onOpenChange}
-			query={query}
-			onQueryChange={onQueryChange}
-			placeholder="Search elections, races, and candidates"
-		>
+		<CommandPalette {...palette} placeholder="Search elections, races, and candidates">
 			<ElectionsResults elections={elections} />
 		</CommandPalette>
 	)

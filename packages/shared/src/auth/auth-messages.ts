@@ -4,7 +4,8 @@ import { defineMessage, defineMessages } from 'ui/primitives/intl'
 /**
  * The messages of the auth pages and the second step, in the language of the
  * reader. A message of the gateway, such as the reason for a failed sign-in,
- * stays as the gateway words it, and these are the fallbacks.
+ * stays as the gateway words it, and these are the fallbacks. `codeRejected` is
+ * the exception: a typed code that the second step refuses with a `400` shows it.
  *
  * @internal
  */
@@ -261,7 +262,7 @@ export const authMessages = defineMessages({
 	codeRejected: {
 		id: 'shared.auth.codeRejected',
 		defaultMessage: 'That code was not accepted. Try again.',
-		description: 'The error of a second-step code that the gateway refused without a reason.',
+		description: 'The error of a second-step code that the gateway refused.',
 	},
 	checkEmail: {
 		id: 'shared.auth.checkEmail',

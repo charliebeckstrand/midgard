@@ -4,6 +4,7 @@ import type { Contest, Election } from '../../elections/registry'
 import type { UsState } from '../../elections/us-states'
 import { useDrawerGo } from '../../hooks/use-drawer'
 import type { CountyResult } from '../../types'
+import { drawerStep } from '../../utilities/elections-url'
 import type { RaceEntry } from '../../utilities/results'
 import { CountyMap } from '../race-detail/county-map'
 
@@ -55,13 +56,13 @@ export function StateMap({ election, contest, state, entries, counties, aspect }
 					single === null
 						? undefined
 						: (fips) =>
-								go({
-									region: state,
-									office: contest.slug,
-									district: single.district,
-									view: 'overview',
-									county: fips,
-								})
+								go(
+									drawerStep(state, {
+										office: contest.slug,
+										district: single.district,
+										county: fips,
+									}),
+								)
 				}
 			/>
 		</div>

@@ -13,6 +13,7 @@ import {
 import type { FormProps } from 'ui/modules/form'
 import { Form, FormError, FormSubmit } from 'ui/modules/form'
 import { Stack } from 'ui/structure/stack'
+import { submitIssue } from './submit-issue'
 
 type DialogFormProps<T extends Record<string, unknown>> = Pick<
 	FormProps<T>,
@@ -20,8 +21,10 @@ type DialogFormProps<T extends Record<string, unknown>> = Pick<
 > & {
 	title: string
 	description?: ReactNode
-	/** Saves the values. The form shows the message of an error that it throws. */
+	/** Saves the values. The form or `refusedField` shows the message of an error that it throws. */
 	save: (values: T) => Promise<void>
+	/** The field whose value the gateway refuses with a `400`. It then shows the message. */
+	refusedField?: keyof T & string
 	/** The label of the submit button. */
 	submitLabel: string
 	/** A button in place of Cancel, such as one that goes a step back. */
@@ -42,6 +45,7 @@ export function DialogForm<T extends Record<string, unknown>>({
 	defaultValues,
 	validate,
 	save,
+	refusedField,
 	submitLabel,
 	back,
 	children,
@@ -59,7 +63,7 @@ export function DialogForm<T extends Record<string, unknown>>({
 				onSubmit={(values) =>
 					save(values).then(
 						() => undefined,
-						(error: Error) => ({ formError: error.message }),
+						(error: Error) => submitIssue(error, refusedField),
 					)
 				}
 			>

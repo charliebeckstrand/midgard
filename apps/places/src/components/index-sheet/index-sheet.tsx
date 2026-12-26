@@ -114,7 +114,7 @@ export function IndexSheet<T extends Located>({
 	)
 
 	return (
-		// As wide as the table and no wider. Six or seven columns in a panel sized by
+		// As wide as the table and no wider. Many columns in a panel sized by
 		// a step is a table the reader scrolls sideways to read one row of, and this
 		// panel exists to be scanned; a step wide enough for the widest case is a
 		// panel of empty column in every other.

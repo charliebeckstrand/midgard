@@ -1,13 +1,12 @@
 import { connection } from 'next/server'
 import { seed } from 'shared/queries'
-import type { MapFeatureCollection } from 'ui/modules/map'
 import type { DrawerSeed } from '../components/election-drawer'
 import { CountyMap } from '../components/race-detail/county-map'
 import type { Election } from '../elections/registry'
 import { readDrawerStep } from '../utilities/elections-url'
 import type { OfficeRaces } from '../utilities/results'
 import { stepEntry } from '../utilities/results'
-import { countyShapes } from './county-shapes'
+import { countyCollection } from './county-shapes'
 import { race } from './races'
 
 /** The search params of a page, as Next gives them. */
@@ -57,15 +56,10 @@ export async function drawerSeed(
 		race: seed(read),
 		map: onMap
 			? {
-					shapes: JSON.parse(countyShapes(entry.state.fips)) as MapFeatureCollection,
+					shapes: countyCollection(entry.state.fips),
 					// A client reference: the page sends the chunk of the map with the Drawer.
 					CountyMap,
 				}
 			: null,
 	}
-}
-
-/** The races of each office, without the national race, which the Drawer does not read. */
-export function officeRaces(results: readonly OfficeRaces[]): OfficeRaces[] {
-	return results.map(({ contest, entries }) => ({ contest, entries }))
 }

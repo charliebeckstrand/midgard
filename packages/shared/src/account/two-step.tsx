@@ -1,10 +1,9 @@
 'use client'
 
-import { Smartphone, Trash } from 'lucide-react'
+import { Smartphone } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
-import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { Code } from 'ui/code'
 import { useConfirm } from 'ui/confirm'
@@ -14,7 +13,7 @@ import { Icon } from 'ui/icon'
 import { Input } from 'ui/input'
 import { List, ListItem, ListLabel } from 'ui/list'
 import type { FormSubmitHandler } from 'ui/modules/form'
-import { Form, FormSubmit } from 'ui/modules/form'
+import { Form, FormError, FormSubmit } from 'ui/modules/form'
 import { Columns } from 'ui/structure/columns'
 import { Divider } from 'ui/structure/divider'
 import { Flex } from 'ui/structure/flex'
@@ -28,8 +27,10 @@ import {
 	useSetEmailCodes,
 	useStartTotpSetup,
 } from './account-queries'
+import { RemoveButton } from './remove-button'
 import { Section } from './section'
 import { SectionCard } from './section-card'
+import { submitIssue } from './submit-issue'
 
 /**
  * The code of the QR code and its encoder. Only a user who sets up an
@@ -75,19 +76,21 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 	const [setup, setSetup] = useState<TotpSetup | null>(null)
 	const confirm = useConfirm()
 
-	const error = latestError(start, confirmTotp, removeApp, makeCodes, setCodes)
+	const appError = latestError(start, removeApp)
 
-	const handleConfirm: FormSubmitHandler<CodeValues> = async ({ code }) => {
-		await confirmTotp.mutateAsync(code.replace(/\s/g, ''))
+	// The setup takes the place of the button that had the focus. When it closes,
+	// the control that takes its place gets the focus.
+	const setupTookFocus = start.isSuccess
 
-		setSetup(null)
-	}
+	const handleConfirm: FormSubmitHandler<CodeValues> = ({ code }) =>
+		confirmTotp.mutateAsync(code.replace(/\s/g, '')).then(
+			() => setSetup(null),
+			(error: Error) => submitIssue(error, 'code'),
+		)
 
 	return (
 		<SectionCard title="Two-factor authentication">
 			<Stack gap="lg">
-				{error && <Alert severity="error" title={error.message} />}
-
 				{!admin && (
 					<>
 						<Section
@@ -97,16 +100,18 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 									? 'Each time you sign in with a password, GitHub or Google, we email you a code.'
 									: 'Get a code by email each time you sign in with a password, GitHub or Google.'
 							}
+							error={setCodes.error}
 							action={
 								factors.email ? (
 									<Button
 										variant="solid"
+										aria-label="Disable email codes"
 										disabled={setCodes.isPending}
 										onClick={async () => {
 											const confirmed = await confirm({
 												title: 'Disable email codes?',
 												description: 'You then sign in without a code.',
-												confirm: { label: 'Disable', color: 'red' },
+												confirm: { label: 'Disable' },
 											})
 
 											if (confirmed) setCodes.mutate(false)
@@ -118,6 +123,7 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 									<Button
 										variant="solid"
 										color="green"
+										aria-label="Enable email codes"
 										disabled={setCodes.isPending}
 										onClick={() => setCodes.mutate(true)}
 									>
@@ -136,7 +142,7 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 				<Divider soft />
 
 				{factors.totp ? (
-					<Section title="Authenticator app">
+					<Section title="Authenticator app" error={appError}>
 						<List
 							items={[{ id: 'totp' }]}
 							getKey={(item) => item.id}
@@ -147,24 +153,14 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 								<ListItem
 									prefix={<Icon icon={<Smartphone />} />}
 									suffix={
-										<Button
-											variant="plain"
-											color="red"
-											size="sm"
-											aria-label="Remove the authenticator app"
+										<RemoveButton
+											label="Remove the authenticator app"
+											title="Remove the authenticator app?"
+											description="Its codes stop working when you remove it."
 											disabled={removeApp.isPending}
-											onClick={async () => {
-												const confirmed = await confirm({
-													title: 'Remove the authenticator app?',
-													description: 'Its codes stop working when you remove it.',
-													confirm: { label: 'Remove', color: 'red' },
-												})
-
-												if (confirmed) removeApp.mutate()
-											}}
-										>
-											<Icon icon={<Trash />} />
-										</Button>
+											autoFocus={setupTookFocus}
+											onRemove={() => removeApp.mutate()}
+										/>
 									}
 								>
 									<ListLabel>Your authenticator app</ListLabel>
@@ -175,7 +171,7 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 				) : setup ? (
 					<Section
 						title="Authenticator app"
-						description="Scan this code with your authenticator app, or type the key into it. Then type the code that the app shows."
+						description="Scan this with your authenticator app, or enter the key."
 					>
 						<QrCode
 							value={setup.uri}
@@ -184,7 +180,7 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 						/>
 						<Flex align="center" gap="sm">
 							<Code className="break-all">{setup.secret}</Code>
-							<CopyButton text={setup.secret} aria-label="Copy the key" />
+							<CopyButton text={setup.secret} aria-label="Copy the key" autoFocus />
 						</Flex>
 						<Form<CodeValues>
 							defaultValues={{ code: '' }}
@@ -197,8 +193,10 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 							onSubmit={handleConfirm}
 						>
 							<Stack gap="lg">
+								<FormError />
+
 								<Field name="code">
-									<Label>Code from the app</Label>
+									<Label>Verification code</Label>
 									<Input inputMode="numeric" autoComplete="one-time-code" />
 								</Field>
 								<Flex gap="sm" wrap>
@@ -214,11 +212,14 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 					<Section
 						title="Authenticator app"
 						description="Use the codes of an app such as 1Password or Google Authenticator."
+						error={appError}
 						action={
 							<Button
 								variant="solid"
 								color="blue"
+								aria-label="Add an authenticator app"
 								disabled={start.isPending}
+								autoFocus={setupTookFocus}
 								onClick={() => {
 									// Fetch the code of the QR code while the gateway makes the secret.
 									void loadQrCode()
@@ -239,6 +240,7 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 						<RecoveryCodes
 							count={factors.recovery_codes}
 							pending={makeCodes.isPending}
+							error={makeCodes.error}
 							onMake={(show) => makeCodes.mutate(undefined, { onSuccess: show })}
 						/>
 					</>
@@ -253,6 +255,7 @@ type RecoveryCodesProps = {
 	count: number
 	/** Whether a request to make new codes is in progress. */
 	pending: boolean
+	error: Error | null
 	/** Makes a new set of codes, and gives them to `show`. */
 	onMake: (show: (codes: string[]) => void) => void
 }
@@ -266,7 +269,7 @@ type RecoveryCodesProps = {
  * The new codes stay until the user leaves the tab or the page, or removes the last second
  * factor. The section holds them, so they go away when it closes.
  */
-function RecoveryCodes({ count, pending, onMake }: RecoveryCodesProps) {
+function RecoveryCodes({ count, pending, error, onMake }: RecoveryCodesProps) {
 	const [codes, setCodes] = useState<string[] | null>(null)
 	const confirm = useConfirm()
 
@@ -301,6 +304,7 @@ function RecoveryCodes({ count, pending, onMake }: RecoveryCodesProps) {
 					? 'You have no recovery codes. Create some, so that you can sign in if your second factor does not work.'
 					: `You have ${count} unused recovery ${count === 1 ? 'code' : 'codes'}.`
 			}
+			error={error}
 			action={
 				<Button
 					variant="solid"

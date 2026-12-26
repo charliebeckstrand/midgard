@@ -7,6 +7,7 @@ import { Icon } from 'ui/icon'
 import { Input } from 'ui/input'
 import { useFormValue } from 'ui/modules/form'
 import { isWebsite } from '../../schemas/place'
+import { websiteHref } from '../../utilities/places-links'
 
 /**
  * The website field. When the value is a website that can open, the suffix
@@ -30,7 +31,7 @@ export function PlaceWebsiteField() {
 				suffix={
 					isWebsite(address) ? (
 						<Button
-							href={address}
+							href={websiteHref(address)}
 							target="_blank"
 							variant="bare"
 							className="pointer-events-auto"

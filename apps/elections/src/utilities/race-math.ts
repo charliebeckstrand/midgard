@@ -24,9 +24,14 @@ export function voteLeader(candidates: readonly Candidate[]): Candidate | undefi
 	return first === undefined || first.votes === 0 ? undefined : first
 }
 
+/** The candidate that won a race, or `undefined` for a race that is not called. */
+export function winningCandidate(candidates: readonly Candidate[]): Candidate | undefined {
+	return candidates.find((candidate) => candidate.winner)
+}
+
 /** Whether civicAPI called the race. A race with no winner is not called. */
 export function isCalled(candidates: readonly Candidate[]): boolean {
-	return candidates.some((candidate) => candidate.winner)
+	return winningCandidate(candidates) !== undefined
 }
 
 /**
@@ -119,7 +124,7 @@ export function delegation(districts: readonly (readonly Candidate[])[]): Delega
 	const led = new Map<string, PartyCount>()
 
 	for (const candidates of districts) {
-		const winner = candidates.find((candidate) => candidate.winner)
+		const winner = winningCandidate(candidates)
 
 		const leader = voteLeader(candidates)
 

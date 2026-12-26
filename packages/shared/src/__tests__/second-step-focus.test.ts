@@ -91,7 +91,7 @@ describe('SecondStep code switch focus', () => {
 	beforeEach(async () => {
 		vi.mocked(bifrost.POST).mockResolvedValue({
 			response: new Response(null, { status: 400 }),
-			error: { message: 'Wrong code' },
+			error: { message: 'That code or passkey was not accepted' },
 		} as never)
 
 		await renderStep(['totp', 'recovery_code'])
@@ -125,7 +125,46 @@ describe('SecondStep code switch focus', () => {
 		expect(field().getAttribute('inputmode')).toBe('numeric')
 	})
 
-	it('returns the focus to the submit button after a switch while the error shows', async () => {
+	it('shows a refused code on the field, and clears it with a switch', async () => {
+		await sendCode('123456')
+
+		expect(host.querySelector('[role="alert"]')).toBeNull()
+
+		expect(field().getAttribute('aria-invalid')).toBe('true')
+
+		expect(document.activeElement).toBe(field())
+
+		const message = document.getElementById(field().getAttribute('aria-describedby') ?? '')
+
+		expect(message?.textContent).toBe('That code was not accepted. Try again.')
+
+		await switchCode('Use a recovery code')
+
+		expect(field().getAttribute('aria-invalid')).not.toBe('true')
+
+		expect(host.textContent).not.toContain('That code was not accepted.')
+	})
+
+	it('shows a refused code in place of the error of an earlier try', async () => {
+		vi.mocked(bifrost.POST).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+
+		await sendCode('123456')
+
+		expect(host.querySelector('[role="alert"]')).not.toBeNull()
+
+		await sendCode('123456')
+
+		expect(host.querySelector('[role="alert"]')).toBeNull()
+
+		expect(host.textContent).toContain('That code was not accepted.')
+	})
+
+	it('returns the focus to the submit button after a switch while the alert shows', async () => {
+		vi.mocked(bifrost.POST).mockResolvedValue({
+			response: new Response(null, { status: 429 }),
+			error: { message: 'Too many wrong tries' },
+		} as never)
+
 		const submit = await sendCode('123456')
 
 		await switchCode('Use a recovery code')
@@ -152,7 +191,7 @@ describe('SecondStep emailed code', () => {
 				? { response: new Response(null, { status: send.status }), error: send }
 				: {
 						response: new Response(null, { status: 400 }),
-						error: { message: 'Wrong code' },
+						error: { message: 'That code or passkey was not accepted' },
 					}) as never)
 	}
 

@@ -12,7 +12,7 @@ import { GridReorderKitContext, useGridPhone, useGridUnselectable } from './cont
 import type { GridDetailExpansion } from './engine/grid-group/resolve'
 import { detailOpen } from './engine/grid-items/items'
 import { isNewRowAddColumn } from './engine/grid-new-row-column'
-import { phoneCellClass, phoneOwnClass } from './engine/grid-phone'
+import { phoneCellClass, phoneOwnClass, phoneRowClass } from './engine/grid-phone'
 import { pinnedCellProps } from './engine/grid-pin/styles'
 import type { GridCellClick, GridRowClick } from './engine/grid-row/cell'
 import { cellMarkerAt, cellPropsAt, cellRowIndex } from './engine/grid-row/cell'
@@ -384,7 +384,7 @@ export function GridRowImpl<T>({
 			// drop the role that the element has.
 			role={phone ? 'row' : undefined}
 			className={cn(
-				phone && k.phone.row,
+				phoneRowClass(phone),
 				loading && k.row.loading,
 				rowClickableClass({ onRowClick, onCellClick, onRowDoubleClick, onCellDoubleClick }),
 				sortable && k.row.reorder.dragging,

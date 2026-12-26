@@ -71,6 +71,8 @@ A case stops each timer that repeats in an `afterEach`, not in `onTestFinished`.
 When a case starts the first load of a heavy lazy module, import the module at collection.
 A comment names what starts the load.
 Keep such an import only when a cold-cache measure shows that the case gets faster.
+An import that `preload-boundary.test.ts` makes necessary needs no measure.
+It keeps the load out of the time limits on a busy machine.
 
 10.15 A check of an ARIA id reference names the element, through `toControl`, `toBeLabelledBy`, and the other matchers of `helpers/aria-references.ts` (`no-hand-written-aria-check`).
 

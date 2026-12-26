@@ -9,6 +9,11 @@ import { DocsSidebar } from '../app/sidebar.tsx'
 import type { PageLink } from '../plugin/pages.ts'
 import { DocsSearch } from '../search/ui/search-provider.tsx'
 
+// The provider of the search loads the palette 1 s after its mount. This import
+// loads it at collection, so a slow case does not wait for it
+// (`preload-boundary.test.ts`).
+import '../search/ui/search-palette.tsx'
+
 // The copy of the docs sidebar in the mobile drawer closes the drawer on each
 // navigation: a pick in the search from its key, a move through the history,
 // and a link to a hash of the same page. The copy in the page has no drawer.

@@ -6,6 +6,11 @@ import { describe, expect, it } from 'vitest'
 import routes from '../app/routes.ts'
 import { renderShell } from './helpers/render-shell.tsx'
 
+// The provider of the search loads the palette 1 s after its mount. This import
+// loads it at collection, so a slow case does not wait for it
+// (`preload-boundary.test.ts`).
+import '../search/ui/search-palette.tsx'
+
 // The shell takes the page from the matched route, not from the start of the
 // path. A path in a different case, or a path under a page with no route,
 // shows the not-found page, and the header, the title, and the sidebar agree.

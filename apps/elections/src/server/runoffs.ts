@@ -1,5 +1,5 @@
 import type { Candidate, NationalRace, PartySeats, Race } from '../types'
-import { isCalled } from '../utilities/race-math'
+import { winningCandidate } from '../utilities/race-math'
 import { newestUpdate } from '../utilities/results'
 
 /**
@@ -32,9 +32,9 @@ export function applyRunoffs(
 			throw new Error(`The race ${national.id} has no region ${key} for the runoff ${runoff.id}.`)
 		}
 
-		const winner = runoff.candidates.find((candidate) => candidate.winner)
+		const winner = winningCandidate(runoff.candidates)
 
-		if (winner !== undefined && !isCalled(region.candidates)) {
+		if (winner !== undefined && winningCandidate(region.candidates) === undefined) {
 			parties = addSeat(parties, winner)
 		}
 

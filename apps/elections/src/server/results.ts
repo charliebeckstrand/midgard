@@ -2,8 +2,9 @@ import type { Contest, Election } from '../elections/registry'
 import { ELECTIONS } from '../elections/registry'
 import type { NationalRace } from '../types'
 import { compareElections, electionStatus } from '../utilities/levels'
+import { winningCandidate } from '../utilities/race-math'
 import type { ElectionRaces } from '../utilities/race-search'
-import type { RaceCall, RaceEntry } from '../utilities/results'
+import type { OfficeRaces, RaceCall, RaceEntry } from '../utilities/results'
 import { readEntries } from '../utilities/results'
 import { nationalRace, race } from './races'
 
@@ -24,6 +25,11 @@ export async function contestResult(contest: Contest): Promise<ContestResult> {
 /** The results of every contest of an election, in the order of the registry. */
 export function electionResults(election: Election): Promise<ContestResult[]> {
 	return Promise.all(election.contests.map(contestResult))
+}
+
+/** The races of each office, without the national race, which the browser does not read. */
+export function officeRaces(results: readonly ContestResult[]): OfficeRaces[] {
+	return results.map(({ contest, entries }) => ({ contest, entries }))
 }
 
 /**
@@ -58,7 +64,7 @@ export async function latestCalls(
 		called.map(async (entry): Promise<RaceCall | null> => {
 			const read = await race(entry.raceId)
 
-			const winner = read.candidates.find((candidate) => candidate.winner)
+			const winner = winningCandidate(read.candidates)
 
 			if (winner === undefined || read.calledAt === null) return null
 
@@ -79,9 +85,7 @@ export async function latestCalls(
 export async function listedElections(): Promise<ElectionRaces[]> {
 	const listed = await Promise.all(
 		ELECTIONS.map(async (election): Promise<ElectionRaces> => {
-			const results = await electionResults(election)
-
-			const races = results.map(({ contest, entries }) => ({ contest, entries }))
+			const races = officeRaces(await electionResults(election))
 
 			return { election: { ...election, status: electionStatus(races) }, races }
 		}),

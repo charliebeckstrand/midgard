@@ -1,5 +1,7 @@
 import { cn } from '../../../core/cn'
 import { k } from '../../../recipes/kata/grid'
+import { sameElements } from '../../../utilities/same-elements'
+import type { GridDataProps } from '../grid-data-types'
 import type { GridColumn } from '../types'
 import { isNewRowAddColumn } from './grid-new-row-column'
 
@@ -8,46 +10,81 @@ import { isNewRowAddColumn } from './grid-new-row-column'
  *
  * - `title`: the first line.
  * - `value`: the line below the title.
+ * - `last`: a line of its own below the values.
  * - `start`: before the title, for the grip, the checkbox, and the expander.
  * - `end`: after the title, for the actions.
  * - `hidden`: not on screen.
  *
  * @internal
  */
-type GridPhonePlace = 'title' | 'value' | 'start' | 'end' | 'hidden'
+type GridPhonePlace = 'title' | 'value' | 'last' | 'start' | 'end' | 'hidden'
+
+/** The columns of the phone layout of a grid. @internal */
+export type GridPhone = {
+	/** The ids of the shown columns, as text, the title first. */
+	ids: readonly string[]
+	/**
+	 * The index in `ids` of the first column of the last line. It is the length
+	 * of `ids` when the layout has no last line.
+	 */
+	lastFrom: number
+}
 
 /**
- * The ids of {@link GridDataProps.phoneColumns} as text, less the columns that
- * the reader hid, so that a hidden title gives its place to the next column.
+ * The columns of {@link GridDataProps.phoneColumns}, less the columns that the
+ * reader hid, so that a hidden title gives its place to the next column.
  * `null` with no column left, and the grid then shows its table.
  *
  * @internal
  */
-export function shownPhoneIds(
-	phoneColumns: readonly (string | number)[],
+export function shownPhone(
+	phoneColumns: NonNullable<GridDataProps<unknown>['phoneColumns']>,
 	hidden: ReadonlySet<string>,
-): readonly string[] | null {
-	const shown = phoneColumns.map(String).filter((id) => !hidden.has(id))
+): GridPhone | null {
+	const shown = (ids: readonly unknown[]) => ids.map(String).filter((id) => !hidden.has(id))
 
-	return shown.length > 0 ? shown : null
+	const first = shown(phoneColumns.filter((entry) => typeof entry !== 'object'))
+
+	const last = shown(phoneColumns.filter((entry) => typeof entry === 'object').flat())
+
+	const ids = [...first, ...last]
+
+	return ids.length > 0 ? { ids, lastFrom: first.length } : null
+}
+
+/** Whether two phone layouts show the same columns on the same lines. @internal */
+export function samePhone(a: GridPhone | null, b: GridPhone | null): boolean {
+	return a?.lastFrom === b?.lastFrom && sameElements(a?.ids, b?.ids)
 }
 
 /**
- * The place of the cell of `col` in the phone layout. `phone` is the list of
- * column ids of {@link GridDataProps.phoneColumns}, as text.
+ * The classes of a row in the phone layout, or `undefined` for a grid with none.
  *
  * @internal
  */
-export function phonePlace<T>(col: GridColumn<T>, phone: readonly string[]): GridPhonePlace {
+export function phoneRowClass(phone: GridPhone | null): string | undefined {
+	if (!phone) return undefined
+
+	return cn(k.phone.row, phone.lastFrom < phone.ids.length && k.phone.last)
+}
+
+/**
+ * The place of the cell of `col` in the phone layout.
+ *
+ * @internal
+ */
+export function phonePlace<T>(col: GridColumn<T>, phone: GridPhone): GridPhonePlace {
 	if (col.handle || col.selectable || col.expander) return 'start'
 
 	if (col.actions && !isNewRowAddColumn(col.id)) return 'end'
 
-	const at = phone.indexOf(String(col.id))
+	const at = phone.ids.indexOf(String(col.id))
 
 	if (at === -1) return 'hidden'
 
-	return at === 0 ? 'title' : 'value'
+	if (at === 0) return 'title'
+
+	return at < phone.lastFrom ? 'value' : 'last'
 }
 
 /**
@@ -61,7 +98,7 @@ export function phonePlace<T>(col: GridColumn<T>, phone: readonly string[]): Gri
  */
 export function phoneCellClass<T>(
 	col: GridColumn<T>,
-	phone: readonly string[] | null,
+	phone: GridPhone | null,
 	pinned: boolean,
 ): string | undefined {
 	if (!phone) return undefined
@@ -76,15 +113,12 @@ export function phoneCellClass<T>(
  *
  * @internal
  */
-export function phoneOwnClass<T>(
-	col: GridColumn<T>,
-	phone: readonly string[] | null,
-): string | undefined {
+export function phoneOwnClass<T>(col: GridColumn<T>, phone: GridPhone | null): string | undefined {
 	if (!phone) return undefined
 
 	const place = phonePlace(col, phone)
 
-	if (place === 'value') return cn(k.phone.own.value)
+	if (place === 'value' || place === 'last') return cn(k.phone.own.value)
 
 	return place === 'start' || place === 'end' ? k.phone.own.control : undefined
 }

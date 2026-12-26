@@ -33,6 +33,17 @@ export type DrawerStep = {
 	county: string | null
 }
 
+/**
+ * The step of a state, or of the office, the district, or the county in it that
+ * `under` names. What `under` omits is `null`, and the view is the overview.
+ */
+export function drawerStep(
+	region: UsState,
+	under: Partial<Omit<DrawerStep, 'region'>> = {},
+): DrawerStep {
+	return { region, office: null, district: null, view: 'overview', county: null, ...under }
+}
+
 /** A district segment: two digits, or `al` for the at-large seat of a state. */
 const DISTRICT = /^(\d{2}|al)$/
 
@@ -55,21 +66,13 @@ export function readDrawerStep(
 
 	const contest = findContest(election, params.get('office') ?? '')
 
-	if (contest === undefined) {
-		return { region, office: null, district: null, view: 'overview', county: null }
-	}
+	if (contest === undefined) return drawerStep(region)
 
 	const district = params.get('district')
 
 	const county = params.get('county')
 
-	const step: DrawerStep = {
-		region,
-		office: contest.slug,
-		district: null,
-		view: 'overview',
-		county: null,
-	}
+	const step = drawerStep(region, { office: contest.slug })
 
 	if (contest.depth === 'district') {
 		if (district === null || !DISTRICT.test(district)) return step

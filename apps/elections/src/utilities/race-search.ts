@@ -3,7 +3,7 @@ import type { Election } from '../elections/registry'
 import { electionPath } from '../elections/registry'
 import type { UsState } from '../elections/us-states'
 import type { DrawerStep } from './elections-url'
-import { drawerHref } from './elections-url'
+import { drawerHref, drawerStep } from './elections-url'
 import type { ListedElection } from './levels'
 import type { OfficeRaces, RaceEntry } from './results'
 import {
@@ -141,7 +141,7 @@ export function searchGroups(races: readonly OfficeRaces[], query: string): Sear
 		description: offices.join(', '),
 		state,
 		race: null,
-		step: { region: state, office: null, district: null, view: 'overview', county: null },
+		step: drawerStep(state),
 	}))
 
 	const groups: SearchGroup[] = [{ heading: 'States', rows: stateRows, total: states.length }]

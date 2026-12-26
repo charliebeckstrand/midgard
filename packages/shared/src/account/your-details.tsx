@@ -157,6 +157,7 @@ function EditDetails({ user, sentTo, onSent, onDone }: EditDetailsProps) {
 				}
 				defaultValues={{ code: '' }}
 				save={confirm}
+				refusedField="code"
 				submitLabel="Change email"
 				back={
 					<Button type="button" variant="plain" onClick={() => setStep('details')}>

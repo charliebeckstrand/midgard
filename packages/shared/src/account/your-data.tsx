@@ -1,11 +1,9 @@
 'use client'
 
-import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { useConfirm } from 'ui/confirm'
 import { Divider } from 'ui/structure/divider'
 import { Stack } from 'ui/structure/stack'
-import { latestError } from '../providers'
 import { useDeleteAccount, useDownloadAccount } from './account-queries'
 import { Section } from './section'
 import { SectionCard } from './section-card'
@@ -27,16 +25,13 @@ export function YourData({ admin }: YourDataProps) {
 	const remove = useDeleteAccount()
 	const confirm = useConfirm()
 
-	const error = latestError(download, remove)
-
 	return (
 		<SectionCard title="Your data">
 			<Stack gap="lg">
-				{error && <Alert severity="error" title={error.message} />}
-
 				<Section
 					title="Download your data"
 					description="A copy of your account and the data of each app, as a JSON file."
+					error={download.error}
 					action={
 						<Button variant="solid" disabled={download.isPending} onClick={() => download.mutate()}>
 							Download
@@ -53,6 +48,7 @@ export function YourData({ admin }: YourDataProps) {
 							? 'Remove the admin role before you delete this account.'
 							: 'Your account and all of its data are deleted. You cannot undo this.'
 					}
+					error={remove.error}
 					action={
 						<Button
 							variant="solid"

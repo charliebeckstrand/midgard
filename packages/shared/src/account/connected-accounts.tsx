@@ -1,19 +1,20 @@
 'use client'
 
+import type { SignInProvider } from 'auth'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { useConfirm } from 'ui/confirm'
 import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
 import { Stack } from 'ui/structure/stack'
 import { ensureRecentSignIn, ensureSecondStep, oauthStartPath, signInProviderNames } from '../auth'
-import type { Identity, Provider } from './account-api'
+import type { Identity } from './account-api'
 import { useUnlinkIdentity } from './account-queries'
 import { accountTabPath } from './account-tab'
 import { SectionCard } from './section-card'
 
 type ConnectedAccountsProps = {
 	/** The providers that the user can connect. An app whose sign-in has no provider gives none. */
-	providers: Provider[]
+	providers: SignInProvider[]
 	identities: Identity[]
 	/** The `?error=` code that a connect came back with, if any. */
 	connectError?: string
@@ -35,10 +36,11 @@ const connectErrors: Record<string, string> = {
  *
  * @remarks
  * "Connect" leaves the app for the provider, and the gateway sends the browser
- * back to the security tab, or to `/account?error=<code>` when the connect fails. The
- * gateway accepts a connect or a disconnect only with a verified email, soon
- * after the sign-in or a confirmation, and after the second step. It keeps the last way to sign in. Before a connect,
- * the page asks for each proof that the session lacks. A disconnect asks for confirmation first.
+ * back to the security tab, or to `/account?error=<code>` when the connect fails.
+ * The gateway accepts a connect or a disconnect only with a verified email, soon
+ * after the sign-in or a confirmation, and after the second step. It keeps the
+ * last way to sign in. Before a connect, the page asks for each proof that the
+ * session lacks. A disconnect asks for confirmation first.
  */
 export function ConnectedAccounts({ providers, identities, connectError }: ConnectedAccountsProps) {
 	const unlink = useUnlinkIdentity()
@@ -46,7 +48,7 @@ export function ConnectedAccounts({ providers, identities, connectError }: Conne
 
 	// A provider that the user cannot connect still shows while an account of it is connected.
 	const shown = [
-		...new Set<Provider>([...providers, ...identities.map((identity) => identity.provider)]),
+		...new Set<SignInProvider>([...providers, ...identities.map((identity) => identity.provider)]),
 	]
 
 	if (shown.length === 0) return null
@@ -85,6 +87,7 @@ export function ConnectedAccounts({ providers, identities, connectError }: Conne
 											variant="plain"
 											color="red"
 											size="sm"
+											aria-label={`Disconnect ${signInProviderNames[provider]}`}
 											disabled={unlink.isPending}
 											onClick={async () => {
 												const confirmed = await confirm({
@@ -104,6 +107,7 @@ export function ConnectedAccounts({ providers, identities, connectError }: Conne
 											variant="plain"
 											color="green"
 											size="sm"
+											aria-label={`Connect ${signInProviderNames[provider]}`}
 											// A full page load: the gateway answers with a redirect to the provider.
 											onClick={async () => {
 												if (!(await ensureSecondStep()) || !(await ensureRecentSignIn())) return

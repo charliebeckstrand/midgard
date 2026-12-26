@@ -31,8 +31,9 @@ function loadPanel(): Promise<void> {
 
 /**
  * Dialog of the second step, and of the confirmation that it is still the user,
- * for `ensureSecondStep`, `ensureRecentSignIn`, and `fetchWithSecondStep`. Mount it one time on a page: in the providers of the
- * app, or in the `AccountFrame` of `shared/account`.
+ * for `ensureSecondStep`, `ensureRecentSignIn`, and `fetchWithSecondStep`.
+ * Mount it one time on a page: in the providers of the app, or in the
+ * `AccountFrame` of `shared/account`.
  *
  * @remarks
  * The dialog module loads when the gateway first asks for a proof.

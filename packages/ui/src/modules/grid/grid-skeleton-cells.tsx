@@ -11,7 +11,7 @@ import { rangeKeys } from '../../utilities/range-keys'
 import { useGridPhone } from './context'
 import { GRID_LOADING_ROWS } from './engine/grid-constants'
 import { isNewRowAddColumn } from './engine/grid-new-row-column'
-import { phoneCellClass, phonePlace } from './engine/grid-phone'
+import { phoneCellClass, phonePlace, phoneRowClass } from './engine/grid-phone'
 import { pinnedCellProps } from './engine/grid-pin/styles'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import type { GridColumn } from './types'
@@ -28,6 +28,9 @@ type GridSkeletonCellsProps<T> = {
 	/** Extra classes for the leading cell: the group rail on a manual-group placeholder. */
 	leadingClassName?: ClassValue
 }
+
+/** The places of the phone layout whose cells share the width of their line. */
+const VALUE_PLACES: ReadonlySet<string> = new Set(['value', 'last'])
 
 /**
  * One {@link TextSkeleton} cell per visible column: the contents of every
@@ -68,7 +71,7 @@ function GridSkeletonCellsImpl<T>({
 							index === 0 && leadingClassName,
 							pinned.className,
 							phoneCellClass(col, phone, pinned.pin !== undefined),
-							phone && phonePlace(col, phone) === 'value' && k.phone.cell.loading,
+							phone && VALUE_PLACES.has(phonePlace(col, phone)) && k.phone.cell.loading,
 						)}
 						style={pinned.style}
 						data-grid-pin={pinned.pin}
@@ -120,7 +123,7 @@ export function GridSkeletonRows<T>({ columns, pinning }: GridSkeletonRowsProps<
 					key={rowKey}
 					data-grid-placeholder=""
 					aria-hidden="true"
-					className={cn(phone && k.phone.row)}
+					className={phoneRowClass(phone)}
 				>
 					<GridSkeletonCells columns={columns} pinning={pinning} />
 				</TableRow>

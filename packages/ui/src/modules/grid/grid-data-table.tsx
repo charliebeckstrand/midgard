@@ -10,6 +10,7 @@ import { k } from '../../recipes/kata/grid'
 import type { scale } from '../../recipes/kata/table'
 import { GridHighlightContext, GridNavContext, GridPhoneContext } from './context'
 import type { GridNewRowPosition } from './engine/grid-cursor/position'
+import type { GridPhone } from './engine/grid-phone'
 import type { GridFitMode } from './engine/grid-sizing/fit-layout'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
 import { GridBody } from './grid-body'
@@ -35,8 +36,8 @@ type GridDataTableProps<T> = {
 	columns: GridColumn<T>[]
 	/** Frozen-column controls for the head, the body, and the new-row slot. */
 	pinning: GridColumnPinning | null
-	/** The ids of the columns of the phone layout, or `null` with none. */
-	phone: readonly string[] | null
+	/** The columns of the phone layout, or `null` with none. */
+	phone: GridPhone | null
 	/** The explicit density of the table, or `undefined` to follow the nearest scope. */
 	density: ScaleStep<typeof scale> | undefined
 	loading: boolean
