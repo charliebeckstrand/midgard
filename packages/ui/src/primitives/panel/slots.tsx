@@ -2,7 +2,7 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { ReactNode } from 'react'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { cn } from '../../core/cn'
 import { useScrollRegion } from '../../hooks/use-scroll-region'
 import { k as heading } from '../../recipes/kata/heading'
@@ -64,7 +64,7 @@ export function createPanel(slotPrefix: string, slots?: PanelSlots) {
 
 	function Title({ className, id, level = 2, ...props }: PanelTitleProps) {
 		const { titleId, registerTitle } = usePanelA11y()
-		useEffect(() => registerTitle?.(id), [registerTitle, id])
+		useLayoutEffect(() => registerTitle?.(id), [registerTitle, id])
 
 		const Heading = `h${level}` as const
 
@@ -83,7 +83,7 @@ export function createPanel(slotPrefix: string, slots?: PanelSlots) {
 	function Description({ className, id, ...props }: PanelDescriptionProps) {
 		const { descriptionId, registerDescription } = usePanelA11y()
 
-		useEffect(() => registerDescription?.(id), [registerDescription, id])
+		useLayoutEffect(() => registerDescription?.(id), [registerDescription, id])
 
 		return (
 			<p

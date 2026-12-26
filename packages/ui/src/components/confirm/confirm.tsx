@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useCallback, useEffect } from 'react'
+import { useCallback, useLayoutEffect } from 'react'
 import { cn } from '../../core/cn'
 import { keepFocusOnClosePress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
@@ -57,7 +57,7 @@ const messages = defineMessages({
 function ConfirmBody({ describes, children }: { describes: boolean; children: ReactNode }) {
 	const { descriptionId, registerDescription } = usePanelA11y()
 
-	useEffect(
+	useLayoutEffect(
 		() => (describes ? registerDescription?.() : undefined),
 		[describes, registerDescription],
 	)

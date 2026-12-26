@@ -2,7 +2,7 @@
 
 import { Check, Dot } from 'lucide-react'
 import type { ComponentProps } from 'react'
-import { useEffect, useId } from 'react'
+import { useId, useLayoutEffect } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useA11yLiveRegion } from '../../hooks/a11y/use-a11y-live-region'
@@ -196,7 +196,7 @@ export function PasswordStrength({
 	// as a description while it renders (WCAG 3.3.2).
 	const registerDescription = useControl()?.registerDescription
 
-	useEffect(
+	useLayoutEffect(
 		() => (checklist ? registerDescription?.(rulesId) : undefined),
 		[checklist, registerDescription, rulesId],
 	)

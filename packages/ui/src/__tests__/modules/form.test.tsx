@@ -29,7 +29,7 @@ import { RangeSlider, Slider } from '../../components/slider'
 import { Switch } from '../../components/switch'
 import { Tab, TabList, Tabs } from '../../components/tabs'
 import { TagInput } from '../../components/tag-input'
-import type { FormHelpers, FormSchema, SubmitOutcome } from '../../modules/form'
+import type { FormHelpers, FormProps, FormSchema, SubmitOutcome } from '../../modules/form'
 import {
 	Form,
 	FormFilters,
@@ -55,6 +55,7 @@ import {
 	setupUser,
 	within,
 } from '../helpers'
+import { ariaTargets } from '../helpers/aria-references'
 import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
 import { makeFormWrapper } from '../helpers/form-wrapper'
 
@@ -2637,6 +2638,33 @@ describe('Form focus on a refused submit', () => {
 		expect(name).toHaveFocus()
 
 		expect(readOnlyAtFocus).toBe(false)
+	})
+
+	it.each<[string, Pick<FormProps<{ name: string }>, 'validate' | 'onSubmit'>]>([
+		['refused', { validate: { name: required } }],
+		['returned', { onSubmit: async () => ({ fieldErrors: { name: 'required' } }) }],
+	])('describes the control by a %s issue when the focus lands', async (_, props) => {
+		const { container } = renderUI(
+			<Form defaultValues={{ name: '' }} {...props}>
+				<Field name="name">
+					<Label>Name</Label>
+					<Input />
+				</Field>
+				<button type="submit">Submit</button>
+			</Form>,
+		)
+
+		const described = vi.fn()
+
+		screen.getByRole('textbox', { name: 'Name' }).addEventListener('focus', (event) => {
+			described(ariaTargets(event.target as Element, 'aria-describedby'))
+		})
+
+		screen.getByRole('button', { name: 'Submit' }).focus()
+
+		await submit(container)
+
+		expect(described.mock.calls).toEqual([[[getSlot(container, 'message')]]])
 	})
 
 	it('skips an invalid control that does not take the focus', async () => {
