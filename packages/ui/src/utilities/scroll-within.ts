@@ -20,6 +20,13 @@ export type ScrollWithinOptions = {
 	 * left alone, which is every caller that only ever scrolls a list.
 	 */
 	inline?: ScrollAlignment
+	/**
+	 * Whether the node stays clear of the `scroll-padding` of the scroller, as in native
+	 * `scrollIntoView`. A scroll fade also sets that padding, and a node under a fade shows. A
+	 * control that scrolls on a press thus leaves it off, or it can move out from under the pointer.
+	 * @defaultValue false
+	 */
+	clearPadding?: boolean
 }
 
 /**
@@ -80,8 +87,7 @@ function parseSide(value: string) {
  * Scrolls `node` into view within `scroller` per `block`/`inline`. An axis left out keeps its
  * scroll position. Use it when the caller already owns the scroller. An ancestor walk could
  * reach past it and scroll an outer container. As native `scrollIntoView` does, the scroll
- * aligns the box of the node with its `scroll-margin` added, in the box of the scroller less its
- * `scroll-padding`.
+ * aligns the box of the node with its `scroll-margin` added.
  *
  * @internal
  */
@@ -90,7 +96,7 @@ export function scrollNodeWithin(
 	node: HTMLElement,
 	options: ScrollWithinOptions,
 ) {
-	const { behavior = 'auto', block, inline } = options
+	const { behavior = 'auto', block, inline, clearPadding = false } = options
 
 	const style = getComputedStyle(node)
 
@@ -111,9 +117,11 @@ export function scrollNodeWithin(
 
 	const scrollerStyle = getComputedStyle(scroller)
 
-	const paddingTop = parseSide(scrollerStyle.scrollPaddingTop)
+	const readPadding = (value: string) => (clearPadding ? parseSide(value) : 0)
 
-	const paddingLeft = parseSide(scrollerStyle.scrollPaddingLeft)
+	const paddingTop = readPadding(scrollerStyle.scrollPaddingTop)
+
+	const paddingLeft = readPadding(scrollerStyle.scrollPaddingLeft)
 
 	// scrollTop/clientHeight are padding-box metrics while the rect edges are
 	// border-box; subtract the leading border so a bordered scroller doesn't
@@ -122,7 +130,7 @@ export function scrollNodeWithin(
 		block,
 		nodeRect.top - scrollerRect.top - scroller.clientTop - paddingTop,
 		nodeRect.height,
-		scroller.clientHeight - paddingTop - parseSide(scrollerStyle.scrollPaddingBottom),
+		scroller.clientHeight - paddingTop - readPadding(scrollerStyle.scrollPaddingBottom),
 		scroller.scrollTop,
 	)
 
@@ -130,7 +138,7 @@ export function scrollNodeWithin(
 		inline,
 		nodeRect.left - scrollerRect.left - scroller.clientLeft - paddingLeft,
 		nodeRect.width,
-		scroller.clientWidth - paddingLeft - parseSide(scrollerStyle.scrollPaddingRight),
+		scroller.clientWidth - paddingLeft - readPadding(scrollerStyle.scrollPaddingRight),
 		scroller.scrollLeft,
 	)
 

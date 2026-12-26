@@ -256,12 +256,13 @@ function update() {
  *
  * iOS would pan the page to the field, but {@link holdPage} stops that pan. The scroll
  * is only for a visual viewport that gets shorter, not for each focus. A tap on
- * a field while the keyboard is up thus moves nothing under the finger, and a reader
- * who scrolls the field away does not get it back.
+ * a field while the keyboard is up thus moves nothing under the finger. A field that the
+ * reader scrolls away comes back only when the keyboard gets taller.
  *
  * Each scroller around the field shows the field, from the nearest one out. A field that is
  * taller than its scroller, such as a long text, fills it. The next one then shows that
- * scroller.
+ * scroller. Only the last scroller glides. The others move at once, so each one measures
+ * the field at its new place.
  */
 function revealField(viewport: VisualViewport) {
 	if (!owner || !opensKeyboard(focused) || !covered(owner, viewport)) return
@@ -273,11 +274,17 @@ function revealField(viewport: VisualViewport) {
 	let scroller = getScroller(target.parentElement, { overflowing: true })
 
 	while (scroller) {
-		scrollNodeWithin(scroller, target, { block: 'nearest', behavior })
+		const outer = getScroller(scroller.parentElement, { overflowing: true })
+
+		scrollNodeWithin(scroller, target, {
+			block: 'nearest',
+			behavior: outer ? 'instant' : behavior,
+			clearPadding: true,
+		})
 
 		if (target.offsetHeight > scroller.clientHeight) target = scroller
 
-		scroller = getScroller(scroller.parentElement, { overflowing: true })
+		scroller = outer
 	}
 }
 

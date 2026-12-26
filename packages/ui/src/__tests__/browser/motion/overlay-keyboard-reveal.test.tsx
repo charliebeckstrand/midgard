@@ -22,13 +22,13 @@ function keyboardUp() {
 }
 
 /** A dialog with a focused field near the foot of the screen. Gives its body. */
-function renderDialog() {
+function renderDialog(field = <Input aria-label="Low" />) {
 	renderUI(
 		<Dialog open onOpenChange={() => {}}>
 			<DialogPanel aria-label="Edit">
 				<DialogBody>
 					<div style={{ height: window.innerHeight - KEYBOARD }} />
-					<Input aria-label="Low" />
+					{field}
 					<div style={{ height: window.innerHeight }} />
 				</DialogBody>
 			</DialogPanel>
@@ -50,4 +50,22 @@ it('glides the body to the covered field', async () => {
 	expect(end).toBeGreaterThan(0)
 
 	expect(hasIntermediate(tops, 0, end)).toBe(true)
+})
+
+// The body measures the field after the inner scroller moves, not at the start of a glide.
+it('shows a field that its own scroller cuts at the top', async () => {
+	const body = renderDialog(
+		<div data-testid="scroller" style={{ height: 200, overflowY: 'auto' }}>
+			<Input aria-label="Low" />
+			<div style={{ height: 400 }} />
+		</div>,
+	)
+
+	screen.getByTestId('scroller').scrollTop = 30
+
+	await sampleWindow(() => body.scrollTop, keyboardUp, { duration: 1200 })
+
+	expect(screen.getByRole('textbox', { name: 'Low' }).getBoundingClientRect().bottom).toBeLessThan(
+		body.getBoundingClientRect().bottom,
+	)
 })

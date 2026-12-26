@@ -143,9 +143,13 @@ describe('scrollWithin against a real scroller', () => {
 	})
 
 	it.each(['start', 'end'] as const)(
-		'keeps the scroll padding of the scroller clear on each axis for %s',
+		'keeps the scroll padding of the scroller clear on each axis for %s, with clearPadding',
 		async (alignment) => {
-			const { scroller, target, go } = mounted({ block: alignment, inline: alignment })
+			const { scroller, target, go } = mounted({
+				block: alignment,
+				inline: alignment,
+				clearPadding: true,
+			})
 
 			scroller.style.scrollPadding = '6px 7px 8px 9px'
 
@@ -168,6 +172,22 @@ describe('scrollWithin against a real scroller', () => {
 			})
 		},
 	)
+
+	// A scroll fade sets the padding, and a tab under the fade must stay under the pointer.
+	it('ignores the scroll padding of the scroller by default', async () => {
+		const { scroller, target, go } = mounted({ block: 'start' })
+
+		scroller.style.scrollPadding = '6px'
+
+		go()
+
+		await waitFor(() =>
+			expect(target.getBoundingClientRect().top).toBeNear(
+				scroller.getBoundingClientRect().top,
+				HALF_PIXEL,
+			),
+		)
+	})
 
 	it('passes a nearer box that overflows only on the inline axis, with no inline option', async () => {
 		renderUI(

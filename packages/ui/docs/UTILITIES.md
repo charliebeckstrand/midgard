@@ -236,8 +236,8 @@ They tell whether a press landed in a surface that opened from inside a containe
 | `readScrollMargin` | The distance from the top of the scroll content of a scroller to the content box of a list in it. A virtualizer takes it as its `scrollMargin`. |
 | `observeAncestors` | Observes each ancestor of a list up to the child of its scroller, so a resize that can move the list measures `readScrollMargin` again. Import the two from `utilities/scroll-margin`. |
 | `scrollWithin` | Scrolls a node into view in its nearest scrollable ancestor, and leaves each outer scroller as it is. Import it from `utilities/scroll-within`. |
-| `ScrollWithinOptions` *(type)* | Options for `scrollWithin`: `behavior`, `block`, and `inline`, as in `scrollIntoView`. |
-| `scrollNodeWithin` | Scrolls a node into view in a scroller that the caller gives, and leaves each outer scroller as it is. It keeps the `scroll-margin` of the node and the `scroll-padding` of the scroller clear. An axis that the caller does not give keeps its scroll position. Import it from `utilities/scroll-within`. |
+| `ScrollWithinOptions` *(type)* | Options for `scrollWithin`: `behavior`, `block`, and `inline`, as in `scrollIntoView`, and `clearPadding`, which keeps the `scroll-padding` of the scroller clear. |
+| `scrollNodeWithin` | Scrolls a node into view in a scroller that the caller gives, and leaves each outer scroller as it is. An axis that the caller does not give keeps its scroll position. Import it from `utilities/scroll-within`. |
 | `markStickyBar` | Writes or removes the mark of a bar that sticks to the top of its scroller. `layoutBars` writes it on each bar that sticks at the current width. |
 | `isUnderStickyBar` | Whether a sticky bar covers all of the box of an anchor. A floating panel hides while its reference is under such a bar. Import the two from `utilities/sticky-cover`. |
 | `anchorFollowsTransforms` | Whether the browser puts an anchored box at the transformed box of its anchor. A probe reads it one time for each document. Call it only in a browser that supports anchor positioning. |
