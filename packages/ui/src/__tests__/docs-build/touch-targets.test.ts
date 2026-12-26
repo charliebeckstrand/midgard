@@ -152,6 +152,17 @@ const KNOWN: readonly { finding: string; paths: readonly string[]; reason: strin
 		reason: 'The hit area of a suffix button grows into the input.',
 	},
 	{
+		finding: 'overlap file-upload-tile/file-upload-remove | file-upload-tile/lightbox-trigger',
+		paths: ['/file-upload'],
+		reason: 'The remove button of a photo is on the photo, whose press opens the viewer.',
+	},
+	{
+		finding: 'overlap file-upload-tile/lightbox-trigger | menu/file-upload-grip',
+		paths: ['/file-upload'],
+		reason: 'The grip of a photo is on the photo, whose press opens the viewer.',
+	},
+
+	{
 		finding: 'overlap control-frame/password-input | suffix/icon-button',
 		paths: ['/modules/form', '/password-confirm', '/password-input', '/password-strength'],
 		reason: 'The hit area of the reveal button grows into the input.',
