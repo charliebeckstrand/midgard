@@ -19,6 +19,8 @@ import type { CountyResult, Race } from '../../types'
 import type { DrawerStep, RaceView } from '../../utilities/elections-url'
 import { districtName, drawerHref, drawerStep, statePath } from '../../utilities/elections-url'
 import { delegation, isCalled } from '../../utilities/race-math'
+import type { PackedRace } from '../../utilities/race-pack'
+import { unpackSeed } from '../../utilities/race-pack'
 import type { OfficeRaces, RaceEntry } from '../../utilities/results'
 import { entryKey, matchesSearch, stateRaces, stepEntry } from '../../utilities/results'
 import { contestItems } from '../../utilities/trail'
@@ -39,7 +41,7 @@ import { useElectionRaces } from './context'
  * on the map of the race.
  */
 export type DrawerSeed = {
-	race: Seed<Race>
+	race: Seed<PackedRace>
 	/** The county map of the race, or `null` where the step shows no map. */
 	map: CountyMapSeed | null
 }
@@ -428,7 +430,7 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 
 	const entry = step === null ? undefined : stepEntry(results, step)
 
-	const read = useRace(entry?.raceId ?? null, seed?.race ?? null)
+	const read = useRace(entry?.raceId ?? null, seed && unpackSeed(seed.race))
 
 	// The shapes belong to the state of the seeded race, so only that race takes them.
 	const shapes =

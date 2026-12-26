@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest'
+import { readRace } from '../server/civic-race'
+import { atlasCountyNames } from '../server/county-names'
+import { packRace, unpackRace, unpackSeed } from '../utilities/race-pack'
+import gaSenate from './fixtures/ga-senate.json'
+
+const georgia = readRace(87087, gaSenate, '13', atlasCountyNames)
+
+/** The size of a value as JSON. */
+const size = (value: unknown) => JSON.stringify(value).length
+
+describe('packRace', () => {
+	it('gives the same race back', () => {
+		expect(unpackRace(packRace(georgia))).toEqual(georgia)
+	})
+
+	it('sends the counties in less than half of their size', () => {
+		expect(size(packRace(georgia).counties)).toBeLessThan(size(georgia.counties) / 2)
+	})
+
+	it('keeps a county candidate that differs from the race, and one that the race does not hold', () => {
+		const [county] = georgia.counties
+
+		const [first] = county?.candidates ?? []
+
+		if (county === undefined || first === undefined) throw new Error('The fixture has no county.')
+
+		const race = {
+			...georgia,
+			counties: [
+				{
+					...county,
+					candidates: [
+						{ ...first, winner: !first.winner },
+						{ ...first, party: 'Other' },
+						{ ...first, name: 'Nobody' },
+					],
+				},
+			],
+		}
+
+		expect(unpackRace(packRace(race))).toEqual(race)
+	})
+})
+
+describe('unpackSeed', () => {
+	it('gives one seed for one packed seed, so a return to the page finds the last data', () => {
+		const packed = { data: packRace(georgia), readAt: 1 }
+
+		const seed = unpackSeed(packed)
+
+		expect(seed).toEqual({ data: georgia, readAt: 1 })
+
+		expect(unpackSeed(packed)).toBe(seed)
+	})
+})

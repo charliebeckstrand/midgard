@@ -4,7 +4,7 @@ import type { UsState } from '../../elections/us-states'
 import type { StateOffice } from '../../server/state'
 import { statePath } from '../../utilities/elections-url'
 import { isCounting } from '../../utilities/race-math'
-import { closestFirst, newestUpdate } from '../../utilities/results'
+import { closestFirst, countyRows, newestUpdate } from '../../utilities/results'
 import type { StateScope } from '../../utilities/trail'
 import { OVERVIEW, officeItems } from '../../utilities/trail'
 import { ClosestRaces } from '../closest-races'
@@ -102,7 +102,7 @@ export function StateOfficeView({
 				contest={contest}
 				state={state}
 				entries={entries}
-				counties={counties}
+				counties={countyRows(counties)}
 				aspect={aspect}
 			/>
 

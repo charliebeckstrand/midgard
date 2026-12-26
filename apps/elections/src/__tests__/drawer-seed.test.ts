@@ -17,6 +17,7 @@ import { readNationalRace, readRace } from '../server/civic-race'
 import { atlasCountyNames } from '../server/county-names'
 import { drawerSeed } from '../server/drawer'
 import { race } from '../server/races'
+import { packRace } from '../utilities/race-pack'
 import { readEntries } from '../utilities/results'
 import gaSenate from './fixtures/ga-senate.json'
 import senate from './fixtures/senate.json'
@@ -61,7 +62,7 @@ describe('drawerSeed', () => {
 	it('reads the county shapes only for the map of a race', async () => {
 		const seed = await readSeed('region=ga&office=senate&view=counties')
 
-		expect(seed?.race.data.id).toBe(87087)
+		expect(seed?.race.data).toEqual(packRace(georgia))
 
 		expect(seed?.map?.shapes.features.length).toBe(159)
 

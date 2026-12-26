@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentType } from 'react'
-import { Activity, Suspense, lazy } from 'react'
+import { Activity, Suspense, lazy, useMemo } from 'react'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { Collapse, CollapseIndicator, CollapsePanel, CollapseTrigger } from 'ui/collapse'
@@ -19,7 +19,7 @@ import type { Candidate, FirstRound, Race } from '../../types'
 import type { RaceView } from '../../utilities/elections-url'
 import { isCalled } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
-import { entryName } from '../../utilities/results'
+import { countyRows, entryName } from '../../utilities/results'
 import { CandidateList, RaceSummary } from '../race-summary'
 import type { CountyMapProps } from './county-map'
 import { CountySearch } from './county-search'
@@ -220,11 +220,15 @@ export function RaceDetail({
 
 	const called = race === undefined ? entry.called : isCalled(race.candidates)
 
+	const counties = race?.counties
+
+	const rows = useMemo(() => counties && countyRows(counties), [counties])
+
 	const countyMap = {
 		label: `${entryName(entry)} ${entry.contest.label}`,
 		state: entry.state.key,
 		statewide: entry.district === null,
-		counties: race?.counties,
+		counties: rows,
 		failed: error !== null,
 		onCounty,
 		shapes,
@@ -268,7 +272,7 @@ export function RaceDetail({
 			) : null}
 
 			{view === 'counties' && error === null ? (
-				<CountySearch counties={race?.counties} onCounty={onCounty} />
+				<CountySearch counties={counties} onCounty={onCounty} />
 			) : null}
 
 			<Activity mode={view === 'counties' ? 'visible' : 'hidden'}>

@@ -172,6 +172,12 @@ The `preview-image` route of each page of an election draws the picture with `Im
 `ImageResponse` runs no `ui` and no stylesheet, so a picture takes its classes from `tw` and draws its own map and seat arc.
 The full address of a picture comes from the `metadataBase` of the root layout.
 
+Messages shows no preview for a page whose HTML is over 1 MB, so each page of an election stays under that size.
+The app turns off Partial Prefetching, which puts a second copy of the page data into the HTML (`next.config.ts`).
+The server gives a state map its finished rows (`countyRows`), and not the candidates of each county.
+The race of an open Drawer travels packed (`src/utilities/race-pack.ts`).
+The largest address is a Texas race on its county map, at 0.99 MB.
+
 ## The design
 
 Each screen shows only what a reader needs.
