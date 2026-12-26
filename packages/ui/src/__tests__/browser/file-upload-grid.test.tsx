@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { FileUploadGrid } from '../../components/file-upload'
+import { WCAG_NON_TEXT, contrastRatio } from '../../utilities/contrast'
 import { act, allBySlot, getSlot, present, renderUI } from '../helpers'
 import { drag } from './helpers/drag'
+import { painted } from './helpers/painted'
 
 /** A photo that loads with no request. */
 const url =
@@ -77,4 +79,31 @@ describe('FileUploadGrid order (real browser)', () => {
 
 		await expect.poll(rows).toEqual(['acd', 'eb'])
 	})
+})
+
+describe('FileUploadGrid controls on a photo (real browser)', () => {
+	it.each(['white', 'black'])(
+		'shows each icon at 3:1 on a %s photo, also on hover',
+		async (photo) => {
+			const { container } = renderUI(
+				<FileUploadGrid defaultValue={['a', 'b'].map((key) => ({ key, url }))} />,
+			)
+
+			for (const slot of ['file-upload-grip', 'file-upload-remove']) {
+				const control = present(container.querySelector(`[data-slot="${slot}"]`), slot)
+
+				const ratio = () => {
+					const { color, backgroundColor } = getComputedStyle(control)
+
+					return contrastRatio(painted(color), painted(photo, backgroundColor))
+				}
+
+				expect(ratio()).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+
+				await userEvent.hover(control)
+
+				expect(ratio()).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
+			}
+		},
+	)
 })

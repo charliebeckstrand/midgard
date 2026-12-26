@@ -16,7 +16,8 @@ import { eachAuthorScheme, systemColor } from '../helpers/forced-colors'
  * The outlines of a drag under forced colors. Forced colors remove the fill of a drop target and
  * the shadow of a lift, so a target draws a 2 px `Highlight` outline, and a lift draws one of 4 px.
  * Each outline is inside the box, so a list that clips its content does not cut it. A QueryBuilder
- * node has no padding, so its outline is outside the box and does not cover its parts.
+ * node and a photo of a FileUploadGrid have no padding, so their outlines are outside the box and do
+ * not cover their parts.
  */
 
 /** A builder that reorders, with a nested group. */
