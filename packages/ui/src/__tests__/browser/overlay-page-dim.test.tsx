@@ -65,7 +65,7 @@ describe('page dim under an overlay', () => {
 
 		openDialog()
 
-		await settledFilter(page, 'invert(1) brightness(0.25) invert(1)')
+		await settledFilter(page, 'blur(0px) invert(1) brightness(0.25) invert(1)')
 	})
 
 	it('takes the filter off the page after the close', async () => {

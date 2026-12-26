@@ -11,8 +11,8 @@ import { CLOSED_OVERLAY_ATTRIBUTE } from '../../core/overlay/base'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useScrollLock } from '../../hooks/use-scroll-lock'
 import { k } from '../../recipes/kata/overlay'
-import type { PageDimHandle } from '../../utilities/page-dim'
-import { createPageDim } from '../../utilities/page-dim'
+import type { DimSwipe, PageDimHandle } from '../../utilities/page-dim'
+import { createPageDim, createScrimSwipe } from '../../utilities/page-dim'
 import { FocusManager } from '../focus/focus-manager'
 import { keepFocusOnClosePress } from '../focus/focus-press'
 import { useFocusKeep } from '../focus/use-focus-keep'
@@ -54,6 +54,11 @@ export type OverlayProps = {
 	 * translucent fill shows the page through it. @defaultValue 'flat'
 	 */
 	surface?: 'flat' | 'glass'
+	/**
+	 * Takes the swipe of the dim, for a panel that a finger moves away. It is `null`
+	 * while the overlay paints no dim.
+	 */
+	dimSwipeRef?: RefObject<DimSwipe | null>
 	/**
 	 * How the box of an overlay fixed to the viewport follows the on-screen
 	 * keyboard of a field in it. `follow` fits the box to the keyboard as it
@@ -218,6 +223,7 @@ export function Overlay({
 	onCloseComplete,
 	dismissOnBackdrop = true,
 	surface = 'flat',
+	dimSwipeRef,
 	keyboard = 'follow',
 	children,
 	container: containerProp,
@@ -251,6 +257,8 @@ export function Overlay({
 
 	const containerRef = useRef<HTMLDivElement>(null)
 
+	const backdropRef = useRef<HTMLDivElement>(null)
+
 	const setPanel = useComposedRefs<HTMLDivElement>(setFloating, containerRef, ref)
 
 	// An overlay that opens in the content counts as a part of this one.
@@ -266,7 +274,18 @@ export function Overlay({
 	if (open && !present) setPresent(true)
 
 	// An overlay fixed to the viewport dims the page, in place of a scrim.
-	const { dims, settle } = usePageDim(floating, open, backdrop && !scoped, surface)
+	const { dims, settle } = usePageDim(floating, open, backdrop && !scoped, surface, dimSwipeRef)
+
+	// An overlay that paints a scrim swipes the scrim.
+	useLayoutEffect(() => {
+		if (!dimSwipeRef || !floating || !backdropRef.current || !backdrop || dims) return
+
+		dimSwipeRef.current = createScrimSwipe(backdropRef.current)
+
+		return () => {
+			dimSwipeRef.current = null
+		}
+	}, [dimSwipeRef, floating, backdrop, dims])
 
 	useScrollLock(present && !scoped && modal)
 
@@ -282,8 +301,6 @@ export function Overlay({
 
 	// Whether the current press started on the backdrop.
 	const pressedRef = useRef(false)
-
-	const backdropRef = useRef<HTMLDivElement>(null)
 
 	// A box fixed to the viewport keeps clear of the on-screen keyboard of a field
 	// in it, and does not move for the keyboard of a layer above it.
@@ -492,6 +509,7 @@ function usePageDim(
 	open: boolean,
 	active: boolean,
 	surface: 'flat' | 'glass',
+	swipeRef: RefObject<DimSwipe | null> | undefined,
 ): { dims: boolean; settle: () => void } {
 	const hydrated = useHydrated()
 
@@ -514,12 +532,16 @@ function usePageDim(
 
 		handleRef.current = handle
 
+		if (swipeRef) swipeRef.current = handle.swipe
+
 		return () => {
 			handle.release()
 
 			handleRef.current = null
+
+			if (swipeRef) swipeRef.current = null
 		}
-	}, [dims, box])
+	}, [dims, box, swipeRef])
 
 	// A change of the dim keeps the marks, so the filter fades to the new dim.
 	useLayoutEffect(() => {

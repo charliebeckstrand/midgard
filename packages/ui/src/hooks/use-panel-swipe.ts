@@ -2,11 +2,12 @@
 
 import type { SpringOptions } from 'motion'
 import { spring } from 'motion'
-import type { RefCallback } from 'react'
+import type { RefCallback, RefObject } from 'react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { AxisGate } from '../primitives/touch/touch-axis-intent'
 import { createAxisGate } from '../primitives/touch/touch-axis-intent'
+import type { DimSwipe } from '../utilities/page-dim'
 import { usePrefersReducedMotionReader } from './use-prefers-reduced-motion'
 import { useStableEvent } from './use-stable-event'
 
@@ -90,33 +91,38 @@ function readOffset(panel: HTMLElement): number {
 }
 
 /**
- * The keyframes of a spring that moves a panel from `from` to `to` px below its
+ * The places of a spring that moves a panel from `from` to `to` px below its
  * rest, one for each {@link STEP}. It starts at `velocity` px per second, and it
  * ends where it passes `end`, or within {@link HOME} of its rest.
  */
 function buildTravel(
 	options: SpringOptions,
 	{ from, to, end, velocity }: { from: number; to: number; end: number; velocity: number },
-): Keyframe[] {
+): number[] {
 	const generator = spring({ ...options, keyframes: [from, to], velocity })
 
-	const frames: Keyframe[] = []
+	const offsets: number[] = []
 
 	for (let ended = false; !ended; ) {
-		const { value, done } = generator.next(frames.length * STEP)
+		const { value, done } = generator.next(offsets.length * STEP)
 
 		ended = done || (to > from ? value >= end : value <= HOME)
 
 		// A panel does not go above its rest.
-		frames.push({ translate: `0 ${ended ? end : Math.max(0, value)}px` })
+		offsets.push(ended ? end : Math.max(0, value))
 	}
 
-	return frames
+	return offsets
 }
 
 /** Holds `panel` at `offset` px below its rest. */
 function hold(panel: HTMLElement, offset: number) {
 	panel.style.translate = `0 ${offset}px`
+}
+
+/** The share of the dim behind a panel of `height` that stays with the panel `offset` px below its rest. */
+function dimShare(offset: number, height: number): number {
+	return height > 0 ? Math.max(0, 1 - offset / height) : 1
 }
 
 /** The elements from `target` up to `panel`, without `panel`. */
@@ -225,6 +231,9 @@ export type PanelSwipe = {
  * release run in the animation engine of the browser. Thus they keep their
  * frames while React renders the close, or a question before it.
  *
+ * The dim behind the panel gets lighter as the panel goes down, and it is clear
+ * where the panel is off its edge. It has the travels of the panel too.
+ *
  * A release throws the panel off the edge, and asks for the close through
  * `onDismiss` when the browser has started that travel. The panel thus does not
  * stop under the lifted finger for the time of a render. The hook commits the
@@ -244,12 +253,14 @@ export type PanelSwipe = {
  * @param open - Whether the panel is open.
  * @param onDismiss - Asks the owner to close the panel.
  * @param springs - The two travels. The kata of the panel states them.
+ * @param dimRef - The dim behind the panel, or `null` with no dim.
  * @internal
  */
 export function usePanelSwipe(
 	open: boolean,
 	onDismiss: () => void,
 	{ back, away }: PanelSwipeSprings,
+	dimRef: RefObject<DimSwipe | null>,
 ): PanelSwipe {
 	// State, because the panel mounts in a portal, on a later commit than the open.
 	const [panel, setPanel] = useState<HTMLDivElement | null>(null)
@@ -267,6 +278,13 @@ export function usePanelSwipe(
 
 	const dismiss = useStableEvent(onDismiss)
 
+	/** Holds the panel and the dim behind it at `offset` px below the rest of the panel. */
+	const place = useStableEvent((node: HTMLElement, offset: number) => {
+		hold(node, offset)
+
+		dimRef.current?.hold(dimShare(offset, node.offsetHeight))
+	})
+
 	/** Stops a travel where it paints now, and gives that offset. */
 	const settle = useStableEvent((node: HTMLElement) => {
 		// A panel at rest gives no style read, so an open costs no layout.
@@ -278,15 +296,27 @@ export function usePanelSwipe(
 
 		running.current = null
 
-		hold(node, offset)
+		place(node, offset)
 
 		return offset
 	})
 
-	/** Runs `frames` on the panel. The inline position is the end of the travel, so the panel stays there. */
-	const run = useStableEvent((node: HTMLElement, frames: Keyframe[], thrown: boolean) => {
+	/** Runs the panel through `offsets`, and the dim with it. The inline position is the end of the travel, so the panel stays there. */
+	const run = useStableEvent((node: HTMLElement, offsets: number[], thrown: boolean) => {
+		const duration = (offsets.length - 1) * STEP
+
+		const height = node.offsetHeight
+
+		dimRef.current?.travel(
+			offsets.map((offset) => dimShare(offset, height)),
+			duration,
+		)
+
 		const travel = {
-			animation: node.animate(frames, { duration: (frames.length - 1) * STEP }),
+			animation: node.animate(
+				offsets.map((offset) => ({ translate: `0 ${offset}px` })),
+				{ duration },
+			),
 			thrown,
 		}
 
@@ -311,6 +341,8 @@ export function usePanelSwipe(
 
 		if (from > 0 && !readReducedMotion()) {
 			run(node, buildTravel(back, { from, to: 0, end: 0, velocity }), false)
+		} else {
+			dimRef.current?.rest()
 		}
 	})
 
@@ -318,7 +350,11 @@ export function usePanelSwipe(
 	const throwAway = useStableEvent((node: HTMLElement) => {
 		const from = settle(node)
 
-		if (from === 0 || readReducedMotion()) return
+		if (from === 0 || readReducedMotion()) {
+			dimRef.current?.rest()
+
+			return
+		}
 
 		const end = Math.max(from, node.offsetHeight)
 
@@ -480,7 +516,7 @@ export function usePanelSwipe(
 				return true
 			}
 
-			if (held.caught > 0) hold(node, Math.max(0, touch.clientY - from))
+			if (held.caught > 0) place(node, Math.max(0, touch.clientY - from))
 
 			return false
 		}
@@ -505,7 +541,7 @@ export function usePanelSwipe(
 
 			held.trail.push({ at: touch.clientY, time: event.timeStamp })
 
-			hold(node, Math.max(0, touch.clientY - held.from))
+			place(node, Math.max(0, touch.clientY - held.from))
 		}
 
 		function onTouchEnd(event: TouchEvent) {
@@ -557,7 +593,7 @@ export function usePanelSwipe(
 
 			node.removeEventListener('touchcancel', onTouchCancel)
 		}
-	}, [panel, isOpen, dismiss, settle, giveBack, throwAway])
+	}, [panel, isOpen, dismiss, place, settle, giveBack, throwAway])
 
 	const exit = useStableEvent(() => {
 		if (!panel || isOpen()) return null

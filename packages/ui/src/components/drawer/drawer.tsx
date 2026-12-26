@@ -2,6 +2,7 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
+import { useRef } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
@@ -18,6 +19,7 @@ import { PanelSurface } from '../../primitives/panel/panel-surface'
 import type { PanelOverlayProps } from '../../primitives/panel/types'
 import type { DrawerPanelVariants, scale } from '../../recipes/kata/drawer'
 import { k } from '../../recipes/kata/drawer'
+import type { DimSwipe } from '../../utilities/page-dim'
 import { drawerBody, drawerCeiling, drawerFloor } from './drawer-floor'
 import { DrawerHandle } from './drawer-handle'
 import { DrawerClose, DrawerDefaultFooter } from './slots'
@@ -202,7 +204,8 @@ export function Drawer(props: DrawerProps) {
  * its children, the drawer shows a footer with the standard Close button.
  *
  * @remarks
- * On a touch screen, the panel follows a finger that swipes down. A release closes it past
+ * On a touch screen, the panel follows a finger that swipes down, and the dim of the page
+ * behind it gets lighter with it. A release closes it past
  * half of its height, or after a flick, and any other release springs it back. A body that is
  * scrolled down scrolls first, and a `FormGuard` in the panel still asks before the close.
  *
@@ -258,7 +261,9 @@ export function DrawerPanel({
 
 	// A swipe down closes the panel through the setter of the root, so a check in
 	// the panel, such as a form with unsaved work, asks first.
-	const { ref: swipeRef, exit } = usePanelSwipe(open, () => setOpen(false), k.swipe)
+	const dimSwipeRef = useRef<DimSwipe>(null)
+
+	const { ref: swipeRef, exit } = usePanelSwipe(open, () => setOpen(false), k.swipe, dimSwipeRef)
 
 	// The exit is a variant, because Motion reads it as the exit starts. The panel
 	// renders with the props of its last open render then, before the swipe ended.
@@ -282,6 +287,7 @@ export function DrawerPanel({
 			role="dialog"
 			motion={(reduced) => (reduced ? k.still : { ...k.motion, exit: 'exit', variants })}
 			ref={panelRef}
+			dimSwipeRef={dimSwipeRef}
 			// The space recipe reads this anchor, so it comes after the spread (CONVENTIONS.md §3.9).
 			data-slot="drawer"
 			data-density={size}

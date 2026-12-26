@@ -1,5 +1,15 @@
+import { mix } from 'motion'
 import type { PageDim } from '../core/overlay/base'
-import { PAGE_DIM_ATTRIBUTE } from '../core/overlay/base'
+import { HELD_DIM_ATTRIBUTE, PAGE_DIM_ATTRIBUTE, PAGE_DIM_SHARE } from '../core/overlay/base'
+
+/** The dim that one overlay gives to an element. */
+type Mark = {
+	dim: PageDim
+	/** The share of the dim that a swipe leaves, or `null` with no swipe. */
+	share: number | null
+	/** Ends the travel of the share, for another overlay that dims the element. */
+	stop: () => void
+}
 
 /**
  * The marks of the overlays that dim the page. An element can be under more
@@ -7,11 +17,23 @@ import { PAGE_DIM_ATTRIBUTE } from '../core/overlay/base'
  * element keeps the dim of each overlay that marks it. The element shows the
  * strongest of them (`glass`, then `flat`, then `clear`). Thus the page is dim
  * once, at the strength of the strongest overlay, and the dim goes away when
- * the last overlay releases it.
+ * the last overlay releases it. A swipe on an overlay lightens an element only
+ * when no other overlay dims it.
  */
-const marks = new Map<Element, Map<object, PageDim>>()
+const marks = new Map<Element, Map<object, Mark>>()
 
 const order: Record<PageDim, number> = { clear: 0, flat: 1, glass: 2 }
+
+/** Writes the share of the dim that a swipe leaves on `element`, or takes it off with `null`. */
+function writeShare(element: Element, share: number | null) {
+	// An SVG element has a style too, and it can be in another window.
+	const { style } = element as Element & ElementCSSInlineStyle
+
+	element.toggleAttribute(HELD_DIM_ATTRIBUTE, share !== null)
+
+	if (share === null) style.removeProperty(PAGE_DIM_SHARE)
+	else style.setProperty(PAGE_DIM_SHARE, String(share))
+}
 
 /** Writes the strongest dim of `element` to its attribute, or removes the attribute with no mark. */
 function show(element: Element) {
@@ -22,20 +44,145 @@ function show(element: Element) {
 
 		element.removeAttribute(PAGE_DIM_ATTRIBUTE)
 
+		writeShare(element, null)
+
 		return
 	}
 
+	const all = [...dims.values()]
+
 	let strongest: PageDim = 'clear'
 
-	for (const dim of dims.values()) if (order[dim] > order[strongest]) strongest = dim
+	for (const { dim } of all) if (order[dim] > order[strongest]) strongest = dim
 
-	element.setAttribute(PAGE_DIM_ATTRIBUTE, strongest)
+	// An unchanged value is not written, because a swipe calls this for each move.
+	if (element.getAttribute(PAGE_DIM_ATTRIBUTE) !== strongest) {
+		element.setAttribute(PAGE_DIM_ATTRIBUTE, strongest)
+	}
+
+	const held = all.find(({ share }) => share !== null)
+
+	const alone = all.filter(({ dim }) => dim !== 'clear').length === 1
+
+	writeShare(element, held && alone ? held.share : null)
+
+	// The filter then fades from the share to the dim of the other overlay.
+	if (held && !alone) held.stop()
+}
+
+/** The part of a dim that a swipe on the panel of its overlay moves. @internal */
+export type DimSwipe = {
+	/** Holds the dim at `share` of its strength: 1 for the whole dim, and 0 for none. */
+	hold: (share: number) => void
+	/**
+	 * Takes the dim through `shares`, at even steps over `duration` ms. The dim
+	 * stays at the last share. At 1, the swipe then lets the dim go.
+	 */
+	travel: (shares: readonly number[], duration: number) => void
+	/** Lets the dim go. It fades to its value. */
+	rest: () => void
+}
+
+/**
+ * Creates the swipe of the dim that `elements` paint. `write` gives them the share.
+ * The travel animates `property`: the `filter` of the page runs in the animation
+ * engine of the browser, so it keeps its frames, in step with the panel, while
+ * React renders the close.
+ *
+ * The share under a travel stays at the start of the travel. When another overlay
+ * dims the page in that time, the travel stops, and the filter fades from there.
+ */
+function createDimSwipe(
+	elements: readonly Element[],
+	property: 'filter' | typeof PAGE_DIM_SHARE,
+	write: (share: number | null) => void,
+): DimSwipe & { stop: () => void } {
+	let running: { animations: Animation[]; last: number } | null = null
+
+	function cancel() {
+		for (const animation of running?.animations ?? []) animation.cancel()
+
+		running = null
+	}
+
+	function put(share: number | null) {
+		cancel()
+
+		write(share)
+	}
+
+	const readValues = () =>
+		elements.map((element) => getComputedStyle(element).getPropertyValue(property))
+
+	/** Ends at the last share of a travel. The read puts the whole dim in place, so letting it go starts no fade. */
+	function land(last: number) {
+		put(last)
+
+		if (last !== 1) return
+
+		readValues()
+
+		write(null)
+	}
+
+	return {
+		stop: () => {
+			if (running) put(running.last === 1 ? null : running.last)
+		},
+		hold: put,
+		rest: () => put(null),
+		travel: (shares, duration) => {
+			const first = shares[0] ?? 1
+
+			const last = shares.at(-1) ?? 1
+
+			put(last)
+
+			const to = readValues()
+
+			put(first)
+
+			const from = readValues()
+
+			// Another overlay dims the page, or the dim is at its end already.
+			if (from.every((value, index) => value === to[index])) {
+				land(last)
+
+				return
+			}
+
+			const animations = elements.map((element, index) => {
+				const step = mix(from[index] ?? '', to[index] ?? '')
+
+				return element.animate(
+					shares.map((share) => ({ [property]: step((share - first) / (last - first)) })),
+					{ duration, fill: 'forwards' },
+				)
+			})
+
+			running = { animations, last }
+
+			const [lead] = animations
+
+			if (last === 1 && lead) lead.onfinish = () => land(last)
+		},
+	}
+}
+
+/** Creates the swipe of the dim of an overlay that paints a scrim, its backdrop. @internal */
+export function createScrimSwipe(scrim: HTMLElement): DimSwipe {
+	return createDimSwipe([scrim], PAGE_DIM_SHARE, (share) => writeShare(scrim, share))
 }
 
 /** A dim of the page that an overlay holds. @internal */
 export type PageDimHandle = {
-	/** Sets the dim of the overlay: its strength, or `clear` for its exit. */
+	/**
+	 * Sets the dim of the overlay: its strength, or `clear` for its exit. While a
+	 * swipe holds the dim, its share takes the dim to clear in place of the fade.
+	 */
 	set: (dim: PageDim) => void
+	/** The swipe of the dim. */
+	swipe: DimSwipe
 	/** Takes the marks of the overlay off the page. */
 	release: () => void
 }
@@ -57,7 +204,8 @@ export type PageDimHandle = {
  *
  * The handle finds the elements once. A change of the dim then writes only the
  * attribute, so the style of the old dim, and its `transition`, are in place
- * when the browser reads the new dim, and the filter fades.
+ * when the browser reads the new dim, and the filter fades. An element with no
+ * mark gets the `clear` dim first, and the read of its style puts that in place.
  *
  * @param page - The elements of the page outside the overlay.
  * @param box - The box of the overlay.
@@ -73,23 +221,56 @@ export function createPageDim(page: Iterable<Element>, box: Element): PageDimHan
 
 	for (const element of page) collect(element, layer, elements)
 
+	let current: PageDim = 'clear'
+
+	// The strength of the last dim that is not clear. A swipe holds a share of it.
+	let strength: PageDim = 'clear'
+
+	let held: number | null = null
+
+	function write() {
+		const mark = { dim: held === null ? current : strength, share: held, stop }
+
+		for (const element of elements) {
+			const dims = marks.get(element) ?? new Map<object, Mark>()
+
+			marks.set(element, dims)
+
+			dims.set(owner, mark)
+
+			show(element)
+		}
+	}
+
+	const { stop, ...swipe } = createDimSwipe(elements, 'filter', (share) => {
+		held = share
+
+		write()
+	})
+
 	return {
+		swipe,
 		set: (dim) => {
-			for (const element of elements) {
-				let dims = marks.get(element)
+			const fresh = elements.filter((element) => !marks.has(element))
 
-				if (!dims) {
-					dims = new Map()
+			for (const element of fresh) {
+				element.setAttribute(PAGE_DIM_ATTRIBUTE, 'clear')
 
-					marks.set(element, dims)
-				}
-
-				dims.set(owner, dim)
-
-				show(element)
+				// A held dim has no fade, so the change from no filter to `clear` is not one.
+				writeShare(element, 1)
 			}
+
+			for (const element of fresh) void getComputedStyle(element).filter
+
+			current = dim
+
+			if (dim !== 'clear') strength = dim
+
+			write()
 		},
 		release: () => {
+			stop()
+
 			for (const element of elements) {
 				marks.get(element)?.delete(owner)
 
