@@ -7,10 +7,14 @@ import type { OfficeItem } from '../utilities/trail'
 
 // The router stays at the overview, as a router transition that waits for a
 // request in flight does.
-vi.mock('next/navigation', () => ({ usePathname: () => '/e' }))
+const router = vi.hoisted(() => ({ path: '/e' }))
+
+vi.mock('next/navigation', () => ({ usePathname: () => router.path }))
 
 afterEach(() => {
 	cleanup()
+
+	router.path = '/e'
 
 	window.history.replaceState(null, '', '/e')
 })
@@ -112,6 +116,20 @@ describe('OfficeSwitch', () => {
 		expect(document.activeElement).toBe(senate)
 
 		expect(screen.getByRole('tab', { selected: true })).toBe(senate)
+	})
+
+	it('takes no space and shows no title on a path that names no view, such as a page of a state', () => {
+		router.path = '/e/georgia'
+
+		window.history.replaceState(null, '', '/e/georgia')
+
+		const { container } = render(h(Views))
+
+		expect(screen.queryByRole('tablist')).toBeNull()
+
+		expect(container.querySelector('h1')).toBeNull()
+
+		expect(container.firstElementChild?.hasAttribute('hidden')).toBe(true)
 	})
 
 	it('moves only the focus on an arrow key, so it writes no address', async () => {
