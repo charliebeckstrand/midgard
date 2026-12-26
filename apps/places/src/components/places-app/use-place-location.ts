@@ -15,6 +15,7 @@ import {
 	readSelected,
 	readStep,
 	readView,
+	selectedIds,
 	writeLocation,
 } from '../../utilities/places-url'
 import type { PlaceView } from '../../utilities/places-view'
@@ -65,6 +66,12 @@ export type PlaceLocationHandle = PlaceLocation & {
 	 */
 	setListing: (listing: RecordKind | null) => void
 	/**
+	 * Goes back from a record of the open index to its list, in the view that the
+	 * list was on. The caller states the entry, because a crumb is a step of the
+	 * reader and a deleted record is not.
+	 */
+	backToList: (entry: PlaceStep) => void
+	/**
 	 * States the view the opening rule settled on, without a history entry.
 	 *
 	 * It is what makes the address authoritative from the first paint: until the
@@ -113,6 +120,36 @@ function useSlice<T>(params: URLSearchParams, read: (params: URLSearchParams) =>
 	setHeld({ key, value })
 
 	return value
+}
+
+/** What the app keeps in a history entry beside its address. */
+type EntryState = {
+	/** For a record of an open index: the view that its list was on. */
+	listView: PlaceView | null
+}
+
+/** The view of the list that the current history entry holds, or `null`. */
+function readListView(): PlaceView | null {
+	const state: Partial<EntryState> | null = window.history.state
+
+	return state?.listView ?? null
+}
+
+/**
+ * The view of the list that the next history entry holds.
+ *
+ * A record takes the map to its own view, and the regions in the list follow the
+ * view, so the way back to the list also needs the view that the list was on. A
+ * step out of the list holds the view that it leaves, and each later step under
+ * the list passes that view on. It is in the entry, so the Back button and a
+ * reload each find the view of their own list.
+ */
+function nextListView(current: PlaceLocation, next: PlaceLocation): PlaceView | null {
+	if (next.listing === null || selectedIds(next.selected).length === 0) return null
+
+	const wasUnderList = current.listing === next.listing && selectedIds(current.selected).length > 0
+
+	return wasUnderList ? readListView() : current.view
 }
 
 /** The address of `location` with the parts of `next` over it, at `pathname`. */
@@ -174,7 +211,11 @@ export function usePlaceLocation(): PlaceLocationHandle {
 	const write = useCallback((next: Partial<PlaceLocation>, entry: PlaceStep) => {
 		const { pathname: path, search } = window.location
 
-		const href = buildHref(path, readLocation(new URLSearchParams(search)), next)
+		const current = readLocation(new URLSearchParams(search))
+
+		const href = buildHref(path, current, next)
+
+		const state: EntryState = { listView: nextListView(current, { ...current, ...next }) }
 
 		// The History API, not the router. The page reads the session and the
 		// places on the server, and a router step runs the page again: each
@@ -184,8 +225,8 @@ export function usePlaceLocation(): PlaceLocationHandle {
 		// these two calls, so `useSearchParams` gets the new address, and Back
 		// and Forward restore it from the router cache. The page does not
 		// scroll, so no scroll step is necessary.
-		if (entry === 'walk') window.history.pushState(null, '', href)
-		else window.history.replaceState(null, '', href)
+		if (entry === 'walk') window.history.pushState(state, '', href)
+		else window.history.replaceState(state, '', href)
 	}, [])
 
 	const openAt = useCallback(
@@ -206,6 +247,22 @@ export function usePlaceLocation(): PlaceLocationHandle {
 		// pointing the map is opening it on nothing.
 		(view: PlaceView) => openAt(view, NOTHING_SELECTED, null),
 		[openAt],
+	)
+
+	const backToList = useCallback(
+		(entry: PlaceStep) => {
+			const listView = readListView()
+
+			write(
+				{
+					...(listView === null ? {} : { view: listView }),
+					selected: NOTHING_SELECTED,
+					step: PANEL_START,
+				},
+				entry,
+			)
+		},
+		[write],
 	)
 
 	const settleView = useCallback((view: PlaceView) => write({ view }, 'stay'), [write])
@@ -239,6 +296,7 @@ export function usePlaceLocation(): PlaceLocationHandle {
 		setSelected,
 		setStep,
 		setListing,
+		backToList,
 		settleView,
 		openAt,
 		toHref,

@@ -118,8 +118,8 @@ The map answers what is near here; the index answers where that place was, which
 It lists what the filter bar admits, so the two surfaces never disagree, and its own search and column filters find within that.
 
 A row opens its record in the same drawer, and the trail starts at the list, such as `My places › Cream Northwest`.
-The trail starts at the region only for a record that the reader opens from the map, the search, or a link.
-A step from that record to another one, such as from a place to its trip, stays under the list.
+A step from there to another record, such as from a place to its trip, stays under the list.
+A record that opens outside an index, such as from the map, the search, or a save, starts its trail at its region.
 The first crumb goes back to the list, with its search, its sort, its filters, and its scroll position, and it puts the map back where it was.
 
 The code is in small parts:
@@ -128,7 +128,8 @@ The code is in small parts:
 - `record-details` is the body and the menu of one open place or trip.
 - `index-drawer` holds the two steps of an index, the list and the record, and the grid with its region filter.
 - `places-index` and `trips-index` give the columns of each kind.
-- `use-index-steps.ts` moves between the list and a record.
+
+A record moves the map to its own view, so `use-place-location.ts` keeps the view of the list in the history entry of the record.
 
 ## Trips
 

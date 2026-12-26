@@ -1,0 +1,115 @@
+// @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { usePlaceLocation } from '../../components/places-app/use-place-location'
+import type { PlaceSelection } from '../../utilities/places-url'
+import { NOTHING_SELECTED } from '../../utilities/places-url'
+import type { PlaceView } from '../../utilities/places-view'
+import { UNITED_STATES, WORLD } from '../../utilities/places-view'
+
+vi.mock('next/navigation', () => ({
+	usePathname: () => window.location.pathname,
+	useSearchParams: () => new URLSearchParams(window.location.search),
+}))
+
+const OREGON: PlaceView = { country: UNITED_STATES, state: 'Oregon' }
+
+const PORTUGAL: PlaceView = { country: 'Portugal', state: null }
+
+const JAPAN: PlaceView = { country: 'Japan', state: null }
+
+const cream: PlaceSelection = { places: ['cream'], trips: [] }
+
+const lisbon: PlaceSelection = { places: [], trips: ['lisbon'] }
+
+/** The location at `query`, and a way to run one step and read the location after it. */
+function renderLocation(query: string) {
+	window.history.replaceState(null, '', `/?${query}`)
+
+	const { result, rerender } = renderHook(usePlaceLocation)
+
+	return {
+		result,
+		step: (run: (location: typeof result.current) => void) => {
+			act(() => run(result.current))
+
+			rerender()
+		},
+	}
+}
+
+describe('usePlaceLocation', () => {
+	beforeEach(() => window.history.replaceState(null, '', '/'))
+
+	it('opens an index on its list, and closes it with its record', () => {
+		const { result, step } = renderLocation('country=all&place=cream')
+
+		step((location) => location.setListing('places'))
+
+		expect(result.current).toMatchObject({ listing: 'places', selected: NOTHING_SELECTED })
+
+		step((location) => location.openAt(OREGON, cream, 'places'))
+
+		step((location) => location.setListing(null))
+
+		expect(result.current).toMatchObject({ listing: null, selected: NOTHING_SELECTED })
+	})
+
+	it('restores the view of the list from a record, also after a step to another record', () => {
+		const { result, step } = renderLocation('country=all&list=places')
+
+		step((location) => location.openAt(OREGON, cream, 'places'))
+
+		expect(result.current).toMatchObject({ view: OREGON, listing: 'places' })
+
+		step((location) => location.openAt(PORTUGAL, lisbon, 'places'))
+
+		step((location) => location.setFilter({ show: ['places'] }))
+
+		step((location) => location.backToList('walk'))
+
+		expect(result.current).toMatchObject({
+			view: WORLD,
+			listing: 'places',
+			selected: NOTHING_SELECTED,
+		})
+	})
+
+	// Each history entry holds the view of its own list.
+	it('takes the view of the list that the record was opened from', () => {
+		const { result, step } = renderLocation('country=all&list=places')
+
+		step((location) => location.openAt(OREGON, cream, 'places'))
+
+		const { state } = window.history
+
+		const { href } = window.location
+
+		step((location) => location.setView(JAPAN))
+
+		step((location) => location.setListing('places'))
+
+		step((location) => location.openAt(PORTUGAL, cream, 'places'))
+
+		window.history.replaceState(state, '', href)
+
+		step((location) => location.backToList('walk'))
+
+		expect(result.current.view).toEqual(WORLD)
+	})
+
+	// A shared link to a record has no list that the reader came from.
+	it('keeps the view of the record where no list view is known', () => {
+		const { result, step } = renderLocation(
+			`country=${UNITED_STATES}&state=Oregon&place=cream&list=places`,
+		)
+
+		step((location) => location.backToList('walk'))
+
+		expect(result.current).toMatchObject({
+			view: OREGON,
+			listing: 'places',
+			selected: NOTHING_SELECTED,
+		})
+	})
+})

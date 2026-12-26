@@ -64,7 +64,6 @@ import type { RecordTools } from '../record-details'
 import { UserMenu } from '../user-menu'
 import { VisitedCount } from '../visited-count'
 import { LazyPanel } from './lazy-panel'
-import { useIndexSteps } from './use-index-steps'
 import { usePlaceLocation } from './use-place-location'
 
 /**
@@ -595,6 +594,7 @@ export function PlacesApp({
 		setSelected,
 		setStep,
 		setListing,
+		backToList,
 		settleView,
 		openAt,
 		toHref,
@@ -851,14 +851,23 @@ export function PlacesApp({
 		[openAt],
 	)
 
-	const { opened, openFromList, backToList } = useIndexSteps({
-		listing,
-		selected,
-		located,
-		view,
-		openRecord,
-		openAt,
-	})
+	// The record that the reader went into from an index, or `null` on its list.
+	const opened = useMemo(() => {
+		if (listing === null) return null
+
+		const [id] = selectedIds(selected)
+
+		return located.find((record) => record.id === id) ?? null
+	}, [listing, selected, located])
+
+	// The address names a record that is not there, after a delete or in an old
+	// link. The drawer shows the list then, so the address and the map go back to
+	// the list too.
+	const lost = listing !== null && opened === null && selectedIds(selected).length > 0
+
+	useEffect(() => {
+		if (lost) backToList('stay')
+	}, [lost, backToList])
 
 	// The trips by id, held apart from the link below, which changes with the
 	// address while the trips do not.
@@ -939,7 +948,12 @@ export function PlacesApp({
 		onOrderTrip: (trip, visitIds) => orderTrip.mutate({ id: trip.id, visitIds }),
 	}
 
-	const indexFrame = { onOpenChange: () => setListing(null), opened, onBack: backToList, tools }
+	const indexFrame = {
+		onOpenChange: () => setListing(null),
+		opened,
+		onBack: () => backToList('walk'),
+		tools,
+	}
 
 	return (
 		<Flex direction="col" className="h-full">
@@ -1013,7 +1027,7 @@ export function PlacesApp({
 					// they already made; clearing the filter widens it back to the bar's.
 					region={cut}
 					stateByPlace={drawn.states}
-					onOpen={(place) => openFromList('places', place)}
+					onOpen={(place) => openRecord('places', place, 'places')}
 				/>
 			</LazyPanel>
 
@@ -1025,7 +1039,7 @@ export function PlacesApp({
 					regionByTrip={drawn.regions}
 					region={cut}
 					stateByTrip={drawn.states}
-					onOpen={(trip) => openFromList('trips', trip)}
+					onOpen={(trip) => openRecord('trips', trip, 'trips')}
 				/>
 			</LazyPanel>
 

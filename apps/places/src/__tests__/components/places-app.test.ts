@@ -5,12 +5,13 @@ import type { User } from 'auth'
 import { createElement as h } from 'react'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PlacesApp } from '../../components/places-app'
 import type { PlacesMapProps } from '../../components/places-map'
+import type { Place, Trip } from '../../types'
 import { regionSeed } from '../../utilities/places-grouping'
 import { UNITED_STATES } from '../../utilities/places-view'
-import { placeAt } from '../fixtures'
+import { placeAt, trip } from '../fixtures'
 
 const address = vi.hoisted(() => ({ query: '' }))
 
@@ -40,9 +41,21 @@ const places = [
 	placeAt('paris', [2.35, 48.86], { category: 'nature' }),
 ]
 
+/** The query of the last address that the app pushed or replaced. */
+function written(method: 'pushState' | 'replaceState') {
+	const call = vi.mocked(window.history[method]).mock.lastCall
+
+	return Object.fromEntries(new URLSearchParams(String(call?.[2]).split('?')[1]))
+}
+
 /** Renders the app at the address `query`. */
-function renderApp(query: string) {
+function renderApp(query: string, trips: Trip[] = [], more: Place[] = []) {
+	const stored = [...places, ...more]
+
 	address.query = query
+
+	// The app writes its next address over the one of the window.
+	window.history.replaceState(null, '', `/?${query}`)
 
 	render(
 		h(
@@ -53,9 +66,9 @@ function renderApp(query: string) {
 				null,
 				h(PlacesApp, {
 					user: { id: 'u1' } as User,
-					places: seed(places),
-					trips: seed([]),
-					regions: regionSeed(places, []),
+					places: seed(stored),
+					trips: seed(trips),
+					regions: regionSeed(stored, trips),
 				}),
 			),
 		),
@@ -82,15 +95,19 @@ describe('PlacesApp', () => {
 	})
 
 	it('opens a place of My places under the crumb of the list, and goes back to it', async () => {
+		vi.spyOn(window.history, 'pushState')
+
 		renderApp(`country=${UNITED_STATES}&state=Oregon&place=portland&list=places`)
 
 		await screen.findByRole('dialog', { name: 'My places › portland' })
 
-		const push = vi.spyOn(window.history, 'pushState')
-
 		fireEvent.click(screen.getByRole('link', { name: 'My places' }))
 
-		expect(push.mock.lastCall?.[2]).toContain('list=places')
+		expect(written('pushState')).toEqual({
+			country: UNITED_STATES,
+			state: 'Oregon',
+			list: 'places',
+		})
 	})
 
 	it('opens a picked place under the crumb of its region', async () => {
@@ -99,19 +116,64 @@ describe('PlacesApp', () => {
 		expect(await screen.findByRole('dialog', { name: 'Oregon › portland' })).toBeInTheDocument()
 	})
 
-	it('puts an open index and its record into the address', async () => {
-		const push = vi.spyOn(window.history, 'pushState')
+	it('opens a row in its own view, as a step of the list', async () => {
+		vi.spyOn(window.history, 'pushState')
 
 		renderApp('country=all&list=places')
 
 		fireEvent.click(await screen.findByRole('gridcell', { name: 'portland' }))
 
-		const query = new URLSearchParams(String(push.mock.lastCall?.[2]).split('?')[1])
-
-		expect(Object.fromEntries(query)).toMatchObject({
+		expect(written('pushState')).toEqual({
+			country: UNITED_STATES,
 			state: 'Oregon',
 			place: 'portland',
 			list: 'places',
+		})
+	})
+
+	it('goes back to the list where its record is not there', async () => {
+		vi.spyOn(window.history, 'replaceState')
+
+		renderApp('country=all&place=gone&list=places')
+
+		await screen.findByRole('dialog', { name: 'My places' })
+
+		expect(written('replaceState')).toEqual({ country: 'all', list: 'places' })
+	})
+
+	describe('with a trip', () => {
+		const lisbon = trip('lisbon')
+
+		const lunch = placeAt('lunch', [-9.14, 38.71], {
+			visits: [{ id: 'v1', visitedAt: '2026-09-26', rating: 4, photos: [], tripId: 'lisbon' }],
+		})
+
+		// A trip starts the load of the drag layer of its lists. A load that is
+		// still open at the end of the file fails the run.
+		afterEach(() => vi.dynamicImportSettled())
+
+		it('keeps the list over a step from a place to its trip', async () => {
+			vi.spyOn(window.history, 'pushState')
+
+			renderApp('country=all&place=lunch&list=places', [lisbon], [lunch])
+
+			const link = await screen.findByRole('link', { name: 'lisbon' })
+
+			expect(link.getAttribute('href')).toContain('list=places')
+
+			fireEvent.click(link)
+
+			expect(written('pushState')).toMatchObject({ trip: 'lisbon', list: 'places' })
+		})
+
+		it('keeps the list over a step from a trip to its place', async () => {
+			vi.spyOn(window.history, 'pushState')
+
+			renderApp('country=all&trip=lisbon&list=trips', [lisbon], [lunch])
+
+			fireEvent.click(await screen.findByRole('button', { name: /^lunch/ }))
+
+			expect(written('pushState')).toMatchObject({ place: 'lunch', list: 'trips' })
 		})
 	})
 })

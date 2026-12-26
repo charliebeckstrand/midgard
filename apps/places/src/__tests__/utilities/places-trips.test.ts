@@ -256,6 +256,12 @@ describe('showsTrip', () => {
 		expect(showsTrip(onTrip, { ...closed, step: { opened: 't1', widened: false } })).toBe(true)
 	})
 
+	it('tells that a record of My trips shows it only for its own trip', () => {
+		expect(showsTrip(onTrip, { ...panel('t1'), listing: 'trips' })).toBe(true)
+
+		expect(showsTrip(onTrip, { ...panel('t2'), listing: 'trips' })).toBe(false)
+	})
+
 	it('tells that no surface shows it', () => {
 		expect(showsTrip(onTrip, closed)).toBe(false)
 
