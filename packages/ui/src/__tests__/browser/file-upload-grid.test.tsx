@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { FileUploadGrid } from '../../components/file-upload'
 import { act, allBySlot, fireEvent, getSlot, present, renderUI, waitFor } from '../helpers'
+import { HALF_PIXEL } from '../helpers/geometry/tolerance'
 import { swallowsClicks } from '../helpers/residue'
 import { drag } from './helpers/drag'
 import { makeFinger } from './helpers/finger'
@@ -203,30 +204,46 @@ describe('FileUploadGrid with images that do not load (real browser)', () => {
 })
 
 describe('FileUploadGrid remove button (real browser)', () => {
-	it.each(['ltr', 'rtl'])('is round, over the top end corner of the photo in %s text', (dir) => {
-		const { container } = renderUI(
-			<div dir={dir}>
-				<FileUploadGrid defaultValue={[{ key: 'a', url }]} />
-			</div>,
-		)
+	it.each(['ltr', 'rtl'])(
+		'is round, with its center on the corner of the photo in %s text',
+		(dir) => {
+			const { container } = renderUI(
+				<div dir={dir}>
+					<FileUploadGrid defaultValue={[{ key: 'a', url }]} />
+				</div>,
+			)
 
-		const tile = getSlot(container, 'file-upload-tile').getBoundingClientRect()
+			const tile = getSlot(container, 'file-upload-tile')
 
-		const remove = getSlot(container, 'file-upload-remove')
+			const photo = tile.getBoundingClientRect()
 
-		const box = remove.getBoundingClientRect()
+			const remove = getSlot(container, 'file-upload-remove')
 
-		expect(box.width).toBe(box.height)
+			const { width, height } = remove.getBoundingClientRect()
 
-		expect(Number.parseFloat(getComputedStyle(remove).borderRadius)).toBeGreaterThanOrEqual(
-			box.width / 2,
-		)
+			expect(width).toBe(height)
 
-		expect(box.top).toBeLessThan(tile.top)
+			expect(Number.parseFloat(getComputedStyle(remove).borderRadius)).toBeGreaterThanOrEqual(
+				width / 2,
+			)
 
-		if (dir === 'ltr') expect(box.right).toBeGreaterThan(tile.right)
-		else expect(box.left).toBeLessThan(tile.left)
-	})
+			// The middle of a rounded corner is inside the square corner, by this length on each axis.
+			const inset =
+				Number.parseFloat(getComputedStyle(tile).borderTopLeftRadius) * (1 - Math.SQRT1_2)
+
+			const at = center(remove)
+
+			expect(at.y).toBeNear(photo.top + inset, HALF_PIXEL)
+
+			expect(at.x).toBeNear(dir === 'ltr' ? photo.right - inset : photo.left + inset, HALF_PIXEL)
+
+			const icon = center(present(remove.querySelector('svg'), 'icon'))
+
+			expect(icon.x).toBeNear(at.x, HALF_PIXEL)
+
+			expect(icon.y).toBeNear(at.y, HALF_PIXEL)
+		},
+	)
 
 	it('stays in the box of the grid, so a panel that clips does not cut it', () => {
 		const { container } = renderUI(<FileUploadGrid defaultValue={[{ key: 'a', url }]} />)

@@ -77,13 +77,13 @@ export const k = {
 	/** `FileUploadGrid` with photos: the photos, and the add button below them. */
 	photos: ['flex flex-col items-start', dan.gap.scale.md],
 	/**
-	 * The photos of `FileUploadGrid`: as many columns as fit, each at least 96 px
+	 * The photos of `FileUploadGrid`: as many columns as fit, each at least 88 px
 	 * wide. The padding holds the remove buttons, which pass the corner of a photo,
 	 * so no parent clips them. The gap has no density step, because the buttons pass
 	 * the corner by the same length at each step.
 	 */
 	grid: [
-		'grid w-full list-none grid-cols-[repeat(auto-fill,minmax(--spacing(24),1fr))] gap-4 pe-2 pt-2',
+		'grid w-full list-none grid-cols-[repeat(auto-fill,minmax(--spacing(22),1fr))] gap-5 pe-3.5 pt-3.5',
 	],
 	/** The frame around the photos while files are over them. A press goes through it. */
 	drop: [
@@ -112,12 +112,12 @@ export const k = {
 			rounded.lg,
 		],
 		/**
-		 * The remove button, over the top end corner. The wide hit area of a touch
+		 * The remove button, with its center on the curve of the top end corner. The wide hit area of a touch
 		 * goes toward the photo and not past the button, so it adds no sideways scroll
 		 * to a narrow panel.
 		 */
 		remove: [
-			'absolute -top-2 -end-2 rounded-full',
+			'absolute -top-3.5 -end-3.5 rounded-full',
 			'pointer-coarse:ltr:*:data-[slot=touch-target]:-ml-1.5 pointer-coarse:rtl:*:data-[slot=touch-target]:ml-1.5',
 		],
 	},
