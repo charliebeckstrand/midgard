@@ -37,7 +37,7 @@ import { regionName } from '../../utilities/places-geography'
 import type { Groupings, RegionSeed } from '../../utilities/places-grouping'
 import { groupRecords, newRecordView, readRegionSeed } from '../../utilities/places-grouping'
 import type { PaletteSource } from '../../utilities/places-palette'
-import { placesByTrip } from '../../utilities/places-trips'
+import { placesByTrip, showsTrip } from '../../utilities/places-trips'
 import type { PlaceSelection } from '../../utilities/places-url'
 import { NOTHING_SELECTED, selectedIds } from '../../utilities/places-url'
 import type { PlaceAtlas, PlaceView } from '../../utilities/places-view'
@@ -1110,11 +1110,9 @@ export function PlacesApp({
 						if (adding !== null) setAdding(null)
 					}}
 					onOpenPlace={(place) => {
-						// A place that the reader adds to a trip from an open panel or list
-						// leaves that surface open, so they can add the next one.
-						const stays = formTarget?.trip && (listing !== null || summary.items.length > 0)
-
-						if (!stays) openStored('places', place)
+						// A place that shows in an open trip leaves the trip open, so the
+						// reader can add the next one.
+						if (!showsTrip(place, { listing, selected, step })) openStored('places', place)
 					}}
 					onSubmit={(draft) => {
 						const place = formTarget?.place ?? null

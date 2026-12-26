@@ -1,4 +1,5 @@
-import type { FormatNumber, MapRecord, Place, Trip, Visit } from '../types'
+import type { FormatNumber, MapRecord, Place, RecordKind, Trip, Visit } from '../types'
+import type { PlaceLocation } from './places-url'
 
 /**
  * The places of every trip, by the trip's id. A place is on a trip when one of
@@ -107,6 +108,27 @@ export function isTrip(record: MapRecord): record is Trip {
 /** The ids of the trips that a place is on: the trips that its visits name. */
 export function getTripIds(place: Place): string[] {
 	return place.visits.flatMap((visit) => visit.tripId ?? [])
+}
+
+/**
+ * Whether the reader sees the trip of a place: the list of the trips is open, or
+ * the panel shows a trip that the place is on.
+ */
+export function showsTrip(
+	place: Place,
+	{
+		listing,
+		selected,
+		step,
+	}: { listing: RecordKind | null } & Pick<PlaceLocation, 'selected' | 'step'>,
+): boolean {
+	const tripIds = getTripIds(place)
+
+	if (listing === 'trips') return tripIds.length > 0
+
+	const open = step.opened === null ? selected.trips : [step.opened]
+
+	return tripIds.some((id) => open.includes(id))
 }
 
 /**

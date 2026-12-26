@@ -7,7 +7,7 @@ import { PlaceFormDrawer } from '../../components/place-form-drawer'
 import { ADDRESS_NOT_FOUND } from '../../components/place-form-drawer/location-form'
 import type { PlaceFormTarget } from '../../components/place-form-drawer/place-form'
 import type { Place } from '../../types'
-import { place, visitWith } from '../fixtures'
+import { place, trip, visitWith } from '../fixtures'
 
 const { geocode } = vi.hoisted(() => ({ geocode: vi.fn<AddressProvider>() }))
 
@@ -225,9 +225,22 @@ describe('PlaceFormDrawer', () => {
 	})
 
 	it('writes the visit fields of a new place into the visit', async () => {
-		const entry = { visitedAt: undefined, rating: 3, photos: [], review: 'Great pie' }
+		// The reader cleared the day and the trip.
+		const entry = {
+			visitedAt: undefined,
+			tripId: undefined,
+			rating: 3,
+			photos: [],
+			review: 'Great pie',
+		}
 
-		const { onSubmit } = renderDrawer({ kind: 'visit', place: place('p1'), visit: null, entry })
+		const { onSubmit } = renderDrawer({
+			kind: 'visit',
+			place: place('p1'),
+			visit: null,
+			entry,
+			trip: trip('t1'),
+		})
 
 		await save('Add visit')
 
@@ -238,6 +251,7 @@ describe('PlaceFormDrawer', () => {
 						rating: 3,
 						review: 'Great pie',
 						visitedAt: expect.stringMatching(/^\d{4}-/),
+						tripId: undefined,
 					}),
 				]),
 			}),

@@ -17,8 +17,9 @@ export function VisitEntryFill({ entry }: { entry: VisitEntry }): null {
 
 	useLayoutEffect(() => {
 		for (const [name, value] of Object.entries(entry)) {
-			// A field that the reader cleared keeps the start of a new visit.
-			if (value !== undefined) actions?.setValue(name, value)
+			// A visit needs a day, so a cleared day keeps the start of a new visit. A
+			// cleared trip stays cleared.
+			if (name !== 'visitedAt' || value !== undefined) actions?.setValue(name, value)
 		}
 	}, [actions, entry])
 

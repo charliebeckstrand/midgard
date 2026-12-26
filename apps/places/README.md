@@ -71,7 +71,7 @@ A record holds no id of the geocoder, so `place-on-record.ts` compares the posit
 The form still saves a second place, because two places can share a position.
 
 After a save, the app opens the new place or the new trip in its own view.
-A place that the reader adds to a trip from an open panel or list leaves that panel or list open.
+A place on a trip that is open, or added over the list of the trips, leaves that trip or that list open.
 
 ## The address
 

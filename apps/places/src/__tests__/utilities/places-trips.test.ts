@@ -6,10 +6,12 @@ import {
 	placeCount,
 	placesByTrip,
 	recordCount,
+	showsTrip,
 	sortTrips,
 	tripDays,
 	withinTrip,
 } from '../../utilities/places-trips'
+import { NOTHING_SELECTED, PANEL_START } from '../../utilities/places-url'
 import { place, trip } from '../fixtures'
 
 describe('placesByTrip', () => {
@@ -233,5 +235,38 @@ describe('placeCount', () => {
 		expect(placeCount(1200, english)).toBe('1,200 places')
 
 		expect(placeCount(1200, german)).toBe('1.200 places')
+	})
+})
+
+describe('showsTrip', () => {
+	const visit = { id: 'v1', visitedAt: '2026-09-25', rating: 0, photos: [] }
+
+	const onTrip = place('p1', { visits: [{ ...visit, tripId: 't1' }] })
+
+	const closed = { listing: null, selected: NOTHING_SELECTED, step: PANEL_START }
+
+	const panel = (...trips: string[]) => ({ ...closed, selected: { places: [], trips } })
+
+	it('tells that the panel or the list shows the trip of the place', () => {
+		expect(showsTrip(onTrip, panel('t1'))).toBe(true)
+
+		expect(showsTrip(onTrip, { ...closed, listing: 'trips' })).toBe(true)
+
+		// The reader went into the trip from the list of a point.
+		expect(showsTrip(onTrip, { ...closed, step: { opened: 't1', widened: false } })).toBe(true)
+	})
+
+	it('tells that no surface shows it', () => {
+		expect(showsTrip(onTrip, closed)).toBe(false)
+
+		expect(showsTrip(onTrip, panel('t2'))).toBe(false)
+
+		expect(showsTrip(onTrip, { ...closed, listing: 'places' })).toBe(false)
+
+		expect(showsTrip(onTrip, { ...panel('t1'), step: { opened: 'p2', widened: false } })).toBe(
+			false,
+		)
+
+		expect(showsTrip(place('p1'), { ...closed, listing: 'trips' })).toBe(false)
 	})
 })
