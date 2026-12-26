@@ -118,6 +118,27 @@ describe('rasterizeElement capture (real browser)', () => {
 		expect(fixed).not.toContain('-120px')
 	})
 
+	it('drops the dim that an open overlay gives to the page, and keeps a filter of the page', () => {
+		const { container } = renderUI(
+			<div data-testid="root" data-page-dim="flat">
+				<div data-testid="tinted" style={{ filter: 'grayscale(1)' }} />
+			</div>,
+		)
+
+		const root = present(container.querySelector<HTMLElement>('[data-testid="root"]'), 'root')
+
+		expect(getComputedStyle(root).filter).toContain('blur(')
+
+		const clone = frozenClone(root)
+
+		// The clone also has the mark of the page, so the inline style tells what the image draws.
+		expect(clone.style.filter).toBe('none')
+
+		expect(
+			present(clone.querySelector<HTMLElement>('[data-testid="tinted"]'), 'tinted').style.filter,
+		).toBe('grayscale(1)')
+	})
+
 	it('draws a shadow ring as an outline, which WebKit on iOS draws in place', () => {
 		const { container } = renderUI(
 			<div data-testid="root" style={{ width: 200, padding: 10 }}>

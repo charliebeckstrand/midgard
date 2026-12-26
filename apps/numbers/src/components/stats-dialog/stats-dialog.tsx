@@ -89,7 +89,7 @@ function SignedInStats({ mode }: { mode: Mode }) {
 			<Stack gap="lg">
 				<SegmentControl aria-label="Mode">
 					<SegmentItem value="solo">{ROUTE_LABELS.solo}</SegmentItem>
-					<SegmentItem value="vsCpu">Vs CPU</SegmentItem>
+					<SegmentItem value="vsCpu">{ROUTE_LABELS.vsCpu}</SegmentItem>
 				</SegmentControl>
 
 				<TabContents animate="slide">

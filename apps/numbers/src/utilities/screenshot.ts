@@ -23,7 +23,8 @@ export function shareScreenshot(): Promise<ScreenshotOutcome> {
 
 	if (!frame) return Promise.reject(new Error(`No element has the id ${FRAME_ID}.`))
 
-	const name = `numbers-${window.location.pathname.slice(1)}.png`
+	// Against the CPU, the address has two segments, and a file name holds no slash.
+	const name = `numbers${window.location.pathname.replaceAll('/', '-')}.png`
 
 	return rasterizeElement(frame, { opaque: true }).then((blob) => {
 		if (!blob) throw new Error('The page gave no image.')

@@ -4,6 +4,8 @@
 // The chart export builds on the same parts, and adds a plan that prunes the
 // legend and a crop.
 
+import { PAGE_DIM_ATTRIBUTE } from './overlay/base'
+
 /** The bitmap formats of a raster. */
 export type RasterImageType = 'image/png' | 'image/jpeg'
 
@@ -319,7 +321,9 @@ function addTranslate(translate: string, move: Shift): string {
  * then lays out and paints exactly as rendered. The walk drops each child that
  * paints nothing ({@link paintsNothing}). It empties each box that the plan
  * prunes, and moves each box that the plan moves. It draws a shadow ring as an
- * outline ({@link ringToOutline}).
+ * outline ({@link ringToOutline}). It drops the dim that an open overlay gives
+ * to a box of the page ({@link PAGE_DIM_ATTRIBUTE}), because the overlay is not
+ * in the clone.
  *
  * A clone shows each scroll box at its start. Thus the walk moves each child of
  * a scrolled box by the scroll offset, so the clone shows the part of the box
@@ -353,7 +357,8 @@ export function freezeStyleTree(
 		computed,
 		clone,
 		(move.x || move.y ? `translate:${addTranslate(computed.translate, move)};` : '') +
-			ringToOutline(computed),
+			ringToOutline(computed) +
+			(source.hasAttribute(PAGE_DIM_ATTRIBUTE) ? 'filter:none;' : ''),
 	)
 
 	const scroll = { x: -source.scrollLeft, y: -source.scrollTop }
@@ -534,7 +539,8 @@ export async function drawClone(
  *
  * The capture measures and clones before its first `await`, so a change of the
  * page after the call does not show. An element in a portal, such as an open
- * menu, is not in the element, so it does not show.
+ * menu, is not in the element, so it does not show. The dim that the overlay
+ * gives to the page does not show either.
  *
  * @remarks
  * The raster loads no file. An `<img>` with a URL that is not a `data:` URL, a
