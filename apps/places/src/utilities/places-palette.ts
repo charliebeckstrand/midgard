@@ -13,6 +13,8 @@ export type PaletteCommand = {
 	icon: ReactElement
 	/** More text that the query can match, after the label. */
 	keywords?: string
+	/** Prose that the query can match, after the label and the keywords. */
+	prose?: string
 	run: () => void
 	/** Starts the work that a pick needs. The palette calls it when the highlight stays on the row. */
 	preload?: () => void
@@ -46,30 +48,39 @@ function startsWords(held: readonly string[], query: readonly string[]): boolean
 }
 
 /**
- * How well a command matches a folded query, from 5 to 0. A larger number is a
+ * How well a command matches a folded query, from 6 to 0. A larger number is a
  * better match, and 0 is no match.
  *
- * The order is: the full label, the start of the label, the start of words in
- * the label, the start of words in the label and the keywords, and text in the
- * label. Each word of the query can match a different word, in any order, so
+ * - 6: the full label.
+ * - 5: the start of the label.
+ * - 4: the start of words in the label.
+ * - 3: the start of words in the label and the keywords.
+ * - 2: text in the label.
+ * - 1: the start of words in the label, the keywords, and the prose.
+ *
+ * Each word of the query can match a different word, in any order, so
  * `powell portland` finds Powell’s in Portland.
  */
 export function commandScore(command: PaletteCommand, query: string): number {
 	const label = foldText(command.label)
 
-	if (label === query) return 5
+	if (label === query) return 6
 
-	if (label.startsWith(query)) return 4
+	if (label.startsWith(query)) return 5
 
 	const wanted = words(query)
 
 	const named = words(label)
 
-	if (startsWords(named, wanted)) return 3
+	if (startsWords(named, wanted)) return 4
 
-	if (startsWords([...named, ...words(foldText(command.keywords ?? ''))], wanted)) return 2
+	const keyed = [...named, ...words(foldText(command.keywords ?? ''))]
 
-	return label.includes(query) ? 1 : 0
+	if (startsWords(keyed, wanted)) return 3
+
+	if (label.includes(query)) return 2
+
+	return startsWords([...keyed, ...words(foldText(command.prose ?? ''))], wanted) ? 1 : 0
 }
 
 /**

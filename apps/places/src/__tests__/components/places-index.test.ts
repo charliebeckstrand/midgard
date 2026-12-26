@@ -1,18 +1,18 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { PlacesIndex } from '../../components/places-index'
-import { place } from '../fixtures'
+import { place, placeOn } from '../fixtures'
 
-/** Renders the open sheet over one place in Oregon. */
-function renderPlaces() {
+/** Renders the open sheet over `places`, each in Oregon. */
+function renderPlaces(places = [place('a')]) {
 	render(
 		h(PlacesIndex, {
 			open: true,
 			onOpenChange: vi.fn(),
-			places: [place('a')],
-			regionByPlace: new Map([['a', 'Oregon']]),
+			places,
+			regionByPlace: new Map(places.map(({ id }) => [id, 'Oregon'])),
 			onOpen: vi.fn(),
 			actions: {
 				onAddVisit: vi.fn(),
@@ -36,6 +36,37 @@ describe('PlacesIndex', () => {
 			.map((cell) => cell.textContent)
 
 		expect(cells.slice(0, 4)).toEqual(['a', 'Oregon', '', 'Food'])
+	})
+
+	it('shows the day of the newest visit', () => {
+		const visit = { rating: 4, photos: [] }
+
+		renderPlaces([
+			place('a', {
+				visits: [
+					{ ...visit, id: 'v2', visitedAt: '2026-02-01' },
+					{ ...visit, id: 'v1', visitedAt: '2024-12-30' },
+				],
+			}),
+		])
+
+		expect(screen.getByRole('gridcell', { name: 'Feb 1, 2026' })).toBeInTheDocument()
+	})
+
+	it('sorts by the day of the last visit', () => {
+		renderPlaces([
+			placeOn('old', '2024-12-30'),
+			placeOn('new', '2026-02-01'),
+			placeOn('mid', '2025-11-02'),
+		])
+
+		fireEvent.click(screen.getByRole('button', { name: 'Sort by Last visit' }))
+
+		const names = screen
+			.getAllByRole('row', { name: /Oregon/ })
+			.map((row) => within(row).getAllByRole('gridcell')[0]?.textContent)
+
+		expect(names).toEqual(['old', 'mid', 'new'])
 	})
 
 	it('filters by region and by category, and by no other column', () => {
