@@ -74,7 +74,7 @@ describe('ConfirmSignIn', () => {
 
 		expect(screen.queryByLabelText('Password')).not.toBeInTheDocument()
 
-		fireEvent.click(screen.getByRole('button', { name: 'Use a passkey' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Use an existing passkey' }))
 
 		await waitFor(() => expect(onVerified).toHaveBeenCalled())
 
@@ -97,7 +97,7 @@ describe('ConfirmSignIn', () => {
 
 		const { onVerified } = renderForm({ options })
 
-		fireEvent.click(screen.getByRole('button', { name: 'Use a passkey' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Use an existing passkey' }))
 
 		expect(await screen.findByText(message)).toBeInTheDocument()
 
