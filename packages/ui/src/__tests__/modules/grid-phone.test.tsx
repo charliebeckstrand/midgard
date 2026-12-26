@@ -39,6 +39,14 @@ const names = () => screen.getAllByText(/^(Abe|Bea)$/).map((cell) => cell.textCo
 const sortButton = () =>
 	within(getSlot(document.body, 'grid-phone-menu')).getByRole('button', { name: 'Sort by Name' })
 
+/** A filter of one column that is on. */
+const on = (id: string) => ({
+	id,
+	value: createGroup('and', [
+		{ ...createRule({ name: id, label: id, type: 'text' }), operator: 'contains', value: 'o' },
+	]),
+})
+
 describe('phonePlace', () => {
 	it.each([
 		[{ id: 'name' }, 'title'],
@@ -121,6 +129,24 @@ describe('Grid phoneColumns: the sort menu', () => {
 		await user.click(screen.getByRole('menuitem', { name: 'Clear sort' }))
 
 		expect(onValueChange).toHaveBeenCalledWith([])
+	})
+
+	it('clears the sort of a grid with no sort options', async () => {
+		const user = setupUser()
+
+		renderUI(<PhoneGrid />)
+
+		const menu = within(getSlot(document.body, 'grid-phone-menu'))
+
+		await user.click(menu.getByRole('button', { name: 'Sort' }))
+
+		await user.click(screen.getByRole('menuitemcheckbox', { name: 'Name' }))
+
+		await user.click(sortButton())
+
+		await user.click(screen.getByRole('menuitem', { name: 'Clear sort' }))
+
+		expect(menu.getByRole('button', { name: 'Sort' })).toBeInTheDocument()
 	})
 
 	it('does not clear a sort that only toggles', async () => {
@@ -212,33 +238,30 @@ describe('Grid phoneColumns: the sort menu', () => {
 
 		renderUI(
 			<PhoneGrid
-				columns={columns.map((column) =>
-					column.id === 'note' ? column : { ...column, filterable: true },
-				)}
+				columns={columns.map((column) => ({ ...column, filterable: true }))}
+				columnFilters={{ defaultValue: [on('city')] }}
 			/>,
 		)
 
-		await user.click(screen.getByRole('button', { name: 'Filter' }))
+		const menu = within(getSlot(document.body, 'grid-phone-menu'))
 
-		expect(screen.getAllByRole('menuitemcheckbox', { checked: false })).toHaveLength(3)
+		await user.click(menu.getByRole('button', { name: 'Filter City, active' }))
+
+		expect(
+			screen.getAllByRole('menuitemcheckbox', { checked: true }).map((item) => item.textContent),
+		).toEqual(['City'])
 	})
 
 	it('names each column whose filter is on, and checks it in the menu', async () => {
 		const user = setupUser()
 
-		const on = (id: string) => ({
-			id,
-			value: createGroup('and', [
-				{ ...createRule({ name: id, label: id, type: 'text' }), operator: 'contains', value: 'o' },
-			]),
-		})
-
 		renderUI(
 			<PhoneGrid
-				columns={columns.map((column) =>
-					column.id === 'note' ? column : { ...column, filterable: true },
-				)}
-				columnFilters={{ defaultValue: [on('name'), on('city')] }}
+				columns={columns.map((column) => ({ ...column, filterable: true }))}
+				columnFilters={{
+					// The blank filter of the third column filters nothing.
+					defaultValue: [on('name'), on('city'), { id: 'count', value: createGroup('and', []) }],
+				}}
 			/>,
 		)
 
