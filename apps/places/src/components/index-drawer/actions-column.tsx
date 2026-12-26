@@ -19,9 +19,13 @@ export function actionsColumn<T>(
 		title: <span className="sr-only">Actions</span>,
 		// The grid does not size an `actions` column to its content. Without a
 		// `width`, the column takes the default of 150px. This width holds the
-		// ellipsis button (38px at the `md` step) and the cell padding (8px on
-		// each side).
+		// ellipsis button (30px at the `md` step) and the cell padding (8px on
+		// each side), with 8px to spare.
 		width: 54,
+		// On a phone, the filter button of the toolbar is above the ellipsis. That
+		// button is `plain` (38px) and this one is `bare` (30px), so 4px of end
+		// padding, and not the 8px of a cell, puts the two icons on one line.
+		className: 'max-sm:pe-1',
 		actions: (row) => <PlaceMenu items={items(row)} aria-label={`Actions for ${name(row)}`} />,
 	}
 }
