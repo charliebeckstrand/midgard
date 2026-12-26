@@ -118,7 +118,7 @@ export const k = {
 		 */
 		remove: [
 			'absolute -top-2 -end-2 rounded-full',
-			'pointer-coarse:ltr:*:data-[slot=touch-target]:-ml-2 pointer-coarse:rtl:*:data-[slot=touch-target]:ml-2',
+			'pointer-coarse:ltr:*:data-[slot=touch-target]:-ml-1.5 pointer-coarse:rtl:*:data-[slot=touch-target]:ml-1.5',
 		],
 	},
 	/**

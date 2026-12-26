@@ -86,7 +86,10 @@ describe('useSortableSensors', () => {
 		},
 	)
 
-	it('keeps the page still under a pen until the pen leaves', () => {
+	it.each([
+		['lifts', fireEvent.pointerUp],
+		['is canceled', fireEvent.pointerCancel],
+	])('keeps the page still under a pen until the pen %s', (_, end) => {
 		const [pointer] = renderHook(() => useSortableSensors({ touch: 'hold' })).result.current
 
 		const surface = attach(document.createElement('div'))
@@ -108,7 +111,7 @@ describe('useSortableSensors', () => {
 
 		expect(scrolls()).toBe(false)
 
-		fireEvent.pointerUp(surface, { pointerId: 7 })
+		end(surface, { pointerId: 7 })
 
 		expect(scrolls()).toBe(true)
 	})

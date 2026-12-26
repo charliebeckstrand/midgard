@@ -33,7 +33,8 @@ export type FileUploadGridTileProps = {
 	movable: boolean
 	/** Whether the keyboard holds the photo. */
 	lifted: boolean
-	disabled: boolean | undefined
+	/** Whether the reader can remove the photo. A photo that uploads has no remove button in each case. */
+	removable: boolean
 	/** Reads the items of the move menu of the photo, when the menu opens. */
 	readMoves: (id: string) => MenuMoveItem[][]
 	/** The reorder keys of the photo. */
@@ -59,7 +60,7 @@ export function FileUploadGridTile({
 	progress,
 	movable,
 	lifted,
-	disabled,
+	removable,
 	readMoves,
 	onKeyDown,
 	onBlur,
@@ -138,17 +139,18 @@ export function FileUploadGridTile({
 					/>
 				</div>
 			)}
-			<IconButton
-				data-slot="file-upload-remove"
-				size="xs"
-				variant="solid"
-				color="red"
-				icon={X}
-				aria-label={intl.formatMessage(fileUploadMessages.removePhoto, { position })}
-				disabled={disabled}
-				onClick={() => onRemove(id)}
-				className={cn(k.tile.remove)}
-			/>
+			{removable && progress === undefined && (
+				<IconButton
+					data-slot="file-upload-remove"
+					size="sm"
+					variant="solid"
+					color="red"
+					icon={X}
+					aria-label={intl.formatMessage(fileUploadMessages.removePhoto, { position })}
+					onClick={() => onRemove(id)}
+					className={cn(k.tile.remove)}
+				/>
+			)}
 		</li>
 	)
 }

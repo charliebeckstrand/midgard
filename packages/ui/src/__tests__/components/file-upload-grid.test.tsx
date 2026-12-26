@@ -221,6 +221,14 @@ describe('FileUploadGrid photos', () => {
 		expect(screen.getAllByRole('progressbar')).toHaveLength(1)
 	})
 
+	it('has no remove button on a photo that uploads', () => {
+		renderUI(<FileUploadGrid defaultValue={stored('a', 'b')} progress={new Map([['b', 0]])} />)
+
+		expect(removeButton(1)).toBeInTheDocument()
+
+		expect(screen.queryByRole('button', { name: 'Remove photo 2' })).toBeNull()
+	})
+
 	it('shows the gauge of a photo that waits at 0', () => {
 		renderUI(<FileUploadGrid defaultValue={stored('a')} progress={new Map([['a', 0]])} />)
 
@@ -456,6 +464,19 @@ describe('FileUploadGrid order', () => {
 		expect(screen.getByRole('button', { name: 'Photo 3 of 3' })).toHaveFocus()
 	})
 
+	it('takes the release of the Space that lifts a photo, which Firefox reads as a press', () => {
+		renderRows()
+
+		const button = photo(1)
+
+		// `fireEvent` gives false for an event that a handler canceled.
+		expect(fireEvent.keyUp(button, { key: ' ' })).toBe(true)
+
+		fireEvent.keyDown(button, { key: ' ' })
+
+		expect(fireEvent.keyUp(button, { key: ' ' })).toBe(false)
+	})
+
 	it('moves the focus between the photos with the arrow keys', () => {
 		renderRows()
 
@@ -622,7 +643,7 @@ describe('FileUploadGrid states', () => {
 	])('takes no change while it is %s', (_, element) => {
 		renderUI(element)
 
-		fireEvent.click(removeButton(1))
+		expect(screen.queryByRole('button', { name: /^Remove photo/ })).toBeNull()
 
 		paste(getSlot(document.body, 'file-upload-grid'), png())
 

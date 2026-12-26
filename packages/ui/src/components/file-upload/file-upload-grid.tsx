@@ -47,7 +47,7 @@ export type FileUploadGridProps = Omit<ComponentProps<'div'>, 'defaultValue' | '
 		onValueChange?: (photos: FileUploadPhoto[]) => void
 		/**
 		 * The share of each photo that has uploaded, from 0 to 1, by the key of the
-		 * photo. A photo with an entry is dim and shows a gauge. The grid does not
+		 * photo. A photo with an entry is dim, shows a gauge, and has no remove button. The grid does not
 		 * upload: the app sends each `file`, and gives its progress here.
 		 */
 		progress?: ReadonlyMap<string, number>
@@ -70,7 +70,8 @@ const MODIFIERS = [restrictToParentElement]
  * The reader adds photos with the picker, with a drop on the grid, or with a
  * paste anywhere in the enclosing form. The new photos go to the end. A press
  * on a photo opens it in a `Lightbox`, which steps through the photos of the
- * grid. Each photo has a remove button over its corner.
+ * grid. Each photo has a remove button over its corner, except while it uploads
+ * or while the grid takes no change.
  *
  * @remarks
  * The whole photo drags, with no grip. A mouse drags it at once. A finger holds it
@@ -255,7 +256,7 @@ export function FileUploadGrid({
 												progress={progress?.get(photo.key)}
 												movable={editable && photos.length > 1}
 												lifted={liftedId === photo.key}
-												disabled={disabled}
+												removable={editable}
 												readMoves={readMoves}
 												onKeyDown={onItemKeyDown}
 												onBlur={onItemBlur}
