@@ -18,7 +18,7 @@ export function useGridSort(config: GridSortOptions | undefined): {
 	sort: GridSortState[]
 	setSort: (sort: GridSortState[]) => void
 	toggleSort: (column: string | number, additive: boolean) => void
-	/** Whether the reader can go back to no sort, which the `'toggle'` cycle does not permit. */
+	/** Whether a plain header click can clear the sort, which it cannot under the `'toggle'` cycle. */
 	clearable: boolean
 } {
 	// The empty list is the unsorted state.

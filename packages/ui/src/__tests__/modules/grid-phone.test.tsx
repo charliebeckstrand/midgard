@@ -244,7 +244,14 @@ describe('Grid phoneColumns: the sort menu', () => {
 
 		const menu = within(getSlot(document.body, 'grid-phone-menu'))
 
-		await user.click(menu.getByRole('button', { name: 'Filter Name and City, active' }))
+		const button = menu.getByRole('button', { name: 'Filter Name and City, active' })
+
+		expect(button.className).toMatch(/text-blue/)
+
+		// The shape states the filter too, not the color alone (WCAG 1.4.1).
+		expect(button.querySelector('.lucide-list-filter-plus')).toBeInTheDocument()
+
+		await user.click(button)
 
 		expect(screen.getByRole('menu', { name: 'Filter' })).toBeInTheDocument()
 

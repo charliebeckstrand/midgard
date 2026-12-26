@@ -15,10 +15,11 @@ function textStyle(text: string) {
  * text takes the look of the button. jsdom computes no style of a recipe.
  */
 describe('calendar range month names (real browser)', () => {
-	it('gives the two month names one look', () => {
+	it.each(['sm', 'md', 'lg'] as const)('gives the two month names one look at %s', (size) => {
 		renderUI(
 			<CalendarRangeInternal
 				months={2}
+				size={size}
 				rangeStart={new Date(2026, 11, 28)}
 				rangeEnd={new Date(2027, 0, 3)}
 			/>,
