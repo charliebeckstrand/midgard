@@ -15,9 +15,9 @@ import { usePrefersReducedMotionReader } from './use-prefers-reduced-motion'
  * One rule, for every comparison below: two readings within a pixel of each
  * other are the same reading.
  *
- * Layout answers in fractions, and each of the three asks whether something is
- * so: the window resized, the content changed, the panel reached its ceiling.
- * Read exactly, a fraction of a pixel answers yes to all three.
+ * Layout answers in fractions, and each of the four asks whether something is
+ * so: the window resized, the content changed, the panel reached its ceiling, the
+ * ceiling went up. Read exactly, a fraction of a pixel answers yes to all four.
  */
 const SUBPIXEL = 1
 
@@ -74,7 +74,7 @@ function findOrigin(
 ): number {
 	if (rested === null || Math.abs(rested.inline - next.inline) >= SUBPIXEL) return next.block
 
-	if (stood !== null && ceiling > stood) return next.block
+	if (stood !== null && ceiling - stood >= SUBPIXEL) return next.block
 
 	return Math.min(rested.block, ceiling)
 }
@@ -237,10 +237,21 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 			if (travel === null) rested = measureBox(panel)
 		}
 
+		const readCeiling = () => getCeiling(panel, dockExtent(panel, 'height'))
+
+		/** Rests the panel at `next` under `ceiling`. */
+		const rest = (next: BorderBox, ceiling: number) => {
+			rested = next
+
+			stood = next.block >= ceiling - SUBPIXEL ? ceiling : null
+
+			markFull(panel, stood !== null)
+		}
+
 		const observer = new ResizeObserver(([entry]) => {
 			const next = measureBox(panel, entry?.borderBoxSize?.[0])
 
-			const ceiling = getCeiling(panel, dockExtent(panel, 'height'))
+			const ceiling = readCeiling()
 
 			const settling = arriving
 
@@ -248,11 +259,7 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 
 			const from = findOrigin(rested, stood, next, ceiling)
 
-			rested = next
-
-			stood = next.block >= ceiling - SUBPIXEL ? ceiling : null
-
-			markFull(panel, stood !== null)
+			rest(next, ceiling)
 
 			if (Math.abs(from - next.block) < SUBPIXEL || readReducedMotion()) return
 
@@ -285,6 +292,14 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 
 		observer.observe(panel)
 
+		// The box that the panel docks in can grow away from a panel that keeps its
+		// height, so the ceiling is read again then too. A travel reads it on arrival.
+		const dock = new ResizeObserver(() => {
+			if (rested !== null && travel === null) rest(rested, readCeiling())
+		})
+
+		if (panel.offsetParent) dock.observe(panel.offsetParent)
+
 		return () => {
 			// Stopping leaves the pin where the last frame put it, which is what a
 			// panel handing its height to a drag needs: the render that starts the
@@ -293,6 +308,8 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 			travel?.stop()
 
 			observer.disconnect()
+
+			dock.disconnect()
 
 			onRest.current = null
 

@@ -600,6 +600,9 @@ describe('overlay with the on-screen keyboard', () => {
 	// layer under the layer of the field keeps its full box, and its top
 	// follows the pan, so it does not move on the screen.
 	it('keeps a drawer under a dialog in place on the screen in a pan', () => {
+		// On iOS, the pan travels. The `motion` file holds that case.
+		vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Linux armv81')
+
 		renderUI(
 			<>
 				<Drawer open onOpenChange={() => {}}>

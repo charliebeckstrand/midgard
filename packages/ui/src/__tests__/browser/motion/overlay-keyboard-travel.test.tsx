@@ -115,6 +115,8 @@ describe('the travel of a dialog as the on-screen keyboard goes down', () => {
 
 			signal.throwIfAborted()
 
+			signal.throwIfAborted()
+
 			const fitted = panel.getBoundingClientRect()
 
 			expect(fitted.height).toBeLessThan(rest.height)
@@ -220,6 +222,31 @@ describe('the travel of a dialog as the on-screen keyboard goes down', () => {
 		for (const box of [drawer, dialog]) expect(box.style.top).toBe('')
 	})
 
+	// Android moves the page back in one step, and then the top has nothing to follow.
+	it('moves the top of the box back at once on a platform other than iOS', async ({ signal }) => {
+		vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Linux armv81')
+
+		await renderDialog('fit')
+
+		signal.throwIfAborted()
+
+		const box = findBox('Search')
+
+		keyboardUp(PAN)
+
+		expect(box.getBoundingClientRect().top).toBeCloseTo(PAN, 0)
+
+		const boxes = await sampleWindow(() => box.getBoundingClientRect(), keyboardDown, {
+			duration: 1200,
+		})
+
+		for (const { top } of boxes.slice(1)) expect(top).toBeCloseTo(0, 0)
+
+		const heights = boxes.map(({ height }) => height)
+
+		expect(hasIntermediate(heights, window.innerHeight - KEYBOARD, window.innerHeight)).toBe(true)
+	})
+
 	// The box of a drawer goes back to the screen edge at once, and it takes the panel
 	// along. A travel of the panel would drop its top edge and raise it again.
 	it('keeps the top edge of a full fit drawer in place as the keyboard goes down', async ({
@@ -243,6 +270,8 @@ describe('the travel of a dialog as the on-screen keyboard goes down', () => {
 		keyboardUp()
 
 		await frames(2)
+
+		signal.throwIfAborted()
 
 		const tops = await sampleWindow(() => panel.getBoundingClientRect().top, keyboardDown, {
 			duration: 600,
@@ -283,6 +312,8 @@ describe('the travel of a dialog as the on-screen keyboard goes down', () => {
 
 		await frames(3)
 
+		signal.throwIfAborted()
+
 		const tops = await sampleWindow(
 			() => box.getBoundingClientRect().top,
 			() => setViewportHeight(window.innerHeight - KEYBOARD, 10),
@@ -322,6 +353,8 @@ describe('the travel of a dialog as the on-screen keyboard goes down', () => {
 		setViewportHeight(window.innerHeight)
 
 		await frames(3)
+
+		signal.throwIfAborted()
 
 		const end = window.innerHeight - 40
 
@@ -465,6 +498,8 @@ describe('the travel of a dialog as the on-screen keyboard goes down', () => {
 			setViewportHeight(window.innerHeight - covered)
 
 			await frames(1)
+
+			signal.throwIfAborted()
 
 			heights.push(box.getBoundingClientRect().height)
 		}

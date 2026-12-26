@@ -48,8 +48,12 @@ function Probe({
 	useImperativeHandle(ref, () => fit.host, [fit.host])
 
 	return (
-		<div ref={fit.ref} data-testid="panel" style={{ width: 400 }}>
-			{children ?? <div data-testid="content" style={{ height: 100 }} />}
+		// The box that the panel docks in. As the root of an overlay, it does not take
+		// its height from the panel.
+		<div data-testid="box" style={{ position: 'relative', height: 1000 }}>
+			<div ref={fit.ref} data-testid="panel" style={{ width: 400 }}>
+				{children ?? <div data-testid="content" style={{ height: 100 }} />}
+			</div>
 		</div>
 	)
 }
@@ -118,7 +122,39 @@ describe('usePanelFit (real browser)', () => {
 
 		content().style.height = '50px'
 
-		expect(await readPins()).not.toContain('')
+		expect((await readPins()).at(-1)).not.toBe('')
+	})
+
+	// The box grows away from the panel, and the panel keeps its height. The panel
+	// is then below its ceiling, and the content moves it from there.
+	it('reads the ceiling again when only the box around the panel grows', async () => {
+		await renderRested({ getCeiling: (_, extent) => extent })
+
+		screen.getByTestId('box').style.height = '100px'
+
+		await waitFor(() => expect(panel()).toHaveAttribute('data-full'))
+
+		screen.getByTestId('box').style.height = '300px'
+
+		await waitFor(() => expect(panel()).not.toHaveAttribute('data-full'))
+
+		content().style.height = '50px'
+
+		expect((await readPins()).at(-1)).not.toBe('')
+	})
+
+	it('reads a ceiling that goes up by a part of a pixel as the same ceiling', async () => {
+		await renderRested({ getCeiling: readCap })
+
+		panel().style.maxHeight = '60px'
+
+		await frames()
+
+		panel().style.maxHeight = '60.4px'
+
+		content().style.height = '20px'
+
+		expect((await readPins()).at(-1)).not.toBe('')
 	})
 
 	// The pin holds the panel during its travel, so a ceiling that goes up then

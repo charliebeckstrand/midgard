@@ -24,8 +24,9 @@ import { opensKeyboard } from '../focus/focus-keyboard'
  * on screen lets it, also when that keyboard is for another field, such as the
  * address bar.
  *
- * Each layer cancels the pan with its top, so no layer moves on the screen with
- * the page. The pan is one value for the whole stack ({@link followPan}).
+ * While the keyboard is for a layer, each layer cancels the pan with its top, so no
+ * layer moves on the screen with the page. The pan is one value for the whole
+ * stack ({@link followPan}). For a field on the page, the layers move with the page.
  *
  * The layer of a field is the overlay that holds the field. A field in a
  * floating surface, such as a popover, is in the layer that the surface
