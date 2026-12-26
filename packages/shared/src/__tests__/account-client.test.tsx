@@ -240,6 +240,23 @@ describe('AccountClient', () => {
 		expect(await confirmClass('Remove the authenticator app', 'Remove')).not.toBe(neutral)
 	})
 
+	it('shows a refusal of a passkey after the list, near "Add"', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => Response.json({ message: 'Not now.' }, { status: 400 })),
+		)
+
+		renderAccount({ passkeys: [{ id: '1', created_at: '2026-01-01T00:00:00Z' }] as Passkey[] })
+
+		fireEvent.click(screen.getByRole('button', { name: 'Add a passkey' }))
+
+		const error = await screen.findByText('Not now.')
+
+		expect(screen.getByRole('list', { name: 'Passkeys' }).compareDocumentPosition(error)).toBe(
+			Node.DOCUMENT_POSITION_FOLLOWING,
+		)
+	})
+
 	it('removes a connected account from the card after its disconnect', async () => {
 		vi.stubGlobal(
 			'fetch',

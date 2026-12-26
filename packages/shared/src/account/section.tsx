@@ -18,8 +18,8 @@ type SectionProps = {
 
 /**
  * One part of a card of the account page, such as the passkeys: a title,
- * the content under it, and then an action. An error shows over the content, so
- * it is near the control on a phone too.
+ * the content under it, and then an action. An error shows between the content
+ * and the action, so a long list does not push it off the screen of a phone.
  */
 export function Section({ title, description, error, action, children }: SectionProps) {
 	return (
@@ -31,9 +31,9 @@ export function Section({ title, description, error, action, children }: Section
 				{description && <Text tone="muted">{description}</Text>}
 			</div>
 
-			{error && <Alert severity="error" title={error.message} />}
-
 			{children}
+
+			{error && <Alert severity="error" title={error.message} />}
 
 			{action && <Flex>{action}</Flex>}
 		</Stack>

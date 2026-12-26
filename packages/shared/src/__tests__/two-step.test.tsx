@@ -177,7 +177,7 @@ describe('TwoStep', () => {
 		expect(screen.getByRole('button', { name: 'Remove the authenticator app' })).toHaveFocus()
 	})
 
-	it('shows a refused code of the setup in its form', async () => {
+	it('shows a refused code of the setup in its form, and not in the next setup', async () => {
 		vi.mocked(confirmTotp).mockRejectedValueOnce(new Error('That code is not correct.'))
 
 		renderTwoStep(factors({}))
@@ -191,6 +191,36 @@ describe('TwoStep', () => {
 		const error = await screen.findByText('That code is not correct.')
 
 		expect(code.closest('form')).toContainElement(error)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+		await openSetup()
+
+		expect(screen.queryByText('That code is not correct.')).not.toBeInTheDocument()
+	})
+
+	it('keeps the error of a code that the gateway refuses while the tab is hidden', async () => {
+		let refuse: (error: Error) => void = () => {}
+
+		vi.mocked(confirmTotp).mockReturnValueOnce(
+			new Promise((_, reject) => {
+				refuse = reject
+			}),
+		)
+
+		const { leaveAndReturn } = renderTwoStep(factors({}))
+
+		fireEvent.change(await openSetup(), { target: { value: '123456' } })
+
+		await act(async () => {
+			fireEvent.click(screen.getByRole('button', { name: 'Enable' }))
+		})
+
+		leaveAndReturn()
+
+		await act(async () => refuse(new Error('That code is not correct.')))
+
+		expect(await screen.findByText('That code is not correct.')).toBeInTheDocument()
 	})
 
 	it.each([

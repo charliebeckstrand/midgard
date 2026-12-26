@@ -4,6 +4,7 @@ import { Smartphone } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
+import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { Code } from 'ui/code'
 import { useConfirm } from 'ui/confirm'
@@ -13,7 +14,7 @@ import { Icon } from 'ui/icon'
 import { Input } from 'ui/input'
 import { List, ListItem, ListLabel } from 'ui/list'
 import type { FormSubmitHandler } from 'ui/modules/form'
-import { Form, FormError, FormSubmit } from 'ui/modules/form'
+import { Form, FormSubmit } from 'ui/modules/form'
 import { Columns } from 'ui/structure/columns'
 import { Divider } from 'ui/structure/divider'
 import { Flex } from 'ui/structure/flex'
@@ -81,11 +82,11 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 	// the control that takes its place gets the focus.
 	const setupTookFocus = start.isSuccess
 
-	const handleConfirm: FormSubmitHandler<CodeValues> = ({ code }) =>
-		confirmTotp.mutateAsync(code.replace(/\s/g, '')).then(
-			() => setSetup(null),
-			(error: Error) => ({ formError: error.message }),
-		)
+	const handleConfirm: FormSubmitHandler<CodeValues> = async ({ code }) => {
+		await confirmTotp.mutateAsync(code.replace(/\s/g, ''))
+
+		setSetup(null)
+	}
 
 	return (
 		<SectionCard title="Two-factor authentication">
@@ -192,7 +193,8 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 							onSubmit={handleConfirm}
 						>
 							<Stack gap="lg">
-								<FormError />
+								{/* The form drops the error of a submit that ends while its tab is hidden, and the mutation keeps it. */}
+								{confirmTotp.error && <Alert severity="error" title={confirmTotp.error.message} />}
 
 								<Field name="code">
 									<Label>Verification code</Label>
@@ -222,6 +224,9 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 								onClick={() => {
 									// Fetch the code of the QR code while the gateway makes the secret.
 									void loadQrCode()
+
+									// The error of the last setup is not about the new one.
+									confirmTotp.reset()
 
 									start.mutate(undefined, { onSuccess: setSetup })
 								}}
