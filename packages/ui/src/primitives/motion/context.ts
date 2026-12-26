@@ -70,13 +70,14 @@ export const [MotionFeaturesContext] = createContext<MotionFeatureSet | undefine
  * The box travels when its content changes in one step. Content that moves its
  * own height, such as a panel that opens, already moves on each frame. A travel
  * on top of that motion would chase it, so the box follows that motion while it
- * runs.
+ * runs. The overlay around the box can also move the height, such as when it gives
+ * back the room of the on-screen keyboard, and it tells the box in the same way.
  *
  * @internal
  */
 export type MotionHeightHost = {
 	/**
-	 * Tells the box that the content starts to move its own height. It returns
+	 * Tells the box that the content, or the overlay, starts to move the height. It returns
 	 * the function that tells the box the motion ended. That function does
 	 * nothing after its first call.
 	 */

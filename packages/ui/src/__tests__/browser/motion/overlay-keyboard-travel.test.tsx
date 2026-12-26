@@ -1,8 +1,8 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Dialog, DialogPanel } from '../../../components/dialog'
 import { Input } from '../../../components/input'
 import { act, frames, getSlot, renderUI, screen, waitFor } from '../../helpers'
-import { hasIntermediate, sampleWindow, settledRect } from '../helpers/sample'
+import { hasIntermediate, sampleTravel, sampleWindow, settledRect } from '../helpers/sample'
 import { budget, pause } from '../helpers/wall-clock'
 
 /**
@@ -41,13 +41,35 @@ function keyboardDown() {
 	setViewportHeight(window.innerHeight)
 }
 
+/** Makes the content of the panel shorter, and reads the travel of the panel. */
+function shrinkContent(panel: HTMLElement) {
+	const from = panel.getBoundingClientRect().height
+
+	screen.getByTestId('content').style.height = '100px'
+
+	return sampleTravel(panel, from, naturalHeight(panel))
+}
+
+/** The height that the content of `panel` asks for. */
+function naturalHeight(panel: HTMLElement): number {
+	const pinned = panel.style.height
+
+	panel.style.height = ''
+
+	const { height } = panel.getBoundingClientRect()
+
+	panel.style.height = pinned
+
+	return height
+}
+
 /** A dialog that is taller than the room over the keyboard, at rest. */
 async function renderDialog(height: 'auto' | 'fit') {
 	renderUI(
 		<Dialog open onOpenChange={() => {}}>
 			<DialogPanel height={height} footer={false} aria-label="Search">
 				<Input aria-label="Name" />
-				<div style={{ height: window.innerHeight - KEYBOARD }} />
+				<div data-testid="content" style={{ height: window.innerHeight - KEYBOARD }} />
 			</DialogPanel>
 		</Dialog>,
 	)
@@ -97,6 +119,42 @@ describe('the travel of a dialog after the on-screen keyboard', () => {
 		},
 	)
 
+	// The field keeps the focus, so the box stays fitted to the visual viewport
+	// and writes its height again when the travel lands.
+	it('lands on the visual viewport when the field keeps the focus', async () => {
+		await renderDialog('fit')
+
+		const box = getSlot(document.body, 'overlay')
+
+		keyboardUp()
+
+		const fitted = box.offsetHeight
+
+		setViewportHeight(window.innerHeight - KEYBOARD / 2)
+
+		await sampleTravel(box, fitted, window.innerHeight - KEYBOARD / 2)
+
+		await pause(600)
+
+		expect(box.offsetHeight).toBe(window.innerHeight - KEYBOARD / 2)
+	})
+
+	it('travels to a new height of the content after the box is at rest', async () => {
+		const panel = await renderDialog('fit')
+
+		const box = getSlot(document.body, 'overlay')
+
+		keyboardUp()
+
+		keyboardDown()
+
+		await waitFor(() => expect(box.style.height).toBe(''), { timeout: budget(3000) })
+
+		await settledRect(panel, { frames: 5 })
+
+		await shrinkContent(panel)
+	})
+
 	it('fits the box at once when the keyboard comes back in the travel', async () => {
 		const panel = await renderDialog('fit')
 
@@ -122,8 +180,37 @@ describe('the travel of a dialog after the on-screen keyboard', () => {
 
 		expect(box.offsetHeight).toBe(fitted)
 
-		// The panel stops with the box, so a later change of its content travels.
-		expect(panel.getBoundingClientRect().bottom).toBeLessThanOrEqual(fitted)
+		// The panel follows the box no more, so a change of its content travels.
+		await waitFor(() => expect(panel.style.height).toBe(''), { timeout: budget(2000) })
+
+		await shrinkContent(panel)
+	})
+
+	// iOS Chrome changes the visual viewport on each frame while the keyboard goes
+	// down. The steps together last longer than the rest of the keyboard.
+	it('holds the box while the keyboard goes down over many frames', async () => {
+		await renderDialog('fit')
+
+		const box = getSlot(document.body, 'overlay')
+
+		keyboardUp()
+
+		const fitted = box.offsetHeight
+
+		// A slow frame of a loaded machine would be a rest, so the case fakes the timer.
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+		onTestFinished(() => {
+			vi.useRealTimers()
+		})
+
+		for (const covered of [240, 180, 120, 60, 0]) {
+			setViewportHeight(window.innerHeight - covered)
+
+			vi.advanceTimersByTime(60)
+
+			expect(box.offsetHeight).toBe(fitted)
+		}
 	})
 
 	it('holds the box when the keyboard comes back before its rest', async () => {
