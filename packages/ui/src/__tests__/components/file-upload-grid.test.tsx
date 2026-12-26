@@ -245,8 +245,13 @@ describe('FileUploadGrid limit', () => {
 		expect(screen.getByRole('alert')).toBeInTheDocument()
 	})
 
-	it('drops the refusal when a photo leaves', () => {
-		renderUI(<FileUploadGrid defaultValue={stored('a')} maxCount={1} />)
+	it.each([
+		['its default text', undefined],
+		['the text of the caller', 'Too many photos.'],
+	])('drops the refusal with %s when a photo leaves', (_, invalidMessage) => {
+		renderUI(
+			<FileUploadGrid defaultValue={stored('a')} maxCount={1} invalidMessage={invalidMessage} />,
+		)
 
 		pick(png())
 
@@ -613,7 +618,11 @@ describe('FileUploadGrid previews', () => {
 	})
 
 	it('keeps a live URL through the second effect run of StrictMode', () => {
-		renderUI(
+		const { rerender } = renderUI(<StrictMode>{null}</StrictMode>)
+
+		// React runs the effects twice for a component that mounts in a StrictMode
+		// that is already on the page.
+		rerender(
 			<StrictMode>
 				<FileUploadGrid defaultValue={[{ key: 'new', file: png() }]} />
 			</StrictMode>,
