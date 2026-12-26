@@ -54,6 +54,8 @@ export type Race = {
 	calledAt: DateText | null
 	/** The candidates, most votes first. */
 	candidates: Candidate[]
+	/** The seats that the race fills, such as 2 for a Senate race of Brazil. */
+	seats: number
 	/** The subregions of the race. A race of a district gives the subregions inside its district. */
 	subregions: RegionResult[]
 }
@@ -91,6 +93,8 @@ export type RegionRace = {
 	reporting: number
 	/** The candidates, most votes first. */
 	candidates: Candidate[]
+	/** The seats that the race fills, such as 2 for a Senate race of Brazil. */
+	seats: number
 	/** The first round, for a region whose result is from a runoff, or `null`. */
 	firstRound: FirstRound | null
 }

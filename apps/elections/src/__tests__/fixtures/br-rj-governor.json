@@ -1,0 +1,196 @@
+{
+	"election_name": "Brazil Governor - Rio de Janeiro",
+	"election_type": "Governor",
+	"election_scope": "Statewide",
+	"election_date": "2026-10-04T05:00:00.000Z",
+	"country": "BR",
+	"province": "BR-RJ",
+	"district": null,
+	"municipality": null,
+	"polls_open": null,
+	"polls_close": null,
+	"is_disputed": false,
+	"has_map": true,
+	"registered_voters": null,
+	"percent_reporting": 99.9,
+	"test_data": false,
+	"last_updated": "2026-10-05T19:16:52.789Z",
+	"round": 1,
+	"seats": 1,
+	"maps": [
+		{
+			"name": "Brazil",
+			"map": "assets/Brazil.svg"
+		},
+		{
+			"name": "Brazil",
+			"map": "https://civicapi.org/data/geojson/countries/BR.json"
+		}
+	],
+	"candidates": [
+		{
+			"name": "Douglas Ruas dos Santos",
+			"candidate_id": 325562,
+			"party": "PL",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": true,
+			"advanced": true,
+			"color": "#30306C",
+			"votes": 4271199,
+			"seats": 0,
+			"percent": 49.27
+		},
+		{
+			"name": "Eduardo da Costa Paes",
+			"candidate_id": 325563,
+			"party": "PSD",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": true,
+			"advanced": true,
+			"color": "#FFA400",
+			"votes": 3706984,
+			"seats": 0,
+			"percent": 42.76
+		},
+		{
+			"name": "Anthony William Garotinho Matheus de Oliveira",
+			"candidate_id": 325564,
+			"party": "Republicanos",
+			"incumbent": false,
+			"major_candidate": false,
+			"winner": false,
+			"advanced": false,
+			"color": "#005CA9",
+			"votes": 274411,
+			"seats": 0,
+			"percent": 3.17
+		}
+	],
+	"region_results": {
+		"rio_de_janeiro": {
+			"name": "Rio de Janeiro",
+			"type": "State",
+			"fill": "#30306C",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Douglas Ruas dos Santos",
+					"party": "PL",
+					"votes": 4271199,
+					"percent": 49.27,
+					"color": "#30306C",
+					"winner": true,
+					"advanced": true,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Eduardo da Costa Paes",
+					"party": "PSD",
+					"votes": 3706984,
+					"percent": 42.76,
+					"color": "#FFA400",
+					"winner": true,
+					"advanced": true,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Anthony William Garotinho Matheus de Oliveira",
+					"party": "Republicanos",
+					"votes": 274411,
+					"percent": 3.17,
+					"color": "#005CA9",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": false
+				}
+			]
+		},
+		"niterói": {
+			"name": "Niterói",
+			"type": "Municipality",
+			"fill": "#FFA400",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Eduardo da Costa Paes",
+					"party": "PSD",
+					"votes": 148902,
+					"percent": 49.72,
+					"color": "#FFA400",
+					"winner": true,
+					"advanced": true,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Douglas Ruas dos Santos",
+					"party": "PL",
+					"votes": 127926,
+					"percent": 42.72,
+					"color": "#30306C",
+					"winner": true,
+					"advanced": true,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Anthony William Garotinho Matheus de Oliveira",
+					"party": "Republicanos",
+					"votes": 5283,
+					"percent": 1.76,
+					"color": "#005CA9",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": false
+				}
+			]
+		},
+		"rio_de_janeiro_municipality": {
+			"name": "Rio de Janeiro",
+			"type": "Municipality",
+			"fill": "#FFA400",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Eduardo da Costa Paes",
+					"party": "PSD",
+					"votes": 1730683,
+					"percent": 52.52,
+					"color": "#FFA400",
+					"winner": true,
+					"advanced": true,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Douglas Ruas dos Santos",
+					"party": "PL",
+					"votes": 1319722,
+					"percent": 40.05,
+					"color": "#30306C",
+					"winner": true,
+					"advanced": true,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Anthony William Garotinho Matheus de Oliveira",
+					"party": "Republicanos",
+					"votes": 60118,
+					"percent": 1.82,
+					"color": "#005CA9",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": false
+				}
+			]
+		}
+	}
+}

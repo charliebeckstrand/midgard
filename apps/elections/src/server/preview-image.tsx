@@ -3,6 +3,7 @@ import { ImageResponse } from 'next/og'
 import { regionRows } from '../components/national-map'
 import type { PreviewPictureProps } from '../components/preview-picture'
 import { PreviewPicture } from '../components/preview-picture'
+import { SPLIT } from '../elections/parties'
 import type { Region } from '../elections/regions'
 import { findRegionById } from '../elections/regions'
 import type { Contest, Election } from '../elections/registry'
@@ -53,10 +54,14 @@ export async function officeImage(election: Election, contest: Contest): Promise
 		// is not called. That tie can still break, so the picture shows no result.
 		const open = seats !== undefined && seats.called < seats.total
 
-		return [id, winner === 'Split' && open ? null : winner]
+		return [id, winner === SPLIT && open ? null : winner]
 	})
 
-	return drawMap({ shapes: countryPaths(election.country), winners: new Map(winners) })
+	return drawMap({
+		country: election.country,
+		shapes: countryPaths(election.country),
+		winners: new Map(winners),
+	})
 }
 
 /**
@@ -74,7 +79,11 @@ export async function regionImage(election: Election, region: Region): Promise<R
 
 	const shapes = subregionPaths(region)
 
-	return drawMap({ shapes, winners: new Map([...shapes.paths.keys()].map((id) => [id, null])) })
+	return drawMap({
+		country: election.country,
+		shapes,
+		winners: new Map([...shapes.paths.keys()].map((id) => [id, null])),
+	})
 }
 
 /**
@@ -94,11 +103,12 @@ export async function regionOfficeImage(
 	const called = office.entries.every((entry) => entry.called)
 
 	return drawMap({
+		country: election.country,
 		shapes: subregionPaths(region),
 		winners: new Map(
 			office.subregions.map((subregion) => [
 				subregion.id,
-				called ? subregionWinner(subregion) : null,
+				called ? subregionWinner(region.country, subregion) : null,
 			]),
 		),
 	})

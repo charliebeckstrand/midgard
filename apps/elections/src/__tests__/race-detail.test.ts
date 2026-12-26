@@ -8,7 +8,7 @@ import { RaceDetail } from '../components/race-detail'
 import { SubregionMap } from '../components/race-detail/subregion-map'
 import type { ReadError } from '../components/retry-alert'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace } from '../server/civic-race'
+import { US_READER } from '../server/readers/us'
 import { subregionShapes } from '../server/subregion-shapes'
 import { readEntries } from '../utilities/results'
 import senate from './fixtures/senate.json'
@@ -21,7 +21,7 @@ const contest = election && findContest(election, 'senate')
 
 if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
 
-const entry = readEntries('us', contest, readNationalRace(87528, senate)).find(
+const entry = readEntries('us', contest, US_READER.readNationalRace(87528, senate, [])).find(
 	(candidate) => candidate.region.key === 'ga',
 )
 

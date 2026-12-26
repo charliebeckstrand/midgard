@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import {
-	CivicShapeError,
-	NO_PARTY,
-	foldName,
-	partySlot,
-	readNationalRace,
-	readRace,
-} from '../server/civic-race'
-import { atlasCountyNames } from '../server/county-names'
+import { NO_PARTY, partySlot } from '../elections/parties'
+import { CivicShapeError, foldName } from '../server/readers/fields'
+import { US_READER } from '../server/readers/us'
+import { subregionNames } from '../server/subregion-names'
 import akSenate from './fixtures/ak-senate.json'
 import ctGovernor from './fixtures/ct-governor.json'
 import ga06 from './fixtures/ga-06.json'
@@ -48,7 +43,7 @@ function readVoteOrder(lists: readonly { candidates: readonly { votes: number }[
 
 describe('readRace', () => {
 	it('reads a race, its candidates most votes first, and its counties by FIPS', () => {
-		const race = readRace(87087, gaSenate, '13', atlasCountyNames)
+		const race = US_READER.readRace(87087, gaSenate, '13', subregionNames('us'))
 
 		expect(race).toMatchObject({ id: 87087, special: false })
 
@@ -67,7 +62,7 @@ describe('readRace', () => {
 	})
 
 	it('sorts the candidates of the race and of each county most votes first, in any order that civicAPI sends', () => {
-		const race = readRace(87087, makeReversed(gaSenate), '13', atlasCountyNames)
+		const race = US_READER.readRace(87087, makeReversed(gaSenate), '13', subregionNames('us'))
 
 		expect(race.candidates.map((candidate) => candidate.name)).toEqual([
 			'Jon Ossoff',
@@ -80,22 +75,22 @@ describe('readRace', () => {
 	})
 
 	it('writes the times of a race in the zone of its state, with the name of the zone', () => {
-		expect(readRace(87087, gaSenate, '13', atlasCountyNames).pollsClose).toEqual({
+		expect(US_READER.readRace(87087, gaSenate, '13', subregionNames('us')).pollsClose).toEqual({
 			at: '2026-11-04T00:00:00.000Z',
 			locale: 'en',
 			text: 'Nov 3, 2026, 7:00 PM EST',
 		})
 
-		expect(readRace(86916, akSenate, '02', atlasCountyNames).pollsClose?.text).toBe(
+		expect(US_READER.readRace(86916, akSenate, '02', subregionNames('us')).pollsClose?.text).toBe(
 			'Nov 3, 2026, 8:00 PM AKST',
 		)
 
 		// civicAPI gives no call time for this race.
-		expect(readRace(87087, gaSenate, '13', atlasCountyNames).calledAt).toBeNull()
+		expect(US_READER.readRace(87087, gaSenate, '13', subregionNames('us')).calledAt).toBeNull()
 	})
 
 	it('reads the counties inside a House district', () => {
-		const race = readRace(87078, ga06, '13', atlasCountyNames)
+		const race = US_READER.readRace(87078, ga06, '13', subregionNames('us'))
 
 		expect(race.subregions.length).toBeGreaterThan(0)
 
@@ -103,7 +98,7 @@ describe('readRace', () => {
 	})
 
 	it('joins a county with no FIPS code to the atlas county of the same name', () => {
-		const race = readRace(87229, mnSenate, '27', atlasCountyNames)
+		const race = US_READER.readRace(87229, mnSenate, '27', subregionNames('us'))
 
 		const codes = new Map(race.subregions.map((subregion) => [subregion.name, subregion.id]))
 
@@ -115,13 +110,13 @@ describe('readRace', () => {
 	})
 
 	it('joins a county row with no code to the atlas county of the same name without its periods', () => {
-		const race = readRace(87136, in02, '18', atlasCountyNames)
+		const race = US_READER.readRace(87136, in02, '18', subregionNames('us'))
 
 		expect(race.subregions.find((subregion) => subregion.name === 'St Joseph')?.id).toBe('18141')
 	})
 
 	it('leaves out a county row with no code and no votes, such as Chicago inside Cook', () => {
-		const race = readRace(87112, il01, '17', atlasCountyNames)
+		const race = US_READER.readRace(87112, il01, '17', subregionNames('us'))
 
 		expect(race.subregions.map((subregion) => subregion.id).sort()).toEqual([
 			'17031',
@@ -131,7 +126,7 @@ describe('readRace', () => {
 	})
 
 	it('adds the two new Alaska areas into the Valdez-Cordova county of the atlas, and leaves out the state house districts', () => {
-		const race = readRace(86916, akSenate, '02', atlasCountyNames)
+		const race = US_READER.readRace(86916, akSenate, '02', subregionNames('us'))
 
 		const ids = race.subregions.map((subregion) => subregion.id)
 
@@ -176,7 +171,7 @@ describe('readRace', () => {
 
 			const raw = { ...akSenate, percent_reporting: reporting, candidates }
 
-			return readRace(86916, raw, '02', atlasCountyNames).subregions.find(
+			return US_READER.readRace(86916, raw, '02', subregionNames('us')).subregions.find(
 				(subregion) => subregion.id === '02261',
 			)?.counted
 		}
@@ -194,7 +189,7 @@ describe('readRace', () => {
 
 			const raw = { ...gaSenate, percent_reporting: 50, region_results: { appling } }
 
-			return readRace(87087, raw, '13', atlasCountyNames).subregions.map(
+			return US_READER.readRace(87087, raw, '13', subregionNames('us')).subregions.map(
 				(subregion) => subregion.counted,
 			)
 		}
@@ -216,7 +211,7 @@ describe('readRace', () => {
 				},
 			}
 
-			return readRace(86916, raw, '02', atlasCountyNames).subregions.map(
+			return US_READER.readRace(86916, raw, '02', subregionNames('us')).subregions.map(
 				(subregion) => subregion.counted,
 			)
 		}
@@ -229,7 +224,7 @@ describe('readRace', () => {
 	})
 
 	it('uses the county rows of Connecticut and leaves out its towns and planning regions', () => {
-		const race = readRace(87026, ctGovernor, '09', atlasCountyNames)
+		const race = US_READER.readRace(87026, ctGovernor, '09', subregionNames('us'))
 
 		expect(race.subregions.map((subregion) => subregion.id).sort()).toEqual([
 			'09001',
@@ -244,11 +239,11 @@ describe('readRace', () => {
 	})
 
 	it('marks a special election by its name', () => {
-		const race = readRace(
+		const race = US_READER.readRace(
 			1,
 			{ ...ga06, election_name: 'Ohio US Senate Special General' },
 			'13',
-			atlasCountyNames,
+			subregionNames('us'),
 		)
 
 		expect(race.special).toBe(true)
@@ -257,21 +252,21 @@ describe('readRace', () => {
 	it('reads a ballot choice with an empty party, such as None of These Candidates in Nevada, as no party', () => {
 		const choice = { ...ga06.candidates[0], name: 'None of These Candidates', party: '', votes: 1 }
 
-		const race = readRace(
+		const race = US_READER.readRace(
 			87078,
 			{ ...ga06, candidates: [...ga06.candidates, choice] },
 			'13',
-			atlasCountyNames,
+			subregionNames('us'),
 		)
 
 		expect(race.candidates.at(-1)).toMatchObject({ party: NO_PARTY, slot: 'zinc' })
 
 		expect(() =>
-			readRace(
+			US_READER.readRace(
 				87078,
 				{ ...ga06, candidates: [{ ...choice, party: null }] },
 				'13',
-				atlasCountyNames,
+				subregionNames('us'),
 			),
 		).toThrow(CivicShapeError)
 	})
@@ -284,9 +279,13 @@ describe('readRace', () => {
 			candidates: [{ ...first, [flag]: undefined }],
 		})
 
-		expect(() => readRace(87078, broken('winner'), '13', atlasCountyNames)).toThrow(/winner/)
+		expect(() => US_READER.readRace(87078, broken('winner'), '13', subregionNames('us'))).toThrow(
+			/winner/,
+		)
 
-		expect(() => readRace(87078, broken('incumbent'), '13', atlasCountyNames)).toThrow(/incumbent/)
+		expect(() =>
+			US_READER.readRace(87078, broken('incumbent'), '13', subregionNames('us')),
+		).toThrow(/incumbent/)
 	})
 
 	it('fails closed on a candidate with no votes', () => {
@@ -295,7 +294,9 @@ describe('readRace', () => {
 			candidates: [{ ...ga06.candidates[0], votes: undefined }],
 		}
 
-		expect(() => readRace(87078, broken, '13', atlasCountyNames)).toThrow(CivicShapeError)
+		expect(() => US_READER.readRace(87078, broken, '13', subregionNames('us'))).toThrow(
+			CivicShapeError,
+		)
 	})
 
 	it('fails closed on a county with no code whose name the atlas does not have', () => {
@@ -311,7 +312,9 @@ describe('readRace', () => {
 			},
 		}
 
-		expect(() => readRace(87078, broken, '13', atlasCountyNames)).toThrow(/names no county/)
+		expect(() => US_READER.readRace(87078, broken, '13', subregionNames('us'))).toThrow(
+			/names no county/,
+		)
 	})
 
 	it('fails closed on a row with no code and no type, because it could be a county', () => {
@@ -322,20 +325,24 @@ describe('readRace', () => {
 			},
 		}
 
-		expect(() => readRace(87078, broken, '13', atlasCountyNames)).toThrow(/type/)
+		expect(() => US_READER.readRace(87078, broken, '13', subregionNames('us'))).toThrow(/type/)
 	})
 })
 
 describe('readNationalRace', () => {
 	it('reads the election day in UTC, so the zone of the server does not change it', () => {
 		// This instant is still November 2 in each zone of the US.
-		const race = readNationalRace(87524, { ...house, election_date: '2026-11-03T00:00:00.000Z' })
+		const race = US_READER.readNationalRace(
+			87524,
+			{ ...house, election_date: '2026-11-03T00:00:00.000Z' },
+			[],
+		)
 
 		expect(race.day?.text).toBe('November 3')
 	})
 
 	it('reads the seats of each party and the race of each state', () => {
-		const race = readNationalRace(87528, senate)
+		const race = US_READER.readNationalRace(87528, senate, [])
 
 		expect(race.parties.map((party) => [party.party, party.slot, party.seats])).toEqual([
 			['Democratic', 'blue', 54],
@@ -357,11 +364,13 @@ describe('readNationalRace', () => {
 			region_results: { ga: { ...ga, name: undefined } },
 		}
 
-		expect(readNationalRace(87528, answer).regions.map((region) => region.key)).toEqual(['ga'])
+		expect(
+			US_READER.readNationalRace(87528, answer, []).regions.map((region) => region.key),
+		).toEqual(['ga'])
 	})
 
 	it('sorts the parties most seats first and the candidates of each state most votes first, in any order that civicAPI sends', () => {
-		const race = readNationalRace(87528, makeReversed(senate))
+		const race = US_READER.readNationalRace(87528, makeReversed(senate), [])
 
 		expect(race.parties.map((party) => party.party)).toEqual(['Democratic', 'Republican'])
 
@@ -371,7 +380,7 @@ describe('readNationalRace', () => {
 	})
 
 	it('reads the race of each district, keyed by state and district', () => {
-		const race = readNationalRace(87524, house)
+		const race = US_READER.readNationalRace(87524, house, [])
 
 		expect(race.regions.find((region) => region.key === 'ga-06')?.raceId).toBe(87078)
 
@@ -379,7 +388,9 @@ describe('readNationalRace', () => {
 	})
 
 	it('reads the runner-up of any party, so Nebraska reads its independent second', () => {
-		const nebraska = readNationalRace(87528, senate).regions.find((region) => region.key === 'ne')
+		const nebraska = US_READER.readNationalRace(87528, senate, []).regions.find(
+			(region) => region.key === 'ne',
+		)
 
 		expect(
 			nebraska?.candidates.slice(0, 2).map((candidate) => [candidate.name, candidate.slot]),
@@ -401,7 +412,7 @@ describe('the party colors and the names', () => {
 				NO_PARTY,
 				'Independent',
 				'Libertarian',
-			].map(partySlot),
+			].map((party) => partySlot('us', party)),
 		).toEqual(['blue', 'red', 'zinc', 'zinc', 'zinc', 'amber', 'amber'])
 	})
 

@@ -12,9 +12,9 @@ import type { RaceSearchState } from '../components/race-search'
 import { RaceSearch, RaceSearchProvider, useRaceSearch } from '../components/race-search'
 import type { Election } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace, readRace } from '../server/civic-race'
-import { atlasCountyNames } from '../server/county-names'
+import { US_READER } from '../server/readers/us'
 import { applyRunoffs } from '../server/runoffs'
+import { subregionNames } from '../server/subregion-names'
 import type { SubregionResults } from '../types'
 import { readEntries } from '../utilities/results'
 import gaSenate from './fixtures/ga-senate.json'
@@ -61,17 +61,17 @@ if (houseContest === undefined) throw new Error('The registry has no 2026 House.
 
 /** The House, with the runoff of the Louisiana 5th District. */
 const houseRace = applyRunoffs(
-	readNationalRace(87524, house),
-	new Map([['la-05', readRace(192000, runoff, '22', atlasCountyNames)]]),
+	US_READER.readNationalRace(87524, house, []),
+	new Map([['la-05', US_READER.readRace(192000, runoff, '22', subregionNames('us'))]]),
 )
 
 const races = [
-	{ contest, entries: readEntries('us', contest, readNationalRace(87528, senate)) },
+	{ contest, entries: readEntries('us', contest, US_READER.readNationalRace(87528, senate, [])) },
 	{ contest: houseContest, entries: readEntries('us', houseContest, houseRace) },
 ]
 
 /** The Georgia Senate race, as the page seeds it. */
-const georgia = seed(readRace(87087, gaSenate, '13', atlasCountyNames))
+const georgia = seed(US_READER.readRace(87087, gaSenate, '13', subregionNames('us')))
 
 /** The Drawer of a page, which reads its step from the address. */
 function drawer(client: QueryClient, raceSeed: typeof georgia | null = georgia) {

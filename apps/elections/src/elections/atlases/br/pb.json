@@ -1,0 +1,1993 @@
+{
+	"type": "Topology",
+	"objects": {
+		"municipalities": {
+			"type": "GeometryCollection",
+			"geometries": [
+				{
+					"type": "Polygon",
+					"arcs": [[0, 1, 2, 3]],
+					"id": "2500106",
+					"properties": { "name": "Água Branca" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[4, 5, 6, 7, 8, 9, 10, 11]],
+					"id": "2500205",
+					"properties": { "name": "Aguiar" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[12, 13, 14, 15, 16, 17, 18, 19, 20]],
+					"id": "2500304",
+					"properties": { "name": "Alagoa Grande" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[21, 22, 23, 24, -15]],
+					"id": "2500403",
+					"properties": { "name": "Alagoa Nova" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[25, 26, 27, 28, 29, -13]],
+					"id": "2500502",
+					"properties": { "name": "Alagoinha" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[30, 31, 32, 33, 34]],
+					"id": "2500536",
+					"properties": { "name": "Alcantil" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[35, 36, 37, 38, 39, 40]],
+					"id": "2500577",
+					"properties": { "name": "Algodão de Jandaíra" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[41, 42, 43, 44, 45]],
+					"id": "2500601",
+					"properties": { "name": "Alhandra" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[46, 47, 48, 49, 50, 51, 52, 53, 54]],
+					"id": "2500700",
+					"properties": { "name": "São João do Rio do Peixe" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[55, 56, 57, 58]],
+					"id": "2500734",
+					"properties": { "name": "Amparo" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[59, 60, 61, 62, 63, 64]],
+					"id": "2500775",
+					"properties": { "name": "Aparecida" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[65, 66, 67, 68, 69, 70, 71, 72, 73]],
+					"id": "2500809",
+					"properties": { "name": "Araçagi" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[74, 75, 76, 77, 78, -40]],
+					"id": "2500908",
+					"properties": { "name": "Arara" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[79, 80, 81, 82, 83, 84]],
+					"id": "2501005",
+					"properties": { "name": "Araruna" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-30, 85, -75, -39, 86, 87, -22, -14]],
+					"id": "2501104",
+					"properties": { "name": "Areia" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[88, 89, 90, 91, 92]],
+					"id": "2501153",
+					"properties": { "name": "Areia de Baraúnas" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[93, 94, 95, 96]],
+					"id": "2501203",
+					"properties": { "name": "Areial" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[97, 98, 99, 100, 101, 102]],
+					"id": "2501302",
+					"properties": { "name": "Aroeiras" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[103, 104, 105, 106, 107]],
+					"id": "2501351",
+					"properties": { "name": "Assunção" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[108, 109, 110, 111]],
+					"id": "2501401",
+					"properties": { "name": "Baía da Traição" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[112, 113, 114, 115, 116, 117]],
+					"id": "2501500",
+					"properties": { "name": "Bananeiras" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[118, 119, 120, 121]],
+					"id": "2501534",
+					"properties": { "name": "Baraúna" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[122, 123, 124, 125, 126, 127, -33]],
+					"id": "2501575",
+					"properties": { "name": "Barra de Santana" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[128, 129, 130, 131, 132, 133, -36]],
+					"id": "2501609",
+					"properties": { "name": "Barra de Santa Rosa" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[134, 135, 136, 137, 138, 139, -35]],
+					"id": "2501708",
+					"properties": { "name": "Barra de São Miguel" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[140, 141]],
+					"id": "2501807",
+					"properties": { "name": "Bayeux" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[142, 143, 144, 145, 146, -116]],
+					"id": "2501906",
+					"properties": { "name": "Belém" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[147, 148, 149, 150]],
+					"id": "2502003",
+					"properties": { "name": "Belém do Brejo do Cruz" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[151, 152, 153, 154]],
+					"id": "2502052",
+					"properties": { "name": "Bernardino Batista" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[155, 156, 157, 158]],
+					"id": "2502102",
+					"properties": { "name": "Boa Ventura" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[159, 160, 161, 162, 163, 164]],
+					"id": "2502151",
+					"properties": { "name": "Boa Vista" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[165, 166, 167, 168]],
+					"id": "2502201",
+					"properties": { "name": "Bom Jesus" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[169, 170, 171, 172, 173]],
+					"id": "2502300",
+					"properties": { "name": "Bom Sucesso" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[174, 175, 176, 177, 178]],
+					"id": "2502409",
+					"properties": { "name": "Bonito de Santa Fé" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[179, -161, 180, -136, 181, -127]],
+					"id": "2502508",
+					"properties": { "name": "Boqueirão" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[182, 183, -10]],
+					"id": "2502607",
+					"properties": { "name": "Igaracy" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[184, 185, 186, -114]],
+					"id": "2502706",
+					"properties": { "name": "Borborema" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[187, 188, 189, 190, -151]],
+					"id": "2502805",
+					"properties": { "name": "Brejo do Cruz" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[191, 192, 193, -172]],
+					"id": "2502904",
+					"properties": { "name": "Brejo dos Santos" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[194, 195, 196, -42]],
+					"id": "2503001",
+					"properties": { "name": "Caaporã" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-181, -160, 197, 198, -137]],
+					"id": "2503100",
+					"properties": { "name": "Cabaceiras" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[199, 200, 201]],
+					"id": "2503209",
+					"properties": { "name": "Cabedelo" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[202, -166, 203]],
+					"id": "2503308",
+					"properties": { "name": "Cachoeira dos Índios" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[204, 205, 206, 207, 208, 209]],
+					"id": "2503407",
+					"properties": { "name": "Cacimba de Areia" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[210, 211, 212, 213, 214, -80]],
+					"id": "2503506",
+					"properties": { "name": "Cacimba de Dentro" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[215, 216, 217, 218, -210]],
+					"id": "2503555",
+					"properties": { "name": "Cacimbas" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[219, 220, 221, 222, 223, 224, -146]],
+					"id": "2503605",
+					"properties": { "name": "Caiçara" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[225, 226, -47, -167, -203, 227]],
+					"id": "2503704",
+					"properties": { "name": "Cajazeiras" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[228, 229, 230, 231]],
+					"id": "2503753",
+					"properties": { "name": "Cajazeirinhas" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[232, 233, 234, 235, 236]],
+					"id": "2503803",
+					"properties": { "name": "Caldas Brandão" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[237, 238, 239, 240, 241]],
+					"id": "2503902",
+					"properties": { "name": "Camalaú" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[242, 243, 244, 245, 246, 247, 248, 249, -162]],
+					"id": "2504009",
+					"properties": { "name": "Campina Grande" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[250, 251, 252, 253, 254, 255]],
+					"id": "2504033",
+					"properties": { "name": "Capim" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[256, 257, 258, 259, 260, -139]],
+					"id": "2504074",
+					"properties": { "name": "Caraúbas" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[261, 262, -6]],
+					"id": "2504108",
+					"properties": { "name": "Carrapateira" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-79, 263, -213, 264, -129, -41]],
+					"id": "2504157",
+					"properties": { "name": "Casserengue" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[265, 266, 267, 268, 269]],
+					"id": "2504207",
+					"properties": { "name": "Catingueira" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[270, -193, 271, 272, 273, -188, -150]],
+					"id": "2504306",
+					"properties": { "name": "Catolé do Rocha" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[274, -243, -180, -126]],
+					"id": "2504355",
+					"properties": { "name": "Caturité" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[275, 276, 277, 278, 279, -175, 280]],
+					"id": "2504405",
+					"properties": { "name": "Conceição" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-269, 281, 282, 283, 284, 285, -230]],
+					"id": "2504504",
+					"properties": { "name": "Condado" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[286, 287, 288, 289, -44]],
+					"id": "2504603",
+					"properties": { "name": "Conde" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[290, -260, 291, 292, 293, -239]],
+					"id": "2504702",
+					"properties": { "name": "Congo" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[294, 295, 296, 297, -11]],
+					"id": "2504801",
+					"properties": { "name": "Coremas" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[298, 299, -292, -259]],
+					"id": "2504850",
+					"properties": { "name": "Coxixola" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[300, 301, 302, 303]],
+					"id": "2504900",
+					"properties": { "name": "Cruz do Espírito Santo" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[304, 305, 306, 307]],
+					"id": "2505006",
+					"properties": { "name": "Cubati" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[308, 309, 310, -122, 311, -131, 312, -211, -85]],
+					"id": "2505105",
+					"properties": { "name": "Cuité" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[313, 314, 315, -28]],
+					"id": "2505204",
+					"properties": { "name": "Cuitegi" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[316, -251, 317, -69]],
+					"id": "2505238",
+					"properties": { "name": "Cuité de Mamanguape" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[318, 319, 320, 321, 322, 323, -71]],
+					"id": "2505279",
+					"properties": { "name": "Curral de Cima" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[324, 325, 326, 327, -158]],
+					"id": "2505303",
+					"properties": { "name": "Curral Velho" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-265, -212, -313, -130]],
+					"id": "2505352",
+					"properties": { "name": "Damião" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[328, 329, 330, -217]],
+					"id": "2505402",
+					"properties": { "name": "Desterro" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[331, 332, 333, -283]],
+					"id": "2505501",
+					"properties": { "name": "Vista Serrana" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[334, 335, -280, 336, 337, -325, -157]],
+					"id": "2505600",
+					"properties": { "name": "Diamante" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-215, 338, -118, 339, 340, -81]],
+					"id": "2505709",
+					"properties": { "name": "Dona Inês" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-324, 341, 342, 343, -72]],
+					"id": "2505808",
+					"properties": { "name": "Duas Estradas" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-296, 344, 345, -270, -229]],
+					"id": "2505907",
+					"properties": { "name": "Emas" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-88, 346, 347, -96, 348, -23]],
+					"id": "2506004",
+					"properties": { "name": "Esperança" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[349, 350, -245, 351, -102]],
+					"id": "2506103",
+					"properties": { "name": "Fagundes" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[352, 353]],
+					"id": "2506202",
+					"properties": { "name": "Frei Martinho" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[354, -124, 355, 356, -98]],
+					"id": "2506251",
+					"properties": { "name": "Gado Bravo" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[357, -66, 358, 359, -314, -27]],
+					"id": "2506301",
+					"properties": { "name": "Guarabira" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[360, 361, 362, -233, 363, -20]],
+					"id": "2506400",
+					"properties": { "name": "Gurinhém" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[364, 365, 366, 367, 368, -165]],
+					"id": "2506509",
+					"properties": { "name": "Gurjão" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[369, -337, -279]],
+					"id": "2506608",
+					"properties": { "name": "Ibiara" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[370, 371, 372, 373, -1]],
+					"id": "2506707",
+					"properties": { "name": "Imaculada" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-351, 374, 375, 376, 377, 378, -246]],
+					"id": "2506806",
+					"properties": { "name": "Ingá" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[379, 380, 381, 382, 383, 384]],
+					"id": "2506905",
+					"properties": { "name": "Itabaiana" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[385, -335, -156, 386, 387, 388, -183, -9]],
+					"id": "2507002",
+					"properties": { "name": "Itaporanga" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-318, -256, 389, -319, -70]],
+					"id": "2507101",
+					"properties": { "name": "Itapororoca" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[390, 391, 392, -375, -350, -101]],
+					"id": "2507200",
+					"properties": { "name": "Itatuba" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[393, -321, 394, 395, -222]],
+					"id": "2507309",
+					"properties": { "name": "Jacaraú" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[396, 397, -272, -192, -171]],
+					"id": "2507408",
+					"properties": { "name": "Jericó" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[398, -289, 399, -202, 400, -142]],
+					"id": "2507507",
+					"properties": { "name": "João Pessoa" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[401, -377, 402, -361, -19]],
+					"id": "2507606",
+					"properties": { "name": "Juarez Távora" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[403, -366, 404, 405, 406, -106]],
+					"id": "2507705",
+					"properties": { "name": "Juazeirinho" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[407, 408, 409, 410, 411, -108]],
+					"id": "2507804",
+					"properties": { "name": "Junco do Seridó" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[412, 413, 414, 415, -384]],
+					"id": "2507903",
+					"properties": { "name": "Juripiranga" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[416, 417, 418, 419, -3]],
+					"id": "2508000",
+					"properties": { "name": "Juru" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[420, 421, 422, 423, -397, -170]],
+					"id": "2508109",
+					"properties": { "name": "Lagoa" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-342, -323, 424, -221]],
+					"id": "2508208",
+					"properties": { "name": "Lagoa de Dentro" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[425, 426, 427, 428, 429, -248]],
+					"id": "2508307",
+					"properties": { "name": "Lagoa Seca" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[430, 431, 432, 433]],
+					"id": "2508406",
+					"properties": { "name": "Lastro" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[434, 435, 436, 437, -331]],
+					"id": "2508505",
+					"properties": { "name": "Livramento" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[438, 439, -224]],
+					"id": "2508554",
+					"properties": { "name": "Logradouro" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[440, 441, 442]],
+					"id": "2508604",
+					"properties": { "name": "Lucena" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-373, 443, 444, 445, 446, -267]],
+					"id": "2508703",
+					"properties": { "name": "Mãe D'água" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[447, 448, -332, -282]],
+					"id": "2508802",
+					"properties": { "name": "Malta" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[449, 450, 451, -395, -320, -390, -255]],
+					"id": "2508901",
+					"properties": { "name": "Mamanguape" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[452, 453, 454, -327]],
+					"id": "2509008",
+					"properties": { "name": "Manaíra" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[455, 456, -112]],
+					"id": "2509057",
+					"properties": { "name": "Marcação" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[457, -237, 458, -68]],
+					"id": "2509107",
+					"properties": { "name": "Mari" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[459, 460, -49]],
+					"id": "2509156",
+					"properties": { "name": "Marizópolis" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[461, -426, -247, 462, 463, -17]],
+					"id": "2509206",
+					"properties": { "name": "Massaranduba" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[464, -451, 465, -110]],
+					"id": "2509305",
+					"properties": { "name": "Mataraca" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-25, 466, -427, -462, -16]],
+					"id": "2509339",
+					"properties": { "name": "Matinhas" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-424, 467, 468, -398]],
+					"id": "2509370",
+					"properties": { "name": "Mato Grosso" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[469, 470, -444, -372]],
+					"id": "2509396",
+					"properties": { "name": "Maturéia" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-403, -376, -393, 471, -381, 472, -362]],
+					"id": "2509404",
+					"properties": { "name": "Mogeiro" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[473, 474, -429, 475, -94]],
+					"id": "2509503",
+					"properties": { "name": "Montadas" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-178, 476, 477, 478]],
+					"id": "2509602",
+					"properties": { "name": "Monte Horebe" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[479, 480, 481, 482, 483, -241]],
+					"id": "2509701",
+					"properties": { "name": "Monteiro" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-364, -458, -67, -358, -26, -21]],
+					"id": "2509800",
+					"properties": { "name": "Mulungu" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[484, 485, 486, -391, -100]],
+					"id": "2509909",
+					"properties": { "name": "Natuba" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[487, 488, -460, -48, -227, 489, -262, -5]],
+					"id": "2510006",
+					"properties": { "name": "Nazarezinho" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[490, 491, -310]],
+					"id": "2510105",
+					"properties": { "name": "Nova Floresta" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[492, 493, 494, 495]],
+					"id": "2510204",
+					"properties": { "name": "Nova Olinda" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[496, 497, 498]],
+					"id": "2510303",
+					"properties": { "name": "Nova Palmeira" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-374, -266, -346, 499, 500, -417, -2]],
+					"id": "2510402",
+					"properties": { "name": "Olho D'água" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-306, 501, 502, 503, -133]],
+					"id": "2510501",
+					"properties": { "name": "Olivedos" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[504, 505, -58]],
+					"id": "2510600",
+					"properties": { "name": "Ouro Velho" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[506, 507, -437, 508, 509, 510, -368]],
+					"id": "2510659",
+					"properties": { "name": "Parari" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[511, -205, -219, -89]],
+					"id": "2510709",
+					"properties": { "name": "Passagem" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[512, 513, 514, -448, 515, 516, -207]],
+					"id": "2510808",
+					"properties": { "name": "Patos" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-334, 517, 518, 519, 520, -468, -423, 521, -284]],
+					"id": "2510907",
+					"properties": { "name": "Paulista" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-328, 522, -496, 523, -387, -159]],
+					"id": "2511004",
+					"properties": { "name": "Pedra Branca" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[524, -497, 525, 526, -308, 527, -120]],
+					"id": "2511103",
+					"properties": { "name": "Pedra Lavrada" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[528, -304, 529, -414, 530, -195, -46]],
+					"id": "2511202",
+					"properties": { "name": "Pedras de Fogo" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-389, 531, -500, -345, -295, -184]],
+					"id": "2511301",
+					"properties": { "name": "Piancó" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-311, -492, 532, -354, 533, -498, -525, -119]],
+					"id": "2511400",
+					"properties": { "name": "Picuí" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-416, 534, 535, 536, -385]],
+					"id": "2511509",
+					"properties": { "name": "Pilar" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-316, 537, 538, -76, -86, -29]],
+					"id": "2511608",
+					"properties": { "name": "Pilões" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-360, 539, 540, -538, -315]],
+					"id": "2511707",
+					"properties": { "name": "Pilõezinhos" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[541, -143, -115, -187, 542, -540, -359, -74]],
+					"id": "2511806",
+					"properties": { "name": "Pirpirituba" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-197, 543, -287, -43]],
+					"id": "2511905",
+					"properties": { "name": "Pitimbu" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-134, -504, 544, -163, -250, 545, -474, -97, -348, 546, -37]],
+					"id": "2512002",
+					"properties": { "name": "Pocinhos" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-154, 547, 548, 549]],
+					"id": "2512036",
+					"properties": { "name": "Poço Dantas" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[550, 551, 552, -53]],
+					"id": "2512077",
+					"properties": { "name": "Poço de José de Moura" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[553, -62, 554, -297, -232, 555, -285, -522, -422, 556, -64]],
+					"id": "2512101",
+					"properties": { "name": "Pombal" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-506, 557, -481, 558, -59]],
+					"id": "2512200",
+					"properties": { "name": "Prata" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-523, 559, 560, 561, -493]],
+					"id": "2512309",
+					"properties": { "name": "Princesa Isabel" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-430, -475, -546, -249]],
+					"id": "2512408",
+					"properties": { "name": "Puxinanã" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-352, -244, -275, -125, -355, -103]],
+					"id": "2512507",
+					"properties": { "name": "Queimadas" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-512, 562, -513, -206]],
+					"id": "2512606",
+					"properties": { "name": "Quixaba" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-547, -347, -87, -38]],
+					"id": "2512705",
+					"properties": { "name": "Remígio" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-394, -425, -322]],
+					"id": "2512721",
+					"properties": { "name": "Pedro Régis" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-341, 563, -82]],
+					"id": "2512747",
+					"properties": { "name": "Riachão" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[564, -463, -379]],
+					"id": "2512754",
+					"properties": { "name": "Riachão do Bacamarte" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[565, 566, -236]],
+					"id": "2512762",
+					"properties": { "name": "Riachão do Poço" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-128, -182, -135, -34]],
+					"id": "2512788",
+					"properties": { "name": "Riacho de Santo Antônio" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-469, -521, 567, -273]],
+					"id": "2512804",
+					"properties": { "name": "Riacho dos Cavalos" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-466, -450, -254, 568, -442, 569, -456, -111]],
+					"id": "2512903",
+					"properties": { "name": "Rio Tinto" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[570, -104, -412, 571, -91]],
+					"id": "2513000",
+					"properties": { "name": "Salgadinho" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-472, -392, -487, 572, -382]],
+					"id": "2513109",
+					"properties": { "name": "Salgado de São Félix" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[573, 574, -356, -123, -32]],
+					"id": "2513158",
+					"properties": { "name": "Santa Cecília" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[575, -432, 576, 577, -421, -174]],
+					"id": "2513208",
+					"properties": { "name": "Santa Cruz" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-168, -55, 578, 579]],
+					"id": "2513307",
+					"properties": { "name": "Santa Helena" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-276, 580]],
+					"id": "2513356",
+					"properties": { "name": "Santa Inês" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-572, -411, 581, 582, 583, 584, -92]],
+					"id": "2513406",
+					"properties": { "name": "Santa Luzia" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[585, -453, -326, -338, -370, -278]],
+					"id": "2513505",
+					"properties": { "name": "Santana de Mangueira" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-524, -495, 586, -418, -501, -532, -388]],
+					"id": "2513604",
+					"properties": { "name": "Santana dos Garrotes" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[587, -552, 588, -548, -153]],
+					"id": "2513653",
+					"properties": { "name": "Joca Claudino" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-290, -399, -141, -401, -201, 589, -443, -569, -253, 590, -301, -529, -45]],
+					"id": "2513703",
+					"properties": { "name": "Santa Rita" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-447, 591, -516, -268]],
+					"id": "2513802",
+					"properties": { "name": "Santa Teresinha" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-404, 592, -507, -367]],
+					"id": "2513851",
+					"properties": { "name": "Santo André" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-274, -568, -520, 593, -189]],
+					"id": "2513901",
+					"properties": { "name": "São Bento" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-286, -556, -231]],
+					"id": "2513927",
+					"properties": { "name": "São Bentinho" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-199, 594, -257, -138]],
+					"id": "2513943",
+					"properties": { "name": "São Domingos do Cariri" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-554, -63]],
+					"id": "2513968",
+					"properties": { "name": "São Domingos" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-557, -578, 595, -65]],
+					"id": "2513984",
+					"properties": { "name": "São Francisco" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-369, -511, 596, -299, -258, -595, -198]],
+					"id": "2514008",
+					"properties": { "name": "São João do Cariri" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[597, 598, -238]],
+					"id": "2514107",
+					"properties": { "name": "São João do Tigre" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-298, -555, -61, 599, -488, -12]],
+					"id": "2514206",
+					"properties": { "name": "São José da Lagoa Tapada" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[600, 601, -176, -336, -386, -8]],
+					"id": "2514305",
+					"properties": { "name": "São José de Caiana" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-449, -515, 602, 603, -518, -333]],
+					"id": "2514404",
+					"properties": { "name": "São José de Espinharas" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-363, -473, -380, -537, 604, -234]],
+					"id": "2514453",
+					"properties": { "name": "São José dos Ramos" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-478, 605, -601, -7, -263, -490, -226, 606]],
+					"id": "2514503",
+					"properties": { "name": "São José de Piranhas" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[607, -560, -455]],
+					"id": "2514552",
+					"properties": { "name": "São José de Princesa" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-517, -592, -446, 608, -208]],
+					"id": "2514602",
+					"properties": { "name": "São José do Bonfim" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-191, 609, -148]],
+					"id": "2514651",
+					"properties": { "name": "São José do Brejo do Cruz" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[610, -582, -410]],
+					"id": "2514701",
+					"properties": { "name": "São José do Sabugi" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[611, 612, 613, -509, -436]],
+					"id": "2514800",
+					"properties": { "name": "São José dos Cordeiros" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-585, 614, 615, -603, -514, -563, -93]],
+					"id": "2514909",
+					"properties": { "name": "São Mamede" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[616, -535, -415, -530, -303]],
+					"id": "2515005",
+					"properties": { "name": "São Miguel de Taipu" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-349, -95, -476, -428, -467, -24]],
+					"id": "2515104",
+					"properties": { "name": "São Sebastião de Lagoa de Roça" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-484, 617, 618, -598, -242]],
+					"id": "2515203",
+					"properties": { "name": "São Sebastião do Umbuzeiro" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-317, -459, -567, 619, -302, -591, -252]],
+					"id": "2515302",
+					"properties": { "name": "Sapé" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-527, 620, 621, -406, 622, -502, -305]],
+					"id": "2515401",
+					"properties": { "name": "São Vicente do Seridó" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-300, -597, -510, -614, 623, -293]],
+					"id": "2515500",
+					"properties": { "name": "Serra Branca" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[624, -343, -220, -145]],
+					"id": "2515609",
+					"properties": { "name": "Serra da Raiz" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-602, -606, -477, -177]],
+					"id": "2515708",
+					"properties": { "name": "Serra Grande" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-464, -565, -378, -402, -18]],
+					"id": "2515807",
+					"properties": { "name": "Serra Redonda" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-539, -541, -543, -186, 625, -77]],
+					"id": "2515906",
+					"properties": { "name": "Serraria" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-344, -625, -144, -542, -73]],
+					"id": "2515930",
+					"properties": { "name": "Sertãozinho" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-605, -536, -617, -620, -566, -235]],
+					"id": "2515971",
+					"properties": { "name": "Sobrado" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-626, -185, -113, -339, -214, -264, -78]],
+					"id": "2516003",
+					"properties": { "name": "Solânea" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-545, -503, -623, -405, -365, -164]],
+					"id": "2516102",
+					"properties": { "name": "Soledade" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-528, -307, -132, -312, -121]],
+					"id": "2516151",
+					"properties": { "name": "Sossêgo" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-461, -489, -600, -60, -596, -577, -431, 626, -50]],
+					"id": "2516201",
+					"properties": { "name": "Sousa" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-559, -480, -240, -294, -624, -613, 627, -56]],
+					"id": "2516300",
+					"properties": { "name": "Sumé" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-564, -340, -117, -147, -225, -440, 628, -83]],
+					"id": "2516409",
+					"properties": { "name": "Tacima" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-218, -438, -508, -593, -105, -571, -90]],
+					"id": "2516508",
+					"properties": { "name": "Taperoá" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-587, -494, -562, 629, -419]],
+					"id": "2516607",
+					"properties": { "name": "Tavares" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-609, -445, -471, 630, -329, -216, -209]],
+					"id": "2516706",
+					"properties": { "name": "Teixeira" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-407, -622, 631, -408, -107]],
+					"id": "2516755",
+					"properties": { "name": "Tenório" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-579, -54, -553, -588, -152, 632]],
+					"id": "2516805",
+					"properties": { "name": "Triunfo" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[633, 634, -549, -589, -551, -52]],
+					"id": "2516904",
+					"properties": { "name": "Uiraúna" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-357, -575, 635, -485, -99]],
+					"id": "2517001",
+					"properties": { "name": "Umbuzeiro" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[636, -615, -584]],
+					"id": "2517100",
+					"properties": { "name": "Várzea" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[-627, -434, 637, -634, -51]],
+					"id": "2517209",
+					"properties": { "name": "Vieirópolis" }
+				},
+				{
+					"type": "Polygon",
+					"arcs": [[638, -618, -483]],
+					"id": "2517407",
+					"properties": { "name": "Zabelê" }
+				}
+			]
+		}
+	},
+	"arcs": [
+		[[3005, 6426], [-61, -319], [-190, -172], [-126, 25]],
+		[[2628, 5960], [-8, 16]],
+		[[2620, 5976], [58, 326], [-85, 600]],
+		[[2593, 6902], [199, -325], [91, 10], [122, -161]],
+		[[1262, 4239], [-67, 126]],
+		[[1195, 4365], [-133, 368]],
+		[[1062, 4733], [120, 220]],
+		[[1182, 4953], [44, 102]],
+		[[1226, 5055], [266, -73]],
+		[[1492, 4982], [-149, -130], [216, -189], [220, -2]],
+		[[1779, 4661], [-77, -338]],
+		[[1702, 4323], [-282, -7], [-158, -77]],
+		[[8184, 4408], [-200, -358]],
+		[[7984, 4050], [-237, 352]],
+		[[7747, 4402], [-61, 261]],
+		[[7686, 4663], [14, 67]],
+		[[7700, 4730], [72, 185]],
+		[[7772, 4915], [126, -59]],
+		[[7898, 4856], [239, -53]],
+		[[8137, 4803], [103, -214]],
+		[[8240, 4589], [-56, -181]],
+		[[7747, 4402], [-234, -14]],
+		[[7513, 4388], [-188, 110]],
+		[[7325, 4498], [108, 225]],
+		[[7433, 4723], [253, -60]],
+		[[8184, 4408], [138, -297]],
+		[[8322, 4111], [-30, -174]],
+		[[8292, 3937], [-236, -65]],
+		[[8056, 3872], [-48, 56]],
+		[[8008, 3928], [-24, 122]],
+		[[6642, 7728], [145, -15], [120, 128]],
+		[[6907, 7841], [164, -692]],
+		[[7071, 7149], [-100, -281], [-191, 65]],
+		[[6780, 6933], [-140, 147], [57, 355], [-55, 235]],
+		[[6642, 7670], [0, 58]],
+		[[7217, 3365], [-187, 271], [-348, 338]],
+		[[6682, 3974], [84, 169], [127, 18], [185, -275]],
+		[[7078, 3886], [210, -228], [157, 57]],
+		[[7445, 3715], [11, -34]],
+		[[7456, 3681], [-17, -9]],
+		[[7439, 3672], [-222, -307]],
+		[[9592, 6061], [174, 237], [88, -88]],
+		[[9854, 6210], [-152, -128], [135, -300]],
+		[[9837, 5782], [-155, -173], [-61, -243]],
+		[[9621, 5366], [-253, 135]],
+		[[9368, 5501], [221, 313], [3, 247]],
+		[[489, 3383], [378, 102], [-19, 482]],
+		[[848, 3967], [192, -196]],
+		[[1040, 3771], [-67, -172], [63, -331]],
+		[[1036, 3268], [12, -691]],
+		[[1048, 2577], [16, -126]],
+		[[1064, 2451], [-139, 56], [-102, -103]],
+		[[823, 2404], [-146, 385]],
+		[[677, 2789], [-60, 180]],
+		[[617, 2969], [64, 356], [-192, 58]],
+		[[4250, 6913], [199, 113], [49, -359], [-118, -207]],
+		[[4380, 6460], [-1, 2], [-135, 86]],
+		[[4244, 6548], [-52, 365]],
+		[[4192, 6913], [58, 0]],
+		[[1700, 2924], [-133, 390], [58, 297], [-84, 200]],
+		[[1541, 3811], [210, -83], [138, 32]],
+		[[1889, 3760], [37, -46]],
+		[[1926, 3714], [11, -232], [-69, -249]],
+		[[1868, 3233], [16, -411]],
+		[[1884, 2822], [-184, 102]],
+		[[8308, 3446], [188, 158], [25, 370]],
+		[[8521, 3974], [163, 240]],
+		[[8684, 4214], [131, -135]],
+		[[8815, 4079], [-65, -74], [-19, -387]],
+		[[8731, 3618], [-133, -336]],
+		[[8598, 3282], [-53, -84]],
+		[[8545, 3198], [-9, 5]],
+		[[8536, 3203], [-87, 38]],
+		[[8449, 3241], [-141, 205]],
+		[[7456, 3681], [306, 108], [81, 90]],
+		[[7843, 3879], [-19, -187]],
+		[[7824, 3692], [-86, -219]],
+		[[7738, 3473], [-231, 30]],
+		[[7507, 3503], [-68, 169]],
+		[[7295, 2270], [340, 325]],
+		[[7635, 2595], [107, -122]],
+		[[7742, 2473], [93, -435]],
+		[[7835, 2038], [40, -166]],
+		[[7875, 1872], [-68, -34], [-276, 158], [-17, 4], [-228, 23]],
+		[[7286, 2023], [9, 247]],
+		[[8008, 3928], [-165, -49]],
+		[[7445, 3715], [57, 150], [20, 500]],
+		[[7522, 4365], [-9, 23]],
+		[[4425, 4500], [34, 508], [-66, 105]],
+		[[4393, 5113], [226, -182]],
+		[[4619, 4931], [37, -304]],
+		[[4656, 4627], [-68, -176]],
+		[[4588, 4451], [-163, 49]],
+		[[7043, 4584], [174, 43]],
+		[[7217, 4627], [2, -5]],
+		[[7219, 4622], [-15, -175], [-134, -99]],
+		[[7070, 4348], [-27, 236]],
+		[[7400, 6296], [23, 282], [179, 268], [85, 254]],
+		[[7687, 7100], [138, -110]],
+		[[7825, 6990], [142, -124], [41, -609]],
+		[[8008, 6257], [-433, 95]],
+		[[7575, 6352], [-174, -56]],
+		[[7401, 6296], [-1, 0]],
+		[[5086, 4401], [-85, 350]],
+		[[5001, 4751], [164, 132], [133, -42]],
+		[[5298, 4841], [10, -347], [-48, -153]],
+		[[5260, 4341], [-64, -36]],
+		[[5196, 4305], [-110, 96]],
+		[[9651, 3045], [-85, -520]],
+		[[9566, 2525], [-101, -20]],
+		[[9465, 2505], [-86, 338], [31, 146]],
+		[[9410, 2989], [241, 56]],
+		[[7757, 2773], [19, 300], [81, 209]],
+		[[7857, 3282], [193, 76], [93, -94]],
+		[[8143, 3264], [24, -56]],
+		[[8167, 3208], [-72, -210], [58, -288]],
+		[[8153, 2710], [-35, -214]],
+		[[8118, 2496], [-175, 247], [-186, 30]],
+		[[6377, 2498], [-99, 49], [6, 368]],
+		[[6284, 2915], [47, -27]],
+		[[6331, 2888], [20, -190]],
+		[[6351, 2698], [26, -200]],
+		[[7071, 7149], [65, 131], [156, -88]],
+		[[7292, 7192], [-24, -218], [110, -165], [-103, -283]],
+		[[7275, 6526], [-118, 9], [-219, -266]],
+		[[6938, 6269], [-101, 133]],
+		[[6837, 6402], [-166, 390], [71, 126]],
+		[[6742, 6918], [38, 15]],
+		[[7217, 3365], [-66, -320]],
+		[[7151, 3045], [-206, -213], [98, -386]],
+		[[7043, 2446], [-140, 203], [-210, 165]],
+		[[6693, 2814], [-389, 740]],
+		[[6304, 3554], [254, 482]],
+		[[6558, 4036], [124, -62]],
+		[[6642, 7670], [-160, -572]],
+		[[6482, 7098], [-80, -428]],
+		[[6402, 6670], [-84, -5], [-119, 235]],
+		[[6199, 6900], [-117, 11], [-21, 335], [-222, -13]],
+		[[5839, 7233], [117, 610]],
+		[[5956, 7843], [244, -9], [98, 102], [118, -298], [226, 90]],
+		[[9751, 4685], [-123, 127], [11, 193]],
+		[[9639, 5005], [112, -320]],
+		[[8167, 3208], [196, -23]],
+		[[8363, 3185], [-78, -54]],
+		[[8285, 3131], [130, -322]],
+		[[8415, 2809], [-223, -86]],
+		[[8192, 2723], [-39, -13]],
+		[[3222, 941], [143, -198], [236, -121], [254, 189]],
+		[[3855, 811], [194, -266], [-43, -459], [-209, -86], [-307, 248], [-360, 293], [-237, 108]],
+		[[2893, 649], [7, 423]],
+		[[2900, 1072], [76, -99], [246, -32]],
+		[[398, 2203], [216, -162]],
+		[[614, 2041], [-3, -210]],
+		[[611, 1831], [-40, -105]],
+		[[571, 1726], [-182, 488], [9, -11]],
+		[[1571, 6019], [-239, -160], [-42, 144]],
+		[[1290, 6003], [-10, 419]],
+		[[1280, 6422], [246, -99], [149, 67]],
+		[[1675, 6390], [-104, -371]],
+		[[6127, 5627], [-36, 263], [277, 10], [233, -61]],
+		[[6601, 5839], [47, 27]],
+		[[6648, 5866], [74, -915]],
+		[[6722, 4951], [-186, 209], [-139, -17]],
+		[[6397, 5143], [-257, -41]],
+		[[6140, 5102], [-13, 525]],
+		[[235, 3599], [63, 138]],
+		[[298, 3737], [191, -354]],
+		[[489, 3383], [-108, -69]],
+		[[381, 3314], [-146, 285]],
+		[[1975, 2203], [198, 52]],
+		[[2173, 2255], [95, -403]],
+		[[2268, 1852], [-139, -169]],
+		[[2129, 1683], [-224, 92], [-46, 187]],
+		[[1859, 1962], [116, 241]],
+		[[543, 5748], [183, 174], [158, -149]],
+		[[884, 5773], [-23, -128]],
+		[[861, 5645], [43, -466]],
+		[[904, 5179], [-155, 11], [-219, 191]],
+		[[530, 5381], [13, 367]],
+		[[6837, 6402], [-116, -122], [-73, -414]],
+		[[6601, 5839], [-187, 394], [-12, 437]],
+		[[6482, 7098], [260, -180]],
+		[[1492, 4982], [43, 267], [161, 58]],
+		[[1696, 5307], [103, -209], [-62, -163], [42, -274]],
+		[[7857, 3282], [6, 113]],
+		[[7863, 3395], [166, 29]],
+		[[8029, 3424], [114, -160]],
+		[[2900, 1072], [34, 512], [56, 144]],
+		[[2990, 1728], [475, -135]],
+		[[3465, 1593], [138, -363]],
+		[[3603, 1230], [-93, -117], [-174, 34], [-114, -206]],
+		[[2268, 1852], [120, -7]],
+		[[2388, 1845], [53, -361], [-121, -146]],
+		[[2320, 1338], [-38, 182], [-153, 163]],
+		[[9592, 6061], [-76, 413]],
+		[[9516, 6474], [60, 171], [270, 4]],
+		[[9846, 6649], [8, -439]],
+		[[6127, 5627], [-274, 750]],
+		[[5853, 6377], [162, 158], [184, 365]],
+		[[9875, 4519], [-42, -117]],
+		[[9833, 4402], [-11, 137]],
+		[[9822, 4539], [53, -20]],
+		[[230, 4476], [71, -273], [-3, -466]],
+		[[235, 3599], [-235, 282], [0, 365], [230, 230]],
+		[[4217, 5016], [8, -266]],
+		[[4225, 4750], [-257, -220]],
+		[[3968, 4530], [-142, 227]],
+		[[3826, 4757], [-7, 392]],
+		[[3819, 5149], [182, 129]],
+		[[4001, 5278], [16, -140], [200, -122]],
+		[[7295, 2270], [-24, 145]],
+		[[7271, 2415], [27, 446]],
+		[[7298, 2861], [216, 49]],
+		[[7514, 2910], [96, -61]],
+		[[7610, 2849], [25, -254]],
+		[[4001, 5278], [82, 79]],
+		[[4083, 5357], [167, -54], [156, 65]],
+		[[4406, 5368], [-13, -255]],
+		[[4393, 5113], [-176, -97]],
+		[[8415, 2809], [19, 38]],
+		[[8434, 2847], [217, -239]],
+		[[8651, 2608], [-161, -133], [71, -349]],
+		[[8561, 2126], [-109, -99]],
+		[[8452, 2027], [-56, 563], [-61, -24]],
+		[[8335, 2566], [-143, 157]],
+		[[240, 4482], [194, 43], [229, -290], [289, -14]],
+		[[952, 4221], [-104, -254]],
+		[[230, 4476], [10, 6]],
+		[[2254, 4345], [479, 0]],
+		[[2733, 4345], [-36, -248]],
+		[[2697, 4097], [-230, -356]],
+		[[2467, 3741], [-135, -40], [-205, 441], [127, 203]],
+		[[8529, 4417], [72, 394], [-1, 318]],
+		[[8600, 5129], [40, -67]],
+		[[8640, 5062], [2, -21]],
+		[[8642, 5041], [109, -286]],
+		[[8751, 4755], [-67, 25], [-155, -363]],
+		[[4747, 8753], [158, -257], [614, -99]],
+		[[5519, 8397], [-301, -428], [-87, -279]],
+		[[5131, 7690], [-142, 226], [-448, 17]],
+		[[4541, 7933], [76, 178], [5, 730]],
+		[[4622, 8841], [125, -88]],
+		[[6648, 5866], [308, 96]],
+		[[6956, 5962], [135, -455], [270, 106], [6, 117]],
+		[[7367, 5730], [259, -31]],
+		[[7626, 5699], [79, -282]],
+		[[7705, 5417], [-150, 95], [-195, -138], [16, -241]],
+		[[7376, 5133], [-182, -71]],
+		[[7194, 5062], [-141, 69], [-156, -126]],
+		[[6897, 5005], [-175, -54]],
+		[[8897, 3699], [135, 360]],
+		[[9032, 4059], [109, -40]],
+		[[9141, 4019], [88, -14]],
+		[[9229, 4005], [-62, -191]],
+		[[9167, 3814], [-100, -199]],
+		[[9067, 3615], [-170, 84]],
+		[[5839, 7233], [-82, -84]],
+		[[5757, 7149], [-276, -80]],
+		[[5481, 7069], [105, 150], [-184, 163]],
+		[[5402, 7382], [-5, 204], [168, 246], [-34, 230], [79, 184]],
+		[[5610, 8246], [227, 64], [41, -394], [78, -73]],
+		[[1195, 4365], [-176, -137]],
+		[[1019, 4228], [-19, 246], [62, 259]],
+		[[7507, 3503], [-63, -255], [70, -338]],
+		[[7298, 2861], [-147, 184]],
+		[[2672, 5044], [337, 621]],
+		[[3009, 5665], [190, -392]],
+		[[3199, 5273], [-65, -995]],
+		[[3134, 4278], [-269, -46], [-132, 113]],
+		[[2733, 4345], [32, 610], [-93, 89]],
+		[[2893, 649], [-235, 4], [-169, 302], [-169, 383]],
+		[[2388, 1845], [211, 171]],
+		[[2599, 2016], [-4, -426], [367, 228]],
+		[[2962, 1818], [28, -90]],
+		[[6938, 6269], [18, -307]],
+		[[207, 6821], [399, 214], [169, 401]],
+		[[775, 7436], [58, 9]],
+		[[833, 7445], [-41, -230], [29, -342]],
+		[[821, 6873], [41, -172], [-135, -149], [-38, -351], [228, -61]],
+		[[917, 6140], [-33, -367]],
+		[[543, 5748], [-116, 354], [-125, 196], [-20, 408], [-75, 115]],
+		[[3134, 4278], [-129, -356], [-11, -476]],
+		[[2994, 3446], [-68, -362], [-92, -23]],
+		[[2834, 3061], [-45, -13]],
+		[[2789, 3048], [66, 373]],
+		[[2855, 3421], [-158, 676]],
+		[[9837, 5782], [138, 198]],
+		[[9975, 5980], [-8, -632]],
+		[[9967, 5348], [-212, -133], [-99, 51]],
+		[[9656, 5266], [-35, 100]],
+		[[5519, 8397], [91, -151]],
+		[[5402, 7382], [-96, -90]],
+		[[5306, 7292], [-272, 187]],
+		[[5034, 7479], [97, 211]],
+		[[1779, 4661], [63, 349], [106, 27], [110, -370], [322, 36]],
+		[[2380, 4703], [-126, -358]],
+		[[2254, 4345], [-344, -320]],
+		[[1910, 4025], [-208, 298]],
+		[[5481, 7069], [-27, -226]],
+		[[5454, 6843], [-294, 34], [37, 378], [109, 37]],
+		[[9309, 5278], [68, -376], [-49, -273], [-248, -236]],
+		[[9080, 4393], [101, 189], [-87, 362], [-87, 109]],
+		[[9007, 5053], [99, 125]],
+		[[9106, 5178], [203, 100]],
+		[[5942, 3638], [190, 349]],
+		[[6132, 3987], [62, 25], [110, -458]],
+		[[6304, 3554], [4, -119]],
+		[[6308, 3435], [-150, -95], [-216, 298]],
+		[[7286, 2023], [-238, -20], [-101, -14], [-180, -331], [-49, 63], [-1, 2], [-195, 45]],
+		[[6522, 1768], [-128, 566]],
+		[[6394, 2334], [-17, 164]],
+		[[6351, 2698], [171, 154], [171, -38]],
+		[[7043, 2446], [228, -31]],
+		[[8292, 3937], [-160, -229]],
+		[[8132, 3708], [-77, 65]],
+		[[8055, 3773], [1, 99]],
+		[[8815, 4079], [217, -20]],
+		[[8897, 3699], [-166, -81]],
+		[[8598, 3282], [157, -101], [141, 40]],
+		[[8896, 3221], [9, -318]],
+		[[8905, 2903], [-39, 30]],
+		[[8866, 2933], [-194, 58]],
+		[[8672, 2991], [-72, 181]],
+		[[8600, 3172], [-55, 26]],
+		[[1280, 6422], [22, 358]],
+		[[1302, 6780], [162, 196]],
+		[[1464, 6976], [200, -191]],
+		[[1664, 6785], [77, -187], [-66, -208]],
+		[[4083, 5357], [-85, 279]],
+		[[3998, 5636], [22, 97], [289, 211]],
+		[[4309, 5944], [97, -576]],
+		[[2994, 3446], [55, -162]],
+		[[3049, 3284], [86, -284]],
+		[[3135, 3000], [-301, 61]],
+		[[1290, 6003], [-176, -277]],
+		[[1114, 5726], [-230, 47]],
+		[[917, 6140], [216, 144], [13, 273]],
+		[[1146, 6557], [156, 223]],
+		[[7610, 2849], [147, -76]],
+		[[8118, 2496], [-44, -223]],
+		[[8074, 2273], [-149, 0], [-183, 200]],
+		[[8600, 3172], [-166, -325]],
+		[[8434, 2847], [-48, 138]],
+		[[8386, 2985], [150, 218]],
+		[[2380, 4703], [110, 196]],
+		[[2490, 4899], [182, 145]],
+		[[7522, 4365], [-92, -171], [-235, -205], [-92, 12]],
+		[[7103, 4001], [-33, 347]],
+		[[7219, 4622], [106, -124]],
+		[[7575, 6352], [133, -594]],
+		[[7708, 5758], [-82, -59]],
+		[[7367, 5730], [34, 566]],
+		[[6095, 1205], [-128, -38], [-95, 304], [-181, 103], [-60, 408], [118, 181]],
+		[[5749, 2163], [158, -208], [-48, -211], [165, -134], [71, -405]],
+		[[7400, 6296], [-125, 230]],
+		[[7292, 7192], [90, -7]],
+		[[7382, 7185], [305, -85]],
+		[[8322, 4111], [199, -137]],
+		[[8308, 3446], [-53, 30]],
+		[[8255, 3476], [-123, 232]],
+		[[8137, 4803], [44, 366]],
+		[[8181, 5169], [169, 233]],
+		[[8350, 5402], [250, -273]],
+		[[8529, 4417], [-189, 180], [-100, -8]],
+		[[6140, 5102], [-176, 151], [-225, -151]],
+		[[5739, 5102], [-197, -29]],
+		[[5542, 5073], [19, 613]],
+		[[5561, 5686], [-114, 137]],
+		[[5447, 5823], [181, -12], [141, -151], [233, -78], [125, 45]],
+		[[821, 6873], [126, 20], [11, -262], [188, -74]],
+		[[3005, 6426], [125, -218], [86, -221], [140, -144], [116, 0]],
+		[[3472, 5843], [-28, -214]],
+		[[3444, 5629], [-435, 36]],
+		[[3009, 5665], [-250, 20], [-131, 275]],
+		[[7708, 5758], [212, -19], [206, 232]],
+		[[8126, 5971], [-61, -371], [47, -442]],
+		[[8112, 5158], [-157, -141]],
+		[[7955, 5017], [-166, 175]],
+		[[7789, 5192], [-84, 225]],
+		[[8670, 5564], [-145, -183], [-111, 91]],
+		[[8414, 5472], [-24, 202]],
+		[[8390, 5674], [68, 396], [107, 152]],
+		[[8565, 6222], [50, -91], [25, -29], [133, -122]],
+		[[8773, 5980], [23, -105]],
+		[[8796, 5875], [-126, -311]],
+		[[1226, 5055], [21, 538], [-133, 133]],
+		[[1571, 6019], [179, -174]],
+		[[1750, 5845], [44, -175]],
+		[[1794, 5670], [-85, -100], [-13, -263]],
+		[[9067, 3615], [-171, -394]],
+		[[8008, 6257], [95, -74]],
+		[[8103, 6183], [31, -175]],
+		[[8134, 6008], [-8, -37]],
+		[[8651, 2608], [136, 36], [79, 289]],
+		[[8905, 2903], [222, -142], [-157, -259], [19, -209]],
+		[[8989, 2293], [-76, -126], [-126, 99], [-168, -23], [-58, -117]],
+		[[2173, 2255], [187, 76], [63, 160]],
+		[[2423, 2491], [176, -475]],
+		[[9639, 5005], [17, 261]],
+		[[9967, 5348], [32, -395], [-124, -434]],
+		[[9822, 4539], [-71, 146]],
+		[[7898, 4856], [57, 161]],
+		[[8112, 5158], [69, 11]],
+		[[5298, 4841], [121, 2], [123, 230]],
+		[[5739, 5102], [27, -261], [-38, -417], [33, -178]],
+		[[5761, 4246], [11, -198], [-211, -243]],
+		[[5561, 3805], [-101, 196], [-96, 360], [-104, -20]],
+		[[5196, 4305], [116, -349]],
+		[[5312, 3956], [-160, 240], [-104, -301]],
+		[[5048, 3895], [-37, 2]],
+		[[5011, 3897], [-254, 468], [25, 185]],
+		[[4782, 4550], [304, -149]],
+		[[8773, 5980], [79, -58], [239, 79]],
+		[[9091, 6001], [-100, -358]],
+		[[8991, 5643], [-65, -52]],
+		[[8926, 5591], [-130, 284]],
+		[[2620, 5976], [-292, 131]],
+		[[2328, 6107], [-201, 257]],
+		[[2127, 6364], [58, 385], [362, 279]],
+		[[2547, 7028], [19, -72], [27, -54]],
+		[[1975, 2203], [29, 367]],
+		[[2004, 2570], [271, 111], [197, 15]],
+		[[2472, 2696], [-13, -193]],
+		[[2459, 2503], [-36, -12]],
+		[[8672, 2991], [-21, -383]],
+		[[7376, 5133], [123, -195]],
+		[[7499, 4938], [-104, -117]],
+		[[7395, 4821], [-170, -172]],
+		[[7225, 4649], [-89, 95]],
+		[[7136, 4744], [58, 318]],
+		[[1280, 2547], [326, -47]],
+		[[1606, 2500], [18, -329]],
+		[[1624, 2171], [-63, -124], [-211, -47]],
+		[[1350, 2000], [80, 295], [-150, 252]],
+		[[4309, 5944], [99, 106]],
+		[[4408, 6050], [100, -72], [504, -60], [-7, -235]],
+		[[5005, 5683], [26, -63]],
+		[[5031, 5620], [-80, 110], [-413, -198], [-132, -164]],
+		[[8452, 2027], [-87, -13]],
+		[[8365, 2014], [41, 115], [-71, 437]],
+		[[9808, 4176], [37, -327], [-112, -168]],
+		[[9733, 3681], [-261, 205]],
+		[[9472, 3886], [336, 290]],
+		[[3444, 5629], [-11, -218], [169, -135]],
+		[[3602, 5276], [1, -50]],
+		[[3603, 5226], [-134, -221]],
+		[[3469, 5005], [-218, 144], [-52, 124]],
+		[[3134, 4278], [168, -178], [-73, -199]],
+		[[3229, 3901], [-57, -590], [-123, -27]],
+		[[9167, 3814], [67, -192], [-92, -376], [114, -622]],
+		[[9256, 2624], [-103, -167], [42, -362]],
+		[[9195, 2095], [-84, 209], [-122, -11]],
+		[[1464, 6976], [-119, 147], [-202, 405]],
+		[[1143, 7528], [44, 370], [180, -12], [146, -178], [82, 70]],
+		[[1595, 7778], [59, -595], [-66, -146], [76, -252]],
+		[[9410, 2989], [-139, 59], [62, 232], [146, 101], [188, -131]],
+		[[9667, 3250], [-16, -205]],
+		[[8684, 4214], [-155, 203]],
+		[[8751, 4755], [86, -184], [-22, -492]],
+		[[1040, 3771], [69, -47]],
+		[[1109, 3724], [86, -476], [-159, 20]],
+		[[7700, 4730], [-201, 208]],
+		[[7705, 5417], [14, -182]],
+		[[7719, 5235], [53, -320]],
+		[[9566, 2525], [-8, -509], [-225, 178], [-138, -99]],
+		[[9256, 2624], [209, -119]],
+		[[7433, 4723], [-38, 98]],
+		[[2459, 2503], [312, -219]],
+		[[2771, 2284], [-172, -268]],
+		[[3472, 5843], [181, -297]],
+		[[3653, 5546], [-51, -270]],
+		[[8134, 6008], [177, -145], [79, -189]],
+		[[8414, 5472], [-64, -70]],
+		[[7043, 4584], [-31, 130]],
+		[[7012, 4714], [124, 30]],
+		[[7225, 4649], [-8, -22]],
+		[[904, 5179], [-5, -16]],
+		[[899, 5163], [-123, -83], [-472, 2]],
+		[[304, 5082], [61, 158], [165, 141]],
+		[[4541, 7933], [-164, -502]],
+		[[4377, 7431], [-132, 203], [-184, 74]],
+		[[4061, 7708], [-47, 90], [-118, 29], [-67, 294], [-267, 331], [329, 106], [175, 225]],
+		[[4066, 8783], [137, 126], [146, -34]],
+		[[4349, 8875], [182, 68], [91, -102]],
+		[[7825, 6990], [93, 200]],
+		[[7918, 7190], [234, -76], [-27, -284], [89, -300], [18, -126]],
+		[[8232, 6404], [-129, -221]],
+		[[1262, 4239], [21, -385]],
+		[[1283, 3854], [-174, -130]],
+		[[952, 4221], [67, 7]],
+		[[6522, 1768], [-131, 14]],
+		[[6391, 1782], [3, 552]],
+		[[1810, 6535], [164, 54]],
+		[[1974, 6589], [63, -120]],
+		[[2037, 6469], [-101, -225], [-211, -255]],
+		[[1725, 5989], [86, 277], [-1, 269]],
+		[[5618, 3099], [189, -67], [142, 169], [304, -343]],
+		[[6253, 2858], [-209, -349], [-99, 277], [-88, -144]],
+		[[5857, 2642], [-207, -83], [-96, 426], [64, 114]],
+		[[2490, 4899], [-82, 72], [-45, 311], [-187, 340]],
+		[[2176, 5622], [152, 485]],
+		[[6132, 3987], [-33, 76]],
+		[[6099, 4063], [153, 613], [123, 59]],
+		[[6375, 4735], [183, -699]],
+		[[4244, 6548], [-212, 255], [-87, 268], [93, 275]],
+		[[4038, 7346], [134, -255], [20, -178]],
+		[[5561, 5686], [-79, -125], [-300, -99]],
+		[[5182, 5462], [-151, 158]],
+		[[5005, 5683], [169, 259], [90, 14]],
+		[[5264, 5956], [111, 47]],
+		[[5375, 6003], [72, -180]],
+		[[4425, 4500], [-191, 91], [-9, 159]],
+		[[3968, 4530], [-98, -173], [138, -160]],
+		[[4008, 4197], [-14, -260], [-86, -81]],
+		[[3908, 3856], [-501, 129], [-178, -84]],
+		[[3134, 4278], [374, -16], [68, 441], [-111, 221]],
+		[[3465, 4924], [130, -34], [60, -241], [171, 108]],
+		[[3135, 3000], [88, -4]],
+		[[3223, 2996], [47, -219], [-36, -241], [39, -320]],
+		[[3273, 2216], [-113, -27]],
+		[[3160, 2189], [-162, 109], [-104, -106], [-123, 92]],
+		[[2472, 2696], [317, 352]],
+		[[1664, 6785], [146, -250]],
+		[[1725, 5989], [25, -144]],
+		[[6284, 2915], [-31, -57]],
+		[[5618, 3099], [58, 372], [-84, 106]],
+		[[5592, 3577], [350, 61]],
+		[[6308, 3435], [23, -547]],
+		[[9368, 5501], [-59, -223]],
+		[[9106, 5178], [-115, 465]],
+		[[9091, 6001], [209, 27], [215, 279], [1, 167]],
+		[[1794, 5670], [108, -144], [128, 141], [146, -45]],
+		[[6391, 1782], [-176, -279], [43, -233], [-40, -112], [-123, 47]],
+		[[5749, 2163], [99, 195], [9, 284]],
+		[[8926, 5591], [-34, -415]],
+		[[8892, 5176], [-179, 45]],
+		[[8713, 5221], [42, 217], [-85, 126]],
+		[[8055, 3773], [-57, -209]],
+		[[7998, 3564], [-174, 128]],
+		[[8255, 3476], [-228, 18]],
+		[[8027, 3494], [-29, 70]],
+		[[8449, 3241], [-86, -56]],
+		[[8029, 3424], [-2, 70]],
+		[[9846, 6649], [49, 39], [80, -708]],
+		[[6375, 4735], [22, 408]],
+		[[6897, 5005], [115, -291]],
+		[[7103, 4001], [-25, -115]],
+		[[611, 1831], [151, -135]],
+		[[762, 1696], [36, -49]],
+		[[798, 1647], [-26, -322], [-261, 114], [60, 287]],
+		[[823, 2404], [-140, -21], [-20, -185]],
+		[[663, 2198], [-7, -49]],
+		[[656, 2149], [-89, 144], [37, 376], [73, 120]],
+		[[1868, 3233], [300, -134], [69, 406], [-168, 205], [-143, 4]],
+		[[1889, 3760], [21, 265]],
+		[[2467, 3741], [128, -353], [260, 33]],
+		[[2004, 2570], [-120, 252]],
+		[[4038, 7346], [27, 85], [-4, 277]],
+		[[4377, 7431], [55, -273], [-182, -245]],
+		[[1664, 6785], [120, 360], [-59, 352], [26, 178]],
+		[[1751, 7675], [173, 29], [109, -55], [137, -301]],
+		[[2170, 7348], [-138, -270], [70, -293], [-128, -196]],
+		[[4425, 4500], [-240, -128], [-177, -175]],
+		[[8074, 2273], [-239, -235]],
+		[[7789, 5192], [-70, 43]],
+		[[8642, 5041], [129, 59], [50, -221]],
+		[[8821, 4879], [-70, -124]],
+		[[3160, 2189], [-64, -225], [-134, -146]],
+		[[9229, 4005], [243, -119]],
+		[[9733, 3681], [-66, -431]],
+		[[4619, 4931], [124, 45], [258, -225]],
+		[[4782, 4550], [-126, 77]],
+		[[8232, 6404], [153, -58], [180, -124]],
+		[[6907, 7841], [46, 13], [150, -101], [157, -104], [140, -74]],
+		[[7400, 7575], [-18, -390]],
+		[[1859, 1962], [-111, -49], [-124, 258]],
+		[[1606, 2500], [50, 32]],
+		[[1656, 2532], [348, 38]],
+		[[617, 2969], [-148, 2], [-177, -338]],
+		[[292, 2633], [-59, 347], [51, 223], [97, 111]],
+		[[207, 6821], [-81, 191], [224, 324], [82, 259], [244, -18], [99, -141]],
+		[[5011, 3897], [-142, -131], [-175, -297], [-25, -266]],
+		[[4669, 3203], [-122, 115]],
+		[[4547, 3318], [5, 146], [-134, 241]],
+		[[4418, 3705], [-62, 142], [236, 255], [-4, 349]],
+		[[833, 7445], [200, -185], [110, 268]],
+		[[2037, 6469], [90, -105]],
+		[[614, 2041], [42, 108]],
+		[[663, 2198], [128, -130], [-29, -372]],
+		[[9833, 4402], [-25, -226]],
+		[[9141, 4019], [-61, 374]],
+		[[3469, 5005], [-4, -81]],
+		[[5298, 4841], [12, 256], [-128, 365]],
+		[[3273, 2216], [174, -99], [37, -320], [-19, -204]],
+		[[5853, 6377], [-96, 772]],
+		[[1656, 2532], [44, 392]],
+		[[5375, 6003], [251, 595], [-172, 245]],
+		[[4747, 8753], [-49, 323], [-164, 400], [24, 523]],
+		[[4558, 9999], [116, -203], [304, -279], [254, -151], [146, -196], [2, -550], [139, -223]],
+		[[1541, 3811], [-34, -101], [-224, 144]],
+		[[1182, 4953], [-48, 39]],
+		[[1134, 4992], [-95, 306], [-178, 347]],
+		[[3908, 3856], [-55, -356]],
+		[[3853, 3500], [-74, -407], [-127, -189], [-429, 92]],
+		[[8713, 5221], [-73, -159]],
+		[[899, 5163], [235, -171]],
+		[[240, 4482], [64, 600]],
+		[[1595, 7778], [29, 103], [127, -206]],
+		[[3603, 5226], [216, -77]],
+		[[3603, 1230], [252, -419]],
+		[[5048, 3895], [75, -343], [-265, -462], [-189, 113]],
+		[[4408, 6050], [73, 316]],
+		[[4481, 6366], [270, 279]],
+		[[4751, 6645], [71, -174], [275, -276], [167, -239]],
+		[[4418, 3705], [-185, -247], [-173, -73]],
+		[[4060, 3385], [-207, 115]],
+		[[9007, 5053], [-115, 123]],
+		[[4349, 8875], [24, 245], [-293, 111]],
+		[[4080, 9231], [54, 371], [103, 233], [155, 123], [166, 41]],
+		[[8821, 4879], [186, 174]],
+		[[5592, 3577], [-41, -5], [-20, 149]],
+		[[5531, 3721], [30, 84]],
+		[[5761, 4246], [338, -183]],
+		[[4751, 6645], [187, 453], [96, 381]],
+		[[8285, 3131], [101, -146]],
+		[[7863, 3395], [-125, 78]],
+		[[1280, 2547], [-79, 145], [-153, -115]],
+		[[4481, 6366], [-101, 94]],
+		[[8365, 2014], [-351, -11], [-139, -131]],
+		[[2170, 7348], [116, -203], [226, 22], [35, -139]],
+		[[3653, 5546], [134, -66], [211, 156]],
+		[[5531, 3721], [-90, 244], [-129, -9]],
+		[[398, 2203], [-106, 430]],
+		[[1064, 2451], [112, -102], [23, -252]],
+		[[1199, 2097], [-138, -214], [-146, -209], [-117, -27]],
+		[[7400, 7575], [89, -42], [278, -161], [151, -182]],
+		[[4547, 3318], [-112, -324], [-81, 108], [-100, 88], [-194, 195]],
+		[[1350, 2000], [-151, 97]],
+		[[4066, 8783], [14, 448]]
+	],
+	"transform": {
+		"scale": [0.009320075198951814, 0.005369930725507924],
+		"translate": [825.8527585275854, 265.5532173642227]
+	}
+}

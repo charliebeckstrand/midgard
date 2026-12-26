@@ -30,9 +30,17 @@ export async function readSearch(
 }
 
 /**
+ * The most subregions of a race that a page sends with its Drawer. Texas has
+ * 254 counties, and its page stays under 1 MB. Messages shows no link preview
+ * for a page over 1 MB, which the 853 municipalities of Minas Gerais pass.
+ */
+const SEED_LIMIT = 300
+
+/**
  * What the step of the Drawer that the address names shows, read on the
  * server, so a reload paints the Drawer whole: its one race, or the overview of
- * a subregion. `null` for a closed Drawer, or a step that needs no read. A step
+ * a subregion. `null` for a closed Drawer, a step that needs no read, or a race
+ * of more than {@link SEED_LIMIT} subregions, which the browser reads. A step
  * on the map of the race also takes the shapes of the subregions and the map,
  * so the first paint and hydration draw the map.
  */
@@ -64,6 +72,8 @@ export async function drawerSeed(
 	if (entry === undefined) return null
 
 	const read = await race(entry.raceId)
+
+	if (read.subregions.length > SEED_LIMIT) return null
 
 	await connection()
 

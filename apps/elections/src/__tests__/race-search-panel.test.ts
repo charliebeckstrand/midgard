@@ -7,7 +7,7 @@ import { ElectionRacesProvider } from '../components/election-drawer/context'
 import { RaceSearchProvider } from '../components/race-search'
 import { ElectionsSearchPanel, RaceSearchPanel } from '../components/race-search/race-search-panel'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace } from '../server/civic-race'
+import { US_READER } from '../server/readers/us'
 import type { RaceEntry } from '../utilities/results'
 import { readEntries } from '../utilities/results'
 import senate from './fixtures/senate.json'
@@ -34,7 +34,7 @@ const contest = findContest(election, 'senate')
 
 if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
 
-const georgia = readEntries('us', contest, readNationalRace(87528, senate)).find(
+const georgia = readEntries('us', contest, US_READER.readNationalRace(87528, senate, [])).find(
 	(entry) => entry.region.key === 'ga',
 )
 

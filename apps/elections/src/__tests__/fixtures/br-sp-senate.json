@@ -1,0 +1,242 @@
+{
+	"election_name": "Brazil Federal Senate - São Paulo",
+	"election_type": "Federal Senate",
+	"election_scope": "General",
+	"election_date": "2026-10-04T05:00:00.000Z",
+	"country": "BR",
+	"province": "BR-SP",
+	"district": null,
+	"municipality": null,
+	"polls_open": null,
+	"polls_close": null,
+	"is_disputed": false,
+	"has_map": true,
+	"registered_voters": null,
+	"percent_reporting": 99.9,
+	"test_data": false,
+	"last_updated": "2026-10-05T19:17:12.458Z",
+	"round": 1,
+	"seats": 2,
+	"maps": [
+		{
+			"name": "Brazil",
+			"map": "assets/Brazil.svg"
+		},
+		{
+			"name": "Brazil",
+			"map": "https://civicapi.org/data/geojson/countries/BR.json"
+		}
+	],
+	"candidates": [
+		{
+			"name": "Guilherme Muraro Derrite",
+			"candidate_id": 325918,
+			"party": "PP",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": true,
+			"advanced": false,
+			"color": "#54b8ea",
+			"votes": 13273880,
+			"seats": 0,
+			"percent": 30.59
+		},
+		{
+			"name": "Andre Luis do Prado",
+			"candidate_id": 325919,
+			"party": "PL",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": true,
+			"advanced": false,
+			"color": "#30306C",
+			"votes": 12703089,
+			"seats": 0,
+			"percent": 29.28
+		},
+		{
+			"name": "Simone Nassar Tebet Rocha",
+			"candidate_id": 325920,
+			"party": "PSB",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#FFCC00",
+			"votes": 8342968,
+			"seats": 0,
+			"percent": 19.23
+		},
+		{
+			"name": "Maria Osmarina Marina da Silva Vaz de Lima",
+			"candidate_id": 325921,
+			"party": "Rede",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#3ca08c",
+			"votes": 7862400,
+			"seats": 0,
+			"percent": 18.12
+		}
+	],
+	"region_results": {
+		"são_paulo": {
+			"name": "São Paulo",
+			"type": "State",
+			"fill": "#54b8ea",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Guilherme Muraro Derrite",
+					"party": "PP",
+					"votes": 13273880,
+					"percent": 30.59,
+					"color": "#54b8ea",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Andre Luis do Prado",
+					"party": "PL",
+					"votes": 12703089,
+					"percent": 29.28,
+					"color": "#30306C",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Simone Nassar Tebet Rocha",
+					"party": "PSB",
+					"votes": 8342968,
+					"percent": 19.23,
+					"color": "#FFCC00",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Maria Osmarina Marina da Silva Vaz de Lima",
+					"party": "Rede",
+					"votes": 7862400,
+					"percent": 18.12,
+					"color": "#3ca08c",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"campinas": {
+			"name": "Campinas",
+			"type": "Municipality",
+			"fill": "#54b8ea",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Guilherme Muraro Derrite",
+					"party": "PP",
+					"votes": 333843,
+					"percent": 29.81,
+					"color": "#54b8ea",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Andre Luis do Prado",
+					"party": "PL",
+					"votes": 317691,
+					"percent": 28.37,
+					"color": "#30306C",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Simone Nassar Tebet Rocha",
+					"party": "PSB",
+					"votes": 222855,
+					"percent": 19.9,
+					"color": "#FFCC00",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Maria Osmarina Marina da Silva Vaz de Lima",
+					"party": "Rede",
+					"votes": 212989,
+					"percent": 19.02,
+					"color": "#3ca08c",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"são_paulo_municipality": {
+			"name": "São Paulo",
+			"type": "Municipality",
+			"fill": "#54b8ea",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Guilherme Muraro Derrite",
+					"party": "PP",
+					"votes": 2925148,
+					"percent": 25.5,
+					"color": "#54b8ea",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Simone Nassar Tebet Rocha",
+					"party": "PSB",
+					"votes": 2800221,
+					"percent": 24.42,
+					"color": "#FFCC00",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Andre Luis do Prado",
+					"party": "PL",
+					"votes": 2699532,
+					"percent": 23.54,
+					"color": "#30306C",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Maria Osmarina Marina da Silva Vaz de Lima",
+					"party": "Rede",
+					"votes": 2667732,
+					"percent": 23.26,
+					"color": "#3ca08c",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		}
+	}
+}

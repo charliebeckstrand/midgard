@@ -1,5 +1,5 @@
+import { winnerCategories } from '../../elections/parties'
 import type { ShapePaths } from '../../server/shape-paths'
-import { WINNER_CATEGORIES } from '../../utilities/results'
 import { partyInk } from './ink'
 
 /** The text color of the regions with no called result. */
@@ -13,6 +13,8 @@ type Layer = { key: string; ink: string; path: string; fill?: string; opacity?: 
 
 /** Props for {@link PreviewPicture}. */
 export type PreviewPictureProps = {
+	/** The code of the country of the map, which gives the color of each category. */
+	country: string
 	shapes: ShapePaths
 	/** The Winner category of each region that has a race, by id. */
 	winners: ReadonlyMap<string, string | null>
@@ -29,8 +31,8 @@ export type PreviewPictureProps = {
  * take the color of its text. It also stretches a shape to the size of its
  * `<svg>`, so that size has the ratio of the shapes.
  */
-export function PreviewPicture({ shapes, winners }: PreviewPictureProps) {
-	const categories = WINNER_CATEGORIES.filter((category) => category.tone !== 'soft')
+export function PreviewPicture({ country, shapes, winners }: PreviewPictureProps) {
+	const categories = winnerCategories(country).filter((category) => category.tone !== 'soft')
 
 	const data = (has: (id: string) => boolean) =>
 		[...shapes.paths].flatMap(([id, path]) => (has(id) ? [path] : [])).join('')

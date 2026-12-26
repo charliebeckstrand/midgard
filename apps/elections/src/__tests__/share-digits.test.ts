@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { RaceCard } from '../components/race-card'
 import { RaceSummary } from '../components/race-summary'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace } from '../server/civic-race'
+import { US_READER } from '../server/readers/us'
 import type { Candidate } from '../types'
 import type { RaceEntry } from '../utilities/results'
 import { readEntries } from '../utilities/results'
@@ -22,7 +22,7 @@ const contest = election && findContest(election, 'senate')
 
 if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
 
-const [race] = readEntries('us', contest, readNationalRace(87528, senate))
+const [race] = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
 
 if (race === undefined) throw new Error('The fixture has no race.')
 

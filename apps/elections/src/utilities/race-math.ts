@@ -1,4 +1,5 @@
 import type { IntlShape } from 'ui/primitives/intl'
+import { partyCode } from '../elections/parties'
 import type { Candidate, PartySlot } from '../types'
 
 /**
@@ -24,14 +25,22 @@ export function voteLeader(candidates: readonly Candidate[]): Candidate | undefi
 	return first === undefined || first.votes === 0 ? undefined : first
 }
 
-/** The candidate that won a race, or `undefined` for a race that is not called. */
+/** The candidates that won a race, most votes first. A race that fills more than one seat has more than one. */
+export function winningCandidates(candidates: readonly Candidate[]): Candidate[] {
+	return candidates.filter((candidate) => candidate.winner)
+}
+
+/** The winner of a race with the most votes, or `undefined` for a race with no winner. */
 export function winningCandidate(candidates: readonly Candidate[]): Candidate | undefined {
 	return candidates.find((candidate) => candidate.winner)
 }
 
-/** Whether civicAPI called the race. A race with no winner is not called. */
-export function isCalled(candidates: readonly Candidate[]): boolean {
-	return winningCandidate(candidates) !== undefined
+/** The candidates of a race, and the seats that it fills. */
+export type ContestedRace = { candidates: readonly Candidate[]; seats: number }
+
+/** Whether civicAPI called the race: each seat that it fills has a winner. */
+export function isCalled({ candidates, seats }: ContestedRace): boolean {
+	return winningCandidates(candidates).length >= seats
 }
 
 /**
@@ -45,47 +54,55 @@ export function isFullyIn(reporting: number): boolean {
 	return reporting >= FULL_REPORTING
 }
 
+/** A race with the percent of its expected vote that is in. */
+export type CountedRace = ContestedRace & { reporting: number }
+
 /** Whether votes are still counted: one of the races is not fully in, or not called. */
-export function isCounting(
-	races: readonly { reporting: number; candidates: readonly Candidate[] }[],
-): boolean {
-	return races.some((race) => !isFullyIn(race.reporting) || !isCalled(race.candidates))
+export function isCounting(races: readonly CountedRace[]): boolean {
+	return races.some((race) => !isFullyIn(race.reporting) || !isCalled(race))
 }
 
 /**
- * The lead of the leader over the runner-up, in points. It is `null` for a race
- * with no votes, and for a race with one candidate, which is unopposed.
+ * The candidate in the last place that takes a seat, and the next one, who takes
+ * none. In a race for one seat, they are the leader and the runner-up.
  */
-export function lead(candidates: readonly Candidate[]): number | null {
-	const leader = voteLeader(candidates)
-
-	const { runnerUp } = leaders(candidates)
-
-	if (leader === undefined || runnerUp === undefined) return null
-
-	return leader.percent - runnerUp.percent
-}
-
-/** The letter of a party in a margin, such as `D` for Democratic. */
-function partyLetter(party: string): string {
-	return party.charAt(0).toUpperCase()
+function lastSeat({ candidates, seats }: ContestedRace): {
+	last: Candidate | undefined
+	next: Candidate | undefined
+} {
+	return { last: candidates[seats - 1], next: candidates[seats] }
 }
 
 /**
- * The lead as text, such as `D+12.4`, with the letter of the leading party. An
- * unopposed race reads `Unopposed`, and a race of two or more candidates with
- * no votes gives `null`.
+ * The lead for the last seat of a race, in points: of the leader over the
+ * runner-up in a race for one seat. It is `null` for a race with no votes, and
+ * for a race with no more candidates than seats, which is unopposed.
  */
-export function marginLabel(candidates: readonly Candidate[]): string | null {
-	const { leader, runnerUp } = leaders(candidates)
+export function lead(race: ContestedRace): number | null {
+	const { last, next } = lastSeat(race)
 
-	if (runnerUp === undefined) return 'Unopposed'
+	if (last === undefined || last.votes === 0 || next === undefined) return null
 
-	const points = lead(candidates)
+	return last.percent - next.percent
+}
 
-	if (points === null || leader === undefined) return null
+/**
+ * The lead as text, such as `D+12.4`, with the code of the party in the lead. An
+ * unopposed race reads `Unopposed`, and a race of more candidates than seats
+ * with no votes gives `null`.
+ *
+ * @param country - The code of the country of the race.
+ */
+export function marginLabel(country: string, race: ContestedRace): string | null {
+	const { last, next } = lastSeat(race)
 
-	return `${partyLetter(leader.party)}+${points.toFixed(1)}`
+	if (next === undefined) return 'Unopposed'
+
+	const points = lead(race)
+
+	if (points === null || last === undefined) return null
+
+	return `${partyCode(country, last.party)}+${points.toFixed(1)}`
 }
 
 /** A count of seats of one party. */
@@ -140,11 +157,6 @@ export function delegation(districts: readonly (readonly Candidate[])[]): Delega
 		called: parties.reduce((sum, party) => sum + party.seats, 0),
 		total: districts.length,
 	}
-}
-
-/** The fill of a party on a bar: its slot where a bar has one, and zinc for any other. */
-export function barColor(slot: PartySlot): 'blue' | 'red' | 'amber' | 'zinc' {
-	return slot === 'blue' || slot === 'red' || slot === 'amber' ? slot : 'zinc'
 }
 
 /** The suffixes of a name that are not the surname, such as `Jr.` or `III`. */

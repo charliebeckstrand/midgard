@@ -1,0 +1,155 @@
+{
+	"election_name": "Brazil Governor - Acre",
+	"election_type": "Governor",
+	"election_scope": "Statewide",
+	"election_date": "2026-10-04T05:00:00.000Z",
+	"country": "BR",
+	"province": "BR-AC",
+	"district": null,
+	"municipality": null,
+	"polls_open": null,
+	"polls_close": null,
+	"is_disputed": false,
+	"has_map": true,
+	"registered_voters": null,
+	"percent_reporting": 99.9,
+	"test_data": false,
+	"last_updated": "2026-10-05T19:16:47.313Z",
+	"round": 1,
+	"seats": 1,
+	"maps": [
+		{
+			"name": "Brazil",
+			"map": "assets/Brazil.svg"
+		},
+		{
+			"name": "Brazil",
+			"map": "https://civicapi.org/data/geojson/countries/BR.json"
+		}
+	],
+	"candidates": [
+		{
+			"name": "Mailza Assis Cameli",
+			"candidate_id": 325428,
+			"party": "PP",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": true,
+			"advanced": true,
+			"color": "#54b8ea",
+			"votes": 218760,
+			"seats": 0,
+			"percent": 49.76
+		},
+		{
+			"name": "Alan Rick Miranda",
+			"candidate_id": 325429,
+			"party": "Republicanos",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": true,
+			"advanced": true,
+			"color": "#005CA9",
+			"votes": 141859,
+			"seats": 0,
+			"percent": 32.27
+		},
+		{
+			"name": "Sebastiao Bocalom Rodrigues",
+			"candidate_id": 325430,
+			"party": "PSDB",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#0f2bc5",
+			"votes": 44946,
+			"seats": 0,
+			"percent": 10.22
+		}
+	],
+	"region_results": {
+		"acre": {
+			"name": "Acre",
+			"type": "State",
+			"fill": "#54b8ea",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Mailza Assis Cameli",
+					"party": "PP",
+					"votes": 218760,
+					"percent": 49.76,
+					"color": "#54b8ea",
+					"winner": true,
+					"advanced": true,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Alan Rick Miranda",
+					"party": "Republicanos",
+					"votes": 141859,
+					"percent": 32.27,
+					"color": "#005CA9",
+					"winner": true,
+					"advanced": true,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Sebastiao Bocalom Rodrigues",
+					"party": "PSDB",
+					"votes": 44946,
+					"percent": 10.22,
+					"color": "#0f2bc5",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"rio_branco": {
+			"name": "Rio Branco",
+			"type": "Municipality",
+			"fill": "#54b8ea",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Mailza Assis Cameli",
+					"party": "PP",
+					"votes": 89510,
+					"percent": 45.82,
+					"color": "#54b8ea",
+					"winner": true,
+					"advanced": true,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Alan Rick Miranda",
+					"party": "Republicanos",
+					"votes": 53221,
+					"percent": 27.25,
+					"color": "#005CA9",
+					"winner": true,
+					"advanced": true,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Sebastiao Bocalom Rodrigues",
+					"party": "PSDB",
+					"votes": 29874,
+					"percent": 15.29,
+					"color": "#0f2bc5",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		}
+	}
+}

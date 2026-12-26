@@ -7,14 +7,14 @@ import type { Seed } from 'shared/queries'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchRace } from '../api/race-api'
 import { useRace } from '../queries/race-queries'
-import { readRace } from '../server/civic-race'
-import { atlasCountyNames } from '../server/county-names'
+import { US_READER } from '../server/readers/us'
+import { subregionNames } from '../server/subregion-names'
 import type { Race } from '../types'
 import gaSenate from './fixtures/ga-senate.json'
 
 vi.mock('../api/race-api', () => ({ fetchRace: vi.fn() }))
 
-const georgia = readRace(87087, gaSenate, '13', atlasCountyNames)
+const georgia = US_READER.readRace(87087, gaSenate, '13', subregionNames('us'))
 
 /** The race as a later read gives it, with a new total for its first candidate. */
 const later: Race = {

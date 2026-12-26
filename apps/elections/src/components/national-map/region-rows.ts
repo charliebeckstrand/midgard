@@ -28,24 +28,29 @@ export function regionRows(
 	entries: readonly RaceEntry[],
 	byRegion: ReadonlyMap<string, Delegation> | null,
 ): RegionRow[] {
-	const ids = new Map(entries.map(({ region }) => [region.key, region.id]))
+	const regions = new Map(entries.map(({ region }) => [region.key, region]))
 
-	const rows =
-		byRegion === null
-			? entries.map((entry) => ({
-					id: entry.region.id,
-					winner: raceWinner(entry),
-					detail: raceDetail(entry),
-				}))
-			: [...byRegion].map(([key, delegation]) => ({
-					id: ids.get(key),
-					winner: delegationWinner(delegation),
-					detail: delegation.parties.map((party) => ({
-						value: String(party.seats),
-						label: party.party,
-						color: party.slot,
-					})),
-				}))
+	return byRegion === null
+		? entries.map((entry) => ({
+				id: entry.region.id,
+				winner: raceWinner(entry),
+				detail: raceDetail(entry),
+			}))
+		: [...byRegion].flatMap(([key, delegation]) => {
+				const region = regions.get(key)
 
-	return rows.flatMap(({ id, ...row }) => (id === undefined ? [] : [{ id, ...row }]))
+				return region === undefined
+					? []
+					: [
+							{
+								id: region.id,
+								winner: delegationWinner(region.country, delegation),
+								detail: delegation.parties.map((party) => ({
+									value: String(party.seats),
+									label: party.party,
+									color: party.slot,
+								})),
+							},
+						]
+			})
 }

@@ -1,0 +1,294 @@
+{
+	"election_name": "Brazil Federal Senate - Mato Grosso",
+	"election_type": "Federal Senate",
+	"election_scope": "General",
+	"election_date": "2026-10-04T05:00:00.000Z",
+	"country": "BR",
+	"province": "BR-MT",
+	"district": null,
+	"municipality": null,
+	"polls_open": null,
+	"polls_close": null,
+	"is_disputed": false,
+	"has_map": true,
+	"registered_voters": null,
+	"percent_reporting": 99.9,
+	"test_data": false,
+	"last_updated": "2026-10-05T19:17:00.816Z",
+	"round": 1,
+	"seats": 2,
+	"maps": [
+		{
+			"name": "Brazil",
+			"map": "assets/Brazil.svg"
+		},
+		{
+			"name": "Brazil",
+			"map": "https://civicapi.org/data/geojson/countries/BR.json"
+		}
+	],
+	"candidates": [
+		{
+			"name": "Mauro Mendes Ferreira",
+			"candidate_id": 325725,
+			"party": "União",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": true,
+			"advanced": false,
+			"color": "#00A0DF",
+			"votes": 1187352,
+			"seats": 0,
+			"percent": 33.21
+		},
+		{
+			"name": "Jose Antonio dos Santos Medeiros",
+			"candidate_id": 325726,
+			"party": "PL",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": true,
+			"advanced": false,
+			"color": "#30306C",
+			"votes": 977777,
+			"seats": 0,
+			"percent": 27.35
+		},
+		{
+			"name": "Janaina Greyce Riva Fagundes",
+			"candidate_id": 325727,
+			"party": "MDB",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#009959",
+			"votes": 519434,
+			"seats": 0,
+			"percent": 14.53
+		},
+		{
+			"name": "Carlos Henrique Baqueta Favaro",
+			"candidate_id": 325728,
+			"party": "PSD",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#FFA400",
+			"votes": 411020,
+			"seats": 0,
+			"percent": 11.5
+		}
+	],
+	"region_results": {
+		"mato_grosso": {
+			"name": "Mato Grosso",
+			"type": "State",
+			"fill": "#00A0DF",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Mauro Mendes Ferreira",
+					"party": "União",
+					"votes": 1187352,
+					"percent": 33.21,
+					"color": "#00A0DF",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Jose Antonio dos Santos Medeiros",
+					"party": "PL",
+					"votes": 977777,
+					"percent": 27.35,
+					"color": "#30306C",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Janaina Greyce Riva Fagundes",
+					"party": "MDB",
+					"votes": 519434,
+					"percent": 14.53,
+					"color": "#009959",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Carlos Henrique Baqueta Favaro",
+					"party": "PSD",
+					"votes": 411020,
+					"percent": 11.5,
+					"color": "#FFA400",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"sorriso": {
+			"name": "Sorriso",
+			"type": "Municipality",
+			"fill": "#00A0DF",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Mauro Mendes Ferreira",
+					"party": "União",
+					"votes": 40650,
+					"percent": 38.42,
+					"color": "#00A0DF",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Jose Antonio dos Santos Medeiros",
+					"party": "PL",
+					"votes": 36520,
+					"percent": 34.52,
+					"color": "#30306C",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Carlos Henrique Baqueta Favaro",
+					"party": "PSD",
+					"votes": 7803,
+					"percent": 7.38,
+					"color": "#FFA400",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Janaina Greyce Riva Fagundes",
+					"party": "MDB",
+					"votes": 7635,
+					"percent": 7.22,
+					"color": "#009959",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"boa_esperança_do_norte": {
+			"name": "Boa Esperança do Norte",
+			"type": "Municipality",
+			"fill": "#00A0DF",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Mauro Mendes Ferreira",
+					"party": "União",
+					"votes": 2052,
+					"percent": 35.35,
+					"color": "#00A0DF",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Jose Antonio dos Santos Medeiros",
+					"party": "PL",
+					"votes": 1467,
+					"percent": 25.28,
+					"color": "#30306C",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Carlos Henrique Baqueta Favaro",
+					"party": "PSD",
+					"votes": 1016,
+					"percent": 17.51,
+					"color": "#FFA400",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Janaina Greyce Riva Fagundes",
+					"party": "MDB",
+					"votes": 556,
+					"percent": 9.58,
+					"color": "#009959",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		},
+		"cuiabá": {
+			"name": "Cuiabá",
+			"type": "Municipality",
+			"fill": "#00A0DF",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Mauro Mendes Ferreira",
+					"party": "União",
+					"votes": 204542,
+					"percent": 31.4,
+					"color": "#00A0DF",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Jose Antonio dos Santos Medeiros",
+					"party": "PL",
+					"votes": 150647,
+					"percent": 23.13,
+					"color": "#30306C",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Janaina Greyce Riva Fagundes",
+					"party": "MDB",
+					"votes": 98214,
+					"percent": 15.08,
+					"color": "#009959",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Carlos Henrique Baqueta Favaro",
+					"party": "PSD",
+					"votes": 85604,
+					"percent": 13.14,
+					"color": "#FFA400",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		}
+	}
+}

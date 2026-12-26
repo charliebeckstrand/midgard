@@ -13,7 +13,7 @@ function dotClass(container: HTMLElement): string | null {
 describe('ElectionsFooter', () => {
 	it('shows the dot of a race that is not called while votes are counted, because green is for a call', () => {
 		const footer = render(
-			h(ElectionsFooter, { counting: true, updated: '2026-11-05T02:00:00.000Z' }),
+			h(ElectionsFooter, { country: 'us', counting: true, updated: '2026-11-05T02:00:00.000Z' }),
 		)
 
 		const row = render(h(ReportingRow, { reporting: 50, called: false }))
@@ -24,7 +24,9 @@ describe('ElectionsFooter', () => {
 	})
 
 	it('opens each source in a new tab', () => {
-		render(h(ElectionsFooter, { counting: false, updated: '2026-11-05T02:00:00.000Z' }))
+		render(
+			h(ElectionsFooter, { country: 'us', counting: false, updated: '2026-11-05T02:00:00.000Z' }),
+		)
 
 		for (const name of ['civicAPI', 'US Census Bureau']) {
 			const link = screen.getByRole('link', { name })

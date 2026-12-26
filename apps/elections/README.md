@@ -1,7 +1,10 @@
 # Elections
 
 Election results by state, district, and county.
-The first election is the 2026 midterms of the US: the Senate, the House, and the governors.
+The app shows two elections of 2026:
+
+- The midterms of the US: the Senate, the House, and the governors.
+- The general election of Brazil: the Senate and the governors.
 
 ```bash
 pnpm --filter elections dev
@@ -22,15 +25,32 @@ pnpm --filter elections test
 [civicAPI](https://civicapi.org) gives the results.
 It is free, needs no key, and asks for attribution, which the footer of each page with results gives.
 The server of the app is the only reader.
-`src/server/civic.ts` reads `race/{id}`, and `src/server/civic-race.ts` reads each field of the answer into the types of the app.
-The parser fails closed: an answer without a field that the screens need throws, and the error page shows it.
+`src/server/civic.ts` reads `race/{id}`, and the reader of the country (`src/server/readers`) reads each field of the answer into the types of the app.
+A reader fails closed: an answer without a field that the screens need throws, and the error page shows it.
 A skipped row would change a total with no sign.
 
-Three national races give the whole picture of the midterms: the race of each state or district, and the seats of each party.
+A national race of civicAPI gives an office: the race of each state or district, and the seats of each party.
+The US has three.
 One race of a state gives its counties.
+
+Brazil has one national race for the Senate and one for the governors, but each gives only the votes of the parties.
+It names no candidate and no winner, so the reader of Brazil also reads the race of each state, and counts the seats from the winners there.
+It reads them from civicAPI and not from the cache of each race, whose entry can be old already.
+
 A runoff is a race of its own in civicAPI, and the national race keeps the first round, with no winner.
 The registry names the race of each runoff (`runoffs`).
 The region then takes its votes, its winner, its counties, and its times from the runoff, and the party of the winner takes the seat (`src/server/runoffs.ts`).
+In a first round of Brazil with no majority, civicAPI marks both candidates of the runoff as winners.
+Thus the reader does not call a race that has more marks than seats.
+
+A race can fill more than one seat: a Senate race of Brazil fills two.
+The race is called once each of its seats has a winner.
+Its lead is the lead for the last seat: in a race for two seats, the lead of the second candidate over the third.
+
+civicAPI does not have the winner of the governor of Rio de Janeiro.
+The electoral court confirmed that winner after a new count, so the reader of Brazil names the winner by hand, with the source (`CONFIRMED` in `src/server/readers/br.ts`).
+The name counts only while civicAPI marks more winners than seats.
+
 The cache keeps each parsed race for a minute while the count goes on, and for hours once the race is fully in and called.
 A race is fully in at 99.9% reporting, because civicAPI ends a count there and not at 100% (`src/utilities/race-math.ts`).
 The cache of the races never serves a race after its time.
@@ -45,11 +65,17 @@ After a deploy, the footer shows "New build available", with a Refresh button th
 
 A changed number rolls to its new value through the `Odometer` of `ui`, and under reduced motion it goes to the value with no roll.
 
-A county row with a FIPS code joins the county of `us-atlas`.
+In the US, a county row with a FIPS code joins the county of `us-atlas`.
 A `County` row with no code takes the code of the atlas county of the same name, with no periods.
 A `County` row with no code, no atlas county, and no votes changes no total, so the parser leaves it out: Chicago is such a row in the House districts of Illinois, and Cook holds its votes.
 The Alaska areas of Chugach and Copper River add into the Valdez-Cordova area that the atlas still draws.
 The towns of New England and the state house districts of Alaska are parts of a county row, so the parser leaves them out.
+
+In Brazil, a row has no code, so a municipality joins the atlas by its name in its state.
+Boa Esperança do Norte is newer than the atlas, so its votes add into Sorriso.
+
+civicAPI gives no time of the polls and no time of a call for Brazil.
+Thus the overview of its election has no Latest calls, and its races show no times (`src/elections/sources.ts`).
 
 ## The elections
 
@@ -62,18 +88,30 @@ An election with no votes is still to come, and it is past once each of its race
 
 The screens know two levels of place: a region and its subregions.
 In the US, a region is a state, and a subregion is a county.
+In Brazil, a region is a state, and a subregion is a municipality.
 `src/elections/regions.ts` holds the names of both levels for each country, its regions, and the form of the id of a subregion.
-The labels, the headings of the search, and the `county` param come from the names of the levels.
+The labels, the headings of the search, and the params, such as `county` or `municipality`, come from the names of the levels.
 Thus no screen names a state or a county.
-This file says "state" and "county", because the US is the only country now.
+This file says "county" for a subregion of any country.
 
 A new country needs its own data, and no new screen:
 
 - Its regions, such as `src/elections/us-regions.ts`, in `regions.ts`.
-- The shapes of its regions (`src/elections/atlases.ts`) and of its subregions (`src/server/subregion-atlases.ts`).
+- The shapes of its regions (`src/elections/atlases.ts`) and of its subregions (`src/server/subregion-atlases.ts`), projected onto a flat frame.
 - Its elections in the registry.
-- A reader of its races, as `src/server/civic-race.ts` is for the US.
-- The sides and the colors of its parties.
+- A reader of its races (`src/server/readers`).
+- Its parties, with their colors, their codes, and their order (`src/elections/parties.ts`).
+- The source of its maps, and whether civicAPI gives the times of its races (`src/elections/sources.ts`).
+
+An office must have one race in each region or district.
+The app cannot show an office with one race for the whole country, such as a president.
+
+The shapes of the US come from `us-atlas`.
+No package has the shapes of Brazil, so the repository holds them (`src/elections/atlases`).
+They come from `https://civicapi.org/data/geojson`, with the codes of the IBGE, the statistics office of Brazil.
+`mapshaper` cleaned and simplified them (10%, with each shape kept) under a Mercator projection, on a frame 975 units wide.
+The states are the union of their municipalities, so the borders of the two maps agree.
+The municipalities have one file for each state, because Biome reads no file over 1 MB.
 
 ## The routes
 
@@ -88,7 +126,7 @@ A new country needs its own data, and no new screen:
 | `/2026/us/midterms/georgia/senate` | An office in a state: the county map, the closest races, and the called races |
 
 A segment under an election is an office or a state, so the route folder is `[section]`.
-A state takes its name in lower case, with a hyphen for each space, such as `new-york`.
+A state takes its name in lower case with no accents, with a hyphen for each space, such as `new-york` or `sao-paulo`.
 No state has the slug of an office.
 
 The first three routes are the level pages.
@@ -155,6 +193,7 @@ The browser reads the counties and their shapes from `/api/regions/us` when the 
 Thus they add nothing to the HTML of a page.
 The row of a race names its two leaders.
 At its end, the row shows the lead, such as `D+18.1`, after a head-to-head bar of the two leaders.
+A race that fills more than one seat has no bar, because its leaders do not run against each other.
 A narrow screen shows the lead with no bar.
 A race that is not called has an amber dot before its result.
 A race of two or more candidates with no votes shows no result.
@@ -217,6 +256,7 @@ The app turns off Partial Prefetching, which puts a second copy of the page data
 The server gives a state map its finished rows (`subregionRows`), and not the candidates of each county.
 The race of an open Drawer travels packed (`src/utilities/race-pack.ts`).
 The largest address is a Texas race on its county map, at 0.99 MB.
+A race of more than 300 subregions, such as in Minas Gerais, stays out of the page, and the browser reads it when the Drawer opens (`src/server/drawer.ts`).
 
 ## The design
 
@@ -240,9 +280,13 @@ A status mark is an icon after the name.
 In a detail row, an incumbent has a grey `Landmark` icon, and its tooltip says "Incumbent".
 The tooltip opens on hover with a mouse and on a tap on a touch screen.
 
-The Democratic party is blue and the Republican party is red.
+The largest parties of a country have a color of their own.
+In the US, the Democratic party is blue and the Republican party is red.
 A choice with no party, a nonpartisan race, and a write-in are zinc.
 Each other party is amber.
+In Brazil, six parties have a color, and each other party is zinc.
+The screens put no party of Brazil on a side.
+The seat chart of the US has its two parties at its ends, and the chart of Brazil starts with the largest party.
 The margin of a race is the lead of the leader over the runner-up, of any party.
 A candidate with no votes does not lead.
 Thus a race with no votes has no margin, and it is not a closest race.

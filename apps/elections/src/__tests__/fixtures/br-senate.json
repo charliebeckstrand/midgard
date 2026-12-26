@@ -1,0 +1,176 @@
+{
+	"election_name": "Brazil Federal Senate",
+	"election_type": "Federal Senate",
+	"election_scope": "General",
+	"election_date": "2026-10-04T05:00:00.000Z",
+	"country": "BR",
+	"province": null,
+	"district": null,
+	"municipality": null,
+	"polls_open": null,
+	"polls_close": null,
+	"is_disputed": false,
+	"has_map": true,
+	"registered_voters": null,
+	"percent_reporting": 99.9,
+	"test_data": false,
+	"last_updated": "2026-10-05T19:17:36.175Z",
+	"round": 1,
+	"seats": 54,
+	"maps": [
+		{
+			"name": "Brazil",
+			"map": "assets/Brazil.svg"
+		},
+		{
+			"name": "Brazil",
+			"map": "https://civicapi.org/data/geojson/countries/BR.json"
+		}
+	],
+	"candidates": [
+		{
+			"name": "PL",
+			"candidate_id": 345873,
+			"party": "PL",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#30306C",
+			"votes": 58307659,
+			"seats": 19,
+			"percent": 28.11
+		},
+		{
+			"name": "PT",
+			"candidate_id": 345874,
+			"party": "PT",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#C0122D",
+			"votes": 27306850,
+			"seats": 6,
+			"percent": 13.16
+		},
+		{
+			"name": "PP",
+			"candidate_id": 345875,
+			"party": "PP",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#54b8ea",
+			"votes": 22082285,
+			"seats": 3,
+			"percent": 10.65
+		},
+		{
+			"name": "PSB",
+			"candidate_id": 345876,
+			"party": "PSB",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#FFCC00",
+			"votes": 14804125,
+			"seats": 3,
+			"percent": 7.14
+		}
+	],
+	"region_results": {
+		"mato_grosso": {
+			"name": "Mato Grosso",
+			"type": "State",
+			"election_id": 130908,
+			"fill": "#00A0DF",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "União",
+					"party": "União",
+					"votes": 1187352,
+					"percent": 33.21,
+					"color": "#00A0DF",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true,
+					"seats": 1
+				},
+				{
+					"name": "PL",
+					"party": "PL",
+					"votes": 977777,
+					"percent": 27.35,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true,
+					"seats": 1
+				},
+				{
+					"name": "MDB",
+					"party": "MDB",
+					"votes": 519434,
+					"percent": 14.53,
+					"color": "#009959",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true,
+					"seats": 0
+				}
+			]
+		},
+		"são_paulo": {
+			"name": "São Paulo",
+			"type": "State",
+			"election_id": 130923,
+			"fill": "#54b8ea",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "PP",
+					"party": "PP",
+					"votes": 13273880,
+					"percent": 30.59,
+					"color": "#54b8ea",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true,
+					"seats": 1
+				},
+				{
+					"name": "PL",
+					"party": "PL",
+					"votes": 12703089,
+					"percent": 29.28,
+					"color": "#30306C",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true,
+					"seats": 1
+				},
+				{
+					"name": "PSB",
+					"party": "PSB",
+					"votes": 8342968,
+					"percent": 19.23,
+					"color": "#FFCC00",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true,
+					"seats": 0
+				}
+			]
+		}
+	}
+}

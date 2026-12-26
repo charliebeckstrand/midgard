@@ -43,6 +43,7 @@ export function applyRunoffs(
 			raceId: runoff.id,
 			reporting: runoff.reporting,
 			candidates: runoff.candidates,
+			seats: runoff.seats,
 			firstRound: { day: national.day, candidates: region.candidates },
 		})
 	}

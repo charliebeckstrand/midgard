@@ -1,15 +1,15 @@
 import { Link } from 'ui/link'
 import { Container } from 'ui/structure/container'
 import { Flex } from 'ui/structure/flex'
+import { countrySource } from '../../elections/sources'
 import type { FooterStatusProps } from './footer-status'
 import { FooterStatus } from './footer-status'
 
-/** The cartographic boundary files of the Census Bureau, the source of the maps of `us-atlas`. */
-const CENSUS_URL =
-	'https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html'
-
-/** Props for {@link ElectionsFooter}: the status of the count. */
-export type ElectionsFooterProps = FooterStatusProps
+/** Props for {@link ElectionsFooter}: the status of the count, and the country of its maps. */
+export type ElectionsFooterProps = FooterStatusProps & {
+	/** The code of the country of the results, which gives the source of the maps. */
+	country: string
+}
 
 /**
  * The footer of each page with results. It holds the status of the count, so
@@ -18,7 +18,9 @@ export type ElectionsFooterProps = FooterStatusProps
  * called ({@link FooterStatus}). On the right are the sources, and each link
  * to a source opens in a new tab. Under 640px the two sides stack.
  */
-export function ElectionsFooter({ counting, updated }: ElectionsFooterProps) {
+export function ElectionsFooter({ country, counting, updated }: ElectionsFooterProps) {
+	const { maps } = countrySource(country)
+
 	return (
 		<footer className="mt-auto border-t border-zinc-950/10 dark:border-white/10">
 			<Container
@@ -49,9 +51,9 @@ export function ElectionsFooter({ counting, updated }: ElectionsFooterProps) {
 						</span>
 
 						<span className="block">
-							Maps from the{' '}
-							<Link href={CENSUS_URL} target="_blank" underline className="underline-offset-2">
-								US Census Bureau
+							{maps.before}{' '}
+							<Link href={maps.href} target="_blank" underline className="underline-offset-2">
+								{maps.name}
 							</Link>
 							.
 						</span>

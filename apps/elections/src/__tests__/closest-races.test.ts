@@ -4,7 +4,7 @@ import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ClosestRaces } from '../components/closest-races'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace } from '../server/civic-race'
+import { US_READER } from '../server/readers/us'
 import { readEntries } from '../utilities/results'
 import senate from './fixtures/senate.json'
 
@@ -21,7 +21,7 @@ if (election === undefined || contest === undefined) {
 	throw new Error('The registry has no 2026 Senate.')
 }
 
-const entries = readEntries('us', contest, readNationalRace(87528, senate))
+const entries = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
 
 const georgia = entries.find((entry) => entry.region.key === 'ga')
 

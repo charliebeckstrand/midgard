@@ -9,7 +9,7 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Swatch } from 'ui/swatch'
 import type { Candidate } from '../../types'
-import { SHARE_DIGITS, barColor, initials, percentText } from '../../utilities/race-math'
+import { SHARE_DIGITS, initials, percentText } from '../../utilities/race-math'
 import { PercentOdometer } from '../percent-odometer'
 import { IncumbentMark, ReportingRow, WinnerMark } from './reporting-row'
 
@@ -46,11 +46,7 @@ function CandidateRow({ candidate, detail }: { candidate: Candidate; detail: boo
 		<Stack gap="sm" role="listitem">
 			<Flex gap="md">
 				{detail ? (
-					<Avatar
-						initials={initials(candidate.name)}
-						color={barColor(candidate.slot)}
-						variant="soft"
-					/>
+					<Avatar initials={initials(candidate.name)} color={candidate.slot} variant="soft" />
 				) : (
 					<Swatch color={candidate.slot} label={candidate.party} />
 				)}
@@ -67,7 +63,7 @@ function CandidateRow({ candidate, detail }: { candidate: Candidate; detail: boo
 
 					{detail ? (
 						<Flex>
-							<Badge variant="soft" color={barColor(candidate.slot)}>
+							<Badge variant="soft" color={candidate.slot}>
 								{candidate.party}
 							</Badge>
 						</Flex>
@@ -94,7 +90,7 @@ function CandidateRow({ candidate, detail }: { candidate: Candidate; detail: boo
 			<ProgressBar
 				aria-label={`${candidate.name}, ${share}`}
 				value={candidate.percent}
-				color={barColor(candidate.slot)}
+				color={candidate.slot}
 				size="sm"
 			/>
 		</Stack>

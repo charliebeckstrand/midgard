@@ -25,7 +25,11 @@ export type Contest = {
 	 * one in each `district` of a region.
 	 */
 	depth: 'region' | 'district'
-	/** The number of seats, the whole chamber or every governorship. */
+	/**
+	 * The number of seats that the seat chart shows: the whole chamber, every
+	 * governorship, or the seats of this election where the aggregate does not
+	 * give the seats that are not up.
+	 */
 	seats: number
 	/** The seats that win control. A contest with no control, such as the governors, has none. */
 	majority?: number
@@ -83,6 +87,34 @@ export const ELECTIONS: readonly Election[] = [
 				aggregate: 87535,
 				depth: 'region',
 				seats: 50,
+			},
+		],
+	},
+	{
+		year: 2026,
+		country: 'br',
+		countryName: 'Brazil',
+		slug: 'general',
+		name: 'General Election',
+		date: '2026-10-04',
+		contests: [
+			{
+				slug: 'senate',
+				label: 'Senate',
+				plural: 'Senate',
+				aggregate: 131010,
+				depth: 'region',
+				// Two of the three seats of each state. The other 27 are up in 2030.
+				seats: 54,
+			},
+			{
+				slug: 'governor',
+				label: 'Governor',
+				plural: 'Governors',
+				aggregate: 131009,
+				runoffs: { ac: 162820, am: 162821, df: 162822, es: 162823, rn: 162824, to: 162826 },
+				depth: 'region',
+				seats: 27,
 			},
 		],
 	},

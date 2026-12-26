@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { findRegion } from '../elections/regions'
 import type { Election } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
-import { readNationalRace, readRace } from '../server/civic-race'
-import { atlasCountyNames } from '../server/county-names'
 import { listPreview, readPreview } from '../server/preview'
 import { nationalRace } from '../server/races'
+import { US_READER } from '../server/readers/us'
 import { applyRunoffs } from '../server/runoffs'
+import { subregionNames } from '../server/subregion-names'
 import type { Candidate, NationalRace } from '../types'
 import type { PreviewScope } from '../utilities/preview'
 import { APP_DESCRIPTION } from '../utilities/trail'
@@ -25,14 +25,14 @@ if (midterms === undefined) throw new Error('The registry has no 2026 midterms.'
 const election: Election = midterms
 
 const runoffs = new Map([
-	['la-05', readRace(192000, la5, '22', atlasCountyNames)],
-	['la-06', readRace(192001, la6, '22', atlasCountyNames)],
+	['la-05', US_READER.readRace(192000, la5, '22', subregionNames('us'))],
+	['la-06', US_READER.readRace(192001, la6, '22', subregionNames('us'))],
 ])
 
 const RACES: Record<number, NationalRace> = {
-	87528: readNationalRace(87528, senate),
-	87524: applyRunoffs(readNationalRace(87524, house), runoffs),
-	87535: readNationalRace(87535, governors),
+	87528: US_READER.readNationalRace(87528, senate, []),
+	87524: applyRunoffs(US_READER.readNationalRace(87524, house, []), runoffs),
+	87535: US_READER.readNationalRace(87535, governors, []),
 }
 
 /** Gives the national races to the reads of the preview, each one through `change`. */

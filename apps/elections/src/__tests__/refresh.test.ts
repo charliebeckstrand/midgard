@@ -51,7 +51,13 @@ async function load() {
 async function openFooter() {
 	const { ElectionsFooter } = await load()
 
-	render(createElement(ElectionsFooter, { counting: true, updated: '2026-11-05T02:00:00.000Z' }))
+	render(
+		createElement(ElectionsFooter, {
+			country: 'us',
+			counting: true,
+			updated: '2026-11-05T02:00:00.000Z',
+		}),
+	)
 
 	await act(() => vi.advanceTimersByTimeAsync(0))
 }

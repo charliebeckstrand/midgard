@@ -62,7 +62,7 @@ describe('SubregionMap', () => {
 					label: 'Georgia Senate',
 					region: georgia,
 					whole: true,
-					subregions: subregionRows([
+					subregions: subregionRows('us', [
 						{ id: '13121', name: 'Fulton', reporting: 0, counted: false, candidates: [] },
 					]),
 					failed: false,

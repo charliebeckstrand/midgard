@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { UncalledTable } from '../components/uncalled-table'
 import { UncalledGrid } from '../components/uncalled-table/uncalled-grid'
 import { ELECTIONS, findContest } from '../elections/registry'
-import { readNationalRace } from '../server/civic-race'
+import { US_READER } from '../server/readers/us'
 import { entryName, readEntries } from '../utilities/results'
 import senate from './fixtures/senate.json'
 
@@ -32,7 +32,7 @@ describe('UncalledTable', () => {
 
 		if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
 
-		const [race] = readEntries('us', contest, readNationalRace(87528, senate))
+		const [race] = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
 
 		if (race === undefined) throw new Error('The fixture has no race.')
 
@@ -60,7 +60,7 @@ describe('UncalledTable', () => {
 
 		if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
 
-		const [race] = readEntries('us', contest, readNationalRace(87528, senate))
+		const [race] = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
 
 		const leader = race?.candidates[0]
 
@@ -93,7 +93,7 @@ describe('UncalledTable', () => {
 
 		if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
 
-		const [race, other] = readEntries('us', contest, readNationalRace(87528, senate))
+		const [race, other] = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
 
 		const [first] = race?.candidates ?? []
 

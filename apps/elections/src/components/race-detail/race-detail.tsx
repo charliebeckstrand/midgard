@@ -14,6 +14,7 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { countryRegions } from '../../elections/regions'
+import { countrySource } from '../../elections/sources'
 import type { Candidate, FirstRound, Race } from '../../types'
 import type { RaceView } from '../../utilities/elections-url'
 import { isCalled } from '../../utilities/race-math'
@@ -124,15 +125,19 @@ function FactTime({ time }: { time: DateText | null | undefined }) {
  *
  * The rows come from what the Drawer has before the race loads: the polls
  * always, and the call when a candidate won. The race only fills in the times,
- * so the facts keep their height when the race loads.
+ * so the facts keep their height when the race loads. A country with no times
+ * (`countrySource`) has only the votes.
  */
 function RaceFacts({
 	candidates,
 	called,
+	times,
 	race,
 }: {
 	candidates: readonly Candidate[]
 	called: boolean
+	/** Whether civicAPI gives times for the country of the race. */
+	times: boolean
 	race: Race | undefined
 }) {
 	const votes = candidates.reduce((sum, candidate) => sum + candidate.votes, 0)
@@ -144,12 +149,16 @@ function RaceFacts({
 				<Odometer value={votes} />
 			</DescriptionDetails>
 
-			<DescriptionTerm>Polls closed</DescriptionTerm>
-			<DescriptionDetails>
-				<FactTime time={race?.pollsClose} />
-			</DescriptionDetails>
+			{times ? (
+				<>
+					<DescriptionTerm>Polls closed</DescriptionTerm>
+					<DescriptionDetails>
+						<FactTime time={race?.pollsClose} />
+					</DescriptionDetails>
+				</>
+			) : null}
 
-			{called ? (
+			{times && called ? (
 				<>
 					<DescriptionTerm>Called</DescriptionTerm>
 					<DescriptionDetails>
@@ -213,11 +222,14 @@ export function RaceDetail({
 }: RaceDetailProps) {
 	const candidates = race?.candidates ?? entry.candidates
 
-	const called = race === undefined ? entry.called : isCalled(race.candidates)
+	const called = race === undefined ? entry.called : isCalled(race)
 
 	const subregions = race?.subregions
 
-	const rows = useMemo(() => subregions && subregionRows(subregions), [subregions])
+	const rows = useMemo(
+		() => subregions && subregionRows(entry.region.country, subregions),
+		[entry.region.country, subregions],
+	)
 
 	const { subregion: level } = countryRegions(entry.region.country)
 
@@ -254,7 +266,12 @@ export function RaceDetail({
 						detail
 					/>
 
-					<RaceFacts candidates={candidates} called={called} race={race} />
+					<RaceFacts
+						candidates={candidates}
+						called={called}
+						times={countrySource(entry.region.country).times}
+						race={race}
+					/>
 
 					{entry.firstRound === null ? null : <FirstRoundSection round={entry.firstRound} />}
 				</>

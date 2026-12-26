@@ -1,0 +1,87 @@
+{
+	"election_name": "Brazil Governor Runoff - Acre",
+	"election_type": "Governor",
+	"election_scope": "Statewide",
+	"election_date": "2026-10-25T05:00:00.000Z",
+	"country": "BR",
+	"province": "BR-AC",
+	"district": null,
+	"municipality": null,
+	"polls_open": null,
+	"polls_close": null,
+	"is_disputed": false,
+	"has_map": true,
+	"registered_voters": null,
+	"percent_reporting": 99.9,
+	"test_data": false,
+	"last_updated": "2026-10-26T15:05:27.357Z",
+	"round": 1,
+	"maps": [
+		{
+			"name": "Brazil",
+			"map": "assets/Brazil.svg"
+		},
+		{
+			"name": "Brazil",
+			"map": "https://civicapi.org/data/geojson/countries/BR-AC.json"
+		}
+	],
+	"candidates": [
+		{
+			"name": "Mailza Assis Cameli",
+			"candidate_id": 1241929,
+			"party": "PP",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": true,
+			"advanced": false,
+			"color": "#54b8ea",
+			"votes": 272635,
+			"percent": 66.21
+		},
+		{
+			"name": "Alan Rick Miranda",
+			"candidate_id": 1241930,
+			"party": "Republicanos",
+			"incumbent": false,
+			"major_candidate": true,
+			"winner": false,
+			"advanced": false,
+			"color": "#005CA9",
+			"votes": 139108,
+			"percent": 33.79
+		}
+	],
+	"region_results": {
+		"rio_branco": {
+			"name": "Rio Branco",
+			"type": "Municipality",
+			"fill": "#54b8ea",
+			"percent_reporting": 100,
+			"candidates": [
+				{
+					"name": "Mailza Assis Cameli",
+					"party": "PP",
+					"votes": 126588,
+					"percent": 67.25,
+					"color": "#54b8ea",
+					"winner": true,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				},
+				{
+					"name": "Alan Rick Miranda",
+					"party": "Republicanos",
+					"votes": 61648,
+					"percent": 32.75,
+					"color": "#005CA9",
+					"winner": false,
+					"advanced": false,
+					"incumbent": false,
+					"major_candidate": true
+				}
+			]
+		}
+	}
+}

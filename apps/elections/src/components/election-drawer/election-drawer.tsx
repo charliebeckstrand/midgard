@@ -384,7 +384,7 @@ function raceView(
 				<SubregionView
 					subregion={subregion}
 					candidates={entry.candidates.length}
-					called={race === undefined ? entry.called : isCalled(race.candidates)}
+					called={race === undefined ? entry.called : isCalled(race)}
 					layouts={layouts}
 				/>
 			),
