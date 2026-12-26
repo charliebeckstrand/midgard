@@ -25,6 +25,11 @@ export type MapZoomModifier = 'shift'
 export type MapZoomOptions = {
 	/**
 	 * How far in the map zooms.
+	 *
+	 * The overview inset aims by its own pixels, so at a limit of about a hundred
+	 * and up a press on it lands only near a place. A map that zooms so far gives
+	 * the reader another single-pointer path to what it shows, such as a pick on a
+	 * summary that lists its members.
 	 * @defaultValue 8
 	 */
 	max?: number

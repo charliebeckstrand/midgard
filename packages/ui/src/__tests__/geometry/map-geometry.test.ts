@@ -702,6 +702,33 @@ describe('dotPath', () => {
 	})
 })
 
+describe('the rounding of a mark at a deep zoom', () => {
+	// At a scale of a thousand, a mark is a fraction of a frame unit across.
+	it('keeps the size of a square', () => {
+		expect(squareDotStroke({ x: 5.0123, y: 6.0456 }, 0.011).d).toContain(
+			'M5.009,6.0423H5.0156V6.0489H5.009Z',
+		)
+	})
+
+	it('keeps the radius of a ring', () => {
+		expect(ringArcs({ x: 0, y: 0 }, 0.0125, [1, 1])[0]).toBe(
+			'M0,-0.0125A0.0125,0.0125 0 0 1 0,0.0125',
+		)
+	})
+
+	it('keeps both ordinates of a line', () => {
+		expect(
+			linePath(
+				[
+					[1.00012, 2.00034],
+					[3.00056, 4.00078],
+				],
+				([x, y]) => ({ x, y }),
+			),
+		).toBe('M1.00012,2.00034L3.00056,4.00078')
+	})
+})
+
 describe('ringArcs', () => {
 	it('splits the ring by the shares, clockwise from the top', () => {
 		// A quarter and three quarters: the first arc runs from the top to the right.

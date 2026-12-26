@@ -67,6 +67,9 @@ describe('mapZoomSettings', () => {
 
 		expect(mapZoomSettings({})).toEqual(DEFAULTS)
 
+		// The ceiling sits on the grid of the scale, so a view reaches it.
+		expect(mapZoomSettings({ max: 20 / 3 })).toEqual({ ...DEFAULTS, max: 6.6667 })
+
 		expect(mapZoomSettings({ modifier: 'shift' })).toEqual(DEFAULTS)
 	})
 
@@ -338,7 +341,9 @@ describe('transformAttribute', () => {
 	})
 
 	it('rounds, so a gesture never writes a full float into the attribute', () => {
-		expect(transformAttribute({ x: 1 / 3, y: 0, k: 1 })).toBe('translate(0.333333 0) scale(1)')
+		expect(transformAttribute({ x: 1 / 3, y: 0, k: 2 / 3 })).toBe(
+			'translate(0.333333 0) scale(0.666667)',
+		)
 	})
 })
 

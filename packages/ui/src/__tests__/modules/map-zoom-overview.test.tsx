@@ -116,6 +116,31 @@ describe('MapZoomOverview', () => {
 		)
 	})
 
+	it('keeps the frame inside the thumbnail at a corner of the map', () => {
+		const { inset, zoomIn, measure, frame, box } = renderOverview({ zoom: { max: 1000 } })
+
+		for (let step = 0; step < 20; step++) zoomIn()
+
+		measure()
+
+		fireEvent.pointerDown(inset() as HTMLElement, {
+			pointerId: 1,
+			button: 0,
+			isPrimary: true,
+			clientX: box.left + box.width,
+			clientY: box.top + box.height,
+		})
+
+		const rect = inset()?.querySelector('rect')
+
+		const far = (from: string, side: string) =>
+			Number(rect?.getAttribute(from)) + Number(rect?.getAttribute(side))
+
+		expect(far('x', 'width')).toBeCloseTo(frame.width, 3)
+
+		expect(far('y', 'height')).toBeCloseTo(frame.height, 3)
+	})
+
 	it('centers the view on the ground under a press, and follows a drag', () => {
 		const { inset, zoomIn, transform, measure, frame, box } = renderOverview()
 

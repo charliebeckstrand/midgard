@@ -143,9 +143,9 @@ const WORLD_ZOOM_MAX = 8
  * How far in the map of a view zooms, as a multiple of the whole view.
  *
  * In a country or a state it follows the size of the geography, so each one
- * stops at about the same ground. One multiple for all of them cannot do that:
- * 8 times shows a few towns of Rhode Island, but in Oregon it leaves the places
- * of Portland in one dot.
+ * stops at about the same ground. One multiple for all of them cannot do that.
+ * At 8 times, Rhode Island shows a few towns, but in Oregon the places of
+ * Portland stay in one dot.
  *
  * @param geography What the view draws, as `regionFrame` cuts it.
  */

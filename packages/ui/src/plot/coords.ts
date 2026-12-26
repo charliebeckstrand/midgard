@@ -1,6 +1,6 @@
 /**
- * The points and the coordinate formatting of the SVG paths of the chart and
- * the map, independent of React and styling.
+ * The points of the chart and the map, and the coordinate formatting of the SVG
+ * paths of the chart, independent of React and styling.
  */
 
 /** A point in `viewBox` user units, structurally shared with the frame's anchors. @internal */
