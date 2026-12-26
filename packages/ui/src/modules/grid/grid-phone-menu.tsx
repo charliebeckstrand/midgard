@@ -48,10 +48,23 @@ export function hasPhoneMenu({
 	return columns.some((column) => column.sortable || filters?.canFilter(column.id))
 }
 
+/** The visible columns whose filter constrains rows. @internal */
+export function filteredColumns<C extends Pick<GridColumn<unknown>, 'id'>>(
+	columns: readonly C[],
+	filters: GridColumnFilter | null,
+): C[] {
+	return columns.filter((column) => {
+		const query = filters?.canFilter(column.id) ? filters.getQuery(column.id) : undefined
+
+		return query !== undefined && isQueryActive(query)
+	})
+}
+
 /**
  * The sort menu and the filter menu of the phone layout, where the header row
  * is hidden. The sort button shows the title of the sorted column and the
- * direction. The filter menu opens the same sheet as the filter button of the
+ * direction. The two buttons have no border, so the search field is the one box of
+ * the row. While a filter is on, the filter menu offers "Clear filters". The filter menu opens the same sheet as the filter button of the
  * column header, which stays mounted in the hidden row. While a filter is on,
  * the filter button takes the look of that header button and names the columns
  * that filter.
@@ -65,11 +78,7 @@ export function GridPhoneMenu({ columns, sort, setSort, clearable, filters }: Gr
 
 	const filterable = columns.filter((column) => filters?.canFilter(column.id))
 
-	const filtered = filterable.filter((column) => {
-		const query = filters?.getQuery(column.id)
-
-		return query !== undefined && isQueryActive(query)
-	})
+	const filtered = filteredColumns(filterable, filters)
 
 	const filtering = filtered.length > 0
 
@@ -88,7 +97,7 @@ export function GridPhoneMenu({ columns, sort, setSort, clearable, filters }: Gr
 					<MenuTrigger>
 						<Button
 							type="button"
-							variant="outline"
+							variant="plain"
 							prefix={<Icon icon={active ? arrow : ArrowUpDown} />}
 							aria-label={
 								label === undefined
@@ -139,7 +148,7 @@ export function GridPhoneMenu({ columns, sort, setSort, clearable, filters }: Gr
 				<Menu placement="bottom-end">
 					<MenuTrigger>
 						<IconButton
-							variant="outline"
+							variant="plain"
 							color={filtering ? 'blue' : undefined}
 							icon={filtering ? ListFilterPlus : ListFilter}
 							aria-label={
@@ -161,6 +170,14 @@ export function GridPhoneMenu({ columns, sort, setSort, clearable, filters }: Gr
 								<MenuLabel>{columnLabel(column)}</MenuLabel>
 							</MenuItem>
 						))}
+						{filtering && (
+							<>
+								<MenuSeparator />
+								<MenuItem onAction={() => filters.clear()}>
+									<MenuLabel>{intl.formatMessage(gridMessages.clearFilters)}</MenuLabel>
+								</MenuItem>
+							</>
+						)}
 					</MenuContent>
 				</Menu>
 			)}

@@ -443,9 +443,11 @@ export const k = {
 			// `sm`, the two boxes lay out nothing.
 			row: [flex.row, 'items-center', dan.gap.scale.sm, 'sm:contents'],
 			lead: 'min-w-0 flex-1 sm:contents',
-			menu: [flex.row, 'shrink-0 items-center', dan.gap.scale.sm, 'sm:hidden'],
+			menu: [flex.row, 'shrink-0 items-center', dan.gap.scale.sm, dan.gap.touch.x.sm, 'sm:hidden'],
 			// A toolbar, or its top row, that holds only the menus.
 			only: 'sm:hidden',
+			// A control that a menu of the phone layout holds there.
+			wide: 'hidden sm:inline-flex',
 		},
 	},
 	// Group-by icon button in a column header (see `GridGroupByButton`): press to

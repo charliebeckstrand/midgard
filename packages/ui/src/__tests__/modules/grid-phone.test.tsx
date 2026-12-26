@@ -76,9 +76,11 @@ describe('Grid phoneColumns: the sort menu', () => {
 
 		expect(names()).toEqual(['Bea', 'Abe'])
 
-		const menu = getSlot(document.body, 'grid-phone-menu')
+		expect(sortButton().querySelector('.lucide-arrow-down')).toBeInTheDocument()
 
-		expect(menu).toHaveTextContent('Name')
+		expect(sortButton()).toHaveTextContent('Name')
+
+		expect(sortButton()).toHaveAttribute('data-variant', 'plain')
 
 		await user.click(sortButton())
 
@@ -269,6 +271,8 @@ describe('Grid phoneColumns: the sort menu', () => {
 
 		const button = menu.getByRole('button', { name: 'Filter Name and City, active' })
 
+		expect(button).toHaveAttribute('data-variant', 'plain')
+
 		expect(button.className).toMatch(/text-blue/)
 
 		// The shape states the filter too, not the color alone (WCAG 1.4.1).
@@ -281,6 +285,46 @@ describe('Grid phoneColumns: the sort menu', () => {
 		expect(
 			screen.getAllByRole('menuitemcheckbox', { checked: true }).map((item) => item.textContent),
 		).toEqual(['Name', 'City'])
+	})
+
+	it('clears the filters from the filter menu, which holds the button of the toolbar on a phone', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<PhoneGrid
+				columns={columns.map((column) => ({ ...column, filterable: true }))}
+				columnFilters={{ defaultValue: [on('city')] }}
+			/>,
+		)
+
+		const menu = within(getSlot(document.body, 'grid-phone-menu'))
+
+		expect(screen.getByRole('button', { name: 'Clear filters' })).toHaveClass(
+			'hidden',
+			'sm:inline-flex',
+		)
+
+		await user.click(menu.getByRole('button', { name: 'Filter City, active' }))
+
+		await user.click(screen.getByRole('menuitem', { name: 'Clear filters' }))
+
+		await user.click(menu.getByRole('button', { name: 'Filter' }))
+
+		expect(screen.queryByRole('menuitem', { name: 'Clear filters' })).toBeNull()
+
+		expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull()
+	})
+
+	it('keeps "Clear filters" in the toolbar for a filter of a hidden column', () => {
+		renderUI(
+			<PhoneGrid
+				columns={columns.map((column) => ({ ...column, filterable: true }))}
+				columnFilters={{ defaultValue: [on('city')] }}
+				columnManager={{ hidden: new Set(['city']) }}
+			/>,
+		)
+
+		expect(screen.getByRole('button', { name: 'Clear filters' })).not.toHaveClass('hidden')
 	})
 
 	it('renders no menu when no column sorts or filters', () => {
