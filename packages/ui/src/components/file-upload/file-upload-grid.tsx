@@ -207,6 +207,8 @@ export function FileUploadGrid({
 			<Box
 				aria-label={control?.labelledBy ? undefined : label}
 				aria-labelledby={control?.labelledBy}
+				// The add tile leaves a full grid, so the group also has the error and the Description.
+				aria-describedby={state.describedBy}
 				{...props}
 				ref={setRootRef}
 				role="group"
