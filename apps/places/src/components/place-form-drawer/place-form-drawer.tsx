@@ -14,7 +14,7 @@ import { PlaceCategoryField } from './place-category-field'
 import type { PlaceFormTarget, PlaceValues, VisitEntry } from './place-form'
 import { placeValidators, targetValues, toPlaceDraft, toVisitPlaceDraft } from './place-form'
 import { placeSearch } from './place-geocoder'
-import { PlaceOnRecordAlert } from './place-on-record-alert'
+import { PlaceOnRecordMessage } from './place-on-record-message'
 import { PlacePhotosField } from './place-photos-field'
 import { PlaceReviewField } from './place-review-field'
 import { PlaceSearchField } from './place-search-field'
@@ -185,14 +185,14 @@ export function PlaceFormDrawer({
 						<PlaceSearchField trips={trips} />
 					</ColumnsItem>
 
-					{seed.place === null ? (
-						<PlaceOnRecordAlert places={places} onAddVisit={onAddVisit} />
-					) : null}
-
 					<Field name="name" required>
 						<Label>Name</Label>
 
 						<Input placeholder="What is it called?" />
+
+						{seed.place === null ? (
+							<PlaceOnRecordMessage places={places} onAddVisit={onAddVisit} />
+						) : null}
 					</Field>
 
 					<PlaceCategoryField />

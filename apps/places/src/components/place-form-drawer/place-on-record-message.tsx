@@ -1,16 +1,15 @@
 'use client'
 
 import type { AddressSuggestion } from 'ui/address-input'
-import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
+import { Message } from 'ui/fieldset'
 import { useFormActions, useFormValue } from 'ui/modules/form'
-import { ColumnsItem } from 'ui/structure/columns'
 import type { Place } from '../../types'
 import type { VisitEntry } from './place-form'
 import { findSamePlace } from './place-on-record'
 
-/** Props for {@link PlaceOnRecordAlert}. */
-export type PlaceOnRecordAlertProps = {
+/** Props for {@link PlaceOnRecordMessage}. */
+export type PlaceOnRecordMessageProps = {
 	/** The places on record. */
 	places: readonly Place[]
 	/** Opens the form of a new visit to the place, with the visit fields that the reader filled. */
@@ -18,16 +17,20 @@ export type PlaceOnRecordAlertProps = {
 }
 
 /**
- * Tells the reader that the match in the search is a place on record, and
- * offers a new visit to it. Without it, a second visit became a second place.
+ * Tells the reader under the Name field that the match in the search is a place
+ * on record, and offers a new visit to it. Without it, a second visit became a
+ * second place.
  *
  * It does not stop a save, because two places can share a position, such as two
- * shops in one building. It names the place, so the reader can tell.
+ * shops in one building. Where the Name field has another name, it gives the
+ * name on record, so the reader can tell.
  */
-export function PlaceOnRecordAlert({ places, onAddVisit }: PlaceOnRecordAlertProps) {
+export function PlaceOnRecordMessage({ places, onAddVisit }: PlaceOnRecordMessageProps) {
 	const actions = useFormActions()
 
 	const { value: match } = useFormValue<AddressSuggestion>('place')
+
+	const { value: name } = useFormValue<string>('name')
 
 	const place = match ? findSamePlace(places, match) : undefined
 
@@ -52,19 +55,20 @@ export function PlaceOnRecordAlert({ places, onAddVisit }: PlaceOnRecordAlertPro
 	}
 
 	return (
-		<ColumnsItem span="full">
-			<Alert
-				className="w-full"
-				severity="info"
-				announceOnMount
-				title="You have this place"
-				description={place.name}
-				actions={
-					<Button type="button" onClick={() => addVisit(place)}>
-						Add visit
-					</Button>
-				}
-			/>
-		</ColumnsItem>
+		<Message severity="warning">
+			{name?.trim() === place.name
+				? 'You have this place.'
+				: `You have this place as ${place.name}.`}{' '}
+			<Button
+				type="button"
+				variant="bare"
+				color="inherit"
+				// The margin takes back the padding, so the line keeps the height of a message.
+				className="-my-2 underline underline-offset-4"
+				onClick={() => addVisit(place)}
+			>
+				Add visit
+			</Button>
+		</Message>
 	)
 }
