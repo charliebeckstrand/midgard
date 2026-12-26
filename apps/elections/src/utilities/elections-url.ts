@@ -12,7 +12,8 @@ export type RaceView = 'overview' | 'counties'
  *
  * - A state alone: the overview, with the race of each office in the state.
  * - A state and a statewide office: the race in full, with its counties.
- * - A state and the House: the delegation and its districts.
+ * - A state and the House: the delegation and its districts. The step keeps the
+ *   view and the county, which show again on a switch to a statewide office.
  * - A district too: the race of the district in full, with its counties.
  * - A county too: the race in that county.
  */
@@ -26,7 +27,7 @@ export type DrawerStep = {
 	 * The view of the race of the step. The address holds `view=counties` for the
 	 * map and no param for the overview, so a reload opens the same view. A
 	 * county keeps the view of its race, so the crumb of the race leads back to
-	 * that view. A step with no one race has the overview.
+	 * that view.
 	 */
 	view: RaceView
 	/** The 5-digit FIPS code of a county. */
@@ -74,8 +75,8 @@ export function readDrawerStep(
 
 	const step = drawerStep(region, { office: contest.slug })
 
-	if (contest.depth === 'district') {
-		if (district === null || !DISTRICT.test(district)) return step
+	if (contest.depth === 'district' && district !== null) {
+		if (!DISTRICT.test(district)) return step
 
 		step.district = district
 	}
