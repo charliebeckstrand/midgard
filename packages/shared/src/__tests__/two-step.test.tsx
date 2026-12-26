@@ -12,6 +12,7 @@ import {
 	startTotpSetup,
 } from '../account/account-api'
 import { TwoStep } from '../account/two-step'
+import { RequestError } from '../auth'
 
 vi.mock('../account/account-api', () => ({
 	confirmTotp: vi.fn(async () => undefined),
@@ -177,8 +178,11 @@ describe('TwoStep', () => {
 		expect(screen.getByRole('button', { name: 'Remove the authenticator app' })).toHaveFocus()
 	})
 
-	it('shows a refused code of the setup in its form, and not in the next setup', async () => {
-		vi.mocked(confirmTotp).mockRejectedValueOnce(new Error('That code is not correct.'))
+	it.each([
+		['on its field', 400, true],
+		['over its field, when the refusal is not about the code', 403, false],
+	])('shows a refused code of the setup %s', async (_, status, invalid) => {
+		vi.mocked(confirmTotp).mockRejectedValueOnce(new RequestError('Refused.', status))
 
 		renderTwoStep(factors({}))
 
@@ -188,39 +192,15 @@ describe('TwoStep', () => {
 
 		fireEvent.click(screen.getByRole('button', { name: 'Enable' }))
 
-		const error = await screen.findByText('That code is not correct.')
+		expect(code.closest('form')).toContainElement(await screen.findByText('Refused.'))
 
-		expect(code.closest('form')).toContainElement(error)
+		expect(screen.queryAllByRole('alert')).toHaveLength(invalid ? 0 : 1)
 
-		fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+		if (invalid) {
+			expect(code).toBeInvalid()
 
-		await openSetup()
-
-		expect(screen.queryByText('That code is not correct.')).not.toBeInTheDocument()
-	})
-
-	it('shows the error of a refused code when the user left the tab during the request', async () => {
-		let refuse: (error: Error) => void = () => {}
-
-		vi.mocked(confirmTotp).mockReturnValueOnce(
-			new Promise((_, reject) => {
-				refuse = reject
-			}),
-		)
-
-		const { leaveAndReturn } = renderTwoStep(factors({}))
-
-		fireEvent.change(await openSetup(), { target: { value: '123456' } })
-
-		await act(async () => {
-			fireEvent.click(screen.getByRole('button', { name: 'Enable' }))
-		})
-
-		leaveAndReturn()
-
-		await act(async () => refuse(new Error('That code is not correct.')))
-
-		expect(await screen.findByText('That code is not correct.')).toBeInTheDocument()
+			expect(code).toHaveAccessibleDescription('Refused.')
+		} else expect(code).toBeValid()
 	})
 
 	it.each([

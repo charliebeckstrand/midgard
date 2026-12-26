@@ -438,6 +438,8 @@ describe('AccountClient', () => {
 
 		expect(await screen.findByText('That code is not correct.')).toBeInTheDocument()
 
+		expect(screen.getByLabelText(CODE)).toHaveAccessibleDescription('That code is not correct.')
+
 		press('Back')
 
 		expect(screen.getByLabelText('Email')).toHaveValue('new@example.com')
