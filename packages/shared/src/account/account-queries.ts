@@ -16,6 +16,7 @@ import {
 	fetchPasskeys,
 	generateRecoveryCodes,
 	removePasskey,
+	removePassword,
 	removeTotp,
 	renamePasskey,
 	setEmailCodes,
@@ -131,6 +132,11 @@ export function useConfirmEmailChange() {
 /** Changes the password of the signed-in user, or sets the first one. */
 export function useSetPassword() {
 	return useMutation({ mutationFn: setPassword, meta: { inlineError: true } })
+}
+
+/** Removes the password of the signed-in user. */
+export function useRemovePassword() {
+	return useMutation({ mutationFn: removePassword, meta: { inlineError: true } })
 }
 
 /** Emails the signed-in user a new link that verifies the email. */

@@ -55,6 +55,7 @@ describe('ActivityTable', () => {
 		['email_codes_off', 'Disabled email codes'],
 		['password_added', 'Added a password'],
 		['password_changed', 'Changed the password'],
+		['password_removed', 'Removed the password'],
 	])('names the action %s', (action, label) => {
 		const [event] = makeActivity(1)
 

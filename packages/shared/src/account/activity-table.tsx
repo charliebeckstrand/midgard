@@ -32,6 +32,7 @@ const actionLabels: Record<string, string> = {
 	email_restored: 'Undid a change of the email',
 	password_added: 'Added a password',
 	password_changed: 'Changed the password',
+	password_removed: 'Removed the password',
 	password_reset: 'Reset the password',
 	passkey_added: 'Added a passkey',
 	passkey_removed: 'Removed a passkey',

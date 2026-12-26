@@ -1196,7 +1196,64 @@ export interface paths {
 			}
 		}
 		post?: never
-		delete?: never
+		/**
+		 * Remove your password
+		 * @description Removes the password of a user who has a passkey, ends every other session, and emails the owner. Needs the second step, a verified email, and a sign-in or a confirmation from the last ten minutes. A password reset link still sets a new one.
+		 */
+		delete: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Password removed */
+				204: {
+					headers: {
+						[name: string]: unknown
+					}
+					content?: never
+				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Second step, a new sign-in or a verified email needed */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description The account has no password */
+				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description The account has no passkey */
+				409: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
 		options?: never
 		head?: never
 		patch?: never
@@ -1557,6 +1614,15 @@ export interface paths {
 				}
 				/** @description Passkey not found */
 				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description It is the only way to sign in */
+				409: {
 					headers: {
 						[name: string]: unknown
 					}
@@ -2746,6 +2812,7 @@ export interface components {
 			| 'password_reset'
 			| 'password_added'
 			| 'password_changed'
+			| 'password_removed'
 			| 'passkey_added'
 			| 'passkey_removed'
 			| 'authenticator_added'

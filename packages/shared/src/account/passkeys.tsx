@@ -7,10 +7,10 @@ import { useConfirm } from 'ui/confirm'
 import { DateTime } from 'ui/date-time'
 import { Icon } from 'ui/icon'
 import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
-import { Flex } from 'ui/structure/flex'
 import { latestError } from '../providers'
 import type { Passkey } from './account-api'
 import { useAddPasskey, useRemovePasskey } from './account-queries'
+import { ItemActions } from './item-actions'
 import { RenamePasskey } from './rename-passkey'
 import { Section } from './section'
 
@@ -65,10 +65,7 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 							<ListItem
 								prefix={<Icon icon={<KeyRound />} />}
 								suffix={
-									<Flex
-										gap="xs"
-										className="density-set-[0.5,0.75,1,1.25,1.5]/[--touch-target-gap-x]"
-									>
+									<ItemActions>
 										<RenamePasskey passkey={passkey} label={label} />
 										<Button
 											variant="plain"
@@ -88,7 +85,7 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 										>
 											<Icon icon={<Trash />} />
 										</Button>
-									</Flex>
+									</ItemActions>
 								}
 							>
 								<ListLabel>{label}</ListLabel>

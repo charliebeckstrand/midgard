@@ -1,10 +1,11 @@
 'use client'
 
-import { LockKeyhole, Pencil } from 'lucide-react'
+import { LockKeyhole, Pencil, Trash } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { startTransition, useState } from 'react'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
+import { useConfirm } from 'ui/confirm'
 import { Dialog, DialogPanel, DialogTrigger } from 'ui/dialog'
 import { Field, Label } from 'ui/fieldset'
 import { Icon } from 'ui/icon'
@@ -15,23 +16,33 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { newPasswordRules } from '../auth/form-validators'
-import { useSetPassword } from './account-queries'
+import { useRemovePassword, useSetPassword } from './account-queries'
 import { DialogForm } from './dialog-form'
+import { ItemActions } from './item-actions'
 import { SectionCard } from './section-card'
 
 type PasswordValues = { currentPassword: string; password: string; confirmPassword: string }
 
+type PasswordProps = {
+	hasPassword: boolean
+	/** Whether the user has a passkey. Only then can they remove the password. */
+	hasPasskey: boolean
+}
+
 /**
- * Card of the password of the signed-in user. A list item changes the password.
+ * Card of the password of the signed-in user. A list item changes or removes the password.
  * An account that GitHub or Google made can have none, and a button adds it.
  *
  * @remarks
- * A change needs the current password. Both sign the user out everywhere else.
+ * A new password in place of the old one needs the current password. A new password
+ * and a removal sign the user out everywhere else.
  */
-export function Password({ hasPassword }: { hasPassword: boolean }) {
+export function Password({ hasPassword, hasPasskey }: PasswordProps) {
 	const intl = useIntl()
 	const router = useRouter()
 	const setPassword = useSetPassword()
+	const removePassword = useRemovePassword()
+	const confirm = useConfirm()
 	const [open, setOpen] = useState(false)
 
 	return (
@@ -43,6 +54,15 @@ export function Password({ hasPassword }: { hasPassword: boolean }) {
 						title="Your new password is saved. You are signed out everywhere else."
 					/>
 				)}
+
+				{removePassword.isSuccess && (
+					<Alert
+						severity="success"
+						title="Your password is removed. You are signed out everywhere else."
+					/>
+				)}
+
+				{removePassword.error && <Alert severity="error" title={removePassword.error.message} />}
 
 				<Dialog open={open} onOpenChange={setOpen}>
 					{hasPassword ? (
@@ -56,16 +76,43 @@ export function Password({ hasPassword }: { hasPassword: boolean }) {
 								<ListItem
 									prefix={<Icon icon={<LockKeyhole />} />}
 									suffix={
-										<DialogTrigger>
-											<Button
-												variant="plain"
-												color="blue"
-												size="sm"
-												aria-label="Change your password"
-											>
-												<Icon icon={<Pencil />} />
-											</Button>
-										</DialogTrigger>
+										<ItemActions>
+											<DialogTrigger>
+												<Button
+													variant="plain"
+													color="blue"
+													size="sm"
+													aria-label="Change your password"
+												>
+													<Icon icon={<Pencil />} />
+												</Button>
+											</DialogTrigger>
+											{hasPasskey && (
+												<Button
+													variant="plain"
+													color="red"
+													size="sm"
+													aria-label="Remove your password"
+													disabled={removePassword.isPending}
+													onClick={async () => {
+														const confirmed = await confirm({
+															title: 'Remove your password?',
+															description:
+																'You then sign in with a passkey. You are signed out everywhere else.',
+															confirm: { label: 'Remove', color: 'red' },
+														})
+
+														if (!confirmed) return
+
+														setPassword.reset()
+
+														removePassword.mutate(undefined, { onSuccess: () => router.refresh() })
+													}}
+												>
+													<Icon icon={<Trash />} />
+												</Button>
+											)}
+										</ItemActions>
 									}
 								>
 									<ListLabel>Your password</ListLabel>
@@ -78,7 +125,13 @@ export function Password({ hasPassword }: { hasPassword: boolean }) {
 
 							<Flex>
 								<DialogTrigger>
-									<Button variant="solid" color="blue" aria-label="Add a password">
+									<Button
+										variant="solid"
+										color="blue"
+										aria-label="Add a password"
+										// The removal took the button that had the focus.
+										autoFocus={removePassword.isSuccess}
+									>
 										Add
 									</Button>
 								</DialogTrigger>
@@ -93,6 +146,8 @@ export function Password({ hasPassword }: { hasPassword: boolean }) {
 							defaultValues={{ currentPassword: '', password: '', confirmPassword: '' }}
 							validate={newPasswordRules(intl)}
 							save={async ({ currentPassword, password }) => {
+								removePassword.reset()
+
 								await setPassword.mutateAsync({
 									password,
 									current_password: hasPassword ? currentPassword : undefined,

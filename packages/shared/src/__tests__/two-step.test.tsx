@@ -155,6 +155,14 @@ describe('TwoStep', () => {
 		expect(screen.getByText('You have 8 unused recovery codes.')).toBeInTheDocument()
 	})
 
+	it('shows "Disable" in the neutral color, as the user can enable the codes again', () => {
+		renderTwoStep(factors({ enabled: true, email: true, recovery_codes: 8 }))
+
+		const { className } = screen.getByRole('button', { name: 'Create new codes' })
+
+		expect(screen.getByRole('button', { name: 'Disable' })).toHaveAttribute('class', className)
+	})
+
 	it('replaces the recovery codes only after the user confirms', async () => {
 		vi.mocked(generateRecoveryCodes).mockResolvedValue(['new-code'])
 
@@ -169,6 +177,27 @@ describe('TwoStep', () => {
 		fireEvent.click(within(dialog).getByRole('button', { name: 'Create new codes' }))
 
 		expect(await screen.findByText('new-code')).toBeInTheDocument()
+	})
+
+	it.each([
+		['Copied', () => Promise.resolve()],
+		['Copy failed', () => Promise.reject(new Error('denied'))],
+	])('copies the new recovery codes, and the button then says "%s"', async (result, write) => {
+		const writeText = vi.fn(write)
+
+		vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+
+		vi.mocked(generateRecoveryCodes).mockResolvedValue(['first-code', 'second-code'])
+
+		renderTwoStep(factors({ enabled: true, passkeys: 1 }))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Create codes' }))
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Copy codes' }))
+
+		expect(await screen.findByRole('button', { name: result })).toBeInTheDocument()
+
+		expect(writeText).toHaveBeenCalledWith('first-code\nsecond-code')
 	})
 
 	it('does not show the recovery codes again after the user turns two-factor authentication off and on', async () => {

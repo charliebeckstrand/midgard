@@ -121,7 +121,7 @@ export function AccountClient({
 
 					<TabContent value="security">
 						<Stack gap="xl">
-							<Password hasPassword={hasPassword} />
+							<Password hasPassword={hasPassword} hasPasskey={passkeys.length > 0} />
 
 							<TwoStep factors={factors} admin={admin}>
 								<Passkeys passkeys={passkeys} />

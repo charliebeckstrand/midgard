@@ -75,6 +75,11 @@ export async function setPassword(change: Schema<'PasswordChange'>): Promise<voi
 	await unwrap(bifrost.PUT('/auth/account/password', { body: change }))
 }
 
+/** Removes the password of the signed-in user, who must have a passkey. */
+export async function removePassword(): Promise<void> {
+	await unwrap(bifrost.DELETE('/auth/account/password'))
+}
+
 /** The second factors of the signed-in user, as the gateway reports them. */
 export type Factors = Schema<'Factors'>
 
