@@ -23,7 +23,7 @@ const VALUES = {
 }
 
 /** Submits `Page` to a gateway that refuses it, and gives the labels of its invalid fields. */
-async function refuse(Page: ComponentType, submit: string, status: number, code: string) {
+async function refuse(Page: ComponentType, submit: string, status: number, code?: string) {
 	vi.stubGlobal(
 		'fetch',
 		vi.fn(async () => Response.json({ message: 'Refused.', code }, { status })),
@@ -59,7 +59,7 @@ describe('the refusal of an auth page', () => {
 			'password_breached',
 			'New password',
 		],
-		['ForgotPasswordPage', ForgotPasswordPage, 'Send link', 400, 'invalid', 'Email'],
+		['ForgotPasswordPage', ForgotPasswordPage, 'Send link', 400, undefined, 'Email'],
 	])('shows on its field on the %s', async (_, Page, submit, status, code, label) => {
 		expect(await refuse(Page, submit, status, code)).toEqual([label])
 
@@ -71,6 +71,7 @@ describe('the refusal of an auth page', () => {
 		['LoginPage', LoginPage, 'Sign in', 401, 'invalid_credentials'],
 		['RegisterPage', RegisterPage, 'Create account', 400, 'turnstile_failed'],
 		['ResetPasswordPage', ResetPasswordPage, 'Set password', 400, 'link_expired'],
+		['ForgotPasswordPage', ForgotPasswordPage, 'Send link', 400, 'unknown_origin'],
 		['ForgotPasswordPage', ForgotPasswordPage, 'Send link', 429, 'too_many_emails'],
 	])('shows on no field of the %s when it is about none', async (_, Page, submit, status, code) => {
 		expect(await refuse(Page, submit, status, code)).toEqual([])

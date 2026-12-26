@@ -100,7 +100,8 @@ export function TripFormDrawer({
 						toTripStops(stops),
 					)
 				} catch (error) {
-					// The one refusal of Mimir that is about one field of the form.
+					// The days are wrong here. An alert shows each other refusal, also of a
+					// photo, because a full Photos field cannot take the focus.
 					if (error instanceof RequestError && error.code === 'trip-days-exclude-visits') {
 						return { fieldErrors: { days: error.message } }
 					}
