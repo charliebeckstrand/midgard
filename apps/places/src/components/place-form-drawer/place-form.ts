@@ -22,10 +22,14 @@ import {
  * edit of a place shows only the fields of the place, and a visit only its own.
  * A new place added from a trip names the trip, which presets the Trip field
  * and puts the date on the first day of the trip.
+ *
+ * A new visit has an `entry` where the reader started on a new place and it was
+ * already on record. The entry is the visit fields of that form
+ * (`VisitEntryFill`), and `trip` is the trip that the form was opened from.
  */
 export type PlaceFormTarget =
 	| { kind: 'place'; place: Place | null; trip?: Trip }
-	| { kind: 'visit'; place: Place; visit: Visit | null }
+	| { kind: 'visit'; place: Place; visit: Visit | null; entry?: VisitEntry; trip?: Trip }
 
 /** The most photos one visit or one trip holds, the same limit that Mimir sets. */
 export const MAX_PHOTOS = 12
@@ -67,13 +71,19 @@ export type PlaceValues = LocationValues & {
 	/** The name that the last pick of a match wrote (`useNameFill`). No control shows it, and the record does not hold it. */
 	filledName?: string
 	category?: PlaceCategory
+	/** The category that the last pick of a match wrote (`useCategoryFill`). No control shows it, and the record does not hold it. */
+	filledCategory?: PlaceCategory
 	url: string
 	visitedAt?: Date
 	/** The id of the trip that the visit was on, or `undefined` for none. */
 	tripId?: string
-	rating: number
+	/** Absent after the reader clears the stars, which is no rating. */
+	rating: number | undefined
 	review: string
 }
+
+/** The fields of the form that a visit takes. */
+export type VisitEntry = Pick<PlaceValues, 'visitedAt' | 'tripId' | 'rating' | 'photos' | 'review'>
 
 /**
  * Per-field validators, in the shape `Form` takes, for a reader with `trips`.
@@ -115,7 +125,7 @@ export function toVisitDraft(values: PlaceValues, photos: string[], id?: string)
 	return {
 		id,
 		visitedAt: toDay(values.visitedAt ?? new Date()),
-		rating: Math.min(Math.max(Math.round(values.rating * 2) / 2, 0), MAX_RATING),
+		rating: Math.min(Math.max(Math.round((values.rating ?? 0) * 2) / 2, 0), MAX_RATING),
 		review: values.review.trim() || undefined,
 		photos,
 		tripId: values.tripId,
@@ -184,11 +194,7 @@ export function toVisitPlaceDraft(
  * (`useToday`). A new visit then has no day.
  * @param trip - The trip of a new visit.
  */
-function toVisitValues(
-	visit: Visit | null,
-	today: Date | null,
-	trip?: Trip,
-): Pick<PlaceValues, 'visitedAt' | 'tripId' | 'rating' | 'photos' | 'review'> {
+function toVisitValues(visit: Visit | null, today: Date | null, trip?: Trip): VisitEntry {
 	if (visit === null) {
 		return {
 			visitedAt: trip === undefined ? (today ?? undefined) : fromDay(trip.startsOn),
@@ -218,13 +224,11 @@ export function targetValues(target: PlaceFormTarget, today: Date | null): Place
 
 	const visit = target.kind === 'visit' ? target.visit : null
 
-	const trip = target.kind === 'place' ? target.trip : undefined
-
 	return {
 		...(place === null ? emptyLocation() : toLocationValues(place)),
 		name: place?.name ?? '',
 		category: place?.category,
 		url: place?.url ?? '',
-		...toVisitValues(visit, today, trip),
+		...toVisitValues(visit, today, target.trip),
 	}
 }

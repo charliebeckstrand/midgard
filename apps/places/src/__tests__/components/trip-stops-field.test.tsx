@@ -7,9 +7,20 @@ import { tripValidators, tripValues } from '../../components/place-form-drawer/t
 import { TripStopsField } from '../../components/place-form-drawer/trip-stops-field'
 import { place } from '../fixtures'
 
-vi.mock('../../components/place-form-drawer/place-geocoder', () => ({
-	placeSearch: async () => [{ id: 'g1', label: 'Pier 4', latitude: 3, longitude: 4 }],
+const { createPlaceSearch } = vi.hoisted(() => ({
+	createPlaceSearch: vi.fn((_near?: { latitude: number; longitude: number }) => async () => [
+		{ id: 'g1', label: 'Pier 4', latitude: 3, longitude: 4 },
+		{
+			id: 'g2',
+			label: 'Cinema 21',
+			latitude: 5,
+			longitude: 6,
+			raw: { properties: { osm_key: 'amenity', osm_value: 'cinema' } },
+		},
+	]),
 }))
+
+vi.mock('../../components/place-form-drawer/place-geocoder', () => ({ createPlaceSearch }))
 
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
@@ -123,6 +134,57 @@ describe('TripStopsField', () => {
 			placeId: 'p1',
 			match: { label: 'Harbor Cafe' },
 		})
+	})
+
+	it('lists a saved place one time, not also as a match of the geocoder', async () => {
+		const saved = place('p1', { name: 'My pier', latitude: 3, longitude: 4 })
+
+		render(
+			<Form<Pick<TripValues, 'stops'>> defaultValues={{ stops: [{}] }}>
+				<TripStopsField places={[saved]} />
+			</Form>,
+		)
+
+		const search = screen.getByRole('combobox', { name: 'Place 1' })
+
+		fireEvent.focus(search)
+
+		fireEvent.change(search, { target: { value: 'pier' } })
+
+		// By text, because the open menu can hide its own options in jsdom.
+		await screen.findByText('My pier')
+
+		expect(screen.getByText('Cinema 21')).toBeInTheDocument()
+
+		expect(screen.queryByText('Pier 4')).toBeNull()
+	})
+
+	it('fills the category of a row, and prefers the matches near the trip', async () => {
+		render(
+			<Form<TripValues>
+				defaultValues={{
+					...tripValues({ trip: null }),
+					location: { id: 'l1', label: 'Lisbon', latitude: 38.7, longitude: -9.1 },
+					stops: [{}],
+				}}
+			>
+				<TripStopsField places={[]} />
+			</Form>,
+		)
+
+		expect(createPlaceSearch).toHaveBeenLastCalledWith({ latitude: 38.7, longitude: -9.1 })
+
+		const search = screen.getByRole('combobox', { name: 'Place 1' })
+
+		fireEvent.focus(search)
+
+		fireEvent.change(search, { target: { value: 'cinema' } })
+
+		fireEvent.click(await screen.findByRole('option', { name: /Cinema 21/ }))
+
+		expect(screen.getByRole('combobox', { name: 'Category of place 1' })).toHaveTextContent(
+			'Entertainment',
+		)
 	})
 
 	it('takes coordinates that the reader types and leaves, and asks for a name', async () => {

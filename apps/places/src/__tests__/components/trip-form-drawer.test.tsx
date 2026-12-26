@@ -4,6 +4,7 @@ import type { AddressProvider } from 'ui/address-input'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { TripFormDrawer } from '../../components/place-form-drawer/trip-form-drawer'
+import { trip } from '../fixtures'
 
 const { geocode, findArea } = vi.hoisted(() => ({
 	geocode: vi.fn<AddressProvider>(),
@@ -12,8 +13,12 @@ const { geocode, findArea } = vi.hoisted(() => ({
 
 vi.mock('../../components/place-form-drawer/place-geocoder', () => ({
 	placeSearch: geocode,
+	createPlaceSearch: () => geocode,
 	areaGeocoder: findArea,
 }))
+
+/** The trip that each save stores. */
+const STORED = trip('stored')
 
 beforeEach(() => {
 	sessionStorage.clear()
@@ -62,7 +67,9 @@ async function pickOption(name: string, ...texts: string[]) {
 }
 
 it('saves typed coordinates with the town that the geocoder finds at the submit', async () => {
-	const onSubmit = vi.fn(async () => undefined)
+	const onSubmit = vi.fn(async () => STORED)
+
+	const onOpenTrip = vi.fn()
 
 	render(
 		<TripFormDrawer
@@ -70,6 +77,7 @@ it('saves typed coordinates with the town that the geocoder finds at the submit'
 			userId="ada"
 			onOpenChange={vi.fn()}
 			onSubmit={onSubmit}
+			onOpenTrip={onOpenTrip}
 			places={[]}
 		/>,
 		{ wrapper: UIProvider },
@@ -119,10 +127,12 @@ it('saves typed coordinates with the town that the geocoder finds at the submit'
 			}),
 		},
 	])
+
+	expect(onOpenTrip).toHaveBeenCalledExactlyOnceWith(STORED)
 })
 
 it('requires the location, the name, and the dates', async () => {
-	const onSubmit = vi.fn(async () => undefined)
+	const onSubmit = vi.fn(async () => STORED)
 
 	render(
 		<TripFormDrawer
@@ -130,6 +140,7 @@ it('requires the location, the name, and the dates', async () => {
 			userId="ada"
 			onOpenChange={vi.fn()}
 			onSubmit={onSubmit}
+			onOpenTrip={vi.fn()}
 			places={[]}
 		/>,
 		{ wrapper: UIProvider },
@@ -140,4 +151,28 @@ it('requires the location, the name, and the dates', async () => {
 	expect(screen.getAllByText('Fill in this field.')).toHaveLength(3)
 
 	expect(onSubmit).not.toHaveBeenCalled()
+})
+
+it('opens nothing after an edit of a trip', async () => {
+	const onSubmit = vi.fn(async () => STORED)
+
+	const onOpenTrip = vi.fn()
+
+	render(
+		<TripFormDrawer
+			target={{ trip: trip('t1') }}
+			userId="ada"
+			onOpenChange={vi.fn()}
+			onSubmit={onSubmit}
+			onOpenTrip={onOpenTrip}
+			places={[]}
+		/>,
+		{ wrapper: UIProvider },
+	)
+
+	await press('Save changes')
+
+	expect(onSubmit).toHaveBeenCalledOnce()
+
+	expect(onOpenTrip).not.toHaveBeenCalled()
 })

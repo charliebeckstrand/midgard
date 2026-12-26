@@ -31,6 +31,8 @@ export type StopRow = {
 	placeId?: string
 	name?: string
 	category?: PlaceCategory
+	/** The category that the last pick of a match wrote (`useCategoryFill`). No control shows it, and the record does not hold it. */
+	filledCategory?: PlaceCategory
 	day?: Date
 }
 

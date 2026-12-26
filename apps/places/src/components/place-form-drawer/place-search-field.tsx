@@ -1,39 +1,57 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { AddressSuggestion } from 'ui/address-input'
 import { AddressInput } from 'ui/address-input'
 import { Field, Label } from 'ui/fieldset'
-import { useFormActions } from 'ui/modules/form'
+import { useFormActions, useFormValue } from 'ui/modules/form'
+import type { Trip } from '../../types'
+import { viewArea } from '../../utilities/places-area'
+import type { PlaceView } from '../../utilities/places-view'
 import { addressLine } from './location-form'
 import { isPositionMatch } from './place-coordinates'
-import { placeSearch } from './place-geocoder'
+import { createPlaceSearch } from './place-geocoder'
+import { useCategoryFill } from './use-category-fill'
 import { useNameFill } from './use-name-fill'
 import { usePositionEntry } from './use-position-entry'
 
 /**
- * The search field: one control that fills three of the form's fields. It takes
+ * The search field: one control that fills four of the form's fields. It takes
  * the name of a place, an address, or the coordinates of a place that the map
  * data does not have.
  *
- * `place` is its own, bound by name. A pick also writes `name` and `address`
- * through the form's actions. That is the sanctioned way to write a field that
- * a control does not own, and it keeps this component off the re-render path of
- * that field.
+ * `place` is its own, bound by name. A pick also writes `name`, `address`, and
+ * `category`.
  *
  * A pick of a match always writes the address, because the two must agree: the
  * match is the position, and the address says where that position is. The name
- * is different: {@link useNameFill} writes it only over a name that the reader
- * did not type.
+ * and the category are different: {@link useNameFill} and {@link useCategoryFill}
+ * write them only over a value that the reader did not give.
  *
  * Coordinates have no address. They clear one that came from an earlier match
  * or from the record on file, because it names a different position. They leave
  * one that the reader typed for this position.
+ *
+ * The search prefers the matches near the trip that the Trip field names. With
+ * no trip, it prefers the matches in the state or the country on the map.
  */
-export function PlaceSearchField() {
+export function PlaceSearchField({ trips, view }: { trips: readonly Trip[]; view: PlaceView }) {
 	const actions = useFormActions()
 
 	const fillName = useNameFill()
+
+	const fillCategory = useCategoryFill('category', 'filledCategory')
+
+	const { value: tripId } = useFormValue<string>('tripId')
+
+	const trip = trips.find((held) => held.id === tripId)
+
+	const { country, state } = view
+
+	const provider = useMemo(
+		() => createPlaceSearch(trip ?? viewArea({ country, state })),
+		[trip, country, state],
+	)
 
 	const [recorded] = useState(() => actions?.getValue('address'))
 
@@ -71,6 +89,8 @@ export function PlaceSearchField() {
 		fillAddress(place)
 
 		fillName(place)
+
+		fillCategory(place)
 	}
 
 	const entry = usePositionEntry({
@@ -97,7 +117,7 @@ export function PlaceSearchField() {
 			<Label>Search</Label>
 
 			<AddressInput
-				provider={placeSearch}
+				provider={provider}
 				onValueChange={fill}
 				placeholder="Search or enter coordinates"
 			/>

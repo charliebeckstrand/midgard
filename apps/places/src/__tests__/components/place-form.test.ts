@@ -136,6 +136,10 @@ describe('toVisitDraft', () => {
 
 		expect(toVisitDraft(typed(), []).tripId).toBeUndefined()
 	})
+
+	it('takes stars that the reader cleared as no rating', () => {
+		expect(toVisitDraft(typed({ rating: undefined }), []).rating).toBe(0)
+	})
 })
 
 describe('locatePlace', () => {

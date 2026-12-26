@@ -44,7 +44,8 @@ const named = new Map<PlaceAtlas, string[]>()
  *
  * The decode waits for its first use, so the hydration does not pay for an
  * atlas that the first render does not draw. A reader inside the United States
- * never decodes the world until they go out to it.
+ * decodes the world when they go out to it. They also decode it when the form of
+ * a place opens over the whole country with no trip (`viewArea`).
  *
  * The atlas is a fixed import, so an atlas with no regions is a fault in the
  * package, not a state that the app can show.

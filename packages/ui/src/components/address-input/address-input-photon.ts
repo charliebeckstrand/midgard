@@ -161,8 +161,14 @@ export type PhotonProviderOptions = {
 	 * no bias answers with the largest match on the planet. A field that knows
 	 * roughly where its reader is must therefore say so. That is the map's own
 	 * center, or a coarse location the reader already gave.
+	 *
+	 * `zoom` says how wide the area around the point is. It is the zoom of a web
+	 * map that shows the area, as a whole number. Use about 12 for a city, 7 for a
+	 * US state, and 5 for a large country. With no zoom, Photon uses 12. A point that
+	 * stands for a state then prefers only what is next to the point. A search
+	 * near a postal code does not use the zoom.
 	 */
-	bias?: { latitude: number; longitude: number }
+	bias?: { latitude: number; longitude: number; zoom?: number }
 	/** Keep only these layers; every layer otherwise. See {@link PhotonLayer}. */
 	layers?: PhotonLayer[]
 	/**
@@ -351,6 +357,8 @@ export function createPhotonProvider(options: PhotonProviderOptions = {}): Addre
 			params.set('lat', String(scope.near.latitude))
 
 			params.set('lon', String(scope.near.longitude))
+
+			if (scope.near.zoom !== undefined) params.set('zoom', String(scope.near.zoom))
 		}
 
 		if (scope.box !== undefined) params.set('bbox', scope.box.join(','))

@@ -2,8 +2,15 @@ import type { Located } from '../types'
 import { atlasBounded } from './places-atlas'
 import type { SettledRegions } from './places-geography'
 import { groupByRegion, recordKey } from './places-geography'
-import type { PlaceAtlas } from './places-view'
-import { COUNTRY_SNAP_KM, buildRegions, getCountry, getState, knownCountry } from './places-view'
+import type { PlaceAtlas, PlaceView } from './places-view'
+import {
+	COUNTRY_SNAP_KM,
+	buildRegions,
+	getCountry,
+	getState,
+	knownCountry,
+	viewFor,
+} from './places-view'
 
 /** The answers of an earlier grouping, per atlas. */
 type Settled = Readonly<Record<PlaceAtlas, SettledRegions>>
@@ -50,6 +57,14 @@ export function groupRecords<T extends Located>(records: readonly T[], settled?:
 
 /** The groupings of a list of records, as {@link groupRecords} gives them. */
 export type Groupings<T extends Located> = ReturnType<typeof groupRecords<T>>
+
+/**
+ * The view that a record opens in (`viewFor`), for a record that no grouping
+ * holds yet, such as one that a form just stored.
+ */
+export function newRecordView(record: Located): PlaceView {
+	return viewFor(groupRecords([record]), record, () => atlasBounded('countries'))
+}
 
 /**
  * The region of each record that the page read, per atlas: the places in their

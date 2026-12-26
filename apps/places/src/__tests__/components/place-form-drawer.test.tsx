@@ -6,13 +6,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlaceFormDrawer } from '../../components/place-form-drawer'
 import { ADDRESS_NOT_FOUND } from '../../components/place-form-drawer/location-form'
 import type { PlaceFormTarget } from '../../components/place-form-drawer/place-form'
-import { place, visitWith } from '../fixtures'
+import type { Place } from '../../types'
+import { WORLD } from '../../utilities/places-view'
+import { place, trip, visitWith } from '../fixtures'
 
 const { geocode } = vi.hoisted(() => ({ geocode: vi.fn<AddressProvider>() }))
 
 vi.mock('../../components/place-form-drawer/place-geocoder', async (original) => ({
 	...(await original<object>()),
 	placeSearch: geocode,
+	createPlaceSearch: () => geocode,
 }))
 
 const HOUSE: AddressSuggestion = {
@@ -23,9 +26,16 @@ const HOUSE: AddressSuggestion = {
 	longitude: -122.84,
 }
 
+/** The place that each save stores. */
+const STORED = place('stored')
+
 /** Renders the drawer that is open on `target`. */
-function renderDrawer(target: PlaceFormTarget) {
-	const onSubmit = vi.fn(async () => undefined)
+function renderDrawer(target: PlaceFormTarget, places: Place[] = []) {
+	const onSubmit = vi.fn(async () => STORED)
+
+	const onOpenPlace = vi.fn()
+
+	const onAddVisit = vi.fn()
 
 	render(
 		<PlaceFormDrawer
@@ -33,12 +43,16 @@ function renderDrawer(target: PlaceFormTarget) {
 			userId="ada"
 			onOpenChange={vi.fn()}
 			onSubmit={onSubmit}
+			onOpenPlace={onOpenPlace}
+			onAddVisit={onAddVisit}
+			places={places}
 			trips={[]}
+			view={WORLD}
 		/>,
 		{ wrapper: UIProvider },
 	)
 
-	return { onSubmit }
+	return { onSubmit, onOpenPlace, onAddVisit }
 }
 
 /** Types an address and leaves the field. */
@@ -171,5 +185,140 @@ describe('PlaceFormDrawer', () => {
 		expect(onSubmit).toHaveBeenCalledOnce()
 
 		expect(geocode).not.toHaveBeenCalled()
+	})
+
+	describe('after a save', () => {
+		const entry = { visitedAt: new Date(2026, 7, 15), rating: 0, photos: [], review: '' }
+
+		const held = place('p1')
+
+		it.each([
+			['opens a visit that started as a new place', { entry }, 1],
+			['opens nothing after a plain new visit', {}, 0],
+		])('%s', async (_case, target, times) => {
+			const { onOpenPlace } = renderDrawer({ kind: 'visit', place: held, visit: null, ...target })
+
+			await save('Add visit')
+
+			expect(onOpenPlace.mock.calls).toEqual(times === 1 ? [[STORED]] : [])
+		})
+
+		it('opens a new place', async () => {
+			geocode.mockResolvedValue([HOUSE])
+
+			const { onOpenPlace } = renderDrawer({ kind: 'place', place: null })
+
+			fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Harbor Inn' } })
+
+			fireEvent.click(screen.getByLabelText('Category'))
+
+			fireEvent.click(await screen.findByRole('option', { name: 'Food' }))
+
+			// Its own address, because the look-up keeps the last match for the module.
+			await leaveWith('1 Main St')
+
+			await save('Add place')
+
+			expect(onOpenPlace).toHaveBeenCalledExactlyOnceWith(STORED)
+		})
+
+		it('opens nothing after an edit', async () => {
+			const { onSubmit, onOpenPlace } = renderDrawer({ kind: 'place', place: held })
+
+			await save('Save changes')
+
+			expect(onSubmit).toHaveBeenCalledOnce()
+
+			expect(onOpenPlace).not.toHaveBeenCalled()
+		})
+	})
+
+	it('holds the visit fields of a new place as edits, so a close asks before it drops them', async () => {
+		const entry = { visitedAt: undefined, rating: 3, photos: [], review: 'Great pie' }
+
+		renderDrawer({ kind: 'visit', place: place('p1'), visit: null, entry })
+
+		await act(async () => {
+			fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+		})
+
+		expect(await screen.findByText('Discard unsaved changes?')).toBeInTheDocument()
+	})
+
+	it('writes the visit fields of a new place into the visit', async () => {
+		// The reader cleared the day and the trip.
+		const entry = {
+			visitedAt: undefined,
+			tripId: undefined,
+			rating: 3,
+			photos: [],
+			review: 'Great pie',
+		}
+
+		const { onSubmit } = renderDrawer({
+			kind: 'visit',
+			place: place('p1'),
+			visit: null,
+			entry,
+			trip: trip('t1'),
+		})
+
+		await save('Add visit')
+
+		expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({
+				visits: expect.arrayContaining([
+					expect.objectContaining({
+						rating: 3,
+						review: 'Great pie',
+						visitedAt: expect.stringMatching(/^\d{4}-/),
+						tripId: undefined,
+					}),
+				]),
+			}),
+		)
+	})
+
+	it('says that a match is on record, and moves the visit fields to a new visit', async () => {
+		const held = place('p1', { name: 'Harbor Inn', latitude: 45.36, longitude: -122.84 })
+
+		geocode.mockResolvedValue([HOUSE])
+
+		const { onAddVisit } = renderDrawer({ kind: 'place', place: null }, [held])
+
+		expect(screen.queryByText(/You have this place/)).toBeNull()
+
+		const search = screen.getByLabelText('Search')
+
+		fireEvent.focus(search)
+
+		fireEvent.change(search, { target: { value: '16020' } })
+
+		fireEvent.click(await screen.findByRole('option'))
+
+		// The match has no name, so the message gives the name on record.
+		const name = screen.getByLabelText('Name')
+
+		expect(screen.getByText('You have this place as Harbor Inn.')).toBeInTheDocument()
+
+		expect(name).toHaveAccessibleDescription(/You have this place/)
+
+		fireEvent.change(name, { target: { value: 'Harbor Inn' } })
+
+		expect(screen.getByText('You have this place.')).toBeInTheDocument()
+
+		await act(async () => {
+			fireEvent.click(screen.getByRole('button', { name: 'Add visit' }))
+		})
+
+		expect(onAddVisit).toHaveBeenCalledExactlyOnceWith(
+			held,
+			expect.objectContaining({ visitedAt: expect.any(Date), rating: 0, photos: [] }),
+		)
+
+		// The next new place starts empty.
+		expect(search).toHaveValue('')
+
+		expect(sessionStorage).toHaveLength(0)
 	})
 })

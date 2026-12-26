@@ -60,6 +60,20 @@ The form then asks the geocoder for the address when the reader leaves the field
 An address that the geocoder does not find thus shows its message before a save.
 The save takes the match that the form found, and asks the geocoder only when it has none.
 
+A pick also fills the category, from the kind of place that the map data gives, while the reader has not picked one.
+`place-category-match.ts` holds the kinds that tell a category, and each other kind leaves the field empty.
+
+The search of a place prefers the matches near the location of the trip that the Trip field names, or of the new trip.
+With no trip, the search in the form of a place prefers the matches in the state or the country on the map.
+
+When the match is a place on record, the form says so under the name and offers a new visit to that place.
+The visit takes the day, the trip, the rating, the photos, and the review that the reader filled.
+A record holds no id of the geocoder, so `place-on-record.ts` compares the positions, and then the names of two near positions.
+The form still saves a second place, because two places can share a position.
+
+After a save, the app opens the new place or the new trip in its own view.
+A place on a trip that is open, or added over the list of the trips, leaves that trip or that list open.
+
 ## The address
 
 Where the reader is lives in the address bar, not in React state: the view, the filter, the open place or trip, and an open form for a new place or trip.

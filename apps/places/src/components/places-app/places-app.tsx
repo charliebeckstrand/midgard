@@ -35,9 +35,9 @@ import { atlasBounded, atlasNames, atlasRegions } from '../../utilities/places-a
 import { filterPlaces, filterTrips, showsKind } from '../../utilities/places-filter'
 import { regionName } from '../../utilities/places-geography'
 import type { Groupings, RegionSeed } from '../../utilities/places-grouping'
-import { groupRecords, readRegionSeed } from '../../utilities/places-grouping'
+import { groupRecords, newRecordView, readRegionSeed } from '../../utilities/places-grouping'
 import type { PaletteSource } from '../../utilities/places-palette'
-import { placesByTrip } from '../../utilities/places-trips'
+import { placesByTrip, showsTrip } from '../../utilities/places-trips'
 import type { PlaceSelection } from '../../utilities/places-url'
 import { NOTHING_SELECTED, selectedIds } from '../../utilities/places-url'
 import type { PlaceAtlas, PlaceView } from '../../utilities/places-view'
@@ -1001,6 +1001,17 @@ export function PlacesApp({
 		[openAt, recordView],
 	)
 
+	// Opens a record that a form just stored, which the groupings of this render
+	// do not have yet.
+	const openStored = useCallback(
+		(kind: RecordKind, record: MapRecord) => {
+			openAt(newRecordView(record), only(kind, record))
+
+			setListing(null)
+		},
+		[openAt],
+	)
+
 	// The trips by id, held apart from the link below, which changes with the
 	// address while the trips do not.
 	const tripsById = useMemo(() => new Map(trips.map((trip) => [trip.id, trip])), [trips])
@@ -1090,8 +1101,20 @@ export function PlacesApp({
 					key={formKey}
 					target={formTarget}
 					userId={user.id}
+					places={places}
 					trips={trips}
+					view={view}
 					onOpenChange={closeForms}
+					onAddVisit={(place, entry) => {
+						setForm({ kind: 'visit', place, visit: null, entry, trip: formTarget?.trip })
+
+						if (adding !== null) setAdding(null)
+					}}
+					onOpenPlace={(place) => {
+						// A place that shows in an open trip leaves the trip open, so the
+						// reader can add the next one.
+						if (!showsTrip(place, { listing, selected, step })) openStored('places', place)
+					}}
 					onSubmit={(draft) => {
 						const place = formTarget?.place ?? null
 
@@ -1109,12 +1132,13 @@ export function PlacesApp({
 					userId={user.id}
 					places={places}
 					onOpenChange={closeForms}
-					onSubmit={(draft, stops) => {
+					onOpenTrip={(trip) => openStored('trips', trip)}
+					onSubmit={async (draft, stops) => {
 						const trip = tripTarget?.trip ?? null
 
-						return trip === null
-							? addTrip.mutateAsync({ draft, stops })
-							: saveTrip.mutateAsync({ id: trip.id, draft })
+						if (trip !== null) return saveTrip.mutateAsync({ id: trip.id, draft })
+
+						return (await addTrip.mutateAsync({ draft, stops })).trip
 					}}
 				/>
 			</LazyPanel>

@@ -1,10 +1,15 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { AddressSuggestion } from 'ui/address-input'
 import { Form, useFormValue } from 'ui/modules/form'
 import { describe, expect, it, vi } from 'vitest'
 import { PlaceAddressField } from '../../components/place-form-drawer/place-address-field'
 import { PlaceSearchField } from '../../components/place-form-drawer/place-search-field'
+import type { PlaceView } from '../../utilities/places-view'
+import { UNITED_STATES, WORLD } from '../../utilities/places-view'
+import { trip } from '../fixtures'
+
+const TRIP = trip('t1', { latitude: 38.7, longitude: -9.1 })
 
 const STORED: AddressSuggestion = {
 	id: 'p1',
@@ -24,15 +29,27 @@ function Held() {
 	)
 }
 
+/** The category that the form holds. */
+function Category() {
+	const { value } = useFormValue<string>('category')
+
+	return <output aria-label="Category">{value ?? 'none'}</output>
+}
+
 /** The two location fields, with the values of a new place or of a record on file. */
-function renderFields(values: { place?: AddressSuggestion; address: string }) {
+function renderFields(
+	values: { place?: AddressSuggestion; address: string; tripId?: string },
+	view: PlaceView = WORLD,
+) {
 	render(
 		<Form defaultValues={{ place: undefined, name: '', ...values }}>
-			<PlaceSearchField />
+			<PlaceSearchField trips={[TRIP]} view={view} />
 
 			<PlaceAddressField />
 
 			<Held />
+
+			<Category />
 		</Form>,
 	)
 
@@ -63,6 +80,8 @@ function stubInn() {
 						name: 'Harbor Inn',
 						housenumber: '1',
 						street: 'Main St',
+						osm_key: 'amenity',
+						osm_value: 'restaurant',
 						city: 'Manzanita',
 						state: 'Oregon',
 					},
@@ -72,6 +91,8 @@ function stubInn() {
 	}))
 
 	vi.stubGlobal('fetch', fetchMock)
+
+	return fetchMock
 }
 
 /** Types a query in the search and picks its one match. */
@@ -116,6 +137,44 @@ describe('PlaceSearchField', () => {
 		leaveWith(search, '45.7184, -123.9351')
 
 		expect(address).toHaveValue('')
+	})
+
+	it('fills the category from the kind of the match', async () => {
+		stubInn()
+
+		const { search } = renderFields({ address: '' })
+
+		await pick(search, 'Harbor')
+
+		expect(screen.getByRole('status', { name: 'Category' })).toHaveTextContent('food')
+	})
+
+	it('prefers the matches near the trip of the place', async () => {
+		const fetchMock = stubInn()
+
+		const { search } = renderFields({ address: '', tripId: TRIP.id })
+
+		await pick(search, 'Harbor')
+
+		expect(fetchMock.mock.calls[0]?.[0]).toMatch(/lat=38\.7&lon=-9\.1$/)
+	})
+
+	it('prefers the matches in the state on the map, but near the trip where there is one', async () => {
+		const oregon = { country: UNITED_STATES, state: 'Oregon' }
+
+		const fetchMock = stubInn()
+
+		await pick(renderFields({ address: '' }, oregon).search, 'Harbor')
+
+		expect(fetchMock.mock.calls[0]?.[0]).toMatch(/lat=43\.\d+&lon=-120\.\d+&zoom=7$/)
+
+		cleanup()
+
+		fetchMock.mockClear()
+
+		await pick(renderFields({ address: '', tripId: TRIP.id }, oregon).search, 'Harbor')
+
+		expect(fetchMock.mock.calls[0]?.[0]).toMatch(/lat=38\.7&lon=-9\.1$/)
 	})
 
 	it('does not write typed coordinates over a later pick', async () => {

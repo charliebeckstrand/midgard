@@ -22,15 +22,17 @@ import type { Place, PlaceCategory } from '../../types'
 import { CategoryOptions, categoryDisplayValue } from '../category-picker'
 import { recordMatch } from './location-form'
 import { isPositionMatch } from './place-coordinates'
-import { placeSearch } from './place-geocoder'
+import { createPlaceSearch } from './place-geocoder'
+import { samePlace } from './place-on-record'
 import type { StopRow } from './trip-form'
+import { useCategoryFill } from './use-category-fill'
 import { usePositionEntry } from './use-position-entry'
 
 /** How many places on record lead the matches of a row. */
 const SAVED_MATCHES = 5
 
 /** A place on record as a match of the search, with its name folded for the search. */
-type SavedMatch = { match: AddressSuggestion; folded: string }
+type SavedMatch = { place: Place; match: AddressSuggestion; folded: string }
 
 /**
  * A place on record as a match of the search, so a row can visit it again. It
@@ -38,6 +40,7 @@ type SavedMatch = { match: AddressSuggestion; folded: string }
  */
 function savedMatch(place: Place): SavedMatch {
 	return {
+		place,
 		match: { ...recordMatch(place), label: place.name, description: place.address },
 		folded: foldText(place.name),
 	}
@@ -46,21 +49,28 @@ function savedMatch(place: Place): SavedMatch {
 /**
  * The search of a row: the places on record whose name holds the query, then
  * the geocoder. A place the reader has been to is the likely answer, and a
- * pick of one visits it again rather than adding it twice.
+ * pick of one visits it again rather than adding it twice. The match of the
+ * geocoder for a place that the list already has does not show, because its pick
+ * adds the place a second time.
  */
-function stopProvider(saved: readonly SavedMatch[]): AddressProvider {
+function stopProvider(saved: readonly SavedMatch[], search: AddressProvider): AddressProvider {
 	return async (query, options) => {
 		const folded = foldText(query)
 
-		const mine: AddressSuggestion[] = []
+		const mine: SavedMatch[] = []
 
 		for (const held of saved) {
 			if (mine.length === SAVED_MATCHES) break
 
-			if (held.folded.includes(folded)) mine.push(held.match)
+			if (held.folded.includes(folded)) mine.push(held)
 		}
 
-		return [...mine, ...(await placeSearch(query, options))]
+		const found = await search(query, options)
+
+		return [
+			...mine.map((held) => held.match),
+			...found.filter((match) => !mine.some((held) => samePlace(held.place, match))),
+		]
 	}
 }
 
@@ -87,7 +97,19 @@ export function TripStopsField({ places }: { places: readonly Place[] }) {
 
 	const savedMatches = useMemo(() => new Set(saved.map((held) => held.match)), [saved])
 
-	const provider = useMemo(() => stopProvider(saved), [saved])
+	// The location of the trip, which the search prefers the matches near.
+	const { value: location } = useFormValue<AddressSuggestion>('location')
+
+	const latitude = location?.latitude
+
+	const longitude = location?.longitude
+
+	const provider = useMemo(() => {
+		const near =
+			latitude === undefined || longitude === undefined ? undefined : { latitude, longitude }
+
+		return stopProvider(saved, createPlaceSearch(near))
+	}, [saved, latitude, longitude])
 
 	return (
 		<Field htmlFor={`${id}list`}>
@@ -164,6 +186,8 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 
 	const placeId = useFormField(row.name('placeId'))
 
+	const fillCategory = useCategoryFill(row.name('category'), row.name('filledCategory'))
+
 	const position = row.index + 1
 
 	const named = isPositionMatch(match)
@@ -195,6 +219,8 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 							entry.settle()
 
 							placeId?.setValue(next !== null && savedMatches.has(next) ? next.id : undefined)
+
+							if (next !== null) fillCategory(next)
 						}}
 					/>
 
