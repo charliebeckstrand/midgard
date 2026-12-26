@@ -41,7 +41,7 @@ export type FileUploadGridProps = Omit<ComponentProps<'div'>, 'defaultValue' | '
 		name?: string
 		/** The photos in their order (controlled). `null` is controlled and empty (CONVENTIONS §7.3). */
 		value?: FileUploadPhoto[] | null
-		/** The initial photos (uncontrolled). A native form reset goes back to them. */
+		/** The initial photos (uncontrolled). A native form reset goes back to them. @defaultValue [] */
 		defaultValue?: FileUploadPhoto[]
 		/** Fires when the reader adds, removes, or moves photos, with the next photos in their order. */
 		onValueChange?: (photos: FileUploadPhoto[]) => void
@@ -97,13 +97,19 @@ export function FileUploadGrid({
 	defaultValue,
 	onValueChange,
 	progress,
+	className,
+	ref,
+	onDragEnter,
+	onDragOver,
+	onDragLeave,
+	onDrop,
 	...uploadProps
 }: FileUploadGridProps) {
 	const intl = useIntl()
 
-	const { shared, rest } = splitProps(uploadProps as typeof uploadProps & FileUploadBaseProps)
-
-	const { className, ref, onDragEnter, onDragOver, onDragLeave, onDrop, ...props } = rest
+	const { shared, rest: props } = splitProps(
+		uploadProps as typeof uploadProps & FileUploadBaseProps,
+	)
 
 	const {
 		value: current,
@@ -204,8 +210,8 @@ export function FileUploadGrid({
 				{...props}
 				ref={setRootRef}
 				role="group"
-				// The paste of a form finds its file upload by this slot.
-				data-slot="file-upload"
+				// A paste in a grid finds the grid by this slot.
+				data-slot="file-upload-grid"
 				className={cn('relative', className)}
 				onDragEnter={composeEventHandlers(onDragEnter, state.handleDragEnter)}
 				onDragOver={composeEventHandlers(onDragOver, state.handleDragOver)}

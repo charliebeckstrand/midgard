@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Description, Field, Label } from '../../components/fieldset'
 import type { FileUploadPhoto } from '../../components/file-upload'
 import { FileUploadGrid } from '../../components/file-upload'
@@ -83,10 +83,6 @@ beforeEach(() => {
 	vi.stubGlobal('URL', Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL }))
 })
 
-afterEach(() => {
-	vi.unstubAllGlobals()
-})
-
 describe('FileUploadGrid photos', () => {
 	it('adds the picked files after the stored photos, each with its own key', () => {
 		const onValueChange = vi.fn()
@@ -109,7 +105,7 @@ describe('FileUploadGrid photos', () => {
 	it('adds the files of a drop on the grid', () => {
 		renderUI(<FileUploadGrid defaultValue={stored('a')} />)
 
-		fireEvent.drop(getSlot(document.body, 'file-upload'), {
+		fireEvent.drop(getSlot(document.body, 'file-upload-grid'), {
 			dataTransfer: { types: ['Files'], files: makeFileList([png()]) },
 		})
 
@@ -121,7 +117,7 @@ describe('FileUploadGrid photos', () => {
 
 		const add = screen.getByRole('button', { name: 'Add photos' })
 
-		fireEvent.dragEnter(getSlot(document.body, 'file-upload'), {
+		fireEvent.dragEnter(getSlot(document.body, 'file-upload-grid'), {
 			dataTransfer: { types: ['Files'], files: makeFileList([]) },
 		})
 
@@ -405,7 +401,7 @@ describe('FileUploadGrid paste', () => {
 		expect(tiles()).toHaveLength(0)
 	})
 
-	it('leaves a paste in another file upload to it', () => {
+	it('leaves a paste in another grid to it', () => {
 		renderUI(
 			inForm(
 				<>
@@ -422,7 +418,7 @@ describe('FileUploadGrid paste', () => {
 		expect(screen.getByTestId('second')).toContainElement(present(tiles()[0], 'tile'))
 	})
 
-	it('gives a paste outside the uploads of a form to one of them', () => {
+	it('gives a paste outside the grids of a form to one of them', () => {
 		renderUI(
 			inForm(
 				<>
@@ -476,7 +472,7 @@ describe('FileUploadGrid states', () => {
 
 		fireEvent.click(removeButton(1))
 
-		paste(getSlot(document.body, 'file-upload'), png())
+		paste(getSlot(document.body, 'file-upload-grid'), png())
 
 		const button = grip(1)
 

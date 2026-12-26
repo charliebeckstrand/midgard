@@ -4,15 +4,15 @@ import { useEffect } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
 
 /**
- * Whether a paste at `target` is for the file upload at `root`. The form around
+ * Whether a paste at `target` is for the grid at `root`. The form around
  * the root gives its pastes to it, and so does the panel around that form, which
- * takes the focus on a press on empty space. A paste in another file upload is
- * for that one, and a paste with no focus is for none.
+ * takes the focus on a press on empty space. A paste in another grid is for that
+ * one, and a paste with no focus is for none.
  */
 function takesPaste(root: HTMLElement, target: Element): boolean {
-	const upload = target.closest('[data-slot="file-upload"]')
+	const grid = target.closest('[data-slot="file-upload-grid"]')
 
-	if (upload) return upload === root
+	if (grid) return grid === root
 
 	const form = root.closest('form')
 

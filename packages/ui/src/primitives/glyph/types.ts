@@ -60,6 +60,7 @@ export type GlyphIconName =
 	| 'Heading3'
 	| 'Highlighter'
 	| 'Image'
+	| 'ImagePlus'
 	| 'Info'
 	| 'Italic'
 	| 'LetterB'
