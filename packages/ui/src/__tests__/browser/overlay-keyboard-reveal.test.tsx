@@ -4,7 +4,8 @@ import { Dialog, DialogBody, DialogPanel, DialogTitle } from '../../components/d
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../components/drawer'
 import { Input } from '../../components/input'
 import { Sheet, SheetBody, SheetPanel, SheetTitle } from '../../components/sheet'
-import { act, frames, getSlot, renderUI, screen, waitFor } from '../helpers'
+import { act, getSlot, renderUI, screen, waitFor } from '../helpers'
+import { pause } from './helpers/wall-clock'
 
 /**
  * The body of a panel scrolls to the focused field when the on-screen keyboard takes
@@ -18,6 +19,9 @@ const KEYBOARD = 300
 
 /** The reach of a focus ring past its control. The body keeps it clear. */
 const RING = 4
+
+/** The time, in milliseconds, in which a glide of the body shows. */
+const GLIDE = 300
 
 /** Sets the height of the visual viewport, and sends its `resize`. */
 function setViewportHeight(height: number) {
@@ -144,7 +148,7 @@ describe('the focused field as the on-screen keyboard goes up', () => {
 
 		keyboardUp()
 
-		await frames(5)
+		await pause(GLIDE)
 
 		expect(body.scrollTop).toBe(0)
 
@@ -185,7 +189,7 @@ describe('the focused field as the on-screen keyboard goes up', () => {
 			window.visualViewport?.dispatchEvent(new Event('scroll'))
 		})
 
-		await frames(5)
+		await pause(GLIDE)
 
 		signal.throwIfAborted()
 
@@ -193,7 +197,7 @@ describe('the focused field as the on-screen keyboard goes up', () => {
 
 		setViewportHeight(window.innerHeight)
 
-		await frames(5)
+		await pause(GLIDE)
 
 		expect(body.scrollTop).toBe(0)
 	})
@@ -216,7 +220,7 @@ describe('the focused field as the on-screen keyboard goes up', () => {
 
 		setViewportHeight(window.innerHeight - KEYBOARD + 40)
 
-		await frames(5)
+		await pause(GLIDE)
 
 		expect(body.scrollTop).toBe(0)
 	})
@@ -236,7 +240,7 @@ describe('the focused field as the on-screen keyboard goes up', () => {
 
 		keyboardUp()
 
-		await frames(5)
+		await pause(GLIDE)
 
 		expect(body.scrollTop).toBe(0)
 	})
@@ -253,7 +257,7 @@ describe('the focused field as the on-screen keyboard goes up', () => {
 
 		setViewportHeight(window.innerHeight)
 
-		await frames(5)
+		await pause(GLIDE)
 
 		expect(getField('Low').getBoundingClientRect().bottom).toBeLessThan(
 			body.getBoundingClientRect().top,
