@@ -20,6 +20,7 @@ import { opensKeyboard } from '../focus/focus-keyboard'
 import { PopoverGlassContext, useReaderGlass } from '../glass/context'
 import type { MotionHeightHost } from '../motion/context'
 import * as m from '../motion/motion-elements'
+import type { OverlayProps } from '../overlay/overlay'
 import { Overlay } from '../overlay/overlay'
 import { useOverlayContainer } from '../overlay/use-overlay-container'
 import type { PanelA11yContextValue } from './context'
@@ -57,6 +58,8 @@ export type PanelSurfaceProps<P extends PanelMotion> = PanelOverlayProps &
 		motion: (reduced: boolean) => P
 		/** How the overlay follows the on-screen keyboard (`Overlay`). @defaultValue 'follow' */
 		keyboard?: 'follow' | 'hold'
+		/** Takes the swipe of the dim behind the panel (`Overlay`). */
+		dimSwipeRef?: OverlayProps['dimSwipeRef']
 		/** The `fit` panel that follows the travel of the overlay (`Overlay`). @defaultValue null */
 		heightHost?: MotionHeightHost | null
 		onOpenComplete?: () => void
@@ -194,6 +197,7 @@ export function PanelSurface<P extends PanelMotion>({
 	role = 'dialog',
 	motion,
 	keyboard,
+	dimSwipeRef,
 	heightHost,
 	onOpenComplete,
 	onCloseComplete,
@@ -305,6 +309,7 @@ export function PanelSurface<P extends PanelMotion>({
 			dismissOnBackdrop={dismissOnBackdrop}
 			backdrop={backdrop}
 			keyboard={keyboard}
+			dimSwipeRef={dimSwipeRef}
 			heightHost={heightHost}
 			container={container}
 			initialFocus={() => {

@@ -1,5 +1,17 @@
 import type { PageDim } from '../core/overlay/base'
 import { PAGE_DIM_ATTRIBUTE } from '../core/overlay/base'
+import type { DimSwipe } from './dim-swipe'
+import { createDimSwipe, writeDimShare } from './dim-swipe'
+import { forceStyleFlush } from './force-style-flush'
+
+/** The dim that one overlay gives to an element. */
+type Mark = {
+	dim: PageDim
+	/** The share of the dim that a swipe leaves, or `null` with no swipe. */
+	share: number | null
+	/** Ends the travel of the share, for another overlay that opens or closes over the page. */
+	stop: () => void
+}
 
 /**
  * The marks of the overlays that dim the page. An element can be under more
@@ -7,35 +19,76 @@ import { PAGE_DIM_ATTRIBUTE } from '../core/overlay/base'
  * element keeps the dim of each overlay that marks it. The element shows the
  * strongest of them (`glass`, then `flat`, then `clear`). Thus the page is dim
  * once, at the strength of the strongest overlay, and the dim goes away when
- * the last overlay releases it.
+ * the last overlay releases it. A swipe on an overlay lightens an element only
+ * when no other overlay dims it.
  */
-const marks = new Map<Element, Map<object, PageDim>>()
+const marks = new Map<Element, Set<Mark>>()
 
 const order: Record<PageDim, number> = { clear: 0, flat: 1, glass: 2 }
 
 /** Writes the strongest dim of `element` to its attribute, or removes the attribute with no mark. */
 function show(element: Element) {
-	const dims = marks.get(element)
+	const [strongest, next] = [...(marks.get(element) ?? [])].sort(
+		(a, b) => order[b.dim] - order[a.dim],
+	)
 
-	if (!dims || dims.size === 0) {
+	if (!strongest) {
 		marks.delete(element)
 
 		element.removeAttribute(PAGE_DIM_ATTRIBUTE)
 
+		writeDimShare(element, null)
+
 		return
 	}
 
-	let strongest: PageDim = 'clear'
+	const { dim, share } = strongest
 
-	for (const dim of dims.values()) if (order[dim] > order[strongest]) strongest = dim
+	const alone = !next || next.dim === 'clear'
 
-	element.setAttribute(PAGE_DIM_ATTRIBUTE, strongest)
+	// An unchanged value is not written, because a swipe calls this for each move.
+	if (element.getAttribute(PAGE_DIM_ATTRIBUTE) !== dim) {
+		element.setAttribute(PAGE_DIM_ATTRIBUTE, dim)
+	}
+
+	writeDimShare(element, alone ? share : null)
+}
+
+/**
+ * Gives the elements with no mark the `clear` dim, and puts it in place with a
+ * style flush, so the filter fades from it.
+ */
+function clearFresh(elements: readonly Element[]) {
+	const fresh = elements.filter((element) => !marks.has(element))
+
+	if (fresh.length === 0) return
+
+	for (const element of fresh) {
+		element.setAttribute(PAGE_DIM_ATTRIBUTE, 'clear')
+
+		// A held dim has no fade, so the change from no filter to `clear` is not one.
+		writeDimShare(element, 1)
+	}
+
+	forceStyleFlush()
+}
+
+/** Ends the travel of each other overlay that dims one of `elements`. `own` is the mark of the caller. */
+function stopOthers(elements: readonly Element[], own: Mark) {
+	const all = new Set(elements.flatMap((element) => [...(marks.get(element) ?? [])]))
+
+	for (const mark of all) if (mark !== own) mark.stop()
 }
 
 /** A dim of the page that an overlay holds. @internal */
 export type PageDimHandle = {
-	/** Sets the dim of the overlay: its strength, or `clear` for its exit. */
+	/**
+	 * Sets the dim of the overlay: its strength, or `clear` for its exit. While a
+	 * swipe holds the dim, its share takes the dim to clear in place of the fade.
+	 */
 	set: (dim: PageDim) => void
+	/** The swipe of the dim. */
+	swipe: DimSwipe
 	/** Takes the marks of the overlay off the page. */
 	release: () => void
 }
@@ -65,33 +118,60 @@ export type PageDimHandle = {
  * @internal
  */
 export function createPageDim(page: Iterable<Element>, box: Element): PageDimHandle {
-	const owner = {}
-
 	const layer = zIndex(box)
 
 	const elements: Element[] = []
 
 	for (const element of page) collect(element, layer, elements)
 
+	let current: PageDim = 'clear'
+
+	// The strength of the last dim that is not clear. A swipe holds a share of it.
+	let strength: PageDim = 'clear'
+
+	// All elements share one mark, because the overlay gives each the same dim.
+	const mark: Mark = { dim: current, share: null, stop: () => stop() }
+
+	function write() {
+		mark.dim = mark.share === null ? current : strength
+
+		for (const element of elements) {
+			marks.set(element, (marks.get(element) ?? new Set()).add(mark))
+
+			show(element)
+		}
+	}
+
+	const { stop, endReturn, ...swipe } = createDimSwipe(elements, 'filter', (share) => {
+		mark.share = share
+
+		write()
+	})
+
 	return {
+		swipe,
 		set: (dim) => {
-			for (const element of elements) {
-				let dims = marks.get(element)
+			// An overlay that opens or closes ends a travel on the page, and the filter fades from there.
+			stopOthers(elements, mark)
 
-				if (!dims) {
-					dims = new Map()
+			clearFresh(elements)
 
-					marks.set(element, dims)
-				}
+			current = dim
 
-				dims.set(owner, dim)
+			// A close ends a return to the whole dim, and the filter fades to clear.
+			if (dim === 'clear') endReturn()
+			else strength = dim
 
-				show(element)
-			}
+			write()
 		},
 		release: () => {
+			// An overlay that leaves with its dim closes with no `set`.
+			if (current !== 'clear') stopOthers(elements, mark)
+
+			stop()
+
 			for (const element of elements) {
-				marks.get(element)?.delete(owner)
+				marks.get(element)?.delete(mark)
 
 				show(element)
 			}

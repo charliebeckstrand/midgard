@@ -122,6 +122,10 @@ Import these from `utilities/layer-stack`.
 | `EscapeClaimListener` *(type)* | The listener of `claimEscape`: the window of the gesture, and the cancel that an Escape press runs. |
 | `createPageDim` | Dims the elements of the page under an overlay, and returns a `PageDimHandle`. An element under more than one overlay shows the strongest dim. Import it from `utilities/page-dim`. |
 | `PageDimHandle` *(type)* | The dim of the page that an overlay holds. |
+| `createDimSwipe` | Lets a swipe move the dim of a set of elements. Returns a `DimSwipe` with two calls that end its travel. Import it from `utilities/dim-swipe`. |
+| `writeDimShare` | Writes the share of the dim that a swipe leaves on an element, or takes it off. Import it from `utilities/dim-swipe`. |
+| `createScrimSwipe` | Lets a swipe on the panel of an overlay move the dim of its scrim. Returns a `DimSwipe`. Import it from `utilities/dim-swipe`. |
+| `DimSwipe` *(type)* | The part of a dim that a swipe moves: it holds a share of the dim, or takes it through a travel. Import it from `utilities/dim-swipe`. |
 
 ## Floating portals
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Dialog, DialogPanel } from '../../components/dialog'
+import { k } from '../../recipes/kata/overlay'
 import { sou } from '../../recipes/kiso/sou'
 import { attach, renderUI, screen, waitFor } from '../helpers'
 
@@ -35,6 +36,26 @@ async function settledFilter(element: Element, filter: string) {
 	await waitFor(() => expect(getComputedStyle(element).filter).toBe(filter))
 }
 
+describe('scrim of an overlay in a container', () => {
+	it.for([
+		{ surface: 'flat', dark: false, alpha: 0.5 },
+		{ surface: 'glass', dark: false, alpha: 0.75 },
+		{ surface: 'flat', dark: true, alpha: 0.5 },
+		{ surface: 'glass', dark: true, alpha: 0.75 },
+	] as const)(
+		'fills at $alpha for $surface with dark $dark',
+		({ surface, dark, alpha }, { onTestFinished }) => {
+			if (dark) onTestFinished(rootClass('dark'))
+
+			const scrim = attach(document.createElement('div'))
+
+			scrim.className = k({ scoped: true, surface }).backdrop
+
+			expect(getComputedStyle(scrim).backgroundColor).toMatch(new RegExp(`/ ${alpha}\\)$`))
+		},
+	)
+})
+
 describe('page dim under an overlay', () => {
 	it('mixes the page with white in light mode, with a blur', async () => {
 		const page = attach(document.createElement('main'))
@@ -65,7 +86,7 @@ describe('page dim under an overlay', () => {
 
 		openDialog()
 
-		await settledFilter(page, 'invert(1) brightness(0.25) invert(1)')
+		await settledFilter(page, 'blur(0px) invert(1) brightness(0.25) invert(1)')
 	})
 
 	it('takes the filter off the page after the close', async () => {

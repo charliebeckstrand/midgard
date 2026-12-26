@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { Drawer, DrawerPanel, DrawerTitle } from '../../../components/drawer'
-import { getSlot, renderUI, screen } from '../../helpers'
+import { attach, fireEvent, getSlot, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
+import { pull, readDim, sampleDim } from '../helpers/drawer-swipe'
 import { makeFinger } from '../helpers/finger'
+import { sampleMotionFrames } from '../helpers/motion-frame'
 
 /**
  * Under reduced motion, a `Drawer` still follows the finger, because the reader
- * moves it. The travels after the release land at once.
+ * moves it. After the release, the panel lands at once, and the dim behind it fades.
  */
 
 describe('Drawer swipe under reduced motion', () => {
@@ -61,5 +63,132 @@ describe('Drawer swipe under reduced motion', () => {
 		).toEqual([])
 
 		await expect.poll(() => document.querySelector('[data-slot="drawer"]')).toBeNull()
+	})
+
+	/** Opens a drawer over a page, and pulls the panel down by `share` of its height. */
+	async function pullOver(share: number) {
+		const page = attach(document.createElement('main'))
+
+		renderUI(
+			<Drawer defaultOpen>
+				<DrawerPanel height="half">
+					<DrawerTitle>Swipe</DrawerTitle>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		const panel = getSlot(document, 'drawer')
+
+		await expect.poll(() => readDim(page)).toBe(0.5)
+
+		await expect.poll(() => panel.getAnimations().length).toBe(0)
+
+		const { lift } = pull(share, panel.offsetHeight)
+
+		const held = readDim(page)
+
+		lift()
+
+		return { page, held, close: () => fireEvent.keyDown(panel, { key: 'Escape' }) }
+	}
+
+	it('fades the dim of the page to clear after a release that closes', async () => {
+		const { page, held } = await pullOver(0.6)
+
+		expect(held).toBeCloseTo(0.2, 2)
+
+		const dims = await sampleDim(page)
+
+		expect(dims.every((dim) => dim <= held + 0.001)).toBe(true)
+
+		// The page is on its way to clear before the panel leaves the document.
+		expect(dims.some((dim) => dim > 0.001 && dim < held - 0.01)).toBe(true)
+	})
+
+	it('clears the page when a close comes during the return of the dim', async () => {
+		const { page, held, close } = await pullOver(0.4)
+
+		close()
+
+		const dims = await sampleDim(page)
+
+		expect(Math.max(...dims)).toBeLessThanOrEqual(held + 0.05)
+	})
+
+	it('clears the page from its place when a close comes late in the return of the dim', async () => {
+		const { page, close } = await pullOver(0.4)
+
+		const [fade] = page.getAnimations()
+
+		if (!fade) throw new Error('no return of the dim')
+
+		// At 120 of 150 ms, the dim is at 0.46 on its way from 0.3 to 0.5.
+		fade.pause()
+
+		fade.currentTime = 120
+
+		close()
+
+		const dims = await sampleDim(page)
+
+		expect(dims[0]).toBeGreaterThan(0.32)
+
+		expect(Math.max(...dims)).toBeLessThan(0.47)
+	})
+
+	// A fade is not a motion, so the dim fades from the place of the release.
+	it('fades the dim after the release, also of a scrim', async () => {
+		const container = attach(document.createElement('div'))
+
+		container.style.cssText = 'position: relative; height: 400px'
+
+		renderUI(
+			<Drawer defaultOpen>
+				<DrawerPanel height="half" container={container}>
+					<DrawerTitle>Swipe</DrawerTitle>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		const panel = getSlot(document, 'drawer')
+
+		const scrim = getSlot(document, 'overlay-backdrop')
+
+		const readShare = () => Number(getComputedStyle(scrim).getPropertyValue('--page-dim-share'))
+
+		await expect.poll(() => panel.getAnimations().length).toBe(0)
+
+		const swipe = (share: number, at: number) => {
+			const { lift } = pull(share, panel.offsetHeight, at)
+
+			expect(readShare()).toBeCloseTo(1 - share, 2)
+
+			lift()
+		}
+
+		swipe(0.4, 0)
+
+		expect(readShare()).toBeLessThan(0.9)
+
+		await expect.poll(readShare).toBe(1)
+
+		await expect.poll(() => scrim.style.cssText).not.toContain('--page-dim-share')
+
+		swipe(0.6, 1000)
+
+		expect(readShare()).toBeLessThan(0.41)
+
+		const shares: number[] = []
+
+		await sampleMotionFrames(
+			() => {
+				if (scrim.isConnected) shares.push(readShare())
+
+				return scrim.isConnected
+			},
+			(connected) => !connected,
+		)
+
+		expect(shares.every((share) => share < 0.41)).toBe(true)
 	})
 })
