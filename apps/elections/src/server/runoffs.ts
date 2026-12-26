@@ -7,9 +7,9 @@ import { newestUpdate } from '../utilities/results'
  * party of its winner. The region keeps its first round.
  *
  * @remarks
- * civicAPI counts one seat for each region that it called. It never calls the
- * first round of a runoff, so the national race holds no seat for the region. A
- * region that the national race did call already has its seat, and adds none.
+ * A national race counts the seats of each region that is called. The first
+ * round of a runoff is not called, so the national race holds no seat for the
+ * region. A region that is called already has its seat, and adds none.
  *
  * A runoff of a region that the national race does not hold throws, because a
  * skipped runoff would change a total with no sign.

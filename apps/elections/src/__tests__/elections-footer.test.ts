@@ -36,4 +36,14 @@ describe('ElectionsFooter', () => {
 			expect(link.getAttribute('rel')).toBe('noopener noreferrer')
 		}
 	})
+
+	it('credits the maps to the source of the country', () => {
+		render(
+			h(ElectionsFooter, { country: 'br', counting: false, updated: '2026-10-05T19:17:36.175Z' }),
+		)
+
+		expect(screen.getAllByRole('link', { name: 'civicAPI' })).toHaveLength(2)
+
+		expect(screen.queryByRole('link', { name: 'US Census Bureau' })).toBeNull()
+	})
 })

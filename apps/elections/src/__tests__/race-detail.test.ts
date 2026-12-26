@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { RaceDetail } from '../components/race-detail'
 import { SubregionMap } from '../components/race-detail/subregion-map'
 import type { ReadError } from '../components/retry-alert'
+import { findRegion } from '../elections/regions'
 import { findContest, findElection } from '../elections/registry'
 import { US_READER } from '../server/readers/us'
 import { subregionShapes } from '../server/subregion-shapes'
@@ -114,5 +115,41 @@ describe('RaceDetail', () => {
 		)
 
 		expect(screen.getByRole('button', { name: 'First round' })).toBeInTheDocument()
+	})
+
+	it('shows the times of a race only in a country that has them', () => {
+		const shows = (region: typeof entry.region) => {
+			const view = render(
+				h(QueryClientProvider, {
+					client: new QueryClient(),
+					children: h(RaceDetail, {
+						entry: { ...entry, region, called: true },
+						race: undefined,
+						error: null,
+						onSubregion: () => {},
+						view: 'overview',
+						onViewChange: () => {},
+						shapes,
+						SubregionMap,
+					}),
+				}),
+			)
+
+			const terms = ['Total votes', 'Polls closed', 'Called'].filter(
+				(term) => screen.queryByText(term) !== null,
+			)
+
+			view.unmount()
+
+			return terms
+		}
+
+		const bahia = findRegion('br', 'ba')
+
+		if (bahia === undefined) throw new Error('Brazil has no state ba.')
+
+		expect(shows(entry.region)).toEqual(['Total votes', 'Polls closed', 'Called'])
+
+		expect(shows(bahia)).toEqual(['Total votes'])
 	})
 })

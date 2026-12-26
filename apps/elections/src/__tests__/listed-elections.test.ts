@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { findElection } from '../elections/registry'
 import { US_READER } from '../server/readers/us'
-import { listedElections } from '../server/results'
+import { isKnownRace, listedElections } from '../server/results'
 import type { NationalRace } from '../types'
 import senate from './fixtures/senate.json'
 
@@ -42,5 +42,39 @@ describe('listedElections', () => {
 		expect(await statuses(60)).toEqual(['live', 'live'])
 
 		expect(await statuses(99.9)).toEqual(['past', 'past'])
+	})
+})
+
+describe('isKnownRace', () => {
+	const read = US_READER.readNationalRace(87528, senate, [])
+
+	const [region] = read.regions
+
+	if (region === undefined) throw new Error('The fixture has no race.')
+
+	/** The US answers with the one race, and Brazil does not answer. */
+	const failBrazil = () =>
+		nationalRace.mockImplementation(async (id) => {
+			if (brazil.has(id)) throw new Error('Brazil did not answer.')
+
+			return { ...read, id, regions: id === 87528 ? [region] : [] }
+		})
+
+	it('knows a race of one election while another election does not read', async () => {
+		failBrazil()
+
+		expect(await isKnownRace(region.raceId)).toBe(true)
+	})
+
+	it('throws for a race that no election has while one election does not read', async () => {
+		failBrazil()
+
+		await expect(isKnownRace(1)).rejects.toThrow('Brazil did not answer.')
+	})
+
+	it('does not know a race that no election has', async () => {
+		nationalRace.mockImplementation(async (id) => ({ ...read, id, regions: [] }))
+
+		expect(await isKnownRace(1)).toBe(false)
 	})
 })

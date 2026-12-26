@@ -73,8 +73,8 @@ export function HeadToHead({ leader, runnerUp }: { leader: Candidate; runnerUp: 
  * offices, the two leaders to `SHARE_DIGITS` decimals, a head-to-head bar with a mark at
  * 50% when the race has a runner-up, and the percent reporting with the call
  * dot. A race that fills more than one seat has no bar, because its two leaders
- * do not run against each other. The card is a link to the race, and a plain click opens the race in the
- * Drawer in place ({@link LinkCard}).
+ * do not run against each other. The card is a link to the race, and a plain
+ * click opens the race in the Drawer in place ({@link LinkCard}).
  */
 export function RaceCard({ entry, office = false, href, onPick }: RaceCardProps) {
 	const { leader, runnerUp } = leaders(entry.candidates)

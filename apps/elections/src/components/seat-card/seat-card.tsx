@@ -37,10 +37,11 @@ function SeatCount({ party }: { party: PartySeats | undefined }) {
 }
 
 /**
- * The balance of power of one office: a hemicycle of its seats, and the seats
- * of its two head parties as large counts, one at each end (`headParties`): the
- * two sides of the US, or the two largest parties of another country. An office with a majority gets a dashed line at it. The menu of
- * the chart sits at the end of the title row.
+ * The balance of power of one office: a hemicycle of its seats, with a large
+ * count at each end for the seats of its two head parties (`headParties`). The
+ * two are the sides of the US, or the largest parties of a country with no
+ * sides. An office with a majority gets a dashed line at it. The menu of the
+ * chart sits at the end of the title row.
  */
 export function SeatCard({ country, contest, parties, href }: SeatCardProps) {
 	const [start, end] = headParties(country, parties)

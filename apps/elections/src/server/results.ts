@@ -35,11 +35,21 @@ export function officeRaces(results: readonly ContestResult[]): OfficeRaces[] {
 /**
  * Whether a race id is a race of an election of the registry.
  * The route of a race asks it, so the route reads no race that the app does not show.
+ * An election that does not read hides no race of another election. It throws
+ * only for a race that no other election has, because the answer is not known.
  */
 export async function isKnownRace(id: number): Promise<boolean> {
-	const results = await Promise.all(ELECTIONS.map(electionResults))
+	const reads = await Promise.allSettled(ELECTIONS.map(electionResults))
 
-	return results.flat().some((result) => result.entries.some((entry) => entry.raceId === id))
+	const results = reads.flatMap((read) => (read.status === 'fulfilled' ? read.value : []))
+
+	if (results.some((result) => result.entries.some((entry) => entry.raceId === id))) return true
+
+	const failed = reads.find((read) => read.status === 'rejected')
+
+	if (failed !== undefined) throw failed.reason
+
+	return false
 }
 
 /**
