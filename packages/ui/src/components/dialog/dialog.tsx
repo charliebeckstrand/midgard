@@ -167,7 +167,7 @@ export function Dialog(props: DialogProps) {
  * panel, its close parts, and its dismissal share the open-state setter of the root.
  * A click in the panel stops at the panel, so it does not reach a clickable ancestor of the
  * Dialog. On a phone, the panel stays above the on-screen keyboard of a field in it. It
- * keeps that place as the keyboard goes down, until it closes or the phone turns. With a
+ * keeps that place as the keyboard goes down, and moves back when the keyboard is at rest. With a
  * `container`, the panel stays in the box of that element. The
  * breakpoints of `align`, which select the place of the panel, still read the viewport,
  * or the width of the breakpoint frame that holds the container. The
@@ -201,6 +201,8 @@ export function DialogPanel({
 	// The fit reads the node. A consumer `ref` joins it.
 	const panelRef = useComposedRefs(fit.ref, ref)
 
+	const heightHost = height === 'fit' ? fit.host : null
+
 	const slots = k({ surface, width, align })
 
 	return (
@@ -211,12 +213,13 @@ export function DialogPanel({
 			motion={() => k.motion}
 			// A floating panel holds its place as the on-screen keyboard goes down.
 			keyboard="hold"
+			heightHost={heightHost}
 			ref={panelRef}
 			className={cn(slots.base, className)}
 		>
 			{/* Content that moves its own height tells a `fit` panel, which then follows it. An
 			`auto` panel gives `null`, so its content does not tell a `fit` panel outside it. */}
-			<MotionHeightContext value={height === 'fit' ? fit.host : null}>
+			<MotionHeightContext value={heightHost}>
 				<Density step={size}>
 					{children}
 					{footer === false ? null : (

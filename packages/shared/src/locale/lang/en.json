@@ -68,7 +68,7 @@
 		"description": "The label of the email field of an auth form."
 	},
 	"shared.auth.emailCode": {
-		"defaultMessage": "Code from your email",
+		"defaultMessage": "Verification code",
 		"description": "The label of the emailed code field of the second step."
 	},
 	"shared.auth.emailUnverified": {
@@ -232,7 +232,7 @@
 		"description": "The button that switches the second step to the emailed code."
 	},
 	"shared.auth.usePasskey": {
-		"defaultMessage": "Use a passkey",
+		"defaultMessage": "Use an existing passkey",
 		"description": "The button that gives the second step with a passkey."
 	},
 	"shared.auth.useRecoveryCode": {

@@ -270,7 +270,7 @@ export const authMessages = defineMessages({
 	},
 	emailCode: {
 		id: 'shared.auth.emailCode',
-		defaultMessage: 'Code from your email',
+		defaultMessage: 'Verification code',
 		description: 'The label of the emailed code field of the second step.',
 	},
 	useEmail: {
@@ -310,7 +310,7 @@ export const authMessages = defineMessages({
 	},
 	usePasskey: {
 		id: 'shared.auth.usePasskey',
-		defaultMessage: 'Use a passkey',
+		defaultMessage: 'Use an existing passkey',
 		description: 'The button that gives the second step with a passkey.',
 	},
 	useRecoveryCode: {

@@ -87,6 +87,7 @@ function boxes(container: HTMLElement) {
 	)
 }
 
+/** The coarse half of the mark is `coarse/breadcrumb-collapse.test.tsx`. */
 describe('a collapsing breadcrumb (real browser)', () => {
 	it('paints the fit from the server, and hydration does not change it', async ({ signal }) => {
 		const container = attach(serverMarkup(trail(360)))
@@ -279,6 +280,8 @@ describe('a collapsing breadcrumb (real browser)', () => {
 		const mark = present(container.querySelector('[data-slot=breadcrumb-mark]'), 'mark')
 
 		const { left, top, width, height } = mark.getBoundingClientRect()
+
+		expect(left).toBeCloseTo(list(container).getBoundingClientRect().left)
 
 		const hit = document.elementFromPoint(left + width / 2, top + height / 2)
 

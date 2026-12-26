@@ -18,6 +18,7 @@ import type { DelayedFocus } from '../focus/focus-delay'
 import { delayFocus } from '../focus/focus-delay'
 import { opensKeyboard } from '../focus/focus-keyboard'
 import { PopoverGlassContext, useReaderGlass } from '../glass/context'
+import type { MotionHeightHost } from '../motion/context'
 import * as m from '../motion/motion-elements'
 import type { OverlayProps } from '../overlay/overlay'
 import { Overlay } from '../overlay/overlay'
@@ -59,6 +60,8 @@ export type PanelSurfaceProps<P extends PanelMotion> = PanelOverlayProps &
 		keyboard?: 'follow' | 'hold'
 		/** Takes the swipe of the dim behind the panel (`Overlay`). */
 		dimSwipeRef?: OverlayProps['dimSwipeRef']
+		/** The `fit` panel that follows the travel of the overlay (`Overlay`). @defaultValue null */
+		heightHost?: MotionHeightHost | null
 		onOpenComplete?: () => void
 		onCloseComplete?: () => void
 		/** The `aria-label` fallback of the panel. A registered title replaces it. */
@@ -195,6 +198,7 @@ export function PanelSurface<P extends PanelMotion>({
 	motion,
 	keyboard,
 	dimSwipeRef,
+	heightHost,
 	onOpenComplete,
 	onCloseComplete,
 	'aria-label': ariaLabel,
@@ -306,6 +310,7 @@ export function PanelSurface<P extends PanelMotion>({
 			backdrop={backdrop}
 			keyboard={keyboard}
 			dimSwipeRef={dimSwipeRef}
+			heightHost={heightHost}
 			container={container}
 			initialFocus={() => {
 				const target = initialFocus?.current
