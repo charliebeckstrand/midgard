@@ -26,8 +26,9 @@ const REVEAL_STAGGER = 0.012
 /**
  * The height of the letters of an open section. On a short rail, the letters
  * of all sections shrink by the same ratio. The rail hides them before a dot
- * is smaller than `MIN_DOT` (`railHeightRules`). Thus they have no `minHeight`,
- * which Motion moves also for a reader who asks for reduced motion.
+ * is smaller than `MIN_DOT` (`railHeightRules`). Thus Motion moves no
+ * `minHeight`, which it moves also for a reader who asks for reduced motion.
+ * The class of the letters sets the smallest height to zero.
  */
 const open = (letters: number) => ({ height: `${letters * DOT}rem` })
 
@@ -113,7 +114,9 @@ export function RailSectionMarks({
 					<m.div
 						key="letters"
 						data-docs-rail={section}
-						className={cn('relative flex w-7 shrink flex-col', ink, !revealed && LINE)}
+						// WebKit gives the letters an automatic smallest height that is their full height,
+						// so they do not shrink, and the rail overflows its row. Thus their smallest height is zero.
+						className={cn('relative flex min-h-0 w-7 shrink flex-col', ink, !revealed && LINE)}
 						initial={closed}
 						animate={open(letters.length)}
 						exit={closed}
