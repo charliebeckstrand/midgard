@@ -75,7 +75,11 @@ export function RegisterPage({ turnstileSiteKey }: RegisterPageProps) {
 
 			setAttempt((prev) => prev + 1)
 
-			return { formError: error?.message || intl.formatMessage(authMessages.registrationFailed) }
+			const message = error?.message || intl.formatMessage(authMessages.registrationFailed)
+
+			return error?.code === 'password_breached'
+				? { fieldErrors: { password: message } }
+				: { formError: message }
 		} catch {
 			setTurnstileToken(null)
 

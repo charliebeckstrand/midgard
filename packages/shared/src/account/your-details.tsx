@@ -182,6 +182,7 @@ function EditDetails({ user, sentTo, onSent, onDone }: EditDetailsProps) {
 			defaultValues={values}
 			validate={{ email: emailRule(intl) }}
 			save={save}
+			refusedField={{ email_unchanged: 'email' }}
 			submitLabel="Save"
 		>
 			<Field name="name">

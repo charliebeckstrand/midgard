@@ -113,7 +113,52 @@ describe('ConfirmSignIn', () => {
 
 		expect(await screen.findByText('That password is not correct')).toBeInTheDocument()
 
+		const field = screen.getByLabelText('Password')
+
+		expect(field).toBeInvalid()
+
+		expect(field).toHaveAccessibleDescription('That password is not correct')
+
+		expect(field).toHaveFocus()
+
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
 		expect(onVerified).not.toHaveBeenCalled()
+	})
+
+	it('shows an error that is not about the password in an alert, until a refused password', async () => {
+		const answers = [
+			Response.json({ message: 'The server is busy' }, { status: 503 }),
+			Response.json({ message: 'That password is not correct' }, { status: 400 }),
+		]
+
+		renderForm({ answer: () => answers.shift() ?? ok() })
+
+		typePassword()
+
+		expect(await screen.findByRole('alert')).toHaveTextContent('The server is busy')
+
+		expect(screen.getByLabelText('Password')).toBeValid()
+
+		typePassword()
+
+		expect(await screen.findByText('That password is not correct')).toBeInTheDocument()
+
+		expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+	})
+
+	it('shows a refused passkey in an alert, not on the password', async () => {
+		vi.mocked(startAuthentication).mockResolvedValue({ id: 'key' } as never)
+
+		renderForm({
+			answer: () => Response.json({ message: 'That passkey was not accepted' }, { status: 400 }),
+		})
+
+		fireEvent.click(screen.getByRole('button', { name: 'Use an existing passkey' }))
+
+		expect(await screen.findByRole('alert')).toHaveTextContent('That passkey was not accepted')
+
+		expect(screen.getByLabelText('Password')).not.toHaveAttribute('aria-invalid')
 	})
 
 	it('goes to the sign-in page when the gateway ended the session', async () => {

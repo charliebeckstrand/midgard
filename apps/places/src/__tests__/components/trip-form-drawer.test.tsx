@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { RequestError } from 'shared/auth'
 import type { AddressProvider } from 'ui/address-input'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -151,6 +152,56 @@ it('requires the location, the name, and the dates', async () => {
 	expect(screen.getAllByText('Fill in this field.')).toHaveLength(3)
 
 	expect(onSubmit).not.toHaveBeenCalled()
+})
+
+it('shows on the dates that the new days leave out a visit', async () => {
+	const onSubmit = vi.fn(async () => {
+		throw new RequestError('The new days would leave out a visit.', 409, 'trip-days-exclude-visits')
+	})
+
+	render(
+		<TripFormDrawer
+			target={{ trip: trip('t1') }}
+			userId="ada"
+			onOpenChange={vi.fn()}
+			onSubmit={onSubmit}
+			onOpenTrip={vi.fn()}
+			places={[]}
+		/>,
+		{ wrapper: UIProvider },
+	)
+
+	await press('Save changes')
+
+	expect(screen.getAllByText('The new days would leave out a visit.')).toHaveLength(1)
+
+	expect(screen.getByRole('textbox', { name: 'Dates Start' })).toBeInvalid()
+
+	expect(screen.getByRole('textbox', { name: 'Name' })).toBeValid()
+})
+
+it('shows each other refusal in an alert', async () => {
+	const onSubmit = vi.fn(async () => {
+		throw new RequestError('A photo is gone.', 409, 'photo-missing')
+	})
+
+	render(
+		<TripFormDrawer
+			target={{ trip: trip('t1') }}
+			userId="ada"
+			onOpenChange={vi.fn()}
+			onSubmit={onSubmit}
+			onOpenTrip={vi.fn()}
+			places={[]}
+		/>,
+		{ wrapper: UIProvider },
+	)
+
+	await press('Save changes')
+
+	expect(screen.getByRole('alert')).toHaveTextContent('A photo is gone.')
+
+	expect(screen.getByRole('textbox', { name: 'Dates Start' })).toBeValid()
 })
 
 it('opens nothing after an edit of a trip', async () => {
