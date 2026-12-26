@@ -53,7 +53,7 @@ export type FileUploadGridProps = Omit<ComponentProps<'div'>, 'defaultValue' | '
 		progress?: ReadonlyMap<string, number>
 		/**
 		 * The maximum number of photos in the grid, the stored photos included. The
-		 * add tile leaves a full grid. Overflow is routed to `onReject`.
+		 * add tile leaves a full grid. The grid gives each file past the limit to `onReject`.
 		 */
 		maxCount?: number
 	}
