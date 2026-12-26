@@ -1,4 +1,4 @@
-import { startTransition, useState } from 'react'
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../components/drawer'
@@ -9,6 +9,7 @@ import { getSlot, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { makeFinger } from '../helpers/finger'
 import { sampleMotionFrames, waitForOverlayRest } from '../helpers/motion-frame'
+import { SlowOwner } from '../helpers/slow-owner'
 
 /**
  * A swipe down on a `Drawer` follows the finger, and a release closes the panel
@@ -51,43 +52,6 @@ async function openPanel(ui = <Probe />) {
 	await waitForOverlayRest(panel)
 
 	return { panel, rest: panel.getBoundingClientRect().top }
-}
-
-/** One part of a page that takes 20 ms to render, once for each `open`. */
-function SlowPart({ open }: { open: boolean }) {
-	const end = performance.now() + 20
-
-	while (performance.now() < end);
-
-	return <i data-open={open} />
-}
-
-const SLOW_PARTS = Array.from({ length: 10 }, (_, part) => `part-${part}`)
-
-/**
- * An owner that answers in a transition, as a router that holds the open state in
- * the address does. The page renders for about 200 ms before the answer commits.
- */
-function SlowOwner({ refuses = false }: { refuses?: boolean }) {
-	const [state, setState] = useState({ open: true, asks: 0 })
-
-	return (
-		<>
-			{SLOW_PARTS.map((part) => (
-				<SlowPart key={part} open={state.open} />
-			))}
-			<Drawer
-				open={state.open}
-				onOpenChange={(open) =>
-					startTransition(() => setState(({ asks }) => ({ open: refuses || open, asks: asks + 1 })))
-				}
-			>
-				<DrawerPanel height="half" data-asks={state.asks}>
-					<DrawerTitle>Swipe</DrawerTitle>
-				</DrawerPanel>
-			</Drawer>
-		</>
-	)
 }
 
 /** Pulls the panel down by 40 px, and lets it go in a flick that closes it. */

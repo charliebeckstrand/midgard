@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Drawer, DrawerPanel, DrawerTitle } from '../../../components/drawer'
 import { attach, fireEvent, getSlot, renderUI, screen } from '../../helpers'
@@ -5,6 +6,7 @@ import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { pull, readDim, sampleDim } from '../helpers/drawer-swipe'
 import { makeFinger } from '../helpers/finger'
 import { sampleMotionFrames } from '../helpers/motion-frame'
+import { SlowOwner } from '../helpers/slow-owner'
 
 /**
  * Under reduced motion, a `Drawer` still follows the finger, because the reader
@@ -66,16 +68,19 @@ describe('Drawer swipe under reduced motion', () => {
 	})
 
 	/** Opens a drawer over a page, and pulls the panel down by `share` of its height. */
-	async function pullOver(share: number) {
-		const page = attach(document.createElement('main'))
-
-		renderUI(
+	async function pullOver(
+		share: number,
+		ui: ReactElement = (
 			<Drawer defaultOpen>
 				<DrawerPanel height="half">
 					<DrawerTitle>Swipe</DrawerTitle>
 				</DrawerPanel>
-			</Drawer>,
-		)
+			</Drawer>
+		),
+	) {
+		const page = attach(document.createElement('main'))
+
+		renderUI(ui)
 
 		const panel = getSlot(document, 'drawer')
 
@@ -103,6 +108,14 @@ describe('Drawer swipe under reduced motion', () => {
 
 		// The page is on its way to clear before the panel leaves the document.
 		expect(dims.some((dim) => dim > 0.001 && dim < held - 0.01)).toBe(true)
+	})
+
+	it('fades the dim one time when the owner answers in a transition', async () => {
+		const { page } = await pullOver(0.6, <SlowOwner />)
+
+		const dims = await sampleDim(page)
+
+		expect(dims.every((dim, index) => dim <= (dims[index - 1] ?? dim) + 0.001)).toBe(true)
 	})
 
 	it('clears the page when a close comes during the return of the dim', async () => {
