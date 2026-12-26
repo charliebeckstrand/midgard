@@ -82,9 +82,9 @@ async function preview(query = '', page: Partial<PreviewScope> = {}) {
 		Promise.resolve(params),
 	)
 
-	const { url } = images as { url: string }
+	const { url, alt } = images as { url: string; alt: string }
 
-	return { title, description, url }
+	return { title, description, url, alt }
 }
 
 const BASE = '/2026/us/midterms'
@@ -157,7 +157,7 @@ describe('readPreview', () => {
 		expect((await preview('region=mt&office=house')).description).toBe('1 Democrat, 1 Republican.')
 	})
 
-	it('names the winner of the one House race of a state, as its picture does', async () => {
+	it('names the winner of the one House race of a state', async () => {
 		stubRaces((race) => ({
 			...race,
 			regions: race.regions.map((region) =>
@@ -192,6 +192,16 @@ describe('readPreview', () => {
 		expect((await preview('region=dc')).url).toBe(`${BASE}/preview-image`)
 	})
 
+	it('names the map of the picture, which for a district is the map of its state', async () => {
+		stubRaces()
+
+		expect((await preview()).alt).toBe('Map of 2026 Midterms')
+
+		expect((await preview('region=ga&office=house&district=06')).alt).toBe(
+			'Map of Georgia House, 2026 Midterms',
+		)
+	})
+
 	it('tells no count of a race that is not called', async () => {
 		stubRaces(uncall)
 
@@ -205,7 +215,7 @@ describe('listPreview', () => {
 	it('takes the picture of the newest election', () => {
 		expect(listPreview('2026 elections', [election])).toMatchObject({
 			title: '2026 elections',
-			images: { url: `${BASE}/preview-image` },
+			images: { url: `${BASE}/preview-image`, alt: 'Map of 2026 Midterms' },
 		})
 	})
 })

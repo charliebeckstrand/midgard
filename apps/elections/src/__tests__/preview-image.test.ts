@@ -97,6 +97,14 @@ describe('the picture of a preview', () => {
 		expect(await response.text()).toBe(await markupText(officeImage(houseContest)))
 	})
 
+	it('draws the map of the first office for an election with no districts', async () => {
+		stubRaces()
+
+		expect(await markupText(electionImage({ ...midterms, contests: [senateContest] }))).toBe(
+			await markupText(officeImage(senateContest)),
+		)
+	})
+
 	it('draws a map with no words', async () => {
 		stubRaces()
 

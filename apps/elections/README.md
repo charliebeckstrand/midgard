@@ -162,7 +162,7 @@ An answer that the parser cannot read still fails the build.
 
 A message app shows a title, a line of text, and a picture for a shared address (`src/server/preview.ts`).
 A message app keeps a preview after it sends the message, so a preview tells only called results.
-A race that is not called shows its candidates with no share, and its map stays gray.
+A race that is not called has no result in its text, and its map stays gray.
 
 An address with an open Drawer gives the preview of the race, the office, or the state that the Drawer shows.
 A district takes its own text, and the picture of the House of its state.

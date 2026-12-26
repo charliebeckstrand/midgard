@@ -33,7 +33,7 @@ describe('PreviewPicture', () => {
 		['Nebraska, which is wide', countyPaths('31')],
 		['Idaho, which is tall', countyPaths('16')],
 		['the nation', statePaths()],
-	])('keeps the shape of %s, and fits the picture', (_name, shapes) => {
+	])('keeps the shape of %s, and fills the picture', (_name, shapes) => {
 		const markup = renderToStaticMarkup(h(PreviewPicture, { shapes, winners: new Map() }))
 
 		const [, width, height] = markup.match(/<svg[^>]* width="([\d.]+)" height="([\d.]+)"/) ?? []
@@ -42,9 +42,15 @@ describe('PreviewPicture', () => {
 
 		expect(Number(width) / Number(height)).toBeCloseTo(Number(boxWidth) / Number(boxHeight))
 
-		expect(Number(width)).toBeLessThan(PREVIEW_SIZE.width)
+		// The longer side for the ratio of the picture leaves only the inset.
+		const filled = Math.max(
+			Number(width) / PREVIEW_SIZE.width,
+			Number(height) / PREVIEW_SIZE.height,
+		)
 
-		expect(Number(height)).toBeLessThan(PREVIEW_SIZE.height)
+		expect(filled).toBeGreaterThan(0.85)
+
+		expect(filled).toBeLessThan(0.95)
 	})
 })
 
