@@ -129,7 +129,13 @@ function createDimSwipe(
 
 		const progress = animations[0]?.effect?.getComputedTiming().progress ?? 1
 
-		letGo(shares[Math.round(progress * (shares.length - 1))] ?? 1)
+		const step = progress * (shares.length - 1)
+
+		const before = shares[Math.floor(step)] ?? 1
+
+		const after = shares[Math.ceil(step)] ?? 1
+
+		letGo(mix(before, after)(step % 1))
 	}
 
 	const readValues = () =>
@@ -290,6 +296,9 @@ export function createPageDim(page: Iterable<Element>, box: Element): PageDimHan
 			write()
 		},
 		release: () => {
+			// An overlay that leaves with its dim closes with no `set`.
+			if (current !== 'clear') stopOthers(elements, mark)
+
 			stop()
 
 			for (const element of elements) {

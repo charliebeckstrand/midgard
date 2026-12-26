@@ -133,7 +133,7 @@ describe('Drawer swipe under reduced motion', () => {
 			return dims
 		}
 
-		return { held, sample, close: () => rerender(<Page open={false} />) }
+		return { page, held, sample, close: () => rerender(<Page open={false} />) }
 	}
 
 	it('fades the dim of the page to clear after a release that closes', async () => {
@@ -157,6 +157,27 @@ describe('Drawer swipe under reduced motion', () => {
 		const dims = await sample()
 
 		expect(Math.max(...dims)).toBeLessThanOrEqual(held + 0.05)
+	})
+
+	it('clears the page from its place when a close comes late in the return of the dim', async () => {
+		const { page, sample, close } = await pullOver(0.4)
+
+		const [fade] = page.getAnimations()
+
+		if (!fade) throw new Error('no return of the dim')
+
+		// At 120 of 150 ms, the dim is at 0.46 on its way from 0.3 to 0.5.
+		fade.pause()
+
+		fade.currentTime = 120
+
+		close()
+
+		const dims = await sample()
+
+		expect(dims[0]).toBeGreaterThan(0.32)
+
+		expect(Math.max(...dims)).toBeLessThan(0.47)
 	})
 
 	// A fade is not a motion, so the dim fades from the place of the release.

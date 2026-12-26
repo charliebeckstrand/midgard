@@ -256,15 +256,20 @@ describe('Drawer swipe and the dim of the page', () => {
 		expect(new Set(pageDims)).toEqual(new Set([0.5]))
 	})
 
-	it('fades the page when the swipe closes the overlay under the drawer too', async () => {
+	it.each([
+		['closes', true],
+		['unmounts', false],
+	])('fades the page when the swipe %s the overlay under the drawer too', async (_, stays) => {
 		function Both() {
 			const [open, setOpen] = useState(true)
 
 			return (
 				<>
-					<Dialog open={open} onOpenChange={setOpen}>
-						<DialogPanel aria-label="Lower">Lower</DialogPanel>
-					</Dialog>
+					{(open || stays) && (
+						<Dialog open={open} onOpenChange={setOpen}>
+							<DialogPanel aria-label="Lower">Lower</DialogPanel>
+						</Dialog>
+					)}
 					<Drawer open={open} onOpenChange={setOpen}>
 						<SwipePanel />
 					</Drawer>
