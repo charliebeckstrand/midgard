@@ -42,10 +42,6 @@ export type CountyResult = {
 /** One race, as `race/{id}` gives it. */
 export type Race = {
 	id: number
-	/** The name of the race, such as `Georgia US Senate`. */
-	name: string
-	/** The state of the race, lowercase, such as `ga`. */
-	region: string
 	/** A special election, such as the Ohio Senate race of 2026. */
 	special: boolean
 	/** The percent of the expected vote that is in, from 0 to 100. */
@@ -74,7 +70,6 @@ export type FirstRound = {
 export type RegionRace = {
 	/** The key of the region, such as `ga` or `ga-06`. */
 	key: string
-	name: string
 	/** The id of the race of the region, for `race/{id}`. */
 	raceId: number
 	reporting: number
@@ -97,10 +92,8 @@ export type PartySeats = {
 /** A national race, as an aggregate such as `race/87528` gives it. */
 export type NationalRace = {
 	id: number
-	name: string
 	/** The election day, where civicAPI gives it, such as `November 3`. */
 	day: DateText | null
-	reporting: number
 	updated: string
 	/** The seats of each party that holds one, most seats first. */
 	parties: PartySeats[]

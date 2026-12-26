@@ -58,6 +58,8 @@ export function RaceSearch({ election, elections }: RaceSearchProps) {
 		setOpen(next)
 	}
 
+	const palette = { open, onOpenChange, query, onQueryChange: setQuery }
+
 	const { module: panel, request, preload } = useIntentLoad(loadPanel)
 
 	const show = () => request(() => onOpenChange(true))
@@ -87,21 +89,9 @@ export function RaceSearch({ election, elections }: RaceSearchProps) {
 			</Button>
 
 			{panel === undefined ? null : election === undefined ? (
-				<panel.ElectionsSearchPanel
-					elections={elections}
-					open={open}
-					onOpenChange={onOpenChange}
-					query={query}
-					onQueryChange={setQuery}
-				/>
+				<panel.ElectionsSearchPanel elections={elections} {...palette} />
 			) : (
-				<panel.RaceSearchPanel
-					election={election}
-					open={open}
-					onOpenChange={onOpenChange}
-					query={query}
-					onQueryChange={setQuery}
-				/>
+				<panel.RaceSearchPanel election={election} {...palette} />
 			)}
 		</>
 	)

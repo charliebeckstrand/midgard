@@ -1,11 +1,11 @@
 import type { Contest, Election } from '../elections/registry'
 import { electionPath, findContest } from '../elections/registry'
 import type { UsState } from '../elections/us-states'
-import type { Candidate, PartySeats } from '../types'
+import type { PartySeats } from '../types'
 import type { DrawerStep } from './elections-url'
 import { officePath, statePath } from './elections-url'
 import type { Delegation } from './race-math'
-import { SHARE_DIGITS, delegation } from './race-math'
+import { SHARE_DIGITS, delegation, winningCandidate } from './race-math'
 import type { RaceEntry } from './results'
 import { entryName } from './results'
 import { APP_DESCRIPTION } from './trail'
@@ -120,14 +120,9 @@ export function delegationSeats(
 	}))
 }
 
-/** The candidate that won a race, or `undefined` for a race that is not called. */
-function raceWon(entry: RaceEntry | undefined): Candidate | undefined {
-	return entry?.candidates.find((candidate) => candidate.winner)
-}
-
 /** The result of one race, such as `Jon Ossoff won with 59.03%`, or an empty text for a race that is not called. */
 function raceText(entry: RaceEntry | undefined): string {
-	const winner = raceWon(entry)
+	const winner = winningCandidate(entry?.candidates ?? [])
 
 	if (winner === undefined) return ''
 
@@ -145,7 +140,11 @@ function raceText(entry: RaceEntry | undefined): string {
 export function officeOutcome(result: PreviewResult, state: UsState): string {
 	const own = result.entries.filter((entry) => entry.state.key === state.key)
 
-	if (own.length === 1) return raceWon(own[0])?.name ?? ''
+	const [only, ...others] = own
+
+	if (only !== undefined && others.length === 0) {
+		return winningCandidate(only.candidates)?.name ?? ''
+	}
 
 	return seatsText(
 		delegationSeats(delegation(own.map((entry) => entry.candidates)), result.national.parties),
@@ -153,14 +152,14 @@ export function officeOutcome(result: PreviewResult, state: UsState): string {
 }
 
 /** The offices whose seats decide the control of a chamber, such as the Senate. */
-export function chambers<T extends PreviewResult>(results: readonly T[]): T[] {
+export function chambers(results: readonly PreviewResult[]): PreviewResult[] {
 	return results.filter((result) => result.contest.majority !== undefined)
 }
 
 /** Each office with its result, such as `Senate: Jon Ossoff. Governor: Keisha Lance Bottoms.` */
-function officesText<T extends PreviewResult>(
-	results: readonly T[],
-	outcome: (result: T) => string,
+function officesText(
+	results: readonly PreviewResult[],
+	outcome: (result: PreviewResult) => string,
 ): string {
 	return results
 		.map((result) => ({ label: result.contest.label, text: outcome(result) }))

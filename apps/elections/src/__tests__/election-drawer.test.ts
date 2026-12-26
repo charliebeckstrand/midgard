@@ -349,6 +349,19 @@ describe('ElectionDrawer', () => {
 		expect(window.location.search).toBe('?region=ga&office=senate&county=13001')
 	})
 
+	it('takes the call of a county from the race that gives the county, as the overview does', () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate&county=13001')
+
+		// The national results already hold the call, and the older race does not.
+		const candidates = georgia.data.candidates.map((candidate) => ({ ...candidate, winner: false }))
+
+		render(drawer(new QueryClient(), seed({ ...georgia.data, candidates })))
+
+		expect(screen.getByLabelText('Not called')).toBeInTheDocument()
+
+		expect(screen.queryByLabelText('Called')).toBeNull()
+	})
+
 	it('gives the last crumb no link when the race has no county of the address', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate&county=99999')
 

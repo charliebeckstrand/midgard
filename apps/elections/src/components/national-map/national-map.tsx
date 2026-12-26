@@ -7,6 +7,7 @@ import statesAtlas from 'us-atlas/states-albers-10m.json'
 import type { Contest, Election } from '../../elections/registry'
 import { stateOfFips } from '../../elections/us-states'
 import { useDrawerStep } from '../../hooks/use-drawer'
+import { drawerStep } from '../../utilities/elections-url'
 import type { RaceEntry } from '../../utilities/results'
 import { WINNER_CATEGORIES } from '../../utilities/results'
 import type { OfficeItem } from '../../utilities/trail'
@@ -73,15 +74,7 @@ export function NationalMap({
 				onRegionClick={(fips: string) => {
 					const state = stateOfFips(fips)
 
-					if (state !== undefined) {
-						go({
-							region: state,
-							office: contest.slug,
-							district: null,
-							view: 'overview',
-							county: null,
-						})
-					}
+					if (state !== undefined) go(drawerStep(state, { office: contest.slug }))
 				}}
 				isRegionDisabled={(fips: string) => !raced.has(fips)}
 				data={rows}

@@ -50,12 +50,7 @@ describe('readRace', () => {
 	it('reads a race, its candidates most votes first, and its counties by FIPS', () => {
 		const race = readRace(87087, gaSenate, '13', atlasCountyNames)
 
-		expect(race).toMatchObject({
-			id: 87087,
-			name: 'Georgia US Senate',
-			region: 'ga',
-			special: false,
-		})
+		expect(race).toMatchObject({ id: 87087, special: false })
 
 		expect(
 			race.candidates.map((candidate) => [candidate.name, candidate.slot, candidate.winner]),

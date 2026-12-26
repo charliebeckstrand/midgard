@@ -17,8 +17,8 @@ import { useDrawerStep } from '../../hooks/use-drawer'
 import { useRace } from '../../queries/race-queries'
 import type { CountyResult, Race } from '../../types'
 import type { DrawerStep, RaceView } from '../../utilities/elections-url'
-import { districtName, drawerHref, statePath } from '../../utilities/elections-url'
-import { delegation } from '../../utilities/race-math'
+import { districtName, drawerHref, drawerStep, statePath } from '../../utilities/elections-url'
+import { delegation, isCalled } from '../../utilities/race-math'
 import type { OfficeRaces, RaceEntry } from '../../utilities/results'
 import { entryKey, matchesSearch, stateRaces, stepEntry } from '../../utilities/results'
 import { contestItems } from '../../utilities/trail'
@@ -107,23 +107,18 @@ function drawerTrail(
 	const trail: TrailCrumb[] = [
 		{
 			label: region.name,
-			...back({ region, office: null, district: null, view: 'overview', county: null }),
+			...back(drawerStep(region)),
 		},
 		{
 			label: items.find((item) => item.value === office)?.label ?? office,
 			// The crumb of a statewide race leads back to the view of the race.
-			...back({
-				region,
-				office,
-				district: null,
-				view: step.district === null ? step.view : 'overview',
-				county: null,
-			}),
+			...back(
+				drawerStep(region, { office, view: step.district === null ? step.view : 'overview' }),
+			),
 			menu: items.map((item) => ({
 				label: item.label,
 				disabled: item.disabled,
-				onPick: () =>
-					go({ region, office: item.value, district: null, view: 'overview', county: null }),
+				onPick: () => go(drawerStep(region, { office: item.value })),
 			})),
 		},
 	]
@@ -136,11 +131,6 @@ function drawerTrail(
 	}
 
 	return trail
-}
-
-/** The step of an office of the state of a step, on the overview of the office. */
-function officeStep(step: DrawerStep, office: string): DrawerStep {
-	return { region: step.region, office, district: null, view: 'overview', county: null }
 }
 
 /**
@@ -167,15 +157,19 @@ function StateOverview({
 
 	return (
 		<Stack gap="lg">
-			{races.map(({ contest, entries }) => (
-				<OfficeCard
-					key={contest.slug}
-					contest={contest}
-					entries={entries}
-					href={drawerHref(pathname, officeStep(step, contest.slug))}
-					onPick={() => go(officeStep(step, contest.slug))}
-				/>
-			))}
+			{races.map(({ contest, entries }) => {
+				const target = drawerStep(step.region, { office: contest.slug })
+
+				return (
+					<OfficeCard
+						key={contest.slug}
+						contest={contest}
+						entries={entries}
+						href={drawerHref(pathname, target)}
+						onPick={() => go(target)}
+					/>
+				)
+			})}
 
 			{onPage ? null : (
 				<Button href={page} variant="plain" suffix={<Icon icon={<ArrowRight />} />}>
@@ -320,16 +314,13 @@ function raceView(
 			</Badge>
 		)
 
-	const county =
-		step.county === null
-			? undefined
-			: race?.counties.find((candidate) => candidate.fips === step.county)
+	const county = race?.counties.find(({ fips }) => fips === step.county)
 
-	if (county !== undefined) {
+	if (race !== undefined && county !== undefined) {
 		return {
 			steps: [...trail, { label: county.name }],
 			badge,
-			body: <CountyView county={county} called={entry.called} layouts={layouts} />,
+			body: <CountyView county={county} called={isCalled(race.candidates)} layouts={layouts} />,
 		}
 	}
 

@@ -45,7 +45,6 @@ describe('applyRunoffs', () => {
 
 		expect(findDistrict(result)).toEqual({
 			key: 'la-05',
-			name: "Louisiana's 5th Congressional District",
 			raceId: 192000,
 			reporting: runoff.reporting,
 			candidates: runoff.candidates,
