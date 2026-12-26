@@ -1,19 +1,19 @@
-import { countryRegions, findRegionById } from '../../elections/regions'
+import { countryRegions } from '../../elections/regions'
 import type { Candidate, NationalRace, PartySeats, Race, RegionRace } from '../../types'
-import { isCounting, winningCandidates } from '../../utilities/race-math'
+import { seatCounts, winningCandidates } from '../../utilities/race-math'
 import { newestUpdate } from '../../utilities/results'
-import type { Json, RowPlace, SubregionNames } from './fields'
+import type { Json, RowPlace } from './fields'
 import {
 	CivicShapeError,
 	count,
 	foldName,
 	raceDay,
-	raceTime,
 	readCandidates,
-	readSubregions,
+	readRegionRace,
 	record,
 	text,
 } from './fields'
+import { createRaceReader, markWinners } from './race'
 import type { CountryReader, RegionRead } from './types'
 
 /**
@@ -56,11 +56,6 @@ function winnerNames(
 	return new Set(marked.length > seats ? CONFIRMED[id] : marked)
 }
 
-/** Candidates with the winner mark of the race, and not the mark that civicAPI gives. */
-function markWinners(candidates: readonly Candidate[], winners: ReadonlySet<string>): Candidate[] {
-	return candidates.map((candidate) => ({ ...candidate, winner: winners.has(candidate.name) }))
-}
-
 /**
  * The municipality of a row of a race, by its name in the atlas of its state,
  * because the row has no code. The row of the whole state is `null`.
@@ -92,45 +87,15 @@ function isPresident(raw: Json): boolean {
 /** A state elects no president, so its part of the race has no winner. */
 const NO_WINNERS: ReadonlySet<string> = new Set()
 
-function readRace(id: number, value: unknown, stateCode: string, names: SubregionNames): Race {
-	const raw = record(value, 'race')
-
-	const state = findRegionById('br', stateCode)
-
-	if (state === undefined) throw new Error(`No state of Brazil has the code ${stateCode}.`)
-
-	const reporting = count(raw.percent_reporting, 'race.percent_reporting')
-
+const readRace = createRaceReader({
+	country: 'br',
+	special: () => false,
 	// A runoff gives no count of seats, and it fills one.
-	const seats = isPresident(raw) ? 0 : count(raw.seats ?? 1, 'race.seats')
-
-	const listed = readCandidates('br', raw.candidates, 'race.candidates')
-
-	const winners = seats === 0 ? NO_WINNERS : winnerNames(id, listed, seats)
-
-	const candidates = markWinners(listed, winners)
-
-	const ended = !isCounting([{ reporting, candidates, seats }])
-
-	const atlas = names(stateCode)
-
-	return {
-		id,
-		special: false,
-		reporting,
-		updated: text(raw.last_updated, 'race.last_updated'),
-		pollsClose: raceTime(raw.polls_close, state.zone),
-		calledAt: raceTime(raw.called_at, state.zone),
-		candidates,
-		seats,
-		subregions: readSubregions('br', raw.region_results, ended, (row, name, path) =>
-			readMunicipality(row, name, path, atlas),
-		).map((subregion) => ({
-			...subregion,
-			candidates: markWinners(subregion.candidates, winners),
-		})),
-	}
-}
+	seats: (raw) => (isPresident(raw) ? 0 : count(raw.seats ?? 1, 'race.seats')),
+	winners: (id, candidates, seats) =>
+		seats === 0 ? NO_WINNERS : winnerNames(id, candidates, seats),
+	place: readMunicipality,
+})
 
 /**
  * The ids of the race of each state, from the aggregate of an office. The race
@@ -152,15 +117,10 @@ function regionRaceIds(value: unknown): number[] {
 
 /** The seats of each party that won one, most seats first. */
 function wonSeats(races: readonly Race[]): PartySeats[] {
-	const parties = new Map<string, PartySeats>()
-
-	for (const { party, slot } of races.flatMap((race) => winningCandidates(race.candidates))) {
-		const seats = (parties.get(party)?.seats ?? 0) + 1
-
-		parties.set(party, { party, name: party, slot, seats })
-	}
-
-	return [...parties.values()].sort((a, b) => b.seats - a.seats)
+	return seatCounts(races.flatMap((race) => winningCandidates(race.candidates))).map((held) => ({
+		...held,
+		name: held.party,
+	}))
 }
 
 /** The key of each state, by its name. */
@@ -184,17 +144,12 @@ function readStateParts(value: unknown): RegionRace[] {
 
 		if (key === undefined) throw new CivicShapeError(`${path} names no state of Brazil.`)
 
+		const part = readRegionRace('br', key, row, path, 0)
+
 		return [
 			{
-				key,
-				raceId: count(row.election_id, `${path}.election_id`),
-				reporting: count(row.percent_reporting, `${path}.percent_reporting`),
-				candidates: markWinners(
-					readCandidates('br', row.candidates, `${path}.candidates`),
-					NO_WINNERS,
-				),
-				seats: 0,
-				firstRound: null,
+				...part,
+				candidates: markWinners(part.candidates, NO_WINNERS),
 			},
 		]
 	})

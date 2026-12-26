@@ -1,6 +1,6 @@
 import { foldText } from 'ui/core'
 import type { MapRegionDetail } from 'ui/modules/map'
-import { SPLIT, seatOrder, slotLabel } from '../elections/parties'
+import { SPLIT, seatOrder, winnerCategory } from '../elections/parties'
 import type { Region } from '../elections/regions'
 import { findRegion } from '../elections/regions'
 import type { Contest } from '../elections/registry'
@@ -19,6 +19,7 @@ import { districtName, districtOfKey, drawerStep } from './elections-url'
 import type { Delegation } from './race-math'
 import {
 	SHARE_DIGITS,
+	addCandidates,
 	delegation,
 	isCalled,
 	lead,
@@ -388,11 +389,9 @@ export function raceWinner(
 
 	const leader = won ? winningCandidate(entry.candidates) : voteLeader(entry.candidates)
 
-	const side = leader === undefined ? undefined : slotLabel(entry.region.country, leader.slot)
-
-	if (side === undefined) return null
-
-	return entry.called ? side : `${side} lead`
+	return leader === undefined
+		? null
+		: winnerCategory(entry.region.country, leader.slot, entry.called)
 }
 
 /**
@@ -406,11 +405,7 @@ export function subregionWinner(
 ): string | null {
 	const leader = voteLeader(subregion.candidates)
 
-	const side = leader === undefined ? undefined : slotLabel(country, leader.slot)
-
-	if (side === undefined) return null
-
-	return subregion.counted ? side : `${side} lead`
+	return leader === undefined ? null : winnerCategory(country, leader.slot, subregion.counted)
 }
 
 /** One subregion of the subregion map: its id, its category, or `null` with no votes yet, and its tooltip lines. */
@@ -451,24 +446,16 @@ export function delegationWinner(
 	if (first === undefined) {
 		const [leader, runnerUp] = leads
 
-		const side = leader === undefined ? undefined : slotLabel(country, leader.slot)
-
-		if (side === undefined || (runnerUp !== undefined && runnerUp.seats === leader?.seats)) {
-			return null
-		}
-
-		return `${side} lead`
+		return leader === undefined || runnerUp?.seats === leader.seats
+			? null
+			: winnerCategory(country, leader.slot, false)
 	}
 
-	const side = slotLabel(country, first.slot)
+	const won = first.seats > total / 2
 
-	if (first.seats > total / 2) return side ?? null
+	if (!won && second?.seats === first.seats) return SPLIT
 
-	if (second !== undefined && second.seats === first.seats) return SPLIT
-
-	if (side === undefined) return null
-
-	return called === total ? side : `${side} lead`
+	return winnerCategory(country, first.slot, won || called === total)
 }
 
 /**
@@ -481,44 +468,31 @@ export function delegationWinner(
  * @param races - The subregions of each race.
  */
 export function partySubregions(races: readonly (readonly RegionResult[])[]): RegionResult[] {
-	const byId = new Map<string, { subregion: RegionResult; votes: Map<string, Candidate> }>()
+	const byId = new Map<string, RegionResult[]>()
 
-	for (const subregions of races) {
-		for (const subregion of subregions) {
-			const held = byId.get(subregion.id) ?? {
-				subregion: { ...subregion, candidates: [] },
-				votes: new Map<string, Candidate>(),
-			}
-
-			held.subregion.reporting = Math.min(held.subregion.reporting, subregion.reporting)
-
-			held.subregion.counted = held.subregion.counted && subregion.counted
-
-			for (const candidate of subregion.candidates) {
-				const party = held.votes.get(candidate.party)
-
-				held.votes.set(candidate.party, {
-					name: candidate.party,
-					party: candidate.party,
-					slot: candidate.slot,
-					votes: (party?.votes ?? 0) + candidate.votes,
-					percent: 0,
-					winner: false,
-					incumbent: false,
-				})
-			}
-
-			byId.set(subregion.id, held)
-		}
+	for (const subregion of races.flat()) {
+		byId.set(subregion.id, [...(byId.get(subregion.id) ?? []), subregion])
 	}
 
-	return [...byId.values()].map(({ subregion, votes }) => {
-		const total = [...votes.values()].reduce((sum, party) => sum + party.votes, 0)
+	return [...byId.values()].flatMap((parts) => {
+		const [first] = parts
 
-		const candidates = [...votes.values()]
-			.map((party) => ({ ...party, percent: total === 0 ? 0 : (party.votes / total) * 100 }))
-			.sort((a, b) => b.votes - a.votes)
+		if (first === undefined) return []
 
-		return { ...subregion, candidates }
+		return {
+			...first,
+			reporting: Math.min(...parts.map((part) => part.reporting)),
+			counted: parts.every((part) => part.counted),
+			candidates: addCandidates(
+				parts.flatMap((part) =>
+					part.candidates.map((candidate) => ({
+						...candidate,
+						name: candidate.party,
+						winner: false,
+						incumbent: false,
+					})),
+				),
+			),
+		}
 	})
 }

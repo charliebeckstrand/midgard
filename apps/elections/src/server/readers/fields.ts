@@ -1,8 +1,8 @@
 import type { DateText } from 'ui/server'
 import { formatDateText } from 'ui/server'
 import { NO_PARTY, partySlot } from '../../elections/parties'
-import type { Candidate, RegionResult } from '../../types'
-import { isFullyIn } from '../../utilities/race-math'
+import type { Candidate, RegionRace, RegionResult } from '../../types'
+import { addCandidates, isFullyIn, totalVotes } from '../../utilities/race-math'
 
 /**
  * The fields of a civicAPI answer that the reader of each country shares. A
@@ -139,6 +139,24 @@ export function readCandidates(country: string, value: unknown, path: string): C
 	return candidates.sort((a, b) => b.votes - a.votes)
 }
 
+/** The race of a region in a national race, or its part of a race for the whole country, from its row. */
+export function readRegionRace(
+	country: string,
+	key: string,
+	row: Json,
+	path: string,
+	seats: number,
+): RegionRace {
+	return {
+		key,
+		raceId: count(row.election_id, `${path}.election_id`),
+		reporting: count(row.percent_reporting, `${path}.percent_reporting`),
+		candidates: readCandidates(country, row.candidates, `${path}.candidates`),
+		seats,
+		firstRound: null,
+	}
+}
+
 /**
  * The ids of the subregions of a region, by the name of the subregion in the
  * form of {@link foldName}, from the atlas. A reader finds a subregion that
@@ -154,11 +172,6 @@ export function foldName(name: string): string {
 	return name.toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim()
 }
 
-/** The votes of a subregion or a part of one. */
-function countedVotes(part: RegionResult): number {
-	return part.candidates.reduce((sum, candidate) => sum + candidate.votes, 0)
-}
-
 /**
  * Adds the candidates of two parts of one subregion, by name. The percent
  * reporting of the subregion is the share of the expected vote of the parts that
@@ -166,38 +179,23 @@ function countedVotes(part: RegionResult): number {
  * so a part with 0% reporting has no known expected vote and adds none.
  */
 function mergeSubregion(a: RegionResult, b: RegionResult): RegionResult {
-	const votes = new Map<string, Candidate>()
-
-	for (const candidate of [...a.candidates, ...b.candidates]) {
-		const held = votes.get(candidate.name)
-
-		votes.set(candidate.name, held ? { ...held, votes: held.votes + candidate.votes } : candidate)
-	}
-
-	const total = [...votes.values()].reduce((sum, candidate) => sum + candidate.votes, 0)
-
 	const counted = [a, b].filter((part) => part.reporting > 0)
 
 	const expected = counted.reduce(
-		(sum, part) => sum + (countedVotes(part) * 100) / part.reporting,
+		(sum, part) => sum + (totalVotes(part.candidates) * 100) / part.reporting,
 		0,
 	)
 
 	const reporting =
 		expected === 0
 			? a.reporting
-			: (counted.reduce((sum, part) => sum + countedVotes(part), 0) * 100) / expected
+			: (totalVotes(counted.flatMap((part) => part.candidates)) * 100) / expected
 
 	return {
 		...a,
 		reporting,
 		counted: a.counted && b.counted,
-		candidates: [...votes.values()]
-			.map((candidate) => ({
-				...candidate,
-				percent: total === 0 ? 0 : (candidate.votes / total) * 100,
-			}))
-			.sort((x, y) => y.votes - x.votes),
+		candidates: addCandidates([...a.candidates, ...b.candidates]),
 	}
 }
 

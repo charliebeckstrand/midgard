@@ -2,6 +2,7 @@ import type { MapFeatureCollection } from 'ui/modules/map'
 import type { Region } from '../elections/regions'
 import type { Bounds } from '../utilities/atlas-shapes'
 import { featurePolygons, ringsBounds } from '../utilities/atlas-shapes'
+import { cacheByKey } from './cache-by-key'
 import { subregionFeatures } from './subregion-atlases'
 
 /**
@@ -12,14 +13,8 @@ import { subregionFeatures } from './subregion-atlases'
  */
 const PLACES = 100
 
-/** The shapes of the subregions of each region that a reader opened. Built once for each region. */
-const shapes = new Map<string, string>()
-
-/** The ratio of the width to the height of the subregions of each region. */
-const aspects = new Map<string, number>()
-
 /** The key of a region across the countries. */
-const cacheKey = ({ country, id }: Region) => `${country}:${id}`
+const regionKey = ({ country, id }: Region) => `${country}:${id}`
 
 /** The bounds of the shapes of a collection. */
 export function shapeBounds({ features }: MapFeatureCollection): Bounds {
@@ -37,24 +32,16 @@ export function boundsAspect([x0, y0, x1, y1]: Bounds): number {
  * id in the results, and its name is in `properties.name`. The atlas is already
  * projected, so the map draws the shapes under `'identity'` with no spherical math.
  */
-export function subregionShapes(region: Region): string {
-	const cached = shapes.get(cacheKey(region))
-
-	if (cached !== undefined) return cached
-
+export const subregionShapes = cacheByKey(regionKey, (region: Region): string => {
 	const collection: MapFeatureCollection = {
 		type: 'FeatureCollection',
 		features: subregionFeatures(region.country, region.id),
 	}
 
-	const json = JSON.stringify(collection, (_key, value) =>
+	return JSON.stringify(collection, (_key, value) =>
 		typeof value === 'number' ? Math.round(value * PLACES) / PLACES : value,
 	)
-
-	shapes.set(cacheKey(region), json)
-
-	return json
-}
+})
 
 /**
  * The subregions of a region as a feature collection, from the JSON of
@@ -69,14 +56,6 @@ export function subregionCollection(region: Region): MapFeatureCollection {
  * atlas projects them. The map of the region takes it as its frame, so the
  * frame has its final size in the first paint, before the shapes load.
  */
-export function subregionAspect(region: Region): number {
-	const cached = aspects.get(cacheKey(region))
-
-	if (cached !== undefined) return cached
-
-	const aspect = boundsAspect(shapeBounds(subregionCollection(region)))
-
-	aspects.set(cacheKey(region), aspect)
-
-	return aspect
-}
+export const subregionAspect = cacheByKey(regionKey, (region: Region): number =>
+	boundsAspect(shapeBounds(subregionCollection(region))),
+)

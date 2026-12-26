@@ -145,45 +145,63 @@ export type Delegation = {
 	total: number
 }
 
-/** Adds one seat to the count of the party of a candidate. */
-function addSeat(counts: Map<string, PartyCount>, candidate: Candidate) {
-	const held = counts.get(candidate.party)
+/**
+ * The seats of each party, one for each candidate of a list, such as the winners
+ * of the districts of a region. Most seats first.
+ */
+export function seatCounts(candidates: readonly Candidate[]): PartyCount[] {
+	const counts = new Map<string, PartyCount>()
 
-	counts.set(candidate.party, {
-		party: candidate.party,
-		slot: candidate.slot,
-		seats: (held?.seats ?? 0) + 1,
-	})
-}
+	for (const { party, slot } of candidates) {
+		counts.set(party, { party, slot, seats: (counts.get(party)?.seats ?? 0) + 1 })
+	}
 
-/** The counts of a map, most seats first. */
-function bySeats(counts: Map<string, PartyCount>): PartyCount[] {
 	return [...counts.values()].sort((a, b) => b.seats - a.seats)
 }
 
 /** The delegation of a region from the races of its districts. */
 export function delegation(districts: readonly (readonly Candidate[])[]): Delegation {
-	const won = new Map<string, PartyCount>()
+	const winners = districts.flatMap((candidates) => winningCandidate(candidates) ?? [])
 
-	const led = new Map<string, PartyCount>()
-
-	for (const candidates of districts) {
-		const winner = winningCandidate(candidates)
-
-		const leader = voteLeader(candidates)
-
-		if (winner !== undefined) addSeat(won, winner)
-		else if (leader !== undefined) addSeat(led, leader)
-	}
-
-	const parties = bySeats(won)
+	const open = districts.filter((candidates) => winningCandidate(candidates) === undefined)
 
 	return {
-		parties,
-		leads: bySeats(led),
-		called: parties.reduce((sum, party) => sum + party.seats, 0),
+		parties: seatCounts(winners),
+		leads: seatCounts(open.flatMap((candidates) => voteLeader(candidates) ?? [])),
+		called: winners.length,
 		total: districts.length,
 	}
+}
+
+/** The votes of some candidates, added. */
+export function totalVotes(candidates: readonly Candidate[]): number {
+	return candidates.reduce((sum, candidate) => sum + candidate.votes, 0)
+}
+
+/**
+ * The candidates of some parts of one count as one list, most votes first. The
+ * votes of each name add, and each percent is the share of the new total.
+ */
+export function addCandidates(candidates: readonly Candidate[]): Candidate[] {
+	const byName = new Map<string, Candidate>()
+
+	for (const candidate of candidates) {
+		const held = byName.get(candidate.name)
+
+		byName.set(
+			candidate.name,
+			held === undefined ? candidate : { ...held, votes: held.votes + candidate.votes },
+		)
+	}
+
+	const total = totalVotes(candidates)
+
+	return [...byName.values()]
+		.map((candidate) => ({
+			...candidate,
+			percent: total === 0 ? 0 : (candidate.votes / total) * 100,
+		}))
+		.sort((a, b) => b.votes - a.votes)
 }
 
 /** The suffixes of a name that are not the surname, such as `Jr.` or `III`. */
