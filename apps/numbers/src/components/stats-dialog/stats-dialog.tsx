@@ -52,7 +52,8 @@ function ModeTiles({ mode, stats }: { mode: Mode; stats: ModeStats | undefined }
 
 	return (
 		<Stack gap="lg">
-			<Columns columns={3} gap="md">
+			{/* The four tiles of Vs CPU fill two rows of two, so no tile is alone in its row. */}
+			<Columns columns={mode === 'vsCpu' ? 2 : 3} gap="md">
 				{tiles.map(([label, value]) => (
 					<Stat key={label}>
 						<StatLabel>{label}</StatLabel>
