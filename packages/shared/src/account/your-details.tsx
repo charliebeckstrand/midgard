@@ -14,6 +14,7 @@ import { useIntl } from 'ui/primitives/intl'
 import { Divider } from 'ui/structure/divider'
 import { Stack } from 'ui/structure/stack'
 import { RequestError } from '../auth'
+import { CodeInput } from '../auth/code-input'
 import { email as emailRule } from '../auth/form-validators'
 import { useConfirmEmailChange, useStartEmailChange, useUpdateName } from './account-queries'
 import { DialogForm } from './dialog-form'
@@ -169,7 +170,7 @@ function EditDetails({ user, sentTo, onSent, onDone }: EditDetailsProps) {
 
 				<Field name="code" required>
 					<Label>Verification code</Label>
-					<Input inputMode="numeric" autoComplete="one-time-code" autoFocus />
+					<CodeInput autoFocus />
 				</Field>
 			</DialogForm>
 		)
