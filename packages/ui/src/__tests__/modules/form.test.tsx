@@ -55,6 +55,7 @@ import {
 	setupUser,
 	within,
 } from '../helpers'
+import { ariaTargets } from '../helpers/aria-references'
 import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
 import { makeFormWrapper } from '../helpers/form-wrapper'
 
@@ -2656,14 +2657,14 @@ describe('Form focus on a refused submit', () => {
 		const described = vi.fn()
 
 		screen.getByRole('textbox', { name: 'Name' }).addEventListener('focus', (event) => {
-			described((event.target as Element).getAttribute('aria-describedby'))
+			described(ariaTargets(event.target as Element, 'aria-describedby'))
 		})
 
 		screen.getByRole('button', { name: 'Submit' }).focus()
 
 		await submit(container)
 
-		expect(described.mock.calls).toEqual([[getSlot(container, 'message').id]])
+		expect(described.mock.calls).toEqual([[[getSlot(container, 'message')]]])
 	})
 
 	it('skips an invalid control that does not take the focus', async () => {

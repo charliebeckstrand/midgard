@@ -45,8 +45,9 @@ export type A11yScope<Slot extends string = never> = {
 	/**
 	 * Per-slot mount registrar: call it in a layout effect; the cleanup
 	 * deregisters. The `aria-*` then changes in the same flush as the slot. From a
-	 * passive effect, it changes in a later task, so focus that moves right after
-	 * the commit lands on an element with no reference to the slot.
+	 * passive effect, it changes in a later task. Focus that moves right after the
+	 * commit then lands on an element with no reference to the slot.
+	 *
 	 * Pass the id the slot renders, which is a consumer `id` overriding the derived
 	 * one. The composed `aria-*` then references the rendered element, never a
 	 * dangling generated id. Omit to register the derived id. Reference-counted:
