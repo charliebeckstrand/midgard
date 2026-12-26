@@ -6,6 +6,7 @@ import type { MapFeatureCollection } from 'ui/modules/map'
 import { describe, expect, it, vi } from 'vitest'
 import { CountyMap } from '../components/race-detail/county-map'
 import { countyShapes } from '../server/county-shapes'
+import { countyRows } from '../utilities/results'
 import { stubBox } from './fixtures/measured-box'
 
 vi.mock('../api/county-api', () => ({ fetchCountyShapes: vi.fn(() => new Promise(() => {})) }))
@@ -54,9 +55,9 @@ describe('CountyMap', () => {
 					label: 'Georgia Senate',
 					state: 'ga',
 					statewide: true,
-					counties: [
+					counties: countyRows([
 						{ fips: '13121', name: 'Fulton', reporting: 0, counted: false, candidates: [] },
-					],
+					]),
 					failed: false,
 					shapes,
 				}),

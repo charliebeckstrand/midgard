@@ -355,6 +355,22 @@ export function countyWinner(county: Pick<CountyResult, 'candidates' | 'counted'
 	return county.counted ? side : `${side} lead`
 }
 
+/** One county of the county map: its FIPS code, its category, or `null` with no votes yet, and its tooltip lines. */
+export type CountyRow = { fips: string; winner: string | null; detail: MapRegionDetail[] }
+
+/**
+ * The rows of the county map of a race. The page of a state makes them on the
+ * server, because the candidates of each county are several times their size,
+ * and Messages shows no link preview for a page over 1 MB.
+ */
+export function countyRows(counties: readonly CountyResult[]): CountyRow[] {
+	return counties.map((county) => ({
+		fips: county.fips,
+		winner: countyWinner(county),
+		detail: raceDetail(county),
+	}))
+}
+
 /**
  * The category of a delegation on the Winner map. A side with more than half
  * of the seats of the state is the winner. A tie of the two largest sides of

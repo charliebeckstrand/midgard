@@ -1,11 +1,11 @@
 'use client'
 
 import { useMemo } from 'react'
-import type { MapFeatureCollection, MapRegionDetail } from 'ui/modules/map'
+import type { MapFeatureCollection } from 'ui/modules/map'
 import { MapPlat } from 'ui/modules/map'
 import { useCountyShapes } from '../../queries/county-queries'
-import type { CountyResult } from '../../types'
-import { WINNER_CATEGORIES, countyWinner, raceDetail } from '../../utilities/results'
+import type { CountyRow } from '../../utilities/results'
+import { WINNER_CATEGORIES } from '../../utilities/results'
 
 /** Props for {@link CountyMap}. */
 export type CountyMapProps = {
@@ -15,8 +15,8 @@ export type CountyMapProps = {
 	state: string
 	/** The race is statewide, so its map holds every county of the state. */
 	statewide: boolean
-	/** The counties of the race, or `undefined` while the race loads or after it fails. */
-	counties: readonly CountyResult[] | undefined
+	/** The counties of the race, from `countyRows`, or `undefined` while the race loads or after it fails. */
+	counties: CountyRow[] | undefined
 	/**
 	 * The race did not load, so the shapes stop their pulse. The caller says so
 	 * in words.
@@ -38,8 +38,8 @@ export type CountyMapProps = {
 	shapes?: MapFeatureCollection | null
 }
 
-/** One county of the map: its FIPS code, its category, or `null` with no votes yet, and its tooltip lines. */
-type CountyRow = { fips: string; winner: string | null; detail: MapRegionDetail[] }
+/** The rows of a map whose race did not load, one list so that each render gives the map the same data. */
+const NO_ROWS: CountyRow[] = []
 
 /** What the map says of a county after its leader. */
 const countyDetail = (row: CountyRow) => row.detail
@@ -71,17 +71,7 @@ export function CountyMap({
 }: CountyMapProps) {
 	const shapes = useCountyShapes(state, seeded)
 
-	const rows = useMemo(
-		() =>
-			(counties ?? []).map(
-				(county): CountyRow => ({
-					fips: county.fips,
-					winner: countyWinner(county),
-					detail: raceDetail(county),
-				}),
-			),
-		[counties],
-	)
+	const rows = counties ?? NO_ROWS
 
 	const raced = useMemo(() => new Set(counties?.map((county) => county.fips)), [counties])
 

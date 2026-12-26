@@ -4,6 +4,7 @@ import type { DrawerSeed } from '../components/election-drawer'
 import { CountyMap } from '../components/race-detail/county-map'
 import type { Election } from '../elections/registry'
 import { readDrawerStep } from '../utilities/elections-url'
+import { packRace } from '../utilities/race-pack'
 import type { OfficeRaces } from '../utilities/results'
 import { stepEntry } from '../utilities/results'
 import { countyCollection } from './county-shapes'
@@ -53,7 +54,7 @@ export async function drawerSeed(
 	const onMap = step?.view === 'counties' && step.county === null
 
 	return {
-		race: seed(read),
+		race: seed(packRace(read)),
 		map: onMap
 			? {
 					shapes: countyCollection(entry.state.fips),

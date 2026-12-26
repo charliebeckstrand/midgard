@@ -7,6 +7,7 @@ import { delegation } from '../utilities/race-math'
 import type { RaceEntry } from '../utilities/results'
 import {
 	closestRaces,
+	countyRows,
 	countyWinner,
 	delegationWinner,
 	delegations,
@@ -261,6 +262,18 @@ describe('the Winner map', () => {
 		expect(countyWinner({ candidates: leads, counted: false })).toBe('Republican lead')
 
 		expect(countyWinner({ candidates: [candidate('blue', 0)], counted: true })).toBeNull()
+	})
+
+	it('gives a map row of a county its category and its detail, and not its candidates', () => {
+		const [entry] = readEntries(senateContest, readNationalRace(87528, senate))
+
+		if (entry === undefined) throw new Error('The fixture has no race.')
+
+		const county = { reporting: 100, counted: true, candidates: entry.candidates }
+
+		expect(countyRows([{ ...county, fips: '13121', name: 'Fulton' }])).toEqual([
+			{ fips: '13121', winner: countyWinner(county), detail: raceDetail(county) },
+		])
 	})
 
 	it('marks a tie of the called seats of a state as Split', () => {

@@ -3,9 +3,8 @@
 import type { Contest, Election } from '../../elections/registry'
 import type { UsState } from '../../elections/us-states'
 import { useDrawerGo } from '../../hooks/use-drawer'
-import type { CountyResult } from '../../types'
 import { drawerStep } from '../../utilities/elections-url'
-import type { RaceEntry } from '../../utilities/results'
+import type { CountyRow, RaceEntry } from '../../utilities/results'
 import { CountyMap } from '../race-detail/county-map'
 
 /** Props for {@link StateMap}. */
@@ -15,8 +14,8 @@ export type StateMapProps = {
 	state: UsState
 	/** The races of the office in the state. */
 	entries: readonly RaceEntry[]
-	/** The counties of the map, from `stateOffices`. */
-	counties: readonly CountyResult[]
+	/** The counties of the map, from `countyRows`. */
+	counties: CountyRow[]
 	/** The ratio of the width to the height of the state, from `countyAspect`. */
 	aspect: number
 }
