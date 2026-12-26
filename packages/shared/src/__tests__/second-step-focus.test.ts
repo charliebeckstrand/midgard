@@ -55,17 +55,23 @@ const button = (name: string) =>
 		(each) => each.textContent === name,
 	) as HTMLButtonElement
 
-/** Types a code and sends it from the submit button, as a keyboard user does. */
-async function sendCode(code: string) {
+/** Puts `value` in the field with one edit, as a key or an autofill does. */
+async function editField(value: string) {
 	await act(async () => {
-		field().focus()
-
 		const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
 
-		setValue?.call(field(), code)
+		setValue?.call(field(), value)
 
 		field().dispatchEvent(new Event('input', { bubbles: true }))
 	})
+}
+
+/** Types a code and sends it from the submit button, as a keyboard user does. */
+async function sendCode(code: string) {
+	field().focus()
+
+	// One edit for each key, because a whole code in one edit submits the form.
+	for (let end = 1; end <= code.length; end++) await editField(code.slice(0, end))
 
 	const submit = button('Continue')
 
@@ -109,6 +115,8 @@ describe('SecondStep code switch focus', () => {
 		expect(field().value).toBe('')
 
 		expect(field().getAttribute('autocomplete')).toBe('off')
+
+		expect(field().hasAttribute('inputmode')).toBe(false)
 	})
 
 	it('switches back to the authenticator code on the same switch', async () => {
@@ -232,6 +240,28 @@ describe('SecondStep emailed code', () => {
 		expect(bifrost.POST).toHaveBeenLastCalledWith('/auth/session/verify', {
 			body: { email_code: '123456' },
 		})
+	})
+
+	it('sends an autofilled code with no press of the button', async () => {
+		stubSend({ status: 204 })
+
+		await renderStep(['email'])
+
+		await editField('123456')
+
+		expect(bifrost.POST).toHaveBeenLastCalledWith('/auth/session/verify', {
+			body: { email_code: '123456' },
+		})
+	})
+
+	it('waits for the button when six digits fill the recovery code field', async () => {
+		stubSend({ status: 204 })
+
+		await renderStep(['recovery_code'])
+
+		await editField('123456')
+
+		expect(bifrost.POST).not.toHaveBeenCalled()
 	})
 
 	it('shows no error when a reload finds a code from the last minute', async () => {

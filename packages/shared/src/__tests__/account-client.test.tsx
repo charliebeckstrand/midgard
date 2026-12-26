@@ -407,9 +407,8 @@ describe('AccountClient', () => {
 			'Enter the 6-digit code we sent to new@example.com.',
 		)
 
+		// A whole code in one edit, as a paste or an autofill, needs no press of the button.
 		type(CODE, '123 456')
-
-		press('Change email')
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
