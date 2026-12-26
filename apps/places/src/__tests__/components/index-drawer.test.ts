@@ -81,6 +81,19 @@ describe('IndexDrawer', () => {
 		expect(screen.getByRole('textbox', { name: 'Search' })).toHaveValue('cream')
 	})
 
+	// A record moves the map, and the props of the list follow the map.
+	it('keeps the list as it was under an open record, and shows the live list after it', () => {
+		const { rerender } = render(drawer(null, { children: 'World' }))
+
+		rerender(drawer(cream, { children: 'Oregon' }))
+
+		expect(screen.getByText('World')).toBeInTheDocument()
+
+		rerender(drawer(null, { children: 'Japan' }))
+
+		expect(screen.getByText('Japan')).toBeInTheDocument()
+	})
+
 	// The list only hides, so the browser would drop the focus to the page.
 	it('gives the drawer the focus of the list as a record opens', () => {
 		const { rerender } = render(drawer(null))

@@ -66,6 +66,11 @@ export function IndexDrawer({
 
 	const onList = record === null
 
+	// The hidden list keeps the props that it last showed. A record moves the map
+	// to its own view, and a list that followed that view would change its rows
+	// and lose its scroll position.
+	const list = useHeldOnClose(children, onList)
+
 	return (
 		<TrailDrawer
 			open={open}
@@ -83,7 +88,7 @@ export function IndexDrawer({
 		>
 			<Activity mode={onList ? 'visible' : 'hidden'}>
 				<div ref={keepFocusInDrawer} className="h-full">
-					{children}
+					{list}
 				</div>
 			</Activity>
 
