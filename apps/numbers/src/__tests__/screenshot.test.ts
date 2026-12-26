@@ -65,6 +65,18 @@ describe('shareScreenshot', () => {
 		expect(downloadBlob).not.toHaveBeenCalled()
 	})
 
+	it('gives the file of a run against the CPU a name with no slash', async () => {
+		window.history.replaceState(null, '', '/vs/k3x9q2')
+
+		const share = stubShare(() => Promise.resolve())
+
+		await shareScreenshot()
+
+		const [{ files }] = share.mock.calls[0] as unknown as [{ files: File[] }]
+
+		expect(files[0]?.name).toBe('numbers-vs-k3x9q2.png')
+	})
+
 	it('saves the image where the browser cannot share a file', async () => {
 		vi.stubGlobal('navigator', { ...navigator, canShare: undefined })
 

@@ -6,7 +6,7 @@ import { BarChart } from 'ui/modules/chart'
 import { useIntl } from 'ui/primitives/intl'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Stat, StatLabel, StatValue, StatValueSkeleton } from 'ui/stat'
-import { Columns } from 'ui/structure/columns'
+import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { TabContent, TabContents } from 'ui/tabs'
 import { Text } from 'ui/text'
@@ -29,38 +29,69 @@ export type StatsDialogProps = {
 type Tile = [label: string, value: string | undefined]
 
 /**
+ * A row of tiles of equal width, with a skeleton for each value that loads. The
+ * row asks its parent for the width of its content, not of its widest tile
+ * times the count. Thus two rows share a line when their content fits. A
+ * skeleton is as wide as a value, so the rows wrap as they do with the values.
+ */
+function TileRow({ tiles }: { tiles: readonly Tile[] }) {
+	return (
+		<Flex gap="lg" flex="auto">
+			{tiles.map(([label, value]) => (
+				<Stat key={label} className="flex-1">
+					<StatLabel>{label}</StatLabel>
+
+					{value === undefined ? (
+						<StatValueSkeleton className="w-14" />
+					) : (
+						<StatValue>{value}</StatValue>
+					)}
+				</Stat>
+			))}
+		</Flex>
+	)
+}
+
+/**
  * The tiles of the stats of `mode`, from {@link ModeStats}, or skeletons while
  * they load. Vs CPU also shows Win %, the share of the runs that beat the CPU,
- * which is empty until the first run that counts toward it.
+ * which is empty until the first run that counts toward it. From a thousand,
+ * Played is compact, such as 1.2K.
+ *
+ * The four tiles of Vs CPU are two pairs. The pairs share one line while their
+ * content fits, and the second pair goes below the first when it does not.
  */
 function ModeTiles({ mode, stats }: { mode: Mode; stats: ModeStats | undefined }) {
 	const intl = useIntl()
+
+	const count = (value: number) =>
+		intl.formatNumber(value, { notation: 'compact', maximumFractionDigits: 1 })
 
 	const decimal = (value: number) => intl.formatNumber(value, { maximumFractionDigits: 1 })
 
 	const percent = (value: number | null) =>
 		value === null ? '–' : intl.formatNumber(value, { style: 'percent', maximumFractionDigits: 0 })
 
-	const ofMode: Tile[] = mode === 'vsCpu' ? [['Win %', stats && percent(stats.winRate)]] : []
+	const played: Tile = ['Played', stats && count(stats.played)]
 
-	const tiles: Tile[] = [
-		['Played', stats && intl.formatNumber(stats.played)],
-		['Best', stats && (stats.best === null ? '–' : intl.formatNumber(stats.best))],
-		['Average', stats && (stats.average === null ? '–' : decimal(stats.average))],
-		...ofMode,
+	const best: Tile = ['Best', stats && (stats.best === null ? '–' : intl.formatNumber(stats.best))]
+
+	const average: Tile = [
+		'Average',
+		stats && (stats.average === null ? '–' : decimal(stats.average)),
 	]
 
 	return (
 		<Stack gap="lg">
-			<Columns columns={3} gap="md">
-				{tiles.map(([label, value]) => (
-					<Stat key={label}>
-						<StatLabel>{label}</StatLabel>
+			{mode === 'vsCpu' ? (
+				<Flex wrap gap="lg">
+					<TileRow tiles={[played, best]} />
 
-						{value === undefined ? <StatValueSkeleton /> : <StatValue>{value}</StatValue>}
-					</Stat>
-				))}
-			</Columns>
+					<TileRow tiles={[average, ['Win %', stats && percent(stats.winRate)]]} />
+				</Flex>
+			) : (
+				<TileRow tiles={[played, best, average]} />
+			)}
 
 			{/* The first number always has an empty slot, so no run scores 0. */}
 			{stats && stats.played > 0 ? (
@@ -89,7 +120,7 @@ function SignedInStats({ mode }: { mode: Mode }) {
 			<Stack gap="lg">
 				<SegmentControl aria-label="Mode">
 					<SegmentItem value="solo">{ROUTE_LABELS.solo}</SegmentItem>
-					<SegmentItem value="vsCpu">Vs CPU</SegmentItem>
+					<SegmentItem value="vsCpu">{ROUTE_LABELS.vsCpu}</SegmentItem>
 				</SegmentControl>
 
 				<TabContents animate="slide">

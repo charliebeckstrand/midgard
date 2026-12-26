@@ -259,6 +259,27 @@ describe('GameBoard Reset', () => {
 		expect(window.location.pathname).not.toBe('/20261101')
 	})
 
+	it('gives the focus to a slot that can take the next number when a pressed slot fills', () => {
+		// The second number of `odin` is larger than the first, so each open slot
+		// is after the pressed slot.
+		window.history.replaceState(null, '', '/odin')
+
+		renderBoard(true, { seed: 'odin' })
+
+		const pressed = screen.getByRole('button', { name: 'Slot 10' })
+
+		pressed.focus()
+
+		fireEvent.click(pressed, { detail: 0 })
+
+		expect(pressed).toHaveAccessibleName(/^Slot 10, /)
+
+		// The filled slot gives up the focus, so it is off and keeps its full color.
+		expect(pressed).toBeDisabled()
+
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Slot 11' }))
+	})
+
 	it('gives the focus to Reset when a pressed Draw ends the run, because the bar then has no Draw', () => {
 		// jsdom has no `scrollIntoView`, and the bust mark scrolls into view.
 		Element.prototype.scrollIntoView = vi.fn()

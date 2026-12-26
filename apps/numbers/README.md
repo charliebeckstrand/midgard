@@ -224,6 +224,8 @@ The dialog and its bar chart load in idle time after the page, and only for a si
 Vs CPU also shows Win %, the share of the vs CPU runs that beat the CPU (`winRate`).
 Only a run that sends `beatCpu` counts toward it, so the runs from before 2026-11-16 do not.
 Until the first such run, Win % shows a dash.
+The four values of Vs CPU share one line while they fit, and else they show in two rows of two.
+From a thousand, the runs played are compact, such as 1.2K.
 Standard has no Win %, because a run that fills all 20 slots is rare.
 
 A run counts when it ends in a bust or a win, and when a Reset ends it after its first placement, with its score at that step (`isUnfinished`).

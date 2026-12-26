@@ -75,6 +75,58 @@ describe('StatsDialog', () => {
 		expect((await screen.findByText('Win %')).parentElement?.textContent).toContain('44%')
 	})
 
+	it('keeps the tiles of Vs CPU in two pairs, so a narrow dialog shows two rows of two', () => {
+		useStats.mockReturnValue({
+			data: { solo: modeStats(4, null), vsCpu: modeStats(9, 4 / 9) },
+			isError: false,
+		})
+
+		renderDialog(true, 'vsCpu')
+
+		const first = tile('Played')?.parentElement
+
+		const second = tile('Average')?.parentElement
+
+		expect(first).toBe(tile('Best')?.parentElement)
+
+		expect(second).toBe(tile('Win %')?.parentElement)
+
+		expect(second).not.toBe(first)
+
+		expect(first?.parentElement).toBe(second?.parentElement)
+
+		expect(first?.parentElement).toHaveClass('flex-wrap')
+
+		// Each pair fills the rest of its line, and its two tiles have equal widths.
+		expect(first).toHaveClass('flex-auto')
+
+		expect(tile('Played')).toHaveClass('flex-1')
+	})
+
+	it('gives a value that loads the width of a value, so the tiles wrap as they do with the values', () => {
+		useStats.mockReturnValue({ data: undefined, isError: false })
+
+		renderDialog(true, 'vsCpu')
+
+		expect(tile('Played')?.lastElementChild).toHaveClass('w-14')
+	})
+
+	it.each([
+		[999, '999'],
+		[1000, '1K'],
+		[1234, '1.2K'],
+		[12_345, '12.3K'],
+	])('shows %d runs played as %s', (played, text) => {
+		useStats.mockReturnValue({
+			data: { solo: modeStats(played, null), vsCpu: modeStats(0, null) },
+			isError: false,
+		})
+
+		renderDialog()
+
+		expect(tile('Played')?.textContent).toBe(`Played${text}`)
+	})
+
 	it.each([
 		['solo', 'Standard'],
 		['vsCpu', 'Vs CPU'],

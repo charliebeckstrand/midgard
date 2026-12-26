@@ -155,7 +155,11 @@ export function GameBoard({ seed, saved, user, vsCpu = false }: GameBoardProps) 
 	 * no Draw, so the focus goes to Reset.
 	 */
 	const focusNext = (options: FocusOptions) => {
-		const slot = slotsRef.current?.querySelector<HTMLButtonElement>('button:enabled')
+		// The pressed slot holds the focus, so `Button` keeps it enabled and marks it
+		// `aria-disabled` until the focus leaves it.
+		const slot = slotsRef.current?.querySelector<HTMLButtonElement>(
+			'button:enabled:not([aria-disabled])',
+		)
 
 		;(slot ?? drawRef.current ?? resetRef.current)?.focus(options)
 	}
