@@ -74,4 +74,64 @@ describe('PlaceFilters', () => {
 
 		expect(onDrill).toHaveBeenCalledWith('São Tomé and Príncipe')
 	})
+
+	// The picker of the world map becomes the picker of the states, so a focus that
+	// stays would hold the keyboard of a phone over the new map.
+	it('takes the focus from the region picker when the reader picks a region', async () => {
+		render(
+			h(PlaceFilters, {
+				value: {},
+				onValueChange: vi.fn(),
+				regionNames: ['Portugal', 'United States'],
+				regionLabel: 'All countries',
+				drilled: null,
+				onDrill: vi.fn(),
+				hasTrips: false,
+			}),
+		)
+
+		const input = screen.getByRole('combobox', { name: 'All countries' })
+
+		await act(async () => {
+			input.focus()
+			fireEvent.change(input, { target: { value: 'united' } })
+		})
+
+		expect(input).toHaveFocus()
+
+		// jsdom keeps the panel at `visibility: hidden`, which also hides its names.
+		const [option] = await screen.findAllByRole('option', { hidden: true })
+
+		await act(async () => {
+			fireEvent.click(option as HTMLElement)
+		})
+
+		expect(input).not.toHaveFocus()
+
+		expect(input).toHaveAttribute('aria-expanded', 'false')
+	})
+
+	it('keeps the focus in the region picker when the reader clears the region', async () => {
+		const onDrill = vi.fn()
+
+		render(
+			h(PlaceFilters, {
+				value: {},
+				onValueChange: vi.fn(),
+				regionNames: ['Portugal'],
+				regionLabel: 'All countries',
+				drilled: 'Portugal',
+				onDrill,
+				hasTrips: false,
+			}),
+		)
+
+		await act(async () => {
+			fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
+		})
+
+		expect(onDrill).toHaveBeenCalledWith(null)
+
+		expect(screen.getByRole('combobox', { name: 'All countries' })).toHaveFocus()
+	})
 })
