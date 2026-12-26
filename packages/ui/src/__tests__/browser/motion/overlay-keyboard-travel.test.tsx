@@ -1,4 +1,4 @@
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { Dialog, DialogPanel } from '../../../components/dialog'
 import { Input } from '../../../components/input'
 import { act, frames, getSlot, renderUI, screen, waitFor } from '../../helpers'
@@ -78,10 +78,12 @@ async function renderDialog(height: 'auto' | 'fit') {
 }
 
 describe('the travel of a dialog after the on-screen keyboard', () => {
-	it.each(['auto', 'fit'] as const)(
+	it.for(['auto', 'fit'] as const)(
 		'moves a dialog with height %s to its rest place in one motion',
-		async (height) => {
+		async (height, { signal }) => {
 			const panel = await renderDialog(height)
+
+			signal.throwIfAborted()
 
 			const rest = panel.getBoundingClientRect()
 
@@ -92,6 +94,8 @@ describe('the travel of a dialog after the on-screen keyboard', () => {
 			await frames(2)
 
 			await waitFor(() => expect(panel.style.height).toBe(''), { timeout: budget(2000) })
+
+			signal.throwIfAborted()
 
 			const fitted = panel.getBoundingClientRect()
 
@@ -121,8 +125,10 @@ describe('the travel of a dialog after the on-screen keyboard', () => {
 
 	// The field keeps the focus, so the box stays fitted to the visual viewport
 	// and writes its height again when the travel lands.
-	it('lands on the visual viewport when the field keeps the focus', async () => {
+	it('lands on the visual viewport when the field keeps the focus', async ({ signal }) => {
 		await renderDialog('fit')
+
+		signal.throwIfAborted()
 
 		const box = getSlot(document.body, 'overlay')
 
@@ -139,8 +145,10 @@ describe('the travel of a dialog after the on-screen keyboard', () => {
 		expect(box.offsetHeight).toBe(window.innerHeight - KEYBOARD / 2)
 	})
 
-	it('travels to a new height of the content after the box is at rest', async () => {
+	it('travels to a new height of the content after the box is at rest', async ({ signal }) => {
 		const panel = await renderDialog('fit')
+
+		signal.throwIfAborted()
 
 		const box = getSlot(document.body, 'overlay')
 
@@ -152,11 +160,15 @@ describe('the travel of a dialog after the on-screen keyboard', () => {
 
 		await settledRect(panel, { frames: 5 })
 
+		signal.throwIfAborted()
+
 		await shrinkContent(panel)
 	})
 
-	it('fits the box at once when the keyboard comes back in the travel', async () => {
+	it('fits the box at once when the keyboard comes back in the travel', async ({ signal }) => {
 		const panel = await renderDialog('fit')
+
+		signal.throwIfAborted()
 
 		const box = getSlot(document.body, 'overlay')
 
@@ -171,6 +183,8 @@ describe('the travel of a dialog after the on-screen keyboard', () => {
 			interval: 10,
 		})
 
+		signal.throwIfAborted()
+
 		keyboardUp()
 
 		expect(box.offsetHeight).toBe(fitted)
@@ -183,13 +197,17 @@ describe('the travel of a dialog after the on-screen keyboard', () => {
 		// The panel follows the box no more, so a change of its content travels.
 		await waitFor(() => expect(panel.style.height).toBe(''), { timeout: budget(2000) })
 
+		signal.throwIfAborted()
+
 		await shrinkContent(panel)
 	})
 
 	// iOS Chrome changes the visual viewport on each frame while the keyboard goes
 	// down. The steps together last longer than the rest of the keyboard.
-	it('holds the box while the keyboard goes down over many frames', async () => {
+	it('holds the box while the keyboard goes down over many frames', async ({ signal }) => {
 		await renderDialog('fit')
+
+		signal.throwIfAborted()
 
 		const box = getSlot(document.body, 'overlay')
 
@@ -200,21 +218,24 @@ describe('the travel of a dialog after the on-screen keyboard', () => {
 		// A slow frame of a loaded machine would be a rest, so the case fakes the timer.
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
-		onTestFinished(() => {
-			vi.useRealTimers()
-		})
-
 		for (const covered of [240, 180, 120, 60, 0]) {
+			signal.throwIfAborted()
+
 			setViewportHeight(window.innerHeight - covered)
 
 			vi.advanceTimersByTime(60)
+
+			// A travel that starts too early changes the height on its first frames.
+			await frames(2)
 
 			expect(box.offsetHeight).toBe(fitted)
 		}
 	})
 
-	it('holds the box when the keyboard comes back before its rest', async () => {
+	it('holds the box when the keyboard comes back before its rest', async ({ signal }) => {
 		await renderDialog('fit')
+
+		signal.throwIfAborted()
 
 		const box = getSlot(document.body, 'overlay')
 
