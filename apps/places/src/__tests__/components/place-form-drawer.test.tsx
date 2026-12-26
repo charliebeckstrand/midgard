@@ -201,6 +201,25 @@ describe('PlaceFormDrawer', () => {
 			expect(onOpenPlace.mock.calls).toEqual(times === 1 ? [[STORED]] : [])
 		})
 
+		it('opens a new place', async () => {
+			geocode.mockResolvedValue([HOUSE])
+
+			const { onOpenPlace } = renderDrawer({ kind: 'place', place: null })
+
+			fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Harbor Inn' } })
+
+			fireEvent.click(screen.getByLabelText('Category'))
+
+			fireEvent.click(await screen.findByRole('option', { name: 'Food' }))
+
+			// Its own address, because the look-up keeps the last match for the module.
+			await leaveWith('1 Main St')
+
+			await save('Add place')
+
+			expect(onOpenPlace).toHaveBeenCalledExactlyOnceWith(STORED)
+		})
+
 		it('opens nothing after an edit', async () => {
 			const { onSubmit, onOpenPlace } = renderDrawer({ kind: 'place', place: held })
 
