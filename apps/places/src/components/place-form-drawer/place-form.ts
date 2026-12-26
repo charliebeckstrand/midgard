@@ -77,7 +77,8 @@ export type PlaceValues = LocationValues & {
 	visitedAt?: Date
 	/** The id of the trip that the visit was on, or `undefined` for none. */
 	tripId?: string
-	rating: number
+	/** Absent after the reader clears the stars, which is no rating. */
+	rating: number | undefined
 	review: string
 }
 
@@ -124,7 +125,7 @@ export function toVisitDraft(values: PlaceValues, photos: string[], id?: string)
 	return {
 		id,
 		visitedAt: toDay(values.visitedAt ?? new Date()),
-		rating: Math.min(Math.max(Math.round(values.rating * 2) / 2, 0), MAX_RATING),
+		rating: Math.min(Math.max(Math.round((values.rating ?? 0) * 2) / 2, 0), MAX_RATING),
 		review: values.review.trim() || undefined,
 		photos,
 		tripId: values.tripId,

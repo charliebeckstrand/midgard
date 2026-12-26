@@ -112,7 +112,8 @@ export function getTripIds(place: Place): string[] {
 
 /**
  * Whether the reader sees the trip of a place: the list of the trips is open, or
- * the panel shows a trip that the place is on.
+ * the panel shows the record of a trip that the place is on. A list of picked
+ * records is not such a record.
  */
 export function showsTrip(
 	place: Place,
@@ -126,9 +127,15 @@ export function showsTrip(
 
 	if (listing === 'trips') return tripIds.length > 0
 
-	const open = step.opened === null ? selected.trips : [step.opened]
+	// The panel starts on the record of a lone pick, unless the reader went up to
+	// the list of its region (`SummaryDrawer`).
+	const [lone, ...others] = [...selected.places, ...selected.trips]
 
-	return tripIds.some((id) => open.includes(id))
+	const start = step.widened || others.length > 0 ? undefined : lone
+
+	const shown = step.opened ?? start
+
+	return shown !== undefined && tripIds.includes(shown)
 }
 
 /**

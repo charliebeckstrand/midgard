@@ -263,6 +263,15 @@ describe('showsTrip', () => {
 
 		expect(showsTrip(onTrip, { ...closed, listing: 'places' })).toBe(false)
 
+		// The panel shows the list of the picked records, or of the region.
+		expect(showsTrip(onTrip, panel('t1', 't2'))).toBe(false)
+
+		expect(showsTrip(onTrip, { ...closed, selected: { places: ['p2'], trips: ['t1'] } })).toBe(
+			false,
+		)
+
+		expect(showsTrip(onTrip, { ...panel('t1'), step: { opened: null, widened: true } })).toBe(false)
+
 		expect(showsTrip(onTrip, { ...panel('t1'), step: { opened: 'p2', widened: false } })).toBe(
 			false,
 		)
