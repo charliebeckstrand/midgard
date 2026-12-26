@@ -4,7 +4,9 @@
  *
  * The slide sets `transform` directly, so the browser runs it off the main
  * thread. The panel thus keeps its slide while the main thread mounts the
- * content. Under reduced motion, show the `still` copy of a preset.
+ * content. The first frame of an open or a close can take longer than the
+ * slide, so the panel starts it one frame later (`PanelSurface`). Under
+ * reduced motion, show the `still` copy of a preset.
  *
  * The panel starts outside the view, so a focus on an element in it waits
  * for the arrival (`delayFocus`). Else iOS scrolls the page to show the
