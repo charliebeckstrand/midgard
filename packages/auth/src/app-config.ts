@@ -48,10 +48,10 @@ export const appConfig: NextConfig = {
 	output: 'standalone',
 	// By default, `next dev` writes blocks for coding agents into an `AGENTS.md`
 	// in the app: its agent rules, and how to handle its upgrade reminders. The
-	// agent rules of the repository are in the root `CLAUDE.md`, and Renovate
-	// updates Next, so the app needs neither block. With no `agentUpgrade`,
-	// `next dev` and `next build` also show no upgrade reminder, not even for a
-	// security advisory.
+	// agent rules of the repository are in the root `CLAUDE.md`, so the app keeps
+	// neither block. `agentUpgrade: false` also turns off the reminders of
+	// `next dev` and `next build`, security advisories included. A person bumps
+	// `next`, because the repository patches it (`patchedDependencies`).
 	agentRules: false,
 	experimental: { agentUpgrade: false },
 	// The React Compiler memoizes each component and hook of the app, and of the
