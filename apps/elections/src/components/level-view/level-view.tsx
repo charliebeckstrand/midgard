@@ -23,7 +23,6 @@ import { Form, FormSubmit } from 'ui/modules/form'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
-import { Text } from 'ui/text'
 import type {
 	ElectionDays,
 	LevelFilterOptions,
@@ -76,7 +75,8 @@ function ListView({
  * The calendar view: a month in which only an election day can be picked, and
  * under it the elections of the picked day. A day with no election is disabled.
  * A move to another month picks its first election day (`monthDay`), so the
- * elections under the calendar are always of the month that it shows.
+ * elections under the calendar are always of the month that it shows. A month
+ * with no election has nothing under it.
  */
 function CalendarView({
 	elections,
@@ -89,6 +89,10 @@ function CalendarView({
 }) {
 	const [picked, setPicked] = useState(() => openingDay(elections))
 
+	// The view holds the month, so the month and its pick render together. The
+	// focus then enters the days of a new month on the picked day.
+	const [month, setMonth] = useState(() => (picked === null ? undefined : fromIsoDay(picked)))
+
 	const dates = new Set(elections.map((election) => election.date))
 
 	const shown = elections.filter((election) => election.date === picked)
@@ -98,14 +102,17 @@ function CalendarView({
 			<Calendar
 				value={picked === null ? null : fromIsoDay(picked)}
 				onDayClick={(day) => setPicked(toIsoDay(day))}
-				onMonthChange={(month) => setPicked(monthDay(elections, toIsoDay(month)))}
+				month={month}
+				onMonthChange={(next) => {
+					setMonth(next)
+
+					setPicked(monthDay(elections, toIsoDay(next)))
+				}}
 				isDayDisabled={(day) => !dates.has(toIsoDay(day))}
 				className="w-fit"
 			/>
 
-			{picked === null ? (
-				<Text>No elections this month</Text>
-			) : (
+			{picked === null ? null : (
 				<section>
 					<Stack gap="sm">
 						<Heading level={2}>

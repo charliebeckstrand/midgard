@@ -31,7 +31,7 @@ describe('the calendar of a level page', () => {
 
 		step('Previous month')
 
-		expect(screen.getByText('No elections this month')).toBeInTheDocument()
+		expect(screen.queryByRole('heading')).toBeNull()
 
 		expect(screen.queryByRole('link')).toBeNull()
 
