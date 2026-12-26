@@ -633,12 +633,15 @@ describe('overlay with the on-screen keyboard', () => {
 
 		expect(box.height).toBeCloseTo(height, 0)
 
+		// The browser takes the focus first, and the page is still panned then.
+		act(() => {
+			window.dispatchEvent(new FocusEvent('blur'))
+		})
+
+		expect(drawer.getBoundingClientRect().top).toBeCloseTo(40, 0)
+
 		// The keyboard goes down, and the pan with it. The drawer gets its box back.
 		vi.spyOn(VisualViewport.prototype, 'offsetTop', 'get').mockReturnValue(0)
-
-		act(() => {
-			screen.getByRole('textbox', { name: 'Name' }).blur()
-		})
 
 		setViewportHeight(window.innerHeight)
 

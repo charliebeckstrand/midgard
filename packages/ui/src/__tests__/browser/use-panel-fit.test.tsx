@@ -21,6 +21,9 @@ import { hasIntermediate, sampleTravel, sampleUntil } from './helpers/sample'
 
 const CEILING: PanelCeiling = () => 10_000
 
+/** The `max-height` of the panel. */
+const readCap: PanelCeiling = (node) => Number.parseFloat(getComputedStyle(node).maxHeight)
+
 /** A linear travel that is long enough for a case to act during it. */
 const TRAVEL = { duration: 0.4, ease: 'linear' } as const
 
@@ -93,13 +96,55 @@ describe('usePanelFit (real browser)', () => {
 	// The cap already took the panel down. A travel would show nothing, and its pin
 	// would hold the panel when the cap goes back up.
 	it('writes no height when the ceiling of the panel comes down', async () => {
-		await renderRested({
-			getCeiling: (node) => Number.parseFloat(getComputedStyle(node).maxHeight),
-		})
+		await renderRested({ getCeiling: readCap })
 
 		panel().style.maxHeight = '60px'
 
 		expect(await readPins()).toEqual(NO_PIN)
+	})
+
+	// The box around the panel takes the panel along, as when the keyboard goes
+	// down. A travel would hold the panel and let go of it late.
+	it('follows a ceiling that goes up, and then travels with its content', async () => {
+		await renderRested({ getCeiling: readCap })
+
+		for (const cap of ['60px', '80px', '200px']) {
+			panel().style.maxHeight = cap
+
+			expect(await readPins(2)).toEqual(['', ''])
+		}
+
+		expect(panel().getBoundingClientRect().height).toBe(100)
+
+		content().style.height = '50px'
+
+		expect(await readPins()).not.toContain('')
+	})
+
+	// The pin holds the panel during its travel, so a ceiling that goes up then
+	// does not take the panel along.
+	it('travels to a ceiling that went up during a travel', async () => {
+		await renderRested({ getCeiling: readCap })
+
+		panel().style.maxHeight = '60px'
+
+		content().style.height = '20px'
+
+		await waitFor(() => expect(panel().getBoundingClientRect().height).toBe(20))
+
+		await waitFor(() => expect(panel().style.height).toBe(''))
+
+		content().style.height = '100px'
+
+		await frames()
+
+		expect(panel().style.height).not.toBe('')
+
+		panel().style.maxHeight = '200px'
+
+		const heights = await sampleTravel(panel(), 60, 100)
+
+		expect(hasIntermediate(heights, 60, 100)).toBe(true)
 	})
 
 	it('writes no height while a drag holds the panel', async () => {

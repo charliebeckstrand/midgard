@@ -28,7 +28,6 @@ import { keepFocusOnClosePress } from '../focus/focus-press'
 import { useFocusKeep } from '../focus/use-focus-keep'
 import { useFocusReturn } from '../focus/use-focus-return'
 import { useInitialFocus } from '../focus/use-initial-focus'
-import type { MotionHeightHost } from '../motion/context'
 import * as m from '../motion/motion-elements'
 import { PortalSurfaceContext } from '../portal/context'
 import { Portal } from '../portal/portal'
@@ -82,12 +81,6 @@ export type OverlayProps = {
 	 * @defaultValue 'follow'
 	 */
 	keyboard?: 'follow' | 'travel'
-	/**
-	 * The `fit` panel in the box (`usePanelFit`). It follows the box as the box
-	 * travels back, and starts no travel of its own.
-	 * @defaultValue null
-	 */
-	heightHost?: MotionHeightHost | null
 	children: ReactNode
 	/**
 	 * Optional element to portal into. When provided, the overlay is scoped to this
@@ -242,7 +235,6 @@ export function Overlay({
 	surface = 'flat',
 	dimSwipeRef,
 	keyboard = 'follow',
-	heightHost = null,
 	children,
 	container: containerProp,
 	initialFocus,
@@ -318,7 +310,7 @@ export function Overlay({
 
 	// A box fixed to the viewport keeps clear of the on-screen keyboard of a field
 	// in it, and does not move for the keyboard of a layer above it.
-	useOverlayKeyboard(floating, backdropRef, present && !scoped, keyboard === 'travel', heightHost)
+	useOverlayKeyboard(floating, backdropRef, present && !scoped, keyboard === 'travel')
 
 	useEffect(() => {
 		// A press of an earlier open does not count for this one.

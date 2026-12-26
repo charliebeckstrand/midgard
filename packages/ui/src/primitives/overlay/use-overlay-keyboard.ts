@@ -3,7 +3,6 @@
 import type { RefObject } from 'react'
 import { useLayoutEffect } from 'react'
 import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
-import type { MotionHeightHost } from '../motion/context'
 import { registerKeyboardLayer } from './overlay-keyboard-layers'
 
 /**
@@ -19,8 +18,6 @@ import { registerKeyboardLayer } from './overlay-keyboard-layers'
  * @param active - Whether the box is fixed to the viewport and on screen.
  * @param travels - Whether the box goes back in one motion as the keyboard goes
  * down, and does not follow the keyboard.
- * @param host - The `fit` panel in the box, or `null`. It follows the box as the
- * box travels.
  * @internal
  */
 export function useOverlayKeyboard(
@@ -28,13 +25,12 @@ export function useOverlayKeyboard(
 	backdropRef: RefObject<HTMLElement | null>,
 	active: boolean,
 	travels: boolean,
-	host: MotionHeightHost | null,
 ): void {
 	const readReducedMotion = usePrefersReducedMotionReader()
 
 	useLayoutEffect(() => {
 		if (!active || !node || !window.visualViewport) return
 
-		return registerKeyboardLayer(node, backdropRef, travels ? { host, readReducedMotion } : null)
-	}, [node, backdropRef, active, travels, host, readReducedMotion])
+		return registerKeyboardLayer(node, backdropRef, travels ? readReducedMotion : null)
+	}, [node, backdropRef, active, travels, readReducedMotion])
 }

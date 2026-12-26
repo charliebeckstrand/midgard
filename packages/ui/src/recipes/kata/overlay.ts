@@ -38,5 +38,7 @@ export const k = defineKata(
 		motion: overlay,
 		/** The travel of the box back to its full height as the on-screen keyboard goes down. It is the tempo of a `fit` panel. */
 		fit: ugoki.spring.fit,
+		/** The pan of the page on iOS as the on-screen keyboard goes up and down, which the box cancels. */
+		pan: ugoki.spring.pan,
 	},
 )
