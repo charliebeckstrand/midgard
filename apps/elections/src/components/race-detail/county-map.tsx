@@ -83,23 +83,21 @@ export function CountyMap({
 		[counties],
 	)
 
+	const raced = useMemo(() => new Set(counties?.map((county) => county.fips)), [counties])
+
 	// The shapes of the counties of the race: all of the state, or the counties of a district.
 	const geography = useMemo(() => {
 		if (shapes.data === undefined) return null
 
 		if (counties === undefined) return statewide ? shapes.data : null
 
-		const raced = new Set(counties.map((county) => county.fips))
-
 		return {
 			...shapes.data,
 			features: shapes.data.features.filter((shape) => raced.has(String(shape.id))),
 		}
-	}, [shapes.data, counties, statewide])
+	}, [shapes.data, counties, raced, statewide])
 
 	const present = new Set(rows.map((row) => row.winner))
-
-	const counted = new Set(counties?.map((county) => county.fips))
 
 	return (
 		<MapPlat
@@ -110,7 +108,7 @@ export function CountyMap({
 			loading={counties === undefined && !failed}
 			regionKey="fips"
 			onRegionClick={onCounty}
-			isRegionDisabled={(fips: string) => !counted.has(fips)}
+			isRegionDisabled={(fips: string) => !raced.has(fips)}
 			data={rows}
 			categoryKey="winner"
 			colorName="Leader"

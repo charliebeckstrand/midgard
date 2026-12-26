@@ -1,13 +1,10 @@
-import { feature } from 'topojson-client'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import counties from 'us-atlas/counties-albers-10m.json'
-
-type Topology = Parameters<typeof feature>[0]
+import type { Bounds } from '../utilities/atlas-shapes'
+import { atlasFeatures, featurePolygons, ringsBounds } from '../utilities/atlas-shapes'
 
 /** The county object of the atlas, which this reads structurally. */
-type Atlas = {
-	objects: { counties: { type: 'GeometryCollection'; geometries: { id?: string }[] } }
-}
+type Atlas = { objects: { counties: { geometries: { id?: string }[] } } }
 
 const atlas = counties as unknown as Atlas
 
@@ -25,35 +22,14 @@ const byState = new Map<string, string>()
 /** The ratio of the width to the height of the counties of each state, by FIPS code. */
 const aspects = new Map<string, number>()
 
-/** The x and y bounds of each position in a nest of coordinate arrays. */
-function extend(bounds: number[], coordinates: unknown): void {
-	if (!Array.isArray(coordinates)) return
-
-	const [x, y] = coordinates
-
-	if (typeof x === 'number' && typeof y === 'number') {
-		bounds[0] = Math.min(bounds[0] ?? x, x)
-		bounds[1] = Math.min(bounds[1] ?? y, y)
-		bounds[2] = Math.max(bounds[2] ?? x, x)
-		bounds[3] = Math.max(bounds[3] ?? y, y)
-
-		return
-	}
-
-	for (const child of coordinates) extend(bounds, child)
+/** The bounds of the shapes of a collection. */
+export function shapeBounds({ features }: MapFeatureCollection): Bounds {
+	return ringsBounds(features.flatMap((shape) => featurePolygons(shape).flat()))
 }
 
-/** The bounds of the shapes of a collection: the smallest x and y, then the largest x and y. */
-export function shapeBounds(collection: MapFeatureCollection): [number, number, number, number] {
-	const bounds: number[] = []
-
-	for (const { geometry } of collection.features) {
-		if (geometry !== null && 'coordinates' in geometry) extend(bounds, geometry.coordinates)
-	}
-
-	const [x0 = 0, y0 = 0, x1 = 1, y1 = 1] = bounds
-
-	return [x0, y0, x1, y1]
+/** The ratio of the width to the height of some bounds. */
+export function boundsAspect([x0, y0, x1, y1]: Bounds): number {
+	return (x1 - x0) / (y1 - y0)
 }
 
 /**
@@ -73,13 +49,7 @@ export function countyShapes(stateFips: string): string {
 		county.id?.startsWith(stateFips),
 	)
 
-	const collection = feature(
-		counties as unknown as Topology,
-		{
-			type: 'GeometryCollection',
-			geometries,
-		} as unknown as Parameters<typeof feature>[1],
-	) as unknown as MapFeatureCollection
+	const collection = atlasFeatures(counties, geometries)
 
 	const json = JSON.stringify(collection, (_key, value) =>
 		typeof value === 'number' ? Math.round(value * PLACES) / PLACES : value,
@@ -88,6 +58,16 @@ export function countyShapes(stateFips: string): string {
 	byState.set(stateFips, json)
 
 	return json
+}
+
+/**
+ * The counties of a state as a feature collection, from the JSON of
+ * {@link countyShapes}, so each reader draws the same rounded shapes.
+ *
+ * @param stateFips - The 2-digit FIPS code of the state.
+ */
+export function countyCollection(stateFips: string): MapFeatureCollection {
+	return JSON.parse(countyShapes(stateFips))
 }
 
 /**
@@ -102,9 +82,7 @@ export function countyAspect(stateFips: string): number {
 
 	if (cached !== undefined) return cached
 
-	const [x0, y0, x1, y1] = shapeBounds(JSON.parse(countyShapes(stateFips)) as MapFeatureCollection)
-
-	const aspect = y1 > y0 ? (x1 - x0) / (y1 - y0) : 1
+	const aspect = boundsAspect(shapeBounds(countyCollection(stateFips)))
 
 	aspects.set(stateFips, aspect)
 

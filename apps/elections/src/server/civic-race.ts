@@ -337,8 +337,6 @@ function readCounties(
 export function readRace(id: number, value: unknown, stateFips: string, names: CountyNames): Race {
 	const raw = record(value, 'race')
 
-	const name = text(raw.election_name, 'race.election_name')
-
 	const state = stateOfFips(stateFips)
 
 	if (state === undefined) throw new Error(`No state of the US has the FIPS code ${stateFips}.`)
@@ -351,9 +349,7 @@ export function readRace(id: number, value: unknown, stateFips: string, names: C
 
 	return {
 		id,
-		name,
-		region: text(raw.province, 'race.province').toLowerCase(),
-		special: /\bspecial\b/i.test(name),
+		special: /\bspecial\b/i.test(text(raw.election_name, 'race.election_name')),
 		reporting,
 		updated: text(raw.last_updated, 'race.last_updated'),
 		pollsClose: raceTime(raw.polls_close, state.zone),
@@ -391,7 +387,6 @@ function readRegion(key: string, value: unknown): RegionRace {
 
 	return {
 		key,
-		name: text(raw.name, `${path}.name`),
 		raceId: count(raw.election_id, `${path}.election_id`),
 		reporting: count(raw.percent_reporting, `${path}.percent_reporting`),
 		candidates: readCandidates(raw.candidates, `${path}.candidates`),
@@ -408,9 +403,7 @@ export function readNationalRace(id: number, value: unknown): NationalRace {
 
 	return {
 		id,
-		name: text(raw.election_name, 'race.election_name'),
 		day: raceDay(raw.election_date),
-		reporting: count(raw.percent_reporting, 'race.percent_reporting'),
 		updated: text(raw.last_updated, 'race.last_updated'),
 		parties: readParties(raw.candidates),
 		regions: Object.entries(record(raw.region_results, 'race.region_results')).map(

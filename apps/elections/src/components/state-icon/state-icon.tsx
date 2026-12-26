@@ -1,19 +1,14 @@
-import { feature } from 'topojson-client'
 import { Icon } from 'ui/icon'
 import statesAtlas from 'us-atlas/states-albers-10m.json'
 import type { UsState } from '../../elections/us-states'
-
-type Topology = Parameters<typeof feature>[0]
-
-/** A point of the atlas, on its projected frame. */
-type Point = [x: number, y: number]
-
-/** A state of the atlas, which this reads structurally. */
-type StateFeature = {
-	geometry:
-		| { type: 'Polygon'; coordinates: Point[][] }
-		| { type: 'MultiPolygon'; coordinates: Point[][][] }
-}
+import type { Ring } from '../../utilities/atlas-shapes'
+import {
+	atlasFeatures,
+	boundsViewBox,
+	featurePolygons,
+	ringsBounds,
+	ringsPath,
+} from '../../utilities/atlas-shapes'
 
 /**
  * The smallest part of a state that the icon draws, as a share of the area of
@@ -24,9 +19,9 @@ type StateFeature = {
 const SMALLEST_PART = 0.01
 
 /** The area inside a closed ring, by the shoelace formula. */
-function ringArea(ring: readonly Point[]): number {
-	const doubled = ring.reduce((sum, [x, y], index) => {
-		const [nextX, nextY] = ring[index + 1] ?? [x, y]
+function ringArea(ring: Ring): number {
+	const doubled = ring.reduce((sum, [x = 0, y = 0], index) => {
+		const [nextX = 0, nextY = 0] = ring[index + 1] ?? [x, y]
 
 		return sum + x * nextY - nextX * y
 	}, 0)
@@ -36,41 +31,22 @@ function ringArea(ring: readonly Point[]): number {
 
 /**
  * The outline of a state from the atlas, as the path and the `viewBox` of an
- * SVG. The atlas is already projected, so the path keeps its coordinates, and
- * the `viewBox` is the bounds of the parts that show ({@link SMALLEST_PART}).
+ * SVG. The `viewBox` is the bounds of the parts that show ({@link SMALLEST_PART}).
  */
 function stateOutline(fips: string): { path: string; viewBox: string } | null {
-	const state = statesAtlas.objects.states.geometries.find(({ id }) => id === fips)
+	const geometries = statesAtlas.objects.states.geometries.filter(({ id }) => id === fips)
+
+	const [state] = atlasFeatures(statesAtlas, geometries).features
 
 	if (state === undefined) return null
 
-	const { geometry } = feature(
-		statesAtlas as unknown as Topology,
-		state as unknown as Parameters<typeof feature>[1],
-	) as unknown as StateFeature
-
-	const parts = (geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates).map(
-		(rings) => ({ rings, area: ringArea(rings[0] ?? []) }),
-	)
+	const parts = featurePolygons(state).map((rings) => ({ rings, area: ringArea(rings[0] ?? []) }))
 
 	const smallest = SMALLEST_PART * Math.max(...parts.map(({ area }) => area))
 
 	const rings = parts.filter(({ area }) => area >= smallest).flatMap((part) => part.rings)
 
-	const points = rings.flat()
-
-	const xs = points.map(([x]) => x)
-
-	const ys = points.map(([, y]) => y)
-
-	const left = Math.min(...xs)
-
-	const top = Math.min(...ys)
-
-	return {
-		path: rings.map((ring) => `M${ring.join('L')}Z`).join(''),
-		viewBox: `${left} ${top} ${Math.max(...xs) - left} ${Math.max(...ys) - top}`,
-	}
+	return { path: ringsPath(rings), viewBox: boundsViewBox(ringsBounds(rings)) }
 }
 
 /** Props for {@link StateIcon}. */

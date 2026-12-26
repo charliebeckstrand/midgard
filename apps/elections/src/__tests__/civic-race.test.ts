@@ -50,12 +50,7 @@ describe('readRace', () => {
 	it('reads a race, its candidates most votes first, and its counties by FIPS', () => {
 		const race = readRace(87087, gaSenate, '13', atlasCountyNames)
 
-		expect(race).toMatchObject({
-			id: 87087,
-			name: 'Georgia US Senate',
-			region: 'ga',
-			special: false,
-		})
+		expect(race).toMatchObject({ id: 87087, special: false })
 
 		expect(
 			race.candidates.map((candidate) => [candidate.name, candidate.slot, candidate.winner]),
@@ -342,6 +337,19 @@ describe('readNationalRace', () => {
 		expect(race.regions).toHaveLength(35)
 
 		expect(race.regions.find((region) => region.key === 'ga')?.raceId).toBe(87087)
+	})
+
+	it('reads an answer without the names and the percent that no screen shows', () => {
+		const { ga } = senate.region_results
+
+		const answer = {
+			...senate,
+			election_name: undefined,
+			percent_reporting: undefined,
+			region_results: { ga: { ...ga, name: undefined } },
+		}
+
+		expect(readNationalRace(87528, answer).regions.map((region) => region.key)).toEqual(['ga'])
 	})
 
 	it('sorts the parties most seats first and the candidates of each state most votes first, in any order that civicAPI sends', () => {

@@ -13,9 +13,17 @@ import type {
 	RegionRace,
 } from '../types'
 import type { DrawerStep } from './elections-url'
-import { districtName, districtOfKey } from './elections-url'
+import { districtName, districtOfKey, drawerStep } from './elections-url'
 import type { Delegation } from './race-math'
-import { SHARE_DIGITS, delegation, isCalled, lead, leaders, voteLeader } from './race-math'
+import {
+	SHARE_DIGITS,
+	delegation,
+	isCalled,
+	lead,
+	leaders,
+	voteLeader,
+	winningCandidate,
+} from './race-math'
 
 /**
  * The races of a contest as the screens read them: each race with its office,
@@ -255,13 +263,7 @@ export function stepEntry(
 
 /** The step of the Drawer on the race of an entry: its office in its state, or its district. */
 export function entryStep(entry: RaceEntry): DrawerStep {
-	return {
-		region: entry.state,
-		office: entry.contest.slug,
-		district: entry.district,
-		view: 'overview',
-		county: null,
-	}
+	return drawerStep(entry.state, { office: entry.contest.slug, district: entry.district })
 }
 
 /** The newest update of a set of races, as an ISO time, or `null` for none. */
@@ -329,9 +331,7 @@ export function raceDetail({
  * that is not called has no category before its first votes.
  */
 export function raceWinner(entry: Pick<RaceEntry, 'candidates' | 'called'>): string | null {
-	const leader = entry.called
-		? entry.candidates.find((candidate) => candidate.winner)
-		: voteLeader(entry.candidates)
+	const leader = entry.called ? winningCandidate(entry.candidates) : voteLeader(entry.candidates)
 
 	const side = leader === undefined ? undefined : SIDE[leader.slot]
 
