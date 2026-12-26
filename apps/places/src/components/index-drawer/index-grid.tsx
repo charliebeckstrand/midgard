@@ -70,20 +70,21 @@ export function IndexGrid<T extends Located>({
 }: IndexGridProps<T>) {
 	const regions = useMemo(() => regionsHolding(items, regionByItem), [items, regionByItem])
 
-	// Seeded on the mount, which is the open of the drawer. A new render while the
-	// drawer is up (a record added, the bar narrowed) never takes back a pick that
-	// the reader made.
-	const [picked, setPicked] = useState(() => openingRegion(region, regions))
+	// What the reader picked, `null` for all regions, or `undefined` before a pick.
+	const [picked, setPicked] = useState<string | null>()
 
-	// Narrowed before the grid sees it, so the grid's own search, sort and count
-	// are all of the same set the reader is looking at. The grid reads its rows
-	// and never changes them, so the whole list goes in as it is.
+	// Before a pick, the list follows the view. It is not seeded on the mount,
+	// because a drawer that opens on a record mounts the list in the view of that
+	// record, and the way back then restores the view of the list.
 	//
 	// A pick that no row holds any more, after a delete or an edit, is no pick.
 	// If not, the table stays empty, and with one region left, the picker that
 	// clears it is gone.
-	const pick = picked !== null && regions.includes(picked) ? picked : null
+	const pick = openingRegion(picked === undefined ? region : picked, regions)
 
+	// Narrowed before the grid sees it, so the grid's own search, sort and count
+	// are all of the same set the reader is looking at. The grid reads its rows
+	// and never changes them, so the whole list goes in as it is.
 	const rows = useMemo(
 		() => (pick === null ? items : items.filter((item) => regionByItem.get(item.id) === pick)),
 		[items, pick, regionByItem],

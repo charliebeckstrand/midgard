@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { IndexGridProps } from '../../components/index-drawer'
@@ -51,6 +51,31 @@ describe('IndexGrid', () => {
 		render(h(IndexGrid<Place>, props([a, b, c])))
 
 		expect(region()).toContain('Oregon')
+	})
+
+	// A drawer that opens on a record mounts the list in the view of that record.
+	it('follows the view to another region or to none, until the reader picks', () => {
+		const { rerender } = render(h(IndexGrid<Place>, props([a, b, c])))
+
+		rerender(h(IndexGrid<Place>, { ...props([a, b, c]), region: null }))
+
+		expect(region()).toContain('All regions')
+
+		rerender(h(IndexGrid<Place>, { ...props([a, b, c]), region: 'Washington' }))
+
+		expect(region()).toContain('Washington')
+	})
+
+	it('keeps every region after the reader clears the filter, as the view changes', () => {
+		const { rerender } = render(h(IndexGrid<Place>, props([a, b, c])))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
+
+		expect(region()).toContain('All regions')
+
+		rerender(h(IndexGrid<Place>, { ...props([a, b, c]), region: 'Washington' }))
+
+		expect(region()).toContain('All regions')
 	})
 
 	// The last place of the picked region is deleted. Washington is the one
