@@ -555,6 +555,20 @@ describe('AccountClient', () => {
 		expect(screen.queryByText(/Your password is removed/)).not.toBeInTheDocument()
 	})
 
+	it('gives the card of the other devices one title, with a description', () => {
+		renderAccount()
+
+		expect(screen.getByRole('heading', { name: 'Other devices' })).toBeInTheDocument()
+
+		expect(
+			screen.getByText('Sign out on your other devices and in the other apps.'),
+		).toBeInTheDocument()
+
+		expect(
+			screen.queryByRole('heading', { name: 'Sign out everywhere else' }),
+		).not.toBeInTheDocument()
+	})
+
 	it('offers no removal of the password without a passkey', () => {
 		renderAccount()
 
