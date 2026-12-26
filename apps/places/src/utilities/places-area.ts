@@ -10,14 +10,14 @@ import { viewMark } from './places-view'
 export type MapArea = { latitude: number; longitude: number; zoom: number }
 
 /**
- * The width of the web map that the zoom is for, as a power of two of the 256
- * pixels that the world is wide at zoom 0: 1,024 pixels.
+ * The width of the web map that the zoom is for: 1,024 pixels. It is a power of
+ * two of the 256 pixels that the world is wide at zoom 0.
  */
 const MAP_WIDTH_ZOOM = 2
 
 /**
  * The lowest zoom of an area. The box of a country can be much larger than the
- * country that a reader thinks of: the box of the United States goes from the
+ * country that a reader thinks of. The box of the United States goes from the
  * Aleutian Islands to Maine. A lower zoom is no preference for the area.
  */
 const MIN_ZOOM = 5

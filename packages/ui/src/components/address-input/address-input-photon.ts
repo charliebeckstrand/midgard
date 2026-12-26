@@ -163,8 +163,8 @@ export type PhotonProviderOptions = {
 	 * center, or a coarse location the reader already gave.
 	 *
 	 * `zoom` says how wide the area around the point is. It is the zoom of a web
-	 * map that shows the area, as a whole number: about 12 for a city, 7 for a US
-	 * state, and 5 for a large country. With no zoom, Photon uses 12. A point that
+	 * map that shows the area, as a whole number. Use about 12 for a city, 7 for a
+	 * US state, and 5 for a large country. With no zoom, Photon uses 12. A point that
 	 * stands for a state then prefers only what is next to the point. A search
 	 * near a postal code does not use the zoom.
 	 */
