@@ -15,12 +15,21 @@ const handlers: {
 	point?: (id: string, index: number, merged: number[], press: ChartPress) => void
 } = {}
 
+/** The rows of the tint that the map gave to its regions at the last render. */
+let rows: readonly object[] = []
+
 // The marks keep the handlers that the map gives them and draw nothing. The
 // engine sends each press to these handlers, and `ui` tests how it does that.
 vi.mock('ui/modules/map', async (original) => ({
 	...(await original<typeof import('ui/modules/map')>()),
-	MapPlat: (props: { onRegionClick: typeof handlers.region; children: ReactNode }) => {
+	MapPlat: (props: {
+		onRegionClick: typeof handlers.region
+		data: readonly object[]
+		children: ReactNode
+	}) => {
 		handlers.region = props.onRegionClick
+
+		rows = props.data
 
 		return props.children
 	},
@@ -37,7 +46,7 @@ const DOUBLE_TAP: ChartPress = { pointerType: 'touch', count: 2 }
 
 const CLICK: ChartPress = { pointerType: 'mouse', count: 1 }
 
-function renderMap() {
+function renderMap(fields: Partial<PlacesMapProps> = {}) {
 	const onDrill = vi.fn<PlacesMapProps['onDrill']>()
 
 	const onSelect = vi.fn<PlacesMapProps['onSelect']>()
@@ -48,10 +57,10 @@ function renderMap() {
 		trips: [],
 		view: WORLD,
 		visited: new Set(),
-		visitedRegions: undefined,
 		onDrill,
 		selected: { places: [], trips: [] },
 		onSelect,
+		...fields,
 	}
 
 	render(h(PlacesMap, props))
@@ -90,5 +99,24 @@ describe('PlacesMap presses', () => {
 		handlers.region?.('Ohio', 1, CLICK)
 
 		expect(onDrill.mock.calls).toEqual([['Oregon'], ['Ohio']])
+	})
+})
+
+describe('PlacesMap tint', () => {
+	const visited = new Set(['France', 'Japan'])
+
+	it('tints each visited region', () => {
+		renderMap({ visited })
+
+		expect(rows).toEqual([
+			{ region: 'France', visited: 'Visited' },
+			{ region: 'Japan', visited: 'Visited' },
+		])
+	})
+
+	it('tints nothing in a view cut to one region', () => {
+		renderMap({ visited, view: { country: 'France', state: null } })
+
+		expect(rows).toEqual([])
 	})
 })

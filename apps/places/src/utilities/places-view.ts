@@ -1,5 +1,5 @@
 import type { MapFeatureCollection } from 'ui/modules/map'
-import type { FormatNumber, Located, VisitScope } from '../types'
+import type { FormatNumber, Located } from '../types'
 import type { BoundedRegion } from './places-geography'
 import { boxHolds, regionName } from './places-geography'
 
@@ -87,11 +87,11 @@ export type PlaceView = {
 }
 
 /**
- * Which atlas a view draws. It is the visit scope: an atlas divides the world
- * one way, and a region is marked visited under the atlas that named it, so
- * `viewMark`'s scope crosses into the store without a conversion.
+ * The atlases, which are the grains that the map draws. A region is named with
+ * its atlas, because the names collide: Georgia is a state of the United States
+ * and Georgia is a country.
  */
-export type PlaceAtlas = VisitScope
+export type PlaceAtlas = 'states' | 'countries'
 
 /** The whole world, which is where a collection that reaches outside one country opens. */
 export const WORLD: PlaceView = { country: null, state: null }
@@ -299,19 +299,18 @@ export function viewFrame(view: PlaceView): string | null {
 }
 
 /**
- * The region a view stands at, and the scope it is marked under, or `null` at
- * the world, which is not a region and has nothing to designate.
+ * The region a view stands at, with the atlas that names it, or `null` at the
+ * world, which is not a region.
  *
  * It is not {@link viewRegion} either, and the United States is again why. Its
- * own view draws states and is cut to none of them, so the country would be the
- * one region on the map a reader could never mark: they cross into it and it
- * stops being somewhere they are. Read off the fields rather than the drawn
- * atlas, the state answers when there is one and the country answers otherwise.
+ * own view draws states and is cut to none of them, while the reader stands in
+ * the country. Read off the fields rather than the drawn atlas, the state
+ * answers when there is one and the country answers otherwise.
  */
-export function viewMark(view: PlaceView): { scope: PlaceAtlas; region: string } | null {
-	if (view.state !== null) return { scope: 'states', region: view.state }
+export function viewPlace(view: PlaceView): { atlas: PlaceAtlas; region: string } | null {
+	if (view.state !== null) return { atlas: 'states', region: view.state }
 
-	if (view.country !== null) return { scope: 'countries', region: view.country }
+	if (view.country !== null) return { atlas: 'countries', region: view.country }
 
 	return null
 }

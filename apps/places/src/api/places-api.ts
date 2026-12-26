@@ -1,15 +1,6 @@
 import { RequestError, unwrap } from 'shared/auth'
 import { createMimirClient } from 'shared/mimir'
-import type {
-	PhotoType,
-	Place,
-	PlaceDraft,
-	Trip,
-	TripDraft,
-	TripStop,
-	VisitScope,
-	Visits,
-} from '../types'
+import type { PhotoType, Place, PlaceDraft, Trip, TripDraft, TripStop } from '../types'
 
 /**
  * The client's whole reach: same-origin `/api/*` paths, per CONVENTIONS §6.3,
@@ -71,21 +62,6 @@ export function orderTrip(id: string, visitIds: string[]): Promise<Trip> {
 /** Removes one trip. Its places and their visits stay. */
 export async function deleteTrip(id: string): Promise<void> {
 	await unwrap(mimir.DELETE('/api/trips/{id}', { params: { path: { id } } }))
-}
-
-/** Every visited region, by the name its own atlas gives it. */
-export function fetchVisits(signal?: AbortSignal): Promise<Visits> {
-	return unwrap(mimir.GET('/api/visits', { signal }))
-}
-
-/** Marks one region visited or not, and hands back both scopes. */
-export function setVisit(scope: VisitScope, region: string, visited: boolean): Promise<Visits> {
-	return unwrap(
-		mimir.PUT('/api/visits/{scope}/{region}', {
-			params: { path: { scope, region } },
-			body: { visited },
-		}),
-	)
 }
 
 /** The file types that a photo upload takes, as an `accept` list. */

@@ -1,5 +1,4 @@
 import type { DatePickerRelativeValue } from 'ui/date-picker'
-import { flags } from '../flags'
 import { isCategory, isDay } from '../schemas/place'
 import type { RecordKind } from '../types'
 import { RECORD_KINDS } from '../types'
@@ -23,7 +22,6 @@ import { UNITED_STATES } from './places-view'
  * - `category`: repeated, one per picked category.
  * - `show`: repeated, one per kind of record the map draws, while it draws
  *   one kind alone.
- * - `paint`: which regions carry the visited fill.
  * - `when`: repeated, one `YYYY-MM-DD..YYYY-MM-DD` span per committed range.
  * - `place`, `trip`: repeated, one per record the open panel stands for.
  * - `open`: the record of the panel's list that the reader went into.
@@ -180,9 +178,6 @@ export function readView(params: URLSearchParams): PlaceView | null {
 export function readFilter(params: URLSearchParams): PlaceFilterValue {
 	const categories = list(params, 'category').filter(isCategory)
 
-	// Read only while the feature is on, so an old link does not paint the map.
-	const paint = flags.visitedRegions ? text(params, 'paint') : undefined
-
 	const spans = readSpans(params)
 
 	const show = list(params, 'show').filter((kind): kind is RecordKind =>
@@ -192,7 +187,6 @@ export function readFilter(params: URLSearchParams): PlaceFilterValue {
 	return {
 		...(categories.length > 0 ? { categories } : {}),
 		...(show.length > 0 ? { show } : {}),
-		...(paint === 'visited' || paint === 'unvisited' ? { visitedRegions: paint } : {}),
 		...(spans.length > 0 ? { visited: spans } : {}),
 	}
 }
@@ -285,8 +279,6 @@ export function writeLocation({
 	for (const category of filter.categories ?? []) params.append('category', category)
 
 	for (const kind of filter.show ?? []) params.append('show', kind)
-
-	if (filter.visitedRegions !== undefined) params.set('paint', filter.visitedRegions)
 
 	for (const span of filter.visited ?? []) {
 		params.append('when', `${toDay(span.from)}..${toDay(span.to)}`)

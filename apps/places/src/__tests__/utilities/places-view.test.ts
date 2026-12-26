@@ -24,7 +24,7 @@ import {
 	viewFor,
 	viewFrame,
 	viewKey,
-	viewMark,
+	viewPlace,
 	viewRegion,
 } from '../../utilities/places-view'
 import { place, placeAt } from '../fixtures'
@@ -81,25 +81,24 @@ describe('viewFrame', () => {
 	})
 })
 
-describe('viewMark', () => {
-	it('has nothing to designate at the world', () => {
-		expect(viewMark(WORLD)).toBeNull()
+describe('viewPlace', () => {
+	it('is nothing at the world', () => {
+		expect(viewPlace(WORLD)).toBeNull()
 	})
 
-	it('marks a country among the countries', () => {
-		expect(viewMark(FRANCE)).toEqual({ scope: 'countries', region: 'France' })
+	it('names a country among the countries', () => {
+		expect(viewPlace(FRANCE)).toEqual({ atlas: 'countries', region: 'France' })
 	})
 
-	// The United States would otherwise be the one region on the map a reader
-	// could never mark: they cross into it and it stops being somewhere they are.
-	it('marks the United States among the countries, while its atlas draws states', () => {
+	// The reader stands in the country, although no region of its atlas is cut.
+	it('names the United States among the countries, while its atlas draws states', () => {
 		expect(viewAtlas(UNITED_STATES_VIEW)).toBe('states')
 
-		expect(viewMark(UNITED_STATES_VIEW)).toEqual({ scope: 'countries', region: UNITED_STATES })
+		expect(viewPlace(UNITED_STATES_VIEW)).toEqual({ atlas: 'countries', region: UNITED_STATES })
 	})
 
-	it('marks a state among the states', () => {
-		expect(viewMark(OREGON)).toEqual({ scope: 'states', region: 'Oregon' })
+	it('names a state among the states', () => {
+		expect(viewPlace(OREGON)).toEqual({ atlas: 'states', region: 'Oregon' })
 	})
 })
 

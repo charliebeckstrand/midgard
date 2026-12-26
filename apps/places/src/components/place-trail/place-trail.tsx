@@ -1,6 +1,6 @@
 'use client'
 
-import type { MouseEvent, ReactNode } from 'react'
+import type { MouseEvent } from 'react'
 import { Fragment } from 'react'
 import {
 	Breadcrumb,
@@ -23,8 +23,6 @@ export type PlaceTrailProps = {
 	steps: readonly PlaceTrailStep[]
 	/** The type scale the trail reads at, which is the caller's: a page title is not a panel's. */
 	className?: string
-	/** What shares the trail's line, after the last crumb. The crumbs give way before it does. */
-	children?: ReactNode
 }
 
 /**
@@ -38,10 +36,9 @@ export type PlaceTrailProps = {
  * clips last.
  *
  * Give the trail a box that holds the row's full width (`flex-1`), because that
- * box is the room of the fit. Anything that sits on the line after the trail goes in
- * as `children`, inside the same row.
+ * box is the room of the fit.
  */
-export function PlaceTrail({ steps, className, children }: PlaceTrailProps) {
+export function PlaceTrail({ steps, className }: PlaceTrailProps) {
 	return (
 		<Breadcrumb collapse>
 			<BreadcrumbList className={className}>
@@ -78,8 +75,6 @@ export function PlaceTrail({ steps, className, children }: PlaceTrailProps) {
 					)
 				})}
 			</BreadcrumbList>
-
-			{children}
 		</Breadcrumb>
 	)
 }

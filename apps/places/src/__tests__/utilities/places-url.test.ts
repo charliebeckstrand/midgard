@@ -1,10 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
-
-// The paint filter is behind a flag. These cases read it with the flag on, and
-// one case turns the flag off.
-const flags = vi.hoisted(() => ({ visitedRegions: true }))
-
-vi.mock('../../flags', () => ({ flags }))
+import { describe, expect, it } from 'vitest'
 
 import { fromDay } from '../../utilities/places-filter'
 import type { PlaceLocation } from '../../utilities/places-url'
@@ -92,24 +86,6 @@ describe('readLocation', () => {
 			'food',
 			'nature',
 		])
-	})
-
-	it('reads the paint filter, and drops a value that is neither', () => {
-		expect(read('paint=visited').filter.visitedRegions).toBe('visited')
-
-		expect(read('paint=unvisited').filter.visitedRegions).toBe('unvisited')
-
-		expect(read('paint=maybe').filter.visitedRegions).toBeUndefined()
-	})
-
-	it('drops the paint filter while the feature is off', () => {
-		flags.visitedRegions = false
-
-		try {
-			expect(read('paint=visited').filter.visitedRegions).toBeUndefined()
-		} finally {
-			flags.visitedRegions = true
-		}
 	})
 
 	it('reads the committed spans as local days', () => {
@@ -207,11 +183,10 @@ describe('writeLocation', () => {
 			write({
 				filter: {
 					categories: ['food', 'nature'],
-					visitedRegions: 'visited',
 					visited: [{ from: fromDay('2026-01-01'), to: fromDay('2026-06-30') }],
 				},
 			}),
-		).toBe('category=food&category=nature&paint=visited&when=2026-01-01..2026-06-30')
+		).toBe('category=food&category=nature&when=2026-01-01..2026-06-30')
 	})
 
 	it('writes the open places, then the open trips', () => {
@@ -253,7 +228,6 @@ describe('a location round trip', () => {
 			filter: {
 				categories: ['food', 'shopping'],
 				show: ['trips'],
-				visitedRegions: 'unvisited',
 				visited: [
 					{ from: fromDay('2026-01-01'), to: fromDay('2026-06-30') },
 					{ from: fromDay('2026-08-01'), to: fromDay('2026-08-31') },

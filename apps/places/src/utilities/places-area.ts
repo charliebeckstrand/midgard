@@ -5,7 +5,7 @@ import { atlasRegions } from './places-atlas'
 import type { BoundedRegion } from './places-geography'
 import { boundRegions, regionFrame } from './places-geography'
 import type { PlaceView } from './places-view'
-import { viewMark } from './places-view'
+import { viewPlace } from './places-view'
 
 /** A point, and the zoom of a web map that shows the area around it. */
 export type MapArea = { latitude: number; longitude: number; zoom: number }
@@ -59,12 +59,12 @@ function mainCenter({ geometry }: MapFeature): [number, number] {
  * the atlas does not have.
  */
 export function viewArea(view: PlaceView): MapArea | undefined {
-	const mark = viewMark(view)
+	const stand = viewPlace(view)
 
-	if (mark === null) return undefined
+	if (stand === null) return undefined
 
-	const held = boundRegions(regionFrame(atlasRegions(mark.scope), mark.region)).find(
-		(region) => region.name === mark.region,
+	const held = boundRegions(regionFrame(atlasRegions(stand.atlas), stand.region)).find(
+		(region) => region.name === stand.region,
 	)
 
 	if (held === undefined) return undefined

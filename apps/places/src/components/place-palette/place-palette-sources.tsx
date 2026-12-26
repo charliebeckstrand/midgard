@@ -1,4 +1,4 @@
-import { Globe, Luggage, MapIcon, MapPin, MapPinCheck, MapPinned, Plus } from 'lucide-react'
+import { Globe, Luggage, MapIcon, MapPinned, Plus } from 'lucide-react'
 import { Icon } from 'ui/icon'
 import { Swatch } from 'ui/swatch'
 import { CATEGORY_BY_VALUE, RECORD_KIND_META, categoryLabel } from '../../constants'
@@ -182,7 +182,7 @@ export function regionSource({
 	return { heading: 'Go to', commands }
 }
 
-/** Props of {@link actionSource}. */
+/** What the user menu and the palette each offer for the records: add one, and open the list of each kind that has records. */
 export type ActionSourceInput = {
 	onAdd: () => void
 	/** Opens My places. Without it, the source has no My places action. */
@@ -190,24 +190,17 @@ export type ActionSourceInput = {
 	onAddTrip: () => void
 	/** Opens My trips. Without it, the source has no My trips action. */
 	onListTrips?: () => void
-	/** The region that the visited action marks, or `null` where there is none. */
-	mark: string | null
-	marked: boolean
-	onMark: (visited: boolean) => void
 }
 
 /**
  * The source of the actions. An empty query shows all of them. They are the
- * actions of the user menu and of the visited toggle, with the same rules.
+ * record actions of the user menu, with the same rules.
  */
 export function actionSource({
 	onAdd,
 	onList,
 	onAddTrip,
 	onListTrips,
-	mark,
-	marked,
-	onMark,
 }: ActionSourceInput): PaletteSource {
 	const commands: PaletteCommand[] = [
 		{
@@ -244,16 +237,6 @@ export function actionSource({
 			icon: <Icon icon={<Luggage />} />,
 			keywords: 'list index',
 			run: onListTrips,
-		})
-	}
-
-	if (mark !== null) {
-		commands.push({
-			id: 'mark',
-			label: marked ? `Unmark ${mark} visited` : `Mark ${mark} visited`,
-			icon: <Icon icon={marked ? <MapPin /> : <MapPinCheck />} />,
-			keywords: 'visited',
-			run: () => onMark(!marked),
 		})
 	}
 
