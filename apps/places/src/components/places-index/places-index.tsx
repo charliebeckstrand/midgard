@@ -60,7 +60,7 @@ export type PlacesIndexProps = {
 
 /**
  * My places: every place as a row of an {@link IndexSheet}, with its region,
- * its category, its last visit, its visits, its rating, and its menu. It opens
+ * its last visit, its category, its visits, its rating, and its menu. It opens
  * sorted by name.
  */
 export function PlacesIndex({
@@ -82,6 +82,13 @@ export function PlacesIndex({
 			{ id: 'name', title: 'Name', value: (place) => place.name, cell: (place) => place.name },
 			...locationColumns<Place>(regionByPlace, stateByPlace),
 			{
+				id: 'lastVisit',
+				title: 'Last visit',
+				// Sorted by the stored day, which is in date order as text.
+				value: (place) => latestVisit(place).visitedAt,
+				cell: (place) => <DayText value={latestVisit(place).visitedAt} />,
+			},
+			{
 				id: 'category',
 				title: 'Category',
 				filterable: { type: 'select' },
@@ -93,13 +100,6 @@ export function PlacesIndex({
 
 					return category ? <Badge color={category.color}>{category.label}</Badge> : null
 				},
-			},
-			{
-				id: 'lastVisit',
-				title: 'Last visit',
-				// Sorted by the stored day, which is in date order as text.
-				value: (place) => latestVisit(place).visitedAt,
-				cell: (place) => <DayText value={latestVisit(place).visitedAt} />,
 			},
 			{
 				id: 'visits',
@@ -140,7 +140,7 @@ export function PlacesIndex({
 			region={region}
 			columns={columns}
 			// The city and the other visits are in the drawer that the row opens.
-			phoneColumns={['name', 'region', 'category', 'lastVisit', 'rating']}
+			phoneColumns={['name', 'region', 'lastVisit', ['category', 'rating']]}
 			sort={{ defaultValue: [{ column: 'name', direction: 'asc' }] }}
 			searchPlaceholder="Find a place"
 			empty="No places match."

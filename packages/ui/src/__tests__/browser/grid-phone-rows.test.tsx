@@ -111,6 +111,28 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 		expect(count?.left).toBeGreaterThanOrEqual(id?.right ?? Number.POSITIVE_INFINITY)
 	})
 
+	it('puts the columns of a list at the end on a line of their own', () => {
+		const { cell } = renderPhone({ phoneColumns: ['name', 'gap', 'id', ['count', 'last']] })
+
+		const box = (id: string) => cell(id).getBoundingClientRect()
+
+		// Each of the four values fits on one line, so only the break parts them.
+		expect(box('id').top).toBeCloseTo(box('gap').top, 0)
+
+		expect(box('count').top).toBeGreaterThan(box('id').top)
+
+		expect(box('count').left).toBe(box('name').left)
+
+		expect(middle(cell('last'))).toBeCloseTo(middle(cell('count')), 0)
+
+		// The last line has the muted ink of a value.
+		const ink = (id: string) => getComputedStyle(cell(id)).color
+
+		expect(ink('last')).toBe(ink('gap'))
+
+		expect(ink('last')).not.toBe(ink('name'))
+	})
+
 	const middle = (element: Element) => {
 		const { top, height } = element.getBoundingClientRect()
 
@@ -166,25 +188,51 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 		expect(ariaTarget(table, 'aria-activedescendant').closest('tbody')).not.toBeNull()
 	})
 
-	it('gives the free space of a loading row to the title and the values', () => {
+	it.each<{ phoneColumns: GridProps<Row>['phoneColumns'] }>([
+		{ phoneColumns: ['name', 'id', 'count'] },
+		{ phoneColumns: ['name', 'id', ['count']] },
+	])(
+		'gives the free space of a loading row to its text cells: $phoneColumns',
+		({ phoneColumns }) => {
+			const { container } = renderUI(
+				<Grid<Row>
+					columns={columns}
+					rows={[]}
+					getKey={(row) => row.id}
+					phoneColumns={phoneColumns}
+					loading
+				/>,
+			)
+
+			const cells = [...present(container.querySelector('tbody tr'), 'a loading row').children]
+
+			// In the order of the columns. A hidden cell has no size to give.
+			expect(
+				cells
+					.filter((cell) => getComputedStyle(cell).display !== 'none')
+					.map((cell) => getComputedStyle(cell).flexGrow),
+			).toEqual(['1', '1', '1', '0'])
+		},
+	)
+
+	it('breaks a loading row before its last line, as the row that arrives', () => {
 		const { container } = renderUI(
 			<Grid<Row>
 				columns={columns}
 				rows={[]}
 				getKey={(row) => row.id}
-				phoneColumns={['name', 'id', 'count']}
+				phoneColumns={['name', 'id', ['count']]}
 				loading
 			/>,
 		)
 
-		const cells = [...present(container.querySelector('tbody tr'), 'a loading row').children]
+		const cells = present(container.querySelector('tbody tr'), 'a loading row').children
 
-		// In the order of the columns. A hidden cell has no size to give.
-		expect(
-			cells
-				.filter((cell) => getComputedStyle(cell).display !== 'none')
-				.map((cell) => getComputedStyle(cell).flexGrow),
-		).toEqual(['1', '1', '1', '0'])
+		const top = (id: string) =>
+			present(cells[columns.findIndex((column) => column.id === id)], id).getBoundingClientRect()
+				.top
+
+		expect(top('count')).toBeGreaterThan(top('id'))
 	})
 
 	it('keeps the cursor on a shown column when the row is not mounted yet', async () => {
