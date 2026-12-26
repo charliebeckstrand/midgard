@@ -27,7 +27,7 @@ export function PlaceWebsiteField() {
 
 			<Input
 				type="url"
-				placeholder="https://"
+				placeholder="example.com"
 				suffix={
 					isWebsite(address) ? (
 						<Button
