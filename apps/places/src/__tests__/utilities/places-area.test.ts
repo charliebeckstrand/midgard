@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { boxZoom, viewArea } from '../../utilities/places-area'
+import { WORLD_COUNTRIES } from '../../utilities/places-country-atlas'
 import { UNITED_STATES, UNITED_STATES_VIEW, WORLD } from '../../utilities/places-view'
 
 /** The area of a view, with its point in whole degrees. */
 function area(country: string, state: string | null = null) {
-	const held = viewArea({ country, state })
+	const held = viewArea({ country, state }, WORLD_COUNTRIES)
 
 	return held && [Math.round(held.latitude), Math.round(held.longitude), held.zoom]
 }
@@ -23,13 +24,13 @@ describe('viewArea', () => {
 	})
 
 	it('keeps the zoom of a very large country', () => {
-		expect(viewArea(UNITED_STATES_VIEW)?.zoom).toBe(5)
+		expect(viewArea(UNITED_STATES_VIEW, WORLD_COUNTRIES)?.zoom).toBe(5)
 
 		expect(area('Russia')?.[2]).toBe(5)
 	})
 
 	it('gives no area for the world, or for a region that the atlas does not have', () => {
-		expect(viewArea(WORLD)).toBeUndefined()
+		expect(viewArea(WORLD, WORLD_COUNTRIES)).toBeUndefined()
 
 		expect(area('Atlantis')).toBeUndefined()
 	})

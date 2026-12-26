@@ -1,7 +1,7 @@
 import type { GeoProjection } from 'd3-geo'
 import { geoBounds, geoCentroid, geoContains, geoMercator } from 'd3-geo'
 import { feature } from 'topojson-client'
-import type { MapFeature, MapFeatureCollection, MapTopology } from 'ui/modules/map'
+import type { MapFeature, MapFeatureCollection, MapPolygons, MapTopology } from 'ui/modules/map'
 import type { Located } from '../types'
 
 /**
@@ -57,11 +57,27 @@ export function boxHolds(
 /** Kilometers along a degree of latitude, which is the scale the local frame below measures in. */
 const KM_PER_DEGREE = 111.195
 
-/** Degrees of latitude in a kilometer, for padding a box by a distance. A degree of longitude is shorter away from the equator, so a kilometer spans more of them: see {@link nearestRegion}. */
+/** Degrees of latitude in a kilometer, for padding a box by a distance. A degree of longitude is shorter away from the equator, so a kilometer spans more of them: see {@link boxPads}. */
 const DEGREES_PER_KM = 1 / KM_PER_DEGREE
 
 /** The latitude, in degrees, that the longitude pad of a box is measured at, at most. Near a pole the cosine goes to 0, and the pad would go round the world. */
 const MAX_PAD_LATITUDE = 85
+
+/**
+ * How far to pad a box to reach `km` past it at a latitude, as degrees of
+ * latitude and degrees of longitude.
+ *
+ * At latitude φ a kilometer spans 1 / cos φ more degrees of longitude than of
+ * latitude. Padded by the degrees of latitude alone, a box at 60°N reached only
+ * half of `km` to the east and the west.
+ */
+function boxPads(latitude: number, km: number): [latPad: number, lonPad: number] {
+	const latPad = km * DEGREES_PER_KM
+
+	const at = Math.min(Math.abs(latitude), MAX_PAD_LATITUDE) * (Math.PI / 180)
+
+	return [latPad, latPad / Math.cos(at)]
+}
 
 /** A longitude difference read the short way round, so a pair either side of the antimeridian is two degrees apart rather than 358. */
 function longitudeDelta(from: number, to: number): number {
@@ -168,14 +184,7 @@ export function nearestRegion(
 	at: [number, number],
 	withinKm: number,
 ): string | null {
-	const latPad = withinKm * DEGREES_PER_KM
-
-	// At latitude φ a kilometer spans 1 / cos φ more degrees of longitude than of
-	// latitude. Padded by `latPad` alone, the box at 60°N reached only half of
-	// `withinKm` to the east and the west.
-	const latitude = Math.min(Math.abs(at[1]), MAX_PAD_LATITUDE) * (Math.PI / 180)
-
-	const lonPad = latPad / Math.cos(latitude)
+	const pads = boxPads(at[1], withinKm)
 
 	let nearest: string | null = null
 
@@ -184,7 +193,7 @@ export function nearestRegion(
 	for (const region of bounded) {
 		if (region.feature.geometry === null) continue
 
-		if (!withinBounds(region.bounds, at, latPad, lonPad)) continue
+		if (!withinBounds(region.bounds, at, ...pads)) continue
 
 		for (const ring of rings(region.feature.geometry)) {
 			const km = ringKm(at, ring)
@@ -285,9 +294,46 @@ export function regionFrame(
 ): MapFeatureCollection {
 	if (name === null) return regions
 
+	return namedRegion(regions, name) ?? regions
+}
+
+/** The region `name` alone, as a collection of one, or `null` where the atlas does not have it. */
+export function namedRegion(
+	regions: MapFeatureCollection,
+	name: string,
+): MapFeatureCollection | null {
 	const held = regions.features.find((region) => regionName(region) === name)
 
-	return held === undefined ? regions : { type: 'FeatureCollection', features: [held] }
+	return held === undefined ? null : { type: 'FeatureCollection', features: [held] }
+}
+
+/**
+ * The regions with only the parts that come within `withinKm` of the box. A part
+ * is one polygon of a region, such as an island, and it stays or goes whole.
+ */
+export function nearParts(
+	regions: MapFeatureCollection,
+	bounds: BoundedRegion['bounds'],
+	withinKm: number,
+): MapFeatureCollection {
+	const near = (part: MapPolygons[number]) =>
+		part[0]?.some((at) => withinBounds(bounds, [at[0], at[1]], ...boxPads(at[1], withinKm))) ??
+		false
+
+	return {
+		type: 'FeatureCollection',
+		features: regions.features.map((region) =>
+			region.geometry?.type === 'MultiPolygon'
+				? {
+						...region,
+						geometry: {
+							...region.geometry,
+							coordinates: (region.geometry.coordinates as MapPolygons).filter(near),
+						},
+					}
+				: region,
+		),
+	}
 }
 
 /**

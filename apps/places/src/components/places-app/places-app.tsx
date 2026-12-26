@@ -1,5 +1,6 @@
 'use client'
 
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { User } from 'auth'
 import dynamic from 'next/dynamic'
 import { Activity, useCallback, useEffect, useMemo, useState } from 'react'
@@ -25,9 +26,10 @@ import {
 	useTrips,
 } from '../../queries/places-queries'
 import type { Located, MapRecord, Place, RecordKind, Trip, Visit } from '../../types'
-import { atlasBounded, atlasNames, atlasRegions } from '../../utilities/places-atlas'
+import { atlasNames, atlasRegions } from '../../utilities/places-atlas'
+import type { CountryAtlas } from '../../utilities/places-country-atlas'
+import { WORLD_COUNTRIES, countryAtlasQuery } from '../../utilities/places-country-atlas'
 import { filterPlaces, filterTrips, showsKind } from '../../utilities/places-filter'
-import { regionName } from '../../utilities/places-geography'
 import type { Groupings, RegionSeed } from '../../utilities/places-grouping'
 import { groupRecords, newRecordView, readRegionSeed } from '../../utilities/places-grouping'
 import type { PaletteSource } from '../../utilities/places-palette'
@@ -268,15 +270,33 @@ function only(kind: RecordKind, record: Located): PlaceSelection {
 	return { ...NOTHING_SELECTED, [kind]: [record.id] }
 }
 
+/** Whether a view is cut to one country, which draws the fine atlas. */
+function isCountryView(view: PlaceView): boolean {
+	return viewAtlas(view) === 'countries' && viewRegion(view) !== null
+}
+
+/**
+ * The geometry that the map of `view` draws: the one country that the view is
+ * cut to, or else the whole atlas of the view. `null` while a country that the
+ * world map does not have loads.
+ */
+function viewRegions(view: PlaceView, countries: CountryAtlas) {
+	const atlas = viewAtlas(view)
+
+	const cut = viewRegion(view)
+
+	return atlas === 'countries' && cut !== null ? countries.map(cut) : atlasRegions(atlas)
+}
+
 /**
  * The props of a map for `view`, from the same sources as the map that shows:
  * the atlas that the view draws, the filtered records in its cut, and the
  * visited regions of that atlas.
  */
-function mapForView<Regions>(
+function mapForView(
 	view: PlaceView,
 	sources: {
-		atlases: (atlas: PlaceAtlas) => Regions
+		countries: CountryAtlas
 		groupings: Groupings<MapRecord>
 		places: Place[]
 		trips: Trip[]
@@ -291,7 +311,7 @@ function mapForView<Regions>(
 
 	return {
 		view,
-		regions: sources.atlases(atlas),
+		regions: viewRegions(view, sources.countries),
 		places: inRegion(sources.places, byRegion, cut),
 		trips: inRegion(sources.trips, byRegion, cut),
 		visited: sources.visited[atlas],
@@ -520,7 +540,7 @@ function useFormTargets(adding: RecordKind | null, setAdding: (adding: RecordKin
 	}
 }
 
-/** The error of the places query, over the top of the map. */
+/** The error of the places, or of the country that the map cannot draw, over the top of the map. */
 function PlacesError({ error }: { error: Error | null }) {
 	if (!error) return null
 
@@ -675,9 +695,17 @@ export function PlacesApp({
 		readRegionSeed(initialPlaces.data, initialTrips.data, initialRegions),
 	)
 
+	// The geometry of the countries: the fine atlas once it is here, and the
+	// outlines of the world map until then. The load starts further down, because
+	// what needs it follows from the groupings.
+	const { data: countries = WORLD_COUNTRIES } = useQuery({ ...countryAtlasQuery, enabled: false })
+
 	// Where each record is. Memoized, because it walks every record and the app
 	// re-renders on each drawer, filter, and drill.
-	const groupings = useMemo(() => groupRecords(located, settled), [located, settled])
+	const groupings = useMemo(
+		() => groupRecords(located, settled, countries),
+		[located, settled, countries],
+	)
 
 	const today = useToday()
 
@@ -706,18 +734,10 @@ export function PlacesApp({
 
 	const panelsLoaded = usePanelPrefetch()
 
-	const regions = atlasRegions(atlas)
+	const regions = viewRegions(view, countries)
 
 	// The one region the view is cut to, which the picker and the crumbs share.
 	const cut = viewRegion(view)
-
-	// Every region the drawn atlas holds, for the picker inside the United States.
-	// Read off the geography rather than the records, so a state holding nothing is
-	// still somewhere the reader can go.
-	const regionNames = useMemo(
-		() => regions.features.map(regionName).sort((a, b) => a.localeCompare(b)),
-		[regions],
-	)
 
 	const drawn = drawnGrouping(groupings, atlas)
 
@@ -728,9 +748,9 @@ export function PlacesApp({
 	const pickedRegions = useMemo(
 		() =>
 			atlas === 'states'
-				? regionNames
+				? [...atlasNames('states')].sort((a, b) => a.localeCompare(b))
 				: pickerRegions(regionsHolding(located, groupings.countries), cut),
-		[atlas, regionNames, located, groupings.countries, cut],
+		[atlas, located, groupings.countries, cut],
 	)
 
 	// What the summary drawer stands for: the places and the trips of the picked
@@ -778,6 +798,14 @@ export function PlacesApp({
 
 	const preloaded = livePreload(preload, here)
 
+	// Loads the fine atlas when a country opens or is about to, and when a record
+	// that the server did not place got its country from the world map.
+	const { error: atlasError } = useQuery({
+		...countryAtlasQuery,
+		enabled:
+			groupings.guessed || isCountryView(view) || (preloaded !== null && isCountryView(preloaded)),
+	})
+
 	// The palette and the map both ask for it: the palette for the region of its
 	// active row, and the map for the region that the pointer stays on.
 	const preloadView = useCallback(
@@ -796,13 +824,13 @@ export function PlacesApp({
 			preloaded === null
 				? null
 				: mapForView(preloaded, {
-						atlases: atlasRegions,
+						countries,
 						groupings,
 						places: filtered,
 						trips: filteredTrips,
 						visited,
 					}),
-		[preloaded, filtered, filteredTrips, groupings, visited],
+		[preloaded, countries, filtered, filteredTrips, groupings, visited],
 	)
 
 	// Held, because the drawer keys its own trail on this: a fresh arrow each
@@ -824,10 +852,7 @@ export function PlacesApp({
 	)
 
 	// The view that a record opens in, for the two opens and the link of a trip.
-	const recordView = useCallback(
-		(record: Located) => viewFor(groupings, record, () => atlasBounded('countries')),
-		[groupings],
-	)
+	const recordView = useCallback((record: Located) => viewFor(groupings, record), [groupings])
 
 	// Opens one record on the view that `recordView` gives, in one step: the view
 	// and the selection are both the address, so writing them apart would leave a
@@ -843,12 +868,32 @@ export function PlacesApp({
 
 	const openTrip = useCallback((trip: Trip) => openRecord('trips', trip, null), [openRecord])
 
+	const queryClient = useQueryClient()
+
+	// Waits for the fine atlas where only it can tell the country of a record that
+	// a form just stored. The form holds its pending state until then, so the
+	// record opens in the correct country. With no atlas, the world map answers.
+	const settleStored = useCallback(
+		async <T extends MapRecord>(record: T): Promise<T> => {
+			if (groupRecords([record]).guessed) {
+				await queryClient.ensureQueryData({ ...countryAtlasQuery, retry: false }).catch(() => {})
+			}
+
+			return record
+		},
+		[queryClient],
+	)
+
 	// Opens a record that a form just stored, which the groupings of this render
 	// do not have yet.
 	const openStored = useCallback(
 		(kind: RecordKind, record: MapRecord) =>
-			openAt(newRecordView(record), only(kind, record), null),
-		[openAt],
+			openAt(
+				newRecordView(record, queryClient.getQueryData(countryAtlasQuery.queryKey)),
+				only(kind, record),
+				null,
+			),
+		[openAt, queryClient],
 	)
 
 	// The record that the reader went into from an index, or `null` on its list.
@@ -985,11 +1030,12 @@ export function PlacesApp({
 						// reader can add the next one.
 						if (!showsTrip(place, { listing, selected, step })) openStored('places', place)
 					}}
-					onSubmit={(draft) => {
+					countries={countries}
+					onSubmit={async (draft) => {
 						const place = formTarget?.place ?? null
 
 						return place === null
-							? addPlace.mutateAsync(draft)
+							? settleStored(await addPlace.mutateAsync(draft))
 							: savePlace.mutateAsync({ id: place.id, draft })
 					}}
 				/>
@@ -1008,7 +1054,7 @@ export function PlacesApp({
 
 						if (trip !== null) return saveTrip.mutateAsync({ id: trip.id, draft })
 
-						return (await addTrip.mutateAsync({ draft, stops })).trip
+						return settleStored((await addTrip.mutateAsync({ draft, stops })).trip)
 					}}
 				/>
 			</LazyPanel>
@@ -1122,7 +1168,7 @@ export function PlacesApp({
 
 				<VisitedCount view={view} visited={visited} />
 
-				<PlacesError error={error} />
+				<PlacesError error={error ?? (regions === null ? atlasError : null)} />
 			</div>
 		</Flex>
 	)

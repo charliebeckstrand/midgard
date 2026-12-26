@@ -5,6 +5,7 @@ import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlaceFormDrawer } from '../../components/place-form-drawer/place-form-drawer'
 import { TripFormDrawer } from '../../components/place-form-drawer/trip-form-drawer'
+import { WORLD_COUNTRIES } from '../../utilities/places-country-atlas'
 import { WORLD } from '../../utilities/places-view'
 import { place, trip } from '../fixtures'
 
@@ -20,6 +21,7 @@ function placeDrawer(userId: string, id?: string) {
 		onAddVisit: vi.fn(),
 		places: [],
 		view: WORLD,
+		countries: WORLD_COUNTRIES,
 	})
 }
 

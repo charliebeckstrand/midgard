@@ -4,6 +4,7 @@ import { DayTextProvider } from '@/components/day-text'
 import { PlacesApp } from '@/components/places-app'
 import { mimir } from '@/server/mimir'
 import { dayTexts } from '@/utilities/day-text'
+import { loadCountryAtlas } from '@/utilities/places-country-atlas'
 import { regionSeed } from '@/utilities/places-grouping'
 
 /**
@@ -38,7 +39,8 @@ export const instant = false
  * write them again at hydration.
  *
  * It also finds the region of each record (`regionSeed`), so the browser does
- * not find it again at hydration.
+ * not find it again at hydration. The server reads the fine atlas of the
+ * countries for it, which the browser loads only when a country opens.
  *
  * The page renders the app with no Suspense boundary. The route blocks, so
  * `useSearchParams` reads the address of the request, and the markup of the app
@@ -68,7 +70,7 @@ export default async function Page() {
 				user={user}
 				places={seed(places)}
 				trips={seed(trips)}
-				regions={regionSeed(places, trips)}
+				regions={regionSeed(places, trips, await loadCountryAtlas())}
 			/>
 		</DayTextProvider>
 	)
