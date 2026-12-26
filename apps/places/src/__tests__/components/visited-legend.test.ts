@@ -31,6 +31,19 @@ describe('VisitedLegend', () => {
 		expect(onTintedChange).toHaveBeenCalledExactlyOnceWith(!tinted)
 	})
 
+	// The look of an entry that is off in the legend of a chart.
+	it('strikes the label and dims the swatch while the tint is off', () => {
+		renderLegend({ tinted: false })
+
+		const entry = screen.getByRole('button')
+
+		expect(screen.getByText(/visited$/)).toHaveClass('in-[[aria-pressed=false]]:line-through')
+
+		expect(entry.querySelector('[data-slot="swatch"]')).toHaveClass(
+			'in-[[aria-pressed=false]]:opacity-40',
+		)
+	})
+
 	it('renders nothing in a view cut to one region', () => {
 		const { container } = renderLegend({ view: { country: 'France', state: null } })
 

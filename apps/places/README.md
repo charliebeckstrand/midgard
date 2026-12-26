@@ -108,7 +108,7 @@ Each open and each close of a place then waited on those reads.
 Next patches the two History calls, so `useSearchParams` gets the new address and the server gets no request.
 
 A drill, an opened index, and an opened place are steps the reader can walk back out of, so each takes a history entry.
-Narrowing the bar and switching the tint do not.
+A change to the bar or to the tint does not.
 Otherwise leaving the page would cost one Back press per category picked.
 
 An empty `country` is the world stated outright, which is what parts it from an address the reader has not written yet.
