@@ -146,6 +146,8 @@ No state has the slug of an office.
 The first three routes are the level pages.
 Each level page is the same compilation of the elections of its scope (`src/components/level-view`).
 A Segment switches between two views: a list of the elections that are counted now, then the elections to come, then the past elections, and a calendar in which only an election day can be picked.
+The elections under the calendar are always of the month that it shows: a move to another month picks its first election day.
+The days come from the registry, so a new election needs no change here.
 A Filter button opens a dialog with a form of the year and the country, which every election has.
 A field shows only where it has two options or more, and the button shows only where a field shows.
 A card names the election, its country with its flag, and its day, and no office.

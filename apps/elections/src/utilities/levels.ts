@@ -175,3 +175,18 @@ export function openingDay(elections: readonly ListedElection[]): string | null 
 
 	return first?.elections[0]?.date ?? null
 }
+
+/**
+ * The day that the calendar view picks when the reader moves to a month: the
+ * first election day of the month, or `null` for a month with no election.
+ *
+ * @param month - A day of the month, as an ISO date.
+ */
+export function monthDay(elections: readonly ListedElection[], month: string): string | null {
+	// The year and the month of an ISO date, such as `2026-10`.
+	const prefix = month.slice(0, 7)
+
+	const days = elections.map((election) => election.date).filter((day) => day.startsWith(prefix))
+
+	return days.sort()[0] ?? null
+}
