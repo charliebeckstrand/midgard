@@ -50,7 +50,8 @@ Its lead is the lead for the last seat: in a race for two seats, the lead of the
 
 The race for president of Brazil is one race for the whole country (`whole` in `NationalRace`).
 Each state holds a part of it.
-A part fills no seat, so it has no winner: a map gives a state the color of its leader, and the screens list no part as an open race.
+A part fills no seat, so it has no winner: a map gives a state the color of its leader, and the pages of the election list no part as an open race.
+The page of a state shows its own part.
 A part is called once the whole race is called.
 The votes from abroad are in no state, so they count only in the totals of the race.
 
