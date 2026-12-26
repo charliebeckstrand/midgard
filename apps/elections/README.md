@@ -204,6 +204,9 @@ A county matches by its own name, and a word for its state narrows the matches.
 For example, "washington or" finds the county in Oregon.
 The browser reads the counties and their shapes from `/api/regions/us` when the search opens.
 Thus they add nothing to the HTML of a page.
+The search of a level page also reads the races of each election then, from `/api/elections/2026/us/midterms/races`.
+The elections show at once.
+While the races load, or when they do not load, the last row of the results says so.
 The row of a race names its two leaders.
 At its end, the row shows the lead, such as `D+18.1`, after a head-to-head bar of the two leaders.
 A race that fills more than one seat has no bar, because its leaders do not run against each other.

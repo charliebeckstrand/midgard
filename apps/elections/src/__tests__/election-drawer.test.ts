@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { seed } from 'shared/queries'
 import { describe, expect, it, vi } from 'vitest'
-import { fetchRace } from '../api/race-api'
+import { fetchElectionRaces, fetchRace } from '../api/race-api'
 import { fetchSubregionResults } from '../api/region-api'
 import { ElectionDrawer } from '../components/election-drawer'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
@@ -36,7 +36,10 @@ vi.mock('next/navigation', () => ({
 	useSearchParams: () => new URLSearchParams(window.location.search),
 }))
 
-vi.mock('../api/race-api', () => ({ fetchRace: vi.fn(() => new Promise(() => {})) }))
+vi.mock('../api/race-api', () => ({
+	fetchElectionRaces: vi.fn(() => new Promise(() => {})),
+	fetchRace: vi.fn(() => new Promise(() => {})),
+}))
 
 vi.mock('../api/region-api', () => ({
 	fetchSubregionShapes: vi.fn(() => new Promise(() => {})),
@@ -218,12 +221,14 @@ describe('ElectionDrawer', () => {
 	})
 
 	it('gives the counts of a group that hides matches in the search of every election', async () => {
+		vi.mocked(fetchElectionRaces).mockResolvedValueOnce(races)
+
 		render(
 			h(QueryClientProvider, {
 				client: new QueryClient(),
 				children: h(RaceSearchProvider, {
 					children: h(RaceSearch, {
-						elections: [{ election: { ...election, status: 'live' }, races }],
+						elections: [{ ...election, status: 'live' }],
 					}),
 				}),
 			}),

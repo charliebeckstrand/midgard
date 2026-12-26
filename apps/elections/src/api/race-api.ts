@@ -1,15 +1,34 @@
+import type { Election } from '../elections/registry'
+import { electionPath } from '../elections/registry'
 import type { Race } from '../types'
+import type { OfficeRaces } from '../utilities/results'
 
 /**
- * The call of the browser to one race. The route handler of the app
- * (`app/api/races/[id]`) reads it from civicAPI.
+ * The calls of the browser to the races of an election. The route handlers of
+ * the app (`app/api/elections`) read them from civicAPI.
  */
 
-/** One race with its subregions. */
-export async function fetchRace(id: number, signal?: AbortSignal): Promise<Race> {
-	const response = await fetch(`/api/races/${id}`, { signal })
+/** One race of an election with its subregions. */
+export async function fetchRace(
+	election: Election,
+	id: number,
+	signal?: AbortSignal,
+): Promise<Race> {
+	const response = await fetch(`/api/elections${electionPath(election)}/races/${id}`, { signal })
 
 	if (!response.ok) throw new Error('The race did not load. Try again.')
+
+	return response.json()
+}
+
+/** The races of each office of an election, in the order of the registry. */
+export async function fetchElectionRaces(
+	election: Election,
+	signal?: AbortSignal,
+): Promise<OfficeRaces[]> {
+	const response = await fetch(`/api/elections${electionPath(election)}/races`, { signal })
+
+	if (!response.ok) throw new Error('The races did not load. Try again.')
 
 	return response.json()
 }

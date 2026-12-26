@@ -15,9 +15,11 @@ import { Swatch } from 'ui/swatch'
 import { OUTLINE_SIZE } from '../../elections/regions'
 import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
+import { useElectionsRaces } from '../../queries/race-queries'
 import { useSubregions } from '../../queries/region-queries'
+import type { ListedElection } from '../../utilities/levels'
 import { leaders, marginLabel, voteLeader, winningCandidate } from '../../utilities/race-math'
-import type { ElectionRaces, LinkGroup, SearchGroup, SearchRow } from '../../utilities/race-search'
+import type { LinkGroup, SearchGroup, SearchRow } from '../../utilities/race-search'
 import { electionsSearchGroups, searchGroups } from '../../utilities/race-search'
 import type { RaceEntry } from '../../utilities/results'
 import { useElectionRaces } from '../election-drawer/context'
@@ -174,29 +176,52 @@ export function RaceSearchPanel({ election, ...palette }: RaceSearchPanelProps) 
 	)
 }
 
-/** The groups of every election that match the query. Only this part renders again on a keystroke. */
-function ElectionsResults({ elections }: { elections: readonly ElectionRaces[] }) {
+/**
+ * The groups of every election that match the query. Only this part renders
+ * again on a keystroke. The elections show at once, and the races of an election
+ * show when they load. For a query, a last row tells that races still load or
+ * did not load, so the search does not say that a race does not exist.
+ */
+function ElectionsResults({ elections }: { elections: readonly ListedElection[] }) {
 	const query = useCommandPaletteDeferredQuery()
 
-	const countries = [...new Set(elections.map(({ election }) => election.country))]
+	const read = useElectionsRaces(elections)
+
+	const countries = [...new Set(elections.map((election) => election.country))]
 
 	const subregions = useSubregions(countries)
 
-	return electionsSearchGroups(elections, subregions, query).map((group) => (
-		<CommandPaletteGroup key={group.heading}>
-			<GroupHeading group={group} />
+	const failure = read.failed ? "Couldn't load every race" : null
 
-			{group.rows.map((row) => (
-				<CommandPaletteItem key={row.key} href={row.href}>
-					<RowContent row={row} />
-				</CommandPaletteItem>
+	const status = read.loading ? 'Loading races…' : failure
+
+	return (
+		<>
+			{electionsSearchGroups(read.elections, subregions, query).map((group) => (
+				<CommandPaletteGroup key={group.heading}>
+					<GroupHeading group={group} />
+
+					{group.rows.map((row) => (
+						<CommandPaletteItem key={row.key} href={row.href}>
+							<RowContent row={row} />
+						</CommandPaletteItem>
+					))}
+				</CommandPaletteGroup>
 			))}
-		</CommandPaletteGroup>
-	))
+
+			{status === null || query.trim() === '' ? null : (
+				<CommandPaletteItem disabled>
+					<CommandPaletteText>
+						<CommandPaletteLabel>{status}</CommandPaletteLabel>
+					</CommandPaletteText>
+				</CommandPaletteItem>
+			)}
+		</>
+	)
 }
 
 /** Props for {@link ElectionsSearchPanel}. */
-export type ElectionsSearchPanelProps = PaletteState & { elections: readonly ElectionRaces[] }
+export type ElectionsSearchPanelProps = PaletteState & { elections: readonly ListedElection[] }
 
 /**
  * The command palette of the search of every election. An empty query lists

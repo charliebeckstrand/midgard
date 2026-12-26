@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { fetchElectionRaces } from '../api/race-api'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
 import { RaceSearchProvider } from '../components/race-search'
 import { ElectionsSearchPanel, RaceSearchPanel } from '../components/race-search/race-search-panel'
-import { findContest, findElection } from '../elections/registry'
+import { electionPath, findContest, findElection } from '../elections/registry'
 import { US_READER } from '../server/readers/us'
-import type { RaceEntry } from '../utilities/results'
+import type { OfficeRaces, RaceEntry } from '../utilities/results'
 import { readEntries } from '../utilities/results'
 import senate from './fixtures/senate.json'
 
@@ -19,6 +20,8 @@ vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
 	useSearchParams: () => new URLSearchParams(window.location.search),
 }))
+
+vi.mock('../api/race-api', () => ({ fetchElectionRaces: vi.fn(() => new Promise(() => {})) }))
 
 vi.mock('../api/region-api', () => ({
 	fetchSubregions: vi.fn(async () => [
@@ -66,13 +69,20 @@ const runnerUp = {
 const renderPanel = (result: Partial<RaceEntry>, query: string) => {
 	const entry: RaceEntry = { ...georgia, candidates: [leader, runnerUp], called: true, ...result }
 
+	const client = new QueryClient()
+
+	client.setQueryData(['election-races', electionPath(election)], [{ contest, entries: [entry] }])
+
+	renderElections(client, query)
+}
+
+/** Opens the search of every election on a query, with the reads that a client holds. */
+const renderElections = (client: QueryClient, query: string) =>
 	render(
 		h(QueryClientProvider, {
-			client: new QueryClient(),
+			client,
 			children: h(ElectionsSearchPanel, {
-				elections: [
-					{ election: { ...election, status: 'live' }, races: [{ contest, entries: [entry] }] },
-				],
+				elections: [{ ...election, status: 'live' }],
 				open: true,
 				onOpenChange: vi.fn(),
 				query,
@@ -80,7 +90,6 @@ const renderPanel = (result: Partial<RaceEntry>, query: string) => {
 			}),
 		}),
 	)
-}
 
 /** The row of the race of Georgia, with the given result. */
 const raceRow = (result: Partial<RaceEntry>) => {
@@ -215,5 +224,47 @@ describe('the row of a race in the search', () => {
 		expect(within(row).getByText('R+30.0')).toBeTruthy()
 
 		expect(within(row).queryByRole('img', { name: /against/, hidden: true })).toBeNull()
+	})
+})
+
+describe('the races of a level page', () => {
+	it('show once they load, and the search says until then that they load', async () => {
+		let answer: (races: OfficeRaces[]) => void = () => {}
+
+		vi.mocked(fetchElectionRaces).mockReturnValueOnce(
+			new Promise((resolve) => {
+				answer = resolve
+			}),
+		)
+
+		renderElections(new QueryClient(), 'georgia senate')
+
+		expect(screen.getByRole('option')).toHaveTextContent('Loading races…')
+
+		expect(screen.queryByText('No results')).toBeNull()
+
+		await act(async () => answer([{ contest, entries: [georgia] }]))
+
+		expect(await screen.findByRole('option', { name: /Georgia/ })).toBeInTheDocument()
+
+		expect(screen.queryByText('Loading races…')).toBeNull()
+	})
+
+	it('tells that races did not load', async () => {
+		vi.mocked(fetchElectionRaces).mockRejectedValueOnce(new Error('The races did not load.'))
+
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+		renderElections(client, 'georgia senate')
+
+		await waitFor(() =>
+			expect(screen.getByRole('option')).toHaveTextContent("Couldn't load every race"),
+		)
+	})
+
+	it('show no line for an empty query', () => {
+		renderElections(new QueryClient(), '')
+
+		expect(screen.getAllByRole('option')).toHaveLength(1)
 	})
 })
