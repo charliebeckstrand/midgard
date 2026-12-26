@@ -5,6 +5,7 @@ import { Form, useFormValue } from 'ui/modules/form'
 import { describe, expect, it, vi } from 'vitest'
 import { PlaceAddressField } from '../../components/place-form-drawer/place-address-field'
 import { PlaceSearchField } from '../../components/place-form-drawer/place-search-field'
+import { WORLD_COUNTRIES } from '../../utilities/places-country-atlas'
 import type { PlaceView } from '../../utilities/places-view'
 import { UNITED_STATES, WORLD } from '../../utilities/places-view'
 import { trip } from '../fixtures'
@@ -43,7 +44,7 @@ function renderFields(
 ) {
 	render(
 		<Form defaultValues={{ place: undefined, name: '', ...values }}>
-			<PlaceSearchField trips={[TRIP]} view={view} />
+			<PlaceSearchField trips={[TRIP]} view={view} countries={WORLD_COUNTRIES} />
 
 			<PlaceAddressField />
 

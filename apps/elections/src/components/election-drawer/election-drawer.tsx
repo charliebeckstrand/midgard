@@ -10,6 +10,7 @@ import { Badge } from 'ui/badge'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import type { MapFeatureCollection } from 'ui/modules/map'
+import { Placeholder } from 'ui/placeholder'
 import { SearchInput } from 'ui/search-input'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Stack } from 'ui/structure/stack'
@@ -25,7 +26,13 @@ import { delegation, isCalled } from '../../utilities/race-math'
 import type { PackedRace } from '../../utilities/race-pack'
 import { unpackSeed } from '../../utilities/race-pack'
 import type { OfficeRaces, RaceEntry } from '../../utilities/results'
-import { entryKey, matchesSearch, regionRaces, stepEntry } from '../../utilities/results'
+import {
+	entryKey,
+	matchesSearch,
+	regionRaces,
+	stepEntry,
+	switchOffice,
+} from '../../utilities/results'
 import { contestItems } from '../../utilities/trail'
 import { OfficeCard } from '../office-card'
 import { RaceCard } from '../race-card'
@@ -79,8 +86,12 @@ type Maps = {
 	SubregionMap: ComponentType<SubregionMapProps> | null
 }
 
-/** The subregion of an overview: its name, its results once they load, and the error of their read. */
-type Place = { name: string; results: SubregionResults | undefined; error: ReadError | null }
+/** The subregion of a step: its name when a read gave it, and for its overview, the results and the error of their read. */
+type Place = {
+	name: string | undefined
+	results: SubregionResults | undefined
+	error: ReadError | null
+}
 
 /** The layout of a subregion: each candidate in full, or one short line each. */
 type SubregionLayout = 'detailed' | 'condensed'
@@ -137,8 +148,9 @@ function drawerTrail(
 			),
 			menu: items.map((item) => ({
 				label: item.label,
+				current: item.value === office,
 				disabled: item.disabled,
-				onPick: () => go(drawerStep(region, { office: item.value })),
+				onPick: () => go(switchOffice(races, step, item.value)),
 			})),
 		},
 	]
@@ -272,13 +284,20 @@ function RegionDelegation({
  * - Detailed: each candidate with an avatar, the party, and the votes, as the
  *   overview of the race shows them.
  * - Condensed: each candidate with a swatch, the name, and the share.
+ *
+ * While the race loads after a switch of office, placeholders hold the height of
+ * each candidate and of the percent reporting. Thus the panel keeps its height.
  */
 function SubregionView({
 	subregion,
+	candidates,
 	called,
 	layouts,
 }: {
-	subregion: RegionResult
+	/** The subregion, or `undefined` while the race loads. */
+	subregion: RegionResult | undefined
+	/** The number of candidates of the race. */
+	candidates: number
 	called: boolean
 	layouts: Layouts
 }) {
@@ -294,25 +313,42 @@ function SubregionView({
 				</SegmentControl>
 			</Segment>
 
-			<RaceSummary
-				candidates={subregion.candidates}
-				reporting={subregion.reporting}
-				called={called}
-				rows="all"
-				detail={layouts.layout === 'detailed'}
-			/>
+			{subregion === undefined ? (
+				<Stack gap="lg" aria-busy="true">
+					<Stack gap="md">
+						{Array.from({ length: candidates }, (_, index) => (
+							<Placeholder
+								key={index}
+								className={layouts.layout === 'detailed' ? 'h-18.5 w-full' : 'h-10 w-full'}
+							/>
+						))}
+					</Stack>
+
+					<Placeholder className="h-6 w-36" />
+				</Stack>
+			) : (
+				<RaceSummary
+					candidates={subregion.candidates}
+					reporting={subregion.reporting}
+					called={called}
+					rows="all"
+					detail={layouts.layout === 'detailed'}
+				/>
+			)}
 		</Stack>
 	)
 }
 
 /**
- * The view of one race: the race in full, or one subregion of it. The subregion
- * shows once the race loads; until then the Drawer holds the race.
+ * The view of one race: the race in full, or one subregion of it. While the
+ * race loads, `known` names the subregion, so a switch of office stays on the
+ * subregion. With no name, the Drawer holds the race.
  */
 function raceView(
 	entry: RaceEntry,
 	race: Race | undefined,
 	error: ReadError | null,
+	known: string | undefined,
 	trail: TrailCrumb[],
 	step: DrawerStep,
 	go: Go,
@@ -336,12 +372,19 @@ function raceView(
 
 	const subregion = race?.subregions.find(({ id }) => id === step.subregion)
 
-	if (race !== undefined && subregion !== undefined) {
+	const name = race === undefined && error === null ? known : subregion?.name
+
+	if (name !== undefined) {
 		return {
-			steps: [...trail, { label: subregion.name }],
+			steps: [...trail, { label: name }],
 			badge,
 			body: (
-				<SubregionView subregion={subregion} called={isCalled(race.candidates)} layouts={layouts} />
+				<SubregionView
+					subregion={subregion}
+					candidates={entry.candidates.length}
+					called={race === undefined ? entry.called : isCalled(race.candidates)}
+					layouts={layouts}
+				/>
 			),
 		}
 	}
@@ -390,12 +433,14 @@ function drawerView(
 	const office = races.find((candidate) => candidate.contest.slug === step.office)
 
 	if (office === undefined && step.subregion !== null && place !== null) {
+		const name = place.name ?? countryRegions(election.country).subregion.label
+
 		return {
-			steps: [...trail, { label: place.name }],
+			steps: [...trail, { label: name }],
 			body: (
 				<SubregionOverview
 					id={step.subregion}
-					name={place.name}
+					name={name}
 					offices={races}
 					races={place.results?.races}
 					error={place.error}
@@ -414,7 +459,7 @@ function drawerView(
 	}
 
 	if (entry !== undefined)
-		return raceView(entry, race, error, trail, step, go, views, layouts, maps)
+		return raceView(entry, race, error, place?.name, trail, step, go, views, layouts, maps)
 
 	if (office.contest.depth !== 'district' || step.district !== null) return null
 
@@ -440,22 +485,27 @@ function readError(
 }
 
 /**
- * The subregion of a step on its overview, or `null` for each other step, and
- * for a subregion that the region does not have. That step shows the overview
- * of the region.
+ * The subregion of a step, or `null` for a step with none, and for a subregion
+ * that the region does not have. A step on such a subregion with no office
+ * shows the overview of the region. Only the overview of a subregion reads its
+ * results; the race of a subregion takes the name from a read before it.
+ *
+ * @param held - The name from the race that the Drawer showed before, if any.
  */
 function usePlace(
 	election: Election,
 	step: DrawerStep | null,
 	seed: DrawerSeed | null,
+	held: string | undefined,
 ): Place | null {
-	const id = step?.office === null ? step.subregion : null
+	const id = step?.subregion ?? null
 
 	const read = useSubregionResults(
 		election,
-		id === null ? null : (step?.region ?? null),
+		step?.region ?? null,
 		id,
 		seed?.kind === 'subregion' && seed.id === id ? seed.results : null,
+		step?.office === null,
 	)
 
 	const known = useSubregionName(election.country, id)
@@ -463,7 +513,7 @@ function usePlace(
 	if (id === null || read.data === null) return null
 
 	return {
-		name: read.data?.name ?? known ?? countryRegions(election.country).subregion.label,
+		name: read.data?.name ?? held ?? known,
 		results: read.data,
 		error: readError(read, read.data !== undefined),
 	}
@@ -478,7 +528,8 @@ function usePlace(
  * where the reader went that deep, such as `Georgia › House › 6th District ›
  * Fulton`. The region alone is its overview, and the region crumb leads back to
  * it. The office crumb opens the offices of the region, and an office with no
- * race in the region is disabled.
+ * race in the region is disabled. A switch of office keeps the subregion and the
+ * view of the race (see {@link switchOffice}).
  *
  * - The overview: a card of each office of the region, which leads to the
  *   office, and a link to the page of the region.
@@ -526,7 +577,13 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 
 	const error = readError(read, race !== undefined)
 
-	const place = usePlace(election, step, seed)
+	const place = usePlace(
+		election,
+		step,
+		seed,
+		// The race of the read before names the subregion until the race of the step loads.
+		read.data?.subregions.find(({ id }) => id === step?.subregion)?.name,
+	)
 
 	// The address holds the view of the race, so a reload opens the same view. A
 	// switch of view writes over the entry, so Back walks the trail and not the

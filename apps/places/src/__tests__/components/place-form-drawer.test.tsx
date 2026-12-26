@@ -7,6 +7,7 @@ import { PlaceFormDrawer } from '../../components/place-form-drawer'
 import { ADDRESS_NOT_FOUND } from '../../components/place-form-drawer/location-form'
 import type { PlaceFormTarget } from '../../components/place-form-drawer/place-form'
 import type { Place } from '../../types'
+import { WORLD_COUNTRIES } from '../../utilities/places-country-atlas'
 import { WORLD } from '../../utilities/places-view'
 import { place, trip, visitWith } from '../fixtures'
 
@@ -48,6 +49,7 @@ function renderDrawer(target: PlaceFormTarget, places: Place[] = []) {
 			places={places}
 			trips={[]}
 			view={WORLD}
+			countries={WORLD_COUNTRIES}
 		/>,
 		{ wrapper: UIProvider },
 	)

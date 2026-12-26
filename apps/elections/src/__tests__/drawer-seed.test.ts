@@ -88,14 +88,30 @@ describe('the seed of the overview of a county', () => {
 	it('reads the two leaders of each race in the county', async () => {
 		const county = georgia.subregions.find(({ id }) => id === '13121')
 
-		expect(await seedPlace('region=ga&county=13121')).toMatchObject({
+		if (county === undefined) throw new Error('The fixture has no Fulton.')
+
+		const [leader, runnerUp] = county.candidates
+
+		if (leader === undefined || runnerUp === undefined)
+			throw new Error('Fulton has no two leaders.')
+
+		const third = { ...runnerUp, name: 'Third', votes: 1 }
+
+		vi.mocked(race).mockResolvedValueOnce({
+			...georgia,
+			subregions: [{ ...county, candidates: [leader, runnerUp, third] }],
+		})
+
+		const seed = await seedPlace('region=ga&county=13121')
+
+		expect(seed).toMatchObject({
 			kind: 'subregion',
 			id: '13121',
 			results: {
 				data: {
 					id: '13121',
 					name: 'Fulton',
-					races: [{ reporting: county?.reporting, candidates: county?.candidates.slice(0, 2) }],
+					races: [{ reporting: county.reporting, candidates: [leader, runnerUp] }],
 				},
 			},
 		})

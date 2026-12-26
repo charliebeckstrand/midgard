@@ -102,10 +102,8 @@ describe('the step of the Drawer', () => {
 		expect(read('region=ga&office=senate&view=map')?.view).toBe('overview')
 	})
 
-	it('gives a step with no one race the overview', () => {
+	it('gives the overview of a state no view of a race', () => {
 		expect(read('region=ga&view=counties')?.view).toBe('overview')
-
-		expect(read('region=ga&office=house&view=counties')?.view).toBe('overview')
 	})
 
 	it('drops a param that names nothing, with each param under it', () => {
@@ -115,10 +113,9 @@ describe('the step of the Drawer', () => {
 
 		expect(read('region=ga&office=senate&district=06')?.district).toBeNull()
 
-		// A county of the House needs its district.
-		expect(read('region=ga&office=house&county=13121')?.subregion).toBeNull()
-
 		expect(read('region=ga&office=house&district=6')?.district).toBeNull()
+
+		expect(read('region=ga&office=house&district=6&county=13121')?.subregion).toBeNull()
 
 		expect(read('region=ga&office=senate&county=131')?.subregion).toBeNull()
 	})
@@ -170,6 +167,18 @@ describe('the step of the Drawer', () => {
 			district: '06',
 			view: 'overview',
 			subregion: null,
+		})
+	})
+})
+
+describe('the House of a state with no district', () => {
+	it('keeps the view and the county, for a switch to a region-wide office', () => {
+		expect(read('region=ga&office=house&view=counties&county=13121')).toEqual({
+			region: georgia,
+			office: 'house',
+			district: null,
+			view: 'map',
+			subregion: '13121',
 		})
 	})
 })

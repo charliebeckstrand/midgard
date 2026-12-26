@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { WORLD_COUNTRIES, loadCountryAtlas } from '../../utilities/places-country-atlas'
 import {
 	groupRecords,
 	newRecordView,
@@ -30,7 +31,7 @@ function regions(...input: Parameters<typeof groupRecords>) {
 
 describe('regionSeed', () => {
 	it('groups the records of the page as the geometry does', () => {
-		const settled = readRegionSeed(places, trips, regionSeed(places, trips))
+		const settled = readRegionSeed(places, trips, regionSeed(places, trips, WORLD_COUNTRIES))
 
 		expect(regions(records, settled)).toEqual(regions(records))
 
@@ -45,6 +46,7 @@ describe('regionSeed', () => {
 		const settled = readRegionSeed(places, trips, {
 			states: ['State of the seed', null, null, null],
 			countries: [null, 'Country of the seed', null, 'Sea of the seed'],
+			offMap: [],
 		})
 
 		expect(regions(records, settled)).toEqual({
@@ -58,7 +60,7 @@ describe('regionSeed', () => {
 	})
 
 	it('finds the region of a record that moved', () => {
-		const settled = readRegionSeed(places, trips, regionSeed(places, trips))
+		const settled = readRegionSeed(places, trips, regionSeed(places, trips, WORLD_COUNTRIES))
 
 		const moved = placeAt('paris', [-87.63, 41.88])
 
@@ -72,7 +74,7 @@ describe('regionSeed', () => {
 
 		const pair = [placeAt('unnamed', at), placeAt('named', at, { state: 'Oregon' })]
 
-		const settled = readRegionSeed(pair, [], regionSeed(pair, []))
+		const settled = readRegionSeed(pair, [], regionSeed(pair, [], WORLD_COUNTRIES))
 
 		expect(regions(pair, settled)).toEqual(regions(pair))
 
@@ -85,11 +87,66 @@ describe('regionSeed', () => {
 
 describe('newRecordView', () => {
 	it('gives the state, the country, or the world of a record that no grouping holds', () => {
-		expect(records.map(newRecordView)).toEqual([
+		expect(records.map((record) => newRecordView(record))).toEqual([
 			{ country: UNITED_STATES, state: 'Oregon' },
 			{ country: 'France', state: null },
 			{ country: 'France', state: null },
 			{ country: null, state: null },
 		])
+	})
+})
+
+describe('the fine atlas', () => {
+	const merlion = placeAt('merlion', [103.85, 1.29], { country: 'Singapore' })
+
+	const rhodes = placeAt('rhodes', [28.22, 36.44], { country: 'Greece' })
+
+	const kuala = placeAt('kuala', [101.69, 3.14], { country: 'Malaysia' })
+
+	const funchal = placeAt('funchal', [-16.91, 32.65], { country: 'Portugal' })
+
+	const abroad = [merlion, rhodes, kuala, funchal]
+
+	it('puts a place in the small country or on the island that holds it', async () => {
+		const { countries, guessed } = groupRecords(abroad, undefined, await loadCountryAtlas())
+
+		expect(Object.fromEntries(countries)).toEqual({
+			merlion: 'Singapore',
+			rhodes: 'Greece',
+			kuala: 'Malaysia',
+			funchal: 'Portugal',
+		})
+
+		expect(guessed).toBe(false)
+	})
+
+	it('opens a new place in its own country, and in the world where no map shows it', async () => {
+		const atlas = await loadCountryAtlas()
+
+		expect(abroad.map((record) => newRecordView(record, atlas).country)).toEqual([
+			'Singapore',
+			'Greece',
+			'Malaysia',
+			null,
+		])
+	})
+
+	it('gives the browser the same countries and views through the seed', async () => {
+		const seed = regionSeed(abroad, [], await loadCountryAtlas())
+
+		const grouped = groupRecords(abroad, readRegionSeed(abroad, [], seed), WORLD_COUNTRIES)
+
+		expect(grouped.countries.get('merlion')).toBe('Singapore')
+
+		expect([...grouped.offMap]).toEqual(['funchal'])
+
+		// The seed answers for each record, so the browser does not load the atlas.
+		expect(grouped.guessed).toBe(false)
+	})
+
+	it('tells that the world map guessed the country of a record outside the states', () => {
+		expect(groupRecords([merlion]).guessed).toBe(true)
+
+		expect(groupRecords([places[0] ?? merlion]).guessed).toBe(false)
 	})
 })

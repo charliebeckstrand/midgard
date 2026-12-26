@@ -8,6 +8,20 @@ describe('isWebAddress', () => {
 		expect(isWebAddress('http://example.com/a?b=c')).toBe(true)
 	})
 
+	it.each(['katzs.com', 'www.katzs.com:8080/menu?day=1', 'münchen.de'])(
+		'takes %s, which has no scheme',
+		(value) => {
+			expect(isWebAddress(value)).toBe(true)
+		},
+	)
+
+	it.each(['katzs', 'localhost:3000', 'me@katzs.com', 'mailto:me@katzs.com', 'katzs.com menu'])(
+		'refuses %s, which has no scheme and is not a website',
+		(value) => {
+			expect(isWebAddress(value)).toBe(false)
+		},
+	)
+
 	it('refuses every other scheme, and anything that is not an address', () => {
 		expect(isWebAddress('javascript:alert(1)')).toBe(false)
 
@@ -15,12 +29,14 @@ describe('isWebAddress', () => {
 
 		expect(isWebAddress('ftp://example.com')).toBe(false)
 
-		expect(isWebAddress('example.com')).toBe(false)
+		expect(isWebAddress('https://')).toBe(false)
 	})
 })
 
 describe('isWebsite', () => {
-	it('takes an http(s) address with a top-level domain', () => {
+	it('takes an address with a top-level domain, with or without a scheme', () => {
+		expect(isWebsite('example.com')).toBe(true)
+
 		expect(isWebsite('https://example.com')).toBe(true)
 
 		expect(isWebsite('http://www.example.co.uk/menu')).toBe(true)
@@ -38,8 +54,6 @@ describe('isWebsite', () => {
 		expect(isWebsite('http://localhost:3000')).toBe(false)
 
 		expect(isWebsite('http://192.168.0.1')).toBe(false)
-
-		expect(isWebsite('example.com')).toBe(false)
 
 		expect(isWebsite('ftp://example.com')).toBe(false)
 	})

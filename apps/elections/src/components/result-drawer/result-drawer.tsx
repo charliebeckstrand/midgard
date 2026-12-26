@@ -22,6 +22,8 @@ import { MenuCrumb } from '../menu-crumb'
 /** One choice of the menu of a crumb, such as an office of the office crumb. */
 export type CrumbChoice = {
 	label: string
+	/** The choice is where the reader is, so a check marks it. */
+	current: boolean
 	/** The choice names nothing in this place, so it takes no pick. */
 	disabled: boolean
 	onPick: () => void
@@ -143,6 +145,7 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 													{step.menu.map((choice) => (
 														<MenuItem
 															key={choice.label}
+															checked={choice.current}
 															disabled={choice.disabled}
 															onAction={choice.onPick}
 														>

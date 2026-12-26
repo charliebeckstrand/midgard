@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { Place } from '../../types'
-import { atlasBounded, atlasRegions } from '../../utilities/places-atlas'
+import { atlasRegions } from '../../utilities/places-atlas'
 import { regionFrame } from '../../utilities/places-geography'
 import { groupRecords } from '../../utilities/places-grouping'
 import type { PlaceView } from '../../utilities/places-view'
@@ -301,13 +301,11 @@ describe('groupTrail', () => {
 })
 
 describe('viewFor', () => {
-	const countries = () => atlasBounded('countries')
-
 	it.each<[string, Place, PlaceView]>([
 		['its state', placeAt('bend', [-121.31, 44.06]), OREGON],
 		['its country abroad', placeAt('louvre', [2.34, 48.86]), FRANCE],
 		[
-			'the world where the atlas does not draw its island',
+			'the world where the map of its country does not show its island',
 			placeAt('funchal', [-16.91, 32.65], { country: 'Portugal' }),
 			WORLD,
 		],
@@ -318,17 +316,7 @@ describe('viewFor', () => {
 		],
 		['the world with no country', placeAt('buoy', [-40, 30]), WORLD],
 	])('opens a record in %s', (_, record, view) => {
-		expect(viewFor(groupRecords([record]), record, countries)).toEqual(view)
-	})
-
-	it('does not read the world for a record in a state', () => {
-		const read = vi.fn(countries)
-
-		const bend = placeAt('bend', [-121.31, 44.06])
-
-		viewFor(groupRecords([bend]), bend, read)
-
-		expect(read).not.toHaveBeenCalled()
+		expect(viewFor(groupRecords([record]), record)).toEqual(view)
 	})
 })
 

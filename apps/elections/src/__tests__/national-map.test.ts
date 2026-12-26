@@ -4,7 +4,6 @@ import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { NationalMap } from '../components/national-map'
 import { findContest, findElection } from '../elections/registry'
-import { officeItems } from '../utilities/trail'
 import { stubBox } from './fixtures/measured-box'
 
 vi.mock('next/navigation', () => ({
@@ -28,8 +27,6 @@ describe('NationalMap', () => {
 				contest,
 				rows: [{ id: '13', winner: null, detail: [] }],
 				closest: [],
-				heading: contest.plural,
-				items: officeItems(election),
 			}),
 		)
 
@@ -58,8 +55,6 @@ describe('NationalMap', () => {
 					{ id: '02', winner: null, detail: [{ value: '0%', label: 'reporting' }] },
 				],
 				closest: [],
-				heading: contest.plural,
-				items: officeItems(election),
 			}),
 		)
 

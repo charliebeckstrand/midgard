@@ -1,7 +1,6 @@
 import type { MapFeatureCollection } from 'ui/modules/map'
 import type { FormatNumber, Located } from '../types'
-import type { BoundedRegion } from './places-geography'
-import { boxHolds, geographyKm, regionName } from './places-geography'
+import { geographyKm, regionName } from './places-geography'
 
 /**
  * How the United States names itself in `world-atlas`, which is the one country
@@ -55,10 +54,11 @@ export function drawnRegions(regions: MapFeatureCollection | null): MapFeatureCo
  * How far outside the world outline a place can sit and still be rescued by the
  * nearest country, in kilometers.
  *
- * It is a fact about `world-atlas` at 110m and not a preference. That drawing
- * runs a coastline inland of the harbors and beach towns a travel log is full
- * of (Newport, Oregon falls 3.1 km outside the United States as it is drawn),
- * and 50 km covers that generalization with room to spare. Whatever lies outside
+ * It is a fact about `world-atlas` and not a preference. The 110m drawing runs a
+ * coastline inland of the harbors and beach towns a travel log is full of
+ * (Newport, Oregon falls 3.1 km outside the United States as it is drawn), and
+ * 50 km covers that generalization with room to spare. The 50m drawing misses
+ * less, but it also leaves out harbors and small islands. Whatever lies outside
  * every country of a world atlas is water, so the nearest coast is the right
  * answer and a generous tolerance costs nothing.
  *
@@ -147,10 +147,11 @@ const WORLD_ZOOM_MAX = 8
  * At 8 times, Rhode Island shows a few towns, but in Oregon the places of
  * Portland stay in one dot.
  *
- * @param geography What the view draws, as `regionFrame` cuts it.
+ * @param geography What the view draws, as `regionFrame` cuts it, or `null`
+ * while it loads.
  */
-export function viewZoomMax(view: PlaceView, geography: MapFeatureCollection): number {
-	if (view.country === null) return WORLD_ZOOM_MAX
+export function viewZoomMax(view: PlaceView, geography: MapFeatureCollection | null): number {
+	if (view.country === null || geography === null) return WORLD_ZOOM_MAX
 
 	return (viewRegion(view) === null ? UNITED_STATES_KM : geographyKm(geography)) / DEEPEST_KM
 }
@@ -429,27 +430,23 @@ export function groupName(group: readonly Located[], format: FormatNumber): stri
 }
 
 /** The region that holds each record, by its id, in each atlas ({@link buildRegions}). */
-type RegionsByRecord = Readonly<Record<PlaceAtlas, ReadonlyMap<string, string>>>
+type RegionsByRecord = Readonly<Record<PlaceAtlas, ReadonlyMap<string, string>>> & {
+	/** The records that the map of their country does not show, by id. */
+	offMap: ReadonlySet<string>
+}
 
 /**
  * The view that a record opens in: the state that holds it, or else the
  * country, or else the world, which shows each record.
  *
- * The country opens only when its box holds the record. The world atlas draws
- * Portugal without Madeira, and the grouping puts a place there in Portugal by
- * the name of the geocoder. A map cut to Portugal cannot show that place.
+ * The country opens only when its map shows the record. The map of Portugal
+ * leaves out Madeira, which is far from the mainland, and the grouping puts a
+ * place there in Portugal.
  *
  * A record in the United States that no state holds opens in the world, because
  * the map of the states can have no position for it.
- *
- * `countries` gives the boxes of the world. It is a function, so a record in a
- * state does not decode that atlas.
  */
-export function viewFor(
-	regions: RegionsByRecord,
-	record: Located,
-	countries: () => readonly BoundedRegion[],
-): PlaceView {
+export function viewFor(regions: RegionsByRecord, record: Located): PlaceView {
 	const state = regions.states.get(record.id)
 
 	if (state !== undefined) return { country: UNITED_STATES, state }
@@ -458,7 +455,7 @@ export function viewFor(
 
 	if (country === undefined || country === UNITED_STATES) return WORLD
 
-	return boxHolds(countries(), country, record) ? { country, state: null } : WORLD
+	return regions.offMap.has(record.id) ? WORLD : { country, state: null }
 }
 
 /**

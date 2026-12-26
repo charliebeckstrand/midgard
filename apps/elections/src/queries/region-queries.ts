@@ -82,12 +82,16 @@ export function useSubregionName(country: string, id: string | null): string | u
  * no read for `null`. The data is `null` for a subregion that the region does
  * not have. `seed` is the read of the page for the step of the address, and a
  * newer seed replaces the data, as the race of the Drawer does (`useRace`).
+ *
+ * @param enabled - Whether to read. With `false`, the data is only what a read
+ * before it left in the cache.
  */
 export function useSubregionResults(
 	election: Election,
 	region: Region | null,
 	subregion: string | null,
 	seed: Seed<SubregionResults | null> | null,
+	enabled: boolean,
 ) {
 	const queryKey = ['subregion-results', electionPath(election), region?.key, subregion]
 
@@ -99,7 +103,7 @@ export function useSubregionResults(
 			region === null || subregion === null
 				? null
 				: fetchSubregionResults(election, region, subregion, signal),
-		enabled: region !== null && subregion !== null,
+		enabled: enabled && region !== null && subregion !== null,
 		...(seed === null ? {} : seededQuery(seed)),
 	})
 }

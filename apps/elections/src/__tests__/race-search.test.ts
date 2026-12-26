@@ -280,6 +280,11 @@ describe('the subregions in the search of an election', () => {
 		expect(counties('clay')?.total).toBeGreaterThan(SEARCH_LIMIT)
 	})
 
+	it('lists the counties of the state of a postal code before a better match of the name', () => {
+		// Orange starts with the word, and Morrow only holds it.
+		expect(names('or')[0]).toMatch(/, Oregon$/)
+	})
+
 	it('tells a city from the county of its name', () => {
 		expect(names('baltimore')).toEqual(['Baltimore, Maryland', 'Baltimore City, Maryland'])
 	})

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { User } from 'auth'
 import { createElement as h } from 'react'
 import { seed } from 'shared/queries'
@@ -8,10 +8,21 @@ import { UIProvider } from 'ui/providers/ui'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PlacesApp } from '../../components/places-app'
 import type { PlacesMapProps } from '../../components/places-map'
+import { placesKeys } from '../../queries/places-queries'
 import type { Place, Trip } from '../../types'
+import {
+	WORLD_COUNTRIES,
+	countryAtlasQuery,
+	loadCountryAtlas,
+} from '../../utilities/places-country-atlas'
+import { regionName } from '../../utilities/places-geography'
 import { regionSeed } from '../../utilities/places-grouping'
 import { UNITED_STATES } from '../../utilities/places-view'
 import { placeAt, trip } from '../fixtures'
+
+// A case that opens a country starts the load of this file. The import keeps its
+// transform out of the time limit of that case.
+import 'world-atlas/countries-50m.json'
 
 const address = vi.hoisted(() => ({ query: '' }))
 
@@ -48,6 +59,12 @@ function written(method: 'pushState' | 'replaceState') {
 	return Object.fromEntries(new URLSearchParams(String(call?.[2]).split('?')[1]))
 }
 
+/** The cache of the app at the last render. */
+let client: QueryClient
+
+/** How many loads of the fine atlas of the countries the app has open. */
+const loads = () => client.isFetching({ queryKey: countryAtlasQuery.queryKey })
+
 /** Renders the app at the address `query`. */
 function renderApp(query: string, trips: Trip[] = [], more: Place[] = []) {
 	const stored = [...places, ...more]
@@ -57,10 +74,16 @@ function renderApp(query: string, trips: Trip[] = [], more: Place[] = []) {
 	// The app writes its next address over the one of the window.
 	window.history.replaceState(null, '', `/?${query}`)
 
+	client = new QueryClient()
+
+	// Not for each query, because a refetch of the places also fails here, and its
+	// error then shows in place of the error of the atlas.
+	client.setQueryDefaults(countryAtlasQuery.queryKey, { retry: false })
+
 	render(
 		h(
 			QueryClientProvider,
-			{ client: new QueryClient() },
+			{ client },
 			h(
 				UIProvider,
 				null,
@@ -68,7 +91,7 @@ function renderApp(query: string, trips: Trip[] = [], more: Place[] = []) {
 					user: { id: 'u1' } as User,
 					places: seed(stored),
 					trips: seed(trips),
-					regions: regionSeed(stored, trips),
+					regions: regionSeed(stored, trips, WORLD_COUNTRIES),
 				}),
 			),
 		),
@@ -139,6 +162,81 @@ describe('PlacesApp', () => {
 		await screen.findByRole('dialog', { name: 'My places' })
 
 		expect(written('replaceState')).toEqual({ country: 'all', list: 'places' })
+	})
+
+	describe('the geometry of a country', () => {
+		const regions = () => map.regions?.features.map(regionName)
+
+		it('draws the outline of the world map first, and then the fine one', async () => {
+			renderApp('country=France')
+
+			const first = map.regions
+
+			expect(first).toBe(WORLD_COUNTRIES.map('France'))
+
+			expect(loads()).toBe(1)
+
+			const { map: fine } = await loadCountryAtlas()
+
+			await waitFor(() => expect(map.regions).toBe(fine('France')))
+		})
+
+		it.each([
+			['the world', 'country=all'],
+			['the United States', `country=${UNITED_STATES}`],
+			['a state', `country=${UNITED_STATES}&state=Oregon`],
+		])('does not load the fine outlines over %s', (_, query) => {
+			renderApp(query)
+
+			expect(loads()).toBe(0)
+		})
+
+		it('loads them for a record that the server did not place', async () => {
+			renderApp('country=all')
+
+			const merlion = placeAt('merlion', [103.85, 1.29])
+
+			act(() => client.setQueryData(placesKeys.all, [...places, merlion]))
+
+			await waitFor(() => expect(map.visited).toContain('Singapore'))
+		})
+
+		it('loads them for a country that the reader is about to open', async () => {
+			renderApp('country=all')
+
+			act(() => map.onPreload?.('France'))
+
+			expect(loads()).toBe(1)
+		})
+
+		it('shows the error of the load only over a country with no outline', async () => {
+			vi.spyOn(
+				countryAtlasQuery as unknown as { queryFn: typeof loadCountryAtlas },
+				'queryFn',
+			).mockRejectedValue(new Error('No map'))
+
+			renderApp('country=Singapore')
+
+			expect(await screen.findByText('No map')).toBeInTheDocument()
+
+			cleanup()
+
+			renderApp('country=France')
+
+			await waitFor(() =>
+				expect(client.getQueryState(countryAtlasQuery.queryKey)?.status).toBe('error'),
+			)
+
+			expect(screen.queryByText('No map')).toBeNull()
+		})
+
+		it('draws nothing for a country that the world map leaves out, until it loads', async () => {
+			renderApp('country=Singapore')
+
+			expect(map.regions).toBeNull()
+
+			await waitFor(() => expect(regions()).toEqual(['Singapore']))
+		})
 	})
 
 	describe('with a trip', () => {

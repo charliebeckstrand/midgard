@@ -10,7 +10,6 @@ import { useConfirm } from 'ui/confirm'
 import { CopyButton, useCopyButtonState } from 'ui/copy-button'
 import { Field, Label } from 'ui/fieldset'
 import { Icon } from 'ui/icon'
-import { Input } from 'ui/input'
 import { List, ListItem, ListLabel } from 'ui/list'
 import type { FormSubmitHandler } from 'ui/modules/form'
 import { Form, FormError, FormSubmit } from 'ui/modules/form'
@@ -18,6 +17,7 @@ import { Columns } from 'ui/structure/columns'
 import { Divider } from 'ui/structure/divider'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
+import { CodeInput } from '../auth/code-input'
 import { latestError } from '../providers'
 import type { Factors, TotpSetup } from './account-api'
 import {
@@ -197,7 +197,7 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 
 								<Field name="code">
 									<Label>Verification code</Label>
-									<Input inputMode="numeric" autoComplete="one-time-code" />
+									<CodeInput />
 								</Field>
 								<Flex gap="sm" wrap>
 									<FormSubmit color="green">Enable</FormSubmit>

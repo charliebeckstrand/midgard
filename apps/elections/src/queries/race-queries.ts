@@ -1,7 +1,7 @@
 'use client'
 
 import type { QueryKey } from '@tanstack/react-query'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import type { Seed } from 'shared/queries'
 import { seededQuery } from 'shared/queries'
@@ -37,6 +37,10 @@ export function useNewerSeed<Data>(queryKey: QueryKey, seed: Seed<Data> | null) 
  * more. The query reads the race only for a step that the page did not seed,
  * such as a race that the reader opened after the last render of the page.
  *
+ * While a race loads, the data is the race that was read before it, so the
+ * Drawer can keep the name of an open subregion. Compare the id of the data before
+ * you show its votes.
+ *
  * @param id - The race, or `null` for a step that shows no one race.
  * @param seed - The race that the page read, or `null`.
  */
@@ -51,6 +55,7 @@ export function useRace(id: number | null, seed: Seed<Race> | null) {
 		queryKey,
 		queryFn: ({ signal }) => fetchRace(id ?? 0, signal),
 		enabled: id !== null,
+		placeholderData: keepPreviousData,
 		...(seeded !== null ? seededQuery(seeded) : {}),
 	})
 }

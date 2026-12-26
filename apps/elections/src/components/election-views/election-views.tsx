@@ -3,11 +3,15 @@
 import type { ReactNode } from 'react'
 import { Activity, useEffect } from 'react'
 import { formatTitle } from 'shared/pages'
+import { Container } from 'ui/structure/container'
+import { Stack } from 'ui/structure/stack'
 import { useAddressPath } from '../../hooks/use-address'
+import type { OfficeItem } from '../../utilities/trail'
 import { APP_NAME, OVERVIEW } from '../../utilities/trail'
+import { PageTitle } from '../page-title'
 
-/** A view of a page of an election, and the title of its page. */
-export type ElectionView = { title: string; view: ReactNode }
+/** A view of a page of an election: the title of its page, the heading over the view, and the view. */
+export type ElectionView = { title: string; heading: string; view: ReactNode }
 
 /**
  * The key of the view of a path under `base`: {@link OVERVIEW} for `base`, else
@@ -26,6 +30,9 @@ function viewKey(base: string, path: string): string | null {
  * the current page is visible. The other views stay mounted and hidden, so a
  * switch to them shows a view that is already rendered.
  *
+ * The heading and the office switch are over the views, not in each view. Thus
+ * one switch stays in place, and its mark travels to the item of a pick.
+ *
  * The current page is the path of the browser (`useAddressPath`), so the view
  * that an office switch picks shows at once, with no wait for the router. A
  * path that names no view here, such as Back to a state under the layout of
@@ -33,13 +40,16 @@ function viewKey(base: string, path: string): string | null {
  * page.
  *
  * @param base - The path of the overview: the election, or a region.
+ * @param items - The items of the office switch.
  * @param views - The view of each key: {@link OVERVIEW}, or the slug of an office.
  */
 export function ElectionViews({
 	base,
+	items,
 	views,
 }: {
 	base: string
+	items: readonly OfficeItem[]
 	views: Readonly<Record<string, ElectionView>>
 }) {
 	const { path, pathname } = useAddressPath()
@@ -56,9 +66,19 @@ export function ElectionViews({
 		if (shown !== undefined) document.title = formatTitle(shown.title, APP_NAME)
 	}, [shown])
 
-	return Object.entries(views).map(([name, { view }]) => (
-		<Activity key={name} mode={name === key ? 'visible' : 'hidden'}>
-			{view}
-		</Activity>
-	))
+	return (
+		<Stack gap="xl" className="grow pt-6" hidden={shown === undefined}>
+			{key === null || shown === undefined ? null : (
+				<Container width="lg" padding="lg" className="h-auto">
+					<PageTitle heading={shown.heading} items={items} value={key} />
+				</Container>
+			)}
+
+			{Object.entries(views).map(([name, { view }]) => (
+				<Activity key={name} mode={name === key ? 'visible' : 'hidden'}>
+					{view}
+				</Activity>
+			))}
+		</Stack>
+	)
 }

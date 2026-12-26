@@ -7,12 +7,10 @@ import { latestCalls } from '../../server/results'
 import { officePath } from '../../utilities/elections-url'
 import { isCounting } from '../../utilities/race-math'
 import { closestRaces, delegations, newestUpdate } from '../../utilities/results'
-import { OVERVIEW, officeItems } from '../../utilities/trail'
 import { ClosestRaces } from '../closest-races'
 import { LatestCalls } from '../latest-calls'
 import { NationalMap, regionRows } from '../national-map'
 import { PageBody } from '../page-frame'
-import { PageTitle } from '../page-title'
 import { SeatCard } from '../seat-card'
 import { UncalledTable } from '../uncalled-table'
 
@@ -37,8 +35,6 @@ export async function OverviewView({
 				updated: newestUpdate(results.map((result) => result.national)),
 			}}
 		>
-			<PageTitle heading="Overview" items={officeItems(election)} value={OVERVIEW} />
-
 			<Columns columns={{ initial: 1, md: 2, lg: 3 }}>
 				{results.map((result) => (
 					<SeatCard
@@ -82,8 +78,6 @@ export function OfficeView({ election, result }: { election: Election; result: C
 					result.entries.filter((entry) => !entry.called),
 					6,
 				)}
-				heading={contest.plural}
-				items={officeItems(election)}
 			/>
 		</PageBody>
 	)

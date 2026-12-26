@@ -10,9 +10,7 @@ import { useDrawerStep } from '../../hooks/use-drawer'
 import { drawerStep } from '../../utilities/elections-url'
 import type { RaceEntry } from '../../utilities/results'
 import { WINNER_CATEGORIES } from '../../utilities/results'
-import type { OfficeItem } from '../../utilities/trail'
 import { ClosestRaces } from '../closest-races'
-import { PageTitle } from '../page-title'
 import type { RegionRow } from './region-rows'
 
 /** Props for {@link NationalMap}. */
@@ -23,31 +21,20 @@ export type NationalMapProps = {
 	rows: RegionRow[]
 	/** The closest races of the office that are not called, which show under the map. */
 	closest: readonly RaceEntry[]
-	/** The heading of the page. */
-	heading: string
-	/** The items of the office switch. */
-	items: readonly OfficeItem[]
 }
 
 /** What the map says of a region after its winner. */
 const regionDetail = (row: RegionRow) => row.detail
 
 /**
- * The national map of an office under the title of its page, colored by the
- * winner of each region. A click on a region with a race opens the Drawer on
- * the office in the region. A region with no race of the office is disabled: it
- * takes no click, no pointer cursor, and no hover. The reader can zoom and pan
- * the map with gestures and keys, and it has no zoom buttons. Under the map,
- * the closest races open the Drawer on their race.
+ * The national map of an office, colored by the winner of each region. A click
+ * on a region with a race opens the Drawer on the office in the region. A
+ * region with no race of the office is disabled: it takes no click, no pointer
+ * cursor, and no hover. The reader can zoom and pan the map with gestures and
+ * keys, and it has no zoom buttons. Under the map, the closest races open the
+ * Drawer on their race.
  */
-export function NationalMap({
-	election,
-	contest,
-	rows,
-	closest,
-	heading,
-	items,
-}: NationalMapProps) {
+export function NationalMap({ election, contest, rows, closest }: NationalMapProps) {
 	const { step, go } = useDrawerStep(election)
 
 	// The map colors the regions with a category. A region with a race and no
@@ -63,8 +50,6 @@ export function NationalMap({
 
 	return (
 		<Stack gap="xl">
-			<PageTitle heading={heading} items={items} value={contest.slug} />
-
 			<MapPlat
 				aria-label={`${election.year} ${contest.label} results by ${level.slug}`}
 				geography={atlas.topology}

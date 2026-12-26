@@ -89,7 +89,7 @@ export type OfficeItem = {
 	disabled: boolean
 }
 
-/** The region of the pages of an office switch, and the offices with a race in the state. */
+/** The region of the pages of an office switch, and the offices with a race in the region. */
 export type RegionScope = { region: Region; offices: ReadonlySet<string> }
 
 /**

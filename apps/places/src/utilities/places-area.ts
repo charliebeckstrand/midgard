@@ -2,8 +2,9 @@ import type { GeoGeometryObjects } from 'd3-geo'
 import { geoArea, geoCentroid } from 'd3-geo'
 import type { MapFeature } from 'ui/modules/map'
 import { atlasRegions } from './places-atlas'
+import type { CountryAtlas } from './places-country-atlas'
 import type { BoundedRegion } from './places-geography'
-import { boundRegions, regionFrame } from './places-geography'
+import { boundRegions, namedRegion } from './places-geography'
 import type { PlaceView } from './places-view'
 import { viewPlace } from './places-view'
 
@@ -58,13 +59,15 @@ function mainCenter({ geometry }: MapFeature): [number, number] {
  * prefers the matches in it. `undefined` for the world, and for a region that
  * the atlas does not have.
  */
-export function viewArea(view: PlaceView): MapArea | undefined {
+export function viewArea(view: PlaceView, countries: CountryAtlas): MapArea | undefined {
 	const stand = viewPlace(view)
 
 	if (stand === null) return undefined
 
-	const held = boundRegions(regionFrame(atlasRegions(stand.atlas), stand.region)).find(
-		(region) => region.name === stand.region,
+	const [held] = boundRegions(
+		stand.atlas === 'countries'
+			? countries.map(stand.region)
+			: namedRegion(atlasRegions(stand.atlas), stand.region),
 	)
 
 	if (held === undefined) return undefined

@@ -6,7 +6,6 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Button } from 'ui/button'
 import { Dialog, DialogBody, DialogHeader, DialogPanel, DialogTitle } from 'ui/dialog'
 import { Field, Fieldset, Label } from 'ui/fieldset'
-import { Input } from 'ui/input'
 import type { FormSubmitHandler } from 'ui/modules/form'
 import { Form, FormSubmit } from 'ui/modules/form'
 import type { MessageDescriptor } from 'ui/primitives/intl'
@@ -16,6 +15,7 @@ import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { authMessages } from './auth-messages'
 import { bifrost } from './bifrost'
+import { CodeInput } from './code-input'
 import { ConfirmSignIn } from './confirm-sign-in'
 import { askForPasskey, passkeyErrorMessage } from './passkey-proof'
 import { expireSession } from './return-path'
@@ -41,11 +41,10 @@ type SecondStepProps = {
 
 type CodeValues = { code: string }
 
-/** Attributes of the code field for a code that the user gets for each sign-in. */
-const oneTimeInput = { inputMode: 'numeric', autoComplete: 'one-time-code' } as const
-
 /** Attributes of the code field for a recovery code. */
 const recoveryInput = {
+	autoSubmit: false,
+	inputMode: undefined,
 	autoComplete: 'off',
 	autoCapitalize: 'none',
 	spellCheck: false,
@@ -61,20 +60,19 @@ const codeMethods: Record<
 		label: MessageDescriptor
 		/** The label of the button that switches to the method. */
 		use: MessageDescriptor
-		input: typeof oneTimeInput | typeof recoveryInput
+		/** Attributes of the code field, for a code that is not six digits. */
+		input?: typeof recoveryInput
 		proof: (code: string) => SecondFactorProof
 	}
 > = {
 	email: {
 		label: authMessages.emailCode,
 		use: authMessages.useEmail,
-		input: oneTimeInput,
 		proof: (code) => ({ email_code: code.replace(/\s/g, '') }),
 	},
 	totp: {
 		label: authMessages.authenticatorCode,
 		use: authMessages.useAuthenticator,
-		input: oneTimeInput,
 		proof: (code) => ({ totp: code.replace(/\s/g, '') }),
 	},
 	recovery_code: {
@@ -108,6 +106,7 @@ const switches = ['first', 'second'] as const
  * The text over the field is a live region, so it announces a new code. It is
  * empty after a send that fails, because the inbox can have no code that works.
  *
+ * A pasted or autofilled emailed code or app code submits the form ({@link CodeInput}).
  * A refused code shows its error on the field. An alert over the form shows each
  * other error, such as a refused passkey or too many tries.
  *
@@ -261,7 +260,7 @@ export function SecondStep({
 						<Stack gap="xl">
 							<Field name="code" required>
 								<Label>{intl.formatMessage(shown.label)}</Label>
-								<Input {...shown.input} />
+								<CodeInput {...shown.input} />
 							</Field>
 
 							<FormSubmit className="w-full">

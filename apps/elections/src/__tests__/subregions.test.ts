@@ -39,11 +39,25 @@ describe('subregions', () => {
 		expect(places.filter((place, index) => places.indexOf(place) !== index)).toEqual([])
 	})
 
-	it('draws each outline to two edges of its square, and inside it', () => {
-		// The atlas draws one city as a point, so its icon is a dot.
-		const drawn = subregions('us').filter(({ path }) => !path.includes('a'))
+	it('adds City only to a city that shares its name with a county of its state', () => {
+		const name = (id: string) => subregions('us').find((subregion) => subregion.id === id)?.name
 
-		expect(drawn).toHaveLength(subregions('us').length - 1)
+		expect(name('24510')).toBe('Baltimore City')
+
+		expect(name('24005')).toBe('Baltimore')
+
+		// A city of Virginia that no county shares its name with.
+		expect(name('51678')).toBe('Lexington')
+	})
+
+	it('draws a dot for the city that the atlas draws as a point', () => {
+		const dots = subregions('us').filter(({ path }) => path.startsWith('M12 24a'))
+
+		expect(dots.map(({ id }) => id)).toEqual(['51678'])
+	})
+
+	it('draws each outline to two edges of its square, and inside it', () => {
+		const drawn = subregions('us').filter(({ path }) => !path.startsWith('M12 24a'))
 
 		const outside = drawn.filter(({ path }) => {
 			const all = points(path)

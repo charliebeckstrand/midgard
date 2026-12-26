@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { ElectionsSearchPanel } from '../components/race-search/race-search-panel'
+import { ElectionRacesProvider } from '../components/election-drawer/context'
+import { RaceSearchProvider } from '../components/race-search'
+import { ElectionsSearchPanel, RaceSearchPanel } from '../components/race-search/race-search-panel'
 import { findContest, findElection } from '../elections/registry'
 import { readNationalRace } from '../server/civic-race'
 import type { RaceEntry } from '../utilities/results'
@@ -12,6 +14,11 @@ import senate from './fixtures/senate.json'
 
 /** The path of the outline of Fulton. */
 const FULTON = 'M0 0l48 0 0 48z'
+
+vi.mock('next/navigation', () => ({
+	usePathname: () => window.location.pathname,
+	useSearchParams: () => new URLSearchParams(window.location.search),
+}))
 
 vi.mock('../api/region-api', () => ({
 	fetchSubregions: vi.fn(async () => [
@@ -103,6 +110,32 @@ describe('the row of a county in the search', () => {
 		expect(row.querySelector('svg[data-slot="icon"] path')?.getAttribute('d')).toBe(FULTON)
 
 		expect(row.getAttribute('href')).toBe('/2026/us/midterms?region=ga&county=13121')
+	})
+
+	it('shows in the search of one election too, and a pick opens the overview of the county', async () => {
+		window.history.replaceState(null, '', '/2026/us/midterms')
+
+		render(
+			h(QueryClientProvider, {
+				client: new QueryClient(),
+				children: h(ElectionRacesProvider, {
+					races: [{ contest, entries: [georgia] }],
+					children: h(RaceSearchProvider, {
+						children: h(RaceSearchPanel, {
+							election,
+							open: true,
+							onOpenChange: vi.fn(),
+							query: 'fulton',
+							onQueryChange: vi.fn(),
+						}),
+					}),
+				}),
+			}),
+		)
+
+		fireEvent.click(await screen.findByRole('option', { name: /Fulton.*Georgia/ }))
+
+		expect(window.location.search).toBe('?region=ga&county=13121')
 	})
 })
 

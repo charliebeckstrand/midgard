@@ -16,7 +16,9 @@ export type RaceView = 'overview' | 'map'
  * - A region and a subregion: the overview of the subregion, with each race on
  *   its ballots.
  * - A region and a region-wide office: the race in full, with its subregions.
- * - A region and the House: the delegation and its districts.
+ * - A region and the House: the delegation and its districts. The step keeps
+ *   the view and the subregion, which show again on a switch to a region-wide
+ *   office.
  * - A district too: the race of the district in full, with its subregions.
  * - A subregion too: the race in that subregion.
  */
@@ -29,8 +31,7 @@ export type DrawerStep = {
 	/**
 	 * The view of the race of the step. The address holds a param for the map and
 	 * none for the overview, so a reload opens the same view. A subregion keeps
-	 * the view of its race, so the crumb of the race leads back to
-	 * that view. A step with no one race has the overview.
+	 * the view of its race, so the crumb of the race leads back to that view.
 	 */
 	view: RaceView
 	/** The id of a subregion, such as the FIPS code of a county. */
@@ -85,8 +86,8 @@ export function readDrawerStep(
 
 	const step = drawerStep(region, { office: contest.slug })
 
-	if (contest.depth === 'district') {
-		if (district === null || !DISTRICT.test(district)) return step
+	if (contest.depth === 'district' && district !== null) {
+		if (!DISTRICT.test(district)) return step
 
 		step.district = district
 	}

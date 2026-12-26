@@ -7,6 +7,7 @@ import { Field, Label } from 'ui/fieldset'
 import { useFormActions, useFormValue } from 'ui/modules/form'
 import type { Trip } from '../../types'
 import { viewArea } from '../../utilities/places-area'
+import type { CountryAtlas } from '../../utilities/places-country-atlas'
 import type { PlaceView } from '../../utilities/places-view'
 import { addressLine } from './location-form'
 import { isPositionMatch } from './place-coordinates'
@@ -35,7 +36,15 @@ import { usePositionEntry } from './use-position-entry'
  * The search prefers the matches near the trip that the Trip field names. With
  * no trip, it prefers the matches in the state or the country on the map.
  */
-export function PlaceSearchField({ trips, view }: { trips: readonly Trip[]; view: PlaceView }) {
+export function PlaceSearchField({
+	trips,
+	view,
+	countries,
+}: {
+	trips: readonly Trip[]
+	view: PlaceView
+	countries: CountryAtlas
+}) {
 	const actions = useFormActions()
 
 	const fillName = useNameFill()
@@ -49,8 +58,8 @@ export function PlaceSearchField({ trips, view }: { trips: readonly Trip[]; view
 	const { country, state } = view
 
 	const provider = useMemo(
-		() => createPlaceSearch(trip ?? viewArea({ country, state })),
-		[trip, country, state],
+		() => createPlaceSearch(trip ?? viewArea({ country, state }, countries)),
+		[trip, country, state, countries],
 	)
 
 	const [recorded] = useState(() => actions?.getValue('address'))

@@ -188,9 +188,8 @@ describe('TwoStep', () => {
 
 		const code = await openSetup()
 
+		// A whole code in one edit, as a paste or an autofill, needs no press of the button.
 		fireEvent.change(code, { target: { value: '123456' } })
-
-		fireEvent.click(screen.getByRole('button', { name: 'Enable' }))
 
 		expect(code.closest('form')).toContainElement(await screen.findByText('Refused.'))
 

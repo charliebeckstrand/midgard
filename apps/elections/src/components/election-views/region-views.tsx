@@ -5,18 +5,10 @@ import type { RegionOffice } from '../../server/region'
 import { regionPath } from '../../utilities/elections-url'
 import { isCounting } from '../../utilities/race-math'
 import { closestFirst, newestUpdate, subregionRows } from '../../utilities/results'
-import type { RegionScope } from '../../utilities/trail'
-import { OVERVIEW, officeItems } from '../../utilities/trail'
 import { ClosestRaces } from '../closest-races'
 import { OfficeCard } from '../office-card'
 import { PageBody } from '../page-frame'
-import { PageTitle } from '../page-title'
 import { RegionMap } from '../region-map'
-
-/** The region of a page and the offices with a race in it, for the office switch. */
-function regionScope(region: Region, offices: readonly RegionOffice[]): RegionScope {
-	return { region, offices: new Set(offices.map((office) => office.contest.slug)) }
-}
 
 /**
  * The overview of a region in an election: a card of each office with a race
@@ -45,12 +37,6 @@ export function RegionOverviewView({
 				),
 			}}
 		>
-			<PageTitle
-				heading={region.name}
-				items={officeItems(election, regionScope(region, offices))}
-				value={OVERVIEW}
-			/>
-
 			<Columns columns={{ initial: 1, md: 2, lg: 3 }}>
 				{offices.map(({ contest, entries: races }) => (
 					<OfficeCard
@@ -75,13 +61,11 @@ export function RegionOfficeView({
 	election,
 	region,
 	office,
-	offices,
 	aspect,
 }: {
 	election: Election
 	region: Region
 	office: RegionOffice
-	offices: readonly RegionOffice[]
 	/** The ratio of the width to the height of the region, for the frame of the map. */
 	aspect: number
 }) {
@@ -91,12 +75,6 @@ export function RegionOfficeView({
 
 	return (
 		<PageBody status={{ counting: isCounting(entries), updated }}>
-			<PageTitle
-				heading={region.name}
-				items={officeItems(election, regionScope(region, offices))}
-				value={contest.slug}
-			/>
-
 			<RegionMap
 				election={election}
 				contest={contest}

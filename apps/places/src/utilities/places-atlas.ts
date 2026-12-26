@@ -5,6 +5,7 @@ import type { BoundedRegion } from './places-geography'
 import { boundRegions, decodeRegions, topologyNames } from './places-geography'
 import type { PlaceAtlas } from './places-view'
 import { drawnRegions, isDrawn } from './places-view'
+import { SMALL_COUNTRIES } from './small-countries'
 
 /**
  * The topology of each atlas, as the package ships it.
@@ -14,7 +15,8 @@ import { drawnRegions, isDrawn } from './places-view'
  * The map paints in its true frame on the first paint, and the opening view, the
  * grouping, and the filter bar are settled from the start. A fetch after
  * hydration showed a skeleton of the United States first, also when the address
- * stated one region.
+ * stated one region. The fine outline of one country is the exception
+ * (`loadCountryAtlas`).
  *
  * The world is part of the first render for each reader with a place outside
  * the United States, because that reader opens on the world. Thus the world
@@ -85,8 +87,9 @@ export function atlasBounded(atlas: PlaceAtlas): BoundedRegion[] {
 }
 
 /**
- * The names of the regions that `atlas` draws, in the order of the atlas, kept
- * for the module.
+ * The names of the regions of `atlas` that a reader can open, kept for the
+ * module. The countries include {@link SMALL_COUNTRIES}, which have a map of
+ * their own and no outline on the world map.
  *
  * Read off the topology and not off the decoded regions. The palette lists each
  * country on the first render, and a decode of the world only for its names
@@ -97,7 +100,9 @@ export function atlasNames(atlas: PlaceAtlas): string[] {
 
 	if (held !== undefined) return held
 
-	const names = topologyNames(TOPOLOGIES[atlas], atlas).filter(isDrawn)
+	const drawn = topologyNames(TOPOLOGIES[atlas], atlas).filter(isDrawn)
+
+	const names = atlas === 'countries' ? [...drawn, ...SMALL_COUNTRIES] : drawn
 
 	named.set(atlas, names)
 

@@ -46,8 +46,8 @@ The question is asked of the geometry, never of a country name.
 
 A place or a trip opens in the view of its state, or else of its country.
 That is so from the search, `My places`, `My trips`, and the link of a visit.
-The country opens only when its box in the atlas holds the place.
-The atlas draws Portugal without Madeira, so a place there opens in the world.
+The country opens only when its map shows the place.
+The map of Portugal leaves out Madeira, so a place there opens in the world.
 The world also opens for a place that no country holds, and for one in the United States that no state holds.
 
 ## The visited regions
@@ -60,6 +60,8 @@ The filter bar changes neither: it picks the dots, not where the reader has been
 
 The world counts countries and states, and the United States counts states.
 A view cut to one region shows no tint and no count, because it has no other region to compare.
+The world map has no outline for a small country, such as Singapore.
+That country counts, and it has a map of its own, but the world shows only the dots on it.
 The states atlas also holds Washington, D.C., and the territories, and the count of states leaves them out.
 Washington, D.C., takes the tint, and the map of the United States does not draw the territories.
 
@@ -166,19 +168,31 @@ Photos are in a private bucket on DigitalOcean Spaces.
 The form uploads each new file when it saves: Mimir signs an upload address through `/api/photos/uploads`, and the browser puts the file at that address.
 A visit or a trip stores the object key of each photo, and Mimir reads each photo back with an address that holds for an hour.
 
-The geometry comes from `us-atlas` and `world-atlas`, which `src/utilities/places-atlas.ts` imports into the code of the app.
-The browser caches them with the rest of the code.
+The geometry comes from `us-atlas` and `world-atlas`.
+`src/utilities/places-atlas.ts` imports the states and the 110m world into the code of the app, and the browser caches them with the rest of the code.
+`src/utilities/places-country-atlas.ts` loads the 50m world, which has the fine coastlines and the small countries that the 110m world leaves out.
+It is about 200 kB compressed, so the browser does not load it with the page.
+It loads it when a country opens or is about to open, and to find the country of a new record outside the United States.
+The outline of the 110m world shows until then.
+When the fine one arrives, the outline becomes sharper and the map fits its frame again.
+A small country has no such outline, so its map stays empty for that moment.
+
+The map of a country draws the parts of it that are within 500 km of its box on the world map.
+Without that limit, the Caribbean islands of the Netherlands make the Netherlands a small mark in the corner of its own map.
 
 ## The first load
 
-The first paint is the settled page.
-The atlases are in the code and the page reads the places and the trips on the server, so the first render has the opening view, the grouping, and the map in the frame that the address states.
+The first paint is the settled page, except for the map of one country, which draws again when the 50m world arrives.
+The states and the world are in the code and the page reads the places and the trips on the server, so the first render has the opening view, the grouping, and the map in the frame that the address states.
 A fetch of the atlas after hydration showed the United States first, and then faded to the state that the address named.
 
 The page also sends the region of each record (`regionSeed` in `src/utilities/places-grouping.ts`).
 To find a region, the app measures each state and tests the position of the record against the outlines.
 In the browser, that work held up the hydration.
+The server finds the countries in the 50m world.
 The app does the work itself only for a record that is new or that moved.
+The save of a new record outside the United States waits for the 50m world.
+Thus the app puts that record in the correct country.
 
 The index and the form drawer load after the map.
 The index carries the data grid, and the form carries the address search and the date picker.
