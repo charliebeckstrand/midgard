@@ -1,11 +1,12 @@
-import type { AnimationPlaybackControls, MotionValue } from 'motion'
+import type { MotionValue } from 'motion'
 import { springValue } from 'motion'
 import type { RefObject } from 'react'
 import { k } from '../../recipes/kata/overlay'
-import { animateNumber } from '../../utilities/animate-number'
 import { isApplePlatform } from '../../utilities/apple-platform'
 import { closestFloatingPortal, portalReference } from '../../utilities/floating-portal-registry'
-import { opensKeyboard } from '../focus/focus-keyboard'
+import { scrollWithin } from '../../utilities/scroll-within'
+import { focusFromInput } from '../focus/focus-from-input'
+import { opensKeyboard, takesText } from '../focus/focus-keyboard'
 
 /**
  * The overlays fixed to the viewport, and the one rule that sets how each
@@ -24,9 +25,11 @@ import { opensKeyboard } from '../focus/focus-keyboard'
  * on screen lets it, also when that keyboard is for another field, such as the
  * address bar.
  *
- * Each layer cancels the pan with its top, so no layer moves on the screen with
- * the page. It does so from the time that a layer owns the keyboard until the page
- * is back at its place. The pan is one value for the whole stack ({@link followPan}).
+ * A tap on a field of a layer does not pan the page ({@link holdPage}), because the
+ * layer itself keeps the field above the keyboard. A finger can still pan the page.
+ * Each layer cancels that pan with its top, so no layer moves on the screen with the
+ * page. It does so from the time that a layer owns the keyboard until the page is
+ * back at its place. The pan is one value for the whole stack ({@link followPan}).
  *
  * The layer of a field is the overlay that holds the field. A field in a
  * floating surface, such as a popover, is in the layer that the surface
@@ -76,8 +79,8 @@ let owner: KeyboardLayer | null = null
  */
 let cancels = false
 
-/** The pan that the layers cancel: its value now, its end, and the spring that takes it there. */
-const pan: { now: number; end: number; travel?: AnimationPlaybackControls } = { now: 0, end: 0 }
+/** The pan that the layers cancel, in pixels. */
+let pan = 0
 
 /** The size of the visual viewport at the last report, with no pinch zoom. */
 let screen = { width: 0, height: 0 }
@@ -146,8 +149,6 @@ export function registerKeyboardLayer(
 			focused = null
 
 			cancels = false
-
-			setPan(0, false)
 		} else {
 			update()
 		}
@@ -232,15 +233,16 @@ function update() {
 	// Less than one pixel is rounding.
 	const turned = Math.abs(screen.width - last.width) >= 1
 
-	const resized = Math.abs(screen.height - last.height) >= 1
-
-	followPan(viewport, resized && !turned)
+	followPan(viewport)
 
 	for (const layer of layers) {
 		fitLayer(layer, viewport, turned)
 
 		write(layer)
 	}
+
+	// The keyboard can cover the field in a panel that scrolls.
+	if (owner && screen.height < last.height && takesText(focused)) scrollWithin(focused)
 }
 
 /** The size of `viewport`. A pinch zoom makes the visual viewport smaller, and the scale puts that back. */
@@ -249,50 +251,17 @@ function readScreen({ width, height, scale }: VisualViewport): { width: number; 
 }
 
 /**
- * Takes the pan of the layers to the pan of the visual viewport.
- *
- * iOS moves the page with the keyboard over many frames, but it reports the end
- * of that move one time, near its start. A top that goes to the end at once makes
- * each panel jump by the pan, and then slide back with the page. So on iOS, a
- * report with a new height, which is the keyboard, starts a spring with the tempo
- * of iOS (`ugoki.spring.pan`). The spring holds the panel still on the screen, so it
- * runs also under reduced motion. Each other report gives the place of the page
- * now, such as a pan by a finger, so the layers take it at once.
+ * Sets the pan of the layers to the pan of the visual viewport.
  *
  * iOS Chrome gives a negative offset while it pans the page to the field, and
  * the layers then stay at the top.
  */
-function followPan(viewport: VisualViewport, keyboard: boolean) {
+function followPan(viewport: VisualViewport) {
 	const top = zoomed(viewport) ? 0 : Math.max(0, viewport.offsetTop)
 
 	cancels = owner !== null || (cancels && top > 0)
 
-	const end = cancels ? top : 0
-
-	// Of the platforms of Apple, only iOS has an on-screen keyboard.
-	if (end !== pan.end) setPan(end, keyboard && isApplePlatform())
-}
-
-/** Takes the pan of the layers to `end`: on its spring, or at once. */
-function setPan(end: number, travels: boolean) {
-	pan.travel?.stop()
-
-	pan.end = end
-
-	if (!travels) {
-		pan.now = end
-
-		return
-	}
-
-	pan.travel = animateNumber(pan.now, end, {
-		...k.pan,
-		onUpdate: (at) => {
-			pan.now = at
-
-			for (const layer of layers) write(layer)
-		},
-	})
+	pan = cancels ? top : 0
 }
 
 /**
@@ -399,11 +368,9 @@ function sameBox(a: LayerBox | null, b: LayerBox | null): boolean {
 
 /** Writes the box of `layer` now, and moves its backdrop with it. A write that changes nothing is skipped. */
 function write(layer: KeyboardLayer) {
-	const top = pan.now
-
 	const height = layer.flight?.get() ?? layer.height
 
-	const box = height === null && top === 0 ? null : { top, height }
+	const box = height === null && pan === 0 ? null : { top: pan, height }
 
 	if (sameBox(layer.box, box)) return
 
@@ -411,7 +378,34 @@ function write(layer: KeyboardLayer) {
 
 	setBox(layer.node, box)
 
-	if (layer.backdrop.current) setBackdrop(layer.backdrop.current, top)
+	if (layer.backdrop.current) setBackdrop(layer.backdrop.current, pan)
+}
+
+/**
+ * Focuses the field of a layer that a tap presses, with no pan of the page.
+ *
+ * On iOS, the focus of a tap pans the page until the field is in the center of the
+ * room over the keyboard, also when the field is in view. iOS reports only the end
+ * of the pan, so no box can follow it, and the panel moves on the screen. A focus
+ * with `preventScroll` pans nothing.
+ *
+ * The browser focuses the field as the default action of `mousedown`, with no
+ * `preventScroll`. When two focuses follow each other, iOS takes the options of one.
+ * With the keyboard down, iOS 27 takes the last one. In each other case, iOS takes the
+ * first one. So the field gets this focus before the default action, and again at the
+ * click, which is in the same task. The default action still puts the caret at the
+ * finger.
+ */
+function holdPage(event: MouseEvent) {
+	const field = event.target instanceof Element ? event.target : null
+
+	if (!takesText(field) || !findLayer(field)) return
+
+	// A handler that stops the default action keeps the focus where it is.
+	const focuses =
+		event.type === 'click' ? field === document.activeElement : !event.defaultPrevented
+
+	if (focuses) focusFromInput(field, { preventScroll: true })
 }
 
 /** Adds the listeners of the visual viewport and of the focus. Returns the call that removes them. */
@@ -423,6 +417,13 @@ function listen(): () => void {
 	window.visualViewport?.addEventListener('resize', update, { signal })
 
 	window.visualViewport?.addEventListener('scroll', update, { signal })
+
+	// Of the platforms of Apple, only iOS has an on-screen keyboard.
+	if (isApplePlatform()) {
+		document.addEventListener('mousedown', holdPage, { signal })
+
+		document.addEventListener('click', holdPage, { signal, capture: true })
+	}
 
 	// The listeners are on the document, because a floating surface that opens
 	// from a layer is not in the layer. The target of `focusin` has the focus.

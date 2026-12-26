@@ -56,35 +56,3 @@ it('gives the box of a dialog back in one step', async () => {
 
 	expect(heights.at(-1)).toBeCloseTo(rest, 0)
 })
-
-// The page moves with the keyboard on iOS also under reduced motion. The top moves
-// with the page, so the panel is still on the screen.
-it('moves the top of the box with the page as the keyboard of iOS goes up', async () => {
-	vi.spyOn(navigator, 'platform', 'get').mockReturnValue('iPhone')
-
-	renderUI(
-		<Dialog open onOpenChange={() => {}}>
-			<DialogPanel footer={false} aria-label="Search">
-				<Input aria-label="Name" />
-			</DialogPanel>
-		</Dialog>,
-	)
-
-	const box = getSlot(document.body, 'overlay')
-
-	act(() => {
-		screen.getByRole('textbox', { name: 'Name' }).focus()
-	})
-
-	vi.spyOn(VisualViewport.prototype, 'offsetTop', 'get').mockReturnValue(40)
-
-	const tops = await sampleWindow(
-		() => box.getBoundingClientRect().top,
-		() => setViewportHeight(window.innerHeight - KEYBOARD),
-		{ duration: 600 },
-	)
-
-	expect(hasIntermediate(tops, 0, 40)).toBe(true)
-
-	expect(tops.at(-1)).toBeCloseTo(40, 0)
-})

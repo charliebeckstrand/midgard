@@ -35,9 +35,4 @@ export const spring = {
 	fit: { type: 'spring', stiffness: 260, damping: 34 },
 	/** A panel that a swipe throws off its edge: critically damped, so it keeps the speed of the finger and does not turn. */
 	throw: { type: 'spring', stiffness: 160, damping: 25.3 },
-	/**
-	 * The pan of the page that iOS runs with its on-screen keyboard. iOS reports the
-	 * pan a short time after it starts, so the spring starts at that time.
-	 */
-	pan: { type: 'spring', stiffness: 400, damping: 40, delay: -0.03 },
 } as const

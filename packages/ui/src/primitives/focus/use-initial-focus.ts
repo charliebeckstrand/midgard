@@ -21,8 +21,7 @@ import { delayFocus } from './focus-delay'
  * overlay, so the field cannot wait for the arrival.
  *
  * The root is not a field, so a focus on the root opens no on-screen
- * keyboard. A focus on a field opens the keyboard on a phone, and the browser
- * scrolls the page to show the field, also with `preventScroll`.
+ * keyboard. A focus on a field opens the keyboard on a phone.
  *
  * The focus manager of Floating UI focuses with a scroll. Thus the overlay
  * gives the focus manager no initial focus and moves the focus itself.

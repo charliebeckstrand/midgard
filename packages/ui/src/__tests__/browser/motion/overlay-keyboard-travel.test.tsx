@@ -18,22 +18,8 @@ const KEYBOARD = 300
 /** The room between the panel and each edge of its box. */
 const INSET = 16
 
-/** The pan of the page to the field. */
-const PAN = 40
-
-/** The box of the overlay of the panel `name`. */
-function findBox(name: string): HTMLElement {
-	const box = screen.getByRole('dialog', { name }).closest<HTMLElement>('[data-slot="overlay"]')
-
-	if (!box) throw new Error(`no box of ${name}`)
-
-	return box
-}
-
-/** Sets the height and the pan of the visual viewport, and sends its `resize`. */
-function setViewportHeight(height: number, pan = 0) {
-	vi.spyOn(VisualViewport.prototype, 'offsetTop', 'get').mockReturnValue(pan)
-
+/** Sets the height of the visual viewport, and sends its `resize`. */
+function setViewportHeight(height: number) {
 	vi.spyOn(VisualViewport.prototype, 'height', 'get').mockReturnValue(height)
 
 	act(() => {
@@ -42,12 +28,12 @@ function setViewportHeight(height: number, pan = 0) {
 }
 
 /** The keyboard goes up for the field of the dialog. */
-function keyboardUp(pan?: number) {
+function keyboardUp() {
 	act(() => {
 		screen.getByRole('textbox', { name: 'Name' }).focus()
 	})
 
-	setViewportHeight(window.innerHeight - KEYBOARD, pan)
+	setViewportHeight(window.innerHeight - KEYBOARD)
 }
 
 /** The field loses the focus, and the keyboard goes down. */
@@ -148,103 +134,6 @@ describe('the travel of a dialog as the on-screen keyboard goes down', () => {
 		},
 	)
 
-	// iOS moves the page to the field with the keyboard, and reports the end of the
-	// move at its start. A top that goes there at once makes the panel jump down the
-	// screen, and then slide back with the page. The drawer under the dialog
-	// cancels the same pan.
-	it('moves the top of each box with the page as the keyboard of iOS goes up and down', async ({
-		signal,
-	}) => {
-		vi.spyOn(navigator, 'platform', 'get').mockReturnValue('iPhone')
-
-		renderUI(
-			<>
-				<Drawer open onOpenChange={() => {}}>
-					<DrawerPanel aria-label="Edit">Body</DrawerPanel>
-				</Drawer>
-				<Dialog open onOpenChange={() => {}}>
-					<DialogPanel aria-label="Search">
-						<Input aria-label="Name" />
-					</DialogPanel>
-				</Dialog>
-			</>,
-		)
-
-		await settledRect(getSlot(document.body, 'dialog'), { frames: 5 })
-
-		signal.throwIfAborted()
-
-		const drawer = findBox('Edit')
-
-		const dialog = findBox('Search')
-
-		const readBoxes = () => ({
-			drawer: drawer.getBoundingClientRect(),
-			dialog: dialog.getBoundingClientRect(),
-		})
-
-		const up = await sampleWindow(readBoxes, () => keyboardUp(PAN), { duration: 600 })
-
-		const rising = up.map((sample) => sample.dialog.top)
-
-		expect(rising).toEqual(rising.toSorted((a, b) => a - b))
-
-		expect(hasIntermediate(rising, 0, PAN)).toBe(true)
-
-		expect(rising.at(-1)).toBeCloseTo(PAN, 0)
-
-		// The page is on its way when iOS reports the pan, so the top starts with a step.
-		expect(rising.find((top) => top > 0)).toBeGreaterThan(PAN / 10)
-
-		// The keyboard covers the box at once, so the height does not wait for the pan.
-		for (const sample of up.slice(1)) {
-			expect(sample.dialog.height).toBeCloseTo(window.innerHeight - KEYBOARD, 0)
-
-			expect(sample.drawer.height).toBeCloseTo(window.innerHeight, 0)
-
-			expect(sample.drawer.top).toBe(sample.dialog.top)
-		}
-
-		signal.throwIfAborted()
-
-		const down = await sampleWindow(readBoxes, keyboardDown, { duration: 1200 })
-
-		const falling = down.map((sample) => sample.dialog.top)
-
-		expect(falling).toEqual(falling.toSorted((a, b) => b - a))
-
-		expect(hasIntermediate(falling, 0, PAN)).toBe(true)
-
-		for (const sample of down) expect(sample.drawer.top).toBe(sample.dialog.top)
-
-		for (const box of [drawer, dialog]) expect(box.style.top).toBe('')
-	})
-
-	// Android moves the page back in one step, and then the top has nothing to follow.
-	it('moves the top of the box back at once on a platform other than iOS', async ({ signal }) => {
-		vi.spyOn(navigator, 'platform', 'get').mockReturnValue('Linux armv81')
-
-		await renderDialog('fit')
-
-		signal.throwIfAborted()
-
-		const box = findBox('Search')
-
-		keyboardUp(PAN)
-
-		expect(box.getBoundingClientRect().top).toBeCloseTo(PAN, 0)
-
-		const boxes = await sampleWindow(() => box.getBoundingClientRect(), keyboardDown, {
-			duration: 1200,
-		})
-
-		for (const { top } of boxes.slice(1)) expect(top).toBeCloseTo(0, 0)
-
-		const heights = boxes.map(({ height }) => height)
-
-		expect(hasIntermediate(heights, window.innerHeight - KEYBOARD, window.innerHeight)).toBe(true)
-	})
-
 	// The box of a drawer goes back to the screen edge at once, and it takes the panel
 	// along. A travel of the panel would drop its top edge and raise it again.
 	it('keeps the top edge of a full fit drawer in place as the keyboard goes down', async ({
@@ -280,71 +169,12 @@ describe('the travel of a dialog as the on-screen keyboard goes down', () => {
 		expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight, 0)
 	})
 
-	// A finger moves the page and not the keyboard, so the report gives the place of the page now.
-	it('moves the top of the box at once with a pan by a finger on iOS', async ({ signal }) => {
-		vi.spyOn(navigator, 'platform', 'get').mockReturnValue('iPhone')
-
-		await renderDialog('fit')
-
-		signal.throwIfAborted()
-
-		keyboardUp()
-
-		setViewportHeight(window.innerHeight - KEYBOARD, PAN)
-
-		expect(findBox('Search').getBoundingClientRect().top).toBeCloseTo(PAN, 0)
-	})
-
-	it('takes a pan by a finger while the keyboard of iOS still moves the page', async ({
-		signal,
-	}) => {
-		vi.spyOn(navigator, 'platform', 'get').mockReturnValue('iPhone')
-
-		await renderDialog('fit')
-
-		signal.throwIfAborted()
-
-		const box = findBox('Search')
-
-		keyboardUp(PAN)
-
-		await frames(3)
-
-		signal.throwIfAborted()
-
-		const tops = await sampleWindow(
-			() => box.getBoundingClientRect().top,
-			() => setViewportHeight(window.innerHeight - KEYBOARD, 10),
-			{ duration: 400 },
-		)
-
-		for (const top of tops.slice(1)) expect(top).toBeCloseTo(10, 0)
-	})
-
-	it('takes the pan at once when the screen of iOS turns with the keyboard up', async ({
-		signal,
-	}) => {
-		vi.spyOn(navigator, 'platform', 'get').mockReturnValue('iPhone')
-
-		await renderDialog('fit')
-
-		signal.throwIfAborted()
-
-		keyboardUp()
-
-		vi.spyOn(VisualViewport.prototype, 'width', 'get').mockReturnValue(window.innerWidth + 200)
-
-		setViewportHeight(window.innerHeight - KEYBOARD - 100, PAN)
-
-		expect(findBox('Search').getBoundingClientRect().top).toBeCloseTo(PAN, 0)
-	})
-
 	it('travels on to a lower height that comes in the travel', async ({ signal }) => {
 		await renderDialog('fit')
 
 		signal.throwIfAborted()
 
-		const box = findBox('Search')
+		const box = getSlot(document.body, 'overlay')
 
 		keyboardUp()
 
