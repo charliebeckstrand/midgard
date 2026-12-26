@@ -95,7 +95,7 @@ function createDimSwipe(
 	elements: readonly Element[],
 	property: 'filter' | typeof PAGE_DIM_SHARE,
 	write: (share: number | null) => void,
-): DimSwipe & { stop: (element: Element) => void } {
+): DimSwipe & { stop: (element: Element) => void; close: () => void } {
 	let running: { animations: Map<Element, Animation>; last: number } | null = null
 
 	function put(share: number | null) {
@@ -131,6 +131,9 @@ function createDimSwipe(
 			running.animations.delete(element)
 
 			if (running.animations.size === 0) put(running.last === 1 ? null : running.last)
+		},
+		close: () => {
+			if (running?.last === 1) put(null)
 		},
 		hold: put,
 		travel: (shares, duration) => {
@@ -210,7 +213,7 @@ export type PageDimHandle = {
  * The handle finds the elements once. A change of the dim then writes only the
  * attribute, so the style of the old dim, and its `transition`, are in place
  * when the browser reads the new dim, and the filter fades. An element with no
- * mark gets the `clear` dim first, and the read of its style puts that in place.
+ * mark gets the `clear` dim first, and a style flush puts that in place.
  *
  * @param page - The elements of the page outside the overlay.
  * @param box - The box of the overlay.
@@ -248,7 +251,7 @@ export function createPageDim(page: Iterable<Element>, box: Element): PageDimHan
 		}
 	}
 
-	const { stop, ...swipe } = createDimSwipe(elements, 'filter', (share) => {
+	const { stop, close, ...swipe } = createDimSwipe(elements, 'filter', (share) => {
 		mark.share = share
 
 		write()
@@ -270,7 +273,9 @@ export function createPageDim(page: Iterable<Element>, box: Element): PageDimHan
 
 			current = dim
 
-			if (dim !== 'clear') strength = dim
+			// A close ends a return to the whole dim, and the filter fades to clear.
+			if (dim === 'clear') close()
+			else strength = dim
 
 			write()
 		},
