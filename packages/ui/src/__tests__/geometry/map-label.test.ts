@@ -67,13 +67,25 @@ function readRooms(regions: Rings[]) {
 	)
 }
 
-/** The callouts of a map at a scale, or `null` where one text has no place. */
-function readCallouts(regions: Rings[], unitsPerPixel: number) {
-	const statics = makeGeometry(regions)
+/**
+ * The callouts of a map at a scale, or `null` where one text has no place. The
+ * first region is wide, and `copies` of it lie on it. They hold their texts, so
+ * the callouts are the exceptions.
+ */
+function readCallouts(regions: Rings[], unitsPerPixel: number, copies = 9) {
+	const [wide] = regions
 
-	const boxes = regions.map(() => TEXT)
+	if (wide === undefined) throw new Error('The map has no region.')
 
-	return labelCallouts(statics, labelRooms(statics, boxes), boxes, unitsPerPixel)
+	const filled = [...regions, ...Array.from({ length: copies }, () => wide)]
+
+	const statics = makeGeometry(filled)
+
+	const boxes = filled.map(() => TEXT)
+
+	const callouts = labelCallouts(statics, labelRooms(statics, boxes), boxes, unitsPerPixel)
+
+	return callouts?.slice(0, regions.length) ?? null
 }
 
 /** The callout of one region. */
@@ -349,15 +361,15 @@ describe('labelCallouts', () => {
 		])
 	})
 
-	it('gives up where most regions cannot hold their text', () => {
-		const counties = [0, 1, 2].map((row): Rings => [rect(800, row * 60, 10, 10)])
+	it('gives up where more than a quarter of the texts need a callout', () => {
+		const small = [0, 1].map((row): Rings => [rect(800, row * 60, 10, 10)])
 
-		expect(readCallouts([[rect(0, 0, 790, 600)], ...counties, [rect(999, 0, 1, 1)]], 1)).toBeNull()
+		const regions: Rings[] = [[rect(0, 0, 790, 600)], ...small]
 
-		// Two more regions that hold their text make room for the same callouts.
-		const wide = [0, 1, 2].map((row): Rings => [rect(0, row * 200, 790, 200)])
+		// Two of 8 texts, and two of 7.
+		expect(readCallouts(regions, 1, 5)).not.toBeNull()
 
-		expect(readCallouts([...wide, ...counties, [rect(998, 0, 2, 600)]], 0.09)).not.toBeNull()
+		expect(readCallouts(regions, 1, 4)).toBeNull()
 	})
 
 	it('gives up for each region where one has no open ground in reach', () => {

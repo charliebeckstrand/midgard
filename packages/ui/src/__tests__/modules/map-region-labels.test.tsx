@@ -64,6 +64,9 @@ const COAST: MapFeatureCollection = {
 	],
 }
 
+/** The coast with more wide regions, so that one more text can stand beside its region. */
+const ROOMY = [...COAST.features, ...[0, 1, 2].map((row) => square('W', 700, 310 + row * 160, 150))]
+
 function coastPlat(extra?: Partial<Parameters<typeof MapPlat>[0]>) {
 	return (
 		<MapPlat
@@ -152,7 +155,7 @@ describe('MapPlat regionText', () => {
 
 	it('keeps a text off the border, with its descenders and its marks', () => {
 		const fits = (id: string, side: number) => {
-			const geography = { ...COAST, features: [...COAST.features, square(id, 200, 850, side)] }
+			const geography = { ...COAST, features: [...ROOMY, square(id, 200, 850, side)] }
 
 			const { container } = renderUI(coastPlat({ geography }))
 
@@ -179,7 +182,7 @@ describe('MapPlat regionText', () => {
 
 	it('keeps a text off the borders at its sides', () => {
 		const fits = (id: string, width: number) => {
-			const geography = { ...COAST, features: [...COAST.features, block(id, 200, 850, width, 100)] }
+			const geography = { ...COAST, features: [...ROOMY, block(id, 200, 850, width, 100)] }
 
 			const { container } = renderUI(coastPlat({ geography }))
 

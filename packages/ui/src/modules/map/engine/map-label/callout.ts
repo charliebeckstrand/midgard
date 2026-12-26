@@ -33,7 +33,7 @@ const LINE_LIMIT = 110
 /** How many times more the ground of another region under a line costs than open ground. */
 const OVER_COST = 2
 
-/** The most that a spot can cost, in CSS pixels. Past it, a line is harder to follow than a zoom. */
+/** The most that a spot can cost, in CSS pixels. Past it, a line is hard to follow. */
 const COST_LIMIT = 200
 
 /** The ground that the start of a line keeps clear of other lines, in CSS pixels. */
@@ -252,8 +252,14 @@ function placeByMove(placed: readonly Placed[], seat: Seat): Placed[] | null {
 	return null
 }
 
+/**
+ * The most of the texts that can stand beside their region. A callout is for the
+ * exceptions: with more of them, as on a map of counties, the lines cover the map.
+ */
+const CALLOUT_SHARE = 1 / 4
+
 /** The most orders that the search tries before it gives up. */
-const TRIES = 12
+const TRIES = 6
 
 /**
  * Seats each region, or gives `null` where one has no spot. The order decides
@@ -302,9 +308,7 @@ export function labelCallouts(
 
 	const held = texts.filter(({ room }) => room.reach >= unitsPerPixel)
 
-	// Most regions cannot hold their text, as on a map of counties. Their lines
-	// would cover the map.
-	if (held.length * 2 < texts.length) return null
+	if (texts.length - held.length > texts.length * CALLOUT_SHARE) return null
 
 	const callouts: (MapLabelCallout | null)[] = rooms.map(() => null)
 

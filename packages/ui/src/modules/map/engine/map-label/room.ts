@@ -188,7 +188,7 @@ const OPEN_ROOM = 0.6
  * against the open ground, because in a slanted region that ground is a narrow
  * band, and a long step goes over its side.
  */
-const ROOM_STEPS = 16
+const ROOM_STEPS = 8
 
 /** The most steps across a region, which bounds the search in a region that is almost a line. */
 const REGION_STEPS = 256

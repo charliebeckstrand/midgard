@@ -126,8 +126,9 @@ type MapPlatBaseProps = AccessibleName &
 		 * text beside it on open ground, with a line. A press on that text is a press
 		 * on the region.
 		 *
-		 * @remarks The map draws the text of each region, or none. Where one text has
-		 * no place, as on a narrow plot or on a map of counties, no text draws.
+		 * @remarks The map draws the text of each region, or none. No text draws where
+		 * one has no place, or where more than a quarter of them would need a line.
+		 * Examples are a narrow plot and a map of counties.
 		 */
 		regionText?: (feature: MapFeature) => string | undefined
 		/**
