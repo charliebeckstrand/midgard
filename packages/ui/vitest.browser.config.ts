@@ -106,9 +106,9 @@ const FIRST_PAINT_FILES = ['src/__tests__/browser/chat-transcript-first-paint.te
  * The files whose subject is a layout that WebKit computes apart from
  * Chromium, so a fix that passes in Chromium can fail on an iPhone. WebKit
  * breaks a line after an icon by the `white-space` of the next text, and
- * Chromium does not. WebKit gives a flex item with a height an automatic
- * smallest height that can stop it from shrinking. The instance
- * `layout-webkit` runs these files with no module mock.
+ * Chromium does not. WebKit can give a flex item with a height an automatic
+ * smallest height that is its full height, so the item does not shrink. The
+ * instance `layout-webkit` runs these files with no module mock.
  */
 const LAYOUT_FILES = [
 	'src/__tests__/browser/chat-activity-wrap.test.tsx',
