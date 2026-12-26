@@ -225,6 +225,7 @@ describe('the results of the president of Brazil', () => {
 			'Flavio Nantes Bolsonaro led with 66.57%.',
 		)
 	})
+
 	it('tells no leader of a state in a link preview before the race is called', async () => {
 		const result = await contestResult('br', { ...contest, runoff: undefined })
 

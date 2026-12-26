@@ -24,7 +24,7 @@ export type Contest = {
 	runoff?: number
 	/**
 	 * Where the races of the office sit: one for the whole `country`, one in each
-	 * `region` of the country, or one in each `district` of a region.
+	 * `region`, or one in each `district`.
 	 */
 	depth: 'country' | 'region' | 'district'
 	/**

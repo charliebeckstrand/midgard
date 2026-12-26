@@ -23,7 +23,11 @@ function openRaces(entries: readonly RaceEntry[]): RaceEntry[] {
 	return entries.filter((entry) => !entry.called && entry.seats > 0)
 }
 
-/** The overview of an election: the balance of power or the result of each office, the closest races, the latest calls, and every race not called. */
+/**
+ * The overview of an election: the balance of power or the result of each
+ * office, then the closest races and the latest calls. Every race that is not
+ * called is last.
+ */
 export async function OverviewView({
 	election,
 	results,

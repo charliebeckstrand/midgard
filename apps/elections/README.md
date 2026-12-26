@@ -257,7 +257,8 @@ A district takes its own text, and the picture of the House of its state.
 A page that lists elections takes the picture of its newest election.
 
 The picture is a map with no words, because the message app shows the title under it.
-An election takes the map of its House, which has a result for each state, and an office takes its own map.
+An election takes the map of its office with a race in each district, such as the House, or else of its first office.
+An office takes its own map.
 A state shows its counties in one gray, and an office in a state shows the leader of each county.
 
 The `preview-image` route of each page of an election draws the picture with `ImageResponse` from `next/og` (`src/components/preview-picture`).
