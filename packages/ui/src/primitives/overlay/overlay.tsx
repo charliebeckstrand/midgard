@@ -75,9 +75,10 @@ export type OverlayProps = {
 	 * keyboard of a field in it. `follow` fits the box to the keyboard as it
 	 * goes up and down, so a panel docked to an edge stays on that edge. `travel`
 	 * fits the box as the keyboard goes up. When the keyboard starts to go down,
-	 * the box travels back to its full height in one motion. Only the overlay of
-	 * the focused field follows the keyboard. An overlay under it keeps its box,
-	 * and it does not move when iOS pans the page.
+	 * the box travels back in one motion, to its full height or to the top of a
+	 * shorter keyboard that replaces the first. Only the overlay of the focused
+	 * field follows the keyboard. An overlay under it keeps its box, and it does
+	 * not move when iOS pans the page.
 	 * @defaultValue 'follow'
 	 */
 	keyboard?: 'follow' | 'travel'

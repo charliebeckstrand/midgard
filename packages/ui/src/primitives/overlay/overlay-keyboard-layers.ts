@@ -20,7 +20,9 @@ import type { MotionHeightHost } from '../motion/context'
  * alone fits its box to the visual viewport, so it stays above the keyboard.
  * Each other layer keeps its full box and cancels the pan, so it does not move
  * on the screen. A layer is not resized or moved for a keyboard that it does
- * not own.
+ * not own. One layer is an exception: the box of a Dialog that goes back from
+ * its own fit. It goes only as far as the keyboard on screen lets it, also when
+ * that keyboard is for another field, such as the address bar.
  *
  * The layer of a field is the overlay that holds the field. A field in a
  * floating surface, such as a popover, is in the layer that the surface
@@ -252,16 +254,9 @@ function fitLayer(layer: KeyboardLayer, viewport: VisualViewport) {
 
 	// Less than one pixel is rounding.
 	if (last === null || Math.abs(last.width - width) >= 1) {
-		const next = findBox(layer, viewport)
-
-		layer.fit =
-			layer.travel !== null && next !== null && isFit(next) && covered(layer, viewport)
-				? { box: next, width }
-				: null
-
 		layer.flight?.end()
 
-		write(layer, next)
+		startFit(layer, viewport, width)
 
 		return
 	}
@@ -278,7 +273,7 @@ function fitLayer(layer: KeyboardLayer, viewport: VisualViewport) {
 	const from = layer.box
 
 	if (from && isFit(from) && next.height > from.height && !layer.travel?.readReducedMotion()) {
-		startTravel(layer, from, next.height)
+		startTravel(layer, from, next.height, viewport)
 
 		return
 	}
@@ -287,7 +282,19 @@ function fitLayer(layer: KeyboardLayer, viewport: VisualViewport) {
 
 	write(layer, next)
 
-	if (next.height > last.box.height) endFit(layer)
+	if (next.height > last.box.height) endFit(layer, viewport)
+}
+
+/** Writes the box that `layer` takes now, and keeps it as a fit when it is for the keyboard. */
+function startFit(layer: KeyboardLayer, viewport: VisualViewport, width: number) {
+	const next = findBox(layer, viewport)
+
+	layer.fit =
+		layer.travel !== null && next !== null && isFit(next) && covered(layer, viewport)
+			? { box: next, width }
+			: null
+
+	write(layer, next)
 }
 
 /**
@@ -301,7 +308,7 @@ function fitLayer(layer: KeyboardLayer, viewport: VisualViewport) {
  * The top goes with the height. The pan of the page ends with the keyboard, and a
  * top that goes back at once makes the panel jump up the screen.
  */
-function startTravel(layer: KeyboardLayer, from: FitBox, to: number) {
+function startTravel(layer: KeyboardLayer, from: FitBox, to: number, viewport: VisualViewport) {
 	if (layer.flight) {
 		layer.flight.from = from
 
@@ -344,7 +351,7 @@ function startTravel(layer: KeyboardLayer, from: FitBox, to: number) {
 	height.on('animationComplete', () => {
 		if (layer.fit) write(layer, layer.fit.box)
 
-		endFit(layer)
+		endFit(layer, viewport)
 
 		layer.flight?.end()
 	})
@@ -353,19 +360,13 @@ function startTravel(layer: KeyboardLayer, from: FitBox, to: number) {
 }
 
 /**
- * Gives `layer` its full box when the visual viewport fills the window and the
- * layer does not own the keyboard. The box has that height then, so it does not
- * move. A shorter keyboard, such as the keyboard of the address bar, keeps the
- * fit.
+ * Ends the fit of `layer` when the visual viewport fills the window. The box has
+ * that height then, so it does not move. The owner of a keyboard that still
+ * covers a part keeps its fit. A shorter keyboard, such as the keyboard of the
+ * address bar, keeps the fit too.
  */
-function endFit(layer: KeyboardLayer) {
-	const viewport = window.visualViewport
-
-	if (layer === owner || !viewport || !fillsWindow(viewport)) return
-
-	layer.fit = null
-
-	write(layer, findBox(layer, viewport))
+function endFit(layer: KeyboardLayer, viewport: VisualViewport) {
+	if (layer.fit && fillsWindow(viewport)) startFit(layer, viewport, layer.fit.width)
 }
 
 /** Whether `box` is a fit, and not the full height. */

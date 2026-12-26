@@ -185,6 +185,37 @@ describe('the travel of a dialog as the on-screen keyboard goes down', () => {
 		expect(box.offsetHeight).toBe(window.innerHeight - KEYBOARD / 2)
 	})
 
+	// The button of Android that hides the keyboard leaves the focus on the field.
+	it('gives the full box back when the field loses the focus after the travel', async ({
+		signal,
+	}) => {
+		await renderDialog('fit')
+
+		signal.throwIfAborted()
+
+		const box = getSlot(document.body, 'overlay')
+
+		const { height } = box.getBoundingClientRect()
+
+		keyboardUp()
+
+		const fitted = box.offsetHeight
+
+		setViewportHeight(window.innerHeight)
+
+		await sampleTravel(box, fitted, height)
+
+		await pause(600)
+
+		signal.throwIfAborted()
+
+		act(() => {
+			screen.getByRole('textbox', { name: 'Name' }).blur()
+		})
+
+		expect(box.style.height).toBe('')
+	})
+
 	it('travels to a new height of the content after the box lands', async ({ signal }) => {
 		const panel = await renderDialog('fit')
 
