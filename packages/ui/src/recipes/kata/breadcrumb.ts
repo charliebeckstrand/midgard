@@ -22,8 +22,9 @@ export const k = defineKata(
 			// The start of the line keeps room for one `…` mark. The first crumb takes the
 			// room back while it is on the line, so a trail that fits paints as it would
 			// without the room. The first crumb is at least as wide as the room, so a first
-			// label that is narrower than the mark has more space after it. The clip keeps space for the focus ring above and below
-			// the line, and the list keeps the height of one line in the row.
+			// label that is narrower than the room has more space after it. The clip keeps
+			// space for the focus ring above and below the line, and the list keeps the
+			// height of one line in the row.
 			list: [
 				flex.row,
 				'flex-wrap',
@@ -39,9 +40,8 @@ export const k = defineKata(
 				'in-data-collapse:[--ui-breadcrumb-mark:0.75em] in-data-collapse:[--ui-breadcrumb-ring:--spacing(1)]',
 				// On a coarse pointer, the mark is as wide as the floor of `TouchTarget`, with
 				// its text at the center. The room holds the mark from the start of its text,
-				// so the text lines up with what is above or below the trail, and the rest of
-				// the mark goes out past the start of the line. A first label that is narrower
-				// than the room, such as `UI`, then has more space after it.
+				// so the text lines up with what is above or below the trail. The rest of the
+				// mark goes out past the start of the line.
 				'in-data-collapse:[--ui-breadcrumb-room:calc((var(--ui-breadcrumb-mark)+0.75em)/2)]',
 				'pointer-coarse:in-data-collapse:[--ui-breadcrumb-mark:--spacing(11)]',
 				dan.gap.breadcrumb,
