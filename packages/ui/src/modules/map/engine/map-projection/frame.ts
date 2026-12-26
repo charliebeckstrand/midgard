@@ -116,3 +116,19 @@ export function pixelScale(width: number, aspect: number): string {
 
 	return `transform:scale(calc(${width} / tan(atan2(${drawn}, 1px))));transform:scale(calc(${width}px / ${drawn}))`
 }
+
+/**
+ * A coordinate of a mark as an attribute draws it, in frame units: six
+ * decimals.
+ *
+ * The zoom scales the frame, so it scales the rounding step too. A map of a
+ * country that zooms in to one neighborhood scales it by thousands. At the
+ * three decimals that a chart keeps, a dot there jumps by pixels, and a count
+ * leaves the middle of its dot. At six, the step stays under a hundredth of a
+ * pixel. A finer step only makes the attribute longer.
+ *
+ * @internal
+ */
+export function roundFrame(value: number): number {
+	return Math.round(value * 1_000_000) / 1_000_000
+}

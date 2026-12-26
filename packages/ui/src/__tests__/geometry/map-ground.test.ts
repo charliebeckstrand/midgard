@@ -266,9 +266,9 @@ describe('groundPoints', () => {
 		).toBe('1,2 3,4')
 	})
 
-	it('rounds to a thousandth of a frame unit', () => {
+	it('rounds to a millionth of a frame unit', () => {
 		// The ring regenerates on every zoom notch; full float expansion would put seventeen significant
-		// figures per ordinate into the DOM for a boundary invisible past three.
-		expect(groundPoints([{ x: 1 / 3, y: 2 / 3 }])).toBe('0.333,0.667')
+		// figures per ordinate into the DOM for a boundary no zoom shows past six.
+		expect(groundPoints([{ x: 1 / 3, y: 2 / 3 }])).toBe('0.333333,0.666667')
 	})
 })

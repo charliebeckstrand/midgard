@@ -3,10 +3,12 @@ import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createElement as h } from 'react'
 import type { ChartPress } from 'ui/modules/chart'
+import type { MapPlatProps } from 'ui/modules/map'
 import { describe, expect, it, vi } from 'vitest'
 import type { PlacesMapProps } from '../../components/places-map/places-map'
 import { PlacesMap } from '../../components/places-map/places-map'
-import { WORLD } from '../../utilities/places-view'
+import { atlasRegions } from '../../utilities/places-atlas'
+import { UNITED_STATES_VIEW, WORLD, viewZoomMax } from '../../utilities/places-view'
 import { place } from '../fixtures'
 
 /** The handlers that the map gave to the two marks at the last render. */
@@ -15,12 +17,21 @@ const handlers: {
 	point?: (id: string, index: number, merged: number[], press: ChartPress) => void
 } = {}
 
+/** The zoom that the map gave to the plat at the last render. */
+let zoom: MapPlatProps['zoom']
+
 // The marks keep the handlers that the map gives them and draw nothing. The
 // engine sends each press to these handlers, and `ui` tests how it does that.
 vi.mock('ui/modules/map', async (original) => ({
 	...(await original<typeof import('ui/modules/map')>()),
-	MapPlat: (props: { onRegionClick: typeof handlers.region; children: ReactNode }) => {
+	MapPlat: (props: {
+		onRegionClick: typeof handlers.region
+		zoom: MapPlatProps['zoom']
+		children: ReactNode
+	}) => {
 		handlers.region = props.onRegionClick
+
+		zoom = props.zoom
 
 		return props.children
 	},
@@ -37,7 +48,7 @@ const DOUBLE_TAP: ChartPress = { pointerType: 'touch', count: 2 }
 
 const CLICK: ChartPress = { pointerType: 'mouse', count: 1 }
 
-function renderMap() {
+function renderMap(fields: Partial<PlacesMapProps> = {}) {
 	const onDrill = vi.fn<PlacesMapProps['onDrill']>()
 
 	const onSelect = vi.fn<PlacesMapProps['onSelect']>()
@@ -52,6 +63,7 @@ function renderMap() {
 		onDrill,
 		selected: { places: [], trips: [] },
 		onSelect,
+		...fields,
 	}
 
 	render(h(PlacesMap, props))
@@ -90,5 +102,19 @@ describe('PlacesMap presses', () => {
 		handlers.region?.('Ohio', 1, CLICK)
 
 		expect(onDrill.mock.calls).toEqual([['Oregon'], ['Ohio']])
+	})
+})
+
+describe('PlacesMap zoom', () => {
+	it('zooms in as far as the view allows, and follows the view', () => {
+		const regions = atlasRegions('states')
+
+		renderMap({ regions, view: UNITED_STATES_VIEW })
+
+		expect(zoom).toMatchObject({ max: viewZoomMax(UNITED_STATES_VIEW, regions) })
+
+		renderMap()
+
+		expect(zoom).toMatchObject({ max: 8 })
 	})
 })

@@ -32,8 +32,8 @@ export function tableRows(container: HTMLElement) {
  *
  * A layer with no transform gives `1`, the identity. Thus a caller can
  * multiply by the result whether or not the layer has a transform.
- * `transformAttribute` rounds to three decimals, so read the result to three
- * places and no more.
+ * `transformAttribute` rounds to six decimals, so read the result to six places
+ * and no more.
  */
 export function layerScale(element: Element | null | undefined): number {
 	const match = /scale\((-?[\d.]+)\)/.exec(element?.getAttribute('transform') ?? '')

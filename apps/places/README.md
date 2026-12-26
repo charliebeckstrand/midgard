@@ -32,6 +32,10 @@ The world draws under Mercator, one country or one state under a mercator center
 Mercator is not the honest choice about area.
 It is the honest choice about shape, which is what a reader checks a coastline against, and area is not what a map of places you have been is for.
 
+A country or a state zooms in until the map shows about 2.5 km from side to side (`viewZoomMax`).
+The places of one city thus separate into their own dots.
+The world stops at 8 times, and the reader opens a country to go further in.
+
 Antarctica is not drawn.
 Every world projection stretches the pole into a band across the foot of the frame, and it takes a tenth of the height to say nothing a reader of this app is looking for.
 A place recorded there still draws; it groups under no country, which is the same answer the map gives for a place at sea.

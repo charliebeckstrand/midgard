@@ -34,8 +34,8 @@
 
 import type { GeoPermissibleObjects, GeoProjection } from 'd3-geo'
 import { geoCentroid } from 'd3-geo'
-import { round } from '../../../../plot/coords'
 import { noop } from '../../../../utilities/noop'
+import { roundFrame } from '../map-projection/frame'
 import type {
 	LngLat,
 	MapFeature,
@@ -177,7 +177,7 @@ function projectRun(points: LngLat[], project: MapProjector): MapPoint2D[] {
 /** The `M…L…` command run through projected frame points. @internal */
 function polylineCommands(points: MapPoint2D[]): string {
 	return points
-		.map((at, index) => `${index === 0 ? 'M' : 'L'}${round(at.x)},${round(at.y)}`)
+		.map((at, index) => `${index === 0 ? 'M' : 'L'}${roundFrame(at.x)},${roundFrame(at.y)}`)
 		.join('')
 }
 
@@ -563,7 +563,7 @@ export function areaAnchor(polygons: MapPolygons): LngLat[] {
  * @internal
  */
 export function dotPath(at: MapPoint2D): string {
-	return `M${round(at.x)},${round(at.y)}l0,0`
+	return `M${roundFrame(at.x)},${roundFrame(at.y)}l0,0`
 }
 
 /**
@@ -592,7 +592,9 @@ export function squareDotStroke(at: MapPoint2D, width: number): { d: string; str
 
 	const half = (width - strokeWidth) / 2
 
-	const [left, top, right, bottom] = [at.x - half, at.y - half, at.x + half, at.y + half].map(round)
+	const [left, top, right, bottom] = [at.x - half, at.y - half, at.x + half, at.y + half].map(
+		roundFrame,
+	)
 
 	return {
 		d: `M${left},${top}H${right}V${bottom}H${left}Z${dotPath(at)}`,
@@ -641,11 +643,11 @@ export function ringArcs(at: MapPoint2D, radius: number, shares: readonly number
 	const point = (turn: number) => {
 		const angle = turn * 2 * Math.PI - Math.PI / 2
 
-		return `${round(at.x + radius * Math.cos(angle))},${round(at.y + radius * Math.sin(angle))}`
+		return `${roundFrame(at.x + radius * Math.cos(angle))},${roundFrame(at.y + radius * Math.sin(angle))}`
 	}
 
 	// No arc is longer than half the ring, so the large-arc flag is always 0.
-	const arc = (end: number) => `A${round(radius)},${round(radius)} 0 0 1 ${point(end)}`
+	const arc = (end: number) => `A${roundFrame(radius)},${roundFrame(radius)} 0 0 1 ${point(end)}`
 
 	let start = 0
 

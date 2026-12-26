@@ -291,6 +291,20 @@ export function regionFrame(
 }
 
 /**
+ * How far a geography reaches, in kilometers: the longer side of the box that
+ * holds it. The width is measured at the middle latitude of the box. The box of
+ * a region across the antimeridian has its west side east of its east side, so
+ * the width goes the short way round.
+ */
+export function geographyKm(geography: MapFeatureCollection): number {
+	const [[west, south], [east, north]] = geoBounds(geography as Parameters<typeof geoBounds>[0])
+
+	const width = ((east - west + 360) % 360) * Math.cos((((south + north) / 2) * Math.PI) / 180)
+
+	return Math.max(width, north - south) * KM_PER_DEGREE
+}
+
+/**
  * Each region beside the box that holds it.
  *
  * Split from the grouping because it depends on the atlas alone, and an atlas

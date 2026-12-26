@@ -1,7 +1,6 @@
 /**
- * The points and the coordinate formatting of the SVG paths of the chart and
- * the map, so every `d`-builder rounds the same way, independent of React and
- * styling.
+ * The points of the chart and the map, and the coordinate formatting of the SVG
+ * paths of the chart, independent of React and styling.
  */
 
 /** A point in `viewBox` user units, structurally shared with the frame's anchors. @internal */
@@ -9,8 +8,9 @@ export type Vec = { x: number; y: number }
 
 /**
  * Rounds a frame ordinate to three decimals. Each writer of a mark coordinate
- * in the chart and the map reads this one rule, so no two writers can settle on
- * different precision. The map regions have a coarser rule of their own.
+ * in the chart reads this one rule, so no two writers can settle on different
+ * precision. The marks of a map have a finer rule, because a map zooms
+ * (`roundFrame`), and its regions have a coarser one.
  *
  * The prepaint writes each length at the precision of its fit, so the edge of
  * a measured path differs from the prepaint edge by at most the precision of
