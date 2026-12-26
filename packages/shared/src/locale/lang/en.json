@@ -33,7 +33,7 @@
 	},
 	"shared.auth.codeRejected": {
 		"defaultMessage": "That code was not accepted. Try again.",
-		"description": "The error of a second-step code that the gateway refused without a reason."
+		"description": "The error of a second-step code that the gateway refused."
 	},
 	"shared.auth.codeSent": {
 		"defaultMessage": "Enter the 6-digit code we sent to your email.",

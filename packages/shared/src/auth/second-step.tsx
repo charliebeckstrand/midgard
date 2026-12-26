@@ -217,6 +217,9 @@ export function SecondStep({
 
 		setServerError('')
 
+		// The new code replaces the typed one, so its error goes too.
+		codeForm.current?.reset()
+
 		await sendCode('resent')
 	}
 
