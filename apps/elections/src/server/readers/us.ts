@@ -167,6 +167,7 @@ function readNationalRace(id: number, value: unknown): NationalRace {
 		day: raceDay(raw.election_date),
 		updated: text(raw.last_updated, 'race.last_updated'),
 		parties: readParties(raw.candidates),
+		whole: null,
 		regions: Object.entries(record(raw.region_results, 'race.region_results')).map(
 			([key, region]) => readRegion(key, region),
 		),

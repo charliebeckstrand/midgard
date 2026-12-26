@@ -9,9 +9,13 @@ import { SubregionMap } from '../components/race-detail/subregion-map'
 import type { ReadError } from '../components/retry-alert'
 import { findRegion } from '../elections/regions'
 import { findContest, findElection } from '../elections/registry'
+import { BR_READER } from '../server/readers/br'
 import { US_READER } from '../server/readers/us'
+import { subregionNames } from '../server/subregion-names'
 import { subregionShapes } from '../server/subregion-shapes'
 import { readEntries } from '../utilities/results'
+import acreRunoff from './fixtures/br-ac-president-runoff.json'
+import firstRound from './fixtures/br-president.json'
 import senate from './fixtures/senate.json'
 
 vi.mock('../api/region-api', () => ({ fetchSubregionShapes: vi.fn(() => new Promise(() => {})) }))
@@ -95,6 +99,41 @@ describe('RaceDetail', () => {
 		expect(shows(null)).toBe(true)
 
 		expect(shows({ onRetry: () => {}, retrying: false })).toBe(false)
+	})
+
+	it('does not call the part of a race for the whole country before that race', () => {
+		const brazil = findElection('2026', 'br', 'general')
+
+		const president = brazil && findContest(brazil, 'president')
+
+		if (president === undefined) throw new Error('The registry has no president.')
+
+		// The first round, which is not called.
+		const national = BR_READER.readNationalRace(130870, firstRound, [])
+
+		const [acre] = readEntries('br', president, national)
+
+		if (acre === undefined) throw new Error('The fixture has no part of Acre.')
+
+		render(
+			h(QueryClientProvider, {
+				client: new QueryClient(),
+				children: h(RaceDetail, {
+					entry: acre,
+					race: BR_READER.readRace(162829, acreRunoff, '12', subregionNames('br')),
+					error: null,
+					onSubregion: () => {},
+					view: 'overview',
+					onViewChange: () => {},
+					shapes: null,
+					SubregionMap,
+				}),
+			}),
+		)
+
+		expect(screen.getByLabelText('Not called')).toBeInTheDocument()
+
+		expect(screen.queryByLabelText('Called')).toBeNull()
 	})
 
 	it('names the first round with no day when civicAPI gives none', () => {

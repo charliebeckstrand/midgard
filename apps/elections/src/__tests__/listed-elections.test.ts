@@ -32,6 +32,7 @@ describe('listedElections', () => {
 				reporting,
 				updated: '2026-12-04T05:49:52.190Z',
 				parties: [],
+				whole: null,
 				// The key of a district, which a statewide race reads by its state.
 				regions: [{ ...region, key: brazil.has(id) ? 'sp' : 'ga-06', reporting, candidates }],
 			}))

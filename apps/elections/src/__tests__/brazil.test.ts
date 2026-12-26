@@ -275,7 +275,7 @@ describe('the results of Brazil', () => {
 		} as const
 
 		expect(
-			previewDescription([{ ...result, national: { parties: [republicanos] } }], {
+			previewDescription([{ ...result, national: { parties: [republicanos], whole: null } }], {
 				region: null,
 				contest: result.contest,
 				district: null,

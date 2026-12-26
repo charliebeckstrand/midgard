@@ -1,8 +1,8 @@
 import type { DateText } from 'ui/server'
 import { formatDateText } from 'ui/server'
 import type { Election } from '../elections/registry'
-import { isCounting } from './race-math'
-import type { OfficeRaces } from './results'
+import type { CountedOffice } from './race-math'
+import { countedRaces, isCounting } from './race-math'
 
 /**
  * The pages of a level: every election, the elections of a year, and the
@@ -21,14 +21,14 @@ export type ListedElection = Election & { status: ElectionStatus }
  * election with no votes, or with no races yet, is still to come. It is past
  * once the count of each race ended.
  */
-export function electionStatus(races: readonly OfficeRaces[]): ElectionStatus {
-	const entries = races.flatMap((office) => office.entries)
+export function electionStatus(offices: readonly CountedOffice[]): ElectionStatus {
+	const races = countedRaces(offices)
 
-	const voted = entries.some((entry) => entry.candidates.some((candidate) => candidate.votes > 0))
+	const voted = races.some((race) => race.candidates.some((candidate) => candidate.votes > 0))
 
 	if (!voted) return 'upcoming'
 
-	return isCounting(entries) ? 'live' : 'past'
+	return isCounting(races) ? 'live' : 'past'
 }
 
 /**

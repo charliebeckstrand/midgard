@@ -4,7 +4,7 @@ Election results by state, district, and county.
 The app shows two elections of 2026:
 
 - The midterms of the US: the Senate, the House, and the governors.
-- The general election of Brazil: the Senate and the governors.
+- The general election of Brazil: the president, the Senate, and the governors.
 
 ```bash
 pnpm --filter elections dev
@@ -33,19 +33,29 @@ A national race of civicAPI gives an office: the race of each state or district,
 The US has three.
 One race of a state gives its counties.
 
-Brazil has one national race for the Senate and one for the governors, but each gives only the votes of the parties.
+Brazil has one national race for the Senate and one for the governors, but each of the two gives only the votes of the parties.
 It names no candidate and no winner, so the reader of Brazil also reads the race of each state, and counts the seats from the winners there.
 It reads them from civicAPI and not from the cache of each race, whose entry can be old already.
 
 A runoff is a race of its own in civicAPI, and the national race keeps the first round, with no winner.
 The registry names the race of each runoff (`runoffs`).
 The region then takes its votes, its winner, its counties, and its times from the runoff, and the party of the winner takes the seat (`src/server/runoffs.ts`).
+A race for the whole country has one runoff (`runoff`), which gives the result of the country and of each region.
 In a first round of Brazil with no majority, civicAPI marks both candidates of the runoff as winners.
 Thus the reader does not call a race that has more marks than seats.
 
 A race can fill more than one seat: a Senate race of Brazil fills two.
 The race is called once each of its seats has a winner.
 Its lead is the lead for the last seat: in a race for two seats, the lead of the second candidate over the third.
+
+The race for president of Brazil is one race for the whole country (`whole` in `NationalRace`).
+Each state holds a part of it.
+A part fills no seat, so it has no winner.
+Thus a map gives a state the color of its leader, and the pages of the election list no part as an open race.
+The page of a state shows its own part.
+A part is called once the whole race is called.
+The votes from abroad are in no state, so they count only in the totals of the race.
+The count of the race ends when those totals are fully in, and not only the states.
 
 civicAPI does not have the winner of the governor of Rio de Janeiro.
 The electoral court confirmed that winner after a new count, so the reader of Brazil names the winner by hand, with the source (`CONFIRMED` in `src/server/readers/br.ts`).
@@ -80,7 +90,7 @@ Thus the overview of its election has no Latest calls, and its races show no tim
 ## The elections
 
 `src/elections/registry.ts` holds the elections.
-A new election is one more entry, with the same routes and screens: the screens read the depth of each contest (`region` or `district`) and its majority, never the name of an office.
+A new election is one more entry, with the same routes and screens: the screens read the depth of each contest (`country`, `region`, or `district`) and its majority, never the name of an office.
 The status of an election comes from its races, and no one sets it.
 An election with no votes is still to come, and it is past once each of its races is fully in and called.
 
@@ -103,8 +113,8 @@ A new country needs its own data, and no new screen:
 - Its parties, with their colors, their codes, and their order (`src/elections/parties.ts`).
 - The source of its maps, and whether civicAPI gives the times of its races (`src/elections/sources.ts`).
 
-An office must have one race in each region or district.
-The app cannot show an office with one race for the whole country, such as a president.
+The registry says where the races of an office are (`depth`).
+An office has one race for the whole country, one in each region, or one in each district.
 
 The shapes of the US come from `us-atlas`.
 No package has the shapes of Brazil, so the repository holds them (`src/elections/atlases`).
@@ -247,7 +257,8 @@ A district takes its own text, and the picture of the House of its state.
 A page that lists elections takes the picture of its newest election.
 
 The picture is a map with no words, because the message app shows the title under it.
-An election takes the map of its House, which has a result for each state, and an office takes its own map.
+An election takes the map of its office with a race in each district, such as the House, or else of its first office.
+An office takes its own map.
 A state shows its counties in one gray, and an office in a state shows the leader of each county.
 
 The `preview-image` route of each page of an election draws the picture with `ImageResponse` from `next/og` (`src/components/preview-picture`).
