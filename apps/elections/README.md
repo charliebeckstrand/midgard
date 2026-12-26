@@ -63,7 +63,8 @@ An election with no votes is still to come, and it is past once each of its race
 The screens know two levels of place: a region and its subregions.
 In the US, a region is a state, and a subregion is a county.
 `src/elections/regions.ts` holds the names of both levels for each country, its regions, and the form of the id of a subregion.
-The labels, the headings of the search, and the `county` param come from the names of the levels, so no screen names a state or a county.
+The labels, the headings of the search, and the `county` param come from the names of the levels.
+Thus no screen names a state or a county.
 This file says "state" and "county", because the US is the only country now.
 
 A new country needs its own data, and no new screen:
@@ -136,7 +137,8 @@ Its first round is in a closed section under the facts, with the share of each c
 The search also finds a candidate of only the first round.
 
 The search in the header of an election finds its states, counties, and races, and a pick opens the Drawer on the page.
-The search in the header of each level page finds each election and the states, counties, and races of each, and a pick opens the page of the election with the Drawer on the pick.
+The search in the header of each level page finds each election, and the states, counties, and races of each.
+A pick there opens the page of the election, with the Drawer on the pick.
 `src/utilities/race-search.ts` gives the rows of both.
 A state also matches by its postal code, such as `TX`, and a district by its code, such as `LA-05` or `LA-5`.
 The search for a district in the Drawer matches the same codes.
@@ -145,8 +147,10 @@ A group shows at most eight rows.
 When it hides some, its heading gives the count of all its matches, such as "House (8 of 38)".
 The row of a state starts with the shape of the state, which the browser draws from the atlas of the national map (`src/components/region-icon`).
 The row of a county starts with the shape of the county, and the name of its state is under the name of the county.
-A county matches by its own name, and a word for its state narrows the matches, such as "washington or" for the county in Oregon.
-The browser reads the counties and their shapes from `/api/regions/us` when the search opens, and not with the page, so they add nothing to the HTML.
+A county matches by its own name, and a word for its state narrows the matches.
+For example, "washington or" finds the county in Oregon.
+The browser reads the counties and their shapes from `/api/regions/us` when the search opens.
+Thus they add nothing to the HTML of a page.
 The row of a race names its two leaders.
 At its end, the row shows the lead, such as `D+18.1`, after a head-to-head bar of the two leaders.
 A narrow screen shows the lead with no bar.

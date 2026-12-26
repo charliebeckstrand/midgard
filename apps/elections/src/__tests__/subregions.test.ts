@@ -50,6 +50,12 @@ describe('subregions', () => {
 		expect(name('51678')).toBe('Lexington')
 	})
 
+	it('writes a number after each command of a path, also for a county with a hole of one place', () => {
+		const broken = subregions('us').filter(({ path }) => /[Mla](?![-\d])/.test(path))
+
+		expect(broken.map(({ name }) => name)).toEqual([])
+	})
+
 	it('draws a dot for the city that the atlas draws as a point', () => {
 		const dots = subregions('us').filter(({ path }) => path.startsWith('M12 24a'))
 

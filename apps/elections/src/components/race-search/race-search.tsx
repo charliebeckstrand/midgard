@@ -26,13 +26,13 @@ export type RaceSearchProps =
 
 /**
  * The search of an election, in the header of each of its pages: an icon
- * button that opens a command palette of the regions and the races of the
- * election. A pick opens the Drawer of the page on the region or the race, as
- * a press on the map does. The races come from `ElectionRacesProvider`.
+ * button that opens a command palette of the regions, the subregions, and
+ * the races of the election. A pick opens the Drawer of the page on the place
+ * or the race, as a press on the map does. The races come from `ElectionRacesProvider`.
  *
- * On a level page, the search holds each election, and the
- * regions and the races of each (`elections`). A pick goes to the page of the
- * election, with the Drawer on the region or the race.
+ * On a level page, the search holds each election, and the places and the races of
+ * each (`elections`). A pick goes to the page of the election, with the Drawer
+ * on the place or the race.
  *
  * ⌘K or Ctrl+K also opens the search. The page does not show the shortcut.
  *

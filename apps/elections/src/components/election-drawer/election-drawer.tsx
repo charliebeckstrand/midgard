@@ -61,6 +61,8 @@ export type DrawerSeed =
 	  }
 	| {
 			kind: 'subregion'
+			/** The key of the region of the address, which can name a subregion of another region. */
+			region: string
 			/** The id of the subregion of the step. */
 			id: string
 			/** The results of the subregion, or `null` for an id that the region does not have. */
@@ -504,7 +506,9 @@ function usePlace(
 		election,
 		step?.region ?? null,
 		id,
-		seed?.kind === 'subregion' && seed.id === id ? seed.results : null,
+		seed?.kind === 'subregion' && seed.region === step?.region.key && seed.id === id
+			? seed.results
+			: null,
 		step?.office === null,
 	)
 

@@ -199,9 +199,9 @@ export type ElectionsSearchPanelProps = PaletteState & { elections: readonly Ele
 
 /**
  * The command palette of the search of every election. An empty query lists
- * the elections. A query lists the elections, then the regions and the races of
+ * the elections. A query lists the elections, then the places and the races of
  * each election, that match it (`electionsSearchGroups`). A pick goes to the
- * page of the election, with the Drawer on the region or the race.
+ * page of the election, with the Drawer on the place or the race.
  */
 export function ElectionsSearchPanel({ elections, ...palette }: ElectionsSearchPanelProps) {
 	return (

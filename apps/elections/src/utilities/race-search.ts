@@ -20,18 +20,18 @@ import {
 
 /**
  * The search of an election, in the header of each of its pages. A row is a
- * region or a race, and a pick opens the Drawer on it.
+ * region, a subregion, or a race, and a pick opens the Drawer on it.
  *
  * The search of every election, in the header of each level page,
  * holds the rows of each election too, and a row of each election. A pick
- * opens the page of the election, with the Drawer on the region or the race.
+ * opens the page of the election, with the Drawer on the place or the race.
  */
 
 /** One row of the search: a region, a subregion, or a race, and the step of the Drawer that it opens. */
 export type SearchRow = {
 	/** A key that is unique in the search, such as `state:ga`, `county:13121`, or `house:ga-06`. */
 	key: string
-	/** The name of the state or the race, such as `Georgia` or `Georgia 6th District`. */
+	/** The name of the place or the race, such as `Georgia` or `Georgia 6th District`. */
 	label: string
 	/**
 	 * The offices of a region, the region of a subregion, or the candidates of a race: the two leaders, and
@@ -278,7 +278,7 @@ export type ElectionRaces = {
 	races: readonly OfficeRaces[]
 }
 
-/** One row of the search of every election: an election, a region, or a race, and the address of its page. */
+/** One row of the search of every election: an election, a place, or a race, and the address of its page. */
 export type LinkRow = Omit<SearchRow, 'step'> & { href: string }
 
 /** One group of the search of every election. */

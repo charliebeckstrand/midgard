@@ -51,7 +51,12 @@ export async function drawerSeed(
 		// The seed marks the time of the read, which belongs to the request, not to a prerender.
 		await connection()
 
-		return { kind: 'subregion', id: step.subregion, results: seed(read) }
+		return {
+			kind: 'subregion',
+			region: step.region.key,
+			id: step.subregion,
+			results: seed(read),
+		}
 	}
 
 	const entry = stepEntry(results, step)

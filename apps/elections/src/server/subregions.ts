@@ -8,6 +8,13 @@ import { subregionAtlas } from './subregion-atlases'
 /** The subregions of each country, by its code. Built once. */
 const byCountry = new Map<string, readonly SubregionShape[]>()
 
+/** Whether a ring is more than one place. The atlas draws some small cities, and their holes in a county, as a point. */
+function hasExtent(ring: Ring): boolean {
+	const [x0, y0, x1, y1] = ringsBounds([ring])
+
+	return x1 > x0 || y1 > y0
+}
+
 /** The path of a ring on whole units, relative from point to point. Points that round to the same place are one point. */
 function shortPath(ring: Ring, place: (position: number[]) => [number, number]): string {
 	const [start, ...rest] = ring.map(place)
@@ -38,15 +45,13 @@ const DOT = 'M12 24a12 12 0 1 0 24 0a12 12 0 1 0-24 0z'
  * units keep its shape and make the list several times smaller.
  */
 function iconPath(shape: MapFeature): string {
-	const rings = iconRings(shape)
+	const rings = iconRings(shape).filter(hasExtent)
+
+	if (rings.length === 0) return DOT
 
 	const [x0, y0, x1, y1] = ringsBounds(rings)
 
-	const size = Math.max(x1 - x0, y1 - y0)
-
-	if (size === 0) return DOT
-
-	const scale = OUTLINE_SIZE / size
+	const scale = OUTLINE_SIZE / Math.max(x1 - x0, y1 - y0)
 
 	const middle = OUTLINE_SIZE / 2
 

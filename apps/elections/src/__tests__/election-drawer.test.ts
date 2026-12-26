@@ -557,7 +557,7 @@ describe('ElectionDrawer', () => {
 		const open = (data: SubregionResults | null) => {
 			window.history.replaceState(null, '', '/2026/us/midterms?region=ga&county=13121')
 
-			const place = { kind: 'subregion' as const, id: '13121', results: seed(data) }
+			const place = { kind: 'subregion' as const, region: 'ga', id: '13121', results: seed(data) }
 
 			return render(
 				h(QueryClientProvider, {
@@ -612,7 +612,7 @@ describe('ElectionDrawer', () => {
 						children: h(RaceSearchProvider, {
 							children: h(ElectionDrawer, {
 								election,
-								seed: { kind: 'subregion', id: '13121', results: { data, readAt } },
+								seed: { kind: 'subregion', region: 'ga', id: '13121', results: { data, readAt } },
 							}),
 						}),
 					}),
@@ -627,6 +627,40 @@ describe('ElectionDrawer', () => {
 			rerender(tree(fulton, now + 1000))
 
 			expect(screen.getByText('House 5th District')).toBeInTheDocument()
+		})
+
+		it('takes no seed of the county under another state', () => {
+			window.history.replaceState(null, '', '/2026/us/midterms?region=al&county=13121')
+
+			const client = new QueryClient()
+
+			// The page of the bad address found no such county in Alabama.
+			const tree = () =>
+				h(QueryClientProvider, {
+					client,
+					children: h(ElectionRacesProvider, {
+						races,
+						children: h(RaceSearchProvider, {
+							children: h(ElectionDrawer, {
+								election,
+								seed: { kind: 'subregion', region: 'al', id: '13121', results: seed(null) },
+							}),
+						}),
+					}),
+				})
+
+			const { rerender } = render(tree())
+
+			act(() => {
+				window.history.pushState(null, '', '/2026/us/midterms?region=ga&county=13121')
+
+				rerender(tree())
+			})
+
+			// The overview of the county holds its place, and not the overview of Georgia.
+			expect(screen.queryByRole('link', { name: 'View Georgia' })).toBeNull()
+
+			expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
 		})
 
 		it('says that a county with no result has none', () => {
