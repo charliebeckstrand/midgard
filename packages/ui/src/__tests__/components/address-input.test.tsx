@@ -774,22 +774,30 @@ describe('createPhotonProvider', () => {
 		expect(url.searchParams.has('zoom')).toBe(false)
 	})
 
-	it('carries the zoom of the bias, but not near a postal code', async () => {
-		const bias = { latitude: 44, longitude: -120.5, zoom: 7 }
-
+	it.each([7, 0])('carries a zoom of %i of the bias', async (zoom) => {
 		const fetchMock = stubEmptyFetch()
 
-		await createPhotonProvider({ bias })('diner', { signal: new AbortController().signal })
+		const provider = createPhotonProvider({ bias: { latitude: 44, longitude: -120.5, zoom } })
 
-		expect(requestedUrl(fetchMock).searchParams.get('zoom')).toBe('7')
+		await provider('diner', { signal: new AbortController().signal })
 
-		const nearCode = stubPostcode(SHERWOOD)
+		expect(requestedUrl(fetchMock).searchParams.get('zoom')).toBe(String(zoom))
+	})
 
-		await createPhotonProvider({ bias, region: 'US' })('ice cream 97140', {
-			signal: new AbortController().signal,
+	it('leaves the zoom of the bias out of a search near a postal code', async () => {
+		const fetchMock = stubPostcode(SHERWOOD)
+
+		const provider = createPhotonProvider({
+			bias: { latitude: 44, longitude: -120.5, zoom: 7 },
+			region: 'US',
 		})
 
-		for (const url of requestedUrls(nearCode)) expect(url.searchParams.has('zoom')).toBe(false)
+		await provider('ice cream 97140', { signal: new AbortController().signal })
+
+		expect(requestedUrls(fetchMock).map((url) => url.searchParams.get('zoom'))).toEqual([
+			null,
+			null,
+		])
 	})
 
 	it('repeats each layer and tag as its own term, which is how Photon reads them', async () => {

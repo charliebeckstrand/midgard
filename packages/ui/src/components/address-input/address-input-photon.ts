@@ -162,11 +162,11 @@ export type PhotonProviderOptions = {
 	 * roughly where its reader is must therefore say so. That is the map's own
 	 * center, or a coarse location the reader already gave.
 	 *
-	 * `zoom` says how wide the area around the point is, as the zoom of a web map
-	 * that shows the area: about 12 for a city, 7 for a US state, and 5 for a
-	 * large country. With no zoom, Photon uses 12, so a point that stands for a
-	 * state or a country prefers what is next to the point. A search near a
-	 * postal code does not use it.
+	 * `zoom` says how wide the area around the point is. It is the zoom of a web
+	 * map that shows the area, as a whole number: about 12 for a city, 7 for a US
+	 * state, and 5 for a large country. With no zoom, Photon uses 12. A point that
+	 * stands for a state then prefers only what is next to the point. A search
+	 * near a postal code does not use the zoom.
 	 */
 	bias?: { latitude: number; longitude: number; zoom?: number }
 	/** Keep only these layers; every layer otherwise. See {@link PhotonLayer}. */

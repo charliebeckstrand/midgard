@@ -18,6 +18,10 @@ describe('viewArea', () => {
 		expect(area('Portugal')).toEqual([40, -8, 8])
 	})
 
+	it('gives the middle of the largest part of a country with a far part', () => {
+		expect(area('France')?.slice(0, 2)).toEqual([47, 2])
+	})
+
 	it('reads a box that crosses the antimeridian the short way round', () => {
 		expect(area(UNITED_STATES, 'Alaska')?.[2]).toBe(5)
 

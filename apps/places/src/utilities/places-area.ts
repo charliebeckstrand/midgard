@@ -1,4 +1,6 @@
-import { geoCentroid } from 'd3-geo'
+import type { GeoGeometryObjects } from 'd3-geo'
+import { geoArea, geoCentroid } from 'd3-geo'
+import type { MapFeature } from 'ui/modules/map'
 import { atlasRegions } from './places-atlas'
 import { boundRegions, regionFrame } from './places-geography'
 import type { PlaceView } from './places-view'
@@ -21,6 +23,23 @@ const MAP_WIDTH_ZOOM = 2
 const MIN_ZOOM = 5
 
 /**
+ * The middle of the largest part of a region, as longitude and latitude. The
+ * middle of all the parts can be outside the region: with French Guiana, the
+ * middle of France is in Spain.
+ */
+function mainCenter({ geometry }: MapFeature): [number, number] {
+	const shape = geometry as GeoGeometryObjects
+
+	if (shape.type !== 'MultiPolygon') return geoCentroid(shape)
+
+	const [main] = shape.coordinates
+		.map((coordinates): GeoGeometryObjects => ({ type: 'Polygon', coordinates }))
+		.sort((a, b) => geoArea(b) - geoArea(a))
+
+	return geoCentroid(main ?? shape)
+}
+
+/**
  * The area of the state or the country that a view shows, for a search that
  * prefers the matches in it. `undefined` for the world, and for a region that
  * the atlas does not have.
@@ -36,7 +55,7 @@ export function viewArea(view: PlaceView): MapArea | undefined {
 
 	if (held === undefined) return undefined
 
-	const [longitude, latitude] = geoCentroid(held.feature as Parameters<typeof geoCentroid>[0])
+	const [longitude, latitude] = mainCenter(held.feature)
 
 	const [[west, south], [east, north]] = held.bounds
 
