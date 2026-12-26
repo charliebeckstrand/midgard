@@ -37,7 +37,7 @@ describe('listedElections', () => {
 				regions: [{ ...region, key: brazil.has(id) ? 'sp' : 'ga-06', reporting, candidates }],
 			}))
 
-			return (await listedElections()).map(({ election }) => election.status)
+			return (await listedElections()).map((election) => election.status)
 		}
 
 		expect(await statuses(60)).toEqual(['live', 'live'])
@@ -47,35 +47,23 @@ describe('listedElections', () => {
 })
 
 describe('isKnownRace', () => {
+	const midterms = findElection('2026', 'us', 'midterms')
+
 	const read = US_READER.readNationalRace(87528, senate, [])
 
 	const [region] = read.regions
 
-	if (region === undefined) throw new Error('The fixture has no race.')
+	if (midterms === undefined || region === undefined) throw new Error('The fixture has no race.')
 
-	/** The US answers with the one race, and Brazil does not answer. */
-	const failBrazil = () =>
+	it('knows only the races of the election, and reads no other election', async () => {
 		nationalRace.mockImplementation(async (id) => {
 			if (brazil.has(id)) throw new Error('Brazil did not answer.')
 
 			return { ...read, id, regions: id === 87528 ? [region] : [] }
 		})
 
-	it('knows a race of one election while another election does not read', async () => {
-		failBrazil()
+		expect(await isKnownRace(midterms, region.raceId)).toBe(true)
 
-		expect(await isKnownRace(region.raceId)).toBe(true)
-	})
-
-	it('throws for a race that no election has while one election does not read', async () => {
-		failBrazil()
-
-		await expect(isKnownRace(1)).rejects.toThrow('Brazil did not answer.')
-	})
-
-	it('does not know a race that no election has', async () => {
-		nationalRace.mockImplementation(async (id) => ({ ...read, id, regions: [] }))
-
-		expect(await isKnownRace(1)).toBe(false)
+		expect(await isKnownRace(midterms, 1)).toBe(false)
 	})
 })

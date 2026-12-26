@@ -1,10 +1,19 @@
 import { expect, it, vi } from 'vitest'
+import { GET as readRace } from '../../app/api/elections/[year]/[country]/[election]/races/[id]/route'
+import { GET as readRaces } from '../../app/api/elections/[year]/[country]/[election]/races/route'
 import { GET as readResults } from '../../app/api/elections/[year]/[country]/[election]/regions/[region]/[subregion]/route'
 import { GET as readShapes } from '../../app/api/regions/[country]/[region]/shapes/route'
 import { GET as readSubregions } from '../../app/api/regions/[country]/route'
+import type { Election } from '../elections/registry'
 import { subregions } from '../server/subregions'
 
-vi.mock('../server/results', () => ({ electionResults: vi.fn(async () => []) }))
+vi.mock('../server/results', () => ({
+	electionResults: vi.fn(async () => []),
+	isKnownRace: vi.fn(async (_election: Election, id: number) => id === 87087),
+	officeRaces: vi.fn(() => ['races']),
+}))
+
+vi.mock('../server/races', () => ({ race: vi.fn(async (id: number) => ({ id })) }))
 
 const request = new Request('http://localhost')
 
@@ -51,4 +60,24 @@ it('gives the results of a county, and a 404 for an address that names none', as
 	const statuses = await Promise.all(missing.map(async (params) => (await read(params)).status))
 
 	expect(statuses).toEqual([404, 404, 404])
+})
+
+it('gives the races of an election, and a 404 for an election that the registry does not have', async () => {
+	const read = (election: string) =>
+		readRaces(request, { params: Promise.resolve({ ...georgia, election }) })
+
+	expect(await (await read('midterms')).json()).toEqual(['races'])
+
+	expect((await read('none')).status).toBe(404)
+})
+
+it('gives a race of an election, and a 404 for a race or an election that it does not know', async () => {
+	const read = (election: string, id: string) =>
+		readRace(request, { params: Promise.resolve({ ...georgia, election, id }) })
+
+	expect(await (await read('midterms', '87087')).json()).toEqual({ id: 87087 })
+
+	const missing = [read('midterms', '1'), read('midterms', 'x'), read('none', '87087')]
+
+	expect((await Promise.all(missing)).map(({ status }) => status)).toEqual([404, 404, 404])
 })

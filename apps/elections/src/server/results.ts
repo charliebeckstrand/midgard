@@ -1,9 +1,9 @@
 import type { Contest, Election } from '../elections/registry'
 import { ELECTIONS } from '../elections/registry'
 import type { NationalRace } from '../types'
+import type { ListedElection } from '../utilities/levels'
 import { compareElections, electionStatus } from '../utilities/levels'
 import { winningCandidate } from '../utilities/race-math'
-import type { ElectionRaces } from '../utilities/race-search'
 import type { OfficeRaces, RaceCall, RaceEntry } from '../utilities/results'
 import { readEntries } from '../utilities/results'
 import { nationalRace, race } from './races'
@@ -33,23 +33,13 @@ export function officeRaces(results: readonly ContestResult[]): OfficeRaces[] {
 }
 
 /**
- * Whether a race id is a race of an election of the registry.
- * The route of a race asks it, so the route reads no race that the app does not show.
- * An election that does not read hides no race of another election. It throws
- * only for a race that no other election has, because the answer is not known.
+ * Whether a race id is a race of an election. The route of a race asks it, so
+ * the route reads no race that the app does not show.
  */
-export async function isKnownRace(id: number): Promise<boolean> {
-	const reads = await Promise.allSettled(ELECTIONS.map(electionResults))
+export async function isKnownRace(election: Election, id: number): Promise<boolean> {
+	const results = await electionResults(election)
 
-	const results = reads.flatMap((read) => (read.status === 'fulfilled' ? read.value : []))
-
-	if (results.some((result) => result.entries.some((entry) => entry.raceId === id))) return true
-
-	const failed = reads.find((read) => read.status === 'rejected')
-
-	if (failed !== undefined) throw failed.reason
-
-	return false
+	return results.some((result) => result.entries.some((entry) => entry.raceId === id))
 }
 
 /**
@@ -88,21 +78,14 @@ export async function latestCalls(
 		.slice(0, count)
 }
 
-/**
- * Every election of the registry with its status and the races of each office,
- * in the order of the list. The level pages list and search it.
- */
-export async function listedElections(): Promise<ElectionRaces[]> {
+/** Every election of the registry with its status, in the order of the list, for the level pages. */
+export async function listedElections(): Promise<ListedElection[]> {
 	const listed = await Promise.all(
-		ELECTIONS.map(async (election): Promise<ElectionRaces> => {
-			const results = await electionResults(election)
-
-			return {
-				election: { ...election, status: electionStatus(results) },
-				races: officeRaces(results),
-			}
-		}),
+		ELECTIONS.map(async (election) => ({
+			...election,
+			status: electionStatus(await electionResults(election)),
+		})),
 	)
 
-	return listed.sort((a, b) => compareElections(a.election, b.election))
+	return listed.sort(compareElections)
 }

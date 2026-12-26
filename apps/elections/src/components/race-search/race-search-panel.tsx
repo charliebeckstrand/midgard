@@ -10,14 +10,17 @@ import {
 	CommandPaletteText,
 	useCommandPaletteDeferredQuery,
 } from 'ui/command-palette'
+import { useA11yAnnouncements } from 'ui/hooks'
 import { Flex } from 'ui/structure/flex'
 import { Swatch } from 'ui/swatch'
 import { OUTLINE_SIZE } from '../../elections/regions'
 import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
+import { useElectionsRaces } from '../../queries/race-queries'
 import { useSubregions } from '../../queries/region-queries'
+import type { ListedElection } from '../../utilities/levels'
 import { leaders, marginLabel, voteLeader, winningCandidate } from '../../utilities/race-math'
-import type { ElectionRaces, LinkGroup, SearchGroup, SearchRow } from '../../utilities/race-search'
+import type { LinkGroup, SearchGroup, SearchRow } from '../../utilities/race-search'
 import { electionsSearchGroups, searchGroups } from '../../utilities/race-search'
 import type { RaceEntry } from '../../utilities/results'
 import { useElectionRaces } from '../election-drawer/context'
@@ -174,29 +177,55 @@ export function RaceSearchPanel({ election, ...palette }: RaceSearchPanelProps) 
 	)
 }
 
-/** The groups of every election that match the query. Only this part renders again on a keystroke. */
-function ElectionsResults({ elections }: { elections: readonly ElectionRaces[] }) {
+/**
+ * The groups of every election that match the query. Only this part renders
+ * again on a keystroke. The elections show at once, and the races of an election
+ * show when they load. For a query, a last row tells that races still load or
+ * did not load. Without it, the search says that a race does not exist. The row
+ * is no command, so the highlight skips it, and a live region speaks its text.
+ */
+function ElectionsResults({ elections }: { elections: readonly ListedElection[] }) {
 	const query = useCommandPaletteDeferredQuery()
 
-	const countries = [...new Set(elections.map(({ election }) => election.country))]
+	const read = useElectionsRaces(elections)
+
+	const countries = [...new Set(elections.map((election) => election.country))]
 
 	const subregions = useSubregions(countries)
 
-	return electionsSearchGroups(elections, subregions, query).map((group) => (
-		<CommandPaletteGroup key={group.heading}>
-			<GroupHeading group={group} />
+	const failure = read.failed ? "Couldn't load every race" : null
 
-			{group.rows.map((row) => (
-				<CommandPaletteItem key={row.key} href={row.href}>
-					<RowContent row={row} />
-				</CommandPaletteItem>
+	const progress = read.loading ? 'Loading races…' : failure
+
+	const status = query.trim() === '' ? null : progress
+
+	useA11yAnnouncements(status)
+
+	return (
+		<>
+			{electionsSearchGroups(read.elections, subregions, query).map((group) => (
+				<CommandPaletteGroup key={group.heading}>
+					<GroupHeading group={group} />
+
+					{group.rows.map((row) => (
+						<CommandPaletteItem key={row.key} href={row.href}>
+							<RowContent row={row} />
+						</CommandPaletteItem>
+					))}
+				</CommandPaletteGroup>
 			))}
-		</CommandPaletteGroup>
-	))
+
+			{status === null ? null : (
+				<CommandPaletteItem disabled className="disabled:opacity-100 data-disabled:opacity-100">
+					<CommandPaletteDescription>{status}</CommandPaletteDescription>
+				</CommandPaletteItem>
+			)}
+		</>
+	)
 }
 
 /** Props for {@link ElectionsSearchPanel}. */
-export type ElectionsSearchPanelProps = PaletteState & { elections: readonly ElectionRaces[] }
+export type ElectionsSearchPanelProps = PaletteState & { elections: readonly ListedElection[] }
 
 /**
  * The command palette of the search of every election. An empty query lists
