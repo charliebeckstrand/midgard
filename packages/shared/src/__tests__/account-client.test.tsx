@@ -27,9 +27,10 @@ type Options = {
 	hasPassword?: boolean
 	tab?: AccountTab
 	totp?: boolean
+	roles?: User['roles']
 }
 
-/** Renders the account page of an admin, on the security tab by default. */
+/** Renders the account page, of an admin and on the security tab by default. */
 function renderAccount({
 	passkeys = [],
 	identities = [],
@@ -37,6 +38,7 @@ function renderAccount({
 	hasPassword = true,
 	tab = 'security',
 	totp = true,
+	roles = user.roles,
 }: Options = {}) {
 	// The seeds stay fresh, so no query calls the gateway.
 	const client = new QueryClient({
@@ -51,7 +53,7 @@ function renderAccount({
 		<QueryClientProvider client={client}>
 			<UIProvider>
 				<AccountClient
-					user={{ ...user, name }}
+					user={{ ...user, name, roles }}
 					hasPassword={hasPassword}
 					passwordChangedAt={null}
 					passkeys={{ data: passkeys, readAt }}
@@ -102,10 +104,7 @@ describe('AccountClient', () => {
 
 		renderAccount({ totp: false })
 
-		// "Add" of the passkeys comes before "Add" of the authenticator app.
-		const adds = screen.getAllByRole('button', { name: 'Add' })
-
-		fireEvent.click(adds[1] as HTMLElement)
+		fireEvent.click(screen.getByRole('button', { name: 'Add an authenticator app' }))
 
 		expect(await screen.findByText('ABCD')).toBeInTheDocument()
 
@@ -188,6 +187,59 @@ describe('AccountClient', () => {
 		expect(await screen.findByText('Sign in again.')).toBeInTheDocument()
 	})
 
+	it.each([
+		['Download', 'Download your data'],
+		['Delete', 'Delete your account'],
+	])('shows a refusal of "%s" under the heading "%s"', async (name, heading) => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => Response.json({ message: 'Not now.' }, { status: 400 })),
+		)
+
+		renderAccount({ tab: 'profile', roles: [] })
+
+		fireEvent.click(screen.getByRole('button', { name }))
+
+		if (name === 'Delete') {
+			const dialog = await screen.findByRole('alertdialog')
+
+			fireEvent.click(within(dialog).getByRole('button', { name }))
+		}
+
+		const error = await screen.findByText('Not now.')
+
+		const above = screen
+			.getAllByRole('heading', { hidden: true })
+			.filter((each) => each.compareDocumentPosition(error) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+		expect(above.at(-1)).toHaveTextContent(heading)
+	})
+
+	it('confirms a sign-out everywhere else in the neutral color, and a removal in red', async () => {
+		renderAccount()
+
+		/** Opens a confirmation, and gives the classes of its confirm button. */
+		const confirmClass = async (button: string, confirm: string) => {
+			fireEvent.click(screen.getByRole('button', { name: button }))
+
+			const dialog = within(await screen.findByRole('alertdialog'))
+
+			const { className } = dialog.getByRole('button', { name: confirm })
+
+			fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+
+			await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+
+			return className
+		}
+
+		const neutral = await confirmClass('Create new codes', 'Create new codes')
+
+		expect(await confirmClass('Sign out', 'Sign out')).toBe(neutral)
+
+		expect(await confirmClass('Remove the authenticator app', 'Remove')).not.toBe(neutral)
+	})
+
 	it('removes a connected account from the card after its disconnect', async () => {
 		vi.stubGlobal(
 			'fetch',
@@ -198,7 +250,7 @@ describe('AccountClient', () => {
 			identities: [{ provider: 'github', email: null, created_at: '2026-01-01T00:00:00Z' }],
 		})
 
-		fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Disconnect GitHub' }))
 
 		const confirm = await screen.findByRole('alertdialog')
 
@@ -237,7 +289,7 @@ describe('AccountClient', () => {
 
 		const list = screen.getByRole('list', { name: 'Passkeys' })
 
-		const add = screen.getByRole('button', { name: 'Add' })
+		const add = screen.getByRole('button', { name: 'Add a passkey' })
 
 		expect(list.compareDocumentPosition(add)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 
@@ -259,7 +311,7 @@ describe('AccountClient', () => {
 
 		expect(screen.getByText(/signs you in with your device/)).toBeInTheDocument()
 
-		expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument()
+		expect(screen.getByRole('button', { name: 'Add a passkey' })).toBeInTheDocument()
 	})
 
 	/** Answers each request by its method and path, and keeps what each one sent. */

@@ -5,6 +5,7 @@ import { DateTime } from 'ui/date-time'
 import type { GridColumn } from 'ui/modules/grid'
 import { Grid } from 'ui/modules/grid'
 import { Text } from 'ui/text'
+import { signInProviderNames } from '../auth/account'
 import { dateFormat } from './date-format'
 
 /** One event in the history of an account, as the gateway lists it. */
@@ -19,11 +20,10 @@ export type ActivityTableProps = {
 const methodNames: Record<string, string> = {
 	password: 'a password',
 	passkey: 'a passkey',
-	github: 'GitHub',
-	google: 'Google',
+	...signInProviderNames,
 }
 
-const providerNames: Record<string, string> = { github: 'GitHub', google: 'Google' }
+const providerNames: Record<string, string> = signInProviderNames
 
 const actionLabels: Record<string, string> = {
 	signed_out_elsewhere: 'Signed out on the other devices',

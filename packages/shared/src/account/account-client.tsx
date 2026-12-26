@@ -1,6 +1,6 @@
 'use client'
 
-import type { User } from 'auth'
+import type { SignInProvider, User } from 'auth'
 import { useSearchParams } from 'next/navigation'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
@@ -8,7 +8,7 @@ import { Heading } from 'ui/heading'
 import { Stack } from 'ui/structure/stack'
 import { Tab, TabContent, TabContents, TabList, Tabs } from 'ui/tabs'
 import type { Seed } from '../queries'
-import type { Factors, Identity, Passkey, Provider } from './account-api'
+import type { Factors, Identity, Passkey } from './account-api'
 import { useFactors, useIdentities, usePasskeys, useSendVerificationEmail } from './account-queries'
 import type { AccountTab } from './account-tab'
 import { accountTab, accountTabPath } from './account-tab'
@@ -35,7 +35,7 @@ type AccountClientProps = {
 	/** The recent activity of the user, newest first. */
 	activity: Activity[]
 	/** The providers that the user can connect. */
-	providers: Provider[]
+	providers: SignInProvider[]
 	/** The `?error=` code that a connect came back with, if any. */
 	connectError?: string
 }

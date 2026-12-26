@@ -1,17 +1,16 @@
 'use client'
 
-import { KeyRound, Trash } from 'lucide-react'
-import { Alert } from 'ui/alert'
+import { KeyRound } from 'lucide-react'
 import { Button } from 'ui/button'
-import { useConfirm } from 'ui/confirm'
 import { DateTime } from 'ui/date-time'
 import { Icon } from 'ui/icon'
 import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
 import { latestError } from '../providers'
 import type { Passkey } from './account-api'
 import { useAddPasskey, useRemovePasskey } from './account-queries'
-import { dayFormat } from './day-format'
+import { dayFormat } from './date-format'
 import { ItemActions } from './item-actions'
+import { RemoveButton } from './remove-button'
 import { RenamePasskey } from './rename-passkey'
 import { Section } from './section'
 
@@ -29,9 +28,6 @@ type PasskeysProps = {
 export function Passkeys({ passkeys }: PasskeysProps) {
 	const add = useAddPasskey()
 	const remove = useRemovePasskey()
-	const confirm = useConfirm()
-
-	const error = latestError(add, remove)
 
 	return (
 		<Section
@@ -41,14 +37,19 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 					? 'You have no passkeys. A passkey signs you in with your device.'
 					: undefined
 			}
+			error={latestError(add, remove)}
 			action={
-				<Button variant="solid" color="blue" disabled={add.isPending} onClick={() => add.mutate()}>
+				<Button
+					variant="solid"
+					color="blue"
+					aria-label="Add a passkey"
+					disabled={add.isPending}
+					onClick={() => add.mutate()}
+				>
 					Add
 				</Button>
 			}
 		>
-			{error && <Alert severity="error" title={error.message} />}
-
 			{passkeys.length > 0 && (
 				<List
 					items={passkeys}
@@ -65,24 +66,13 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 								suffix={
 									<ItemActions>
 										<RenamePasskey passkey={passkey} label={label} />
-										<Button
-											variant="plain"
-											aria-label={`Remove ${label}`}
-											color="red"
-											size="sm"
+										<RemoveButton
+											label={`Remove ${label}`}
+											title="Remove this passkey?"
+											description="You cannot sign in with this passkey after you remove it."
 											disabled={remove.isPending}
-											onClick={async () => {
-												const confirmed = await confirm({
-													title: 'Remove this passkey?',
-													description: 'You cannot sign in with this passkey after you remove it.',
-													confirm: { label: 'Remove', color: 'red' },
-												})
-
-												if (confirmed) remove.mutate(passkey.id)
-											}}
-										>
-											<Icon icon={<Trash />} />
-										</Button>
+											onRemove={() => remove.mutate(passkey.id)}
+										/>
 									</ItemActions>
 								}
 							>
