@@ -259,22 +259,20 @@ function update() {
  * a field while the keyboard is up thus moves nothing under the finger, and a reader
  * who scrolls the field away does not get it back.
  *
- * Each scroller in the layer shows the field, from the nearest one out. A field that is
+ * Each scroller around the field shows the field, from the nearest one out. A field that is
  * taller than its scroller, such as a long text, fills it. The next one then shows that
  * scroller.
  */
 function revealField(viewport: VisualViewport) {
 	if (!owner || !opensKeyboard(focused) || !covered(owner, viewport)) return
 
-	const { node, readReducedMotion } = owner
-
-	const behavior = readReducedMotion() ? 'auto' : 'smooth'
+	const behavior = owner.readReducedMotion() ? 'auto' : 'smooth'
 
 	let target = focused
 
 	let scroller = getScroller(target.parentElement, { overflowing: true })
 
-	while (scroller && node.contains(scroller)) {
+	while (scroller) {
 		scrollNodeWithin(scroller, target, { block: 'nearest', behavior })
 
 		if (target.offsetHeight > scroller.clientHeight) target = scroller

@@ -198,6 +198,29 @@ describe('the focused field as the on-screen keyboard goes up', () => {
 		expect(body.scrollTop).toBe(0)
 	})
 
+	// The keyboard gets shorter when, for example, it hides its row of suggestions.
+	it('leaves the body where the reader scrolls it as the keyboard gets shorter', async ({
+		signal,
+	}) => {
+		const { body } = renderDialog()
+
+		focusField('Low')
+
+		keyboardUp()
+
+		await waitFor(() => expectShown(getField('Low'), body))
+
+		signal.throwIfAborted()
+
+		body.scrollTop = 0
+
+		setViewportHeight(window.innerHeight - KEYBOARD + 40)
+
+		await frames(5)
+
+		expect(body.scrollTop).toBe(0)
+	})
+
 	// The keyboard is then for the address bar, or for no field.
 	it('scrolls to no field when a button has the focus', async () => {
 		const { body } = renderDialog(
@@ -241,6 +264,24 @@ describe('the focused field as the on-screen keyboard goes up', () => {
 		const { body } = renderDialog(
 			<div style={{ overflow: 'hidden' }}>
 				<Input aria-label="Low" />
+			</div>,
+		)
+
+		focusField('Low')
+
+		keyboardUp()
+
+		await waitFor(() => expectShown(getField('Low'), body))
+	})
+
+	// The scroller is taller than the room over the keyboard, so to show its top would
+	// leave the field out of view.
+	it('scrolls the body to a field near the foot of a tall scroller', async () => {
+		const { body } = renderDialog(
+			<div style={{ height: window.innerHeight, overflowY: 'auto' }}>
+				<div style={{ height: window.innerHeight - 100 }} />
+				<Input aria-label="Low" />
+				<div style={{ height: 200 }} />
 			</div>,
 		)
 
