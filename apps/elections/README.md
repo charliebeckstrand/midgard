@@ -129,6 +129,7 @@ An empty query shows no rows, so the search of an election opens on the search f
 
 The layout of an election renders the view of each of its pages, and `src/components/election-views` shows the view of the current page.
 The other views stay mounted and hidden, so an office switch shows a view that is already rendered.
+The heading and the office switch are over the views, so one switch stays in place and its mark travels to the pick.
 A page holds only its Drawer.
 The layout of a state does the same for the pages of the state, and the trail of the header then ends at the state.
 

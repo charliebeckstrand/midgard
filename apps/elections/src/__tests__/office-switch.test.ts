@@ -3,7 +3,6 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ElectionViews } from '../components/election-views'
-import { OfficeSwitch } from '../components/office-switch'
 import type { OfficeItem } from '../utilities/trail'
 
 // The router stays at the overview, as a router transition that waits for a
@@ -21,35 +20,27 @@ const items: OfficeItem[] = [
 	{ value: 'senate', label: 'Senate', href: '/e/senate', disabled: false },
 ]
 
-/** A view of each item with its own switch, as the layout of an election renders them. */
+/** The switch over a view of each item, as the layout of an election renders them. */
 function Views() {
 	return h(ElectionViews, {
 		base: '/e',
+		items,
 		views: Object.fromEntries(
 			items.map((item) => [
 				item.value,
 				{
 					title: item.label,
-					view: h(
-						'div',
-						{ 'data-view': item.value },
-						h(OfficeSwitch, { items, value: item.value }),
-					),
+					heading: `${item.label} heading`,
+					view: h('div', { 'data-view': item.value }),
 				},
 			]),
 		),
 	})
 }
 
-/** The tab of `name` in the view of `view`. */
-function tabIn(view: string, name: string): HTMLElement {
-	const tab = screen
-		.getAllByRole('tab', { name })
-		.find((element) => document.querySelector(`[data-view="${view}"]`)?.contains(element))
-
-	if (tab === undefined) throw new Error(`The ${view} view has no ${name} tab.`)
-
-	return tab
+/** The tab of `name`. It throws when the page has two. */
+function tab(name: string): HTMLElement {
+	return screen.getByRole('tab', { name })
 }
 
 /** Whether the view of `view` shows. */
@@ -66,7 +57,7 @@ describe('OfficeSwitch', () => {
 		expect(shows('overview')).toBe(true)
 
 		await act(async () => {
-			fireEvent.click(tabIn('overview', 'Senate'))
+			fireEvent.click(tab('Senate'))
 		})
 
 		expect(shows('senate')).toBe(true)
@@ -87,12 +78,30 @@ describe('OfficeSwitch', () => {
 		expect(shows('overview')).toBe(true)
 	})
 
-	it('gives the focus to the switch of the view that a pick shows', async () => {
+	it('keeps one switch in place across a pick, so its mark can travel, and changes the heading', async () => {
 		window.history.replaceState(null, '', '/e')
 
 		render(h(Views))
 
-		const senate = tabIn('overview', 'Senate')
+		const list = screen.getByRole('tablist')
+
+		await act(async () => {
+			fireEvent.click(tab('Senate'))
+		})
+
+		expect(screen.getByRole('tablist')).toBe(list)
+
+		expect(screen.getByRole('tab', { selected: true })).toBe(tab('Senate'))
+
+		expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Senate heading')
+	})
+
+	it('keeps the focus on the item of a pick', async () => {
+		window.history.replaceState(null, '', '/e')
+
+		render(h(Views))
+
+		const senate = tab('Senate')
 
 		await act(async () => {
 			senate.focus()
@@ -100,11 +109,9 @@ describe('OfficeSwitch', () => {
 			fireEvent.click(senate)
 		})
 
-		const view = document.querySelector('[data-view="senate"]')
+		expect(document.activeElement).toBe(senate)
 
-		expect(view?.contains(document.activeElement)).toBe(true)
-
-		expect(document.activeElement?.getAttribute('aria-selected')).toBe('true')
+		expect(screen.getByRole('tab', { selected: true })).toBe(senate)
 	})
 
 	it('moves only the focus on an arrow key, so it writes no address', async () => {
@@ -114,7 +121,7 @@ describe('OfficeSwitch', () => {
 
 		render(h(Views))
 
-		const overview = tabIn('overview', 'Overview')
+		const overview = tab('Overview')
 
 		await act(async () => {
 			overview.focus()
@@ -122,7 +129,7 @@ describe('OfficeSwitch', () => {
 			fireEvent.keyDown(overview, { key: 'ArrowRight' })
 		})
 
-		expect(document.activeElement).toBe(tabIn('overview', 'Senate'))
+		expect(document.activeElement).toBe(tab('Senate'))
 
 		expect(shows('overview')).toBe(true)
 

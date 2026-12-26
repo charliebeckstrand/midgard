@@ -28,14 +28,15 @@ export type PageFrameProps = PageBodyProps & {
  * The content and the footer of a page, in a column that fills the body of the
  * column of the page. The layout of an election puts each view in one under
  * its header, which stays in place from page to page. The header, the body,
- * and the footer share one container width, so their edges line up.
+ * and the footer share one container width, so their edges line up. The parent
+ * gives the space over the content.
  */
 export function PageBody({ status, children }: PageBodyProps) {
 	return (
 		// The column grows into the free height of the body, so the footer is at the
 		// bottom of a short page.
 		<div className="flex grow flex-col">
-			<Container width="lg" padding="lg" className="py-6">
+			<Container width="lg" padding="lg" className="pb-6">
 				<Stack gap="xl">{children}</Stack>
 			</Container>
 
@@ -68,7 +69,9 @@ export function PageColumn({ header, children }: PageColumnProps) {
 export function PageFrame({ crumbs, search, ...body }: PageFrameProps) {
 	return (
 		<PageColumn header={<ElectionsHeader crumbs={crumbs} search={search} />}>
-			<PageBody {...body} />
+			<Stack className="grow pt-6">
+				<PageBody {...body} />
+			</Stack>
 		</PageColumn>
 	)
 }

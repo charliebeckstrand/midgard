@@ -44,9 +44,7 @@ describe('StateOfficeView', () => {
 			updated: null,
 		}
 
-		render(
-			h(StateOfficeView, { election, state: empty.state, office, offices: [office], aspect: 1 }),
-		)
+		render(h(StateOfficeView, { election, state: empty.state, office, aspect: 1 }))
 
 		const cards = screen
 			.getAllByRole('link')
