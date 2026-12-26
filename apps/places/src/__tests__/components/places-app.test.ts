@@ -20,6 +20,10 @@ import { regionSeed } from '../../utilities/places-grouping'
 import { UNITED_STATES } from '../../utilities/places-view'
 import { placeAt, trip } from '../fixtures'
 
+// A case that opens a country starts the load of this file. The transform of it
+// takes half a second, and it slows the case that runs then.
+import 'world-atlas/countries-50m.json'
+
 const address = vi.hoisted(() => ({ query: '' }))
 
 vi.mock('next/navigation', () => ({
@@ -70,7 +74,11 @@ function renderApp(query: string, trips: Trip[] = [], more: Place[] = []) {
 	// The app writes its next address over the one of the window.
 	window.history.replaceState(null, '', `/?${query}`)
 
-	client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+	client = new QueryClient()
+
+	// Not for each query, because a refetch of the places also fails here, and its
+	// error then shows in place of the error of the atlas.
+	client.setQueryDefaults(countryAtlasQuery.queryKey, { retry: false })
 
 	render(
 		h(

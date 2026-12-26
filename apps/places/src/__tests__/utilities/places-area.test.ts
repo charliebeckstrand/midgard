@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { boxZoom, viewArea } from '../../utilities/places-area'
-import { WORLD_COUNTRIES } from '../../utilities/places-country-atlas'
+import { WORLD_COUNTRIES, loadCountryAtlas } from '../../utilities/places-country-atlas'
 import { UNITED_STATES, UNITED_STATES_VIEW, WORLD } from '../../utilities/places-view'
 
 /** The area of a view, with its point in whole degrees. */
@@ -27,6 +27,14 @@ describe('viewArea', () => {
 		expect(viewArea(UNITED_STATES_VIEW, WORLD_COUNTRIES)?.zoom).toBe(5)
 
 		expect(area('Russia')?.[2]).toBe(5)
+	})
+
+	it('gives the area of a small country once the fine atlas is here', async () => {
+		const singapore = { country: 'Singapore', state: null }
+
+		expect(viewArea(singapore, WORLD_COUNTRIES)).toBeUndefined()
+
+		expect(viewArea(singapore, await loadCountryAtlas())?.latitude).toBeCloseTo(1.36, 1)
 	})
 
 	it('gives no area for the world, or for a region that the atlas does not have', () => {
