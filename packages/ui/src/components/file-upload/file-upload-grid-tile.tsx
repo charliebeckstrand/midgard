@@ -7,10 +7,13 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { useIntl } from '../../primitives/intl/context'
 import { useSortableItem } from '../../primitives/sortable/use-sortable-item'
-import { useTakenSpace } from '../../primitives/sortable/use-taken-space'
+import { useSortableSpace } from '../../primitives/sortable/use-sortable-space'
 import { k } from '../../recipes/kata/file-upload'
+import { Box } from '../../structure/box'
 import { IconButton } from '../icon-button'
 import { LightboxTrigger } from '../lightbox'
+import { useLightboxContext } from '../lightbox/context'
+import { getSize } from '../lightbox/lightbox-utilities'
 import type { MenuMoveItem } from '../menu/menu-move'
 import { MenuMoveSurface } from '../menu/menu-move'
 import { ProgressGauge } from '../progress'
@@ -71,7 +74,17 @@ export function FileUploadGridTile({
 
 	const held = dragging || lifted
 
-	const { onSpaceDown, onSpaceUp } = useTakenSpace(held)
+	const { onSpaceDown, onSpaceUp } = useSortableSpace(held)
+
+	const { photos, getLoad } = useLightboxContext()
+
+	const photo = viewerIndex === undefined ? undefined : photos[viewerIndex]
+
+	const load = photo && getLoad(photo.src)
+
+	// A photo whose image did not load has no trigger, so its box takes the
+	// focus and the name, and the keyboard can still move it.
+	const bare = movable && photo !== undefined && load !== undefined && !getSize(photo, load)
 
 	const position = index + 1
 
@@ -90,24 +103,29 @@ export function FileUploadGridTile({
 				disabled={!movable}
 				offset={dragging ? transform : null}
 			>
-				{/* The box takes the press, so a photo whose image does not load still drags. */}
-				<div {...listeners} className={cn(k.tile.surface)}>
+				{/* The box takes the press and the keys, so a photo whose image did not load still moves. */}
+				<Box
+					{...listeners}
+					{...(bare && attributes)}
+					data-slot="file-upload-photo"
+					onKeyDown={(event) => {
+						if (movable) onKeyDown(id, event)
+
+						onSpaceDown(event)
+					}}
+					onKeyUp={onSpaceUp}
+					onBlur={onBlur}
+					className={cn(k.tile.surface)}
+				>
 					{viewerIndex !== undefined && (
 						<LightboxTrigger
 							index={viewerIndex}
 							aria-describedby={movable ? attributes['aria-describedby'] : undefined}
 							data-dragging={dataAttr(held)}
-							onKeyDown={(event) => {
-								if (movable) onKeyDown(id, event)
-
-								onSpaceDown(event)
-							}}
-							onKeyUp={onSpaceUp}
-							onBlur={onBlur}
 							className={cn(k.tile.photo, movable && k.tile.movable)}
 						/>
 					)}
-				</div>
+				</Box>
 			</MenuMoveSurface>
 			{progress !== undefined && (
 				<div className={cn(k.tile.progress)}>

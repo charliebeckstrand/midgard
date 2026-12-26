@@ -85,6 +85,33 @@ type PrimaryPointerOptions = PointerSensorOptions & { touch?: SortableTouch }
 const TOUCH_ACTIVATION = { activationConstraint: { distance: TOUCH_TAP_THRESHOLD } }
 
 /**
+ * Keeps the page still until a pen leaves a surface that has no `touch-none`. A
+ * pen drags at once, as a mouse does. A browser that pans the page with a pen
+ * sends touch events for it, and else takes the press and cancels the pointer.
+ */
+function holdPenScroll({ target, pointerId }: PointerEvent) {
+	const ends = new AbortController()
+
+	const { signal } = ends
+
+	target?.addEventListener(
+		'touchmove',
+		(event) => {
+			if (event.cancelable) event.preventDefault()
+		},
+		{ passive: false, signal },
+	)
+
+	const end = (event: PointerEvent) => {
+		if (event.pointerId === pointerId) ends.abort()
+	}
+
+	window.addEventListener('pointerup', end, { capture: true, signal })
+
+	window.addEventListener('pointercancel', end, { capture: true, signal })
+}
+
+/**
  * Pointer sensor that activates a drag only on a genuine primary press.
  *
  * dnd-kit's stock {@link PointerSensor} filters the secondary button
@@ -114,8 +141,12 @@ class PrimaryPointerSensor extends PointerSensor {
 
 				holdTextSelection(event)
 
-				// The hold sensor takes the finger, from its `touchstart`.
-				if (touch === 'hold' && event.pointerType === 'touch') return false
+				if (touch === 'hold') {
+					// The hold sensor takes the finger, from its `touchstart`.
+					if (event.pointerType === 'touch') return false
+
+					if (event.pointerType === 'pen') holdPenScroll(event)
+				}
 
 				onActivation?.({ event })
 
@@ -262,13 +293,14 @@ export type SortableSensorsOptions = {
  * using `sortableKeyboardCoordinates` for arrow-key reordering. The Escape that
  * cancels a drag does not also close a dialog or a sheet around the list. A
  * keyboard move scrolls the item into view smoothly, and at once when the
- * reader asks for reduced motion.
+ * reader asks for reduced motion. With `touch: 'hold'`, a {@link HoldTouchSensor}
+ * takes the finger, and the pointer sensor takes the mouse and the pen.
  *
  * @returns dnd-kit's `SensorDescriptor[]` to pass to `<DndContext sensors>`;
  * the keyboard sensor is omitted when `keyboard` is false.
  *
  * @remarks The array keeps its identity across renders until `keyboard`,
- * `keyboardCoordinateGetter`, or the Motion setting of the app changes. The
+ * `keyboardCoordinateGetter`, `touch`, or the Motion setting of the app changes. The
  * keyboard sensor reads the platform preference when its drag starts, and not
  * in a render. The server and the hydration render read no reduced motion from
  * the platform, so a read in the render gives a new array after hydration for a

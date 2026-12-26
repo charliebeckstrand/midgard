@@ -430,6 +430,32 @@ describe('FileUploadGrid order', () => {
 		expect(screen.getByRole('dialog', { name: 'Photos' })).toBeInTheDocument()
 	})
 
+	it('describes the keys that move a photo', () => {
+		renderRows()
+
+		expect(photo(1)).toHaveAccessibleDescription(/^To pick up an item, press Space/)
+	})
+
+	it('moves photos whose images do not load with the keys', () => {
+		renderRows(3)
+
+		for (const image of screen.getAllByRole('img')) fireEvent.error(image)
+
+		const box = screen.getByRole('button', { name: 'Photo 1 of 3' })
+
+		expect(box).toHaveAccessibleDescription(/^To pick up an item, press Space/)
+
+		act(() => box.focus())
+
+		for (const key of [' ', 'ArrowRight', ' ', 'ArrowRight']) {
+			fireEvent.keyDown(document.activeElement ?? document.body, { key })
+		}
+
+		expect(keys().join()).toBe('b,a,c')
+
+		expect(screen.getByRole('button', { name: 'Photo 3 of 3' })).toHaveFocus()
+	})
+
 	it('moves the focus between the photos with the arrow keys', () => {
 		renderRows()
 

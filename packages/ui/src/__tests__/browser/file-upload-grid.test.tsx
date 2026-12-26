@@ -178,6 +178,30 @@ describe('FileUploadGrid order (real browser)', () => {
 	})
 })
 
+describe('FileUploadGrid with images that do not load (real browser)', () => {
+	it('drags a photo', async () => {
+		renderUI(
+			<div style={{ width: 340 }}>
+				<FileUploadGrid defaultValue={['a', 'b'].map((key) => ({ key, url: 'data:,' }))} />
+			</div>,
+		)
+
+		await expect.poll(() => document.querySelector('[data-slot="lightbox-trigger"]')).toBeNull()
+
+		const [from, to] = allBySlot(document.body, 'placeholder')
+
+		const end = center(present(to, 'photo b'))
+
+		const press = await drag(present(from, 'photo a'), center(present(from, 'photo a')), [end, end])
+
+		await expect.poll(held).toBe('a')
+
+		await press.release()
+
+		await expect.poll(rows).toEqual(['ba'])
+	})
+})
+
 describe('FileUploadGrid remove button (real browser)', () => {
 	it.each(['ltr', 'rtl'])('is round, over the top end corner of the photo in %s text', (dir) => {
 		const { container } = renderUI(

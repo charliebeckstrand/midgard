@@ -79,7 +79,8 @@ export const k = {
 	/**
 	 * The photos of `FileUploadGrid`: as many columns as fit, each at least 96 px
 	 * wide. The padding holds the remove buttons, which pass the corner of a photo,
-	 * so no parent clips them.
+	 * so no parent clips them. The gap has no density step, because the buttons pass
+	 * the corner by the same length at each step.
 	 */
 	grid: [
 		'grid w-full list-none grid-cols-[repeat(auto-fill,minmax(--spacing(24),1fr))] gap-4 pe-2 pt-2',
@@ -99,8 +100,8 @@ export const k = {
 			'data-lifted:z-10 data-lifted:shadow-lg',
 			...forced.lift.outset.lifted,
 		],
-		/** The part of the tile that drags. */
-		surface: 'size-full',
+		/** The part of the tile that drags. It takes the focus when the image did not load. */
+		surface: ['size-full', rounded.lg, focus.ring],
 		photo: 'size-full',
 		/** The rules of a photo that the reader can drag. The hands replace the zoom cursor. */
 		movable: grab.hold,

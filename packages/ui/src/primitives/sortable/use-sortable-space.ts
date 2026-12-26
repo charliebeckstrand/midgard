@@ -17,7 +17,7 @@ import { useRef } from 'react'
  *
  * @internal
  */
-export function useTakenSpace(held: boolean) {
+export function useSortableSpace(held: boolean) {
 	const taken = useRef(false)
 
 	return {

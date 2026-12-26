@@ -88,7 +88,10 @@ export function useFileUploadGridReorder({
 		(id: string) => {
 			const tile = querySlot(gridRef.current, 'file-upload-tile', 'key', id)
 
-			focusFromInput(tile?.querySelector<HTMLElement>('[data-slot="lightbox-trigger"]'))
+			const box = tile?.querySelector<HTMLElement>('[data-slot="file-upload-photo"]')
+
+			// A photo whose image did not load has no trigger, and its box takes the focus.
+			focusFromInput(box?.querySelector('button') ?? box)
 		},
 		[gridRef],
 	)

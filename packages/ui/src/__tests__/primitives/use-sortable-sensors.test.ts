@@ -2,13 +2,13 @@ import type { KeyboardSensorProps, SensorDescriptor, SensorOptions } from '@dnd-
 import { renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createElement } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { ReducedMotionContext } from '../../primitives/motion/context'
 import { useSortableSensors } from '../../primitives/sortable/use-sortable-sensors'
 import { createFixedStore } from '../../utilities/emitter'
 import { __resetTextSelectionHold } from '../../utilities/hold-text-selection'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
-import { stubMatchMedia } from '../helpers'
+import { attach, fireEvent, stubMatchMedia } from '../helpers'
 
 /**
  * Starts the keyboard sensor of `sensors`, as dnd-kit does when a drag starts,
@@ -71,6 +71,11 @@ describe('useSortableSensors', () => {
 
 			const activator = pointer?.sensor.activators[0]
 
+			// A pen press holds the scroll of the page until its release.
+			onTestFinished(() => {
+				fireEvent.pointerUp(window)
+			})
+
 			const event = {
 				nativeEvent: new PointerEvent('pointerdown', { isPrimary: true, pointerType }),
 			}
@@ -80,6 +85,33 @@ describe('useSortableSensors', () => {
 			__resetTextSelectionHold()
 		},
 	)
+
+	it('keeps the page still under a pen until the pen leaves', () => {
+		const [pointer] = renderHook(() => useSortableSensors({ touch: 'hold' })).result.current
+
+		const surface = attach(document.createElement('div'))
+
+		surface.addEventListener('pointerdown', (nativeEvent) => {
+			pointer?.sensor.activators[0]?.handler(
+				{ nativeEvent } as never,
+				pointer.options as never,
+				{} as never,
+			)
+		})
+
+		// `fireEvent` gives false for an event that a listener canceled.
+		const scrolls = () => fireEvent.touchMove(surface)
+
+		expect(scrolls()).toBe(true)
+
+		fireEvent.pointerDown(surface, { isPrimary: true, pointerType: 'pen', pointerId: 7 })
+
+		expect(scrolls()).toBe(false)
+
+		fireEvent.pointerUp(surface, { pointerId: 7 })
+
+		expect(scrolls()).toBe(true)
+	})
 
 	it('threads a custom keyboardCoordinateGetter into the keyboard sensor', () => {
 		const keyboardCoordinateGetter = () => undefined

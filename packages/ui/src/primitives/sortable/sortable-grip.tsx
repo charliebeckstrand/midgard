@@ -13,7 +13,7 @@ import type { scale } from '../../recipes/kata/icon'
 import { k } from '../../recipes/kata/icon'
 import { useControlLock } from '../control/context'
 import { Glyph } from '../glyph/glyph'
-import { useTakenSpace } from './use-taken-space'
+import { useSortableSpace } from './use-sortable-space'
 
 /**
  * The drag bindings that a {@link SortableGrip} carries. A dnd-kit sortable
@@ -113,7 +113,7 @@ export function SortableGrip({
 		...(locked ? lockedProps : composeListeners(props, listeners)),
 	}
 
-	const { onSpaceDown, onSpaceUp } = useTakenSpace(dragging)
+	const { onSpaceDown, onSpaceUp } = useSortableSpace(dragging)
 
 	const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
 		handlers.onKeyDown?.(event)
