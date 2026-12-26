@@ -11,6 +11,7 @@ import { electionStatus } from '../utilities/levels'
 import { previewDescription } from '../utilities/preview'
 import { isCalled, isCounting, marginLabel, winningCandidates } from '../utilities/race-math'
 import { isRaceCalled, raceWinner } from '../utilities/results'
+import { APP_DESCRIPTION } from '../utilities/trail'
 import acreRunoff from './fixtures/br-ac-president-runoff.json'
 import firstRound from './fixtures/br-president.json'
 import runoff from './fixtures/br-president-runoff.json'
@@ -223,5 +224,16 @@ describe('the results of the president of Brazil', () => {
 		expect(previewDescription([result], { ...scope, region: acre, contest })).toBe(
 			'Flavio Nantes Bolsonaro led with 66.57%.',
 		)
+	})
+	it('tells no leader of a state in a link preview before the race is called', async () => {
+		const result = await contestResult('br', { ...contest, runoff: undefined })
+
+		const region = findRegion('br', 'ac') ?? null
+
+		const scope = { region, contest: null, district: null }
+
+		expect(previewDescription([result], scope)).toBe(APP_DESCRIPTION)
+
+		expect(previewDescription([result], { ...scope, contest })).toBe(APP_DESCRIPTION)
 	})
 })

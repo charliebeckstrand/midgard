@@ -26,8 +26,9 @@ export type RaceSummaryProps = {
 	rows?: number | 'all'
 	/**
 	 * Shows each candidate in full: an avatar, the mark of an incumbent, the
-	 * party, and the votes. The overview of a race and the detailed layout of a
-	 * subregion use it, and a card does not.
+	 * party, and the votes. The overview of a race, the page of a race for the
+	 * whole country, and the detailed layout of a subregion use it, and a card
+	 * does not.
 	 * @defaultValue false
 	 */
 	detail?: boolean
@@ -118,7 +119,8 @@ export function CandidateList({
 /**
  * A race in an office card of the overview of a region, in the Drawer and on
  * the page of the region. It also shows in the Drawer on the step of a race and
- * on the step of a subregion. It lists the leading candidates, each with the
+ * on the step of a subregion. A race for the whole country shows in a card of the
+ * overview of the election, and over the map of its office. It lists the leading candidates, each with the
  * share and a bar, then the percent reporting with the call dot. The place
  * around it adds its title and its link.
  */
