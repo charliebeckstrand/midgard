@@ -17,7 +17,12 @@ import { CurrencyInput } from '../../components/currency-input'
 import { DateInput } from '../../components/date-input'
 import { DatePicker } from '../../components/date-picker'
 import { Description, Field, Label, Message } from '../../components/fieldset'
-import { FileUploadButton, FileUploadDrop, FileUploadInput } from '../../components/file-upload'
+import {
+	FileUploadButton,
+	FileUploadDrop,
+	FileUploadGrid,
+	FileUploadInput,
+} from '../../components/file-upload'
 import { Input } from '../../components/input'
 import { Listbox, ListboxOption } from '../../components/listbox'
 import { MaskInput } from '../../components/mask-input'
@@ -122,6 +127,7 @@ const CONTROLS: [string, ReactElement<{ name?: string }>][] = [
 	['DatePicker relative', <DatePicker key="c" relative defaultOpen />],
 	['FileUploadButton', <FileUploadButton key="c" />],
 	['FileUploadDrop', <FileUploadDrop key="c" />],
+	['FileUploadGrid', <FileUploadGrid key="c" />],
 	['FileUploadInput', <FileUploadInput key="c" />],
 	['Input', <Input key="c" />],
 	[

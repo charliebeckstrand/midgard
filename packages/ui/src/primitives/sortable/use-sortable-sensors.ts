@@ -9,7 +9,7 @@ import type {
 	PointerSensorProps,
 	SensorProps,
 } from '@dnd-kit/core'
-import { KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { useMemo } from 'react'
@@ -69,8 +69,47 @@ function layered<T extends SensorProps<unknown>>(props: T, hold?: () => () => vo
 	}
 }
 
+/**
+ * How a finger starts a drag. `'move'` starts it past the slop of a tap, for a
+ * grip, whose `touch-none` keeps the page still. `'hold'` starts it after a
+ * short hold, for a surface that keeps the scroll of the page.
+ *
+ * @internal
+ */
+export type SortableTouch = 'move' | 'hold'
+
+/** The options of {@link PrimaryPointerSensor}: the options of dnd-kit, and how a finger starts a drag. */
+type PrimaryPointerOptions = PointerSensorOptions & { touch?: SortableTouch }
+
 /** The activation of a finger or a pen: past the slop of a tap. */
 const TOUCH_ACTIVATION = { activationConstraint: { distance: TOUCH_TAP_THRESHOLD } }
+
+/**
+ * Keeps the page still until a pen leaves a surface that has no `touch-none`. A
+ * pen drags at once, as a mouse does. A browser that pans the page with a pen
+ * sends touch events for it, and else takes the press and cancels the pointer.
+ */
+function holdPenScroll({ target, pointerId }: PointerEvent) {
+	const ends = new AbortController()
+
+	const { signal } = ends
+
+	target?.addEventListener(
+		'touchmove',
+		(event) => {
+			if (event.cancelable) event.preventDefault()
+		},
+		{ passive: false, signal },
+	)
+
+	const end = (event: PointerEvent) => {
+		if (event.pointerId === pointerId) ends.abort()
+	}
+
+	window.addEventListener('pointerup', end, { capture: true, signal })
+
+	window.addEventListener('pointercancel', end, { capture: true, signal })
+}
 
 /**
  * Pointer sensor that activates a drag only on a genuine primary press.
@@ -96,11 +135,18 @@ class PrimaryPointerSensor extends PointerSensor {
 			eventName: 'onPointerDown',
 			handler: (
 				{ nativeEvent: event }: ReactPointerEvent,
-				{ onActivation }: PointerSensorOptions,
+				{ onActivation, touch }: PrimaryPointerOptions,
 			) => {
 				if (!isPrimaryPress(event)) return false
 
 				holdTextSelection(event)
+
+				if (touch === 'hold') {
+					// The hold sensor takes the finger, from its `touchstart`.
+					if (event.pointerType === 'touch') return false
+
+					if (event.pointerType === 'pen') holdPenScroll(event)
+				}
 
 				onActivation?.({ event })
 
@@ -117,6 +163,29 @@ class PrimaryPointerSensor extends PointerSensor {
 		const slips = pointerType === 'touch' || pointerType === 'pen'
 
 		super(layered(slips ? { ...props, options: { ...options, ...TOUCH_ACTIVATION } } : props))
+	}
+}
+
+/** Time, in ms, that a finger rests on a surface before it holds the item. */
+const TOUCH_HOLD_DELAY = 250
+
+/** The activation of {@link HoldTouchSensor}. A finger that moves first scrolls the page. */
+const TOUCH_HOLD = {
+	activationConstraint: { delay: TOUCH_HOLD_DELAY, tolerance: TOUCH_TAP_THRESHOLD },
+}
+
+/**
+ * Touch sensor for a surface that keeps the scroll of the page. A finger that
+ * rests for {@link TOUCH_HOLD_DELAY} holds the item, and a finger that moves
+ * sooner scrolls. The sensor reads touch events, because it can cancel a
+ * `touchmove` and so keep the page still during the drag. A browser that pans
+ * sends no more pointer events.
+ *
+ * @internal
+ */
+class HoldTouchSensor extends TouchSensor {
+	constructor(props: PointerSensorProps) {
+		super(layered(props))
 	}
 }
 
@@ -186,12 +255,15 @@ class LayeredKeyboardSensor extends KeyboardSensor {
 
 /**
  * Pointer travel (px) before a drag activates: far enough to survive a click's
- * jitter, near enough to feel immediate. Held as the whole options object, at
+ * jitter, near enough to feel immediate. Held as whole options objects, at
  * module scope, because `useSensor` memoizes on option identity. A fresh literal
  * per render misses that memo, and hands `<DndContext>` a new sensor array every
  * time.
  */
-const POINTER_ACTIVATION = { activationConstraint: { distance: 3 } }
+const POINTER_ACTIVATION: Record<SortableTouch, PrimaryPointerOptions> = {
+	move: { activationConstraint: { distance: 3 }, touch: 'move' },
+	hold: { activationConstraint: { distance: 3 }, touch: 'hold' },
+}
 
 /**
  * Options for {@link useSortableSensors}: which input sensors the list arms.
@@ -210,6 +282,8 @@ export type SortableSensorsOptions = {
 	 * @defaultValue `sortableKeyboardCoordinates`
 	 */
 	keyboardCoordinateGetter?: KeyboardCoordinateGetter
+	/** How a finger starts a drag. @defaultValue 'move' */
+	touch?: SortableTouch
 }
 
 /**
@@ -219,13 +293,14 @@ export type SortableSensorsOptions = {
  * using `sortableKeyboardCoordinates` for arrow-key reordering. The Escape that
  * cancels a drag does not also close a dialog or a sheet around the list. A
  * keyboard move scrolls the item into view smoothly, and at once when the
- * reader asks for reduced motion.
+ * reader asks for reduced motion. With `touch: 'hold'`, a {@link HoldTouchSensor}
+ * takes the finger, and the pointer sensor takes the mouse and the pen.
  *
  * @returns dnd-kit's `SensorDescriptor[]` to pass to `<DndContext sensors>`;
  * the keyboard sensor is omitted when `keyboard` is false.
  *
  * @remarks The array keeps its identity across renders until `keyboard`,
- * `keyboardCoordinateGetter`, or the Motion setting of the app changes. The
+ * `keyboardCoordinateGetter`, `touch`, or the Motion setting of the app changes. The
  * keyboard sensor reads the platform preference when its drag starts, and not
  * in a render. The server and the hydration render read no reduced motion from
  * the platform, so a read in the render gives a new array after hydration for a
@@ -238,8 +313,11 @@ export type SortableSensorsOptions = {
 export function useSortableSensors({
 	keyboard = true,
 	keyboardCoordinateGetter = sortableKeyboardCoordinates,
+	touch = 'move',
 }: SortableSensorsOptions = {}) {
-	const pointer = useSensor(PrimaryPointerSensor, POINTER_ACTIVATION)
+	const pointer = useSensor(PrimaryPointerSensor, POINTER_ACTIVATION[touch])
+
+	const hold = useSensor(HoldTouchSensor, TOUCH_HOLD)
 
 	const reducedMotion = useReducedMotionSetting()
 
@@ -255,5 +333,5 @@ export function useSortableSensors({
 
 	const keyboardSensor = useSensor(LayeredKeyboardSensor, keyboardOptions)
 
-	return useSensors(pointer, keyboard ? keyboardSensor : null)
+	return useSensors(pointer, touch === 'hold' ? hold : null, keyboard ? keyboardSensor : null)
 }

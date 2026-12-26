@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
 import { Card } from '../../../components/card'
-import { FileUploadDrop } from '../../../components/file-upload'
+import { FileUploadDrop, FileUploadGrid } from '../../../components/file-upload'
 import { cn } from '../../../core/cn'
 import { ChatPrompt } from '../../../modules/chat'
 import { Kanban, KanbanColumn, KanbanColumnBody } from '../../../modules/kanban'
@@ -16,7 +16,8 @@ import { eachAuthorScheme, systemColor } from '../helpers/forced-colors'
  * The outlines of a drag under forced colors. Forced colors remove the fill of a drop target and
  * the shadow of a lift, so a target draws a 2 px `Highlight` outline, and a lift draws one of 4 px.
  * Each outline is inside the box, so a list that clips its content does not cut it. A QueryBuilder
- * node has no padding, so its outline is outside the box and does not cover its parts.
+ * node and a photo of a FileUploadGrid have no padding, so their outlines are outside the box and do
+ * not cover their parts.
  */
 
 /** A builder that reorders, with a nested group. */
@@ -58,6 +59,13 @@ const targets: [name: string, ui: ReactElement, state: string, host: string, pai
 
 const lifts: [name: string, ui: ReactElement, state: string, host: string, offset: string][] = [
 	['a QueryBuilder node', builder, 'data-lifted', '[data-slot="query-sortable"]', '2px'],
+	[
+		'a photo of a FileUploadGrid',
+		<FileUploadGrid key="photos" defaultValue={[{ key: 'a', url: 'data:,' }]} />,
+		'data-lifted',
+		'[data-slot="file-upload-tile"]',
+		'2px',
+	],
 	[
 		'the copy of a QueryBuilder node',
 		<div key="copy" data-slot="copy" className={cn(queryBuilder().sortable.copy)} />,

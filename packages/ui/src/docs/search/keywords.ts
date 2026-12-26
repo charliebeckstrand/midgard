@@ -28,6 +28,7 @@ export const KEYWORDS: Readonly<Record<string, readonly string[]>> = {
 	money: ['/currency-input'],
 	'phone number': ['/mask-input'],
 	dropzone: ['/file-upload'],
+	'photo upload': ['/file-upload'],
 	spinner: ['/loading'],
 	loader: ['/loading'],
 	'loading bar': ['/progress'],

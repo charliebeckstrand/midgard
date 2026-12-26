@@ -1,7 +1,12 @@
 'use client'
 
 import { useComposedRefs } from 'motion/react'
-import type { ChangeEvent, ClipboardEvent, DragEvent, RefCallback } from 'react'
+import type {
+	ChangeEvent,
+	DragEvent,
+	ClipboardEvent as ReactClipboardEvent,
+	RefCallback,
+} from 'react'
 import { useCallback, useRef, useState } from 'react'
 import { announce } from '../../core/announcer'
 import { useReportedChange } from '../../hooks/use-reported-change'
@@ -34,6 +39,12 @@ type FileHandlersOptions = Pick<
 	| 'onReject'
 	| 'onDragOverChange'
 > & {
+	/**
+	 * The number of files that the component holds beside the selection, as the
+	 * tiles of a grid. They take room under `maxCount`.
+	 * @defaultValue 0
+	 */
+	held?: number
 	/** Keeps the selection: the picker does not open, and a pick, a drop, or a clear changes nothing. */
 	readOnly?: boolean
 	/**
@@ -84,6 +95,7 @@ export function useFileUploadHandlers({
 	accept,
 	maxSize,
 	maxCount,
+	held = 0,
 	onAccept,
 	onReject,
 	onDragOverChange,
@@ -141,7 +153,7 @@ export function useFileUploadHandlers({
 			const { accepted, rejected } = partitionFiles(Array.from(fileList), {
 				accept,
 				maxSize,
-				maxCount,
+				maxCount: maxCount === undefined ? undefined : Math.max(0, maxCount - held),
 			})
 
 			// The batch lands on a visually-hidden input with no audible feedback,
@@ -175,6 +187,7 @@ export function useFileUploadHandlers({
 			accept,
 			maxSize,
 			maxCount,
+			held,
 			announceRefused,
 			onAccept,
 			onReject,
@@ -281,14 +294,14 @@ export function useFileUploadHandlers({
 	// A copied web image holds its `<img>` markup and no plain text, so the hook
 	// takes its file.
 	const handlePaste = useCallback(
-		(event: ClipboardEvent) => {
+		(event: ReactClipboardEvent | ClipboardEvent) => {
 			const data = event.clipboardData
 
-			if (inert || data.files.length === 0 || data.types.includes('text/plain')) return
+			if (inert || !data || data.files.length === 0 || data.types.includes('text/plain')) return
 
 			event.preventDefault()
 
-			handleFiles(event.clipboardData.files)
+			handleFiles(data.files)
 		},
 		[inert, handleFiles],
 	)

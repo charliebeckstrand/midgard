@@ -40,12 +40,15 @@ export const cursor = [
  */
 export const press = ['select-none *:select-none']
 
-/** The drag rules: `grab.default`, which `grab.grip` also reads. */
-const drag = [
+/** The drag rules that each surface takes: the hands, and no text selection or callout. */
+const hold = [
 	'cursor-grab data-dragging:cursor-grabbing',
 	'disabled:cursor-not-allowed data-disabled:cursor-not-allowed',
-	'touch-none select-none **:select-none [-webkit-touch-callout:none]',
+	'select-none **:select-none [-webkit-touch-callout:none]',
 ]
+
+/** The rules of `hold`, and no touch scrolling. */
+const drag = [...hold, 'touch-none']
 
 /**
  * What a surface the reader drags looks and behaves like.
@@ -79,6 +82,12 @@ export const grab = {
 	 * shows its callout menu without `-webkit-touch-callout: none`.
 	 */
 	default: drag,
+	/**
+	 * A surface that a finger drags only after a hold, such as a photo of a grid:
+	 * the rules of `default` without `touch-none`, so a swipe on it scrolls the
+	 * page. Its sensor takes `touch: 'hold'` (`useSortableSensors`).
+	 */
+	hold,
 	/**
 	 * A drag grip: the handle that is the only drag surface of its item. It is
 	 * muted at rest, takes the strong foreground on hover and while its move menu

@@ -6,7 +6,8 @@ import { shippedLayers, srcDir, srcRelative } from '../helpers/walk-source'
 
 // Grab-cursor boundary.
 //
-// A surface the reader drags takes its cursors from `hannou.grab.default`. The rules lived
+// A surface the reader drags takes its cursors from `hannou.grab.default`, or from
+// `hannou.grab.hold` when a touch drags it after a hold. The rules lived
 // in ten places, each slightly different: some closed the hand on `:active`,
 // some on `data-dragging`, and two grips never closed it or never set
 // `touch-none`.
@@ -69,6 +70,13 @@ describe('grab-cursor boundary', () => {
 			classes,
 			`keep touch-none in hannou.grab.default (${HOME}), so a touch drags and does not scroll`,
 		).toContain('touch-none')
+	})
+
+	it('keeps the scroll of the page on a surface that a touch holds first', () => {
+		expect(
+			hannou.grab.default,
+			`build hannou.grab.default from hannou.grab.hold and touch-none (${HOME})`,
+		).toEqual([...hannou.grab.hold, 'touch-none'])
 	})
 
 	it('shows not-allowed on a disabled surface in each spelling of disabled', () => {

@@ -4,7 +4,6 @@ import type { DraggableAttributes, DraggableSyntheticListeners } from '@dnd-kit/
 import { GripVertical } from 'lucide-react'
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, KeyboardEvent, SyntheticEvent } from 'react'
-import { useRef } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
@@ -14,6 +13,7 @@ import type { scale } from '../../recipes/kata/icon'
 import { k } from '../../recipes/kata/icon'
 import { useControlLock } from '../control/context'
 import { Glyph } from '../glyph/glyph'
+import { useSortableSpace } from './use-sortable-space'
 
 /**
  * The drag bindings that a {@link SortableGrip} carries. A dnd-kit sortable
@@ -113,24 +113,18 @@ export function SortableGrip({
 		...(locked ? lockedProps : composeListeners(props, listeners)),
 	}
 
-	// Firefox can press a button on the release of a Space whose keydown was
-	// canceled. The release of a Space that lifts or drops the item presses
-	// nothing. dnd-kit cancels the Space of a drop on the document, after this
-	// handler, so the hold tells of a drop.
-	const spaceTaken = useRef(false)
+	const { onSpaceDown, onSpaceUp } = useSortableSpace(dragging)
 
 	const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
 		handlers.onKeyDown?.(event)
 
-		if (event.key === ' ' && !event.repeat) {
-			spaceTaken.current = dragging || event.defaultPrevented
-		}
+		onSpaceDown(event)
 	}
 
 	const handleKeyUp = (event: KeyboardEvent<HTMLButtonElement>) => {
 		onKeyUp?.(event)
 
-		if (event.key === ' ' && spaceTaken.current) event.preventDefault()
+		onSpaceUp(event)
 	}
 
 	const { role: _role, ...gripAttributes } = attributes ?? {}

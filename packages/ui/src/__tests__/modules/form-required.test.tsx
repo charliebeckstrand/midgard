@@ -7,7 +7,7 @@ import { Control } from '../../components/control'
 import { DateInput } from '../../components/date-input'
 import { DatePicker } from '../../components/date-picker'
 import { Field, Message } from '../../components/fieldset'
-import { FileUploadInput } from '../../components/file-upload'
+import { FileUploadGrid, FileUploadInput } from '../../components/file-upload'
 import { Input } from '../../components/input'
 import { Listbox } from '../../components/listbox'
 import { NumberInput } from '../../components/number-input'
@@ -97,6 +97,12 @@ describe('a required field', () => {
 		['Wysiwyg', <Wysiwyg key="f" name="f" required {...label} />, '', 'Ada'],
 		['TagInput', <TagInput key="f" name="f" required {...label} />, [], ['a']],
 		['FileUploadInput', <FileUploadInput key="f" name="f" required {...label} />, [], files],
+		[
+			'FileUploadGrid',
+			<FileUploadGrid key="f" name="f" required {...label} />,
+			[],
+			[{ key: 'a', url: 'https://photos.test/a.png' }],
+		],
 		['Rating', <Rating key="f" name="f" required {...label} />, 0, 1],
 		['Checkbox', <Checkbox key="f" name="f" required {...label} />, false, true],
 		['Switch', <Switch key="f" name="f" required {...label} />, false, true],

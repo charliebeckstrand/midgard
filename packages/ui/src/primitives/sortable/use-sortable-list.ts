@@ -13,6 +13,7 @@ import type { SortingStrategy } from '@dnd-kit/sortable'
 import {
 	arrayMove,
 	horizontalListSortingStrategy,
+	rectSortingStrategy,
 	verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -33,6 +34,7 @@ import {
 	sortableReturnedText,
 } from './sortable-messages'
 import { useSortableContext } from './use-sortable-context'
+import type { SortableTouch } from './use-sortable-sensors'
 
 /**
  * dnd-kit modifier that holds a drag on the x-axis. It zeroes the vertical part
@@ -113,8 +115,8 @@ export type SortableListOptions<T> = {
 	 * the item from it. Without it, the next order holds.
 	 */
 	settle?: (next: T[], item: T) => T[]
-	/** Layout axis. @defaultValue 'vertical' */
-	orientation?: Orientation
+	/** Layout axis, or `'grid'` for items in rows that wrap. @defaultValue 'vertical' */
+	orientation?: Orientation | 'grid'
 	/**
 	 * Disable pointer + keyboard interaction. A drag that runs when the list
 	 * turns disabled, or when a lock scope locks it, ends as a cancel at its drop.
@@ -140,6 +142,8 @@ export type SortableListOptions<T> = {
 	 * @defaultValue 'sensor'
 	 */
 	keyboard?: 'sensor' | 'lift'
+	/** How a finger starts a drag: with a move on a grip, or with a hold. @defaultValue 'move' */
+	touch?: SortableTouch
 }
 
 /** A rect seen in a mirror: its left and right edges swap sides of zero. */
@@ -192,6 +196,7 @@ export function useSortableList<T>({
 	onDragEnd,
 	describe,
 	keyboard = 'sensor',
+	touch,
 }: SortableListOptions<T>) {
 	const intl = useIntl()
 
@@ -213,7 +218,14 @@ export function useSortableList<T>({
 
 	const horizontalStrategy = rtl ? horizontalRtlSortingStrategy : horizontalListSortingStrategy
 
-	const strategy = orientation === 'vertical' ? verticalListSortingStrategy : horizontalStrategy
+	const strategies = {
+		vertical: verticalListSortingStrategy,
+		horizontal: horizontalStrategy,
+		// It moves each item to the box of another item, so it holds in each direction of the text.
+		grid: rectSortingStrategy,
+	}
+
+	const strategy = strategies[orientation]
 
 	const handleDragStart = useCallback(
 		(event: DragStartEvent) => {
@@ -308,6 +320,7 @@ export function useSortableList<T>({
 	// as a cancel at its drop. No drop that commits nothing is announced.
 	const { contextProps } = useSortableContext({
 		keyboard,
+		touch,
 		announcements,
 		dragging: activeId !== null,
 		interactive,

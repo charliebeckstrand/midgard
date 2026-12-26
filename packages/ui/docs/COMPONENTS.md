@@ -19,6 +19,9 @@ Components split into a **static** (server-renderable) tier and a **client** tie
 
 For phone numbers and postal codes, give `mask-input` the `phoneMask` or `zipcodeMask` preset.
 
+For photos in an order that the reader sets, use `FileUploadGrid` from `file-upload`.
+It takes picks, drops, and pastes, and the app uploads the files and gives the progress.
+
 For an option that needs a sentence to tell what it means, use `RadioCard` from `radio`.
 To put the cards or the radio fields in more than one column, give the `RadioGroup` the `columns` prop, not a `grid` class.
 

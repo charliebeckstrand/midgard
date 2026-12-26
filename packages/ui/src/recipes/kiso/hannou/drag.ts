@@ -18,7 +18,8 @@
  * `holdTouchScroll`.
  *
  * A surface that drags along both axes, such as a color area or a map, takes
- * `touch-none`, as `grab.default` does.
+ * `touch-none`, as `grab.default` does. A surface that a finger drags only after
+ * a hold takes `grab.hold`, which keeps each pan.
  */
 export const drag = {
 	/** A drag along the inline axis, such as the thumb of a Slider: the page keeps its vertical pan. */

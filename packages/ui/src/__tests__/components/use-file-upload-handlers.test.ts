@@ -396,3 +396,35 @@ describe('useFileUploadHandlers', () => {
 		expect(onReject).toHaveBeenCalledWith([{ file: big, reason: 'size' }])
 	})
 })
+
+describe('useFileUploadHandlers with held files', () => {
+	it('takes the room that the held files leave, and reads each new count', () => {
+		const onAccept = vi.fn()
+
+		const onReject = vi.fn()
+
+		const { result, rerender } = renderHook(
+			({ held }) => useFileUploadHandlers({ maxCount: 2, held, onAccept, onReject }),
+			// More files than the limit, as a stored value can hold.
+			{ initialProps: { held: 3 } },
+		)
+
+		const [first, second] = [makeFile('a.txt'), makeFile('b.txt')]
+
+		const drop = () => act(() => result.current.handleDrop(makeDragEvent([first, second])))
+
+		drop()
+
+		expect(onAccept).not.toHaveBeenCalled()
+
+		expect(onReject.mock.lastCall?.[0]).toHaveLength(2)
+
+		rerender({ held: 1 })
+
+		drop()
+
+		expect(onAccept).toHaveBeenCalledWith([first])
+
+		expect(onReject).toHaveBeenLastCalledWith([{ file: second, reason: 'count' }])
+	})
+})

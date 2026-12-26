@@ -2,12 +2,31 @@ import { defineKata, mode } from '../../core/recipe'
 import { dan, hannou, iro, ji, kasane, narabi, sen } from '../kiso'
 import { button, input } from '../kumi/control'
 
-const { cursor, disabled } = hannou
+const { cursor, disabled, grab } = hannou
 const { text } = iro
 const { size } = ji
 const { rounded } = kasane
 const { flex } = narabi
 const { border, focus, forced } = sen
+
+/**
+ * The drag of files over a drop target: the neutral step of a drop target, as the
+ * drop targets of Kanban and QueryBuilder take it. It is the edge of the hover and
+ * the tint fill. Forced colors remove the fill, so there it draws an outline.
+ */
+const dragOver = [
+	...mode(
+		[
+			'data-drag-over:border-zinc-400 contrast-more:data-drag-over:border-zinc-950/70',
+			'data-drag-over:bg-zinc-950/5',
+		],
+		[
+			'dark:data-drag-over:border-zinc-500 dark:contrast-more:data-drag-over:border-white/70',
+			'dark:data-drag-over:bg-white/10',
+		],
+	),
+	...forced.drop.files,
+]
 
 export const k = {
 	/** The row of `FileUploadButton`: the trigger and the `Reset` button beside it. */
@@ -25,20 +44,7 @@ export const k = {
 		rounded.lg,
 		'border border-dashed',
 		...border.color.emphasis,
-		// A drag over the zone takes the neutral step of a drop target, as the drop
-		// targets of Kanban and QueryBuilder do: the edge of the hover and the tint
-		// fill. Forced colors remove the fill, so there the zone draws an outline.
-		...mode(
-			[
-				'data-drag-over:border-zinc-400 contrast-more:data-drag-over:border-zinc-950/70',
-				'data-drag-over:bg-zinc-950/5',
-			],
-			[
-				'dark:data-drag-over:border-zinc-500 dark:contrast-more:data-drag-over:border-white/70',
-				'dark:data-drag-over:bg-white/10',
-			],
-		),
-		...forced.drop.files,
+		...dragOver,
 		...disabled.base,
 	],
 	// The empty zone, which is one trigger: the frame, with the focus ring, the
@@ -68,6 +74,53 @@ export const k = {
 	],
 	icon: 'shrink-0',
 	label: ['font-medium', text.default],
+	/** `FileUploadGrid` with photos: the photos, and the add button below them. */
+	photos: ['flex flex-col items-start', dan.gap.scale.md],
+	/**
+	 * The photos of `FileUploadGrid`: as many columns as fit, each at least 88 px
+	 * wide. The padding holds the remove buttons, which pass the corner of a photo,
+	 * so no parent clips them. The gap has no density step, because the buttons pass
+	 * the corner by the same length at each step.
+	 */
+	grid: [
+		'grid w-full list-none grid-cols-[repeat(auto-fill,minmax(--spacing(22),1fr))] gap-5 pe-3.5 pt-3.5',
+	],
+	/** The frame around the photos while files are over them. A press goes through it. */
+	drop: [
+		'pointer-events-none absolute -inset-1 z-20 border border-dashed border-transparent',
+		rounded.lg,
+		...dragOver,
+	],
+	/** One photo of `FileUploadGrid`, with its remove button. */
+	tile: {
+		base: [
+			'relative aspect-square',
+			rounded.lg,
+			// A held photo passes over the photos that it moves.
+			'data-lifted:z-10 data-lifted:shadow-lg',
+			...forced.lift.outset.lifted,
+		],
+		/** The part of the tile that drags. It takes the focus when the image did not load. */
+		surface: ['size-full', rounded.lg, focus.ring],
+		photo: 'size-full',
+		/** The rules of a photo that the reader can drag. The hands replace the zoom cursor. */
+		movable: grab.hold,
+		/** The dim over a photo that uploads, with the gauge in its center. A press goes to the photo. */
+		progress: [
+			flex.row,
+			'pointer-events-none absolute inset-0 justify-center bg-zinc-950/40',
+			rounded.lg,
+		],
+		/**
+		 * The remove button, with its center on the curve of the top end corner. The wide hit area of a touch
+		 * goes toward the photo and not past the button, so it adds no sideways scroll
+		 * to a narrow panel.
+		 */
+		remove: [
+			'absolute -top-3.5 -end-3.5 rounded-full',
+			'pointer-coarse:ltr:*:data-[slot=touch-target]:-ml-1.5 pointer-coarse:rtl:*:data-[slot=touch-target]:ml-1.5',
+		],
+	},
 	/**
 	 * The unit of `FileUploadInput`, which extends the input group. The field is
 	 * the display button (the `button` field of a trigger), which lays out its

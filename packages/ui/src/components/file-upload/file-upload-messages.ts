@@ -11,6 +11,14 @@ type FileUploadValues = {
 	selectFile: Record<never, never>
 	clear: { count: number }
 	browse: Record<never, never>
+	photosClick: Record<never, never>
+	photosTap: Record<never, never>
+	addPhotos: Record<never, never>
+	photos: Record<never, never>
+	photo: { position: number }
+	photoOf: { position: number; total: number }
+	removePhoto: { position: number }
+	uploadPhoto: { position: number }
 	selected: { count: number }
 	announced: { count: number; names: string }
 	refusedType: { count: number; names: string; accept: string }
@@ -66,6 +74,46 @@ export const fileUploadMessages: MessageSet<FileUploadValues> = defineMessages<F
 		id: 'ui.fileUpload.browse',
 		defaultMessage: 'Browse files',
 		description: 'The name of the button that opens the file picker of a file field.',
+	},
+	photosClick: {
+		id: 'ui.fileUpload.photosClick',
+		defaultMessage: 'Drop photos here or click to browse',
+		description: 'The prompt of an empty photo grid on a device with a mouse.',
+	},
+	photosTap: {
+		id: 'ui.fileUpload.photosTap',
+		defaultMessage: 'Tap to add photos',
+		description: 'The prompt of an empty photo grid on a touch device.',
+	},
+	addPhotos: {
+		id: 'ui.fileUpload.addPhotos',
+		defaultMessage: 'Add photos',
+		description: 'The label of the button below a photo grid, which opens the file picker.',
+	},
+	photos: {
+		id: 'ui.fileUpload.photos',
+		defaultMessage: 'Photos',
+		description: 'The name of a photo grid that has no label, and of its photo viewer.',
+	},
+	photo: {
+		id: 'ui.fileUpload.photo',
+		defaultMessage: 'Photo {position, number}',
+		description: 'The name of a photo in the announcements of a reorder, such as "Photo 2".',
+	},
+	photoOf: {
+		id: 'ui.fileUpload.photoOf',
+		defaultMessage: 'Photo {position, number} of {total, number}',
+		description: 'The text alternative of a photo in a photo grid.',
+	},
+	removePhoto: {
+		id: 'ui.fileUpload.removePhoto',
+		defaultMessage: 'Remove photo {position, number}',
+		description: 'The name of the button that removes a photo from a photo grid.',
+	},
+	uploadPhoto: {
+		id: 'ui.fileUpload.uploadPhoto',
+		defaultMessage: 'Photo {position, number} upload',
+		description: 'The name of the progress of the upload of a photo.',
 	},
 	selected: {
 		id: 'ui.fileUpload.selected',

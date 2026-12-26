@@ -38,6 +38,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | Escape that cancels a gesture | `claimEscape` in `utilities/layer-stack.ts` | `drag-keyboard-boundary.test.ts` |
 | The stacking of a `Mark` in travel | `kasane.travel` | `mark-travel-stacking-boundary.test.ts` |
 | Grab cursors | `hannou.grab` | `grab-cursor-boundary.test.ts` |
+| The release of a Space that lifts or drops an item | `useSortableSpace` | `file-upload-grid.test.tsx` |
 | Stop of the scroll chain (§5.17) | `narabi.overscroll` | `overscroll-boundary.test.ts` |
 | Touch gap between hit areas | `touch-gap-*` in `core/touch/gap.ts` | `touch-gap-boundary.test.ts` |
 | A grid of hit areas at 44px pitch | `touch-pitch` in `core/touch/pitch.ts` | `touch-pitch-boundary.test.ts` |

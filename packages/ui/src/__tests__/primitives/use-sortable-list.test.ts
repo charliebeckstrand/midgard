@@ -6,7 +6,11 @@ import type {
 	Modifier,
 	Over,
 } from '@dnd-kit/core'
-import { horizontalListSortingStrategy, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import {
+	horizontalListSortingStrategy,
+	rectSortingStrategy,
+	verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { intlEn } from '../../primitives/intl/intl-catalog'
@@ -75,6 +79,12 @@ describe('useSortableList', () => {
 		const { result } = renderList({ orientation: 'horizontal' })
 
 		expect(result.current.strategy).toBe(horizontalListSortingStrategy)
+	})
+
+	it('uses the rect strategy when orientation is grid', () => {
+		const { result } = renderList({ orientation: 'grid' })
+
+		expect(result.current.strategy).toBe(rectSortingStrategy)
 	})
 
 	it.each([

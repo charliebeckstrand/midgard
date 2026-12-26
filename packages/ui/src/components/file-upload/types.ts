@@ -1,6 +1,14 @@
 import type { ReactNode } from 'react'
 import type { FileRejection } from './file-upload-utilities'
 
+/**
+ * A photo of a {@link FileUploadGrid}: a stored photo with its `url`, or a new
+ * `file` that the app uploads. The `key` names the photo in the grid, and it
+ * does not change. A stored photo can hold more data of the app, which the grid
+ * keeps.
+ */
+export type FileUploadPhoto = { key: string; url: string } | { key: string; file: File }
+
 /** What every file-upload component takes: the value binding, the accept and limit rules, and the selection reports. @internal */
 export type FileUploadBaseProps = {
 	/**

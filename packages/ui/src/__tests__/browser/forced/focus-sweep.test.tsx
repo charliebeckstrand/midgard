@@ -80,15 +80,36 @@ function describeStop(stop: HTMLElement): string {
 	return `${stop.tagName.toLowerCase()}${role ? `[${role}]` : ''}${slot ? `.${slot}` : ''} "${name}"`
 }
 
+/**
+ * Waits until each image in `host` has loaded or failed. The trigger of a photo
+ * with no size is disabled until its thumbnail loads, so it is a tab stop only then.
+ */
+async function imagesSettled(host: HTMLElement) {
+	const waiting = [...host.querySelectorAll('img')].filter((image) => !image.complete)
+
+	await Promise.all(
+		waiting.map(
+			(image) =>
+				new Promise<void>((resolve) => {
+					for (const type of ['load', 'error']) {
+						image.addEventListener(type, () => resolve(), { once: true })
+					}
+				}),
+		),
+	)
+}
+
 describe('focus of each tab stop under forced colors (real browser)', () => {
 	it.each(rows(baseline))('%s: each tab stop shows its focus', async (_name, { element }) => {
 		const { container } = renderUI(
 			<div style={{ padding: REACH * 2, caretColor: 'transparent' }}>{element}</div>,
 		)
 
-		await frames()
-
 		const host = container.firstElementChild as HTMLElement
+
+		await imagesSettled(host)
+
+		await frames()
 
 		const stops = tabbables(host)
 
