@@ -34,11 +34,15 @@ export const k = defineKata(
 				'in-data-collapse:min-w-0 in-data-collapse:flex-row-reverse in-data-collapse:content-start in-data-collapse:items-start in-data-collapse:justify-end',
 				'in-data-collapse:h-[calc(1lh+2*var(--ui-breadcrumb-ring))]',
 				'in-data-collapse:-my-(--ui-breadcrumb-ring) in-data-collapse:py-(--ui-breadcrumb-ring) in-data-collapse:gap-y-0',
-				'in-data-collapse:has-[>[data-slot=breadcrumb-item]~[data-slot=breadcrumb-item]]:ps-[calc(var(--ui-breadcrumb-mark)+var(--ui-breadcrumb-gap))]',
+				'in-data-collapse:has-[>[data-slot=breadcrumb-item]~[data-slot=breadcrumb-item]]:ps-[calc(var(--ui-breadcrumb-room)+var(--ui-breadcrumb-gap))]',
 				'in-data-collapse:overflow-y-clip',
 				'in-data-collapse:[--ui-breadcrumb-mark:0.75em] in-data-collapse:[--ui-breadcrumb-ring:--spacing(1)]',
-				// On a coarse pointer, the mark is as wide as the floor of `TouchTarget`. A
-				// first label under 44 px, such as `UI`, then has more space after it.
+				// On a coarse pointer, the mark is as wide as the floor of `TouchTarget`, with
+				// its text at the center. The room holds the mark from the start of its text,
+				// so the text lines up with what is above or below the trail, and the rest of
+				// the mark goes out past the start of the line. A first label that is narrower
+				// than the room, such as `UI`, then has more space after it.
+				'in-data-collapse:[--ui-breadcrumb-room:calc((var(--ui-breadcrumb-mark)+0.75em)/2)]',
 				'pointer-coarse:in-data-collapse:[--ui-breadcrumb-mark:--spacing(11)]',
 				dan.gap.breadcrumb,
 				dan.size.separator.room,
@@ -57,8 +61,8 @@ export const k = defineKata(
 				'in-data-collapse:last:max-w-full',
 				'in-data-collapse:last:mb-[calc(2*var(--ui-breadcrumb-ring))]',
 				'in-data-collapse:[[data-slot=breadcrumb-separator]+&]:ps-[calc(var(--ui-breadcrumb-separator)+var(--ui-breadcrumb-gap))]',
-				'in-data-collapse:first:not-last:min-w-(--ui-breadcrumb-mark)',
-				'in-data-collapse:first:not-last:-ms-[calc(var(--ui-breadcrumb-mark)+var(--ui-breadcrumb-gap))]',
+				'in-data-collapse:first:not-last:min-w-(--ui-breadcrumb-room)',
+				'in-data-collapse:first:not-last:-ms-[calc(var(--ui-breadcrumb-room)+var(--ui-breadcrumb-gap))]',
 			],
 			link: {
 				// In a collapsing trail, only the current page can be narrower than its
@@ -89,7 +93,7 @@ export const k = defineKata(
 			// focus ring of its link.
 			mark: [
 				"hidden after:content-['…']",
-				'in-data-collapse:absolute in-data-collapse:start-0',
+				'in-data-collapse:absolute in-data-collapse:start-[calc(var(--ui-breadcrumb-room)-var(--ui-breadcrumb-mark))]',
 				'in-data-collapse:block in-data-collapse:w-(--ui-breadcrumb-mark)',
 				'in-data-collapse:-mt-[calc(1lh+2*var(--ui-breadcrumb-ring))]',
 				rounded.sm,
