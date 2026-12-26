@@ -5,8 +5,8 @@ import type { PhotoType, Place, PlaceDraft, Trip, TripDraft, TripStop } from '..
 /**
  * The client's whole reach: same-origin `/api/*` paths, per CONVENTIONS §6.3,
  * and the upload addresses that Mimir signs. Nothing else in the app fetches.
- * The places, the trips, the trips, and the upload addresses go through the
- * gateway to Mimir, in asgard, whose spec types {@link mimir}.
+ * The places, the trips, and the upload addresses go through the gateway to
+ * Mimir, in asgard, whose spec types {@link mimir}.
  */
 
 const mimir = createMimirClient()
