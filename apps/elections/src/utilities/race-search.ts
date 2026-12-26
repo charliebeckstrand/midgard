@@ -100,6 +100,28 @@ function sortMatches<T extends { region: Region }>(matches: readonly T[], query:
 }
 
 /**
+ * The words of a query that are in a name, each in a part of its own. The
+ * longest word takes its part first. So `franklin in` finds `franklin` and not
+ * `in` in the name Franklin, and `in` then names only the region.
+ */
+function nameWords(name: string, words: readonly string[]): ReadonlySet<string> {
+	const own = new Set<string>()
+
+	let rest = name
+
+	for (const word of words.toSorted((a, b) => b.length - a.length)) {
+		if (!rest.includes(word)) continue
+
+		own.add(word)
+
+		// The space keeps the parts on each side of the word apart.
+		rest = rest.replace(word, ' ')
+	}
+
+	return own
+}
+
+/**
  * How well the name of a subregion matches the words of a query: `0` for the
  * whole name, `1` for its start, and `2` for another part. `null` for no match.
  *
@@ -110,13 +132,13 @@ function sortMatches<T extends { region: Region }>(matches: readonly T[], query:
  * subregion of Georgia.
  */
 function nameRank(name: string, words: readonly string[], place: readonly string[]): number | null {
-	const own = words.filter((word) => name.includes(word))
+	const own = nameWords(name, words)
 
-	const known = (word: string) => own.includes(word) || place.some((text) => text.startsWith(word))
+	const known = (word: string) => own.has(word) || place.some((text) => text.startsWith(word))
 
-	if (own.length === 0 || !words.every(known)) return null
+	if (own.size === 0 || !words.every(known)) return null
 
-	const text = own.join('')
+	const text = words.filter((word) => own.has(word)).join('')
 
 	if (name === text) return 0
 

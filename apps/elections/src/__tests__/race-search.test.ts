@@ -254,6 +254,7 @@ describe('the subregions in the search of an election', () => {
 
 	it.each([
 		['the postal code of its state', 'washington or', ['Washington, Oregon']],
+		['a postal code that its name also holds', 'calhoun al', ['Calhoun, Alabama']],
 		['the name of its state', 'washington oregon', ['Washington, Oregon']],
 		['the word for its level', 'miami-dade county', ['Miami-Dade, Florida']],
 		['its name with no space', 'lasalle il', ['LaSalle, Illinois']],
