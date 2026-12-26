@@ -14,7 +14,7 @@ ARG NODE_VERSION=26
 FROM node:${NODE_VERSION}-alpine AS base
 # Keep the same version as the `packageManager` field of the root `package.json`.
 # `dockerfile-pin-boundary.test.ts` in shared checks it.
-RUN npm install --global pnpm@12.30.0
+RUN npm install --global pnpm@12.30.1
 WORKDIR /app
 
 FROM base AS prune
