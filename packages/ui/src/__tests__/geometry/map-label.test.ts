@@ -447,17 +447,29 @@ describe('the line of a callout', () => {
 	})
 
 	it('reaches a spot at the edge of the plot that is past the last whole step', () => {
-		const callouts = readCallouts(
-			[
-				[rect(0, 0, 980, 295), rect(0, 295, 902.5, 10), rect(980, 0, 20, 200)],
-				[rect(0, 305, 980, 295)],
-				[rect(902.5, 295, 10, 10)],
-			],
-			1,
-		)
+		const regions: Rings[] = [
+			[rect(0, 0, 980, 295), rect(0, 295, 885, 10), rect(980, 0, 20, 200)],
+			[rect(0, 305, 980, 295)],
+			[rect(885, 295, 10, 10)],
+		]
 
-		// The box of the target ends at the inset of the plot, 89.5 units from the region.
-		expect(callouts?.[2]?.x).toBeNear(1000 + MAP_FIT_INSET - 12, FLOAT)
+		// The box of the target ends at the inset of the plot, 107 units from the
+		// region. The last whole step is at 104 units, and the limit at 110.
+		expect(readCallout(regions, 1, 2).x).toBeNear(1000 + MAP_FIT_INSET - 12, FLOAT)
+	})
+
+	it('gives the ground beside a region to that region, and not to one farther inland', () => {
+		const wide: Rings = [rect(0, 0, 800, 600)]
+
+		const frame: Rings = [rect(900, 0, 100, 600)]
+
+		const coastal: Rings = [rect(800, 290, 10, 10)]
+
+		const inland: Rings = [rect(760, 268, 10, 10)]
+
+		const alone = readCallout([wide, frame, coastal], 1, 2)
+
+		expect(readCallout([wide, frame, coastal, inland], 1, 2)).toEqual(alone)
 	})
 
 	it('goes clear of the text of a neighbor', () => {

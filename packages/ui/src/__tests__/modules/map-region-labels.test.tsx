@@ -201,12 +201,20 @@ describe('MapPlat regionText', () => {
 		expect(fits('Morgan', box + 1.5)).toBe(true)
 	})
 
-	it('takes new texts on the same map', () => {
+	it('places new texts as on a map that starts with them', () => {
+		const long = coastPlat({ regionText: ({ id }: MapFeature) => `${id} long name` })
+
 		const { container, rerender } = renderUI(coastPlat())
 
-		rerender(coastPlat({ regionText: ({ id }: MapFeature) => `${id}2` }))
+		rerender(long)
 
-		expect(drawnTexts(container)).toEqual(['A2', 'B2', 'S2', 'Z2'])
+		const { container: fresh } = renderUI(long)
+
+		expect(drawnTexts(container)).toContain('S long name')
+
+		expect(getSlot(container, 'map-region-labels').innerHTML).toBe(
+			getSlot(fresh, 'map-region-labels').innerHTML,
+		)
 	})
 
 	it('draws no text where one region has no place for its own', () => {
