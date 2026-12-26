@@ -3,6 +3,7 @@ import { Avatar, AvatarGroup, AvatarSkeleton } from '../../components/avatar'
 import { useDensityStep } from '../../primitives/density'
 import { Density } from '../../primitives/density/context'
 import { LocaleProvider } from '../../providers/locale'
+import { iro } from '../../recipes/kiso'
 import { allBySlot, bySlot, getSlot, renderUI, screen } from '../helpers'
 import { serverMarkup } from '../helpers/hydrate'
 import { expectInlineSkeleton } from '../helpers/inline-skeleton'
@@ -14,6 +15,15 @@ describe('Avatar', () => {
 
 		expect(skeleton).toHaveClass('inline-block')
 	})
+
+	it.each(['solid', 'soft', 'outline'] as const)(
+		'takes the palette of its variant for an extended color, in %s',
+		(variant) => {
+			const { container } = renderUI(<Avatar initials="JD" variant={variant} color="orange" />)
+
+			expect(getSlot(container, 'avatar')).toHaveClass(iro.extended[variant].orange)
+		},
+	)
 
 	it('renders initials as SVG text', () => {
 		const { container } = renderUI(<Avatar initials="JD" />)

@@ -206,4 +206,14 @@ describe('the row of a race in the search', () => {
 
 		expect(within(row).queryByRole('img', { name: /against/, hidden: true })).toBeNull()
 	})
+
+	it('shows the lead for the last seat, with no bar, for a race that fills two seats', () => {
+		const third = { ...runnerUp, name: 'Third', votes: 10, percent: 10 }
+
+		const row = raceRow({ seats: 2, candidates: [leader, { ...runnerUp, winner: true }, third] })
+
+		expect(within(row).getByText('R+30.0')).toBeTruthy()
+
+		expect(within(row).queryByRole('img', { name: /against/, hidden: true })).toBeNull()
+	})
 })

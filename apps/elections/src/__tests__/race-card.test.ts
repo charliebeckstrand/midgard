@@ -50,4 +50,14 @@ describe('RaceCard', () => {
 
 		expect(onPick).not.toHaveBeenCalled()
 	})
+
+	it('has no head-to-head bar for a race that fills more than one seat', () => {
+		const { rerender } = render(h(RaceCard, { entry, href, onPick: vi.fn() }))
+
+		expect(screen.queryByRole('img', { name: /against/ })).not.toBeNull()
+
+		rerender(h(RaceCard, { entry: { ...entry, seats: 2 }, href, onPick: vi.fn() }))
+
+		expect(screen.queryByRole('img', { name: /against/ })).toBeNull()
+	})
 })

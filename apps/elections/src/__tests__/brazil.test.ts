@@ -240,4 +240,23 @@ describe('the results of Brazil', () => {
 			'Senate: Guilherme Muraro Derrite and Andre Luis do Prado.',
 		)
 	})
+
+	it('keeps the name of a party with one seat in a link preview', async () => {
+		const result = await contestResult('br', office('senate'))
+
+		const republicanos = {
+			party: 'Republicanos',
+			name: 'Republicanos',
+			slot: 'violet',
+			seats: 1,
+		} as const
+
+		expect(
+			previewDescription([{ ...result, national: { parties: [republicanos] } }], {
+				region: null,
+				contest: result.contest,
+				district: null,
+			}),
+		).toBe('1 Republicanos.')
+	})
 })
