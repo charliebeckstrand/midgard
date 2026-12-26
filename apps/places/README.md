@@ -12,7 +12,7 @@ The app runs on port 3001.
 pnpm --filter places test
 ```
 
-`withAuth` sends each `/auth/*` and `/api/*` path to the gateway at `BIFROST_URL` (see [`.env.example`](.env.example)), which forwards the places and the visits to Mimir.
+`withAuth` sends each `/auth/*` and `/api/*` path to the gateway at `BIFROST_URL` (see [`.env.example`](.env.example)), which forwards the places and the trips to Mimir.
 
 The suite covers what the app holds: the page, the utilities, the API client, the queries, the schemas of the forms, the proxy matcher, and the components.
 It does not test the parts of `ui` that the components compose, because `ui` carries its own suite.
@@ -49,6 +49,19 @@ That is so from the search, `My places`, `My trips`, and the link of a visit.
 The country opens only when its box in the atlas holds the place.
 The atlas draws Portugal without Madeira, so a place there opens in the world.
 The world also opens for a place that no country holds, and for one in the United States that no state holds.
+
+## The visited regions
+
+The map tints each country and each state that holds a visit, and a line under the map counts them, such as `4 countries, 7 states`.
+Both come from the places, so there is nothing to mark by hand.
+A visit with a day in the future is a plan, so it does not count until that day.
+A trip alone does not tint a region, because its location is where it goes and not a visit.
+The filter bar changes neither: it picks the dots, not where the reader has been.
+
+The world counts countries and states, and the United States counts states.
+A view cut to one region shows no tint and no count, because it has no other region to compare.
+The states atlas also holds Washington, D.C., and the territories, and the count of states leaves them out.
+Washington, D.C., takes the tint, and the map of the United States does not draw the territories.
 
 ## The search of a place
 
@@ -87,7 +100,7 @@ The unsaved entry of a form is not in the address.
 `FormDraft` keeps it in the storage of the tab under the id of the user and of the record, so a reload fills the form in again, without its new photos.
 
 The hook writes the address with `history.pushState` and `replaceState`, not with the router.
-A router step runs the server page again, and the page reads the session, the places, the trips, and (while `flags.visitedRegions` is on) the visits from the gateway.
+A router step runs the server page again, and the page reads the session, the places, and the trips from the gateway.
 Each open and each close of a place then waited on those reads.
 Next patches the two History calls, so `useSearchParams` gets the new address and the server gets no request.
 
@@ -128,9 +141,8 @@ The Show field of the bar picks the kinds that the map draws, and it shows only 
 
 ## Data
 
-Mimir, a private service in asgard, keeps the data of each user: the places, the trips, and the visited regions under a key per atlas.
-The atlases have keys of their own because the names collide: Georgia is a state of the United States and Georgia is a country.
-The gateway checks the session and forwards `/api/places/*`, `/api/trips/*`, `/api/visits/*`, and `/api/photos/*` to it.
+Mimir, a private service in asgard, keeps the data of each user: the places and the trips.
+The gateway checks the session and forwards `/api/places/*`, `/api/trips/*`, and `/api/photos/*` to it.
 Mimir decides who can change what and how many places a user keeps.
 `src/api/places-api.ts` calls it from the browser and `src/server/mimir.ts` from the page, both typed from `shared/mimir`.
 After a change to the Mimir API, run `pnpm --filter shared openapi`.
@@ -146,7 +158,7 @@ The browser caches them with the rest of the code.
 ## The first load
 
 The first paint is the settled page.
-The atlases are in the code and the page reads the places, the trips, and (while `flags.visitedRegions` is on) the visits on the server, so the first render has the opening view, the grouping, and the map in the frame that the address states.
+The atlases are in the code and the page reads the places and the trips on the server, so the first render has the opening view, the grouping, and the map in the frame that the address states.
 A fetch of the atlas after hydration showed the United States first, and then faded to the state that the address named.
 
 The page also sends the region of each record (`regionSeed` in `src/utilities/places-grouping.ts`).

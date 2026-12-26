@@ -1,21 +1,17 @@
 'use client'
 
 import type { User } from 'auth'
-import { MapPin, MapPinCheck } from 'lucide-react'
 import dynamic from 'next/dynamic'
 import { Activity, useCallback, useEffect, useMemo, useState } from 'react'
 import type { Seed } from 'shared/queries'
 import { Alert } from 'ui/alert'
 import type { ConfirmOptions } from 'ui/confirm'
 import { useConfirm } from 'ui/confirm'
-import { useIdleLoad } from 'ui/hooks'
-import { IconButton } from 'ui/icon-button'
+import { useIdleLoad, useToday } from 'ui/hooks'
 import { useIntl } from 'ui/primitives/intl'
 import { AppearanceSettings } from 'ui/providers/appearance'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
-import { Tooltip, TooltipContent, TooltipTrigger } from 'ui/tooltip'
-import { flags } from '../../flags'
 import {
 	useAddPlace,
 	useAddTrip,
@@ -26,11 +22,9 @@ import {
 	usePlaces,
 	useSavePlace,
 	useSaveTrip,
-	useSetVisit,
 	useTrips,
-	useVisits,
 } from '../../queries/places-queries'
-import type { Located, MapRecord, Place, RecordKind, Trip, Visit, Visits } from '../../types'
+import type { Located, MapRecord, Place, RecordKind, Trip, Visit } from '../../types'
 import { atlasBounded, atlasNames, atlasRegions } from '../../utilities/places-atlas'
 import { filterPlaces, filterTrips, showsKind } from '../../utilities/places-filter'
 import { regionName } from '../../utilities/places-geography'
@@ -51,10 +45,11 @@ import {
 	viewCrumbs,
 	viewFor,
 	viewKey,
-	viewMark,
 	viewRegion,
 	viewUp,
 } from '../../utilities/places-view'
+import type { VisitedRegions } from '../../utilities/places-visited'
+import { visitedRegions } from '../../utilities/places-visited'
 import { DayText } from '../day-text'
 import { PlaceFilters } from '../place-filters'
 import type { PlaceFormTarget, TripFormTarget } from '../place-form-drawer'
@@ -66,6 +61,7 @@ import type { PlaceTrailStep } from '../place-trail'
 import { PlaceTrail } from '../place-trail'
 import { PlacesMap } from '../places-map'
 import { UserMenu } from '../user-menu'
+import { VisitedCount } from '../visited-count'
 import { LazyPanel } from './lazy-panel'
 import { usePlaceLocation } from './use-place-location'
 
@@ -174,33 +170,6 @@ function inRegion<T extends Located>(
 	return list
 }
 
-/** The sets of {@link visitedIn}, by `visits`, then by atlas. */
-const visitedSets = new WeakMap<Visits, Map<PlaceAtlas, ReadonlySet<string>>>()
-
-/**
- * The visited regions of `atlas`, as a set. Kept for the module, for the reason
- * that {@link inRegion} gives.
- */
-function visitedIn(visits: Visits, atlas: PlaceAtlas): ReadonlySet<string> {
-	let byAtlas = visitedSets.get(visits)
-
-	if (byAtlas === undefined) {
-		byAtlas = new Map()
-
-		visitedSets.set(visits, byAtlas)
-	}
-
-	let set = byAtlas.get(atlas)
-
-	if (set === undefined) {
-		set = new Set(visits[atlas])
-
-		byAtlas.set(atlas, set)
-	}
-
-	return set
-}
-
 /**
  * The view that the region picker of the bar opens: the view cut to `region`,
  * or the view one step up when the reader clears the pick. The top view stays
@@ -307,7 +276,7 @@ function mapForView<Regions>(
 		groupings: Groupings<MapRecord>
 		places: Place[]
 		trips: Trip[]
-		visits: Visits
+		visited: VisitedRegions
 	},
 ) {
 	const atlas = viewAtlas(view)
@@ -321,42 +290,8 @@ function mapForView<Regions>(
 		regions: sources.atlases(atlas),
 		places: inRegion(sources.places, byRegion, cut),
 		trips: inRegion(sources.trips, byRegion, cut),
-		visited: visitedIn(sources.visits, atlas),
+		visited: sources.visited[atlas],
 	}
-}
-
-/**
- * The visited toggle of the region that the last crumb names. The tooltip
- * names the region, because the view does not always show it.
- */
-function VisitedToggle({
-	region,
-	marked,
-	onMarkedChange,
-}: {
-	region: string
-	marked: boolean
-	onMarkedChange: (visited: boolean) => void
-}) {
-	return (
-		<Tooltip>
-			<TooltipTrigger>
-				<IconButton
-					pressed={marked}
-					onPressedChange={onMarkedChange}
-					icon={<MapPin />}
-					pressedIcon={<MapPinCheck />}
-					color={marked ? 'green' : 'zinc'}
-					aria-label="Visited"
-					className="shrink-0"
-				/>
-			</TooltipTrigger>
-
-			<TooltipContent>
-				{marked ? `${region} is marked visited` : `Mark ${region} visited`}
-			</TooltipContent>
-		</Tooltip>
-	)
 }
 
 /** What a delete removes: a whole place, or one of its visits. */
@@ -424,64 +359,17 @@ function usePanelPrefetch(): boolean {
 	return useIdleLoad(loadPanels) !== undefined
 }
 
-/**
- * What the user menu and the palette each offer for the records: add a place
- * or a trip, and open the list of each kind that has records.
- */
-type RecordCommands = Pick<ActionSourceInput, 'onAdd' | 'onList' | 'onAddTrip' | 'onListTrips'>
-
-/**
- * The action commands of the palette: the record commands, and a mark of the
- * region of the view as visited.
- */
-function useActionCommands({
-	mark,
-	marked,
-	records,
-	onMark,
-}: {
-	mark: { scope: PlaceAtlas; region: string } | null
-	marked: boolean
-	records: RecordCommands
-	onMark: (mark: { scope: PlaceAtlas; region: string; visited: boolean }) => void
-}) {
-	// Keyed on the fields of the mark: `viewMark` gives a new object on each render.
-	const markScope = mark?.scope ?? null
-
-	const markRegion = mark?.region ?? null
-
-	return useMemo(
-		() =>
-			actionSource({
-				...records,
-				mark: markRegion,
-				marked,
-				onMark: (visited) => {
-					if (markScope !== null && markRegion !== null) {
-						onMark({ scope: markScope, region: markRegion, visited })
-					}
-				},
-			}),
-		[records, markScope, markRegion, marked, onMark],
-	)
-}
-
 /** Props for {@link PlacesHeader}. */
 type PlacesHeaderProps = {
 	user: User
 	/** The page trail, as steps that navigate. */
 	steps: readonly PlaceTrailStep[]
-	/** The region that the visited toggle acts on, or `null` for no toggle. */
-	mark: { scope: PlaceAtlas; region: string } | null
-	/** Whether the reader marked that region as visited. */
-	marked: boolean
-	onMarkedChange: (mark: { scope: PlaceAtlas; region: string; visited: boolean }) => void
 	paletteSources: PaletteSource[]
 	/** The one region that the view is cut to, or `null`. */
 	cut: string | null
 	/** The number of places and of trips that the bar admits in the cut. */
 	counts: Record<RecordKind, number>
-	records: RecordCommands
+	records: ActionSourceInput
 }
 
 /** A count for the user menu: only where the view is cut to one region, and only above zero. */
@@ -490,20 +378,10 @@ function cutCount(cut: string | null, count: number): number | undefined {
 }
 
 /**
- * The header over the map: the page trail with the visited toggle, and the
- * palette, the appearance settings, and the user menu.
+ * The header over the map: the page trail, the palette, the appearance
+ * settings, and the user menu.
  */
-function PlacesHeader({
-	user,
-	steps,
-	mark,
-	marked,
-	onMarkedChange,
-	paletteSources,
-	cut,
-	counts,
-	records,
-}: PlacesHeaderProps) {
+function PlacesHeader({ user, steps, paletteSources, cut, counts, records }: PlacesHeaderProps) {
 	return (
 		<Flex
 			justify="between"
@@ -519,34 +397,9 @@ function PlacesHeader({
 				    `min-w-0` on the wrapper is what lets the trail give way at all: without
 				    it this flex child holds its full width and pushes the controls beside it
 				    off the row instead of truncating. `flex-1` gives the trail the row's full
-				    width, which is the room of its fit.
-
-				    The toggle goes inside the trail, because it acts on the region the last
-				    crumb names, not on the app, which is what the cluster on the far side
-				    holds. Inside, it shares the trail's row, so the crumbs give way and the
-				    button never does. */}
+				    width, which is the room of its fit. */}
 			<div className="flex-1 min-w-0">
-				<PlaceTrail className="text-xl/8" steps={steps}>
-					{/* The visited toggle. It is a button rather than a checkbox, because
-					    the reader does not check a place as visited: they mark it as such.
-					    The button's own state is the visited state, so the reader sees what
-					    they are about to do and the action is a single click rather than a
-					    check and a submit.
-
-					    An icon and not a label, so it reads as a mark on the title rather
-					    than a second title beside it. It stays on screen rather than coming
-					    in on hover, because its pressed state is an answer the reader looks
-					    for, and a touch screen has no hover to show it. The tooltip names
-					    the region, because the view does not always say it: over the United
-					    States the map draws states, and the toggle marks the country. */}
-					{mark === null ? null : (
-						<VisitedToggle
-							region={mark.region}
-							marked={marked}
-							onMarkedChange={(visited) => onMarkedChange({ ...mark, visited })}
-						/>
-					)}
-				</PlaceTrail>
+				<PlaceTrail className="text-xl/8" steps={steps} />
 			</div>
 
 			<Flex gap="sm" align="center" className="shrink-0">
@@ -683,9 +536,9 @@ function PlacesError({ error }: { error: Error | null }) {
  * It owns every piece of state the panels share (the filter, the view, and
  * which record is open), because each of them is read by more than one child
  * and none of them belongs to a single panel. `user` is the signed-in user, for
- * the menu. `places`, `trips`, and `visits` are the records and the visited set
- * that the page read on the server. With them, the filter bar, the squares, and
- * the Visited toggle are correct on the first paint. `regions` is the region of
+ * the menu. `places` and `trips` are the records that the page read on the
+ * server. With them, the filter bar and the squares are correct on the first
+ * paint. `regions` is the region of
  * each of those records (`regionSeed`), so the hydration does not test each
  * position against the atlas again.
  */
@@ -693,13 +546,11 @@ export function PlacesApp({
 	user,
 	places: initialPlaces,
 	trips: initialTrips,
-	visits: initialVisits,
 	regions: initialRegions,
 }: {
 	user: User
 	places: Seed<Place[]>
 	trips: Seed<Trip[]>
-	visits: Seed<Visits>
 	regions: RegionSeed
 }) {
 	const { data: places, error } = usePlaces(initialPlaces)
@@ -721,10 +572,6 @@ export function PlacesApp({
 	const orderTrip = useOrderTrip()
 
 	const deleteTrip = useDeleteTrip()
-
-	const { data: visits } = useVisits(initialVisits)
-
-	const setVisit = useSetVisit()
 
 	// Where the reader is: the view, the filter, what the open panel stands for,
 	// and the step of its trail that it shows, all read from the address bar
@@ -830,6 +677,12 @@ export function PlacesApp({
 	// re-renders on each drawer, filter, and drill.
 	const groupings = useMemo(() => groupRecords(located, settled), [located, settled])
 
+	const today = useToday()
+
+	// The regions that hold a visit. Read off every place and not the ones that the
+	// bar admits: a filter changes which dots show, not where the reader has been.
+	const visited = useMemo(() => visitedRegions(groupings, today), [groupings, today])
+
 	// The view: the address's, or the smallest geography this app draws that holds
 	// every record until the address states one. The atlases are in the code and
 	// the records come from the server, so the opening rule reads the whole answer
@@ -855,23 +708,6 @@ export function PlacesApp({
 
 	// The one region the view is cut to, which the picker and the crumbs share.
 	const cut = viewRegion(view)
-
-	// What the Visited button acts on. It is not the cut: inside the United States
-	// the frame draws every state and is cut to none of them, so the country would
-	// be the one region on the map a reader could never mark: they cross into it
-	// and it stops being somewhere they are. Its scope is its own, because that
-	// country is marked among countries while the atlas under it draws states.
-	//
-	// `null` while the visited regions feature is off, which takes the toggle and
-	// the Mark visited command away together.
-	const mark = flags.visitedRegions ? viewMark(view) : null
-
-	const marked = mark !== null && visits[mark.scope].includes(mark.region)
-
-	// The visited regions of the drawn atlas, as a set: the shape the map and the
-	// toggle both ask it in. The two scopes are held apart in the store because
-	// Georgia is a state and Georgia is a country.
-	const visited = visitedIn(visits, atlas)
 
 	// Every region the drawn atlas holds, for the picker inside the United States.
 	// Read off the geography rather than the records, so a state holding nothing is
@@ -958,9 +794,9 @@ export function PlacesApp({
 						groupings,
 						places: filtered,
 						trips: filteredTrips,
-						visits,
+						visited,
 					}),
-		[preloaded, filtered, filteredTrips, groupings, visits],
+		[preloaded, filtered, filteredTrips, groupings, visited],
 	)
 
 	// Held, because the drawer keys its own trail on this: a fresh arrow each
@@ -1060,7 +896,7 @@ export function PlacesApp({
 	// A list item shows only once there is a list to read. Over an empty store it
 	// would open on an empty sheet. Held, because the palette source is a memo
 	// keyed on it.
-	const recordCommands = useMemo<RecordCommands>(
+	const recordCommands = useMemo<ActionSourceInput>(
 		() => ({
 			onAdd: () => setAdding('places'),
 			onList: hasPlaces ? () => setListing('places') : undefined,
@@ -1070,12 +906,7 @@ export function PlacesApp({
 		[hasPlaces, hasTrips, setAdding],
 	)
 
-	const actionCommands = useActionCommands({
-		mark,
-		marked,
-		records: recordCommands,
-		onMark: setVisit.mutate,
-	})
+	const actionCommands = useMemo(() => actionSource(recordCommands), [recordCommands])
 
 	const paletteSources = useMemo(
 		() =>
@@ -1206,9 +1037,6 @@ export function PlacesApp({
 			<PlacesHeader
 				user={user}
 				steps={pageTrail}
-				mark={mark}
-				marked={marked}
-				onMarkedChange={(next) => setVisit.mutate(next)}
 				paletteSources={paletteSources}
 				cut={cut}
 				counts={{ places: shown.length, trips: shownTrips.length }}
@@ -1246,8 +1074,7 @@ export function PlacesApp({
 						places={shown}
 						trips={shownTrips}
 						view={view}
-						visited={visited}
-						visitedRegions={filter.visitedRegions}
+						visited={visited[atlas]}
 						onDrill={(region) => setView(drillInto(view, region))}
 						onPreload={handlePreload}
 						selected={selected}
@@ -1263,13 +1090,14 @@ export function PlacesApp({
 							trips={preloadedMap.trips}
 							view={preloadedMap.view}
 							visited={preloadedMap.visited}
-							visitedRegions={filter.visitedRegions}
 							onDrill={(region) => setView(drillInto(preloadedMap.view, region))}
 							selected={NOTHING_SELECTED}
 							onSelect={setSelected}
 						/>
 					</Activity>
 				)}
+
+				<VisitedCount view={view} visited={visited} />
 
 				<PlacesError error={error} />
 			</div>

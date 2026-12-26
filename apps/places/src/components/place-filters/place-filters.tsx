@@ -16,10 +16,9 @@ import {
 } from 'ui/modules/form'
 import { Swatch } from 'ui/swatch'
 import { RECORD_KIND_META } from '../../constants'
-import { flags } from '../../flags'
 import type { PlaceCategory, RecordKind } from '../../types'
 import { RECORD_KINDS } from '../../types'
-import type { PlaceFilterValue, PlaceVisitFilter } from '../../utilities/places-filter'
+import type { PlaceFilterValue } from '../../utilities/places-filter'
 import { hasActiveFilter } from '../../utilities/places-filter'
 import { CategoryPicker } from '../category-picker'
 
@@ -218,29 +217,6 @@ export function PlaceFilters({
 					{hasTrips ? (
 						<Field className="w-52">
 							<ShowField name="show" />
-						</Field>
-					) : null}
-
-					{/* A paint filter, not a place filter: it decides which regions carry the
-					    visited fill and never which dots are drawn. Cleared, no region is
-					    painted and the map reads as one surface with the places on it. It
-					    shows only while the visited regions feature is on. */}
-					{flags.visitedRegions ? (
-						<Field name="visitedRegions" className="w-52">
-							<Listbox<PlaceVisitFilter>
-								aria-label="Visited"
-								placeholder="Visited or not"
-								clearable
-								displayValue={(choice) => (choice === 'visited' ? 'Visited' : 'Not visited')}
-							>
-								<ListboxOption value="visited">
-									<ListboxLabel>Visited</ListboxLabel>
-								</ListboxOption>
-
-								<ListboxOption value="unvisited">
-									<ListboxLabel>Not visited</ListboxLabel>
-								</ListboxOption>
-							</Listbox>
 						</Field>
 					) : null}
 

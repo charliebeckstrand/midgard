@@ -192,9 +192,6 @@ describe('actionSource', () => {
 	const base = {
 		onAdd: () => {},
 		onAddTrip: () => {},
-		mark: null,
-		marked: false,
-		onMark: () => {},
 	}
 
 	it('shows every action for an empty query', () => {
@@ -202,7 +199,6 @@ describe('actionSource', () => {
 			...base,
 			onList: () => {},
 			onListTrips: () => {},
-			mark: 'Oregon',
 		})
 
 		expect(matchCommands(source, '').map((command) => command.label)).toEqual([
@@ -210,25 +206,10 @@ describe('actionSource', () => {
 			'My places',
 			'Add trip',
 			'My trips',
-			'Mark Oregon visited',
 		])
 	})
 
-	it('leaves out each list without its records, and the mark without a region', () => {
+	it('leaves out each list without its records', () => {
 		expect(actionSource(base).commands.map((command) => command.id)).toEqual(['add', 'add-trip'])
-	})
-
-	it('flips the visited state of the region', () => {
-		const onMark = vi.fn()
-
-		const source = actionSource({ ...base, mark: 'Oregon', marked: true, onMark })
-
-		const unmark = source.commands.find((command) => command.id === 'mark')
-
-		expect(unmark?.label).toBe('Unmark Oregon visited')
-
-		unmark?.run()
-
-		expect(onMark).toHaveBeenCalledWith(false)
 	})
 })

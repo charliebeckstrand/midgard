@@ -1,15 +1,6 @@
 import type { DatePickerRelativeValue } from 'ui/date-picker'
 import type { Place, PlaceCategory, RecordKind, Trip } from '../types'
 
-/**
- * Which regions the map paints as visited, or neither of them.
- *
- * It is a paint filter rather than a place filter: the places drawn never change
- * with it, because a place stands where it stands whatever the region under it
- * is marked. Absent, no region is painted and every one of them reads alike.
- */
-export type PlaceVisitFilter = 'visited' | 'unvisited'
-
 /** What the filter bar holds. An absent field filters nothing, which is what an empty bar does. */
 export type PlaceFilterValue = {
 	categories?: PlaceCategory[]
@@ -18,8 +9,6 @@ export type PlaceFilterValue = {
 	 * the Show field opens on, so the default writes nothing to the address.
 	 */
 	show?: RecordKind[]
-	/** Which regions carry the visited paint. See {@link PlaceVisitFilter}. */
-	visitedRegions?: PlaceVisitFilter
 	/**
 	 * The committed spans, in the picker's own type rather than a local shape of
 	 * the same fields. The filter reads exactly what the relative DatePicker

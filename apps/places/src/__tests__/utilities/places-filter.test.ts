@@ -47,8 +47,6 @@ describe('hasActiveFilter', () => {
 	it('reads any set field as narrowing something', () => {
 		expect(hasActiveFilter({ categories: ['food'] })).toBe(true)
 
-		expect(hasActiveFilter({ visitedRegions: 'visited' })).toBe(true)
-
 		expect(hasActiveFilter({ visited: [span('2026-01-01', '2026-12-31')] })).toBe(true)
 	})
 })
@@ -76,15 +74,6 @@ describe('filterPlaces', () => {
 	// the absent field that admits all.
 	it('admits nothing where every category is turned off', () => {
 		expect(ids({ categories: [] })).toEqual([])
-	})
-
-	// The paint filter decides which regions carry the visited fill and never
-	// which dots are drawn: a place stands where it stands whatever the region
-	// under it is marked.
-	it('draws every place whatever the paint filter says', () => {
-		expect(ids({ visitedRegions: 'visited' })).toEqual(['food', 'nature', 'nowhere'])
-
-		expect(ids({ visitedRegions: 'unvisited' })).toEqual(['food', 'nature', 'nowhere'])
 	})
 
 	it('narrows to the committed spans, both ends included', () => {

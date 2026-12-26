@@ -9,9 +9,8 @@ import type {
 } from 'ui/modules/map'
 import { MapPlat, MapPoints } from 'ui/modules/map'
 import { useIntl } from 'ui/primitives/intl'
-import { RECORD_KIND_META } from '../../constants'
+import { RECORD_KIND_META, VISITED_COLOR } from '../../constants'
 import type { FormatNumber, Place, Trip } from '../../types'
-import type { PlaceVisitFilter } from '../../utilities/places-filter'
 import { centeredProjection, regionFrame, regionName } from '../../utilities/places-geography'
 import { drawnRecords, isTrip } from '../../utilities/places-trips'
 import type { PlaceSelection } from '../../utilities/places-url'
@@ -20,31 +19,15 @@ import type { PlaceView } from '../../utilities/places-view'
 import { viewAtlas, viewFrame, viewRegion, viewZoomMax } from '../../utilities/places-view'
 import { isSingleTap, recordStops } from './places-map-utilities'
 
-/**
- * What a painted region is called, per filter. The paint means whichever the
- * reader asked for, so the readout has to say that one: under "Not visited" a
- * painted region is one they have not been to, and a fill that reported itself
- * as "Visited" would tell them the opposite of what they filtered for.
- */
-const PAINT_LABEL: Record<PlaceVisitFilter, string> = {
-	visited: 'Visited',
-	unvisited: 'Not visited',
-}
+/** What the readout calls a visited region, which is also the value of its one category. */
+const VISITED = 'Visited'
 
 /**
- * The region categories: one per name the paint can carry. Both are declared
- * because the category list is fixed at the mark and the rows pick from it: the
- * filter decides which name the rows carry, not which names exist.
- *
- * Green for been, red for not, which is the one pairing a reader brings to the
- * question already. Both take the tint, so a region reads as tinted ground: at
- * full strength either hue reads as a value on the region, and the dots standing
+ * The paint of a visited region. It is a tint, so the region reads as tinted
+ * ground: at full strength the hue reads as a value on the region, and the dots
  * on it carry the values here.
  */
-const COVERED_CATEGORIES: MapCategory[] = [
-	{ value: PAINT_LABEL.visited, color: 'green', tone: 'tint' },
-	{ value: PAINT_LABEL.unvisited, color: 'red', tone: 'tint' },
-]
+const VISITED_CATEGORIES: MapCategory[] = [{ value: VISITED, color: VISITED_COLOR, tone: 'tint' }]
 
 /** The most names that the readout of a summary gives before it counts the rest. */
 const SUMMARY_NAMES = 3
@@ -66,11 +49,12 @@ function summaryNames(labels: readonly string[], format: FormatNumber): string {
 /** The id of the one mark that draws every record. */
 const RECORDS_MARK = 'records'
 
-/** The box the map fills, with the margin that keeps the geography off the chrome. */
-const FRAME_INSET = 'size-full p-6 sm:p-10'
-
-/** The empty row list a cleared paint filter stands for, held so its identity is stable. */
-const NO_ROWS: { region: string; visited: string }[] = []
+/**
+ * The box the map fills, with the margin that keeps the geography off the chrome.
+ * The margin at the foot holds the line of `VisitedCount`, so a zoomed map and
+ * its overview stay clear of the line.
+ */
+const FRAME_INSET = 'size-full p-6 pb-10 sm:p-10'
 
 /** Props for {@link PlacesMap}. */
 export type PlacesMapProps = {
@@ -80,10 +64,8 @@ export type PlacesMapProps = {
 	places: readonly Place[]
 	/** Where the map is pointed, which decides the frame and the projection. */
 	view: PlaceView
-	/** The regions marked visited in the drawn atlas, by the name that atlas gives them. */
+	/** The regions of the drawn atlas that hold a visit, by the name that atlas gives them. */
 	visited: ReadonlySet<string>
-	/** Which regions carry the visited paint, or `undefined` for none of them. */
-	visitedRegions: PlaceVisitFilter | undefined
 	/** Fires when a region is picked, with the name its atlas gave it. */
 	onDrill: (region: string) => void
 	/**
@@ -126,7 +108,6 @@ export function PlacesMap({
 	trips,
 	view,
 	visited,
-	visitedRegions,
 	onDrill,
 	onPreload,
 	selected,
@@ -194,34 +175,12 @@ export function PlacesMap({
 	// Held, because it measures the outline of a cut region.
 	const maxZoom = useMemo(() => viewZoomMax(view, geography), [view, geography])
 
-	// One row per painted region. The category is the same for all of them: this is
-	// a bit and not a measure, so one category paints alike and draws no legend of
-	// its own.
-	//
-	// Which regions those are is the bar's to say, not the places'. A region is
-	// visited because the reader marked it, so a state they drove through paints
-	// and a country holding a place they have only planned does not. With the
-	// filter cleared none of them paint, which is the map with the question turned
-	// off rather than answered. The dots are drawn either way.
-	//
-	// A drill keeps the same rule rather than lighting whatever it opened, so the
-	// fill a region carries on the whole atlas is the fill it carries a level in.
-	//
-	// What a drilled region loses is the pointer, not the paint. See
-	// `regionPointer` below for why the two are separated here.
-	const rows = useMemo(() => {
-		if (visitedRegions === undefined) return NO_ROWS
-
-		const names = regions.features.map(regionName)
-
-		const painted = names.filter((name) =>
-			visitedRegions === 'visited' ? visited.has(name) : !visited.has(name),
-		)
-
-		const rows = painted.map((name) => ({ region: name, visited: PAINT_LABEL[visitedRegions] }))
-
-		return cut === null ? rows : rows.filter((row) => row.region === cut)
-	}, [regions, visited, visitedRegions, cut])
+	// One row per visited region, on a whole atlas alone. The tint tells the
+	// visited regions from the others, and a view cut to one region has no others.
+	const rows = useMemo(
+		() => (cut === null ? [...visited].map((name) => ({ region: name, visited: VISITED })) : []),
+		[visited, cut],
+	)
 
 	// Every record in one mark, so two points that land on the same pixels merge
 	// into one summary whatever their kind or category. Clustering is per mark: a
@@ -274,8 +233,7 @@ export function PlacesMap({
 				data={rows}
 				regionKey="region"
 				categoryKey="visited"
-				// The paint of the visited regions: `COVERED_CATEGORIES` gives its reason.
-				categories={COVERED_CATEGORIES}
+				categories={VISITED_CATEGORIES}
 				// Nothing on this map recedes. The plat's emphasis reads a region and the
 				// dots on it as separate marks, so pointing one dimmed the other, and
 				// crossing between them cross-faded the two, which is the flicker a
@@ -283,8 +241,8 @@ export function PlacesMap({
 				// and its places are one thing here, so both stay forward and the
 				// pointer changes nothing but the readout.
 				recede={false}
-				// One mark and one region category, so a legend would draw two rows
-				// that each name a paint rather than telling two things apart.
+				// `VisitedCount` is the key to the tint, and the swatches of the filter bar
+				// are the key to the dots.
 				legend={false}
 				// `modifier: false` is the rare form, and this is the case it is for:
 				// the map is the screen. The page behind it does not scroll (the
@@ -314,8 +272,7 @@ export function PlacesMap({
 				// Every region opens, whether or not it holds places: an empty one is a
 				// place to look, and a reader who has just added somewhere new must not
 				// have to find out from a dead click that the map disagreed. The paint
-				// says which regions the reader marked visited, and it does not gate the
-				// click.
+				// says which regions hold a visit, and it does not gate the click.
 				onRegionClick={(region, _index, press) => {
 					if (!isSingleTap(press)) onDrill(region)
 				}}

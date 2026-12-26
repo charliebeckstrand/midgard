@@ -48,3 +48,6 @@ export const RECORD_KIND_META: Readonly<
 	places: { label: 'Places', shape: 'circle', color: 'blue' },
 	trips: { label: 'Trips', shape: 'square', color: 'amber' },
 }
+
+/** The color of the visited regions: the tint on the map, and the swatch of the count that names it. */
+export const VISITED_COLOR: PlaceColor = 'green'

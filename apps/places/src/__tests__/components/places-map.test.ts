@@ -17,6 +17,9 @@ const handlers: {
 	point?: (id: string, index: number, merged: number[], press: ChartPress) => void
 } = {}
 
+/** The rows of the tint that the map gave to its regions at the last render. */
+let rows: readonly object[] = []
+
 /** The zoom that the map gave to the plat at the last render. */
 let zoom: MapPlatProps['zoom']
 
@@ -26,10 +29,13 @@ vi.mock('ui/modules/map', async (original) => ({
 	...(await original<typeof import('ui/modules/map')>()),
 	MapPlat: (props: {
 		onRegionClick: typeof handlers.region
+		data: readonly object[]
 		zoom: MapPlatProps['zoom']
 		children: ReactNode
 	}) => {
 		handlers.region = props.onRegionClick
+
+		rows = props.data
 
 		zoom = props.zoom
 
@@ -59,7 +65,6 @@ function renderMap(fields: Partial<PlacesMapProps> = {}) {
 		trips: [],
 		view: WORLD,
 		visited: new Set(),
-		visitedRegions: undefined,
 		onDrill,
 		selected: { places: [], trips: [] },
 		onSelect,
@@ -102,6 +107,25 @@ describe('PlacesMap presses', () => {
 		handlers.region?.('Ohio', 1, CLICK)
 
 		expect(onDrill.mock.calls).toEqual([['Oregon'], ['Ohio']])
+	})
+})
+
+describe('PlacesMap tint', () => {
+	const visited = new Set(['France', 'Japan'])
+
+	it('tints each visited region', () => {
+		renderMap({ visited })
+
+		expect(rows).toEqual([
+			{ region: 'France', visited: 'Visited' },
+			{ region: 'Japan', visited: 'Visited' },
+		])
+	})
+
+	it('tints nothing in a view cut to one region', () => {
+		renderMap({ visited, view: { country: 'France', state: null } })
+
+		expect(rows).toEqual([])
 	})
 })
 

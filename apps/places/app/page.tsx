@@ -2,16 +2,14 @@ import { requireGateway, requireSession } from 'auth'
 import { seed } from 'shared/queries'
 import { DayTextProvider } from '@/components/day-text'
 import { PlacesApp } from '@/components/places-app'
-import { flags } from '@/flags'
 import { mimir } from '@/server/mimir'
 import { dayTexts } from '@/utilities/day-text'
 import { regionSeed } from '@/utilities/places-grouping'
 
 /**
- * The page reads the session, the places, the trips, and (while
- * `flags.visitedRegions` is on) the visits before it renders. The route blocks,
- * because the app must know them on the first frame, as the comment of the page
- * tells.
+ * The page reads the session, the places, and the trips before it renders. The
+ * route blocks, because the app must know them on the first frame, as the
+ * comment of the page tells.
  */
 export const instant = false
 
@@ -27,16 +25,8 @@ export const instant = false
  * the check first. Thus an ended session goes to `/login`, and not to the error
  * page of a refused read.
  *
- * While `flags.visitedRegions` is on, the page also reads the visited set of the
- * user, the same set that `/api/visits` gives, and hands it to the app as the
- * first value of that query.
- * The Visited toggle in the header shows a state that the reader looks for, so
- * it must paint its true state on the first frame. A placeholder there would
- * only hold a shape where the server already knows the answer. The set is small:
- * at most one name for each region the reader marked.
- *
- * It reads the trips the same way, for the same reason: the Show filter, My
- * trips, and the trip squares must be right on the first frame.
+ * The page reads the trips on the server, because the Show filter, My trips, and
+ * the trip squares must be right on the first frame.
  *
  * It reads the places of the user in the same way, the same list that
  * `/api/places` gives. The filter bar shows only when there are places, so the
@@ -59,14 +49,9 @@ export const instant = false
  * filter bar blinked.
  */
 export default async function Page() {
-	// The visits only while the visited regions feature is on, because nothing
-	// else reads them.
 	const reads = Promise.all([
 		requireGateway('/api/places', () => mimir.GET('/api/places')),
 		requireGateway('/api/trips', () => mimir.GET('/api/trips')),
-		flags.visitedRegions
-			? requireGateway('/api/visits', () => mimir.GET('/api/visits'))
-			: undefined,
 	])
 
 	// The redirect of an ended session leaves the reads with no reader, and Node
@@ -75,7 +60,7 @@ export default async function Page() {
 
 	const { user } = await requireSession()
 
-	const [places = [], trips = [], visits = { states: [], countries: [] }] = await reads
+	const [places = [], trips = []] = await reads
 
 	return (
 		<DayTextProvider texts={dayTexts(places, trips)}>
@@ -83,7 +68,6 @@ export default async function Page() {
 				user={user}
 				places={seed(places)}
 				trips={seed(trips)}
-				visits={seed(visits)}
 				regions={regionSeed(places, trips)}
 			/>
 		</DayTextProvider>

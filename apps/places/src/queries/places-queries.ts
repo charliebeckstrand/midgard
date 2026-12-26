@@ -11,23 +11,11 @@ import {
 	deleteTrip,
 	fetchPlaces,
 	fetchTrips,
-	fetchVisits,
 	orderTrip,
 	savePlace,
 	saveTrip,
-	setVisit,
 } from '../api/places-api'
-import { flags } from '../flags'
-import type {
-	Place,
-	PlaceDraft,
-	Trip,
-	TripDraft,
-	TripStop,
-	Visit,
-	VisitScope,
-	Visits,
-} from '../types'
+import type { Place, PlaceDraft, Trip, TripDraft, TripStop, Visit } from '../types'
 import { placeDraft } from '../utilities/places-visits'
 
 /**
@@ -39,7 +27,6 @@ export const placesKeys = {
 	all: ['places'] as const,
 	trips: ['trips'] as const,
 	tripOrder: ['trip-order'] as const,
-	visits: ['visits'] as const,
 }
 
 /**
@@ -226,93 +213,6 @@ export function useDeleteTrip() {
 			)
 		},
 	})
-}
-
-/**
- * Every visited region, in both scopes.
- *
- * Its own query rather than a field on the places: a region is visited whether
- * or not anything was recorded in it, so nothing about this set can be read off
- * the other one.
- *
- * `initial` is the set that the page read on the server (see `seededQuery`). It fills the cache
- * before the first render, so the Visited toggle paints its true state on the
- * first frame. Without it, the toggle paints as not visited until the fetch
- * lands. The query refetches it when it goes stale, as with any other entry.
- */
-export function useVisits(initial: Seed<Visits>) {
-	return useQuery({
-		queryKey: placesKeys.visits,
-		queryFn: ({ signal }) => fetchVisits(signal),
-		...seededQuery(initial),
-		// Nothing reads the set while the visited regions feature is off.
-		enabled: flags.visitedRegions,
-	})
-}
-
-type VisitMark = { scope: VisitScope; region: string; visited: boolean }
-
-/**
- * Marks one region visited or not. The cache takes the mark at once, so the
- * toggle shows it on the press, and a second press reads the first one. A
- * failure puts back the set from before the press.
- *
- * The route answers with both scopes, so the cache then takes what the store
- * settled on rather than a copy patched here, which is what makes the first
- * write of a seeded file land whole.
- *
- * The marks share one scope, so their requests run one at a time, in the
- * order of the presses. Only the answer to the last mark in flight goes into
- * the cache: an earlier answer does not hold the later marks. A failure puts
- * back only its own region, on the cache as it is then, so it does not undo a
- * later mark.
- */
-export function setVisitMutation(client: QueryClient) {
-	return mutationOptions({
-		scope: { id: 'visits' },
-		mutationKey: placesKeys.visits,
-		mutationFn: ({ scope, region, visited }: VisitMark) => setVisit(scope, region, visited),
-		onMutate: async ({ scope, region, visited }: VisitMark) => {
-			// A refetch that lands after the mark would overwrite it.
-			await client.cancelQueries({ queryKey: placesKeys.visits })
-
-			const before = client.getQueryData<Visits>(placesKeys.visits)
-
-			if (before !== undefined) {
-				const others = before[scope].filter((held) => held !== region)
-
-				client.setQueryData<Visits>(placesKeys.visits, {
-					...before,
-					[scope]: visited ? [...others, region] : others,
-				})
-			}
-
-			return { before }
-		},
-		onError: (_error, { scope, region }, context) => {
-			const now = client.getQueryData<Visits>(placesKeys.visits)
-
-			if (context?.before === undefined || now === undefined) return
-
-			const others = now[scope].filter((held) => held !== region)
-
-			client.setQueryData<Visits>(placesKeys.visits, {
-				...now,
-				[scope]: context.before[scope].includes(region) ? [...others, region] : others,
-			})
-		},
-		onSuccess: (visits) => {
-			// This mark is still in flight, so 1 is this mark alone.
-			if (client.isMutating({ mutationKey: placesKeys.visits }) === 1) {
-				client.setQueryData<Visits>(placesKeys.visits, visits)
-			}
-		},
-	})
-}
-
-/** {@link setVisitMutation} on the client of the app. */
-export function useSetVisit() {
-	return useMutation(setVisitMutation(useQueryClient()))
 }
 
 /**

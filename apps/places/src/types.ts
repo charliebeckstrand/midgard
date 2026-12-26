@@ -71,22 +71,6 @@ export type RecordKind = (typeof RECORD_KINDS)[number]
  */
 export type PlaceColor = 'blue' | 'violet' | 'green' | 'rose' | 'amber' | 'sky' | 'red' | 'zinc'
 
-/**
- * The atlases, which are both the grains the map draws and the scopes a
- * designation is held under. One list, because they are one thing: an atlas
- * divides the world one way, and a region is marked visited under the atlas that
- * named it.
- *
- * The scopes are kept apart from each other because the names collide: Georgia
- * is a state of the United States and Georgia is a country.
- *
- * The keys of {@link Visits}, so a scope that the spec adds reaches this type.
- */
-export type VisitScope = keyof Visits
-
-/** Every visited region, by the name its own atlas gives it. */
-export type Visits = Schemas['Visits']
-
 /** One category's presentation: the name the reader reads, and the color its dots take. */
 export type PlaceCategoryMeta = {
 	value: PlaceCategory
