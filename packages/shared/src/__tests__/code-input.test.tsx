@@ -98,6 +98,14 @@ describe('CodeInput', () => {
 		expect(onSubmit).toHaveBeenCalledExactlyOnceWith(value)
 	})
 
+	it('submits an autofill that repeats the typed digits', async () => {
+		const { onSubmit, edit } = renderCode({ code: '123' })
+
+		await edit('123123')
+
+		expect(onSubmit).toHaveBeenCalledExactlyOnceWith('123123')
+	})
+
 	it.each(['12345', '1234567', 'abc123'])('does not submit the paste of "%s"', async (value) => {
 		const { onSubmit, edit } = renderCode()
 

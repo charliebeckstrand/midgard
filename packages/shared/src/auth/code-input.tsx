@@ -23,6 +23,9 @@ const withoutSpaces = (text: string) => text.replace(/\s/g, '')
 
 /** Whether one key can make `next` from `prev`: a digit put in or over a selection, or a deletion. */
 function isOneKeyEdit(prev: string, next: string) {
+	// One key adds at most one character. In a longer text, the start and the end can overlap in `prev`.
+	if (next.length > prev.length + 1) return false
+
 	return [...next].some(
 		(_, index) => prev.startsWith(next.slice(0, index)) && prev.endsWith(next.slice(index + 1)),
 	)

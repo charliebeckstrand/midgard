@@ -115,6 +115,8 @@ describe('SecondStep code switch focus', () => {
 		expect(field().value).toBe('')
 
 		expect(field().getAttribute('autocomplete')).toBe('off')
+
+		expect(field().hasAttribute('inputmode')).toBe(false)
 	})
 
 	it('switches back to the authenticator code on the same switch', async () => {
