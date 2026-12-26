@@ -1,20 +1,11 @@
 import { notFound } from 'next/navigation'
 import { ImageResponse } from 'next/og'
-import type { ReactElement } from 'react'
 import { stateRows } from '../components/national-map'
-import {
-	ElectionPicture,
-	NATION_MAP_WIDTH,
-	OfficePicture,
-	RacePicture,
-	STATE_MAP_WIDTH,
-	StatePicture,
-} from '../components/preview-picture'
+import type { PreviewPictureProps } from '../components/preview-picture'
+import { PreviewPicture } from '../components/preview-picture'
 import type { Contest, Election } from '../elections/registry'
 import type { UsState } from '../elections/us-states'
 import { stateOfFips } from '../elections/us-states'
-import { delegationSeats, scopeName } from '../utilities/preview'
-import { delegation } from '../utilities/race-math'
 import { countyWinner, delegations } from '../utilities/results'
 import { PREVIEW_SIZE } from './preview'
 import { contestResult, electionResults } from './results'
@@ -27,24 +18,31 @@ import { stateOffices } from './state'
  */
 const MAX_AGE = 300
 
-/** Draws the picture of a preview as a PNG. */
-function drawPicture(picture: ReactElement): ImageResponse {
-	return new ImageResponse(picture, {
+/** Draws the map of a preview as a PNG. */
+function drawMap(map: PreviewPictureProps): ImageResponse {
+	return new ImageResponse(<PreviewPicture {...map} />, {
 		...PREVIEW_SIZE,
 		headers: { 'Cache-Control': `public, max-age=${MAX_AGE}` },
 	})
 }
 
-/** The picture of an election: the seats of its chambers. */
+/**
+ * The picture of an election: the map of the office with a race in each
+ * district, such as the House, because it has a result for each state. An
+ * election with no such office takes its first office.
+ */
 export async function electionImage(election: Election): Promise<Response> {
-	return drawPicture(
-		<ElectionPicture election={election} results={await electionResults(election)} />,
-	)
+	const contest =
+		election.contests.find(({ depth }) => depth === 'district') ?? election.contests[0]
+
+	if (contest === undefined) notFound()
+
+	return officeImage(contest)
 }
 
-/** The picture of an office of an election: its seats, and the winner of each state. */
+/** The picture of an office of an election: the winner of each state. */
 export async function officeImage(contest: Contest): Promise<Response> {
-	const { national, entries } = await contestResult(contest)
+	const { entries } = await contestResult(contest)
 
 	const byState = contest.depth === 'district' ? delegations(entries) : null
 
@@ -58,67 +56,43 @@ export async function officeImage(contest: Contest): Promise<Response> {
 		return [fips, winner === 'Split' && open ? null : winner]
 	})
 
-	return drawPicture(
-		<OfficePicture
-			title={contest.plural}
-			parties={national.parties}
-			shapes={statePaths()}
-			winners={new Map(winners)}
-			mapWidth={NATION_MAP_WIDTH}
-		/>,
-	)
-}
-
-/** The picture of a state in an election: the result of each office. A state with no race gives a 404. */
-export async function stateImage(election: Election, state: UsState): Promise<Response> {
-	const all = await electionResults(election)
-
-	const results = all.filter((result) =>
-		result.entries.some((entry) => entry.state.key === state.key),
-	)
-
-	if (results.length === 0) notFound()
-
-	return drawPicture(
-		<StatePicture state={state} results={results} shapes={countyPaths(state.fips)} />,
-	)
+	return drawMap({ shapes: statePaths(), winners: new Map(winners) })
 }
 
 /**
- * The picture of an office in a state, with the leader of each county. It shows
- * the two leaders of its one race, or the seats of its districts. The counties take a
- * color only once each race is called. An office with no race in the state
- * gives a 404.
+ * The picture of a state in an election: its counties in one gray, because its
+ * offices have different results. A state with no race gives a 404.
+ */
+export async function stateImage(election: Election, state: UsState): Promise<Response> {
+	const results = await electionResults(election)
+
+	const raced = results.some((result) =>
+		result.entries.some((entry) => entry.state.key === state.key),
+	)
+
+	if (!raced) notFound()
+
+	const shapes = countyPaths(state.fips)
+
+	return drawMap({ shapes, winners: new Map([...shapes.paths.keys()].map((fips) => [fips, null])) })
+}
+
+/**
+ * The picture of an office in a state: the leader of each county. The counties
+ * take a color only once each race is called. An office with no race in the
+ * state gives a 404.
  */
 export async function stateOfficeImage(contest: Contest, state: UsState): Promise<Response> {
-	const result = await contestResult(contest)
+	const [office] = await stateOffices([await contestResult(contest)], state)
 
-	const [office] = await stateOffices([result], state)
-
-	const [only, ...others] = office?.entries ?? []
-
-	if (office === undefined || only === undefined) notFound()
+	if (office === undefined) notFound()
 
 	const called = office.entries.every((entry) => entry.called)
 
-	const picture = {
-		title: scopeName({ state, contest, district: null }) ?? state.name,
+	return drawMap({
 		shapes: countyPaths(state.fips),
 		winners: new Map(
 			office.counties.map((county) => [county.fips, called ? countyWinner(county) : null]),
 		),
-	}
-
-	if (others.length === 0) return drawPicture(<RacePicture {...picture} entry={only} />)
-
-	return drawPicture(
-		<OfficePicture
-			{...picture}
-			parties={delegationSeats(
-				delegation(office.entries.map((entry) => entry.candidates)),
-				result.national.parties,
-			)}
-			mapWidth={STATE_MAP_WIDTH}
-		/>,
-	)
+	})
 }
