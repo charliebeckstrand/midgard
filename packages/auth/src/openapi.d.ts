@@ -2933,6 +2933,12 @@ export interface components {
 			user: components['schemas']['User']
 			/** @description Whether a password signs in. An account made with GitHub or Google has none */
 			has_password: boolean
+			/**
+			 * Format: date-time
+			 * @description When the password was last set. Null without a password, or when that was not recorded
+			 * @example 2026-01-01T00:00:00.000Z
+			 */
+			password_changed_at: string | null
 		}
 		PasswordChange: {
 			/** @description Password (8 to 128 characters) */

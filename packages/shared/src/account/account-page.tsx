@@ -28,16 +28,19 @@ async function getPasskeys(): Promise<Passkey[]> {
 }
 
 /**
- * Whether the signed-in user can sign in with a password, from the gateway,
- * server-side.
+ * Whether the signed-in user can sign in with a password, and when they last
+ * set it, from the gateway, server-side.
  *
  * @internal
  * @returns The answer. A failed read throws.
  */
-async function getHasPassword(): Promise<boolean> {
+async function getPassword() {
 	const account = await requireGateway('/auth/account', () => bifrost.GET('/auth/account'))
 
-	return account?.has_password ?? false
+	return {
+		hasPassword: account?.has_password ?? false,
+		passwordChangedAt: account?.password_changed_at ?? null,
+	}
 }
 
 const noFactors: Factors = {
@@ -114,8 +117,8 @@ async function Account({ searchParams, connect = false }: AccountPageProps) {
 
 	const { user } = await requireSession(accountTabPath(accountTab({ tab: tabParam, error })))
 
-	const [hasPassword, passkeys, factors, identities, activity, providers] = await Promise.all([
-		getHasPassword(),
+	const [password, passkeys, factors, identities, activity, providers] = await Promise.all([
+		getPassword(),
 		getPasskeys(),
 		getFactors(),
 		getIdentities(),
@@ -126,7 +129,7 @@ async function Account({ searchParams, connect = false }: AccountPageProps) {
 	return (
 		<AccountClient
 			user={user}
-			hasPassword={hasPassword}
+			{...password}
 			passkeys={seed(passkeys)}
 			factors={seed(factors)}
 			identities={seed(identities)}

@@ -6,10 +6,11 @@ import { startTransition, useState } from 'react'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { useConfirm } from 'ui/confirm'
+import { DateTime } from 'ui/date-time'
 import { Dialog, DialogPanel, DialogTrigger } from 'ui/dialog'
 import { Field, Label } from 'ui/fieldset'
 import { Icon } from 'ui/icon'
-import { List, ListItem, ListLabel } from 'ui/list'
+import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
 import { PasswordInput } from 'ui/password-input'
 import { useIntl } from 'ui/primitives/intl'
 import { Flex } from 'ui/structure/flex'
@@ -17,6 +18,7 @@ import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { newPasswordRules } from '../auth/form-validators'
 import { useRemovePassword, useSetPassword } from './account-queries'
+import { dayFormat } from './day-format'
 import { DialogForm } from './dialog-form'
 import { ItemActions } from './item-actions'
 import { SectionCard } from './section-card'
@@ -25,6 +27,8 @@ type PasswordValues = { currentPassword: string; password: string; confirmPasswo
 
 type PasswordProps = {
 	hasPassword: boolean
+	/** When the user last set the password. `null` when the gateway does not know. */
+	changedAt: string | null
 	/** Whether the user has a passkey. Only then can they remove the password. */
 	hasPasskey: boolean
 }
@@ -37,7 +41,7 @@ type PasswordProps = {
  * A new password in place of the old one needs the current password. A new password
  * and a removal sign the user out everywhere else.
  */
-export function Password({ hasPassword, hasPasskey }: PasswordProps) {
+export function Password({ hasPassword, changedAt, hasPasskey }: PasswordProps) {
 	const intl = useIntl()
 	const router = useRouter()
 	const setPassword = useSetPassword()
@@ -116,6 +120,11 @@ export function Password({ hasPassword, hasPasskey }: PasswordProps) {
 									}
 								>
 									<ListLabel>Your password</ListLabel>
+									{changedAt && (
+										<ListDescription>
+											Last changed <DateTime value={changedAt} format={dayFormat} />
+										</ListDescription>
+									)}
 								</ListItem>
 							)}
 						</List>
