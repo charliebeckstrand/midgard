@@ -10,9 +10,13 @@ export type CountrySource = {
 }
 
 const SOURCES: Readonly<Record<string, CountrySource>> = {
-	// civicAPI serves the municipalities with the codes of the IBGE.
+	// The municipal mesh, the source of the shapes in `atlases`. Its terms ask for this credit.
 	br: {
-		maps: { before: 'Maps from', name: 'civicAPI', href: 'https://civicapi.org' },
+		maps: {
+			before: 'Maps from the',
+			name: 'IBGE',
+			href: 'https://www.ibge.gov.br/en/geosciences/territorial-organization/territorial-meshes/18890-municipal-mesh.html',
+		},
 		times: false,
 	},
 	// The cartographic boundary files, the source of the maps of `us-atlas`.
