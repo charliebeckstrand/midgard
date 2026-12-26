@@ -24,6 +24,13 @@ import { placeAt, trip } from '../fixtures'
 // transform out of the time limit of that case.
 import 'world-atlas/countries-50m.json'
 
+// The app loads the code of its panels in idle time after the mount, or when the
+// address opens one. These two imports load it at collection, so a case times
+// only its own work (CONVENTIONS.md §10.14). They also carry most of the modules
+// of the other two panels, so an import of those makes no case faster.
+import '../../components/place-form-drawer'
+import '../../components/places-index'
+
 const address = vi.hoisted(() => ({ query: '' }))
 
 vi.mock('next/navigation', () => ({
