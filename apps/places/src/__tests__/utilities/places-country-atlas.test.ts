@@ -1,4 +1,6 @@
+import { geoArea } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
+import { atlasNames } from '../../utilities/places-atlas'
 import { WORLD_COUNTRIES, loadCountryAtlas } from '../../utilities/places-country-atlas'
 import { boundRegions, boxHolds, geographyKm } from '../../utilities/places-geography'
 import { placeAt } from '../fixtures'
@@ -35,6 +37,9 @@ describe('loadCountryAtlas', () => {
 
 		expect(await shows('United Kingdom', [-1.15, 60.15])).toBe(true)
 
+		// The Chatham Islands are across the antimeridian from New Zealand.
+		expect(await shows('New Zealand', [-176.5, -43.9])).toBe(true)
+
 		expect(await shows('Portugal', [-16.91, 32.65])).toBe(false)
 
 		const { map } = await loadCountryAtlas()
@@ -43,6 +48,26 @@ describe('loadCountryAtlas', () => {
 		expect(
 			geographyKm(map('Netherlands') ?? { type: 'FeatureCollection', features: [] }),
 		).toBeLessThan(400)
+	})
+
+	// The states atlas has Guam, so a place there is in the United States.
+	it('has no country for a territory of the states atlas', async () => {
+		const { map } = await loadCountryAtlas()
+
+		expect(map('Guam')).toBeNull()
+
+		expect(atlasNames('countries')).not.toContain('Guam')
+	})
+
+	// A ring with no area can read as the globe less that ring, which holds every place.
+	it('gives each country less area than a hemisphere', async () => {
+		const { bounded } = await loadCountryAtlas()
+
+		const wide = bounded().filter(
+			({ feature }) => geoArea(feature as Parameters<typeof geoArea>[0]) > Math.PI,
+		)
+
+		expect(wide.map((region) => region.name)).toEqual([])
 	})
 
 	// The map fits its frame again for a new geography, so a render must not make one.

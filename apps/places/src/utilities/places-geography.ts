@@ -35,10 +35,13 @@ function withinBounds(
 ): boolean {
 	const [[west, south], [east, north]] = bounds
 
-	const withinLon =
-		west <= east
-			? lon >= west - lonPad && lon <= east + lonPad
-			: lon >= west - lonPad || lon <= east + lonPad
+	const end = west <= east ? east : east + 360
+
+	// The pad can cross the antimeridian where the box does not, so each turn of
+	// the longitude counts.
+	const withinLon = [lon - 360, lon, lon + 360].some(
+		(turn) => turn >= west - lonPad && turn <= end + lonPad,
+	)
 
 	return withinLon && lat >= south - latPad && lat <= north + latPad
 }

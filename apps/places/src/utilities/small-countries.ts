@@ -1,12 +1,12 @@
 /**
  * The countries that the 50m cut of `world-atlas` draws and the 110m cut leaves
- * out, because they are too small for the world map.
+ * out, because they are too small for the world map. The territories that the
+ * states atlas draws are not in the list.
  *
  * The search and the address accept each country by name on the first render,
- * before the app loads the 50m cut. A test compares the list with the package.
+ * before the app loads the 50m cut. A test compares the list with `loadCountryAtlas`.
  */
 export const SMALL_COUNTRIES = [
-	'American Samoa',
 	'Andorra',
 	'Anguilla',
 	'Antigua and Barb.',
@@ -26,7 +26,6 @@ export const SMALL_COUNTRIES = [
 	'Faeroe Is.',
 	'Fr. Polynesia',
 	'Grenada',
-	'Guam',
 	'Guernsey',
 	'Heard I. and McDonald Is.',
 	'Hong Kong',
@@ -43,7 +42,6 @@ export const SMALL_COUNTRIES = [
 	'Micronesia',
 	'Monaco',
 	'Montserrat',
-	'N. Mariana Is.',
 	'Nauru',
 	'Niue',
 	'Norfolk Island',
@@ -66,7 +64,6 @@ export const SMALL_COUNTRIES = [
 	'São Tomé and Principe',
 	'Tonga',
 	'Turks and Caicos Is.',
-	'U.S. Virgin Is.',
 	'Vatican',
 	'Wallis and Futuna Is.',
 	'Åland',

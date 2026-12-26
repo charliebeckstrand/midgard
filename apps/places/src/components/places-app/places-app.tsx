@@ -872,7 +872,8 @@ export function PlacesApp({
 
 	// Waits for the fine atlas where only it can tell the country of a record that
 	// a form just stored. The form holds its pending state until then, so the
-	// record opens in the correct country. With no atlas, the world map answers.
+	// record opens in the correct country. A new visit to a place on record also
+	// opens the place. With no atlas, the world map answers.
 	const settleStored = useCallback(
 		async <T extends MapRecord>(record: T): Promise<T> => {
 			if (groupRecords([record]).guessed) {
@@ -1034,9 +1035,11 @@ export function PlacesApp({
 					onSubmit={async (draft) => {
 						const place = formTarget?.place ?? null
 
-						return place === null
-							? settleStored(await addPlace.mutateAsync(draft))
-							: savePlace.mutateAsync({ id: place.id, draft })
+						return settleStored(
+							await (place === null
+								? addPlace.mutateAsync(draft)
+								: savePlace.mutateAsync({ id: place.id, draft })),
+						)
 					}}
 				/>
 			</LazyPanel>

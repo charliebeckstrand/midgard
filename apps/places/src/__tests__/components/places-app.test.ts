@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { User } from 'auth'
 import { createElement as h } from 'react'
 import { seed } from 'shared/queries'
@@ -70,7 +70,7 @@ function renderApp(query: string, trips: Trip[] = [], more: Place[] = []) {
 	// The app writes its next address over the one of the window.
 	window.history.replaceState(null, '', `/?${query}`)
 
-	client = new QueryClient()
+	client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
 	render(
 		h(
@@ -83,7 +83,7 @@ function renderApp(query: string, trips: Trip[] = [], more: Place[] = []) {
 					user: { id: 'u1' } as User,
 					places: seed(stored),
 					trips: seed(trips),
-					regions: regionSeed(stored, trips),
+					regions: regionSeed(stored, trips, WORLD_COUNTRIES),
 				}),
 			),
 		),
@@ -191,6 +191,35 @@ describe('PlacesApp', () => {
 			act(() => client.setQueryData(placesKeys.all, [...places, merlion]))
 
 			await waitFor(() => expect(map.visited).toContain('Singapore'))
+		})
+
+		it('loads them for a country that the reader is about to open', async () => {
+			renderApp('country=all')
+
+			act(() => map.onPreload?.('France'))
+
+			expect(loads()).toBe(1)
+		})
+
+		it('shows the error of the load only over a country with no outline', async () => {
+			vi.spyOn(
+				countryAtlasQuery as unknown as { queryFn: typeof loadCountryAtlas },
+				'queryFn',
+			).mockRejectedValue(new Error('No map'))
+
+			renderApp('country=Singapore')
+
+			expect(await screen.findByText('No map')).toBeInTheDocument()
+
+			cleanup()
+
+			renderApp('country=France')
+
+			await waitFor(() =>
+				expect(client.getQueryState(countryAtlasQuery.queryKey)?.status).toBe('error'),
+			)
+
+			expect(screen.queryByText('No map')).toBeNull()
 		})
 
 		it('draws nothing for a country that the world map leaves out, until it loads', async () => {

@@ -2,11 +2,23 @@ import { queryOptions } from '@tanstack/react-query'
 import type { MapFeatureCollection, MapTopology } from 'ui/modules/map'
 import { atlasBounded, atlasRegions } from './places-atlas'
 import type { BoundedRegion } from './places-geography'
-import { boundRegions, decodeRegions, namedRegion, nearParts } from './places-geography'
+import { boundRegions, decodeRegions, namedRegion, nearParts, regionName } from './places-geography'
 import { drawnRegions } from './places-view'
 
 /**
- * How far from the country in the world map a part of that country still draws
+ * The territories that the fine atlas has as countries and the states atlas has
+ * as regions of the United States. A record there is in the United States, so a
+ * country of the same name has nothing to show.
+ */
+const UNITED_STATES_TERRITORIES = new Set([
+	'American Samoa',
+	'Guam',
+	'N. Mariana Is.',
+	'U.S. Virgin Is.',
+])
+
+/**
+ * How far from the box of the country in the world map a part of that country still draws
  * on the map of the country, in kilometers.
  *
  * A country can hold land across an ocean. The fine atlas draws the Caribbean
@@ -58,9 +70,14 @@ export const WORLD_COUNTRIES: CountryAtlas = {
 
 /** The {@link CountryAtlas} of the fine topology. */
 function fineAtlas(topology: MapTopology): CountryAtlas {
-	const regions = drawnRegions(decodeRegions(topology, 'countries'))
+	const drawn = drawnRegions(decodeRegions(topology, 'countries'))
 
-	if (regions === null) throw new Error('The atlas of the countries holds no regions')
+	if (drawn === null) throw new Error('The atlas of the countries holds no regions')
+
+	const regions: MapFeatureCollection = {
+		type: 'FeatureCollection',
+		features: drawn.features.filter((region) => !UNITED_STATES_TERRITORIES.has(regionName(region))),
+	}
 
 	let bounded: readonly BoundedRegion[] | undefined
 

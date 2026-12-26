@@ -152,7 +152,7 @@ export type RegionSeed = Readonly<Record<PlaceAtlas, readonly (string | null)[]>
 export function regionSeed(
 	places: readonly Located[],
 	trips: readonly Located[],
-	atlas?: CountryAtlas,
+	atlas: CountryAtlas,
 ): RegionSeed {
 	const records = [...places, ...trips]
 

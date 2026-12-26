@@ -40,7 +40,7 @@ export const instant = false
  *
  * It also finds the region of each record (`regionSeed`), so the browser does
  * not find it again at hydration. The server reads the fine atlas of the
- * countries for it, which the browser loads only when a country opens.
+ * countries for it, which the browser loads only when it needs it.
  *
  * The page renders the app with no Suspense boundary. The route blocks, so
  * `useSearchParams` reads the address of the request, and the markup of the app

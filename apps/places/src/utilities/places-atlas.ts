@@ -15,7 +15,8 @@ import { SMALL_COUNTRIES } from './small-countries'
  * The map paints in its true frame on the first paint, and the opening view, the
  * grouping, and the filter bar are settled from the start. A fetch after
  * hydration showed a skeleton of the United States first, also when the address
- * stated one region.
+ * stated one region. The fine outline of one country is the exception
+ * (`loadCountryAtlas`).
  *
  * The world is part of the first render for each reader with a place outside
  * the United States, because that reader opens on the world. Thus the world
@@ -23,8 +24,7 @@ import { SMALL_COUNTRIES } from './small-countries'
  *
  * The browser keeps the chunk in its cache with the rest of the code. The
  * 110m world is the coarsest cut that `world-atlas` ships, and the 10m states
- * are the cut that contains its own coastline. The map of one country draws a
- * finer cut, which `loadCountryAtlas` loads.
+ * are the cut that contains its own coastline.
  */
 const TOPOLOGIES: Record<PlaceAtlas, MapTopology> = {
 	states,

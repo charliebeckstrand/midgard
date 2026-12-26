@@ -31,7 +31,7 @@ function regions(...input: Parameters<typeof groupRecords>) {
 
 describe('regionSeed', () => {
 	it('groups the records of the page as the geometry does', () => {
-		const settled = readRegionSeed(places, trips, regionSeed(places, trips))
+		const settled = readRegionSeed(places, trips, regionSeed(places, trips, WORLD_COUNTRIES))
 
 		expect(regions(records, settled)).toEqual(regions(records))
 
@@ -60,7 +60,7 @@ describe('regionSeed', () => {
 	})
 
 	it('finds the region of a record that moved', () => {
-		const settled = readRegionSeed(places, trips, regionSeed(places, trips))
+		const settled = readRegionSeed(places, trips, regionSeed(places, trips, WORLD_COUNTRIES))
 
 		const moved = placeAt('paris', [-87.63, 41.88])
 
@@ -74,7 +74,7 @@ describe('regionSeed', () => {
 
 		const pair = [placeAt('unnamed', at), placeAt('named', at, { state: 'Oregon' })]
 
-		const settled = readRegionSeed(pair, [], regionSeed(pair, []))
+		const settled = readRegionSeed(pair, [], regionSeed(pair, [], WORLD_COUNTRIES))
 
 		expect(regions(pair, settled)).toEqual(regions(pair))
 

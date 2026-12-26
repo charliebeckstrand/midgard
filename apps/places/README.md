@@ -171,16 +171,18 @@ A visit or a trip stores the object key of each photo, and Mimir reads each phot
 The geometry comes from `us-atlas` and `world-atlas`.
 `src/utilities/places-atlas.ts` imports the states and the 110m world into the code of the app, and the browser caches them with the rest of the code.
 `src/utilities/places-country-atlas.ts` loads the 50m world, which has the fine coastlines and the small countries that the 110m world leaves out.
-It is about 200 kB compressed, so the browser loads it only when a country opens, or to find the country of a new record outside the United States.
-The outline of the 110m world shows until then, and it becomes sharper when the fine one arrives.
+It is about 200 kB compressed, so the browser does not load it with the page.
+It loads it when a country opens or is about to open, and to find the country of a new record outside the United States.
+The outline of the 110m world shows until then.
+When the fine one arrives, the outline becomes sharper and the map fits its frame again.
 A small country has no such outline, so its map stays empty for that moment.
 
-The map of a country draws the parts of it that are near its outline on the world map.
+The map of a country draws the parts of it that are within 500 km of its box on the world map.
 Without that limit, the Caribbean islands of the Netherlands make the Netherlands a small mark in the corner of its own map.
 
 ## The first load
 
-The first paint is the settled page.
+The first paint is the settled page, except for the outline of one country, which becomes sharper after it.
 The states and the world are in the code and the page reads the places and the trips on the server, so the first render has the opening view, the grouping, and the map in the frame that the address states.
 A fetch of the atlas after hydration showed the United States first, and then faded to the state that the address named.
 
@@ -189,7 +191,7 @@ To find a region, the app measures each state and tests the position of the reco
 In the browser, that work held up the hydration.
 The server finds the countries in the 50m world.
 The app does the work itself only for a record that is new or that moved.
-A save of a new record outside the United States waits for the 50m world, so the record opens in the correct country.
+A save of a record outside the United States waits for the 50m world, so the record opens in the correct country.
 
 The index and the form drawer load after the map.
 The index carries the data grid, and the form carries the address search and the date picker.
