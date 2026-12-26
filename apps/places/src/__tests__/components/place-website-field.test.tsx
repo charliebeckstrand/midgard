@@ -28,4 +28,22 @@ describe('PlaceWebsiteField', () => {
 
 		expect(input).toHaveAttribute('placeholder', 'example.com')
 	})
+
+	it('gives the URL keyboard, with no change to what the reader types', () => {
+		render(
+			<Form defaultValues={{ url: '' }}>
+				<PlaceWebsiteField />
+			</Form>,
+		)
+
+		const input = screen.getByRole('textbox', { name: 'Website' })
+
+		expect(input).toHaveAttribute('inputmode', 'url')
+
+		expect(input).toHaveAttribute('autocapitalize', 'none')
+
+		expect(input).toHaveAttribute('autocorrect', 'off')
+
+		expect(input).toHaveAttribute('spellcheck', 'false')
+	})
 })

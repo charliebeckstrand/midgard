@@ -15,8 +15,8 @@ import { websiteHref } from '../../utilities/places-links'
  * before they save it.
  *
  * The input is not `type="url"`, because the browser then calls an address with
- * no scheme invalid, and a screen reader says so. `inputMode` keeps the URL
- * keyboard.
+ * no scheme invalid, and a screen reader says so. The other props keep the
+ * keyboard of a URL input, which does not correct what the reader types.
  *
  * The link is an anchor, so a tap opens the address the same as a click does.
  */
@@ -32,6 +32,7 @@ export function PlaceWebsiteField() {
 			<Input
 				inputMode="url"
 				autoCapitalize="none"
+				autoCorrect="off"
 				spellCheck={false}
 				placeholder="example.com"
 				suffix={
