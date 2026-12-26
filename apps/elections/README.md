@@ -112,7 +112,7 @@ They come from the municipal mesh of the IBGE, the statistics office of Brazil: 
 The terms of the mesh are [compatible with Creative Commons BY 4.0](https://biblioteca.ibge.gov.br/visualizacao/livros/liv102169.pdf), which permits a changed copy and asks for a credit.
 The footer gives the credit.
 The names are the names that civicAPI gives, because a result joins the atlas by its name.
-`mapshaper` cleaned and simplified them (10%, with each shape kept) under a Mercator projection, on a frame 975 units wide.
+`mapshaper` cleaned and simplified the shapes (10%, with each shape kept) under a Mercator projection, on a frame 975 units wide.
 The states are the union of their municipalities, so the borders of the two maps agree.
 The municipalities have one file for each state, because Biome reads no file over 1 MB.
 

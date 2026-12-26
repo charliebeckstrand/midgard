@@ -51,7 +51,7 @@ export function ElectionsFooter({ country, counting, updated }: ElectionsFooterP
 						</span>
 
 						<span className="block">
-							{maps.before}{' '}
+							Maps from the{' '}
 							<Link href={maps.href} target="_blank" underline className="underline-offset-2">
 								{maps.name}
 							</Link>
