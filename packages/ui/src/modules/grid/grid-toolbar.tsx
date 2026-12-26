@@ -368,8 +368,8 @@ function showsTools({
  * assembled. The top row carries the quick-search field at the start, and a
  * "Table tools" cluster at the end. While a column filter constrains rows, an
  * amber "Clear filters" button joins the search and lifts them all. On a phone,
- * the filter menu of the phone layout holds that action instead, unless the only
- * filter is on a column that the reader hides. The tools
+ * the filter menu of the phone layout holds that action instead. The button stays
+ * when the only filter is on a column that the reader hides. The tools
  * cluster holds the column-manager trigger and, when any export type is active,
  * an "Export" dropdown listing one item per action. That dropdown's trigger
  * swaps the download icon for a spinner while an async export is in flight. The
