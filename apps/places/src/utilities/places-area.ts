@@ -2,6 +2,7 @@ import type { GeoGeometryObjects } from 'd3-geo'
 import { geoArea, geoCentroid } from 'd3-geo'
 import type { MapFeature } from 'ui/modules/map'
 import { atlasRegions } from './places-atlas'
+import type { BoundedRegion } from './places-geography'
 import { boundRegions, regionFrame } from './places-geography'
 import type { PlaceView } from './places-view'
 import { viewMark } from './places-view'
@@ -21,6 +22,19 @@ const MAP_WIDTH_ZOOM = 2
  * Aleutian Islands to Maine. A lower zoom is no preference for the area.
  */
 const MIN_ZOOM = 5
+
+/** The zoom of a web map that shows the whole box of a region. */
+export function boxZoom([[west, south], [east, north]]: BoundedRegion['bounds']): number {
+	// A box that crosses the antimeridian has its west side east of its east side.
+	const width = (east - west + 360) % 360
+
+	// A web map draws a degree of latitude longer than a degree of longitude.
+	const height = (north - south) / Math.cos((((north + south) / 2) * Math.PI) / 180)
+
+	const zoom = MAP_WIDTH_ZOOM + Math.log2(360 / Math.max(width, height))
+
+	return Math.max(MIN_ZOOM, Math.round(zoom))
+}
 
 /**
  * The middle of the largest part of a region, as longitude and latitude. The
@@ -57,15 +71,5 @@ export function viewArea(view: PlaceView): MapArea | undefined {
 
 	const [longitude, latitude] = mainCenter(held.feature)
 
-	const [[west, south], [east, north]] = held.bounds
-
-	// A box that crosses the antimeridian has its west side east of its east side.
-	const width = (east - west + 360) % 360
-
-	// A web map draws a degree of latitude longer than a degree of longitude.
-	const height = (north - south) / Math.cos((latitude * Math.PI) / 180)
-
-	const zoom = MAP_WIDTH_ZOOM + Math.log2(360 / Math.max(width, height))
-
-	return { latitude, longitude, zoom: Math.max(MIN_ZOOM, Math.round(zoom)) }
+	return { latitude, longitude, zoom: boxZoom(held.bounds) }
 }
