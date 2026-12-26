@@ -250,7 +250,8 @@ describe('Drawer swipe and the dim of the page', () => {
 		expect(dims.filter((dim) => dim > 0.02 && dim < 0.48).length).toBeGreaterThan(1)
 	})
 
-	it('gives the page to an overlay that opens as the panel springs back', async () => {
+	/** Opens a drawer over a page. `open` opens a Dialog over both, and `close` closes the Dialog. */
+	async function openUnder() {
 		const ui = (open: boolean) => (
 			<>
 				<Drawer defaultOpen>
@@ -272,16 +273,25 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		await waitFor(() => expect(readDim(page)).toBe(0.5))
 
-		const { lift } = pull(0.4, panel.offsetHeight)
+		return {
+			page,
+			height: panel.offsetHeight,
+			open: () => rerender(ui(true)),
+			close: () => rerender(ui(false)),
+		}
+	}
 
-		lift()
+	it('gives the page to an overlay that opens as the panel springs back', async () => {
+		const { page, height, open } = await openUnder()
+
+		pull(0.4, height).lift()
 
 		const travels = () =>
 			page.getAnimations().filter((animation) => !(animation instanceof CSSTransition))
 
 		expect(travels()).toHaveLength(1)
 
-		rerender(ui(true))
+		open()
 
 		// The travel would hide the dim of the Dialog until its end. The fade takes over.
 		expect(travels()).toHaveLength(0)
@@ -289,6 +299,34 @@ describe('Drawer swipe and the dim of the page', () => {
 		expect(readDim(page)).toBeLessThan(0.5)
 
 		await expect.poll(() => readDim(page)).toBe(0.5)
+	})
+
+	it('gives the page to an overlay that opens while the finger holds the panel', async () => {
+		const { page, height, open } = await openUnder()
+
+		pull(0.4, height)
+
+		expect(readDim(page)).toBeCloseTo(0.3, 2)
+
+		open()
+
+		await expect.poll(() => readDim(page)).toBe(0.5)
+
+		expect(page).not.toHaveAttribute('data-page-dim-held')
+	})
+
+	it('keeps the dim of the page when the overlay over the drawer closes', async () => {
+		const { page, open, close } = await openUnder()
+
+		open()
+
+		await waitForOverlayRest(getSlot(document, 'dialog'))
+
+		close()
+
+		const dims = await sampleDim(page, () => screen.queryByText('Upper') === null)
+
+		expect(new Set(dims)).toEqual(new Set([0.5]))
 	})
 
 	it('goes back to the whole dim, with no flash, when a form asks before the close', async () => {
