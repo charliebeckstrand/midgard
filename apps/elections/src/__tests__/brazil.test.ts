@@ -191,6 +191,29 @@ describe('the results of Brazil', () => {
 		])
 	})
 
+	it('gives a national race the newest update of its states, and its parties by their seats', async () => {
+		const updated = '2026-10-06T00:00:00.000Z'
+
+		const [mt, sp] = await Promise.all([race(130908), race(130923)])
+
+		const region = (key: string, read: Race) => {
+			const found = findRegion('br', key)
+
+			if (found === undefined) throw new Error(`Brazil has no state ${key}.`)
+
+			return { region: found, race: read }
+		}
+
+		const national = BR_READER.readNationalRace(131010, senate, [
+			region('sp', { ...sp, updated }),
+			region('mt', mt),
+		])
+
+		expect(national.updated).toBe(updated)
+
+		expect(national.parties.map(({ seats }) => seats)).toEqual([2, 1, 1])
+	})
+
 	it('gives a governor the result of the runoff, and one seat', async () => {
 		const { entries, national } = await contestResult('br', {
 			...office('governor'),

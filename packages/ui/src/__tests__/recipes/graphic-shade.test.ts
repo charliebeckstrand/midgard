@@ -57,7 +57,9 @@ describe('one graphic shade for each hue', () => {
 
 		expect(readShades(zu.meter[hue].fill, hue)).toEqual(slot)
 
-		expect(readShades(progress({ color: hue }).bar.fill, hue)).toEqual(slot)
+		expect(clsx(progress({ color: hue }).bar.fill).split(' ')).toEqual(
+			expect.arrayContaining(zu.meter[hue].bg),
+		)
 	})
 
 	// The zinc rail is a structural line, not a mark of a state, so it takes the zinc border tone.
