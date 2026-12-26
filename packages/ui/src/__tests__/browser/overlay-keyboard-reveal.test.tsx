@@ -206,7 +206,19 @@ describe('the focused field as the on-screen keyboard goes up', () => {
 	it('leaves the body where the reader scrolls it as the keyboard gets shorter', async ({
 		signal,
 	}) => {
-		const { body } = renderDialog()
+		// The box of a drawer takes the room in one step. The travel of a dialog would
+		// stop a glide of the body, and so hide it.
+		renderUI(
+			<Drawer open onOpenChange={() => {}}>
+				<DrawerPanel aria-label="Edit">
+					<DrawerBody>
+						<LongForm />
+					</DrawerBody>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		const body = getSlot(document.body, 'drawer-body')
 
 		focusField('Low')
 
