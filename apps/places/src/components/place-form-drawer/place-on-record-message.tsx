@@ -62,9 +62,9 @@ export function PlaceOnRecordMessage({ places, onAddVisit }: PlaceOnRecordMessag
 			<Button
 				type="button"
 				variant="bare"
-				color="inherit"
-				// The margin takes back the padding, so the line keeps the height of a message.
-				className="-my-2 underline underline-offset-4"
+				color="blue"
+				// The margin takes back the padding, so the button sits in the line as a word.
+				className="-m-2 underline underline-offset-4"
 				onClick={() => addVisit(place)}
 			>
 				Add visit
