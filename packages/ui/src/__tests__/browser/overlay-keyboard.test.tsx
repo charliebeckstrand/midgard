@@ -4,7 +4,8 @@ import { Dialog, DialogPanel } from '../../components/dialog'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../components/drawer'
 import { Input } from '../../components/input'
 import { Overlay } from '../../primitives/overlay/overlay'
-import { act, getSlot, renderUI, screen } from '../helpers'
+import { act, getSlot, renderUI, screen, waitFor } from '../helpers'
+import { budget, pause } from './helpers/wall-clock'
 
 /**
  * A modal overlay on a phone with the on-screen keyboard up.
@@ -156,6 +157,80 @@ describe('overlay with the on-screen keyboard', () => {
 		setViewportHeight(window.innerHeight)
 
 		expect(box.getBoundingClientRect().height).toBe(fitted)
+	})
+
+	// The dialog gave no room back, so a tall panel stayed cut off at the place
+	// of the keyboard until it closed.
+	it.each(['auto', 'fit'] as const)(
+		'gives the full box back to a dialog with height %s when the keyboard is at rest',
+		async (height) => {
+			renderUI(
+				<Dialog open onOpenChange={() => {}}>
+					<DialogPanel height={height} aria-label="Search">
+						<Input aria-label="Name" />
+						<div style={{ height: 2000 }} />
+					</DialogPanel>
+				</Dialog>,
+			)
+
+			const box = getSlot(document.body, 'overlay')
+
+			const panel = getSlot(document.body, 'dialog')
+
+			const rest = panel.getBoundingClientRect()
+
+			focusField()
+
+			setViewportHeight(window.innerHeight - KEYBOARD)
+
+			expect(panel.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				window.innerHeight - KEYBOARD,
+			)
+
+			act(() => {
+				screen.getByRole('textbox', { name: 'Name' }).blur()
+			})
+
+			setViewportHeight(window.innerHeight)
+
+			await waitFor(() => expect(box.style.height).toBe(''), { timeout: budget(3000) })
+
+			await waitFor(
+				() => {
+					expect(panel.getBoundingClientRect().top).toBeCloseTo(rest.top, 0)
+
+					expect(panel.getBoundingClientRect().height).toBeCloseTo(rest.height, 0)
+				},
+				{ timeout: budget(3000) },
+			)
+		},
+	)
+
+	// The keyboard of the address bar replaces the keyboard of the field, so the
+	// visual viewport does not get taller.
+	it('keeps the box of a dialog while another keyboard covers the page', async () => {
+		renderUI(
+			<Dialog open onOpenChange={() => {}}>
+				<DialogPanel aria-label="Search">
+					<Input aria-label="Name" />
+				</DialogPanel>
+			</Dialog>,
+		)
+
+		focusField()
+
+		setViewportHeight(window.innerHeight - KEYBOARD)
+
+		act(() => {
+			window.dispatchEvent(new FocusEvent('blur'))
+		})
+
+		await pause(300)
+
+		expect(getSlot(document.body, 'overlay').getBoundingClientRect().height).toBeCloseTo(
+			window.innerHeight - KEYBOARD,
+			0,
+		)
 	})
 
 	it('gives the full box back to a dialog when the phone turns with the keyboard down', () => {

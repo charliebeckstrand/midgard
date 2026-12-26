@@ -101,7 +101,7 @@ export type PanelFitOptions = {
  * any other.
  *
  * @returns A callback ref to attach to the panel, beside the gesture's own, and
- * the host to provide to the content of the panel.
+ * the host to provide to the content of the panel and to its overlay.
  * @internal
  */
 export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelFitOptions): {
@@ -122,7 +122,8 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 	// Whether the last run on this panel found a drag that held the height.
 	const held = useRef(false)
 
-	// The number of content motions that run now, and what the panel does when the last one lands.
+	// The number of motions of the content or the overlay that run now, and what
+	// the panel does when the last one lands.
 	const moves = useRef(0)
 
 	const onRest = useRef<(() => void) | null>(null)
