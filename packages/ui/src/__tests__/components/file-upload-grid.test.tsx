@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import { StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Description, Field, Label } from '../../components/fieldset'
 import type { FileUploadPhoto } from '../../components/file-upload'
@@ -197,6 +198,12 @@ describe('FileUploadGrid photos', () => {
 
 		expect(screen.getAllByRole('progressbar')).toHaveLength(1)
 	})
+
+	it('shows the gauge of a photo that waits at 0', () => {
+		renderUI(<FileUploadGrid defaultValue={stored('a')} progress={new Map([['a', 0]])} />)
+
+		expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
+	})
 })
 
 describe('FileUploadGrid limit', () => {
@@ -226,6 +233,18 @@ describe('FileUploadGrid limit', () => {
 		expect(screen.getByRole('button', { name: 'Add photos' })).toBeInTheDocument()
 	})
 
+	it('refuses each file of a drop while it is full', () => {
+		renderUI(<FileUploadGrid defaultValue={stored('a', 'b')} maxCount={2} />)
+
+		fireEvent.drop(getSlot(document.body, 'file-upload-grid'), {
+			dataTransfer: { types: ['Files'], files: makeFileList([png()]) },
+		})
+
+		expect(keys()).toEqual(['a', 'b'])
+
+		expect(screen.getByRole('alert')).toBeInTheDocument()
+	})
+
 	it('drops the refusal when a photo leaves', () => {
 		renderUI(<FileUploadGrid defaultValue={stored('a')} maxCount={1} />)
 
@@ -236,6 +255,8 @@ describe('FileUploadGrid limit', () => {
 		fireEvent.click(removeButton(1))
 
 		expect(screen.queryByRole('alert')).toBeNull()
+
+		expect(document.querySelector('[aria-invalid="true"]')).toBeNull()
 	})
 })
 
@@ -342,6 +363,48 @@ describe('FileUploadGrid order', () => {
 		lift(1, 'ArrowRight', 'Escape')
 
 		expect(keys().join()).toBe('a,b,c,d,e,f')
+	})
+
+	it('marks a lifted photo and its grip, until the grip loses the focus', () => {
+		renderRows()
+
+		lift(2)
+
+		expect(tiles()[1]).toHaveAttribute('data-lifted')
+
+		expect(grip(2)).toHaveAttribute('data-dragging')
+
+		act(() => grip(2).blur())
+
+		expect(tiles()[1]).not.toHaveAttribute('data-lifted')
+	})
+
+	it('drops a lift when the grid turns read-only', () => {
+		const { rerender } = renderUI(<FileUploadGrid defaultValue={stored('a', 'b')} />)
+
+		lift(1)
+
+		rerender(<FileUploadGrid readOnly defaultValue={stored('a', 'b')} />)
+
+		expect(tiles()[0]).not.toHaveAttribute('data-lifted')
+	})
+
+	it('moves a photo to the side that the key or the menu names in right-to-left text', async () => {
+		renderUI(
+			<div dir="rtl" style={{ direction: 'rtl' }}>
+				<FileUploadGrid defaultValue={stored('a', 'b', 'c')} />
+			</div>,
+		)
+
+		lift(1, 'ArrowLeft', ' ')
+
+		expect(keys().join()).toBe('b,a,c')
+
+		fireEvent.click(grip(1))
+
+		fireEvent.click(await screen.findByRole('menuitem', { name: 'Move left' }))
+
+		expect(keys().join()).toBe('a,b,c')
 	})
 
 	it('announces a photo by its place', async () => {
@@ -547,6 +610,20 @@ describe('FileUploadGrid previews', () => {
 		expect(createObjectURL).toHaveBeenCalledTimes(1)
 
 		expect(revokeObjectURL).not.toHaveBeenCalled()
+	})
+
+	it('keeps a live URL through the second effect run of StrictMode', () => {
+		renderUI(
+			<StrictMode>
+				<FileUploadGrid defaultValue={[{ key: 'new', file: png() }]} />
+			</StrictMode>,
+		)
+
+		const src = document.querySelector('img')?.getAttribute('src')
+
+		expect(src).toMatch(/^blob:/)
+
+		expect(revokeObjectURL).not.toHaveBeenCalledWith(src)
 	})
 
 	it('revokes the URL of a file that leaves, and each URL on unmount', () => {
