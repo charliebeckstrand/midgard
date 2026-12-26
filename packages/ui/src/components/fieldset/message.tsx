@@ -1,7 +1,7 @@
 'use client'
 
 import type { HTMLAttributes, ReactNode } from 'react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import type { Severity } from '../../core/severity'
 import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'
@@ -199,7 +199,7 @@ export function MessageView({
 
 	const registerMessage = control?.registerMessage
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		if (!describesField) return
 
 		// Register the id that the message renders. An unregistered custom id

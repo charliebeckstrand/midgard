@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentProps } from 'react'
-import { useEffect, useMemo } from 'react'
+import { useLayoutEffect, useMemo } from 'react'
 import { cn } from '../../core/cn'
 import { createContext } from '../../core/create-context'
 import type { A11yRelation } from '../../hooks/a11y/use-a11y-scope'
@@ -93,7 +93,7 @@ export function CommandPaletteHeading({ className, id, ...props }: CommandPalett
 	// that is there.
 	const headingId = id ?? group?.headingId
 
-	useEffect(() => register?.(headingId), [register, headingId])
+	useLayoutEffect(() => register?.(headingId), [register, headingId])
 
 	return (
 		<div

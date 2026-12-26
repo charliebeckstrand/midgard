@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentProps } from 'react'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/fieldset'
 import { useControl } from '../control/context'
@@ -22,7 +22,7 @@ export function Description({ className, id, ...props }: DescriptionProps) {
 	// only while the Description renders.
 	const registerDescription = control?.registerDescription
 
-	useEffect(() => registerDescription?.(id), [registerDescription, id])
+	useLayoutEffect(() => registerDescription?.(id), [registerDescription, id])
 
 	return (
 		<p

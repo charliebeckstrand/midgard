@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentProps, MouseEvent } from 'react'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { k } from '../../recipes/kata/fieldset'
@@ -95,7 +95,7 @@ export function Label(props: LabelProps) {
 	// while the Label renders.
 	const registerLabel = control?.registerLabel
 
-	useEffect(() => registerLabel?.(props.id), [registerLabel, props.id])
+	useLayoutEffect(() => registerLabel?.(props.id), [registerLabel, props.id])
 
 	if (props.as === 'span') {
 		const { as, className, id: _, children, ...rest } = props
