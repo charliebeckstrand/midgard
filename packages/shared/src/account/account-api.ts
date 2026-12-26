@@ -124,9 +124,6 @@ export async function generateRecoveryCodes(): Promise<string[]> {
 	return codes
 }
 
-/** A provider that a user can sign in with. */
-export type Provider = SignInProvider
-
 /** A GitHub or Google account connected to the signed-in user. */
 export type Identity = Schema<'Identity'>
 
@@ -143,7 +140,7 @@ export async function fetchIdentities(signal?: AbortSignal): Promise<Identity[]>
  * The gateway refuses with a `409` when the user then has no way to sign in: no
  * password, no other connected account, and no passkey.
  */
-export async function unlinkIdentity(provider: Provider): Promise<void> {
+export async function unlinkIdentity(provider: SignInProvider): Promise<void> {
 	await unwrap(
 		bifrost.DELETE('/auth/oauth/identities/{provider}', { params: { path: { provider } } }),
 	)
@@ -154,15 +151,12 @@ export async function signOutElsewhere(): Promise<void> {
 	await unwrap(bifrost.DELETE('/auth/sessions'))
 }
 
-/** Everything that the gateway keeps about the signed-in user. */
-export type AccountExport = Schema<'AccountExport'>
-
 /**
  * Downloads everything that the gateway keeps about the signed-in user, as a
  * JSON file.
  */
 export async function downloadAccount(): Promise<void> {
-	const account: AccountExport = await unwrap(bifrost.GET('/auth/account/export'))
+	const account = await unwrap(bifrost.GET('/auth/account/export'))
 
 	downloadBlob(
 		new Blob([JSON.stringify(account, null, 2)], { type: 'application/json' }),
@@ -176,9 +170,9 @@ export async function downloadAccount(): Promise<void> {
  *
  * @remarks
  * The gateway accepts it only soon after the sign-in or a confirmation, and after
- * the second step. It refuses an admin with a `403`. Then the function loads `/login` as a
- * full page, as a sign-out does, so that no data of the user stays in a query
- * cache.
+ * the second step. It refuses an admin with a `403`. Then the function loads
+ * `/login` as a full page, as a sign-out does, so that no data of the user stays
+ * in a query cache.
  */
 export async function deleteAccount(): Promise<void> {
 	await unwrap(bifrost.DELETE('/auth/account'))

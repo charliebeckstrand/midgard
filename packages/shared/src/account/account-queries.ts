@@ -1,10 +1,11 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { SignInProvider } from 'auth'
 import { sendVerificationEmail } from '../auth'
 import type { Seed } from '../queries'
 import { seededQuery } from '../queries'
-import type { Factors, Identity, Passkey, Provider } from './account-api'
+import type { Factors, Identity, Passkey } from './account-api'
 import {
 	addPasskey,
 	confirmEmailChange,
@@ -212,7 +213,7 @@ export function useUnlinkIdentity() {
 	return useMutation({
 		meta: { inlineError: true },
 		mutationFn: unlinkIdentity,
-		onSuccess: (_, provider: Provider) => {
+		onSuccess: (_, provider: SignInProvider) => {
 			client.setQueryData<Identity[]>(accountKeys.identities, (identities) =>
 				identities?.filter((identity) => identity.provider !== provider),
 			)

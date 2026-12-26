@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { SignInProvider } from 'auth'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it, vi } from 'vitest'
-import type { Provider } from '../account/account-api'
 import { unlinkIdentity } from '../account/account-api'
 import { useIdentities } from '../account/account-queries'
 import { ConnectedAccounts } from '../account/connected-accounts'
@@ -31,7 +31,7 @@ const seed = {
 }
 
 /** The card, with the accounts of the query, as the account page gives them. */
-function Card({ providers }: { providers: Provider[] }) {
+function Card({ providers }: { providers: SignInProvider[] }) {
 	const { data: identities } = useIdentities(seed)
 
 	return (
@@ -44,7 +44,7 @@ function Card({ providers }: { providers: Provider[] }) {
 }
 
 /** Renders the card with one GitHub account, after a connect that the gateway refused. */
-function renderCard(providers: Provider[] = ['github']) {
+function renderCard(providers: SignInProvider[] = ['github']) {
 	const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
 
 	render(
@@ -58,7 +58,7 @@ function renderCard(providers: Provider[] = ['github']) {
 
 /** Disconnects the GitHub account, and confirms it. */
 async function disconnect() {
-	fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }))
+	fireEvent.click(screen.getByRole('button', { name: 'Disconnect GitHub' }))
 
 	const dialog = await screen.findByRole('alertdialog')
 
@@ -95,7 +95,7 @@ describe('ConnectedAccounts', () => {
 	it('lets the user disconnect an account in an app that connects none', () => {
 		renderCard([])
 
-		expect(screen.getByRole('button', { name: 'Disconnect' })).toBeInTheDocument()
+		expect(screen.getByRole('button', { name: 'Disconnect GitHub' })).toBeInTheDocument()
 
 		expect(screen.queryByText(/^Sign in with one of these/)).not.toBeInTheDocument()
 	})
@@ -111,7 +111,7 @@ describe('ConnectedAccounts', () => {
 
 		renderCard(['github', 'google'])
 
-		fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Connect Google' }))
 
 		await waitFor(() => expect(assign).toHaveBeenCalledOnce())
 
@@ -134,7 +134,7 @@ describe('ConnectedAccounts', () => {
 
 		renderCard(['github', 'google'])
 
-		fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Connect Google' }))
 
 		// The handler runs to its end in microtasks.
 		await act(async () => {})

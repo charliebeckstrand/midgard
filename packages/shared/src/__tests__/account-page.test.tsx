@@ -64,7 +64,7 @@ describe('AccountPage', () => {
 	it('offers the providers of the gateway with connect', async () => {
 		await loadPage({ tab: 'security' }, true)
 
-		expect(screen.getByRole('button', { name: 'Connect' })).toBeInTheDocument()
+		expect(screen.getByRole('button', { name: /^Connect / })).toBeInTheDocument()
 	})
 
 	it.each([

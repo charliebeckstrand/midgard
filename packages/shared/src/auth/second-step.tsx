@@ -108,6 +108,9 @@ const switches = ['first', 'second'] as const
  * The text over the field is a live region, so it announces a new code. It is
  * empty after a send that fails, because the inbox can have no code that works.
  *
+ * A refused code shows its error on the field. An alert over the form shows each
+ * other error, such as a refused passkey or too many tries.
+ *
  * A switch between the kinds of code clears the field and keeps the form on
  * the page. Thus a dismissal of the error alert can return the focus to the
  * control that sent the code. When the user has another kind of code to type, the
@@ -162,7 +165,17 @@ export function SecondStep({
 			// opens the expired sign-in, so that no state of the second step stays.
 			if (response.status === 410) return leave(expireSession)
 
-			setServerError(error?.message || intl.formatMessage(authMessages.codeRejected))
+			const codeRejected = intl.formatMessage(authMessages.codeRejected)
+
+			// A `400` refuses the proof. The message of the gateway names a code and a
+			// passkey, so the field of a typed code shows words about the code only.
+			if (response.status === 400 && !('passkey' in proof)) {
+				setServerError('')
+
+				return { fieldErrors: { code: codeRejected } }
+			}
+
+			setServerError(error?.message || codeRejected)
 		} catch {
 			setServerError(intl.formatMessage(authMessages.unexpected))
 		}

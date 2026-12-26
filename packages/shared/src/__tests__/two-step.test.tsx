@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Activity } from 'react'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it, vi } from 'vitest'
@@ -12,6 +12,7 @@ import {
 	startTotpSetup,
 } from '../account/account-api'
 import { TwoStep } from '../account/two-step'
+import { RequestError } from '../auth'
 
 vi.mock('../account/account-api', () => ({
 	confirmTotp: vi.fn(async () => undefined),
@@ -65,7 +66,7 @@ describe('TwoStep', () => {
 	it('turns on the emailed codes of a user', async () => {
 		renderTwoStep(factors({}))
 
-		fireEvent.click(screen.getByRole('button', { name: 'Enable' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Enable email codes' }))
 
 		await vi.waitFor(() => expect(vi.mocked(setEmailCodes).mock.calls[0]?.[0]).toBe(true))
 	})
@@ -73,7 +74,7 @@ describe('TwoStep', () => {
 	it('turns off the emailed codes only after the user confirms', async () => {
 		renderTwoStep(factors({ enabled: true, email: true }))
 
-		fireEvent.click(screen.getByRole('button', { name: 'Disable' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Disable email codes' }))
 
 		const dialog = await screen.findByRole('alertdialog')
 
@@ -89,15 +90,15 @@ describe('TwoStep', () => {
 
 		expect(screen.queryByText('Email codes')).not.toBeInTheDocument()
 
-		expect(screen.queryByRole('button', { name: 'Disable' })).not.toBeInTheDocument()
+		expect(screen.queryByRole('button', { name: 'Disable email codes' })).not.toBeInTheDocument()
 	})
 
 	it('does not turn on the authenticator app when the user cancels the setup', async () => {
 		renderTwoStep(factors({}))
 
-		fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Add an authenticator app' }))
 
-		const code = await screen.findByLabelText('Code from the app')
+		const code = await screen.findByLabelText('Verification code')
 
 		fireEvent.change(code, { target: { value: '123456' } })
 
@@ -105,7 +106,9 @@ describe('TwoStep', () => {
 		// from a pointer or a key lets React remove the form first.
 		fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
-		expect(await screen.findByRole('button', { name: 'Add' })).toBeInTheDocument()
+		expect(
+			await screen.findByRole('button', { name: 'Add an authenticator app' }),
+		).toBeInTheDocument()
 
 		expect(startTotpSetup).toHaveBeenCalledOnce()
 
@@ -121,12 +124,11 @@ describe('TwoStep', () => {
 			}),
 		)
 
-		// An admin has no switch for the emailed codes, so one button says "Enable".
-		renderTwoStep(factors({}), true)
+		renderTwoStep(factors({}))
 
-		fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Add an authenticator app' }))
 
-		fireEvent.change(await screen.findByLabelText('Code from the app'), {
+		fireEvent.change(await screen.findByLabelText('Verification code'), {
 			target: { value: '123456' },
 		})
 
@@ -140,7 +142,108 @@ describe('TwoStep', () => {
 
 		await act(async () => finish())
 
-		expect(await screen.findByRole('button', { name: 'Add' })).toBeInTheDocument()
+		expect(
+			await screen.findByRole('button', { name: 'Add an authenticator app' }),
+		).toBeInTheDocument()
+	})
+
+	/** Opens the setup of the authenticator app, and gives the code field. */
+	async function openSetup() {
+		fireEvent.click(screen.getByRole('button', { name: 'Add an authenticator app' }))
+
+		return screen.findByLabelText('Verification code')
+	}
+
+	it('moves the focus into the setup, and back to "Add" on a cancel', async () => {
+		renderTwoStep(factors({}))
+
+		expect(screen.getByRole('button', { name: 'Add an authenticator app' })).not.toHaveFocus()
+
+		await openSetup()
+
+		expect(screen.getByRole('button', { name: 'Copy the key' })).toHaveFocus()
+
+		fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+		expect(await screen.findByRole('button', { name: 'Add an authenticator app' })).toHaveFocus()
+	})
+
+	it('moves the focus to the new authenticator app after its setup', async () => {
+		const { update } = renderTwoStep(factors({}))
+
+		await openSetup()
+
+		update(factors({ enabled: true, totp: true }))
+
+		expect(screen.getByRole('button', { name: 'Remove the authenticator app' })).toHaveFocus()
+	})
+
+	it.each([
+		['on its field', 400, true],
+		['over its field, when the refusal is not about the code', 403, false],
+	])('shows a refused code of the setup %s', async (_, status, invalid) => {
+		vi.mocked(confirmTotp).mockRejectedValueOnce(new RequestError('Refused.', status))
+
+		renderTwoStep(factors({}))
+
+		const code = await openSetup()
+
+		fireEvent.change(code, { target: { value: '123456' } })
+
+		fireEvent.click(screen.getByRole('button', { name: 'Enable' }))
+
+		expect(code.closest('form')).toContainElement(await screen.findByText('Refused.'))
+
+		expect(screen.queryAllByRole('alert')).toHaveLength(invalid ? 0 : 1)
+
+		if (invalid) {
+			expect(code).toBeInvalid()
+
+			expect(code).toHaveAccessibleDescription('Refused.')
+		} else expect(code).toBeValid()
+	})
+
+	it.each([
+		['Enable email codes', 'Email codes', setEmailCodes],
+		['Add an authenticator app', 'Authenticator app', startTotpSetup],
+		['Create codes', 'Recovery codes', generateRecoveryCodes],
+	])('shows a refusal of "%s" under the heading "%s"', async (button, heading, request) => {
+		vi.mocked(request).mockRejectedValueOnce(new Error('Not now.'))
+
+		renderTwoStep(factors({ enabled: true, passkeys: 1 }))
+
+		fireEvent.click(screen.getByRole('button', { name: button }))
+
+		const error = await screen.findByText('Not now.')
+
+		const above = screen
+			.getAllByRole('heading')
+			.filter((each) => each.compareDocumentPosition(error) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+		expect(above.at(-1)).toHaveTextContent(heading)
+	})
+
+	it('confirms "Disable" in the neutral color, as for new recovery codes', async () => {
+		renderTwoStep(factors({ enabled: true, email: true, recovery_codes: 8 }))
+
+		/** Opens a confirmation, and gives the classes of its confirm button. */
+		const confirmClass = async (button: string, confirm: string) => {
+			fireEvent.click(screen.getByRole('button', { name: button }))
+
+			const dialog = within(await screen.findByRole('alertdialog'))
+
+			const { className } = dialog.getByRole('button', { name: confirm })
+
+			fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+
+			await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+
+			return className
+		}
+
+		expect(await confirmClass('Disable email codes', 'Disable')).toBe(
+			await confirmClass('Create new codes', 'Create new codes'),
+		)
 	})
 
 	it('gives the count of one recovery code in the singular', () => {
@@ -160,7 +263,10 @@ describe('TwoStep', () => {
 
 		const { className } = screen.getByRole('button', { name: 'Create new codes' })
 
-		expect(screen.getByRole('button', { name: 'Disable' })).toHaveAttribute('class', className)
+		expect(screen.getByRole('button', { name: 'Disable email codes' })).toHaveAttribute(
+			'class',
+			className,
+		)
 	})
 
 	it('replaces the recovery codes only after the user confirms', async () => {

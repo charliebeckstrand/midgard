@@ -40,7 +40,7 @@ export function OtherSessions() {
 							const confirmed = await confirm({
 								title: 'Sign out everywhere else?',
 								description: 'You stay signed in only here.',
-								confirm: { label: 'Sign out', color: 'red' },
+								confirm: { label: 'Sign out' },
 							})
 
 							if (confirmed) signOut.mutate()

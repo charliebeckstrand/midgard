@@ -1,11 +1,10 @@
 'use client'
 
-import { LockKeyhole, Pencil, Trash } from 'lucide-react'
+import { LockKeyhole, Pencil } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { startTransition, useState } from 'react'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
-import { useConfirm } from 'ui/confirm'
 import { DateTime } from 'ui/date-time'
 import { Dialog, DialogPanel, DialogTrigger } from 'ui/dialog'
 import { Field, Label } from 'ui/fieldset'
@@ -18,9 +17,10 @@ import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { newPasswordRules } from '../auth/form-validators'
 import { useRemovePassword, useSetPassword } from './account-queries'
-import { dayFormat } from './day-format'
+import { dayFormat } from './date-format'
 import { DialogForm } from './dialog-form'
 import { ItemActions } from './item-actions'
+import { RemoveButton } from './remove-button'
 import { SectionCard } from './section-card'
 
 type PasswordValues = { currentPassword: string; password: string; confirmPassword: string }
@@ -46,7 +46,6 @@ export function Password({ hasPassword, changedAt, hasPasskey }: PasswordProps) 
 	const router = useRouter()
 	const setPassword = useSetPassword()
 	const removePassword = useRemovePassword()
-	const confirm = useConfirm()
 	const [open, setOpen] = useState(false)
 
 	return (
@@ -92,29 +91,17 @@ export function Password({ hasPassword, changedAt, hasPasskey }: PasswordProps) 
 												</Button>
 											</DialogTrigger>
 											{hasPasskey && (
-												<Button
-													variant="plain"
-													color="red"
-													size="sm"
-													aria-label="Remove your password"
+												<RemoveButton
+													label="Remove your password"
+													title="Remove your password?"
+													description="You then sign in with a passkey. You are signed out everywhere else."
 													disabled={removePassword.isPending}
-													onClick={async () => {
-														const confirmed = await confirm({
-															title: 'Remove your password?',
-															description:
-																'You then sign in with a passkey. You are signed out everywhere else.',
-															confirm: { label: 'Remove', color: 'red' },
-														})
-
-														if (!confirmed) return
-
+													onRemove={() => {
 														setPassword.reset()
 
 														removePassword.mutate(undefined, { onSuccess: () => router.refresh() })
 													}}
-												>
-													<Icon icon={<Trash />} />
-												</Button>
+												/>
 											)}
 										</ItemActions>
 									}
