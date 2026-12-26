@@ -8,8 +8,8 @@ import { Input } from '../../../components/input'
 import { Form, FormGuard } from '../../../modules/form'
 import { UIProvider } from '../../../providers/ui'
 import { attach, getSlot, renderUI, screen, waitFor } from '../../helpers'
-import { makeFinger } from '../helpers/finger'
-import { sampleMotionFrames, waitForOverlayRest } from '../helpers/motion-frame'
+import { pull, readDim, sampleDim } from '../helpers/drawer-swipe'
+import { waitForOverlayRest } from '../helpers/motion-frame'
 
 /**
  * A swipe on a `Drawer` lightens the dim behind it with the finger, and the dim
@@ -17,13 +17,6 @@ import { sampleMotionFrames, waitForOverlayRest } from '../helpers/motion-frame'
  *
  * Real Motion is necessary, because the instant mock ends the exit at once.
  */
-
-/** The dim that `element` paints: 0 for the page as it is, and 0.5 for a flat dim. */
-function readDim(element: Element) {
-	const [, brightness] = /brightness\(([\d.]+)\)/.exec(getComputedStyle(element).filter) ?? []
-
-	return 1 - Number(brightness ?? 1)
-}
 
 function SwipePanel({ children }: { children?: ReactNode }) {
 	return (
@@ -49,37 +42,6 @@ async function openOver(ui: ReactElement) {
 	return { page, panel, height: panel.offsetHeight }
 }
 
-/** Pulls the panel down by `share` of `height`, and holds it there. */
-function pull(share: number, height: number) {
-	const finger = makeFinger(screen.getByText('Swipe'))
-
-	const end = 112 + height * share
-
-	finger('touchstart', 50, 100, 0)
-
-	finger('touchmove', 50, 112, 100)
-
-	finger('touchmove', 50, end, 200)
-
-	return { finger, end }
-}
-
-/** The dim of `page` in each frame until `ended`. */
-async function sampleDim(page: Element, ended: () => boolean) {
-	const dims: number[] = []
-
-	await sampleMotionFrames(
-		() => {
-			dims.push(readDim(page))
-
-			return ended()
-		},
-		(done) => done,
-	)
-
-	return dims
-}
-
 describe('Drawer swipe and the dim of the page', () => {
 	it('lightens the page with the finger, and darkens it again as the panel springs back', async () => {
 		const { page, panel, height } = await openOver(
@@ -90,7 +52,7 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		const child = page.appendChild(document.createElement('p'))
 
-		const { finger, end } = pull(0.4, height)
+		const { lift } = pull(0.4, height)
 
 		expect(readDim(page)).toBeCloseTo(0.3, 2)
 
@@ -100,7 +62,7 @@ describe('Drawer swipe and the dim of the page', () => {
 		// The share stays on the marked element, so a move does not restyle its contents.
 		expect(getComputedStyle(child).getPropertyValue('--page-dim-share')).toBe('1')
 
-		finger('touchend', 50, end, 600)
+		lift()
 
 		const dims = await sampleDim(page, () => panel.getAnimations().length === 0)
 
@@ -145,9 +107,9 @@ describe('Drawer swipe and the dim of the page', () => {
 			</Drawer>,
 		)
 
-		const { finger, end } = pull(0.6, height)
+		const { lift } = pull(0.6, height)
 
-		finger('touchend', 50, end, 600)
+		lift()
 
 		let fades = 0
 
@@ -191,7 +153,7 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		await waitForOverlayRest(panel)
 
-		const { finger, end } = pull(0.4, panel.offsetHeight)
+		const { lift } = pull(0.4, panel.offsetHeight)
 
 		const scrim = getSlot(document, 'overlay-backdrop')
 
@@ -204,7 +166,7 @@ describe('Drawer swipe and the dim of the page', () => {
 		// The whole blur is 8 px.
 		expect(readBlur()).toBeCloseTo(4.8, 1)
 
-		finger('touchend', 50, end, 600)
+		lift()
 
 		expect(scrim.getAnimations()).toHaveLength(1)
 
@@ -231,13 +193,13 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		await waitFor(() => expect(readDim(lower)).toBe(0.5))
 
-		const { finger, end } = pull(0.6, height)
+		const { lift } = pull(0.6, height)
 
 		expect(readDim(lower)).toBeCloseTo(0.2, 2)
 
 		expect(readDim(page)).toBe(0.5)
 
-		finger('touchend', 50, end, 600)
+		lift()
 
 		const pageDims: number[] = []
 
@@ -279,11 +241,11 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		const { page, height } = await openOver(<Both />)
 
-		const { finger, end } = pull(0.6, height)
+		const { lift } = pull(0.6, height)
 
-		finger('touchend', 50, end, 600)
+		lift()
 
-		const dims = await sampleDim(page, () => !page.hasAttribute('data-page-dim'))
+		const dims = await sampleDim(page)
 
 		expect(dims.filter((dim) => dim > 0.02 && dim < 0.48).length).toBeGreaterThan(1)
 	})
@@ -310,9 +272,9 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		await waitFor(() => expect(readDim(page)).toBe(0.5))
 
-		const { finger, end } = pull(0.4, panel.offsetHeight)
+		const { lift } = pull(0.4, panel.offsetHeight)
 
-		finger('touchend', 50, end, 600)
+		lift()
 
 		const travels = () =>
 			page.getAnimations().filter((animation) => !(animation instanceof CSSTransition))
@@ -347,9 +309,9 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		await userEvent.fill(screen.getByLabelText('Name'), 'Ada')
 
-		const { finger, end } = pull(0.6, height)
+		const { lift } = pull(0.6, height)
 
-		finger('touchend', 50, end, 600)
+		lift()
 
 		const dims = await sampleDim(
 			page,

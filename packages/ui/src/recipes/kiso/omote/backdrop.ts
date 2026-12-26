@@ -33,7 +33,7 @@ const fill = {
 	),
 } as const
 
-const base = [fill.md, 'backdrop-blur-[calc(8px*var(--page-dim-share))]']
+const base = [fill.md, 'backdrop-blur-[calc(var(--blur-sm)*var(--page-dim-share))]']
 
 export const backdrop = {
 	base,

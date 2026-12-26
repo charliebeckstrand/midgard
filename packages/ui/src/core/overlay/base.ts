@@ -12,22 +12,11 @@
  * this value while the overlay plays its exit, so the filter fades out. It also
  * has the value before its first dim, so the filter fades in.
  *
- * Each filter of a mode has the same functions in the same order, and `invert(1)`
- * does not change. A fade from `none` would take `invert` through 0.5, where each
- * color of the page is the same gray.
- *
- * A swipe that closes a panel lightens the dim with the finger. It writes the
- * share of the dim that stays, from 1 to 0, to {@link PAGE_DIM_SHARE}, and it sets
- * {@link HELD_DIM_ATTRIBUTE}, which turns the fade off and gives the filter a layer
- * of its own. The property does not inherit, so a write restyles only the marked
- * element. The scrim of an overlay scales its fill and its blur with the same
- * property (`omote.backdrop`), because Motion writes its `opacity`.
- *
- * The reason is the on-screen keyboard of iOS Chrome. As the keyboard moves,
- * iOS Chrome shows the band that the keyboard uncovers from the page alone,
- * for one or two frames. It paints no fixed layer there, so a scrim did not
- * cover that band, and the page showed in it at full contrast. A filter on the
- * page is a part of the page, so the band shows dim too.
+ * The page holds the dim because of the on-screen keyboard of iOS Chrome. As the
+ * keyboard moves, iOS Chrome shows the band that the keyboard uncovers from the
+ * page alone, for one or two frames. It paints no fixed layer there, so a scrim
+ * did not cover that band, and the page showed in it at full contrast. A filter
+ * on the page is a part of the page, so the band shows dim too.
  *
  * In light mode, the fill is white. `invert(1) brightness(x) invert(1)` gives
  * `1 - x (1 - c)` for each channel `c`, which is the page mixed with white at
@@ -36,8 +25,19 @@
  * class, a flat dim has the look of a glass dim, as the scrim does before
  * hydration.
  *
+ * Each filter of a mode has the same functions in the same order, and `invert(1)`
+ * does not change. A fade from `none` would take `invert` through 0.5, where each
+ * color of the page is the same gray.
+ *
  * The filter fades with the fade of the overlay (`ugoki.overlay`): 150 ms, ease
  * out.
+ *
+ * A swipe that closes a panel lightens the dim with the finger. It writes the
+ * share of the dim that stays, from 1 to 0, to {@link PAGE_DIM_SHARE}, and it sets
+ * {@link HELD_DIM_ATTRIBUTE}, which turns the fade off and gives the filter a layer
+ * of its own. The property does not inherit, so a write restyles only the marked
+ * element. The scrim of an overlay scales its fill and its blur with the same
+ * property (`omote.backdrop`), because Motion writes its `opacity`.
  *
  * An overlay under another overlay is a part of the page of the top overlay,
  * so it is dim too. When the lower overlay closes, it has no dim at once, also

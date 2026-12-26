@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { Drawer, DrawerPanel, DrawerTitle } from '../../../components/drawer'
 import { attach, getSlot, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
+import { pull, readDim, sampleDim } from '../helpers/drawer-swipe'
 import { makeFinger } from '../helpers/finger'
 import { sampleMotionFrames } from '../helpers/motion-frame'
 
@@ -93,55 +94,25 @@ describe('Drawer swipe under reduced motion', () => {
 
 		const panel = getSlot(document, 'drawer')
 
-		const readDim = () => {
-			const [, brightness] = /brightness\(([\d.]+)\)/.exec(getComputedStyle(page).filter) ?? []
-
-			return 1 - Number(brightness ?? 1)
-		}
-
-		await expect.poll(readDim).toBe(0.5)
+		await expect.poll(() => readDim(page)).toBe(0.5)
 
 		await expect.poll(() => panel.getAnimations().length).toBe(0)
 
-		const finger = makeFinger(screen.getByText('Swipe'))
+		const { lift } = pull(share, panel.offsetHeight)
 
-		const end = 112 + panel.offsetHeight * share
+		const held = readDim(page)
 
-		finger('touchstart', 50, 100, 0)
+		lift()
 
-		finger('touchmove', 50, 112, 100)
-
-		finger('touchmove', 50, end, 200)
-
-		const held = readDim()
-
-		finger('touchend', 50, end, 600)
-
-		/** The dim of each frame until the page has no mark. */
-		const sample = async () => {
-			const dims: number[] = []
-
-			await sampleMotionFrames(
-				() => {
-					dims.push(readDim())
-
-					return page.hasAttribute('data-page-dim')
-				},
-				(marked) => !marked,
-			)
-
-			return dims
-		}
-
-		return { page, held, sample, close: () => rerender(<Page open={false} />) }
+		return { page, held, close: () => rerender(<Page open={false} />) }
 	}
 
 	it('fades the dim of the page to clear after a release that closes', async () => {
-		const { held, sample } = await pullOver(0.6)
+		const { page, held } = await pullOver(0.6)
 
 		expect(held).toBeCloseTo(0.2, 2)
 
-		const dims = await sample()
+		const dims = await sampleDim(page)
 
 		expect(dims.every((dim) => dim <= held + 0.001)).toBe(true)
 
@@ -150,17 +121,17 @@ describe('Drawer swipe under reduced motion', () => {
 	})
 
 	it('clears the page when a close comes during the return of the dim', async () => {
-		const { held, sample, close } = await pullOver(0.4)
+		const { page, held, close } = await pullOver(0.4)
 
 		close()
 
-		const dims = await sample()
+		const dims = await sampleDim(page)
 
 		expect(Math.max(...dims)).toBeLessThanOrEqual(held + 0.05)
 	})
 
 	it('clears the page from its place when a close comes late in the return of the dim', async () => {
-		const { page, sample, close } = await pullOver(0.4)
+		const { page, close } = await pullOver(0.4)
 
 		const [fade] = page.getAnimations()
 
@@ -173,7 +144,7 @@ describe('Drawer swipe under reduced motion', () => {
 
 		close()
 
-		const dims = await sample()
+		const dims = await sampleDim(page)
 
 		expect(dims[0]).toBeGreaterThan(0.32)
 
@@ -202,21 +173,15 @@ describe('Drawer swipe under reduced motion', () => {
 
 		await expect.poll(() => panel.getAnimations().length).toBe(0)
 
-		const finger = makeFinger(screen.getByText('Swipe'))
-
-		const pull = (share: number, time: number) => {
-			finger('touchstart', 50, 100, time)
-
-			finger('touchmove', 50, 112, time + 100)
-
-			finger('touchmove', 50, 112 + panel.offsetHeight * share, time + 200)
+		const swipe = (share: number, at: number) => {
+			const { lift } = pull(share, panel.offsetHeight, at)
 
 			expect(readShare()).toBeCloseTo(1 - share, 2)
 
-			finger('touchend', 50, 112 + panel.offsetHeight * share, time + 600)
+			lift()
 		}
 
-		pull(0.4, 0)
+		swipe(0.4, 0)
 
 		expect(readShare()).toBeLessThan(0.9)
 
@@ -224,7 +189,7 @@ describe('Drawer swipe under reduced motion', () => {
 
 		await expect.poll(() => scrim.style.cssText).not.toContain('--page-dim-share')
 
-		pull(0.6, 1000)
+		swipe(0.6, 1000)
 
 		expect(readShare()).toBeLessThan(0.41)
 

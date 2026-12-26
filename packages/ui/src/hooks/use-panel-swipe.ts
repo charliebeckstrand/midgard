@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { AxisGate } from '../primitives/touch/touch-axis-intent'
 import { createAxisGate } from '../primitives/touch/touch-axis-intent'
-import type { DimSwipe } from '../utilities/page-dim'
+import type { DimSwipe } from '../utilities/dim-swipe'
 import { usePrefersReducedMotionReader } from './use-prefers-reduced-motion'
 import { useStableEvent } from './use-stable-event'
 
@@ -226,7 +226,8 @@ export type PanelSwipe = {
  * The panel follows one finger from any part of it that does not keep the swipe
  * ({@link takesDrag}, {@link keepsSwipe}). On a panel at rest, a swipe starts only
  * on a move down past the slop of a tap. The panel then starts from its rest, so
- * it does not jump by the slop. It does not go above its rest. A mouse and a pen that hovers do not swipe.
+ * it does not jump by the slop. It does not go above its rest. A mouse and a pen
+ * that hovers do not swipe.
  *
  * The position is the `translate` of the panel, which no other code writes:
  * Motion writes `transform`, and the height hooks write `height`. A move of the
@@ -240,12 +241,12 @@ export type PanelSwipe = {
  * A release throws the panel off the edge, and asks for the close through
  * `onDismiss` when the browser has started that travel. The panel thus does not
  * stop under the lifted finger for the time of a render. The hook commits the
- * call at once and then reads the open state. When the
- * panel is still open, because a check asks the reader first or the owner
- * refuses, the panel springs back. A finger that lands during the return takes
- * the panel where it is. A tap then still presses the control under the finger.
- * A swipe up scrolls when its first moves bring the panel home. A longer one
- * brings the panel to its rest, and the next swipe scrolls.
+ * call at once and then reads the open state. When the panel is still open,
+ * because a check asks the reader first or the owner refuses, the panel springs
+ * back. A finger that lands during the return takes the panel where it is. A tap
+ * then still presses the control under the finger. A swipe up scrolls when its
+ * first moves bring the panel home. A longer one brings the panel to its rest,
+ * and the next swipe scrolls.
  *
  * The `touchmove` listener is native and not passive, and it is on the panel
  * before a finger lands. A browser decides at the start of a touch whether a
@@ -288,7 +289,10 @@ export function usePanelSwipe(
 		dimRef.current?.hold(dimShare(offset, node.offsetHeight))
 	})
 
-	/** Whether a swipe or a travel holds the panel, also at its rest. A panel that no finger moved gives no style read. */
+	/**
+	 * Whether a swipe or a travel holds the panel, also at its rest. The travels ask
+	 * first, so a panel that no finger moved reads no style.
+	 */
 	const isHeld = useStableEvent(
 		(node: HTMLElement) => running.current !== null || node.style.translate !== '',
 	)
@@ -311,7 +315,10 @@ export function usePanelSwipe(
 		return offset
 	})
 
-	/** Runs the panel through `offsets`, and the dim with it. The inline position is the end of the travel, so the panel stays there. */
+	/**
+	 * Runs the panel through `offsets`, and the dim with it. The inline position is
+	 * the end of the travel, so the panel stays there.
+	 */
 	const run = useStableEvent((node: HTMLElement, offsets: number[], thrown: boolean) => {
 		const duration = (offsets.length - 1) * STEP
 
