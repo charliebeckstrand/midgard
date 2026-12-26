@@ -5,6 +5,7 @@ import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlaceFormDrawer } from '../../components/place-form-drawer/place-form-drawer'
 import { TripFormDrawer } from '../../components/place-form-drawer/trip-form-drawer'
+import { WORLD } from '../../utilities/places-view'
 import { place, trip } from '../fixtures'
 
 /** The drawer of a new place of `userId`, or of the place `id`. */
@@ -18,6 +19,7 @@ function placeDrawer(userId: string, id?: string) {
 		onOpenPlace: vi.fn(),
 		onAddVisit: vi.fn(),
 		places: [],
+		view: WORLD,
 	})
 }
 

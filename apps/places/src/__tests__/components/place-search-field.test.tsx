@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { AddressSuggestion } from 'ui/address-input'
 import { Form, useFormValue } from 'ui/modules/form'
 import { describe, expect, it, vi } from 'vitest'
 import { PlaceAddressField } from '../../components/place-form-drawer/place-address-field'
 import { PlaceSearchField } from '../../components/place-form-drawer/place-search-field'
+import type { PlaceView } from '../../utilities/places-view'
+import { UNITED_STATES, WORLD } from '../../utilities/places-view'
 import { trip } from '../fixtures'
 
 const TRIP = trip('t1', { latitude: 38.7, longitude: -9.1 })
@@ -35,10 +37,13 @@ function Category() {
 }
 
 /** The two location fields, with the values of a new place or of a record on file. */
-function renderFields(values: { place?: AddressSuggestion; address: string; tripId?: string }) {
+function renderFields(
+	values: { place?: AddressSuggestion; address: string; tripId?: string },
+	view: PlaceView = WORLD,
+) {
 	render(
 		<Form defaultValues={{ place: undefined, name: '', ...values }}>
-			<PlaceSearchField trips={[TRIP]} />
+			<PlaceSearchField trips={[TRIP]} view={view} />
 
 			<PlaceAddressField />
 
@@ -151,7 +156,25 @@ describe('PlaceSearchField', () => {
 
 		await pick(search, 'Harbor')
 
-		expect(fetchMock.mock.calls[0]?.[0]).toContain('lat=38.7&lon=-9.1')
+		expect(fetchMock.mock.calls[0]?.[0]).toMatch(/lat=38\.7&lon=-9\.1$/)
+	})
+
+	it('prefers the matches in the state on the map, but near the trip where there is one', async () => {
+		const oregon = { country: UNITED_STATES, state: 'Oregon' }
+
+		const fetchMock = stubInn()
+
+		await pick(renderFields({ address: '' }, oregon).search, 'Harbor')
+
+		expect(fetchMock.mock.calls[0]?.[0]).toMatch(/lat=43\.\d+&lon=-120\.\d+&zoom=7$/)
+
+		cleanup()
+
+		fetchMock.mockClear()
+
+		await pick(renderFields({ address: '', tripId: TRIP.id }, oregon).search, 'Harbor')
+
+		expect(fetchMock.mock.calls[0]?.[0]).toMatch(/lat=38\.7&lon=-9\.1$/)
 	})
 
 	it('does not write typed coordinates over a later pick', async () => {

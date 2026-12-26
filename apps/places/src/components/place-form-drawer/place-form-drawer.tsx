@@ -7,6 +7,7 @@ import { Input } from 'ui/input'
 import { Rating } from 'ui/rating'
 import { ColumnsItem } from 'ui/structure/columns'
 import type { Place, PlaceDraft, Trip } from '../../types'
+import type { PlaceView } from '../../utilities/places-view'
 import { FormDrawer } from './form-drawer'
 import { ADDRESS_NOT_FOUND, createLocator, locationChecks } from './location-form'
 import { PlaceAddressField } from './place-address-field'
@@ -47,6 +48,8 @@ export type PlaceFormDrawerProps = {
 	places: readonly Place[]
 	/** The trips of the reader, which the Trip field of a visit picks from. */
 	trips: readonly Trip[]
+	/** What the map shows. The search of a place prefers the matches in it. */
+	view: PlaceView
 }
 
 /** Finds the position of a place, for the check of its address and for the save. */
@@ -113,6 +116,7 @@ export function PlaceFormDrawer({
 	onAddVisit,
 	places,
 	trips,
+	view,
 }: PlaceFormDrawerProps) {
 	// The target of the last open, so that the fields stay while the drawer
 	// slides out after a close clears the target.
@@ -182,7 +186,7 @@ export function PlaceFormDrawer({
 					{/* The search leads across both columns, because it is the field
 					    that fills the others. */}
 					<ColumnsItem span="full">
-						<PlaceSearchField trips={trips} />
+						<PlaceSearchField trips={trips} view={view} />
 					</ColumnsItem>
 
 					{seed.place === null ? (
