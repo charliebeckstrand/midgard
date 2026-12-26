@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
+
 import { render } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it } from 'vitest'
 import { RegionIcon } from '../components/region-icon'
+import { COUNTRIES } from '../countries'
 import type { Region } from '../elections/regions'
-import { countryRegions, findRegion } from '../elections/regions'
+import { findRegion } from '../elections/regions'
 
 /** The icon of a state: its box, the points of its path, and the count of its parts. */
 const drawn = (region: Region) => {
@@ -27,7 +29,7 @@ const drawn = (region: Region) => {
 }
 
 describe('RegionIcon', () => {
-	it.each(countryRegions('us').regions)('draws $name to the edges of its box', (region) => {
+	it.each(COUNTRIES.us.regions)('draws $name to the edges of its box', (region) => {
 		const { left, top, width, height, points } = drawn(region)
 
 		const xs = points.map(([x = Number.NaN]) => x)
@@ -63,7 +65,7 @@ describe('RegionIcon', () => {
 	})
 
 	it('is hidden from a screen reader, because the name of the state is beside it', () => {
-		const [region] = countryRegions('us').regions
+		const [region] = COUNTRIES.us.regions
 
 		if (region === undefined) throw new Error('The app has no states.')
 

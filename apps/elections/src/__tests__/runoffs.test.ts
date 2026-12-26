@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { US_READER } from '../server/readers/us'
+import { US_READER } from '../countries/us/reader'
 import { applyRunoffs } from '../server/runoffs'
 import { subregionNames } from '../server/subregion-names'
 import type { NationalRace } from '../types'

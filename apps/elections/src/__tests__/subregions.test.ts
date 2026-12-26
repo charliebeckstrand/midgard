@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { OUTLINE_SIZE, countryRegions, findRegion } from '../elections/regions'
+import { COUNTRIES } from '../countries'
+import { OUTLINE_SIZE, findRegion } from '../elections/regions'
 import { subregionCollection } from '../server/subregion-shapes'
 import { subregions } from '../server/subregions'
 
@@ -28,7 +29,7 @@ describe('subregions', () => {
 
 		expect(all.filter(({ parent }) => parent === 'ga')).toHaveLength(159)
 
-		expect(new Set(all.map(({ parent }) => parent)).size).toBe(countryRegions('us').regions.length)
+		expect(new Set(all.map(({ parent }) => parent)).size).toBe(COUNTRIES.us.regions.length)
 
 		expect(all.find(({ id }) => id === '13121')).toMatchObject({ name: 'Fulton', parent: 'ga' })
 	})
@@ -81,10 +82,6 @@ describe('subregions', () => {
 		})
 
 		expect(outside.map(({ name }) => name)).toEqual([])
-	})
-
-	it('throws for a country with no atlas', () => {
-		expect(() => subregions('zz')).toThrow(/zz/)
 	})
 })
 

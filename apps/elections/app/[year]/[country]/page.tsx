@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { LevelPage } from '@/components/level-page'
+import { COUNTRIES } from '@/countries'
 import { ELECTIONS, findElections } from '@/elections/registry'
 import { listPreview } from '@/server/preview'
 import { countryCrumbs } from '@/utilities/trail'
@@ -28,7 +29,7 @@ async function readCountry(params: Params['params']) {
 
 	if (first === undefined) notFound()
 
-	return { year, countryName: first.countryName, elections }
+	return { year, countryName: COUNTRIES[first.country].name, elections }
 }
 
 /** The search of the header reads the results before the page renders, so the first frame has them. */

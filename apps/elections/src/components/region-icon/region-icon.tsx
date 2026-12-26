@@ -1,5 +1,5 @@
 import { Icon } from 'ui/icon'
-import { countryAtlas } from '../../elections/atlases'
+import { COUNTRY_ATLASES } from '../../countries/atlases'
 import type { Region } from '../../elections/regions'
 import {
 	atlasFeatures,
@@ -32,11 +32,11 @@ export type RegionIconProps = {
 
 /**
  * The shape of a region of a country, such as a state, as an icon. It draws the
- * outline of the national map (`countryAtlas`), so the app stores no second set
+ * outline of the national map (`COUNTRY_ATLASES`), so the app stores no second set
  * of shapes. The `viewBox` is the bounds of the parts that show (`iconRings`).
  */
 export function RegionIcon({ region }: RegionIconProps) {
-	const [shape] = atlasFeatures(countryAtlas(region.country), (id) => id === region.id).features
+	const [shape] = atlasFeatures(COUNTRY_ATLASES[region.country], (id) => id === region.id).features
 
 	if (shape === undefined) return null
 

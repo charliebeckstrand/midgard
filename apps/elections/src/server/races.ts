@@ -1,10 +1,12 @@
 import { cacheLife } from 'next/cache'
+import { isCountryCode } from '../countries'
+import { COUNTRY_SERVERS } from '../countries/server'
+import type { CountryCode } from '../countries/types'
 import { findRegion } from '../elections/regions'
 import type { NationalRace, Race } from '../types'
 import type { CountedRace } from '../utilities/race-math'
 import { countedRaces, isCounting } from '../utilities/race-math'
 import { fetchRace } from './civic'
-import { countryReader } from './readers'
 import type { RegionRead } from './readers/types'
 import { applyCountryRunoff, applyRunoffs } from './runoffs'
 import { subregionNames } from './subregion-names'
@@ -76,11 +78,15 @@ export function race(id: number): Promise<Race> {
 	return unwrap(cachedRace(id))
 }
 
-/** The code of the country of an answer, such as `us`. */
-function readCountry(raw: unknown): string {
+/** The code of the country of the answer of a race, such as `us`. A country that the app does not have throws. */
+function readCountry(id: number, raw: unknown): CountryCode {
 	const { country } = (raw ?? {}) as { country?: unknown }
 
-	return String(country).toLowerCase()
+	const code = String(country).toLowerCase()
+
+	if (!isCountryCode(code)) throw new Error(`Race ${id} names no country of the app.`)
+
+	return code
 }
 
 /**
@@ -94,7 +100,7 @@ async function readRegionRace(id: number): Promise<Read<RegionRead>> {
 
 	const raw = read.raw
 
-	const country = readCountry(raw)
+	const country = readCountry(id, raw)
 
 	const { province } = (raw ?? {}) as { province?: unknown }
 
@@ -105,7 +111,7 @@ async function readRegionRace(id: number): Promise<Read<RegionRead>> {
 
 	if (region === undefined) throw new Error(`Race ${id} names no region of its country.`)
 
-	const race = countryReader(country).readRace(id, raw, region.id, subregionNames(country))
+	const race = COUNTRY_SERVERS[country].reader.readRace(id, raw, region.id, subregionNames(country))
 
 	return { ok: true, value: { region, race } }
 }
@@ -119,7 +125,7 @@ async function readNational(id: number): Promise<Read<NationalRace>> {
 
 	if (!read.ok) return read
 
-	const reader = countryReader(readCountry(read.raw))
+	const { reader } = COUNTRY_SERVERS[readCountry(id, read.raw)]
 
 	const reads = await Promise.all(reader.regionRaceIds(read.raw).map(readRegionRace))
 

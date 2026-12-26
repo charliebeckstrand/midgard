@@ -3,7 +3,7 @@ import type { Region } from '../elections/regions'
 import type { Bounds } from '../utilities/atlas-shapes'
 import { featurePolygons, ringsBounds } from '../utilities/atlas-shapes'
 import { cacheByKey } from './cache-by-key'
-import { subregionFeatures } from './subregion-atlases'
+import { subregionFeatures } from './subregion-features'
 
 /**
  * The scale that rounds a coordinate: `100` keeps two decimals. The atlas is

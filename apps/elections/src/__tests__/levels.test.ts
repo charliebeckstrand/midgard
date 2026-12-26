@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { US_READER } from '../countries/us/reader'
 import { findContest, findElection } from '../elections/registry'
-import { US_READER } from '../server/readers/us'
 import type { ListedElection } from '../utilities/levels'
 import {
 	NO_FILTER,
@@ -37,8 +37,7 @@ const general2028 = election({
 })
 
 const locals = election({
-	country: 'gb',
-	countryName: 'United Kingdom',
+	country: 'br',
 	slug: 'locals',
 	name: 'Locals',
 	date: '2026-11-26',
@@ -78,7 +77,7 @@ describe('the level pages', () => {
 
 		expect(options.country).toEqual([
 			{ value: 'us', label: 'United States' },
-			{ value: 'gb', label: 'United Kingdom' },
+			{ value: 'br', label: 'Brazil' },
 		])
 
 		expect(levelFilterOptions([midterms]).country).toHaveLength(1)
@@ -87,11 +86,11 @@ describe('the level pages', () => {
 	it('lets through only the elections that match each set field', () => {
 		expect(filterElections(all, NO_FILTER)).toHaveLength(all.length)
 
-		expect(filterElections(all, { year: null, country: 'gb' })).toEqual([locals])
+		expect(filterElections(all, { year: null, country: 'br' })).toEqual([locals])
 
 		expect(filterElections(all, { year: '2026', country: 'us' })).toEqual([midterms])
 
-		expect(filterElections(all, { year: '2028', country: 'gb' })).toEqual([])
+		expect(filterElections(all, { year: '2028', country: 'br' })).toEqual([])
 
 		expect(activeFilters({ year: '2026', country: null })).toBe(1)
 	})

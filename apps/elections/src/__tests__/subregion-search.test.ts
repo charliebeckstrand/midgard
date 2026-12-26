@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
+
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { SubregionSearch } from '../components/race-detail/subregion-search'
-import { countryRegions } from '../elections/regions'
+import { COUNTRIES } from '../countries'
 import { stubBox } from './fixtures/measured-box'
 
-const { subregion: level } = countryRegions('us')
+const { subregion: level } = COUNTRIES.us
 
 /** A county with no votes yet. */
 const subregion = (id: string, name: string) => ({

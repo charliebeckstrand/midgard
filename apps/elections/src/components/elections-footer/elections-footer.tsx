@@ -1,14 +1,15 @@
 import { Link } from 'ui/link'
 import { Container } from 'ui/structure/container'
 import { Flex } from 'ui/structure/flex'
-import { countrySource } from '../../elections/sources'
+import { COUNTRIES } from '../../countries'
+import type { CountryCode } from '../../countries/types'
 import type { FooterStatusProps } from './footer-status'
 import { FooterStatus } from './footer-status'
 
 /** Props for {@link ElectionsFooter}: the status of the count, and the country of its maps. */
 export type ElectionsFooterProps = FooterStatusProps & {
 	/** The code of the country of the results, which gives the source of the maps. */
-	country: string
+	country: CountryCode
 }
 
 /**
@@ -19,7 +20,7 @@ export type ElectionsFooterProps = FooterStatusProps & {
  * to a source opens in a new tab. Under 640px the two sides stack.
  */
 export function ElectionsFooter({ country, counting, updated }: ElectionsFooterProps) {
-	const { maps } = countrySource(country)
+	const { maps } = COUNTRIES[country]
 
 	return (
 		<footer className="mt-auto border-t border-zinc-950/10 dark:border-white/10">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { US_READER } from '../server/readers/us'
+import { US_READER } from '../countries/us/reader'
 import { subregionNames } from '../server/subregion-names'
 import { packRace, unpackRace, unpackSeed } from '../utilities/race-pack'
 import gaSenate from './fixtures/ga-senate.json'

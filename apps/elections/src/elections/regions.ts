@@ -1,16 +1,15 @@
 import { foldText } from 'ui/core'
-import { BR } from './br-regions'
-import { US } from './us-regions'
+import { COUNTRIES } from '../countries'
+import type { CountryCode } from '../countries/types'
 
 /**
  * The regions of each country, in two levels: the regions of the country, such
  * as the states of the US, and the subregions in each, such as its counties.
  * The screens take each word for a place from its level, never from a literal.
  *
- * A new country is one more entry of {@link COUNTRIES}, with the parts that the
- * README lists. The regions are few, so they
- * are in the code of the browser. The subregions are many, so the server holds
- * them (`server/subregions.ts`).
+ * The regions are in the folder of their country (`countries`). They are few, so
+ * they are in the code of the browser. The subregions are many, so the server
+ * holds them (`server/subregions.ts`).
  *
  * A district is not a region: it is a seat, which a race fills.
  */
@@ -27,8 +26,7 @@ export type RegionLevel = {
 
 /** A region of a country, such as a state of the US. */
 export type Region = {
-	/** The lowercase ISO 3166-1 alpha-2 code of the country, such as `us`. */
-	country: string
+	country: CountryCode
 	/** The key of the region in an address and in civicAPI, such as `ga`. */
 	key: string
 	name: string
@@ -56,32 +54,6 @@ export type SubregionShape = Subregion & {
 	path: string
 }
 
-/** The two levels of a country, and its regions. */
-export type CountryRegions = {
-	region: RegionLevel
-	/** The level of the subregions, with the form of the id of each. */
-	subregion: RegionLevel & { id: RegExp }
-	/** The regions of the country, by name. */
-	regions: readonly Region[]
-}
-
-/** The regions of each country, by its code. */
-const COUNTRIES: Readonly<Record<string, CountryRegions>> = { br: BR, us: US }
-
-/** Whether the app has the regions of a country. */
-export function hasRegions(country: string): boolean {
-	return Object.hasOwn(COUNTRIES, country)
-}
-
-/** The levels and the regions of a country. A country of an election must have them, so a code with none throws. */
-export function countryRegions(country: string): CountryRegions {
-	const found = COUNTRIES[country]
-
-	if (found === undefined) throw new Error(`The country ${country} has no regions.`)
-
-	return found
-}
-
 /**
  * The segment of a region in the URL: its name in lower case with no accents,
  * and with a hyphen for each space, such as `new-york` or `sao-paulo`.
@@ -106,16 +78,16 @@ const byId = indexRegions((region) => region.id)
 const bySlug = indexRegions(regionSlug)
 
 /** The region of a key, such as `ga`, or `undefined` for a key that names none in the country. */
-export function findRegion(country: string, key: string): Region | undefined {
+export function findRegion(country: CountryCode, key: string): Region | undefined {
 	return byKey.get(`${country}:${key}`)
 }
 
 /** The region of the id of a shape, such as `13`, or `undefined` for an id that names none in the country. */
-export function findRegionById(country: string, id: string): Region | undefined {
+export function findRegionById(country: CountryCode, id: string): Region | undefined {
 	return byId.get(`${country}:${id}`)
 }
 
 /** The region of a segment of the URL, such as `new-york`, or `undefined` for a segment that names none in the country. */
-export function findRegionBySlug(country: string, slug: string): Region | undefined {
+export function findRegionBySlug(country: CountryCode, slug: string): Region | undefined {
 	return bySlug.get(`${country}:${slug}`)
 }

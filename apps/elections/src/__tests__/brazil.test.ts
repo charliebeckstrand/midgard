@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { countryAtlas } from '../elections/atlases'
-import { countryRegions, findRegion, findRegionBySlug } from '../elections/regions'
+import { COUNTRIES } from '../countries'
+import { COUNTRY_ATLASES } from '../countries/atlases'
+import { BR_READER } from '../countries/br/reader'
+import { findRegion, findRegionBySlug } from '../elections/regions'
 import type { Contest } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
 import { race } from '../server/races'
-import { BR_READER } from '../server/readers/br'
 import { CivicShapeError } from '../server/readers/fields'
 import { contestResult } from '../server/results'
 import { subregionNames } from '../server/subregion-names'
@@ -68,17 +69,13 @@ afterEach(() => {
 
 describe('the regions of Brazil', () => {
 	it('has a shape for each state, with the same id', () => {
-		const shapes = atlasFeatures(countryAtlas('br')).features.map((shape) => shape.id)
+		const shapes = atlasFeatures(COUNTRY_ATLASES.br).features.map((shape) => shape.id)
 
-		expect(shapes.toSorted()).toEqual(
-			countryRegions('br')
-				.regions.map((region) => region.id)
-				.toSorted(),
-		)
+		expect(shapes.toSorted()).toEqual(COUNTRIES.br.regions.map((region) => region.id).toSorted())
 	})
 
 	it('puts each municipality of the atlas in a state, with an id of the level', () => {
-		const { subregion } = countryRegions('br')
+		const { subregion } = COUNTRIES.br
 
 		const read = subregions('br')
 

@@ -3,9 +3,9 @@
 import { useMemo } from 'react'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import { MapPlat } from 'ui/modules/map'
+import { COUNTRIES } from '../../countries'
 import { winnerCategories } from '../../elections/parties'
 import type { Region } from '../../elections/regions'
-import { countryRegions } from '../../elections/regions'
 import { useSubregionShapes } from '../../queries/region-queries'
 import type { SubregionRow } from '../../utilities/results'
 
@@ -95,7 +95,7 @@ export function SubregionMap({
 
 	return (
 		<MapPlat
-			aria-label={`${label} results by ${countryRegions(region.country).subregion.slug}`}
+			aria-label={`${label} results by ${COUNTRIES[region.country].subregion.slug}`}
 			geography={geography}
 			projection="identity"
 			aspectRatio={aspectRatio}

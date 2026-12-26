@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { regionRows } from '../components/national-map/region-rows'
+import { US_READER } from '../countries/us/reader'
 import { findRegion } from '../elections/regions'
 import { findContest, findElection } from '../elections/registry'
-import { US_READER } from '../server/readers/us'
 import { delegation } from '../utilities/race-math'
 import type { RaceEntry } from '../utilities/results'
 import {

@@ -1,4 +1,4 @@
-import { hasRegions } from '@/elections/regions'
+import { isCountryCode } from '@/countries'
 import { subregions } from '@/server/subregions'
 
 type Context = { params: Promise<{ country: string }> }
@@ -15,7 +15,7 @@ const DAY = 86_400
 export async function GET(_request: Request, { params }: Context) {
 	const { country } = await params
 
-	if (!hasRegions(country)) return Response.json({ message: 'Unknown country' }, { status: 404 })
+	if (!isCountryCode(country)) return Response.json({ message: 'Unknown country' }, { status: 404 })
 
 	return Response.json(subregions(country), {
 		headers: { 'Cache-Control': `public, max-age=${DAY}` },

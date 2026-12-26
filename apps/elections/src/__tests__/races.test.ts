@@ -205,10 +205,12 @@ describe('race', () => {
 		expect(cacheLife).toHaveBeenCalledExactlyOnceWith('seconds')
 	})
 
-	it('throws an answer that the parser cannot read', async () => {
-		stubCivic(async () => Response.json({}))
+	it('throws an answer of a country that the app does not have', async () => {
+		stubCivic(async () => Response.json({ country: 'ZZ' }))
 
-		await expect(race(87087)).rejects.toThrow()
+		await expect(race(87087)).rejects.toThrow('Race 87087 names no country of the app.')
+
+		await expect(nationalRace(87528)).rejects.toThrow('Race 87528 names no country of the app.')
 
 		expect(cacheLife).not.toHaveBeenCalled()
 	})

@@ -1,5 +1,6 @@
 import type { MapFeatureCollection } from 'ui/modules/map'
-import { countryAtlas } from '../elections/atlases'
+import { COUNTRY_ATLASES } from '../countries/atlases'
+import type { CountryCode } from '../countries/types'
 import type { Region } from '../elections/regions'
 import { atlasFeatures, boundsViewBox, featurePolygons, ringsPath } from '../utilities/atlas-shapes'
 import { boundsAspect, shapeBounds, subregionCollection } from './subregion-shapes'
@@ -34,8 +35,8 @@ function shapePaths(collection: MapFeatureCollection): ShapePaths {
 }
 
 /** The regions of a country, such as the states of the US. */
-export function countryPaths(country: string): ShapePaths {
-	return shapePaths(atlasFeatures(countryAtlas(country)))
+export function countryPaths(country: CountryCode): ShapePaths {
+	return shapePaths(atlasFeatures(COUNTRY_ATLASES[country]))
 }
 
 /** The subregions of a region, such as the counties of a state. */

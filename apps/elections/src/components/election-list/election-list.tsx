@@ -6,6 +6,7 @@ import { DateTime } from 'ui/date-time'
 import { Link } from 'ui/link'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
+import { COUNTRIES } from '../../countries'
 import type { Election } from '../../elections/registry'
 import { electionPath } from '../../elections/registry'
 import type { ElectionDays } from '../../utilities/levels'
@@ -64,7 +65,7 @@ export function ElectionList({ elections, flags, days }: ElectionListProps) {
 							{flags[election.country]}
 
 							<span>
-								{election.countryName}, <ElectionDay date={election.date} days={days} />
+								{COUNTRIES[election.country].name}, <ElectionDay date={election.date} days={days} />
 							</span>
 						</Flex>
 					</Stack>

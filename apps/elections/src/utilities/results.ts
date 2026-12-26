@@ -1,5 +1,6 @@
 import { foldText } from 'ui/core'
 import type { MapRegionDetail } from 'ui/modules/map'
+import type { CountryCode } from '../countries/types'
 import { SPLIT, seatOrder, winnerCategory } from '../elections/parties'
 import type { Region } from '../elections/regions'
 import { findRegion } from '../elections/regions'
@@ -58,7 +59,7 @@ export type RaceEntry = {
  * region throws, as the parser does for a field it cannot read.
  */
 export function readEntries(
-	country: string,
+	country: CountryCode,
 	contest: Contest,
 	national: NationalRace,
 ): RaceEntry[] {
@@ -68,7 +69,7 @@ export function readEntries(
 }
 
 function readEntry(
-	country: string,
+	country: CountryCode,
 	contest: Contest,
 	race: RegionRace,
 	called: boolean,
@@ -235,7 +236,7 @@ export type SeatGroup = {
  * are one hollow group.
  */
 export function seatGroups(
-	country: string,
+	country: CountryCode,
 	contest: Contest,
 	parties: readonly PartySeats[],
 ): SeatGroup[] {
@@ -400,7 +401,7 @@ export function raceWinner(
  * while it counts. A subregion with no votes has no category.
  */
 export function subregionWinner(
-	country: string,
+	country: CountryCode,
 	subregion: Pick<RegionResult, 'candidates' | 'counted'>,
 ): string | null {
 	const leader = voteLeader(subregion.candidates)
@@ -417,7 +418,7 @@ export type SubregionRow = { id: string; winner: string | null; detail: MapRegio
  * size. Messages shows no link preview for a page over 1 MB.
  */
 export function subregionRows(
-	country: string,
+	country: CountryCode,
 	subregions: readonly RegionResult[],
 ): SubregionRow[] {
 	return subregions.map((subregion) => ({
@@ -438,7 +439,7 @@ export function subregionRows(
  * seat, or for no seat.
  */
 export function delegationWinner(
-	country: string,
+	country: CountryCode,
 	{ parties, leads, called, total }: Delegation,
 ): string | null {
 	const [first, second] = parties

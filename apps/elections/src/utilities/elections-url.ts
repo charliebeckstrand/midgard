@@ -1,5 +1,6 @@
+import { COUNTRIES } from '../countries'
 import type { Region, RegionLevel } from '../elections/regions'
-import { countryRegions, findRegion, regionSlug } from '../elections/regions'
+import { findRegion, regionSlug } from '../elections/regions'
 import type { Contest, Election } from '../elections/registry'
 import { electionPath, findContest } from '../elections/registry'
 
@@ -68,7 +69,7 @@ export function readDrawerStep(
 
 	if (region === undefined) return null
 
-	const { subregion: level } = countryRegions(election.country)
+	const { subregion: level } = COUNTRIES[election.country]
 
 	const id = params.get(level.slug)
 
@@ -113,7 +114,7 @@ function drawerSearch(step: DrawerStep | null): URLSearchParams {
 
 	if (step === null) return search
 
-	const { subregion: level } = countryRegions(step.region.country)
+	const { subregion: level } = COUNTRIES[step.region.country]
 
 	const values = {
 		region: step.region.key,

@@ -1,8 +1,4 @@
-import { countryRegions } from '../../elections/regions'
-import type { Candidate, NationalRace, PartySeats, Race, RegionRace } from '../../types'
-import { seatCounts, winningCandidates } from '../../utilities/race-math'
-import { newestUpdate } from '../../utilities/results'
-import type { Json, RowPlace } from './fields'
+import type { Json, RowPlace } from '../../server/readers/fields'
 import {
 	CivicShapeError,
 	count,
@@ -12,9 +8,13 @@ import {
 	readRegionRace,
 	record,
 	text,
-} from './fields'
-import { createRaceReader, markWinners } from './race'
-import type { CountryReader, RegionRead } from './types'
+} from '../../server/readers/fields'
+import { createRaceReader, markWinners } from '../../server/readers/race'
+import type { CountryReader, RegionRead } from '../../server/readers/types'
+import type { Candidate, NationalRace, PartySeats, Race, RegionRace } from '../../types'
+import { seatCounts, winningCandidates } from '../../utilities/race-math'
+import { newestUpdate } from '../../utilities/results'
+import { BR } from './country'
 
 /**
  * The municipalities that the atlas does not have, by the name that civicAPI
@@ -125,7 +125,7 @@ function wonSeats(races: readonly Race[]): PartySeats[] {
 
 /** The key of each state, by its name. */
 const STATE_KEYS: ReadonlyMap<string, string> = new Map(
-	countryRegions('br').regions.map((state) => [state.name, state.key]),
+	BR.regions.map((state) => [state.name, state.key]),
 )
 
 /**

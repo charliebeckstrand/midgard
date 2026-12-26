@@ -11,8 +11,7 @@ import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import type { DateText } from 'ui/server'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
-import { countryRegions } from '../../elections/regions'
-import { countrySource } from '../../elections/sources'
+import { COUNTRIES } from '../../countries'
 import type { Candidate, Race } from '../../types'
 import type { RaceView } from '../../utilities/elections-url'
 import { totalVotes } from '../../utilities/race-math'
@@ -131,7 +130,7 @@ function FactTime({ time }: { time: DateText | null | undefined }) {
  * The rows come from what the Drawer has before the race loads: the polls
  * always, and the call when a candidate won. The race only fills in the times,
  * so the facts keep their height when the race loads. A country with no times
- * (`countrySource`) has only the votes.
+ * (`COUNTRIES`) has only the votes.
  */
 function RaceFacts({
 	candidates,
@@ -213,7 +212,7 @@ export function RaceDetail({
 		[entry.region.country, subregions],
 	)
 
-	const { subregion: level } = countryRegions(entry.region.country)
+	const { subregion: level } = COUNTRIES[entry.region.country]
 
 	const subregionMap = {
 		label: `${entryName(entry)} ${entry.contest.label}`,
@@ -251,7 +250,7 @@ export function RaceDetail({
 					<RaceFacts
 						candidates={candidates}
 						called={called}
-						times={countrySource(entry.region.country).times}
+						times={COUNTRIES[entry.region.country].times}
 						race={race}
 					/>
 
