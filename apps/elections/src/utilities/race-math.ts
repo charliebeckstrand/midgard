@@ -38,7 +38,10 @@ export function winningCandidate(candidates: readonly Candidate[]): Candidate | 
 /** The candidates of a race, and the seats that it fills. */
 export type ContestedRace = { candidates: readonly Candidate[]; seats: number }
 
-/** Whether the race is called: each seat that it fills has a winner. */
+/**
+ * Whether the race is called: each seat that it fills has a winner. The part of
+ * a race for the whole country fills none, so it has nothing to call.
+ */
 export function isCalled({ candidates, seats }: ContestedRace): boolean {
 	return winningCandidates(candidates).length >= seats
 }
@@ -55,22 +58,29 @@ export function isFullyIn(reporting: number): boolean {
 }
 
 /** A race with the percent of its expected vote that is in. */
-export type CountedRace = ContestedRace & { reporting: number }
+export type CountedRace = ContestedRace & {
+	reporting: number
+	/** Whether the race is called, where a wider race decides it (see `RaceEntry`). */
+	called?: boolean
+}
 
 /** Whether votes are still counted: one of the races is not fully in, or not called. */
 export function isCounting(races: readonly CountedRace[]): boolean {
-	return races.some((race) => !isFullyIn(race.reporting) || !isCalled(race))
+	return races.some((race) => !isFullyIn(race.reporting) || !(race.called ?? isCalled(race)))
 }
 
 /**
  * The candidate in the last place that takes a seat, and the next one, who takes
- * none. In a race for one seat, they are the leader and the runner-up.
+ * none. In a race for one seat, and in the part of a race that fills none, they
+ * are the leader and the runner-up.
  */
 function lastSeat({ candidates, seats }: ContestedRace): {
 	last: Candidate | undefined
 	next: Candidate | undefined
 } {
-	return { last: candidates[seats - 1], next: candidates[seats] }
+	const place = Math.max(seats, 1)
+
+	return { last: candidates[place - 1], next: candidates[place] }
 }
 
 /**

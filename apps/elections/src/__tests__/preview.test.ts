@@ -51,6 +51,7 @@ function uncall(race: NationalRace): NationalRace {
 	return {
 		...race,
 		parties: [],
+		whole: null,
 		regions: race.regions.map((region) => ({
 			...region,
 			candidates: region.candidates.map((candidate) => ({ ...candidate, winner: false })),

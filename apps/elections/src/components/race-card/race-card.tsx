@@ -98,7 +98,7 @@ export function RaceCard({ entry, office = false, href, onPick }: RaceCardProps)
 					{runnerUp === undefined ? null : <LeaderRow candidate={runnerUp} />}
 				</Stack>
 
-				{leader !== undefined && runnerUp !== undefined && entry.seats === 1 ? (
+				{leader !== undefined && runnerUp !== undefined && entry.seats <= 1 ? (
 					<HeadToHead leader={leader} runnerUp={runnerUp} />
 				) : null}
 

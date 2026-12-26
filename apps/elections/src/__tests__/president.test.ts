@@ -1,0 +1,200 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { findRegion } from '../elections/regions'
+import { findContest, findElection } from '../elections/registry'
+import { nationalRace, race } from '../server/races'
+import { BR_READER } from '../server/readers/br'
+import { CivicShapeError } from '../server/readers/fields'
+import { contestResult } from '../server/results'
+import { applyCountryRunoff } from '../server/runoffs'
+import type { NationalRace } from '../types'
+import { electionStatus } from '../utilities/levels'
+import { previewDescription } from '../utilities/preview'
+import { isCalled, isCounting, marginLabel, winningCandidates } from '../utilities/race-math'
+import { isRaceCalled, raceWinner } from '../utilities/results'
+import acreRunoff from './fixtures/br-ac-president-runoff.json'
+import firstRound from './fixtures/br-president.json'
+import runoff from './fixtures/br-president-runoff.json'
+
+vi.mock('next/cache', () => ({ cacheLife: vi.fn() }))
+
+const ANSWERS: Record<string, unknown> = {
+	130870: firstRound,
+	162819: runoff,
+	162829: acreRunoff,
+}
+
+const election = findElection('2026', 'br', 'general')
+
+const contest = election && findContest(election, 'president')
+
+if (contest === undefined) throw new Error('The registry has no 2026 president of Brazil.')
+
+/** The one race of a national race. */
+function whole(national: NationalRace) {
+	if (national.whole === null) throw new Error('The race is not for the whole country.')
+
+	return national.whole
+}
+
+const names = (candidates: readonly { name: string }[]) => candidates.map(({ name }) => name)
+
+beforeEach(() => {
+	vi.stubGlobal('fetch', async (url: string) => {
+		const id = url.slice(url.lastIndexOf('/') + 1)
+
+		return id in ANSWERS ? Response.json(ANSWERS[id]) : new Response(null, { status: 503 })
+	})
+})
+
+afterEach(() => {
+	vi.unstubAllGlobals()
+
+	vi.restoreAllMocks()
+})
+
+describe('the reader of the president of Brazil', () => {
+	it('reads each state from the aggregate, and needs no other race', () => {
+		expect(BR_READER.regionRaceIds(firstRound)).toEqual([])
+
+		const { regions } = BR_READER.readNationalRace(130870, firstRound, [])
+
+		// The votes from abroad are in no state.
+		expect(regions.map(({ key, seats }) => [key, seats])).toEqual([
+			['ac', 0],
+			['sp', 0],
+		])
+
+		expect(regions.flatMap(({ candidates }) => winningCandidates(candidates))).toEqual([])
+	})
+
+	it('fails for a row that names no state', () => {
+		const { acre } = firstRound.region_results
+
+		const raw = { ...firstRound, region_results: { acre: { ...acre, name: 'Atlantis' } } }
+
+		expect(() => BR_READER.readNationalRace(130870, raw, [])).toThrow(CivicShapeError)
+	})
+
+	it('does not call the first round for the two candidates of the runoff', () => {
+		const first = whole(BR_READER.readNationalRace(130870, firstRound, []))
+
+		expect(isCalled(first)).toBe(false)
+
+		expect(winningCandidates(first.candidates)).toEqual([])
+	})
+
+	it('reads the part of a state with no winner, whose count ends', async () => {
+		const read = await race(162829)
+
+		expect(read.seats).toBe(0)
+
+		expect(isCounting([read])).toBe(false)
+
+		expect(read.subregions.every(({ counted }) => counted)).toBe(true)
+	})
+})
+
+describe('the runoff of a race for the whole country', () => {
+	it('gives the race and each state the runoff, and keeps their first round', async () => {
+		const national = await nationalRace(130870, {}, 162819)
+
+		expect(national.id).toBe(130870)
+
+		expect(names(winningCandidates(whole(national).candidates))).toEqual([
+			'Luiz Inácio Lula da Silva',
+		])
+
+		expect(whole(national).firstRound?.candidates).toHaveLength(3)
+
+		expect(whole(national).firstRound?.day?.text).toBe('October 4')
+
+		const acre = national.regions.find(({ key }) => key === 'ac')
+
+		expect(acre?.raceId).toBe(162829)
+
+		expect(acre?.firstRound?.candidates[0]?.percent).toBe(64.56)
+	})
+
+	it('throws for a runoff with other states, and for a race of another kind', () => {
+		const first = BR_READER.readNationalRace(130870, firstRound, [])
+
+		const second = BR_READER.readNationalRace(162819, runoff, [])
+
+		const [state, ...others] = second.regions
+
+		if (state === undefined) throw new Error('The fixture has no state.')
+
+		const swapped = { ...second, regions: [{ ...state, key: 'ba' }, ...others] }
+
+		expect(() => applyCountryRunoff(first, swapped)).toThrow(/no region ba/)
+
+		expect(() => applyCountryRunoff(first, { ...second, regions: others })).toThrow(
+			/not the runoff/,
+		)
+
+		expect(() => applyCountryRunoff({ ...first, whole: null }, second)).toThrow(/not the runoff/)
+	})
+
+	it('fails when the runoff does not answer', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+		await expect(nationalRace(130870, {}, 1)).rejects.toThrow(/race 1\..*130870/)
+	})
+})
+
+describe('the results of the president of Brazil', () => {
+	it('gives a state the party of its leader, not of the winner of the race', async () => {
+		const { entries } = await contestResult('br', contest)
+
+		const acre = entries.find(({ region }) => region.key === 'ac')
+
+		if (acre === undefined) throw new Error('The race has no part of Acre.')
+
+		expect(acre.called).toBe(true)
+
+		expect(raceWinner(acre)).toBe('PL')
+
+		expect(marginLabel('br', acre)).toBe('PL+33.1')
+
+		expect(electionStatus([{ contest, entries }])).toBe('past')
+	})
+
+	it('calls no state before the race is called', async () => {
+		const { entries } = await contestResult('br', { ...contest, runoff: undefined })
+
+		expect(entries.map(({ called }) => called)).toEqual([false, false])
+
+		expect(entries.map(raceWinner)).toEqual(['PL lead', 'PL lead'])
+
+		expect(electionStatus([{ contest, entries }])).toBe('live')
+
+		const [acre] = entries
+
+		// The race of the state is fully in, but only the whole race can be called.
+		expect(acre && isRaceCalled(acre, await race(162829))).toBe(false)
+	})
+
+	it('names the winner of the race, and the leader of a state, in a link preview', async () => {
+		const result = await contestResult('br', contest)
+
+		const scope = { region: null, contest: null, district: null }
+
+		const acre = findRegion('br', 'ac') ?? null
+
+		expect(previewDescription([result], scope)).toBe(
+			'President: Luiz Inácio Lula da Silva won with 51.79%.',
+		)
+
+		expect(previewDescription([result], { ...scope, contest })).toBe(
+			'Luiz Inácio Lula da Silva won with 51.79%.',
+		)
+
+		expect(previewDescription([result], { ...scope, region: acre })).toBe(
+			'President: Flavio Nantes Bolsonaro led with 66.57%.',
+		)
+
+		expect(previewDescription([result], { ...scope, region: acre, contest })).toBe(
+			'Flavio Nantes Bolsonaro led with 66.57%.',
+		)
+	})
+})

@@ -1,11 +1,11 @@
 import type { Region } from '../elections/regions'
 import type { Contest, Election } from '../elections/registry'
 import { electionPath, findContest } from '../elections/registry'
-import type { PartySeats } from '../types'
+import type { CountryRace, PartySeats } from '../types'
 import type { DrawerStep } from './elections-url'
 import { officePath, regionPath } from './elections-url'
-import type { Delegation } from './race-math'
-import { SHARE_DIGITS, delegation, isCalled, winningCandidates } from './race-math'
+import type { ContestedRace, Delegation } from './race-math'
+import { SHARE_DIGITS, delegation, isCalled, voteLeader, winningCandidates } from './race-math'
 import type { RaceEntry } from './results'
 import { entryName } from './results'
 import { APP_DESCRIPTION } from './trail'
@@ -20,7 +20,7 @@ import { APP_DESCRIPTION } from './trail'
 /** The results of one office, as a preview reads them. */
 export type PreviewResult = {
 	contest: Contest
-	national: { parties: readonly PartySeats[] }
+	national: { parties: readonly PartySeats[]; whole: CountryRace | null }
 	entries: readonly RaceEntry[]
 }
 
@@ -125,10 +125,10 @@ function delegationSeats({ parties }: Delegation, national: readonly PartySeats[
  * for a race that is not called. A race that fills more than one seat names each
  * winner, such as `Jaques Wagner won with 32.10% and Rui Costa with 31.20%`.
  */
-function raceText(entry: RaceEntry | undefined): string {
-	if (entry === undefined || !isCalled(entry)) return ''
+function raceText(race: ContestedRace | undefined): string {
+	if (race === undefined || !isCalled(race)) return ''
 
-	return winningCandidates(entry.candidates)
+	return winningCandidates(race.candidates)
 		.map(({ name, votes, percent }, index) => {
 			const won = index === 0 ? ' won' : ''
 
@@ -138,6 +138,19 @@ function raceText(entry: RaceEntry | undefined): string {
 			return `${name}${won}${share}`
 		})
 		.join(' and ')
+}
+
+/**
+ * The leader in one region of a race for the whole country, such as `Flavio
+ * Nantes Bolsonaro led with 66.57%`, or an empty text while the race is not
+ * called.
+ */
+function partText({ candidates, called }: RaceEntry): string {
+	const leader = voteLeader(candidates)
+
+	if (!called || leader === undefined) return ''
+
+	return `${leader.name} led with ${leader.percent.toFixed(SHARE_DIGITS)}%`
 }
 
 /**
@@ -151,6 +164,8 @@ function officeOutcome(result: PreviewResult, region: Region): string {
 	const [only, ...others] = own
 
 	if (only !== undefined && others.length === 0) {
+		if (only.seats === 0) return partText(only)
+
 		return isCalled(only)
 			? winningCandidates(only.candidates)
 					.map((winner) => winner.name)
@@ -163,9 +178,11 @@ function officeOutcome(result: PreviewResult, region: Region): string {
 	)
 }
 
-/** The offices whose seats decide the control of a chamber, such as the Senate. */
-function chambers(results: readonly PreviewResult[]): PreviewResult[] {
-	return results.filter((result) => result.contest.majority !== undefined)
+/** The offices that head an election: a race for the whole country, and a chamber whose seats decide its control. */
+function headOffices(results: readonly PreviewResult[]): PreviewResult[] {
+	return results.filter(
+		(result) => result.national.whole !== null || result.contest.majority !== undefined,
+	)
 }
 
 /** Each office with its result, such as `Senate: Jon Ossoff. Governor: Keisha Lance Bottoms.` */
@@ -186,17 +203,20 @@ function outcomeText(results: readonly PreviewResult[], scope: PreviewScope): st
 
 	const result = results.find((held) => held.contest.slug === contest?.slug)
 
-	const partySeats = (held: PreviewResult) => seatsText(held.national.parties)
+	const nationalText = ({ national }: PreviewResult) =>
+		national.whole === null ? seatsText(national.parties) : raceText(national.whole)
 
 	if (region === null) {
 		return result === undefined
-			? officesText(chambers(results), partySeats)
-			: sentence(partySeats(result))
+			? officesText(headOffices(results), nationalText)
+			: sentence(nationalText(result))
 	}
 
 	if (result === undefined) return officesText(results, (held) => officeOutcome(held, region))
 
 	const [race, ...others] = scopeEntries(results, scope)
+
+	if (race?.seats === 0) return sentence(partText(race))
 
 	return sentence(others.length === 0 ? raceText(race) : officeOutcome(result, region))
 }

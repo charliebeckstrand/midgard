@@ -6,16 +6,24 @@ import { countrySource } from '../../elections/sources'
 import type { ContestResult } from '../../server/results'
 import { latestCalls } from '../../server/results'
 import { officePath } from '../../utilities/elections-url'
-import { isCounting } from '../../utilities/race-math'
+import { isCalled, isCounting } from '../../utilities/race-math'
+import type { RaceEntry } from '../../utilities/results'
 import { closestRaces, delegations, newestUpdate } from '../../utilities/results'
 import { ClosestRaces } from '../closest-races'
 import { LatestCalls } from '../latest-calls'
 import { NationalMap, regionRows } from '../national-map'
+import { OfficeCard } from '../office-card'
 import { PageBody } from '../page-frame'
+import { FirstRoundSection, RaceSummary } from '../race-summary'
 import { SeatCard } from '../seat-card'
 import { UncalledTable } from '../uncalled-table'
 
-/** The overview of an election: the balance of power, the closest races, the latest calls, and every race not called. */
+/** The races that are not called. A region holds only a part of a race for the whole country, and no race. */
+function openRaces(entries: readonly RaceEntry[]): RaceEntry[] {
+	return entries.filter((entry) => !entry.called && entry.seats > 0)
+}
+
+/** The overview of an election: the balance of power or the result of each office, the closest races, the latest calls, and every race not called. */
 export async function OverviewView({
 	election,
 	results,
@@ -28,7 +36,7 @@ export async function OverviewView({
 
 	const entries = results.flatMap((result) => result.entries)
 
-	const uncalled = entries.filter((entry) => !entry.called)
+	const uncalled = openRaces(entries)
 
 	return (
 		<PageBody
@@ -39,15 +47,24 @@ export async function OverviewView({
 			}}
 		>
 			<Columns columns={{ initial: 1, md: 2, lg: 3 }}>
-				{results.map((result) => (
-					<SeatCard
-						key={result.contest.slug}
-						country={election.country}
-						contest={result.contest}
-						parties={result.national.parties}
-						href={officePath(election, result.contest)}
-					/>
-				))}
+				{results.map(({ contest, national }) =>
+					national.whole === null ? (
+						<SeatCard
+							key={contest.slug}
+							country={election.country}
+							contest={contest}
+							parties={national.parties}
+							href={officePath(election, contest)}
+						/>
+					) : (
+						<OfficeCard
+							key={contest.slug}
+							contest={contest}
+							entries={[{ ...national.whole, called: isCalled(national.whole) }]}
+							href={officePath(election, contest)}
+						/>
+					),
+				)}
 			</Columns>
 
 			<ClosestRaces election={election} entries={closestRaces(uncalled, 6)} office />
@@ -67,18 +84,37 @@ export async function OverviewView({
 	)
 }
 
-/** The national map of an office of an election. */
+/**
+ * The national map of an office of an election. An office with one race for the
+ * whole country has the result of the race over the map.
+ */
 export function OfficeView({ election, result }: { election: Election; result: ContestResult }) {
-	const { contest } = result
+	const { contest, national } = result
+
+	const { whole } = national
 
 	return (
 		<PageBody
 			status={{
 				country: election.country,
 				counting: isCounting(result.entries),
-				updated: result.national.updated,
+				updated: national.updated,
 			}}
 		>
+			{whole === null ? null : (
+				<Stack gap="lg" className="max-w-xl">
+					<RaceSummary
+						candidates={whole.candidates}
+						reporting={whole.reporting}
+						called={isCalled(whole)}
+						rows="all"
+						detail
+					/>
+
+					{whole.firstRound === null ? null : <FirstRoundSection round={whole.firstRound} />}
+				</Stack>
+			)}
+
 			<NationalMap
 				election={election}
 				contest={contest}
@@ -86,10 +122,7 @@ export function OfficeView({ election, result }: { election: Election; result: C
 					result.entries,
 					contest.depth === 'district' ? delegations(result.entries) : null,
 				)}
-				closest={closestRaces(
-					result.entries.filter((entry) => !entry.called),
-					6,
-				)}
+				closest={closestRaces(openRaces(result.entries), 6)}
 			/>
 		</PageBody>
 	)

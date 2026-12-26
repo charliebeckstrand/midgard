@@ -64,3 +64,45 @@ function addSeat(parties: readonly PartySeats[], { party, slot }: Candidate): Pa
 
 	return parties.map((held) => (held.party === party ? { ...held, seats: held.seats + 1 } : held))
 }
+
+/**
+ * Gives a race for the whole country the result of its runoff. The race, and
+ * the part of each region, keep their first round.
+ *
+ * A region that only one of the two rounds holds throws, because a skipped
+ * region would change the map with no sign.
+ *
+ * @param first - The first round.
+ * @param runoff - The runoff.
+ */
+export function applyCountryRunoff(first: NationalRace, runoff: NationalRace): NationalRace {
+	if (
+		first.whole === null ||
+		runoff.whole === null ||
+		first.regions.length !== runoff.regions.length
+	) {
+		throw new Error(`The race ${runoff.id} is not the runoff of the race ${first.id}.`)
+	}
+
+	const regions = new Map(first.regions.map((region) => [region.key, region]))
+
+	return {
+		...runoff,
+		id: first.id,
+		day: first.day,
+		updated: newestUpdate([first, runoff]) ?? runoff.updated,
+		whole: {
+			...runoff.whole,
+			firstRound: { day: first.day, candidates: first.whole.candidates },
+		},
+		regions: runoff.regions.map((region) => {
+			const round = regions.get(region.key)
+
+			if (round === undefined) {
+				throw new Error(`The race ${first.id} has no region ${region.key} for its runoff.`)
+			}
+
+			return { ...region, firstRound: { day: first.day, candidates: round.candidates } }
+		}),
+	}
+}

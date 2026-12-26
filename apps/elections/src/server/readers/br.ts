@@ -1,5 +1,5 @@
-import { findRegionById } from '../../elections/regions'
-import type { Candidate, NationalRace, PartySeats, Race } from '../../types'
+import { countryRegions, findRegionById } from '../../elections/regions'
+import type { Candidate, NationalRace, PartySeats, Race, RegionRace } from '../../types'
 import { isCounting, winningCandidates } from '../../utilities/race-math'
 import { newestUpdate } from '../../utilities/results'
 import type { Json, RowPlace, SubregionNames } from './fields'
@@ -84,6 +84,14 @@ function readMunicipality(
 	return place
 }
 
+/** Whether a race is for president, the one office of the whole country. */
+function isPresident(raw: Json): boolean {
+	return raw.election_type === 'President'
+}
+
+/** A state elects no president, so its part of the race has no winner. */
+const NO_WINNERS: ReadonlySet<string> = new Set()
+
 function readRace(id: number, value: unknown, stateCode: string, names: SubregionNames): Race {
 	const raw = record(value, 'race')
 
@@ -94,11 +102,11 @@ function readRace(id: number, value: unknown, stateCode: string, names: Subregio
 	const reporting = count(raw.percent_reporting, 'race.percent_reporting')
 
 	// A runoff gives no count of seats, and it fills one.
-	const seats = count(raw.seats ?? 1, 'race.seats')
+	const seats = isPresident(raw) ? 0 : count(raw.seats ?? 1, 'race.seats')
 
 	const listed = readCandidates('br', raw.candidates, 'race.candidates')
 
-	const winners = winnerNames(id, listed, seats)
+	const winners = seats === 0 ? NO_WINNERS : winnerNames(id, listed, seats)
 
 	const candidates = markWinners(listed, winners)
 
@@ -124,9 +132,16 @@ function readRace(id: number, value: unknown, stateCode: string, names: Subregio
 	}
 }
 
-/** The ids of the race of each state, from the aggregate of an office. */
+/**
+ * The ids of the race of each state, from the aggregate of an office. The race
+ * for president names its candidates in each state, so it needs no other race.
+ */
 function regionRaceIds(value: unknown): number[] {
-	const regions = record(record(value, 'race').region_results, 'race.region_results')
+	const raw = record(value, 'race')
+
+	if (isPresident(raw)) return []
+
+	const regions = record(raw.region_results, 'race.region_results')
 
 	return Object.entries(regions).map(([key, region]) => {
 		const path = `race.region_results.${key}`
@@ -148,8 +163,66 @@ function wonSeats(races: readonly Race[]): PartySeats[] {
 	return [...parties.values()].sort((a, b) => b.seats - a.seats)
 }
 
+/** The key of each state, by its name. */
+const STATE_KEYS: ReadonlyMap<string, string> = new Map(
+	countryRegions('br').regions.map((state) => [state.name, state.key]),
+)
+
+/**
+ * The part of each state in the race for president. The votes from abroad are in
+ * no state, so their row is left out. The totals of the race count them.
+ */
+function readStateParts(value: unknown): RegionRace[] {
+	return Object.entries(record(value, 'race.region_results')).flatMap(([slug, entry]) => {
+		const path = `race.region_results.${slug}`
+
+		const row = record(entry, path)
+
+		if (text(row.type, `${path}.type`) === 'Abroad') return []
+
+		const key = STATE_KEYS.get(text(row.name, `${path}.name`))
+
+		if (key === undefined) throw new CivicShapeError(`${path} names no state of Brazil.`)
+
+		return [
+			{
+				key,
+				raceId: count(row.election_id, `${path}.election_id`),
+				reporting: count(row.percent_reporting, `${path}.percent_reporting`),
+				candidates: markWinners(
+					readCandidates('br', row.candidates, `${path}.candidates`),
+					NO_WINNERS,
+				),
+				seats: 0,
+				firstRound: null,
+			},
+		]
+	})
+}
+
+/** The race for president: one race for the whole country, with the part of each state. */
+function readPresident(id: number, raw: Json): NationalRace {
+	const candidates = readCandidates('br', raw.candidates, 'race.candidates')
+
+	return {
+		id,
+		day: raceDay(raw.election_date),
+		updated: text(raw.last_updated, 'race.last_updated'),
+		parties: [],
+		whole: {
+			reporting: count(raw.percent_reporting, 'race.percent_reporting'),
+			candidates: markWinners(candidates, winnerNames(id, candidates, 1)),
+			seats: 1,
+			firstRound: null,
+		},
+		regions: readStateParts(raw.region_results),
+	}
+}
+
 function readNationalRace(id: number, value: unknown, reads: readonly RegionRead[]): NationalRace {
 	const raw = record(value, 'race')
+
+	if (isPresident(raw)) return readPresident(id, raw)
 
 	const updated = text(raw.last_updated, 'race.last_updated')
 
@@ -160,6 +233,7 @@ function readNationalRace(id: number, value: unknown, reads: readonly RegionRead
 		day: raceDay(raw.election_date),
 		updated: newestUpdate([{ updated }, ...races]) ?? updated,
 		parties: wonSeats(races),
+		whole: null,
 		regions: reads.map(({ region, race }) => ({
 			key: region.key,
 			raceId: race.id,
@@ -174,6 +248,6 @@ function readNationalRace(id: number, value: unknown, reads: readonly RegionRead
 /**
  * The reader of Brazil. Its aggregate gives the votes of each party in each
  * state, with no candidate and no winner, so a national race takes both from
- * the race of each state.
+ * the race of each state. The race for president is the exception.
  */
 export const BR_READER: CountryReader = { readRace, readNationalRace, regionRaceIds }

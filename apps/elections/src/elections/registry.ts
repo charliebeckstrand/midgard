@@ -20,11 +20,13 @@ export type Contest = {
 	 * region, with no winner. The result of the region then comes from the runoff.
 	 */
 	runoffs?: Readonly<Record<string, number>>
+	/** The civicAPI race of the runoff of a race for the whole country. */
+	runoff?: number
 	/**
-	 * Where the races of the office sit: one in each `region` of the country, or
-	 * one in each `district` of a region.
+	 * Where the races of the office sit: one for the whole `country`, one in each
+	 * `region` of the country, or one in each `district` of a region.
 	 */
-	depth: 'region' | 'district'
+	depth: 'country' | 'region' | 'district'
 	/**
 	 * The number of seats that the seat chart shows: the whole chamber, every
 	 * governorship, or the seats of this election where the aggregate does not
@@ -98,6 +100,15 @@ export const ELECTIONS: readonly Election[] = [
 		name: 'General Election',
 		date: '2026-10-04',
 		contests: [
+			{
+				slug: 'president',
+				label: 'President',
+				plural: 'President',
+				aggregate: 130870,
+				runoff: 162819,
+				depth: 'country',
+				seats: 1,
+			},
 			{
 				slug: 'senate',
 				label: 'Senate',

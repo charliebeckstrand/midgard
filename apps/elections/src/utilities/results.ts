@@ -10,6 +10,7 @@ import type {
 	NationalRace,
 	PartySeats,
 	PartySlot,
+	Race,
 	RegionRace,
 	RegionResult,
 } from '../types'
@@ -41,10 +42,11 @@ export type RaceEntry = {
 	reporting: number
 	/** The candidates, most votes first. */
 	candidates: Candidate[]
-	/** The seats that the race fills, such as 2 for a Senate race of Brazil. */
+	/** The seats that the race fills, or 0 for the part of a race for the whole country (see `Race`). */
 	seats: number
 	/** The first round, for a race that a runoff decides, or `null`. */
 	firstRound: FirstRound | null
+	/** Whether the race is called. A part of a race for the whole country is called with that race. */
 	called: boolean
 	/** The lead for the last seat in points, or `null` for an unopposed race or a race with no votes. */
 	lead: number | null
@@ -59,10 +61,17 @@ export function readEntries(
 	contest: Contest,
 	national: NationalRace,
 ): RaceEntry[] {
-	return national.regions.map((race) => readEntry(country, contest, race))
+	return national.regions.map((race) =>
+		readEntry(country, contest, race, isCalled(national.whole ?? race)),
+	)
 }
 
-function readEntry(country: string, contest: Contest, race: RegionRace): RaceEntry {
+function readEntry(
+	country: string,
+	contest: Contest,
+	race: RegionRace,
+	called: boolean,
+): RaceEntry {
 	const [key = ''] = race.key.split('-')
 
 	const region = findRegion(country, key)
@@ -85,9 +94,20 @@ function readEntry(country: string, contest: Contest, race: RegionRace): RaceEnt
 		candidates: race.candidates,
 		seats: race.seats,
 		firstRound: race.firstRound,
-		called: isCalled(race),
+		called,
 		lead: lead(race),
 	}
+}
+
+/**
+ * Whether the race of an entry is called: as the race says once it loads. The
+ * part of a race for the whole country does not know it, so the entry says it.
+ */
+export function isRaceCalled(
+	entry: Pick<RaceEntry, 'called' | 'seats'>,
+	race: Race | undefined,
+): boolean {
+	return race === undefined || entry.seats === 0 ? entry.called : isCalled(race)
 }
 
 /** One call of a race: the race, its winner, and when civicAPI called it. */
@@ -357,13 +377,16 @@ export function raceDetail({
 /**
  * The category of a region-wide race on the Winner map: the party of the winner,
  * or the lead of the party of the leader while the race is not called. A race
- * that fills more than one seat takes the party of its first winner. A race that
- * is not called has no category before its first votes.
+ * that fills more than one seat takes the party of its first winner. The part of
+ * a race for the whole country takes the party of its leader, because the race is
+ * not won there. A race that is not called has no category before its first votes.
  */
 export function raceWinner(
-	entry: Pick<RaceEntry, 'region' | 'candidates' | 'called'>,
+	entry: Pick<RaceEntry, 'region' | 'candidates' | 'called' | 'seats'>,
 ): string | null {
-	const leader = entry.called ? winningCandidate(entry.candidates) : voteLeader(entry.candidates)
+	const won = entry.called && entry.seats > 0
+
+	const leader = won ? winningCandidate(entry.candidates) : voteLeader(entry.candidates)
 
 	const side = leader === undefined ? undefined : slotLabel(entry.region.country, leader.slot)
 

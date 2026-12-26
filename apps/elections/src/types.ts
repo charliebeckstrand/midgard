@@ -54,7 +54,11 @@ export type Race = {
 	calledAt: DateText | null
 	/** The candidates, most votes first. */
 	candidates: Candidate[]
-	/** The seats that the race fills, such as 2 for a Senate race of Brazil. */
+	/**
+	 * The seats that the race fills, such as 2 for a Senate race of Brazil. The
+	 * part of a race for the whole country in one region fills none, so it has no
+	 * winner.
+	 */
 	seats: number
 	/** The subregions of the race. A race of a district gives the subregions inside its district. */
 	subregions: RegionResult[]
@@ -93,7 +97,7 @@ export type RegionRace = {
 	reporting: number
 	/** The candidates, most votes first. */
 	candidates: Candidate[]
-	/** The seats that the race fills, such as 2 for a Senate race of Brazil. */
+	/** The seats that the race fills, as `Race` gives them. */
 	seats: number
 	/** The first round, for a region whose result is from a runoff, or `null`. */
 	firstRound: FirstRound | null
@@ -109,6 +113,9 @@ export type PartySeats = {
 	seats: number
 }
 
+/** A race for the whole country, such as the race for president. */
+export type CountryRace = Pick<RegionRace, 'reporting' | 'candidates' | 'seats' | 'firstRound'>
+
 /** A national race, as an aggregate such as `race/87528` gives it. */
 export type NationalRace = {
 	id: number
@@ -117,6 +124,8 @@ export type NationalRace = {
 	updated: string
 	/** The seats of each party that holds one, most seats first. */
 	parties: PartySeats[]
-	/** The race of each region. */
+	/** The one race of an office of the whole country, or `null` for an office with a race in each region. */
+	whole: CountryRace | null
+	/** The race of each region, or its part of the race for the whole country. */
 	regions: RegionRace[]
 }
