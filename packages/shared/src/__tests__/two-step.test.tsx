@@ -155,6 +155,14 @@ describe('TwoStep', () => {
 		expect(screen.getByText('You have 8 unused recovery codes.')).toBeInTheDocument()
 	})
 
+	it('shows "Disable" in the neutral color, as the user can enable the codes again', () => {
+		renderTwoStep(factors({ enabled: true, email: true, recovery_codes: 8 }))
+
+		const { className } = screen.getByRole('button', { name: 'Create new codes' })
+
+		expect(screen.getByRole('button', { name: 'Disable' })).toHaveAttribute('class', className)
+	})
+
 	it('replaces the recovery codes only after the user confirms', async () => {
 		vi.mocked(generateRecoveryCodes).mockResolvedValue(['new-code'])
 
