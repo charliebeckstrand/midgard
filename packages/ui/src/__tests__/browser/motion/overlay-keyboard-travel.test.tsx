@@ -268,6 +268,74 @@ describe('the travel of a dialog as the on-screen keyboard goes down', () => {
 		expect(findBox('Search').getBoundingClientRect().top).toBeCloseTo(PAN, 0)
 	})
 
+	it('takes a pan by a finger while the keyboard of iOS still moves the page', async ({
+		signal,
+	}) => {
+		vi.spyOn(navigator, 'platform', 'get').mockReturnValue('iPhone')
+
+		await renderDialog('fit')
+
+		signal.throwIfAborted()
+
+		const box = findBox('Search')
+
+		keyboardUp(PAN)
+
+		await frames(3)
+
+		const tops = await sampleWindow(
+			() => box.getBoundingClientRect().top,
+			() => setViewportHeight(window.innerHeight - KEYBOARD, 10),
+			{ duration: 400 },
+		)
+
+		for (const top of tops.slice(1)) expect(top).toBeCloseTo(10, 0)
+	})
+
+	it('takes the pan at once when the screen of iOS turns with the keyboard up', async ({
+		signal,
+	}) => {
+		vi.spyOn(navigator, 'platform', 'get').mockReturnValue('iPhone')
+
+		await renderDialog('fit')
+
+		signal.throwIfAborted()
+
+		keyboardUp()
+
+		vi.spyOn(VisualViewport.prototype, 'width', 'get').mockReturnValue(window.innerWidth + 200)
+
+		setViewportHeight(window.innerHeight - KEYBOARD - 100, PAN)
+
+		expect(findBox('Search').getBoundingClientRect().top).toBeCloseTo(PAN, 0)
+	})
+
+	it('travels on to a lower height that comes in the travel', async ({ signal }) => {
+		await renderDialog('fit')
+
+		signal.throwIfAborted()
+
+		const box = findBox('Search')
+
+		keyboardUp()
+
+		setViewportHeight(window.innerHeight)
+
+		await frames(3)
+
+		const end = window.innerHeight - 40
+
+		const heights = await sampleWindow(
+			() => box.getBoundingClientRect().height,
+			() => setViewportHeight(end),
+			{ duration: 1000 },
+		)
+
+		expect(hasIntermediate(heights.slice(1), window.innerHeight - KEYBOARD, end)).toBe(true)
+
+		expect(heights.at(-1)).toBeCloseTo(end, 0)
+	})
+
 	// The field keeps the focus, so the box stays fitted to the visual viewport
 	// and writes its height again when the travel lands.
 	it('lands on the visual viewport when the field keeps the focus', async ({ signal }) => {
