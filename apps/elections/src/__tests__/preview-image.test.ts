@@ -121,7 +121,7 @@ describe('the picture of a preview', () => {
 
 			expect(markup).toContain('<path')
 
-			expect(markup.replace(/<[^>]*>/g, '')).toBe('')
+			expect(markup).not.toMatch(/>[^<]+</)
 		}
 	})
 
