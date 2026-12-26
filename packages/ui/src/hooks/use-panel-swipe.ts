@@ -196,7 +196,7 @@ function readMove(
 	return moves ? 'start' : 'leave'
 }
 
-/** The motion of the panel that a swipe released. @internal */
+/** The motion of a panel that a swipe released, and of the dim behind it. @internal */
 export type PanelSwipeMotion = {
 	/** The return of a panel that stays open. */
 	back: SpringOptions
@@ -256,7 +256,7 @@ export type PanelSwipe = {
  * @param open - Whether the panel is open.
  * @param onDismiss - Asks the owner to close the panel.
  * @param motion - The two travels and the fade. The kata of the panel states them.
- * @param dimSwipeRef - The dim behind the panel, or `null` with no dim.
+ * @param dimSwipeRef - The swipe of the dim behind the panel. It holds `null` with no dim.
  * @internal
  */
 export function usePanelSwipe(

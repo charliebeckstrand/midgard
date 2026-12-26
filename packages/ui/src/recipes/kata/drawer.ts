@@ -134,8 +134,9 @@ export const k = defineKata(
 		 */
 		fit: ugoki.spring.fit,
 		/**
-		 * The travels of a panel that a swipe releases, for {@link usePanelSwipe}. The
-		 * dim of a panel that does not travel fades in the time of the overlay, in ms.
+		 * The travels of a panel that a swipe releases, for {@link usePanelSwipe}.
+		 * `fade` is the time of the fade of an overlay, in ms, for the dim behind a panel
+		 * that does not travel.
 		 */
 		swipe: {
 			back: ugoki.spring.fit,
