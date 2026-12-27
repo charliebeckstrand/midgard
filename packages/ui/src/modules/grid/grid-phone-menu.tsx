@@ -1,12 +1,6 @@
 'use client'
 
-import {
-	ArrowDownWideNarrow,
-	ArrowUpDown,
-	ArrowUpWideNarrow,
-	ListFilter,
-	ListFilterPlus,
-} from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, ListFilter, ListFilterPlus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '../../components/button'
 import { Icon } from '../../components/icon'
@@ -71,13 +65,15 @@ export function filteredColumns<C extends Pick<GridColumn<unknown>, 'id'>>(
 
 /**
  * The sort menu and the filter menu of the phone layout, where the header row
- * is hidden. The icon of the sort button shows the direction. The title of the
- * sorted column is in its accessible name, and on the button without
- * `sortIconOnly`. The two buttons have no border, so the search field is the one box of
- * the row. While a filter is on, the filter menu offers "Clear filters". The filter menu opens the same sheet as the filter button of the
- * column header, which stays mounted in the hidden row. While a filter is on,
- * the filter button takes the look of that header button and names the columns
- * that filter.
+ * is hidden. The icon of the sort button is the arrow that the header of the
+ * sorted column shows on a wide screen. The title of that column is in the
+ * accessible name of the button, and on the button without `sortIconOnly`. The
+ * two buttons have no border, so the search field is the one box of the row.
+ *
+ * The filter menu opens the same sheet as the filter button of the column
+ * header, which stays mounted in the hidden row. While a filter is on, the
+ * filter button takes the look of that header button and names the columns
+ * that filter. The filter menu then offers "Clear filters".
  *
  * @internal
  */
@@ -105,7 +101,7 @@ export function GridPhoneMenu({
 
 	const label = active && findColumnLabel(columns, active.column)
 
-	const arrow = direction === 'asc' ? ArrowUpWideNarrow : ArrowDownWideNarrow
+	const arrow = direction === 'asc' ? ArrowUp : ArrowDown
 
 	const sortIcon = active ? arrow : ArrowUpDown
 

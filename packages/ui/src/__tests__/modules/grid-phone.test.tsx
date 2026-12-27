@@ -114,7 +114,7 @@ describe('Grid phoneColumns: the sort menu', () => {
 
 		expect(names()).toEqual(['Bea', 'Abe'])
 
-		expect(sortButton().querySelector('.lucide-arrow-down-wide-narrow')).toBeInTheDocument()
+		expect(sortButton().querySelector('.lucide-arrow-down')).toBeInTheDocument()
 
 		expect(sortButton()).toHaveTextContent('')
 
@@ -142,7 +142,7 @@ describe('Grid phoneColumns: the sort menu', () => {
 
 		expect(names()).toEqual(['Abe', 'Bea'])
 
-		expect(sortButton().querySelector('.lucide-arrow-up-wide-narrow')).toBeInTheDocument()
+		expect(sortButton().querySelector('.lucide-arrow-up')).toBeInTheDocument()
 	})
 
 	it('shows the title of the sorted column beside the icon without iconOnly', () => {
@@ -157,7 +157,7 @@ describe('Grid phoneColumns: the sort menu', () => {
 
 		expect(sortButton()).toHaveTextContent('Name')
 
-		expect(sortButton().querySelector('.lucide-arrow-up-wide-narrow')).toBeInTheDocument()
+		expect(sortButton().querySelector('.lucide-arrow-up')).toBeInTheDocument()
 	})
 
 	it('shows "Sort" beside the icon while nothing sorts', () => {
@@ -165,7 +165,11 @@ describe('Grid phoneColumns: the sort menu', () => {
 
 		const menu = within(getSlot(document.body, 'grid-phone-menu'))
 
-		expect(menu.getByRole('button', { name: 'Sort' })).toHaveTextContent('Sort')
+		const button = menu.getByRole('button', { name: 'Sort' })
+
+		expect(button).toHaveTextContent('Sort')
+
+		expect(button.querySelector('.lucide-arrow-up-down')).toBeInTheDocument()
 	})
 
 	it('keeps the direction when the column changes', async () => {
