@@ -53,7 +53,8 @@ The map of Portugal leaves out Madeira, and the map of France leaves out French 
 The world also opens for a place that no country holds, and for one in the United States that no state holds.
 
 The atlas abbreviates the names of many countries, such as `S. Sudan` for South Sudan.
-`src/utilities/country-labels.ts` gives the full name of each one, and each part of the app that names a country shows that label.
+`src/utilities/country-labels.ts` gives the full name of each one, and each part of the app that names a country of the atlas shows that label.
+The text of a place shows the country that the geocoder gave.
 The atlas name stays the key of a country in the groupings and in the address, and the search finds a country by it too.
 
 ## The visited regions
