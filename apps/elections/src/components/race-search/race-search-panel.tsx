@@ -11,6 +11,7 @@ import {
 	useCommandPaletteDeferredQuery,
 } from 'ui/command-palette'
 import { useA11yAnnouncements } from 'ui/hooks'
+import { Loading } from 'ui/loading'
 import { Flex } from 'ui/structure/flex'
 import { Swatch } from 'ui/swatch'
 import { OUTLINE_SIZE } from '../../elections/regions'
@@ -120,31 +121,42 @@ function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
 /** Whether a read of the search goes on or failed. */
 type ReadState = { loading: boolean; failed: boolean }
 
-/** What the search says while its races or its places load, or after they did not load. */
-function loadStatus(places: ReadState, races?: ReadState): string | null {
-	if (races?.loading) return 'Loading races…'
+/** What the last row of a search tells: its text, and whether a read still goes on. */
+type LoadStatus = { text: string; loading: boolean }
 
-	if (places.loading) return 'Loading places…'
+/** The status of the races and the places of a search, or `null` once each has loaded. */
+function loadStatus(places: ReadState, races?: ReadState): LoadStatus | null {
+	if (races?.loading) return { text: 'Loading races…', loading: true }
 
-	if (races?.failed) return "Couldn't load every race"
+	if (places.loading) return { text: 'Loading places…', loading: true }
 
-	return places.failed ? "Couldn't load every place" : null
+	if (races?.failed) return { text: "Couldn't load every race", loading: false }
+
+	return places.failed ? { text: "Couldn't load every place", loading: false } : null
 }
 
 /**
  * The last row of the results, for a query: it tells that places or races still
  * load or did not load. Without it, the search says that a place or a race does
- * not exist. The row is no command, so the highlight skips it, and a live region
- * speaks its text.
+ * not exist. A load shows as dots, and only a screen reader gets its text. The row
+ * is no command, so the highlight skips it, and a live region speaks its text.
  */
-function LoadStatusRow({ query, status }: { query: string; status: string | null }) {
+function LoadStatusRow({ query, status }: { query: string; status: LoadStatus | null }) {
 	const shown = query.trim() === '' ? null : status
 
-	useA11yAnnouncements(shown)
+	useA11yAnnouncements(shown?.text)
 
 	return shown === null ? null : (
 		<CommandPaletteItem disabled className="disabled:opacity-100 data-disabled:opacity-100">
-			<CommandPaletteDescription>{shown}</CommandPaletteDescription>
+			{shown.loading ? (
+				<>
+					<Loading variant="dots" aria-hidden="true" />
+
+					<span className="sr-only">{shown.text}</span>
+				</>
+			) : (
+				<CommandPaletteDescription>{shown.text}</CommandPaletteDescription>
+			)}
 		</CommandPaletteItem>
 	)
 }

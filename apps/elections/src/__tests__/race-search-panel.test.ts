@@ -245,7 +245,12 @@ describe('the places of a search', () => {
 
 		render(racePanel(new QueryClient(), 'fulton'))
 
-		expect(screen.getByRole('option')).toHaveTextContent('Loading places…')
+		const row = screen.getByRole('option', { name: 'Loading places…' })
+
+		// The dots show, and only a screen reader gets the text.
+		expect(row.querySelector('[data-slot="loading-dots"]')).not.toBeNull()
+
+		expect(within(row).getByText('Loading places…')).toHaveClass('sr-only')
 
 		expect(screen.queryByText('No results')).toBeNull()
 
@@ -266,6 +271,8 @@ describe('the places of a search', () => {
 		await waitFor(() =>
 			expect(screen.getByRole('option')).toHaveTextContent("Couldn't load every place"),
 		)
+
+		expect(document.querySelector('[data-slot="loading-dots"]')).toBeNull()
 	})
 
 	it('says on a level page that they load, once the races are there', () => {
@@ -289,7 +296,12 @@ describe('the races of a level page', () => {
 
 		renderElections(new QueryClient(), 'georgia senate')
 
-		expect(screen.getByRole('option')).toHaveTextContent('Loading races…')
+		const row = screen.getByRole('option', { name: 'Loading races…' })
+
+		// The dots show, and only a screen reader gets the text.
+		expect(row.querySelector('[data-slot="loading-dots"]')).not.toBeNull()
+
+		expect(within(row).getByText('Loading races…')).toHaveClass('sr-only')
 
 		expect(screen.queryByText('No results')).toBeNull()
 

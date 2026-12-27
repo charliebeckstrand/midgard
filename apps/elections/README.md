@@ -220,7 +220,7 @@ The browser reads the counties and their shapes from `/api/regions/us` when the 
 Thus they add nothing to the HTML of a page.
 The search of a level page also reads the races of each election then, from `/api/elections/2026/us/midterms/races`.
 The elections show at once.
-For a query, the last row of the results of each search says that the races or the places load, or that they did not load.
+For a query, the last row of the results of each search shows dots while the races or the places load, and says so when they did not load.
 The row of a race names its two leaders.
 At its end, the row shows the lead, such as `D+18.1`, after a head-to-head bar of the two leaders.
 A race that fills more than one seat has no bar, because its leaders do not run against each other.
