@@ -72,7 +72,8 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 										label={`Remove ${label}`}
 										title="Remove this passkey?"
 										description="You cannot sign in with this passkey after you remove it."
-										loading={remove.isPending && remove.variables === passkey.id}
+										// One removal at a time, so that no error of an earlier one is lost.
+										loading={remove.isPending}
 										onRemove={() => remove.mutate(passkey.id)}
 									/>
 								</ItemActions>

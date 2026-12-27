@@ -79,8 +79,8 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 	const appError = latestError(start, removeApp)
 
 	// The setup takes the place of the button that had the focus. When it closes,
-	// the control that takes its place gets the focus. The same for a removal, which
-	// takes the button of the list item.
+	// the control that takes its place gets the focus. A removal takes the button of
+	// the list item, so "Add" then gets the focus.
 	const setupTookFocus = start.isSuccess
 
 	const handleConfirm: FormSubmitHandler<CodeValues> = ({ code }) =>
@@ -220,7 +220,8 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 								color="blue"
 								aria-label="Add an authenticator app"
 								disabled={start.isPending}
-								autoFocus={setupTookFocus || removeApp.isSuccess}
+								// The new factors can come before the removal ends.
+								autoFocus={setupTookFocus || !removeApp.isIdle}
 								onClick={() => {
 									// Fetch the code of the QR code while the gateway makes the secret.
 									void loadQrCode()

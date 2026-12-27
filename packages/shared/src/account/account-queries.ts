@@ -77,6 +77,9 @@ export function useFactors(initial: Seed<Factors>) {
  * passkey. Thus each change reads all the queries, and not only its own. A
  * refresh of the page alone does not change them, because a seed fills only an
  * empty entry.
+ *
+ * It gives the promise of the queries. A mutation returns it to stay pending until
+ * the page shows the new state. A mutation that wrote its result does not wait.
  */
 function useReadAgain() {
 	const client = useQueryClient()
@@ -84,9 +87,9 @@ function useReadAgain() {
 	const router = useRouter()
 
 	return () => {
-		void client.invalidateQueries({ queryKey: accountKeys.all })
-
 		router.refresh()
+
+		return client.invalidateQueries({ queryKey: accountKeys.all })
 	}
 }
 
@@ -113,7 +116,7 @@ export function useAddPasskey() {
 				added,
 			])
 
-			readAgain()
+			void readAgain()
 		},
 	})
 }
@@ -132,7 +135,7 @@ export function useRemovePasskey() {
 				passkeys?.filter((passkey) => passkey.id !== id),
 			)
 
-			readAgain()
+			void readAgain()
 		},
 	})
 }
@@ -261,7 +264,9 @@ export function useGenerateRecoveryCodes() {
 	return useMutation({
 		meta: { inlineError: true },
 		mutationFn: generateRecoveryCodes,
-		onSuccess: readAgain,
+		onSuccess: () => {
+			void readAgain()
+		},
 	})
 }
 
@@ -291,7 +296,7 @@ export function useUnlinkIdentity() {
 				identities?.filter((identity) => identity.provider !== provider),
 			)
 
-			readAgain()
+			void readAgain()
 		},
 	})
 }

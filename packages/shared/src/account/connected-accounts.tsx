@@ -74,6 +74,7 @@ export function ConnectedAccounts({ providers, identities, connectError }: Conne
 					items={shown}
 					getKey={(provider) => provider}
 					variant="outline"
+					keepFocusOnRemove
 					aria-label="Connected accounts"
 				>
 					{(provider) => {
@@ -88,7 +89,8 @@ export function ConnectedAccounts({ providers, identities, connectError }: Conne
 											color="red"
 											size="sm"
 											aria-label={`Disconnect ${signInProviderNames[provider]}`}
-											disabled={unlink.isPending}
+											// A loading button keeps the focus.
+											loading={unlink.isPending}
 											onClick={async () => {
 												const confirmed = await confirm({
 													title: `Disconnect ${signInProviderNames[provider]}?`,

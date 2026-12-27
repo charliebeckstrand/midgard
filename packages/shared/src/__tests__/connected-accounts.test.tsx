@@ -102,6 +102,18 @@ describe('ConnectedAccounts', () => {
 		expect(screen.queryByText(/^Sign in with one of these/)).not.toBeInTheDocument()
 	})
 
+	it('keeps the focus on the control that takes the place of "Disconnect"', async () => {
+		vi.mocked(unlinkIdentity).mockResolvedValue(undefined)
+
+		renderCard()
+
+		screen.getByRole('button', { name: 'Disconnect GitHub' }).focus()
+
+		await disconnect()
+
+		expect(await screen.findByRole('button', { name: 'Connect GitHub' })).toHaveFocus()
+	})
+
 	it('comes back to the security tab after a connect', async () => {
 		vi.mocked(ensureSecondStep).mockResolvedValue(true)
 

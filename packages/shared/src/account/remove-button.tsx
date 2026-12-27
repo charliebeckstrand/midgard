@@ -12,7 +12,7 @@ type RemoveButtonProps = {
 	title: string
 	/** What the removal changes, in the confirmation. */
 	description: string
-	/** Whether the removal of the item is in progress. A loading button keeps the focus. */
+	/** Whether a removal is in progress. A loading button keeps the focus. */
 	loading: boolean
 	autoFocus?: boolean
 	/** Runs after the user confirms. */

@@ -64,7 +64,6 @@ export function DialogForm<T extends Record<string, unknown>>({
 			<Form<T>
 				defaultValues={defaultValues}
 				validate={validate}
-				disabled={closing}
 				onSubmit={(values) =>
 					save(values).then(
 						() => undefined,
@@ -88,7 +87,9 @@ export function DialogForm<T extends Record<string, unknown>>({
 							</Button>
 						</DialogClose>
 					)}
-					<FormSubmit color="blue">{submitLabel}</FormSubmit>
+					<FormSubmit color="blue" loading={closing}>
+						{submitLabel}
+					</FormSubmit>
 				</DialogFooter>
 			</Form>
 		</>

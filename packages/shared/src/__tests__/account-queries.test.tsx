@@ -1,19 +1,23 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Factors, Identity, Passkey } from '../account/account-api'
-import { addPasskey } from '../account/account-api'
+import { addPasskey, fetchFactors } from '../account/account-api'
 import {
 	accountKeys,
 	useAddPasskey,
 	useConfirmTotp,
+	useFactors,
 	useGenerateRecoveryCodes,
 	useRemovePasskey,
+	useRemovePassword,
 	useRemoveTotp,
 	useSetEmailCodes,
+	useSetPassword,
 	useSignOutElsewhere,
+	useStartEmailChange,
 	useUnlinkIdentity,
 } from '../account/account-queries'
 
@@ -23,6 +27,10 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 
 vi.mock('../account/account-api', () => ({
 	confirmTotp: vi.fn(async () => undefined),
+	fetchFactors: vi.fn(),
+	removePassword: vi.fn(async () => undefined),
+	setPassword: vi.fn(async () => undefined),
+	startEmailChange: vi.fn(async () => undefined),
 	generateRecoveryCodes: vi.fn(async () => []),
 	removeTotp: vi.fn(async () => undefined),
 	signOutElsewhere: vi.fn(async () => undefined),
@@ -137,6 +145,7 @@ describe('a change of the sign-in', () => {
 		['makes recovery codes', () => change(useGenerateRecoveryCodes, undefined)],
 		['disconnects an account', () => change(useUnlinkIdentity, 'github' as const)],
 		['ends the other sessions', () => change(useSignOutElsewhere, undefined)],
+		['removes the password', () => change(useRemovePassword, undefined)],
 	])('reads the page and the factors again when it %s', async (_, render) => {
 		vi.mocked(addPasskey).mockResolvedValue(passkey('p1'))
 
@@ -147,5 +156,44 @@ describe('a change of the sign-in', () => {
 		expect(client.getQueryState(accountKeys.factors)?.isInvalidated).toBe(true)
 
 		expect(refresh).toHaveBeenCalledOnce()
+	})
+
+	// The dialog of each of these changes refreshes the page itself.
+	it.each([
+		['sets a password', () => change(useSetPassword, { password: 'a-new-password' })],
+		['starts an email change', () => change(useStartEmailChange, 'new@example.com')],
+	])('reads the factors again when it %s', async (_, render) => {
+		const { client, run } = render()
+
+		await act(run)
+
+		expect(client.getQueryState(accountKeys.factors)?.isInvalidated).toBe(true)
+
+		expect(refresh).not.toHaveBeenCalled()
+	})
+
+	it('stays pending until the page has the new factors', async () => {
+		let read = (_: Factors) => {}
+
+		const { result } = setup(() => ({
+			factors: useFactors({ data: factors, readAt: Date.now() }),
+			confirm: useConfirmTotp(),
+		}))
+
+		vi.mocked(fetchFactors).mockReturnValue(
+			new Promise((resolve) => {
+				read = resolve
+			}),
+		)
+
+		await act(async () => result.current.confirm.mutate('123456'))
+
+		expect(result.current.confirm.isPending).toBe(true)
+
+		await act(async () => read({ ...factors, totp: true }))
+
+		await waitFor(() => expect(result.current.confirm.isSuccess).toBe(true))
+
+		expect(result.current.factors.data?.totp).toBe(true)
 	})
 })

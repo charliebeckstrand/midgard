@@ -8,6 +8,7 @@ import type { Factors } from '../account/account-api'
 import {
 	confirmTotp,
 	generateRecoveryCodes,
+	removeTotp,
 	setEmailCodes,
 	startTotpSetup,
 } from '../account/account-api'
@@ -171,6 +172,9 @@ describe('TwoStep', () => {
 	})
 
 	it('moves the focus to "Add" after the removal of an authenticator app', async () => {
+		// The removal ends after the page reads the new factors.
+		vi.mocked(removeTotp).mockReturnValue(new Promise(() => {}))
+
 		const { update } = renderTwoStep(factors({ enabled: true, totp: true }))
 
 		fireEvent.click(screen.getByRole('button', { name: 'Remove the authenticator app' }))

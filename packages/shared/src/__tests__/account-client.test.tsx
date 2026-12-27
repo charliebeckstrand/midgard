@@ -662,7 +662,12 @@ describe('AccountClient', () => {
 
 		expect(screen.getByRole('dialog')).toBeInTheDocument()
 
-		press('Save')
+		const save = within(screen.getByRole('dialog')).getByRole('button', { name: /Save/ })
+
+		// A disabled button would drop the focus out of the dialog.
+		expect(save).toBeEnabled()
+
+		fireEvent.click(save)
 
 		await act(async () => commit())
 
@@ -701,6 +706,13 @@ describe('AccountClient', () => {
 		)
 
 		await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+
+		// One removal at a time, so that an error of the first one still shows.
+		if (count === 2) {
+			press('Remove Two')
+
+			expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+		}
 
 		await act(async () => respond(new Response(null, { status: 204 })))
 
