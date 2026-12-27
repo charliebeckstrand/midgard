@@ -52,7 +52,7 @@ The country opens only when its map shows the place, in its outline or in the ma
 The map of Portugal leaves out Madeira, and the map of France leaves out French Guiana, so a place there opens in the world.
 The world also opens for a place that no country holds, and for one in the United States that no state holds.
 
-The atlas abbreviates the names of many countries, such as "Dominican Rep." and "S. Sudan".
+The atlas abbreviates the names of many countries, such as `S. Sudan` for South Sudan.
 `src/utilities/country-labels.ts` gives the full name of each one, and each part of the app that names a country shows that label.
 The atlas name stays the key of a country in the groupings and in the address, and the search finds a country by it too.
 
