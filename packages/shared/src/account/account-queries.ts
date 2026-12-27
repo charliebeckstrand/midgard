@@ -79,7 +79,8 @@ export function useFactors(initial: Seed<Factors>) {
  * empty entry.
  *
  * It gives the promise of the queries. A mutation returns it to stay pending until
- * the page shows the new state. A mutation that wrote its result does not wait.
+ * the page shows the new state. A mutation does not wait when it wrote its
+ * result into the cache, or when its caller shows the result.
  */
 function useReadAgain() {
 	const client = useQueryClient()

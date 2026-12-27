@@ -126,8 +126,8 @@ export function Password({ hasPassword, changedAt, hasPasskey }: PasswordProps) 
 										variant="solid"
 										color="blue"
 										aria-label="Add a password"
-										// The removal took the button that had the focus.
-										autoFocus={removePassword.isSuccess}
+										// The removal took the button that had the focus. The refresh can come before it ends.
+										autoFocus={!removePassword.isIdle}
 									>
 										Add
 									</Button>

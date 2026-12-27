@@ -832,6 +832,29 @@ describe('AccountClient', () => {
 		expect(screen.queryByText(/Your password is removed/)).not.toBeInTheDocument()
 	})
 
+	it('focuses "Add" when the page has no password before the removal ends', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(() => new Promise(() => {})),
+		)
+
+		const { refreshWith } = renderAccount({
+			passkeys: [{ id: '1', created_at: '2026-01-01T00:00:00Z' }] as Passkey[],
+		})
+
+		press('Remove your password')
+
+		fireEvent.click(
+			within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
+		)
+
+		await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+
+		refreshWith(false)
+
+		expect(screen.getByRole('button', { name: 'Add a password' })).toHaveFocus()
+	})
+
 	it('gives the card of the other devices one title, with a description', () => {
 		renderAccount()
 
