@@ -317,7 +317,7 @@ function GridToolbarRow({
 		<div className={cn(k.toolbar.bar, menuOnly && k.phone.toolbar.only)}>
 			{/* The menus of the phone layout share a line with the content of the
 			    consumer, else with the search. */}
-			<GridPhoneLine menu={showContent ? null : menu}>
+			<GridPhoneLine menu={menu} menuElsewhere={showContent}>
 				{filter && <GridFilter filter={filter} />}
 			</GridPhoneLine>
 

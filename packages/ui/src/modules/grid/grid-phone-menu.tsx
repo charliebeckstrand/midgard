@@ -209,6 +209,11 @@ export function GridPhoneMenu({
 type GridPhoneLineProps = {
 	/** What the menus read, or `null` for no menus on this line. */
 	menu: GridPhoneMenuProps | null
+	/**
+	 * Whether another line shows the menus. This line then keeps its boxes, so the
+	 * control does not mount again, and lose its focus, when the menus move.
+	 */
+	menuElsewhere?: boolean
 	/** The control before the menus: the search field, or the content of the consumer. */
 	children: ReactNode
 }
@@ -219,13 +224,14 @@ type GridPhoneLineProps = {
  *
  * @internal
  */
-export function GridPhoneLine({ menu, children }: GridPhoneLineProps) {
-	if (!menu) return children
+export function GridPhoneLine({ menu, menuElsewhere = false, children }: GridPhoneLineProps) {
+	// With no control and no menus, the boxes would add an empty line.
+	if (!menu || (menuElsewhere && !children)) return children
 
 	return (
 		<div className={cn(k.phone.toolbar.row)}>
 			<div className={cn(k.phone.toolbar.lead)}>{children}</div>
-			<GridPhoneMenu {...menu} />
+			{menuElsewhere ? null : <GridPhoneMenu {...menu} />}
 		</div>
 	)
 }

@@ -13,16 +13,12 @@ type RegionPickerProps = {
 }
 
 /**
- * The region filter in the toolbar of an index. It shows only where there is a
- * choice to make: with every row in one region it would narrow to what is
- * already shown.
+ * The region filter in the toolbar of an index.
  *
  * "All regions" rather than the bar's "All states", because the index names the
  * column "Region" and answers in its own vocabulary.
  */
 export function RegionPicker({ regions, value, onValueChange }: RegionPickerProps) {
-	if (regions.length < 2) return null
-
 	return (
 		<Listbox<string>
 			aria-label="Region"
