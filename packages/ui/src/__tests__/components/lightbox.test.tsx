@@ -895,7 +895,7 @@ describe('Lightbox', () => {
 			expect(screen.getByRole('dialog')).toBeInTheDocument()
 		})
 
-		it('puts the photo back when the owner keeps the viewer open after a swipe to close', () => {
+		it('puts the photo back when the owner keeps the viewer open after a swipe to close', async () => {
 			const onIndexChange = vi.fn()
 
 			renderUI(<Gallery index={1} onIndexChange={onIndexChange} />)
@@ -912,7 +912,8 @@ describe('Lightbox', () => {
 
 			expect(onIndexChange).toHaveBeenLastCalledWith(null)
 
-			expect(stage).not.toHaveAttribute('data-raised')
+			// The photo goes back in a microtask after the commit of the answer.
+			await waitFor(() => expect(stage).not.toHaveAttribute('data-raised'))
 
 			expect(centerPhoto()?.style.transform).toBe('none')
 
