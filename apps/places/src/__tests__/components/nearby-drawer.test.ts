@@ -61,6 +61,16 @@ describe('NearbyDrawer', () => {
 		expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1)
 	})
 
+	it('names a country in full, and goes to it by its atlas name', () => {
+		const drawer = props(['a', 'b', 'c'], [a, b, c])
+
+		render(h(NearbyDrawer, drawer))
+
+		fireEvent.click(screen.getByRole('link', { name: 'United States' }))
+
+		expect(drawer.onNavigate).toHaveBeenCalledWith('United States of America')
+	})
+
 	it('names a group for the city that a place and the places of a trip share', () => {
 		const portland = { city: 'Portland' }
 

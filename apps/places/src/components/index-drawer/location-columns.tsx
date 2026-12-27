@@ -1,6 +1,7 @@
 import type { GridColumn } from 'ui/modules/grid'
 import { Text } from 'ui/text'
 import type { Located, MapRecord } from '../../types'
+import { countryLabel } from '../../utilities/country-labels'
 import { placeCount } from '../../utilities/places-trips'
 import type { RecordRegions } from '../../utilities/places-view'
 import { stateLabel } from '../../utilities/places-view'
@@ -45,11 +46,11 @@ export function locationColumns<T extends MapRecord>(
 			filterable: { type: 'select' },
 			// A list, so the filter offers each region of a trip on its own. An empty
 			// string where there is none, because the sort puts it last, and not `[]`.
-			value: (record) => regionsBy.get(record.id) ?? '',
+			value: (record) => regionsBy.get(record.id)?.map(countryLabel) ?? '',
 			cell: (record) => {
 				const regions = regionsBy.get(record.id)
 
-				if (regions !== undefined) return regions.join(', ')
+				if (regions !== undefined) return regions.map(countryLabel).join(', ')
 
 				if (getSpots(record).length > 0) return <Text tone="warning">Unplaced</Text>
 

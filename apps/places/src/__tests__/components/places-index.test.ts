@@ -6,14 +6,16 @@ import { PlacesIndex } from '../../components/places-index'
 import { place, placeOn } from '../fixtures'
 import { makeRecordTools } from '../record-tools'
 
-/** Renders the open drawer over `places`, each in Oregon. */
-function renderPlaces(places = [place('a')]) {
+/** Renders the open drawer over `places`, each in the next one of `regions`, and in the last one after that. */
+function renderPlaces(places = [place('a')], regions = ['Oregon']) {
 	render(
 		h(PlacesIndex, {
 			open: true,
 			onOpenChange: vi.fn(),
 			places,
-			regionsByPlace: new Map(places.map(({ id }) => [id, ['Oregon']])),
+			regionsByPlace: new Map(
+				places.map(({ id }, index) => [id, [regions[index] ?? regions.at(-1) ?? '']]),
+			),
 			onOpen: vi.fn(),
 			opened: null,
 			onBack: vi.fn(),
@@ -34,6 +36,18 @@ describe('PlacesIndex', () => {
 			.map((cell) => cell.textContent)
 
 		expect(cells.slice(0, 5)).toEqual(['a', 'Oregon', '', 'Aug 15, 2026', 'Food'])
+	})
+
+	it('names and searches the country in full', () => {
+		renderPlaces([place('a'), place('b')], ['S. Sudan', 'Portugal'])
+
+		expect(screen.getByRole('gridcell', { name: 'South Sudan' })).toBeInTheDocument()
+
+		fireEvent.click(screen.getByRole('combobox', { name: 'Region' }))
+
+		expect(
+			screen.getAllByRole('option', { hidden: true }).map((option) => option.textContent),
+		).toEqual(['Portugal', 'South Sudan'])
 	})
 
 	it('shows the day of the newest visit', () => {

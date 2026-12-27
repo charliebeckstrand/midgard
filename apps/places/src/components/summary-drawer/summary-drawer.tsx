@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { useHeldOnClose } from 'ui/hooks'
 import type { MapRecord } from '../../types'
+import { countryLabel } from '../../utilities/country-labels'
 import type { PlacePanelStep } from '../../utilities/places-url'
 import type { PlaceTrailStep } from '../place-trail'
 import { TrailDrawer } from '../trail-drawer'
@@ -87,9 +88,9 @@ export function trailSteps({
 			? () => onStepChange({ opened: null, widened: true })
 			: undefined
 
-	const steps: PlaceTrailStep[] = where.map((label, index) => ({
-		label,
-		onPick: index < where.length - 1 ? () => onNavigate(label) : regionPick,
+	const steps: PlaceTrailStep[] = where.map((region, index) => ({
+		label: countryLabel(region),
+		onPick: index < where.length - 1 ? () => onNavigate(region) : regionPick,
 	}))
 
 	if (group !== null) {

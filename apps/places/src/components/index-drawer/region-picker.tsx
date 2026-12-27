@@ -1,6 +1,7 @@
 import { MapIcon } from 'lucide-react'
 import { Icon } from 'ui/icon'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
+import { countryLabel } from '../../utilities/country-labels'
 
 /** Props for {@link RegionPicker}. */
 type RegionPickerProps = {
@@ -31,13 +32,13 @@ export function RegionPicker({ regions, value, onValueChange }: RegionPickerProp
 			// The toolbar is a size container. It stacks its row under `@lg`, and
 			// there the filter fills the row, as the search above it does.
 			className="w-full @lg:w-52"
-			displayValue={(name) => name}
+			displayValue={countryLabel}
 			value={value}
 			onValueChange={onValueChange}
 		>
 			{regions.map((name) => (
 				<ListboxOption key={name} value={name}>
-					<ListboxLabel>{name}</ListboxLabel>
+					<ListboxLabel>{countryLabel(name)}</ListboxLabel>
 				</ListboxOption>
 			))}
 		</Listbox>

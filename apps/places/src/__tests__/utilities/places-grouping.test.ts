@@ -145,6 +145,14 @@ describe('groupTravel', () => {
 		expect(travel.formatWhere(tour)).toBe('France, Netherlands')
 	})
 
+	it('names the country of a trip in full', () => {
+		const juba = placeOnTrip('juba', 'nile', [31.58, 4.85])
+
+		const nile = bareTrip('nile')
+
+		expect(groupTravel([juba], [nile]).formatWhere(nile)).toBe('South Sudan')
+	})
+
 	it('puts a trip with no places nowhere', () => {
 		expect(travel.countries.regions.has('idea')).toBe(false)
 
