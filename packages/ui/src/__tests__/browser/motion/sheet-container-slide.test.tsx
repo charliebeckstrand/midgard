@@ -3,7 +3,8 @@ import { describe, expect, it, onTestFinished } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button } from '../../../components/button'
 import { Sheet, SheetPanel, SheetTitle, SheetTrigger } from '../../../components/sheet'
-import { getSlot, renderUI, screen, waitFor } from '../../helpers'
+import { getSlot, renderUI, screen } from '../../helpers'
+import { waitForOverlayRest } from '../helpers/motion-frame'
 
 /**
  * A sheet scoped to a container waits outside the box of the container until it
@@ -74,7 +75,7 @@ describe('sheet in a container (real Motion)', () => {
 
 		screen.getByRole('button', { name: 'Close' }).focus()
 
-		await waitFor(() => expect(getComputedStyle(panel).transform).toBe('none'))
+		await waitForOverlayRest(panel)
 
 		expect(Math.max(...scrolls)).toBe(0)
 

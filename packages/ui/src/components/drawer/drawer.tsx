@@ -2,13 +2,11 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { ComponentProps, ReactNode } from 'react'
-import { useRef } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import type { ScaleStep } from '../../core/density/scale'
 import { usePanelFit } from '../../hooks/use-panel-fit'
 import { usePanelResize } from '../../hooks/use-panel-resize'
-import { usePanelSwipe } from '../../hooks/use-panel-swipe'
 import { Density } from '../../primitives/density/context'
 import { useReaderGlass } from '../../primitives/glass/context'
 import { MotionHeightContext } from '../../primitives/motion/context'
@@ -19,7 +17,6 @@ import { PanelSurface } from '../../primitives/panel/panel-surface'
 import type { PanelOverlayProps } from '../../primitives/panel/types'
 import type { DrawerPanelVariants, scale } from '../../recipes/kata/drawer'
 import { k } from '../../recipes/kata/drawer'
-import type { DimSwipe } from '../../utilities/dim-swipe'
 import { drawerBody, drawerCeiling, drawerFloor } from './drawer-floor'
 import { DrawerHandle } from './drawer-handle'
 import { DrawerClose, DrawerDefaultFooter } from './slots'
@@ -47,9 +44,8 @@ export type DrawerPanelProps = Omit<DrawerPanelVariants, 'surface' | 'height'> &
 		 * is actually up. Do not guess at the slide with a matching delay.
 		 *
 		 * Deliberately named for the open, not for the animation. It fires whether or not the
-		 * panel animated. It fires on the enter slide's landing. A slide the user's
-		 * reduced-motion preference collapses still resolves, and so still reports. That is the same property the accordion's hold relies on to
-		 * unmount a closed panel.
+		 * panel animated. It fires when the panel lands at its rest. Under reduced motion,
+		 * the panel fades in its place, and it reports at the end of the fade.
 		 *
 		 * Once per arrival, and never for a close. A panel that is open in the server
 		 * render is part of the page and does not arrive, so it does not report, as a
@@ -186,8 +182,8 @@ export function Drawer(props: DrawerProps) {
 /**
  * The bottom-sheet surface of a {@link Drawer}, rendered in an `Overlay` with focus
  * trapping and backdrop dismiss. It reads the open state of the enclosing `<Drawer>`.
- * Docks full-width to the bottom edge with a rounded top, and slides up via the shared
- * bottom motion preset.
+ * Docks full-width to the bottom edge with a rounded top, and slides up from
+ * that edge. The page behind it dims as far as the panel is up.
  *
  * `height` sets how much of the screen it docks over:
  *
@@ -229,7 +225,7 @@ export function DrawerPanel({
 }: DrawerPanelProps) {
 	const surface = useReaderGlass()
 
-	const { open, setOpen, paneId } = usePanelState()
+	const { open, paneId } = usePanelState()
 
 	// The grip only resizes, so only a panel with a fixed height shows it. A panel grown to
 	// its content (`auto` or `fit`) has no height for the grip to set.
@@ -259,22 +255,11 @@ export function DrawerPanel({
 		transition: k.fit,
 	})
 
-	const dimSwipeRef = useRef<DimSwipe>(null)
-
-	// A swipe down closes the panel through the setter of the root, so a check in
-	// the panel, such as a form with unsaved work, asks first.
-	const { ref: swipeRef, exit } = usePanelSwipe(open, () => setOpen(false), k.swipe, dimSwipeRef)
-
-	// The exit is a variant, because Motion reads it as the exit starts. The panel
-	// renders with the props of its last open render then, before the swipe ended.
-	const variants = { exit: () => exit() ?? k.motion.exit }
-
 	// One node, and each reader of it. The gesture writes the height the reader sets,
-	// the fit writes the height the content asks for, and the swipe writes the
-	// position; each needs the element.
+	// and the fit writes the height the content asks for; each needs the element.
 	// A consumer `ref` joins them. The gesture reads the node only while the panel
 	// has a grip, as a sheet does, so a panel without one measures nothing for it.
-	const panelRef = useComposedRefs(grip ? resize.ref : undefined, fit.ref, swipeRef, ref)
+	const panelRef = useComposedRefs(grip ? resize.ref : undefined, fit.ref, ref)
 
 	const full = resize.size === null ? height === 'full' : resize.atCeiling
 
@@ -285,9 +270,9 @@ export function DrawerPanel({
 			{...props}
 			// The panel is a dialog. A `role` of the consumer does not reach it.
 			role="dialog"
-			motion={(reduced) => (reduced ? k.still : { ...k.motion, exit: 'exit', variants })}
+			edge="bottom"
+			swipe
 			ref={panelRef}
-			dimSwipeRef={dimSwipeRef}
 			// The space recipe reads this anchor, so it comes after the spread (CONVENTIONS.md §3.9).
 			data-slot="drawer"
 			data-density={size}

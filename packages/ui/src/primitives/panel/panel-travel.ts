@@ -1,0 +1,427 @@
+import type { SpringOptions } from 'motion'
+import { easeOut, mix, spring } from 'motion'
+import type { Playing } from '../../utilities/motion-clock'
+import { afterPaint, play } from '../../utilities/motion-clock'
+import type { OverlayDim } from '../../utilities/overlay-dim'
+
+/** The edge that a panel slides from. `start` and `end` follow the direction of the text. @internal */
+export type PanelEdge = 'top' | 'right' | 'bottom' | 'left' | 'start' | 'end'
+
+/** The motion of a panel (`ugoki.panel`). @internal */
+export type PanelMotion = {
+	/** The slide to the rest of the panel. */
+	enter: SpringOptions
+	/** The slide off the edge. */
+	exit: SpringOptions
+	/** The time in ms of a panel that does not slide. */
+	fade: number
+}
+
+/**
+ * Where a panel is: the share of it that is off its edge, from 0 at rest to 1,
+ * and its opacity.
+ */
+type Place = { away: number; opacity: number }
+
+const REST: Place = { away: 0, opacity: 1 }
+
+/** The travel of a panel from place to place, at even steps. */
+type Travel = { to: 'rest' | 'hidden'; places: readonly Place[]; playing: Playing | null }
+
+/** The time between two keyframes of a travel, in milliseconds. */
+const STEP = 1000 / 120
+
+/**
+ * How far past the edge an exit aims, as a share of the distance to the edge. A
+ * spring that aims at the edge slows into it, and the panel creeps over its last
+ * pixels. The exit ends where the panel crosses the edge.
+ */
+const LEAD = 0.25
+
+/** The distance from its rest, in px, at which an enter ends. The rest of the spring is too slow and too small to see. */
+const HOME = 0.5
+
+/** The width in px of the ring of a panel, which is outside its box. A hidden panel hides it too. */
+const RING = 1
+
+/**
+ * The share of the dim behind a panel at `place`. This is the one rule of the
+ * dim: it is whole at the rest of the panel, and clear where the panel is hidden.
+ */
+const dimShare = ({ away, opacity }: Place) => (1 - away) * opacity
+
+/** The slide of a panel off its edge. */
+type Slide = {
+	/** The distance from the rest of the panel to the place where it is hidden, in px. */
+	reach: number
+	/** The `translate` of the panel with the share `away` of its slide behind it. */
+	translate: (away: number) => string
+}
+
+/**
+ * Measures the slide of `panel` off `edge`. A panel that floats clear of the edge
+ * goes over that gap too. The size of the panel stays a percentage, so the slide
+ * follows a panel that grows.
+ */
+function measureSlide(panel: HTMLElement, edge: PanelEdge): Slide {
+	const { offsetTop, offsetLeft, offsetWidth, offsetHeight, offsetParent } = panel
+
+	const build = (axis: 'x' | 'y', sign: 1 | -1, size: number, gap: number): Slide => ({
+		reach: size + gap + RING,
+		translate: (away) => {
+			const share = sign * away
+
+			const length = `calc(${share * 100}% + ${share * (gap + RING)}px)`
+
+			return axis === 'x' ? length : `0px ${length}`
+		},
+	})
+
+	if (edge === 'top') return build('y', -1, offsetHeight, offsetTop)
+
+	if (edge === 'bottom') {
+		const box = offsetParent?.clientHeight ?? 0
+
+		return build('y', 1, offsetHeight, box - offsetTop - offsetHeight)
+	}
+
+	const rtl = getComputedStyle(panel).direction === 'rtl'
+
+	if (edge === 'left' || edge === (rtl ? 'end' : 'start')) {
+		return build('x', -1, offsetWidth, offsetLeft)
+	}
+
+	const box = offsetParent?.clientWidth ?? 0
+
+	return build('x', 1, offsetWidth, box - offsetLeft - offsetWidth)
+}
+
+/**
+ * The distances from the rest of a spring that goes from `from` to `to` px, one
+ * for each {@link STEP}. It starts at `velocity` px per second, and it ends where
+ * it passes `end`, or within {@link HOME} of the rest.
+ */
+function buildSlide(
+	options: SpringOptions,
+	{ from, to, end, velocity }: { from: number; to: number; end: number; velocity: number },
+): number[] {
+	const generator = spring({ ...options, keyframes: [from, to], velocity })
+
+	const offsets: number[] = []
+
+	for (let ended = from === end; !ended; ) {
+		const { value, done } = generator.next(offsets.length * STEP)
+
+		ended = done || (to > from ? value >= end : value <= HOME)
+
+		// A panel does not go above its rest.
+		offsets.push(ended ? end : Math.max(0, value))
+	}
+
+	return offsets
+}
+
+/** Reads the setup of a panel at the start of each travel. @internal */
+export type PanelTravelOptions = {
+	/** The edge that the panel slides from, or none for a panel that fades in its place. */
+	readEdge: () => PanelEdge | undefined
+	/** Whether the panel fades and does not slide. The finger of the reader still moves it. */
+	readReducedMotion: () => boolean
+	motion: PanelMotion
+}
+
+/** What {@link createPanelTravel} gives. @internal */
+export type PanelTravel = {
+	/** Takes the dim under the panel, or `null` as the overlay leaves the page. */
+	setDim: (dim: OverlayDim | null) => void
+	/**
+	 * Shows `panel`, and calls `onArrive` when it is at rest. A panel that is new in the
+	 * page starts hidden. With `atRest`, it starts at its rest and does not arrive. The
+	 * function that it gives ends the wait.
+	 */
+	open: (panel: HTMLElement, onArrive: () => void, atRest: boolean) => () => void
+	/**
+	 * Hides the panel, and calls `onGone` at the end of the exit. The function that it
+	 * gives ends the wait.
+	 */
+	close: (onGone: () => void) => () => void
+	/** Starts the travel now, from the place of the panel at `velocity` px per second away from its rest. */
+	go: (to: 'rest' | 'hidden', velocity?: number) => void
+	/** Whether a travel runs. */
+	isMoving: () => boolean
+	/** Whether a travel or a finger has the panel off its rest. */
+	isAway: () => boolean
+	/** Stops the panel where it is, and gives its distance from the rest in px. */
+	grab: () => number
+	/** Puts the panel `offset` px from its rest. */
+	drag: (offset: number) => void
+}
+
+/**
+ * Creates the one motion of a panel and of the dim behind it.
+ *
+ * A panel has one place, from its rest to hidden. Each open, each close, and each
+ * move of a finger changes that place, and the dim shows the same share. The two
+ * thus start together, move together, and end together, for a panel that slides
+ * from an edge and for a panel that fades in its place.
+ *
+ * `open` and `close` start the travel after the paint of their commit
+ * (`afterPaint`). The first frame of an open mounts and paints the panel, and the
+ * first frame of a close can render the page. An animation that starts in that
+ * frame runs while the frame is not on the screen. The reader then sees the panel
+ * start in the middle of its slide. For that frame, the panel holds its place, in
+ * a layer that the frame paints. A travel that already runs goes on.
+ *
+ * Each close takes the time of an exit, also for a panel that did not start to
+ * show. The trigger takes no Enter until the overlay leaves the page
+ * (`useFocusReturn`), so a fast second Enter does not open it again.
+ *
+ * The travel runs in the animation engine of the browser, so it keeps its frames
+ * while React renders. The place is a percentage of the panel, so a panel that
+ * grows during the slide stays on its way. The panel rests with no `translate` and
+ * no layer. Such a style makes the panel a containing block for fixed descendants.
+ *
+ * @internal
+ */
+export function createPanelTravel({
+	readEdge,
+	readReducedMotion,
+	motion,
+}: PanelTravelOptions): PanelTravel {
+	let panel: HTMLElement | null = null
+
+	let dim: OverlayDim | null = null
+
+	/** Where the panel is, or where its travel ends. */
+	let place = REST
+
+	let running: Travel | null = null
+
+	let onArrive = () => {}
+
+	let onGone = () => {}
+
+	/** The edge that the travel uses, or none for a panel that fades. */
+	const readSlideEdge = () => (readReducedMotion() ? undefined : readEdge())
+
+	/** Puts the panel at `next`, in a layer of its own. */
+	function put(next: Place) {
+		place = next
+
+		if (!panel) return
+
+		const { away, opacity } = next
+
+		const edge = readEdge()
+
+		panel.style.translate = edge && away > 0 ? measureSlide(panel, edge).translate(away) : ''
+
+		panel.style.opacity = opacity === 1 ? '' : String(opacity)
+
+		panel.style.willChange = readSlideEdge() ? 'translate' : 'opacity'
+	}
+
+	/** Holds the panel and its dim at `next`. */
+	function hold(next: Place) {
+		put(next)
+
+		dim?.hold(dimShare(next))
+	}
+
+	/** Stops a travel, and gives the place of the panel now. */
+	function stop(): Place {
+		if (running) {
+			const { places, playing } = running
+
+			const step = (playing?.progress() ?? 1) * (places.length - 1)
+
+			const before = places[Math.floor(step)] ?? REST
+
+			const after = places[Math.ceil(step)] ?? REST
+
+			playing?.cancel()
+
+			running = null
+
+			place = {
+				away: mix(before.away, after.away)(step % 1),
+				opacity: mix(before.opacity, after.opacity)(step % 1),
+			}
+		}
+
+		return place
+	}
+
+	/** Ends at the rest, or hidden. */
+	function land(to: Travel['to']) {
+		if (to === 'hidden') {
+			onGone()
+
+			return
+		}
+
+		put(REST)
+
+		if (panel) panel.style.willChange = ''
+
+		dim?.rest()
+
+		onArrive()
+	}
+
+	/** The places of a panel that slides over `reach` px from `from` to its rest or off its edge. */
+	function slide(reach: number, from: Place, to: Travel['to'], velocity: number): Place[] {
+		const start = from.away * reach
+
+		const offsets =
+			to === 'rest'
+				? buildSlide(motion.enter, { from: start, to: 0, end: 0, velocity })
+				: buildSlide(motion.exit, {
+						from: start,
+						to: reach + (reach - start) * LEAD,
+						end: reach,
+						velocity: Math.max(0, velocity),
+					})
+
+		return offsets.map((offset) => ({ away: offset / reach, opacity: 1 }))
+	}
+
+	/**
+	 * The places of a panel that fades from `from`. A panel that a finger moved fades
+	 * out where it is. At a return, it is at its rest at once, and it fades in there
+	 * from the dim that the finger left.
+	 */
+	function fade(from: Place, to: Travel['to']): Place[] {
+		const start = to === 'rest' ? { away: 0, opacity: dimShare(from) } : from
+
+		const end = to === 'rest' ? 1 : 0
+
+		if (to === 'rest' && start.opacity === end) return []
+
+		const steps = Math.round(motion.fade / STEP)
+
+		return Array.from({ length: steps + 1 }, (_, step) => ({
+			away: start.away,
+			opacity: mix(start.opacity, end)(easeOut(step / steps)),
+		}))
+	}
+
+	function go(to: Travel['to'], velocity = 0) {
+		if (!panel || running?.to === to) return
+
+		const from = stop()
+
+		// A panel that is off its edge has no way left to slide, so its exit is a fade there.
+		const edge = to === 'hidden' && from.away === 1 ? undefined : readSlideEdge()
+
+		const path = edge && measureSlide(panel, edge)
+
+		const places = path ? slide(path.reach, from, to, velocity) : fade(from, to)
+
+		const end = places.at(-1)
+
+		if (!end) {
+			land(to)
+
+			return
+		}
+
+		const travel: Travel = { to, places, playing: null }
+
+		const duration = (places.length - 1) * STEP
+
+		running = travel
+
+		// The panel stays at the end of the travel.
+		put(end)
+
+		dim?.travel(places.map(dimShare), duration)
+
+		const keyframes = places.map(({ away, opacity }) =>
+			path ? { translate: path.translate(away) } : { opacity },
+		)
+
+		travel.playing = play(panel, keyframes, duration, () => {
+			if (running !== travel) return
+
+			running = null
+
+			land(to)
+		})
+	}
+
+	return {
+		setDim: (next) => {
+			dim = next
+
+			if (place !== REST) dim?.hold(dimShare(place))
+		},
+		open: (node, arrive, atRest) => {
+			const isNew = node !== panel
+
+			// The travel of a node that another one replaces has nothing to move.
+			if (isNew) stop()
+
+			panel = node
+
+			// A panel that was at its rest from the start does not arrive there.
+			if (!atRest) onArrive = arrive
+
+			if (isNew && atRest) {
+				place = REST
+
+				return () => {}
+			}
+
+			if (isNew) place = readSlideEdge() ? { away: 1, opacity: 1 } : { away: 0, opacity: 0 }
+
+			if (!running) hold(place)
+
+			const cancel = afterPaint(() => go('rest'))
+
+			return () => {
+				cancel()
+
+				onArrive = () => {}
+			}
+		},
+		close: (gone) => {
+			onGone = gone
+
+			const stopWaiting = () => {
+				onGone = () => {}
+			}
+
+			if (running?.to === 'hidden') return stopWaiting
+
+			if (!running) hold(place)
+
+			const cancel = afterPaint(() => go('hidden'))
+
+			return () => {
+				cancel()
+
+				stopWaiting()
+			}
+		},
+		go,
+		isMoving: () => running !== null,
+		isAway: () => running !== null || place !== REST,
+		grab: () => {
+			const from = stop()
+
+			hold(from)
+
+			const edge = readEdge()
+
+			return panel && edge ? from.away * measureSlide(panel, edge).reach : 0
+		},
+		drag: (offset) => {
+			const edge = readEdge()
+
+			if (!panel || !edge) return
+
+			hold({ ...place, away: Math.min(1, offset / measureSlide(panel, edge).reach) })
+		},
+	}
+}

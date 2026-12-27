@@ -116,16 +116,17 @@ Import these from `utilities/layer-stack`.
 | `setLayerPhase` | Sets the phase of a layer: `entering` while the backdrop of an overlay fades in, `open`, or `leaving` while it exits. A `leaving` layer still covers, but takes no press. |
 | `subscribeLayers` | Subscribes to each open, close, and change of phase on the stack. |
 | `isCoveredByOverlay` | Whether an open overlay is above the anchor of a float. The DOM order of the portals cannot tell. `useFloatingPanel` hides the panel then. |
-| `isUnderEnteringOverlay` | Whether the backdrop of an overlay that covers an element still fades in. `MapPlat` holds a change of its selection then. |
+| `isUnderEnteringOverlay` | Whether the backdrop of an overlay that covers an element still travels in. `MapPlat` holds a change of its selection then. |
 | `subscribeOverlaySignal` | Subscribes to the overlay signal: a surface on the stack opens. A tooltip closes on it, and its listener can give a function that runs when no surface is open any more. |
 | `claimEscape` | Claims Escape for a live gesture: holds the top of the layer stack, and with a listener cancels the gesture on Escape. Returns the release. The one Escape path of a drag or a resize. |
 | `EscapeClaimListener` *(type)* | The listener of `claimEscape`: the window of the gesture, and the cancel that an Escape press runs. |
 | `createPageDim` | Dims the elements of the page under an overlay, and returns a `PageDimHandle`. An element under more than one overlay shows the strongest dim. Import it from `utilities/page-dim`. |
 | `PageDimHandle` *(type)* | The dim of the page that an overlay holds. |
-| `createDimSwipe` | Lets a swipe move the dim of a set of elements. Returns a `DimSwipe` with two calls that end its travel. Import it from `utilities/dim-swipe`. |
-| `writeDimShare` | Writes the share of the dim that a swipe leaves on an element, or takes it off. Import it from `utilities/dim-swipe`. |
-| `createScrimSwipe` | Lets a swipe on the panel of an overlay move the dim of its scrim. Returns a `DimSwipe`. Import it from `utilities/dim-swipe`. |
-| `DimSwipe` *(type)* | The part of a dim that a swipe moves: it holds a share of the dim, or takes it through a travel. Import it from `utilities/dim-swipe`. |
+| `createScrimDim` | Creates the dim of an overlay that paints a scrim. Returns an `OverlayDim`. Import it from `utilities/overlay-dim`. |
+| `OverlayDim` *(type)* | The dim under an overlay, which its panel moves. It holds a share of the dim, takes it through a travel, or rests at the whole dim. Import it from `utilities/overlay-dim`. |
+| `afterPaint` | Calls a function when the browser has painted the changes of the task. An overlay panel starts its travel on it. Returns the end of the wait. Import it from `utilities/motion-clock`. |
+| `play` | Plays keyframes on an element at even steps, in the animation engine of the browser. Returns a `Playing`. Import it from `utilities/motion-clock`. |
+| `Playing` *(type)* | An animation that `play` started: its progress, and its cancel. Import it from `utilities/motion-clock`. |
 
 ## Floating portals
 

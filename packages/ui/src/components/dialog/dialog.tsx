@@ -50,9 +50,7 @@ export type DialogPanelProps = Omit<DialogPanelVariants, 'surface'> &
 		 * with the animation. Either beats guessing at the motion with a matching delay.
 		 *
 		 * Deliberately named for the open, not for the animation, so it holds if
-		 * the motion of the panel changes. A
-		 * transition the user's reduced-motion preference collapses still resolves, and so
-		 * still reports.
+		 * the motion of the panel changes.
 		 *
 		 * Once per arrival, and never for a close.
 		 *
@@ -209,7 +207,6 @@ export function DialogPanel({
 			data-slot="dialog"
 			{...props}
 			data-density={size}
-			motion={() => k.motion}
 			// A floating panel goes back in one motion as the on-screen keyboard goes down.
 			keyboard="travel"
 			ref={panelRef}

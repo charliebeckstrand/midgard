@@ -20,14 +20,14 @@ import { hasBrowserModifier } from './modifier-keys'
  * before a later open. The stack sorts on that order.
  *
  * The stack also gives the order of the overlays that cover a box of the page
- * ({@link isCoveredByOverlay}), the fade of their backdrops
+ * ({@link isCoveredByOverlay}), the arrival of their backdrops
  * ({@link isUnderEnteringOverlay}), and the overlay signal that closes a
  * tooltip when a surface opens ({@link subscribeOverlaySignal}).
  */
 
 /**
  * The phase of a layer. An `entering` overlay is open, and its backdrop still
- * fades in. A `leaving` overlay is closed and plays its exit. It still covers
+ * comes in with its panel. A `leaving` overlay is closed and plays its exit. It still covers
  * its box, but no Escape press and no outside press go to it, and it sends no
  * overlay signal.
  *
@@ -452,7 +452,7 @@ function covers(layer: Layer, element: Element): boolean {
 }
 
 /**
- * Whether the backdrop of an overlay that covers `element` still fades in (an
+ * Whether the backdrop of an overlay that covers `element` still comes in (an
  * `entering` layer). An overlay does not cover an element in its own node.
  * Before its portal mounts the node, the overlay holds nothing, so it covers
  * each element in its scope.

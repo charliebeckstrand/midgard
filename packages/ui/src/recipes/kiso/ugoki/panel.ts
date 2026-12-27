@@ -1,68 +1,24 @@
 /**
- * Ugoki panel: slide-from-edge panel configs keyed by direction: the slide of
- * a panel into view from the edge that it is anchored to.
+ * Ugoki panel: the motion of the panel of an overlay, and of the dim that
+ * follows it (`primitives/panel/panel-travel.ts`).
  *
- * The slide sets `transform` directly, so the browser runs it off the main
- * thread. The panel thus keeps its slide while the main thread mounts the
- * content. The first frame of an open or a close can take longer than the
- * slide, so the panel starts it one frame later (`PanelSurface`). Under
- * reduced motion, show the `still` copy of a preset.
+ * A panel on an edge slides on a spring. `enter` takes it to its rest, at an
+ * open and after a swipe that does not close it. `exit` takes it off the edge,
+ * at a close and after a swipe that closes it. A spring starts slowly from rest,
+ * so a late first frame skips little of the slide. The exit crosses the edge at
+ * speed, so the panel does not stop before it is gone.
  *
- * The panel starts outside the view, so a focus on an element in it waits
- * for the arrival (`delayFocus`). Else iOS scrolls the page to show the
- * element, also with `preventScroll`. A field that opens the on-screen keyboard
- * does not wait, because iOS opens the keyboard only for a focus in the press
- * that opened the panel (`PanelSurface`).
- *
- * The panel rests at `transform: none`. Any other transform makes the panel a
- * containing block for fixed descendants and a stacking context. Motion writes
- * `none` as a zero translate, so `transitionEnd` sets it on arrival.
+ * `fade` is the time in ms of a panel that floats, and of each panel under
+ * reduced motion.
  *
  * Layer: kiso · Concern: panel motion
  */
 
-import { duration, ease } from './base'
-
-function slide(axis: 'x' | 'y', value: string) {
-	const translate = axis === 'x' ? 'translateX' : 'translateY'
-
-	return {
-		initial: { transform: `${translate}(${value})`, opacity: 1 },
-		animate: { transform: `${translate}(0%)`, opacity: 1, transitionEnd: { transform: 'none' } },
-		exit: { transform: `${translate}(${value})`, opacity: 1 },
-		transition: { duration: duration[150], ease: ease.out },
-		delayFocus: true,
-	}
-}
-
-/**
- * The class that gives a panel the sign of its inline axis, for the `start`
- * and `end` slides. The `rtl` variant reads the direction of the nearest `dir`
- * attribute (`core/direction/variants.ts`).
- */
-export const inlineSign = '[--ui-inline-sign:1] rtl:[--ui-inline-sign:-1]'
-
-/**
- * A slide on the inline axis. Each keyframe has the same form, so Motion
- * interpolates the length and keeps the sign.
- */
-function slideInline(value: string) {
-	const at = (length: string) => `translateX(calc(${length} * var(--ui-inline-sign)))`
-
-	return {
-		initial: { transform: at(value), opacity: 1 },
-		animate: { transform: at('0%'), opacity: 1, transitionEnd: { transform: 'none' } },
-		exit: { transform: at(value), opacity: 1 },
-		transition: { duration: duration[150], ease: ease.out },
-		delayFocus: true,
-	}
-}
+import { duration } from './base'
+import { spring } from './spring'
 
 export const panel = {
-	right: slide('x', '100%'),
-	left: slide('x', '-100%'),
-	start: slideInline('-100%'),
-	end: slideInline('100%'),
-	top: slide('y', '-100%'),
-	bottom: slide('y', '100%'),
+	enter: spring.fit,
+	exit: spring.throw,
+	fade: duration[150] * 1000,
 } as const

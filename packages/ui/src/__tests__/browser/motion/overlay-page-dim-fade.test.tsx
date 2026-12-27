@@ -4,36 +4,12 @@ import { attach, renderUI, screen, waitFor } from '../../helpers'
 import { sampleMotionFrames } from '../helpers/motion-frame'
 
 /**
- * The dim of the page under an overlay fades out with the exit of the
- * overlay. The mark stays on the page through the change to `clear`, so the
- * `transition` of the mark is in place when the filter changes.
+ * The filter of the page as an overlay opens and closes, in each frame.
  *
  * Here because the other browser projects mock `motion/react`, and the exit
  * then completes at once.
  */
-describe('page dim at the close', () => {
-	it('fades the filter out', async () => {
-		const page = attach(document.createElement('main'))
-
-		const dialog = (open: boolean) => (
-			<Dialog open={open} onOpenChange={() => {}}>
-				<DialogPanel aria-label="Search">Body</DialogPanel>
-			</Dialog>
-		)
-
-		const { rerender } = renderUI(dialog(true))
-
-		await waitFor(() =>
-			expect(getComputedStyle(page).filter).toBe('blur(8px) invert(1) brightness(0.5) invert(1)'),
-		)
-
-		rerender(dialog(false))
-
-		expect(page).toHaveAttribute('data-page-dim', 'clear')
-
-		expect(page.getAnimations()).toHaveLength(1)
-	})
-
+describe('page dim through the open and the close', () => {
 	// `invert(0.5)` paints each color as the same gray, so a fade that takes the
 	// filter from `none` flashes the page gray.
 	it('keeps the inverts whole in each frame of the open and the close', async () => {
@@ -49,23 +25,18 @@ describe('page dim at the close', () => {
 
 		const filters: string[] = []
 
-		const sample = () =>
-			sampleMotionFrames(
-				() => {
-					filters.push(getComputedStyle(page).filter)
+		const sampleUntil = (ended: () => boolean) =>
+			sampleMotionFrames(() => {
+				filters.push(getComputedStyle(page).filter)
 
-					return page.getAnimations().length
-				},
-				(running) => running === 0,
-			)
+				return ended()
+			}, Boolean)
 
-		expect(page.getAnimations()).toHaveLength(1)
-
-		await sample()
+		await sampleUntil(() => !page.hasAttribute('data-page-dim-held'))
 
 		rerender(dialog(false))
 
-		await sample()
+		await sampleUntil(() => !page.hasAttribute('data-page-dim'))
 
 		const painted = filters.filter((filter) => filter !== 'none')
 

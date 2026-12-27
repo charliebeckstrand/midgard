@@ -2,9 +2,11 @@ import { renderHook } from '@testing-library/react'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Card } from '../../components/card'
+import { Sheet, SheetPanel } from '../../components/sheet'
 import { Overlay } from '../../primitives/overlay/overlay'
 import { useOverlayLayer } from '../../primitives/overlay/use-overlay-layer'
 import { k } from '../../recipes/kata/overlay'
+import { isUnderEnteringOverlay } from '../../utilities/layer-stack'
 import { act, attach, fireEvent, getSlot, renderUI, screen, waitFor } from '../helpers'
 
 /** The backdrop of the open overlay. */
@@ -541,15 +543,67 @@ describe('Overlay', () => {
 	})
 })
 
-describe('useOverlayLayer', () => {
-	// `AnimatePresence` holds the backdrop of a closed overlay at the props of its
-	// last open render. Thus Motion can call the handler of that render when the
-	// fade-in ends after the close. The mock of Motion removes a closed overlay at
-	// once, so the case drives the hook.
-	it('keeps a leaving layer from Escape when the fade-in of its backdrop ends after the close', () => {
-		const close = vi.fn()
+describe('the dim that no panel moves in', () => {
+	it('is whole at once in an overlay with no panel', () => {
+		const page = attach(document.createElement('main'))
 
-		const arrival = { opacity: 1 }
+		renderUI(
+			<Overlay open onOpenChange={() => {}}>
+				<span>content</span>
+			</Overlay>,
+		)
+
+		expect(page).toHaveAttribute('data-page-dim', 'flat')
+
+		expect(isUnderEnteringOverlay(page)).toBe(false)
+	})
+
+	it('follows a change of the surface', () => {
+		const page = attach(document.createElement('main'))
+
+		const overlay = (surface: 'flat' | 'glass') => (
+			<Overlay open onOpenChange={() => {}} surface={surface}>
+				<span>content</span>
+			</Overlay>
+		)
+
+		const { rerender } = renderUI(overlay('flat'))
+
+		rerender(overlay('glass'))
+
+		expect(page).toHaveAttribute('data-page-dim', 'glass')
+	})
+
+	it('is whole at once when it comes after the arrival of the panel', async () => {
+		const page = attach(document.createElement('main'))
+
+		const onOpenComplete = vi.fn()
+
+		const sheet = (backdrop: boolean) => (
+			<Sheet open onOpenChange={() => {}}>
+				<SheetPanel aria-label="Panel" backdrop={backdrop} onOpenComplete={onOpenComplete}>
+					Body
+				</SheetPanel>
+			</Sheet>
+		)
+
+		const { rerender } = renderUI(sheet(false))
+
+		await waitFor(() => expect(onOpenComplete).toHaveBeenCalled())
+
+		rerender(sheet(true))
+
+		expect(page).toHaveAttribute('data-page-dim', 'flat')
+
+		expect(isUnderEnteringOverlay(page)).toBe(false)
+	})
+})
+
+describe('useOverlayLayer', () => {
+	// The enter of a panel can end in the frame after a close. The mock of Motion
+	// removes a closed overlay at once, so the case drives the hook.
+	it('keeps a leaving layer from Escape when its backdrop arrives after the close', () => {
+		const close = vi.fn()
 
 		const panel = document.createElement('div')
 
@@ -562,21 +616,18 @@ describe('useOverlayLayer', () => {
 					present: true,
 					modal: true,
 					backdrop: true,
+					travels: true,
 					dismissOnBackdrop: true,
 					container: null,
 					node,
 					close,
-					arrival,
 				}),
 			{ initialProps: { open: true } },
 		)
 
-		// The handler that the backdrop of the open render keeps.
-		const arrive = result.current.onBackdropAnimationComplete
-
 		rerender({ open: false })
 
-		act(() => arrive(arrival))
+		act(() => result.current.arrive())
 
 		fireEvent.keyDown(document, { key: 'Escape' })
 

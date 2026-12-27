@@ -5,9 +5,10 @@
  * closable panel. `scroll` is the scroll region of a region inside a panel,
  * with the room of a panel body for the focus rings of its content. `slide`
  * holds the parts of a dialog whose tab panels slide from edge to edge.
+ * `motion` is the motion of the panel of an overlay, and of the dim under it.
  */
 import { defineKata } from '../../core/recipe'
-import { dan, narabi } from '../kiso'
+import { dan, narabi, ugoki } from '../kiso'
 import { panel, stack } from '../kumi/panel'
 
 const { fit, flex } = narabi
@@ -40,5 +41,5 @@ const slide = {
 
 export const k = defineKata(
 	{ extends: panel },
-	{ stack, bar, scroll: [fit.scroll, dan.space.panel.room], slide },
+	{ stack, bar, scroll: [fit.scroll, dan.space.panel.room], slide, motion: ugoki.panel },
 )

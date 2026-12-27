@@ -56,6 +56,22 @@ if (typeof window !== 'undefined') {
 			removeListener() {},
 		})
 
+	// jsdom has no animation engine, and the panel of an overlay leaves the page at
+	// the end of an animation. An animation ends on the next frame.
+	Element.prototype.animate ??= () => {
+		const frame = requestAnimationFrame(() =>
+			animation.onfinish?.(new Event('finish') as AnimationPlaybackEvent),
+		)
+
+		const animation = {
+			effect: null,
+			onfinish: null,
+			cancel: () => cancelAnimationFrame(frame),
+		} as unknown as Animation
+
+		return animation
+	}
+
 	// jsdom has no layout, so it cannot answer whether an element renders. The
 	// roving focus of a list skips an element that does not render. When the
 	// suite cannot tell, it shows the element.

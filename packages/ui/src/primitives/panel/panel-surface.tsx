@@ -1,9 +1,9 @@
 'use client'
 
 import type { HTMLMotionProps } from 'motion/react'
-import { PresenceContext } from 'motion/react'
+import { PresenceContext, useComposedRefs, usePresence } from 'motion/react'
 import type { ReactNode } from 'react'
-import { use, useEffectEvent, useLayoutEffect, useMemo, useRef } from 'react'
+import { use, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
@@ -12,18 +12,21 @@ import { useA11yScope } from '../../hooks/a11y/use-a11y-scope'
 import { useAriaIds } from '../../hooks/use-aria-ids'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useOpenComplete } from '../../hooks/use-open-complete'
-import { usePainted } from '../../hooks/use-painted'
-import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
+import { usePanelSwipe } from '../../hooks/use-panel-swipe'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
+import { useStableEvent } from '../../hooks/use-stable-event'
+import { k } from '../../recipes/kata/panel'
 import type { DelayedFocus } from '../focus/focus-delay'
 import { delayFocus } from '../focus/focus-delay'
 import { opensKeyboard } from '../focus/focus-keyboard'
 import { PopoverGlassContext, useReaderGlass } from '../glass/context'
 import * as m from '../motion/motion-elements'
-import type { OverlayProps } from '../overlay/overlay'
 import { Overlay } from '../overlay/overlay'
 import { useOverlayContainer } from '../overlay/use-overlay-container'
 import type { PanelA11yContextValue } from './context'
 import { PanelA11yContext, usePanelState } from './context'
+import type { PanelEdge, PanelTravel } from './panel-travel'
+import { createPanelTravel } from './panel-travel'
 import type { PanelOverlayProps } from './types'
 
 /** The Title labels the panel, and the Description describes it. */
@@ -33,32 +36,25 @@ const PANEL_SLOTS = {
 } as const satisfies Record<string, A11yRelation>
 
 /**
- * A motion preset of a panel: the props that its slide gives to the animated
- * element. `delayFocus` is `true` for a preset that starts the panel outside
- * the view (`ugoki.panel`). The panel then focuses `initialFocus` when it
- * arrives, not at the open, unless the target opens the on-screen keyboard.
- */
-type PanelMotion = Pick<HTMLMotionProps<'div'>, 'initial' | 'animate'> & { delayFocus?: boolean }
-
-/**
  * Props for {@link PanelSurface}: the `Overlay` knobs of the panel, the wiring
  * of the family, and the props of the animated panel element.
  *
  * @internal
  */
-export type PanelSurfaceProps<P extends PanelMotion> = PanelOverlayProps &
+export type PanelSurfaceProps = PanelOverlayProps &
 	Omit<HTMLMotionProps<'div'>, 'children'> & {
 		/** @defaultValue 'dialog' */
 		role?: 'dialog' | 'alertdialog'
 		/**
-		 * Gives the motion preset of the panel. `reduced` is the reduced-motion
-		 * setting of the reader.
+		 * The edge that the panel slides from. A panel with no edge fades in its place.
+		 * A panel that slides focuses `initialFocus` when it arrives, not at the open,
+		 * unless the target opens the on-screen keyboard.
 		 */
-		motion: (reduced: boolean) => P
+		edge?: PanelEdge
+		/** Whether a swipe down closes the panel, for a panel on the bottom edge. @defaultValue false */
+		swipe?: boolean
 		/** How the overlay follows the on-screen keyboard (`Overlay`). @defaultValue 'follow' */
 		keyboard?: 'follow' | 'travel'
-		/** Takes the swipe of the dim behind the panel (`Overlay`). */
-		dimSwipeRef?: OverlayProps['dimSwipeRef']
 		onOpenComplete?: () => void
 		onCloseComplete?: () => void
 		/** The `aria-label` fallback of the panel. A registered title replaces it. */
@@ -86,56 +82,44 @@ function splitRoot<T extends object>(props: T): { root: Record<string, unknown>;
 }
 
 /**
- * The animated panel element. A panel that mounts at rest plays no entrance:
- * the move of an overlay that was open in the server render into its portal.
- * It is in its place at the mount, so it calls `onRest` then. The call waits for hydration, because the
- * move remounts the panel.
- *
- * The enter and the exit each start one frame after the commit that asks for
- * them (`usePainted`). Motion sets the start time of an animation in script. The
- * first frame after an open mounts and paints the panel, and the first frame
- * after a close can render the page. Thus an animation that starts in the commit
- * is almost done when that frame shows, and the reader sees a jump. The panel
- * waits at the start of its motion for that frame.
- *
- * An open during the exit does not wait. The exit goes on during a wait, so it
- * could end before Motion sees the open. The panel thus turns back at once.
+ * The panel element, which `travel` moves. A close keeps the panel in the page
+ * until it is hidden. A panel that mounts at rest plays no entrance: the move of
+ * an overlay that was open in the server render into its portal. It is in its
+ * place at the mount, so it calls `onRest` then. The call waits for hydration,
+ * because the move remounts the panel.
  */
 function PanelPane({
+	travel,
+	onArrive,
 	onRest,
-	animate,
-	children,
+	ref,
 	...props
-}: Omit<HTMLMotionProps<'div'>, 'children'> & { onRest: () => void; children: ReactNode }) {
-	const presence = use(PresenceContext)
+}: HTMLMotionProps<'div'> & { travel: PanelTravel; onArrive: () => void; onRest: () => void }) {
+	const atRest = use(PresenceContext)?.initial === false
 
-	const atRest = presence?.initial === false
-
-	const present = presence?.isPresent ?? true
-
-	const painted = usePainted(present, atRest || null)
+	const [present, safeToRemove] = usePresence()
 
 	const hydrated = useHydrated()
 
 	const rest = useEffectEvent(onRest)
 
+	const arrive = useStableEvent(onArrive)
+
+	const leave = useStableEvent(() => safeToRemove?.())
+
+	const paneRef = useRef<HTMLDivElement>(null)
+
+	useLayoutEffect(() => {
+		if (!present) return travel.close(leave)
+
+		return paneRef.current ? travel.open(paneRef.current, arrive, atRest) : undefined
+	}, [travel, present, atRest, arrive, leave])
+
 	useLayoutEffect(() => {
 		if (atRest && hydrated) rest()
 	}, [atRest, hydrated])
 
-	// Motion reads the presence to start the exit. A panel that closes before its
-	// enter starts has no exit to show, so it does not wait. The content reads the
-	// real presence, so a surface in it closes at once with the panel.
-	const held =
-		presence && !present && painted === true ? { ...presence, isPresent: true } : presence
-
-	return (
-		<PresenceContext value={held}>
-			<m.div {...props} animate={painted === null ? undefined : animate}>
-				<PresenceContext value={presence}>{children}</PresenceContext>
-			</m.div>
-		</PresenceContext>
-	)
+	return <m.div {...props} ref={useComposedRefs(paneRef, ref)} />
 }
 
 /**
@@ -147,8 +131,10 @@ function PanelPane({
  * - `modal` is `true` unless the consumer sets `false`. A modal panel in a
  *   container seals only the container, so it has no `aria-modal`. The page
  *   outside the container stays live.
- * - The slide moves `transform`, which `MotionConfig` does not hold still, so
- *   the panel reads the reduced-motion setting itself (WCAG 2.3.3).
+ * - One motion moves the panel and the dim under it (`createPanelTravel`): the
+ *   open, the close, and the finger that swipes a panel. A panel slides from its
+ *   `edge`, or it fades in its place. Under reduced motion, each panel fades
+ *   (WCAG 2.3.3).
  * - A registered title supplies `aria-labelledby` and replaces the `aria-label`
  *   fallback. A consumer `aria-labelledby` or `aria-describedby` joins the
  *   ids of the slots, so a slot that is absent does not remove it.
@@ -160,8 +146,8 @@ function PanelPane({
  *   `id` of the panel. It does not move, and the panel slides in inside it.
  *   The overlay focuses the root at the open, so the focus never goes to an
  *   element that is outside the view, and no on-screen keyboard opens
- *   (`useInitialFocus`). A panel that slides in (a preset with
- *   `delayFocus`) gives the focus to its `initialFocus` when it arrives
+ *   (`useInitialFocus`). A panel with an `edge` gives the focus to its
+ *   `initialFocus` when it arrives
  *   (`delayFocus`). At the start of the slide, the target is outside the
  *   view, and a focus on it makes iOS scroll the page, also with
  *   `preventScroll`. A focus that the reader moved stays.
@@ -181,8 +167,8 @@ function PanelPane({
  * - A non-modal overlay turns off pointer events on its full-viewport root, so
  *   the page stays live. The panel turns them on again for itself.
  *
- * The motion and the click handler come after the other props of the panel
- * element, so they are always those of the family. The ARIA props, of the
+ * The click handler comes after the other props of the panel element, so it is
+ * always that of the family. The ARIA props, of the
  * family and of the consumer, the key handlers of the consumer, and the `id`
  * of the family go on the root of the overlay. The `aria-controls` of the
  * trigger names that `id`, so a consumer `id` does not replace it. The `role`
@@ -190,11 +176,11 @@ function PanelPane({
  *
  * @internal
  */
-export function PanelSurface<P extends PanelMotion>({
+export function PanelSurface({
 	role = 'dialog',
-	motion,
+	edge,
+	swipe = false,
 	keyboard,
-	dimSwipeRef,
 	onOpenComplete,
 	onCloseComplete,
 	'aria-label': ariaLabel,
@@ -207,10 +193,11 @@ export function PanelSurface<P extends PanelMotion>({
 	container,
 	initialFocus,
 	returnFocusTo,
+	ref,
 	className,
 	children,
 	...rest
-}: PanelSurfaceProps<P>) {
+}: PanelSurfaceProps) {
 	// The dialog is the root of the overlay, so the ARIA props and the key
 	// handlers of the consumer go there too.
 	const { root, props } = splitRoot(rest)
@@ -221,7 +208,21 @@ export function PanelSurface<P extends PanelMotion>({
 	// The Surfaces setting of the reader sets the glass cascade and the dim of the page.
 	const surface = useReaderGlass()
 
-	const { delayFocus: arrival = false, ...preset } = motion(usePrefersReducedMotion())
+	const readEdge = useStableEvent(() => edge)
+
+	const readReducedMotion = useStableEvent(usePrefersReducedMotionReader())
+
+	const [travel] = useState(() =>
+		createPanelTravel({ readEdge, readReducedMotion, motion: k.motion }),
+	)
+
+	// A swipe closes the panel through the setter of the root, so a check in the
+	// panel, such as a form with unsaved work, asks first.
+	const swipeRef = usePanelSwipe(swipe, open, () => setOpen(false), travel)
+
+	const panelRef = useComposedRefs(swipeRef, ref)
+
+	const slides = edge !== undefined
 
 	const rootRef = useRef<HTMLDivElement>(null)
 
@@ -231,7 +232,7 @@ export function PanelSurface<P extends PanelMotion>({
 	const arrivalFocusRef = useRef<DelayedFocus | null>(null)
 
 	useLayoutEffect(() => {
-		if (!open || !arrival || !modal) return
+		if (!open || !slides || !modal) return
 
 		const land = delayFocus(() => initialFocus?.current, { from: () => rootRef.current })
 
@@ -242,11 +243,11 @@ export function PanelSurface<P extends PanelMotion>({
 
 			arrivalFocusRef.current = null
 		}
-	}, [open, arrival, modal, initialFocus])
+	}, [open, slides, modal, initialFocus])
 
 	const focusArrival = () => arrivalFocusRef.current?.()
 
-	const { onAnimationComplete } = useOpenComplete(open, preset.animate, () => {
+	const { report } = useOpenComplete(open, undefined, () => {
 		focusArrival()
 
 		onOpenComplete?.()
@@ -278,9 +279,10 @@ export function PanelSurface<P extends PanelMotion>({
 	const panel = (
 		<PanelPane
 			{...props}
-			{...preset}
+			travel={travel}
+			onArrive={report}
 			onRest={focusArrival}
-			onAnimationComplete={onAnimationComplete}
+			ref={panelRef}
 			id={paneId}
 			className={className}
 			onClick={composeEventHandlers(onClick, (event) => event.stopPropagation(), {
@@ -305,12 +307,12 @@ export function PanelSurface<P extends PanelMotion>({
 			dismissOnBackdrop={dismissOnBackdrop}
 			backdrop={backdrop}
 			keyboard={keyboard}
-			dimSwipeRef={dimSwipeRef}
+			dimRef={travel.setDim}
 			container={container}
 			initialFocus={() => {
 				const target = initialFocus?.current
 
-				return !arrival || opensKeyboard(target) ? target : null
+				return !slides || opensKeyboard(target) ? target : null
 			}}
 			returnFocusTo={returnFocusTo}
 			surface={surface}

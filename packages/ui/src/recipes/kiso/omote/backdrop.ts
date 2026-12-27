@@ -14,26 +14,17 @@
  * the page interactive under its scrim, so an opaque scrim would hide the
  * content that the reader can still press.
  *
- * A swipe that closes the panel lightens its scrim. Each fill and the blur scale
- * with `--page-dim-share` (`core/overlay/base.ts`), which is 1 at rest.
- *
  * Layer: kiso · Concern: backdrop fill
  */
 
 import { mode } from '../../../core/recipe'
 
 const fill = {
-	md: mode(
-		'bg-white/[calc(50%*var(--page-dim-share))]',
-		'dark:bg-zinc-950/[calc(50%*var(--page-dim-share))]',
-	),
-	lg: mode(
-		'bg-white/[calc(75%*var(--page-dim-share))]',
-		'dark:bg-zinc-950/[calc(75%*var(--page-dim-share))]',
-	),
+	md: mode('bg-white/50', 'dark:bg-zinc-950/50'),
+	lg: mode('bg-white/75', 'dark:bg-zinc-950/75'),
 } as const
 
-const base = [fill.md, 'backdrop-blur-[calc(var(--blur-sm)*var(--page-dim-share))]']
+const base = [fill.md, 'backdrop-blur-sm']
 
 export const backdrop = {
 	base,
@@ -41,10 +32,7 @@ export const backdrop = {
 		glass: fill.lg,
 		flat: [
 			...base,
-			...mode(
-				'surfaces-glass:bg-white/[calc(75%*var(--page-dim-share))]',
-				'dark:surfaces-glass:bg-zinc-950/[calc(75%*var(--page-dim-share))]',
-			),
+			...mode('surfaces-glass:bg-white/75', 'dark:surfaces-glass:bg-zinc-950/75'),
 			'surfaces-glass:backdrop-blur-none',
 		],
 	},

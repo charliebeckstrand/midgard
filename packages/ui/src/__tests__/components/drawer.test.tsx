@@ -69,22 +69,6 @@ describe('Drawer', () => {
 	})
 })
 
-describe('Drawer enter animation', () => {
-	// The motion mock surfaces `initial.transform` as `data-initial-transform`, so the enter offset
-	// (the slide the panel starts from) is observable without an animation runtime.
-	const panel = () => getSlot(document.body, 'drawer')
-
-	it('slides the panel up from the bottom edge on mount', () => {
-		renderUI(
-			<Drawer open onOpenChange={() => {}}>
-				<DrawerPanel aria-label="Resolve">content</DrawerPanel>
-			</Drawer>,
-		)
-
-		expect(panel()).toHaveAttribute('data-initial-transform', 'translateY(100%)')
-	})
-})
-
 describe('DrawerClose', () => {
 	it('closes the drawer when the child is clicked', () => {
 		const onOpenChange = vi.fn()

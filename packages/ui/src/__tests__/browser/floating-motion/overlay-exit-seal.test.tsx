@@ -5,6 +5,7 @@ import { Button } from '../../../components/button'
 import { Confirm } from '../../../components/confirm'
 import { Overlay } from '../../../primitives/overlay/overlay'
 import { act, fireEvent, noop, renderUI, screen, waitFor } from '../../helpers'
+import { ExitPanel } from '../helpers/exit-panel'
 
 /**
  * A modal overlay seals the page only while it is open. A closed overlay stays
@@ -38,9 +39,11 @@ function App() {
 		<>
 			<Button onClick={() => setOpen(true)}>Open</Button>
 			<Overlay open={open} onOpenChange={setOpen}>
-				<div>
-					<Button onClick={() => setOpen(false)}>Close</Button>
-				</div>
+				<ExitPanel>
+					<div>
+						<Button onClick={() => setOpen(false)}>Close</Button>
+					</div>
+				</ExitPanel>
 			</Overlay>
 		</>
 	)
@@ -82,10 +85,14 @@ function Stack({ lower, upper }: { lower: boolean; upper: boolean }) {
 		<>
 			<button type="button">Page</button>
 			<Overlay open={lower} onOpenChange={noop}>
-				<button type="button">Lower</button>
+				<ExitPanel>
+					<button type="button">Lower</button>
+				</ExitPanel>
 			</Overlay>
 			<Overlay open={upper} onOpenChange={noop}>
-				<button type="button">Upper</button>
+				<ExitPanel>
+					<button type="button">Upper</button>
+				</ExitPanel>
 			</Overlay>
 		</>
 	)
@@ -104,7 +111,9 @@ function ScopedApp() {
 				<Button onClick={() => setOpen(true)}>Open</Button>
 				{box && (
 					<Overlay open={open} onOpenChange={setOpen} container={box}>
-						<Button>Inside</Button>
+						<ExitPanel>
+							<Button>Inside</Button>
+						</ExitPanel>
 					</Overlay>
 				)}
 			</div>
@@ -143,7 +152,9 @@ describe('Overlay exit seal (real engine, real Motion)', () => {
 			<>
 				<button type="button">page</button>
 				<Overlay open={open} onOpenChange={noop}>
-					<button type="button">inside</button>
+					<ExitPanel>
+						<button type="button">inside</button>
+					</ExitPanel>
 				</Overlay>
 			</>
 		)
@@ -218,6 +229,37 @@ describe('Overlay exit seal (real engine, real Motion)', () => {
 		expect(onOpen).toHaveBeenCalledOnce()
 
 		expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus()
+	})
+
+	// The first frame of an open can be late, so the close can come before the Confirm
+	// shows. The trigger then waits for the exit too. A key event from a script needs no
+	// time, so the exit cannot end before it.
+	it('does not open the Confirm again for a second Enter after a close before its first frame', async () => {
+		renderUI(<DeleteApp onOpen={noop} onDelete={noop} />)
+
+		const button = screen.getByRole('button', { name: 'Delete' })
+
+		button.focus()
+
+		fireEvent.click(button)
+
+		// The microtasks of the open move the focus into the Confirm.
+		await act(async () => {})
+
+		expect(root()).toHaveFocus()
+
+		fireEvent.click(screen.getByText('Delete it'))
+
+		await act(async () => {})
+
+		expect(button).toHaveFocus()
+
+		// `fireEvent` gives `false` for a key that has no default action.
+		expect(fireEvent.keyDown(button, { key: 'Enter' })).toBe(false)
+
+		await gone()
+
+		expect(fireEvent.keyDown(button, { key: 'Enter' })).toBe(true)
 	})
 
 	// An overlay above that is in its exit owns the focus no longer. The lower

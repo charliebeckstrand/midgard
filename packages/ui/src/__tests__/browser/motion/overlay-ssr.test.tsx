@@ -1,9 +1,11 @@
+import { Activity } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Drawer, DrawerPanel } from '../../../components/drawer'
+import { Drawer, DrawerPanel, DrawerTitle } from '../../../components/drawer'
 import { act, attach, bySlot, present, renderUI, waitFor } from '../../helpers'
-import { nextPaint } from '../../helpers/frames'
+import { frames, nextPaint } from '../../helpers/frames'
 import { hydrateServerRender, serverMarkup } from '../../helpers/hydrate'
-import { sampleMotionFrames } from '../helpers/motion-frame'
+import { pull } from '../helpers/drawer-swipe'
+import { sampleMotionFrames, waitForOverlayRest } from '../helpers/motion-frame'
 import { budget } from '../helpers/wall-clock'
 
 /**
@@ -23,14 +25,14 @@ const panel = () => present(bySlot(document.body, 'drawer'), '[data-slot="drawer
 const backdrop = () =>
 	present(bySlot(document.body, 'overlay-backdrop'), '[data-slot="overlay-backdrop"]')
 
-/** The vertical offset of `node` from its rest position, in pixels. */
-const offset = (node: HTMLElement) => new DOMMatrix(getComputedStyle(node).transform).m42
+/** The distance of the top of `node` from its place at rest, on the bottom edge of the window. */
+const offset = (node: HTMLElement) =>
+	Math.round(node.getBoundingClientRect().bottom - window.innerHeight)
 
 /**
  * The largest offset of the panel over each frame of the Motion frame loop,
- * from the change that `during` makes until `done` holds. A slide takes 150 ms,
- * and a loaded machine can start it some frames late, so a case reads each
- * frame and not one fixed frame.
+ * from the change that `during` makes until `done` holds. A loaded machine can
+ * start a slide some frames late, so a case reads each frame and not one fixed frame.
  */
 async function travel(done: () => boolean, during: () => void): Promise<number> {
 	let largest = 0
@@ -50,12 +52,8 @@ async function travel(done: () => boolean, during: () => void): Promise<number> 
 	return largest
 }
 
-/** Whether the panel is at rest: `transform: none`, which the slide sets as it lands. */
-const atRest = () => {
-	const node = bySlot(document.body, 'drawer')
-
-	return node !== null && getComputedStyle(node).transform === 'none'
-}
+/** Whether the panel is at rest: the slide leaves no style as it lands. */
+const atRest = () => bySlot(document.body, 'drawer')?.style.cssText === ''
 
 const gone = () => bySlot(document.body, 'drawer') === null
 
@@ -82,7 +80,7 @@ describe('Overlay open in the server render (real Motion)', () => {
 
 		expect(container.contains(panel())).toBe(true)
 
-		expect(getComputedStyle(panel()).transform).toBe('none')
+		expect(offset(panel())).toBe(0)
 
 		expect(Number(getComputedStyle(backdrop()).opacity)).toBe(1)
 	})
@@ -96,7 +94,7 @@ describe('Overlay open in the server render (real Motion)', () => {
 
 		await nextPaint()
 
-		expect(getComputedStyle(panel()).transform).toBe('none')
+		expect(offset(panel())).toBe(0)
 
 		expect(Number(getComputedStyle(backdrop()).opacity)).toBe(1)
 	})
@@ -127,6 +125,67 @@ describe('Overlay open in the server render (real Motion)', () => {
 		expect(enter).toBeGreaterThan(0)
 
 		await waitFor(() => expect(onOpenComplete).toHaveBeenCalledOnce())
+	})
+
+	it('stays at rest, and reports no arrival, when an Activity shows it again', async () => {
+		const onOpenComplete = vi.fn()
+
+		const activity = (mode: 'visible' | 'hidden') => (
+			<Activity mode={mode}>{drawer(true, onOpenComplete)}</Activity>
+		)
+
+		const { root } = hydrateServerRender(activity('visible'))
+
+		await nextPaint()
+
+		act(() => root.render(activity('hidden')))
+
+		act(() => root.render(activity('visible')))
+
+		// A travel starts after the paint, and one with no distance ends at once.
+		await frames(3)
+
+		expect(offset(panel())).toBe(0)
+
+		expect(onOpenComplete).not.toHaveBeenCalled()
+	})
+
+	it('reports no arrival when a swipe gives it back, also after an Activity shows it again', async () => {
+		const onOpenComplete = vi.fn()
+
+		const activity = (mode: 'visible' | 'hidden') => (
+			<Activity mode={mode}>
+				<Drawer defaultOpen>
+					<DrawerPanel height="half" onOpenComplete={onOpenComplete}>
+						<DrawerTitle>Swipe</DrawerTitle>
+					</DrawerPanel>
+				</Drawer>
+			</Activity>
+		)
+
+		const { root } = hydrateServerRender(activity('visible'))
+
+		await nextPaint()
+
+		pull(0.2, panel().offsetHeight).lift()
+
+		await waitForOverlayRest(panel())
+
+		expect(offset(panel())).toBe(0)
+
+		expect(onOpenComplete).not.toHaveBeenCalled()
+
+		pull(0.2, panel().offsetHeight, 1000).lift()
+
+		act(() => root.render(activity('hidden')))
+
+		act(() => root.render(activity('visible')))
+
+		await waitForOverlayRest(panel())
+
+		expect(offset(panel())).toBe(0)
+
+		expect(onOpenComplete).not.toHaveBeenCalled()
 	})
 
 	it('slides in a panel that mounts open on the client', async () => {

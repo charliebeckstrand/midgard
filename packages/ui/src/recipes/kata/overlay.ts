@@ -10,7 +10,6 @@ import { defineKata } from '../../core/recipe'
 import { omote, sou, ugoki } from '../kiso'
 
 const { backdrop } = omote
-const { overlay } = ugoki
 
 export const k = defineKata(
 	{
@@ -35,7 +34,6 @@ export const k = defineKata(
 		defaults: { scoped: false },
 	},
 	{
-		motion: overlay,
 		/** The travel of the box back to its full height as the on-screen keyboard goes down. It is the tempo of a `fit` panel. */
 		fit: ugoki.spring.fit,
 	},

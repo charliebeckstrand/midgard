@@ -3,9 +3,11 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../components/drawer'
 import { Input } from '../../../components/input'
+import { Sheet, SheetPanel, SheetTitle } from '../../../components/sheet'
 import { Form, FormGuard } from '../../../modules/form'
 import { UIProvider } from '../../../providers/ui'
-import { deferred, getSlot, renderUI, screen } from '../../helpers'
+import { deferred, getSlot, renderUI, screen, waitFor } from '../../helpers'
+import { frames } from '../../helpers/frames'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { makeFinger } from '../helpers/finger'
 import { sampleMotionFrames, waitForOverlayRest } from '../helpers/motion-frame'
@@ -44,10 +46,10 @@ function Probe({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
 	)
 }
 
-async function openPanel(ui = <Probe />) {
+async function openPanel(ui = <Probe />, slot = 'drawer') {
 	renderUI(ui)
 
-	const panel = getSlot(document, 'drawer')
+	const panel = getSlot(document, slot)
 
 	await waitForOverlayRest(panel)
 
@@ -86,6 +88,19 @@ function flick() {
 	finger('touchmove', 50, 152, 42)
 
 	finger('touchend', 50, 152, 44)
+}
+
+/** The places of the running slide of `panel`, in px below its rest, one for each keyframe. */
+function readSlide(panel: HTMLElement) {
+	const keyframes = panel
+		.getAnimations()
+		.flatMap(({ effect }) => (effect as KeyframeEffect).getKeyframes())
+
+	return keyframes.map(({ translate }) => {
+		const [, share] = /(-?[\d.]+)%/.exec(String(translate)) ?? []
+
+		return (Number(share) / 100) * panel.offsetHeight
+	})
 }
 
 const readTop = (panel: HTMLElement) => panel.getBoundingClientRect().top
@@ -277,7 +292,8 @@ describe('Drawer swipe (real browser)', () => {
 
 		const [thrown] = panel.getAnimations()
 
-		await thrown?.ready
+		// The owner gets the ask after the first frame of the throw.
+		await frames()
 
 		// A finger that lands before the answer does not take the panel.
 		makeFinger(screen.getByText('Swipe'))('touchstart', 50, 300, 700)
@@ -372,8 +388,11 @@ describe('Drawer swipe (real browser)', () => {
 			(tweens) => tweens === 0,
 		)
 
-		// The speed of the flick ended with the close, so the panel does not go down first.
-		expect(tops.every((top, index) => top <= (tops[index - 1] ?? top) + HALF_PIXEL)).toBe(true)
+		// The exit goes on until the return starts. The return starts at no speed, so the
+		// panel turns one time.
+		const back = tops.slice(tops.indexOf(Math.max(...tops)))
+
+		expect(back.every((top, index) => top <= (back[index - 1] ?? top) + HALF_PIXEL)).toBe(true)
 
 		await expect
 			.poll(() => panel.getAnimations().length + Math.round(readTop(panel) - rest))
@@ -598,14 +617,14 @@ describe('Drawer swipe (real browser)', () => {
 
 		finger('touchend', 50, 162, 600)
 
-		const frames = panel
+		const steps = panel
 			.getAnimations()
 			.flatMap(({ effect }) => (effect instanceof KeyframeEffect ? effect.getKeyframes() : []))
 
-		const before = String(frames.at(-2)?.translate).split(' ')[1]
+		const [, percent] = /calc\(([\d.]+)%/.exec(String(steps.at(-2)?.translate)) ?? []
 
 		// The last visible step is a fraction of a pixel, and no frame waits below it.
-		expect(Number.parseFloat(before ?? '')).toBeGreaterThan(0.5)
+		expect((Number(percent) / 100) * panel.offsetHeight).toBeGreaterThan(0.49)
 
 		makeFinger(screen.getByText('Swipe'))('touchstart', 50, 300, 700)
 
@@ -618,6 +637,40 @@ describe('Drawer swipe (real browser)', () => {
 		await expect.poll(() => panel.getAnimations().length).toBe(0)
 
 		expect(Math.abs(readTop(panel) - rest)).toBeLessThanOrEqual(HALF_PIXEL)
+	})
+
+	it.each([
+		{ time: 60, name: 'in the middle' },
+		// The return ended, and the browser has not reported the end yet.
+		{ time: 5000, name: 'at the end' },
+	])('stops a return $name under a finger on a scrolled body', async ({ time }) => {
+		const { panel, rest } = await openPanel()
+
+		const title = makeFinger(screen.getByText('Swipe'))
+
+		title('touchstart', 50, 100, 0)
+
+		title('touchmove', 50, 112, 100)
+
+		title('touchmove', 50, 212, 200)
+
+		title('touchend', 50, 212, 600)
+
+		const body = getSlot(panel, 'drawer-body')
+
+		body.scrollTop = 20
+
+		expect(body.scrollTop).toBe(20)
+
+		for (const animation of panel.getAnimations()) animation.currentTime = time
+
+		const place = time === 60 ? readTop(panel) : rest
+
+		makeFinger(screen.getByText('Tap'))('touchstart', 50, 300, 700)
+
+		expect(panel.getAnimations()).toEqual([])
+
+		expect(Math.abs(readTop(panel) - place)).toBeLessThanOrEqual(1)
 	})
 
 	it('takes a panel that springs back from where it is', async () => {
@@ -650,6 +703,152 @@ describe('Drawer swipe (real browser)', () => {
 		finger('touchmove', 50, 305, 710)
 
 		expect(Math.abs(readTop(panel) - caught - 5)).toBeLessThanOrEqual(HALF_PIXEL)
+	})
+
+	/** Opens the panel, and stops its slide in at `time` ms. */
+	async function openHalfway(time: number, onOpenChange?: (open: boolean) => void) {
+		renderUI(<Probe onOpenChange={onOpenChange} />)
+
+		const panel = getSlot(document, 'drawer')
+
+		await waitFor(() => expect(panel.getAnimations()).toHaveLength(1))
+
+		for (const animation of panel.getAnimations()) {
+			animation.pause()
+
+			animation.currentTime = time
+		}
+
+		return { panel, start: readTop(panel) }
+	}
+
+	it('takes a panel that still slides in, and closes it from there', async () => {
+		const { panel, start } = await openHalfway(100)
+
+		expect(start).toBeGreaterThan(window.innerHeight / 2 + 10)
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 500, 0)
+
+		expect(Math.abs(readTop(panel) - start)).toBeLessThanOrEqual(HALF_PIXEL)
+
+		finger('touchmove', 50, 512, 10)
+
+		finger('touchmove', 50, 540, 26)
+
+		expect(Math.abs(readTop(panel) - start - 40)).toBeLessThanOrEqual(HALF_PIXEL)
+
+		finger('touchend', 50, 540, 28)
+
+		const tops: number[] = []
+
+		await sampleMotionFrames(() => {
+			if (panel.isConnected) tops.push(readTop(panel))
+
+			return panelIsGone()
+		}, Boolean)
+
+		// It goes only down from the finger.
+		expect(tops.every((top, index) => top >= (tops[index - 1] ?? start) - HALF_PIXEL)).toBe(true)
+	})
+
+	it('goes on to its rest after a tap during the slide in', async () => {
+		const onOpenChange = vi.fn()
+
+		const { panel } = await openHalfway(200, onOpenChange)
+
+		const finger = makeFinger(screen.getByText('Tap'))
+
+		finger('touchstart', 50, 500, 0)
+
+		// The browser then clicks the control under the finger.
+		expect(finger('touchend', 50, 500, 60).defaultPrevented).toBe(false)
+
+		await waitForOverlayRest(panel)
+
+		expect(readTop(panel)).toBeCloseTo(window.innerHeight / 2, 0)
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+	})
+
+	it('asks for no close when a finger takes the thrown panel back at once', async () => {
+		const onOpenChange = vi.fn()
+
+		const { panel, rest } = await openPanel(<Probe onOpenChange={onOpenChange} />)
+
+		flick()
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 200, 60)
+
+		await frames(3)
+
+		finger('touchend', 50, 200, 200)
+
+		await waitForOverlayRest(panel)
+
+		expect(readTop(panel)).toBeCloseTo(rest, 0)
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+	})
+
+	it('goes on at the speed of the finger, and does not turn back up', async () => {
+		const { panel } = await openPanel()
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		const end = 112 + panel.offsetHeight * 0.8
+
+		finger('touchstart', 50, 100, 0)
+
+		finger('touchmove', 50, 112, 100)
+
+		finger('touchmove', 50, end, 400)
+
+		finger('touchmove', 50, end - 8, 440)
+
+		// The finger goes up at 0.2 px per ms, past the half.
+		finger('touchend', 50, end - 8, 441)
+
+		const slow = readSlide(panel)
+
+		expect(slow.every((place, index) => place >= (slow[index - 1] ?? 0))).toBe(true)
+
+		finger('touchstart', 50, 100, 500)
+
+		finger('touchmove', 50, 112, 510)
+
+		finger('touchmove', 50, 152, 542)
+
+		finger('touchend', 50, 152, 544)
+
+		// The finger goes down at more than 1 px per ms, so it covers 8 px in a step.
+		const [first = 0, second = 0] = readSlide(panel)
+
+		expect(second - first).toBeGreaterThan(6)
+	})
+
+	it('is not for a Sheet on the bottom edge', async () => {
+		const { panel, rest } = await openPanel(
+			<Sheet defaultOpen>
+				<SheetPanel side="bottom">
+					<SheetTitle>Swipe</SheetTitle>
+				</SheetPanel>
+			</Sheet>,
+			'sheet',
+		)
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 100)
+
+		expect(finger('touchmove', 50, 112).defaultPrevented).toBe(false)
+
+		finger('touchmove', 50, 162)
+
+		expect(readTop(panel)).toBe(rest)
 	})
 
 	it('leaves a swipe to a scrolled body, a map, and a sideways drag', async () => {
@@ -718,7 +917,7 @@ describe('Drawer swipe (real browser)', () => {
 
 		finger('touchend', 50, 212, 61)
 
-		expect(await screen.findByText('Discard unsaved changes?')).toBeVisible()
+		await waitFor(() => expect(screen.getByText('Discard unsaved changes?')).toBeVisible())
 
 		await expect.poll(() => panel.getAnimations().length).toBe(0)
 

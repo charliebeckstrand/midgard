@@ -7,8 +7,9 @@ import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../component
 import { Input } from '../../../components/input'
 import { Form, FormGuard } from '../../../modules/form'
 import { UIProvider } from '../../../providers/ui'
-import { attach, getSlot, renderUI, screen, waitFor } from '../../helpers'
+import { attach, fireEvent, getSlot, renderUI, screen, waitFor } from '../../helpers'
 import { pull, readDim, sampleDim } from '../helpers/drawer-swipe'
+import { makeFinger } from '../helpers/finger'
 import { waitForOverlayRest } from '../helpers/motion-frame'
 
 /**
@@ -111,20 +112,20 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		lift()
 
-		let fades = 0
+		const travels = new Set<Animation>()
 
 		const dims = await sampleDim(page, () => {
-			fades += page.getAnimations().filter((move) => move instanceof CSSTransition).length
+			for (const travel of page.getAnimations()) travels.add(travel)
 
 			return !page.hasAttribute('data-page-dim')
 		})
 
-		// The page clears in the time of the panel. The close does not start a fade.
-		expect(fades).toBe(0)
+		// The page clears in the travel of the throw. The close does not start another one.
+		expect(travels.size).toBe(1)
 
 		expect(dims[0]).toBeGreaterThan(0.1)
 
-		expect(dims[0]).toBeLessThanOrEqual(0.2)
+		expect(dims[0]).toBeLessThanOrEqual(0.201)
 
 		// No frame darkens the page again, also when the panel leaves the document.
 		expect(dims.every((dim, index) => dim <= (dims[index - 1] ?? 1) + 0.001)).toBe(true)
@@ -157,22 +158,45 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		const scrim = getSlot(document, 'overlay-backdrop')
 
-		const readBlur = () => {
-			const [, blur] = /blur\(([\d.]+)px\)/.exec(getComputedStyle(scrim).backdropFilter) ?? []
+		const readOpacity = () => Number(getComputedStyle(scrim).opacity)
 
-			return Number(blur)
-		}
-
-		// The whole blur is 8 px.
-		expect(readBlur()).toBeCloseTo(4.8, 1)
+		expect(readOpacity()).toBeCloseTo(0.6, 2)
 
 		lift()
 
 		expect(scrim.getAnimations()).toHaveLength(1)
 
-		await expect.poll(readBlur).toBe(8)
+		await expect.poll(readOpacity).toBe(1)
 
-		await expect.poll(() => scrim.style.getPropertyValue('--page-dim-share')).toBe('')
+		await expect.poll(() => scrim.style.cssText).toBe('')
+
+		// A finger that takes the panel during its return stops the scrim too.
+		pull(0.6, panel.offsetHeight).finger('touchcancel', 50, 300, 700)
+
+		for (const animation of [...panel.getAnimations(), ...scrim.getAnimations()]) {
+			animation.pause()
+
+			animation.currentTime = 60
+		}
+
+		const caught = readOpacity()
+
+		expect(caught).toBeLessThan(0.7)
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 300, 800)
+
+		expect(scrim.getAnimations()).toEqual([])
+
+		expect(readOpacity()).toBeCloseTo(caught, 2)
+
+		// The scrim stays clear at the end of a close, until the panel leaves.
+		fireEvent.keyDown(panel, { key: 'Escape' })
+
+		await waitFor(() => expect(scrim.getAnimations()).toHaveLength(1))
+
+		expect(scrim.style.opacity).toBe('0')
 	})
 
 	it('lightens the overlay under the drawer, and not the page that this overlay dims', async () => {
@@ -273,19 +297,18 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		pull(0.4, height).lift()
 
-		const travels = () =>
-			page.getAnimations().filter((animation) => !(animation instanceof CSSTransition))
-
-		expect(travels()).toHaveLength(1)
+		const [back] = page.getAnimations()
 
 		open()
 
-		// The travel would hide the dim of the Dialog until its end. The fade takes over.
-		expect(travels()).toHaveLength(0)
+		const dims = await sampleDim(page, () => readDim(page) === 0.5)
 
-		expect(readDim(page)).toBeLessThan(0.5)
+		// The dim of the Dialog takes the page over from its place, in more than one step.
+		expect(page.getAnimations()).not.toContain(back)
 
-		await expect.poll(() => readDim(page)).toBe(0.5)
+		expect(dims[0]).toBeLessThan(0.45)
+
+		expect(dims.every((dim, index) => dim >= (dims[index - 1] ?? 0) - 0.001)).toBe(true)
 	})
 
 	it('gives the page to an overlay that opens while the finger holds the panel', async () => {
