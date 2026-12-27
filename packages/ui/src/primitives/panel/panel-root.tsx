@@ -57,7 +57,7 @@ export function PanelRoot({ open, defaultOpen, onOpenChange, children }: PanelRo
 
 	const setOpen = useCallback(
 		(next: boolean) => {
-			function close() {
+			function close(): boolean {
 				for (const check of checks) {
 					const passed = check()
 
@@ -71,14 +71,19 @@ export function PanelRoot({ open, defaultOpen, onOpenChange, children }: PanelRo
 						})
 					}
 
-					return
+					return false
 				}
 
 				setOpenState(false)
+
+				return true
 			}
 
-			if (next) setOpenState(true)
-			else close()
+			if (!next) return close()
+
+			setOpenState(true)
+
+			return true
 		},
 		[checks, setOpenState],
 	)

@@ -10,9 +10,10 @@ export const spring = {
 	/** Fluid glide: the travel of a `Mark`, and a `layoutId` morph. */
 	slide: { type: 'spring', stiffness: 300, damping: 30 },
 	/**
-	 * A page that slides into the box of the page before it, such as a tab panel.
-	 * It is about as fast as `slide`, but it is critically damped. The box clips
-	 * its content, so an overshoot cuts the border of content at the edge.
+	 * A surface that slides into its place, such as a tab panel or an overlay panel.
+	 * It is about as fast as `slide`, but it is critically damped. The box of a tab
+	 * panel clips its content, so an overshoot cuts the border of content at the
+	 * edge. An overlay panel stops at its rest, and more damping makes it creep there.
 	 */
 	page: { type: 'spring', stiffness: 400, damping: 40 },
 	/** Close follow with no give: a `Mark` that keeps up with a flow of text, such as a read-along. */

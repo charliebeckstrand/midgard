@@ -1,6 +1,7 @@
 import { startTransition, useLayoutEffect, useState } from 'react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import { ContextMenu } from '../../../components/context-menu'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../components/drawer'
 import { Input } from '../../../components/input'
 import { Sheet, SheetPanel, SheetTitle } from '../../../components/sheet'
@@ -56,7 +57,7 @@ async function openPanel(ui = <Probe />, slot = 'drawer') {
 	return { panel, rest: panel.getBoundingClientRect().top }
 }
 
-/** An owner that takes the close in its state, and closes the panel from a layout effect of that commit. */
+/** An owner that answers in a transition, and closes the panel from a layout effect of that commit. */
 function SettlingOwner() {
 	const [asked, setAsked] = useState(false)
 
@@ -67,7 +68,7 @@ function SettlingOwner() {
 	}, [asked])
 
 	return (
-		<Drawer open={open} onOpenChange={() => setAsked(true)}>
+		<Drawer open={open} onOpenChange={() => startTransition(() => setAsked(true))}>
 			<DrawerPanel height="half">
 				<DrawerTitle>Swipe</DrawerTitle>
 			</DrawerPanel>
@@ -169,6 +170,29 @@ describe('Drawer swipe (real browser)', () => {
 		expect(Math.abs(readTop(panel) - rest)).toBeLessThanOrEqual(HALF_PIXEL)
 
 		expect(panel.style.translate).toBe('')
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+	})
+
+	it('stays open when a fast finger lifts back at the rest', async () => {
+		const onOpenChange = vi.fn()
+
+		const { panel, rest } = await openPanel(<Probe onOpenChange={onOpenChange} />)
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 100, 0)
+
+		finger('touchmove', 50, 112, 10)
+
+		finger('touchmove', 50, 162, 20)
+
+		// The lift is the first event that tells of the way back.
+		finger('touchend', 50, 100, 30)
+
+		await waitForOverlayRest(panel)
+
+		expect(Math.abs(readTop(panel) - rest)).toBeLessThanOrEqual(HALF_PIXEL)
 
 		expect(onOpenChange).not.toHaveBeenCalled()
 	})
@@ -312,6 +336,50 @@ describe('Drawer swipe (real browser)', () => {
 		flick()
 
 		await expect.poll(() => panel).toHaveAttribute('data-asks', '2')
+	})
+
+	it('stays at its rest when the finger drifts after its hold opened a context menu', async () => {
+		const { panel, rest } = await openPanel(
+			<Drawer defaultOpen>
+				<DrawerPanel height="half">
+					<DrawerTitle>Swipe</DrawerTitle>
+					<DrawerBody>
+						<ContextMenu aria-label="Row" items={[{ key: 'rename', label: 'Rename' }]}>
+							<div>Row</div>
+						</ContextMenu>
+						<p>Text</p>
+					</DrawerBody>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		/** Holds a finger on `target` until the page asks for a menu, and then drags it down. */
+		const drift = (target: Element) => {
+			const finger = makeFinger(target)
+
+			finger('touchstart', 50, 500)
+
+			target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+
+			finger('touchmove', 50, 512)
+
+			finger('touchmove', 50, 562)
+
+			const moved = Math.round(readTop(panel) - rest)
+
+			finger('touchcancel', 50, 562)
+
+			return moved
+		}
+
+		// No part takes this event, so the finger still swipes.
+		expect(drift(screen.getByText('Text'))).toBe(50)
+
+		await waitForOverlayRest(panel)
+
+		expect(drift(screen.getByText('Row'))).toBe(0)
+
+		expect(await screen.findByRole('menu')).toBeInTheDocument()
 	})
 
 	it('leaves the grip to the resize, also while the panel springs back', async () => {
@@ -888,7 +956,10 @@ describe('Drawer swipe (real browser)', () => {
 		expect(drag(screen.getByText('Tap'), 0, 30)).toEqual(still)
 	})
 
-	it('springs back while a form with unsaved work asks', async () => {
+	it.each([
+		['', false],
+		[' and another transition of the page waits', true],
+	])('springs back while a form with unsaved work asks%s', async (_, waits) => {
 		const { panel, rest } = await openPanel(
 			<UIProvider>
 				<Drawer defaultOpen>
@@ -906,6 +977,14 @@ describe('Drawer swipe (real browser)', () => {
 		)
 
 		await userEvent.fill(screen.getByLabelText('Name'), 'Ada')
+
+		if (waits) {
+			const work = deferred()
+
+			onTestFinished(() => work.resolve())
+
+			startTransition(() => work.promise)
+		}
 
 		const finger = makeFinger(screen.getByText('Swipe'))
 

@@ -18,7 +18,7 @@ import { duration } from './base'
 import { spring } from './spring'
 
 export const panel = {
-	enter: spring.fit,
+	enter: spring.page,
 	exit: spring.throw,
 	fade: duration[150] * 1000,
 } as const

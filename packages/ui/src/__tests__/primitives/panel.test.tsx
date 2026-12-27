@@ -6,6 +6,7 @@ import type { PanelCloseCheck } from '../../primitives/panel/context'
 import { PanelA11yContext, usePanelA11y, usePanelCloseCheck } from '../../primitives/panel/context'
 import { PanelClose } from '../../primitives/panel/panel-close'
 import { PanelRoot } from '../../primitives/panel/panel-root'
+import { PanelTrigger } from '../../primitives/panel/panel-trigger'
 import { createPanel } from '../../primitives/panel/slots'
 import { k } from '../../recipes/kata/panel'
 import { bySlot, renderUI } from '../helpers'
@@ -123,6 +124,27 @@ describe('PanelClose', () => {
 	})
 })
 
+describe('PanelTrigger', () => {
+	// The page under a panel that is not modal stays live, so its trigger takes a press while it is open.
+	it('keeps an open panel open', () => {
+		const onOpenChange = vi.fn()
+
+		renderUI(
+			<PanelRoot defaultOpen onOpenChange={onOpenChange}>
+				<PanelTrigger>Open</PanelTrigger>
+			</PanelRoot>,
+		)
+
+		const trigger = screen.getByText('Open')
+
+		fireEvent.click(trigger)
+
+		expect(trigger).toHaveAttribute('data-open')
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+	})
+})
+
 describe('PanelRoot close checks', () => {
 	function Check({ check }: { check: PanelCloseCheck }) {
 		const addCheck = usePanelCloseCheck()
@@ -153,7 +175,11 @@ describe('PanelRoot close checks', () => {
 
 		close()
 
-		return { onOpenChange, close, dropChecks: () => rerender(tree([])) }
+		return {
+			onOpenChange,
+			close,
+			showChecks: (...shown: PanelCloseCheck[]) => rerender(tree(shown)),
+		}
 	}
 
 	it('closes at once when each check passes', () => {
@@ -166,15 +192,29 @@ describe('PanelRoot close checks', () => {
 	})
 
 	it('stays open on a refusal, and closes after the check goes', () => {
-		const { onOpenChange, close, dropChecks } = closeWith(() => false)
+		const { onOpenChange, close, showChecks } = closeWith(() => false)
 
 		expect(onOpenChange).not.toHaveBeenCalled()
 
-		dropChecks()
+		showChecks()
 
 		close()
 
 		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+	})
+
+	it('still asks a check after another one goes', () => {
+		const passes = () => true
+
+		const refuses = () => false
+
+		const { onOpenChange, close, showChecks } = closeWith(passes, refuses)
+
+		showChecks(refuses)
+
+		close()
+
+		expect(onOpenChange).not.toHaveBeenCalled()
 	})
 
 	it('asks the checks after a question that passes', async () => {
