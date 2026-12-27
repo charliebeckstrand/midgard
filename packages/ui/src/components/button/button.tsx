@@ -30,8 +30,9 @@ export type ButtonProps = TooltipProp & ButtonBaseProps & PolymorphicProps<'butt
  * A `flush` button has the look of a `bare` one, and its padding takes no room.
  * Its label thus lines up with the content above and below it, and the button
  * sits in a line of text as a word. Its wash and its focus ring paint over the
- * space around it. At the edge of a box that clips, such as the scrolling body
- * of a drawer, a margin class such as `my-0` puts the room of that axis back.
+ * space around it. A box that clips, such as the scrolling body of a drawer,
+ * cuts them at its edge. Give that box more padding, or give the button a margin
+ * class such as `my-0`, which puts the room of that axis back.
  *
  * A loading button stays enabled, so it keeps the focus that it has. It is
  * `aria-disabled`, leaves the tab order, and cancels each activation, the

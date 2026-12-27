@@ -167,8 +167,10 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 				</DialogHeader>
 
 				{/* A panel body mutes its text, for the prose of a dialog. The body here holds
-				    results, so it takes the default text color, as the page does. */}
-				<DialogBody className="text-zinc-950 dark:text-white">
+				    results, so it takes the default text color, as the page does. The body
+				    clips, so it pads its sides for the wash and the ring of a flush button. The
+				    margin takes that padding back, and the content does not move. */}
+				<DialogBody className="-mx-3 px-3 text-zinc-950 dark:text-white">
 					{shown?.onBackToSearch === undefined ? null : (
 						<Button
 							variant="flush"
