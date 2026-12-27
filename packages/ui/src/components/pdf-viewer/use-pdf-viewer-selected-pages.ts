@@ -23,6 +23,10 @@ function readSelectedPages(list: HTMLElement): SelectedPages | null {
 	return ends.length > 0 ? { first: Math.min(...ends), last: Math.max(...ends) } : null
 }
 
+function samePages(prev: SelectedPages | null, next: SelectedPages | null) {
+	return prev?.first === next?.first && prev?.last === next?.last
+}
+
 /**
  * Finds the pages of `list` that hold selected text: the page of each end of the selection, and
  * each page between them. Each page has its 0-based index in `data-index`.
@@ -41,10 +45,12 @@ export function usePdfViewerSelectedPages(list: RefObject<HTMLElement | null>) {
 	useEffect(
 		() =>
 			subscribeDocumentEvent('selectionchange', () => {
-				const next = list.current && readSelectedPages(list.current)
+				const { current } = list
+
+				const next = current ? readSelectedPages(current) : null
 
 				// A drag changes the selection at each move, and mostly in the same pages.
-				setPages((prev) => (prev?.first === next?.first && prev?.last === next?.last ? prev : next))
+				setPages((prev) => (samePages(prev, next) ? prev : next))
 			}),
 		[list],
 	)
