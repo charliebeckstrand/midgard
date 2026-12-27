@@ -111,8 +111,8 @@ export type CommandPaletteProps = Pick<DialogProps, 'open' | 'defaultOpen'> &
 		placeholder?: string
 		/**
 		 * Controls between the search field and the X close, such as a `Segment`
-		 * that picks where to search. A press on a button there does not move the
-		 * focus, so the reader keeps typing in the search field.
+		 * that selects where to search. A press on a button there does not move the
+		 * focus, so the search field still gets the keys.
 		 *
 		 * @defaultValue No controls.
 		 */

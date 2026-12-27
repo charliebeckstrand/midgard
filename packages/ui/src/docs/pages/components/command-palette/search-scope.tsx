@@ -1,4 +1,4 @@
-import { Globe, Library } from 'lucide-react'
+import { CircleDashed, List } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'ui/button'
 import {
@@ -10,22 +10,16 @@ import {
 import { foldText } from 'ui/core'
 import { Icon } from 'ui/icon'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
+import { tasks } from '../../../data/tasks.ts'
 
-const books = [
-	{ title: 'Dune', owned: true },
-	{ title: 'Emma', owned: false },
-	{ title: 'Middlemarch', owned: true },
-	{ title: 'Ulysses', owned: false },
-]
-
-function MatchingBooks({ owned }: { owned: boolean }) {
+function MatchingTasks({ open }: { open: boolean }) {
 	const query = foldText(useCommandPaletteDeferredQuery())
 
-	return books
-		.filter((book) => (book.owned || !owned) && foldText(book.title).includes(query))
-		.map((book) => (
-			<CommandPaletteItem key={book.title}>
-				<CommandPaletteLabel>{book.title}</CommandPaletteLabel>
+	return tasks
+		.filter((task) => (task.status !== 'done' || !open) && foldText(task.title).includes(query))
+		.map((task) => (
+			<CommandPaletteItem key={task.id}>
+				<CommandPaletteLabel>{task.title}</CommandPaletteLabel>
 			</CommandPaletteItem>
 		))
 }
@@ -37,26 +31,26 @@ export default function SearchScope() {
 
 	return (
 		<>
-			<Button onClick={() => setOpen(true)}>Search books</Button>
+			<Button onClick={() => setOpen(true)}>Search tasks</Button>
 			<CommandPalette
 				open={open}
 				onOpenChange={setOpen}
 				triggerShortcut={false}
-				placeholder={scope === 'all' ? 'Search all books' : 'Search your books'}
+				placeholder={scope === 'all' ? 'Search all tasks' : 'Search open tasks'}
 				actions={
 					<Segment value={scope} onValueChange={(value) => setScope(value ?? 'all')}>
 						<SegmentControl aria-label="Where to search">
-							<SegmentItem value="all" aria-label="All books">
-								<Icon icon={<Globe />} />
+							<SegmentItem value="all" aria-label="All tasks">
+								<Icon icon={<List />} />
 							</SegmentItem>
-							<SegmentItem value="owned" aria-label="Your books">
-								<Icon icon={<Library />} />
+							<SegmentItem value="open" aria-label="Open tasks">
+								<Icon icon={<CircleDashed />} />
 							</SegmentItem>
 						</SegmentControl>
 					</Segment>
 				}
 			>
-				<MatchingBooks owned={scope === 'owned'} />
+				<MatchingTasks open={scope === 'open'} />
 			</CommandPalette>
 		</>
 	)

@@ -1,11 +1,13 @@
 import { X } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 import { Button } from '../../../components/button'
+import { CommandPalette, CommandPaletteItem } from '../../../components/command-palette'
 import { Icon } from '../../../components/icon'
 import { baseline, rows } from '../../a11y/cases'
 import { getSlot, renderUI } from '../../helpers'
 import { overlappingHitAreas } from '../geometry/helpers/geometry-invariants'
 import { packed, visibleHitAreas } from '../geometry/helpers/packed-controls'
+import { waitForOverlayRest } from '../helpers/motion-frame'
 
 /**
  * The hit areas of `TouchTarget` at the 44px floor of a coarse pointer. Two
@@ -43,6 +45,31 @@ describe('hit areas at the coarse floor', () => {
 })
 
 describe('hit areas of packed controls at the coarse floor', () => {
+	// The palette renders in a portal, so it is not a case of `packed`.
+	it('CommandPalette actions have no two hit areas that overlap', async () => {
+		renderUI(
+			<CommandPalette
+				open
+				onOpenChange={() => {}}
+				actions={['Sort', 'Filter'].map((name) => (
+					<Button key={name} variant="bare" aria-label={name}>
+						<Icon icon={<X />} />
+					</Button>
+				))}
+			>
+				<CommandPaletteItem>Item</CommandPaletteItem>
+			</CommandPalette>,
+		)
+
+		const row = getSlot(document.body, 'command-palette-search')
+
+		await waitForOverlayRest(row)
+
+		expect(visibleHitAreas(row)).toBe(3)
+
+		expect(overlappingHitAreas(row)).toEqual([])
+	})
+
 	it.each(rows(packed))('%s has no two hit areas that overlap', (_name, { element }) => {
 		const { container } = renderUI(element)
 
