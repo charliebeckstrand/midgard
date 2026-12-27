@@ -249,6 +249,30 @@ describe('the search of an election', () => {
 		expect(search('.')).toEqual([])
 	})
 
+	it('names a candidate after the two leaders for a query and a name with marks', () => {
+		const { contest: office, entries } = races[0] ?? {}
+
+		const [race] = entries ?? []
+
+		const [first] = race?.candidates ?? []
+
+		if (office === undefined || race === undefined || first === undefined)
+			throw new Error('The fixtures have no race.')
+
+		const candidates = ['Ada Low', 'Bo Reed', "Ann O'Connor"].map((name) => ({ ...first, name }))
+
+		const [group] = searchGroups(
+			{
+				election,
+				races: [{ contest: office, entries: [{ ...race, candidates }] }],
+				subregions: [],
+			},
+			'o’connor',
+		)
+
+		expect(group?.rows[0]?.description).toBe("Ada Low, Bo Reed, Ann O'Connor")
+	})
+
 	it('leaves out a group with no match', () => {
 		expect(headings('qqqq')).toEqual([])
 	})
