@@ -445,7 +445,7 @@ describe('AddressInput', () => {
 
 		expect(screen.queryByRole('button', { name: 'Clear selection' })).toBeNull()
 
-		expect(bySlot(container, 'icon')).toBeInTheDocument()
+		expect(bySlot(container, 'suffix')?.querySelector('svg.lucide-map-pin')).toBeInTheDocument()
 	})
 
 	it('keeps the pin, not the Combobox chevron, while read-only with a selection', () => {
@@ -509,6 +509,9 @@ describe('AddressInput', () => {
 
 		// The pulse, and the standing dim that takes its place under reduced motion.
 		expect(field).toHaveClass('motion-safe:animate-pulse', 'motion-reduce:opacity-50')
+
+		// The dots take the place of the pin.
+		expect(bySlot(container, 'suffix')?.querySelector('svg.lucide-map-pin')).toBeNull()
 
 		suggestions.resolve([{ id: '1', label: '123 Main St' }])
 
