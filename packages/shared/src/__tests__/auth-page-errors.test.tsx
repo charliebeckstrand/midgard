@@ -77,3 +77,27 @@ describe('the refusal of an auth page', () => {
 		expect(await refuse(Page, submit, status, code)).toEqual([])
 	})
 })
+
+describe('the passkey button of the LoginPage', () => {
+	it('asks for one passkey for a double press, and works again after a refusal', async () => {
+		const fetch = vi.fn(async () => Response.json({ message: 'Refused.' }, { status: 400 }))
+
+		vi.stubGlobal('fetch', fetch)
+
+		render(<LoginPage />, { wrapper: UIProvider })
+
+		const passkey = screen.getByRole('button', { name: 'Sign in with a passkey' })
+
+		fireEvent.click(passkey)
+
+		fireEvent.click(passkey)
+
+		await waitFor(() => expect(passkey).not.toHaveAttribute('aria-busy', 'true'))
+
+		expect(fetch).toHaveBeenCalledTimes(1)
+
+		fireEvent.click(passkey)
+
+		await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+	})
+})

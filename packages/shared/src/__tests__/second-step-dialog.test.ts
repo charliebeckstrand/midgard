@@ -139,6 +139,9 @@ describe('SecondStepDialog', () => {
 
 		await act(async () => pass({ response: new Response(null, { status: 204 }) }))
 
+		// A dialog in its exit is inert.
+		expect(dialog()?.hasAttribute('inert')).toBe(false)
+
 		await act(async () => button('Cancel').click())
 
 		// The request of the open dialog still gets the answer of the user.
