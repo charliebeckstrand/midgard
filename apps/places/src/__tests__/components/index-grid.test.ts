@@ -51,8 +51,6 @@ async function search(query: string) {
 
 afterEach(() => {
 	vi.useRealTimers()
-
-	vi.restoreAllMocks()
 })
 
 describe('IndexGrid', () => {

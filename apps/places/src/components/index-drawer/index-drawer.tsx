@@ -81,16 +81,16 @@ export function IndexDrawer({
 					: [{ label: title, onPick: onBack }, { label: record.name }]
 			}
 			menu={record === null ? null : <RecordMenu record={record} {...tools} />}
-			// The list and a record each take the height of their content. A long list
-			// stops below the top edge, so the map stays in view above it. It never
-			// meets that edge, so its corners stay round at the cap.
-			className={onList ? 'max-h-[85%] not-data-swiping:data-full:rounded-t-2xl' : undefined}
-			// The grid shrinks to the cap and scrolls its rows. A percentage height
-			// cannot do that, because the panel has no height of its own.
+			// The grid shrinks to the height that the panel leaves, and scrolls its rows.
+			// A percentage height cannot do that, because the panel has no height of its
+			// own.
 			bodyClassName={onList ? 'flex flex-col' : undefined}
 		>
 			<Activity mode={onList ? 'visible' : 'hidden'}>
-				<div ref={keepFocusInDrawer} className="flex min-h-0 flex-col">
+				{/* The cap keeps the map in view above a long list. It is on the list and not
+				on the panel, because a panel whose cap changes with its step jumps to the
+				next height and does not travel to it. */}
+				<div ref={keepFocusInDrawer} className="flex max-h-[75dvh] min-h-0 flex-col">
 					{list}
 				</div>
 			</Activity>

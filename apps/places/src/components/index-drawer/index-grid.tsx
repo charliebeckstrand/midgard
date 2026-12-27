@@ -117,9 +117,9 @@ export function IndexGrid<T extends MapRecord>({
 	// The height that the list keeps during a search, or `undefined` without one.
 	const [searchHeight, setSearchHeight] = useState<number>()
 
-	// The drawer takes the height of its rows. A search that removes rows would
-	// make it shorter and move the search field under the reader, so the list keeps
-	// the height that it had before the first letter.
+	// The drawer takes the height of its rows, so a search that removes rows would
+	// move the search field. The list thus keeps the height that it had before the
+	// first letter.
 	function holdHeight(query: string) {
 		if (query === '') setSearchHeight(undefined)
 		else if (searchHeight === undefined && listRef.current) {
