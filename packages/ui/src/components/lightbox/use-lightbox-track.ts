@@ -538,9 +538,9 @@ export function useLightboxTrack(
 	}, [center])
 
 	// The owner kept the viewer open, so the photo goes back to rest. A close
-	// takes the photo from the swipe, and the restore then does nothing. An owner
-	// can close from a layout effect of the commit of its answer. React runs that
-	// close before the microtask.
+	// takes the photo from the swipe, and the restore then does nothing. The stage
+	// takes it in a later layout effect of the same commit, and an owner can close
+	// from a layout effect too. Both run before the microtask.
 	const restore = useEffectEvent(() => pose.restore())
 
 	useLayoutEffect(() => {
