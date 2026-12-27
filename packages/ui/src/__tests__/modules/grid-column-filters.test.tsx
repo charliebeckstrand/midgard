@@ -1718,6 +1718,187 @@ describe('Grid select filter checklist', () => {
 
 		expect(listed()).toEqual([['Manager', undefined]])
 	})
+
+	it('shows declared options that arrive while the sheet is open, and names an applied value', () => {
+		const grid = (options: { label: string; value: string }[]) => (
+			<Grid
+				columns={[name, { ...role, filterable: { type: 'select', options } }]}
+				rows={rows}
+				getKey={getKey}
+				columnFilters={{
+					manual: true,
+					defaultValue: [{ id: 'role', value: createGroup('and', [roleRule('in', ['Manager'])]) }],
+				}}
+			/>
+		)
+
+		const { rerender } = renderUI(grid([]))
+
+		edit('Role')
+
+		expect(listed()).toEqual([['Manager', undefined]])
+
+		rerender(
+			grid([
+				{ label: 'Draws', value: 'Designer' },
+				{ label: 'Runs a team', value: 'Manager' },
+			]),
+		)
+
+		expect(listed()).toEqual([
+			['Draws', undefined],
+			['Runs a team', undefined],
+		])
+
+		expect(checked()).toEqual(['Runs a team'])
+	})
+
+	it('keeps a checked value in the list when new options do not hold it', () => {
+		const onValueChange = vi.fn()
+
+		const grid = (options?: { label: string; value: string }[]) => (
+			<Grid
+				columns={[name, { ...role, filterable: { type: 'select', ...(options && { options }) } }]}
+				rows={rows}
+				getKey={getKey}
+				columnFilters={{ onValueChange }}
+			/>
+		)
+
+		const { rerender } = renderUI(grid())
+
+		open('Role')
+
+		tick('Developer')
+
+		rerender(grid([{ label: 'Runs a team', value: 'Manager' }]))
+
+		expect(listed()).toEqual([
+			['Runs a team', '1 row'],
+			['Developer', '2 rows'],
+		])
+
+		expect(checked()).toEqual(['Developer'])
+
+		tick('Runs a team')
+
+		apply()
+
+		expect(onValueChange.mock.lastCall?.[0]).toMatchObject([
+			{ id: 'role', value: { children: [{ operator: 'in', value: ['Manager', 'Developer'] }] } },
+		])
+	})
+
+	it('drops a value that new options do not hold when the reader clears it, and keeps the focus in the list', async () => {
+		const grid = (value: string) => (
+			<Grid
+				columns={[
+					name,
+					{ ...role, filterable: { type: 'select', options: [{ label: value, value }] } },
+				]}
+				rows={rows}
+				getKey={getKey}
+			/>
+		)
+
+		const { rerender } = renderUI(grid('Developer'))
+
+		open('Role')
+
+		tick('Developer')
+
+		rerender(grid('Manager'))
+
+		expect(checked()).toEqual(['Developer'])
+
+		act(() => screen.getByRole('checkbox', { name: 'Developer' }).focus())
+
+		tick('Developer')
+
+		expect(listed()).toEqual([['Manager', '1 row']])
+
+		await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Manager' })).toHaveFocus())
+	})
+
+	it('keeps the value that a sheet opened on in the list, checked or not, when the owner lifts the filter', () => {
+		const grid = (value: GridColumnFilterState[]) => (
+			<Grid
+				columns={[name, { ...role, filterable: { type: 'select', options: [] } }]}
+				rows={rows}
+				getKey={getKey}
+				columnFilters={{ manual: true, value }}
+			/>
+		)
+
+		const { rerender } = renderUI(
+			grid([{ id: 'role', value: createGroup('and', [roleRule('in', ['Manager'])]) }]),
+		)
+
+		edit('Role')
+
+		rerender(grid([]))
+
+		expect(checked()).toEqual(['Manager'])
+
+		tick('Manager')
+
+		expect(checked()).toEqual([])
+
+		expect(listed()).toEqual([['Manager', undefined]])
+	})
+
+	it('shows no counts in a grouped grid while infinite scroll has more rows', () => {
+		renderUI(
+			<Grid
+				columns={[name, role, team]}
+				rows={rows}
+				getKey={getKey}
+				groupBy={{ value: 'team' }}
+				infiniteScroll={{ hasMore: true, onLoadMore: () => {} }}
+			/>,
+		)
+
+		open('Role')
+
+		expect(listed()).toEqual([
+			['Designer', undefined],
+			['Developer', undefined],
+			['Manager', undefined],
+		])
+	})
+
+	it('shows no counts while infinite scroll has more rows, and shows them at the end', () => {
+		const grid = (hasMore: boolean) => (
+			<Grid
+				columns={[name, role]}
+				rows={rows}
+				getKey={getKey}
+				infiniteScroll={{ hasMore, onLoadMore: () => {} }}
+			/>
+		)
+
+		const { rerender } = renderUI(grid(true))
+
+		open('Role')
+
+		expect(listed()).toEqual([
+			['Designer', undefined],
+			['Developer', undefined],
+			['Manager', undefined],
+		])
+
+		fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+		rerender(grid(false))
+
+		open('Role')
+
+		expect(listed()).toEqual([
+			['Designer', '1 row'],
+			['Developer', '2 rows'],
+			['Manager', '1 row'],
+		])
+	})
 })
 
 describe('Grid faceted number span', () => {
@@ -1774,5 +1955,25 @@ describe('Grid faceted number span', () => {
 		expect(min).toHaveAttribute('min', '19')
 
 		expect(max).toHaveAttribute('max', '52')
+	})
+
+	it('does not clamp to the loaded rows while infinite scroll has more', () => {
+		renderUI(
+			<Grid
+				columns={columns}
+				rows={rows}
+				getKey={getKey}
+				columnFilters={{ value: [{ id: 'age', value: between() }] }}
+				infiniteScroll={{ hasMore: true, onLoadMore: () => {} }}
+			/>,
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: /^Filter Age/ }))
+
+		fireEvent.click(screen.getByRole('menuitem', { name: 'Edit filters' }))
+
+		expect(screen.getByRole('spinbutton', { name: 'Age minimum' })).not.toHaveAttribute('min')
+
+		expect(screen.getByRole('spinbutton', { name: 'Age maximum' })).not.toHaveAttribute('max')
 	})
 })

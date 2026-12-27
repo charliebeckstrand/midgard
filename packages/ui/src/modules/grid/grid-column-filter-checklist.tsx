@@ -121,6 +121,7 @@ export function GridColumnFilterChecklist({
 				<List
 					items={shown}
 					getKey={(choice) => choice.value}
+					keepFocusOnRemove
 					variant="bare"
 					aria-label={label}
 					className={slots.list}

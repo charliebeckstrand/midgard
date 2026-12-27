@@ -126,6 +126,12 @@ type GridTableParams<T> = {
 	fitContent?: boolean
 	/** Hold the auto-fit column widths steady against appended rows (infinite scroll); the initial fit, structural changes, and container resizes still apply. */
 	stableColumnWidths?: boolean
+	/**
+	 * Whether no more rows can load. It is false while infinite scroll has more
+	 * rows to load, and the filter sheets then show no count and no span.
+	 * @defaultValue true
+	 */
+	whole?: boolean
 	/** Whether the body is windowed, so a fit that reads the rows again reads the first window too. */
 	windowed?: boolean
 	columnSizing?: GridColumnSizingOptions
@@ -472,13 +478,15 @@ function useFilterView<T>(args: {
 	enabled: boolean
 	/** Whether the consumer filters, so the columns have no facets. */
 	manual: boolean
+	/** Whether no more rows can load (see {@link GridTableParams}). */
+	whole: boolean
 	columns: GridColumn<T>[]
 	applied: GridColumnFilterState[]
 	affordance: GridColumnFilter['affordance'] | undefined
 	/** The faceted cells of each column (see {@link useFacetSource}). */
 	facetCells: (id: string) => ReadonlyMap<unknown, CellTally>
 }): GridColumnFilter | null {
-	const { write, enabled, manual, columns, applied, facetCells } = args
+	const { write, enabled, manual, whole, columns, applied, facetCells } = args
 
 	const affordance = args.affordance ?? 'header'
 
@@ -491,8 +499,8 @@ function useFilterView<T>(args: {
 	const { locale } = useLocale()
 
 	const actions = useMemo(
-		() => columnFilterActions(write, filterableIds(columns), manual, facetCells, locale),
-		[write, columns, manual, facetCells, locale],
+		() => columnFilterActions(write, filterableIds(columns), manual, whole, facetCells, locale),
+		[write, columns, manual, whole, facetCells, locale],
 	)
 
 	return useMemo(
@@ -587,6 +595,7 @@ export function useGridTable<T>({
 	resizable = false,
 	fitContent = false,
 	stableColumnWidths = false,
+	whole = true,
 	windowed = false,
 	columnSizing: columnSizingConfig,
 	globalFilter: globalFilterConfig,
@@ -982,6 +991,7 @@ export function useGridTable<T>({
 		write: writeColumnFilters,
 		enabled: hasColumnFilters,
 		manual: filterManual,
+		whole,
 		columns,
 		applied: resolvedColumnFilters,
 		affordance: columnFiltersConfig?.affordance,
