@@ -39,6 +39,7 @@ const rainbows = makeRecord({
 
 const blues = makeRecord({
 	id: 'r2',
+	createdAt: '2026-12-26T20:00:00.000Z',
 	title: 'Pastel Blues',
 	artist: 'Nina Simone',
 	artists: [{ id: 'nina', name: 'Nina Simone' }],

@@ -1,0 +1,133 @@
+import type { GridProps } from 'ui/modules/grid'
+import type { RecordSort, SortKey } from './record-sort'
+import { NEWEST_FIRST } from './record-sort'
+
+/*
+ * How the collection shows. The settings are in one cookie, so the server
+ * renders the page with those of the user, and the first paint is the final
+ * layout (CONVENTIONS §3.13). What the collection shows, such as the records of
+ * one artist, is in the address (`useCollectionAddress`).
+ */
+
+/** The cookie that holds the settings. */
+export const SETTINGS_COOKIE = 'vinyl-collection'
+
+/** The columns of the Grid, in their first order. The column of the cover has no title, so its id is the name that the column manager shows. */
+export const COLUMN_IDS = [
+	'Cover',
+	'title',
+	'artist',
+	'year',
+	'label',
+	'number',
+	'format',
+	'condition',
+	'paid',
+	'rating',
+] as const
+
+export type ColumnId = (typeof COLUMN_IDS)[number]
+
+const VIEWS = ['covers', 'grid'] as const
+
+/** The collection as a wall of covers, or as the rows of a Grid. */
+export type CollectionView = (typeof VIEWS)[number]
+
+/** The size of a cover in the Grid. */
+export type GridCoverSize = NonNullable<GridProps<unknown>['phoneLeadSize']>
+
+const COVER_SIZES: readonly GridCoverSize[] = ['sm', 'md', 'lg']
+
+const SORT_KEYS: readonly SortKey[] = [
+	'added',
+	'title',
+	'artist',
+	'year',
+	'label',
+	'rating',
+	'number',
+	'format',
+	'condition',
+	'paid',
+]
+
+export type CollectionSettings = {
+	view: CollectionView
+	coverSize: GridCoverSize
+	sort: RecordSort
+	/** The columns that the user hides. */
+	hidden: readonly ColumnId[]
+	/** The order of the columns. */
+	order: readonly ColumnId[]
+}
+
+/** The settings of a user who changed none. */
+const DEFAULTS: CollectionSettings = {
+	view: 'covers',
+	coverSize: 'md',
+	sort: NEWEST_FIRST,
+	hidden: ['number', 'format', 'condition', 'paid'],
+	order: COLUMN_IDS,
+}
+
+/** The one of `options` that `value` is, or `undefined` for none. */
+function findOption<T>(options: readonly T[], value: unknown): T | undefined {
+	return options.find((option) => option === value)
+}
+
+/** The columns that `value` lists, or `undefined` when it is not a list. */
+function readColumns(value: unknown): ColumnId[] | undefined {
+	if (!Array.isArray(value)) return undefined
+
+	const listed = new Set(value)
+
+	return COLUMN_IDS.filter((id) => listed.has(id))
+}
+
+/** The stored fields of the cookie, or none when it holds something else. */
+function readFields(cookie: string | undefined): Record<string, unknown> {
+	try {
+		const stored: unknown = JSON.parse(cookie ?? '')
+
+		return typeof stored === 'object' && stored !== null ? { ...stored } : {}
+	} catch {
+		return {}
+	}
+}
+
+function readSort(value: unknown): RecordSort | undefined {
+	if (!Array.isArray(value)) return undefined
+
+	const by = findOption(SORT_KEYS, value[0])
+
+	const direction = findOption(['asc', 'desc'] as const, value[1])
+
+	return by && direction && { by, direction }
+}
+
+/** Every column, in the stored order. A column that the order does not have, because it is newer, is last. */
+function readOrder(value: unknown): ColumnId[] | undefined {
+	if (!Array.isArray(value)) return undefined
+
+	const listed = value.map((id) => findOption(COLUMN_IDS, id)).filter((id) => id !== undefined)
+
+	return [...new Set([...listed, ...COLUMN_IDS])]
+}
+
+/** The settings in the value of the cookie. A missing or unknown field has its default. */
+export function parseSettings(cookie: string | undefined): CollectionSettings {
+	const { view, coverSize, sort, hidden, order } = readFields(cookie)
+
+	return {
+		view: findOption(VIEWS, view) ?? DEFAULTS.view,
+		coverSize: findOption(COVER_SIZES, coverSize) ?? DEFAULTS.coverSize,
+		sort: readSort(sort) ?? DEFAULTS.sort,
+		hidden: readColumns(hidden) ?? DEFAULTS.hidden,
+		order: readOrder(order) ?? DEFAULTS.order,
+	}
+}
+
+/** The value of the cookie for `settings`. */
+export function formatSettings({ sort, ...settings }: CollectionSettings): string {
+	return JSON.stringify({ ...settings, sort: [sort.by, sort.direction] })
+}

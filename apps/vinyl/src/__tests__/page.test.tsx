@@ -8,6 +8,7 @@ import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../app/page'
 import type { VinylRecord } from '../types'
+import { SETTINGS_COOKIE } from '../utilities/collection-settings'
 import { makeRecord } from './fixtures'
 
 vi.mock('auth', () => ({ requireSession: vi.fn(), requireGateway: vi.fn() }))
@@ -16,9 +17,16 @@ vi.mock('@/server/mimir', () => ({ mimir: {} }))
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
 
+/** The cookies of the request, by name. */
+const requestCookies = vi.hoisted(() => new Map<string, { value: string }>())
+
+vi.mock('next/headers', () => ({ cookies: async () => requestCookies }))
+
 const user = { id: 'u1', email: 'ann@example.com', name: null, is_verified: true }
 
 beforeEach(() => {
+	requestCookies.clear()
+
 	vi.mocked(requireSession)
 		.mockReset()
 		.mockResolvedValue({ user } as Session)
@@ -78,6 +86,19 @@ describe('Page', () => {
 		answer([makeRecord()])
 
 		expect((await readTo('In Rainbows')).getByText('In Rainbows')).toBeInTheDocument()
+	})
+
+	it('renders the view of the cookie on the server', async () => {
+		vi.mocked(requireGateway).mockResolvedValue([makeRecord()])
+
+		requestCookies.set(SETTINGS_COOKIE, { value: '{"view":"grid"}' })
+
+		const readTo = await stream()
+
+		const page = await readTo('In Rainbows')
+
+		// The records come in a hidden box, which the script of React puts in its place.
+		expect(page.getByRole('grid', { name: 'Records', hidden: true })).toBeInTheDocument()
 	})
 
 	it('starts the read of the records before the session answers', () => {

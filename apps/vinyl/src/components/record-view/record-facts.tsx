@@ -11,7 +11,6 @@ import {
 import { DateTime } from 'ui/date-time'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
 import { useMediaQuery } from 'ui/hooks'
-import { useIntl } from 'ui/primitives/intl'
 import { Divider } from 'ui/structure/divider'
 import { Stack } from 'ui/structure/stack'
 import type { VinylRecord } from '../../types'
@@ -22,6 +21,7 @@ import {
 	formatGenres,
 	releaseDateFormat,
 } from '../../utilities/pressing-text'
+import { Price } from '../price'
 
 /** A term and its value. */
 type Fact = [term: string, value: ReactNode]
@@ -83,18 +83,13 @@ export type RecordFactsProps = {
 export function RecordFacts({ record }: RecordFactsProps) {
 	const isWide = useMediaQuery('(min-width: 48rem)')
 
-	const intl = useIntl()
-
 	const { mediaCondition, sleeveCondition, price, purchasedOn, releasedOn, genres } = record
 
 	const all: Fact[] = [
 		['Color', record.color],
 		['Record', mediaCondition && GRADES[mediaCondition]],
 		['Sleeve', sleeveCondition && GRADES[sleeveCondition]],
-		[
-			'Price',
-			price && intl.formatNumber(price.amount, { style: 'currency', currency: price.currency }),
-		],
+		['Price', price && <Price price={price} />],
 		['Purchased', purchasedOn && <DateTime value={purchasedOn} format={DAY_FORMAT} />],
 		['Store', record.store],
 		[

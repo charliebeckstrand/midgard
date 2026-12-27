@@ -1,0 +1,83 @@
+'use client'
+
+import { useMediaQuery } from 'ui/hooks'
+import { Grid } from 'ui/modules/grid'
+import type { VinylRecord } from '../../types'
+import type { ColumnId } from '../../utilities/collection-settings'
+import { coverUrl } from '../../utilities/cover-url'
+import { NEWEST_FIRST } from '../../utilities/record-sort'
+import { useCollectionSettings } from '../collection-settings'
+import { CoverArt } from '../cover-art'
+import { gridColumns } from './grid-columns'
+
+/** The columns of a row on a phone. Each has a line of its own beside the cover. */
+const PHONE_COLUMNS: readonly ColumnId[] = ['title', 'artist', 'year']
+
+/** The cover of a row on a phone. A press on the row opens the record, which has the viewer. */
+function phoneCover({ cover }: VinylRecord) {
+	return <CoverArt src={cover && coverUrl(cover, 250)} className="size-full" />
+}
+
+/** Props for {@link RecordGrid}. */
+export type RecordGridProps = {
+	/** The records, in the order of the sort. */
+	records: readonly VinylRecord[]
+	/** Fires with the id of the record that the user opens. */
+	onOpen: (id: string) => void
+	/** The column manager is open. */
+	managing: boolean
+	onManagingChange: (managing: boolean) => void
+}
+
+/**
+ * The collection as rows. The page sorts the records for the covers too, so the
+ * Grid shows them in the order that it gets, and a press on a header only
+ * changes the setting. A header that clears its sort gives the newest first.
+ */
+export function RecordGrid({ records, onOpen, managing, onManagingChange }: RecordGridProps) {
+	const { settings, changeSettings } = useCollectionSettings()
+
+	const { coverSize, sort, hidden, order } = settings
+
+	// A phone shows no headers, so the menu of the bar sorts there. A sortable column adds a second one.
+	const hasHeaders = useMediaQuery('(min-width: 40rem)')
+
+	return (
+		<Grid<VinylRecord>
+			tableProps={{ 'aria-label': 'Records' }}
+			columns={gridColumns(coverSize, hasHeaders)}
+			rows={records}
+			getKey={({ id }) => id}
+			rowLabel={({ title }) => title}
+			onRowClick={({ id }) => onOpen(id)}
+			sort={{
+				manual: true,
+				value: sort.by === 'added' ? [] : [{ column: sort.by, direction: sort.direction }],
+				onValueChange: ([next]) =>
+					changeSettings({
+						sort: next
+							? { by: next.column as typeof sort.by, direction: next.direction }
+							: NEWEST_FIRST,
+					}),
+			}}
+			columnManager={{
+				toolbar: false,
+				open: managing,
+				onOpenChange: onManagingChange,
+				hidden: new Set(hidden),
+				onHiddenChange: (next) => changeSettings({ hidden: [...next] as ColumnId[] }),
+			}}
+			columnOrder={{
+				value: [...order],
+				onValueChange: (next) => changeSettings({ order: next as ColumnId[] }),
+			}}
+			phoneColumns={PHONE_COLUMNS}
+			phoneLead={hidden.includes('Cover') ? undefined : phoneCover}
+			phoneLeadSize={coverSize}
+			resizable={false}
+			pagination={false}
+			maxHeight="fill"
+			header={{ position: 'sticky' }}
+		/>
+	)
+}

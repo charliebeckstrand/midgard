@@ -1,14 +1,17 @@
 import { requireGateway, requireSession } from 'auth'
+import { cookies } from 'next/headers'
 import { Suspense } from 'react'
 import { seed } from 'shared/queries'
 import { StackedLayout } from 'ui/layouts'
 import { Loading } from 'ui/loading'
 import { Flex } from 'ui/structure/flex'
 import { Collection } from '@/components/collection'
+import { CollectionSettingsProvider } from '@/components/collection-settings'
 import { RecordFinderProvider } from '@/components/record-finder'
 import { VinylHeader } from '@/components/vinyl-header'
 import { mimir } from '@/server/mimir'
 import type { VinylRecord } from '@/types'
+import { SETTINGS_COOKIE } from '@/utilities/collection-settings'
 
 /**
  * The page reads the session before it renders. The route blocks, so that a
@@ -46,13 +49,21 @@ export default async function Page() {
 
 	const { user } = await requireSession()
 
+	const settings = (await cookies()).get(SETTINGS_COOKIE)?.value
+
 	return (
-		<RecordFinderProvider>
-			<StackedLayout className="min-h-dvh" header={<VinylHeader user={user} />}>
-				<Suspense fallback={<LoadingCollection />}>
-					<StoredCollection read={read} />
-				</Suspense>
-			</StackedLayout>
-		</RecordFinderProvider>
+		<CollectionSettingsProvider cookie={settings}>
+			<RecordFinderProvider>
+				<StackedLayout
+					// The Grid scrolls its rows, so the page is as high as the screen and no higher.
+					className="min-h-dvh has-data-[view=grid]:h-dvh"
+					header={<VinylHeader user={user} />}
+				>
+					<Suspense fallback={<LoadingCollection />}>
+						<StoredCollection read={read} />
+					</Suspense>
+				</StackedLayout>
+			</RecordFinderProvider>
+		</CollectionSettingsProvider>
 	)
 }

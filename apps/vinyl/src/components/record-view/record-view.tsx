@@ -2,30 +2,15 @@ import type { ReactNode } from 'react'
 import { Lightbox, LightboxTrigger } from 'ui/lightbox'
 import { Columns, ColumnsItem } from 'ui/structure/columns'
 import type { RecordCover } from '../../types'
-import { coverUrl } from '../../utilities/cover-url'
+import { coverPhoto } from '../../utilities/cover-photo'
 import { CoverArt } from '../cover-art'
-
-/** The width and the height of the large copy of a cover, in px. */
-const COVER_SIZE = 1200
 
 /** The cover, which opens in the viewer. A record with none has an empty sleeve. */
 function CoverViewer({ cover, title }: { cover?: RecordCover; title: string }) {
 	if (cover === undefined) return <CoverArt className="aspect-square w-full rounded-lg" />
 
 	return (
-		<Lightbox
-			photos={[
-				{
-					src: coverUrl(cover, COVER_SIZE),
-					thumbnail: coverUrl(cover, 500),
-					alt: `Cover of ${title}`,
-					width: COVER_SIZE,
-					height: COVER_SIZE,
-				},
-			]}
-			aria-label="Cover"
-			closable
-		>
+		<Lightbox photos={[coverPhoto(cover, title, 500)]} aria-label="Cover" closable>
 			<LightboxTrigger className="aspect-square w-full" />
 		</Lightbox>
 	)
