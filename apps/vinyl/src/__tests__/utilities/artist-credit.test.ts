@@ -8,23 +8,23 @@ const bowie = { id: 'bowie', name: 'David Bowie' }
 
 it('splits a credit at the names of its artists', () => {
 	expect(splitCredit('Queen & David Bowie', [queen, bowie])).toEqual([
-		{ at: 0, text: 'Queen', id: 'queen' },
+		{ at: 0, text: 'Queen', artist: queen },
 		{ at: 5, text: ' & ' },
-		{ at: 8, text: 'David Bowie', id: 'bowie' },
+		{ at: 8, text: 'David Bowie', artist: bowie },
 	])
 
 	expect(splitCredit('The Queen (live)', [queen])).toEqual([
 		{ at: 0, text: 'The ' },
-		{ at: 4, text: 'Queen', id: 'queen' },
+		{ at: 4, text: 'Queen', artist: queen },
 		{ at: 9, text: ' (live)' },
 	])
 })
 
 it('finds each artist in a credit of another order', () => {
-	expect(splitCredit('David Bowie & Queen', [queen, bowie]).map(({ id }) => id)).toEqual([
-		'bowie',
+	expect(splitCredit('David Bowie & Queen', [queen, bowie]).map(({ artist }) => artist)).toEqual([
+		bowie,
 		undefined,
-		'queen',
+		queen,
 	])
 })
 
@@ -32,26 +32,23 @@ it('takes the longer of two names at one place, and gives an artist one piece', 
 	const latifah = { id: 'latifah', name: 'Queen Latifah' }
 
 	expect(splitCredit('Queen Latifah, Queen, Queen', [queen, latifah])).toEqual([
-		{ at: 0, text: 'Queen Latifah', id: 'latifah' },
+		{ at: 0, text: 'Queen Latifah', artist: latifah },
 		{ at: 13, text: ', ' },
-		{ at: 15, text: 'Queen', id: 'queen' },
+		{ at: 15, text: 'Queen', artist: queen },
 		{ at: 20, text: ', Queen' },
 	])
 })
 
-it('finds a name only as whole words, and in a script that writes no space', () => {
-	const can = { id: 'can', name: 'Can' }
+it.each([
+	['Can', 'Candlemass', undefined],
+	['Can', 'Candlemass & Can', 13],
+	['Can', 'Toucan and CanCan', undefined],
+	['비', '비비', undefined],
+	['坂本龍一', '坂本龍一と友達', 0],
+])('finds %s in %s as a whole word', (name, credit, at) => {
+	const artist = { id: 'x', name }
 
-	const sakamoto = { id: 'sakamoto', name: '坂本龍一' }
-
-	const ids = (credit: string) =>
-		splitCredit(credit, [can, sakamoto]).flatMap(({ at, id }) => (id ? [[at, id]] : []))
-
-	expect(ids('Candlemass')).toEqual([])
-
-	expect(ids('Candlemass & Can')).toEqual([[13, 'can']])
-
-	expect(ids('坂本龍一と友達')).toEqual([[0, 'sakamoto']])
+	expect(splitCredit(credit, [artist]).find((part) => part.artist)?.at).toBe(at)
 })
 
 it.each([

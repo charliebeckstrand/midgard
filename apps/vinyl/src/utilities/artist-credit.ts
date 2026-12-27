@@ -1,15 +1,17 @@
 import type { RecordArtist, VinylRecord } from '../types'
 
-/** A piece of a credit: the name of an artist with its id, or the text between two names. */
+/** A piece of a credit: the name of an artist, or the text between two names. */
 export type CreditPart = {
 	/** The place of the piece in the credit. */
 	at: number
 	text: string
-	id?: string
+	/** The artist that the piece names. */
+	artist?: RecordArtist
 }
 
-/** A letter or a digit that joins the text beside it into one word. A script with no case, such as Japanese, writes words with no space. */
-const WORD = /[\p{Lu}\p{Ll}\p{N}]/u
+/** A letter or a digit that joins the text beside it into one word. Chinese, Japanese, and Thai put no space between words, so their letters do not. */
+const WORD =
+	/(?![\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}])[\p{L}\p{N}]/u
 
 /** The place of `name` in `credit` from `start`, or `-1`. A part of a word is not the name, such as `Can` in `Candlemass`. */
 function findName(credit: string, name: string, start: number): number {
@@ -53,7 +55,7 @@ export function splitCredit(credit: string, artists: readonly RecordArtist[] = [
 
 		if (at > end) parts.push({ at: end, text: credit.slice(end, at) })
 
-		parts.push({ at, text: artist.name, id: artist.id })
+		parts.push({ at, text: artist.name, artist })
 
 		end = at + artist.name.length
 

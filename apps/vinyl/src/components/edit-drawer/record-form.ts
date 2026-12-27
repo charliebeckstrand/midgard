@@ -131,9 +131,7 @@ function written(values: RecordValues, record: VinylRecord) {
  * `Queen Latifah`, because the text does not tell the two apart.
  */
 function creditedArtists(credit: string, artists: readonly RecordArtist[] = []): RecordArtist[] {
-	return splitCredit(credit, artists).flatMap((part) =>
-		artists.filter(({ id, name }) => id === part.id && name === part.text),
-	)
+	return splitCredit(credit, artists).flatMap(({ artist }) => artist ?? [])
 }
 
 /**

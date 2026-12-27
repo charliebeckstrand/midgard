@@ -92,6 +92,19 @@ it('keeps the artists of a credit in a new order', () => {
 	])
 })
 
+it('keeps each name of an artist that a credit names two times', () => {
+	const names = [
+		{ id: 'prince', name: 'Prince' },
+		{ id: 'prince', name: 'Camille' },
+	]
+
+	const twice = makeRecord({ artist: 'Prince & Camille', artists: names })
+
+	const values = { ...recordValues(twice), artist: 'Prince feat. Camille' }
+
+	expect(recordChange(values, twice, []).artists).toEqual(names)
+})
+
 it.each([
 	['shows the part of the refused field', ['year'], 'copy', 'album'],
 	['shows the part of a control that cannot read its text', ['purchasedOn'], 'album', 'copy'],
