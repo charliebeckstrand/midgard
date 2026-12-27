@@ -256,7 +256,7 @@ export function PredictionSheet({
 
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange}>
-			<SheetPanel aria-label={title}>
+			<SheetPanel aria-label={title} footer={false}>
 				<SheetHeader closable>
 					<SheetTitle>{shown === null ? title : `${title}: ${shown.label}`}</SheetTitle>
 				</SheetHeader>

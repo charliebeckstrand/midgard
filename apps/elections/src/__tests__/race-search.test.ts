@@ -9,7 +9,7 @@ import type { ListedElection } from '../utilities/levels'
 import type { ElectionRaces } from '../utilities/race-search'
 import { SEARCH_LIMIT, electionsSearchGroups, searchGroups } from '../utilities/race-search'
 import type { OfficeRaces } from '../utilities/results'
-import { entryKey, readEntries } from '../utilities/results'
+import { entryKey, matchesSearch, readEntries } from '../utilities/results'
 import governors from './fixtures/governors.json'
 import house from './fixtures/house.json'
 import runoff from './fixtures/la-05-runoff.json'
@@ -227,6 +227,63 @@ describe('the search of an election', () => {
 		}
 	})
 
+	it('ignores the marks of a query and of a name', () => {
+		const senate = (query: string) =>
+			search(query)
+				.find((group) => group.heading === 'Senate')
+				?.rows.map((row) => row.key)
+
+		expect(senate('georgia, senate')).toEqual(senate('georgia senate'))
+
+		const race = races.flatMap(({ entries }) => entries)[0]
+
+		if (race === undefined) throw new Error('The fixtures have no race.')
+
+		const named = {
+			...race,
+			candidates: race.candidates.map((candidate) => ({ ...candidate, name: "Ann O'Connor" })),
+		}
+
+		expect(matchesSearch(named, 'o’connor')).toBe(true)
+
+		expect(search('.')).toEqual([])
+	})
+
+	it.each([
+		{
+			title: 'names a candidate after the two leaders',
+			names: ['Ada Low', 'Bo Reed', "Ann O'Connor"],
+			description: "Ada Low, Bo Reed, Ann O'Connor",
+		},
+		{
+			title: 'names only the leaders when one of them matches',
+			names: ["Ann O'Connor", 'Bo Reed', "Jim O'Connor"],
+			description: "Ann O'Connor, Bo Reed",
+		},
+	])('$title, for a query and a name with marks', ({ names, description }) => {
+		const { contest: office, entries } = races[0] ?? {}
+
+		const [race] = entries ?? []
+
+		const [first] = race?.candidates ?? []
+
+		if (office === undefined || race === undefined || first === undefined)
+			throw new Error('The fixtures have no race.')
+
+		const candidates = names.map((name) => ({ ...first, name }))
+
+		const [group] = searchGroups(
+			{
+				election,
+				races: [{ contest: office, entries: [{ ...race, candidates }] }],
+				subregions: [],
+			},
+			'o’connor',
+		)
+
+		expect(group?.rows[0]?.description).toBe(description)
+	})
+
 	it('leaves out a group with no match', () => {
 		expect(headings('qqqq')).toEqual([])
 	})
@@ -326,7 +383,7 @@ describe('the subregions in the search of an election', () => {
 		)
 
 		expect(group).toMatchObject({
-			heading: 'Counties, 2026 Midterms',
+			heading: 'Counties, 2026 Midterms, United States',
 			rows: [{ href: '/2026/us/midterms?region=ga&county=13121' }],
 		})
 	})
@@ -380,7 +437,7 @@ describe('the search of every election', () => {
 	it('names the election in the heading of each group of races, and leads to its Drawer', () => {
 		const groups = electionsSearchGroups(elections, new Map(), 'georgia house 6th')
 
-		expect(groups.map((group) => group.heading)).toEqual(['House, 2026 Midterms'])
+		expect(groups.map((group) => group.heading)).toEqual(['House, 2026 Midterms, United States'])
 
 		expect(groups[0]?.rows[0]).toMatchObject({
 			label: 'Georgia 6th District',
@@ -394,7 +451,7 @@ describe('the search of every election', () => {
 		const every = electionsSearchGroups(elections, new Map(), 'georgia')
 
 		expect(every.map((group) => group.heading)).toEqual(
-			one.map((group) => `${group.heading}, 2026 Midterms`),
+			one.map((group) => `${group.heading}, 2026 Midterms, United States`),
 		)
 
 		expect(every.map((group) => group.total)).toEqual(one.map((group) => group.total))

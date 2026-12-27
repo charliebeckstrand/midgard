@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { ElectionRacesProvider } from '../components/election-drawer/context'
 import { OfficeView, OverviewView } from '../components/election-views/views'
 import { BR_READER } from '../countries/br/reader'
 import { findContest, findElection } from '../elections/registry'
@@ -50,7 +51,12 @@ describe('OverviewView', () => {
 		const result = { contest, national, entries }
 
 		const show = (view: ReactNode) =>
-			render(h(QueryClientProvider, { client: new QueryClient(), children: view }))
+			render(
+				h(QueryClientProvider, {
+					client: new QueryClient(),
+					children: h(ElectionRacesProvider, { races: [], children: view }),
+				}),
+			)
 
 		const overview = show(await OverviewView({ election, results: [result] }))
 

@@ -97,4 +97,18 @@ describe('subregionCollection', () => {
 
 		expect(features.every(({ id }) => String(id).startsWith('13'))).toBe(true)
 	})
+
+	it('tells a city from the county of its name, as the search does', () => {
+		const maryland = findRegion('us', 'md')
+
+		if (maryland === undefined) throw new Error('The states have no Maryland.')
+
+		const names = new Map(
+			subregionCollection(maryland).features.map(({ id, properties }) => [id, properties?.name]),
+		)
+
+		expect(names.get('24510')).toBe('Baltimore City')
+
+		expect(names.get('24005')).toBe('Baltimore')
+	})
 })

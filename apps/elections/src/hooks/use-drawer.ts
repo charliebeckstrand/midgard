@@ -16,14 +16,20 @@ import { currentAddress, useAddressQuery, writeAddress } from './use-address'
 const entries: { addresses: string[]; position: number } = { addresses: [], position: 0 }
 
 // Back and Forward move the position by one entry. A move to an entry that the
-// record does not hold, such as a page before the open, clears the record.
+// record does not hold, such as a page before the open, clears the record. The
+// entries on both sides can have one address, such as after a crumb that leads
+// back to a step. The direction of the move is then not known, so that move
+// clears the record too.
 if (typeof window !== 'undefined') {
 	window.addEventListener('popstate', () => {
 		const address = currentAddress()
 
-		if (entries.addresses[entries.position - 1] === address) entries.position -= 1
-		else if (entries.addresses[entries.position + 1] === address) entries.position += 1
-		else entries.addresses = []
+		const back = entries.addresses[entries.position - 1] === address
+
+		const forward = entries.addresses[entries.position + 1] === address
+
+		if (back === forward) entries.addresses = []
+		else entries.position += back ? -1 : 1
 	})
 }
 
@@ -41,8 +47,8 @@ export type DrawerGo = (step: DrawerStep | null, mode?: 'push' | 'replace') => v
  * again.
  *
  * A move reads the step from the address of the browser when it runs. The
- * Drawer follows that address at once (see {@link useDrawerStep}), so the step
- * that a move reads is the step that shows.
+ * Drawer follows that address at once (see {@link useDrawerStep}), so a move
+ * reads the step of the moment.
  *
  * Each move is a history entry, so Back walks the trail of the Drawer and then
  * closes it. A move in `replace` mode writes over the current entry. A move to
@@ -116,10 +122,13 @@ export function useDrawerGo(election: Election): DrawerGo {
  * flight completed. The router still takes each change, so a later refresh
  * reads the step of the address on the server.
  *
+ * The address can name a step with no race, which this hook does not know. A
+ * reader that shows the step takes it through `shownStep`.
+ *
  * Each move renders each reader of the step again. A part of the page that
  * only moves the Drawer takes {@link useDrawerGo}.
  *
- * @returns The step, or `null` for a closed Drawer, and a function that moves
+ * @returns The step, or `null` for an address with no step, and a function that moves
  * the Drawer to a step, or closes it with `null`.
  */
 export function useDrawerStep(election: Election): {

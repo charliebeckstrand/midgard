@@ -154,10 +154,8 @@ describe('the reader of Brazil', () => {
 
 		expect(winners(read)).toEqual(['Douglas Ruas dos Santos'])
 
-		expect(read.subregions.flatMap(winners)).toEqual([
-			'Douglas Ruas dos Santos',
-			'Douglas Ruas dos Santos',
-		])
+		// A race is not won in a municipality.
+		expect(read.subregions.flatMap(winners)).toEqual([])
 	})
 
 	it('takes the winner of civicAPI over the winner that the court confirmed, once it gives one', () => {

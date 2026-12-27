@@ -47,23 +47,30 @@ export type RaceSearchProps =
  * Until the load, this component holds ⌘K. After the load, the palette holds it.
  */
 export function RaceSearch({ election, elections }: RaceSearchProps) {
-	const { open, setOpen } = useRaceSearch()
+	const { open, setOpen, start } = useRaceSearch()
 
-	// The query stays across a close, so Back to search in the Drawer opens the
-	// search on the query of the pick. Each other open starts empty.
+	// Each open starts on its own query: Back to search in the Drawer gives the
+	// query of the pick, and each other open gives none.
 	const [query, setQuery] = useState('')
 
-	const onOpenChange = (next: boolean) => {
-		if (next) setQuery('')
+	const [held, setHeld] = useState(open)
 
-		setOpen(next)
+	if (held !== open) {
+		setHeld(open)
+
+		if (open) setQuery(start)
 	}
 
-	const palette = { open, onOpenChange, query, onQueryChange: setQuery }
+	const palette = {
+		open,
+		onOpenChange: (next: boolean) => setOpen(next),
+		query,
+		onQueryChange: setQuery,
+	}
 
 	const { module: panel, request, preload } = useIntentLoad(loadPanel)
 
-	const show = () => request(() => onOpenChange(true))
+	const show = () => request(() => setOpen(true))
 
 	useKeybindings(
 		{

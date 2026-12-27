@@ -69,11 +69,15 @@ export const APP_NAME = 'Elections'
 export const APP_DESCRIPTION = 'Election results by state, district, and county.'
 
 /**
- * The title of a page of an election, such as `2026 Midterms Georgia Senate`:
- * the year, the election, and each name under the election.
+ * The title of a page of an election, such as
+ * `2026 Midterms Georgia Senate, United States`: the year, the election, each
+ * name under the election, and the country. Two countries can hold an election
+ * of one name in one year.
  */
 export function pageTitle(election: Election, ...names: string[]): string {
-	return [String(election.year), election.name, ...names].join(' ')
+	const name = [String(election.year), election.name, ...names].join(' ')
+
+	return `${name}, ${COUNTRIES[election.country].name}`
 }
 
 /** The value of the overview in the office switch of a page, beside the slug of each office. */

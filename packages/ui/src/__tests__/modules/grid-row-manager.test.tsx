@@ -96,7 +96,7 @@ describe('Grid row manager', () => {
 
 		await user.click(screen.getByRole('menuitem', { name: 'Manage rows' }))
 
-		expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement)
+		expect(screen.getByRole('dialog')).toHaveFocus()
 
 		await user.click(screen.getByRole('button', { name: 'Close' }))
 

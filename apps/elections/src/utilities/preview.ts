@@ -8,8 +8,8 @@ import { officePath, regionPath } from './elections-url'
 import type { ContestedRace, Delegation } from './race-math'
 import { SHARE_DIGITS, delegation, isCalled, voteLeader, winningCandidates } from './race-math'
 import type { RaceEntry } from './results'
-import { entryName } from './results'
-import { APP_DESCRIPTION } from './trail'
+import { entryName, shownStep } from './results'
+import { APP_DESCRIPTION, pageTitle } from './trail'
 
 /**
  * The text of a link preview, which a message app shows for a shared address.
@@ -47,8 +47,8 @@ function scopeEntries(results: readonly PreviewResult[], scope: PreviewScope): R
 
 /**
  * The scope of the preview of an address. An open Drawer covers the page, so
- * its step is the scope. A step with no race falls back to the step above it,
- * and then to the page, so each scope has a picture.
+ * the step that it shows is the scope (`shownStep`). Each scope has a race, so
+ * each scope has a picture.
  *
  * @param page - The scope of the page.
  * @param step - The step of the Drawer, or `null` for a closed Drawer.
@@ -59,15 +59,15 @@ export function previewScope(
 	page: PreviewScope,
 	step: DrawerStep | null,
 ): PreviewScope {
-	if (step === null) return page
+	const shown = shownStep(results, step)
 
-	const region = { region: step.region, contest: null, district: null }
+	if (shown === null) return page
 
-	const office = { ...region, contest: findContest(election, step.office ?? '') ?? null }
-
-	const race = { ...office, district: step.district }
-
-	return [race, office, region].find((scope) => scopeEntries(results, scope).length > 0) ?? page
+	return {
+		region: shown.region,
+		contest: findContest(election, shown.office ?? '') ?? null,
+		district: shown.district,
+	}
 }
 
 /**
@@ -95,11 +95,11 @@ function scopeName({ region, contest, district }: PreviewScope): string | null {
 	return [region?.name, contest?.label].filter(Boolean).join(' ') || null
 }
 
-/** The title of a preview, with its own part first: `Georgia Senate, 2026 Midterms`. */
+/** The title of a preview, with its own part first: `Georgia Senate, 2026 Midterms, United States`. */
 export function previewTitle(election: Election, scope: PreviewScope): string {
 	const name = scopeName(scope)
 
-	const whole = `${election.year} ${election.name}`
+	const whole = pageTitle(election)
 
 	return name === null ? whole : `${name}, ${whole}`
 }

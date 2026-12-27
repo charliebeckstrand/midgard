@@ -6,7 +6,7 @@ import type { Election } from '../elections/registry'
 import { readDrawerStep } from '../utilities/elections-url'
 import { packRace } from '../utilities/race-pack'
 import type { OfficeRaces } from '../utilities/results'
-import { civicRaceId, stepEntry } from '../utilities/results'
+import { civicRaceId, shownStep, stepEntry } from '../utilities/results'
 import { race } from './races'
 import { subregionResults } from './subregion-results'
 import { subregionCollection } from './subregion-shapes'
@@ -49,7 +49,7 @@ export async function drawerSeed(
 	results: readonly OfficeRaces[],
 	searchParams: SearchParams,
 ): Promise<DrawerSeed | null> {
-	const step = readDrawerStep(election, await readSearch(searchParams))
+	const step = shownStep(results, readDrawerStep(election, await readSearch(searchParams)))
 
 	if (step === null) return null
 

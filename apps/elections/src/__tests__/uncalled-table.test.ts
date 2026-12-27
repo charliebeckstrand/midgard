@@ -55,6 +55,27 @@ describe('UncalledTable', () => {
 		).toBeInTheDocument()
 	})
 
+	it('names the office of each race in the rows of a phone', () => {
+		const contest = election && findContest(election, 'senate')
+
+		if (contest === undefined) throw new Error('The registry has no 2026 Senate.')
+
+		const [race] = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
+
+		if (race === undefined) throw new Error('The fixture has no race.')
+
+		const { container } = render(
+			h(UncalledGrid, { entries: [race], sort: [], onSortChange: () => {}, onPick: () => {} }),
+		)
+
+		const office = [...container.querySelectorAll('td')].find(
+			(cell) => cell.textContent === 'Senate',
+		)
+
+		// The Grid gives this class to a cell that a phone does not show.
+		expect(office).not.toHaveClass('[:where(&)]:hidden')
+	})
+
 	it('shows no leader and no lead for a race with no votes', () => {
 		const contest = election && findContest(election, 'senate')
 

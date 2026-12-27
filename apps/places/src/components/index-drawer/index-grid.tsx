@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { GridColumn, GridProps } from 'ui/modules/grid'
 import { Grid } from 'ui/modules/grid'
 import { Text } from 'ui/text'
@@ -44,6 +44,26 @@ export type IndexGridProps<T extends MapRecord> = {
 	empty: string
 	/** Opens one record: the caller selects it and takes the map to it. */
 	onOpen: (item: T) => void
+}
+
+/**
+ * The height of the list with every row in view: its own height, and the rows
+ * that its scroll region hides. The on-screen keyboard makes the drawer shorter
+ * before the first letter, so the height on the screen alone is too small after
+ * the keyboard goes.
+ */
+function measureList(list: HTMLElement): number {
+	let height = list.offsetHeight
+
+	let box = list.querySelector('table')?.parentElement
+
+	while (box && box !== list) {
+		height += box.scrollHeight - box.clientHeight
+
+		box = box.parentElement
+	}
+
+	return height
 }
 
 /**
@@ -92,6 +112,21 @@ export function IndexGrid<T extends MapRecord>({
 		[items, pick, regionsByItem],
 	)
 
+	const listRef = useRef<HTMLDivElement>(null)
+
+	// The height that the list keeps during a search, or `undefined` without one.
+	const [searchHeight, setSearchHeight] = useState<number>()
+
+	// The drawer takes the height of its rows, so a search that removes rows would
+	// move the search field. The list thus keeps the height that it had before the
+	// first letter.
+	function holdHeight(query: string) {
+		if (query === '') setSearchHeight(undefined)
+		else if (searchHeight === undefined && listRef.current) {
+			setSearchHeight(measureList(listRef.current))
+		}
+	}
+
 	return (
 		// `maxHeight="fill"` rather than a measured one: the grid takes the box it is
 		// given and flexes its scroll region to the remainder, so the rows scroll
@@ -101,23 +136,24 @@ export function IndexGrid<T extends MapRecord>({
 		// `pagination={false}` keeps every row in that region. A reader who has been
 		// somewhere every week for five years has a list this drawer must not render
 		// whole, so past 100 rows the grid windows them.
-		<Grid<T>
-			columns={columns}
-			phoneColumns={phoneColumns}
-			rows={rows}
-			// The second filter, on the grid's own row across from its search, because
-			// the two do the same job.
-			toolbar={<RegionPicker regions={regions} value={pick} onValueChange={setPicked} />}
-			getKey={(item) => item.id}
-			search={{ placeholder: searchPlaceholder }}
-			sort={sort}
-			onRowClick={onOpen}
-			maxHeight="fill"
-			pagination={false}
-			header={{ position: 'sticky' }}
-			hover
-			empty={<Text>{empty}</Text>}
-			className="h-full"
-		/>
+		<div ref={listRef} className="flex min-h-0 flex-col" style={{ height: searchHeight }}>
+			<Grid<T>
+				columns={columns}
+				phoneColumns={phoneColumns}
+				rows={rows}
+				// The second filter, on the grid's own row across from its search, because
+				// the two do the same job.
+				toolbar={<RegionPicker regions={regions} value={pick} onValueChange={setPicked} />}
+				getKey={(item) => item.id}
+				search={{ placeholder: searchPlaceholder, onValueChange: holdHeight }}
+				sort={sort}
+				onRowClick={onOpen}
+				maxHeight="fill"
+				pagination={false}
+				header={{ position: 'sticky' }}
+				hover
+				empty={<Text>{empty}</Text>}
+			/>
+		</div>
 	)
 }

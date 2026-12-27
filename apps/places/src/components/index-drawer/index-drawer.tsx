@@ -81,13 +81,17 @@ export function IndexDrawer({
 					: [{ label: title, onPick: onBack }, { label: record.name }]
 			}
 			menu={record === null ? null : <RecordMenu record={record} {...tools} />}
-			// The list has one height for any number of rows. If it took the height of
-			// its rows, each letter in the search would move the search field. The map
-			// stays in view above it. A record takes the height of its content.
-			className={onList ? 'h-[85%]' : undefined}
+			// The grid shrinks to the height that the panel leaves, and scrolls its rows.
+			// A percentage height cannot do that, because the panel has no height of its
+			// own.
+			bodyClassName={onList ? 'flex flex-col' : undefined}
 		>
 			<Activity mode={onList ? 'visible' : 'hidden'}>
-				<div ref={keepFocusInDrawer} className="h-full">
+				{/* The cap keeps the map in view above a long list. While the on-screen
+				keyboard is up, the list can take all of the screen that is left. The cap is
+				not on the panel: a panel whose cap changes with its step jumps to the next
+				height and does not travel to it. */}
+				<div ref={keepFocusInDrawer} className="flex max-h-[75dvh] min-h-0 flex-col">
 					{list}
 				</div>
 			</Activity>

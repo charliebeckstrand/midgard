@@ -15,8 +15,8 @@ export type TrailDrawerProps = {
 	steps: readonly PlaceTrailStep[]
 	/** The menu of the open record, beside the close, or `null` on a list. */
 	menu?: ReactNode
-	/** A class for the panel, for a step that states its own height. */
-	className?: string
+	/** A class for the body, for a step that scrolls within its own content. */
+	bodyClassName?: string
 	/** The body of the step that the trail ends on. */
 	children: ReactNode
 }
@@ -34,7 +34,7 @@ export function TrailDrawer({
 	onOpenChange,
 	steps,
 	menu,
-	className,
+	bodyClassName,
 	children,
 }: TrailDrawerProps) {
 	const title = steps.map((step) => step.label).join(' › ')
@@ -58,7 +58,6 @@ export function TrailDrawer({
 				// The header holds the close, so the panel shows no Close row.
 				footer={false}
 				aria-label={title}
-				className={className}
 			>
 				<DrawerHeader closable>
 					<Flex justify="between" align="center" gap="md">
@@ -83,7 +82,7 @@ export function TrailDrawer({
 					</Flex>
 				</DrawerHeader>
 
-				<DrawerBody>{children}</DrawerBody>
+				<DrawerBody className={bodyClassName}>{children}</DrawerBody>
 			</DrawerPanel>
 		</Drawer>
 	)

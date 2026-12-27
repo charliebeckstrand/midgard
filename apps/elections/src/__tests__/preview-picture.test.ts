@@ -70,6 +70,23 @@ describe('PreviewPicture', () => {
 	})
 })
 
+describe('countryPaths', () => {
+	it('draws a line of one share of the map between large regions, and a thinner one between small regions', () => {
+		const share = (country: 'us' | 'nz') => {
+			const { unit, viewBox } = countryPaths(country)
+
+			const [, , width = 0, height = 0] = viewBox.split(' ').map(Number)
+
+			return unit / Math.max(width, height)
+		}
+
+		expect(share('us')).toBeCloseTo(1 / 500)
+
+		// A quarter of the electorates are about 3 px wide in the picture, which is 550 px tall.
+		expect(share('nz') * 550).toBeLessThan(0.5)
+	})
+})
+
 describe('subregionPaths', () => {
 	it('gives each county of a state a closed path', () => {
 		const { paths, viewBox } = subregionPaths(state('ga'))

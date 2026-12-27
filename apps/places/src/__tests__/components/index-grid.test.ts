@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { IndexGridProps } from '../../components/index-drawer'
 import { IndexGrid } from '../../components/index-drawer'
 import type { Place } from '../../types'
@@ -39,6 +39,19 @@ function props(items: readonly Place[]): IndexGridProps<Place> {
 
 /** What the region picker shows. */
 const region = () => screen.getByRole('combobox', { name: 'Region' }).textContent
+
+/** Types `query` in the search, and lets it settle. */
+async function search(query: string) {
+	fireEvent.change(screen.getByRole('searchbox'), { target: { value: query } })
+
+	await act(async () => {
+		await vi.advanceTimersByTimeAsync(1000)
+	})
+}
+
+afterEach(() => {
+	vi.useRealTimers()
+})
 
 describe('IndexGrid', () => {
 	it('has the sort menu of the phone layout', () => {
@@ -86,5 +99,39 @@ describe('IndexGrid', () => {
 		rerender(h(IndexGrid<Place>, props([b, c])))
 
 		expect(screen.queryByText(EMPTY)).toBeNull()
+	})
+
+	// jsdom has no layout, so the test gives the list its height, and gives the
+	// table wrapper the rows that a short drawer hides.
+	it('keeps the height of every row during a search, and lets it go after', async () => {
+		vi.useFakeTimers()
+
+		const { container } = render(h(IndexGrid<Place>, props([a, b, c])))
+
+		const list = container.firstElementChild as HTMLElement
+
+		const height = vi.spyOn(list, 'offsetHeight', 'get').mockReturnValue(300)
+
+		const wrapper = screen.getByRole('grid').parentElement as HTMLElement
+
+		vi.spyOn(wrapper, 'scrollHeight', 'get').mockReturnValue(500)
+
+		vi.spyOn(wrapper, 'clientHeight', 'get').mockReturnValue(400)
+
+		expect(list.style.height).toBe('')
+
+		await search('a')
+
+		expect(list.style.height).toBe('400px')
+
+		height.mockReturnValue(200)
+
+		await search('ab')
+
+		expect(list.style.height).toBe('400px')
+
+		await search('')
+
+		expect(list.style.height).toBe('')
 	})
 })

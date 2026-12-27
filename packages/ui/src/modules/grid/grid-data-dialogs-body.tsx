@@ -80,8 +80,6 @@ function GridRowManagerRegionDialog({ region }: { region: GridRowManagerRegionRe
 			open={region.open}
 			onOpenChange={region.setOpen}
 			label={intl.formatMessage(gridMessages.manageRows)}
-			// The group-header menu opens it, and its item is gone by then.
-			focusClose
 		>
 			<GridRowManager
 				groups={region.managerGroups}

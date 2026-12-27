@@ -1,12 +1,12 @@
 import type { MapFeature } from 'ui/modules/map'
 import { COUNTRY_SERVERS } from '../countries/server'
 import type { CountryCode } from '../countries/types'
-import type { Subregion, SubregionShape } from '../elections/regions'
+import type { SubregionShape } from '../elections/regions'
 import { OUTLINE_SIZE, findRegionById } from '../elections/regions'
 import type { Ring } from '../utilities/atlas-shapes'
 import { iconRings, ringsBounds } from '../utilities/atlas-shapes'
 import { cacheByKey } from './cache-by-key'
-import { subregionFeatures } from './subregion-features'
+import { namedSubregions } from './subregion-features'
 
 /** Whether a ring is more than one place. The atlas draws some small cities, and their holes in a county, as a point. */
 function hasExtent(ring: Ring): boolean {
@@ -64,16 +64,15 @@ function iconPath(shape: MapFeature): string {
 }
 
 /**
- * The subregions of a country with the outline of each, for the search. Two
- * subregions of one region can have one name, such as Baltimore County and the
- * city of Baltimore. The city then has `City` after its name.
+ * The subregions of a country with the outline of each, for the search. Their
+ * names are the names of the map (`namedSubregions`).
  */
 export const subregions = cacheByKey(String, (country: CountryCode): readonly SubregionShape[] => {
 	const atlas = COUNTRY_SERVERS[country].subregions
 
 	if (atlas === null) return []
 
-	const read = subregionFeatures(country).flatMap((shape): SubregionShape[] => {
+	return namedSubregions(country).flatMap((shape): SubregionShape[] => {
 		const id = String(shape.id)
 
 		const parent = findRegionById(country, atlas.regionId(id))?.key
@@ -84,17 +83,4 @@ export const subregions = cacheByKey(String, (country: CountryCode): readonly Su
 			? []
 			: [{ id, name, parent, path: iconPath(shape) }]
 	})
-
-	const place = ({ name, parent }: Subregion) => `${parent}:${name}`
-
-	const counts = new Map<string, number>()
-
-	for (const subregion of read)
-		counts.set(place(subregion), (counts.get(place(subregion)) ?? 0) + 1)
-
-	return read.map((subregion) =>
-		atlas.city(subregion.id) && (counts.get(place(subregion)) ?? 0) > 1
-			? { ...subregion, name: `${subregion.name} City` }
-			: subregion,
-	)
 })

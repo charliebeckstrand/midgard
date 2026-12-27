@@ -16,7 +16,6 @@ import { Field, Label } from '../fieldset'
 import { Icon } from '../icon'
 import type { DatePickerBaseProps, DatePickerRelativeProps } from './date-picker'
 import { DatePickerContent } from './date-picker-content'
-import { DatePickerFooter } from './date-picker-footer'
 import { DatePickerFrame } from './date-picker-frame'
 import { datePickerMessages } from './date-picker-messages'
 import { relativeListRows } from './date-picker-relative-utilities'
@@ -124,7 +123,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 				// One footer for both modes. Its Clear shows on a committed span in
 				// list mode and on a settled Start+End in custom mode (gated in the
 				// state hook). It clears the whole selection either way.
-				footer={<DatePickerFooter {...state.footer} />}
+				footer={state.footer}
 				onKeyDown={state.onContentKeyDown}
 				label={state.mode === 'custom' ? customRange : selectRange}
 			>

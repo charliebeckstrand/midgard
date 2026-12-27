@@ -9,7 +9,6 @@ import { useControlPickerDialog } from '../control/use-control-picker-dialog'
 import { useDateInputResetScope } from '../date-input/context'
 import type { DatePickerBaseProps, DatePickerRangeProps } from './date-picker'
 import { DatePickerContent } from './date-picker-content'
-import { DatePickerFooter } from './date-picker-footer'
 import { datePickerMessages } from './date-picker-messages'
 import { DatePickerRangeInputs } from './date-picker-range-inputs'
 import { DatePickerTrigger } from './date-picker-trigger'
@@ -89,7 +88,7 @@ export function DatePickerRange(props: DatePickerBaseProps & DatePickerRangeProp
 				state={state}
 				size={size}
 				dialog={dialog}
-				footer={<DatePickerFooter {...footer} />}
+				footer={footer}
 				initialFocusRef={entryFocusRef}
 			>
 				<CalendarRangeInternal

@@ -3,7 +3,16 @@ import { describe, expect, it, vi } from 'vitest'
 import { GridColumnManager } from '../../modules/grid/grid-column-manager'
 import { GridManagerDialog } from '../../modules/grid/grid-manager-dialog'
 import type { GridColumnManagerItem } from '../../modules/grid/types'
-import { allBySlot, fireEvent, renderUI, screen, setupUser } from '../helpers'
+import {
+	allBySlot,
+	bySlot,
+	fireEvent,
+	getSlot,
+	renderUI,
+	screen,
+	setupUser,
+	within,
+} from '../helpers'
 
 const columns: GridColumnManagerItem[] = [
 	{ id: 'name', title: 'Name', pinned: 'left' },
@@ -723,7 +732,7 @@ describe('GridManagerDialog', () => {
 		)
 	}
 
-	it('shows the manager while open and closes via the Close button', async () => {
+	it('shows the manager while open and closes via the X in its header', async () => {
 		const user = setupUser()
 
 		renderUI(<Harness />)
@@ -732,9 +741,13 @@ describe('GridManagerDialog', () => {
 
 		await user.click(screen.getByRole('button', { name: 'Open' }))
 
-		expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument()
+		const dialog = screen.getByRole('dialog', { name: 'Manage columns' })
 
-		await user.click(screen.getByRole('button', { name: 'Close' }))
+		expect(bySlot(dialog, 'dialog-footer')).toBeNull()
+
+		await user.click(
+			within(getSlot(dialog, 'dialog-header')).getByRole('button', { name: 'Close' }),
+		)
 
 		expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
 	})

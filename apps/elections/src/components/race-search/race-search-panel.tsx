@@ -187,7 +187,7 @@ function SearchResults({ election }: { election: Election }) {
 						<CommandPaletteItem
 							key={row.key}
 							onAction={() => {
-								pick()
+								pick(query)
 
 								go(row.step)
 							}}
@@ -207,7 +207,7 @@ function SearchResults({ election }: { election: Election }) {
 type PaletteState = {
 	open: boolean
 	onOpenChange: (open: boolean) => void
-	/** The query, which the search holds across a close. */
+	/** The query, which `RaceSearch` sets at each open. */
 	query: string
 	onQueryChange: (query: string) => void
 }

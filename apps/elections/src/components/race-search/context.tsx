@@ -8,14 +8,19 @@ import { createContext } from 'ui/core'
 export type RaceSearchState = {
 	/** Whether the search is open. */
 	open: boolean
-	setOpen: (open: boolean) => void
+	/** Opens the search on a query, which is empty by default, or closes it. */
+	setOpen: (open: boolean, query?: string) => void
+	/** The query that the last open started with. */
+	start: string
 	/**
 	 * The count of picks in the search. A pick opens the Drawer, and the Drawer
 	 * reads a new count as an open from the search.
 	 */
 	picks: number
-	/** Counts a pick. */
-	pick: () => void
+	/** The query of the last pick. */
+	picked: string
+	/** Counts a pick, and holds its query. */
+	pick: (query: string) => void
 }
 
 const [RaceSearchContext, useRaceSearch] = createContext<RaceSearchState>('RaceSearch', {
@@ -31,13 +36,27 @@ const [RaceSearchContext, useRaceSearch] = createContext<RaceSearchState>('RaceS
 export function RaceSearchProvider({ children }: { children: ReactNode }) {
 	const [open, setOpen] = useState(false)
 
+	const [start, setStart] = useState('')
+
 	const [picks, setPicks] = useState(0)
+
+	const [picked, setPicked] = useState('')
 
 	const value: RaceSearchState = {
 		open,
-		setOpen,
+		setOpen: (next, query = '') => {
+			if (next) setStart(query)
+
+			setOpen(next)
+		},
+		start,
 		picks,
-		pick: () => setPicks((count) => count + 1),
+		picked,
+		pick: (query) => {
+			setPicks((count) => count + 1)
+
+			setPicked(query)
+		},
 	}
 
 	return <RaceSearchContext value={value}>{children}</RaceSearchContext>
@@ -60,7 +79,7 @@ export { useRaceSearch }
  * @param close - Closes the Drawer.
  */
 export function useBackToSearch(open: boolean, close: () => void): (() => void) | undefined {
-	const { picks, setOpen } = useRaceSearch()
+	const { picks, picked, setOpen } = useRaceSearch()
 
 	const [origin, setOrigin] = useState({ picks, open, search: false })
 
@@ -73,6 +92,6 @@ export function useBackToSearch(open: boolean, close: () => void): (() => void) 
 	return () => {
 		close()
 
-		setOpen(true)
+		setOpen(true, picked)
 	}
 }

@@ -8,6 +8,7 @@ import { fetchSubregionShapes, fetchSubregions } from '../api/region-api'
 import { ElectionDrawer } from '../components/election-drawer'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
 import { OverviewView } from '../components/election-views/views'
+import type { NationalMapProps } from '../components/national-map'
 import { NationalMap, regionRows } from '../components/national-map'
 import { PartyVoteTable } from '../components/party-vote-table'
 import { loadSubregionMap } from '../components/race-detail/load-subregion-map'
@@ -77,6 +78,10 @@ function electorate(key: string) {
 
 	return entry
 }
+
+/** The map under the races of its election, as the layout gives them. */
+const nationalMap = (props: NationalMapProps) =>
+	h(ElectionRacesProvider, { races: [], children: h(NationalMap, props) })
 
 describe('the electorates of New Zealand', () => {
 	it('has one shape and one race for each electorate', () => {
@@ -170,11 +175,11 @@ describe('an electorate, which is its own race', () => {
 			Promise.resolve({ region: 'auckland-central' }),
 		)
 
-		expect(title).toBe('Auckland Central House, 2026 General Election')
+		expect(title).toBe('Auckland Central House, 2026 General Election, New Zealand')
 
 		expect(images).toMatchObject({
 			url: '/2026/nz/general/house/preview-image',
-			alt: expect.stringContaining('House, 2026 General Election'),
+			alt: expect.stringContaining('House, 2026 General Election, New Zealand'),
 		})
 
 		expect(images).not.toMatchObject({ alt: expect.stringContaining('Auckland') })
@@ -311,7 +316,7 @@ describe('the two maps', () => {
 	it('starts each map at the fit', async () => {
 		stubBox(1000, 1400)
 
-		render(h(NationalMap, { election, contest, rows: regionRows(entries, null), closest: [] }))
+		render(nationalMap({ election, contest, rows: regionRows(entries, null), closest: [] }))
 
 		const zoom = () =>
 			fireEvent.keyDown(screen.getByRole('img', { name: /^2026 House results/ }), { key: '+' })
@@ -341,16 +346,14 @@ describe('the two maps', () => {
 		}
 
 		// The codes of the US show that the map can draw a text at this size.
-		const us = render(
-			h(NationalMap, { election: midterms, contest: senate, rows: [], closest: [] }),
-		)
+		const us = render(nationalMap({ election: midterms, contest: senate, rows: [], closest: [] }))
 
 		expect(await screen.findByText('GA', { selector: 'svg text' })).toBeInTheDocument()
 
 		us.unmount()
 
 		const { container } = render(
-			h(NationalMap, { election, contest, rows: regionRows(entries, null), closest: [] }),
+			nationalMap({ election, contest, rows: regionRows(entries, null), closest: [] }),
 		)
 
 		fireEvent.click(screen.getByRole('radio', { name: 'Māori' }))
@@ -364,7 +367,7 @@ describe('the two maps', () => {
 		stubBox(1000, 625)
 
 		render(
-			h(NationalMap, {
+			nationalMap({
 				election,
 				contest,
 				rows: regionRows(entries, null),

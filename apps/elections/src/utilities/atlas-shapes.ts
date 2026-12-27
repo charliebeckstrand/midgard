@@ -99,7 +99,7 @@ export function boundsViewBox([x0, y0, x1, y1]: Bounds): string {
 const SMALLEST_PART = 0.01
 
 /** The area inside a closed ring, by the shoelace formula. */
-function ringArea(ring: Ring): number {
+export function ringArea(ring: Ring): number {
 	const doubled = ring.reduce((sum, [x = 0, y = 0], index) => {
 		const [nextX = 0, nextY = 0] = ring[index + 1] ?? [x, y]
 
