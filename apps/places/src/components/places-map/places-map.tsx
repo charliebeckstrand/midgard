@@ -47,8 +47,9 @@ const SUMMARY_NAMES = 3
  * {@link SUMMARY_NAMES}, then how many more. A summary can hold places and
  * trips together, and its names say what it holds where a count of one kind
  * would not. A trip can have more than one point in a summary, so each name in
- * `repeated` shows one time. Two records can share a name, and each one counts.
- * The count of the rest is in the locale of `format`.
+ * `repeated` shows one time. Each other name shows for each record that has it.
+ * The labels hold no ids, so two records that share a name in `repeated` show it
+ * one time. The count of the rest is in the locale of `format`.
  */
 function summaryNames(
 	labels: readonly string[],
