@@ -153,6 +153,11 @@ describe('ElectionDrawer', () => {
 		// The label starts at the edge of the content below it.
 		expect(back()).toHaveAttribute('data-variant', 'flush')
 
+		// The body clips, so it leaves room for the wash and the ring of the button.
+		expect(back()).toHaveClass('mt-0')
+
+		expect(back()?.closest('[data-slot="dialog-body"]')).toHaveClass('-mx-3', 'px-3')
+
 		// The way back stays along the trail.
 		goTo('/2026/us/midterms?region=ga')
 
@@ -816,10 +821,12 @@ describe('ElectionDrawer', () => {
 			expect(screen.queryByText('Fulton')).toBeNull()
 
 			// The label starts at the edge of the cards above it.
-			expect(screen.getByRole('link', { name: 'View Georgia' })).toHaveAttribute(
-				'data-variant',
-				'flush',
-			)
+			const link = screen.getByRole('link', { name: 'View Georgia' })
+
+			expect(link).toHaveAttribute('data-variant', 'flush')
+
+			// It has the text color of the body, and room for its wash at the bottom edge.
+			expect(link).toHaveClass('text-inherit', 'my-0')
 		})
 
 		it('says that the results did not load, and reads them again on Retry', async () => {

@@ -138,6 +138,9 @@ describe('AccountFrame', () => {
 
 		// The label starts at the edge of the content below it.
 		expect(link).toHaveAttribute('data-variant', 'flush')
+
+		// It has the text color of the page, and keeps the space above it.
+		expect(link).toHaveClass('text-inherit', 'mt-0')
 	})
 
 	it('mounts the dialog that asks for the second step', async () => {
