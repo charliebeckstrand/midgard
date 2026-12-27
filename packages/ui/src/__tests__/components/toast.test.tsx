@@ -1,6 +1,6 @@
 import { configure, getConfig } from '@testing-library/react'
 import type { ComponentProps, ReactNode } from 'react'
-import { StrictMode, useEffect, useLayoutEffect, useRef } from 'react'
+import { StrictMode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest'
 import { Toast, ToastProvider, useToast } from '../../components/toast'
 import { useToastViewport } from '../../components/toast/context'
@@ -2035,6 +2035,205 @@ describe('Toast: useToast behavior', () => {
 			expect(screen.getByText('First').closest('li')).not.toContainElement(
 				document.activeElement as HTMLElement,
 			)
+		})
+
+		describe('when the focused control leaves a toast that stays', () => {
+			/** Shows a toast whose Undo replaces it in place, over an older toast, with the focus on Undo. */
+			function renderUndo(result: { closable?: boolean } = {}) {
+				const api = renderToasts(
+					{ duration: 1000 },
+					<>
+						<button type="button">Delete</button>
+						<Toast />
+					</>,
+				)
+
+				const origin = screen.getByRole('button', { name: 'Delete' })
+
+				act(() => origin.focus())
+
+				act(() => {
+					api.toast({ title: 'Other' })
+
+					api.toast({
+						id: 'copy',
+						title: 'Deleted',
+						actions: (
+							<button
+								type="button"
+								onClick={() => api.toast({ id: 'copy', title: 'Restored', ...result })}
+							>
+								Undo
+							</button>
+						),
+					})
+				})
+
+				const undo = screen.getByRole('button', { name: 'Undo' })
+
+				act(() => undo.focus())
+
+				return { origin, undo }
+			}
+
+			const item = (title: string) => screen.getByText(title).closest('li') as HTMLElement
+
+			it('returns focus to the page control after a press, and counts each toast down', async ({
+				clock,
+			}) => {
+				const { origin, undo } = renderUndo()
+
+				fireEvent.pointerDown(undo, { pointerType: 'mouse' })
+
+				fireEvent.click(undo, { detail: 1 })
+
+				expect(screen.getByText('Restored')).toBeInTheDocument()
+
+				expect(origin).toHaveFocus()
+
+				await clock.advance(3000)
+
+				expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+			})
+
+			it('keeps focus in the toast after a key, and holds the countdowns until focus leaves', async ({
+				clock,
+			}) => {
+				const { origin, undo } = renderUndo()
+
+				fireEvent.keyDown(undo, { key: 'Enter' })
+
+				fireEvent.click(undo)
+
+				expect(within(item('Restored')).getByRole('button', { name: 'Close' })).toHaveFocus()
+
+				await clock.advance(3000)
+
+				expect(screen.getAllByRole('listitem')).toHaveLength(2)
+
+				act(() => origin.focus())
+
+				await clock.advance(3000)
+
+				expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+			})
+
+			it('keeps focus in the toast when a screen reader clicks after an earlier press', () => {
+				const { undo } = renderUndo()
+
+				fireEvent.pointerDown(document.body, { pointerType: 'mouse' })
+
+				// A click with no pointer behind it has no count.
+				fireEvent.click(undo, { detail: 0 })
+
+				expect(item('Restored')).toContainElement(document.activeElement as HTMLElement)
+			})
+
+			it('moves focus to the next toast when the toast has no control left', () => {
+				const { undo } = renderUndo({ closable: false })
+
+				fireEvent.keyDown(undo, { key: 'Enter' })
+
+				fireEvent.click(undo)
+
+				expect(item('Other')).toContainElement(document.activeElement as HTMLElement)
+			})
+
+			it('holds the countdowns of a replaced toast while focus stays on a second control', async ({
+				clock,
+			}) => {
+				const api = renderToasts({ duration: 1000 })
+
+				const show = (title: string) =>
+					act(() => {
+						api.toast({
+							id: 'copy',
+							title,
+							duration: 1000,
+							actions: <button type="button">Undo</button>,
+						})
+					})
+
+				show('Deleted')
+
+				act(() => screen.getByRole('button', { name: 'Close' }).focus())
+
+				act(() => screen.getByRole('button', { name: 'Undo' }).focus())
+
+				show('Deleted again')
+
+				await clock.advance(3000)
+
+				expect(screen.getByText('Deleted again')).toBeInTheDocument()
+
+				expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus()
+			})
+
+			it('leaves focus on an element that took it in the same commit', async ({ clock }) => {
+				function Page() {
+					const { toast } = useToast()
+
+					const [editing, setEditing] = useState(false)
+
+					const edit = () => {
+						toast({ id: 'copy', title: 'Restored' })
+
+						setEditing(true)
+					}
+
+					const show = () => {
+						toast({
+							id: 'copy',
+							title: 'Deleted',
+							actions: (
+								<button type="button" onClick={edit}>
+									Edit
+								</button>
+							),
+						})
+					}
+
+					return (
+						<>
+							<button type="button" onClick={show}>
+								Delete
+							</button>
+							{editing && <Field />}
+						</>
+					)
+				}
+
+				// Takes the focus in the commit that mounts it.
+				function Field() {
+					const ref = useRef<HTMLInputElement>(null)
+
+					useLayoutEffect(() => ref.current?.focus(), [])
+
+					return <input ref={ref} aria-label="Name" />
+				}
+
+				renderToasts(
+					{ duration: 1000 },
+					<>
+						<Page />
+						<Toast />
+					</>,
+				)
+
+				fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+
+				const edit = screen.getByRole('button', { name: 'Edit' })
+
+				act(() => edit.focus())
+
+				fireEvent.click(edit)
+
+				expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus()
+
+				await clock.advance(3000)
+
+				expect(screen.queryByText('Restored')).not.toBeInTheDocument()
+			})
 		})
 
 		it('does not move focus when a toast times out while focus is elsewhere', async ({ clock }) => {

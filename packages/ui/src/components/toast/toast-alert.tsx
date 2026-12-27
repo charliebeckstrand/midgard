@@ -6,6 +6,7 @@ import { announce } from '../../core/announcer'
 import { dataAttr } from '../../core/data-attr'
 import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
+import { focusDropped } from '../../primitives/focus/focus-dropped'
 import * as m from '../../primitives/motion/motion-elements'
 import type { AlertVariants } from '../../recipes/kata/alert'
 import { k } from '../../recipes/kata/toast'
@@ -68,8 +69,12 @@ type ToastAlertProps = {
 	onPause: () => void
 	onResume: () => void
 	onReset: (id: string) => void
-	/** Called when this toast is marked to leave while focus is inside it. */
-	onLeave: () => void
+	/**
+	 * Called when focus must move from `held`, a control of this toast. The toast
+	 * is marked to leave while focus is on `held`, or `held` left the toast with
+	 * the focus. `item` is the list item of the toast.
+	 */
+	onLeave: (item: Element, held: Element) => void
 	/** Counts this toast as shown, from the mount of the item to the end of its exit. */
 	onShow: (id: string) => () => void
 	/** Called when the item commits the `dismissed` mark, so that its exit can start. */
@@ -90,8 +95,10 @@ type ToastAlertProps = {
  * independently (source-counted), and unmount releases this toast's holds. A
  * node removed under a stationary pointer or held focus gets no
  * `pointerleave`/`blur`, and an unreleased hold would freeze auto-dismiss for
- * every later toast. The outer element is an `li` of the toast list, and the
- * live `role` stays on the inner element, because an `li` takes no live role.
+ * every later toast. Thus a replacement that removes the focused control
+ * releases the hold of the focus too. The outer element is an `li` of the toast
+ * list, and the live `role` stays on the inner element, because an `li` takes no
+ * live role.
  * Not exported; rendered by {@link Toast}.
  * @internal
  */
@@ -157,6 +164,9 @@ export function ToastAlert({
 
 	const focusHeldRef = useRef(false)
 
+	// The control that has the focus while `focusHeldRef` holds.
+	const focusedRef = useRef<Element | null>(null)
+
 	// One hold/release pair per source; `held` is that source's flag.
 	function hold(held: RefObject<boolean>) {
 		if (held.current) return
@@ -178,7 +188,13 @@ export function ToastAlert({
 	// the effect keying on it (a dep change would release still-live holds mid-life).
 	const resume = useEffectEvent(() => onResume())
 
-	const holdFocus = useEffectEvent(() => hold(focusHeldRef))
+	function holdFocus(focused: Element) {
+		focusedRef.current = focused
+
+		hold(focusHeldRef)
+	}
+
+	const holdActive = useEffectEvent((active: Element) => holdFocus(active))
 
 	// A toast removed while hovered or focused (close click, eviction by `max`,
 	// programmatic dismiss) gets no pointerleave/blur, so release its holds here;
@@ -188,7 +204,9 @@ export function ToastAlert({
 		// a toast that mounts in the same commit. A re-run after the cleanup below
 		// (a re-show under <Activity>, or Strict Mode) gets no new `focus` event, so
 		// the effect takes the hold again.
-		if (contentRef.current?.contains(document.activeElement)) holdFocus()
+		const active = document.activeElement
+
+		if (active && contentRef.current?.contains(active)) holdActive(active)
 
 		return () => {
 			if (hoverHeldRef.current) resume()
@@ -206,7 +224,11 @@ export function ToastAlert({
 
 	const itemRef = useRef<HTMLLIElement>(null)
 
-	const leave = useEffectEvent(() => onLeave())
+	const leave = useEffectEvent((held: Element) => {
+		if (itemRef.current) onLeave(itemRef.current, held)
+	})
+
+	const releaseFocus = useEffectEvent(() => release(focusHeldRef))
 
 	const mark = useEffectEvent(() => onMarked(toast.id))
 
@@ -216,6 +238,21 @@ export function ToastAlert({
 	// the end of its exit, and the queue of the provider waits for that.
 	useLayoutEffect(() => showItem(), [])
 
+	// A replacement can remove the focused control, as when an action replaces its
+	// own toast. React sends no `onBlur` for it, so the hold ends here. The focus
+	// fell to the body, so it moves too (WCAG 2.4.3). A focus that comes back into
+	// this toast takes the hold again. The effect runs when this toast renders, so
+	// an action that removes its own control with no `toast()` call does not run it.
+	useLayoutEffect(() => {
+		const focused = focusedRef.current
+
+		if (!focusHeldRef.current || !focused || focused === document.activeElement) return
+
+		releaseFocus()
+
+		if (focusDropped()) leave(focused)
+	})
+
 	// Every route that closes a toast marks it `dismissed` first: the close button,
 	// an action that calls `dismiss(id)`, and an eviction. The provider removes the
 	// toast when the item committed the mark, so the exit is the exit of a
@@ -224,7 +261,9 @@ export function ToastAlert({
 	useLayoutEffect(() => {
 		if (!toast.dismissed) return
 
-		if (itemRef.current?.contains(document.activeElement)) leave()
+		const active = document.activeElement
+
+		if (active && itemRef.current?.contains(active)) leave(active)
 
 		mark()
 	}, [toast.dismissed])
@@ -258,9 +297,10 @@ export function ToastAlert({
 				}}
 				onPointerLeave={() => release(hoverHeldRef)}
 				// `onFocus`/`onBlur` bubble (focusin/focusout); a move within the
-				// subtree re-fires them, so the held flag and the relatedTarget
-				// check make those no-ops. Release only when focus leaves the toast.
-				onFocus={() => hold(focusHeldRef)}
+				// subtree re-fires them. The held flag and the relatedTarget check
+				// then keep the hold count, and only the recorded control changes.
+				// Release only when focus leaves the toast.
+				onFocus={(event) => holdFocus(event.target)}
 				onBlur={(event) => {
 					if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
 
