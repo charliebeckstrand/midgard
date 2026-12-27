@@ -420,11 +420,17 @@ describe('the caret of a text taller than the panel as the on-screen keyboard go
 		focusField('Note')
 
 		// The browser can scroll to the caret when it moves. The reader then scrolls away.
-		screen.getByTestId('scroller').scrollTop = 0
+		const scroller = screen.getByTestId('scroller')
+
+		scroller.scrollTop = 0
 
 		keyboardUp()
 
-		await waitFor(() => expectLineShown(read, body))
+		await waitFor(() => {
+			expectLineShown(read, scroller)
+
+			expectLineShown(read, body)
+		})
 	})
 
 	it('scrolls the body to the caret of editable content', async () => {
