@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { describe, expect, vi } from 'vitest'
 import { AreaChart } from '../../modules/chart/area-chart'
 import { BarChart } from '../../modules/chart/bar-chart'
+import { ComboChart } from '../../modules/chart/combo-chart'
 import { LineChart } from '../../modules/chart/line-chart'
 import { hannou } from '../../recipes/kiso'
 import {
@@ -556,6 +557,29 @@ describe('held range', () => {
 		const { container } = setup({ selectedCategories: ['Jan', 'Feb'] })
 
 		expect(bySlot(container, 'chart-range')).not.toBeInTheDocument()
+	})
+
+	it.each([
+		['shows the band on a combo chart of an area and a line', 'area', [], 1],
+		['shows no band on a combo chart with bars', 'bar', [], 0],
+		['shows the band on a combo chart whose bars are switched off', 'bar', ['a'], 1],
+	] as const)('%s', (_, type, hiddenItems, bands) => {
+		const { container } = renderUI(
+			<ComboChart
+				aria-label="Signups"
+				data={MONTHS.map((row) => ({ ...row, b: row.a / 2 }))}
+				series={[
+					{ type, xKey: 'month', yKey: 'a', yName: 'A' },
+					{ type: 'line', xKey: 'month', yKey: 'b', yName: 'B' },
+				]}
+				width={400}
+				hiddenItems={new Set(hiddenItems)}
+				selectedCategories={['Feb', 'Mar']}
+				onCategoryRangeSelect={() => {}}
+			/>,
+		)
+
+		expect(allBySlot(container, 'chart-range')).toHaveLength(bands)
 	})
 
 	it('speaks the state of the last category after Enter ends a range', async () => {

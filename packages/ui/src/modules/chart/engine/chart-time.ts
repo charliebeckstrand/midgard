@@ -533,63 +533,34 @@ export function timePlaces(values: readonly unknown[]): number[] | undefined {
 		: undefined
 }
 
-/** Picks the interval whose spacing is the smallest that meets the ideal step. @internal */
-function chooseInterval(idealStep: number): TimeInterval {
-	return (
-		INTERVALS.find((interval) => interval.approx >= idealStep) ?? (INTERVALS.at(-1) as TimeInterval)
-	)
-}
-
-/** Options for {@link timeTicks}. @internal */
-export type TimeTicksOptions = {
-	/** Each row's instant as epoch ms, in row order; `null` for an unparseable row. */
-	times: (number | null)[]
-	/** The band scale placing the rows: ticks interpolate between its centers. */
-	band: BandScale
-	/** Tick count to aim for; the interval ladder lands near it, not exactly on it. */
-	tickTarget: number
-	/** Band-axis length in `viewBox` units, capping how many labels fit without collision. */
-	axisLength: number
-	/** BCP 47 locale for the tick labels; defaults to the runtime locale. */
-	locale?: string
-	/** IANA zone of the tick boundaries and labels; defaults to the runtime zone. */
-	timeZone?: string
-}
-
 /**
- * Calendar-boundary ticks for a date-keyed band axis.
+ * The index in {@link INTERVALS} of the interval whose spacing is the smallest
+ * that meets the ideal step.
  *
- * @returns The ticks, each with its position and formatted label, or `null`
- * when no tick falls inside the span. That is the result when fewer than two
- * rows carry a parseable, spanning date. It is also the result when the span
- * crosses no boundary of the chosen interval, as a span inside one second
- * does. The caller then falls back to the category labels, which a time axis
- * writes as its readout does ({@link timeCategory}).
  * @internal
  */
-export function timeTicks(options: TimeTicksOptions): ChartAxisTick[] | null {
-	const { times, band, tickTarget, axisLength, timeZone } = options
+function intervalIndex(idealStep: number): number {
+	const index = INTERVALS.findIndex((interval) => interval.approx >= idealStep)
 
-	const anchors = buildAnchors(times)
+	return index < 0 ? INTERVALS.length - 1 : index
+}
 
-	if (anchors.length < 2) return null
+/** What {@link boundaryTicks} walks. @internal */
+type BoundaryWalk = {
+	/** The dated rows in time order, at least two. */
+	anchors: Anchor[]
+	band: BandScale
+	locale: string
+	timeZone: string | undefined
+}
 
+/** A tick at each boundary of `interval` from the first anchor to the last. @internal */
+function boundaryTicks(
+	interval: TimeInterval,
+	{ anchors, band, locale, timeZone }: BoundaryWalk,
+): ChartAxisTick[] {
 	const first = anchors[0] as Anchor
 	const last = anchors.at(-1) as Anchor
-
-	const spanMs = last.time - first.time
-
-	if (spanMs <= 0) return null
-
-	const locale = resolveLocale(options.locale)
-
-	const slot = LABEL_CHARS * TICK_CHAR_WIDTH + GUTTER_GAP
-
-	const maxFit = Math.max(1, Math.floor(axisLength / slot))
-
-	const target = Math.max(1, Math.min(tickTarget, maxFit))
-
-	const interval = chooseInterval(spanMs / target)
 
 	const label = tickLabel(interval.approx, locale, timeZone)
 
@@ -623,6 +594,72 @@ export function timeTicks(options: TimeTicksOptions): ChartAxisTick[] | null {
 
 		cursor = interval.next(cursor)
 	}
+
+	return ticks
+}
+
+/** Options for {@link timeTicks}. @internal */
+export type TimeTicksOptions = {
+	/** Each row's instant as epoch ms, in row order; `null` for an unparseable row. */
+	times: (number | null)[]
+	/** The band scale placing the rows: ticks interpolate between its centers. */
+	band: BandScale
+	/** Tick count to aim for; the interval ladder lands near it, not exactly on it. */
+	tickTarget: number
+	/** Band-axis length in `viewBox` units, capping how many labels fit without collision. */
+	axisLength: number
+	/** BCP 47 locale for the tick labels; defaults to the runtime locale. */
+	locale?: string
+	/** IANA zone of the tick boundaries and labels; defaults to the runtime zone. */
+	timeZone?: string
+}
+
+/**
+ * Calendar-boundary ticks for a date-keyed band axis. When the interval nearest
+ * the target gives fewer than two ticks, the next finer interval gives them.
+ *
+ * @returns The ticks, each with its position and formatted label, or `null`
+ * when no tick falls inside the span. That is the result when fewer than two
+ * rows carry a parseable, spanning date. It is also the result when the span
+ * crosses no boundary of these intervals, as a span inside one second
+ * does. The caller then falls back to the category labels, which a time axis
+ * writes as its readout does ({@link timeCategory}).
+ * @internal
+ */
+export function timeTicks(options: TimeTicksOptions): ChartAxisTick[] | null {
+	const { times, band, tickTarget, axisLength, timeZone } = options
+
+	const anchors = buildAnchors(times)
+
+	if (anchors.length < 2) return null
+
+	const first = anchors[0] as Anchor
+	const last = anchors.at(-1) as Anchor
+
+	const spanMs = last.time - first.time
+
+	if (spanMs <= 0) return null
+
+	const locale = resolveLocale(options.locale)
+
+	const slot = LABEL_CHARS * TICK_CHAR_WIDTH + GUTTER_GAP
+
+	const maxFit = Math.max(1, Math.floor(axisLength / slot))
+
+	const target = Math.max(1, Math.min(tickTarget, maxFit))
+
+	const walk: BoundaryWalk = { anchors, band, locale, timeZone }
+
+	const index = intervalIndex(spanMs / target)
+
+	const chosen = boundaryTicks(INTERVALS[index] as TimeInterval, walk)
+
+	const finer = INTERVALS[index - 1]
+
+	// The span can hold few steps of the chosen interval, and one tick does not
+	// show the order of the axis. The span is longer than `target` steps of the
+	// next finer interval.
+	const ticks = chosen.length < 2 && finer ? boundaryTicks(finer, walk) : chosen
 
 	if (ticks.length === 0) return null
 

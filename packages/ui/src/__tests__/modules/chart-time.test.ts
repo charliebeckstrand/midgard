@@ -288,6 +288,27 @@ describe('timeTicks', () => {
 		expect(ticks?.map((tick) => tick.label)).toEqual(['00:15', '00:30', '00:45'])
 	})
 
+	it('steps in the next finer interval when the span crosses one boundary', () => {
+		// Forty days from 2 June cross one month start, and hold a Sunday each week.
+		const times = Array.from({ length: 40 }, (_, index) => new Date(2026, 5, 2 + index).getTime())
+
+		const ticks = timeTicks({
+			times,
+			band: band(40),
+			tickTarget: 3,
+			axisLength: 600,
+			locale: 'en-US',
+		})
+
+		expect(ticks?.map((tick) => tick.label)).toEqual([
+			'Jun 7',
+			'Jun 14',
+			'Jun 21',
+			'Jun 28',
+			'Jul 5',
+		])
+	})
+
 	it('returns null when no calendar boundary falls inside the span', () => {
 		// Three rows inside one second cross no second boundary.
 		const start = new Date(2026, 5, 1, 10, 0, 0, 100).getTime()
