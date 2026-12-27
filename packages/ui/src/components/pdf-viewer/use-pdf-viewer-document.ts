@@ -34,6 +34,7 @@ import { PDF_VIEWER_THUMBNAIL_WIDTH } from './pdf-viewer-rail'
 import type { TextRun } from './pdf-viewer-text-tiles'
 import { tileRuns } from './pdf-viewer-text-tiles'
 import type { PdfViewerSlot } from './types'
+import { lineGap } from './use-pdf-viewer-document-pages'
 
 /**
  * Loads pdf.js from its legacy build.
@@ -332,19 +333,29 @@ async function openSlots(
  * Joins the text items that pdf.js reads off a page into the text of the page.
  *
  * @remarks An item that ends a line takes a space after it, so the last word of a line does
- * not run into the first word of the next. A marked-content item has no text, and adds nothing.
+ * not run into the first word of the next. Chinese and Japanese take none (see {@link lineGap}).
+ * A marked-content item has no text, and adds nothing.
  * The whitespace collapses, because a screen reader speaks the text and does not show it.
  * @internal
  */
 export function pageText(items: readonly object[]): string {
 	let text = ''
 
+	// True after a line end, until the next text tells what the line end puts there.
+	let ended = false
+
 	for (const item of items) {
 		if (!('str' in item) || typeof item.str !== 'string') continue
 
+		if (ended && item.str) {
+			text += lineGap(text, item.str)
+
+			ended = false
+		}
+
 		text += item.str
 
-		if ('hasEOL' in item && item.hasEOL) text += ' '
+		if ('hasEOL' in item && item.hasEOL) ended = true
 	}
 
 	return text.replace(/\s+/g, ' ').trim()

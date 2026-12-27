@@ -247,9 +247,10 @@ export function PdfViewerHighlights() {
  * and under the same transform.
  *
  * @remarks Only the regions of a page on screen are in the DOM. In a continuous scroll, that is
- * each page in or near the view. A long packet thus keeps the nodes and the tab stops of a few
- * pages, whatever the document's total. One delegated click handler serves every region, so the layer allocates one
- * closure rather than one per region.
+ * each page in or near the view, and each page that holds the focus or selected text. With no
+ * selection, a long packet thus keeps the nodes and the tab stops of a few pages, whatever the
+ * document's total. A selection keeps those of each page from its start to its end. One delegated
+ * click handler serves every region, so the layer allocates one closure rather than one per region.
  *
  * When `onActiveHighlightIdChange` is set, each region is a real `<button>`. Without it, the
  * regions are decoration inside an `aria-hidden` layer, because a press has nothing to report to.
@@ -258,7 +259,7 @@ export function PdfViewerHighlights() {
 function PdfViewerHighlightLayer({ regions }: { regions: PdfViewerRegion[] }) {
 	const { highlightsVisible } = usePdfViewerContext()
 
-	const { scale } = usePdfViewerPageContext()
+	const { scale, near } = usePdfViewerPageContext()
 
 	const { interactive, activeLabel, nameRef, activate, press, clear, revealRef, revealOnShow } =
 		usePdfViewerHighlightsContext()
@@ -361,7 +362,11 @@ function PdfViewerHighlightLayer({ regions }: { regions: PdfViewerRegion[] }) {
 	 */
 	const previewed = hovered && regions.find((region) => region.id === hovered.id)
 
-	const previewOpen = highlightsVisible && previewing && !!previewed && !previewed.active
+	// A page that stays mounted out of view names no region. A name is outside the viewport on screen,
+	// so the viewport cannot clip it.
+	const named = highlightsVisible && near
+
+	const previewOpen = named && previewing && !!previewed && !previewed.active
 
 	/**
 	 * One delegated handler for the whole layer, as the press below is, not one per region.
@@ -566,7 +571,7 @@ function PdfViewerHighlightLayer({ regions }: { regions: PdfViewerRegion[] }) {
 				ref={active ? nameRef : undefined}
 				anchor={anchor}
 				label={active?.label ?? null}
-				open={highlightsVisible}
+				open={named}
 			/>
 
 			{/*

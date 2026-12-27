@@ -283,6 +283,19 @@ describe('pageText', () => {
 		).toBe('Dear reader, welcome to the book.')
 	})
 
+	it.each([
+		{ name: 'two Chinese characters', lines: ['我住在北', '京'], text: '我住在北京' },
+		{ name: 'a separate accent', lines: ['か\u3099', 'カナ'], text: 'か\u3099カナ' },
+		{ name: 'a full-width comma', lines: ['你好，', '世界'], text: '你好，世界' },
+		{ name: 'an empty line', lines: ['東', '', '京'], text: '東京' },
+		{ name: 'a space of its own', lines: ['東 ', '京'], text: '東 京' },
+		{ name: 'Chinese and Latin text', lines: ['東京', 'Tokyo', '都'], text: '東京 Tokyo 都' },
+		{ name: 'two Korean words', lines: ['서울', '도시'], text: '서울 도시' },
+		{ name: 'a hyphen', lines: ['well-', 'known'], text: 'well- known' },
+	])('gives the line end its space or none after $name', ({ lines, text }) => {
+		expect(pageText(lines.map((line) => ({ str: line, hasEOL: true })))).toBe(text)
+	})
+
 	it('gives an empty string for a page with no text', () => {
 		expect(pageText([])).toBe('')
 	})

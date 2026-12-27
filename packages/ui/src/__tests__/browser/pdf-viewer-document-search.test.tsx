@@ -3,6 +3,7 @@ import { userEvent } from 'vitest/browser'
 import type { PageTurn } from '../../__benchmarks__/browser/pdf-fixtures'
 import { makeInvoicePdf } from '../../__benchmarks__/browser/pdf-fixtures'
 import { PdfViewer } from '../../components/pdf-viewer'
+import { pageText } from '../../components/pdf-viewer/use-pdf-viewer-document'
 import { fold } from '../../components/pdf-viewer/use-pdf-viewer-document-pages'
 import { measureSpans } from '../../components/pdf-viewer/use-pdf-viewer-span-rects'
 import { attach, getSlot, present, renderUI, screen, waitFor } from '../helpers'
@@ -202,6 +203,12 @@ describe('pdf viewer search of the document text (real browser)', () => {
 		{ name: 'a run of white space', lines: ['  Net   total'], query: 'total' },
 		{ name: 'a character of two code units', lines: ['\u{1F600} \u{10400} total'], query: 'total' },
 		{ name: 'an earlier line', lines: ['Net ', ' amount', 'total'], query: 'total' },
+		{ name: 'a Japanese line end', lines: ['東京', '都 net', 'total'], query: 'total' },
+		{
+			name: 'a line that starts with an accent',
+			lines: ['東京', '\u0301都 net', 'total'],
+			query: 'total',
+		},
 	])('finds the place of a match after $name', ({ lines, query }) => {
 		const page = attach(document.createElement('div'))
 
@@ -221,7 +228,7 @@ describe('pdf viewer search of the document text (real browser)', () => {
 
 		page.append(runs)
 
-		const text = fold(lines.join(' '))
+		const text = fold(pageText(lines.map((line) => ({ str: line, hasEOL: true }))))
 
 		const start = text.indexOf(query)
 
@@ -249,6 +256,26 @@ describe('pdf viewer search of the document text (real browser)', () => {
 		expect((rects?.[0]?.x ?? 0) * box.width).toBeCloseTo(expected.left - box.left, 1)
 
 		expect((rects?.[0]?.width ?? 0) * box.width).toBeCloseTo(expected.width, 1)
+	})
+
+	it('gives one box on each line for a Japanese word that a line end splits', () => {
+		const page = attach(document.createElement('div'))
+
+		page.innerHTML = '<div><span>私は東京</span><br><span>都に住む</span></div>'
+
+		const runs = present(page.firstElementChild, 'the runs') as HTMLElement
+
+		const start = pageText([
+			{ str: '私は東京', hasEOL: true },
+			{ str: '都に住む', hasEOL: true },
+		]).indexOf('東京都')
+
+		const [rects] = measureSpans(runs, [{ start, end: start + 3 }], 0)
+
+		expect(rects).toHaveLength(2)
+
+		// Two of the four characters of the first line, and one of the second.
+		expect((rects?.[1]?.width ?? 0) / (rects?.[0]?.width ?? 0)).toBeCloseTo(0.5, 1)
 	})
 
 	it('gives one box for each run that a match touches, and none for a page with no layout', () => {

@@ -210,8 +210,8 @@ export type PdfViewerSearchInput = {
 	activePage: PdfViewerPage | undefined
 	/** The current page, 1-based. A new query starts at its matches. */
 	safePage: number
-	/** Brings the page of the current match into view. */
-	goToPage: (page: number) => void
+	/** Brings the page of the current match into view. `reveals` tells whether the match has a mark. */
+	goToPage: (page: number, reveals: boolean) => void
 	/** Ends the scroll to the current page, before the reveal scrolls to a match on it. */
 	settlePage?: (node: Element) => void
 	/** Whether the pages stack in one scroll, so that the reader can scroll to the page of a match. */
@@ -406,10 +406,10 @@ export function usePdfViewerSearch({
 		// In a continuous scroll, the reveal has scrolled to a match on a page near the view already.
 		if (targetPage === safePage || revealedRef.current === currentKey) return
 
-		if (navigate) goToPage(targetPage)
+		if (navigate) goToPage(targetPage, marks)
 		// The reader can scroll to the page of the match later, and the reveal must not scroll then.
 		else if (continuous) revealedRef.current = currentKey
-	}, [navigate, continuous, loaded, currentKey, targetPage, safePage, goToPage])
+	}, [navigate, marks, continuous, loaded, currentKey, targetPage, safePage, goToPage])
 
 	const readReducedMotion = usePrefersReducedMotionReader()
 
