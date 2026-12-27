@@ -38,6 +38,9 @@ export function RecordGrid({ records, onOpen, managing, onManagingChange }: Reco
 
 	const { coverSize, sort, hidden, order, pins } = settings
 
+	// The Grid shows a pinned column, also when it is hidden.
+	const showsCovers = !hidden.includes('Cover') || (pins.Cover ?? 'none') !== 'none'
+
 	return (
 		<Grid<VinylRecord>
 			tableProps={{ 'aria-label': 'Records' }}
@@ -77,7 +80,7 @@ export function RecordGrid({ records, onOpen, managing, onManagingChange }: Reco
 			// The menu of a cell or a header would export only the columns on view.
 			exportable={false}
 			phoneColumns={PHONE_COLUMNS}
-			phoneLead={hidden.includes('Cover') ? undefined : phoneCover}
+			phoneLead={showsCovers ? phoneCover : undefined}
 			phoneLeadSize={coverSize}
 			resizable={false}
 			pagination={false}

@@ -16,7 +16,7 @@ function textColumn(
 	title: string,
 	value: (record: VinylRecord) => string | number | undefined,
 ): RecordColumn {
-	return { id, title, sortable: true, value, cell: value }
+	return { id, title, value, cell: value }
 }
 
 /** The columns of the Grid. */
@@ -24,6 +24,7 @@ export function gridColumns(coverSize: GridCoverSize): RecordColumn[] {
 	return [
 		{
 			id: 'Cover',
+			sortable: false,
 			// No spare width: the column is as wide as its cover.
 			width: 1,
 			cell: (record) => <CoverCell record={record} size={coverSize} />,
@@ -42,14 +43,13 @@ export function gridColumns(coverSize: GridCoverSize): RecordColumn[] {
 		{
 			id: 'paid',
 			title: 'Paid',
-			sortable: true,
+			// The code of the currency, because a `$` names more than one.
 			value: ({ price }) => price && `${price.amount} ${price.currency}`,
 			cell: ({ price }) => price && <Price price={price} />,
 		},
 		{
 			id: 'rating',
 			title: 'Rating',
-			sortable: true,
 			value: ({ rating }) => rating || undefined,
 			cell: ({ rating }) => (rating ? <Rating readOnly size="sm" value={rating} /> : null),
 		},

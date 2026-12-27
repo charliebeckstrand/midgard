@@ -171,6 +171,30 @@ it('has the columns in the order and at the edges that the user gave them', () =
 	expect(headers()).toEqual(['Title', 'Rating', 'Label', 'Year', 'Artist', 'Cover'])
 })
 
+it('keeps the pin of a column, and has no export in the menu of a header', async () => {
+	setup({ view: 'grid' })
+
+	fireEvent.contextMenu(screen.getByRole('columnheader', { name: 'Rating' }))
+
+	fireEvent.click(await screen.findByRole('menuitem', { name: 'Pin' }))
+
+	expect(screen.queryByRole('menuitem', { name: /export|csv/i })).toBeNull()
+
+	fireEvent.click(await screen.findByRole('menuitem', { name: 'Pin left' }))
+
+	expect(headers()[0]).toBe('Rating')
+
+	expect(document.cookie).toContain(encodeURIComponent('"pins":{"rating":"left"}'))
+})
+
+it('does not sort by the cover', () => {
+	setup({ view: 'grid' })
+
+	const header = within(screen.getByRole('columnheader', { name: 'Cover' }))
+
+	expect(header.queryByRole('button')).toBeNull()
+})
+
 it('shows the cover on a phone, unless the user hid the covers', () => {
 	setup({ view: 'grid' })
 
@@ -184,6 +208,13 @@ it('shows the cover on a phone, unless the user hid the covers', () => {
 	setup({ view: 'grid', hidden: ['Cover'] })
 
 	expect(document.querySelectorAll('td img')).toHaveLength(0)
+
+	cleanup()
+
+	// The Grid shows a pinned column, also when it is hidden.
+	setup({ view: 'grid', hidden: ['Cover'], pins: { Cover: 'left' } })
+
+	expect(document.querySelectorAll('td img')).toHaveLength(2)
 })
 
 it('has one control for the sort on a phone', () => {
