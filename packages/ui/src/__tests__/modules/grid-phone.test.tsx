@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { GridColumn, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { NEW_ROW_ADD_COLUMN_ID } from '../../modules/grid/engine/grid-new-row-column'
+import type { GridPhone } from '../../modules/grid/engine/grid-phone'
 import { phonePlace, samePhone, shownPhone } from '../../modules/grid/engine/grid-phone'
 import { createGroup, createRule } from '../../modules/query/engine/query-node'
 import { bySlot, getSlot, renderUI, screen, setupUser, within } from '../helpers'
@@ -60,7 +61,11 @@ describe('phonePlace', () => {
 		[{ id: NEW_ROW_ADD_COLUMN_ID, actions: () => null }, 'hidden'],
 	])('puts %o at %s', (column, place) => {
 		expect(
-			phonePlace(column as GridColumn<Row>, { ids: ['name', '7', 'badge'], lastFrom: 2 }),
+			phonePlace(column as GridColumn<Row>, {
+				ids: ['name', '7', 'badge'],
+				lastFrom: 2,
+				leadSize: 'sm',
+			}),
 		).toBe(place)
 	})
 })
@@ -130,6 +135,7 @@ describe('shownPhone', () => {
 		expect(shownPhone(['name', 7, 'city'], new Set(['name']))).toEqual({
 			ids: ['7', 'city'],
 			lastFrom: 2,
+			leadSize: 'sm',
 		})
 	})
 
@@ -137,6 +143,7 @@ describe('shownPhone', () => {
 		expect(shownPhone(['name', 'city', ['count', 7]], new Set(['city', 'count']))).toEqual({
 			ids: ['name', '7'],
 			lastFrom: 1,
+			leadSize: 'sm',
 		})
 	})
 
@@ -144,6 +151,7 @@ describe('shownPhone', () => {
 		expect(shownPhone(['name', 'city', ['count']], new Set(['count']))).toEqual({
 			ids: ['name', 'city'],
 			lastFrom: 2,
+			leadSize: 'sm',
 		})
 	})
 
@@ -153,14 +161,16 @@ describe('shownPhone', () => {
 })
 
 describe('samePhone', () => {
-	it('holds for the same columns on the same lines only', () => {
-		const phone = { ids: ['name', 'city'], lastFrom: 1 }
+	it('holds for the same columns on the same lines, beside a picture of the same size, only', () => {
+		const phone: GridPhone = { ids: ['name', 'city'], lastFrom: 1, leadSize: 'sm' }
 
-		expect(samePhone(phone, { ids: ['name', 'city'], lastFrom: 1 })).toBe(true)
+		expect(samePhone(phone, { ...phone, ids: ['name', 'city'] })).toBe(true)
 
-		expect(samePhone(phone, { ids: ['name', 'city'], lastFrom: 2 })).toBe(false)
+		expect(samePhone(phone, { ...phone, lastFrom: 2 })).toBe(false)
 
-		expect(samePhone(phone, { ids: ['name', 'count'], lastFrom: 1 })).toBe(false)
+		expect(samePhone(phone, { ...phone, ids: ['name', 'count'] })).toBe(false)
+
+		expect(samePhone(phone, { ...phone, leadSize: 'lg' })).toBe(false)
 
 		expect(samePhone(phone, null)).toBe(false)
 	})

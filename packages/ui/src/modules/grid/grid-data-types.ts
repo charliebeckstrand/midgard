@@ -1012,9 +1012,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 
 	/**
 	 * A picture at the start of each row of the {@link GridDataProps.phoneColumns}
-	 * layout, such as an icon on a tint or an `Avatar`. It has a box of 40px, on
-	 * the center of the lines of the row, and it shows only below the `sm`
-	 * breakpoint. Each shown column then has a line of its own, and the controls of
+	 * layout, such as an icon on a tint, an `Avatar`, or a cover. Its box is on
+	 * the center of the lines of the row, and {@link GridDataProps.phoneLeadSize} sets
+	 * the size. It shows only below the `sm` breakpoint. Each shown column then has a line of its own, and the controls of
 	 * the row are on the center of the lines too. When the picture tells something that the shown columns do not,
 	 * give it an accessible name, such as the `label` of an `Icon`.
 	 *
@@ -1023,6 +1023,13 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * @defaultValue No picture: the lines start at the edge of the row.
 	 */
 	phoneLead?: (row: T) => ReactNode
+
+	/**
+	 * The size of the box of {@link GridDataProps.phoneLead}: 40px at `sm`, 56px
+	 * at `md`, and 80px at `lg`. A row is at least 16px higher than its picture.
+	 * @defaultValue 'sm'
+	 */
+	phoneLeadSize?: 'sm' | 'md' | 'lg'
 
 	/** The row selection, controlled or uncontrolled, and the action bar while rows are selected ({@link GridSelectionOptions}). */
 	selection?: GridSelectionOptions<T>
