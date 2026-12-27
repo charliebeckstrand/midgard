@@ -80,12 +80,21 @@ it('tells that it finds the record', async () => {
 it.each([
 	['Allow the camera to scan', new DOMException('No.', 'NotAllowedError')],
 	['No camera here', new DOMException('No.', 'NotFoundError')],
+	["Couldn't start the scanner", new DOMException('No.', 'NotReadableError')],
 ])('says "%s" when the camera does not start', async (hint, error) => {
 	getUserMedia.mockRejectedValue(error)
 
 	setup()
 
 	expect(await screen.findByText(hint)).toBeInTheDocument()
+})
+
+it('says so when the decoder does not load', async () => {
+	read.mockRejectedValue(new Error('No decoder.'))
+
+	setup()
+
+	expect(await screen.findByText("Couldn't start the scanner")).toBeInTheDocument()
 })
 
 it('turns the camera off when it closes', async () => {
@@ -96,6 +105,28 @@ it('turns the camera off when it closes', async () => {
 	expect(stop).not.toHaveBeenCalled()
 
 	change({ open: false })
+
+	await waitFor(() => expect(stop).toHaveBeenCalledOnce())
+})
+
+it('turns off a camera that the reader allows after they leave', async () => {
+	let allow: (stream: MediaStream) => void = () => {}
+
+	getUserMedia.mockReturnValue(
+		new Promise((resolve) => {
+			allow = resolve
+		}),
+	)
+
+	const { change } = setup()
+
+	await waitFor(() => expect(getUserMedia).toHaveBeenCalledOnce())
+
+	change({ open: false })
+
+	await waitFor(() => expect(screen.queryByLabelText('Camera')).toBeNull())
+
+	allow({ getTracks: () => [{ stop }] } as never)
 
 	await waitFor(() => expect(stop).toHaveBeenCalledOnce())
 })

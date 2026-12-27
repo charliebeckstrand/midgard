@@ -11,13 +11,13 @@ export const catalogKeys = {
 	release: (id: string) => ['catalog', 'release', id] as const,
 }
 
-/** How many times the browser asks a busy catalog again. */
+/** How many times the browser asks a busy catalog again: for about two minutes, while the reader still looks at the page. */
 const RETRIES = 10
 
-/** The wait before the first new try, in milliseconds. Each later wait is longer. */
+/** The wait before the first new try, in milliseconds. The server tried three times by then, so the catalog gets a rest. */
 const FIRST_WAIT_MS = 2000
 
-/** The longest wait before a new try, in milliseconds. */
+/** The longest wait before a new try, in milliseconds. A longer one leaves a page that says it tries again and does nothing. */
 const LONGEST_WAIT_MS = 15_000
 
 /**

@@ -3,8 +3,14 @@
 import type { RefObject } from 'react'
 import { useEffect, useState } from 'react'
 
-/** The state of the camera: it starts, shows its picture, has no permission, or does not exist. */
-export type CameraState = 'starting' | 'live' | 'blocked' | 'missing'
+/** The state of the camera: it starts, shows its picture, has no permission, does not exist, or does not start. */
+export type CameraState = 'starting' | 'live' | 'blocked' | 'missing' | 'failed'
+
+/** The states that an error of the browser names. Any other error is a camera that does not start, such as one in use. */
+const ERROR_STATES: Record<string, CameraState> = {
+	NotAllowedError: 'blocked',
+	NotFoundError: 'missing',
+}
 
 /** The camera on the back of a phone, or the one of a computer, at a size that a barcode needs. */
 const CAMERA: MediaStreamConstraints = {
@@ -13,7 +19,9 @@ const CAMERA: MediaStreamConstraints = {
 
 /** Asks for the camera. A page with no secure address has no `mediaDevices`. */
 async function openCamera(): Promise<MediaStream> {
-	if (navigator.mediaDevices === undefined) throw new Error('This browser has no camera.')
+	if (navigator.mediaDevices === undefined) {
+		throw new DOMException('This page has no camera.', 'NotFoundError')
+	}
 
 	return navigator.mediaDevices.getUserMedia(CAMERA)
 }
@@ -53,9 +61,7 @@ export function useCamera(video: RefObject<HTMLVideoElement | null>): CameraStat
 		start().catch((error: unknown) => {
 			if (ended) return
 
-			const blocked = error instanceof DOMException && error.name === 'NotAllowedError'
-
-			setState(blocked ? 'blocked' : 'missing')
+			setState((error instanceof DOMException && ERROR_STATES[error.name]) || 'failed')
 		})
 
 		return () => {

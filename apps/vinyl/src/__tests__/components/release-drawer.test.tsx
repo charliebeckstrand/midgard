@@ -44,6 +44,28 @@ it('shows the pressing from the country of the reader first', async () => {
 	expect(screen.getByText('TBD0001')).toBeInTheDocument()
 })
 
+it('takes the most likely country for a language that names none', () => {
+	vi.spyOn(navigator, 'language', 'get').mockReturnValue('en')
+
+	setup(makeAlbum({ pressings: [makePressing({ id: 'xx', country: undefined }), makePressing()] }))
+
+	expect(screen.getByRole('combobox', { name: 'Pressing' })).toHaveTextContent('United States')
+})
+
+it('keeps a pressing that the full list leaves out', async () => {
+	vi.mocked(fetchAlbum).mockResolvedValue(makeAlbum({ pressings: [makePressing()] }))
+
+	setup(makeAlbum({ pressings: [british] }))
+
+	const field = screen.getByRole('combobox', { name: 'Pressing' })
+
+	fireEvent.click(field)
+
+	expect(await screen.findByText('2008 · United States')).toBeInTheDocument()
+
+	expect(field).toHaveTextContent('2007 · United Kingdom · XL')
+})
+
 it('keeps the pressing that the search matched, and lists the others after it loads', async () => {
 	setup(makeAlbum({ pressings: [british] }))
 

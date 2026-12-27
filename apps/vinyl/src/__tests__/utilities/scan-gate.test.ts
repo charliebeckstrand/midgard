@@ -26,3 +26,15 @@ it('lets the same barcode through again after it left the view', () => {
 
 	expect(pass(FIRST)).toBe(FIRST)
 })
+
+it('counts only the reads in a row that have no barcode', () => {
+	const pass = createScanGate()
+
+	pass(FIRST)
+
+	for (const _ of [1, 2]) {
+		for (let read = 0; read < 6; read += 1) pass(null)
+
+		expect(pass(FIRST)).toBeNull()
+	}
+})

@@ -41,8 +41,8 @@ export function readBarcode(text: string): string | null {
  * The query of MusicBrainz for what the reader typed, or `null` for no text.
  * A barcode finds the records that have it. In any other text, each word is in
  * the title, the artist, or the catalog number, or the whole text is the
- * catalog number. The last word can be the start of a word, because the reader
- * can still be typing it.
+ * catalog number. The last word can be the start of a word, because the search
+ * does not wait for its end.
  *
  * @remarks A barcode can be a catalog number too, as some labels print only
  * digits on the spine.

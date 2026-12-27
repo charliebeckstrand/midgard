@@ -67,17 +67,24 @@ export function FinderPanels({
 	// closes. So a close leaves the view alone when another part is open by then.
 	const close = (part: FinderView) => onViewChange((prev) => (prev === part ? null : prev))
 
+	// The answer of a lookup that the reader left must not open its record later.
 	const leaveScan = () => {
 		lookup.current?.abort()
 
 		setFinding(false)
 	}
 
+	const startSearch = () => {
+		leaveScan()
+
+		onSearch()
+	}
+
 	return (
 		<>
 			<RecordSearch
 				open={view === 'search'}
-				onOpenChange={(open) => (open ? onSearch() : close('search'))}
+				onOpenChange={(open) => (open ? startSearch() : close('search'))}
 				query={search.query}
 				onQueryChange={(query) => onSearchChange((prev) => ({ ...prev, query }))}
 				asked={search.asked}
@@ -98,11 +105,7 @@ export function FinderPanels({
 				finding={finding}
 				paused={picked !== null}
 				onScan={findBarcode}
-				onSearch={() => {
-					leaveScan()
-
-					onSearch()
-				}}
+				onSearch={startSearch}
 			/>
 
 			<ReleaseDrawer picked={picked} onClose={() => setPicked(null)} />

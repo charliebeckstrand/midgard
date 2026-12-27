@@ -48,7 +48,7 @@ const loadPanels = () => import('./finder-panels')
  * record that the reader picks. The header and an empty collection both open
  * them, so the state lives above the two.
  *
- * @remarks ⌘K or Ctrl+K opens the search. This component holds the shortcut until the
+ * @remarks ⌘K or Ctrl+K opens the search, as in Places. This component holds the shortcut until the
  * search loads, and then the search holds it.
  */
 export function RecordFinderProvider({ children }: { children: ReactNode }) {

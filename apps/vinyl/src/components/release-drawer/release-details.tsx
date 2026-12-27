@@ -115,6 +115,13 @@ function ReleaseTracks({ query }: { query: ReturnType<typeof useRelease> }) {
 	return <Loading label="Loading tracks" />
 }
 
+/** The pressings of two reads of one album. The catalog gives the first 100, which can leave out a match. */
+function joinPressings(...albums: Album[]): Pressing[] {
+	const pressings = albums.flatMap((album) => album.pressings)
+
+	return [...new Map(pressings.map((pressing) => [pressing.id, pressing])).values()]
+}
+
 /** Props for {@link ReleaseDetails}. */
 export type ReleaseDetailsProps = {
 	/** The album, with the pressings that the search or the scan matched. */
@@ -131,7 +138,8 @@ export type ReleaseDetailsProps = {
  * country of the reader comes first.
  */
 export function ReleaseDetails({ album, scanned }: ReleaseDetailsProps) {
-	const { region } = new Intl.Locale(navigator.language)
+	// A language such as `en` names no region, so its most likely one stands in.
+	const { region } = new Intl.Locale(navigator.language).maximize()
 
 	const matches = sortPressings(album.pressings, region)
 
@@ -145,10 +153,10 @@ export function ReleaseDetails({ album, scanned }: ReleaseDetailsProps) {
 
 	const full = useAlbum(album.id, !sameBarcode && release.isSuccess)
 
-	const pressings = full.data && !sameBarcode ? sortPressings(full.data.pressings, region) : matches
+	const pressings =
+		full.data && !sameBarcode ? sortPressings(joinPressings(full.data, album), region) : matches
 
-	// The full list holds each match. A pressing that it lacks stays the choice.
-	const pressing = [...pressings, ...matches].find((one) => one.id === id)
+	const pressing = pressings.find((one) => one.id === id)
 
 	return (
 		<Columns columns={{ initial: 1, md: 3 }} gap="xl" align="start">

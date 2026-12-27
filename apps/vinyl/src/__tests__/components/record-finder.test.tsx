@@ -124,6 +124,26 @@ describe('the search', () => {
 		expect(album).toHaveAttribute('aria-disabled', 'true')
 	})
 
+	it('keeps the albums of the last text, with no press, until the next ones load', async () => {
+		setup()
+
+		const field = await search('rainbows')
+
+		const album = await screen.findByRole('option', { name: /In Rainbows/ })
+
+		vi.mocked(searchCatalog).mockReturnValue(new Promise(() => {}))
+
+		fireEvent.change(field, { target: { value: 'rumours' } })
+
+		await waitFor(() =>
+			expect(searchCatalog).toHaveBeenLastCalledWith('rumours', expect.anything()),
+		)
+
+		expect(album).toBeInTheDocument()
+
+		expect(album).toHaveAttribute('aria-disabled', 'true')
+	})
+
 	it('tells that the catalog is busy', async () => {
 		vi.mocked(searchCatalog).mockRejectedValue(new Error('busy'))
 
@@ -148,6 +168,14 @@ describe('the search', () => {
 		await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
 
 		expect(screen.getByText('Camera')).toBeInTheDocument()
+	})
+
+	it('opens with the keyboard before its code loads', async () => {
+		setup()
+
+		fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK', ctrlKey: true })
+
+		expect(await screen.findByRole('combobox')).toHaveValue('')
 	})
 
 	it('opens with the keyboard, and starts empty again', async () => {
@@ -224,6 +252,18 @@ describe('a scan', () => {
 		expect(scanner.open).toBe(true)
 	})
 
+	it('goes on in the search at once when the catalog is busy', async () => {
+		vi.mocked(searchCatalog).mockRejectedValue(new Error('busy'))
+
+		setup()
+
+		await scan()
+
+		expect(await screen.findByRole('combobox')).toHaveValue(BARCODE)
+
+		expect(await screen.findByRole('option', { name: /MusicBrainz is busy/ })).toBeInTheDocument()
+	})
+
 	it('goes on in the search when more than one album has the barcode', async () => {
 		vi.mocked(searchCatalog).mockResolvedValue(
 			found(makeAlbum(), makeAlbum({ id: 'disk-2', title: 'In Rainbows Disk 2' })),
@@ -236,7 +276,13 @@ describe('a scan', () => {
 		expect(await screen.findByRole('option', { name: /Disk 2/ })).toBeInTheDocument()
 	})
 
-	it('opens nothing after the reader leaves the scanner', async () => {
+	it.each([
+		['closes the scanner', () => act(() => scanner.onOpenChange(false))],
+		[
+			'opens the search with the keyboard',
+			() => fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK', ctrlKey: true }),
+		],
+	])('opens nothing after the reader %s', async (_, leave) => {
 		let answer: (search: AlbumSearch) => void = () => {}
 
 		vi.mocked(searchCatalog).mockReturnValue(
@@ -251,11 +297,11 @@ describe('a scan', () => {
 
 		expect(scanner.finding).toBe(true)
 
-		act(() => scanner.onOpenChange(false))
+		leave()
 
 		await act(async () => answer(found(makeAlbum())))
 
-		expect(screen.queryByRole('dialog')).toBeNull()
+		expect(screen.queryByRole('dialog', { name: 'In Rainbows' })).toBeNull()
 
 		expect(scanner).toMatchObject({ open: false, finding: false })
 	})

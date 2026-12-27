@@ -18,6 +18,7 @@ const HINTS: Record<CameraState, string> = {
 	live: 'Point the camera at the barcode',
 	blocked: 'Allow the camera to scan',
 	missing: 'No camera here',
+	failed: "Couldn't start the scanner",
 }
 
 /** The corners of the frame that the barcode goes in. */
@@ -37,7 +38,11 @@ function Viewfinder({ finding, paused, onScan }: ViewfinderProps) {
 
 	const [pass] = useState(createScanGate)
 
-	const state = useCamera(video)
+	const camera = useCamera(video)
+
+	const [broken, setBroken] = useState(false)
+
+	const state = broken ? 'failed' : camera
 
 	const reading = state === 'live' && !finding && !paused
 
@@ -65,7 +70,9 @@ function Viewfinder({ finding, paused, onScan }: ViewfinderProps) {
 			}
 		}
 
-		void readUntilScan()
+		readUntilScan().catch(() => {
+			if (!ended) setBroken(true)
+		})
 
 		return () => {
 			ended = true
