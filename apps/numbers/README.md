@@ -201,7 +201,9 @@ A screen reader hears the result at the end.
 
 Sign-in is optional, and only the account page at `/account` needs a session.
 That page sends a signed-out reader to `/login`, which opens it again after the sign-in.
-The app takes the same parts as Places: `withAuth` with `gatewayApi` sends `/auth/*` and `/api/*` to the gateway, and the shared pages of `shared/auth` are the sign-in and register pages (`app/(guest)`), and the password pages and `/verify-email`, which also open with a session.
+The app takes the same parts as Places: `withAuth` with `gatewayApi` sends `/auth/*` and `/api/*` to the gateway.
+The shared pages of `shared/auth` are its sign-in and register pages (`app/(guest)`), its password pages, and `/verify-email`.
+The password pages and `/verify-email` also open with a session.
 The proxy gates no route.
 It sends `/` and `/vs` to a new seed, and it gives the address of the browser to an auth or API request (`forwardClientIp`).
 

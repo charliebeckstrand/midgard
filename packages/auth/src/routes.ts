@@ -1,5 +1,5 @@
-// Pages that open without a session. `/verify-email` also opens with one, so
-// its page is not in the guest layout of an app.
+// Pages that open without a session. The pages that an email links to also open
+// with one, so they are not in the guest layout of an app.
 const guestRoutes = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email']
 
 // Matches on a path boundary, so `/login-help` is not within `/login`.
