@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname, useSearchParams } from 'next/navigation'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import type { RecordKind } from '../../types'
 import type { PlaceFilterValue } from '../../utilities/places-filter'
 import type { PlaceLocation, PlacePanelStep, PlaceSelection } from '../../utilities/places-url'
@@ -47,6 +47,8 @@ export type PlaceLocationHandle = PlaceLocation & {
 	setSelected: (selected: PlaceSelection) => void
 	/** Moves the open panel to a step of its trail, as a step the reader can walk back out of. */
 	setStep: (step: PlacePanelStep) => void
+	/** The address that {@link setStep} writes for the same step, for the link of a crumb. */
+	toStepHref: (step: PlacePanelStep) => string
 	/**
 	 * Points the map somewhere and opens the panel there, as one step.
 	 *
@@ -74,6 +76,8 @@ export type PlaceLocationHandle = PlaceLocation & {
 	 * reader and a deleted record is not.
 	 */
 	backToList: (entry: PlaceStep) => void
+	/** The address that {@link backToList} writes, for the link of the crumb of the list. */
+	listHref: string
 	/**
 	 * States the view the opening rule settled on, without a history entry.
 	 *
@@ -153,6 +157,22 @@ function nextListView(current: PlaceLocation, next: PlaceLocation): PlaceView | 
 	const wasUnderList = current.listing === next.listing && selectedIds(current.selected).length > 0
 
 	return wasUnderList ? readListView() : current.view
+}
+
+/** The parts of the address that go back to the list of an open index, in the view of the list. */
+function getListParts(listView: PlaceView | null): Partial<PlaceLocation> {
+	return {
+		...(listView === null ? {} : { view: listView }),
+		selected: NOTHING_SELECTED,
+		step: PANEL_START,
+	}
+}
+
+/** Calls `onChange` when the reader goes to another history entry. */
+function subscribeToHistory(onChange: () => void) {
+	window.addEventListener('popstate', onChange)
+
+	return () => window.removeEventListener('popstate', onChange)
 }
 
 /** The address of `location` with the parts of `next` over it, at `pathname`. */
@@ -264,19 +284,17 @@ export function usePlaceLocation(): PlaceLocationHandle {
 	)
 
 	const backToList = useCallback(
-		(entry: PlaceStep) => {
-			const listView = readListView()
-
-			write(
-				{
-					...(listView === null ? {} : { view: listView }),
-					selected: NOTHING_SELECTED,
-					step: PANEL_START,
-				},
-				entry,
-			)
-		},
+		(entry: PlaceStep) => write(getListParts(readListView()), entry),
 		[write],
+	)
+
+	// The view of the list is in the history entry, which the server cannot read.
+	// Two entries can have one address and two views, so the address alone does
+	// not tell that the entry changed.
+	const listHref = useSyncExternalStore(
+		subscribeToHistory,
+		() => compose(getListParts(readListView())),
+		() => compose(getListParts(null)),
 	)
 
 	const settleView = useCallback((view: PlaceView) => write({ view }, 'stay'), [write])
@@ -300,6 +318,8 @@ export function usePlaceLocation(): PlaceLocationHandle {
 
 	const setStep = useCallback((step: PlacePanelStep) => write({ step }, 'walk'), [write])
 
+	const toStepHref = useCallback((step: PlacePanelStep) => compose({ step }), [compose])
+
 	return {
 		view,
 		filter,
@@ -313,8 +333,10 @@ export function usePlaceLocation(): PlaceLocationHandle {
 		setTinted,
 		setSelected,
 		setStep,
+		toStepHref,
 		setListing,
 		backToList,
+		listHref,
 		settleView,
 		openAt,
 		toHref,

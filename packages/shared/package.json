@@ -39,6 +39,10 @@
 			"types": "./src/link-secrets/index.ts",
 			"default": "./src/link-secrets/index.ts"
 		},
+		"./in-place-click": {
+			"types": "./src/in-place-click/index.ts",
+			"default": "./src/in-place-click/index.ts"
+		},
 		"./refresh": {
 			"types": "./src/refresh/index.ts",
 			"default": "./src/refresh/index.ts"

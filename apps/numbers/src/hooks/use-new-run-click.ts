@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import type { MouseEvent } from 'react'
+import { inPlaceClick } from 'shared/in-place-click'
 import { useTakePreloaded } from '../components/run-preload'
 import { useRunReset } from '../components/run-reset'
 import { createSeed, runPath } from '../utilities/seed'
@@ -22,8 +22,9 @@ import { createSeed, runPath } from '../utilities/seed'
  * parameter of the request, so Next sends a second redirect that puts it back.
  * Then the page comes.
  *
- * A click with a modifier is for the browser, such as a new tab. The browser
- * opens the address of the link, and `proxy.ts` sends it to a new seed.
+ * A click with a modifier is for the browser, such as a new tab
+ * (`inPlaceClick`). The browser opens the address of the link, and `proxy.ts`
+ * sends it to a new seed.
  */
 export function useNewRunClick(vsCpu: boolean) {
 	const router = useRouter()
@@ -32,13 +33,9 @@ export function useNewRunClick(vsCpu: boolean) {
 
 	const resetRun = useRunReset()
 
-	return (event: MouseEvent<HTMLAnchorElement>) => {
-		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-
-		event.preventDefault()
-
+	return inPlaceClick(() => {
 		if (resetRun(vsCpu)) return
 
 		router.push(runPath(takePreloaded(vsCpu) ?? createSeed(), vsCpu))
-	}
+	})
 }

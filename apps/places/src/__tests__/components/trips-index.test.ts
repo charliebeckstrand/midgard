@@ -20,6 +20,7 @@ describe('TripsIndex', () => {
 				regionsByTrip: new Map([['lisbon', ['Portugal']]]),
 				opened: null,
 				onBack: vi.fn(),
+				backHref: '/?list=places',
 				tools: makeRecordTools({
 					placesByTrip: new Map([['lisbon', [place('a', { name: 'Time Out Market' })]]]),
 				}),
@@ -47,6 +48,7 @@ describe('TripsIndex', () => {
 			regionsByTrip: new Map([['coast', ['Oregon', 'California']]]),
 			opened: null,
 			onBack: vi.fn(),
+			backHref: '/?list=places',
 			tools: makeRecordTools({ placesByTrip: new Map([['coast', [place('pier')]]]) }),
 			onOpen: vi.fn(),
 		}
@@ -82,6 +84,7 @@ describe('TripsIndex', () => {
 				]),
 				opened: null,
 				onBack: vi.fn(),
+				backHref: '/?list=places',
 				tools: makeRecordTools(),
 				onOpen: vi.fn(),
 			}),
@@ -104,6 +107,7 @@ describe('TripsIndex', () => {
 				regionsByTrip: new Map([['lisbon', ['Portugal']]]),
 				opened: null,
 				onBack: vi.fn(),
+				backHref: '/?list=places',
 				tools: makeRecordTools(),
 				onOpen: vi.fn(),
 			}),

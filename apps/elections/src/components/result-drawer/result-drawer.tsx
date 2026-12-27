@@ -3,6 +3,7 @@
 import { ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
+import { inPlaceClick } from 'shared/in-place-click'
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -16,7 +17,6 @@ import { useHeldOnClose } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { MenuItem, MenuLabel } from 'ui/menu'
 import { Flex } from 'ui/structure/flex'
-import { inPlaceClick } from '../../utilities/in-place-click'
 import { MenuCrumb } from '../menu-crumb'
 
 /** One choice of the menu of a crumb, such as an office of the office crumb. */

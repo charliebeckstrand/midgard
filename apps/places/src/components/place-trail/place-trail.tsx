@@ -1,7 +1,7 @@
 'use client'
 
-import type { MouseEvent } from 'react'
 import { Fragment } from 'react'
+import { inPlaceClick } from 'shared/in-place-click'
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -10,11 +10,16 @@ import {
 	BreadcrumbSeparator,
 } from 'ui/breadcrumb'
 
-/** One step of a trail: what it says, and what picking it does. */
+/** One step of a trail: what it says, and where it leads. */
 export type PlaceTrailStep = {
 	label: string
-	/** Fires when the step is picked. Absent for a step that leads nowhere. */
-	onPick?: () => void
+	/** The way to the step. Absent for a step that leads nowhere. */
+	link?: {
+		/** The address that `onPick` writes, for a new tab or a copied link. */
+		href: string
+		/** Moves the reader to the step in place, on a plain click. */
+		onPick: () => void
+	}
 }
 
 /** Props for {@link PlaceTrail}. */
@@ -42,38 +47,26 @@ export function PlaceTrail({ steps, className }: PlaceTrailProps) {
 	return (
 		<Breadcrumb collapse>
 			<BreadcrumbList className={className}>
-				{steps.map((step, index) => {
-					const picks = step.onPick !== undefined
+				{steps.map(({ label, link }, index) => (
+					// By position, because two crumbs can share a label, such as New York
+					// in New York. The trail grows and shrinks only at its tail.
+					<Fragment key={index}>
+						{index > 0 ? <BreadcrumbSeparator /> : null}
 
-					return (
-						// By position, because two crumbs can share a label, such as New York
-						// in New York. The trail grows and shrinks only at its tail.
-						<Fragment key={index}>
-							{index > 0 ? <BreadcrumbSeparator /> : null}
-
-							<BreadcrumbItem>
-								<BreadcrumbLink
-									current={index === steps.length - 1}
-									href={picks ? '#' : undefined}
-									// `font-semibold` beats the current crumb's `font-normal`, so the
-									// trail reads as one title.
-									className="font-semibold"
-									onClick={
-										picks
-											? (event: MouseEvent) => {
-													event.preventDefault()
-
-													step.onPick?.()
-												}
-											: undefined
-									}
-								>
-									{step.label}
-								</BreadcrumbLink>
-							</BreadcrumbItem>
-						</Fragment>
-					)
-				})}
+						<BreadcrumbItem>
+							<BreadcrumbLink
+								current={index === steps.length - 1}
+								href={link?.href}
+								// `font-semibold` beats the current crumb's `font-normal`, so the
+								// trail reads as one title.
+								className="font-semibold"
+								onClick={link === undefined ? undefined : inPlaceClick(link.onPick)}
+							>
+								{label}
+							</BreadcrumbLink>
+						</BreadcrumbItem>
+					</Fragment>
+				))}
 			</BreadcrumbList>
 		</Breadcrumb>
 	)

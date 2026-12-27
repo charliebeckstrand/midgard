@@ -11,6 +11,7 @@ import {
 	Navigation,
 	Tag,
 } from 'lucide-react'
+import { inPlaceClick } from 'shared/in-place-click'
 import { Button } from 'ui/button'
 import { CopyButton } from 'ui/copy-button'
 import { Heading } from 'ui/heading'
@@ -55,19 +56,7 @@ export type TripLink = {
 function VisitTrip({ trip, link }: { trip: Trip; link: TripLink }) {
 	return (
 		<SummaryFact icon={<Luggage />}>
-			<Link
-				href={link.href(trip)}
-				underline
-				onClick={(event) => {
-					// A click with a modifier is for the browser, such as a new tab
-					// (CONVENTIONS §3.10).
-					if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-
-					event.preventDefault()
-
-					link.open(trip)
-				}}
-			>
+			<Link href={link.href(trip)} underline onClick={inPlaceClick(() => link.open(trip))}>
 				{trip.name}
 			</Link>
 		</SummaryFact>

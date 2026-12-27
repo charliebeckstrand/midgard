@@ -17,6 +17,7 @@ function renderPlaces(places = [place('a')]) {
 			onOpen: vi.fn(),
 			opened: null,
 			onBack: vi.fn(),
+			backHref: '/?list=places',
 			tools: makeRecordTools(),
 		}),
 	)

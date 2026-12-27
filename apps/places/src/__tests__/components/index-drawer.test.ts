@@ -28,6 +28,7 @@ function drawer(opened: IndexDrawerProps['opened'], fields: Partial<IndexDrawerP
 		title: 'My places',
 		opened,
 		onBack: vi.fn(),
+		backHref: '/?list=places',
 		tools: makeRecordTools(),
 		children: h(Search),
 		...fields,
