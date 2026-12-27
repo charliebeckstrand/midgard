@@ -30,6 +30,11 @@ export type DashboardLiftHandlers = {
 	/** The ids of the tiles that changed from outside since the start of the live lift. */
 	readOutside: () => ReadonlySet<string>
 	/**
+	 * The resolved layout at the start of the live lift, or `null` when no lift is
+	 * live or when a tile changed from outside.
+	 */
+	readStart: () => readonly DashboardCell[] | null
+	/**
 	 * The commit of a step. A step of a live lift records its result in the lift.
 	 * `returns` is true for the step of Escape, which cancels the lift.
 	 */
@@ -146,6 +151,16 @@ export function useDashboardLift({
 		return new Set([...live.outside, ...changed.map((cell) => cell.id)])
 	}, [store])
 
+	const readStart = useCallback(() => {
+		const snapshot = liveRef.current?.snapshot
+
+		const { canonical } = store.getView()
+
+		const same = snapshot?.length === canonical.length && readOutside().size === 0
+
+		return snapshot && same ? snapshot : null
+	}, [store, readOutside])
+
 	// The store takes the saved layout in a later commit, so the lift records the
 	// result of each step.
 	const commitStep = useCallback(
@@ -175,5 +190,5 @@ export function useDashboardLift({
 
 	const lift = useMemo(() => ({ onStart: start, onEnd: end }), [start, end])
 
-	return { lift, endLift: end, readOutside, commitStep }
+	return { lift, endLift: end, readOutside, readStart, commitStep }
 }

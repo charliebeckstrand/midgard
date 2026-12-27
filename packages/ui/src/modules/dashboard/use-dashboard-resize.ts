@@ -55,22 +55,22 @@ const LEAST_RESIZE_HEIGHT = 4
  * the re-pack, the widths read the narrowest canvas that shows the saved layout.
  * So a reorder there never makes the board need a wider canvas.
  *
+ * @param cells - The layout that the change starts from. The default is the saved layout.
+ *
  * @internal
  */
 export function tilingLimits(
 	store: DashboardStore,
 	pitch: number,
 	leastHeight = LEAST_HEIGHT,
+	cells: readonly DashboardCell[] = store.getView().canonical,
 ): DashboardLimits {
 	const { columns, gap, demands } = store.getState()
 
-	const { projected, canonical } = store.getView()
+	const { projected } = store.getView()
 
 	const stackedFloor = ({ minWidth = 0, minSize }: DashboardTileDemands) =>
-		Math.max(
-			minSize?.w ?? LEAST_WIDTH,
-			legibleColumns(minWidth, canonical, { gap, columns, demands }),
-		)
+		Math.max(minSize?.w ?? LEAST_WIDTH, legibleColumns(minWidth, cells, { gap, columns, demands }))
 
 	return new Map(
 		[...demands].map(([id, demand]) => [

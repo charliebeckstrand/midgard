@@ -514,7 +514,7 @@ export function Dashboard({
 		if (width !== store.getState().width) store.setState({ width })
 	})
 
-	const { lift, endLift, readOutside, commitStep } = useDashboardLift({
+	const { lift, endLift, readOutside, readStart, commitStep } = useDashboardLift({
 		store,
 		commit,
 		onDragStart,
@@ -543,6 +543,7 @@ export function Dashboard({
 		canvasRef,
 		commit: commitStep,
 		readOutside,
+		readStart,
 	})
 
 	useDashboardHandle({ ref, store, commit })

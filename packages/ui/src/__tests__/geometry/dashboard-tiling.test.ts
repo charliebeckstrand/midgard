@@ -438,7 +438,7 @@ it('stays full after each reorder of the re-pack', () => {
 describe('a reorder of the re-pack that no one move gives', () => {
 	const order = (cells: readonly DashboardCell[] | null) => readingOrder(cells ?? [])
 
-	it('fills shelves with the rows of the run, and keeps each other row', () => {
+	it('divides the row of its place, closes the row that it leaves, and keeps each other row', () => {
 		const cells = [
 			cell('p', 0, 0, 10, 16),
 			cell('q', 10, 0, 14, 16),
@@ -459,18 +459,18 @@ describe('a reorder of the re-pack that no one move gives', () => {
 			q: [10, 0, 14, 16],
 			a: [0, 16, 8, 24],
 			d: [8, 16, 16, 24],
-			b: [0, 40, 8, 24],
-			c: [8, 40, 8, 24],
-			e: [16, 40, 8, 24],
-			f: [0, 64, 12, 27],
-			g: [12, 64, 12, 27],
-			h: [0, 91, 12, 40],
-			i: [12, 91, 12, 20],
-			j: [12, 111, 12, 20],
+			b: [0, 40, 12, 20],
+			c: [12, 40, 12, 20],
+			e: [0, 60, 24, 24],
+			f: [0, 84, 12, 27],
+			g: [12, 84, 12, 27],
+			h: [0, 111, 12, 40],
+			i: [12, 111, 12, 20],
+			j: [12, 131, 12, 20],
 		})
 	})
 
-	it('stretches a shelf that its tiles do not fill, and makes no tile narrower', () => {
+	it('gives each part of a divided row the full width when the tile fits beside none of them', () => {
 		const cells = [
 			cell('a', 0, 0, 8, 20),
 			cell('b', 8, 0, 8, 20),
@@ -589,7 +589,17 @@ it.each([
 						24,
 						tiles,
 					)?.cells ?? null,
-				reorders: () => stackPreview(cells, item.id, random(cells.length), 24, tiles),
+				reorders: () => {
+					const place = random(cells.length)
+
+					const next = stackPreview(cells, item.id, place, 24, tiles)
+
+					const others = readingOrder(cells).filter((id) => id !== item.id)
+
+					if (next) expect(readingOrder(next)).toEqual(others.toSpliced(place, 0, item.id))
+
+					return next
+				},
 			}
 
 			const moved = moves[kind]()

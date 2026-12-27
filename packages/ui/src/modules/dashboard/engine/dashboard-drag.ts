@@ -37,7 +37,7 @@ import {
 	swapCells,
 } from './dashboard-layout'
 import type { DashboardLimits, DashboardTilingPlace } from './dashboard-tiling'
-import { fillInOrder, nearestPlace, placeInOrder, stepRow, tilingPlaces } from './dashboard-tiling'
+import { divideRow, nearestPlace, placeInOrder, stepRow, tilingPlaces } from './dashboard-tiling'
 
 /** How a drag preview changes the board. */
 export type DashboardDragKind = 'move' | 'shift' | 'swap'
@@ -351,8 +351,8 @@ function reorderPreview(
  * The preview for the tile `id` at place `index` in reading order, for a drag in
  * the re-pack, or `null` when a drop there changes nothing. The re-pack paints
  * the tiles in reading order, so the saved layout takes the new order. A board
- * that reads as rows stays full: one move gives that order, or the rows of the run
- * become full shelves ({@link fillInOrder}).
+ * that reads as rows stays full: one move gives that order, or the tile divides the
+ * row that it lands in ({@link divideRow}).
  *
  * @remarks
  * When the board has no rows to read, or when a static tile stops both answers,
@@ -386,9 +386,9 @@ export function stackPreview(
 
 	const next = moveItem(order, from, to)
 
-	const place = places && placeInOrder(places, snapshot, next)
-
-	const full = place?.cells ?? fillInOrder(snapshot, next, columns, limits)
+	const full =
+		(places && placeInOrder(places, snapshot, next)) ??
+		divideRow(snapshot, id, next, columns, limits)
 
 	if (full) return full
 

@@ -15,8 +15,8 @@
  *
  * Each answer comes from the snapshot at the start of the gesture. An empty space
  * that the saved layout has stays until a move uses it, or until the last tile
- * leaves its row. A reorder that fills shelves ({@link fillInOrder}) closes each
- * empty space in the rows that it changes. A static tile never
+ * leaves its row. A reorder that divides a row ({@link divideRow}) closes each
+ * empty space in that row. A static tile never
  * moves, so an answer that needs it to move does not count.
  */
 
@@ -951,81 +951,164 @@ export function stepRow(
 	return best
 }
 
-/**
- * The place that gives the tiles the reading order `order`, or `null`. Of two such
- * places, the one that changes the spans the least wins.
- */
-export function placeInOrder(
-	places: readonly DashboardTilingPlace[],
+/** How much a board changes the spans of the tiles of `snapshot`. One column counts as four rows. */
+function measureChange(
+	cells: readonly DashboardCell[],
 	snapshot: readonly DashboardCell[],
-	order: readonly string[],
-): DashboardTilingPlace | null {
-	const measureChange = ({ cells }: DashboardTilingPlace) =>
-		sum(
-			cells.map((cell, index) => {
-				const { w = 0, h = 0 } = snapshot[index] ?? {}
+): number {
+	return sum(
+		cells.map((cell, index) => {
+			const { w = 0, h = 0 } = snapshot[index] ?? {}
 
-				return Math.abs(cell.w - w) * ROW_SUBDIVISION + Math.abs(cell.h - h)
-			}),
-		)
+			return Math.abs(cell.w - w) * ROW_SUBDIVISION + Math.abs(cell.h - h)
+		}),
+	)
+}
 
-	const [first] = places
-		.filter(({ cells }) => sameElements(readingOrder(cells), order))
-		.sort((a, b) => measureChange(a) - measureChange(b))
+/** The board of `boards` that changes the spans the least, or `null` when there is none. */
+function leastChange(
+	boards: readonly DashboardCell[][],
+	snapshot: readonly DashboardCell[],
+): DashboardCell[] | null {
+	const [first] = boards.toSorted((a, b) => measureChange(a, snapshot) - measureChange(b, snapshot))
 
 	return first ?? null
 }
 
 /**
- * The board with its tiles in the reading order `order`, or `null` when a static
- * tile stops it, or when the board has no rows to read. The rows from the first
- * tile that changes its place to the last one become shelves. A shelf takes tiles
- * while their widths fit, and then its tiles share the full width. Each other row
- * keeps its tiles, so no tile gets narrower.
+ * The board of the place that gives the tiles the reading order `order`, or
+ * `null`. Of two such places, the one that changes the spans the least wins.
  */
-export function fillInOrder(
+export function placeInOrder(
+	places: readonly DashboardTilingPlace[],
 	snapshot: readonly DashboardCell[],
+	order: readonly string[],
+): DashboardCell[] | null {
+	const boards = places.map(({ cells }) => cells)
+
+	return leastChange(
+		boards.filter((cells) => sameElements(readingOrder(cells), order)),
+		snapshot,
+	)
+}
+
+/** The rows that `tiles` fill in their order. A row takes tiles while their widths fit. */
+function fillRows(tiles: readonly Tile[], columns: number): Group[] {
+	const rows: Group[] = []
+
+	for (const tile of tiles) {
+		const row = rows.at(-1)
+
+		if (row === undefined || row.w + tile.w > columns) {
+			rows.push({ kind: 'row', items: [tile], w: tile.w, h: tile.h })
+		} else {
+			row.items.push(tile)
+
+			row.w += tile.w
+
+			row.h = Math.max(row.h, tile.h)
+		}
+	}
+
+	return rows
+}
+
+/** One row with the tiles of `rows` side by side. */
+function joinRows(rows: readonly Group[]): Group {
+	return {
+		kind: 'row',
+		items: rows.flatMap((row) => row.items),
+		w: sum(rows.map((row) => row.w)),
+		h: Math.max(...rows.map((row) => row.h)),
+	}
+}
+
+/**
+ * The board after the tile `id` goes to its place in the reading order `order`, or
+ * `null` when a static tile stops it, or when the board has no rows to read. When
+ * the place is in a row, the tiles before and after it get rows of their own. The
+ * tile gets a row there, or it joins one of these rows, and the answer that changes
+ * the spans the least wins. Each row that the tile only passes keeps its tiles.
+ *
+ * @remarks
+ * A stack that loses its first tile moves up, which can change the reading order of
+ * the row that the tile leaves. The tiles of that row then go side by side.
+ */
+export function divideRow(
+	snapshot: readonly DashboardCell[],
+	id: string,
 	order: readonly string[],
 	columns: number,
 	limits: DashboardLimits,
 ): DashboardCell[] | null {
 	const board = readBoard(snapshot, columns, limits)
 
-	if (board === null) return null
+	const path = board && findTile(board, id)
 
-	const start = readingOrder(snapshot)
+	if (!board || !path) return null
 
-	const isMoved = (id: string) => start.indexOf(id) !== order.indexOf(id)
+	const tile = path.at(-1) as Tile
 
-	const changes = board.items.map((row) => listTiles(row).some(({ cell }) => isMoved(cell.id)))
+	const left = path[1] as Item
 
-	const first = changes.indexOf(true)
+	replaceItem(path.at(-2) as Group, tile)
 
-	const run = board.items.slice(first, changes.lastIndexOf(true) + 1)
+	const rank = ({ cell }: Tile) => order.indexOf(cell.id)
 
-	const tiles = run
-		.flatMap(listTiles)
-		.sort((a, b) => order.indexOf(a.cell.id) - order.indexOf(b.cell.id))
+	const sorted = (item: Item) => listTiles(item).sort((a, b) => rank(a) - rank(b))
 
-	const shelves: Group[] = []
+	const isBefore = (other: Tile) => rank(other) < rank(tile)
 
-	for (const tile of tiles) {
-		const shelf = shelves.at(-1)
+	const kept = board.items.filter((item) => isGap(item) || hasTile(item))
 
-		if (shelf === undefined || shelf.w + tile.w > columns) {
-			shelves.push({ kind: 'row', items: [tile], w: tile.w, h: tile.h })
-		} else {
-			shelf.items.push(tile)
+	const refilled = kept.flatMap((item) =>
+		item === left ? fillRows(sorted(item), columns) : [item],
+	)
 
-			shelf.w += tile.w
+	const boards = [kept, refilled].flatMap((rows) =>
+		landInOrder(rows, tile, sorted, isBefore, columns).flatMap((items) => {
+			// The rows of two answers share their tiles, and each answer sizes its own.
+			const cells = settle(cloneGroup({ ...board, items }), snapshot, columns)
 
-			shelf.h = Math.max(shelf.h, tile.h)
-		}
-	}
+			return cells && sameElements(readingOrder(cells), order) ? [cells] : []
+		}),
+	)
 
-	board.items.splice(first, run.length, ...shelves)
+	return leastChange(boards, snapshot)
+}
 
-	return settle(board, snapshot, columns)
+/** The rows of a board after `tile` lands at its place, for each row that it can have there. */
+function landInOrder(
+	rows: readonly Item[],
+	tile: Tile,
+	sorted: (item: Item) => Tile[],
+	isBefore: (other: Tile) => boolean,
+	columns: number,
+): Item[][] {
+	const own = fillRows([tile], columns)
+
+	const index = rows.findIndex((item) => !listTiles(item).every(isBefore))
+
+	const row = rows[index]
+
+	if (row === undefined) return [[...rows, ...own]]
+
+	const tiles = sorted(row)
+
+	const before = fillRows(tiles.filter(isBefore), columns)
+
+	if (before.length === 0) return [rows.toSpliced(index, 0, ...own)]
+
+	const after = fillRows(
+		tiles.filter((other) => !isBefore(other)),
+		columns,
+	)
+
+	return [
+		[...before, ...own, ...after],
+		[...before.slice(0, -1), joinRows([...before.slice(-1), ...own]), ...after],
+		[...before, joinRows([...own, ...after.slice(0, 1)]), ...after.slice(1)],
+	].map((divided) => rows.toSpliced(index, 1, ...divided))
 }
 
 // Resize

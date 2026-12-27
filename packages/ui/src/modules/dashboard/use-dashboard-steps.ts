@@ -61,6 +61,8 @@ export type DashboardStepsOptions = {
 	commit: (cells: readonly DashboardCell[], returns?: boolean) => DashboardCommit
 	/** The ids of the tiles that changed from outside since the start of the live lift. */
 	readOutside: () => ReadonlySet<string>
+	/** The layout at the start of the live lift, or `null` when a step starts from the layout of now. */
+	readStart: () => readonly DashboardCell[] | null
 }
 
 /** The move of one step in grid units. The left and right moves follow the screen. */
@@ -107,7 +109,8 @@ function planSize(
 /**
  * The plan of one move of the tile `id`, or `null` when the move changes
  * nothing. In the re-pack, "up" and "down" move the tile one place in reading
- * order, and the tile has no other move.
+ * order, and the tile has no other move. There, each step of a lift starts from
+ * the layout `start` of the lift, so a row that the tile only passes keeps its tiles.
  */
 function planMove(
 	store: DashboardStore,
@@ -116,6 +119,7 @@ function planMove(
 	step: DashboardTileStep,
 	intl: IntlShape,
 	label: string,
+	start: readonly DashboardCell[] | null,
 ): DashboardStepPlan | null {
 	const measure = measureGesture(store, 'drag', canvas)
 
@@ -134,7 +138,17 @@ function planMove(
 
 		const index = order.indexOf(id) + move.sign
 
-		const cells = stackPreview(snapshot, id, index, columns, tilingLimits(store, measure.pitch))
+		if (index < 0 || index >= order.length) return null
+
+		const from = start ?? snapshot
+
+		const limits = tilingLimits(store, measure.pitch, undefined, from)
+
+		// The place at the start gives the layout at the start.
+		const cells =
+			readingOrder(from).indexOf(id) === index
+				? [...from]
+				: stackPreview(from, id, index, columns, limits)
 
 		const place = { position: index + 1, total: order.length }
 
@@ -227,6 +241,7 @@ export function useDashboardSteps({
 	canvasRef,
 	commit,
 	readOutside,
+	readStart,
 }: DashboardStepsOptions): DashboardStepHandlers {
 	const intl = useIntl()
 
@@ -239,10 +254,10 @@ export function useDashboardSteps({
 			const span = SPANS[step]
 
 			return span === undefined
-				? planMove(store, canvasRef.current, id, step, intl, label)
+				? planMove(store, canvasRef.current, id, step, intl, label, readStart())
 				: planSize(store, canvasRef.current, id, span, intl, label)
 		},
-		[store, canvasRef, intl],
+		[store, canvasRef, intl, readStart],
 	)
 
 	const tileSteps = useCallback(
