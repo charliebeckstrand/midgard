@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react'
+import { startTransition, useLayoutEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../components/drawer'
@@ -226,6 +226,22 @@ describe('Drawer swipe (real browser)', () => {
 		expect([...travels]).toEqual(thrown)
 
 		expect(tops.every((top, index) => top >= (tops[index - 1] ?? top) - HALF_PIXEL)).toBe(true)
+	})
+
+	it('closes at the release while another transition of the page waits', async () => {
+		await openPanel()
+
+		const work = Promise.withResolvers<void>()
+
+		startTransition(() => work.promise)
+
+		try {
+			flick()
+
+			await expect.poll(panelIsGone).toBe(true)
+		} finally {
+			work.resolve()
+		}
 	})
 
 	it('waits for an owner that refuses in a transition, and then springs back', async () => {

@@ -239,11 +239,11 @@ export type PanelSwipe = {
  *
  * A release throws the panel off the edge, and asks for the close through
  * `onDismiss` when the browser has started that travel. The panel thus does not
- * stop under the lifted finger for the time of a render. The hook asks in a
- * transition, and reads the open state when that transition commits. An owner can
- * answer in a transition of its own, as a router that holds the open state in the
- * address does. That answer is in the same commit, so the throw goes on until
- * then, and no finger takes the panel. When the panel is still open,
+ * stop under the lifted finger for the time of a render. The hook starts a
+ * transition with the ask, and reads a refusal when that transition commits. An
+ * owner can answer in a transition of its own, as a router that holds the open
+ * state in the address does. That answer is in the same commit, so the throw goes
+ * on until then, and no finger takes the panel. When the panel is still open,
  * because a check asks the reader first or the owner refuses, the panel springs
  * back. A finger that lands during the return takes the panel where it is. A tap
  * then still presses the control under the finger. A swipe up scrolls when its
@@ -438,9 +438,21 @@ export function usePanelSwipe(
 			return Array.from(touches).find((touch) => touch.identifier === press?.id)
 		}
 
-		/** Asks for the close. The flush commits `asking` before a finger can land. */
+		/**
+		 * Asks for the close. The flush commits `asking` before a finger can land. The
+		 * call is beside the transition and not in it, so an owner that sets its state
+		 * directly closes in the flush, and does not wait for other transitions of the
+		 * page. React puts the transitions of one event in one commit, so a transition
+		 * of the owner still ends with `asking`.
+		 */
 		function ask() {
-			if (isOpen() && node.isConnected) flushSync(() => startAsk(dismiss))
+			if (!isOpen() || !node.isConnected) return
+
+			flushSync(() => {
+				startAsk(() => {})
+
+				dismiss()
+			})
 		}
 
 		/** Ends the press, and its listeners on the element under the finger. */
