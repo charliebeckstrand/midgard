@@ -51,7 +51,7 @@ describe('PlaceDetails', () => {
 		expect(screen.getByRole('button', { name: 'Copy address' }).parentElement).toHaveClass(margin)
 
 		expect(
-			screen.getByRole('button', { name: /^Actions for the visit/ }).parentElement,
+			screen.getByRole('button', { name: /^Actions for the visit/ }).closest('.h-lh'),
 		).toHaveClass(margin)
 	})
 
