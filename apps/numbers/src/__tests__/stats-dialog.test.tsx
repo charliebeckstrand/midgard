@@ -58,6 +58,16 @@ describe('StatsDialog', () => {
 		expect(useStats).not.toHaveBeenCalled()
 	})
 
+	it('has one Close, the X in its header', () => {
+		renderDialog(false)
+
+		const close = screen.getByRole('button', { name: 'Close' })
+
+		expect(close.closest('[data-slot="dialog-header"]')).not.toBeNull()
+
+		expect(document.querySelector('[data-slot="dialog-footer"]')).toBeNull()
+	})
+
 	it('shows Win % on Vs CPU only, as a whole percent', async () => {
 		useStats.mockReturnValue({
 			data: { solo: modeStats(4, null), vsCpu: modeStats(9, 4 / 9) },

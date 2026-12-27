@@ -2345,23 +2345,40 @@ describe('Menu on a phone', () => {
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 	})
 
-	it('closes the sheet with the Close button below the rows', async () => {
+	it('closes the sheet with the X in its header', async () => {
 		const { onAction, user } = renderPhoneMenu()
 
 		await user.click(screen.getByRole('button', { name: 'Add tile' }))
 
 		const close = screen.getByRole('button', { name: 'Close' })
 
-		// The button is in the sheet, but not in the menu, which holds only rows.
-		expect(screen.getByRole('dialog', { name: 'Add tile' })).toContainElement(close)
+		const sheet = screen.getByRole('dialog', { name: 'Add tile' })
 
-		expect(screen.getByRole('menu')).not.toContainElement(close)
+		// The X is the one close of the sheet, so the sheet has no footer row.
+		expect(getSlot(sheet, 'drawer-header')).toContainElement(close)
+
+		expect(bySlot(sheet, 'drawer-footer')).toBeNull()
 
 		await user.click(close)
 
 		expect(onAction).not.toHaveBeenCalled()
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+	})
+
+	// With no heading there is no header to hold the X.
+	it('shows the Close button in a footer when the sheet has no heading', async () => {
+		const { user } = renderPhoneMenu({ title: '' })
+
+		await user.click(screen.getByRole('button', { name: 'Add tile' }))
+
+		const sheet = screen.getByRole('dialog')
+
+		expect(bySlot(sheet, 'drawer-header')).toBeNull()
+
+		expect(getSlot(sheet, 'drawer-footer')).toContainElement(
+			screen.getByRole('button', { name: 'Close' }),
+		)
 	})
 
 	function renderPhoneSubmenu() {

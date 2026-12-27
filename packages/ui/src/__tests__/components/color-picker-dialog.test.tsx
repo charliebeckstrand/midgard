@@ -97,7 +97,7 @@ describe('ColorPicker on a phone', () => {
 		expect(screen.getByRole('dialog', { name: 'Select color' })).toBeInTheDocument()
 	})
 
-	it('closes the panel with the Close button and returns focus to the trigger', async () => {
+	it('closes the panel with the X in its header and returns focus to the trigger', async () => {
 		const onOpenChange = vi.fn()
 
 		const { user } = renderPhonePicker({ onOpenChange })
@@ -106,7 +106,11 @@ describe('ColorPicker on a phone', () => {
 
 		await user.click(trigger)
 
-		await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+		const panel = screen.getByRole('dialog')
+
+		expect(bySlot(panel, 'dialog-footer')).toBeNull()
+
+		await user.click(within(getSlot(panel, 'dialog-header')).getByRole('button', { name: 'Close' }))
 
 		expect(onOpenChange).toHaveBeenLastCalledWith(false)
 

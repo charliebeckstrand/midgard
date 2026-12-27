@@ -449,6 +449,20 @@ describe('AppearanceSettings', () => {
 		)
 	})
 
+	it('closes with the X in its header, and has no footer', async () => {
+		const user = setupUser()
+
+		const dialog = await openSettings(undefined, user)
+
+		expect(bySlot(dialog, 'dialog-footer')).toBeNull()
+
+		await user.click(
+			within(getSlot(dialog, 'dialog-header')).getByRole('button', { name: 'Close' }),
+		)
+
+		await waitFor(() => expect(dialog).not.toBeInTheDocument())
+	})
+
 	it('shows the density level name without its step', async () => {
 		const dialog = await openSettings()
 

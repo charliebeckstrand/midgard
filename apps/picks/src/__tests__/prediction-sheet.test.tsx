@@ -8,7 +8,7 @@ import { game, team } from './fixtures'
 
 const upcoming = game({ id: 'g1', kickoff: '2099-09-10T00:20Z' })
 
-let games = [upcoming]
+let games: (typeof upcoming)[] | undefined = [upcoming]
 
 afterEach(() => {
 	games = [upcoming]
@@ -50,6 +50,28 @@ it('sends no pick of a game that left the week', async () => {
 	})
 
 	expect(onSubmit).toHaveBeenCalledExactlyOnceWith(1, { g1: '12' })
+})
+
+it('has one Close, the X in its header, while the games load', () => {
+	games = undefined
+
+	render(
+		<UIProvider>
+			<PredictionSheet
+				season={2026}
+				week={week}
+				picks={{}}
+				onOpenChange={() => {}}
+				onSubmit={async () => {}}
+			/>
+		</UIProvider>,
+	)
+
+	expect(screen.getByText('Loading the games…')).toBeInTheDocument()
+
+	const close = screen.getByRole('button', { name: 'Close' })
+
+	expect(close.closest('[data-slot="sheet-header"]')).not.toBeNull()
 })
 
 it('shows that the save button is busy while a save is in flight', async () => {

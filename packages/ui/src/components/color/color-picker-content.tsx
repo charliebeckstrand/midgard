@@ -89,7 +89,6 @@ export function ColorPickerContent({
 		// is as wide as the color panel. The open focus goes to the dialog, not
 		// to the first tabbable control. On a phone, a focus on the hex field
 		// opens the on-screen keyboard, and a script focus shows a focus ring.
-		// The footer is the standard Close button.
 		return (
 			<ControlPickerDialog
 				open={open}

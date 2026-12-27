@@ -44,7 +44,7 @@ type ColorPickerBaseProps = {
 	/**
 	 * Opens the panel as a Dialog in the middle of the screen on a phone, which
 	 * is a narrow viewport with no hover. The dialog holds the same color panel,
-	 * with a Close button below it. The Close button, the backdrop, or `Escape`
+	 * with an X close at the end of its title. The X, the backdrop, or `Escape`
 	 * closes it. Set `false` for a picker that must stay next to its trigger.
 	 * @defaultValue true
 	 * @media phone

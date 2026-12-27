@@ -45,8 +45,8 @@ export type HowToPlayDialogProps = {
 export function HowToPlayDialog({ open, onOpenChange }: HowToPlayDialogProps) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogPanel width="sm">
-				<DialogHeader>
+			<DialogPanel width="sm" footer={false}>
+				<DialogHeader closable>
 					<DialogTitle>How to play</DialogTitle>
 				</DialogHeader>
 

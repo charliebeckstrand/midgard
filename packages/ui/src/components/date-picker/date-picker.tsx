@@ -265,8 +265,8 @@ export type DatePickerBaseProps = {
 	/**
 	 * Opens the panel as a Dialog in the middle of the screen on a phone, which
 	 * is a narrow viewport with no hover. The dialog holds the same calendar,
-	 * presets, and footer, with a Close button below them. The Close
-	 * button, a selection, the backdrop, or `Escape` closes it. Set `false` for a
+	 * presets, and footer, with an X close at the end of its title. The X,
+	 * a selection, the backdrop, or `Escape` closes it. Set `false` for a
 	 * picker that must stay next to its trigger. The Start and End fields of a
 	 * `relative` custom range take the same value.
 	 * @defaultValue true

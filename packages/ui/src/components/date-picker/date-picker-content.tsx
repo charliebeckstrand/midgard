@@ -17,7 +17,8 @@ import { k } from '../../recipes/kata/date-picker'
 import { Box } from '../../structure/box'
 import { isActivationKey } from '../../utilities/keyboard-navigation'
 import { ControlPickerDialog } from '../control/control-picker-dialog'
-import { DialogClose } from '../dialog'
+import type { DatePickerFooterProps } from './date-picker-footer'
+import { DatePickerFooter } from './date-picker-footer'
 import { datePickerMessages } from './date-picker-messages'
 import { RECLAIM_KEYS } from './use-date-picker-keyboard'
 
@@ -106,11 +107,11 @@ type DatePickerContentProps = {
 	 */
 	label?: string
 	/**
-	 * The action row of the picker ({@link DatePickerFooter}). The popover shows
-	 * it below the content. The phone dialog shows it at the start of its own
-	 * footer row, and the Close button at the end.
+	 * The props of the action row of the picker ({@link DatePickerFooter}). The
+	 * popover shows the row below the content, and the phone dialog shows it as
+	 * its own footer row. With no action, neither has the row.
 	 */
-	footer?: ReactNode
+	footer: DatePickerFooterProps
 	children: ReactNode
 }
 
@@ -225,12 +226,7 @@ export function DatePickerContent({
 				className={cn(k.content.dialog.panel)}
 				onKeyDown={handleDialogKeyDown}
 				onMouseDown={handleMouseDown}
-				footer={
-					<>
-						<div className={cn(k.content.dialog.actions)}>{footer}</div>
-						<DialogClose />
-					</>
-				}
+				footer={footer.footerButtons.length > 0 ? <DatePickerFooter {...footer} /> : undefined}
 			>
 				{children}
 			</ControlPickerDialog>
@@ -275,7 +271,7 @@ export function DatePickerContent({
 					className={cn(k.content.body)}
 				>
 					{children}
-					{footer}
+					<DatePickerFooter {...footer} />
 				</Box>
 			</m.div>
 		</FloatingSurface>

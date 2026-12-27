@@ -18,7 +18,6 @@ import {
 import type { DatePickerBaseProps, DatePickerSingleProps } from './date-picker'
 import { DatePickerCalendarButton } from './date-picker-calendar-button'
 import { DatePickerContent } from './date-picker-content'
-import { DatePickerFooter } from './date-picker-footer'
 import { datePickerMessages } from './date-picker-messages'
 import { DatePickerTrigger } from './date-picker-trigger'
 import { useDatePickerInputTab } from './use-date-picker-input-tab'
@@ -116,7 +115,7 @@ export function DatePickerSingle(props: DatePickerBaseProps & DatePickerSinglePr
 			state={state}
 			size={size}
 			dialog={dialog}
-			footer={<DatePickerFooter {...footer} />}
+			footer={footer}
 			onKeyDown={handleContentKeyDown}
 			// The steered popover seeds open-focus on the editable DateInput, so the
 			// user can type and the same keydown stream roves the grid via the
