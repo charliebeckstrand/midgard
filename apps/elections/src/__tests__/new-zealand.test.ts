@@ -170,11 +170,11 @@ describe('an electorate, which is its own race', () => {
 			Promise.resolve({ region: 'auckland-central' }),
 		)
 
-		expect(title).toBe('Auckland Central House, 2026 General Election')
+		expect(title).toBe('Auckland Central House, 2026 General Election, New Zealand')
 
 		expect(images).toMatchObject({
 			url: '/2026/nz/general/house/preview-image',
-			alt: expect.stringContaining('House, 2026 General Election'),
+			alt: expect.stringContaining('House, 2026 General Election, New Zealand'),
 		})
 
 		expect(images).not.toMatchObject({ alt: expect.stringContaining('Auckland') })

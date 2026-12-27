@@ -264,6 +264,9 @@ describe('ElectionDrawer', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Back to search' }))
 
 		expect((await field()).value).toBe('georgia')
+
+		// The close goes back in the history, which ends later. It must not move the address of the next case.
+		await waitFor(() => expect(window.location.search).toBe(''))
 	})
 
 	it('stays closed for a region with no race', () => {
@@ -312,10 +315,12 @@ describe('ElectionDrawer', () => {
 		fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'georgia' } })
 
 		expect(
-			await screen.findByRole('group', { name: 'House, 2026 Midterms (8 of 14)' }),
+			await screen.findByRole('group', { name: 'House, 2026 Midterms, United States (8 of 14)' }),
 		).toBeInTheDocument()
 
-		expect(screen.getByRole('group', { name: 'Senate, 2026 Midterms' })).toBeInTheDocument()
+		expect(
+			screen.getByRole('group', { name: 'Senate, 2026 Midterms, United States' }),
+		).toBeInTheDocument()
 	})
 
 	it('opens a race on its overview again after the Drawer leaves the race', () => {

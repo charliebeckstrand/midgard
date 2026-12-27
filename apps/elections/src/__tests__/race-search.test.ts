@@ -348,7 +348,7 @@ describe('the subregions in the search of an election', () => {
 		)
 
 		expect(group).toMatchObject({
-			heading: 'Counties, 2026 Midterms',
+			heading: 'Counties, 2026 Midterms, United States',
 			rows: [{ href: '/2026/us/midterms?region=ga&county=13121' }],
 		})
 	})
@@ -402,7 +402,7 @@ describe('the search of every election', () => {
 	it('names the election in the heading of each group of races, and leads to its Drawer', () => {
 		const groups = electionsSearchGroups(elections, new Map(), 'georgia house 6th')
 
-		expect(groups.map((group) => group.heading)).toEqual(['House, 2026 Midterms'])
+		expect(groups.map((group) => group.heading)).toEqual(['House, 2026 Midterms, United States'])
 
 		expect(groups[0]?.rows[0]).toMatchObject({
 			label: 'Georgia 6th District',
@@ -416,7 +416,7 @@ describe('the search of every election', () => {
 		const every = electionsSearchGroups(elections, new Map(), 'georgia')
 
 		expect(every.map((group) => group.heading)).toEqual(
-			one.map((group) => `${group.heading}, 2026 Midterms`),
+			one.map((group) => `${group.heading}, 2026 Midterms, United States`),
 		)
 
 		expect(every.map((group) => group.total)).toEqual(one.map((group) => group.total))

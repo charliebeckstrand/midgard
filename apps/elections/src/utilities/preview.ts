@@ -9,7 +9,7 @@ import type { ContestedRace, Delegation } from './race-math'
 import { SHARE_DIGITS, delegation, isCalled, voteLeader, winningCandidates } from './race-math'
 import type { RaceEntry } from './results'
 import { entryName, shownStep } from './results'
-import { APP_DESCRIPTION } from './trail'
+import { APP_DESCRIPTION, pageTitle } from './trail'
 
 /**
  * The text of a link preview, which a message app shows for a shared address.
@@ -95,11 +95,11 @@ function scopeName({ region, contest, district }: PreviewScope): string | null {
 	return [region?.name, contest?.label].filter(Boolean).join(' ') || null
 }
 
-/** The title of a preview, with its own part first: `Georgia Senate, 2026 Midterms`. */
+/** The title of a preview, with its own part first: `Georgia Senate, 2026 Midterms, United States`. */
 export function previewTitle(election: Election, scope: PreviewScope): string {
 	const name = scopeName(scope)
 
-	const whole = `${election.year} ${election.name}`
+	const whole = pageTitle(election)
 
 	return name === null ? whole : `${name}, ${whole}`
 }

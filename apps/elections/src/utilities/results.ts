@@ -334,7 +334,7 @@ export type OfficeRaces = { contest: Contest; entries: readonly RaceEntry[] }
 /**
  * The step that the Drawer shows for the step of an address. A district with no
  * race falls back to its office, and an office with no race in the region falls
- * back to the overview of the region. `null` for a closed Drawer, and for a
+ * back to the overview of the region, or of the subregion of the step. `null` for a closed Drawer, and for a
  * region with no race, such as the District of Columbia.
  */
 export function shownStep(

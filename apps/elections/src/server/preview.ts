@@ -10,7 +10,7 @@ import {
 	previewTitle,
 	scopePath,
 } from '../utilities/preview'
-import { APP_DESCRIPTION } from '../utilities/trail'
+import { APP_DESCRIPTION, pageTitle } from '../utilities/trail'
 import type { SearchParams } from './drawer'
 import { readSearch } from './drawer'
 import { electionResults } from './results'
@@ -39,7 +39,7 @@ export function listPreview(
 	return {
 		title,
 		description: APP_DESCRIPTION,
-		images: newest && previewImage(electionPath(newest), `${newest.year} ${newest.name}`),
+		images: newest && previewImage(electionPath(newest), pageTitle(newest)),
 	}
 }
 

@@ -18,6 +18,7 @@ import {
 	placeTexts,
 	searchWords,
 } from './results'
+import { pageTitle } from './trail'
 
 /**
  * The search of an election, in the header of each of its pages. A row is a
@@ -323,7 +324,7 @@ export type LinkGroup = Omit<SearchGroup, 'rows'> & { rows: LinkRow[] }
  * An election matches by its year, its name, and its country. An empty query
  * gives only the elections, so the search opens on the list of the elections.
  * The heading of each group of an election names the election, such as
- * `Senate, 2026 Midterms`, because a pick leaves the list for the page of
+ * `Senate, 2026 Midterms, United States`, because a pick leaves the list for the page of
  * that election.
  *
  * @param subregions - The subregions of each country, by its code.
@@ -355,7 +356,7 @@ export function electionsSearchGroups(
 
 		for (const group of searchGroups(scope, query)) {
 			groups.push({
-				heading: `${group.heading}, ${electionName(election)}`,
+				heading: `${group.heading}, ${pageTitle(election)}`,
 				total: group.total,
 				rows: group.rows.map(({ step, ...row }) => ({
 					...row,

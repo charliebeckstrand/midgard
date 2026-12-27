@@ -96,7 +96,7 @@ describe('readPreview', () => {
 
 		const { title, description, url } = await preview()
 
-		expect(title).toBe('2026 Midterms')
+		expect(title).toBe('2026 Midterms, United States')
 
 		expect(description).toMatch(/^Senate: \d+ \w+, \d+ \w+.*\. House: \d+ \w+, \d+ \w+.*\.$/)
 
@@ -111,7 +111,7 @@ describe('readPreview', () => {
 		const office = await preview('', { contest: findContest(election, 'senate') })
 
 		expect(office).toMatchObject({
-			title: 'Senate, 2026 Midterms',
+			title: 'Senate, 2026 Midterms, United States',
 			url: `${BASE}/senate/preview-image`,
 		})
 
@@ -120,7 +120,7 @@ describe('readPreview', () => {
 		const region = await preview('', { region: findRegion('us', 'ga') })
 
 		expect(region).toMatchObject({
-			title: 'Georgia, 2026 Midterms',
+			title: 'Georgia, 2026 Midterms, United States',
 			url: `${BASE}/georgia/preview-image`,
 		})
 
@@ -135,7 +135,7 @@ describe('readPreview', () => {
 		})
 
 		expect(race).toMatchObject({
-			title: 'Delaware Senate, 2026 Midterms',
+			title: 'Delaware Senate, 2026 Midterms, United States',
 			url: `${BASE}/delaware/senate/preview-image`,
 		})
 
@@ -146,10 +146,10 @@ describe('readPreview', () => {
 		stubRaces()
 
 		expect(await preview('region=la&office=house&district=05')).toEqual({
-			title: 'Louisiana 5th District, 2026 Midterms',
+			title: 'Louisiana 5th District, 2026 Midterms, United States',
 			description: expect.stringMatching(/won with \d+\.\d\d%\.$/),
 			url: `${BASE}/louisiana/house/preview-image`,
-			alt: 'Map of Louisiana House, 2026 Midterms',
+			alt: 'Map of Louisiana House, 2026 Midterms, United States',
 		})
 	})
 
@@ -197,7 +197,7 @@ describe('readPreview', () => {
 	it('names the map of the picture', async () => {
 		stubRaces()
 
-		expect((await preview()).alt).toBe('Map of 2026 Midterms')
+		expect((await preview()).alt).toBe('Map of 2026 Midterms, United States')
 	})
 
 	it('tells no count of a race that is not called', async () => {
@@ -213,7 +213,7 @@ describe('listPreview', () => {
 	it('takes the picture of the newest election', () => {
 		expect(listPreview('2026 elections', [election])).toMatchObject({
 			title: '2026 elections',
-			images: { url: `${BASE}/preview-image`, alt: 'Map of 2026 Midterms' },
+			images: { url: `${BASE}/preview-image`, alt: 'Map of 2026 Midterms, United States' },
 		})
 	})
 })

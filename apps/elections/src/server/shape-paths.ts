@@ -2,12 +2,12 @@ import type { MapFeature, MapFeatureCollection } from 'ui/modules/map'
 import { COUNTRY_ATLASES } from '../countries/atlases'
 import type { CountryCode } from '../countries/types'
 import type { Region } from '../elections/regions'
-import type { Ring } from '../utilities/atlas-shapes'
 import {
 	atlasFeatures,
 	boundsAspect,
 	boundsViewBox,
 	featurePolygons,
+	ringArea,
 	ringsPath,
 	shapeBounds,
 } from '../utilities/atlas-shapes'
@@ -22,17 +22,6 @@ export type ShapePaths = {
 	unit: number
 	/** The path data of each region, by id. */
 	paths: ReadonlyMap<string, string>
-}
-
-/** The area of a ring. */
-function ringArea(ring: Ring): number {
-	const twice = ring.reduce((sum, [x = 0, y = 0], index) => {
-		const [nextX = 0, nextY = 0] = ring[(index + 1) % ring.length] ?? []
-
-		return sum + x * nextY - nextX * y
-	}, 0)
-
-	return Math.abs(twice) / 2
 }
 
 /** The side of a square with the area of a shape. The holes of the shape count too. */

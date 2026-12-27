@@ -82,6 +82,15 @@ describe('drawerSeed', () => {
 		expect(await readSeed('region=ga')).toBeNull()
 	})
 
+	it('reads the step that the Drawer shows for an office with no race in the state', async () => {
+		// The fixtures hold no House race in Georgia, so the county of the address shows its overview.
+		const params = { region: 'ga', office: 'house', county: '13121' }
+
+		const seed = await drawerSeed(election, races, Promise.resolve(params))
+
+		expect(seed?.kind).toBe('subregion')
+	})
+
 	it('leaves a race of too many subregions to the browser, so the page stays under 1 MB', async () => {
 		const [county] = georgia.subregions
 

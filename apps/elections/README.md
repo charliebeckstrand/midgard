@@ -307,6 +307,8 @@ An answer that the parser cannot read still fails the build.
 ## The link previews
 
 A message app shows a title, a line of text, and a picture for a shared address (`src/server/preview.ts`).
+The title of a page, the title of a preview, and the headings of the search of every election name the country of the election.
+Two countries can hold an election of one name in one year.
 A message app keeps a preview after it sends the message, so a preview tells only called results.
 A race that is not called has no result in its text, and its map stays gray.
 
