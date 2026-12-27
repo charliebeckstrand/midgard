@@ -96,6 +96,22 @@ function sheetValue(value: unknown): SheetValue {
 		: { number: days, format: FORMAT.dateTime, text: LONGEST_DATE_TIME }
 }
 
+/** The most characters that Excel takes in one cell, in UTF-16 code units. */
+const MAX_TEXT = 32_767
+
+/**
+ * `text` within {@link MAX_TEXT}. A longer text is cut and ends in an ellipsis,
+ * so the reader sees that a part is missing. The cut keeps no half of a
+ * surrogate pair.
+ */
+function cutText(text: string): string {
+	if (text.length <= MAX_TEXT) return text
+
+	const end = MAX_TEXT - 1
+
+	return `${text.slice(0, isHighSurrogate(text.charCodeAt(end - 1)) ? end - 1 : end)}…`
+}
+
 /** One worksheet cell. Text is an inline string, and an empty text gives an empty cell. */
 function sheetCell(reference: string, { number, format, text }: SheetValue): string {
 	const open =
@@ -105,7 +121,7 @@ function sheetCell(reference: string, { number, format, text }: SheetValue): str
 
 	if (text === '') return `${open}/>`
 
-	return `${open} t="inlineStr"><is><t xml:space="preserve">${escapeSheetText(text)}</t></is></c>`
+	return `${open} t="inlineStr"><is><t xml:space="preserve">${escapeSheetText(cutText(text))}</t></is></c>`
 }
 
 /**

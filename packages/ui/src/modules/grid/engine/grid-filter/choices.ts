@@ -52,7 +52,7 @@ export function choicesQuery(field: QueryField, values: readonly string[]): Quer
  * choice, because an `in` rule with a blank member filters no row. A value that
  * the applied query keeps, and that no choice holds, comes last with a count of
  * 0. It has no row while another filter hides its rows. The reader can then see
- * it and clear it.
+ * it and clear it. No choice has a count while more rows can load.
  *
  * @param options - The declared options of the column.
  * @param facets - The facets of the column, or `null` when the consumer filters.
@@ -68,13 +68,14 @@ export function filterChoices(
 
 	const counts = new Map(values.map(({ value, count }) => [foldText(value), count] as const))
 
-	const countRows = (value: string) => (facets ? (counts.get(foldText(value)) ?? 0) : undefined)
+	const countRows = (value: string) =>
+		facets?.whole ? (counts.get(foldText(value)) ?? 0) : undefined
 
 	const choices: GridFilterChoice[] = options
 		? options
 				.filter(({ value }) => !isBlank(value))
 				.map(({ label, value }) => ({ label, value, count: countRows(value) }))
-		: values.map((facet) => ({ ...facet, label: facet.value }))
+		: values.map((facet) => ({ ...facet, label: facet.value, count: countRows(facet.value) }))
 
 	if (!applied) return choices
 

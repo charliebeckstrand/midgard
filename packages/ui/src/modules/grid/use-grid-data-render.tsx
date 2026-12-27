@@ -330,6 +330,7 @@ export function useGridDataRender<T>(
 		// `resolveInfiniteScroll` already defaulted the flag; `useGridTable` treats an
 		// absent binding (undefined) as off.
 		stableColumnWidths: infiniteScroll?.stableColumnWidths,
+		whole: !infiniteScroll?.hasMore,
 		windowed: gated.windowed,
 		columnSizing: columnSizingConfig,
 		globalFilter: searchConfig,

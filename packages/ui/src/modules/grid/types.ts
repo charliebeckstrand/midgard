@@ -32,14 +32,16 @@ export type GridColumnFilterOptions = {
 	 * return a value the matching operators compare against: an ISO `YYYY-MM-DD`
 	 * string for `date`, a boolean for `boolean`. A `number` filter's `between`
 	 * bounds clamp to the `[min, max]` of the column's own values, among the rows
-	 * that other filters leave.
+	 * that other filters leave. While {@link GridProps.infiniteScroll} has more rows
+	 * to load, the bounds do not clamp to these values.
 	 *
 	 * The checklist has a search field, and shows the number of rows that hold
 	 * each value, among the rows that other filters leave. A row matches when it
 	 * holds one of the checked values. The query then has one `in` rule, so give
 	 * `setOperators` to the field that a saved query parses with. Under
 	 * {@link GridColumnFiltersOptions.manual} the checklist shows no counts,
-	 * because the grid holds only the server page.
+	 * because the grid holds only the server page. It also shows none while
+	 * {@link GridProps.infiniteScroll} has more rows to load.
 	 * @defaultValue 'text'
 	 */
 	type?: QueryFieldType

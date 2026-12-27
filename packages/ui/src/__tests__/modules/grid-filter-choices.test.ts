@@ -20,7 +20,7 @@ describe('filterChoices', () => {
 	it('adds one choice for two applied spellings that no choice holds', () => {
 		const applied = choicesQuery(field, ['Lee', 'lee', 'Ann'])
 
-		const facets = { values: [{ value: 'Ann', count: 2 }], span: undefined }
+		const facets = { values: [{ value: 'Ann', count: 2 }], span: undefined, whole: true }
 
 		expect(filterChoices(undefined, facets, applied)).toEqual([
 			{ label: 'Ann', value: 'Ann', count: 2 },

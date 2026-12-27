@@ -33,9 +33,15 @@ export type GridColumnFacets = {
 	values: GridColumnFacet[]
 	/**
 	 * The `[min, max]` of the numeric cell values, or `undefined` when there is
-	 * none. A `number` filter's `between` editor clamps to it.
+	 * none. A `number` filter's `between` editor clamps to it. It is also
+	 * `undefined` when `whole` is false, because a later row can be outside it.
 	 */
 	span: readonly [number, number] | undefined
+	/**
+	 * Whether no more rows can load. It is false while infinite scroll has more
+	 * rows to load. The counts of `values` are then not the counts of the set.
+	 */
+	whole: boolean
 }
 
 /**
@@ -184,12 +190,14 @@ function cellTexts(cell: unknown): Map<string, string> {
  * @param locale - The locale that the values collate in.
  * @param preferred - The spellings that win their fold, such as the values of
  *   the applied filter. A spelling whose fold no cell holds adds no facet.
+ * @param whole - Whether no more rows can load (see {@link GridColumnFacets}).
  * @internal
  */
 export function toColumnFacets(
 	cells: ReadonlyMap<unknown, CellTally>,
 	locale?: string,
 	preferred: readonly string[] = [],
+	whole = true,
 ): GridColumnFacets {
 	const spellings = new Map(preferred.map((text) => [foldText(text), text] as const))
 
@@ -214,7 +222,8 @@ export function toColumnFacets(
 
 	return {
 		values: [...facets.values()].sort((a, b) => compareSmart(a.value, b.value, collator)),
-		span: facetSpan(cells.keys()),
+		span: whole ? facetSpan(cells.keys()) : undefined,
+		whole,
 	}
 }
 
@@ -271,6 +280,7 @@ export function withColumnQuery(
  * @param filterable - The ids of the columns that filter.
  * @param manual - Whether the consumer filters. A manual grid holds only the
  *   server page, so its columns have no facets.
+ * @param whole - Whether no more rows can load (see {@link GridColumnFacets}).
  * @param facetCells - The distinct cell values that the facets of a column
  *   read, which the grid collects itself (see `useFacetSource`).
  * @param locale - The locale that the facet values collate in.
@@ -280,6 +290,7 @@ export function columnFilterActions(
 	write: (update: (prev: GridColumnFilterState[]) => GridColumnFilterState[]) => void,
 	filterable: ReadonlySet<string>,
 	manual: boolean,
+	whole: boolean,
 	facetCells: (id: string) => ReadonlyMap<unknown, CellTally>,
 	locale?: string,
 ): GridColumnFilterActions {
@@ -289,7 +300,7 @@ export function columnFilterActions(
 		facets: (id, applied) => {
 			if (manual) return null
 
-			return toColumnFacets(facetCells(String(id)), locale, queryTexts(applied))
+			return toColumnFacets(facetCells(String(id)), locale, queryTexts(applied), whole)
 		},
 	}
 }

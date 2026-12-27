@@ -1241,7 +1241,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * up to a limit. A `Date`, an ISO date (`2026-11-30`), or an ISO date with a
 	 * time becomes a date cell in the time zone of the reader. Excel then sorts
 	 * and filters it as a date. A date before March 1900 stays text, because
-	 * Excel does not count those days correctly.
+	 * Excel does not count those days correctly. A cell holds at most 32,767
+	 * characters, so a longer text is cut and ends in an ellipsis. CSV and print
+	 * keep the full text.
 	 *
 	 * Print stays opt-in: add it through the `true` shorthand or an explicit entry.
 	 * It opens the browser print dialog and downloads no file.

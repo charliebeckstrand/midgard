@@ -23,7 +23,6 @@ import { isQueryActive } from '../query/engine/query-active'
 import { createGroup, createRule } from '../query/engine/query-node'
 import type { QueryField, QueryFieldType, QueryGroup } from '../query/engine/types'
 import { columnLabel } from './engine/grid-column/label'
-import type { GridFilterChoice } from './engine/grid-filter/choices'
 import { choicesQuery, filterChoices } from './engine/grid-filter/choices'
 import { gridMessages } from './engine/grid-messages'
 import type { GridColumnFacets, GridColumnFilter } from './engine/grid-table/filter-view'
@@ -194,11 +193,19 @@ export function GridColumnFilterButton({
 	// so the sheet keeps its options while it animates out.
 	const [facets, setFacets] = useState<GridColumnFacets | null>(null)
 
+	// The query that the sheet opened on, kept with the facets for the same reason.
+	const [applied, setApplied] = useState<QueryGroup | undefined>(undefined)
+
 	const field = useMemo(() => sheetField(column, facets), [column, facets])
 
 	// The values that the checklist of a `select` offers, or `null` for the query
-	// builder. Read on each open with the facets, for the same reason.
-	const [choices, setChoices] = useState<GridFilterChoice[] | null>(null)
+	// builder. The declared options come from the column, so an open sheet shows
+	// options that arrive late.
+	const choices = useMemo(() => {
+		const { type, options } = filterOptions(column)
+
+		return type === 'select' ? filterChoices(options, facets, applied) : null
+	}, [column, facets, applied])
 
 	const [open, setOpen] = useState(false)
 
@@ -217,11 +224,9 @@ export function GridColumnFilterButton({
 	function openSheet() {
 		const next = takesFacets(column) ? filter.facets(column.id, query) : null
 
-		const { type, options } = filterOptions(column)
-
 		setFacets(next)
 
-		setChoices(type === 'select' ? filterChoices(options, next, query) : null)
+		setApplied(query)
 
 		setDraft(query ?? seedQuery(sheetField(column, next)))
 

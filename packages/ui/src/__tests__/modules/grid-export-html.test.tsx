@@ -149,6 +149,45 @@ describe('rowsToXlsxInSteps, the workbook', () => {
 		expect(sheet).toContain('<t xml:space="preserve">tab\tkept</t>')
 	})
 
+	it('cuts a text over the limit of an Excel cell, and marks the cut with an ellipsis', async () => {
+		type Item = { id: number; label: string }
+
+		const itemColumns: GridColumn<Item>[] = [
+			{ id: 'label', title: 'Label', cell: (row) => row.label, value: (row) => row.label },
+		]
+
+		const full = 'x'.repeat(32_767)
+
+		const labels = [
+			full,
+			`${full}x`,
+			// The cut falls between the halves of the pair, so the pair goes.
+			`${'x'.repeat(32_765)}\u{1F600}${full}`,
+			// An escape is longer in the XML than in the cell, and the limit counts the cell.
+			'&'.repeat(32_767),
+		]
+
+		const sheet = sheetXml(
+			await rowsToXlsxInSteps(
+				itemColumns,
+				labels.map((label, id) => ({ id, label })),
+			),
+		)
+
+		const texts = [
+			...new DOMParser().parseFromString(sheet, 'application/xml').getElementsByTagName('t'),
+		].map((text) => text.textContent)
+
+		// Compared as booleans, so a failure does not print the texts.
+		expect(texts[1] === full).toBe(true)
+
+		expect(texts[2] === `${'x'.repeat(32_766)}…`).toBe(true)
+
+		expect(texts[3] === `${'x'.repeat(32_765)}…`).toBe(true)
+
+		expect(texts[4] === '&'.repeat(32_767)).toBe(true)
+	})
+
 	it('serializes finite numbers as native numeric cells', async () => {
 		type Item = { id: number; count: number }
 
