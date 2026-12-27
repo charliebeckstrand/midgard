@@ -91,6 +91,12 @@ describe('phoneLead', () => {
 		expect(screen.getAllByTestId('lead')[0]?.closest('td')).toHaveRole('gridcell')
 	})
 
+	it('keeps the picture of a row while the row loads', () => {
+		renderUI(<PhoneGrid phoneLead={lead} isRowLoading={(row) => row.id === 1} />)
+
+		expect(screen.getAllByTestId('lead').map((picture) => picture.textContent)).toEqual(['B', 'A'])
+	})
+
 	it('shows no picture in a grid with no phone layout', () => {
 		renderUI(<PhoneGrid phoneLead={lead} phoneColumns={undefined} />)
 
