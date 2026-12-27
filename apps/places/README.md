@@ -75,6 +75,12 @@ Coordinates are the exact position of the place, so the address is then not requ
 The geocoder gives only the town near them, and the place saves without it.
 Coordinates have no name either, so a new trip asks for the name of such a place.
 
+"Use my location" under the search in the form of a place lists the places near the reader, the nearest first.
+The browser asks for the permission at the first press, and the app does not read the location before it.
+The last match is the location itself, for a place that the map data does not have.
+The list leaves out house numbers, buildings, and roads, because on a street they are the nearest objects.
+The location goes to the geocoder, as typed coordinates do, and the app does not store it unless the reader picks it.
+
 A reader can also type the address with no pick in the search.
 The form then asks the geocoder for the address when the reader leaves the field.
 An address that the geocoder does not find thus shows its message before a save.
@@ -85,6 +91,7 @@ A pick also fills the category, from the kind of place that the map data gives, 
 
 The search of a place prefers the matches near the location of the trip that the Trip field names, or of the new trip.
 With no trip, the search in the form of a place prefers the matches in the state or the country on the map.
+After "Use my location", it prefers the matches near the reader instead.
 
 When the match is a place on record, the form says so under the name and offers a new visit to that place.
 The visit takes the day, the trip, the rating, the photos, and the review that the reader filled.

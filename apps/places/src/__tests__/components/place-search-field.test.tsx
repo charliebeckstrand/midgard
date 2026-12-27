@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { AddressSuggestion } from 'ui/address-input'
 import { Form, useFormValue } from 'ui/modules/form'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { PlaceAddressField } from '../../components/place-form-drawer/place-address-field'
 import { PlaceSearchField } from '../../components/place-form-drawer/place-search-field'
 import { WORLD_COUNTRIES } from '../../utilities/places-country-atlas'
@@ -300,6 +300,163 @@ describe('PlaceSearchField', () => {
 		leaveWith(search, '45.7184, -123.9351')
 
 		expect(address).toHaveValue('North trailhead')
+	})
+})
+
+describe('Use my location', () => {
+	/** Stands in for the browser, and holds each request until the test answers it. */
+	function stubLocation() {
+		const getCurrentPosition = vi.fn<Geolocation['getCurrentPosition']>()
+
+		Object.defineProperty(navigator, 'geolocation', {
+			configurable: true,
+			value: { getCurrentPosition },
+		})
+
+		onTestFinished(() => void Reflect.deleteProperty(navigator, 'geolocation'))
+
+		const answer = (at = { latitude: 45.71840004, longitude: -123.9351 }) =>
+			act(() => getCurrentPosition.mock.lastCall?.[0]({ coords: at } as GeolocationPosition))
+
+		const refuse = (code: number) =>
+			act(() =>
+				getCurrentPosition.mock.lastCall?.[1]?.({
+					code,
+					PERMISSION_DENIED: 1,
+				} as GeolocationPositionError),
+			)
+
+		return { getCurrentPosition, answer, refuse }
+	}
+
+	const button = () => screen.getByRole('button', { name: /Use my location/ })
+
+	it('lists the places near the reader, and a pick fills the form', async () => {
+		const fetchMock = stubInn()
+
+		const { getCurrentPosition, answer } = stubLocation()
+
+		const { search, address } = renderFields({ address: '', tripId: TRIP.id })
+
+		fireEvent.focus(search)
+
+		expect(getCurrentPosition).not.toHaveBeenCalled()
+
+		fireEvent.click(button())
+
+		expect(button()).toHaveAttribute('aria-busy', 'true')
+
+		answer()
+
+		expect(search).toHaveFocus()
+
+		const options = await screen.findAllByRole('option')
+
+		expect(options.map((option) => option.textContent)).toEqual([
+			expect.stringContaining('Harbor Inn'),
+			expect.stringContaining('45.7184, -123.9351'),
+		])
+
+		const url = new URL(fetchMock.mock.calls[0]?.[0] ?? '')
+
+		expect(url.pathname).toBe('/reverse')
+
+		expect(url.searchParams.get('lat')).toBe('45.7184')
+
+		expect(url.searchParams.getAll('osm_tag')).toContain('!building')
+
+		fireEvent.click(options[0] as HTMLElement)
+
+		expect(address).toHaveValue('1 Main St, Manzanita, Oregon')
+	})
+
+	it('then prefers the matches near the reader over those near the trip', async () => {
+		const fetchMock = stubInn()
+
+		const { answer } = stubLocation()
+
+		const { search } = renderFields({ address: '', tripId: TRIP.id })
+
+		fireEvent.click(button())
+
+		answer()
+
+		await screen.findAllByRole('option')
+
+		fireEvent.change(search, { target: { value: 'Harbor' } })
+
+		await waitFor(() =>
+			expect(fetchMock.mock.lastCall?.[0]).toMatch(/q=Harbor.*lat=45\.7184&lon=-123\.9351$/),
+		)
+	})
+
+	it('lists again for a second press, also where the reader opened the search first', async () => {
+		stubInn()
+
+		const { answer } = stubLocation()
+
+		const { search } = renderFields({ address: '' })
+
+		fireEvent.click(button())
+
+		answer()
+
+		await screen.findAllByRole('option')
+
+		fireEvent.click(button())
+
+		// The focus asks for the list of an empty search in a timer of 0 ms, and that
+		// timer runs before the answer.
+		await act(async () => {
+			search.focus()
+
+			await new Promise((resolve) => setTimeout(resolve, 20))
+		})
+
+		answer({ latitude: 46.2, longitude: -123.8 })
+
+		// jsdom has no layout, so the menu stays hidden when it opens again.
+		await waitFor(() =>
+			expect(screen.getAllByRole('option', { hidden: true }).at(-1)).toHaveTextContent(
+				'46.2, -123.8',
+			),
+		)
+	})
+
+	it('does not take the focus from a field that the reader went to', () => {
+		const { answer } = stubLocation()
+
+		const { address } = renderFields({ address: '' })
+
+		fireEvent.click(button())
+
+		address.focus()
+
+		answer()
+
+		expect(address).toHaveFocus()
+	})
+
+	it.each([
+		[1, 'Location is blocked. Allow it for this site in your browser settings.'],
+		[3, 'Your location was not found. Try again.'],
+	])('says why there is no location, for the error %i', (code, text) => {
+		const { refuse } = stubLocation()
+
+		renderFields({ address: '' })
+
+		fireEvent.click(button())
+
+		refuse(code)
+
+		expect(screen.getByText(text)).toBeInTheDocument()
+
+		expect(button()).not.toHaveAttribute('aria-busy', 'true')
+
+		// The next press clears the message.
+		fireEvent.click(button())
+
+		expect(screen.queryByText(text)).not.toBeInTheDocument()
 	})
 })
 

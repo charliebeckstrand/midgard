@@ -80,6 +80,14 @@ export function parsePosition(text: string): Position | undefined {
 	return latitude === undefined || longitude === undefined ? undefined : { latitude, longitude }
 }
 
+/** A position that a device measured, with the decimals that a position keeps. */
+export function roundPosition({ latitude, longitude }: Position): Position {
+	return {
+		latitude: Number(latitude.toFixed(DECIMALS)),
+		longitude: Number(longitude.toFixed(DECIMALS)),
+	}
+}
+
 /** A position on one line, which is the address line of a place that has no address. */
 export function positionLine({ latitude, longitude }: Position): string {
 	return `${latitude}, ${longitude}`
@@ -142,5 +150,36 @@ export function withPositions(geocode: AddressProvider): AddressProvider {
 		const { city, state, country } = found.address
 
 		return [{ ...match, description: nearLine(found.address), address: { city, state, country } }]
+	}
+}
+
+/**
+ * A provider that answers an empty query with the places near a position, the
+ * nearest first. The position itself is the last match, for a place that the
+ * map data does not have. It is the only match when `geocode` fails.
+ *
+ * @param position - Where the reader is.
+ * @param geocode - The provider of the places near a decimal latitude and
+ * longitude.
+ * @param search - The provider of each other query, which also takes
+ * coordinates ({@link withPositions}). It gives the match of the position,
+ * because `geocode` can leave out the objects that tell the nearest town.
+ */
+export function withNearby(
+	position: Position,
+	geocode: AddressProvider,
+	search: AddressProvider,
+): AddressProvider {
+	return async (query, { signal }) => {
+		if (query.trim() !== '') return search(query, { signal })
+
+		const line = positionLine(position)
+
+		const [near, own] = await Promise.all([
+			geocode(line, { signal }).catch(() => []),
+			search(line, { signal }),
+		])
+
+		return [...near, ...own]
 	}
 }
