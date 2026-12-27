@@ -15,8 +15,10 @@ export type TrailDrawerProps = {
 	steps: readonly PlaceTrailStep[]
 	/** The menu of the open record, beside the close, or `null` on a list. */
 	menu?: ReactNode
-	/** A class for the panel, for a step that states its own height. */
+	/** A class for the panel, for a step that states its own cap. */
 	className?: string
+	/** A class for the body, for a step that scrolls within its own content. */
+	bodyClassName?: string
 	/** The body of the step that the trail ends on. */
 	children: ReactNode
 }
@@ -35,6 +37,7 @@ export function TrailDrawer({
 	steps,
 	menu,
 	className,
+	bodyClassName,
 	children,
 }: TrailDrawerProps) {
 	const title = steps.map((step) => step.label).join(' › ')
@@ -83,7 +86,7 @@ export function TrailDrawer({
 					</Flex>
 				</DrawerHeader>
 
-				<DrawerBody>{children}</DrawerBody>
+				<DrawerBody className={bodyClassName}>{children}</DrawerBody>
 			</DrawerPanel>
 		</Drawer>
 	)

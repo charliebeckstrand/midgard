@@ -45,6 +45,18 @@ describe('IndexDrawer', () => {
 		expect(screen.queryByRole('button', { name: /^Actions for/ })).toBeNull()
 	})
 
+	it('caps the list, and lets a record take the whole screen', () => {
+		const { rerender } = render(drawer(null))
+
+		const panel = document.querySelector('[data-slot="drawer"]')
+
+		expect(panel).toHaveClass('max-h-[85%]')
+
+		rerender(drawer(cream))
+
+		expect(panel).toHaveClass('max-h-full')
+	})
+
 	it('shows an open place under the crumb of the list', () => {
 		const onBack = vi.fn()
 
