@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { PlacesIndex } from '../../components/places-index'
 import { place, placeOn } from '../fixtures'
 import { makeRecordTools } from '../record-tools'
+import { openRegionFilter } from '../region-filter'
 
 /**
  * Renders the open drawer over `places`, in a view cut to `region`. Each place is
@@ -47,9 +48,9 @@ describe('PlacesIndex', () => {
 
 		expect(screen.getByRole('gridcell', { name: 'South Sudan' })).toBeInTheDocument()
 
-		fireEvent.click(screen.getByRole('button', { name: 'Filter Region' }))
+		await openRegionFilter()
 
-		expect(await screen.findByRole('checkbox', { name: /^South Sudan/ })).toBeInTheDocument()
+		expect(screen.getByRole('checkbox', { name: /^South Sudan/ })).toBeInTheDocument()
 	})
 
 	it('finds a row by the full name of its country', async () => {
