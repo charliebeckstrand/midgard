@@ -5,14 +5,7 @@ import type { Ref } from 'react'
 import { useEffect, useRef } from 'react'
 import { MAX_PHOTO_BYTES, MAX_PHOTO_MB, PHOTO_TYPES, PHOTO_TYPE_NAMES } from 'shared/photos'
 import { cn } from 'ui/core'
-import {
-	Drawer,
-	DrawerBody,
-	DrawerDescription,
-	DrawerHeader,
-	DrawerPanel,
-	DrawerTitle,
-} from 'ui/drawer'
+import { Drawer, DrawerBody, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
 import { Field, Label } from 'ui/fieldset'
 import type { FileRejection } from 'ui/file-upload'
 import { FileUploadDrop } from 'ui/file-upload'
@@ -29,6 +22,7 @@ import type { CatalogCover, VinylRecord } from '../../types'
 import { coverUrl } from '../../utilities/cover-url'
 import { readerRegion } from '../../utilities/reader-region'
 import { CoverArt } from '../cover-art'
+import { RecordTitle } from '../record-title'
 import type { CoverOption } from './cover-options'
 import { coverOptions, sameCover } from './cover-options'
 import type { CoverChoice } from './use-choose-cover'
@@ -218,12 +212,12 @@ function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => v
 		<>
 			<DrawerHeader closable>
 				<DrawerTitle>Choose cover</DrawerTitle>
-
-				<DrawerDescription>{record.title}</DrawerDescription>
 			</DrawerHeader>
 
 			<DrawerBody>
 				<Stack gap="xl">
+					<RecordTitle title={record.title} artist={record.artist} />
+
 					<Columns columns={{ initial: 3, sm: 4, lg: 6 }} gap="lg" align="start">
 						<UploadTile
 							uploading={choose.isPending && chosen instanceof File}

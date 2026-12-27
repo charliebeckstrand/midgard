@@ -293,6 +293,8 @@ it('opens the choice of the cover from the menu', async () => {
 	const drawer = within(await screen.findByRole('dialog', { name: 'Choose cover' }))
 
 	expect(drawer.getByText('In Rainbows')).toBeInTheDocument()
+
+	expect(drawer.getByText('Radiohead')).toBeInTheDocument()
 })
 
 it('keeps an edit from a second device that comes while the form is open', async () => {
