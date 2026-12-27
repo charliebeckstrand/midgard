@@ -49,7 +49,7 @@ A trip opens in the smallest view that shows its places: the state or the countr
 A trip that goes nowhere yet leaves the map where it is.
 That is so from the search, `My places`, `My trips`, and the link of a visit.
 The country opens only when its map shows the place, in its outline or in the margin around it.
-The map of Portugal leaves out Madeira, so a place there opens in the world.
+The map of Portugal leaves out Madeira, and the map of France leaves out French Guiana, so a place there opens in the world.
 The world also opens for a place that no country holds, and for one in the United States that no state holds.
 
 ## The visited regions
@@ -58,6 +58,7 @@ The map tints each country and each state that holds a visit, and the legend und
 A press on the legend turns the tint off and on, and the count stays.
 Both come from the places, so there is nothing to mark by hand.
 A visit with a day in the future is a plan, so it does not count until that day.
+The last visit of a place in `My places`, and the sort by the visited date, leave out a plan too.
 A trip alone does not tint a region, because it can be a plan and not a visit.
 The filter bar changes neither: it picks the dots, not where the reader has been.
 
@@ -70,12 +71,10 @@ Washington, D.C., takes the tint, and the map of the United States does not draw
 The world map draws Puerto Rico as a country, but a place there is in the United States.
 Its outline thus takes the tint of the state, does not count as a country, and opens the map of the state.
 
-The outlines of the atlas give the country of a place, except near a border.
-Within 3 km of the country that the geocoder names, the place takes that country.
-The outlines put a city such as Windsor, Ontario, on the wrong side.
-The limit is small, because the geocoder names the country of a territory, such as France for Tahiti.
-Hong Kong and Macao are on the border of China, so a place that the outlines put there stays there.
-Thus a place in the wrong outline and more than 3 km from its own country, such as Ceuta, still takes the wrong country.
+The geocoder names the country of a place, and the place takes that country where the atlas has it.
+The outlines alone put a city such as Windsor, Ontario, on the wrong side of a border, and Ceuta in Morocco.
+A place in a territory takes the territory from the outlines, because the geocoder can name the country that it belongs to, such as France for Tahiti.
+`TERRITORIES` in `places-view.ts` lists them.
 
 ## The search of a place
 
@@ -193,7 +192,8 @@ The contract is in asgard's [`.claude/docs/midgard.md`](https://github.com/charl
 
 Photos are in a private bucket on DigitalOcean Spaces.
 The form uploads each new file when it saves: Mimir signs an upload address through `/api/photos/uploads`, and the browser puts the file at that address.
-A visit or a trip stores the object key of each photo, and Mimir reads each photo back with an address that holds for an hour.
+A visit or a trip stores the object key of each photo, and Mimir reads each photo back with an address that holds for at least 45 minutes.
+An open page thus reads the places and the trips again each 30 minutes.
 
 The geometry comes from `us-atlas` and `world-atlas`.
 `src/utilities/places-atlas.ts` imports the states and the 110m world into the code of the app, and the browser caches them with the rest of the code.

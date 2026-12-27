@@ -33,7 +33,7 @@ export type Visit = Schemas['Visit']
 /** A visit as the form sends it. A new visit has no id, and Mimir gives it one. */
 export type VisitDraft = Schemas['VisitDraft']
 
-/** A stored photo: its object key, and an address that reads it for an hour. */
+/** A stored photo: its object key, and an address that reads it for at least 45 minutes. */
 export type Photo = Schemas['Photo']
 
 /** The file types that a photo upload takes. */

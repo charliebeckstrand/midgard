@@ -3,7 +3,7 @@ import type { GridColumn } from 'ui/modules/grid'
 import { CATEGORY_BY_VALUE, categoryLabel } from '../../constants'
 import type { Place } from '../../types'
 import type { RecordRegions } from '../../utilities/places-view'
-import { latestVisit, ratedVisit } from '../../utilities/places-visits'
+import { lastVisit, ratedVisit } from '../../utilities/places-visits'
 import { DayText } from '../day-text'
 import { CountCell, actionsColumn, locationColumns } from '../index-drawer'
 import type { PlaceActions } from '../place-menu'
@@ -20,11 +20,13 @@ import { PlaceRating } from '../place-summary'
  *
  * @param regionsByPlace - The regions that hold each place, by the id of the place.
  * @param statesByPlace - The states that hold each place, or `undefined` for no state column.
+ * @param today - The day of the reader, or `null` while it is not known ({@link lastVisit}).
  * @param actions - What the menu of each row does.
  */
 export function placeColumns(
 	regionsByPlace: RecordRegions,
 	statesByPlace: RecordRegions | undefined,
+	today: string | null,
 	actions: PlaceActions,
 ): GridColumn<Place>[] {
 	return [
@@ -33,9 +35,14 @@ export function placeColumns(
 		{
 			id: 'lastVisit',
 			title: 'Last visit',
-			// Sorted by the stored day, which is in date order as text.
-			value: (place) => latestVisit(place).visitedAt,
-			cell: (place) => <DayText value={latestVisit(place).visitedAt} />,
+			// Sorted by the stored day, which is in date order as text. A place with
+			// only planned visits has no last visit, and its cell is empty.
+			value: (place) => lastVisit(place, today)?.visitedAt ?? '',
+			cell: (place) => {
+				const visit = lastVisit(place, today)
+
+				return visit === undefined ? null : <DayText value={visit.visitedAt} />
+			},
 		},
 		{
 			id: 'category',

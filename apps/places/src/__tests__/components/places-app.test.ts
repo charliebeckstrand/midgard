@@ -207,21 +207,45 @@ describe('PlacesApp', () => {
 		expect(written('replaceState')).toMatchObject({ add: 'trip' })
 	})
 
-	// A panel that opened later can be over the form, and a new mount goes on top.
-	it.each([
+	const NEW_FORMS: [string, string, () => void][] = [
 		['place', 'Add place', () => menu.onAdd()],
 		['trip', 'Add trip', () => menu.onAddTrip()],
-	])('mounts the open form of a new %s again', async (add, name, press) => {
-		renderApp(`country=all&add=${add}`)
+	]
 
-		const heading = await screen.findByRole('heading', { name })
+	// The list can be over the form, and a new mount goes on top.
+	it.each(NEW_FORMS)(
+		'mounts the form of a new %s again beside a list',
+		async (add, name, press) => {
+			renderApp(`country=all&list=places&add=${add}`)
 
-		act(press)
+			const heading = await screen.findByRole('heading', { name, hidden: true })
 
-		await waitFor(() => expect(heading).not.toBeInTheDocument())
+			act(press)
 
-		expect(await screen.findByRole('heading', { name })).toBeInTheDocument()
-	})
+			await waitFor(() => expect(heading).not.toBeInTheDocument())
+
+			const top = await screen.findByRole('heading', { name })
+
+			// The form is now over the list, so the next press leaves it.
+			act(press)
+
+			expect(screen.getByRole('heading', { name })).toBe(top)
+		},
+	)
+
+	// A new mount loses the new photos of the entry.
+	it.each(NEW_FORMS)(
+		'leaves the open form of a new %s with no other panel',
+		async (add, name, press) => {
+			renderApp(`country=all&add=${add}`)
+
+			const heading = await screen.findByRole('heading', { name })
+
+			act(press)
+
+			expect(screen.getByRole('heading', { name })).toBe(heading)
+		},
+	)
 
 	it('opens a place of My places under the crumb of the list, and goes back to it', async () => {
 		vi.spyOn(window.history, 'pushState')

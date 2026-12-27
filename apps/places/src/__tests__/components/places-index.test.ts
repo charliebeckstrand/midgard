@@ -51,6 +51,24 @@ describe('PlacesIndex', () => {
 		expect(screen.getByRole('gridcell', { name: 'Feb 1, 2026' })).toBeInTheDocument()
 	})
 
+	it('shows no last visit for a plan', () => {
+		renderPlaces([
+			placeOn('plan', '2999-01-01'),
+			place('both', {
+				visits: [
+					{ id: 'v2', visitedAt: '2999-01-02', rating: 0, photos: [] },
+					{ id: 'v1', visitedAt: '2025-11-02', rating: 0, photos: [] },
+				],
+			}),
+		])
+
+		const days = screen
+			.getAllByRole('row', { name: /Oregon/ })
+			.map((row) => within(row).getAllByRole('gridcell')[3]?.textContent)
+
+		expect(days).toEqual(['Nov 2, 2025', ''])
+	})
+
 	it('sorts by the day of the last visit', () => {
 		renderPlaces([
 			placeOn('old', '2024-12-30'),

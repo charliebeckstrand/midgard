@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { MapFeatureCollection, MapTopology } from 'ui/modules/map'
+import { geoArea, geoBounds } from 'd3-geo'
+import type { MapFeatureCollection, MapPolygons, MapTopology } from 'ui/modules/map'
 import { atlasBounded, atlasRegions } from './places-atlas'
 import type { BoundedRegion } from './places-geography'
 import { boundRegions, decodeRegions, namedRegion, nearParts } from './places-geography'
@@ -19,7 +20,7 @@ const UNITED_STATES_TERRITORIES = new Set([
 ])
 
 /**
- * How far from the box of the country in the world map a part of that country still draws
+ * How far from the box of the country at home ({@link HOME_KM}) a part of that country still draws
  * on the map of the country, in kilometers.
  *
  * A country can hold land across an ocean. The fine atlas draws the Caribbean
@@ -29,6 +30,14 @@ const UNITED_STATES_TERRITORIES = new Set([
  * Galápagos do not.
  */
 const NEAR_KM = 500
+
+/**
+ * How far from the box of its largest part a part of a country in the world map
+ * is still at home, in kilometers. The world map draws French Guiana as a part
+ * of France, and a frame that fits the two shows mostly ocean. Svalbard and
+ * Papua are nearer than this to the largest part of their country.
+ */
+const HOME_KM = 2000
 
 /** The geometry of the countries: where each one is, and what the map of one country draws. */
 export type CountryAtlas = {
@@ -70,6 +79,24 @@ function territoriesJoined(regions: readonly BoundedRegion[]): readonly BoundedR
 	)
 }
 
+/** The parts of a country in the world map that are at home ({@link HOME_KM}). */
+function homeParts(name: string): MapFeatureCollection | null {
+	const country = namedRegion(atlasRegions('countries'), name)
+
+	const geometry = country?.features[0]?.geometry
+
+	if (country === null || geometry?.type !== 'MultiPolygon') return country
+
+	const parts = (geometry.coordinates as MapPolygons).map((coordinates) => ({
+		type: 'Polygon' as const,
+		coordinates: coordinates as [number, number][][],
+	}))
+
+	const largest = parts.reduce((held, part) => (geoArea(part) > geoArea(held) ? part : held))
+
+	return nearParts(country, geoBounds(largest), HOME_KM)
+}
+
 /** The world map of {@link WORLD_COUNTRIES}, measured on the first record that asks. */
 let world: readonly BoundedRegion[] | undefined
 
@@ -84,7 +111,7 @@ export const WORLD_COUNTRIES: CountryAtlas = {
 
 		return world
 	},
-	map: heldMaps((name) => namedRegion(atlasRegions('countries'), name)),
+	map: heldMaps(homeParts),
 }
 
 /** The {@link CountryAtlas} of the fine topology. */
@@ -106,9 +133,9 @@ function fineAtlas(topology: MapTopology): CountryAtlas {
 
 			const fine = namedRegion(regions, name)
 
-			const coarse = atlasBounded('countries').find((region) => region.name === name)
+			const [home] = boundRegions(WORLD_COUNTRIES.map(name))
 
-			return fine === null || coarse === undefined ? fine : nearParts(fine, coarse.bounds, NEAR_KM)
+			return fine === null || home === undefined ? fine : nearParts(fine, home.bounds, NEAR_KM)
 		}),
 	}
 }

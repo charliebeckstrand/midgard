@@ -510,17 +510,36 @@ function useHeldForm<T>() {
  * not: the address holds it, so that a reload or a shared link opens the form
  * again. A close of either drawer clears both, because one form is open at a
  * time.
+ *
+ * @param beside - A key of the panels that the address opens beside the form, or
+ * `null` where it opens none. A change of it since the open of a form tells that a
+ * panel can be over the form.
  */
-function useFormTargets(adding: RecordKind | null, setAdding: (adding: RecordKind | null) => void) {
+function useFormTargets(
+	adding: RecordKind | null,
+	setAdding: (adding: RecordKind | null) => void,
+	beside: string | null,
+) {
 	const [{ target: form, opens: formOpens }, setForm, reopenForm] = useHeldForm<PlaceFormTarget>()
 
 	const [{ target: tripForm, opens: tripOpens }, setTripForm, reopenTripForm] =
 		useHeldForm<TripFormTarget>()
 
-	// The address can hold the form already, and an edit can be open over it, so
-	// each press of an Add action is a new open.
+	// The panels at the last press of an Add action.
+	const [openedBeside, setOpenedBeside] = useState<string | null>(null)
+
+	// Whether the form of a new record is the top panel. It then stays as it is,
+	// because a new mount loses the new photos of the entry.
+	const onTop = form === null && tripForm === null && (beside === null || beside === openedBeside)
+
+	// The address can hold the form already, and an edit or a panel can be open
+	// over it, so each other press of an Add action is a new open.
 	const openNew = useCallback(
 		(kind: RecordKind) => {
+			if (onTop && adding === kind) return
+
+			setOpenedBeside(beside)
+
 			setForm(null)
 
 			setTripForm(null)
@@ -530,7 +549,7 @@ function useFormTargets(adding: RecordKind | null, setAdding: (adding: RecordKin
 
 			setAdding(kind)
 		},
-		[setForm, setTripForm, reopenForm, reopenTripForm, setAdding],
+		[onTop, adding, beside, setForm, setTripForm, reopenForm, reopenTripForm, setAdding],
 	)
 
 	const closeForms = useCallback(
@@ -641,8 +660,13 @@ export function PlacesApp({
 		setAdding,
 	} = usePlaceLocation()
 
+	const beside =
+		listing === null && selectedIds(selected).length === 0
+			? null
+			: JSON.stringify([listing, selected, step])
+
 	const { formTarget, tripTarget, formKey, tripKey, setForm, setTripForm, openNew, closeForms } =
-		useFormTargets(adding, setAdding)
+		useFormTargets(adding, setAdding, beside)
 
 	const confirm = useConfirm()
 

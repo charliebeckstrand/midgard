@@ -3,21 +3,20 @@ import { useIntl } from 'ui/primitives/intl'
 import { Text } from 'ui/text'
 import { CATEGORY_BY_VALUE } from '../../constants'
 import type { Place, PlaceCategory } from '../../types'
-import { latestVisit } from '../../utilities/places-visits'
 import { DayText } from '../day-text'
 import { SummaryRow } from '../summary-drawer'
 import { PlaceRating } from './place-rating'
 
 /**
  * The lines under a place's name: the score of the newest rated visit, then the
- * date of the newest visit, or the number of visits where there is more than
+ * date of the visit, or the number of visits where there is more than
  * one. With `day` off, the date is left out. They are spans, because a list row
  * puts them inside a button.
  */
 function PlaceMeta({ place, day }: { place: Place; day: boolean }) {
 	const intl = useIntl()
 
-	const latest = latestVisit(place)
+	const [visit] = place.visits
 
 	const several = place.visits.length > 1
 
@@ -31,9 +30,9 @@ function PlaceMeta({ place, day }: { place: Place; day: boolean }) {
 				</Text>
 			) : null}
 
-			{day && !several ? (
+			{day && !several && visit ? (
 				<Text as="span" tone="muted">
-					<DayText value={latest.visitedAt} />
+					<DayText value={visit.visitedAt} />
 				</Text>
 			) : null}
 		</>

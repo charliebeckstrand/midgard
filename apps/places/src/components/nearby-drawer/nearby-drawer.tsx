@@ -3,9 +3,11 @@
 import type { ReactNode } from 'react'
 import { useCallback, useState } from 'react'
 import { Heading } from 'ui/heading'
+import { useToday } from 'ui/hooks'
 import { useIntl } from 'ui/primitives/intl'
 import { Stack } from 'ui/structure/stack'
 import type { FormatNumber, MapRecord, Place, PlaceCategory } from '../../types'
+import { toDay } from '../../utilities/places-filter'
 import { isTrip, recordCount, sortTrips, tripSpots } from '../../utilities/places-trips'
 import { groupName } from '../../utilities/places-view'
 import type { PlaceOrder } from '../../utilities/places-visits'
@@ -168,6 +170,10 @@ export function NearbyDrawer({ tools, picked, ...frame }: NearbyDrawerProps) {
 		}
 	}
 
+	const date = useToday()
+
+	const today = date === null ? null : toDay(date)
+
 	// What the list narrows to: the places that the category picker lets through,
 	// in the picked order, then the trips, newest first. No category admits every
 	// place: a reader who clears the last category means to stop filtering, not
@@ -181,9 +187,9 @@ export function NearbyDrawer({ tools, picked, ...frame }: NearbyDrawerProps) {
 					? places
 					: places.filter((place) => categories.includes(place.category))
 
-			return [...sortPlaces(picked, order), ...sortTrips(list.filter(isTrip))]
+			return [...sortPlaces(picked, order, today), ...sortTrips(list.filter(isTrip))]
 		},
-		[categories, order],
+		[categories, order, today],
 	)
 
 	return (

@@ -30,6 +30,13 @@ export const placesKeys = {
 }
 
 /**
+ * The time between two reads of the lists while the page shows, in milliseconds.
+ * The address of a photo holds for at least 45 minutes, and this read gives a new
+ * one before that.
+ */
+const PHOTO_REFRESH = 30 * 60 * 1000
+
+/**
  * Every stored place.
  *
  * `initial` is the list that the page read on the server (see `seededQuery`).
@@ -41,6 +48,7 @@ export function usePlaces(initial: Seed<Place[]>) {
 	return useQuery({
 		queryKey: placesKeys.all,
 		queryFn: ({ signal }) => fetchPlaces(signal),
+		refetchInterval: PHOTO_REFRESH,
 		...seededQuery(initial),
 	})
 }
@@ -54,6 +62,7 @@ export function useTrips(initial: Seed<Trip[]>) {
 	return useQuery({
 		queryKey: placesKeys.trips,
 		queryFn: ({ signal }) => fetchTrips(signal),
+		refetchInterval: PHOTO_REFRESH,
 		...seededQuery(initial),
 	})
 }
