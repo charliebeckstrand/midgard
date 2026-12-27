@@ -337,8 +337,10 @@ it('tells that the album has no cover', async () => {
 	expect(await drawer.findByText('No covers for this album.')).toBeInTheDocument()
 })
 
-it('tells that the catalog is busy, and keeps the cover on record', async () => {
-	vi.mocked(fetchCoveredPressings).mockRejectedValue(new RequestError('Busy', 503))
+it('waits for a busy catalog, and then shows the cover on record in its place', async () => {
+	vi.useFakeTimers({ shouldAdvanceTime: true })
+
+	vi.mocked(fetchCoveredPressings).mockRejectedValueOnce(new RequestError('Busy', 503))
 
 	const { drawer } = setup()
 
@@ -346,6 +348,22 @@ it('tells that the catalog is busy, and keeps the cover on record', async () => 
 		'role',
 		'status',
 	)
+
+	expect(coverTexts(drawer)).toEqual([])
+
+	await act(() => vi.advanceTimersByTimeAsync(2000))
+
+	expect(coverTexts(drawer)).toEqual(['United States2008', 'Germany2007', 'Japan2007'])
+
+	expect(scrollIntoView.mock.instances).toEqual(drawer.getAllByRole('button', { pressed: true }))
+})
+
+it('keeps the cover on record when the others did not load', async () => {
+	vi.mocked(fetchCoveredPressings).mockRejectedValue(new RequestError('Not found', 404))
+
+	const { drawer } = setup()
+
+	expect(await drawer.findByText("Couldn't load every cover.")).toBeInTheDocument()
 
 	expect(coverTexts(drawer)).toEqual(['United States2008'])
 })

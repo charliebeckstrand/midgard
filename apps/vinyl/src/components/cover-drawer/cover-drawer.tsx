@@ -94,7 +94,7 @@ function CoverTile({
 	)
 }
 
-/** What a refused file says. The first file of a drop is the cover, so one past it says nothing. */
+/** What a refused file says. The first picture of a drop is the cover, so a picture past it says nothing. */
 const REFUSALS: Readonly<Record<FileRejection['reason'], string | undefined>> = {
 	type: `Use a ${PHOTO_TYPE_NAMES}.`,
 	size: `Use an image of ${MAX_PHOTO_MB} MB or less.`,
@@ -149,16 +149,18 @@ function UploadTile({
 	)
 }
 
+type CoversQuery = ReturnType<typeof useCoveredPressings> | ReturnType<typeof useRelease>
+
+/** Whether an answer can still come. A record that the user wrote asks the catalog nothing, so its query is idle. */
+function isAwaited({ isPending, fetchStatus }: CoversQuery): boolean {
+	return isPending && fetchStatus !== 'idle'
+}
+
 /** What the drawer says while a cover can still come, and when it has none to show. */
-function CoversNote({
-	query: { isPending, isError, fetchStatus, failureCount },
-	isEmpty,
-}: {
-	query: ReturnType<typeof useCoveredPressings> | ReturnType<typeof useRelease>
-	isEmpty: boolean
-}) {
-	// A record that the user wrote asks the catalog nothing, so its query is idle.
-	const isWaiting = isPending && fetchStatus !== 'idle'
+function CoversNote({ query, isEmpty }: { query: CoversQuery; isEmpty: boolean }) {
+	const { isError, failureCount } = query
+
+	const isWaiting = isAwaited(query)
 
 	if (isWaiting && failureCount === 0) return <Loading label="Loading covers" />
 
@@ -190,7 +192,7 @@ function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => v
 	const release = useRelease(isUnlisted ? record.releaseId : undefined)
 
 	// The cover on record waits for the list, so that it does not show alone and then move to its place.
-	const isWaiting = pressings.isLoading && pressings.failureCount === 0
+	const isWaiting = isAwaited(pressings)
 
 	const options = isWaiting
 		? []
