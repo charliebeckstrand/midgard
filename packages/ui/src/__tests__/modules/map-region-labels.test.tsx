@@ -356,7 +356,8 @@ describe('a text beside its region', () => {
 				categoryKey: 'party',
 				categories: [
 					{ value: 'East', color: 'blue' },
-					{ value: 'West', color: 'red' },
+					// The one hue whose text is not white in both modes.
+					{ value: 'West', color: 'zinc' },
 				],
 			} as unknown as Partial<Parameters<typeof MapPlat>[0]>),
 		)
