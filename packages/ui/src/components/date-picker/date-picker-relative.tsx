@@ -174,12 +174,14 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 						ref={viewRef}
 						className={cn(k.relative.custom.panel)}
 						// Each edit and each clear button of the two fields bubbles here. The
-						// text decides, because a half-typed date has no `Date` either. A text
-						// with no digit is empty after the mask.
+						// text decides, because a half-typed date has no `Date` either. The
+						// flush puts the text of the mask in the inputs before the read.
 						onChange={(event) => {
+							flushSync(() => {})
+
 							const inputs = Array.from(event.currentTarget.querySelectorAll('input'))
 
-							if (!inputs.some((input) => /\p{Nd}/u.test(input.value))) state.custom.onEmptied()
+							if (inputs.every((input) => input.value === '')) state.custom.onEmptied()
 						}}
 					>
 						<Button

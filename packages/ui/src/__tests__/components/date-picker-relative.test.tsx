@@ -470,6 +470,38 @@ describe('DatePicker (relative)', () => {
 		expect(onChange).toHaveBeenCalledExactlyOnceWith(null)
 	})
 
+	// The mask drops a separator with the last digit, so the text of the key is not
+	// the text of the field.
+	it('clears the span when the mask empties the last field', async () => {
+		const { user, onChange } = await openRelative({
+			initial: [{ from: new Date(2020, 0, 1), to: new Date(2020, 0, 5) }],
+		})
+
+		await user.click(screen.getByRole('button', { name: 'Custom range' }))
+
+		await user.click(screen.getByRole('button', { name: 'Clear start date' }))
+
+		const end = screen.getByRole<HTMLInputElement>('textbox', { name: 'End' })
+
+		await user.type(end, '{Backspace}', { initialSelectionStart: 2, initialSelectionEnd: 2 })
+
+		expect(end).toHaveValue('0/05/2020')
+
+		end.setSelectionRange(end.value.length, end.value.length)
+
+		while (end.value !== '') {
+			expect(onChange).not.toHaveBeenCalled()
+
+			const { length } = end.value
+
+			await user.keyboard('{Backspace}')
+
+			expect(end.value.length).toBeLessThan(length)
+		}
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(null)
+	})
+
 	// The span of today is also the span of the Today preset, so the value alone
 	// does not tell that the fields committed it.
 	it('clears a typed span that equals a preset', async ({ clock }) => {
