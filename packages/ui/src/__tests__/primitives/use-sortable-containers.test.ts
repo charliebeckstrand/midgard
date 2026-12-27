@@ -600,6 +600,43 @@ describe('useSortableContainers: reverse over after a cross-container move', () 
 	})
 })
 
+describe('useSortableContainers: a container that refuses the item', () => {
+	it('ends the refusal when the item leaves the container after the consumer declined a move', () => {
+		const columns: Column[] = [...baseColumns, { id: 'full', title: 'Full', items: [{ id: 'd' }] }]
+
+		// The consumer renders the same containers, so it declines each move.
+		const { result } = renderHook(() =>
+			useSortableContainers<Card, Column>({
+				containers: columns,
+				getKey: (item) => item.id,
+				onReorder: () => {},
+				names,
+				rule: (_item, { to }) => to.id !== 'full',
+			}),
+		)
+
+		act(() => {
+			drag(result.current).start('a')
+		})
+
+		act(() => {
+			drag(result.current).over('a', 'c')
+		})
+
+		act(() => {
+			drag(result.current).over('a', 'full')
+		})
+
+		expect(result.current.refusedContainerId).toBe('full')
+
+		act(() => {
+			drag(result.current).over('a', 'b')
+		})
+
+		expect(result.current.refusedContainerId).toBeNull()
+	})
+})
+
 const start: SortableContainer<Card>[] = [
 	{ id: 'todo', items: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] },
 	{ id: 'done', items: [{ id: 'd' }] },
