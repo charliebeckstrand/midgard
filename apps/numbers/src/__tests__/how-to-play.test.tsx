@@ -1,11 +1,5 @@
 // @vitest-environment jsdom
-import {
-	fireEvent,
-	render,
-	screen,
-	waitForElementToBeRemoved,
-	within,
-} from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it } from 'vitest'
 import { HowToPlay } from '../components/how-to-play'
@@ -55,7 +49,7 @@ describe('HowToPlay', () => {
 
 		fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
 
-		await waitForElementToBeRemoved(dialog)
+		await waitFor(() => expect(dialog).not.toBeInTheDocument())
 	})
 
 	it('keeps one section open at a time', async () => {
