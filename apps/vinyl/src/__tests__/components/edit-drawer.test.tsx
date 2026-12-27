@@ -74,7 +74,7 @@ it('names the record beside its cover', () => {
 
 	expect(screen.getByRole('dialog').querySelector('img')).toHaveAttribute(
 		'src',
-		'https://coverartarchive.org/release/united/front-500',
+		'https://coverartarchive.org/release/united/front-250',
 	)
 })
 
