@@ -970,6 +970,28 @@ describe('ColorPanel + Form', () => {
 		expect(getSlot<HTMLInputElement>(container, 'color-hex-input')).toHaveValue('000000')
 	})
 
+	it.each([undefined, ''])(
+		'checks no swatch while the bound field is %j, so a press of black chooses it',
+		(color) => {
+			renderUI(
+				<Form defaultValues={{ color }}>
+					<ColorPanel name="color" swatches={['#000000', '#ef4444']} />
+					<FieldProbe name="color" />
+				</Form>,
+			)
+
+			const black = screen.getByRole('radio', { name: 'Black, #000000' })
+
+			expect(black).toBeUnchecked()
+
+			fireEvent.click(black)
+
+			expect(getFieldProbe('color')).toHaveTextContent('#000000')
+
+			expect(black).toBeChecked()
+		},
+	)
+
 	it('marks the panel invalid while the bound field has an error', () => {
 		const { container } = renderUI(
 			<Form
@@ -1282,7 +1304,37 @@ describe('ColorPicker', () => {
 		expect(getSlot(container, 'color-picker-button')).toHaveTextContent('#000000')
 	})
 
-	it('paints black when the bound field goes back to empty', () => {
+	it.each([undefined, ''])(
+		'takes the black swatch as the color of a required field that is %j',
+		async (color) => {
+			const onSubmit = vi.fn()
+
+			const { container } = renderUI(
+				<Form defaultValues={{ color }} onSubmit={onSubmit}>
+					<Field name="color" required>
+						<Label>Color</Label>
+						<ColorPicker defaultOpen swatches={['#000000', '#ef4444']} />
+					</Field>
+				</Form>,
+			)
+
+			const black = screen.getByRole('radio', { name: 'Black, #000000' })
+
+			expect(black).toBeUnchecked()
+
+			fireEvent.click(black)
+
+			expect(black).toBeChecked()
+
+			await act(async () => {
+				fireEvent.submit(getSlot(container, 'form'))
+			})
+
+			expect(onSubmit.mock.calls[0]?.[0]).toEqual({ color: '#000000' })
+		},
+	)
+
+	it.each([undefined, ''])('paints black when the bound field goes back to %j', (empty) => {
 		let actions: ReturnType<typeof useFormActions>
 
 		function ActionsCapture() {
@@ -1302,7 +1354,7 @@ describe('ColorPicker', () => {
 
 		expect(button).toHaveTextContent('#EF4444')
 
-		act(() => actions?.setValue('color', undefined))
+		act(() => actions?.setValue('color', empty))
 
 		expect(button).toHaveTextContent('#000000')
 
@@ -1504,7 +1556,7 @@ function PickerHarness({ open, initial, format, onValueChange }: PickerHarnessPr
 	return (
 		<>
 			<span data-slot="picker-color">{hsvaToHex(color.hsva)}</span>
-			{open && <ColorPanelView hsva={color.hsva} setHsva={color.setHsva} />}
+			{open && <ColorPanelView {...color} />}
 		</>
 	)
 }

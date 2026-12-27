@@ -3,12 +3,13 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useStableEvent } from '../../hooks/use-stable-event'
+import { isEmptyValue } from '../../primitives/form/form-empty'
 import { DEFAULT_HSVA } from './color-constants'
 import { clampHsva, pinAlpha, sameColorValue, serializeColor, toHsva } from './color-utilities'
 import type { ColorFormat, Hsva } from './types'
 
 export type ColorStateOptions = {
-	/** The controlled color. `null` keeps the state controlled with no color (CONVENTIONS §7.3). */
+	/** The controlled color. `null` or blank text keeps the state controlled with no color (CONVENTIONS §7.3). */
 	value?: string | Hsva | null
 	defaultValue?: string | Hsva
 	format: ColorFormat
@@ -17,7 +18,10 @@ export type ColorStateOptions = {
 }
 
 export type ColorState = {
+	/** The color that the control paints: black while `empty` is on. */
 	hsva: Hsva
+	/** Whether the controlled value is `null` or blank text, so no color is chosen. */
+	empty: boolean
 	setHsva: Dispatch<SetStateAction<Hsva>>
 }
 
@@ -33,7 +37,7 @@ function sameHsva(a: Hsva, b: Hsva): boolean {
  * Owns the HSVA and reconciles against the `value` prop, skipping echoes of
  * its own emission, compared on the serialized form.
  *
- * @returns The live `hsva` and a `setHsva` accepting a value or an updater.
+ * @returns The live `hsva`, the `empty` flag, and a `setHsva` accepting a value or an updater.
  * `setHsva` clamps, pins alpha to `1` when `alpha` is off, and emits the
  * serialized value through `onValueChange`.
  * @remarks
@@ -43,7 +47,8 @@ function sameHsva(a: Hsva, b: Hsva): boolean {
  * color cannot match an opaque swatch.
  *
  * A controlled `value` wins (CONVENTIONS §7.2). A `null` value paints
- * {@link DEFAULT_HSVA} and ignores `defaultValue`. Reconciliation runs in a
+ * {@link DEFAULT_HSVA} and ignores `defaultValue`. Blank text is `null` here,
+ * as {@link isEmptyValue} is the rule of a required field. Reconciliation runs in a
  * layout effect keyed on `value`, `hsva`, and `alpha`, before paint. A
  * `value` that differs from the last emission snaps the HSVA back, so an
  * owner that does not adopt an emission keeps its color. An owner that
@@ -55,12 +60,14 @@ function sameHsva(a: Hsva, b: Hsva): boolean {
  * @internal
  */
 export function useColorState({
-	value,
+	value: valueProp,
 	defaultValue,
 	format,
 	alpha,
 	onValueChange,
 }: ColorStateOptions): ColorState {
+	const value = valueProp !== undefined && isEmptyValue(valueProp) ? null : valueProp
+
 	const [hsva, setInternal] = useState<Hsva>(() =>
 		pinAlpha(toHsva(value === undefined ? defaultValue : value) ?? DEFAULT_HSVA, alpha),
 	)
@@ -116,5 +123,5 @@ export function useColorState({
 		onValueChange?.(external)
 	})
 
-	return { hsva, setHsva }
+	return { hsva, empty: value === null, setHsva }
 }

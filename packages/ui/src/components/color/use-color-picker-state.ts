@@ -33,7 +33,7 @@ export type ColorPickerStateOptions = {
  * inline panel. It resolves id / disabled / readOnly / required / invalid from an enclosing
  * Control, and drives the floating dialog's open state.
  *
- * @returns The color state (`hsva`, `setHsva`), the open state (`open`,
+ * @returns The color state (`hsva`, `empty`, `setHsva`), the open state (`open`,
  * `onOpenChange`), the key handler of the closed trigger (`onTriggerKeyDown`),
  * and the Control-derived field metadata (`triggerId`,
  * `describedBy`, `disabled`, `readOnly`, `validation`). It also returns the
@@ -97,7 +97,7 @@ export function useColorPickerState({
 	// unbound and uncontrolled, and ignores it for a bound field (§7.2). The
 	// color state is always controlled, so an empty value goes in as `null`
 	// and paints black.
-	const { hsva, setHsva } = useColorState({
+	const { hsva, empty, setHsva } = useColorState({
 		value: current ?? null,
 		format,
 		alpha,
@@ -117,6 +117,7 @@ export function useColorPickerState({
 		...field,
 		dialogId: popover.dialogId,
 		hsva,
+		empty,
 		setHsva,
 		open: popover.open,
 		onOpenChange: popover.onOpenChange,

@@ -17,7 +17,7 @@ type ColorPickerBaseProps = {
 	 * Binds the color to the enclosing Form field of this name (CONVENTIONS
 	 * §7.2). Seed `Form.defaultValues` in the picker's own `format`; the field's
 	 * errors mark the control invalid. A bound picker ignores `defaultValue`.
-	 * While the field is empty, the picker paints black.
+	 * While the field is empty, the picker paints black, and no swatch is checked.
 	 */
 	name?: string
 	/**
@@ -232,6 +232,7 @@ export function ColorPicker(props: ColorPickerProps) {
 				    panel that a controlled `open` shows is read-only. */}
 				<ColorPanelView
 					hsva={state.hsva}
+					empty={state.empty}
 					setHsva={state.setHsva}
 					alpha={alpha}
 					swatches={swatches}
