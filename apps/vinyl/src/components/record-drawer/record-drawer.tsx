@@ -34,7 +34,7 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 	const shown = useHeldOnClose(record, open)
 
 	// The record as the edit found it. A new read of the list can bring an edit from a second
-	// device, and the form must not take that for a change of its own.
+	// device. The form does not take it for a change of its own.
 	const [editing, setEditing] = useState<VinylRecord>()
 
 	// A step of the history can show another record.

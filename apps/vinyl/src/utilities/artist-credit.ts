@@ -8,6 +8,20 @@ export type CreditPart = {
 	id?: string
 }
 
+/** A letter or a digit that joins the text beside it into one word. A script with no case, such as Japanese, writes words with no space. */
+const WORD = /[\p{Lu}\p{Ll}\p{N}]/u
+
+/** The place of `name` in `credit` from `start`, or `-1`. A part of a word is not the name, such as `Can` in `Candlemass`. */
+function findName(credit: string, name: string, start: number): number {
+	const at = credit.indexOf(name, start)
+
+	if (at === -1) return at
+
+	const isPart = [credit[at - 1], credit[at + name.length]].some((next = '') => WORD.test(next))
+
+	return isPart ? findName(credit, name, at + 1) : at
+}
+
 /**
  * The first name of an artist in `credit` from `start`, or `undefined` for none.
  * Of two names at one place, such as `Queen` and `Queen Latifah`, the longer one is there.
@@ -15,7 +29,7 @@ export type CreditPart = {
 function findNext(credit: string, artists: readonly RecordArtist[], start: number) {
 	return artists
 		.filter(({ name }) => name !== '')
-		.map((artist) => ({ artist, at: credit.indexOf(artist.name, start) }))
+		.map((artist) => ({ artist, at: findName(credit, artist.name, start) }))
 		.filter(({ at }) => at !== -1)
 		.sort((a, b) => a.at - b.at || b.artist.name.length - a.artist.name.length)[0]
 }

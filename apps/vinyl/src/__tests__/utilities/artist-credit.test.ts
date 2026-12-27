@@ -39,6 +39,21 @@ it('takes the longer of two names at one place, and gives an artist one piece', 
 	])
 })
 
+it('finds a name only as whole words, and in a script that writes no space', () => {
+	const can = { id: 'can', name: 'Can' }
+
+	const sakamoto = { id: 'sakamoto', name: '坂本龍一' }
+
+	const ids = (credit: string) =>
+		splitCredit(credit, [can, sakamoto]).flatMap(({ at, id }) => (id ? [[at, id]] : []))
+
+	expect(ids('Candlemass')).toEqual([])
+
+	expect(ids('Candlemass & Can')).toEqual([[13, 'can']])
+
+	expect(ids('坂本龍一と友達')).toEqual([[0, 'sakamoto']])
+})
+
 it.each([
 	['has no artist', undefined],
 	['does not hold the name', [bowie]],

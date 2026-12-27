@@ -86,7 +86,7 @@ export type Part = 'copy' | 'album'
 /**
  * The part of the form to show when a save refuses `fields`: the part that
  * shows now when it holds one of them, or the other one. A field of the copy has
- * no rule, but its control can refuse a text that it cannot read, such as half a date.
+ * no rule. Its control refuses a text that it cannot read, such as half a date.
  */
 export function refusedPart(fields: string[], shown: Part): Part {
 	const parts = fields.map((name): Part => (Object.hasOwn(RECORD_RULES, name) ? 'album' : 'copy'))
@@ -127,10 +127,13 @@ function written(values: RecordValues, record: VinylRecord) {
 /**
  * The artists of a record under a new credit, in the order of the credit. An
  * artist that the credit no longer names goes, so the record leaves the list of
- * that artist.
+ * that artist. A name that is a word of a longer one stays, such as `Queen` in
+ * `Queen Latifah`, because the text does not tell the two apart.
  */
 function creditedArtists(credit: string, artists: readonly RecordArtist[] = []): RecordArtist[] {
-	return splitCredit(credit, artists).flatMap((part) => artists.filter(({ id }) => id === part.id))
+	return splitCredit(credit, artists).flatMap((part) =>
+		artists.filter(({ id, name }) => id === part.id && name === part.text),
+	)
 }
 
 /**
