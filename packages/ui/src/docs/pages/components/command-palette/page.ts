@@ -5,6 +5,7 @@ export default {
 		'keyboard-shortcut',
 		'with-actions',
 		'with-descriptions',
+		'search-scope',
 		'custom-footer',
 		'virtualized',
 	],
