@@ -90,6 +90,8 @@ describe('parseNumeric', () => {
 		['a list that starts with 0', '0,100,200'],
 		['a trailing separator', '1,234,'],
 		['a phone number', '555 1234'],
+		['two lines', '100\n200'],
+		['two fields with a tab', '1\t234'],
 		['a wide first group', '1234,567'],
 		['a wide last group', '1,2345'],
 		['two kinds of separator', '1,234 567'],

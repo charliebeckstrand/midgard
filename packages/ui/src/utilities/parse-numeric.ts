@@ -6,6 +6,9 @@
  * - Groups of three, all with the same separator (`1,234,567`, `1 234`, `1_000`).
  * - Indian groups, with commas only (`1,23,456`).
  *
+ * A line break or a tab separates two values, so only a space (`Zs`, the
+ * no-break spaces included) can separate groups.
+ *
  * A grouped number does not start with 0, so the list `0,100` is no number.
  * Each run of white space follows a character that must match, so a long run
  * cannot backtrack. The anchor rejects a text such as `LAX` at its first
@@ -14,7 +17,7 @@
  * @internal
  */
 const NUMBER_SHAPE =
-	/^(?:[$£€¥₹]\s*)?(?:[+-]\s*)?(?:[$£€¥₹]\s*)?(?:(?:\d+|[1-9]\d{0,2}([,_\s])\d{3}(?:\1\d{3})*|[1-9]\d?(?:,\d{2})+,\d{3})(?:\.\d*)?|\.\d+)\s*[$£€¥₹%]?$/
+	/^(?:[$£€¥₹]\s*)?(?:[+-]\s*)?(?:[$£€¥₹]\s*)?(?:(?:\d+|[1-9]\d{0,2}([,_\p{Zs}])\d{3}(?:\1\d{3})*|[1-9]\d?(?:,\d{2})+,\d{3})(?:\.\d*)?|\.\d+)\s*[$£€¥₹%]?$/u
 
 /** What a {@link NUMBER_SHAPE} holds that `Number` does not read. @internal */
 const NUMERIC_NOISE = /[$£€¥₹%,_\s]/g
