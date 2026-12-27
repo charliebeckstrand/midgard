@@ -151,46 +151,52 @@ describe('withPositions', () => {
 describe('withNearby', () => {
 	const here = { latitude: 45.7184, longitude: -123.9351 }
 
-	const inn = {
-		id: 'inn',
-		label: 'Inn',
-		address: { city: 'Manzanita', state: 'Oregon' },
-	}
+	const own = { ...here, id: 'coordinates', label: '45.7184, -123.9351' }
 
-	it('answers an empty query with what is near, and then with the position', async () => {
+	const inn = { id: 'inn', label: 'Inn', address: { city: 'Tillamook', state: 'Oregon' } }
+
+	const house = { id: 'house', label: '1 Main', address: { city: 'Manzanita', state: 'Oregon' } }
+
+	it('answers an empty query with what is near, and then with the position and its own town', async () => {
 		const geocode = vi.fn<AddressProvider>().mockResolvedValue([inn])
 
-		const search = vi.fn<AddressProvider>()
+		const search = withPositions(vi.fn<AddressProvider>().mockResolvedValue([house]))
 
 		await expect(withNearby(here, geocode, search)(' ', { signal })).resolves.toEqual([
 			inn,
-			{
-				...here,
-				id: 'coordinates',
-				label: '45.7184, -123.9351',
-				description: 'Near Manzanita, Oregon',
-				address: { city: 'Manzanita', state: 'Oregon', country: undefined },
-			},
+			{ ...own, description: 'Near Manzanita, Oregon', address: house.address },
 		])
 
 		expect(geocode).toHaveBeenCalledWith('45.7184, -123.9351', { signal })
-
-		expect(search).not.toHaveBeenCalled()
 	})
 
 	it('answers with the position alone where the geocoder fails', async () => {
-		const geocode = vi.fn<AddressProvider>().mockRejectedValue(new Error('down'))
+		const down = vi.fn<AddressProvider>().mockRejectedValue(new Error('down'))
 
-		await expect(withNearby(here, geocode, vi.fn())('', { signal })).resolves.toEqual([
-			{ ...here, id: 'coordinates', label: '45.7184, -123.9351' },
+		await expect(withNearby(here, down, withPositions(down))('', { signal })).resolves.toEqual([
+			own,
 		])
 	})
 
+	it('rejects where the search was stopped', async () => {
+		const stopped = AbortSignal.abort()
+
+		const down = vi.fn<AddressProvider>().mockRejectedValue(new Error('aborted'))
+
+		await expect(withNearby(here, down, withPositions(down))('', { signal: stopped })).rejects.toBe(
+			stopped.reason,
+		)
+	})
+
 	it('hands each other query to the search', async () => {
+		const geocode = vi.fn<AddressProvider>()
+
 		const search = vi.fn<AddressProvider>().mockResolvedValue([inn])
 
-		await expect(withNearby(here, vi.fn(), search)('inn', { signal })).resolves.toEqual([inn])
+		await expect(withNearby(here, geocode, search)('inn', { signal })).resolves.toEqual([inn])
 
 		expect(search).toHaveBeenCalledWith('inn', { signal })
+
+		expect(geocode).not.toHaveBeenCalled()
 	})
 })

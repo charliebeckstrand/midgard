@@ -360,7 +360,7 @@ describe('Use my location', () => {
 			expect.stringContaining('45.7184, -123.9351'),
 		])
 
-		const url = new URL(fetchMock.mock.lastCall?.[0] ?? '')
+		const url = new URL(fetchMock.mock.calls[0]?.[0] ?? '')
 
 		expect(url.pathname).toBe('/reverse')
 

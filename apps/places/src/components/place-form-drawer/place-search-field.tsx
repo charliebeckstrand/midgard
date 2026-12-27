@@ -42,7 +42,7 @@ import { usePositionEntry } from './use-position-entry'
  * no trip, it prefers the matches in the state or the country on the map.
  *
  * "Use my location" lists the places near the reader, with no text to type.
- * From then on, the empty search lists them again, and a query prefers the
+ * From then on, the empty search lists them again. A query then prefers the
  * matches near the reader over those near the trip or on the map.
  */
 export function PlaceSearchField({
