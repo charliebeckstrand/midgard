@@ -144,8 +144,8 @@ export function PlaceFormDrawer({
 	const { title, submit, editing } = targetWords(seed)
 
 	// A save writes each visit of the place, and the place can change while the
-	// form is open, such as when the delete of a visit ends. The save thus starts
-	// from the place on record and not from the copy of the open.
+	// form is open, such as when the delete of a visit ends. The save thus takes
+	// the visits of the place on record and not of the copy of the open.
 	const onRecord = seed.place && (places.find((held) => held.id === seed.place?.id) ?? seed.place)
 
 	// A new place takes its first visit with it. An edit of a place leaves its
@@ -201,7 +201,9 @@ export function PlaceFormDrawer({
 						withoutLostTrip(values, trips),
 						located,
 						await uploads.upload(values.photos),
-						onRecord,
+						// The fields of the form start from the copy of the open, so only the
+						// visits come from the record.
+						seed.place && { ...seed.place, visits: (onRecord ?? seed.place).visits },
 					),
 				)
 

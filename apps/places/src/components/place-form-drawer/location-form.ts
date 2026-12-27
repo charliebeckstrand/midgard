@@ -19,9 +19,9 @@ export type LocationValues = {
 	/** The address on one line. A pick in the search fills it, and the reader can type it. */
 	address: string
 	/**
-	 * The address that came with the last match, or with the record on file. It
-	 * tells that address apart from one that the reader typed. No control shows it.
-	 * In the form, the value comes back with the draft after a refresh.
+	 * The address that the last pick of a match wrote. It tells that address apart
+	 * from one that the reader typed. No control shows it, and the record does not
+	 * hold it.
 	 */
 	filledAddress?: string
 }
@@ -102,7 +102,7 @@ export function toLocationValues(record: LocatedRecord): LocationValues {
 			? { ...positionMatch(record), address: { city, state, country } }
 			: recordMatch(record)
 
-	return { place, address, filledAddress: address }
+	return { place, address }
 }
 
 /**

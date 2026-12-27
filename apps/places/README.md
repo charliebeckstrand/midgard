@@ -71,8 +71,10 @@ The world map draws Puerto Rico as a country, but a place there is in the United
 Its outline thus takes the tint of the state, does not count as a country, and opens the map of the state.
 
 The outlines of the atlas give the country of a place, except near a border.
-Within 3 km of the country that the geocoder names, the place takes that country, because the outlines put a city such as Windsor, Ontario, on the wrong side.
+Within 3 km of the country that the geocoder names, the place takes that country.
+The outlines put a city such as Windsor, Ontario, on the wrong side.
 The limit is small, because the geocoder names the country of a territory, such as France for Tahiti.
+Hong Kong and Macao are on the border of China, so a place that the outlines put there stays there.
 Thus a place in the wrong outline and more than 3 km from its own country, such as Ceuta, still takes the wrong country.
 
 ## The search of a place

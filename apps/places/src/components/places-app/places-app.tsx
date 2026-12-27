@@ -470,7 +470,8 @@ function livePreload(
 }
 
 /**
- * A target of a form drawer, and the number of the opens that set a target.
+ * A target of a form drawer, and the number of its opens. An open can have no
+ * target here, because the address holds the form of a new record.
  * The drawer takes the number as its key.
  */
 type HeldForm<T> = { target: T | null; opens: number }

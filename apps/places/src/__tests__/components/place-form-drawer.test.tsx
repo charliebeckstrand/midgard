@@ -392,6 +392,18 @@ describe('PlaceFormDrawer', () => {
 		expect(onSubmit.mock.calls[0]?.[0].visits.map((visit) => visit.id)).toEqual(['v2', undefined])
 	})
 
+	it('saves the location of the form where another tab moved the place', async () => {
+		const held = place('p1', { city: 'Paris', country: 'France' })
+
+		const { onSubmit, setPlaces } = renderDrawer({ kind: 'place', place: held }, [held])
+
+		setPlaces([{ ...held, city: 'Lyon', visits: [visitWith('v9', [])] }])
+
+		await save('Save changes')
+
+		expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ city: 'Paris', visits: [{ id: 'v9' }] })
+	})
+
 	it('leaves out the trip of a draft that the reader deleted', async () => {
 		const target: PlaceFormTarget = { kind: 'visit', place: place('p1'), visit: null }
 

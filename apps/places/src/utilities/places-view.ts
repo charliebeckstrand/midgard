@@ -74,11 +74,17 @@ export const COUNTRY_SNAP_KM = 50
  * country, whatever country the outlines put it in, in kilometers.
  *
  * It covers the error of the 50m drawing along a land border, such as at Windsor,
- * Konstanz, and Mexicali. It stays small, because the geocoder names the country
- * of a territory: it can name China in Macao, which is 4 km from the outline of
- * China.
+ * Konstanz, and Mexicali. It stays small, because the geocoder can name the
+ * country that a territory belongs to. {@link BORDER_TERRITORIES} covers the
+ * territories that are nearer.
  */
 export const COUNTRY_BORDER_KM = 3
+
+/**
+ * The territories that the world atlas draws on the land border of their country.
+ * The geocoder can name China in each one, and all of Macao is near China.
+ */
+export const BORDER_TERRITORIES: ReadonlySet<string> = new Set(['Hong Kong', 'Macao'])
 
 /**
  * How far outside the outline of a state a place can sit and still take the state

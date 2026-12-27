@@ -234,7 +234,7 @@ describe('the fine atlas', () => {
 	// The geocoder can name the country that a territory belongs to.
 	it('keeps a territory apart from the country that it names', async () => {
 		const territories = [
-			placeAt('macao', [113.54, 22.194], { country: 'China' }),
+			placeAt('macao', [113.549, 22.2055], { country: 'China' }),
 			placeAt('papeete', [-149.57, -17.535], { country: 'France' }),
 		]
 

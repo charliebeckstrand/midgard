@@ -48,9 +48,10 @@ function withinBounds(
 
 /**
  * How far past the box of a region its map still shows a record, as a share of
- * the box on each axis. The frame of the map has a margin of at least this size.
+ * the box on each axis. The map has a margin of 9 pixels around the box
+ * (`MAP_FIT_INSET` of ui), which is this share of a box of 900 pixels.
  */
-const FRAME_MARGIN = 0.05
+const FRAME_MARGIN = 0.01
 
 /**
  * Whether a map cut to the region `name` shows a record: the box of the region
@@ -408,6 +409,11 @@ export type GroupOptions = {
 	 */
 	borderKm?: number
 	/**
+	 * The regions that keep each position that the geometry or the snap gives
+	 * them, whatever region `fallback` names within `borderKm`.
+	 */
+	apart?: ReadonlySet<string>
+	/**
 	 * How far from the outline of the region that `fallback` names a position can
 	 * be and take that region last, in kilometers. Omit it for no limit.
 	 */
@@ -451,7 +457,8 @@ export function recordKey(
  * a few points, so a city on it can fall on the wrong side: the 50m world puts
  * Windsor, Ontario, in the United States. Farther from the border, the geometry
  * is the better answer, because a geocoder can name the country that a territory
- * belongs to.
+ * belongs to. A territory on the border of that country is in `apart`, and the
+ * name does not take a position from it.
  *
  * The drawn geometry answers after it, so the map and the drill agree about where a
  * point is: a place is in the region whose shape contains it, and that is the
@@ -466,8 +473,9 @@ export function recordKey(
  * depends on the atlas. It is checked against the drawn regions, so a name the
  * atlas does not carry resolves to nothing rather than to a region that is not
  * on the map. `fallbackKm` limits it to a position near that region, because two
- * atlases can share a name: Florida is also a department of Uruguay. `known` and the snap are not checked that way: one is a name this
- * app chose and the other is a name the atlas itself gave.
+ * atlases can share a name: Florida is also a department of Uruguay. `known` and
+ * the snap are not checked that way: one is a name this app chose and the other
+ * is a name the atlas itself gave.
  *
  * A place that none of the five answers (mid-ocean, or off the atlas) belongs
  * to no region and opens no drill. It still draws on the map, because a dot is a
@@ -493,7 +501,7 @@ export function groupByRegion<T extends Located>(
 	regions: readonly BoundedRegion[] | (() => readonly BoundedRegion[]),
 	places: readonly T[],
 	fallback: (place: Located) => string | undefined,
-	{ known, snapKm, borderKm, fallbackKm, settled }: GroupOptions = {},
+	{ known, snapKm, borderKm, apart, fallbackKm, settled }: GroupOptions = {},
 ): Map<string, T[]> {
 	const grouped = new Map<string, T[]>()
 
@@ -537,6 +545,13 @@ export function groupByRegion<T extends Located>(
 		return snapKm === undefined ? null : nearestRegion(geometry(), at, snapKm)
 	}
 
+	/** Whether the region `name` is near enough to beat `drawnAt`, the answer of the geometry. */
+	function beatsDrawn(at: [number, number], name: string, drawnAt: string | null): boolean {
+		if (borderKm === undefined || (drawnAt !== null && apart?.has(drawnAt))) return false
+
+		return name !== drawnAt && isNear(at, name, borderKm)
+	}
+
 	/** Whether the atlas draws the region `name`, within `fallbackKm` of a position. */
 	function isDrawnNear(at: [number, number], name: string): boolean {
 		if (fallbackKm !== undefined) return isNear(at, name, fallbackKm)
@@ -552,11 +567,13 @@ export function groupByRegion<T extends Located>(
 
 		const named = fallback(place)
 
-		if (named === undefined) return findDrawn(at)
+		const drawnAt = findDrawn(at)
 
-		if (borderKm !== undefined && isNear(at, named, borderKm)) return named
+		if (named !== undefined && beatsDrawn(at, named, drawnAt)) return named
 
-		return findDrawn(at) ?? (isDrawnNear(at, named) ? named : null)
+		if (drawnAt !== null || named === undefined) return drawnAt
+
+		return isDrawnNear(at, named) ? named : null
 	}
 
 	for (const place of places) {

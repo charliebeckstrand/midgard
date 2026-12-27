@@ -187,6 +187,42 @@ describe('PlacesApp', () => {
 		expect(written('replaceState')).toMatchObject({ add: 'place' })
 	})
 
+	it('opens the form of a new trip in place of an open edit', async () => {
+		renderApp('country=all&place=portland')
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Actions for portland' }))
+
+		fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit place' }))
+
+		await screen.findByRole('heading', { name: 'Edit place' })
+
+		const replace = vi.spyOn(window.history, 'replaceState')
+
+		onTestFinished(() => replace.mockRestore())
+
+		act(() => menu.onAddTrip())
+
+		await waitFor(() => expect(screen.queryByRole('heading', { name: 'Edit place' })).toBeNull())
+
+		expect(written('replaceState')).toMatchObject({ add: 'trip' })
+	})
+
+	// A panel that opened later can be over the form, and a new mount goes on top.
+	it.each([
+		['place', 'Add place', () => menu.onAdd()],
+		['trip', 'Add trip', () => menu.onAddTrip()],
+	])('mounts the open form of a new %s again', async (add, name, press) => {
+		renderApp(`country=all&add=${add}`)
+
+		const heading = await screen.findByRole('heading', { name })
+
+		act(press)
+
+		await waitFor(() => expect(heading).not.toBeInTheDocument())
+
+		expect(await screen.findByRole('heading', { name })).toBeInTheDocument()
+	})
+
 	it('opens a place of My places under the crumb of the list, and goes back to it', async () => {
 		vi.spyOn(window.history, 'pushState')
 

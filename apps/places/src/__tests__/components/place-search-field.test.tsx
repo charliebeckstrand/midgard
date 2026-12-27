@@ -39,6 +39,13 @@ function Category() {
 	return <output aria-label="Category">{value ?? 'none'}</output>
 }
 
+/** The address that the form holds from the last pick. */
+function FilledAddress() {
+	const { value } = useFormValue<string>('filledAddress')
+
+	return <output aria-label="Filled address">{value ?? 'none'}</output>
+}
+
 /** The two location fields, with the values of a new place or of a record on file. */
 function renderFields(
 	values: LocationValues & { tripId?: string },
@@ -54,6 +61,8 @@ function renderFields(
 			<Held />
 
 			<Category />
+
+			<FilledAddress />
 		</Form>,
 	)
 
@@ -218,7 +227,6 @@ describe('PlaceSearchField', () => {
 		const { search, address } = renderFields({
 			place: STORED,
 			address: STORED.label,
-			filledAddress: STORED.label,
 		})
 
 		search.focus()
@@ -255,7 +263,6 @@ describe('PlaceSearchField', () => {
 		const { search, address } = renderFields({
 			place: STORED,
 			address: STORED.label,
-			filledAddress: STORED.label,
 		})
 
 		fireEvent.change(search, { target: { value: '45.7184, -123.9351' } })
@@ -271,7 +278,6 @@ describe('PlaceSearchField', () => {
 		const { search } = renderFields({
 			place: STORED,
 			address: STORED.label,
-			filledAddress: STORED.label,
 		})
 
 		leaveWith(search, '45.7184, -123.9351')
@@ -315,8 +321,39 @@ describe('PlaceSearchField', () => {
 		const { search, address } = renderFields({
 			place: STORED,
 			address: STORED.label,
-			filledAddress: STORED.label,
 		})
+
+		leaveWith(search, '45.7184, -123.9351')
+
+		expect(address).toHaveValue('')
+	})
+
+	it('leaves no edit where the reader clears a picked match and its address', async () => {
+		stubInn()
+
+		const { search, address } = renderFields({ address: '' })
+
+		await pick(search, 'Harbor')
+
+		expect(screen.getByRole('status', { name: 'Filled address' })).not.toHaveTextContent('none')
+
+		fireEvent.change(address, { target: { value: '' } })
+
+		expect(screen.getByRole('status', { name: 'Filled address' })).toHaveTextContent('none')
+	})
+
+	it('clears a filled address again after the first coordinates went', async () => {
+		stubInn()
+
+		const { search, address } = renderFields({ address: '' })
+
+		await pick(search, 'Harbor')
+
+		fireEvent.change(search, { target: { value: '45.7184, -123.9351' } })
+
+		fireEvent.change(search, { target: { value: '' } })
+
+		expect(address).toHaveValue('1 Main St, Manzanita, Oregon')
 
 		leaveWith(search, '45.7184, -123.9351')
 
@@ -327,7 +364,6 @@ describe('PlaceSearchField', () => {
 		const { search, address } = renderFields({
 			place: STORED,
 			address: STORED.label,
-			filledAddress: STORED.label,
 		})
 
 		fireEvent.change(address, { target: { value: 'North trailhead' } })
@@ -500,7 +536,6 @@ describe('PlaceAddressField', () => {
 		const { address } = renderFields({
 			place: STORED,
 			address: STORED.label,
-			filledAddress: STORED.label,
 		})
 
 		fireEvent.change(address, { target: { value: '14 Bay St' } })
