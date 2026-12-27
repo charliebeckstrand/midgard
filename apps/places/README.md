@@ -53,7 +53,8 @@ The map of Portugal leaves out Madeira, and the map of France leaves out French 
 The world also opens for a place that no country holds, and for one in the United States that no state holds.
 
 Each view has a map of its own.
-When the reader opens a view from the map or from a step of the trail in the header, the new map takes the focus, so the arrow keys go on.
+When the reader opens a view from the map or from the trail in the header, the new map takes the focus.
+The arrow keys thus go on.
 
 The atlas abbreviates the names of many countries, such as `S. Sudan` for South Sudan.
 `src/utilities/country-labels.ts` gives the full name of each one, and each part of the app that names a country of the atlas shows that label.

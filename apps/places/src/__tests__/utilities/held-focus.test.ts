@@ -23,9 +23,13 @@ function focusButton({ ring }: { ring: boolean }) {
 
 describe('heldFocus', () => {
 	it('shows a ring only where the focused element shows one', () => {
-		expect(heldFocus(focusButton({ ring: true }))).toMatchObject({ focusVisible: true })
+		expect(heldFocus(focusButton({ ring: true }))).toMatchObject({
+			options: { focusVisible: true },
+		})
 
-		expect(heldFocus(focusButton({ ring: false }))).toMatchObject({ focusVisible: false })
+		expect(heldFocus(focusButton({ ring: false }))).toMatchObject({
+			options: { focusVisible: false },
+		})
 	})
 
 	it('holds nothing for an element outside the root, or for the body', () => {

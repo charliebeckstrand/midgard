@@ -14,13 +14,19 @@ import { heldFocus } from '../../utilities/held-focus'
  * @remarks React runs the cleanup of a component that it removes before it
  * removes the elements, so the old map still has the focus there. It then runs
  * the layout effect of the new map in the same commit, also for a hidden map
- * that `<Activity>` shows. The new map takes the focus only while no other
- * element has it.
+ * that `<Activity>` shows.
+ *
+ * When the old map is the next one to preload, `<Activity>` hides it and React
+ * does not remove it. It is then still the active element. The new map thus
+ * takes the focus from the old element or from the body. A focus that went to
+ * another element in the change stays there.
  *
  * @param heldFocusRef - The focus between two maps, which both of them share.
  * @returns The ref of the element around the map.
  */
-export function useMapFocus(heldFocusRef: RefObject<HeldFocus>): RefObject<HTMLDivElement | null> {
+export function useMapFocus(
+	heldFocusRef: RefObject<HeldFocus | null>,
+): RefObject<HTMLDivElement | null> {
 	const rootRef = useRef<HTMLDivElement>(null)
 
 	useLayoutEffect(() => {
@@ -32,9 +38,11 @@ export function useMapFocus(heldFocusRef: RefObject<HeldFocus>): RefObject<HTMLD
 
 		heldFocusRef.current = null
 
-		if (held !== null && document.activeElement === document.body) {
+		const active = document.activeElement
+
+		if (held !== null && (active === held.from || active === document.body)) {
 			// The plot is an image that takes the arrow keys, so it has a tab stop.
-			root.querySelector<HTMLElement>('[role="img"][tabindex]')?.focus(held)
+			root.querySelector<HTMLElement>('[role="img"][tabindex]')?.focus(held.options)
 		}
 
 		return () => {

@@ -7,6 +7,7 @@ import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it, vi } from 'vitest'
 import { PlacesApp } from '../../components/places-app'
+import type { PlacesMapProps } from '../../components/places-map'
 import { countryLabel } from '../../utilities/country-labels'
 import { WORLD_COUNTRIES } from '../../utilities/places-country-atlas'
 import { regionSeed } from '../../utilities/places-grouping'
@@ -19,6 +20,22 @@ vi.mock('next/navigation', () => ({
 	usePathname: () => '/',
 	useSearchParams: () => new URLSearchParams(address.query),
 }))
+
+/** Asks the app for the hidden map of a region, as a pointer that stays on the region does. */
+let preload: PlacesMapProps['onPreload']
+
+// The map draws as it is. The double keeps only the request of the map that shows.
+vi.mock('../../components/places-map', async (original) => {
+	const { PlacesMap } = await original<typeof import('../../components/places-map')>()
+
+	return {
+		PlacesMap: (props: PlacesMapProps) => {
+			if (props.onPreload) preload = props.onPreload
+
+			return h(PlacesMap, props)
+		},
+	}
+})
 
 vi.mock('../../components/user-menu', () => ({ UserMenu: () => null }))
 
@@ -70,6 +87,25 @@ describe('PlacesApp focus', () => {
 		const goTo = renderApp('country=all')
 
 		act(() => map(WORLD_MAP).focus())
+
+		goTo(`country=${UNITED_STATES}`)
+
+		expect(map(UNITED_STATES_MAP)).toHaveFocus()
+
+		goTo('country=all')
+
+		expect(map(WORLD_MAP)).toHaveFocus()
+	})
+
+	it('gives the focus back from a map that hides for the next open', () => {
+		const goTo = renderApp('country=all')
+
+		act(() => map(WORLD_MAP).focus())
+
+		act(() => preload?.(UNITED_STATES))
+
+		// The app has the hidden map of the country, which the next address shows.
+		expect(screen.getByRole('img', { name: UNITED_STATES_MAP, hidden: true })).not.toBeVisible()
 
 		goTo(`country=${UNITED_STATES}`)
 

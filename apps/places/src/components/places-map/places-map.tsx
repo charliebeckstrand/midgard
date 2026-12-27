@@ -120,7 +120,7 @@ export type PlacesMapProps = {
 	/** Fires when a point is picked, with every record it stands for, of both kinds. */
 	onSelect: (selection: PlaceSelection) => void
 	/** The focus that the map of the last view leaves for this one ({@link useMapFocus}). */
-	heldFocusRef: RefObject<HeldFocus>
+	heldFocusRef: RefObject<HeldFocus | null>
 }
 
 /**
