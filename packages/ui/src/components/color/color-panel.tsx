@@ -88,8 +88,8 @@ export type ColorPanelProps = ColorPanelNativeProps &
 		 * Binds the color to the enclosing Form field of this name (CONVENTIONS
 		 * §7.2). Seed `Form.defaultValues` in the panel's own `format`. A bound
 		 * panel ignores `defaultValue`. While the field is empty, the panel paints
-		 * black. The panel puts no value in a native form. The root is the control
-		 * of the field. An error of the field marks it `aria-invalid`, and a refused submit
+		 * black, and no swatch is checked. The panel puts no value in a native form.
+		 * The root is the control of the field. An error of the field marks it `aria-invalid`, and a refused submit
 		 * moves the focus to its first tabbable part.
 		 */
 		name?: string
@@ -183,7 +183,7 @@ export function ColorPanel({
 
 	// The color state is always controlled, so an empty value goes in as `null`
 	// and paints black.
-	const { hsva, setHsva } = useColorState({
+	const { hsva, empty, setHsva } = useColorState({
 		value: bound.value ?? null,
 		format,
 		alpha,
@@ -193,6 +193,7 @@ export function ColorPanel({
 	return (
 		<ColorPanelView
 			hsva={hsva}
+			empty={empty}
 			setHsva={setHsva}
 			alpha={alpha}
 			disabled={control.disabled === true}
@@ -219,6 +220,7 @@ export function ColorPanel({
  */
 export function ColorPanelView({
 	hsva,
+	empty,
 	setHsva,
 	alpha = false,
 	swatches = DEFAULT_SWATCHES,
@@ -233,8 +235,8 @@ export function ColorPanelView({
 	const locked = disabled || readOnly
 
 	const context = useMemo<ColorPanelContextValue>(
-		() => ({ hsva, setHsva: locked ? refuseHsva : setHsva, alpha, disabled, readOnly }),
-		[hsva, setHsva, locked, alpha, disabled, readOnly],
+		() => ({ hsva, empty, setHsva: locked ? refuseHsva : setHsva, alpha, disabled, readOnly }),
+		[hsva, empty, setHsva, locked, alpha, disabled, readOnly],
 	)
 
 	const previewColor = hsvaToCss(hsva, alpha)

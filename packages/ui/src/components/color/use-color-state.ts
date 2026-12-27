@@ -17,7 +17,10 @@ export type ColorStateOptions = {
 }
 
 export type ColorState = {
+	/** The color that the control paints: black while `empty` is on. */
 	hsva: Hsva
+	/** Whether the controlled value is `null`, so no color is chosen. */
+	empty: boolean
 	setHsva: Dispatch<SetStateAction<Hsva>>
 }
 
@@ -33,7 +36,7 @@ function sameHsva(a: Hsva, b: Hsva): boolean {
  * Owns the HSVA and reconciles against the `value` prop, skipping echoes of
  * its own emission, compared on the serialized form.
  *
- * @returns The live `hsva` and a `setHsva` accepting a value or an updater.
+ * @returns The live `hsva`, the `empty` flag, and a `setHsva` accepting a value or an updater.
  * `setHsva` clamps, pins alpha to `1` when `alpha` is off, and emits the
  * serialized value through `onValueChange`.
  * @remarks
@@ -116,5 +119,5 @@ export function useColorState({
 		onValueChange?.(external)
 	})
 
-	return { hsva, setHsva }
+	return { hsva, empty: value === null, setHsva }
 }

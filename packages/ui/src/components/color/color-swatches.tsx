@@ -24,6 +24,7 @@ type ColorSwatchesProps = {
  * Each chip is a label around a native radio, so the browser gives the group
  * one Tab stop and the arrow keys. The checked chip draws a check mark, so the
  * current preset does not show by its hue only. A custom color checks no chip.
+ * An empty value also checks no chip, so a press of the black chip chooses black.
  * When the list repeats a color, only the first chip of that color is checked.
  * The radios have no form owner, so an enclosing native form does not submit
  * the checked chip. A preset that is not hex paints its chip, but the chip sets
@@ -35,7 +36,7 @@ type ColorSwatchesProps = {
 export function ColorSwatches({ swatches }: ColorSwatchesProps) {
 	const intl = useIntl()
 
-	const { hsva, setHsva, disabled, readOnly } = useColorPanelContext()
+	const { hsva, empty, setHsva, disabled, readOnly } = useColorPanelContext()
 
 	const name = useId()
 
@@ -71,8 +72,8 @@ export function ColorSwatches({ swatches }: ColorSwatchesProps) {
 	// One radio of a group can be checked, so a repeated color checks its first chip only.
 	// Two colors match when their hexes match, alpha included, so a hue or a
 	// saturation that does not show has no effect. The current color converts one
-	// time for each render.
-	const currentHex = hsvaToHex(hsva, true)
+	// time for each render. An empty value paints black, but black is not chosen.
+	const currentHex = empty ? null : hsvaToHex(hsva, true)
 
 	const checkedKey = parsedSwatches.find(({ hex }) => hex === currentHex)?.key
 

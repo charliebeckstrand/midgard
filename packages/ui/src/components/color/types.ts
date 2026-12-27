@@ -22,7 +22,8 @@ type ColorHexValueProps = {
 	format?: 'hex'
 	/**
 	 * Controlled color. `undefined` leaves the control uncontrolled; `null` keeps
-	 * it controlled with no color, and the control paints black (CONVENTIONS §7.3).
+	 * it controlled with no color. The control then paints black and checks no
+	 * swatch (CONVENTIONS §7.3).
 	 */
 	value?: string | null
 	/** Initial color when uncontrolled and not form-bound. */
@@ -36,7 +37,8 @@ type ColorHsvaValueProps = {
 	format: 'hsva'
 	/**
 	 * Controlled color. `undefined` leaves the control uncontrolled; `null` keeps
-	 * it controlled with no color, and the control paints black (CONVENTIONS §7.3).
+	 * it controlled with no color. The control then paints black and checks no
+	 * swatch (CONVENTIONS §7.3).
 	 */
 	value?: Hsva | null
 	/** Initial color when uncontrolled. */
