@@ -35,6 +35,8 @@ export function placeColumns(
 		{
 			id: 'lastVisit',
 			title: 'Last visit',
+			// On a phone, the date takes a full line, so the region is on the line above it.
+			className: 'max-sm:basis-full',
 			// Sorted by the stored day, which is in date order as text. A place with
 			// only planned visits has no last visit, and its cell is empty.
 			value: (place) => lastVisit(place, today)?.visitedAt ?? '',
