@@ -89,11 +89,9 @@ export function PlaceSearchField({
 		[here, near, country, state, countries],
 	)
 
-	const { searchProps, failed } = useSearchFailure(provider)
+	const { searchProps, failed, clear } = useSearchFailure(provider)
 
 	const failureId = useId()
-
-	const { value: match } = useFormValue<AddressSuggestion>('place')
 
 	const search = useRef<HTMLInputElement>(null)
 
@@ -169,6 +167,8 @@ export function PlaceSearchField({
 
 	const entry = usePositionEntry({
 		write: (match) => {
+			clear()
+
 			actions?.setValue('place', match)
 
 			fillAddress(match)
@@ -205,7 +205,7 @@ export function PlaceSearchField({
 
 			{/* Its own id, because the message of the location can show at the same
 			    time and a warning takes its id from the Field. */}
-			{failed && !isPositionMatch(match) ? (
+			{failed ? (
 				<Message severity="warning" id={failureId}>
 					{SEARCH_UNAVAILABLE}
 				</Message>

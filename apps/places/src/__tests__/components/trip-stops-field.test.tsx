@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Form } from 'ui/modules/form'
 import { describe, expect, it, vi } from 'vitest'
 import { SEARCH_UNAVAILABLE } from '../../components/place-form-drawer/location-form'
@@ -125,7 +125,10 @@ describe('TripStopsField', () => {
 	})
 
 	it('says in its own row that the search is not available', async () => {
-		createPlaceSearch.mockReturnValueOnce(() => Promise.reject(new Error('down')))
+		const down = () => Promise.reject(new Error('down'))
+
+		// The second search is the one near the coordinates below.
+		createPlaceSearch.mockReturnValueOnce(down).mockReturnValueOnce(down)
 
 		render(
 			<Form<TripValues> defaultValues={tripValues({ trip: null })}>
@@ -151,10 +154,19 @@ describe('TripStopsField', () => {
 			SEARCH_UNAVAILABLE,
 		)
 
-		// Coordinates need no search.
+		// Coordinates need no search. A name does again, also over coordinates that
+		// the reader left.
 		fireEvent.change(search, { target: { value: '45.7184, -123.9351' } })
 
 		expect(search).not.toHaveAccessibleDescription(SEARCH_UNAVAILABLE)
+
+		fireEvent.blur(search)
+
+		fireEvent.focus(search)
+
+		fireEvent.change(search, { target: { value: 'pier' } })
+
+		await waitFor(() => expect(search).toHaveAccessibleDescription(SEARCH_UNAVAILABLE))
 	})
 
 	it('visits a saved place that the reader selects, and asks for no category', async () => {

@@ -166,14 +166,19 @@ describe('PlaceSearchField', () => {
 
 		expect(search).toHaveAttribute('aria-expanded', 'false')
 
-		// Coordinates need no search, and a name does again.
+		// Coordinates need no search. A name does again, also over coordinates that
+		// the reader left.
 		fireEvent.change(search, { target: { value: '45.7184, -123.9351' } })
 
 		expect(search).not.toHaveAccessibleDescription(SEARCH_UNAVAILABLE)
 
+		fireEvent.blur(search)
+
+		fireEvent.focus(search)
+
 		fireEvent.change(search, { target: { value: 'Harbor' } })
 
-		expect(search).toHaveAccessibleDescription(SEARCH_UNAVAILABLE)
+		await waitFor(() => expect(search).toHaveAccessibleDescription(SEARCH_UNAVAILABLE))
 
 		stubInn()
 

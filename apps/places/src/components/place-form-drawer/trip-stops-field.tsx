@@ -192,7 +192,7 @@ type StopFieldsProps = {
 function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 	const { value: match, setValue: setMatch } = useFormValue<AddressSuggestion>(row.name('match'))
 
-	const { searchProps, failed } = useSearchFailure(provider)
+	const { searchProps, failed, clear } = useSearchFailure(provider)
 
 	const placeId = useFormField(row.name('placeId'))
 
@@ -204,6 +204,8 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 
 	const entry = usePositionEntry({
 		write: (next) => {
+			clear()
+
 			setMatch(next)
 
 			placeId?.setValue(undefined)
@@ -236,7 +238,7 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 
 					<Message name={row.name('match')} />
 
-					{failed && !named ? <Message severity="warning">{SEARCH_UNAVAILABLE}</Message> : null}
+					{failed ? <Message severity="warning">{SEARCH_UNAVAILABLE}</Message> : null}
 				</Control>
 			</ColumnsItem>
 
