@@ -75,7 +75,8 @@ export type GameBoardProps = {
  * Chrome and Firefox give the focus to a pressed button, so a pointer press
  * also moves the focus, but the page does not scroll to it: the reader looks at
  * the pressed control. A key press (`detail` 0) scrolls the next control into
- * view.
+ * view. One press of a key acts once, so a held Enter does not act on the next
+ * control.
  */
 export function GameBoard({ seed, saved, user, vsCpu = false }: GameBoardProps) {
 	const [autoDraw] = useGameSetting('autoDraw')

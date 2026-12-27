@@ -140,6 +140,7 @@ A solo bust makes it amber.
 
 An action can turn off the button that the reader pressed.
 The focus then moves to the first slot that can take the number, or else to Draw, or else to Reset.
+One press of a key acts once, so a held Enter does not act on the next button.
 
 ## Settings
 
