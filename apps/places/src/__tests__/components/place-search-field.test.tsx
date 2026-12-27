@@ -4,6 +4,7 @@ import type { AddressSuggestion } from 'ui/address-input'
 import { Form, useFormValue } from 'ui/modules/form'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { LocationValues } from '../../components/place-form-drawer/location-form'
+import { SEARCH_UNAVAILABLE } from '../../components/place-form-drawer/location-form'
 import { PlaceAddressField } from '../../components/place-form-drawer/place-address-field'
 import { PlaceSearchField } from '../../components/place-form-drawer/place-search-field'
 import type { Place } from '../../types'
@@ -150,6 +151,40 @@ describe('PlaceSearchField', () => {
 		leaveWith(search, '45.7184, -123.9351')
 
 		expect(address).toHaveValue('')
+	})
+
+	it('says that the search is not available when the geocoder fails, until a search answers', async () => {
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 429 }))
+
+		const { search } = renderFields({ address: '' })
+
+		fireEvent.focus(search)
+
+		fireEvent.change(search, { target: { value: 'Harbor' } })
+
+		await waitFor(() => expect(search).toHaveAccessibleDescription(SEARCH_UNAVAILABLE))
+
+		expect(search).toHaveAttribute('aria-expanded', 'false')
+
+		// Coordinates need no search. A name does again, also over coordinates that
+		// the reader left.
+		fireEvent.change(search, { target: { value: '45.7184, -123.9351' } })
+
+		expect(search).not.toHaveAccessibleDescription(SEARCH_UNAVAILABLE)
+
+		fireEvent.blur(search)
+
+		fireEvent.focus(search)
+
+		fireEvent.change(search, { target: { value: 'Harbor' } })
+
+		await waitFor(() => expect(search).toHaveAccessibleDescription(SEARCH_UNAVAILABLE))
+
+		stubInn()
+
+		await pick(search, 'Harbor Inn')
+
+		expect(search).not.toHaveAccessibleDescription(SEARCH_UNAVAILABLE)
 	})
 
 	it('fills the category from the kind of the match', async () => {
@@ -458,6 +493,28 @@ describe('Use my location', () => {
 
 		await waitFor(() =>
 			expect(fetchMock.mock.lastCall?.[0]).toMatch(/q=Harbor.*lat=45\.7184&lon=-123\.9351$/),
+		)
+	})
+
+	it('describes the search with a failed search and a refused location at once', async () => {
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 429 }))
+
+		const { refuse } = stubLocation()
+
+		const { search } = renderFields({ address: '' })
+
+		fireEvent.focus(search)
+
+		fireEvent.change(search, { target: { value: 'Harbor' } })
+
+		await waitFor(() => expect(search).toHaveAccessibleDescription(SEARCH_UNAVAILABLE))
+
+		fireEvent.click(button())
+
+		refuse(3)
+
+		expect(search).toHaveAccessibleDescription(
+			`${SEARCH_UNAVAILABLE} Your location was not found. Try again.`,
 		)
 	})
 

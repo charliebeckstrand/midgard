@@ -55,6 +55,10 @@ export const locationValidators = {
 export const ADDRESS_NOT_FOUND =
 	'That address was not found. Check it, search for the place, or input its coordinates.'
 
+/** What the form says where the geocoder fails, in the search and for a typed address. Coordinates need no geocoder. */
+export const SEARCH_UNAVAILABLE =
+	'The address search is not available. Try again, or enter coordinates.'
+
 /**
  * The check of the address that the reader typed: the geocoder finds it, or the
  * field shows {@link ADDRESS_NOT_FOUND} before a submit. A match in the search
@@ -248,6 +252,10 @@ export type Locator = (
  * Makes a {@link Locator} that holds the match of the last typed address that it
  * found. The check of the address finds the match, and the submit that follows
  * takes it with no second look-up.
+ *
+ * A look-up that fails or runs out of time rejects with
+ * {@link SEARCH_UNAVAILABLE}, because the words of the geocoder and of the
+ * platform tell the reader nothing.
  */
 export function createLocator(geocode: AddressProvider): Locator {
 	let last: { address: string; match: AddressSuggestion } | undefined
@@ -263,7 +271,9 @@ export function createLocator(geocode: AddressProvider): Locator {
 			values,
 			geocode,
 			signal === undefined ? limit : AbortSignal.any([signal, limit]),
-		)
+		).catch((error: unknown) => {
+			throw new Error(SEARCH_UNAVAILABLE, { cause: error })
+		})
 
 		if (typed !== undefined && match !== null) last = { address: typed, match }
 

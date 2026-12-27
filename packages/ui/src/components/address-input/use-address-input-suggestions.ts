@@ -100,9 +100,8 @@ export function useAddressInputSuggestions({
 
 					setReady(true)
 
-					// An empty list is also what a genuine no-match renders, so the
-					// field shows a provider outage as "no results". The rejection
-					// goes to the caller rather than nowhere.
+					// An empty list is also what a genuine no-match gives. The rejection
+					// thus goes to the caller, which tells the two apart.
 					notifyError(error)
 				})
 		}, delay)
