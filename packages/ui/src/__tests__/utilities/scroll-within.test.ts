@@ -395,4 +395,53 @@ describe('scrollNodeWithin', () => {
 
 		expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 20, left: undefined, behavior: 'auto' })
 	})
+
+	// The room is y 10 to 90: the scroll padding takes 10 px at each edge.
+	it.each<[string, { y: number; height: number }, { top: number; bottom: number }, number | null]>([
+		['scrolls to a part below the room', { y: -50, height: 300 }, { top: 150, bottom: 170 }, 280],
+		['scrolls to a part above the room', { y: -50, height: 300 }, { top: -30, bottom: -10 }, 160],
+		['holds for a part in the room', { y: -50, height: 300 }, { top: 40, bottom: 60 }, null],
+		[
+			'aligns the node when that shows the part',
+			{ y: 60, height: 300 },
+			{ top: 70, bottom: 90 },
+			250,
+		],
+		[
+			'aligns the node and goes on to a part farther down',
+			{ y: 60, height: 300 },
+			{ top: 200, bottom: 220 },
+			330,
+		],
+		[
+			'shows the part of a node that only the scroll padding makes too tall',
+			{ y: 5, height: 90 },
+			{ top: 80, bottom: 94 },
+			204,
+		],
+		[
+			'ignores the part of a node that fits',
+			{ y: 20, height: 40 },
+			{ top: 150, bottom: 170 },
+			null,
+		],
+	])('keep: %s', (_name, box, keep, top) => {
+		const { scroller, node } = makeStrip(0)
+
+		mockDomGeometry(scroller, { clientHeight: 100, scrollHeight: 1000, scrollTop: 200 })
+
+		scroller.style.scrollPaddingTop = '10px'
+
+		scroller.style.scrollPaddingBottom = '10px'
+
+		scroller.getBoundingClientRect = () => DOMRect.fromRect({ width: 100, height: 100 })
+
+		node.getBoundingClientRect = () => DOMRect.fromRect({ ...box, width: 40 })
+
+		scrollNodeWithin(scroller, node, { block: 'nearest', clearPadding: true, keep })
+
+		expect(vi.mocked(scroller.scrollTo).mock.calls).toEqual(
+			top === null ? [] : [[{ top, left: undefined, behavior: 'auto' }]],
+		)
+	})
 })

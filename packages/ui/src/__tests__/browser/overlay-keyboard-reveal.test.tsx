@@ -4,6 +4,7 @@ import { Dialog, DialogBody, DialogPanel, DialogTitle } from '../../components/d
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../components/drawer'
 import { Input } from '../../components/input'
 import { Sheet, SheetBody, SheetPanel, SheetTitle } from '../../components/sheet'
+import { Textarea } from '../../components/textarea'
 import { act, getSlot, renderUI, screen, waitFor } from '../helpers'
 import { pause } from './helpers/wall-clock'
 
@@ -321,5 +322,141 @@ describe('the focused field as the on-screen keyboard goes up', () => {
 		keyboardUp()
 
 		await waitFor(() => expectShown(screen.getByTestId('scroller'), body))
+	})
+})
+
+/** The lines of a text that is taller than a phone screen. */
+const LINES = Array.from({ length: 60 }, (_, index) => `Line ${index}`)
+
+/** Puts the caret in `Line <line>` of the text area `Note`, and gives a reader of the top and the bottom of that line. */
+function placeCaret(line: number) {
+	const field = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Note' })
+
+	const caret = LINES.slice(0, line).join('\n').length + 2
+
+	field.setSelectionRange(caret, caret)
+
+	const { lineHeight, paddingTop } = getComputedStyle(field)
+
+	const height = Number.parseFloat(lineHeight)
+
+	return () => {
+		const top =
+			field.getBoundingClientRect().top +
+			field.clientTop +
+			Number.parseFloat(paddingTop) +
+			line * height
+
+		return { top, bottom: top + height }
+	}
+}
+
+/** Asserts that the line that `read` gives is in the room that `body` shows. */
+function expectLineShown(read: () => { top: number; bottom: number }, body: HTMLElement) {
+	const room = body.getBoundingClientRect()
+
+	const line = read()
+
+	expect(line.top).toBeGreaterThanOrEqual(room.top - 0.5)
+
+	expect(line.bottom).toBeLessThanOrEqual(room.bottom + 0.5)
+}
+
+describe('the caret of a text taller than the panel as the on-screen keyboard goes up', () => {
+	/** A drawer with the text area `Note`. Gives its body. */
+	function renderNote() {
+		renderUI(
+			<Drawer open onOpenChange={() => {}}>
+				<DrawerPanel height="fit" aria-label="Edit">
+					<DrawerBody>
+						<Input aria-label="Name" />
+						<Textarea aria-label="Note" resize="auto" defaultValue={LINES.join('\n')} />
+					</DrawerBody>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		return getSlot(document.body, 'drawer-body')
+	}
+
+	it.each([25, 59])('scrolls the body to line %i, which the keyboard covers', async (line) => {
+		const body = renderNote()
+
+		const read = placeCaret(line)
+
+		focusField('Note')
+
+		keyboardUp()
+
+		await waitFor(() => expectLineShown(read, body))
+	})
+
+	it('holds the body for a caret that stays in view', async () => {
+		const body = renderNote()
+
+		body.scrollTop = 100
+
+		placeCaret(10)
+
+		focusField('Note')
+
+		keyboardUp()
+
+		await pause(GLIDE)
+
+		expect(body.scrollTop).toBe(100)
+	})
+
+	// Each scroller is taller than the room that the next one shows.
+	it('shows the caret through a scroller that is taller than the body', async () => {
+		const { body } = renderDialog(
+			<div data-testid="scroller" style={{ height: window.innerHeight, overflowY: 'auto' }}>
+				<Textarea aria-label="Note" resize="auto" defaultValue={LINES.join('\n')} />
+			</div>,
+		)
+
+		const read = placeCaret(59)
+
+		focusField('Note')
+
+		// The browser can scroll to the caret when it moves. The reader then scrolls away.
+		const scroller = screen.getByTestId('scroller')
+
+		scroller.scrollTop = 0
+
+		keyboardUp()
+
+		await waitFor(() => {
+			expectLineShown(read, scroller)
+
+			expectLineShown(read, body)
+		})
+	})
+
+	it('scrolls the body to the caret of editable content', async () => {
+		const { body } = renderDialog(
+			// biome-ignore lint/a11y/useSemanticElements: the test needs editable content, not a text area
+			<div
+				role="textbox"
+				aria-label="Low"
+				tabIndex={0}
+				contentEditable
+				suppressContentEditableWarning
+			>
+				{LINES.map((line) => (
+					<p key={line}>{line}</p>
+				))}
+			</div>,
+		)
+
+		focusField('Low')
+
+		const target = screen.getByText('Line 40')
+
+		getSelection()?.collapse(target.firstChild, 3)
+
+		keyboardUp()
+
+		await waitFor(() => expectLineShown(() => target.getBoundingClientRect(), body))
 	})
 })
