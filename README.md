@@ -38,6 +38,7 @@ A global pnpm 12 avoids the delegation and the failure.
 | [`apps/picks`](apps/picks/README.md) | Next.js picks of the NFL winners, week by week (App Router, Turbopack). |
 | [`apps/elections`](apps/elections/README.md) | Next.js election results by state, district, and county, from civicAPI (App Router, Turbopack). |
 | [`apps/numbers`](apps/numbers/README.md) | Next.js number game: put 20 random numbers in ascending order (App Router, Turbopack). |
+| [`apps/vinyl`](apps/vinyl/README.md) | Next.js vinyl record collection (App Router, Turbopack). |
 | [`packages/ui`](packages/ui/README.md) | Design system: components, modules, primitives, hooks, providers, and recipes, with its docs site. |
 | [`packages/auth`](packages/auth/README.md) | Gateway access on the server: the typed `bifrost` client, the session reads, the Next config with the gateway rewrites, and the session proxy. |
 | [`packages/shared`](packages/shared/README.md) | Cross-app auth UI, the error and 404 pages, the types of the Mimir API, the global stylesheet, and the server of the app images. |
@@ -100,7 +101,7 @@ The spec holds one app, `midgard`, with one component for each subdomain:
 | `numbers.ivoryimage.dev` | `apps/numbers` | [`Dockerfile`](Dockerfile), with `APP=numbers` |
 | `ui.ivoryimage.dev` | The docs site of `ui`, served in the language of the reader | [`Dockerfile.docs`](Dockerfile.docs) |
 
-`apps/admin` and `apps/picks` have no component, so a push does not deploy them.
+`apps/admin`, `apps/picks`, and `apps/vinyl` have no component, so a push does not deploy them.
 
 The Next apps build with `output: 'standalone'`.
 To build one image locally:
