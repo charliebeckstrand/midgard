@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { RequestError } from 'shared/auth'
 import type { PhotoUploads } from 'shared/photos'
+import { AppProviders } from 'shared/providers'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchCoveredPressings, fetchRelease } from '../../api/catalog-api'
@@ -239,6 +240,16 @@ it.each([
 	expect(upload).not.toHaveBeenCalled()
 })
 
+it('names a pressing with no country and no year', async () => {
+	vi.mocked(fetchCoveredPressings).mockResolvedValue([
+		makePressing({ id: 'plain', country: undefined, releasedOn: undefined }),
+	])
+
+	const { drawer } = setup()
+
+	expect(await drawer.findByRole('button', { name: 'Unknown pressing' })).toBeInTheDocument()
+})
+
 it('names the cover on record that the list does not hold', async () => {
 	const { drawer } = setup(makeRecord({ cover: { kind: 'release', id: 'old' } }))
 
@@ -359,4 +370,23 @@ it('takes one choice at a time, and stays open when its save fails', async () =>
 	expect(japanese).toHaveAttribute('aria-pressed', 'false')
 
 	expect(onClose).not.toHaveBeenCalled()
+})
+
+it('tells the error of a save one time', async () => {
+	vi.mocked(fetchRecord).mockResolvedValue(record)
+
+	vi.mocked(saveRecord).mockRejectedValue(new Error('Verify your email first.'))
+
+	// The client of the app shows the error of a mutation in a toast.
+	render(
+		<AppProviders>
+			<CoverDrawer record={record} onClose={vi.fn()} />
+		</AppProviders>,
+	)
+
+	fireEvent.click(await screen.findByRole('button', { name: /Japan/ }))
+
+	expect(await screen.findByText('Verify your email first.')).toBeInTheDocument()
+
+	expect(screen.getAllByText('Something went wrong')).toHaveLength(1)
 })
