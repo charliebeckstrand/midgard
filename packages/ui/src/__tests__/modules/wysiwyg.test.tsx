@@ -1058,6 +1058,7 @@ describe('WysiwygToolbar', () => {
 	it.each([
 		['example.com', 'https://example.com'],
 		['example.com:8080/a', 'https://example.com:8080/a'],
+		['\u00a0example.com ', 'https://example.com'],
 		['localhost:3000', 'https://localhost:3000'],
 		['localhost:3000/a', 'https://localhost:3000/a'],
 		['tel:911', 'tel:911'],
@@ -1086,6 +1087,30 @@ describe('WysiwygToolbar', () => {
 		fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
 
 		await waitFor(() => expect(field.querySelector('a')).toHaveAttribute('href', href))
+	})
+
+	it('gives the focus to the field after Apply with no URL, when a key on the button opened the link dialog', async () => {
+		renderUI(
+			<Wysiwyg aria-label="Notes" defaultValue="Text">
+				<WysiwygToolbar actions={['link']} />
+			</Wysiwyg>,
+		)
+
+		const field = await loadEditor()
+
+		const link = screen.getByRole('button', { name: 'Link' })
+
+		act(() => link.focus())
+
+		fireEvent.click(link)
+
+		const dialog = await screen.findByRole('dialog', { name: 'Link' })
+
+		fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
+
+		await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Link' })).toBeNull())
+
+		expect(field).toHaveFocus()
 	})
 
 	it('keeps the scheme of a URL with only digits after it', async () => {
