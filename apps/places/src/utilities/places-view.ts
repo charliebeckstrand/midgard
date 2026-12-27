@@ -1,5 +1,6 @@
 import type { MapFeatureCollection } from 'ui/modules/map'
 import type { FormatNumber, Located } from '../types'
+import { compareLabels, countryLabel } from './country-labels'
 import { geographyKm, regionName } from './places-geography'
 
 /**
@@ -225,7 +226,8 @@ export function viewZoomMax(view: PlaceView, geography: MapFeatureCollection | n
 export type RecordRegions = ReadonlyMap<string, readonly string[]>
 
 /**
- * The regions holding these records, named once each and sorted.
+ * The regions holding these records, by atlas name, once each and in the order of
+ * their labels ({@link compareLabels}).
  *
  * Read off the records rather than the atlas, so a filter built from it never
  * offers a region that would empty the list it filters: the drawn atlas has
@@ -238,7 +240,7 @@ export function regionsHolding(
 ): string[] {
 	const names = new Set(records.flatMap((record) => regionsById.get(record.id) ?? []))
 
-	return [...names].sort((a, b) => a.localeCompare(b))
+	return [...names].sort(compareLabels)
 }
 
 /**
@@ -257,7 +259,7 @@ export function regionsHolding(
 export function pickerRegions(holding: readonly string[], cut: string | null): string[] {
 	if (cut === null || holding.includes(cut)) return [...holding]
 
-	return [...holding, cut].sort((a, b) => a.localeCompare(b))
+	return [...holding, cut].sort(compareLabels)
 }
 
 /**
@@ -435,7 +437,7 @@ export function viewCrumbs(view: PlaceView): PlaceCrumb[] {
 	const crumbs: PlaceCrumb[] = [{ label: 'Places', view: WORLD }]
 
 	if (view.country !== null) {
-		crumbs.push({ label: view.country, view: { country: view.country, state: null } })
+		crumbs.push({ label: countryLabel(view.country), view: { country: view.country, state: null } })
 	}
 
 	if (view.state !== null) crumbs.push({ label: view.state, view })
@@ -449,7 +451,7 @@ export function viewCrumbs(view: PlaceView): PlaceCrumb[] {
  *
  * A dot on the world map is a country's worth of places, and a summary dot there
  * is often one town's worth: every place it merged sits in the same state, and
- * "United States of America" is a poorer answer than the state the reader can
+ * "United States" is a poorer answer than the state the reader can
  * see it stands on. Where the group agrees on a state, the trail says so and the
  * panel lists that state rather than the country.
  *

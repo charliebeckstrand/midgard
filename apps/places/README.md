@@ -52,6 +52,12 @@ The country opens only when its map shows the place, in its outline or in the ma
 The map of Portugal leaves out Madeira, and the map of France leaves out French Guiana, so a place there opens in the world.
 The world also opens for a place that no country holds, and for one in the United States that no state holds.
 
+The atlas abbreviates the names of many countries, such as `S. Sudan` for South Sudan.
+`src/utilities/country-labels.ts` gives the full name of each one, and each part of the app that names a country of the atlas shows that label.
+The text of a place shows the country that the geocoder gave.
+The atlas name stays the key of a country in the groupings and in the address, and the main search and the country picker over the map find a country by it too.
+The search of `My places` and `My trips` reads the text of the rows, so it finds a country by its label alone.
+
 ## The visited regions
 
 The map tints each country and each state that holds a visit, and the legend under the map counts them, such as `4 countries, 7 states`.

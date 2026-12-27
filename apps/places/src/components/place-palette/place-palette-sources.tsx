@@ -3,6 +3,7 @@ import { Icon } from 'ui/icon'
 import { Swatch } from 'ui/swatch'
 import { CATEGORY_BY_VALUE, RECORD_KIND_META, categoryLabel } from '../../constants'
 import type { FormatNumber, MapRecord, Place, Trip } from '../../types'
+import { countryLabel } from '../../utilities/country-labels'
 import type { PaletteCommand, PaletteSource } from '../../utilities/places-palette'
 import { isTrip, placeCount, sortTrips } from '../../utilities/places-trips'
 import type { PlaceView } from '../../utilities/places-view'
@@ -131,7 +132,7 @@ export type RegionSourceInput = {
 
 /**
  * The source of the regions: each country and each US state, also a region
- * that holds no places. The rows are in name order.
+ * that holds no places. The rows are in the order of their labels.
  *
  * A country and a state can have the same name, for example Georgia. The mark
  * and the description tell them apart.
@@ -147,15 +148,17 @@ export function regionSource({
 }: RegionSourceInput): PaletteSource {
 	const region = (
 		id: string,
-		label: string,
+		name: string,
 		description: string,
 		icon: PaletteCommand['icon'],
 		view: PlaceView,
 	): PaletteCommand => ({
 		id,
-		label,
+		label: countryLabel(name),
 		description,
 		icon,
+		// The atlas name, for a query such as "st. kitts" where the label says "Saint".
+		keywords: name,
 		run: () => goTo(view),
 		preload: () => preload(view),
 	})

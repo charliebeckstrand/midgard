@@ -1,4 +1,5 @@
 import type { Located, MapRecord, Place, Trip } from '../types'
+import { countryLabel } from './country-labels'
 import { atlasBounded } from './places-atlas'
 import type { CountryAtlas } from './places-country-atlas'
 import { WORLD_COUNTRIES } from './places-country-atlas'
@@ -262,7 +263,7 @@ export function groupTravel(
 					found.states.get(place.id) ?? found.countries.get(place.id) ?? place.country ?? [],
 			)
 
-			return [...new Set(names)].join(', ')
+			return [...new Set(names.map(countryLabel))].join(', ')
 		},
 	}
 }
