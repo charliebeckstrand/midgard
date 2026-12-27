@@ -3,8 +3,8 @@ export type CaretLine = { top: number; bottom: number }
 
 /**
  * Measures the part of the caret line that `field` shows. The result is `null` for a field
- * of one line, for a field that does not hold the selection, and for a field that scrolls
- * its own text and has the caret out of view.
+ * of one line, and for a field that does not hold the selection. It is also `null` when the
+ * field scrolls its own text and the caret is out of its view.
  *
  * @param field - The focused field: a text area, or editable content.
  * @internal
@@ -91,7 +91,8 @@ function readTextareaLine(field: HTMLTextAreaElement): CaretLine {
 
 /**
  * The line of the caret in editable content. A caret between two nodes, such as in an
- * empty block, can have no box, so the first line of the content after it gives the line.
+ * empty block, can have no box. The first line of the content after the caret then gives the
+ * line. A caret after all the content takes the last line.
  */
 function readEditableLine(field: HTMLElement): CaretLine | null {
 	const { focusNode, focusOffset } = field.ownerDocument.getSelection() ?? {}
@@ -106,11 +107,16 @@ function readEditableLine(field: HTMLElement): CaretLine | null {
 
 	if (box) return box
 
-	const content = focusNode.childNodes[focusOffset] ?? focusNode
+	const next = focusNode.childNodes[focusOffset]
 
-	if (content instanceof Element) return content.getBoundingClientRect()
+	let leaf: Node = next ?? focusNode
 
-	range.selectNode(content)
+	for (let child: Node | null = leaf; child; child = next ? child.firstChild : child.lastChild)
+		leaf = child
 
-	return range.getClientRects()[0] ?? null
+	if (leaf instanceof Element) return leaf.getBoundingClientRect()
+
+	range.selectNode(leaf)
+
+	return [...range.getClientRects()].at(next ? 0 : -1) ?? null
 }

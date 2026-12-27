@@ -204,6 +204,40 @@ describe('readCaretLine', () => {
 		expect(line?.top).toBeGreaterThan(box.top + box.height * 0.4)
 	})
 
+	it.each([
+		['start', 0],
+		['end', 1],
+	] as const)('reads one line for a caret at the %s of long content', (edge, offset) => {
+		renderUI(
+			<div
+				data-testid="note"
+				contentEditable
+				suppressContentEditableWarning
+				style={{ width: 200, lineHeight: '20px' }}
+			>
+				<p data-testid="block">
+					<strong>{TEXT}</strong>
+				</p>
+			</div>,
+		)
+
+		const block = screen.getByTestId('block')
+
+		getSelection()?.collapse(block, offset)
+
+		const line = readCaretLine(screen.getByTestId('note'))
+
+		const box = block.getBoundingClientRect()
+
+		const middle = edge === 'start' ? box.top + 10 : box.bottom - 10
+
+		expect(line?.top).toBeLessThan(middle)
+
+		expect(line?.bottom).toBeGreaterThan(middle)
+
+		expect((line?.bottom ?? 0) - (line?.top ?? 0)).toBeLessThan(30)
+	})
+
 	it('gives nothing for a field of one line, or for a selection in another place', () => {
 		renderUI(
 			<>
