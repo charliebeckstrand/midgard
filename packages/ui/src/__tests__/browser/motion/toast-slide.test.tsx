@@ -4,7 +4,7 @@ import { page } from 'vitest/browser'
 import type { ToastPosition } from '../../../components/toast'
 import { Toast, ToastProvider, useToast } from '../../../components/toast'
 import type { ToastContextValue } from '../../../components/toast/context'
-import { act, present, renderUI, screen } from '../../helpers'
+import { act, getSlot, present, renderUI, screen } from '../../helpers'
 import { frame } from '../../helpers/frames'
 import { sampleMotionFrames } from '../helpers/motion-frame'
 
@@ -100,9 +100,19 @@ describe('the slide of a toast', () => {
 		}
 	})
 
-	// The stack holds its padding in its scroll, so the padding must stay clear of presses.
-	it('leaves a press between the toast and the edge of the screen to the page', async () => {
+	// The scroll holds the padding of the stack, so an empty stack still has a box at the edge.
+	it('takes a press while it holds a toast, and leaves each press to the page when it is empty', async () => {
 		const api = renderToasts('bottom-right')
+
+		const viewport = getSlot(document, 'toast-viewport')
+
+		const list = present(viewport.querySelector('ol'), 'the list')
+
+		const x = innerWidth - 32
+
+		expect(list.getBoundingClientRect().height).toBe(32)
+
+		expect(viewport.contains(document.elementFromPoint(x, innerHeight - 8))).toBe(false)
 
 		act(() => {
 			api.toast({ title: 'Saved', duration: Infinity })
@@ -112,18 +122,15 @@ describe('the slide of a toast', () => {
 
 		await sampleSlide(card)
 
-		const { left, right, width, bottom } = card.getBoundingClientRect()
+		const { right, bottom } = card.getBoundingClientRect()
 
 		// With no safe-area inset, the toast floats 1rem clear of each edge.
 		expect([innerWidth - right, innerHeight - bottom]).toEqual([16, 16])
 
-		const viewport = present(card.closest('section'), 'the viewport')
+		expect(card.contains(document.elementFromPoint(x, bottom - 4))).toBe(true)
 
-		const x = left + width / 2
-
-		expect(viewport.contains(document.elementFromPoint(x, bottom - 4))).toBe(true)
-
-		expect(viewport.contains(document.elementFromPoint(x, bottom + 8))).toBe(false)
+		// The list itself takes a press, so its scrollbar does too.
+		expect(document.elementFromPoint(x, bottom + 8)).toBe(list)
 	})
 
 	it('keeps a toast hidden at its start when a newer one comes one frame later', async () => {

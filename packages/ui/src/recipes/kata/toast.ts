@@ -73,6 +73,8 @@ export const k = defineKata(
 					'pt-[max(--spacing(4),env(safe-area-inset-top))] pb-[max(--spacing(4),env(safe-area-inset-bottom))]',
 					overscroll.contain,
 					dan.size.toast.width,
+					// The padding of a stack with no toast is on the page, so it takes no press.
+					'pointer-events-auto empty:pointer-events-none',
 				],
 				responsive: { position: position.scroll },
 			},
@@ -84,8 +86,7 @@ export const k = defineKata(
 			 * the exit starts from its computed length.
 			 */
 			item: {
-				// The page takes a press in the padding of the stack, so only an item takes one.
-				base: [dan.gap.toast, 'pointer-events-auto'],
+				base: dan.gap.toast,
 				edge: { top: 'pb-(--toast-gap)', bottom: 'pt-(--toast-gap)' },
 			},
 			// The card is as wide as the stack, which scrolls and thus clips. Under

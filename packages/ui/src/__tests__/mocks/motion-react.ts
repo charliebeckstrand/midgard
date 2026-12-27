@@ -55,17 +55,8 @@ function stripMotionProps(props: Record<string, unknown>) {
 	}
 
 	// Surfaces the `layout` prop as `data-layout`, making the FLIP opt-in observable
-	// (e.g. the grid's animated sort rows). Like the transform below, it appears only
-	// when the prop is present.
+	// (e.g. the grid's animated sort rows). It appears only when the prop is present.
 	if (props.layout !== undefined) clean['data-layout'] = String(props.layout)
-
-	// Surfaces a whole enter transform as `data-initial-transform`, making the
-	// position → slide-direction mapping observable (e.g. the vertical slide of
-	// ToastAlert and Drawer). Harmless elsewhere: it is emitted only when that
-	// `initial` value is present.
-	const initial = props.initial as { transform?: unknown } | undefined
-
-	if (initial?.transform !== undefined) clean['data-initial-transform'] = String(initial.transform)
 
 	return clean
 }
