@@ -208,12 +208,14 @@ describe('Lightbox closed by a swipe (real browser)', () => {
 		await expect.poll(() => document.querySelector('[data-slot="lightbox"]')).toBeNull()
 	})
 
-	it('closes at the lift while another transition of the page waits', async () => {
+	it('closes at the lift, and opens again, while an async action of the page waits', async () => {
 		const work = deferred<void>()
 
 		renderUI(<Gallery photos={photos} />)
 
-		await userEvent.click(screen.getByRole('button', { name: photo.alt }))
+		const trigger = screen.getByRole('button', { name: photo.alt })
+
+		await userEvent.click(trigger)
 
 		await waitForNoTween(viewerTweens)
 
@@ -227,7 +229,18 @@ describe('Lightbox closed by a swipe (real browser)', () => {
 
 		touch('pointerup', 200)
 
-		expect(getSlot(document, 'lightbox')).not.toHaveAttribute('data-open')
+		const viewer = getSlot(document, 'lightbox')
+
+		await expect.poll(() => viewer).not.toHaveAttribute('data-open')
+
+		trigger.click()
+
+		await expect.poll(() => viewer).toHaveAttribute('data-open')
+
+		// The close ended the wait for the answer, so the viewer steps again.
+		screen.getByRole('button', { name: 'Next photo' }).click()
+
+		await expect.poll(centerAlt).toBe('olive field')
 
 		await act(async () => work.resolve())
 	})

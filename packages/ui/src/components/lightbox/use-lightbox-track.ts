@@ -55,7 +55,7 @@ export type LightboxTrack = {
 	 */
 	at: number
 	/** Whether a swipe asked for the close, and the owner has not answered yet. */
-	asking: boolean
+	asking: () => boolean
 	/** The two photos that a slide to a photo farther away puts next to each other. */
 	link: LightboxLink | null
 	/**
@@ -283,8 +283,8 @@ function paint(track: HTMLElement, travel: number) {
  * `dismisses`), and the photo goes back to rest otherwise. A click that ends a
  * swipe is not a tap.
  *
- * The track asks for the close and starts a transition in the same event, and
- * the photo stays where the finger left it until that transition commits. The
+ * The track asks for the close, and starts a transition in the same event. The
+ * photo stays where the finger left it until that transition commits. The
  * owner of a controlled viewer can answer in a transition of its own. A router
  * that holds the open photo in the address does so. That answer is in the same
  * commit. When the viewer is still open after it, the photo goes back to rest.
@@ -336,8 +336,11 @@ export function useLightboxTrack(
 
 	const press = useRef<Press | null>(null)
 
-	// Whether the owner has a close to answer. It ends in the commit of the answer.
-	const [asking, startAsk] = useTransition()
+	// Whether the owner has a close to answer. A close and a restore end it.
+	const asked = useRef(false)
+
+	// The transition of an ask. The answer of the owner is in the commit that ends it.
+	const [answering, startAnswer] = useTransition()
 
 	const swipedRef = useRef(false)
 
@@ -541,11 +544,17 @@ export function useLightboxTrack(
 	// takes the photo from the swipe, and the restore then does nothing. The stage
 	// takes it in a later layout effect of the same commit, and an owner can close
 	// from a layout effect too. Both run before the microtask.
-	const restore = useEffectEvent(() => pose.restore())
+	const restore = useEffectEvent(() => {
+		if (!asked.current) return
+
+		asked.current = false
+
+		pose.restore()
+	})
 
 	useLayoutEffect(() => {
-		if (!asking) queueMicrotask(() => restore())
-	}, [asking])
+		if (!answering) queueMicrotask(() => restore())
+	}, [answering])
 
 	// Slides to the photo after or before the one in the center, from the
 	// travel that the track paints now.
@@ -569,7 +578,7 @@ export function useLightboxTrack(
 	// It tells whether the track is there to move. A close that waits for its
 	// answer keeps the track, because a new photo would open the viewer again.
 	const takeTrack = (): boolean => {
-		if (asking) return false
+		if (asked.current) return false
 
 		abandon()
 
@@ -624,7 +633,7 @@ export function useLightboxTrack(
 	}
 
 	// A close that waits for its answer keeps the photo, so no press starts.
-	const canPress = (event: PointerEvent) => !asking && isPrimaryPress(event)
+	const canPress = (event: PointerEvent) => !asked.current && isPrimaryPress(event)
 
 	// Ends the live press with no lift, as a cancel does: what the press moved
 	// goes back to rest.
@@ -817,14 +826,13 @@ export function useLightboxTrack(
 			const speed = releaseSpeed(current.samples, event.timeStamp)
 
 			if (dismisses(traveled, speed, track.clientHeight)) {
-				// The flush commits `asking` before a finger can land. The call is outside
-				// the transition, so an owner that sets its state directly closes in the
-				// flush, also while another transition of the page waits.
-				flushSync(() => {
-					startAsk(() => {})
+				asked.current = true
 
-					onDismiss()
-				})
+				startAnswer(() => {})
+
+				// The call is outside the transition. An owner that sets its state
+				// directly thus closes now, also while an async action of the page waits.
+				onDismiss()
 			} else {
 				pose.restore()
 			}
@@ -867,6 +875,8 @@ export function useLightboxTrack(
 
 		// A finger that still holds the photo lets go of it.
 		press.current = null
+
+		asked.current = false
 
 		cursor.end()
 	}
@@ -948,7 +958,7 @@ export function useLightboxTrack(
 
 	return {
 		at: aimedAt === -1 ? index : aimedAt,
-		asking,
+		asking: () => asked.current,
 		link,
 		step,
 		go,
