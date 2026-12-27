@@ -86,8 +86,8 @@ A part with two or more items puts each item on its own line, in a nested list:
 | Look again | An area or a risk that needs a second view, and the reason. |
 | Not verified | A check that the author did not do and that the CI of the pull request does not do (CLAUDE.md §1.6). Examples are a browser check, an input that the author could not make, and a hunk that no test kills (`workflow` §1.1). |
 
-A choice of the diff is a new or changed constant, default, fallback, limit, cache life, or order that the task did not give.
-The default of a public prop, a fallback, and a behavior that the task did not ask for always need a Decided item.
+A choice of the diff is a new or changed constant, default, fallback, limit, cache life, order, or behavior that the task did not give.
+The default of a public prop, a fallback, and a behavior always need a Decided item.
 Each other choice needs an item only when no comment at its code gives the reason.
 A comment that tells only what the value is does not give its reason.
 Prefer the comment, because it stays with the code after the merge.
