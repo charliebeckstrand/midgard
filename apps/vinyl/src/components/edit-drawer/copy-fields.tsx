@@ -44,19 +44,19 @@ function GradeField({ name, label }: { name: keyof RecordValues; label: string }
 export function CopyFields({ currency }: { currency: string }) {
 	return (
 		<Columns columns={{ initial: 2, lg: 4 }} gap="xl" align="start">
-			<GradeField name="mediaCondition" label="Record condition" />
-
-			<GradeField name="sleeveCondition" label="Sleeve condition" />
+			<Field name="purchasedOn">
+				<Label>Purchased</Label>
+				<DatePicker input />
+			</Field>
 
 			<Field name="price">
 				<Label>Price</Label>
 				<CurrencyInput currency={currency} max={MAX_PRICE} />
 			</Field>
 
-			<Field name="purchasedOn">
-				<Label>Purchased</Label>
-				<DatePicker input />
-			</Field>
+			<GradeField name="mediaCondition" label="Record condition" />
+
+			<GradeField name="sleeveCondition" label="Sleeve condition" />
 
 			<ColumnsItem span="full">
 				<Field name="store">
