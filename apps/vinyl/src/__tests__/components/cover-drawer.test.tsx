@@ -246,6 +246,8 @@ it('tells that the catalog is busy, and keeps the cover on record', async () => 
 it('tells that the covers did not load', async () => {
 	vi.mocked(fetchCoveredPressings).mockRejectedValue(new RequestError('Not found', 404))
 
+	vi.mocked(fetchRelease).mockRejectedValue(new RequestError('Not found', 404))
+
 	const { drawer } = setup(makeRecord())
 
 	expect(await drawer.findByText("Couldn't load the covers.")).toBeInTheDocument()
