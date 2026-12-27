@@ -552,16 +552,18 @@ describe('Use my location', () => {
 	})
 
 	describe('while the browser knows the permission', () => {
-		/** Stands in for the permission of the browser, and returns the function that changes it. */
+		/** Stands in for the permission query of the browser. */
+		function stubQuery(query: () => Promise<unknown>) {
+			Object.defineProperty(navigator, 'permissions', { configurable: true, value: { query } })
+
+			onTestFinished(() => void Reflect.deleteProperty(navigator, 'permissions'))
+		}
+
+		/** Renders with a permission in `state`, and returns the function that changes it. */
 		async function renderWith(state: PermissionState) {
 			const status = Object.assign(new EventTarget(), { state })
 
-			Object.defineProperty(navigator, 'permissions', {
-				configurable: true,
-				value: { query: async () => status },
-			})
-
-			onTestFinished(() => void Reflect.deleteProperty(navigator, 'permissions'))
+			stubQuery(async () => status)
 
 			const location = stubLocation()
 
@@ -584,6 +586,17 @@ describe('Use my location', () => {
 
 		it.each(['prompt', 'granted'] as const)('shows for the state %s', async (state) => {
 			await renderWith(state)
+
+			expect(find()).toBeInTheDocument()
+		})
+
+		// Vitest fails the run on a rejection that no code handles.
+		it('shows where the browser refuses the query', async () => {
+			stubQuery(() => Promise.reject(new TypeError('not a permission')))
+
+			renderFields({ address: '' })
+
+			await act(async () => {})
 
 			expect(find()).toBeInTheDocument()
 		})
