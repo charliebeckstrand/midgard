@@ -18,6 +18,8 @@ export type IndexDrawerProps = {
 	opened: MapRecord | null
 	/** Goes back from the open record to the list. */
 	onBack: () => void
+	/** The address that `onBack` writes, for the link of the first crumb. */
+	backHref: string
 	/** What the open record needs from the app. */
 	tools: RecordTools
 	/** The list, an `IndexGrid`. */
@@ -58,6 +60,7 @@ export function IndexDrawer({
 	title,
 	opened,
 	onBack,
+	backHref,
 	tools,
 	children,
 }: IndexDrawerProps) {
@@ -78,7 +81,7 @@ export function IndexDrawer({
 			steps={
 				record === null
 					? [{ label: title }]
-					: [{ label: title, onPick: onBack }, { label: record.name }]
+					: [{ label: title, link: { href: backHref, onPick: onBack } }, { label: record.name }]
 			}
 			menu={record === null ? null : <RecordMenu record={record} {...tools} />}
 			// The grid shrinks to the height that the panel leaves, and scrolls its rows.

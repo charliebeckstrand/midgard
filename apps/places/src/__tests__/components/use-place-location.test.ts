@@ -108,7 +108,11 @@ describe('usePlaceLocation', () => {
 
 		step((location) => location.setFilter({ show: ['places'] }))
 
+		const { listHref } = result.current
+
 		step((location) => location.backToList('walk'))
+
+		expect(window.location.pathname + window.location.search).toBe(listHref)
 
 		expect(result.current).toMatchObject({
 			view: WORLD,
@@ -138,6 +142,34 @@ describe('usePlaceLocation', () => {
 		step((location) => location.backToList('walk'))
 
 		expect(result.current.view).toEqual(WORLD)
+	})
+
+	// Two entries can have one address and two list views, so the address does not
+	// tell that Back changed the entry.
+	it('gives the address of the list of the entry that Back goes to', async () => {
+		const { result, step } = renderLocation('country=all&list=places')
+
+		step((location) => location.openAt(OREGON, cream, 'places'))
+
+		const { href } = window.location
+
+		window.history.pushState({ listView: JAPAN }, '', href)
+
+		step(() => {})
+
+		expect(result.current.listHref).toBe('/?country=Japan&list=places')
+
+		await act(async () => {
+			const back = new Promise((resolve) => {
+				window.addEventListener('popstate', resolve, { once: true })
+			})
+
+			window.history.back()
+
+			await back
+		})
+
+		expect(result.current.listHref).toBe('/?country=all&list=places')
 	})
 
 	// A shared link to a record has no list that the reader came from.

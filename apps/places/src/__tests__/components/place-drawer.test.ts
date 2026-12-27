@@ -36,14 +36,16 @@ function crumbs(group: readonly Place[], step: PlacePanelStep) {
 		item: open,
 		hasList: list.length > 0,
 		onNavigate: vi.fn(),
+		getRegionHref: String,
 		onStepChange,
+		getStepHref: String,
 	})
 
 	return Object.fromEntries(
 		steps.map((crumb) => {
-			if (crumb.onPick === undefined) return [crumb.label, null]
+			if (crumb.link === undefined) return [crumb.label, null]
 
-			crumb.onPick()
+			crumb.link.onPick()
 
 			return [crumb.label, onStepChange.mock.lastCall?.[0] ?? null]
 		}),

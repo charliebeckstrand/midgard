@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
+import { inPlaceClick } from 'shared/in-place-click'
 import { Card } from 'ui/card'
 import { Link } from 'ui/link'
-import { inPlaceClick } from '../../utilities/in-place-click'
 
 /** Props for {@link LinkCard}. */
 export type LinkCardProps = {

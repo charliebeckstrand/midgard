@@ -24,8 +24,10 @@ function props(picked: readonly string[], items: readonly MapRecord[]): NearbyDr
 		regionItems: items,
 		step: PANEL_START,
 		onStepChange: vi.fn(),
+		getStepHref: () => '/',
 		onOpenChange: vi.fn(),
 		onNavigate: vi.fn(),
+		getRegionHref: () => '/',
 		tools: makeRecordTools(),
 	}
 }

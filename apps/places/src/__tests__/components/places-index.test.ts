@@ -23,6 +23,7 @@ function renderPlaces(places = [place('a')], regions = ['Oregon'], region: strin
 			onOpen: vi.fn(),
 			opened: null,
 			onBack: vi.fn(),
+			backHref: '/?list=places',
 			tools: makeRecordTools(),
 		}),
 	)

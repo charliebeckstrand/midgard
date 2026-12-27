@@ -661,6 +661,8 @@ export function PlacesApp({
 		settleView,
 		openAt,
 		toHref,
+		toStepHref,
+		listHref,
 		setAdding,
 	} = usePlaceLocation()
 
@@ -891,15 +893,26 @@ export function PlacesApp({
 		[view, setView],
 	)
 
+	const getRegionHref = useCallback(
+		(region: string) => toHref(drillInto(view, region), NOTHING_SELECTED, null),
+		[view, toHref],
+	)
+
 	// The page's own trail, as steps that navigate. Every crumb but the last goes
 	// back to the view it names; the last is where the reader is and leads nowhere.
 	const pageTrail = useMemo(
 		() =>
 			viewCrumbs(view).map((crumb, index, crumbs) => ({
 				label: crumb.label,
-				onPick: index === crumbs.length - 1 ? undefined : () => setView(crumb.view),
+				link:
+					index === crumbs.length - 1
+						? undefined
+						: {
+								href: toHref(crumb.view, NOTHING_SELECTED, null),
+								onPick: () => setView(crumb.view),
+							},
 			})),
-		[view, setView],
+		[view, setView, toHref],
 	)
 
 	// The view that a record opens in, for the two opens and the link of a trip. A
@@ -1068,6 +1081,7 @@ export function PlacesApp({
 		onOpenChange: () => setListing(null),
 		opened,
 		onBack: () => backToList('walk'),
+		backHref: listHref,
 		tools,
 	}
 
@@ -1174,7 +1188,9 @@ export function PlacesApp({
 					regionItems={summary.regionItems}
 					step={step}
 					onStepChange={setStep}
+					getStepHref={toStepHref}
 					onNavigate={handleNavigate}
+					getRegionHref={getRegionHref}
 					onOpenChange={() => setSelected(NOTHING_SELECTED)}
 					tools={tools}
 				/>

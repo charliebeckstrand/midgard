@@ -68,7 +68,9 @@ export function trailSteps({
 	item,
 	hasList,
 	onNavigate,
+	getRegionHref,
 	onStepChange,
+	getStepHref,
 }: {
 	/** The regions, from the drawn one down. */
 	where: readonly string[]
@@ -79,25 +81,30 @@ export function trailSteps({
 	/** Whether there is a list to go back to. */
 	hasList: boolean
 	onNavigate: (region: string) => void
+	getRegionHref: (region: string) => string
 	onStepChange: (step: PlacePanelStep) => void
+	getStepHref: (step: PlacePanelStep) => string
 }): PlaceTrailStep[] {
+	const listLink = (widened: boolean): PlaceTrailStep['link'] => {
+		const step = { opened: null, widened }
+
+		return { href: getStepHref(step), onPick: () => onStepChange(step) }
+	}
+
 	// The region crumb lists the whole region. It acts where the group is a step of
 	// its own under it, or where a record is open over a list to go back to.
-	const regionPick =
-		group !== null || (item !== null && hasList)
-			? () => onStepChange({ opened: null, widened: true })
-			: undefined
+	const regionLink = group !== null || (item !== null && hasList) ? listLink(true) : undefined
 
 	const steps: PlaceTrailStep[] = where.map((region, index) => ({
 		label: countryLabel(region),
-		onPick: index < where.length - 1 ? () => onNavigate(region) : regionPick,
+		link:
+			index < where.length - 1
+				? { href: getRegionHref(region), onPick: () => onNavigate(region) }
+				: regionLink,
 	}))
 
 	if (group !== null) {
-		steps.push({
-			label: group,
-			onPick: item === null ? undefined : () => onStepChange({ opened: null, widened: false }),
-		})
+		steps.push({ label: group, link: item === null ? undefined : listLink(false) })
 	}
 
 	if (item !== null) steps.push({ label: item.name })
@@ -141,9 +148,13 @@ export type SummaryDrawerProps<T extends MapRecord> = {
 	step: PlacePanelStep
 	/** Moves the panel to another step of its trail. */
 	onStepChange: (step: PlacePanelStep) => void
+	/** The address that `onStepChange` writes, for the link of a crumb. */
+	getStepHref: (step: PlacePanelStep) => string
 	onOpenChange: (open: boolean) => void
 	/** Takes the map to one of the trail's upper regions. */
 	onNavigate: (region: string) => void
+	/** The address that `onNavigate` writes, for the link of a crumb. */
+	getRegionHref: (region: string) => string
 	/**
 	 * Narrows and orders the list of a step. Held by the caller, because the
 	 * drawer keys the list on its identity.
@@ -173,7 +184,15 @@ export type SummaryDrawerProps<T extends MapRecord> = {
  */
 export type SummaryFrame<T extends MapRecord> = Pick<
 	SummaryDrawerProps<T>,
-	'items' | 'trail' | 'regionItems' | 'step' | 'onStepChange' | 'onOpenChange' | 'onNavigate'
+	| 'items'
+	| 'trail'
+	| 'regionItems'
+	| 'step'
+	| 'onStepChange'
+	| 'getStepHref'
+	| 'onOpenChange'
+	| 'onNavigate'
+	| 'getRegionHref'
 >
 
 /**
@@ -205,8 +224,10 @@ export function SummaryDrawer<T extends MapRecord>({
 	regionItems,
 	step,
 	onStepChange,
+	getStepHref,
 	onOpenChange,
 	onNavigate,
+	getRegionHref,
 	narrow,
 	count,
 	nameGroup,
@@ -252,9 +273,11 @@ export function SummaryDrawer<T extends MapRecord>({
 				item,
 				hasList: listed.length > 0,
 				onNavigate,
+				getRegionHref,
 				onStepChange,
+				getStepHref,
 			}),
-		[where, group, item, listed.length, onNavigate, onStepChange],
+		[where, group, item, listed.length, onNavigate, getRegionHref, onStepChange, getStepHref],
 	)
 
 	return (

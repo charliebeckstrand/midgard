@@ -292,6 +292,48 @@ describe('PlacesApp', () => {
 		})
 	})
 
+	// A new tab and a copied link use the address of a crumb, and a plain click
+	// writes one, so the two must be the same.
+	it.for([
+		{ crumb: 'Places', query: `country=${UNITED_STATES}&state=Oregon` },
+		{ crumb: 'United States', query: `country=${UNITED_STATES}&state=Oregon&category=food` },
+		{ crumb: 'My places', query: `country=all&place=portland&list=places` },
+		{ crumb: 'United States', query: 'country=all&place=portland' },
+		{ crumb: 'Oregon', query: 'country=all&place=portland' },
+		{ crumb: 'Oregon', query: 'country=all&place=portland&place=salem&open=salem' },
+		{ crumb: '2 nearby', query: 'country=all&place=portland&place=salem&open=salem' },
+	])('gives the crumb $crumb at $query the address that its click writes', async (step) => {
+		const push = vi.spyOn(window.history, 'pushState')
+
+		renderApp(
+			step.query,
+			[],
+			[placeAt('salem', [-123.03, 44.94]), placeAt('bend', [-121.31, 44.06])],
+		)
+
+		const crumb = await screen.findByRole('link', { name: step.crumb })
+
+		const href = crumb.getAttribute('href')
+
+		fireEvent.click(crumb)
+
+		expect(href).toMatch(/^\/\?country=/)
+
+		expect(push.mock.lastCall?.[2]).toBe(href)
+	})
+
+	it('leaves a click with a modifier on a crumb to the browser', async () => {
+		const push = vi.spyOn(window.history, 'pushState')
+
+		renderApp(`country=${UNITED_STATES}&state=Oregon`)
+
+		const crumb = await screen.findByRole('link', { name: 'Places' })
+
+		expect(fireEvent.click(crumb, { ctrlKey: true })).toBe(true)
+
+		expect(push).not.toHaveBeenCalled()
+	})
+
 	it('opens a picked place under the crumb of its region', async () => {
 		renderApp(`country=${UNITED_STATES}&state=Oregon&place=portland`)
 
