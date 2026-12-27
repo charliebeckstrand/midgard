@@ -205,6 +205,7 @@ describe('MapPlat regionText', () => {
 
 	it.each([
 		['a full-width character', '北海道東北', 50],
+		['an emoji', '🌵🌵', 26.7],
 		['a character of another script', 'Москва', 40],
 	])('keeps a text with %s off the borders at its sides', (_, id, glyphs) => {
 		const fits = (width: number) => {

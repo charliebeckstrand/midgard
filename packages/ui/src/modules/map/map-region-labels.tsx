@@ -24,11 +24,11 @@ const TEXT_SIZE = 10 / 12
 /** The width at `text-xs` of a character that the table of text widths does not hold, in CSS pixels. */
 const CHAR_WIDTH = 8
 
-/** The width at `text-xs` of a character of {@link FULL_WIDTH}, which is as wide as the font size, in CSS pixels. */
-const FULL_CHAR_WIDTH = 12
+/** What a character of Chinese, Japanese, or Korean adds to {@link CHAR_WIDTH}: it is as wide as the font size, 12px. */
+const FULL_WIDTH_EXTRA = 4
 
-/** A character of Chinese, Japanese, or Korean. */
-const FULL_WIDTH = /[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Hangul}]/u
+/** Each character of Chinese, Japanese, or Korean. */
+const FULL_WIDTH = /[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Hangul}]/gu
 
 /** The clear space on each side of a text in its region, in CSS pixels. */
 const TEXT_PAD = 1.75
@@ -42,12 +42,13 @@ const OVERHANG = /[gjpqy]|[^ -~]/
 /** What an overhang adds to the height, in CSS pixels. The box is centered on the capitals, so it adds its depth on both sides. */
 const OVERHANG_HEIGHT = 4.2
 
-/** The width at `text-xs` of a text that the table of text widths does not hold, in CSS pixels. */
+/**
+ * The width at `text-xs` of a text that the table of text widths does not hold,
+ * in CSS pixels. Most emoji have a length of 2, which gives them the room that
+ * they draw in.
+ */
 function estimateWidth(text: string): number {
-	return Array.from(text).reduce(
-		(width, char) => width + (FULL_WIDTH.test(char) ? FULL_CHAR_WIDTH : CHAR_WIDTH),
-		0,
-	)
+	return text.length * CHAR_WIDTH + (text.match(FULL_WIDTH)?.length ?? 0) * FULL_WIDTH_EXTRA
 }
 
 /** The box of a text with its clear space, in CSS pixels, at a root font size of 16px. */
