@@ -76,6 +76,9 @@ export function SecondStepDialog() {
 					},
 				}
 
+				// The dialog shows one request, so the next one ends the one before it.
+				current?.resolve(false)
+
 				current = own
 
 				setPending(own)

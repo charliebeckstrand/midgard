@@ -8,7 +8,7 @@ import { afterEach, describe, expect, inject, it, vi } from 'vitest'
 import '../auth/second-step'
 import { bifrost } from '../auth/bifrost'
 import { SecondStepDialog } from '../auth/second-step-dialog'
-import { ensureSecondStep } from '../auth/second-step-request'
+import { ensureRecentSignIn, ensureSecondStep } from '../auth/second-step-request'
 import { catalogs } from '../locale/catalogs'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
@@ -42,13 +42,23 @@ const button = (name: string) =>
 async function openDialog() {
 	vi.stubGlobal(
 		'fetch',
-		vi.fn(async (request: Request) =>
-			Response.json(
-				request.url.endsWith('/auth/mfa')
-					? { enabled: true, email: true, passkeys: 0, totp: false, recovery_codes: 0 }
-					: { two_step: false },
-			),
-		),
+		vi.fn(async ({ url }: Request) => {
+			if (url.endsWith('/auth/mfa')) {
+				return Response.json({
+					enabled: true,
+					email: true,
+					passkeys: 0,
+					totp: false,
+					recovery_codes: 0,
+				})
+			}
+
+			return Response.json(
+				url.endsWith('/auth/account')
+					? { user: { email: 'me@example.com' }, has_password: true }
+					: { two_step: false, created_at: '2026-01-01T00:00:00.000Z' },
+			)
+		}),
 	)
 
 	const host = document.body.appendChild(document.createElement('div'))
@@ -146,6 +156,24 @@ describe('SecondStepDialog', () => {
 
 		// The request of the open dialog still gets the answer of the user.
 		expect(await second).toBe(false)
+	})
+
+	it('ends the open request when a request of the other kind takes the dialog', async () => {
+		const { verified } = await openDialog()
+
+		const recent = ensureRecentSignIn()
+
+		expect(await verified).toBe(false)
+
+		await vi.waitFor(async () => {
+			await act(async () => {})
+
+			expect(document.querySelector('input[type="password"]')).not.toBeNull()
+		}, budget)
+
+		await act(async () => button('Cancel').click())
+
+		expect(await recent).toBe(false)
 	})
 
 	it('gives no second step when the page goes away with the dialog open', async () => {

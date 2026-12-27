@@ -216,6 +216,40 @@ describe('SecondStep first focus', () => {
 	})
 })
 
+describe('SecondStep passkey', () => {
+	it('asks for one passkey for a double press of the button, and works again after a refusal', async () => {
+		let answer = (_: unknown) => {}
+
+		vi.mocked(bifrost.POST).mockReset()
+
+		vi.mocked(bifrost.POST).mockReturnValue(
+			new Promise((resolve) => {
+				answer = resolve
+			}) as never,
+		)
+
+		await renderStep(['passkey'])
+
+		const control = button('Use an existing passkey')
+
+		const press = () => act(async () => control.click())
+
+		await press()
+
+		await press()
+
+		expect(bifrost.POST).toHaveBeenCalledTimes(1)
+
+		await act(async () =>
+			answer({ response: new Response(null, { status: 400 }), error: { message: 'Refused' } }),
+		)
+
+		await press()
+
+		expect(bifrost.POST).toHaveBeenCalledTimes(2)
+	})
+})
+
 describe('SecondStep emailed code', () => {
 	/** Answers the send of a code with `send`, and each proof as wrong. */
 	function stubSend(send: { status: number; code?: string; message?: string }) {
@@ -352,8 +386,14 @@ describe('SecondStep emailed code', () => {
 
 		await renderStep(['email'])
 
-		// The send does not end, so the second press comes while it runs.
-		vi.mocked(bifrost.POST).mockReturnValueOnce(new Promise(() => {}) as never)
+		let sent = (_: unknown) => {}
+
+		// The second press comes while the first send runs.
+		vi.mocked(bifrost.POST).mockReturnValueOnce(
+			new Promise((resolve) => {
+				sent = resolve
+			}) as never,
+		)
 
 		const control = button('Send a new code')
 
@@ -362,6 +402,12 @@ describe('SecondStep emailed code', () => {
 		await act(async () => control.click())
 
 		expect(sends()).toHaveLength(2)
+
+		await act(async () => sent({ response: new Response(null, { status: 204 }) }))
+
+		await act(async () => control.click())
+
+		expect(sends()).toHaveLength(3)
 	})
 
 	it('changes the title with the method, and keeps the focus on the switch', async () => {

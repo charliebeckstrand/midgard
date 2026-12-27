@@ -61,6 +61,8 @@ export function ConfirmSignIn({
 
 	const [checking, setChecking] = useState(false)
 
+	const [sending, setSending] = useState(false)
+
 	const [leaving, leave] = useLeaving()
 
 	async function submit(proof: Schema<'ConfirmRequest'>) {
@@ -106,6 +108,8 @@ export function ConfirmSignIn({
 	}
 
 	async function sendLink() {
+		setSending(true)
+
 		try {
 			const { response, error } = await bifrost.POST('/auth/reset-password', { body: { email } })
 
@@ -122,6 +126,8 @@ export function ConfirmSignIn({
 			announce(intl.formatMessage(authMessages.forgotSent))
 		} catch {
 			setServerError(intl.formatMessage(authMessages.unexpected))
+		} finally {
+			setSending(false)
 		}
 	}
 
@@ -165,7 +171,7 @@ export function ConfirmSignIn({
 							{intl.formatMessage(linkSent ? authMessages.forgotSent : authMessages.noProof)}
 						</Text>
 
-						<Button type="button" className="w-full" onClick={sendLink}>
+						<Button type="button" className="w-full" loading={sending} onClick={sendLink}>
 							{intl.formatMessage(linkSent ? authMessages.sendAnotherLink : authMessages.sendLink)}
 						</Button>
 					</>
