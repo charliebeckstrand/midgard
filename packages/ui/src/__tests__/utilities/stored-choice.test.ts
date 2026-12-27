@@ -173,9 +173,9 @@ describe('a write in another tab', () => {
 		expect(values).toEqual(['b'])
 
 		// A copy that equals the cookie ends the wait for the cookie.
-		localStorage.setItem(CHOICE.key, 'b')
+		writeCopyInOtherTab('b')
 
-		expect(readChoice(CHOICE)).toBe('b')
+		expect(values).toEqual(['b', 'b'])
 	})
 
 	it('reads the cookie when the other tab removes the copy', async () => {
@@ -186,6 +186,29 @@ describe('a write in another tab', () => {
 		writeCopyInOtherTab(null)
 
 		expect(values).toEqual(['b'])
+	})
+
+	// The other tab removes the copy when its storage refuses a later write.
+	it('reads the cookie when the other tab removes a copy that this tab still prefers', async () => {
+		await writeCookieAlone('a')
+
+		const values = readOnChange()
+
+		writeCopyInOtherTab('b')
+
+		// The cookie changes two times, and this tab does not read it.
+		await writeCookieAlone('b')
+
+		await writeCookieAlone('a')
+
+		writeCopyInOtherTab(null)
+
+		expect(values).toEqual(['b', 'a'])
+
+		// A copy that equals the cookie ends the wait for the cookie.
+		writeCopyInOtherTab('a')
+
+		expect(values).toEqual(['b', 'a', 'a'])
 	})
 })
 
@@ -223,6 +246,17 @@ describe('a write that storage refuses', () => {
 		await dropCookie()
 
 		expect(readChoice(CHOICE)).toBe('b')
+	})
+
+	// Another tab can prefer the copy to the cookie, so an old copy would hide the new value there.
+	it('removes the old copy', () => {
+		writeChoice(CHOICE, 'a')
+
+		refuseWrites()
+
+		writeChoice(CHOICE, 'b')
+
+		expect(localStorage.getItem(CHOICE.key)).toBeNull()
 	})
 
 	it('reads storage again after a later write that storage takes', async () => {

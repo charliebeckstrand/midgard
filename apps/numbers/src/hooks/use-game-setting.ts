@@ -59,8 +59,10 @@ function readSetting<Name extends keyof GameSettings>(name: Name): GameSettings[
 /**
  * The setting of `name`, and its setter. The server render and the hydration
  * have the setting of the cookie of the request ({@link useServerSettings}),
- * and the browser reads the same cookie. A write keeps the setting in the
- * cookie and tells each reader in each tab.
+ * and the browser reads the same cookie. After a change in another tab, the
+ * browser reads the copy in `localStorage` until the cookie holds the same
+ * value. A write keeps the setting in the cookie and tells each reader in each
+ * tab.
  */
 export function useGameSetting<Name extends keyof GameSettings>(
 	name: Name,

@@ -147,7 +147,7 @@ export function parseChoice<T extends string>(
 /**
  * Stores `value` in `localStorage` and in the cookie of `choice`, and notifies
  * every subscriber in this page. When `localStorage` refuses the write, the
- * value stays in memory for the life of the page.
+ * value stays in memory for the life of the page, and the old copy goes.
  *
  * @internal
  */
@@ -158,6 +158,12 @@ export function writeChoice<T extends string>({ key }: StoredChoice<T>, value: T
 		memory.delete(key)
 	} catch {
 		memory.set(key, value)
+
+		// The copy still has the old value, and a tab that prefers its copy would
+		// read it. The removal also tells the other tabs about the change.
+		try {
+			localStorage.removeItem(key)
+		} catch {}
 	}
 
 	writeCookie(key, value)
