@@ -294,7 +294,12 @@ describe('labelGround', () => {
 	it('gives the one region under a box, and null where the box is not all on it', () => {
 		// The second region starts at 200, and the ground below 400 is open.
 		const land = labelGround(
-			makeGeometry([[rect(0, 0, 200, 400)], [rect(200, 0, 800, 400)], [rect(0, 796, 4, 4)]]),
+			makeGeometry([
+				[rect(0, 0, 200, 400)],
+				[rect(200, 0, 800, 400)],
+				[rect(0, 440, 1000, 120)],
+				[rect(0, 796, 4, 4)],
+			]),
 		)
 
 		if (land === null) throw new Error('The geometry has no ground.')
@@ -315,6 +320,9 @@ describe('labelGround', () => {
 
 		// Past each edge of the frame.
 		expect(under(980, 100)).toBeNull()
+
+		// The next row of cells starts on the same region.
+		expect(under(980, 480)).toBeNull()
 
 		expect(under(-20, 100)).toBeNull()
 
@@ -414,8 +422,9 @@ describe('labelCallouts', () => {
 
 		const target = calloutTarget(TEXT)
 
-		// The small region goes down through the middle of the first one, past its text.
-		for (let y = 200; y <= 400; y += 10) {
+		// The small region goes down to the text in the middle of the first one, and then on
+		// from the other side of it. On the text itself, its line has no clear way out.
+		for (const y of [230, 240, 250, 260, 270, 280, 320, 330, 340, 350, 360]) {
 			// The copies lie on the last region, so they do not cover the host.
 			const regions: Rings[] = [
 				[rect(0, 0, 600, 600)],

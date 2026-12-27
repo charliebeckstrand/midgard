@@ -331,7 +331,7 @@ describe('a text beside its region', () => {
 
 		const text = getSlot(container, 'map-region-callout').querySelector('text')
 
-		expect(text?.getAttribute('class')).toContain(k.region.label.ground[0])
+		expect(text).toHaveClass(...k.region.label.ground)
 	})
 
 	it('takes the ink of the region that it stands on, with no open ground in reach', () => {
@@ -359,7 +359,10 @@ describe('a text beside its region', () => {
 
 		expect(text?.textContent).toBe('S')
 
-		expect(text?.getAttribute('class')).toContain(k.series.blue.label[0])
+		expect(text).toHaveClass(...k.series.blue.label)
+
+		// The two inks can share the class of one mode.
+		expect(k.series.blue.label).not.toEqual(k.region.label.ground)
 	})
 
 	it('takes the same place after a resize as on a map that starts at that width', () => {
