@@ -3,7 +3,6 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { PlacesIndex } from '../../components/places-index'
-import { CATEGORY_VALUES } from '../../constants'
 import { place, placeOn } from '../fixtures'
 import { makeRecordTools } from '../record-tools'
 
@@ -95,19 +94,24 @@ describe('PlacesIndex', () => {
 		expect(screen.getByRole('gridcell', { name: 'Oregon' })).toHaveClass('order-5')
 	})
 
-	it('names the category of a place in its tile on a phone', () => {
-		renderPlaces(CATEGORY_VALUES.map((category) => place(category, { category })))
+	it.each([
+		{ category: 'food', name: 'Food', icon: 'utensils', color: 'blue' },
+		{ category: 'entertainment', name: 'Entertainment', icon: 'ticket', color: 'violet' },
+		{ category: 'nature', name: 'Nature', icon: 'mountain', color: 'green' },
+		{ category: 'shopping', name: 'Shopping', icon: 'shirt', color: 'rose' },
+		{ category: 'other', name: 'Other', icon: 'map-pin', color: 'zinc' },
+	] as const)(
+		'shows a $category place as a $color tile that names it',
+		({ category, name, icon, color }) => {
+			renderPlaces([place('a', { category })])
 
-		const icons = ['Food', 'Entertainment', 'Nature', 'Shopping', 'Other'].map((name) =>
-			screen.getByRole('img', { name }).getAttribute('class'),
-		)
+			const image = screen.getByRole('img', { name })
 
-		expect(icons).toEqual(
-			['utensils', 'ticket', 'mountain', 'shirt', 'map-pin'].map((icon) =>
-				expect.stringContaining(`lucide-${icon} `),
-			),
-		)
-	})
+			expect(image).toHaveClass(`lucide-${icon}`)
+
+			expect(image.parentElement).toHaveClass(`bg-${color}-100`)
+		},
+	)
 
 	it('shows no last visit for a plan', () => {
 		renderPlaces([
