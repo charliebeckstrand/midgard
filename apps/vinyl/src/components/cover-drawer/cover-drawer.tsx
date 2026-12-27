@@ -93,7 +93,7 @@ function CoverTile({
 	)
 }
 
-/** What the drawer says while it has no answer of the catalog, and when it has no cover to show. */
+/** What the drawer says while a cover can still come, and when it has none to show. */
 function CoversNote({
 	query: { isPending, isError, fetchStatus, failureCount },
 	isEmpty,
@@ -112,7 +112,7 @@ function CoversNote({
 		<Text role="status" tone="muted">
 			{isWaiting && 'MusicBrainz is busy. Trying again.'}
 
-			{isError && "Couldn't load the covers."}
+			{isError && (isEmpty ? "Couldn't load the covers." : "Couldn't load every cover.")}
 
 			{!isWaiting && !isError && 'No covers for this album.'}
 		</Text>
@@ -165,10 +165,7 @@ function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => v
 						</Columns>
 					)}
 
-					<CoversNote
-						query={pressings.isSuccess && isEmpty ? release : pressings}
-						isEmpty={isEmpty}
-					/>
+					<CoversNote query={pressings.isSuccess ? release : pressings} isEmpty={isEmpty} />
 				</Stack>
 			</DrawerBody>
 

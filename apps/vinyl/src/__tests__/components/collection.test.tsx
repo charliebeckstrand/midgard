@@ -155,7 +155,7 @@ it('tells that the tracks did not load', async () => {
 
 	setup()
 
-	expect(await screen.findByText("Couldn't load the tracks.")).toBeInTheDocument()
+	expect(await screen.findByText("Couldn't load the tracks.")).toHaveAttribute('role', 'status')
 })
 
 it('shows no tracks for a record that has none', async () => {

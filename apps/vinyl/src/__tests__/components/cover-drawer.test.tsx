@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { QueryKey } from '@tanstack/react-query'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { RequestError } from 'shared/auth'
@@ -8,6 +9,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchCoveredPressings, fetchRelease } from '../../api/catalog-api'
 import { fetchRecord, saveRecord } from '../../api/records-api'
 import { CoverDrawer } from '../../components/cover-drawer'
+import { catalogKeys } from '../../queries/catalog-queries'
 import type { FullRecord } from '../../types'
 import { recordDraft } from '../../utilities/record-draft'
 import { makePressing, makeRecord, makeRelease } from '../fixtures'
@@ -61,15 +63,24 @@ function setup(shown: FullRecord = record) {
 
 	const onClose = vi.fn()
 
+	const client = new QueryClient()
+
 	render(
-		<QueryClientProvider client={new QueryClient()}>
+		<QueryClientProvider client={client}>
 			<UIProvider>
 				<CoverDrawer record={shown} onClose={onClose} />
 			</UIProvider>
 		</QueryClientProvider>,
 	)
 
-	return { onClose, drawer: within(screen.getByRole('dialog', { name: 'Choose cover' })) }
+	return { client, onClose, drawer: within(screen.getByRole('dialog', { name: 'Choose cover' })) }
+}
+
+/** Waits until the query of `key` has data, and the drawer shows it. TanStack Query tells React in a timer. */
+async function settle(client: QueryClient, key: QueryKey) {
+	await waitFor(() => expect(client.getQueryData(key)).toBeDefined())
+
+	await act(() => new Promise((resolve) => setTimeout(resolve)))
 }
 
 /** The text of each cover, in the order of the drawer. */
@@ -224,7 +235,10 @@ it('tells that the catalog is busy, and keeps the cover on record', async () => 
 
 	const { drawer } = setup()
 
-	expect(await drawer.findByText('MusicBrainz is busy. Trying again.')).toBeInTheDocument()
+	expect(await drawer.findByText('MusicBrainz is busy. Trying again.')).toHaveAttribute(
+		'role',
+		'status',
+	)
 
 	expect(coverTexts(drawer)).toEqual(['This pressing'])
 })
@@ -232,9 +246,45 @@ it('tells that the catalog is busy, and keeps the cover on record', async () => 
 it('tells that the covers did not load', async () => {
 	vi.mocked(fetchCoveredPressings).mockRejectedValue(new RequestError('Not found', 404))
 
-	const { drawer } = setup()
+	const { drawer } = setup(makeRecord())
 
 	expect(await drawer.findByText("Couldn't load the covers.")).toBeInTheDocument()
+})
+
+it('tells that the cover of the pressing did not load, beside those that did', async () => {
+	vi.mocked(fetchCoveredPressings).mockResolvedValue([japan])
+
+	vi.mocked(fetchRelease).mockRejectedValue(new RequestError('Not found', 404))
+
+	const { drawer } = setup(makeRecord())
+
+	expect(await drawer.findByText("Couldn't load every cover.")).toBeInTheDocument()
+
+	expect(coverTexts(drawer)).toEqual(['Japan2007'])
+})
+
+it('waits for the cover of the pressing before it tells that there is none', async () => {
+	vi.mocked(fetchCoveredPressings).mockResolvedValue([])
+
+	vi.mocked(fetchRelease).mockReturnValue(new Promise(() => {}))
+
+	const { client, drawer } = setup(makeRecord())
+
+	await settle(client, catalogKeys.covers('in-rainbows'))
+
+	expect(drawer.getByText('Loading covers')).toBeInTheDocument()
+
+	expect(drawer.queryByText('No covers for this album.')).toBeNull()
+})
+
+it('shows no cover of the catalog before the list, so none moves', async () => {
+	vi.mocked(fetchCoveredPressings).mockReturnValue(new Promise(() => {}))
+
+	const { client, drawer } = setup(makeRecord())
+
+	await settle(client, catalogKeys.release('united'))
+
+	expect(coverTexts(drawer)).toEqual([])
 })
 
 it('takes one choice at a time, and stays open when its save fails', async () => {
