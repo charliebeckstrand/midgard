@@ -34,6 +34,10 @@ describe('foldText', () => {
 		expect(foldText('Straße Ærø Þór')).toBe('straße æro þor')
 	})
 
+	it('keeps a ligature and a circled digit as one character', () => {
+		expect(foldText('ﬁle ①')).toBe('ﬁle ①')
+	})
+
 	it('keeps the letters of a script with no accents', () => {
 		expect(foldText('売上')).toBe('売上')
 	})
