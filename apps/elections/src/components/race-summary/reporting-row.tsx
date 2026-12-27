@@ -46,9 +46,12 @@ export function IncumbentMark() {
 		<Tooltip trigger={trigger}>
 			<TooltipTrigger>
 				<button type="button" className={cn('inline-flex shrink-0', FOCUS_RING)}>
-					<Text as="span" tone="muted" className="inline-flex">
-						<Icon icon={<Landmark />} size="sm" label="Incumbent" />
-					</Text>
+					<Icon
+						icon={<Landmark />}
+						size="sm"
+						label="Incumbent"
+						className="text-zinc-500 dark:text-zinc-400"
+					/>
 				</button>
 			</TooltipTrigger>
 

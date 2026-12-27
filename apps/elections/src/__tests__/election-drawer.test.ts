@@ -576,6 +576,10 @@ describe('ElectionDrawer', () => {
 		})
 
 		expect(status().textContent).toBe('No district matches.')
+
+		expect(status()).toHaveClass('text-zinc-500')
+
+		expect(status().dataset.slot).toBe('text')
 	})
 
 	it('keeps the rows of a race when the race loads', () => {

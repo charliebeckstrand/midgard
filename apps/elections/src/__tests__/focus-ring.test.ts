@@ -56,7 +56,14 @@ describe('the focus ring of a button that the app draws', () => {
 	it('is the ring of ui on the mark of an incumbent', () => {
 		render(h(IncumbentMark))
 
-		expect(ring(screen.getByRole('button', { name: 'Incumbent' }))).toEqual(linkRing())
+		const button = screen.getByRole('button', { name: 'Incumbent' })
+
+		expect(ring(button)).toEqual(linkRing())
+
+		// The landmark is gray, also on glass, where a muted Text takes the full ink.
+		expect(button.querySelector('svg')).toHaveClass('text-zinc-500')
+
+		expect(button.querySelector('[class*="data-glass"]')).toBeNull()
 	})
 
 	it('is the ring of ui on the Refresh button of a new build', async () => {
