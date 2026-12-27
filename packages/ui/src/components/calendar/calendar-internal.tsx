@@ -62,7 +62,8 @@ export type CalendarInternalHandle = CalendarHandle & {
 	footerKeyDown: (event: KeyboardEvent) => void
 	/**
 	 * The day where the focus enters the days of the shown months, as local
-	 * midnight. It is the day that holds the Tab stop of the grid: the selected
+	 * midnight. It is `entryDate` while a shown month holds that day and it is
+	 * between `min` and `max`. Else it is the day that holds the Tab stop of the grid: the selected
 	 * day when it is between `min` and `max`, else today when it is between them
 	 * and in the shown months, else the first day between them. A day that
 	 * `isDayDisabled` disables can hold the stop, because it keeps the focus. When `getDayProps` selects more than one day,

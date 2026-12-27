@@ -15,7 +15,7 @@ import type { DatePickerRangeProps } from './date-picker'
 export type RangeEnd = 'start' | 'end'
 
 /** The dates of the two fields, each in the field where the reader typed it. @internal */
-type RangeDraft = Record<RangeEnd, Date | null>
+export type RangeDraft = Record<RangeEnd, Date | null>
 
 /** The value of the picker, which has the two ends or is empty. @internal */
 type RangeValue = readonly [Date, Date] | null | undefined
@@ -26,7 +26,7 @@ type DatePickerRangeDraftOptions = {
 	setValue: (value: [Date, Date] | undefined) => void
 	format: DatePickerRangeProps['format']
 	disabled: boolean
-	/** The input of the end field, which also gets the focus when the calendar closes. */
+	/** The input of the end field. */
 	endRef: RefObject<HTMLInputElement | null>
 }
 

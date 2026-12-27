@@ -11,7 +11,7 @@ import { useIntl } from '../../primitives/intl/context'
 import { useLocale } from '../../providers/locale/context'
 import { resolveLocale } from '../../utilities/resolve-locale'
 import type { CalendarInternalHandle } from '../calendar/calendar-internal'
-import { formatDayName } from '../calendar/calendar-utilities'
+import { formatDayName, sameDayOrEmpty } from '../calendar/calendar-utilities'
 import { useCalendarRangeSelection } from '../calendar/use-calendar-range-selection'
 import { useControlName } from '../control/use-control-name'
 import { useControlPickerField } from '../control/use-control-picker-field'
@@ -22,7 +22,7 @@ import { formatRange, resolveFooter, serverLabel } from './date-picker-utilities
 import { useDatePickerGridEntryFocus } from './use-date-picker-grid-entry'
 import type { FooterButton } from './use-date-picker-keyboard'
 import { handleClosedKey } from './use-date-picker-keyboard'
-import type { RangeEnd } from './use-date-picker-range-draft'
+import type { RangeDraft, RangeEnd } from './use-date-picker-range-draft'
 import { useDatePickerRangeDraft } from './use-date-picker-range-draft'
 
 /**
@@ -39,6 +39,19 @@ function rangeLabel(
 	if (!value) return ''
 
 	return formatRange(value[0], value[1], ambient.locale, ambient.dateFormat)
+}
+
+/** The dates of a move of one end: the date of the other field, which stays, and the date of the field itself. @internal */
+type RangeMove = { fixed: Date | null; from: Date | null }
+
+/** Gives the move of `end` for the dates of the two fields. */
+function moveEnds({ start, end: last }: RangeDraft, end: RangeEnd): RangeMove {
+	return end === 'start' ? { fixed: last, from: start } : { fixed: start, from: last }
+}
+
+/** Whether two moves hold the same days. */
+function sameMove(a: RangeMove, b: RangeMove): boolean {
+	return sameDayOrEmpty(a.fixed, b.fixed) && sameDayOrEmpty(a.from, b.from)
 }
 
 /**
@@ -147,6 +160,15 @@ export function useDatePickerRangeState({
 
 	const [activeEnd, setActiveEnd] = useState<RangeEnd>('end')
 
+	// The move that the calendar shows, or `null` while no field opened it.
+	const [move, setMove] = useState<RangeMove | null>(null)
+
+	const resetMove = useCallback(() => {
+		resetSelection()
+
+		setMove(null)
+	}, [resetSelection])
+
 	const draft = useDatePickerRangeDraft({
 		name,
 		value,
@@ -178,18 +200,30 @@ export function useDatePickerRangeState({
 		onOpenChange: onOpenChangeProp,
 		readOnly: field.readOnly,
 		setTouched,
-		onOpen: resetSelection,
+		onOpen: resetMove,
 		onClose: draft.close,
 		returnFocusTo: input ? { start: draft.startRef, end: endInputRef }[activeEnd] : undefined,
 	})
 
-	// Opens the calendar to move one end. The day of the other field stays, so one
-	// press gives the range. While the other field is empty, no day can stay, and
+	// The dates of the two fields can change while the calendar is open: a blur
+	// commits a partial entry after the press that opened it, and the reader can
+	// type in a field. The move then starts again from the new dates.
+	const ends = moveEnds(draft, activeEnd)
+
+	if (open && move && !sameMove(move, ends)) {
+		setMove(ends)
+
+		if (ends.fixed) moveEnd(ends.fixed, ends.from)
+		else resetSelection()
+	}
+
+	// Opens the calendar to move one end. The date of the other field stays, so one
+	// press gives the range. While the other field is empty, no date can stay, and
 	// the calendar takes the two presses of a new range.
 	const openEnd = (end: RangeEnd) => {
 		if (field.readOnly) return
 
-		const fixed = end === 'start' ? draft.end : draft.start
+		const next = moveEnds(draft, end)
 
 		const start = () => {
 			setActiveEnd(end)
@@ -197,7 +231,12 @@ export function useDatePickerRangeState({
 			// The open resets the selection, so the move comes after it.
 			openCalendar()
 
-			if (fixed) moveEnd(fixed, draft[end])
+			setMove(next)
+
+			// After the first press of a new range, that day stays, and the next press
+			// gives the other end.
+			if (open && rangeStart) moveEnd(rangeStart, null)
+			else if (next.fixed) moveEnd(next.fixed, next.from)
 		}
 
 		if (!open) {
@@ -207,10 +246,11 @@ export function useDatePickerRangeState({
 		}
 
 		// The other field takes over the open calendar. The view can move, which
-		// unmounts the focused day, so the focus goes to the entry day at once.
+		// unmounts the focused day, so the focus goes to the entry day at once. A
+		// view with no enabled day has no entry, and the dialog takes the focus.
 		flushSync(start)
 
-		focusFromInput(entryFocusRef.current)
+		focusFromInput(entryFocusRef.current ?? document.getElementById(dialogId))
 	}
 
 	const handleClear = useCallback(() => {
@@ -294,7 +334,7 @@ export function useDatePickerRangeState({
 		onFieldKeyDown,
 		openEnd,
 		activeEnd,
-		onExitComplete: resetSelection,
+		onExitComplete: resetMove,
 		setReference,
 		setFloating: refs.setFloating,
 		getReference,

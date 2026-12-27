@@ -512,6 +512,77 @@ describe('DatePicker range input', () => {
 		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
 	})
 
+	it('keeps the first press when the button of the other field takes over', async ({ clock }) => {
+		clock.set(new Date(2026, 11, 25, 12))
+
+		const { user } = renderInputs()
+
+		await openCalendar(user, 'Start')
+
+		const days = screen.getAllByRole('option')
+
+		await user.click(days[4] as HTMLElement)
+
+		await openCalendar(user, 'End')
+
+		expect(days[4]).toHaveFocus()
+
+		await user.click(days[8] as HTMLElement)
+
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+		expect(start()).toHaveValue('12/05/2026')
+
+		expect(end()).toHaveValue('12/09/2026')
+	})
+
+	it('keeps a date that the reader types in the other field while the calendar is open', async () => {
+		const { user } = renderInputs({ defaultValue: [JAN_3, JAN_9] })
+
+		const field = start()
+
+		await openCalendar(user, 'End')
+
+		fireEvent.change(field, { target: { value: '01/05/2027' } })
+
+		await user.click(day(/January 20,/))
+
+		expect(start()).toHaveValue('01/05/2027')
+
+		expect(end()).toHaveValue('01/20/2027')
+	})
+
+	it('takes two presses after the reader clears the other field in the open calendar', async () => {
+		const { user } = renderInputs({ defaultValue: [JAN_3, JAN_9] })
+
+		const field = start()
+
+		await openCalendar(user, 'End')
+
+		fireEvent.change(field, { target: { value: '' } })
+
+		await user.click(day(/January 20,/))
+
+		await user.click(day(/January 22,/))
+
+		expect(start()).toHaveValue('01/20/2027')
+
+		expect(end()).toHaveValue('01/22/2027')
+	})
+
+	it('gives the dialog the focus when the other end shows no enabled day', async () => {
+		const { user } = renderInputs({
+			defaultValue: [new Date(2026, 5, 10), DEC_28],
+			max: new Date(2026, 7, 31),
+		})
+
+		await openCalendar(user, 'Start')
+
+		await openCalendar(user, 'End')
+
+		expect(screen.getByRole('dialog')).toHaveFocus()
+	})
+
 	it('focuses a day that can take the focus when the end is past max', async () => {
 		const { user } = renderInputs({
 			defaultValue: [JAN_3, JAN_9],
