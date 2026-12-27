@@ -32,6 +32,12 @@ describe('highlightMatches', () => {
 		expect(renderMarks('Pão de Açúcar', 'acucar')).toEqual(['Açúcar'])
 	})
 
+	it('marks a letter with a stroke, and the match after it, in its original form', () => {
+		expect(renderMarks('Tromsø Łódź', 'tromso')).toEqual(['Tromsø'])
+
+		expect(renderMarks('Tromsø Łódź', 'lodz')).toEqual(['Łódź'])
+	})
+
 	it('holds a combining accent in the mark of its letter', () => {
 		expect(renderMarks('cafe\u0301 au lait', 'cafe')).toEqual(['cafe\u0301'])
 	})
@@ -55,8 +61,10 @@ describe('highlightMatches', () => {
 		])
 	})
 
-	it('marks the match of a final sigma, which the case of the full text gives', () => {
+	it('marks the match of a final sigma, from a query with either sigma', () => {
 		expect(renderMarks('Ἀθῆναι ΟΔΟΣ', 'οδος')).toEqual(['ΟΔΟΣ'])
+
+		expect(renderMarks('Ἀθῆναι ΟΔΟΣ', 'οδοσ')).toEqual(['ΟΔΟΣ'])
 	})
 
 	it('marks nothing for a query that folds to no text', () => {
