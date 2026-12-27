@@ -29,6 +29,30 @@ export function fold(text: string) {
 	return foldText(text).replace(/\s+/g, ' ').trim()
 }
 
+/**
+ * A Chinese or Japanese character, or a mark that such text uses. The full-width forms are apart,
+ * because they belong to no script.
+ */
+const UNSPACED = '[\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}\\uFF01-\\uFF60]'
+
+/** The end of a text in Chinese or Japanese. An accent can be a mark of its own, before the fold. */
+const UNSPACED_END = new RegExp(`${UNSPACED}\\p{M}*$`, 'u')
+
+const UNSPACED_START = new RegExp(`^${UNSPACED}`, 'u')
+
+/**
+ * What a line end puts between the text before it and the text after it: a space, or nothing
+ * between two Chinese or Japanese characters.
+ *
+ * @remarks Chinese and Japanese put no space between words, so a line can end inside a word. The
+ * text of the page and the walk that places a match in the drawn runs both use this rule. With two
+ * rules, a mark would move off its ink.
+ * @internal
+ */
+export function lineGap(before: string, after: string) {
+	return UNSPACED_START.test(after) && UNSPACED_END.test(before) ? '' : ' '
+}
+
 /** Inputs to {@link usePdfViewerDocumentPages}. @internal */
 type PdfViewerDocumentPagesOptions = {
 	/** The `src` that the viewer loads, or `undefined` when the consumer gives `pages`. */

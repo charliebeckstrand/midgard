@@ -83,6 +83,8 @@ type PdfViewerPageContextValue = PdfViewerPageTextResult & {
 	 * page does not paint in the box of the reserved size.
 	 */
 	visible: boolean
+	/** Whether the page is in or near the view. A page that is not there names no region. */
+	near: boolean
 	/** The drawn runs of the text layer, where the search measures its matches, or `null`. */
 	runs: HTMLElement | null
 	/** Takes the drawn runs from the text layer, or `null` when they go. */

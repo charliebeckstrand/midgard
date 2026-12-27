@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { commands, userEvent } from 'vitest/browser'
+import { makeInvoicePdf } from '../../__benchmarks__/browser/pdf-fixtures'
 import type { PdfViewerProps } from '../../components/pdf-viewer'
 import { PdfViewer } from '../../components/pdf-viewer'
 import {
@@ -16,8 +17,10 @@ import {
 	waitFor,
 } from '../helpers'
 import { hydrate, serverMarkup } from '../helpers/hydrate'
-import { whitePage } from './helpers/pdf-viewer'
+import { press } from './helpers/drag'
+import { openSearch, servePdfFor, whitePage } from './helpers/pdf-viewer'
 import { settledRect } from './helpers/sample'
+import { budget } from './helpers/wall-clock'
 
 /** Eight Letter pages, and a short last page that cannot reach the middle of the view. */
 const pages = Array.from({ length: 9 }, (_, index) => ({
@@ -340,6 +343,229 @@ describe('PdfViewer continuous scroll', () => {
 		expect(view.top(6)).toBeLessThan(40)
 
 		expect(view.top(6)).toBeGreaterThanOrEqual(0)
+	})
+
+	it('opens each page at its start, one page at a time, and still scrolls to a region on it', async () => {
+		const highlights = [{ id: 'low', page: 3, rect: lowBox, label: 'Low' }]
+
+		const props = { scroll: 'page', defaultZoom: 2, highlights } as const
+
+		const { viewport, rerender } = renderColumn({ ...props, activeHighlightId: null })
+
+		viewport.scrollTop = viewport.scrollHeight
+
+		const end = viewport.scrollTop
+
+		expect(end).toBeGreaterThan(100)
+
+		// A change that turns no page keeps the scroll.
+		await setupUser().click(screen.getByRole('button', { name: 'Rotate' }))
+
+		expect(viewport.scrollTop).toBeGreaterThan(100)
+
+		await setupUser().click(screen.getByLabelText('Current page'))
+
+		await setupUser().click(await screen.findByRole('option', { name: 'Page 2' }))
+
+		await waitFor(() => expect(current()).toBe('2'))
+
+		expect(viewport.scrollTop).toBe(0)
+
+		rerender(<Viewer {...props} activeHighlightId="low" />)
+
+		await waitFor(() => expectInView(viewport, '[data-pdf-highlight-id="low"]'))
+	})
+
+	it('scrolls on with PageDown after the page of the focused region leaves the view', async () => {
+		const { viewport, drawn } = renderColumn({
+			highlights: [{ id: 'first', page: 1, rect: { ...lowBox, y: 0.1 }, label: 'First' }],
+			defaultActiveHighlightId: 'first',
+			onActiveHighlightIdChange: noop,
+		})
+
+		const region = await screen.findByRole('button', { name: 'First' })
+
+		await waitFor(() => expect(bySlot(document, 'pdf-viewer-highlight-label')).not.toBeNull())
+
+		region.focus()
+
+		for (const page of [2, 3, 4, 5]) {
+			const offset = viewport.scrollTop
+
+			await userEvent.keyboard('{PageDown}')
+
+			await waitFor(() => expect(viewport.scrollTop).toBeGreaterThan(offset + 100))
+
+			// The next key waits for the end of this scroll.
+			await waitFor(() => expect(Number(current())).toBeGreaterThanOrEqual(page - 1))
+
+			await settledRect(present(viewport.querySelector('[data-index="8"]'), 'the last page'))
+		}
+
+		expect(region).toHaveFocus()
+
+		await waitFor(() => expect(drawn()).not.toContain(2))
+
+		// The name of a region is outside the viewport on screen, so it goes with the view.
+		await waitFor(() => expect(bySlot(document, 'pdf-viewer-highlight-label')).toBeNull())
+
+		region.blur()
+
+		await waitFor(() => expect(drawn()).not.toContain(1))
+	})
+
+	describe('over the text of a document', () => {
+		/** Renders `count` pages of a document, and finds a run of a page by the start of its text. */
+		function renderDocument(count: number, props: Partial<PdfViewerProps> = {}) {
+			onTestFinished(() => document.getSelection()?.removeAllRanges())
+
+			const { container } = renderUI(
+				<div style={{ width: 500, height: 600 }}>
+					<PdfViewer
+						src={servePdfFor(makeInvoicePdf(count))}
+						scroll="continuous"
+						thumbnails="sheet"
+						{...props}
+					/>
+				</div>,
+			)
+
+			const viewport = present(bySlot(container, 'pdf-viewer-viewport'), 'the viewport')
+
+			const page = (number: number) => viewport.querySelector(`[data-index="${number - 1}"]`)
+
+			const findRun = (number: number, text: string) =>
+				waitFor(
+					() => {
+						const runs = page(number)?.querySelectorAll<HTMLElement>(
+							'[data-slot="pdf-viewer-text-layer"] span',
+						)
+
+						return present(
+							[...(runs ?? [])].find((run) => run.textContent?.startsWith(text)),
+							`${text} on page ${number}`,
+						)
+					},
+					{ timeout: budget(10_000) },
+				)
+
+			/** Presses on the first line of page 1. */
+			const pressFirst = async () => {
+				const from = await findRun(1, 'Linehaul segment 1,')
+
+				from.id = 'from'
+
+				await press('#from', { x: 0.01, y: 0.5 })
+			}
+
+			return { container, viewport, page, findRun, pressFirst }
+		}
+
+		const selected = () => String(document.getSelection())
+
+		it('keeps the selected text of a page out of view, also when its image goes', async () => {
+			// More pages than the rasters that the cache keeps.
+			const { viewport, page, findRun, pressFirst } = renderDocument(12)
+
+			await pressFirst()
+
+			await userEvent.hover(await findRun(1, 'Linehaul segment 3,'))
+
+			await waitFor(() => expect(selected()).toContain('Linehaul segment 2,'))
+
+			await commands.releasePointer()
+
+			const before = selected()
+
+			const image = (number: number) =>
+				page(number)?.querySelector('[data-slot="pdf-viewer-page-image"]') ?? null
+
+			for (let number = 2; number <= 12; number++) {
+				page(number)?.scrollIntoView()
+
+				await waitFor(() => expect(image(number)).not.toBeNull(), { timeout: budget(10_000) })
+			}
+
+			await waitFor(() => expect(image(1)).toBeNull())
+
+			expect(selected()).toBe(before)
+
+			viewport.scrollTop = 0
+
+			await waitFor(() => expect(image(1)).not.toBeNull(), { timeout: budget(10_000) })
+
+			expect(selected()).toBe(before)
+
+			document.getSelection()?.removeAllRanges()
+
+			page(12)?.scrollIntoView()
+
+			await waitFor(() =>
+				expect(page(1)?.querySelector('[data-slot="pdf-viewer-page-frame"]')).toBeNull(),
+			)
+		})
+
+		it('selects each page between the two ends of a selection', async () => {
+			const { page, findRun } = renderDocument(8)
+
+			const start = present(await findRun(1, 'Linehaul segment 1,'), 'the start')
+
+			// The end is on a page that never came near the view.
+			document.getSelection()?.setBaseAndExtent(start, 0, present(page(8), 'page 8'), 0)
+
+			await waitFor(
+				() => {
+					for (const number of [2, 3, 4, 5, 6, 7]) {
+						expect(selected()).toContain(`Page ${number} of 8`)
+					}
+				},
+				{ timeout: budget(10_000) },
+			)
+		})
+
+		it('selects no OCR text between two pages', async () => {
+			const { viewport, findRun, pressFirst } = renderDocument(3, {
+				defaultZoom: 0.5,
+				data: [1, 2].map((page) => ({ page, text: 'Scanned', rect: lowBox })),
+			})
+
+			await pressFirst()
+
+			await userEvent.hover(await findRun(2, 'Linehaul segment 3,'))
+
+			await waitFor(() => expect(selected()).toContain('Page 2 of 3'))
+
+			// While the button is down, the viewport lets only the text of the document take a selection.
+			await commands.releasePointer()
+
+			await waitFor(() => expect(viewport.querySelector('[data-selecting]')).toBeNull())
+
+			expect(selected()).not.toContain('Scanned')
+		})
+
+		it('turns to the page of a match that has no mark, where a part of the page is in view', async () => {
+			const { container, viewport, page, findRun } = renderDocument(4, {
+				search: { highlight: false },
+			})
+
+			await findRun(1, 'Linehaul segment 1,')
+
+			viewport.scrollTop = 60
+
+			await waitFor(() =>
+				expect(present(page(2), 'page 2').getBoundingClientRect().top).toBeLessThan(
+					viewport.getBoundingClientRect().bottom,
+				),
+			)
+
+			expect(current()).toBe('1')
+
+			const { status } = await openSearch(container, 'Page 2 of 4')
+
+			expect(status).toHaveTextContent('1 of 1')
+
+			await waitFor(() => expect(current()).toBe('2'))
+		})
 	})
 
 	describe('over server markup', () => {

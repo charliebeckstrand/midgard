@@ -34,6 +34,16 @@ type PdfViewerPageViewProps = {
 	src: string | undefined
 	/** The CSS size of the frame, where a parent sizes it. Omitted, the frame sizes itself. */
 	frameStyle?: CSSProperties
+	/**
+	 * Whether the page is in or near the view.
+	 * @defaultValue true
+	 */
+	near?: boolean
+	/**
+	 * Whether the page keeps its layers while it has no raster.
+	 * @defaultValue false
+	 */
+	held?: boolean
 }
 
 /**
@@ -51,6 +61,8 @@ export function PdfViewerPageView({
 	data,
 	src,
 	frameStyle,
+	near = true,
+	held = false,
 }: PdfViewerPageViewProps) {
 	const { loading, magnifierSettings } = usePdfViewerContext()
 
@@ -73,12 +85,13 @@ export function PdfViewerPageView({
 			rotation,
 			scale,
 			visible,
+			near,
 			ocrText,
 			documentText,
 			runs,
 			showRuns,
 		}),
-		[page, pageNumber, rotation, scale, visible, ocrText, documentText, runs],
+		[page, pageNumber, rotation, scale, visible, near, ocrText, documentText, runs],
 	)
 
 	return (
@@ -91,13 +104,15 @@ export function PdfViewerPageView({
 					frameStyle={frameStyle ?? scale.frame}
 					imageStyle={{ ...scale.page, visibility: visible ? undefined : 'hidden' }}
 					standIn={standIn}
+					held={held}
 				/>
 			</PdfViewerMagnifierProvider>
 			{/* The OCR text of the page, after its image in the reading order, so a screen
 			    reader reads the content of the page and not only its name (WCAG 1.1.1). Not
-			    live: a page turn speaks "Page X of Y", and the reader goes on into the text. */}
+			    live: a page turn speaks "Page X of Y", and the reader goes on into the text. It takes
+			    no selection, because a drag from one page to the next goes over it. */}
 			{ocrText && (
-				<div data-slot="pdf-viewer-page-text" className="sr-only">
+				<div data-slot="pdf-viewer-page-text" className="sr-only select-none">
 					{ocrText}
 				</div>
 			)}
@@ -109,6 +124,8 @@ export function PdfViewerPageView({
 type PdfViewerPageFrameProps = Pick<PdfViewerPageViewProps, 'page' | 'pageNumber' | 'standIn'> & {
 	/** Whether the page shows on its side. */
 	transposed: boolean
+	/** Whether the page keeps its layers while it has no raster. */
+	held: boolean
 	frameStyle: CSSProperties
 	imageStyle: CSSProperties
 }
@@ -127,6 +144,7 @@ function PdfViewerPageFrame({
 	frameStyle,
 	imageStyle,
 	standIn,
+	held,
 }: PdfViewerPageFrameProps) {
 	const { sizeRaster, measureImage } = usePdfViewerContext()
 
@@ -149,22 +167,25 @@ function PdfViewerPageFrame({
 			style={frameStyle}
 		>
 			{page && hasRaster(page) ? (
+				<PdfViewerPageImage
+					key={page.id ?? pageNumber}
+					page={page}
+					alt={pageLabel(intl, page, pageNumber)}
+					className={k().viewport.page.base}
+					style={imageStyle}
+					onMeasure={(image) => measureImage(page, image)}
+				/>
+			) : (
+				standIn
+			)}
+			{/* Apart from the image, so the cache can drop the raster and the layers keep their nodes. */}
+			{(hasRaster(page) || held) && (
 				<>
-					<PdfViewerPageImage
-						key={page.id ?? pageNumber}
-						page={page}
-						alt={pageLabel(intl, page, pageNumber)}
-						className={k().viewport.page.base}
-						style={imageStyle}
-						onMeasure={(image) => measureImage(page, image)}
-					/>
 					<PdfViewerTextLayer />
 					<PdfViewerHighlights />
 					<PdfViewerSearchHits />
 					<PdfViewerMagnifier />
 				</>
-			) : (
-				standIn
 			)}
 		</div>
 	)

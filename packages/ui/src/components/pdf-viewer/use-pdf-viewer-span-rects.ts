@@ -3,6 +3,7 @@
 import { useLayoutEffect, useState } from 'react'
 import { foldText } from '../../core/fold-text'
 import type { PdfViewerHighlightRect } from './types'
+import { lineGap } from './use-pdf-viewer-document-pages'
 
 /** A part of one text node, from `start` to `end`. */
 type TextPart = { node: Text; start: number; end: number }
@@ -13,22 +14,26 @@ type TextPart = { node: Text; start: number; end: number }
  * @remarks The search folds the text of the page, and the fold can change the length of a
  * text. "é" can be one character or two, and a run of white space becomes one space. This walk
  * applies the same fold to the drawn runs, one character at a time, and keeps the source of
- * each result. The end of a line (`br`) is a space, as it is in the text of the page. It has
- * no source, because it has no ink.
+ * each result. The end of a line (`br`) is what {@link lineGap} gives, as it is in the text of the
+ * page. It has no source, because it has no ink.
  */
 function foldedParts(runs: HTMLElement): (TextPart | null)[] {
 	const parts: (TextPart | null)[] = []
 
-	// True after a space, and at the start, so the text starts with no space and has no two in a row.
-	let spaced = true
+	// The last character. It is a space at the start, so the text starts with no space and has no two
+	// in a row.
+	let last = ' '
+
+	// True after a line end, until the next text tells what the line end puts there.
+	let ended = false
 
 	function add(folded: string, part: TextPart | null) {
 		for (const unit of folded) {
-			const space = /\s/.test(unit)
+			const next = /\s/.test(unit) ? ' ' : unit
 
-			if (space && spaced) continue
+			if (next === ' ' && last === ' ') continue
 
-			spaced = space
+			last = next
 
 			// A character outside the basic plane has two code units, and the search counts them.
 			for (let index = 0; index < unit.length; index++) parts.push(part)
@@ -38,7 +43,7 @@ function foldedParts(runs: HTMLElement): (TextPart | null)[] {
 	const walker = document.createTreeWalker(runs, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT)
 
 	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-		if (node instanceof HTMLBRElement) add(' ', null)
+		if (node instanceof HTMLBRElement) ended = true
 
 		if (!(node instanceof Text)) continue
 
@@ -47,7 +52,15 @@ function foldedParts(runs: HTMLElement): (TextPart | null)[] {
 		for (const unit of node.data) {
 			const end = start + unit.length
 
-			add(foldText(unit), { node, start, end })
+			const folded = foldText(unit)
+
+			if (ended && folded) {
+				add(lineGap(last, folded), null)
+
+				ended = false
+			}
+
+			add(folded, { node, start, end })
 
 			start = end
 		}

@@ -148,8 +148,9 @@ export type PdfViewerProps = Omit<ComponentProps<'section'>, 'children' | 'onLoa
 	 */
 	pageSize?: PdfViewerPageSize
 	/**
-	 * How the reader moves through the pages. `'page'` shows one page at a time. `'continuous'`
-	 * stacks the pages in one scroll, and the page at the middle of the view is the current page.
+	 * How the reader moves through the pages. `'page'` shows one page at a time, and opens each page
+	 * at its start. `'continuous'` stacks the pages in one scroll, and the page at the middle of the
+	 * view is the current page.
 	 *
 	 * @remarks In a continuous scroll, `page` and the page controls scroll to the start of a page,
 	 * and `onPageChange` fires as the reader scrolls. Zoom applies to each page, and Rotate turns the
@@ -403,6 +404,7 @@ export function PdfViewer({
 		activePage,
 		safePage,
 		continuous,
+		goToPage,
 		showPage,
 		settlePage,
 		loading,
@@ -448,7 +450,8 @@ export function PdfViewer({
 						pageCount={loading ? 0 : total}
 						activePage={activePage}
 						safePage={safePage}
-						goToPage={showPage}
+						goToPage={goToPage}
+						showPage={showPage}
 						settlePage={settlePage}
 						continuous={continuous}
 					>

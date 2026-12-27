@@ -258,7 +258,7 @@ export function PdfViewerHighlights() {
 function PdfViewerHighlightLayer({ regions }: { regions: PdfViewerRegion[] }) {
 	const { highlightsVisible } = usePdfViewerContext()
 
-	const { scale } = usePdfViewerPageContext()
+	const { scale, near } = usePdfViewerPageContext()
 
 	const { interactive, activeLabel, nameRef, activate, press, clear, revealRef, revealOnShow } =
 		usePdfViewerHighlightsContext()
@@ -361,7 +361,11 @@ function PdfViewerHighlightLayer({ regions }: { regions: PdfViewerRegion[] }) {
 	 */
 	const previewed = hovered && regions.find((region) => region.id === hovered.id)
 
-	const previewOpen = highlightsVisible && previewing && !!previewed && !previewed.active
+	// A page that stays mounted out of view names no region. A name is outside the viewport on screen,
+	// so the viewport cannot clip it.
+	const named = highlightsVisible && near
+
+	const previewOpen = named && previewing && !!previewed && !previewed.active
 
 	/**
 	 * One delegated handler for the whole layer, as the press below is, not one per region.
@@ -566,7 +570,7 @@ function PdfViewerHighlightLayer({ regions }: { regions: PdfViewerRegion[] }) {
 				ref={active ? nameRef : undefined}
 				anchor={anchor}
 				label={active?.label ?? null}
-				open={highlightsVisible}
+				open={named}
 			/>
 
 			{/*

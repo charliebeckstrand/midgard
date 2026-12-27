@@ -5,12 +5,14 @@ import type { ReactNode } from 'react'
 import { useRef } from 'react'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useIntl } from '../../primitives/intl/context'
+import { useVirtualFocusKeep } from '../../primitives/virtual/use-virtual-focus-keep'
 import { k } from '../../recipes/kata/pdf-viewer'
 import { usePdfViewerContext } from './context'
 import { pageLabel } from './pdf-viewer-messages'
 import { PdfViewerPageView } from './pdf-viewer-page-view'
 import type { PdfViewerSlot, PdfViewerTextItem } from './types'
 import { usePdfViewerPageLayout } from './use-pdf-viewer-page-layout'
+import { usePdfViewerSelectedPages } from './use-pdf-viewer-selected-pages'
 import { usePdfViewerVisiblePages } from './use-pdf-viewer-visible-pages'
 
 /** Props for {@link PdfViewerColumn}. @internal */
@@ -33,6 +35,9 @@ const FILL = { width: '100%', height: '100%' }
  * scroll moves nothing, and a long document costs one empty box for each page out of view. Only
  * the pages in or near the view, and the current page, mount their image and their layers.
  *
+ * A page that holds the focus or selected text stays mounted out of view, because the browser drops
+ * the two when their nodes leave the document. Its image can go.
+ *
  * Server markup cannot scroll to a later page. The column is thus invisible until the hydration has
  * scrolled it there, so the reader does not see the first page go by.
  * @internal
@@ -47,6 +52,13 @@ export function PdfViewerColumn({ data, src, failure }: PdfViewerColumnProps) {
 	const keys = pages.map((page, index) => page.id ?? index)
 
 	const visible = usePdfViewerVisiblePages(listRef, keys, showPages)
+
+	const selected = usePdfViewerSelectedPages(listRef)
+
+	const { keep: focused } = useVirtualFocusKeep(listRef, {
+		getItemKey: (index) => keys[index] ?? index,
+		findIndex: (key) => keys.indexOf(key),
+	})
 
 	const hydrated = useHydrated()
 
@@ -65,6 +77,10 @@ export function PdfViewerColumn({ data, src, failure }: PdfViewerColumnProps) {
 						page={page}
 						pageNumber={index + 1}
 						near={current || visible.includes(index)}
+						held={
+							focused.includes(index) ||
+							(selected !== null && index >= selected.first && index <= selected.last)
+						}
 						failure={current ? failure : null}
 						data={data}
 						src={src}
@@ -81,6 +97,8 @@ type PdfViewerColumnPageProps = PdfViewerColumnProps & {
 	pageNumber: number
 	/** Whether the page is in or near the view, so that it mounts its image and its layers. */
 	near: boolean
+	/** Whether the page holds the focus or selected text, so that it keeps its layers out of view. */
+	held: boolean
 }
 
 /**
@@ -95,6 +113,7 @@ function PdfViewerColumnPage({
 	page,
 	pageNumber,
 	near,
+	held,
 	failure,
 	data,
 	src,
@@ -113,7 +132,7 @@ function PdfViewerColumnPage({
 
 	return (
 		<div data-index={pageNumber - 1} className="relative shrink-0" style={scale.frame}>
-			{near ? (
+			{near || held ? (
 				<PdfViewerPageView
 					page={page}
 					pageNumber={pageNumber}
@@ -121,6 +140,8 @@ function PdfViewerColumnPage({
 					data={data}
 					src={src}
 					frameStyle={FILL}
+					near={near}
+					held={held}
 				/>
 			) : (
 				blank

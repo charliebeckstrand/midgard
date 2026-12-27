@@ -39,6 +39,7 @@ type PdfViewerScrollResult = {
 	showPage: (page: number) => void
 	/**
 	 * Scrolls to the start of the current page when it changed with no scroll, once for each change.
+	 * One page at a time, each page thus opens at its start.
 	 * A reveal calls it with the node that it scrolls to, before its own scroll, so the scroll to the
 	 * page cannot come after the scroll to the node.
 	 */
@@ -128,8 +129,8 @@ export function usePdfViewerScroll({
 	// The scroll that the viewer last set or read: its offset, and the heights that gave it.
 	const seenRef = useRef({ offset: 0, content: 0, view: 0 })
 
-	// The column and the page that `settlePage` last ran for. A new column starts with no scroll, so
-	// it needs the scroll to its page again.
+	// The column and the page that `settlePage` last ran for, or the viewport and the page, one page
+	// at a time. A new column starts with no scroll, so it needs the scroll to its page again.
 	const settledRef = useRef<{ column: Element | null; page: number }>({ column: null, page: 0 })
 
 	const hydrated = useHydrated()
@@ -168,26 +169,8 @@ export function usePdfViewerScroll({
 		if (place.page !== safePage) turnToPage(place.page)
 	})
 
-	// The page can change with no scroll: from the controls, from the consumer, and with a document
-	// that opens at a later page. A page that the scroll made current is there already.
-	const settlePage = useStableEvent((node: Element | null) => {
-		if (!continuous) return
-
-		// Not `viewportRef`: React attaches the ref of a child first, and a reveal runs in one.
-		const viewport = node?.closest<HTMLElement>('[data-slot="pdf-viewer-viewport"]')
-
-		const column = viewport?.querySelector('[data-slot="pdf-viewer-column"]')
-
-		if (!viewport || !column) return
-
-		const settled = settledRef.current
-
-		const opened = settled.column !== column
-
-		if (!opened && settled.page === safePage) return
-
-		settledRef.current = { column, page: safePage }
-
+	/** Scrolls the column to the current page, unless the reader is there already. */
+	const settleColumn = (viewport: HTMLElement, opened: boolean) => {
 		// The reader can scroll server markup before the hydration, and their place holds. The markup of
 		// a later page is not visible yet, so there is no place in it.
 		if (opened && !hydrated && safePage === 1 && viewport.scrollTop > 0) {
@@ -199,6 +182,31 @@ export function usePdfViewerScroll({
 		if (opened || placeRef.current?.page !== safePage) {
 			moveTo(viewport, { page: safePage, middle: null })
 		}
+	}
+
+	// The page can change with no scroll: from the controls, from the consumer, and with a document
+	// that opens at a later page. A page that the scroll made current is there already.
+	const settlePage = useStableEvent((node: Element | null) => {
+		// Not `viewportRef`: React attaches the ref of a child first, and a reveal runs in one.
+		const viewport = node?.closest<HTMLElement>('[data-slot="pdf-viewer-viewport"]')
+
+		const column = continuous
+			? viewport?.querySelector('[data-slot="pdf-viewer-column"]')
+			: viewport
+
+		if (!viewport || !column) return
+
+		const settled = settledRef.current
+
+		const opened = settled.column !== column
+
+		if (!opened && settled.page === safePage) return
+
+		settledRef.current = { column, page: safePage }
+
+		if (continuous) settleColumn(viewport, opened)
+		// The pages share the viewport, so the scroll of the last page is there still.
+		else if (!opened) viewport.scrollTop = 0
 	})
 
 	useLayoutEffect(() => settlePage(viewportRef.current))
