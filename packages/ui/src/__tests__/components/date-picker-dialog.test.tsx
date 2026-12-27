@@ -246,8 +246,8 @@ describe('DatePicker on a phone', () => {
 		expect(onValueChange).not.toHaveBeenCalled()
 	})
 
-	// The draft of a custom range drops when the panel has gone, as it does
-	// when the popover has gone, so the panel opens again on the presets.
+	// The draft of a custom range drops at the next open, so the panel opens
+	// again on the presets.
 	it('opens the relative presets again after a custom range', async () => {
 		const { user } = renderPhonePicker({ relative: true })
 

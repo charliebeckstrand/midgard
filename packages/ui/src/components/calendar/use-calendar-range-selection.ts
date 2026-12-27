@@ -7,7 +7,7 @@ import { orderDates } from './calendar-utilities'
 /**
  * The rules that turn presses and hovers of the days into a range. The first
  * press pins the start, and a hover or a focus of a day previews the end. The
- * second press gives the range in day order, and pins its end, so the band
+ * second press gives the range in day order, and pins its end. The band then
  * stays as it is until `reset` or the next press, which starts a new range.
  * DatePicker resets at its next open, so the band stays through the exit
  * animation, and {@link CalendarRange} resets at the commit.
@@ -19,7 +19,8 @@ import { orderDates } from './calendar-utilities'
  *
  * @param value - The committed range, which the endpoints show while no pick runs.
  * @returns `rangeStart`, the start that the first press pinned, or `null` while
- * no pick runs and while `moveEnd` moves an end.
+ * no pick runs and while `moveEnd` moves an end. `finished` tells that the last
+ * press gave a new range, which the endpoints still show.
  * `select` takes a press, and gives the range when the press ends the pick, else
  * `null`. `reset` clears the pick. `endpoints` holds the `rangeStart`,
  * `rangeEnd`, `hoverDate`, `entryDate`, and `onHoverDateChange` props of
@@ -62,7 +63,8 @@ export function useCalendarRangeSelection(value: readonly [Date, Date] | null | 
 	const pick = rangeStart !== null || moving !== null
 
 	return {
-		rangeStart: moving ? null : rangeStart,
+		rangeStart: moving || finished ? null : rangeStart,
+		finished,
 		select,
 		moveEnd,
 		reset,

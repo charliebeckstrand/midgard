@@ -314,6 +314,26 @@ describe('DatePicker range input', () => {
 		expect(end()).toHaveValue('03/20/2027')
 	})
 
+	it('moves the start after a finished range while the owner keeps the calendar open', async ({
+		clock,
+	}) => {
+		clock.set(new Date(2026, 11, 25, 12))
+
+		const onValueChange = vi.fn()
+
+		const { user } = renderInputs({ open: true, onValueChange })
+
+		await user.click(day(/December 12,/))
+
+		await user.click(day(/December 14,/))
+
+		await openCalendar(user, 'Start')
+
+		await user.click(day(/December 10,/))
+
+		expect(onValueChange).toHaveBeenLastCalledWith([new Date(2026, 11, 10), new Date(2026, 11, 14)])
+	})
+
 	it('takes two presses after the field with the only date takes over the open calendar', async () => {
 		const { user } = renderInputs()
 

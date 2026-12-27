@@ -58,9 +58,9 @@ export function calendarRangeReducer(
 		case 'pinEndpoint':
 			return { ...state, hoverDate: action.date, finished: state.moving === null }
 		case 'hover':
-			// A hover before the first endpoint shows no band, a hover after a finished
-			// range previews nothing, and a hover on the same day changes nothing. Each
-			// keeps the state, so the picker does not render again for it.
+			// A hover before the first endpoint or after a finished range previews
+			// nothing, and a hover on the same day changes nothing. Each keeps the
+			// state, so the picker does not render again for it.
 			if (state.rangeStart === null || state.finished) return state
 
 			if (sameDayOrEmpty(state.hoverDate, action.date)) return state

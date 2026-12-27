@@ -3,7 +3,7 @@ import { describe, expect, vi } from 'vitest'
 import { useDatePickerRangeState } from '../../components/date-picker/use-date-picker-range-state'
 import { makeKeyEvent } from '../helpers'
 import { it } from '../helpers/fake-clock'
-import { expectAnnouncement } from '../helpers/live-region'
+import { expectAnnouncement, liveRegion } from '../helpers/live-region'
 
 const Jan1 = new Date(2025, 0, 1)
 
@@ -264,6 +264,38 @@ describe('useDatePickerRangeState', () => {
 			act(() => result.current.calendar.onDayClick(Jan10))
 
 			await expectAnnouncement('Start date Friday, January 10, 2025. Select the end date.')
+		})
+	})
+
+	describe('finished range', () => {
+		it('announces the start again when a new range starts on the same day', async () => {
+			const { result } = renderHook(() => useDatePickerRangeState({ range: true, open: true }))
+
+			const press = (date: Date) => act(() => result.current.calendar.onDayClick(date))
+
+			press(Jan10)
+
+			await expectAnnouncement('Start date Friday, January 10, 2025. Select the end date.')
+
+			press(Jan20)
+
+			liveRegion()?.replaceChildren()
+
+			press(Jan10)
+
+			await expectAnnouncement('Start date Friday, January 10, 2025. Select the end date.')
+		})
+
+		it('keeps clear hidden through the exit', () => {
+			const result = openRange({ footer: true })
+
+			act(() => result.current.calendar.onDayClick(Jan10))
+
+			act(() => result.current.calendar.onDayClick(Jan20))
+
+			expect(result.current.open).toBe(false)
+
+			expect(result.current.footer.footerButtons).toEqual([])
 		})
 	})
 
