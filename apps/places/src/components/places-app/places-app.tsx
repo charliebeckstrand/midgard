@@ -901,7 +901,7 @@ export function PlacesApp({
 	)
 
 	// The focus that the next map takes, from the map or the crumb that a change of
-	// the view removes.
+	// the view removes or hides.
 	const heldFocusRef = useRef<HeldFocus | null>(null)
 
 	// The page's own trail, as steps that navigate. Every crumb but the last goes

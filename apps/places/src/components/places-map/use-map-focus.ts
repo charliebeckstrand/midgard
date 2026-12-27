@@ -19,7 +19,8 @@ import { heldFocus } from '../../utilities/held-focus'
  * When the old map is the next one to preload, `<Activity>` hides it and React
  * does not remove it. It is then still the active element. The new map thus
  * takes the focus from the old element or from the body. A focus that went to
- * another element in the change stays there.
+ * another element in the change stays there, because the reader or a panel put it
+ * there.
  *
  * @param heldFocusRef - The focus between two maps, which both of them share.
  * @returns The ref of the element around the map.
