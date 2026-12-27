@@ -64,6 +64,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | The skip link of a layout (WCAG 2.4.1) | `ButtonSkip` in `components/button/button-skip.tsx` | `button-skip.test.tsx` |
 | A button of a layout that shows only with the focus | `ButtonReveal` in `components/button/button-reveal.tsx` | `sidebar-open-navigation.test.tsx` |
 | A value inside a range | `clamp` | `no-hand-written-clamp` |
+| The number of a data cell, or of a text that stands for one | `parseNumeric`, `parseNumberText` in `utilities/parse-numeric.ts` | `parse-numeric.test.ts` |
 | Text folded for search | `foldText` | `no-hand-written-fold` |
 | A style flush (§10.7) | `forceStyleFlush` | `no-unused-layout-read` |
 | A press with Ctrl, Meta, or Alt | `hasBrowserModifier` | `browser-modifier-boundary.test.ts` |
