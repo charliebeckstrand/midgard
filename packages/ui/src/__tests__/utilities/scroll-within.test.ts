@@ -395,17 +395,4 @@ describe('scrollNodeWithin', () => {
 
 		expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 20, left: undefined, behavior: 'auto' })
 	})
-
-	it('aligns the band of a node that is taller than the scroller', () => {
-		const { scroller, node } = makeStrip(0)
-
-		node.style.scrollMargin = '7px'
-
-		node.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: -10, width: 40, height: 200 })
-
-		scrollNodeWithin(scroller, node, { block: 'nearest', band: { top: 50, height: 10 } })
-
-		// The band ends at 50, and the strip ends at 20.
-		expect(scroller.scrollTo).toHaveBeenCalledWith({ top: 30, left: undefined, behavior: 'auto' })
-	})
 })

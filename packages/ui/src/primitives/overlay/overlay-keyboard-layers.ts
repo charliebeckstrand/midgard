@@ -5,7 +5,6 @@ import { k } from '../../recipes/kata/overlay'
 import { isApplePlatform } from '../../utilities/apple-platform'
 import { closestFloatingPortal, portalReference } from '../../utilities/floating-portal-registry'
 import { getScroller } from '../../utilities/get-scroller'
-import type { ScrollBand } from '../../utilities/scroll-within'
 import { scrollNodeWithin } from '../../utilities/scroll-within'
 import { focusFromInput } from '../focus/focus-from-input'
 import { opensKeyboard, takesText } from '../focus/focus-keyboard'
@@ -73,25 +72,10 @@ type KeyboardLayer = {
 	flight: MotionValue<number> | null
 }
 
-/** The place in a field that a tap presses, as the keyboard opens. @internal */
-type FieldPress = {
-	field: HTMLElement
-	/** The distance from the top of the field to the finger, in pixels. */
-	top: number
-	/** The caret at the first reveal, or `undefined` before it. A caret that moved is on another line. */
-	caret?: number
-}
-
-/** The room on each side of a press, in pixels. It holds the pressed line, also for a press on the edge of the line. */
-const PRESS_ROOM = 32
-
 const layers = new Set<KeyboardLayer>()
 
 /** The focused element, while the page has the focus. */
 let focused: Element | null = null
-
-/** The press that opens the keyboard, or `null`. The next press and a turn of the screen end it. */
-let press: FieldPress | null = null
 
 /** The layer that owns the keyboard on screen, or `null`. */
 let owner: KeyboardLayer | null = null
@@ -173,8 +157,6 @@ export function registerKeyboardLayer(
 			stop = undefined
 
 			focused = null
-
-			press = null
 
 			cancels = false
 		} else {
@@ -261,8 +243,6 @@ function update() {
 	// Less than one pixel is rounding.
 	const turned = Math.abs(screen.width - last.width) >= 1
 
-	if (turned) press = null
-
 	followPan(viewport)
 
 	for (const layer of layers) {
@@ -285,58 +265,32 @@ function update() {
  * keyboard or a turn of the phone.
  *
  * Each scroller around the field shows the field, from the nearest one out. A field that is
- * taller than its scroller, such as a long text, cannot show in full. That scroller and each
- * one outside it then show the pressed line, while the caret is there ({@link pressBand}). With
- * no press, such a field fills its scroller, and the next one shows that scroller. Only the last
- * scroller glides. The others move at once, so each one measures the field at its new place.
+ * taller than its scroller, such as a long text, fills it. The next one then shows that
+ * scroller. Only the last scroller glides. The others move at once, so each one measures
+ * the field at its new place.
  */
 function revealField(viewport: VisualViewport) {
 	if (!owner || !opensKeyboard(focused) || !covered(owner, viewport)) return
 
 	const behavior = owner.readReducedMotion() ? 'auto' : 'smooth'
 
-	const pressed = pressBand(focused)
-
 	let target = focused
-
-	let band: ScrollBand | undefined
 
 	let scroller = getScroller(target.parentElement, { overflowing: true })
 
 	while (scroller) {
 		const outer = getScroller(scroller.parentElement, { overflowing: true })
 
-		const tall = target.offsetHeight > scroller.clientHeight
-
-		if (tall) band = pressed
-
 		scrollNodeWithin(scroller, target, {
 			block: 'nearest',
 			behavior: outer ? 'instant' : behavior,
 			clearPadding: true,
-			band,
 		})
 
-		if (tall && !pressed) target = scroller
+		if (target.offsetHeight > scroller.clientHeight) target = scroller
 
 		scroller = outer
 	}
-}
-
-/**
- * The band of `field` that holds the pressed line. It is `undefined` for a field of one line,
- * for a press on another field, and after the caret moves. The first reveal reads the caret,
- * because the caret can get to the finger after the click. iOS can report each frame of the
- * keyboard, so one press serves more than one reveal.
- */
-function pressBand(field: HTMLElement): ScrollBand | undefined {
-	if (press?.field !== field || !(field instanceof HTMLTextAreaElement)) return undefined
-
-	press.caret ??= field.selectionStart
-
-	if (press.caret !== field.selectionStart) return undefined
-
-	return { top: press.top - PRESS_ROOM, height: 2 * PRESS_ROOM }
 }
 
 /** The size of `viewport`. A pinch zoom makes the visual viewport smaller, and the scale puts that back. */
@@ -514,9 +468,7 @@ function write(layer: KeyboardLayer) {
 function holdPage(event: MouseEvent) {
 	const viewport = window.visualViewport
 
-	if (event.type === 'mousedown') press = null
-
-	if (!viewport || zoomed(viewport)) return
+	if (viewport && zoomed(viewport)) return
 
 	const field = event.target instanceof Element ? event.target : null
 
@@ -526,14 +478,7 @@ function holdPage(event: MouseEvent) {
 	const focuses =
 		event.type === 'click' ? field === document.activeElement : !event.defaultPrevented
 
-	if (!focuses) return
-
-	// With the keyboard up, the press opens nothing, and a later reveal is not for it.
-	if (event.type === 'mousedown' && !(owner && covered(owner, viewport))) {
-		press = { field, top: event.clientY - field.getBoundingClientRect().top }
-	}
-
-	focusFromInput(field, { preventScroll: true })
+	if (focuses) focusFromInput(field, { preventScroll: true })
 }
 
 /** Adds the listeners of the visual viewport and of the focus. Returns the call that removes them. */
