@@ -10,7 +10,9 @@ import { sameDayOrEmpty } from './calendar-utilities'
  * `null` when the other end has no day yet. With no end that stays, `rangeStart`
  * is `null`, and the next press starts a new range.
  *
- * `finished` tells that the last press gave the range, so the pick is over.
+ * `finished` tells that the last press gave a new range, so the next press
+ * starts another one. The press of a move does not finish it, because the next
+ * press moves the same end again.
  *
  * @internal
  */
@@ -45,7 +47,7 @@ export function calendarRangeReducer(
 		case 'reset':
 			return initialCalendarRangeState
 		case 'startRange':
-			return { ...state, rangeStart: action.date, hoverDate: null, moving: null }
+			return { ...state, rangeStart: action.date, hoverDate: null, moving: null, finished: false }
 		case 'moveEnd':
 			return {
 				rangeStart: action.fixed,
@@ -54,12 +56,14 @@ export function calendarRangeReducer(
 				finished: false,
 			}
 		case 'pinEndpoint':
-			return { ...state, hoverDate: action.date, finished: true }
+			return { ...state, hoverDate: action.date, finished: state.moving === null }
 		case 'hover':
-			// A hover before the first endpoint shows no band, and a hover on the
-			// same day changes nothing. Both keep the state, so the picker does not
-			// render again for them.
-			if (state.rangeStart === null || sameDayOrEmpty(state.hoverDate, action.date)) return state
+			// A hover before the first endpoint shows no band, a hover after a finished
+			// range previews nothing, and a hover on the same day changes nothing. Each
+			// keeps the state, so the picker does not render again for it.
+			if (state.rangeStart === null || state.finished) return state
+
+			if (sameDayOrEmpty(state.hoverDate, action.date)) return state
 
 			return { ...state, hoverDate: action.date }
 	}

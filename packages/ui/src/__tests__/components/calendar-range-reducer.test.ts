@@ -62,6 +62,17 @@ describe('calendarRangeReducer', () => {
 		expect(next.finished).toBe(true)
 	})
 
+	it('hover keeps the state after a finished range', () => {
+		const state: CalendarRangeState = {
+			rangeStart: start,
+			hoverDate: end,
+			moving: null,
+			finished: true,
+		}
+
+		expect(calendarRangeReducer(state, { type: 'hover', date: hover })).toBe(state)
+	})
+
 	it('hover updates only hoverDate', () => {
 		const next = calendarRangeReducer(
 			{ rangeStart: start, hoverDate: null, moving: null, finished: false },

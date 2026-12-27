@@ -1081,6 +1081,32 @@ describe('DatePicker range with an open that its owner controls', () => {
 		])
 	})
 
+	it('keeps the view and the focus when a Form takes the range of an open calendar', async () => {
+		const onMonthChange = vi.fn()
+
+		const user = setupUser()
+
+		renderUI(
+			<Form defaultValues={{ span: [JAN_3, JAN_9] }} onSubmit={vi.fn()}>
+				<DatePicker range name="span" aria-label="Dates" open onMonthChange={onMonthChange} />
+			</Form>,
+		)
+
+		await user.click(screen.getByRole('button', { name: 'Next month' }))
+
+		await user.click(screen.getByRole('button', { name: 'Next month' }))
+
+		onMonthChange.mockClear()
+
+		await user.click(day(/March 12,/))
+
+		await user.click(day(/March 14,/))
+
+		expect(day(/March 14,/)).toHaveFocus()
+
+		expect(onMonthChange).not.toHaveBeenCalled()
+	})
+
 	it('starts a new range after a finished one while the owner keeps the calendar open', async () => {
 		const onValueChange = vi.fn()
 
@@ -1108,5 +1134,9 @@ describe('DatePicker range with an open that its owner controls', () => {
 		])
 
 		expect(screen.getAllByRole('option', { selected: true })).toEqual([day(/January 20,/)])
+
+		await user.click(day(/January 22,/))
+
+		expect(onValueChange).toHaveBeenLastCalledWith([new Date(2027, 0, 20), new Date(2027, 0, 22)])
 	})
 })

@@ -71,8 +71,8 @@ function isStale(move: RangeMove | null, ends: RangeMove): boolean {
  * and previewed end) stays until the next open. Both endpoints therefore stay
  * rendered through the exit animation, instead of snapping to the freshly
  * committed value mid-fade. Each open starts a new pick, also an open by the
- * owner of a controlled `open`. So does a finished pick when that owner keeps
- * the calendar open.
+ * owner of a controlled `open`. When that owner keeps the calendar open, the
+ * next press after a finished pick starts a new one.
  *
  * @returns Trigger props, popover plumbing, `onTriggerKeyDown`,
  * `onFieldKeyDown` (the same for a typed field), `openEnd`, the refs of the two
@@ -154,7 +154,6 @@ export function useDatePickerRangeState({
 		rangeStart,
 		select,
 		moveEnd,
-		finished,
 		reset: resetSelection,
 		endpoints,
 	} = useCalendarRangeSelection(value)
@@ -207,8 +206,7 @@ export function useDatePickerRangeState({
 	// The dates of the two fields can change while the calendar is open, because
 	// the reader can type in a field. The open itself can also commit a partial
 	// entry (`openEnd`). The pick then starts again from the new dates. It also
-	// starts again at each open, and after a finished pick while the calendar stays
-	// open.
+	// starts again at each open.
 	const ends = moveEnds(draft, activeEnd)
 
 	const [wasOpen, setWasOpen] = useState(open)
@@ -219,7 +217,7 @@ export function useDatePickerRangeState({
 		if (!open) setMove(null)
 	}
 
-	const restarts = !wasOpen || finished || isStale(move, ends)
+	const restarts = !wasOpen || isStale(move, ends)
 
 	if (open && restarts) {
 		resetSelection()
