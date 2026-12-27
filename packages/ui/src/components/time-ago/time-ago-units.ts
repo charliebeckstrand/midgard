@@ -3,14 +3,14 @@ import { DAY, HOUR, MINUTE, MONTH, SECOND, WEEK, YEAR } from '../../utilities/ti
 
 type Unit = 'second' | 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year'
 
-// `Intl.RelativeTimeFormat` construction is expensive; the cache holds one instance per locale.
+// `Intl.RelativeTimeFormat` construction is expensive; the cache holds one instance per locale and `numeric` mode.
 const relativeTimeFormatCache = new Map<string, Intl.RelativeTimeFormat>()
 
-function getFormatter(locale: string | undefined) {
+function getFormatter(locale: string | undefined, numeric: 'always' | 'auto') {
 	return getOrCompute(
 		relativeTimeFormatCache,
-		locale ?? '',
-		() => new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }),
+		`${numeric}:${locale ?? ''}`,
+		() => new Intl.RelativeTimeFormat(locale, { numeric }),
 	)
 }
 
@@ -42,7 +42,9 @@ function stepIndex(absMs: number): number {
 
 /**
  * The relative text of an age, such as "5 minutes ago": the rounded magnitude
- * in the unit of the age, signed by `diffMs`.
+ * in the unit of the age, signed by `diffMs`. An age that rounds to zero is
+ * "now". Each other text has its count, such as "1 day ago" and not
+ * "yesterday", because an age does not tell the calendar day, month, or year.
  *
  * @param locale - The locale of the text, or `undefined` for the default of the runtime.
  * @param diffMs - The age in milliseconds, negative for the past.
@@ -52,7 +54,9 @@ export function formatTimeAgo(locale: string | undefined, diffMs: number): strin
 	const { unit, ms } = UNIT_STEPS[stepIndex(Math.abs(diffMs))] ?? YEAR_STEP
 
 	// The signed value rounds, so half a unit in the past rounds toward now.
-	return getFormatter(locale).format(Math.round(diffMs / ms), unit)
+	const count = Math.round(diffMs / ms)
+
+	return getFormatter(locale, count === 0 ? 'auto' : 'always').format(count, unit)
 }
 
 /** The ages, in milliseconds and with no sign, of each count of the step at `index`. */
