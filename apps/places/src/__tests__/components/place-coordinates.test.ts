@@ -47,6 +47,8 @@ describe('parsePosition', () => {
 		'16020 SW Tualatin',
 		'1, 2, 3',
 		'0x10, 5',
+		// The name of a shop.
+		'7 11',
 		// Out of range.
 		'90.5, 10',
 		'10, 180.5',

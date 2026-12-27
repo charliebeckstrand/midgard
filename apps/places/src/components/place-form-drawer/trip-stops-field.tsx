@@ -51,7 +51,8 @@ function savedMatch(place: Place): SavedMatch {
  * the geocoder. A place the reader has been to is the likely answer, and a
  * pick of one visits it again rather than adding it twice. The match of the
  * geocoder for a place that the list already has does not show, because its pick
- * adds the place a second time.
+ * adds the place a second time. The places on record show also when the geocoder
+ * fails.
  */
 function stopProvider(saved: readonly SavedMatch[], search: AddressProvider): AddressProvider {
 	return async (query, options) => {
@@ -65,7 +66,11 @@ function stopProvider(saved: readonly SavedMatch[], search: AddressProvider): Ad
 			if (held.folded.includes(folded)) mine.push(held)
 		}
 
-		const found = await search(query, options)
+		const found = await search(query, options).catch((error: unknown) => {
+			if (mine.length === 0 || options.signal.aborted) throw error
+
+			return []
+		})
 
 		return [
 			...mine.map((held) => held.match),

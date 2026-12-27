@@ -50,6 +50,12 @@ function parseCoordinate(text: string, sides: string, limit: number): number | u
 	return Number((negative ? -size : size).toFixed(DECIMALS))
 }
 
+/**
+ * Two whole numbers with only a space between them, such as `7 11`. They are more
+ * likely the name of a business than a position.
+ */
+const WHOLE_NUMBERS = /^\d+\s+\d+$/
+
 /** The two halves of the text, or as many parts as the text has. */
 function splitPair(text: string): string[] {
 	if (text.includes(',')) return text.split(',')
@@ -69,6 +75,8 @@ function splitPair(text: string): string[] {
  * (`45°43'6.2"N 123°56'6.4"W`).
  */
 export function parsePosition(text: string): Position | undefined {
+	if (WHOLE_NUMBERS.test(text.trim())) return undefined
+
 	const [first, second, ...rest] = splitPair(text.trim())
 
 	if (first === undefined || second === undefined || rest.length > 0) return undefined

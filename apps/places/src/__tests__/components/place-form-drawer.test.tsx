@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import type { AddressProvider, AddressSuggestion } from 'ui/address-input'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlaceFormDrawer } from '../../components/place-form-drawer'
 import { ADDRESS_NOT_FOUND } from '../../components/place-form-drawer/location-form'
 import type { PlaceFormTarget } from '../../components/place-form-drawer/place-form'
-import type { Place } from '../../types'
+import type { Place, PlaceDraft, Trip } from '../../types'
 import { WORLD_COUNTRIES } from '../../utilities/places-country-atlas'
 import { WORLD } from '../../utilities/places-view'
 import { place, trip, visitWith } from '../fixtures'
@@ -31,14 +31,14 @@ const HOUSE: AddressSuggestion = {
 const STORED = place('stored')
 
 /** Renders the drawer that is open on `target`. */
-function renderDrawer(target: PlaceFormTarget, places: Place[] = []) {
-	const onSubmit = vi.fn(async () => STORED)
+function renderDrawer(target: PlaceFormTarget, places: Place[] = [], trips: Trip[] = []) {
+	const onSubmit = vi.fn(async (_draft: PlaceDraft) => STORED)
 
 	const onOpenPlace = vi.fn()
 
 	const onAddVisit = vi.fn()
 
-	render(
+	const drawer = (held: Place[]) => (
 		<PlaceFormDrawer
 			target={target}
 			userId="ada"
@@ -46,15 +46,23 @@ function renderDrawer(target: PlaceFormTarget, places: Place[] = []) {
 			onSubmit={onSubmit}
 			onOpenPlace={onOpenPlace}
 			onAddVisit={onAddVisit}
-			places={places}
-			trips={[]}
+			places={held}
+			trips={trips}
 			view={WORLD}
 			countries={WORLD_COUNTRIES}
-		/>,
-		{ wrapper: UIProvider },
+		/>
 	)
 
-	return { onSubmit, onOpenPlace, onAddVisit }
+	const { rerender, unmount } = render(drawer(places), { wrapper: UIProvider })
+
+	return {
+		onSubmit,
+		onOpenPlace,
+		onAddVisit,
+		unmount,
+		/** Gives the drawer a new list of the places on record. */
+		setPlaces: (held: Place[]) => rerender(drawer(held)),
+	}
 }
 
 /** Types an address and leaves the field. */
@@ -75,6 +83,17 @@ async function save(name: string) {
 	await act(async () => {
 		fireEvent.click(screen.getByRole('button', { name }))
 	})
+}
+
+/** Searches in the form of a new place, and picks the one match. */
+async function pickHouse() {
+	const search = screen.getByLabelText('Search')
+
+	fireEvent.focus(search)
+
+	fireEvent.change(search, { target: { value: '16020' } })
+
+	fireEvent.click(await screen.findByRole('option'))
 }
 
 describe('PlaceFormDrawer', () => {
@@ -292,11 +311,7 @@ describe('PlaceFormDrawer', () => {
 
 		const search = screen.getByLabelText('Search')
 
-		fireEvent.focus(search)
-
-		fireEvent.change(search, { target: { value: '16020' } })
-
-		fireEvent.click(await screen.findByRole('option'))
+		await pickHouse()
 
 		// The match has no name, so the message gives the name on record.
 		const name = screen.getByLabelText('Name')
@@ -322,5 +337,88 @@ describe('PlaceFormDrawer', () => {
 		expect(search).toHaveValue('')
 
 		expect(sessionStorage).toHaveLength(0)
+	})
+
+	// The save of a place outside the states waits for the fine atlas, with the new
+	// place on record and the form still open.
+	it('does not say that the place it just stored is on record', async () => {
+		geocode.mockResolvedValue([HOUSE])
+
+		const { setPlaces } = renderDrawer({ kind: 'place', place: null })
+
+		await pickHouse()
+
+		setPlaces([place('stored', { latitude: HOUSE.latitude, longitude: HOUSE.longitude })])
+
+		// The live region of the page can hold the message of an earlier case.
+		expect(within(screen.getByRole('dialog')).queryByText(/You have this place/)).toBeNull()
+	})
+
+	it('clears the address of a match for coordinates, also after a refresh', async () => {
+		geocode.mockResolvedValue([HOUSE])
+
+		const { unmount } = renderDrawer({ kind: 'place', place: null })
+
+		await pickHouse()
+
+		// The unmount writes the draft, and the next form reads it.
+		unmount()
+
+		renderDrawer({ kind: 'place', place: null })
+
+		expect(screen.getByLabelText('Address')).toHaveValue('16020 SW Tualatin-Sherwood Rd, Sherwood')
+
+		const search = screen.getByLabelText('Search')
+
+		fireEvent.focus(search)
+
+		fireEvent.change(search, { target: { value: '10.5, 20.5' } })
+
+		expect(screen.getByLabelText('Address')).toHaveValue('')
+	})
+
+	it('writes the visits that the place has at the save, and not at the open', async () => {
+		const held = place('p1', { visits: [visitWith('v2', []), visitWith('v1', [])] })
+
+		const { onSubmit, setPlaces } = renderDrawer({ kind: 'visit', place: held, visit: null }, [
+			held,
+		])
+
+		// The delete of a visit ends while the form is open.
+		setPlaces([{ ...held, visits: [visitWith('v2', [])] }])
+
+		await save('Add visit')
+
+		expect(onSubmit.mock.calls[0]?.[0].visits.map((visit) => visit.id)).toEqual(['v2', undefined])
+	})
+
+	it('saves the location of the form where another tab moved the place', async () => {
+		const held = place('p1', { city: 'Paris', country: 'France' })
+
+		const { onSubmit, setPlaces } = renderDrawer({ kind: 'place', place: held }, [held])
+
+		setPlaces([{ ...held, city: 'Lyon', visits: [visitWith('v9', [])] }])
+
+		await save('Save changes')
+
+		expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ city: 'Paris', visits: [{ id: 'v9' }] })
+	})
+
+	it('leaves out the trip of a draft that the reader deleted', async () => {
+		const target: PlaceFormTarget = { kind: 'visit', place: place('p1'), visit: null }
+
+		const { unmount } = renderDrawer(target, [], [trip('t1')])
+
+		fireEvent.click(screen.getByLabelText('Trip'))
+
+		fireEvent.click(await screen.findByRole('option'))
+
+		unmount()
+
+		const { onSubmit } = renderDrawer(target)
+
+		await save('Add visit')
+
+		expect(onSubmit.mock.calls[0]?.[0].visits.at(-1)?.tripId).toBeUndefined()
 	})
 })

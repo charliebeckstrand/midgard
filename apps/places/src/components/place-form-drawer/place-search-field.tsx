@@ -1,13 +1,13 @@
 'use client'
 
 import { LocateFixed } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AddressSuggestion } from 'ui/address-input'
 import { AddressInput } from 'ui/address-input'
 import { Button } from 'ui/button'
 import { Field, Label, Message } from 'ui/fieldset'
 import { Icon } from 'ui/icon'
-import { useFormActions, useFormValue } from 'ui/modules/form'
+import { useFormActions, useFormSelector, useFormValue } from 'ui/modules/form'
 import type { Place, Trip } from '../../types'
 import { viewArea } from '../../utilities/places-area'
 import type { CountryAtlas } from '../../utilities/places-country-atlas'
@@ -111,24 +111,33 @@ export function PlaceSearchField({
 		})
 	}
 
-	const [recorded] = useState(() => actions?.getValue('address'))
+	// Whether the address is the one on file. That address names the position on
+	// file, as a filled address names the position of its match.
+	const onFile = useFormSelector(({ dirtyFields }) => dirtyFields.address === undefined)
 
-	// The address that came with the last match, or with the record on file. It
-	// tells that address apart from one that the reader typed.
-	const filledAddress = useRef(recorded)
+	// The value goes when the address changes, so it is never an edit of its own.
+	const stale = useFormSelector(
+		({ values }) => values.filledAddress !== undefined && values.filledAddress !== values.address,
+	)
+
+	useEffect(() => {
+		if (stale) actions?.setValue('filledAddress', undefined)
+	}, [stale, actions])
 
 	function fillAddress(place: AddressSuggestion) {
 		if (!isPositionMatch(place)) {
 			const address = addressLine(place)
 
-			filledAddress.current = address
-
 			actions?.setValue('address', address)
+
+			actions?.setValue('filledAddress', address)
 
 			return
 		}
 
-		if (actions?.getValue('address') === filledAddress.current) actions?.setValue('address', '')
+		if (onFile || actions?.getValue('address') === actions?.getValue('filledAddress')) {
+			actions?.setValue('address', '')
+		}
 	}
 
 	function fill(place: AddressSuggestion | null) {
@@ -162,10 +171,14 @@ export function PlaceSearchField({
 
 			const address = actions?.getValue('address')
 
+			const filledAddress = actions?.getValue('filledAddress')
+
 			return () => {
 				actions?.setValue('place', place)
 
 				actions?.setValue('address', address)
+
+				actions?.setValue('filledAddress', filledAddress)
 			}
 		},
 	})

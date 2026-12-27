@@ -3,7 +3,7 @@ import { toDay } from './places-filter'
 import type { Groupings } from './places-grouping'
 import { isTrip } from './places-trips'
 import type { PlaceAtlas, PlaceView } from './places-view'
-import { viewAtlas, viewRegion } from './places-view'
+import { PUERTO_RICO, viewAtlas, viewRegion } from './places-view'
 
 /** The regions that hold a visit, per atlas, by the name that the atlas gives them. */
 export type VisitedRegions = Readonly<Record<PlaceAtlas, ReadonlySet<string>>>
@@ -14,7 +14,7 @@ const NOT_STATES = new Set([
 	'Commonwealth of the Northern Mariana Islands',
 	'District of Columbia',
 	'Guam',
-	'Puerto Rico',
+	PUERTO_RICO,
 	'United States Virgin Islands',
 ])
 
@@ -52,10 +52,16 @@ export function visitedRegions(
 ): VisitedRegions {
 	const day = today === null ? null : toDay(today)
 
-	return {
+	const visited = {
 		states: holdingVisit(states.byRegion, day),
 		countries: holdingVisit(countries.byRegion, day),
 	}
+
+	// The world map draws Puerto Rico apart from the United States, which holds its
+	// places, so the outline takes its tint from the state.
+	if (visited.states.has(PUERTO_RICO)) visited.countries.add(PUERTO_RICO)
+
+	return visited
 }
 
 /** A count and its noun, or `null` for a count of 0. */
@@ -70,7 +76,8 @@ function counted(count: number, one: string, many: string, format: FormatNumber)
  * nothing to say, which is also the case in a view cut to one region.
  *
  * The count of the states leaves out the regions of the atlas that are not
- * states. Each count is in the locale of `format`.
+ * states, and the count of the countries leaves out Puerto Rico, which is in the
+ * United States. Each count is in the locale of `format`.
  */
 export function visitedCount(
 	view: PlaceView,
@@ -79,12 +86,12 @@ export function visitedCount(
 ): string | null {
 	if (viewRegion(view) !== null) return null
 
+	const countryCount = [...countries].filter((name) => name !== PUERTO_RICO).length
+
 	const stateCount = [...states].filter((name) => !NOT_STATES.has(name)).length
 
 	const parts = [
-		viewAtlas(view) === 'countries'
-			? counted(countries.size, 'country', 'countries', format)
-			: null,
+		viewAtlas(view) === 'countries' ? counted(countryCount, 'country', 'countries', format) : null,
 		counted(stateCount, 'state', 'states', format),
 	].filter((part) => part !== null)
 

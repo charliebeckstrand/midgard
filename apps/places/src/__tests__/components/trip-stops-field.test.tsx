@@ -103,6 +103,26 @@ describe('TripStopsField', () => {
 		})
 	})
 
+	it('offers a saved place while the geocoder is down', async () => {
+		createPlaceSearch.mockReturnValueOnce(() => Promise.reject(new Error('down')))
+
+		render(
+			<Form<TripValues> defaultValues={tripValues({ trip: null })}>
+				<TripStopsField places={[place('p1', { name: 'Harbor Cafe' })]} />
+			</Form>,
+		)
+
+		press('Add place')
+
+		const search = screen.getByRole('combobox', { name: 'Place 1' })
+
+		fireEvent.focus(search)
+
+		fireEvent.change(search, { target: { value: 'harbor' } })
+
+		expect(await screen.findByRole('option', { name: /Harbor Cafe/ })).toBeInTheDocument()
+	})
+
 	it('visits a saved place that the reader selects, and asks for no category', async () => {
 		const onSubmit = vi.fn()
 

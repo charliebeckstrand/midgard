@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import type { AddressSuggestion } from 'ui/address-input'
 import { Button } from 'ui/button'
 import { Message } from 'ui/fieldset'
@@ -32,7 +33,16 @@ export function PlaceOnRecordMessage({ places, onAddVisit }: PlaceOnRecordMessag
 
 	const { value: name } = useFormValue<string>('name')
 
-	const place = match ? findSamePlace(places, match) : undefined
+	// The places from before this form. A save adds its place to `places` while the
+	// form is still open, and the match in the search is that place.
+	const [known] = useState(() => new Set(places.map((held) => held.id)))
+
+	const place = match
+		? findSamePlace(
+				places.filter((held) => known.has(held.id)),
+				match,
+			)
+		: undefined
 
 	if (place === undefined) return null
 

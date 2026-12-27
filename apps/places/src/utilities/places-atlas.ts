@@ -4,7 +4,7 @@ import countries from 'world-atlas/countries-110m.json'
 import type { BoundedRegion } from './places-geography'
 import { boundRegions, decodeRegions, topologyNames } from './places-geography'
 import type { PlaceAtlas } from './places-view'
-import { drawnRegions, isDrawn } from './places-view'
+import { PUERTO_RICO, drawnRegions, isDrawn } from './places-view'
 import { SMALL_COUNTRIES } from './small-countries'
 
 /**
@@ -89,7 +89,8 @@ export function atlasBounded(atlas: PlaceAtlas): BoundedRegion[] {
 /**
  * The names of the regions of `atlas` that a reader can open, kept for the
  * module. The countries include {@link SMALL_COUNTRIES}, which have a map of
- * their own and no outline on the world map.
+ * their own and no outline on the world map. They leave out {@link PUERTO_RICO},
+ * which opens as a state.
  *
  * Read off the topology and not off the decoded regions. The palette lists each
  * country on the first render, and a decode of the world only for its names
@@ -102,7 +103,10 @@ export function atlasNames(atlas: PlaceAtlas): string[] {
 
 	const drawn = topologyNames(TOPOLOGIES[atlas], atlas).filter(isDrawn)
 
-	const names = atlas === 'countries' ? [...drawn, ...SMALL_COUNTRIES] : drawn
+	const names =
+		atlas === 'countries'
+			? [...drawn.filter((name) => name !== PUERTO_RICO), ...SMALL_COUNTRIES]
+			: drawn
 
 	named.set(atlas, names)
 

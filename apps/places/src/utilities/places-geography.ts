@@ -46,7 +46,18 @@ function withinBounds(
 	return withinLon && lat >= south - latPad && lat <= north + latPad
 }
 
-/** Whether the box of the region `name` holds a record, so that a map cut to the region shows it. */
+/**
+ * How far past the box of a region its map still shows a record, as a share of
+ * the box on each axis. The map has a margin of 9 pixels around the box
+ * (`MAP_FIT_INSET` of ui), which is this share of a box of 900 pixels.
+ */
+const FRAME_MARGIN = 0.01
+
+/**
+ * Whether a map cut to the region `name` shows a record: the box of the region
+ * holds it, or the margin of the frame does ({@link FRAME_MARGIN}). A pier or a
+ * cape can be a little outside the outline that the atlas draws.
+ */
 export function boxHolds(
 	regions: readonly BoundedRegion[],
 	name: string,
@@ -54,7 +65,16 @@ export function boxHolds(
 ): boolean {
 	const region = regions.find((entry) => entry.name === name)
 
-	return region !== undefined && withinBounds(region.bounds, [longitude, latitude])
+	if (region === undefined) return false
+
+	const [[west, south], [east, north]] = region.bounds
+
+	return withinBounds(
+		region.bounds,
+		[longitude, latitude],
+		(north - south) * FRAME_MARGIN,
+		((east - west + 360) % 360) * FRAME_MARGIN,
+	)
 }
 
 /** Kilometers along a degree of latitude, which is the scale the local frame below measures in. */
@@ -383,6 +403,22 @@ export type GroupOptions = {
 	 */
 	snapKm?: number
 	/**
+	 * How far from the outline of the region that `fallback` names a position can
+	 * be and still take that region ahead of the geometry, in kilometers. Omit it
+	 * for a name that never beats the geometry.
+	 */
+	borderKm?: number
+	/**
+	 * The regions that keep each position that the geometry or the snap gives
+	 * them, whatever region `fallback` names within `borderKm`.
+	 */
+	apart?: ReadonlySet<string>
+	/**
+	 * How far from the outline of the region that `fallback` names a position can
+	 * be and take that region last, in kilometers. Omit it for no limit.
+	 */
+	fallbackKm?: number
+	/**
 	 * Answers that an earlier pass over the same atlas gave, by {@link recordKey}.
 	 * A record that it holds reads its region here and not off the geometry.
 	 */
@@ -407,7 +443,7 @@ export function recordKey(
 /**
  * Which region holds each place, keyed by the region's own name.
  *
- * Four answers, in the order they are trusted.
+ * Five answers, in the order they are trusted.
  *
  * `known` is settled before this pass ran and beats the geometry, because it was
  * read off a finer atlas than the one drawn here: a place a 10m atlas put in a
@@ -416,7 +452,15 @@ export function recordKey(
  * Measured over 200 places inside the United States, it takes nearly all of the
  * `geoContains` work out of grouping them against the world.
  *
- * The drawn geometry answers next, so the map and the drill agree about where a
+ * The name that `fallback` gives answers next, but only for a position within
+ * `borderKm` of the outline of that region. An atlas draws a border as a line of
+ * a few points, so a city on it can fall on the wrong side: the 50m world puts
+ * Windsor, Ontario, in the United States. Farther from the border, the geometry
+ * is the better answer, because a geocoder can name the country that a territory
+ * belongs to. A territory on the border of that country is in `apart`, and the
+ * name does not take a position from it.
+ *
+ * The drawn geometry answers after it, so the map and the drill agree about where a
  * point is: a place is in the region whose shape contains it, and that is the
  * same shape the drill opens.
  *
@@ -428,10 +472,12 @@ export function recordKey(
  * `fallback` answers last, and it is the caller's because the field that answers
  * depends on the atlas. It is checked against the drawn regions, so a name the
  * atlas does not carry resolves to nothing rather than to a region that is not
- * on the map. `known` and the snap are not checked that way: one is a name this
- * app chose and the other is a name the atlas itself gave.
+ * on the map. `fallbackKm` limits it to a position near that region, because two
+ * atlases can share a name: Florida is also a department of Uruguay. `known` and
+ * the snap are not checked that way: one is a name this app chose and the other
+ * is a name the atlas itself gave.
  *
- * A place that none of the four answers (mid-ocean, or off the atlas) belongs
+ * A place that none of the five answers (mid-ocean, or off the atlas) belongs
  * to no region and opens no drill. It still draws on the map, because a dot is a
  * position and not a membership.
  *
@@ -448,14 +494,14 @@ export function recordKey(
  * country with no decode of the world.
  *
  * `settled` holds answers of an earlier pass, and it comes after `known`. It
- * holds the last three answers in one, because {@link recordKey} covers all
+ * holds the last four answers in one, because {@link recordKey} covers all
  * that they read.
  */
 export function groupByRegion<T extends Located>(
 	regions: readonly BoundedRegion[] | (() => readonly BoundedRegion[]),
 	places: readonly T[],
 	fallback: (place: Located) => string | undefined,
-	{ known, snapKm, settled }: GroupOptions = {},
+	{ known, snapKm, borderKm, apart, fallbackKm, settled }: GroupOptions = {},
 ): Map<string, T[]> {
 	const grouped = new Map<string, T[]>()
 
@@ -478,10 +524,15 @@ export function groupByRegion<T extends Located>(
 		else list.push(place)
 	}
 
-	/** The region that the geometry, the snap, or the fallback gives, in that order. */
-	function find(place: T): string | null {
-		const at: [number, number] = [place.longitude, place.latitude]
+	/** Whether a position is within `km` of the outline of the drawn region `name`. */
+	function isNear(at: [number, number], name: string, km: number): boolean {
+		const own = geometry().filter((region) => region.name === name)
 
+		return nearestRegion(own, at, km) !== null
+	}
+
+	/** The region whose outline holds a position, or else the nearest one within `snapKm`. */
+	function findDrawn(at: [number, number]): string | null {
 		const held = geometry().find(
 			(region) =>
 				withinBounds(region.bounds, at) &&
@@ -491,17 +542,38 @@ export function groupByRegion<T extends Located>(
 
 		if (held !== undefined) return held.name
 
-		const snapped = snapKm === undefined ? null : nearestRegion(geometry(), at, snapKm)
+		return snapKm === undefined ? null : nearestRegion(geometry(), at, snapKm)
+	}
 
-		if (snapped !== null) return snapped
+	/** Whether the region `name` is near enough to beat `drawnAt`, the answer of the geometry. */
+	function beatsDrawn(at: [number, number], name: string, drawnAt: string | null): boolean {
+		if (borderKm === undefined || (drawnAt !== null && apart?.has(drawnAt))) return false
 
-		const named = fallback(place)
+		return name !== drawnAt && isNear(at, name, borderKm)
+	}
 
-		if (named === undefined) return null
+	/** Whether the atlas draws the region `name`, within `fallbackKm` of a position. */
+	function isDrawnNear(at: [number, number], name: string): boolean {
+		if (fallbackKm !== undefined) return isNear(at, name, fallbackKm)
 
 		drawn ??= new Set(geometry().map((region) => region.name))
 
-		return drawn.has(named) ? named : null
+		return drawn.has(name)
+	}
+
+	/** The region that the border, the geometry, the snap, or the fallback gives, in that order. */
+	function find(place: T): string | null {
+		const at: [number, number] = [place.longitude, place.latitude]
+
+		const named = fallback(place)
+
+		const drawnAt = findDrawn(at)
+
+		if (named !== undefined && beatsDrawn(at, named, drawnAt)) return named
+
+		if (drawnAt !== null || named === undefined) return drawnAt
+
+		return isDrawnNear(at, named) ? named : null
 	}
 
 	for (const place of places) {

@@ -18,6 +18,12 @@ export type LocationValues = {
 	place?: AddressSuggestion
 	/** The address on one line. A pick in the search fills it, and the reader can type it. */
 	address: string
+	/**
+	 * The address that the last pick of a match wrote. It tells that address apart
+	 * from one that the reader typed. No control shows it, and the record does not
+	 * hold it.
+	 */
+	filledAddress?: string
 }
 
 /**

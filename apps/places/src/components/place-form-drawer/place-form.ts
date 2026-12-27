@@ -108,6 +108,14 @@ export function placeValidators(trips: readonly Trip[]) {
 }
 
 /**
+ * The values without a trip that the reader deleted. A draft can hold such a trip
+ * after a refresh. The Trip field cannot show it, and Mimir refuses the visit.
+ */
+export function withoutLostTrip(values: PlaceValues, trips: readonly Trip[]): PlaceValues {
+	return trips.some((trip) => trip.id === values.tripId) ? values : { ...values, tripId: undefined }
+}
+
+/**
  * Turns the visit fields of the form into the visit the store takes.
  *
  * @param values - The filled form values.
@@ -157,8 +165,9 @@ export function toPlaceDraft(
 
 /**
  * The place with the visit of the form, and its `photos`, written into it: a
- * new visit added to its visits, or a stored one replaced. The rest of the
- * place stays as it is.
+ * new visit added to its visits, or a stored one replaced. A stored visit that
+ * the place no longer has is added as a new one, so the entry is not lost. The
+ * rest of the place stays as it is.
  */
 export function toVisitPlaceDraft(
 	values: PlaceValues,
@@ -168,10 +177,12 @@ export function toVisitPlaceDraft(
 ): PlaceDraft {
 	const draft = placeDraft(place)
 
+	const isStored = draft.visits.some((held) => held.id === visit?.id)
+
 	return {
 		...draft,
 		visits:
-			visit === null
+			visit === null || !isStored
 				? [...draft.visits, toVisitDraft(values, photos)]
 				: draft.visits.map((held) =>
 						held.id === visit.id ? toVisitDraft(values, photos, visit.id) : held,

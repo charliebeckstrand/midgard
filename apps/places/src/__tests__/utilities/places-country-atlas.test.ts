@@ -44,6 +44,9 @@ describe('loadCountryAtlas', () => {
 
 		expect(await shows('Portugal', [-16.91, 32.65])).toBe(false)
 
+		// In the sea 22 km south of the outline, which is past the margin of the map.
+		expect(await shows('Portugal', [-7.9, 36.77])).toBe(false)
+
 		const { map } = await loadCountryAtlas()
 
 		// With Bonaire, the frame is 7,000 km.
@@ -59,6 +62,16 @@ describe('loadCountryAtlas', () => {
 		expect(map('Guam')).toBeNull()
 
 		expect(atlasNames('countries')).not.toContain('Guam')
+
+		// The world map also draws Puerto Rico.
+		expect(map('Puerto Rico')).toBeNull()
+
+		expect(atlasNames('countries')).not.toContain('Puerto Rico')
+
+		// In the sea off Ponce, which no state holds.
+		const { countries: coarse } = groupRecords([placeAt('boat', [-66.61, 17.85])])
+
+		expect(coarse.get('boat')).toBe(UNITED_STATES)
 
 		// Off the coast of St. John, which the British Virgin Islands are near.
 		const { countries } = groupRecords(

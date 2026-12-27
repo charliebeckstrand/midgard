@@ -8,7 +8,10 @@ import type { TripPoint } from './places-trips'
 import { getTripIds, isTrip, placesByTrip, tripSpots } from './places-trips'
 import type { PlaceAtlas, PlaceView, RecordRegions } from './places-view'
 import {
+	BORDER_TERRITORIES,
+	COUNTRY_BORDER_KM,
 	COUNTRY_SNAP_KM,
+	STATE_NAME_KM,
 	buildRegions,
 	getCountry,
 	getState,
@@ -59,6 +62,7 @@ export function groupRecords<T extends Located>(
 	countries: CountryAtlas = WORLD_COUNTRIES,
 ) {
 	const byState = groupByRegion(() => atlasBounded('states'), records, getState, {
+		fallbackKm: STATE_NAME_KM,
 		settled: settled?.states,
 	})
 
@@ -75,6 +79,8 @@ export function groupRecords<T extends Located>(
 	const byCountry = groupByRegion(bounded, records, getCountry, {
 		known: knownCountry(states),
 		snapKm: COUNTRY_SNAP_KM,
+		borderKm: COUNTRY_BORDER_KM,
+		apart: BORDER_TERRITORIES,
 		settled: settled?.countries,
 	})
 

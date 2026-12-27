@@ -55,6 +55,31 @@ describe('usePlaceLocation', () => {
 		expect(result.current).toMatchObject({ listing: null, selected: NOTHING_SELECTED })
 	})
 
+	// The palette opens over the form, and its region command points the map.
+	it('takes the form for a new record along, so Back does not open it again', async () => {
+		const { result, step } = renderLocation('country=all')
+
+		step((location) => location.setAdding('places'))
+
+		step((location) => location.setView(JAPAN))
+
+		expect(result.current).toMatchObject({ view: JAPAN, adding: 'places' })
+
+		step((location) => location.setAdding(null))
+
+		const back = new Promise((resolve) => {
+			window.addEventListener('popstate', resolve, { once: true })
+		})
+
+		window.history.back()
+
+		await back
+
+		step(() => {})
+
+		expect(result.current).toMatchObject({ view: WORLD, adding: null })
+	})
+
 	// The palette opens over an index, and its region command points the map.
 	it('closes an open index as the map goes to a region', () => {
 		const { result, step } = renderLocation('country=all&list=places')

@@ -48,7 +48,7 @@ A place opens in the view of its state, or else of its country.
 A trip opens in the smallest view that shows its places: the state or the country that they share, or else the world.
 A trip that goes nowhere yet leaves the map where it is.
 That is so from the search, `My places`, `My trips`, and the link of a visit.
-The country opens only when its map shows the place.
+The country opens only when its map shows the place, in its outline or in the margin around it.
 The map of Portugal leaves out Madeira, so a place there opens in the world.
 The world also opens for a place that no country holds, and for one in the United States that no state holds.
 
@@ -67,6 +67,15 @@ The world map has no outline for a small country, such as Singapore.
 That country counts, and it has a map of its own, but the world shows only the dots on it.
 The states atlas also holds Washington, D.C., and the territories, and the count of states leaves them out.
 Washington, D.C., takes the tint, and the map of the United States does not draw the territories.
+The world map draws Puerto Rico as a country, but a place there is in the United States.
+Its outline thus takes the tint of the state, does not count as a country, and opens the map of the state.
+
+The outlines of the atlas give the country of a place, except near a border.
+Within 3 km of the country that the geocoder names, the place takes that country.
+The outlines put a city such as Windsor, Ontario, on the wrong side.
+The limit is small, because the geocoder names the country of a territory, such as France for Tahiti.
+Hong Kong and Macao are on the border of China, so a place that the outlines put there stays there.
+Thus a place in the wrong outline and more than 3 km from its own country, such as Ceuta, still takes the wrong country.
 
 ## The search of a place
 
@@ -75,6 +84,7 @@ The search of each place of a new trip does the same, and it gives the places on
 `place-coordinates.ts` reads the forms that a reader copies from a map: decimal degrees with a sign or a compass letter, and degrees, minutes, and seconds.
 Coordinates are the exact position of the place, so the address is then not required.
 The geocoder gives only the town near them, and the place saves without it.
+Two whole numbers with only a space between them, such as `7 11`, are a name and not coordinates.
 Coordinates have no name either, so a new trip asks for the name of such a place.
 
 "Use my location" under the search in the form of a place lists the places near the reader, the nearest first.

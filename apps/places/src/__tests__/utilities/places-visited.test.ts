@@ -19,6 +19,8 @@ const portland = placeAt('portland', [-122.67, 45.52])
 
 const washington = placeAt('washington', [-77.03, 38.9])
 
+const sanJuan = placeAt('san-juan', [-66.1, 18.46])
+
 const paris = placeAt('paris', [2.35, 48.86])
 
 const english = new Intl.NumberFormat('en').format
@@ -28,6 +30,13 @@ describe('visitedRegions', () => {
 		expect(visited(portland, paris)).toEqual({
 			states: new Set(['Oregon']),
 			countries: new Set([UNITED_STATES, 'France']),
+		})
+	})
+
+	it('gives Puerto Rico in both atlases, for the outline that each map draws', () => {
+		expect(visited(sanJuan)).toEqual({
+			states: new Set(['Puerto Rico']),
+			countries: new Set([UNITED_STATES, 'Puerto Rico']),
 		})
 	})
 
@@ -66,6 +75,10 @@ describe('visitedCount', () => {
 	// The atlas of the states draws the capital and the territories as regions.
 	it('does not count Washington, D.C., as a state', () => {
 		expect(visitedCount(WORLD, visited(washington), english)).toBe('1 country')
+	})
+
+	it('counts Puerto Rico as the United States, and not as a state', () => {
+		expect(visitedCount(WORLD, visited(sanJuan), english)).toBe('1 country')
 	})
 
 	it('says nothing with no visit, and in a view cut to one region', () => {
