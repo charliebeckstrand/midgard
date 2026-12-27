@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { TripPoint } from '../../utilities/places-trips'
 import {
 	drawnRecords,
 	firstTripVisit,
@@ -182,13 +183,72 @@ describe('drawnRecords', () => {
 
 		const offTrip = place('market')
 
-		const drawn = drawnRecords([onTrip, onOtherTrip, offTrip], [lisbon])
+		const points = new Map<string, TripPoint[]>([
+			['lisbon', [{ region: 'Portugal', spots: [onTrip] }]],
+		])
 
-		expect(drawn.records).toEqual([lisbon, onOtherTrip, offTrip])
+		const drawn = drawnRecords([onTrip, onOtherTrip, offTrip], [lisbon], points, null)
 
-		expect(Object.fromEntries(drawn.drawnAt)).toEqual({ lisbon: 0, tower: 0, cafe: 1, market: 2 })
+		expect(drawn.records.map(({ record }) => record)).toEqual([lisbon, onOtherTrip, offTrip])
 
-		expect(drawnRecords([onTrip, offTrip], []).records).toEqual([onTrip, offTrip])
+		expect(Object.fromEntries(drawn.drawnAt)).toEqual({
+			lisbon: [0],
+			tower: [0],
+			cafe: [1],
+			market: [2],
+		})
+
+		const { records } = drawnRecords([onTrip, offTrip], [], points, null)
+
+		expect(records.map(({ record }) => record)).toEqual([onTrip, offTrip])
+	})
+
+	it('draws a trip in each region that holds its places, and in the cut alone', () => {
+		const coast = trip('coast')
+
+		const [pier, cafe, bridge] = ['pier', 'cafe', 'bridge'].map((id) => place(id))
+
+		if (!pier || !cafe || !bridge) throw new Error('No places')
+
+		const points = new Map<string, TripPoint[]>([
+			[
+				'coast',
+				[
+					{ region: 'Oregon', spots: [pier, cafe] },
+					{ region: 'California', spots: [bridge] },
+				],
+			],
+		])
+
+		const whole = drawnRecords([pier, cafe, bridge], [coast], points, null)
+
+		expect(whole.records.map(({ at }) => at.id)).toEqual(['pier', 'bridge'])
+
+		expect(Object.fromEntries(whole.drawnAt)).toEqual({
+			coast: [0, 1],
+			pier: [0],
+			cafe: [0],
+			bridge: [1],
+		})
+
+		const cut = drawnRecords([bridge], [coast], points, 'California')
+
+		expect(cut.records).toEqual([{ record: coast, at: bridge }])
+
+		expect(cut.drawnAt.get('coast')).toEqual([0])
+	})
+
+	it('stands each trip at its own point, and a place on two trips at the first one', () => {
+		const pier = place('pier')
+
+		const points = new Map<string, TripPoint[]>([
+			['coast', [{ region: 'Oregon', spots: [pier] }]],
+			['again', [{ region: 'Oregon', spots: [pier] }]],
+		])
+
+		const { drawnAt } = drawnRecords([pier], [trip('coast'), trip('again')], points, null)
+
+		expect(Object.fromEntries(drawnAt)).toEqual({ coast: [0], again: [1], pier: [0] })
 	})
 })
 

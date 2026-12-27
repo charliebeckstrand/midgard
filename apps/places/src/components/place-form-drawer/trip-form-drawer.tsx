@@ -14,7 +14,6 @@ import { placeSearch } from './place-geocoder'
 import { PlacePhotosField } from './place-photos-field'
 import type { TripFormTarget, TripValues } from './trip-form'
 import { locateStops, toTripDraft, toTripStops, tripValidators, tripValues } from './trip-form'
-import { TripLocationField } from './trip-location-field'
 import { TripStopsField } from './trip-stops-field'
 import { usePhotoUploads } from './use-photo-uploads'
 
@@ -45,13 +44,13 @@ const locate = createLocator(placeSearch)
 const NEW_TRIP: TripFormTarget = { trip: null }
 
 /**
- * The {@link FormDrawer} that writes a trip: its location, its name, its days,
- * and its photos. A new trip also takes its places, all at once; an edit shows
- * the fields of the trip alone, as an edit of a place hides the fields of its
- * visits.
+ * The {@link FormDrawer} that writes a trip: its name, its days, and its photos.
+ * A new trip also takes its places, all at once; an edit shows the fields of the
+ * trip alone, as an edit of a place hides the fields of its visits.
  *
- * The location is a search for a town, a city, a region, or a country, not an
- * address: a trip often goes to a city before it has an address in it.
+ * The trip has no location field, because each of its places has a location, and
+ * they can be in more than one state or country. A trip with no places holds the
+ * days until the reader knows where it goes.
  */
 export function TripFormDrawer({
 	target,
@@ -111,10 +110,6 @@ export function TripFormDrawer({
 				return undefined
 			}}
 		>
-			<ColumnsItem span="full">
-				<TripLocationField />
-			</ColumnsItem>
-
 			<Field name="name" required>
 				<Label>Name</Label>
 

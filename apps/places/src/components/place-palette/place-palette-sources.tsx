@@ -28,8 +28,8 @@ function regionDescription(
 	return `${kind} · ${placeCount(count, format)}`
 }
 
-/** Where a record is, as its row shows it: the city and the state or the country. */
-function locatedDescription(record: Place | Trip): string {
+/** Where a place is, as its row shows it: the city and the state or the country. */
+function locatedDescription(record: Place): string {
 	const where = [record.city, record.state ?? record.country].filter(Boolean).join(', ')
 
 	return where === '' ? record.address : where
@@ -84,11 +84,13 @@ export function placeSource(
 
 /**
  * The source of the stored trips, newest first by their first day. An empty
- * query shows the newest trips. The row mark is the square of the trip mark on
- * the map, and the menu of a row is the menu of the trip.
+ * query shows the newest trips. `formatWhere` gives where a trip goes, on one
+ * line, which the row shows and the search reads. The row mark is the square of
+ * the trip mark on the map, and the menu of a row is the menu of the trip.
  */
 export function tripSource(
 	trips: readonly Trip[],
+	formatWhere: (trip: Trip) => string,
 	openTrip: (trip: Trip) => void,
 	actions: TripActions,
 ): PaletteSource {
@@ -101,9 +103,9 @@ export function tripSource(
 			(trip): PaletteCommand => ({
 				id: trip.id,
 				label: trip.name,
-				description: locatedDescription(trip),
+				description: formatWhere(trip),
 				icon: <Swatch shape={shape} color={color} className="mx-1" />,
-				keywords: [trip.city, trip.state, trip.country, trip.address].join(' '),
+				keywords: formatWhere(trip),
 				run: () => openTrip(trip),
 				menu: tripMenuItems(trip, actions),
 			}),

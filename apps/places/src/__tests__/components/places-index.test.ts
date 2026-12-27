@@ -13,7 +13,7 @@ function renderPlaces(places = [place('a')]) {
 			open: true,
 			onOpenChange: vi.fn(),
 			places,
-			regionByPlace: new Map(places.map(({ id }) => [id, 'Oregon'])),
+			regionsByPlace: new Map(places.map(({ id }) => [id, ['Oregon']])),
 			onOpen: vi.fn(),
 			opened: null,
 			onBack: vi.fn(),

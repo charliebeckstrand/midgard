@@ -1,7 +1,6 @@
 import type { MapFeatureCollection } from 'ui/modules/map'
 import type { Region } from '../elections/regions'
-import type { Bounds } from '../utilities/atlas-shapes'
-import { featurePolygons, ringsBounds } from '../utilities/atlas-shapes'
+import { boundsAspect, shapeBounds } from '../utilities/atlas-shapes'
 import { cacheByKey } from './cache-by-key'
 import { subregionFeatures } from './subregion-features'
 
@@ -15,16 +14,6 @@ const PLACES = 100
 
 /** The key of a region across the countries. */
 const regionKey = ({ country, id }: Region) => `${country}:${id}`
-
-/** The bounds of the shapes of a collection. */
-export function shapeBounds({ features }: MapFeatureCollection): Bounds {
-	return ringsBounds(features.flatMap((shape) => featurePolygons(shape).flat()))
-}
-
-/** The ratio of the width to the height of some bounds. */
-export function boundsAspect([x0, y0, x1, y1]: Bounds): number {
-	return (x1 - x0) / (y1 - y0)
-}
 
 /**
  * The subregions of a region from the atlas of its country, such as the counties

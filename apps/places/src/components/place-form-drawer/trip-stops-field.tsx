@@ -97,12 +97,14 @@ export function TripStopsField({ places }: { places: readonly Place[] }) {
 
 	const savedMatches = useMemo(() => new Set(saved.map((held) => held.match)), [saved])
 
-	// The location of the trip, which the search prefers the matches near.
-	const { value: location } = useFormValue<AddressSuggestion>('location')
+	// The first place of the trip, which the search prefers the matches near.
+	const { value: stops } = useFormValue<StopRow[]>('stops')
 
-	const latitude = location?.latitude
+	const first = stops?.find((stop) => stop.match?.latitude !== undefined)?.match
 
-	const longitude = location?.longitude
+	const latitude = first?.latitude
+
+	const longitude = first?.longitude
 
 	const provider = useMemo(() => {
 		const near =

@@ -1,4 +1,4 @@
-import type { FormatNumber, MapRecord, Place, RecordKind, Trip, Visit } from '../types'
+import type { FormatNumber, Located, MapRecord, Place, RecordKind, Trip, Visit } from '../types'
 import type { PlaceLocation } from './places-url'
 import { selectedIds } from './places-url'
 
@@ -106,6 +106,22 @@ export function isTrip(record: MapRecord): record is Trip {
 	return 'startsOn' in record
 }
 
+/** Whether a trip has a location of its own, as an older trip can. */
+function hasLocation(trip: Trip): trip is Trip & Located {
+	return trip.latitude !== undefined && trip.longitude !== undefined
+}
+
+/**
+ * The positions that say where a trip goes: its places, in the order of the
+ * trip. An older trip with no places is at its own location. Each other trip
+ * with no places goes nowhere yet, and has none.
+ */
+export function tripSpots(trip: Trip, places: readonly Place[] = []): readonly Located[] {
+	if (places.length > 0) return places
+
+	return hasLocation(trip) ? [trip] : []
+}
+
 /** The ids of the trips that a place is on: the trips that its visits name. */
 export function getTripIds(place: Place): string[] {
 	return place.visits.flatMap((visit) => visit.tripId ?? [])
@@ -143,29 +159,63 @@ export function showsTrip(
 }
 
 /**
- * The records that the map draws, the trips first, and the index of the point
- * that stands for each record. While the map draws a trip, the trip is the one
- * point for its places: a place on a drawn trip is not drawn, and it stands at
- * the point of its trip.
+ * One point of a trip on a map: the positions of the trip in one region of the
+ * map, in the order of the trip. The point is at the first one. `region` is
+ * `undefined` for the positions that no region holds.
+ */
+export type TripPoint = { region: string | undefined; spots: readonly [Located, ...Located[]] }
+
+/** A record that the map draws, and the position of its point. */
+export type DrawnRecord = { record: MapRecord; at: Located }
+
+/**
+ * The points that the map draws, the trips first, and the indexes of the points
+ * that stand for each record. A trip has a point in each region that holds its
+ * places, and in the one region of a map that is cut to it. While the map draws
+ * a trip, a place on that trip is not drawn, and it stands at the point of the
+ * trip in its region.
+ *
+ * @param pointsByTrip - The points of each trip, by the id of the trip.
+ * @param cut - The one region that the map shows, or `null` for each region.
  */
 export function drawnRecords(
 	places: readonly Place[],
 	trips: readonly Trip[],
-): { records: MapRecord[]; drawnAt: ReadonlyMap<string, number> } {
-	const tripAt = new Map(trips.map((trip, index) => [trip.id, index]))
+	pointsByTrip: ReadonlyMap<string, readonly TripPoint[]>,
+	cut: string | null,
+): { records: DrawnRecord[]; drawnAt: ReadonlyMap<string, readonly number[]> } {
+	const drawnAt = new Map<string, readonly number[]>()
 
-	const drawnAt = new Map(tripAt)
+	const records: DrawnRecord[] = []
 
-	const records: MapRecord[] = [...trips]
+	for (const trip of trips) {
+		const points = (pointsByTrip.get(trip.id) ?? []).filter(
+			(point) => cut === null || point.region === cut,
+		)
+
+		const first = records.length
+
+		for (const { spots } of points) {
+			// A place on two trips stands at the first one.
+			for (const spot of spots) {
+				if (!drawnAt.has(spot.id)) drawnAt.set(spot.id, [records.length])
+			}
+
+			records.push({ record: trip, at: spots[0] })
+		}
+
+		drawnAt.set(
+			trip.id,
+			points.map((_, index) => first + index),
+		)
+	}
 
 	for (const place of places) {
-		const onTrip = getTripIds(place)
-			.map((id) => tripAt.get(id))
-			.find((index) => index !== undefined)
+		if (drawnAt.has(place.id)) continue
 
-		drawnAt.set(place.id, onTrip ?? records.length)
+		drawnAt.set(place.id, [records.length])
 
-		if (onTrip === undefined) records.push(place)
+		records.push({ record: place, at: place })
 	}
 
 	return { records, drawnAt }

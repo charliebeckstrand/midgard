@@ -3,12 +3,8 @@ import { US_READER } from '../countries/us/reader'
 import { findContest, findElection } from '../elections/registry'
 import type { ListedElection } from '../utilities/levels'
 import {
-	NO_FILTER,
-	activeFilters,
 	electionDays,
 	electionStatus,
-	filterElections,
-	levelFilterOptions,
 	monthDay,
 	openingDay,
 	statusGroups,
@@ -68,31 +64,6 @@ describe('the level pages', () => {
 		])
 
 		expect(statusGroups([locals]).map((group) => group.heading)).toEqual(['Upcoming'])
-	})
-
-	it('gives the year and the country filter their distinct options, so a filter of one option can hide', () => {
-		const options = levelFilterOptions(all)
-
-		expect(options.year.map((option) => option.value)).toEqual(['2020', '2028', '2026', '2024'])
-
-		expect(options.country).toEqual([
-			{ value: 'us', label: 'United States' },
-			{ value: 'br', label: 'Brazil' },
-		])
-
-		expect(levelFilterOptions([midterms]).country).toHaveLength(1)
-	})
-
-	it('lets through only the elections that match each set field', () => {
-		expect(filterElections(all, NO_FILTER)).toHaveLength(all.length)
-
-		expect(filterElections(all, { year: null, country: 'br' })).toEqual([locals])
-
-		expect(filterElections(all, { year: '2026', country: 'us' })).toEqual([midterms])
-
-		expect(filterElections(all, { year: '2028', country: 'br' })).toEqual([])
-
-		expect(activeFilters({ year: '2026', country: null })).toBe(1)
 	})
 
 	it('opens the calendar on the first election of the list', () => {

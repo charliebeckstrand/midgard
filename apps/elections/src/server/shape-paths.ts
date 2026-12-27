@@ -2,8 +2,15 @@ import type { MapFeatureCollection } from 'ui/modules/map'
 import { COUNTRY_ATLASES } from '../countries/atlases'
 import type { CountryCode } from '../countries/types'
 import type { Region } from '../elections/regions'
-import { atlasFeatures, boundsViewBox, featurePolygons, ringsPath } from '../utilities/atlas-shapes'
-import { boundsAspect, shapeBounds, subregionCollection } from './subregion-shapes'
+import {
+	atlasFeatures,
+	boundsAspect,
+	boundsViewBox,
+	featurePolygons,
+	ringsPath,
+	shapeBounds,
+} from '../utilities/atlas-shapes'
+import { subregionCollection } from './subregion-shapes'
 
 /** The shapes of a map as SVG path data, for a picture that no browser draws. */
 export type ShapePaths = {

@@ -1,7 +1,7 @@
 import type { ChartPress } from 'ui/modules/chart'
 import type { MapPointDatum } from 'ui/modules/map'
 import { CATEGORY_BY_VALUE, RECORD_KIND_META } from '../../constants'
-import type { MapRecord } from '../../types'
+import type { DrawnRecord } from '../../utilities/places-trips'
 import { isTrip } from '../../utilities/places-trips'
 
 /**
@@ -15,11 +15,11 @@ import { isTrip } from '../../utilities/places-trips'
  * level above the places by shape as well as by color. A summary keeps the
  * mark's own color, since it stands for several.
  */
-export function recordStops(records: readonly MapRecord[]): MapPointDatum[] {
-	return records.map((record) => ({
-		at: [record.longitude, record.latitude],
+export function recordStops(records: readonly DrawnRecord[]): MapPointDatum[] {
+	return records.map(({ record, at }) => ({
+		at: [at.longitude, at.latitude],
 		label: record.name,
-		detail: record.city,
+		detail: at.city,
 		...(isTrip(record)
 			? { shape: RECORD_KIND_META.trips.shape, color: RECORD_KIND_META.trips.color }
 			: {

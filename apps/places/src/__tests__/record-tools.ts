@@ -14,6 +14,7 @@ export function makeRecordTools(fields: Partial<RecordTools> = {}): RecordTools 
 		tripActions: { onAddPlace: vi.fn(), onEditTrip: vi.fn(), onDeleteTrip: vi.fn() },
 		tripLink: { trips: new Map(), href: () => '#', open: vi.fn() },
 		placesByTrip: new Map(),
+		formatWhere: () => '',
 		onOpenPlace: vi.fn(),
 		onOrderTrip: vi.fn(),
 		...fields,

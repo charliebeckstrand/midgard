@@ -7,15 +7,11 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { TripFormDrawer } from '../../components/place-form-drawer/trip-form-drawer'
 import { trip } from '../fixtures'
 
-const { geocode, findArea } = vi.hoisted(() => ({
-	geocode: vi.fn<AddressProvider>(),
-	findArea: vi.fn<AddressProvider>(),
-}))
+const { geocode } = vi.hoisted(() => ({ geocode: vi.fn<AddressProvider>() }))
 
 vi.mock('../../components/place-form-drawer/place-geocoder', () => ({
 	placeSearch: geocode,
 	createPlaceSearch: () => geocode,
-	areaGeocoder: findArea,
 }))
 
 /** The trip that each save stores. */
@@ -25,10 +21,6 @@ beforeEach(() => {
 	sessionStorage.clear()
 
 	geocode.mockReset().mockResolvedValue([])
-
-	findArea
-		.mockReset()
-		.mockResolvedValue([{ id: 'R1:state', label: 'Oregon', latitude: 44, longitude: -120 }])
 })
 
 const press = (name: string) =>
@@ -84,10 +76,6 @@ it('saves typed coordinates with the town that the geocoder finds at the submit'
 		{ wrapper: UIProvider },
 	)
 
-	type('Location', 'oregon')
-
-	fireEvent.click(await screen.findByRole('option', { name: /Oregon/ }))
-
 	fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Coast' } })
 
 	fireEvent.change(screen.getByRole('textbox', { name: 'Dates Start' }), {
@@ -132,7 +120,7 @@ it('saves typed coordinates with the town that the geocoder finds at the submit'
 	expect(onOpenTrip).toHaveBeenCalledExactlyOnceWith(STORED)
 })
 
-it('requires the location, the name, and the dates', async () => {
+it('requires the name and the dates, and asks for no location', async () => {
 	const onSubmit = vi.fn(async () => STORED)
 
 	render(
@@ -149,7 +137,9 @@ it('requires the location, the name, and the dates', async () => {
 
 	await press('Add trip')
 
-	expect(screen.getAllByText('Fill in this field.')).toHaveLength(3)
+	expect(screen.getAllByText('Fill in this field.')).toHaveLength(2)
+
+	expect(screen.queryByRole('combobox', { name: 'Location' })).toBeNull()
 
 	expect(onSubmit).not.toHaveBeenCalled()
 })

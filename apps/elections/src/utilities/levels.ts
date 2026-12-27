@@ -1,6 +1,5 @@
 import type { DateText } from 'ui/server'
 import { formatDateText } from 'ui/server'
-import { COUNTRIES } from '../countries'
 import type { Election } from '../elections/registry'
 import type { CountedOffice } from './race-math'
 import { countedRaces, isCounting } from './race-math'
@@ -8,7 +7,7 @@ import { countedRaces, isCounting } from './race-math'
 /**
  * The pages of a level: every election, the elections of a year, and the
  * elections of a country in a year. Each level page is the same compilation of
- * the elections of its scope, with the same views and the same filters.
+ * the elections of its scope, with the same views.
  */
 
 /** Whether the votes of an election are being counted, are still to come, or are in. */
@@ -30,74 +29,6 @@ export function electionStatus(offices: readonly CountedOffice[]): ElectionStatu
 	if (!voted) return 'upcoming'
 
 	return isCounting(races) ? 'live' : 'past'
-}
-
-/**
- * The filters of a level page. A `null` field filters nothing. The filters
- * name only what every election has, a year and a country, so they hold for
- * the elections of each country.
- */
-export type LevelFilterValue = {
-	year: string | null
-	country: string | null
-}
-
-/** The filter value that filters nothing. */
-export const NO_FILTER: LevelFilterValue = { year: null, country: null }
-
-/** One option of a filter of a level page. */
-export type LevelFilterOption = { value: string; label: string }
-
-/** The options of each filter of a level page. */
-export type LevelFilterOptions = Record<keyof LevelFilterValue, LevelFilterOption[]>
-
-/** The distinct options of a field of the elections, in the order that the elections give them. */
-function distinct(
-	elections: readonly Election[],
-	options: (election: Election) => LevelFilterOption[],
-): LevelFilterOption[] {
-	const byValue = new Map<string, LevelFilterOption>()
-
-	for (const election of elections) {
-		for (const option of options(election)) {
-			if (!byValue.has(option.value)) byValue.set(option.value, option)
-		}
-	}
-
-	return [...byValue.values()]
-}
-
-/**
- * The options of each filter for the elections of a level. A filter with fewer
- * than two options narrows nothing, so the page does not show it: the page of a
- * country shows no country filter.
- */
-export function levelFilterOptions(elections: readonly Election[]): LevelFilterOptions {
-	return {
-		year: distinct(elections, (election) => [
-			{ value: String(election.year), label: String(election.year) },
-		]),
-		country: distinct(elections, (election) => [
-			{ value: election.country, label: COUNTRIES[election.country].name },
-		]),
-	}
-}
-
-/** The number of the fields of a filter value that filter something. */
-export function activeFilters(filter: LevelFilterValue): number {
-	return Object.values(filter).filter((value) => value !== null).length
-}
-
-/** The elections that each field of a filter value lets through. */
-export function filterElections(
-	elections: readonly ListedElection[],
-	filter: LevelFilterValue,
-): ListedElection[] {
-	return elections.filter(
-		(election) =>
-			(filter.year === null || String(election.year) === filter.year) &&
-			(filter.country === null || election.country === filter.country),
-	)
 }
 
 /** One group of the list view: the elections of one status. */

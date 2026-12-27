@@ -14,6 +14,7 @@ import './geometry'
 import './jsdom-stubs'
 import './locale-guard'
 import { clearCookies } from '../helpers/clear-cookies'
+import { clearHash } from '../helpers/clear-hash'
 
 declare module 'vitest' {
 	interface ProvidedContext {
@@ -133,6 +134,11 @@ afterEach(async () => {
 	// The locale provider writes a cookie, and the window keeps it for each later
 	// case and file of the worker.
 	clearCookies()
+
+	// jsdom follows a link to a hash, and the window keeps the hash for each later
+	// case and file of the worker. jsdom follows the link in a task after the
+	// click, and that task runs before the wait above ends.
+	clearHash()
 
 	// The appearance and locale providers store each choice in web storage, and
 	// the window keeps it for each later case and file of the worker.

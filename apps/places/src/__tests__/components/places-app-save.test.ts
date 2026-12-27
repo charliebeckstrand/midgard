@@ -14,7 +14,7 @@ import type { PlaceDraft, TripDraft } from '../../types'
 import { WORLD_COUNTRIES, countryAtlasQuery } from '../../utilities/places-country-atlas'
 import { regionSeed } from '../../utilities/places-grouping'
 import { UNITED_STATES } from '../../utilities/places-view'
-import { placeAt, trip } from '../fixtures'
+import { bareTrip, placeAt, placeOnTrip } from '../fixtures'
 
 // A case that opens a country starts the load of this file. The import keeps its
 // transform out of the time limit of that case.
@@ -156,9 +156,11 @@ describe('PlacesApp save', () => {
 	it('opens a new trip in that country', async () => {
 		const [longitude, latitude] = SINGAPORE
 
-		const stored = trip('stored', { longitude, latitude })
+		const stored = bareTrip('stored')
 
-		vi.mocked(createTrip).mockResolvedValue({ trip: stored, places: [] })
+		const stop = placeOnTrip('stop', 'stored', [longitude, latitude])
+
+		vi.mocked(createTrip).mockResolvedValue({ trip: stored, places: [stop] })
 
 		const opened = await opensIn('trip', async () => {
 			await act(async () => void (await tripForm?.onSubmit({} as TripDraft, [])))

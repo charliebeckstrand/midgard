@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { WORLD_COUNTRIES, loadCountryAtlas } from '../../utilities/places-country-atlas'
 import {
 	groupRecords,
+	groupTravel,
 	newRecordView,
 	readRegionSeed,
 	regionSeed,
 } from '../../utilities/places-grouping'
+import { tripSpots } from '../../utilities/places-trips'
 import { UNITED_STATES } from '../../utilities/places-view'
-import { placeAt } from '../fixtures'
+import { bareTrip, placeAt, placeOnTrip, trip } from '../fixtures'
 
 const places = [
 	placeAt('portland', [-122.67, 45.52], { state: 'Oregon', country: 'United States' }),
@@ -15,12 +17,12 @@ const places = [
 ]
 
 const trips = [
-	placeAt('biarritz', [-1.8, 43.48], { country: 'France' }),
-	placeAt('atlantic', [-40, 30]),
+	trip('biarritz', { longitude: -1.8, latitude: 43.48, country: 'France' }),
+	trip('atlantic', { longitude: -40, latitude: 30, country: undefined }),
 ]
 
 /** One record for each way that a grouping settles: a state, a country, a snap to a coast, and nothing. */
-const records = [...places, ...trips]
+const records = [...places, ...trips.flatMap((held) => tripSpots(held))]
 
 /** The two inverses of a grouping, which name the region of each record. */
 function regions(...input: Parameters<typeof groupRecords>) {
@@ -85,9 +87,90 @@ describe('regionSeed', () => {
 	})
 })
 
+describe('groupTravel', () => {
+	const pier = placeOnTrip('pier', 'coast', [-123.97, 45.2])
+
+	const bridge = placeOnTrip('bridge', 'coast', [-122.27, 41.8])
+
+	const louvre = placeOnTrip('louvre', 'tour', [2.34, 48.86])
+
+	const canal = placeOnTrip('canal', 'tour', [4.89, 52.37])
+
+	const coast = bareTrip('coast', { visitOrder: ['pier-visit', 'bridge-visit'] })
+
+	const tour = bareTrip('tour', { visitOrder: ['louvre-visit', 'canal-visit'] })
+
+	const idea = bareTrip('idea')
+
+	const older = trip('older')
+
+	const travel = groupTravel([pier, bridge, louvre, canal], [coast, tour, idea, older])
+
+	const ids = (held: readonly { id: string }[] = []) => held.map((record) => record.id)
+
+	it('puts a trip in each state and country of its places, in the order of the trip', () => {
+		expect(travel.states.regions.get('coast')).toEqual(['Oregon', 'California'])
+
+		expect(travel.countries.regions.get('coast')).toEqual([UNITED_STATES])
+
+		expect(travel.countries.regions.get('tour')).toEqual(['France', 'Netherlands'])
+
+		expect(ids(travel.states.byRegion.get('California'))).toEqual(['bridge', 'coast'])
+	})
+
+	it('gives a trip a point at its first place of each region', () => {
+		expect(
+			travel.states.points.get('coast')?.map(({ region, spots }) => [region, spots[0].id]),
+		).toEqual([
+			['Oregon', 'pier'],
+			['California', 'bridge'],
+		])
+	})
+
+	it('opens a trip in the smallest view that shows its places', () => {
+		expect(travel.getView(coast)).toEqual({ country: UNITED_STATES, state: null })
+
+		expect(travel.getView(tour)).toEqual({ country: null, state: null })
+
+		expect(travel.getView(pier)).toEqual({ country: UNITED_STATES, state: 'Oregon' })
+	})
+
+	it('names each region where a trip goes one time', () => {
+		const cafe = placeOnTrip('cafe', 'coast', [-123.96, 45.21])
+
+		const longer = groupTravel([pier, bridge, cafe], [coast])
+
+		expect(longer.formatWhere(coast)).toBe('Oregon, California')
+
+		expect(travel.formatWhere(tour)).toBe('France, Netherlands')
+	})
+
+	it('puts a trip with no places nowhere', () => {
+		expect(travel.countries.regions.has('idea')).toBe(false)
+
+		expect(travel.countries.points.get('idea')).toEqual([])
+
+		expect(travel.getView(idea)).toBeNull()
+
+		expect(travel.formatWhere(idea)).toBe('')
+	})
+
+	it('puts an older trip at its own location, until it has a place', () => {
+		expect(travel.countries.regions.get('older')).toEqual(['Portugal'])
+
+		expect(travel.formatWhere(older)).toBe('Lisbon, Portugal')
+
+		const moved = groupTravel([placeOnTrip('eiffel', 'older', [2.29, 48.86])], [older])
+
+		expect(moved.countries.regions.get('older')).toEqual(['France'])
+
+		expect(ids(moved.located)).toEqual(['eiffel'])
+	})
+})
+
 describe('newRecordView', () => {
 	it('gives the state, the country, or the world of a record that no grouping holds', () => {
-		expect(records.map((record) => newRecordView(record))).toEqual([
+		expect(records.map((record) => newRecordView([record]))).toEqual([
 			{ country: UNITED_STATES, state: 'Oregon' },
 			{ country: 'France', state: null },
 			{ country: 'France', state: null },
@@ -123,7 +206,7 @@ describe('the fine atlas', () => {
 	it('opens a new place in its own country, and in the world where no map shows it', async () => {
 		const atlas = await loadCountryAtlas()
 
-		expect(abroad.map((record) => newRecordView(record, atlas).country)).toEqual([
+		expect(abroad.map((record) => newRecordView([record], atlas)?.country)).toEqual([
 			'Singapore',
 			'Greece',
 			'Malaysia',
