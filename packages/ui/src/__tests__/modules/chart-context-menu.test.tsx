@@ -321,7 +321,29 @@ describe('Chart context menu', () => {
 
 		openFullscreen(container)
 
-		expect(screen.getByRole('dialog', { name: 'Revenue by quarter' })).toBeInTheDocument()
+		const dialog = screen.getByRole('dialog', { name: 'Revenue by quarter' })
+
+		// With no subtitle, the header holds no empty description.
+		expect(bySlot(dialog, 'dialog-description')).toBeNull()
+	})
+
+	it('keeps an explicit ratio in the fullscreen copy', () => {
+		const { container } = renderUI(
+			<BarChart
+				aria-label="Revenue by quarter"
+				data={data}
+				series={[...series]}
+				aspectRatio="4/3"
+			/>,
+		)
+
+		const ratio = getSlot(container, 'chart-figure').style.aspectRatio
+
+		openFullscreen(container)
+
+		expect(ratio).not.toBe('')
+
+		expect(getSlot(screen.getByRole('dialog'), 'chart-figure').style.aspectRatio).toBe(ratio)
 	})
 
 	it('opens the fullscreen dialog from the Fullscreen action, and closes it on Escape', () => {

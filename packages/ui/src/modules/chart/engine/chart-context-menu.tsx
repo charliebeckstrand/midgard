@@ -270,9 +270,10 @@ function exportCsv(source: ChartReadoutSource | null): string {
  * Download CSV. Fullscreen opens a large
  * dialog holding a live, re-mounted copy of the chart, centered at its aspect
  * ratio. The header of the dialog shows the title and the subtitle of the chart,
- * with the X close at the end, so the copy draws no header of its own. Image downloads rasterize the whole chart, legend included, unless
- * `downloadLegend` is off. A touch hold on the chart opens the same menu, as
- * {@link ContextMenu} does on any surface.
+ * with the X close at the end. The copy thus draws no header of its own. Image
+ * downloads rasterize the whole chart, legend included, unless `downloadLegend`
+ * is off. A touch hold on the chart opens the same menu, as {@link ContextMenu}
+ * does on any surface.
  *
  * @remarks Image export draws the chart through an SVG `foreignObject`, so its
  * HTML chrome and SVG marks capture together. It inlines computed styles, so
