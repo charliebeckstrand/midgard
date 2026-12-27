@@ -65,14 +65,14 @@ export type FormDrawerProps<V extends Record<string, unknown>> = {
 }
 
 /**
- * The drawer that a record form sits in: the title and the
- * close, the fields in two columns from `sm`, and Cancel and the submit button.
+ * The drawer that a record form sits in: the title and the close, the fields in
+ * two columns from `sm`, and Cancel and the submit button.
  * The message of a refused write shows at the buttons, because the fields
  * scroll. A close asks before it drops an entry, and a refresh keeps the entry.
  *
  * Each record form of an app is one of these, such as the place form and the
- * trip form of Places, so the panels answer the same corner, grow the same way,
- * and say a refused write the same way.
+ * trip form of Places. Thus the panels answer the same corner, grow the same
+ * way, and say a refused write the same way.
  */
 export function FormDrawer<V extends Record<string, unknown>>({
 	open,

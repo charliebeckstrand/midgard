@@ -216,7 +216,8 @@ After a change to the Mimir API, run `pnpm --filter shared openapi`.
 The contract is in asgard's [`.claude/docs/midgard.md`](https://github.com/charliebeckstrand/asgard/blob/main/.claude/docs/midgard.md).
 
 Photos are in a private bucket on DigitalOcean Spaces.
-The form uploads each new file when it saves, through `shared/photos`: Mimir signs an upload address through `/api/photos/uploads`, and the browser puts the file at that address.
+The form uploads each new file when it saves, through `shared/photos`.
+Mimir signs an upload address through `/api/photos/uploads`, and the browser puts the file at that address.
 A visit or a trip stores the object key of each photo, and Mimir reads each photo back with an address that holds for at least 45 minutes.
 An open page thus reads the places and the trips again each 30 minutes.
 
