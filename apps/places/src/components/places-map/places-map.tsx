@@ -46,11 +46,18 @@ const SUMMARY_NAMES = 3
  * The readout of a summary: the names of the records it stands for, up to
  * {@link SUMMARY_NAMES}, then how many more. A summary can hold places and
  * trips together, and its names say what it holds where a count of one kind
- * would not. A name shows one time, because a trip has a point in each of its
- * regions. The count of the rest is in the locale of `format`.
+ * would not. A trip can have more than one point in a summary, so each name in
+ * `tripNames` shows one time. Two places can share a name, and each one counts.
+ * The count of the rest is in the locale of `format`.
  */
-function summaryNames(labels: readonly string[], format: FormatNumber): string {
-	const names = [...new Set(labels)]
+function summaryNames(
+	labels: readonly string[],
+	tripNames: ReadonlySet<string>,
+	format: FormatNumber,
+): string {
+	const names = labels.filter(
+		(label, index) => !tripNames.has(label) || labels.indexOf(label) === index,
+	)
 
 	const named = names.slice(0, SUMMARY_NAMES).join(', ')
 
@@ -139,10 +146,13 @@ export function PlacesMap({
 }: PlacesMapProps) {
 	const intl = useIntl()
 
+	const tripNames = useMemo(() => new Set(trips.map((trip) => trip.name)), [trips])
+
 	// Held, because `MapPoints` keys its readout rows on this identity.
 	const clusterDetail = useCallback(
-		(_count: number, _span: number, labels: string[]) => summaryNames(labels, intl.formatNumber),
-		[intl.formatNumber],
+		(_count: number, _span: number, labels: string[]) =>
+			summaryNames(labels, tripNames, intl.formatNumber),
+		[tripNames, intl.formatNumber],
 	)
 
 	// The one region the view is cut to, or `null` for the whole atlas.

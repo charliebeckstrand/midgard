@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'auth'
 import { createElement as h } from 'react'
 import { seed } from 'shared/queries'
@@ -320,6 +320,44 @@ describe('PlacesApp', () => {
 			expect(address).toMatchObject({ trip: 'coast', country: UNITED_STATES })
 
 			expect(state).toBeUndefined()
+		})
+
+		it('names the region that the map is cut to for a trip through two states', async () => {
+			const stops = [
+				placeOnTrip('pier', 'coast', [-123.97, 45.2]),
+				placeOnTrip('bridge', 'coast', [-122.27, 41.8]),
+			]
+
+			const query = new URLSearchParams({
+				country: UNITED_STATES,
+				state: 'Oregon',
+				trip: 'coast',
+			})
+
+			renderApp(query.toString(), [bareTrip('coast')], stops)
+
+			// The panel names both states on one line, and its crumb names one.
+			const panel = within(await screen.findByRole('dialog'))
+
+			expect(panel.getByText('Oregon')).toBeInTheDocument()
+
+			expect(panel.queryByText('California')).toBeNull()
+		})
+
+		it('names the region that each picked trip shares', async () => {
+			const stops = [
+				placeOnTrip('arch', 'tour', [2.35, 48.86]),
+				placeOnTrip('canal', 'tour', [4.9, 52.37]),
+				placeOnTrip('dam', 'dutch', [4.89, 52.37]),
+			]
+
+			renderApp('country=all&trip=tour&trip=dutch', [bareTrip('tour'), bareTrip('dutch')], stops)
+
+			const panel = await screen.findByRole('dialog')
+
+			expect(panel).toHaveTextContent('Netherlands')
+
+			expect(panel).not.toHaveTextContent('France')
 		})
 
 		it('leaves the map where it is for a trip with no places', async () => {

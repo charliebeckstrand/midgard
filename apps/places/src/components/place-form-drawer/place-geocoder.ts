@@ -5,8 +5,8 @@ import { withPositions } from './place-coordinates'
 
 /**
  * The search of a place that prefers the matches near a position or in an area.
- * The position is that of a place on the same trip, and the area is the
- * state or the country on the map. With neither, it prefers none.
+ * The position is where the trip goes, and the area is the state or the country
+ * on the map. With neither, it prefers none.
  *
  * Photon ranks by prominence and returns businesses beside plain addresses, so a
  * name typed in the search resolves to the business that carries it.

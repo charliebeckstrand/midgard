@@ -35,8 +35,9 @@ import { usePositionEntry } from './use-position-entry'
  * one that the reader typed for this position.
  *
  * The search prefers the matches near the last place of the trip that the Trip
- * field names. With no such place, it prefers the matches in the state or the
- * country on the map.
+ * field names. An older trip with no places has its own location in place of
+ * them. With neither, the search prefers the matches in the state or the country
+ * on the map.
  */
 export function PlaceSearchField({
 	trips,

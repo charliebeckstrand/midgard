@@ -3,7 +3,7 @@ import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createElement as h } from 'react'
 import type { ChartPress } from 'ui/modules/chart'
-import type { MapPlatProps } from 'ui/modules/map'
+import type { MapPlatProps, MapPointsProps } from 'ui/modules/map'
 import { describe, expect, it, vi } from 'vitest'
 import type { PlacesMapProps } from '../../components/places-map/places-map'
 import { PlacesMap } from '../../components/places-map/places-map'
@@ -16,6 +16,9 @@ const handlers: {
 	region?: (region: string, index: number, press: ChartPress) => void
 	point?: (id: string, index: number, merged: number[], press: ChartPress) => void
 } = {}
+
+/** The clustering that the map gave to its points at the last render. */
+let cluster: MapPointsProps['cluster']
 
 /** The rows of the tint that the map gave to its regions at the last render. */
 let rows: readonly object[] = []
@@ -47,8 +50,10 @@ vi.mock('ui/modules/map', async (original) => ({
 
 		return props.children
 	},
-	MapPoints: (props: { onClick: typeof handlers.point }) => {
+	MapPoints: (props: { onClick: typeof handlers.point; cluster: typeof cluster }) => {
 		handlers.point = props.onClick
+
+		cluster = props.cluster
 
 		return null
 	},
@@ -134,6 +139,25 @@ describe('PlacesMap presses', () => {
 		handlers.region?.('Ohio', 1, CLICK)
 
 		expect(onDrill.mock.calls).toEqual([['Oregon'], ['Ohio']])
+	})
+})
+
+describe('PlacesMap summary', () => {
+	/** What the map says of a point that merged the points with these names. */
+	function summary(...labels: string[]) {
+		return typeof cluster === 'object' ? cluster.detail?.(labels.length, 0, labels) : undefined
+	}
+
+	it('names a trip one time where two of its points merge', () => {
+		renderMap({ trips: [trip('t1', { name: 'Coast' })] })
+
+		expect(summary('Coast', 'Coast', 'Pier')).toBe('Coast, Pier')
+	})
+
+	it('counts each of the places that share a name', () => {
+		renderMap()
+
+		expect(summary('Cafe', 'Cafe', 'Cafe', 'Cafe', 'Pier')).toBe('Cafe, Cafe, Cafe and 2 more')
 	})
 })
 

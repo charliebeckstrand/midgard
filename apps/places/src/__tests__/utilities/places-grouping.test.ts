@@ -135,8 +135,12 @@ describe('groupTravel', () => {
 		expect(travel.getView(pier)).toEqual({ country: UNITED_STATES, state: 'Oregon' })
 	})
 
-	it('names where a trip goes', () => {
-		expect(travel.formatWhere(coast)).toBe('Oregon, California')
+	it('names each region where a trip goes one time', () => {
+		const cafe = placeOnTrip('cafe', 'coast', [-123.96, 45.21])
+
+		const longer = groupTravel([pier, bridge, cafe], [coast])
+
+		expect(longer.formatWhere(coast)).toBe('Oregon, California')
 
 		expect(travel.formatWhere(tour)).toBe('France, Netherlands')
 	})

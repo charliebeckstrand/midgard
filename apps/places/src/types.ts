@@ -39,7 +39,7 @@ export type Photo = Schemas['Photo']
 /** The file types that a photo upload takes. */
 export type PhotoType = Schemas['PhotoUploadRequest']['contentType']
 
-/** Where a record is: the address on one line, its parts, and its position. A place and a trip share it. */
+/** Where a record is: the address on one line, its parts, and its position. */
 export type LocationDraft = Schemas['Location']
 
 /**

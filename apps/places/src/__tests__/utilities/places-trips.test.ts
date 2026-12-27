@@ -237,6 +237,19 @@ describe('drawnRecords', () => {
 
 		expect(cut.drawnAt.get('coast')).toEqual([0])
 	})
+
+	it('stands each trip at its own point, and a place on two trips at the first one', () => {
+		const pier = place('pier')
+
+		const points = new Map<string, TripPoint[]>([
+			['coast', [{ region: 'Oregon', spots: [pier] }]],
+			['again', [{ region: 'Oregon', spots: [pier] }]],
+		])
+
+		const { drawnAt } = drawnRecords([pier], [trip('coast'), trip('again')], points, null)
+
+		expect(Object.fromEntries(drawnAt)).toEqual({ coast: [0], again: [1], pier: [0] })
+	})
 })
 
 describe('isTrip', () => {

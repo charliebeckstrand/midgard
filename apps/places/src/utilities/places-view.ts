@@ -419,18 +419,23 @@ export function groupTrail(
  * What a summary dot's own places are called, as the step of the panel's trail
  * under the region they stand in.
  *
- * The city where every place of the group shares one, because that is the name
- * the reader already has for a cluster of places in one town. A group that spans
+ * `spots` holds the positions of the group: each place, and the places of each
+ * trip. The name is the city that they all share, because that is the name the
+ * reader already has for a cluster of places in one town. A group that spans
  * cities, or holds a place with no city, gets the count instead: a technical
  * term such as "cluster" names how the map drew the dots, and not where they are.
- * The count is in the locale of `format`.
+ * `count` is the number of records of the group, in the locale of `format`.
  */
-export function groupName(group: readonly Pick<Located, 'city'>[], format: FormatNumber): string {
-	const cities = new Set(group.map((place) => place.city))
+export function groupName(
+	spots: readonly Pick<Located, 'city'>[],
+	count: number,
+	format: FormatNumber,
+): string {
+	const cities = new Set(spots.map((spot) => spot.city))
 
 	const [only] = cities
 
-	return cities.size === 1 && only ? only : `${format(group.length)} nearby`
+	return cities.size === 1 && only ? only : `${format(count)} nearby`
 }
 
 /** The region that holds each record, by its id, in each atlas ({@link buildRegions}). */

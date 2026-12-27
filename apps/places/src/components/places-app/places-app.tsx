@@ -437,7 +437,8 @@ function PlacesHeader({ user, steps, paletteSources, cut, counts, records }: Pla
 /**
  * The region that holds the first record of `selected`, or `null` where
  * nothing is selected or no region holds it. A trip can be in more than one
- * region, and the region that the view is cut to then comes first.
+ * region. The region that the view is cut to then comes first, and after it the
+ * one that holds each record of `selected`.
  */
 function regionOfFirst(
 	selected: readonly MapRecord[],
@@ -446,7 +447,13 @@ function regionOfFirst(
 ): string | null {
 	const names = selected[0] === undefined ? [] : (regions.get(selected[0].id) ?? [])
 
-	return cut !== null && names.includes(cut) ? cut : (names[0] ?? null)
+	if (cut !== null && names.includes(cut)) return cut
+
+	const shared = names.find((name) =>
+		selected.every((record) => regions.get(record.id)?.includes(name)),
+	)
+
+	return shared ?? names[0] ?? null
 }
 
 /**

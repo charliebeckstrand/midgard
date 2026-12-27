@@ -87,6 +87,26 @@ describe('TripDetails', () => {
 		expect(screen.queryByText('2 visits')).toBeNull()
 	})
 
+	it('leaves out the line of where a trip goes for a trip that goes nowhere yet', () => {
+		const details = (where: string) => (
+			<TripDetails
+				trip={trip('lisbon')}
+				where={where}
+				places={[]}
+				onOpenPlace={() => {}}
+				onOrder={() => {}}
+			/>
+		)
+
+		const { container, rerender } = render(details('Portugal'))
+
+		expect(container.querySelectorAll('.lucide-map-pin')).toHaveLength(1)
+
+		rerender(details(''))
+
+		expect(container.querySelectorAll('.lucide-map-pin')).toHaveLength(0)
+	})
+
 	it('opens the place with all its visits', () => {
 		const onOpenPlace = vi.fn()
 

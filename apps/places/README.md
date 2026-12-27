@@ -85,8 +85,10 @@ The save takes the match that the form found, and asks the geocoder only when it
 A pick also fills the category, from the kind of place that the map data gives, while the reader has not picked one.
 `place-category-match.ts` holds the kinds that tell a category, and each other kind leaves the field empty.
 
-The search of a place prefers the matches near the last place of the trip that the Trip field names, or near the first place of the new trip.
-With no such place, the search in the form of a place prefers the matches in the state or the country on the map.
+The search of a place prefers the matches near the last place of the trip that the Trip field names.
+For an older trip with no places, it prefers the matches near the location of the trip.
+In the form of a new trip, it prefers the matches near the first place that the reader picked.
+With no such position, the search in the form of a place prefers the matches in the state or the country on the map.
 
 When the match is a place on record, the form says so under the name and offers a new visit to that place.
 The visit takes the day, the trip, the rating, the photos, and the review that the reader filled.
@@ -150,7 +152,8 @@ While the map draws a trip, the places on that trip are in its squares, and they
 Points that land close together merge into one, whatever their kind, and the count of a merged point is the number of dots and squares that it holds.
 A merged point that holds a trip is a square.
 One pick opens one panel, which lists the places and the trips of the point under their own headings.
-`groupTravel` finds the region of each position and puts a trip in each region that holds its places, so the drill, the panel, the index, and the palette use one code path for both kinds.
+`groupTravel` finds the region of each position, and it puts a trip in each region that holds its places.
+The drill, the panel, the index, and the palette thus use one code path for both kinds.
 
 A trip stores no list of places.
 A place is on a trip when one of its visits names the trip with `tripId`, and the Trip field of a visit is the one control that sets it.
