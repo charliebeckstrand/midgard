@@ -4,14 +4,15 @@ import { readBarcode } from './catalog-query'
 
 /**
  * A text for a comparison. MusicBrainz writes the curly apostrophe of
- * `Sgt. Pepper’s` and the hyphen of `10‐inch` as their own characters, and a
- * keyboard gives the plain ones.
+ * `Sgt. Pepper’s`, the hyphen of `10‐inch`, and the dots of `…And Justice for
+ * All` as their own characters, and a keyboard gives the plain ones.
  */
 function fold(text: string): string {
 	return foldText(text)
 		.replace(/[‘’ʼ′]/g, "'")
 		.replace(/[“”″]/g, '"')
 		.replace(/[‐-―−]/g, '-')
+		.replace(/…/g, '...')
 }
 
 /** A catalog number with no space and no hyphen, because each label and each person writes them in another way. */

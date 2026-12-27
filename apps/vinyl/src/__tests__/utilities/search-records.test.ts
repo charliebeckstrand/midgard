@@ -8,7 +8,7 @@ const debut = makeRecord({ id: 'debut', title: 'Début', artist: 'Björk', catal
 
 const pepper = makeRecord({
 	id: 'pepper',
-	title: 'Sgt. Pepper’s “10‐inch”',
+	title: 'Sgt. Pepper’s “10‐inch” …',
 	artist: 'The Beatles',
 	catalogNumber: 'BLU 2001',
 })
@@ -26,7 +26,7 @@ it.each([
 	['a catalog number with no hyphen', 'tplp 31', ['debut']],
 	['the start of a catalog number', 'tplp3', ['debut']],
 	['nothing in the middle of a catalog number', 'u2', []],
-	['the plain marks of a keyboard', `pepper's "10-inch"`, ['pepper']],
+	['the plain marks of a keyboard', `pepper's "10-inch" ...`, ['pepper']],
 	['a barcode with its zero or without', '634904032418', ['rainbows']],
 	['a hyphen alone', '-', ['debut', 'pepper', 'hand']],
 	['no text', ' ', ['rainbows', 'debut', 'pepper', 'hand']],

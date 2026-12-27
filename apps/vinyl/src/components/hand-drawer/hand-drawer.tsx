@@ -62,8 +62,7 @@ function HandForm({ entry, onAdded }: { entry: HandEntry } & Pick<HandDrawerProp
 					rating: 0,
 				})
 			}}
-			// An add that ends after the form closed settles nothing, so it opens no
-			// record over the page or over the next form.
+			// A form that another one replaced settles nothing, so its late add opens no record.
 			onSettled={(outcome) => {
 				if (outcome.ok && stored.current) onAdded(stored.current)
 			}}
@@ -98,28 +97,35 @@ function HandForm({ entry, onAdded }: { entry: HandEntry } & Pick<HandDrawerProp
 	)
 }
 
-/** The drawer that adds a record that the catalog does not have. */
+/** The drawer that adds a record that the catalog does not have. Give each entry its own key, so that it starts a new form. */
 export function HandDrawer({ entry, onClose, onAdded }: HandDrawerProps) {
 	const open = entry !== null
 
 	// The entry stays while the drawer closes.
 	const shown = useHeldOnClose(entry, open)
 
+	// The form stays on the page, with its add, until the drawer has slid out. An
+	// add that ends after the reader closed the drawer opens no record.
+	const left = useRef(false)
+
+	const close = () => {
+		left.current = true
+
+		onClose()
+	}
+
+	const finish = (record: VinylRecord) => {
+		if (!left.current) onAdded(record)
+	}
+
 	return (
-		<Drawer open={open} onOpenChange={(next) => next || onClose()}>
+		<Drawer open={open} onOpenChange={(next) => next || close()}>
 			<DrawerPanel height="fit">
 				<DrawerHeader closable>
 					<DrawerTitle>Add by hand</DrawerTitle>
 				</DrawerHeader>
 
-				{shown && (
-					<HandForm
-						// A new entry over an open form, and each open, start a new form.
-						key={`${open}:${shown.title}:${shown.barcode}`}
-						entry={shown}
-						onAdded={onAdded}
-					/>
-				)}
+				{shown && <HandForm entry={shown} onAdded={finish} />}
 			</DrawerPanel>
 		</Drawer>
 	)

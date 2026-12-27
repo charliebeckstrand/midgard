@@ -12,7 +12,7 @@ export type FinderSearch = {
 	scope: SearchScope
 	/** The text in the field. */
 	query: string
-	/** The text that the search last asked the catalog for. */
+	/** The text for the catalog: what the field had when the reader last stopped typing. */
 	asked: string
 }
 

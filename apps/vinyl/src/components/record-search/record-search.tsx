@@ -25,7 +25,7 @@ export type RecordSearchProps = {
 	/** The text in the field. */
 	query: string
 	onQueryChange: (query: string) => void
-	/** The text that the search last asked the catalog for. */
+	/** The text for the catalog: what the field had when the reader last stopped typing. */
 	asked: string
 	/** Fires when the reader stops typing, with the text to ask the catalog for. */
 	onAsk: (text: string) => void

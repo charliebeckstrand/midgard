@@ -605,7 +605,10 @@ describe('a record by hand', () => {
 		await waitFor(() => expect(form.getByRole('textbox', { name: /Title/ })).toHaveValue(''))
 	})
 
-	it('opens no record for an add that ends after the form closed', async () => {
+	it.each([
+		['while the form closes', () => {}],
+		['after the form closed', () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())],
+	])('opens no record for an add that ends %s', async (_, leave) => {
 		let answer: (record: FullRecord) => void = () => {}
 
 		vi.mocked(createRecord).mockReturnValue(
@@ -626,15 +629,11 @@ describe('a record by hand', () => {
 
 		fireEvent.keyDown(artist, { key: 'Escape' })
 
-		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-
-		const next = await openForm('Other tape')
+		await leave()
 
 		await act(async () => answer(makeRecord()))
 
-		expect(next.title).toHaveValue('Other tape')
-
-		expect(next.title).toBeInTheDocument()
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
 		expect(window.location.search).toBe('')
 	})

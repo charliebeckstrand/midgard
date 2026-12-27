@@ -49,6 +49,10 @@ export function FinderPanels({
 
 	const [entry, setEntry] = useState<HandEntry | null>(null)
 
+	// The count of the forms by hand. Each one is new, also over an open one, so
+	// it keeps no text and no add of the last one.
+	const [forms, setForms] = useState(0)
+
 	const { openRecord } = useCollectionAddress()
 
 	const visit = useRef<AbortController>(null)
@@ -117,6 +121,8 @@ export function FinderPanels({
 
 					setEntry(barcode === null ? { title: search.query.trim() } : { title: '', barcode })
 
+					setForms((prev) => prev + 1)
+
 					close('search')
 				}}
 			/>
@@ -150,6 +156,7 @@ export function FinderPanels({
 			/>
 
 			<HandDrawer
+				key={forms}
 				entry={entry}
 				onClose={() => setEntry(null)}
 				onAdded={(record) => {
