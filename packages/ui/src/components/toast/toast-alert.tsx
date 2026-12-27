@@ -1,13 +1,15 @@
 'use client'
 
 import type { RefObject } from 'react'
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { announce } from '../../core/announcer'
 import { dataAttr } from '../../core/data-attr'
 import { useAnnounceOnAppear } from '../../hooks/a11y/use-announce-on-appear'
 import { usePrefersReducedMotion } from '../../hooks/use-prefers-reduced-motion'
+import { useStableEvent } from '../../hooks/use-stable-event'
 import { focusDropped } from '../../primitives/focus/focus-dropped'
 import * as m from '../../primitives/motion/motion-elements'
+import { createPanelTravel } from '../../primitives/panel/panel-travel'
 import type { AlertVariants } from '../../recipes/kata/alert'
 import { k } from '../../recipes/kata/toast'
 import { spokenText } from '../../utilities/accessible-name'
@@ -21,7 +23,7 @@ import type { ToastData, ToastSeverity } from './types'
  * Under reduced motion, the neighbors close the slot in one step.
  * @internal
  */
-const fadeOut = { opacity: 0, transition: k.motion.dismiss }
+const fadeOut = { opacity: 0, transition: k.dismiss }
 
 /**
  * Collapse for an auto-dismissal from a top viewport edge: height and the gap
@@ -33,7 +35,7 @@ const autoDismissTop = {
 	height: 0,
 	paddingBottom: 0,
 	overflow: 'hidden',
-	transition: k.motion.dismiss,
+	transition: k.dismiss,
 }
 
 /** Collapse for an auto-dismissal from a bottom viewport edge. @internal */
@@ -41,7 +43,7 @@ const autoDismissBottom = {
 	height: 0,
 	paddingTop: 0,
 	overflow: 'hidden',
-	transition: k.motion.dismiss,
+	transition: k.dismiss,
 }
 
 /** The stack re-pack: neighbors FLIP into the dismissed toast's slot on the kata's layout spring. @internal */
@@ -86,6 +88,10 @@ type ToastAlertProps = {
  * `role`, and slides in from the viewport edge. It drives the pause/resume/reset
  * lifecycle on pointer and focus.
  *
+ * The slide is the slide of an overlay panel (`createPanelTravel`), so a toast
+ * and a Drawer come in as one motion. The exit is not: an older toast leaves from
+ * the middle of the stack, so it fades or collapses in its place.
+ *
  * @remarks `warning`/`error` use `role="alert"` (assertive, announces on
  * insertion). Other severities use `role="status"` and are mirrored through the
  * persistent announcer on mount. A screen reader can miss a live region
@@ -117,13 +123,24 @@ export function ToastAlert({
 }: ToastAlertProps) {
 	const positionTop = edge === 'top'
 
-	// The slide moves `transform`, which `MotionConfig` does not hold still, so the
-	// toast reads the setting itself (WCAG 2.3.3).
+	const itemRef = useRef<HTMLLIElement>(null)
+
 	const still = usePrefersReducedMotion()
 
-	const presets = still ? k.still : k.motion
+	const readEdge = useStableEvent(() => edge)
 
-	const motionConfig = positionTop ? presets.top : presets.bottom
+	const readReducedMotion = useStableEvent(() => still)
+
+	// The layout animation of the item can make it the `offsetParent` of the toast,
+	// so the travel takes the box of the stack.
+	const readBox = useStableEvent(
+		() => itemRef.current?.closest('[data-slot="toast-viewport"]') ?? null,
+	)
+
+	// Under reduced motion, the toast fades in at its place (WCAG 2.3.3).
+	const [travel] = useState(() =>
+		createPanelTravel({ readEdge, readBox, readReducedMotion, motion: k.motion }),
+	)
 
 	// Warning/error interrupt (assertive); everything else queues politely.
 	const assertive = toast.severity === 'warning' || toast.severity === 'error'
@@ -135,6 +152,11 @@ export function ToastAlert({
 	// persistent announcer on mount (WCAG 4.1.3). role="alert" announces on
 	// insertion.
 	const contentRef = useRef<HTMLDivElement>(null)
+
+	useLayoutEffect(
+		() => (contentRef.current ? travel.open(contentRef.current, () => {}, false) : undefined),
+		[travel],
+	)
 
 	useAnnounceOnAppear(contentRef, true, { onMount: true, enabled: !assertive })
 
@@ -222,8 +244,6 @@ export function ToastAlert({
 		}
 	}, [])
 
-	const itemRef = useRef<HTMLLIElement>(null)
-
 	const leave = useEffectEvent((held: Element) => {
 		if (itemRef.current) onLeave(itemRef.current, held)
 	})
@@ -281,10 +301,9 @@ export function ToastAlert({
 			exit={toast.dismissed || still ? fadeOut : autoDismiss}
 			transition={layoutTransition}
 		>
-			<m.div
-				initial={{ ...motionConfig.initial, opacity: 0 }}
-				animate={motionConfig.animate}
-				transition={motionConfig.transition}
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: a surface around the toast that holds its countdown, not a control. */}
+			{/* biome-ignore lint/a11y/useKeyWithClickEvents: the click only starts the countdown again, and focus holds it for a keyboard user. */}
+			<div
 				ref={contentRef}
 				role={assertive ? 'alert' : 'status'}
 				// Pointer and focus pause auto-dismiss independently (WCAG 2.2.1):
@@ -319,7 +338,7 @@ export function ToastAlert({
 					onOpenChange={(open) => onOpenChange(open, toast.id)}
 					className={k().card}
 				/>
-			</m.div>
+			</div>
 		</m.li>
 	)
 }

@@ -1,6 +1,6 @@
 /**
  * Ugoki panel: the motion of the panel of an overlay, and of the dim that
- * follows it (`primitives/panel/panel-travel.ts`).
+ * follows it (`primitives/panel/panel-travel.ts`). A toast comes in on it too.
  *
  * A panel on an edge slides on a spring. `enter` takes it to its rest, at an
  * open and after a swipe that does not close it. `exit` takes it off the edge,

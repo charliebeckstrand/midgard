@@ -945,28 +945,6 @@ describe('Toast: useToast behavior', () => {
 		expect(() => renderUI(<Bad />)).toThrow()
 	})
 
-	it.each([
-		['top-left', '-100%'],
-		['top-right', '-100%'],
-		['bottom-left', '100%'],
-		['bottom-right', '100%'],
-	] as const)('slides the %s toast in from its vertical edge', (position, expectedY) => {
-		// At `sm` and up, each position keeps its own edge.
-		stubMatchMedia(() => true)
-
-		const api = renderToasts({}, <Toast position={position} />)
-
-		act(() => {
-			api.toast({ title: `Slide-${position}` })
-		})
-
-		const animated = screen.getByText(`Slide-${position}`).closest('[data-initial-transform]')
-
-		expect(animated).not.toBeNull()
-
-		expect(animated).toHaveAttribute('data-initial-transform', `translateY(${expectedY})`)
-	})
-
 	it('puts a position that names no `initial` on the bottom edge below its first breakpoint', () => {
 		stubMatchMedia(() => false)
 
@@ -1029,19 +1007,18 @@ describe('Toast: useToast behavior', () => {
 			api.toast({ title: 'Narrow-top' })
 		})
 
-		const animated = present(
-			screen.getByText('Narrow-top').closest('[data-initial-transform]'),
-			'the animated toast',
-		)
+		const item = present(screen.getByText('Narrow-top').closest('li'), 'the toast item')
 
-		expect(animated).toHaveAttribute('data-initial-transform', 'translateY(-100%)')
+		expect(item).toHaveClass('pb-(--toast-gap)')
+
+		expect(item.parentElement).toHaveClass('flex-col')
 	})
 
 	it.each(['top-left', 'top-right'] as const)(
 		'stacks a toast that is at %s from `sm` from the bottom edge below `sm`',
 		(position) => {
-			// Below `sm`, the position in force is the bottom edge. The order, the
-			// motion, and the gap must follow that edge.
+			// Below `sm`, the position in force is the bottom edge. The order and
+			// the gap must follow that edge.
 			stubMatchMedia(() => false)
 
 			const api = renderToasts({}, <Toast position={{ initial: 'bottom', sm: position }} />)
@@ -1050,14 +1027,7 @@ describe('Toast: useToast behavior', () => {
 				api.toast({ title: `Narrow-${position}` })
 			})
 
-			const animated = present(
-				screen.getByText(`Narrow-${position}`).closest('[data-initial-transform]'),
-				'the animated toast',
-			)
-
-			expect(animated).toHaveAttribute('data-initial-transform', 'translateY(100%)')
-
-			const item = present(animated.parentElement, 'the toast item')
+			const item = present(screen.getByText(`Narrow-${position}`).closest('li'), 'the toast item')
 
 			expect(item).toHaveClass('pt-(--toast-gap)')
 

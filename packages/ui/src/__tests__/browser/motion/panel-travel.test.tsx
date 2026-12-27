@@ -4,6 +4,9 @@ import { Dialog, DialogPanel } from '../../../components/dialog'
 import { Drawer, DrawerPanel } from '../../../components/drawer'
 import type { SheetPanelProps } from '../../../components/sheet'
 import { Sheet, SheetPanel } from '../../../components/sheet'
+import type { PanelEdge } from '../../../primitives/panel/panel-travel'
+import { createPanelTravel } from '../../../primitives/panel/panel-travel'
+import { k } from '../../../recipes/kata/panel'
 import { attach, getSlot, renderUI, waitFor } from '../../helpers'
 import { nextPaint } from '../../helpers/frames'
 import { readDim } from '../helpers/drawer-swipe'
@@ -490,5 +493,46 @@ describe('the start of the travel', () => {
 		expect(readShown(panel)).toBe(1)
 
 		expect(onCloseComplete).not.toHaveBeenCalled()
+	})
+})
+
+describe('the box that a panel slides from', () => {
+	// The panel is in an element with a transform, which is its `offsetParent`, as an
+	// item of a list is during its layout animation. The box is not at the page origin.
+	it.each<[PanelEdge, string]>([
+		['top', '0px calc(-100% - 51px)'],
+		['bottom', '0px calc(100% + 131px)'],
+		['left', 'calc(-100% - 31px)'],
+		['right', 'calc(100% + 231px)'],
+	])('hides the panel past the %s edge of the box, over each gap', (edge, translate) => {
+		const box = attach(document.createElement('div'))
+
+		box.style.cssText = 'position: fixed; top: 7px; left: 9px; width: 300px; height: 200px'
+
+		const item = document.createElement('div')
+
+		item.style.cssText =
+			'position: absolute; top: 40px; left: 20px; width: 60px; height: 40px; transform: translateY(5px)'
+
+		const panel = document.createElement('div')
+
+		panel.style.cssText = 'position: absolute; top: 10px; left: 10px; width: 40px; height: 20px'
+
+		item.append(panel)
+
+		box.append(item)
+
+		const travel = createPanelTravel({
+			readEdge: () => edge,
+			readBox: () => box,
+			readReducedMotion: () => false,
+			motion: k.motion,
+		})
+
+		const stop = travel.open(panel, () => {}, false)
+
+		expect(panel.style.translate).toBe(translate)
+
+		stop()
 	})
 })

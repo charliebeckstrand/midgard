@@ -59,12 +59,37 @@ type Slide = {
 }
 
 /**
- * Measures the slide of `panel` off `edge`. A panel that floats clear of the edge
- * goes over that gap too. The size of the panel stays a percentage, so the slide
- * follows a panel that grows.
+ * The place of `panel` in `box`, in the layout. The sum of the offsets leaves out
+ * each `transform` between the two, such as the one of a layout animation, which
+ * also makes its element the `offsetParent`.
  */
-function measureSlide(panel: HTMLElement, edge: PanelEdge): Slide {
-	const { offsetTop, offsetLeft, offsetWidth, offsetHeight, offsetParent } = panel
+function measureOffset(panel: HTMLElement, box: Element | null) {
+	let top = panel.offsetTop
+
+	let left = panel.offsetLeft
+
+	let parent = panel.offsetParent
+
+	while (parent instanceof HTMLElement && parent !== box) {
+		top += parent.offsetTop
+
+		left += parent.offsetLeft
+
+		parent = parent.offsetParent
+	}
+
+	return { top, left }
+}
+
+/**
+ * Measures the slide of `panel` off `edge` of `box`. A panel that floats clear of
+ * the edge goes over that gap too. The size of the panel stays a percentage, so the
+ * slide follows a panel that grows.
+ */
+function measureSlide(panel: HTMLElement, edge: PanelEdge, box: Element | null): Slide {
+	const { offsetWidth, offsetHeight } = panel
+
+	const { top, left } = measureOffset(panel, box)
 
 	const build = (axis: 'x' | 'y', sign: 1 | -1, size: number, gap: number): Slide => ({
 		reach: size + gap + RING,
@@ -77,23 +102,19 @@ function measureSlide(panel: HTMLElement, edge: PanelEdge): Slide {
 		},
 	})
 
-	if (edge === 'top') return build('y', -1, offsetHeight, offsetTop)
+	if (edge === 'top') return build('y', -1, offsetHeight, top)
 
 	if (edge === 'bottom') {
-		const box = offsetParent?.clientHeight ?? 0
-
-		return build('y', 1, offsetHeight, box - offsetTop - offsetHeight)
+		return build('y', 1, offsetHeight, (box?.clientHeight ?? 0) - top - offsetHeight)
 	}
 
 	const rtl = getComputedStyle(panel).direction === 'rtl'
 
 	if (edge === 'left' || edge === (rtl ? 'end' : 'start')) {
-		return build('x', -1, offsetWidth, offsetLeft)
+		return build('x', -1, offsetWidth, left)
 	}
 
-	const box = offsetParent?.clientWidth ?? 0
-
-	return build('x', 1, offsetWidth, box - offsetLeft - offsetWidth)
+	return build('x', 1, offsetWidth, (box?.clientWidth ?? 0) - left - offsetWidth)
 }
 
 /**
@@ -125,6 +146,12 @@ function buildSlide(
 export type PanelTravelOptions = {
 	/** The edge that the panel slides from, or none for a panel that fades in its place. */
 	readEdge: () => PanelEdge | undefined
+	/**
+	 * The box whose edge the panel slides from.
+	 *
+	 * @defaultValue The `offsetParent` of the panel.
+	 */
+	readBox?: () => Element | null
 	/** Whether the panel fades and does not slide. The finger of the reader still moves it. */
 	readReducedMotion: () => boolean
 	motion: PanelMotion
@@ -181,10 +208,14 @@ export type PanelTravel = {
  * grows during the slide stays on its way. The panel rests with no `translate` and
  * no layer. Such a style makes the panel a containing block for fixed descendants.
  *
+ * A toast slides in on this motion too. It has no dim, and it leaves with an exit
+ * of its own, so it calls only `open`.
+ *
  * @internal
  */
 export function createPanelTravel({
 	readEdge,
+	readBox,
 	readReducedMotion,
 	motion,
 }: PanelTravelOptions): PanelTravel {
@@ -204,6 +235,9 @@ export function createPanelTravel({
 	/** The edge that the travel uses, or none for a panel that fades. */
 	const readSlideEdge = () => (readReducedMotion() ? undefined : readEdge())
 
+	const measure = (node: HTMLElement, edge: PanelEdge) =>
+		measureSlide(node, edge, readBox ? readBox() : node.offsetParent)
+
 	/** Puts the panel at `next`, in a layer of its own. */
 	function put(next: Place) {
 		place = next
@@ -214,7 +248,7 @@ export function createPanelTravel({
 
 		const edge = readEdge()
 
-		panel.style.translate = edge && away > 0 ? measureSlide(panel, edge).translate(away) : ''
+		panel.style.translate = edge && away > 0 ? measure(panel, edge).translate(away) : ''
 
 		panel.style.opacity = opacity === 1 ? '' : String(opacity)
 
@@ -314,7 +348,7 @@ export function createPanelTravel({
 		// A panel that is off its edge has no way left to slide, so its exit is a fade there.
 		const edge = to === 'hidden' && from.away === 1 ? undefined : readSlideEdge()
 
-		const path = edge && measureSlide(panel, edge)
+		const path = edge && measure(panel, edge)
 
 		const places = path ? slide(path.reach, from, to, velocity) : fade(from, to)
 
@@ -414,14 +448,14 @@ export function createPanelTravel({
 
 			const edge = readEdge()
 
-			return panel && edge ? from.away * measureSlide(panel, edge).reach : 0
+			return panel && edge ? from.away * measure(panel, edge).reach : 0
 		},
 		drag: (offset) => {
 			const edge = readEdge()
 
 			if (!panel || !edge) return
 
-			hold({ ...place, away: Math.min(1, offset / measureSlide(panel, edge).reach) })
+			hold({ ...place, away: Math.min(1, offset / measure(panel, edge).reach) })
 		},
 	}
 }
