@@ -1,11 +1,11 @@
-import { useLayoutEffect, useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { startTransition, useLayoutEffect, useState } from 'react'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../components/drawer'
 import { Input } from '../../../components/input'
 import { Form, FormGuard } from '../../../modules/form'
 import { UIProvider } from '../../../providers/ui'
-import { getSlot, renderUI, screen } from '../../helpers'
+import { deferred, getSlot, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { makeFinger } from '../helpers/finger'
 import { sampleMotionFrames, waitForOverlayRest } from '../helpers/motion-frame'
@@ -228,6 +228,48 @@ describe('Drawer swipe (real browser)', () => {
 		expect(tops.every((top, index) => top >= (tops[index - 1] ?? top) - HALF_PIXEL)).toBe(true)
 	})
 
+	it('closes at the release, and reopens, while another transition of the page waits', async () => {
+		function Reopen() {
+			const [open, setOpen] = useState(true)
+
+			return (
+				<>
+					<button type="button" onClick={() => setOpen(true)}>
+						Reopen
+					</button>
+					<Drawer open={open} onOpenChange={setOpen}>
+						<DrawerPanel height="half">
+							<DrawerTitle>Swipe</DrawerTitle>
+						</DrawerPanel>
+					</Drawer>
+				</>
+			)
+		}
+
+		const { panel, rest } = await openPanel(<Reopen />)
+
+		const work = deferred()
+
+		onTestFinished(() => work.resolve())
+
+		startTransition(() => work.promise)
+
+		flick()
+
+		await expect.poll(() => getSlot(document, 'overlay')).toHaveAttribute('data-overlay-closed')
+
+		screen.getByText('Reopen').click()
+
+		await expect.poll(() => Math.round(readTop(panel) - rest)).toBe(0)
+
+		await waitForOverlayRest(panel)
+
+		// The panel takes a swipe again.
+		flick()
+
+		await expect.poll(panelIsGone).toBe(true)
+	})
+
 	it('waits for an owner that refuses in a transition, and then springs back', async () => {
 		const { panel, rest } = await openPanel(<SlowOwner refuses />)
 
@@ -249,6 +291,11 @@ describe('Drawer swipe (real browser)', () => {
 		expect(Math.abs(readTop(panel) - rest)).toBeLessThanOrEqual(HALF_PIXEL)
 
 		expect(panel.style.translate).toBe('')
+
+		// The panel takes a swipe again.
+		flick()
+
+		await expect.poll(() => panel).toHaveAttribute('data-asks', '2')
 	})
 
 	it('leaves the grip to the resize, also while the panel springs back', async () => {
