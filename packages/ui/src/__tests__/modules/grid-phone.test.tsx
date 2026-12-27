@@ -114,7 +114,7 @@ describe('Grid phoneColumns: the sort menu', () => {
 
 		expect(names()).toEqual(['Bea', 'Abe'])
 
-		expect(sortButton().querySelector('.lucide-arrow-down-wide-narrow')).toBeInTheDocument()
+		expect(sortButton().querySelector('.lucide-arrow-down')).toBeInTheDocument()
 
 		expect(sortButton()).toHaveTextContent('')
 
@@ -142,7 +142,7 @@ describe('Grid phoneColumns: the sort menu', () => {
 
 		expect(names()).toEqual(['Abe', 'Bea'])
 
-		expect(sortButton().querySelector('.lucide-arrow-up-wide-narrow')).toBeInTheDocument()
+		expect(sortButton().querySelector('.lucide-arrow-up')).toBeInTheDocument()
 	})
 
 	it('shows the title of the sorted column beside the icon without iconOnly', () => {
@@ -157,7 +157,7 @@ describe('Grid phoneColumns: the sort menu', () => {
 
 		expect(sortButton()).toHaveTextContent('Name')
 
-		expect(sortButton().querySelector('.lucide-arrow-up-wide-narrow')).toBeInTheDocument()
+		expect(sortButton().querySelector('.lucide-arrow-up')).toBeInTheDocument()
 	})
 
 	it('shows "Sort" beside the icon while nothing sorts', () => {
