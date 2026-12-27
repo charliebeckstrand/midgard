@@ -12,7 +12,8 @@ import { Swatch } from '../../../components/swatch'
 import { densitySteps } from '../../../core/density'
 import { Option } from '../../../primitives/option/option'
 import { OptionLabel } from '../../../primitives/option/option-text'
-import { allBySlot, noop, present, renderUI, screen } from '../../helpers'
+import { AppearanceFocusField, AppearanceProvider } from '../../../providers/appearance'
+import { allBySlot, noop, present, renderUI, screen, setupUser } from '../../helpers'
 import { holdRoot } from '../helpers/root-state'
 
 /**
@@ -47,18 +48,16 @@ function edges(row: Element) {
 }
 
 function expectOneEdge(rows: Element[]) {
-	const [icon, ...swatches] = rows.map(edges)
+	const [iconRow, ...swatchRows] = rows
 
-	const { label, middle, gap } = present(icon, 'the icon row')
+	const { label, middle, gap } = edges(present(iconRow, 'the icon row'))
 
 	expect(gap).toBeGreaterThan(0)
 
-	expect(swatches).toHaveLength(2)
+	expect(swatchRows).toHaveLength(2)
 
-	for (const swatch of swatches) {
-		expect(swatch.label).toBe(label)
-
-		expect(swatch.middle).toBe(middle)
+	for (const row of swatchRows) {
+		expect(edges(row)).toMatchObject({ label, middle })
 	}
 }
 
@@ -67,12 +66,14 @@ describe.each(densitySteps)('the label after a swatch and after an icon at %s', 
 		holdRoot(step)
 
 		renderUI(
-			marks.map((mark) => (
-				<Option key={mark.key} selected={false} onSelect={noop}>
-					{mark}
-					<OptionLabel>Portland</OptionLabel>
-				</Option>
-			)),
+			<div>
+				{marks.map((mark) => (
+					<Option key={mark.key} selected={false} onSelect={noop}>
+						{mark}
+						<OptionLabel>Portland</OptionLabel>
+					</Option>
+				))}
+			</div>,
 		)
 
 		expectOneEdge(screen.getAllByRole('option'))
@@ -112,5 +113,30 @@ describe.each(densitySteps)('the label after a swatch and after an icon at %s', 
 		)
 
 		expectOneEdge(allBySlot(document.body, 'command-palette-item'))
+	})
+})
+
+describe('the Focus picker', () => {
+	// The dot of "Aurora" is inside a wrapper, which takes the swatch slot.
+	it('starts each name at one edge', async () => {
+		renderUI(
+			<AppearanceProvider>
+				<AppearanceFocusField />
+			</AppearanceProvider>,
+		)
+
+		await setupUser().click(screen.getByRole('combobox', { name: 'Focus' }))
+
+		const rows = await screen.findAllByRole('option')
+
+		expect(rows.map((row) => row.textContent)).toContain('Aurora')
+
+		const [first] = rows
+
+		const { label, gap } = edges(present(first, 'the first row'))
+
+		expect(gap).toBeGreaterThan(0)
+
+		for (const row of rows) expect(edges(row).label).toBe(label)
 	})
 })
