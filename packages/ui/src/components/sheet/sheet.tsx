@@ -51,10 +51,10 @@ export type SheetPanelProps = Omit<SheetPanelVariants, 'surface' | 'width' | 'si
 		 * that belongs to the reading order, such as navigation. `left`, `right`,
 		 * `top`, and `bottom` are physical edges and do not change.
 		 *
-		 * The CSS resolves `start` and `end`, so the server markup docks and
-		 * slides on the correct edge. Only a drag of the `handle` reads the
-		 * direction in script, from `container`, or from the root element when
-		 * the sheet portals to the body.
+		 * The CSS resolves `start` and `end`, so the server markup docks on the
+		 * correct edge. The slide reads the direction of the panel in script as it
+		 * starts. A drag of the `handle` reads it from `container`, or from the root
+		 * element when the sheet portals to the body.
 		 * @defaultValue 'right'
 		 */
 		side?: SheetPanelVariants['side']

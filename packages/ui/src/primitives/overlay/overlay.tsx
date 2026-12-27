@@ -64,8 +64,8 @@ export type OverlayProps = {
 	 */
 	surface?: 'flat' | 'glass'
 	/**
-	 * Takes the dim, for a panel that moves it. It is `null` while the overlay paints
-	 * no dim. With no ref, the dim is whole while the overlay is on screen.
+	 * Takes the dim, for a panel that moves it. The dim changes nothing while the
+	 * overlay paints none. With no ref, it is whole while the overlay is on screen.
 	 */
 	dimRef?: Ref<OverlayDim | null>
 	/**
@@ -325,21 +325,21 @@ export function Overlay({
 	})
 
 	// The panel moves the dim of the page, or the scrim of an overlay that paints one.
-	useImperativeHandle<OverlayDim | null, OverlayDim | null>(dimRef, () => {
+	useImperativeHandle<OverlayDim | null, OverlayDim>(dimRef, () => {
 		const scrim = floating && backdrop && !dims ? backdropRef.current : null
 
 		const dim = scrim ? createScrimDim(scrim) : getDim()
 
-		return (
-			dim && {
-				...dim,
-				rest: () => {
-					dim.rest()
+		return {
+			hold: (share) => dim?.hold(share),
+			travel: (shares, duration) => dim?.travel(shares, duration),
+			// The panel arrives also with no dim, so a dim that comes later is whole.
+			rest: () => {
+				dim?.rest()
 
-					arrive()
-				},
-			}
-		)
+				arrive()
+			},
+		}
 	}, [floating, backdrop, dims, getDim, arrive])
 
 	// The overlay absorbs the second tap of the double tap that opened it.

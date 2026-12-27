@@ -115,8 +115,6 @@ function PanelPane({
 		return paneRef.current ? travel.open(paneRef.current, arrive, atRest) : undefined
 	}, [travel, present, atRest, arrive, leave])
 
-	useLayoutEffect(() => travel.stop, [travel])
-
 	useLayoutEffect(() => {
 		if (atRest && hydrated) rest()
 	}, [atRest, hydrated])

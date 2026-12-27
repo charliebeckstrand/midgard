@@ -59,12 +59,16 @@ const readPanel = () => document.querySelector('[data-slot="overlay"] > [id]')
 
 /** The shown share of the panel, and of the dim of `page`, in each frame until `ended`. */
 async function sampleTravel(page: Element, ended: () => boolean) {
-	const samples: { shown: number; dim: number }[] = []
+	const samples: { shown: number; dim: number; x: number; y: number }[] = []
 
 	await sampleMotionFrames(() => {
 		const panel = readPanel()
 
-		if (panel) samples.push({ shown: readShown(panel), dim: readDim(page) / 0.5 })
+		if (panel) {
+			const { x, y } = panel.getBoundingClientRect()
+
+			samples.push({ shown: readShown(panel), dim: readDim(page) / 0.5, x, y })
+		}
 
 		return ended()
 	}, Boolean)
@@ -77,17 +81,17 @@ const isAtRest = () => (readPanel() as HTMLElement | null)?.style.cssText === ''
 
 describe('the travel of a panel and its dim', () => {
 	it.each([
-		['a drawer', (open: boolean) => drawer(open)],
-		['a sheet on the right', sheet('right')],
-		['a sheet on the left', sheet('left')],
-		['a sheet at the start', sheet('start')],
-		['a sheet at the end', sheet('end')],
-		['a sheet at the start of a right-to-left page', sheet('start', 'rtl')],
-		['a sheet at the end of a right-to-left page', sheet('end', 'rtl')],
-		['a sheet at the top', sheet('top')],
-		['a sheet at the bottom', sheet('bottom')],
-		['a dialog', dialog],
-	])('goes the full way in and out together, for %s', async (_, render) => {
+		['a drawer', (open: boolean) => drawer(open), [0, 1]],
+		['a sheet on the right', sheet('right'), [1, 0]],
+		['a sheet on the left', sheet('left'), [-1, 0]],
+		['a sheet at the start', sheet('start'), [-1, 0]],
+		['a sheet at the end', sheet('end'), [1, 0]],
+		['a sheet at the start of a right-to-left page', sheet('start', 'rtl'), [1, 0]],
+		['a sheet at the end of a right-to-left page', sheet('end', 'rtl'), [-1, 0]],
+		['a sheet at the top', sheet('top'), [0, -1]],
+		['a sheet at the bottom', sheet('bottom'), [0, 1]],
+		['a dialog', dialog, [0, 0]],
+	])('goes the full way in and out together, for %s', async (_, render, way) => {
 		const page = attach(document.createElement('main'))
 
 		const { rerender } = renderUI(render(true))
@@ -99,13 +103,13 @@ describe('the travel of a panel and its dim', () => {
 		const exit = await sampleTravel(page, () => readPanel() === null)
 
 		// The first frame shows no panel and no dim, and the last one shows them whole.
-		expect(enter[0]).toEqual({ shown: 0, dim: 0 })
+		expect(enter[0]).toMatchObject({ shown: 0, dim: 0 })
 
-		expect(enter.at(-1)).toEqual({ shown: 1, dim: 1 })
+		expect(enter.at(-1)).toMatchObject({ shown: 1, dim: 1 })
 
 		expect(enter.filter(({ shown }) => shown > 0.02 && shown < 0.98).length).toBeGreaterThan(4)
 
-		expect(exit[0]).toEqual({ shown: 1, dim: 1 })
+		expect(exit[0]).toMatchObject({ shown: 1, dim: 1 })
 
 		expect(exit.filter(({ shown }) => shown > 0.02 && shown < 0.98).length).toBeGreaterThan(4)
 
@@ -113,6 +117,13 @@ describe('the travel of a panel and its dim', () => {
 		expect(exit.filter(({ shown }) => shown > 0 && shown < 0.02).length).toBeLessThan(3)
 
 		for (const { shown, dim } of [...enter, ...exit]) expect(dim).toBeCloseTo(shown, 1)
+
+		// The panel comes from its own edge, and it leaves over the same edge.
+		const rest = exit[0] ?? { x: 0, y: 0 }
+
+		for (const { x, y } of [enter[0], exit.at(-1)].filter((sample) => sample !== undefined)) {
+			expect([Math.sign(x - rest.x), Math.sign(y - rest.y)]).toEqual(way)
+		}
 
 		// Each travel goes one way.
 		for (const [index, { shown }] of enter.entries()) {
@@ -122,6 +133,32 @@ describe('the travel of a panel and its dim', () => {
 		for (const [index, { shown }] of exit.entries()) {
 			expect(shown).toBeLessThanOrEqual((exit[index - 1]?.shown ?? 1) + 0.001)
 		}
+	})
+
+	it('moves a dim that came while the panel was open', async () => {
+		const page = attach(document.createElement('main'))
+
+		const render = (open: boolean, backdrop: boolean) => (
+			<Drawer open={open} onOpenChange={() => {}}>
+				<DrawerPanel aria-label="Panel" height="half" backdrop={backdrop}>
+					Body
+				</DrawerPanel>
+			</Drawer>
+		)
+
+		const { rerender } = renderUI(render(true, false))
+
+		await waitForOverlayRest(getSlot(document, 'drawer'))
+
+		rerender(render(true, true))
+
+		rerender(render(false, true))
+
+		const exit = await sampleTravel(page, () => readPanel() === null)
+
+		expect(exit.some(({ dim }) => dim > 0.1 && dim < 0.9)).toBe(true)
+
+		for (const { shown, dim } of exit) expect(dim).toBeCloseTo(shown, 1)
 	})
 
 	it('holds the page of an open overlay under a second one', async () => {
@@ -236,6 +273,38 @@ describe('the start of the travel', () => {
 		await waitFor(() => expect(readPanel()).toBeNull())
 
 		expect(animate).not.toHaveBeenCalled()
+	})
+
+	it('arrives again, and does not move, when it opens again before its exit starts', async () => {
+		const onOpenComplete = vi.fn()
+
+		const render = (open: boolean) => (
+			<Drawer open={open} onOpenChange={() => {}}>
+				<DrawerPanel aria-label="Panel" onOpenComplete={onOpenComplete}>
+					Body
+				</DrawerPanel>
+			</Drawer>
+		)
+
+		const { rerender } = renderUI(render(true))
+
+		const panel = getSlot(document, 'drawer')
+
+		await waitForOverlayRest(panel)
+
+		const animate = vi.spyOn(Element.prototype, 'animate')
+
+		rerender(render(false))
+
+		rerender(render(true))
+
+		await waitForOverlayRest(panel)
+
+		expect(onOpenComplete).toHaveBeenCalledTimes(2)
+
+		expect(animate).not.toHaveBeenCalled()
+
+		expect(readShown(panel)).toBe(1)
 	})
 
 	it('completes the close of a panel that opens and closes again in its exit', async () => {

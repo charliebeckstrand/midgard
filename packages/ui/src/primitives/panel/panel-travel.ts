@@ -132,7 +132,7 @@ export type PanelTravelOptions = {
 
 /** What {@link createPanelTravel} gives. @internal */
 export type PanelTravel = {
-	/** Takes the dim under the panel, or `null` with no dim. */
+	/** Takes the dim under the panel, or `null` as the overlay leaves the page. */
 	setDim: (dim: OverlayDim | null) => void
 	/**
 	 * Shows `panel`, and calls `onArrive` when it is at rest. A panel that is new in the
@@ -154,8 +154,6 @@ export type PanelTravel = {
 	grab: () => number
 	/** Puts the panel `offset` px from its rest. */
 	drag: (offset: number) => void
-	/** Stops the panel, which leaves the page. */
-	stop: () => void
 }
 
 /**
@@ -168,11 +166,10 @@ export type PanelTravel = {
  *
  * `open` and `close` start the travel after the paint of their commit
  * (`afterPaint`). The first frame of an open mounts and paints the panel, and the
- * first frame of a close can render the page. The clock of an animation that
- * starts in that frame runs while the frame is not on the screen, and the reader
- * then sees the panel start in the middle of its slide. For that frame, the panel
- * holds its place, in a layer that the frame paints. A travel that already runs
- * goes on.
+ * first frame of a close can render the page. An animation that starts in that
+ * frame runs while the frame is not on the screen. The reader then sees the panel
+ * start in the middle of its slide. For that frame, the panel holds its place, in
+ * a layer that the frame paints. A travel that already runs goes on.
  *
  * The travel runs in the animation engine of the browser, so it keeps its frames
  * while React renders. The place is a percentage of the panel, so a panel that
@@ -347,6 +344,8 @@ export function createPanelTravel({
 		})
 	}
 
+	const isAway = () => running !== null || place !== REST
+
 	return {
 		setDim: (next) => {
 			dim = next
@@ -360,7 +359,8 @@ export function createPanelTravel({
 
 			onArrive = arrive
 
-			if (isNew && atRest) {
+			// The reveal of an `<Activity>` calls again for a panel that did not leave its rest.
+			if (atRest && (isNew || !isAway())) {
 				place = REST
 
 				return () => {}
@@ -406,7 +406,7 @@ export function createPanelTravel({
 		},
 		go,
 		isMoving: () => running !== null,
-		isAway: () => running !== null || place !== REST,
+		isAway,
 		grab: () => {
 			const from = stop()
 
@@ -422,9 +422,6 @@ export function createPanelTravel({
 			if (!panel || !edge) return
 
 			hold({ ...place, away: Math.min(1, offset / measureSlide(panel, edge).reach) })
-		},
-		stop: () => {
-			stop()
 		},
 	}
 }

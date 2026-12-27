@@ -3,6 +3,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../components/drawer'
 import { Input } from '../../../components/input'
+import { Sheet, SheetPanel, SheetTitle } from '../../../components/sheet'
 import { Form, FormGuard } from '../../../modules/form'
 import { UIProvider } from '../../../providers/ui'
 import { deferred, getSlot, renderUI, screen, waitFor } from '../../helpers'
@@ -45,10 +46,10 @@ function Probe({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
 	)
 }
 
-async function openPanel(ui = <Probe />) {
+async function openPanel(ui = <Probe />, slot = 'drawer') {
 	renderUI(ui)
 
-	const panel = getSlot(document, 'drawer')
+	const panel = getSlot(document, slot)
 
 	await waitForOverlayRest(panel)
 
@@ -655,6 +656,146 @@ describe('Drawer swipe (real browser)', () => {
 		finger('touchmove', 50, 305, 710)
 
 		expect(Math.abs(readTop(panel) - caught - 5)).toBeLessThanOrEqual(HALF_PIXEL)
+	})
+
+	/** Opens the panel, and stops its slide in at `time` ms. */
+	async function openHalfway(time: number, onOpenChange?: (open: boolean) => void) {
+		renderUI(<Probe onOpenChange={onOpenChange} />)
+
+		const panel = getSlot(document, 'drawer')
+
+		await waitFor(() => expect(panel.getAnimations()).toHaveLength(1))
+
+		for (const animation of panel.getAnimations()) {
+			animation.pause()
+
+			animation.currentTime = time
+		}
+
+		return { panel, start: readTop(panel) }
+	}
+
+	it('takes a panel that still slides in, and closes it from there', async () => {
+		const { panel, start } = await openHalfway(100)
+
+		expect(start).toBeGreaterThan(window.innerHeight / 2 + 10)
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 500, 0)
+
+		expect(Math.abs(readTop(panel) - start)).toBeLessThanOrEqual(HALF_PIXEL)
+
+		finger('touchmove', 50, 512, 10)
+
+		finger('touchmove', 50, 540, 26)
+
+		expect(Math.abs(readTop(panel) - start - 40)).toBeLessThanOrEqual(HALF_PIXEL)
+
+		finger('touchend', 50, 540, 28)
+
+		const tops: number[] = []
+
+		await sampleMotionFrames(() => {
+			if (panel.isConnected) tops.push(readTop(panel))
+
+			return panelIsGone()
+		}, Boolean)
+
+		// It goes only down from the finger.
+		expect(tops.every((top, index) => top >= (tops[index - 1] ?? start) - HALF_PIXEL)).toBe(true)
+	})
+
+	it('goes on to its rest after a tap during the slide in', async () => {
+		const onOpenChange = vi.fn()
+
+		const { panel } = await openHalfway(200, onOpenChange)
+
+		const finger = makeFinger(screen.getByText('Tap'))
+
+		finger('touchstart', 50, 500, 0)
+
+		// The browser then clicks the control under the finger.
+		expect(finger('touchend', 50, 500, 60).defaultPrevented).toBe(false)
+
+		await waitForOverlayRest(panel)
+
+		expect(readTop(panel)).toBeCloseTo(window.innerHeight / 2, 0)
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+	})
+
+	it('asks for no close when a finger takes the thrown panel back at once', async () => {
+		const onOpenChange = vi.fn()
+
+		const { panel, rest } = await openPanel(<Probe onOpenChange={onOpenChange} />)
+
+		flick()
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 200, 60)
+
+		await frames(3)
+
+		finger('touchend', 50, 200, 200)
+
+		await waitForOverlayRest(panel)
+
+		expect(readTop(panel)).toBeCloseTo(rest, 0)
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+	})
+
+	it('goes only down after a slow release on the way up past the half', async () => {
+		const { panel } = await openPanel()
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		const end = 112 + panel.offsetHeight * 0.8
+
+		finger('touchstart', 50, 100, 0)
+
+		finger('touchmove', 50, 112, 100)
+
+		finger('touchmove', 50, end, 200)
+
+		finger('touchmove', 50, end - 5, 400)
+
+		finger('touchmove', 50, end - 8, 440)
+
+		finger('touchend', 50, end - 8, 441)
+
+		const tops: number[] = []
+
+		await sampleMotionFrames(() => {
+			if (panel.isConnected) tops.push(readTop(panel))
+
+			return panelIsGone()
+		}, Boolean)
+
+		expect(tops.every((top, index) => top >= (tops[index - 1] ?? 0) - HALF_PIXEL)).toBe(true)
+	})
+
+	it('is not for a Sheet on the bottom edge', async () => {
+		const { panel, rest } = await openPanel(
+			<Sheet defaultOpen>
+				<SheetPanel side="bottom">
+					<SheetTitle>Swipe</SheetTitle>
+				</SheetPanel>
+			</Sheet>,
+			'sheet',
+		)
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 100)
+
+		expect(finger('touchmove', 50, 112).defaultPrevented).toBe(false)
+
+		finger('touchmove', 50, 162)
+
+		expect(readTop(panel)).toBe(rest)
 	})
 
 	it('leaves a swipe to a scrolled body, a map, and a sideways drag', async () => {

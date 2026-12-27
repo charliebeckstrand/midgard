@@ -2,9 +2,11 @@ import { renderHook } from '@testing-library/react'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Card } from '../../components/card'
+import { Sheet, SheetPanel } from '../../components/sheet'
 import { Overlay } from '../../primitives/overlay/overlay'
 import { useOverlayLayer } from '../../primitives/overlay/use-overlay-layer'
 import { k } from '../../recipes/kata/overlay'
+import { isUnderEnteringOverlay } from '../../utilities/layer-stack'
 import { act, attach, fireEvent, getSlot, renderUI, screen, waitFor } from '../helpers'
 
 /** The backdrop of the open overlay. */
@@ -538,6 +540,62 @@ describe('Overlay', () => {
 		rerender(overlay(false))
 
 		expect(root).not.toHaveAttribute('inert')
+	})
+})
+
+describe('the dim that no panel moves in', () => {
+	it('is whole at once in an overlay with no panel', () => {
+		const page = attach(document.createElement('main'))
+
+		renderUI(
+			<Overlay open onOpenChange={() => {}}>
+				<span>content</span>
+			</Overlay>,
+		)
+
+		expect(page).toHaveAttribute('data-page-dim', 'flat')
+
+		expect(isUnderEnteringOverlay(page)).toBe(false)
+	})
+
+	it('follows a change of the surface', () => {
+		const page = attach(document.createElement('main'))
+
+		const overlay = (surface: 'flat' | 'glass') => (
+			<Overlay open onOpenChange={() => {}} surface={surface}>
+				<span>content</span>
+			</Overlay>
+		)
+
+		const { rerender } = renderUI(overlay('flat'))
+
+		rerender(overlay('glass'))
+
+		expect(page).toHaveAttribute('data-page-dim', 'glass')
+	})
+
+	it('is whole at once when it comes after the arrival of the panel', async () => {
+		const page = attach(document.createElement('main'))
+
+		const onOpenComplete = vi.fn()
+
+		const sheet = (backdrop: boolean) => (
+			<Sheet open onOpenChange={() => {}}>
+				<SheetPanel aria-label="Panel" backdrop={backdrop} onOpenComplete={onOpenComplete}>
+					Body
+				</SheetPanel>
+			</Sheet>
+		)
+
+		const { rerender } = renderUI(sheet(false))
+
+		await waitFor(() => expect(onOpenComplete).toHaveBeenCalled())
+
+		rerender(sheet(true))
+
+		expect(page).toHaveAttribute('data-page-dim', 'flat')
+
+		expect(isUnderEnteringOverlay(page)).toBe(false)
 	})
 })
 
