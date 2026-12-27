@@ -100,9 +100,10 @@ describe('the slide of a toast', () => {
 		}
 	})
 
-	// The scroll holds the padding of the stack, so an empty stack still has a box at the edge.
+	// The scroll holds the padding of the stack, so an empty stack still has a box at
+	// a full edge.
 	it('takes a press while it holds a toast, and leaves each press to the page when it is empty', async () => {
-		const api = renderToasts('bottom-right')
+		const api = renderToasts('bottom')
 
 		const viewport = getSlot(document, 'toast-viewport')
 
