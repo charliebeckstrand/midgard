@@ -70,12 +70,12 @@ const RAINBOW = ['red', 'orange', 'yellow', 'green', 'blue', 'purple']
 
 const SHEER = /\b(?:clear|transparent|translucent|see[\s-]?through)\b/
 
-/** `clear` as one color of a list, and not as a word about the next color. */
-const CLEAR_IN_LIST = /\bclear\s*(?:\/|&|and\b)|(?:\/|&|\band)\s*clear\b/
-
 const SPLATTER = /splat|spatter|splash|speckl|sprinkl/
 
 const SWIRL = /marbl|swirl|galaxy|smok|haz[ey]|cloud|blend|nebula/
+
+/** A swirl only beside two colors, because a note also tells of the mix of the sound. */
+const MIX = /\bmix(?:ed)?\b/
 
 /** The names that have a color word: a day of record sales, and a jazz label. */
 const NAMES = /\bblack friday\b|\bblue note\b/g
@@ -87,12 +87,15 @@ const OTHER_PART =
 /** The word before the clause of a splatter, whose commas can be between its own colors. */
 const WITH = /\bwith\b|\bw\//
 
+/** A splatter that comes before its disc, as in `red splatter on white`. */
+const SPLATTER_ON = new RegExp(`^(.*(?:${SPLATTER.source}).*)\\bon\\b(.*)$`)
+
 /** What ends a clause of a note. */
 const CLAUSE_END = /[,()[\]+]|\bin\b|\bon\b/
 
 /** The clauses of a note about one disc. */
 function readClauses(note: string): string[] {
-	const [first = '', ...others] = note.split(WITH)
+	const [first = '', ...others] = note.replace(SPLATTER_ON, '$2 with $1').split(WITH)
 
 	return [
 		...first.split(CLAUSE_END),
@@ -102,16 +105,23 @@ function readClauses(note: string): string[] {
 
 /** The names of the colors in a clause, such as `light blue`. */
 function colorNames(clause: string): string[] {
-	const words = clause.split(/[^a-z]+/)
+	const words = clause.replace(/[/&]/g, ' and ').split(/[^a-z]+/)
 
 	const names = words.flatMap((word, index) => {
-		if (word === 'clear') return CLEAR_IN_LIST.test(clause) ? word : []
+		const beside = [words[index - 1] ?? '', words[index + 1] ?? '']
+
+		// In `red/clear`, `clear` is a color. In `clear red` or `red clear`, it tells how the red is.
+		if (word === 'clear') {
+			return beside.includes('and') && !beside.some((name) => Object.hasOwn(COLORS, name))
+				? word
+				: []
+		}
 
 		if (word === 'rainbow') return word
 
 		if (!Object.hasOwn(COLORS, word)) return []
 
-		const shade = words[index - 1]
+		const [shade] = beside
 
 		return shade === 'light' || shade === 'dark' ? `${shade} ${word}` : word
 	})
@@ -151,7 +161,9 @@ function readDisc(note: string): VinylLook | undefined {
 	return {
 		body: spread(body),
 		drops: spread(drops),
-		swirl: clauses.some((clause) => SWIRL.test(clause)),
+		swirl: clauses.some(
+			(clause) => SWIRL.test(clause) || (MIX.test(clause) && colorNames(clause).length > 1),
+		),
 		sheer: ![...body, ...drops].includes('clear') && clauses.some((clause) => SHEER.test(clause)),
 	}
 }

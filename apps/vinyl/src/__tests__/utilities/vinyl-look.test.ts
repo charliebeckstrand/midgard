@@ -36,6 +36,7 @@ describe('readVinylLook', () => {
 		['white/clear', { body: ['white', 'clear'] }],
 		['clear & red split', { body: ['clear', 'red'] }],
 		['black and clear', { body: ['black', 'clear'] }],
+		['white and clear blue', { body: ['white', 'blue'], sheer: true }],
 	])('tells clear vinyl from clear color in %s', (note, parts) => {
 		expect(readVinylLook(note)).toEqual(look(parts))
 	})
@@ -43,6 +44,7 @@ describe('readVinylLook', () => {
 	it.each([
 		['black/gray galaxy', { body: ['black', 'gray'], swirl: true }],
 		['transparent red, black marble', { body: ['red', 'black'], swirl: true, sheer: true }],
+		['red/white mix', { body: ['red', 'white'], swirl: true }],
 		['clear, purple smoke', { body: ['clear', 'purple'], swirl: true }],
 		['green/green swirl', { body: ['green'], swirl: true }],
 	])('reads the swirl of %s', (note, parts) => {
@@ -60,6 +62,10 @@ describe('readVinylLook', () => {
 			{ body: ['black'], drops: ['blue', 'green', 'gray'] },
 		],
 		['red/black splatter on white vinyl', { body: ['white'], drops: ['red', 'black'] }],
+		[
+			'red, white and blue splatter on clear vinyl',
+			{ body: ['clear'], drops: ['red', 'white', 'blue'] },
+		],
 		['red splatter', { drops: ['red'] }],
 		['rainbow splatter', { drops: ['red', 'orange', 'yellow', 'green', 'blue', 'purple'] }],
 	])('reads the splatter of %s', (note, parts) => {
