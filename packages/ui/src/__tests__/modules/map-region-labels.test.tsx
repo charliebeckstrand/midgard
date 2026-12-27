@@ -319,6 +319,21 @@ describe('a text beside its region', () => {
 		expect(callouts[0]?.querySelector('path')?.getAttribute('d')).toMatch(/^M[\d.]+ [\d.]+L/)
 	})
 
+	it('takes the ink of open ground there, and not of its region', () => {
+		const { container } = renderUI(
+			coastPlat({
+				data: [{ id: 'S', party: 'East' }],
+				regionKey: 'id',
+				categoryKey: 'party',
+				categories: [{ value: 'East', color: 'blue' }],
+			} as unknown as Partial<Parameters<typeof MapPlat>[0]>),
+		)
+
+		const text = getSlot(container, 'map-region-callout').querySelector('text')
+
+		expect(text?.getAttribute('class')).toContain(k.region.label.ground[0])
+	})
+
 	it('takes the ink of the region that it stands on, with no open ground in reach', () => {
 		// The small region is in the middle of the first one.
 		const inland: MapFeatureCollection = {

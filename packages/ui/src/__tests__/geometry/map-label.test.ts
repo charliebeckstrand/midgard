@@ -9,7 +9,12 @@ import {
 	calloutTarget,
 	labelCallouts,
 } from '../../modules/map/engine/map-label/callout'
-import { groundAt, isOpen, labelGround } from '../../modules/map/engine/map-label/ground'
+import {
+	groundAt,
+	isOpen,
+	labelGround,
+	regionUnder,
+} from '../../modules/map/engine/map-label/ground'
 import { labelRings, ringSpan, walkRing } from '../../modules/map/engine/map-label/rings'
 import type { MapLabelBox } from '../../modules/map/engine/map-label/room'
 import { labelRooms } from '../../modules/map/engine/map-label/room'
@@ -286,6 +291,38 @@ describe('labelGround', () => {
 		expect(groundAt(ground, 2, 601)).toBe(3)
 	})
 
+	it('gives the one region under a box, and null where the box is not all on it', () => {
+		// The second region starts at 200, and the ground below 400 is open.
+		const land = labelGround(
+			makeGeometry([[rect(0, 0, 200, 400)], [rect(200, 0, 800, 400)], [rect(0, 796, 4, 4)]]),
+		)
+
+		if (land === null) throw new Error('The geometry has no ground.')
+
+		const under = (left: number, top: number) =>
+			regionUnder(land, { left, top, right: left + 40, bottom: top + 40 })
+
+		expect(under(100, 100)).toBe(0)
+
+		expect(under(500, 100)).toBe(1)
+
+		// Across the border, over the coast, and on open ground.
+		expect(under(180, 100)).toBeNull()
+
+		expect(under(500, 364)).toBeNull()
+
+		expect(under(500, 600)).toBeNull()
+
+		// Past each edge of the frame.
+		expect(under(980, 100)).toBeNull()
+
+		expect(under(-20, 100)).toBeNull()
+
+		expect(under(500, -20)).toBeNull()
+
+		expect(under(0, 790)).toBeNull()
+	})
+
 	it('is open past the frame', () => {
 		// The first cell of the next row is drawn.
 		expect(groundAt(ground, 1001, 150)).toBe(0)
@@ -373,37 +410,39 @@ describe('labelCallouts', () => {
 	})
 
 	it('seats a text on a neighbor where no open ground is in reach, clear of the text there', () => {
-		// The small region is in the middle of the first one, over its text.
-		const host: Rings = [rect(0, 0, 600, 600), rect(290, 270, 20, 10)]
-
-		const regions = [host, [rect(290, 270, 20, 10)], [rect(600, 0, 400, 600)]]
-
-		// The copies lie on the last region, so they do not cover the host.
-		const filled = [...regions, ...Array.from({ length: 9 }, () => regions[2] as Rings)]
-
-		const statics = makeGeometry(filled)
-
-		const boxes = filled.map(() => TEXT)
-
-		const rooms = labelRooms(statics, boxes)
-
-		const callout = labelCallouts(statics, rooms, boxes, 1.5)?.[1]
-
-		const text = rooms[0]
-
-		if (callout == null || text == null) throw new Error('A region has no text.')
-
-		expect(callout.host).toBe(0)
+		const east: Rings = [rect(600, 0, 400, 600)]
 
 		const target = calloutTarget(TEXT)
 
-		const clear =
-			Math.abs(callout.x - text.x) >= ((target.width + TEXT.width) / 2) * 1.5 ||
-			Math.abs(callout.y - text.y) >= ((target.height + TEXT.height) / 2) * 1.5
+		// The small region goes down through the middle of the first one, past its text.
+		for (let y = 200; y <= 400; y += 10) {
+			// The copies lie on the last region, so they do not cover the host.
+			const regions: Rings[] = [
+				[rect(0, 0, 600, 600)],
+				[rect(295, y, 10, 5)],
+				...Array.from({ length: 10 }, () => east),
+			]
 
-		expect(clear).toBe(true)
+			const statics = makeGeometry(regions)
 
-		expect(callout.x + (target.width / 2) * 1.5).toBeLessThanOrEqual(600)
+			const boxes = regions.map(() => TEXT)
+
+			const rooms = labelRooms(statics, boxes)
+
+			const callout = labelCallouts(statics, rooms, boxes, 1)?.[1]
+
+			const text = rooms[0]
+
+			if (callout == null || text == null) throw new Error('A region has no text.')
+
+			expect(callout.host).toBe(0)
+
+			const clear =
+				Math.abs(callout.x - text.x) >= (target.width + TEXT.width) / 2 ||
+				Math.abs(callout.y - text.y) >= (target.height + TEXT.height) / 2
+
+			expect(clear).toBe(true)
+		}
 	})
 
 	it('keeps a text on open ground where some is in reach', () => {
