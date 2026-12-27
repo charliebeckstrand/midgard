@@ -552,6 +552,20 @@ describe('DatePicker range input', () => {
 		expect(end()).toHaveValue('01/20/2027')
 	})
 
+	it('shows a date that the reader types in the field that opened the calendar', async () => {
+		const { user } = renderInputs({ defaultValue: [JAN_3, JAN_9] })
+
+		const field = end()
+
+		await openCalendar(user, 'End')
+
+		await user.unhover(day(/January 9,/))
+
+		fireEvent.change(field, { target: { value: '01/05/2027' } })
+
+		expect(screen.getAllByRole('option', { selected: true })).toHaveLength(3)
+	})
+
 	it('takes two presses after the reader clears the other field in the open calendar', async () => {
 		const { user } = renderInputs({ defaultValue: [JAN_3, JAN_9] })
 
