@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // `hydrateServerRender` hydrates the server markup in a container on the body.
-import { render } from '@testing-library/react'
+import { render, waitFor } from '@testing-library/react'
 import { animate } from 'motion'
 import { useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -136,5 +136,21 @@ describe('a Motion animation that a case leaves', { shuffle: false }, () => {
 		vi.runAllTimers()
 
 		expect(left?.state).toBe('finished')
+	})
+})
+
+// A click on a link to a hash changes the URL of the window, which each file of
+// the worker shares. The setup clears the hash (`index.ts`).
+describe('a hash that a case leaves in the URL', { shuffle: false }, () => {
+	it('is there when its case ends', async () => {
+		const { getByRole } = render(<a href="#left">Left</a>)
+
+		getByRole('link').click()
+
+		await waitFor(() => expect(location.hash).toBe('#left'))
+	})
+
+	it('is gone in the next case', () => {
+		expect(location.hash).toBe('')
 	})
 })
