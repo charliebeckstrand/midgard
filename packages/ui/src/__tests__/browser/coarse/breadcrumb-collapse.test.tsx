@@ -65,19 +65,21 @@ describe('the mark of a collapsing breadcrumb on a coarse pointer (real browser)
 
 			expect(box[start]).toBeNear(list[start], HALF_PIXEL)
 
-			// The hit area goes past the two ends of the mark: 22px from its center.
-			const hit = (offset: number) =>
-				document
-					.elementFromPoint(box.left + box.width / 2 + offset, box.top + box.height / 2)
-					?.closest('a')
-					?.getAttribute('href')
+			// The hit area goes past the two ends of the mark, 22px from its center, and it
+			// is as high as the mark.
+			const hits = (y: number) =>
+				[-23, -21, 21, 23].map((offset) =>
+					document
+						.elementFromPoint(box.left + box.width / 2 + offset, y)
+						?.closest('a')
+						?.getAttribute('href'),
+				)
 
-			expect([-23, -21, 21, 23].map(hit)).toEqual([
-				undefined,
-				'/United States of America',
-				'/United States of America',
-				undefined,
-			])
+			const link = '/United States of America'
+
+			expect(hits(box.top + 1)).toEqual([undefined, link, link, undefined])
+
+			expect(hits(box.bottom - 1)).toEqual([undefined, link, link, undefined])
 		},
 	)
 
