@@ -20,7 +20,10 @@ type ReadingPlace = {
 
 /** Inputs to {@link usePdfViewerScroll}. @internal */
 type PdfViewerScrollOptions = {
-	/** Whether the viewer stacks its pages in one scroll. False scrolls only at a page turn. */
+	/**
+	 * Whether the viewer stacks its pages in one scroll. False scrolls only to the start of a page
+	 * that opens.
+	 */
 	continuous: boolean
 	viewportRef: RefObject<HTMLDivElement | null>
 	/** The number of pages. */
@@ -38,8 +41,8 @@ type PdfViewerScrollResult = {
 	/** Makes a page the current page, and scrolls to its start. */
 	goToPage: (page: number) => void
 	/**
-	 * Brings a page into view. A page that shows in part stays where it is when it is the current
-	 * page, or when a reveal follows and scrolls to its node (`reveals`, `true` by default).
+	 * Brings a page into view. The current page stays where it is when it shows in part. So does
+	 * another page when a reveal follows and scrolls to its node (`reveals`, `true` by default).
 	 */
 	showPage: (page: number, reveals?: boolean) => void
 	/**
@@ -136,7 +139,7 @@ export function usePdfViewerScroll({
 	const seenRef = useRef({ offset: 0, content: 0, view: 0 })
 
 	// The column, the page, and its document that `settlePage` last ran for. One page at a time, the
-	// viewport is the column. A new column starts with no scroll, so it needs the scroll to its page again.
+	// viewport is the column. A new column is not at its page yet, so it needs the scroll to it again.
 	const settledRef = useRef<{ column: Element | null; page: number; source?: string }>({
 		column: null,
 		page: 0,
@@ -214,9 +217,10 @@ export function usePdfViewerScroll({
 		settledRef.current = { column, page: safePage, source }
 
 		if (continuous) settleColumn(viewport, opened)
-		// The pages share the viewport, so the scroll of the last page is there still. Page 0 is the
-		// placeholder of a document that loads, and its scroll is the place of the reader.
-		else if (!opened && settled.page > 0) viewport.scrollTop = 0
+		// The pages share the viewport, so the scroll of the last page, or of the column, is there
+		// still. Page 0 is the placeholder of a document that loads, and its scroll is the place of
+		// the reader.
+		else if (settled.page > 0) viewport.scrollTop = 0
 	})
 
 	useLayoutEffect(() => settlePage(viewportRef.current))

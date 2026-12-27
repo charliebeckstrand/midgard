@@ -325,18 +325,18 @@ describe('PdfViewer continuous scroll', () => {
 	})
 
 	it('scrolls to the current page again when the pages come back', async () => {
-		const view = renderColumn()
+		const view = renderColumn({ defaultZoom: 2 })
 
-		view.viewport.scrollTop = view.viewport.clientHeight * 4.6
+		view.viewport.scrollTop = view.viewport.scrollHeight * 0.65
 
 		await waitFor(() => expect(current()).toBe('6'))
 
-		// One page at a time removes the column, and its page fits in the view.
-		view.rerender(<Viewer scroll="page" />)
+		// One page at a time removes the column, and its page is taller than the view.
+		view.rerender(<Viewer scroll="page" defaultZoom={2} />)
 
 		expect(view.viewport.scrollTop).toBe(0)
 
-		view.rerender(<Viewer />)
+		view.rerender(<Viewer defaultZoom={2} />)
 
 		expect(current()).toBe('6')
 
