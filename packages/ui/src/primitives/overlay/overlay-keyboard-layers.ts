@@ -3,6 +3,7 @@ import { springValue } from 'motion'
 import type { RefObject } from 'react'
 import { k } from '../../recipes/kata/overlay'
 import { isApplePlatform } from '../../utilities/apple-platform'
+import { readCaretLine } from '../../utilities/caret-line'
 import { closestFloatingPortal, portalReference } from '../../utilities/floating-portal-registry'
 import { getScroller } from '../../utilities/get-scroller'
 import { scrollNodeWithin } from '../../utilities/scroll-within'
@@ -265,9 +266,9 @@ function update() {
  * keyboard or a turn of the phone.
  *
  * Each scroller around the field shows the field, from the nearest one out. A field that is
- * taller than its scroller, such as a long text, fills it. The next one then shows that
- * scroller. Only the last scroller glides. The others move at once, so each one measures
- * the field at its new place.
+ * taller than its scroller, such as a long text, fills it and shows the line of the caret.
+ * The next one then shows that scroller. Only the last scroller glides. The others move at
+ * once, so each one measures the field at its new place.
  */
 function revealField(viewport: VisualViewport) {
 	if (!owner || !opensKeyboard(focused) || !covered(owner, viewport)) return
@@ -281,13 +282,16 @@ function revealField(viewport: VisualViewport) {
 	while (scroller) {
 		const outer = getScroller(scroller.parentElement, { overflowing: true })
 
+		const taller = target.offsetHeight > scroller.clientHeight
+
 		scrollNodeWithin(scroller, target, {
 			block: 'nearest',
 			behavior: outer ? 'instant' : behavior,
 			clearPadding: true,
+			keep: taller ? readCaretLine(focused) : null,
 		})
 
-		if (target.offsetHeight > scroller.clientHeight) target = scroller
+		if (taller) target = scroller
 
 		scroller = outer
 	}

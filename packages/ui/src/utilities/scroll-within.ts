@@ -27,6 +27,12 @@ export type ScrollWithinOptions = {
 	 * @defaultValue false
 	 */
 	clearPadding?: boolean
+	/**
+	 * The part of the node that must show when the node is taller than the scroller, such as
+	 * the line of the caret. It gives the top and the bottom edge, in pixels from the top of
+	 * the layout viewport. A node that fits ignores it.
+	 */
+	keep?: { top: number; bottom: number } | null
 }
 
 /**
@@ -96,7 +102,7 @@ export function scrollNodeWithin(
 	node: HTMLElement,
 	options: ScrollWithinOptions,
 ) {
-	const { behavior = 'auto', block, inline, clearPadding = false } = options
+	const { behavior = 'auto', block, inline, clearPadding = false, keep } = options
 
 	const style = getComputedStyle(node)
 
@@ -126,13 +132,27 @@ export function scrollNodeWithin(
 	// scrollTop/clientHeight are padding-box metrics while the rect edges are
 	// border-box; subtract the leading border so a bordered scroller doesn't
 	// overstate the offset and over-scroll.
-	const top = resolveOffset(
+	const roomTop = scrollerRect.top + scroller.clientTop + paddingTop
+
+	const roomHeight =
+		scroller.clientHeight - paddingTop - readPadding(scrollerStyle.scrollPaddingBottom)
+
+	let top = resolveOffset(
 		block,
-		nodeRect.top - scrollerRect.top - scroller.clientTop - paddingTop,
+		nodeRect.top - roomTop,
 		nodeRect.height,
-		scroller.clientHeight - paddingTop - readPadding(scrollerStyle.scrollPaddingBottom),
+		roomHeight,
 		scroller.scrollTop,
 	)
+
+	if (keep && nodeRect.height > roomHeight) {
+		// The scroll to the node comes first, and the part moves with it.
+		const aligned = top ?? scroller.scrollTop
+
+		const offset = keep.top - roomTop - (aligned - scroller.scrollTop)
+
+		top = resolveNearest(offset, roomHeight - (keep.bottom - keep.top), aligned) ?? top
+	}
 
 	const left = resolveOffset(
 		inline,
