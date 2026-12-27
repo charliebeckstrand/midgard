@@ -5,6 +5,7 @@ import { commands } from 'vitest/browser'
 import { loadListDnd } from '../../../components/list/use-list-dnd'
 import { loadGridDataDialogs } from '../../../modules/grid/grid-data-dialogs'
 import { loadQueryBuilderDnd } from '../../../modules/query/query-builder/use-query-builder-dnd'
+import { clearHash } from '../../helpers/clear-hash'
 import { installSingletonResets } from '../../helpers/reset-singletons'
 import { installResidueGuard } from '../../helpers/residue'
 import { restoreTestState } from '../../helpers/restore-test-state'
@@ -98,6 +99,11 @@ beforeEach(() => commands.parkPointer())
 // A case starts with the focus in its own document, whatever the case before it
 // tabbed out of. See `focusFrame` in `vitest.browser.config.ts`.
 beforeEach(() => commands.focusFrame())
+
+// A case starts with no hash in the URL, whatever link the case before it
+// followed. `grid-filter-sheet` read the hash of a link that a case of
+// `close-press-focus` followed.
+beforeEach(clearHash)
 
 // A case starts after the browser reports the size of its window, whatever
 // size the file before it or a `beforeAll` of its own set. See
