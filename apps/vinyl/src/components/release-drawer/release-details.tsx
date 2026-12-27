@@ -37,7 +37,6 @@ function ReleaseCover({ cover, title }: { cover: CatalogCover; title: string }) 
 				{
 					src: coverUrl(cover, COVER_SIZE),
 					thumbnail: coverUrl(cover, 500),
-					original: coverUrl(cover),
 					alt: `Cover of ${title}`,
 					width: COVER_SIZE,
 					height: COVER_SIZE,

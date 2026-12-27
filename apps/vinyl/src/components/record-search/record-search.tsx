@@ -24,7 +24,7 @@ const SETTLE_MS = 400
 /** Props of {@link Note}. */
 type NoteProps = {
 	/** What the search has to say. */
-	title?: string
+	title: string
 	/** What the reader can do about it, or what goes on. */
 	detail?: string
 	children?: ReactNode
@@ -41,7 +41,7 @@ function Note({ title, detail, children }: NoteProps) {
 		<CommandPaletteItem disabled className="disabled:opacity-100 data-disabled:opacity-100">
 			{children ?? (
 				<CommandPaletteText>
-					{title && <CommandPaletteLabel>{title}</CommandPaletteLabel>}
+					<CommandPaletteLabel>{title}</CommandPaletteLabel>
 
 					{detail && <CommandPaletteDescription>{detail}</CommandPaletteDescription>}
 				</CommandPaletteText>
@@ -179,14 +179,10 @@ export function RecordSearch({
 			onOpenChange={onOpenChange}
 			query={query}
 			onQueryChange={change}
-			placeholder="Search everywhere"
+			placeholder="Search"
 		>
 			{query.trim() === '' ? (
-				<>
-					<Note detail="Title, artist, barcode, or spine number" />
-
-					<ScanItem onScan={onScan}>Scan a barcode</ScanItem>
-				</>
+				<ScanItem onScan={onScan}>Scan a barcode</ScanItem>
 			) : (
 				<SearchRows asked={asked} typing={query.trim() !== asked} onPick={onPick} onScan={onScan} />
 			)}

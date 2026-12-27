@@ -60,7 +60,7 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 async function search(text: string) {
 	press('Search')
 
-	const field = await screen.findByRole('combobox', { name: 'Search everywhere' })
+	const field = await screen.findByRole('combobox', { name: 'Search' })
 
 	fireEvent.change(field, { target: { value: text } })
 

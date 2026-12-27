@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchAlbum, fetchRelease } from '../../api/catalog-api'
@@ -157,6 +157,18 @@ it('shows the cover of the release, and that of the album until it loads', async
 	expect(src()).toContain('/release-group/in-rainbows/')
 
 	await waitFor(() => expect(src()).toContain('/release/united/'))
+})
+
+it('opens the cover in the viewer, with no link to share', async () => {
+	setup()
+
+	fireEvent.click(screen.getByRole('button', { name: 'Cover of In Rainbows' }))
+
+	const viewer = await screen.findByRole('dialog', { name: 'Cover' })
+
+	expect(within(viewer).getByRole('button', { name: 'Close' })).toBeInTheDocument()
+
+	expect(within(viewer).queryByRole('link')).toBeNull()
 })
 
 it('tells that the catalog is busy', async () => {
