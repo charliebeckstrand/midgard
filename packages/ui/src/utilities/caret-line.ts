@@ -2,13 +2,29 @@
 export type CaretLine = { top: number; bottom: number }
 
 /**
- * Measures the line of the caret in `field`. The result is `null` for a field of one
- * line, and for a field that does not hold the selection.
+ * Measures the part of the caret line that `field` shows. The result is `null` for a field
+ * of one line, for a field that does not hold the selection, and for a field that scrolls
+ * its own text and has the caret out of view.
  *
  * @param field - The focused field: a text area, or editable content.
  * @internal
  */
 export function readCaretLine(field: HTMLElement): CaretLine | null {
+	const line = readLine(field)
+
+	if (!line) return null
+
+	const box = field.getBoundingClientRect()
+
+	const top = Math.max(line.top, box.top)
+
+	const bottom = Math.min(line.bottom, box.bottom)
+
+	return top < bottom ? { top, bottom } : null
+}
+
+/** The line of the caret in `field`, also where the field scrolls it out of view. */
+function readLine(field: HTMLElement): CaretLine | null {
 	if (field instanceof HTMLTextAreaElement) return readTextareaLine(field)
 
 	return field.isContentEditable ? readEditableLine(field) : null
@@ -27,8 +43,9 @@ function readTextareaLine(field: HTMLTextAreaElement): CaretLine {
 	const copy = field.cloneNode() as HTMLTextAreaElement
 
 	// The copy is in the document only for the measure, in the same task. It must not give
-	// the form a second control, or the page a second id.
-	for (const name of ['id', 'name', 'form', 'required', 'autofocus']) copy.removeAttribute(name)
+	// the form a second control, or the page a second id. A placeholder adds its own height.
+	for (const name of ['id', 'name', 'form', 'required', 'autofocus', 'placeholder'])
+		copy.removeAttribute(name)
 
 	// The border takes no part in the scroll height, and a scrollbar of the field takes width.
 	Object.assign(copy.style, {
@@ -72,7 +89,10 @@ function readTextareaLine(field: HTMLTextAreaElement): CaretLine {
 	return { top: origin + bottom - line, bottom: origin + Math.min(bottom + line, end) }
 }
 
-/** The caret of editable content. A caret in an empty block has no box, so the content at the caret gives the line. */
+/**
+ * The line of the caret in editable content. A caret between two nodes, such as in an
+ * empty block, can have no box, so the first line of the content after it gives the line.
+ */
 function readEditableLine(field: HTMLElement): CaretLine | null {
 	const { focusNode, focusOffset } = field.ownerDocument.getSelection() ?? {}
 
@@ -88,5 +108,9 @@ function readEditableLine(field: HTMLElement): CaretLine | null {
 
 	const content = focusNode.childNodes[focusOffset] ?? focusNode
 
-	return content instanceof Element ? content.getBoundingClientRect() : null
+	if (content instanceof Element) return content.getBoundingClientRect()
+
+	range.selectNode(content)
+
+	return range.getClientRects()[0] ?? null
 }

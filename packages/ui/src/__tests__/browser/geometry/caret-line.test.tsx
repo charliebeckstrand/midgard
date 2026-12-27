@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Textarea } from '../../../components/textarea'
 import { readCaretLine } from '../../../utilities/caret-line'
 import { renderUI, screen } from '../../helpers'
+import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 
 /**
  * `readCaretLine` measures a copy of a text area. The browser gives the character at a
@@ -66,7 +67,7 @@ describe('readCaretLine', () => {
 			expect(line?.bottom).toBeGreaterThan(middle)
 
 			// The line of the caret, and at most the line after it.
-			expect((line?.bottom ?? 0) - (line?.top ?? 0)).toBeLessThanOrEqual(height * 2 + 0.5)
+			expect((line?.bottom ?? 0) - (line?.top ?? 0)).toBeLessThanOrEqual(height * 2 + HALF_PIXEL)
 		}
 	})
 
@@ -88,6 +89,34 @@ describe('readCaretLine', () => {
 
 			expect(line?.bottom).toBeGreaterThan(middle)
 		}
+	})
+
+	it('gives nothing for a caret that the field scrolls out of view', () => {
+		const field = renderNote({ style: { maxHeight: 120 } })
+
+		field.setSelectionRange(TEXT.length, TEXT.length)
+
+		field.scrollTop = 0
+
+		expect(readCaretLine(field)).toBeNull()
+
+		field.setSelectionRange(0, 0)
+
+		field.scrollTop = field.scrollHeight
+
+		expect(readCaretLine(field)).toBeNull()
+	})
+
+	it('ignores the height of a placeholder', () => {
+		const field = renderNote()
+
+		field.setSelectionRange(0, 0)
+
+		const line = readCaretLine(field)
+
+		field.placeholder = TEXT
+
+		expect(readCaretLine(field)).toEqual(line)
 	})
 
 	it('reads the end of the selection that the reader moves', () => {
@@ -141,9 +170,38 @@ describe('readCaretLine', () => {
 
 		const box = empty.getBoundingClientRect()
 
-		expect(line?.top).toBeGreaterThanOrEqual(box.top - 0.5)
+		expect(line?.top).toBeGreaterThanOrEqual(box.top - HALF_PIXEL)
 
-		expect(line?.bottom).toBeLessThanOrEqual(box.bottom + 0.5)
+		expect(line?.bottom).toBeLessThanOrEqual(box.bottom + HALF_PIXEL)
+	})
+
+	// ProseMirror puts the caret there at the start of a paragraph and after a line break.
+	it('reads a caret between a line break and its text', () => {
+		renderUI(
+			<div data-testid="note" contentEditable suppressContentEditableWarning>
+				<p data-testid="block">
+					First
+					<br />
+					Second
+				</p>
+			</div>,
+		)
+
+		const block = screen.getByTestId('block')
+
+		getSelection()?.collapse(block, 2)
+
+		const line = readCaretLine(screen.getByTestId('note'))
+
+		const box = block.getBoundingClientRect()
+
+		const middle = box.top + box.height * 0.75
+
+		expect(line?.top).toBeLessThan(middle)
+
+		expect(line?.bottom).toBeGreaterThan(middle)
+
+		expect(line?.top).toBeGreaterThan(box.top + box.height * 0.4)
 	})
 
 	it('gives nothing for a field of one line, or for a selection in another place', () => {
