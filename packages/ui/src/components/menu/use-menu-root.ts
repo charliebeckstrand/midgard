@@ -244,7 +244,7 @@ export function useMenuRoot({
 	// it in an earlier effect. Release it here.
 	//
 	// The effect also drops the record of the event that opened the menu, and
-	// the record of `defaultOpen`. A row and the Close button of a sheet close
+	// the record of `defaultOpen`. A row and the X of a sheet close
 	// the menu through `close`, which does not go through Floating UI, so the
 	// record stays otherwise. A later open with no event, such as a controlled
 	// `open`, then reads it as a key.

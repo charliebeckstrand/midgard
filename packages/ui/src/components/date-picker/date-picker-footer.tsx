@@ -11,7 +11,7 @@ import { datePickerMessages } from './date-picker-messages'
 import type { FooterButton } from './use-date-picker-keyboard'
 
 /** Props for {@link DatePickerFooter}. @internal */
-type DatePickerFooterProps = {
+export type DatePickerFooterProps = {
 	/** Virtual highlight; a `footer`-zone entry styles the matching button active. */
 	active: CalendarActive | null
 	/** Buttons to render, in order; empty renders nothing. */

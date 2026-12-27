@@ -99,21 +99,23 @@ describe('DatePicker on a phone', () => {
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 	})
 
-	it('closes the panel with the Close button below the calendar', async () => {
+	it('closes the panel with the X in its header', async () => {
 		const onValueChange = vi.fn()
 
 		const { user } = renderPhonePicker({ onValueChange })
 
 		await user.click(screen.getByRole('combobox', { name: 'Due date' }))
 
-		await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+		const header = getSlot(screen.getByRole('dialog'), 'dialog-header')
+
+		await user.click(within(header).getByRole('button', { name: 'Close' }))
 
 		expect(onValueChange).not.toHaveBeenCalled()
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 	})
 
-	it('shows the actions of the picker in the panel footer, before Close', async () => {
+	it('shows only the actions of the picker in the panel footer', async () => {
 		const { user } = renderPhonePicker({ defaultValue: new Date(2025, 5, 15) })
 
 		await user.click(screen.getByRole('combobox', { name: 'Due date' }))
@@ -124,9 +126,17 @@ describe('DatePicker on a phone', () => {
 
 		const buttons = within(footer).getAllByRole('button')
 
-		expect(buttons.map((button) => button.textContent)).toEqual(['Today', 'Clear', 'Close'])
+		expect(buttons.map((button) => button.textContent)).toEqual(['Today', 'Clear'])
 
 		expect(within(footer).getByRole('toolbar', { name: 'Date picker actions' })).toBeInTheDocument()
+	})
+
+	it('shows no panel footer when the picker has no action', async () => {
+		const { user } = renderPhonePicker({ footer: false })
+
+		await user.click(screen.getByRole('combobox', { name: 'Due date' }))
+
+		expect(bySlot(screen.getByRole('dialog'), 'dialog-footer')).toBeNull()
 	})
 
 	it('commits today from the panel footer', async () => {

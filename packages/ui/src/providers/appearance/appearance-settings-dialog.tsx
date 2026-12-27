@@ -122,8 +122,8 @@ export function AppearanceSettingsDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogPanel width="sm" height="fit">
-				<DialogHeader>
+			<DialogPanel width="sm" height="fit" footer={false}>
+				<DialogHeader closable>
 					<DialogTitle>{intl.formatMessage(appearanceMessages.settings)}</DialogTitle>
 				</DialogHeader>
 				<DialogBody className={cn(k.slide.body)}>

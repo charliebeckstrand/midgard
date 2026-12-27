@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import {
+	fireEvent,
+	render,
+	screen,
+	waitForElementToBeRemoved,
+	within,
+} from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it } from 'vitest'
 import { HowToPlay } from '../components/how-to-play'
@@ -40,6 +46,16 @@ describe('HowToPlay', () => {
 
 		// The game has no leaderboard, so the rules name only the stats.
 		expect(dialog.textContent).toContain('only your first run of a seed counts toward your stats.')
+	})
+
+	it('closes with the X in its header, and has no footer', async () => {
+		const dialog = await openDialog()
+
+		expect(dialog.querySelector('[data-slot="dialog-footer"]')).toBeNull()
+
+		fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+
+		await waitForElementToBeRemoved(dialog)
 	})
 
 	it('keeps one section open at a time', async () => {

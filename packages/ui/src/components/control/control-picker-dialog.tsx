@@ -17,7 +17,7 @@ type ControlPickerDialogProps = Omit<DialogPanelProps, 'width' | 'children' | 'f
 	bodySlot: string
 	/** The classes of the body. */
 	bodyClassName?: string
-	/** The content of the footer row. Without it, the footer row holds the standard Close button. */
+	/** The content of the footer row. Without it, the panel has no footer row. */
 	footer?: ReactNode
 	children: ReactNode
 }
@@ -25,8 +25,9 @@ type ControlPickerDialogProps = Omit<DialogPanelProps, 'width' | 'children' | 'f
 /**
  * The panel of a picker on a phone: a Dialog in the middle of the screen in
  * place of the popover, as wide as the content of the picker. The title is the
- * label of the picker. The panel takes the glass of the popover that it
- * replaces. Each other prop goes to the `DialogPanel`.
+ * label of the picker, with the X close at the end of its line. The panel takes
+ * the glass of the popover that it replaces. Each other prop goes to the
+ * `DialogPanel`.
  *
  * @internal
  */
@@ -46,8 +47,8 @@ export function ControlPickerDialog({
 	return (
 		<PopoverGlassContext value={glass}>
 			<Dialog open={open} onOpenChange={onOpenChange}>
-				<DialogPanel {...panel} width="auto">
-					<DialogHeader>
+				<DialogPanel {...panel} width="auto" footer={false}>
+					<DialogHeader closable>
 						<DialogTitle>{label}</DialogTitle>
 					</DialogHeader>
 

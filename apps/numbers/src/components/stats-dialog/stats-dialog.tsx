@@ -158,8 +158,8 @@ function StatsContent({ user, mode }: { user: User; mode: Mode }) {
 export function StatsDialog({ open, onOpenChange, user, mode }: StatsDialogProps) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogPanel width="sm">
-				<DialogHeader>
+			<DialogPanel width="sm" footer={false}>
+				<DialogHeader closable>
 					<DialogTitle>Stats</DialogTitle>
 				</DialogHeader>
 

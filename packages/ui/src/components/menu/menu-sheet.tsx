@@ -48,9 +48,10 @@ function triggerName(trigger: HTMLElement | null): string | undefined {
 /**
  * The panel of a dropdown menu on a phone: a bottom sheet in place of the
  * popover. It holds the same rows, at the full width of the screen, and grows
- * to them up to the stop of the drawer, where its body scrolls. The Close button
- * in its footer, a press on the backdrop, `Escape`, a swipe down, or a selected
- * row closes it. It has no handle, because the rows set its height. It is glass when the
+ * to them up to the stop of the drawer, where its body scrolls. The X in its
+ * header, a press on the backdrop, `Escape`, a swipe down, or a selected row closes
+ * it. A sheet with no heading has no header, so it shows the Close button in a
+ * footer. It has no handle, because the rows set its height. It is glass when the
  * popover is glass, or when the Surfaces setting of the reader is `'glass'`.
  *
  * @remarks
@@ -139,13 +140,14 @@ export function MenuSheet({
 			<Drawer open={open} onOpenChange={setOpen}>
 				<DrawerPanel
 					size={size}
+					footer={!hasHeading}
 					initialFocus={initialFocusRef}
 					aria-label={heading === undefined || typeof heading === 'string' ? heading : undefined}
 					// The dialog has the focus after a press, so the keys of the menu go on it.
 					onKeyDown={handleKeyDown}
 				>
 					{hasHeading && (
-						<DrawerHeader>
+						<DrawerHeader closable>
 							<DrawerTitle id={titleId}>{heading}</DrawerTitle>
 
 							{hasContent(description) && <DrawerDescription>{description}</DrawerDescription>}
