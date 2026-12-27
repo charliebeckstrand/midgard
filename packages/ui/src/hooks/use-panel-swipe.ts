@@ -278,14 +278,17 @@ export function usePanelSwipe(
 
 	const speed = useRef(0)
 
-	// Whether the owner has a close to answer. It ends in the commit of the answer.
+	// The transition of the last ask. It ends in the commit of the answer, or later
+	// while another transition of the page waits.
 	const [asking, startAsk] = useTransition()
+
+	// Whether the owner has a close to answer. A close is the answer, also while
+	// `asking` stays.
+	const asked = useRef(false)
 
 	const readReducedMotion = usePrefersReducedMotionReader()
 
 	const isOpen = useStableEvent(() => open)
-
-	const isAsking = useStableEvent(() => asking)
 
 	const dismiss = useStableEvent(onDismiss)
 
@@ -396,33 +399,37 @@ export function usePanelSwipe(
 	})
 
 	// A close by another way, such as Escape during a swipe, throws the panel from
-	// where it is. An open during the exit gives the panel back, and so does an
-	// owner that keeps the panel open.
+	// where it is. An open during the exit gives the panel back.
 	useLayoutEffect(() => {
 		if (!panel) return
 
-		if (!open) {
-			if (!running.current?.thrown) throwAway(panel)
-
-			speed.current = 0
+		if (open) {
+			giveBack(panel)
 
 			return
 		}
 
-		if (asking) return
+		asked.current = false
 
-		// An owner can close from a layout effect of the commit of its answer. React
-		// runs that close before the microtask, and the cleanup then stops the return.
-		let stays = true
+		if (!running.current?.thrown) throwAway(panel)
+
+		speed.current = 0
+	}, [open, panel, giveBack, throwAway])
+
+	// An owner that keeps the panel open gives it back too. An owner can close from
+	// a layout effect of the commit of its answer. React runs that close before the
+	// microtask.
+	useLayoutEffect(() => {
+		if (!panel || asking) return
 
 		queueMicrotask(() => {
-			if (stays) giveBack(panel)
-		})
+			if (!asked.current) return
 
-		return () => {
-			stays = false
-		}
-	}, [open, asking, panel, giveBack, throwAway])
+			asked.current = false
+
+			giveBack(panel)
+		})
+	}, [asking, panel, giveBack])
 
 	useEffect(() => {
 		if (!panel) return
@@ -439,14 +446,15 @@ export function usePanelSwipe(
 		}
 
 		/**
-		 * Asks for the close. The flush commits `asking` before a finger can land. The
-		 * call is beside the transition and not in it, so an owner that sets its state
-		 * directly closes in the flush, and does not wait for other transitions of the
-		 * page. React puts the transitions of one event in one commit, so a transition
-		 * of the owner still ends with `asking`.
+		 * Asks for the close. The call is beside the transition and not in it, so an
+		 * owner that sets its state directly closes in the flush, and does not wait for
+		 * other transitions of the page. React puts the transitions of one event in one
+		 * commit, so a transition of the owner still ends with `asking`.
 		 */
 		function ask() {
 			if (!isOpen() || !node.isConnected) return
+
+			asked.current = true
 
 			flushSync(() => {
 				startAsk(() => {})
@@ -493,7 +501,7 @@ export function usePanelSwipe(
 
 		/** Whether the finger that lands with `event` can swipe the panel: it is the only one, and no part keeps it. */
 		function canSwipe(event: TouchEvent) {
-			if (event.touches.length !== 1 || !isOpen() || isAsking()) return false
+			if (event.touches.length !== 1 || !isOpen() || asked.current) return false
 
 			const parts = partsUnder(event.target as Element, node)
 
@@ -646,7 +654,7 @@ export function usePanelSwipe(
 
 			node.removeEventListener('touchcancel', onTouchCancel)
 		}
-	}, [panel, isOpen, isAsking, dismiss, place, settle, giveBack, throwAway, readReducedMotion])
+	}, [panel, isOpen, dismiss, place, settle, giveBack, throwAway, readReducedMotion])
 
 	const exit = useStableEvent(() => {
 		if (!panel || isOpen()) return null

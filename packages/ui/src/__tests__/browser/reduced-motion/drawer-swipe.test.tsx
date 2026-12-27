@@ -1,7 +1,8 @@
 import type { ReactElement } from 'react'
-import { describe, expect, it } from 'vitest'
+import { startTransition } from 'react'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { Drawer, DrawerPanel, DrawerTitle } from '../../../components/drawer'
-import { attach, fireEvent, getSlot, renderUI, screen } from '../../helpers'
+import { attach, deferred, fireEvent, getSlot, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { pull, readDim, sampleDim } from '../helpers/drawer-swipe'
 import { makeFinger } from '../helpers/finger'
@@ -114,6 +115,25 @@ describe('Drawer swipe under reduced motion', () => {
 		const { page } = await pullOver(0.6, <SlowOwner />)
 
 		const dims = await sampleDim(page)
+
+		expect(dims.every((dim, index) => dim <= (dims[index - 1] ?? dim) + 0.001)).toBe(true)
+	})
+
+	it('fades the dim one time while another transition of the page waits', async () => {
+		const work = deferred()
+
+		onTestFinished(work.resolve)
+
+		startTransition(() => work.promise)
+
+		const { page, held } = await pullOver(0.6)
+
+		// The other transition ends in the middle of the fade.
+		const dims = await sampleDim(page, () => {
+			if (readDim(page) < held - 0.05) work.resolve()
+
+			return !page.hasAttribute('data-page-dim')
+		})
 
 		expect(dims.every((dim, index) => dim <= (dims[index - 1] ?? dim) + 0.001)).toBe(true)
 	})
