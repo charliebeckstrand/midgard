@@ -99,6 +99,11 @@ export type ToastProps = {
  * body, as with F8, focus does not go to an element. A close while focus is not
  * in the toast does not move focus.
  *
+ * When the focused control leaves a toast that stays, as when an action
+ * replaces its own toast, focus goes to the close button of that toast, else to
+ * its first control. The other rules are the rules of a close. Thus after a press
+ * of a pointer, focus leaves the stack, and the countdowns continue.
+ *
  * While a toast shows, the viewport is a `section` with the name
  * "Notifications", so it is a `region` landmark, and a screen reader gets to
  * the stack from its landmark list. An empty viewport has no name and is not a
@@ -221,7 +226,7 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
 										// The only dismissal a reader drives directly, so it names itself.
 										if (!open) dismiss(id, 'close')
 									}}
-									onLeave={() => returnFocus(returnFocusRef.current)}
+									onLeave={(item, held) => moveFocus(item, held, returnFocusRef.current)}
 									onShow={show}
 									onMarked={marked}
 									onPause={pause}
@@ -242,10 +247,11 @@ export function Toast({ position = TOAST_POSITION }: ToastProps) {
  * Whether the last input is a press of a pointer. A click from a screen reader
  * in the toast can come after an earlier press out of the toast, and it is not a
  * press. After a press in the toast, a click with no pointer is a script click
- * of its action, such as a download, and is part of that press.
+ * of its action, such as a download, and is part of that press. The click can be
+ * on `held`, a control that is no longer in `item`.
  * @internal
  */
-function closedByPress(item: Element) {
+function endedByPress(item: Element, held: Element) {
 	const { event } = lastInputEvent()
 
 	const virtual =
@@ -253,57 +259,51 @@ function closedByPress(item: Element) {
 		event instanceof MouseEvent &&
 		isVirtualClick(event) &&
 		event.target instanceof Node &&
-		item.contains(event.target)
+		(item.contains(event.target) || held.contains(event.target))
 
 	return lastInputIsPointer() && !virtual
 }
 
 /**
- * Moves focus out of the toast that closes, before its item goes `inert` and
- * focus falls to the body (WCAG 2.4.3). Focus goes to the nearest next toast
- * in the list that has a control, else to the nearest previous one, else to
- * `returnTo`. When focus is not in a toast, nothing moves.
+ * Moves focus from `held`, a control of the toast `item`. The toast closes, and
+ * its item is about to go `inert`, or the control left a toast that stays. Focus
+ * then falls to the body (WCAG 2.4.3). Focus goes to the toast itself when it
+ * stays, else to the nearest next toast in the list that has a control, else to
+ * the nearest previous one, else to `returnTo`.
  *
  * After a press of a pointer, focus goes to `returnTo` and to no toast. The press
- * on a button puts focus in its toast, except in WebKit. Focus in a neighbor
+ * on a button puts focus in its toast, except in WebKit. Focus in the stack
  * would then hold every countdown after the pointer leaves. The page does not
  * scroll, because the reader can have scrolled away from `returnTo`.
  * @internal
  */
-function returnFocus(returnTo: HTMLElement | null) {
-	const active = document.activeElement
-
-	const item = active?.closest('[data-slot="toast-viewport"] li')
-
-	if (!item) return
-
+function moveFocus(item: Element, held: Element, returnTo: HTMLElement | null) {
 	const origin = returnTo?.isConnected ? returnTo : null
 
-	if (closedByPress(item)) {
+	if (endedByPress(item, held)) {
 		focusFromInput(origin, { preventScroll: true })
 
 		return
 	}
 
-	// The items in list order, less the ones that already leave. An item is
-	// `inert` in its exit, and `data-leaving` from the commit before it, so toasts
-	// that close together never give the focus to each other.
-	const items = Array.from(item.parentElement?.children ?? []).filter(
-		(sibling) => sibling === item || !sibling.matches('[inert], [data-leaving]'),
-	)
+	const items = Array.from(item.parentElement?.children ?? [])
 
 	const index = items.indexOf(item)
 
-	// The next toasts, then the previous ones, nearest first. A toast with no
-	// control is skipped.
-	const neighbors = [...items.slice(index + 1), ...items.slice(0, index).reverse()]
+	// The toast itself, the next toasts, then the previous ones, nearest first. An
+	// item is `inert` in its exit, and `data-leaving` from the commit before it, so
+	// toasts that close together never give the focus to each other. A toast with
+	// no control is skipped.
+	const nearest = [item, ...items.slice(index + 1), ...items.slice(0, index).reverse()].filter(
+		(candidate) => !candidate.matches('[inert], [data-leaving]'),
+	)
 
 	const target =
-		neighbors
+		nearest
 			.map(
-				(neighbor) =>
-					neighbor.querySelector<HTMLElement>('[data-slot="alert-close"]') ??
-					getTabbableElements(neighbor)[0],
+				(candidate) =>
+					candidate.querySelector<HTMLElement>('[data-slot="alert-close"]') ??
+					getTabbableElements(candidate)[0],
 			)
 			.find(Boolean) ?? origin
 
