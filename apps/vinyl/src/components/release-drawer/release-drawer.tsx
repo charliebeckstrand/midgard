@@ -30,6 +30,14 @@ export type ReleaseDrawerProps = {
 	onAdded: (record: VinylRecord) => void
 }
 
+/**
+ * The padding over the bar that adds a pressing, so the bar has the same space
+ * over it and under it. The space over the bar starts where the body clips its
+ * content. Each step is the inset under the footer (`space.panel.bottom`), less
+ * the part of the slot gap that the body leaves clear.
+ */
+const BAR_INSET = 'density-pt-[2,2.5,3,3.5,4]'
+
 /** The content of the drawer: an album, and the pressing of it that the reader chooses. */
 function AlbumPanel({
 	album,
@@ -50,7 +58,7 @@ function AlbumPanel({
 				<ReleaseDetails album={album} {...choice} />
 			</DrawerBody>
 
-			<DrawerFooter>
+			<DrawerFooter className={BAR_INSET}>
 				<AddRecord
 					pressingId={choice.pressing?.id}
 					release={choice.release.data}

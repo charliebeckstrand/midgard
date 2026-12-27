@@ -36,7 +36,7 @@ export function AddRecord({ pressingId, release, onAdded }: AddRecordProps) {
 
 	return (
 		<Flex justify="between" align="center" gap="md" full>
-			<Text as="div" role="status">
+			<Text as="div" role="status" tone={added ? 'success' : 'default'}>
 				{added ? (
 					<Flex align="center" gap="sm">
 						<Icon icon={<Check />} />

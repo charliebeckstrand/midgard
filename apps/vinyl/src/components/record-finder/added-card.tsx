@@ -24,7 +24,7 @@ export function AddedCard({ id }: { id: string | null }) {
 							{record.title}
 						</Text>
 
-						<Text as="div" tone="muted">
+						<Text as="div" tone="success">
 							Added
 						</Text>
 					</div>
