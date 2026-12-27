@@ -123,15 +123,23 @@ export function ToastAlert({
 }: ToastAlertProps) {
 	const positionTop = edge === 'top'
 
+	const itemRef = useRef<HTMLLIElement>(null)
+
 	const still = usePrefersReducedMotion()
 
 	const readEdge = useStableEvent(() => edge)
 
 	const readReducedMotion = useStableEvent(() => still)
 
+	// The layout animation of the item can make it the `offsetParent` of the toast,
+	// so the travel takes the box of the stack.
+	const readBox = useStableEvent(
+		() => itemRef.current?.closest('[data-slot="toast-viewport"]') ?? null,
+	)
+
 	// Under reduced motion, the toast fades in at its place (WCAG 2.3.3).
 	const [travel] = useState(() =>
-		createPanelTravel({ readEdge, readReducedMotion, motion: k.motion }),
+		createPanelTravel({ readEdge, readBox, readReducedMotion, motion: k.motion }),
 	)
 
 	// Warning/error interrupt (assertive); everything else queues politely.
@@ -235,8 +243,6 @@ export function ToastAlert({
 			focusHeldRef.current = false
 		}
 	}, [])
-
-	const itemRef = useRef<HTMLLIElement>(null)
 
 	const leave = useEffectEvent((held: Element) => {
 		if (itemRef.current) onLeave(itemRef.current, held)

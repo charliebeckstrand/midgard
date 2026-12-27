@@ -110,7 +110,7 @@ describe('the slide of a toast', () => {
 
 		const x = innerWidth - 32
 
-		expect(list.getBoundingClientRect().height).toBe(32)
+		expect(list.getBoundingClientRect().height).toBe(16)
 
 		expect(viewport.contains(document.elementFromPoint(x, innerHeight - 8))).toBe(false)
 
@@ -131,16 +131,21 @@ describe('the slide of a toast', () => {
 
 		// The list itself takes a press, so its scrollbar does too.
 		expect(document.elementFromPoint(x, bottom + 8)).toBe(list)
+
+		// The page takes a press above the stack.
+		const { top } = present(card.closest('li'), 'the item').getBoundingClientRect()
+
+		expect(viewport.contains(document.elementFromPoint(x, top - 4))).toBe(false)
 	})
 
-	it('keeps a toast hidden at its start when a newer one comes one frame later', async () => {
+	it('starts off the edge of the screen when a newer toast comes one frame later', async () => {
 		const api = renderToasts('bottom-right')
 
 		act(() => {
 			api.toast({ title: 'First', duration: Infinity })
 		})
 
-		const first = sampleSlide(readCard('First'))
+		const card = readCard('First')
 
 		await frame()
 
@@ -148,19 +153,18 @@ describe('the slide of a toast', () => {
 			api.toast({ title: 'Second', duration: Infinity })
 		})
 
-		const samples = await first
+		// The slide starts while the layout animation of its item runs.
+		const [slide] = await sampleMotionFrames(
+			() => card.getAnimations(),
+			({ length }) => length > 0,
+		)
 
-		expect(samples[0]?.shown).toBe(0)
+		const start = String(
+			(slide?.effect as KeyframeEffect | undefined)?.getKeyframes()[0]?.translate,
+		)
 
-		expect(samples.at(-1)?.shown).toBe(1)
-
-		// No frame puts the card back toward its edge or skips a large part of the slide.
-		for (const [index, { shown }] of samples.entries()) {
-			const before = samples[index - 1]?.shown ?? 0
-
-			expect(shown).toBeGreaterThanOrEqual(before - 0.02)
-
-			expect(shown - before).toBeLessThan(0.45)
-		}
+		// The start covers the height of the card and the full gap to the edge, which the
+		// newer toast made larger.
+		expect(Number(/\+ ([\d.]+)px/.exec(start)?.[1])).toBeGreaterThan(card.offsetHeight + 16)
 	})
 })

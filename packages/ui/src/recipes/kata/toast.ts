@@ -17,6 +17,20 @@ const corner = 'w-fit [--ui-toast-card:var(--ui-toast-width)]'
 const edge = 'w-full [--ui-toast-card:100%]'
 
 /**
+ * The padding of the stack at each end of the screen. The stack keeps clear of the
+ * notch and the home indicator in a page with `viewport-fit=cover`. Elsewhere each
+ * inset is zero, and the padding is 1rem.
+ *
+ * The scroll clips, so it holds the padding of its own edge: a toast then slides in
+ * from the edge of the screen, and not from a line in the page. The scroll takes
+ * presses, so the viewport, which takes none, holds the padding of the other edge.
+ */
+const inset = {
+	top: 'pt-[max(--spacing(4),env(safe-area-inset-top))] pb-0',
+	bottom: 'pt-0 pb-[max(--spacing(4),env(safe-area-inset-bottom))]',
+} as const
+
+/**
  * The classes of each `position` of the viewport and of the stack in it,
  * which also sets the width of its cards. A bottom stack reverses its order,
  * so the newest toast is at the edge. Each value writes the same properties,
@@ -31,29 +45,29 @@ const edge = 'w-full [--ui-toast-card:100%]'
 const position = {
 	viewport: {
 		// biome-ignore-start lint/plugin/no-physical-side: each of these positions names a physical corner or edge
-		'top-right': 'justify-start items-stretch left-auto right-0',
-		'top-left': 'justify-start items-stretch left-0 right-auto',
-		'bottom-right': 'justify-end items-stretch left-auto right-0',
-		'bottom-left': 'justify-end items-stretch left-0 right-auto',
-		top: 'justify-start items-stretch left-0 right-0',
-		bottom: 'justify-end items-stretch left-0 right-0',
-		'top-start': 'justify-start items-start left-0 right-0',
-		'top-end': 'justify-start items-end left-0 right-0',
-		'bottom-start': 'justify-end items-start left-0 right-0',
-		'bottom-end': 'justify-end items-end left-0 right-0',
+		'top-right': [inset.bottom, 'justify-start items-stretch left-auto right-0'],
+		'top-left': [inset.bottom, 'justify-start items-stretch left-0 right-auto'],
+		'bottom-right': [inset.top, 'justify-end items-stretch left-auto right-0'],
+		'bottom-left': [inset.top, 'justify-end items-stretch left-0 right-auto'],
+		top: [inset.bottom, 'justify-start items-stretch left-0 right-0'],
+		bottom: [inset.top, 'justify-end items-stretch left-0 right-0'],
+		'top-start': [inset.bottom, 'justify-start items-start left-0 right-0'],
+		'top-end': [inset.bottom, 'justify-start items-end left-0 right-0'],
+		'bottom-start': [inset.top, 'justify-end items-start left-0 right-0'],
+		'bottom-end': [inset.top, 'justify-end items-end left-0 right-0'],
 		// biome-ignore-end lint/plugin/no-physical-side: each of these positions names a physical corner or edge
 	},
 	scroll: {
-		'top-right': [corner, 'flex-col'],
-		'top-left': [corner, 'flex-col'],
-		'bottom-right': [corner, 'flex-col-reverse'],
-		'bottom-left': [corner, 'flex-col-reverse'],
-		top: [edge, 'flex-col'],
-		bottom: [edge, 'flex-col-reverse'],
-		'top-start': [corner, 'flex-col'],
-		'top-end': [corner, 'flex-col'],
-		'bottom-start': [corner, 'flex-col-reverse'],
-		'bottom-end': [corner, 'flex-col-reverse'],
+		'top-right': [corner, inset.top, 'flex-col'],
+		'top-left': [corner, inset.top, 'flex-col'],
+		'bottom-right': [corner, inset.bottom, 'flex-col-reverse'],
+		'bottom-left': [corner, inset.bottom, 'flex-col-reverse'],
+		top: [edge, inset.top, 'flex-col'],
+		bottom: [edge, inset.bottom, 'flex-col-reverse'],
+		'top-start': [corner, inset.top, 'flex-col'],
+		'top-end': [corner, inset.top, 'flex-col'],
+		'bottom-start': [corner, inset.bottom, 'flex-col-reverse'],
+		'bottom-end': [corner, inset.bottom, 'flex-col-reverse'],
 	},
 } as const
 
@@ -66,11 +80,6 @@ export const k = defineKata(
 				base: [
 					flex.col,
 					'max-h-full overflow-y-auto',
-					// The stack keeps clear of the notch and the home indicator in a page with
-					// `viewport-fit=cover`. Elsewhere each inset is zero, and the padding is 1rem.
-					// The scroll clips, so it holds the padding: a toast then slides in from
-					// the edge of the screen, and not from a line in the page.
-					'pt-[max(--spacing(4),env(safe-area-inset-top))] pb-[max(--spacing(4),env(safe-area-inset-bottom))]',
 					overscroll.contain,
 					dan.size.toast.width,
 					// The padding of a stack with no toast is on the page, so it takes no press.

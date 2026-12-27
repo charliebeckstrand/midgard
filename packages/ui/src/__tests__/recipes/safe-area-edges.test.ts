@@ -61,11 +61,18 @@ describe('safe-area insets on edge surfaces', () => {
 		expect(sheet({ side: 'bottom', layout: 'flush' }).base).toContain(`pb-[${bottom}]`)
 	})
 
-	it('pads the toast stack at both ends', () => {
-		const className = toast().scroll
+	// The scroll clips at its own edge and takes presses, so it pads that edge only.
+	it.each(['top', 'bottom'] as const)('pads the toast stack at both ends, at %s', (position) => {
+		const { base, scroll } = toast({ position })
 
-		expect(className).toContain('env(safe-area-inset-top)')
+		const [own, other] = position === 'top' ? [scroll, base] : [base, scroll]
 
-		expect(className).toContain(bottom)
+		expect(own).toContain('env(safe-area-inset-top)')
+
+		expect(own).not.toContain(bottom)
+
+		expect(other).toContain(bottom)
+
+		expect(other).not.toContain('env(safe-area-inset-top)')
 	})
 })
