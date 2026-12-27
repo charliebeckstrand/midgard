@@ -180,8 +180,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 						{/* Each field is a single-date picker in `input` mode: a typed
 						    DateInput whose suffix button opens a calendar. The custom
 						    panel has no steered model, so a click focuses the input.
-						    `clearable` is off so the suffix
-						    (and thus the field width) stays fixed as a date is entered.
+						    Each field has its own clear button, as a `range` with `input` has.
 						    Each field takes the root `footer`, so a footer button that
 						    the author removes does not show in the field calendars. */}
 						<Field>
@@ -189,8 +188,8 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 							<DatePickerFrame>
 								<DatePickerSingle
 									input
-									clearable={false}
-									value={state.custom.start ?? undefined}
+									clearable={{ label: intl.formatMessage(datePickerMessages.clearStart) }}
+									value={state.custom.start}
 									onValueChange={state.custom.onStartChange}
 									readOnly={state.readOnly}
 									onMonthChange={props.onMonthChange}
@@ -208,8 +207,8 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 							<DatePickerFrame>
 								<DatePickerSingle
 									input
-									clearable={false}
-									value={state.custom.end ?? undefined}
+									clearable={{ label: intl.formatMessage(datePickerMessages.clearEnd) }}
+									value={state.custom.end}
 									onValueChange={state.custom.onEndChange}
 									readOnly={state.readOnly}
 									onMonthChange={props.onMonthChange}

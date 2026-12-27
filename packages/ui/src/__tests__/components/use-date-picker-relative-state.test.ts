@@ -130,7 +130,7 @@ describe('useDatePickerRelativeState', () => {
 			expect(onChange).toHaveBeenCalledWith([{ from: Jan1, to: Jan31 }])
 		})
 
-		it('keeps the committed span when an endpoint is cleared', () => {
+		it('keeps the committed span until both endpoints are cleared', () => {
 			const onChange = vi.fn()
 
 			const { result } = renderHook(() =>
@@ -145,9 +145,7 @@ describe('useDatePickerRelativeState', () => {
 
 			act(() => result.current.custom.onStartChange(null))
 
-			act(() => result.current.custom.onEndChange(null))
-
-			expect(result.current.custom).toMatchObject({ start: null, end: null })
+			expect(result.current.custom).toMatchObject({ start: null, end: Jan31 })
 
 			expect(onChange).toHaveBeenCalledTimes(1)
 
@@ -155,6 +153,12 @@ describe('useDatePickerRelativeState', () => {
 
 			// A draft that is not complete gives no Clear in custom mode.
 			expect(result.current.footer.footerButtons).toEqual([])
+
+			act(() => result.current.custom.onEndChange(null))
+
+			expect(result.current.custom).toMatchObject({ start: null, end: null })
+
+			expect(result.current.value ?? null).toBeNull()
 		})
 
 		it('fills the inputs from the committed custom span when custom mode opens', () => {

@@ -73,8 +73,9 @@ const extras = {
 		custom: {
 			// The row itself: label left, chevron right.
 			row: 'w-full justify-between',
-			// Custom mode: the back affordance above the stacked Start/End inputs.
-			panel: [flex.col, dan.gap.scale.md],
+			// Custom mode: the back affordance above the stacked Start/End inputs. It has
+			// the width of a calendar, so it does not grow when a date shows a clear button.
+			panel: [flex.col, dan.size.calendar.width, dan.size.calendar.touch, dan.gap.scale.md],
 			// The back affordance of custom mode, which returns to the preset list.
 			back: ['justify-start', dan.gap.scale.xs],
 		},

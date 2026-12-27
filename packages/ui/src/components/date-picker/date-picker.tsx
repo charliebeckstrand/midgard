@@ -144,7 +144,8 @@ export type DatePickerRangeProps = {
  * preset replaces it and selecting it again clears), while `relative={{ multiple: true }}`
  * lets several stack. A "Custom range" row swaps to Start/End date fields (typed
  * or selected in the calendar) for an arbitrary absolute span, mutually exclusive with the
- * presets. Pass `relative` (bare `true`) for the built-in presets. Pass a
+ * presets. Each field has its own clear button, and the clear of both fields clears
+ * the span. Pass `relative` (bare `true`) for the built-in presets. Pass a
  * {@link DatePickerRelativeOptions} to override the list, enable `multiple`, or
  * turn the trigger's chips off.
  *
@@ -296,6 +297,9 @@ export type DatePickerBaseProps = {
 	 * With `range` and `input`, each of the two fields has its own clear button,
 	 * by default `'Clear start date'` and `'Clear end date'`. A `label` takes the
 	 * name of the field after it.
+	 *
+	 * With `relative`, the prop applies to the trigger. The Start and End fields of
+	 * a custom range always have their own clear buttons.
 	 *
 	 * @defaultValue `true` for a `range`, else `false`.
 	 */

@@ -34,6 +34,9 @@ import {
 import { formatRange, resolveFooter, serverLabel } from './date-picker-utilities'
 import type { FooterButton } from './use-date-picker-keyboard'
 
+/** The dates of the Start/End inputs, and whether the committed value is their span. */
+type RelativeDraft = { from?: Date; to?: Date; committed?: boolean }
+
 /** The two surfaces of the relative popover: the preset list or the custom Start/End inputs. @internal */
 export type DatePickerRelativeMode = 'list' | 'custom'
 
@@ -165,7 +168,9 @@ export function useDatePickerRelativeState({
 	// In-progress custom-range entry (the Start/End inputs); the committed span
 	// lives in the Form field, not here. A span only commits once both endpoints
 	// hold a valid date, so a half-typed range never overwrites the value.
-	const [draft, setDraft] = useState<{ from?: Date; to?: Date }>({})
+	// `committed` tells that the value came from these inputs, so emptying both
+	// clears it and leaves a preset alone.
+	const [draft, setDraft] = useState<RelativeDraft>({})
 
 	// Each open transition re-stamps `now` and starts on the list with a clean
 	// draft, during render. The trigger and a controlled `open` both pass here,
@@ -254,16 +259,27 @@ export function useDatePickerRelativeState({
 
 	// Applies a draft change: stores it and, once both endpoints are
 	// valid, commits a single custom span (order normalized so `from <= to`). A
-	// partial draft leaves the committed value untouched: the chip persists until
-	// the range is complete, and the footer Clear handles a full reset. A completed
-	// custom span replaces any preset selection (they are mutually exclusive).
+	// draft with one date leaves the committed value untouched: the chip persists
+	// until the range is complete. A draft with no date clears the custom span that
+	// it committed, as the footer Clear does. A completed custom span replaces any
+	// preset selection (they are mutually exclusive).
 	const applyDraft = useCallback(
-		(next: { from?: Date; to?: Date }) => {
+		(next: RelativeDraft) => {
 			if (field.readOnly) return
 
-			setDraft(next)
+			if (!next.from && !next.to && next.committed) {
+				handleClear()
 
-			if (!next.from || !next.to) return
+				return
+			}
+
+			if (!next.from || !next.to) {
+				setDraft(next)
+
+				return
+			}
+
+			setDraft({ ...next, committed: true })
 
 			const [from, to] = orderDates(next.from, next.to)
 
@@ -273,7 +289,7 @@ export function useDatePickerRelativeState({
 
 			setValue([{ from, to }])
 		},
-		[field.readOnly, setValue],
+		[field.readOnly, handleClear, setValue],
 	)
 
 	// Stable events, so an endpoint handler reads the latest other endpoint
@@ -310,7 +326,7 @@ export function useDatePickerRelativeState({
 	// Seeds the inputs from an existing custom span (if any) so re-entering shows
 	// the current range pre-filled, then swaps to the Start/End inputs.
 	const enterCustom = useCallback(() => {
-		const seed = { from: customSpan?.from, to: customSpan?.to }
+		const seed = { from: customSpan?.from, to: customSpan?.to, committed: customSpan !== undefined }
 
 		setDraft(seed)
 

@@ -415,6 +415,68 @@ describe('DatePicker (relative)', () => {
 		expect(bySlot(container, 'datepicker-content')).toBeInTheDocument()
 	})
 
+	it('clears one end of a custom range and keeps the span until both ends are empty', async () => {
+		const { user, onChange } = await openRelative({
+			initial: [{ from: new Date(2020, 0, 1), to: new Date(2020, 0, 5) }],
+		})
+
+		await user.click(screen.getByRole('button', { name: 'Custom range' }))
+
+		await user.click(screen.getByRole('button', { name: 'Clear start date' }))
+
+		expect(screen.getByRole('textbox', { name: 'Start' })).toHaveValue('')
+
+		expect(screen.getByRole('textbox', { name: 'End' })).toHaveValue('01/05/2020')
+
+		expect(onChange).not.toHaveBeenCalled()
+
+		await user.click(screen.getByRole('button', { name: 'Clear end date' }))
+
+		expect(screen.getByRole('textbox', { name: 'End' })).toHaveValue('')
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(null)
+	})
+
+	// The span of today is also the span of the Today preset, so the value alone
+	// does not tell that the fields committed it.
+	it('clears a typed span that equals a preset', async ({ clock }) => {
+		clock.set(new Date(2026, 5, 15, 12))
+
+		const { user, onChange } = await openRelative()
+
+		await user.click(screen.getByRole('button', { name: 'Custom range' }))
+
+		await user.type(screen.getByRole('textbox', { name: 'Start' }), '06152026')
+
+		await user.type(screen.getByRole('textbox', { name: 'End' }), '06152026')
+
+		expect(onChange.mock.calls.at(-1)?.[0]).toHaveLength(1)
+
+		await user.click(screen.getByRole('button', { name: 'Clear start date' }))
+
+		await user.click(screen.getByRole('button', { name: 'Clear end date' }))
+
+		expect(onChange).toHaveBeenLastCalledWith(null)
+	})
+
+	it('keeps a preset when the reader clears a date that did not commit', async () => {
+		const { user, onChange } = await openRelative()
+
+		await user.click(screen.getByRole('button', { name: 'Last 7 days' }))
+
+		onChange.mockClear()
+
+		await user.click(screen.getByRole('button', { name: 'Custom range' }))
+
+		await user.type(screen.getByRole('textbox', { name: 'Start' }), '06012026')
+
+		await user.click(screen.getByRole('button', { name: 'Clear start date' }))
+
+		expect(screen.getByRole('textbox', { name: 'Start' })).toHaveValue('')
+
+		expect(onChange).not.toHaveBeenCalled()
+	})
+
 	it('commits a single span from the Start/End inputs and stays open', async () => {
 		const { user, container, onChange } = await openRelative()
 
