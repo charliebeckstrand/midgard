@@ -44,6 +44,7 @@ import { usePositionEntry } from './use-position-entry'
  * "Use my location" lists the places near the reader, with no text to type.
  * From then on, the empty search lists them again. A query then prefers the
  * matches near the reader over those near the trip or on the map.
+ * The next press drops that position, also when it finds no new one.
  */
 export function PlaceSearchField({
 	trips,

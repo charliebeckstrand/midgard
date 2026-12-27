@@ -405,11 +405,22 @@ describe('Use my location', () => {
 
 		fireEvent.click(button())
 
-		act(() => search.focus())
+		// The focus asks for the list of an empty search in a timer of 0 ms, and that
+		// timer runs before the answer.
+		await act(async () => {
+			search.focus()
+
+			await new Promise((resolve) => setTimeout(resolve, 20))
+		})
 
 		answer({ latitude: 46.2, longitude: -123.8 })
 
-		expect(await screen.findByRole('option', { name: /46\.2, -123\.8/ })).toBeInTheDocument()
+		// jsdom has no layout, so the menu stays hidden when it opens again.
+		await waitFor(() =>
+			expect(screen.getAllByRole('option', { hidden: true }).at(-1)).toHaveTextContent(
+				'46.2, -123.8',
+			),
+		)
 	})
 
 	it('does not take the focus from a field that the reader went to', () => {
