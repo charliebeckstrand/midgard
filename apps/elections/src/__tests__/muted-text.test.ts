@@ -64,11 +64,12 @@ describe('the muted text of the app', () => {
 	it.each(cases)('is a muted Text of ui: %s', (_, element, text) => {
 		render(element)
 
-		const muted = screen
+		// The nearest color of each match, so a color inside the muted text fails too.
+		const colors = screen
 			.getAllByText(text)
-			.map((match) => match.closest('[data-slot="text"]'))
-			.filter((match) => match?.classList.contains('text-zinc-500'))
+			.map((match) => match.closest('[class*="text-zinc-"]'))
+			.filter((color) => color?.matches('.text-zinc-500[data-slot="text"]'))
 
-		expect(muted).not.toHaveLength(0)
+		expect(colors).not.toHaveLength(0)
 	})
 })

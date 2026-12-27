@@ -8,7 +8,6 @@ import { cn } from 'ui/core'
 import { Icon } from 'ui/icon'
 import { Menu, MenuContent, MenuTrigger } from 'ui/menu'
 import { Flex } from 'ui/structure/flex'
-import { Text } from 'ui/text'
 import { FOCUS_RING } from '../../utilities/focus-ring'
 
 /** Props for {@link MenuCrumb}. */
@@ -54,13 +53,12 @@ export function MenuCrumb({ label, current, link, children }: MenuCrumbProps) {
 								{label}
 							</BreadcrumbLink>
 
-							<Text
-								as="span"
-								tone="muted"
-								className="inline-flex group-hover:text-zinc-950 dark:group-hover:text-white"
-							>
-								<Icon icon={<ChevronDown />} />
-							</Text>
+							{/* The gray marks the state at rest, so it is not a muted Text, whose ink on
+							    glass is the ink of the hover. */}
+							<Icon
+								icon={<ChevronDown />}
+								className="text-zinc-500 group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white"
+							/>
 						</Flex>
 					</button>
 				</MenuTrigger>

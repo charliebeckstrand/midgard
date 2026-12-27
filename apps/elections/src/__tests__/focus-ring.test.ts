@@ -22,7 +22,7 @@ function linkRing(): string[] {
 }
 
 describe('the focus ring of a button that the app draws', () => {
-	it('is the ring of ui on a crumb with a menu', () => {
+	it('is the ring of ui on a crumb with a menu, whose chevron changes on hover', () => {
 		render(
 			h(
 				Breadcrumb,
@@ -43,7 +43,14 @@ describe('the focus ring of a button that the app draws', () => {
 			),
 		)
 
-		expect(ring(screen.getByRole('button', { name: 'Senate' }))).toEqual(linkRing())
+		const button = screen.getByRole('button', { name: 'Senate' })
+
+		expect(ring(button)).toEqual(linkRing())
+
+		// The chevron is gray at rest, also on glass, so a hover changes it.
+		expect(button.querySelector('svg')).toHaveClass('text-zinc-500', 'group-hover:text-zinc-950')
+
+		expect(button.querySelector('[class*="data-glass"]')).toBeNull()
 	})
 
 	it('is the ring of ui on the mark of an incumbent', () => {
