@@ -1753,7 +1753,70 @@ describe('Grid select filter checklist', () => {
 		expect(checked()).toEqual(['Runs a team'])
 	})
 
-	it('keeps the applied value of an open sheet in the list when the owner lifts the filter', () => {
+	it('keeps a checked value in the list when new options do not hold it', () => {
+		const onValueChange = vi.fn()
+
+		const grid = (options?: { label: string; value: string }[]) => (
+			<Grid
+				columns={[name, { ...role, filterable: { type: 'select', ...(options && { options }) } }]}
+				rows={rows}
+				getKey={getKey}
+				columnFilters={{ onValueChange }}
+			/>
+		)
+
+		const { rerender } = renderUI(grid())
+
+		open('Role')
+
+		tick('Developer')
+
+		rerender(grid([{ label: 'Runs a team', value: 'Manager' }]))
+
+		expect(listed()).toEqual([
+			['Runs a team', '1 row'],
+			['Developer', '2 rows'],
+		])
+
+		expect(checked()).toEqual(['Developer'])
+
+		tick('Runs a team')
+
+		apply()
+
+		expect(onValueChange.mock.lastCall?.[0]).toMatchObject([
+			{ id: 'role', value: { children: [{ operator: 'in', value: ['Manager', 'Developer'] }] } },
+		])
+	})
+
+	it('drops a value that new options do not hold when the reader clears it', () => {
+		const grid = (value: string) => (
+			<Grid
+				columns={[
+					name,
+					{ ...role, filterable: { type: 'select', options: [{ label: value, value }] } },
+				]}
+				rows={rows}
+				getKey={getKey}
+			/>
+		)
+
+		const { rerender } = renderUI(grid('Developer'))
+
+		open('Role')
+
+		tick('Developer')
+
+		rerender(grid('Manager'))
+
+		expect(checked()).toEqual(['Developer'])
+
+		tick('Developer')
+
+		expect(listed()).toEqual([['Manager', '1 row']])
+	})
+
+	it('keeps the value that a sheet opened on in the list, checked or not, when the owner lifts the filter', () => {
 		const grid = (value: GridColumnFilterState[]) => (
 			<Grid
 				columns={[name, { ...role, filterable: { type: 'select', options: [] } }]}
@@ -1772,6 +1835,32 @@ describe('Grid select filter checklist', () => {
 		rerender(grid([]))
 
 		expect(checked()).toEqual(['Manager'])
+
+		tick('Manager')
+
+		expect(checked()).toEqual([])
+
+		expect(listed()).toEqual([['Manager', undefined]])
+	})
+
+	it('shows no counts in a grouped grid while infinite scroll has more rows', () => {
+		renderUI(
+			<Grid
+				columns={[name, role, team]}
+				rows={rows}
+				getKey={getKey}
+				groupBy={{ value: 'team' }}
+				infiniteScroll={{ hasMore: true, onLoadMore: () => {} }}
+			/>,
+		)
+
+		open('Role')
+
+		expect(listed()).toEqual([
+			['Designer', undefined],
+			['Developer', undefined],
+			['Manager', undefined],
+		])
 	})
 
 	it('shows no counts while infinite scroll has more rows, and shows them at the end', () => {

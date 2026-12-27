@@ -28,6 +28,7 @@ import {
 	bodyEmpty,
 	manualNarrowed,
 	resolveHighlightQuery,
+	resolveInfiniteScroll,
 	resolveServerSort,
 	rowReorderPermitted,
 } from './grid-data-resolvers'
@@ -330,7 +331,9 @@ export function useGridDataRender<T>(
 		// `resolveInfiniteScroll` already defaulted the flag; `useGridTable` treats an
 		// absent binding (undefined) as off.
 		stableColumnWidths: infiniteScroll?.stableColumnWidths,
-		whole: !infiniteScroll?.hasMore,
+		// Read from the binding, not from the gated `infiniteScroll`: more rows
+		// remain also while a grouping stands the scroll down.
+		whole: !resolveInfiniteScroll(props.infiniteScroll, rows.length)?.hasMore,
 		windowed: gated.windowed,
 		columnSizing: columnSizingConfig,
 		globalFilter: searchConfig,

@@ -198,18 +198,19 @@ export function GridColumnFilterButton({
 
 	const field = useMemo(() => sheetField(column, facets), [column, facets])
 
+	const [draft, setDraft] = useState<QueryGroup>(() => seedQuery(field))
+
 	// The values that the checklist of a `select` offers, or `null` for the query
 	// builder. The declared options come from the column, so an open sheet shows
-	// options that arrive late.
+	// options that arrive late. The draft keeps a checked value in the list when the
+	// new options do not hold it.
 	const choices = useMemo(() => {
 		const { type, options } = filterOptions(column)
 
-		return type === 'select' ? filterChoices(options, facets, applied) : null
-	}, [column, facets, applied])
+		return type === 'select' ? filterChoices(options, facets, [applied, draft]) : null
+	}, [column, facets, applied, draft])
 
 	const [open, setOpen] = useState(false)
-
-	const [draft, setDraft] = useState<QueryGroup>(() => seedQuery(field))
 
 	// Whether the sheet has opened at least once. The sheet and its code load on
 	// the first open. After that the sheet stays mounted, because a closing sheet

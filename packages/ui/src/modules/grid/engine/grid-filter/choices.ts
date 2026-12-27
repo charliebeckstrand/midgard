@@ -50,19 +50,19 @@ export function choicesQuery(field: QueryField, values: readonly string[]): Quer
  * The choices of the checklist: the declared `options` of the column in their
  * order, else each faceted value. A declared option with a blank value is not a
  * choice, because an `in` rule with a blank member filters no row. A value that
- * the applied query keeps, and that no choice holds, comes last with a count of
- * 0. It has no row while another filter hides its rows. The reader can then see
- * it and clear it. No choice has a count while more rows can load.
+ * one of `queries` keeps, and that no choice holds, comes last. Its count is 0
+ * while another filter hides its rows. The reader can then see it and clear it.
+ * No choice has a count while more rows can load.
  *
  * @param options - The declared options of the column.
  * @param facets - The facets of the column, or `null` when the consumer filters.
- * @param applied - The query that the sheet opens on.
+ * @param queries - The query that the sheet opened on, and the draft.
  * @internal
  */
 export function filterChoices(
 	options: QueryField['options'],
 	facets: GridColumnFacets | null,
-	applied: QueryGroup | undefined,
+	queries: readonly (QueryGroup | undefined)[],
 ): GridFilterChoice[] {
 	const values = facets?.values ?? []
 
@@ -77,11 +77,11 @@ export function filterChoices(
 				.map(({ label, value }) => ({ label, value, count: countRows(value) }))
 		: values.map((facet) => ({ ...facet, label: facet.value, count: countRows(facet.value) }))
 
-	if (!applied) return choices
-
 	const listed = new Set(choices.map(({ value }) => foldText(value)))
 
-	for (const value of checkedValues(applied, queryTexts(applied))) {
+	const held = queries.flatMap((query) => (query ? checkedValues(query, queryTexts(query)) : []))
+
+	for (const value of held) {
 		const folded = foldText(value)
 
 		if (listed.has(folded)) continue
