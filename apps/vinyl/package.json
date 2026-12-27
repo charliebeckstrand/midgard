@@ -1,0 +1,37 @@
+{
+	"name": "vinyl",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "node ../../packages/shared/scripts/sources/css.ts --full && next dev --port 3005 --turbopack",
+		"build": "node ../../packages/shared/scripts/sources/css.ts && next build",
+		"start": "next start --port 3005",
+		"check-types": "tsc --noEmit",
+		"test": "LANG=en-US vitest run",
+		"test:watch": "LANG=en-US vitest",
+		"test:related": "LANG=en-US vitest related --run --passWithNoTests=false",
+		"test:changed": "export LANG=en-US && base=$(git merge-base HEAD origin/main) && vitest run --passWithNoTests --changed=\"$base\""
+	},
+	"dependencies": {
+		"auth": "workspace:*",
+		"lucide-react": "catalog:",
+		"next": "catalog:",
+		"react": "catalog:",
+		"react-dom": "catalog:",
+		"shared": "workspace:*",
+		"ui": "workspace:*"
+	},
+	"devDependencies": {
+		"@tailwindcss/postcss": "catalog:",
+		"@testing-library/react": "catalog:",
+		"@types/node": "catalog:",
+		"@types/react": "catalog:",
+		"@types/react-dom": "catalog:",
+		"babel-plugin-react-compiler": "catalog:",
+		"jsdom": "catalog:",
+		"tailwindcss": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	}
+}

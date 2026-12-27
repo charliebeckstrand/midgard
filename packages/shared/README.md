@@ -77,7 +77,7 @@ The `test:workspace` task of turbo runs the project with the files of the reposi
 ## 5. Consumers
 
 Each app uses the providers, the stylesheet, and the error and 404 pages.
-Admin, places, picks, and numbers also use the auth UI and the account page.
+Admin, places, picks, numbers, and vinyl also use the auth UI and the account page.
 [`apps/places`](../../apps/places/README.md), [`apps/picks`](../../apps/picks/README.md), and [`apps/numbers`](../../apps/numbers/README.md) use the Mimir types.
 This package depends on [`ui`](../ui/README.md).
 
