@@ -123,8 +123,9 @@ type MapPlatBaseProps = AccessibleName &
 		/**
 		 * The short text of a region, such as a postal code, at 10px. It draws in the
 		 * middle of the widest part of the region. A region too small for it takes the
-		 * text beside it on open ground, with a line. A press on that text is a press
-		 * on the region.
+		 * text beside it on open ground, with a line. With no open ground near it, such
+		 * as in the middle of a country, the text is on a region near it. A press on
+		 * that text is a press on the small region.
 		 *
 		 * @remarks The map draws the text of each region, or none. No text draws where
 		 * one has no place, or where more than a quarter of them would need a line.

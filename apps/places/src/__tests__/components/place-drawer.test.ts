@@ -3,6 +3,7 @@ import { drawerItem, drawerList, trailSteps } from '../../components/summary-dra
 import type { Place } from '../../types'
 import type { PlacePanelStep } from '../../utilities/places-url'
 import { PANEL_START } from '../../utilities/places-url'
+import { groupName } from '../../utilities/places-view'
 import { place } from '../fixtures'
 
 const a = place('a')
@@ -16,7 +17,9 @@ const region: readonly Place[] = [a, b, c]
 
 /** What the panel shows for a picked group on one step. */
 function shows(group: readonly Place[], step: PlacePanelStep) {
-	const { list, group: name } = drawerList(group, region, step.widened, String)
+	const { list, group: name } = drawerList(group, region, step.widened, (picked) =>
+		groupName(picked, picked.length, String),
+	)
 
 	return { list, name, place: drawerItem(group, list, step) }
 }

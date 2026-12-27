@@ -58,7 +58,7 @@ function TripDayPlaces({
 }
 
 /**
- * The body of the panel over one trip: its destination and its days, its
+ * The body of the panel over one trip: where it goes and its days, its
  * photos, and its places by day. The places of a day are in the order that the
  * reader gave them.
  *
@@ -68,11 +68,14 @@ function TripDayPlaces({
  */
 export function TripDetails({
 	trip,
+	where,
 	places,
 	onOpenPlace,
 	onOrder,
 }: {
 	trip: Trip
+	/** Where the trip goes, on one line, or an empty string for a trip that goes nowhere yet. */
+	where: string
 	places: readonly Place[]
 	onOpenPlace: (place: Place) => void
 	/** Stores the order of the visits of the trip, by their ids. */
@@ -106,9 +109,11 @@ export function TripDetails({
 	return (
 		<Stack gap="md" className="pb-6">
 			<Stack gap="md">
-				<SummaryFact icon={<MapPin />}>
-					<Text className="truncate">{trip.address}</Text>
-				</SummaryFact>
+				{where === '' ? null : (
+					<SummaryFact icon={<MapPin />}>
+						<Text className="truncate">{where}</Text>
+					</SummaryFact>
+				)}
 
 				<SummaryFact icon={<CalendarDays />}>
 					<Text>

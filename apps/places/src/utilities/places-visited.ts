@@ -40,19 +40,22 @@ function wasVisited(place: Place, today: string | null): boolean {
 /**
  * The regions that hold a visit, in both atlases. A visit after `today` is a
  * plan, such as one on a trip that has not started, and does not count. A trip
- * alone does not count either: its location is where it goes, and not a visit.
+ * alone does not count either: it can be a plan, and not a visit.
  *
  * @param today - The day of the reader, or `null` while it is not known
  * (`useToday`). Each visit then counts, so the first paint has the tint of
  * each visit that the reader made.
  */
 export function visitedRegions(
-	{ byState, byCountry }: Pick<Groupings<MapRecord>, 'byState' | 'byCountry'>,
+	{ states, countries }: Pick<Groupings, PlaceAtlas>,
 	today: Date | null,
 ): VisitedRegions {
 	const day = today === null ? null : toDay(today)
 
-	return { states: holdingVisit(byState, day), countries: holdingVisit(byCountry, day) }
+	return {
+		states: holdingVisit(states.byRegion, day),
+		countries: holdingVisit(countries.byRegion, day),
+	}
 }
 
 /** A count and its noun, or `null` for a count of 0. */

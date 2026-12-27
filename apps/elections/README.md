@@ -256,7 +256,8 @@ The browser reads the counties and their shapes from `/api/regions/us` when the 
 Thus they add nothing to the HTML of a page.
 The search of a level page also reads the races of each election then, from `/api/elections/2026/us/midterms/races`.
 The elections show at once.
-For a query, the last row of the results says that the races load, or that they did not load.
+For a query, the last row of the results of each search shows dots while the races or the places load.
+When they did not load, the row says so.
 The row of a race names its two leaders.
 At its end, the row shows the lead, such as `D+18.1`, after a head-to-head bar of the two leaders.
 A race that fills more than one seat has no bar, because its leaders do not run against each other.
@@ -367,11 +368,13 @@ A race that is not called shows a soft tone of the color of the leader.
 A county shows the soft tone until its vote is fully in, or until its race is fully in and called.
 A House delegation of two parties shows the stripes of both.
 A state with no race ignores a click.
-On a wide screen, the postal code of each state draws on the national map of the US.
-The map of Brazil draws no codes, because `ui` draws the codes of all regions or of none.
-An electorate has no code.
+On a wide screen, the code of each state draws on the national map, such as its postal code in the US.
+An electorate has a name and no code, so the map of New Zealand draws none (`codes`).
 A state too small for its code has the code beside it with a line, and a click on that code opens the state.
+The Distrito Federal has no open ground near it, so its code is on Goiás.
 On a phone, the codes do not all fit, so the map draws none.
+A national map is at most 640 px tall, and the county map on the page of a state 560 px.
+Brazil is as tall as it is wide, and its codes need 625 px.
 A county map draws no names: the tooltip and the search give the name of a county.
 The tooltip of a region gives its two leaders with their shares, and the percent reporting.
 For a House delegation, it gives the seats of each party.

@@ -3,19 +3,22 @@ import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createElement as h } from 'react'
 import type { ChartPress } from 'ui/modules/chart'
-import type { MapPlatProps } from 'ui/modules/map'
+import type { MapPlatProps, MapPointsProps } from 'ui/modules/map'
 import { describe, expect, it, vi } from 'vitest'
 import type { PlacesMapProps } from '../../components/places-map/places-map'
 import { PlacesMap } from '../../components/places-map/places-map'
 import { atlasRegions } from '../../utilities/places-atlas'
 import { UNITED_STATES_VIEW, WORLD, viewZoomMax } from '../../utilities/places-view'
-import { place } from '../fixtures'
+import { place, trip } from '../fixtures'
 
 /** The handlers that the map gave to the two marks at the last render. */
 const handlers: {
 	region?: (region: string, index: number, press: ChartPress) => void
 	point?: (id: string, index: number, merged: number[], press: ChartPress) => void
 } = {}
+
+/** The clustering that the map gave to its points at the last render. */
+let cluster: MapPointsProps['cluster']
 
 /** The rows of the tint that the map gave to its regions at the last render. */
 let rows: readonly object[] = []
@@ -47,8 +50,10 @@ vi.mock('ui/modules/map', async (original) => ({
 
 		return props.children
 	},
-	MapPoints: (props: { onClick: typeof handlers.point }) => {
+	MapPoints: (props: { onClick: typeof handlers.point; cluster: typeof cluster }) => {
 		handlers.point = props.onClick
+
+		cluster = props.cluster
 
 		return null
 	},
@@ -69,6 +74,7 @@ function renderMap(fields: Partial<PlacesMapProps> = {}) {
 		regions: { type: 'FeatureCollection', features: [] },
 		places: [place('a')],
 		trips: [],
+		tripPoints: new Map(),
 		view: WORLD,
 		visited: new Set(),
 		tinted: true,
@@ -98,6 +104,25 @@ describe('PlacesMap presses', () => {
 		expect(onSelect).toHaveBeenCalledWith({ places: ['a'], trips: [] })
 	})
 
+	it('picks a trip one time where two of its points merge', () => {
+		const { onSelect } = renderMap({
+			trips: [trip('t1')],
+			tripPoints: new Map([
+				[
+					't1',
+					[
+						{ region: 'Oregon', spots: [place('b')] },
+						{ region: 'California', spots: [place('c')] },
+					],
+				],
+			]),
+		})
+
+		handlers.point?.('records', 0, [0, 1, 2], TAP)
+
+		expect(onSelect).toHaveBeenCalledWith({ places: ['a'], trips: ['t1'] })
+	})
+
 	it('does not drill into a region on one tap', () => {
 		const { onDrill } = renderMap()
 
@@ -114,6 +139,43 @@ describe('PlacesMap presses', () => {
 		handlers.region?.('Ohio', 1, CLICK)
 
 		expect(onDrill.mock.calls).toEqual([['Oregon'], ['Ohio']])
+	})
+})
+
+describe('PlacesMap summary', () => {
+	/** What the map says of a point that merged the points with these names. */
+	function summary(...labels: string[]) {
+		return typeof cluster === 'object' ? cluster.detail?.(labels.length, 0, labels) : undefined
+	}
+
+	it('names a trip one time where two of its points merge', () => {
+		renderMap({
+			trips: [trip('t1', { name: 'Coast' })],
+			tripPoints: new Map([
+				[
+					't1',
+					[
+						{ region: 'Oregon', spots: [place('b')] },
+						{ region: 'California', spots: [place('c')] },
+					],
+				],
+			]),
+		})
+
+		expect(summary('Coast', 'Coast', 'Pier')).toBe('Coast, Pier')
+	})
+
+	it('counts each of the records that share a name', () => {
+		renderMap({
+			trips: ['t1', 't2'].map((id) => trip(id, { name: 'Ski' })),
+			tripPoints: new Map(
+				['t1', 't2'].map((id) => [id, [{ region: 'Oregon', spots: [place(`${id}-stop`)] }]]),
+			),
+		})
+
+		expect(summary('Ski', 'Ski')).toBe('Ski, Ski')
+
+		expect(summary('Cafe', 'Cafe', 'Cafe', 'Cafe', 'Pier')).toBe('Cafe, Cafe, Cafe and 2 more')
 	})
 })
 

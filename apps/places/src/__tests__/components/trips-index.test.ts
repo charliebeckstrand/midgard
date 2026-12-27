@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { TripsIndex } from '../../components/trips-index'
-import { place, trip } from '../fixtures'
+import { bareTrip, place, trip } from '../fixtures'
 import { makeRecordTools } from '../record-tools'
 
 const lisbon = trip('lisbon', { name: 'Lisbon' })
@@ -17,7 +17,7 @@ describe('TripsIndex', () => {
 				open: true,
 				onOpenChange: vi.fn(),
 				trips: [lisbon],
-				regionByTrip: new Map([['lisbon', 'Portugal']]),
+				regionsByTrip: new Map([['lisbon', ['Portugal']]]),
 				opened: null,
 				onBack: vi.fn(),
 				tools: makeRecordTools({
@@ -35,6 +35,65 @@ describe('TripsIndex', () => {
 		expect(await screen.findByText('Time Out Market')).toBeInTheDocument()
 	})
 
+	it('names each region of a trip, lists it under each one, and says that a trip has no places', () => {
+		const coast = bareTrip('coast', { name: 'Coast' })
+
+		const idea = bareTrip('idea', { name: 'Idea' })
+
+		const props = {
+			open: true,
+			onOpenChange: vi.fn(),
+			trips: [coast, idea],
+			regionsByTrip: new Map([['coast', ['Oregon', 'California']]]),
+			opened: null,
+			onBack: vi.fn(),
+			tools: makeRecordTools({ placesByTrip: new Map([['coast', [place('pier')]]]) }),
+			onOpen: vi.fn(),
+		}
+
+		const { unmount } = render(h(TripsIndex, props))
+
+		expect(screen.getByText('Oregon, California')).toBeInTheDocument()
+
+		expect(screen.getByText('Idea')).toBeInTheDocument()
+
+		expect(screen.getByText('0 places')).toBeInTheDocument()
+
+		expect(screen.queryByText('Unplaced')).toBeNull()
+
+		unmount()
+
+		render(h(TripsIndex, { ...props, region: 'California' }))
+
+		expect(screen.getByText('Coast')).toBeInTheDocument()
+
+		expect(screen.queryByText('Idea')).toBeNull()
+	})
+
+	it('sorts a trip in no region after the others', () => {
+		render(
+			h(TripsIndex, {
+				open: true,
+				onOpenChange: vi.fn(),
+				trips: ['idea', 'coast', 'abroad'].map((id) => bareTrip(id)),
+				regionsByTrip: new Map([
+					['coast', ['Oregon', 'California']],
+					['abroad', ['France']],
+				]),
+				opened: null,
+				onBack: vi.fn(),
+				tools: makeRecordTools(),
+				onOpen: vi.fn(),
+			}),
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Sort by Region' }))
+
+		const names = screen.getAllByRole('gridcell', { name: /^(idea|coast|abroad)$/ })
+
+		expect(names.map((cell) => cell.textContent)).toEqual(['abroad', 'coast', 'idea'])
+	})
+
 	// jsdom has no layout, so the class stands for the position of the icon.
 	it('lines up the menu of a row with the filter icon on a phone', () => {
 		render(
@@ -42,7 +101,7 @@ describe('TripsIndex', () => {
 				open: true,
 				onOpenChange: vi.fn(),
 				trips: [lisbon],
-				regionByTrip: new Map([['lisbon', 'Portugal']]),
+				regionsByTrip: new Map([['lisbon', ['Portugal']]]),
 				opened: null,
 				onBack: vi.fn(),
 				tools: makeRecordTools(),

@@ -2,6 +2,7 @@ import { Badge } from 'ui/badge'
 import type { GridColumn } from 'ui/modules/grid'
 import { CATEGORY_BY_VALUE, categoryLabel } from '../../constants'
 import type { Place } from '../../types'
+import type { RecordRegions } from '../../utilities/places-view'
 import { latestVisit, ratedVisit } from '../../utilities/places-visits'
 import { DayText } from '../day-text'
 import { CountCell, actionsColumn, locationColumns } from '../index-drawer'
@@ -17,18 +18,18 @@ import { PlaceRating } from '../place-summary'
  * found, which for the name, the region, and the category is the whole point of
  * the list.
  *
- * @param regionByPlace - Which region holds each place, by the id of the place.
- * @param stateByPlace - Which state holds each place, or `undefined` for no state column.
+ * @param regionsByPlace - The regions that hold each place, by the id of the place.
+ * @param statesByPlace - The states that hold each place, or `undefined` for no state column.
  * @param actions - What the menu of each row does.
  */
 export function placeColumns(
-	regionByPlace: ReadonlyMap<string, string>,
-	stateByPlace: ReadonlyMap<string, string> | undefined,
+	regionsByPlace: RecordRegions,
+	statesByPlace: RecordRegions | undefined,
 	actions: PlaceActions,
 ): GridColumn<Place>[] {
 	return [
 		{ id: 'name', title: 'Name', value: (place) => place.name, cell: (place) => place.name },
-		...locationColumns<Place>(regionByPlace, stateByPlace),
+		...locationColumns<Place>(regionsByPlace, statesByPlace, (place) => [place]),
 		{
 			id: 'lastVisit',
 			title: 'Last visit',

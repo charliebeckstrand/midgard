@@ -13,11 +13,11 @@ const b = place('b')
 
 const c = place('c')
 
-/** Which region holds each place. */
-const regionByItem = new Map([
-	['a', 'Oregon'],
-	['b', 'Washington'],
-	['c', 'Washington'],
+/** The regions that hold each place. */
+const regionsByItem = new Map([
+	['a', ['Oregon']],
+	['b', ['Washington']],
+	['c', ['Washington']],
 ])
 
 const EMPTY = 'No place matches.'
@@ -26,7 +26,7 @@ const EMPTY = 'No place matches.'
 function props(items: readonly Place[]): IndexGridProps<Place> {
 	return {
 		items,
-		regionByItem,
+		regionsByItem,
 		region: 'Oregon',
 		columns: [{ id: 'name', title: 'Name', value: (item) => item.name, cell: (item) => item.name }],
 		phoneColumns: ['name'],

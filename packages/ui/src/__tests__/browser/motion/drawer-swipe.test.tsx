@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../components/drawer'
@@ -9,6 +9,7 @@ import { getSlot, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { makeFinger } from '../helpers/finger'
 import { sampleMotionFrames, waitForOverlayRest } from '../helpers/motion-frame'
+import { SlowOwner } from '../helpers/slow-owner'
 
 /**
  * A swipe down on a `Drawer` follows the finger, and a release closes the panel
@@ -51,6 +52,40 @@ async function openPanel(ui = <Probe />) {
 	await waitForOverlayRest(panel)
 
 	return { panel, rest: panel.getBoundingClientRect().top }
+}
+
+/** An owner that takes the close in its state, and closes the panel from a layout effect of that commit. */
+function SettlingOwner() {
+	const [asked, setAsked] = useState(false)
+
+	const [open, setOpen] = useState(true)
+
+	useLayoutEffect(() => {
+		if (asked) setOpen(false)
+	}, [asked])
+
+	return (
+		<Drawer open={open} onOpenChange={() => setAsked(true)}>
+			<DrawerPanel height="half">
+				<DrawerTitle>Swipe</DrawerTitle>
+			</DrawerPanel>
+		</Drawer>
+	)
+}
+
+/** Pulls the panel down by 40 px, and lets it go in a flick that closes it. */
+function flick() {
+	const finger = makeFinger(screen.getByText('Swipe'))
+
+	finger('touchstart', 50, 100, 0)
+
+	finger('touchmove', 50, 112, 10)
+
+	finger('touchmove', 50, 132, 26)
+
+	finger('touchmove', 50, 152, 42)
+
+	finger('touchend', 50, 152, 44)
 }
 
 const readTop = (panel: HTMLElement) => panel.getBoundingClientRect().top
@@ -156,6 +191,66 @@ describe('Drawer swipe (real browser)', () => {
 		expect(Math.max(...tops)).toBeGreaterThan(window.innerHeight * 0.75)
 	})
 
+	it.each([
+		['answers in a transition', <SlowOwner key="slow" />],
+		['closes from a layout effect of its answer', <SettlingOwner key="settling" />],
+	])('closes in one travel when the owner %s', async (_, ui) => {
+		const { panel } = await openPanel(ui)
+
+		flick()
+
+		const thrown = panel.getAnimations()
+
+		expect(thrown).toHaveLength(1)
+
+		const travels = new Set<Animation>()
+
+		const tops: number[] = []
+
+		await sampleMotionFrames(() => {
+			for (const animation of panel.getAnimations()) {
+				const { effect } = animation
+
+				const moves =
+					effect instanceof KeyframeEffect &&
+					effect.getKeyframes().some((frame) => 'translate' in frame)
+
+				if (moves) travels.add(animation)
+			}
+
+			if (panel.isConnected) tops.push(readTop(panel))
+
+			return panelIsGone()
+		}, Boolean)
+
+		expect([...travels]).toEqual(thrown)
+
+		expect(tops.every((top, index) => top >= (tops[index - 1] ?? top) - HALF_PIXEL)).toBe(true)
+	})
+
+	it('waits for an owner that refuses in a transition, and then springs back', async () => {
+		const { panel, rest } = await openPanel(<SlowOwner refuses />)
+
+		flick()
+
+		const [thrown] = panel.getAnimations()
+
+		await thrown?.ready
+
+		// A finger that lands before the answer does not take the panel.
+		makeFinger(screen.getByText('Swipe'))('touchstart', 50, 300, 700)
+
+		expect(panel.getAnimations()).toEqual([thrown])
+
+		await expect.poll(() => panel).toHaveAttribute('data-asks', '1')
+
+		await expect.poll(() => panel.getAnimations().length).toBe(0)
+
+		expect(Math.abs(readTop(panel) - rest)).toBeLessThanOrEqual(HALF_PIXEL)
+
+		expect(panel.style.translate).toBe('')
+	})
+
 	it('leaves the grip to the resize, also while the panel springs back', async () => {
 		const { panel } = await openPanel(
 			<Drawer defaultOpen>
@@ -218,6 +313,20 @@ describe('Drawer swipe (real browser)', () => {
 		await expect.poll(() => getSlot(document, 'overlay')).toHaveAttribute('data-overlay-closed')
 
 		screen.getByText('Reopen').click()
+
+		const tops: number[] = []
+
+		await sampleMotionFrames(
+			() => {
+				tops.push(readTop(panel))
+
+				return panel.getAnimations().length
+			},
+			(tweens) => tweens === 0,
+		)
+
+		// The speed of the flick ended with the close, so the panel does not go down first.
+		expect(tops.every((top, index) => top <= (tops[index - 1] ?? top) + HALF_PIXEL)).toBe(true)
 
 		await expect
 			.poll(() => panel.getAnimations().length + Math.round(readTop(panel) - rest))

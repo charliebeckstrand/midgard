@@ -73,6 +73,7 @@ describe('TripDetails', () => {
 		render(
 			<TripDetails
 				trip={trip('lisbon')}
+				where="Portugal"
 				places={[delicatessen]}
 				onOpenPlace={() => {}}
 				onOrder={() => {}}
@@ -84,6 +85,26 @@ describe('TripDetails', () => {
 		expect(screen.getByLabelText('From your visit on Sep 26, 2026')).toBeInTheDocument()
 
 		expect(screen.queryByText('2 visits')).toBeNull()
+	})
+
+	it('leaves out the line of where a trip goes for a trip that goes nowhere yet', () => {
+		const details = (where: string) => (
+			<TripDetails
+				trip={trip('lisbon')}
+				where={where}
+				places={[]}
+				onOpenPlace={() => {}}
+				onOrder={() => {}}
+			/>
+		)
+
+		const { container, rerender } = render(details('Portugal'))
+
+		expect(container.querySelectorAll('.lucide-map-pin')).toHaveLength(1)
+
+		rerender(details(''))
+
+		expect(container.querySelectorAll('.lucide-map-pin')).toHaveLength(0)
 	})
 
 	it('opens the place with all its visits', () => {
@@ -99,6 +120,7 @@ describe('TripDetails', () => {
 		render(
 			<TripDetails
 				trip={trip('lisbon')}
+				where="Portugal"
 				places={[twice]}
 				onOpenPlace={onOpenPlace}
 				onOrder={() => {}}
@@ -121,6 +143,7 @@ describe('TripDetails', () => {
 		render(
 			<TripDetails
 				trip={trip('lisbon')}
+				where="Portugal"
 				places={[
 					stop('hotel', '2026-09-25'),
 					stop('lunch', '2026-09-26'),
@@ -159,6 +182,7 @@ describe('TripDetails', () => {
 		const details = (visitOrder: string[] | undefined) => (
 			<TripDetails
 				trip={trip('lisbon', { visitOrder })}
+				where="Portugal"
 				places={[stop('lunch'), stop('museum')]}
 				onOpenPlace={() => {}}
 				onOrder={() => {}}
@@ -195,6 +219,7 @@ describe('TripDetails', () => {
 		render(
 			<TripDetails
 				trip={trip('lisbon')}
+				where="Portugal"
 				places={[only]}
 				onOpenPlace={() => {}}
 				onOrder={() => {}}

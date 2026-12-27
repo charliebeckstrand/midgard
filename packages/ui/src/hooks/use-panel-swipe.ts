@@ -3,7 +3,7 @@
 import type { SpringOptions } from 'motion'
 import { spring } from 'motion'
 import type { RefCallback, RefObject } from 'react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react'
 import { flushSync } from 'react-dom'
 import type { AxisGate } from '../primitives/touch/touch-axis-intent'
 import { createAxisGate } from '../primitives/touch/touch-axis-intent'
@@ -239,8 +239,11 @@ export type PanelSwipe = {
  *
  * A release throws the panel off the edge, and asks for the close through
  * `onDismiss` when the browser has started that travel. The panel thus does not
- * stop under the lifted finger for the time of a render. The hook commits the
- * call at once and then reads the open state. When the panel is still open,
+ * stop under the lifted finger for the time of a render. The hook asks in a
+ * transition, and reads the open state when that transition commits. An owner can
+ * answer in a transition of its own, as a router that holds the open state in the
+ * address does. That answer is in the same commit, so the throw goes on until
+ * then, and no finger takes the panel. When the panel is still open,
  * because a check asks the reader first or the owner refuses, the panel springs
  * back. A finger that lands during the return takes the panel where it is. A tap
  * then still presses the control under the finger. A swipe up scrolls when its
@@ -275,9 +278,14 @@ export function usePanelSwipe(
 
 	const speed = useRef(0)
 
+	// Whether the owner has a close to answer. It ends in the commit of the answer.
+	const [asking, startAsk] = useTransition()
+
 	const readReducedMotion = usePrefersReducedMotionReader()
 
 	const isOpen = useStableEvent(() => open)
+
+	const isAsking = useStableEvent(() => asking)
 
 	const dismiss = useStableEvent(onDismiss)
 
@@ -388,18 +396,33 @@ export function usePanelSwipe(
 	})
 
 	// A close by another way, such as Escape during a swipe, throws the panel from
-	// where it is. An open during the exit gives the panel back.
+	// where it is. An open during the exit gives the panel back, and so does an
+	// owner that keeps the panel open.
 	useLayoutEffect(() => {
 		if (!panel) return
 
-		if (open) {
+		if (!open) {
+			if (!running.current?.thrown) throwAway(panel)
+
 			speed.current = 0
 
-			giveBack(panel)
-		} else if (!running.current?.thrown) {
-			throwAway(panel)
+			return
 		}
-	}, [open, panel, giveBack, throwAway])
+
+		if (asking) return
+
+		// An owner can close from a layout effect of the commit of its answer. React
+		// runs that close before the microtask, and the cleanup then stops the return.
+		let stays = true
+
+		queueMicrotask(() => {
+			if (stays) giveBack(panel)
+		})
+
+		return () => {
+			stays = false
+		}
+	}, [open, asking, panel, giveBack, throwAway])
 
 	useEffect(() => {
 		if (!panel) return
@@ -415,13 +438,9 @@ export function usePanelSwipe(
 			return Array.from(touches).find((touch) => touch.identifier === press?.id)
 		}
 
-		/** Asks for the close, and gives the panel back when it stays open. */
+		/** Asks for the close. The flush commits `asking` before a finger can land. */
 		function ask() {
-			if (!isOpen() || !node.isConnected) return
-
-			flushSync(dismiss)
-
-			if (isOpen()) giveBack(node)
+			if (isOpen() && node.isConnected) flushSync(() => startAsk(dismiss))
 		}
 
 		/** Ends the press, and its listeners on the element under the finger. */
@@ -449,7 +468,9 @@ export function usePanelSwipe(
 				return
 			}
 
-			throwAway(node)
+			// Under reduced motion, the panel has no travel. It stays under the lifted
+			// finger until the answer, which then starts the one fade of the dim.
+			if (!readReducedMotion()) throwAway(node)
 
 			// The browser runs the throw before React renders the close, so a long
 			// render does not hold the panel under the lifted finger. A finger that
@@ -460,7 +481,7 @@ export function usePanelSwipe(
 
 		/** Whether the finger that lands with `event` can swipe the panel: it is the only one, and no part keeps it. */
 		function canSwipe(event: TouchEvent) {
-			if (event.touches.length !== 1 || !isOpen()) return false
+			if (event.touches.length !== 1 || !isOpen() || isAsking()) return false
 
 			const parts = partsUnder(event.target as Element, node)
 
@@ -613,7 +634,7 @@ export function usePanelSwipe(
 
 			node.removeEventListener('touchcancel', onTouchCancel)
 		}
-	}, [panel, isOpen, dismiss, place, settle, giveBack, throwAway])
+	}, [panel, isOpen, isAsking, dismiss, place, settle, giveBack, throwAway, readReducedMotion])
 
 	const exit = useStableEvent(() => {
 		if (!panel || isOpen()) return null

@@ -251,7 +251,7 @@ describe('useSubregions', () => {
 			wrapper: ({ children }) => h(QueryClientProvider, { client, children }),
 		})
 
-		await waitFor(() => expect([...result.current.keys()]).toEqual(['br']))
+		await waitFor(() => expect([...result.current.subregions.keys()]).toEqual(['br']))
 
 		expect(vi.mocked(fetchSubregions).mock.calls.map(([country]) => country)).toEqual(['br'])
 	})
@@ -327,6 +327,37 @@ describe('the two maps', () => {
 		zoom()
 
 		expect(await screen.findByText('Zoom 160%')).toBeInTheDocument()
+	})
+
+	it('draws no key of an electorate, where the map has room for the keys', async () => {
+		stubBox(3000, 4300)
+
+		const midterms = findElection('2026', 'us', 'midterms')
+
+		const senate = midterms && findContest(midterms, 'senate')
+
+		if (midterms === undefined || senate === undefined) {
+			throw new Error('The registry has no 2026 Senate.')
+		}
+
+		// The codes of the US show that the map can draw a text at this size.
+		const us = render(
+			h(NationalMap, { election: midterms, contest: senate, rows: [], closest: [] }),
+		)
+
+		expect(await screen.findByText('GA', { selector: 'svg text' })).toBeInTheDocument()
+
+		us.unmount()
+
+		const { container } = render(
+			h(NationalMap, { election, contest, rows: regionRows(entries, null), closest: [] }),
+		)
+
+		fireEvent.click(screen.getByRole('radio', { name: 'Māori' }))
+
+		expect(await screen.findByRole('rowheader', { name: 'Waiariki' })).toBeInTheDocument()
+
+		expect(container.querySelectorAll('svg text')).toHaveLength(0)
 	})
 
 	it('shows the electorates of one map at a time', async () => {

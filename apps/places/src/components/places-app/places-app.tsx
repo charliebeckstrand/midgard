@@ -14,6 +14,7 @@ import { AppearanceSettings } from 'ui/providers/appearance'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
 import {
+	placesKeys,
 	useAddPlace,
 	useAddTrip,
 	useDeletePlace,
@@ -30,13 +31,18 @@ import { atlasNames, atlasRegions } from '../../utilities/places-atlas'
 import type { CountryAtlas } from '../../utilities/places-country-atlas'
 import { WORLD_COUNTRIES, countryAtlasQuery } from '../../utilities/places-country-atlas'
 import { filterPlaces, filterTrips, showsKind } from '../../utilities/places-filter'
-import type { Groupings, RegionSeed } from '../../utilities/places-grouping'
-import { groupRecords, newRecordView, readRegionSeed } from '../../utilities/places-grouping'
+import type { AtlasGrouping, Groupings, RegionSeed } from '../../utilities/places-grouping'
+import {
+	groupRecords,
+	groupTravel,
+	newRecordView,
+	readRegionSeed,
+} from '../../utilities/places-grouping'
 import type { PaletteSource } from '../../utilities/places-palette'
-import { placesByTrip, showsTrip } from '../../utilities/places-trips'
+import { isTrip, placesByTrip, showsTrip, tripSpots } from '../../utilities/places-trips'
 import type { PlaceSelection } from '../../utilities/places-url'
 import { NOTHING_SELECTED, selectedIds } from '../../utilities/places-url'
-import type { PlaceAtlas, PlaceView } from '../../utilities/places-view'
+import type { PlaceView, RecordRegions } from '../../utilities/places-view'
 import {
 	drillInto,
 	groupTrail,
@@ -45,7 +51,6 @@ import {
 	regionsHolding,
 	viewAtlas,
 	viewCrumbs,
-	viewFor,
 	viewKey,
 	viewRegion,
 	viewUp,
@@ -127,8 +132,8 @@ const REGION_LABEL = {
 
 /** The lists of {@link inRegion}, by `byRegion`, then by `filtered`, then by `cut`. */
 const inRegionLists = new WeakMap<
-	ReadonlyMap<string, readonly Located[]>,
-	WeakMap<readonly Located[], Map<string, Located[]>>
+	ReadonlyMap<string, readonly MapRecord[]>,
+	WeakMap<readonly MapRecord[], Map<string, MapRecord[]>>
 >()
 
 /**
@@ -139,9 +144,9 @@ const inRegionLists = new WeakMap<
  * get one array. The map clusters its points again for a new array, and a new
  * array on the click that shows a preloaded map was that work again.
  */
-function inRegion<T extends Located>(
+function inRegion<T extends MapRecord>(
 	filtered: T[],
-	byRegion: ReadonlyMap<string, readonly Located[]>,
+	byRegion: ReadonlyMap<string, readonly MapRecord[]>,
 	cut: string | null,
 ): T[] {
 	if (cut === null) return filtered
@@ -189,34 +194,16 @@ function drillOrUp(view: PlaceView, region: string | null): PlaceView {
  * The records of the last step of `trail`: a state's where the trail reached
  * one, the drawn region's otherwise. Empty where the trail is empty.
  */
-function trailItems<T extends Located>(
+function trailItems(
 	trail: readonly string[],
-	byState: ReadonlyMap<string, readonly T[]>,
-	byRegion: ReadonlyMap<string, readonly T[]>,
-): readonly T[] {
+	byState: ReadonlyMap<string, readonly MapRecord[]>,
+	byRegion: ReadonlyMap<string, readonly MapRecord[]>,
+): readonly MapRecord[] {
 	const deepest = trail[trail.length - 1]
 
 	if (deepest === undefined) return []
 
 	return (trail.length > 1 ? byState : byRegion).get(deepest) ?? []
-}
-
-/**
- * The grouping of the drawn atlas, and its inverse. The inverse gives the
- * region the open drawer stands in: the list its first crumb leads back to,
- * which for a lone dot is the only list there is.
- *
- * Read out of the drawn grouping's own inverse, so the crumb names the region
- * the map would open rather than the string the geocoder happened to return.
- *
- * The state of each record goes to the index only where the region column is
- * not already it: inside the United States the drawn region is the state, and
- * the two columns would print every state beside itself.
- */
-function drawnGrouping<T extends Located>(groupings: Groupings<T>, atlas: PlaceAtlas) {
-	return atlas === 'states'
-		? { byRegion: groupings.byState, regions: groupings.states, states: undefined }
-		: { byRegion: groupings.byCountry, regions: groupings.countries, states: groupings.states }
 }
 
 /**
@@ -236,11 +223,12 @@ function drawnGrouping<T extends Located>(groupings: Groupings<T>, atlas: PlaceA
  * nothing holds the group, which the panel reads as "stand the picked group in
  * for a list".
  */
-function useSummary<T extends Located>(
+function useSummary(
 	ids: readonly string[],
-	records: readonly T[],
-	groupings: Groupings<T>,
-	drawn: { byRegion: ReadonlyMap<string, readonly T[]>; regions: ReadonlyMap<string, string> },
+	records: readonly MapRecord[],
+	states: AtlasGrouping,
+	drawn: AtlasGrouping,
+	cut: string | null,
 ) {
 	const items = useMemo(() => {
 		if (ids.length === 0) return []
@@ -250,23 +238,23 @@ function useSummary<T extends Located>(
 		return ids.map((id) => byId.get(id)).filter((record) => record !== undefined)
 	}, [ids, records])
 
-	const opened = regionOfFirst(items, drawn.regions)
+	const opened = regionOfFirst(items, drawn.regions, cut)
 
 	const trail = useMemo(
-		() => groupTrail(opened, items, groupings.states),
-		[opened, items, groupings.states],
+		() => groupTrail(opened, items, states.regions, states.points),
+		[opened, items, states],
 	)
 
 	const regionItems = useMemo(
-		() => trailItems(trail, groupings.byState, drawn.byRegion),
-		[trail, groupings.byState, drawn.byRegion],
+		() => trailItems(trail, states.byRegion, drawn.byRegion),
+		[trail, states.byRegion, drawn.byRegion],
 	)
 
 	return { items, trail, regionItems }
 }
 
 /** The selection of one record. */
-function only(kind: RecordKind, record: Located): PlaceSelection {
+function only(kind: RecordKind, record: MapRecord): PlaceSelection {
 	return { ...NOTHING_SELECTED, [kind]: [record.id] }
 }
 
@@ -297,7 +285,7 @@ function mapForView(
 	view: PlaceView,
 	sources: {
 		countries: CountryAtlas
-		groupings: Groupings<MapRecord>
+		groupings: Groupings
 		places: Place[]
 		trips: Trip[]
 		visited: VisitedRegions
@@ -307,13 +295,14 @@ function mapForView(
 
 	const cut = viewRegion(view)
 
-	const { byRegion } = drawnGrouping(sources.groupings, atlas)
+	const { byRegion, points } = sources.groupings[atlas]
 
 	return {
 		view,
 		regions: viewRegions(view, sources.countries),
 		places: inRegion(sources.places, byRegion, cut),
 		trips: inRegion(sources.trips, byRegion, cut),
+		tripPoints: points,
 		visited: sources.visited[atlas],
 	}
 }
@@ -447,17 +436,24 @@ function PlacesHeader({ user, steps, paletteSources, cut, counts, records }: Pla
 
 /**
  * The region that holds the first record of `selected`, or `null` where
- * nothing is selected or no region holds it.
+ * nothing is selected or no region holds it. A trip can be in more than one
+ * region. The region that the view is cut to then comes first, and after it the
+ * one that holds each record of `selected`.
  */
 function regionOfFirst(
-	selected: readonly Located[],
-	regions: ReadonlyMap<string, string>,
+	selected: readonly MapRecord[],
+	regions: RecordRegions,
+	cut: string | null,
 ): string | null {
-	const first = selected[0]
+	const names = selected[0] === undefined ? [] : (regions.get(selected[0].id) ?? [])
 
-	if (first === undefined) return null
+	if (cut !== null && names.includes(cut)) return cut
 
-	return regions.get(first.id) ?? null
+	const shared = names.find((name) =>
+		selected.every((record) => regions.get(record.id)?.includes(name)),
+	)
+
+	return shared ?? names[0] ?? null
 }
 
 /**
@@ -682,14 +678,10 @@ export function PlacesApp({
 		[removeTrip, setForm, setTripForm],
 	)
 
-	// The places of each trip, read off every place, so a trip lists its places
-	// whatever the bar admits.
-	const tripPlaces = useMemo(() => placesByTrip(places, trips), [places, trips])
-
 	// Both kinds as one collection, the places first. A point of the map and the
 	// panel over it can stand for both kinds, and the ids of places and trips are
 	// distinct, so one grouping says where each record is.
-	const located = useMemo<MapRecord[]>(() => [...places, ...trips], [places, trips])
+	const records = useMemo<MapRecord[]>(() => [...places, ...trips], [places, trips])
 
 	// The regions that the server gave the records of the page. A record that is
 	// new or that moved since then is not in them.
@@ -705,9 +697,12 @@ export function PlacesApp({
 	// Where each record is. Memoized, because it walks every record and the app
 	// re-renders on each drawer, filter, and drill.
 	const groupings = useMemo(
-		() => groupRecords(located, settled, countries),
-		[located, settled, countries],
+		() => groupTravel(places, trips, settled, countries),
+		[places, trips, settled, countries],
 	)
+
+	// Read off every place, so a trip lists its places whatever the bar admits.
+	const { tripPlaces } = groupings
 
 	const today = useToday()
 
@@ -719,7 +714,7 @@ export function PlacesApp({
 	// every record until the address states one. The atlases are in the code and
 	// the records come from the server, so the opening rule reads the whole answer
 	// on the first render.
-	const opening = initialView(groupings.states, located)
+	const opening = initialView(groupings.stateById, groupings.located)
 
 	const view = stated ?? opening
 
@@ -741,7 +736,11 @@ export function PlacesApp({
 	// The one region the view is cut to, which the picker and the crumbs share.
 	const cut = viewRegion(view)
 
-	const drawn = drawnGrouping(groupings, atlas)
+	const drawn = groupings[atlas]
+
+	// The index gets the states only where the region column is not already the
+	// state. Inside the United States the two columns would say the same.
+	const indexStates = atlas === 'states' ? undefined : groupings.states.regions
 
 	// The regions the bar's picker offers. Among countries, only the ones that
 	// hold a record: the palette reaches every other one. Among states the
@@ -751,8 +750,8 @@ export function PlacesApp({
 		() =>
 			atlas === 'states'
 				? [...atlasNames('states')].sort((a, b) => a.localeCompare(b))
-				: pickerRegions(regionsHolding(located, groupings.countries), cut),
-		[atlas, located, groupings.countries, cut],
+				: pickerRegions(regionsHolding(records, groupings.countries.regions), cut),
+		[atlas, records, groupings.countries, cut],
 	)
 
 	// What the summary drawer stands for: the places and the trips of the picked
@@ -763,7 +762,7 @@ export function PlacesApp({
 		[listing, selected],
 	)
 
-	const summary = useSummary(summaryIds, located, groupings, drawn)
+	const summary = useSummary(summaryIds, records, groupings.states, drawn, cut)
 
 	const hasTrips = trips.length > 0
 
@@ -853,15 +852,19 @@ export function PlacesApp({
 		[view, setView],
 	)
 
-	// The view that a record opens in, for the two opens and the link of a trip.
-	const recordView = useCallback((record: Located) => viewFor(groupings, record), [groupings])
+	// The view that a record opens in, for the two opens and the link of a trip. A
+	// trip that goes nowhere yet leaves the map where it is.
+	const recordView = useCallback(
+		(record: MapRecord) => groupings.getView(record) ?? view,
+		[groupings, view],
+	)
 
 	// Opens one record on the view that `recordView` gives, in one step: the view
 	// and the selection are both the address, so writing them apart would leave a
 	// history entry standing on a map the reader never saw, and the second write
 	// would drop the first. `from` is the index that the record is a step of.
 	const openRecord = useCallback(
-		(kind: RecordKind, record: Located, from: RecordKind | null) =>
+		(kind: RecordKind, record: MapRecord, from: RecordKind | null) =>
 			openAt(recordView(record), only(kind, record), from),
 		[openAt, recordView],
 	)
@@ -872,19 +875,32 @@ export function PlacesApp({
 
 	const queryClient = useQueryClient()
 
+	// The positions of a record that a form just stored. The cache has the places
+	// of a new trip by then, and this render does not.
+	const storedSpots = useCallback(
+		(record: MapRecord): readonly Located[] => {
+			if (!isTrip(record)) return [record]
+
+			const held = queryClient.getQueryData<Place[]>(placesKeys.all) ?? []
+
+			return tripSpots(record, placesByTrip(held, [record]).get(record.id))
+		},
+		[queryClient],
+	)
+
 	// Waits for the fine atlas where only it can tell the country of a record that
 	// a form just stored. The form holds its pending state until then, so the
 	// record opens in the correct country. A new visit to a place on record also
 	// opens the place. With no atlas, the world map answers.
 	const settleStored = useCallback(
 		async <T extends MapRecord>(record: T): Promise<T> => {
-			if (groupRecords([record]).guessed) {
+			if (groupRecords(storedSpots(record)).guessed) {
 				await queryClient.ensureQueryData({ ...countryAtlasQuery, retry: false }).catch(() => {})
 			}
 
 			return record
 		},
-		[queryClient],
+		[queryClient, storedSpots],
 	)
 
 	// Opens a record that a form just stored, which the groupings of this render
@@ -892,11 +908,12 @@ export function PlacesApp({
 	const openStored = useCallback(
 		(kind: RecordKind, record: MapRecord) =>
 			openAt(
-				newRecordView(record, queryClient.getQueryData(countryAtlasQuery.queryKey)),
+				newRecordView(storedSpots(record), queryClient.getQueryData(countryAtlasQuery.queryKey)) ??
+					view,
 				only(kind, record),
 				null,
 			),
-		[openAt, queryClient],
+		[openAt, queryClient, storedSpots, view],
 	)
 
 	// The record that the reader went into from an index, or `null` on its list.
@@ -905,8 +922,8 @@ export function PlacesApp({
 
 		const [id] = selectedIds(selected)
 
-		return located.find((record) => record.id === id) ?? null
-	}, [listing, selected, located])
+		return records.find((record) => record.id === id) ?? null
+	}, [listing, selected, records])
 
 	// The address names a record that is not there, after a delete or in an old
 	// link. The drawer shows the list then, so the address and the map go back to
@@ -940,8 +957,8 @@ export function PlacesApp({
 	)
 
 	const tripCommands = useMemo(
-		() => tripSource(trips, openTrip, tripActions),
-		[trips, openTrip, tripActions],
+		() => tripSource(trips, groupings.formatWhere, openTrip, tripActions),
+		[trips, groupings, openTrip, tripActions],
 	)
 
 	// Every region of both atlases, whatever the view draws, so a reader can go to
@@ -951,13 +968,13 @@ export function PlacesApp({
 			regionSource({
 				countries: atlasNames('countries'),
 				states: atlasNames('states'),
-				countryRecords: groupings.byCountry,
-				stateRecords: groupings.byState,
+				countryRecords: groupings.countries.byRegion,
+				stateRecords: groupings.states.byRegion,
 				goTo: setView,
 				preload: preloadView,
 				formatNumber: intl.formatNumber,
 			}),
-		[groupings.byCountry, groupings.byState, setView, preloadView, intl.formatNumber],
+		[groupings.countries, groupings.states, setView, preloadView, intl.formatNumber],
 	)
 
 	const hasPlaces = places.length > 0
@@ -992,6 +1009,7 @@ export function PlacesApp({
 		tripActions,
 		tripLink,
 		placesByTrip: tripPlaces,
+		formatWhere: groupings.formatWhere,
 		onOpenPlace: (place) => openRecord('places', place, listing),
 		onOrderTrip: (trip, visitIds) => orderTrip.mutate({ id: trip.id, visitIds }),
 	}
@@ -1076,12 +1094,12 @@ export function PlacesApp({
 					{...indexFrame}
 					open={listing === 'places'}
 					places={filtered}
-					regionByPlace={drawn.regions}
+					regionsByPlace={drawn.regions}
 					// The region the view is cut to, which the list opens on where it holds
 					// anything. The reader came from that projection, so it is the narrowing
 					// they already made; clearing the filter widens it back to the bar's.
 					region={cut}
-					stateByPlace={drawn.states}
+					statesByPlace={indexStates}
 					onOpen={(place) => openRecord('places', place, 'places')}
 				/>
 			</LazyPanel>
@@ -1091,9 +1109,9 @@ export function PlacesApp({
 					{...indexFrame}
 					open={listing === 'trips'}
 					trips={filteredTrips}
-					regionByTrip={drawn.regions}
+					regionsByTrip={drawn.regions}
 					region={cut}
-					stateByTrip={drawn.states}
+					statesByTrip={indexStates}
 					onOpen={(trip) => openRecord('trips', trip, 'trips')}
 				/>
 			</LazyPanel>
@@ -1124,7 +1142,7 @@ export function PlacesApp({
 			{/* The bar shows only when there are records to filter. They come from
 			    the server, so the bar is there on the first paint and the map under
 			    it never changes size. A reader with no records never sees it. */}
-			{located.length > 0 ? (
+			{records.length > 0 ? (
 				// No padding on this wrapper: the rail carries its own, so the whole
 				// padded band sits inside the scroll container and a wheel anywhere over
 				// it scrolls, including the strip above and below the controls.
@@ -1151,6 +1169,7 @@ export function PlacesApp({
 						regions={regions}
 						places={shown}
 						trips={shownTrips}
+						tripPoints={drawn.points}
 						view={view}
 						visited={visited[atlas]}
 						tinted={tinted}
@@ -1167,6 +1186,7 @@ export function PlacesApp({
 							regions={preloadedMap.regions}
 							places={preloadedMap.places}
 							trips={preloadedMap.trips}
+							tripPoints={preloadedMap.tripPoints}
 							view={preloadedMap.view}
 							visited={preloadedMap.visited}
 							tinted={tinted}

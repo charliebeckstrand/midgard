@@ -50,23 +50,32 @@ function subregionsQuery(country: CountryCode) {
 }
 
 /**
- * The subregions of some countries, by the code of the country. A country that
- * is not read yet, whose read failed, or that has no subregions is not in the map.
+ * The subregions of some countries, by the code of the country, for a search. A
+ * country that is not read yet, whose read failed, or that has no subregions is
+ * not in the map.
+ *
+ * @returns The subregions, and whether a read goes on or failed.
  */
-export function useSubregions(
-	countries: readonly CountryCode[],
-): ReadonlyMap<CountryCode, readonly SubregionShape[]> {
+export function useSubregions(countries: readonly CountryCode[]): {
+	subregions: ReadonlyMap<CountryCode, readonly SubregionShape[]>
+	loading: boolean
+	failed: boolean
+} {
 	const read = countries.filter((country) => COUNTRIES[country].subregion !== null)
 
 	const reads = useQueries({ queries: read.map(subregionsQuery) })
 
-	return new Map(
-		reads.flatMap(({ data }, index) => {
-			const country = read[index]
+	return {
+		subregions: new Map(
+			reads.flatMap(({ data }, index) => {
+				const country = read[index]
 
-			return data === undefined || country === undefined ? [] : [[country, data] as const]
-		}),
-	)
+				return data === undefined || country === undefined ? [] : [[country, data] as const]
+			}),
+		),
+		loading: reads.some((read) => read.isPending),
+		failed: reads.some((read) => read.isLoadingError),
+	}
 }
 
 /**

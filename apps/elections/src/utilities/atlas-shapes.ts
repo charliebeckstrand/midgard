@@ -75,6 +75,16 @@ export function ringsBounds(rings: readonly Ring[]): Bounds {
 	return bounds
 }
 
+/** The bounds of the shapes of a collection. */
+export function shapeBounds({ features }: MapFeatureCollection): Bounds {
+	return ringsBounds(features.flatMap((shape) => featurePolygons(shape).flat()))
+}
+
+/** The ratio of the width to the height of some bounds. */
+export function boundsAspect([x0, y0, x1, y1]: Bounds): number {
+	return (x1 - x0) / (y1 - y0)
+}
+
 /** The `viewBox` of an `<svg>` that fits some bounds. */
 export function boundsViewBox([x0, y0, x1, y1]: Bounds): string {
 	return `${x0} ${y0} ${x1 - x0} ${y1 - y0}`

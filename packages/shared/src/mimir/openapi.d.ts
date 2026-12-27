@@ -1310,7 +1310,7 @@ export interface components {
 		}
 		/** @description Newest `startsOn` first */
 		TripList: components['schemas']['Trip'][]
-		Trip: components['schemas']['Location'] & {
+		Trip: components['schemas']['TripLocation'] & {
 			id: string
 			/** @description When it was added, ISO 8601 */
 			createdAt: string
@@ -1331,6 +1331,17 @@ export interface components {
 			photos: components['schemas']['Photo'][]
 			/** @description The ids of the trip’s visits in the order the user put them, for the visits of one day. It can name a visit that has left the trip, and leave out one that joined since. */
 			visitOrder?: string[]
+		}
+		TripLocation: {
+			/** @description The address of the location that an older trip has of its own, on one line. It comes with a latitude and a longitude, or not at all. A new trip has none: its places say where it goes. */
+			address?: string
+			city?: string
+			/** @description The state the geocoder named, for places the map outline leaves out and for the state filter */
+			state?: string
+			/** @description The country the geocoder named, for the country filter */
+			country?: string
+			latitude?: number
+			longitude?: number
 		}
 		/** @description The picks of each week with any, by week number */
 		SeasonPicks: {
@@ -1423,7 +1434,7 @@ export interface components {
 			| {
 					place: components['schemas']['PlaceDraft']
 			  }
-		TripDraft: components['schemas']['Location'] & {
+		TripDraft: components['schemas']['TripLocation'] & {
 			/** @description What the user calls the trip */
 			name: string
 			/**

@@ -6,7 +6,8 @@ import { Heading } from 'ui/heading'
 import { useIntl } from 'ui/primitives/intl'
 import { Stack } from 'ui/structure/stack'
 import type { FormatNumber, MapRecord, Place, PlaceCategory } from '../../types'
-import { isTrip, recordCount, sortTrips } from '../../utilities/places-trips'
+import { isTrip, recordCount, sortTrips, tripSpots } from '../../utilities/places-trips'
+import { groupName } from '../../utilities/places-view'
 import type { PlaceOrder } from '../../utilities/places-visits'
 import { sortPlaces } from '../../utilities/places-visits'
 import type { PlaceListProps } from '../place-summary'
@@ -116,6 +117,21 @@ export function NearbyDrawer({ tools, picked, ...frame }: NearbyDrawerProps) {
 		[intl.formatNumber],
 	)
 
+	const { placesByTrip } = tools
+
+	// A trip has the cities of its places. Held, because the trail is keyed on it.
+	const nameGroup = useCallback(
+		(group: readonly MapRecord[]) =>
+			groupName(
+				group.flatMap((record) =>
+					isTrip(record) ? tripSpots(record, placesByTrip.get(record.id)) : [record],
+				),
+				group.length,
+				intl.formatNumber,
+			),
+		[placesByTrip, intl.formatNumber],
+	)
+
 	// Which categories the places are narrowed to; empty is unfiltered. Held here
 	// rather than lifted, because it narrows this panel's list and nothing else:
 	// the bar over the map already narrows the map. Held here rather than in the
@@ -175,13 +191,14 @@ export function NearbyDrawer({ tools, picked, ...frame }: NearbyDrawerProps) {
 			{...frame}
 			narrow={narrow}
 			count={count}
+			nameGroup={nameGroup}
 			menu={(record) => <RecordMenu record={record} {...tools} />}
 			details={(record) => <RecordDetails record={record} {...tools} />}
 			list={({ list, shown, open }) => (
 				<NearbyList
 					list={list}
 					shown={shown}
-					placesByTrip={tools.placesByTrip}
+					placesByTrip={placesByTrip}
 					categories={categories}
 					onCategoriesChange={setCategories}
 					order={order}

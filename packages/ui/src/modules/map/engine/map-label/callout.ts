@@ -1,8 +1,9 @@
 /**
- * Where the text of a region too small for it draws: on open ground beside the
- * region, with a line to it.
+ * Where the text of a region too small for it draws: beside the region, with a
+ * line to it. It stands on open ground. A region with no open ground in reach,
+ * such as one in the middle of a country, has its text on a region near it.
  *
- * A box takes ground that no region, no other box, and no other line is on. A
+ * A box takes ground that no other text, no other box, and no other line is on. A
  * short line costs least, and a line over another region costs more. The regions
  * take their cheapest free spot in turn. One with no free spot can move one
  * callout, or go first in another try.
@@ -15,11 +16,15 @@ import type { StaticMapGeometry } from '../map-geometry/cache'
 import type { MapFrameBox } from '../map-geometry/mark'
 import type { MapPoint2D } from '../types'
 import type { MapLabelGround } from './ground'
-import { groundAt, isOpen, labelGround } from './ground'
+import { groundAt, isOpen, labelGround, regionUnder } from './ground'
 import type { MapLabelBox, MapLabelRoom } from './room'
 
 /** The place of a text beside its region: the center of its box, and the point its line starts at. @internal */
-export type MapLabelCallout = MapPoint2D & { from: MapPoint2D }
+export type MapLabelCallout = MapPoint2D & {
+	from: MapPoint2D
+	/** The other region that the text stands on, or `null` on open ground. */
+	host: number | null
+}
 
 /** The least side of a callout, in CSS pixels: the target size of WCAG 2.5.8. */
 const TARGET = 24
@@ -45,7 +50,7 @@ const SPOT_STEP = 2
 /** How many spots a region keeps, the cheapest first. */
 const SPOTS = 400
 
-type Spot = { at: MapPoint2D; cost: number; box: MapFrameBox }
+type Spot = { at: MapPoint2D; cost: number; box: MapFrameBox; host: number | null }
 
 type Seat = {
 	region: number
@@ -95,7 +100,7 @@ function lineEntry(a: MapPoint2D, b: MapPoint2D, box: MapFrameBox): number | nul
 
 /** The end of the line of a callout: the edge of its text, whatever the zoom. @internal */
 export function calloutLineEnd(
-	callout: MapLabelCallout,
+	callout: Omit<MapLabelCallout, 'host'>,
 	box: MapLabelBox,
 	unitsPerPixel: number,
 ): MapPoint2D {
@@ -159,13 +164,34 @@ function spotSteps(center: number, limit: number, step: number, lo: number, hi: 
 	return [...new Set(steps)]
 }
 
-/** The open spots in reach of a region, the cheapest first. */
-function openSpots(
+/**
+ * What a box beside a region stands on: open ground, or, with `hosted`, one other
+ * region. `null` where the box cannot stand there.
+ */
+function standsOn(
+	ground: MapLabelGround,
+	region: number,
+	box: MapFrameBox,
+	hosted: boolean,
+): Pick<Spot, 'host'> | null {
+	if (!hosted) return isOpen(ground, box) ? { host: null } : null
+
+	const host = regionUnder(ground, box)
+
+	return host === null || host === region ? null : { host }
+}
+
+/**
+ * The spots in reach of a region, the cheapest first. They are on open ground,
+ * or, with `hosted`, each on one other region.
+ */
+function spotsNear(
 	ground: MapLabelGround,
 	region: number,
 	room: MapPoint2D,
 	target: MapLabelBox,
 	unitsPerPixel: number,
+	hosted: boolean,
 ): Spot[] {
 	const limit = LINE_LIMIT * unitsPerPixel
 
@@ -190,11 +216,15 @@ function openSpots(
 
 			const box = boxAround({ x, y }, target, unitsPerPixel)
 
-			if (length > limit || !isOpen(ground, box)) return []
+			if (length > limit) return []
+
+			const under = standsOn(ground, region, box, hosted)
+
+			if (under === null) return []
 
 			const cost = length + lengthOver(ground, room, { x, y }, region) * OVER_COST
 
-			return cost > COST_LIMIT * unitsPerPixel ? [] : [{ at: { x, y }, cost, box }]
+			return cost > COST_LIMIT * unitsPerPixel ? [] : [{ at: { x, y }, cost, box, ...under }]
 		}),
 	)
 
@@ -291,7 +321,7 @@ function placeAll(seats: readonly Seat[]): Placed[] | null {
 }
 
 /**
- * The place on open ground for the text of each region that cannot hold it at
+ * The place beside its region for the text of each region that cannot hold it at
  * `unitsPerPixel`, and `null` for each other region. The result itself is `null`
  * where one of the texts has no place, inside its region or beside it.
  *
@@ -326,10 +356,17 @@ export function labelCallouts(
 	const seats = texts.flatMap(({ region, room, box }): Seat[] => {
 		if (room.reach >= unitsPerPixel) return []
 
-		// A line under the text of another region hides the text.
-		const spots = openSpots(ground, region, room, calloutTarget(box), unitsPerPixel)
-			.filter((spot) => inner.every((text) => lineEntry(room, spot.at, text) === null))
-			.slice(0, SPOTS)
+		// A line or a box over the text of another region hides the text.
+		const findSpots = (hosted: boolean) =>
+			spotsNear(ground, region, room, calloutTarget(box), unitsPerPixel, hosted)
+				.filter(({ at, box: spot }) =>
+					inner.every((text) => lineEntry(room, at, text) === null && !boxesMeet(spot, text)),
+				)
+				.slice(0, SPOTS)
+
+		const open = findSpots(false)
+
+		const spots = open.length > 0 ? open : findSpots(true)
 
 		return [{ region, room, start: boxAround(room, START_CLEAR, unitsPerPixel), spots }]
 	})
@@ -347,7 +384,11 @@ export function labelCallouts(
 	if (placed === null) return null
 
 	for (const { seat, spot } of placed) {
-		callouts[seat.region] = { ...spot.at, from: { x: seat.room.x, y: seat.room.y } }
+		callouts[seat.region] = {
+			...spot.at,
+			from: { x: seat.room.x, y: seat.room.y },
+			host: spot.host,
+		}
 	}
 
 	return callouts

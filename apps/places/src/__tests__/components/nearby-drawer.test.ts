@@ -4,9 +4,9 @@ import { createElement as h } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { NearbyDrawerProps } from '../../components/nearby-drawer'
 import { NearbyDrawer } from '../../components/nearby-drawer'
-import type { Place } from '../../types'
+import type { MapRecord } from '../../types'
 import { PANEL_START } from '../../utilities/places-url'
-import { place, trip } from '../fixtures'
+import { bareTrip, place, placeOnTrip, trip } from '../fixtures'
 import { makeRecordTools } from '../record-tools'
 
 const a = place('a')
@@ -16,7 +16,7 @@ const b = place('b')
 const c = place('c')
 
 /** The props of a drawer over the list of the picked `items`. */
-function props(picked: readonly string[], items: readonly Place[]): NearbyDrawerProps {
+function props(picked: readonly string[], items: readonly MapRecord[]): NearbyDrawerProps {
 	return {
 		picked,
 		items,
@@ -59,6 +59,26 @@ describe('NearbyDrawer', () => {
 		render(h(NearbyDrawer, props(['a', 'b', 'c'], [a, b, c])))
 
 		expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1)
+	})
+
+	it('names a group for the city that a place and the places of a trip share', () => {
+		const portland = { city: 'Portland' }
+
+		const cafe = place('cafe', portland)
+
+		const weekend = bareTrip('weekend')
+
+		const market = { ...placeOnTrip('market', 'weekend', [-122.67, 45.52]), ...portland }
+
+		render(
+			h(NearbyDrawer, {
+				...props(['cafe', 'weekend'], [cafe, weekend]),
+				regionItems: [a, cafe, weekend],
+				tools: makeRecordTools({ placesByTrip: new Map([['weekend', [market]]]) }),
+			}),
+		)
+
+		expect(screen.getByText('Portland')).toBeInTheDocument()
 	})
 
 	it('returns the pickers to their start on a new pick', async () => {

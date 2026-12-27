@@ -7,6 +7,7 @@ import { clamp } from '../../../../utilities/clamp'
 import { getOrCompute } from '../../../../utilities/get-or-compute'
 import { MAP_CANONICAL_WIDTH } from '../map-constants'
 import type { StaticMapGeometry } from '../map-geometry/cache'
+import type { MapFrameBox } from '../map-geometry/mark'
 import type { MapDrawnRings } from '../map-geometry/projected'
 import { labelRings, ringSpan, walkRing } from './rings'
 
@@ -121,10 +122,7 @@ export function labelGround(statics: StaticMapGeometry): MapLabelGround | null {
 }
 
 /** Whether no region draws in a box. Ground past the frame is open. @internal */
-export function isOpen(
-	{ cell, columns, rows, drawn }: MapLabelGround,
-	box: { left: number; top: number; right: number; bottom: number },
-): boolean {
+export function isOpen({ cell, columns, rows, drawn }: MapLabelGround, box: MapFrameBox): boolean {
 	const left = clamp(Math.floor(box.left / cell), 0, columns)
 
 	const right = clamp(Math.ceil(box.right / cell), 0, columns)
@@ -151,4 +149,33 @@ export function groundAt(
 	if (column < 0 || row < 0 || column >= columns || row >= rows) return 0
 
 	return regions[row * columns + column] as number
+}
+
+/**
+ * The one region that draws on the whole of a box, as its index, and `null`
+ * where the box is on open ground, past the frame, or on more than one region.
+ * @internal
+ */
+export function regionUnder({ cell, columns, rows, regions }: MapLabelGround, box: MapFrameBox) {
+	const left = Math.floor(box.left / cell)
+
+	const right = Math.ceil(box.right / cell)
+
+	const top = Math.floor(box.top / cell)
+
+	const bottom = Math.ceil(box.bottom / cell)
+
+	if (left < 0 || top < 0 || right > columns || bottom > rows) return null
+
+	const under = regions[top * columns + left] as number
+
+	if (under === 0) return null
+
+	for (let row = top; row < bottom; row++) {
+		for (let at = row * columns + left; at < row * columns + right; at++) {
+			if (regions[at] !== under) return null
+		}
+	}
+
+	return under - 1
 }
