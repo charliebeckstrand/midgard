@@ -85,13 +85,16 @@ describe('PlacesIndex', () => {
 		expect(screen.getByRole('gridcell', { name: 'Feb 1, 2026' })).toBeInTheDocument()
 	})
 
-	// jsdom has no layout, so the class of each line stands for the line.
-	it('puts the last visit on a line of its own after the region on a phone', () => {
+	// jsdom has no layout, so the class stands for what a phone shows. The lines are
+	// in the order of the columns.
+	it('shows the region and the last visit of a place, and no category column, on a phone', () => {
 		renderPlaces()
 
 		expect(screen.getByRole('gridcell', { name: 'Oregon' })).toHaveClass('order-3')
 
-		expect(screen.getByRole('gridcell', { name: 'Aug 15, 2026' })).toHaveClass('order-5')
+		expect(screen.getByRole('gridcell', { name: 'Aug 15, 2026' })).toHaveClass('order-3')
+
+		expect(screen.getByText('Food').closest('td')).toHaveClass('[:where(&)]:hidden')
 	})
 
 	it.each([

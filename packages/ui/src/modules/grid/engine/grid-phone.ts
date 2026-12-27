@@ -111,7 +111,14 @@ export function phoneCellClass<T>(
 ): string | undefined {
 	if (!phone) return undefined
 
-	return cn(k.phone.cell.base, k.phone.cell[phonePlace(col, phone)], pinned && k.phone.cell.pinned)
+	const place = phonePlace(col, phone)
+
+	return cn(
+		k.phone.cell.base,
+		k.phone.cell[place],
+		phone.lead && k.phone.lead.place[place],
+		pinned && k.phone.cell.pinned,
+	)
 }
 
 /**

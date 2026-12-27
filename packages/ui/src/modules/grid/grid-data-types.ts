@@ -1013,7 +1013,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * A picture at the start of each row of the {@link GridDataProps.phoneColumns}
 	 * layout, such as an icon on a tint or an `Avatar`. It has a box of 40px, on
 	 * the center of the lines of the row, and it shows only below the `sm`
-	 * breakpoint. When the picture tells something that the shown columns do not,
+	 * breakpoint. Each shown column then has a line of its own, and the controls of
+	 * the row are on the center of the lines too. When the picture tells something that the shown columns do not,
 	 * give it an accessible name, such as the `label` of an `Icon`.
 	 *
 	 * Keep the identity of the function between renders, as for `columns`: a new

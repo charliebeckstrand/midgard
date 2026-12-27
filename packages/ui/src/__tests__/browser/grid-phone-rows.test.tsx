@@ -174,6 +174,37 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 		expect(region.scrollWidth).toBe(region.clientWidth)
 	})
 
+	it('gives each column a line and centers the controls on the row beside a picture', () => {
+		const { row, cell } = renderPhone({
+			columns: [{ id: 'pick', selectable: true }, ...columns],
+			phoneColumns: ['name', 'id', 'count'],
+			phoneLead: () => <i data-testid="lead" />,
+		})
+
+		const box = (id: string) => cell(id).getBoundingClientRect()
+
+		const button = present(row.querySelector('button[aria-label=Do]'), 'the button')
+
+		const checkbox = getSlot(row, 'checkbox')
+
+		for (const control of [button, checkbox]) {
+			expect(Math.abs(middle(control) - middle(row))).toBeLessThanOrEqual(1)
+		}
+
+		// The lines are under each other, between the two controls.
+		expect(box('id').top).toBeGreaterThan(box('name').top)
+
+		expect(box('count').top).toBeGreaterThan(box('id').top)
+
+		for (const id of ['name', 'id', 'count']) {
+			expect(box(id).left).toBe(box('name').left)
+
+			expect(box(id).left).toBeGreaterThanOrEqual(checkbox.getBoundingClientRect().right)
+
+			expect(box(id).right).toBeLessThanOrEqual(button.getBoundingClientRect().left)
+		}
+	})
+
 	it('leaves the wash of a striped row to the row, under its picture too', () => {
 		const { container } = renderPhone({ striped: true, phoneLead: () => <i data-testid="lead" /> })
 

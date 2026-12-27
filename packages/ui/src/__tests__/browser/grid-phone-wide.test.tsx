@@ -81,7 +81,7 @@ describe('Grid phoneColumns on a wide screen (real browser)', () => {
 	 * border color of a row, whose border has no width.
 	 */
 	const INERT =
-		/^(?:border-.*color$|order|flex-|align-self|align-items|align-content$|margin-|clip-path|contain$)/
+		/^(?:border-.*color$|order|flex-|grid-|align-self|align-items|align-content$|margin-|clip-path|contain$)/
 
 	it.each([
 		{ outline: false, phoneColumns: ['name', 'city'] },
