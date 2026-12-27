@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readGames, readSchedule } from '../server/espn-scoreboard'
+import { readClosingLine, readGames, readSchedule } from '../server/espn-scoreboard'
 
 function competitor(
 	homeAway: string,
@@ -172,5 +172,23 @@ describe('readGames, the line', () => {
 		const [game] = readGames(withOdds({ spread: null }))
 
 		expect(game?.spread).toBeNull()
+	})
+})
+
+describe('readClosingLine', () => {
+	it('reads the line from the odds of the summary', () => {
+		const body = {
+			pickcenter: [
+				{ spread: 6.5, homeTeamOdds: { favorite: false }, awayTeamOdds: { favorite: true } },
+			],
+		}
+
+		expect(readClosingLine(body, '2', '12')).toEqual({ favorite: '2', points: 6.5 })
+	})
+
+	it('gives null for a summary without odds', () => {
+		expect(readClosingLine({ pickcenter: [] }, '2', '12')).toBeNull()
+
+		expect(readClosingLine(null, '2', '12')).toBeNull()
 	})
 })
