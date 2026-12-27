@@ -63,7 +63,10 @@ Read the names of the tests first, and read a test body only for a finding that 
 A test that passes on the base too does not prove the change (`workflow` skill, §1.1).
 
 3.5 Do each check of the "Always check" list of `.claude/skills/review/rules.md` §2.5.
-Then read the file of the `## Review` section (§2.3), and check the description by `.claude/skills/review/rules.md` §3.
+Before you read the `## Review` section, list each choice of the diff, as §3.1 of that file defines it.
+Then read the file of the section (§2.3), and check the description by `.claude/skills/review/rules.md` §3.
+Compare your list with the Decided items and with the comments at the code.
+Test each statement of the section as §2.5 of that file tells for the description, and trace each branch that the statement covers.
 
 3.6 Challenge each finding before you report it (CLAUDE.md §1.5).
 A behavior claim cites the `path:line` that does it, not an inference from a name.
