@@ -1,13 +1,14 @@
 'use client'
 
-import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, skipToken, useQuery } from '@tanstack/react-query'
 import { RequestError } from 'shared/auth'
-import { fetchAlbum, fetchRelease, searchCatalog } from '../api/catalog-api'
+import { fetchAlbum, fetchCoveredPressings, fetchRelease, searchCatalog } from '../api/catalog-api'
 
 /** The query keys, in one place, so a reader and a writer name the same entry. */
 export const catalogKeys = {
 	search: (text: string) => ['catalog', 'search', text] as const,
 	album: (id: string) => ['catalog', 'album', id] as const,
+	covers: (albumId = '') => ['catalog', 'covers', albumId] as const,
 	release: (id: string) => ['catalog', 'release', id] as const,
 }
 
@@ -58,6 +59,16 @@ export function useAlbum(id: string, active: boolean) {
 		queryKey: catalogKeys.album(id),
 		queryFn: ({ signal }) => fetchAlbum(id, signal),
 		enabled: active,
+	})
+}
+
+/** The vinyl pressings of an album that have a cover of their own. A record that the user wrote has no album in the catalog. */
+export function useCoveredPressings(albumId: string | undefined) {
+	return useQuery({
+		...CATALOG_OPTIONS,
+		queryKey: catalogKeys.covers(albumId),
+		queryFn:
+			albumId === undefined ? skipToken : ({ signal }) => fetchCoveredPressings(albumId, signal),
 	})
 }
 

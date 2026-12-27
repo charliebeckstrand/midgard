@@ -18,6 +18,8 @@ vi.mock('../../api/records-api', () => ({
 	saveRecord: vi.fn(),
 }))
 
+vi.mock('../../api/catalog-api', () => ({ fetchCoveredPressings: vi.fn(async () => []) }))
+
 vi.mock('next/navigation', () => ({
 	useSearchParams: () => new URLSearchParams(window.location.search),
 }))
@@ -276,6 +278,18 @@ it('edits the open record, and does not open the form again with the record', as
 	expect(await screen.findByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
 
 	expect(screen.queryByRole('dialog', { name: 'Edit record' })).toBeNull()
+})
+
+it('opens the choice of the cover from the menu', async () => {
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	await pressMenu('Change cover')
+
+	const drawer = within(await screen.findByRole('dialog', { name: 'Choose cover' }))
+
+	expect(drawer.getByText('In Rainbows')).toBeInTheDocument()
 })
 
 it('keeps an edit from a second device that comes while the form is open', async () => {

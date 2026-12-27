@@ -43,6 +43,8 @@ A phone shows one part at a time, and a wide screen shows the two.
 Mimir replaces a record as a whole, so `useSaveRecord` reads the record before each save and sends the fields that do not change.
 The form gives it only the fields that the user changed since the form opened.
 The photos of the user are apart from the cover, and `shared/photos` uploads them.
+"Change cover" opens `src/components/cover-drawer`, and a choice there saves at once.
+It has the cover of each vinyl pressing of the album in the first 100 releases of the catalog, and a picture of the user.
 
 ## The catalog
 
