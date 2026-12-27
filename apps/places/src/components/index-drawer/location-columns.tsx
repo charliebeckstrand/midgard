@@ -43,8 +43,9 @@ export function locationColumns<T extends MapRecord>(
 			id: 'region',
 			title: 'Region',
 			filterable: { type: 'select' },
-			// A list, so the filter offers each region of a trip on its own.
-			value: (record) => regionsBy.get(record.id) ?? [],
+			// A list, so the filter offers each region of a trip on its own. An empty
+			// string where there is none, because the sort puts it last, and not `[]`.
+			value: (record) => regionsBy.get(record.id) ?? '',
 			cell: (record) => {
 				const regions = regionsBy.get(record.id)
 

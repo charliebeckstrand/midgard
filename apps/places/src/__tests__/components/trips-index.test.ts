@@ -70,6 +70,30 @@ describe('TripsIndex', () => {
 		expect(screen.queryByText('Idea')).toBeNull()
 	})
 
+	it('sorts a trip in no region after the others', () => {
+		render(
+			h(TripsIndex, {
+				open: true,
+				onOpenChange: vi.fn(),
+				trips: ['idea', 'coast', 'abroad'].map((id) => bareTrip(id)),
+				regionsByTrip: new Map([
+					['coast', ['Oregon', 'California']],
+					['abroad', ['France']],
+				]),
+				opened: null,
+				onBack: vi.fn(),
+				tools: makeRecordTools(),
+				onOpen: vi.fn(),
+			}),
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Sort by Region' }))
+
+		const names = screen.getAllByRole('gridcell', { name: /^(idea|coast|abroad)$/ })
+
+		expect(names.map((cell) => cell.textContent)).toEqual(['abroad', 'coast', 'idea'])
+	})
+
 	// jsdom has no layout, so the class stands for the position of the icon.
 	it('lines up the menu of a row with the filter icon on a phone', () => {
 		render(
