@@ -33,7 +33,7 @@ function Summary({ label, value, href, children }: SummaryProps) {
 				<StatLabel>{label}</StatLabel>
 				{value === null ? <StatValueSkeleton /> : <StatValue>{value ?? '—'}</StatValue>}
 				<StatDescription>
-					<Button href={href} variant="bare" suffix={<Icon icon={<ArrowRight />} />}>
+					<Button href={href} variant="flush" suffix={<Icon icon={<ArrowRight />} />}>
 						{children}
 					</Button>
 				</StatDescription>

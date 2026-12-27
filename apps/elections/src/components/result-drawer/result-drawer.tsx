@@ -171,10 +171,11 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 				<DialogBody className="text-zinc-950 dark:text-white">
 					{shown?.onBackToSearch === undefined ? null : (
 						<Button
-							variant="bare"
+							variant="flush"
 							prefix={<Icon icon={<ArrowLeft />} />}
 							onClick={shown.onBackToSearch}
-							className="mb-4"
+							// The body clips at its top edge, so the wash of the button keeps its room there.
+							className="mt-0 mb-4"
 						>
 							Back to search
 						</Button>

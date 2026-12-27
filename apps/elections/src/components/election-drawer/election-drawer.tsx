@@ -214,7 +214,14 @@ function RegionOverview({
 			})}
 
 			{onPage ? null : (
-				<Button href={page} variant="plain" suffix={<Icon icon={<ArrowRight />} />}>
+				<Button
+					href={page}
+					variant="flush"
+					color="inherit"
+					suffix={<Icon icon={<ArrowRight />} />}
+					// The body clips at its bottom edge, so the wash of the button keeps its room there.
+					className="my-0"
+				>
 					View {step.region.name}
 				</Button>
 			)}

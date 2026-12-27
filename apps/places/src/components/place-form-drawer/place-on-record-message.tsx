@@ -71,10 +71,9 @@ export function PlaceOnRecordMessage({ places, onAddVisit }: PlaceOnRecordMessag
 				: `You have this place as ${place.name}.`}{' '}
 			<Button
 				type="button"
-				variant="bare"
+				variant="flush"
 				color="blue"
-				// The margin takes back the padding, so the button sits in the line as a word.
-				className="-m-2 underline underline-offset-4"
+				className="underline underline-offset-4"
 				onClick={() => addVisit(place)}
 			>
 				Add visit
