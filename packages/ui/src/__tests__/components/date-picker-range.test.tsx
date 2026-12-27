@@ -496,6 +496,32 @@ describe('DatePicker range input', () => {
 
 		expect(calendarButton('End')).toHaveAttribute('aria-disabled', 'true')
 	})
+
+	it('closes a controlled calendar from its button while readOnly', async () => {
+		const onOpenChange = vi.fn()
+
+		const { user } = renderInputs({
+			readOnly: true,
+			open: true,
+			onOpenChange,
+			defaultValue: [DEC_28, JAN_3],
+		})
+
+		await user.click(calendarButton('End', 'Close calendar'))
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+	})
+
+	it('focuses a day that can take the focus when the end is past max', async () => {
+		const { user } = renderInputs({
+			defaultValue: [JAN_3, JAN_9],
+			max: new Date(2027, 0, 5),
+		})
+
+		await openCalendar(user, 'End')
+
+		expect(day(/January 3,/)).toHaveFocus()
+	})
 })
 
 describe('DatePicker range input + Form', () => {
@@ -677,14 +703,14 @@ describe('DatePicker range months', () => {
 		])
 	})
 
-	it('shows one month where two do not fit', async () => {
+	it('shows only the month of the end where two do not fit', async () => {
 		stubMatchMedia((query) => query.includes('width < '))
 
 		const { user } = renderInputs({ defaultValue: [DEC_28, JAN_3] })
 
-		await openCalendar(user, 'Start')
+		await openCalendar(user, 'End')
 
-		expect(screen.getAllByRole('listbox')).toHaveLength(1)
+		expect(screen.getByRole('listbox')).toHaveAccessibleName('January 2027')
 	})
 
 	it('moves the focus across the two months, and steps the view after them', async () => {

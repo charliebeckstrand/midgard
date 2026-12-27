@@ -237,22 +237,20 @@ function isCommitted(
 
 /**
  * The month that a view of two months opens on while `entryDate` moves: the
- * month of the first end, when the view then also shows `entryDate`. The reader
- * thus sees the two ends. `undefined` leaves the view to `entryDate`.
+ * month of `rangeStart`, the end that stays, when the view then also shows
+ * `entryDate`. The reader thus sees the two ends. `undefined` leaves the view to
+ * `entryDate`, which already comes first when the end that stays is the later one.
  *
  * @internal
  */
 function pairMonth(
 	rangeStart: Date | null | undefined,
-	rangeEnd: Date | null | undefined,
 	entryDate: Date | null | undefined,
 	months: 1 | 2 | undefined,
 ): Date | undefined {
-	if (!rangeStart || !rangeEnd || !entryDate) return undefined
+	if (!rangeStart || !entryDate) return undefined
 
-	const [first] = orderDates(rangeStart, rangeEnd)
-
-	return showsMonth(entryDate, first, months) ? first : undefined
+	return showsMonth(entryDate, rangeStart, months) ? rangeStart : undefined
 }
 
 /**
@@ -414,7 +412,7 @@ export function CalendarRangeInternal({
 			isDayDisabled={isDayDisabled}
 			active={active}
 			month={month}
-			defaultMonth={defaultMonth ?? pairMonth(rangeStart, rangeEnd, entryDate, months)}
+			defaultMonth={defaultMonth ?? pairMonth(rangeStart, entryDate, months)}
 			onMonthChange={onMonthChange}
 			getDayProps={getDayProps}
 			multiselectable
