@@ -37,7 +37,10 @@ export function useRecordResult() {
 
 	return useMutation({
 		mutationFn: recordResult,
-		onSuccess: (stats) => {
+		onSuccess: async (stats) => {
+			// A read that started before this answer would overwrite it with older stats.
+			await client.cancelQueries({ queryKey: statsQuery.queryKey })
+
 			client.setQueryData<NumbersStats>(statsQuery.queryKey, stats)
 		},
 	})

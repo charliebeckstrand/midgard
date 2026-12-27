@@ -8,6 +8,7 @@ import { Odometer } from 'ui/odometer'
 import { Flex } from 'ui/structure/flex'
 import type { TextProps } from 'ui/text'
 import { Text } from 'ui/text'
+import { cancelHeldEnter } from '../../utilities/cancel-held-enter'
 import type { Game, Status } from '../../utilities/game'
 import { isEnded } from '../../utilities/game'
 
@@ -79,13 +80,24 @@ export function GameBoardToolbar({
 					</Text>
 
 					{showDraw && !isEnded(status) && (
-						<Button ref={drawRef} disabled={status === 'placing'} onClick={onDraw}>
+						<Button
+							ref={drawRef}
+							disabled={status === 'placing'}
+							onKeyDown={cancelHeldEnter}
+							onClick={onDraw}
+						>
 							Draw
 						</Button>
 					)}
 				</Flex>
 
-				<Button ref={resetRef} variant="plain" aria-label="Reset" onClick={onReset}>
+				<Button
+					ref={resetRef}
+					variant="plain"
+					aria-label="Reset"
+					onKeyDown={cancelHeldEnter}
+					onClick={onReset}
+				>
 					<Icon icon={<RotateCcw />} />
 				</Button>
 			</Flex>

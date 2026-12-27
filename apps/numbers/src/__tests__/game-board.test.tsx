@@ -317,6 +317,93 @@ describe('GameBoard Reset', () => {
 	})
 })
 
+describe('GameBoard with a held key', () => {
+	/** Sends one keydown of Enter. As in a browser, a keydown that nothing cancels clicks the focused button. */
+	const pressEnter = (repeat = false) => {
+		const target = document.activeElement as HTMLElement
+
+		if (fireEvent.keyDown(target, { key: 'Enter', repeat })) fireEvent.click(target, { detail: 0 })
+	}
+
+	const filled = () => screen.queryAllByRole('button', { name: /^Slot \d+, / })
+
+	it('places one number for a held Enter, and one more for a second press', () => {
+		// The second number of `odin` has an open slot after the first.
+		window.history.replaceState(null, '', '/odin')
+
+		renderBoard(true, { seed: 'odin' })
+
+		screen.getByRole('button', { name: 'Slot 10' }).focus()
+
+		pressEnter()
+
+		pressEnter(true)
+
+		expect(filled()).toHaveLength(1)
+
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Slot 11' }))
+
+		pressEnter()
+
+		expect(filled()).toHaveLength(2)
+	})
+
+	it('takes one step for each held Enter with Auto-draw off', () => {
+		window.history.replaceState(null, '', '/charlie')
+
+		renderBoard(false)
+
+		screen.getByRole('button', { name: 'Draw' }).focus()
+
+		pressEnter()
+
+		pressEnter(true)
+
+		expect(filled()).toHaveLength(0)
+
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Slot 1' }))
+
+		pressEnter()
+
+		pressEnter(true)
+
+		expect(filled()).toHaveLength(1)
+
+		// The placement gives the focus to Draw, and the repeat does not draw.
+		expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Draw' }))
+	})
+
+	it('starts one run for a held Enter on Reset', () => {
+		window.history.replaceState(null, '', '/charlie')
+
+		renderBoard()
+
+		screen.getByRole('button', { name: 'Reset' }).focus()
+
+		pressEnter()
+
+		const next = window.location.pathname
+
+		expect(next).not.toBe('/charlie')
+
+		pressEnter(true)
+
+		expect(window.location.pathname).toBe(next)
+	})
+
+	it('cancels no first Enter, and no key of Space', () => {
+		renderBoard()
+
+		const slot = screen.getByRole('button', { name: 'Slot 10' })
+
+		expect(fireEvent.keyDown(slot, { key: 'Enter' })).toBe(true)
+
+		expect(fireEvent.keyDown(slot, { key: ' ' })).toBe(true)
+
+		expect(fireEvent.keyDown(slot, { key: ' ', repeat: true })).toBe(true)
+	})
+})
+
 describe('GameBoard on a held route', () => {
 	beforeEach(() => window.history.replaceState(null, '', '/charlie'))
 

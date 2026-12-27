@@ -10,6 +10,7 @@ import { useIntl } from 'ui/primitives/intl'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
+import { cancelHeldEnter } from '../../utilities/cancel-held-enter'
 import type { Game, Status } from '../../utilities/game'
 import { canPlace, findGap } from '../../utilities/game'
 
@@ -166,6 +167,7 @@ export function GameBoardSlots({
 								disabled={!open}
 								aria-label={order ? `${name}, placement ${order}` : name}
 								className={cn('w-full tabular-nums', placed !== null && 'disabled:opacity-100')}
+								onKeyDown={cancelHeldEnter}
 								onClick={(event) => onPlace?.(index, event)}
 							>
 								{placed === null ? position : intl.formatNumber(placed)}
