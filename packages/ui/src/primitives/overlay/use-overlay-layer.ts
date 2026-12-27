@@ -13,13 +13,13 @@ import {
 
 /**
  * The phase of the layer of an overlay. A closed overlay is `leaving`. An open
- * overlay is `entering` while its backdrop fades in, and `settled` says that
- * the backdrop arrived or rests from the hydration.
+ * overlay is `entering` while its dim travels in (`enters`), and `settled` says
+ * that the dim arrived or rests from the hydration.
  */
-function overlayPhase(open: boolean, backdrop: boolean, settled: boolean): LayerPhase {
+function overlayPhase(open: boolean, enters: boolean, settled: boolean): LayerPhase {
 	if (!open) return 'leaving'
 
-	return backdrop && !settled ? 'entering' : 'open'
+	return enters && !settled ? 'entering' : 'open'
 }
 
 /** Options for {@link useOverlayLayer}. @internal */
@@ -32,6 +32,8 @@ export type OverlayLayerOptions = {
 	modal: boolean
 	/** Whether the backdrop paints. A backdrop with no paint covers nothing. */
 	backdrop: boolean
+	/** Whether a panel moves the backdrop in. It then calls `arrive`. */
+	travels: boolean
 	/** Whether a press outside a non-modal overlay closes it. */
 	dismissOnBackdrop: boolean
 	/** The container that the overlay covers. With none, the overlay covers the viewport. */
@@ -40,16 +42,14 @@ export type OverlayLayerOptions = {
 	node: () => Element | null
 	/** Closes the overlay. */
 	close: () => void
-	/** The `animate` target of the backdrop motion, compared by identity. */
-	arrival: unknown
 }
 
 /** What {@link useOverlayLayer} gives the overlay. @internal */
 export type OverlayLayer = {
 	/** Whether a `pointerdown` goes to the overlay. Call it in an event handler. */
 	isPressTarget: (event: PointerEvent) => boolean
-	/** `onAnimationComplete` for the backdrop. */
-	onBackdropAnimationComplete: (definition: unknown) => void
+	/** Says that the backdrop is whole. */
+	arrive: () => void
 }
 
 /**
@@ -85,11 +85,11 @@ export function useOverlayLayer({
 	present,
 	modal,
 	backdrop,
+	travels,
 	dismissOnBackdrop,
 	container,
 	node,
 	close,
-	arrival,
 }: OverlayLayerOptions): OverlayLayer {
 	const dismiss = useEffectEvent(close)
 
@@ -100,8 +100,10 @@ export function useOverlayLayer({
 
 	const arrivedRef = useRef(false)
 
+	const enters = backdrop && travels
+
 	const readPhase = useEffectEvent(() =>
-		overlayPhase(open, backdrop, restingRef.current || arrivedRef.current),
+		overlayPhase(open, enters, restingRef.current || arrivedRef.current),
 	)
 
 	// The open order, taken in the render that opens the overlay. React renders a
@@ -146,20 +148,17 @@ export function useOverlayLayer({
 		const layer = layerRef.current
 
 		if (layer)
-			setLayerPhase(layer, overlayPhase(open, backdrop, restingRef.current || arrivedRef.current))
-	}, [open, backdrop])
+			setLayerPhase(layer, overlayPhase(open, enters, restingRef.current || arrivedRef.current))
+	}, [open, enters])
 
 	return {
 		isPressTarget: useStableEvent(
 			(event: PointerEvent) => layerRef.current !== null && isPressTarget(layerRef.current, event),
 		),
-		// `AnimatePresence` holds the backdrop of a closed overlay at the props of
-		// its last open render. Thus Motion can call the handler of that render
-		// after the close, when the fade-in ends late. A stable event reads `open`
-		// from the newest render. Thus a late arrival does not make a `leaving`
-		// layer live again, and does not count for the next open.
-		onBackdropAnimationComplete: useStableEvent((definition: unknown) => {
-			if (definition !== arrival || !open) return
+		// The enter can end in the frame after a close. That arrival does not make a
+		// `leaving` layer live again, and does not count for the next open.
+		arrive: useStableEvent(() => {
+			if (!open) return
 
 			arrivedRef.current = true
 

@@ -3,7 +3,7 @@
 import type { FloatingRootContext } from '@floating-ui/react'
 import { useFloatingRootContext } from '@floating-ui/react'
 import { useComposedRefs, useIsPresent } from 'motion/react'
-import type { ComponentProps, ReactElement, ReactNode, RefObject } from 'react'
+import type { ComponentProps, ReactElement, ReactNode, Ref, RefObject } from 'react'
 import {
 	useCallback,
 	useEffect,
@@ -19,8 +19,8 @@ import { CLOSED_OVERLAY_ATTRIBUTE } from '../../core/overlay/base'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useScrollLock } from '../../hooks/use-scroll-lock'
 import { k } from '../../recipes/kata/overlay'
-import type { DimSwipe } from '../../utilities/dim-swipe'
-import { createScrimSwipe } from '../../utilities/dim-swipe'
+import type { OverlayDim } from '../../utilities/overlay-dim'
+import { createScrimDim } from '../../utilities/overlay-dim'
 import type { PageDimHandle } from '../../utilities/page-dim'
 import { createPageDim } from '../../utilities/page-dim'
 import { FocusManager } from '../focus/focus-manager'
@@ -28,7 +28,6 @@ import { keepFocusOnClosePress } from '../focus/focus-press'
 import { useFocusKeep } from '../focus/use-focus-keep'
 import { useFocusReturn } from '../focus/use-focus-return'
 import { useInitialFocus } from '../focus/use-initial-focus'
-import * as m from '../motion/motion-elements'
 import { PortalSurfaceContext } from '../portal/context'
 import { Portal } from '../portal/portal'
 import { usePortalNestedOpen } from '../portal/use-portal-nested-open'
@@ -65,10 +64,10 @@ export type OverlayProps = {
 	 */
 	surface?: 'flat' | 'glass'
 	/**
-	 * Takes the swipe of the dim, for a panel that a finger moves away. It is `null`
-	 * while the overlay paints no dim.
+	 * Takes the dim, for a panel that moves it. It is `null` while the overlay paints
+	 * no dim. With no ref, the dim is whole while the overlay is on screen.
 	 */
-	dimSwipeRef?: RefObject<DimSwipe | null>
+	dimRef?: Ref<OverlayDim | null>
 	/**
 	 * How the box of an overlay fixed to the viewport follows the on-screen
 	 * keyboard of a field in it. `follow` fits the box to the keyboard as it
@@ -206,16 +205,15 @@ export type OverlayProps = {
  * the elements of the page outside its box (`core/overlay/base.ts`). Its
  * backdrop paints nothing. On iOS Chrome, a scrim did not cover the band that
  * the on-screen keyboard uncovers as it moves, for one or two frames. The
- * filter is a part of the page, so the band shows dim too. The dim fades with
- * the backdrop, and it fades out at the close. An overlay that the server
+ * filter is a part of the page, so the band shows dim too. An overlay that the server
  * painted open keeps its scrim until its exit completes, so the server paint
  * does not change at hydration. An overlay in a container paints its scrim
  * over the container.
  *
- * The backdrop fades in from clear. Until it arrives, a mark on the page under
- * it holds a change that came with the open, such as the ring of a Map region
- * that a pick selected (`useUnderOverlay`). The mark therefore does not
- * paint at full contrast for a frame and then dim.
+ * The panel moves the dim (`dimRef`), so the two show one motion. Until the dim is
+ * whole, a mark on the page under it holds a change that came with the open, such
+ * as the ring of a Map region that a pick selected (`useUnderOverlay`). The mark
+ * therefore does not paint at full contrast for a frame and then dim.
  *
  * A double tap on a control that opens the overlay on one tap opens it on the
  * first tap. The second tap then does nothing in the overlay: it does not
@@ -233,7 +231,7 @@ export function Overlay({
 	onCloseComplete,
 	dismissOnBackdrop = true,
 	surface = 'flat',
-	dimSwipeRef,
+	dimRef,
 	keyboard = 'follow',
 	children,
 	container: containerProp,
@@ -284,14 +282,7 @@ export function Overlay({
 	if (open && !present) setPresent(true)
 
 	// An overlay fixed to the viewport dims the page, in place of a scrim.
-	const { dims, settle, getSwipe } = usePageDim(floating, open, backdrop && !scoped, surface)
-
-	// The swipe moves the dim of the page, or the scrim of an overlay that paints one.
-	useImperativeHandle<DimSwipe | null, DimSwipe | null>(dimSwipeRef, () => {
-		const scrim = floating && backdrop && !dims ? backdropRef.current : null
-
-		return scrim ? createScrimSwipe(scrim) : getSwipe()
-	}, [floating, backdrop, dims, getSwipe])
+	const { dims, settle, getDim } = usePageDim(floating, open, backdrop && !scoped, surface)
 
 	useScrollLock(present && !scoped && modal)
 
@@ -317,21 +308,39 @@ export function Overlay({
 		if (open) pressedRef.current = false
 	}, [open])
 
-	// The layer covers the floats anchored in the box of the overlay, and its
-	// fade holds a change of the page under it, such as a selection that comes
-	// with the open, until the backdrop covers the page.
-	const { isPressTarget, onBackdropAnimationComplete } = useOverlayLayer({
+	// The layer covers the floats anchored in the box of the overlay. It holds a
+	// change of the page under it, such as a selection that comes with the open,
+	// until the dim covers the page.
+	const { isPressTarget, arrive } = useOverlayLayer({
 		open,
 		// The node of the panel stays mounted until the exit completes.
 		present: open || floating !== null,
 		modal,
 		backdrop,
+		travels: dimRef != null,
 		dismissOnBackdrop,
 		container,
 		node: getNode,
 		close: () => onOpenChange(false),
-		arrival: k.motion.animate,
 	})
+
+	// The panel moves the dim of the page, or the scrim of an overlay that paints one.
+	useImperativeHandle<OverlayDim | null, OverlayDim | null>(dimRef, () => {
+		const scrim = floating && backdrop && !dims ? backdropRef.current : null
+
+		const dim = scrim ? createScrimDim(scrim) : getDim()
+
+		return (
+			dim && {
+				...dim,
+				rest: () => {
+					dim.rest()
+
+					arrive()
+				},
+			}
+		)
+	}, [floating, backdrop, dims, getDim, arrive])
 
 	// The overlay absorbs the second tap of the double tap that opened it.
 	const absorb = useOverlayAbsorb(open)
@@ -422,9 +431,7 @@ export function Overlay({
 			)}
 		>
 			{hasBackdrop && (
-				<m.div
-					{...k.motion}
-					onAnimationComplete={onBackdropAnimationComplete}
+				<div
 					ref={backdropRef}
 					data-slot="overlay-backdrop"
 					className={backdrop && !dims ? slots.backdrop : 'absolute inset-0'}
@@ -500,15 +507,15 @@ export function Overlay({
 }
 
 /**
- * Dims the page outside `box` while `active` (`createPageDim`): at the strength
- * `surface` while the overlay is open, and `clear` for its exit.
+ * Dims the page outside `box` while `active` (`createPageDim`), at the strength
+ * `surface`, until the overlay leaves the page.
  *
  * @remarks An overlay that the server painted open keeps its scrim until its
  * exit completes, so the page that the server painted does not change at
  * hydration. `settle` ends this, at the end of the exit.
  *
  * @returns Whether the overlay dims the page, the call for the end of its exit, and
- * the swipe of the dim.
+ * the dim.
  * @internal
  */
 function usePageDim(
@@ -516,25 +523,21 @@ function usePageDim(
 	open: boolean,
 	active: boolean,
 	surface: 'flat' | 'glass',
-): { dims: boolean; settle: () => void; getSwipe: () => DimSwipe | null } {
+): { dims: boolean; settle: () => void; getDim: () => OverlayDim | null } {
 	const hydrated = useHydrated()
 
 	const [restored, setRestored] = useState(open && !hydrated)
 
 	const dims = active && !restored
 
-	const dim = open ? surface : 'clear'
-
-	const currentDim = useEffectEvent(() => dim)
+	const currentSurface = useEffectEvent(() => surface)
 
 	const handleRef = useRef<PageDimHandle | null>(null)
 
 	useLayoutEffect(() => {
 		if (!dims || !box) return
 
-		const handle = createPageDim(outside(box), box)
-
-		handle.set(currentDim())
+		const handle = createPageDim(outside(box), box, currentSurface())
 
 		handleRef.current = handle
 
@@ -545,14 +548,13 @@ function usePageDim(
 		}
 	}, [dims, box])
 
-	// A change of the dim keeps the marks, so the filter fades to the new dim.
 	useLayoutEffect(() => {
-		handleRef.current?.set(dim)
-	}, [dim])
+		handleRef.current?.set(surface)
+	}, [surface])
 
-	const getSwipe = useCallback(() => handleRef.current?.swipe ?? null, [])
+	const getDim = useCallback(() => handleRef.current, [])
 
-	return { dims, settle: () => setRestored(false), getSwipe }
+	return { dims, settle: () => setRestored(false), getDim }
 }
 
 /**

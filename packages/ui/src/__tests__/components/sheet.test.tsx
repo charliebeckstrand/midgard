@@ -35,7 +35,7 @@ describe('Sheet', () => {
 
 	// The CSS resolves a logical side, so the markup is the same in each
 	// direction, and the server render needs no read of the direction.
-	it.each(['ltr', 'rtl'] as const)('docks and slides a start sheet in CSS (%s)', (dir) => {
+	it.each(['ltr', 'rtl'] as const)('docks a start sheet in CSS (%s)', (dir) => {
 		renderUI(
 			<Direction dir={dir}>
 				<Sheet open onOpenChange={() => {}}>
@@ -51,11 +51,6 @@ describe('Sheet', () => {
 		expect(panel).toHaveClass('start-0', 'sm:start-4')
 
 		expect(panel).not.toHaveClass('left-0', 'right-0')
-
-		expect(panel).toHaveAttribute(
-			'data-initial-transform',
-			'translateX(calc(-100% * var(--ui-inline-sign)))',
-		)
 	})
 
 	it('renders children with role="dialog" when open', () => {

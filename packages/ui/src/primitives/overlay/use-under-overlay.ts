@@ -6,7 +6,7 @@ import { isUnderEnteringOverlay, subscribeLayers } from '../../utilities/layer-s
 
 /**
  * Holds a value of a mark on the page while the backdrop of an overlay that
- * covers the mark fades in. The selection of a Map is such a value. The new
+ * covers the mark comes in. The selection of a Map is such a value. The new
  * value shows once the backdrop arrives.
  *
  * @remarks A pick that opens a Dialog changes the selection in the commit of
@@ -17,7 +17,7 @@ import { isUnderEnteringOverlay, subscribeLayers } from '../../utilities/layer-s
  * The hold reads the events of the overlay, not a time. The layer of the
  * overlay is `entering` from a layout effect of the commit that opens it. The value thus
  * changes only after the layout effects of its commit, which costs one more
- * render before the paint. Where no overlay fades in, the change paints in the
+ * render before the paint. Where no overlay comes in, the change paints in the
  * same frame. A value that was already on the page stays as it is when an
  * overlay opens over it. A change after the arrival or after a close shows at
  * once.

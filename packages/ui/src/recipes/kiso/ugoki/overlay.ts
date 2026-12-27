@@ -1,5 +1,5 @@
 /**
- * Ugoki overlay: backdrop fade for dialogs and sheets. Opacity only.
+ * Ugoki overlay: the fade of the parts of a full-screen viewer. Opacity only.
  *
  * Layer: kiso · Concern: backdrop motion
  */

@@ -5,6 +5,7 @@ import { Button } from '../../../components/button'
 import { Confirm } from '../../../components/confirm'
 import { Overlay } from '../../../primitives/overlay/overlay'
 import { act, fireEvent, noop, renderUI, screen, waitFor } from '../../helpers'
+import { ExitPanel } from '../helpers/exit-panel'
 
 /**
  * A modal overlay seals the page only while it is open. A closed overlay stays
@@ -38,9 +39,11 @@ function App() {
 		<>
 			<Button onClick={() => setOpen(true)}>Open</Button>
 			<Overlay open={open} onOpenChange={setOpen}>
-				<div>
-					<Button onClick={() => setOpen(false)}>Close</Button>
-				</div>
+				<ExitPanel>
+					<div>
+						<Button onClick={() => setOpen(false)}>Close</Button>
+					</div>
+				</ExitPanel>
 			</Overlay>
 		</>
 	)
@@ -82,10 +85,14 @@ function Stack({ lower, upper }: { lower: boolean; upper: boolean }) {
 		<>
 			<button type="button">Page</button>
 			<Overlay open={lower} onOpenChange={noop}>
-				<button type="button">Lower</button>
+				<ExitPanel>
+					<button type="button">Lower</button>
+				</ExitPanel>
 			</Overlay>
 			<Overlay open={upper} onOpenChange={noop}>
-				<button type="button">Upper</button>
+				<ExitPanel>
+					<button type="button">Upper</button>
+				</ExitPanel>
 			</Overlay>
 		</>
 	)
@@ -104,7 +111,9 @@ function ScopedApp() {
 				<Button onClick={() => setOpen(true)}>Open</Button>
 				{box && (
 					<Overlay open={open} onOpenChange={setOpen} container={box}>
-						<Button>Inside</Button>
+						<ExitPanel>
+							<Button>Inside</Button>
+						</ExitPanel>
 					</Overlay>
 				)}
 			</div>
@@ -143,7 +152,9 @@ describe('Overlay exit seal (real engine, real Motion)', () => {
 			<>
 				<button type="button">page</button>
 				<Overlay open={open} onOpenChange={noop}>
-					<button type="button">inside</button>
+					<ExitPanel>
+						<button type="button">inside</button>
+					</ExitPanel>
 				</Overlay>
 			</>
 		)

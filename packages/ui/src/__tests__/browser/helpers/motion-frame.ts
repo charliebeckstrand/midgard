@@ -117,7 +117,9 @@ export async function waitForNoTween(animations: () => readonly Animation[]): Pr
 
 /**
  * Waits until the overlay that holds `element` is at rest: no tween runs in its
- * panel or in its backdrop.
+ * panel or in its backdrop, and none is about to start. A panel starts its slide
+ * after the paint of the open, and it has a layer (`will-change`) from the open
+ * until its rest.
  *
  * A panel slides in, and each control in it moves until the slide ends. A
  * pointer click sends the press and the release in two steps. Playwright makes
@@ -136,7 +138,13 @@ export async function waitForOverlayRest(element: Element): Promise<void> {
 
 	if (!overlay) throw new Error('waitForOverlayRest: the element is not in an overlay')
 
-	await waitForNoTween(() => overlay.getAnimations({ subtree: true }))
+	await sampleMotionFrames(
+		() => ({
+			tweens: overlay.getAnimations({ subtree: true }).map(describeAnimation),
+			held: overlay.querySelector('[style*="will-change"]') !== null,
+		}),
+		({ tweens, held }) => tweens.length === 0 && !held,
+	)
 }
 
 /**

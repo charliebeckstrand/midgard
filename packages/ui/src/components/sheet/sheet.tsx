@@ -119,9 +119,9 @@ export type SheetPanelProps = Omit<SheetPanelVariants, 'surface' | 'width' | 'si
 		 * must not compete with the slide. It beats guessing at the slide with a
 		 * matching delay.
 		 *
-		 * Deliberately named for the open, not for the animation. It reports from whichever
-		 * `side` preset ran. A slide the user's reduced-motion preference collapses still
-		 * resolves, and so still reports.
+		 * Deliberately named for the open, not for the animation. It reports from each
+		 * `side`. Under reduced motion, the panel fades in its place, and it reports at the
+		 * end of the fade.
 		 *
 		 * Once per arrival, and never for a close.
 		 *
@@ -216,8 +216,9 @@ export function SheetPanel({
 
 	const rtl = useIsRtl(container)
 
-	// The physical edge, for the math of a drag only. The recipe and the slide
-	// key on `side`, so the CSS resolves a logical side in both renders.
+	// The physical edge, for the math of a drag only. The recipe keys on `side`, so
+	// the CSS resolves a logical side in both renders. The slide reads the direction
+	// of the panel as it starts.
 	const edge = physicalSide(side, rtl)
 
 	const { open, paneId } = usePanelState()
@@ -251,7 +252,7 @@ export function SheetPanel({
 			// The panel is a dialog. A `role` of the consumer does not reach it.
 			role="dialog"
 			container={container}
-			motion={(reduced) => (reduced ? k.still : k.motion)[side]}
+			edge={side}
 			// The space recipe reads this anchor, so it comes after the spread (CONVENTIONS.md §3.9).
 			data-slot="sheet"
 			ref={panelRef}

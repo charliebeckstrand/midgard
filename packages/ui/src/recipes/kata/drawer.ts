@@ -124,25 +124,12 @@ export const k = defineKata(
 			],
 			bar: grip.bar.horizontal,
 		},
-		motion: ugoki.panel.bottom,
-		/** The motion under reduced motion: the panel shows with no slide. */
-		still: ugoki.still(ugoki.panel.bottom),
 		/**
 		 * The travel a `fit` panel makes between two content heights, for
 		 * {@link usePanelFit}. Named here rather than in the hook, because the tempo a
 		 * unit moves on is the kata's to state.
 		 */
 		fit: ugoki.spring.fit,
-		/**
-		 * The travels of a panel that a swipe releases, for {@link usePanelSwipe}.
-		 * `fade` is the time of the fade of an overlay, in ms, for the dim behind a panel
-		 * that does not travel.
-		 */
-		swipe: {
-			back: ugoki.spring.fit,
-			away: ugoki.spring.throw,
-			fade: ugoki.overlay.transition.duration * 1000,
-		},
 	},
 )
 

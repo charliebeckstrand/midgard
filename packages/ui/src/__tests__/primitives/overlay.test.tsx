@@ -542,14 +542,10 @@ describe('Overlay', () => {
 })
 
 describe('useOverlayLayer', () => {
-	// `AnimatePresence` holds the backdrop of a closed overlay at the props of its
-	// last open render. Thus Motion can call the handler of that render when the
-	// fade-in ends after the close. The mock of Motion removes a closed overlay at
-	// once, so the case drives the hook.
-	it('keeps a leaving layer from Escape when the fade-in of its backdrop ends after the close', () => {
+	// The enter of a panel can end in the frame after a close. The mock of Motion
+	// removes a closed overlay at once, so the case drives the hook.
+	it('keeps a leaving layer from Escape when its backdrop arrives after the close', () => {
 		const close = vi.fn()
-
-		const arrival = { opacity: 1 }
 
 		const panel = document.createElement('div')
 
@@ -562,21 +558,18 @@ describe('useOverlayLayer', () => {
 					present: true,
 					modal: true,
 					backdrop: true,
+					travels: true,
 					dismissOnBackdrop: true,
 					container: null,
 					node,
 					close,
-					arrival,
 				}),
 			{ initialProps: { open: true } },
 		)
 
-		// The handler that the backdrop of the open render keeps.
-		const arrive = result.current.onBackdropAnimationComplete
-
 		rerender({ open: false })
 
-		act(() => arrive(arrival))
+		act(() => result.current.arrive())
 
 		fireEvent.keyDown(document, { key: 'Escape' })
 

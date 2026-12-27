@@ -55,8 +55,6 @@ export const k = defineKata(
 		defaults: { width: 'lg' },
 	},
 	{
-		/** The fade of the panel. It moves no box, so reduced motion keeps it. */
-		motion: ugoki.popover,
 		/**
 		 * The travel of a `fit` panel between two content heights, for
 		 * {@link usePanelFit}. It is the tempo of the `fit` Drawer.

@@ -5,7 +5,8 @@ import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../component
 import { Input } from '../../../components/input'
 import { Form, FormGuard } from '../../../modules/form'
 import { UIProvider } from '../../../providers/ui'
-import { deferred, getSlot, renderUI, screen } from '../../helpers'
+import { deferred, getSlot, renderUI, screen, waitFor } from '../../helpers'
+import { frames } from '../../helpers/frames'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { makeFinger } from '../helpers/finger'
 import { sampleMotionFrames, waitForOverlayRest } from '../helpers/motion-frame'
@@ -277,7 +278,8 @@ describe('Drawer swipe (real browser)', () => {
 
 		const [thrown] = panel.getAnimations()
 
-		await thrown?.ready
+		// The owner gets the ask after the first frame of the throw.
+		await frames()
 
 		// A finger that lands before the answer does not take the panel.
 		makeFinger(screen.getByText('Swipe'))('touchstart', 50, 300, 700)
@@ -372,8 +374,11 @@ describe('Drawer swipe (real browser)', () => {
 			(tweens) => tweens === 0,
 		)
 
-		// The speed of the flick ended with the close, so the panel does not go down first.
-		expect(tops.every((top, index) => top <= (tops[index - 1] ?? top) + HALF_PIXEL)).toBe(true)
+		// The exit goes on until the return starts. The return starts at no speed, so the
+		// panel turns one time.
+		const back = tops.slice(tops.indexOf(Math.max(...tops)))
+
+		expect(back.every((top, index) => top <= (back[index - 1] ?? top) + HALF_PIXEL)).toBe(true)
 
 		await expect
 			.poll(() => panel.getAnimations().length + Math.round(readTop(panel) - rest))
@@ -598,14 +603,14 @@ describe('Drawer swipe (real browser)', () => {
 
 		finger('touchend', 50, 162, 600)
 
-		const frames = panel
+		const steps = panel
 			.getAnimations()
 			.flatMap(({ effect }) => (effect instanceof KeyframeEffect ? effect.getKeyframes() : []))
 
-		const before = String(frames.at(-2)?.translate).split(' ')[1]
+		const [, percent] = /calc\(([\d.]+)%/.exec(String(steps.at(-2)?.translate)) ?? []
 
 		// The last visible step is a fraction of a pixel, and no frame waits below it.
-		expect(Number.parseFloat(before ?? '')).toBeGreaterThan(0.5)
+		expect((Number(percent) / 100) * panel.offsetHeight).toBeGreaterThan(0.49)
 
 		makeFinger(screen.getByText('Swipe'))('touchstart', 50, 300, 700)
 
@@ -718,7 +723,7 @@ describe('Drawer swipe (real browser)', () => {
 
 		finger('touchend', 50, 212, 61)
 
-		expect(await screen.findByText('Discard unsaved changes?')).toBeVisible()
+		await waitFor(() => expect(screen.getByText('Discard unsaved changes?')).toBeVisible())
 
 		await expect.poll(() => panel.getAnimations().length).toBe(0)
 

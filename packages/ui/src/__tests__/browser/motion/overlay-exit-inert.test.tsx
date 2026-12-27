@@ -7,6 +7,7 @@ import { Confirm } from '../../../components/confirm'
 import { Input } from '../../../components/input'
 import { Overlay } from '../../../primitives/overlay/overlay'
 import { act, getSlot, renderUI, screen, waitFor } from '../../helpers'
+import { ExitPanel } from '../helpers/exit-panel'
 import { holdTweens, waitForOverlayRest } from '../helpers/motion-frame'
 
 /**
@@ -93,7 +94,9 @@ function FieldApp() {
 		<>
 			<Input ref={field} aria-label="Note" />
 			<Overlay open={open} onOpenChange={setOpen} returnFocusTo={field}>
-				<Button onClick={() => setOpen(false)}>Close</Button>
+				<ExitPanel>
+					<Button onClick={() => setOpen(false)}>Close</Button>
+				</ExitPanel>
 			</Overlay>
 		</>
 	)
@@ -114,7 +117,9 @@ describe('Overlay exit guard (real Motion)', () => {
 	it('makes the root inert for the exit and live again on a reopen', () => {
 		const overlay = (open: boolean) => (
 			<Overlay open={open} onOpenChange={() => {}}>
-				<button type="button">inside</button>
+				<ExitPanel>
+					<button type="button">inside</button>
+				</ExitPanel>
 			</Overlay>
 		)
 
@@ -146,7 +151,9 @@ describe('Overlay exit guard (real Motion)', () => {
 	it('holds the scroll lock through the exit', async () => {
 		const overlay = (open: boolean) => (
 			<Overlay open={open} onOpenChange={() => {}}>
-				<button type="button">inside</button>
+				<ExitPanel>
+					<button type="button">inside</button>
+				</ExitPanel>
 			</Overlay>
 		)
 
@@ -346,7 +353,9 @@ describe('Overlay exit guard (real Motion)', () => {
 	it('holds no key on the body', async () => {
 		const overlay = (open: boolean) => (
 			<Overlay open={open} onOpenChange={() => {}}>
-				<button type="button">inside</button>
+				<ExitPanel>
+					<button type="button">inside</button>
+				</ExitPanel>
 			</Overlay>
 		)
 

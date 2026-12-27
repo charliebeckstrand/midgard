@@ -1,101 +1,89 @@
+import { mix } from 'motion'
 import type { PageDim } from '../core/overlay/base'
-import { PAGE_DIM_ATTRIBUTE } from '../core/overlay/base'
-import type { DimSwipe } from './dim-swipe'
-import { createDimSwipe, writeDimShare } from './dim-swipe'
-import { forceStyleFlush } from './force-style-flush'
+import { HELD_DIM_ATTRIBUTE, PAGE_DIM_ATTRIBUTE, PAGE_DIM_SHARE } from '../core/overlay/base'
+import type { Playing } from './motion-clock'
+import { play } from './motion-clock'
+import type { OverlayDim } from './overlay-dim'
 
 /** The dim that one overlay gives to an element. */
 type Mark = {
 	dim: PageDim
-	/** The share of the dim that a swipe leaves, or `null` with no swipe. */
-	share: number | null
-	/** Ends the travel of the share, for another overlay that opens or closes over the page. */
-	stop: () => void
+	/** The share of the dim that the panel of the overlay leaves. */
+	share: number
+	/** Whether the panel moves, or is about to move. */
+	held: boolean
 }
 
 /**
  * The marks of the overlays that dim the page. An element can be under more
  * than one overlay, such as the page under a Dialog over a Sheet, so each
  * element keeps the dim of each overlay that marks it. The element shows the
- * strongest of them (`glass`, then `flat`, then `clear`). Thus the page is dim
- * once, at the strength of the strongest overlay, and the dim goes away when
- * the last overlay releases it. A swipe on an overlay lightens an element only
- * when no other overlay dims it.
+ * strongest of them. Thus the page is dim once, and the dim goes away when the
+ * last overlay releases it. A panel that moves changes an element only when no
+ * other overlay dims it more.
  */
 const marks = new Map<Element, Set<Mark>>()
 
-const order: Record<PageDim, number> = { clear: 0, flat: 1, glass: 2 }
+/** The travel of the filter of each element. The last overlay that starts one takes the element over. */
+const travels = new WeakMap<Element, { playing: Playing; mark: Mark }>()
 
-/** Writes the strongest dim of `element` to its attribute, or removes the attribute with no mark. */
+/** How much each dim covers of the page (`core/overlay/base.ts`). */
+const strength: Record<PageDim, number> = { flat: 0.5, glass: 0.75 }
+
+/** The time in ms in which an element goes to the dim of another overlay, when its own overlay leaves with no exit. */
+const HANDOVER = 150
+
+const level = ({ dim, share }: Mark) => strength[dim] * share
+
+/** Writes the strongest dim of `element` to it, or takes the dim off with no mark. */
 function show(element: Element) {
-	const [strongest, next] = [...(marks.get(element) ?? [])].sort(
-		(a, b) => order[b.dim] - order[a.dim],
+	// An overlay at rest wins a tie, so an element that does not change needs no layer.
+	const [strongest] = [...(marks.get(element) ?? [])].sort(
+		(a, b) => level(b) - level(a) || Number(a.held) - Number(b.held),
 	)
+
+	// An SVG element has a style too, and it can be in another window.
+	const { style } = element as Element & ElementCSSInlineStyle
+
+	element.toggleAttribute(HELD_DIM_ATTRIBUTE, strongest?.held === true)
+
+	if (!strongest || strongest.share === 1) style.removeProperty(PAGE_DIM_SHARE)
+	else style.setProperty(PAGE_DIM_SHARE, String(strongest.share))
 
 	if (!strongest) {
 		marks.delete(element)
 
 		element.removeAttribute(PAGE_DIM_ATTRIBUTE)
-
-		writeDimShare(element, null)
-
-		return
+	} else if (element.getAttribute(PAGE_DIM_ATTRIBUTE) !== strongest.dim) {
+		// An unchanged value is not written, because a swipe calls this for each move.
+		element.setAttribute(PAGE_DIM_ATTRIBUTE, strongest.dim)
 	}
-
-	const { dim, share } = strongest
-
-	const alone = !next || next.dim === 'clear'
-
-	// An unchanged value is not written, because a swipe calls this for each move.
-	if (element.getAttribute(PAGE_DIM_ATTRIBUTE) !== dim) {
-		element.setAttribute(PAGE_DIM_ATTRIBUTE, dim)
-	}
-
-	writeDimShare(element, alone ? share : null)
 }
 
-/**
- * Gives the elements with no mark the `clear` dim, and puts it in place with a
- * style flush, so the filter fades from it.
- */
-function clearFresh(elements: readonly Element[]) {
-	const fresh = elements.filter((element) => !marks.has(element))
+const readFilter = (element: Element) => getComputedStyle(element).filter
 
-	if (fresh.length === 0) return
+/** Ends the travel that `mark` runs on `element`, or the travel of any overlay with no `mark`. */
+function endTravel(element: Element, mark?: Mark) {
+	const travel = travels.get(element)
 
-	for (const element of fresh) {
-		element.setAttribute(PAGE_DIM_ATTRIBUTE, 'clear')
+	if (!travel || (mark && travel.mark !== mark)) return
 
-		// A held dim has no fade, so the change from no filter to `clear` is not one.
-		writeDimShare(element, 1)
-	}
+	travel.playing.cancel()
 
-	forceStyleFlush()
-}
-
-/** Ends the travel of each other overlay that dims one of `elements`. `own` is the mark of the caller. */
-function stopOthers(elements: readonly Element[], own: Mark) {
-	const all = new Set(elements.flatMap((element) => [...(marks.get(element) ?? [])]))
-
-	for (const mark of all) if (mark !== own) mark.stop()
+	travels.delete(element)
 }
 
 /** A dim of the page that an overlay holds. @internal */
-export type PageDimHandle = {
-	/**
-	 * Sets the dim of the overlay: its strength, or `clear` for its exit. While a
-	 * swipe holds the dim, its share takes the dim to clear in place of the fade.
-	 */
+export type PageDimHandle = OverlayDim & {
+	/** Sets the strength of the dim. */
 	set: (dim: PageDim) => void
-	/** The swipe of the dim. */
-	swipe: DimSwipe
 	/** Takes the marks of the overlay off the page. */
 	release: () => void
 }
 
 /**
- * Creates the dim of the elements `page` of the page under the overlay `box`.
- * The page shows the dim that the handle sets (`core/overlay/base.ts`).
+ * Creates the dim of the elements `page` of the page under the overlay `box`
+ * (`core/overlay/base.ts`). The page shows it whole, until a panel moves it.
  *
  * @remarks An element that stacks above the overlay, such as the toasts, is
  * not under it, so it is not marked.
@@ -108,72 +96,97 @@ export type PageDimHandle = {
  * box that is already its containing block, such as a frame with
  * `contain: layout`, does not move, so it does not stop the mark.
  *
- * The handle finds the elements once. A change of the dim then writes only the
- * attribute, so the style of the old dim, and its `transition`, are in place
- * when the browser reads the new dim, and the filter fades.
+ * A travel takes each element from the filter that it paints to the filter of
+ * the last share. Thus an element that another overlay dims as much does not
+ * change, and an element that another overlay moves goes on from its place.
  *
  * @param page - The elements of the page outside the overlay.
  * @param box - The box of the overlay.
- * @returns The handle of the dim. It marks nothing until `set`.
+ * @param dim - The strength of the dim.
  * @internal
  */
-export function createPageDim(page: Iterable<Element>, box: Element): PageDimHandle {
+export function createPageDim(page: Iterable<Element>, box: Element, dim: PageDim): PageDimHandle {
 	const layer = zIndex(box)
 
 	const elements: Element[] = []
 
 	for (const element of page) collect(element, layer, elements)
 
-	let current: PageDim = 'clear'
-
-	// The strength of the last dim that is not clear. A swipe holds a share of it.
-	let strength: PageDim = 'clear'
-
 	// All elements share one mark, because the overlay gives each the same dim.
-	const mark: Mark = { dim: current, share: null, stop: () => stop() }
+	const mark: Mark = { dim, share: 1, held: false }
 
-	function write() {
-		mark.dim = mark.share === null ? current : strength
+	function write(change: Partial<Mark>) {
+		Object.assign(mark, change)
 
-		for (const element of elements) {
-			marks.set(element, (marks.get(element) ?? new Set()).add(mark))
-
-			show(element)
-		}
+		for (const element of elements) show(element)
 	}
 
-	const { stop, endReturn, ...swipe } = createDimSwipe(elements, 'filter', (share) => {
-		mark.share = share
+	/**
+	 * Takes `element` over from its travel, and through `places` in `duration` ms:
+	 * 0 is `filter`, and 1 is the filter that the element has now.
+	 */
+	function run(element: Element, filter: string, places: readonly number[], duration: number) {
+		endTravel(element)
 
-		write()
-	})
+		const end = readFilter(element)
+
+		if (filter === end) return
+
+		const mixed = mix(filter, end)
+
+		const keyframes = places.map((place) => ({ filter: mixed(place) }))
+
+		travels.set(element, { playing: play(element, keyframes, duration), mark })
+	}
+
+	for (const element of elements) marks.set(element, (marks.get(element) ?? new Set()).add(mark))
+
+	write({})
 
 	return {
-		swipe,
-		set: (dim) => {
-			// An overlay that opens or closes ends a travel on the page, and the filter fades from there.
-			stopOthers(elements, mark)
+		set: (next) => write({ dim: next }),
+		hold: (share) => {
+			for (const element of elements) endTravel(element, mark)
 
-			clearFresh(elements)
+			write({ share, held: true })
+		},
+		travel: (shares, duration) => {
+			const first = shares[0] ?? 1
 
-			current = dim
+			const last = shares.at(-1) ?? 1
 
-			// A close ends a return to the whole dim, and the filter fades to clear.
-			if (dim === 'clear') endReturn()
-			else strength = dim
+			const places = shares.map((share) => (share - first) / (last - first))
 
-			write()
+			const filters = elements.map(readFilter)
+
+			write({ share: last, held: true })
+
+			for (const [index, element] of elements.entries()) {
+				run(element, filters[index] ?? '', places, duration)
+			}
+		},
+		rest: () => {
+			for (const element of elements) endTravel(element, mark)
+
+			write({ share: 1, held: false })
 		},
 		release: () => {
-			// An overlay that leaves with its dim closes with no `set`.
-			if (current !== 'clear') stopOthers(elements, mark)
-
-			stop()
+			const filters = elements.map(readFilter)
 
 			for (const element of elements) {
+				endTravel(element, mark)
+
 				marks.get(element)?.delete(mark)
 
 				show(element)
+			}
+
+			// An overlay can leave with no exit, as when its owner unmounts. An element
+			// under another overlay then goes to the dim of that one.
+			for (const [index, element] of elements.entries()) {
+				if (marks.has(element) && !travels.has(element)) {
+					run(element, filters[index] ?? '', [0, 1], HANDOVER)
+				}
 			}
 		},
 	}

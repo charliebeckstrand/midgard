@@ -6,13 +6,30 @@ import { attach, deferred, fireEvent, getSlot, renderUI, screen } from '../../he
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { pull, readDim, sampleDim } from '../helpers/drawer-swipe'
 import { makeFinger } from '../helpers/finger'
-import { sampleMotionFrames } from '../helpers/motion-frame'
+import { sampleMotionFrames, waitForOverlayRest } from '../helpers/motion-frame'
 import { SlowOwner } from '../helpers/slow-owner'
 
 /**
  * Under reduced motion, a `Drawer` still follows the finger, because the reader
- * moves it. After the release, the panel lands at once, and the dim behind it fades.
+ * moves it. After the release, the panel does not slide: it fades out where it is,
+ * or it is at its rest at once and fades in there. The dim behind it fades with it.
  */
+
+/** The keyframes of `panel` that move it. */
+const slides = (panel: Element) =>
+	panel
+		.getAnimations()
+		.flatMap((animation) => (animation.effect as KeyframeEffect).getKeyframes())
+		.filter((frame) => 'translate' in frame || 'transform' in frame)
+
+/** How many times `dims` goes from a rise to a fall, or from a fall to a rise. */
+function countTurns(dims: readonly number[]) {
+	const steps = dims
+		.map((dim, index) => dim - (dims[index - 1] ?? dim))
+		.filter((step) => Math.abs(step) > 0.001)
+
+	return steps.filter((step, index) => step * (steps[index - 1] ?? step) < 0).length
+}
 
 describe('Drawer swipe under reduced motion', () => {
 	it('follows the finger, and lands at once after the release', async () => {
@@ -28,7 +45,7 @@ describe('Drawer swipe under reduced motion', () => {
 
 		const readTop = () => panel.getBoundingClientRect().top
 
-		await expect.poll(() => panel.getAnimations().length).toBe(0)
+		await waitForOverlayRest(panel)
 
 		const rest = readTop()
 
@@ -44,7 +61,7 @@ describe('Drawer swipe under reduced motion', () => {
 
 		finger('touchend', 50, 162, 600)
 
-		expect(panel.getAnimations()).toEqual([])
+		expect(slides(panel)).toEqual([])
 
 		expect(Math.abs(readTop() - rest)).toBeLessThanOrEqual(HALF_PIXEL)
 
@@ -56,14 +73,7 @@ describe('Drawer swipe under reduced motion', () => {
 
 		finger('touchend', 50, 212, 741)
 
-		// The throw of the swipe does not run. Only the tween of the exit can.
-		expect(
-			panel
-				.getAnimations()
-				.filter((animation) => animation.effect instanceof KeyframeEffect)
-				.flatMap((animation) => (animation.effect as KeyframeEffect).getKeyframes())
-				.filter((frame) => 'translate' in frame),
-		).toEqual([])
+		expect(slides(panel)).toEqual([])
 
 		await expect.poll(() => document.querySelector('[data-slot="drawer"]')).toBeNull()
 	})
@@ -85,9 +95,7 @@ describe('Drawer swipe under reduced motion', () => {
 
 		const panel = getSlot(document, 'drawer')
 
-		await expect.poll(() => readDim(page)).toBe(0.5)
-
-		await expect.poll(() => panel.getAnimations().length).toBe(0)
+		await waitForOverlayRest(panel)
 
 		const { lift } = pull(share, panel.offsetHeight)
 
@@ -116,7 +124,7 @@ describe('Drawer swipe under reduced motion', () => {
 
 		const dims = await sampleDim(page)
 
-		expect(dims.every((dim, index) => dim <= (dims[index - 1] ?? dim) + 0.001)).toBe(true)
+		expect(countTurns(dims)).toBe(0)
 	})
 
 	it('fades the dim one time while another transition of the page waits', async () => {
@@ -135,41 +143,46 @@ describe('Drawer swipe under reduced motion', () => {
 			return !page.hasAttribute('data-page-dim')
 		})
 
-		expect(dims.every((dim, index) => dim <= (dims[index - 1] ?? dim) + 0.001)).toBe(true)
+		expect(countTurns(dims)).toBe(0)
 	})
 
-	it('fades the dim back with no flash when the owner refuses in a transition', async () => {
-		const { page, held } = await pullOver(0.6, <SlowOwner refuses />)
+	it('turns the dim one time when the owner refuses in a transition', async () => {
+		const { page } = await pullOver(0.6, <SlowOwner refuses />)
 
 		const panel = getSlot(document, 'drawer')
 
 		// The return ends at the whole dim.
 		const dims = await sampleDim(page, () => panel.dataset.asks === '1' && readDim(page) === 0.5)
 
-		expect(Math.min(...dims)).toBeGreaterThanOrEqual(held - 0.001)
+		expect(countTurns(dims)).toBe(1)
 	})
 
-	it('clears the page when a close comes during the return of the dim', async () => {
-		const { page, held, close } = await pullOver(0.4)
+	it('turns the dim one time when a close comes during its return', async () => {
+		const { page, close } = await pullOver(0.4)
 
 		close()
 
 		const dims = await sampleDim(page)
 
-		expect(Math.max(...dims)).toBeLessThanOrEqual(held + 0.05)
+		// The return goes on until the browser has painted the close.
+		expect(countTurns(dims)).toBeLessThanOrEqual(1)
+
+		expect(dims.at(-1)).toBe(0)
 	})
 
 	it('clears the page from its place when a close comes late in the return of the dim', async () => {
 		const { page, close } = await pullOver(0.4)
 
-		const [fade] = page.getAnimations()
+		const fades = [getSlot(document, 'drawer'), page].flatMap((element) => element.getAnimations())
 
-		if (!fade) throw new Error('no return of the dim')
+		expect(fades).toHaveLength(2)
 
-		// At 120 of 150 ms, the dim is at 0.46 on its way from 0.3 to 0.5.
-		fade.pause()
+		// At 90 of 150 ms, the dim is at 0.46 on its way from 0.3 to 0.5.
+		for (const fade of fades) {
+			fade.pause()
 
-		fade.currentTime = 120
+			fade.currentTime = 90
+		}
 
 		close()
 
@@ -198,9 +211,9 @@ describe('Drawer swipe under reduced motion', () => {
 
 		const scrim = getSlot(document, 'overlay-backdrop')
 
-		const readShare = () => Number(getComputedStyle(scrim).getPropertyValue('--page-dim-share'))
+		const readShare = () => Number(getComputedStyle(scrim).opacity)
 
-		await expect.poll(() => panel.getAnimations().length).toBe(0)
+		await waitForOverlayRest(panel)
 
 		const swipe = (share: number, at: number) => {
 			const { lift } = pull(share, panel.offsetHeight, at)
@@ -215,8 +228,6 @@ describe('Drawer swipe under reduced motion', () => {
 		expect(readShare()).toBeLessThan(0.9)
 
 		await expect.poll(readShare).toBe(1)
-
-		await expect.poll(() => scrim.style.cssText).not.toContain('--page-dim-share')
 
 		swipe(0.6, 1000)
 

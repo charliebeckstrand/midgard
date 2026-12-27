@@ -24,10 +24,8 @@ vi.mock('motion/react', async () => (await import('../mocks/motion-react')).defa
 
 vi.mock('motion/react-m', async () => (await import('../mocks/motion-react-m')).default)
 
-// jsdom paints no frame, and the motion doubles above are instant, so there is no
-// frame to wait for. A render in a frame callback could also land in an `act` of
-// another update. The browser suite runs the real hook.
-vi.mock('../../hooks/use-painted', () => ({ usePainted: (value: boolean) => value }))
+// The panel of an overlay does not travel, as the elements of the doubles above.
+vi.mock('../../utilities/motion-clock', async () => (await import('../mocks/motion-clock')).default)
 
 // The thread boundary of `CodeBlock`: jsdom has no `Worker`, so a fake worker
 // answers in its place.

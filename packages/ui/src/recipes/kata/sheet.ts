@@ -8,7 +8,7 @@
  */
 import type { VariantProps } from '../../core/recipe'
 import { defineKata } from '../../core/recipe'
-import { dan, narabi, shaku, ugoki } from '../kiso'
+import { dan, narabi, shaku } from '../kiso'
 import { grip, panel } from '../kumi/panel'
 
 const { space } = dan
@@ -166,16 +166,8 @@ export const k = defineKata(
 			'[--ui-sheet-top:max(1rem,env(safe-area-inset-top))]',
 			'[--ui-sheet-bottom:max(1rem,env(safe-area-inset-bottom))]',
 		],
-		// The `layout` rules give a side its insets and its width. A logical side
-		// slides by the sign of its inline axis.
-		side: {
-			right: [],
-			left: [],
-			start: ugoki.inlineSign,
-			end: ugoki.inlineSign,
-			top: [],
-			bottom: [],
-		},
+		// The `layout` rules give a side its insets and its width.
+		side: { right: [], left: [], start: [], end: [], top: [], bottom: [] },
 		// The named steps are max-widths and nothing more, so they stay the shared
 		// scale. `fit` is a different kind of answer (the panel takes the width of
 		// what it holds), so it is stated here rather than pushed into a scale
@@ -246,16 +238,6 @@ export const k = defineKata(
 			},
 			/** Keyed by the separator's own line: a sheet docked to a side is grabbed the other way from one docked across. */
 			bar: grip.bar,
-		},
-		motion: ugoki.panel,
-		/** The motion under reduced motion: the panel shows with no slide. */
-		still: {
-			right: ugoki.still(ugoki.panel.right),
-			left: ugoki.still(ugoki.panel.left),
-			start: ugoki.still(ugoki.panel.start),
-			end: ugoki.still(ugoki.panel.end),
-			top: ugoki.still(ugoki.panel.top),
-			bottom: ugoki.still(ugoki.panel.bottom),
 		},
 	},
 )
