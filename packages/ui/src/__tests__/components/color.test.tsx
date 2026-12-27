@@ -970,24 +970,27 @@ describe('ColorPanel + Form', () => {
 		expect(getSlot<HTMLInputElement>(container, 'color-hex-input')).toHaveValue('000000')
 	})
 
-	it('checks no swatch while the bound field is empty, so a press of black chooses it', () => {
-		renderUI(
-			<Form defaultValues={{}}>
-				<ColorPanel name="color" swatches={['#000000', '#ef4444']} />
-				<FieldProbe name="color" />
-			</Form>,
-		)
+	it.each([undefined, ''])(
+		'checks no swatch while the bound field is %j, so a press of black chooses it',
+		(color) => {
+			renderUI(
+				<Form defaultValues={{ color }}>
+					<ColorPanel name="color" swatches={['#000000', '#ef4444']} />
+					<FieldProbe name="color" />
+				</Form>,
+			)
 
-		const black = screen.getByRole('radio', { name: 'Black, #000000' })
+			const black = screen.getByRole('radio', { name: 'Black, #000000' })
 
-		expect(black).toBeUnchecked()
+			expect(black).toBeUnchecked()
 
-		fireEvent.click(black)
+			fireEvent.click(black)
 
-		expect(getFieldProbe('color')).toHaveTextContent('#000000')
+			expect(getFieldProbe('color')).toHaveTextContent('#000000')
 
-		expect(black).toBeChecked()
-	})
+			expect(black).toBeChecked()
+		},
+	)
 
 	it('marks the panel invalid while the bound field has an error', () => {
 		const { container } = renderUI(
@@ -1301,34 +1304,37 @@ describe('ColorPicker', () => {
 		expect(getSlot(container, 'color-picker-button')).toHaveTextContent('#000000')
 	})
 
-	it('takes the black swatch as the color of an empty required field', async () => {
-		const onSubmit = vi.fn()
+	it.each([undefined, ''])(
+		'takes the black swatch as the color of a required field that is %j',
+		async (color) => {
+			const onSubmit = vi.fn()
 
-		const { container } = renderUI(
-			<Form defaultValues={{ color: undefined }} onSubmit={onSubmit}>
-				<Field name="color" required>
-					<Label>Color</Label>
-					<ColorPicker defaultOpen swatches={['#000000', '#ef4444']} />
-				</Field>
-			</Form>,
-		)
+			const { container } = renderUI(
+				<Form defaultValues={{ color }} onSubmit={onSubmit}>
+					<Field name="color" required>
+						<Label>Color</Label>
+						<ColorPicker defaultOpen swatches={['#000000', '#ef4444']} />
+					</Field>
+				</Form>,
+			)
 
-		const black = screen.getByRole('radio', { name: 'Black, #000000' })
+			const black = screen.getByRole('radio', { name: 'Black, #000000' })
 
-		expect(black).toBeUnchecked()
+			expect(black).toBeUnchecked()
 
-		fireEvent.click(black)
+			fireEvent.click(black)
 
-		expect(black).toBeChecked()
+			expect(black).toBeChecked()
 
-		await act(async () => {
-			fireEvent.submit(getSlot(container, 'form'))
-		})
+			await act(async () => {
+				fireEvent.submit(getSlot(container, 'form'))
+			})
 
-		expect(onSubmit.mock.calls[0]?.[0]).toEqual({ color: '#000000' })
-	})
+			expect(onSubmit.mock.calls[0]?.[0]).toEqual({ color: '#000000' })
+		},
+	)
 
-	it('paints black when the bound field goes back to empty', () => {
+	it.each([undefined, ''])('paints black when the bound field goes back to %j', (empty) => {
 		let actions: ReturnType<typeof useFormActions>
 
 		function ActionsCapture() {
@@ -1348,7 +1354,7 @@ describe('ColorPicker', () => {
 
 		expect(button).toHaveTextContent('#EF4444')
 
-		act(() => actions?.setValue('color', undefined))
+		act(() => actions?.setValue('color', empty))
 
 		expect(button).toHaveTextContent('#000000')
 
