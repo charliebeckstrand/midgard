@@ -2,6 +2,7 @@
 
 import { TooltipPointer } from '../../components/tooltip/tooltip-pointer'
 import { ReadoutCard, ReadoutRow } from '../../plot/readout-card'
+import { keyByOccurrence } from '../../utilities/key-by-occurrence'
 import { useMapHoverState } from './context'
 import type { MapHoverTarget, MapOverlayTarget } from './engine/map-hover/target'
 import { seriesSwatchClass } from './engine/map-legend/items'
@@ -49,6 +50,13 @@ export type MapTooltipProps = {
 /** One detail line as text, in the order that the tooltip shows it. @internal */
 export function detailText({ label, value }: MapRegionDetail): string {
 	return label === undefined ? value : `${value} ${label}`
+}
+
+/** The detail lines, each with a key. Two lines of one region can have the same text. @internal */
+function keyLines(detail: readonly MapRegionDetail[] = []) {
+	const keys = keyByOccurrence(detail.map(detailText))
+
+	return detail.map((line, index) => ({ key: keys[index]?.key, line }))
 }
 
 /** What the tooltip shows for the current target: a title, an optional swatch row, and the detail lines. @internal */
@@ -280,9 +288,9 @@ export function MapTooltip(props: MapTooltipProps) {
 								/>
 							)}
 
-							{content.detail?.map((line) => (
+							{keyLines(content.detail).map(({ key, line }) => (
 								<ReadoutRow
-									key={detailText(line)}
+									key={key}
 									// The row of a line with no color holds the place of its swatch, so
 									// the values align.
 									swatch={

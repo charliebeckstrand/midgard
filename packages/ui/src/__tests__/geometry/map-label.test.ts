@@ -701,6 +701,39 @@ describe('the states of the US', () => {
 		}
 	})
 
+	it('keeps the texts of a map with no spot that is clear of a later zoom', () => {
+		for (const width of [552, 553, 554]) expect(lineAt(width)).not.toBeNull()
+	})
+
+	it('keeps each line clear of a text that goes inside its region in a zoom', () => {
+		const crossed = [570, 750, 760, 840, 850].flatMap((width) => {
+			const unitsPerPixel = MAP_CANONICAL_WIDTH / width
+
+			const boxes = statics.features.map(() => code)
+
+			const callouts = labelCallouts(statics, rooms, boxes, unitsPerPixel) ?? []
+
+			return callouts.flatMap((line, a) =>
+				rooms.flatMap((room, b) => {
+					if (line === null || room === null || a === b || callouts[b] === null) return []
+
+					// The largest text on the ground is the one at the reach of the room.
+					const hit = Array.from({ length: 401 }, (_, step) => step / 400).some(
+						(share) =>
+							Math.abs(line.from.x + (line.x - line.from.x) * share - room.x) <
+								(code.width / 2) * room.reach &&
+							Math.abs(line.from.y + (line.y - line.from.y) * share - room.y) <
+								(code.height / 2) * room.reach,
+					)
+
+					return hit ? [`${width}: ${statics.features[a]?.id} over ${statics.features[b]?.id}`] : []
+				}),
+			)
+		})
+
+		expect(crossed).toEqual([])
+	})
+
 	it('keeps each line clear of the other lines, targets, and texts', () => {
 		const unitsPerPixel = MAP_CANONICAL_WIDTH / 900
 

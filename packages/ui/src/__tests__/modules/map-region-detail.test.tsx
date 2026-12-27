@@ -45,6 +45,24 @@ describe('MapPlat regionDetail', () => {
 		expect(hidden).toEqual([false, false, true])
 	})
 
+	it('shows only the lines of the pointed region after a region with two equal lines', () => {
+		const lines: Record<string, { value: string }[]> = {
+			A: [{ value: 'No data' }, { value: 'No data' }, { value: 'Alpha line' }],
+			B: [{ value: 'Beta line' }],
+		}
+
+		const { container } = renderUI(
+			categoricalPlat({
+				...DETAILED,
+				regionDetail: ({ state }: { state: string }) => lines[state] ?? [],
+			}),
+		)
+
+		expect(openTooltip(container, 0)?.textContent).toMatch(/No data.*No data.*Alpha line/)
+
+		expect(openTooltip(container, 1)?.textContent).toBe('BetaWestBeta line')
+	})
+
 	it('shows the lines under the name of a region with no listed category', () => {
 		const { container } = renderUI(categoricalPlat(DETAILED))
 

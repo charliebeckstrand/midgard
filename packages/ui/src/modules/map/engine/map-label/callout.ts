@@ -41,7 +41,7 @@ const OVER_COST = 2
 /** The most that a spot can cost, in CSS pixels. Past it, a line is hard to follow. */
 const COST_LIMIT = 200
 
-/** The ground that the start of a line keeps clear of other lines, in CSS pixels. */
+/** The least ground that the start of a line keeps clear of other lines, in CSS pixels. */
 const START_CLEAR: MapLabelBox = { width: 6, height: 6 }
 
 /** The step between two spots, in cells of the ground. */
@@ -74,6 +74,24 @@ function boxAround({ x, y }: MapPoint2D, box: MapLabelBox, unitsPerPixel: number
 	const h = (box.height / 2) * unitsPerPixel
 
 	return { left: x - w, right: x + w, top: y - h, bottom: y + h }
+}
+
+/**
+ * The ground around the start of a line that no other line goes through. The
+ * text goes there once a zoom gives it the room, and it is largest on the ground
+ * at the reach of the room.
+ */
+function startBox(room: MapLabelRoom, box: MapLabelBox, unitsPerPixel: number): MapFrameBox {
+	const share = room.reach / unitsPerPixel
+
+	return boxAround(
+		room,
+		{
+			width: Math.max(START_CLEAR.width, box.width * share),
+			height: Math.max(START_CLEAR.height, box.height * share),
+		},
+		unitsPerPixel,
+	)
 }
 
 /** The share of a run at which it goes into a span and out of it. */
@@ -368,7 +386,7 @@ export function labelCallouts(
 
 		const spots = open.length > 0 ? open : findSpots(true)
 
-		return [{ region, room, start: boxAround(room, START_CLEAR, unitsPerPixel), spots }]
+		return [{ region, room, start: startBox(room, box, unitsPerPixel), spots }]
 	})
 
 	if (seats.some((seat) => seat.spots.length === 0)) return null
@@ -379,7 +397,13 @@ export function labelCallouts(
 
 	seats.sort((a, b) => cheapest(a) - cheapest(b))
 
-	const placed = placeAll(seats)
+	// Where the room for a later zoom leaves a text with no place, the least ground
+	// is clear, so that the map keeps its texts.
+	const placed =
+		placeAll(seats) ??
+		placeAll(
+			seats.map((seat) => ({ ...seat, start: boxAround(seat.room, START_CLEAR, unitsPerPixel) })),
+		)
 
 	if (placed === null) return null
 

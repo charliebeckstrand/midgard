@@ -118,8 +118,12 @@ export function pixelScale(width: number, aspect: number): string {
 }
 
 /**
- * A coordinate of a mark as an attribute draws it, in frame units: six
- * decimals.
+ * A coordinate of a mark as an attribute or a style draws it, in frame units:
+ * six decimals.
+ *
+ * The last digits of a projection are not the same in each JavaScript engine. A
+ * coordinate with all its digits then makes a hydration mismatch, because React
+ * compares the text of the server with the text of the browser.
  *
  * The zoom scales the frame, so it scales the rounding step too. A map of a
  * country that zooms in to one neighborhood scales it by thousands. At the

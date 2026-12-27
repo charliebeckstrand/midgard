@@ -12,6 +12,7 @@ import type { MapLabelCallout } from './engine/map-label/callout'
 import { calloutLineEnd, calloutTarget, labelCallouts } from './engine/map-label/callout'
 import type { MapLabelBox } from './engine/map-label/room'
 import { labelRooms } from './engine/map-label/room'
+import { roundFrame } from './engine/map-projection/frame'
 import type { MapRegionLayer } from './engine/map-region/paint'
 import { regionPaint } from './engine/map-region/paint'
 import { transformAttribute } from './engine/map-zoom/transform'
@@ -22,6 +23,12 @@ const TEXT_SIZE = 10 / 12
 
 /** The width at `text-xs` of a character that the table of text widths does not hold, in CSS pixels. */
 const CHAR_WIDTH = 8
+
+/** The width at `text-xs` of a character of {@link FULL_WIDTH}, which is as wide as the font size, in CSS pixels. */
+const FULL_CHAR_WIDTH = 12
+
+/** A character of Chinese, Japanese, or Korean. */
+const FULL_WIDTH = /[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Hangul}]/u
 
 /** The clear space on each side of a text in its region, in CSS pixels. */
 const TEXT_PAD = 1.75
@@ -35,9 +42,17 @@ const OVERHANG = /[gjpqy]|[^ -~]/
 /** What an overhang adds to the height, in CSS pixels. The box is centered on the capitals, so it adds its depth on both sides. */
 const OVERHANG_HEIGHT = 4.2
 
-/** The box of a text with its clear space, in CSS pixels. */
+/** The width at `text-xs` of a text that the table of text widths does not hold, in CSS pixels. */
+function estimateWidth(text: string): number {
+	return Array.from(text).reduce(
+		(width, char) => width + (FULL_WIDTH.test(char) ? FULL_CHAR_WIDTH : CHAR_WIDTH),
+		0,
+	)
+}
+
+/** The box of a text with its clear space, in CSS pixels, at a root font size of 16px. */
 function textBox(text: string): MapLabelBox {
-	const width = (textExtent(text, 'xs-semibold')?.width ?? text.length * CHAR_WIDTH) * TEXT_SIZE
+	const width = (textExtent(text, 'xs-semibold')?.width ?? estimateWidth(text)) * TEXT_SIZE
 
 	const height = CAP_HEIGHT + (OVERHANG.test(text) ? OVERHANG_HEIGHT : 0)
 
@@ -110,7 +125,7 @@ const RegionCallout = memo(function RegionCallout({
 	return (
 		<g data-slot="map-region-callout" className={cn(...k.group(dimmed))}>
 			<path
-				d={`M${from.x} ${from.y}L${end.x} ${end.y}`}
+				d={`M${roundFrame(from.x)} ${roundFrame(from.y)}L${roundFrame(end.x)} ${roundFrame(end.y)}`}
 				strokeWidth={unitsPerPixel}
 				pointerEvents="none"
 				className={cn(...k.selected)}
@@ -118,8 +133,8 @@ const RegionCallout = memo(function RegionCallout({
 			<LabelText text={text} at={callout} unitsPerPixel={unitsPerPixel} className={ink} />
 			<rect
 				data-region-index={index}
-				x={callout.x - width / 2}
-				y={callout.y - height / 2}
+				x={roundFrame(callout.x - width / 2)}
+				y={roundFrame(callout.y - height / 2)}
 				width={width}
 				height={height}
 				fill="transparent"
@@ -157,7 +172,13 @@ type MapRegionLabelsProps = Omit<MapRegionLayer, 'paths'> & {
  * It draws in the canonical frame, inside the group that carries the regions
  * onto the plot. The places come from the fit alone, so a zoom moves no text on
  * the ground, and a text with a line goes inside once its region has the room.
- * The texts need the measured box, so the server markup has none.
+ * The texts need the size of the box, so the server markup of a map with no
+ * `width` has none.
+ *
+ * @remarks A text grows with the root font size, and its box does not. A box
+ * that grows takes the last free place from a text on a map of the same size,
+ * and then no text draws. A reader with a larger font keeps the texts, which can
+ * go a small way past a border.
  *
  * @internal
  */
