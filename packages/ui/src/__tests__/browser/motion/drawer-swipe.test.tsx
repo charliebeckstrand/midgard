@@ -250,7 +250,7 @@ describe('Drawer swipe (real browser)', () => {
 
 		const work = deferred()
 
-		onTestFinished(work.resolve)
+		onTestFinished(() => work.resolve())
 
 		startTransition(() => work.promise)
 
@@ -291,6 +291,11 @@ describe('Drawer swipe (real browser)', () => {
 		expect(Math.abs(readTop(panel) - rest)).toBeLessThanOrEqual(HALF_PIXEL)
 
 		expect(panel.style.translate).toBe('')
+
+		// The panel takes a swipe again.
+		flick()
+
+		await expect.poll(() => panel).toHaveAttribute('data-asks', '2')
 	})
 
 	it('leaves the grip to the resize, also while the panel springs back', async () => {

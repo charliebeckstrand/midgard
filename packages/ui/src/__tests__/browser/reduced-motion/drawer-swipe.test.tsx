@@ -122,7 +122,7 @@ describe('Drawer swipe under reduced motion', () => {
 	it('fades the dim one time while another transition of the page waits', async () => {
 		const work = deferred()
 
-		onTestFinished(work.resolve)
+		onTestFinished(() => work.resolve())
 
 		startTransition(() => work.promise)
 
