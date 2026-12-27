@@ -211,18 +211,23 @@ export type GridSortOptions = {
 	 */
 	cycle?: 'tri-state' | 'toggle'
 	/**
-	 * The look of the sort button that {@link GridDataProps.phoneColumns} puts in
-	 * the toolbar on a phone. The icon shows the direction. The accessible name
-	 * of the button has the title of the sorted column in each look.
+	 * The sort button that {@link GridDataProps.phoneColumns} puts in the toolbar
+	 * on a phone, where no header shows. The object form sets its look. The icon
+	 * shows the direction. The accessible name of the button has the title of the
+	 * sorted column in each look. `false` leaves the button out, for a page with a
+	 * sort control of its own. The headers still sort on a wide screen.
+	 * @defaultValue true
 	 */
-	toolbar?: {
-		/**
-		 * Shows the icon alone. `false` shows the title of the sorted column
-		 * beside the icon, or "Sort" while nothing sorts.
-		 * @defaultValue true
-		 */
-		iconOnly?: boolean
-	}
+	toolbar?:
+		| boolean
+		| {
+				/**
+				 * Shows the icon alone. `false` shows the title of the sorted column
+				 * beside the icon, or "Sort" while nothing sorts.
+				 * @defaultValue true
+				 */
+				iconOnly?: boolean
+		  }
 }
 
 /**

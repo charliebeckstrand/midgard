@@ -232,6 +232,33 @@ describe('Grid phoneColumns: the sort menu', () => {
 		expect(button.querySelector('.lucide-arrow-up-down')).toBeInTheDocument()
 	})
 
+	it('leaves the sort button out with toolbar={false}, and still sorts by a header', async () => {
+		const user = setupUser()
+
+		renderUI(<PhoneGrid sort={{ toolbar: false }} />)
+
+		expect(bySlot(document.body, 'grid-toolbar')).toBeNull()
+
+		await user.click(screen.getByRole('button', { name: 'Sort by Name' }))
+
+		expect(names()).toEqual(['Abe', 'Bea'])
+	})
+
+	it('keeps the filter button with no sort button', () => {
+		renderUI(
+			<PhoneGrid
+				sort={{ toolbar: false }}
+				columns={columns.map((column) => ({ ...column, filterable: true }))}
+			/>,
+		)
+
+		const menu = within(getSlot(document.body, 'grid-phone-menu'))
+
+		expect(menu.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
+			'Filter',
+		])
+	})
+
 	it('keeps the direction when the column changes', async () => {
 		const user = setupUser()
 
