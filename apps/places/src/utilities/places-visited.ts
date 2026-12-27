@@ -1,9 +1,10 @@
-import type { FormatNumber, MapRecord, Place } from '../types'
+import type { FormatNumber, MapRecord } from '../types'
 import { toDay } from './places-filter'
 import type { Groupings } from './places-grouping'
 import { isTrip } from './places-trips'
 import type { PlaceAtlas, PlaceView } from './places-view'
 import { PUERTO_RICO, viewAtlas, viewRegion } from './places-view'
+import { lastVisit } from './places-visits'
 
 /** The regions that hold a visit, per atlas, by the name that the atlas gives them. */
 export type VisitedRegions = Readonly<Record<PlaceAtlas, ReadonlySet<string>>>
@@ -26,15 +27,11 @@ function holdingVisit(
 	const names = new Set<string>()
 
 	for (const [name, records] of byRegion) {
-		if (records.some((record) => !isTrip(record) && wasVisited(record, today))) names.add(name)
+		if (records.some((record) => !isTrip(record) && lastVisit(record, today) !== undefined))
+			names.add(name)
 	}
 
 	return names
-}
-
-/** Whether a visit to a place is on `today` or before it. */
-function wasVisited(place: Place, today: string | null): boolean {
-	return today === null || place.visits.some((visit) => visit.visitedAt <= today)
 }
 
 /**

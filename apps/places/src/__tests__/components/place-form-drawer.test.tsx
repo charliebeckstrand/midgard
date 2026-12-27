@@ -13,6 +13,13 @@ import { place, trip, visitWith } from '../fixtures'
 
 const { geocode } = vi.hoisted(() => ({ geocode: vi.fn<AddressProvider>() }))
 
+const uploadPhoto = vi.hoisted(() => vi.fn<(file: File) => Promise<string>>())
+
+vi.mock('../../api/places-api', async (original) => ({
+	...(await original<typeof import('../../api/places-api')>()),
+	uploadPhoto,
+}))
+
 vi.mock('../../components/place-form-drawer/place-geocoder', async (original) => ({
 	...(await original<object>()),
 	placeSearch: geocode,
@@ -388,6 +395,33 @@ describe('PlaceFormDrawer', () => {
 		setPlaces([{ ...held, visits: [visitWith('v2', [])] }])
 
 		await save('Add visit')
+
+		expect(onSubmit.mock.calls[0]?.[0].visits.map((visit) => visit.id)).toEqual(['v2', undefined])
+	})
+
+	it('writes the visits that the place has after the photos upload', async () => {
+		const held = place('p1', { visits: [visitWith('v2', []), visitWith('v1', [])] })
+
+		let finish: (key: string) => void = () => {}
+
+		uploadPhoto.mockReturnValueOnce(new Promise<string>((resolve) => (finish = resolve)))
+
+		const { onSubmit, setPlaces } = renderDrawer({ kind: 'visit', place: held, visit: null }, [
+			held,
+		])
+
+		await act(async () => {
+			fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, {
+				target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] },
+			})
+		})
+
+		await save('Add visit')
+
+		// The delete of a visit ends while the photo uploads.
+		setPlaces([{ ...held, visits: [visitWith('v2', [])] }])
+
+		await act(async () => finish('photo-key'))
 
 		expect(onSubmit.mock.calls[0]?.[0].visits.map((visit) => visit.id)).toEqual(['v2', undefined])
 	})

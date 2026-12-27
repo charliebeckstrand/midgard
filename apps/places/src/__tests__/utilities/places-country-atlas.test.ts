@@ -1,8 +1,8 @@
 import { geoArea } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
-import { atlasNames } from '../../utilities/places-atlas'
+import { atlasNames, atlasRegions } from '../../utilities/places-atlas'
 import { WORLD_COUNTRIES, loadCountryAtlas } from '../../utilities/places-country-atlas'
-import { boundRegions, boxHolds, geographyKm } from '../../utilities/places-geography'
+import { boundRegions, boxHolds, geographyKm, regionName } from '../../utilities/places-geography'
 import { groupRecords } from '../../utilities/places-grouping'
 import { UNITED_STATES } from '../../utilities/places-view'
 import { placeAt } from '../fixtures'
@@ -53,6 +53,32 @@ describe('loadCountryAtlas', () => {
 		expect(
 			geographyKm(map('Netherlands') ?? { type: 'FeatureCollection', features: [] }),
 		).toBeLessThan(400)
+	})
+
+	it('leaves French Guiana out of both maps of France, and keeps Corsica', async () => {
+		const cayenne = placeAt('cayenne', [-52.33, 4.93])
+
+		const ajaccio = placeAt('ajaccio', [8.74, 41.93])
+
+		for (const { map } of [WORLD_COUNTRIES, await loadCountryAtlas()]) {
+			const france = boundRegions(map('France'))
+
+			expect(boxHolds(france, 'France', cayenne)).toBe(false)
+
+			expect(boxHolds(france, 'France', ajaccio)).toBe(true)
+		}
+	})
+
+	// Svalbard and Papua are far from the largest part of their country.
+	it('draws each other country of the world map whole', () => {
+		const cut = atlasRegions('countries').features.filter(
+			(region) =>
+				JSON.stringify(WORLD_COUNTRIES.map(regionName(region))?.features[0]?.geometry) !==
+				JSON.stringify(region.geometry),
+		)
+
+		// The United States has a map of its states.
+		expect(cut.map(regionName).filter((name) => name !== UNITED_STATES)).toEqual(['France'])
 	})
 
 	// The states atlas has Guam, so a place there is in the United States.

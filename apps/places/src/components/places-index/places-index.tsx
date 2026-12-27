@@ -1,7 +1,9 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useToday } from 'ui/hooks'
 import type { Place } from '../../types'
+import { toDay } from '../../utilities/places-filter'
 import type { RecordRegions } from '../../utilities/places-view'
 import type { IndexFrame } from '../index-drawer'
 import { IndexDrawer, IndexGrid } from '../index-drawer'
@@ -64,9 +66,13 @@ export function PlacesIndex({
 }: PlacesIndexProps) {
 	const { placeActions } = frame.tools
 
+	const date = useToday()
+
+	const today = date === null ? null : toDay(date)
+
 	const columns = useMemo(
-		() => placeColumns(regionsByPlace, statesByPlace, placeActions),
-		[regionsByPlace, statesByPlace, placeActions],
+		() => placeColumns(regionsByPlace, statesByPlace, today, placeActions),
+		[regionsByPlace, statesByPlace, today, placeActions],
 	)
 
 	return (

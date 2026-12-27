@@ -403,16 +403,11 @@ export type GroupOptions = {
 	 */
 	snapKm?: number
 	/**
-	 * How far from the outline of the region that `fallback` names a position can
-	 * be and still take that region ahead of the geometry, in kilometers. Omit it
-	 * for a name that never beats the geometry.
+	 * Puts the name that `fallback` gives ahead of the geometry, except where the
+	 * geometry gives one of these regions. Omit it for a name that never beats the
+	 * geometry.
 	 */
-	borderKm?: number
-	/**
-	 * The regions that keep each position that the geometry or the snap gives
-	 * them, whatever region `fallback` names within `borderKm`.
-	 */
-	apart?: ReadonlySet<string>
+	territories?: ReadonlySet<string>
 	/**
 	 * How far from the outline of the region that `fallback` names a position can
 	 * be and take that region last, in kilometers. Omit it for no limit.
@@ -452,13 +447,12 @@ export function recordKey(
  * Measured over 200 places inside the United States, it takes nearly all of the
  * `geoContains` work out of grouping them against the world.
  *
- * The name that `fallback` gives answers next, but only for a position within
- * `borderKm` of the outline of that region. An atlas draws a border as a line of
- * a few points, so a city on it can fall on the wrong side: the 50m world puts
- * Windsor, Ontario, in the United States. Farther from the border, the geometry
- * is the better answer, because a geocoder can name the country that a territory
- * belongs to. A territory on the border of that country is in `apart`, and the
- * name does not take a position from it.
+ * With `territories`, the name that `fallback` gives answers next. An atlas draws
+ * a border as a line of a few points, and it leaves out an exclave. A city can thus
+ * fall on the wrong side. The 50m world puts Windsor, Ontario, in the United
+ * States and Ceuta in Morocco. A position in one of the `territories` keeps the
+ * answer of the geometry, because a geocoder can name the country that a
+ * territory belongs to.
  *
  * The drawn geometry answers after it, so the map and the drill agree about where a
  * point is: a place is in the region whose shape contains it, and that is the
@@ -501,7 +495,7 @@ export function groupByRegion<T extends Located>(
 	regions: readonly BoundedRegion[] | (() => readonly BoundedRegion[]),
 	places: readonly T[],
 	fallback: (place: Located) => string | undefined,
-	{ known, snapKm, borderKm, apart, fallbackKm, settled }: GroupOptions = {},
+	{ known, snapKm, territories, fallbackKm, settled }: GroupOptions = {},
 ): Map<string, T[]> {
 	const grouped = new Map<string, T[]>()
 
@@ -524,13 +518,6 @@ export function groupByRegion<T extends Located>(
 		else list.push(place)
 	}
 
-	/** Whether a position is within `km` of the outline of the drawn region `name`. */
-	function isNear(at: [number, number], name: string, km: number): boolean {
-		const own = geometry().filter((region) => region.name === name)
-
-		return nearestRegion(own, at, km) !== null
-	}
-
 	/** The region whose outline holds a position, or else the nearest one within `snapKm`. */
 	function findDrawn(at: [number, number]): string | null {
 		const held = geometry().find(
@@ -545,23 +532,30 @@ export function groupByRegion<T extends Located>(
 		return snapKm === undefined ? null : nearestRegion(geometry(), at, snapKm)
 	}
 
-	/** Whether the region `name` is near enough to beat `drawnAt`, the answer of the geometry. */
-	function beatsDrawn(at: [number, number], name: string, drawnAt: string | null): boolean {
-		if (borderKm === undefined || (drawnAt !== null && apart?.has(drawnAt))) return false
-
-		return name !== drawnAt && isNear(at, name, borderKm)
-	}
-
-	/** Whether the atlas draws the region `name`, within `fallbackKm` of a position. */
-	function isDrawnNear(at: [number, number], name: string): boolean {
-		if (fallbackKm !== undefined) return isNear(at, name, fallbackKm)
-
+	/** Whether the atlas draws the region `name`. */
+	function isDrawnName(name: string): boolean {
 		drawn ??= new Set(geometry().map((region) => region.name))
 
 		return drawn.has(name)
 	}
 
-	/** The region that the border, the geometry, the snap, or the fallback gives, in that order. */
+	/** Whether the name that `fallback` gives beats `drawnAt`, the answer of the geometry. */
+	function beatsDrawn(name: string, drawnAt: string | null): boolean {
+		if (territories === undefined || (drawnAt !== null && territories.has(drawnAt))) return false
+
+		return isDrawnName(name)
+	}
+
+	/** Whether the atlas draws the region `name`, within `fallbackKm` of a position. */
+	function isDrawnNear(at: [number, number], name: string): boolean {
+		if (fallbackKm === undefined) return isDrawnName(name)
+
+		const own = geometry().filter((region) => region.name === name)
+
+		return nearestRegion(own, at, fallbackKm) !== null
+	}
+
+	/** The region that the name, the geometry, the snap, or the fallback gives, in that order. */
 	function find(place: T): string | null {
 		const at: [number, number] = [place.longitude, place.latitude]
 
@@ -569,7 +563,7 @@ export function groupByRegion<T extends Located>(
 
 		const drawnAt = findDrawn(at)
 
-		if (named !== undefined && beatsDrawn(at, named, drawnAt)) return named
+		if (named !== undefined && beatsDrawn(named, drawnAt)) return named
 
 		if (drawnAt !== null || named === undefined) return drawnAt
 

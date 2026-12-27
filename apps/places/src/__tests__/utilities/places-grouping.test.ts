@@ -214,12 +214,15 @@ describe('the fine atlas', () => {
 		])
 	})
 
-	// The outlines put each of these cities on the other side of its border.
-	it('puts a city on a border in the country that it names', async () => {
+	// The outlines put each of these places in the country next to it.
+	it('puts a place on a border, an exclave, and an island in the country that it names', async () => {
 		const cities = [
 			placeAt('windsor', [-83.036, 42.317], { state: 'Ontario', country: 'Canada' }),
 			placeAt('konstanz', [9.176, 47.663], { country: 'Germany' }),
 			placeAt('mexicali', [-115.47, 32.66], { country: 'Mexico' }),
+			placeAt('ceuta', [-5.316, 35.889], { country: 'Spain' }),
+			placeAt('melilla', [-2.938, 35.292], { country: 'Spain' }),
+			placeAt('kastellorizo', [29.59, 36.148], { country: 'Greece' }),
 		]
 
 		const { countries } = groupRecords(cities, undefined, await loadCountryAtlas())
@@ -228,6 +231,9 @@ describe('the fine atlas', () => {
 			windsor: 'Canada',
 			konstanz: 'Germany',
 			mexicali: 'Mexico',
+			ceuta: 'Spain',
+			melilla: 'Spain',
+			kastellorizo: 'Greece',
 		})
 	})
 
@@ -235,12 +241,19 @@ describe('the fine atlas', () => {
 	it('keeps a territory apart from the country that it names', async () => {
 		const territories = [
 			placeAt('macao', [113.549, 22.2055], { country: 'China' }),
+			placeAt('hong kong', [114.158, 22.28], { country: 'China' }),
+			placeAt('willemstad', [-68.93, 12.11], { country: 'Netherlands' }),
 			placeAt('papeete', [-149.57, -17.535], { country: 'France' }),
 		]
 
 		const { countries } = groupRecords(territories, undefined, await loadCountryAtlas())
 
-		expect(Object.fromEntries(countries)).toEqual({ macao: 'Macao', papeete: 'Fr. Polynesia' })
+		expect(Object.fromEntries(countries)).toEqual({
+			macao: 'Macao',
+			'hong kong': 'Hong Kong',
+			willemstad: 'Curaçao',
+			papeete: 'Fr. Polynesia',
+		})
 	})
 
 	it('leaves a place abroad out of the state that shares the name of its region', async () => {

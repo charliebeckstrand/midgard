@@ -71,6 +71,8 @@ export function TripFormDrawer({
 	// The trip that the last submit stored, which the drawer then opens.
 	const stored = useRef<Trip | null>(null)
 
+	const defaultValues = tripValues(seed)
+
 	const formKey = `trip:${seed.trip?.id ?? 'new'}`
 
 	return (
@@ -82,7 +84,7 @@ export function TripFormDrawer({
 			editing={editing}
 			formKey={formKey}
 			draft={`${userId}:${formKey}`}
-			defaultValues={tripValues(seed)}
+			defaultValues={defaultValues}
 			validate={tripValidators}
 			onSaved={() => {
 				if (stored.current !== null && !editing) onOpenTrip(stored.current)
@@ -123,7 +125,7 @@ export function TripFormDrawer({
 			</Field>
 
 			<ColumnsItem span="full">
-				<PlacePhotosField progress={uploads.progress} />
+				<PlacePhotosField progress={uploads.progress} stored={defaultValues.photos} />
 			</ColumnsItem>
 
 			{editing ? null : (

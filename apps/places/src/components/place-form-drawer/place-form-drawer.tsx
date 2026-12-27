@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { Field, Label } from 'ui/fieldset'
 import { useHeldOnClose, useToday } from 'ui/hooks'
 import { Input } from 'ui/input'
@@ -144,9 +144,17 @@ export function PlaceFormDrawer({
 	const { title, submit, editing } = targetWords(seed)
 
 	// A save writes each visit of the place, and the place can change while the
-	// form is open, such as when the delete of a visit ends. The save thus takes
-	// the visits of the place on record and not of the copy of the open.
-	const onRecord = seed.place && (places.find((held) => held.id === seed.place?.id) ?? seed.place)
+	// form is open or while the photos upload, such as when the delete of a visit
+	// ends. The save thus takes the visits of the place on record after the
+	// uploads, and not of the copy of the open.
+	const latest = useRef(places)
+
+	useEffect(() => {
+		latest.current = places
+	}, [places])
+
+	const findOnRecord = (place: Place) =>
+		latest.current.find((held) => held.id === place.id) ?? place
 
 	// A new place takes its first visit with it. An edit of a place leaves its
 	// visits to their own menu, and a visit has no fields of the place.
@@ -181,7 +189,7 @@ export function PlaceFormDrawer({
 					stored.current = await onSubmit(
 						toVisitPlaceDraft(
 							withoutLostTrip(values, trips),
-							onRecord ?? seed.place,
+							findOnRecord(seed.place),
 							seed.visit,
 							photos,
 						),
@@ -196,14 +204,16 @@ export function PlaceFormDrawer({
 					return { fieldErrors: { address: ADDRESS_NOT_FOUND } }
 				}
 
+				const photos = await uploads.upload(values.photos)
+
 				stored.current = await onSubmit(
 					toPlaceDraft(
 						withoutLostTrip(values, trips),
 						located,
-						await uploads.upload(values.photos),
+						photos,
 						// The fields of the form start from the copy of the open, so only the
 						// visits come from the record.
-						seed.place && { ...seed.place, visits: (onRecord ?? seed.place).visits },
+						seed.place && { ...seed.place, visits: findOnRecord(seed.place).visits },
 					),
 				)
 
@@ -261,7 +271,7 @@ export function PlaceFormDrawer({
 					) : null}
 
 					<ColumnsItem span="full">
-						<PlacePhotosField progress={uploads.progress} />
+						<PlacePhotosField progress={uploads.progress} stored={defaultValues.photos} />
 					</ColumnsItem>
 
 					<ColumnsItem span="full">

@@ -70,21 +70,51 @@ export function drawnRegions(regions: MapFeatureCollection | null): MapFeatureCo
 export const COUNTRY_SNAP_KM = 50
 
 /**
- * How near the outline of the country that a record names the record takes that
- * country, whatever country the outlines put it in, in kilometers.
+ * The countries of the world atlas that are territories of another country. The
+ * geocoder can name that other country for a place in one, such as France in
+ * Tahiti or China in Macao. The outline thus gives the country of such a place.
+ * Everywhere else, the country that the geocoder names wins.
  *
- * It covers the error of the 50m drawing along a land border, such as at Windsor,
- * Konstanz, and Mexicali. It stays small, because the geocoder can name the
- * country that a territory belongs to. {@link BORDER_TERRITORIES} covers the
- * territories that are nearer.
+ * The territories of the United States are not here, because the states atlas
+ * holds them.
  */
-export const COUNTRY_BORDER_KM = 3
-
-/**
- * The territories that the world atlas draws on the land border of their country.
- * The geocoder can name China in each one, and all of Macao is near China.
- */
-export const BORDER_TERRITORIES: ReadonlySet<string> = new Set(['Hong Kong', 'Macao'])
+export const TERRITORIES: ReadonlySet<string> = new Set([
+	'Anguilla',
+	'Aruba',
+	'Ashmore and Cartier Is.',
+	'Bermuda',
+	'Br. Indian Ocean Ter.',
+	'British Virgin Is.',
+	'Cayman Is.',
+	'Cook Is.',
+	'Curaçao',
+	'Faeroe Is.',
+	'Falkland Is.',
+	'Fr. Polynesia',
+	'Fr. S. Antarctic Lands',
+	'Greenland',
+	'Guernsey',
+	'Heard I. and McDonald Is.',
+	'Hong Kong',
+	'Indian Ocean Ter.',
+	'Isle of Man',
+	'Jersey',
+	'Macao',
+	'Montserrat',
+	'New Caledonia',
+	'Niue',
+	'Norfolk Island',
+	'Pitcairn Is.',
+	'S. Geo. and the Is.',
+	'Saint Helena',
+	'Sint Maarten',
+	'St-Barthélemy',
+	'St-Martin',
+	'St. Pierre and Miquelon',
+	'Turks and Caicos Is.',
+	'Wallis and Futuna Is.',
+	'Åland',
+])
 
 /**
  * How far outside the outline of a state a place can sit and still take the state
@@ -302,7 +332,8 @@ export function stateLabel(statesByPlace: RecordRegions, place: Located): string
 }
 
 /**
- * The geocoder's country, which answers where the world outline cannot.
+ * The geocoder's country, which answers ahead of the world outline, except in one
+ * of the {@link TERRITORIES}.
  * `groupByRegion`'s fallback for the countries atlas.
  */
 export function getCountry(place: Located): string | undefined {
