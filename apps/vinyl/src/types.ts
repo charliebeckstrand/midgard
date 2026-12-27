@@ -27,13 +27,6 @@ export type Album = {
 	pressings: Pressing[]
 }
 
-/** The albums of a search, and whether the catalog holds more pressings than it gave. */
-export type AlbumSearch = {
-	albums: Album[]
-	/** Whether more pressings match, so the pressings of an album are not all here. */
-	partial: boolean
-}
-
 /** One track of a record, with the position that the label prints, such as `A1`. */
 export type Track = {
 	position: string

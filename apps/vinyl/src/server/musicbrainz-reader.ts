@@ -60,22 +60,20 @@ function vinylDiscs(release: Json): Json[] {
 	)
 }
 
-/** How well a catalog number tells the pressing: 2 for a number of its own, 1 for a part of the barcode, 0 for none. */
-function numberRank(number: string | undefined, barcode: string | undefined): number {
-	if (number === undefined) return 0
-
+/** Whether a catalog number repeats the barcode. */
+function repeatsBarcode(number: string, barcode: string | undefined): boolean {
 	const digits = number.replace(/[\s.-]/g, '')
 
-	const repeats = /^\d+$/.test(digits) && digits.length >= BARCODE_PART && barcode?.includes(digits)
-
-	return repeats ? 1 : 2
+	return /^\d+$/.test(digits) && digits.length >= BARCODE_PART && Boolean(barcode?.includes(digits))
 }
 
 /**
  * The label and the catalog number of a release. The catalog lists a
  * distributor as a label too, in no fixed order. The number of a distributor,
  * and of some reissues, repeats the barcode and is not on the spine, so another
- * number wins.
+ * number wins. A colored pressing can have the number of the album and one of
+ * its own that continues it, such as `SOM 572LP` and `SOM 572LPES`. The second
+ * one wins, because it tells the pressing apart.
  */
 function readLabel(release: Json): Pick<Pressing, 'label' | 'catalogNumber'> {
 	const barcode = text(release.barcode)
@@ -85,9 +83,19 @@ function readLabel(release: Json): Pick<Pressing, 'label' | 'catalogNumber'> {
 		catalogNumber: text(entry['catalog-number']),
 	}))
 
+	/** 2 for a number that tells the pressing, 1 for another number, and 0 for none. */
+	const rank = (number: string | undefined) => {
+		if (number === undefined) return 0
+
+		const continued = labels.some(
+			({ catalogNumber }) => catalogNumber !== number && catalogNumber?.startsWith(number),
+		)
+
+		return continued || repeatsBarcode(number, barcode) ? 1 : 2
+	}
+
 	const [best] = labels.toSorted(
-		(one, other) =>
-			numberRank(other.catalogNumber, barcode) - numberRank(one.catalogNumber, barcode),
+		(one, other) => rank(other.catalogNumber) - rank(one.catalogNumber),
 	)
 
 	return best ?? {}
@@ -169,13 +177,6 @@ export function readAlbums(body: unknown): Album[] {
 				other.album.pressings.length - one.album.pressings.length,
 		)
 		.map(({ album }) => album)
-}
-
-/** Whether a search answer leaves out releases that match. */
-export function isPartial(body: unknown): boolean {
-	return (
-		isRecord(body) && typeof body.count === 'number' && body.count > records(body.releases).length
-	)
 }
 
 /** The tracks of the vinyl discs of a release, in order. */

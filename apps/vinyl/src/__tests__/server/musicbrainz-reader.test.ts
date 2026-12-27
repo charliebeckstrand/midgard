@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isPartial, readAlbums, readRelease } from '../../server/musicbrainz-reader'
+import { readAlbums, readRelease } from '../../server/musicbrainz-reader'
 import { makeCatalogRelease } from '../fixtures'
 
 /** The first pressing of a search answer with one release. */
@@ -102,15 +102,18 @@ describe('readAlbums', () => {
 			}),
 		).toMatchObject({ label: 'TBD Records', catalogNumber: 'TBD0001' })
 	})
-})
 
-describe('isPartial', () => {
-	it.each([
-		[{ count: 2, releases: [{}, {}] }, false],
-		[{ count: 3, releases: [{}, {}] }, true],
-		[null, false],
-	])('of %j is %s', (body, partial) => {
-		expect(isPartial(body)).toBe(partial)
+	it('takes the number of the pressing, and not that of the album which it continues', () => {
+		const label = { name: 'Season of Mist' }
+
+		expect(
+			readPressing({
+				'label-info': [
+					{ 'catalog-number': 'SOM 572LP', label },
+					{ 'catalog-number': 'SOM 572LPES', label },
+				],
+			}),
+		).toMatchObject({ catalogNumber: 'SOM 572LPES' })
 	})
 })
 

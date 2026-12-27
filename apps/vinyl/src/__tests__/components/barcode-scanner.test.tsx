@@ -71,6 +71,22 @@ it('reads on after a barcode that the page refuses', async () => {
 	await waitFor(() => expect(onScan.mock.calls).toEqual([[BARCODE], ['5099902987613']]))
 })
 
+it('gives the same barcode again when the reader comes back before the scanner is gone', async () => {
+	read.mockResolvedValue(BARCODE)
+
+	const { onScan, change } = setup()
+
+	await waitFor(() => expect(onScan).toHaveBeenCalledOnce())
+
+	change({ open: false })
+
+	expect(screen.getByLabelText('Camera')).toBeInTheDocument()
+
+	change({ open: true })
+
+	await waitFor(() => expect(onScan).toHaveBeenCalledTimes(2))
+})
+
 it('reads nothing while a record covers it', async () => {
 	setup({ paused: true })
 

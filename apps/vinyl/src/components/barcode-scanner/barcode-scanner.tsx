@@ -1,10 +1,12 @@
 'use client'
 
+import type { RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from 'ui/button'
 import { cn } from 'ui/core'
 import { Drawer, DrawerFooter, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
 import { Flex } from 'ui/structure/flex'
+import type { ScanGate } from '../../utilities/scan-gate'
 import { createScanGate } from '../../utilities/scan-gate'
 import type { CameraState } from './use-camera'
 import { useCamera } from './use-camera'
@@ -30,13 +32,14 @@ const CORNERS = [
 ]
 
 /** Props for {@link Viewfinder}. */
-type ViewfinderProps = Pick<BarcodeScannerProps, 'finding' | 'paused' | 'onScan'>
+type ViewfinderProps = Pick<BarcodeScannerProps, 'finding' | 'paused' | 'onScan'> & {
+	/** Lets a barcode through once in each visit. */
+	gate: RefObject<ScanGate>
+}
 
 /** The picture of the camera, the frame for the barcode, and the hint under it. */
-function Viewfinder({ finding, paused, onScan }: ViewfinderProps) {
+function Viewfinder({ finding, paused, onScan, gate }: ViewfinderProps) {
 	const video = useRef<HTMLVideoElement>(null)
-
-	const [pass] = useState(createScanGate)
 
 	const camera = useCamera(video)
 
@@ -62,7 +65,7 @@ function Viewfinder({ finding, paused, onScan }: ViewfinderProps) {
 
 				if (ended) return
 
-				const barcode = pass(seen)
+				const barcode = gate.current(seen)
 
 				if (barcode !== null) onScan(barcode)
 
@@ -77,7 +80,7 @@ function Viewfinder({ finding, paused, onScan }: ViewfinderProps) {
 		return () => {
 			ended = true
 		}
-	}, [reading, pass, onScan])
+	}, [reading, gate, onScan])
 
 	return (
 		<>
@@ -133,6 +136,14 @@ export function BarcodeScanner({
 	onSearch,
 	...viewfinder
 }: BarcodeScannerProps) {
+	const gate = useRef(createScanGate())
+
+	// The picture stays while the scanner slides out, and a reader can open it again
+	// by then. Each visit has its own gate, so the sleeve in the view counts as new.
+	useEffect(() => {
+		if (open) gate.current = createScanGate()
+	}, [open])
+
 	return (
 		<Drawer open={open} onOpenChange={onOpenChange}>
 			<DrawerPanel height="full" footer={false} className="dark isolate bg-black text-white">
@@ -141,7 +152,7 @@ export function BarcodeScanner({
 					<DrawerTitle>Scan</DrawerTitle>
 				</DrawerHeader>
 
-				<Viewfinder {...viewfinder} />
+				<Viewfinder {...viewfinder} gate={gate} />
 
 				<DrawerFooter className="relative z-10 justify-center">
 					<Button onClick={onSearch}>Search instead</Button>

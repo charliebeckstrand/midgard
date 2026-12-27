@@ -32,13 +32,11 @@ async function run<T>(read: Promise<T>): Promise<T> {
 
 describe('searchAlbums', () => {
 	it('reads the albums, and names the app to the catalog', async () => {
-		request.mockResolvedValue(Response.json({ count: 2, releases: [makeCatalogRelease()] }))
+		request.mockResolvedValue(Response.json({ releases: [makeCatalogRelease()] }))
 
-		const search = await run(searchAlbums('880882162313'))
+		const albums = await run(searchAlbums('880882162313'))
 
-		expect(search.albums.map((album) => album.title)).toEqual(['In Rainbows'])
-
-		expect(search.partial).toBe(true)
+		expect(albums.map((album) => album.title)).toEqual(['In Rainbows'])
 
 		const [url, init] = request.mock.calls[0] ?? []
 
@@ -48,7 +46,7 @@ describe('searchAlbums', () => {
 	})
 
 	it('sends no request without a word', async () => {
-		expect(await searchAlbums(' ')).toEqual({ albums: [], partial: false })
+		expect(await searchAlbums(' ')).toEqual([])
 
 		expect(request).not.toHaveBeenCalled()
 	})
@@ -56,9 +54,9 @@ describe('searchAlbums', () => {
 	it('asks a busy catalog again', async () => {
 		request.mockResolvedValueOnce(busy()).mockResolvedValueOnce(busy())
 
-		request.mockResolvedValueOnce(Response.json({ count: 0, releases: [] }))
+		request.mockResolvedValueOnce(Response.json({ releases: [] }))
 
-		expect((await run(searchAlbums('rumours'))).albums).toEqual([])
+		expect(await run(searchAlbums('rumours'))).toEqual([])
 
 		expect(request).toHaveBeenCalledTimes(3)
 	})
@@ -88,7 +86,7 @@ describe('getAlbum', () => {
 	})
 
 	it('gives null for no such album', async () => {
-		request.mockResolvedValue(Response.json({ count: 0, releases: [] }))
+		request.mockResolvedValue(Response.json({ releases: [] }))
 
 		expect(await run(getAlbum('in-rainbows'))).toBeNull()
 	})
@@ -98,7 +96,7 @@ describe('getRelease', () => {
 	/** Answers with a release, and with `cover` for the cover of its album. */
 	function answer(front: boolean, cover: () => Promise<Response>) {
 		request.mockImplementation(async (url) =>
-			url.startsWith('https://coverartarchive.org')
+			new URL(url).hostname === 'coverartarchive.org'
 				? cover()
 				: Response.json(makeCatalogRelease({ 'cover-art-archive': { front } })),
 		)

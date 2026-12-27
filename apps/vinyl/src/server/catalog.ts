@@ -1,7 +1,7 @@
 import { cacheLife } from 'next/cache'
-import type { AlbumSearch, CatalogCover, Release } from '../types'
+import type { Album, CatalogCover, Release } from '../types'
 import { albumQuery, searchQuery } from '../utilities/catalog-query'
-import { isPartial, readAlbums, readRelease } from './musicbrainz-reader'
+import { readAlbums, readRelease } from './musicbrainz-reader'
 import { createRequestQueue } from './request-queue'
 
 /** The API of MusicBrainz. It needs no key. */
@@ -52,27 +52,25 @@ async function readMusicBrainz(resource: string, search: Record<string, string>)
 }
 
 /** The albums with a vinyl pressing that matches `query`, in the query language of MusicBrainz. */
-async function readSearch(query: string): Promise<AlbumSearch> {
+async function readSearch(query: string): Promise<Album[]> {
 	'use cache'
 
 	// People add records each day, so a search does not stay as long as a record.
 	cacheLife('hours')
 
-	const body = await readMusicBrainz('release', { query, limit: String(SEARCH_LIMIT) })
-
-	return { albums: readAlbums(body), partial: isPartial(body) }
+	return readAlbums(await readMusicBrainz('release', { query, limit: String(SEARCH_LIMIT) }))
 }
 
 /** The albums that match what the reader typed or scanned. */
-export async function searchAlbums(text: string): Promise<AlbumSearch> {
+export async function searchAlbums(text: string): Promise<Album[]> {
 	const query = searchQuery(text)
 
-	return query === null ? { albums: [], partial: false } : readSearch(query)
+	return query === null ? [] : readSearch(query)
 }
 
 /** The vinyl pressings of one album, {@link SEARCH_LIMIT} at most, or `null` for no such album. */
 export async function getAlbum(id: string) {
-	const { albums } = await readSearch(albumQuery(id))
+	const albums = await readSearch(albumQuery(id))
 
 	return albums[0] ?? null
 }

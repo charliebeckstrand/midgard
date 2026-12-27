@@ -4,9 +4,8 @@ import {
 	formatDiscs,
 	formatGenres,
 	formatLength,
-	pressingDetail,
-	pressingSummary,
-	pressingTitle,
+	formatReleaseDate,
+	pressingLines,
 	sortPressings,
 } from '../../utilities/pressing-text'
 import { makePressing } from '../fixtures'
@@ -25,26 +24,31 @@ describe('countryName', () => {
 	})
 })
 
-describe('the text of a pressing', () => {
-	it('gives the year and the country, then the label, the number, and the note', () => {
-		const pressing = makePressing()
-
-		expect(pressingTitle(pressing)).toBe('2008 · United States')
-
-		expect(pressingDetail(pressing)).toBe('TBD Records TBD0001 · United pressing')
-
-		expect(pressingSummary(pressing)).toBe('2008 · United States · TBD Records')
+describe('pressingLines', () => {
+	it('starts with the note, which tells the pressing apart', () => {
+		expect(pressingLines(makePressing())).toEqual([
+			'United pressing',
+			'United States, 2008',
+			'TBD Records TBD0001',
+		])
 	})
 
-	it('leaves out what the catalog does not know', () => {
-		const pressing = { id: 'united' }
-
-		expect(pressingTitle(pressing)).toBe('Undated')
-
-		expect(pressingDetail(pressing)).toBe('')
-
-		expect(pressingSummary(pressing)).toBe('Undated')
+	it.each([
+		[{ id: 'xl', country: 'GB', releasedOn: '2007', label: 'XL' }, ['United Kingdom, 2007', 'XL']],
+		[{ id: 'xl', country: 'GB' }, ['United Kingdom']],
+		[{ id: 'xl', catalogNumber: 'XLLP324' }, ['XLLP324']],
+		[{ id: 'xl' }, ['Unknown pressing']],
+	])('leaves out what the catalog does not know of %j', (pressing, lines) => {
+		expect(pressingLines(pressing)).toEqual(lines)
 	})
+})
+
+it.each([
+	['2008-01-01', 'January 1, 2008'],
+	['2008-12', 'December 2008'],
+	['2008', '2008'],
+])('formats the day %s as %s', (day, text) => {
+	expect(formatReleaseDate(day)).toBe(text)
 })
 
 it('sorts the pressings by the country of the reader, then by date, with the undated ones last', () => {

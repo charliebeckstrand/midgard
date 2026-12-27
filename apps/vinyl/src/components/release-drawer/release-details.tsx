@@ -13,11 +13,15 @@ import { useAlbum, useRelease } from '../../queries/catalog-queries'
 import type { Album, CatalogCover, Pressing, Release, Track } from '../../types'
 import { coverUrl } from '../../utilities/cover-url'
 import {
+	countryName,
 	formatDiscs,
 	formatGenres,
 	formatLength,
+	formatReleaseDate,
+	pressingNote,
 	sortPressings,
 } from '../../utilities/pressing-text'
+import { readVinylLook } from '../../utilities/vinyl-look'
 import { PressingField } from './pressing-field'
 
 /** The width and the height of the large copy of a cover, in px. */
@@ -45,16 +49,20 @@ function ReleaseCover({ cover, title }: { cover: CatalogCover; title: string }) 
 	)
 }
 
-/** What the catalog tells about a pressing beside its title. A phone has no room for it. */
+/** What the catalog tells about a pressing. */
 function ReleaseFacts({ pressing, release }: { pressing: Pressing; release?: Release }) {
 	const facts = [
+		[readVinylLook(pressing.note) ? 'Color' : 'Note', pressingNote(pressing)],
+		['Released', pressing.releasedOn && formatReleaseDate(pressing.releasedOn)],
+		['Country', countryName(pressing.country)],
+		['Label', pressing.label],
 		['Number', pressing.catalogNumber],
 		['Format', formatDiscs(pressing.format, release?.discs)],
 		['Genres', release && formatGenres(release.genres)],
 	].filter(([, value]) => value)
 
-	return facts.length === 0 ? null : (
-		<DescriptionList className="max-md:hidden">
+	return (
+		<DescriptionList orientation="horizontal">
 			{facts.map(([term, value]) => [
 				<DescriptionTerm key={term}>{term}</DescriptionTerm>,
 				<DescriptionDetails key={`${term}-value`}>{value}</DescriptionDetails>,
@@ -166,16 +174,18 @@ export function ReleaseDetails({ album, scanned }: ReleaseDetailsProps) {
 				title={album.title}
 			/>
 
-			<Stack gap="lg">
-				<PressingField
-					pressings={pressings}
-					value={id}
-					onValueChange={setChosen}
-					sameBarcode={sameBarcode}
-				/>
+			{pressing && (
+				<Stack gap="lg">
+					<PressingField
+						pressings={pressings}
+						value={pressing}
+						onValueChange={setChosen}
+						sameBarcode={sameBarcode}
+					/>
 
-				{pressing && <ReleaseFacts pressing={pressing} release={release.data} />}
-			</Stack>
+					<ReleaseFacts pressing={pressing} release={release.data} />
+				</Stack>
+			)}
 
 			<ReleaseTracks query={release} />
 		</Columns>

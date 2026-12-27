@@ -10,7 +10,13 @@ import { makeAlbum, makePressing, makeRelease } from '../fixtures'
 
 vi.mock('../../api/catalog-api', () => ({ fetchAlbum: vi.fn(), fetchRelease: vi.fn() }))
 
-const british = makePressing({ id: 'xl', country: 'GB', releasedOn: '2007', label: 'XL' })
+const british = makePressing({
+	id: 'xl',
+	country: 'GB',
+	releasedOn: '2007',
+	label: 'XL',
+	note: undefined,
+})
 
 beforeEach(() => {
 	vi.mocked(fetchRelease)
@@ -35,21 +41,49 @@ function setup(album: Album = makeAlbum()) {
 it('shows the pressing from the country of the reader first', async () => {
 	setup(makeAlbum({ pressings: [british, makePressing()] }))
 
-	expect(screen.getByRole('combobox', { name: 'Pressing' })).toHaveTextContent(
-		'2008 · United States · TBD Records',
-	)
+	expect(screen.getByRole('combobox', { name: 'Pressing' })).toHaveTextContent('United pressing')
+})
 
-	expect(await screen.findByText('Alternative rock, art rock')).toBeInTheDocument()
+it('lists the facts of the pressing', async () => {
+	setup()
 
-	expect(screen.getByText('TBD0001')).toBeInTheDocument()
+	await screen.findByText('Alternative rock, art rock')
+
+	const facts = screen
+		.getAllByRole('term')
+		.map((term) => [term.textContent, term.nextElementSibling?.textContent])
+
+	expect(facts).toEqual([
+		['Note', 'United pressing'],
+		['Released', 'January 1, 2008'],
+		['Country', 'United States'],
+		['Label', 'TBD Records'],
+		['Number', 'TBD0001'],
+		['Format', '12-inch'],
+		['Genres', 'Alternative rock, art rock'],
+	])
+})
+
+it('names the color of the vinyl', () => {
+	setup(makeAlbum({ pressings: [makePressing({ note: 'transparent red' })] }))
+
+	const [term] = screen.getAllByRole('term')
+
+	expect(term).toHaveTextContent('Color')
+
+	expect(term?.nextElementSibling).toHaveTextContent('Transparent red')
 })
 
 it('takes the most likely country for a language that names none', () => {
 	vi.spyOn(navigator, 'language', 'get').mockReturnValue('en')
 
-	setup(makeAlbum({ pressings: [makePressing({ id: 'xx', country: undefined }), makePressing()] }))
+	setup(
+		makeAlbum({
+			pressings: [makePressing({ id: 'xx', country: undefined, note: 'red' }), makePressing()],
+		}),
+	)
 
-	expect(screen.getByRole('combobox', { name: 'Pressing' })).toHaveTextContent('United States')
+	expect(screen.getByRole('combobox', { name: 'Pressing' })).toHaveTextContent('United pressing')
 })
 
 it('keeps a pressing that the full list leaves out', async () => {
@@ -61,9 +95,9 @@ it('keeps a pressing that the full list leaves out', async () => {
 
 	fireEvent.click(field)
 
-	expect(await screen.findByText('2008 · United States')).toBeInTheDocument()
+	expect(await screen.findByText('United States, 2008')).toBeInTheDocument()
 
-	expect(field).toHaveTextContent('2007 · United Kingdom · XL')
+	expect(field).toHaveTextContent('United Kingdom, 2007')
 })
 
 it('keeps the pressing that the search matched, and lists the others after it loads', async () => {
@@ -79,9 +113,9 @@ it('keeps the pressing that the search matched, and lists the others after it lo
 
 	// In jsdom, an open list hides itself with the drawer, so an option has no
 	// name and its text finds it.
-	fireEvent.click(await screen.findByText('2008 · United States'))
+	fireEvent.click(await screen.findByText('United States, 2008'))
 
-	expect(field).toHaveTextContent('2008 · United States · TBD Records')
+	expect(field).toHaveTextContent('United pressing')
 
 	await waitFor(() => expect(fetchRelease).toHaveBeenLastCalledWith('united', expect.anything()))
 })

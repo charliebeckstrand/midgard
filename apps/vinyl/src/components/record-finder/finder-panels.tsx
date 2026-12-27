@@ -67,7 +67,6 @@ export function FinderPanels({
 		// The search tries again and tells that the catalog is busy, so the scan does not.
 		const albums = await client
 			.fetchQuery({ ...albumSearchQuery(barcode), retry: false })
-			.then((found) => found.albums)
 			.catch(() => [])
 
 		if (current.signal.aborted) return

@@ -1,5 +1,5 @@
 import { unwrap } from 'shared/auth'
-import type { Album, AlbumSearch, Release } from '../types'
+import type { Album, Release } from '../types'
 
 /**
  * The calls of the browser to the catalog. The route handlers of the app
@@ -16,8 +16,8 @@ async function readCatalog<T>(path: string, signal?: AbortSignal) {
 }
 
 /** The albums that match `text`: a title, an artist, a catalog number, or a barcode. */
-export async function searchCatalog(text: string, signal?: AbortSignal): Promise<AlbumSearch> {
-	return unwrap(readCatalog<AlbumSearch>(`search?${new URLSearchParams({ q: text })}`, signal))
+export async function searchCatalog(text: string, signal?: AbortSignal): Promise<Album[]> {
+	return unwrap(readCatalog<Album[]>(`search?${new URLSearchParams({ q: text })}`, signal))
 }
 
 /** One album with its vinyl pressings, 100 at most. */

@@ -61,14 +61,6 @@ function ScanItem({ children, onScan }: { children: ReactNode; onScan: () => voi
 	)
 }
 
-/** The artist, the year, and the count of the pressings of an album. A `partial` search does not know the count. */
-function albumDetail({ artist, year, pressings }: Album, partial: boolean): string {
-	// The space does not break, so a long name does not leave the count at the end of a line.
-	const count = `${pressings.length}\u00a0${pressings.length === 1 ? 'pressing' : 'pressings'}`
-
-	return [artist, year, partial ? undefined : count].filter(Boolean).join(' · ')
-}
-
 /** Props of {@link SearchRows}. */
 type SearchRowsProps = Pick<RecordSearchProps, 'onPick' | 'onScan'> & {
 	/** The text that the catalog gets. */
@@ -98,7 +90,7 @@ function SearchRows({ asked, typing, onPick, onScan }: SearchRowsProps) {
 		)
 	}
 
-	const { albums, partial } = search.data
+	const albums = search.data
 
 	// The albums of the last text stay in place, so the list does not jump at each
 	// word. They take no press, because Enter would open an album of the last text.
@@ -109,13 +101,15 @@ function SearchRows({ asked, typing, onPick, onScan }: SearchRowsProps) {
 			<CommandPaletteItem key={album.id} disabled={stale} onAction={() => onPick(album)}>
 				<CoverArt
 					src={coverUrl({ kind: 'release-group', id: album.id }, 250)}
-					className="size-10"
+					className="size-14"
 				/>
 
 				<CommandPaletteText>
 					<CommandPaletteLabel>{album.title}</CommandPaletteLabel>
 
-					<CommandPaletteDescription>{albumDetail(album, partial)}</CommandPaletteDescription>
+					<CommandPaletteDescription>{album.artist}</CommandPaletteDescription>
+
+					{album.year && <CommandPaletteDescription>{album.year}</CommandPaletteDescription>}
 				</CommandPaletteText>
 			</CommandPaletteItem>
 		))

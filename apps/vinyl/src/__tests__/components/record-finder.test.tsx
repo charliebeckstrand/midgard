@@ -10,7 +10,7 @@ import { HeaderFinder, RecordFinderProvider } from '../../components/record-find
 // drawer. A cold load can take longer than the budget of `findByRole`, so the file
 // loads them at collection (CONVENTIONS §10.14).
 import '../../components/record-finder/finder-panels'
-import type { AlbumSearch } from '../../types'
+import type { Album } from '../../types'
 import { makeAlbum, makePressing, makeRelease } from '../fixtures'
 
 vi.mock('../../api/catalog-api', () => ({
@@ -32,10 +32,8 @@ vi.mock('../../components/barcode-scanner', () => ({
 
 const BARCODE = '880882162313'
 
-const found = (...albums: AlbumSearch['albums']): AlbumSearch => ({ albums, partial: false })
-
 beforeEach(() => {
-	vi.mocked(searchCatalog).mockReset().mockResolvedValue(found(makeAlbum()))
+	vi.mocked(searchCatalog).mockReset().mockResolvedValue([makeAlbum()])
 
 	vi.mocked(fetchRelease)
 		.mockReset()
@@ -98,18 +96,23 @@ describe('the search', () => {
 		expect(fetchRelease).toHaveBeenCalledWith('united', expect.anything())
 	})
 
-	it('counts the pressings, unless the catalog left some out', async () => {
+	it('gives the title, the artist, and the year each a line', async () => {
+		vi.mocked(searchCatalog).mockResolvedValue([
+			makeAlbum(),
+			makeAlbum({ id: 'undated', title: 'Undated', year: undefined }),
+		])
+
 		setup()
 
 		await search('rainbows')
 
-		expect(await screen.findByText('Radiohead · 2007 · 1 pressing')).toBeInTheDocument()
+		const album = await screen.findByRole('option', { name: /In Rainbows/ })
 
-		vi.mocked(searchCatalog).mockResolvedValue({ albums: [makeAlbum()], partial: true })
+		expect(within(album).getByText('Radiohead')).toBeInTheDocument()
 
-		fireEvent.change(screen.getByRole('combobox'), { target: { value: 'radiohead' } })
+		expect(within(album).getByText('2007')).toBeInTheDocument()
 
-		expect(await screen.findByText('Radiohead · 2007')).toBeInTheDocument()
+		expect(screen.getByRole('option', { name: /Undated/ }).textContent).toBe('UndatedRadiohead')
 	})
 
 	it('takes no press on the albums of the last text while the reader types', async () => {
@@ -210,22 +213,28 @@ describe('a scan', () => {
 		expect(scanner).toMatchObject({ open: true, paused: false })
 	})
 
-	it('shows each pressing that has the barcode', async () => {
-		vi.mocked(searchCatalog).mockResolvedValue(
-			found(makeAlbum({ pressings: [makePressing(), makePressing({ id: 'rainbo' })] })),
-		)
+	it('lists only the pressings that have the barcode', async () => {
+		const pressings = [
+			makePressing({ note: 'red vinyl' }),
+			makePressing({ id: 'rainbo', note: 'clear' }),
+		]
+
+		vi.mocked(searchCatalog).mockResolvedValue([makeAlbum({ pressings })])
 
 		setup()
 
 		await scan()
 
-		const choices = await screen.findAllByRole('radio')
+		const field = await screen.findByRole('combobox', { name: 'Pressing' })
 
-		expect(choices).toHaveLength(2)
+		expect(field).toHaveTextContent('Red vinyl')
 
-		expect(choices[0]).toBeChecked()
+		expect(field).toHaveAccessibleDescription(/More than one has this barcode\./)
 
-		fireEvent.click(choices[1] as HTMLElement)
+		fireEvent.click(field)
+
+		// In jsdom, an open list hides itself with the drawer, so its text finds an option.
+		fireEvent.click(await screen.findByText('Clear'))
 
 		await waitFor(() => expect(fetchRelease).toHaveBeenLastCalledWith('rainbo', expect.anything()))
 
@@ -233,7 +242,7 @@ describe('a scan', () => {
 	})
 
 	it('goes on in the search when no record has the barcode', async () => {
-		vi.mocked(searchCatalog).mockResolvedValue(found())
+		vi.mocked(searchCatalog).mockResolvedValue([])
 
 		setup()
 
@@ -265,9 +274,10 @@ describe('a scan', () => {
 	})
 
 	it('goes on in the search when more than one album has the barcode', async () => {
-		vi.mocked(searchCatalog).mockResolvedValue(
-			found(makeAlbum(), makeAlbum({ id: 'disk-2', title: 'In Rainbows Disk 2' })),
-		)
+		vi.mocked(searchCatalog).mockResolvedValue([
+			makeAlbum(),
+			makeAlbum({ id: 'disk-2', title: 'In Rainbows Disk 2' }),
+		])
 
 		setup()
 
@@ -302,7 +312,7 @@ describe('a scan', () => {
 			() => fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK', ctrlKey: true }),
 		],
 	])('opens nothing after the reader %s', async (_, leave) => {
-		let answer: (search: AlbumSearch) => void = () => {}
+		let answer: (albums: Album[]) => void = () => {}
 
 		vi.mocked(searchCatalog).mockReturnValue(
 			new Promise((resolve) => {
@@ -318,7 +328,7 @@ describe('a scan', () => {
 
 		leave()
 
-		await act(async () => answer(found(makeAlbum())))
+		await act(async () => answer([makeAlbum()]))
 
 		expect(screen.queryByRole('dialog', { name: 'In Rainbows' })).toBeNull()
 

@@ -22,28 +22,46 @@ export function countryName(code: string | undefined): string | undefined {
 	return CATALOG_REGIONS[code] ?? countryNames.of(code)
 }
 
-/** The parts that exist, with a dot between them. */
-function join(parts: readonly (string | undefined)[]): string {
-	return parts.filter(Boolean).join(' · ')
+/** The parts that exist, with `separator` between them, or `undefined` when there is none. */
+function join(parts: readonly (string | undefined)[], separator: string): string | undefined {
+	return parts.filter(Boolean).join(separator) || undefined
 }
 
 function capitalize(text: string): string {
 	return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-/** The year and the country of a pressing, such as `2008 · United States`. */
-export function pressingTitle({ releasedOn, country }: Pressing): string {
-	return join([releasedOn?.slice(0, 4) ?? 'Undated', countryName(country)])
+/** What tells a pressing apart, such as `Transparent red`, or `undefined` when the catalog has no note. */
+export function pressingNote({ note }: Pressing): string | undefined {
+	return note && capitalize(note)
 }
 
-/** The label, the number, and the note of a pressing, such as `TBD Records TBD0001 · United pressing`. */
-export function pressingDetail({ label, catalogNumber, note }: Pressing): string {
-	return join([[label, catalogNumber].filter(Boolean).join(' '), note && capitalize(note)])
+/**
+ * The lines about a pressing, the one that tells it apart first: its note, then
+ * the country and the year, then the label and the number. A pressing with no
+ * note starts with its country and year.
+ */
+export function pressingLines(pressing: Pressing): string[] {
+	const { label, catalogNumber, country, releasedOn } = pressing
+
+	const lines = [
+		pressingNote(pressing),
+		join([countryName(country), releasedOn?.slice(0, 4)], ', '),
+		join([label, catalogNumber], ' '),
+	].filter((line) => line !== undefined)
+
+	return lines.length === 0 ? ['Unknown pressing'] : lines
 }
 
-/** A pressing on one line, such as `2008 · United States · TBD Records`. */
-export function pressingSummary(pressing: Pressing): string {
-	return join([pressingTitle(pressing), pressing.label])
+/** A day of the catalog, such as `January 1, 2008`, `January 2008`, or `2008`. */
+export function formatReleaseDate(day: string): string {
+	const [year = '', month, date] = day.split('-').map(Number)
+
+	return new Intl.DateTimeFormat('en', {
+		year: 'numeric',
+		month: month === undefined ? undefined : 'long',
+		day: date === undefined ? undefined : 'numeric',
+	}).format(new Date(Number(year), (month ?? 1) - 1, date ?? 1))
 }
 
 /**

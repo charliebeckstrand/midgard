@@ -30,7 +30,7 @@ beforeEach(() => {
 
 describe('GET /api/catalog/search', () => {
 	it('gives the albums that match the text', async () => {
-		const found = { albums: [makeAlbum()], partial: false }
+		const found = [makeAlbum()]
 
 		vi.mocked(searchAlbums).mockResolvedValue(found)
 
@@ -42,7 +42,7 @@ describe('GET /api/catalog/search', () => {
 	})
 
 	it('searches for no text when the address has none', async () => {
-		vi.mocked(searchAlbums).mockResolvedValue({ albums: [], partial: false })
+		vi.mocked(searchAlbums).mockResolvedValue([])
 
 		await search('')
 
