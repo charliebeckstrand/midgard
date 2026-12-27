@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { User } from 'auth'
 import dynamic from 'next/dynamic'
-import { Activity, useCallback, useEffect, useMemo, useState } from 'react'
+import { Activity, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Seed } from 'shared/queries'
 import { Alert } from 'ui/alert'
 import type { ConfirmOptions } from 'ui/confirm'
@@ -27,6 +27,8 @@ import {
 	useTrips,
 } from '../../queries/places-queries'
 import type { Located, MapRecord, Place, RecordKind, Trip, Visit } from '../../types'
+import type { HeldFocus } from '../../utilities/held-focus'
+import { heldFocus } from '../../utilities/held-focus'
 import { atlasNames, atlasRegions } from '../../utilities/places-atlas'
 import type { CountryAtlas } from '../../utilities/places-country-atlas'
 import { WORLD_COUNTRIES, countryAtlasQuery } from '../../utilities/places-country-atlas'
@@ -898,6 +900,10 @@ export function PlacesApp({
 		[view, toHref],
 	)
 
+	// The focus that the next map takes, from the map or the crumb that a change of
+	// the view removes.
+	const heldFocusRef = useRef<HeldFocus>(null)
+
 	// The page's own trail, as steps that navigate. Every crumb but the last goes
 	// back to the view it names; the last is where the reader is and leads nowhere.
 	const pageTrail = useMemo(
@@ -909,7 +915,13 @@ export function PlacesApp({
 						? undefined
 						: {
 								href: toHref(crumb.view, NOTHING_SELECTED, null),
-								onPick: () => setView(crumb.view),
+								// The step that the reader picks becomes the last one, which is not a
+								// link, so its focus goes to the map that it opens.
+								onPick: () => {
+									heldFocusRef.current = heldFocus(document.body)
+
+									setView(crumb.view)
+								},
 							},
 			})),
 		[view, setView, toHref],
@@ -1243,6 +1255,7 @@ export function PlacesApp({
 						onPreload={handlePreload}
 						selected={selected}
 						onSelect={setSelected}
+						heldFocusRef={heldFocusRef}
 					/>
 				</Activity>
 
@@ -1259,6 +1272,7 @@ export function PlacesApp({
 							onDrill={(region) => setView(drillInto(preloadedMap.view, region))}
 							selected={NOTHING_SELECTED}
 							onSelect={setSelected}
+							heldFocusRef={heldFocusRef}
 						/>
 					</Activity>
 				)}
