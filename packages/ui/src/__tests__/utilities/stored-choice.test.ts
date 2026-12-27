@@ -145,7 +145,7 @@ describe('a write in another tab', () => {
 
 		expect(readChoice(CHOICE)).toBe('b')
 
-		// A tab whose storage refuses a write changes only the cookie.
+		// The cookie held the value of the copy, so the cookie wins again.
 		await writeCookieAlone('a')
 
 		expect(readChoice(CHOICE)).toBe('a')
