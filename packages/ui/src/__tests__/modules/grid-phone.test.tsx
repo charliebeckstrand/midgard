@@ -165,7 +165,11 @@ describe('Grid phoneColumns: the sort menu', () => {
 
 		const menu = within(getSlot(document.body, 'grid-phone-menu'))
 
-		expect(menu.getByRole('button', { name: 'Sort' })).toHaveTextContent('Sort')
+		const button = menu.getByRole('button', { name: 'Sort' })
+
+		expect(button).toHaveTextContent('Sort')
+
+		expect(button.querySelector('.lucide-arrow-up-down')).toBeInTheDocument()
 	})
 
 	it('keeps the direction when the column changes', async () => {
