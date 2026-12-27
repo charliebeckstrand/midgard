@@ -7,7 +7,7 @@ const dampingRatio = ({ stiffness, damping }: { stiffness: number; damping: numb
 	damping / (2 * Math.sqrt(stiffness))
 
 describe('ugoki.panel', () => {
-	// Above 1, the panel creeps over its last pixels. Below 1, it turns back at its rest.
+	// Above 1, the panel creeps over its last pixels. Below 1, it gets to its rest at speed and stops hard.
 	it.each(['enter', 'exit'] as const)(
 		'moves the %s with no slow end and no overshoot',
 		(travel) => {
