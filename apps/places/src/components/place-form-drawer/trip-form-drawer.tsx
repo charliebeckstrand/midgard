@@ -2,20 +2,19 @@
 
 import { useRef } from 'react'
 import { RequestError } from 'shared/auth'
+import { FormDrawer } from 'shared/form-drawer'
+import { PhotosField, usePhotoUploads } from 'shared/photos'
 import { DatePicker } from 'ui/date-picker'
 import { Field, Label } from 'ui/fieldset'
 import { useHeldOnClose } from 'ui/hooks'
 import { Input } from 'ui/input'
 import { ColumnsItem } from 'ui/structure/columns'
 import type { Place, Trip, TripDraft, TripStop } from '../../types'
-import { FormDrawer } from './form-drawer'
 import { createLocator } from './location-form'
 import { placeSearch } from './place-geocoder'
-import { PlacePhotosField } from './place-photos-field'
 import type { TripFormTarget, TripValues } from './trip-form'
 import { locateStops, toTripDraft, toTripStops, tripValidators, tripValues } from './trip-form'
 import { TripStopsField } from './trip-stops-field'
-import { usePhotoUploads } from './use-photo-uploads'
 
 /** Props for {@link TripFormDrawer}. */
 export type TripFormDrawerProps = {
@@ -125,7 +124,7 @@ export function TripFormDrawer({
 			</Field>
 
 			<ColumnsItem span="full">
-				<PlacePhotosField progress={uploads.progress} stored={defaultValues.photos} />
+				<PhotosField progress={uploads.progress} stored={defaultValues.photos} />
 			</ColumnsItem>
 
 			{editing ? null : (

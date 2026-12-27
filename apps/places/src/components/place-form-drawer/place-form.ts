@@ -1,8 +1,9 @@
+import type { PhotoEntry } from 'shared/photos'
 import type { AddressSuggestion } from 'ui/address-input'
 import type { FormProps } from 'ui/modules/form'
 import { MAX_RATING } from '../../constants'
 import { isWebAddress } from '../../schemas/place'
-import type { Photo, Place, PlaceCategory, PlaceDraft, Trip, Visit, VisitDraft } from '../../types'
+import type { Place, PlaceCategory, PlaceDraft, Trip, Visit, VisitDraft } from '../../types'
 import { fromDay, toDay } from '../../utilities/places-filter'
 import { withinTrip } from '../../utilities/places-trips'
 import { placeDraft } from '../../utilities/places-visits'
@@ -30,20 +31,6 @@ import {
 export type PlaceFormTarget =
 	| { kind: 'place'; place: Place | null; trip?: Trip }
 	| { kind: 'visit'; place: Place; visit: Visit | null; entry?: VisitEntry; trip?: Trip }
-
-/** The most photos one visit or one trip holds, the same limit that Mimir sets. */
-export const MAX_PHOTOS = 12
-
-/**
- * A photo in a form: a stored photo, or a new file that a save uploads. The
- * grid of the form gives a new file its key.
- */
-export type PhotoEntry = Photo | { key: string; file: File }
-
-/** Whether a photo in a form is a new file. */
-export function isNewPhoto(entry: PhotoEntry): entry is { key: string; file: File } {
-	return 'file' in entry
-}
 
 /**
  * What the place form holds while it is being filled, which is not what the store

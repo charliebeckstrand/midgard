@@ -5,10 +5,9 @@ import { Description, Field, Label } from 'ui/fieldset'
 import type { FileRejection, FileUploadGridProps } from 'ui/file-upload'
 import { FileUploadGrid, formatFileNames } from 'ui/file-upload'
 import { useFormValue } from 'ui/modules/form'
-import { MAX_PHOTO_BYTES, MAX_PHOTO_MB, PHOTO_TYPES, PHOTO_TYPE_NAMES } from '../../api/places-api'
-import type { Photo } from '../../types'
-import type { PhotoEntry } from './place-form'
-import { MAX_PHOTOS, isNewPhoto } from './place-form'
+import type { Photo, PhotoEntry } from './photo-entry'
+import { MAX_PHOTOS, isNewPhoto } from './photo-entry'
+import { MAX_PHOTO_BYTES, MAX_PHOTO_MB, PHOTO_TYPES, PHOTO_TYPE_NAMES } from './photo-upload'
 
 const NO_PHOTOS: PhotoEntry[] = []
 
@@ -34,8 +33,8 @@ function rejectionMessage(rejected: readonly FileRejection[]): string {
 		.join(' ')
 }
 
-/** Props for {@link PlacePhotosField}. `progress` is how far each new file has gone while it uploads. */
-export type PlacePhotosFieldProps = Pick<FileUploadGridProps, 'progress'> & {
+/** Props for {@link PhotosField}. `progress` is how far each new file has gone while it uploads. */
+export type PhotosFieldProps = Pick<FileUploadGridProps, 'progress'> & {
 	/** The photos that the form started with, with addresses that still hold. */
 	stored: readonly PhotoEntry[]
 }
@@ -57,11 +56,12 @@ function withCurrentAddresses(photos: PhotoEntry[], stored: readonly PhotoEntry[
 }
 
 /**
- * The photos of a visit or of a trip, as one grid in their order: the stored
- * photos and the new files, which a save uploads. A refusal names each refused
- * file and the rule of Places that refused it.
+ * The photos of a record, such as a visit or a trip, as one grid in their
+ * order: the stored photos and the new files, which a save uploads. The form
+ * holds them as `photos`. A refusal names each refused file and the rule that
+ * refused it.
  */
-export function PlacePhotosField({ progress, stored }: PlacePhotosFieldProps) {
+export function PhotosField({ progress, stored }: PhotosFieldProps) {
 	const { value: photos = NO_PHOTOS, setValue: setPhotos } = useFormValue<PhotoEntry[]>('photos')
 
 	const current = withCurrentAddresses(photos, stored)
