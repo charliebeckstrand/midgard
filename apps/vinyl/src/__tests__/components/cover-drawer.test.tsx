@@ -11,7 +11,7 @@ import { fetchCoveredPressings, fetchRelease } from '../../api/catalog-api'
 import { fetchRecord, saveRecord } from '../../api/records-api'
 import { CoverDrawer } from '../../components/cover-drawer'
 import { catalogKeys } from '../../queries/catalog-queries'
-import type { FullRecord } from '../../types'
+import type { FullRecord, Release } from '../../types'
 import { recordDraft } from '../../utilities/record-draft'
 import { makePressing, makeRecord, makeRelease } from '../fixtures'
 
@@ -191,10 +191,16 @@ it('saves the cover that the user presses, and closes', async () => {
 	})
 })
 
+/** The tile of the upload, apart from the hidden input of the same name. It comes with the covers. */
+const findUploadTile = (drawer: ReturnType<typeof setup>['drawer']) =>
+	drawer.findByRole<HTMLButtonElement>('button', { name: 'Upload cover' })
+
 it('uploads a picture of the user, and saves it as the cover', async () => {
 	const { drawer, onClose } = setup()
 
 	const file = new File(['x'], 'sleeve.jpg', { type: 'image/jpeg' })
+
+	await findUploadTile(drawer)
 
 	await act(async () =>
 		fireEvent.change(drawer.getByLabelText('Upload cover', { selector: 'input' }), {
@@ -212,10 +218,6 @@ it('uploads a picture of the user, and saves it as the cover', async () => {
 	})
 })
 
-/** The tile of the upload, apart from the hidden input of the same name. */
-const uploadTile = (drawer: ReturnType<typeof setup>['drawer']) =>
-	drawer.getByRole('button', { name: 'Upload cover' }) as HTMLButtonElement
-
 it('drops a picture on the upload tile, and takes no other choice while it uploads', async () => {
 	const { drawer } = setup()
 
@@ -223,7 +225,7 @@ it('drops a picture on the upload tile, and takes no other choice while it uploa
 
 	const german = await drawer.findByRole('button', { name: /Germany/ })
 
-	const tile = uploadTile(drawer)
+	const tile = await findUploadTile(drawer)
 
 	const file = new File(['x'], 'sleeve.png', { type: 'image/png' })
 
@@ -243,8 +245,10 @@ it('drops a picture on the upload tile, and takes no other choice while it uploa
 	expect(fetchRecord).not.toHaveBeenCalled()
 })
 
-it('opens the picker from the text of the upload tile', () => {
+it('opens the picker from the text of the upload tile', async () => {
 	const { drawer } = setup()
+
+	await findUploadTile(drawer)
 
 	expect(drawer.getByText('Upload cover').closest('label')?.control).toHaveAttribute('type', 'file')
 })
@@ -259,7 +263,7 @@ it.each([
 
 	Object.defineProperty(file, 'size', { value: size })
 
-	fireEvent.drop(uploadTile(drawer), { dataTransfer: { files: [file] } })
+	fireEvent.drop(await findUploadTile(drawer), { dataTransfer: { files: [file] } })
 
 	expect(await screen.findByText(text)).toBeInTheDocument()
 
@@ -388,6 +392,34 @@ it('tells that the cover of the pressing did not load, beside those that did', a
 	expect(await drawer.findByText("Couldn't load every cover.")).toBeInTheDocument()
 
 	expect(coverTexts(drawer)).toEqual(['Japan2007'])
+})
+
+it('puts the upload after the last cover, once each cover is there', async () => {
+	vi.mocked(fetchCoveredPressings).mockResolvedValue([japan])
+
+	let answer: (release: Release) => void = () => {}
+
+	vi.mocked(fetchRelease).mockReturnValue(
+		new Promise((resolve) => {
+			answer = resolve
+		}),
+	)
+
+	const { drawer } = setup(makeRecord(onRecord))
+
+	const cover = await drawer.findByRole('button', { name: /Japan/ })
+
+	expect(drawer.queryByRole('button', { name: 'Upload cover' })).toBeNull()
+
+	answer(makeRelease({ cover: { kind: 'release', id: 'united' } }))
+
+	const tile = await findUploadTile(drawer)
+
+	const own = drawer.getByRole('button', { name: /United States/ })
+
+	expect(cover.compareDocumentPosition(own)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+
+	expect(own.compareDocumentPosition(tile)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 })
 
 it('waits for the cover of the pressing before it tells that there is none', async () => {
