@@ -160,9 +160,17 @@ function usableSize(size: DashboardTileSize | undefined): DashboardTileSize | un
 	return w === size.w && h === size.h ? size : { w, h }
 }
 
+/** One axis of a limit as a whole span of 1 or more, or `undefined` when it is not a finite number. */
+function usableSpan(value: number | undefined): number | undefined {
+	const finite = finiteOrUndefined(value)
+
+	return finite === undefined ? undefined : Math.max(1, Math.round(finite))
+}
+
 /**
- * `limit` with each axis that is not a finite number made absent. A limit with no
- * axis left is `undefined`.
+ * `limit` with each axis rounded to a whole span, as {@link resolveCell} rounds a
+ * saved span. An axis that is not a finite number is absent. A limit with no axis
+ * left is `undefined`.
  *
  * @returns `limit` itself when each axis is usable.
  */
@@ -171,9 +179,9 @@ function usableLimit(
 ): Partial<DashboardTileSize> | undefined {
 	if (limit === undefined) return undefined
 
-	const w = finiteOrUndefined(limit.w)
+	const w = usableSpan(limit.w)
 
-	const h = finiteOrUndefined(limit.h)
+	const h = usableSpan(limit.h)
 
 	return w === limit.w && h === limit.h ? limit : spanLimit(w, h)
 }
@@ -182,7 +190,8 @@ function usableLimit(
  * `demands` without a `ratio`, a `minWidth`, or a span axis that the engine
  * cannot use. A `minWidth` that is not a finite number of 0 or more puts no floor
  * on the width. An axis of `defaultSize`, `minSize`, or `maxSize` that is not a
- * finite number is absent, so it takes its default.
+ * finite number is absent, so it takes its default. Each axis of `minSize` and
+ * `maxSize` rounds to a whole span, because a resize steps in whole spans.
  *
  * @remarks
  * The values come from app props, and a computed value can be bad for a moment.

@@ -3,7 +3,12 @@ import type { DashboardLayoutItem } from '../../modules/dashboard'
 import { Dashboard, DashboardTile } from '../../modules/dashboard'
 import { ControlScope } from '../../primitives/control/context'
 import { expectAnnouncement, fireEvent, renderUI, screen, within } from '../helpers'
-import { lastEntry, stubCanvasWidth, useControlledLayout } from '../helpers/dashboard-board'
+import {
+	ControlledDashboard,
+	lastEntry,
+	stubCanvasWidth,
+	useControlledLayout,
+} from '../helpers/dashboard-board'
 
 /**
  * The menu of a tile in edit mode moves and resizes the tile with clicks only
@@ -179,6 +184,59 @@ describe('the menu of a dashboard tile', () => {
 		fireEvent.click(screen.getByRole('menuitem', { name: 'Move up' }))
 
 		expect(lastEntry(onLayout, 'b')).toMatchObject({ x: 0, y: 0 })
+	})
+
+	it('needs no wider canvas for the saved layout after a move in the re-pack', () => {
+		const onLayout = vi.fn()
+
+		const initial = [
+			{ id: 'a', x: 0, y: 0, w: 15, h: 20 },
+			{ id: 'b', x: 15, y: 0, w: 9, h: 20 },
+			{ id: 'c', x: 0, y: 20, w: 24, h: 20 },
+		]
+
+		// Traffic needs a canvas of 1566 px, and the canvas has 1200 px.
+		renderUI(<Board minWidth={575} initial={initial} onLayout={onLayout} />)
+
+		step('c', 'Move up')
+
+		// Three tiles in one row need a wider canvas, so Traffic and `c` change places.
+		expect(onLayout).toHaveBeenLastCalledWith([
+			{ id: 'a', x: 0, y: 0, w: 15, h: 20 },
+			{ id: 'b', x: 0, y: 20, w: 24, h: 20 },
+			{ id: 'c', x: 15, y: 0, w: 9, h: 20 },
+		])
+	})
+
+	it('gives a tile with no minWidth 5 columns or more in a move in the re-pack', () => {
+		const onLayout = vi.fn()
+
+		const small = ['a', 'b', 'c', 'd'].map((id, index) => ({ id, x: index * 6, y: 0, w: 6, h: 20 }))
+
+		const wide = ['e', 'f'].map((id, index) => ({ id, x: index * 12, y: 20, w: 12, h: 20 }))
+
+		renderUI(
+			<ControlledDashboard
+				aria-label="Sales"
+				editing
+				initial={[...small, ...wide]}
+				onLayout={onLayout}
+			>
+				{small.map(({ id }) => (
+					<DashboardTile key={id} id={id} minWidth={0} />
+				))}
+
+				{wide.map(({ id }) => (
+					<DashboardTile key={id} id={id} minWidth={720} />
+				))}
+			</ControlledDashboard>,
+		)
+
+		step('e', 'Move up')
+
+		const layout: DashboardLayoutItem[] = onLayout.mock.lastCall?.[0]
+
+		expect(Math.min(...layout.map(({ w }) => w))).toBeGreaterThanOrEqual(5)
 	})
 
 	it('opens no menu in a locked scope', () => {

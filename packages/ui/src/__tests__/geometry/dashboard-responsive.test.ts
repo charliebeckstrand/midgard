@@ -1,7 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { resolveLayout } from '../../modules/dashboard/engine/dashboard-layout'
-import { projectLayout, projectionSteps } from '../../modules/dashboard/engine/dashboard-responsive'
+import {
+	legibleColumns,
+	projectLayout,
+	projectionSteps,
+} from '../../modules/dashboard/engine/dashboard-responsive'
 import { createDashboardStore } from '../../modules/dashboard/engine/dashboard-store'
 import { cell } from '../helpers/dashboard-cells'
 
@@ -68,6 +72,46 @@ describe('projectLayout', () => {
 		expect(byId.spark?.h).toBe(Math.round((14 * (byId.spark?.w ?? 0)) / 3))
 
 		expect(byId.stat?.w).toBeGreaterThan(6)
+	})
+})
+
+describe('legibleColumns', () => {
+	it('gives the tile that starves first its saved span, at each width and span', () => {
+		const wrong: string[] = []
+
+		for (let tenths = 0; tenths <= 10_000; tenths++) {
+			const minWidth = tenths / 10
+
+			const demands = new Map([['a', { minWidth }]])
+
+			for (let w = 1; w < 24; w++) {
+				const span = legibleColumns(minWidth, [cell('a', 0, 0, w, 10)], {
+					gap: 12,
+					columns: 24,
+					demands,
+				})
+
+				if (span !== w) wrong.push(`${minWidth} px at ${w}: ${span}`)
+			}
+		}
+
+		expect(wrong.slice(0, 5)).toEqual([])
+	})
+
+	it('reads the tile that starves first, and skips a tile as wide as the board', () => {
+		const demands = new Map([
+			['a', { minWidth: 188 }],
+			['b', { minWidth: 288 }],
+			['c', { minWidth: 2000 }],
+		])
+
+		const cells = [cell('a', 0, 0, 8, 10), cell('b', 8, 0, 16, 10), cell('c', 0, 10, 24, 10)]
+
+		const span = (minWidth: number) =>
+			legibleColumns(minWidth, cells, { gap: 12, columns: 24, demands })
+
+		// The canvas has 600 px, so a column has 25 px.
+		expect([span(188), span(288), span(2000)]).toEqual([8, 12, 24])
 	})
 })
 

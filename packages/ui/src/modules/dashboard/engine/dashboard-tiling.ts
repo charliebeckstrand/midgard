@@ -15,7 +15,9 @@
  *
  * Each answer comes from the snapshot at the start of the gesture. An empty space
  * that the saved layout has stays until a move uses it, or until the last tile
- * leaves its row. A static tile never
+ * leaves its row. A reorder that divides a row ({@link divideRow}) closes each
+ * empty space in that row, and so does one that puts the tiles of a row that it
+ * leaves side by side. A static tile never
  * moves, so an answer that needs it to move does not count.
  */
 
@@ -170,6 +172,13 @@ function isGap(item: Item): boolean {
 /** Whether an item holds a tile. */
 function hasTile(item: Item): boolean {
 	return item.kind === 'tile' || (item.kind !== 'gap' && item.items.some(hasTile))
+}
+
+/** The tiles of an item, in reading order. */
+function listTiles(item: Item): Tile[] {
+	if (item.kind === 'gap') return []
+
+	return item.kind === 'tile' ? [item] : item.items.flatMap(listTiles)
 }
 
 /** Whether an item is a static tile, which keeps its size. */
@@ -486,20 +495,22 @@ function writeCells(item: Item, x: number, y: number, cells: Map<string, Dashboa
 
 /**
  * The cells of a changed board, or `null` when a tile does not fit or a static
- * tile moves. With `level`, it is also `null` when a row must get taller.
+ * tile moves. With `level`, it is also `null` when the row that holds the tile of
+ * that id must get taller.
  */
 function settle(
 	board: Group,
 	snapshot: readonly DashboardCell[],
 	columns: number,
-	level = false,
+	level?: string,
 ): DashboardCell[] | null {
 	flatten(board)
 
 	for (const row of board.items) {
 		if (!fitWidth(row, columns)) return null
 
-		if (level && leastHeight(row) > row.h) return null
+		if (leastHeight(row) > row.h && listTiles(row).some(({ cell }) => cell.id === level))
+			return null
 
 		fitHeight(row, rowHeight(row))
 	}
@@ -731,7 +742,7 @@ function moveTo(
 	if (!open) board.items = board.items.filter((item) => isGap(item) || hasTile(item))
 
 	// A stack stays inside the height of its row, so the rows under it do not move.
-	return settle(board, snapshot, columns, landing.kind === 'stacked')
+	return settle(board, snapshot, columns, landing.kind === 'stacked' ? id : undefined)
 }
 
 // Drag
@@ -769,9 +780,13 @@ export function tilingPlaces(
 	// A tile that has a row of its own already moves as a row, center to center.
 	const alone = origin !== undefined && hasOwnRow(snapshot, origin)
 
+	// On a board with a static tile, the space stays open when the tiles around it cannot take
+	// it. On each other board, such a place does not count.
+	const held = snapshot.some((cell) => cell.static)
+
 	const move = (landing: Landing) =>
 		moveTo(board, snapshot, id, landing, columns, false) ??
-		moveTo(board, snapshot, id, landing, columns, true)
+		(held ? moveTo(board, snapshot, id, landing, columns, true) : null)
 
 	const boards = listLandings(board, snapshot, id).map((landing) => ({
 		landing,
@@ -937,29 +952,164 @@ export function stepRow(
 	return best
 }
 
+/** How much a board changes the spans of the tiles of `snapshot`. One column counts as four rows. */
+function measureChange(
+	cells: readonly DashboardCell[],
+	snapshot: readonly DashboardCell[],
+): number {
+	return sum(
+		cells.map((cell, index) => {
+			const { w = 0, h = 0 } = snapshot[index] ?? {}
+
+			return Math.abs(cell.w - w) * ROW_SUBDIVISION + Math.abs(cell.h - h)
+		}),
+	)
+}
+
+/** The board of `boards` that changes the spans the least, or `null` when there is none. */
+function leastChange(
+	boards: readonly DashboardCell[][],
+	snapshot: readonly DashboardCell[],
+): DashboardCell[] | null {
+	const [first] = boards.toSorted((a, b) => measureChange(a, snapshot) - measureChange(b, snapshot))
+
+	return first ?? null
+}
+
 /**
- * The place that gives the tiles the reading order `order`, or `null`. Of two such
- * places, the one that changes the spans the least wins.
+ * The board of the place that gives the tiles the reading order `order`, or
+ * `null`. Of two such places, the one that changes the spans the least wins.
  */
 export function placeInOrder(
 	places: readonly DashboardTilingPlace[],
 	snapshot: readonly DashboardCell[],
 	order: readonly string[],
-): DashboardTilingPlace | null {
-	const measureChange = ({ cells }: DashboardTilingPlace) =>
-		sum(
-			cells.map((cell, index) => {
-				const { w = 0, h = 0 } = snapshot[index] ?? {}
+): DashboardCell[] | null {
+	const boards = places.map(({ cells }) => cells)
 
-				return Math.abs(cell.w - w) * ROW_SUBDIVISION + Math.abs(cell.h - h)
-			}),
-		)
+	return leastChange(
+		boards.filter((cells) => sameElements(readingOrder(cells), order)),
+		snapshot,
+	)
+}
 
-	const [first] = places
-		.filter(({ cells }) => sameElements(readingOrder(cells), order))
-		.sort((a, b) => measureChange(a) - measureChange(b))
+/** The rows that `tiles` fill in their order. A row takes tiles while their widths fit. */
+function fillRows(tiles: readonly Tile[], columns: number): Group[] {
+	const rows: Group[] = []
 
-	return first ?? null
+	for (const tile of tiles) {
+		const row = rows.at(-1)
+
+		if (row === undefined || row.w + tile.w > columns) {
+			rows.push({ kind: 'row', items: [tile], w: tile.w, h: tile.h })
+		} else {
+			row.items.push(tile)
+
+			row.w += tile.w
+
+			row.h = Math.max(row.h, tile.h)
+		}
+	}
+
+	return rows
+}
+
+/** One row with the tiles of `rows` side by side. */
+function joinRows(rows: readonly Group[]): Group {
+	return {
+		kind: 'row',
+		items: rows.flatMap((row) => row.items),
+		w: sum(rows.map((row) => row.w)),
+		h: Math.max(...rows.map((row) => row.h)),
+	}
+}
+
+/**
+ * The board after the tile `id` goes to its place in the reading order `order`, or
+ * `null` when a static tile stops it, or when the board has no rows to read. When
+ * the place is in a row, the tiles before and after it get rows of their own. The
+ * tile gets a row there, or it joins one of these rows, and the answer that changes
+ * the spans the least wins. Each row that the tile only passes keeps its tiles.
+ *
+ * @remarks
+ * A stack that loses its first tile moves up, which can change the reading order of
+ * the row that the tile leaves. The tiles of that row then go side by side.
+ */
+export function divideRow(
+	snapshot: readonly DashboardCell[],
+	id: string,
+	order: readonly string[],
+	columns: number,
+	limits: DashboardLimits,
+): DashboardCell[] | null {
+	const board = readBoard(snapshot, columns, limits)
+
+	const path = board && findTile(board, id)
+
+	if (!board || !path) return null
+
+	const tile = path.at(-1) as Tile
+
+	const left = path[1] as Item
+
+	replaceItem(path.at(-2) as Group, tile)
+
+	const rank = ({ cell }: Tile) => order.indexOf(cell.id)
+
+	const sorted = (item: Item) => listTiles(item).sort((a, b) => rank(a) - rank(b))
+
+	const isBefore = (other: Tile) => rank(other) < rank(tile)
+
+	const kept = board.items.filter((item) => isGap(item) || hasTile(item))
+
+	const refilled = kept.flatMap((item) =>
+		item === left ? fillRows(sorted(item), columns) : [item],
+	)
+
+	const boards = [kept, refilled].flatMap((rows) =>
+		landInOrder(rows, tile, sorted, isBefore, columns).flatMap((items) => {
+			// The rows of two answers share their tiles, and each answer sizes its own.
+			const cells = settle(cloneGroup({ ...board, items }), snapshot, columns)
+
+			return cells && sameElements(readingOrder(cells), order) ? [cells] : []
+		}),
+	)
+
+	return leastChange(boards, snapshot)
+}
+
+/** The rows of a board after `tile` lands at its place, for each row that it can have there. */
+function landInOrder(
+	rows: readonly Item[],
+	tile: Tile,
+	sorted: (item: Item) => Tile[],
+	isBefore: (other: Tile) => boolean,
+	columns: number,
+): Item[][] {
+	const own = fillRows([tile], columns)
+
+	const index = rows.findIndex((item) => !listTiles(item).every(isBefore))
+
+	const row = rows[index]
+
+	if (row === undefined) return [[...rows, ...own]]
+
+	const tiles = sorted(row)
+
+	const before = fillRows(tiles.filter(isBefore), columns)
+
+	if (before.length === 0) return [rows.toSpliced(index, 0, ...own)]
+
+	const after = fillRows(
+		tiles.filter((other) => !isBefore(other)),
+		columns,
+	)
+
+	return [
+		[...before, ...own, ...after],
+		[...before.slice(0, -1), joinRows([...before.slice(-1), ...own]), ...after],
+		[...before, joinRows([...own, ...after.slice(0, 1)]), ...after.slice(1)],
+	].map((divided) => rows.toSpliced(index, 1, ...divided))
 }
 
 // Resize

@@ -30,6 +30,13 @@ export type DashboardLiftHandlers = {
 	/** The ids of the tiles that changed from outside since the start of the live lift. */
 	readOutside: () => ReadonlySet<string>
 	/**
+	 * The resolved layout at the start of a live lift that started in the re-pack, or
+	 * `null` when no such lift is live or when a tile changed from outside. Such a lift
+	 * reorders the tiles until it ends, also when a step widens each narrow tile and
+	 * the board leaves the re-pack.
+	 */
+	readStart: () => readonly DashboardCell[] | null
+	/**
 	 * The commit of a step. A step of a live lift records its result in the lift.
 	 * `returns` is true for the step of Escape, which cancels the lift.
 	 */
@@ -42,6 +49,8 @@ type LiveLift = {
 	id: string
 	/** The resolved layout at the start. */
 	snapshot: readonly DashboardCell[]
+	/** Whether the board painted the re-pack at the start. */
+	stacked: boolean
 	/** The saved layout after the last step that the layout took. */
 	layout: readonly DashboardLayoutItem[]
 	/**
@@ -119,11 +128,14 @@ export function useDashboardLift({
 
 			const { layout } = store.getState()
 
-			const snapshot = [...store.getView().canonical]
+			const { canonical, projected } = store.getView()
+
+			const snapshot = [...canonical]
 
 			liveRef.current = {
 				id,
 				snapshot,
+				stacked: projected,
 				known: new Set(snapshot.map(cellKey)),
 				outside: new Set(),
 				layout,
@@ -145,6 +157,14 @@ export function useDashboardLift({
 
 		return new Set([...live.outside, ...changed.map((cell) => cell.id)])
 	}, [store])
+
+	const readStart = useCallback(() => {
+		const live = liveRef.current
+
+		if (!live?.stacked || readOutside().size > 0) return null
+
+		return live.snapshot.length === store.getView().canonical.length ? live.snapshot : null
+	}, [store, readOutside])
 
 	// The store takes the saved layout in a later commit, so the lift records the
 	// result of each step.
@@ -175,5 +195,5 @@ export function useDashboardLift({
 
 	const lift = useMemo(() => ({ onStart: start, onEnd: end }), [start, end])
 
-	return { lift, endLift: end, readOutside, commitStep }
+	return { lift, endLift: end, readOutside, readStart, commitStep }
 }

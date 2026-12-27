@@ -6,7 +6,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
 import type { DashboardCommit } from './dashboard-gesture'
 import { endGesture, measureGesture, startGesture } from './dashboard-gesture'
-import type { DashboardCell } from './engine/dashboard-layout'
+import type { DashboardCell, DashboardTileDemands } from './engine/dashboard-layout'
 import { ROW_SUBDIVISION } from './engine/dashboard-layout'
 import type { DashboardResizeEdge } from './engine/dashboard-resize'
 import {
@@ -17,6 +17,7 @@ import {
 	resizePreview,
 	samePreview,
 } from './engine/dashboard-resize'
+import { legibleColumns } from './engine/dashboard-responsive'
 import type { DashboardStore } from './engine/dashboard-store'
 import type { DashboardLimits } from './engine/dashboard-tiling'
 import type {
@@ -50,7 +51,12 @@ const LEAST_HEIGHT = 14
 const LEAST_RESIZE_HEIGHT = 4
 
 /**
- * The limits of each tile, for a change of the board that another tile makes.
+ * The limits of each tile, for a change of the board that another tile makes. In
+ * the re-pack, the widths read the narrowest canvas that shows the saved layout.
+ * So a reorder there never makes the board need a wider canvas.
+ *
+ * @param stack - The layout that a reorder in the re-pack starts from. The default
+ * is the saved layout when the board paints the re-pack.
  *
  * @internal
  */
@@ -58,19 +64,30 @@ export function tilingLimits(
 	store: DashboardStore,
 	pitch: number,
 	leastHeight = LEAST_HEIGHT,
+	stack: readonly DashboardCell[] | null = null,
 ): DashboardLimits {
 	const { columns, gap, demands } = store.getState()
 
-	// The re-pack is too narrow for each legible width, so there only the span limits count.
-	const { projected } = store.getView()
+	const { projected, canonical } = store.getView()
+
+	const from = stack ?? (projected ? canonical : null)
+
+	const floor = (demand: DashboardTileDemands) => {
+		if (from === null) return resizeFloor(demand, { columns, gap, pitch })
+
+		const { minWidth = 0, minSize } = demand
+
+		return Math.max(
+			minSize?.w ?? LEAST_WIDTH,
+			legibleColumns(minWidth, from, { gap, columns, demands }),
+		)
+	}
 
 	return new Map(
 		[...demands].map(([id, demand]) => [
 			id,
 			{
-				minW: projected
-					? (demand.minSize?.w ?? LEAST_WIDTH)
-					: resizeFloor(demand, { columns, gap, pitch }),
+				minW: floor(demand),
 				minH: demand.minSize?.h ?? leastHeight,
 				maxW: demand.maxSize?.w,
 				maxH: demand.maxSize?.h,

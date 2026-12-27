@@ -168,6 +168,31 @@ export function projectLayout(
 	return { cells: cells.map((cell) => placed.get(cell.id) ?? cell), identity: false }
 }
 
+/**
+ * The narrowest column span that holds `minWidth` px on the narrowest canvas that
+ * shows `cells` as saved. A tile that is as wide as the board does not limit that
+ * canvas.
+ *
+ * @remarks
+ * The tolerance takes out the rounding of the quotient, which can otherwise make a
+ * tile need one column more than its saved span.
+ */
+export function legibleColumns(
+	minWidth: number,
+	cells: readonly DashboardCell[],
+	{ gap, columns, demands }: Omit<DashboardProjectionOptions, 'width'>,
+): number {
+	const spans = cells.flatMap(({ id, w }) => {
+		const least = demands.get(id)?.minWidth
+
+		return least === undefined || w >= columns
+			? []
+			: Math.ceil(((minWidth + gap) * w) / (least + gap) - 1e-9)
+	})
+
+	return Math.min(columns, ...spans)
+}
+
 /** One step of the projection at rest: the cells for each width under `below`. */
 export type DashboardProjectionStep = {
 	/** The width in px under which the step applies, until the next step. */

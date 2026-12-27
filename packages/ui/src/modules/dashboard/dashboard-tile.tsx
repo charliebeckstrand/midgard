@@ -188,6 +188,7 @@ export type DashboardTileProps = {
 	 * The smallest span of the tile in grid units. A resize never goes under it,
 	 * and a new tile takes at least this span. Each axis is optional. A tile with
 	 * a fixed `ratio` ignores `h`, because its width sets its height.
+	 * A fraction rounds to a whole span.
 	 *
 	 * @remarks
 	 * The saved layout renders as saved, so an entry under the limit keeps its
@@ -201,6 +202,7 @@ export type DashboardTileProps = {
 	 * a new tile takes at most this span. Each axis is optional. A tile with a
 	 * fixed `ratio` ignores `h`. When a minimum is larger than its maximum, the
 	 * minimum wins.
+	 * A fraction rounds to a whole span.
 	 */
 	maxSize?: Partial<DashboardTileSize>
 	/**

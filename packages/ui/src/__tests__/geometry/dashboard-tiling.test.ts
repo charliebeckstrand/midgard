@@ -3,9 +3,12 @@
 import { describe, expect, it } from 'vitest'
 import { planDrag, stackPreview, stepPreview } from '../../modules/dashboard/engine/dashboard-drag'
 import type { DashboardCell } from '../../modules/dashboard/engine/dashboard-layout'
-import { bottom } from '../../modules/dashboard/engine/dashboard-layout'
+import { bottom, readingOrder } from '../../modules/dashboard/engine/dashboard-layout'
 import { resizePreview } from '../../modules/dashboard/engine/dashboard-resize'
-import type { DashboardLimits } from '../../modules/dashboard/engine/dashboard-tiling'
+import type {
+	DashboardLimits,
+	DashboardTileLimits,
+} from '../../modules/dashboard/engine/dashboard-tiling'
 import { shareSpan } from '../../modules/dashboard/engine/dashboard-tiling'
 import { cell } from '../helpers/dashboard-cells'
 import { overlaps } from '../helpers/dashboard-overlaps'
@@ -30,7 +33,7 @@ const dragPreview = (
 ) => planDrag(cells, id, columns, tiles)(x, y)
 
 const limits = (cells: readonly DashboardCell[]) =>
-	new Map(cells.map((item) => [item.id, { minW: 5, minH: 14 }]))
+	new Map<string, DashboardTileLimits>(cells.map((item) => [item.id, { minW: 5, minH: 14 }]))
 
 const drag = (cells: readonly DashboardCell[], id: string, x: number, y: number) =>
 	dragPreview(cells, id, x, y, 24, limits(cells))?.cells ?? null
@@ -432,6 +435,98 @@ it('stays full after each reorder of the re-pack', () => {
 	}
 })
 
+it('takes the move that keeps the rows over a division of the row, for a reorder of the re-pack', () => {
+	expect(boxes(stackPreview(board, 'a', 1, 24, limits(board)))).toEqual({
+		...boxes(board),
+		b: [0, 0, 8, 20],
+		a: [8, 0, 8, 20],
+	})
+})
+
+describe('a reorder of the re-pack that no one move gives', () => {
+	const order = (cells: readonly DashboardCell[] | null) => readingOrder(cells ?? [])
+
+	it('divides the row of its place, closes the row that it leaves, and keeps each other row', () => {
+		const cells = [
+			cell('p', 0, 0, 10, 16),
+			cell('q', 10, 0, 14, 16),
+			...board.map((item) => ({ ...item, y: item.y + 16 })),
+			cell('h', 0, 87, 12, 40),
+			cell('i', 12, 87, 12, 20),
+			cell('j', 12, 107, 12, 20),
+		]
+
+		const tiles = new Map(cells.map(({ id, w }) => [id, { minW: w, minH: 14 }]))
+
+		const next = stackPreview(cells, 'd', 3, 24, tiles)
+
+		expect(order(next)).toEqual(['p', 'q', 'a', 'd', 'b', 'c', 'e', 'f', 'g', 'h', 'i', 'j'])
+
+		expect(boxes(next)).toEqual({
+			p: [0, 0, 10, 16],
+			q: [10, 0, 14, 16],
+			a: [0, 16, 8, 24],
+			d: [8, 16, 16, 24],
+			b: [0, 40, 12, 20],
+			c: [12, 40, 12, 20],
+			e: [0, 60, 24, 24],
+			f: [0, 84, 12, 27],
+			g: [12, 84, 12, 27],
+			h: [0, 111, 12, 40],
+			i: [12, 111, 12, 20],
+			j: [12, 131, 12, 20],
+		})
+	})
+
+	it('gives each part of a divided row the full width when the tile fits beside none of them', () => {
+		const cells = [
+			cell('a', 0, 0, 8, 20),
+			cell('b', 8, 0, 8, 20),
+			cell('c', 16, 0, 8, 20),
+			cell('o', 0, 20, 24, 44),
+		]
+
+		const tiles = new Map([['o', { minW: 24, minH: 24 }]])
+
+		expect(boxes(stackPreview(cells, 'o', 1, 24, tiles))).toEqual({
+			a: [0, 0, 24, 20],
+			o: [0, 20, 24, 44],
+			b: [0, 64, 12, 20],
+			c: [12, 64, 12, 20],
+		})
+	})
+
+	it('moves no static tile', () => {
+		const cells = board.map((item) => (item.id === 'c' ? { ...item, static: true } : item))
+
+		const tiles = new Map(cells.map(({ id, w }) => [id, { minW: w, minH: 14 }]))
+
+		const next = stackPreview(cells, 'd', 1, 24, tiles) ?? []
+
+		expect(next.find(({ id }) => id === 'c')).toBe(cells[2])
+
+		expect(overlaps(next)).toEqual([])
+	})
+})
+
+it('gives the space that a stacked tile leaves to a chart that must get taller for it', () => {
+	const cells = [
+		cell('a', 0, 0, 12, 27),
+		cell('r', 12, 0, 12, 27),
+		cell('c', 0, 27, 12, 28),
+		cell('d', 12, 27, 12, 28),
+	]
+
+	const tiles = limits(cells).set('r', { minW: 5, minH: 14, ratio: 16 / 9 })
+
+	expect(boxes(dragPreview(cells, 'a', 0, 47, 24, tiles)?.cells ?? null)).toEqual({
+		r: [0, 0, 24, 54],
+		a: [0, 54, 12, 14],
+		c: [0, 68, 12, 14],
+		d: [12, 54, 12, 28],
+	})
+})
+
 it('holds the end edge of the board', () => {
 	expect(resize(board, 'c', 5, 20)).toBeNull()
 })
@@ -444,10 +539,14 @@ it('shares a span by proportion, down to the floors', () => {
 	expect(shareSpan(24, [8, 12, 12], [10, 10, 10])).toBeNull()
 })
 
-it.each([5, 7])(
-	'keeps a full board full from each target, with tiles of %i columns or more',
-	(minW) => {
-		const seen = { drags: 0, resizes: 0 }
+it.each([
+	[5, undefined],
+	[7, undefined],
+	[5, 16 / 9],
+])(
+	'keeps a full board full from each target, with tiles of %i columns or more and a ratio of %s',
+	(minW, ratio) => {
+		const seen = { drags: 0, resizes: 0, reorders: 0 }
 
 		const check = (cells: DashboardCell[] | null) => {
 			if (cells === null) return false
@@ -459,7 +558,9 @@ it.each([5, 7])(
 			return true
 		}
 
-		const tiles = new Map(board.map((item) => [item.id, { minW, minH: 14 }]))
+		const tiles = new Map(
+			board.map(({ id }) => [id, { minW, minH: 14, ratio: id > 'e' ? ratio : undefined }]),
+		)
 
 		// Each board comes from a move on the last one, so the later boards have stacks.
 		let cells: DashboardCell[] = board
@@ -475,31 +576,50 @@ it.each([5, 7])(
 		for (let run = 0; run < 1500; run++) {
 			const item = cells[random(cells.length)] as DashboardCell
 
-			const moved =
-				run % 3 === 0
-					? resizePreview(
-							cells,
-							item.id,
-							5 + random(20),
-							10 + random(30),
-							{ columns: 24, minW },
-							tiles,
-						)
-					: (dragPreview(
-							cells,
-							item.id,
-							random(25) - Math.floor(item.w / 2),
-							random(bottom(cells) + 1),
-							24,
-							tiles,
-						)?.cells ?? null)
+			const kind = (['resizes', 'drags', 'drags', 'reorders'] as const)[run % 4] ?? 'drags'
+
+			const moves = {
+				resizes: () =>
+					resizePreview(
+						cells,
+						item.id,
+						5 + random(20),
+						10 + random(30),
+						{ columns: 24, minW, ratio: tiles.get(item.id)?.ratio },
+						tiles,
+					),
+				drags: () =>
+					dragPreview(
+						cells,
+						item.id,
+						random(25) - Math.floor(item.w / 2),
+						random(bottom(cells) + 1),
+						24,
+						tiles,
+					)?.cells ?? null,
+				reorders: () => {
+					const place = random(cells.length)
+
+					const next = stackPreview(cells, item.id, place, 24, tiles)
+
+					const others = readingOrder(cells).filter((id) => id !== item.id)
+
+					if (next) expect(readingOrder(next)).toEqual(others.toSpliced(place, 0, item.id))
+
+					return next
+				},
+			}
+
+			const moved = moves[kind]()
 
 			if (check(moved) && moved) {
-				seen[run % 3 === 0 ? 'resizes' : 'drags']++
+				seen[kind]++
 
 				cells = moved
 			}
 		}
+
+		expect(seen.reorders).toBeGreaterThan(200)
 
 		expect(seen.drags).toBeGreaterThan(300)
 
