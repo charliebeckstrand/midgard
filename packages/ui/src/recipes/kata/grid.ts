@@ -402,14 +402,20 @@ export const k = {
 		// the grip and the checkbox, one for the lines, and one for the actions. The
 		// picture is out of the flow, and the row keeps its place free.
 		lead: {
-			// The start padding is the width of the picture and 4px, to which the cell of
-			// the title adds its own padding. The least height keeps 8px above and below
-			// the picture in a row of one line.
 			row: [
 				'[--phone-row:grid] grid-cols-[auto_auto_minmax(0,1fr)_auto]',
 				'before:content-none after:content-none',
-				'relative min-h-14 content-center ps-11 sm:static sm:min-h-0 sm:ps-0',
+				'relative content-center sm:static sm:min-h-0 sm:ps-0',
 			],
+			// The size of the picture (`phoneLeadSize`): its box, and the room of the row for
+			// it. The start padding is the width of the picture and 4px, to which the cell of
+			// the title adds its own padding. The least height keeps 8px above and below
+			// the picture in a row of one line.
+			size: {
+				sm: { row: 'min-h-14 ps-11', box: 'size-10' },
+				md: { row: 'min-h-18 ps-15', box: 'size-14' },
+				lg: { row: 'min-h-24 ps-21', box: 'size-20' },
+			},
 			// The place of a cell in the grid. A control spans more rows than a row has
 			// lines, and a row with no cell has no height.
 			place: {
@@ -422,7 +428,7 @@ export const k = {
 			},
 			// The wash is on the row, as for the other cells (see `cell.base`).
 			cell: 'absolute inset-y-0 start-0 flex items-center p-0 [--row-wash:initial] sm:hidden',
-			box: 'flex size-10 items-center justify-center',
+			box: 'flex items-center justify-center',
 		},
 		// The classes that take the place of a class of the cell itself. They go before
 		// the `className` of the column, which thus wins over them. Each reads one

@@ -487,7 +487,9 @@ export function GridRowImpl<T>({
 					role={(columns[0] && cellPropsAt(columns[0], row, dataRowIndex)?.role) ?? 'cell'}
 					className={cn(k.phone.lead.cell)}
 				>
-					<div className={k.phone.lead.box}>{phone.lead(row as never)}</div>
+					<div className={cn(k.phone.lead.box, k.phone.lead.size[phone.leadSize].box)}>
+						{phone.lead(row as never)}
+					</div>
 				</TableCell>
 			)}
 		</Row>

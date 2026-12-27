@@ -70,8 +70,8 @@ export const [GridUnselectableContext, useGridUnselectable] = createContext<
  * The columns that a row shows on a phone (see
  * {@link GridDataProps.phoneColumns}), or `null` for a grid with no phone
  * layout. The value keeps its identity while its columns and its
- * {@link GridDataProps.phoneLead} stay the same, so a render of the grid does
- * not render the cells.
+ * {@link GridDataProps.phoneLead} stay the same, with its size, so a render of
+ * the grid does not render the cells.
  *
  * @internal
  */
