@@ -3,8 +3,8 @@ import { usePhotoUploads } from 'shared/photos'
 import { useSaveRecord } from '../../queries/records-queries'
 import type { CatalogCover, RecordDraft } from '../../types'
 
-/** What the user chooses: a cover of the archive, a picture of their own, or no cover. */
-export type CoverChoice = CatalogCover | File | undefined
+/** What the user chooses: a cover of the archive, or a picture of their own. */
+export type CoverChoice = CatalogCover | File
 
 /** The cover as a save writes it. */
 type CoverDraft = RecordDraft['cover']

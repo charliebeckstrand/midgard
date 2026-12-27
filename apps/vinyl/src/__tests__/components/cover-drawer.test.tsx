@@ -122,7 +122,7 @@ it('gives the cover of the pressing back after the user chose another', async ()
 	expect(coverTexts(drawer)).toEqual(['Japan2007', 'Germany2007', 'This pressing'])
 })
 
-it('gives the cover of the album back after the user removed it', async () => {
+it('offers the cover of the album to a record with no cover', async () => {
 	vi.mocked(fetchCoveredPressings).mockResolvedValue([])
 
 	vi.mocked(fetchRelease).mockResolvedValue(
@@ -170,7 +170,7 @@ it('uploads a picture of the user, and saves it as the cover', async () => {
 	const file = new File(['x'], 'sleeve.jpg', { type: 'image/jpeg' })
 
 	await act(async () =>
-		fireEvent.change(drawer.getByLabelText('Use your own picture', { selector: 'input' }), {
+		fireEvent.change(drawer.getByLabelText('Upload cover', { selector: 'input' }), {
 			target: { files: [file] },
 		}),
 	)
@@ -185,19 +185,6 @@ it('uploads a picture of the user, and saves it as the cover', async () => {
 	})
 })
 
-it('removes the cover', async () => {
-	const { drawer, onClose } = setup()
-
-	fireEvent.click(drawer.getByRole('button', { name: 'No cover' }))
-
-	await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
-
-	expect(saveRecord).toHaveBeenCalledExactlyOnceWith('r1', {
-		...recordDraft(record),
-		cover: undefined,
-	})
-})
-
 it('names the cover on record that the list does not hold', async () => {
 	const { drawer } = setup(makeRecord({ cover: { kind: 'release', id: 'old' } }))
 
@@ -209,9 +196,7 @@ it('names the cover on record that the list does not hold', async () => {
 it('takes only a picture of the user for a record that the catalog does not hold', () => {
 	const { drawer } = setup(makeRecord({ releaseId: undefined, releaseGroupId: undefined }))
 
-	expect(drawer.getByRole('button', { name: 'Use your own picture' })).toBeInTheDocument()
-
-	expect(drawer.queryByRole('button', { name: 'No cover' })).toBeNull()
+	expect(drawer.getByRole('button', { name: 'Upload cover' })).toBeInTheDocument()
 
 	expect(drawer.queryByText('Loading covers')).toBeNull()
 

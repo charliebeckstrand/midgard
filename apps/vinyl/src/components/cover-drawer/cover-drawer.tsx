@@ -2,7 +2,6 @@
 
 import { Check } from 'lucide-react'
 import { MAX_PHOTO_BYTES, PHOTO_TYPES } from 'shared/photos'
-import { Button } from 'ui/button'
 import { cn } from 'ui/core'
 import {
 	Drawer,
@@ -119,7 +118,7 @@ function CoversNote({
 	)
 }
 
-/** The content of the drawer: the covers of the album, and under them a picture of the user or no cover. */
+/** The content of the drawer: the covers of the album, and under them the upload of another picture. */
 function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => void }) {
 	const pressings = useCoveredPressings(record.releaseGroupId)
 
@@ -168,24 +167,16 @@ function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => v
 			</DrawerBody>
 
 			<DrawerFooter>
-				<Flex gap="sm" wrap>
-					{record.cover !== undefined && (
-						<Button variant="plain" disabled={choose.isPending} onClick={() => save(undefined)}>
-							No cover
-						</Button>
-					)}
-
-					<FileUploadButton
-						variant="outline"
-						accept={PHOTO_TYPES.join(',')}
-						maxSize={MAX_PHOTO_BYTES}
-						value={null}
-						disabled={choose.isPending}
-						onAccept={([file]) => file && save(file)}
-					>
-						Use your own picture
-					</FileUploadButton>
-				</Flex>
+				<FileUploadButton
+					variant="outline"
+					accept={PHOTO_TYPES.join(',')}
+					maxSize={MAX_PHOTO_BYTES}
+					value={null}
+					disabled={choose.isPending}
+					onAccept={([file]) => file && save(file)}
+				>
+					Upload cover
+				</FileUploadButton>
 			</DrawerFooter>
 		</>
 	)
