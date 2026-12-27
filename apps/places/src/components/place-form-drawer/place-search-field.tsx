@@ -85,6 +85,10 @@ export function PlaceSearchField({
 		// keeps the focus. The focus below then opens the menu.
 		search.current?.blur()
 
+		// The old position goes, so the search starts a new list also where its menu
+		// is open when the answer comes.
+		setHere(undefined)
+
 		const from = document.activeElement
 
 		locate((position) => {

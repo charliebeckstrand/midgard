@@ -75,7 +75,7 @@ Coordinates are the exact position of the place, so the address is then not requ
 The geocoder gives only the town near them, and the place saves without it.
 Coordinates have no name either, so a new trip asks for the name of such a place.
 
-"Use my location" under the search in the form of a place lists the places near the reader, the nearest first, with no text to type.
+"Use my location" under the search in the form of a place lists the places near the reader, the nearest first.
 The browser asks for the permission at the first press, and the app does not read the location before it.
 The last match is the location itself, for a place that the map data does not have.
 The list leaves out house numbers, buildings, and roads, because on a street they are the nearest objects.

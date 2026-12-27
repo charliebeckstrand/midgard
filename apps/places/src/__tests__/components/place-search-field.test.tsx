@@ -315,11 +315,8 @@ describe('Use my location', () => {
 
 		onTestFinished(() => void Reflect.deleteProperty(navigator, 'geolocation'))
 
-		const answer = () => {
-			const coords = { latitude: 45.71840004, longitude: -123.9351 } as GeolocationCoordinates
-
-			act(() => getCurrentPosition.mock.lastCall?.[0]({ coords } as GeolocationPosition))
-		}
+		const answer = (at = { latitude: 45.71840004, longitude: -123.9351 }) =>
+			act(() => getCurrentPosition.mock.lastCall?.[0]({ coords: at } as GeolocationPosition))
 
 		const refuse = (code: number) =>
 			act(() =>
@@ -391,6 +388,28 @@ describe('Use my location', () => {
 		await waitFor(() =>
 			expect(fetchMock.mock.lastCall?.[0]).toMatch(/q=Harbor.*lat=45\.7184&lon=-123\.9351$/),
 		)
+	})
+
+	it('lists again for a second press, also where the reader opened the search first', async () => {
+		stubInn()
+
+		const { answer } = stubLocation()
+
+		const { search } = renderFields({ address: '' })
+
+		fireEvent.click(button())
+
+		answer()
+
+		await screen.findAllByRole('option')
+
+		fireEvent.click(button())
+
+		act(() => search.focus())
+
+		answer({ latitude: 46.2, longitude: -123.8 })
+
+		expect(await screen.findByRole('option', { name: /46\.2, -123\.8/ })).toBeInTheDocument()
 	})
 
 	it('does not take the focus from a field that the reader went to', () => {
