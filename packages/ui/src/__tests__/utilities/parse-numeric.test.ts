@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { finiteOrUndefined, parseNumeric } from '../../utilities/parse-numeric'
+import { finiteOrUndefined, parseNumberText, parseNumeric } from '../../utilities/parse-numeric'
 
 describe('parseNumeric', () => {
 	it('parses plain numbers, comma grouping, currency, percent, and accounting negatives', () => {
@@ -25,7 +25,7 @@ describe('parseNumeric', () => {
 		expect(parseNumeric('-$50')).toBe(-50)
 
 		// A leading decimal point and surrounding whitespace still read as numbers:
-		// the fast-reject gate runs after the trim and admits a `.`-led value.
+		// the shape test runs after the trim and admits a `.`-led value.
 		expect(parseNumeric('.5')).toBe(0.5)
 
 		expect(parseNumeric('  42  ')).toBe(42)
@@ -130,6 +130,16 @@ describe('parseNumeric', () => {
 		}
 
 		expect(parseNumeric(Number.POSITIVE_INFINITY)).toBeNull()
+	})
+})
+
+describe('parseNumberText', () => {
+	it.each([2 ** 60, -(2 ** 60), 1e21, 1e-7, 1234.5, 0])('reads back the text of %d', (number) => {
+		expect(parseNumberText(String(number))).toBe(number)
+	})
+
+	it.each(['Infinity', 'NaN', '90071992547409931', '1,5', ''])('gives null for %j', (text) => {
+		expect(parseNumberText(text)).toBeNull()
 	})
 })
 

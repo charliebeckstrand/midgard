@@ -27,6 +27,8 @@ import { FieldProbe } from '../helpers/field-probe'
 // The built-in range operator, which the rule passes to the value input.
 const BETWEEN = findBuiltInOperator('between')
 
+const IN = findBuiltInOperator('in')
+
 const fields: QueryField[] = [
 	{ name: 'name', label: 'Name', type: 'text' },
 	{ name: 'age', label: 'Age', type: 'number' },
@@ -660,6 +662,39 @@ describe('QueryBuilderRuleValue', () => {
 		fireEvent.change(input, { target: { value: '42' } })
 
 		expect(onChange).toHaveBeenCalledWith(42)
+	})
+
+	it('keeps each member of a number set a number, also past the safe integers', () => {
+		const onChange = vi.fn()
+
+		renderUI(
+			<QueryBuilderRuleValue
+				field={AGE}
+				value={[2 ** 60]}
+				operator={IN}
+				onValueChange={onChange}
+			/>,
+		)
+
+		const input = screen.getByRole('textbox', { name: 'Age value' })
+
+		const add = (text: string) => {
+			fireEvent.change(input, { target: { value: text } })
+
+			fireEvent.keyDown(input, { key: 'Enter' })
+		}
+
+		add('90071992547409931')
+
+		expect(onChange).not.toHaveBeenCalled()
+
+		add('$1.50')
+
+		expect(onChange).toHaveBeenLastCalledWith([2 ** 60, 1.5])
+
+		add(String(2 ** 70))
+
+		expect(onChange).toHaveBeenLastCalledWith([2 ** 60, 2 ** 70])
 	})
 
 	it('renders empty number input when value is null', () => {

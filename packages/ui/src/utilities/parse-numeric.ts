@@ -66,6 +66,26 @@ export function parseNumeric(value: unknown): number | null {
 	return negative ? -parsed : parsed
 }
 
+/** A number in the exponent form, as `String` writes a very small or a very large number. @internal */
+const EXPONENT_NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)e[+-]?\d+$/i
+
+/**
+ * The number of a text that stands for a number value, such as a paste into a
+ * number cell or a member of a number set, else `null`. It reads the text as
+ * {@link parseNumeric} does, in the exponent form, or as `String` writes a
+ * number. A text that is equal to the `String` of its number loses nothing, also
+ * past `Number.MAX_SAFE_INTEGER`.
+ *
+ * @internal
+ */
+export function parseNumberText(text: string): number | null {
+	const number = Number(text)
+
+	const exact = EXPONENT_NUMBER.test(text) || String(number) === text
+
+	return parseNumeric(exact ? number : text)
+}
+
 /**
  * `value` when it is a finite number, else `undefined`. A `NaN` or an
  * infinite value, such as a `parseFloat('')` from an input, thus reads as no

@@ -1,5 +1,5 @@
 import { reduceNumbers } from '../../../../utilities/aggregate'
-import { parseNumeric } from '../../../../utilities/parse-numeric'
+import { parseNumberText } from '../../../../utilities/parse-numeric'
 import { inferEditorKind } from '../grid-edit/utilities'
 import type { GridRowStep } from './range'
 import { readIsoDay } from './series'
@@ -137,22 +137,6 @@ const BOOLEAN_TEXT = new Map([
 	['0', false],
 ])
 
-/** A number in the exponent form, as a copy writes a very small or a very large number. */
-const EXPONENT_NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)e[+-]?\d+$/i
-
-/**
- * The number of a text, as sort and filter read it, or as a copy writes it. A
- * copy writes a number with `String`, so a text that is equal to the `String` of
- * its number loses nothing, also past `Number.MAX_SAFE_INTEGER`.
- */
-function readNumber(text: string): number | null {
-	const number = Number(text)
-
-	const copied = EXPONENT_NUMBER.test(text) || String(number) === text
-
-	return parseNumeric(copied ? number : text)
-}
-
 /** An ISO date with a time, as a copy writes a `Date`: its date, and its day of the month. */
 const ISO_INSTANT = /^((?:\d{4}|[+-]\d{6})-\d{2}-(\d{2}))T/
 
@@ -174,7 +158,7 @@ export function readDate(text: string): Date | null {
 
 /** The value of a text in the kind of `like`, a value that is no text, or `null` when it does not fit. */
 function readAs(text: string, like: unknown): unknown {
-	if (typeof like === 'number') return readNumber(text)
+	if (typeof like === 'number') return parseNumberText(text)
 
 	if (typeof like === 'boolean') return BOOLEAN_TEXT.get(text.toLowerCase()) ?? null
 

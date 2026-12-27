@@ -13,7 +13,7 @@ import { fromCalendarDate, toCalendarDate } from '../../../core/iso-day'
 import { useControlLock } from '../../../primitives/control/context'
 import { useIntl } from '../../../primitives/intl/context'
 import { Flex } from '../../../structure/flex'
-import { finiteOrUndefined, parseNumeric } from '../../../utilities/parse-numeric'
+import { finiteOrUndefined, parseNumberText } from '../../../utilities/parse-numeric'
 import type { QueryField, QueryOperator } from '../engine/types'
 import { useQueryValueEditor } from './context'
 import { queryBuilderMessages } from './query-builder-messages'
@@ -51,13 +51,13 @@ function toMembers(value: unknown): string[] {
 
 /**
  * Whether a tag can be a member of the set of `field`. A member of a `number`
- * field must read as a number ({@link parseNumeric}), and each other member can
- * be any text.
+ * field must read as a number ({@link parseNumberText}), and each other member
+ * can be any text.
  *
  * @internal
  */
 function isMember(field: QueryField, tag: string): boolean {
-	return field.type !== 'number' || parseNumeric(tag) !== null
+	return field.type !== 'number' || parseNumberText(tag) !== null
 }
 
 /**
@@ -68,7 +68,7 @@ function isMember(field: QueryField, tag: string): boolean {
  * @internal
  */
 function toSet(field: QueryField, tags: string[]): JsonValue {
-	return field.type === 'number' ? tags.map((tag) => parseNumeric(tag) ?? tag) : tags
+	return field.type === 'number' ? tags.map((tag) => parseNumberText(tag) ?? tag) : tags
 }
 
 /** A bound as a number, or `undefined` for a blank bound or one that is not a number. @internal */

@@ -22,6 +22,7 @@ A helper of `ui` that `ui/core` does not export lives here ([`CORE.md`](CORE.md)
 | `Aggregation` *(type)* | The built-in aggregation names. `PivotAggregation` and `GridAggregation` are aliases of it. |
 | `capitalizeFirst` | Returns `value` with its first letter uppercased and the rest unchanged. |
 | `parseNumeric` | Parses a data cell to a number, or `null`. It is the one numeric rule for data cells, so a blank gives `null`, not `0`. A list such as `1,2,3` and a numeric string too large to hold exactly also give `null`. |
+| `parseNumberText` | Parses a text that stands for a number value, such as a paste into a number cell. It reads as `parseNumeric` does, and also reads each text that `String` writes for a number. Import it from `utilities/parse-numeric`. |
 | `finiteOrUndefined` | `value` when it is a finite number, else `undefined`. Import it from `utilities/parse-numeric`. |
 | `SECOND`, `MINUTE`, `HOUR`, `DAY`, `WEEK`, `MONTH`, `YEAR` | Time units in milliseconds. `MONTH` and `YEAR` are approximations, for choosing a unit or a step only. Import them from `utilities/time-units`. |
 | `MAX_TIMEOUT` | The longest delay that the platform timer holds, 2³¹−1 ms. Import it from `utilities/time-units`. |
