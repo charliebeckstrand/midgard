@@ -167,7 +167,17 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 						</Button>
 					</div>
 				) : (
-					<div ref={viewRef} className={cn(k.relative.custom.panel)}>
+					<div
+						ref={viewRef}
+						className={cn(k.relative.custom.panel)}
+						// Each edit and each clear button of the two fields bubbles here. The
+						// text decides, because a half-typed date has no `Date` either.
+						onChange={(event) => {
+							const inputs = Array.from(event.currentTarget.querySelectorAll('input'))
+
+							if (inputs.every((input) => input.value === '')) state.custom.onEmptied()
+						}}
+					>
 						<Button
 							type="button"
 							variant="bare"
@@ -189,7 +199,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 								<DatePickerSingle
 									input
 									clearable={{ label: intl.formatMessage(datePickerMessages.clearStart) }}
-									value={state.custom.start}
+									value={state.custom.start ?? undefined}
 									onValueChange={state.custom.onStartChange}
 									readOnly={state.readOnly}
 									onMonthChange={props.onMonthChange}
@@ -208,7 +218,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 								<DatePickerSingle
 									input
 									clearable={{ label: intl.formatMessage(datePickerMessages.clearEnd) }}
-									value={state.custom.end}
+									value={state.custom.end ?? undefined}
 									onValueChange={state.custom.onEndChange}
 									readOnly={state.readOnly}
 									onMonthChange={props.onMonthChange}

@@ -437,6 +437,36 @@ describe('DatePicker (relative)', () => {
 		expect(onChange).toHaveBeenCalledExactlyOnceWith(null)
 	})
 
+	it('keeps the span while both dates are half-typed, and clears it with the last character', async () => {
+		const { user, onChange } = await openRelative({
+			initial: [{ from: new Date(2020, 0, 1), to: new Date(2020, 0, 5) }],
+		})
+
+		await user.click(screen.getByRole('button', { name: 'Custom range' }))
+
+		const start = screen.getByRole('textbox', { name: 'Start' })
+
+		const end = screen.getByRole('textbox', { name: 'End' })
+
+		await user.type(start, '{Backspace}')
+
+		await user.type(end, '{Backspace}')
+
+		expect(start).toHaveValue('01/01/202')
+
+		expect(end).toHaveValue('01/05/202')
+
+		expect(onChange).not.toHaveBeenCalled()
+
+		await user.clear(start)
+
+		expect(onChange).not.toHaveBeenCalled()
+
+		await user.clear(end)
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(null)
+	})
+
 	// The span of today is also the span of the Today preset, so the value alone
 	// does not tell that the fields committed it.
 	it('clears a typed span that equals a preset', async ({ clock }) => {

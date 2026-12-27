@@ -130,7 +130,7 @@ describe('useDatePickerRelativeState', () => {
 			expect(onChange).toHaveBeenCalledWith([{ from: Jan1, to: Jan31 }])
 		})
 
-		it('keeps the committed span until both endpoints are cleared', () => {
+		it('keeps the committed span until the inputs are empty', () => {
 			const onChange = vi.fn()
 
 			const { result } = renderHook(() =>
@@ -154,9 +154,14 @@ describe('useDatePickerRelativeState', () => {
 			// A draft that is not complete gives no Clear in custom mode.
 			expect(result.current.footer.footerButtons).toEqual([])
 
+			// A half-typed field also gives `null`, so two empty dates clear nothing.
 			act(() => result.current.custom.onEndChange(null))
 
 			expect(result.current.custom).toMatchObject({ start: null, end: null })
+
+			expect(result.current.value).toEqual([{ from: Jan1, to: Jan31 }])
+
+			act(() => result.current.custom.onEmptied())
 
 			expect(result.current.value ?? null).toBeNull()
 		})

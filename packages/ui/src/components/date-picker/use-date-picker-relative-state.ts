@@ -260,18 +260,13 @@ export function useDatePickerRelativeState({
 	// Applies a draft change: stores it and, once both endpoints are
 	// valid, commits a single custom span (order normalized so `from <= to`). A
 	// draft with one date leaves the committed value untouched: the chip persists
-	// until the range is complete. A draft with no date clears the custom span that
-	// it committed, as the footer Clear does. A completed custom span replaces any
-	// preset selection (they are mutually exclusive).
+	// until the range is complete, and so does a draft with no date, because a
+	// half-typed field also gives `null`. The clear of both fields goes through
+	// `clearEmptied`. A completed custom span replaces any preset selection (they
+	// are mutually exclusive).
 	const applyDraft = useCallback(
 		(next: RelativeDraft) => {
 			if (field.readOnly) return
-
-			if (!next.from && !next.to && next.committed) {
-				handleClear()
-
-				return
-			}
 
 			if (!next.from || !next.to) {
 				setDraft(next)
@@ -289,7 +284,7 @@ export function useDatePickerRelativeState({
 
 			setValue([{ from, to }])
 		},
-		[field.readOnly, handleClear, setValue],
+		[field.readOnly, setValue],
 	)
 
 	// Stable events, so an endpoint handler reads the latest other endpoint
@@ -301,6 +296,12 @@ export function useDatePickerRelativeState({
 	const setCustomEnd = useStableEvent((date: Date | null) =>
 		applyDraft({ ...draft, to: date ?? undefined }),
 	)
+
+	// Runs when the two inputs hold no text. It clears the span that they
+	// committed, and it leaves a preset alone.
+	const clearEmptied = useStableEvent(() => {
+		if (draft.committed) handleClear()
+	})
 
 	// Both endpoints settled: the custom range is complete and Clear-able.
 	const customComplete = draft.from !== undefined && draft.to !== undefined
@@ -431,6 +432,7 @@ export function useDatePickerRelativeState({
 			end: draft.to ?? null,
 			onStartChange: setCustomStart,
 			onEndChange: setCustomEnd,
+			onEmptied: clearEmptied,
 		},
 		footer: {
 			active: null,

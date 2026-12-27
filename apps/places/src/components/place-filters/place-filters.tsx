@@ -136,8 +136,8 @@ function VisitedWhenField({ name }: { name: string }) {
 			// field from inside a panel the reader opened to pick with, next to
 			// a Clear on the bar that undoes every field: two controls of the
 			// same name, one step apart, with different reach. Each date of a
-			// custom range has its own clear button. A Today shortcut in its
-			// calendar saves nothing, because today is one press away there.
+			// custom range has its own clear button. Its calendars show no Today
+			// button, because the Today preset already selects today.
 			footer={false}
 			aria-label="Visited when"
 			placeholder="Any time"
