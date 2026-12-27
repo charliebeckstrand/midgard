@@ -87,8 +87,8 @@ const OTHER_PART =
 /** The word before the clause of a splatter, whose commas can be between its own colors. */
 const WITH = /\bwith\b|\bw\//
 
-/** A splatter, and what comes after the last `on`, as in `red splatter on white`. */
-const SPLATTER_ON = new RegExp(`^(.*(?:${SPLATTER.source}).*)\\bon\\b(.*)$`)
+/** A splatter, and what comes after the next `on`, as in `red splatter on white`. */
+const SPLATTER_ON = new RegExp(`^(.*(?:${SPLATTER.source}).*?)\\bon\\b(.*)$`)
 
 /** What ends a clause of a note. */
 const CLAUSE_END = /[,()[\]+]|\bin\b|\bon\b/

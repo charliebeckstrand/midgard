@@ -52,16 +52,16 @@ function readFacts() {
 }
 
 const FIRST_FACTS = [
-	['Note', 'United pressing'],
 	['Released', 'January 1, 2008'],
 	['Country', 'United States'],
 	['Label', 'TBD Records'],
+	['Number', 'TBD0001'],
 ]
 
 const MORE_FACTS = [
-	['Number', 'TBD0001'],
 	['Format', '12-inch'],
 	['Genres', 'Alternative rock, art rock'],
+	['Note', 'United pressing'],
 ]
 
 it('shows the first facts on a phone, and the others on request', async () => {

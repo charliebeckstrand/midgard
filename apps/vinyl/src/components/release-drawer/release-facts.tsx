@@ -56,7 +56,8 @@ export type ReleaseFactsProps = {
 }
 
 /**
- * What the catalog tells about a pressing. A phone shows the first facts, and
+ * What the catalog tells about a pressing, with the color of the vinyl first
+ * and any other note last. A phone shows the first facts, and
  * the others open under them, so the tracks stay near the top. A wide screen
  * has the tracks beside the facts, and shows each fact.
  */
@@ -65,8 +66,12 @@ export function ReleaseFacts({ pressing, release }: ReleaseFactsProps) {
 
 	const { releasedOn } = pressing
 
+	const note = pressingNote(pressing)
+
+	const isColor = readVinylLook(pressing.note) !== undefined
+
 	const all: Fact[] = [
-		[readVinylLook(pressing.note) ? 'Color' : 'Note', pressingNote(pressing)],
+		['Color', isColor && note],
 		[
 			'Released',
 			releasedOn && <DateTime value={releasedOn} format={releaseDateFormat(releasedOn)} />,
@@ -76,6 +81,7 @@ export function ReleaseFacts({ pressing, release }: ReleaseFactsProps) {
 		['Number', pressing.catalogNumber],
 		['Format', formatDiscs(pressing.format, release?.discs)],
 		['Genres', release && formatGenres(release.genres)],
+		['Note', !isColor && note],
 	]
 
 	const facts = all.filter(([, value]) => value)

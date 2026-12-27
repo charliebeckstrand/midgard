@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { BarcodeScannerProps } from '../../components/barcode-scanner'
@@ -61,6 +61,16 @@ it('gives the barcode that the camera sees', async () => {
 	expect(await screen.findByText('Point the camera at the barcode')).toBeInTheDocument()
 
 	await waitFor(() => expect(onScan).toHaveBeenCalledExactlyOnceWith(BARCODE))
+})
+
+it('goes to the search on a press', () => {
+	const onSearch = vi.fn()
+
+	setup({ onSearch })
+
+	fireEvent.click(screen.getByRole('button', { name: 'Search instead' }))
+
+	expect(onSearch).toHaveBeenCalledOnce()
 })
 
 it('reads on after a barcode that the page refuses', async () => {

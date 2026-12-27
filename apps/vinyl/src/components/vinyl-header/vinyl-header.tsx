@@ -23,7 +23,7 @@ export type VinylHeaderProps = {
  * The bar at the top of the page: the trail, the scanner, the search, the
  * appearance settings, and the menu of the user. The trail is `Vinyl` on the
  * base page, and `Vinyl › Jazz` below it. A trail that does not fit gives way
- * from the left, so a phone shows `… › Jazz`, as in the other apps.
+ * from the left, so a long name shows as `… › Birthday presents`, as in the other apps.
  */
 export function VinylHeader({ user, page }: VinylHeaderProps) {
 	return (

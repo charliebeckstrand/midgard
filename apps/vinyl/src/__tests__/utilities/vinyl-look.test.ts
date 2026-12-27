@@ -77,6 +77,10 @@ describe('readVinylLook', () => {
 			'red, blue splatter on white vinyl with black labels',
 			{ body: ['white'], drops: ['red', 'blue'] },
 		],
+		[
+			'red, blue splatter on clear vinyl, hype sticker on front',
+			{ body: ['clear'], drops: ['red', 'blue'] },
+		],
 		['red splatter', { drops: ['red'] }],
 		['rainbow splatter', { drops: ['red', 'orange', 'yellow', 'green', 'blue', 'purple'] }],
 	])('reads the splatter of %s', (note, parts) => {
