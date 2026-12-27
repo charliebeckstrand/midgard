@@ -1,4 +1,4 @@
 import { appConfig, withAuth } from 'auth/config'
 
-// The records and the folders are Mimir's, in asgard, through the gateway.
+// The gateway sends `/api/*` to Mimir, in asgard, which holds the data of the apps.
 export default withAuth(appConfig, { gatewayApi: true })

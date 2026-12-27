@@ -25,3 +25,21 @@ it('lists Account, with the email, directly above Sign out', async () => {
 	// The menu has no heading with the name or the email.
 	expect(screen.getAllByText('ann@example.com')).toHaveLength(1)
 })
+
+it('offers the verification link to a user whose email is not verified', async () => {
+	render(
+		<UIProvider>
+			<UserMenu user={{ ...user, is_verified: false }} />
+		</UIProvider>,
+	)
+
+	fireEvent.click(screen.getByRole('button', { name: 'Account' }))
+
+	const items = await screen.findAllByRole('menuitem')
+
+	expect(items.map((item) => item.textContent)).toEqual([
+		'Verify your email',
+		'Accountann@example.com',
+		'Sign out',
+	])
+})

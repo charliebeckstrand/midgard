@@ -1,5 +1,5 @@
 import { requireSession } from 'auth'
-import { Flex } from 'ui/structure/flex'
+import { StackedLayout } from 'ui/layouts'
 import { EmptyCollection } from '@/components/empty-collection'
 import { VinylHeader } from '@/components/vinyl-header'
 
@@ -14,12 +14,8 @@ export default async function Page() {
 	const { user } = await requireSession()
 
 	return (
-		<Flex direction="col" className="min-h-dvh">
-			<VinylHeader user={user} />
-
-			<main className="flex grow flex-col">
-				<EmptyCollection />
-			</main>
-		</Flex>
+		<StackedLayout className="min-h-dvh" header={<VinylHeader user={user} />}>
+			<EmptyCollection />
+		</StackedLayout>
 	)
 }
