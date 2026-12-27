@@ -49,9 +49,9 @@ function moveEnds({ start, end: last }: RangeDraft, end: RangeEnd): RangeMove {
 	return end === 'start' ? { fixed: last, from: start } : { fixed: start, from: last }
 }
 
-/** Whether two moves hold the same days. */
-function sameMove(a: RangeMove, b: RangeMove): boolean {
-	return sameDayOrEmpty(a.fixed, b.fixed) && sameDayOrEmpty(a.from, b.from)
+/** Whether the dates of the two fields are not the days of `move`. */
+function isStale(move: RangeMove | null, ends: RangeMove): boolean {
+	return !!move && !(sameDayOrEmpty(move.fixed, ends.fixed) && sameDayOrEmpty(move.from, ends.from))
 }
 
 /**
@@ -68,16 +68,16 @@ function sameMove(a: RangeMove, b: RangeMove): boolean {
  * Selection commits the `[Date, Date]` immediately. The trigger label and any
  * `onValueChange` therefore update on the click that closes the popover, rather
  * than after its exit animation. The in-progress reducer state (the pinned start
- * and previewed end) is reset on `onExitComplete`. Both endpoints therefore stay
+ * and previewed end) stays until the next open. Both endpoints therefore stay
  * rendered through the exit animation, instead of snapping to the freshly
- * committed value mid-fade.
+ * committed value mid-fade. Each open starts a new pick, also an open by the
+ * owner of a controlled `open`. So does a finished pick when that owner keeps
+ * the calendar open.
  *
  * @returns Trigger props, popover plumbing, `onTriggerKeyDown`,
  * `onFieldKeyDown` (the same for a typed field), `openEnd`, the refs of the two
  * calendar buttons, `activeEnd` (the
- * end whose field opened the calendar last),
- * `onExitComplete` (resets the in-progress selection after the exit
- * animation), `entryFocusRef` (the day that gets focus on open), and the
+ * end whose field opened the calendar last), `entryFocusRef` (the day that gets focus on open), and the
  * `calendar`/`footer` prop bundles. `calendar` exposes
  * `rangeStart`/`rangeEnd`/`hoverDate` for the in-progress selection.
  * @internal
@@ -147,14 +147,14 @@ export function useDatePickerRangeState({
 
 	const entryFocusRef = useDatePickerGridEntryFocus(listboxId, calendarRef)
 
-	// The in-progress selection, by the range rules of the calendar. Its reset is
-	// deferred to `onExitComplete` (and re-run on the next open) so the pinned
-	// start and previewed end survive the exit animation rather than collapsing
-	// onto the committed value mid-fade.
+	// The in-progress selection, by the range rules of the calendar. Its reset
+	// waits for the next open, so the pinned start and previewed end survive the
+	// exit animation rather than collapsing onto the committed value mid-fade.
 	const {
 		rangeStart,
 		select,
 		moveEnd,
+		finished,
 		reset: resetSelection,
 		endpoints,
 	} = useCalendarRangeSelection(value)
@@ -168,12 +168,6 @@ export function useDatePickerRangeState({
 	const startButtonRef = useRef<HTMLButtonElement>(null)
 
 	const endButtonRef = useRef<HTMLButtonElement>(null)
-
-	const resetMove = () => {
-		resetSelection()
-
-		setMove(null)
-	}
 
 	const draft = useDatePickerRangeDraft({
 		name,
@@ -206,26 +200,41 @@ export function useDatePickerRangeState({
 		onOpenChange: onOpenChangeProp,
 		readOnly: field.readOnly,
 		setTouched,
-		onOpen: resetMove,
 		onClose: draft.close,
 		returnFocusTo: input ? { start: draft.startRef, end: endInputRef }[activeEnd] : undefined,
 	})
 
 	// The dates of the two fields can change while the calendar is open, because
 	// the reader can type in a field. The open itself can also commit a partial
-	// entry (`openEnd`). The move then starts again from the new dates.
+	// entry (`openEnd`). The pick then starts again from the new dates. It also
+	// starts again at each open, and after a finished pick while the calendar stays
+	// open.
 	const ends = moveEnds(draft, activeEnd)
 
-	if (open && move && !sameMove(move, ends)) {
-		setMove({ ...ends, picked: null })
+	const [wasOpen, setWasOpen] = useState(open)
 
-		if (ends.fixed) moveEnd(ends.fixed, ends.from)
-		else resetSelection()
+	if (open !== wasOpen) {
+		setWasOpen(open)
+
+		if (!open) setMove(null)
+	}
+
+	const restarts = !wasOpen || finished || isStale(move, ends)
+
+	if (open && restarts) {
+		resetSelection()
+
+		if (move) {
+			setMove({ ...ends, picked: null })
+
+			moveEnd(ends.fixed, ends.from)
+		}
 	}
 
 	// Opens the calendar to move one end. The date of the other field stays, so one
-	// press gives the range. While the other field is empty, no date can stay, and
-	// the calendar takes the two presses of a new range.
+	// press gives the range. While the other field is empty, no date can stay. The
+	// calendar then opens on the date of the field, and takes the two presses of a
+	// new range.
 	const openEnd = (end: RangeEnd) => {
 		if (field.readOnly) return
 
@@ -248,13 +257,12 @@ export function useDatePickerRangeState({
 		const start = () => {
 			setActiveEnd(end)
 
-			// The open resets the selection, so the move comes after it.
 			openCalendar()
 
 			setMove({ ...next, picked })
 
 			if (picked) moveEnd(picked, null)
-			else if (next.fixed) moveEnd(next.fixed, next.from)
+			else moveEnd(next.fixed, next.from)
 		}
 
 		if (!open) {
@@ -289,7 +297,7 @@ export function useDatePickerRangeState({
 
 			// The selection pins the end, so the span stays rendered through the
 			// exit animation. The commit runs now: the trigger and `onValueChange`
-			// update on this click instead of waiting for `onExitComplete`.
+			// update on this click instead of waiting for the end of the exit.
 			setValue(range)
 
 			closeCalendar()
@@ -354,7 +362,6 @@ export function useDatePickerRangeState({
 		startButtonRef,
 		endButtonRef,
 		activeEnd,
-		onExitComplete: resetMove,
 		setReference,
 		setFloating: refs.setFloating,
 		getReference,

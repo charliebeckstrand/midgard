@@ -1,4 +1,4 @@
-import { createRef } from 'react'
+import { createRef, useState } from 'react'
 import { beforeEach, describe, expect, vi } from 'vitest'
 import type { DatePickerProps } from '../../components/date-picker'
 import { DatePicker } from '../../components/date-picker'
@@ -290,6 +290,63 @@ describe('DatePicker range input', () => {
 		expect(screen.getByRole('dialog')).toBeInTheDocument()
 
 		expect(screen.queryByText('Enter a valid date (MM/DD/YYYY).')).not.toBeInTheDocument()
+	})
+
+	it('opens on the lone date of the field itself, and takes two presses', async () => {
+		const { user } = renderInputs()
+
+		await user.type(start(), '03152027')
+
+		await user.keyboard('{ArrowDown}')
+
+		expect(day(/March 15,/)).toHaveFocus()
+
+		expect(day(/March 15,/)).toHaveAttribute('aria-selected', 'true')
+
+		await user.click(day(/March 18,/))
+
+		expect(screen.getAllByRole('option', { selected: true })).toEqual([day(/March 18,/)])
+
+		await user.click(day(/March 20,/))
+
+		expect(start()).toHaveValue('03/18/2027')
+
+		expect(end()).toHaveValue('03/20/2027')
+	})
+
+	it('takes two presses after the field with the only date takes over the open calendar', async () => {
+		const { user } = renderInputs()
+
+		await user.type(start(), '03152027')
+
+		await openCalendar(user, 'End')
+
+		await openCalendar(user, 'Start')
+
+		expect(day(/March 15,/)).toHaveFocus()
+
+		await user.click(day(/March 18,/))
+
+		await user.click(day(/March 20,/))
+
+		expect(start()).toHaveValue('03/18/2027')
+
+		expect(end()).toHaveValue('03/20/2027')
+	})
+
+	it('moves the end again after a press while the owner keeps the calendar open', async () => {
+		const onValueChange = vi.fn()
+
+		const { user } = renderInputs({ open: true, defaultValue: [JAN_3, JAN_9], onValueChange })
+
+		await openCalendar(user, 'Start')
+
+		// The day that the field holds already is a press too.
+		await user.click(day(/January 3,/))
+
+		await user.click(day(/January 5,/))
+
+		expect(onValueChange).toHaveBeenLastCalledWith([new Date(2027, 0, 5), JAN_9])
 	})
 
 	it('drops a lone date when the calendar gives a range, also after a clear', async () => {
@@ -794,6 +851,22 @@ describe('DatePicker range input + Form', () => {
 		expect(onSubmit.mock.lastCall?.[0]).toEqual({ span: [DEC_28, JAN_9] })
 	})
 
+	it('marks only the field with the text that is no date after a refused submit', async () => {
+		const { user, onSubmit, submit } = renderForm()
+
+		await user.type(start(), '12282026')
+
+		await user.type(end(), '02312027')
+
+		await submit()
+
+		expect(onSubmit).not.toHaveBeenCalled()
+
+		expect(end()).toHaveAttribute('aria-invalid', 'true')
+
+		expect(start()).not.toHaveAttribute('aria-invalid', 'true')
+	})
+
 	it('refuses a submit with Enter in the filled field', async () => {
 		const { user, onSubmit } = renderForm()
 
@@ -879,6 +952,16 @@ describe('DatePicker range months', () => {
 		expect(screen.getByRole('listbox')).toHaveAccessibleName('January 2027')
 	})
 
+	it('shows the last month of the calendar alone', async () => {
+		const { user } = renderInputs({ defaultValue: [JAN_3, new Date(9999, 11, 31)] })
+
+		await openCalendar(user, 'End')
+
+		expect(screen.getByRole('listbox')).toHaveAccessibleName('December 9999')
+
+		expect(screen.getAllByRole('option')).toHaveLength(31)
+	})
+
 	it('moves the focus across the two months, and steps the view after them', async () => {
 		const onMonthChange = vi.fn()
 
@@ -946,5 +1029,84 @@ describe('DatePicker range months', () => {
 		await user.click(day(/December 28/))
 
 		expect(onValueChange).toHaveBeenCalledExactlyOnceWith([DEC_28, JAN_9])
+	})
+})
+
+describe('DatePicker range with an open that its owner controls', () => {
+	it('starts a new range when the owner opens the calendar after a field did', async () => {
+		const onValueChange = vi.fn()
+
+		function Owner() {
+			const [open, setOpen] = useState(false)
+
+			return (
+				<>
+					<button type="button" onClick={() => setOpen(true)}>
+						Edit dates
+					</button>
+					<Field>
+						<Label>Dates</Label>
+						<DatePicker
+							range
+							input
+							open={open}
+							onOpenChange={setOpen}
+							defaultValue={[JAN_3, JAN_9]}
+							onValueChange={onValueChange}
+						/>
+					</Field>
+				</>
+			)
+		}
+
+		const user = setupUser()
+
+		renderUI(<Owner />)
+
+		await openCalendar(user, 'End')
+
+		await user.keyboard('{Escape}')
+
+		await user.click(screen.getByRole('button', { name: 'Edit dates' }))
+
+		await user.click(day(/January 20,/))
+
+		expect(onValueChange).not.toHaveBeenCalled()
+
+		await user.click(day(/January 22,/))
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith([
+			new Date(2027, 0, 20),
+			new Date(2027, 0, 22),
+		])
+	})
+
+	it('starts a new range after a finished one while the owner keeps the calendar open', async () => {
+		const onValueChange = vi.fn()
+
+		const user = setupUser()
+
+		renderUI(
+			<DatePicker
+				range
+				aria-label="Dates"
+				open
+				defaultValue={[JAN_3, JAN_9]}
+				onValueChange={onValueChange}
+			/>,
+		)
+
+		await user.click(day(/January 12,/))
+
+		await user.click(day(/January 14,/))
+
+		await user.click(day(/January 20,/))
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith([
+			new Date(2027, 0, 12),
+			new Date(2027, 0, 14),
+		])
+
+		expect(screen.getAllByRole('option', { selected: true })).toEqual([day(/January 20,/)])
 	})
 })

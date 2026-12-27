@@ -87,10 +87,16 @@ export function DatePickerRangeInputs({
 				: intl.formatMessage(datePickerMessages[end === 'start' ? 'clearStart' : 'clearEnd']),
 		}
 
+	// While only one field holds a date, each error is the error of the other field.
 	// Without an error of the picker, `undefined` lets a DateInput report its own
 	// typed-entry error.
-	const isInvalid = (end: 'start' | 'end') =>
-		picker.invalid ?? (draft.missing ? draft.missing === end : state.invalid || undefined)
+	const isInvalid = (end: 'start' | 'end') => {
+		if (picker.invalid !== undefined) return picker.invalid
+
+		if (draft.missing && draft.missing !== end) return false
+
+		return draft.refused || state.invalid || undefined
+	}
 
 	const field = {
 		format: picker.format,
