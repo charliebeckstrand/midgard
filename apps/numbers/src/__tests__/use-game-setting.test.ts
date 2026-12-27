@@ -35,6 +35,13 @@ function renderSetting<Name extends keyof GameSettings>(
 	return renderHook(() => useGameSetting(name), { wrapper })
 }
 
+/** Puts the copy `value` of a setting in the storage as another tab does, and gives this tab the event. */
+function writeCopyInOtherTab(cookie: string, value: string) {
+	window.localStorage.setItem(cookie, value)
+
+	window.dispatchEvent(new StorageEvent('storage', { key: cookie, newValue: value }))
+}
+
 describe('useGameSetting', () => {
 	it('gives the default with no cookie', () => {
 		expect(renderSetting('autoDraw').result.current[0]).toBe(true)
@@ -111,11 +118,7 @@ describe('useGameSetting', () => {
 
 		// The `storage` event of a write in another tab can come before this tab
 		// can read the cookie of that write.
-		act(() => {
-			window.localStorage.setItem(cookie, 'off')
-
-			window.dispatchEvent(new StorageEvent('storage', { key: cookie, newValue: 'off' }))
-		})
+		act(() => writeCopyInOtherTab(cookie, 'off'))
 
 		expect(result.current[0]).toBe(false)
 
@@ -147,30 +150,6 @@ describe('useGameSetting', () => {
 		expect(result.current[0]).toBe(false)
 	})
 
-	it('runs the action of a change in another tab one time', () => {
-		const { cookie } = SETTINGS.autoDraw
-
-		writeCookie(cookie, 'off')
-
-		const onChange = vi.fn()
-
-		renderHook(() => useGameSettingChange('autoDraw', onChange))
-
-		const tellTab = () =>
-			window.dispatchEvent(new StorageEvent('storage', { key: cookie, newValue: 'on' }))
-
-		// The copy comes first, and then the cookie.
-		window.localStorage.setItem(cookie, 'on')
-
-		tellTab()
-
-		writeCookie(cookie, 'on')
-
-		tellTab()
-
-		expect(onChange).toHaveBeenCalledExactlyOnceWith(true)
-	})
-
 	it('puts a copy of a write in the storage, for the other tabs', () => {
 		const { result } = renderSetting('showScore')
 
@@ -200,5 +179,64 @@ describe('useGameSetting', () => {
 		expect(showScore.result.current[0]).toBe(false)
 
 		expect(autoDraw.result.current[0]).toBe(true)
+	})
+})
+
+describe('useGameSettingChange', () => {
+	const { cookie } = SETTINGS.autoDraw
+
+	it('runs the action one time for a change in another tab, before its cookie comes', () => {
+		writeCookie(cookie, 'off')
+
+		const onChange = vi.fn()
+
+		renderHook(() => useGameSettingChange('autoDraw', onChange))
+
+		writeCopyInOtherTab(cookie, 'on')
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(true)
+
+		writeCookie(cookie, 'on')
+
+		writeCopyInOtherTab(cookie, 'on')
+
+		expect(onChange).toHaveBeenCalledOnce()
+	})
+
+	it('starts from the copy when the component mounts before the cookie comes', () => {
+		writeCookie(cookie, 'off')
+
+		const reader = renderSetting('autoDraw')
+
+		act(() => writeCopyInOtherTab(cookie, 'on'))
+
+		expect(reader.result.current[0]).toBe(true)
+
+		const onChange = vi.fn()
+
+		renderHook(() => useGameSettingChange('autoDraw', onChange))
+
+		// A change of a different setting changes nothing here.
+		act(() => writeCopyInOtherTab(SETTINGS.showScore.cookie, 'on'))
+
+		expect(onChange).not.toHaveBeenCalled()
+
+		writeCookie(cookie, 'on')
+
+		reader.rerender()
+	})
+
+	it('runs no action after the component unmounts', () => {
+		writeCookie(cookie, 'off')
+
+		const onChange = vi.fn()
+
+		const { unmount } = renderHook(() => useGameSettingChange('autoDraw', onChange))
+
+		unmount()
+
+		writeCopyInOtherTab(cookie, 'on')
+
+		expect(onChange).not.toHaveBeenCalled()
 	})
 })

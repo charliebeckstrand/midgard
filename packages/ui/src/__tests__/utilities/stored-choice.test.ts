@@ -138,6 +138,9 @@ describe('a write in another tab', () => {
 
 		expect(values).toEqual(['b'])
 
+		// A later render reads the choice again while the cookie is still old.
+		expect(readChoice(CHOICE)).toBe('b')
+
 		await writeCookieAlone('b')
 
 		expect(readChoice(CHOICE)).toBe('b')
@@ -158,6 +161,21 @@ describe('a write in another tab', () => {
 		writeChoice(CHOICE, 'a')
 
 		expect(readChoice(CHOICE)).toBe('a')
+	})
+
+	it('reads the cookie when the copy is not one of the values', async () => {
+		await writeCookieAlone('b')
+
+		const values = readOnChange()
+
+		writeCopyInOtherTab('c')
+
+		expect(values).toEqual(['b'])
+
+		// A copy that equals the cookie ends the wait for the cookie.
+		localStorage.setItem(CHOICE.key, 'b')
+
+		expect(readChoice(CHOICE)).toBe('b')
 	})
 
 	it('reads the cookie when the other tab removes the copy', async () => {
