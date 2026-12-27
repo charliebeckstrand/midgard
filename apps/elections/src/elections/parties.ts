@@ -1,5 +1,6 @@
 import type { MapCategory } from 'ui/modules/map'
 import { COUNTRIES } from '../countries'
+import { NO_PARTY } from '../countries/no-party'
 import type { CountryCode, Party } from '../countries/types'
 import type { PartySeats, PartySlot } from '../types'
 
@@ -28,17 +29,29 @@ function leadCategory(party: string): string {
 	return `${party} lead`
 }
 
+/** The candidates with no party on a map, such as a nonpartisan candidate. */
+const NONE: Party = { party: NO_PARTY, slot: 'zinc' }
+
+/**
+ * The parties of a map of a country: each party with a color of its own, then
+ * the other parties, then no party. In a country whose other parties are zinc,
+ * the other parties hold the candidates with no party.
+ */
+function mapParties(country: CountryCode): Party[] {
+	const { parties, other } = COUNTRIES[country].parties
+
+	return other.slot === NONE.slot ? [...parties, other] : [...parties, other, NONE]
+}
+
 /**
  * The category of a color on the Winner map of a country: the party of the
  * color, such as `Democratic`, or its lead, such as `Democratic lead`. `null` for a
- * color that no party has, such as zinc in the US.
+ * color that no party of the country has.
  *
  * @param won - The party won, or its count ended. Else, the party leads.
  */
 export function winnerCategory(country: CountryCode, slot: PartySlot, won: boolean): string | null {
-	const { parties, other } = COUNTRIES[country].parties
-
-	const party = [...parties, other].find((held) => held.slot === slot)?.party
+	const party = mapParties(country).find((held) => held.slot === slot)?.party
 
 	if (party === undefined) return null
 
@@ -62,16 +75,20 @@ function partyCategories({ party, slot }: Party): MapCategory[] {
  * reads apart from a win.
  */
 export function winnerCategories(country: CountryCode): MapCategory[] {
-	const { parties, other, sides } = COUNTRIES[country].parties
+	const { sides } = COUNTRIES[country].parties
 
-	if (sides === undefined) return [...parties, other].flatMap(partyCategories)
+	const parties = mapParties(country)
+
+	if (sides === undefined) return parties.flatMap(partyCategories)
 
 	const [start, end] = sides
 
 	return [
 		...partyCategories(start),
 		{ value: SPLIT, color: start.slot, stripes: end.slot },
-		...partyCategories(other).reverse(),
+		...parties
+			.filter((party) => party.slot !== start.slot && party.slot !== end.slot)
+			.flatMap((party) => partyCategories(party).reverse()),
 		...partyCategories(end).reverse(),
 	]
 }

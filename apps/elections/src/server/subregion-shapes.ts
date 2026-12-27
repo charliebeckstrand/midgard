@@ -2,7 +2,7 @@ import type { MapFeatureCollection } from 'ui/modules/map'
 import type { Region } from '../elections/regions'
 import { boundsAspect, shapeBounds } from '../utilities/atlas-shapes'
 import { cacheByKey } from './cache-by-key'
-import { subregionFeatures } from './subregion-features'
+import { namedSubregions } from './subregion-features'
 
 /**
  * The scale that rounds a coordinate: `100` keeps two decimals. The atlas is
@@ -18,13 +18,13 @@ const regionKey = ({ country, id }: Region) => `${country}:${id}`
 /**
  * The subregions of a region from the atlas of its country, such as the counties
  * of a state, as one feature collection in JSON. The id of each subregion is its
- * id in the results, and its name is in `properties.name`. The atlas is already
+ * id in the results, and its name is in `properties.name` (`namedSubregions`). The atlas is already
  * projected, so the map draws the shapes under `'identity'` with no spherical math.
  */
 export const subregionShapes = cacheByKey(regionKey, (region: Region): string => {
 	const collection: MapFeatureCollection = {
 		type: 'FeatureCollection',
-		features: subregionFeatures(region.country, region.id),
+		features: namedSubregions(region.country, region.id),
 	}
 
 	return JSON.stringify(collection, (_key, value) =>

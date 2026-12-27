@@ -169,6 +169,7 @@ The shapes of New Zealand come from Stats NZ: the [general and Māori electorate
 The repository holds them (`src/countries/nz/electorates.json`).
 The Māori electorates cover the same land as the general electorates, so the country has two atlases, and a Segment over the map switches between them.
 A picture of a link preview puts the two side by side.
+The line between its shapes is thinner for a map with many small shapes, or it covers the electorates of Auckland.
 The electorates of Stats NZ go 12 nautical miles into the sea.
 Thus `mapshaper` cut them at the coast of the Statistical Area 3 layer of Stats NZ, and simplified them (3%).
 The map leaves out the Chatham Islands and each island under 8 km².
@@ -206,12 +207,14 @@ Its step is in the search params: `?region=ga` opens the overview of a state, `&
 `&county=13121` then opens a county of that race.
 `?region=ga&county=13121`, with no office, opens the overview of a county.
 A county that is not in the state shows the overview of the state.
+A district or an office with no race shows the step above it, and a state with no race keeps the Drawer closed.
+The link preview takes the same step (`shownStep`).
 `&view=counties` opens a race on its map (By county), so a reload opens the same view.
 A switch of view writes over the history entry, so Back walks the trail and not the switches.
 A race card, a row of the latest calls, an office card of the Drawer, and a crumb of its trail are links to the address of their step, so a new tab or a copied link opens the same step.
 A plain click moves the Drawer in place, with no navigation.
 A search over the map finds a county of the race by its name, and a pick opens the county.
-The search ignores periods and spaces, because civicAPI and the atlas write some names in two ways, such as `La Salle` and `LaSalle`.
+This search ignores periods and spaces, because civicAPI and the atlas write some names in two ways, such as `La Salle` and `LaSalle`.
 A county keeps the view of its race.
 A switch of office in the Drawer keeps the view and the county, and a green check marks the current office in the menu.
 A switch to the House of a state with one district opens the race of that district.
@@ -245,6 +248,7 @@ A pick there opens the page of the election, with the Drawer on the pick.
 `src/utilities/race-search.ts` gives the rows of both.
 A state also matches by its postal code, such as `TX`, and a district by its code, such as `LA-05` or `LA-5`.
 The search for a district in the Drawer matches the same codes.
+Each search ignores marks, such as the apostrophe of `O'Connor`, but not the hyphen of a district code.
 A state whose postal code is in the query comes first, and then the order is by the name of the state.
 A group shows at most eight rows.
 When it hides some, its heading gives the count of all its matches, such as "House (8 of 38)".
@@ -303,6 +307,8 @@ An answer that the parser cannot read still fails the build.
 ## The link previews
 
 A message app shows a title, a line of text, and a picture for a shared address (`src/server/preview.ts`).
+The title of a page, the title of a preview, and the headings of the search of every election name the country of the election.
+Two countries can hold an election of one name in one year.
 A message app keeps a preview after it sends the message, so a preview tells only called results.
 A race that is not called has no result in its text, and its map stays gray.
 
@@ -343,6 +349,7 @@ A race that is not called has an amber dot that pulses.
 Green is for a call, so no party takes it but a party with green in its name, such as the Green Party of New Zealand.
 The call keeps its dot or its check, so the two do not read as one.
 A winner has a green circle check after the name.
+A county shows no check, because a race is not won in a county.
 
 The party is the only badge in a candidate row.
 A status mark is an icon after the name.
@@ -351,7 +358,7 @@ The tooltip opens on hover with a mouse and on a tap on a touch screen.
 
 The largest parties of a country have a color of their own.
 In the US, the Democratic party is blue and the Republican party is red.
-A choice with no party, a nonpartisan race, and a write-in are zinc.
+A choice with no party, a nonpartisan race, and a write-in are zinc, and a map names them "No party".
 Each other party is amber.
 In Brazil and New Zealand, the largest parties have a color each, and each other party is zinc.
 The screens put no party of these countries on a side.

@@ -138,7 +138,7 @@ describe('ElectionDrawer', () => {
 		/** Moves the address, as Back or a pick does, and renders the page again. */
 		const goTo = (address: string, pick = false) =>
 			act(() => {
-				if (pick) search?.pick()
+				if (pick) search?.pick('georgia')
 
 				window.history.pushState(null, '', address)
 
@@ -220,6 +220,82 @@ describe('ElectionDrawer', () => {
 		expect((await field()).value).toBe('')
 	})
 
+	it('keeps the query of the pick for Back to search across another open of the search', async () => {
+		window.history.replaceState(null, '', '/2026/us/midterms')
+
+		render(
+			h(QueryClientProvider, {
+				client: new QueryClient(),
+				children: h(ElectionRacesProvider, {
+					races,
+					children: h(RaceSearchProvider, {
+						children: [
+							h(RaceSearch, { key: 'search', election }),
+							h(ElectionDrawer, { key: 'drawer', election, seed: null }),
+						],
+					}),
+				}),
+			}),
+		)
+
+		const field = async () => (await screen.findByRole('combobox')) as HTMLInputElement
+
+		// The Drawer hides the search from the roles before the exit of the search ends.
+		const closed = () =>
+			waitFor(() => expect(screen.queryByRole('combobox', { hidden: true })).toBeNull())
+
+		fireEvent.click(screen.getByRole('button', { name: 'Search races' }))
+
+		fireEvent.change(await field(), { target: { value: 'georgia' } })
+
+		fireEvent.click(await screen.findByRole('option', { name: /Georgia.*Ossoff/ }))
+
+		await closed()
+
+		// The open Drawer hides the header, so only a shortcut opens the search here.
+		fireEvent.click(screen.getByRole('button', { name: 'Search races', hidden: true }))
+
+		expect((await field()).value).toBe('')
+
+		fireEvent.keyDown(await field(), { key: 'Escape' })
+
+		await closed()
+
+		fireEvent.click(screen.getByRole('button', { name: 'Back to search' }))
+
+		expect((await field()).value).toBe('georgia')
+
+		// The close goes back in the history, which ends later. It must not move the address of the next case.
+		await waitFor(() => expect(window.location.search).toBe(''))
+	})
+
+	it('stays closed for a region with no race', () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=dc')
+
+		render(drawer(new QueryClient(), null))
+
+		expect(screen.queryByRole('dialog')).toBeNull()
+	})
+
+	it('shows the step above a step with no race, as the link preview does', () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=house&district=99')
+
+		const view = render(drawer(new QueryClient(), null))
+
+		expect(
+			screen.getByRole('searchbox', { name: 'Search districts and candidates' }),
+		).toBeInTheDocument()
+
+		view.unmount()
+
+		// Wisconsin has no Senate race in 2026.
+		window.history.replaceState(null, '', '/2026/us/midterms?region=wi&office=senate')
+
+		render(drawer(new QueryClient(), null))
+
+		expect(screen.getByRole('link', { name: 'View Wisconsin' })).toBeInTheDocument()
+	})
+
 	it('gives the counts of a group that hides matches in the search of every election', async () => {
 		vi.mocked(fetchElectionRaces).mockResolvedValueOnce(races)
 
@@ -239,10 +315,12 @@ describe('ElectionDrawer', () => {
 		fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'georgia' } })
 
 		expect(
-			await screen.findByRole('group', { name: 'House, 2026 Midterms (8 of 14)' }),
+			await screen.findByRole('group', { name: 'House, 2026 Midterms, United States (8 of 14)' }),
 		).toBeInTheDocument()
 
-		expect(screen.getByRole('group', { name: 'Senate, 2026 Midterms' })).toBeInTheDocument()
+		expect(
+			screen.getByRole('group', { name: 'Senate, 2026 Midterms, United States' }),
+		).toBeInTheDocument()
 	})
 
 	it('opens a race on its overview again after the Drawer leaves the race', () => {

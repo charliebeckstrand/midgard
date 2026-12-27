@@ -18,9 +18,13 @@ export const instant = false
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
 	const { year } = await params
 
+	const elections = findElections(year)
+
+	if (elections.length === 0) notFound()
+
 	const title = `${year} elections`
 
-	return { title, openGraph: listPreview(title, findElections(year)) }
+	return { title, openGraph: listPreview(title, elections) }
 }
 
 /** The elections of a year, of every country. */

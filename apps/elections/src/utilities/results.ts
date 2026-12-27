@@ -165,21 +165,32 @@ export function foldPlace(name: string): string {
 	return foldText(name).replace(/[^\p{L}\p{N}]/gu, '')
 }
 
-/** The words of a query, each folded for a search (`foldText`). */
+/**
+ * A text folded for a search of words: with no case, no accents, and no marks,
+ * such as an apostrophe, a comma, or a period. A phone types the apostrophe of
+ * `O'Connor` as a curly quote. The hyphen stays, because the code of a district
+ * has one, such as `la-05`.
+ */
+export function foldWords(text: string): string {
+	return foldText(text).replace(/[^\p{L}\p{N}\s-]/gu, '')
+}
+
+/** The words of a query, each folded for a search (`foldWords`). */
 export function searchWords(query: string): string[] {
-	return foldText(query).split(/\s+/).filter(Boolean)
+	return foldWords(query).split(/\s+/).filter(Boolean)
 }
 
 /**
  * Whether texts match a search: each word of the query is in one of the
- * texts, with no regard to case or accents. An empty query matches each text.
+ * texts, with no regard to case, accents, or marks (`foldWords`). An empty query
+ * matches each text.
  */
 export function matchesWords(texts: readonly string[], query: string): boolean {
 	const words = searchWords(query)
 
 	if (words.length === 0) return true
 
-	const text = foldText(texts.join(' '))
+	const text = foldWords(texts.join(' '))
 
 	return words.every((word) => text.includes(word))
 }
@@ -319,6 +330,33 @@ export function delegations(entries: readonly RaceEntry[]): Map<string, Delegati
 
 /** The races of one office, as the Drawer reads them. */
 export type OfficeRaces = { contest: Contest; entries: readonly RaceEntry[] }
+
+/**
+ * The step that the Drawer shows for the step of an address. A district with no
+ * race falls back to its office. An office with no race in the region falls back
+ * to the overview of the region, or of the subregion of the step. `null` for a closed Drawer, and for a
+ * region with no race, such as the District of Columbia.
+ */
+export function shownStep(
+	results: readonly OfficeRaces[],
+	step: DrawerStep | null,
+): DrawerStep | null {
+	if (step === null) return null
+
+	const entries = regionRaces(results, step.region).flatMap((office) => office.entries)
+
+	if (entries.length === 0) return null
+
+	if (step.office === null) return step
+
+	const races = entries.filter((entry) => entry.contest.slug === step.office)
+
+	if (races.length === 0) return { ...step, office: null, district: null }
+
+	return step.district === null || races.some((entry) => entry.district === step.district)
+		? step
+		: { ...step, district: null }
+}
 
 /** The races of each office in one region, in the order of the registry. */
 export function regionRaces(results: readonly OfficeRaces[], region: Region): OfficeRaces[] {

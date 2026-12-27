@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { CountryCode } from '../countries/types'
-import { headParties, partyCode, partySlot, winnerCategories } from '../elections/parties'
+import {
+	headParties,
+	partyCode,
+	partySlot,
+	winnerCategories,
+	winnerCategory,
+} from '../elections/parties'
 import type { Contest } from '../elections/registry'
 import type { PartySeats } from '../types'
 import { seatGroups } from '../utilities/results'
@@ -27,6 +33,8 @@ describe('the parties of a country', () => {
 			'Split',
 			'Independent and other lead',
 			'Independent and other',
+			'No party lead',
+			'No party',
 			'Republican lead',
 			'Republican',
 		])
@@ -51,6 +59,17 @@ describe('the parties of a country', () => {
 		// Green is a call.
 		expect(wins.map((category) => category.color)).not.toContain('green')
 	})
+
+	it.each([
+		['us', 'Nonpartisan', 'No party'],
+		['br', 'No party', 'Other'],
+		['nz', 'No party', 'Other'],
+	] as const)(
+		'gives a candidate with no party in %s a color on the map',
+		(country, party, category) => {
+			expect(winnerCategory(country, partySlot(country, party), true)).toBe(category)
+		},
+	)
 
 	it('names a party in a margin by its letter in the US and by its code in Brazil', () => {
 		expect(partyCode('us', 'Democratic')).toBe('D')

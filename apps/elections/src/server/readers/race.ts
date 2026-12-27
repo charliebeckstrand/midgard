@@ -41,6 +41,9 @@ export function markWinners(
 	return candidates.map((candidate) => ({ ...candidate, winner: winners.has(candidate.name) }))
 }
 
+/** The winners in a subregion: none. */
+const NO_WINNERS: ReadonlySet<string> = new Set()
+
 /** Creates the `readRace` of a country from its rules. */
 export function createRaceReader(rules: RaceRules): CountryReader['readRace'] {
 	const { country } = rules
@@ -61,10 +64,7 @@ export function createRaceReader(rules: RaceRules): CountryReader['readRace'] {
 
 		const winners = rules.winners?.(id, listed, seats)
 
-		const mark = (candidates: Candidate[]) =>
-			winners === undefined ? candidates : markWinners(candidates, winners)
-
-		const candidates = mark(listed)
+		const candidates = winners === undefined ? listed : markWinners(listed, winners)
 
 		const ended = !isCounting([{ reporting, candidates, seats }])
 
@@ -81,7 +81,11 @@ export function createRaceReader(rules: RaceRules): CountryReader['readRace'] {
 			seats,
 			subregions: readSubregions(country, raw.region_results, ended, (row, name, path) =>
 				rules.place(row, name, path, atlas),
-			).map((subregion) => ({ ...subregion, candidates: mark(subregion.candidates) })),
+			).map((subregion) => ({
+				...subregion,
+				// A race is not won in a subregion, and civicAPI marks its winner there in only some races.
+				candidates: markWinners(subregion.candidates, NO_WINNERS),
+			})),
 		}
 	}
 }

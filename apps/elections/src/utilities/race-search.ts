@@ -1,4 +1,3 @@
-import { foldText } from 'ui/core'
 import { COUNTRIES } from '../countries'
 import type { CountryCode } from '../countries/types'
 import type { Region, SubregionShape } from '../elections/regions'
@@ -14,10 +13,12 @@ import {
 	entryName,
 	entryStep,
 	foldPlace,
+	foldWords,
 	matchesWords,
 	placeTexts,
 	searchWords,
 } from './results'
+import { pageTitle } from './trail'
 
 /**
  * The search of an election, in the header of each of its pages. A row is a
@@ -206,13 +207,13 @@ function raceDescription(entry: RaceEntry, query: string): string {
 
 	const leaders = names.slice(0, LEADERS)
 
-	const shown = foldText([entry.contest.label, ...placeTexts(entry), ...leaders].join(' '))
+	const shown = foldWords([entry.contest.label, ...placeTexts(entry), ...leaders].join(' '))
 
 	const words = searchWords(query).filter((word) => !shown.includes(word))
 
 	const found = names
 		.slice(LEADERS)
-		.filter((name) => words.some((word) => foldText(name).includes(word)))
+		.filter((name) => words.some((word) => foldWords(name).includes(word)))
 
 	return [...leaders, ...found].join(', ')
 }
@@ -232,7 +233,7 @@ function raceDescription(entry: RaceEntry, query: string): string {
  * order of `sortMatches`, and the count of all the matches of the group.
  */
 export function searchGroups(scope: SearchScope, query: string): SearchGroup[] {
-	if (query.trim() === '') return []
+	if (searchWords(query).length === 0) return []
 
 	const { election, races } = scope
 
@@ -323,7 +324,7 @@ export type LinkGroup = Omit<SearchGroup, 'rows'> & { rows: LinkRow[] }
  * An election matches by its year, its name, and its country. An empty query
  * gives only the elections, so the search opens on the list of the elections.
  * The heading of each group of an election names the election, such as
- * `Senate, 2026 Midterms`, because a pick leaves the list for the page of
+ * `Senate, 2026 Midterms, United States`, because a pick leaves the list for the page of
  * that election.
  *
  * @param subregions - The subregions of each country, by its code.
@@ -355,7 +356,7 @@ export function electionsSearchGroups(
 
 		for (const group of searchGroups(scope, query)) {
 			groups.push({
-				heading: `${group.heading}, ${electionName(election)}`,
+				heading: `${group.heading}, ${pageTitle(election)}`,
 				total: group.total,
 				rows: group.rows.map(({ step, ...row }) => ({
 					...row,
