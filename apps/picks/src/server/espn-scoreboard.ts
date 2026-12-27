@@ -140,11 +140,12 @@ function readTeam(competitor: Json, state: GameState): Team | null {
 }
 
 /**
- * The line of a competition. The feed marks the favorite on the odds of each
- * side, and gives the spread as a signed number.
+ * The line of the first entry of `list`, the odds of a game between the teams
+ * `away` and `home`. The feed marks the favorite on the odds of each side, and
+ * gives the spread as a signed number.
  */
-function readSpread(competition: Json, away: Team, home: Team): Spread | null {
-	const odds = records(competition.odds)[0]
+function readSpread(list: unknown, away: string, home: string): Spread | null {
+	const odds = records(list)[0]
 
 	// `Number(null)` is 0, so a missing spread reads as `NaN` and the line is skipped.
 	const points = Number(odds?.spread ?? Number.NaN)
@@ -157,7 +158,16 @@ function readSpread(competition: Json, away: Team, home: Team): Spread | null {
 
 	if (homeFavored === awayFavored && points !== 0) return null
 
-	return { favorite: awayFavored ? away.id : home.id, points: Math.abs(points) }
+	return { favorite: awayFavored ? away : home, points: Math.abs(points) }
+}
+
+/**
+ * The closing line of a game summary response, for a final game between the
+ * teams `away` and `home`. The scoreboard drops the odds of a game that is
+ * over, and the summary keeps them as they closed.
+ */
+export function readClosingLine(body: unknown, away: string, home: string): Spread | null {
+	return isRecord(body) ? readSpread(body.pickcenter, away, home) : null
 }
 
 /** The games of a scoreboard response, in the order of the feed. */
@@ -198,7 +208,7 @@ export function readGames(body: unknown): Game[] {
 				kickoff: competition.timeValid === false ? null : date,
 				state,
 				detail: text(type?.shortDetail),
-				spread: readSpread(competition, away, home),
+				spread: readSpread(competition.odds, away.id, home.id),
 				away,
 				home,
 			},

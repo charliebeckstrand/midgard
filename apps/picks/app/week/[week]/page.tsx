@@ -9,7 +9,7 @@ import { PageFrame } from '@/components/page-frame'
 import { PicksHeader } from '@/components/picks-header'
 import { TallyTotal } from '@/components/tally-total'
 import { getSeasonPicks } from '@/server/mimir'
-import { getSchedule, getWeekGames, inPlay, playStart } from '@/server/scoreboard'
+import { getSchedule, getWeekGames, inPlay, playStart, withClosingLines } from '@/server/scoreboard'
 import type { Schedule, Week } from '@/types'
 import { tallyWeek } from '@/utilities/grade'
 import { weekClosed } from '@/utilities/locks'
@@ -52,12 +52,14 @@ export default async function WeekPage({ params }: Params) {
 
 	if (week === undefined) notFound()
 
-	const [games, picks] = await Promise.all([
+	const [feedGames, picks] = await Promise.all([
 		getWeekGames(schedule.season, week.number),
 		getSeasonPicks(schedule.season),
 	])
 
 	const weekPicks = picks[week.number] ?? {}
+
+	const games = await withClosingLines(feedGames, weekPicks)
 
 	const now = Date.now()
 
