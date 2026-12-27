@@ -435,6 +435,14 @@ it('stays full after each reorder of the re-pack', () => {
 	}
 })
 
+it('takes the move that keeps the rows over a division of the row, for a reorder of the re-pack', () => {
+	expect(boxes(stackPreview(board, 'a', 1, 24, limits(board)))).toEqual({
+		...boxes(board),
+		b: [0, 0, 8, 20],
+		a: [8, 0, 8, 20],
+	})
+})
+
 describe('a reorder of the re-pack that no one move gives', () => {
 	const order = (cells: readonly DashboardCell[] | null) => readingOrder(cells ?? [])
 
