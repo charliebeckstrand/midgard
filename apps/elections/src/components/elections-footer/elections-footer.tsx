@@ -1,6 +1,7 @@
 import { Link } from 'ui/link'
 import { Container } from 'ui/structure/container'
 import { Flex } from 'ui/structure/flex'
+import { Text } from 'ui/text'
 import { COUNTRIES } from '../../countries'
 import type { CountryCode, Source } from '../../countries/types'
 import type { FooterStatusProps } from './footer-status'
@@ -37,25 +38,23 @@ export function ElectionsFooter({ country, counting, updated }: ElectionsFooterP
 
 	return (
 		<footer className="mt-auto border-t border-zinc-950/10 dark:border-white/10">
-			<Container
-				width="lg"
-				padding="lg"
-				className="py-4 text-xs/5 text-zinc-500 dark:text-zinc-400"
-			>
-				<Flex
-					direction={{ initial: 'col', sm: 'row' }}
-					align={{ initial: 'start', sm: 'center' }}
-					justify="between"
-					gap={{ initial: 'sm', sm: 'xl' }}
-				>
-					<FooterStatus counting={counting} updated={updated} />
+			<Container width="lg" padding="lg" className="py-4">
+				<Text as="div" tone="muted" className="text-xs/5">
+					<Flex
+						direction={{ initial: 'col', sm: 'row' }}
+						align={{ initial: 'start', sm: 'center' }}
+						justify="between"
+						gap={{ initial: 'sm', sm: 'xl' }}
+					>
+						<FooterStatus counting={counting} updated={updated} />
 
-					<span className="sm:text-end">
-						<SourceCredit label="Results" source={results} />
+						<span className="sm:text-end">
+							<SourceCredit label="Results" source={results} />
 
-						<SourceCredit label="Maps" source={maps} />
-					</span>
-				</Flex>
+							<SourceCredit label="Maps" source={maps} />
+						</span>
+					</Flex>
+				</Text>
 			</Container>
 		</footer>
 	)

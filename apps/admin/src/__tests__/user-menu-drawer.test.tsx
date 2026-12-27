@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'auth'
+import { AccountMenuItem } from 'shared/auth'
+import { Menu, MenuContent } from 'ui/menu'
 import { describe, expect, it, vi } from 'vitest'
 import { SignedInClient } from '../../app/(signed-in)/client'
 
@@ -44,6 +46,24 @@ describe('account items in the drawer', () => {
 		expect(drawer.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
 
 		expect(drawer.queryByRole('button', { name: /admin@example\.com/ })).not.toBeInTheDocument()
+	})
+
+	it('gives the account link the icon that the user menu of the other apps has', async () => {
+		render(
+			<Menu defaultOpen>
+				<MenuContent aria-label="Account">
+					<AccountMenuItem user={user} />
+				</MenuContent>
+			</Menu>,
+		)
+
+		const icon = screen.getByRole('menuitem').querySelector('svg')?.innerHTML
+
+		const drawer = within(await openDrawer())
+
+		expect(icon).toBeTruthy()
+
+		expect(drawer.getByRole('link', { name: 'Account' }).querySelector('svg')?.innerHTML).toBe(icon)
 	})
 
 	it('signs out on a press of the sign-out item', async () => {

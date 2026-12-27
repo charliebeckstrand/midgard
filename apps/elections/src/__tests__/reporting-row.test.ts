@@ -17,6 +17,12 @@ describe('ReportingRow', () => {
 		expect(container.textContent).toContain('53.3%')
 	})
 
+	it('mutes its text', () => {
+		const { container } = render(h(ReportingRow, { reporting: 50, called: false }))
+
+		expect(container.firstElementChild).toHaveClass('text-zinc-500')
+	})
+
 	it('shows 100% when the count is full', () => {
 		const { container } = render(h(ReportingRow, { reporting: 100, called: true }))
 

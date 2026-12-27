@@ -7,6 +7,7 @@ import { Odometer } from 'ui/odometer'
 import { HeaderActions } from 'ui/primitives/header'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
+import { Text } from 'ui/text'
 import type { CountryCode } from '../../countries/types'
 import { headParties } from '../../elections/parties'
 import type { Contest } from '../../elections/registry'
@@ -32,7 +33,9 @@ function SeatCount({ party }: { party: PartySeats | undefined }) {
 		<div className="flex flex-col">
 			<Odometer value={party.seats} className="text-3xl/9 font-semibold tabular-nums" />
 
-			<span className="text-sm text-zinc-600 dark:text-zinc-400">{party.name}</span>
+			<Text as="span" tone="muted" className="text-sm">
+				{party.name}
+			</Text>
 		</div>
 	)
 }

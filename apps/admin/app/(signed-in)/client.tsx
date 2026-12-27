@@ -1,7 +1,7 @@
 'use client'
 
 import type { User } from 'auth'
-import { ChevronsUpDown, KeyRound, LogOut, Settings2, Shield, Users } from 'lucide-react'
+import { ChevronsUpDown, CircleUserRound, LogOut, Settings2, Shield, Users } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { use } from 'react'
@@ -109,7 +109,7 @@ function SidebarAccount({ user }: { user: User }) {
 				<Text tone="muted" className="truncate density-px-[1,1.5,2,2.5,3]">
 					{user.email}
 				</Text>
-				<SidebarItem href="/account" match="prefix" icon={<KeyRound />}>
+				<SidebarItem href="/account" match="prefix" icon={<CircleUserRound />}>
 					<SidebarLabel>Account</SidebarLabel>
 				</SidebarItem>
 				<SidebarItem icon={<LogOut />} onClick={signOut}>
@@ -286,7 +286,7 @@ function UserMenu({ placement, children }: UserMenuProps) {
 			<MenuTrigger>{children}</MenuTrigger>
 			<MenuContent>
 				<MenuItem href="/account" onClick={closeOffcanvas}>
-					<Icon icon={<KeyRound />} />
+					<Icon icon={<CircleUserRound />} />
 					<MenuLabel>Account</MenuLabel>
 				</MenuItem>
 				<MenuSeparator />

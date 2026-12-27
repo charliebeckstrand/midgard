@@ -1,13 +1,11 @@
 'use client'
 
 import { useBuildWatch } from 'shared/refresh'
+import { cn } from 'ui/core'
 import { StatusDot } from 'ui/status'
 import { Flex } from 'ui/structure/flex'
 import { TimeAgo } from 'ui/time-ago'
-
-/** The style of the Refresh button of a new build: plain text with an underline, as the links of the footer. */
-const TEXT_BUTTON =
-	'cursor-pointer rounded-sm underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600'
+import { FOCUS_RING } from '../../utilities/focus-ring'
 
 /** Props for {@link FooterStatus}. */
 export type FooterStatusProps = {
@@ -26,7 +24,7 @@ export function FooterStatus({ counting, updated }: FooterStatusProps) {
 	const newBuild = useBuildWatch()
 
 	return (
-		<span className="text-zinc-600 dark:text-zinc-300">
+		<span>
 			{updated === null ? null : (
 				<Flex as="span" gap="sm">
 					{counting ? <StatusDot status="warning" pulse /> : null}
@@ -42,7 +40,12 @@ export function FooterStatus({ counting, updated }: FooterStatusProps) {
 			{newBuild ? (
 				<span className="block">
 					{'New build available. '}
-					<button type="button" onClick={() => window.location.reload()} className={TEXT_BUTTON}>
+					{/* Plain text with an underline, as the links of the footer. */}
+					<button
+						type="button"
+						onClick={() => window.location.reload()}
+						className={cn('cursor-pointer underline underline-offset-2', FOCUS_RING)}
+					>
 						Refresh
 					</button>
 				</span>

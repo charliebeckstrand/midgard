@@ -54,7 +54,8 @@ export function YourDetails({ user }: { user: User }) {
 			action={
 				<Dialog open={open} onOpenChange={setOpen}>
 					<DialogTrigger>
-						<Button variant="plain" color="blue" aria-label="Edit your details">
+						{/* The padding takes no room, so the title is as high as in the other cards. */}
+						<Button variant="flush" color="blue" aria-label="Edit your details">
 							<Icon icon={<Pencil />} />
 						</Button>
 					</DialogTrigger>
