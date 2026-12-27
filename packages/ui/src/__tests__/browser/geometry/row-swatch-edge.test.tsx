@@ -112,7 +112,12 @@ describe.each(densitySteps)('the label after a swatch and after an icon at %s', 
 			</CommandPalette>,
 		)
 
-		expectOneEdge(allBySlot(document.body, 'command-palette-item'))
+		const rows = allBySlot(document.body, 'command-palette-item')
+
+		expectOneEdge(rows)
+
+		// The chrome of a palette row is fixed, so its gap is 8 px at each step.
+		expect(edges(present(rows[0], 'the icon row')).gap).toBe(8)
 	})
 })
 

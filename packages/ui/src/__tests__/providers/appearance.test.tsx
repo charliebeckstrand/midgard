@@ -584,6 +584,34 @@ describe('AppearanceSettings', () => {
 			expect(option.querySelector('[data-slot="swatch"]')).not.toBeNull()
 	})
 
+	it('shows the swatch of the chosen Focus look in the closed field', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<AppearanceProvider
+				focus={{
+					presets: [
+						{ name: 'Brand', color: 'rebeccapurple' },
+						{ name: 'Signal', color: 'red' },
+					],
+				}}
+			>
+				<AppearanceFocusField />
+			</AppearanceProvider>,
+		)
+
+		await user.click(screen.getByRole('combobox', { name: 'Focus' }))
+
+		await user.click(screen.getByRole('option', { name: 'Signal' }))
+
+		const field = present(
+			screen.getByRole('combobox', { name: 'Focus' }).parentElement,
+			'the closed field',
+		)
+
+		expect(getSlot(field, 'swatch').style.color).toBe('red')
+	})
+
 	it('paints the focus ring in a CSS color of the app for the choice "Default"', () => {
 		writeChoice(FOCUS, 'default')
 
