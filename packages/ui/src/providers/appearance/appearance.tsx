@@ -145,7 +145,8 @@ const GLASS_SURFACES: ReadableStore<boolean> = {
  * root. The `focus` prop gives the look of the choice `'default'`, and
  * can replace the presets of the picker ({@link AppearanceFocusOptions}). The
  * ring of an action or of the close button of a solid Alert or a toast takes the
- * text color of the fill, with each choice.
+ * text color of the fill, with each choice. The ring of a link in the title or the
+ * description of a solid Alert takes it too.
  *
  * @remarks The choices of the reader are in stores, not in the values of the
  * contexts ({@link useAppearance}). The server render and the hydration render read

@@ -14,19 +14,20 @@ const { forced, ring } = sen
  */
 const wash = '[--ui-inherit-wash:color-mix(in_oklab,var(--color-black)_15%,transparent)]'
 
-/** The colors that a solid alert with white text gives its buttons: `focusInk` and `wash`. */
+/** The colors that a solid alert with white text gives its controls: `focusInk` and `wash`. */
 const white = ['[--ui-alert-ink:var(--color-white)]', wash]
 
 /** The same colors on amber, whose text is dark. */
 const amber = ['[--ui-alert-ink:var(--color-amber-950)]', wash]
 
 /**
- * The focus color of the buttons of a solid alert. The colors of the Focus
- * setting are too near to the fills: blue on blue is 1:1. Thus with each setting,
- * the ring takes the text color of the fill (WCAG 1.4.11). The color is on the
- * slots of the buttons, not on the alert. The body can hold a part with a fill of
- * its own, such as a white field, and a white ring does not show there. The other variants set no `--ui-alert-ink`, so
- * their buttons keep the color of the Focus setting.
+ * The focus color of the controls on the fill of a solid alert: its buttons, and
+ * a link in its title or its description. The colors of the Focus setting are too
+ * near to the fills: blue on blue is 1:1. Thus with each setting, the ring takes
+ * the text color of the fill (WCAG 1.4.11). The color is on these slots, not on
+ * the alert. The body can hold a part with a fill of its own, such as a white
+ * field, and a white ring does not show there. The other variants set no
+ * `--ui-alert-ink`, so their controls keep the color of the Focus setting.
  */
 const focusInk = '[--focus-ink:var(--ui-alert-ink)]'
 
@@ -71,10 +72,10 @@ export const k = defineKata({
 		// The title size is `text-lg` at `md`, one rung above `dan.text.body` at each
 		// step. Beside an icon, the title centers on the icon.
 		title: {
-			base: [dan.text.title, 'font-semibold'],
+			base: [dan.text.title, 'font-semibold', focusInk],
 			columns: { true: 'self-center', false: '' },
 		},
-		description: ['leading-tight', 'col-start-2'],
+		description: ['leading-tight', 'col-start-2', focusInk],
 		// The content is one column, or two columns beside an icon (`columns`). The
 		// parts after the title take the second column, and in one column
 		// `col-start-2` has no effect.
