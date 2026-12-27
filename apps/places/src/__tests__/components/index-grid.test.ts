@@ -30,6 +30,7 @@ function props(items: readonly Place[]): IndexGridProps<Place> {
 		region: 'Oregon',
 		columns: [{ id: 'name', title: 'Name', value: (item) => item.name, cell: (item) => item.name }],
 		phoneColumns: ['name'],
+		phoneLead: undefined,
 		sort: undefined,
 		searchPlaceholder: 'Search',
 		empty: EMPTY,

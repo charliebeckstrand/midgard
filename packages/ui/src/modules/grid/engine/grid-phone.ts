@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { cn } from '../../../core/cn'
 import { k } from '../../../recipes/kata/grid'
 import { sameElements } from '../../../utilities/same-elements'
@@ -28,6 +29,8 @@ export type GridPhone = {
 	 * of `ids` when the layout has no last line.
 	 */
 	lastFrom: number
+	/** The picture at the start of a row (see {@link GridDataProps.phoneLead}). */
+	lead?: (row: never) => ReactNode
 }
 
 /**
@@ -40,6 +43,7 @@ export type GridPhone = {
 export function shownPhone(
 	phoneColumns: NonNullable<GridDataProps<unknown>['phoneColumns']>,
 	hidden: ReadonlySet<string>,
+	lead?: GridPhone['lead'],
 ): GridPhone | null {
 	const shown = (ids: readonly unknown[]) => ids.map(String).filter((id) => !hidden.has(id))
 
@@ -49,12 +53,12 @@ export function shownPhone(
 
 	const ids = [...first, ...last]
 
-	return ids.length > 0 ? { ids, lastFrom: first.length } : null
+	return ids.length > 0 ? { ids, lastFrom: first.length, lead } : null
 }
 
-/** Whether two phone layouts show the same columns on the same lines. @internal */
+/** Whether two phone layouts show the same columns on the same lines, after the same picture. @internal */
 export function samePhone(a: GridPhone | null, b: GridPhone | null): boolean {
-	return a?.lastFrom === b?.lastFrom && sameElements(a?.ids, b?.ids)
+	return a?.lastFrom === b?.lastFrom && a?.lead === b?.lead && sameElements(a?.ids, b?.ids)
 }
 
 /**
@@ -65,7 +69,11 @@ export function samePhone(a: GridPhone | null, b: GridPhone | null): boolean {
 export function phoneRowClass(phone: GridPhone | null): string | undefined {
 	if (!phone) return undefined
 
-	return cn(k.phone.row, phone.lastFrom < phone.ids.length && k.phone.last)
+	return cn(
+		k.phone.row,
+		phone.lastFrom < phone.ids.length && k.phone.last,
+		phone.lead && k.phone.lead.row,
+	)
 }
 
 /**

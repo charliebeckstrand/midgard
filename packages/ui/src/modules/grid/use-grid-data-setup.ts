@@ -36,6 +36,7 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		getKey,
 		preferences,
 		phoneColumns,
+		phoneLead,
 		grandTotalRow = false,
 		columnOrder: columnOrderConfigProp,
 		pinning: pinningConfig,
@@ -145,7 +146,7 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 	// more than data rows, or fields, keeps the table.
 	const phone = useStableValue(
 		phoneColumns && !groupingMode.active && !detail.active && !editable && !grandTotalRow
-			? shownPhone(phoneColumns, columnView.layoutHidden)
+			? shownPhone(phoneColumns, columnView.layoutHidden, phoneLead)
 			: null,
 		samePhone,
 	)

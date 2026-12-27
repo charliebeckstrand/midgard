@@ -1,13 +1,32 @@
 'use client'
 
+import type { LucideIcon } from 'lucide-react'
+import { MapPin, Mountain, Shirt, Ticket, Utensils } from 'lucide-react'
 import { useMemo } from 'react'
 import { useToday } from 'ui/hooks'
-import type { Place } from '../../types'
+import { CATEGORY_BY_VALUE } from '../../constants'
+import type { Place, PlaceCategory } from '../../types'
 import { toDay } from '../../utilities/places-filter'
 import type { RecordRegions } from '../../utilities/places-view'
 import type { IndexFrame } from '../index-drawer'
-import { IndexDrawer, IndexGrid } from '../index-drawer'
+import { IndexDrawer, IndexGrid, IndexTile } from '../index-drawer'
 import { placeColumns } from './place-columns'
+
+/** The icon of each category. */
+const CATEGORY_ICONS: Readonly<Record<PlaceCategory, LucideIcon>> = {
+	food: Utensils,
+	entertainment: Ticket,
+	nature: Mountain,
+	shopping: Shirt,
+	other: MapPin,
+}
+
+/** The tile of a place. It names the category, which the row does not show on a phone. */
+function placeTile({ category }: Place) {
+	const meta = CATEGORY_BY_VALUE.get(category)
+
+	return meta && <IndexTile icon={CATEGORY_ICONS[category]} color={meta.color} label={meta.label} />
+}
 
 /** Props for {@link PlacesIndex}. See {@link IndexFrame} for the frame. */
 export type PlacesIndexProps = IndexFrame & {
@@ -82,8 +101,9 @@ export function PlacesIndex({
 				regionsByItem={regionsByPlace}
 				region={region}
 				columns={columns}
-				// The city and the other visits are in the record that the row opens.
-				phoneColumns={['name', 'region', 'lastVisit', ['category', 'rating']]}
+				// The city, the rating, and the other visits are in the record that the row opens.
+				phoneColumns={['name', 'lastVisit', ['region']]}
+				phoneLead={placeTile}
 				sort={{ defaultValue: [{ column: 'name', direction: 'asc' }] }}
 				searchPlaceholder="Find a place"
 				empty="No places match."

@@ -86,11 +86,21 @@ describe('PlacesIndex', () => {
 		expect(screen.getByRole('gridcell', { name: 'Feb 1, 2026' })).toBeInTheDocument()
 	})
 
-	// jsdom has no layout, so the class stands for the full line.
-	it('gives the last visit a full line on a phone', () => {
+	// jsdom has no layout, so the class of each line stands for the line.
+	it('puts the region on a line of its own after the last visit on a phone', () => {
 		renderPlaces()
 
-		expect(screen.getByRole('gridcell', { name: 'Aug 15, 2026' })).toHaveClass('max-sm:basis-full')
+		expect(screen.getByRole('gridcell', { name: 'Aug 15, 2026' })).toHaveClass('order-3')
+
+		expect(screen.getByRole('gridcell', { name: 'Oregon' })).toHaveClass('order-5')
+	})
+
+	it('names the category of a place in its tile on a phone', () => {
+		renderPlaces([place('a', { category: 'nature' }), place('b', { category: 'shopping' })])
+
+		expect(screen.getByRole('img', { name: 'Nature' })).toHaveClass('lucide-mountain')
+
+		expect(screen.getByRole('img', { name: 'Shopping' })).toHaveClass('lucide-shirt')
 	})
 
 	it('shows no last visit for a plan', () => {

@@ -139,6 +139,57 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 		return top + height / 2
 	}
 
+	it.each<{ phoneColumns: GridProps<Row>['phoneColumns'] }>([
+		{ phoneColumns: ['name'] },
+		{ phoneColumns: ['name', 'id', ['count']] },
+	])('puts the picture on the center of the row, beside its lines: $phoneColumns', (props) => {
+		const { container, row, cell } = renderPhone({
+			...props,
+			phoneLead: () => <i data-testid="lead" className="size-full" />,
+		})
+
+		const picture = present(row.querySelector('[data-testid=lead]'), 'the picture')
+
+		const box = picture.getBoundingClientRect()
+
+		expect([box.width, box.height]).toEqual([40, 40])
+
+		// The rule of the row takes 1px of its height.
+		expect(Math.abs(middle(picture) - middle(row))).toBeLessThanOrEqual(0.5)
+
+		expect(box.left).toBe(row.getBoundingClientRect().left)
+
+		// The title is pinned, and the picture is outside its clip.
+		expect(present(picture.closest('td'), 'the cell')).not.toBe(cell('name'))
+
+		// 12px is between the picture and the text of the title.
+		const text = present(cell('name').querySelector('[data-grid-content]'), 'the title')
+
+		expect(text.getBoundingClientRect().left - box.right).toBeCloseTo(12, 0)
+
+		expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(56)
+
+		const region = getSlot(container, 'table')
+
+		expect(region.scrollWidth).toBe(region.clientWidth)
+	})
+
+	it('hides the picture and gives its space back from the first breakpoint', async () => {
+		await page.viewport(800, 700)
+
+		try {
+			const { row } = renderPhone({ phoneLead: () => <i data-testid="lead" /> })
+
+			const picture = present(row.querySelector('[data-testid=lead]'), 'the picture')
+
+			expect(getComputedStyle(present(picture.closest('td'), 'the cell')).display).toBe('none')
+
+			expect(getComputedStyle(row).paddingInlineStart).toBe('0px')
+		} finally {
+			await page.viewport(390, 700)
+		}
+	})
+
 	it('centers the checkbox on the title line', () => {
 		const { row, cell } = renderPhone({
 			columns: [{ id: 'pick', selectable: true }, ...columns],

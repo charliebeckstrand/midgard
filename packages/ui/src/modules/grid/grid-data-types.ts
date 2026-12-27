@@ -1009,6 +1009,19 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 		| readonly (string | number)[]
 		| readonly [...(string | number)[], readonly (string | number)[]]
 
+	/**
+	 * A picture at the start of each row of the {@link GridDataProps.phoneColumns}
+	 * layout, such as an icon on a tint or an `Avatar`. It has a box of 40px, on
+	 * the center of the lines of the row, and it shows only below the `sm`
+	 * breakpoint. When the picture tells something that the shown columns do not,
+	 * give it an accessible name, such as the `label` of an `Icon`.
+	 *
+	 * Keep the identity of the function between renders, as for `columns`: a new
+	 * function renders each row again.
+	 * @defaultValue No picture: the lines start at the edge of the row.
+	 */
+	phoneLead?: (row: T) => ReactNode
+
 	/** The row selection, controlled or uncontrolled, and the action bar while rows are selected ({@link GridSelectionOptions}). */
 	selection?: GridSelectionOptions<T>
 

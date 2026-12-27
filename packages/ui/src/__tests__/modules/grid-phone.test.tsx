@@ -65,6 +65,60 @@ describe('phonePlace', () => {
 	})
 })
 
+describe('phoneLead', () => {
+	const lead = (row: Row) => <span data-testid="lead">{row.name[0]}</span>
+
+	it('gives each row its picture, in a cell that no column owns', () => {
+		renderUI(<PhoneGrid phoneLead={lead} />)
+
+		const pictures = screen.getAllByTestId('lead')
+
+		expect(pictures.map((picture) => picture.textContent)).toEqual(['B', 'A'])
+
+		const cell = pictures[0]?.closest('td')
+
+		expect(cell).toHaveRole('cell')
+
+		expect(cell).not.toHaveAttribute('data-grid-col')
+
+		// An outline table draws its start edge on the first cell.
+		expect(cell?.parentElement?.lastElementChild).toBe(cell)
+	})
+
+	it('takes the role of the other cells of a grid with a cursor', () => {
+		renderUI(<PhoneGrid phoneLead={lead} onRowClick={() => {}} />)
+
+		expect(screen.getAllByTestId('lead')[0]?.closest('td')).toHaveRole('gridcell')
+	})
+
+	it('shows no picture in a grid with no phone layout', () => {
+		renderUI(<PhoneGrid phoneLead={lead} phoneColumns={undefined} />)
+
+		expect(screen.queryByTestId('lead')).toBeNull()
+	})
+
+	it('shows the pictures of a new function', () => {
+		const { rerender } = renderUI(<PhoneGrid phoneLead={lead} />)
+
+		rerender(<PhoneGrid phoneLead={(row) => <i data-testid="lead">{row.city}</i>} />)
+
+		expect(screen.getAllByTestId('lead').map((picture) => picture.textContent)).toEqual([
+			'Oslo',
+			'Rome',
+		])
+	})
+
+	it('opens the row on a click of its picture', async () => {
+		const onRowClick = vi.fn()
+
+		renderUI(<PhoneGrid phoneLead={lead} onRowClick={onRowClick} />)
+
+		await setupUser().click(screen.getAllByTestId('lead')[1] as HTMLElement)
+
+		expect(onRowClick.mock.calls[0]?.[0]).toBe(rows[1])
+	})
+})
+
 describe('shownPhone', () => {
 	it('gives the place of a hidden title to the next column', () => {
 		expect(shownPhone(['name', 7, 'city'], new Set(['name']))).toEqual({

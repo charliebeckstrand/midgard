@@ -393,6 +393,16 @@ export const k = {
 		],
 		// On a data row with a last line, which starts after a break of its own.
 		last: "after:order-4 after:basis-full after:content-[''] sm:after:content-none",
+		// The picture at the start of a row (`phoneLead`). It is out of the flow, so
+		// that it is on the center of all the lines, and the row keeps its place free.
+		lead: {
+			// The start padding is the width of the picture and 4px, to which the cell of
+			// the title adds its own padding. The least height keeps 8px above and below
+			// the picture in a row of one line.
+			row: 'relative min-h-14 content-center ps-11 sm:static sm:min-h-0 sm:ps-0',
+			cell: 'absolute inset-y-0 start-0 flex items-center p-0 sm:hidden',
+			box: 'flex size-10 items-center justify-center',
+		},
 		// The classes that take the place of a class of the cell itself. They go before
 		// the `className` of the column, which thus wins over them. Each reads one
 		// property that changes at `sm`, so the column drops the two values with it.
