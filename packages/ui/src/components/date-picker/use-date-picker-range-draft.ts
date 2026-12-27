@@ -67,8 +67,8 @@ function sameRange(a: RangeValue, b: RangeValue): boolean {
  * date of the other field. When the owner of a controlled value kept its range,
  * the fields show that range again, with no error.
  *
- * @returns The date of each field, `missing` (the field that the picker
- * refuses), `setEnd`, `order` for an open of the calendar, `settle` for the blur of the group, `close` for each
+ * @returns The date of each field, `missing` (the field with no date while the
+ * other holds one), `refused` (whether the picker refuses that field), `setEnd`, `order` for an open of the calendar, `settle` for the blur of the group, `close` for each
  * other close of the entry, `reopen` for an edit, `drop` for a reset, the ref of
  * the start input, and the `message` with its `describedBy`.
  * @internal
@@ -171,11 +171,12 @@ export function useDatePickerRangeDraft({
 
 	let missing: RangeEnd | undefined
 
-	if (verdict.invalid) missing = dates.start ? 'end' : 'start'
+	if (partial) missing = dates.start ? 'end' : 'start'
 
 	return {
 		...dates,
 		missing,
+		refused: verdict.invalid,
 		setEnd,
 		drop,
 		close,

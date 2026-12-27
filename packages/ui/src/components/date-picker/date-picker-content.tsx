@@ -45,11 +45,6 @@ export type DatePickerContentState = {
 	 * element that it recorded, which can be an unrelated control.
 	 */
 	returnFocusRef?: RefObject<HTMLElement | null>
-	/**
-	 * Fires when the popover has finished its exit. The phone dialog does not
-	 * report it. Each variant also resets its draft on the next open.
-	 */
-	onExitComplete?: () => void
 }
 
 /** Props for {@link DatePickerContent}. @internal */
@@ -150,7 +145,6 @@ export function DatePickerContent({
 		getFloatingProps,
 		context,
 		returnFocusRef,
-		onExitComplete,
 	} = state
 
 	const intl = useIntl()
@@ -239,7 +233,6 @@ export function DatePickerContent({
 		<FloatingSurface
 			open={open}
 			density={size}
-			onExitComplete={onExitComplete}
 			setFloating={setFloating}
 			reference={getReference}
 			floatingStyles={floatingStyles}

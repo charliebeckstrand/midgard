@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { DatePickerProps } from '../../components/date-picker'
 import { DatePicker } from '../../components/date-picker'
@@ -201,8 +202,52 @@ describe('DatePicker on a phone', () => {
 		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 	})
 
-	// The draft of a custom range drops when the panel has gone, as it does
-	// when the popover has gone, so the panel opens again on the presets.
+	it('starts a new range when its owner opens the panel again after one press', async () => {
+		const onValueChange = vi.fn()
+
+		function Owner() {
+			const [open, setOpen] = useState(false)
+
+			return (
+				<>
+					<button type="button" onClick={() => setOpen(true)}>
+						Edit dates
+					</button>
+					<DatePicker
+						range
+						aria-label="Dates"
+						open={open}
+						onOpenChange={setOpen}
+						defaultValue={[new Date(2025, 5, 1), new Date(2025, 5, 2)]}
+						onValueChange={onValueChange}
+					/>
+				</>
+			)
+		}
+
+		stubMatchMedia((query) => query === NO_HOVER_QUERY || query === PHONE_QUERY)
+
+		const user = setupUser()
+
+		renderUI(<Owner />)
+
+		await user.click(screen.getByRole('button', { name: 'Edit dates' }))
+
+		await user.click(day(screen.getByRole('dialog'), 10))
+
+		await user.keyboard('{Escape}')
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+		await user.click(screen.getByRole('button', { name: 'Edit dates' }))
+
+		await user.click(day(screen.getByRole('dialog'), 20))
+
+		expect(onValueChange).not.toHaveBeenCalled()
+	})
+
+	// The draft of a custom range drops at the next open, so the panel opens
+	// again on the presets.
 	it('opens the relative presets again after a custom range', async () => {
 		const { user } = renderPhonePicker({ relative: true })
 

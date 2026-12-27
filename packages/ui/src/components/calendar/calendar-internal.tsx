@@ -4,6 +4,7 @@ import type { KeyboardEvent, Ref, RefObject } from 'react'
 import { useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
+import { fromCalendarDate, toCalendarDate } from '../../core/iso-day'
 import { useA11yAnnouncements } from '../../hooks/a11y/use-a11y-announcements'
 import { useHydrated } from '../../hooks/use-hydrated'
 import { useStableEvent } from '../../hooks/use-stable-event'
@@ -21,7 +22,6 @@ import type { CalendarHandle, CalendarProps } from './calendar'
 import { CalendarGrid } from './calendar-grid'
 import { CalendarHeader } from './calendar-header'
 import {
-	firstOfMonth,
 	formatMonthName,
 	getCalendarDays,
 	getDayState,
@@ -30,6 +30,7 @@ import {
 	getWeekdayLabels,
 	isDayInRange,
 	sameDay,
+	stepDay,
 } from './calendar-utilities'
 import { useCalendarField } from './use-calendar-field'
 import { dayTabStop, useCalendarFocus } from './use-calendar-focus'
@@ -246,10 +247,13 @@ export function CalendarInternal({
 		months,
 	})
 
-	const second = useMemo(
-		() => (months === 2 ? firstOfMonth(year, month + 1) : null),
-		[months, year, month],
-	)
+	// The last month that the calendar can show has no month after it, so it shows
+	// alone.
+	const second = useMemo(() => {
+		const next = months === 2 ? stepDay(toCalendarDate(viewDate), { months: 1 }) : null
+
+		return next && fromCalendarDate(next)
+	}, [months, viewDate])
 
 	const firstDays = useMemo(() => getCalendarDays(year, month), [year, month])
 

@@ -3,7 +3,7 @@ import { describe, expect, vi } from 'vitest'
 import { useDatePickerRangeState } from '../../components/date-picker/use-date-picker-range-state'
 import { makeKeyEvent } from '../helpers'
 import { it } from '../helpers/fake-clock'
-import { expectAnnouncement } from '../helpers/live-region'
+import { expectAnnouncement, liveRegion } from '../helpers/live-region'
 
 const Jan1 = new Date(2025, 0, 1)
 
@@ -87,12 +87,6 @@ describe('useDatePickerRangeState', () => {
 
 			// Committed on the closing click, not deferred to the exit animation.
 			expect(onChange).toHaveBeenCalledExactlyOnceWith([Jan10, Jan20])
-
-			// The exit-complete reset only clears in-progress state; it must not
-			// re-commit.
-			act(() => result.current.onExitComplete())
-
-			expect(onChange).toHaveBeenCalledTimes(1)
 		})
 
 		it('swaps endpoints when the second click is earlier than the first', () => {
@@ -136,7 +130,7 @@ describe('useDatePickerRangeState', () => {
 			expect(result.current.calendar.hoverDate).toEqual(Jan20)
 		})
 
-		it('clears hoverDate when the range is committed', () => {
+		it('keeps the preview through the exit, and clears it at the next open', () => {
 			const result = openRange()
 
 			act(() => result.current.calendar.onDayClick(Jan10))
@@ -145,7 +139,9 @@ describe('useDatePickerRangeState', () => {
 
 			act(() => result.current.calendar.onDayClick(Jan20))
 
-			act(() => result.current.onExitComplete())
+			expect(result.current.calendar.hoverDate).toEqual(Jan20)
+
+			act(() => result.current.onOpenChange(true))
 
 			expect(result.current.calendar.hoverDate).toBeNull()
 		})
@@ -197,12 +193,10 @@ describe('useDatePickerRangeState', () => {
 
 			act(() => result.current.calendar.onDayClick(Jan20))
 
-			act(() => result.current.onExitComplete())
-
 			act(() => result.current.onOpenChange(true))
 
-			// After exit-complete, rangeStart is null; calendar surface mirrors the
-			// committed value.
+			// The open clears the in-progress selection; the calendar surface mirrors
+			// the committed value.
 			expect(result.current.calendar.rangeStart).toEqual(Jan10)
 
 			expect(result.current.calendar.rangeEnd).toEqual(Jan20)
@@ -270,6 +264,38 @@ describe('useDatePickerRangeState', () => {
 			act(() => result.current.calendar.onDayClick(Jan10))
 
 			await expectAnnouncement('Start date Friday, January 10, 2025. Select the end date.')
+		})
+	})
+
+	describe('finished range', () => {
+		it('announces the start again when a new range starts on the same day', async () => {
+			const { result } = renderHook(() => useDatePickerRangeState({ range: true, open: true }))
+
+			const press = (date: Date) => act(() => result.current.calendar.onDayClick(date))
+
+			press(Jan10)
+
+			await expectAnnouncement('Start date Friday, January 10, 2025. Select the end date.')
+
+			press(Jan20)
+
+			liveRegion()?.replaceChildren()
+
+			press(Jan10)
+
+			await expectAnnouncement('Start date Friday, January 10, 2025. Select the end date.')
+		})
+
+		it('keeps clear hidden through the exit', () => {
+			const result = openRange({ footer: true })
+
+			act(() => result.current.calendar.onDayClick(Jan10))
+
+			act(() => result.current.calendar.onDayClick(Jan20))
+
+			expect(result.current.open).toBe(false)
+
+			expect(result.current.footer.footerButtons).toEqual([])
 		})
 	})
 
