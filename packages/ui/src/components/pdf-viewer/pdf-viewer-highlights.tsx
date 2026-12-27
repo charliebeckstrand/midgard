@@ -247,9 +247,10 @@ export function PdfViewerHighlights() {
  * and under the same transform.
  *
  * @remarks Only the regions of a page on screen are in the DOM. In a continuous scroll, that is
- * each page in or near the view, and each page that holds the focus or selected text. A long packet thus keeps the nodes and the tab stops of a few
- * pages, whatever the document's total. One delegated click handler serves every region, so the layer allocates one
- * closure rather than one per region.
+ * each page in or near the view, and each page that holds the focus or selected text. With no
+ * selection, a long packet thus keeps the nodes and the tab stops of a few pages, whatever the
+ * document's total. A selection keeps those of each page from its start to its end. One delegated
+ * click handler serves every region, so the layer allocates one closure rather than one per region.
  *
  * When `onActiveHighlightIdChange` is set, each region is a real `<button>`. Without it, the
  * regions are decoration inside an `aria-hidden` layer, because a press has nothing to report to.

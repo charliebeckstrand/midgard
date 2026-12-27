@@ -54,7 +54,7 @@ function foldedParts(runs: HTMLElement): (TextPart | null)[] {
 
 			const folded = foldText(unit)
 
-			if (ended && folded) {
+			if (ended) {
 				add(lineGap(last, folded), null)
 
 				ended = false

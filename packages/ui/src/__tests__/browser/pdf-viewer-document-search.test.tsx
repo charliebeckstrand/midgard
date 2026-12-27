@@ -204,6 +204,11 @@ describe('pdf viewer search of the document text (real browser)', () => {
 		{ name: 'a character of two code units', lines: ['\u{1F600} \u{10400} total'], query: 'total' },
 		{ name: 'an earlier line', lines: ['Net ', ' amount', 'total'], query: 'total' },
 		{ name: 'a Japanese line end', lines: ['東京', '都 net', 'total'], query: 'total' },
+		{
+			name: 'a line that starts with an accent',
+			lines: ['東京', '\u0301都 net', 'total'],
+			query: 'total',
+		},
 	])('finds the place of a match after $name', ({ lines, query }) => {
 		const page = attach(document.createElement('div'))
 
