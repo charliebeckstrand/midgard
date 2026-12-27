@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { Control } from '../../components/control'
 import { Field, Label } from '../../components/fieldset'
+import { Input } from '../../components/input'
 import type { MarkdownRange } from '../../components/markdown/markdown-ranges'
 import { Form } from '../../modules/form'
 import type { WysiwygHandle } from '../../modules/wysiwyg'
@@ -1057,6 +1058,7 @@ describe('WysiwygToolbar', () => {
 	it.each([
 		['example.com', 'https://example.com'],
 		['example.com:8080/a', 'https://example.com:8080/a'],
+		['\u00a0example.com ', 'https://example.com'],
 		['localhost:3000', 'https://localhost:3000'],
 		['localhost:3000/a', 'https://localhost:3000/a'],
 		['tel:911', 'tel:911'],
@@ -1085,6 +1087,30 @@ describe('WysiwygToolbar', () => {
 		fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
 
 		await waitFor(() => expect(field.querySelector('a')).toHaveAttribute('href', href))
+	})
+
+	it('gives the focus to the field after Apply with no URL, when a key on the button opened the link dialog', async () => {
+		renderUI(
+			<Wysiwyg aria-label="Notes" defaultValue="Text">
+				<WysiwygToolbar actions={['link']} />
+			</Wysiwyg>,
+		)
+
+		const field = await loadEditor()
+
+		const link = screen.getByRole('button', { name: 'Link' })
+
+		act(() => link.focus())
+
+		fireEvent.click(link)
+
+		const dialog = await screen.findByRole('dialog', { name: 'Link' })
+
+		fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
+
+		await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Link' })).toBeNull())
+
+		expect(field).toHaveFocus()
 	})
 
 	it('keeps the scheme of a URL with only digits after it', async () => {
@@ -1194,6 +1220,86 @@ describe('WysiwygToolbar', () => {
 		expect(container.contains(dialog)).toBe(false)
 
 		expect(probe).not.toHaveAttribute('data-touched', 'true')
+	})
+
+	// The link dialog is in the React context of the form, but its inputs are not
+	// fields of the form.
+	it('edits a link in a Form as it does outside one', async () => {
+		renderUI(
+			<PortalContext value={createFixedStore(document.body)}>
+				<Form defaultValues={{ notes: '[the guide](https://a.test)' }}>
+					<Wysiwyg aria-label="Notes" name="notes">
+						<WysiwygToolbar actions={['link']} />
+					</Wysiwyg>
+				</Form>
+			</PortalContext>,
+		)
+
+		const field = await loadEditor()
+
+		fireEvent.click(screen.getByRole('button', { name: 'Link' }))
+
+		const dialog = await screen.findByRole('dialog', { name: 'Link' })
+
+		const url = within(dialog).getByRole('textbox', { name: 'URL' })
+
+		expect(within(dialog).getByRole('textbox', { name: 'Text' })).toHaveValue('the guide')
+
+		expect(url).toHaveValue('https://a.test')
+
+		fireEvent.change(url, { target: { value: 'https://b.test' } })
+
+		fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }))
+
+		await waitFor(() => expect(field.querySelector('a')).toHaveAttribute('href', 'https://b.test'))
+
+		expect(field).toHaveTextContent('the guide')
+	})
+
+	it('writes no value of the link dialog into the Form', async () => {
+		const onSubmit = vi.fn()
+
+		const { container } = renderUI(
+			<PortalContext value={createFixedStore(document.body)}>
+				<Form defaultValues={{ text: 'Title', notes: 'Body' }} onSubmit={onSubmit}>
+					<Input aria-label="Title" name="text" />
+					<Field name="notes">
+						<Label>Notes</Label>
+						<Wysiwyg>
+							<WysiwygToolbar actions={['link']} />
+						</Wysiwyg>
+					</Field>
+				</Form>
+			</PortalContext>,
+		)
+
+		const notes = () => screen.getByRole('textbox', { name: 'Notes' })
+
+		fireEvent.focus(notes())
+
+		await waitFor(() => expect(notes()).toHaveClass('ProseMirror'))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Link' }))
+
+		const dialog = await screen.findByRole('dialog', { name: 'Link' })
+
+		fireEvent.change(within(dialog).getByRole('textbox', { name: 'Text' }), {
+			target: { value: 'my link' },
+		})
+
+		fireEvent.change(within(dialog).getByRole('textbox', { name: 'URL' }), {
+			target: { value: 'left.test' },
+		})
+
+		fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+		await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Link' })).toBeNull())
+
+		await act(async () => {
+			fireEvent.submit(getSlot(container, 'form'))
+		})
+
+		expect(onSubmit.mock.calls[0]?.[0]).toEqual({ text: 'Title', notes: 'Body' })
 	})
 
 	it('fires onBlur when the focus leaves the field and its toolbar', async () => {
