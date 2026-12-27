@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Position } from './place-coordinates'
 import { roundPosition } from './place-coordinates'
 
@@ -19,12 +19,57 @@ const OPTIONS: PositionOptions = { enableHighAccuracy: true, maximumAge: 60_000,
 
 /** The request for the location, and its state. */
 type MyLocation = {
+	/**
+	 * Whether to offer the request. It is `false` while the browser blocks the
+	 * location for the site. After a call of `locate` it stays `true`, so the
+	 * button that the reader pressed keeps its place and its focus, and `problem`
+	 * says how to allow the location.
+	 */
+	offered: boolean
 	/** Asks the browser for the location. `onFound` gets it. */
 	locate: (onFound: (position: Position) => void) => void
 	/** Whether a request waits for its answer. */
 	locating: boolean
 	/** Why the last request gave no location, or `undefined`. */
 	problem: string | undefined
+}
+
+/**
+ * Whether the browser blocks the location for the site. The query asks the reader
+ * nothing. The value is `false` until the browser answers, and where it has no
+ * answer.
+ *
+ * @remarks Safari hides a block, because a site could learn it with no question
+ * to the reader. It answers `denied` only after a refused request in the same
+ * page load, and an older version never does. It can also give no `change`
+ * event, so a new state then shows at the next open of the form.
+ */
+function useLocationBlocked(): boolean {
+	const [blocked, setBlocked] = useState(false)
+
+	useEffect(() => {
+		const controller = new AbortController()
+
+		const { signal } = controller
+
+		// jsdom has no `permissions`.
+		navigator.permissions?.query({ name: 'geolocation' }).then(
+			(status) => {
+				if (signal.aborted) return
+
+				const read = () => setBlocked(status.state === 'denied')
+
+				read()
+
+				status.addEventListener('change', read, { signal })
+			},
+			() => {},
+		)
+
+		return () => controller.abort()
+	}, [])
+
+	return blocked
 }
 
 /**
@@ -37,7 +82,13 @@ export function useMyLocation(): MyLocation {
 
 	const [problem, setProblem] = useState<string>()
 
+	const [asked, setAsked] = useState(false)
+
+	const blocked = useLocationBlocked()
+
 	function locate(onFound: (position: Position) => void) {
+		setAsked(true)
+
 		setLocating(true)
 
 		setProblem(undefined)
@@ -57,5 +108,5 @@ export function useMyLocation(): MyLocation {
 		)
 	}
 
-	return { locate, locating, problem }
+	return { offered: asked || !blocked, locate, locating, problem }
 }
