@@ -28,6 +28,8 @@ type DialogFormProps<T extends Record<string, unknown>> = Pick<
 	refusedField?: RefusedField<keyof T & string>
 	/** The label of the submit button. */
 	submitLabel: string
+	/** Whether the values are saved and the dialog waits to close, so the form takes no second submit. */
+	closing?: boolean
 	/** A button in place of Cancel, such as one that goes a step back. */
 	back?: ReactNode
 	/** The fields. */
@@ -48,6 +50,7 @@ export function DialogForm<T extends Record<string, unknown>>({
 	save,
 	refusedField,
 	submitLabel,
+	closing,
 	back,
 	children,
 }: DialogFormProps<T>) {
@@ -61,6 +64,7 @@ export function DialogForm<T extends Record<string, unknown>>({
 			<Form<T>
 				defaultValues={defaultValues}
 				validate={validate}
+				disabled={closing}
 				onSubmit={(values) =>
 					save(values).then(
 						() => undefined,

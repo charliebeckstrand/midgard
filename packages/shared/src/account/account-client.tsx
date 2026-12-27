@@ -100,7 +100,9 @@ export function AccountClient({
 				/>
 			)}
 
-			{sendLink.error && <Alert severity="error" title={sendLink.error.message} />}
+			{!user.is_verified && sendLink.error && (
+				<Alert severity="error" title={sendLink.error.message} />
+			)}
 
 			<Tabs
 				value={tab}

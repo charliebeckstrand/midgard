@@ -79,7 +79,8 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 	const appError = latestError(start, removeApp)
 
 	// The setup takes the place of the button that had the focus. When it closes,
-	// the control that takes its place gets the focus.
+	// the control that takes its place gets the focus. The same for a removal, which
+	// takes the button of the list item.
 	const setupTookFocus = start.isSuccess
 
 	const handleConfirm: FormSubmitHandler<CodeValues> = ({ code }) =>
@@ -157,7 +158,7 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 											label="Remove the authenticator app"
 											title="Remove the authenticator app?"
 											description="Its codes stop working when you remove it."
-											disabled={removeApp.isPending}
+											loading={removeApp.isPending}
 											autoFocus={setupTookFocus}
 											onRemove={() => removeApp.mutate()}
 										/>
@@ -219,7 +220,7 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 								color="blue"
 								aria-label="Add an authenticator app"
 								disabled={start.isPending}
-								autoFocus={setupTookFocus}
+								autoFocus={setupTookFocus || removeApp.isSuccess}
 								onClick={() => {
 									// Fetch the code of the QR code while the gateway makes the secret.
 									void loadQrCode()

@@ -12,8 +12,8 @@ type RemoveButtonProps = {
 	title: string
 	/** What the removal changes, in the confirmation. */
 	description: string
-	/** Whether a removal is in progress. */
-	disabled: boolean
+	/** Whether the removal of the item is in progress. A loading button keeps the focus. */
+	loading: boolean
 	autoFocus?: boolean
 	/** Runs after the user confirms. */
 	onRemove: () => void
@@ -24,7 +24,7 @@ export function RemoveButton({
 	label,
 	title,
 	description,
-	disabled,
+	loading,
 	autoFocus,
 	onRemove,
 }: RemoveButtonProps) {
@@ -36,7 +36,7 @@ export function RemoveButton({
 			color="red"
 			size="sm"
 			aria-label={label}
-			disabled={disabled}
+			loading={loading}
 			autoFocus={autoFocus}
 			onClick={async () => {
 				const confirmed = await confirm({

@@ -9,6 +9,8 @@ import { useIdentities } from '../account/account-queries'
 import { ConnectedAccounts } from '../account/connected-accounts'
 import { ensureRecentSignIn, ensureSecondStep } from '../auth'
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+
 vi.mock('../account/account-api', () => ({ unlinkIdentity: vi.fn() }))
 
 vi.mock('../auth', async (original) => ({

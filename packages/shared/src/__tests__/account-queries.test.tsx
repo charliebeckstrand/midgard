@@ -8,12 +8,24 @@ import { addPasskey } from '../account/account-api'
 import {
 	accountKeys,
 	useAddPasskey,
+	useConfirmTotp,
+	useGenerateRecoveryCodes,
 	useRemovePasskey,
+	useRemoveTotp,
 	useSetEmailCodes,
+	useSignOutElsewhere,
 	useUnlinkIdentity,
 } from '../account/account-queries'
 
+const refresh = vi.hoisted(() => vi.fn())
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+
 vi.mock('../account/account-api', () => ({
+	confirmTotp: vi.fn(async () => undefined),
+	generateRecoveryCodes: vi.fn(async () => []),
+	removeTotp: vi.fn(async () => undefined),
+	signOutElsewhere: vi.fn(async () => undefined),
 	addPasskey: vi.fn(),
 	removePasskey: vi.fn(async () => undefined),
 	setEmailCodes: vi.fn(async () => undefined),
@@ -92,7 +104,7 @@ describe('useRemovePasskey', () => {
 })
 
 describe('useUnlinkIdentity', () => {
-	it('removes only that provider from the cached list, and leaves the factors', async () => {
+	it('removes only that provider from the cached list', async () => {
 		const { client, result } = setup(() => useUnlinkIdentity())
 
 		client.setQueryData(accountKeys.identities, [identity('github'), identity('google')])
@@ -100,17 +112,40 @@ describe('useUnlinkIdentity', () => {
 		await act(() => result.current.mutateAsync('github'))
 
 		expect(client.getQueryData(accountKeys.identities)).toEqual([identity('google')])
-
-		expect(client.getQueryState(accountKeys.factors)?.isInvalidated).toBe(false)
 	})
 })
 
-describe('useSetEmailCodes', () => {
-	it('marks the factors stale', async () => {
-		const { client, result } = setup(() => useSetEmailCodes())
+describe('a change of the sign-in', () => {
+	/** Renders `hook`, and gives a function that runs its mutation with `value`. */
+	function change<Value>(
+		hook: () => { mutateAsync: (value: Value) => Promise<unknown> },
+		value: Value,
+	) {
+		const { client, result } = setup(hook)
 
-		await act(() => result.current.mutateAsync(true))
+		return { client, run: () => result.current.mutateAsync(value) }
+	}
+
+	// The recent activity comes from the server page. The proof of a change can use
+	// a recovery code, so each change also reads the factors again.
+	it.each([
+		['adds a passkey', () => change(useAddPasskey, undefined)],
+		['removes a passkey', () => change(useRemovePasskey, 'p1')],
+		['turns on the authenticator app', () => change(useConfirmTotp, '123456')],
+		['removes the authenticator app', () => change(useRemoveTotp, undefined)],
+		['turns on the emailed codes', () => change(useSetEmailCodes, true)],
+		['makes recovery codes', () => change(useGenerateRecoveryCodes, undefined)],
+		['disconnects an account', () => change(useUnlinkIdentity, 'github' as const)],
+		['ends the other sessions', () => change(useSignOutElsewhere, undefined)],
+	])('reads the page and the factors again when it %s', async (_, render) => {
+		vi.mocked(addPasskey).mockResolvedValue(passkey('p1'))
+
+		const { client, run } = render()
+
+		await act(run)
 
 		expect(client.getQueryState(accountKeys.factors)?.isInvalidated).toBe(true)
+
+		expect(refresh).toHaveBeenCalledOnce()
 	})
 })

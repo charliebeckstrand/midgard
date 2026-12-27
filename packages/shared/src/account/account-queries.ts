@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { SignInProvider } from 'auth'
-import { sendVerificationEmail } from '../auth'
+import { useRouter } from 'next/navigation'
+import { RequestError, sendVerificationEmail } from '../auth'
 import type { Seed } from '../queries'
 import { seededQuery } from '../queries'
 import type { Factors, Identity, Passkey } from './account-api'
@@ -36,6 +37,7 @@ import {
  * an update that spelled a key a second way would change nothing.
  */
 export const accountKeys = {
+	all: ['account'] as const,
 	passkeys: ['account', 'passkeys'] as const,
 	factors: ['account', 'factors'] as const,
 	identities: ['account', 'identities'] as const,
@@ -65,9 +67,42 @@ export function useFactors(initial: Seed<Factors>) {
 	})
 }
 
-/** Adds a passkey, writes it into the cached list, and refetches the factors. */
+/**
+ * Returns a function that reads the account again after a change: the queries, and
+ * the server page, which holds the recent activity.
+ *
+ * @internal
+ * @remarks
+ * A change can ask for a proof first, and the proof can use a recovery code or a
+ * passkey. Thus each change reads all the queries, and not only its own. A
+ * refresh of the page alone does not change them, because a seed fills only an
+ * empty entry.
+ */
+function useReadAgain() {
+	const client = useQueryClient()
+
+	const router = useRouter()
+
+	return () => {
+		void client.invalidateQueries({ queryKey: accountKeys.all })
+
+		router.refresh()
+	}
+}
+
+/**
+ * Whether the gateway refuses a change because the account changed in another
+ * tab, so that the page shows an old state.
+ */
+function isOldState(error: Error, code: string): boolean {
+	return error instanceof RequestError && error.code === code
+}
+
+/** Adds a passkey, writes it into the cached list, and reads the account again. */
 export function useAddPasskey() {
 	const client = useQueryClient()
+
+	const readAgain = useReadAgain()
 
 	return useMutation({
 		meta: { inlineError: true },
@@ -78,14 +113,16 @@ export function useAddPasskey() {
 				added,
 			])
 
-			client.invalidateQueries({ queryKey: accountKeys.factors })
+			readAgain()
 		},
 	})
 }
 
-/** Removes a passkey, removes it from the cached list, and refetches the factors. */
+/** Removes a passkey, removes it from the cached list, and reads the account again. */
 export function useRemovePasskey() {
 	const client = useQueryClient()
+
+	const readAgain = useReadAgain()
 
 	return useMutation({
 		meta: { inlineError: true },
@@ -95,7 +132,7 @@ export function useRemovePasskey() {
 				passkeys?.filter((passkey) => passkey.id !== id),
 			)
 
-			client.invalidateQueries({ queryKey: accountKeys.factors })
+			readAgain()
 		},
 	})
 }
@@ -120,9 +157,15 @@ export function useUpdateName() {
 	return useMutation({ mutationFn: updateName, meta: { inlineError: true } })
 }
 
-/** Starts the change of the email of the signed-in user. */
+/** Starts the change of the email of the signed-in user, and reads the queries again. */
 export function useStartEmailChange() {
-	return useMutation({ mutationFn: startEmailChange, meta: { inlineError: true } })
+	const client = useQueryClient()
+
+	return useMutation({
+		meta: { inlineError: true },
+		mutationFn: startEmailChange,
+		onSuccess: () => client.invalidateQueries({ queryKey: accountKeys.all }),
+	})
 }
 
 /** Changes the email with the code that the gateway sent. */
@@ -130,19 +173,47 @@ export function useConfirmEmailChange() {
 	return useMutation({ mutationFn: confirmEmailChange, meta: { inlineError: true } })
 }
 
-/** Changes the password of the signed-in user, or sets the first one. */
+/**
+ * Changes the password of the signed-in user, or sets the first one, and reads the
+ * queries again. The caller refreshes the page, because the dialog closes with it.
+ */
 export function useSetPassword() {
-	return useMutation({ mutationFn: setPassword, meta: { inlineError: true } })
+	const client = useQueryClient()
+
+	const router = useRouter()
+
+	return useMutation({
+		meta: { inlineError: true },
+		mutationFn: setPassword,
+		onSuccess: () => client.invalidateQueries({ queryKey: accountKeys.all }),
+		onError: (error) => {
+			if (isOldState(error, 'password_exists')) router.refresh()
+		},
+	})
 }
 
-/** Removes the password of the signed-in user. */
+/** Removes the password of the signed-in user, and reads the account again. */
 export function useRemovePassword() {
-	return useMutation({ mutationFn: removePassword, meta: { inlineError: true } })
+	const readAgain = useReadAgain()
+
+	return useMutation({
+		meta: { inlineError: true },
+		mutationFn: removePassword,
+		onSuccess: readAgain,
+	})
 }
 
 /** Emails the signed-in user a new link that verifies the email. */
 export function useSendVerificationEmail() {
-	return useMutation({ mutationFn: sendVerificationEmail, meta: { inlineError: true } })
+	const router = useRouter()
+
+	return useMutation({
+		meta: { inlineError: true },
+		mutationFn: sendVerificationEmail,
+		onError: (error) => {
+			if (isOldState(error, 'email_verified')) router.refresh()
+		},
+	})
 }
 
 /** Starts adding an authenticator app. The caller keeps the secret it returns. */
@@ -150,47 +221,47 @@ export function useStartTotpSetup() {
 	return useMutation({ mutationFn: startTotpSetup, meta: { inlineError: true } })
 }
 
-/** Turns on the authenticator app, and refetches the factors. */
+/** Turns on the authenticator app, and reads the account again. */
 export function useConfirmTotp() {
-	const client = useQueryClient()
+	const readAgain = useReadAgain()
 
 	return useMutation({
 		meta: { inlineError: true },
 		mutationFn: confirmTotp,
-		onSuccess: () => client.invalidateQueries({ queryKey: accountKeys.factors }),
+		onSuccess: readAgain,
 	})
 }
 
-/** Removes the authenticator app, and refetches the factors. */
+/** Removes the authenticator app, and reads the account again. */
 export function useRemoveTotp() {
-	const client = useQueryClient()
+	const readAgain = useReadAgain()
 
 	return useMutation({
 		meta: { inlineError: true },
 		mutationFn: removeTotp,
-		onSuccess: () => client.invalidateQueries({ queryKey: accountKeys.factors }),
+		onSuccess: readAgain,
 	})
 }
 
-/** Turns the emailed codes on or off, and refetches the factors. */
+/** Turns the emailed codes on or off, and reads the account again. */
 export function useSetEmailCodes() {
-	const client = useQueryClient()
+	const readAgain = useReadAgain()
 
 	return useMutation({
 		meta: { inlineError: true },
 		mutationFn: setEmailCodes,
-		onSuccess: () => client.invalidateQueries({ queryKey: accountKeys.factors }),
+		onSuccess: readAgain,
 	})
 }
 
-/** Makes new recovery codes, and refetches the factors. The caller shows the codes. */
+/** Makes new recovery codes, and reads the account again. The caller shows the codes. */
 export function useGenerateRecoveryCodes() {
-	const client = useQueryClient()
+	const readAgain = useReadAgain()
 
 	return useMutation({
 		meta: { inlineError: true },
 		mutationFn: generateRecoveryCodes,
-		onSuccess: () => client.invalidateQueries({ queryKey: accountKeys.factors }),
+		onSuccess: readAgain,
 	})
 }
 
@@ -206,9 +277,11 @@ export function useIdentities(initial: Seed<Identity[]>) {
 	})
 }
 
-/** Disconnects an account, and removes it from the cached list. */
+/** Disconnects an account, removes it from the cached list, and reads the account again. */
 export function useUnlinkIdentity() {
 	const client = useQueryClient()
+
+	const readAgain = useReadAgain()
 
 	return useMutation({
 		meta: { inlineError: true },
@@ -217,13 +290,21 @@ export function useUnlinkIdentity() {
 			client.setQueryData<Identity[]>(accountKeys.identities, (identities) =>
 				identities?.filter((identity) => identity.provider !== provider),
 			)
+
+			readAgain()
 		},
 	})
 }
 
-/** Ends every session of the signed-in user but this one. */
+/** Ends every session of the signed-in user but this one, and reads the account again. */
 export function useSignOutElsewhere() {
-	return useMutation({ mutationFn: signOutElsewhere, meta: { inlineError: true } })
+	const readAgain = useReadAgain()
+
+	return useMutation({
+		meta: { inlineError: true },
+		mutationFn: signOutElsewhere,
+		onSuccess: readAgain,
+	})
 }
 
 /** Downloads the account of the signed-in user as a JSON file. */

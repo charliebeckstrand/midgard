@@ -50,50 +50,51 @@ export function Passkeys({ passkeys }: PasskeysProps) {
 				</Button>
 			}
 		>
-			{passkeys.length > 0 && (
-				<List
-					items={passkeys}
-					getKey={(passkey) => passkey.id}
-					variant="outline"
-					aria-label="Passkeys"
-				>
-					{(passkey, index) => {
-						const label = passkey.name ?? `Passkey ${index + 1}`
+			{/* The list stays while it is empty, so that it can move the focus of the last row that goes. */}
+			<List
+				items={passkeys}
+				getKey={(passkey) => passkey.id}
+				variant="outline"
+				keepFocusOnRemove
+				className={passkeys.length === 0 ? 'hidden' : undefined}
+				aria-label="Passkeys"
+			>
+				{(passkey, index) => {
+					const label = passkey.name ?? `Passkey ${index + 1}`
 
-						return (
-							<ListItem
-								prefix={<Icon icon={<KeyRound />} />}
-								suffix={
-									<ItemActions>
-										<RenamePasskey passkey={passkey} label={label} />
-										<RemoveButton
-											label={`Remove ${label}`}
-											title="Remove this passkey?"
-											description="You cannot sign in with this passkey after you remove it."
-											disabled={remove.isPending}
-											onRemove={() => remove.mutate(passkey.id)}
-										/>
-									</ItemActions>
-								}
-							>
-								<ListLabel>{label}</ListLabel>
-								<ListDescription>
-									Added <DateTime value={passkey.created_at} format={dayFormat} />
-								</ListDescription>
-								<ListDescription>
-									{passkey.last_used_at ? (
-										<>
-											Last used <DateTime value={passkey.last_used_at} format={dayFormat} />
-										</>
-									) : (
-										'Not used yet'
-									)}
-								</ListDescription>
-							</ListItem>
-						)
-					}}
-				</List>
-			)}
+					return (
+						<ListItem
+							prefix={<Icon icon={<KeyRound />} />}
+							suffix={
+								<ItemActions>
+									<RenamePasskey passkey={passkey} label={label} />
+									<RemoveButton
+										label={`Remove ${label}`}
+										title="Remove this passkey?"
+										description="You cannot sign in with this passkey after you remove it."
+										loading={remove.isPending && remove.variables === passkey.id}
+										onRemove={() => remove.mutate(passkey.id)}
+									/>
+								</ItemActions>
+							}
+						>
+							<ListLabel>{label}</ListLabel>
+							<ListDescription>
+								Added <DateTime value={passkey.created_at} format={dayFormat} />
+							</ListDescription>
+							<ListDescription>
+								{passkey.last_used_at ? (
+									<>
+										Last used <DateTime value={passkey.last_used_at} format={dayFormat} />
+									</>
+								) : (
+									'Not used yet'
+								)}
+							</ListDescription>
+						</ListItem>
+					)
+				}}
+			</List>
 		</Section>
 	)
 }
