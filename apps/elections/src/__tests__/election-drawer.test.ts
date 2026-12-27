@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { seed } from 'shared/queries'
 import { describe, expect, it, vi } from 'vitest'
@@ -481,16 +481,17 @@ describe('ElectionDrawer', () => {
 
 		render(drawer(new QueryClient()))
 
-		// The status is in the page before its text, so a screen reader reads the text when it comes.
-		const status = screen.getByRole('status')
+		// The page can also hold the live region of the search of another test.
+		const status = () => within(screen.getByRole('dialog')).getByRole('status')
 
-		expect(status.textContent).toBe('')
+		// The status is in the page before its text, so a screen reader reads the text when it comes.
+		expect(status().textContent).toBe('')
 
 		fireEvent.change(screen.getByRole('searchbox', { name: 'Search districts and candidates' }), {
 			target: { value: 'zzzz' },
 		})
 
-		expect(screen.getByRole('status').textContent).toBe('No district matches.')
+		expect(status().textContent).toBe('No district matches.')
 	})
 
 	it('keeps the rows of a race when the race loads', () => {
