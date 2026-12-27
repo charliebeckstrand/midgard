@@ -59,6 +59,8 @@ export function ConfirmSignIn({
 
 	const [linkSent, setLinkSent] = useState(false)
 
+	const [checking, setChecking] = useState(false)
+
 	const [leaving, leave] = useLeaving()
 
 	async function submit(proof: Schema<'ConfirmRequest'>) {
@@ -90,12 +92,17 @@ export function ConfirmSignIn({
 
 	const handleSubmit: FormSubmitHandler<PasswordValues> = (values) => submit(values)
 
+	// A second passkey check aborts the first one, whose error would then show.
 	async function checkPasskey() {
+		setChecking(true)
+
 		try {
 			await submit(await askForPasskey())
 		} catch (error) {
 			setServerError(passkeyErrorMessage(intl, error))
 		}
+
+		setChecking(false)
 	}
 
 	async function sendLink() {
@@ -144,6 +151,8 @@ export function ConfirmSignIn({
 						type="button"
 						variant={password ? 'outline' : undefined}
 						className="w-full"
+						// A loading button stays enabled, so it keeps the focus.
+						loading={checking}
 						onClick={checkPasskey}
 					>
 						{intl.formatMessage(authMessages.usePasskey)}

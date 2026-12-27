@@ -81,6 +81,22 @@ describe('ConfirmSignIn', () => {
 		expect(sent.at(-1)).toEqual(['/auth/session/confirm', { passkey: { id: 'key' } }])
 	})
 
+	it('asks for the passkey one time for a double press of the button', async () => {
+		vi.mocked(startAuthentication).mockReturnValue(new Promise(() => {}))
+
+		const { sent } = renderForm()
+
+		const passkey = screen.getByRole('button', { name: 'Use an existing passkey' })
+
+		fireEvent.click(passkey)
+
+		fireEvent.click(passkey)
+
+		await waitFor(() => expect(startAuthentication).toHaveBeenCalled())
+
+		expect(sent).toHaveLength(1)
+	})
+
 	it.each([
 		[
 			'the user cancels the passkey',

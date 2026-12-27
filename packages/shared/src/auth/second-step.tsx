@@ -35,6 +35,12 @@ type SecondStepProps = {
 	onCancel: () => void
 	/** The label of the cancel button. */
 	cancelLabel: string
+	/**
+	 * Focus the code field, or the passkey button when no field shows. Turn it on
+	 * when the form takes the place of a control that had the focus.
+	 * @defaultValue false
+	 */
+	autoFocus?: boolean
 	/** Renders the form under its title, which changes with the method that shows. */
 	render: (title: string, form: ReactNode) => ReactNode
 }
@@ -120,6 +126,7 @@ export function SecondStep({
 	onVerified,
 	onCancel,
 	cancelLabel,
+	autoFocus = false,
 	render,
 }: SecondStepProps) {
 	const codes = methods.filter((method) => method !== 'passkey')
@@ -136,6 +143,10 @@ export function SecondStep({
 
 	// The last send of the emailed code. It starts as `sent`, because the form sends a code as it mounts.
 	const [delivery, setDelivery] = useState<'sent' | 'resent' | 'failed'>('sent')
+
+	const [sending, setSending] = useState(false)
+
+	const [checking, setChecking] = useState(false)
 
 	const [leaving, leave] = useLeaving()
 
@@ -216,15 +227,24 @@ export function SecondStep({
 
 		setServerError('')
 
+		setSending(true)
+
 		await sendCode('resent')
+
+		setSending(false)
 	}
 
+	// A second passkey check aborts the first one, whose error would then show.
 	async function checkPasskey() {
+		setChecking(true)
+
 		try {
 			await submit(await askForPasskey())
 		} catch (error) {
 			setServerError(passkeyErrorMessage(intl, error))
 		}
+
+		setChecking(false)
 	}
 
 	// The ref keeps the send to one time, also when Strict Mode runs the effect two times.
@@ -260,7 +280,7 @@ export function SecondStep({
 						<Stack gap="xl">
 							<Field name="code" required>
 								<Label>{intl.formatMessage(shown.label)}</Label>
-								<CodeInput {...shown.input} />
+								<CodeInput autoFocus={autoFocus} {...shown.input} />
 							</Field>
 
 							<FormSubmit className="w-full">
@@ -275,6 +295,9 @@ export function SecondStep({
 						type="button"
 						variant={shown ? 'outline' : undefined}
 						className="w-full"
+						autoFocus={autoFocus && !shown}
+						// A loading button stays enabled, so it keeps the focus.
+						loading={checking}
 						onClick={checkPasskey}
 					>
 						{intl.formatMessage(authMessages.usePasskey)}
@@ -284,7 +307,14 @@ export function SecondStep({
 				{(method === 'email' || others.length > 0) && (
 					<Flex justify="center" gap="sm" wrap>
 						{method === 'email' && (
-							<Button type="button" variant="bare" size="xs" color="blue" onClick={resend}>
+							<Button
+								type="button"
+								variant="bare"
+								size="xs"
+								color="blue"
+								loading={sending}
+								onClick={resend}
+							>
 								{intl.formatMessage(authMessages.sendNewCode)}
 							</Button>
 						)}

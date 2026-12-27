@@ -25,7 +25,7 @@ beforeEach(() => {
 	root = createRoot(host)
 })
 
-async function renderStep(methods: SecondFactorMethod[]) {
+async function renderStep(methods: SecondFactorMethod[], autoFocus?: boolean) {
 	// The third argument gives the children, which the props type requires.
 	const props = { locale: 'en', catalogs } as LocaleProviderProps
 
@@ -34,6 +34,7 @@ async function renderStep(methods: SecondFactorMethod[]) {
 		onVerified: vi.fn(),
 		onCancel: vi.fn(),
 		cancelLabel: 'Cancel',
+		autoFocus,
 		render: (title, form) => [createElement('h1', { key: 'title' }, title), form],
 	})
 
@@ -189,6 +190,32 @@ describe('SecondStep code switch focus', () => {
 	})
 })
 
+describe('SecondStep first focus', () => {
+	beforeEach(() => {
+		vi.mocked(bifrost.POST).mockResolvedValue({
+			response: new Response(null, { status: 204 }),
+		} as never)
+	})
+
+	it('focuses the code field when it takes the place of a control', async () => {
+		await renderStep(['email', 'passkey'], true)
+
+		expect(document.activeElement).toBe(field())
+	})
+
+	it('focuses the passkey button when no field shows', async () => {
+		await renderStep(['passkey', 'recovery_code'], true)
+
+		expect(document.activeElement).toBe(button('Use an existing passkey'))
+	})
+
+	it('takes no focus when the page opens with it', async () => {
+		await renderStep(['email', 'passkey'])
+
+		expect(document.activeElement).toBe(document.body)
+	})
+})
+
 describe('SecondStep emailed code', () => {
 	/** Answers the send of a code with `send`, and each proof as wrong. */
 	function stubSend(send: { status: number; code?: string; message?: string }) {
@@ -318,6 +345,23 @@ describe('SecondStep emailed code', () => {
 		expect(host.querySelector('[role="status"]')?.textContent).toBe(
 			'Enter the new code we sent to your email.',
 		)
+	})
+
+	it('sends one new code for a double press of the button', async () => {
+		stubSend({ status: 204 })
+
+		await renderStep(['email'])
+
+		// The send does not end, so the second press comes while it runs.
+		vi.mocked(bifrost.POST).mockReturnValueOnce(new Promise(() => {}) as never)
+
+		const control = button('Send a new code')
+
+		await act(async () => control.click())
+
+		await act(async () => control.click())
+
+		expect(sends()).toHaveLength(2)
 	})
 
 	it('changes the title with the method, and keeps the focus on the switch', async () => {
