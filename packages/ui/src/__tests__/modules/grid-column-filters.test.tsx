@@ -1789,7 +1789,7 @@ describe('Grid select filter checklist', () => {
 		])
 	})
 
-	it('drops a value that new options do not hold when the reader clears it', () => {
+	it('drops a value that new options do not hold when the reader clears it, and keeps the focus in the list', async () => {
 		const grid = (value: string) => (
 			<Grid
 				columns={[
@@ -1811,9 +1811,13 @@ describe('Grid select filter checklist', () => {
 
 		expect(checked()).toEqual(['Developer'])
 
+		act(() => screen.getByRole('checkbox', { name: 'Developer' }).focus())
+
 		tick('Developer')
 
 		expect(listed()).toEqual([['Manager', '1 row']])
+
+		await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Manager' })).toHaveFocus())
 	})
 
 	it('keeps the value that a sheet opened on in the list, checked or not, when the owner lifts the filter', () => {
