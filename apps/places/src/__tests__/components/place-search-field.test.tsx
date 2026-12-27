@@ -551,6 +551,68 @@ describe('Use my location', () => {
 		)
 	})
 
+	describe('while the browser knows the permission', () => {
+		/** Stands in for the permission of the browser, and returns the function that changes it. */
+		async function renderWith(state: PermissionState) {
+			const status = Object.assign(new EventTarget(), { state })
+
+			Object.defineProperty(navigator, 'permissions', {
+				configurable: true,
+				value: { query: async () => status },
+			})
+
+			onTestFinished(() => void Reflect.deleteProperty(navigator, 'permissions'))
+
+			const location = stubLocation()
+
+			renderFields({ address: '' })
+
+			// The answer of the browser comes in a microtask.
+			await act(async () => {})
+
+			const change = (next: PermissionState) =>
+				act(() => {
+					status.state = next
+
+					status.dispatchEvent(new Event('change'))
+				})
+
+			return { ...location, change }
+		}
+
+		const find = () => screen.queryByRole('button', { name: /Use my location/ })
+
+		it.each(['prompt', 'granted'] as const)('shows for the state %s', async (state) => {
+			await renderWith(state)
+
+			expect(find()).toBeInTheDocument()
+		})
+
+		it('shows only when the reader allows a blocked location', async () => {
+			const { change } = await renderWith('denied')
+
+			expect(find()).toBeNull()
+
+			change('prompt')
+
+			expect(find()).toBeInTheDocument()
+		})
+
+		it('keeps the button and says why when the reader refuses at the press', async () => {
+			const { change, refuse } = await renderWith('prompt')
+
+			fireEvent.click(button())
+
+			change('denied')
+
+			refuse(1)
+
+			expect(find()).toBeInTheDocument()
+
+			expect(screen.getByText(/^Location is blocked/)).toBeInTheDocument()
+		})
+	})
+
 	it('does not take the focus from a field that the reader went to', () => {
 		const { answer } = stubLocation()
 

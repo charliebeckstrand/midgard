@@ -49,6 +49,7 @@ import { useSearchFailure } from './use-search-failure'
  * From then on, the empty search lists them again. A query then prefers the
  * matches near the reader over those near the trip or on the map.
  * The next press drops that position, also when it finds no new one.
+ * The button does not show while the browser says that the location is blocked.
  */
 export function PlaceSearchField({
 	trips,
@@ -95,7 +96,7 @@ export function PlaceSearchField({
 
 	const search = useRef<HTMLInputElement>(null)
 
-	const { locate, locating, problem } = useMyLocation()
+	const { offered, locate, locating, problem } = useMyLocation()
 
 	function listNearby() {
 		// The press leaves the search, also in a browser where a press on a button
@@ -213,17 +214,19 @@ export function PlaceSearchField({
 
 			{problem === undefined ? null : <Message severity="warning">{problem}</Message>}
 
-			<Button
-				type="button"
-				variant="bare"
-				color="blue"
-				className="w-fit"
-				prefix={<Icon icon={<LocateFixed />} />}
-				loading={locating}
-				onClick={listNearby}
-			>
-				Use my location
-			</Button>
+			{offered ? (
+				<Button
+					type="button"
+					variant="bare"
+					color="blue"
+					className="w-fit"
+					prefix={<Icon icon={<LocateFixed />} />}
+					loading={locating}
+					onClick={listNearby}
+				>
+					Use my location
+				</Button>
+			) : null}
 		</Field>
 	)
 }
