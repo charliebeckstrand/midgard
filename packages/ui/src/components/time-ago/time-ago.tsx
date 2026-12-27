@@ -55,7 +55,8 @@ function isServerText(value: TimeAgoProps['value']): value is TimeAgoText {
  * A relative time, such as "5 minutes ago", that updates itself. It renders a
  * `<time>` element. Formats via `Intl.RelativeTimeFormat`, and falls back to a
  * plain `<span>` for invalid dates. It steps its refresh `interval` coarser as
- * the value ages.
+ * the value ages. The default text gives the count of elapsed units, such as
+ * "1 day ago" and not "yesterday", or "now" at zero.
  *
  * To show the absolute time in a tooltip, pass it as `tooltip`. The `<time>`
  * element takes no focus of its own, so the tooltip opens on a pointer hover
