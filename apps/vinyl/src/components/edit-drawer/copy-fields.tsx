@@ -58,14 +58,14 @@ export function CopyFields({ currency }: { currency: string }) {
 				<DatePicker input />
 			</Field>
 
-			<ColumnsItem span={2}>
+			<ColumnsItem span="full">
 				<Field name="store">
 					<Label>Store</Label>
 					<Input />
 				</Field>
 			</ColumnsItem>
 
-			<ColumnsItem span={2}>
+			<ColumnsItem span="full">
 				<Field name="notes">
 					<Label>Your notes</Label>
 					<Textarea rows={3} resize="auto" />
