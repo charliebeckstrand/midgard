@@ -80,6 +80,14 @@ export function parsePosition(text: string): Position | undefined {
 	return latitude === undefined || longitude === undefined ? undefined : { latitude, longitude }
 }
 
+/** A position that a device measured, with the decimals that a position keeps. */
+export function roundPosition({ latitude, longitude }: Position): Position {
+	return {
+		latitude: Number(latitude.toFixed(DECIMALS)),
+		longitude: Number(longitude.toFixed(DECIMALS)),
+	}
+}
+
 /** A position on one line, which is the address line of a place that has no address. */
 export function positionLine({ latitude, longitude }: Position): string {
 	return `${latitude}, ${longitude}`
@@ -108,6 +116,37 @@ function nearLine({ city, state, country }: NonNullable<AddressSuggestion['addre
 }
 
 /**
+ * The match of a position, with the town, the state, and the country of what is
+ * near it. The first match with a town gives them, else the first match.
+ */
+function describedMatch(position: Position, near: readonly AddressSuggestion[]): AddressSuggestion {
+	const match = positionMatch(position)
+
+	const found = near.find((each) => each.address?.city !== undefined) ?? near[0]
+
+	if (found?.address === undefined) return match
+
+	const { city, state, country } = found.address
+
+	return { ...match, description: nearLine(found.address), address: { city, state, country } }
+}
+
+/** What `geocode` finds near a position, or an empty list where it fails. */
+async function findNear(
+	geocode: AddressProvider,
+	position: Position,
+	signal: AbortSignal,
+): Promise<AddressSuggestion[]> {
+	return geocode(positionLine(position), { signal }).catch(() => {
+		// A newer query or a closed menu stopped the request, so no one reads
+		// the answer.
+		signal.throwIfAborted()
+
+		return []
+	})
+}
+
+/**
  * A provider that also takes coordinates. It answers them with one match, which
  * is that position and not the object near it. The nearest town that `geocode`
  * finds gives the match its city, its state, and its country, and it lets the
@@ -125,22 +164,30 @@ export function withPositions(geocode: AddressProvider): AddressProvider {
 
 		if (position === undefined) return geocode(query, { signal })
 
-		const match = positionMatch(position)
+		return [describedMatch(position, await findNear(geocode, position, signal))]
+	}
+}
 
-		const near = await geocode(match.label, { signal }).catch(() => {
-			// A newer query or a closed menu stopped the request, so no one reads
-			// the answer.
-			signal.throwIfAborted()
+/**
+ * A provider that answers an empty query with the places near a position, the
+ * nearest first. The position itself is the last match, for a place that the
+ * map data does not have. It is the only match when the geocoder fails.
+ *
+ * @param position - Where the reader is.
+ * @param geocode - The provider of the places near a decimal latitude and
+ * longitude.
+ * @param search - The provider of each query that is not empty.
+ */
+export function withNearby(
+	position: Position,
+	geocode: AddressProvider,
+	search: AddressProvider,
+): AddressProvider {
+	return async (query, { signal }) => {
+		if (query.trim() !== '') return search(query, { signal })
 
-			return []
-		})
+		const near = await findNear(geocode, position, signal)
 
-		const found = near.find((each) => each.address?.city !== undefined) ?? near[0]
-
-		if (found?.address === undefined) return [match]
-
-		const { city, state, country } = found.address
-
-		return [{ ...match, description: nearLine(found.address), address: { city, state, country } }]
+		return [...near, describedMatch(position, near)]
 	}
 }

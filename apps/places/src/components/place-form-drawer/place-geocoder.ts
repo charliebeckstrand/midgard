@@ -1,7 +1,7 @@
 import { createPhotonProvider } from 'ui/address-input'
 import type { MapArea } from '../../utilities/places-area'
 import type { Position } from './place-coordinates'
-import { withPositions } from './place-coordinates'
+import { withNearby, withPositions } from './place-coordinates'
 
 /**
  * The search of a place that prefers the matches near a position or in an area.
@@ -13,6 +13,24 @@ import { withPositions } from './place-coordinates'
  */
 export function createPlaceSearch(near?: Position | MapArea) {
 	return withPositions(createPhotonProvider({ limit: 8, bias: near }))
+}
+
+/**
+ * The geocoder of the places near a position. It leaves out what a reader does
+ * not record as a visit. On a street, the nearest objects are house numbers,
+ * buildings, roads, and bus stops, and they would fill the list.
+ */
+const nearbyGeocoder = createPhotonProvider({
+	limit: 8,
+	osmTag: ['!place', '!building', '!highway', '!boundary:administrative'],
+})
+
+/**
+ * The search of a place from where the reader is. An empty query lists the
+ * places near the reader, and each other query prefers the matches near them.
+ */
+export function createNearbySearch(position: Position) {
+	return withNearby(position, nearbyGeocoder, createPlaceSearch(position))
 }
 
 /**

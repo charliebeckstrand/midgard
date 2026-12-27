@@ -1,6 +1,10 @@
 import type { AddressProvider } from 'ui/address-input'
 import { describe, expect, it, vi } from 'vitest'
-import { parsePosition, withPositions } from '../../components/place-form-drawer/place-coordinates'
+import {
+	parsePosition,
+	withNearby,
+	withPositions,
+} from '../../components/place-form-drawer/place-coordinates'
 
 const { signal } = new AbortController()
 
@@ -141,5 +145,52 @@ describe('withPositions', () => {
 		await expect(withPositions(geocode)('0, -140', { signal: stopped })).rejects.toBe(
 			stopped.reason,
 		)
+	})
+})
+
+describe('withNearby', () => {
+	const here = { latitude: 45.7184, longitude: -123.9351 }
+
+	const inn = {
+		id: 'inn',
+		label: 'Inn',
+		address: { city: 'Manzanita', state: 'Oregon' },
+	}
+
+	it('answers an empty query with what is near, and then with the position', async () => {
+		const geocode = vi.fn<AddressProvider>().mockResolvedValue([inn])
+
+		const search = vi.fn<AddressProvider>()
+
+		await expect(withNearby(here, geocode, search)(' ', { signal })).resolves.toEqual([
+			inn,
+			{
+				...here,
+				id: 'coordinates',
+				label: '45.7184, -123.9351',
+				description: 'Near Manzanita, Oregon',
+				address: { city: 'Manzanita', state: 'Oregon', country: undefined },
+			},
+		])
+
+		expect(geocode).toHaveBeenCalledWith('45.7184, -123.9351', { signal })
+
+		expect(search).not.toHaveBeenCalled()
+	})
+
+	it('answers with the position alone where the geocoder fails', async () => {
+		const geocode = vi.fn<AddressProvider>().mockRejectedValue(new Error('down'))
+
+		await expect(withNearby(here, geocode, vi.fn())('', { signal })).resolves.toEqual([
+			{ ...here, id: 'coordinates', label: '45.7184, -123.9351' },
+		])
+	})
+
+	it('hands each other query to the search', async () => {
+		const search = vi.fn<AddressProvider>().mockResolvedValue([inn])
+
+		await expect(withNearby(here, vi.fn(), search)('inn', { signal })).resolves.toEqual([inn])
+
+		expect(search).toHaveBeenCalledWith('inn', { signal })
 	})
 })
