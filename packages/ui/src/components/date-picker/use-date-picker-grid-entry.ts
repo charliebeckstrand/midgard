@@ -40,9 +40,9 @@ export function useDatePickerGridEntry(
 
 /**
  * The day button that gets DOM focus when the dialog opens, as a ref. It is
- * the entry day of the calendar (`CalendarInternalHandle.getEntryDate`): the end
- * that moves, for a typed range, else the selected day, else today, else the first day of the shown months between `min` and
- * `max`. A day that `isDayDisabled` disables keeps the focus, so it can be the
+ * the entry day of the calendar (`CalendarInternalHandle.getEntryDate`): the selected
+ * day, else today, else the first day of the shown months between `min` and
+ * `max`. For a typed range, the end that moves comes first. A day that `isDayDisabled` disables keeps the focus, so it can be the
  * entry day. The ref reads the day when the focus manager reads `current`, after the dialog
  * mounts, so the day is the day of the open. It finds the button by the id that
  * the grid gives each day from `listboxId`.

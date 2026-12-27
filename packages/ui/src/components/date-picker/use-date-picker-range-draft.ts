@@ -68,7 +68,7 @@ function sameRange(a: RangeValue, b: RangeValue): boolean {
  * the fields show that range again, with no error.
  *
  * @returns The date of each field, `missing` (the field that the picker
- * refuses), `setEnd`, `settle` for the blur of the group, `close` for each
+ * refuses), `setEnd`, `order` for an open of the calendar, `settle` for the blur of the group, `close` for each
  * other close of the entry, `reopen` for an edit, `drop` for a reset, the ref of
  * the start input, and the `message` with its `describedBy`.
  * @internal
@@ -142,12 +142,15 @@ export function useDatePickerRangeDraft({
 		setValue(toRange(next))
 	}
 
+	// The fields show a complete draft in day order, as the value holds it. The
+	// blur of an input can commit its date in the same event, so the update reads
+	// the newest draft.
+	const order = () => setDraft((current) => (current && toRange(current) ? null : current))
+
 	const settle = (event: FocusEvent<HTMLElement>, open: boolean) => {
 		if (isWindowBlur(event) || event.currentTarget.contains(event.relatedTarget)) return
 
-		// The blur of an input can commit its date in this same event, so the
-		// update reads the newest draft.
-		setDraft((current) => (current && toRange(current) ? null : current))
+		order()
 
 		// The open calendar has the focus, and a pick gives the two ends.
 		if (!open) setClosed(true)
@@ -177,6 +180,7 @@ export function useDatePickerRangeDraft({
 		drop,
 		close,
 		reopen: () => setClosed(false),
+		order,
 		settle,
 		startRef,
 		endRef,

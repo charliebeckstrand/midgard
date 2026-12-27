@@ -42,4 +42,34 @@ describe('DatePicker range input focus (real browser)', () => {
 
 		expect(screen.getByRole('textbox', { name: 'Stay Start' })).toHaveValue('06/10/2025')
 	})
+
+	// The focus of the day blurs the field, and the blur commits its text and puts
+	// the two dates in order. Both come before the calendar shows its month.
+	it.each([
+		['a partial entry', '02282027', '{Home}{Delete}', 'Start', '2027-02-28', '2027-03-01'],
+		['dates in the wrong order', '08152027', '', 'End', '2027-08-15', '2027-08-16'],
+	])('keeps the focus on the day after %s', async (_name, typed, keys, field, focused, next) => {
+		renderUI(
+			<DatePicker
+				range
+				input
+				aria-label="Stay"
+				defaultValue={[new Date(2027, 0, 3), new Date(2027, 5, 3)]}
+			/>,
+		)
+
+		await userEvent.click(screen.getByRole('textbox', { name: 'Stay Start' }))
+
+		await userEvent.keyboard(`{ControlOrMeta>}a{/ControlOrMeta}${typed}${keys}`)
+
+		await userEvent.click(
+			screen.getByRole('button', { name: 'Open calendar', description: `Stay ${field}` }),
+		)
+
+		await waitFor(() => expect(document.activeElement).toHaveAttribute('data-date', focused))
+
+		await userEvent.keyboard('{ArrowRight}')
+
+		expect(document.activeElement).toHaveAttribute('data-date', next)
+	})
 })

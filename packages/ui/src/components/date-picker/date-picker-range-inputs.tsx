@@ -108,6 +108,7 @@ export function DatePickerRangeInputs({
 
 		return (
 			<DatePickerCalendarButton
+				ref={end === 'start' ? state.startButtonRef : state.endButtonRef}
 				open={open}
 				// readOnly blocks the open, but a controlled `open` can still close.
 				disabled={state.disabled || (state.readOnly && !open)}

@@ -73,7 +73,8 @@ function sameMove(a: RangeMove, b: RangeMove): boolean {
  * committed value mid-fade.
  *
  * @returns Trigger props, popover plumbing, `onTriggerKeyDown`,
- * `onFieldKeyDown` (the same for a typed field), `openEnd`, `activeEnd` (the
+ * `onFieldKeyDown` (the same for a typed field), `openEnd`, the refs of the two
+ * calendar buttons, `activeEnd` (the
  * end whose field opened the calendar last),
  * `onExitComplete` (resets the in-progress selection after the exit
  * animation), `entryFocusRef` (the day that gets focus on open), and the
@@ -163,11 +164,15 @@ export function useDatePickerRangeState({
 	// The move that the calendar shows, or `null` while no field opened it.
 	const [move, setMove] = useState<RangeMove | null>(null)
 
-	const resetMove = useCallback(() => {
+	const startButtonRef = useRef<HTMLButtonElement>(null)
+
+	const endButtonRef = useRef<HTMLButtonElement>(null)
+
+	const resetMove = () => {
 		resetSelection()
 
 		setMove(null)
-	}, [resetSelection])
+	}
 
 	const draft = useDatePickerRangeDraft({
 		name,
@@ -205,9 +210,9 @@ export function useDatePickerRangeState({
 		returnFocusTo: input ? { start: draft.startRef, end: endInputRef }[activeEnd] : undefined,
 	})
 
-	// The dates of the two fields can change while the calendar is open: a blur
-	// commits a partial entry after the press that opened it, and the reader can
-	// type in a field. The move then starts again from the new dates.
+	// The dates of the two fields can change while the calendar is open, because
+	// the reader can type in a field. The open itself can also commit a partial
+	// entry (`openEnd`). The move then starts again from the new dates.
 	const ends = moveEnds(draft, activeEnd)
 
 	if (open && move && !sameMove(move, ends)) {
@@ -223,7 +228,21 @@ export function useDatePickerRangeState({
 	const openEnd = (end: RangeEnd) => {
 		if (field.readOnly) return
 
+		// The open takes the focus from the field that the reader types in. The
+		// button takes it first, so that field commits its text here, and the first
+		// render of the calendar has the final dates. A later change of a date can
+		// unmount the day that has the focus.
+		if (document.activeElement instanceof HTMLInputElement) {
+			focusFromInput(end === 'start' ? startButtonRef.current : endButtonRef.current)
+		}
+
+		draft.order()
+
 		const next = moveEnds(draft, end)
+
+		// After the first press of a new range, that day stays, and the next press
+		// gives the other end. The day is pinned also after a change of the field.
+		const picked = open && move && !move.fixed ? endpoints.rangeStart : rangeStart
 
 		const start = () => {
 			setActiveEnd(end)
@@ -233,9 +252,7 @@ export function useDatePickerRangeState({
 
 			setMove(next)
 
-			// After the first press of a new range, that day stays, and the next press
-			// gives the other end.
-			if (open && rangeStart) moveEnd(rangeStart, null)
+			if (open && picked) moveEnd(picked, null)
 			else if (next.fixed) moveEnd(next.fixed, next.from)
 		}
 
@@ -333,6 +350,8 @@ export function useDatePickerRangeState({
 		onTriggerKeyDown,
 		onFieldKeyDown,
 		openEnd,
+		startButtonRef,
+		endButtonRef,
 		activeEnd,
 		onExitComplete: resetMove,
 		setReference,

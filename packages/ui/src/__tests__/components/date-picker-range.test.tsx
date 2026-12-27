@@ -525,6 +525,10 @@ describe('DatePicker range input', () => {
 
 		await openCalendar(user, 'End')
 
+		await openCalendar(user, 'Start')
+
+		await openCalendar(user, 'End')
+
 		expect(days[4]).toHaveFocus()
 
 		await user.click(days[8] as HTMLElement)
@@ -534,6 +538,45 @@ describe('DatePicker range input', () => {
 		expect(start()).toHaveValue('12/05/2026')
 
 		expect(end()).toHaveValue('12/09/2026')
+	})
+
+	it.each([
+		['a click', (user: ReturnType<typeof setupUser>) => openCalendar(user, 'Start')],
+		['ArrowDown', (user) => user.keyboard('{ArrowDown}')],
+	])('commits a partial entry before %s opens the calendar', async (_name, open) => {
+		const { user } = renderInputs({ defaultValue: [new Date(2027, 5, 10), new Date(2027, 6, 3)] })
+
+		await user.click(start())
+
+		await user.keyboard('{Home}{Delete}')
+
+		expect(start()).not.toHaveValue('06/10/2027')
+
+		await open(user)
+
+		expect(start()).toHaveValue('06/10/2027')
+
+		expect(day(/June 10,/)).toHaveFocus()
+
+		await user.click(day(/June 20,/))
+
+		expect(start()).toHaveValue('06/20/2027')
+
+		expect(end()).toHaveValue('07/03/2027')
+	})
+
+	it('opens on the dates in day order after the reader types them in the wrong order', async () => {
+		const { user } = renderInputs()
+
+		await user.type(end(), '01032027')
+
+		await user.type(start(), '03152027')
+
+		await openCalendar(user, 'End')
+
+		expect(end()).toHaveValue('03/15/2027')
+
+		expect(day(/March 15,/)).toHaveFocus()
 	})
 
 	it('keeps a date that the reader types in the other field while the calendar is open', async () => {
