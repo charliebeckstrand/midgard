@@ -1,0 +1,97 @@
+'use client'
+
+import type { ReactNode } from 'react'
+import { useState } from 'react'
+import { createContext } from 'ui/core'
+import { useIntentLoad, useKeybindings } from 'ui/hooks'
+
+/** The search, as the page holds it. */
+export type FinderSearch = {
+	/** The text in the field. */
+	query: string
+	/** The text that the search last asked the catalog for. */
+	asked: string
+}
+
+/** The part of the finder that is open. */
+export type FinderView = 'search' | 'scan' | null
+
+/** What a button needs to open the search or the scanner. */
+export type RecordFinderContextValue = {
+	openSearch: () => void
+	openScan: () => void
+	/** Loads the code of the finder, for a pointer or a focus on a button. */
+	preload: () => void
+}
+
+const [RecordFinderContext, useRecordFinder] = createContext<RecordFinderContextValue>(
+	'RecordFinder',
+	{ error: 'useRecordFinder must be used within <RecordFinderProvider>' },
+)
+
+/** The props of a button that opens the search or the scanner, and loads its code before the press. */
+export function useFinderPress(part: 'openSearch' | 'openScan') {
+	const { preload, [part]: open } = useRecordFinder()
+
+	return { onPointerEnter: preload, onPointerDown: preload, onFocus: preload, onClick: open }
+}
+
+/**
+ * Loads the search, the scanner, and the drawer of a record. The page loads
+ * them in idle time after the hydration, so the first paint does not wait for
+ * them and the first open does not either.
+ */
+const loadPanels = () => import('./finder-panels')
+
+/**
+ * Finds a record in the catalog: the search, the scanner, and the drawer of the
+ * record that the reader picks. The header and an empty collection both open
+ * them, so the state lives above the two.
+ *
+ * @remarks ⌘K or Ctrl+K opens the search. This component holds the shortcut until the
+ * search loads, and then the search holds it.
+ */
+export function RecordFinderProvider({ children }: { children: ReactNode }) {
+	const [view, setView] = useState<FinderView>(null)
+
+	const [search, setSearch] = useState<FinderSearch>({ query: '', asked: '' })
+
+	const { module: panels, request, preload } = useIntentLoad(loadPanels)
+
+	const showSearch = (text = '') => {
+		setSearch({ query: text, asked: text })
+
+		setView('search')
+	}
+
+	const openSearch = () => request(() => showSearch())
+
+	const openScan = () => request(() => setView('scan'))
+
+	useKeybindings(
+		{
+			'$mod+KeyK': (event) => {
+				event.preventDefault()
+
+				openSearch()
+			},
+		},
+		{ enabled: panels === undefined },
+	)
+
+	return (
+		<RecordFinderContext value={{ openSearch, openScan, preload }}>
+			{children}
+
+			{panels && (
+				<panels.FinderPanels
+					view={view}
+					onViewChange={setView}
+					search={search}
+					onSearchChange={setSearch}
+					onSearch={showSearch}
+				/>
+			)}
+		</RecordFinderContext>
+	)
+}

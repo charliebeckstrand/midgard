@@ -1,6 +1,7 @@
 import { requireSession } from 'auth'
 import { StackedLayout } from 'ui/layouts'
 import { EmptyCollection } from '@/components/empty-collection'
+import { RecordFinderProvider } from '@/components/record-finder'
 import { VinylHeader } from '@/components/vinyl-header'
 
 /**
@@ -14,8 +15,10 @@ export default async function Page() {
 	const { user } = await requireSession()
 
 	return (
-		<StackedLayout className="min-h-dvh" header={<VinylHeader user={user} />}>
-			<EmptyCollection />
-		</StackedLayout>
+		<RecordFinderProvider>
+			<StackedLayout className="min-h-dvh" header={<VinylHeader user={user} />}>
+				<EmptyCollection />
+			</StackedLayout>
+		</RecordFinderProvider>
 	)
 }

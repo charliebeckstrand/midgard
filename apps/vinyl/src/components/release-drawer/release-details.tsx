@@ -1,0 +1,175 @@
+'use client'
+
+import { useState } from 'react'
+import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
+import { Heading } from 'ui/heading'
+import { Lightbox, LightboxTrigger } from 'ui/lightbox'
+import { Loading } from 'ui/loading'
+import { Columns } from 'ui/structure/columns'
+import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
+import { Text } from 'ui/text'
+import { useAlbum, useRelease } from '../../queries/catalog-queries'
+import type { Album, CatalogCover, Pressing, Release, Track } from '../../types'
+import { coverUrl } from '../../utilities/cover-url'
+import {
+	formatDiscs,
+	formatGenres,
+	formatLength,
+	sortPressings,
+} from '../../utilities/pressing-text'
+import { PressingField } from './pressing-field'
+
+/** The width and the height of the large copy of a cover, in px. */
+const COVER_SIZE = 1200
+
+/** The cover, which opens in the viewer. */
+function ReleaseCover({ cover, title }: { cover: CatalogCover; title: string }) {
+	return (
+		<Lightbox
+			photos={[
+				{
+					src: coverUrl(cover, COVER_SIZE),
+					thumbnail: coverUrl(cover, 500),
+					original: coverUrl(cover),
+					alt: `Cover of ${title}`,
+					width: COVER_SIZE,
+					height: COVER_SIZE,
+				},
+			]}
+			aria-label="Cover"
+			closable
+		>
+			<LightboxTrigger className="aspect-square w-full" />
+		</Lightbox>
+	)
+}
+
+/** What the catalog tells about a pressing beside its title. A phone has no room for it. */
+function ReleaseFacts({ pressing, release }: { pressing: Pressing; release?: Release }) {
+	const facts = [
+		['Number', pressing.catalogNumber],
+		['Format', formatDiscs(pressing.format, release?.discs)],
+		['Genres', release && formatGenres(release.genres)],
+	].filter(([, value]) => value)
+
+	return facts.length === 0 ? null : (
+		<DescriptionList className="max-md:hidden">
+			{facts.map(([term, value]) => [
+				<DescriptionTerm key={term}>{term}</DescriptionTerm>,
+				<DescriptionDetails key={`${term}-value`}>{value}</DescriptionDetails>,
+			])}
+		</DescriptionList>
+	)
+}
+
+/** The tracks with the position that the label prints, and their length. */
+function TrackList({ tracks }: { tracks: readonly Track[] }) {
+	return (
+		<ol>
+			{tracks.map((track) => (
+				<li key={`${track.position} ${track.title}`} className="py-1">
+					<Flex gap="md" align="baseline">
+						<Text as="span" tone="muted" className="min-w-6 shrink-0 tabular-nums">
+							{track.position}
+						</Text>
+
+						<Text as="span" className="min-w-0 grow">
+							{track.title}
+						</Text>
+
+						{track.seconds === undefined ? null : (
+							<Text as="span" tone="muted" className="shrink-0 tabular-nums">
+								{formatLength(track.seconds)}
+							</Text>
+						)}
+					</Flex>
+				</li>
+			))}
+		</ol>
+	)
+}
+
+/** The tracks of a pressing, or why they do not show. */
+function ReleaseTracks({ query }: { query: ReturnType<typeof useRelease> }) {
+	if (query.data) {
+		return query.data.tracks.length === 0 ? null : (
+			<Stack gap="md">
+				<Heading level={3} className="text-base/6">
+					Tracks
+				</Heading>
+
+				<TrackList key={query.data.id} tracks={query.data.tracks} />
+			</Stack>
+		)
+	}
+
+	if (query.failureCount > 0) {
+		return (
+			<Text tone="muted" role="status">
+				{query.isError ? "Couldn't load the tracks." : 'MusicBrainz is busy. Trying again.'}
+			</Text>
+		)
+	}
+
+	return <Loading label="Loading tracks" />
+}
+
+/** Props for {@link ReleaseDetails}. */
+export type ReleaseDetailsProps = {
+	/** The album, with the pressings that the search or the scan matched. */
+	album: Album
+	/** Whether a scan opened the album. */
+	scanned: boolean
+}
+
+/**
+ * One pressing of an album: its cover, the choice of the pressing, its facts,
+ * and its tracks. The search can match only some pressings of the album, so the
+ * full list loads after the pressing. A pressing that the search matched is the
+ * first choice: a catalog number or a barcode names it. Of these, one from the
+ * country of the reader comes first.
+ */
+export function ReleaseDetails({ album, scanned }: ReleaseDetailsProps) {
+	const { region } = new Intl.Locale(navigator.language)
+
+	const matches = sortPressings(album.pressings, region)
+
+	const [chosen, setChosen] = useState<string>()
+
+	const id = chosen ?? matches[0]?.id ?? ''
+
+	const sameBarcode = scanned && matches.length > 1
+
+	const release = useRelease(id)
+
+	const full = useAlbum(album.id, !sameBarcode && release.isSuccess)
+
+	const pressings = full.data && !sameBarcode ? sortPressings(full.data.pressings, region) : matches
+
+	// The full list holds each match. A pressing that it lacks stays the choice.
+	const pressing = [...pressings, ...matches].find((one) => one.id === id)
+
+	return (
+		<Columns columns={{ initial: 1, md: 3 }} gap="xl" align="start">
+			<ReleaseCover
+				// The cover of the album shows until the pressing tells whether it has its own.
+				cover={release.data?.cover ?? { kind: 'release-group', id: album.id }}
+				title={album.title}
+			/>
+
+			<Stack gap="lg">
+				<PressingField
+					pressings={pressings}
+					value={id}
+					onValueChange={setChosen}
+					sameBarcode={sameBarcode}
+				/>
+
+				{pressing && <ReleaseFacts pressing={pressing} release={release.data} />}
+			</Stack>
+
+			<ReleaseTracks query={release} />
+		</Columns>
+	)
+}

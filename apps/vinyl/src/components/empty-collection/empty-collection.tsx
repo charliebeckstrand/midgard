@@ -3,6 +3,8 @@ import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
+import { Text } from 'ui/text'
+import { StartFinder } from '../record-finder'
 
 /** The page of a collection with no record. An empty sleeve stands in for the covers. */
 export function EmptyCollection() {
@@ -17,9 +19,17 @@ export function EmptyCollection() {
 					<Icon icon={<Disc3 />} size={56} />
 				</Flex>
 
-				<Heading level={2} className="text-lg/7">
-					Start your collection
-				</Heading>
+				<Stack align="center" gap="sm" className="text-center">
+					<Heading level={2} className="text-lg/7">
+						Start your collection
+					</Heading>
+
+					<Text tone="muted" className="text-balance">
+						Scan the barcode on a sleeve, or search by title.
+					</Text>
+				</Stack>
+
+				<StartFinder />
 			</Stack>
 		</Flex>
 	)
