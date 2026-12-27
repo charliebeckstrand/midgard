@@ -83,7 +83,7 @@ describe('the calendar of a level page', () => {
 
 		fireEvent.click(screen.getByRole('tab', { name: 'Calendar' }))
 
-		expect(screen.getByRole('heading', { name: 'November 3, 2026' })).toBeInTheDocument()
+		expect(screen.getByRole('heading', { name: 'November 7, 2026' })).toBeInTheDocument()
 
 		step('Previous month')
 

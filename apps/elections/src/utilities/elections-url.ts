@@ -2,7 +2,7 @@ import { COUNTRIES } from '../countries'
 import type { Region, RegionLevel } from '../elections/regions'
 import { findRegion, regionSlug } from '../elections/regions'
 import type { Contest, Election } from '../elections/registry'
-import { electionPath, findContest } from '../elections/registry'
+import { electionPath, findContest, soleContest } from '../elections/registry'
 
 /** The view of a race: its overview, or its subregions on a map. */
 export type RaceView = 'overview' | 'map'
@@ -60,6 +60,9 @@ const DISTRICT = /^(\d{2}|al)$/
  * name, or keeps it closed. The browser does not hold the subregions, so an id
  * of a subregion that the region does not have stays in the step, and the reads
  * of its results drop it.
+ *
+ * In an election with one race in each region (`soleContest`), a region with no
+ * office opens its race.
  */
 export function readDrawerStep(
 	election: Election,
@@ -71,11 +74,11 @@ export function readDrawerStep(
 
 	const { subregion: level } = COUNTRIES[election.country]
 
-	const id = params.get(level.slug)
+	const id = level === null ? null : params.get(level.slug)
 
-	const subregion = id !== null && level.id.test(id) ? id : null
+	const subregion = id !== null && level?.id.test(id) ? id : null
 
-	const office = params.get('office')
+	const office = params.get('office') ?? soleContest(election)?.slug ?? null
 
 	if (office === null) return drawerStep(region, { subregion })
 
@@ -93,7 +96,7 @@ export function readDrawerStep(
 		step.district = district
 	}
 
-	if (params.get('view') === mapView(level)) step.view = 'map'
+	if (level !== null && params.get('view') === mapView(level)) step.view = 'map'
 
 	step.subregion = subregion
 
@@ -120,8 +123,12 @@ function drawerSearch(step: DrawerStep | null): URLSearchParams {
 		region: step.region.key,
 		office: step.office,
 		district: step.district,
-		view: step.view === 'map' ? mapView(level) : null,
-		[level.slug]: step.subregion,
+		...(level === null
+			? {}
+			: {
+					view: step.view === 'map' ? mapView(level) : null,
+					[level.slug]: step.subregion,
+				}),
 	}
 
 	for (const [name, value] of Object.entries(values)) {

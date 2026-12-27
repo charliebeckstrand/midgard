@@ -5,6 +5,7 @@ The app shows two elections of 2026:
 
 - The midterms of the US: the Senate, the House, and the governors.
 - The general election of Brazil: the president, the Senate, and the governors.
+- The general election of New Zealand: the House, with its electorates and its party vote.
 
 ```bash
 pnpm --filter elections dev
@@ -22,7 +23,8 @@ pnpm --filter elections test
 
 ## The results
 
-[civicAPI](https://civicapi.org) gives the results.
+[civicAPI](https://civicapi.org) gives the results of the US and Brazil.
+The repository holds the result of New Zealand ("The declared results", below).
 It is free, needs no key, and asks for attribution, which the footer of each page with results gives.
 The server of the app is the only reader.
 `src/server/civic.ts` reads `race/{id}`, and the reader of the country (`reader.ts` in `src/countries/<code>`) reads each field of the answer into the types of the app.
@@ -87,6 +89,24 @@ Boa Esperança do Norte is newer than the atlas, so its votes add into Sorriso.
 civicAPI gives no time of the polls and no time of a call for Brazil.
 Thus the overview of its election has no Latest calls, and its races show no times (`times` in its `country.ts`).
 
+### The declared results
+
+A contest can name a declared result (`declared` in the registry) in place of a race of civicAPI.
+The repository then holds the whole result, and the app reads no race of it.
+Use one only for a count that is final, because a new number needs a deploy.
+
+The House of New Zealand of 2026 is a declared result (`src/countries/nz/house-2026.json`).
+civicAPI stopped at the count of the election night, and it marks no winner.
+The special votes and the recounts then changed the leader in Hamilton East, Wairarapa, and Wellington Bays, and the seats of the parties.
+Thus the votes come from the final count of the [Electoral Commission](https://electionresults.govt.nz), with the recounts of 2026-12-08.
+The Commission says that its site is not the formal declaration.
+
+New Zealand fills its House from two votes.
+The candidate with the most votes wins an electorate, and the party vote gives each party the seats of its list.
+`house-2026.ts` counts the seats of the electorates from the votes, and the file holds the list seats of each party.
+The overview shows both in the "Party vote" table (`partyVote` in `NationalRace`).
+A party with no seat is in the "Other" row.
+
 ## The elections
 
 `src/elections/registry.ts` holds the elections.
@@ -99,9 +119,16 @@ An election with no votes is still to come, and it is past once each of its race
 The screens know two levels of place: a region and its subregions.
 In the US, a region is a state, and a subregion is a county.
 In Brazil, a region is a state, and a subregion is a municipality.
+New Zealand has no states, so a region is an electorate, and it has no subregions (`subregion` is `null`).
+A region with no subregions has no page of its own: the Drawer shows its race.
 Each country holds the names of both levels, its regions, and the form of the id of a subregion.
 The labels, the headings of the search, and the params, such as `county` or `municipality`, come from the names of the levels.
 Thus no screen names a state or a county.
+
+An election can have one office with one race in each region, as in New Zealand (`soleContest`).
+The region is then its race.
+The Drawer opens the race with no overview over it, and the search lists the race and not the region.
+
 This file says "county" for a subregion of any country.
 
 ## The countries
@@ -111,16 +138,16 @@ Its data is in one folder, `src/countries/<code>`, with the lowercase ISO 3166-1
 
 | File | Holds | Loads in |
 | --- | --- | --- |
-| `country.ts` | The name, the two levels, the regions, the parties with their colors and codes, the source of the maps, and whether civicAPI gives the times of its races | The browser |
-| `atlas.ts` | The shapes of the regions, projected onto a flat frame | The browser, with the map or the search |
-| `server.ts` | The reader of the races, and the shapes of the subregions on the same frame | The server |
+| `country.ts` | The name, the two levels, the regions, the parties with their colors and codes, the source of the maps, the source of the results, whether the map draws the codes of the regions, and whether civicAPI gives the times of its races | The browser |
+| `atlas.ts` | The shapes of the regions, projected onto a flat frame, as one atlas or more | The browser, with the map or the search |
+| `server.ts` | The reader of the races, the declared results, and the shapes of the subregions on the same frame | The server |
 
 To add a country:
 
 1. Add its code to `CountryCode` in `src/countries/types.ts`.
    The type check then fails at each record that has no entry for the code.
 2. Add its folder, and its entry in `index.ts`, `atlases.ts`, and `server.ts` of `src/countries`.
-3. Write its reader.
+3. Write its reader, or add its declared result.
    `createRaceReader` (`src/server/readers/race.ts`) reads one race from a few rules of the country, such as the seats that a race fills and the place that a row counts in.
 4. Add its elections to the registry.
 
@@ -137,6 +164,14 @@ The names are the names that civicAPI gives, because a result joins the atlas by
 The states are the union of their municipalities, so the borders of the two maps agree.
 The municipalities have one file for each state, because Biome reads no file over 1 MB.
 
+The shapes of New Zealand come from Stats NZ: the [general and Māori electorates of 2025](https://datafinder.stats.govt.nz/data/category/electorates/2025/final/), under Creative Commons BY 4.0.
+The repository holds them (`src/countries/nz/electorates.json`).
+The Māori electorates cover the same land as the general electorates, so the country has two atlases, and a Segment over the map switches between them.
+A picture of a link preview puts the two side by side.
+The electorates of Stats NZ go 12 nautical miles into the sea.
+Thus `mapshaper` cut them at the coast of the Statistical Area 3 layer of Stats NZ, and simplified them (3%).
+The map leaves out the Chatham Islands and each island under 8 km².
+
 ## The routes
 
 | Route | Page |
@@ -146,7 +181,7 @@ The municipalities have one file for each state, because Biome reads no file ove
 | `/2026/us` | The elections of a country in a year |
 | `/2026/us/midterms` | The overview: the balance of power, the closest races, and the latest calls |
 | `/2026/us/midterms/senate` | The national map of an office |
-| `/2026/us/midterms/georgia` | The overview of a state: a card of each office with a race in the state |
+| `/2026/us/midterms/georgia` | The overview of a state: a card of each office with a race in the state. An electorate has no page |
 | `/2026/us/midterms/georgia/senate` | An office in a state: the county map, the closest races, and the called races |
 
 A segment under an election is an office or a state, so the route folder is `[section]`.
@@ -303,7 +338,8 @@ A page with no results has no footer.
 A call is a solid green dot before the percent reporting.
 The percent reporting rounds down, so a count that is not full never shows 100%.
 A race that is not called has an amber dot that pulses.
-Green is for a call, so no party takes it.
+Green is for a call, so no party takes it but a party with green in its name, such as the Green Party of New Zealand.
+The call keeps its dot or its check, so the two do not read as one.
 A winner has a green circle check after the name.
 
 The party is the only badge in a candidate row.
@@ -315,9 +351,9 @@ The largest parties of a country have a color of their own.
 In the US, the Democratic party is blue and the Republican party is red.
 A choice with no party, a nonpartisan race, and a write-in are zinc.
 Each other party is amber.
-In Brazil, six parties have a color, and each other party is zinc.
-The screens put no party of Brazil on a side.
-The seat chart of the US has its two parties at its ends, and the chart of Brazil starts with the largest party.
+In Brazil and New Zealand, the largest parties have a color each, and each other party is zinc.
+The screens put no party of these countries on a side.
+The seat chart of the US has its two parties at its ends, and the charts of Brazil and New Zealand start with the largest party.
 The margin of a race is the lead for its last seat, of any party.
 In a race for one seat, it is the lead of the leader over the runner-up.
 A candidate with no votes does not lead.
@@ -332,6 +368,7 @@ A House delegation of two parties shows the stripes of both.
 A state with no race ignores a click.
 On a wide screen, the postal code of each state draws on the national map of the US.
 The map of Brazil draws no codes, because `ui` draws the codes of all regions or of none.
+An electorate has no code.
 A state too small for its code has the code beside it with a line, and a click on that code opens the state.
 On a phone, the codes do not all fit, so the map draws none.
 A county map draws no names: the tooltip and the search give the name of a county.

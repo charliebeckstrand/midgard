@@ -69,7 +69,9 @@ afterEach(() => {
 
 describe('the regions of Brazil', () => {
 	it('has a shape for each state, with the same id', () => {
-		const shapes = atlasFeatures(COUNTRY_ATLASES.br).features.map((shape) => shape.id)
+		const shapes = COUNTRY_ATLASES.br.flatMap((atlas) =>
+			atlasFeatures(atlas).features.map((shape) => shape.id),
+		)
 
 		expect(shapes.toSorted()).toEqual(COUNTRIES.br.regions.map((region) => region.id).toSorted())
 	})
@@ -81,7 +83,7 @@ describe('the regions of Brazil', () => {
 
 		expect(read).toHaveLength(5570)
 
-		expect(read.every(({ id }) => subregion.id.test(id))).toBe(true)
+		expect(read.every(({ id }) => subregion?.id.test(id))).toBe(true)
 
 		expect(new Set(read.map(({ parent }) => parent)).size).toBe(27)
 	})
@@ -212,8 +214,12 @@ describe('the results of Brazil', () => {
 	})
 
 	it('gives a governor the result of the runoff, and one seat', async () => {
+		const governor = office('governor')
+
+		if (governor.declared !== undefined) throw new Error('civicAPI holds the governors.')
+
 		const { entries, national } = await contestResult('br', {
-			...office('governor'),
+			...governor,
 			runoffs: { ac: 162820 },
 		})
 

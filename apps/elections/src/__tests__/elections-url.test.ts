@@ -32,7 +32,9 @@ describe('the registry', () => {
 	it('gives no office a slug that is also the key of a region', () => {
 		for (const election of ELECTIONS) {
 			for (const contest of election.contests) {
-				expect(COUNTRIES.us.regions.some((region) => region.key === contest.slug)).toBe(false)
+				expect(
+					COUNTRIES[election.country].regions.some((region) => region.key === contest.slug),
+				).toBe(false)
 			}
 		}
 	})

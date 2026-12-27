@@ -1,3 +1,4 @@
+import { COUNTRY_SERVERS } from '../countries/server'
 import type { CountryCode } from '../countries/types'
 import type { Contest, Election } from '../elections/registry'
 import { ELECTIONS } from '../elections/registry'
@@ -16,12 +17,25 @@ export type ContestResult = {
 	entries: RaceEntry[]
 }
 
+/** The national race of a contest: the declared result that the repository holds, or a read of civicAPI. */
+function readContest(country: CountryCode, contest: Contest): Promise<NationalRace> {
+	if (contest.declared === undefined)
+		return nationalRace(contest.aggregate, contest.runoffs, contest.runoff)
+
+	const declared = COUNTRY_SERVERS[country].declared[contest.declared]
+
+	if (declared === undefined)
+		throw new Error(`The country ${country} has no declared result ${contest.declared}.`)
+
+	return Promise.resolve(declared)
+}
+
 /** The results of one contest of an election. */
 export async function contestResult(
 	country: CountryCode,
 	contest: Contest,
 ): Promise<ContestResult> {
-	const national = await nationalRace(contest.aggregate, contest.runoffs, contest.runoff)
+	const national = await readContest(country, contest)
 
 	return { contest, national, entries: readEntries(country, contest, national) }
 }
@@ -37,13 +51,17 @@ export function officeRaces(results: readonly ContestResult[]): OfficeRaces[] {
 }
 
 /**
- * Whether a race id is a race of an election. The route of a race asks it, so
- * the route reads no race that the app does not show.
+ * Whether a race id is a race of an election in civicAPI. The route of a race
+ * asks it, so the route reads no race that the app does not show. The id of a
+ * declared race names no race of civicAPI.
  */
 export async function isKnownRace(election: Election, id: number): Promise<boolean> {
 	const results = await electionResults(election)
 
-	return results.some((result) => result.entries.some((entry) => entry.raceId === id))
+	return results.some(
+		({ contest, entries }) =>
+			contest.declared === undefined && entries.some((entry) => entry.raceId === id),
+	)
 }
 
 /**

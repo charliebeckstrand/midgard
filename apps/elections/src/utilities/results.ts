@@ -11,6 +11,7 @@ import type {
 	NationalRace,
 	PartySeats,
 	PartySlot,
+	PartyVote,
 	Race,
 	RegionRace,
 	RegionResult,
@@ -74,7 +75,8 @@ function readEntry(
 	race: RegionRace,
 	called: boolean,
 ): RaceEntry {
-	const [key = ''] = race.key.split('-')
+	// Only the key of a district holds the key of its region, such as `ga-06`.
+	const [key = ''] = contest.depth === 'district' ? race.key.split('-') : [race.key]
 
 	const region = findRegion(country, key)
 
@@ -110,6 +112,14 @@ export function isRaceCalled(
 	race: Race | undefined,
 ): boolean {
 	return race === undefined || entry.seats === 0 ? entry.called : isCalled(race)
+}
+
+/**
+ * The race of civicAPI that holds the details of an entry, or `null` for none.
+ * The results hold the whole of a declared race, so it needs no read.
+ */
+export function civicRaceId(entry: RaceEntry | undefined): number | null {
+	return entry === undefined || entry.contest.declared !== undefined ? null : entry.raceId
 }
 
 /** One call of a race: the race, its winner, and when civicAPI called it. */
@@ -261,6 +271,35 @@ export function seatGroups(
 		})
 
 	return groups.sort((a, b) => a.order - b.order).map(({ order: _order, ...group }) => group)
+}
+
+/** The name of the row that holds each party with no seat. */
+const OTHER_PARTIES = 'Other'
+
+/**
+ * The rows of a party vote: each party with a seat, most votes first, then the
+ * parties with no seat as one row.
+ *
+ * @param parties - The party vote, most votes first.
+ */
+export function partyVoteRows(parties: readonly PartyVote[]): PartyVote[] {
+	const seated = parties.filter((party) => party.regionSeats + party.listSeats > 0)
+
+	const others = parties.filter((party) => party.regionSeats + party.listSeats === 0)
+
+	if (others.length === 0) return seated
+
+	return [
+		...seated,
+		{
+			party: OTHER_PARTIES,
+			slot: 'zinc',
+			votes: others.reduce((sum, party) => sum + party.votes, 0),
+			percent: others.reduce((sum, party) => sum + party.percent, 0),
+			regionSeats: 0,
+			listSeats: 0,
+		},
+	]
 }
 
 /** The seats of each region of a district contest, by region key. */

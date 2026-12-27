@@ -226,12 +226,14 @@ export function RaceDetail({
 
 	return (
 		<Stack gap="xl">
-			<Segment value={view} onValueChange={(next) => onViewChange(next as RaceView)}>
-				<SegmentControl aria-label="View">
-					<SegmentItem value="overview">Overview</SegmentItem>
-					<SegmentItem value="map">By {level.slug}</SegmentItem>
-				</SegmentControl>
-			</Segment>
+			{level === null ? null : (
+				<Segment value={view} onValueChange={(next) => onViewChange(next as RaceView)}>
+					<SegmentControl aria-label="View">
+						<SegmentItem value="overview">Overview</SegmentItem>
+						<SegmentItem value="map">By {level.slug}</SegmentItem>
+					</SegmentControl>
+				</Segment>
+			)}
 
 			{error === null ? null : (
 				<RetryAlert description="The details of this race did not load." error={error} />
@@ -258,19 +260,21 @@ export function RaceDetail({
 				</>
 			) : null}
 
-			{view === 'map' && error === null ? (
+			{level !== null && view === 'map' && error === null ? (
 				<SubregionSearch level={level} subregions={subregions} onSubregion={onSubregion} />
 			) : null}
 
-			<Activity mode={view === 'map' ? 'visible' : 'hidden'}>
-				{SubregionMap === null ? (
-					<Suspense fallback={MAP_PLACEHOLDER}>
-						<LazySubregionMap {...subregionMap} />
-					</Suspense>
-				) : (
-					<SubregionMap {...subregionMap} />
-				)}
-			</Activity>
+			{level === null ? null : (
+				<Activity mode={view === 'map' ? 'visible' : 'hidden'}>
+					{SubregionMap === null ? (
+						<Suspense fallback={MAP_PLACEHOLDER}>
+							<LazySubregionMap {...subregionMap} />
+						</Suspense>
+					) : (
+						<SubregionMap {...subregionMap} />
+					)}
+				</Activity>
+			)}
 		</Stack>
 	)
 }

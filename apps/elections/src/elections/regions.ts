@@ -62,6 +62,14 @@ export function regionSlug(region: Region): string {
 	return foldText(region.name).replaceAll(' ', '-')
 }
 
+/**
+ * Whether the regions of a country have pages. The page of a region is a map of
+ * its subregions, so a region with no subregions has none.
+ */
+export function hasRegionPages(country: CountryCode): boolean {
+	return COUNTRIES[country].subregion !== null
+}
+
 /** The regions of each country, by one of their texts. */
 function indexRegions(text: (region: Region) => string): ReadonlyMap<string, Region> {
 	return new Map(

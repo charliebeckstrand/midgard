@@ -37,6 +37,13 @@ export function atlasFeatures(
 	) as unknown as MapFeatureCollection
 }
 
+/** The ids of the regions of an atlas. */
+export function atlasIds(atlas: Atlas): ReadonlySet<string> {
+	const { objects } = atlas.topology as { objects: Record<string, { geometries: AtlasGeometry[] }> }
+
+	return new Set(objects[atlas.object]?.geometries.flatMap(({ id }) => id ?? []))
+}
+
 /** The polygons of a feature, each as its outer ring and then its holes. */
 export function featurePolygons({ geometry }: MapFeature): Ring[][] {
 	if (geometry?.type === 'Polygon') return [geometry.coordinates]

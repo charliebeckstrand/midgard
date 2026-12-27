@@ -1,0 +1,852 @@
+{
+	"updated": "2026-12-08T00:00:00.000Z",
+	"parties": [
+		{ "party": "National", "votes": 819014, "listSeats": 0 },
+		{ "party": "Labour", "votes": 863241, "listSeats": 14 },
+		{ "party": "Green", "votes": 406365, "listSeats": 14 },
+		{ "party": "ACT", "votes": 304521, "listSeats": 12 },
+		{ "party": "NZ First", "votes": 277568, "listSeats": 12 },
+		{ "party": "Opportunity", "votes": 175097, "listSeats": 7 },
+		{ "party": "Te Pāti Māori", "votes": 18310, "listSeats": 0 },
+		{ "party": "Legalise Cannabis", "votes": 6230, "listSeats": 0 },
+		{ "party": "Animal Justice", "votes": 3136, "listSeats": 0 },
+		{ "party": "NZ Outdoors & Freedom", "votes": 2991, "listSeats": 0 },
+		{ "party": "Conservative", "votes": 2246, "listSeats": 0 },
+		{ "party": "Women's Rights", "votes": 2231, "listSeats": 0 },
+		{ "party": "NZ Loyal", "votes": 2042, "listSeats": 0 },
+		{ "party": "Vision NZ", "votes": 1963, "listSeats": 0 },
+		{ "party": "Te Tai Tokerau", "votes": 1554, "listSeats": 0 },
+		{ "party": "Alliance", "votes": 1322, "listSeats": 0 },
+		{ "party": "Free Palestine", "votes": 1079, "listSeats": 0 }
+	],
+	"electorates": [
+		{
+			"key": "auckland-central",
+			"candidates": [
+				{ "name": "Chlöe Swarbrick", "party": "Green", "votes": 18610 },
+				{ "name": "Candace Kinser", "party": "National", "votes": 13887 },
+				{ "name": "Naisi Chen", "party": "Labour", "votes": 3731 },
+				{ "name": "Antonia Modkova", "party": "ACT", "votes": 1285 },
+				{ "name": "Johan Chang", "party": "Opportunity", "votes": 1218 },
+				{ "name": "Christopher Manaia", "party": "Legalise Cannabis", "votes": 247 }
+			]
+		},
+		{
+			"key": "banks-peninsula",
+			"candidates": [
+				{ "name": "Tracey McLellan", "party": "Labour", "votes": 22398 },
+				{ "name": "Vanessa Weenink", "party": "National", "votes": 19378 },
+				{ "name": "Craig Pauling", "party": "Green", "votes": 6817 },
+				{ "name": "John Stringer", "party": "NZ First", "votes": 1909 },
+				{ "name": "Zac Wellman", "party": "ACT", "votes": 1329 },
+				{ "name": "AmyLorraine Turner", "party": "Conservative", "votes": 116 },
+				{ "name": "Kyle Turnbull", "party": "Alliance", "votes": 113 },
+				{ "name": "Lesley Sales", "party": "NZ Loyal", "votes": 105 }
+			]
+		},
+		{
+			"key": "botany",
+			"candidates": [
+				{ "name": "Christopher Luxon", "party": "National", "votes": 23562 },
+				{ "name": "Anae Leavasa", "party": "Labour", "votes": 9578 },
+				{ "name": "Craig Stobo", "party": "NZ First", "votes": 1922 },
+				{ "name": "Ali Dahche", "party": "ACT", "votes": 1589 }
+			]
+		},
+		{
+			"key": "christchurch-central",
+			"candidates": [
+				{ "name": "George Hampton", "party": "Labour", "votes": 16601 },
+				{ "name": "Dale Stephens", "party": "National", "votes": 13255 },
+				{ "name": "Kahu Carter", "party": "Green", "votes": 7865 },
+				{ "name": "Mark Arneil", "party": "NZ First", "votes": 1977 },
+				{ "name": "Eden Skipper", "party": "Opportunity", "votes": 1472 },
+				{ "name": "Blair Anderson", "party": "Legalise Cannabis", "votes": 398 },
+				{ "name": "Hayden Laurie", "party": "Independent", "votes": 117 },
+				{ "name": "Greg Byrnes", "party": "Alliance", "votes": 112 },
+				{ "name": "Tubby Hansen", "party": "Economic Euthenics", "votes": 43 }
+			]
+		},
+		{
+			"key": "christchurch-east",
+			"candidates": [
+				{ "name": "Reuben Davidson", "party": "Labour", "votes": 21522 },
+				{ "name": "Alexandra Davids", "party": "National", "votes": 11186 },
+				{ "name": "Teresa Butler", "party": "Green", "votes": 4993 },
+				{ "name": "Shane Wiremu", "party": "NZ First", "votes": 2568 },
+				{ "name": "Toni Severin", "party": "ACT", "votes": 1592 },
+				{ "name": "Paula Lambert", "party": "Legalise Cannabis", "votes": 480 },
+				{ "name": "Helen Houghton", "party": "Conservative", "votes": 272 },
+				{ "name": "Ethan Gullery", "party": "Alliance", "votes": 207 },
+				{ "name": "David Mueller-Cajar", "party": "NZ Outdoors & Freedom", "votes": 129 },
+				{ "name": "Vikramjit Singh", "party": "Independent", "votes": 75 },
+				{ "name": "Glenn Thompson", "party": "NZ Loyal", "votes": 69 }
+			]
+		},
+		{
+			"key": "coromandel",
+			"candidates": [
+				{ "name": "Scott Simpson", "party": "National", "votes": 24292 },
+				{ "name": "Glen Bennett", "party": "Labour", "votes": 8079 },
+				{ "name": "Pamela Grealey", "party": "Green", "votes": 5206 },
+				{ "name": "Vincent Andersen", "party": "NZ First", "votes": 4536 },
+				{ "name": "Mike McCormick", "party": "ACT", "votes": 2519 },
+				{ "name": "Ray Cobb", "party": "NZ Outdoors & Freedom", "votes": 366 },
+				{ "name": "Steven Hart", "party": "Independent", "votes": 186 }
+			]
+		},
+		{
+			"key": "dunedin",
+			"candidates": [
+				{ "name": "Rachel Brooking", "party": "Labour", "votes": 18362 },
+				{ "name": "Francisco Hernandez", "party": "Green", "votes": 8838 },
+				{ "name": "Kristine Asuncion", "party": "National", "votes": 8228 },
+				{ "name": "Kym McDonald-King", "party": "NZ First", "votes": 2523 },
+				{ "name": "David Bainbridge-Zafar", "party": "Opportunity", "votes": 1614 },
+				{ "name": "Adrian McDermott", "party": "Legalise Cannabis", "votes": 366 },
+				{ "name": "Benedict Ong", "party": "Independent", "votes": 320 },
+				{ "name": "Victor Billot", "party": "Alliance", "votes": 223 }
+			]
+		},
+		{
+			"key": "east-cape",
+			"candidates": [
+				{ "name": "Dana Kirkpatrick", "party": "National", "votes": 17998 },
+				{ "name": "Jo Luxton", "party": "Labour", "votes": 12425 },
+				{ "name": "Jordan Walker", "party": "Green", "votes": 3439 },
+				{ "name": "Darrin Hawkes", "party": "ACT", "votes": 2241 },
+				{ "name": "Cail Smith", "party": "Opportunity", "votes": 906 },
+				{ "name": "Gordon Dickson", "party": "Independent", "votes": 310 }
+			]
+		},
+		{
+			"key": "east-coast-bays",
+			"candidates": [
+				{ "name": "Erica Stanford", "party": "National", "votes": 22707 },
+				{ "name": "Brendan McEnroe", "party": "Labour", "votes": 7386 },
+				{ "name": "Abe McKee", "party": "Green", "votes": 2915 },
+				{ "name": "Samuel Mills", "party": "ACT", "votes": 1308 },
+				{ "name": "Vaughan Taylor", "party": "NZ First", "votes": 1307 },
+				{ "name": "Allan Lind", "party": "NZ Loyal", "votes": 185 }
+			]
+		},
+		{
+			"key": "epsom",
+			"candidates": [
+				{ "name": "David Seymour", "party": "ACT", "votes": 14662 },
+				{ "name": "Paul Goldsmith", "party": "National", "votes": 12070 },
+				{ "name": "Camilla Belich", "party": "Labour", "votes": 8024 },
+				{ "name": "Lawrence Xu-Nan", "party": "Green", "votes": 4464 },
+				{ "name": "Paul Jackson", "party": "Opportunity", "votes": 1692 },
+				{ "name": "Martin Gummer", "party": "NZ First", "votes": 496 },
+				{ "name": "Sawan Jerry", "party": "Vision NZ", "votes": 35 }
+			]
+		},
+		{
+			"key": "glendene",
+			"candidates": [
+				{ "name": "Carmel Sepuloni", "party": "Labour", "votes": 17423 },
+				{ "name": "Sunil Kumar", "party": "National", "votes": 8868 },
+				{ "name": "Yasmine Serhan", "party": "Green", "votes": 3776 },
+				{ "name": "Alfred Ngaro", "party": "NZ First", "votes": 2565 },
+				{ "name": "Amanda Roberts", "party": "ACT", "votes": 1442 },
+				{ "name": "Evan French", "party": "Opportunity", "votes": 1171 },
+				{ "name": "Rob McNeil", "party": "Animal Justice", "votes": 256 },
+				{ "name": "Tua Schuster", "party": "Independent", "votes": 131 }
+			]
+		},
+		{
+			"key": "hamilton-east",
+			"candidates": [
+				{ "name": "Georgie Dansey", "party": "Labour", "votes": 16223 },
+				{ "name": "Ryan Hamilton", "party": "National", "votes": 16034 },
+				{ "name": "Nicola Laboyrie", "party": "NZ First", "votes": 1922 },
+				{ "name": "Naomi Pocock", "party": "Opportunity", "votes": 1681 },
+				{ "name": "Jacobus Gielen", "party": "Independent", "votes": 212 }
+			]
+		},
+		{
+			"key": "hamilton-west",
+			"candidates": [
+				{ "name": "Tama Potaka", "party": "National", "votes": 15375 },
+				{ "name": "Myra Williamson", "party": "Labour", "votes": 13105 },
+				{ "name": "Louise Hutt", "party": "Green", "votes": 4037 },
+				{ "name": "Kevin Stone", "party": "NZ First", "votes": 2448 },
+				{ "name": "Blair Smith", "party": "Opportunity", "votes": 1106 },
+				{ "name": "Donna Pokere-Phillips", "party": "NZ Outdoors & Freedom", "votes": 136 },
+				{ "name": "Wiremu Thomson", "party": "Independent", "votes": 104 },
+				{ "name": "Steve Phelps", "party": "Independent", "votes": 103 },
+				{ "name": "Nathan Lee Couper", "party": "New World Order McCann Party", "votes": 34 }
+			]
+		},
+		{
+			"key": "henderson",
+			"candidates": [
+				{ "name": "Phil Twyford", "party": "Labour", "votes": 16580 },
+				{ "name": "Angee Nicholas", "party": "National", "votes": 8942 },
+				{ "name": "Alika Wells", "party": "Green", "votes": 3016 },
+				{ "name": "David Wilson", "party": "NZ First", "votes": 2065 },
+				{ "name": "Nick Peirce", "party": "ACT", "votes": 1209 },
+				{ "name": "Almo Wong", "party": "Opportunity", "votes": 1125 },
+				{ "name": "Kay Luv", "party": "Independent", "votes": 166 },
+				{ "name": "Kelso Papali'i", "party": "Jobseeker Party", "votes": 93 },
+				{ "name": "John Talagi", "party": "Independent", "votes": 72 }
+			]
+		},
+		{
+			"key": "hutt-south",
+			"candidates": [
+				{ "name": "Ginny Andersen", "party": "Labour", "votes": 20889 },
+				{ "name": "Chris Bishop", "party": "National", "votes": 19404 },
+				{ "name": "Courtney White", "party": "Green", "votes": 3084 },
+				{ "name": "Alistair Boyce", "party": "NZ First", "votes": 1243 },
+				{ "name": "Ben Wylie-van Eerd", "party": "Opportunity", "votes": 1236 },
+				{ "name": "Malcolm Dick", "party": "Independent", "votes": 69 },
+				{ "name": "Tom Petterson", "party": "Socialist Equality Group", "votes": 50 },
+				{ "name": "David Smith", "party": "Independent", "votes": 45 }
+			]
+		},
+		{
+			"key": "ilam",
+			"candidates": [
+				{ "name": "Hamish Campbell", "party": "National", "votes": 20407 },
+				{ "name": "Rata Jamieson", "party": "Labour", "votes": 13187 },
+				{ "name": "Mike Davidson", "party": "Green", "votes": 5372 },
+				{ "name": "Nathan Walton", "party": "NZ First", "votes": 1443 },
+				{ "name": "Ken Harpur", "party": "ACT", "votes": 1157 },
+				{ "name": "Courtney Fraser", "party": "Alliance", "votes": 220 }
+			]
+		},
+		{
+			"key": "invercargill",
+			"candidates": [
+				{ "name": "Penny Simmonds", "party": "National", "votes": 21454 },
+				{ "name": "Janice Lee", "party": "Labour", "votes": 11089 },
+				{ "name": "Dave Kennedy", "party": "Green", "votes": 2450 },
+				{ "name": "Anntwinette Grumball", "party": "Legalise Cannabis", "votes": 933 },
+				{ "name": "Hayden Seager", "party": "Independent", "votes": 541 }
+			]
+		},
+		{
+			"key": "kaikoura",
+			"candidates": [
+				{ "name": "Stuart Smith", "party": "National", "votes": 20323 },
+				{ "name": "Matt Flight", "party": "Labour", "votes": 11694 },
+				{ "name": "Jamie Arbuckle", "party": "NZ First", "votes": 5915 },
+				{ "name": "Tom Spooner", "party": "ACT", "votes": 2256 },
+				{ "name": "Ted Howard", "party": "Independent", "votes": 397 },
+				{ "name": "Oliver Hill-Hughes", "party": "Independent", "votes": 353 },
+				{ "name": "Iain Britton", "party": "Independent", "votes": 150 }
+			]
+		},
+		{
+			"key": "kaipara-ki-mahurangi",
+			"candidates": [
+				{ "name": "Jessica Rowe", "party": "National", "votes": 21857 },
+				{ "name": "Jolyon Swinburn", "party": "Labour", "votes": 7954 },
+				{ "name": "Zephyr Brown", "party": "Green", "votes": 3517 },
+				{ "name": "Simon Court", "party": "ACT", "votes": 3301 },
+				{ "name": "Jenny Marcroft", "party": "NZ First", "votes": 3208 },
+				{ "name": "Daniel Eb", "party": "Opportunity", "votes": 1630 },
+				{ "name": "Ivan Wagstaff", "party": "Independent", "votes": 1220 },
+				{ "name": "Mark Dennis", "party": "Independent", "votes": 1047 },
+				{ "name": "Liz Dotcom", "party": "NZ Outdoors & Freedom", "votes": 150 }
+			]
+		},
+		{
+			"key": "kapiti",
+			"candidates": [
+				{ "name": "Tim Costley", "party": "National", "votes": 23293 },
+				{ "name": "Sophie Handford", "party": "Labour", "votes": 21592 },
+				{ "name": "Melody Willis", "party": "Green", "votes": 2488 },
+				{ "name": "Penny Gaylor", "party": "NZ First", "votes": 1704 },
+				{ "name": "Chee-Khiang Sng", "party": "Opportunity", "votes": 1144 },
+				{
+					"name": "Michael Walker",
+					"party": "Progressive Party of Aotearoa New Zealand",
+					"votes": 56
+				},
+				{ "name": "Richard Goode", "party": "NAP", "votes": 38 }
+			]
+		},
+		{
+			"key": "kenepuru",
+			"candidates": [
+				{ "name": "Barbara Edmonds", "party": "Labour", "votes": 23657 },
+				{ "name": "Matthew Evetts", "party": "National", "votes": 10247 },
+				{ "name": "Lan Pham", "party": "Green", "votes": 3748 },
+				{ "name": "Jon Blackshaw", "party": "NZ First", "votes": 2010 },
+				{ "name": "Robert Mason", "party": "Opportunity", "votes": 1493 },
+				{ "name": "Bob Wessex", "party": "NAP", "votes": 58 }
+			]
+		},
+		{
+			"key": "mangere",
+			"candidates": [
+				{ "name": "Lydia Sosene", "party": "Labour", "votes": 18433 },
+				{ "name": "Rosemary Bourke", "party": "National", "votes": 3423 },
+				{ "name": "Michel Mulipola", "party": "Green", "votes": 3082 },
+				{ "name": "Vicky Hau", "party": "NZ First", "votes": 2085 },
+				{ "name": "Ben Lane", "party": "Opportunity", "votes": 664 },
+				{ "name": "Manu Singh", "party": "ACT", "votes": 466 },
+				{ "name": "Alani Fisher Taione", "party": "People's Party New Zealand", "votes": 235 },
+				{ "name": "Timoti Te Moke", "party": "Independent", "votes": 223 },
+				{ "name": "Hine Afeaki", "party": "NZ Outdoors & Freedom", "votes": 206 },
+				{ "name": "Kelvyn Alp", "party": "NZ Loyal", "votes": 56 }
+			]
+		},
+		{
+			"key": "manurewa",
+			"candidates": [
+				{ "name": "Arena Williams", "party": "Labour", "votes": 19453 },
+				{ "name": "Ghouse Majeed", "party": "National", "votes": 4310 },
+				{ "name": "Esther Tofilau Tevaga", "party": "NZ First", "votes": 3633 },
+				{ "name": "Avalua Tavui", "party": "Animal Justice", "votes": 396 }
+			]
+		},
+		{
+			"key": "maungakiekie",
+			"candidates": [
+				{ "name": "Greg Fleming", "party": "National", "votes": 17639 },
+				{ "name": "Priyanca Radhakrishnan", "party": "Labour", "votes": 15013 },
+				{ "name": "Adam Powell", "party": "Green", "votes": 3551 },
+				{ "name": "Derrick Paull", "party": "Opportunity", "votes": 1349 },
+				{ "name": "Keegan Langeveld", "party": "NZ First", "votes": 1148 },
+				{ "name": "Juan Alvarez De Lugo", "party": "ACT", "votes": 1074 }
+			]
+		},
+		{
+			"key": "mt-albert",
+			"candidates": [
+				{ "name": "Helen White", "party": "Labour", "votes": 17329 },
+				{ "name": "Melissa Lee", "party": "National", "votes": 11311 },
+				{ "name": "Qiulae Wong", "party": "Opportunity", "votes": 5137 },
+				{ "name": "Ricardo Menendez March", "party": "Green", "votes": 5059 },
+				{ "name": "Sheldon Eden-Whaitiri", "party": "NZ First", "votes": 914 },
+				{ "name": "Alex Price", "party": "ACT", "votes": 866 },
+				{ "name": "Luke Bones", "party": "Independent", "votes": 116 }
+			]
+		},
+		{
+			"key": "mt-maunganui",
+			"candidates": [
+				{ "name": "Tom Rutherford", "party": "National", "votes": 24071 },
+				{ "name": "Rhieve Grey", "party": "Labour", "votes": 8678 },
+				{ "name": "Pualele Westhead", "party": "Green", "votes": 3203 },
+				{ "name": "Tracey Coxhead", "party": "NZ First", "votes": 3084 },
+				{ "name": "Cameron Luxton", "party": "ACT", "votes": 2303 },
+				{ "name": "Caitlin Grattan", "party": "Animal Justice", "votes": 284 },
+				{ "name": "Greer Young", "party": "NZ Loyal", "votes": 133 }
+			]
+		},
+		{
+			"key": "mt-roskill",
+			"candidates": [
+				{ "name": "Michael Wood", "party": "Labour", "votes": 16581 },
+				{ "name": "Carlos Cheung", "party": "National", "votes": 15453 },
+				{ "name": "Anjana Iyer", "party": "Green", "votes": 2272 },
+				{ "name": "Jamie Attenborough", "party": "Opportunity", "votes": 974 },
+				{ "name": "Yang Qu", "party": "ACT", "votes": 939 },
+				{ "name": "Priyanka Deo", "party": "Animal Justice", "votes": 186 }
+			]
+		},
+		{
+			"key": "napier",
+			"candidates": [
+				{ "name": "Katie Nimon", "party": "National", "votes": 20957 },
+				{ "name": "Alex Hedley", "party": "Labour", "votes": 13579 },
+				{ "name": "Te Kira Lawrence", "party": "NZ First", "votes": 2243 },
+				{ "name": "Roy Boonen", "party": "Green", "votes": 2109 },
+				{ "name": "John Ormond", "party": "ACT", "votes": 1479 },
+				{ "name": "Graham Wainwright", "party": "Independent", "votes": 338 }
+			]
+		},
+		{
+			"key": "nelson",
+			"candidates": [
+				{ "name": "Blair Cameron", "party": "National", "votes": 18655 },
+				{ "name": "Rachel Boyack", "party": "Labour", "votes": 17572 },
+				{ "name": "Rohan O'Neill-Stevens", "party": "Green", "votes": 3595 },
+				{ "name": "Chris Baillie", "party": "ACT", "votes": 1562 },
+				{ "name": "Jodie Kuntzsch", "party": "Opportunity", "votes": 1255 },
+				{ "name": "Julian Crawford", "party": "NZ Loyal", "votes": 228 },
+				{ "name": "Bruce Dyer", "party": "Progressive Party of Aotearoa New Zealand", "votes": 69 }
+			]
+		},
+		{
+			"key": "new-plymouth",
+			"candidates": [
+				{ "name": "David MacLeod", "party": "National", "votes": 23352 },
+				{ "name": "Amanda Clinton-Gohdes", "party": "Labour", "votes": 15245 },
+				{ "name": "Sarah Lucas", "party": "Opportunity", "votes": 2672 },
+				{ "name": "Rusty Kane", "party": "Independent", "votes": 711 }
+			]
+		},
+		{
+			"key": "north-shore",
+			"candidates": [
+				{ "name": "Simon Watts", "party": "National", "votes": 22695 },
+				{ "name": "Sam Collins", "party": "Labour", "votes": 10124 },
+				{ "name": "Josh Jacobsen", "party": "Green", "votes": 3480 },
+				{ "name": "Karen Chhour", "party": "ACT", "votes": 2097 },
+				{ "name": "Holly Knill", "party": "Opportunity", "votes": 2066 }
+			]
+		},
+		{
+			"key": "northcote",
+			"candidates": [
+				{ "name": "Dan Bidois", "party": "National", "votes": 18315 },
+				{ "name": "Shanan Halbert", "party": "Labour", "votes": 15110 },
+				{ "name": "Bhen Goodsir", "party": "Green", "votes": 2240 },
+				{ "name": "Cody Marsh", "party": "Opportunity", "votes": 1261 },
+				{ "name": "Daryl Habraken", "party": "NZ First", "votes": 1039 },
+				{ "name": "Martin Lundqvist", "party": "ACT", "votes": 714 },
+				{ "name": "Lily Carrington", "party": "Animal Justice", "votes": 187 },
+				{ "name": "Marie Drury", "party": "Conservative", "votes": 96 },
+				{ "name": "Barak Ford", "party": "NZ Loyal", "votes": 68 }
+			]
+		},
+		{
+			"key": "northland",
+			"candidates": [
+				{ "name": "Grant McCallum", "party": "National", "votes": 18751 },
+				{ "name": "Ashleigh Latimer", "party": "Labour", "votes": 10066 },
+				{ "name": "Shane Jones", "party": "NZ First", "votes": 6629 },
+				{ "name": "Mike Finlayson", "party": "Green", "votes": 4184 },
+				{ "name": "Mark Cameron", "party": "ACT", "votes": 2442 },
+				{ "name": "Jeffrey Lye", "party": "Legalise Cannabis", "votes": 526 },
+				{ "name": "Alistair Wait", "party": "NZ Outdoors & Freedom", "votes": 244 },
+				{ "name": "Richard McIntosh", "party": "Independent", "votes": 189 },
+				{ "name": "Pete Verhoeven", "party": "NZ Loyal", "votes": 164 },
+				{ "name": "Douglas Lyell", "party": "Conservative", "votes": 125 }
+			]
+		},
+		{
+			"key": "otahuhu",
+			"candidates": [
+				{ "name": "Jenny Salesa", "party": "Labour", "votes": 17224 },
+				{ "name": "Lalit Arya", "party": "National", "votes": 3962 },
+				{ "name": "Te Whatanui Skipwith", "party": "Green", "votes": 2109 },
+				{ "name": "Henrietta Devoe", "party": "ACT", "votes": 721 },
+				{ "name": "Adam MacRae-Martin", "party": "Opportunity", "votes": 543 },
+				{ "name": "Karl Mokaraka", "party": "Vision NZ", "votes": 293 },
+				{ "name": "John Alcock", "party": "NZ Loyal", "votes": 179 },
+				{ "name": "Eseta Haunga", "party": "People's Party New Zealand", "votes": 157 },
+				{ "name": "Phillip Faleū", "party": "Independent", "votes": 146 },
+				{ "name": "James Robb", "party": "Independent", "votes": 121 }
+			]
+		},
+		{
+			"key": "pakuranga",
+			"candidates": [
+				{ "name": "Simeon Brown", "party": "National", "votes": 24210 },
+				{ "name": "Campbell Matthews", "party": "Labour", "votes": 9445 },
+				{ "name": "Kevin Huang", "party": "Opportunity", "votes": 2458 },
+				{ "name": "Parmjeet Parmar", "party": "ACT", "votes": 1129 }
+			]
+		},
+		{
+			"key": "palmerston-north",
+			"candidates": [
+				{ "name": "Tangi Utikere", "party": "Labour", "votes": 19342 },
+				{ "name": "Ankit Bansal", "party": "National", "votes": 15842 },
+				{ "name": "Teanau Tuiono", "party": "Green", "votes": 3121 },
+				{ "name": "Netra Ghimire", "party": "Opportunity", "votes": 1280 },
+				{ "name": "Brian Baker", "party": "Animal Justice", "votes": 590 },
+				{ "name": "Joshua Moss", "party": "Alliance", "votes": 283 }
+			]
+		},
+		{
+			"key": "papakura",
+			"candidates": [
+				{ "name": "Emma Chatterton", "party": "National", "votes": 18831 },
+				{ "name": "Anahila Kanongata'a", "party": "Labour", "votes": 9809 },
+				{ "name": "Angela Dalton", "party": "Green", "votes": 3439 },
+				{ "name": "Malkiat Singh", "party": "ACT", "votes": 1524 },
+				{ "name": "Hannah Tamaki", "party": "Vision NZ", "votes": 600 }
+			]
+		},
+		{
+			"key": "port-waikato",
+			"candidates": [
+				{ "name": "Matthew Paul", "party": "National", "votes": 20985 },
+				{ "name": "Matt Brachi", "party": "Labour", "votes": 9450 },
+				{ "name": "Casey Costello", "party": "NZ First", "votes": 5031 },
+				{ "name": "Carl Morgan", "party": "Green", "votes": 3214 },
+				{ "name": "Sarah Lochead-MacMillan", "party": "ACT", "votes": 2853 }
+			]
+		},
+		{
+			"key": "rangitata",
+			"candidates": [
+				{ "name": "James Meager", "party": "National", "votes": 24271 },
+				{ "name": "Sange Malama", "party": "Labour", "votes": 9362 },
+				{ "name": "Isaac Nicholson", "party": "NZ First", "votes": 1978 },
+				{ "name": "Dave Richards", "party": "Green", "votes": 1738 },
+				{ "name": "Aaron Allred", "party": "ACT", "votes": 1062 },
+				{ "name": "Matt Harris", "party": "Opportunity", "votes": 805 },
+				{ "name": "Kevin McCracken", "party": "NZ Outdoors & Freedom", "votes": 160 },
+				{ "name": "Karl Thomas", "party": "Conservative", "votes": 115 }
+			]
+		},
+		{
+			"key": "rangitikei",
+			"candidates": [
+				{ "name": "Suze Redmayne", "party": "National", "votes": 19432 },
+				{ "name": "Karl Severinsen", "party": "Labour", "votes": 13039 },
+				{ "name": "Steve Gibson", "party": "NZ First", "votes": 4099 },
+				{ "name": "Andrew Hoggard", "party": "ACT", "votes": 3940 },
+				{ "name": "Bernard Long", "party": "Green", "votes": 3382 },
+				{ "name": "Cedric Backhouse", "party": "NZ Outdoors & Freedom", "votes": 270 },
+				{ "name": "Jason Smith", "party": "NZ Loyal", "votes": 199 }
+			]
+		},
+		{
+			"key": "remutaka",
+			"candidates": [
+				{ "name": "Chris Hipkins", "party": "Labour", "votes": 24964 },
+				{ "name": "Zabeen Lateef", "party": "National", "votes": 8382 },
+				{ "name": "Andy Foster", "party": "NZ First", "votes": 3812 },
+				{ "name": "Chris Norton", "party": "Green", "votes": 2726 },
+				{ "name": "Nigel Elder", "party": "ACT", "votes": 2223 },
+				{ "name": "Luke Ross", "party": "Opportunity", "votes": 1399 },
+				{ "name": "Victor Dench", "party": "Independent", "votes": 138 }
+			]
+		},
+		{
+			"key": "rotorua",
+			"candidates": [
+				{ "name": "Todd McClay", "party": "National", "votes": 18267 },
+				{ "name": "Fisher Wang", "party": "Labour", "votes": 12736 },
+				{ "name": "Billy Brown", "party": "NZ First", "votes": 3682 },
+				{ "name": "Finn Liley", "party": "Opportunity", "votes": 1346 }
+			]
+		},
+		{
+			"key": "selwyn",
+			"candidates": [
+				{ "name": "Nicola Grigg", "party": "National", "votes": 24640 },
+				{ "name": "Sunita Gautam", "party": "Labour", "votes": 9310 },
+				{ "name": "Alma de Anda", "party": "Green", "votes": 3249 },
+				{ "name": "Elizabeth Mundt", "party": "NZ First", "votes": 2781 },
+				{ "name": "Iain Murray", "party": "ACT", "votes": 1810 },
+				{ "name": "Adrian Mee", "party": "Opportunity", "votes": 1445 },
+				{ "name": "Zoran Rakovic", "party": "Independent", "votes": 1112 },
+				{ "name": "Jesse Luke", "party": "Alliance", "votes": 152 }
+			]
+		},
+		{
+			"key": "southland",
+			"candidates": [
+				{ "name": "Joseph Mooney", "party": "National", "votes": 21614 },
+				{ "name": "Peter McDonald", "party": "Labour", "votes": 9193 },
+				{ "name": "Jason Herrick", "party": "NZ First", "votes": 3059 },
+				{ "name": "Todd Stephenson", "party": "ACT", "votes": 2535 },
+				{ "name": "Bianca Beebe", "party": "Opportunity", "votes": 2490 },
+				{ "name": "Naomi Maclean", "party": "Vision NZ", "votes": 134 }
+			]
+		},
+		{
+			"key": "taieri",
+			"candidates": [
+				{ "name": "Ingrid Leary", "party": "Labour", "votes": 17959 },
+				{ "name": "Matthew French", "party": "National", "votes": 12770 },
+				{ "name": "Mark Patterson", "party": "NZ First", "votes": 5162 },
+				{ "name": "Scott Willis", "party": "Green", "votes": 3870 },
+				{ "name": "Robbie Byars", "party": "ACT", "votes": 1914 },
+				{ "name": "Anna Knight", "party": "Alliance", "votes": 207 }
+			]
+		},
+		{
+			"key": "takanini",
+			"candidates": [
+				{ "name": "Rima Nakhle", "party": "National", "votes": 14059 },
+				{ "name": "Kharag Singh", "party": "Labour", "votes": 13600 },
+				{ "name": "Elliot Ikilei", "party": "NZ First", "votes": 2362 },
+				{ "name": "Lynley Tulloch", "party": "Animal Justice", "votes": 495 },
+				{ "name": "Paul Teio", "party": "NZ Loyal", "votes": 223 }
+			]
+		},
+		{
+			"key": "tamaki",
+			"candidates": [
+				{ "name": "Mahesh Muralidhar", "party": "National", "votes": 18167 },
+				{ "name": "Max Harris", "party": "Labour", "votes": 12243 },
+				{ "name": "James Christmas", "party": "ACT", "votes": 9145 },
+				{ "name": "Donald Mackenzie Mayo", "party": "Green", "votes": 2054 },
+				{ "name": "Sacha Haskell", "party": "Opportunity", "votes": 1412 },
+				{ "name": "Finlay Smith", "party": "Independent", "votes": 191 },
+				{ "name": "Ryan Pausina", "party": "Independent", "votes": 144 }
+			]
+		},
+		{
+			"key": "taranaki-king-country",
+			"candidates": [
+				{ "name": "Barbara Kuriger", "party": "National", "votes": 21882 },
+				{ "name": "David Pattemore", "party": "Labour", "votes": 8496 },
+				{ "name": "Lee Smith", "party": "NZ First", "votes": 4501 },
+				{ "name": "Phil McCabe", "party": "Green", "votes": 4129 },
+				{ "name": "Ivana Jovicic", "party": "ACT", "votes": 3031 }
+			]
+		},
+		{
+			"key": "taupo",
+			"candidates": [
+				{ "name": "Louise Upston", "party": "National", "votes": 25885 },
+				{ "name": "Chris Flatt", "party": "Labour", "votes": 11576 },
+				{ "name": "Celine Kearney", "party": "Green", "votes": 2801 },
+				{ "name": "Sam Plummer", "party": "Opportunity", "votes": 1788 },
+				{ "name": "Gordon Wilson", "party": "NZ Loyal", "votes": 654 },
+				{ "name": "Itania Nikolao", "party": "Independent", "votes": 284 }
+			]
+		},
+		{
+			"key": "tauranga",
+			"candidates": [
+				{ "name": "Sam Uffindell", "party": "National", "votes": 22342 },
+				{ "name": "Jan Tinetti", "party": "Labour", "votes": 10607 },
+				{ "name": "Bryan Norton", "party": "ACT", "votes": 2904 },
+				{ "name": "Daniël Oosthuizen", "party": "Green", "votes": 2272 },
+				{ "name": "Michael Carter", "party": "Opportunity", "votes": 2000 },
+				{ "name": "Sam Connely", "party": "Animal Justice", "votes": 421 },
+				{ "name": "Tim Maltby", "party": "Independent", "votes": 394 }
+			]
+		},
+		{
+			"key": "tukituki",
+			"candidates": [
+				{ "name": "Catherine Wedd", "party": "National", "votes": 19175 },
+				{ "name": "Dan Scott", "party": "Labour", "votes": 9579 },
+				{ "name": "Taine Randell", "party": "NZ First", "votes": 4355 },
+				{ "name": "Mark Longworth", "party": "Green", "votes": 2406 },
+				{ "name": "Rachel Ward", "party": "Opportunity", "votes": 1304 },
+				{ "name": "Rob Douglas", "party": "ACT", "votes": 1128 },
+				{ "name": "Romana Marnz Manning", "party": "Legalise Cannabis", "votes": 249 },
+				{ "name": "Grant Seton", "party": "Independent", "votes": 48 },
+				{ "name": "Allister Tosh", "party": "Independent", "votes": 35 }
+			]
+		},
+		{
+			"key": "upper-harbour",
+			"candidates": [
+				{ "name": "Cameron Brewer", "party": "National", "votes": 19548 },
+				{ "name": "Hannah Pia Baral", "party": "Labour", "votes": 9498 },
+				{ "name": "Ryan Richards", "party": "Green", "votes": 3056 },
+				{ "name": "Bernadette Soares", "party": "NZ First", "votes": 1576 },
+				{ "name": "Romeo Tevaga", "party": "Opportunity", "votes": 1484 },
+				{ "name": "Panos Patros", "party": "ACT", "votes": 1453 },
+				{ "name": "Jonathon Griffiths", "party": "Independent", "votes": 214 }
+			]
+		},
+		{
+			"key": "waikato",
+			"candidates": [
+				{ "name": "Tim van de Molen", "party": "National", "votes": 24351 },
+				{ "name": "Jamie Toko", "party": "Labour", "votes": 10850 },
+				{ "name": "Robert Cookson", "party": "NZ First", "votes": 4434 },
+				{ "name": "Ash Parmar", "party": "ACT", "votes": 2443 },
+				{ "name": "Brendan Whyte", "party": "Independent", "votes": 325 },
+				{ "name": "Turi Robinson", "party": "Independent", "votes": 208 }
+			]
+		},
+		{
+			"key": "waimakariri",
+			"candidates": [
+				{ "name": "Matt Doocey", "party": "National", "votes": 26711 },
+				{ "name": "Dan Rosewarne", "party": "Labour", "votes": 14320 },
+				{ "name": "Richard Wesley", "party": "Green", "votes": 3155 },
+				{ "name": "Jackie Farrelly", "party": "NZ First", "votes": 2915 },
+				{ "name": "Ashley Bettridge", "party": "ACT", "votes": 2042 }
+			]
+		},
+		{
+			"key": "wairarapa",
+			"candidates": [
+				{ "name": "Kieran McAnulty", "party": "Labour", "votes": 19683 },
+				{ "name": "Mike Butterick", "party": "National", "votes": 19612 },
+				{ "name": "Ron Mark", "party": "NZ First", "votes": 4003 },
+				{ "name": "Lauren Craig", "party": "Green", "votes": 1418 },
+				{ "name": "Matt Shepherd", "party": "Opportunity", "votes": 561 },
+				{ "name": "Barry Young", "party": "NZ Outdoors & Freedom", "votes": 322 },
+				{ "name": "Jared Warren Gardner", "party": "Te Pāti Hira", "votes": 85 },
+				{ "name": "Victoria Ale", "party": "Alliance", "votes": 75 }
+			]
+		},
+		{
+			"key": "waitakere",
+			"candidates": [
+				{ "name": "Vanushi Walters", "party": "Labour", "votes": 15729 },
+				{ "name": "Agnes Loheni", "party": "National", "votes": 12379 },
+				{ "name": "Steve Abel", "party": "Green", "votes": 5868 },
+				{ "name": "Callum Sheridan", "party": "ACT", "votes": 2616 },
+				{ "name": "Bianca O'Keefe", "party": "Independent", "votes": 1438 },
+				{ "name": "Mark Roach", "party": "Opportunity", "votes": 1398 }
+			]
+		},
+		{
+			"key": "waitaki",
+			"candidates": [
+				{ "name": "Miles Anderson", "party": "National", "votes": 22092 },
+				{ "name": "Damien O'Connor", "party": "Labour", "votes": 13092 },
+				{ "name": "Michael Laws", "party": "NZ First", "votes": 4396 },
+				{ "name": "Sean Beamish", "party": "ACT", "votes": 2094 },
+				{ "name": "Helen Tait", "party": "Opportunity", "votes": 1951 },
+				{ "name": "Bronwyn Judge", "party": "Independent", "votes": 561 },
+				{ "name": "Daniel Shand", "party": "Independent", "votes": 289 },
+				{ "name": "Adrian Graamans", "party": "Independent", "votes": 176 }
+			]
+		},
+		{
+			"key": "wellington-bays",
+			"candidates": [
+				{ "name": "Julie Anne Genter", "party": "Green", "votes": 19603 },
+				{ "name": "Craig Renney", "party": "Labour", "votes": 17993 },
+				{ "name": "Karunā Muthu", "party": "National", "votes": 6512 },
+				{ "name": "Kayla Kingdon-Bebb", "party": "Opportunity", "votes": 2676 },
+				{ "name": "Nicole McKee", "party": "ACT", "votes": 1717 },
+				{ "name": "Gerald Warner", "party": "NZ First", "votes": 1092 },
+				{ "name": "Bruce Welsh", "party": "Independent", "votes": 117 },
+				{ "name": "Donald McDonald", "party": "Independent", "votes": 74 },
+				{ "name": "Liam Anderson", "party": "Money Free Party NZ", "votes": 59 }
+			]
+		},
+		{
+			"key": "wellington-north",
+			"candidates": [
+				{ "name": "Tamatha Paul", "party": "Green", "votes": 22222 },
+				{ "name": "Ayesha Verrall", "party": "Labour", "votes": 16633 },
+				{ "name": "Jonathan Pitts", "party": "National", "votes": 9675 },
+				{ "name": "Jessica Hammond", "party": "Opportunity", "votes": 2950 },
+				{ "name": "Matthew Hague", "party": "ACT", "votes": 1134 },
+				{ "name": "Taylor Arneil", "party": "NZ First", "votes": 787 },
+				{ "name": "Michael Appleby", "party": "Legalise Cannabis", "votes": 248 },
+				{ "name": "Joshua Harford", "party": "Alliance", "votes": 155 }
+			]
+		},
+		{
+			"key": "west-coast-tasman",
+			"candidates": [
+				{ "name": "Katie Milne", "party": "National", "votes": 18288 },
+				{ "name": "Rory Paterson", "party": "Labour", "votes": 11070 },
+				{ "name": "Jamie Cleine", "party": "NZ First", "votes": 4538 },
+				{ "name": "Andrew Beaumont", "party": "Green", "votes": 2935 },
+				{ "name": "Janelle Hocking", "party": "ACT", "votes": 2177 },
+				{ "name": "Sue Grey", "party": "NZ Outdoors & Freedom", "votes": 1552 },
+				{ "name": "Cindie Uddstrom", "party": "Opportunity", "votes": 1069 },
+				{ "name": "Alexander Hislop", "party": "NZ Loyal", "votes": 137 },
+				{ "name": "Sara Dyatlova-Murphy", "party": "Alliance", "votes": 104 },
+				{ "name": "Richard Osmaston", "party": "Money Free Party NZ", "votes": 53 },
+				{ "name": "Kevin Rooke", "party": "Progressive Party of Aotearoa New Zealand", "votes": 43 }
+			]
+		},
+		{
+			"key": "whanganui",
+			"candidates": [
+				{ "name": "Carl Bates", "party": "National", "votes": 21370 },
+				{ "name": "Angela Roberts", "party": "Labour", "votes": 14286 },
+				{ "name": "Harete Hipango-Brownlie", "party": "NZ First", "votes": 3872 },
+				{ "name": "Sandra Kyle", "party": "Animal Justice", "votes": 693 },
+				{ "name": "Juan Coffey", "party": "Balance New Zealand", "votes": 358 }
+			]
+		},
+		{
+			"key": "whangaparaoa",
+			"candidates": [
+				{ "name": "Mark Mitchell", "party": "National", "votes": 27735 },
+				{ "name": "Estefania Muller Pallarès", "party": "Labour", "votes": 11026 },
+				{ "name": "Helena Roza", "party": "ACT", "votes": 2563 },
+				{ "name": "Brenton Faithfull", "party": "NZ Loyal", "votes": 639 }
+			]
+		},
+		{
+			"key": "whangarei",
+			"candidates": [
+				{ "name": "Lloyd Budd", "party": "National", "votes": 17292 },
+				{ "name": "Gary Payinda", "party": "Labour", "votes": 16607 },
+				{ "name": "Vince Cocurullo", "party": "NZ First", "votes": 6432 },
+				{ "name": "Doug Graham", "party": "ACT", "votes": 1681 },
+				{ "name": "Simon Dellabarca", "party": "Opportunity", "votes": 902 },
+				{ "name": "Noah Wakelam", "party": "NZ Outdoors & Freedom", "votes": 262 },
+				{ "name": "Collin Blackman", "party": "NZ Loyal", "votes": 148 },
+				{ "name": "Jon Twyman", "party": "Independent", "votes": 115 },
+				{ "name": "Daryl Clotworthy", "party": "Independent", "votes": 103 },
+				{ "name": "Luke Beharrell", "party": "Money Free Party NZ", "votes": 44 }
+			]
+		},
+		{
+			"key": "wigram",
+			"candidates": [
+				{ "name": "Dominik Yanzick", "party": "Labour", "votes": 17718 },
+				{ "name": "Tracy Summerfield", "party": "National", "votes": 14895 },
+				{ "name": "Shreejan Pandey", "party": "Green", "votes": 2916 },
+				{ "name": "Bryce Park", "party": "NZ First", "votes": 2375 },
+				{ "name": "Laura McClure", "party": "ACT", "votes": 1344 },
+				{ "name": "William Alexander", "party": "Free Palestine", "votes": 165 },
+				{ "name": "Geoff McTague", "party": "Independent", "votes": 161 }
+			]
+		},
+		{
+			"key": "hauraki-waikato",
+			"candidates": [
+				{ "name": "Hana-Rawhiti Maipi-Clarke", "party": "Te Pāti Māori", "votes": 22536 },
+				{ "name": "Kingi Kiriona", "party": "Labour", "votes": 9111 },
+				{ "name": "Neil Denby", "party": "Independent", "votes": 865 }
+			]
+		},
+		{
+			"key": "ikaroa-rawhiti",
+			"candidates": [
+				{ "name": "Cushla Tangaere-Manuel", "party": "Labour", "votes": 13929 },
+				{ "name": "Haley Maxwell", "party": "Te Pāti Māori", "votes": 10812 },
+				{ "name": "Heather Te Au-Skipworth", "party": "Green", "votes": 8158 }
+			]
+		},
+		{
+			"key": "tamaki-makaurau",
+			"candidates": [
+				{ "name": "Oriini Kaipara", "party": "Te Pāti Māori", "votes": 16723 },
+				{ "name": "Kerrin Leoni", "party": "Labour", "votes": 7373 },
+				{ "name": "Florence Te Ohaere", "party": "Green", "votes": 6906 }
+			]
+		},
+		{
+			"key": "te-tai-hauauru",
+			"candidates": [
+				{ "name": "Debbie Ngarewa-Packer", "party": "Te Pāti Māori", "votes": 17819 },
+				{ "name": "Te Pūoho Kātene", "party": "Labour", "votes": 13021 },
+				{ "name": "Coral Raukawa", "party": "National", "votes": 1350 }
+			]
+		},
+		{
+			"key": "te-tai-tokerau",
+			"candidates": [
+				{ "name": "Aperahama Edwards", "party": "Te Pāti Māori", "votes": 10358 },
+				{ "name": "Hūhana Lyndon", "party": "Green", "votes": 9775 },
+				{ "name": "Willow-Jean Prime", "party": "Labour", "votes": 7421 },
+				{ "name": "Mariameno Kapa-Kingi", "party": "Te Tai Tokerau", "votes": 4937 },
+				{ "name": "Maki Herbert", "party": "Legalise Cannabis", "votes": 964 },
+				{ "name": "Karl Barkley", "party": "Your PIC Party", "votes": 266 }
+			]
+		},
+		{
+			"key": "te-tai-tonga",
+			"candidates": [
+				{ "name": "Mananui Ramsden", "party": "Labour", "votes": 10055 },
+				{ "name": "Lisa Te Morenga", "party": "Green", "votes": 7282 },
+				{ "name": "Lisa Murch", "party": "Te Pāti Māori", "votes": 6011 },
+				{ "name": "Tākuta Ferris", "party": "Independent", "votes": 5607 },
+				{ "name": "Tania Henare", "party": "Legalise Cannabis", "votes": 1530 },
+				{ "name": "Christine Fisher", "party": "NZ Loyal", "votes": 633 }
+			]
+		},
+		{
+			"key": "waiariki",
+			"candidates": [
+				{ "name": "Rawiri Waititi", "party": "Te Pāti Māori", "votes": 15253 },
+				{ "name": "Tania Waikato", "party": "Green", "votes": 12617 },
+				{ "name": "Toni Boynton", "party": "Labour", "votes": 4814 },
+				{ "name": "Pāpā Wharewera", "party": "Opportunity", "votes": 1024 }
+			]
+		}
+	]
+}

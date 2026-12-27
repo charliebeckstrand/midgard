@@ -95,7 +95,7 @@ export function SubregionMap({
 
 	return (
 		<MapPlat
-			aria-label={`${label} results by ${COUNTRIES[region.country].subregion.slug}`}
+			aria-label={`${label} results by ${COUNTRIES[region.country].subregion?.slug}`}
 			geography={geography}
 			projection="identity"
 			aspectRatio={aspectRatio}

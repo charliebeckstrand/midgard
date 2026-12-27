@@ -14,6 +14,7 @@ import { LatestCalls } from '../latest-calls'
 import { NationalMap, regionRows } from '../national-map'
 import { OfficeCard } from '../office-card'
 import { PageBody } from '../page-frame'
+import { PartyVoteTable } from '../party-vote-table'
 import { FirstRoundSection, RaceSummary } from '../race-summary'
 import { SeatCard } from '../seat-card'
 import { UncalledTable } from '../uncalled-table'
@@ -25,8 +26,8 @@ function openRaces(entries: readonly RaceEntry[]): RaceEntry[] {
 
 /**
  * The overview of an election: the balance of power or the result of each
- * office, then the closest races and the latest calls. Every race that is not
- * called is last.
+ * office, then the party vote of a chamber whose seats come from it. Then the
+ * closest races and the latest calls. Every race that is not called is last.
  */
 export async function OverviewView({
 	election,
@@ -70,6 +71,16 @@ export async function OverviewView({
 					),
 				)}
 			</Columns>
+
+			{results.map(({ contest, national }) =>
+				national.partyVote === undefined ? null : (
+					<PartyVoteTable
+						key={contest.slug}
+						country={election.country}
+						parties={national.partyVote}
+					/>
+				),
+			)}
 
 			<ClosestRaces election={election} entries={closestRaces(uncalled, 6)} office />
 

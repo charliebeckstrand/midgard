@@ -131,7 +131,7 @@ function SearchResults({ election }: { election: Election }) {
 
 	const subregions = useSubregions([country]).get(country) ?? []
 
-	return searchGroups({ country, races, subregions }, query).map((group) => (
+	return searchGroups({ election, races, subregions }, query).map((group) => (
 		<CommandPaletteGroup key={group.heading}>
 			<GroupHeading group={group} />
 

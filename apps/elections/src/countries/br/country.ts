@@ -1,4 +1,5 @@
 import type { Region } from '../../elections/regions'
+import { CIVIC_SOURCE } from '../civic-source'
 import { NO_PARTY } from '../no-party'
 import type { Country } from '../types'
 
@@ -48,6 +49,7 @@ export const BR: Country = {
 		plural: 'Municipalities',
 		id: /^\d{7}$/,
 	},
+	codes: true,
 	regions: STATES.map((state) => ({ ...state, country: 'br' })),
 	parties: {
 		parties: [
@@ -63,6 +65,7 @@ export const BR: Country = {
 		// Most parties are known by their code, and civicAPI gives it as the name.
 		code: (party) => party,
 	},
+	results: CIVIC_SOURCE,
 	// The municipal mesh, the source of the shapes of this folder. Its terms ask for this credit.
 	maps: {
 		name: 'IBGE',

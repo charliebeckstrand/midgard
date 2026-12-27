@@ -7,7 +7,7 @@ import type { NationalRace, Race } from '../types'
 import type { CountedRace } from '../utilities/race-math'
 import { countedRaces, isCounting } from '../utilities/race-math'
 import { fetchRace } from './civic'
-import type { RegionRead } from './readers/types'
+import type { CountryReader, RegionRead } from './readers/types'
 import { applyCountryRunoff, applyRunoffs } from './runoffs'
 import { subregionNames } from './subregion-names'
 
@@ -89,6 +89,15 @@ function readCountry(id: number, raw: unknown): CountryCode {
 	return code
 }
 
+/** The reader of a country. A country with only declared results has none, and throws. */
+function countryReader(id: number, country: CountryCode): CountryReader {
+	const { reader } = COUNTRY_SERVERS[country]
+
+	if (reader === null) throw new Error(`Race ${id} is of ${country}, which has no reader.`)
+
+	return reader
+}
+
 /**
  * Reads one race of a region or a district from civicAPI and parses it. It sets
  * no cache life, so the cache scope that calls it sets its own.
@@ -111,7 +120,7 @@ async function readRegionRace(id: number): Promise<Read<RegionRead>> {
 
 	if (region === undefined) throw new Error(`Race ${id} names no region of its country.`)
 
-	const race = COUNTRY_SERVERS[country].reader.readRace(id, raw, region.id, subregionNames(country))
+	const race = countryReader(id, country).readRace(id, raw, region.id, subregionNames(country))
 
 	return { ok: true, value: { region, race } }
 }
@@ -125,7 +134,7 @@ async function readNational(id: number): Promise<Read<NationalRace>> {
 
 	if (!read.ok) return read
 
-	const { reader } = COUNTRY_SERVERS[readCountry(id, read.raw)]
+	const reader = countryReader(id, readCountry(id, read.raw))
 
 	const reads = await Promise.all(reader.regionRaceIds(read.raw).map(readRegionRace))
 

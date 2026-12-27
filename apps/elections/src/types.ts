@@ -113,6 +113,23 @@ export type PartySeats = {
 	seats: number
 }
 
+/**
+ * One party in the party vote of a country such as New Zealand. The party vote
+ * sets the seats of each party in the chamber. The seats that the party did not
+ * win in a region come from its list.
+ */
+export type PartyVote = {
+	party: string
+	slot: PartySlot
+	votes: number
+	/** The share of the party votes, from 0 to 100. */
+	percent: number
+	/** The seats that the party won in the regions. */
+	regionSeats: number
+	/** The seats that the party filled from its list. */
+	listSeats: number
+}
+
 /** A race for the whole country, such as the race for president. */
 export type CountryRace = Pick<RegionRace, 'reporting' | 'candidates' | 'seats' | 'firstRound'>
 
@@ -126,6 +143,8 @@ export type NationalRace = {
 	parties: PartySeats[]
 	/** The one race of an office of the whole country, or `null` for an office with a race in each region. */
 	whole: CountryRace | null
+	/** The party vote, most votes first, for a chamber whose seats come from it. */
+	partyVote?: PartyVote[]
 	/** The race of each region, or its part of the race for the whole country. */
 	regions: RegionRace[]
 }

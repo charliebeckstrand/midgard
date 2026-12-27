@@ -9,6 +9,8 @@ import { stubBox } from './fixtures/measured-box'
 
 const { subregion: level } = COUNTRIES.us
 
+if (level === null) throw new Error('The US has no level of counties.')
+
 /** A county with no votes yet. */
 const subregion = (id: string, name: string) => ({
 	id,
