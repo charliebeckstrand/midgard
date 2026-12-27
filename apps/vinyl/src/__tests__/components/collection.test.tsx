@@ -292,9 +292,13 @@ it('opens the choice of the cover from the menu', async () => {
 
 	const drawer = within(await screen.findByRole('dialog', { name: 'Choose cover' }))
 
-	expect(drawer.getByText('In Rainbows')).toBeInTheDocument()
+	fireEvent.click(drawer.getByRole('link', { name: 'In Rainbows' }))
 
-	expect(drawer.getByText('Radiohead')).toBeInTheDocument()
+	await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Choose cover' })).toBeNull())
+
+	expect(screen.getByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
+
+	expect(window.location.search).toBe('?record=r1')
 })
 
 it('keeps an edit from a second device that comes while the form is open', async () => {

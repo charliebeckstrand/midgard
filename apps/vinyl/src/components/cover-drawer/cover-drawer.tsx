@@ -17,12 +17,13 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useToast } from 'ui/toast'
+import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { useCoveredPressings, useRelease } from '../../queries/catalog-queries'
 import type { CatalogCover, VinylRecord } from '../../types'
 import { coverUrl } from '../../utilities/cover-url'
 import { readerRegion } from '../../utilities/reader-region'
 import { CoverArt } from '../cover-art'
-import { RecordTitle } from '../record-title'
+import { Trail } from '../trail'
 import type { CoverOption } from './cover-options'
 import { coverOptions, sameCover } from './cover-options'
 import type { CoverChoice } from './use-choose-cover'
@@ -174,8 +175,13 @@ function CoversNote({
 	)
 }
 
-/** The content of the drawer: the upload of a picture, and then the covers of the album. */
+/**
+ * The content of the drawer: the upload of a picture, and then the covers of the
+ * album. The title is a trail that leads back to the record.
+ */
 function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => void }) {
+	const { recordHref } = useCollectionAddress()
+
 	const pressings = useCoveredPressings(record.releaseGroupId)
 
 	// The list leaves out a pressing with no cover of its own, and one past its limit.
@@ -211,13 +217,19 @@ function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => v
 	return (
 		<>
 			<DrawerHeader closable>
-				<DrawerTitle>Choose cover</DrawerTitle>
+				<DrawerTitle className="sr-only">Choose cover</DrawerTitle>
+
+				<Trail
+					className="text-base/7"
+					steps={[
+						{ label: record.title, link: { href: recordHref(record.id), onPick: onClose } },
+						{ label: 'Choose cover' },
+					]}
+				/>
 			</DrawerHeader>
 
 			<DrawerBody>
 				<Stack gap="xl">
-					<RecordTitle title={record.title} artist={record.artist} />
-
 					<Columns columns={{ initial: 3, sm: 4, lg: 6 }} gap="lg" align="start">
 						<UploadTile
 							uploading={choose.isPending && chosen instanceof File}

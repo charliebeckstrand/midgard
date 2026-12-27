@@ -22,6 +22,10 @@ vi.mock('../../api/catalog-api', () => ({
 
 vi.mock('../../api/records-api', () => ({ fetchRecord: vi.fn(), saveRecord: vi.fn() }))
 
+vi.mock('next/navigation', () => ({
+	useSearchParams: () => new URLSearchParams(window.location.search),
+}))
+
 const upload = vi.hoisted(() => vi.fn<PhotoUploads['upload']>())
 
 vi.mock('shared/photos', async (original) => ({
@@ -98,6 +102,18 @@ const coverTexts = (drawer: ReturnType<typeof setup>['drawer']) =>
 		.getAllByRole('button')
 		.filter((button) => button.ariaPressed !== null)
 		.map((button) => button.textContent)
+
+it('leads back to the record from the title', () => {
+	const { drawer, onClose } = setup()
+
+	const album = drawer.getByRole('link', { name: 'In Rainbows' })
+
+	expect(album).toHaveAttribute('href', '/?record=r1')
+
+	fireEvent.click(album)
+
+	expect(onClose).toHaveBeenCalledOnce()
+})
 
 it('marks the cover on record in its place, and shows it', async () => {
 	vi.spyOn(navigator, 'language', 'get').mockReturnValue('ja-JP')
