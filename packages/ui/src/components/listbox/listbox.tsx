@@ -388,16 +388,17 @@ export function Listbox<T>({
 		[isLocked, setOpen, setTouched],
 	)
 
-	const { refs, floatingStyles, context, getReference, dismiss } = useFloatingDisclosure({
-		placement,
-		open,
-		onOpenChange: setOpenGuarded,
-		matchReferenceWidth: true,
-		// A panel taller than the space on its side of the trigger shrinks into that
-		// space and scrolls, as a menu does.
-		fitHeight: true,
-		returnFocusTo: triggerRef,
-	})
+	const { refs, floatingStyles, context, isPositioned, getReference, dismiss } =
+		useFloatingDisclosure({
+			placement,
+			open,
+			onOpenChange: setOpenGuarded,
+			matchReferenceWidth: true,
+			// A panel taller than the space on its side of the trigger shrinks into that
+			// space and scrolls, as a menu does.
+			fitHeight: true,
+			returnFocusTo: triggerRef,
+		})
 
 	const { getReferenceProps, getFloatingProps } = useInteractions([dismiss])
 
@@ -491,7 +492,11 @@ export function Listbox<T>({
 	// The mount of the panel moves the focus into it. The key then goes to the
 	// focused element of the panel. Thus its type-ahead takes a printable key into
 	// the same buffer as the keys that follow, and its roving takes Home or End.
-	// A close drops a key that the panel did not take.
+	// The key waits for the position of the panel. It moves the focus to an
+	// option, and the browser scrolls the page to show that option. In a panel
+	// with no position yet, that scroll takes the trigger out of view. The panel
+	// then hides and loses the focus. A close drops a key that the panel did not
+	// take.
 	useEffect(() => {
 		const key = pendingKeyRef.current
 
@@ -505,12 +510,12 @@ export function Listbox<T>({
 
 		const target = document.activeElement
 
-		if (!floatingElement || !target || !floatingElement.contains(target)) return
+		if (!isPositioned || !floatingElement || !target || !floatingElement.contains(target)) return
 
 		pendingKeyRef.current = null
 
 		target.dispatchEvent(new globalThis.KeyboardEvent('keydown', { key, bubbles: true }))
-	}, [open, floatingElement])
+	}, [open, floatingElement, isPositioned])
 
 	// The trigger button renders the label verbatim (`undefined` skips the placeholder).
 	const label = resolveLabel({
