@@ -16,7 +16,8 @@ export type StoredChoice<T extends string> = {
 	 * choice. A server reads the cookie with {@link parseChoice}. In the browser,
 	 * the cookie wins over `localStorage`, so the server and the browser read
 	 * the same value. The copy in `localStorage` tells the other tabs about a
-	 * change, and it keeps the choice when the cookie expires.
+	 * change, and it keeps the choice when the cookie expires. In a tab that
+	 * hears of a change, the copy wins until the cookie holds the same value.
 	 */
 	key: string
 	values: readonly T[]
@@ -47,6 +48,12 @@ function matchChoice<T extends string>(
 // some embedded contexts). A read prefers it, so the choice still applies for
 // the life of the page when `getItem` works and `setItem` throws.
 const memory = new Map<string, string>()
+
+// The key of each choice that another tab changed, until its cookie holds the
+// value of its copy in `localStorage`. The `storage` event can come before this
+// tab can read the new cookie, but the copy has the new value at the event. A
+// read thus prefers the copy until then.
+const ahead = new Set<string>()
 
 const choiceChange = createEmitter()
 
@@ -103,7 +110,8 @@ function readMirror<T extends string>(choice: StoredChoice<T>): T | undefined {
 /**
  * Reads the stored value of `choice`: the value in its cookie, else the value
  * in `localStorage`, else the fallback of the choice. A value that is not one
- * of the values of the choice does not count.
+ * of the values of the choice does not count. After a change in another tab,
+ * the value in `localStorage` comes first until the cookie holds the same value.
  *
  * A read keeps a copy of the cookie until the microtasks of the task run.
  * Only {@link writeChoice} and {@link restoreChoiceCookie} change the copy
@@ -112,7 +120,15 @@ function readMirror<T extends string>(choice: StoredChoice<T>): T | undefined {
  * @internal
  */
 export function readChoice<T extends string>(choice: StoredChoice<T>): T {
-	return readMirror(choice) ?? readStored(choice) ?? choice.fallback
+	const mirror = readMirror(choice)
+
+	if (!ahead.has(choice.key)) return mirror ?? readStored(choice) ?? choice.fallback
+
+	const stored = readStored(choice)
+
+	if (stored === mirror) ahead.delete(choice.key)
+
+	return stored ?? mirror ?? choice.fallback
 }
 
 /**
@@ -182,8 +198,13 @@ export function subscribeChoices(listener: () => void) {
 
 	// A write in another tab replaces the value in memory, so that write applies.
 	const onStorage = (event: StorageEvent) => {
-		if (event.key === null) memory.clear()
-		else memory.delete(event.key)
+		if (event.key === null) {
+			memory.clear()
+		} else {
+			memory.delete(event.key)
+
+			if (event.newValue !== null) ahead.add(event.key)
+		}
 
 		listener()
 	}

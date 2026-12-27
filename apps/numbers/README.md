@@ -157,6 +157,7 @@ Each setting is in a cookie (`numbers-auto-draw`, `numbers-show-score`, `numbers
 The page reads the cookies of the request, so the server renders the Draw button and the score bar as the settings of the reader give them, and the first paint is the final layout (CONVENTIONS §3.13).
 With Auto-draw on, the first state of the run holds the first draw, so the server renders the first number too.
 A write also puts a copy in `localStorage`, and the `storage` event of the copy gives the change to the other tabs.
+Such a tab reads the copy until its cookie holds the same value, because the event can come before the new cookie.
 
 The draw when Auto-draw comes on comes from the change of the setting, not from its value (`useGameSettingChange`).
 The one exception is a restored run that waits for a draw while Auto-draw is on: the board draws after the load.

@@ -14,17 +14,46 @@ import { SETTINGS, formatSetting, parseSetting } from '../utilities/settings'
 /** The listeners of the settings in this tab. */
 const listeners = new Set<() => void>()
 
+/**
+ * The cookie name of each setting that another tab changed, until the cookie
+ * holds the value of its copy. The `storage` event can come before this tab can
+ * read the new cookie, but the copy has the new value at the event. A read thus
+ * prefers the copy until then.
+ */
+const ahead = new Set<string>()
+
 /** Subscribes to the settings: a write in this tab, and a write in another tab (`storage`). */
 function subscribe(listener: () => void): () => void {
 	listeners.add(listener)
 
-	window.addEventListener('storage', listener)
+	const onStorage = ({ key, newValue }: StorageEvent) => {
+		if (key !== null && newValue !== null) ahead.add(key)
+
+		listener()
+	}
+
+	window.addEventListener('storage', onStorage)
 
 	return () => {
 		listeners.delete(listener)
 
-		window.removeEventListener('storage', listener)
+		window.removeEventListener('storage', onStorage)
 	}
+}
+
+/** Reads the setting of `name` in the browser: its cookie, or its copy after a change in another tab. */
+function readSetting<Name extends keyof GameSettings>(name: Name): GameSettings[Name] {
+	const { cookie } = SETTINGS[name]
+
+	const mirror = readCookie(cookie)
+
+	if (!ahead.has(cookie)) return parseSetting(name, mirror)
+
+	const copy = window.localStorage.getItem(cookie) ?? undefined
+
+	if (copy === mirror) ahead.delete(cookie)
+
+	return parseSetting(name, copy ?? mirror)
 }
 
 /**
@@ -42,7 +71,7 @@ export function useGameSetting<Name extends keyof GameSettings>(
 
 	const value = useSyncExternalStore(
 		subscribe,
-		() => parseSetting(name, readCookie(cookie)),
+		() => readSetting(name),
 		() => server,
 	)
 
@@ -86,14 +115,10 @@ export function useGameSettingChange<Name extends keyof GameSettings>(
 	const change = useEffectEvent(onChange)
 
 	useEffect(() => {
-		const { cookie } = SETTINGS[name]
-
-		const read = () => parseSetting(name, readCookie(cookie))
-
-		let last = read()
+		let last = readSetting(name)
 
 		return subscribe(() => {
-			const next = read()
+			const next = readSetting(name)
 
 			if (next === last) return
 

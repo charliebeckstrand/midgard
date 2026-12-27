@@ -5,7 +5,7 @@ import { createElement as h } from 'react'
 import { writeCookie } from 'ui/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GameSettingsProvider } from '../components/game-settings'
-import { useGameSetting } from '../hooks/use-game-setting'
+import { useGameSetting, useGameSettingChange } from '../hooks/use-game-setting'
 import type { GameSettings } from '../utilities/settings'
 import { SETTINGS } from '../utilities/settings'
 
@@ -102,20 +102,73 @@ describe('useGameSetting', () => {
 		expect(window.localStorage.getItem(cookie)).toBe('off')
 	})
 
-	it('follows a write in another tab', () => {
-		const { result } = renderSetting('autoDraw')
+	it('follows a write in another tab before and after its cookie comes', () => {
+		const { cookie } = SETTINGS.autoDraw
 
-		// Another tab writes the shared cookie and the copy in its storage, and
-		// this tab gets the `storage` event of the copy.
+		writeCookie(cookie, 'on')
+
+		const { result, rerender } = renderSetting('autoDraw')
+
+		// The `storage` event of a write in another tab can come before this tab
+		// can read the cookie of that write.
 		act(() => {
-			writeCookie(SETTINGS.autoDraw.cookie, 'off')
+			window.localStorage.setItem(cookie, 'off')
 
-			window.dispatchEvent(
-				new StorageEvent('storage', { key: SETTINGS.autoDraw.cookie, newValue: 'off' }),
-			)
+			window.dispatchEvent(new StorageEvent('storage', { key: cookie, newValue: 'off' }))
 		})
 
 		expect(result.current[0]).toBe(false)
+
+		writeCookie(cookie, 'off')
+
+		rerender()
+
+		expect(result.current[0]).toBe(false)
+
+		// The cookie held the value of the copy, so the cookie wins again.
+		writeCookie(cookie, 'on')
+
+		rerender()
+
+		expect(result.current[0]).toBe(true)
+	})
+
+	it('reads the cookie when another tab removes the copy', () => {
+		const { cookie } = SETTINGS.autoDraw
+
+		writeCookie(cookie, 'off')
+
+		const { result } = renderSetting('autoDraw')
+
+		act(() => {
+			window.dispatchEvent(new StorageEvent('storage', { key: cookie, newValue: null }))
+		})
+
+		expect(result.current[0]).toBe(false)
+	})
+
+	it('runs the action of a change in another tab one time', () => {
+		const { cookie } = SETTINGS.autoDraw
+
+		writeCookie(cookie, 'off')
+
+		const onChange = vi.fn()
+
+		renderHook(() => useGameSettingChange('autoDraw', onChange))
+
+		const tellTab = () =>
+			window.dispatchEvent(new StorageEvent('storage', { key: cookie, newValue: 'on' }))
+
+		// The copy comes first, and then the cookie.
+		window.localStorage.setItem(cookie, 'on')
+
+		tellTab()
+
+		writeCookie(cookie, 'on')
+
+		tellTab()
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(true)
 	})
 
 	it('puts a copy of a write in the storage, for the other tabs', () => {

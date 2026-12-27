@@ -102,6 +102,75 @@ describe('readChoice', () => {
 	})
 })
 
+// The `storage` event of a write in another tab can come before this tab can
+// read the cookie of that write.
+describe('a write in another tab', () => {
+	/** Puts `value` in storage as another tab does, and gives this tab the event before the cookie. */
+	function writeCopyInOtherTab(value: string | null) {
+		if (value === null) localStorage.removeItem(CHOICE.key)
+		else localStorage.setItem(CHOICE.key, value)
+
+		window.dispatchEvent(new StorageEvent('storage', { key: CHOICE.key, newValue: value }))
+	}
+
+	/** Subscribes to the choices for the case, and returns the values that the subscriber read. */
+	function readOnChange() {
+		const values: string[] = []
+
+		onTestFinished(subscribeChoices(() => values.push(readChoice(CHOICE))))
+
+		return values
+	}
+
+	/** Writes the cookie of the choice alone, in a task of its own. */
+	async function writeCookieAlone(value: string) {
+		writeCookie(CHOICE.key, value)
+
+		await tick()
+	}
+
+	it('gives a subscriber the new value before the new cookie, and then reads the cookie again', async () => {
+		await writeCookieAlone('a')
+
+		const values = readOnChange()
+
+		writeCopyInOtherTab('b')
+
+		expect(values).toEqual(['b'])
+
+		await writeCookieAlone('b')
+
+		expect(readChoice(CHOICE)).toBe('b')
+
+		// A tab whose storage refuses a write changes only the cookie.
+		await writeCookieAlone('a')
+
+		expect(readChoice(CHOICE)).toBe('a')
+	})
+
+	it('reads a later write of this tab', async () => {
+		await writeCookieAlone('a')
+
+		readOnChange()
+
+		writeCopyInOtherTab('b')
+
+		writeChoice(CHOICE, 'a')
+
+		expect(readChoice(CHOICE)).toBe('a')
+	})
+
+	it('reads the cookie when the other tab removes the copy', async () => {
+		await writeCookieAlone('b')
+
+		const values = readOnChange()
+
+		writeCopyInOtherTab(null)
+
+		expect(values).toEqual(['b'])
+	})
+})
+
 // With cookies off, the cookie never holds the choice, and a read falls back to storage.
 describe('a write that storage refuses', () => {
 	/** Refuses each storage write until the returned call, and forgets the choices in memory at the end. */
