@@ -4,7 +4,7 @@ import { renderUI, screen, waitFor } from '../helpers'
 
 /**
  * Real-browser check of the hash reset in `browser/setup/index.ts`. One page
- * serves each file of an instance, so the hash of a link that a case follows
+ * serves each file of an instance. Thus the hash of a link that a case follows
  * stays in the URL until the setup clears it.
  */
 describe('a hash that a case leaves in the URL', { shuffle: false }, () => {
