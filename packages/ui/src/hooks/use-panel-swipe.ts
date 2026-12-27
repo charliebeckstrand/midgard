@@ -164,16 +164,17 @@ function readMove(
  * starts a transition with the ask, and reads a refusal of the owner when that
  * transition commits. An owner can answer in a transition of its own, as a router
  * that holds the open state in the address does. That answer is in the same commit,
- * so the throw goes on until then, and no finger takes the panel. A check that asks
- * the reader first holds the close in the call. Its refusal thus does not wait for
- * the transition, which can wait for other transitions of the page.
+ * so the throw goes on until then, and no finger takes the panel.
  *
- * When the panel is still open, because a check or the owner refuses, the panel
- * springs back. A finger that lands during a travel takes the panel where it is. A
- * tap then still presses the control under the finger. A swipe up scrolls when its
- * first moves bring the panel home. A longer one brings the panel to its rest,
- * and the next swipe scrolls. A finger that opened a context menu with a hold does
- * not swipe.
+ * A check that asks the reader first holds the close in the call. Its refusal thus
+ * does not wait for the transition, which can wait for other transitions of the
+ * page. When the panel is still open, because a check or the owner refuses, the
+ * panel springs back.
+ *
+ * A finger that lands during a travel takes the panel where it is. A tap then still
+ * presses the control under the finger. A swipe up scrolls when its first moves
+ * bring the panel home. A longer one brings the panel to its rest, and the next
+ * swipe scrolls. A finger that opened a context menu with a hold does not swipe.
  *
  * The `touchmove` listener is native and not passive, and it is on the panel
  * before a finger lands. A browser decides at the start of a touch whether a
