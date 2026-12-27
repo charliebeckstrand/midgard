@@ -174,6 +174,29 @@ describe('Drawer swipe (real browser)', () => {
 		expect(onOpenChange).not.toHaveBeenCalled()
 	})
 
+	it('stays open when a fast finger lifts back at the rest', async () => {
+		const onOpenChange = vi.fn()
+
+		const { panel, rest } = await openPanel(<Probe onOpenChange={onOpenChange} />)
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 100, 0)
+
+		finger('touchmove', 50, 112, 10)
+
+		finger('touchmove', 50, 162, 20)
+
+		// The lift is the first event that tells of the way back.
+		finger('touchend', 50, 100, 30)
+
+		await waitForOverlayRest(panel)
+
+		expect(Math.abs(readTop(panel) - rest)).toBeLessThanOrEqual(HALF_PIXEL)
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+	})
+
 	it('closes on a flick, from where the finger let go', async () => {
 		const { panel, rest } = await openPanel()
 
