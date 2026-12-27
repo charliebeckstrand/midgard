@@ -413,7 +413,7 @@ export const k = {
 			// the picture in a row of one line.
 			size: {
 				sm: { row: 'min-h-14 ps-11', box: 'size-10' },
-				md: { row: 'min-h-18 ps-15', box: 'size-14' },
+				md: { row: 'min-h-19 ps-16', box: 'size-15' },
 				lg: { row: 'min-h-24 ps-21', box: 'size-20' },
 			},
 			// The place of a cell in the grid. A control spans more rows than a row has
