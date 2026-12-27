@@ -27,10 +27,11 @@ export function useRecords(initial: Seed<VinylRecord[]>) {
 
 /**
  * The records that the collection holds, for a component outside it, such as
- * the search. The list is empty until the page has it.
+ * the search. The list is empty until the page has it. The collection keeps the
+ * list fresh, so a component that opens does not read it again.
  */
 export function useHeldRecords(): VinylRecord[] {
-	return useQuery(listQuery).data ?? []
+	return useQuery({ ...listQuery, refetchOnMount: false }).data ?? []
 }
 
 /** One record with its tracks. */
