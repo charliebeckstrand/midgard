@@ -331,8 +331,13 @@ describe('PlaceFormDrawer', () => {
 
 		expect(screen.getByText('You have this place.')).toBeInTheDocument()
 
+		const addVisit = screen.getByRole('button', { name: 'Add visit' })
+
+		// The button sits in the line of the message as a word.
+		expect(addVisit).toHaveAttribute('data-variant', 'flush')
+
 		await act(async () => {
-			fireEvent.click(screen.getByRole('button', { name: 'Add visit' }))
+			fireEvent.click(addVisit)
 		})
 
 		expect(onAddVisit).toHaveBeenCalledExactlyOnceWith(

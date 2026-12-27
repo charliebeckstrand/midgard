@@ -150,7 +150,8 @@ describe('ElectionDrawer', () => {
 		// A pick in the search opens the Drawer with the way back.
 		goTo('/2026/us/midterms?region=ga&office=senate', true)
 
-		expect(back()).not.toBeNull()
+		// The label starts at the edge of the content below it.
+		expect(back()).toHaveAttribute('data-variant', 'flush')
 
 		// The way back stays along the trail.
 		goTo('/2026/us/midterms?region=ga')
@@ -814,7 +815,11 @@ describe('ElectionDrawer', () => {
 
 			expect(screen.queryByText('Fulton')).toBeNull()
 
-			expect(screen.getByRole('link', { name: 'View Georgia' })).toBeInTheDocument()
+			// The label starts at the edge of the cards above it.
+			expect(screen.getByRole('link', { name: 'View Georgia' })).toHaveAttribute(
+				'data-variant',
+				'flush',
+			)
 		})
 
 		it('says that the results did not load, and reads them again on Retry', async () => {

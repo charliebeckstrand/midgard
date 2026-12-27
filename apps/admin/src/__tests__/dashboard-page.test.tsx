@@ -29,5 +29,12 @@ describe('DashboardPage', () => {
 		const counts = [...document.querySelectorAll('[data-slot="stat-value"]')]
 
 		expect(counts.map((count) => count.textContent)).toEqual(['0', '0', '3', '0'])
+
+		// The label of each link starts at the edge of its count.
+		const links = [...document.querySelectorAll('[data-slot="stat-description"] a')]
+
+		expect(new Set(links.map((link) => link.getAttribute('data-variant')))).toEqual(
+			new Set(['flush']),
+		)
 	})
 })
