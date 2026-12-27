@@ -4,7 +4,7 @@ import { useSaveRecord } from '../../queries/records-queries'
 import type { CatalogCover, RecordDraft } from '../../types'
 
 /** What the user chooses: a cover of the archive, a picture of their own, or no cover. */
-export type CoverChoice = CatalogCover | File | null
+export type CoverChoice = CatalogCover | File | undefined
 
 /** The cover as a save writes it. */
 type CoverDraft = RecordDraft['cover']
@@ -17,7 +17,7 @@ export function useChooseCover(id: string) {
 	const save = useSaveRecord({ inlineError: true })
 
 	const readCover = async (choice: CoverChoice): Promise<CoverDraft> => {
-		if (!(choice instanceof File)) return choice ?? undefined
+		if (!(choice instanceof File)) return choice
 
 		const [key] = await upload([{ key: 'cover', file: choice }])
 

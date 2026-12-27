@@ -83,6 +83,7 @@ export async function getAlbum(id: string) {
 export async function getCoveredPressings(albumId: string): Promise<Pressing[]> {
 	'use cache'
 
+	// A person seldom adds a cover, as with the fields of a release.
 	cacheLife('days')
 
 	return readCoveredPressings(

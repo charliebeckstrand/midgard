@@ -21,7 +21,7 @@ import { Columns } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
-import { useCoveredPressings } from '../../queries/catalog-queries'
+import { useCoveredPressings, useRelease } from '../../queries/catalog-queries'
 import type { VinylRecord } from '../../types'
 import { coverUrl } from '../../utilities/cover-url'
 import { readerRegion } from '../../utilities/reader-region'
@@ -54,8 +54,9 @@ function CoverTile({
 		<button
 			type="button"
 			aria-pressed={chosen}
-			disabled={disabled}
-			onClick={onChoose}
+			// The native attribute takes the focus away while a save runs.
+			aria-disabled={disabled}
+			onClick={() => disabled || onChoose()}
 			className="min-w-0 rounded-xs text-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-600 focus-visible:focus-hue dark:focus-visible:outline-focus-500"
 		>
 			<Stack gap="sm">
@@ -92,27 +93,51 @@ function CoverTile({
 	)
 }
 
-/** What the drawer says while it has no covers of the other pressings. */
-function CoversNote({ query }: { query: ReturnType<typeof useCoveredPressings> }) {
-	if (query.isError) return <Text tone="muted">Couldn't load the covers.</Text>
+/** What the drawer says while it has no answer of the catalog, and when it has no cover to show. */
+function CoversNote({
+	query: { isPending, isError, fetchStatus, failureCount },
+	isEmpty,
+}: {
+	query: ReturnType<typeof useCoveredPressings> | ReturnType<typeof useRelease>
+	isEmpty: boolean
+}) {
+	// A record that the user wrote asks the catalog nothing, so its query is idle.
+	const isWaiting = isPending && fetchStatus !== 'idle'
 
-	if (query.failureCount > 0) return <Text tone="muted">MusicBrainz is busy. Trying again.</Text>
+	if (isWaiting && failureCount === 0) return <Loading label="Loading covers" />
 
-	return <Loading label="Loading covers" />
+	if (!isWaiting && !isError && !isEmpty) return null
+
+	return (
+		<Text role="status" tone="muted">
+			{isWaiting && 'MusicBrainz is busy. Trying again.'}
+
+			{isError && "Couldn't load the covers."}
+
+			{!isWaiting && !isError && 'No covers for this album.'}
+		</Text>
+	)
 }
 
 /** The content of the drawer: the covers of the album, and under them a picture of the user or no cover. */
 function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => void }) {
-	const query = useCoveredPressings(record.releaseGroupId)
+	const pressings = useCoveredPressings(record.releaseGroupId)
+
+	const release = useRelease(record.releaseId)
+
+	const options = coverOptions(
+		record,
+		pressings.data ?? [],
+		pressings.isPending ? undefined : release.data?.cover,
+		readerRegion(),
+	)
+
+	const isEmpty = options.length === 0
 
 	const choose = useChooseCover(record.id)
 
-	// A record that the user wrote has no album to read.
-	const isRead = query.data !== undefined || record.releaseGroupId === undefined
-
-	const options = coverOptions(record, query.data ?? [], readerRegion())
-
-	const chosen = choose.isPending ? choose.variables : record.cover
+	// The record is the one that opened the drawer, so a saved choice shows until the drawer closes.
+	const chosen = choose.isPending || choose.isSuccess ? choose.variables : record.cover
 
 	const save = (choice: CoverChoice) => choose.mutate(choice, { onSuccess: onClose })
 
@@ -126,7 +151,7 @@ function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => v
 
 			<DrawerBody>
 				<Stack gap="xl">
-					{options.length > 0 && (
+					{!isEmpty && (
 						<Columns columns={{ initial: 3, sm: 4, lg: 6 }} gap="lg" align="start">
 							{options.map((option) => (
 								<CoverTile
@@ -140,16 +165,17 @@ function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => v
 						</Columns>
 					)}
 
-					{!isRead && <CoversNote query={query} />}
-
-					{isRead && options.length === 0 && <Text tone="muted">No covers for this album.</Text>}
+					<CoversNote
+						query={pressings.isSuccess && isEmpty ? release : pressings}
+						isEmpty={isEmpty}
+					/>
 				</Stack>
 			</DrawerBody>
 
 			<DrawerFooter>
 				<Flex gap="sm" wrap>
 					{record.cover !== undefined && (
-						<Button variant="plain" disabled={choose.isPending} onClick={() => save(null)}>
+						<Button variant="plain" disabled={choose.isPending} onClick={() => save(undefined)}>
 							No cover
 						</Button>
 					)}

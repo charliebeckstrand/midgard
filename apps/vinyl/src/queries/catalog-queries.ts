@@ -9,7 +9,7 @@ export const catalogKeys = {
 	search: (text: string) => ['catalog', 'search', text] as const,
 	album: (id: string) => ['catalog', 'album', id] as const,
 	covers: (albumId = '') => ['catalog', 'covers', albumId] as const,
-	release: (id: string) => ['catalog', 'release', id] as const,
+	release: (id = '') => ['catalog', 'release', id] as const,
 }
 
 /** How many times the browser asks a busy catalog again: for about two minutes, while the reader still looks at the page. */
@@ -72,11 +72,11 @@ export function useCoveredPressings(albumId: string | undefined) {
 	})
 }
 
-/** One pressing with its tracks and its cover. */
-export function useRelease(id: string) {
+/** One pressing with its tracks and its cover. A record that the user wrote has no pressing in the catalog. */
+export function useRelease(id: string | undefined) {
 	return useQuery({
 		...CATALOG_OPTIONS,
 		queryKey: catalogKeys.release(id),
-		queryFn: ({ signal }) => fetchRelease(id, signal),
+		queryFn: id === undefined ? skipToken : ({ signal }) => fetchRelease(id, signal),
 	})
 }
