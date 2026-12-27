@@ -14,6 +14,7 @@ import {
 import { inPlaceClick } from 'shared/in-place-click'
 import { Button } from 'ui/button'
 import { CopyButton } from 'ui/copy-button'
+import { cn } from 'ui/core'
 import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
 import { Link } from 'ui/link'
@@ -64,6 +65,12 @@ function VisitTrip({ trip, link }: { trip: Trip; link: TripLink }) {
 }
 
 /**
+ * The end margin of the bare controls at the end of a row. It is the margin of
+ * the X close of the drawer, so the controls are in line with the X above them.
+ */
+const END_CONTROLS = 'density-me-[0.5,0.75,1,1.25,1.5]'
+
+/**
  * The address of a place on one line, cut with an ellipsis, a link that opens
  * the directions to the place, and a button that copies the full address. The
  * two controls are taller than a line, so they sit by the fact and not in it,
@@ -80,7 +87,7 @@ function PlaceAddress({ place }: { place: Place }) {
 				<Text className="truncate">{place.address}</Text>
 			</SummaryFact>
 
-			<Flex align="center" gap="xs">
+			<Flex align="center" gap="xs" className={END_CONTROLS}>
 				<Button
 					href={directionsHref(place)}
 					target="_blank"
@@ -139,7 +146,7 @@ function PlaceVisit({
 					) : null}
 				</Stack>
 
-				<div className="flex h-lh items-center">
+				<div className={cn('flex h-lh items-center', END_CONTROLS)}>
 					<PlaceMenu
 						items={visitMenuItems(place, visit, actions)}
 						aria-label={
