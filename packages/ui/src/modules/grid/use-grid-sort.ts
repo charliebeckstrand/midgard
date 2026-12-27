@@ -20,6 +20,8 @@ export function useGridSort(config: GridSortOptions | undefined): {
 	toggleSort: (column: string | number, additive: boolean) => void
 	/** Whether a plain header click can clear the sort, which it cannot under the `'toggle'` cycle. */
 	clearable: boolean
+	/** Whether the phone layout has a sort button in the toolbar. */
+	sortButton: boolean
 	/** Whether the sort button of the phone layout shows its icon alone. */
 	sortIconOnly: boolean
 } {
@@ -27,6 +29,8 @@ export function useGridSort(config: GridSortOptions | undefined): {
 	const [sort, setSort] = useControllableBinding(config, EMPTY_SORT)
 
 	const cycle = config?.cycle
+
+	const toolbar = config?.toolbar ?? true
 
 	const toggleSort = useCallback(
 		(column: string | number, additive: boolean) =>
@@ -39,6 +43,7 @@ export function useGridSort(config: GridSortOptions | undefined): {
 		setSort,
 		toggleSort,
 		clearable: cycle !== 'toggle',
-		sortIconOnly: config?.toolbar?.iconOnly ?? true,
+		sortButton: toolbar !== false,
+		sortIconOnly: typeof toolbar === 'boolean' || (toolbar.iconOnly ?? true),
 	}
 }
