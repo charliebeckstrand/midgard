@@ -216,6 +216,46 @@ describe('CommandPalette', () => {
 		expect(onOpenChange).toHaveBeenCalledWith(false)
 	})
 
+	it('keeps the focus on the search field after a press on an action beside it', async () => {
+		const onPress = vi.fn()
+
+		renderUI(
+			<CommandPalette
+				open
+				onOpenChange={() => {}}
+				actions={
+					<Button type="button" onClick={onPress}>
+						Everywhere
+					</Button>
+				}
+			>
+				<div>Items</div>
+			</CommandPalette>,
+		)
+
+		await inputFocused()
+
+		const action = screen.getByRole('button', { name: 'Everywhere' })
+
+		expect(getSlot(document.body, 'command-palette-search')).toContainElement(action)
+
+		await setupUser().click(action)
+
+		expect(onPress).toHaveBeenCalledOnce()
+
+		expect(screen.getByRole('combobox')).toHaveFocus()
+	})
+
+	it.each([null, false, '', true])('removes the actions when actions is %j', (actions) => {
+		renderUI(
+			<CommandPalette open onOpenChange={() => {}} actions={actions}>
+				<div>Items</div>
+			</CommandPalette>,
+		)
+
+		expect(bySlot(document.body, 'command-palette-actions')).not.toBeInTheDocument()
+	})
+
 	it('renders the footer content in a footer row', () => {
 		renderUI(
 			<CommandPalette open onOpenChange={() => {}} footer={<Button type="button">Create</Button>}>

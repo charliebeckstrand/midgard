@@ -9,8 +9,9 @@ import { HeadlessShell } from '../headless/headless-shell'
 export type ControlActionsProps = ComponentProps<'span'>
 
 /**
- * A row of controls inside the frame of a form control, such as the actions
- * row below a Textarea or a Wysiwyg field. The frame looks like one field, so
+ * A row of controls that belongs to a form control, such as the actions row
+ * below a Textarea or a Wysiwyg field, or the actions beside the search field
+ * of a CommandPalette. The row and the field are one control to the reader, so
  * a press on a button in the row, or between the controls, does not move the
  * focus. The button still gets the click, and the Tab key still moves the
  * focus to the buttons.

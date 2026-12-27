@@ -2,8 +2,9 @@
  * Command-palette kata: the unit of the grouped result listbox of
  * `<CommandPalette>`, with no axes. The root slot `base` is the scroll body
  * that holds the listbox, which hides while the listbox holds no result.
- * `search` is the row of the search field and the X close, and `field` is the
- * cell of the search field in that row. `group` holds the rows of a group, `title` is the
+ * `search` is the row of the search field and the X close, `field` is the cell
+ * of the search field in that row, and `actions` is the cell of the controls
+ * between the two. `group` holds the rows of a group, `title` is the
  * heading of a group, and `empty` is the no-results status. `item` is the unit
  * of a result row, which extends the item group.
  */
@@ -58,6 +59,7 @@ export const k = defineKata(
 			// The search field takes the free width, and the X close stays at the end.
 			search: [flex.row, dan.gap.scale.sm],
 			field: ['min-w-0', 'flex-1'],
+			actions: [flex.row, 'shrink-0', dan.gap.scale.sm],
 			// The gap between two groups is the gap between two rows. A heading thus has
 			// the same space above its text as below it: its padding, the gap, and the
 			// padding of a row.
