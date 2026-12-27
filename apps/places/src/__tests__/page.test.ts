@@ -25,7 +25,7 @@ describe('Page', () => {
 
 		expect(vi.mocked(requireGateway).mock.calls.map(([path]) => path)).toEqual([
 			'/api/places',
-			'/api/trips',
+			'/api/places/trips',
 		])
 
 		answer({ user: { id: 'u1' } } as Session)
