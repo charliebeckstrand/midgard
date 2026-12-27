@@ -274,11 +274,7 @@ export function usePanelSwipe(
 	// The travel of the panel: the return to its rest, or the throw off its edge. A
 	// return leaves at its end. A throw stays, because an open can still give the
 	// panel back.
-	const running = useRef<Animation | null>(null)
-
-	// Whether a close already threw the panel, so a late answer of the owner does not
-	// throw it again. Under reduced motion, a throw fades the dim and has no travel.
-	const thrown = useRef(false)
+	const running = useRef<{ animation: Animation; thrown: boolean } | null>(null)
 
 	const speed = useRef(0)
 
@@ -317,11 +313,9 @@ export function usePanelSwipe(
 	const settle = useStableEvent((node: HTMLElement) => {
 		const offset = readOffset(node)
 
-		running.current?.cancel()
+		running.current?.animation.cancel()
 
 		running.current = null
-
-		thrown.current = false
 
 		place(node, offset)
 
@@ -332,7 +326,7 @@ export function usePanelSwipe(
 	 * Runs the panel through `offsets`, and the dim with it. The inline position is
 	 * the end of the travel, so the panel stays there.
 	 */
-	const run = useStableEvent((node: HTMLElement, offsets: number[]) => {
+	const run = useStableEvent((node: HTMLElement, offsets: number[], thrown: boolean) => {
 		const duration = (offsets.length - 1) * STEP
 
 		const height = node.offsetHeight
@@ -342,20 +336,25 @@ export function usePanelSwipe(
 			duration,
 		)
 
-		const travel = node.animate(
-			offsets.map((offset) => ({ translate: `0 ${offset}px` })),
-			{ duration },
-		)
+		const travel = {
+			animation: node.animate(
+				offsets.map((offset) => ({ translate: `0 ${offset}px` })),
+				{ duration },
+			),
+			thrown,
+		}
 
 		running.current = travel
 
-		return travel
+		if (thrown) return
+
+		travel.animation.onfinish = () => {
+			if (running.current === travel) running.current = null
+		}
 	})
 
 	/** Takes the panel from where it is to its rest, from the speed of the release. */
 	const giveBack = useStableEvent((node: HTMLElement) => {
-		thrown.current = false
-
 		if (!isHeld(node)) return
 
 		const from = settle(node)
@@ -367,11 +366,7 @@ export function usePanelSwipe(
 		node.style.translate = ''
 
 		if (from > 0 && !readReducedMotion()) {
-			const travel = run(node, buildTravel(back, { from, to: 0, end: 0, velocity }))
-
-			travel.onfinish = () => {
-				if (running.current === travel) running.current = null
-			}
+			run(node, buildTravel(back, { from, to: 0, end: 0, velocity }), false)
 		} else {
 			fadeDim(node, from, 1)
 		}
@@ -382,8 +377,6 @@ export function usePanelSwipe(
 		if (!isHeld(node)) return
 
 		const from = settle(node)
-
-		thrown.current = true
 
 		if (from === 0 || readReducedMotion()) {
 			fadeDim(node, from, 0)
@@ -399,7 +392,7 @@ export function usePanelSwipe(
 
 		hold(node, end)
 
-		run(node, buildTravel(away, { from, to, end, velocity }))
+		run(node, buildTravel(away, { from, to, end, velocity }), true)
 	})
 
 	// A close by another way, such as Escape during a swipe, throws the panel from
@@ -409,7 +402,7 @@ export function usePanelSwipe(
 		if (!panel) return
 
 		if (!open) {
-			if (!thrown.current) throwAway(panel)
+			if (!running.current?.thrown) throwAway(panel)
 
 			speed.current = 0
 		} else if (!asking) {
@@ -461,12 +454,14 @@ export function usePanelSwipe(
 				return
 			}
 
-			throwAway(node)
+			// Under reduced motion, the panel has no travel. It stays under the lifted
+			// finger until the answer, which then starts the one fade of the dim.
+			if (!readReducedMotion()) throwAway(node)
 
 			// The browser runs the throw before React renders the close, so a long
 			// render does not hold the panel under the lifted finger. A finger that
 			// takes the panel back first cancels the throw, and asks for no close.
-			if (running.current) running.current.ready.then(ask, () => {})
+			if (running.current) running.current.animation.ready.then(ask, () => {})
 			else ask()
 		}
 
@@ -625,18 +620,18 @@ export function usePanelSwipe(
 
 			node.removeEventListener('touchcancel', onTouchCancel)
 		}
-	}, [panel, isOpen, isAsking, dismiss, place, settle, giveBack, throwAway])
+	}, [panel, isOpen, isAsking, dismiss, place, settle, giveBack, throwAway, readReducedMotion])
 
 	const exit = useStableEvent(() => {
 		if (!panel || isOpen()) return null
 
 		// Motion can read the exit in a layout effect of the panel, which runs before the
 		// effect above, for a close right after an open. The throw then starts here.
-		if (!thrown.current) throwAway(panel)
+		if (!running.current?.thrown) throwAway(panel)
 
-		if (!thrown.current || !running.current) return null
+		if (!running.current?.thrown) return null
 
-		const duration = Number(running.current.effect?.getComputedTiming().duration)
+		const duration = Number(running.current.animation.effect?.getComputedTiming().duration)
 
 		return {
 			transform: ['translateY(0px)', 'translateY(1px)'],

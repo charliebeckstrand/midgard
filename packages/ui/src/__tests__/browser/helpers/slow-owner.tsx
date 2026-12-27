@@ -1,13 +1,13 @@
 import { startTransition, useState } from 'react'
 import { Drawer, DrawerPanel, DrawerTitle } from '../../../components/drawer'
 
-/** One part of a page that takes 20 ms to render. `open` makes it render with the owner. */
-function SlowPart({ open }: { open: boolean }) {
+/** One part of a page that takes 20 ms to render. */
+function SlowPart() {
 	const end = performance.now() + 20
 
 	while (performance.now() < end);
 
-	return <i data-open={open} />
+	return null
 }
 
 const SLOW_PARTS = Array.from({ length: 10 }, (_, part) => `part-${part}`)
@@ -23,7 +23,7 @@ export function SlowOwner({ refuses = false }: { refuses?: boolean }) {
 	return (
 		<>
 			{SLOW_PARTS.map((part) => (
-				<SlowPart key={part} open={state.open} />
+				<SlowPart key={part} />
 			))}
 			<Drawer
 				open={state.open}
