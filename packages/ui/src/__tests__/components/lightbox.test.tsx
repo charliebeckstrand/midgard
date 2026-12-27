@@ -411,6 +411,75 @@ describe('Lightbox', () => {
 		expect(centerPhoto()).toHaveAttribute('width', '800')
 	})
 
+	it('keeps a focused button inert, and not disabled, while a new address loads', () => {
+		const onClick = vi.fn()
+
+		const gallery = (photo: LightboxPhoto) => (
+			<Lightbox photos={[photo]}>
+				<LightboxTrigger onClick={onClick} />
+			</Lightbox>
+		)
+
+		const sized = { src: '/old.jpg', alt: 'Night market', width: 800, height: 600 }
+
+		const { rerender } = renderUI(gallery(sized))
+
+		const trigger = screen.getByRole('button', { name: sized.alt })
+
+		act(() => trigger.focus())
+
+		rerender(gallery({ src: '/new.jpg', alt: sized.alt }))
+
+		expect(trigger).toBeEnabled()
+
+		expect(trigger).toHaveAttribute('aria-disabled', 'true')
+
+		expect(trigger).toHaveAttribute('data-disabled')
+
+		fireEvent.click(trigger)
+
+		expect(onClick).not.toHaveBeenCalled()
+
+		expect(centerPhoto()).toBeNull()
+
+		act(() => trigger.blur())
+
+		expect(trigger).toBeDisabled()
+
+		expect(trigger).not.toHaveAttribute('aria-disabled')
+	})
+
+	it('disables the button of a new address after a placeholder took the place of a focused button', () => {
+		const gallery = (src: string) => (
+			<Lightbox photos={[{ src, alt: 'Night market' }]}>
+				<LightboxTrigger />
+			</Lightbox>
+		)
+
+		const image = () => present(document.querySelector('img'), 'thumbnail')
+
+		const { rerender } = renderUI(gallery('/one.jpg'))
+
+		Object.defineProperties(image(), {
+			naturalWidth: { value: 800 },
+			naturalHeight: { value: 600 },
+		})
+
+		fireEvent.load(image())
+
+		act(() => screen.getByRole('button', { name: 'Night market' }).focus())
+
+		rerender(gallery('/two.jpg'))
+
+		fireEvent.error(image())
+
+		expect(screen.queryByRole('button')).toBeNull()
+
+		rerender(gallery('/three.jpg'))
+
+		expect(screen.getByRole('button', { name: 'Night market' })).toBeDisabled()
+	})
+
 	it('reads the size of a photo with none from a thumbnail that loaded before hydration', () => {
 		vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
 

@@ -50,7 +50,10 @@ export const k = defineKata(
 			trigger: {
 				base: ['relative block h-auto overflow-hidden', rounded.lg],
 				sized: { true: 'aspect-(--lightbox-aspect)', false: 'aspect-square' },
-				interactive: { true: ['cursor-zoom-in disabled:cursor-default', focus.ring], false: '' },
+				interactive: {
+					true: ['cursor-zoom-in data-disabled:cursor-default', focus.ring],
+					false: '',
+				},
 				slots: {
 					/** The placeholder over a thumbnail that loads. */
 					placeholder: 'absolute inset-0 size-full rounded-[inherit]',

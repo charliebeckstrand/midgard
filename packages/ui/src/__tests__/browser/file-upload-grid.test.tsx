@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
+import type { FileUploadPhoto } from '../../components/file-upload'
 import { FileUploadGrid } from '../../components/file-upload'
 import { act, allBySlot, fireEvent, getSlot, present, renderUI, waitFor } from '../helpers'
 import { HALF_PIXEL } from '../helpers/geometry/tolerance'
@@ -176,6 +177,43 @@ describe('FileUploadGrid order (real browser)', () => {
 		await userEvent.keyboard(' {ArrowDown} ')
 
 		await expect.poll(rows).toEqual(['acd', 'eb'])
+	})
+})
+
+describe('FileUploadGrid focus on an upload (real browser)', () => {
+	it('keeps the focus on a photo whose file becomes a stored photo', async () => {
+		const file = new File(
+			['<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>'],
+			'a.svg',
+			{ type: 'image/svg+xml' },
+		)
+
+		const grid = (value: FileUploadPhoto[]) => (
+			<FileUploadGrid value={value} onValueChange={() => {}} />
+		)
+
+		const { rerender } = renderUI(grid([{ key: 'a', file }]))
+
+		const button = await photo('a')
+
+		act(() => button.focus())
+
+		// An address that no case loaded before, so the load ends in a later task.
+		const stored = url.replaceAll('%228%22', '%2216%22')
+
+		rerender(grid([{ key: 'a', url: stored }]))
+
+		expect(button).toHaveAttribute('aria-disabled', 'true')
+
+		expect(getComputedStyle(button).cursor).toBe('default')
+
+		expect(button).toHaveFocus()
+
+		await expect.poll(() => button.hasAttribute('aria-disabled')).toBe(false)
+
+		expect(button).toBeEnabled()
+
+		expect(button).toHaveFocus()
 	})
 })
 
