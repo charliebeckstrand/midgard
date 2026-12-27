@@ -448,7 +448,7 @@ export function recordKey(
  * `geoContains` work out of grouping them against the world.
  *
  * With `territories`, the name that `fallback` gives answers next. An atlas draws
- * a border as a line of a few points, and it leaves out an exclave, so a city can
+ * a border as a line of a few points, and it leaves out an exclave. A city can thus
  * fall on the wrong side. The 50m world puts Windsor, Ontario, in the United
  * States and Ceuta in Morocco. A position in one of the `territories` keeps the
  * answer of the geometry, because a geocoder can name the country that a
