@@ -292,6 +292,20 @@ describe('Drawer swipe (real browser)', () => {
 
 		screen.getByText('Reopen').click()
 
+		const tops: number[] = []
+
+		await sampleMotionFrames(
+			() => {
+				tops.push(readTop(panel))
+
+				return panel.getAnimations().length
+			},
+			(tweens) => tweens === 0,
+		)
+
+		// The speed of the flick ended with the close, so the panel does not go down first.
+		expect(tops.every((top, index) => top <= (tops[index - 1] ?? top) + HALF_PIXEL)).toBe(true)
+
 		await expect
 			.poll(() => panel.getAnimations().length + Math.round(readTop(panel) - rest))
 			.toBe(0)

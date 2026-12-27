@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react'
 import { describe, expect, it } from 'vitest'
-import { Drawer, DrawerPanel, DrawerTitle } from '../../../components/drawer'
+import { Drawer, DrawerPanel, DrawerTitle, DrawerTrigger } from '../../../components/drawer'
 import { attach, fireEvent, getSlot, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { pull, readDim, sampleDim } from '../helpers/drawer-swipe'
@@ -116,6 +116,46 @@ describe('Drawer swipe under reduced motion', () => {
 		const dims = await sampleDim(page)
 
 		expect(dims.every((dim, index) => dim <= (dims[index - 1] ?? dim) + 0.001)).toBe(true)
+	})
+
+	it('fades the dim from under the finger on a close after a reopen', async () => {
+		const page = attach(document.createElement('main'))
+
+		renderUI(
+			<Drawer>
+				<DrawerTrigger>
+					<button type="button">Open</button>
+				</DrawerTrigger>
+				<DrawerPanel height="half">
+					<DrawerTitle>Swipe</DrawerTitle>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		const open = async () => {
+			fireEvent.click(screen.getByText('Open'))
+
+			await expect.poll(() => readDim(page)).toBe(0.5)
+
+			const panel = getSlot(document, 'drawer')
+
+			await expect.poll(() => panel.getAnimations().length).toBe(0)
+
+			return panel
+		}
+
+		pull(0.6, (await open()).offsetHeight).lift()
+
+		await expect.poll(() => document.querySelector('[data-slot="drawer"]')).toBeNull()
+
+		const panel = await open()
+
+		pull(0.4, panel.offsetHeight, 1000)
+
+		fireEvent.keyDown(panel, { key: 'Escape' })
+
+		// The throw of the swipe fades the dim. A second close gets its own throw.
+		expect(page.getAnimations().some((fade) => !(fade instanceof CSSTransition))).toBe(true)
 	})
 
 	it('clears the page when a close comes during the return of the dim', async () => {
