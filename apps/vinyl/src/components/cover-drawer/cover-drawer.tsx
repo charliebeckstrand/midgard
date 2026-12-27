@@ -101,7 +101,7 @@ const REFUSALS: Readonly<Record<FileRejection['reason'], string | undefined>> = 
 	count: undefined,
 }
 
-/** The first tile, which takes a picture of the user. A press opens the picker, and a drop gives the picture. */
+/** The last tile, which takes a picture of the user. A press opens the picker, and a drop gives the picture. */
 function UploadTile({
 	uploading,
 	disabled,
@@ -178,8 +178,8 @@ function CoversNote({ query, isEmpty }: { query: CoversQuery; isEmpty: boolean }
 }
 
 /**
- * The content of the drawer: the upload of a picture, and then the covers of the
- * album. The title is a trail that leads back to the record.
+ * The content of the drawer: the covers of the album, and then the upload of a
+ * picture. The title is a trail that leads back to the record.
  */
 function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => void }) {
 	const { recordHref } = useCollectionAddress()
@@ -190,6 +190,9 @@ function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => v
 	const isUnlisted = pressings.data?.every(({ id }) => id !== record.releaseId) ?? false
 
 	const release = useRelease(isUnlisted ? record.releaseId : undefined)
+
+	/** The last read that can still give a cover. */
+	const query = isUnlisted ? release : pressings
 
 	// The cover on record waits for the list, so that it does not show alone and then move to its place.
 	const isWaiting = isAwaited(pressings)
@@ -232,26 +235,31 @@ function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => v
 
 			<DrawerBody>
 				<Stack gap="xl">
-					<Columns columns={{ initial: 3, sm: 4, lg: 6 }} gap="lg" align="start">
-						<UploadTile
-							uploading={choose.isPending && chosen instanceof File}
-							disabled={choose.isPending}
-							onUpload={save}
-						/>
+					{!isWaiting && (
+						<Columns columns={{ initial: 3, sm: 4, lg: 6 }} gap="lg" align="start">
+							{options.map((option) => (
+								<CoverTile
+									key={option.cover.id}
+									option={option}
+									ref={isChosen(option.cover) ? chosenRef : undefined}
+									chosen={isChosen(option.cover)}
+									disabled={choose.isPending}
+									onChoose={() => save(option.cover)}
+								/>
+							))}
 
-						{options.map((option) => (
-							<CoverTile
-								key={option.cover.id}
-								option={option}
-								ref={isChosen(option.cover) ? chosenRef : undefined}
-								chosen={isChosen(option.cover)}
-								disabled={choose.isPending}
-								onChoose={() => save(option.cover)}
-							/>
-						))}
-					</Columns>
+							{/* The tile waits for the last cover, so that it does not move under a press. */}
+							{!isAwaited(query) && (
+								<UploadTile
+									uploading={choose.isPending && chosen instanceof File}
+									disabled={choose.isPending}
+									onUpload={save}
+								/>
+							)}
+						</Columns>
+					)}
 
-					<CoversNote query={isUnlisted ? release : pressings} isEmpty={isEmpty} />
+					<CoversNote query={query} isEmpty={isEmpty} />
 				</Stack>
 			</DrawerBody>
 		</>
