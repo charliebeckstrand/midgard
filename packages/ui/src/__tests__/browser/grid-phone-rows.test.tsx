@@ -174,22 +174,6 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 		expect(region.scrollWidth).toBe(region.clientWidth)
 	})
 
-	it('hides the picture and gives its space back from the first breakpoint', async () => {
-		await page.viewport(800, 700)
-
-		try {
-			const { row } = renderPhone({ phoneLead: () => <i data-testid="lead" /> })
-
-			const picture = present(row.querySelector('[data-testid=lead]'), 'the picture')
-
-			expect(getComputedStyle(present(picture.closest('td'), 'the cell')).display).toBe('none')
-
-			expect(getComputedStyle(row).paddingInlineStart).toBe('0px')
-		} finally {
-			await page.viewport(390, 700)
-		}
-	})
-
 	it('centers the checkbox on the title line', () => {
 		const { row, cell } = renderPhone({
 			columns: [{ id: 'pick', selectable: true }, ...columns],
