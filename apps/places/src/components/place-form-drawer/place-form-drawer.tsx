@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { FormDrawer } from 'shared/form-drawer'
+import { PhotosField, usePhotoUploads } from 'shared/photos'
 import { Field, Label } from 'ui/fieldset'
 import { useHeldOnClose, useToday } from 'ui/hooks'
 import { Input } from 'ui/input'
@@ -9,7 +11,6 @@ import { ColumnsItem } from 'ui/structure/columns'
 import type { Place, PlaceDraft, Trip } from '../../types'
 import type { CountryAtlas } from '../../utilities/places-country-atlas'
 import type { PlaceView } from '../../utilities/places-view'
-import { FormDrawer } from './form-drawer'
 import { ADDRESS_NOT_FOUND, createLocator, locationChecks } from './location-form'
 import { PlaceAddressField } from './place-address-field'
 import { PlaceCategoryField } from './place-category-field'
@@ -23,12 +24,10 @@ import {
 } from './place-form'
 import { placeSearch } from './place-geocoder'
 import { PlaceOnRecordMessage } from './place-on-record-message'
-import { PlacePhotosField } from './place-photos-field'
 import { PlaceReviewField } from './place-review-field'
 import { PlaceSearchField } from './place-search-field'
 import { PlaceTripField, PlaceVisitedField } from './place-trip-field'
 import { PlaceWebsiteField } from './place-website-field'
-import { usePhotoUploads } from './use-photo-uploads'
 import { VisitEntryFill } from './visit-entry-fill'
 
 /** Props for {@link PlaceFormDrawer}. */
@@ -271,7 +270,7 @@ export function PlaceFormDrawer({
 					) : null}
 
 					<ColumnsItem span="full">
-						<PlacePhotosField progress={uploads.progress} stored={defaultValues.photos} />
+						<PhotosField progress={uploads.progress} stored={defaultValues.photos} />
 					</ColumnsItem>
 
 					<ColumnsItem span="full">

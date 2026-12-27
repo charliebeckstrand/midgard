@@ -1,7 +1,7 @@
 import { formatFileNames } from 'ui/file-upload'
-import { PhotoUploadError, uploadPhoto } from '../../api/places-api'
-import type { PhotoEntry } from './place-form'
-import { isNewPhoto } from './place-form'
+import type { PhotoEntry } from './photo-entry'
+import { isNewPhoto } from './photo-entry'
+import { PhotoUploadError, uploadPhoto } from './photo-upload'
 
 /**
  * How many photos upload at the same time. More at once on a phone split the
