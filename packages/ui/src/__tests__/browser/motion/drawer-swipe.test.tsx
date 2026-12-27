@@ -90,6 +90,19 @@ function flick() {
 	finger('touchend', 50, 152, 44)
 }
 
+/** The places of the running slide of `panel`, in px below its rest, one for each keyframe. */
+function readSlide(panel: HTMLElement) {
+	const keyframes = panel
+		.getAnimations()
+		.flatMap(({ effect }) => (effect as KeyframeEffect).getKeyframes())
+
+	return keyframes.map(({ translate }) => {
+		const [, share] = /(-?[\d.]+)%/.exec(String(translate)) ?? []
+
+		return (Number(share) / 100) * panel.offsetHeight
+	})
+}
+
 const readTop = (panel: HTMLElement) => panel.getBoundingClientRect().top
 
 const panelIsGone = () => document.querySelector('[data-slot="drawer"]') === null
@@ -626,6 +639,40 @@ describe('Drawer swipe (real browser)', () => {
 		expect(Math.abs(readTop(panel) - rest)).toBeLessThanOrEqual(HALF_PIXEL)
 	})
 
+	it.each([
+		{ time: 60, name: 'in the middle' },
+		// The return ended, and the browser has not reported the end yet.
+		{ time: 5000, name: 'at the end' },
+	])('stops a return $name under a finger on a scrolled body', async ({ time }) => {
+		const { panel, rest } = await openPanel()
+
+		const title = makeFinger(screen.getByText('Swipe'))
+
+		title('touchstart', 50, 100, 0)
+
+		title('touchmove', 50, 112, 100)
+
+		title('touchmove', 50, 212, 200)
+
+		title('touchend', 50, 212, 600)
+
+		const body = getSlot(panel, 'drawer-body')
+
+		body.scrollTop = 20
+
+		expect(body.scrollTop).toBe(20)
+
+		for (const animation of panel.getAnimations()) animation.currentTime = time
+
+		const place = time === 60 ? readTop(panel) : rest
+
+		makeFinger(screen.getByText('Tap'))('touchstart', 50, 300, 700)
+
+		expect(panel.getAnimations()).toEqual([])
+
+		expect(Math.abs(readTop(panel) - place)).toBeLessThanOrEqual(1)
+	})
+
 	it('takes a panel that springs back from where it is', async () => {
 		const { panel, rest } = await openPanel()
 
@@ -747,7 +794,7 @@ describe('Drawer swipe (real browser)', () => {
 		expect(onOpenChange).not.toHaveBeenCalled()
 	})
 
-	it('goes only down after a slow release on the way up past the half', async () => {
+	it('goes on at the speed of the finger, and does not turn back up', async () => {
 		const { panel } = await openPanel()
 
 		const finger = makeFinger(screen.getByText('Swipe'))
@@ -758,23 +805,29 @@ describe('Drawer swipe (real browser)', () => {
 
 		finger('touchmove', 50, 112, 100)
 
-		finger('touchmove', 50, end, 200)
-
-		finger('touchmove', 50, end - 5, 400)
+		finger('touchmove', 50, end, 400)
 
 		finger('touchmove', 50, end - 8, 440)
 
+		// The finger goes up at 0.2 px per ms, past the half.
 		finger('touchend', 50, end - 8, 441)
 
-		const tops: number[] = []
+		const slow = readSlide(panel)
 
-		await sampleMotionFrames(() => {
-			if (panel.isConnected) tops.push(readTop(panel))
+		expect(slow.every((place, index) => place >= (slow[index - 1] ?? 0))).toBe(true)
 
-			return panelIsGone()
-		}, Boolean)
+		finger('touchstart', 50, 100, 500)
 
-		expect(tops.every((top, index) => top >= (tops[index - 1] ?? 0) - HALF_PIXEL)).toBe(true)
+		finger('touchmove', 50, 112, 510)
+
+		finger('touchmove', 50, 152, 542)
+
+		finger('touchend', 50, 152, 544)
+
+		// The finger goes down at more than 1 px per ms, so it covers 8 px in a step.
+		const [first = 0, second = 0] = readSlide(panel)
+
+		expect(second - first).toBeGreaterThan(6)
 	})
 
 	it('is not for a Sheet on the bottom edge', async () => {

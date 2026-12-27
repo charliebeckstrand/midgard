@@ -136,7 +136,8 @@ export type PanelTravel = {
 	setDim: (dim: OverlayDim | null) => void
 	/**
 	 * Shows `panel`, and calls `onArrive` when it is at rest. A panel that is new in the
-	 * page starts hidden, or at rest with `atRest`. The function that it gives ends the wait.
+	 * page starts hidden. With `atRest`, it starts at its rest and does not arrive. The
+	 * function that it gives ends the wait.
 	 */
 	open: (panel: HTMLElement, onArrive: () => void, atRest: boolean) => () => void
 	/**
@@ -344,8 +345,6 @@ export function createPanelTravel({
 		})
 	}
 
-	const isAway = () => running !== null || place !== REST
-
 	return {
 		setDim: (next) => {
 			dim = next
@@ -355,12 +354,15 @@ export function createPanelTravel({
 		open: (node, arrive, atRest) => {
 			const isNew = node !== panel
 
+			// The travel of a node that another one replaces has nothing to move.
+			if (isNew) stop()
+
 			panel = node
 
-			onArrive = arrive
+			// A panel that was at its rest from the start does not arrive there.
+			if (!atRest) onArrive = arrive
 
-			// The reveal of an `<Activity>` calls again for a panel that did not leave its rest.
-			if (atRest && (isNew || !isAway())) {
+			if (isNew && atRest) {
 				place = REST
 
 				return () => {}
@@ -406,7 +408,7 @@ export function createPanelTravel({
 		},
 		go,
 		isMoving: () => running !== null,
-		isAway,
+		isAway: () => running !== null || place !== REST,
 		grab: () => {
 			const from = stop()
 

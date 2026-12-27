@@ -179,6 +179,8 @@ describe('the travel of a panel and its dim', () => {
 
 		const lower = getSlot(document, 'overlay')
 
+		const layers = new Set<boolean>()
+
 		const readDims = async (ended: () => boolean) => {
 			const dims = { page: new Set<number>(), lower: new Set<number>() }
 
@@ -186,6 +188,8 @@ describe('the travel of a panel and its dim', () => {
 				dims.page.add(readDim(page))
 
 				dims.lower.add(readDim(lower))
+
+				layers.add(page.hasAttribute('data-page-dim-held'))
 
 				return ended()
 			}, Boolean)
@@ -203,6 +207,9 @@ describe('the travel of a panel and its dim', () => {
 
 		// The page has its dim already, and the overlay under the drawer gets it with the drawer.
 		expect([...enter.page, ...exit.page].every((dim) => dim === 0.5)).toBe(true)
+
+		// The page does not change, so it takes no layer of its own.
+		expect([...layers]).toEqual([false])
 
 		expect(enter.lower.size).toBeGreaterThan(4)
 
@@ -263,6 +270,45 @@ describe('the start of the travel', () => {
 		expect(exit.find(({ shown }) => shown < 1)?.shown).toBeGreaterThan(0.8)
 	})
 
+	it('slides in again when its container changes during the slide', async () => {
+		const [first, second] = [0, 1].map(() => {
+			const box = attach(document.createElement('div'))
+
+			box.style.cssText = 'position: relative; height: 300px; overflow: hidden'
+
+			return box
+		})
+
+		const render = (container?: HTMLElement) => (
+			<Drawer open onOpenChange={() => {}}>
+				<DrawerPanel aria-label="Panel" height="half" container={container}>
+					Body
+				</DrawerPanel>
+			</Drawer>
+		)
+
+		const { rerender } = renderUI(render(first))
+
+		await waitFor(() => expect(readPanel()?.getAnimations()).toHaveLength(1))
+
+		rerender(render(second))
+
+		const panel = getSlot(document, 'drawer')
+
+		expect(second?.contains(panel)).toBe(true)
+
+		await waitFor(() => expect(panel.getAnimations()).toHaveLength(1))
+
+		const scrim = getSlot(document, 'overlay-backdrop')
+
+		// The scrim goes on with the new panel.
+		expect(Number(getComputedStyle(scrim).opacity)).toBeLessThan(0.5)
+
+		await waitForOverlayRest(panel)
+
+		expect(Number(getComputedStyle(scrim).opacity)).toBe(1)
+	})
+
 	it('shows no panel that closes before it starts', async () => {
 		const { rerender } = renderUI(drawer(true))
 
@@ -275,7 +321,9 @@ describe('the start of the travel', () => {
 		expect(animate).not.toHaveBeenCalled()
 	})
 
-	it('arrives again, and does not move, when it opens again before its exit starts', async () => {
+	it('arrives again, and does not move, when it opens again before its exit starts', async ({
+		signal,
+	}) => {
 		const onOpenComplete = vi.fn()
 
 		const render = (open: boolean) => (
@@ -291,6 +339,8 @@ describe('the start of the travel', () => {
 		const panel = getSlot(document, 'drawer')
 
 		await waitForOverlayRest(panel)
+
+		signal.throwIfAborted()
 
 		const animate = vi.spyOn(Element.prototype, 'animate')
 

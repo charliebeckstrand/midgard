@@ -1,10 +1,11 @@
 import { Activity } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { Drawer, DrawerPanel } from '../../../components/drawer'
+import { Drawer, DrawerPanel, DrawerTitle } from '../../../components/drawer'
 import { act, attach, bySlot, present, renderUI, waitFor } from '../../helpers'
 import { frames, nextPaint } from '../../helpers/frames'
 import { hydrateServerRender, serverMarkup } from '../../helpers/hydrate'
-import { sampleMotionFrames } from '../helpers/motion-frame'
+import { pull } from '../helpers/drawer-swipe'
+import { sampleMotionFrames, waitForOverlayRest } from '../helpers/motion-frame'
 import { budget } from '../helpers/wall-clock'
 
 /**
@@ -143,6 +144,44 @@ describe('Overlay open in the server render (real Motion)', () => {
 
 		// A travel starts after the paint, and one with no distance ends at once.
 		await frames(3)
+
+		expect(offset(panel())).toBe(0)
+
+		expect(onOpenComplete).not.toHaveBeenCalled()
+	})
+
+	it('reports no arrival when a swipe gives it back, also after an Activity shows it again', async () => {
+		const onOpenComplete = vi.fn()
+
+		const activity = (mode: 'visible' | 'hidden') => (
+			<Activity mode={mode}>
+				<Drawer defaultOpen>
+					<DrawerPanel height="half" onOpenComplete={onOpenComplete}>
+						<DrawerTitle>Swipe</DrawerTitle>
+					</DrawerPanel>
+				</Drawer>
+			</Activity>
+		)
+
+		const { root } = hydrateServerRender(activity('visible'))
+
+		await nextPaint()
+
+		pull(0.2, panel().offsetHeight).lift()
+
+		await waitForOverlayRest(panel())
+
+		expect(offset(panel())).toBe(0)
+
+		expect(onOpenComplete).not.toHaveBeenCalled()
+
+		pull(0.2, panel().offsetHeight, 1000).lift()
+
+		act(() => root.render(activity('hidden')))
+
+		act(() => root.render(activity('visible')))
+
+		await waitForOverlayRest(panel())
 
 		expect(offset(panel())).toBe(0)
 

@@ -7,8 +7,9 @@ import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../component
 import { Input } from '../../../components/input'
 import { Form, FormGuard } from '../../../modules/form'
 import { UIProvider } from '../../../providers/ui'
-import { attach, getSlot, renderUI, screen, waitFor } from '../../helpers'
+import { attach, fireEvent, getSlot, renderUI, screen, waitFor } from '../../helpers'
 import { pull, readDim, sampleDim } from '../helpers/drawer-swipe'
+import { makeFinger } from '../helpers/finger'
 import { waitForOverlayRest } from '../helpers/motion-frame'
 
 /**
@@ -168,6 +169,34 @@ describe('Drawer swipe and the dim of the page', () => {
 		await expect.poll(readOpacity).toBe(1)
 
 		await expect.poll(() => scrim.style.cssText).toBe('')
+
+		// A finger that takes the panel during its return stops the scrim too.
+		pull(0.6, panel.offsetHeight).finger('touchcancel', 50, 300, 700)
+
+		for (const animation of [...panel.getAnimations(), ...scrim.getAnimations()]) {
+			animation.pause()
+
+			animation.currentTime = 60
+		}
+
+		const caught = readOpacity()
+
+		expect(caught).toBeLessThan(0.7)
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 300, 800)
+
+		expect(scrim.getAnimations()).toEqual([])
+
+		expect(readOpacity()).toBeCloseTo(caught, 2)
+
+		// The scrim stays clear at the end of a close, until the panel leaves.
+		fireEvent.keyDown(panel, { key: 'Escape' })
+
+		await waitFor(() => expect(scrim.getAnimations()).toHaveLength(1))
+
+		expect(scrim.style.opacity).toBe('0')
 	})
 
 	it('lightens the overlay under the drawer, and not the page that this overlay dims', async () => {
