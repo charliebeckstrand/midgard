@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { PlacesIndex } from '../../components/places-index'
+import { CATEGORY_VALUES } from '../../constants'
 import { place, placeOn } from '../fixtures'
 import { makeRecordTools } from '../record-tools'
 
@@ -30,7 +31,6 @@ function renderPlaces(places = [place('a')], regions = ['Oregon'], region: strin
 }
 
 describe('PlacesIndex', () => {
-	// A row on a phone shows its values in the order of the columns.
 	it('shows where a place is, then its last visit, before its category', () => {
 		renderPlaces()
 
@@ -96,11 +96,17 @@ describe('PlacesIndex', () => {
 	})
 
 	it('names the category of a place in its tile on a phone', () => {
-		renderPlaces([place('a', { category: 'nature' }), place('b', { category: 'shopping' })])
+		renderPlaces(CATEGORY_VALUES.map((category) => place(category, { category })))
 
-		expect(screen.getByRole('img', { name: 'Nature' })).toHaveClass('lucide-mountain')
+		const icons = ['Food', 'Entertainment', 'Nature', 'Shopping', 'Other'].map((name) =>
+			screen.getByRole('img', { name }).getAttribute('class'),
+		)
 
-		expect(screen.getByRole('img', { name: 'Shopping' })).toHaveClass('lucide-shirt')
+		expect(icons).toEqual(
+			['utensils', 'ticket', 'mountain', 'shirt', 'map-pin'].map((icon) =>
+				expect.stringContaining(`lucide-${icon} `),
+			),
+		)
 	})
 
 	it('shows no last visit for a plan', () => {

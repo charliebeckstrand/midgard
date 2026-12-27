@@ -174,6 +174,16 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 		expect(region.scrollWidth).toBe(region.clientWidth)
 	})
 
+	it('leaves the wash of a striped row to the row, under its picture too', () => {
+		const { container } = renderPhone({ striped: true, phoneLead: () => <i data-testid="lead" /> })
+
+		const washes = [...container.querySelectorAll('[data-testid=lead]')].map((picture) =>
+			getComputedStyle(present(picture.closest('td'), 'the cell')).getPropertyValue('--row-wash'),
+		)
+
+		expect(washes).toEqual(rows.map(() => ''))
+	})
+
 	it('centers the checkbox on the title line', () => {
 		const { row, cell } = renderPhone({
 			columns: [{ id: 'pick', selectable: true }, ...columns],

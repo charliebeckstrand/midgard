@@ -400,7 +400,8 @@ export const k = {
 			// the title adds its own padding. The least height keeps 8px above and below
 			// the picture in a row of one line.
 			row: 'relative min-h-14 content-center ps-11 sm:static sm:min-h-0 sm:ps-0',
-			cell: 'absolute inset-y-0 start-0 flex items-center p-0 sm:hidden',
+			// The wash is on the row, as for the other cells (see `cell.base`).
+			cell: 'absolute inset-y-0 start-0 flex items-center p-0 [--row-wash:initial] sm:hidden',
 			box: 'flex size-10 items-center justify-center',
 		},
 		// The classes that take the place of a class of the cell itself. They go before

@@ -137,6 +137,11 @@ describe('TripsIndex', () => {
 		expect(screen.getByText('Portugal').closest('td')).toHaveClass('[:where(&)]:hidden')
 
 		expect(screen.getByText(/2026/).closest('td')).toHaveClass('order-3')
+
+		// The tile is the same for each trip, so it has no name.
+		const icon = screen.getByRole('row', { name: /Lisbon/ }).querySelector('.lucide-luggage')
+
+		expect(icon).toHaveAttribute('aria-hidden', 'true')
 	})
 
 	it('leaves the width and the name of the actions column to the grid', () => {

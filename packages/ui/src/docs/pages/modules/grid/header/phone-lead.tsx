@@ -8,7 +8,7 @@ import { filterableColumns, people } from '../data.tsx'
 function personAvatar({ id }: Person) {
 	const { initials, color } = person(id)
 
-	return <Avatar initials={initials} color={color} size="lg" />
+	return <Avatar initials={initials} color={color} size="md" />
 }
 
 export default function PhoneLead() {
