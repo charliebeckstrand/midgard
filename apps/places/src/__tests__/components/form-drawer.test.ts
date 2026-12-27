@@ -85,7 +85,8 @@ describe('FormDrawer', () => {
 		expect(button).not.toHaveAttribute('aria-busy')
 	})
 
-	it('shows the message of a submit that fails', async () => {
+	// The fields scroll, so a message among them can be out of view.
+	it('shows the message of a submit that fails at the buttons', async () => {
 		render(
 			h(
 				FormDrawer<Values>,
@@ -101,7 +102,11 @@ describe('FormDrawer', () => {
 			fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 		})
 
-		expect(screen.getByText('The list is full.')).toBeInTheDocument()
+		const alert = screen.getByRole('alert')
+
+		expect(alert).toHaveTextContent('The list is full.')
+
+		expect(alert.closest('[data-slot="drawer-footer"]')).not.toBeNull()
 	})
 
 	// `Form` reads an empty issue as no issue, so a failure with no message
