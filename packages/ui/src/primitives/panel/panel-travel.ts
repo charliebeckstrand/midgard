@@ -141,8 +141,8 @@ export type PanelTravel = {
 	 */
 	open: (panel: HTMLElement, onArrive: () => void, atRest: boolean) => () => void
 	/**
-	 * Hides the panel, and calls `onGone` when it is hidden: after the commit for a panel
-	 * that did not start to show. The function that it gives ends the wait.
+	 * Hides the panel, and calls `onGone` at the end of the exit. The function that it
+	 * gives ends the wait.
 	 */
 	close: (onGone: () => void) => () => void
 	/** Starts the travel now, from the place of the panel at `velocity` px per second away from its rest. */
@@ -171,6 +171,10 @@ export type PanelTravel = {
  * frame runs while the frame is not on the screen. The reader then sees the panel
  * start in the middle of its slide. For that frame, the panel holds its place, in
  * a layer that the frame paints. A travel that already runs goes on.
+ *
+ * Each close takes the time of an exit, also for a panel that did not start to
+ * show. The trigger takes no Enter until the overlay leaves the page
+ * (`useFocusReturn`), so the exit keeps a fast second Enter from opening it again.
  *
  * The travel runs in the animation engine of the browser, so it keeps its frames
  * while React renders. The place is a percentage of the panel, so a panel that
@@ -292,7 +296,7 @@ export function createPanelTravel({
 
 		const end = to === 'rest' ? 1 : 0
 
-		if (start.opacity === end) return []
+		if (to === 'rest' && start.opacity === end) return []
 
 		const steps = Math.round(motion.fade / STEP)
 
@@ -307,7 +311,8 @@ export function createPanelTravel({
 
 		const from = stop()
 
-		const edge = readSlideEdge()
+		// A panel that is off its edge has no way left to slide, so its exit is a fade there.
+		const edge = to === 'hidden' && from.away === 1 ? undefined : readSlideEdge()
 
 		const path = edge && measureSlide(panel, edge)
 
@@ -388,13 +393,6 @@ export function createPanelTravel({
 			}
 
 			if (running?.to === 'hidden') return stopWaiting
-
-			// `AnimatePresence` takes the end of an exit only after the layout effects of its commit.
-			if (!running && dimShare(place) === 0) {
-				queueMicrotask(() => onGone())
-
-				return stopWaiting
-			}
 
 			if (!running) hold(place)
 

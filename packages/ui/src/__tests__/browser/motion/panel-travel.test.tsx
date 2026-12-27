@@ -309,17 +309,47 @@ describe('the start of the travel', () => {
 		expect(Number(getComputedStyle(scrim).opacity)).toBe(1)
 	})
 
-	it('shows no panel that closes before it starts', async () => {
-		const { rerender } = renderUI(drawer(true))
+	it.each([
+		['drawer', (open: boolean) => drawer(open)],
+		['dialog', dialog],
+	])(
+		'shows nothing of a %s that closes before it starts, and still takes the time of an exit',
+		async (_, render) => {
+			const page = attach(document.createElement('main'))
 
-		const animate = vi.spyOn(Element.prototype, 'animate')
+			const { rerender } = renderUI(render(true))
 
-		rerender(drawer(false))
+			const panel = readPanel()
 
-		await waitFor(() => expect(readPanel()).toBeNull())
+			rerender(render(false))
 
-		expect(animate).not.toHaveBeenCalled()
-	})
+			const exit: number[] = []
+
+			await sampleMotionFrames(
+				() => {
+					const now = readPanel()
+
+					if (now) exit.push(readShown(now), readDim(page))
+
+					return panel?.getAnimations().length
+				},
+				(count) => count === 1,
+			)
+
+			const { length } = exit
+
+			exit.push(
+				...(await sampleTravel(page, () => readPanel() === null)).flatMap(({ shown, dim }) => [
+					shown,
+					dim,
+				]),
+			)
+
+			expect(exit.length).toBeGreaterThan(length)
+
+			expect(new Set(exit)).toEqual(new Set([0]))
+		},
+	)
 
 	it('arrives again, and does not move, when it opens again before its exit starts', async ({
 		signal,

@@ -231,6 +231,37 @@ describe('Overlay exit seal (real engine, real Motion)', () => {
 		expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus()
 	})
 
+	// The first frame of an open can be late, so the close can come before the Confirm
+	// shows. The trigger then waits for the exit too. A key event from a script needs no
+	// time, so the exit cannot end before it.
+	it('does not open the Confirm again for a second Enter after a close before its first frame', async () => {
+		renderUI(<DeleteApp onOpen={noop} onDelete={noop} />)
+
+		const button = screen.getByRole('button', { name: 'Delete' })
+
+		button.focus()
+
+		fireEvent.click(button)
+
+		// The microtasks of the open move the focus into the Confirm.
+		await act(async () => {})
+
+		expect(root()).toHaveFocus()
+
+		fireEvent.click(screen.getByText('Delete it'))
+
+		await act(async () => {})
+
+		expect(button).toHaveFocus()
+
+		// `fireEvent` gives `false` for a key that has no default action.
+		expect(fireEvent.keyDown(button, { key: 'Enter' })).toBe(false)
+
+		await gone()
+
+		expect(fireEvent.keyDown(button, { key: 'Enter' })).toBe(true)
+	})
+
 	// An overlay above that is in its exit owns the focus no longer. The lower
 	// overlay thus gives the focus back at its own close, and not only at the
 	// unmount of the upper overlay.
