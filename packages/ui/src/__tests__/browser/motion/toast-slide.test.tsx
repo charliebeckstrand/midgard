@@ -112,15 +112,16 @@ describe('the slide of a toast', () => {
 
 		await sampleSlide(card)
 
-		const { left, width, bottom } = card.getBoundingClientRect()
+		const { left, right, width, bottom } = card.getBoundingClientRect()
+
+		// With no safe-area inset, the toast floats 1rem clear of each edge.
+		expect([innerWidth - right, innerHeight - bottom]).toEqual([16, 16])
 
 		const viewport = present(card.closest('section'), 'the viewport')
 
 		const x = left + width / 2
 
 		expect(viewport.contains(document.elementFromPoint(x, bottom - 4))).toBe(true)
-
-		expect(bottom + 8).toBeLessThan(innerHeight)
 
 		expect(viewport.contains(document.elementFromPoint(x, bottom + 8))).toBe(false)
 	})

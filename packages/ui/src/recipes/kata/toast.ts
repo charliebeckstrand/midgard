@@ -59,7 +59,7 @@ const position = {
 
 export const k = defineKata(
 	{
-		base: [sou.toast, flex.col, 'fixed top-0 bottom-0', 'px-4', 'pointer-events-none'],
+		base: [sou.toast, flex.col, 'fixed top-0 bottom-0 px-4', 'pointer-events-none'],
 		responsive: { position: position.viewport },
 		slots: {
 			scroll: {
