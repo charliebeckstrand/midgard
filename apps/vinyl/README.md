@@ -32,7 +32,8 @@ The collection shows as a wall of covers, or as the rows of a Grid (`src/compone
 `src/utilities/record-sort.ts` sorts the records for both, and a record with no value for the sort comes last.
 A menu sets the sort, and in the Grid of a wide screen the headers do.
 The number, the format, the condition, and the price start as hidden columns.
-The view, the sort, the columns, and the size of the covers in the Grid are in one cookie, so the server renders the page as the user left it (`src/utilities/collection-settings.ts`).
+One cookie holds the view, the sort, the columns, and the size of the covers in the Grid (`src/utilities/collection-settings.ts`).
+The server reads it, and renders the page as the user left it.
 
 One press adds a pressing of the catalog, with no form.
 `src/utilities/release-draft.ts` copies what MusicBrainz tells about it, because the collection must not change or go empty when MusicBrainz does.

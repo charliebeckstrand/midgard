@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -8,7 +8,12 @@ import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider, CoverSizeField } from '../../components/collection-settings'
 import { RecordFinderProvider } from '../../components/record-finder'
 import type { CollectionSettings } from '../../utilities/collection-settings'
-import { SETTINGS_COOKIE, formatSettings, parseSettings } from '../../utilities/collection-settings'
+import {
+	COLUMN_IDS,
+	SETTINGS_COOKIE,
+	formatSettings,
+	parseSettings,
+} from '../../utilities/collection-settings'
 import { makeRecord } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
@@ -52,17 +57,6 @@ beforeEach(() => {
 	// The end of the life of the cookie, so that no test starts with the settings of another.
 	// biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is not in jsdom.
 	document.cookie = `${SETTINGS_COOKIE}=; path=/; max-age=0`
-
-	// A screen that is wide, so the Grid shows its headers.
-	vi.spyOn(window, 'matchMedia').mockImplementation(
-		(query) =>
-			({
-				matches: query === '(min-width: 40rem)',
-				media: query,
-				addEventListener: () => {},
-				removeEventListener: () => {},
-			}) as unknown as MediaQueryList,
-	)
 })
 
 /** The collection with the settings of the request, which the browser holds too. */
@@ -157,6 +151,52 @@ it('sorts by a header, and gives the newest first when the sort clears', () => {
 	expect(document.cookie).toContain(encodeURIComponent('"sort":["added","desc"]'))
 })
 
+it('sorts by the header of a press with Shift, because the setting has one key', () => {
+	setup({ view: 'grid', sort: { by: 'artist', direction: 'asc' } })
+
+	expect(rowTitles()).toEqual(['In Rainbows', 'Pastel Blues'])
+
+	const header = within(screen.getByRole('columnheader', { name: 'Year' }))
+
+	fireEvent.click(header.getByRole('button'), { shiftKey: true })
+
+	expect(rowTitles()).toEqual(['Pastel Blues', 'In Rainbows'])
+
+	expect(document.cookie).toContain(encodeURIComponent('"sort":["year","asc"]'))
+})
+
+it('has the columns in the order and at the edges that the user gave them', () => {
+	setup({ view: 'grid', order: COLUMN_IDS.toReversed(), pins: { title: 'left' } })
+
+	expect(headers()).toEqual(['Title', 'Rating', 'Label', 'Year', 'Artist', 'Cover'])
+})
+
+it('shows the cover on a phone, unless the user hid the covers', () => {
+	setup({ view: 'grid' })
+
+	const row = screen.getByText('In Rainbows').closest('tr') as HTMLElement
+
+	// jsdom has no width, so the row has the cover of the column and that of the phone.
+	expect(row.querySelectorAll('img')).toHaveLength(2)
+
+	cleanup()
+
+	setup({ view: 'grid', hidden: ['Cover'] })
+
+	expect(document.querySelectorAll('td img')).toHaveLength(0)
+})
+
+it('has one control for the sort on a phone', () => {
+	setup({ view: 'grid', sort: { by: 'artist', direction: 'asc' } })
+
+	// A phone hides the headers, which have the other buttons.
+	const buttons = screen
+		.getAllByRole('button', { name: /^Sort/ })
+		.filter((button) => !button.closest('th'))
+
+	expect(buttons).toEqual([screen.getByRole('button', { name: 'Sort: Artist, A to Z' })])
+})
+
 it('sorts the covers from the menu, first in the usual direction of the key', async () => {
 	setup()
 
@@ -210,7 +250,7 @@ it('sizes the covers of the Grid from the setting', async () => {
 
 	const cover = () => screen.getByRole('button', { name: /Cover of In Rainbows/ })
 
-	expect(cover()).toHaveClass('size-14')
+	expect(cover()).toHaveClass('size-15')
 
 	fireEvent.click(screen.getByRole('combobox', { name: 'Grid cover size' }))
 

@@ -1,4 +1,4 @@
-import type { GridProps } from 'ui/modules/grid'
+import type { GridPinningState, GridProps } from 'ui/modules/grid'
 import type { RecordSort, SortKey } from './record-sort'
 import { NEWEST_FIRST } from './record-sort'
 
@@ -38,6 +38,8 @@ export type GridCoverSize = NonNullable<GridProps<unknown>['phoneLeadSize']>
 
 const COVER_SIZES: readonly GridCoverSize[] = ['sm', 'md', 'lg']
 
+const PINS: readonly GridPinningState[string][] = ['left', 'right', 'none']
+
 const SORT_KEYS: readonly SortKey[] = [
 	'added',
 	'title',
@@ -59,15 +61,22 @@ export type CollectionSettings = {
 	hidden: readonly ColumnId[]
 	/** The order of the columns. */
 	order: readonly ColumnId[]
+	/** The columns that the user holds at an edge of the Grid. */
+	pins: GridPinningState
 }
 
-/** The settings of a user who changed none. */
+/**
+ * The settings of a user who changed none. Covers are first, because a person
+ * knows a record by its cover. The hidden columns are those that few records
+ * need on view.
+ */
 const DEFAULTS: CollectionSettings = {
 	view: 'covers',
 	coverSize: 'md',
 	sort: NEWEST_FIRST,
 	hidden: ['number', 'format', 'condition', 'paid'],
 	order: COLUMN_IDS,
+	pins: {},
 }
 
 /** The one of `options` that `value` is, or `undefined` for none. */
@@ -84,14 +93,17 @@ function readColumns(value: unknown): ColumnId[] | undefined {
 	return COLUMN_IDS.filter((id) => listed.has(id))
 }
 
-/** The stored fields of the cookie, or none when it holds something else. */
-function readFields(cookie: string | undefined): Record<string, unknown> {
-	try {
-		const stored: unknown = JSON.parse(cookie ?? '')
+/** The fields of `value`, or none when it is not an object. */
+function readFields(value: unknown): Record<string, unknown> {
+	return typeof value === 'object' && value !== null ? { ...value } : {}
+}
 
-		return typeof stored === 'object' && stored !== null ? { ...stored } : {}
+/** The value in the JSON of the cookie, or `undefined` when it is not JSON. */
+function readJson(cookie: string): unknown {
+	try {
+		return JSON.parse(cookie)
 	} catch {
-		return {}
+		return undefined
 	}
 }
 
@@ -114,9 +126,22 @@ function readOrder(value: unknown): ColumnId[] | undefined {
 	return [...new Set([...listed, ...COLUMN_IDS])]
 }
 
+/** The pins of the columns that the Grid has. */
+function readPins(value: unknown): GridPinningState {
+	const stored = readFields(value)
+
+	return Object.fromEntries(
+		COLUMN_IDS.flatMap((id) => {
+			const pin = findOption(PINS, stored[id])
+
+			return pin ? [[id, pin]] : []
+		}),
+	)
+}
+
 /** The settings in the value of the cookie. A missing or unknown field has its default. */
-export function parseSettings(cookie: string | undefined): CollectionSettings {
-	const { view, coverSize, sort, hidden, order } = readFields(cookie)
+export function parseSettings(cookie = ''): CollectionSettings {
+	const { view, coverSize, sort, hidden, order, pins } = readFields(readJson(cookie))
 
 	return {
 		view: findOption(VIEWS, view) ?? DEFAULTS.view,
@@ -124,6 +149,7 @@ export function parseSettings(cookie: string | undefined): CollectionSettings {
 		sort: readSort(sort) ?? DEFAULTS.sort,
 		hidden: readColumns(hidden) ?? DEFAULTS.hidden,
 		order: readOrder(order) ?? DEFAULTS.order,
+		pins: readPins(pins),
 	}
 }
 

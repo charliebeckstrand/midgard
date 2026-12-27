@@ -43,6 +43,7 @@ const VALUES: Readonly<Record<SortKey, (record: VinylRecord) => string | number 
 	// `10-inch` is a number of inches, so the collator puts it after `7-inch`.
 	format: ({ format }) => (format === 'other' ? undefined : format),
 	condition: ({ mediaCondition }) => mediaCondition && WORST_FIRST.indexOf(mediaCondition),
+	// The amount alone, because the app has no rate between two currencies.
 	paid: ({ price }) => price?.amount,
 }
 

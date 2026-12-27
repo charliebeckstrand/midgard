@@ -20,8 +20,8 @@ export type CollectionBarProps = {
 /**
  * The bar above the records: the covers or the Grid, how many records there are,
  * and their order. On a wide screen, the headers of the Grid sort it, so the bar
- * has the columns in the place of the sort. A phone shows the same columns
- * always, so it has no manager for them.
+ * has the columns in the place of the sort. A row on a phone has only the cover,
+ * the title, the artist, and the year, so a phone has no button for the columns.
  */
 export function CollectionBar({ count, onManageColumns }: CollectionBarProps) {
 	const { settings, changeSettings } = useCollectionSettings()

@@ -1,6 +1,5 @@
 'use client'
 
-import { useMediaQuery } from 'ui/hooks'
 import { Grid } from 'ui/modules/grid'
 import type { VinylRecord } from '../../types'
 import type { ColumnId } from '../../utilities/collection-settings'
@@ -10,7 +9,7 @@ import { useCollectionSettings } from '../collection-settings'
 import { CoverArt } from '../cover-art'
 import { gridColumns } from './grid-columns'
 
-/** The columns of a row on a phone. Each has a line of its own beside the cover. */
+/** The columns of a row on a phone. Each has a line of its own beside the cover, and one that the user hid has none. */
 const PHONE_COLUMNS: readonly ColumnId[] = ['title', 'artist', 'year']
 
 /** The cover of a row on a phone. A press on the row opens the record, which has the viewer. */
@@ -37,15 +36,12 @@ export type RecordGridProps = {
 export function RecordGrid({ records, onOpen, managing, onManagingChange }: RecordGridProps) {
 	const { settings, changeSettings } = useCollectionSettings()
 
-	const { coverSize, sort, hidden, order } = settings
-
-	// A phone shows no headers, so the menu of the bar sorts there. A sortable column adds a second one.
-	const hasHeaders = useMediaQuery('(min-width: 40rem)')
+	const { coverSize, sort, hidden, order, pins } = settings
 
 	return (
 		<Grid<VinylRecord>
 			tableProps={{ 'aria-label': 'Records' }}
-			columns={gridColumns(coverSize, hasHeaders)}
+			columns={gridColumns(coverSize)}
 			rows={records}
 			getKey={({ id }) => id}
 			rowLabel={({ title }) => title}
@@ -53,12 +49,18 @@ export function RecordGrid({ records, onOpen, managing, onManagingChange }: Reco
 			sort={{
 				manual: true,
 				value: sort.by === 'added' ? [] : [{ column: sort.by, direction: sort.direction }],
-				onValueChange: ([next]) =>
+				onValueChange: (sorts) => {
+					// The setting has one key. A press with Shift adds the new key after the present one.
+					const next = sorts.at(-1)
+
 					changeSettings({
 						sort: next
 							? { by: next.column as typeof sort.by, direction: next.direction }
 							: NEWEST_FIRST,
-					}),
+					})
+				},
+				// The menu of the bar sorts on a phone, in each view.
+				toolbar: false,
 			}}
 			columnManager={{
 				toolbar: false,
@@ -71,6 +73,9 @@ export function RecordGrid({ records, onOpen, managing, onManagingChange }: Reco
 				value: [...order],
 				onValueChange: (next) => changeSettings({ order: next as ColumnId[] }),
 			}}
+			pinning={{ value: pins, onValueChange: (next) => changeSettings({ pins: next }) }}
+			// The menu of a cell or a header would export only the columns on view.
+			exportable={false}
 			phoneColumns={PHONE_COLUMNS}
 			phoneLead={hidden.includes('Cover') ? undefined : phoneCover}
 			phoneLeadSize={coverSize}

@@ -8,6 +8,7 @@ const defaults: CollectionSettings = {
 	sort: { by: 'added', direction: 'desc' },
 	hidden: ['number', 'format', 'condition', 'paid'],
 	order: COLUMN_IDS,
+	pins: {},
 }
 
 it('reads back the settings that it wrote', () => {
@@ -17,6 +18,7 @@ it('reads back the settings that it wrote', () => {
 		sort: { by: 'paid', direction: 'asc' },
 		hidden: [],
 		order: COLUMN_IDS.toReversed(),
+		pins: { title: 'left', rating: 'none' },
 	}
 
 	expect(parseSettings(formatSettings(settings))).toEqual(settings)
@@ -29,7 +31,7 @@ it.each([
 	['null', 'null'],
 	[
 		'values that it does not know',
-		'{"view":"wall","coverSize":9,"sort":["price","up"],"hidden":"all","order":{}}',
+		'{"view":"wall","coverSize":9,"sort":["price","up"],"hidden":"all","order":{},"pins":{"title":"top","gone":"left"}}',
 	],
 ])('has the defaults with %s', (_, cookie) => {
 	expect(parseSettings(cookie)).toEqual(defaults)

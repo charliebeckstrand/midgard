@@ -1,1 +1,1 @@
-export { Price } from './price'
+export { Price, type PriceProps } from './price'
