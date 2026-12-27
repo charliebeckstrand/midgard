@@ -368,7 +368,22 @@ describe('coercePaste', () => {
 
 		expect(coercePaste('many', undefined, 3)).toBeNull()
 
+		// A cell with a value keeps its own kind when its column has another.
+		expect(coercePaste('42', 'text', 3)).toEqual({ value: '42' })
+
 		expect(coercePaste('', null, 3)).toEqual({ value: null })
+	})
+
+	it('refuses a text that is not one number in a number cell', () => {
+		expect(coercePaste('1,5', 3)).toBeNull()
+
+		expect(coercePaste('555 1234', 3)).toBeNull()
+
+		expect(coercePaste('90071992547409931', 3)).toBeNull()
+	})
+
+	it('reads the copy of a number past the safe integers', () => {
+		expect(coercePaste(String(2 ** 60), 3)).toEqual({ value: 2 ** 60 })
 	})
 
 	it('reads a number in the exponent form', () => {
