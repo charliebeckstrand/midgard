@@ -1,5 +1,5 @@
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser'
-import { startRegistration } from '@simplewebauthn/browser'
+import { sendSignal, startRegistration } from '@simplewebauthn/browser'
 import type { Schema, SignInProvider } from 'auth'
 import { downloadBlob } from 'ui/core'
 import { bifrost, unwrap } from '../auth'
@@ -42,9 +42,21 @@ export async function addPasskey(): Promise<Passkey> {
 	return unwrap(bifrost.POST('/auth/passkeys', { body: credential }))
 }
 
-/** Removes one passkey of the signed-in user. */
+/**
+ * Removes one passkey of the signed-in user, and tells the browser, so that the
+ * password manager stops offering it.
+ *
+ * The passkey is gone from the gateway at that point. Thus a browser that does
+ * not support the signal, or that refuses it, does not fail the removal.
+ *
+ * @fallback webauthn-signals until floor
+ */
 export async function removePasskey(id: string): Promise<void> {
-	await unwrap(bifrost.DELETE('/auth/passkeys/{id}', { params: { path: { id } } }))
+	const { rp_id: rpID } = await unwrap(
+		bifrost.DELETE('/auth/passkeys/{id}', { params: { path: { id } } }),
+	)
+
+	sendSignal({ signalName: 'unknownCredential', rpID, credentialID: id }).catch(() => {})
 }
 
 /** Names one passkey of the signed-in user, and returns the passkey. */

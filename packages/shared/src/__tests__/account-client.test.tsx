@@ -164,7 +164,7 @@ describe('AccountClient', () => {
 		// The garbage collection of a query with no reader runs in a timer.
 		await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
 
-		await act(async () => respond(new Response(null, { status: 204 })))
+		await act(async () => respond(Response.json({ rp_id: 'example.com' })))
 
 		fireEvent.click(screen.getByRole('tab', { name: 'Security' }))
 
@@ -723,7 +723,7 @@ describe('AccountClient', () => {
 			expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
 		}
 
-		await act(async () => respond(new Response(null, { status: 204 })))
+		await act(async () => respond(Response.json({ rp_id: 'example.com' })))
 
 		await waitFor(() =>
 			expect(screen.queryByRole('button', { name: 'Remove One' })).not.toBeInTheDocument(),

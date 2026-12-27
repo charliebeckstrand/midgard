@@ -499,7 +499,7 @@ export interface paths {
 						'application/json': components['schemas']['Session']
 					}
 				}
-				/** @description Code or passkey not accepted, or no second factor */
+				/** @description Code or passkey not accepted */
 				400: {
 					headers: {
 						[name: string]: unknown
@@ -510,6 +510,15 @@ export interface paths {
 				}
 				/** @description Not authenticated */
 				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No second factor */
+				409: {
 					headers: {
 						[name: string]: unknown
 					}
@@ -942,7 +951,7 @@ export interface paths {
 		}
 		/**
 		 * Export your account
-		 * @description Everything kept about the signed-in user, as one JSON file: the account, how they sign in, recent activity, and the data of each app. Secrets and password hashes stay out.
+		 * @description Everything kept about the signed-in user, as one JSON file: the account, how they sign in, the activity of the last 90 days, and the data of each app. Secrets and password hashes stay out.
 		 */
 		get: {
 			parameters: {
@@ -1292,6 +1301,15 @@ export interface paths {
 					}
 					content?: never
 				}
+				/** @description Unknown app origin */
+				400: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
 				/** @description Not authenticated */
 				401: {
 					headers: {
@@ -1588,11 +1606,13 @@ export interface paths {
 			requestBody?: never
 			responses: {
 				/** @description Passkey removed */
-				204: {
+				200: {
 					headers: {
 						[name: string]: unknown
 					}
-					content?: never
+					content: {
+						'application/json': components['schemas']['PasskeyRemoved']
+					}
 				}
 				/** @description Not authenticated */
 				401: {
@@ -2251,7 +2271,7 @@ export interface paths {
 		}
 		/**
 		 * Health check
-		 * @description Returns the health status of the gateway and its database
+		 * @description Returns the health status of the service and its database
 		 */
 		get: {
 			parameters: {
@@ -2316,6 +2336,24 @@ export interface paths {
 						'application/json': components['schemas']['UserList']
 					}
 				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not an admin, or second step needed */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
 			}
 		}
 		put?: never
@@ -2353,6 +2391,24 @@ export interface paths {
 					}
 					content: {
 						'application/json': components['schemas']['User']
+					}
+				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not an admin, or second step needed */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
 					}
 				}
 				/** @description User not found */
@@ -2409,7 +2465,16 @@ export interface paths {
 						'application/json': components['schemas']['Error']
 					}
 				}
-				/** @description Admin accounts cannot be changed */
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not an admin, second step needed, or an admin account */
 				403: {
 					headers: {
 						[name: string]: unknown
@@ -2463,6 +2528,24 @@ export interface paths {
 						'application/json': components['schemas']['ActivityList']
 					}
 				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not an admin, or second step needed */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
 			}
 		}
 		put?: never
@@ -2503,6 +2586,24 @@ export interface paths {
 					}
 					content: {
 						'application/json': components['schemas']['ThreatList']
+					}
+				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not an admin, or second step needed */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
 					}
 				}
 				/** @description Security monitoring is unavailable */
@@ -2563,6 +2664,24 @@ export interface paths {
 						'application/json': components['schemas']['Threat']
 					}
 				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not an admin, or second step needed */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
 				/** @description Threat not found */
 				404: {
 					headers: {
@@ -2609,6 +2728,24 @@ export interface paths {
 					}
 					content: {
 						'application/json': components['schemas']['BanList']
+					}
+				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not an admin, or second step needed */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
 					}
 				}
 				/** @description Security monitoring is unavailable */
@@ -2659,6 +2796,24 @@ export interface paths {
 						[name: string]: unknown
 					}
 					content?: never
+				}
+				/** @description Not authenticated */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not an admin, or second step needed */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
 				}
 				/** @description Address not banned */
 				404: {
@@ -2728,7 +2883,7 @@ export interface components {
 			 * @example user@example.com
 			 */
 			email: string
-			/** @description The name the user gave at sign-up, or null when none */
+			/** @description The name the user gave, or null when none */
 			name: string | null
 			is_active: boolean
 			is_verified: boolean
@@ -2898,6 +3053,8 @@ export interface components {
 			connected_accounts: components['schemas']['Identity'][]
 			/** @description Whether an authenticator app is on */
 			authenticator_app: boolean
+			/** @description Whether an emailed code is a second step */
+			email_codes: boolean
 			activity: components['schemas']['Activity'][]
 			/** @description Each app's data, as Mimir keeps it */
 			app_data: {
@@ -2973,6 +3130,10 @@ export interface components {
 			 */
 			name: string
 		}
+		PasskeyRemoved: {
+			/** @description The domain that the passkey was for */
+			rp_id: string
+		}
 		Factors: {
 			/** @description Whether sign-in takes a second step */
 			enabled: boolean
@@ -3019,7 +3180,7 @@ export interface components {
 					 * @description Connection status
 					 * @enum {string}
 					 */
-					status: 'up' | 'down' | 'unknown'
+					status: 'up' | 'down'
 					latency: number
 				}
 			}
