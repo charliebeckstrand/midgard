@@ -41,8 +41,12 @@ Then report at most three Nits.
 - Each changed behavior has a test that fails without the change (`workflow` §1.1).
 - A changed public export of `ui` has current TSDoc, and the related surface index in `packages/ui/docs` changes in the same commit (`workflow` §2.1).
 - No sentence in Markdown, TSDoc, or a comment is false after the change (`workflow` §2.2).
+  Read the full block around each changed line, because a new clause can make the next sentence false.
 - The text that the change adds or edits obeys STE.md, and it has no em dash (CLAUDE.md §2.3, §2.4).
 - The title and the description agree with the diff.
+  For each sentence that gives a value, a cause, or an effect, look for an input or a branch that makes it false.
+  A word such as "each", "only", or "never" is true only when it holds on every branch.
+- Each choice of the diff that needs a Decided item has one (§3.1).
 
 ## 3. The description
 
@@ -78,9 +82,15 @@ A part with two or more items puts each item on its own line, in a nested list:
 |---|---|
 | Fixed | The finding and the file of the fix. Then the reach of the cause (CLAUDE.md §1.4): the places that you searched, or an area for a wider look. |
 | Rejected | The finding and the reason under CLAUDE.md §1.5. |
-| Decided | A choice that the task left open and that the author made, such as a threshold, a default, or a fallback. Then the option that the author did not take, and the reason. |
+| Decided | A choice that the task left open and that the author made, when the rule below the table asks for an item. Then the option that the author did not take, and the reason. |
 | Look again | An area or a risk that needs a second view, and the reason. |
 | Not verified | A check that the author did not do and that the CI of the pull request does not do (CLAUDE.md §1.6). Examples are a browser check, an input that the author could not make, and a hunk that no test kills (`workflow` §1.1). |
+
+A choice of the diff is a new or changed constant, default, fallback, limit, cache life, order, or behavior that the task did not give.
+The default of a public prop, a fallback, and a behavior always need a Decided item.
+Each other choice needs an item only when no comment at its code gives the reason.
+A comment that tells only what the value is does not give its reason.
+Prefer the comment, because it stays with the code after the merge.
 
 This form is the one source of the section.
 Other files point to it and do not restate it.
@@ -102,7 +112,7 @@ These are findings:
 - a missing necessary part of a section that exists;
 - an item that is not true;
 - an item that leaves out a field of the table of §3.1, such as a Fixed item with no reach;
-- a choice of the diff that the task left open and that no Decided item lists;
+- a choice of the diff that needs a Decided item (§3.1) and has none, with all such choices in one finding;
 - a skip of the `review` skill for a change that has behavior (`workflow` §5.2).
 
 These are not findings:

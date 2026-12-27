@@ -25,6 +25,8 @@ A failure in a test that the change reaches is real until you find its cause.
 2.1 When you accept a finding, reply with the reason that the [`review`](../review/SKILL.md) skill did not find it.
 
 2.2 When no rule of [`rules.md`](../review/rules.md) covers the finding, propose a rule.
+When a rule covers it, name the step of the `review` skill or of the [`reviewer`](../../agents/reviewer.md) agent that missed it, or tell that no step applies the rule.
+When an earlier pull request had the same miss, propose a change to that step, or a new step.
 
 2.3 Fix each finding that you accept, also a Nit, and push the fix at once.
 Then resolve its thread.

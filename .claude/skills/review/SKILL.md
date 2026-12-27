@@ -38,6 +38,10 @@ mkdir -p "$W"
 - `$W/description.md`: the title on the first line, then the description up to the line `## Review`.
 - `$W/review-section.md`: the `## Review` section, from the record so far (§6).
 
+Before you write the files, search the diff for each choice ([`rules.md`](rules.md) §3.1), and do not list the choices from memory.
+Give each choice a comment with its reason or a Decided item, as that section tells.
+Commit the new comments before the round.
+
 When a pull request is open, take the title and the description from it (`gh api repos/{owner}/{repo}/pulls/<number>`).
 Always write the section from the record.
 Do not give the reviewer a note of yours or your reasoning (`reviewer` §2.3).
@@ -118,7 +122,7 @@ Fill each part from these sources:
 
 - Fixed: each fixed finding of the record, with its file and its reach.
 - Rejected: each rejected finding with its reason, and each refuted finding with the reason of the verifier.
-- Decided: each choice that the task left open and that you made, with the option that you did not take and the reason.
+- Decided: each choice of the search of §1.3 that needs an item, with the option that you did not take and the reason.
 - Look again: each open finding after round 3 with its reason, and each area or risk that you know needs a second view.
 - Not verified: each check that you did not do and that CI does not do.
 
