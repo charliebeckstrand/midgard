@@ -69,10 +69,11 @@ export function filteredColumns<C extends Pick<GridColumn<unknown>, 'id'>>(
  * sorted column shows on a wide screen. The title of that column is in the
  * accessible name of the button, and on the button without `sortIconOnly`. The
  * two buttons have no border, so the search field is the one box of the row.
+ *
  * The filter menu opens the same sheet as the filter button of the column
  * header, which stays mounted in the hidden row. While a filter is on, the
  * filter button takes the look of that header button and names the columns
- * that filter, and the filter menu offers "Clear filters".
+ * that filter. The filter menu then offers "Clear filters".
  *
  * @internal
  */
