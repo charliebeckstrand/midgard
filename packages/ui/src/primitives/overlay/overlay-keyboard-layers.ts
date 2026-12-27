@@ -32,6 +32,10 @@ import { opensKeyboard, takesText } from '../focus/focus-keyboard'
  * page. It does so from the time that a layer owns the keyboard until the page is
  * back at its place. The pan is one value for the whole stack ({@link followPan}).
  *
+ * In a pinch zoom, the browser pans to the field, also in a layer. So no box gets
+ * shorter for the keyboard in a zoom, because a shorter panel can hide the field from
+ * that pan. A box that fits the keyboard before the zoom keeps its fit.
+ *
  * The panel in a shorter box is shorter too, so its body can hide the field that the
  * reader tapped. The body then scrolls to the field ({@link revealField}). The panel does
  * not move for it.
@@ -314,13 +318,15 @@ function followPan(viewport: VisualViewport) {
  * A layer that travels keeps its fit from the time that the keyboard covers a
  * part of the largest viewport. The fit then goes to each height of the visual
  * viewport: at once to a shorter one, and in one travel to a taller one
- * ({@link startTravel}). Only the owner of the keyboard gets shorter. A screen
- * that turns ends the fit, because the keyboard does not change the width. A
- * desktop browser covers no part of the largest viewport, so there the box
- * follows the window.
+ * ({@link startTravel}). Only the owner of the keyboard gets shorter, and not in a
+ * pinch zoom. A screen that turns ends the fit, because the keyboard does not
+ * change the width. A desktop browser covers no part of the largest viewport, so
+ * there the box follows the window.
  */
 function fitLayer(layer: KeyboardLayer, viewport: VisualViewport, turned: boolean) {
-	if (!layer.fitted || layer.height === null || turned) {
+	if (turned) layer.height = null
+
+	if (!layer.fitted || layer.height === null) {
 		land(layer)
 
 		startFit(layer, viewport)
@@ -328,7 +334,9 @@ function fitLayer(layer: KeyboardLayer, viewport: VisualViewport, turned: boolea
 		return
 	}
 
-	const next = layer === owner ? screen.height : Math.max(layer.height, screen.height)
+	const shortens = layer === owner && !zoomed(viewport)
+
+	const next = shortens ? screen.height : Math.max(layer.height, screen.height)
 
 	if (next === layer.height) return
 
@@ -352,9 +360,26 @@ function fitLayer(layer: KeyboardLayer, viewport: VisualViewport, turned: boolea
  * a height that mixes the two is wrong between the two changes.
  */
 function startFit(layer: KeyboardLayer, viewport: VisualViewport) {
-	layer.height = layer === owner && !zoomed(viewport) ? viewport.height : null
+	layer.height = layer === owner ? ownerHeight(layer, viewport) : null
 
 	layer.fitted = layer.travels && layer.height !== null && covered(layer, viewport)
+}
+
+/**
+ * The height that the owner `layer` takes now. In a pinch zoom, a box that fits the
+ * keyboard gets no shorter. A box as tall as the largest viewport takes no height, so it
+ * follows the window.
+ */
+function ownerHeight(layer: KeyboardLayer, viewport: VisualViewport): number | null {
+	if (!zoomed(viewport)) return viewport.height
+
+	const backdrop = layer.backdrop.current
+
+	if (layer.height === null || backdrop === null) return null
+
+	const height = Math.max(layer.height, screen.height)
+
+	return height < backdrop.offsetHeight - 1 ? height : null
 }
 
 /**
@@ -438,9 +463,13 @@ function write(layer: KeyboardLayer) {
  * first one. So the field gets this focus before the default action, and again at the
  * click, which is in the same task. The default action still puts the caret at the
  * finger. A tap on editable content is on an element in the field, so it keeps the
- * pan.
+ * pan. A tap in a pinch zoom keeps the pan too, because no layer gets shorter for it.
  */
 function holdPage(event: MouseEvent) {
+	const viewport = window.visualViewport
+
+	if (viewport && zoomed(viewport)) return
+
 	const field = event.target instanceof Element ? event.target : null
 
 	if (!takesText(field) || !findLayer(field)) return
