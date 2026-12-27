@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ComboChart } from '../../modules/chart/combo-chart'
 import { LineChart } from '../../modules/chart/line-chart'
 import { LocaleProvider } from '../../providers/locale'
-import { allBySlot, bySlot, renderUI } from '../helpers'
+import { allBySlot, bySlot, getSlot, renderUI } from '../helpers'
 
 /** A quarter of daily rows keyed by ISO date, `2026-01-01` onward. */
 const DAILY = Array.from({ length: 90 }, (_, index) => {
@@ -102,6 +102,38 @@ describe('chart time axis', () => {
 
 		// Hour ticks find no boundary here, and an empty tick list drew a blank axis.
 		expect(bySlot(container, 'chart-axis-x')?.textContent).toContain('10:15')
+	})
+
+	it.each([
+		['40 days of rows six hours apart', 160, 21_600_000, /^Jun \d+$|^Jul \d+$/],
+		['five minutes of rows 25 seconds apart', 12, 25_000, /^12:0\d\sAM$/],
+	])('labels %s on a narrow chart', (_, count, step, label) => {
+		// The span crosses one boundary of the interval nearest the tick target. The
+		// row labels are long, so two of them do not fit this width.
+		const start = Date.UTC(2026, 5, 2, 0, 1)
+
+		const { container } = renderUI(
+			<LocaleProvider locale="en-US" timeZone="UTC">
+				<LineChart
+					aria-label="Load"
+					data={Array.from({ length: count }, (_, index) => ({
+						at: start + index * step,
+						load: index,
+					}))}
+					series={[{ xKey: 'at', yKey: 'load', yName: 'Load' }]}
+					width={380}
+					axes={{ x: { type: 'time' } }}
+				/>
+			</LocaleProvider>,
+		)
+
+		const labels = [...getSlot(container, 'chart-axis-x').querySelectorAll('text')].map(
+			(text) => text.textContent ?? '',
+		)
+
+		expect(labels.length).toBeGreaterThan(1)
+
+		for (const text of labels) expect(text).toMatch(label)
 	})
 
 	it('reads the tooltip and table categories as formatted dates', () => {

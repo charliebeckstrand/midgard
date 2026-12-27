@@ -612,7 +612,8 @@ export function ChartCartesianFrame({
 					band={chart.band}
 					count={count}
 					orientation={orientation}
-					selected={bars === false ? chart.selected : null}
+					// A drawn bar shows the held selection itself: the others recede.
+					selected={chart.visible.some((meta) => meta.swatch === 'rect') ? null : chart.selected}
 				/>
 			)}
 
