@@ -44,7 +44,7 @@ function stepIndex(absMs: number): number {
  * The relative text of an age, such as "5 minutes ago": the rounded magnitude
  * in the unit of the age, signed by `diffMs`. An age that rounds to zero is
  * "now". Each other text has its count, such as "1 day ago" and not
- * "yesterday", because an age does not tell the calendar day, month, or year.
+ * "yesterday". An age does not tell the calendar day, month, or year.
  *
  * @param locale - The locale of the text, or `undefined` for the default of the runtime.
  * @param diffMs - The age in milliseconds, negative for the past.
