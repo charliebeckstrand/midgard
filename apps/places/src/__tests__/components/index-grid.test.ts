@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { IndexGridProps } from '../../components/index-drawer'
@@ -128,6 +128,26 @@ describe('IndexGrid', () => {
 		rerender(h(IndexGrid<Place>, { ...props([a, b, c]), region: 'Washington' }))
 
 		expect(names()).toEqual(['a', 'b', 'c'])
+	})
+
+	it('keeps a filter that the reader applied when its last row goes, and lets the reader clear it', async () => {
+		const { rerender } = render(h(IndexGrid<Place>, { ...props([a, b, c]), region: null }))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Filter Region' }))
+
+		fireEvent.click(await screen.findByRole('checkbox', { name: /^Washington/ }))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+
+		await waitFor(() => expect(names()).toEqual(['b', 'c']))
+
+		rerender(h(IndexGrid<Place>, { ...props([a]), region: null }))
+
+		expect(screen.getByText(EMPTY)).toBeInTheDocument()
+
+		fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+		expect(names()).toEqual(['a'])
 	})
 
 	// jsdom has no layout, so the test gives the list its height, and gives the

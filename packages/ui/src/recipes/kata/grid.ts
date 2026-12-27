@@ -371,7 +371,7 @@ export const k = {
 			'block min-w-full max-w-full',
 			'sm:table sm:min-w-0 sm:max-w-none',
 			// The hit area of a control at the edge of a row can go past the row. The clip
-			// keeps it from giving the scroll container a sideways scroll.
+			// hides that part, so the scroll container gets no sideways scroll.
 			'overflow-x-clip sm:overflow-x-visible',
 			'[&>thead]:hidden sm:[&>thead]:table-header-group',
 			'[&>colgroup]:hidden sm:[&>colgroup]:table-column-group',
