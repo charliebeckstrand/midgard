@@ -1,0 +1,52 @@
+import { expect, it, vi } from 'vitest'
+import { createRecord, fetchRecord, fetchRecords, removeRecords } from '../../api/records-api'
+import { releaseDraft } from '../../utilities/release-draft'
+import { makeRecord, makeRelease } from '../fixtures'
+
+/** Each request that a call sends. */
+const send = vi.hoisted(() => vi.fn<(method: string, path: string, init?: unknown) => unknown>())
+
+vi.mock('shared/mimir', () => ({
+	createMimirClient: () => {
+		const answer = (method: string) => async (path: string, init?: unknown) => ({
+			data: send(method, path, init),
+			response: { ok: true, status: 200 },
+		})
+
+		return { GET: answer('GET'), POST: answer('POST') }
+	},
+}))
+
+const { signal } = new AbortController()
+
+const draft = releaseDraft(makeRelease())
+
+it.each([
+	['reads the list', () => fetchRecords(signal), 'GET', '/api/vinyl', { signal }],
+	[
+		'reads one record',
+		() => fetchRecord('r1', signal),
+		'GET',
+		'/api/vinyl/{id}',
+		{ params: { path: { id: 'r1' } }, signal },
+	],
+	['adds a record', () => createRecord(draft), 'POST', '/api/vinyl', { body: draft }],
+])('%s', async (_, call, ...request) => {
+	const record = makeRecord()
+
+	send.mockReset().mockReturnValue(record)
+
+	expect(await call()).toBe(record)
+
+	expect(send).toHaveBeenCalledExactlyOnceWith(...request)
+})
+
+it('removes records', async () => {
+	send.mockReset()
+
+	await removeRecords(['r1', 'r2'])
+
+	expect(send).toHaveBeenCalledExactlyOnceWith('POST', '/api/vinyl/remove', {
+		body: { ids: ['r1', 'r2'] },
+	})
+})

@@ -63,6 +63,12 @@ it('gives the barcode that the camera sees', async () => {
 	await waitFor(() => expect(onScan).toHaveBeenCalledExactlyOnceWith(BARCODE))
 })
 
+it('shows what the page puts under the picture', () => {
+	setup({ children: <p>In Rainbows</p> })
+
+	expect(screen.getByText('In Rainbows')).toBeInTheDocument()
+})
+
 it('goes to the search on a press', () => {
 	const onSearch = vi.fn()
 

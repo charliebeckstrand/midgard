@@ -4,16 +4,16 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchAlbum, fetchRelease } from '../../api/catalog-api'
-import { createRecord, fetchRecords, removeRecords } from '../../api/records-api'
+import { createRecord, removeRecords } from '../../api/records-api'
 import { ReleaseDrawer } from '../../components/release-drawer'
-import type { Album } from '../../types'
+import { recordKeys } from '../../queries/records-queries'
+import type { Album, VinylRecord } from '../../types'
 import { makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('../../api/catalog-api', () => ({ fetchAlbum: vi.fn(), fetchRelease: vi.fn() }))
 
 vi.mock('../../api/records-api', () => ({
 	createRecord: vi.fn(),
-	fetchRecords: vi.fn(),
 	removeRecords: vi.fn(),
 }))
 
@@ -34,8 +34,6 @@ beforeEach(() => {
 		.mockReset()
 		.mockResolvedValue(makeAlbum({ pressings: [british, makePressing()] }))
 
-	vi.mocked(fetchRecords).mockReset().mockResolvedValue([])
-
 	vi.mocked(createRecord).mockReset().mockResolvedValue(makeRecord())
 
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
@@ -43,9 +41,13 @@ beforeEach(() => {
 
 const onAdded = vi.fn()
 
-function setup(album: Album = makeAlbum()) {
+function setup(album: Album = makeAlbum(), held: VinylRecord[] = []) {
+	const client = new QueryClient()
+
+	client.setQueryData(recordKeys.list, held)
+
 	render(
-		<QueryClientProvider client={new QueryClient()}>
+		<QueryClientProvider client={client}>
 			<UIProvider>
 				<ReleaseDrawer picked={{ album, scanned: false }} onClose={() => {}} onAdded={onAdded} />
 			</UIProvider>
@@ -306,9 +308,7 @@ it('waits for the pressing before it can go in', () => {
 })
 
 it('tells that the collection holds the pressing, and adds another copy', async () => {
-	vi.mocked(fetchRecords).mockResolvedValue([makeRecord({ id: 'r0' })])
-
-	setup()
+	setup(makeAlbum(), [makeRecord({ id: 'r0' })])
 
 	const button = await findAdd('Add another')
 

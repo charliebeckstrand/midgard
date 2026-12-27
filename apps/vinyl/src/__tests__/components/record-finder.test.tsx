@@ -4,14 +4,15 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchAlbum, fetchRelease, searchCatalog } from '../../api/catalog-api'
-import { createRecord, fetchRecords, removeRecords } from '../../api/records-api'
+import { createRecord, removeRecords } from '../../api/records-api'
 import type { BarcodeScannerProps } from '../../components/barcode-scanner'
 import { HeaderFinder, RecordFinderProvider, StartFinder } from '../../components/record-finder'
 // The press on a button starts the first load of the search, the scanner, and the
 // drawer. A cold load can take longer than the budget of `findByRole`, so the file
 // loads them at collection (CONVENTIONS §10.14).
 import '../../components/record-finder/finder-panels'
-import type { Album } from '../../types'
+import { recordKeys } from '../../queries/records-queries'
+import type { Album, VinylRecord } from '../../types'
 import { makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('../../api/catalog-api', () => ({
@@ -22,7 +23,6 @@ vi.mock('../../api/catalog-api', () => ({
 
 vi.mock('../../api/records-api', () => ({
 	createRecord: vi.fn(),
-	fetchRecords: vi.fn(),
 	removeRecords: vi.fn(),
 }))
 
@@ -53,16 +53,18 @@ beforeEach(() => {
 
 	vi.mocked(fetchAlbum).mockReset().mockResolvedValue(makeAlbum())
 
-	vi.mocked(fetchRecords).mockReset().mockResolvedValue([])
-
 	vi.mocked(createRecord).mockReset().mockResolvedValue(makeRecord())
 
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
 })
 
-function setup(buttons = <HeaderFinder />) {
+function setup(buttons = <HeaderFinder />, held: VinylRecord[] = []) {
+	const client = new QueryClient()
+
+	client.setQueryData(recordKeys.list, held)
+
 	render(
-		<QueryClientProvider client={new QueryClient()}>
+		<QueryClientProvider client={client}>
 			<UIProvider>
 				<RecordFinderProvider>{buttons}</RecordFinderProvider>
 			</UIProvider>
@@ -144,14 +146,12 @@ describe('the search', () => {
 	})
 
 	it('marks an album that the collection holds', async () => {
-		vi.mocked(fetchRecords).mockResolvedValue([makeRecord()])
-
 		vi.mocked(searchCatalog).mockResolvedValue([
 			makeAlbum(),
 			makeAlbum({ id: 'other', title: 'Kid A' }),
 		])
 
-		setup()
+		setup(<HeaderFinder />, [makeRecord()])
 
 		await search('radiohead')
 
@@ -300,6 +300,30 @@ describe('a scan', () => {
 		await waitFor(() => expect(screen.queryByText('Added')).toBeNull())
 
 		expect(removeRecords).toHaveBeenCalledExactlyOnceWith(['r1'])
+	})
+
+	it('starts the next visit to the scanner with no card', async () => {
+		setup()
+
+		await scan()
+
+		const add = await screen.findByRole('button', { name: 'Add to collection' })
+
+		await waitFor(() => expect(add).toBeEnabled())
+
+		fireEvent.click(add)
+
+		expect(await screen.findByText('Added')).toBeInTheDocument()
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		act(() => scanner.onOpenChange(false))
+
+		press('Scan')
+
+		expect(await screen.findByText('Camera')).toBeInTheDocument()
+
+		expect(screen.queryByText('Added')).toBeNull()
 	})
 
 	it('lists only the pressings that have the barcode', async () => {

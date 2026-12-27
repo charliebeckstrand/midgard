@@ -29,7 +29,7 @@ The address names the open record, as `/?record={id}`, so Back closes it (`src/h
 One press adds a pressing of the catalog, with no form.
 `src/utilities/release-draft.ts` copies what MusicBrainz tells about it, because the collection must not change or go empty when MusicBrainz does.
 After an add, the same button is Undo.
-An add after a scan goes back to the camera, for a stack of records.
+After a scan that matches one album, an add goes back to the camera for the next sleeve.
 
 ## The catalog
 
