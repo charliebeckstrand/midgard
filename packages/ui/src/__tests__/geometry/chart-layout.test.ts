@@ -633,9 +633,14 @@ describe('verticalLayout time axis', () => {
 	})
 
 	it('draws the category labels where one calendar tick falls in the span', () => {
-		// Six months at a target of four ticks take a quarter step, and only
-		// April starts a quarter. One label does not show the order of the axis.
-		const layout = vertical(dated(6))
+		// Six rows in 0.9 seconds cross one second, the finest boundary. One label
+		// does not show the order of the axis.
+		const start = Date.UTC(2026, 0, 15, 10, 0, 0, 500)
+
+		const layout = vertical({
+			...dated(6),
+			times: Array.from({ length: 6 }, (_, index) => start + index * 180),
+		})
 
 		expect(layout.bandTicks.map((tick) => tick.label)).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
 	})

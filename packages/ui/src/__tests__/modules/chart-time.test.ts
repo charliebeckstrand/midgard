@@ -309,6 +309,39 @@ describe('timeTicks', () => {
 		])
 	})
 
+	it('steps down until an interval gives two ticks', () => {
+		// The quarter gives no tick from 1 July 06:00 to 31 August, and the month
+		// gives 1 August alone. The week gives a tick each Sunday.
+		const start = new Date(2026, 6, 1, 6).getTime()
+
+		const times = Array.from({ length: 247 }, (_, index) => start + index * 21_600_000)
+
+		const ticks = timeTicks({
+			times,
+			band: band(247, 160),
+			tickTarget: 2,
+			axisLength: 160,
+			locale: 'en-US',
+		})
+
+		expect(ticks?.map((tick) => tick.label)).toEqual(['Jul 5', 'Aug 9'])
+	})
+
+	it('steps down to seconds, the finest interval', () => {
+		// Only 10:00:05 is on a step of five seconds from 10:00:01 to 10:00:06.
+		const start = new Date(2026, 5, 1, 10, 0, 1).getTime()
+
+		const ticks = timeTicks({
+			times: [start, start + 5_000],
+			band: band(2),
+			tickTarget: 2,
+			axisLength: 600,
+			locale: 'en-US',
+		})
+
+		expect(ticks?.map((tick) => tick.label)).toEqual(['00:01', '00:03', '00:05'])
+	})
+
 	it('returns null when no calendar boundary falls inside the span', () => {
 		// Three rows inside one second cross no second boundary.
 		const start = new Date(2026, 5, 1, 10, 0, 0, 100).getTime()

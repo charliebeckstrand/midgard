@@ -616,12 +616,13 @@ export type TimeTicksOptions = {
 
 /**
  * Calendar-boundary ticks for a date-keyed band axis. When the interval nearest
- * the target gives fewer than two ticks, the next finer interval gives them.
+ * the target gives fewer than two ticks, the first finer interval that gives
+ * two or more takes its place.
  *
  * @returns The ticks, each with its position and formatted label, or `null`
  * when no tick falls inside the span. That is the result when fewer than two
  * rows carry a parseable, spanning date. It is also the result when the span
- * crosses no boundary of these intervals, as a span inside one second
+ * crosses no boundary of the finest interval, as a span inside one second
  * does. The caller then falls back to the category labels, which a time axis
  * writes as its readout does ({@link timeCategory}).
  * @internal
@@ -650,16 +651,17 @@ export function timeTicks(options: TimeTicksOptions): ChartAxisTick[] | null {
 
 	const walk: BoundaryWalk = { anchors, band, locale, timeZone }
 
-	const index = intervalIndex(spanMs / target)
+	let index = intervalIndex(spanMs / target)
 
-	const chosen = boundaryTicks(INTERVALS[index] as TimeInterval, walk)
+	let ticks = boundaryTicks(INTERVALS[index] as TimeInterval, walk)
 
-	const finer = INTERVALS[index - 1]
+	// The span can cross few boundaries of the chosen interval, and one tick does
+	// not show the order of the axis.
+	while (ticks.length < 2 && index > 0) {
+		index--
 
-	// The span can hold few steps of the chosen interval, and one tick does not
-	// show the order of the axis. The span is longer than `target` steps of the
-	// next finer interval.
-	const ticks = chosen.length < 2 && finer ? boundaryTicks(finer, walk) : chosen
+		ticks = boundaryTicks(INTERVALS[index] as TimeInterval, walk)
+	}
 
 	if (ticks.length === 0) return null
 
