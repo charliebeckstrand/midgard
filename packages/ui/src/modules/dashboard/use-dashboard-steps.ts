@@ -22,6 +22,7 @@ import type { DashboardCell } from './engine/dashboard-layout'
 import { fits, moveCell, readingOrder, sameGeometry } from './engine/dashboard-layout'
 import { stepSpan } from './engine/dashboard-resize'
 import type { DashboardStore } from './engine/dashboard-store'
+import type { DashboardLimits } from './engine/dashboard-tiling'
 import type { DashboardStepHandlers, DashboardTileStep } from './types'
 import { resizeContext, tilingLimits } from './use-dashboard-resize'
 
@@ -61,7 +62,10 @@ export type DashboardStepsOptions = {
 	commit: (cells: readonly DashboardCell[], returns?: boolean) => DashboardCommit
 	/** The ids of the tiles that changed from outside since the start of the live lift. */
 	readOutside: () => ReadonlySet<string>
-	/** The layout at the start of the live lift, or `null` when a step starts from the layout of now. */
+	/**
+	 * The layout at the start of a live lift in the re-pack, or `null` when a step
+	 * starts from the layout of now.
+	 */
 	readStart: () => readonly DashboardCell[] | null
 }
 
@@ -107,6 +111,41 @@ function planSize(
 }
 
 /**
+ * The plan of a move of the tile `id` by one place in the reading order of
+ * `snapshot`, or `null` when the move changes nothing. The new layout comes from
+ * `from`, the layout at the start of the lift.
+ */
+function planPlace(
+	snapshot: readonly DashboardCell[],
+	from: readonly DashboardCell[],
+	id: string,
+	sign: 1 | -1,
+	columns: number,
+	limits: DashboardLimits,
+	intl: IntlShape,
+	label: string,
+): DashboardStepPlan | null {
+	const total = snapshot.length
+
+	const index = readingOrder(snapshot).indexOf(id) + sign
+
+	if (index < 0 || index >= total) return null
+
+	// The place at the start gives the layout at the start.
+	const cells =
+		readingOrder(from).indexOf(id) === index
+			? [...from]
+			: stackPreview(from, id, index, columns, limits)
+
+	// A static tile can stop the tile before its new place.
+	if (cells === null || sameGeometry(cells, snapshot)) return null
+
+	const position = readingOrder(cells).indexOf(id) + 1
+
+	return { cells, say: () => describeStackMove(intl, label, { position, total }) }
+}
+
+/**
  * The plan of one move of the tile `id`, or `null` when the move changes
  * nothing. In the re-pack, "up" and "down" move the tile one place in reading
  * order, and the tile has no other move. There, each step of a lift starts from
@@ -131,28 +170,12 @@ function planMove(
 
 	const { columns } = store.getState()
 
-	if (view.projected) {
+	if (view.projected || start !== null) {
 		if (move.axis !== 'y') return null
 
-		const order = readingOrder(snapshot)
+		const limits = tilingLimits(store, measure.pitch, undefined, start)
 
-		const index = order.indexOf(id) + move.sign
-
-		if (index < 0 || index >= order.length) return null
-
-		const from = start ?? snapshot
-
-		const limits = tilingLimits(store, measure.pitch, undefined, from)
-
-		// The place at the start gives the layout at the start.
-		const cells =
-			readingOrder(from).indexOf(id) === index
-				? [...from]
-				: stackPreview(from, id, index, columns, limits)
-
-		const place = { position: index + 1, total: order.length }
-
-		return cells && { cells, say: () => describeStackMove(intl, label, place) }
+		return planPlace(snapshot, start ?? snapshot, id, move.sign, columns, limits, intl, label)
 	}
 
 	const preview = stepPreview(snapshot, id, move, columns, tilingLimits(store, measure.pitch))
@@ -295,16 +318,17 @@ export function useDashboardSteps({
 			const label = store.getState().demands.get(id)?.label ?? id
 
 			// The re-pack names the place in reading order, and the saved layout names the cell.
-			const say = store.getView().projected
-				? () => {
-						const order = readingOrder(cells)
+			const say =
+				store.getView().projected || readStart() !== null
+					? () => {
+							const order = readingOrder(cells)
 
-						return describeStackCancel(intl, label, {
-							position: order.indexOf(id) + 1,
-							total: order.length,
-						})
-					}
-				: () => describeDragCancel(intl, label, cell, store.getState().columns)
+							return describeStackCancel(intl, label, {
+								position: order.indexOf(id) + 1,
+								total: order.length,
+							})
+						}
+					: () => describeDragCancel(intl, label, cell, store.getState().columns)
 
 			const { kept, failure } = commitCells(cells, true)
 
@@ -314,7 +338,7 @@ export function useDashboardSteps({
 
 			return kept
 		},
-		[store, intl, commitCells, readOutside],
+		[store, intl, commitCells, readOutside, readStart],
 	)
 
 	return { tileSteps, stepTile, returnTile }

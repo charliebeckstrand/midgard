@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { DashboardLayoutItem, DashboardTileProps } from '../../modules/dashboard'
 import { Dashboard, DashboardTile } from '../../modules/dashboard'
 import { readingOrder } from '../../modules/dashboard/engine/dashboard-layout'
-import { fireEvent, renderUI, screen } from '../helpers'
+import { expectAnnouncement, fireEvent, renderUI, screen } from '../helpers'
 import { stubCanvasWidth } from '../helpers/dashboard-board'
 
 /**
@@ -156,6 +156,68 @@ describe('a keyboard lift in the re-pack', () => {
 
 		// Orders goes one place on from its place of now, which is between the charts.
 		expect(readingOrder(board.layout)).toEqual(['b', 'c', 'regions', 'orders', 'mix', 'trend'])
+	})
+
+	it('keeps the order of a lift when a step ends the re-pack', async () => {
+		// The "Operations" template of the docs. The first step makes each tile as wide as the board.
+		const operations = [
+			{ id: 'units', x: 0, y: 0, w: 12, h: 27 },
+			{ id: 'bars', x: 12, y: 0, w: 12 },
+			{ id: 'orders', x: 0, y: 27, w: 24, h: 44 },
+		]
+
+		const { board, press } = liftOrders(operations, {
+			units: { minWidth: 260 },
+			bars: { ratio: 16 / 9 },
+			orders: { minWidth: 480 },
+		})
+
+		press('ArrowUp')
+
+		expect(rows(board.layout)).toEqual(['units 24', 'orders 24', 'bars 24'])
+
+		press('ArrowUp')
+
+		expect(rows(board.layout)).toEqual(['orders 24', 'units 12, bars 12'])
+
+		press('ArrowDown', 2)
+
+		expect(board.layout).toEqual(operations)
+
+		press('ArrowUp')
+
+		press('Escape')
+
+		expect(board.layout).toEqual(operations)
+
+		await expectAnnouncement(/position 3 of 3/, 'assertive')
+	})
+
+	it('saves nothing for a step that a static tile stops, and goes on from there', async () => {
+		const { board, press } = liftOrders(
+			[
+				{ id: 'fixed', x: 0, y: 0, w: 24, h: 8, static: true },
+				{ id: 'b', x: 0, y: 8, w: 12, h: 20 },
+				{ id: 'd', x: 12, y: 8, w: 12, h: 20 },
+				{ id: 'orders', x: 0, y: 28, w: 24, h: 20 },
+			],
+			{},
+		)
+
+		press('ArrowUp', 2)
+
+		await expectAnnouncement(/position 2 of 4/)
+
+		const { saves } = board
+
+		press('ArrowUp')
+
+		expect(board.saves).toBe(saves)
+
+		// The next step down gives its own place, and the stopped step gave none.
+		press('ArrowDown')
+
+		await expectAnnouncement(/position 3 of 4/)
 	})
 
 	it('saves nothing for a step past the first place', () => {

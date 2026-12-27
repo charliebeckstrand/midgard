@@ -16,7 +16,8 @@
  * Each answer comes from the snapshot at the start of the gesture. An empty space
  * that the saved layout has stays until a move uses it, or until the last tile
  * leaves its row. A reorder that divides a row ({@link divideRow}) closes each
- * empty space in that row. A static tile never
+ * empty space in that row, and so does one that puts the tiles of a row that it
+ * leaves side by side. A static tile never
  * moves, so an answer that needs it to move does not count.
  */
 

@@ -55,7 +55,8 @@ const LEAST_RESIZE_HEIGHT = 4
  * the re-pack, the widths read the narrowest canvas that shows the saved layout.
  * So a reorder there never makes the board need a wider canvas.
  *
- * @param cells - The layout that the change starts from. The default is the saved layout.
+ * @param stack - The layout that a reorder in the re-pack starts from. The default
+ * is the saved layout when the board paints the re-pack.
  *
  * @internal
  */
@@ -63,20 +64,30 @@ export function tilingLimits(
 	store: DashboardStore,
 	pitch: number,
 	leastHeight = LEAST_HEIGHT,
-	cells: readonly DashboardCell[] = store.getView().canonical,
+	stack: readonly DashboardCell[] | null = null,
 ): DashboardLimits {
 	const { columns, gap, demands } = store.getState()
 
-	const { projected } = store.getView()
+	const { projected, canonical } = store.getView()
 
-	const stackedFloor = ({ minWidth = 0, minSize }: DashboardTileDemands) =>
-		Math.max(minSize?.w ?? LEAST_WIDTH, legibleColumns(minWidth, cells, { gap, columns, demands }))
+	const from = stack ?? (projected ? canonical : null)
+
+	const floor = (demand: DashboardTileDemands) => {
+		if (from === null) return resizeFloor(demand, { columns, gap, pitch })
+
+		const { minWidth = 0, minSize } = demand
+
+		return Math.max(
+			minSize?.w ?? LEAST_WIDTH,
+			legibleColumns(minWidth, from, { gap, columns, demands }),
+		)
+	}
 
 	return new Map(
 		[...demands].map(([id, demand]) => [
 			id,
 			{
-				minW: projected ? stackedFloor(demand) : resizeFloor(demand, { columns, gap, pitch }),
+				minW: floor(demand),
 				minH: demand.minSize?.h ?? leastHeight,
 				maxW: demand.maxSize?.w,
 				maxH: demand.maxSize?.h,
