@@ -5,7 +5,7 @@ import { createElement as h } from 'react'
 import { writeCookie } from 'ui/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GameSettingsProvider } from '../components/game-settings'
-import { useGameSetting } from '../hooks/use-game-setting'
+import { useGameSetting, useGameSettingChange } from '../hooks/use-game-setting'
 import type { GameSettings } from '../utilities/settings'
 import { SETTINGS } from '../utilities/settings'
 
@@ -33,6 +33,13 @@ function renderSetting<Name extends keyof GameSettings>(
 		h(GameSettingsProvider, { settings, children })
 
 	return renderHook(() => useGameSetting(name), { wrapper })
+}
+
+/** Puts the copy `value` of a setting in the storage as another tab does, and gives this tab the event. */
+function writeCopyInOtherTab(cookie: string, value: string) {
+	window.localStorage.setItem(cookie, value)
+
+	window.dispatchEvent(new StorageEvent('storage', { key: cookie, newValue: value }))
 }
 
 describe('useGameSetting', () => {
@@ -102,17 +109,42 @@ describe('useGameSetting', () => {
 		expect(window.localStorage.getItem(cookie)).toBe('off')
 	})
 
-	it('follows a write in another tab', () => {
+	it('follows a write in another tab before and after its cookie comes', () => {
+		const { cookie } = SETTINGS.autoDraw
+
+		writeCookie(cookie, 'on')
+
+		const { result, rerender } = renderSetting('autoDraw')
+
+		// The `storage` event of a write in another tab can come before this tab
+		// can read the cookie of that write.
+		act(() => writeCopyInOtherTab(cookie, 'off'))
+
+		expect(result.current[0]).toBe(false)
+
+		writeCookie(cookie, 'off')
+
+		rerender()
+
+		expect(result.current[0]).toBe(false)
+
+		// The cookie held the value of the copy, so the cookie wins again.
+		writeCookie(cookie, 'on')
+
+		rerender()
+
+		expect(result.current[0]).toBe(true)
+	})
+
+	it('reads the cookie when another tab removes the copy', () => {
+		const { cookie } = SETTINGS.autoDraw
+
+		writeCookie(cookie, 'off')
+
 		const { result } = renderSetting('autoDraw')
 
-		// Another tab writes the shared cookie and the copy in its storage, and
-		// this tab gets the `storage` event of the copy.
 		act(() => {
-			writeCookie(SETTINGS.autoDraw.cookie, 'off')
-
-			window.dispatchEvent(
-				new StorageEvent('storage', { key: SETTINGS.autoDraw.cookie, newValue: 'off' }),
-			)
+			window.dispatchEvent(new StorageEvent('storage', { key: cookie, newValue: null }))
 		})
 
 		expect(result.current[0]).toBe(false)
@@ -147,5 +179,64 @@ describe('useGameSetting', () => {
 		expect(showScore.result.current[0]).toBe(false)
 
 		expect(autoDraw.result.current[0]).toBe(true)
+	})
+})
+
+describe('useGameSettingChange', () => {
+	const { cookie } = SETTINGS.autoDraw
+
+	it('runs the action one time for a change in another tab, before its cookie comes', () => {
+		writeCookie(cookie, 'off')
+
+		const onChange = vi.fn()
+
+		renderHook(() => useGameSettingChange('autoDraw', onChange))
+
+		writeCopyInOtherTab(cookie, 'on')
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(true)
+
+		writeCookie(cookie, 'on')
+
+		writeCopyInOtherTab(cookie, 'on')
+
+		expect(onChange).toHaveBeenCalledOnce()
+	})
+
+	it('starts from the copy when the component mounts before the cookie comes', () => {
+		writeCookie(cookie, 'off')
+
+		const reader = renderSetting('autoDraw')
+
+		act(() => writeCopyInOtherTab(cookie, 'on'))
+
+		expect(reader.result.current[0]).toBe(true)
+
+		const onChange = vi.fn()
+
+		renderHook(() => useGameSettingChange('autoDraw', onChange))
+
+		// A change of a different setting changes nothing here.
+		act(() => writeCopyInOtherTab(SETTINGS.showScore.cookie, 'on'))
+
+		expect(onChange).not.toHaveBeenCalled()
+
+		writeCookie(cookie, 'on')
+
+		reader.rerender()
+	})
+
+	it('runs no action after the component unmounts', () => {
+		writeCookie(cookie, 'off')
+
+		const onChange = vi.fn()
+
+		const { unmount } = renderHook(() => useGameSettingChange('autoDraw', onChange))
+
+		unmount()
+
+		writeCopyInOtherTab(cookie, 'on')
+
+		expect(onChange).not.toHaveBeenCalled()
 	})
 })

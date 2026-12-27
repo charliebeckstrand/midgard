@@ -203,7 +203,7 @@ They tell whether a press landed in a surface that opened from inside a containe
 | Export | Summary |
 |---|---|
 | `StoredChoice` *(type)* | One stored choice of the reader: its `key`, its `values`, and its `fallback`. The appearance choices, the sidebar, and the locale each store one. Import it from `utilities/stored-choice`. |
-| `readChoice` | The stored value of a choice: the value in its cookie, else in `localStorage`, else the fallback. Import it from `utilities/stored-choice`. |
+| `readChoice` | The stored value of a choice: the value in its cookie, else in `localStorage`, else the fallback. After a change in another tab, `localStorage` comes first until the cookie holds the same value. Import it from `utilities/stored-choice`. |
 | `parseChoice` | The value of a choice that a raw string holds, else the fallback. A server reads the cookie of a choice with it. Import it from `utilities/stored-choice`. |
 | `writeChoice` | Stores a value in `localStorage` and in the cookie of a choice, and notifies each subscriber in the page. Import it from `utilities/stored-choice`. |
 | `restoreChoiceCookie` | Writes the value in `localStorage` to the cookie of a choice when the cookie holds no value of the choice. Call it in an effect. Import it from `utilities/stored-choice`. |
