@@ -4,11 +4,18 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchAlbum, fetchRelease } from '../../api/catalog-api'
+import { createRecord, fetchRecords, removeRecords } from '../../api/records-api'
 import { ReleaseDrawer } from '../../components/release-drawer'
 import type { Album } from '../../types'
-import { makeAlbum, makePressing, makeRelease } from '../fixtures'
+import { makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('../../api/catalog-api', () => ({ fetchAlbum: vi.fn(), fetchRelease: vi.fn() }))
+
+vi.mock('../../api/records-api', () => ({
+	createRecord: vi.fn(),
+	fetchRecords: vi.fn(),
+	removeRecords: vi.fn(),
+}))
 
 const british = makePressing({
 	id: 'xl',
@@ -26,16 +33,33 @@ beforeEach(() => {
 	vi.mocked(fetchAlbum)
 		.mockReset()
 		.mockResolvedValue(makeAlbum({ pressings: [british, makePressing()] }))
+
+	vi.mocked(fetchRecords).mockReset().mockResolvedValue([])
+
+	vi.mocked(createRecord).mockReset().mockResolvedValue(makeRecord())
+
+	vi.mocked(removeRecords).mockReset().mockResolvedValue()
 })
+
+const onAdded = vi.fn()
 
 function setup(album: Album = makeAlbum()) {
 	render(
 		<QueryClientProvider client={new QueryClient()}>
 			<UIProvider>
-				<ReleaseDrawer picked={{ album, scanned: false }} onClose={() => {}} />
+				<ReleaseDrawer picked={{ album, scanned: false }} onClose={() => {}} onAdded={onAdded} />
 			</UIProvider>
 		</QueryClientProvider>,
 	)
+}
+
+/** The button that adds the pressing, once the pressing loads. */
+async function findAdd(name: string) {
+	const button = await screen.findByRole('button', { name })
+
+	await waitFor(() => expect(button).toBeEnabled())
+
+	return button
 }
 
 it('shows the pressing from the country of the reader first', async () => {
@@ -129,7 +153,7 @@ it('shows no tracks for a pressing that the catalog has none for', async () => {
 
 	setup()
 
-	await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
+	await findAdd('Add to collection')
 
 	expect(screen.queryByRole('heading', { name: 'Tracks' })).toBeNull()
 })
@@ -247,4 +271,56 @@ it('tells that the catalog is busy', async () => {
 	setup()
 
 	expect(await screen.findByText('MusicBrainz is busy. Trying again.')).toBeInTheDocument()
+})
+
+it('adds the pressing with one press, and takes it back', async () => {
+	setup()
+
+	const button = await findAdd('Add to collection')
+
+	fireEvent.click(button)
+
+	await waitFor(() => expect(button).toHaveTextContent('Undo'))
+
+	expect(screen.getByText('Added')).toBeInTheDocument()
+
+	expect(createRecord).toHaveBeenCalledExactlyOnceWith(
+		expect.objectContaining({ title: 'In Rainbows', releaseId: 'united' }),
+	)
+
+	expect(onAdded).toHaveBeenCalledExactlyOnceWith(makeRecord())
+
+	fireEvent.click(button)
+
+	await waitFor(() => expect(button).toHaveTextContent('Add to collection'))
+
+	expect(removeRecords).toHaveBeenCalledExactlyOnceWith(['r1'])
+
+	expect(screen.queryByText('Added')).toBeNull()
+})
+
+it('waits for the pressing before it can go in', () => {
+	setup()
+
+	expect(screen.getByRole('button', { name: 'Add to collection' })).toBeDisabled()
+})
+
+it('tells that the collection holds the pressing, and adds another copy', async () => {
+	vi.mocked(fetchRecords).mockResolvedValue([makeRecord({ id: 'r0' })])
+
+	setup()
+
+	const button = await findAdd('Add another')
+
+	expect(screen.getByText('In your collection')).toBeInTheDocument()
+
+	fireEvent.click(button)
+
+	await waitFor(() => expect(button).toHaveTextContent('Undo'))
+
+	fireEvent.click(button)
+
+	await waitFor(() => expect(button).toHaveTextContent('Add another'))
+
+	expect(removeRecords).toHaveBeenCalledExactlyOnceWith(['r1'])
 })

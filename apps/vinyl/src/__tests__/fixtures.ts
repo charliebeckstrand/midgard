@@ -1,4 +1,4 @@
-import type { Album, Pressing, Release } from '../types'
+import type { Album, FullRecord, Pressing, Release } from '../types'
 
 /** One pressing of `In Rainbows`, with the fields that a case needs. */
 export function makePressing(pressing: Partial<Pressing> = {}): Pressing {
@@ -32,6 +32,8 @@ export function makeRelease(release: Partial<Release> = {}): Release {
 		...makePressing(),
 		title: 'In Rainbows',
 		artist: 'Radiohead',
+		artistSort: 'Radiohead',
+		artists: [{ id: 'radiohead', name: 'Radiohead' }],
 		year: 2007,
 		discs: 1,
 		genres: ['alternative rock', 'art rock'],
@@ -44,6 +46,23 @@ export function makeRelease(release: Partial<Release> = {}): Release {
 	}
 }
 
+/** A stored record of `In Rainbows` with one track, and with the fields that a case needs. */
+export function makeRecord(record: Partial<FullRecord> = {}): FullRecord {
+	return {
+		id: 'r1',
+		createdAt: '2026-12-27T20:00:00.000Z',
+		title: 'In Rainbows',
+		artist: 'Radiohead',
+		genres: ['alternative rock'],
+		releaseId: 'united',
+		releaseGroupId: 'in-rainbows',
+		rating: 0,
+		photos: [],
+		tracks: [{ position: 'A1', title: '15 Step', seconds: 237 }],
+		...record,
+	}
+}
+
 /** A release as MusicBrainz writes it, with the fields that a case needs. */
 export function makeCatalogRelease(release: Record<string, unknown> = {}) {
 	return {
@@ -53,7 +72,7 @@ export function makeCatalogRelease(release: Record<string, unknown> = {}) {
 		country: 'US',
 		barcode: '880882162313',
 		disambiguation: 'united pressing',
-		'artist-credit': [{ name: 'Radiohead', artist: { 'sort-name': 'Radiohead' } }],
+		'artist-credit': [{ name: 'Radiohead', artist: { id: 'radiohead', 'sort-name': 'Radiohead' } }],
 		'label-info': [{ 'catalog-number': 'TBD0001', label: { name: 'TBD Records' } }],
 		media: [{ format: '12" Vinyl' }],
 		'release-group': { id: 'in-rainbows', title: 'In Rainbows', 'primary-type': 'Album' },

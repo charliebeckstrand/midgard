@@ -2119,6 +2119,8 @@ export interface components {
 			 * @example Beatles, The
 			 */
 			artistSort?: string
+			/** @description The artists that `artist` names, in its order, so an app can list the records of one. A record typed by hand has none. */
+			artists?: components['schemas']['VinylArtist'][]
 			/** @description The year the album first came out */
 			year?: number
 			/**
@@ -2141,6 +2143,16 @@ export interface components {
 			 */
 			format?: '12-inch' | '10-inch' | '7-inch' | 'other'
 			discs?: number
+			/**
+			 * @description The color of the vinyl, in words
+			 * @example Transparent red, black marble
+			 */
+			color?: string
+			/**
+			 * @description What else tells this pressing from the others of the album, in words
+			 * @example Record Store Day 2019, gatefold
+			 */
+			pressing?: string
 			genres: string[]
 			/**
 			 * Format: uuid
@@ -2169,6 +2181,15 @@ export interface components {
 			notes?: string
 			cover?: components['schemas']['VinylCover']
 			photos: components['schemas']['Photo'][]
+		}
+		VinylArtist: {
+			/**
+			 * Format: uuid
+			 * @description The artist in MusicBrainz
+			 */
+			id: string
+			/** @description The name as `artist` writes it */
+			name: string
 		}
 		/**
 		 * @description The Goldmine scale: mint, near mint, very good plus, very good, good plus, good, fair, poor
@@ -2244,6 +2265,8 @@ export interface components {
 			 * @example Beatles, The
 			 */
 			artistSort?: string
+			/** @description The artists that `artist` names, in its order, so an app can list the records of one. A record typed by hand has none. */
+			artists?: components['schemas']['VinylArtist'][]
 			/** @description The year the album first came out */
 			year?: number
 			/**
@@ -2266,6 +2289,16 @@ export interface components {
 			 */
 			format?: '12-inch' | '10-inch' | '7-inch' | 'other'
 			discs?: number
+			/**
+			 * @description The color of the vinyl, in words
+			 * @example Transparent red, black marble
+			 */
+			color?: string
+			/**
+			 * @description What else tells this pressing from the others of the album, in words
+			 * @example Record Store Day 2019, gatefold
+			 */
+			pressing?: string
 			genres: string[]
 			/**
 			 * Format: uuid

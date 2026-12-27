@@ -8,6 +8,7 @@ import { BarcodeScanner } from '../barcode-scanner'
 import { RecordSearch } from '../record-search'
 import type { PickedAlbum } from '../release-drawer'
 import { ReleaseDrawer } from '../release-drawer'
+import { AddedCard } from './added-card'
 import type { FinderSearch, FinderView } from './context'
 
 /** Props for {@link FinderPanels}. */
@@ -22,8 +23,9 @@ export type FinderPanelsProps = {
 
 /**
  * The search, the scanner, and the drawer of a record. A scan that matches one
- * album opens it over the scanner, so a close goes back to the camera for the
- * next sleeve. Any other scan goes on in the search, which tells what happened.
+ * album opens it over the scanner. A close goes back to the camera for the next
+ * sleeve, and so does an add, which shows the record in a card over the camera.
+ * Any other scan goes on in the search, which tells what happened.
  */
 export function FinderPanels({
 	view,
@@ -37,6 +39,8 @@ export function FinderPanels({
 	const [picked, setPicked] = useState<PickedAlbum | null>(null)
 
 	const [finding, setFinding] = useState(false)
+
+	const [addedId, setAddedId] = useState<string | null>(null)
 
 	const visit = useRef<AbortController>(null)
 
@@ -54,6 +58,8 @@ export function FinderPanels({
 			current.abort()
 
 			setFinding(false)
+
+			setAddedId(null)
 		}
 	}, [view])
 
@@ -103,9 +109,21 @@ export function FinderPanels({
 				paused={picked !== null}
 				onScan={findBarcode}
 				onSearch={() => onSearch()}
-			/>
+			>
+				<AddedCard id={addedId} />
+			</BarcodeScanner>
 
-			<ReleaseDrawer picked={picked} onClose={() => setPicked(null)} />
+			<ReleaseDrawer
+				picked={picked}
+				onClose={() => setPicked(null)}
+				onAdded={(record) => {
+					if (!picked?.scanned) return
+
+					setAddedId(record.id)
+
+					setPicked(null)
+				}}
+			/>
 		</>
 	)
 }

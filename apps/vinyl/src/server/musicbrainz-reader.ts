@@ -1,4 +1,4 @@
-import type { Album, Pressing, Release, Track } from '../types'
+import type { Album, Pressing, RecordArtist, Release, Track } from '../types'
 import { VINYL_FORMATS } from '../utilities/catalog-query'
 
 /**
@@ -51,6 +51,17 @@ function credit(value: unknown, name: (part: Json) => unknown): string | undefin
 	)
 
 	return text(names.join(''))
+}
+
+/** The artists of an artist credit, in its order. */
+function readArtists(value: unknown): RecordArtist[] {
+	return records(value).flatMap((part) => {
+		const id = isRecord(part.artist) ? text(part.artist.id) : undefined
+
+		const name = text(part.name)
+
+		return id && name ? [{ id, name }] : []
+	})
 }
 
 /** The vinyl discs of a release, which can also hold a CD. */
@@ -179,18 +190,18 @@ export function readAlbums(body: unknown): Album[] {
 		.map(({ album }) => album)
 }
 
-/** The tracks of the vinyl discs of a release, in order. */
+/** The tracks of the vinyl discs of a release, in order. A track with no position has its number in the list. */
 function readTracks(release: Json): Track[] {
 	return vinylDiscs(release)
 		.flatMap((disc) => records(disc.tracks))
-		.flatMap((track): Track[] => {
+		.flatMap((track, index): Track[] => {
 			const title = text(track.title)
 
 			if (title === undefined) return []
 
 			const seconds = typeof track.length === 'number' ? Math.round(track.length / 1000) : undefined
 
-			return [{ position: text(track.number) ?? '', title, seconds }]
+			return [{ position: text(track.number) ?? String(index + 1), title, seconds }]
 		})
 }
 
@@ -237,6 +248,7 @@ export function readRelease(
 			artistSort: credit(body['artist-credit'], (part) =>
 				isRecord(part.artist) ? part.artist['sort-name'] : undefined,
 			),
+			artists: readArtists(body['artist-credit']),
 			year: readYear(date(group['first-release-date'])),
 			barcode: text(body.barcode),
 			discs: vinylDiscs(body).length,

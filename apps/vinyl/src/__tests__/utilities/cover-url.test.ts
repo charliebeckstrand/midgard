@@ -10,3 +10,9 @@ it('gives the address of a copy of a cover', () => {
 		'https://coverartarchive.org/release-group/in-rainbows/front-1200',
 	)
 })
+
+it('gives the address of a photo that is a cover', () => {
+	const photo = { kind: 'photo', key: 'k', url: 'https://photos.test/k', originalUrl: '' } as const
+
+	expect(coverUrl(photo, 500)).toBe('https://photos.test/k')
+})

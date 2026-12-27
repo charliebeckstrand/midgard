@@ -1,6 +1,6 @@
 'use client'
 
-import { ScanBarcode } from 'lucide-react'
+import { Library, ScanBarcode } from 'lucide-react'
 import type { ReactNode } from 'react'
 import {
 	CommandPalette,
@@ -13,6 +13,7 @@ import { useA11yAnnouncements, useTimeout } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { Loading } from 'ui/loading'
 import { useAlbumSearch } from '../../queries/catalog-queries'
+import { useHeldRecords } from '../../queries/records-queries'
 import type { Album } from '../../types'
 import { readBarcode } from '../../utilities/catalog-query'
 import { coverUrl } from '../../utilities/cover-url'
@@ -73,6 +74,8 @@ type SearchRowsProps = Pick<RecordSearchProps, 'onPick' | 'onScan'> & {
 function SearchRows({ asked, typing, onPick, onScan }: SearchRowsProps) {
 	const search = useAlbumSearch(asked)
 
+	const owned = new Set(useHeldRecords().map((record) => record.releaseGroupId))
+
 	if (search.failureCount > 0) {
 		return (
 			<Note
@@ -111,6 +114,8 @@ function SearchRows({ asked, typing, onPick, onScan }: SearchRowsProps) {
 
 					{album.year && <CommandPaletteDescription>{album.year}</CommandPaletteDescription>}
 				</CommandPaletteText>
+
+				{owned.has(album.id) && <Icon icon={<Library />} label="In your collection" />}
 			</CommandPaletteItem>
 		))
 	}

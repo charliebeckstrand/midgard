@@ -1,41 +1,105 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { within } from '@testing-library/react'
 import type { Session } from 'auth'
-import { requireSession } from 'auth'
+import { requireGateway, requireSession } from 'auth'
+import { renderToReadableStream } from 'react-dom/server.edge'
 import { UIProvider } from 'ui/providers/ui'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../app/page'
+import type { VinylRecord } from '../types'
+import { makeRecord } from './fixtures'
 
-vi.mock('auth', () => ({ requireSession: vi.fn() }))
+vi.mock('auth', () => ({ requireSession: vi.fn(), requireGateway: vi.fn() }))
+
+vi.mock('@/server/mimir', () => ({ mimir: {} }))
+
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
 
 const user = { id: 'u1', email: 'ann@example.com', name: null, is_verified: true }
 
+beforeEach(() => {
+	vi.mocked(requireSession)
+		.mockReset()
+		.mockResolvedValue({ user } as Session)
+
+	vi.mocked(requireGateway).mockReset().mockResolvedValue([])
+})
+
+/** Renders the page as the server streams it, and gives the markup up to a text. */
+async function stream() {
+	const parts = await renderToReadableStream(
+		<QueryClientProvider client={new QueryClient()}>
+			<UIProvider>{await Page()}</UIProvider>
+		</QueryClientProvider>,
+	)
+
+	const reader = parts.pipeThrough(new TextDecoderStream()).getReader()
+
+	let html = ''
+
+	return async (text: string) => {
+		while (!html.includes(text)) {
+			const { value, done } = await reader.read()
+
+			if (done) break
+
+			html += value
+		}
+
+		document.body.innerHTML = html
+
+		return within(document.body)
+	}
+}
+
 describe('Page', () => {
-	it('shows an empty collection under the header, with the menus of the user', async () => {
-		vi.mocked(requireSession).mockResolvedValue({ user } as Session)
+	it('shows the header with the menus of the user while the records load', async () => {
+		let answer: (records: VinylRecord[]) => void = () => {}
 
-		render(<UIProvider>{await Page()}</UIProvider>)
-
-		const header = within(screen.getByRole('banner'))
-
-		expect(header.getByRole('heading', { level: 1 })).toHaveTextContent('Vinyl')
-
-		expect(
-			within(header.getByRole('navigation')).getByText('Vinyl').closest('[aria-current]'),
-		).toHaveAttribute('aria-current', 'page')
-
-		expect(header.getByRole('button', { name: 'Settings' })).toBeInTheDocument()
-
-		expect(header.getByRole('button', { name: 'Account' })).toBeInTheDocument()
-
-		expect(within(screen.getByRole('main')).getByRole('heading')).toHaveTextContent(
-			'Start your collection',
+		vi.mocked(requireGateway).mockReturnValue(
+			new Promise((resolve) => {
+				answer = resolve
+			}),
 		)
+
+		const readTo = await stream()
+
+		const shell = await readTo('Loading your records')
+
+		expect(shell.getByRole('heading', { level: 1 })).toHaveTextContent('Vinyl')
+
+		expect(shell.getByRole('button', { name: 'Settings' })).toBeInTheDocument()
+
+		expect(shell.getByRole('button', { name: 'Account' })).toBeInTheDocument()
+
+		expect(shell.getByRole('status')).toHaveTextContent('Loading your records')
+
+		answer([makeRecord()])
+
+		expect((await readTo('In Rainbows')).getByText('In Rainbows')).toBeInTheDocument()
 	})
 
-	it('sends a guest to the sign-in', async () => {
-		vi.mocked(requireSession).mockRejectedValue(new Error('redirect to /login'))
+	it('starts the read of the records before the session answers', () => {
+		vi.mocked(requireSession).mockReturnValue(new Promise(() => {}))
 
-		await expect(Page()).rejects.toThrow('redirect to /login')
+		void Page()
+
+		expect(requireGateway).toHaveBeenCalledExactlyOnceWith('/api/vinyl', expect.any(Function))
+	})
+
+	it('sends a guest to the sign-in, and not to the error of the refused read', async () => {
+		const redirect = new Error('redirect to /login')
+
+		vi.mocked(requireGateway).mockRejectedValue(new Error('401'))
+
+		vi.mocked(requireSession).mockImplementation(async () => {
+			// The read is refused first.
+			await new Promise((wake) => setTimeout(wake))
+
+			throw redirect
+		})
+
+		await expect(Page()).rejects.toBe(redirect)
 	})
 })

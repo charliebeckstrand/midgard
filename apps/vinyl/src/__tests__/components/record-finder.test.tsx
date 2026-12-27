@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchAlbum, fetchRelease, searchCatalog } from '../../api/catalog-api'
+import { createRecord, fetchRecords, removeRecords } from '../../api/records-api'
 import type { BarcodeScannerProps } from '../../components/barcode-scanner'
 import { HeaderFinder, RecordFinderProvider, StartFinder } from '../../components/record-finder'
 // The press on a button starts the first load of the search, the scanner, and the
@@ -11,12 +12,18 @@ import { HeaderFinder, RecordFinderProvider, StartFinder } from '../../component
 // loads them at collection (CONVENTIONS §10.14).
 import '../../components/record-finder/finder-panels'
 import type { Album } from '../../types'
-import { makeAlbum, makePressing, makeRelease } from '../fixtures'
+import { makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('../../api/catalog-api', () => ({
 	fetchAlbum: vi.fn(),
 	fetchRelease: vi.fn(),
 	searchCatalog: vi.fn(),
+}))
+
+vi.mock('../../api/records-api', () => ({
+	createRecord: vi.fn(),
+	fetchRecords: vi.fn(),
+	removeRecords: vi.fn(),
 }))
 
 let scanner: BarcodeScannerProps
@@ -26,7 +33,12 @@ vi.mock('../../components/barcode-scanner', () => ({
 	BarcodeScanner: (props: BarcodeScannerProps) => {
 		scanner = props
 
-		return props.open ? <p>Camera</p> : null
+		return props.open ? (
+			<div>
+				<p>Camera</p>
+				{props.children}
+			</div>
+		) : null
 	},
 }))
 
@@ -40,6 +52,12 @@ beforeEach(() => {
 		.mockImplementation(async (id) => makeRelease({ id }))
 
 	vi.mocked(fetchAlbum).mockReset().mockResolvedValue(makeAlbum())
+
+	vi.mocked(fetchRecords).mockReset().mockResolvedValue([])
+
+	vi.mocked(createRecord).mockReset().mockResolvedValue(makeRecord())
+
+	vi.mocked(removeRecords).mockReset().mockResolvedValue()
 })
 
 function setup(buttons = <HeaderFinder />) {
@@ -123,6 +141,41 @@ describe('the search', () => {
 		expect(within(album).getByText('2007')).toBeInTheDocument()
 
 		expect(screen.getByRole('option', { name: /Undated/ }).textContent).toBe('UndatedRadiohead')
+	})
+
+	it('marks an album that the collection holds', async () => {
+		vi.mocked(fetchRecords).mockResolvedValue([makeRecord()])
+
+		vi.mocked(searchCatalog).mockResolvedValue([
+			makeAlbum(),
+			makeAlbum({ id: 'other', title: 'Kid A' }),
+		])
+
+		setup()
+
+		await search('radiohead')
+
+		const mark = await screen.findByRole('img', { name: 'In your collection' })
+
+		expect(mark.closest('[role="option"]')).toHaveTextContent('In Rainbows')
+	})
+
+	it('keeps the drawer open on an album that the reader adds', async () => {
+		setup()
+
+		await search('rainbows')
+
+		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
+
+		const add = await screen.findByRole('button', { name: 'Add to collection' })
+
+		await waitFor(() => expect(add).toBeEnabled())
+
+		fireEvent.click(add)
+
+		expect(await screen.findByRole('button', { name: 'Undo' })).toBeInTheDocument()
+
+		expect(screen.getByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
 	})
 
 	it('takes no press on the albums of the last text while the reader types', async () => {
@@ -221,6 +274,32 @@ describe('a scan', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
 		expect(scanner).toMatchObject({ open: true, paused: false })
+	})
+
+	it('goes back to the camera after an add, with the record in a card that can take it back', async () => {
+		setup()
+
+		await scan()
+
+		const add = await screen.findByRole('button', { name: 'Add to collection' })
+
+		await waitFor(() => expect(add).toBeEnabled())
+
+		fireEvent.click(add)
+
+		await waitFor(() => expect(scanner).toMatchObject({ open: true, paused: false }))
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		expect(screen.getByText('In Rainbows')).toBeInTheDocument()
+
+		expect(screen.getByText('Added')).toBeInTheDocument()
+
+		fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+
+		await waitFor(() => expect(screen.queryByText('Added')).toBeNull())
+
+		expect(removeRecords).toHaveBeenCalledExactlyOnceWith(['r1'])
 	})
 
 	it('lists only the pressings that have the barcode', async () => {

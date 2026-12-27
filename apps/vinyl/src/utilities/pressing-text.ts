@@ -1,4 +1,5 @@
-import type { Pressing, VinylFormat } from '../types'
+import type { Pressing, VinylRecord } from '../types'
+import { readVinylLook } from './vinyl-look'
 
 /** The names of the codes of MusicBrainz that are not a country of today. */
 const CATALOG_REGIONS: Record<string, string> = {
@@ -34,6 +35,13 @@ function capitalize(text: string): string {
 /** What tells a pressing apart, such as `Transparent red`, or `undefined` when the catalog has no note. */
 export function pressingNote({ note }: Pressing): string | undefined {
 	return note && capitalize(note)
+}
+
+/** The note of a pressing, as the color of its vinyl when it names one, and as another note when it does not. */
+export function splitNote(pressing: Pressing): Pick<VinylRecord, 'color' | 'pressing'> {
+	const note = pressingNote(pressing)
+
+	return readVinylLook(pressing.note) === undefined ? { pressing: note } : { color: note }
 }
 
 /**
@@ -79,9 +87,11 @@ export function sortPressings(pressings: readonly Pressing[], country?: string):
 	)
 }
 
-/** The discs of a record, such as `2 × 12-inch`, or `undefined` when the catalog gives no size. */
-export function formatDiscs(format: VinylFormat | undefined, discs = 1): string | undefined {
-	return format && discs > 1 ? `${discs} × ${format}` : format
+/** The discs of a record, such as `2 × 12-inch`, or `undefined` when their size is not known. */
+export function formatDiscs(format: VinylRecord['format'], discs = 1): string | undefined {
+	if (format === undefined || format === 'other') return undefined
+
+	return discs > 1 ? `${discs} × ${format}` : format
 }
 
 /** The genres in one line, such as `Alternative rock, art rock`. The catalog writes them in lower case. */

@@ -1,6 +1,6 @@
 'use client'
 
-import type { RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from 'ui/button'
 import { cn } from 'ui/core'
@@ -127,6 +127,8 @@ export type BarcodeScannerProps = {
 	onScan: (barcode: string) => void
 	/** Fires when the reader wants to type instead. */
 	onSearch: () => void
+	/** What shows under the picture, such as the last record that a scan added. */
+	children?: ReactNode
 }
 
 /** The scanner of a barcode, over the full screen. It is dark in both themes, as a camera is. */
@@ -134,6 +136,7 @@ export function BarcodeScanner({
 	open,
 	onOpenChange,
 	onSearch,
+	children,
 	...viewfinder
 }: BarcodeScannerProps) {
 	const gate = useRef(createScanGate())
@@ -153,6 +156,8 @@ export function BarcodeScanner({
 				</DrawerHeader>
 
 				<Viewfinder {...viewfinder} gate={gate} />
+
+				{children}
 
 				<DrawerFooter className="relative z-10 justify-center">
 					<Button onClick={onSearch}>Search instead</Button>

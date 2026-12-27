@@ -19,6 +19,18 @@ pnpm --filter vinyl test
 `withAuth` sends each `/auth/*` and `/api/*` path that the app does not serve to the gateway at `BIFROST_URL` (see [`.env.example`](.env.example)).
 The sign-in pages and the account page at `/account` come from `shared`, as in the places app.
 
+## The collection
+
+Mimir, in asgard, stores the records of each user, and its paths under `/api/vinyl` go through the gateway.
+The page reads the list on the server, and shows a loading grid under the header until the list answers.
+The list has no tracks, so the drawer of a record reads them when it opens.
+The address names the open record, as `/?record={id}`, so Back closes it (`src/hooks/use-open-record.ts`).
+
+One press adds a pressing of the catalog, with no form.
+`src/utilities/release-draft.ts` copies what MusicBrainz tells about it, because the collection must not change or go empty when MusicBrainz does.
+After an add, the same button is Undo.
+An add after a scan goes back to the camera, for a stack of records.
+
 ## The catalog
 
 [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) gives the records, and the [Cover Art Archive](https://coverartarchive.org) gives their covers.
@@ -54,7 +66,7 @@ Safari has no barcode reader of its own, so [`zxing-wasm`](https://github.com/Se
 The decoder loads on the first scan, from the app and not from the CDN that the library names by default.
 A browser gives the camera only to a page on HTTPS or on `localhost`.
 
-A scan that matches one album opens it over the scanner.
+A scan that matches one album opens it over the scanner, and an add there goes back to the camera.
 A scan that matches none, or more than one, goes on in the search.
 
 ## The link preview
