@@ -142,7 +142,9 @@ export function FinderPanels({
 				picked={picked}
 				onClose={() => setPicked(null)}
 				onAdded={(record) => {
-					if (!picked?.scanned) return
+					// The drawer keeps its add while it slides out, also after the artist link
+					// ended the visit to the scanner.
+					if (!picked?.scanned || visit.current?.signal.aborted) return
 
 					setAddedId(record.id)
 

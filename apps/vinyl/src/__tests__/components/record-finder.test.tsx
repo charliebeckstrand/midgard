@@ -332,6 +332,40 @@ describe('a scan', () => {
 		expect(screen.queryByText('Added')).toBeNull()
 	})
 
+	it('starts the next visit with no card when an add ends after the artist link', async () => {
+		let answer: (record: FullRecord) => void = () => {}
+
+		vi.mocked(createRecord).mockReturnValue(
+			new Promise((resolve) => {
+				answer = resolve
+			}),
+		)
+
+		setup(<HeaderFinder />, [makeRecord({ id: 'other', releaseId: 'other' })])
+
+		await scan()
+
+		const add = await screen.findByRole('button', { name: 'Add to collection' })
+
+		await waitFor(() => expect(add).toBeEnabled())
+
+		fireEvent.click(add)
+
+		await waitFor(() => expect(createRecord).toHaveBeenCalledOnce())
+
+		fireEvent.click(screen.getByRole('link', { name: 'Radiohead' }))
+
+		await act(async () => answer(makeRecord()))
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		press('Scan')
+
+		expect(await screen.findByText('Camera')).toBeInTheDocument()
+
+		expect(screen.queryByText('Added')).toBeNull()
+	})
+
 	it('lists only the pressings that have the barcode', async () => {
 		const pressings = [
 			makePressing({ note: 'red vinyl' }),
