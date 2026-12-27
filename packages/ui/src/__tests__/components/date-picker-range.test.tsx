@@ -540,6 +540,44 @@ describe('DatePicker range input', () => {
 		expect(end()).toHaveValue('12/09/2026')
 	})
 
+	it('keeps the first press over the lone date of a field, after each change of the field', async () => {
+		const { user } = renderInputs()
+
+		await user.type(end(), '12302026')
+
+		await openCalendar(user, 'End')
+
+		await user.click(screen.getAllByRole('option')[4] as HTMLElement)
+
+		const picked = screen.getAllByRole('option')[4] as HTMLElement
+
+		await openCalendar(user, 'Start')
+
+		await openCalendar(user, 'End')
+
+		expect(picked).toHaveFocus()
+
+		await user.click(screen.getAllByRole('option')[8] as HTMLElement)
+
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+	})
+
+	it('moves the end that stays when the owner refuses the clear of the other', async () => {
+		const onValueChange = vi.fn()
+
+		const { user } = renderInputs({ value: [JAN_3, JAN_9], onValueChange })
+
+		await user.click(screen.getByRole('button', { name: 'Clear start date' }))
+
+		await openCalendar(user, 'End')
+
+		await openCalendar(user, 'Start')
+
+		await user.click(day(/January 20,/))
+
+		expect(onValueChange).toHaveBeenLastCalledWith([JAN_9, new Date(2027, 0, 20)])
+	})
+
 	it.each([
 		['a click', (user: ReturnType<typeof setupUser>) => openCalendar(user, 'Start')],
 		['ArrowDown', (user) => user.keyboard('{ArrowDown}')],

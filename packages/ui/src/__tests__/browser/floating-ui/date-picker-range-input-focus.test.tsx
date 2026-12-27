@@ -43,8 +43,9 @@ describe('DatePicker range input focus (real browser)', () => {
 		expect(screen.getByRole('textbox', { name: 'Stay Start' })).toHaveValue('06/10/2025')
 	})
 
-	// The focus of the day blurs the field, and the blur commits its text and puts
-	// the two dates in order. Both come before the calendar shows its month.
+	// The press moves the focus to the button, which commits the text of the field,
+	// and the open puts the two dates in order. Both come before the calendar shows
+	// its month.
 	it.each([
 		['a partial entry', '02282027', '{Home}{Delete}', 'Start', '2027-02-28', '2027-03-01'],
 		['dates in the wrong order', '08152027', '', 'End', '2027-08-15', '2027-08-16'],

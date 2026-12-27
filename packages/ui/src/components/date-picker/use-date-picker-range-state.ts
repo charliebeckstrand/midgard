@@ -162,7 +162,8 @@ export function useDatePickerRangeState({
 	const [activeEnd, setActiveEnd] = useState<RangeEnd>('end')
 
 	// The move that the calendar shows, or `null` while no field opened it.
-	const [move, setMove] = useState<RangeMove | null>(null)
+	// `picked` is the first press of a new range, which a change of the field keeps.
+	const [move, setMove] = useState<(RangeMove & { picked: Date | null }) | null>(null)
 
 	const startButtonRef = useRef<HTMLButtonElement>(null)
 
@@ -216,7 +217,7 @@ export function useDatePickerRangeState({
 	const ends = moveEnds(draft, activeEnd)
 
 	if (open && move && !sameMove(move, ends)) {
-		setMove(ends)
+		setMove({ ...ends, picked: null })
 
 		if (ends.fixed) moveEnd(ends.fixed, ends.from)
 		else resetSelection()
@@ -241,8 +242,8 @@ export function useDatePickerRangeState({
 		const next = moveEnds(draft, end)
 
 		// After the first press of a new range, that day stays, and the next press
-		// gives the other end. The day is pinned also after a change of the field.
-		const picked = open && move && !move.fixed ? endpoints.rangeStart : rangeStart
+		// gives the other end.
+		const picked = open ? (rangeStart ?? move?.picked ?? null) : null
 
 		const start = () => {
 			setActiveEnd(end)
@@ -250,9 +251,9 @@ export function useDatePickerRangeState({
 			// The open resets the selection, so the move comes after it.
 			openCalendar()
 
-			setMove(next)
+			setMove({ ...next, picked })
 
-			if (open && picked) moveEnd(picked, null)
+			if (picked) moveEnd(picked, null)
 			else if (next.fixed) moveEnd(next.fixed, next.from)
 		}
 
