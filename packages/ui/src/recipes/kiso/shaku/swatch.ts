@@ -1,7 +1,7 @@
 /**
- * Shaku swatch: the forms that give a swatch in a row the box of an icon. A
- * box or a dot is 10 px smaller than the icon of its step at each step, so an
- * inline margin of 5 px on each side gives it the width of that icon. The label
+ * Shaku swatch: the forms that give a swatch in a row the box of an icon. At
+ * each step, a box or a dot is 10 px smaller than the icon. Thus an inline
+ * margin of 5 px on each side gives it the width of that icon. The label
  * after a swatch thus starts where the label after an icon starts. A line
  * swatch is wider than a box, so it takes no form and keeps its own width.
  * `swatch.slot.md` also fixes the size at `md`, for CommandPalette, where the
