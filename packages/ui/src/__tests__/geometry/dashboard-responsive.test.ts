@@ -1,7 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { resolveLayout } from '../../modules/dashboard/engine/dashboard-layout'
-import { projectLayout, projectionSteps } from '../../modules/dashboard/engine/dashboard-responsive'
+import {
+	legibleWidth,
+	projectLayout,
+	projectionSteps,
+} from '../../modules/dashboard/engine/dashboard-responsive'
 import { createDashboardStore } from '../../modules/dashboard/engine/dashboard-store'
 import { cell } from '../helpers/dashboard-cells'
 
@@ -68,6 +72,20 @@ describe('projectLayout', () => {
 		expect(byId.spark?.h).toBe(Math.round((14 * (byId.spark?.w ?? 0)) / 3))
 
 		expect(byId.stat?.w).toBeGreaterThan(6)
+	})
+})
+
+describe('legibleWidth', () => {
+	it('gives the width of the tile that starves first, and skips a tile as wide as the board', () => {
+		const demands = new Map([
+			['a', { minWidth: 188 }],
+			['b', { minWidth: 288 }],
+			['c', { minWidth: 2000 }],
+		])
+
+		const cells = [cell('a', 0, 0, 8, 10), cell('b', 8, 0, 16, 10), cell('c', 0, 10, 24, 10)]
+
+		expect(legibleWidth(cells, { gap: 12, columns: 24, demands })).toBe(600)
 	})
 })
 

@@ -37,7 +37,7 @@ import {
 	swapCells,
 } from './dashboard-layout'
 import type { DashboardLimits, DashboardTilingPlace } from './dashboard-tiling'
-import { nearestPlace, placeInOrder, stepRow, tilingPlaces } from './dashboard-tiling'
+import { fillInOrder, nearestPlace, placeInOrder, stepRow, tilingPlaces } from './dashboard-tiling'
 
 /** How a drag preview changes the board. */
 export type DashboardDragKind = 'move' | 'shift' | 'swap'
@@ -350,11 +350,13 @@ function reorderPreview(
 /**
  * The preview for the tile `id` at place `index` in reading order, for a drag in
  * the re-pack, or `null` when a drop there changes nothing. The re-pack paints
- * the tiles in reading order, so the saved layout takes the new order. A full
- * board stays full when one move gives that order.
+ * the tiles in reading order, so the saved layout takes the new order. A board
+ * that reads as rows stays full: one move gives that order, or the rows of the run
+ * become full shelves ({@link fillInOrder}).
  *
  * @remarks
- * When no such move gives the order, the tiles fill shelves. Each tile before the first place that the move changes keeps its cell, and so
+ * When the board has no rows to read, or when a static tile stops both answers,
+ * each tile before the first place that the move changes keeps its cell, and so
  * does each static tile. From that place on, the tiles fill shelves in the new
  * order, as the re-pack does. Each tile keeps its span. A shelf continues after
  * the tile before it, and a tile that does not fit in the columns starts a new
@@ -382,11 +384,15 @@ export function stackPreview(
 
 	const places = tilingPlaces(snapshot, id, columns, limits)
 
-	const place = places && placeInOrder(places, snapshot, moveItem(order, from, to))
+	const next = moveItem(order, from, to)
 
-	if (place) return place.cells
+	const place = places && placeInOrder(places, snapshot, next)
 
-	const patch = fillShelves(snapshot, moveItem(order, from, to), Math.min(from, to), columns)
+	const full = place?.cells ?? fillInOrder(snapshot, next, columns, limits)
+
+	if (full) return full
+
+	const patch = fillShelves(snapshot, next, Math.min(from, to), columns)
 
 	return patch.size === 0 ? null : patchCells(snapshot, patch)
 }

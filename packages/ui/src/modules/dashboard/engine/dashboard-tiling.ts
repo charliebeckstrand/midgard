@@ -172,6 +172,13 @@ function hasTile(item: Item): boolean {
 	return item.kind === 'tile' || (item.kind !== 'gap' && item.items.some(hasTile))
 }
 
+/** The tiles of an item, in reading order. */
+function listTiles(item: Item): Tile[] {
+	if (item.kind === 'gap') return []
+
+	return item.kind === 'tile' ? [item] : item.items.flatMap(listTiles)
+}
+
 /** Whether an item is a static tile, which keeps its size. */
 function isPinned(item: Item): boolean {
 	return item.kind === 'tile' && item.cell.static
@@ -486,20 +493,22 @@ function writeCells(item: Item, x: number, y: number, cells: Map<string, Dashboa
 
 /**
  * The cells of a changed board, or `null` when a tile does not fit or a static
- * tile moves. With `level`, it is also `null` when a row must get taller.
+ * tile moves. With `level`, it is also `null` when the row that holds the tile of
+ * that id must get taller.
  */
 function settle(
 	board: Group,
 	snapshot: readonly DashboardCell[],
 	columns: number,
-	level = false,
+	level?: string,
 ): DashboardCell[] | null {
 	flatten(board)
 
 	for (const row of board.items) {
 		if (!fitWidth(row, columns)) return null
 
-		if (level && leastHeight(row) > row.h) return null
+		if (leastHeight(row) > row.h && listTiles(row).some(({ cell }) => cell.id === level))
+			return null
 
 		fitHeight(row, rowHeight(row))
 	}
@@ -731,7 +740,7 @@ function moveTo(
 	if (!open) board.items = board.items.filter((item) => isGap(item) || hasTile(item))
 
 	// A stack stays inside the height of its row, so the rows under it do not move.
-	return settle(board, snapshot, columns, landing.kind === 'stacked')
+	return settle(board, snapshot, columns, landing.kind === 'stacked' ? id : undefined)
 }
 
 // Drag
@@ -769,9 +778,12 @@ export function tilingPlaces(
 	// A tile that has a row of its own already moves as a row, center to center.
 	const alone = origin !== undefined && hasOwnRow(snapshot, origin)
 
+	// Only a static tile can stop the tiles around the space from a move into it.
+	const held = snapshot.some((cell) => cell.static)
+
 	const move = (landing: Landing) =>
 		moveTo(board, snapshot, id, landing, columns, false) ??
-		moveTo(board, snapshot, id, landing, columns, true)
+		(held ? moveTo(board, snapshot, id, landing, columns, true) : null)
 
 	const boards = listLandings(board, snapshot, id).map((landing) => ({
 		landing,
@@ -960,6 +972,58 @@ export function placeInOrder(
 		.sort((a, b) => measureChange(a) - measureChange(b))
 
 	return first ?? null
+}
+
+/**
+ * The board with its tiles in the reading order `order`, or `null` when a static
+ * tile stops it, or when the board has no rows to read. The rows from the first
+ * tile that changes its place to the last one become shelves. A shelf takes tiles
+ * while their widths fit, and then its tiles share the full width. Each other row
+ * keeps its tiles, so no tile gets narrower.
+ */
+export function fillInOrder(
+	snapshot: readonly DashboardCell[],
+	order: readonly string[],
+	columns: number,
+	limits: DashboardLimits,
+): DashboardCell[] | null {
+	const board = readBoard(snapshot, columns, limits)
+
+	if (board === null) return null
+
+	const start = readingOrder(snapshot)
+
+	const isMoved = (id: string) => start.indexOf(id) !== order.indexOf(id)
+
+	const changes = board.items.map((row) => listTiles(row).some(({ cell }) => isMoved(cell.id)))
+
+	const first = changes.indexOf(true)
+
+	const run = board.items.slice(first, changes.lastIndexOf(true) + 1)
+
+	const tiles = run
+		.flatMap(listTiles)
+		.sort((a, b) => order.indexOf(a.cell.id) - order.indexOf(b.cell.id))
+
+	const shelves: Group[] = []
+
+	for (const tile of tiles) {
+		const shelf = shelves.at(-1)
+
+		if (shelf === undefined || shelf.w + tile.w > columns) {
+			shelves.push({ kind: 'row', items: [tile], w: tile.w, h: tile.h })
+		} else {
+			shelf.items.push(tile)
+
+			shelf.w += tile.w
+
+			shelf.h = Math.max(shelf.h, tile.h)
+		}
+	}
+
+	board.items.splice(first, run.length, ...shelves)
+
+	return settle(board, snapshot, columns)
 }
 
 // Resize

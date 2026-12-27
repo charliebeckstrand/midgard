@@ -168,6 +168,23 @@ export function projectLayout(
 	return { cells: cells.map((cell) => placed.get(cell.id) ?? cell), identity: false }
 }
 
+/**
+ * The narrowest container width in px at which `cells` render as saved, or `0` when
+ * each width does. A tile that is as wide as the board has no such width.
+ */
+export function legibleWidth(
+	cells: readonly DashboardCell[],
+	{ gap, columns, demands }: Omit<DashboardProjectionOptions, 'width'>,
+): number {
+	const widths = cells.map(({ id, w }) => {
+		const minWidth = demands.get(id)?.minWidth
+
+		return minWidth === undefined || w >= columns ? 0 : ((minWidth + gap) * columns) / w
+	})
+
+	return Math.max(0, ...widths)
+}
+
 /** One step of the projection at rest: the cells for each width under `below`. */
 export type DashboardProjectionStep = {
 	/** The width in px under which the step applies, until the next step. */
@@ -190,11 +207,13 @@ export type DashboardProjectionStep = {
  */
 export function projectionSteps(
 	cells: readonly DashboardCell[],
-	{ gap, columns, demands }: Omit<DashboardProjectionOptions, 'width'>,
+	options: Omit<DashboardProjectionOptions, 'width'>,
 ): DashboardProjectionStep[] {
-	// The widest width at which a tile starves, and the widths past the hold where a span changes.
-	let start = 0
+	const { gap, columns, demands } = options
 
+	const start = legibleWidth(cells, options)
+
+	// The widths past the hold where a span changes.
 	const edges: number[] = []
 
 	for (const cell of cells) {
@@ -203,8 +222,6 @@ export function projectionSteps(
 		if (minWidth === undefined || cell.w >= columns) continue
 
 		const need = (minWidth + gap) * columns
-
-		start = Math.max(start, need / cell.w)
 
 		for (let span = cell.w; span < columns; span++) edges.push(need / span + PROJECTION_HOLD)
 	}
@@ -221,7 +238,7 @@ export function projectionSteps(
 		// Each width in the step paints the same spans, so its middle stands for the step.
 		const width = Math.max(1, (below + floor) / 2 - PROJECTION_HOLD)
 
-		const projected = projectLayout(cells, { width, gap, columns, demands }).cells
+		const projected = projectLayout(cells, { width, ...options }).cells
 
 		const last = steps.at(-1)
 

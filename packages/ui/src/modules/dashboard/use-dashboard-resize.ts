@@ -17,6 +17,7 @@ import {
 	resizePreview,
 	samePreview,
 } from './engine/dashboard-resize'
+import { legibleWidth } from './engine/dashboard-responsive'
 import type { DashboardStore } from './engine/dashboard-store'
 import type { DashboardLimits } from './engine/dashboard-tiling'
 import type {
@@ -40,9 +41,6 @@ export type DashboardResizeOptions = {
 	onResizeEnd?: (event: DashboardGestureEnd) => void
 }
 
-/** The narrowest column span that a reorder in the re-pack gives a tile with no `minSize`. */
-const LEAST_WIDTH = 5
-
 /** The lowest row span that a move gives a tile with no `minSize`, which holds a small widget. */
 const LEAST_HEIGHT = 14
 
@@ -50,7 +48,9 @@ const LEAST_HEIGHT = 14
 const LEAST_RESIZE_HEIGHT = 4
 
 /**
- * The limits of each tile, for a change of the board that another tile makes.
+ * The limits of each tile, for a change of the board that another tile makes. In
+ * the re-pack, the widths read the narrowest canvas that shows the saved layout.
+ * So a reorder there never makes the board need a wider canvas.
  *
  * @internal
  */
@@ -61,16 +61,19 @@ export function tilingLimits(
 ): DashboardLimits {
 	const { columns, gap, demands } = store.getState()
 
-	// The re-pack is too narrow for each legible width, so there only the span limits count.
-	const { projected } = store.getView()
+	const { projected, canonical } = store.getView()
+
+	const measure = {
+		columns,
+		gap,
+		pitch: projected ? legibleWidth(canonical, { gap, columns, demands }) / columns : pitch,
+	}
 
 	return new Map(
 		[...demands].map(([id, demand]) => [
 			id,
 			{
-				minW: projected
-					? (demand.minSize?.w ?? LEAST_WIDTH)
-					: resizeFloor(demand, { columns, gap, pitch }),
+				minW: resizeFloor(demand, measure),
 				minH: demand.minSize?.h ?? leastHeight,
 				maxW: demand.maxSize?.w,
 				maxH: demand.maxSize?.h,

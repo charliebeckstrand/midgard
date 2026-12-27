@@ -21,6 +21,7 @@ import {
 	sortByOrder,
 	swapCells,
 	toLayoutItem,
+	usableDemands,
 } from '../../modules/dashboard/engine/dashboard-layout'
 import { cell } from '../helpers/dashboard-cells'
 import { overlaps } from '../helpers/dashboard-overlaps'
@@ -443,6 +444,20 @@ describe('mergeLayout', () => {
 			{ id: 'a', x: 8, y: 0, w: 8, h: 10 },
 			{ id: 'new', x: 16, y: 0, w: 8, h: 10 },
 		])
+	})
+})
+
+describe('usableDemands', () => {
+	it('rounds each limit to a whole span of 1 or more', () => {
+		expect(
+			usableDemands({ minSize: { w: 5.5, h: 0.2 }, maxSize: { w: 9.4, h: Number.NaN } }),
+		).toMatchObject({ minSize: { w: 6, h: 1 }, maxSize: { w: 9, h: undefined } })
+	})
+
+	it('returns the demands themselves when each value is usable', () => {
+		const demands = { minWidth: 320, minSize: { w: 6 }, maxSize: { w: 12, h: 30 } }
+
+		expect(usableDemands(demands)).toBe(demands)
 	})
 })
 

@@ -181,6 +181,28 @@ describe('the menu of a dashboard tile', () => {
 		expect(lastEntry(onLayout, 'b')).toMatchObject({ x: 0, y: 0 })
 	})
 
+	it('needs no wider canvas for the saved layout after a move in the re-pack', () => {
+		const onLayout = vi.fn()
+
+		const initial = [
+			{ id: 'a', x: 0, y: 0, w: 12, h: 20 },
+			{ id: 'b', x: 12, y: 0, w: 12, h: 20 },
+			{ id: 'c', x: 0, y: 20, w: 24, h: 20 },
+		]
+
+		// The two tiles of the first row need a canvas of 1464 px, and the canvas has 1200 px.
+		renderUI(<Board minWidth={720} initial={initial} onLayout={onLayout} />)
+
+		step('c', 'Move up')
+
+		// Three tiles in one row need a wider canvas, so Traffic takes the row of `c`.
+		expect(onLayout).toHaveBeenLastCalledWith([
+			{ id: 'a', x: 0, y: 0, w: 12, h: 20 },
+			{ id: 'b', x: 0, y: 20, w: 24, h: 20 },
+			{ id: 'c', x: 12, y: 0, w: 12, h: 20 },
+		])
+	})
+
 	it('opens no menu in a locked scope', () => {
 		const onLayout = vi.fn()
 
