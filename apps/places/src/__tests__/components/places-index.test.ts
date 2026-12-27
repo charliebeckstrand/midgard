@@ -86,12 +86,12 @@ describe('PlacesIndex', () => {
 	})
 
 	// jsdom has no layout, so the class of each line stands for the line.
-	it('puts the region on a line of its own after the last visit on a phone', () => {
+	it('puts the last visit on a line of its own after the region on a phone', () => {
 		renderPlaces()
 
-		expect(screen.getByRole('gridcell', { name: 'Aug 15, 2026' })).toHaveClass('order-3')
+		expect(screen.getByRole('gridcell', { name: 'Oregon' })).toHaveClass('order-3')
 
-		expect(screen.getByRole('gridcell', { name: 'Oregon' })).toHaveClass('order-5')
+		expect(screen.getByRole('gridcell', { name: 'Aug 15, 2026' })).toHaveClass('order-5')
 	})
 
 	it.each([

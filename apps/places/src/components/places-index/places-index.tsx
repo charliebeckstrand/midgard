@@ -102,7 +102,7 @@ export function PlacesIndex({
 				region={region}
 				columns={columns}
 				// The city, the rating, and the other visits are in the record that the row opens.
-				phoneColumns={['name', 'lastVisit', ['region']]}
+				phoneColumns={['name', 'region', ['lastVisit']]}
 				phoneLead={placeTile}
 				sort={{ defaultValue: [{ column: 'name', direction: 'asc' }] }}
 				searchPlaceholder="Find a place"
