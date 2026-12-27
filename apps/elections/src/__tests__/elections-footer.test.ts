@@ -42,7 +42,7 @@ describe('ElectionsFooter', () => {
 			h(ElectionsFooter, { country: 'br', counting: false, updated: '2026-10-05T19:17:36.175Z' }),
 		)
 
-		expect(screen.getByRole('link', { name: 'IBGE' })).toBeTruthy()
+		expect(screen.getByRole('contentinfo')).toHaveTextContent('Maps from the IBGE.')
 
 		expect(screen.queryByRole('link', { name: 'US Census Bureau' })).toBeNull()
 	})

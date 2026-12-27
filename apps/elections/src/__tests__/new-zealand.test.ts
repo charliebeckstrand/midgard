@@ -308,6 +308,27 @@ describe('the two maps', () => {
 		expect(span(general)[1]).toBeLessThan(span(maori)[0])
 	})
 
+	it('starts each map at the fit', async () => {
+		stubBox(1000, 1400)
+
+		render(h(NationalMap, { election, contest, rows: regionRows(entries, null), closest: [] }))
+
+		const zoom = () =>
+			fireEvent.keyDown(screen.getByRole('img', { name: /^2026 House results/ }), { key: '+' })
+
+		zoom()
+
+		zoom()
+
+		expect(await screen.findByText('Zoom 256%')).toBeInTheDocument()
+
+		fireEvent.click(screen.getByRole('radio', { name: 'Māori' }))
+
+		zoom()
+
+		expect(await screen.findByText('Zoom 160%')).toBeInTheDocument()
+	})
+
 	it('shows the electorates of one map at a time', async () => {
 		stubBox(1000, 625)
 
@@ -331,5 +352,9 @@ describe('the two maps', () => {
 		expect(await screen.findByRole('rowheader', { name: 'Waiariki' })).toBeDefined()
 
 		expect(row('Epsom')).toBeNull()
+
+		const legend = [...document.querySelectorAll('[data-slot="map-legend-item"]')]
+
+		expect(legend.map((item) => item.textContent)).toEqual(['Labour', 'Te Pāti Māori'])
 	})
 })

@@ -48,20 +48,15 @@ export function NationalMap({ election, contest, rows, closest }: NationalMapPro
 
 	const atlas = atlases.find((held) => (held.label ?? null) === label)
 
-	const drawn = useMemo(() => {
-		if (atlas === undefined || atlases.length === 1) return rows
-
-		const ids = atlasIds(atlas)
-
-		return rows.filter((row) => ids.has(row.id))
-	}, [atlas, atlases, rows])
+	const ids = useMemo(() => atlas && atlasIds(atlas), [atlas])
 
 	// The map colors the regions with a category. A region with a race and no
-	// category yet stays neutral, and a click still opens it.
-	const present = new Set(drawn.map((row) => row.winner))
+	// category yet stays neutral, and a click still opens it. The legend names only
+	// the winners of the regions that this map draws.
+	const present = new Set(rows.filter((row) => ids?.has(row.id)).map((row) => row.winner))
 
 	// A region with no race of the office has no row, so the map disables it.
-	const raced = new Set(drawn.map((row) => row.id))
+	const raced = new Set(rows.map((row) => row.id))
 
 	const { region: level, codes } = COUNTRIES[election.country]
 
@@ -94,7 +89,7 @@ export function NationalMap({ election, contest, rows, closest }: NationalMapPro
 					if (region !== undefined) go(drawerStep(region, { office: contest.slug }))
 				}}
 				isRegionDisabled={(id: string) => !raced.has(id)}
-				data={drawn}
+				data={rows}
 				categoryKey="winner"
 				colorName="Winner"
 				// The key of the region, such as a postal code, which the map draws on it.
