@@ -37,13 +37,7 @@ export const k = defineKata(
 				'in-data-collapse:-my-(--ui-breadcrumb-ring) in-data-collapse:py-(--ui-breadcrumb-ring) in-data-collapse:gap-y-0',
 				'in-data-collapse:has-[>[data-slot=breadcrumb-item]~[data-slot=breadcrumb-item]]:ps-[calc(var(--ui-breadcrumb-room)+var(--ui-breadcrumb-gap))]',
 				'in-data-collapse:overflow-y-clip',
-				'in-data-collapse:[--ui-breadcrumb-mark:0.75em] in-data-collapse:[--ui-breadcrumb-ring:--spacing(1)]',
-				// On a coarse pointer, the mark is as wide as the floor of `TouchTarget`, with
-				// its text at the center. The room holds the mark from the start of its text,
-				// so the text lines up with what is above or below the trail. The rest of the
-				// mark goes out past the start of the line.
-				'in-data-collapse:[--ui-breadcrumb-room:calc((var(--ui-breadcrumb-mark)+0.75em)/2)]',
-				'pointer-coarse:in-data-collapse:[--ui-breadcrumb-mark:--spacing(11)]',
+				'in-data-collapse:[--ui-breadcrumb-room:0.75em] in-data-collapse:[--ui-breadcrumb-ring:--spacing(1)]',
 				dan.gap.breadcrumb,
 				dan.size.separator.room,
 			],
@@ -91,24 +85,31 @@ export const k = defineKata(
 			// because text that is drawn twice in one place looks heavier. A mark that the
 			// pointer is on, or whose link has the focus, draws its text too, and the
 			// focus ring of its link.
+			//
+			// On a coarse pointer, the hit area of the mark is as wide as the floor of
+			// `TouchTarget`. It takes no room: it goes out past the start of the line, and
+			// over the separator after the mark.
 			mark: [
 				"hidden after:content-['…']",
-				'in-data-collapse:absolute in-data-collapse:start-[calc(var(--ui-breadcrumb-room)-var(--ui-breadcrumb-mark))]',
-				'in-data-collapse:block in-data-collapse:w-(--ui-breadcrumb-mark)',
+				'in-data-collapse:absolute in-data-collapse:start-0',
+				'in-data-collapse:block in-data-collapse:w-(--ui-breadcrumb-room)',
 				'in-data-collapse:-mt-[calc(1lh+2*var(--ui-breadcrumb-ring))]',
 				rounded.sm,
 				focus.parent,
 				'in-data-collapse:text-center',
+				'pointer-coarse:in-data-collapse:before:absolute pointer-coarse:in-data-collapse:before:inset-y-0',
+				'pointer-coarse:in-data-collapse:before:start-1/2 pointer-coarse:in-data-collapse:before:-ms-5.5 pointer-coarse:in-data-collapse:before:w-11',
 				'in-data-collapse:[li:not(:first-child)_:not(:focus-visible)>&:not(:hover)]:text-transparent',
 			],
 			// In a collapsing trail, a separator takes no room on the line. It draws in
 			// the room at the start of the crumb after it. Its margin also gives back the
 			// gap before it, so it does not need more room than its crumb, and the two
-			// wrap together.
+			// wrap together. It takes no press, so the hit area of the mark holds over it.
 			separator: [
 				...text.muted,
 				dan.size.separator.svg,
 				'in-data-collapse:flex in-data-collapse:flex-none in-data-collapse:items-center',
+				'in-data-collapse:pointer-events-none',
 				'in-data-collapse:h-lh in-data-collapse:-me-[calc(var(--ui-breadcrumb-separator)+var(--ui-breadcrumb-gap))] in-data-collapse:-mb-[1lh]',
 			],
 		},
