@@ -542,6 +542,32 @@ describe('DatePicker (relative)', () => {
 		expect(onChange).not.toHaveBeenCalled()
 	})
 
+	it('stops the Start calendar at the End date and the End calendar at the Start date', async () => {
+		const { user } = await openRelative({
+			initial: [{ from: new Date(2020, 0, 10), to: new Date(2020, 0, 20) }],
+		})
+
+		await user.click(screen.getByRole('button', { name: 'Custom range' }))
+
+		const [startButton, endButton] = screen.getAllByRole('button', { name: 'Open calendar' })
+
+		const day = (date: string) => document.querySelector(`[data-date="${date}"]`)
+
+		await user.click(startButton as HTMLElement)
+
+		expect(day('2020-01-20')).toBeEnabled()
+
+		expect(day('2020-01-21')).toBeDisabled()
+
+		await user.keyboard('{Escape}')
+
+		await user.click(endButton as HTMLElement)
+
+		expect(day('2020-01-10')).toBeEnabled()
+
+		expect(day('2020-01-09')).toBeDisabled()
+	})
+
 	it('commits a single span from the Start/End inputs and stays open', async () => {
 		const { user, container, onChange } = await openRelative()
 
