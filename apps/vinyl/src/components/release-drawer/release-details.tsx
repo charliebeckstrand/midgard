@@ -1,9 +1,7 @@
 'use client'
 
-import type { ReactNode } from 'react'
 import { useState } from 'react'
-import { DateTime } from 'ui/date-time'
-import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
+import { cn } from 'ui/core'
 import { Heading } from 'ui/heading'
 import { Lightbox, LightboxTrigger } from 'ui/lightbox'
 import { Loading } from 'ui/loading'
@@ -12,19 +10,11 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useAlbum, useRelease } from '../../queries/catalog-queries'
-import type { Album, CatalogCover, Pressing, Release, Track } from '../../types'
+import type { Album, CatalogCover, Pressing, Track } from '../../types'
 import { coverUrl } from '../../utilities/cover-url'
-import {
-	countryName,
-	formatDiscs,
-	formatGenres,
-	formatLength,
-	pressingNote,
-	releaseDateFormat,
-	sortPressings,
-} from '../../utilities/pressing-text'
-import { readVinylLook } from '../../utilities/vinyl-look'
+import { formatLength, sortPressings } from '../../utilities/pressing-text'
 import { PressingField } from './pressing-field'
+import { ReleaseFacts } from './release-facts'
 
 /** The width and the height of the large copy of a cover, in px. */
 const COVER_SIZE = 1200
@@ -47,36 +37,6 @@ function ReleaseCover({ cover, title }: { cover: CatalogCover; title: string }) 
 		>
 			<LightboxTrigger className="aspect-square w-full" />
 		</Lightbox>
-	)
-}
-
-/** What the catalog tells about a pressing. */
-function ReleaseFacts({ pressing, release }: { pressing: Pressing; release?: Release }) {
-	const { releasedOn } = pressing
-
-	const facts: [string, ReactNode][] = [
-		[readVinylLook(pressing.note) ? 'Color' : 'Note', pressingNote(pressing)],
-		[
-			'Released',
-			releasedOn && <DateTime value={releasedOn} format={releaseDateFormat(releasedOn)} />,
-		],
-		['Country', countryName(pressing.country)],
-		['Label', pressing.label],
-		['Number', pressing.catalogNumber],
-		['Format', formatDiscs(pressing.format, release?.discs)],
-		['Genres', release && formatGenres(release.genres)],
-	]
-
-	return (
-		<DescriptionList orientation="horizontal">
-			{facts.map(
-				([term, value]) =>
-					value && [
-						<DescriptionTerm key={term}>{term}</DescriptionTerm>,
-						<DescriptionDetails key={`${term}-value`}>{value}</DescriptionDetails>,
-					],
-			)}
-		</DescriptionList>
 	)
 }
 
@@ -110,7 +70,7 @@ function TrackList({ tracks }: { tracks: readonly Track[] }) {
 /** The tracks of a pressing, or why they do not show. */
 function ReleaseTracks({ query }: { query: ReturnType<typeof useRelease> }) {
 	if (query.data) {
-		return query.data.tracks.length === 0 ? null : (
+		return (
 			<Stack gap="md">
 				<Heading level={3} className="text-base/6">
 					Tracks
@@ -153,6 +113,10 @@ export type ReleaseDetailsProps = {
  * full list loads after the pressing. A pressing that the search matched is the
  * first choice: a catalog number or a barcode names it. Of these, one from the
  * country of the reader comes first.
+ *
+ * On a wide screen, the tracks are beside the cover, each centered on the
+ * other, and the pressing is on the right. On a phone, the pressing is under
+ * the cover, so a long list of tracks does not hide the choice.
  */
 export function ReleaseDetails({ album, scanned }: ReleaseDetailsProps) {
 	// A language such as `en` names no region, so its most likely one stands in.
@@ -175,13 +139,29 @@ export function ReleaseDetails({ album, scanned }: ReleaseDetailsProps) {
 
 	const pressing = pressings.find((one) => one.id === id)
 
+	// The catalog has no tracks for some pressings, and the details then take their place.
+	const trackless = release.data?.tracks.length === 0
+
 	return (
 		<Columns columns={{ initial: 1, md: 3 }} gap="xl" align="start">
-			<ReleaseCover
-				// The cover of the album shows until the pressing tells whether it has its own.
-				cover={release.data?.cover ?? { kind: 'release-group', id: album.id }}
-				title={album.title}
-			/>
+			<Columns
+				columns={{ initial: 1, md: trackless ? 1 : 2 }}
+				gap="xl"
+				align="center"
+				className={cn('max-md:contents', !trackless && 'md:col-span-2')}
+			>
+				<ReleaseCover
+					// The cover of the album shows until the pressing tells whether it has its own.
+					cover={release.data?.cover ?? { kind: 'release-group', id: album.id }}
+					title={album.title}
+				/>
+
+				{!trackless && (
+					<div className="max-md:order-last">
+						<ReleaseTracks query={release} />
+					</div>
+				)}
+			</Columns>
 
 			{pressing && (
 				<Stack gap="lg">
@@ -195,8 +175,6 @@ export function ReleaseDetails({ album, scanned }: ReleaseDetailsProps) {
 					<ReleaseFacts pressing={pressing} release={release.data} />
 				</Stack>
 			)}
-
-			<ReleaseTracks query={release} />
 		</Columns>
 	)
 }

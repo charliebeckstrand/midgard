@@ -44,24 +44,88 @@ it('shows the pressing from the country of the reader first', async () => {
 	expect(screen.getByRole('combobox', { name: 'Pressing' })).toHaveTextContent('United pressing')
 })
 
-it('lists the facts of the pressing', async () => {
+/** Each fact that shows, as its term and its value. */
+function readFacts() {
+	return screen
+		.getAllByRole('term')
+		.map((term) => [term.textContent, term.nextElementSibling?.textContent])
+}
+
+const FIRST_FACTS = [
+	['Note', 'United pressing'],
+	['Released', 'January 1, 2008'],
+	['Country', 'United States'],
+	['Label', 'TBD Records'],
+]
+
+const MORE_FACTS = [
+	['Number', 'TBD0001'],
+	['Format', '12-inch'],
+	['Genres', 'Alternative rock, art rock'],
+]
+
+it('shows the first facts on a phone, and the others on request', async () => {
+	setup()
+
+	await screen.findByText('Bodysnatchers')
+
+	expect(readFacts()).toEqual(FIRST_FACTS)
+
+	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+
+	expect(readFacts()).toEqual([...FIRST_FACTS, ...MORE_FACTS])
+
+	fireEvent.click(screen.getByRole('button', { name: 'Show less' }))
+
+	await waitFor(() => expect(readFacts()).toEqual(FIRST_FACTS))
+})
+
+it('shows each fact on a wide screen', async () => {
+	vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+		Object.assign(new EventTarget(), {
+			matches: query === '(min-width: 48rem)',
+			media: query,
+			onchange: null,
+			addListener() {},
+			removeListener() {},
+		}),
+	)
+
 	setup()
 
 	await screen.findByText('Alternative rock, art rock')
 
-	const facts = screen
-		.getAllByRole('term')
-		.map((term) => [term.textContent, term.nextElementSibling?.textContent])
+	expect(readFacts()).toEqual([...FIRST_FACTS, ...MORE_FACTS])
 
-	expect(facts).toEqual([
-		['Note', 'United pressing'],
-		['Released', 'January 1, 2008'],
-		['Country', 'United States'],
-		['Label', 'TBD Records'],
-		['Number', 'TBD0001'],
-		['Format', '12-inch'],
-		['Genres', 'Alternative rock, art rock'],
+	expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+})
+
+it('shows each fact on a phone when a toggle would hide one', async () => {
+	vi.mocked(fetchRelease).mockResolvedValue(makeRelease({ genres: [] }))
+
+	setup(makeAlbum({ pressings: [makePressing({ note: undefined })] }))
+
+	await screen.findByText('Bodysnatchers')
+
+	expect(readFacts().map(([term]) => term)).toEqual([
+		'Released',
+		'Country',
+		'Label',
+		'Number',
+		'Format',
 	])
+
+	expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+})
+
+it('shows no tracks for a pressing that the catalog has none for', async () => {
+	vi.mocked(fetchRelease).mockResolvedValue(makeRelease({ tracks: [] }))
+
+	setup()
+
+	await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
+
+	expect(screen.queryByRole('heading', { name: 'Tracks' })).toBeNull()
 })
 
 it('draws each pressing in the color of its vinyl', async () => {
