@@ -9,7 +9,7 @@ import { subscribeDocumentEvent } from '../../utilities/document-listener'
 type SelectedPages = { first: number; last: number }
 
 /** The pages of `list` between the two ends of the selection, or `null` where no end is in one. */
-function readSelectedPages(list: HTMLElement): SelectedPages | null {
+function readRange(list: HTMLElement): SelectedPages | null {
 	const selection = document.getSelection()
 
 	if (!selection || selection.isCollapsed) return null
@@ -47,7 +47,7 @@ export function usePdfViewerSelectedPages(list: RefObject<HTMLElement | null>) {
 			subscribeDocumentEvent('selectionchange', () => {
 				const { current } = list
 
-				const next = current ? readSelectedPages(current) : null
+				const next = current ? readRange(current) : null
 
 				// A drag changes the selection at each move, and mostly in the same pages.
 				setPages((prev) => (samePages(prev, next) ? prev : next))
