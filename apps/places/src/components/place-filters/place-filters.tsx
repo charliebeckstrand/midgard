@@ -96,12 +96,7 @@ function ShowField({ name }: { name: string }) {
 		>
 			{RECORD_KINDS.map((kind) => (
 				<ListboxOption key={kind} value={kind}>
-					{/* The row puts its children flush, so the swatch carries the gap. */}
-					<Swatch
-						shape={RECORD_KIND_META[kind].shape}
-						color={RECORD_KIND_META[kind].color}
-						className="mr-2"
-					/>
+					<Swatch shape={RECORD_KIND_META[kind].shape} color={RECORD_KIND_META[kind].color} />
 
 					<ListboxLabel>{kindLabel(kind)}</ListboxLabel>
 				</ListboxOption>

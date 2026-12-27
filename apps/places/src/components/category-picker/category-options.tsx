@@ -4,14 +4,6 @@ import { CATEGORIES, CATEGORY_BY_VALUE } from '../../constants'
 import type { PlaceCategory, PlaceCategoryMeta } from '../../types'
 
 /**
- * The swatch of a category in an option row. The row puts its children flush
- * against each other, so the swatch carries the gap to the name.
- */
-function CategorySwatch({ category }: { category: PlaceCategoryMeta }) {
-	return <Swatch shape="circle" color={category.color} className="mr-2" />
-}
-
-/**
  * The swatch of a category in the trigger, in a box with the geometry of a
  * prefix icon. Thus the name starts where the text of a field with a prefix
  * icon starts.
@@ -37,7 +29,7 @@ function CategoryValueSwatch({ category }: { category: PlaceCategoryMeta }) {
 export function CategoryOptions() {
 	return CATEGORIES.map((category) => (
 		<ListboxOption key={category.value} value={category.value}>
-			<CategorySwatch category={category} />
+			<Swatch shape="circle" color={category.color} />
 
 			<ListboxLabel>{category.label}</ListboxLabel>
 		</ListboxOption>

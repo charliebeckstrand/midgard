@@ -19,14 +19,15 @@ const INK = 'text-focus-600 dark:text-focus-500'
  * dot takes the color itself, inline. In `color`, a CSS color with the name of
  * a palette slot, such as `'red'`, would paint the slot. A preset gives the
  * dot its class. The aurora class marks an ancestor of the dot, because the
- * `focus-hue` utility turns the hue only under that class.
+ * `focus-hue` utility turns the hue only under that class. The ancestor takes the
+ * swatch slot, because the row of an option spaces its direct children.
  */
 function focusSwatch(look: FocusLook) {
 	if ('color' in look) return <Swatch shape="circle" style={{ color: look.color }} />
 
 	if (look.tone === 'aurora') {
 		return (
-			<span className={cn(focusToneClass('aurora'), 'contents')}>
+			<span data-slot="swatch" className={cn(focusToneClass('aurora'), 'flex')}>
 				<Swatch shape="circle" className={cn(INK, 'focus-hue')} />
 			</span>
 		)

@@ -38,8 +38,7 @@ export function ChoiceListbox<T extends string>({
 		>
 			{options.map((option) => (
 				<ListboxOption key={option.value} value={option.value}>
-					{/* The content of an option is a row with no gap, so the swatch keeps its own space before the label. */}
-					{option.swatch ? <span className="flex me-2">{option.swatch}</span> : null}
+					{option.swatch}
 					<ListboxLabel>{option.label}</ListboxLabel>
 				</ListboxOption>
 			))}

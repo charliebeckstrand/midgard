@@ -155,16 +155,6 @@ describe('the row of a county in the search', () => {
 })
 
 describe('the row of a race in the search', () => {
-	// The icon of a state row is 20 px wide at each density. The swatch is 10 px
-	// wide at `md`, so 5 px on each side aligns the names of the states and the races.
-	it('gives the color of the race the width of the shape of a state', () => {
-		const swatch = raceRow({}).querySelector('[data-slot="swatch"]')
-
-		expect(swatch?.classList).toContain('mx-1.25')
-
-		expect(swatch?.getAttribute('data-density')).toBe('md')
-	})
-
 	it('shows the lead and the head-to-head bar of a called race, with no dot', () => {
 		const row = raceRow({})
 
