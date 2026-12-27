@@ -6,7 +6,7 @@ import { useStableEvent } from '../../hooks/use-stable-event'
 import type { AxisPoint } from '../../primitives/touch/touch-axis-intent'
 import type { DashboardCommit } from './dashboard-gesture'
 import { endGesture, measureGesture, startGesture } from './dashboard-gesture'
-import type { DashboardCell } from './engine/dashboard-layout'
+import type { DashboardCell, DashboardTileDemands } from './engine/dashboard-layout'
 import { ROW_SUBDIVISION } from './engine/dashboard-layout'
 import type { DashboardResizeEdge } from './engine/dashboard-resize'
 import {
@@ -17,7 +17,7 @@ import {
 	resizePreview,
 	samePreview,
 } from './engine/dashboard-resize'
-import { legibleWidth } from './engine/dashboard-responsive'
+import { legibleColumns } from './engine/dashboard-responsive'
 import type { DashboardStore } from './engine/dashboard-store'
 import type { DashboardLimits } from './engine/dashboard-tiling'
 import type {
@@ -41,6 +41,9 @@ export type DashboardResizeOptions = {
 	onResizeEnd?: (event: DashboardGestureEnd) => void
 }
 
+/** The narrowest column span that a reorder in the re-pack gives a tile with no `minSize`. */
+const LEAST_WIDTH = 5
+
 /** The lowest row span that a move gives a tile with no `minSize`, which holds a small widget. */
 const LEAST_HEIGHT = 14
 
@@ -63,17 +66,17 @@ export function tilingLimits(
 
 	const { projected, canonical } = store.getView()
 
-	const measure = {
-		columns,
-		gap,
-		pitch: projected ? legibleWidth(canonical, { gap, columns, demands }) / columns : pitch,
-	}
+	const stackedFloor = ({ minWidth = 0, minSize }: DashboardTileDemands) =>
+		Math.max(
+			minSize?.w ?? LEAST_WIDTH,
+			legibleColumns(minWidth, canonical, { gap, columns, demands }),
+		)
 
 	return new Map(
 		[...demands].map(([id, demand]) => [
 			id,
 			{
-				minW: resizeFloor(demand, measure),
+				minW: projected ? stackedFloor(demand) : resizeFloor(demand, { columns, gap, pitch }),
 				minH: demand.minSize?.h ?? leastHeight,
 				maxW: demand.maxSize?.w,
 				maxH: demand.maxSize?.h,

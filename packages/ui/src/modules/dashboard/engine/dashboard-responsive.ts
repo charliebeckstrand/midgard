@@ -169,20 +169,28 @@ export function projectLayout(
 }
 
 /**
- * The narrowest container width in px at which `cells` render as saved, or `0` when
- * each width does. A tile that is as wide as the board has no such width.
+ * The narrowest column span that holds `minWidth` px on the narrowest canvas that
+ * shows `cells` as saved. A tile that is as wide as the board does not limit that
+ * canvas.
+ *
+ * @remarks
+ * The span comes from the spans of the cells and not from a column pitch. A pitch
+ * is a rounded quotient, so a tile could need one column more than its saved span.
  */
-export function legibleWidth(
+export function legibleColumns(
+	minWidth: number,
 	cells: readonly DashboardCell[],
 	{ gap, columns, demands }: Omit<DashboardProjectionOptions, 'width'>,
 ): number {
-	const widths = cells.map(({ id, w }) => {
-		const minWidth = demands.get(id)?.minWidth
+	const spans = cells.flatMap(({ id, w }) => {
+		const least = demands.get(id)?.minWidth
 
-		return minWidth === undefined || w >= columns ? 0 : ((minWidth + gap) * columns) / w
+		return least === undefined || w >= columns
+			? []
+			: Math.ceil(((minWidth + gap) * w) / (least + gap))
 	})
 
-	return Math.max(0, ...widths)
+	return Math.min(columns, ...spans)
 }
 
 /** One step of the projection at rest: the cells for each width under `below`. */
@@ -207,13 +215,11 @@ export type DashboardProjectionStep = {
  */
 export function projectionSteps(
 	cells: readonly DashboardCell[],
-	options: Omit<DashboardProjectionOptions, 'width'>,
+	{ gap, columns, demands }: Omit<DashboardProjectionOptions, 'width'>,
 ): DashboardProjectionStep[] {
-	const { gap, columns, demands } = options
+	// The widest width at which a tile starves, and the widths past the hold where a span changes.
+	let start = 0
 
-	const start = legibleWidth(cells, options)
-
-	// The widths past the hold where a span changes.
 	const edges: number[] = []
 
 	for (const cell of cells) {
@@ -222,6 +228,8 @@ export function projectionSteps(
 		if (minWidth === undefined || cell.w >= columns) continue
 
 		const need = (minWidth + gap) * columns
+
+		start = Math.max(start, need / cell.w)
 
 		for (let span = cell.w; span < columns; span++) edges.push(need / span + PROJECTION_HOLD)
 	}
@@ -238,7 +246,7 @@ export function projectionSteps(
 		// Each width in the step paints the same spans, so its middle stands for the step.
 		const width = Math.max(1, (below + floor) / 2 - PROJECTION_HOLD)
 
-		const projected = projectLayout(cells, { width, ...options }).cells
+		const projected = projectLayout(cells, { width, gap, columns, demands }).cells
 
 		const last = steps.at(-1)
 

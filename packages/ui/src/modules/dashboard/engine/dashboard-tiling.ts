@@ -15,7 +15,8 @@
  *
  * Each answer comes from the snapshot at the start of the gesture. An empty space
  * that the saved layout has stays until a move uses it, or until the last tile
- * leaves its row. A static tile never
+ * leaves its row. A reorder that fills shelves ({@link fillInOrder}) closes each
+ * empty space in the rows that it changes. A static tile never
  * moves, so an answer that needs it to move does not count.
  */
 
@@ -778,7 +779,8 @@ export function tilingPlaces(
 	// A tile that has a row of its own already moves as a row, center to center.
 	const alone = origin !== undefined && hasOwnRow(snapshot, origin)
 
-	// Only a static tile can stop the tiles around the space from a move into it.
+	// The space stays open only when a static tile stops the tiles around it. A chart with a
+	// fixed ratio can also stop them, in the row of a stack, and then the place does not count.
 	const held = snapshot.some((cell) => cell.static)
 
 	const move = (landing: Landing) =>
