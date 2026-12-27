@@ -215,6 +215,46 @@ describe('the travel of a panel and its dim', () => {
 
 		expect(exit.lower.size).toBeGreaterThan(4)
 	})
+
+	it('goes on with an exit while a second overlay closes before it starts', async () => {
+		const page = attach(document.createElement('main'))
+
+		const stack = (lower: boolean, upper: boolean) => (
+			<>
+				{drawer(lower)}
+				{dialog(upper)}
+			</>
+		)
+
+		const { rerender } = renderUI(stack(true, false))
+
+		const panel = getSlot(document, 'drawer')
+
+		await waitForOverlayRest(panel)
+
+		rerender(stack(false, false))
+
+		await waitFor(() => expect(page.getAnimations()).toHaveLength(1))
+
+		// The exit stays in its middle until the second overlay is gone.
+		const exit = [...panel.getAnimations(), ...page.getAnimations()]
+
+		for (const animation of exit) animation.pause()
+
+		rerender(stack(false, true))
+
+		rerender(stack(false, false))
+
+		await waitFor(() => expect(document.querySelector('[data-slot="dialog"]')).toBeNull())
+
+		expect(exit.map(({ playState }) => playState)).toEqual(['paused', 'paused'])
+
+		for (const animation of exit) animation.play()
+
+		await waitFor(() => expect(readPanel()).toBeNull())
+
+		expect(readDim(page)).toBe(0)
+	})
 })
 
 describe('the start of the travel', () => {

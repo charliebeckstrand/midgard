@@ -139,21 +139,30 @@ export function createPageDim(page: Iterable<Element>, box: Element, dim: PageDi
 		travels.set(element, { playing: play(element, keyframes, duration), mark })
 	}
 
+	function hold(share: number) {
+		for (const element of elements) endTravel(element, mark)
+
+		write({ share, held: true })
+	}
+
 	for (const element of elements) marks.set(element, (marks.get(element) ?? new Set()).add(mark))
 
 	write({})
 
 	return {
 		set: (next) => write({ dim: next }),
-		hold: (share) => {
-			for (const element of elements) endTravel(element, mark)
-
-			write({ share, held: true })
-		},
+		hold,
 		travel: (shares, duration) => {
 			const first = shares[0] ?? 1
 
 			const last = shares.at(-1) ?? 1
+
+			// The exit of a hidden panel moves no dim, so the travel of another overlay goes on.
+			if (first === last) {
+				hold(last)
+
+				return
+			}
 
 			const places = shares.map((share) => (share - first) / (last - first))
 

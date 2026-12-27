@@ -174,7 +174,7 @@ export type PanelTravel = {
  *
  * Each close takes the time of an exit, also for a panel that did not start to
  * show. The trigger takes no Enter until the overlay leaves the page
- * (`useFocusReturn`), so the exit keeps a fast second Enter from opening it again.
+ * (`useFocusReturn`), so a fast second Enter does not open it again.
  *
  * The travel runs in the animation engine of the browser, so it keeps its frames
  * while React renders. The place is a percentage of the panel, so a panel that
