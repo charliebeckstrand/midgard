@@ -12,8 +12,12 @@ import { HeaderFinder, RecordFinderProvider, StartFinder } from '../../component
 // loads them at collection (CONVENTIONS §10.14).
 import '../../components/record-finder/finder-panels'
 import { recordKeys } from '../../queries/records-queries'
-import type { Album, VinylRecord } from '../../types'
+import type { Album, FullRecord, VinylRecord } from '../../types'
 import { makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
+
+vi.mock('next/navigation', () => ({
+	useSearchParams: () => new URLSearchParams(window.location.search),
+}))
 
 vi.mock('../../api/catalog-api', () => ({
 	fetchAlbum: vi.fn(),
@@ -45,6 +49,8 @@ vi.mock('../../components/barcode-scanner', () => ({
 const BARCODE = '880882162313'
 
 beforeEach(() => {
+	window.history.replaceState(null, '', '/')
+
 	vi.mocked(searchCatalog).mockReset().mockResolvedValue([makeAlbum()])
 
 	vi.mocked(fetchRelease)
@@ -58,10 +64,10 @@ beforeEach(() => {
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
 })
 
-function setup(buttons = <HeaderFinder />, held: VinylRecord[] = []) {
+function setup(buttons = <HeaderFinder />, held: VinylRecord[] | null = []) {
 	const client = new QueryClient()
 
-	client.setQueryData(recordKeys.list, held)
+	if (held) client.setQueryData(recordKeys.list, held)
 
 	render(
 		<QueryClientProvider client={client}>
@@ -326,6 +332,40 @@ describe('a scan', () => {
 		expect(screen.queryByText('Added')).toBeNull()
 	})
 
+	it('starts the next visit with no card when an add ends after the artist link', async () => {
+		let answer: (record: FullRecord) => void = () => {}
+
+		vi.mocked(createRecord).mockReturnValue(
+			new Promise((resolve) => {
+				answer = resolve
+			}),
+		)
+
+		setup(<HeaderFinder />, [makeRecord({ id: 'other', releaseId: 'other' })])
+
+		await scan()
+
+		const add = await screen.findByRole('button', { name: 'Add to collection' })
+
+		await waitFor(() => expect(add).toBeEnabled())
+
+		fireEvent.click(add)
+
+		await waitFor(() => expect(createRecord).toHaveBeenCalledOnce())
+
+		fireEvent.click(screen.getByRole('link', { name: 'Radiohead' }))
+
+		await act(async () => answer(makeRecord()))
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		press('Scan')
+
+		expect(await screen.findByText('Camera')).toBeInTheDocument()
+
+		expect(screen.queryByText('Added')).toBeNull()
+	})
+
 	it('lists only the pressings that have the barcode', async () => {
 		const pressings = [
 			makePressing({ note: 'red vinyl' }),
@@ -447,4 +487,225 @@ describe('a scan', () => {
 
 		expect(scanner).toMatchObject({ open: false, finding: false })
 	})
+})
+
+describe('the search of the library', () => {
+	const kidA = makeRecord({ id: 'r2', title: 'Kid A', cover: undefined, year: 2000 })
+
+	it('lists the records at once, and opens the one that the reader picks', async () => {
+		setup(<HeaderFinder />, [makeRecord(), kidA])
+
+		await search('kid')
+
+		fireEvent.click(screen.getByRole('radio', { name: 'Your library' }))
+
+		const field = screen.getByRole('combobox', { name: 'Search library' })
+
+		expect(field).toHaveValue('kid')
+
+		const record = await screen.findByRole('option', { name: /Kid A/ })
+
+		await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
+
+		expect(within(record).getByText('2000')).toBeInTheDocument()
+
+		fireEvent.click(record)
+
+		expect(window.location.search).toBe('?record=r2')
+
+		expect(searchCatalog).not.toHaveBeenCalled()
+	})
+
+	it('starts with every record again at the next open', async () => {
+		setup(<HeaderFinder />, [kidA])
+
+		await search('kid')
+
+		fireEvent.click(screen.getByRole('radio', { name: 'Your library' }))
+
+		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		press('Search')
+
+		expect(await screen.findByRole('radio', { name: 'All records' })).toBeChecked()
+	})
+
+	it('goes on in the catalog with the same text', async () => {
+		setup(<HeaderFinder />, [kidA])
+
+		await search('rainbows')
+
+		fireEvent.click(screen.getByRole('radio', { name: 'Your library' }))
+
+		expect(await screen.findByText('Not in your collection.')).toBeInTheDocument()
+
+		fireEvent.click(screen.getByRole('option', { name: 'Search all records' }))
+
+		expect(await screen.findByRole('option', { name: /In Rainbows/ })).toBeInTheDocument()
+
+		expect(searchCatalog).toHaveBeenCalledExactlyOnceWith('rainbows', expect.anything())
+
+		expect(screen.getByRole('radio', { name: 'All records' })).toBeChecked()
+	})
+})
+
+describe('a record by hand', () => {
+	/** Opens the form from the search, and gives its fields. */
+	async function openForm(text: string) {
+		await search(text)
+
+		press('Add by hand')
+
+		const form = within(await screen.findByRole('dialog', { name: 'Add by hand' }))
+
+		// The search is on the page until it has faded out.
+		await waitFor(() => expect(screen.queryByRole('combobox', { hidden: true })).toBeNull())
+
+		return {
+			title: form.getByRole('textbox', { name: /Title/ }),
+			artist: form.getByRole('textbox', { name: /Artist/ }),
+			add: form.getByRole('button', { name: 'Add' }),
+		}
+	}
+
+	it('starts with the text of the search, and opens the stored record', async () => {
+		setup()
+
+		const { title, artist, add } = await openForm(' Demo tape ')
+
+		expect(title).toHaveValue('Demo tape')
+
+		fireEvent.click(add)
+
+		await waitFor(() => expect(artist).toBeInvalid())
+
+		expect(createRecord).not.toHaveBeenCalled()
+
+		fireEvent.change(artist, { target: { value: ' The Neighbors ' } })
+
+		fireEvent.click(add)
+
+		await waitFor(() => expect(window.location.search).toBe('?record=r1'))
+
+		expect(createRecord).toHaveBeenCalledExactlyOnceWith({
+			title: 'Demo tape',
+			artist: 'The Neighbors',
+			genres: [],
+			tracks: [],
+			photos: [],
+			rating: 0,
+		})
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+	})
+
+	it('keeps the barcode that the catalog does not have', async () => {
+		setup()
+
+		const { title, artist, add } = await openForm('8 80882-162313')
+
+		expect(title).toHaveValue('')
+
+		fireEvent.change(title, { target: { value: 'Demo tape' } })
+
+		fireEvent.change(artist, { target: { value: 'The Neighbors' } })
+
+		fireEvent.click(add)
+
+		await waitFor(() =>
+			expect(createRecord).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({ barcode: BARCODE }),
+			),
+		)
+	})
+
+	it('starts a new form for another text over an open one', async () => {
+		setup()
+
+		await openForm('Demo tape')
+
+		fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK', ctrlKey: true })
+
+		fireEvent.change(await screen.findByRole('combobox', { name: 'Search' }), {
+			target: { value: BARCODE },
+		})
+
+		press('Add by hand')
+
+		const form = within(await screen.findByRole('dialog', { name: 'Add by hand' }))
+
+		await waitFor(() => expect(form.getByRole('textbox', { name: /Title/ })).toHaveValue(''))
+	})
+
+	it.each([
+		['while the form closes', () => {}],
+		['after the form closed', () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())],
+	])('opens no record for an add that ends %s', async (_, leave) => {
+		let answer: (record: FullRecord) => void = () => {}
+
+		vi.mocked(createRecord).mockReturnValue(
+			new Promise((resolve) => {
+				answer = resolve
+			}),
+		)
+
+		setup()
+
+		const { artist, add } = await openForm('Demo tape')
+
+		fireEvent.change(artist, { target: { value: 'The Neighbors' } })
+
+		fireEvent.click(add)
+
+		await waitFor(() => expect(createRecord).toHaveBeenCalledOnce())
+
+		fireEvent.keyDown(artist, { key: 'Escape' })
+
+		await leave()
+
+		await act(async () => answer(makeRecord()))
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		expect(window.location.search).toBe('')
+	})
+
+	it('waits for the list of the collection', async () => {
+		setup(<HeaderFinder />, null)
+
+		const { add } = await openForm('Demo tape')
+
+		expect(add).toBeDisabled()
+	})
+})
+
+describe('the link of an artist', () => {
+	it.each([
+		[
+			'the search',
+			async () => {
+				await search('rainbows')
+
+				fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
+			},
+		],
+		['the scanner', scan],
+	])(
+		'closes the drawer of an album from %s, and shows the records of the artist',
+		async (_, find) => {
+			setup(<HeaderFinder />, [makeRecord()])
+
+			await find()
+
+			fireEvent.click(await screen.findByRole('link', { name: 'Radiohead' }))
+
+			await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+			expect(window.location.search).toBe('?artist=radiohead')
+
+			expect(screen.queryByText('Camera')).toBeNull()
+		},
+	)
 })

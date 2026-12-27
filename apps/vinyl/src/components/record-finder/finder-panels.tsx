@@ -3,8 +3,12 @@
 import { useQueryClient } from '@tanstack/react-query'
 import type { Dispatch, SetStateAction } from 'react'
 import { useEffect, useRef, useState } from 'react'
+import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { albumSearchQuery } from '../../queries/catalog-queries'
+import { readBarcode } from '../../utilities/catalog-query'
 import { BarcodeScanner } from '../barcode-scanner'
+import type { HandEntry } from '../hand-drawer'
+import { HandDrawer } from '../hand-drawer'
 import { RecordSearch } from '../record-search'
 import type { PickedAlbum } from '../release-drawer'
 import { ReleaseDrawer } from '../release-drawer'
@@ -22,10 +26,11 @@ export type FinderPanelsProps = {
 }
 
 /**
- * The search, the scanner, and the drawer of a record. A scan that matches one
- * album opens it over the scanner. A close goes back to the camera for the next
- * sleeve, and so does an add, which shows the record in a card over the camera.
- * Any other scan goes on in the search, which tells what happened.
+ * The search, the scanner, the drawer of a record, and the form of a record
+ * that the catalog does not have. A scan that matches one album opens it over
+ * the scanner. A close goes back to the camera for the next sleeve, and so does
+ * an add, which shows the record in a card over the camera. Any other scan goes
+ * on in the search, which tells what happened.
  */
 export function FinderPanels({
 	view,
@@ -41,6 +46,14 @@ export function FinderPanels({
 	const [finding, setFinding] = useState(false)
 
 	const [addedId, setAddedId] = useState<string | null>(null)
+
+	const [entry, setEntry] = useState<HandEntry | null>(null)
+
+	// The count of the forms by hand. Each one is new, also over an open one, so
+	// it keeps no text and no add of the last one.
+	const [forms, setForms] = useState(0)
+
+	const { openRecord } = useCollectionAddress()
 
 	const visit = useRef<AbortController>(null)
 
@@ -94,12 +107,24 @@ export function FinderPanels({
 			<RecordSearch
 				open={view === 'search'}
 				onOpenChange={(open) => (open ? onSearch() : close('search'))}
+				scope={search.scope}
+				onScopeChange={(scope) => onSearchChange((prev) => ({ ...prev, scope }))}
 				query={search.query}
 				onQueryChange={(query) => onSearchChange((prev) => ({ ...prev, query }))}
 				asked={search.asked}
 				onAsk={(asked) => onSearchChange((prev) => ({ ...prev, asked }))}
 				onPick={(album) => setPicked({ album, scanned: false })}
+				onPickRecord={openRecord}
 				onScan={() => onViewChange('scan')}
+				onAddByHand={() => {
+					const barcode = readBarcode(search.query)
+
+					setEntry(barcode === null ? { title: search.query.trim() } : { title: '', barcode })
+
+					setForms((prev) => prev + 1)
+
+					close('search')
+				}}
 			/>
 
 			<BarcodeScanner
@@ -117,11 +142,29 @@ export function FinderPanels({
 				picked={picked}
 				onClose={() => setPicked(null)}
 				onAdded={(record) => {
-					if (!picked?.scanned) return
+					// The drawer keeps its add while it slides out, also after the artist link
+					// ended the visit to the scanner.
+					if (!picked?.scanned || visit.current?.signal.aborted) return
 
 					setAddedId(record.id)
 
 					setPicked(null)
+				}}
+				onLeave={() => {
+					setPicked(null)
+
+					onViewChange(null)
+				}}
+			/>
+
+			<HandDrawer
+				key={forms}
+				entry={entry}
+				onClose={() => setEntry(null)}
+				onAdded={(record) => {
+					setEntry(null)
+
+					openRecord(record.id)
 				}}
 			/>
 		</>

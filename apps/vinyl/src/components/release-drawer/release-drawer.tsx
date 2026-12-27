@@ -11,6 +11,7 @@ import {
 } from 'ui/drawer'
 import { useHeldOnClose } from 'ui/hooks'
 import type { Album, VinylRecord } from '../../types'
+import { ArtistCredit } from '../artist-credit'
 import { AddRecord } from './add-record'
 import { ReleaseDetails } from './release-details'
 import { usePressing } from './use-pressing'
@@ -28,6 +29,8 @@ export type ReleaseDrawerProps = {
 	onClose: () => void
 	/** Fires with the stored record when the reader adds a pressing to the collection. */
 	onAdded: (record: VinylRecord) => void
+	/** Fires when the reader goes to the records of an artist, which are on the page under the drawer. */
+	onLeave: () => void
 }
 
 /**
@@ -43,7 +46,8 @@ function AlbumPanel({
 	album,
 	scanned,
 	onAdded,
-}: PickedAlbum & Pick<ReleaseDrawerProps, 'onAdded'>) {
+	onLeave,
+}: PickedAlbum & Pick<ReleaseDrawerProps, 'onAdded' | 'onLeave'>) {
 	const choice = usePressing(album, scanned)
 
 	return (
@@ -51,7 +55,13 @@ function AlbumPanel({
 			<DrawerHeader closable>
 				<DrawerTitle>{album.title}</DrawerTitle>
 
-				<DrawerDescription>{album.artist}</DrawerDescription>
+				<DrawerDescription>
+					<ArtistCredit
+						artist={album.artist}
+						artists={choice.release.data?.artists}
+						onFollow={onLeave}
+					/>
+				</DrawerDescription>
 			</DrawerHeader>
 
 			<DrawerBody>
@@ -70,7 +80,7 @@ function AlbumPanel({
 }
 
 /** The drawer of an album of the catalog, which adds a pressing of it to the collection. */
-export function ReleaseDrawer({ picked, onClose, onAdded }: ReleaseDrawerProps) {
+export function ReleaseDrawer({ picked, onClose, onAdded, onLeave }: ReleaseDrawerProps) {
 	const open = picked !== null
 
 	// The album stays while the drawer closes.
@@ -79,7 +89,9 @@ export function ReleaseDrawer({ picked, onClose, onAdded }: ReleaseDrawerProps) 
 	return (
 		<Drawer open={open} onOpenChange={(next) => next || onClose()}>
 			<DrawerPanel height="fit" footer={false}>
-				{shown && <AlbumPanel key={shown.album.id} {...shown} onAdded={onAdded} />}
+				{shown && (
+					<AlbumPanel key={shown.album.id} {...shown} onAdded={onAdded} onLeave={onLeave} />
+				)}
 			</DrawerPanel>
 		</Drawer>
 	)

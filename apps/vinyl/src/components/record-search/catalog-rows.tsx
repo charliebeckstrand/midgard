@@ -1,0 +1,108 @@
+'use client'
+
+import { Library, ScanBarcode } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { CommandPaletteItem, CommandPaletteLabel } from 'ui/command-palette'
+import { Icon } from 'ui/icon'
+import { Loading } from 'ui/loading'
+import { useAlbumSearch } from '../../queries/catalog-queries'
+import { useHeldRecords } from '../../queries/records-queries'
+import type { Album } from '../../types'
+import { readBarcode } from '../../utilities/catalog-query'
+import { SearchNote } from './search-note'
+import { SearchResult } from './search-result'
+
+/** The row that opens the scanner. */
+function ScanItem({ children, onScan }: { children: ReactNode; onScan: () => void }) {
+	return (
+		<CommandPaletteItem onAction={onScan}>
+			<Icon icon={<ScanBarcode />} />
+
+			<CommandPaletteLabel>{children}</CommandPaletteLabel>
+		</CommandPaletteItem>
+	)
+}
+
+/** Props of {@link CatalogRows}. */
+export type CatalogRowsProps = {
+	/** The text in the field. */
+	query: string
+	/** The text that the catalog gets. */
+	asked: string
+	/** Fires when the reader picks an album. */
+	onPick: (album: Album) => void
+	/** Fires when the reader picks the scanner. */
+	onScan: () => void
+}
+
+/** The rows of a search of the catalog: its albums, or the row that tells why there are none. */
+function AlbumRows({ query, asked, onPick, onScan }: CatalogRowsProps) {
+	const search = useAlbumSearch(asked)
+
+	const owned = new Set(useHeldRecords()?.map((record) => record.releaseGroupId))
+
+	if (search.failureCount > 0) {
+		return (
+			<SearchNote
+				title="MusicBrainz is busy."
+				detail={search.isError ? 'Try again later.' : 'Trying again in a few seconds.'}
+			/>
+		)
+	}
+
+	if (search.data === undefined) {
+		return (
+			<SearchNote title="Searching">
+				<Loading variant="dots" label="Searching" />
+			</SearchNote>
+		)
+	}
+
+	const albums = search.data
+
+	// The albums of the last text stay in place, so the list does not jump at each
+	// word. They take no press, because Enter would open an album of the last text.
+	const stale = query.trim() !== asked || search.isPlaceholderData
+
+	if (albums.length > 0) {
+		return albums.map((album) => (
+			<SearchResult
+				key={album.id}
+				record={album}
+				cover={{ kind: 'release-group', id: album.id }}
+				disabled={stale}
+				onPick={() => onPick(album)}
+			>
+				{owned.has(album.id) && <Icon icon={<Library />} label="In your collection" />}
+			</SearchResult>
+		))
+	}
+
+	if (readBarcode(asked) === null) {
+		return (
+			<>
+				<SearchNote title="No records found." detail="Try fewer words, or the spine number." />
+
+				<ScanItem onScan={onScan}>Scan a barcode</ScanItem>
+			</>
+		)
+	}
+
+	return (
+		<>
+			<SearchNote
+				title="No record has this barcode."
+				detail="Try the spine number, or the title."
+			/>
+
+			<ScanItem onScan={onScan}>Scan again</ScanItem>
+		</>
+	)
+}
+
+/** What the search shows for the catalog: the scanner until the reader types, and then the albums. */
+export function CatalogRows(props: CatalogRowsProps) {
+	if (props.query.trim() === '') return <ScanItem onScan={props.onScan}>Scan a barcode</ScanItem>
+
+	return <AlbumRows {...props} />
+}

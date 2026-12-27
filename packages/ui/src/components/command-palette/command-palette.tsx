@@ -7,6 +7,7 @@ import type { KeybindingFilter, KeybindingsMap } from 'tinykeys'
 import { defaultKeybindingsHandlerIgnore } from 'tinykeys'
 import { useControllableFlag } from '../../hooks/use-controllable'
 import { useKeybindings } from '../../hooks/use-keybindings'
+import { ControlActions } from '../../primitives/control/control-actions'
 import { keepInputFocus } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages'
@@ -108,6 +109,14 @@ export type CommandPaletteProps = Pick<DialogProps, 'open' | 'defaultOpen'> &
 		 * @defaultValue `'Type a command or search'`, in the language of the reader.
 		 */
 		placeholder?: string
+		/**
+		 * Controls between the search field and the X close, such as a `Segment`
+		 * that selects where to search. A press on a button there does not move the
+		 * focus, so the search field still gets the keys.
+		 *
+		 * @defaultValue No controls.
+		 */
+		actions?: ReactNode
 		/** Closes the palette on a click of the backdrop. @defaultValue true */
 		dismissOnBackdrop?: boolean
 		/**
@@ -184,6 +193,7 @@ export function CommandPalette({
 	onQueryChange,
 	onActiveChange,
 	placeholder: placeholderProp,
+	actions,
 	dismissOnBackdrop = true,
 	footer,
 	width = '2xl',
@@ -286,6 +296,11 @@ export function CommandPalette({
 									onKeyDown={onKeyDown}
 								/>
 							</div>
+							{hasContent(actions) && (
+								<ControlActions data-slot="command-palette-actions" className={results.actions}>
+									{actions}
+								</ControlActions>
+							)}
 							<PanelClose>
 								<ButtonCloseX slot="command-palette-dismiss" />
 							</PanelClose>

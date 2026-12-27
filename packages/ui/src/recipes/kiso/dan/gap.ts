@@ -121,6 +121,13 @@ export const gap = {
 		 */
 		chips: 'density-set-[2.75,3.25,3.75,4.25,4.25]/[--touch-target-gap-x]',
 		/**
+		 * The touch gap of the search row of a command palette, the `sm` gap of
+		 * `scale`, while the row holds controls beside the X close. With no
+		 * controls, the X close keeps its full hit area.
+		 */
+		search:
+			'has-data-[slot=command-palette-actions]:density-set-[1,1.5,2,2.5,3]/[--touch-target-gap-x]',
+		/**
 		 * The row gap of a list of removable chips on a coarse pointer: the 44px
 		 * floor less the height of a chip, which the bare remove button sets: 28px
 		 * at `xs` to 44px at `xl`.

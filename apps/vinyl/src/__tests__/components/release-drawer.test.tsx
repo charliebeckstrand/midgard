@@ -10,6 +10,10 @@ import { recordKeys } from '../../queries/records-queries'
 import type { Album, VinylRecord } from '../../types'
 import { makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
 
+vi.mock('next/navigation', () => ({
+	useSearchParams: () => new URLSearchParams(window.location.search),
+}))
+
 vi.mock('../../api/catalog-api', () => ({ fetchAlbum: vi.fn(), fetchRelease: vi.fn() }))
 
 vi.mock('../../api/records-api', () => ({
@@ -26,6 +30,8 @@ const british = makePressing({
 })
 
 beforeEach(() => {
+	window.history.replaceState(null, '', '/')
+
 	vi.mocked(fetchRelease)
 		.mockReset()
 		.mockImplementation(async (id) => makeRelease({ id }))
@@ -37,9 +43,13 @@ beforeEach(() => {
 	vi.mocked(createRecord).mockReset().mockResolvedValue(makeRecord())
 
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
+
+	onLeave.mockReset()
 })
 
 const onAdded = vi.fn()
+
+const onLeave = vi.fn()
 
 function setup(album: Album = makeAlbum(), held: VinylRecord[] | null = []) {
 	const client = new QueryClient()
@@ -49,7 +59,12 @@ function setup(album: Album = makeAlbum(), held: VinylRecord[] | null = []) {
 	render(
 		<QueryClientProvider client={client}>
 			<UIProvider>
-				<ReleaseDrawer picked={{ album, scanned: false }} onClose={() => {}} onAdded={onAdded} />
+				<ReleaseDrawer
+					picked={{ album, scanned: false }}
+					onClose={() => {}}
+					onAdded={onAdded}
+					onLeave={onLeave}
+				/>
 			</UIProvider>
 		</QueryClientProvider>,
 	)
@@ -339,4 +354,29 @@ it('waits for the list of the page before an add', async () => {
 	act(() => client.setQueryData(recordKeys.list, []))
 
 	await waitFor(() => expect(button).toBeEnabled())
+})
+
+it('links to the records of an artist that the collection holds', async () => {
+	vi.mocked(fetchRelease).mockResolvedValue(
+		makeRelease({
+			artists: [
+				{ id: 'radiohead', name: 'Radiohead' },
+				{ id: 'nigel', name: 'Nigel Godrich' },
+			],
+		}),
+	)
+
+	setup(makeAlbum({ artist: 'Radiohead & Nigel Godrich' }), [makeRecord()])
+
+	const link = await screen.findByRole('link', { name: 'Radiohead' })
+
+	expect(screen.queryByRole('link', { name: 'Nigel Godrich' })).toBeNull()
+
+	expect(link.parentElement).toHaveTextContent('Radiohead & Nigel Godrich')
+
+	fireEvent.click(link)
+
+	expect(window.location.search).toBe('?artist=radiohead')
+
+	expect(onLeave).toHaveBeenCalledOnce()
 })
