@@ -31,7 +31,9 @@ function failureMessage(error: unknown): string {
 
 /** Props for {@link FormDrawer}. */
 export type FormDrawerProps<V extends Record<string, unknown>> = {
+	/** Whether the drawer is open. A new open starts from `defaultValues`, or from the draft of the entry. */
 	open: boolean
+	/** Fires with `false` when the reader closes the drawer, or when a submit saved. */
 	onOpenChange: (open: boolean) => void
 	/** What the panel calls itself. */
 	title: string
@@ -48,7 +50,9 @@ export type FormDrawerProps<V extends Record<string, unknown>> = {
 	formKey: string
 	/** The name of the draft that keeps the unsaved entry through a refresh. Each user and each record has its own. */
 	draft: string
+	/** The values that the fields start with. */
 	defaultValues: V
+	/** The rules of the fields, as `Form` takes them. */
 	validate: FormProps<V>['validate']
 	/** The questions to a server about the fields, where a field has one. */
 	checks?: FormProps<V>['checks']
@@ -58,6 +62,12 @@ export type FormDrawerProps<V extends Record<string, unknown>> = {
 	 * the drawer closes.
 	 */
 	onSubmit: (values: V) => Promise<SubmitResult<V> | undefined>
+	/**
+	 * Fires when the rules of the fields refuse a submit. The form moves the focus
+	 * to the first refused field, and a field that is not visible does not take it.
+	 * A form that hides some of its fields shows them here.
+	 */
+	onInvalidSubmit?: FormProps<V>['onInvalidSubmit']
 	/** Fires after a submit that saved closes the drawer. A submit that the reader left does not fire it. */
 	onSaved?: () => void
 	/** The fields, in the two columns of the body. */
@@ -87,6 +97,7 @@ export function FormDrawer<V extends Record<string, unknown>>({
 	validate,
 	checks,
 	onSubmit,
+	onInvalidSubmit,
 	onSaved,
 	children,
 }: FormDrawerProps<V>) {
@@ -140,6 +151,7 @@ export function FormDrawer<V extends Record<string, unknown>>({
 					validate={validate}
 					checks={checks}
 					onSubmit={save}
+					onInvalidSubmit={onInvalidSubmit}
 					// Only a submit that nothing superseded settles, or writes its issue. A
 					// submit that ends after the reader closed this form and opened another
 					// one does not close the new form or show its message there.

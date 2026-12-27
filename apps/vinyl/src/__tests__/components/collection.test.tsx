@@ -1,16 +1,22 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { fetchRecord } from '../../api/records-api'
+import { fetchRecord, removeRecords, saveRecord } from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { RecordFinderProvider } from '../../components/record-finder'
+import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { makeRecord } from '../fixtures'
 
-vi.mock('../../api/records-api', () => ({ fetchRecord: vi.fn(), fetchRecords: vi.fn() }))
+vi.mock('../../api/records-api', () => ({
+	fetchRecord: vi.fn(),
+	fetchRecords: vi.fn(),
+	removeRecords: vi.fn(),
+	saveRecord: vi.fn(),
+}))
 
 vi.mock('next/navigation', () => ({
 	useSearchParams: () => new URLSearchParams(window.location.search),
@@ -19,6 +25,12 @@ vi.mock('next/navigation', () => ({
 const rainbows = makeRecord({
 	country: 'US',
 	color: 'Transparent red',
+	mediaCondition: 'VG+',
+	sleeveCondition: 'NM',
+	price: { amount: 18, currency: 'USD' },
+	purchasedOn: '2025-06-14',
+	store: 'Amoeba',
+	rating: 4,
 	notes: 'A gift',
 	cover: { kind: 'release', id: 'united' },
 })
@@ -34,6 +46,10 @@ beforeEach(() => {
 	window.history.replaceState(null, '', '/')
 
 	vi.mocked(fetchRecord).mockReset().mockResolvedValue(rainbows)
+
+	vi.mocked(removeRecords).mockReset().mockResolvedValue()
+
+	vi.mocked(saveRecord).mockReset()
 })
 
 function setup(records: VinylRecord[] = [rainbows, blues]) {
@@ -56,7 +72,7 @@ function setup(records: VinylRecord[] = [rainbows, blues]) {
 
 	const { rerender } = render(page())
 
-	return { update: () => rerender(page()) }
+	return { client, update: () => rerender(page()) }
 }
 
 it('shows the cover, the title, and the artist of each record', () => {
@@ -106,18 +122,27 @@ it('opens a record in the address, and closes it', async () => {
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
-it('shows the color first and the notes of the user last', async () => {
+it('shows the color first, then the copy of the user, and the notes last', async () => {
 	window.history.replaceState(null, '', '/?record=r1')
 
 	setup()
 
-	const terms = within(await screen.findByRole('dialog')).getAllByRole('term')
+	const drawer = within(await screen.findByRole('dialog'))
 
-	expect(terms.map((term) => term.textContent)).toEqual([
-		'Color',
-		'Country',
-		'Genres',
-		'Your notes',
+	fireEvent.click(drawer.getByRole('button', { name: 'Show more' }))
+
+	const texts = (role: string) => drawer.getAllByRole(role).map(({ textContent }) => textContent)
+
+	expect(texts('term').map((term, index) => [term, texts('definition')[index]])).toEqual([
+		['Color', 'Transparent red'],
+		['Record', 'Very good plus'],
+		['Sleeve', 'Near mint'],
+		['Price', '$18.00'],
+		['Purchased', 'Jun 14, 2025'],
+		['Store', 'Amoeba'],
+		['Country', 'United States'],
+		['Genres', 'Alternative rock'],
+		['Your notes', 'A gift'],
 	])
 })
 
@@ -138,7 +163,9 @@ it('shows no tracks for a record that has none', async () => {
 
 	setup()
 
-	await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
+	expect(screen.getByText('Loading tracks')).toBeInTheDocument()
+
+	await waitFor(() => expect(screen.queryByText('Loading tracks')).toBeNull())
 
 	expect(screen.queryByRole('heading', { name: 'Tracks' })).toBeNull()
 })
@@ -187,4 +214,138 @@ it('goes back to each record from an artist with none', () => {
 	update()
 
 	expect(screen.getAllByRole('link')).toHaveLength(2)
+})
+
+/** Opens the menu of the open record, and presses `item`. */
+async function pressMenu(item: string) {
+	fireEvent.click(await screen.findByRole('button', { name: 'Record actions' }))
+
+	fireEvent.click(await screen.findByRole('menuitem', { name: item }))
+}
+
+it('saves a press on a star at once, and gives the old rating back when the save fails', async () => {
+	let refuse = (_: Error) => {}
+
+	vi.mocked(saveRecord).mockReturnValue(new Promise((_, reject) => (refuse = reject)))
+
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	const stars = within(await screen.findByRole('radiogroup', { name: 'Your rating' }))
+
+	expect(stars.getByRole('radio', { checked: true })).toHaveAccessibleName(/^4 /)
+
+	fireEvent.click(stars.getByRole('radio', { name: /^2\.5 / }))
+
+	await waitFor(() =>
+		expect(saveRecord).toHaveBeenCalledExactlyOnceWith(
+			'r1',
+			expect.objectContaining({ rating: 2.5, notes: 'A gift' }),
+		),
+	)
+
+	expect(stars.getByRole('radio', { checked: true })).toHaveAccessibleName(/^2\.5 /)
+
+	await act(async () => refuse(new Error('down')))
+
+	await waitFor(() =>
+		expect(stars.getByRole('radio', { checked: true })).toHaveAccessibleName(/^4 /),
+	)
+})
+
+it('edits the open record, and does not open the form again with the record', async () => {
+	window.history.replaceState(null, '', '/?record=r1')
+
+	const { update } = setup()
+
+	await pressMenu('Edit')
+
+	expect(await screen.findByRole('dialog', { name: 'Edit record' })).toBeInTheDocument()
+
+	window.history.replaceState(null, '', '/')
+
+	update()
+
+	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+	window.history.replaceState(null, '', '/?record=r1')
+
+	update()
+
+	expect(await screen.findByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
+
+	expect(screen.queryByRole('dialog', { name: 'Edit record' })).toBeNull()
+})
+
+it('keeps an edit from a second device that comes while the form is open', async () => {
+	window.history.replaceState(null, '', '/?record=r1')
+
+	const { client } = setup()
+
+	const later = { ...rainbows, notes: 'Signed' }
+
+	vi.mocked(fetchRecord).mockResolvedValue(later)
+
+	vi.mocked(saveRecord).mockResolvedValue(later)
+
+	await pressMenu('Edit')
+
+	const form = within(await screen.findByRole('dialog', { name: 'Edit record' }))
+
+	act(() => client.setQueryData(recordKeys.list, [later, blues]))
+
+	fireEvent.change(form.getByRole('textbox', { name: 'Store' }), {
+		target: { value: 'Rough Trade' },
+	})
+
+	fireEvent.click(form.getByRole('button', { name: 'Save changes' }))
+
+	await waitFor(() =>
+		expect(saveRecord).toHaveBeenCalledExactlyOnceWith(
+			'r1',
+			expect.objectContaining({ notes: 'Signed', store: 'Rough Trade' }),
+		),
+	)
+})
+
+it('removes a record after a question, and closes it', async () => {
+	window.history.replaceState(null, '', '/?record=r1')
+
+	const { update } = setup()
+
+	await pressMenu('Remove')
+
+	const question = within(await screen.findByRole('alertdialog', { name: 'Remove "In Rainbows"?' }))
+
+	expect(removeRecords).not.toHaveBeenCalled()
+
+	fireEvent.click(question.getByRole('button', { name: 'Remove' }))
+
+	await waitFor(() => expect(removeRecords).toHaveBeenCalledExactlyOnceWith(['r1']))
+
+	expect(window.location.search).toBe('')
+
+	update()
+
+	await waitFor(() => expect(screen.getAllByRole('link')).toHaveLength(1))
+})
+
+it('opens the photos of the user in a viewer apart from the cover', async () => {
+	const photo = {
+		key: 'one',
+		url: 'https://photos.test/one',
+		originalUrl: 'https://photos.test/one',
+	}
+
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup([{ ...rainbows, photos: [photo] }])
+
+	const drawer = within(await screen.findByRole('dialog'))
+
+	expect(drawer.getByRole('img', { name: 'Your copy of In Rainbows' })).toHaveAttribute(
+		'src',
+		photo.url,
+	)
 })

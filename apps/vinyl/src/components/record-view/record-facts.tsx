@@ -11,9 +11,11 @@ import {
 import { DateTime } from 'ui/date-time'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
 import { useMediaQuery } from 'ui/hooks'
+import { useIntl } from 'ui/primitives/intl'
 import { Divider } from 'ui/structure/divider'
 import { Stack } from 'ui/structure/stack'
 import type { VinylRecord } from '../../types'
+import { GRADES } from '../../utilities/grades'
 import {
 	countryName,
 	formatDiscs,
@@ -26,6 +28,9 @@ type Fact = [term: string, value: ReactNode]
 
 /** The facts that a phone shows before the reader asks for more. The tracks are under them. */
 const FIRST_FACTS = 4
+
+/** The format of a day that the user picked. It is a UTC midnight, so each zone shows the same day. */
+const DAY_FORMAT = { dateStyle: 'medium', timeZone: 'UTC' } satisfies Intl.DateTimeFormatOptions
 
 /** The facts in rows. The terms have one width, so the lists on each side of a divider line up. */
 function FactList({ facts }: { facts: readonly Fact[] }) {
@@ -52,6 +57,11 @@ export type RecordFactsProps = {
 	record: Pick<
 		VinylRecord,
 		| 'color'
+		| 'mediaCondition'
+		| 'sleeveCondition'
+		| 'price'
+		| 'purchasedOn'
+		| 'store'
 		| 'releasedOn'
 		| 'country'
 		| 'label'
@@ -64,7 +74,8 @@ export type RecordFactsProps = {
 }
 
 /**
- * The facts of a record, with the color of the vinyl first and the notes last.
+ * The facts of a record: the color of the vinyl first, then the copy of the user,
+ * then the pressing, and the notes last.
  * A phone shows the first facts, and the others open under them, so the tracks
  * stay near the top. A wide screen has the tracks beside the facts, and shows
  * each fact.
@@ -72,10 +83,20 @@ export type RecordFactsProps = {
 export function RecordFacts({ record }: RecordFactsProps) {
 	const isWide = useMediaQuery('(min-width: 48rem)')
 
-	const { releasedOn, genres } = record
+	const intl = useIntl()
+
+	const { mediaCondition, sleeveCondition, price, purchasedOn, releasedOn, genres } = record
 
 	const all: Fact[] = [
 		['Color', record.color],
+		['Record', mediaCondition && GRADES[mediaCondition]],
+		['Sleeve', sleeveCondition && GRADES[sleeveCondition]],
+		[
+			'Price',
+			price && intl.formatNumber(price.amount, { style: 'currency', currency: price.currency }),
+		],
+		['Purchased', purchasedOn && <DateTime value={purchasedOn} format={DAY_FORMAT} />],
+		['Store', record.store],
 		[
 			'Released',
 			releasedOn && <DateTime value={releasedOn} format={releaseDateFormat(releasedOn)} />,

@@ -27,13 +27,13 @@ export function ArtistCredit({ artist, artists, onFollow }: ArtistCreditProps) {
 
 	const held = useHeldRecords() ?? []
 
-	return splitCredit(artist, artists).map(({ at, text, id }) =>
-		id !== undefined && recordsBy(id, held).length > 0 ? (
+	return splitCredit(artist, artists).map(({ at, text, artist: named }) =>
+		named !== undefined && recordsBy(named.id, held).length > 0 ? (
 			<Link
 				key={at}
-				href={artistHref(id)}
+				href={artistHref(named.id)}
 				onClick={inPlaceClick(() => {
-					showArtist(id)
+					showArtist(named.id)
 
 					onFollow?.()
 				})}

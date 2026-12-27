@@ -1,11 +1,39 @@
 import type { RecordArtist, VinylRecord } from '../types'
 
-/** A piece of a credit: the name of an artist with its id, or the text between two names. */
+/** A piece of a credit: the name of an artist, or the text between two names. */
 export type CreditPart = {
 	/** The place of the piece in the credit. */
 	at: number
 	text: string
-	id?: string
+	/** The artist that the piece names. */
+	artist?: RecordArtist
+}
+
+/** A letter or a digit that joins the text beside it into one word. Chinese, Japanese, and Thai put no space between words, so their letters do not. */
+const WORD =
+	/(?![\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}])[\p{L}\p{N}]/u
+
+/** The place of `name` in `credit` from `start`, or `-1`. A part of a word is not the name, such as `Can` in `Candlemass`. */
+function findName(credit: string, name: string, start: number): number {
+	const at = credit.indexOf(name, start)
+
+	if (at === -1) return at
+
+	const isPart = [credit[at - 1], credit[at + name.length]].some((next = '') => WORD.test(next))
+
+	return isPart ? findName(credit, name, at + 1) : at
+}
+
+/**
+ * The first name of an artist in `credit` from `start`, or `undefined` for none.
+ * Of two names at one place, such as `Queen` and `Queen Latifah`, the longer one is there.
+ */
+function findNext(credit: string, artists: readonly RecordArtist[], start: number) {
+	return artists
+		.filter(({ name }) => name !== '')
+		.map((artist) => ({ artist, at: findName(credit, artist.name, start) }))
+		.filter(({ at }) => at !== -1)
+		.sort((a, b) => a.at - b.at || b.artist.name.length - a.artist.name.length)[0]
 }
 
 /**
@@ -19,16 +47,19 @@ export function splitCredit(credit: string, artists: readonly RecordArtist[] = [
 	/** The place where the last piece ends. */
 	let end = 0
 
-	for (const { id, name } of artists) {
-		const at = name === '' ? -1 : credit.indexOf(name, end)
+	/** The artists that have no piece yet. Two artists can have the same name. */
+	let rest = artists
 
-		if (at === -1) continue
+	for (let next = findNext(credit, rest, end); next; next = findNext(credit, rest, end)) {
+		const { at, artist } = next
 
 		if (at > end) parts.push({ at: end, text: credit.slice(end, at) })
 
-		parts.push({ at, text: name, id })
+		parts.push({ at, text: artist.name, artist })
 
-		end = at + name.length
+		end = at + artist.name.length
+
+		rest = rest.filter((one) => one !== artist)
 	}
 
 	if (end < credit.length) parts.push({ at: end, text: credit.slice(end) })

@@ -1,5 +1,11 @@
 import { expect, it, vi } from 'vitest'
-import { createRecord, fetchRecord, fetchRecords, removeRecords } from '../../api/records-api'
+import {
+	createRecord,
+	fetchRecord,
+	fetchRecords,
+	removeRecords,
+	saveRecord,
+} from '../../api/records-api'
 import { releaseDraft } from '../../utilities/release-draft'
 import { makeRecord, makeRelease } from '../fixtures'
 
@@ -13,7 +19,7 @@ vi.mock('shared/mimir', () => ({
 			response: { ok: true, status: 200 },
 		})
 
-		return { GET: answer('GET'), POST: answer('POST') }
+		return { GET: answer('GET'), POST: answer('POST'), PUT: answer('PUT') }
 	},
 }))
 
@@ -31,6 +37,13 @@ it.each([
 		{ params: { path: { id: 'r1' } }, signal },
 	],
 	['adds a record', () => createRecord(draft), 'POST', '/api/vinyl', { body: draft }],
+	[
+		'saves a record',
+		() => saveRecord('r1', draft),
+		'PUT',
+		'/api/vinyl/{id}',
+		{ params: { path: { id: 'r1' } }, body: draft },
+	],
 ])('%s', async (_, call, ...request) => {
 	const record = makeRecord()
 

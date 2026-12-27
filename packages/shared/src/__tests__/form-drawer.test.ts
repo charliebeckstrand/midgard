@@ -173,6 +173,24 @@ describe('FormDrawer', () => {
 		expect(screen.queryByText('The list is full.')).toBeNull()
 	})
 
+	it('tells which fields refuse a submit', async () => {
+		const onInvalidSubmit = vi.fn()
+
+		const onSubmit = vi.fn(async () => undefined)
+
+		const validate = { name: () => 'Enter a name.' }
+
+		render(h(FormDrawer<Values>, props('a', { validate, onInvalidSubmit, onSubmit })))
+
+		await act(async () => {
+			fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+		})
+
+		expect(onInvalidSubmit).toHaveBeenCalledExactlyOnceWith({ name: ['Enter a name.'] }, null)
+
+		expect(onSubmit).not.toHaveBeenCalled()
+	})
+
 	it('asks before Cancel drops an entry, and closes on Discard', async () => {
 		const onOpenChange = vi.fn()
 

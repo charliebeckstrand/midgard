@@ -3,9 +3,16 @@
 import { notifyManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSyncExternalStore } from 'react'
 import type { Seed } from 'shared/queries'
-import { seededQuery } from 'shared/queries'
-import { createRecord, fetchRecord, fetchRecords, removeRecords } from '../api/records-api'
-import type { FullRecord, RecordDraft, VinylRecord } from '../types'
+import { PHOTO_REFRESH, seededQuery } from 'shared/queries'
+import {
+	createRecord,
+	fetchRecord,
+	fetchRecords,
+	removeRecords,
+	saveRecord,
+} from '../api/records-api'
+import type { FullRecord, RecordChange, RecordDraft, VinylRecord } from '../types'
+import { recordDraft } from '../utilities/record-draft'
 
 /** The query keys, in one place, so a reader and a writer name the same entry. */
 export const recordKeys = {
@@ -18,6 +25,7 @@ export function useRecords(initial: Seed<VinylRecord[]>) {
 	return useQuery({
 		queryKey: recordKeys.list,
 		queryFn: ({ signal }) => fetchRecords(signal),
+		refetchInterval: PHOTO_REFRESH,
 		...seededQuery(initial),
 	})
 }
@@ -65,6 +73,37 @@ export function useAddRecord() {
 			client.setQueryData<VinylRecord[]>(
 				recordKeys.list,
 				(records) => records && [listed(record), ...records],
+			)
+		},
+	})
+}
+
+/** A change to a stored record. */
+export type RecordSave = { id: string; change: RecordChange }
+
+/**
+ * Changes some fields of a record, and writes the stored record into the cache.
+ *
+ * Mimir replaces a record as a whole, so a save reads the record first and sends
+ * each field that does not change. Thus a rating does not undo an edit from a
+ * second device. One save runs at a time, so each one reads what the last one
+ * stored.
+ *
+ * @param inlineError - Whether the caller shows the error of a save. Else a toast shows it.
+ */
+export function useSaveRecord({ inlineError = false }: { inlineError?: boolean } = {}) {
+	const client = useQueryClient()
+
+	return useMutation({
+		scope: { id: 'save-record' },
+		meta: { inlineError },
+		mutationFn: async ({ id, change }: RecordSave) =>
+			saveRecord(id, { ...recordDraft(await fetchRecord(id)), ...change }),
+		onSuccess: (record) => {
+			client.setQueryData(recordKeys.one(record.id), record)
+
+			client.setQueryData<VinylRecord[]>(recordKeys.list, (records) =>
+				records?.map((held) => (held.id === record.id ? listed(record) : held)),
 			)
 		},
 	})
