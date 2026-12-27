@@ -60,6 +60,34 @@ describe('IndexGrid', () => {
 		expect(screen.getByRole('button', { name: 'Sort' })).toHaveAttribute('aria-haspopup')
 	})
 
+	// jsdom has no layout, so the number of lines in the toolbar stands for its height.
+	it('keeps the sort menu of the phone layout on the line of the search with one region', () => {
+		const { container } = render(h(IndexGrid<Place>, props([b, c])))
+
+		const lines = container.querySelector('[data-slot="grid-toolbar"]')?.firstElementChild?.children
+
+		expect(lines).toHaveLength(1)
+
+		expect(lines?.[0]).toContainElement(screen.getByRole('searchbox'))
+
+		expect(lines?.[0]).toContainElement(screen.getByRole('button', { name: 'Sort' }))
+	})
+
+	// A delete can leave rows in one region while the reader types in the search.
+	it('keeps the search field and its focus when the rows go from two regions to one', () => {
+		const { rerender } = render(h(IndexGrid<Place>, props([a, b])))
+
+		const field = screen.getByRole('searchbox')
+
+		field.focus()
+
+		rerender(h(IndexGrid<Place>, props([b])))
+
+		expect(screen.getByRole('searchbox')).toBe(field)
+
+		expect(field).toHaveFocus()
+	})
+
 	it('opens on the region of the view', () => {
 		render(h(IndexGrid<Place>, props([a, b, c])))
 

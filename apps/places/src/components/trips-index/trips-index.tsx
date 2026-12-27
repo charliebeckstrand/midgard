@@ -50,7 +50,7 @@ export function TripsIndex({
 				region={region}
 				columns={columns}
 				// The city and the places are in the record that the row opens.
-				phoneColumns={['name', 'region', 'dates']}
+				phoneColumns={['name', 'region', ['dates']]}
 				sort={{ defaultValue: [{ column: 'dates', direction: 'desc' }] }}
 				searchPlaceholder="Find a trip"
 				empty="No trips match."

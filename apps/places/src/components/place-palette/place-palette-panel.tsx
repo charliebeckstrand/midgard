@@ -175,7 +175,7 @@ export function PlacePalettePanel({ sources, open, onOpenChange }: PlacePaletteP
 				open={open}
 				onOpenChange={onOpenChange}
 				onActiveChange={activate}
-				placeholder="Search places, countries, and actions"
+				placeholder="Search places"
 			>
 				<PaletteGroups sources={sources} prefix={prefix} close={() => onOpenChange(false)} />
 			</CommandPalette>

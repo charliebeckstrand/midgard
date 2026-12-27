@@ -117,4 +117,49 @@ describe('TripsIndex', () => {
 
 		expect(menu.closest('td')).toHaveClass('max-sm:pe-1')
 	})
+
+	// jsdom has no layout, so the class of the last line stands for the line.
+	it('puts the dates of a trip on a line of their own on a phone', () => {
+		render(
+			h(TripsIndex, {
+				open: true,
+				onOpenChange: vi.fn(),
+				trips: [lisbon],
+				regionsByTrip: new Map([['lisbon', ['Portugal']]]),
+				opened: null,
+				onBack: vi.fn(),
+				backHref: '/?list=places',
+				tools: makeRecordTools(),
+				onOpen: vi.fn(),
+			}),
+		)
+
+		expect(screen.getByText('Portugal').closest('td')).toHaveClass('order-3')
+
+		expect(screen.getByText(/2026/).closest('td')).toHaveClass('order-5')
+	})
+
+	it('leaves the width and the name of the actions column to the grid', () => {
+		const { baseElement } = render(
+			h(TripsIndex, {
+				open: true,
+				onOpenChange: vi.fn(),
+				trips: [lisbon],
+				regionsByTrip: new Map([['lisbon', ['Portugal']]]),
+				opened: null,
+				onBack: vi.fn(),
+				backHref: '/?list=places',
+				tools: makeRecordTools(),
+				onOpen: vi.fn(),
+			}),
+		)
+
+		const col = baseElement.querySelector<HTMLElement>('colgroup col:last-child')
+
+		expect(col).not.toBeNull()
+
+		expect(col?.style.width).toBe('')
+
+		expect(screen.getByRole('columnheader', { name: 'Actions' })).toBeInTheDocument()
+	})
 })

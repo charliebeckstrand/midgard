@@ -200,7 +200,8 @@ describe('ElectionDrawer', () => {
 			}),
 		)
 
-		const field = async () => (await screen.findByRole('combobox')) as HTMLInputElement
+		const field = async () =>
+			(await screen.findByRole('combobox', { name: 'Search races' })) as HTMLInputElement
 
 		fireEvent.click(screen.getByRole('button', { name: 'Search races' }))
 
@@ -318,7 +319,9 @@ describe('ElectionDrawer', () => {
 
 		fireEvent.click(screen.getByRole('button', { name: 'Search elections' }))
 
-		fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'georgia' } })
+		fireEvent.change(await screen.findByRole('combobox', { name: 'Search elections' }), {
+			target: { value: 'georgia' },
+		})
 
 		expect(
 			await screen.findByRole('group', { name: 'House, 2026 Midterms, United States (8 of 14)' }),

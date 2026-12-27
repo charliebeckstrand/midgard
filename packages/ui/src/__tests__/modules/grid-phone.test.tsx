@@ -266,6 +266,40 @@ describe('Grid phoneColumns: the sort menu', () => {
 		expect(screen.getAllByRole('button', { name: 'Sort' })).toHaveLength(1)
 	})
 
+	it('shows the menu beside the search when the toolbar renders nothing', () => {
+		renderUI(<PhoneGrid search={{}} toolbar={false} />)
+
+		expect(screen.getAllByRole('button', { name: 'Sort' })).toHaveLength(1)
+	})
+
+	it('keeps the search field and its focus as the toolbar gets content and loses it', () => {
+		const region = <button type="button">Region</button>
+
+		const { rerender } = renderUI(<PhoneGrid search={{}} toolbar={region} />)
+
+		const field = screen.getByRole('searchbox')
+
+		field.focus()
+
+		rerender(<PhoneGrid search={{}} />)
+
+		expect(screen.getByRole('searchbox')).toBe(field)
+
+		expect(field).toHaveFocus()
+
+		rerender(<PhoneGrid search={{}} toolbar={region} />)
+
+		expect(screen.getByRole('searchbox')).toBe(field)
+
+		expect(field).toHaveFocus()
+	})
+
+	it('has no line for the search of a grid with no search', () => {
+		const { container } = renderUI(<PhoneGrid toolbar={<button type="button">Region</button>} />)
+
+		expect(getSlot(container, 'grid-toolbar').firstElementChild?.children).toHaveLength(1)
+	})
+
 	it('sorts by one column when no other column sorts', () => {
 		renderUI(
 			<PhoneGrid

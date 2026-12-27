@@ -86,6 +86,13 @@ describe('PlacesIndex', () => {
 		expect(screen.getByRole('gridcell', { name: 'Feb 1, 2026' })).toBeInTheDocument()
 	})
 
+	// jsdom has no layout, so the class stands for the full line.
+	it('gives the last visit a full line on a phone', () => {
+		renderPlaces()
+
+		expect(screen.getByRole('gridcell', { name: 'Aug 15, 2026' })).toHaveClass('max-sm:basis-full')
+	})
+
 	it('shows no last visit for a plan', () => {
 		renderPlaces([
 			placeOn('plan', '2999-01-01'),

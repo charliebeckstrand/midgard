@@ -1,6 +1,12 @@
+// @vitest-environment jsdom
+import { render, screen } from '@testing-library/react'
+import { createElement as h } from 'react'
 import type { ContextMenuEntry } from 'ui/context-menu'
 import { describe, expect, it, vi } from 'vitest'
-import { closingEntries } from '../../components/place-palette/place-palette-panel'
+import {
+	PlacePalettePanel,
+	closingEntries,
+} from '../../components/place-palette/place-palette-panel'
 
 /** Runs the action of the row at `path`, through each submenu on the way. */
 function choose(entries: ContextMenuEntry[], path: readonly number[]) {
@@ -56,5 +62,13 @@ describe('closingEntries', () => {
 		expect(close).toHaveBeenCalledOnce()
 
 		expect(editVisit).toHaveBeenCalledOnce()
+	})
+})
+
+describe('PlacePalettePanel', () => {
+	it('names its search field with a text that fits a phone', async () => {
+		render(h(PlacePalettePanel, { sources: [], open: true, onOpenChange: vi.fn() }))
+
+		expect(await screen.findByRole('combobox', { name: 'Search places' })).toBeInTheDocument()
 	})
 })

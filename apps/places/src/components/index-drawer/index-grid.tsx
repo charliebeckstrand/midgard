@@ -142,8 +142,15 @@ export function IndexGrid<T extends MapRecord>({
 				phoneColumns={phoneColumns}
 				rows={rows}
 				// The second filter, on the grid's own row across from its search, because
-				// the two do the same job.
-				toolbar={<RegionPicker regions={regions} value={pick} onValueChange={setPicked} />}
+				// the two do the same job. With every row in one region there is no choice
+				// to make, so the grid gets no picker. On a phone, the grid gives a picker
+				// its own line and puts the sort and filter menus there. With no picker,
+				// the menus are on the line of the search.
+				toolbar={
+					regions.length < 2 ? undefined : (
+						<RegionPicker regions={regions} value={pick} onValueChange={setPicked} />
+					)
+				}
 				getKey={(item) => item.id}
 				search={{ placeholder: searchPlaceholder, onValueChange: holdHeight }}
 				sort={sort}
