@@ -266,6 +266,12 @@ describe('Grid phoneColumns: the sort menu', () => {
 		expect(screen.getAllByRole('button', { name: 'Sort' })).toHaveLength(1)
 	})
 
+	it('shows the menu beside the search when the toolbar renders nothing', () => {
+		renderUI(<PhoneGrid search={{}} toolbar={false} />)
+
+		expect(screen.getAllByRole('button', { name: 'Sort' })).toHaveLength(1)
+	})
+
 	it('keeps the search field and its focus as the toolbar gets content and loses it', () => {
 		const region = <button type="button">Region</button>
 
