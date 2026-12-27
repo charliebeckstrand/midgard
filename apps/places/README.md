@@ -146,6 +146,10 @@ A step from there to another record, such as from a place to its trip, stays und
 A record that opens outside an index, such as from the map, the search, or a save, starts its trail at its region.
 The first crumb goes back to the list, with its search, its sort, its filters, and its scroll position, and it puts the map back where it was.
 
+The drawer takes the height of its rows, up to a cap that keeps the map in view.
+While the on-screen keyboard is up, a long list can take all of the screen that is left.
+During a search it keeps the height that it had before the first letter, so the search field does not move while the reader types.
+
 The code is in small parts:
 
 - `trail-drawer` is the frame that each drawer of a record shares: the trail, the menu, and the close.
