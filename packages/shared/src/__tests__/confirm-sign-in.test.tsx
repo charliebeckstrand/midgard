@@ -81,6 +81,22 @@ describe('ConfirmSignIn', () => {
 		expect(sent.at(-1)).toEqual(['/auth/session/confirm', { passkey: { id: 'key' } }])
 	})
 
+	it('asks for the passkey one time for a double press of the button', async () => {
+		vi.mocked(startAuthentication).mockReturnValue(new Promise(() => {}))
+
+		const { sent } = renderForm()
+
+		const passkey = screen.getByRole('button', { name: 'Use an existing passkey' })
+
+		fireEvent.click(passkey)
+
+		fireEvent.click(passkey)
+
+		await waitFor(() => expect(startAuthentication).toHaveBeenCalled())
+
+		expect(sent).toHaveLength(1)
+	})
+
 	it.each([
 		[
 			'the user cancels the passkey',
@@ -177,5 +193,25 @@ describe('ConfirmSignIn', () => {
 		expect(await screen.findByRole('button', { name: 'Send another link' })).toBeInTheDocument()
 
 		expect(sent).toEqual([['/auth/reset-password', { email: 'a@example.com' }]])
+	})
+
+	it('sends one link for a double press of the button, and another one after it', async () => {
+		const { sent } = renderForm({ password: false, passkey: false })
+
+		const send = screen.getByRole('button', { name: 'Send link' })
+
+		fireEvent.click(send)
+
+		fireEvent.click(send)
+
+		await screen.findByRole('button', { name: 'Send another link' })
+
+		expect(sent).toHaveLength(1)
+
+		await waitFor(() => expect(send).not.toHaveAttribute('aria-busy', 'true'))
+
+		fireEvent.click(send)
+
+		await waitFor(() => expect(sent).toHaveLength(2))
 	})
 })

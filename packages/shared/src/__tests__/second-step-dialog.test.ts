@@ -6,11 +6,22 @@ import { LocaleProvider } from 'ui/providers/locale'
 import { afterEach, describe, expect, inject, it, vi } from 'vitest'
 // The dialog loads this module when it opens. This import loads it before the wait starts.
 import '../auth/second-step'
+import { bifrost } from '../auth/bifrost'
 import { SecondStepDialog } from '../auth/second-step-dialog'
-import { ensureSecondStep } from '../auth/second-step-request'
+import {
+	ensureRecentSignIn,
+	ensureSecondStep,
+	setSecondStepDialog,
+} from '../auth/second-step-request'
 import { catalogs } from '../locale/catalogs'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+
+vi.mock('../auth/second-step-request', async (original) => {
+	const actual = await original<typeof import('../auth/second-step-request')>()
+
+	return { ...actual, setSecondStepDialog: vi.fn(actual.setSecondStepDialog) }
+})
 
 vi.mock('../auth/bifrost', () => ({
 	bifrost: { POST: vi.fn(async () => ({ response: new Response(null, { status: 204 }) })) },
@@ -41,13 +52,23 @@ const button = (name: string) =>
 async function openDialog() {
 	vi.stubGlobal(
 		'fetch',
-		vi.fn(async (request: Request) =>
-			Response.json(
-				request.url.endsWith('/auth/mfa')
-					? { enabled: true, email: true, passkeys: 0, totp: false, recovery_codes: 0 }
-					: { two_step: false },
-			),
-		),
+		vi.fn(async ({ url }: Request) => {
+			if (url.endsWith('/auth/mfa')) {
+				return Response.json({
+					enabled: true,
+					email: true,
+					passkeys: 0,
+					totp: false,
+					recovery_codes: 0,
+				})
+			}
+
+			return Response.json(
+				url.endsWith('/auth/account')
+					? { user: { email: 'me@example.com' }, has_password: true }
+					: { two_step: false, created_at: '2026-01-01T00:00:00.000Z' },
+			)
+		}),
 	)
 
 	const host = document.body.appendChild(document.createElement('div'))
@@ -67,6 +88,11 @@ async function openDialog() {
 		root.render(createElement(LocaleProvider, props, createElement(SecondStepDialog))),
 	)
 
+	return askSecondStep()
+}
+
+/** Asks for the second step, and waits for the dialog. */
+async function askSecondStep() {
 	const verified = ensureSecondStep()
 
 	await vi.waitFor(async () => {
@@ -76,6 +102,15 @@ async function openDialog() {
 	}, budget)
 
 	return { verified }
+}
+
+/** Waits until the dialog left the page at the end of its exit. */
+async function closed() {
+	await vi.waitFor(async () => {
+		await act(async () => {})
+
+		expect(dialog()).toBeNull()
+	}, budget)
 }
 
 describe('SecondStepDialog', () => {
@@ -88,11 +123,94 @@ describe('SecondStepDialog', () => {
 
 		expect(await verified).toBe(false)
 
-		// The dialog leaves the page at the end of its exit.
+		await closed()
+	})
+
+	it('keeps the dialog of the next request open when the proof of a closed one passes late', async () => {
+		const { verified: first } = await openDialog()
+
+		let pass = (_: { response: Response }) => {}
+
+		vi.mocked(bifrost.POST).mockReturnValueOnce(
+			new Promise((resolve) => {
+				pass = resolve
+			}) as never,
+		)
+
+		const field = document.querySelector('input[name="code"]') as HTMLInputElement
+
+		// A whole code in one edit submits the form, as an autofill does.
+		await act(async () => {
+			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+				field,
+				'123456',
+			)
+
+			field.dispatchEvent(new Event('input', { bubbles: true }))
+		})
+
+		await act(async () => button('Cancel').click())
+
+		expect(await first).toBe(false)
+
+		await closed()
+
+		const { verified: second } = await askSecondStep()
+
+		await act(async () => pass({ response: new Response(null, { status: 204 }) }))
+
+		// A dialog in its exit is inert.
+		expect(dialog()?.hasAttribute('inert')).toBe(false)
+
+		await act(async () => button('Cancel').click())
+
+		// The request of the open dialog still gets the answer of the user.
+		expect(await second).toBe(false)
+	})
+
+	it('ends the open request when a request of the other kind takes the dialog', async () => {
+		const { verified } = await openDialog()
+
+		const recent = ensureRecentSignIn()
+
+		expect(await verified).toBe(false)
+
 		await vi.waitFor(async () => {
 			await act(async () => {})
 
-			expect(dialog()).toBeNull()
+			expect(document.querySelector('input[type="password"]')).not.toBeNull()
 		}, budget)
+
+		await act(async () => button('Cancel').click())
+
+		expect(await recent).toBe(false)
+	})
+
+	it('gives no second step when the page goes away with the dialog open', async () => {
+		const { verified } = await openDialog()
+
+		unmount()
+
+		unmount = () => {}
+
+		expect(await verified).toBe(false)
+	})
+
+	it('gives no second step when the page goes away before the dialog opens', async () => {
+		const { verified } = await openDialog()
+
+		await act(async () => button('Cancel').click())
+
+		await verified
+
+		const open = vi.mocked(setSecondStepDialog).mock.lastCall?.[0]
+
+		const next = open?.({ kind: 'second-step', methods: ['email'] })
+
+		unmount()
+
+		unmount = () => {}
+
+		expect(await next).toBe(false)
 	})
 })

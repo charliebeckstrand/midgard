@@ -6,7 +6,7 @@ import type { Factors, SignInProvider } from 'auth'
 import dynamic from 'next/dynamic'
 import { useRouter, useSearchParams } from 'next/navigation'
 import type { ReactNode, RefObject } from 'react'
-import { Suspense, useRef } from 'react'
+import { Suspense, useRef, useState } from 'react'
 import { Button } from 'ui/button'
 import { Field, Label, Message } from 'ui/fieldset'
 import { Input } from 'ui/input'
@@ -160,15 +160,23 @@ function PasskeyButton({
 }) {
 	const actions = useFormActions()
 
+	const [checking, setChecking] = useState(false)
+
 	return (
 		<Button
 			type="button"
 			variant="outline"
 			className="w-full"
+			// A second check aborts the first one. A loading button stays enabled, so it keeps the focus.
+			loading={checking}
 			onClick={async () => {
 				actions?.setFormError(null)
 
+				setChecking(true)
+
 				const formError = await signIn()
+
+				setChecking(false)
 
 				if (formError !== undefined) actions?.setFormError(formError)
 			}}
@@ -220,6 +228,9 @@ export function LoginPage({
 	const router = useRouter()
 
 	const [leaving, leave] = useLeaving()
+
+	// Whether the page opened with the second step, and not after a sign-in on it.
+	const [opened] = useState(factors !== undefined)
 
 	const emailField = useRef<HTMLInputElement>(null)
 
@@ -295,6 +306,8 @@ export function LoginPage({
 					onVerified={openApp}
 					onCancel={signOut}
 					cancelLabel={intl.formatMessage(menuMessages.signOut)}
+					// The refresh took the button of the sign-in, which had the focus.
+					autoFocus={!opened}
 					render={(title, form) => <AuthCard title={title}>{form}</AuthCard>}
 				/>
 			</AuthLayout>

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { Factors } from 'auth'
 import { act, createElement } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
@@ -6,9 +7,15 @@ import type { LocaleProviderProps } from 'ui/providers/locale'
 import { LocaleProvider } from 'ui/providers/locale'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LoginPage } from '../auth/login-page'
+// The page loads this module for the second step. This import loads it before the test.
+import '../auth/second-step'
 import { catalogs } from '../locale/catalogs'
 
 const query = vi.hoisted(() => ({ search: '' }))
+
+vi.mock('../auth/bifrost', () => ({
+	bifrost: { POST: vi.fn(async () => ({ response: new Response(null, { status: 204 }) })) },
+}))
 
 vi.mock('next/navigation', () => ({
 	useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -34,13 +41,15 @@ afterEach(() => {
 	host.remove()
 })
 
-async function renderPage(search: string) {
+async function renderPage(search: string, factors?: Factors) {
 	query.search = search
 
 	// The third argument gives the children, which the props type requires.
 	const props = { locale: 'en', catalogs } as LocaleProviderProps
 
-	await act(async () => root.render(createElement(LocaleProvider, props, createElement(LoginPage))))
+	await act(async () =>
+		root.render(createElement(LocaleProvider, props, createElement(LoginPage, { factors }))),
+	)
 }
 
 describe('LoginPage notice focus', () => {
@@ -61,4 +70,34 @@ describe('LoginPage notice focus', () => {
 			expect(document.activeElement).toBe(host.querySelector('input[name="email"]'))
 		},
 	)
+})
+
+describe('LoginPage second step focus', () => {
+	const factors: Factors = {
+		enabled: true,
+		email: true,
+		passkeys: 0,
+		totp: false,
+		recovery_codes: 0,
+	}
+
+	const code = () => host.querySelector('input[name="code"]')
+
+	it('focuses the code field when the second step takes the place of the sign-in', async () => {
+		await renderPage('')
+
+		await renderPage('', factors)
+
+		await vi.waitFor(() => expect(code()).not.toBeNull())
+
+		expect(document.activeElement).toBe(code())
+	})
+
+	it('takes no focus when the page opens with the second step', async () => {
+		await renderPage('', factors)
+
+		await vi.waitFor(() => expect(code()).not.toBeNull())
+
+		expect(document.activeElement).toBe(document.body)
+	})
 })

@@ -102,8 +102,9 @@ const gateway = createClient<Paths>({ fetch: (request) => fetch(request) })
  * @remarks
  * Use it before a full page load that needs the second step, such as the
  * connect of a GitHub account. For a request, use {@link fetchWithSecondStep}.
- * It resolves to `false` when the user closes the dialog, when no dialog is
- * mounted, or when the check fails.
+ * It resolves to `false` when the user closes the dialog, when the page goes away
+ * or asks for another proof first, when no dialog is mounted, or when the check
+ * fails.
  */
 export const ensureSecondStep: () => Promise<boolean> = shared(async () => {
 	const { data: session } = await gateway.GET('/auth/session')

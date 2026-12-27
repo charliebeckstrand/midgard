@@ -59,6 +59,10 @@ export function ConfirmSignIn({
 
 	const [linkSent, setLinkSent] = useState(false)
 
+	const [checking, setChecking] = useState(false)
+
+	const [sending, setSending] = useState(false)
+
 	const [leaving, leave] = useLeaving()
 
 	async function submit(proof: Schema<'ConfirmRequest'>) {
@@ -90,15 +94,22 @@ export function ConfirmSignIn({
 
 	const handleSubmit: FormSubmitHandler<PasswordValues> = (values) => submit(values)
 
+	// A second passkey check aborts the first one, whose error would then show.
 	async function checkPasskey() {
+		setChecking(true)
+
 		try {
 			await submit(await askForPasskey())
 		} catch (error) {
 			setServerError(passkeyErrorMessage(intl, error))
 		}
+
+		setChecking(false)
 	}
 
 	async function sendLink() {
+		setSending(true)
+
 		try {
 			const { response, error } = await bifrost.POST('/auth/reset-password', { body: { email } })
 
@@ -115,6 +126,8 @@ export function ConfirmSignIn({
 			announce(intl.formatMessage(authMessages.forgotSent))
 		} catch {
 			setServerError(intl.formatMessage(authMessages.unexpected))
+		} finally {
+			setSending(false)
 		}
 	}
 
@@ -144,6 +157,8 @@ export function ConfirmSignIn({
 						type="button"
 						variant={password ? 'outline' : undefined}
 						className="w-full"
+						// A loading button stays enabled, so it keeps the focus.
+						loading={checking}
 						onClick={checkPasskey}
 					>
 						{intl.formatMessage(authMessages.usePasskey)}
@@ -156,7 +171,7 @@ export function ConfirmSignIn({
 							{intl.formatMessage(linkSent ? authMessages.forgotSent : authMessages.noProof)}
 						</Text>
 
-						<Button type="button" className="w-full" onClick={sendLink}>
+						<Button type="button" className="w-full" loading={sending} onClick={sendLink}>
 							{intl.formatMessage(linkSent ? authMessages.sendAnotherLink : authMessages.sendLink)}
 						</Button>
 					</>
