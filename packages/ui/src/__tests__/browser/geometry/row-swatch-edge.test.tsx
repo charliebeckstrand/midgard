@@ -13,7 +13,7 @@ import { densitySteps } from '../../../core/density'
 import { Option } from '../../../primitives/option/option'
 import { OptionLabel } from '../../../primitives/option/option-text'
 import { AppearanceFocusField, AppearanceProvider } from '../../../providers/appearance'
-import { allBySlot, noop, present, renderUI, screen, setupUser } from '../../helpers'
+import { allBySlot, getSlot, noop, present, renderUI, screen, setupUser } from '../../helpers'
 import { holdRoot } from '../helpers/root-state'
 
 /**
@@ -114,6 +114,17 @@ describe.each(densitySteps)('the label after a swatch and after an icon at %s', 
 
 		expectOneEdge(allBySlot(document.body, 'command-palette-item'))
 	})
+})
+
+it('gives a line swatch no margin, because its width is not the width of a box', () => {
+	renderUI(
+		<Option selected={false} onSelect={noop}>
+			<Swatch shape="line" color="blue" />
+			<OptionLabel>Portland</OptionLabel>
+		</Option>,
+	)
+
+	expect(getComputedStyle(getSlot(document.body, 'swatch')).marginInlineStart).toBe('0px')
 })
 
 describe('the Focus picker', () => {

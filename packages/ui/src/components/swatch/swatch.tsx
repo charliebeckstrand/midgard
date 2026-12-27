@@ -76,9 +76,9 @@ export type SwatchProps = TooltipProp &
  *
  * @remarks Static leaf: renders in React Server Components.
  *
- * As a direct child of an option, a menu item, or a command palette item, a
- * `square` or a `circle` takes the space of an icon, so the labels of the rows
- * line up. Give it no margin there. A command palette item also fixes its size
+ * As a direct child of an option, a menu item, a tab, or a command palette
+ * item, a `square` or a `circle` takes the space of an icon, so the labels of
+ * the rows line up. Give it no margin there. A command palette item also fixes its size
  * at `md`.
  *
  * The fill rides on `currentColor`, which `color` sets two ways:
