@@ -38,7 +38,7 @@ export const chartMessages: MessageSet<ChartValues> = defineMessages<ChartValues
 	chart: {
 		id: 'ui.chart.chart',
 		defaultMessage: 'Chart',
-		description: 'The name of the fullscreen dialog of a chart that has no title.',
+		description: 'The title of the fullscreen dialog of a chart that has no title and no label.',
 	},
 	menu: {
 		id: 'ui.chart.menu',
