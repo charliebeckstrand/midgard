@@ -23,7 +23,12 @@ const rainbows = makeRecord({
 	cover: { kind: 'release', id: 'united' },
 })
 
-const blues = makeRecord({ id: 'r2', title: 'Pastel Blues', artist: 'Nina Simone' })
+const blues = makeRecord({
+	id: 'r2',
+	title: 'Pastel Blues',
+	artist: 'Nina Simone',
+	artists: [{ id: 'nina', name: 'Nina Simone' }],
+})
 
 beforeEach(() => {
 	window.history.replaceState(null, '', '/')
@@ -144,4 +149,42 @@ it('starts with the search and the scanner when the collection has no record', (
 	expect(screen.getByRole('heading', { name: 'Start your collection' })).toBeInTheDocument()
 
 	expect(screen.queryByRole('link')).toBeNull()
+})
+
+it('shows the records of one artist from the link in a record, and each record again', async () => {
+	window.history.replaceState(null, '', '/?record=r2')
+
+	const { update } = setup()
+
+	const artist = within(await screen.findByRole('dialog')).getByRole('link', {
+		name: 'Nina Simone',
+	})
+
+	expect(artist).toHaveAttribute('href', '/?artist=nina')
+
+	fireEvent.click(artist)
+
+	expect(window.location.search).toBe('?artist=nina')
+
+	update()
+
+	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+	expect(screen.getByRole('link')).toHaveTextContent('Pastel Blues')
+})
+
+it('goes back to each record from an artist with none', () => {
+	window.history.replaceState(null, '', '/?artist=gone')
+
+	const { update } = setup()
+
+	expect(screen.getByText('No records by this artist.')).toBeInTheDocument()
+
+	fireEvent.click(screen.getByRole('button', { name: 'Show all' }))
+
+	expect(window.location.search).toBe('')
+
+	update()
+
+	expect(screen.getAllByRole('link')).toHaveLength(2)
 })

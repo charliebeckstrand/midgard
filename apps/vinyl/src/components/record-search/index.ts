@@ -1,1 +1,1 @@
-export { RecordSearch, type RecordSearchProps } from './record-search'
+export { RecordSearch, type RecordSearchProps, type SearchScope } from './record-search'

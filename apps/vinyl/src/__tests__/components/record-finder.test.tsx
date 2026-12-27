@@ -15,6 +15,10 @@ import { recordKeys } from '../../queries/records-queries'
 import type { Album, VinylRecord } from '../../types'
 import { makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
 
+vi.mock('next/navigation', () => ({
+	useSearchParams: () => new URLSearchParams(window.location.search),
+}))
+
 vi.mock('../../api/catalog-api', () => ({
 	fetchAlbum: vi.fn(),
 	fetchRelease: vi.fn(),
@@ -45,6 +49,8 @@ vi.mock('../../components/barcode-scanner', () => ({
 const BARCODE = '880882162313'
 
 beforeEach(() => {
+	window.history.replaceState(null, '', '/')
+
 	vi.mocked(searchCatalog).mockReset().mockResolvedValue([makeAlbum()])
 
 	vi.mocked(fetchRelease)
@@ -446,5 +452,119 @@ describe('a scan', () => {
 		expect(screen.queryByRole('dialog', { name: 'In Rainbows' })).toBeNull()
 
 		expect(scanner).toMatchObject({ open: false, finding: false })
+	})
+})
+
+describe('the search of the library', () => {
+	const kidA = makeRecord({ id: 'r2', title: 'Kid A', cover: undefined, year: 2000 })
+
+	it('lists the records at once, and opens the one that the reader picks', async () => {
+		setup(<HeaderFinder />, [makeRecord(), kidA])
+
+		await search('kid')
+
+		fireEvent.click(screen.getByRole('radio', { name: 'Your library' }))
+
+		const field = screen.getByRole('combobox', { name: 'Search library' })
+
+		expect(field).toHaveValue('kid')
+
+		const record = await screen.findByRole('option', { name: /Kid A/ })
+
+		await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
+
+		expect(within(record).getByText('2000')).toBeInTheDocument()
+
+		fireEvent.click(record)
+
+		expect(window.location.search).toBe('?record=r2')
+
+		expect(searchCatalog).not.toHaveBeenCalled()
+	})
+
+	it('goes on in the catalog with the same text', async () => {
+		setup(<HeaderFinder />, [kidA])
+
+		await search('rainbows')
+
+		fireEvent.click(screen.getByRole('radio', { name: 'Your library' }))
+
+		expect(await screen.findByText('Not in your collection.')).toBeInTheDocument()
+
+		fireEvent.click(screen.getByRole('option', { name: 'Search all records' }))
+
+		expect(await screen.findByRole('option', { name: /In Rainbows/ })).toBeInTheDocument()
+
+		expect(searchCatalog).toHaveBeenCalledExactlyOnceWith('rainbows', expect.anything())
+
+		expect(screen.getByRole('radio', { name: 'All records' })).toBeChecked()
+	})
+})
+
+describe('a record by hand', () => {
+	/** Opens the form from the search, and gives its fields. */
+	async function openForm(text: string) {
+		await search(text)
+
+		press('Add by hand')
+
+		const form = within(await screen.findByRole('dialog', { name: 'Add by hand' }))
+
+		return {
+			title: form.getByRole('textbox', { name: /Title/ }),
+			artist: form.getByRole('textbox', { name: /Artist/ }),
+			add: form.getByRole('button', { name: 'Add' }),
+		}
+	}
+
+	it('starts with the text of the search, and opens the stored record', async () => {
+		setup()
+
+		const { title, artist, add } = await openForm(' Demo tape ')
+
+		expect(title).toHaveValue('Demo tape')
+
+		fireEvent.click(add)
+
+		await waitFor(() => expect(artist).toBeInvalid())
+
+		expect(createRecord).not.toHaveBeenCalled()
+
+		fireEvent.change(artist, { target: { value: ' The Neighbors ' } })
+
+		fireEvent.click(add)
+
+		await waitFor(() => expect(window.location.search).toBe('?record=r1'))
+
+		expect(createRecord).toHaveBeenCalledExactlyOnceWith({
+			title: 'Demo tape',
+			artist: 'The Neighbors',
+			genres: [],
+			tracks: [],
+			photos: [],
+			rating: 0,
+		})
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+	})
+
+	it('keeps the barcode that the catalog does not have', async () => {
+		setup()
+
+		const { title, artist, add } = await openForm('8 80882-162313')
+
+		expect(title).toHaveValue('')
+
+		fireEvent.change(title, { target: { value: 'Demo tape' } })
+
+		fireEvent.change(artist, { target: { value: 'The Neighbors' } })
+
+		fireEvent.click(add)
+
+		await waitFor(() =>
+			expect(createRecord).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({ barcode: BARCODE }),
+			),
+		)
 	})
 })

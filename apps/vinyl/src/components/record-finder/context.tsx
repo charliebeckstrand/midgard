@@ -4,9 +4,12 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { createContext } from 'ui/core'
 import { useIntentLoad, useKeybindings } from 'ui/hooks'
+import type { SearchScope } from '../record-search'
 
 /** The search, as the page holds it. */
 export type FinderSearch = {
+	/** Where the search looks. Each open starts with every record. */
+	scope: SearchScope
 	/** The text in the field. */
 	query: string
 	/** The text that the search last asked the catalog for. */
@@ -54,12 +57,12 @@ const loadPanels = () => import('./finder-panels')
 export function RecordFinderProvider({ children }: { children: ReactNode }) {
 	const [view, setView] = useState<FinderView>(null)
 
-	const [search, setSearch] = useState<FinderSearch>({ query: '', asked: '' })
+	const [search, setSearch] = useState<FinderSearch>({ scope: 'all', query: '', asked: '' })
 
 	const { module: panels, request, preload } = useIntentLoad(loadPanels)
 
 	const showSearch = (text = '') => {
-		setSearch({ query: text, asked: text })
+		setSearch({ scope: 'all', query: text, asked: text })
 
 		setView('search')
 	}

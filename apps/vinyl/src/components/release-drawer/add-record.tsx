@@ -7,6 +7,7 @@ import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
 import { useAddRecord, useHeldRecords, useRemoveRecords } from '../../queries/records-queries'
 import type { Release, VinylRecord } from '../../types'
+import { releaseDraft } from '../../utilities/release-draft'
 
 /** Props for {@link AddRecord}. */
 export type AddRecordProps = {
@@ -55,7 +56,8 @@ export function AddRecord({ pressingId, release, onAdded }: AddRecordProps) {
 				disabled={release === undefined || held === undefined}
 				onClick={() => {
 					if (added) remove.mutate([added.id])
-					else if (release) add.mutate(release, { onSuccess: (record) => onAdded(record) })
+					else if (release)
+						add.mutate(releaseDraft(release), { onSuccess: (record) => onAdded(record) })
 				}}
 			>
 				{added ? 'Undo' : copies.length > 0 ? 'Add another' : 'Add to collection'}

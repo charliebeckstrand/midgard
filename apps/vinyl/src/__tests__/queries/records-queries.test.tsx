@@ -12,6 +12,7 @@ import {
 	useRecords,
 	useRemoveRecords,
 } from '../../queries/records-queries'
+import { releaseDraft } from '../../utilities/release-draft'
 import { makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
@@ -84,7 +85,7 @@ it('puts a new record first in the list with no tracks, and keeps its tracks for
 
 	visit()
 
-	await act(() => read().add(makeRelease()))
+	await act(() => read().add(releaseDraft(makeRelease())))
 
 	const { tracks: _, ...listed } = added
 
@@ -116,7 +117,7 @@ it('keeps an added record for a visit after Back', async () => {
 
 	const { client } = read()
 
-	await act(() => read().add(makeRelease()))
+	await act(() => read().add(releaseDraft(makeRelease())))
 
 	leave()
 

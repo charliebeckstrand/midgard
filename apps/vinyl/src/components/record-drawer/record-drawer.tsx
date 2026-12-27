@@ -13,6 +13,7 @@ import { Loading } from 'ui/loading'
 import { Text } from 'ui/text'
 import { useRecord } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
+import { ArtistCredit } from '../artist-credit'
 import { RecordFacts, RecordTracks, RecordView } from '../record-view'
 
 /** The tracks of a record, or why they do not show. A record can have none, and then this gives `null`. */
@@ -61,7 +62,9 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 						<DrawerHeader closable>
 							<DrawerTitle>{shown.title}</DrawerTitle>
 
-							<DrawerDescription>{shown.artist}</DrawerDescription>
+							<DrawerDescription>
+								<ArtistCredit artist={shown.artist} artists={shown.artists} />
+							</DrawerDescription>
 						</DrawerHeader>
 
 						<DrawerBody>

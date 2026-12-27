@@ -5,8 +5,7 @@ import { useSyncExternalStore } from 'react'
 import type { Seed } from 'shared/queries'
 import { seededQuery } from 'shared/queries'
 import { createRecord, fetchRecord, fetchRecords, removeRecords } from '../api/records-api'
-import type { FullRecord, Release, VinylRecord } from '../types'
-import { releaseDraft } from '../utilities/release-draft'
+import type { FullRecord, RecordDraft, VinylRecord } from '../types'
 
 /** The query keys, in one place, so a reader and a writer name the same entry. */
 export const recordKeys = {
@@ -54,12 +53,12 @@ function listed({ tracks: _tracks, ...record }: FullRecord): VinylRecord {
 	return record
 }
 
-/** Adds a pressing of the catalog, and puts the stored record first in the cached list. */
+/** Adds a record, and puts the stored one first in the cached list. */
 export function useAddRecord() {
 	const client = useQueryClient()
 
 	return useMutation({
-		mutationFn: (release: Release) => createRecord(releaseDraft(release)),
+		mutationFn: (draft: RecordDraft) => createRecord(draft),
 		onSuccess: (record) => {
 			client.setQueryData(recordKeys.one(record.id), record)
 

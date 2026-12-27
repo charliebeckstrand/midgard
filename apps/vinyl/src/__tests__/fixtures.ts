@@ -53,6 +53,7 @@ export function makeRecord(record: Partial<FullRecord> = {}): FullRecord {
 		createdAt: '2026-12-27T20:00:00.000Z',
 		title: 'In Rainbows',
 		artist: 'Radiohead',
+		artists: [{ id: 'radiohead', name: 'Radiohead' }],
 		genres: ['alternative rock'],
 		releaseId: 'united',
 		releaseGroupId: 'in-rainbows',
