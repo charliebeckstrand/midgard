@@ -117,6 +117,38 @@ function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
 	)
 }
 
+/** Whether a read of the search goes on or failed. */
+type ReadState = { loading: boolean; failed: boolean }
+
+/** What the search says while its races or its places load, or after they did not load. */
+function loadStatus(places: ReadState, races?: ReadState): string | null {
+	if (races?.loading) return 'Loading races…'
+
+	if (places.loading) return 'Loading places…'
+
+	if (races?.failed) return "Couldn't load every race"
+
+	return places.failed ? "Couldn't load every place" : null
+}
+
+/**
+ * The last row of the results, for a query: it tells that places or races still
+ * load or did not load. Without it, the search says that a place or a race does
+ * not exist. The row is no command, so the highlight skips it, and a live region
+ * speaks its text.
+ */
+function LoadStatusRow({ query, status }: { query: string; status: string | null }) {
+	const shown = query.trim() === '' ? null : status
+
+	useA11yAnnouncements(shown)
+
+	return shown === null ? null : (
+		<CommandPaletteItem disabled className="disabled:opacity-100 data-disabled:opacity-100">
+			<CommandPaletteDescription>{shown}</CommandPaletteDescription>
+		</CommandPaletteItem>
+	)
+}
+
 /** The groups that match the query. Only this part renders again on a keystroke. */
 function SearchResults({ election }: { election: Election }) {
 	const query = useCommandPaletteDeferredQuery()
@@ -129,26 +161,34 @@ function SearchResults({ election }: { election: Election }) {
 
 	const { country } = election
 
-	const subregions = useSubregions([country]).get(country) ?? []
+	const places = useSubregions([country])
 
-	return searchGroups({ country, races, subregions }, query).map((group) => (
-		<CommandPaletteGroup key={group.heading}>
-			<GroupHeading group={group} />
+	const subregions = places.subregions.get(country) ?? []
 
-			{group.rows.map((row) => (
-				<CommandPaletteItem
-					key={row.key}
-					onAction={() => {
-						pick()
+	return (
+		<>
+			{searchGroups({ country, races, subregions }, query).map((group) => (
+				<CommandPaletteGroup key={group.heading}>
+					<GroupHeading group={group} />
 
-						go(row.step)
-					}}
-				>
-					<RowContent row={row} />
-				</CommandPaletteItem>
+					{group.rows.map((row) => (
+						<CommandPaletteItem
+							key={row.key}
+							onAction={() => {
+								pick()
+
+								go(row.step)
+							}}
+						>
+							<RowContent row={row} />
+						</CommandPaletteItem>
+					))}
+				</CommandPaletteGroup>
 			))}
-		</CommandPaletteGroup>
-	))
+
+			<LoadStatusRow query={query} status={loadStatus(places)} />
+		</>
+	)
 }
 
 /** The state of the palette of a search, which `RaceSearch` holds. */
@@ -180,9 +220,7 @@ export function RaceSearchPanel({ election, ...palette }: RaceSearchPanelProps) 
 /**
  * The groups of every election that match the query. Only this part renders
  * again on a keystroke. The elections show at once, and the races of an election
- * show when they load. For a query, a last row tells that races still load or
- * did not load. Without it, the search says that a race does not exist. The row
- * is no command, so the highlight skips it, and a live region speaks its text.
+ * show when they load.
  */
 function ElectionsResults({ elections }: { elections: readonly ListedElection[] }) {
 	const query = useCommandPaletteDeferredQuery()
@@ -191,19 +229,11 @@ function ElectionsResults({ elections }: { elections: readonly ListedElection[] 
 
 	const countries = [...new Set(elections.map((election) => election.country))]
 
-	const subregions = useSubregions(countries)
-
-	const failure = read.failed ? "Couldn't load every race" : null
-
-	const progress = read.loading ? 'Loading races…' : failure
-
-	const status = query.trim() === '' ? null : progress
-
-	useA11yAnnouncements(status)
+	const places = useSubregions(countries)
 
 	return (
 		<>
-			{electionsSearchGroups(read.elections, subregions, query).map((group) => (
+			{electionsSearchGroups(read.elections, places.subregions, query).map((group) => (
 				<CommandPaletteGroup key={group.heading}>
 					<GroupHeading group={group} />
 
@@ -215,11 +245,7 @@ function ElectionsResults({ elections }: { elections: readonly ListedElection[] 
 				</CommandPaletteGroup>
 			))}
 
-			{status === null ? null : (
-				<CommandPaletteItem disabled className="disabled:opacity-100 data-disabled:opacity-100">
-					<CommandPaletteDescription>{status}</CommandPaletteDescription>
-				</CommandPaletteItem>
-			)}
+			<LoadStatusRow query={query} status={loadStatus(places, read)} />
 		</>
 	)
 }

@@ -4,10 +4,12 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fetchElectionRaces } from '../api/race-api'
+import { fetchSubregions } from '../api/region-api'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
 import { RaceSearchProvider } from '../components/race-search'
 import { ElectionsSearchPanel, RaceSearchPanel } from '../components/race-search/race-search-panel'
 import { US_READER } from '../countries/us/reader'
+import type { SubregionShape } from '../elections/regions'
 import { electionPath, findContest, findElection } from '../elections/registry'
 import type { OfficeRaces, RaceEntry } from '../utilities/results'
 import { readEntries } from '../utilities/results'
@@ -93,6 +95,24 @@ const electionsPanel = (client: QueryClient, query: string) =>
 const renderElections = (client: QueryClient, query: string) =>
 	render(electionsPanel(client, query))
 
+/** The search of one election on a query. */
+const racePanel = (client: QueryClient, query: string) =>
+	h(QueryClientProvider, {
+		client,
+		children: h(ElectionRacesProvider, {
+			races: [{ contest, entries: [georgia] }],
+			children: h(RaceSearchProvider, {
+				children: h(RaceSearchPanel, {
+					election,
+					open: true,
+					onOpenChange: vi.fn(),
+					query,
+					onQueryChange: vi.fn(),
+				}),
+			}),
+		}),
+	})
+
 /** The row of the race of Georgia, with the given result. */
 const raceRow = (result: Partial<RaceEntry>) => {
 	renderPanel(result, 'georgia senate')
@@ -126,23 +146,7 @@ describe('the row of a county in the search', () => {
 	it('shows in the search of one election too, and a pick opens the overview of the county', async () => {
 		window.history.replaceState(null, '', '/2026/us/midterms')
 
-		render(
-			h(QueryClientProvider, {
-				client: new QueryClient(),
-				children: h(ElectionRacesProvider, {
-					races: [{ contest, entries: [georgia] }],
-					children: h(RaceSearchProvider, {
-						children: h(RaceSearchPanel, {
-							election,
-							open: true,
-							onOpenChange: vi.fn(),
-							query: 'fulton',
-							onQueryChange: vi.fn(),
-						}),
-					}),
-				}),
-			}),
-		)
+		render(racePanel(new QueryClient(), 'fulton'))
 
 		fireEvent.click(await screen.findByRole('option', { name: /Fulton.*Georgia/ }))
 
@@ -226,6 +230,50 @@ describe('the row of a race in the search', () => {
 		expect(within(row).getByText('R+30.0')).toBeTruthy()
 
 		expect(within(row).queryByRole('img', { name: /against/, hidden: true })).toBeNull()
+	})
+})
+
+describe('the places of a search', () => {
+	it('says in the search of one election that they load, and then shows them', async () => {
+		let answer: (subregions: SubregionShape[]) => void = () => {}
+
+		vi.mocked(fetchSubregions).mockReturnValueOnce(
+			new Promise((resolve) => {
+				answer = resolve
+			}),
+		)
+
+		render(racePanel(new QueryClient(), 'fulton'))
+
+		expect(screen.getByRole('option')).toHaveTextContent('Loading places…')
+
+		expect(screen.queryByText('No results')).toBeNull()
+
+		await act(async () => answer([{ id: '13121', name: 'Fulton', parent: 'ga', path: FULTON }]))
+
+		expect(await screen.findByRole('option', { name: /Fulton.*Georgia/ })).toBeInTheDocument()
+
+		expect(screen.queryByRole('option', { name: 'Loading places…' })).toBeNull()
+	})
+
+	it('says in the search of one election that they did not load', async () => {
+		vi.mocked(fetchSubregions).mockRejectedValueOnce(new Error('The regions did not load.'))
+
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+		render(racePanel(client, 'fulton'))
+
+		await waitFor(() =>
+			expect(screen.getByRole('option')).toHaveTextContent("Couldn't load every place"),
+		)
+	})
+
+	it('says on a level page that they load, once the races are there', () => {
+		vi.mocked(fetchSubregions).mockReturnValueOnce(new Promise(() => {}))
+
+		renderPanel({}, 'fulton')
+
+		expect(screen.getByRole('option')).toHaveTextContent('Loading places…')
 	})
 })
 

@@ -372,18 +372,60 @@ describe('labelCallouts', () => {
 		expect(readCallouts(regions, 1, 4)).toBeNull()
 	})
 
-	it('gives up for each region where one has no open ground in reach', () => {
+	it('seats a text on a neighbor where no open ground is in reach, clear of the text there', () => {
+		// The small region is in the middle of the first one, over its text.
+		const host: Rings = [rect(0, 0, 600, 600), rect(290, 270, 20, 10)]
+
+		const regions = [host, [rect(290, 270, 20, 10)], [rect(600, 0, 400, 600)]]
+
+		// The copies lie on the last region, so they do not cover the host.
+		const filled = [...regions, ...Array.from({ length: 9 }, () => regions[2] as Rings)]
+
+		const statics = makeGeometry(filled)
+
+		const boxes = filled.map(() => TEXT)
+
+		const rooms = labelRooms(statics, boxes)
+
+		const callout = labelCallouts(statics, rooms, boxes, 1.5)?.[1]
+
+		const text = rooms[0]
+
+		if (callout == null || text == null) throw new Error('A region has no text.')
+
+		expect(callout.host).toBe(0)
+
+		const target = calloutTarget(TEXT)
+
+		const clear =
+			Math.abs(callout.x - text.x) >= ((target.width + TEXT.width) / 2) * 1.5 ||
+			Math.abs(callout.y - text.y) >= ((target.height + TEXT.height) / 2) * 1.5
+
+		expect(clear).toBe(true)
+
+		expect(callout.x + (target.width / 2) * 1.5).toBeLessThanOrEqual(600)
+	})
+
+	it('keeps a text on open ground where some is in reach', () => {
+		expect(readCallout(COAST, 1, 2).host).toBeNull()
+	})
+
+	it('gives up for each region where one has no open ground and no neighbor with the room', () => {
 		const inland: Rings[] = [
-			[rect(0, 0, 495, 600)],
-			[rect(505, 0, 395, 600)],
-			[rect(495, 0, 10, 295)],
-			[rect(495, 305, 10, 295)],
+			// Strips lower than a target, on each side of the small region.
+			...Array.from(
+				{ length: 30 },
+				(_, row): Rings =>
+					row === 15
+						? [rect(0, 300, 495, 20), rect(505, 300, 395, 20)]
+						: [rect(0, row * 20, 900, 20)],
+			),
 			[rect(0, 600, MAP_CANONICAL_WIDTH, 300)],
 		]
 
 		const coastal: Rings = [rect(900, 100, 10, 10)]
 
-		expect(readCallouts([...inland, coastal, [rect(495, 295, 10, 10)]], 1)).toBeNull()
+		expect(readCallouts([...inland, coastal, [rect(495, 300, 10, 20)]], 1, 0)).toBeNull()
 	})
 })
 
@@ -411,17 +453,18 @@ describe('the line of a callout', () => {
 
 	it('goes no farther over a neighbor than a reader can follow', () => {
 		// The open ground is in reach of the line, because the line can be 110px long.
-		expect(readCallouts(inland(80), 1)).toBeNull()
+		// The text is on the neighbor, because the line there is easy to follow.
+		expect(readCallout(inland(80), 1, 3).host).not.toBeNull()
 
 		// The limit is in pixels: at two units for each pixel, the same strip is 40px.
-		expect(readCallouts(inland(80), 2)).not.toBeNull()
+		expect(readCallout(inland(80), 2, 3).host).toBeNull()
 	})
 
 	it('reaches a spot up to 110px away', () => {
 		// The center of a target 24px wide is 104px from the region, and then 120px.
-		expect(readCallouts(slotted(490), 1)).not.toBeNull()
+		expect(readCallout(slotted(490), 1, 2).host).toBeNull()
 
-		expect(readCallouts(slotted(508), 1)).toBeNull()
+		expect(readCallout(slotted(508), 1, 2).host).not.toBeNull()
 	})
 
 	it('takes a longer way over open ground before a short way over a neighbor', () => {

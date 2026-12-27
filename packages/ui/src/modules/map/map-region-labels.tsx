@@ -73,6 +73,8 @@ type RegionCalloutProps = {
 	text: string
 	box: MapLabelBox
 	callout: MapLabelCallout
+	/** The ink of the text: the one of the region that it stands on, or of open ground. */
+	ink: string
 	unitsPerPixel: number
 	dimmed: boolean
 	disabled: boolean
@@ -89,6 +91,7 @@ const RegionCallout = memo(function RegionCallout({
 	text,
 	box,
 	callout,
+	ink,
 	unitsPerPixel,
 	dimmed,
 	disabled,
@@ -112,12 +115,7 @@ const RegionCallout = memo(function RegionCallout({
 				pointerEvents="none"
 				className={cn(...k.selected)}
 			/>
-			<LabelText
-				text={text}
-				at={callout}
-				unitsPerPixel={unitsPerPixel}
-				className={cn(...k.region.label.ground)}
-			/>
+			<LabelText text={text} at={callout} unitsPerPixel={unitsPerPixel} className={ink} />
 			<rect
 				data-region-index={index}
 				x={callout.x - width / 2}
@@ -152,7 +150,8 @@ type MapRegionLabelsProps = Omit<MapRegionLayer, 'paths'> & {
 
 /**
  * The text of each region (`regionText`): in the middle of the region where it
- * fits, and else beside it with a line. Where one text has no place at the fit,
+ * fits, and else beside it with a line. A region with no open ground in reach has
+ * its text on a region near it. Where one text has no place at the fit,
  * no text draws, because a map with some of its labels looks unfinished.
  *
  * It draws in the canonical frame, inside the group that carries the regions
@@ -227,6 +226,11 @@ export function MapRegionLabels({
 					)
 				}
 
+				const { host } = callout
+
+				const ground =
+					host === null ? k.region.label.ground : regionPaint(paints, regionCategory, host).label
+
 				return (
 					<RegionCallout
 						key={index}
@@ -234,6 +238,7 @@ export function MapRegionLabels({
 						text={text}
 						box={box}
 						callout={callout}
+						ink={cn(ground)}
 						unitsPerPixel={unitsPerPixel}
 						dimmed={dimmed}
 						disabled={disabled?.[index] === true}
