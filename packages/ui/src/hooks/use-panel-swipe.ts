@@ -40,6 +40,8 @@ type Press = {
 	caught: number
 	/** The place of the finger where the panel is at rest, or `null` before the swipe starts. */
 	from: number | null
+	/** The `contextmenu` event of the hold of the finger, or `null` before one. */
+	menu: Event | null
 	trail: Sample[]
 }
 
@@ -115,16 +117,20 @@ function keepsSwipe(parts: readonly Element[], panel: HTMLElement): boolean {
  * What a move means to a press that is not a swipe yet: `wait` inside the slop
  * of a tap, `start` for a swipe, and `leave` for a move that is not for the
  * panel. The part under the finger can take the move, a scroll can run, or the
- * finger can go to a side. It can also go up as far as the panel is off its
+ * finger can go to a side. A hold of the finger can open a context menu, which
+ * then owns the finger. The finger can also go up as far as the panel is off its
  * rest. The panel is then home, and the move scrolls. A move that is for the
  * panel is canceled from the first one.
  */
 function readMove(
-	{ gate, caught }: Press,
+	{ gate, caught, menu }: Press,
 	touch: Touch,
 	event: TouchEvent,
 ): 'wait' | 'start' | 'leave' {
 	if (event.defaultPrevented || !event.cancelable) return 'leave'
+
+	// A handler that opens a menu cancels the event, and it runs after the listener of the panel.
+	if (menu?.defaultPrevented) return 'leave'
 
 	const intent = gate.read({ x: touch.clientX, y: touch.clientY })
 
@@ -155,15 +161,19 @@ function readMove(
  * A release throws the panel off the edge, and asks for the close through
  * `onDismiss` when the browser has painted the start of that travel. The panel
  * thus does not stop under the lifted finger for the time of a render. The hook
- * starts a transition with the ask, and reads a refusal when that transition
- * commits. An owner can answer in a transition of its own, as a router that holds
- * the open state in the address does. That answer is in the same commit, so the
- * throw goes on until then, and no finger takes the panel. When the panel is still
- * open, because a check asks the reader first or the owner refuses, the panel
+ * starts a transition with the ask, and reads a refusal of the owner when that
+ * transition commits. An owner can answer in a transition of its own, as a router
+ * that holds the open state in the address does. That answer is in the same commit,
+ * so the throw goes on until then, and no finger takes the panel. A check that asks
+ * the reader first holds the close in the call. Its refusal thus does not wait for
+ * the transition, which can wait for other transitions of the page.
+ *
+ * When the panel is still open, because a check or the owner refuses, the panel
  * springs back. A finger that lands during a travel takes the panel where it is. A
  * tap then still presses the control under the finger. A swipe up scrolls when its
  * first moves bring the panel home. A longer one brings the panel to its rest,
- * and the next swipe scrolls.
+ * and the next swipe scrolls. A finger that opened a context menu with a hold does
+ * not swipe.
  *
  * The `touchmove` listener is native and not passive, and it is on the panel
  * before a finger lands. A browser decides at the start of a touch whether a
@@ -173,7 +183,7 @@ function readMove(
  *
  * @param enabled - Whether the panel takes a swipe.
  * @param open - Whether the panel is open.
- * @param onDismiss - Asks the owner to close the panel.
+ * @param onDismiss - Asks the owner to close the panel. It gives `false` when a check holds the close.
  * @param travel - The motion of the panel.
  * @returns The ref of the panel, or none for a panel that takes no swipe.
  * @internal
@@ -181,7 +191,7 @@ function readMove(
 export function usePanelSwipe(
 	enabled: boolean,
 	open: boolean,
-	onDismiss: () => void,
+	onDismiss: () => boolean,
 	travel: PanelTravel,
 ): RefCallback<HTMLDivElement> | undefined {
 	// State, because the panel mounts in a portal, on a later commit than the open.
@@ -199,6 +209,15 @@ export function usePanelSwipe(
 
 	const dismiss = useStableEvent(onDismiss)
 
+	/** Gives the panel back when a check or the owner kept it open. A close already answered the ask. */
+	const refuse = useStableEvent(() => {
+		if (!asked.current) return
+
+		asked.current = false
+
+		travel.go('rest')
+	})
+
 	useLayoutEffect(() => {
 		if (!open) asked.current = false
 	}, [open])
@@ -207,16 +226,8 @@ export function usePanelSwipe(
 	// layout effect of the commit of its answer. React runs that close before the
 	// microtask.
 	useLayoutEffect(() => {
-		if (asking) return
-
-		queueMicrotask(() => {
-			if (!asked.current) return
-
-			asked.current = false
-
-			travel.go('rest')
-		})
-	}, [asking, travel])
+		if (!asking) queueMicrotask(refuse)
+	}, [asking, refuse])
 
 	useEffect(() => {
 		if (!panel) return
@@ -245,11 +256,13 @@ export function usePanelSwipe(
 
 			asked.current = true
 
-			flushSync(() => {
+			const passed = flushSync(() => {
 				startAsk(() => {})
 
-				dismiss()
+				return dismiss()
 			})
+
+			if (!passed) refuse()
 		}
 
 		/** Ends the press, and its listeners on the element under the finger. */
@@ -330,7 +343,7 @@ export function usePanelSwipe(
 				'vertical',
 			)
 
-			press = { id: identifier, gate, caught: 0, from: null, trail: [] }
+			press = { id: identifier, gate, caught: 0, from: null, menu: null, trail: [] }
 
 			follow(event.target as Element)
 
@@ -422,6 +435,12 @@ export function usePanelSwipe(
 			else drop()
 		}
 
+		function onContextMenu(event: Event) {
+			if (press) press.menu = event
+		}
+
+		node.addEventListener('contextmenu', onContextMenu)
+
 		node.addEventListener('touchstart', onTouchStart, { passive: true })
 
 		node.addEventListener('touchmove', onTouchMove, { passive: false })
@@ -435,6 +454,8 @@ export function usePanelSwipe(
 
 			stopAsk()
 
+			node.removeEventListener('contextmenu', onContextMenu)
+
 			node.removeEventListener('touchstart', onTouchStart)
 
 			node.removeEventListener('touchmove', onTouchMove)
@@ -443,7 +464,7 @@ export function usePanelSwipe(
 
 			node.removeEventListener('touchcancel', onTouchCancel)
 		}
-	}, [panel, travel, isOpen, dismiss])
+	}, [panel, travel, isOpen, dismiss, refuse])
 
 	return enabled ? setPanel : undefined
 }
