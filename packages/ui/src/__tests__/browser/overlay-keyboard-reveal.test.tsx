@@ -407,6 +407,23 @@ describe('the caret of a text taller than the panel as the on-screen keyboard go
 		expect(body.scrollTop).toBe(100)
 	})
 
+	// Each scroller is taller than the room that the next one shows.
+	it('shows the caret through a scroller that is taller than the body', async () => {
+		const { body } = renderDialog(
+			<div style={{ height: window.innerHeight, overflowY: 'auto' }}>
+				<Textarea aria-label="Note" resize="auto" defaultValue={LINES.join('\n')} />
+			</div>,
+		)
+
+		const read = placeCaret(59)
+
+		focusField('Note')
+
+		keyboardUp()
+
+		await waitFor(() => expectLineShown(read, body))
+	})
+
 	it('scrolls the body to the caret of editable content', async () => {
 		const { body } = renderDialog(
 			// biome-ignore lint/a11y/useSemanticElements: the test needs editable content, not a text area
