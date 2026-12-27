@@ -232,7 +232,7 @@ describe('usePdfViewerSearch on a src document', () => {
 
 		await waitFor(() => expect(result.current.current).toBe(0))
 
-		expect(goToPage).toHaveBeenLastCalledWith(1)
+		expect(goToPage).toHaveBeenLastCalledWith(1, true)
 	})
 
 	it('tells a document with no text from a text with no match', async () => {

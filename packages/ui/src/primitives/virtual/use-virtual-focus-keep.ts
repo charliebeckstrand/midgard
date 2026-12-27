@@ -113,8 +113,8 @@ export function createKeyFinder(
 
 /**
  * The items that a windowed list keeps mounted out of view: the item whose row
- * holds the focus, and the active item (`activeKey`). The list passes `keep`
- * to `useVirtualWindow`. Each row is below `listRef`, and it carries the
+ * holds the focus, and the active item (`activeKey`). A list that
+ * windows through `useVirtualWindow` passes `keep` to it. Each row is below `listRef`, and it carries the
  * index of its item in `data-index` (see {@link readRowIndex}).
  *
  * A scroll by the wheel or the scrollbar moves the window, and does not move

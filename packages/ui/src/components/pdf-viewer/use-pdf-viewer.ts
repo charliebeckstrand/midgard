@@ -171,9 +171,10 @@ export type PdfViewerResult = {
 	goToPage: (page: number) => void
 	/**
 	 * Brings a page into view, for a region or a match on it. In a continuous scroll, a page that
-	 * shows in part stays where it is, and the reveal of the region or the match scrolls to it.
+	 * shows in part stays where it is, and the reveal of the region or the match scrolls to it. Without a
+	 * reveal (`reveals` is `false`), the viewer goes to the start of a page that is not current.
 	 */
-	showPage: (page: number) => void
+	showPage: (page: number, reveals?: boolean) => void
 	/** Ends the scroll to the current page. See `usePdfViewerScroll`. */
 	settlePage: (node: Element) => void
 	/** Whether the pages stack in one scroll. */
@@ -661,15 +662,16 @@ export function usePdfViewer({
 
 	const continuous = scroll === 'continuous'
 
+	const activePage = total > 0 ? pages[safePage - 1] : undefined
+
 	const { goToPage, showPage, settlePage, columnRef } = usePdfViewerScroll({
 		continuous,
 		viewportRef,
 		total,
 		safePage,
+		source: loadSrc ?? activePage?.src,
 		turnToPage,
 	})
-
-	const activePage = total > 0 ? pages[safePage - 1] : undefined
 
 	// The document's own identity, not the resolved `pages`: the cache republishes
 	// that array once per rasterized page. A key on it reset the reader's rotations on

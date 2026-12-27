@@ -376,6 +376,94 @@ describe('PdfViewer continuous scroll', () => {
 		await waitFor(() => expectInView(viewport, '[data-pdf-highlight-id="low"]'))
 	})
 
+	it('opens a new document at its start, one page at a time, and keeps the scroll when pages arrive', async () => {
+		const props = { scroll: 'page', defaultZoom: 2 } as const
+
+		const { viewport, rerender } = renderColumn(props)
+
+		viewport.scrollTop = 200
+
+		rerender(<Viewer {...props} pages={[...pages, { ...pages[0], id: 10, src: whitePage() }]} />)
+
+		expect(viewport.scrollTop).toBe(200)
+
+		rerender(
+			<Viewer {...props} pages={pages.map((page) => ({ ...page, src: `${page.src}#new` }))} />,
+		)
+
+		expect(viewport.scrollTop).toBe(0)
+	})
+
+	it('opens a document of the cache at its start, and keeps the scroll of one that loads', async () => {
+		const [first, second] = [servePdfFor(makeInvoicePdf(1)), servePdfFor(makeInvoicePdf(2))]
+
+		const viewer = (src: string) => (
+			<Viewer pages={undefined} src={src} scroll="page" defaultZoom={2} />
+		)
+
+		const { container, rerender } = renderUI(viewer(first))
+
+		const viewport = present(bySlot(container, 'pdf-viewer-viewport'), 'the viewport')
+
+		const ready = (total: number) =>
+			waitFor(
+				() =>
+					expect(bySlot(container, 'pdf-viewer-page-status')).toHaveTextContent(
+						`Page 1 of ${total}`,
+					),
+				{ timeout: budget(10_000) },
+			)
+
+		// The placeholder has the size of the page, so the reader can scroll it.
+		viewport.scrollTop = 200
+
+		expect(bySlot(container, 'pdf-viewer-page-status')).not.toHaveTextContent('Page 1')
+
+		await ready(1)
+
+		expect(viewport.scrollTop).toBe(200)
+
+		rerender(viewer(second))
+
+		await ready(2)
+
+		viewport.scrollTop = 200
+
+		rerender(viewer(first))
+
+		await ready(1)
+
+		expect(viewport.scrollTop).toBe(0)
+	})
+
+	it('turns to the page of a region under a hidden overlay, where a part of the page is in view', async () => {
+		const props = {
+			highlights: [
+				{ id: 'one', page: 1, rect: lowBox, label: 'One' },
+				{ id: 'two', page: 2, rect: lowBox, label: 'Two' },
+			],
+		}
+
+		const { viewport, top, rerender } = renderColumn({ ...props, activeHighlightId: null })
+
+		await setupUser().click(screen.getByRole('button', { name: 'Highlights' }))
+
+		viewport.scrollTop = 60
+
+		expect(top(2)).toBeLessThan(viewport.clientHeight)
+
+		// The current page is in view already, so its place holds.
+		rerender(<Viewer {...props} activeHighlightId="one" />)
+
+		await frames()
+
+		expect(viewport.scrollTop).toBe(60)
+
+		rerender(<Viewer {...props} activeHighlightId="two" />)
+
+		await waitFor(() => expect(current()).toBe('2'))
+	})
+
 	it('scrolls on with PageDown after the page of the focused region leaves the view', async () => {
 		const { viewport, drawn } = renderColumn({
 			highlights: [{ id: 'first', page: 1, rect: { ...lowBox, y: 0.1 }, label: 'First' }],

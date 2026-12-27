@@ -404,9 +404,9 @@ export function PdfViewer({
 		activePage,
 		safePage,
 		continuous,
-		goToPage,
 		showPage,
 		settlePage,
+		highlightsVisible,
 		loading,
 		total,
 		thumbsOpen,
@@ -450,8 +450,7 @@ export function PdfViewer({
 						pageCount={loading ? 0 : total}
 						activePage={activePage}
 						safePage={safePage}
-						goToPage={goToPage}
-						showPage={showPage}
+						goToPage={showPage}
 						settlePage={settlePage}
 						continuous={continuous}
 					>
@@ -472,7 +471,8 @@ export function PdfViewer({
 								activePage={activePage}
 								safePage={safePage}
 								continuous={continuous}
-								goToPage={showPage}
+								// A hidden overlay scrolls to no region.
+								goToPage={(target) => showPage(target, highlightsVisible)}
 								settlePage={settlePage}
 							>
 								<PdfViewerViewport data={data} src={loadSrc} />

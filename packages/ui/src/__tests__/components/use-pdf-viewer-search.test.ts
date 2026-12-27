@@ -206,7 +206,7 @@ describe('usePdfViewerSearch', () => {
 
 		expect(result.current.current).toBe(2)
 
-		expect(goToPage).toHaveBeenLastCalledWith(3)
+		expect(goToPage).toHaveBeenLastCalledWith(3, true)
 	})
 
 	it('makes the first match current when the reader types past the last match', () => {
@@ -218,7 +218,7 @@ describe('usePdfViewerSearch', () => {
 
 		expect(result.current.current).toBe(0)
 
-		expect(goToPage).toHaveBeenLastCalledWith(1)
+		expect(goToPage).toHaveBeenLastCalledWith(1, true)
 	})
 
 	it('wraps at each end of the document', () => {
@@ -246,7 +246,7 @@ describe('usePdfViewerSearch', () => {
 
 		expect(goToPage).toHaveBeenCalledTimes(1)
 
-		expect(goToPage).toHaveBeenLastCalledWith(2)
+		expect(goToPage).toHaveBeenLastCalledWith(2, true)
 
 		// The reader turns back to page 1. The match stays current, and the page stays.
 		rerender({ safePage: 1 })
@@ -263,7 +263,7 @@ describe('usePdfViewerSearch', () => {
 
 		act(() => result.current.setQuery('due'))
 
-		expect(goToPage).toHaveBeenLastCalledWith(2)
+		expect(goToPage).toHaveBeenLastCalledWith(2, true)
 
 		rerender({ safePage: 3 })
 
@@ -273,7 +273,7 @@ describe('usePdfViewerSearch', () => {
 
 		expect(goToPage).toHaveBeenCalledTimes(2)
 
-		expect(goToPage).toHaveBeenLastCalledWith(2)
+		expect(goToPage).toHaveBeenLastCalledWith(2, true)
 	})
 
 	it('follows the current match when new data moves it, and not for the same data again', () => {
@@ -297,7 +297,7 @@ describe('usePdfViewerSearch', () => {
 
 		expect(goToPage).toHaveBeenCalledTimes(2)
 
-		expect(goToPage).toHaveBeenLastCalledWith(3)
+		expect(goToPage).toHaveBeenLastCalledWith(3, true)
 	})
 
 	it('does not turn the page with navigate false', () => {
@@ -325,7 +325,7 @@ describe('usePdfViewerSearch', () => {
 
 		rerender({ activePage: letter, safePage: 1 })
 
-		expect(goToPage).toHaveBeenCalledWith(2)
+		expect(goToPage).toHaveBeenCalledWith(2, true)
 	})
 
 	it('gives the boxes of the matches on the page on screen, and marks the current match', () => {
