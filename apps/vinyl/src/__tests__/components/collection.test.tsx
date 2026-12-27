@@ -181,8 +181,8 @@ it('starts with the search and the scanner when the collection has no record', (
 	expect(screen.queryByRole('link')).toBeNull()
 })
 
-it('shows the records of one artist from the link in a record, and each record again', async () => {
-	window.history.replaceState(null, '', '/?record=r2')
+it('shows the records of one artist from the link in a record, with no filter', async () => {
+	window.history.replaceState(null, '', '/?genre=alternative+rock&record=r2')
 
 	const { update } = setup()
 

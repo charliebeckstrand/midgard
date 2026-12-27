@@ -1,0 +1,234 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { seed } from 'shared/queries'
+import { UIProvider } from 'ui/providers/ui'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { Collection } from '../../components/collection'
+import { CollectionSettingsProvider } from '../../components/collection-settings'
+import { RecordFinderProvider } from '../../components/record-finder'
+import { makeRecord } from '../fixtures'
+
+vi.mock('../../api/records-api', () => ({
+	fetchRecord: vi.fn(() => new Promise(() => {})),
+	fetchRecords: vi.fn(),
+	removeRecords: vi.fn(),
+	saveRecord: vi.fn(),
+}))
+
+vi.mock('../../api/catalog-api', () => ({ fetchCoveredPressings: vi.fn(async () => []) }))
+
+// Next reads the address again on each step of the History API, so the mock renders again on one.
+vi.mock('next/navigation', async () => {
+	const { useSyncExternalStore } = await import('react')
+
+	const listeners = new Set<() => void>()
+
+	const push = window.history.pushState.bind(window.history)
+
+	window.history.pushState = (...step) => {
+		push(...step)
+
+		for (const listener of listeners) listener()
+	}
+
+	const subscribe = (listener: () => void) => {
+		listeners.add(listener)
+
+		return () => listeners.delete(listener)
+	}
+
+	return {
+		useSearchParams: () =>
+			new URLSearchParams(useSyncExternalStore(subscribe, () => window.location.search)),
+	}
+})
+
+const records = [
+	makeRecord({ id: 'r1', title: 'In Rainbows', year: 2007, genres: ['alternative rock'] }),
+	makeRecord({
+		id: 'r2',
+		title: 'Pastel Blues',
+		artist: 'Nina Simone',
+		artists: [{ id: 'nina', name: 'Nina Simone' }],
+		year: 1965,
+		genres: ['jazz'],
+	}),
+	makeRecord({ id: 'r3', title: 'Rumours', artist: 'Fleetwood Mac', year: 1977, genres: ['rock'] }),
+]
+
+beforeEach(() => {
+	window.history.replaceState(null, '', '/')
+})
+
+function setup(address = '/') {
+	window.history.replaceState(null, '', address)
+
+	render(
+		<QueryClientProvider
+			client={new QueryClient({ defaultOptions: { queries: { staleTime: 60_000 } } })}
+		>
+			<UIProvider>
+				<CollectionSettingsProvider cookie={undefined}>
+					<RecordFinderProvider>
+						<Collection initial={seed(records)} />
+					</RecordFinderProvider>
+				</CollectionSettingsProvider>
+			</UIProvider>
+		</QueryClientProvider>,
+	)
+}
+
+/** The title and the artist of each cover. */
+const tiles = () => screen.queryAllByRole('link').map((link) => link.textContent)
+
+/** Opens the filter, and gives its drawer. */
+async function openFilter() {
+	fireEvent.click(screen.getByRole('button', { name: /^Filter/ }))
+
+	return within(await screen.findByRole('dialog', { name: 'Filter' }))
+}
+
+/** Picks an option of a field of the drawer, and closes the list. */
+async function pick(drawer: ReturnType<typeof within>, field: string, option: string) {
+	const button = drawer.getByRole('combobox', { name: field })
+
+	fireEvent.click(button)
+
+	fireEvent.click(await screen.findByRole('option', { name: option }))
+
+	fireEvent.click(button)
+}
+
+it('filters the records on the press of the button, and not before', async () => {
+	setup()
+
+	const drawer = await openFilter()
+
+	await pick(drawer, 'Decade', '1970s')
+
+	expect(window.location.search).toBe('')
+
+	fireEvent.click(drawer.getByRole('button', { name: 'Show 1 record' }))
+
+	expect(window.location.search).toBe('?decade=1970')
+
+	expect(tiles()).toEqual(['RumoursFleetwood Mac'])
+
+	expect(screen.getByText('1 of 3 records')).toBeInTheDocument()
+
+	expect(screen.getByRole('button', { name: 'Filter, on' })).toBeInTheDocument()
+})
+
+it('has the present filter in its fields, and a close changes nothing', async () => {
+	setup('/?decade=1970')
+
+	const drawer = await openFilter()
+
+	expect(drawer.getByRole('combobox', { name: 'Decade' })).toHaveTextContent('1970s')
+
+	await pick(drawer, 'Genre', 'Rock')
+
+	fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+
+	await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+	expect(window.location.search).toBe('?decade=1970')
+
+	const again = await openFilter()
+
+	expect(again.getByRole('combobox', { name: 'Genre' })).toHaveTextContent('Any')
+})
+
+it('does not show a filter that no record matches', async () => {
+	setup('/?decade=1970')
+
+	const drawer = await openFilter()
+
+	await pick(drawer, 'Genre', 'Jazz')
+
+	expect(drawer.getByRole('button', { name: 'Show 0 records' })).toBeDisabled()
+
+	fireEvent.click(drawer.getByRole('button', { name: 'Clear filters' }))
+
+	fireEvent.click(drawer.getByRole('button', { name: 'Show 3 records' }))
+
+	expect(window.location.search).toBe('')
+
+	expect(tiles()).toHaveLength(3)
+})
+
+it('disables a field that no record has a value for', async () => {
+	setup()
+
+	const drawer = await openFilter()
+
+	expect(drawer.getByRole('combobox', { name: 'Condition' })).toBeDisabled()
+
+	expect(drawer.getByRole('combobox', { name: 'Rating' })).toBeEnabled()
+})
+
+it('removes one pick with its chip, and keeps the focus near it', async () => {
+	setup('/?decade=1960&decade=1970&genre=jazz')
+
+	expect(screen.getAllByRole('listitem').map((chip) => chip.textContent)).toEqual([
+		'1960s',
+		'1970s',
+		'Jazz',
+	])
+
+	fireEvent.click(screen.getByRole('button', { name: 'Remove 1970s' }))
+
+	expect(window.location.search).toBe('?decade=1960&genre=jazz')
+
+	expect(screen.getByRole('button', { name: 'Remove Jazz' })).toHaveFocus()
+
+	// The live region tells the new result, and the page shows it.
+	await waitFor(() => expect(screen.getAllByText('1 of 3 records')).toHaveLength(2))
+
+	fireEvent.click(screen.getByRole('button', { name: 'Remove Jazz' }))
+
+	expect(screen.getByRole('button', { name: 'Remove 1960s' })).toHaveFocus()
+
+	fireEvent.click(screen.getByRole('button', { name: 'Remove 1960s' }))
+
+	expect(window.location.search).toBe('')
+
+	expect(screen.getByText('3 records')).toBeInTheDocument()
+
+	expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus()
+})
+
+it('tells that no record matches the address, and clears the filter', () => {
+	setup('/?decade=1950')
+
+	expect(screen.getByText('No records match.')).toBeInTheDocument()
+
+	expect(screen.getByRole('listitem')).toHaveTextContent('1950s')
+
+	fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+	expect(tiles()).toHaveLength(3)
+})
+
+it('filters the records of an artist', () => {
+	setup('/?artist=nina&decade=1960')
+
+	expect(tiles()).toEqual(['Pastel BluesNina Simone'])
+
+	expect(screen.getByText('1 of 1 record')).toBeInTheDocument()
+})
+
+it('makes no step in the history for the filter that is on', async () => {
+	setup('/?genre=jazz&decade=1960')
+
+	const steps = window.history.length
+
+	const drawer = await openFilter()
+
+	fireEvent.click(drawer.getByRole('button', { name: 'Show 1 record' }))
+
+	await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+	expect(window.history.length).toBe(steps)
+})

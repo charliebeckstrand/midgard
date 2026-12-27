@@ -5,16 +5,10 @@ import { useFormValue } from 'ui/modules/form'
 import { Columns, ColumnsItem } from 'ui/structure/columns'
 import { TagInput } from 'ui/tag-input'
 import type { VinylRecord } from '../../types'
+import { FORMATS } from '../../utilities/formats'
 import { VinylDisc } from '../vinyl-disc'
 
 type Format = NonNullable<VinylRecord['format']>
-
-const FORMATS: Readonly<Record<Format, string>> = {
-	'12-inch': '12-inch',
-	'10-inch': '10-inch',
-	'7-inch': '7-inch',
-	other: 'Other',
-}
 
 const FORMAT_NAMES = Object.entries(FORMATS) as [Format, string][]
 
