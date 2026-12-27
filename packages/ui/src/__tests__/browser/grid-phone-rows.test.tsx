@@ -142,7 +142,7 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 	it.each<Pick<GridProps<Row>, 'phoneColumns' | 'phoneLeadSize'> & { size: number }>([
 		{ phoneColumns: ['name'], size: 40 },
 		{ phoneColumns: ['name', 'id', ['count']], size: 40 },
-		{ phoneColumns: ['name', 'id'], phoneLeadSize: 'md', size: 56 },
+		{ phoneColumns: ['name', 'id'], phoneLeadSize: 'md', size: 60 },
 		{ phoneColumns: ['name'], phoneLeadSize: 'lg', size: 80 },
 	])(
 		'puts a picture of $size px on the center of the row, beside $phoneColumns',

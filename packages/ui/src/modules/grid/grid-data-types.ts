@@ -1027,7 +1027,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	phoneLead?: (row: T) => ReactNode
 
 	/**
-	 * The size of the box of {@link GridDataProps.phoneLead}: 40px at `sm`, 56px
+	 * The size of the box of {@link GridDataProps.phoneLead}: 40px at `sm`, 60px
 	 * at `md`, and 80px at `lg`. A row is at least 16px higher than its picture.
 	 * @defaultValue 'sm'
 	 */
