@@ -108,8 +108,8 @@ export type PlacesMapProps = {
  * regions that hold them.
  *
  * A trip has a square in each region that holds its places, at the first of
- * those places. The square is the one point for them. While the map draws a trip, it does
- * not draw the places on that trip, so they are neither a count on the square
+ * those places. The square is the one point for them. While the map draws a
+ * trip, it does not draw the places on that trip, so they are neither a count on the square
  * nor dots beside it. The trip panel lists them. With the trips not shown, the
  * places of every trip draw as dots again.
  *

@@ -44,9 +44,9 @@ const locate = createLocator(placeSearch)
 const NEW_TRIP: TripFormTarget = { trip: null }
 
 /**
- * The {@link FormDrawer} that writes a trip: its name, its days, and its photos. A new trip also takes its places, all at once; an edit shows
- * the fields of the trip alone, as an edit of a place hides the fields of its
- * visits.
+ * The {@link FormDrawer} that writes a trip: its name, its days, and its photos.
+ * A new trip also takes its places, all at once; an edit shows the fields of the
+ * trip alone, as an edit of a place hides the fields of its visits.
  *
  * The trip has no location field, because each of its places has a location, and
  * they can be in more than one state or country. A trip with no places holds the

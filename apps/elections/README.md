@@ -158,8 +158,9 @@ Each level page is the same compilation of the elections of its scope (`src/comp
 A Segment switches between two views: a list of the elections that are counted now, then the elections to come, then the past elections, and a calendar in which only an election day can be picked.
 The elections under the calendar are always of the month that it shows: a move to another month picks its first election day.
 The days come from the registry, so a new election needs no change here.
-A Filter button opens a dialog with a form of the year and the country, which every election has.
-A field shows only where it has two options or more, and the button shows only where a field shows.
+The view is in the search params: `?view=calendar` opens the calendar, and no param opens the list.
+A switch of view writes over the history entry.
+The server renders a level page on each request, so its first paint shows the view of the address.
 A card names the election, its country with its flag, and its day, and no office.
 The flags come from `country-flag-icons`, and the server renders them.
 The trail of the header is the title of a level page, so the heading of the body is only for a screen reader.

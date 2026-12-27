@@ -84,9 +84,9 @@ export function placeSource(
 
 /**
  * The source of the stored trips, newest first by their first day. An empty
- * query shows the newest trips. `formatWhere` gives where a trip goes, on one line,
- * which the row shows and the search reads. The row mark is the square of the trip mark on
- * the map, and the menu of a row is the menu of the trip.
+ * query shows the newest trips. `formatWhere` gives where a trip goes, on one
+ * line, which the row shows and the search reads. The row mark is the square of
+ * the trip mark on the map, and the menu of a row is the menu of the trip.
  */
 export function tripSource(
 	trips: readonly Trip[],

@@ -69,4 +69,24 @@ describe('TripsIndex', () => {
 
 		expect(screen.queryByText('Idea')).toBeNull()
 	})
+
+	// jsdom has no layout, so the class stands for the position of the icon.
+	it('lines up the menu of a row with the filter icon on a phone', () => {
+		render(
+			h(TripsIndex, {
+				open: true,
+				onOpenChange: vi.fn(),
+				trips: [lisbon],
+				regionsByTrip: new Map([['lisbon', ['Portugal']]]),
+				opened: null,
+				onBack: vi.fn(),
+				tools: makeRecordTools(),
+				onOpen: vi.fn(),
+			}),
+		)
+
+		const menu = screen.getByRole('button', { name: 'Actions for Lisbon' })
+
+		expect(menu.closest('td')).toHaveClass('max-sm:pe-1')
+	})
 })
