@@ -1,9 +1,12 @@
 'use client'
 
+import { LocateFixed } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import type { AddressSuggestion } from 'ui/address-input'
 import { AddressInput } from 'ui/address-input'
-import { Field, Label } from 'ui/fieldset'
+import { Button } from 'ui/button'
+import { Field, Label, Message } from 'ui/fieldset'
+import { Icon } from 'ui/icon'
 import { useFormActions, useFormValue } from 'ui/modules/form'
 import type { Place, Trip } from '../../types'
 import { viewArea } from '../../utilities/places-area'
@@ -11,9 +14,11 @@ import type { CountryAtlas } from '../../utilities/places-country-atlas'
 import { placesByTrip, tripSpots } from '../../utilities/places-trips'
 import type { PlaceView } from '../../utilities/places-view'
 import { addressLine } from './location-form'
+import type { Position } from './place-coordinates'
 import { isPositionMatch } from './place-coordinates'
-import { createPlaceSearch } from './place-geocoder'
+import { createNearbySearch, createPlaceSearch } from './place-geocoder'
 import { useCategoryFill } from './use-category-fill'
+import { useMyLocation } from './use-my-location'
 import { useNameFill } from './use-name-fill'
 import { usePositionEntry } from './use-position-entry'
 
@@ -38,6 +43,11 @@ import { usePositionEntry } from './use-position-entry'
  * field names. An older trip with no places has its own location in place of
  * them. With neither, the search prefers the matches in the state or the country
  * on the map.
+ *
+ * "Use my location" lists the places near the reader, with no text to type.
+ * From then on, the empty search lists them again. A query then prefers the
+ * matches near the reader over those near the trip or on the map.
+ * The next press drops that position, also when it finds no new one.
  */
 export function PlaceSearchField({
 	trips,
@@ -68,10 +78,38 @@ export function PlaceSearchField({
 
 	const { country, state } = view
 
+	const [here, setHere] = useState<Position>()
+
 	const provider = useMemo(
-		() => createPlaceSearch(near ?? viewArea({ country, state }, countries)),
-		[near, country, state, countries],
+		() =>
+			here === undefined
+				? createPlaceSearch(near ?? viewArea({ country, state }, countries))
+				: createNearbySearch(here),
+		[here, near, country, state, countries],
 	)
+
+	const search = useRef<HTMLInputElement>(null)
+
+	const { locate, locating, problem } = useMyLocation()
+
+	function listNearby() {
+		// The press leaves the search, also in a browser where a press on a button
+		// keeps the focus. The focus below then opens the menu.
+		search.current?.blur()
+
+		// The old position goes, so the search starts a new list also where its menu
+		// is open when the answer comes.
+		setHere(undefined)
+
+		const from = document.activeElement
+
+		locate((position) => {
+			setHere(position)
+
+			// A reader who went to a different field in the meantime stays there.
+			if (document.activeElement === from) search.current?.focus()
+		})
+	}
 
 	const [recorded] = useState(() => actions?.getValue('address'))
 
@@ -137,10 +175,27 @@ export function PlaceSearchField({
 			<Label>Search</Label>
 
 			<AddressInput
+				ref={search}
 				provider={provider}
+				// An empty search asks for the places near the reader.
+				minQueryLength={here === undefined ? undefined : 0}
 				onValueChange={fill}
 				placeholder="Search or enter coordinates"
 			/>
+
+			{problem === undefined ? null : <Message severity="warning">{problem}</Message>}
+
+			<Button
+				type="button"
+				variant="bare"
+				color="blue"
+				className="w-fit"
+				prefix={<Icon icon={<LocateFixed />} />}
+				loading={locating}
+				onClick={listNearby}
+			>
+				Use my location
+			</Button>
 		</Field>
 	)
 }
