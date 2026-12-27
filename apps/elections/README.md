@@ -349,6 +349,7 @@ A race that is not called has an amber dot that pulses.
 Green is for a call, so no party takes it but a party with green in its name, such as the Green Party of New Zealand.
 The call keeps its dot or its check, so the two do not read as one.
 A winner has a green circle check after the name.
+A county shows no check, because a race is not won in a county.
 
 The party is the only badge in a candidate row.
 A status mark is an icon after the name.

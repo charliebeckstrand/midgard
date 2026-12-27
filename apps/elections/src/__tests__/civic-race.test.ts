@@ -11,6 +11,7 @@ import gaSenate from './fixtures/ga-senate.json'
 import house from './fixtures/house.json'
 import il01 from './fixtures/il-01.json'
 import in02 from './fixtures/in-02.json'
+import la05 from './fixtures/la-05-runoff.json'
 import mnSenate from './fixtures/mn-senate.json'
 import senate from './fixtures/senate.json'
 
@@ -43,6 +44,19 @@ function readVoteOrder(lists: readonly { candidates: readonly { votes: number }[
 }
 
 describe('readRace', () => {
+	it('marks the winner of a race, and no winner in a county', () => {
+		// civicAPI marks the winner of this race in each parish too.
+		const race = US_READER.readRace(192000, la05, '22', subregionNames('us'))
+
+		expect(race.candidates.filter((candidate) => candidate.winner)).toHaveLength(1)
+
+		const marked = race.subregions.filter(({ candidates }) =>
+			candidates.some((candidate) => candidate.winner),
+		)
+
+		expect(marked).toEqual([])
+	})
+
 	it('reads a race, its candidates most votes first, and its counties by FIPS', () => {
 		const race = US_READER.readRace(87087, gaSenate, '13', subregionNames('us'))
 
