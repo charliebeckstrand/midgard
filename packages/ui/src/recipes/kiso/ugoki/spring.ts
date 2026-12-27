@@ -11,10 +11,10 @@ export const spring = {
 	slide: { type: 'spring', stiffness: 300, damping: 30 },
 	/**
 	 * A surface that slides into its place: a page into the box of the page before
-	 * it, such as a tab panel, and an overlay panel from its edge. It is about as
-	 * fast as `slide`, but it is critically damped. An overshoot of a page cuts the
-	 * border of its content at the edge of the box, and an overshoot of a panel
-	 * takes it off its edge.
+	 * it, such as a tab panel, or an overlay panel from its edge. It is about as fast
+	 * as `slide`, but it is critically damped. The box clips its content, so an
+	 * overshoot of a page cuts the border of content at the edge. An overlay panel
+	 * stops at its rest, and more damping makes it creep there.
 	 */
 	page: { type: 'spring', stiffness: 400, damping: 40 },
 	/** Close follow with no give: a `Mark` that keeps up with a flow of text, such as a read-along. */
