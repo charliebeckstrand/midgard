@@ -9,7 +9,12 @@ import {
 	calloutTarget,
 	labelCallouts,
 } from '../../modules/map/engine/map-label/callout'
-import { groundAt, isOpen, labelGround } from '../../modules/map/engine/map-label/ground'
+import {
+	groundAt,
+	isOpen,
+	labelGround,
+	regionUnder,
+} from '../../modules/map/engine/map-label/ground'
 import { labelRings, ringSpan, walkRing } from '../../modules/map/engine/map-label/rings'
 import type { MapLabelBox } from '../../modules/map/engine/map-label/room'
 import { labelRooms } from '../../modules/map/engine/map-label/room'
@@ -286,6 +291,46 @@ describe('labelGround', () => {
 		expect(groundAt(ground, 2, 601)).toBe(3)
 	})
 
+	it('gives the one region under a box, and null where the box is not all on it', () => {
+		// The second region starts at 200, and the ground below 400 is open.
+		const land = labelGround(
+			makeGeometry([
+				[rect(0, 0, 200, 400)],
+				[rect(200, 0, 800, 400)],
+				[rect(0, 440, 1000, 120)],
+				[rect(0, 796, 4, 4)],
+			]),
+		)
+
+		if (land === null) throw new Error('The geometry has no ground.')
+
+		const under = (left: number, top: number) =>
+			regionUnder(land, { left, top, right: left + 40, bottom: top + 40 })
+
+		expect(under(100, 100)).toBe(0)
+
+		expect(under(500, 100)).toBe(1)
+
+		// Across the border, over the coast, and on open ground.
+		expect(under(180, 100)).toBeNull()
+
+		expect(under(500, 364)).toBeNull()
+
+		expect(under(500, 600)).toBeNull()
+
+		// Past each edge of the frame.
+		expect(under(980, 100)).toBeNull()
+
+		// The next row of cells starts on the same region.
+		expect(under(980, 480)).toBeNull()
+
+		expect(under(-20, 100)).toBeNull()
+
+		expect(under(500, -20)).toBeNull()
+
+		expect(under(0, 790)).toBeNull()
+	})
+
 	it('is open past the frame', () => {
 		// The first cell of the next row is drawn.
 		expect(groundAt(ground, 1001, 150)).toBe(0)
@@ -372,18 +417,96 @@ describe('labelCallouts', () => {
 		expect(readCallouts(regions, 1, 4)).toBeNull()
 	})
 
-	it('gives up for each region where one has no open ground in reach', () => {
+	it('seats a text on a neighbor where no open ground is in reach, clear of the text there', () => {
+		const east: Rings = [rect(600, 0, 400, 600)]
+
+		const target = calloutTarget(TEXT)
+
+		// The small region goes down to the text in the middle of the first one, and then on
+		// from the other side of it. On the text itself, its line has no clear way out.
+		for (const y of [230, 240, 250, 260, 270, 280, 320, 330, 340, 350, 360]) {
+			// The copies lie on the last region, so they do not cover the host.
+			const regions: Rings[] = [
+				[rect(0, 0, 600, 600)],
+				[rect(295, y, 10, 5)],
+				...Array.from({ length: 10 }, () => east),
+			]
+
+			const statics = makeGeometry(regions)
+
+			const boxes = regions.map(() => TEXT)
+
+			const rooms = labelRooms(statics, boxes)
+
+			const callout = labelCallouts(statics, rooms, boxes, 1)?.[1]
+
+			const text = rooms[0]
+
+			if (callout == null || text == null) throw new Error('A region has no text.')
+
+			expect(callout.host).toBe(0)
+
+			const clear =
+				Math.abs(callout.x - text.x) >= (target.width + TEXT.width) / 2 ||
+				Math.abs(callout.y - text.y) >= (target.height + TEXT.height) / 2
+
+			expect(clear).toBe(true)
+		}
+	})
+
+	it('puts no text on its own region, though the cells of the ground there have the room', () => {
+		// At 4 px for each unit, the text is 5 units wide. The region is 4.9 units wide, and
+		// its cells are 8, which is more than the 6 units of the target.
+		const wide: Rings = [rect(0, 0, 1000, 600)]
+
+		// The small region is last, so that no other region covers its cells.
+		const callout = readCallouts([wide, wide, wide, [rect(302, 200, 4.9, 20)]], 0.25, 0)?.[3]
+
+		if (callout == null) throw new Error('The small region has no callout.')
+
+		expect(callout.host).toBe(2)
+	})
+
+	it('takes open ground also where it has only one spot', () => {
+		// The spots are 8 units apart. A pocket 32 units wide, 40 units to the right of the
+		// small region, holds one target of 24 units and no second one.
+		const regions: Rings[] = [
+			[
+				rect(0, 0, 1000, 283.9),
+				rect(0, 284, 323.9, 32),
+				rect(356, 284, 644, 32),
+				rect(0, 316, 1000, 284),
+			],
+			[rect(295, 295, 10, 10)],
+		]
+
+		const callout = readCallout(regions, 1, 1)
+
+		expect(callout.host).toBeNull()
+
+		expect(callout.x).toBeNear(340, FLOAT)
+	})
+
+	it('keeps a text on open ground where some is in reach', () => {
+		expect(readCallout(COAST, 1, 2).host).toBeNull()
+	})
+
+	it('gives up for each region where one has no open ground and no neighbor with the room', () => {
 		const inland: Rings[] = [
-			[rect(0, 0, 495, 600)],
-			[rect(505, 0, 395, 600)],
-			[rect(495, 0, 10, 295)],
-			[rect(495, 305, 10, 295)],
+			// Strips lower than a target, on each side of the small region.
+			...Array.from(
+				{ length: 30 },
+				(_, row): Rings =>
+					row === 15
+						? [rect(0, 300, 495, 20), rect(505, 300, 395, 20)]
+						: [rect(0, row * 20, 900, 20)],
+			),
 			[rect(0, 600, MAP_CANONICAL_WIDTH, 300)],
 		]
 
 		const coastal: Rings = [rect(900, 100, 10, 10)]
 
-		expect(readCallouts([...inland, coastal, [rect(495, 295, 10, 10)]], 1)).toBeNull()
+		expect(readCallouts([...inland, coastal, [rect(495, 300, 10, 20)]], 1, 0)).toBeNull()
 	})
 })
 
@@ -411,17 +534,18 @@ describe('the line of a callout', () => {
 
 	it('goes no farther over a neighbor than a reader can follow', () => {
 		// The open ground is in reach of the line, because the line can be 110px long.
-		expect(readCallouts(inland(80), 1)).toBeNull()
+		// The text is on the neighbor, because the line there is easy to follow.
+		expect(readCallout(inland(80), 1, 3).host).not.toBeNull()
 
 		// The limit is in pixels: at two units for each pixel, the same strip is 40px.
-		expect(readCallouts(inland(80), 2)).not.toBeNull()
+		expect(readCallout(inland(80), 2, 3).host).toBeNull()
 	})
 
 	it('reaches a spot up to 110px away', () => {
 		// The center of a target 24px wide is 104px from the region, and then 120px.
-		expect(readCallouts(slotted(490), 1)).not.toBeNull()
+		expect(readCallout(slotted(490), 1, 2).host).toBeNull()
 
-		expect(readCallouts(slotted(508), 1)).toBeNull()
+		expect(readCallout(slotted(508), 1, 2).host).not.toBeNull()
 	})
 
 	it('takes a longer way over open ground before a short way over a neighbor', () => {

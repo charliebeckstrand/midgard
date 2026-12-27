@@ -319,6 +319,64 @@ describe('a text beside its region', () => {
 		expect(callouts[0]?.querySelector('path')?.getAttribute('d')).toMatch(/^M[\d.]+ [\d.]+L/)
 	})
 
+	it('takes the ink of open ground there, and not of its region', () => {
+		const { container } = renderUI(
+			coastPlat({
+				data: [{ id: 'S', party: 'East' }],
+				regionKey: 'id',
+				categoryKey: 'party',
+				categories: [{ value: 'East', color: 'blue' }],
+			} as unknown as Partial<Parameters<typeof MapPlat>[0]>),
+		)
+
+		const text = getSlot(container, 'map-region-callout').querySelector('text')
+
+		expect(text).toHaveClass(...k.region.label.ground)
+	})
+
+	it('takes the ink of the region that it stands on, with no open ground in reach', () => {
+		// The small region is in the middle of the first one.
+		const inland: MapFeatureCollection = {
+			type: 'FeatureCollection',
+			features: [
+				square('A', 0, 0, 600),
+				square('S', 300, 200, 5),
+				...[0, 1, 2].map((row) => square('W', 700, row * 200, 190)),
+			],
+		}
+
+		const { container } = renderUI(
+			coastPlat({
+				geography: inland,
+				data: [
+					{ id: 'A', party: 'East' },
+					{ id: 'S', party: 'West' },
+				],
+				regionKey: 'id',
+				categoryKey: 'party',
+				categories: [
+					{ value: 'East', color: 'blue' },
+					// The one hue whose text is not white in both modes.
+					{ value: 'West', color: 'zinc' },
+				],
+			} as unknown as Partial<Parameters<typeof MapPlat>[0]>),
+		)
+
+		const text = getSlot(container, 'map-region-callout').querySelector('text')
+
+		expect(text?.textContent).toBe('S')
+
+		expect(text).toHaveClass(...k.series.blue.label)
+
+		// The two inks can share the class of one mode.
+		expect(k.series.blue.label).not.toEqual(k.region.label.ground)
+
+		// The pointer on the small region dims the one under the text.
+		fireEvent.pointerEnter(calloutTarget(container), { clientX: 300, clientY: 200 })
+
+		expect(text).toHaveClass(...k.region.label.ground)
+	})
+
 	it('takes the same place after a resize as on a map that starts at that width', () => {
 		const long = { regionText: ({ id }: MapFeature) => `${id} long name` }
 

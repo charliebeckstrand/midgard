@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { NationalMap } from '../components/national-map'
+import { COUNTRIES } from '../countries'
 import { findContest, findElection } from '../elections/registry'
 import { stubBox } from './fixtures/measured-box'
 
@@ -19,7 +20,56 @@ if (election === undefined || contest === undefined) {
 	throw new Error('The registry has no 2026 Senate.')
 }
 
+const brazil = findElection('2026', 'br', 'general')
+
+const president = brazil && findContest(brazil, 'president')
+
+if (brazil === undefined || president === undefined) {
+	throw new Error('The registry has no 2026 President of Brazil.')
+}
+
+/** The codes that the map of Brazil draws in a box. */
+const brazilCodes = async (width: number, height: number) => {
+	stubBox(width, height)
+
+	const { container } = render(
+		h(NationalMap, { election: brazil, contest: president, rows: [], closest: [] }),
+	)
+
+	// The box reports in a microtask, and then the map places its texts.
+	await waitFor(() =>
+		expect(container.querySelector('[data-slot="map-region-labels"]')).not.toBeNull(),
+	)
+
+	return [...container.querySelectorAll('[data-slot="map-region-labels"] text')].map(
+		(text) => text.textContent,
+	)
+}
+
 describe('NationalMap', () => {
+	it('draws the code of each state of Brazil at its tallest, and none on a phone', async () => {
+		const codes = await brazilCodes(646, 640)
+
+		expect(codes.toSorted()).toEqual(
+			COUNTRIES.br.regions.map(({ key }) => key.toUpperCase()).toSorted(),
+		)
+
+		cleanup()
+
+		expect(await brazilCodes(342, 339)).toEqual([])
+	})
+
+	it('holds the width of the map, so that a tall country is at most 640 px tall', () => {
+		const { container } = render(
+			h(NationalMap, { election: brazil, contest: president, rows: [], closest: [] }),
+		)
+
+		const frame = container.querySelector<HTMLElement>('[style*="max-width"]')
+
+		// The map is 1.0095 times as wide as tall, and the legend takes 13rem.
+		expect(frame?.style.maxWidth).toMatch(/^calc\((13rem \+ )?646\.\d+px( \+ 13rem)?\)$/)
+	})
+
 	it('shows no zoom buttons, and the keys still zoom', async () => {
 		render(
 			h(NationalMap, {
