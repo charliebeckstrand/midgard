@@ -160,9 +160,9 @@ describe('TripStopsField', () => {
 
 		expect(search).not.toHaveAccessibleDescription(SEARCH_UNAVAILABLE)
 
-		fireEvent.blur(search)
+		act(() => search.blur())
 
-		fireEvent.focus(search)
+		act(() => search.focus())
 
 		fireEvent.change(search, { target: { value: 'pier' } })
 
