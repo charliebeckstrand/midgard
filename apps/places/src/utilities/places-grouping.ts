@@ -1,16 +1,19 @@
-import type { Located } from '../types'
+import type { Located, MapRecord, Place, Trip } from '../types'
 import { atlasBounded } from './places-atlas'
 import type { CountryAtlas } from './places-country-atlas'
 import { WORLD_COUNTRIES } from './places-country-atlas'
 import type { SettledRegions } from './places-geography'
 import { boundRegions, boxHolds, groupByRegion, recordKey } from './places-geography'
-import type { PlaceAtlas, PlaceView } from './places-view'
+import type { TripPoint } from './places-trips'
+import { getTripIds, isTrip, placesByTrip, tripSpots } from './places-trips'
+import type { PlaceAtlas, PlaceView, RecordRegions } from './places-view'
 import {
 	COUNTRY_SNAP_KM,
 	buildRegions,
 	getCountry,
 	getState,
 	knownCountry,
+	sharedView,
 	viewFor,
 } from './places-view'
 
@@ -115,22 +118,173 @@ function outsideMap(countries: CountryAtlas, country: string): (record: Located)
 	}
 }
 
-/** The groupings of a list of records, as {@link groupRecords} gives them. */
-export type Groupings<T extends Located> = ReturnType<typeof groupRecords<T>>
-
 /**
- * The view that a record opens in (`viewFor`), for a record that no grouping
- * holds yet, such as one that a form just stored.
+ * Every position that the map groups: the places, then each older trip that is
+ * at its own location ({@link tripSpots}).
  */
-export function newRecordView(record: Located, countries?: CountryAtlas): PlaceView {
-	return viewFor(groupRecords([record], undefined, countries), record)
+function locatedRecords(places: readonly Place[], trips: readonly Trip[]): Located[] {
+	const withPlaces = new Set(places.flatMap(getTripIds))
+
+	return [
+		...places,
+		...trips.filter((trip) => !withPlaces.has(trip.id)).flatMap((trip) => tripSpots(trip)),
+	]
+}
+
+/** The records of one atlas by region, with each trip in each region that holds its places. */
+export type AtlasGrouping = {
+	/** The records of each region, the places first. */
+	byRegion: ReadonlyMap<string, readonly MapRecord[]>
+	/** The inverse of `byRegion`. */
+	regions: RecordRegions
+	/** The points of each trip, by the id of the trip: one for each region. */
+	points: ReadonlyMap<string, readonly TripPoint[]>
+}
+
+/** The points of a trip: its positions by the region that holds them, in the order of the trip. */
+function tripPoints(
+	spots: readonly Located[],
+	regionById: ReadonlyMap<string, string>,
+): TripPoint[] {
+	const byRegion = new Map<string | undefined, [Located, ...Located[]]>()
+
+	for (const spot of spots) {
+		const region = regionById.get(spot.id)
+
+		const held = byRegion.get(region)
+
+		if (held === undefined) byRegion.set(region, [spot])
+		else held.push(spot)
+	}
+
+	return [...byRegion].map(([region, held]) => ({ region, spots: held }))
+}
+
+/** Groups the places and the trips of one atlas, from the region of each position. */
+function groupAtlas(
+	places: readonly Place[],
+	trips: readonly Trip[],
+	spotsByTrip: ReadonlyMap<string, readonly Located[]>,
+	regionById: ReadonlyMap<string, string>,
+): AtlasGrouping {
+	const byRegion = new Map<string, MapRecord[]>()
+
+	const regions = new Map<string, string[]>()
+
+	const points = new Map<string, TripPoint[]>()
+
+	/** Puts one record in the regions that hold it. */
+	function hold(record: MapRecord, names: string[]) {
+		if (names.length > 0) regions.set(record.id, names)
+
+		for (const name of names) {
+			const list = byRegion.get(name)
+
+			if (list === undefined) byRegion.set(name, [record])
+			else list.push(record)
+		}
+	}
+
+	for (const place of places) hold(place, [regionById.get(place.id) ?? []].flat())
+
+	for (const trip of trips) {
+		const held = tripPoints(spotsByTrip.get(trip.id) ?? [], regionById)
+
+		points.set(trip.id, held)
+
+		hold(
+			trip,
+			held.flatMap((point) => point.region ?? []),
+		)
+	}
+
+	return { byRegion, regions, points }
 }
 
 /**
- * The region of each record that the page read, per atlas: the places in their
- * order, then the trips in theirs. `null` is a record that no region of the atlas holds. It is also the
- * country of a record in a state, because the state gives that country
- * ({@link knownCountry}).
+ * Where each place and each trip is, in both atlases. {@link groupRecords}
+ * finds the region of each position, and a trip is in each region that holds
+ * its places ({@link tripSpots}). `settled` and `countries` are as for
+ * {@link groupRecords}.
+ */
+export function groupTravel(
+	places: readonly Place[],
+	trips: readonly Trip[],
+	settled?: Settled,
+	countries?: CountryAtlas,
+) {
+	const located = locatedRecords(places, trips)
+
+	const found = groupRecords(located, settled, countries)
+
+	const tripPlaces = placesByTrip(places, trips)
+
+	const spotsByTrip = new Map(
+		trips.map((trip) => [trip.id, tripSpots(trip, tripPlaces.get(trip.id))]),
+	)
+
+	return {
+		/** Every position that the groupings read. */
+		located,
+		/** The state of each position, by its id. */
+		stateById: found.states,
+		guessed: found.guessed,
+		/** The places of each trip, by the id of the trip, in the order of the trip. */
+		tripPlaces,
+		states: groupAtlas(places, trips, spotsByTrip, found.states),
+		countries: groupAtlas(places, trips, spotsByTrip, found.countries),
+		/**
+		 * The view that a record opens in: the smallest one that shows each of its
+		 * positions, or `null` for a trip that has none.
+		 */
+		getView: (record: MapRecord): PlaceView | null =>
+			sharedView(
+				(isTrip(record) ? (spotsByTrip.get(record.id) ?? []) : [record]).map((spot) =>
+					viewFor(found, spot),
+				),
+			),
+		/**
+		 * Where a trip goes, on one line: the state of each of its places, or else
+		 * the country, each one time. A trip with no places has the address of its
+		 * own location, or an empty string.
+		 */
+		formatWhere: (trip: Trip): string => {
+			const held = tripPlaces.get(trip.id)
+
+			if (held === undefined) return trip.address ?? ''
+
+			const names = held.flatMap(
+				(place) =>
+					found.states.get(place.id) ?? found.countries.get(place.id) ?? place.country ?? [],
+			)
+
+			return [...new Set(names)].join(', ')
+		},
+	}
+}
+
+/** The groupings of the app, as {@link groupTravel} gives them. */
+export type Groupings = ReturnType<typeof groupTravel>
+
+/**
+ * The view that a record opens in, from its positions, for a record that no
+ * grouping holds yet, such as one that a form just stored. `null` where it has
+ * no position.
+ */
+export function newRecordView(
+	spots: readonly Located[],
+	countries?: CountryAtlas,
+): PlaceView | null {
+	const found = groupRecords(spots, undefined, countries)
+
+	return sharedView(spots.map((spot) => viewFor(found, spot)))
+}
+
+/**
+ * The region of each position that the page read, per atlas, in the order of
+ * {@link locatedRecords}. `null` is a record that no region of the atlas holds.
+ * It is also the country of a record in a state, because the state gives that
+ * country ({@link knownCountry}).
  */
 export type RegionSeed = Readonly<Record<PlaceAtlas, readonly (string | null)[]>> & {
 	/** The position in that order of each record that the map of its country does not show. */
@@ -150,11 +304,11 @@ export type RegionSeed = Readonly<Record<PlaceAtlas, readonly (string | null)[]>
  * first render.
  */
 export function regionSeed(
-	places: readonly Located[],
-	trips: readonly Located[],
+	places: readonly Place[],
+	trips: readonly Trip[],
 	atlas: CountryAtlas,
 ): RegionSeed {
-	const records = [...places, ...trips]
+	const records = locatedRecords(places, trips)
 
 	const { states, countries, offMap } = groupRecords(records, undefined, atlas)
 
@@ -172,11 +326,11 @@ export function regionSeed(
  * be the lists that the seed was made from.
  */
 export function readRegionSeed(
-	places: readonly Located[],
-	trips: readonly Located[],
+	places: readonly Place[],
+	trips: readonly Trip[],
 	seed: RegionSeed,
 ): Settled {
-	const records = [...places, ...trips]
+	const records = locatedRecords(places, trips)
 
 	const states = new Map<string, string | null>()
 

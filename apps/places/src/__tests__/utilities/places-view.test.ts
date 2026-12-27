@@ -19,6 +19,7 @@ import {
 	openingRegion,
 	pickerRegions,
 	regionsHolding,
+	sharedView,
 	stateLabel,
 	viewAtlas,
 	viewCrumbs,
@@ -232,7 +233,7 @@ describe('stateLabel', () => {
 	it('prefers the state the geometry settled', () => {
 		const held = place('lighthouse', { state: 'OR' })
 
-		expect(stateLabel(new Map([['lighthouse', 'Oregon']]), held)).toBe('Oregon')
+		expect(stateLabel(new Map([['lighthouse', ['Oregon']]]), held)).toBe('Oregon')
 	})
 
 	// What carries the column past the atlas's edge: the states are drawn for one
@@ -266,19 +267,26 @@ describe('knownCountry', () => {
 
 describe('groupTrail', () => {
 	const states = new Map([
-		['a', 'Oregon'],
-		['b', 'Oregon'],
-		['c', 'Nevada'],
+		['a', ['Oregon']],
+		['b', ['Oregon']],
+		['c', ['Nevada']],
+		['both', ['Oregon', 'Nevada']],
+		['abroad', ['Oregon']],
+	])
+
+	const points = new Map([
+		['both', [{ region: 'Oregon' }, { region: 'Nevada' }]],
+		['abroad', [{ region: undefined }, { region: 'Oregon' }]],
 	])
 
 	it('answers with nothing where no region holds the group', () => {
-		expect(groupTrail(null, [place('a')], states)).toEqual([])
+		expect(groupTrail(null, [place('a')], states, points)).toEqual([])
 	})
 
 	// The case this exists for: a summary dot on the world map that merged one
 	// town's worth of places.
 	it('adds the state where the whole group shares one', () => {
-		expect(groupTrail(UNITED_STATES, [place('a'), place('b')], states)).toEqual([
+		expect(groupTrail(UNITED_STATES, [place('a'), place('b')], states, points)).toEqual([
 			UNITED_STATES,
 			'Oregon',
 		])
@@ -286,17 +294,41 @@ describe('groupTrail', () => {
 
 	// A step it cannot name is a step that would list the wrong places.
 	it('stops at the drawn region where the group spans two states', () => {
-		expect(groupTrail(UNITED_STATES, [place('a'), place('c')], states)).toEqual([UNITED_STATES])
+		expect(groupTrail(UNITED_STATES, [place('a'), place('c')], states, points)).toEqual([
+			UNITED_STATES,
+		])
+	})
+
+	it('stops at the drawn region for a trip through two states', () => {
+		expect(groupTrail(UNITED_STATES, [{ id: 'both' }], states, points)).toEqual([UNITED_STATES])
+	})
+
+	it('stops at the drawn region for a trip that is also outside the states', () => {
+		expect(groupTrail('France', [{ id: 'abroad' }], states, points)).toEqual(['France'])
 	})
 
 	it('stops at a country this app draws no states for', () => {
-		expect(groupTrail('France', [place('louvre')], states)).toEqual(['France'])
+		expect(groupTrail('France', [place('louvre')], states, points)).toEqual(['France'])
 	})
 
 	// Inside the United States the drawn region already is the state, so repeating
 	// it would say the same thing twice.
 	it('does not repeat the drawn region', () => {
-		expect(groupTrail('Oregon', [place('a'), place('b')], states)).toEqual(['Oregon'])
+		expect(groupTrail('Oregon', [place('a'), place('b')], states, points)).toEqual(['Oregon'])
+	})
+})
+
+describe('sharedView', () => {
+	const NEVADA: PlaceView = { country: UNITED_STATES, state: 'Nevada' }
+
+	it('gives the smallest view that shows each view', () => {
+		expect(sharedView([OREGON, OREGON])).toEqual(OREGON)
+
+		expect(sharedView([OREGON, NEVADA])).toEqual({ country: UNITED_STATES, state: null })
+
+		expect(sharedView([OREGON, FRANCE])).toEqual(WORLD)
+
+		expect(sharedView([])).toBeNull()
 	})
 })
 
@@ -352,9 +384,9 @@ describe('regionsHolding', () => {
 
 	it('names each region once, sorted', () => {
 		const held = new Map([
-			['a', 'Texas'],
-			['b', 'Idaho'],
-			['c', 'Texas'],
+			['a', ['Texas']],
+			['b', ['Idaho', 'Texas']],
+			['c', ['Texas']],
 		])
 
 		// A filter built from this offers Idaho and Texas: not Texas twice, and not
@@ -365,11 +397,11 @@ describe('regionsHolding', () => {
 	it('passes over a place no region holds', () => {
 		// An unplaced place is not a region, so it contributes no option. The
 		// filter would otherwise carry a blank one that narrowed to nothing.
-		expect(regionsHolding(rows, new Map([['a', 'Idaho']]))).toEqual(['Idaho'])
+		expect(regionsHolding(rows, new Map([['a', ['Idaho']]]))).toEqual(['Idaho'])
 	})
 
 	it('offers nothing for no places', () => {
-		expect(regionsHolding([], new Map([['a', 'Idaho']]))).toEqual([])
+		expect(regionsHolding([], new Map([['a', ['Idaho']]]))).toEqual([])
 	})
 })
 
@@ -424,25 +456,27 @@ describe('groupName', () => {
 	it('names the group by the city that every place shares', () => {
 		const portland = { city: 'Portland' }
 
-		expect(groupName([place('a', portland), place('b', portland)], english)).toBe('Portland')
+		expect(groupName([place('a', portland), place('b', portland)], 2, english)).toBe('Portland')
 	})
 
 	it('counts the group where the places span cities', () => {
 		expect(
-			groupName([place('a', { city: 'Portland' }), place('b', { city: 'Beaverton' })], english),
+			groupName([place('a', { city: 'Portland' }), place('b', { city: 'Beaverton' })], 2, english),
 		).toBe('2 nearby')
 	})
 
 	// A place with no city is not proof that the group shares one.
 	it('counts the group where a place has no city', () => {
-		expect(groupName([place('a', { city: 'Portland' }), place('b')], english)).toBe('2 nearby')
+		expect(groupName([place('a', { city: 'Portland' }), place('b')], 2, english)).toBe('2 nearby')
 	})
 
 	it('formats the count in the locale', () => {
 		const group = Array.from({ length: 1200 }, (_, index) => place(`p${index}`))
 
-		expect(groupName(group, english)).toBe('1,200 nearby')
+		expect(groupName(group, group.length, english)).toBe('1,200 nearby')
 
-		expect(groupName(group, new Intl.NumberFormat('de-DE').format)).toBe('1.200 nearby')
+		expect(groupName(group, group.length, new Intl.NumberFormat('de-DE').format)).toBe(
+			'1.200 nearby',
+		)
 	})
 })

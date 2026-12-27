@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import type { Place } from '../../types'
+import type { RecordRegions } from '../../utilities/places-view'
 import type { IndexFrame } from '../index-drawer'
 import { IndexDrawer, IndexGrid } from '../index-drawer'
 import { placeColumns } from './place-columns'
@@ -14,16 +15,16 @@ export type PlacesIndexProps = IndexFrame & {
 	 */
 	places: readonly Place[]
 	/**
-	 * Which region holds each place, by the place's id, for the column that says
+	 * The regions that hold each place, by the place's id, for the column that says
 	 * where one is.
 	 *
 	 * Taken inverted rather than as the grouping, because the app already holds it
 	 * that way: the column asks this once per row, and inverting it here would be
 	 * the same walk a second time.
 	 */
-	regionByPlace: ReadonlyMap<string, string>
+	regionsByPlace: RecordRegions
 	/**
-	 * Which state holds each place, by the place's id, or absent for no state
+	 * The states that hold each place, by the place's id, or absent for no state
 	 * column at all.
 	 *
 	 * The column exists because the region above names the region of the atlas the
@@ -35,7 +36,7 @@ export type PlacesIndexProps = IndexFrame & {
 	 * state beside itself. The caller is what knows which atlas is drawn, so the
 	 * caller decides whether this column has anything to add.
 	 */
-	stateByPlace?: ReadonlyMap<string, string>
+	statesByPlace?: RecordRegions
 	/**
 	 * The region the view is cut to, or `null` for the whole atlas.
 	 *
@@ -55,8 +56,8 @@ export type PlacesIndexProps = IndexFrame & {
  */
 export function PlacesIndex({
 	places,
-	regionByPlace,
-	stateByPlace,
+	regionsByPlace,
+	statesByPlace,
 	region,
 	onOpen,
 	...frame
@@ -64,15 +65,15 @@ export function PlacesIndex({
 	const { placeActions } = frame.tools
 
 	const columns = useMemo(
-		() => placeColumns(regionByPlace, stateByPlace, placeActions),
-		[regionByPlace, stateByPlace, placeActions],
+		() => placeColumns(regionsByPlace, statesByPlace, placeActions),
+		[regionsByPlace, statesByPlace, placeActions],
 	)
 
 	return (
 		<IndexDrawer {...frame} title="My places">
 			<IndexGrid<Place>
 				items={places}
-				regionByItem={regionByPlace}
+				regionsByItem={regionsByPlace}
 				region={region}
 				columns={columns}
 				// The city and the other visits are in the record that the row opens.

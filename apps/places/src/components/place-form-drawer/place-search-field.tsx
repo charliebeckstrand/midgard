@@ -8,9 +8,10 @@ import { Button } from 'ui/button'
 import { Field, Label, Message } from 'ui/fieldset'
 import { Icon } from 'ui/icon'
 import { useFormActions, useFormValue } from 'ui/modules/form'
-import type { Trip } from '../../types'
+import type { Place, Trip } from '../../types'
 import { viewArea } from '../../utilities/places-area'
 import type { CountryAtlas } from '../../utilities/places-country-atlas'
+import { placesByTrip, tripSpots } from '../../utilities/places-trips'
 import type { PlaceView } from '../../utilities/places-view'
 import { addressLine } from './location-form'
 import type { Position } from './place-coordinates'
@@ -38,8 +39,10 @@ import { usePositionEntry } from './use-position-entry'
  * or from the record on file, because it names a different position. They leave
  * one that the reader typed for this position.
  *
- * The search prefers the matches near the trip that the Trip field names. With
- * no trip, it prefers the matches in the state or the country on the map.
+ * The search prefers the matches near the last place of the trip that the Trip
+ * field names. An older trip with no places has its own location in place of
+ * them. With neither, the search prefers the matches in the state or the country
+ * on the map.
  *
  * "Use my location" lists the places near the reader, with no text to type.
  * From then on, the empty search lists them again. A query then prefers the
@@ -48,10 +51,13 @@ import { usePositionEntry } from './use-position-entry'
  */
 export function PlaceSearchField({
 	trips,
+	places,
 	view,
 	countries,
 }: {
 	trips: readonly Trip[]
+	/** The places on record, which say where each trip goes. */
+	places: readonly Place[]
 	view: PlaceView
 	countries: CountryAtlas
 }) {
@@ -65,6 +71,11 @@ export function PlaceSearchField({
 
 	const trip = trips.find((held) => held.id === tripId)
 
+	const near = useMemo(
+		() => trip && tripSpots(trip, placesByTrip(places, [trip]).get(trip.id)).at(-1),
+		[trip, places],
+	)
+
 	const { country, state } = view
 
 	const [here, setHere] = useState<Position>()
@@ -72,9 +83,9 @@ export function PlaceSearchField({
 	const provider = useMemo(
 		() =>
 			here === undefined
-				? createPlaceSearch(trip ?? viewArea({ country, state }, countries))
+				? createPlaceSearch(near ?? viewArea({ country, state }, countries))
 				: createNearbySearch(here),
-		[here, trip, country, state, countries],
+		[here, near, country, state, countries],
 	)
 
 	const search = useRef<HTMLInputElement>(null)

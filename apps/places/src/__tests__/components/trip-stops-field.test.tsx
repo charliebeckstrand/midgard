@@ -159,13 +159,12 @@ describe('TripStopsField', () => {
 		expect(screen.queryByText('Pier 4')).toBeNull()
 	})
 
-	it('fills the category of a row, and prefers the matches near the trip', async () => {
+	it('fills the category of a row, and prefers the matches near the first place', async () => {
 		render(
 			<Form<TripValues>
 				defaultValues={{
 					...tripValues({ trip: null }),
-					location: { id: 'l1', label: 'Lisbon', latitude: 38.7, longitude: -9.1 },
-					stops: [{}],
+					stops: [{}, { match: { id: 'l1', label: 'Lisbon', latitude: 38.7, longitude: -9.1 } }],
 				}}
 			>
 				<TripStopsField places={[]} />

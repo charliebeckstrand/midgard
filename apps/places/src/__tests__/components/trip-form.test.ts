@@ -12,16 +12,6 @@ import {
 import { fromDay } from '../../utilities/places-filter'
 import { photo, trip } from '../fixtures'
 
-const lisbon: AddressSuggestion = {
-	id: 'R1:city',
-	label: 'Lisbon',
-	name: 'Lisbon',
-	description: 'Lisbon, 1100-148, Portugal',
-	address: { state: 'Lisbon', postcode: '1100-148', country: 'Portugal' },
-	latitude: 38.72,
-	longitude: -9.14,
-}
-
 const cafe: AddressSuggestion = {
 	id: 'N2:cafe',
 	label: 'Café A Brasileira',
@@ -38,7 +28,6 @@ const point = positionMatch({ latitude: 45.7184, longitude: -123.9351 })
 function filled(fields: Partial<TripValues> = {}): TripValues {
 	return {
 		...tripValues({ trip: null }),
-		location: lisbon,
 		name: 'Lisbon',
 		days: [fromDay('2026-09-25'), fromDay('2026-09-28')],
 		photos: [],
@@ -54,14 +43,6 @@ function row(match: AddressSuggestion | undefined, day: string, fields: Partial<
 const { match, day } = tripValidators.stops.row
 
 describe('tripValidators', () => {
-	it('refuses a location with no position', () => {
-		expect(tripValidators.location?.({ id: 'x', label: 'Nowhere' })).toBe(
-			'That match has no position. Pick another.',
-		)
-
-		expect(tripValidators.location?.(lisbon)).toBeUndefined()
-	})
-
 	it('refuses a place with no position in a row', () => {
 		expect(match({ id: 'x', label: 'Nowhere' })).toBe('That match has no position. Pick another.')
 
@@ -144,22 +125,16 @@ describe('stops with coordinates', () => {
 })
 
 describe('toTripDraft', () => {
-	it('writes the days, the location, and the photo keys of the trip', () => {
+	it('writes the name, the days, and the photo keys of a new trip, and no location', () => {
 		expect(toTripDraft(filled(), ['users/u1/a.jpg'], null)).toEqual({
 			name: 'Lisbon',
-			address: 'Lisbon, Portugal',
-			city: undefined,
-			state: 'Lisbon',
-			country: 'Portugal',
-			latitude: 38.72,
-			longitude: -9.14,
 			startsOn: '2026-09-25',
 			endsOn: '2026-09-28',
 			photos: ['users/u1/a.jpg'],
 		})
 	})
 
-	it('keeps the parts on record while an edit keeps its own match', () => {
+	it('sends the own location of an older trip back in an edit', () => {
 		const base = trip('t1', {
 			city: 'Lisboa',
 			country: 'Portugal',
@@ -173,6 +148,9 @@ describe('toTripDraft', () => {
 		expect(toTripDraft(values, [], base)).toMatchObject({
 			address: base.address,
 			city: 'Lisboa',
+			country: 'Portugal',
+			latitude: base.latitude,
+			longitude: base.longitude,
 			startsOn: base.startsOn,
 			endsOn: base.endsOn,
 		})

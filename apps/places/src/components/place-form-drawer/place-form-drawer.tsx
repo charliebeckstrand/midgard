@@ -190,7 +190,7 @@ export function PlaceFormDrawer({
 					{/* The search leads across both columns, because it is the field
 					    that fills the others. */}
 					<ColumnsItem span="full">
-						<PlaceSearchField trips={trips} view={view} countries={countries} />
+						<PlaceSearchField trips={trips} places={places} view={view} countries={countries} />
 					</ColumnsItem>
 
 					<Field name="name" required>

@@ -6,6 +6,7 @@ import {
 	regionSource,
 	tripSource,
 } from '../../components/place-palette/place-palette-sources'
+import type { Trip } from '../../types'
 import { matchCommands } from '../../utilities/places-palette'
 import { UNITED_STATES } from '../../utilities/places-view'
 import { place, trip } from '../fixtures'
@@ -121,20 +122,22 @@ describe('placeSource', () => {
 
 describe('tripSource', () => {
 	const trips = [
-		trip('spring', { name: 'Lisbon', city: 'Lisbon', startsOn: '2026-04-01' }),
-		trip('fall', { name: 'Kyoto', city: 'Kyoto', country: 'Japan', startsOn: '2026-10-01' }),
+		trip('spring', { name: 'Lisbon', startsOn: '2026-04-01' }),
+		trip('fall', { name: 'Temples', startsOn: '2026-10-01' }),
 	]
+
+	const formatWhere = (held: Trip) => (held.id === 'fall' ? 'Japan, Korea' : 'Portugal')
 
 	const actions = { onAddPlace: vi.fn(), onEditTrip: vi.fn(), onDeleteTrip: vi.fn() }
 
 	it('holds the trips newest first, and opens a trip on a pick', () => {
 		const openTrip = vi.fn()
 
-		const source = tripSource(trips, openTrip, actions)
+		const source = tripSource(trips, formatWhere, openTrip, actions)
 
 		expect(matchCommands(source, '').map((command) => command.id)).toEqual(['fall', 'spring'])
 
-		expect(matchCommands(source, 'kyoto')[0]?.description).toBe('Kyoto, Japan')
+		expect(matchCommands(source, 'korea')[0]?.description).toBe('Japan, Korea')
 
 		matchCommands(source, 'lisbon')[0]?.run()
 
@@ -142,7 +145,7 @@ describe('tripSource', () => {
 	})
 
 	it('gives each trip the rows of the trip menu', () => {
-		const [kyoto] = tripSource(trips, () => {}, actions).commands
+		const [kyoto] = tripSource(trips, formatWhere, () => {}, actions).commands
 
 		const items = (kyoto?.menu ?? []).filter(
 			(entry): entry is ContextMenuItem => 'onAction' in entry,
