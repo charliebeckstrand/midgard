@@ -16,7 +16,7 @@ describe('GuestLayout', () => {
 	it('sends a signed-in user to the collection', async () => {
 		vi.mocked(getSession).mockResolvedValue({ user: { id: 'u1' } } as Session)
 
-		await expect(GuestLayout({ children: 'form' })).rejects.toThrow('redirect to /')
+		await expect(GuestLayout({ children: 'form' })).rejects.toThrow(/^redirect to \/$/)
 	})
 
 	it('shows the form to a guest', async () => {
