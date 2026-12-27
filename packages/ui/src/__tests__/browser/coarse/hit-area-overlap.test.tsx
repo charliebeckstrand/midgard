@@ -5,6 +5,7 @@ import { CommandPalette, CommandPaletteItem } from '../../../components/command-
 import { Icon } from '../../../components/icon'
 import { baseline, rows } from '../../a11y/cases'
 import { getSlot, renderUI } from '../../helpers'
+import { PIXEL } from '../../helpers/geometry/tolerance'
 import { overlappingHitAreas } from '../geometry/helpers/geometry-invariants'
 import { packed, visibleHitAreas } from '../geometry/helpers/packed-controls'
 import { waitForOverlayRest } from '../helpers/motion-frame'
@@ -44,18 +45,22 @@ describe('hit areas at the coarse floor', () => {
 	})
 })
 
-describe('hit areas of packed controls at the coarse floor', () => {
-	// The palette renders in a portal, so it is not a case of `packed`.
-	it('CommandPalette actions have no two hit areas that overlap', async () => {
+// The palette renders in a portal, so it is not a case of `packed`.
+describe('hit areas of the search row of a CommandPalette at the coarse floor', () => {
+	/** Opens a palette with an action for each name, and gives its search row at rest. */
+	async function openRow(names: string[]) {
 		renderUI(
 			<CommandPalette
 				open
 				onOpenChange={() => {}}
-				actions={['Sort', 'Filter'].map((name) => (
-					<Button key={name} variant="bare" aria-label={name}>
-						<Icon icon={<X />} />
-					</Button>
-				))}
+				actions={
+					names.length > 0 &&
+					names.map((name) => (
+						<Button key={name} variant="bare" aria-label={name}>
+							<Icon icon={<X />} />
+						</Button>
+					))
+				}
 			>
 				<CommandPaletteItem>Item</CommandPaletteItem>
 			</CommandPalette>,
@@ -65,11 +70,36 @@ describe('hit areas of packed controls at the coarse floor', () => {
 
 		await waitForOverlayRest(row)
 
+		return row
+	}
+
+	const boxes = (row: HTMLElement) =>
+		[...row.querySelectorAll('[data-slot="touch-target"]')].map((span) =>
+			span.getBoundingClientRect(),
+		)
+
+	it('lays out the actions and the X close with no overlap and no space between them', async () => {
+		const row = await openRow(['Sort', 'Filter'])
+
 		expect(visibleHitAreas(row)).toBe(3)
 
 		expect(overlappingHitAreas(row)).toEqual([])
+
+		const [sort, filter, close] = boxes(row) as [DOMRect, DOMRect, DOMRect]
+
+		expect(filter.left).toBeNear(sort.right, PIXEL)
+
+		expect(close.left).toBeNear(filter.right, PIXEL)
 	})
 
+	it('keeps the full hit area of the X close with no actions', async () => {
+		const [close] = boxes(await openRow([])) as [DOMRect]
+
+		expect(close.width).toBe(44)
+	})
+})
+
+describe('hit areas of packed controls at the coarse floor', () => {
 	it.each(rows(packed))('%s has no two hit areas that overlap', (_name, { element }) => {
 		const { container } = renderUI(element)
 

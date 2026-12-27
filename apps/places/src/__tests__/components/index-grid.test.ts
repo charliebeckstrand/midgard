@@ -6,6 +6,7 @@ import type { IndexGridProps } from '../../components/index-drawer'
 import { IndexGrid, locationColumns } from '../../components/index-drawer'
 import type { Place } from '../../types'
 import { place } from '../fixtures'
+import { openRegionFilter } from '../region-filter'
 
 const a = place('a')
 
@@ -133,9 +134,9 @@ describe('IndexGrid', () => {
 	it('keeps a filter that the reader applied when its last row goes, and lets the reader clear it', async () => {
 		const { rerender } = render(h(IndexGrid<Place>, { ...props([a, b, c]), region: null }))
 
-		fireEvent.click(screen.getByRole('button', { name: 'Filter Region' }))
+		await openRegionFilter()
 
-		fireEvent.click(await screen.findByRole('checkbox', { name: /^Washington/ }))
+		fireEvent.click(screen.getByRole('checkbox', { name: /^Washington/ }))
 
 		fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
 
