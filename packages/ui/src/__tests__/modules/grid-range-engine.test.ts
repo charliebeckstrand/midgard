@@ -368,6 +368,9 @@ describe('coercePaste', () => {
 
 		expect(coercePaste('many', undefined, 3)).toBeNull()
 
+		// A cell with a value keeps its own kind when its column has another.
+		expect(coercePaste('42', 'text', 3)).toEqual({ value: '42' })
+
 		expect(coercePaste('', null, 3)).toEqual({ value: null })
 	})
 

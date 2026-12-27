@@ -692,6 +692,11 @@ describe('QueryBuilderRuleValue', () => {
 
 		expect(onChange).toHaveBeenLastCalledWith([2 ** 60, 1.5])
 
+		// Zero is a number, not a blank.
+		add('0')
+
+		expect(onChange).toHaveBeenLastCalledWith([2 ** 60, 0])
+
 		add(String(2 ** 70))
 
 		expect(onChange).toHaveBeenLastCalledWith([2 ** 60, 2 ** 70])
