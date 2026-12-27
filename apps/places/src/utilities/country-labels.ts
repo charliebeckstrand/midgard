@@ -1,7 +1,7 @@
 /**
- * The label of each country that the atlas abbreviates or gives an old name, by
- * its atlas name. `world-atlas` writes "S. Sudan" and "Dominican Rep.", and a
- * reader looks for the full name.
+ * The label of each country that a reader knows by another name than the atlas
+ * gives, by its atlas name. `world-atlas` abbreviates "S. Sudan", keeps the old
+ * name "Macedonia", and writes "United States of America".
  *
  * The atlas name stays the key of the groupings, the views, and the address, so
  * a link holds when a label changes.
