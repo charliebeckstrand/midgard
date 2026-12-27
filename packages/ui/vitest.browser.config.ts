@@ -69,7 +69,8 @@ const DENSITY_FILES = [
  * The files whose subject is the order of the events of a press, and the
  * default actions of those events, in each engine. The element that the
  * default action of a `mousedown` focuses differs between Blink, Gecko, and
- * WebKit, and so does the text that a drag selects at a point with no text. The
+ * WebKit, and so does the text that a drag selects at a point with no text. So
+ * does the scroll of the page to the element that a key press focuses. The
  * instances `press-firefox` and `press-webkit` run these files with no module
  * mock, as the density instances do.
  */
@@ -78,6 +79,7 @@ const PRESS_FILES = [
 	'src/__tests__/browser/floating-ui/close-press-focus.test.tsx',
 	'src/__tests__/browser/grid-select-shift-press.test.tsx',
 	'src/__tests__/browser/floating-ui/blur-press.test.tsx',
+	'src/__tests__/browser/floating-ui/listbox-key-open-scroll.test.tsx',
 	'src/__tests__/browser/pdf-viewer-text-layer.test.tsx',
 ]
 
