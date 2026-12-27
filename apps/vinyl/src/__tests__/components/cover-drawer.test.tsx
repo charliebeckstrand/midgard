@@ -29,7 +29,10 @@ vi.mock('shared/photos', async (original) => ({
 	usePhotoUploads: () => ({ progress: new Map(), upload }),
 }))
 
-const record = makeRecord({ cover: { kind: 'release', id: 'united' } })
+/** The pressing on record, which the list calls `united`. */
+const onRecord = { country: 'US', releasedOn: '2008-01-01' }
+
+const record = makeRecord({ ...onRecord, cover: { kind: 'release', id: 'united' } })
 
 const japan = makePressing({
 	id: 'japan',
@@ -43,7 +46,12 @@ const german = makePressing({
 	releasedOn: '2007-12-03',
 })
 
+const scrollIntoView = vi.fn()
+
 beforeEach(() => {
+	// jsdom has no `scrollIntoView`.
+	Element.prototype.scrollIntoView = scrollIntoView.mockReset()
+
 	upload.mockReset().mockResolvedValue(['users/u1/cover.jpg'])
 
 	vi.mocked(fetchCoveredPressings).mockReset().mockResolvedValue([japan, makePressing(), german])
@@ -91,36 +99,38 @@ const coverTexts = (drawer: ReturnType<typeof setup>['drawer']) =>
 		.filter((button) => button.ariaPressed !== null)
 		.map((button) => button.textContent)
 
-it('shows the cover of the pressing first, then those of the others with their country and year', async () => {
-	const { drawer } = setup()
-
-	await drawer.findByRole('button', { name: /Japan/ })
-
-	expect(coverTexts(drawer)).toEqual(['This pressing', 'Germany2007', 'Japan2007'])
-
-	expect(drawer.getAllByRole('button', { pressed: true })).toEqual([
-		drawer.getByRole('button', { name: 'This pressing' }),
-	])
-})
-
-it('shows the covers of the country of the reader before the others', async () => {
+it('marks the cover on record in its place, and shows it', async () => {
 	vi.spyOn(navigator, 'language', 'get').mockReturnValue('ja-JP')
 
 	const { drawer } = setup()
 
 	await drawer.findByRole('button', { name: /Japan/ })
 
-	expect(coverTexts(drawer)).toEqual(['This pressing', 'Japan2007', 'Germany2007'])
+	expect(coverTexts(drawer)).toEqual(['Japan2007', 'Germany2007', 'United States2008'])
+
+	const chosen = drawer.getAllByRole('button', { pressed: true })
+
+	expect(chosen.map((button) => button.textContent)).toEqual(['United States2008'])
+
+	expect(scrollIntoView.mock.instances).toEqual(chosen)
+})
+
+it('shows the covers of the country of the reader before the others', async () => {
+	const { drawer } = setup()
+
+	await drawer.findByRole('button', { name: /Japan/ })
+
+	expect(coverTexts(drawer)).toEqual(['United States2008', 'Germany2007', 'Japan2007'])
 })
 
 it('gives the cover of the pressing back after the user chose another', async () => {
 	vi.mocked(fetchCoveredPressings).mockResolvedValue([japan, german])
 
-	const { drawer } = setup(makeRecord({ cover: { kind: 'release', id: 'japan' } }))
+	const { drawer } = setup(makeRecord({ ...onRecord, cover: { kind: 'release', id: 'japan' } }))
 
-	expect(await drawer.findByRole('button', { name: 'This pressing' })).toBeInTheDocument()
-
-	expect(coverTexts(drawer)).toEqual(['Japan2007', 'Germany2007', 'This pressing'])
+	await waitFor(() =>
+		expect(coverTexts(drawer)).toEqual(['Germany2007', 'Japan2007', 'United States2008']),
+	)
 })
 
 it('offers the cover of the album to a record with no cover', async () => {
@@ -250,6 +260,37 @@ it('names a pressing with no country and no year', async () => {
 	expect(await drawer.findByRole('button', { name: 'Unknown pressing' })).toBeInTheDocument()
 })
 
+it('puts the pressing on record that the list does not hold in its place', async () => {
+	vi.mocked(fetchCoveredPressings).mockResolvedValue([japan, german])
+
+	const { drawer } = setup(
+		makeRecord({
+			cover: { kind: 'release', id: 'united' },
+			country: 'JP',
+			releasedOn: '2007-12-05',
+		}),
+	)
+
+	await drawer.findByRole('button', { name: /Germany/ })
+
+	expect(coverTexts(drawer)).toEqual(['Germany2007', 'Japan2007', 'Japan2007'])
+
+	expect(drawer.getAllByRole('button', { name: /Japan/ })[0]).toHaveAttribute(
+		'aria-pressed',
+		'true',
+	)
+})
+
+it('shows the cover on record only once its place is known', async () => {
+	const { drawer } = setup()
+
+	expect(drawer.getByText('Loading covers')).toBeInTheDocument()
+
+	expect(coverTexts(drawer)).toEqual([])
+
+	expect(await drawer.findByRole('button', { pressed: true })).toBeInTheDocument()
+})
+
 it('names the cover on record that the list does not hold', async () => {
 	const { drawer } = setup(makeRecord({ cover: { kind: 'release', id: 'old' } }))
 
@@ -290,7 +331,7 @@ it('tells that the catalog is busy, and keeps the cover on record', async () => 
 		'status',
 	)
 
-	expect(coverTexts(drawer)).toEqual(['This pressing'])
+	expect(coverTexts(drawer)).toEqual(['United States2008'])
 })
 
 it('tells that the covers did not load', async () => {
@@ -332,7 +373,7 @@ it('waits for the cover of the pressing before it tells that there is none', asy
 it('reads the pressing only when the list does not hold its cover', async () => {
 	const { drawer } = setup(makeRecord())
 
-	await drawer.findByRole('button', { name: 'This pressing' })
+	await drawer.findByRole('button', { name: /United States/ })
 
 	expect(drawer.queryByText('Loading covers')).toBeNull()
 

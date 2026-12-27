@@ -281,6 +281,9 @@ it('edits the open record, and does not open the form again with the record', as
 })
 
 it('opens the choice of the cover from the menu', async () => {
+	// jsdom has no `scrollIntoView`.
+	Element.prototype.scrollIntoView = vi.fn()
+
 	window.history.replaceState(null, '', '/?record=r1')
 
 	setup()

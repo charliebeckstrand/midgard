@@ -1,6 +1,8 @@
 'use client'
 
 import { Check, Upload } from 'lucide-react'
+import type { Ref } from 'react'
+import { useEffect, useRef } from 'react'
 import { MAX_PHOTO_BYTES, MAX_PHOTO_MB, PHOTO_TYPES, PHOTO_TYPE_NAMES } from 'shared/photos'
 import { cn } from 'ui/core'
 import {
@@ -23,7 +25,7 @@ import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useToast } from 'ui/toast'
 import { useCoveredPressings, useRelease } from '../../queries/catalog-queries'
-import type { VinylRecord } from '../../types'
+import type { CatalogCover, VinylRecord } from '../../types'
 import { coverUrl } from '../../utilities/cover-url'
 import { readerRegion } from '../../utilities/reader-region'
 import { CoverArt } from '../cover-art'
@@ -45,20 +47,23 @@ function CoverTile({
 	chosen,
 	disabled,
 	onChoose,
+	ref,
 }: {
 	option: CoverOption
 	chosen: boolean
 	disabled: boolean
 	onChoose: () => void
+	ref?: Ref<HTMLButtonElement>
 }) {
 	return (
 		<button
+			ref={ref}
 			type="button"
 			aria-pressed={chosen}
 			// The native attribute takes the focus away while a save runs.
 			aria-disabled={disabled}
 			onClick={() => disabled || onChoose()}
-			className="min-w-0 rounded-xs text-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-600 focus-visible:focus-hue dark:focus-visible:outline-focus-500"
+			className="min-w-0 scroll-m-4 rounded-xs text-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-600 focus-visible:focus-hue dark:focus-visible:outline-focus-500"
 		>
 			<Stack gap="sm">
 				<span className="relative">
@@ -184,7 +189,12 @@ function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => v
 
 	const release = useRelease(isUnlisted ? record.releaseId : undefined)
 
-	const options = coverOptions(record, pressings.data ?? [], release.data?.cover, readerRegion())
+	// The cover on record waits for the list, so that it does not show alone and then move to its place.
+	const isWaiting = pressings.isLoading && pressings.failureCount === 0
+
+	const options = isWaiting
+		? []
+		: coverOptions(record, pressings.data ?? [], release.data?.cover, readerRegion())
 
 	const isEmpty = options.length === 0
 
@@ -192,6 +202,15 @@ function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => v
 
 	// The record is the one that opened the drawer, so a saved choice shows until the drawer closes.
 	const chosen = choose.isPending || choose.isSuccess ? choose.variables : record.cover
+
+	const chosenRef = useRef<HTMLButtonElement>(null)
+
+	// The cover on record can be far down a long list.
+	useEffect(() => {
+		if (!isWaiting) chosenRef.current?.scrollIntoView({ block: 'nearest' })
+	}, [isWaiting])
+
+	const isChosen = (cover: CatalogCover) => !(chosen instanceof File) && sameCover(chosen, cover)
 
 	const save = (choice: CoverChoice) => choose.mutate(choice, { onSuccess: onClose })
 
@@ -216,7 +235,8 @@ function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => v
 							<CoverTile
 								key={option.cover.id}
 								option={option}
-								chosen={!(chosen instanceof File) && sameCover(chosen, option.cover)}
+								ref={isChosen(option.cover) ? chosenRef : undefined}
+								chosen={isChosen(option.cover)}
 								disabled={choose.isPending}
 								onChoose={() => save(option.cover)}
 							/>
