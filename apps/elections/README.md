@@ -334,7 +334,7 @@ On a wide screen, the code of each state draws on the national map, such as its 
 A state too small for its code has the code beside it with a line, and a click on that code opens the state.
 The Distrito Federal has no open ground near it, so its code is on Goiás.
 On a phone, the codes do not all fit, so the map draws none.
-A national map is at most 640 px tall, and a county map 560 px.
+A national map is at most 640 px tall, and the county map on the page of a state 560 px.
 Brazil is as tall as it is wide, and its codes need 625 px.
 A county map draws no names: the tooltip and the search give the name of a county.
 The tooltip of a region gives its two leaders with their shares, and the percent reporting.

@@ -348,10 +348,16 @@ describe('a text beside its region', () => {
 		const { container } = renderUI(
 			coastPlat({
 				geography: inland,
-				data: [{ id: 'A', party: 'East' }],
+				data: [
+					{ id: 'A', party: 'East' },
+					{ id: 'S', party: 'West' },
+				],
 				regionKey: 'id',
 				categoryKey: 'party',
-				categories: [{ value: 'East', color: 'blue' }],
+				categories: [
+					{ value: 'East', color: 'blue' },
+					{ value: 'West', color: 'red' },
+				],
 			} as unknown as Partial<Parameters<typeof MapPlat>[0]>),
 		)
 
@@ -363,6 +369,11 @@ describe('a text beside its region', () => {
 
 		// The two inks can share the class of one mode.
 		expect(k.series.blue.label).not.toEqual(k.region.label.ground)
+
+		// The pointer on the small region dims the one under the text.
+		fireEvent.pointerEnter(calloutTarget(container), { clientX: 300, clientY: 200 })
+
+		expect(text).toHaveClass(...k.region.label.ground)
 	})
 
 	it('takes the same place after a resize as on a map that starts at that width', () => {

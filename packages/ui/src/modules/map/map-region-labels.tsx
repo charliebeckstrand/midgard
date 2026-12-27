@@ -73,7 +73,7 @@ type RegionCalloutProps = {
 	text: string
 	box: MapLabelBox
 	callout: MapLabelCallout
-	/** The ink of the text: the one of the region that it stands on, or of open ground. */
+	/** The ink of the text: the one of the region that it stands on, or of open ground where that region is dimmed. */
 	ink: string
 	unitsPerPixel: number
 	dimmed: boolean
@@ -228,8 +228,13 @@ export function MapRegionLabels({
 
 				const { host } = callout
 
-				const ground =
-					host === null ? k.region.label.ground : regionPaint(paints, regionCategory, host).label
+				const hostPaint = host === null ? null : regionPaint(paints, regionCategory, host)
+
+				// A dimmed region shows the surface, so a text on it takes the ink of open ground.
+				const ink =
+					host !== null && hostPaint !== null && lit(host, hostPaint.groupId)
+						? hostPaint.label
+						: k.region.label.ground
 
 				return (
 					<RegionCallout
@@ -238,7 +243,7 @@ export function MapRegionLabels({
 						text={text}
 						box={box}
 						callout={callout}
-						ink={cn(ground)}
+						ink={cn(ink)}
 						unitsPerPixel={unitsPerPixel}
 						dimmed={dimmed}
 						disabled={disabled?.[index] === true}
