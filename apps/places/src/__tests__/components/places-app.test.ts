@@ -296,9 +296,9 @@ describe('PlacesApp', () => {
 	// writes one, so the two must be the same.
 	it.for([
 		{ crumb: 'Places', query: `country=${UNITED_STATES}&state=Oregon` },
-		{ crumb: UNITED_STATES, query: `country=${UNITED_STATES}&state=Oregon&category=food` },
+		{ crumb: 'United States', query: `country=${UNITED_STATES}&state=Oregon&category=food` },
 		{ crumb: 'My places', query: `country=all&place=portland&list=places` },
-		{ crumb: UNITED_STATES, query: 'country=all&place=portland' },
+		{ crumb: 'United States', query: 'country=all&place=portland' },
 		{ crumb: 'Oregon', query: 'country=all&place=portland' },
 		{ crumb: 'Oregon', query: 'country=all&place=portland&place=salem&open=salem' },
 		{ crumb: '2 nearby', query: 'country=all&place=portland&place=salem&open=salem' },

@@ -1,12 +1,9 @@
 'use client'
 
-import { useRef } from 'react'
-import { Button } from '../../../components/button'
 import {
 	Dialog,
 	DialogBody,
-	DialogClose,
-	DialogFooter,
+	DialogHeader,
 	DialogPanel,
 	DialogTitle,
 } from '../../../components/dialog'
@@ -19,7 +16,6 @@ import {
 	TableRow,
 } from '../../../components/table'
 import { useIntl } from '../../../primitives/intl/context'
-import { intlMessages } from '../../../primitives/intl/intl-messages'
 import { rangeKeys } from '../../../utilities/range-keys'
 import { chartMessages } from './chart-messages'
 import type { ChartReadoutSource } from './types'
@@ -38,7 +34,7 @@ export type ChartDataDialogProps = {
  * A dialog that shows the values of a chart as a table: one row for each
  * category, and one column for each series. It is the "View data" action of
  * the chart menu. On a touch screen it is the way to read the values, because a
- * touch opens no tooltip on a chart.
+ * touch opens no tooltip on a chart. The X at the end of the title closes it.
  *
  * The table has the same cells as the visually hidden table of the chart, and
  * it reads the same cached readout. The dialog builds the table only while it
@@ -47,24 +43,16 @@ export type ChartDataDialogProps = {
  * @internal
  */
 export function ChartDataDialog({ open, onOpenChange, readout, title }: ChartDataDialogProps) {
-	const closeRef = useRef<HTMLButtonElement>(null)
-
 	const intl = useIntl()
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogPanel initialFocus={closeRef}>
-				<DialogTitle>{title ?? intl.formatMessage(chartMessages.data)}</DialogTitle>
+			<DialogPanel footer={false}>
+				<DialogHeader closable>
+					<DialogTitle>{title ?? intl.formatMessage(chartMessages.data)}</DialogTitle>
+				</DialogHeader>
 
 				<DialogBody>{open && <ChartDataTable readout={readout} />}</DialogBody>
-
-				<DialogFooter>
-					<DialogClose>
-						<Button type="button" ref={closeRef}>
-							{intl.formatMessage(intlMessages.close)}
-						</Button>
-					</DialogClose>
-				</DialogFooter>
 			</DialogPanel>
 		</Dialog>
 	)

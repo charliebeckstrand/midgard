@@ -196,7 +196,7 @@ describe('viewCrumbs', () => {
 
 		expect(viewCrumbs(OREGON).map((crumb) => crumb.label)).toEqual([
 			'Places',
-			UNITED_STATES,
+			'United States',
 			'Oregon',
 		])
 	})
@@ -410,6 +410,16 @@ describe('regionsHolding', () => {
 	it('offers nothing for no places', () => {
 		expect(regionsHolding([], new Map([['a', ['Idaho']]]))).toEqual([])
 	})
+
+	it('sorts by the full name of a country', () => {
+		const held = new Map([
+			['a', ['Spain']],
+			['b', ['S. Sudan']],
+			['c', ['Slovenia']],
+		])
+
+		expect(regionsHolding(rows, held)).toEqual(['Slovenia', 'S. Sudan', 'Spain'])
+	})
 })
 
 describe('pickerRegions', () => {
@@ -424,6 +434,12 @@ describe('pickerRegions', () => {
 	it('keeps an empty cut on the list, in order', () => {
 		// The reader stands in Chile with no place there, so the picker names it.
 		expect(pickerRegions(['France', 'Japan'], 'Chile')).toEqual(['Chile', 'France', 'Japan'])
+
+		expect(pickerRegions(['Slovenia', 'Spain'], 'S. Sudan')).toEqual([
+			'Slovenia',
+			'S. Sudan',
+			'Spain',
+		])
 	})
 })
 

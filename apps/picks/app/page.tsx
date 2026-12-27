@@ -8,7 +8,7 @@ import type { ClosingWeek } from '@/components/schedule-list'
 import { ScheduleList } from '@/components/schedule-list'
 import { TallyTotal } from '@/components/tally-total'
 import { getSeasonPicks } from '@/server/mimir'
-import { getSchedule, getWeekGames } from '@/server/scoreboard'
+import { getSchedule, getWeekGames, withClosingLines } from '@/server/scoreboard'
 import type { Schedule, SeasonPicks } from '@/types'
 import type { Tally } from '@/utilities/grade'
 import { EMPTY_TALLY, addTally, tallyWeek } from '@/utilities/grade'
@@ -85,7 +85,9 @@ async function weekTallies(
 			if (weekPicks === undefined) return []
 
 			return [
-				getWeekGames(season, week).then((games) => [week, tallyWeek(games, weekPicks)] as const),
+				getWeekGames(season, week)
+					.then((games) => withClosingLines(games, weekPicks))
+					.then((games) => [week, tallyWeek(games, weekPicks)] as const),
 			]
 		}),
 	)

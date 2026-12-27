@@ -24,6 +24,7 @@ The sign-in pages and the account page at `/account` come from `shared`, as in t
 The public scoreboard of ESPN gives the weeks, the games, the scores, and the logos.
 It needs no key.
 `src/server/scoreboard.ts` reads it on the server, and `src/server/espn-scoreboard.ts` reads each field of the answer.
+The scoreboard drops the line of a game when the game ends, so the closing line comes from the summary of the game.
 Before the league sets the time of a game, the feed gives a date at midnight, and the card shows `TBD`.
 The feed has no contract, so a record that does not match the expected shape is skipped.
 
@@ -47,6 +48,8 @@ A right pick of a favorite or of a pick'em is worth 1 point.
 A right pick of an underdog is worth 1 more point for each 3 points, or part of 3, that the underdog gets, so a 7-point underdog is worth 4 points.
 The app saves the line of each pick with the pick, so a later move of the line does not change the points.
 A pick saved before the line posted scores on the closing line.
+The pages read the summary of a final game only for such a pick, and the cache holds only the line.
+A final game with no closing line, or with a summary that does not load, scores as a pick'em.
 A tie scores no points, and a postponed or a canceled game is not graded.
 
 A mark after the picked team on each card shows the result: a gray check before the game is over and for a tie, a green check for a right pick, and a red X for a wrong pick.

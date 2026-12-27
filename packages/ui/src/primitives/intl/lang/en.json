@@ -77,7 +77,7 @@
 	},
 	"ui.chart.chart": {
 		"defaultMessage": "Chart",
-		"description": "The name of the fullscreen dialog of a chart that has no title."
+		"description": "The title of the fullscreen dialog of a chart that has no title and no label."
 	},
 	"ui.chart.copyData": {
 		"defaultMessage": "Copy data",

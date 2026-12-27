@@ -1,19 +1,25 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { PlacesIndex } from '../../components/places-index'
 import { place, placeOn } from '../fixtures'
 import { makeRecordTools } from '../record-tools'
 
-/** Renders the open drawer over `places`, each in Oregon. */
-function renderPlaces(places = [place('a')]) {
+/**
+ * Renders the open drawer over `places`, in a view cut to `region`. Each place is
+ * in the region at its position in `regions`, or else in the last one.
+ */
+function renderPlaces(places = [place('a')], regions = ['Oregon'], region: string | null = null) {
 	render(
 		h(PlacesIndex, {
 			open: true,
 			onOpenChange: vi.fn(),
 			places,
-			regionsByPlace: new Map(places.map(({ id }) => [id, ['Oregon']])),
+			regionsByPlace: new Map(
+				places.map(({ id }, index) => [id, [regions[index] ?? regions.at(-1) ?? '']]),
+			),
+			region,
 			onOpen: vi.fn(),
 			opened: null,
 			onBack: vi.fn(),
@@ -35,6 +41,34 @@ describe('PlacesIndex', () => {
 			.map((cell) => cell.textContent)
 
 		expect(cells.slice(0, 5)).toEqual(['a', 'Oregon', '', 'Aug 15, 2026', 'Food'])
+	})
+
+	it('names the country in full, in its row and in the region picker', () => {
+		renderPlaces([place('a'), place('b')], ['S. Sudan', 'Portugal'])
+
+		expect(screen.getByRole('gridcell', { name: 'South Sudan' })).toBeInTheDocument()
+
+		fireEvent.click(screen.getByRole('combobox', { name: 'Region' }))
+
+		expect(
+			screen.getAllByRole('option', { hidden: true }).map((option) => option.textContent),
+		).toEqual(['Portugal', 'South Sudan'])
+	})
+
+	it('finds a row by the full name of its country', async () => {
+		renderPlaces([place('a'), place('b')], ['S. Sudan', 'Portugal'])
+
+		fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'south sudan' } })
+
+		await waitFor(() => expect(screen.queryByRole('row', { name: /Portugal/ })).toBeNull())
+
+		expect(screen.getByRole('row', { name: /South Sudan/ })).toBeInTheDocument()
+	})
+
+	it('shows the full name of the country that the list opens on', () => {
+		renderPlaces([place('a'), place('b')], ['S. Sudan', 'Portugal'], 'S. Sudan')
+
+		expect(screen.getByRole('combobox', { name: 'Region' })).toHaveTextContent('South Sudan')
 	})
 
 	it('shows the day of the newest visit', () => {

@@ -1,9 +1,17 @@
-import type { ReactElement } from 'react'
-import { Children, isValidElement } from 'react'
 import { LiveRefresh } from 'shared/refresh'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import WeekPage, { generateMetadata } from '../../app/week/[week]/page'
-import { getSchedule, getWeekGames, inPlay, playStart } from '../server/scoreboard'
+import { GameCard } from '../components/game-card'
+import { TallyTotal } from '../components/tally-total'
+import { getSeasonPicks } from '../server/mimir'
+import {
+	getSchedule,
+	getWeekGames,
+	inPlay,
+	playStart,
+	withClosingLines,
+} from '../server/scoreboard'
+import { findElements, game, team } from './fixtures'
 
 vi.mock('auth', () => ({ requireSession: vi.fn(async () => ({ user: {} })) }))
 
@@ -14,6 +22,7 @@ vi.mock('../server/scoreboard', () => ({
 	getWeekGames: vi.fn(),
 	inPlay: vi.fn(),
 	playStart: vi.fn(),
+	withClosingLines: vi.fn(async (games) => games),
 }))
 
 beforeEach(() => {
@@ -52,14 +61,34 @@ describe('WeekPage', () => {
 		vi.mocked(inPlay).mockReturnValue(false)
 		vi.mocked(playStart).mockReturnValue(1000)
 
-		const page = (await WeekPage({ params: Promise.resolve({ week: '3' }) })) as ReactElement<{
-			children: ReactElement[]
-		}>
+		const page = await WeekPage({ params: Promise.resolve({ week: '3' }) })
 
-		const refresh = Children.toArray(page.props.children).find(
-			(child) => isValidElement(child) && child.type === LiveRefresh,
-		)
+		expect(findElements(page, LiveRefresh)).toMatchObject([
+			{ props: { live: false, startsAt: 1000 } },
+		])
+	})
 
-		expect(refresh).toMatchObject({ props: { live: false, startsAt: 1000 } })
+	it('scores a pick saved before the line posted on the closing line, in the total and on the card', async () => {
+		const over = game({
+			state: 'final',
+			away: team({ id: '2', score: 24, winner: true }),
+			home: team({ id: '12', score: 17 }),
+		})
+
+		const closed = { ...over, spread: { favorite: '12', points: 7 } }
+
+		const picks = { [over.id]: { team: '2', line: null } }
+
+		vi.mocked(getWeekGames).mockResolvedValue([over])
+		vi.mocked(getSeasonPicks).mockResolvedValue({ 3: picks })
+		vi.mocked(withClosingLines).mockResolvedValueOnce([closed])
+
+		const page = await WeekPage({ params: Promise.resolve({ week: '3' }) })
+
+		expect(withClosingLines).toHaveBeenCalledExactlyOnceWith([over], picks)
+
+		expect(findElements(page, TallyTotal)).toMatchObject([{ props: { tally: { points: 4 } } }])
+
+		expect(findElements(page, GameCard)).toMatchObject([{ props: { game: closed } }])
 	})
 })

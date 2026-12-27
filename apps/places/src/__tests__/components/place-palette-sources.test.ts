@@ -7,6 +7,7 @@ import {
 	tripSource,
 } from '../../components/place-palette/place-palette-sources'
 import type { Trip } from '../../types'
+import { atlasNames } from '../../utilities/places-atlas'
 import { matchCommands } from '../../utilities/places-palette'
 import { UNITED_STATES } from '../../utilities/places-view'
 import { place, trip } from '../fixtures'
@@ -188,6 +189,41 @@ describe('regionSource', () => {
 		expect(goTo).toHaveBeenCalledWith({ country: 'Georgia', state: null })
 
 		expect(preload).toHaveBeenCalledWith({ country: UNITED_STATES, state: 'Georgia' })
+	})
+})
+
+describe('regionSource names', () => {
+	const goTo = vi.fn()
+
+	const source = regionSource({
+		countries: atlasNames('countries'),
+		states: [],
+		countryRecords: new Map(),
+		stateRecords: new Map(),
+		goTo,
+		preload: () => {},
+		formatNumber: String,
+	})
+
+	const labels = (query: string) => matchCommands(source, query).map((command) => command.label)
+
+	it.each(['Dominican Republic', 'South Sudan', 'Bosnia and Herzegovina'])(
+		'finds %s by its full name',
+		(name) => {
+			expect(labels(name)).toEqual([name])
+		},
+	)
+
+	it('finds a country by its atlas name too', () => {
+		expect(labels('st. kitts')).toEqual(['Saint Kitts and Nevis'])
+
+		expect(labels('united states of america')).toEqual(['United States'])
+	})
+
+	it('opens the view of the atlas name', () => {
+		matchCommands(source, 'south sudan')[0]?.run()
+
+		expect(goTo).toHaveBeenCalledWith({ country: 'S. Sudan', state: null })
 	})
 })
 
