@@ -5,7 +5,7 @@ import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchAlbum, fetchRelease, searchCatalog } from '../../api/catalog-api'
 import type { BarcodeScannerProps } from '../../components/barcode-scanner'
-import { HeaderFinder, RecordFinderProvider } from '../../components/record-finder'
+import { HeaderFinder, RecordFinderProvider, StartFinder } from '../../components/record-finder'
 // The press on a button starts the first load of the search, the scanner, and the
 // drawer. A cold load can take longer than the budget of `findByRole`, so the file
 // loads them at collection (CONVENTIONS §10.14).
@@ -42,13 +42,11 @@ beforeEach(() => {
 	vi.mocked(fetchAlbum).mockReset().mockResolvedValue(makeAlbum())
 })
 
-function setup() {
+function setup(buttons = <HeaderFinder />) {
 	render(
 		<QueryClientProvider client={new QueryClient()}>
 			<UIProvider>
-				<RecordFinderProvider>
-					<HeaderFinder />
-				</RecordFinderProvider>
+				<RecordFinderProvider>{buttons}</RecordFinderProvider>
 			</UIProvider>
 		</QueryClientProvider>,
 	)
@@ -78,6 +76,18 @@ async function scan() {
 		scanner.onScan(BARCODE)
 	})
 }
+
+it('opens the search and the scanner from an empty collection', async () => {
+	setup(<StartFinder />)
+
+	press('Scan')
+
+	expect(await screen.findByText('Camera')).toBeInTheDocument()
+
+	press('Search')
+
+	expect(await screen.findByRole('combobox', { name: 'Search' })).toBeInTheDocument()
+})
 
 describe('the search', () => {
 	it('lists the albums, and opens the one that the reader picks', async () => {

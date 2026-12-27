@@ -68,8 +68,15 @@ describe('readVinylLook', () => {
 			{ body: ['clear'], drops: ['red', 'white', 'blue'] },
 		],
 		['red splatter on transparent vinyl', { body: ['clear'], drops: ['red'] }],
-		['clear, pink/purple splatter on 180g vinyl', { body: ['clear'], drops: ['pink', 'purple'] }],
-		['white, red splatter, hype sticker on front', { body: ['white'], drops: ['red'] }],
+		[
+			'clear, pink/purple splatter on 180g vinyl in black sleeve',
+			{ body: ['clear'], drops: ['pink', 'purple'] },
+		],
+		['white, red splatter, hype sticker on black sleeve', { body: ['white'], drops: ['red'] }],
+		[
+			'red, blue splatter on white vinyl with black labels',
+			{ body: ['white'], drops: ['red', 'blue'] },
+		],
 		['red splatter', { drops: ['red'] }],
 		['rainbow splatter', { drops: ['red', 'orange', 'yellow', 'green', 'blue', 'purple'] }],
 	])('reads the splatter of %s', (note, parts) => {

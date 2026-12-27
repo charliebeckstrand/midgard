@@ -87,23 +87,11 @@ const OTHER_PART =
 /** The word before the clause of a splatter, whose commas can be between its own colors. */
 const WITH = /\bwith\b|\bw\//
 
-/** A splatter that comes before the color of its disc, as in `red splatter on white`, and not `red splatter on 180g vinyl`. */
-const SPLATTER_ON = new RegExp(
-	`^(.*(?:${SPLATTER.source}).*)\\bon\\b(?=[^,]*(?:${SHEER.source}|\\b(?:${Object.keys(COLORS).join('|')})\\b))(.*)$`,
-)
+/** A splatter, and what comes after the last `on`, as in `red splatter on white`. */
+const SPLATTER_ON = new RegExp(`^(.*(?:${SPLATTER.source}).*)\\bon\\b(.*)$`)
 
 /** What ends a clause of a note. */
 const CLAUSE_END = /[,()[\]+]|\bin\b|\bon\b/
-
-/** The clauses of a note about one disc. */
-function readClauses(note: string): string[] {
-	const [first = '', ...others] = note.replace(SPLATTER_ON, '$2 with $1').split(WITH)
-
-	return [
-		...first.split(CLAUSE_END),
-		...others.flatMap((part) => (SPLATTER.test(part) ? part : part.split(CLAUSE_END))),
-	].filter((clause) => !OTHER_PART.test(clause))
-}
 
 /** Whether a word names a color, or starts the name of one, as `light` does in `light blue`. */
 function isColorWord(word: string): boolean {
@@ -133,6 +121,31 @@ function colorNames(clause: string): string[] {
 
 	// With no color beside it, `clear` or `transparent` is the color.
 	return names.length === 0 && SHEER.test(clause) ? ['clear'] : names
+}
+
+/**
+ * A note with its disc before the splatter, so `red splatter on white` reads as
+ * `white with red splatter`. The part after `on` is a disc only when it names a
+ * color of the vinyl, which `on 180g vinyl` and `on black sleeve` do not.
+ */
+function putDiscFirst(note: string): string {
+	const [, splatter, disc = ''] = SPLATTER_ON.exec(note) ?? []
+
+	const [clause = ''] = disc.split(WITH)[0]?.split(CLAUSE_END) ?? []
+
+	if (OTHER_PART.test(clause) || colorNames(clause).length === 0) return note
+
+	return `${disc} with ${splatter}`
+}
+
+/** The clauses of a note about one disc. */
+function readClauses(note: string): string[] {
+	const [first = '', ...others] = putDiscFirst(note).split(WITH)
+
+	return [
+		...first.split(CLAUSE_END),
+		...others.flatMap((part) => (SPLATTER.test(part) ? part : part.split(CLAUSE_END))),
+	].filter((clause) => !OTHER_PART.test(clause))
 }
 
 /** Each color once, with those of a rainbow in its place. */

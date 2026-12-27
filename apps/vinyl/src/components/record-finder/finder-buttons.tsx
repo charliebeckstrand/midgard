@@ -22,12 +22,12 @@ export function HeaderFinder() {
 export function StartFinder() {
 	return (
 		<Flex gap="sm">
-			<Button variant="soft" {...useFinderPress('openSearch')}>
+			<Button {...useFinderPress('openSearch')}>
 				<Icon icon={<Search />} />
 				Search
 			</Button>
 
-			<Button {...useFinderPress('openScan')}>
+			<Button variant="soft" {...useFinderPress('openScan')}>
 				<Icon icon={<ScanBarcode />} />
 				Scan
 			</Button>
