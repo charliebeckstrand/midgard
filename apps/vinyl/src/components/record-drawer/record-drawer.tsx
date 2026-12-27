@@ -1,5 +1,7 @@
 'use client'
 
+import { useState } from 'react'
+import { useConfirm } from 'ui/confirm'
 import {
 	Drawer,
 	DrawerBody,
@@ -9,36 +11,13 @@ import {
 	DrawerTitle,
 } from 'ui/drawer'
 import { useHeldOnClose } from 'ui/hooks'
-import { Loading } from 'ui/loading'
-import { Text } from 'ui/text'
-import { useRecord } from '../../queries/records-queries'
+import { Flex } from 'ui/structure/flex'
+import { useRemoveRecords } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { ArtistCredit } from '../artist-credit'
-import { RecordFacts, RecordTracks, RecordView } from '../record-view'
-
-/** The tracks of a record, or why they do not show. A record can have none, and then this gives `null`. */
-function recordTracks(query: ReturnType<typeof useRecord>) {
-	if (query.data) {
-		const { tracks } = query.data
-
-		return tracks.length === 0 ? null : <RecordTracks tracks={tracks} />
-	}
-
-	if (query.isError) return <Text tone="muted">Couldn't load the tracks.</Text>
-
-	return <Loading label="Loading tracks" />
-}
-
-/** The cover, the tracks, and the facts of a record. The list holds each but the tracks, which load here. */
-function RecordDetails({ record }: { record: VinylRecord }) {
-	const query = useRecord(record.id)
-
-	return (
-		<RecordView title={record.title} cover={record.cover} tracks={recordTracks(query)}>
-			<RecordFacts record={record} />
-		</RecordView>
-	)
-}
+import { EditDrawer } from '../edit-drawer'
+import { RecordDetails } from './record-details'
+import { RecordMenu } from './record-menu'
 
 /** Props for {@link RecordDrawer}. */
 export type RecordDrawerProps = {
@@ -47,32 +26,71 @@ export type RecordDrawerProps = {
 	onClose: () => void
 }
 
-/** The drawer of a record of the collection. */
+/** The drawer of a record of the collection, and the drawer that edits it. */
 export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 	const open = record !== undefined
 
 	// The record stays while the drawer closes.
 	const shown = useHeldOnClose(record, open)
 
+	// The id and not a flag, so a step of the history to another record does not edit that one.
+	const [editingId, setEditingId] = useState<string | null>(null)
+
+	if (editingId !== null && editingId !== record?.id) setEditingId(null)
+
+	const confirm = useConfirm()
+
+	const remove = useRemoveRecords()
+
+	const askToRemove = async ({ id, title }: VinylRecord) => {
+		const confirmed = await confirm({
+			title: `Remove "${title}"?`,
+			description: 'Its photos, notes, and rating go too.',
+			confirm: { label: 'Remove', color: 'red' },
+		})
+
+		if (!confirmed) return
+
+		onClose()
+
+		remove.mutate([id])
+	}
+
 	return (
-		<Drawer open={open} onOpenChange={(next) => next || onClose()}>
-			<DrawerPanel height="fit" footer={false}>
-				{shown && (
-					<>
-						<DrawerHeader closable>
-							<DrawerTitle>{shown.title}</DrawerTitle>
+		<>
+			<Drawer open={open} onOpenChange={(next) => next || onClose()}>
+				<DrawerPanel height="fit" footer={false}>
+					{shown && (
+						<>
+							<DrawerHeader closable>
+								<Flex justify="between" align="center" gap="md">
+									<div className="min-w-0">
+										<DrawerTitle>{shown.title}</DrawerTitle>
 
-							<DrawerDescription>
-								<ArtistCredit artist={shown.artist} artists={shown.artists} />
-							</DrawerDescription>
-						</DrawerHeader>
+										<DrawerDescription>
+											<ArtistCredit artist={shown.artist} artists={shown.artists} />
+										</DrawerDescription>
+									</div>
 
-						<DrawerBody>
-							<RecordDetails key={shown.id} record={shown} />
-						</DrawerBody>
-					</>
-				)}
-			</DrawerPanel>
-		</Drawer>
+									<RecordMenu
+										onEdit={() => setEditingId(shown.id)}
+										onRemove={() => void askToRemove(shown)}
+									/>
+								</Flex>
+							</DrawerHeader>
+
+							<DrawerBody>
+								<RecordDetails key={shown.id} record={shown} />
+							</DrawerBody>
+						</>
+					)}
+				</DrawerPanel>
+			</Drawer>
+
+			<EditDrawer
+				record={editingId === record?.id ? record : undefined}
+				onClose={() => setEditingId(null)}
+			/>
+		</>
 	)
 }

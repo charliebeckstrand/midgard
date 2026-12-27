@@ -20,6 +20,11 @@ export function createRecord(draft: RecordDraft): Promise<FullRecord> {
 	return unwrap(mimir.POST('/api/vinyl', { body: draft }))
 }
 
+/** Replaces each field of a record but its folder, and gives back the stored record. */
+export function saveRecord(id: string, draft: RecordDraft): Promise<FullRecord> {
+	return unwrap(mimir.PUT('/api/vinyl/{id}', { params: { path: { id } }, body: draft }))
+}
+
 /** Removes records. */
 export async function removeRecords(ids: string[]): Promise<void> {
 	await unwrap(mimir.POST('/api/vinyl/remove', { body: { ids } }))

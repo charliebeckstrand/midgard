@@ -1,0 +1,116 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { PhotoUploads } from 'shared/photos'
+import { UIProvider } from 'ui/providers/ui'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { fetchRecord, saveRecord } from '../../api/records-api'
+import { EditDrawer } from '../../components/edit-drawer'
+import type { FullRecord } from '../../types'
+import { recordDraft } from '../../utilities/record-draft'
+import { makeRecord } from '../fixtures'
+
+vi.mock('../../api/records-api', () => ({ fetchRecord: vi.fn(), saveRecord: vi.fn() }))
+
+const upload = vi.hoisted(() => vi.fn<PhotoUploads['upload']>())
+
+vi.mock('shared/photos', async (original) => ({
+	...(await original<typeof import('shared/photos')>()),
+	usePhotoUploads: () => ({ progress: new Map(), upload }),
+}))
+
+const record = makeRecord({
+	color: 'Red',
+	mediaCondition: 'VG+',
+	releasedOn: '2007-10-10',
+	price: { amount: 18, currency: 'EUR' },
+	rating: 4,
+	store: 'Amoeba',
+})
+
+// Not after each test, because the unmount of the cleanup writes a draft.
+beforeEach(() => {
+	sessionStorage.clear()
+
+	upload.mockReset().mockResolvedValue(['photo'])
+
+	vi.mocked(fetchRecord).mockReset().mockResolvedValue(record)
+
+	vi.mocked(saveRecord).mockReset().mockResolvedValue(record)
+})
+
+function setup(shown: FullRecord = record) {
+	const onClose = vi.fn()
+
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<UIProvider>
+				<EditDrawer record={shown} onClose={onClose} />
+			</UIProvider>
+		</QueryClientProvider>,
+	)
+
+	return { onClose, drawer: within(screen.getByRole('dialog', { name: 'Edit record' })) }
+}
+
+const fill = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } })
+
+const save = () =>
+	act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save changes' })))
+
+it('saves the changed fields, and keeps each other field of the record', async () => {
+	const { onClose, drawer } = setup()
+
+	fill(drawer.getByRole('textbox', { name: 'Store' }), '')
+
+	fireEvent.click(drawer.getByRole('tab', { name: 'Album' }))
+
+	fill(drawer.getByRole('textbox', { name: 'Color' }), 'Clear with red splatter')
+
+	await save()
+
+	await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
+
+	expect(saveRecord).toHaveBeenCalledExactlyOnceWith('r1', {
+		...recordDraft(record),
+		color: 'Clear with red splatter',
+		store: undefined,
+		photos: ['photo'],
+	})
+})
+
+it('shows the refused field of the part that the phone hides', async () => {
+	const { drawer } = setup()
+
+	fireEvent.click(drawer.getByRole('tab', { name: 'Album' }))
+
+	fill(drawer.getByRole('textbox', { name: 'Year' }), '19')
+
+	fireEvent.click(drawer.getByRole('tab', { name: 'Your copy' }))
+
+	expect(drawer.queryByRole('textbox', { name: 'Year' })).toBeNull()
+
+	await save()
+
+	expect(drawer.getByRole('textbox', { name: 'Year' })).toHaveFocus()
+
+	expect(drawer.getByText('Enter a year, such as 1977.')).toBeInTheDocument()
+
+	expect(saveRecord).not.toHaveBeenCalled()
+})
+
+it('keeps the entry and shows the error of a save that fails', async () => {
+	vi.mocked(saveRecord).mockRejectedValue(new Error('Verify your email first.'))
+
+	const { onClose, drawer } = setup()
+
+	fill(drawer.getByRole('textbox', { name: 'Store' }), 'Rough Trade')
+
+	await save()
+
+	expect(await drawer.findByText('Verify your email first.')).toBeInTheDocument()
+
+	expect(drawer.getByRole('textbox', { name: 'Store' })).toHaveValue('Rough Trade')
+
+	expect(onClose).not.toHaveBeenCalled()
+})

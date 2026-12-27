@@ -3,7 +3,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { mutationOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Seed } from 'shared/queries'
-import { seededQuery } from 'shared/queries'
+import { PHOTO_REFRESH, seededQuery } from 'shared/queries'
 import {
 	createPlace,
 	createTrip,
@@ -28,13 +28,6 @@ export const placesKeys = {
 	trips: ['trips'] as const,
 	tripOrder: ['trip-order'] as const,
 }
-
-/**
- * The time between two reads of the lists while the page shows, in milliseconds.
- * The address of a photo holds for at least 45 minutes, and this read gives a new
- * one before that.
- */
-const PHOTO_REFRESH = 30 * 60 * 1000
 
 /**
  * Every stored place.

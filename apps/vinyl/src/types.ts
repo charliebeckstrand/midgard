@@ -12,6 +12,12 @@ export type FullRecord = Schemas['VinylRecord']
 /** A record before Mimir gives it an identity. */
 export type RecordDraft = Schemas['NewVinylRecord']
 
+/** The fields of a record that a save writes. The other fields of the record stay as they are. */
+export type RecordChange = Partial<Schemas['VinylRecordDraft']>
+
+/** The condition of a record or of its sleeve. */
+export type VinylGrade = Schemas['VinylGrade']
+
 /** An artist of a record, with the id of MusicBrainz. */
 export type RecordArtist = Schemas['VinylArtist']
 
