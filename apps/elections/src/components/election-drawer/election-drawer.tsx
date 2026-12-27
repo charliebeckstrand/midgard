@@ -33,6 +33,7 @@ import {
 	isRaceCalled,
 	matchesSearch,
 	regionRaces,
+	shownStep,
 	stepEntry,
 	switchOffice,
 } from '../../utilities/results'
@@ -559,7 +560,9 @@ function usePlace(
 export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 	const results = useElectionRaces()
 
-	const { step, go } = useDrawerStep(election)
+	const { step: addressStep, go } = useDrawerStep(election)
+
+	const step = shownStep(results, addressStep)
 
 	const pathname = usePathname()
 

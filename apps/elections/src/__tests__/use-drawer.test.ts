@@ -170,6 +170,47 @@ describe('useDrawerStep', () => {
 		back.mockRestore()
 	})
 
+	it('closes the Drawer after Back and Forward between two steps of one address', async () => {
+		window.history.replaceState(null, '', '/2026/us/midterms')
+
+		const { result } = renderHook(() => useDrawerStep(midterms))
+
+		const overview = {
+			region: georgia,
+			office: null,
+			district: null,
+			view: 'overview',
+			subregion: null,
+		} as const
+
+		/** Runs a move of the history, and waits until the browser is at its entry. */
+		const travel = (move: () => void) =>
+			act(async () => {
+				const moved = new Promise((resolve) =>
+					window.addEventListener('popstate', resolve, { once: true }),
+				)
+
+				move()
+
+				await moved
+			})
+
+		// The crumb of the state leads from the race back to the overview.
+		for (const step of [overview, { ...overview, office: 'senate' }, overview]) {
+			act(() => result.current.go(step))
+		}
+
+		await travel(() => window.history.back())
+
+		expect(result.current.step?.office).toBe('senate')
+
+		await travel(() => window.history.forward())
+
+		act(() => result.current.go(null))
+
+		expect(result.current.step).toBeNull()
+	})
+
 	it('moves the Drawer from a reader of the way alone, and does not render that reader again', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms')
 

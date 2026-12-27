@@ -16,14 +16,20 @@ import { currentAddress, useAddressQuery, writeAddress } from './use-address'
 const entries: { addresses: string[]; position: number } = { addresses: [], position: 0 }
 
 // Back and Forward move the position by one entry. A move to an entry that the
-// record does not hold, such as a page before the open, clears the record.
+// record does not hold, such as a page before the open, clears the record. The
+// entries on both sides can have one address, such as after a crumb that leads
+// back to a step. The direction of the move is then not known, so that move
+// clears the record too.
 if (typeof window !== 'undefined') {
 	window.addEventListener('popstate', () => {
 		const address = currentAddress()
 
-		if (entries.addresses[entries.position - 1] === address) entries.position -= 1
-		else if (entries.addresses[entries.position + 1] === address) entries.position += 1
-		else entries.addresses = []
+		const back = entries.addresses[entries.position - 1] === address
+
+		const forward = entries.addresses[entries.position + 1] === address
+
+		if (back === forward) entries.addresses = []
+		else entries.position += back ? -1 : 1
 	})
 }
 

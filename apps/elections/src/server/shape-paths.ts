@@ -2,6 +2,7 @@ import type { MapFeature, MapFeatureCollection } from 'ui/modules/map'
 import { COUNTRY_ATLASES } from '../countries/atlases'
 import type { CountryCode } from '../countries/types'
 import type { Region } from '../elections/regions'
+import type { Ring } from '../utilities/atlas-shapes'
 import {
 	atlasFeatures,
 	boundsAspect,
@@ -17,10 +18,43 @@ export type ShapePaths = {
 	viewBox: string
 	/** The ratio of the width to the height of the box. */
 	aspect: number
-	/** The width of the line between two regions, in the units of the box: the same share of each map. */
+	/** The width of the line between two regions, in the units of the box (`lineWidth`). */
 	unit: number
 	/** The path data of each region, by id. */
 	paths: ReadonlyMap<string, string>
+}
+
+/** The area of a ring. */
+function ringArea(ring: Ring): number {
+	const twice = ring.reduce((sum, [x = 0, y = 0], index) => {
+		const [nextX = 0, nextY = 0] = ring[(index + 1) % ring.length] ?? []
+
+		return sum + x * nextY - nextX * y
+	}, 0)
+
+	return Math.abs(twice) / 2
+}
+
+/** The side of a square with the area of a shape. The holes of the shape count too. */
+function shapeSide(shape: MapFeature): number {
+	return Math.sqrt(featurePolygons(shape).reduce((sum, [outer = []]) => sum + ringArea(outer), 0))
+}
+
+/**
+ * The width of the line between two regions: the same share of each map, but at
+ * most an eighth of the side of its small shapes. Half of the line is on each
+ * shape. Thus a wider line covers the small shapes, such as the electorates of
+ * Auckland.
+ *
+ * @param longest - The longer side of the map.
+ */
+function lineWidth({ features }: MapFeatureCollection, longest: number): number {
+	const sides = features.map(shapeSide).sort((a, b) => a - b)
+
+	// A quarter of the shapes are smaller than this one.
+	const small = sides[Math.floor(sides.length / 4)] ?? longest
+
+	return Math.min(longest / 500, small / 8)
 }
 
 function shapePaths(collection: MapFeatureCollection): ShapePaths {
@@ -31,7 +65,7 @@ function shapePaths(collection: MapFeatureCollection): ShapePaths {
 	return {
 		viewBox: boundsViewBox(bounds),
 		aspect: boundsAspect(bounds),
-		unit: Math.max(x1 - x0, y1 - y0) / 500,
+		unit: lineWidth(collection, Math.max(x1 - x0, y1 - y0)),
 		paths: new Map(
 			collection.features.map((shape) => [
 				String(shape.id),

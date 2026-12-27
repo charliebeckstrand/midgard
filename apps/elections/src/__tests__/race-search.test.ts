@@ -9,7 +9,7 @@ import type { ListedElection } from '../utilities/levels'
 import type { ElectionRaces } from '../utilities/race-search'
 import { SEARCH_LIMIT, electionsSearchGroups, searchGroups } from '../utilities/race-search'
 import type { OfficeRaces } from '../utilities/results'
-import { entryKey, readEntries } from '../utilities/results'
+import { entryKey, matchesSearch, readEntries } from '../utilities/results'
 import governors from './fixtures/governors.json'
 import house from './fixtures/house.json'
 import runoff from './fixtures/la-05-runoff.json'
@@ -225,6 +225,28 @@ describe('the search of an election', () => {
 		for (const row of rows.filter((found) => found.race !== null)) {
 			expect(row.description.split(', ').length).toBeLessThanOrEqual(2)
 		}
+	})
+
+	it('ignores the marks of a query and of a name', () => {
+		const senate = (query: string) =>
+			search(query)
+				.find((group) => group.heading === 'Senate')
+				?.rows.map((row) => row.key)
+
+		expect(senate('georgia, senate')).toEqual(senate('georgia senate'))
+
+		const race = races.flatMap(({ entries }) => entries)[0]
+
+		if (race === undefined) throw new Error('The fixtures have no race.')
+
+		const named = {
+			...race,
+			candidates: race.candidates.map((candidate) => ({ ...candidate, name: "Ann O'Connor" })),
+		}
+
+		expect(matchesSearch(named, 'o’connor')).toBe(true)
+
+		expect(search('.')).toEqual([])
 	})
 
 	it('leaves out a group with no match', () => {

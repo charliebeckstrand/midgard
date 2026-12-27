@@ -138,7 +138,7 @@ describe('ElectionDrawer', () => {
 		/** Moves the address, as Back or a pick does, and renders the page again. */
 		const goTo = (address: string, pick = false) =>
 			act(() => {
-				if (pick) search?.pick()
+				if (pick) search?.pick('georgia')
 
 				window.history.pushState(null, '', address)
 
@@ -218,6 +218,75 @@ describe('ElectionDrawer', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Search races' }))
 
 		expect((await field()).value).toBe('')
+	})
+
+	it('keeps the query of the pick for Back to search across another open of the search', async () => {
+		window.history.replaceState(null, '', '/2026/us/midterms')
+
+		render(
+			h(QueryClientProvider, {
+				client: new QueryClient(),
+				children: h(ElectionRacesProvider, {
+					races,
+					children: h(RaceSearchProvider, {
+						children: [
+							h(RaceSearch, { key: 'search', election }),
+							h(ElectionDrawer, { key: 'drawer', election, seed: null }),
+						],
+					}),
+				}),
+			}),
+		)
+
+		const field = async () => (await screen.findByRole('combobox')) as HTMLInputElement
+
+		fireEvent.click(screen.getByRole('button', { name: 'Search races' }))
+
+		fireEvent.change(await field(), { target: { value: 'georgia' } })
+
+		fireEvent.click(await screen.findByRole('option', { name: /Georgia.*Ossoff/ }))
+
+		await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
+
+		// The open Drawer hides the header, so only a shortcut opens the search here.
+		fireEvent.click(screen.getByRole('button', { name: 'Search races', hidden: true }))
+
+		expect((await field()).value).toBe('')
+
+		fireEvent.keyDown(await field(), { key: 'Escape' })
+
+		await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
+
+		fireEvent.click(screen.getByRole('button', { name: 'Back to search' }))
+
+		expect((await field()).value).toBe('georgia')
+	})
+
+	it('stays closed for a region with no race', () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=dc')
+
+		render(drawer(new QueryClient(), null))
+
+		expect(screen.queryByRole('dialog')).toBeNull()
+	})
+
+	it('shows the step above a step with no race, as the link preview does', () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=house&district=99')
+
+		const view = render(drawer(new QueryClient(), null))
+
+		expect(
+			screen.getByRole('searchbox', { name: 'Search districts and candidates' }),
+		).toBeInTheDocument()
+
+		view.unmount()
+
+		// Wisconsin has no Senate race in 2026.
+		window.history.replaceState(null, '', '/2026/us/midterms?region=wi&office=senate')
+
+		render(drawer(new QueryClient(), null))
+
+		expect(screen.getByRole('link', { name: 'View Wisconsin' })).toBeInTheDocument()
 	})
 
 	it('gives the counts of a group that hides matches in the search of every election', async () => {

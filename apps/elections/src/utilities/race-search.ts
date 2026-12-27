@@ -1,4 +1,3 @@
-import { foldText } from 'ui/core'
 import { COUNTRIES } from '../countries'
 import type { CountryCode } from '../countries/types'
 import type { Region, SubregionShape } from '../elections/regions'
@@ -14,6 +13,7 @@ import {
 	entryName,
 	entryStep,
 	foldPlace,
+	foldWords,
 	matchesWords,
 	placeTexts,
 	searchWords,
@@ -206,13 +206,13 @@ function raceDescription(entry: RaceEntry, query: string): string {
 
 	const leaders = names.slice(0, LEADERS)
 
-	const shown = foldText([entry.contest.label, ...placeTexts(entry), ...leaders].join(' '))
+	const shown = foldWords([entry.contest.label, ...placeTexts(entry), ...leaders].join(' '))
 
 	const words = searchWords(query).filter((word) => !shown.includes(word))
 
 	const found = names
 		.slice(LEADERS)
-		.filter((name) => words.some((word) => foldText(name).includes(word)))
+		.filter((name) => words.some((word) => foldWords(name).includes(word)))
 
 	return [...leaders, ...found].join(', ')
 }
@@ -232,7 +232,7 @@ function raceDescription(entry: RaceEntry, query: string): string {
  * order of `sortMatches`, and the count of all the matches of the group.
  */
 export function searchGroups(scope: SearchScope, query: string): SearchGroup[] {
-	if (query.trim() === '') return []
+	if (searchWords(query).length === 0) return []
 
 	const { election, races } = scope
 
