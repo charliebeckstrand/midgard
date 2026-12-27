@@ -221,7 +221,7 @@ Stats in the header menu, above Account, opens a dialog with the stats of a sign
 The first number always has an empty slot, so no run scores 0.
 The dialog opens on the tab of the mode of the page, so a run against the CPU opens it on Vs CPU.
 A switch of tab slides to the next mode.
-Mimir, in asgard, keeps the stats (`/api/games/numbers/*`, `src/api/stats-api.ts`).
+Mimir, in asgard, keeps the stats (`/api/numbers/*`, `src/api/stats-api.ts`).
 A reader with no verified email gets a line that asks for the verification, with a Send link button (`VerifyEmailNote`).
 The dialog and its bar chart load in idle time after the page, and only for a signed-in reader, so the chart is not in the first code of a run page.
 

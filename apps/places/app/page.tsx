@@ -53,7 +53,7 @@ export const instant = false
 export default async function Page() {
 	const reads = Promise.all([
 		requireGateway('/api/places', () => mimir.GET('/api/places')),
-		requireGateway('/api/trips', () => mimir.GET('/api/trips')),
+		requireGateway('/api/places/trips', () => mimir.GET('/api/places/trips')),
 	])
 
 	// The redirect of an ended session leaves the reads with no reader, and Node

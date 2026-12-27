@@ -59,8 +59,8 @@ A game locks at its kickoff.
 The form disables the pick of a locked game.
 
 Mimir, in asgard, keeps the picks of each user.
-The gateway forwards `/api/predictions/*` to it.
-Mimir does not read the schedule, so the writes go through `app/api/predictions/[season]/[week]` first.
+The gateway forwards `/api/picks/*` to it.
+Mimir does not read the schedule, so the writes go through `app/api/picks/[season]/[week]` first.
 That route keeps the stored pick of each locked game, sets the line of each new pick, refuses a write after the last kickoff, and refuses a delete after the first kickoff.
 The types of the Mimir API come from `shared/mimir`.
 After a change to the Mimir API, run `pnpm --filter shared openapi`.

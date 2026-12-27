@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { PUT } from '../../app/api/predictions/[season]/[week]/route'
+import { PUT } from '../../app/api/picks/[season]/[week]/route'
 import { mimir } from '../server/mimir'
 import { getSchedule, getWeekGames } from '../server/scoreboard'
 import { game } from './fixtures'
@@ -20,7 +20,7 @@ const context = { params: Promise.resolve({ season: '2026', week: '1' }) }
 
 function put(picks: Record<string, string>) {
 	return PUT(
-		new Request('http://picks.test/api/predictions/2026/1', {
+		new Request('http://picks.test/api/picks/2026/1', {
 			method: 'PUT',
 			body: JSON.stringify({ picks }),
 		}),
@@ -48,7 +48,7 @@ beforeEach(() => {
 	} as never)
 })
 
-describe('PUT /api/predictions/{season}/{week}', () => {
+describe('PUT /api/picks/{season}/{week}', () => {
 	it('sends the picks of the open games', async () => {
 		vi.spyOn(Date, 'now').mockReturnValue(Date.parse(FIRST_KICKOFF) + 1)
 
@@ -56,7 +56,7 @@ describe('PUT /api/predictions/{season}/{week}', () => {
 
 		expect(response.status).toBe(200)
 
-		expect(mimir.PUT).toHaveBeenCalledWith('/api/predictions/{season}/{week}', {
+		expect(mimir.PUT).toHaveBeenCalledWith('/api/picks/{season}/{week}', {
 			params: { path: { season: 2026, week: 1 } },
 			body: { picks: { g2: { team: last.home.id, line: null } } },
 		})

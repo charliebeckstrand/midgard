@@ -174,7 +174,7 @@ The code is in small parts:
 
 - `trail-drawer` is the frame that each drawer of a record shares: the trail, the menu, and the close.
 - `record-details` is the body and the menu of one open place or trip.
-- `index-drawer` holds the two steps of an index, the list and the record, and the grid with its region filter.
+- `index-drawer` holds the two steps of an index, the list and the record, and the grid, which opens on the region of the view.
 - `places-index` and `trips-index` give the columns of each kind.
 
 A record moves the map to its own view, so `use-place-location.ts` keeps the view of the list in the history entry of the record.
@@ -209,7 +209,7 @@ The Show field of the bar picks the kinds that the map draws, and it shows only 
 ## Data
 
 Mimir, a private service in asgard, keeps the data of each user: the places and the trips.
-The gateway checks the session and forwards `/api/places/*`, `/api/trips/*`, and `/api/photos/*` to it.
+The gateway checks the session and forwards `/api/places/*` and `/api/photos/*` to it.
 Mimir decides who can change what and how many places a user keeps.
 `src/api/places-api.ts` calls it from the browser and `src/server/mimir.ts` from the page, both typed from `shared/mimir`.
 After a change to the Mimir API, run `pnpm --filter shared openapi`.

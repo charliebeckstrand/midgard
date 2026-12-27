@@ -5,7 +5,7 @@ import { config, proxy } from '../../proxy'
 
 describe('the matcher of the proxy', () => {
 	it('runs on `/`, on `/vs`, and on the auth and API routes of the gateway', () => {
-		for (const url of ['/', '/vs', '/auth/session', '/api/games/numbers/stats']) {
+		for (const url of ['/', '/vs', '/auth/session', '/api/numbers/stats']) {
 			expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true)
 		}
 	})

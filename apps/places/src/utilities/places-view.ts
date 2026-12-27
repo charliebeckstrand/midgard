@@ -263,23 +263,6 @@ export function pickerRegions(holding: readonly string[], cut: string | null): s
 }
 
 /**
- * The region a panel is narrowed to: the one the view is cut to, or the one the
- * reader picked, where it holds any of the places on offer, and nothing
- * otherwise.
- *
- * A reader who opened the panel from a region has already made that narrowing,
- * so the panel starts where they were. It declines the ones that would not
- * narrow anything but the list to nothing: the whole atlas is not a region, and
- * a region holding none of these places would open on an empty table.
- *
- * @param region The region the view is cut to or the picked one, or `null` for the whole atlas.
- * @param regions The regions on offer. See {@link regionsHolding}.
- */
-export function openingRegion(region: string | null | undefined, regions: readonly string[]) {
-	return region != null && regions.includes(region) ? region : null
-}
-
-/**
  * The geocoder's state, which is what answers where the states atlas cannot: a
  * coastal place sits a little outside the generalized outline that plainly holds
  * it. Handed to `groupByRegion`, whose fallback this is.

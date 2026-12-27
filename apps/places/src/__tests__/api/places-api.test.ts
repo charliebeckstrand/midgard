@@ -142,7 +142,7 @@ afterEach(() => {
 describe('orderTrip', () => {
 	it('sends the ids of the visits in their order', async () => {
 		expect(await orderTrip('t1', ['b', 'a'])).toEqual({
-			path: '/api/trips/{id}/order',
+			path: '/api/places/trips/{id}/order',
 			init: { params: { path: { id: 't1' } }, body: { visitIds: ['b', 'a'] } },
 		})
 	})

@@ -130,6 +130,94 @@ export interface paths {
 		patch?: never
 		trace?: never
 	}
+	'/api/photos/uploads': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		get?: never
+		put?: never
+		/**
+		 * Start a photo upload
+		 * @description Answers with a key and a URL to PUT the photo to. Once uploaded, a visit, trip or vinyl record draft sends the key, and the save keeps the photo under a new key it answers with. An upload no save keeps within a day is deleted.
+		 */
+		post: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['PhotoUploadRequest']
+				}
+			}
+			responses: {
+				/** @description Upload ready */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['PhotoUpload']
+					}
+				}
+				/** @description Not a JPEG, PNG or WebP, or larger than 15 MB */
+				400: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No user role, or email not verified */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Too many uploads today */
+				429: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Photos are unavailable */
+				503: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
 	'/api/places': {
 		parameters: {
 			query?: never
@@ -221,7 +309,7 @@ export interface paths {
 						'application/json': components['schemas']['Error']
 					}
 				}
-				/** @description Already keeping 1000 places, or a photo is no longer available (`photo-missing`) */
+				/** @description Already keeping 1000 places (`too-many-places`), no room is left for it (`too-many-photos`, `too-much-data`), or a photo is no longer available (`photo-missing`) */
 				409: {
 					headers: {
 						[name: string]: unknown
@@ -302,7 +390,7 @@ export interface paths {
 						'application/json': components['schemas']['Error']
 					}
 				}
-				/** @description No place with that id */
+				/** @description No place with that id (`place-not-found`) */
 				404: {
 					headers: {
 						[name: string]: unknown
@@ -311,7 +399,7 @@ export interface paths {
 						'application/json': components['schemas']['Error']
 					}
 				}
-				/** @description A photo is no longer available (`photo-missing`) */
+				/** @description A photo is no longer available (`photo-missing`), or no room is left for it (`too-many-photos`, `too-much-data`) */
 				409: {
 					headers: {
 						[name: string]: unknown
@@ -361,7 +449,7 @@ export interface paths {
 						'application/json': components['schemas']['Error']
 					}
 				}
-				/** @description No place with that id */
+				/** @description No place with that id (`place-not-found`) */
 				404: {
 					headers: {
 						[name: string]: unknown
@@ -377,139 +465,7 @@ export interface paths {
 		patch?: never
 		trace?: never
 	}
-	'/api/visits': {
-		parameters: {
-			query?: never
-			header?: never
-			path?: never
-			cookie?: never
-		}
-		/**
-		 * List your visited regions
-		 * @description Each scope alphabetical. Before the first change, the regions of your places count as visited.
-		 */
-		get: {
-			parameters: {
-				query?: never
-				header?: never
-				path?: never
-				cookie?: never
-			}
-			requestBody?: never
-			responses: {
-				/** @description Visited regions */
-				200: {
-					headers: {
-						[name: string]: unknown
-					}
-					content: {
-						'application/json': components['schemas']['Visits']
-					}
-				}
-				/** @description Not signed in */
-				401: {
-					headers: {
-						[name: string]: unknown
-					}
-					content: {
-						'application/json': components['schemas']['Error']
-					}
-				}
-			}
-		}
-		put?: never
-		post?: never
-		delete?: never
-		options?: never
-		head?: never
-		patch?: never
-		trace?: never
-	}
-	'/api/visits/{scope}/{region}': {
-		parameters: {
-			query?: never
-			header?: never
-			path?: never
-			cookie?: never
-		}
-		get?: never
-		/**
-		 * Mark a region visited or not
-		 * @description Answers with both scopes. Sending it twice leaves the same set.
-		 */
-		put: {
-			parameters: {
-				query?: never
-				header?: never
-				path: {
-					/** @description The atlas a region is named by. Kept apart because names collide: Georgia is a state and a country. */
-					scope: 'states' | 'countries'
-					/** @description The name its atlas gives the region */
-					region: string
-				}
-				cookie?: never
-			}
-			requestBody: {
-				content: {
-					'application/json': components['schemas']['SetVisit']
-				}
-			}
-			responses: {
-				/** @description Visited regions */
-				200: {
-					headers: {
-						[name: string]: unknown
-					}
-					content: {
-						'application/json': components['schemas']['Visits']
-					}
-				}
-				/** @description Invalid scope, region or body */
-				400: {
-					headers: {
-						[name: string]: unknown
-					}
-					content: {
-						'application/json': components['schemas']['Error']
-					}
-				}
-				/** @description Not signed in */
-				401: {
-					headers: {
-						[name: string]: unknown
-					}
-					content: {
-						'application/json': components['schemas']['Error']
-					}
-				}
-				/** @description No user role, or email not verified */
-				403: {
-					headers: {
-						[name: string]: unknown
-					}
-					content: {
-						'application/json': components['schemas']['Error']
-					}
-				}
-				/** @description Already marking 1000 regions in the scope */
-				409: {
-					headers: {
-						[name: string]: unknown
-					}
-					content: {
-						'application/json': components['schemas']['Error']
-					}
-				}
-			}
-		}
-		post?: never
-		delete?: never
-		options?: never
-		head?: never
-		patch?: never
-		trace?: never
-	}
-	'/api/trips': {
+	'/api/places/trips': {
 		parameters: {
 			query?: never
 			header?: never
@@ -576,7 +532,7 @@ export interface paths {
 						'application/json': components['schemas']['CreatedTrip']
 					}
 				}
-				/** @description Invalid trip, a stop outside its days (`visit-outside-trip`), a stop naming no place of yours, or another user’s photo (`photo-not-yours`) */
+				/** @description Invalid trip, a stop outside its days (`visit-outside-trip`), a stop naming no place of yours (`stop-place-not-found`), or another user’s photo (`photo-not-yours`) */
 				400: {
 					headers: {
 						[name: string]: unknown
@@ -603,7 +559,7 @@ export interface paths {
 						'application/json': components['schemas']['Error']
 					}
 				}
-				/** @description Already keeping 1000 trips, or as many places or visits as allowed, or a photo is no longer available (`photo-missing`) */
+				/** @description Already keeping 1000 trips (`too-many-trips`), or as many places or visits as allowed (`too-many-places`, `too-many-visits`), no room is left for it (`too-many-photos`, `too-much-data`), or a photo is no longer available (`photo-missing`) */
 				409: {
 					headers: {
 						[name: string]: unknown
@@ -620,7 +576,7 @@ export interface paths {
 		patch?: never
 		trace?: never
 	}
-	'/api/trips/{id}': {
+	'/api/places/trips/{id}': {
 		parameters: {
 			query?: never
 			header?: never
@@ -684,7 +640,7 @@ export interface paths {
 						'application/json': components['schemas']['Error']
 					}
 				}
-				/** @description No trip with that id */
+				/** @description No trip with that id (`trip-not-found`) */
 				404: {
 					headers: {
 						[name: string]: unknown
@@ -693,7 +649,7 @@ export interface paths {
 						'application/json': components['schemas']['Error']
 					}
 				}
-				/** @description The new days would leave out one of its visits (`trip-days-exclude-visits`), or a photo is no longer available (`photo-missing`) */
+				/** @description The new days would leave out one of its visits (`trip-days-exclude-visits`), no room is left for it (`too-many-photos`, `too-much-data`), or a photo is no longer available (`photo-missing`) */
 				409: {
 					headers: {
 						[name: string]: unknown
@@ -746,7 +702,7 @@ export interface paths {
 						'application/json': components['schemas']['Error']
 					}
 				}
-				/** @description No trip with that id */
+				/** @description No trip with that id (`trip-not-found`) */
 				404: {
 					headers: {
 						[name: string]: unknown
@@ -762,7 +718,7 @@ export interface paths {
 		patch?: never
 		trace?: never
 	}
-	'/api/trips/{id}/order': {
+	'/api/places/trips/{id}/order': {
 		parameters: {
 			query?: never
 			header?: never
@@ -826,8 +782,17 @@ export interface paths {
 						'application/json': components['schemas']['Error']
 					}
 				}
-				/** @description No trip with that id */
+				/** @description No trip with that id (`trip-not-found`) */
 				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No room is left for it (`too-much-data`) */
+				409: {
 					headers: {
 						[name: string]: unknown
 					}
@@ -844,77 +809,7 @@ export interface paths {
 		patch?: never
 		trace?: never
 	}
-	'/api/photos/uploads': {
-		parameters: {
-			query?: never
-			header?: never
-			path?: never
-			cookie?: never
-		}
-		get?: never
-		put?: never
-		/**
-		 * Start a photo upload
-		 * @description Answers with a key and a URL to PUT the photo to. Once uploaded, a visit or trip draft sends the key, and the save keeps the photo under a new key it answers with. An upload no save keeps within a day is deleted.
-		 */
-		post: {
-			parameters: {
-				query?: never
-				header?: never
-				path?: never
-				cookie?: never
-			}
-			requestBody: {
-				content: {
-					'application/json': components['schemas']['PhotoUploadRequest']
-				}
-			}
-			responses: {
-				/** @description Upload ready */
-				200: {
-					headers: {
-						[name: string]: unknown
-					}
-					content: {
-						'application/json': components['schemas']['PhotoUpload']
-					}
-				}
-				/** @description Not a JPEG, PNG or WebP, or larger than 15 MB */
-				400: {
-					headers: {
-						[name: string]: unknown
-					}
-					content: {
-						'application/json': components['schemas']['Error']
-					}
-				}
-				/** @description Not signed in */
-				401: {
-					headers: {
-						[name: string]: unknown
-					}
-					content: {
-						'application/json': components['schemas']['Error']
-					}
-				}
-				/** @description No user role, or email not verified */
-				403: {
-					headers: {
-						[name: string]: unknown
-					}
-					content: {
-						'application/json': components['schemas']['Error']
-					}
-				}
-			}
-		}
-		delete?: never
-		options?: never
-		head?: never
-		patch?: never
-		trace?: never
-	}
-	'/api/predictions/{season}': {
+	'/api/picks/{season}': {
 		parameters: {
 			query?: never
 			header?: never
@@ -974,7 +869,7 @@ export interface paths {
 		patch?: never
 		trace?: never
 	}
-	'/api/predictions/{season}/{week}': {
+	'/api/picks/{season}/{week}': {
 		parameters: {
 			query?: never
 			header?: never
@@ -1033,6 +928,15 @@ export interface paths {
 				}
 				/** @description No user role, or email not verified */
 				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No room is left for it (`too-much-data`) */
+				409: {
 					headers: {
 						[name: string]: unknown
 					}
@@ -1102,7 +1006,7 @@ export interface paths {
 		patch?: never
 		trace?: never
 	}
-	'/api/games/numbers/stats': {
+	'/api/numbers/stats': {
 		parameters: {
 			query?: never
 			header?: never
@@ -1150,7 +1054,7 @@ export interface paths {
 		patch?: never
 		trace?: never
 	}
-	'/api/games/numbers/results': {
+	'/api/numbers/results': {
 		parameters: {
 			query?: never
 			header?: never
@@ -1212,8 +1116,725 @@ export interface paths {
 						'application/json': components['schemas']['Error']
 					}
 				}
+				/** @description No room is left for it (`too-much-data`) */
+				409: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
 			}
 		}
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
+	'/api/vinyl/folders': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		/**
+		 * List your folders
+		 * @description In the order you put them.
+		 */
+		get: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Folders */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['VinylFolderList']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		put?: never
+		/**
+		 * Add a folder
+		 * @description It comes after the others. `recordIds` move into it in the same change.
+		 */
+		post: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['NewVinylFolder']
+				}
+			}
+			responses: {
+				/** @description Folder added */
+				201: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['VinylFolder']
+					}
+				}
+				/** @description Invalid folder */
+				400: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No user role, or email not verified */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Already keeping 200 folders (`too-many-folders`) */
+				409: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
+	'/api/vinyl/folders/order': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		get?: never
+		/**
+		 * Order your folders
+		 * @description A folder that the order leaves out comes last.
+		 */
+		put: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['VinylFolderOrder']
+				}
+			}
+			responses: {
+				/** @description Folders ordered */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['VinylFolderList']
+					}
+				}
+				/** @description Invalid order */
+				400: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No user role, or email not verified */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		post?: never
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
+	'/api/vinyl/folders/{id}': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		get?: never
+		/** Rename a folder */
+		put: {
+			parameters: {
+				query?: never
+				header?: never
+				path: {
+					/** @description The id of the folder */
+					id: string
+				}
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['VinylFolderDraft']
+				}
+			}
+			responses: {
+				/** @description Folder renamed */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['VinylFolder']
+					}
+				}
+				/** @description Invalid folder */
+				400: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No user role, or email not verified */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No folder with that id (`folder-not-found`) */
+				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		post?: never
+		/**
+		 * Remove a folder
+		 * @description Its records stay, in no folder.
+		 */
+		delete: {
+			parameters: {
+				query?: never
+				header?: never
+				path: {
+					/** @description The id of the folder */
+					id: string
+				}
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Folder removed */
+				204: {
+					headers: {
+						[name: string]: unknown
+					}
+					content?: never
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No user role, or email not verified */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No folder with that id (`folder-not-found`) */
+				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
+	'/api/vinyl': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		/**
+		 * List your records
+		 * @description Newest added first, without their tracks.
+		 */
+		get: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Records */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['VinylRecordList']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		put?: never
+		/** Add a record */
+		post: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['NewVinylRecord']
+				}
+			}
+			responses: {
+				/** @description Record added */
+				201: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['VinylRecord']
+					}
+				}
+				/** @description Invalid record, or another user’s photo (`photo-not-yours`) */
+				400: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No user role, or email not verified */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No folder with that id (`folder-not-found`) */
+				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Already keeping 5000 records (`too-many-records`), no room is left for it (`too-many-photos`, `too-much-data`), or a photo is no longer available (`photo-missing`) */
+				409: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
+	'/api/vinyl/move': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		get?: never
+		put?: never
+		/**
+		 * Move records to a folder
+		 * @description All in one change.
+		 */
+		post: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['MoveVinylRecords']
+				}
+			}
+			responses: {
+				/** @description Records moved */
+				204: {
+					headers: {
+						[name: string]: unknown
+					}
+					content?: never
+				}
+				/** @description Invalid ids */
+				400: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No user role, or email not verified */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No folder with that id (`folder-not-found`) */
+				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
+	'/api/vinyl/remove': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		get?: never
+		put?: never
+		/**
+		 * Remove records
+		 * @description All in one change. Their photos are deleted.
+		 */
+		post: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['RemoveVinylRecords']
+				}
+			}
+			responses: {
+				/** @description Records removed */
+				204: {
+					headers: {
+						[name: string]: unknown
+					}
+					content?: never
+				}
+				/** @description Invalid ids */
+				400: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No user role, or email not verified */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
+	'/api/vinyl/{id}': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		/**
+		 * Get a record
+		 * @description With its tracks.
+		 */
+		get: {
+			parameters: {
+				query?: never
+				header?: never
+				path: {
+					/** @description The id of the record */
+					id: string
+				}
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Record */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['VinylRecord']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No record with that id (`record-not-found`) */
+				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		/**
+		 * Replace a record
+		 * @description Keeps its id, its folder and when it was added.
+		 */
+		put: {
+			parameters: {
+				query?: never
+				header?: never
+				path: {
+					/** @description The id of the record */
+					id: string
+				}
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['VinylRecordDraft']
+				}
+			}
+			responses: {
+				/** @description Record replaced */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['VinylRecord']
+					}
+				}
+				/** @description Invalid record, or another user’s photo (`photo-not-yours`) */
+				400: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No user role, or email not verified */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No record with that id (`record-not-found`) */
+				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description A photo is no longer available (`photo-missing`), or no room is left for it (`too-many-photos`, `too-much-data`) */
+				409: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		post?: never
 		delete?: never
 		options?: never
 		head?: never
@@ -1238,20 +1859,33 @@ export interface components {
 					 * @description Connection status
 					 * @enum {string}
 					 */
-					status: 'up' | 'down' | 'unknown'
+					status: 'up' | 'down'
 					latency: number
 				}
 			}
 		}
+		/** @description What each app keeps about the user, by the app’s name */
 		AccountData: {
-			places: components['schemas']['PlaceList']
-			visits: components['schemas']['Visits']
-			trips: components['schemas']['TripList']
-			/** @description The NFL picks, by season */
-			predictions: {
-				[key: string]: components['schemas']['SeasonPicks']
-			}
-			numbers: components['schemas']['StoredNumbers']
+			[key: string]: unknown
+		}
+		Error: {
+			error: string
+			message: string
+			statusCode: number
+			/** @description A stable name for the error, when the service gives one */
+			code?: string
+		}
+		PhotoUpload: {
+			/** @description What a draft sends for the photo once it is uploaded */
+			key: string
+			/** @description PUT the photo here within five minutes, with the same `content-type` and exactly `size` bytes */
+			uploadUrl: string
+		}
+		PhotoUploadRequest: {
+			/** @enum {string} */
+			contentType: 'image/jpeg' | 'image/png' | 'image/webp'
+			/** @description The size of the photo in bytes, at most 15 MB */
+			size: number
 		}
 		PlaceList: components['schemas']['Place'][]
 		Place: components['schemas']['Location'] & {
@@ -1304,9 +1938,33 @@ export interface components {
 			latitude: number
 			longitude: number
 		}
-		Visits: {
-			states: string[]
-			countries: string[]
+		PlaceDraft: components['schemas']['Location'] & {
+			/** @description The business or place name */
+			name: string
+			category: components['schemas']['PlaceCategory']
+			/**
+			 * @description The website, as the user typed it. It can leave out the scheme, and a link to it then opens `https://`
+			 * @example katzs.com
+			 */
+			url?: string
+			visits: components['schemas']['VisitDraft'][]
+		}
+		VisitDraft: {
+			/** @description The id of a stored visit, kept on a write. Mimir gives a new visit its id. */
+			id?: string
+			/**
+			 * Format: date
+			 * @description The day of the visit
+			 * @example 2026-09-27
+			 */
+			visitedAt: string
+			/** @description 0.5 to 5 in half steps, or 0 for none */
+			rating: number
+			review?: string
+			/** @description The user's trip the visit was part of. `visitedAt` must fall in its days. */
+			tripId?: string
+			/** @description Pictures of the visit, in the order the user put them */
+			photos: string[]
 		}
 		/** @description Newest `startsOn` first */
 		TripList: components['schemas']['Trip'][]
@@ -1342,80 +2000,6 @@ export interface components {
 			country?: string
 			latitude?: number
 			longitude?: number
-		}
-		/** @description The picks of each week with any, by week number */
-		SeasonPicks: {
-			[key: string]: components['schemas']['WeekPicks']
-		}
-		/** @description The pick of each game id: the picked team and its line when it was saved */
-		WeekPicks: {
-			[key: string]: {
-				team: string
-				line: number | null
-			}
-		}
-		/** @description The results of the numbers app, by mode */
-		StoredNumbers: {
-			solo: {
-				/** @description How many runs ended on each score, from 0 to 20 */
-				scores: number[]
-				/** @description Vs CPU only: the runs that came with `beatCpu`, from 2026-11-16, and the runs of those that beat the CPU */
-				cpu?: {
-					played: number
-					beat: number
-				}
-				/** @description The seed of each counted run, from 2026-11-18. A later run of one of these seeds is a replay, and counts nowhere. */
-				seeds?: string[]
-			}
-			vsCpu: {
-				/** @description How many runs ended on each score, from 0 to 20 */
-				scores: number[]
-				/** @description Vs CPU only: the runs that came with `beatCpu`, from 2026-11-16, and the runs of those that beat the CPU */
-				cpu?: {
-					played: number
-					beat: number
-				}
-				/** @description The seed of each counted run, from 2026-11-18. A later run of one of these seeds is a replay, and counts nowhere. */
-				seeds?: string[]
-			}
-		}
-		Error: {
-			error: string
-			message: string
-			statusCode: number
-			/** @description A stable name for the error, when the service gives one */
-			code?: string
-		}
-		PlaceDraft: components['schemas']['Location'] & {
-			/** @description The business or place name */
-			name: string
-			category: components['schemas']['PlaceCategory']
-			/**
-			 * @description The website, as the user typed it. It can leave out the scheme, and a link to it then opens `https://`
-			 * @example katzs.com
-			 */
-			url?: string
-			visits: components['schemas']['VisitDraft'][]
-		}
-		VisitDraft: {
-			/** @description The id of a stored visit, kept on a write. Mimir gives a new visit its id. */
-			id?: string
-			/**
-			 * Format: date
-			 * @description The day of the visit
-			 * @example 2026-09-27
-			 */
-			visitedAt: string
-			/** @description 0.5 to 5 in half steps, or 0 for none */
-			rating: number
-			review?: string
-			/** @description The user's trip the visit was part of. `visitedAt` must fall in its days. */
-			tripId?: string
-			/** @description Pictures of the visit, in the order the user put them */
-			photos: string[]
-		}
-		SetVisit: {
-			visited: boolean
 		}
 		CreatedTrip: {
 			trip: components['schemas']['Trip']
@@ -1456,17 +2040,16 @@ export interface components {
 			/** @description The ids of visits of the trip, first to last */
 			visitIds: string[]
 		}
-		PhotoUpload: {
-			/** @description What a draft sends for the photo once it is uploaded */
-			key: string
-			/** @description PUT the photo here within five minutes, with the same `content-type` and exactly `size` bytes */
-			uploadUrl: string
+		/** @description The picks of each week with any, by week number */
+		SeasonPicks: {
+			[key: string]: components['schemas']['WeekPicks']
 		}
-		PhotoUploadRequest: {
-			/** @enum {string} */
-			contentType: 'image/jpeg' | 'image/png' | 'image/webp'
-			/** @description The size of the photo in bytes, at most 15 MB */
-			size: number
+		/** @description The pick of each game id: the picked team and its line when it was saved */
+		WeekPicks: {
+			[key: string]: {
+				team: string
+				line: number | null
+			}
 		}
 		SavePicks: {
 			picks: components['schemas']['WeekPicks']
@@ -1501,6 +2084,232 @@ export interface components {
 			mode: 'solo' | 'vsCpu'
 			/** @description Whether a vs CPU run ended with more slots filled than the CPU, for the share of wins. A solo run ignores it. */
 			beatCpu?: boolean
+		}
+		/** @description In the order the user put them */
+		VinylFolderList: components['schemas']['VinylFolder'][]
+		VinylFolder: {
+			id: string
+			name: string
+		}
+		NewVinylFolder: components['schemas']['VinylFolderDraft'] & {
+			/** @description Records that move into the new folder. An id that names none is left out. */
+			recordIds?: string[]
+		}
+		VinylFolderDraft: {
+			name: string
+		}
+		VinylFolderOrder: {
+			/** @description The ids of your folders, first to last */
+			ids: string[]
+		}
+		/** @description Newest added first */
+		VinylRecordList: components['schemas']['VinylRecordSummary'][]
+		/** @description A record without its tracks */
+		VinylRecordSummary: {
+			id: string
+			/** @description When it was added, ISO 8601 */
+			createdAt: string
+			/** @description The folder it is in, if any */
+			folderId?: string
+			title: string
+			/** @description The artists as the sleeve credits them */
+			artist: string
+			/**
+			 * @description The artists as a list sorts them
+			 * @example Beatles, The
+			 */
+			artistSort?: string
+			/** @description The year the album first came out */
+			year?: number
+			/**
+			 * @description When this pressing came out, as much of the date as is known
+			 * @example 1977-02
+			 */
+			releasedOn?: string
+			/** @description Where this pressing came out, by its MusicBrainz code: `US`, or `XE` for Europe */
+			country?: string
+			label?: string
+			/**
+			 * @description The number on the spine
+			 * @example BSK 3010
+			 */
+			catalogNumber?: string
+			barcode?: string
+			/**
+			 * @description The size of the disc, where it is known
+			 * @enum {string}
+			 */
+			format?: '12-inch' | '10-inch' | '7-inch' | 'other'
+			discs?: number
+			genres: string[]
+			/**
+			 * Format: uuid
+			 * @description The MusicBrainz release it was added from. A record typed by hand has none.
+			 */
+			releaseId?: string
+			/**
+			 * Format: uuid
+			 * @description The MusicBrainz release group of the release: the album of all its pressings
+			 */
+			releaseGroupId?: string
+			mediaCondition?: components['schemas']['VinylGrade']
+			sleeveCondition?: components['schemas']['VinylGrade']
+			/** Format: date */
+			purchasedOn?: string
+			/** @description What the user paid */
+			price?: {
+				amount: number
+				/** @example USD */
+				currency: string
+			}
+			/** @description Where the user bought it */
+			store?: string
+			/** @description 0.5 to 5 in half steps, or 0 for none */
+			rating: number
+			notes?: string
+			cover?: components['schemas']['VinylCover']
+			photos: components['schemas']['Photo'][]
+		}
+		/**
+		 * @description The Goldmine scale: mint, near mint, very good plus, very good, good plus, good, fair, poor
+		 * @enum {string}
+		 */
+		VinylGrade: 'M' | 'NM' | 'VG+' | 'VG' | 'G+' | 'G' | 'F' | 'P'
+		/** @description The front cover: of a MusicBrainz release or release group in the Cover Art Archive, or a photo. A record without one has a plain sleeve. */
+		VinylCover:
+			| {
+					/** @enum {string} */
+					kind: 'release'
+					/** Format: uuid */
+					id: string
+			  }
+			| {
+					/** @enum {string} */
+					kind: 'release-group'
+					/** Format: uuid */
+					id: string
+			  }
+			| components['schemas']['VinylPhotoCover']
+		VinylPhotoCover: components['schemas']['Photo'] & {
+			/** @enum {string} */
+			kind: 'photo'
+		}
+		/** @description A record with its tracks */
+		VinylRecord: components['schemas']['VinylRecordSummary'] & {
+			/** @description In the order of the sides */
+			tracks: components['schemas']['VinylTrack'][]
+		}
+		VinylTrack: {
+			/**
+			 * @description The side and number
+			 * @example A1
+			 */
+			position: string
+			title: string
+			seconds?: number
+		}
+		NewVinylRecord: components['schemas']['VinylRecordDraft'] & {
+			/**
+			 * Format: uuid
+			 * @description The folder it goes in
+			 */
+			folderId?: string
+		}
+		/** @description The front cover: of a MusicBrainz release or release group in the Cover Art Archive, or a photo. A record without one has a plain sleeve. */
+		VinylCoverDraft:
+			| {
+					/** @enum {string} */
+					kind: 'release'
+					/** Format: uuid */
+					id: string
+			  }
+			| {
+					/** @enum {string} */
+					kind: 'release-group'
+					/** Format: uuid */
+					id: string
+			  }
+			| {
+					/** @enum {string} */
+					kind: 'photo'
+					/** @description The key `POST /api/photos/uploads` gave, or a stored photo’s key */
+					key: string
+			  }
+		VinylRecordDraft: {
+			title: string
+			/** @description The artists as the sleeve credits them */
+			artist: string
+			/**
+			 * @description The artists as a list sorts them
+			 * @example Beatles, The
+			 */
+			artistSort?: string
+			/** @description The year the album first came out */
+			year?: number
+			/**
+			 * @description When this pressing came out, as much of the date as is known
+			 * @example 1977-02
+			 */
+			releasedOn?: string
+			/** @description Where this pressing came out, by its MusicBrainz code: `US`, or `XE` for Europe */
+			country?: string
+			label?: string
+			/**
+			 * @description The number on the spine
+			 * @example BSK 3010
+			 */
+			catalogNumber?: string
+			barcode?: string
+			/**
+			 * @description The size of the disc, where it is known
+			 * @enum {string}
+			 */
+			format?: '12-inch' | '10-inch' | '7-inch' | 'other'
+			discs?: number
+			genres: string[]
+			/**
+			 * Format: uuid
+			 * @description The MusicBrainz release it was added from. A record typed by hand has none.
+			 */
+			releaseId?: string
+			/**
+			 * Format: uuid
+			 * @description The MusicBrainz release group of the release: the album of all its pressings
+			 */
+			releaseGroupId?: string
+			mediaCondition?: components['schemas']['VinylGrade']
+			sleeveCondition?: components['schemas']['VinylGrade']
+			/** Format: date */
+			purchasedOn?: string
+			/** @description What the user paid */
+			price?: {
+				amount: number
+				/** @example USD */
+				currency: string
+			}
+			/** @description Where the user bought it */
+			store?: string
+			/** @description 0.5 to 5 in half steps, or 0 for none */
+			rating: number
+			notes?: string
+			/** @description In the order of the sides */
+			tracks: components['schemas']['VinylTrack'][]
+			cover?: components['schemas']['VinylCoverDraft']
+			/** @description Pictures of the user’s copy, in the order they put them. Apart from `cover` */
+			photos: string[]
+		}
+		MoveVinylRecords: {
+			/** @description Records of yours. An id that names none is left out. */
+			ids: string[]
+			/**
+			 * Format: uuid
+			 * @description `null` for no folder
+			 */
+			folderId: string | null
+		}
+		RemoveVinylRecords: {
+			/** @description Records of yours. An id that names none is left out. */
+			ids: string[]
 		}
 	}
 	responses: never
