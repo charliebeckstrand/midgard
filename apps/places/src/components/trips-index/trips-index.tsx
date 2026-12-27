@@ -1,11 +1,16 @@
 'use client'
 
+import { Luggage } from 'lucide-react'
 import { useMemo } from 'react'
+import { RECORD_KIND_META } from '../../constants'
 import type { Trip } from '../../types'
 import type { RecordRegions } from '../../utilities/places-view'
 import type { IndexFrame } from '../index-drawer'
-import { IndexDrawer, IndexGrid } from '../index-drawer'
+import { IndexDrawer, IndexGrid, IndexTile } from '../index-drawer'
 import { tripColumns } from './trip-columns'
+
+/** The tile of a trip. It is the same for each trip, so it has no name. */
+const tripTile = () => <IndexTile icon={Luggage} color={RECORD_KIND_META.trips.color} />
 
 /** Props for {@link TripsIndex}. See {@link IndexFrame} for the frame. */
 export type TripsIndexProps = IndexFrame & {
@@ -49,8 +54,9 @@ export function TripsIndex({
 				regionsByItem={regionsByTrip}
 				region={region}
 				columns={columns}
-				// The city and the places are in the record that the row opens.
-				phoneColumns={['name', 'region', ['dates']]}
+				// The region and the places are in the record that the row opens.
+				phoneColumns={['name', 'dates']}
+				phoneLead={tripTile}
 				sort={{ defaultValue: [{ column: 'dates', direction: 'desc' }] }}
 				searchPlaceholder="Find a trip"
 				empty="No trips match."

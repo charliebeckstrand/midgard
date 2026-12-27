@@ -36,6 +36,8 @@ export type IndexGridProps<T extends MapRecord> = {
 	columns: GridColumn<T>[]
 	/** The columns that a row shows on a phone, the name first (see `GridProps.phoneColumns`). */
 	phoneColumns: GridProps<T>['phoneColumns']
+	/** The tile at the start of a row on a phone (see `GridProps.phoneLead`). */
+	phoneLead: GridProps<T>['phoneLead']
 	/** The order the grid opens in. */
 	sort: GridProps<T>['sort']
 	/** The placeholder of the search of the grid. */
@@ -84,6 +86,7 @@ export function IndexGrid<T extends MapRecord>({
 	region,
 	columns,
 	phoneColumns,
+	phoneLead,
 	sort,
 	searchPlaceholder,
 	empty,
@@ -140,6 +143,7 @@ export function IndexGrid<T extends MapRecord>({
 			<Grid<T>
 				columns={columns}
 				phoneColumns={phoneColumns}
+				phoneLead={phoneLead}
 				rows={rows}
 				// The second filter, on the grid's own row across from its search, because
 				// the two do the same job. With every row in one region there is no choice

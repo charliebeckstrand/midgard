@@ -139,6 +139,82 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 		return top + height / 2
 	}
 
+	it.each<{ phoneColumns: GridProps<Row>['phoneColumns'] }>([
+		{ phoneColumns: ['name'] },
+		{ phoneColumns: ['name', 'id', ['count']] },
+	])('puts the picture on the center of the row, beside its lines: $phoneColumns', (props) => {
+		const { container, row, cell } = renderPhone({
+			...props,
+			phoneLead: () => <i data-testid="lead" className="size-full" />,
+		})
+
+		const picture = present(row.querySelector('[data-testid=lead]'), 'the picture')
+
+		const box = picture.getBoundingClientRect()
+
+		expect([box.width, box.height]).toEqual([40, 40])
+
+		// The rule of the row takes 1px of its height.
+		expect(Math.abs(middle(picture) - middle(row))).toBeLessThanOrEqual(0.5)
+
+		expect(box.left).toBe(row.getBoundingClientRect().left)
+
+		// The title is pinned, and the picture is outside its clip.
+		expect(present(picture.closest('td'), 'the cell')).not.toBe(cell('name'))
+
+		// 12px is between the picture and the text of the title.
+		const text = present(cell('name').querySelector('[data-grid-content]'), 'the title')
+
+		expect(text.getBoundingClientRect().left - box.right).toBeCloseTo(12, 0)
+
+		expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(56)
+
+		const region = getSlot(container, 'table')
+
+		expect(region.scrollWidth).toBe(region.clientWidth)
+	})
+
+	it('gives each column a line and centers the controls on the row beside a picture', () => {
+		const { row, cell } = renderPhone({
+			columns: [{ id: 'pick', selectable: true }, ...columns],
+			phoneColumns: ['name', 'id', 'count'],
+			phoneLead: () => <i data-testid="lead" />,
+		})
+
+		const box = (id: string) => cell(id).getBoundingClientRect()
+
+		const button = present(row.querySelector('button[aria-label=Do]'), 'the button')
+
+		const checkbox = getSlot(row, 'checkbox')
+
+		for (const control of [button, checkbox]) {
+			expect(Math.abs(middle(control) - middle(row))).toBeLessThanOrEqual(1)
+		}
+
+		// The lines are under each other, between the two controls.
+		expect(box('id').top).toBeGreaterThan(box('name').top)
+
+		expect(box('count').top).toBeGreaterThan(box('id').top)
+
+		for (const id of ['name', 'id', 'count']) {
+			expect(box(id).left).toBe(box('name').left)
+
+			expect(box(id).left).toBeGreaterThanOrEqual(checkbox.getBoundingClientRect().right)
+
+			expect(box(id).right).toBeLessThanOrEqual(button.getBoundingClientRect().left)
+		}
+	})
+
+	it('leaves the wash of a striped row to the row, under its picture too', () => {
+		const { container } = renderPhone({ striped: true, phoneLead: () => <i data-testid="lead" /> })
+
+		const washes = [...container.querySelectorAll('[data-testid=lead]')].map((picture) =>
+			getComputedStyle(present(picture.closest('td'), 'the cell')).getPropertyValue('--row-wash'),
+		)
+
+		expect(washes).toEqual(rows.map(() => ''))
+	})
+
 	it('centers the checkbox on the title line', () => {
 		const { row, cell } = renderPhone({
 			columns: [{ id: 'pick', selectable: true }, ...columns],

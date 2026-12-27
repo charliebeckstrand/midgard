@@ -30,7 +30,6 @@ function renderPlaces(places = [place('a')], regions = ['Oregon'], region: strin
 }
 
 describe('PlacesIndex', () => {
-	// A row on a phone shows its values in the order of the columns.
 	it('shows where a place is, then its last visit, before its category', () => {
 		renderPlaces()
 
@@ -86,12 +85,36 @@ describe('PlacesIndex', () => {
 		expect(screen.getByRole('gridcell', { name: 'Feb 1, 2026' })).toBeInTheDocument()
 	})
 
-	// jsdom has no layout, so the class stands for the full line.
-	it('gives the last visit a full line on a phone', () => {
+	// jsdom has no layout, so the class stands for what a phone shows. The lines are
+	// in the order of the columns.
+	it('shows the region and the last visit of a place, and no category column, on a phone', () => {
 		renderPlaces()
 
-		expect(screen.getByRole('gridcell', { name: 'Aug 15, 2026' })).toHaveClass('max-sm:basis-full')
+		expect(screen.getByRole('gridcell', { name: 'Oregon' })).toHaveClass('order-3')
+
+		expect(screen.getByRole('gridcell', { name: 'Aug 15, 2026' })).toHaveClass('order-3')
+
+		expect(screen.getByText('Food').closest('td')).toHaveClass('[:where(&)]:hidden')
 	})
+
+	it.each([
+		{ category: 'food', name: 'Food', icon: 'utensils', color: 'blue' },
+		{ category: 'entertainment', name: 'Entertainment', icon: 'ticket', color: 'violet' },
+		{ category: 'nature', name: 'Nature', icon: 'mountain', color: 'green' },
+		{ category: 'shopping', name: 'Shopping', icon: 'shirt', color: 'rose' },
+		{ category: 'other', name: 'Other', icon: 'map-pin', color: 'zinc' },
+	] as const)(
+		'shows a $category place as a $color tile that names it',
+		({ category, name, icon, color }) => {
+			renderPlaces([place('a', { category })])
+
+			const image = screen.getByRole('img', { name })
+
+			expect(image).toHaveClass(`lucide-${icon}`)
+
+			expect(image.parentElement).toHaveClass(`bg-${color}-100`)
+		},
+	)
 
 	it('shows no last visit for a plan', () => {
 		renderPlaces([

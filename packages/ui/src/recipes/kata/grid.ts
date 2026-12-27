@@ -360,7 +360,7 @@ export const k = {
 		content: '@lg:ms-auto',
 	},
 	// The phone layout (`phoneColumns`), below the first breakpoint. Each row is a
-	// flex box in place of a table row. The classes are on the same elements that
+	// flex box in place of a table row, or a grid with a picture (see `lead`). The classes are on the same elements that
 	// the table has, so no element mounts twice, and the first paint is right.
 	// From `sm`, each class goes back to the table. A margin, an `order`, and a
 	// flex size do nothing on a table cell, so they need no class to go back.
@@ -375,7 +375,7 @@ export const k = {
 			'[&>tbody]:block sm:[&>tbody]:table-row-group',
 			// Each row, the spacers of a window and the empty state included. A cell
 			// that spans the columns fills its row.
-			'[&>tbody>tr]:flex sm:[&>tbody>tr]:table-row',
+			'[&>tbody>tr]:[display:var(--phone-row,flex)] sm:[&>tbody>tr]:table-row',
 			'[&>tbody>tr>[colspan]]:min-w-0 [&>tbody>tr>[colspan]]:flex-1',
 		],
 		// The cell rules of an `outline` table do not show. The rule of the row does.
@@ -393,6 +393,34 @@ export const k = {
 		],
 		// On a data row with a last line, which starts after a break of its own.
 		last: "after:order-4 after:basis-full after:content-[''] sm:after:content-none",
+		// A row with a picture at its start (`phoneLead`). The row is a grid,
+		// not a flex box. The controls then sit on the center of all the lines, and each
+		// line keeps their width free. Its columns are two for
+		// the grip and the checkbox, one for the lines, and one for the actions. The
+		// picture is out of the flow, and the row keeps its place free.
+		lead: {
+			// The start padding is the width of the picture and 4px, to which the cell of
+			// the title adds its own padding. The least height keeps 8px above and below
+			// the picture in a row of one line.
+			row: [
+				'[--phone-row:grid] grid-cols-[auto_auto_minmax(0,1fr)_auto]',
+				'before:content-none after:content-none',
+				'relative min-h-14 content-center ps-11 sm:static sm:min-h-0 sm:ps-0',
+			],
+			// The place of a cell in the grid. A control spans more rows than a row has
+			// lines, and a row with no cell has no height.
+			place: {
+				title: 'col-start-3 row-start-1',
+				value: 'col-start-3',
+				last: 'col-start-3',
+				start: 'row-[1/span_20]',
+				end: 'col-start-4 row-[1/span_20]',
+				hidden: '',
+			},
+			// The wash is on the row, as for the other cells (see `cell.base`).
+			cell: 'absolute inset-y-0 start-0 flex items-center p-0 [--row-wash:initial] sm:hidden',
+			box: 'flex size-10 items-center justify-center',
+		},
 		// The classes that take the place of a class of the cell itself. They go before
 		// the `className` of the column, which thus wins over them. Each reads one
 		// property that changes at `sm`, so the column drops the two values with it.
@@ -436,7 +464,7 @@ export const k = {
 			],
 			hidden: '[:where(&)]:hidden sm:[:where(&)]:table-cell',
 			// A cell of a loading row has no content to give it a width, so the values
-			// share their line.
+			// share their line. In a grid (see `lead`), each one fills its line.
 			loading: 'flex-1',
 			// A pinned cell does not stick here, so it needs no fill to cover the cells
 			// under it (see `hostSurface`). The containment keeps the cell the

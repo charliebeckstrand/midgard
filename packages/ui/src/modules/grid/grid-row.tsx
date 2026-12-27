@@ -480,6 +480,16 @@ export function GridRowImpl<T>({
 					/>
 				)
 			})}
+			{phone?.lead && (
+				// Last in the row, because the rules of an `outline` table select the first
+				// cell. The role is that of the other cells, which a cursor changes.
+				<TableCell
+					role={(columns[0] && cellPropsAt(columns[0], row, dataRowIndex)?.role) ?? 'cell'}
+					className={cn(k.phone.lead.cell)}
+				>
+					<div className={k.phone.lead.box}>{phone.lead(row as never)}</div>
+				</TableCell>
+			)}
 		</Row>
 	)
 }

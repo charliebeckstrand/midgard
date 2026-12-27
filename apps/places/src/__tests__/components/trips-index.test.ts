@@ -118,8 +118,8 @@ describe('TripsIndex', () => {
 		expect(menu.closest('td')).toHaveClass('max-sm:pe-1')
 	})
 
-	// jsdom has no layout, so the class of the last line stands for the line.
-	it('puts the dates of a trip on a line of their own on a phone', () => {
+	// jsdom has no layout, so the class stands for what a phone shows.
+	it('shows the dates of a trip and not its region on a phone', () => {
 		render(
 			h(TripsIndex, {
 				open: true,
@@ -134,9 +134,16 @@ describe('TripsIndex', () => {
 			}),
 		)
 
-		expect(screen.getByText('Portugal').closest('td')).toHaveClass('order-3')
+		expect(screen.getByText('Portugal').closest('td')).toHaveClass('[:where(&)]:hidden')
 
-		expect(screen.getByText(/2026/).closest('td')).toHaveClass('order-5')
+		expect(screen.getByText(/2026/).closest('td')).toHaveClass('order-3')
+
+		// The tile is the same for each trip, so it has no name.
+		const icon = screen.getByRole('row', { name: /Lisbon/ }).querySelector('.lucide-luggage')
+
+		expect(icon).toHaveAttribute('aria-hidden', 'true')
+
+		expect(icon?.parentElement).toHaveClass('bg-amber-100')
 	})
 
 	it('leaves the width and the name of the actions column to the grid', () => {

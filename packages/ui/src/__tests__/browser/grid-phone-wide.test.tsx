@@ -34,7 +34,7 @@ describe('Grid phoneColumns on a wide screen (real browser)', () => {
 	]
 
 	/** The computed style of the table and each part of it, by property. */
-	function styles(props: Pick<GridProps<Row>, 'phoneColumns'>, outline: boolean) {
+	function styles(props: Pick<GridProps<Row>, 'phoneColumns' | 'phoneLead'>, outline: boolean) {
 		const { container, unmount } = renderUI(
 			<Grid<Row>
 				columns={columns}
@@ -49,10 +49,11 @@ describe('Grid phoneColumns on a wide screen (real browser)', () => {
 
 		const table = present(getSlot(container, 'table').querySelector('table'), 'the table')
 
+		// The cell of the picture of a phone row is not on screen, so it is no part.
 		const parts = [
 			table,
 			...table.querySelectorAll<HTMLElement>('colgroup, thead, tbody, tr, td, td *'),
-		]
+		].filter((part) => part.getClientRects().length > 0 || !part.closest('td'))
 
 		const read = parts.map((part) => {
 			const style = getComputedStyle(part)
@@ -79,18 +80,21 @@ describe('Grid phoneColumns on a wide screen (real browser)', () => {
 	 * The flex, alignment, and margin properties, which a table part does not read, and the
 	 * border color of a row, whose border has no width.
 	 */
-	const INERT = /^(?:border-.*color$|order|flex-|align-self|align-items|margin-|clip-path|contain$)/
+	const INERT =
+		/^(?:border-.*color$|order|flex-|grid-|align-self|align-items|align-content$|margin-|clip-path|contain$)/
 
 	it.each([
 		{ outline: false, phoneColumns: ['name', 'city'] },
 		{ outline: true, phoneColumns: ['name', 'city'] },
 		{ outline: false, phoneColumns: ['name', ['city']] },
-	] satisfies Pick<GridProps<Row>, 'outline' | 'phoneColumns'>[])(
+		{ outline: false, phoneColumns: ['name', 'city'], phoneLead: () => 'Picture' },
+		{ outline: true, phoneColumns: ['name', 'city'], phoneLead: () => 'Picture' },
+	] satisfies Pick<GridProps<Row>, 'outline' | 'phoneColumns' | 'phoneLead'>[])(
 		'has the style of a grid with none: %o',
-		({ outline, phoneColumns }) => {
+		({ outline, ...layout }) => {
 			const plain = styles({}, outline)
 
-			const phone = styles({ phoneColumns }, outline)
+			const phone = styles(layout, outline)
 
 			expect(phone).toHaveLength(plain.length)
 
