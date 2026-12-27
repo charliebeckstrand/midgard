@@ -296,7 +296,9 @@ describe('the two maps', () => {
 		const span = (ids: ReadonlySet<string> | undefined) => {
 			const xs = [...paths]
 				.filter(([id]) => ids?.has(id))
-				.flatMap(([, path]) => [...path.matchAll(/M(-?[\d.]+)/g)].map((match) => Number(match[1])))
+				.flatMap(([, path]) =>
+					[...path.matchAll(/[ML](-?[\d.]+),/g)].map((match) => Number(match[1])),
+				)
 
 			return [Math.min(...xs), Math.max(...xs)] as const
 		}

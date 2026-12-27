@@ -25,7 +25,7 @@ pnpm --filter elections test
 
 The repository holds the result of New Zealand ("The declared results", below).
 [civicAPI](https://civicapi.org) gives the results of the US and Brazil.
-It is free, needs no key, and asks for attribution, which the footer of each page with results gives.
+It is free, needs no key, and asks for attribution, which the footer of each page with its results gives.
 The server of the app is the only reader.
 `src/server/civic.ts` reads `race/{id}`, and the reader of the country (`reader.ts` in `src/countries/<code>`) reads each field of the answer into the types of the app.
 A reader fails closed: an answer without a field that the screens need throws, and the error page shows it.

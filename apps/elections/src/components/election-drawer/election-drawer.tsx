@@ -15,7 +15,6 @@ import { SearchInput } from 'ui/search-input'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Stack } from 'ui/structure/stack'
 import { COUNTRIES } from '../../countries'
-import { hasRegionPages } from '../../elections/regions'
 import type { Election } from '../../elections/registry'
 import { soleContest } from '../../elections/registry'
 import { useDrawerStep } from '../../hooks/use-drawer'
@@ -178,7 +177,7 @@ function drawerTrail(
 /**
  * The overview of a region: a card of each office with a race in the region,
  * which leads to the office. Under the cards, a link leads to the page of the
- * region, except on a page of that region, or for a region with no page.
+ * region, except on a page of that region.
  */
 function RegionOverview({
 	election,
@@ -213,7 +212,7 @@ function RegionOverview({
 				)
 			})}
 
-			{onPage || !hasRegionPages(election.country) ? null : (
+			{onPage ? null : (
 				<Button href={page} variant="plain" suffix={<Icon icon={<ArrowRight />} />}>
 					View {step.region.name}
 				</Button>
