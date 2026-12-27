@@ -454,6 +454,39 @@ describe('labelCallouts', () => {
 		}
 	})
 
+	it('puts no text on its own region, though the cells of the ground there have the room', () => {
+		// At 4 px for each unit, the text is 5 units wide. The region is 4.9 units wide, and
+		// its cells are 8, which is more than the 6 units of the target.
+		const wide: Rings = [rect(0, 0, 1000, 600)]
+
+		// The small region is last, so that no other region covers its cells.
+		const callout = readCallouts([wide, wide, wide, [rect(302, 200, 4.9, 20)]], 0.25, 0)?.[3]
+
+		if (callout == null) throw new Error('The small region has no callout.')
+
+		expect(callout.host).toBe(2)
+	})
+
+	it('takes open ground also where it has only one spot', () => {
+		// The spots are 8 units apart. A pocket 32 units wide, 40 units to the right of the
+		// small region, holds one target of 24 units and no second one.
+		const regions: Rings[] = [
+			[
+				rect(0, 0, 1000, 283.9),
+				rect(0, 284, 323.9, 32),
+				rect(356, 284, 644, 32),
+				rect(0, 316, 1000, 284),
+			],
+			[rect(295, 295, 10, 10)],
+		]
+
+		const callout = readCallout(regions, 1, 1)
+
+		expect(callout.host).toBeNull()
+
+		expect(callout.x).toBeNear(340, FLOAT)
+	})
+
 	it('keeps a text on open ground where some is in reach', () => {
 		expect(readCallout(COAST, 1, 2).host).toBeNull()
 	})
