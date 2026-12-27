@@ -168,8 +168,8 @@ export function useDatePickerRelativeState({
 	// In-progress custom-range entry (the Start/End inputs); the committed span
 	// lives in the Form field, not here. A span only commits once both endpoints
 	// hold a valid date, so a half-typed range never overwrites the value.
-	// `committed` tells that the value came from these inputs, so emptying both
-	// clears it and leaves a preset alone.
+	// `committed` tells that the value came from these inputs. Only then does the
+	// clear of both inputs clear the value, so a preset stays.
 	const [draft, setDraft] = useState<RelativeDraft>({})
 
 	// Each open transition re-stamps `now` and starts on the list with a clean
@@ -259,11 +259,11 @@ export function useDatePickerRelativeState({
 
 	// Applies a draft change: stores it and, once both endpoints are
 	// valid, commits a single custom span (order normalized so `from <= to`). A
-	// draft with one date leaves the committed value untouched: the chip persists
-	// until the range is complete, and so does a draft with no date, because a
-	// half-typed field also gives `null`. The clear of both fields goes through
-	// `clearEmptied`. A completed custom span replaces any preset selection (they
-	// are mutually exclusive).
+	// partial draft leaves the committed value untouched: the chip persists until
+	// the range is complete. A draft with no date also leaves it, because a
+	// half-typed field gives `null` too. `clearEmptied` handles two empty fields. A
+	// completed custom span replaces any preset selection (they are mutually
+	// exclusive).
 	const applyDraft = useCallback(
 		(next: RelativeDraft) => {
 			if (field.readOnly) return

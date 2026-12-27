@@ -21,6 +21,7 @@ import { datePickerMessages } from './date-picker-messages'
 import { relativeListRows } from './date-picker-relative-utilities'
 import { DatePickerSingle } from './date-picker-single'
 import { DatePickerTrigger } from './date-picker-trigger'
+import { resolveFooter } from './date-picker-utilities'
 import { useDatePickerRelativeState } from './use-date-picker-relative-state'
 
 /**
@@ -54,6 +55,8 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 	const dialog = useControlPickerDialog(props.dialog)
 
 	const intl = useIntl()
+
+	const fieldFooter = { today: resolveFooter(props.footer).today, clear: false }
 
 	const selectRange = intl.formatMessage(datePickerMessages.selectRange)
 
@@ -171,11 +174,12 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 						ref={viewRef}
 						className={cn(k.relative.custom.panel)}
 						// Each edit and each clear button of the two fields bubbles here. The
-						// text decides, because a half-typed date has no `Date` either.
+						// text decides, because a half-typed date has no `Date` either. A text
+						// with no digit is empty after the mask.
 						onChange={(event) => {
 							const inputs = Array.from(event.currentTarget.querySelectorAll('input'))
 
-							if (inputs.every((input) => input.value === '')) state.custom.onEmptied()
+							if (!inputs.some((input) => /\p{Nd}/u.test(input.value))) state.custom.onEmptied()
 						}}
 					>
 						<Button
@@ -191,8 +195,8 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 						    DateInput whose suffix button opens a calendar. The custom
 						    panel has no steered model, so a click focuses the input.
 						    Each field has its own clear button, as a `range` with `input` has.
-						    Each field takes the root `footer`, so a footer button that
-						    the author removes does not show in the field calendars. */}
+						    The field calendars thus show no Clear. They take the `today` of
+						    the root `footer`. */}
 						<Field>
 							<Label>{intl.formatMessage(datePickerMessages.start)}</Label>
 							<DatePickerFrame>
@@ -208,7 +212,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 									isDayDisabled={props.isDayDisabled}
 									size={size}
 									dialog={props.dialog}
-									footer={props.footer}
+									footer={fieldFooter}
 								/>
 							</DatePickerFrame>
 						</Field>
@@ -227,7 +231,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 									isDayDisabled={props.isDayDisabled}
 									size={size}
 									dialog={props.dialog}
-									footer={props.footer}
+									footer={fieldFooter}
 								/>
 							</DatePickerFrame>
 						</Field>

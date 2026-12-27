@@ -192,8 +192,9 @@ export type DatePickerRelativeProps = {
 /**
  * The options of the footer of a {@link DatePicker}, for its `footer` prop.
  * Each flag defaults to `true`; set one `false` to hide that button. `today`
- * applies to the single-date variant only: the range and relative variants
- * have no Today shortcut, so it is a no-op there.
+ * applies to the single-date variant and to the calendars of the Start and End
+ * fields of a `relative` custom range. The range variant has no Today shortcut,
+ * so it is a no-op there.
  *
  * @example
  * ```tsx
@@ -202,7 +203,7 @@ export type DatePickerRelativeProps = {
  */
 export type DatePickerFooterOptions = {
 	/**
-	 * Shows the "Today" shortcut in the calendar footer (single-date variant only).
+	 * Shows the "Today" shortcut in the calendar footer of a single date.
 	 *
 	 * @defaultValue true
 	 */
@@ -316,9 +317,9 @@ export type DatePickerBaseProps = {
 	 * Shows the action buttons of the calendar footer. `false` hides the footer.
 	 * An object toggles each button: each key defaults to `true`, and a key set
 	 * to `false` hides that button (e.g. `footer={{ today: false }}` keeps Clear
-	 * but drops the Today shortcut). Honored across variants, though `today`
-	 * only renders in the single-date variant. The relative variant also gives it
-	 * to the calendars of its Start and End fields. The field of a `range` has
+	 * but drops the Today shortcut). The calendars of the
+	 * Start and End fields of a `relative` custom range take only its `today`,
+	 * because each field has its own clear button. The field of a `range` has
 	 * its own clear button, so its calendar shows no footer by default; `true`
 	 * shows Clear there.
 	 *

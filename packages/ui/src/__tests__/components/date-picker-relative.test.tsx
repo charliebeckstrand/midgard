@@ -366,12 +366,10 @@ describe('DatePicker (relative)', () => {
 		expect(screen.queryByRole('toolbar', { name: 'Date picker actions' })).not.toBeInTheDocument()
 	})
 
-	it('forwards footer to the Start and End field calendars', async () => {
+	it('forwards the Today option to the Start and End field calendars, which show no Clear', async () => {
 		const user = setupUser()
 
-		renderUI(
-			<DatePicker relative footer={{ clear: false, today: false }} aria-label="Reporting range" />,
-		)
+		renderUI(<DatePicker relative footer={{ today: false }} aria-label="Reporting range" />)
 
 		await user.click(screen.getByRole('combobox', { name: 'Reporting range' }))
 
@@ -383,7 +381,7 @@ describe('DatePicker (relative)', () => {
 			screen.getAllByRole('button', { name: 'Open calendar' })[0] as HTMLButtonElement,
 		)
 
-		// The nested calendar has a value, so its footer would show Clear and Today.
+		// The field has its own clear button, so the calendar shows no Clear either.
 		expect(screen.queryByRole('button', { name: 'Clear selection' })).not.toBeInTheDocument()
 
 		expect(screen.queryByRole('button', { name: 'Today' })).not.toBeInTheDocument()
@@ -462,7 +460,12 @@ describe('DatePicker (relative)', () => {
 
 		expect(onChange).not.toHaveBeenCalled()
 
-		await user.clear(end)
+		// The mask drops a letter, so a letter over the text empties the field.
+		await user.tripleClick(end)
+
+		await user.keyboard('a')
+
+		expect(end).toHaveValue('')
 
 		expect(onChange).toHaveBeenCalledExactlyOnceWith(null)
 	})
