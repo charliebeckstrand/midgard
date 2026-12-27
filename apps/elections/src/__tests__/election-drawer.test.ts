@@ -240,13 +240,17 @@ describe('ElectionDrawer', () => {
 
 		const field = async () => (await screen.findByRole('combobox')) as HTMLInputElement
 
+		// The Drawer hides the search from the roles before the exit of the search ends.
+		const closed = () =>
+			waitFor(() => expect(screen.queryByRole('combobox', { hidden: true })).toBeNull())
+
 		fireEvent.click(screen.getByRole('button', { name: 'Search races' }))
 
 		fireEvent.change(await field(), { target: { value: 'georgia' } })
 
 		fireEvent.click(await screen.findByRole('option', { name: /Georgia.*Ossoff/ }))
 
-		await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
+		await closed()
 
 		// The open Drawer hides the header, so only a shortcut opens the search here.
 		fireEvent.click(screen.getByRole('button', { name: 'Search races', hidden: true }))
@@ -255,7 +259,7 @@ describe('ElectionDrawer', () => {
 
 		fireEvent.keyDown(await field(), { key: 'Escape' })
 
-		await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
+		await closed()
 
 		fireEvent.click(screen.getByRole('button', { name: 'Back to search' }))
 
