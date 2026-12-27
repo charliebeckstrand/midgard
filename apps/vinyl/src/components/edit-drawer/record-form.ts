@@ -1,7 +1,7 @@
 import type { PhotoEntry } from 'shared/photos'
 import { fromIsoDay, toIsoDay } from 'ui/core'
 import type { FormProps } from 'ui/modules/form'
-import type { RecordChange, VinylGrade, VinylRecord } from '../../types'
+import type { RecordArtist, RecordChange, VinylGrade, VinylRecord } from '../../types'
 import { splitCredit } from '../../utilities/artist-credit'
 
 /**
@@ -66,7 +66,7 @@ export function recordValues(record: VinylRecord): RecordValues {
 	}
 }
 
-/** The rules of the fields. Each one is about the album, so {@link EditDrawer} shows that part when one refuses a save. */
+/** The rules of the fields. Each one is about the album, so {@link refusedPart} finds the part of a refused field by them. */
 export const RECORD_RULES = {
 	title: (title) => (title.trim() === '' ? 'Enter the title.' : undefined),
 	artist: (artist) => (artist.trim() === '' ? 'Enter the artist.' : undefined),
@@ -80,32 +80,65 @@ export const RECORD_RULES = {
 	},
 } satisfies NonNullable<FormProps<RecordValues>['validate']>
 
+/** The two parts of the form: what is true of the copy of the user, and what is true of each copy. */
+export type Part = 'copy' | 'album'
+
+/**
+ * The part of the form to show when a save refuses `fields`: the part that
+ * shows now when it holds one of them, or the other one. A field of the copy has
+ * no rule, but its control can refuse a text that it cannot read, such as half a date.
+ */
+export function refusedPart(fields: string[], shown: Part): Part {
+	const parts = fields.map((name): Part => (Object.hasOwn(RECORD_RULES, name) ? 'album' : 'copy'))
+
+	return parts.includes(shown) ? shown : (parts[0] ?? shown)
+}
+
 /** A text with no space around it, or `undefined` for an empty one. */
 function filled(text: string): string | undefined {
 	return text.trim() || undefined
 }
 
-/**
- * The artist of a record from the form. A new text drops the sort name, which
- * was that of the old text. It also drops each artist that it no longer names,
- * so the record leaves the list of that artist.
- */
-function artistChange(artist: string, record: VinylRecord): RecordChange {
-	if (artist === record.artist) return {}
-
-	const named = new Set(splitCredit(artist, record.artists).map(({ id }) => id))
+/** What the form writes for each field that it shows, but not for the photos. */
+function written(values: RecordValues, record: VinylRecord) {
+	const { price, purchasedOn } = values
 
 	return {
-		artist,
-		artistSort: undefined,
-		artists: record.artists?.filter(({ id }) => named.has(id)),
-	}
+		mediaCondition: values.mediaCondition,
+		sleeveCondition: values.sleeveCondition,
+		price: price === undefined ? undefined : { amount: price, currency: priceCurrency(record) },
+		purchasedOn: purchasedOn && toIsoDay(purchasedOn),
+		store: filled(values.store),
+		notes: filled(values.notes),
+		title: values.title.trim(),
+		artist: values.artist.trim(),
+		color: filled(values.color),
+		releasedOn: filled(values.year),
+		format: values.format,
+		label: filled(values.label),
+		catalogNumber: filled(values.catalogNumber),
+		barcode: filled(values.barcode),
+		// The catalog writes each genre in lower case, so one genre has one spelling.
+		genres: [...new Set(values.genres.map((genre) => genre.toLowerCase()))],
+		pressing: filled(values.pressing),
+	} satisfies RecordChange
 }
 
 /**
- * The change that the form makes to a record. The day of the release stays while
- * its year stays, because the form shows only the year.
+ * The artists of a record under a new credit, in the order of the credit. An
+ * artist that the credit no longer names goes, so the record leaves the list of
+ * that artist.
+ */
+function creditedArtists(credit: string, artists: readonly RecordArtist[] = []): RecordArtist[] {
+	return splitCredit(credit, artists).flatMap((part) => artists.filter(({ id }) => id === part.id))
+}
+
+/**
+ * The fields that the form changes. A field that the user left stays out, so a
+ * save does not undo an edit of it from a second device. The form shows only the
+ * year of the release, so the day on record stays while the year does.
  *
+ * @param record - The record that the form started from.
  * @param photos - The keys of the photos in their order: those that the form
  * kept, and those that it uploaded.
  */
@@ -114,28 +147,27 @@ export function recordChange(
 	record: VinylRecord,
 	photos: string[],
 ): RecordChange {
-	const { price } = values
+	const before = {
+		...written(recordValues(record), record),
+		photos: record.photos.map(({ key }) => key),
+	}
 
-	const year = values.year.trim()
+	const after = { ...written(values, record), photos }
 
+	const names = Object.keys(after) as (keyof typeof after)[]
+
+	const change: RecordChange = Object.fromEntries(
+		names
+			.filter((name) => JSON.stringify(after[name]) !== JSON.stringify(before[name]))
+			.map((name) => [name, after[name]]),
+	)
+
+	if (change.artist === undefined) return change
+
+	// The sort name on record is that of the old credit.
 	return {
-		photos,
-		mediaCondition: values.mediaCondition,
-		sleeveCondition: values.sleeveCondition,
-		price: price === undefined ? undefined : { amount: price, currency: priceCurrency(record) },
-		purchasedOn: values.purchasedOn && toIsoDay(values.purchasedOn),
-		store: filled(values.store),
-		notes: filled(values.notes),
-		title: values.title.trim(),
-		...artistChange(values.artist.trim(), record),
-		color: filled(values.color),
-		releasedOn: year === releaseYear(record) ? record.releasedOn : filled(year),
-		format: values.format,
-		label: filled(values.label),
-		catalogNumber: filled(values.catalogNumber),
-		barcode: filled(values.barcode),
-		// The catalog writes each genre in lower case, so one genre has one spelling.
-		genres: [...new Set(values.genres.map((genre) => genre.toLowerCase()))],
-		pressing: filled(values.pressing),
+		...change,
+		artistSort: undefined,
+		artists: record.artists && creditedArtists(change.artist, record.artists),
 	}
 }

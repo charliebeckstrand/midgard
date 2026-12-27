@@ -7,6 +7,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchRecord, removeRecords, saveRecord } from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { RecordFinderProvider } from '../../components/record-finder'
+import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { makeRecord } from '../fixtures'
 
@@ -71,7 +72,7 @@ function setup(records: VinylRecord[] = [rainbows, blues]) {
 
 	const { rerender } = render(page())
 
-	return { update: () => rerender(page()) }
+	return { client, update: () => rerender(page()) }
 }
 
 it('shows the cover, the title, and the artist of each record', () => {
@@ -162,7 +163,9 @@ it('shows no tracks for a record that has none', async () => {
 
 	setup()
 
-	await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
+	expect(screen.getByText('Loading tracks')).toBeInTheDocument()
+
+	await waitFor(() => expect(screen.queryByText('Loading tracks')).toBeNull())
 
 	expect(screen.queryByRole('heading', { name: 'Tracks' })).toBeNull()
 })
@@ -273,6 +276,37 @@ it('edits the open record, and does not open the form again with the record', as
 	expect(await screen.findByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
 
 	expect(screen.queryByRole('dialog', { name: 'Edit record' })).toBeNull()
+})
+
+it('keeps an edit from a second device that comes while the form is open', async () => {
+	window.history.replaceState(null, '', '/?record=r1')
+
+	const { client } = setup()
+
+	const later = { ...rainbows, notes: 'Signed' }
+
+	vi.mocked(fetchRecord).mockResolvedValue(later)
+
+	vi.mocked(saveRecord).mockResolvedValue(later)
+
+	await pressMenu('Edit')
+
+	const form = within(await screen.findByRole('dialog', { name: 'Edit record' }))
+
+	act(() => client.setQueryData(recordKeys.list, [later, blues]))
+
+	fireEvent.change(form.getByRole('textbox', { name: 'Store' }), {
+		target: { value: 'Rough Trade' },
+	})
+
+	fireEvent.click(form.getByRole('button', { name: 'Save changes' }))
+
+	await waitFor(() =>
+		expect(saveRecord).toHaveBeenCalledExactlyOnceWith(
+			'r1',
+			expect.objectContaining({ notes: 'Signed', store: 'Rough Trade' }),
+		),
+	)
 })
 
 it('removes a record after a question, and closes it', async () => {

@@ -9,6 +9,18 @@ export type CreditPart = {
 }
 
 /**
+ * The first name of an artist in `credit` from `start`, or `undefined` for none.
+ * Of two names at one place, such as `Queen` and `Queen Latifah`, the longer one is there.
+ */
+function findNext(credit: string, artists: readonly RecordArtist[], start: number) {
+	return artists
+		.filter(({ name }) => name !== '')
+		.map((artist) => ({ artist, at: credit.indexOf(artist.name, start) }))
+		.filter(({ at }) => at !== -1)
+		.sort((a, b) => a.at - b.at || b.artist.name.length - a.artist.name.length)[0]
+}
+
+/**
  * Splits the credit of a record, such as `Queen & David Bowie`, at the names of
  * its artists. A name that the credit does not hold stays out, so the pieces
  * always give the text of the credit.
@@ -19,16 +31,19 @@ export function splitCredit(credit: string, artists: readonly RecordArtist[] = [
 	/** The place where the last piece ends. */
 	let end = 0
 
-	for (const { id, name } of artists) {
-		const at = name === '' ? -1 : credit.indexOf(name, end)
+	/** The artists that have no piece yet. Two artists can have the same name. */
+	let rest = artists
 
-		if (at === -1) continue
+	for (let next = findNext(credit, rest, end); next; next = findNext(credit, rest, end)) {
+		const { at, artist } = next
 
 		if (at > end) parts.push({ at: end, text: credit.slice(end, at) })
 
-		parts.push({ at, text: name, id })
+		parts.push({ at, text: artist.name, id: artist.id })
 
-		end = at + name.length
+		end = at + artist.name.length
+
+		rest = rest.filter((one) => one !== artist)
 	}
 
 	if (end < credit.length) parts.push({ at: end, text: credit.slice(end) })

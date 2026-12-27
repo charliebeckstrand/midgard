@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import {
 	createRecord,
 	fetchRecord,
@@ -46,6 +46,8 @@ beforeEach(() => {
 
 	vi.mocked(saveRecord).mockReset()
 })
+
+afterEach(() => vi.useRealTimers())
 
 /** The search, and the collection beside it, which `visit` opens and `leave` closes. */
 function setup() {
@@ -143,6 +145,23 @@ it('keeps an added record for a visit after Back', async () => {
 	visit()
 
 	expect(ids()).toEqual(['new', 'old'])
+})
+
+// The address of a photo holds for at least 45 minutes.
+it('reads the list again before a photo address expires', async () => {
+	vi.useFakeTimers()
+
+	vi.mocked(fetchRecords).mockResolvedValue([old])
+
+	setup().visit()
+
+	await act(() => vi.advanceTimersByTimeAsync(60_000))
+
+	vi.mocked(fetchRecords).mockClear()
+
+	await act(() => vi.advanceTimersByTimeAsync(44 * 60_000))
+
+	expect(fetchRecords).toHaveBeenCalled()
 })
 
 it('writes one change at a time on the record that the last one stored', async () => {

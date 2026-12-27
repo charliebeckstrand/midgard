@@ -1,7 +1,11 @@
 import { expect, it } from 'vitest'
 import type { RecordValues } from '../../components/edit-drawer/record-form'
-import { RECORD_RULES, recordChange, recordValues } from '../../components/edit-drawer/record-form'
-import { recordDraft } from '../../utilities/record-draft'
+import {
+	RECORD_RULES,
+	recordChange,
+	recordValues,
+	refusedPart,
+} from '../../components/edit-drawer/record-form'
 import { makeRecord } from '../fixtures'
 
 const record = makeRecord({
@@ -17,6 +21,7 @@ const record = makeRecord({
 	mediaCondition: 'VG+',
 	color: 'Red',
 	notes: 'A gift',
+	store: 'Amoeba',
 	photos: [{ key: 'one', url: 'https://photos.test/one', originalUrl: 'https://photos.test/one' }],
 })
 
@@ -24,8 +29,15 @@ const record = makeRecord({
 const change = (values: Partial<RecordValues>, photos = ['one']) =>
 	recordChange({ ...recordValues(record), ...values }, record, photos)
 
-it('changes nothing when the user changes nothing', () => {
-	expect({ ...recordDraft(record), ...change({}) }).toEqual(recordDraft(record))
+it('gives only the fields that the user changed', () => {
+	expect(change({})).toEqual({})
+
+	expect(change({ store: 'Rough Trade', price: 20 })).toEqual({
+		store: 'Rough Trade',
+		price: { amount: 20, currency: 'EUR' },
+	})
+
+	expect(change({}, ['two', 'one'])).toEqual({ photos: ['two', 'one'] })
 })
 
 it('clears each field that the user empties', () => {
@@ -39,7 +51,7 @@ it('clears each field that the user empties', () => {
 		mediaCondition: undefined,
 	})
 
-	expect(cleared).toMatchObject({
+	expect(cleared).toStrictEqual({
 		store: undefined,
 		notes: undefined,
 		color: undefined,
@@ -66,11 +78,26 @@ it('keeps the currency of the price, and takes dollars for a record with no pric
 })
 
 it('drops the sort name and each artist that a new credit does not name', () => {
-	expect(change({ artist: ' Queen ' })).toMatchObject({
+	expect(change({ artist: ' Queen ' })).toStrictEqual({
 		artist: 'Queen',
 		artistSort: undefined,
 		artists: [{ id: 'queen', name: 'Queen' }],
 	})
+})
+
+it('keeps the artists of a credit in a new order', () => {
+	expect(change({ artist: 'David Bowie & Queen' }).artists).toEqual([
+		{ id: 'bowie', name: 'David Bowie' },
+		{ id: 'queen', name: 'Queen' },
+	])
+})
+
+it.each([
+	['shows the part of the refused field', ['year'], 'copy', 'album'],
+	['shows the part of a control that cannot read its text', ['purchasedOn'], 'album', 'copy'],
+	['stays on a part that holds a refused field', ['purchasedOn', 'year'], 'album', 'album'],
+] as const)('%s', (_, fields, shown, part) => {
+	expect(refusedPart([...fields], shown)).toBe(part)
 })
 
 it('writes each genre once, in lower case', () => {

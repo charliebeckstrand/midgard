@@ -41,6 +41,7 @@ The form is in `src/components/edit-drawer`, and each field is optional but the 
 It has two parts: the copy of the user, and the album that the catalog filled.
 A phone shows one part at a time, and a wide screen shows the two.
 Mimir replaces a record as a whole, so `useSaveRecord` reads the record before each save and sends the fields that do not change.
+The form gives it only the fields that the user changed since the form opened.
 The photos of the user are apart from the cover, and `shared/photos` uploads them.
 
 ## The catalog

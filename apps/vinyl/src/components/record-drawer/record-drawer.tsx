@@ -33,10 +33,12 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 	// The record stays while the drawer closes.
 	const shown = useHeldOnClose(record, open)
 
-	// The id and not a flag, so a step of the history to another record does not edit that one.
-	const [editingId, setEditingId] = useState<string | null>(null)
+	// The record as the edit found it. A new read of the list can bring an edit from a second
+	// device, and the form must not take that for a change of its own.
+	const [editing, setEditing] = useState<VinylRecord>()
 
-	if (editingId !== null && editingId !== record?.id) setEditingId(null)
+	// A step of the history can show another record.
+	if (editing !== undefined && editing.id !== record?.id) setEditing(undefined)
 
 	const confirm = useConfirm()
 
@@ -73,7 +75,7 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 									</div>
 
 									<RecordMenu
-										onEdit={() => setEditingId(shown.id)}
+										onEdit={() => setEditing(shown)}
 										onRemove={() => void askToRemove(shown)}
 									/>
 								</Flex>
@@ -87,10 +89,7 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 				</DrawerPanel>
 			</Drawer>
 
-			<EditDrawer
-				record={editingId === record?.id ? record : undefined}
-				onClose={() => setEditingId(null)}
-			/>
+			<EditDrawer record={editing} onClose={() => setEditing(undefined)} />
 		</>
 	)
 }

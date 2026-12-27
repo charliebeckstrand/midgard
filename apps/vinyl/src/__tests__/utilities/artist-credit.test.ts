@@ -20,6 +20,25 @@ it('splits a credit at the names of its artists', () => {
 	])
 })
 
+it('finds each artist in a credit of another order', () => {
+	expect(splitCredit('David Bowie & Queen', [queen, bowie]).map(({ id }) => id)).toEqual([
+		'bowie',
+		undefined,
+		'queen',
+	])
+})
+
+it('takes the longer of two names at one place, and gives an artist one piece', () => {
+	const latifah = { id: 'latifah', name: 'Queen Latifah' }
+
+	expect(splitCredit('Queen Latifah, Queen, Queen', [queen, latifah])).toEqual([
+		{ at: 0, text: 'Queen Latifah', id: 'latifah' },
+		{ at: 13, text: ', ' },
+		{ at: 15, text: 'Queen', id: 'queen' },
+		{ at: 20, text: ', Queen' },
+	])
+})
+
 it.each([
 	['has no artist', undefined],
 	['does not hold the name', [bowie]],

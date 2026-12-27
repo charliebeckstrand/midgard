@@ -99,6 +99,27 @@ it('shows the refused field of the part that the phone hides', async () => {
 	expect(saveRecord).not.toHaveBeenCalled()
 })
 
+it('shows a date that the form cannot read, and not the part without it', async () => {
+	const { drawer } = setup()
+
+	const purchased = drawer.getByRole('textbox', { name: 'Purchased' })
+
+	act(() => purchased.focus())
+
+	fill(purchased, '06/')
+
+	// The end of the entry refuses the text.
+	act(() => purchased.blur())
+
+	fireEvent.click(drawer.getByRole('tab', { name: 'Album' }))
+
+	await save()
+
+	expect(drawer.getByRole('textbox', { name: 'Purchased' })).toHaveFocus()
+
+	expect(saveRecord).not.toHaveBeenCalled()
+})
+
 it('keeps the entry and shows the error of a save that fails', async () => {
 	vi.mocked(saveRecord).mockRejectedValue(new Error('Verify your email first.'))
 

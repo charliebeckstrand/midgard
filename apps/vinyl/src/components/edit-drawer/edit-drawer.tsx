@@ -13,15 +13,12 @@ import { useSaveRecord } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { AlbumFields } from './album-fields'
 import { CopyFields } from './copy-fields'
-import type { RecordValues } from './record-form'
-import { RECORD_RULES, priceCurrency, recordChange, recordValues } from './record-form'
-
-/** The two parts of the form: what is true of the copy of the user, and what is true of each copy. */
-type Part = 'copy' | 'album'
+import type { Part, RecordValues } from './record-form'
+import { RECORD_RULES, priceCurrency, recordChange, recordValues, refusedPart } from './record-form'
 
 /** Props for {@link EditDrawer}. */
 export type EditDrawerProps = {
-	/** The record to edit, or `undefined` to close the drawer. */
+	/** The record as it was when the edit started, or `undefined` to close the drawer. A save writes each field that differs from it. */
 	record?: VinylRecord
 	onClose: () => void
 }
@@ -40,7 +37,7 @@ function EditForm({
 
 	const [part, setPart] = useState<Part>('copy')
 
-	const album = useRef<HTMLDivElement>(null)
+	const panels = { copy: useRef<HTMLDivElement>(null), album: useRef<HTMLDivElement>(null) }
 
 	const save = useSaveRecord({ inlineError: true })
 
@@ -62,11 +59,13 @@ function EditForm({
 			draft={`record:${record.id}`}
 			defaultValues={recordValues(record)}
 			validate={RECORD_RULES}
-			onInvalidSubmit={() => {
-				// A field of the hidden part does not take the focus from the form.
-				flushSync(() => setPart('album'))
+			onInvalidSubmit={(errors) => {
+				const refused = refusedPart(Object.keys(errors), part)
 
-				album.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+				// A field of the hidden part cannot take the focus that the form moves to it.
+				flushSync(() => setPart(refused))
+
+				panels[refused].current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
 			}}
 			onSubmit={async (values) => {
 				const keys = await uploads.upload(values.photos)
@@ -100,7 +99,7 @@ function EditForm({
 
 							{/* The two parts stay on the page, so a text that a field has not read yet stays in it. */}
 							<TabContents mount="always">
-								<TabContent value="copy">
+								<TabContent ref={panels.copy} value="copy">
 									<Stack gap="xl">
 										{photos}
 
@@ -108,7 +107,7 @@ function EditForm({
 									</Stack>
 								</TabContent>
 
-								<TabContent ref={album} value="album">
+								<TabContent ref={panels.album} value="album">
 									<AlbumFields />
 								</TabContent>
 							</TabContents>
