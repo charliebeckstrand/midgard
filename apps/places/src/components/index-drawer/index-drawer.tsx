@@ -87,9 +87,10 @@ export function IndexDrawer({
 			bodyClassName={onList ? 'flex flex-col' : undefined}
 		>
 			<Activity mode={onList ? 'visible' : 'hidden'}>
-				{/* The cap keeps the map in view above a long list. It is on the list and not
-				on the panel, because a panel whose cap changes with its step jumps to the
-				next height and does not travel to it. */}
+				{/* The cap keeps the map in view above a long list. While the on-screen
+				keyboard is up, the list can take all of the screen that is left. The cap is
+				not on the panel: a panel whose cap changes with its step jumps to the next
+				height and does not travel to it. */}
 				<div ref={keepFocusInDrawer} className="flex max-h-[75dvh] min-h-0 flex-col">
 					{list}
 				</div>
