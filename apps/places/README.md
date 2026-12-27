@@ -99,7 +99,8 @@ Coordinates have no name either, so a new trip asks for the name of such a place
 
 "Use my location" under the search in the form of a place lists the places near the reader, the nearest first.
 The browser asks for the permission at the first press, and the app does not read the location before it.
-The button does not show while the browser says that the location is blocked for the site.
+The button does not show in a form that opens while the browser says that the location is blocked for the site.
+When the reader refuses at the press, the button stays in that form with a message that says how to allow the location.
 Safari says so only after a refused press in the same page load, so there the button shows again after a reload.
 The last match is the location itself, for a place that the map data does not have.
 The list leaves out house numbers, buildings, and roads, because on a street they are the nearest objects.

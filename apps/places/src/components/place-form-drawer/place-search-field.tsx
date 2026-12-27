@@ -49,7 +49,8 @@ import { useSearchFailure } from './use-search-failure'
  * From then on, the empty search lists them again. A query then prefers the
  * matches near the reader over those near the trip or on the map.
  * The next press drops that position, also when it finds no new one.
- * The button does not show while the browser says that the location is blocked.
+ * The button does not show in a form that opens while the browser says that the
+ * location is blocked. A refusal at the press keeps it.
  */
 export function PlaceSearchField({
 	trips,

@@ -41,7 +41,8 @@ type MyLocation = {
  *
  * @remarks Safari hides a block, because a site could learn it with no question
  * to the reader. It answers `denied` only after a refused request in the same
- * page load, and an older version never does.
+ * page load, and an older version never does. It can also give no `change`
+ * event, so a new state then shows at the next open of the form.
  */
 function useLocationBlocked(): boolean {
 	const [blocked, setBlocked] = useState(false)
@@ -51,7 +52,7 @@ function useLocationBlocked(): boolean {
 
 		const { signal } = controller
 
-		// Only a secure context has `permissions`.
+		// jsdom has no `permissions`.
 		navigator.permissions?.query({ name: 'geolocation' }).then(
 			(status) => {
 				if (signal.aborted) return
