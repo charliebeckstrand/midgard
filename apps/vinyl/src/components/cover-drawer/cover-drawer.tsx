@@ -1,18 +1,19 @@
 'use client'
 
-import { Check } from 'lucide-react'
-import { MAX_PHOTO_BYTES, PHOTO_TYPES } from 'shared/photos'
+import { Check, Upload } from 'lucide-react'
+import { MAX_PHOTO_BYTES, MAX_PHOTO_MB, PHOTO_TYPES, PHOTO_TYPE_NAMES } from 'shared/photos'
 import { cn } from 'ui/core'
 import {
 	Drawer,
 	DrawerBody,
 	DrawerDescription,
-	DrawerFooter,
 	DrawerHeader,
 	DrawerPanel,
 	DrawerTitle,
 } from 'ui/drawer'
-import { FileUploadButton } from 'ui/file-upload'
+import { Field, Label } from 'ui/fieldset'
+import type { FileRejection } from 'ui/file-upload'
+import { FileUploadDrop } from 'ui/file-upload'
 import { useHeldOnClose } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { Loading } from 'ui/loading'
@@ -20,6 +21,7 @@ import { Columns } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
+import { useToast } from 'ui/toast'
 import { useCoveredPressings, useRelease } from '../../queries/catalog-queries'
 import type { VinylRecord } from '../../types'
 import { coverUrl } from '../../utilities/cover-url'
@@ -92,6 +94,61 @@ function CoverTile({
 	)
 }
 
+/** What a refused file says. The first file of a drop is the cover, so one past it says nothing. */
+const REFUSALS: Readonly<Record<FileRejection['reason'], string | undefined>> = {
+	type: `Use a ${PHOTO_TYPE_NAMES}.`,
+	size: `Use an image of ${MAX_PHOTO_MB} MB or less.`,
+	count: undefined,
+}
+
+/** The first tile, which takes a picture of the user. A press opens the picker, and a drop gives the picture. */
+function UploadTile({
+	uploading,
+	disabled,
+	onUpload,
+}: {
+	uploading: boolean
+	disabled: boolean
+	onUpload: (file: File) => void
+}) {
+	const { toast } = useToast()
+
+	const refuse = (rejected: FileRejection[]) => {
+		const title = rejected.map(({ reason }) => REFUSALS[reason]).find(Boolean)
+
+		if (title) toast({ severity: 'error', title })
+	}
+
+	return (
+		<Field className="min-w-0">
+			<Stack gap="sm">
+				<FileUploadDrop
+					accept={PHOTO_TYPES.join(',')}
+					maxSize={MAX_PHOTO_BYTES}
+					value={null}
+					// The native attribute takes the focus away while a save runs.
+					readOnly={disabled}
+					onAccept={([file]) => file && onUpload(file)}
+					onReject={refuse}
+					// The tile is too narrow for the message, so a toast shows it, and the tile keeps no error.
+					invalidMessage={null}
+					invalid={false}
+					className="aspect-square h-auto rounded-xs"
+				>
+					{uploading ? <Loading label="Uploading" /> : <Icon icon={<Upload />} size="lg" />}
+				</FileUploadDrop>
+
+				{/* A press on the text opens the picker too, as a press on the text of a cover chooses it. */}
+				<Label>
+					<Text as="span" size="sm">
+						Upload cover
+					</Text>
+				</Label>
+			</Stack>
+		</Field>
+	)
+}
+
 /** What the drawer says while a cover can still come, and when it has none to show. */
 function CoversNote({
 	query: { isPending, isError, fetchStatus, failureCount },
@@ -118,7 +175,7 @@ function CoversNote({
 	)
 }
 
-/** The content of the drawer: the covers of the album, and under them the upload of another picture. */
+/** The content of the drawer: the upload of a picture, and then the covers of the album. */
 function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => void }) {
 	const pressings = useCoveredPressings(record.releaseGroupId)
 
@@ -148,36 +205,27 @@ function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => v
 
 			<DrawerBody>
 				<Stack gap="xl">
-					{!isEmpty && (
-						<Columns columns={{ initial: 3, sm: 4, lg: 6 }} gap="lg" align="start">
-							{options.map((option) => (
-								<CoverTile
-									key={option.cover.id}
-									option={option}
-									chosen={!(chosen instanceof File) && sameCover(chosen, option.cover)}
-									disabled={choose.isPending}
-									onChoose={() => save(option.cover)}
-								/>
-							))}
-						</Columns>
-					)}
+					<Columns columns={{ initial: 3, sm: 4, lg: 6 }} gap="lg" align="start">
+						<UploadTile
+							uploading={choose.isPending && chosen instanceof File}
+							disabled={choose.isPending}
+							onUpload={save}
+						/>
+
+						{options.map((option) => (
+							<CoverTile
+								key={option.cover.id}
+								option={option}
+								chosen={!(chosen instanceof File) && sameCover(chosen, option.cover)}
+								disabled={choose.isPending}
+								onChoose={() => save(option.cover)}
+							/>
+						))}
+					</Columns>
 
 					<CoversNote query={isUnlisted ? release : pressings} isEmpty={isEmpty} />
 				</Stack>
 			</DrawerBody>
-
-			<DrawerFooter>
-				<FileUploadButton
-					variant="outline"
-					accept={PHOTO_TYPES.join(',')}
-					maxSize={MAX_PHOTO_BYTES}
-					value={null}
-					disabled={choose.isPending}
-					onAccept={([file]) => file && save(file)}
-				>
-					Upload cover
-				</FileUploadButton>
-			</DrawerFooter>
 		</>
 	)
 }

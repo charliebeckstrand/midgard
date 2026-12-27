@@ -185,6 +185,60 @@ it('uploads a picture of the user, and saves it as the cover', async () => {
 	})
 })
 
+/** The tile of the upload, apart from the hidden input of the same name. */
+const uploadTile = (drawer: ReturnType<typeof setup>['drawer']) =>
+	drawer.getByRole('button', { name: 'Upload cover' }) as HTMLButtonElement
+
+it('drops a picture on the upload tile, and takes no other choice while it uploads', async () => {
+	const { drawer } = setup()
+
+	upload.mockReturnValue(new Promise(() => {}))
+
+	const german = await drawer.findByRole('button', { name: /Germany/ })
+
+	const tile = uploadTile(drawer)
+
+	const file = new File(['x'], 'sleeve.png', { type: 'image/png' })
+
+	fireEvent.drop(tile, { dataTransfer: { files: [file] } })
+
+	expect(await drawer.findByText('Uploading')).toBeInTheDocument()
+
+	expect(upload).toHaveBeenCalledExactlyOnceWith([{ key: 'cover', file }])
+
+	// The native attribute would take the focus away.
+	expect(tile).toBeEnabled()
+
+	expect(tile).toHaveAttribute('aria-disabled', 'true')
+
+	fireEvent.click(german)
+
+	expect(fetchRecord).not.toHaveBeenCalled()
+})
+
+it('opens the picker from the text of the upload tile', () => {
+	const { drawer } = setup()
+
+	expect(drawer.getByText('Upload cover').closest('label')?.control).toHaveAttribute('type', 'file')
+})
+
+it.each([
+	['a type that is no picture', 'text/plain', 1, 'Use a JPEG, PNG, or WebP image.'],
+	['a file past the limit', 'image/png', 15 * 1024 * 1024 + 1, 'Use an image of 15 MB or less.'],
+])('refuses %s, and tells what it takes', async (_, type, size, text) => {
+	const { drawer } = setup()
+
+	const file = new File(['x'], 'sleeve', { type })
+
+	Object.defineProperty(file, 'size', { value: size })
+
+	fireEvent.drop(uploadTile(drawer), { dataTransfer: { files: [file] } })
+
+	expect(await screen.findByText(text)).toBeInTheDocument()
+
+	expect(upload).not.toHaveBeenCalled()
+})
+
 it('names the cover on record that the list does not hold', async () => {
 	const { drawer } = setup(makeRecord({ cover: { kind: 'release', id: 'old' } }))
 

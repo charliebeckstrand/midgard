@@ -45,7 +45,7 @@ The form gives it only the fields that the user changed since the form opened.
 The photos of the user are apart from the cover, and `shared/photos` uploads them.
 "Change cover" opens `src/components/cover-drawer`, and a choice there saves at once.
 It has the covers of the vinyl pressings in the first 100 releases of the album, and that of the pressing on record.
-The user can also give a picture of their own.
+The first tile uploads a picture of the user, which then becomes the cover.
 
 ## The catalog
 
