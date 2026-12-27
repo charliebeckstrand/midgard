@@ -6,7 +6,7 @@ import type { NearbyDrawerProps } from '../../components/nearby-drawer'
 import { NearbyDrawer } from '../../components/nearby-drawer'
 import type { MapRecord } from '../../types'
 import { PANEL_START } from '../../utilities/places-url'
-import { bareTrip, place, placeOnTrip, trip } from '../fixtures'
+import { bareTrip, place, placeOn, placeOnTrip, trip } from '../fixtures'
 import { makeRecordTools } from '../record-tools'
 
 const a = place('a')
@@ -91,6 +91,20 @@ describe('NearbyDrawer', () => {
 		rerender(h(NearbyDrawer, props(['a', 'b'], [a, b])))
 
 		expect(sort()).toContain('Alphabetical')
+	})
+
+	it('sorts a planned visit after the visits that the reader made', async () => {
+		const plan = placeOn('plan', '2999-01-01')
+
+		const past = placeOn('past', '2026-01-01')
+
+		render(h(NearbyDrawer, props(['plan', 'past'], [plan, past])))
+
+		await sortBy('Visited date')
+
+		const rows = screen.getAllByRole('button', { name: /^(plan|past)/ })
+
+		expect(rows.map((row) => row.textContent?.slice(0, 4))).toEqual(['past', 'plan'])
 	})
 
 	// The pick stays, and the record goes from what the pick resolves to.

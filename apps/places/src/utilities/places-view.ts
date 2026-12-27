@@ -72,7 +72,7 @@ export const COUNTRY_SNAP_KM = 50
 /**
  * The countries of the world atlas that are territories of another country. The
  * geocoder can name that other country for a place in one, such as France in
- * Tahiti or China in Macao, so the outline gives the country of the place there.
+ * Tahiti or China in Macao. The outline thus gives the country of such a place.
  * Everywhere else, the country that the geocoder names wins.
  *
  * The territories of the United States are not here, because the states atlas

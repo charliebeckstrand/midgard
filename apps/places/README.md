@@ -73,7 +73,8 @@ Its outline thus takes the tint of the state, does not count as a country, and o
 
 The geocoder names the country of a place, and the place takes that country where the atlas has it.
 The outlines alone put a city such as Windsor, Ontario, on the wrong side of a border, and Ceuta in Morocco.
-A place in a territory takes the territory from the outlines, because the geocoder can name the country that it belongs to, such as France for Tahiti.
+A place in a territory takes the territory from the outlines.
+The geocoder can name the country that the territory belongs to, such as France for Tahiti.
 `TERRITORIES` in `places-view.ts` lists them.
 
 ## The search of a place
@@ -204,7 +205,9 @@ The outline of the 110m world shows until then.
 When the fine one arrives, the outline becomes sharper and the map fits its frame again.
 A small country has no such outline, so its map stays empty for that moment.
 
-The map of a country draws the parts of it that are within 500 km of its box on the world map.
+The map of a country starts from the parts of the country on the world map that are within 2,000 km of its largest part.
+For France, that leaves out French Guiana.
+The map then draws each part of the country that is within 500 km of the box of those parts.
 Without that limit, the Caribbean islands of the Netherlands make the Netherlands a small mark in the corner of its own map.
 
 ## The first load

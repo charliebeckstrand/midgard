@@ -528,6 +528,10 @@ function useFormTargets(
 	// The panels at the last press of an Add action.
 	const [openedBeside, setOpenedBeside] = useState<string | null>(null)
 
+	// A panel that goes away and comes back is over the form, so a change of the
+	// panels ends what the last press tells.
+	if (openedBeside !== null && openedBeside !== beside) setOpenedBeside(null)
+
 	// Whether the form of a new record is the top panel. It then stays as it is,
 	// because a new mount loses the new photos of the entry.
 	const onTop = form === null && tripForm === null && (beside === null || beside === openedBeside)

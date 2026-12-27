@@ -233,6 +233,35 @@ describe('PlacesApp', () => {
 		},
 	)
 
+	it('mounts the form again after a list goes away and comes back', async () => {
+		renderApp('country=all&list=places&add=place')
+
+		await screen.findByRole('heading', { name: 'Add place', hidden: true })
+
+		act(() => menu.onAdd())
+
+		const heading = await screen.findByRole('heading', { name: 'Add place' })
+
+		/** Renders the app again at the address `query`, with `count` places. */
+		const go = async (query: string, count: number) => {
+			address.query = query
+
+			act(() => {
+				client.setQueryData(placesKeys.all, places.slice(0, count))
+			})
+
+			await waitFor(() => expect(map.places).toHaveLength(count))
+		}
+
+		await go('country=all&list=trips&add=place', 1)
+
+		await go('country=all&list=places&add=place', 2)
+
+		act(() => menu.onAdd())
+
+		await waitFor(() => expect(heading).not.toBeInTheDocument())
+	})
+
 	// A new mount loses the new photos of the entry.
 	it.each(NEW_FORMS)(
 		'leaves the open form of a new %s with no other panel',
