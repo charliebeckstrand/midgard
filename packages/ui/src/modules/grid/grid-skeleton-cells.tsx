@@ -29,7 +29,7 @@ type GridSkeletonCellsProps<T> = {
 	leadingClassName?: ClassValue
 }
 
-/** The places of the phone layout whose cells share the width of their line. */
+/** The places of the phone layout whose cells share the width of their line, or fill a line of their own beside a picture. */
 const VALUE_PLACES: ReadonlySet<string> = new Set(['value', 'last'])
 
 /**

@@ -16,6 +16,9 @@ import { isNewRowAddColumn } from './grid-new-row-column'
  * - `end`: after the title, for the actions.
  * - `hidden`: not on screen.
  *
+ * In a row with a picture ({@link GridDataProps.phoneLead}), each value has a
+ * line of its own, and the `start` and `end` cells are on the center of the row.
+ *
  * @internal
  */
 type GridPhonePlace = 'title' | 'value' | 'last' | 'start' | 'end' | 'hidden'

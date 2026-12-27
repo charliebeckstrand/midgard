@@ -360,7 +360,7 @@ export const k = {
 		content: '@lg:ms-auto',
 	},
 	// The phone layout (`phoneColumns`), below the first breakpoint. Each row is a
-	// flex box in place of a table row. The classes are on the same elements that
+	// flex box in place of a table row, or a grid with a picture (see `lead`). The classes are on the same elements that
 	// the table has, so no element mounts twice, and the first paint is right.
 	// From `sm`, each class goes back to the table. A margin, an `order`, and a
 	// flex size do nothing on a table cell, so they need no class to go back.
@@ -393,9 +393,9 @@ export const k = {
 		],
 		// On a data row with a last line, which starts after a break of its own.
 		last: "after:order-4 after:basis-full after:content-[''] sm:after:content-none",
-		// A row with a picture at its start (`phoneLead`). The row is a grid in place of
-		// a flex box, because only a grid keeps the width of the controls free on each
-		// line while they sit on the center of all the lines. Its columns are two for
+		// A row with a picture at its start (`phoneLead`). The row is a grid,
+		// not a flex box. The controls then sit on the center of all the lines, and each
+		// line keeps their width free. Its columns are two for
 		// the grip and the checkbox, one for the lines, and one for the actions. The
 		// picture is out of the flow, and the row keeps its place free.
 		lead: {
@@ -464,7 +464,7 @@ export const k = {
 			],
 			hidden: '[:where(&)]:hidden sm:[:where(&)]:table-cell',
 			// A cell of a loading row has no content to give it a width, so the values
-			// share their line.
+			// share their line. In a grid (see `lead`), each one fills its line.
 			loading: 'flex-1',
 			// A pinned cell does not stick here, so it needs no fill to cover the cells
 			// under it (see `hostSurface`). The containment keeps the cell the

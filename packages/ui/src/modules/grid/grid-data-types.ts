@@ -991,7 +991,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * its columns on a line of their own, below the others, such as
 	 * `['name', 'city', ['status']]`. Give those columns the last places in the
 	 * grid too, so that a screen reader reads them in the order on screen. The controls of the row stay
-	 * beside the title. The header row is hidden, so a sort menu takes its place
+	 * beside the title. {@link GridDataProps.phoneLead} gives each column a line of its own, and centers
+	 * the controls on the row. The header row is hidden, so a sort menu takes its place
 	 * in the toolbar, and a filter menu when a column filters. Name each column that a
 	 * person needs to choose a row, and leave the rest to the page that the row
 	 * opens.
