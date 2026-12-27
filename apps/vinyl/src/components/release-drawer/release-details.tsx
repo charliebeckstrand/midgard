@@ -1,11 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { cn } from 'ui/core'
 import { Heading } from 'ui/heading'
 import { Lightbox, LightboxTrigger } from 'ui/lightbox'
 import { Loading } from 'ui/loading'
-import { Columns } from 'ui/structure/columns'
+import { Columns, ColumnsItem } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
@@ -144,24 +143,26 @@ export function ReleaseDetails({ album, scanned }: ReleaseDetailsProps) {
 
 	return (
 		<Columns columns={{ initial: 1, md: 3 }} gap="xl" align="start">
-			<Columns
-				columns={{ initial: 1, md: trackless ? 1 : 2 }}
-				gap="xl"
-				align="center"
-				className={cn('max-md:contents', !trackless && 'md:col-span-2')}
-			>
-				<ReleaseCover
-					// The cover of the album shows until the pressing tells whether it has its own.
-					cover={release.data?.cover ?? { kind: 'release-group', id: album.id }}
-					title={album.title}
-				/>
+			<ColumnsItem span={{ initial: 1, md: trackless ? 1 : 2 }} className="max-md:contents">
+				<Columns
+					columns={{ initial: 1, md: trackless ? 1 : 2 }}
+					gap="xl"
+					align="center"
+					className="max-md:contents"
+				>
+					<ReleaseCover
+						// The cover of the album shows until the pressing tells whether it has its own.
+						cover={release.data?.cover ?? { kind: 'release-group', id: album.id }}
+						title={album.title}
+					/>
 
-				{!trackless && (
-					<div className="max-md:order-last">
-						<ReleaseTracks query={release} />
-					</div>
-				)}
-			</Columns>
+					{!trackless && (
+						<div className="max-md:order-last">
+							<ReleaseTracks query={release} />
+						</div>
+					)}
+				</Columns>
+			</ColumnsItem>
 
 			{pressing && (
 				<Stack gap="lg">

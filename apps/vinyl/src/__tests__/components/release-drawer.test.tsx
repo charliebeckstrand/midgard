@@ -100,20 +100,26 @@ it('shows each fact on a wide screen', async () => {
 	expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
 })
 
-it('shows each fact on a phone when a toggle would hide one', async () => {
-	vi.mocked(fetchRelease).mockResolvedValue(makeRelease({ genres: [] }))
-
+it('keeps the facts that show in place when the genres load', async () => {
 	setup(makeAlbum({ pressings: [makePressing({ note: undefined })] }))
+
+	const loading = readFacts()
 
 	await screen.findByText('Bodysnatchers')
 
-	expect(readFacts().map(([term]) => term)).toEqual([
-		'Released',
-		'Country',
-		'Label',
-		'Number',
-		'Format',
-	])
+	expect(readFacts()).toEqual(loading)
+
+	expect(loading.map(([term]) => term)).toEqual(['Released', 'Country', 'Label', 'Number'])
+})
+
+it('has no toggle on a phone when each fact shows', async () => {
+	vi.mocked(fetchRelease).mockResolvedValue(makeRelease({ genres: [] }))
+
+	setup(makeAlbum({ pressings: [makePressing({ note: undefined, label: undefined })] }))
+
+	await screen.findByText('Bodysnatchers')
+
+	expect(readFacts().map(([term]) => term)).toEqual(['Released', 'Country', 'Number', 'Format'])
 
 	expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
 })

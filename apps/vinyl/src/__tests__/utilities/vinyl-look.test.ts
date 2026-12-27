@@ -37,6 +37,7 @@ describe('readVinylLook', () => {
 		['clear & red split', { body: ['clear', 'red'] }],
 		['black and clear', { body: ['black', 'clear'] }],
 		['white and clear blue', { body: ['white', 'blue'], sheer: true }],
+		['white/clear dark red', { body: ['white', 'dark red'], sheer: true }],
 	])('tells clear vinyl from clear color in %s', (note, parts) => {
 		expect(readVinylLook(note)).toEqual(look(parts))
 	})
@@ -66,6 +67,9 @@ describe('readVinylLook', () => {
 			'red, white and blue splatter on clear vinyl',
 			{ body: ['clear'], drops: ['red', 'white', 'blue'] },
 		],
+		['red splatter on transparent vinyl', { body: ['clear'], drops: ['red'] }],
+		['clear, pink/purple splatter on 180g vinyl', { body: ['clear'], drops: ['pink', 'purple'] }],
+		['white, red splatter, hype sticker on front', { body: ['white'], drops: ['red'] }],
 		['red splatter', { drops: ['red'] }],
 		['rainbow splatter', { drops: ['red', 'orange', 'yellow', 'green', 'blue', 'purple'] }],
 	])('reads the splatter of %s', (note, parts) => {

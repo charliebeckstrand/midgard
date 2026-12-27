@@ -80,8 +80,7 @@ export function ReleaseFacts({ pressing, release }: ReleaseFactsProps) {
 
 	const facts = all.filter(([, value]) => value)
 
-	// A toggle for one fact takes the space of the fact.
-	if (isWide || facts.length <= FIRST_FACTS + 1) return <FactList facts={facts} />
+	if (isWide || facts.length <= FIRST_FACTS) return <FactList facts={facts} />
 
 	return (
 		<Collapse>

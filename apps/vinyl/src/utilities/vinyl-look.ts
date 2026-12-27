@@ -87,8 +87,10 @@ const OTHER_PART =
 /** The word before the clause of a splatter, whose commas can be between its own colors. */
 const WITH = /\bwith\b|\bw\//
 
-/** A splatter that comes before its disc, as in `red splatter on white`. */
-const SPLATTER_ON = new RegExp(`^(.*(?:${SPLATTER.source}).*)\\bon\\b(.*)$`)
+/** A splatter that comes before the color of its disc, as in `red splatter on white`, and not `red splatter on 180g vinyl`. */
+const SPLATTER_ON = new RegExp(
+	`^(.*(?:${SPLATTER.source}).*)\\bon\\b(?=[^,]*(?:${SHEER.source}|\\b(?:${Object.keys(COLORS).join('|')})\\b))(.*)$`,
+)
 
 /** What ends a clause of a note. */
 const CLAUSE_END = /[,()[\]+]|\bin\b|\bon\b/
@@ -103,6 +105,11 @@ function readClauses(note: string): string[] {
 	].filter((clause) => !OTHER_PART.test(clause))
 }
 
+/** Whether a word names a color, or starts the name of one, as `light` does in `light blue`. */
+function isColorWord(word: string): boolean {
+	return word === 'light' || word === 'dark' || Object.hasOwn(COLORS, word)
+}
+
 /** The names of the colors in a clause, such as `light blue`. */
 function colorNames(clause: string): string[] {
 	const words = clause.replace(/[/&]/g, ' and ').split(/[^a-z]+/)
@@ -112,9 +119,7 @@ function colorNames(clause: string): string[] {
 
 		// In `red/clear`, `clear` is a color. In `clear red` or `red clear`, it tells how the red is.
 		if (word === 'clear') {
-			return beside.includes('and') && !beside.some((name) => Object.hasOwn(COLORS, name))
-				? word
-				: []
+			return beside.includes('and') && !beside.some(isColorWord) ? word : []
 		}
 
 		if (word === 'rainbow') return word
