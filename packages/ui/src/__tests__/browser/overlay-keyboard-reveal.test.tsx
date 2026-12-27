@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { Dialog, DialogBody, DialogPanel, DialogTitle } from '../../components/dialog'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../components/drawer'
 import { Input } from '../../components/input'
 import { Sheet, SheetBody, SheetPanel, SheetTitle } from '../../components/sheet'
+import { Textarea } from '../../components/textarea'
+import { getScroller } from '../../utilities/get-scroller'
 import { act, getSlot, renderUI, screen, waitFor } from '../helpers'
 import { pause } from './helpers/wall-clock'
 
@@ -321,5 +324,114 @@ describe('the focused field as the on-screen keyboard goes up', () => {
 		keyboardUp()
 
 		await waitFor(() => expectShown(screen.getByTestId('scroller'), body))
+	})
+
+	// iOS puts the caret at the finger, and the text is too tall to show in full.
+	describe('a tap in a text that is taller than the body', () => {
+		const LINES = Array.from({ length: 24 }, (_, index) => `Line ${index}`).join('\n')
+
+		/** Presses the field `Note` at `top` from its top edge, as a tap on iOS. Gives the place of the press now. */
+		async function pressNote(top: number) {
+			const field = getField('Note')
+
+			await userEvent.click(field, { position: { x: 40, y: top } })
+
+			return () => field.getBoundingClientRect().top + top
+		}
+
+		/** A drawer with a long note. Gives its body and the lowest place of the note that shows. */
+		function renderNote(note: ReactNode) {
+			vi.spyOn(navigator, 'platform', 'get').mockReturnValue('iPhone')
+
+			renderUI(
+				<Drawer open onOpenChange={() => {}}>
+					<DrawerPanel height="full" aria-label="Edit">
+						<DrawerBody>
+							{note}
+							<div style={{ height: window.innerHeight }} />
+						</DrawerBody>
+					</DrawerPanel>
+				</Drawer>,
+			)
+
+			const body = getSlot(document.body, 'drawer-body')
+
+			return { body, low: window.innerHeight - KEYBOARD / 2 }
+		}
+
+		it.each([
+			['in the body', (note: ReactNode) => note],
+			[
+				'in a scroller that is taller than the room',
+				(note: ReactNode) => (
+					<div style={{ height: window.innerHeight - 100, overflowY: 'auto' }}>
+						{note}
+						<div style={{ height: window.innerHeight }} />
+					</div>
+				),
+			],
+		])('shows the pressed line of a note %s', async (_, wrap) => {
+			const { body, low } = renderNote(
+				wrap(<Textarea aria-label="Note" rows={80} defaultValue={LINES} />),
+			)
+
+			// The reader is far down in the text, so its top is far from the top of its scroller.
+			const scroller = getScroller(getField('Note').parentElement, { overflowing: true })
+
+			if (!scroller) throw new Error('no scroller')
+
+			scroller.scrollTop = window.innerHeight - KEYBOARD
+
+			const place = await pressNote(low - getField('Note').getBoundingClientRect().top)
+
+			expect(place()).toBeCloseTo(low, 0)
+
+			keyboardUp()
+
+			// The full line shows, not only the point of the press.
+			await waitFor(() => expect(place() + 12).toBeLessThan(body.getBoundingClientRect().bottom))
+
+			// A glide that goes too far passes the line first.
+			await pause(GLIDE)
+
+			expect(place() - 12).toBeGreaterThan(body.getBoundingClientRect().top)
+		})
+
+		it('leaves the body for a pressed line that stays in view', async () => {
+			const { body } = renderNote(<Textarea aria-label="Note" rows={40} defaultValue={LINES} />)
+
+			await pressNote(60)
+
+			keyboardUp()
+
+			await pause(GLIDE)
+
+			expect(body.scrollTop).toBe(0)
+		})
+
+		// The caret is then not at the place of the press.
+		it('leaves the body when the text gets taller after the press', async () => {
+			const { body, low } = renderNote(
+				<Textarea aria-label="Note" resize="auto" defaultValue={`${LINES}\n${LINES}`} />,
+			)
+
+			const field = getField('Note')
+
+			await pressNote(low - field.getBoundingClientRect().top)
+
+			const { height } = field.getBoundingClientRect()
+
+			await userEvent.keyboard('{Enter}{Enter}')
+
+			expect(field.getBoundingClientRect().height).toBeGreaterThan(height)
+
+			body.scrollTop = 0
+
+			keyboardUp()
+
+			await pause(GLIDE)
+
+			expect(body.scrollTop).toBe(0)
+		})
 	})
 })

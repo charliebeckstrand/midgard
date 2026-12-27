@@ -590,6 +590,91 @@ describe('overlay with the on-screen keyboard', () => {
 		expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Name' }))
 	})
 
+	describe('in a pinch zoom', () => {
+		/** Zooms the page to `scale`, with a keyboard of the height `keyboard`. */
+		function zoom(scale: number, keyboard: number) {
+			vi.spyOn(VisualViewport.prototype, 'scale', 'get').mockReturnValue(scale)
+
+			vi.spyOn(VisualViewport.prototype, 'width', 'get').mockReturnValue(window.innerWidth / scale)
+
+			setViewportHeight((window.innerHeight - keyboard) / scale)
+		}
+
+		it('keeps a drawer above the keyboard, and gives the room back when the keyboard goes down', () => {
+			const panel = renderDrawer()
+
+			focusField()
+
+			setViewportHeight(window.innerHeight - KEYBOARD)
+
+			zoom(1.2, KEYBOARD)
+
+			expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight - KEYBOARD, 0)
+
+			zoom(1.2, 0)
+
+			expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight, 0)
+		})
+
+		// The browser pans to the field in a zoom. A shorter box would hide the field.
+		it.each([
+			['before', false],
+			['after', true],
+		])(
+			'keeps the full box for a keyboard that goes up when the zoom comes %s the focus',
+			(_, first) => {
+				const panel = renderDrawer()
+
+				if (first) focusField()
+
+				zoom(2, 0)
+
+				if (!first) focusField()
+
+				zoom(2, KEYBOARD)
+
+				expect(panel.getBoundingClientRect().bottom).toBeCloseTo(window.innerHeight, 0)
+			},
+		)
+
+		it('does not make the held box of a dialog shorter', () => {
+			renderUI(
+				<Dialog open onOpenChange={() => {}}>
+					<DialogPanel align="top" aria-label="Search">
+						<Input aria-label="Name" />
+					</DialogPanel>
+				</Dialog>,
+			)
+
+			focusField()
+
+			setViewportHeight(window.innerHeight - KEYBOARD)
+
+			zoom(2, KEYBOARD + 100)
+
+			expect(getSlot(document.body, 'overlay').getBoundingClientRect().height).toBeCloseTo(
+				window.innerHeight - KEYBOARD,
+				0,
+			)
+		})
+
+		it('gives the full box back to a drawer when the phone turns', () => {
+			renderDrawer()
+
+			focusField()
+
+			setViewportHeight(window.innerHeight - KEYBOARD)
+
+			zoom(2, KEYBOARD)
+
+			vi.spyOn(VisualViewport.prototype, 'width', 'get').mockReturnValue(window.innerWidth)
+
+			setViewportHeight(window.innerHeight / 4)
+
+			expect(getSlot(document.body, 'overlay').style.height).toBe('')
+		})
+	})
+
 	// Only the layer of the focused field fits the keyboard. A Dialog that
 	// opens from a Drawer is a layer of its own, so the Drawer under it keeps
 	// its full box.
@@ -774,6 +859,20 @@ describe('overlay with the on-screen keyboard', () => {
 					</DialogPanel>
 				</Dialog>,
 			)
+
+			const calls = await pressField()
+
+			signal.throwIfAborted()
+
+			expect(calls).toEqual([])
+		})
+
+		it('leaves the pan to the browser in a pinch zoom', async ({ signal }) => {
+			vi.spyOn(navigator, 'platform', 'get').mockReturnValue('iPhone')
+
+			vi.spyOn(VisualViewport.prototype, 'scale', 'get').mockReturnValue(2)
+
+			renderDrawer()
 
 			const calls = await pressField()
 

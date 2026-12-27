@@ -3,6 +3,9 @@ import { getScroller } from './get-scroller'
 /** Where a node must land within the scroller, per axis. Mirrors native `scrollIntoView`. */
 type ScrollAlignment = 'start' | 'center' | 'end' | 'nearest'
 
+/** A band across a node: its distance from the top of the node, and its height, in pixels. */
+export type ScrollBand = { top: number; height: number }
+
 /** Options for {@link scrollWithin}: the motion of the scroll and the alignment on each axis. */
 export type ScrollWithinOptions = {
 	/**
@@ -27,6 +30,11 @@ export type ScrollWithinOptions = {
 	 * @defaultValue false
 	 */
 	clearPadding?: boolean
+	/**
+	 * The part of the node that `block` aligns, for a node that is taller than the scroller.
+	 * The band has no `scroll-margin`. Omitted means the full node.
+	 */
+	band?: ScrollBand
 }
 
 /**
@@ -96,7 +104,7 @@ export function scrollNodeWithin(
 	node: HTMLElement,
 	options: ScrollWithinOptions,
 ) {
-	const { behavior = 'auto', block, inline, clearPadding = false } = options
+	const { behavior = 'auto', block, inline, clearPadding = false, band } = options
 
 	const style = getComputedStyle(node)
 
@@ -107,9 +115,9 @@ export function scrollNodeWithin(
 	const marginLeft = parseSide(style.scrollMarginLeft)
 
 	const nodeRect = {
-		top: rect.top - marginTop,
+		top: band ? rect.top + band.top : rect.top - marginTop,
 		left: rect.left - marginLeft,
-		height: rect.height + marginTop + parseSide(style.scrollMarginBottom),
+		height: band?.height ?? rect.height + marginTop + parseSide(style.scrollMarginBottom),
 		width: rect.width + marginLeft + parseSide(style.scrollMarginRight),
 	}
 
