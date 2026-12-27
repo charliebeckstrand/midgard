@@ -187,10 +187,10 @@ export type SortableContainersOptions<T, C extends SortableContainer<T>> = {
  * containers since then stays.
  *
  * After a cross-container move, the hook reports no move for an over in the
- * container that the item left. The over still updates `refusedContainerId`. The
- * hook does this until the frame after the moved containers commit. Until then,
- * the collision check can read the container rects from before the move. Thus a
- * drag near the edge of two containers does not flip the item between them.
+ * container that the item left. It does this until the frame after the moved
+ * containers commit. Until then, the collision check can read the container rects
+ * from before the move. Thus a drag near the edge of two containers does not flip
+ * the item between them. The over still updates `refusedContainerId`.
  *
  * Over a container that `rule` refuses, a drag reports the move of the item back
  * to its place at the drag start, so a drop there changes nothing.
