@@ -88,6 +88,7 @@ function renderMap(fields: Partial<PlacesMapProps> = {}) {
 		onDrill,
 		selected: { places: [], trips: [] },
 		onSelect,
+		heldFocusRef: { current: null },
 		...fields,
 	}
 

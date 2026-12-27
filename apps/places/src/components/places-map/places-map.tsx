@@ -1,5 +1,6 @@
 'use client'
 
+import type { RefObject } from 'react'
 import { useCallback, useMemo } from 'react'
 import type {
 	MapCategory,
@@ -13,6 +14,7 @@ import { useIntl } from 'ui/primitives/intl'
 import { RECORD_KIND_META, VISITED_COLOR } from '../../constants'
 import type { FormatNumber, Place, Trip } from '../../types'
 import { countryLabel } from '../../utilities/country-labels'
+import type { HeldFocus } from '../../utilities/held-focus'
 import { centeredProjection, regionFrame, regionName } from '../../utilities/places-geography'
 import type { TripPoint } from '../../utilities/places-trips'
 import { drawnRecords, isTrip } from '../../utilities/places-trips'
@@ -21,6 +23,7 @@ import { selectedIds } from '../../utilities/places-url'
 import type { PlaceView } from '../../utilities/places-view'
 import { viewAtlas, viewFrame, viewRegion, viewZoomMax } from '../../utilities/places-view'
 import { isSingleTap, recordStops } from './places-map-utilities'
+import { useMapFocus } from './use-map-focus'
 
 /** What the readout calls a visited region, which is also the value of its one category. */
 const VISITED = 'Visited'
@@ -116,6 +119,8 @@ export type PlacesMapProps = {
 	selected: PlaceSelection
 	/** Fires when a point is picked, with every record it stands for, of both kinds. */
 	onSelect: (selection: PlaceSelection) => void
+	/** The focus that the map of the last view leaves for this one ({@link useMapFocus}). */
+	heldFocusRef: RefObject<HeldFocus | null>
 }
 
 /**
@@ -151,8 +156,11 @@ export function PlacesMap({
 	onPreload,
 	selected,
 	onSelect,
+	heldFocusRef,
 }: PlacesMapProps) {
 	const intl = useIntl()
+
+	const rootRef = useMapFocus(heldFocusRef)
 
 	// The one region the view is cut to, or `null` for the whole atlas.
 	const cut = viewRegion(view)
@@ -272,7 +280,7 @@ export function PlacesMap({
 		// The fit takes every edge of the box it is handed, so without an inset
 		// the geography meets the chrome and a coastal dot sits half off the
 		// screen. The plat fits whatever box it gets, so the margin is the box.
-		<div className={FRAME_INSET}>
+		<div ref={rootRef} className={FRAME_INSET}>
 			<MapPlat
 				aria-label={
 					framed === null ? 'Places across the world' : `Places in ${countryLabel(framed)}`
