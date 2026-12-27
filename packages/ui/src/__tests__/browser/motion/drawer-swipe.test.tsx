@@ -57,7 +57,7 @@ async function openPanel(ui = <Probe />, slot = 'drawer') {
 	return { panel, rest: panel.getBoundingClientRect().top }
 }
 
-/** An owner that takes the close in its state, and closes the panel from a layout effect of that commit. */
+/** An owner that answers in a transition, and closes the panel from a layout effect of that commit. */
 function SettlingOwner() {
 	const [asked, setAsked] = useState(false)
 
@@ -68,7 +68,7 @@ function SettlingOwner() {
 	}, [asked])
 
 	return (
-		<Drawer open={open} onOpenChange={() => setAsked(true)}>
+		<Drawer open={open} onOpenChange={() => startTransition(() => setAsked(true))}>
 			<DrawerPanel height="half">
 				<DrawerTitle>Swipe</DrawerTitle>
 			</DrawerPanel>
