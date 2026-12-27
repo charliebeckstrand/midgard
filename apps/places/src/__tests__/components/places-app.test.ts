@@ -18,7 +18,7 @@ import {
 import { regionName } from '../../utilities/places-geography'
 import { regionSeed } from '../../utilities/places-grouping'
 import { UNITED_STATES } from '../../utilities/places-view'
-import { placeAt, trip } from '../fixtures'
+import { bareTrip, placeAt, placeOnTrip, trip } from '../fixtures'
 
 // A case that opens a country starts the load of this file. The import keeps its
 // transform out of the time limit of that case.
@@ -301,6 +301,35 @@ describe('PlacesApp', () => {
 			fireEvent.click(link)
 
 			expect(written('pushState')).toMatchObject({ trip: 'lisbon', list: 'places' })
+		})
+
+		it('opens a trip through two states over the United States', async () => {
+			vi.spyOn(window.history, 'pushState')
+
+			const stops = [
+				placeOnTrip('pier', 'coast', [-123.97, 45.2]),
+				placeOnTrip('bridge', 'coast', [-122.27, 41.8]),
+			]
+
+			renderApp('country=all&list=trips', [bareTrip('coast')], stops)
+
+			fireEvent.click(await screen.findByRole('gridcell', { name: 'coast' }))
+
+			const { state, ...address } = written('pushState')
+
+			expect(address).toMatchObject({ trip: 'coast', country: UNITED_STATES })
+
+			expect(state).toBeUndefined()
+		})
+
+		it('leaves the map where it is for a trip with no places', async () => {
+			vi.spyOn(window.history, 'pushState')
+
+			renderApp('country=France&list=trips', [bareTrip('idea')])
+
+			fireEvent.click(await screen.findByRole('gridcell', { name: 'idea' }))
+
+			expect(written('pushState')).toMatchObject({ trip: 'idea', country: 'France' })
 		})
 
 		it('keeps the list over a step from a trip to its place', async () => {

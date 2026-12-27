@@ -1,17 +1,17 @@
 import type { AddressSuggestion } from 'ui/address-input'
 import type { FormProps } from 'ui/modules/form'
-import type { PlaceCategory, Trip, TripDraft, TripStop, VisitDraft } from '../../types'
+import type {
+	LocationDraft,
+	PlaceCategory,
+	Trip,
+	TripDraft,
+	TripStop,
+	VisitDraft,
+} from '../../types'
 import { fromDay, toDay } from '../../utilities/places-filter'
 import { withinTrip } from '../../utilities/places-trips'
 import type { Locator } from './location-form'
-import {
-	NO_POSITION,
-	addressLine,
-	hasPosition,
-	locationLine,
-	recordMatch,
-	toLocationDraft,
-} from './location-form'
+import { NO_POSITION, addressLine, hasPosition, toLocationDraft } from './location-form'
 import { isPositionMatch } from './place-coordinates'
 import type { PhotoEntry } from './place-form'
 
@@ -38,15 +38,7 @@ export type StopRow = {
 
 /** What the trip form holds while it is being filled. */
 export type TripValues = {
-	/**
-	 * The town, the city, the region, or the country of the trip, as a match of
-	 * the location search. It is the position of the trip and the name of its
-	 * location, so a trip has no address field.
-	 */
-	location?: AddressSuggestion
 	name: string
-	/** The name that the last pick of a match wrote (`useNameFill`). No control shows it, and the record does not hold it. */
-	filledName?: string
 	/** The first and the last day of the trip. */
 	days?: [Date, Date]
 	/** The photos of the trip, in their order, as the photos of a visit are. */
@@ -75,19 +67,30 @@ const stopRules = {
 
 /** Per-field validators, in the shape `Form` takes. A control says that its field is required. */
 export const tripValidators = {
-	location: (value) => (value === undefined || hasPosition(value) ? undefined : NO_POSITION),
 	stops: { row: stopRules },
 } satisfies NonNullable<FormProps<TripValues>['validate']>
 
 /** The fields that the form opens with for a target. */
 export function tripValues({ trip }: TripFormTarget): TripValues {
 	return {
-		location: trip === null ? undefined : recordMatch(trip),
 		name: trip?.name ?? '',
 		days: trip === null ? undefined : [fromDay(trip.startsOn), fromDay(trip.endsOn)],
 		photos: [...(trip?.photos ?? [])],
 		stops: [],
 	}
+}
+
+/**
+ * The location that an older trip has of its own, which no field shows. A save
+ * replaces the trip, so the draft sends the location back. Without it, an edit
+ * of the name would delete the location.
+ */
+function ownLocation(trip: Trip | null): Partial<LocationDraft> {
+	if (trip === null) return {}
+
+	const { address, city, state, country, latitude, longitude } = trip
+
+	return { address, city, state, country, latitude, longitude }
 }
 
 /**
@@ -100,11 +103,7 @@ export function toTripDraft(values: TripValues, photos: string[], base: Trip | n
 	const [startsOn, endsOn] = values.days ?? [new Date(), new Date()]
 
 	return {
-		...toLocationDraft(
-			values.location === undefined ? '' : locationLine(values.location),
-			values.location,
-			base,
-		),
+		...ownLocation(base),
 		name: values.name.trim(),
 		startsOn: toDay(startsOn),
 		endsOn: toDay(endsOn),

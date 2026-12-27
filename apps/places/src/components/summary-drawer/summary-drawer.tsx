@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { useHeldOnClose } from 'ui/hooks'
 import { useIntl } from 'ui/primitives/intl'
-import type { FormatNumber, Located } from '../../types'
+import type { FormatNumber, MapRecord } from '../../types'
 import type { PlacePanelStep } from '../../utilities/places-url'
 import { groupName } from '../../utilities/places-view'
 import type { PlaceTrailStep } from '../place-trail'
@@ -20,7 +20,7 @@ import { TrailDrawer } from '../trail-drawer'
  * group step. A record the map placed in no region has no region list, so the
  * group it was picked from stands in.
  */
-export function drawerList<T extends Located>(
+export function drawerList<T extends MapRecord>(
 	group: readonly T[],
 	regionPlaces: readonly T[],
 	widened: boolean,
@@ -45,7 +45,7 @@ export function drawerList<T extends Located>(
  * falls back to the list. A lone dot opens on its record until the reader widens
  * the list, because a lone dot has no group to list.
  */
-export function drawerItem<T extends Located>(
+export function drawerItem<T extends MapRecord>(
 	group: readonly T[],
 	list: readonly T[],
 	step: PlacePanelStep,
@@ -76,7 +76,7 @@ export function trailSteps({
 	/** The name of the group's own step, or `null` where the list is the region's. */
 	group: string | null
 	/** The open record, or `null` on a list. */
-	item: Located | null
+	item: MapRecord | null
 	/** Whether there is a list to go back to. */
 	hasList: boolean
 	onNavigate: (region: string) => void
@@ -107,7 +107,7 @@ export function trailSteps({
 }
 
 /** What the list body of a {@link SummaryDrawer} gets. */
-export type SummaryDrawerList<T extends Located> = {
+export type SummaryDrawerList<T extends MapRecord> = {
 	/** Every record of the step, before the caller narrows it. */
 	list: readonly T[]
 	/** The records that the caller's `narrow` lets through, in its order. */
@@ -117,7 +117,7 @@ export type SummaryDrawerList<T extends Located> = {
 }
 
 /** Props for {@link SummaryDrawer}. */
-export type SummaryDrawerProps<T extends Located> = {
+export type SummaryDrawerProps<T extends MapRecord> = {
 	/**
 	 * The records the picked dot stands for. One for a lone dot, several for a
 	 * summary; empty closes the drawer.
@@ -167,7 +167,7 @@ export type SummaryDrawerProps<T extends Located> = {
  * The props that place the drawer: what it stands for, where, and on which
  * step. The nearby drawer takes these and gives the bodies.
  */
-export type SummaryFrame<T extends Located> = Pick<
+export type SummaryFrame<T extends MapRecord> = Pick<
 	SummaryDrawerProps<T>,
 	'items' | 'trail' | 'regionItems' | 'step' | 'onStepChange' | 'onOpenChange' | 'onNavigate'
 >
@@ -195,7 +195,7 @@ export type SummaryFrame<T extends Located> = Pick<
  * link opens the panel on the same crumb, and the browser's Back button walks
  * back along the trail.
  */
-export function SummaryDrawer<T extends Located>({
+export function SummaryDrawer<T extends MapRecord>({
 	items,
 	trail,
 	regionItems,

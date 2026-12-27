@@ -53,6 +53,26 @@ export function trip(id: string, fields: Partial<Trip> = {}): Trip {
 	}
 }
 
+/** The same, with no location of its own, as a new trip is. */
+export function bareTrip(id: string, fields: Partial<Trip> = {}): Trip {
+	const { address, country, latitude, longitude, ...held } = trip(id, fields)
+
+	return held
+}
+
+/** A stored place at a position, with one visit on the first day of a trip. */
+export function placeOnTrip(
+	id: string,
+	tripId: string,
+	at: [number, number],
+	fields: Partial<Place> = {},
+): Place {
+	return placeAt(id, at, {
+		visits: [{ id: `${id}-visit`, visitedAt: '2026-09-25', rating: 4, photos: [], tripId }],
+		...fields,
+	})
+}
+
 /** One stored photo: its key, and the addresses of its view and its original, made from the key. */
 export function photo(key: string): Photo {
 	return {

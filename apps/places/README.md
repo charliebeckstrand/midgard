@@ -44,7 +44,9 @@ The app opens on the smallest geography that holds every place.
 A collection the states atlas accounts for whole opens inside the United States; one it cannot opens on the world.
 The question is asked of the geometry, never of a country name.
 
-A place or a trip opens in the view of its state, or else of its country.
+A place opens in the view of its state, or else of its country.
+A trip opens in the smallest view that shows its places: the state or the country that they share, or else the world.
+A trip that goes nowhere yet leaves the map where it is.
 That is so from the search, `My places`, `My trips`, and the link of a visit.
 The country opens only when its map shows the place.
 The map of Portugal leaves out Madeira, so a place there opens in the world.
@@ -56,7 +58,7 @@ The map tints each country and each state that holds a visit, and the legend und
 A press on the legend turns the tint off and on, and the count stays.
 Both come from the places, so there is nothing to mark by hand.
 A visit with a day in the future is a plan, so it does not count until that day.
-A trip alone does not tint a region, because its location is where it goes and not a visit.
+A trip alone does not tint a region, because it can be a plan and not a visit.
 The filter bar changes neither: it picks the dots, not where the reader has been.
 
 The world counts countries and states, and the United States counts states.
@@ -83,8 +85,8 @@ The save takes the match that the form found, and asks the geocoder only when it
 A pick also fills the category, from the kind of place that the map data gives, while the reader has not picked one.
 `place-category-match.ts` holds the kinds that tell a category, and each other kind leaves the field empty.
 
-The search of a place prefers the matches near the location of the trip that the Trip field names, or of the new trip.
-With no trip, the search in the form of a place prefers the matches in the state or the country on the map.
+The search of a place prefers the matches near the last place of the trip that the Trip field names, or near the first place of the new trip.
+With no such place, the search in the form of a place prefers the matches in the state or the country on the map.
 
 When the match is a place on record, the form says so under the name and offers a new visit to that place.
 The visit takes the day, the trip, the rating, the photos, and the review that the reader filled.
@@ -136,15 +138,19 @@ A record moves the map to its own view, so `use-place-location.ts` keeps the vie
 
 ## Trips
 
-A trip is a record with a location, as a place is: a name, its first and last days, and a location.
-The location is a town, a city, a region, or a country that a search finds, not a street address, because a trip often goes to a city before it has an address in it.
+A trip is a name, its first and last days, and its photos.
+It has no location field, because its places say where it goes, in as many states and countries as they are in.
+A trip with no places holds the days until the reader knows where it goes: `My trips` lists it, and the map does not draw it.
+An older trip can have a location of its own.
+The map and the list use that location only while the trip has no places, and an edit keeps it.
 A trip is one level above a place, so it holds the places on it.
 The map draws places and trips as one mark: a trip is an amber square with rounded corners, and a place is a dot.
-While the map draws a trip, the places on that trip are in its square, and they do not draw or count on their own.
-Points that land close together merge into one, whatever their kind, and the count of a merged point is the number of places and trips that it holds.
+A trip has one square in each state or country that holds its places, at the first of those places.
+While the map draws a trip, the places on that trip are in its squares, and they do not draw or count on their own.
+Points that land close together merge into one, whatever their kind, and the count of a merged point is the number of dots and squares that it holds.
 A merged point that holds a trip is a square.
 One pick opens one panel, which lists the places and the trips of the point under their own headings.
-The region grouping, the drill, the panel, the index, and the palette are generic over `Located`, so one code path serves both kinds.
+`groupTravel` finds the region of each position and puts a trip in each region that holds its places, so the drill, the panel, the index, and the palette use one code path for both kinds.
 
 A trip stores no list of places.
 A place is on a trip when one of its visits names the trip with `tripId`, and the Trip field of a visit is the one control that sets it.

@@ -1,5 +1,7 @@
 import type { GridColumn } from 'ui/modules/grid'
 import type { Place, Trip } from '../../types'
+import { tripSpots } from '../../utilities/places-trips'
+import type { RecordRegions } from '../../utilities/places-view'
 import { CountCell, actionsColumn, locationColumns } from '../index-drawer'
 import type { TripActions } from '../place-menu'
 import { tripMenuItems } from '../place-menu'
@@ -12,20 +14,22 @@ const NO_PLACES: readonly Place[] = []
  * The columns of My trips. Every column declares `value`, for the reason the
  * columns of My places do: the quick search and the sort read it.
  *
- * @param regionByTrip - Which region holds each trip, by the id of the trip.
- * @param stateByTrip - Which state holds each trip, or `undefined` for no state column.
+ * @param regionsByTrip - The regions that hold each trip, by the id of the trip.
+ * @param statesByTrip - The states that hold each trip, or `undefined` for no state column.
  * @param placesByTrip - The places of each trip, by the id of the trip.
  * @param actions - What the menu of each row does.
  */
 export function tripColumns(
-	regionByTrip: ReadonlyMap<string, string>,
-	stateByTrip: ReadonlyMap<string, string> | undefined,
+	regionsByTrip: RecordRegions,
+	statesByTrip: RecordRegions | undefined,
 	placesByTrip: ReadonlyMap<string, readonly Place[]>,
 	actions: TripActions,
 ): GridColumn<Trip>[] {
 	return [
 		{ id: 'name', title: 'Name', value: (trip) => trip.name, cell: (trip) => trip.name },
-		...locationColumns<Trip>(regionByTrip, stateByTrip),
+		...locationColumns<Trip>(regionsByTrip, statesByTrip, (trip) =>
+			tripSpots(trip, placesByTrip.get(trip.id)),
+		),
 		{
 			id: 'dates',
 			title: 'Dates',

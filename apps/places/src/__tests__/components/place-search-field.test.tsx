@@ -5,10 +5,11 @@ import { Form, useFormValue } from 'ui/modules/form'
 import { describe, expect, it, vi } from 'vitest'
 import { PlaceAddressField } from '../../components/place-form-drawer/place-address-field'
 import { PlaceSearchField } from '../../components/place-form-drawer/place-search-field'
+import type { Place } from '../../types'
 import { WORLD_COUNTRIES } from '../../utilities/places-country-atlas'
 import type { PlaceView } from '../../utilities/places-view'
 import { UNITED_STATES, WORLD } from '../../utilities/places-view'
-import { trip } from '../fixtures'
+import { placeOnTrip, trip } from '../fixtures'
 
 const TRIP = trip('t1', { latitude: 38.7, longitude: -9.1 })
 
@@ -41,10 +42,11 @@ function Category() {
 function renderFields(
 	values: { place?: AddressSuggestion; address: string; tripId?: string },
 	view: PlaceView = WORLD,
+	places: Place[] = [],
 ) {
 	render(
 		<Form defaultValues={{ place: undefined, name: '', ...values }}>
-			<PlaceSearchField trips={[TRIP]} view={view} countries={WORLD_COUNTRIES} />
+			<PlaceSearchField trips={[TRIP]} places={places} view={view} countries={WORLD_COUNTRIES} />
 
 			<PlaceAddressField />
 
@@ -158,6 +160,18 @@ describe('PlaceSearchField', () => {
 		await pick(search, 'Harbor')
 
 		expect(fetchMock.mock.calls[0]?.[0]).toMatch(/lat=38\.7&lon=-9\.1$/)
+	})
+
+	it('prefers the matches near the last place of the trip where it has places', async () => {
+		const fetchMock = stubInn()
+
+		const stops = [placeOnTrip('a', TRIP.id, [2.3, 48.8]), placeOnTrip('b', TRIP.id, [4.9, 52.4])]
+
+		const { search } = renderFields({ address: '', tripId: TRIP.id }, WORLD, stops)
+
+		await pick(search, 'Harbor')
+
+		expect(fetchMock.mock.calls[0]?.[0]).toMatch(/lat=52\.4&lon=4\.9$/)
 	})
 
 	it('prefers the matches in the state on the map, but near the trip where there is one', async () => {

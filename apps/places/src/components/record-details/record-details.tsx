@@ -24,6 +24,8 @@ export type RecordTools = {
 	tripLink: TripLink
 	/** The places of each trip, by the trip's id, in the order of the trip. */
 	placesByTrip: ReadonlyMap<string, readonly Place[]>
+	/** Where a trip goes, on one line, or an empty string for a trip that goes nowhere yet. */
+	formatWhere: (trip: Trip) => string
 	/** Opens a place of an open trip, as a step the reader can walk back out of. */
 	onOpenPlace: (place: Place) => void
 	/** Stores the order of the visits of an open trip, by their ids. */
@@ -59,12 +61,14 @@ export function RecordDetails({
 	placeActions,
 	tripLink,
 	placesByTrip,
+	formatWhere,
 	onOpenPlace,
 	onOrderTrip,
 }: RecordDetailsProps) {
 	return isTrip(record) ? (
 		<TripDetails
 			trip={record}
+			where={formatWhere(record)}
 			places={placesByTrip.get(record.id) ?? NO_PLACES}
 			onOpenPlace={onOpenPlace}
 			onOrder={(visitIds) => onOrderTrip(record, visitIds)}

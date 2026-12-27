@@ -19,6 +19,7 @@ import {
 	openingRegion,
 	pickerRegions,
 	regionsHolding,
+	sharedView,
 	stateLabel,
 	viewAtlas,
 	viewCrumbs,
@@ -232,7 +233,7 @@ describe('stateLabel', () => {
 	it('prefers the state the geometry settled', () => {
 		const held = place('lighthouse', { state: 'OR' })
 
-		expect(stateLabel(new Map([['lighthouse', 'Oregon']]), held)).toBe('Oregon')
+		expect(stateLabel(new Map([['lighthouse', ['Oregon']]]), held)).toBe('Oregon')
 	})
 
 	// What carries the column past the atlas's edge: the states are drawn for one
@@ -266,9 +267,10 @@ describe('knownCountry', () => {
 
 describe('groupTrail', () => {
 	const states = new Map([
-		['a', 'Oregon'],
-		['b', 'Oregon'],
-		['c', 'Nevada'],
+		['a', ['Oregon']],
+		['b', ['Oregon']],
+		['c', ['Nevada']],
+		['both', ['Oregon', 'Nevada']],
 	])
 
 	it('answers with nothing where no region holds the group', () => {
@@ -289,6 +291,10 @@ describe('groupTrail', () => {
 		expect(groupTrail(UNITED_STATES, [place('a'), place('c')], states)).toEqual([UNITED_STATES])
 	})
 
+	it('stops at the drawn region for a trip through two states', () => {
+		expect(groupTrail(UNITED_STATES, [{ id: 'both' }], states)).toEqual([UNITED_STATES])
+	})
+
 	it('stops at a country this app draws no states for', () => {
 		expect(groupTrail('France', [place('louvre')], states)).toEqual(['France'])
 	})
@@ -297,6 +303,20 @@ describe('groupTrail', () => {
 	// it would say the same thing twice.
 	it('does not repeat the drawn region', () => {
 		expect(groupTrail('Oregon', [place('a'), place('b')], states)).toEqual(['Oregon'])
+	})
+})
+
+describe('sharedView', () => {
+	const NEVADA: PlaceView = { country: UNITED_STATES, state: 'Nevada' }
+
+	it('gives the smallest view that shows each view', () => {
+		expect(sharedView([OREGON, OREGON])).toEqual(OREGON)
+
+		expect(sharedView([OREGON, NEVADA])).toEqual({ country: UNITED_STATES, state: null })
+
+		expect(sharedView([OREGON, FRANCE])).toEqual(WORLD)
+
+		expect(sharedView([])).toBeNull()
 	})
 })
 
@@ -352,9 +372,9 @@ describe('regionsHolding', () => {
 
 	it('names each region once, sorted', () => {
 		const held = new Map([
-			['a', 'Texas'],
-			['b', 'Idaho'],
-			['c', 'Texas'],
+			['a', ['Texas']],
+			['b', ['Idaho', 'Texas']],
+			['c', ['Texas']],
 		])
 
 		// A filter built from this offers Idaho and Texas: not Texas twice, and not
@@ -365,11 +385,11 @@ describe('regionsHolding', () => {
 	it('passes over a place no region holds', () => {
 		// An unplaced place is not a region, so it contributes no option. The
 		// filter would otherwise carry a blank one that narrowed to nothing.
-		expect(regionsHolding(rows, new Map([['a', 'Idaho']]))).toEqual(['Idaho'])
+		expect(regionsHolding(rows, new Map([['a', ['Idaho']]]))).toEqual(['Idaho'])
 	})
 
 	it('offers nothing for no places', () => {
-		expect(regionsHolding([], new Map([['a', 'Idaho']]))).toEqual([])
+		expect(regionsHolding([], new Map([['a', ['Idaho']]]))).toEqual([])
 	})
 })
 

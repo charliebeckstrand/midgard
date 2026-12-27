@@ -73,6 +73,7 @@ describe('TripDetails', () => {
 		render(
 			<TripDetails
 				trip={trip('lisbon')}
+				where="Portugal"
 				places={[delicatessen]}
 				onOpenPlace={() => {}}
 				onOrder={() => {}}
@@ -99,6 +100,7 @@ describe('TripDetails', () => {
 		render(
 			<TripDetails
 				trip={trip('lisbon')}
+				where="Portugal"
 				places={[twice]}
 				onOpenPlace={onOpenPlace}
 				onOrder={() => {}}
@@ -121,6 +123,7 @@ describe('TripDetails', () => {
 		render(
 			<TripDetails
 				trip={trip('lisbon')}
+				where="Portugal"
 				places={[
 					stop('hotel', '2026-09-25'),
 					stop('lunch', '2026-09-26'),
@@ -159,6 +162,7 @@ describe('TripDetails', () => {
 		const details = (visitOrder: string[] | undefined) => (
 			<TripDetails
 				trip={trip('lisbon', { visitOrder })}
+				where="Portugal"
 				places={[stop('lunch'), stop('museum')]}
 				onOpenPlace={() => {}}
 				onOrder={() => {}}
@@ -195,6 +199,7 @@ describe('TripDetails', () => {
 		render(
 			<TripDetails
 				trip={trip('lisbon')}
+				where="Portugal"
 				places={[only]}
 				onOpenPlace={() => {}}
 				onOrder={() => {}}

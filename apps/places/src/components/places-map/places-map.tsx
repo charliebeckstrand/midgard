@@ -12,6 +12,7 @@ import { useIntl } from 'ui/primitives/intl'
 import { RECORD_KIND_META, VISITED_COLOR } from '../../constants'
 import type { FormatNumber, Place, Trip } from '../../types'
 import { centeredProjection, regionFrame, regionName } from '../../utilities/places-geography'
+import type { TripPoint } from '../../utilities/places-trips'
 import { drawnRecords, isTrip } from '../../utilities/places-trips'
 import type { PlaceSelection } from '../../utilities/places-url'
 import { selectedIds } from '../../utilities/places-url'
@@ -45,12 +46,15 @@ const SUMMARY_NAMES = 3
  * The readout of a summary: the names of the records it stands for, up to
  * {@link SUMMARY_NAMES}, then how many more. A summary can hold places and
  * trips together, and its names say what it holds where a count of one kind
- * would not. The count of the rest is in the locale of `format`.
+ * would not. A name shows one time, because a trip has a point in each of its
+ * regions. The count of the rest is in the locale of `format`.
  */
 function summaryNames(labels: readonly string[], format: FormatNumber): string {
-	const named = labels.slice(0, SUMMARY_NAMES).join(', ')
+	const names = [...new Set(labels)]
 
-	const more = labels.length - SUMMARY_NAMES
+	const named = names.slice(0, SUMMARY_NAMES).join(', ')
+
+	const more = names.length - SUMMARY_NAMES
 
 	return more > 0 ? `${named} and ${format(more)} more` : named
 }
@@ -91,7 +95,9 @@ export type PlacesMapProps = {
 	onPreload?: (region: string) => void
 	/** The trips to draw, filtered as the places are. */
 	trips: readonly Trip[]
-	/** The records whose panel is open; the map haloes the point that the first one drew into. */
+	/** The points of each trip in the drawn atlas, by the id of the trip. */
+	tripPoints: ReadonlyMap<string, readonly TripPoint[]>
+	/** The records whose panel is open; the map haloes each point that they drew into. */
 	selected: PlaceSelection
 	/** Fires when a point is picked, with every record it stands for, of both kinds. */
 	onSelect: (selection: PlaceSelection) => void
@@ -101,7 +107,8 @@ export type PlacesMapProps = {
  * The map: every trip as a square and every other place as a dot, over the
  * regions that hold them.
  *
- * A trip is the one point for its places. While the map draws a trip, it does
+ * A trip has a square in each region that holds its places, at the first of
+ * those places. The square is the one point for them. While the map draws a trip, it does
  * not draw the places on that trip, so they are neither a count on the square
  * nor dots beside it. The trip panel lists them. With the trips not shown, the
  * places of every trip draw as dots again.
@@ -121,6 +128,7 @@ export function PlacesMap({
 	regions,
 	places,
 	trips,
+	tripPoints,
 	view,
 	visited,
 	tinted,
@@ -208,7 +216,10 @@ export function PlacesMap({
 	// dots of the places near it. Both read as a bug and are unpickable besides.
 	// The trips go first, so a summary's readout names them first. A place on a
 	// drawn trip is in the point of the trip (`drawnRecords`).
-	const { records, drawnAt } = useMemo(() => drawnRecords(places, trips), [places, trips])
+	const { records, drawnAt } = useMemo(
+		() => drawnRecords(places, trips, tripPoints, cut),
+		[places, trips, tripPoints, cut],
+	)
 
 	// A point keeps its own shape and color through it: the mark's slot is what a
 	// summary wears, since a merged point stands for several categories and any
@@ -226,11 +237,9 @@ export function PlacesMap({
 	// wherever a pick merged into.
 	const selectedOverlays = useMemo<readonly MapOverlaySelection[]>(
 		() =>
-			selectedIds(selected).flatMap((id) => {
-				const index = drawnAt.get(id)
-
-				return index === undefined ? [] : [{ id: RECORDS_MARK, index }]
-			}),
+			selectedIds(selected).flatMap((id) =>
+				(drawnAt.get(id) ?? []).map((index) => ({ id: RECORDS_MARK, index })),
+			),
 		[selected, drawnAt],
 	)
 
@@ -312,7 +321,8 @@ export function PlacesMap({
 					// at, so a tap on it is not a stray tap while they pan, as a tap on a
 					// region can be.
 					onClick={(_id, _index, merged) => {
-						const picked = merged.flatMap((index) => records[index] ?? [])
+						// Two points of one trip can merge.
+						const picked = [...new Set(merged.flatMap((index) => records[index]?.record ?? []))]
 
 						onSelect({
 							places: picked.filter((record) => !isTrip(record)).map((record) => record.id),

@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import type { Trip } from '../../types'
+import type { RecordRegions } from '../../utilities/places-view'
 import type { IndexFrame } from '../index-drawer'
 import { IndexDrawer, IndexGrid } from '../index-drawer'
 import { tripColumns } from './trip-columns'
@@ -10,10 +11,10 @@ import { tripColumns } from './trip-columns'
 export type TripsIndexProps = IndexFrame & {
 	/** The trips to list: what the bar admits, as the map draws them. */
 	trips: readonly Trip[]
-	/** Which region holds each trip, by the trip's id. */
-	regionByTrip: ReadonlyMap<string, string>
-	/** Which state holds each trip, by the trip's id, or absent for no state column. */
-	stateByTrip?: ReadonlyMap<string, string>
+	/** The regions that hold each trip, by the trip's id. */
+	regionsByTrip: RecordRegions
+	/** The states that hold each trip, by the trip's id, or absent for no state column. */
+	statesByTrip?: RecordRegions
 	/** The region the view is cut to, or `null` for the whole atlas. */
 	region?: string | null
 	/** Opens one trip: the caller selects it and takes the map to it. */
@@ -28,8 +29,8 @@ export type TripsIndexProps = IndexFrame & {
  */
 export function TripsIndex({
 	trips,
-	regionByTrip,
-	stateByTrip,
+	regionsByTrip,
+	statesByTrip,
 	region,
 	onOpen,
 	...frame
@@ -37,15 +38,15 @@ export function TripsIndex({
 	const { tripActions, placesByTrip } = frame.tools
 
 	const columns = useMemo(
-		() => tripColumns(regionByTrip, stateByTrip, placesByTrip, tripActions),
-		[regionByTrip, stateByTrip, placesByTrip, tripActions],
+		() => tripColumns(regionsByTrip, statesByTrip, placesByTrip, tripActions),
+		[regionsByTrip, statesByTrip, placesByTrip, tripActions],
 	)
 
 	return (
 		<IndexDrawer {...frame} title="My trips">
 			<IndexGrid<Trip>
 				items={trips}
-				regionByItem={regionByTrip}
+				regionsByItem={regionsByTrip}
 				region={region}
 				columns={columns}
 				// The city and the places are in the record that the row opens.

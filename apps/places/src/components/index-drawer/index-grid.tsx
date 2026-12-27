@@ -4,25 +4,26 @@ import { useMemo, useState } from 'react'
 import type { GridColumn, GridProps } from 'ui/modules/grid'
 import { Grid } from 'ui/modules/grid'
 import { Text } from 'ui/text'
-import type { Located } from '../../types'
+import type { MapRecord } from '../../types'
+import type { RecordRegions } from '../../utilities/places-view'
 import { openingRegion, regionsHolding } from '../../utilities/places-view'
 import { RegionPicker } from './region-picker'
 
 /** Props for {@link IndexGrid}. */
-export type IndexGridProps<T extends Located> = {
+export type IndexGridProps<T extends MapRecord> = {
 	/**
 	 * The records to list. It is what the bar admits rather than everything
 	 * stored, so this list and the map under it agree about what is in play.
 	 */
 	items: readonly T[]
 	/**
-	 * Which region holds each record, by the record's id, for the region picker.
+	 * The regions that hold each record, by the record's id, for the region picker.
 	 *
 	 * Taken inverted rather than as the grouping, because the app already holds it
 	 * that way: the picker asks this once per row, and inverting it here would be
 	 * the same walk a second time.
 	 */
-	regionByItem: ReadonlyMap<string, string>
+	regionsByItem: RecordRegions
 	/**
 	 * The region the view is cut to, or `null` for the whole atlas.
 	 *
@@ -57,9 +58,9 @@ export type IndexGridProps<T extends Located> = {
  * surfaces never disagree about what is in play. Its own search finds within
  * that, which is why the bar keeps no search of its own.
  */
-export function IndexGrid<T extends Located>({
+export function IndexGrid<T extends MapRecord>({
 	items,
-	regionByItem,
+	regionsByItem,
 	region,
 	columns,
 	phoneColumns,
@@ -68,7 +69,7 @@ export function IndexGrid<T extends Located>({
 	empty,
 	onOpen,
 }: IndexGridProps<T>) {
-	const regions = useMemo(() => regionsHolding(items, regionByItem), [items, regionByItem])
+	const regions = useMemo(() => regionsHolding(items, regionsByItem), [items, regionsByItem])
 
 	// What the reader picked, `null` for all regions, or `undefined` before a pick.
 	const [picked, setPicked] = useState<string | null>()
@@ -86,8 +87,9 @@ export function IndexGrid<T extends Located>({
 	// are all of the same set the reader is looking at. The grid reads its rows
 	// and never changes them, so the whole list goes in as it is.
 	const rows = useMemo(
-		() => (pick === null ? items : items.filter((item) => regionByItem.get(item.id) === pick)),
-		[items, pick, regionByItem],
+		() =>
+			pick === null ? items : items.filter((item) => regionsByItem.get(item.id)?.includes(pick)),
+		[items, pick, regionsByItem],
 	)
 
 	return (

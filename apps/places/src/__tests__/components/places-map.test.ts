@@ -9,7 +9,7 @@ import type { PlacesMapProps } from '../../components/places-map/places-map'
 import { PlacesMap } from '../../components/places-map/places-map'
 import { atlasRegions } from '../../utilities/places-atlas'
 import { UNITED_STATES_VIEW, WORLD, viewZoomMax } from '../../utilities/places-view'
-import { place } from '../fixtures'
+import { place, trip } from '../fixtures'
 
 /** The handlers that the map gave to the two marks at the last render. */
 const handlers: {
@@ -69,6 +69,7 @@ function renderMap(fields: Partial<PlacesMapProps> = {}) {
 		regions: { type: 'FeatureCollection', features: [] },
 		places: [place('a')],
 		trips: [],
+		tripPoints: new Map(),
 		view: WORLD,
 		visited: new Set(),
 		tinted: true,
@@ -96,6 +97,25 @@ describe('PlacesMap presses', () => {
 		handlers.point?.('records', 0, [0], TAP)
 
 		expect(onSelect).toHaveBeenCalledWith({ places: ['a'], trips: [] })
+	})
+
+	it('picks a trip one time where two of its points merge', () => {
+		const { onSelect } = renderMap({
+			trips: [trip('t1')],
+			tripPoints: new Map([
+				[
+					't1',
+					[
+						{ region: 'Oregon', spots: [place('b')] },
+						{ region: 'California', spots: [place('c')] },
+					],
+				],
+			]),
+		})
+
+		handlers.point?.('records', 0, [0, 1, 2], TAP)
+
+		expect(onSelect).toHaveBeenCalledWith({ places: ['a'], trips: ['t1'] })
 	})
 
 	it('does not drill into a region on one tap', () => {

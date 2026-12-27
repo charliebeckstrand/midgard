@@ -157,25 +157,25 @@ export function viewZoomMax(view: PlaceView, geography: MapFeatureCollection | n
 }
 
 /**
- * The regions holding these places, named once each and sorted.
+ * The regions of one atlas that hold each record, by the id of the record. A
+ * place is in one region. A trip is in each region that holds its places, in the
+ * order of the trip. A record that no region holds is not in the map.
+ */
+export type RecordRegions = ReadonlyMap<string, readonly string[]>
+
+/**
+ * The regions holding these records, named once each and sorted.
  *
- * Read off the places rather than the atlas, so a filter built from it never
+ * Read off the records rather than the atlas, so a filter built from it never
  * offers a region that would empty the list it filters: the drawn atlas has
  * many more regions than a reader's places sit in.
  *
- * @param regionByPlace Which region holds each place, by the place's id.
  */
 export function regionsHolding(
-	places: readonly Located[],
-	regionByPlace: ReadonlyMap<string, string>,
+	records: readonly { id: string }[],
+	regionsById: RecordRegions,
 ): string[] {
-	const names = new Set<string>()
-
-	for (const place of places) {
-		const name = regionByPlace.get(place.id)
-
-		if (name !== undefined) names.add(name)
-	}
+	const names = new Set(records.flatMap((record) => regionsById.get(record.id) ?? []))
 
 	return [...names].sort((a, b) => a.localeCompare(b))
 }
@@ -263,11 +263,11 @@ export function buildRegions(
  * test against here: a subdivision outside the drawn atlas is a name to print
  * and never a region to open.
  *
- * `statesByPlace` is {@link buildRegions} of the grouping against the states atlas.
+ * `statesByPlace` is the grouping against the states atlas, by the id of the place.
  * Empty rather than `undefined`, because every reader of this is a cell.
  */
-export function stateLabel(statesByPlace: ReadonlyMap<string, string>, place: Located): string {
-	return statesByPlace.get(place.id) ?? getState(place) ?? ''
+export function stateLabel(statesByPlace: RecordRegions, place: Located): string {
+	return statesByPlace.get(place.id)?.[0] ?? getState(place) ?? ''
 }
 
 /**
@@ -399,12 +399,16 @@ export function viewCrumbs(view: PlaceView): PlaceCrumb[] {
  */
 export function groupTrail(
 	drawn: string | null,
-	group: readonly Located[],
-	statesByPlace: ReadonlyMap<string, string>,
+	group: readonly { id: string }[],
+	statesById: RecordRegions,
 ): string[] {
 	if (drawn === null) return []
 
-	const states = new Set(group.map((place) => statesByPlace.get(place.id)))
+	const states = new Set<string | undefined>(
+		group.flatMap(
+			(record): readonly (string | undefined)[] => statesById.get(record.id) ?? [undefined],
+		),
+	)
 
 	const [only] = states
 
@@ -421,7 +425,7 @@ export function groupTrail(
  * term such as "cluster" names how the map drew the dots, and not where they are.
  * The count is in the locale of `format`.
  */
-export function groupName(group: readonly Located[], format: FormatNumber): string {
+export function groupName(group: readonly Pick<Located, 'city'>[], format: FormatNumber): string {
 	const cities = new Set(group.map((place) => place.city))
 
 	const [only] = cities
@@ -456,6 +460,22 @@ export function viewFor(regions: RegionsByRecord, record: Located): PlaceView {
 	if (country === undefined || country === UNITED_STATES) return WORLD
 
 	return regions.offMap.has(record.id) ? WORLD : { country, state: null }
+}
+
+/**
+ * The smallest view that shows each of `views`: the one state, or the one
+ * country, that they share, or else the world. `null` where there are none.
+ */
+export function sharedView(views: readonly PlaceView[]): PlaceView | null {
+	const [first, ...others] = views
+
+	if (first === undefined) return null
+
+	if (others.some((view) => view.country !== first.country)) return WORLD
+
+	return others.every((view) => view.state === first.state)
+		? first
+		: { country: first.country, state: null }
 }
 
 /**

@@ -28,7 +28,7 @@ export type LocationValues = {
  */
 const LOCATE_TIMEOUT_MS = 5_000
 
-/** A stored record with a location: a place or a trip. */
+/** A stored record with a location. */
 type LocatedRecord = LocationDraft & { id: string; name: string }
 
 /** What a field says of a match that has no position. */
@@ -165,20 +165,6 @@ export function addressLine(place: AddressSuggestion): string {
 	const parted = [street, city, state, postcode, country].filter(Boolean).join(', ')
 
 	return parted || place.description || place.label
-}
-
-/**
- * The name of an area on one line, such as `Lisbon, Portugal`: the label of
- * the match, then its city, its state, and its country, with each part once.
- * The geocoder names a city and the state around it alike where the two share
- * a name. A postcode is not a part, because it names a street, not an area.
- */
-export function locationLine(match: AddressSuggestion): string {
-	const { city, state, country } = match.address ?? {}
-
-	const parts = [...match.label.split(','), city, state, country]
-
-	return [...new Set(parts.map((part) => part?.trim()).filter(Boolean))].join(', ')
 }
 
 /** Whether a match has a position. */
