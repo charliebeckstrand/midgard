@@ -47,16 +47,16 @@ const SUMMARY_NAMES = 3
  * {@link SUMMARY_NAMES}, then how many more. A summary can hold places and
  * trips together, and its names say what it holds where a count of one kind
  * would not. A trip can have more than one point in a summary, so each name in
- * `tripNames` shows one time. Two places can share a name, and each one counts.
+ * `repeated` shows one time. Two records can share a name, and each one counts.
  * The count of the rest is in the locale of `format`.
  */
 function summaryNames(
 	labels: readonly string[],
-	tripNames: ReadonlySet<string>,
+	repeated: ReadonlySet<string>,
 	format: FormatNumber,
 ): string {
 	const names = labels.filter(
-		(label, index) => !tripNames.has(label) || labels.indexOf(label) === index,
+		(label, index) => !repeated.has(label) || labels.indexOf(label) === index,
 	)
 
 	const named = names.slice(0, SUMMARY_NAMES).join(', ')
@@ -146,15 +146,6 @@ export function PlacesMap({
 }: PlacesMapProps) {
 	const intl = useIntl()
 
-	const tripNames = useMemo(() => new Set(trips.map((trip) => trip.name)), [trips])
-
-	// Held, because `MapPoints` keys its readout rows on this identity.
-	const clusterDetail = useCallback(
-		(_count: number, _span: number, labels: string[]) =>
-			summaryNames(labels, tripNames, intl.formatNumber),
-		[tripNames, intl.formatNumber],
-	)
-
 	// The one region the view is cut to, or `null` for the whole atlas.
 	const cut = viewRegion(view)
 
@@ -229,6 +220,22 @@ export function PlacesMap({
 	const { records, drawnAt } = useMemo(
 		() => drawnRecords(places, trips, tripPoints, cut),
 		[places, trips, tripPoints, cut],
+	)
+
+	// The names of the trips with more than one point, which can repeat in a summary.
+	const repeated = useMemo(
+		() =>
+			new Set(
+				trips.filter((trip) => (drawnAt.get(trip.id) ?? []).length > 1).map((trip) => trip.name),
+			),
+		[trips, drawnAt],
+	)
+
+	// Held, because `MapPoints` keys its readout rows on this identity.
+	const clusterDetail = useCallback(
+		(_count: number, _span: number, labels: string[]) =>
+			summaryNames(labels, repeated, intl.formatNumber),
+		[repeated, intl.formatNumber],
 	)
 
 	// A point keeps its own shape and color through it: the mark's slot is what a

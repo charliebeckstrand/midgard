@@ -149,13 +149,31 @@ describe('PlacesMap summary', () => {
 	}
 
 	it('names a trip one time where two of its points merge', () => {
-		renderMap({ trips: [trip('t1', { name: 'Coast' })] })
+		renderMap({
+			trips: [trip('t1', { name: 'Coast' })],
+			tripPoints: new Map([
+				[
+					't1',
+					[
+						{ region: 'Oregon', spots: [place('b')] },
+						{ region: 'California', spots: [place('c')] },
+					],
+				],
+			]),
+		})
 
 		expect(summary('Coast', 'Coast', 'Pier')).toBe('Coast, Pier')
 	})
 
-	it('counts each of the places that share a name', () => {
-		renderMap()
+	it('counts each of the records that share a name', () => {
+		renderMap({
+			trips: ['t1', 't2'].map((id) => trip(id, { name: 'Ski' })),
+			tripPoints: new Map(
+				['t1', 't2'].map((id) => [id, [{ region: 'Oregon', spots: [place(`${id}-stop`)] }]]),
+			),
+		})
+
+		expect(summary('Ski', 'Ski')).toBe('Ski, Ski')
 
 		expect(summary('Cafe', 'Cafe', 'Cafe', 'Cafe', 'Pier')).toBe('Cafe, Cafe, Cafe and 2 more')
 	})

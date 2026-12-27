@@ -391,7 +391,8 @@ export function viewCrumbs(view: PlaceView): PlaceCrumb[] {
  *
  * Where it does not agree (a summary spanning two states, or a country this app
  * draws no states for), the trail stops at the drawn region, because a step it
- * cannot name is a step that would list the wrong places.
+ * cannot name is a step that would list the wrong places. A trip from France to
+ * Oregon has a point in no state (`tripPoints`), so its trail stops there too.
  *
  * The last step is always the one the panel lists. Nothing is repeated from the
  * page's own trail: inside the United States the drawn region already is the
@@ -401,12 +402,15 @@ export function groupTrail(
 	drawn: string | null,
 	group: readonly { id: string }[],
 	statesById: RecordRegions,
+	tripPoints: ReadonlyMap<string, readonly { region: string | undefined }[]>,
 ): string[] {
 	if (drawn === null) return []
 
 	const states = new Set<string | undefined>(
 		group.flatMap(
-			(record): readonly (string | undefined)[] => statesById.get(record.id) ?? [undefined],
+			(record): readonly (string | undefined)[] =>
+				tripPoints.get(record.id)?.map((point) => point.region) ??
+				statesById.get(record.id) ?? [undefined],
 		),
 	)
 

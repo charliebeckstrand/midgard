@@ -122,8 +122,8 @@ export type SummaryDrawerProps<T extends MapRecord> = {
 	 */
 	items: readonly T[]
 	/**
-	 * The regions the picked dot stands in, from the drawn one down, empty where
-	 * none holds it. The last step is what the list under it is.
+	 * The regions of the picked records, from the drawn one down, empty where
+	 * none holds them. A trip in more than one region has one of them here. The last step is what the list under it is.
 	 *
 	 * A trail rather than one name, because a summary dot on the world map often
 	 * merges one town's worth of records: the country it drew in is the coarser

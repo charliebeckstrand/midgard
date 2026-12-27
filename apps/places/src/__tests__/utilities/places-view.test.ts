@@ -271,16 +271,22 @@ describe('groupTrail', () => {
 		['b', ['Oregon']],
 		['c', ['Nevada']],
 		['both', ['Oregon', 'Nevada']],
+		['abroad', ['Oregon']],
+	])
+
+	const points = new Map([
+		['both', [{ region: 'Oregon' }, { region: 'Nevada' }]],
+		['abroad', [{ region: undefined }, { region: 'Oregon' }]],
 	])
 
 	it('answers with nothing where no region holds the group', () => {
-		expect(groupTrail(null, [place('a')], states)).toEqual([])
+		expect(groupTrail(null, [place('a')], states, points)).toEqual([])
 	})
 
 	// The case this exists for: a summary dot on the world map that merged one
 	// town's worth of places.
 	it('adds the state where the whole group shares one', () => {
-		expect(groupTrail(UNITED_STATES, [place('a'), place('b')], states)).toEqual([
+		expect(groupTrail(UNITED_STATES, [place('a'), place('b')], states, points)).toEqual([
 			UNITED_STATES,
 			'Oregon',
 		])
@@ -288,21 +294,27 @@ describe('groupTrail', () => {
 
 	// A step it cannot name is a step that would list the wrong places.
 	it('stops at the drawn region where the group spans two states', () => {
-		expect(groupTrail(UNITED_STATES, [place('a'), place('c')], states)).toEqual([UNITED_STATES])
+		expect(groupTrail(UNITED_STATES, [place('a'), place('c')], states, points)).toEqual([
+			UNITED_STATES,
+		])
 	})
 
 	it('stops at the drawn region for a trip through two states', () => {
-		expect(groupTrail(UNITED_STATES, [{ id: 'both' }], states)).toEqual([UNITED_STATES])
+		expect(groupTrail(UNITED_STATES, [{ id: 'both' }], states, points)).toEqual([UNITED_STATES])
+	})
+
+	it('stops at the drawn region for a trip that is also outside the states', () => {
+		expect(groupTrail('France', [{ id: 'abroad' }], states, points)).toEqual(['France'])
 	})
 
 	it('stops at a country this app draws no states for', () => {
-		expect(groupTrail('France', [place('louvre')], states)).toEqual(['France'])
+		expect(groupTrail('France', [place('louvre')], states, points)).toEqual(['France'])
 	})
 
 	// Inside the United States the drawn region already is the state, so repeating
 	// it would say the same thing twice.
 	it('does not repeat the drawn region', () => {
-		expect(groupTrail('Oregon', [place('a'), place('b')], states)).toEqual(['Oregon'])
+		expect(groupTrail('Oregon', [place('a'), place('b')], states, points)).toEqual(['Oregon'])
 	})
 })
 

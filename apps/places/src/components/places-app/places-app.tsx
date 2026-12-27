@@ -241,8 +241,8 @@ function useSummary(
 	const opened = regionOfFirst(items, drawn.regions, cut)
 
 	const trail = useMemo(
-		() => groupTrail(opened, items, states.regions),
-		[opened, items, states.regions],
+		() => groupTrail(opened, items, states.regions, states.points),
+		[opened, items, states],
 	)
 
 	const regionItems = useMemo(
