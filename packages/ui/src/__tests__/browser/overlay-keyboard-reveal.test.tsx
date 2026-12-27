@@ -359,18 +359,18 @@ describe('the focused field as the on-screen keyboard goes up', () => {
 			return { body, low: window.innerHeight - KEYBOARD / 2 }
 		}
 
-		it.each([
-			['in the body', (note: ReactNode) => note],
+		it.for<[string, (note: ReactNode) => ReactNode]>([
+			['in the body', (note) => note],
 			[
 				'in a scroller that is taller than the room',
-				(note: ReactNode) => (
+				(note) => (
 					<div style={{ height: window.innerHeight - 100, overflowY: 'auto' }}>
 						{note}
 						<div style={{ height: window.innerHeight }} />
 					</div>
 				),
 			],
-		])('shows the pressed line of a note %s', async (_, wrap) => {
+		])('shows the pressed line of a note %s', async ([, wrap], { signal }) => {
 			const { body, low } = renderNote(
 				wrap(<Textarea aria-label="Note" rows={80} defaultValue={LINES} />),
 			)
@@ -383,6 +383,8 @@ describe('the focused field as the on-screen keyboard goes up', () => {
 			scroller.scrollTop = window.innerHeight - KEYBOARD
 
 			const place = await pressNote(low - getField('Note').getBoundingClientRect().top)
+
+			signal.throwIfAborted()
 
 			expect(place()).toBeCloseTo(low, 0)
 
@@ -397,10 +399,12 @@ describe('the focused field as the on-screen keyboard goes up', () => {
 			expect(place() - 12).toBeGreaterThan(body.getBoundingClientRect().top)
 		})
 
-		it('leaves the body for a pressed line that stays in view', async () => {
+		it('leaves the body for a pressed line that stays in view', async ({ signal }) => {
 			const { body } = renderNote(<Textarea aria-label="Note" rows={40} defaultValue={LINES} />)
 
 			await pressNote(60)
+
+			signal.throwIfAborted()
 
 			keyboardUp()
 
@@ -409,29 +413,100 @@ describe('the focused field as the on-screen keyboard goes up', () => {
 			expect(body.scrollTop).toBe(0)
 		})
 
-		// The caret is then not at the place of the press.
-		it('leaves the body when the text gets taller after the press', async () => {
+		/** Presses the note low in the drawer, and gives the body with its scroll at the top. */
+		async function pressLow(signal: AbortSignal) {
 			const { body, low } = renderNote(
-				<Textarea aria-label="Note" resize="auto" defaultValue={`${LINES}\n${LINES}`} />,
+				<Textarea aria-label="Note" rows={80} defaultValue={LINES} />,
 			)
 
-			const field = getField('Note')
+			await pressNote(low - getField('Note').getBoundingClientRect().top)
 
-			await pressNote(low - field.getBoundingClientRect().top)
+			signal.throwIfAborted()
 
-			const { height } = field.getBoundingClientRect()
+			return body
+		}
 
-			await userEvent.keyboard('{Enter}{Enter}')
+		/** Scrolls `body` to its top, runs `shorten`, and asserts that the body stays there. */
+		async function expectStays(body: HTMLElement, shorten: () => void) {
+			body.scrollTo({ top: 0, behavior: 'instant' })
 
-			expect(field.getBoundingClientRect().height).toBeGreaterThan(height)
+			shorten()
 
-			body.scrollTop = 0
+			await pause(GLIDE)
+
+			expect(body.scrollTop).toBe(0)
+		}
+
+		// iOS can report each frame of the keyboard, and the first one can cover nothing.
+		it('shows the pressed line when the keyboard goes up in steps', async ({ signal }) => {
+			const body = await pressLow(signal)
+
+			setViewportHeight(window.innerHeight - 10)
+
+			expect(body.scrollTop).toBe(0)
+
+			keyboardUp()
+
+			await waitFor(() => expect(body.scrollTop).toBeGreaterThan(0))
+		})
+
+		it('leaves the body for a taller keyboard after the caret moves', async ({ signal }) => {
+			const body = await pressLow(signal)
 
 			keyboardUp()
 
 			await pause(GLIDE)
 
-			expect(body.scrollTop).toBe(0)
+			await userEvent.keyboard('{ArrowUp}')
+
+			signal.throwIfAborted()
+
+			await expectStays(body, () => setViewportHeight(window.innerHeight - KEYBOARD - 40))
+		})
+
+		// The press opens no keyboard, so the caret can move before the next reveal.
+		it('leaves the body for a taller keyboard after a press with the keyboard up', async ({
+			signal,
+		}) => {
+			const { body, low } = renderNote(
+				<Textarea aria-label="Note" rows={80} defaultValue={LINES} />,
+			)
+
+			focusField('Note')
+
+			keyboardUp()
+
+			await pressNote(low - KEYBOARD / 2 - 60 - getField('Note').getBoundingClientRect().top)
+
+			signal.throwIfAborted()
+
+			body.scrollTop = 0
+
+			await expectStays(body, () => setViewportHeight(window.innerHeight - 2 * KEYBOARD))
+		})
+
+		it('leaves the body when the phone turns after the press', async ({ signal }) => {
+			const body = await pressLow(signal)
+
+			await expectStays(body, () => {
+				vi.spyOn(VisualViewport.prototype, 'width', 'get').mockReturnValue(window.innerWidth + 200)
+
+				keyboardUp()
+			})
+		})
+
+		it('ends the press at a press in a pinch zoom', async ({ signal }) => {
+			const body = await pressLow(signal)
+
+			const scale = vi.spyOn(VisualViewport.prototype, 'scale', 'get').mockReturnValue(2)
+
+			await pressNote(60)
+
+			signal.throwIfAborted()
+
+			scale.mockRestore()
+
+			await expectStays(body, keyboardUp)
 		})
 	})
 })

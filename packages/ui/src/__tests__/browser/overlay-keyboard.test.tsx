@@ -637,6 +637,17 @@ describe('overlay with the on-screen keyboard', () => {
 			},
 		)
 
+		// A desktop browser covers nothing, so the box is the window.
+		it('gives the box of a drawer back to the window with no keyboard', () => {
+			renderDrawer()
+
+			focusField()
+
+			zoom(2, 0)
+
+			expect(getSlot(document.body, 'overlay').style.height).toBe('')
+		})
+
 		it('does not make the held box of a dialog shorter', () => {
 			renderUI(
 				<Dialog open onOpenChange={() => {}}>

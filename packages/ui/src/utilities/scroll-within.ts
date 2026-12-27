@@ -95,7 +95,8 @@ function parseSide(value: string) {
  * Scrolls `node` into view within `scroller` per `block`/`inline`. An axis left out keeps its
  * scroll position. Use it when the caller already owns the scroller. An ancestor walk could
  * reach past it and scroll an outer container. As native `scrollIntoView` does, the scroll
- * aligns the box of the node with its `scroll-margin` added.
+ * aligns the box of the node with its `scroll-margin` added. With a `band`, the block axis
+ * aligns the band alone.
  *
  * @internal
  */

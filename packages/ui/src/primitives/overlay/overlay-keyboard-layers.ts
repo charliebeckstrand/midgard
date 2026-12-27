@@ -34,8 +34,8 @@ import { opensKeyboard, takesText } from '../focus/focus-keyboard'
  * back at its place. The pan is one value for the whole stack ({@link followPan}).
  *
  * In a pinch zoom, the browser pans to the field, also in a layer. So no box gets
- * shorter in a zoom, because a shorter panel can hide the field from that pan. A box
- * that fits the keyboard before the zoom keeps its fit.
+ * shorter for the keyboard in a zoom, because a shorter panel can hide the field from
+ * that pan. A box that fits the keyboard before the zoom keeps its fit.
  *
  * The panel in a shorter box is shorter too, so its body can hide the field that the
  * reader tapped. The body then scrolls to the field ({@link revealField}). The panel does
@@ -73,13 +73,13 @@ type KeyboardLayer = {
 	flight: MotionValue<number> | null
 }
 
-/** The place in a field that a tap presses. @internal */
+/** The place in a field that a tap presses, as the keyboard opens. @internal */
 type FieldPress = {
 	field: HTMLElement
 	/** The distance from the top of the field to the finger, in pixels. */
 	top: number
-	/** The height of the field at the press. A field with another height has other lines at `top`. */
-	height: number
+	/** The caret at the first reveal, or `undefined` before it. A caret that moved is on another line. */
+	caret?: number
 }
 
 /** The room on each side of a press, in pixels. It holds the pressed line, also for a press on the edge of the line. */
@@ -90,7 +90,7 @@ const layers = new Set<KeyboardLayer>()
 /** The focused element, while the page has the focus. */
 let focused: Element | null = null
 
-/** The last press that {@link holdPage} held, or `null`. */
+/** The press that opens the keyboard, or `null`. The next press and a turn of the screen end it. */
 let press: FieldPress | null = null
 
 /** The layer that owns the keyboard on screen, or `null`. */
@@ -261,6 +261,8 @@ function update() {
 	// Less than one pixel is rounding.
 	const turned = Math.abs(screen.width - last.width) >= 1
 
+	if (turned) press = null
+
 	followPan(viewport)
 
 	for (const layer of layers) {
@@ -284,8 +286,8 @@ function update() {
  *
  * Each scroller around the field shows the field, from the nearest one out. A field that is
  * taller than its scroller, such as a long text, cannot show in full. That scroller and each
- * one outside it then show the pressed line, where the caret is ({@link pressBand}). With no
- * press, such a field fills its scroller, and the next one shows that scroller. Only the last
+ * one outside it then show the pressed line, while the caret is there ({@link pressBand}). With
+ * no press, such a field fills its scroller, and the next one shows that scroller. Only the last
  * scroller glides. The others move at once, so each one measures the field at its new place.
  */
 function revealField(viewport: VisualViewport) {
@@ -322,12 +324,17 @@ function revealField(viewport: VisualViewport) {
 }
 
 /**
- * The band of `field` that holds the pressed line. It is `undefined` when the last press was
- * on another field, or when the height of the field changed after it. New lines of text and a
- * turn of the phone change the height, and the caret is then at another place.
+ * The band of `field` that holds the pressed line. It is `undefined` for a field of one line,
+ * for a press on another field, and after the caret moves. The first reveal reads the caret,
+ * because the caret can get to the finger after the click. iOS can report each frame of the
+ * keyboard, so one press serves more than one reveal.
  */
 function pressBand(field: HTMLElement): ScrollBand | undefined {
-	if (press?.field !== field || press.height !== field.offsetHeight) return undefined
+	if (press?.field !== field || !(field instanceof HTMLTextAreaElement)) return undefined
+
+	press.caret ??= field.selectionStart
+
+	if (press.caret !== field.selectionStart) return undefined
 
 	return { top: press.top - PRESS_ROOM, height: 2 * PRESS_ROOM }
 }
@@ -404,11 +411,21 @@ function startFit(layer: KeyboardLayer, viewport: VisualViewport) {
 	layer.fitted = layer.travels && layer.height !== null && covered(layer, viewport)
 }
 
-/** The height that the owner `layer` takes now. In a pinch zoom, the box gets no shorter, and a full box stays full. */
+/**
+ * The height that the owner `layer` takes now. In a pinch zoom, a box that fits the
+ * keyboard gets no shorter. A box as tall as the largest viewport takes no height, so it
+ * follows the window.
+ */
 function ownerHeight(layer: KeyboardLayer, viewport: VisualViewport): number | null {
 	if (!zoomed(viewport)) return viewport.height
 
-	return layer.height === null ? null : Math.max(layer.height, screen.height)
+	const backdrop = layer.backdrop.current
+
+	if (layer.height === null || backdrop === null) return null
+
+	const height = Math.max(layer.height, screen.height)
+
+	return height < backdrop.offsetHeight - 1 ? height : null
 }
 
 /**
@@ -497,7 +514,9 @@ function write(layer: KeyboardLayer) {
 function holdPage(event: MouseEvent) {
 	const viewport = window.visualViewport
 
-	if (viewport && zoomed(viewport)) return
+	if (event.type === 'mousedown') press = null
+
+	if (!viewport || zoomed(viewport)) return
 
 	const field = event.target instanceof Element ? event.target : null
 
@@ -509,10 +528,9 @@ function holdPage(event: MouseEvent) {
 
 	if (!focuses) return
 
-	if (event.type === 'mousedown') {
-		const { top } = field.getBoundingClientRect()
-
-		press = { field, top: event.clientY - top, height: field.offsetHeight }
+	// With the keyboard up, the press opens nothing, and a later reveal is not for it.
+	if (event.type === 'mousedown' && !(owner && covered(owner, viewport))) {
+		press = { field, top: event.clientY - field.getBoundingClientRect().top }
 	}
 
 	focusFromInput(field, { preventScroll: true })
