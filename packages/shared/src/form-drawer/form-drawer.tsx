@@ -65,14 +65,14 @@ export type FormDrawerProps<V extends Record<string, unknown>> = {
 }
 
 /**
- * The drawer that a record form sits in: the title and the
- * close, the fields in two columns from `sm`, and Cancel and the submit button.
+ * The drawer that a record form sits in: the title and the close, the fields in
+ * two columns from `sm`, and Cancel and the submit button.
  * The message of a refused write shows at the buttons, because the fields
  * scroll. A close asks before it drops an entry, and a refresh keeps the entry.
  *
- * The place form and the trip form are each one of these, so the two panels
- * answer the same corner, grow the same way, and say a refused write the same
- * way.
+ * Each record form of an app is one of these, such as the place form and the
+ * trip form of Places. Thus the panels answer the same corner, grow the same
+ * way, and say a refused write the same way.
  */
 export function FormDrawer<V extends Record<string, unknown>>({
 	open,
@@ -90,11 +90,24 @@ export function FormDrawer<V extends Record<string, unknown>>({
 	onSaved,
 	children,
 }: FormDrawerProps<V>) {
+	// Why a write failed is the issue of the whole form. The route refuses a write
+	// for reasons that no field shows, such as an email that is not verified or a
+	// full list. Without the message, a refused write only left the drawer open.
+	// The form clears it on the next submit, and a new open mounts a new form with
+	// none.
+	const save = async (values: V) => {
+		try {
+			return await onSubmit(values)
+		} catch (error) {
+			return { formError: failureMessage(error) }
+		}
+	}
+
 	return (
 		<Drawer open={open} onOpenChange={onOpenChange}>
 			<DrawerPanel
 				// Grown to the form, and stopping at the screen rather than short of it
-				// (the second case `DrawerPanelProps.height` describes). Measured here: at a 700px
+				// (the second case `DrawerPanelProps.height` describes). Measured on the place form: at a 700px
 				// window `auto` held the panel at 595 while the fields came to 709, leaving
 				// the review below the fold.
 				//
@@ -126,18 +139,7 @@ export function FormDrawer<V extends Record<string, unknown>>({
 					defaultValues={defaultValues}
 					validate={validate}
 					checks={checks}
-					// Why a write failed is the issue of the whole form. The route refuses a
-					// write for reasons that no field shows, such as an email that is not
-					// verified or a full list. Without the message, a refused write only left
-					// the drawer open. The form clears it on the next submit, and a new open
-					// mounts a new form with none.
-					onSubmit={async (values) => {
-						try {
-							return await onSubmit(values)
-						} catch (error) {
-							return { formError: failureMessage(error) }
-						}
-					}}
+					onSubmit={save}
 					// Only a submit that nothing superseded settles, or writes its issue. A
 					// submit that ends after the reader closed this form and opened another
 					// one does not close the new form or show its message there.

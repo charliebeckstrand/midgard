@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import type { PhotoUploads } from 'shared/photos'
 import type { AddressProvider, AddressSuggestion } from 'ui/address-input'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -16,11 +17,14 @@ import { place, trip, visitWith } from '../fixtures'
 
 const { geocode } = vi.hoisted(() => ({ geocode: vi.fn<AddressProvider>() }))
 
-const uploadPhoto = vi.hoisted(() => vi.fn<(file: File) => Promise<string>>())
+/** The uploads of a save. With no other answer, each photo keeps its key. */
+const upload = vi.hoisted(() =>
+	vi.fn<PhotoUploads['upload']>(async (photos) => photos.map((photo) => photo.key)),
+)
 
-vi.mock('../../api/places-api', async (original) => ({
-	...(await original<typeof import('../../api/places-api')>()),
-	uploadPhoto,
+vi.mock('shared/photos', async (original) => ({
+	...(await original<typeof import('shared/photos')>()),
+	usePhotoUploads: (): PhotoUploads => ({ progress: new Map(), upload }),
 }))
 
 vi.mock('../../components/place-form-drawer/place-geocoder', async (original) => ({
@@ -428,9 +432,9 @@ describe('PlaceFormDrawer', () => {
 	it('writes the visits that the place has after the photos upload', async () => {
 		const held = place('p1', { visits: [visitWith('v2', []), visitWith('v1', [])] })
 
-		let finish: (key: string) => void = () => {}
+		let finish: (keys: string[]) => void = () => {}
 
-		uploadPhoto.mockReturnValueOnce(new Promise<string>((resolve) => (finish = resolve)))
+		upload.mockReturnValueOnce(new Promise<string[]>((resolve) => (finish = resolve)))
 
 		const { onSubmit, setPlaces } = renderDrawer({ kind: 'visit', place: held, visit: null }, [
 			held,
@@ -447,7 +451,7 @@ describe('PlaceFormDrawer', () => {
 		// The delete of a visit ends while the photo uploads.
 		setPlaces([{ ...held, visits: [visitWith('v2', [])] }])
 
-		await act(async () => finish('photo-key'))
+		await act(async () => finish(['photo-key']))
 
 		expect(onSubmit.mock.calls[0]?.[0].visits.map((visit) => visit.id)).toEqual(['v2', undefined])
 	})

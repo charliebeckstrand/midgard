@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { createElement as h } from 'react'
 import { UIProvider } from 'ui/providers/ui'
-import { describe, expect, it } from 'vitest'
-import { FormDrawer } from '../../components/place-form-drawer/form-drawer'
-import type { PhotoEntry } from '../../components/place-form-drawer/place-form'
-import { PlacePhotosField } from '../../components/place-form-drawer/place-photos-field'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { FormDrawer } from '../form-drawer'
+import type { Photo } from '../photos'
+import { PhotosField } from '../photos'
+
+// Not after each test, because the unmount of the cleanup writes a draft.
+beforeEach(() => {
+	sessionStorage.clear()
+})
 
 /** Picks the files on the file input of the photo field. */
 async function pick(...names: string[]) {
@@ -22,26 +26,27 @@ async function pick(...names: string[]) {
 	})
 }
 
-function renderField() {
+/** Renders the field in a form that edits a record with `photos`. */
+const renderField = (photos: Photo[] = []) =>
 	render(
-		h(FormDrawer<{ photos: [] }>, {
-			open: true,
-			onOpenChange: () => {},
-			title: 'Edit place',
-			submit: 'Save',
-			editing: true,
-			formKey: 'a',
-			draft: 'user:a',
-			defaultValues: { photos: [] },
-			validate: undefined,
-			onSubmit: async () => undefined,
-			children: h(PlacePhotosField, { progress: new Map(), stored: [] }),
-		}),
+		<FormDrawer
+			open
+			onOpenChange={() => {}}
+			title="Edit place"
+			submit="Save"
+			editing
+			formKey="a"
+			draft="user:a"
+			defaultValues={{ photos }}
+			validate={undefined}
+			onSubmit={async () => undefined}
+		>
+			<PhotosField progress={new Map()} stored={photos} />
+		</FormDrawer>,
 		{ wrapper: UIProvider },
 	)
-}
 
-describe('PlacePhotosField', () => {
+describe('PhotosField', () => {
 	it('gives the photos of a draft the addresses that the record has now', async () => {
 		const photo = (key: string, turn: string) => ({
 			key,
@@ -49,31 +54,12 @@ describe('PlacePhotosField', () => {
 			originalUrl: `https://photos.test/${key}/full?${turn}`,
 		})
 
-		const renderPhotos = (turn: string) => {
-			const photos: PhotoEntry[] = [photo('a', turn), photo('b', turn)]
-
-			return render(
-				h(FormDrawer<{ photos: PhotoEntry[] }>, {
-					open: true,
-					onOpenChange: () => {},
-					title: 'Edit visit',
-					submit: 'Save',
-					editing: true,
-					formKey: 'a',
-					draft: 'user:addresses',
-					defaultValues: { photos },
-					validate: undefined,
-					onSubmit: async () => undefined,
-					children: h(PlacePhotosField, { progress: new Map(), stored: photos }),
-				}),
-				{ wrapper: UIProvider },
-			)
-		}
+		const photos = (turn: string) => [photo('a', turn), photo('b', turn)]
 
 		const sources = () =>
 			[...document.querySelectorAll('img')].map((image) => image.getAttribute('src'))
 
-		const { unmount } = renderPhotos('old')
+		const { unmount } = renderField(photos('old'))
 
 		fireEvent.click(screen.getAllByRole('button', { name: /^Remove/ })[0] as HTMLElement)
 
@@ -82,7 +68,7 @@ describe('PlacePhotosField', () => {
 		// The unmount writes the draft, and the next form reads it.
 		unmount()
 
-		renderPhotos('new')
+		renderField(photos('new'))
 
 		expect(sources()).toEqual(['https://photos.test/b?new'])
 	})

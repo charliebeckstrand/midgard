@@ -1,3 +1,4 @@
+import type { PhotoEntry } from 'shared/photos'
 import type { AddressSuggestion } from 'ui/address-input'
 import type { FormProps } from 'ui/modules/form'
 import type {
@@ -13,7 +14,6 @@ import { withinTrip } from '../../utilities/places-trips'
 import type { Locator } from './location-form'
 import { NO_POSITION, addressLine, hasPosition, toLocationDraft } from './location-form'
 import { isPositionMatch } from './place-coordinates'
-import type { PhotoEntry } from './place-form'
 
 /** What the trip form writes: a new trip (`trip: null`), or an edit of one on record. */
 export type TripFormTarget = { trip: Trip | null }

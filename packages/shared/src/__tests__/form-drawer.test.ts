@@ -5,8 +5,8 @@ import { createElement as h } from 'react'
 import { Input } from 'ui/input'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { FormDrawerProps } from '../../components/place-form-drawer/form-drawer'
-import { FormDrawer } from '../../components/place-form-drawer/form-drawer'
+import type { FormDrawerProps } from '../form-drawer'
+import { FormDrawer } from '../form-drawer'
 
 type Values = { name: string }
 

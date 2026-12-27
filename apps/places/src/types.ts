@@ -36,9 +36,6 @@ export type VisitDraft = Schemas['VisitDraft']
 /** A stored photo: its object key, and an address that reads it for at least 45 minutes. */
 export type Photo = Schemas['Photo']
 
-/** The file types that a photo upload takes. */
-export type PhotoType = Schemas['PhotoUploadRequest']['contentType']
-
 /** Where a record is: the address on one line, its parts, and its position. */
 export type LocationDraft = Schemas['Location']
 

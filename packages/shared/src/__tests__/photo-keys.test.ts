@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { photo } from '../fixtures'
+import type { Photo } from '../photos'
 
 /** What the next upload of each file name does: fail with an error, or give its key. */
 const plan = vi.hoisted(() => new Map<string, Error>())
@@ -7,7 +7,7 @@ const plan = vi.hoisted(() => new Map<string, Error>())
 /** The uploads that run at this moment, and the most that ran at one time. */
 const running = vi.hoisted(() => ({ now: 0, most: 0, names: [] as string[] }))
 
-vi.mock('../../api/places-api', async () => {
+vi.mock('../photos/photo-upload', async () => {
 	class PhotoUploadError extends Error {
 		readonly file: File
 
@@ -50,11 +50,18 @@ vi.mock('../../api/places-api', async () => {
 /** A marker in `plan` for an upload that gets no answer after every try. */
 const PLAN_NO_ANSWER = vi.hoisted(() => new Error('no answer'))
 
-const { photoKeys } = await import('../../components/place-form-drawer/photo-keys')
+const { photoKeys } = await import('../photos/photo-keys')
 
 const file = (name: string) => ({
 	key: name,
 	file: new File(['a'], name, { type: 'image/jpeg' }),
+})
+
+/** A stored photo. */
+const photo = (key: string): Photo => ({
+	key,
+	url: `https://photos.example.com/${key}/view`,
+	originalUrl: `https://photos.example.com/${key}`,
 })
 
 const ignore = () => {}

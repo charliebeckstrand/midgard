@@ -7,7 +7,7 @@ const uploads = vi.hoisted(
 	() => new Map<string, { onProgress: (share: number) => void; end: () => void }>(),
 )
 
-vi.mock('../../api/places-api', () => ({
+vi.mock('../photos/photo-upload', () => ({
 	PhotoUploadError: class extends Error {},
 	uploadPhoto: (file: File, onProgress: (share: number) => void) =>
 		new Promise<string>((resolve) => {
@@ -15,7 +15,7 @@ vi.mock('../../api/places-api', () => ({
 		}),
 }))
 
-const { usePhotoUploads } = await import('../../components/place-form-drawer/use-photo-uploads')
+const { usePhotoUploads } = await import('../photos/use-photo-uploads')
 
 const file = (name: string) => ({
 	key: name,
