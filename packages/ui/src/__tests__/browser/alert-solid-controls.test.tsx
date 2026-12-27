@@ -3,6 +3,7 @@ import { userEvent } from 'vitest/browser'
 import { Alert } from '../../components/alert'
 import { Button } from '../../components/button'
 import { Input } from '../../components/input'
+import { Link } from '../../components/link'
 import { FOCUS_ROOT_CLASSES } from '../../core/focus/root'
 import { colors } from '../../core/recipe'
 import type { Srgb } from '../../utilities/contrast'
@@ -47,13 +48,14 @@ function ringColor(element: Element, pseudo?: '::after'): string {
 	return color
 }
 
-/** Renders a solid alert with a close button, an action, and a solid action. */
+/** Renders a solid alert with two links, a close button, an action, and a solid action. */
 function renderAlert(color: (typeof colors)[number]) {
 	renderUI(
 		<Alert
 			variant="solid"
 			color={color}
-			title="Saved"
+			title={<Link href="#file">File</Link>}
+			description={<Link href="#more">More</Link>}
 			closable
 			actions={
 				<>
@@ -74,6 +76,8 @@ function renderAlert(color: (typeof colors)[number]) {
 		fill,
 		text,
 		close,
+		title: screen.getByRole('link', { name: 'File' }),
+		description: screen.getByRole('link', { name: 'More' }),
 		undo: screen.getByRole('button', { name: 'Undo' }),
 		retry: screen.getByRole('button', { name: 'Retry' }),
 	}
@@ -84,33 +88,35 @@ afterEach(() => {
 })
 
 /**
- * The buttons of a solid alert on each fill. The colors of the Focus setting are
+ * The buttons and the links of a solid alert on each fill. The colors of the Focus setting are
  * too near to the fills, so the alert gives the ring the text color of the fill.
  * A wash of white text on hover brings the fill nearer to the text, so the hover
  * is dark. The body of the alert keeps the color of the Focus setting, because it
  * can hold a part with a white fill.
  */
-describe.each(['light', 'dark'])('the buttons of a solid alert on %s (real browser)', (mode) => {
+describe.each(['light', 'dark'])('the controls of a solid alert on %s (real browser)', (mode) => {
 	describe.each([undefined, ...FOCUS_ROOT_CLASSES])('with the Focus class %s', (focus) => {
 		it.each(colors)('shows the focus ring in the text color, at 3:1, on %s', async (color) => {
 			document.documentElement.classList.toggle('dark', mode === 'dark')
 
 			if (focus) document.documentElement.classList.add(focus)
 
-			const { fill, text, close, undo, retry } = renderAlert(color)
+			const { fill, text, title, description, undo, retry, close } = renderAlert(color)
 
 			const ring = {
+				title: () => getComputedStyle(title).outlineColor,
+				description: () => getComputedStyle(description).outlineColor,
 				undo: () => ringColor(undo),
 				retry: () => getComputedStyle(retry).outlineColor,
 				close: () => ringColor(close),
 			}
 
-			for (const [name, button] of Object.entries({ undo, retry, close })) {
+			for (const [name, control] of Object.entries({ title, description, undo, retry, close })) {
 				await userEvent.keyboard('{Tab}')
 
 				await nextPaint()
 
-				expect(button.matches(':focus-visible')).toBe(true)
+				expect(control.matches(':focus-visible')).toBe(true)
 
 				const stroke = painted(ring[name as keyof typeof ring]())
 
