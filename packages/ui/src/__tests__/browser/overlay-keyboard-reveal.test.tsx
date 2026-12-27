@@ -410,7 +410,7 @@ describe('the caret of a text taller than the panel as the on-screen keyboard go
 	// Each scroller is taller than the room that the next one shows.
 	it('shows the caret through a scroller that is taller than the body', async () => {
 		const { body } = renderDialog(
-			<div style={{ height: window.innerHeight, overflowY: 'auto' }}>
+			<div data-testid="scroller" style={{ height: window.innerHeight, overflowY: 'auto' }}>
 				<Textarea aria-label="Note" resize="auto" defaultValue={LINES.join('\n')} />
 			</div>,
 		)
@@ -418,6 +418,9 @@ describe('the caret of a text taller than the panel as the on-screen keyboard go
 		const read = placeCaret(59)
 
 		focusField('Note')
+
+		// The browser can scroll to the caret when it moves. The reader then scrolls away.
+		screen.getByTestId('scroller').scrollTop = 0
 
 		keyboardUp()
 
