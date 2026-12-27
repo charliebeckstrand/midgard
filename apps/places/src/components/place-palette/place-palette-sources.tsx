@@ -59,13 +59,7 @@ export function placeSource(
 				id: place.id,
 				label: place.name,
 				description: locatedDescription(place),
-				icon: (
-					<Swatch
-						shape="circle"
-						color={CATEGORY_BY_VALUE.get(place.category)?.color}
-						className="mx-1"
-					/>
-				),
+				icon: <Swatch shape="circle" color={CATEGORY_BY_VALUE.get(place.category)?.color} />,
 				keywords: [
 					place.city,
 					place.state,
@@ -105,7 +99,7 @@ export function tripSource(
 				id: trip.id,
 				label: trip.name,
 				description: formatWhere(trip),
-				icon: <Swatch shape={shape} color={color} className="mx-1" />,
+				icon: <Swatch shape={shape} color={color} />,
 				keywords: formatWhere(trip),
 				run: () => openTrip(trip),
 				menu: tripMenuItems(trip, actions),

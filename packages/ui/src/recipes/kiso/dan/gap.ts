@@ -184,6 +184,12 @@ export const gap = {
 	item: scale.sm,
 	/** The gap of an option row and a menu item. */
 	option: scale.md,
+	/**
+	 * The gap of the content of an option that holds an icon or a swatch: the gap
+	 * of a menu item. A content with neither keeps its children flush, because an
+	 * inline description brings its own space.
+	 */
+	optionMark: 'has-[>[data-slot=icon],>[data-slot=swatch]]:density-gap-[1.5,2.25,3,3.75,4.5]',
 	/** The gap of a color panel. */
 	colorPanel: 'density-gap-[1,2,4,6,9]',
 	/** The gap between the value and the icon of a date picker trigger, and of its skeleton. */

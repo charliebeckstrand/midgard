@@ -80,9 +80,8 @@ function RowResult({ race }: { race: RaceEntry }) {
  * The content of a row: the shape of a place or the color of the winner or the
  * leader of a race, the name, the description, and the result of a race. A race
  * with neither, such as a race with no votes, shows no color and keeps its space.
- * The color takes the width of the shape, so the names of the places and the
- * races align. The palette fixes the size of an icon at each density, so the
- * size of the color is fixed too.
+ * The row gives the color the width of the shape, so the names of the places
+ * and the races align.
  */
 function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
 	const candidates = row.race?.candidates ?? []
@@ -98,11 +97,7 @@ function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
 			)}
 
 			{row.race === null ? null : (
-				<Swatch
-					size="md"
-					color={slot ?? 'zinc'}
-					className={slot === undefined ? 'invisible mx-1.25' : 'mx-1.25'}
-				/>
+				<Swatch color={slot ?? 'zinc'} className={slot === undefined ? 'invisible' : undefined} />
 			)}
 
 			<CommandPaletteText>

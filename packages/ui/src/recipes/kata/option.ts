@@ -23,7 +23,7 @@ export const k = defineKata({
 		),
 	],
 	slots: {
-		content: [flex.row, 'min-w-0', narabi.item],
+		content: [flex.row, 'min-w-0', narabi.item, dan.gap.optionMark],
 		label: 'group-data-selected/option:font-bold',
 		// The description is one step below the body text of the row.
 		description: dan.text.small,

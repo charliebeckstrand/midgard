@@ -60,6 +60,8 @@ A host styles its descendants through recipe projections: data attributes and CS
 
 - Hosts size their slot indicators with recipe projections.
   Button, Sidebar, Nav, and the menu and option rows use the stepped `shaku.icon.slot.base`, and CommandPalette uses the fixed `shaku.icon.slot.md`.
+  In the rows of a menu, an option, a tab, and CommandPalette, `shaku.swatch.slot` gives a box or dot `Swatch` the box of an icon.
+  A row writes no margin on such a swatch.
   A fixed projection owns its slot; an explicit `size` on a slot icon or spinner does not override it.
   A control slot has no projection, because it is a density scope (see Density).
   Badge is a density host.

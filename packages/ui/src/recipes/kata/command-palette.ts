@@ -24,9 +24,10 @@ const row = defineKata({
 		'px-2',
 		'py-2.5 sm:py-1.5',
 		...narabi.item,
-		// The chrome of a row is fixed, so its icon and its gap are fixed at `md`
-		// too.
+		// The chrome of a row is fixed, so its icon, its swatch, and its gap are
+		// fixed at `md` too.
 		shaku.icon.slot.md,
+		shaku.swatch.slot.md,
 		'gap-2',
 		// Deepen the wash when the active row is also hovered, so the
 		// keyboard-roved item stays distinguishable under the pointer. The

@@ -1,5 +1,5 @@
 /**
- * Narabi item: icon-slot dimensioning for sibling items in a list.
+ * Narabi item: icon and swatch dimensioning for sibling items in a list.
  * Composes the stepped icon size with the forced-colors safety net for High
  * Contrast Mode legibility.
  *
@@ -11,9 +11,13 @@
  * The size is `shaku.icon.slot.base`. Thus an icon takes the step of the
  * nearest density scope, as the text and the padding of a Menu or an Option row
  * do. A kata with fixed chrome, such
- * as CommandPalette, sets `shaku.icon.slot.md` after it.
+ * as CommandPalette, sets `shaku.icon.slot.md` and `shaku.swatch.slot.md`
+ * after it.
  *
- * Layer: kiso · Concern: icon-slot dimensioning
+ * A swatch takes the width of an icon (`shaku.swatch.slot.base`), so a label
+ * after either one starts at the same edge.
+ *
+ * Layer: kiso · Concern: icon and swatch dimensioning
  */
 
 import { sen } from '../sen'
@@ -21,4 +25,4 @@ import { shaku } from '../shaku'
 
 const { forced } = sen
 
-export const item = [...shaku.icon.slot.base, forced.icon]
+export const item = [...shaku.icon.slot.base, shaku.swatch.slot.base, forced.icon]
