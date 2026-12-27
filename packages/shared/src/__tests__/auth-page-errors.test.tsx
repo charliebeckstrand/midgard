@@ -59,7 +59,7 @@ describe('the refusal of an auth page', () => {
 			'password_breached',
 			'New password',
 		],
-		['ForgotPasswordPage', ForgotPasswordPage, 'Send link', 400, undefined, 'Email'],
+		['ForgotPasswordPage', ForgotPasswordPage, 'Send link', 400, 'invalid_request', 'Email'],
 	])('shows on its field on the %s', async (_, Page, submit, status, code, label) => {
 		expect(await refuse(Page, submit, status, code)).toEqual([label])
 
