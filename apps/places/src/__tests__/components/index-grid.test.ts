@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { IndexGridProps } from '../../components/index-drawer'
-import { IndexGrid } from '../../components/index-drawer'
+import { IndexGrid, locationColumns } from '../../components/index-drawer'
 import type { Place } from '../../types'
 import { place } from '../fixtures'
 
@@ -28,7 +28,10 @@ function props(items: readonly Place[]): IndexGridProps<Place> {
 		items,
 		regionsByItem,
 		region: 'Oregon',
-		columns: [{ id: 'name', title: 'Name', value: (item) => item.name, cell: (item) => item.name }],
+		columns: [
+			{ id: 'name', title: 'Name', value: (item) => item.name, cell: (item) => item.name },
+			...locationColumns<Place>(regionsByItem, undefined, (item) => [item]),
+		],
 		phoneColumns: ['name'],
 		phoneLead: undefined,
 		sort: undefined,
@@ -38,8 +41,12 @@ function props(items: readonly Place[]): IndexGridProps<Place> {
 	}
 }
 
-/** What the region picker shows. */
-const region = () => screen.getByRole('combobox', { name: 'Region' }).textContent
+/** The names of the rows on screen. */
+const names = () =>
+	screen.getAllByRole('gridcell', { name: /^[abc]$/ }).map((cell) => cell.textContent)
+
+/** The buttons that say that the region filter is on: in the header, and in the phone toolbar. */
+const activeFilters = () => screen.queryAllByRole('button', { name: 'Filter Region, active' })
 
 /** Types `query` in the search, and lets it settle. */
 async function search(query: string) {
@@ -62,8 +69,8 @@ describe('IndexGrid', () => {
 	})
 
 	// jsdom has no layout, so the number of lines in the toolbar stands for its height.
-	it('keeps the sort menu of the phone layout on the line of the search with one region', () => {
-		const { container } = render(h(IndexGrid<Place>, props([b, c])))
+	it('keeps the sort and filter menus of the phone layout on the line of the search', () => {
+		const { container } = render(h(IndexGrid<Place>, { ...props([a, b, c]), region: null }))
 
 		const lines = container.querySelector('[data-slot="grid-toolbar"]')?.firstElementChild?.children
 
@@ -72,62 +79,55 @@ describe('IndexGrid', () => {
 		expect(lines?.[0]).toContainElement(screen.getByRole('searchbox'))
 
 		expect(lines?.[0]).toContainElement(screen.getByRole('button', { name: 'Sort' }))
+
+		expect(lines?.[0]).toContainElement(screen.getByRole('button', { name: 'Filter' }))
 	})
 
-	// A delete can leave rows in one region while the reader types in the search.
-	it('keeps the search field and its focus when the rows go from two regions to one', () => {
-		const { rerender } = render(h(IndexGrid<Place>, props([a, b])))
-
-		const field = screen.getByRole('searchbox')
-
-		field.focus()
-
-		rerender(h(IndexGrid<Place>, props([b])))
-
-		expect(screen.getByRole('searchbox')).toBe(field)
-
-		expect(field).toHaveFocus()
-	})
-
-	it('opens on the region of the view', () => {
+	it('opens on the region of the view, as a filter that shows as on', () => {
 		render(h(IndexGrid<Place>, props([a, b, c])))
 
-		expect(region()).toContain('Oregon')
+		expect(names()).toEqual(['a'])
+
+		expect(activeFilters()).not.toHaveLength(0)
+	})
+
+	it('has no filter on when the region of the view holds every row, or none', () => {
+		const { rerender } = render(h(IndexGrid<Place>, props([a])))
+
+		expect(names()).toEqual(['a'])
+
+		expect(activeFilters()).toHaveLength(0)
+
+		rerender(h(IndexGrid<Place>, props([b, c])))
+
+		expect(names()).toEqual(['b', 'c'])
+
+		expect(activeFilters()).toHaveLength(0)
 	})
 
 	// A drawer that opens on a record mounts the list in the view of that record.
-	it('follows the view to another region or to none, until the reader picks', () => {
+	it('follows the view to another region or to none, until the reader changes the filter', () => {
 		const { rerender } = render(h(IndexGrid<Place>, props([a, b, c])))
 
 		rerender(h(IndexGrid<Place>, { ...props([a, b, c]), region: null }))
 
-		expect(region()).toContain('All regions')
+		expect(names()).toEqual(['a', 'b', 'c'])
 
 		rerender(h(IndexGrid<Place>, { ...props([a, b, c]), region: 'Washington' }))
 
-		expect(region()).toContain('Washington')
+		expect(names()).toEqual(['b', 'c'])
 	})
 
 	it('keeps every region after the reader clears the filter, as the view changes', () => {
 		const { rerender } = render(h(IndexGrid<Place>, props([a, b, c])))
 
-		fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
 
-		expect(region()).toContain('All regions')
+		expect(names()).toEqual(['a', 'b', 'c'])
 
 		rerender(h(IndexGrid<Place>, { ...props([a, b, c]), region: 'Washington' }))
 
-		expect(region()).toContain('All regions')
-	})
-
-	// The last place of the picked region is deleted. Washington is the one
-	// region left, so the picker that clears the pick is gone.
-	it('lists every row when the picked region holds no row any more', () => {
-		const { rerender } = render(h(IndexGrid<Place>, props([a, b, c])))
-
-		rerender(h(IndexGrid<Place>, props([b, c])))
-
-		expect(screen.queryByText(EMPTY)).toBeNull()
+		expect(names()).toEqual(['a', 'b', 'c'])
 	})
 
 	// jsdom has no layout, so the test gives the list its height, and gives the
