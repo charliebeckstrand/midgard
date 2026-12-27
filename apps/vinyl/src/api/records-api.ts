@@ -1,0 +1,26 @@
+import { unwrap } from 'shared/auth'
+import { createMimirClient } from 'shared/mimir'
+import type { FullRecord, RecordDraft, VinylRecord } from '../types'
+
+/** The calls of the browser to the collection. The gateway sends them to Mimir, in asgard. */
+const mimir = createMimirClient()
+
+/** Each record of the collection, the newest first. */
+export function fetchRecords(signal?: AbortSignal): Promise<VinylRecord[]> {
+	return unwrap(mimir.GET('/api/vinyl', { signal }))
+}
+
+/** One record with its tracks. */
+export function fetchRecord(id: string, signal?: AbortSignal): Promise<FullRecord> {
+	return unwrap(mimir.GET('/api/vinyl/{id}', { params: { path: { id } }, signal }))
+}
+
+/** Adds one record and gives back the stored one. */
+export function createRecord(draft: RecordDraft): Promise<FullRecord> {
+	return unwrap(mimir.POST('/api/vinyl', { body: draft }))
+}
+
+/** Removes records. */
+export async function removeRecords(ids: string[]): Promise<void> {
+	await unwrap(mimir.POST('/api/vinyl/remove', { body: { ids } }))
+}

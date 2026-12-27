@@ -74,6 +74,8 @@ it('formats the discs, the genres, and the length of a track', () => {
 
 	expect(formatDiscs(undefined, 2)).toBeUndefined()
 
+	expect(formatDiscs('other', 2)).toBeUndefined()
+
 	expect(formatGenres(['alternative rock', 'art rock'])).toBe('Alternative rock, art rock')
 
 	expect(formatLength(237)).toBe('3:57')

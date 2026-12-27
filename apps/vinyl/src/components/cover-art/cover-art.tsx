@@ -9,8 +9,8 @@ import { Flex } from 'ui/structure/flex'
 
 /** Props for {@link CoverArt}. */
 export type CoverArtProps = {
-	/** The address of the picture. */
-	src: string
+	/** The address of the picture. A record with no cover has none. */
+	src?: string
 	/** The size of the sleeve, such as `size-10`. */
 	className?: string
 }
@@ -20,7 +20,7 @@ export type CoverArtProps = {
  * record whose picture does not load shows an empty sleeve.
  */
 export function CoverArt({ src, className }: CoverArtProps) {
-	const [failed, setFailed] = useState<string | null>(null)
+	const [failed, setFailed] = useState<string>()
 
 	return (
 		<Flex
@@ -30,10 +30,12 @@ export function CoverArt({ src, className }: CoverArtProps) {
 			aria-hidden="true"
 			className={cn(
 				'relative shrink-0 overflow-hidden rounded-xs bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400',
+				// A thin edge, so a white cover does not run into a white page.
+				'after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-zinc-950/10 after:ring-inset dark:after:ring-white/10',
 				className,
 			)}
 		>
-			{failed === src ? (
+			{src === undefined || failed === src ? (
 				<Icon icon={<Disc3 />} />
 			) : (
 				// The archive holds small copies, so Next makes none of its own.

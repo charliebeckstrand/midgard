@@ -1,10 +1,18 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { User } from 'auth'
 import { UIProvider } from 'ui/providers/ui'
-import { expect, it } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { VinylHeader } from '../../components/vinyl-header'
+import { recordKeys } from '../../queries/records-queries'
+import type { VinylRecord } from '../../types'
+import { makeRecord } from '../fixtures'
+
+vi.mock('next/navigation', () => ({
+	useSearchParams: () => new URLSearchParams(window.location.search),
+}))
 
 const user: User = {
 	id: 'u1',
@@ -17,22 +25,56 @@ const user: User = {
 	updated_at: '2026-12-27T00:00:00Z',
 }
 
-it('leads from a page back to the base page', () => {
+beforeEach(() => window.history.replaceState(null, '', '/'))
+
+/** The header over a collection, or over one that did not load yet. */
+function setup(records?: VinylRecord[]) {
+	const client = new QueryClient()
+
+	if (records) client.setQueryData(recordKeys.list, records)
+
 	render(
-		<UIProvider>
-			<RecordFinderProvider>
-				<VinylHeader user={user} page="Jazz" />
-			</RecordFinderProvider>
-		</UIProvider>,
+		<QueryClientProvider client={client}>
+			<UIProvider>
+				<RecordFinderProvider>
+					<VinylHeader user={user} />
+				</RecordFinderProvider>
+			</UIProvider>
+		</QueryClientProvider>,
 	)
 
-	expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Jazz')
+	return within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+}
 
-	const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+it('leads from the records of an artist back to each record', () => {
+	window.history.replaceState(null, '', '/?artist=radiohead&record=r1')
 
-	expect(trail.getByRole('link')).toHaveTextContent('Vinyl')
+	const trail = setup([makeRecord()])
 
-	expect(trail.getByRole('link')).toHaveAttribute('href', '/')
+	expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Radiohead')
 
-	expect(trail.getByText('Jazz').closest('[aria-current]')).toHaveAttribute('aria-current', 'page')
+	expect(trail.getByText('Radiohead').closest('[aria-current]')).toHaveAttribute(
+		'aria-current',
+		'page',
+	)
+
+	const base = trail.getByRole('link')
+
+	expect(base).toHaveTextContent('Vinyl')
+
+	expect(base).toHaveAttribute('href', '/')
+
+	fireEvent.click(base)
+
+	expect(window.location.search).toBe('')
+})
+
+it('names the base page until the records tell who the artist is', () => {
+	window.history.replaceState(null, '', '/?artist=radiohead')
+
+	const trail = setup()
+
+	expect(trail.getByText('Vinyl').closest('[aria-current]')).toHaveAttribute('aria-current', 'page')
+
+	expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Vinyl')
 })

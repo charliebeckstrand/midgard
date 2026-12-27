@@ -1,3 +1,23 @@
+import type { components } from 'shared/mimir'
+
+/** The shapes that Mimir, in asgard, sends and takes (`shared/mimir`). */
+type Schemas = components['schemas']
+
+/** A record of the collection, as the list gives it: with no tracks. */
+export type VinylRecord = Schemas['VinylRecordSummary']
+
+/** A record of the collection with its tracks. */
+export type FullRecord = Schemas['VinylRecord']
+
+/** A record before Mimir gives it an identity. */
+export type RecordDraft = Schemas['NewVinylRecord']
+
+/** An artist of a record, with the id of MusicBrainz. */
+export type RecordArtist = Schemas['VinylArtist']
+
+/** The cover of a record: a picture of the archive, or a photo of the user. */
+export type RecordCover = Schemas['VinylCover']
+
 /** The size of a record. A record with no size in the catalog has none. */
 export type VinylFormat = '12-inch' | '10-inch' | '7-inch'
 
@@ -43,6 +63,8 @@ export type Release = Pressing & {
 	artist: string
 	/** The artist as a list sorts it, such as `Simone, Nina`. */
 	artistSort?: string
+	/** The artists that `artist` names, in its order. */
+	artists: RecordArtist[]
 	/** The year of the first release of the album. */
 	year?: number
 	barcode?: string

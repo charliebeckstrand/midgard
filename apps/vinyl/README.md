@@ -19,6 +19,22 @@ pnpm --filter vinyl test
 `withAuth` sends each `/auth/*` and `/api/*` path that the app does not serve to the gateway at `BIFROST_URL` (see [`.env.example`](.env.example)).
 The sign-in pages and the account page at `/account` come from `shared`, as in the places app.
 
+## The collection
+
+Mimir, in asgard, stores the records of each user, and its paths under `/api/vinyl` go through the gateway.
+The page reads the list on the server, and shows a loading grid under the header until the list answers.
+The list has no tracks, so the drawer of a record reads them when it opens.
+The address names the open record, as `/?record={id}`, so Back closes it (`src/hooks/use-collection-address.ts`).
+It can also name an artist, as `/?artist={id}` with the id of MusicBrainz, and then the page shows the records of that artist.
+The name of an artist in a drawer is that link, where the collection has a record of the artist.
+
+One press adds a pressing of the catalog, with no form.
+`src/utilities/release-draft.ts` copies what MusicBrainz tells about it, because the collection must not change or go empty when MusicBrainz does.
+After an add, the same button is Undo.
+After a scan that matches one album, an add goes back to the camera for the next sleeve.
+A record that the catalog does not have needs only a title and an artist (`src/components/hand-drawer`).
+It keeps the barcode that the search did not find, and it has no artist link, because MusicBrainz gives it no id.
+
 ## The catalog
 
 [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) gives the records, and the [Cover Art Archive](https://coverartarchive.org) gives their covers.
@@ -42,6 +58,8 @@ MusicBrainz gives no count of owners, and the count of the pressings is the near
 
 Few old records have a barcode in MusicBrainz, and nearly all have a catalog number.
 Thus one field takes a title, an artist, a barcode, or the number on the spine (`src/utilities/catalog-query.ts`).
+A switch beside the field changes the search from every record to the collection.
+The browser has the list of the collection, so that search takes the same kinds of text with no request (`src/utilities/search-records.ts`).
 
 MusicBrainz has no field for the color of the vinyl.
 People write it in the note of a release, such as `transparent red, orange/black splatter`, and `src/utilities/vinyl-look.ts` reads it from there.
@@ -54,7 +72,7 @@ Safari has no barcode reader of its own, so [`zxing-wasm`](https://github.com/Se
 The decoder loads on the first scan, from the app and not from the CDN that the library names by default.
 A browser gives the camera only to a page on HTTPS or on `localhost`.
 
-A scan that matches one album opens it over the scanner.
+A scan that matches one album opens it over the scanner, and an add there goes back to the camera.
 A scan that matches none, or more than one, goes on in the search.
 
 ## The link preview

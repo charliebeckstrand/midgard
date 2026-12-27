@@ -144,6 +144,7 @@ describe('readRelease', () => {
 				id: 'united',
 				albumId: 'in-rainbows',
 				artistSort: 'Radiohead',
+				artists: [{ id: 'radiohead', name: 'Radiohead' }],
 				year: 2007,
 				barcode: '880882162313',
 				discs: 2,
@@ -154,6 +155,29 @@ describe('readRelease', () => {
 				],
 			}),
 		})
+	})
+
+	it('gives each artist of the credit that has an id', () => {
+		const credit = [
+			{ name: 'Simon', joinphrase: ' & ', artist: { id: 'simon' } },
+			{ name: 'Garfunkel', artist: { id: 'garfunkel' } },
+			{ name: 'Someone' },
+		]
+
+		expect(readRelease(makeCatalogRelease({ 'artist-credit': credit }))?.release.artists).toEqual([
+			{ id: 'simon', name: 'Simon' },
+			{ id: 'garfunkel', name: 'Garfunkel' },
+		])
+	})
+
+	it('numbers a track that has no position', () => {
+		const media = [
+			{ format: '12" Vinyl', tracks: [{ number: 'A1', title: 'One' }, { title: 'Two' }] },
+		]
+
+		expect(
+			readRelease(makeCatalogRelease({ media }))?.release.tracks.map(({ position }) => position),
+		).toEqual(['A1', '2'])
 	})
 
 	it('tells that the archive has no cover', () => {

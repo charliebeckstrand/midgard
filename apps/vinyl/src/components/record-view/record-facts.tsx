@@ -13,17 +13,15 @@ import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/descrip
 import { useMediaQuery } from 'ui/hooks'
 import { Divider } from 'ui/structure/divider'
 import { Stack } from 'ui/structure/stack'
-import type { Pressing, Release } from '../../types'
+import type { VinylRecord } from '../../types'
 import {
 	countryName,
 	formatDiscs,
 	formatGenres,
-	pressingNote,
 	releaseDateFormat,
 } from '../../utilities/pressing-text'
-import { readVinylLook } from '../../utilities/vinyl-look'
 
-/** A term and what the catalog tells for it. */
+/** A term and its value. */
 type Fact = [term: string, value: ReactNode]
 
 /** The facts that a phone shows before the reader asks for more. The tracks are under them. */
@@ -48,40 +46,47 @@ function MoreLabel() {
 	return open ? 'Show less' : 'Show more'
 }
 
-/** Props for {@link ReleaseFacts}. */
-export type ReleaseFactsProps = {
-	pressing: Pressing
-	/** The release of the pressing, once it loads. */
-	release?: Release
+/** Props for {@link RecordFacts}. */
+export type RecordFactsProps = {
+	/** A record of the collection, or a pressing of the catalog in the same form. */
+	record: Pick<
+		VinylRecord,
+		| 'color'
+		| 'releasedOn'
+		| 'country'
+		| 'label'
+		| 'catalogNumber'
+		| 'format'
+		| 'discs'
+		| 'pressing'
+		| 'notes'
+	> & { genres?: readonly string[] }
 }
 
 /**
- * What the catalog tells about a pressing, with the color of the vinyl first
- * and any other note last. A phone shows the first facts, and
- * the others open under them, so the tracks stay near the top. A wide screen
- * has the tracks beside the facts, and shows each fact.
+ * The facts of a record, with the color of the vinyl first and the notes last.
+ * A phone shows the first facts, and the others open under them, so the tracks
+ * stay near the top. A wide screen has the tracks beside the facts, and shows
+ * each fact.
  */
-export function ReleaseFacts({ pressing, release }: ReleaseFactsProps) {
+export function RecordFacts({ record }: RecordFactsProps) {
 	const isWide = useMediaQuery('(min-width: 48rem)')
 
-	const { releasedOn } = pressing
-
-	const note = pressingNote(pressing)
-
-	const isColor = readVinylLook(pressing.note) !== undefined
+	const { releasedOn, genres } = record
 
 	const all: Fact[] = [
-		['Color', isColor && note],
+		['Color', record.color],
 		[
 			'Released',
 			releasedOn && <DateTime value={releasedOn} format={releaseDateFormat(releasedOn)} />,
 		],
-		['Country', countryName(pressing.country)],
-		['Label', pressing.label],
-		['Number', pressing.catalogNumber],
-		['Format', formatDiscs(pressing.format, release?.discs)],
-		['Genres', release && formatGenres(release.genres)],
-		['Note', !isColor && note],
+		['Country', countryName(record.country)],
+		['Label', record.label],
+		['Number', record.catalogNumber],
+		['Format', formatDiscs(record.format, record.discs)],
+		['Genres', genres && formatGenres(genres)],
+		['Note', record.pressing],
+		['Your notes', record.notes],
 	]
 
 	const facts = all.filter(([, value]) => value)
