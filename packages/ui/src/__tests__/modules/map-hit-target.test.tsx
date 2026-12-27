@@ -11,7 +11,7 @@ import {
 import { squareDotStroke } from '../../modules/map/engine/map-geometry/mark'
 import { canonicalFit, measuredMapFit } from '../../modules/map/engine/map-projection/fit'
 import { k } from '../../recipes/kata/map'
-import { allBySlot, bySlot, fireEvent, getSlot, present, renderUI } from '../helpers'
+import { allBySlot, bySlot, fireEvent, getSlot, present, renderUI, screen } from '../helpers'
 import { englishRadius } from '../helpers/map-flat'
 import { FIXTURE_GEOJSON, FIXTURE_ROWS } from '../helpers/map-geography'
 import { overlayPlat } from '../helpers/map-plat'
@@ -152,6 +152,29 @@ describe('dot hit targets', () => {
 		expect(budget(target, 'resized target')).not.toBe(narrow)
 
 		expect(budget(target, 'resized target')).toBe(expected)
+	})
+
+	it('keeps the fine target inside the coarse one after a zoom in', () => {
+		const { container } = renderUI(
+			<MapPlat aria-label="Test map" geography={FIXTURE_GEOJSON} width={400} zoom={{ max: 4000 }}>
+				<MapGeofence label="Catchment" at={[15, 5]} radius={50_000} />
+
+				<MapPoint label="Depot" at={[15, 5]} />
+			</MapPlat>,
+		)
+
+		const target = () => present(bySlot(container, 'map-point-hit'), 'hit target')
+
+		for (let step = 0; step < 3; step += 1) {
+			fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+		}
+
+		const reach = Number(target().getAttribute('r'))
+
+		expect(reach).toBeLessThan(POINT_HIT_RADIUS)
+
+		// Both radii are in units of the map, which the zoom scales.
+		expect(budget(target(), 'zoomed target')).toBeLessThanOrEqual(reach)
 	})
 
 	it('measures the target again when a zone changes its radius in place', () => {

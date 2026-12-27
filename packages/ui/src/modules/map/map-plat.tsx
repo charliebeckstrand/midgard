@@ -129,7 +129,9 @@ type MapPlatBaseProps = AccessibleName &
 		 *
 		 * @remarks The map draws the text of each region, or none. No text draws where
 		 * one has no place, or where more than a quarter of them would need a line.
-		 * Examples are a narrow plot and a map of counties.
+		 * Examples are a narrow plot and a map of counties. The size is for a root font
+		 * size of 16px, and the text grows with that font size. The places stay the
+		 * same, so a text in a larger font can go a small way past a border.
 		 */
 		regionText?: (feature: MapFeature) => string | undefined
 		/**

@@ -10,7 +10,7 @@ import type { MapGround } from './engine/map-cluster/ground'
 import { groundPoints } from './engine/map-cluster/ground'
 import { POINT_HIT_RADIUS, SHARED_RING_WIDTH } from './engine/map-constants'
 import { dotPath, ringArcs, squareDotStroke } from './engine/map-geometry/mark'
-import { pixelScale } from './engine/map-projection/frame'
+import { pixelScale, roundFrame } from './engine/map-projection/frame'
 import { transformAttribute } from './engine/map-zoom/transform'
 import type { MapPoint2D, MapPointShape } from './engine/types'
 import { entryDelay } from './map-entry'
@@ -24,7 +24,10 @@ import type { MapOverlayHit } from './use-map-overlay'
  * @internal
  */
 export function bandProps(name: string, at: MapPoint2D) {
-	return { 'data-map-band': name, style: { transformOrigin: `${at.x}px ${at.y}px` } }
+	return {
+		'data-map-band': name,
+		style: { transformOrigin: `${roundFrame(at.x)}px ${roundFrame(at.y)}px` },
+	}
 }
 
 /** Props for {@link MapPixelBand}. @internal */
@@ -271,7 +274,7 @@ type MapDotCountProps = {
  * @internal
  */
 function countPlacement(at: MapPoint2D, scale: number) {
-	if (scale === 1) return { x: at.x, y: at.y }
+	if (scale === 1) return { x: roundFrame(at.x), y: roundFrame(at.y) }
 
 	// The layer's own transform writer, so the count and the group above it round
 	// the same way and can never drift on the attribute's format.
@@ -380,8 +383,8 @@ export function dotHitProps({ slot, at, hit, scale, target, clip }: MapDotHitSpe
 
 	return {
 		'data-slot': slot,
-		cx: at.x,
-		cy: at.y,
+		cx: roundFrame(at.x),
+		cy: roundFrame(at.y),
 		// A summary that grows to hold a long count can paint past the coarse
 		// reach, and its target is then the dot itself (`dotTarget` floors it there).
 		r: Math.max(target, POINT_HIT_RADIUS) * scale,
@@ -390,7 +393,9 @@ export function dotHitProps({ slot, at, hit, scale, target, clip }: MapDotHitSpe
 		// makes, the radius takes the circle. A fine pointer narrowing inside a clipped target composes
 		// without either knowing about the other.
 		clipPath: clip === undefined ? undefined : `url(#${clip})`,
-		style: fine ? ({ [k.hit.radius]: `${target * scale}px` } as CSSProperties) : undefined,
+		style: fine
+			? ({ [k.hit.radius]: `${roundFrame(target * scale)}px` } as CSSProperties)
+			: undefined,
 		...hit,
 		className: cn(fine ? k.hit.fine : undefined, hit.className),
 	}

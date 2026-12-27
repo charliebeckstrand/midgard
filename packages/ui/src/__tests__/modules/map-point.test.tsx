@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MapPlat, MapPoint } from '../../modules/map'
 import { POINT_HIT_RADIUS, POINT_RADIUS } from '../../modules/map/engine/map-constants'
-import { allBySlot, allRegions, bySlot, fireEvent, renderUI } from '../helpers'
+import { allBySlot, allRegions, bySlot, fireEvent, present, renderUI } from '../helpers'
 import { FIXTURE_GEOJSON, FIXTURE_ROWS } from '../helpers/map-geography'
 import { overlayPlat } from '../helpers/map-plat'
 import { MAP_RECEDE } from '../helpers/recede'
@@ -38,6 +38,26 @@ describe('MapPoint', () => {
 		expect(hit?.getAttribute('r')).toBe(String(POINT_HIT_RADIUS))
 
 		expect(Number(hit?.getAttribute('cx'))).toBeCloseTo(cx, 1)
+	})
+
+	it('scales its dot about the projected position while the box is not measured', () => {
+		const { container } = renderUI(
+			<MapPlat aria-label="Test map" geography={FIXTURE_GEOJSON}>
+				<MapPoint label="Depot" at={[15, 5]} />
+			</MapPlat>,
+		)
+
+		const dot = present(bySlot(container, 'map-point'), 'dot')
+
+		const [, x, y] = dot.getAttribute('d')?.match(/^M([\d.]+),([\d.]+)l0,0$/) ?? []
+
+		const [originX, originY] = present(dot.closest('g'), 'band').style.transformOrigin.split(' ')
+
+		expect(x).not.toBe(y)
+
+		expect(Number.parseFloat(originX ?? '')).toBeCloseTo(Number(x), 1)
+
+		expect(Number.parseFloat(originY ?? '')).toBeCloseTo(Number(y), 1)
 	})
 
 	it('registers a legend entry and answers hover with the tooltip', () => {

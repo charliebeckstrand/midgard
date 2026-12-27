@@ -3,7 +3,8 @@ import type { MapPointDatum } from '../../modules/map'
 import { MapPlat, MapPoint, MapPoints } from '../../modules/map'
 import { LocaleProvider } from '../../providers/locale'
 import { allBySlot, bySlot, fireEvent, getSlot, renderUI } from '../helpers'
-import { hydrateServerRender } from '../helpers/hydrate'
+import { attach } from '../helpers/attach'
+import { hydrate, hydrateServerRender, serverMarkup } from '../helpers/hydrate'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'
 import { renderNavigable } from '../helpers/map-navigable'
 import { overlayPlat } from '../helpers/map-plat'
@@ -884,4 +885,50 @@ describe('a square MapPoint', () => {
 
 		expect(allBySlot(container, 'map-points-dot').length).toBeGreaterThan(0)
 	})
+
+	it.each([
+		['the box is not measured', undefined],
+		['the width is fixed', 200],
+	])(
+		'hydrates where the last digits of the projection differ from the server, and %s',
+		(_, width) => {
+			// `nudge` moves each position by the last digits, as another JavaScript engine projects it.
+			const geography = (nudge: number) => ({
+				...FIXTURE_GEOJSON,
+				features: FIXTURE_GEOJSON.features.map((feature) => ({
+					...feature,
+					geometry: {
+						type: 'Polygon' as const,
+						coordinates: (feature.geometry as { coordinates: number[][][] }).coordinates.map(
+							(ring) => ring.map((position) => position.map((ordinate) => ordinate * (1 + nudge))),
+						),
+					},
+				})),
+			})
+
+			const plat = (nudge: number) => (
+				<MapPlat aria-label="Test map" geography={geography(nudge)} width={width} nameRegions>
+					<MapPoints
+						id="stops"
+						label="Stops"
+						color="blue"
+						points={BUNCHED.map(({ at: [lon, lat], ...stop }) => ({
+							...stop,
+							at: [lon + nudge, lat + nudge] as [number, number],
+						}))}
+					/>
+
+					<MapPoint id="site" label="Site" at={[12.3 + nudge, 6.1 + nudge]} />
+				</MapPlat>
+			)
+
+			const container = attach(serverMarkup(plat(0)))
+
+			const { consoleError } = hydrate(container, plat(4e-15))
+
+			expect(allBySlot(container, 'map-points-dot').length).toBeGreaterThan(0)
+
+			expect(consoleError).not.toHaveBeenCalled()
+		},
+	)
 })

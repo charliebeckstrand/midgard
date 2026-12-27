@@ -5,6 +5,8 @@ import { MapMarker, MapPlat } from '../../modules/map'
 import { k } from '../../recipes/kata/map'
 import { textExtent } from '../../utilities/text-extent'
 import { allBySlot, bySlot, fireEvent, getSlot, present, renderUI } from '../helpers'
+import { attach } from '../helpers/attach'
+import { hydrate, serverMarkup } from '../helpers/hydrate'
 import { categoricalPlat } from '../helpers/map-plat'
 
 const regionCode = (feature: MapFeature) => String(feature.id)
@@ -201,6 +203,29 @@ describe('MapPlat regionText', () => {
 		expect(fits('Morgan', box + 1.5)).toBe(true)
 	})
 
+	it.each([
+		['a full-width character', '北海道東北', 50],
+		['a full-width character of two code units', '𠮷野', 20],
+		['a full-width form of ASCII', '（１）', 30],
+		['an emoji', '🌵🌵', 26.7],
+		['a character of another script', 'Москва', 40],
+	])('keeps a text with %s off the borders at its sides', (_, id, glyphs) => {
+		const fits = (width: number) => {
+			const geography = { ...COAST, features: [...ROOMY, block(id, 200, 850, width, 100)] }
+
+			const { container } = renderUI(coastPlat({ geography }))
+
+			const callouts = allBySlot(container, 'map-region-callout')
+
+			return !callouts.some((callout) => callout.textContent === id)
+		}
+
+		// The table does not hold these characters. The clear space is 1.75px on each side.
+		expect(fits(glyphs + 3.5)).toBe(false)
+
+		expect(fits(glyphs + 5)).toBe(true)
+	})
+
 	it('places new texts as on a map that starts with them', () => {
 		const long = coastPlat({ regionText: ({ id }: MapFeature) => `${id} long name` })
 
@@ -317,6 +342,26 @@ describe('a text beside its region', () => {
 		expect(callouts.map((callout) => callout.textContent)).toEqual(['S'])
 
 		expect(callouts[0]?.querySelector('path')?.getAttribute('d')).toMatch(/^M[\d.]+ [\d.]+L/)
+	})
+
+	it('hydrates where the last digits of the projection differ from the server', () => {
+		// The same coast, as another JavaScript engine projects it.
+		const other = {
+			...COAST,
+			features: [
+				...COAST.features.slice(0, 2),
+				square('S', 400.0000000000003, 395.0000000000003, 5),
+				...COAST.features.slice(3),
+			],
+		}
+
+		const container = attach(serverMarkup(coastPlat()))
+
+		const { consoleError } = hydrate(container, coastPlat({ geography: other }))
+
+		expect(getSlot(container, 'map-region-callout')).toBeInTheDocument()
+
+		expect(consoleError).not.toHaveBeenCalled()
 	})
 
 	it('takes the ink of open ground there, and not of its region', () => {
