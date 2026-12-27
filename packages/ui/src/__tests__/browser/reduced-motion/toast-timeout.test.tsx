@@ -10,7 +10,7 @@ const EDGES = ['top', 'bottom'] as const
 
 /**
  * Real-browser check of a toast that enters and whose time is up, for a reader
- * who asks for reduced motion (WCAG 2.3.3). The toast enters with no slide. It
+ * who asks for reduced motion (WCAG 2.3.3). The toast fades in with no slide. It
  * fades out at its full size, and its neighbor goes to its new place in one step.
  * `../floating-motion/toast-reused-exit.test.tsx` holds the collapse with full
  * motion.
@@ -50,12 +50,19 @@ describe('toast under reduced motion (real browser)', () => {
 
 		const card = present(item('Enters').firstElementChild, 'the card')
 
-		const offsets = await sampleWindow(
-			() => new DOMMatrix(getComputedStyle(card).transform).m42,
+		const frames = await sampleWindow(
+			() => ({
+				top: Math.round(card.getBoundingClientRect().top),
+				opacity: Number(getComputedStyle(card).opacity),
+			}),
 			() => {},
 		)
 
-		expect(new Set(offsets)).toEqual(new Set([0]))
+		expect(new Set(frames.map(({ top }) => top)).size).toBe(1)
+
+		expect(frames.some(({ opacity }) => opacity > 0 && opacity < 1)).toBe(true)
+
+		expect(frames.at(-1)?.opacity).toBe(1)
 	})
 
 	it.each(EDGES)('fades the toast and slides no neighbor at the %s edge', async (edge) => {

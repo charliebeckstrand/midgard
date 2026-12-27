@@ -188,7 +188,8 @@ describe('a change of the sign-in', () => {
 
 		await act(async () => result.current.confirm.mutate('123456'))
 
-		expect(result.current.confirm.isPending).toBe(true)
+		// The query client tells React of the change in a timer, and `act` does not wait for it.
+		await waitFor(() => expect(result.current.confirm.isPending).toBe(true))
 
 		await act(async () => read({ ...factors, totp: true }))
 

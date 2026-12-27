@@ -26,6 +26,9 @@ let rows: readonly object[] = []
 /** The legend groups that the map switched off at the last render. */
 let hidden: MapPlatProps['hiddenItems']
 
+/** The names that the map gave to its regions and to itself at the last render. */
+let names: Pick<MapPlatProps, 'regionLabel' | 'aria-label'> = {}
+
 /** The zoom that the map gave to the plat at the last render. */
 let zoom: MapPlatProps['zoom']
 
@@ -38,6 +41,8 @@ vi.mock('ui/modules/map', async (original) => ({
 		data: readonly object[]
 		hiddenItems: MapPlatProps['hiddenItems']
 		zoom: MapPlatProps['zoom']
+		regionLabel: MapPlatProps['regionLabel']
+		'aria-label': string
 		children: ReactNode
 	}) => {
 		handlers.region = props.onRegionClick
@@ -47,6 +52,8 @@ vi.mock('ui/modules/map', async (original) => ({
 		hidden = props.hiddenItems
 
 		zoom = props.zoom
+
+		names = props
 
 		return props.children
 	},
@@ -93,6 +100,20 @@ function renderMap(fields: Partial<PlacesMapProps> = {}) {
 
 	return { onDrill, onSelect }
 }
+
+describe('PlacesMap names', () => {
+	it('names a country in full, on the map and over it', () => {
+		renderMap({ view: { country: 'S. Sudan', state: null } })
+
+		const shape = atlasRegions('countries').features.find(
+			(region) => region.properties?.name === 'S. Sudan',
+		)
+
+		expect(shape && names.regionLabel?.(shape)).toBe('South Sudan')
+
+		expect(names['aria-label']).toBe('Places in South Sudan')
+	})
+})
 
 // On a phone, one tap opens a point, and a region drills only on a double tap.
 describe('PlacesMap presses', () => {

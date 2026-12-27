@@ -75,6 +75,15 @@ function openFullscreen(container: HTMLElement): void {
 	fireEvent.click(screen.getByRole('menuitem', { name: 'Fullscreen' }))
 }
 
+/** Closes the open dialog with the X in its header, its one Close. */
+function clickHeaderClose(): void {
+	const dialog = screen.getByRole('dialog')
+
+	expect(bySlot(dialog, 'dialog-footer')).toBeNull()
+
+	fireEvent.click(within(getSlot(dialog, 'dialog-header')).getByRole('button', { name: 'Close' }))
+}
+
 /** Clicks the touch menu button of a chart to open its menu. */
 function clickMenuButton(container: HTMLElement): void {
 	fireEvent.click(
@@ -243,7 +252,7 @@ describe('Chart context menu', () => {
 		expect(onFullscreenChange).toHaveBeenCalledTimes(2)
 	})
 
-	it('reports the fullscreen close driven by the Close button', () => {
+	it('reports the fullscreen close driven by the X in the header', () => {
 		const onFullscreenChange = vi.fn()
 
 		const { container } = renderUI(
@@ -260,7 +269,7 @@ describe('Chart context menu', () => {
 
 		// The button dismisses through the panel's own `close()` rather than its own
 		// handler, so it shares the route Escape takes.
-		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+		clickHeaderClose()
 
 		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
@@ -269,7 +278,8 @@ describe('Chart context menu', () => {
 		expect(onFullscreenChange).toHaveBeenCalledTimes(2)
 	})
 
-	it('seats initial focus on Close so the fullscreen dialog opens with a tab stop', async () => {
+	// The plot of the copy handles Escape itself, so the open focus must not go to it.
+	it('gives the open focus to the fullscreen dialog, not to a control in it', async () => {
 		const { container } = renderUI(
 			<BarChart
 				aria-label="Revenue by quarter"
@@ -281,7 +291,59 @@ describe('Chart context menu', () => {
 
 		openFullscreen(container)
 
-		await waitFor(() => expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus())
+		await waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus())
+	})
+
+	it('shows the title and the subtitle in the header of the fullscreen dialog, and not in the copy', () => {
+		const { container } = renderUI(
+			<BarChart
+				aria-label="Revenue by quarter"
+				title="Revenue"
+				subtitle="By quarter"
+				data={data}
+				series={[...series]}
+			/>,
+		)
+
+		openFullscreen(container)
+
+		const dialog = screen.getByRole('dialog', { name: 'Revenue', description: 'By quarter' })
+
+		expect(bySlot(dialog, 'chart-header')).toBeNull()
+
+		expect(getSlot(dialog, 'chart-plot')).toHaveAccessibleName('Revenue by quarter')
+	})
+
+	it('names the fullscreen dialog of an untitled chart by its label', () => {
+		const { container } = renderUI(
+			<BarChart aria-label="Revenue by quarter" data={data} series={[...series]} />,
+		)
+
+		openFullscreen(container)
+
+		const dialog = screen.getByRole('dialog', { name: 'Revenue by quarter' })
+
+		// With no subtitle, the header holds no empty description.
+		expect(bySlot(dialog, 'dialog-description')).toBeNull()
+	})
+
+	it('keeps an explicit ratio in the fullscreen copy', () => {
+		const { container } = renderUI(
+			<BarChart
+				aria-label="Revenue by quarter"
+				data={data}
+				series={[...series]}
+				aspectRatio="4/3"
+			/>,
+		)
+
+		const ratio = getSlot(container, 'chart-figure').style.aspectRatio
+
+		openFullscreen(container)
+
+		expect(ratio).not.toBe('')
+
+		expect(getSlot(screen.getByRole('dialog'), 'chart-figure').style.aspectRatio).toBe(ratio)
 	})
 
 	it('opens the fullscreen dialog from the Fullscreen action, and closes it on Escape', () => {
@@ -1286,6 +1348,10 @@ describe('ChartContextMenu target', () => {
 		const rows = dialog.querySelectorAll('tbody tr')
 
 		expect([...rows].map((row) => row.textContent)).toEqual(['Q110', 'Q220'])
+
+		clickHeaderClose()
+
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 	})
 
 	it('writes the corner text of the readout in the corner header of View data', () => {

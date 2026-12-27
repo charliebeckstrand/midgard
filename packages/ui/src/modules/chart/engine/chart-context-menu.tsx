@@ -2,11 +2,16 @@
 
 import { Clipboard, Download, Image as ImageIcon, Maximize2, Table2 } from 'lucide-react'
 import type { ReactElement, ReactNode, RefObject } from 'react'
-import { cloneElement, isValidElement, use, useCallback, useMemo, useRef, useState } from 'react'
-import { Button } from '../../../components/button'
+import { cloneElement, isValidElement, use, useCallback, useMemo, useState } from 'react'
 import { ContextMenu } from '../../../components/context-menu'
 import type { ContextMenuItem, ContextMenuOptions } from '../../../components/context-menu/types'
-import { Dialog, DialogClose, DialogFooter, DialogPanel } from '../../../components/dialog'
+import {
+	Dialog,
+	DialogDescription,
+	DialogHeader,
+	DialogPanel,
+	DialogTitle,
+} from '../../../components/dialog'
 import { downloadBlob } from '../../../core/download-blob'
 import { useStableEvent } from '../../../hooks/use-stable-event'
 import { PlotMenuContext } from '../../../plot/context'
@@ -14,7 +19,6 @@ import { Glyph } from '../../../primitives/glyph/glyph'
 import { HeaderActionsContext } from '../../../primitives/header/context'
 import { useHeaderActions } from '../../../primitives/header/use-header-actions'
 import { useIntl } from '../../../primitives/intl/context'
-import { intlMessages } from '../../../primitives/intl/intl-messages'
 import { copyText, downloadCsv } from '../../../utilities/export-output'
 import { ChartDataDialog } from './chart-data-dialog'
 import type { ChartImageType } from './chart-export'
@@ -113,7 +117,7 @@ export type ChartContextMenuOptions = Omit<ContextMenuOptions, 'items'> & {
 	button?: boolean
 	/**
 	 * Fires when the fullscreen dialog opens or closes, whatever drove it: the Fullscreen
-	 * item, the Close button, `Escape`, or an outside press.
+	 * item, the X in its header, `Escape`, or an outside press.
 	 *
 	 * Observation only. The menu owns the dialog and there is no `open` option to pair
 	 * with. Use it to suspend work behind the enlarged chart, or to mirror the view
@@ -188,9 +192,9 @@ export type ChartContextMenuProps = {
 	 * `null` drops them. Materialized only when an action is selected.
 	 */
 	readout: ChartReadoutSource | null
-	/** The chart title, naming the fullscreen dialog and seeding export filenames. */
+	/** The chart title, which names the two dialogs and gives the export file names. */
 	title?: string
-	/** The accessible name of the chart, which names the data dialog when the chart has no title. */
+	/** The accessible name of the chart, which names the two dialogs when the chart has no title. */
 	label?: string
 	/**
 	 * A fresh, re-mountable copy of the chart, rendered large in the fullscreen
@@ -237,6 +241,12 @@ function menuTarget(
 	return { index, series, label: label ?? null }
 }
 
+/** The props of a chart that its fullscreen copy reads. @internal */
+type FullscreenChartProps = Record<string, unknown> & {
+	subtitle?: string
+	aspectRatio?: unknown
+}
+
 /** Fills the auto-height dialog's width at the chart's ratio, capped so it never runs taller than the viewport. @internal */
 const FULLSCREEN_CHART_CLASS = 'w-full max-h-[calc(100dvh-9rem)]'
 
@@ -259,9 +269,11 @@ function exportCsv(source: ChartReadoutSource | null): string {
  * readout) View data / Copy data, then Download PNG / JPG and (with a readout)
  * Download CSV. Fullscreen opens a large
  * dialog holding a live, re-mounted copy of the chart, centered at its aspect
- * ratio. Image downloads rasterize the whole chart, legend included, unless
- * `downloadLegend` is off. A touch hold on the chart opens the same menu, as
- * {@link ContextMenu} does on any surface.
+ * ratio. The header of the dialog shows the title and the subtitle of the chart,
+ * with the X close at the end. The copy thus draws no header of its own. Image
+ * downloads rasterize the whole chart, legend included, unless `downloadLegend`
+ * is off. A touch hold on the chart opens the same menu, as {@link ContextMenu}
+ * does on any surface.
  *
  * @remarks Image export draws the chart through an SVG `foreignObject`, so its
  * HTML chrome and SVG marks capture together. It inlines computed styles, so
@@ -288,13 +300,6 @@ export function ChartContextMenu({
 
 	// Whether the "View data" dialog is open.
 	const [dataOpen, setDataOpen] = useState(false)
-
-	// The re-mounted chart exposes a `tabIndex=0` plot region as the dialog's
-	// first tabbable child, and its keyboard handler `preventDefault`s Escape to
-	// drop focus rather than close, which would swallow the dialog's own Escape
-	// dismissal. Seat initial focus on Close instead, so the dialog opens with a
-	// neutral tab stop focused and Escape shuts it.
-	const closeRef = useRef<HTMLButtonElement>(null)
 
 	const shown = useChartMenuShown(contextMenu)
 
@@ -326,7 +331,7 @@ export function ChartContextMenu({
 	const hasFullscreen = Boolean(fullscreen)
 
 	// The dialog's only writer: the Fullscreen item is reachable only while it is shut,
-	// and the dialog's own dismissal (which the Close button routes through) only while
+	// and the dialog's own dismissal (which the X routes through) only while
 	// it is open, so every call is a real transition and the caller's callback rides along
 	// unguarded.
 	const handleFullscreenChange = useCallback(
@@ -428,67 +433,69 @@ export function ChartContextMenu({
 		return chartMenuDefaultKeys(hasFullscreen, readout !== null).map((key) => byKey[key])
 	}, [hasFullscreen, readout, title, handleFullscreenChange, exportImage, intl])
 
+	// The menu, its button, and the two dialogs take this one name.
+	const name = title ?? label
+
 	// Held as an element, not gated on `open`. A closed Dialog still runs the heaviest
 	// hook chain here on each host render: its own controllable, min-width, and
 	// arrival hooks, and the floating, dismiss, and scroll-lock hooks of Overlay.
 	// Each input below holds across those renders, so the memo keeps the whole
 	// subtree out of them. A gate on `open` would discard the exit animation that
 	// Overlay exists to run.
-	const dialog = useMemo(
-		() =>
-			fullscreen ? (
-				<Dialog open={open} onOpenChange={handleFullscreenChange}>
-					<DialogPanel
-						initialFocus={closeRef}
-						aria-label={title ?? intl.formatMessage(chartMessages.chart)}
-						// Auto-height: the panel hugs the chart, which fills the panel width at
-						// its 16/9 ratio. Capping the width by the viewport height keeps that
-						// ratio from ever running taller than the screen, so on desktop the
-						// panel centers and on mobile the sheet sizes to the chart's own height.
-						className="sm:max-w-[calc((100dvh-9rem)*16/9)]"
-					>
-						<div data-slot="chart-fullscreen">
-							{open && isValidElement(fullscreen) && (
-								<ChartFullscreenContext value={true}>
-									{cloneElement(fullscreen as ReactElement<Record<string, unknown>>, {
-										width: undefined,
-										height: undefined,
-										// The copy owns its own switchboard state: its legend starts
-										// from the default hidden set and is destroyed on close, so a report
-										// from it describes a set the chart underneath never had. A
-										// consumer persisting one would come back to a chart that
-										// disagrees with what it stored. Action callbacks stay: a
-										// click on a mark in here means what it always meant.
-										...shedReports(fullscreen.props as Record<string, unknown>),
-										// The dialog is auto-height and sized for the default 16/9
-										// ratio, so a consumer's fill mode (`aspectRatio={false}`,
-										// which fills its parent's height) has nothing to fill and
-										// collapses the plot to nothing. Drop fill back to the
-										// default ratio for the fullscreen view; an explicit ratio
-										// is left as the consumer set it.
-										...((fullscreen.props as { aspectRatio?: unknown }).aspectRatio === false
-											? { aspectRatio: undefined }
-											: {}),
-										className: FULLSCREEN_CHART_CLASS,
-									})}
-								</ChartFullscreenContext>
-							)}
-						</div>
+	const dialog = useMemo(() => {
+		if (!isValidElement<FullscreenChartProps>(fullscreen)) return null
 
-						<DialogFooter>
-							{/* Dismisses through the panel's own `close()`, the Dialog's `onOpenChange`,
-						    so the button shares the route Escape and an outside press take. */}
-							<DialogClose>
-								<Button type="button" ref={closeRef}>
-									{intl.formatMessage(intlMessages.close)}
-								</Button>
-							</DialogClose>
-						</DialogFooter>
-					</DialogPanel>
-				</Dialog>
-			) : null,
-		[fullscreen, open, handleFullscreenChange, title, intl],
-	)
+		const { subtitle, aspectRatio } = fullscreen.props
+
+		return (
+			<Dialog open={open} onOpenChange={handleFullscreenChange}>
+				<DialogPanel
+					footer={false}
+					// Auto-height: the panel hugs the chart, which fills the panel width at
+					// its 16/9 ratio. Capping the width by the viewport height keeps that
+					// ratio from ever running taller than the screen, so on desktop the
+					// panel centers and on mobile the sheet sizes to the chart's own height.
+					className="sm:max-w-[calc((100dvh-9rem)*16/9)]"
+				>
+					<DialogHeader closable>
+						<DialogTitle>{name ?? intl.formatMessage(chartMessages.chart)}</DialogTitle>
+
+						{subtitle && <DialogDescription>{subtitle}</DialogDescription>}
+					</DialogHeader>
+
+					<div data-slot="chart-fullscreen">
+						{open && (
+							<ChartFullscreenContext value={true}>
+								{cloneElement(fullscreen, {
+									width: undefined,
+									height: undefined,
+									// The header of the dialog shows the title and the subtitle, so the
+									// copy draws neither. The plot keeps the accessible name of the chart.
+									title: undefined,
+									subtitle: undefined,
+									// The copy owns its own switchboard state: its legend starts
+									// from the default hidden set and is destroyed on close, so a report
+									// from it describes a set the chart underneath never had. A
+									// consumer persisting one would come back to a chart that
+									// disagrees with what it stored. Action callbacks stay: a
+									// click on a mark in here means what it always meant.
+									...shedReports(fullscreen.props),
+									// The dialog is auto-height and sized for the default 16/9
+									// ratio, so a consumer's fill mode (`aspectRatio={false}`,
+									// which fills its parent's height) has nothing to fill and
+									// collapses the plot to nothing. Drop fill back to the
+									// default ratio for the fullscreen view; an explicit ratio
+									// is left as the consumer set it.
+									...(aspectRatio === false ? { aspectRatio: undefined } : {}),
+									className: FULLSCREEN_CHART_CLASS,
+								})}
+							</ChartFullscreenContext>
+						)}
+					</div>
+				</DialogPanel>
+			</Dialog>
+		)
+	}, [fullscreen, open, handleFullscreenChange, name, intl])
 
 	// The same entries the right-click menu shows, for the menu button that a
 	// touch screen can show beside the hold. A press of the button lands on no
@@ -504,9 +511,6 @@ export function ChartContextMenu({
 		() => chartMenuEntries({ items, insert }, defaults),
 		[items, insert, defaults],
 	)
-
-	// The menu, its button, and the data dialog take this one name.
-	const name = title ?? label
 
 	const menu = useMemo(() => ({ entries, button, capped, name }), [entries, button, capped, name])
 

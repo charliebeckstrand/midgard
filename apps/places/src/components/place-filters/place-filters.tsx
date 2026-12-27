@@ -19,6 +19,7 @@ import { Swatch } from 'ui/swatch'
 import { RECORD_KIND_META } from '../../constants'
 import type { PlaceCategory, RecordKind } from '../../types'
 import { RECORD_KINDS } from '../../types'
+import { countryLabel } from '../../utilities/country-labels'
 import type { PlaceFilterValue } from '../../utilities/places-filter'
 import { hasActiveFilter } from '../../utilities/places-filter'
 import { CategoryPicker } from '../category-picker'
@@ -38,7 +39,7 @@ const DatePicker = dynamic(() => import('ui/date-picker').then((module) => modul
 export type PlaceFiltersProps = {
 	value: PlaceFilterValue
 	onValueChange: (value: PlaceFilterValue) => void
-	/** The regions the picker lists, in order. */
+	/** The atlas names of the regions that the picker lists, in order. */
 	regionNames: readonly string[]
 	/** What the region picker calls itself, which follows the atlas the map draws. */
 	regionLabel: string
@@ -55,18 +56,23 @@ function kindLabel(kind: RecordKind): string {
 	return RECORD_KIND_META[kind].label
 }
 
+/** Whether the label or the atlas name of a region holds a folded query, such as "st. kitts". */
+function matchesRegion(region: string, query: string): boolean {
+	return [countryLabel(region), region].some((name) => foldText(name).includes(query))
+}
+
 /**
- * The regions whose names hold the query, in the order of the list. The match
+ * The regions that match the query, in the order of the list. The match
  * folds case and accents, as the palette does, so "sao" finds "São Paulo".
  */
 function MatchingRegions({ regionNames }: { regionNames: readonly string[] }) {
 	const query = foldText(useComboboxDeferredQuery().trim())
 
 	return regionNames
-		.filter((region) => foldText(region).includes(query))
+		.filter((region) => matchesRegion(region, query))
 		.map((region) => (
 			<ComboboxOption key={region} value={region}>
-				<ComboboxLabel>{region}</ComboboxLabel>
+				<ComboboxLabel>{countryLabel(region)}</ComboboxLabel>
 			</ComboboxOption>
 		))
 }
@@ -204,7 +210,7 @@ export function PlaceFilters({
 						placeholder={regionLabel}
 						clearable
 						className="w-52"
-						displayValue={(region) => region}
+						displayValue={countryLabel}
 						value={drilled}
 						onValueChange={(region) => {
 							onDrill(region)

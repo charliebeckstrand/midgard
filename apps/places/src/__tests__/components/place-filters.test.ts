@@ -75,6 +75,58 @@ describe('PlaceFilters', () => {
 		expect(onDrill).toHaveBeenCalledWith('São Tomé and Príncipe')
 	})
 
+	it.each(['south sudan', 's. sudan'])(
+		'finds a country in the region picker by %s, and drills by its atlas name',
+		async (query) => {
+			const onDrill = vi.fn()
+
+			render(
+				h(PlaceFilters, {
+					value: {},
+					onValueChange: vi.fn(),
+					regionNames: ['Portugal', 'S. Sudan'],
+					regionLabel: 'All countries',
+					drilled: null,
+					onDrill,
+					hasTrips: false,
+				}),
+			)
+
+			const input = screen.getByRole('combobox', { name: 'All countries' })
+
+			await act(async () => {
+				input.focus()
+				fireEvent.change(input, { target: { value: query } })
+			})
+
+			const options = await screen.findAllByRole('option', { hidden: true })
+
+			expect(options.map((option) => option.textContent)).toEqual(['South Sudan'])
+
+			await act(async () => {
+				fireEvent.click(options[0] as HTMLElement)
+			})
+
+			expect(onDrill).toHaveBeenCalledWith('S. Sudan')
+		},
+	)
+
+	it('shows the full name of the country that the view is cut to', () => {
+		render(
+			h(PlaceFilters, {
+				value: {},
+				onValueChange: vi.fn(),
+				regionNames: ['S. Sudan'],
+				regionLabel: 'All countries',
+				drilled: 'S. Sudan',
+				onDrill: vi.fn(),
+				hasTrips: false,
+			}),
+		)
+
+		expect(screen.getByRole('combobox', { name: 'All countries' })).toHaveValue('South Sudan')
+	})
+
 	// The picker of the world map becomes the picker of the states, so a focus that
 	// stays would hold the keyboard of a phone over the new map.
 	it('takes the focus from the region picker when the reader picks a region', async () => {

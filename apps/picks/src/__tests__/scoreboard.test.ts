@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Game } from '../types'
+import type { Game, WeekPicks } from '../types'
 import { game } from './fixtures'
 
 // Next keeps the shortest life of all the `cacheLife` calls in one cache scope.
@@ -17,7 +17,7 @@ vi.mock('../server/espn-scoreboard', async (importActual) => ({
 	readGames,
 }))
 
-const { getWeekGames, inPlay, playStart } = await import('../server/scoreboard')
+const { getWeekGames, inPlay, playStart, withClosingLines } = await import('../server/scoreboard')
 
 const KICKOFF = '2026-09-13T17:00Z'
 
@@ -72,6 +72,70 @@ describe('getWeekGames', () => {
 		await readWeekAt(games, now)
 
 		expect(cacheLife).toHaveBeenCalledExactlyOnceWith(life)
+	})
+})
+
+describe('withClosingLines', () => {
+	const over = game({ id: '401', state: 'final' })
+
+	const late = { '401': { team: '2', line: null } }
+
+	const odds = { spread: -7, homeTeamOdds: { favorite: true }, awayTeamOdds: { favorite: false } }
+
+	function stubSummary(pickcenter: unknown[]) {
+		const fetch = vi.fn(async (_url: string) => Response.json({ pickcenter }))
+
+		vi.stubGlobal('fetch', fetch)
+
+		return fetch
+	}
+
+	it('gives a final game with a late pick its closing line, and holds it for days', async () => {
+		const fetch = stubSummary([odds])
+
+		await expect(withClosingLines([over], late)).resolves.toEqual([
+			{ ...over, spread: { favorite: '12', points: 7 } },
+		])
+
+		expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+			'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401',
+		])
+
+		expect(cacheLife).toHaveBeenCalledExactlyOnceWith('days')
+	})
+
+	it('reads a summary without a line again after hours', async () => {
+		stubSummary([])
+
+		await expect(withClosingLines([over], late)).resolves.toEqual([over])
+
+		expect(cacheLife).toHaveBeenCalledExactlyOnceWith('hours')
+	})
+
+	it.for<[string, Game, WeekPicks]>([
+		['a game with no pick', over, {}],
+		['a pick with a saved line', over, { '401': { team: '2', line: 7 } }],
+		['a game that is not over', game({ id: '401', state: 'live' }), late],
+		['a game that has its line', { ...over, spread: { favorite: '12', points: 3 } }, late],
+	])('reads no summary for %s', async ([, only, picks]) => {
+		const fetch = stubSummary([odds])
+
+		await expect(withClosingLines([only], picks)).resolves.toEqual([only])
+
+		expect(fetch).not.toHaveBeenCalled()
+	})
+
+	it('leaves the game without a line when its summary fails, and logs the failure', async () => {
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+		vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }))
+
+		await expect(withClosingLines([over], late)).resolves.toEqual([over])
+
+		expect(log).toHaveBeenCalledExactlyOnceWith(
+			'picks: the closing line of game 401 did not load',
+			new Error('The summary answered 404.'),
+		)
 	})
 })
 

@@ -3,6 +3,7 @@
 import { useCallback, useMemo } from 'react'
 import type {
 	MapCategory,
+	MapFeature,
 	MapFeatureCollection,
 	MapOverlaySelection,
 	MapProjection,
@@ -11,6 +12,7 @@ import { MapPlat, MapPoints } from 'ui/modules/map'
 import { useIntl } from 'ui/primitives/intl'
 import { RECORD_KIND_META, VISITED_COLOR } from '../../constants'
 import type { FormatNumber, Place, Trip } from '../../types'
+import { countryLabel } from '../../utilities/country-labels'
 import { centeredProjection, regionFrame, regionName } from '../../utilities/places-geography'
 import type { TripPoint } from '../../utilities/places-trips'
 import { drawnRecords, isTrip } from '../../utilities/places-trips'
@@ -38,6 +40,11 @@ const UNTINTED: ReadonlySet<string> = new Set([`category:${VISITED}`])
 
 /** The groups that are off while the map tints them. */
 const TINTED: ReadonlySet<string> = new Set()
+
+/** What the readout calls a region of the atlas. */
+function shapeLabel(shape: MapFeature): string {
+	return countryLabel(regionName(shape))
+}
 
 /** The most names that the readout of a summary gives before it counts the rest. */
 const SUMMARY_NAMES = 3
@@ -267,15 +274,17 @@ export function PlacesMap({
 		// screen. The plat fits whatever box it gets, so the margin is the box.
 		<div className={FRAME_INSET}>
 			<MapPlat
-				aria-label={framed === null ? 'Places across the world' : `Places in ${framed}`}
+				aria-label={
+					framed === null ? 'Places across the world' : `Places in ${countryLabel(framed)}`
+				}
 				geography={geography}
 				projection={projection}
 				aspectRatio={false}
 				className="size-full"
-				// Identity only. The label default already reads `properties.name`,
-				// which is what `regionName` returns; identity does not. It is id-first,
-				// so a state would answer as "41" where every row here says "Oregon".
+				// The default identity is id-first, so a state would answer as "41" where
+				// every row here says "Oregon".
 				regionId={regionName}
+				regionLabel={shapeLabel}
 				data={rows}
 				regionKey="region"
 				categoryKey="visited"

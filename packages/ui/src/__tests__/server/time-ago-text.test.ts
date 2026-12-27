@@ -9,6 +9,8 @@ const NOW = Date.UTC(2026, 3, 29, 12)
 
 const MINUTE = 60_000
 
+const DAY = 24 * 60 * MINUTE
+
 /** The texts of a sizer with each digit as `0`: one for each width, under tabular figures. */
 function widths(at: number) {
 	return formatTimeAgoText(at, { now: NOW })?.sizer.map((text) => text.replace(/\d/g, '0'))
@@ -60,6 +62,24 @@ describe('formatTimeAgoText', () => {
 		expect(formatTimeAgoText(NOW - 2.5 * MINUTE, { now: NOW })?.text).toBe('2 minutes ago')
 
 		expect(formatTimeAgoText(NOW - 500, { now: NOW })?.text).toBe('now')
+	})
+
+	it.each([
+		['1 day ago', -32 * 60 * MINUTE],
+		['in 1 day', 32 * 60 * MINUTE],
+		['1 week ago', -7 * DAY],
+		['1 month ago', -26 * DAY],
+		['1 year ago', -365 * DAY],
+	])('writes the count and not the name of a calendar unit: %s', (text, age) => {
+		const written = formatTimeAgoText(NOW + age, { now: NOW })
+
+		expect(written?.text).toBe(text)
+
+		expect(written?.sizer.join()).not.toMatch(/yesterday|tomorrow|last|next/)
+	})
+
+	it('writes the count in a locale that also names the day before yesterday', () => {
+		expect(formatTimeAgoText(NOW - 2 * DAY, { now: NOW, locale: 'de' })?.text).toBe('vor 2 Tagen')
 	})
 
 	it('holds each year with as many digits as the count', () => {
