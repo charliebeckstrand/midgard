@@ -16,7 +16,6 @@ import {
 	groupTrail,
 	initialView,
 	knownCountry,
-	openingRegion,
 	pickerRegions,
 	regionsHolding,
 	sharedView,
@@ -440,24 +439,6 @@ describe('pickerRegions', () => {
 			'S. Sudan',
 			'Spain',
 		])
-	})
-})
-
-describe('openingRegion', () => {
-	it('opens on the region the view is cut to', () => {
-		// The reader came from that projection, so it is a narrowing they made.
-		expect(openingRegion('Idaho', ['Idaho', 'Texas'])).toBe('Idaho')
-	})
-
-	it('declines a region holding none of these places', () => {
-		// Opening on it would stand the reader in front of an empty table.
-		expect(openingRegion('Idaho', ['Texas'])).toBeNull()
-	})
-
-	it('declines the whole atlas, which is not a region', () => {
-		expect(openingRegion(null, ['Idaho'])).toBeNull()
-
-		expect(openingRegion(undefined, ['Idaho'])).toBeNull()
 	})
 })
 

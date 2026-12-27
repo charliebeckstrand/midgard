@@ -174,7 +174,7 @@ The code is in small parts:
 
 - `trail-drawer` is the frame that each drawer of a record shares: the trail, the menu, and the close.
 - `record-details` is the body and the menu of one open place or trip.
-- `index-drawer` holds the two steps of an index, the list and the record, and the grid with its region filter.
+- `index-drawer` holds the two steps of an index, the list and the record, and the grid, which opens on the region of the view.
 - `places-index` and `trips-index` give the columns of each kind.
 
 A record moves the map to its own view, so `use-place-location.ts` keeps the view of the list in the history entry of the record.

@@ -42,16 +42,14 @@ describe('PlacesIndex', () => {
 		expect(cells.slice(0, 5)).toEqual(['a', 'Oregon', '', 'Aug 15, 2026', 'Food'])
 	})
 
-	it('names the country in full, in its row and in the region picker', () => {
+	it('names the country in full, in its row and in the region filter', async () => {
 		renderPlaces([place('a'), place('b')], ['S. Sudan', 'Portugal'])
 
 		expect(screen.getByRole('gridcell', { name: 'South Sudan' })).toBeInTheDocument()
 
-		fireEvent.click(screen.getByRole('combobox', { name: 'Region' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Filter Region' }))
 
-		expect(
-			screen.getAllByRole('option', { hidden: true }).map((option) => option.textContent),
-		).toEqual(['Portugal', 'South Sudan'])
+		expect(await screen.findByRole('checkbox', { name: /^South Sudan/ })).toBeInTheDocument()
 	})
 
 	it('finds a row by the full name of its country', async () => {
@@ -64,10 +62,13 @@ describe('PlacesIndex', () => {
 		expect(screen.getByRole('row', { name: /South Sudan/ })).toBeInTheDocument()
 	})
 
-	it('shows the full name of the country that the list opens on', () => {
+	// The atlas has a short name for the country, and the column holds the full one.
+	it('opens on the country of the view', () => {
 		renderPlaces([place('a'), place('b')], ['S. Sudan', 'Portugal'], 'S. Sudan')
 
-		expect(screen.getByRole('combobox', { name: 'Region' })).toHaveTextContent('South Sudan')
+		expect(screen.getByRole('row', { name: /South Sudan/ })).toBeInTheDocument()
+
+		expect(screen.queryByRole('row', { name: /Portugal/ })).toBeNull()
 	})
 
 	it('shows the day of the newest visit', () => {

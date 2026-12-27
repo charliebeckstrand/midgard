@@ -1,13 +1,12 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import type { GridColumn, GridProps } from 'ui/modules/grid'
+import type { GridColumn, GridColumnFilterState, GridProps } from 'ui/modules/grid'
 import { Grid } from 'ui/modules/grid'
 import { Text } from 'ui/text'
 import type { MapRecord } from '../../types'
+import { countryLabel } from '../../utilities/country-labels'
 import type { RecordRegions } from '../../utilities/places-view'
-import { openingRegion, regionsHolding } from '../../utilities/places-view'
-import { RegionPicker } from './region-picker'
 
 /** Props for {@link IndexGrid}. */
 export type IndexGridProps<T extends MapRecord> = {
@@ -17,10 +16,10 @@ export type IndexGridProps<T extends MapRecord> = {
 	 */
 	items: readonly T[]
 	/**
-	 * The regions that hold each record, by the record's id, for the region picker.
+	 * The regions that hold each record, by the record's id, for the filter that the list opens on.
 	 *
 	 * Taken inverted rather than as the grouping, because the app already holds it
-	 * that way: the picker asks this once per row, and inverting it here would be
+	 * that way: the filter asks this once per row, and inverting it here would be
 	 * the same walk a second time.
 	 */
 	regionsByItem: RecordRegions
@@ -46,6 +45,47 @@ export type IndexGridProps<T extends MapRecord> = {
 	empty: string
 	/** Opens one record: the caller selects it and takes the map to it. */
 	onOpen: (item: T) => void
+}
+
+/** No filter, held so its identity is stable. */
+const NO_FILTERS: GridColumnFilterState[] = []
+
+/**
+ * The filter of the region column that the list opens on: the region of the view,
+ * where it holds some of the records and not all of them. If it holds none, the
+ * list would open empty. If it holds all, the filter would hide no row and still
+ * show as on.
+ */
+function openingFilters(
+	items: readonly MapRecord[],
+	regionsByItem: RecordRegions,
+	region: string | null | undefined,
+): GridColumnFilterState[] {
+	if (region == null) return NO_FILTERS
+
+	const held = items.filter((item) => regionsByItem.get(item.id)?.includes(region))
+
+	if (held.length === 0 || held.length === items.length) return NO_FILTERS
+
+	// The rule that the checklist of the column writes. The column holds the label.
+	return [
+		{
+			id: 'region',
+			value: {
+				id: 'opening',
+				type: 'group',
+				children: [
+					{
+						id: 'opening-region',
+						type: 'rule',
+						field: 'region',
+						operator: 'in',
+						value: [countryLabel(region)],
+					},
+				],
+			},
+		},
+	]
 }
 
 /**
@@ -92,27 +132,15 @@ export function IndexGrid<T extends MapRecord>({
 	empty,
 	onOpen,
 }: IndexGridProps<T>) {
-	const regions = useMemo(() => regionsHolding(items, regionsByItem), [items, regionsByItem])
+	// The filters that the reader set, or `undefined` before the first change.
+	const [picked, setPicked] = useState<GridColumnFilterState[]>()
 
-	// What the reader picked, `null` for all regions, or `undefined` before a pick.
-	const [picked, setPicked] = useState<string | null>()
-
-	// Before a pick, the list follows the view. It is not seeded on the mount,
-	// because a drawer that opens on a record mounts the list in the view of that
-	// record, and the way back then restores the view of the list.
-	//
-	// A pick that no row holds any more, after a delete or an edit, is no pick.
-	// If not, the table stays empty, and with one region left, the picker that
-	// clears it is gone.
-	const pick = openingRegion(picked === undefined ? region : picked, regions)
-
-	// Narrowed before the grid sees it, so the grid's own search, sort and count
-	// are all of the same set the reader is looking at. The grid reads its rows
-	// and never changes them, so the whole list goes in as it is.
-	const rows = useMemo(
-		() =>
-			pick === null ? items : items.filter((item) => regionsByItem.get(item.id)?.includes(pick)),
-		[items, pick, regionsByItem],
+	// Before a change, the list follows the view. The filter is not seeded on the
+	// mount, because a drawer that opens on a record mounts the list in the view of
+	// that record, and the way back then restores the view of the list.
+	const opening = useMemo(
+		() => openingFilters(items, regionsByItem, region),
+		[items, regionsByItem, region],
 	)
 
 	const listRef = useRef<HTMLDivElement>(null)
@@ -144,17 +172,9 @@ export function IndexGrid<T extends MapRecord>({
 				columns={columns}
 				phoneColumns={phoneColumns}
 				phoneLead={phoneLead}
-				rows={rows}
-				// The second filter, on the grid's own row across from its search, because
-				// the two do the same job. With every row in one region there is no choice
-				// to make, so the grid gets no picker. On a phone, the grid gives a picker
-				// its own line and puts the sort and filter menus there. With no picker,
-				// the menus are on the line of the search.
-				toolbar={
-					regions.length < 2 ? undefined : (
-						<RegionPicker regions={regions} value={pick} onValueChange={setPicked} />
-					)
-				}
+				// The grid reads its rows and never changes them, so the list goes in as it is.
+				rows={items}
+				columnFilters={{ value: picked ?? opening, onValueChange: setPicked }}
 				getKey={(item) => item.id}
 				search={{ placeholder: searchPlaceholder, onValueChange: holdHeight }}
 				sort={sort}
