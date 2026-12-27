@@ -57,6 +57,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | A boolean ARIA or `data-*` attribute | `ariaAttr`, `dataAttr` | `no-hand-written-bool-attr` |
 | A React context | `createContext` in `core/create-context.ts` | `no-react-create-context` |
 | A focus that the library moves | `focusFromInput` | `no-bare-focus-call` |
+| The focus of a button that disables | `useButtonHeldFocus` in `components/button/use-button-held-focus.ts` | `button.test.tsx`, `lightbox.test.tsx` |
 | Focus return from a closing panel | `useFocusPanelReturn` | `focus-panel-return-boundary.test.ts` |
 | Focus out of a region that hides in the document, as at a breakpoint | `useFocusHide` | `layout-offcanvas-focus.test.tsx` |
 | Plain text in an affix slot that describes the control | `useControlAffixText` in `components/control/use-control-affix-text.tsx` | `control-affix-text-boundary.test.ts` |
