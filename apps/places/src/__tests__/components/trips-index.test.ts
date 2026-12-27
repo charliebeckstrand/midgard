@@ -143,7 +143,14 @@ describe('TripsIndex', () => {
 
 		expect(icon).toHaveAttribute('aria-hidden', 'true')
 
-		expect(icon?.parentElement).toHaveClass('bg-amber-100')
+		// The icon keeps the color of a trip, on a gray tint.
+		const tile = icon?.parentElement
+
+		expect(tile).toHaveClass('bg-zinc-100', 'dark:bg-zinc-700/60', 'text-amber-700')
+
+		expect(tile).not.toHaveClass('bg-amber-100')
+
+		expect(tile).not.toHaveClass('dark:bg-amber-900/40')
 	})
 
 	it('leaves the width and the name of the actions column to the grid', () => {

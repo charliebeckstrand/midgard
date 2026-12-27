@@ -10,7 +10,7 @@ import { IndexDrawer, IndexGrid, IndexTile } from '../index-drawer'
 import { tripColumns } from './trip-columns'
 
 /** The tile of a trip. It is the same for each trip, so it has no name. */
-const tripTile = () => <IndexTile icon={Luggage} color={RECORD_KIND_META.trips.color} />
+const tripTile = () => <IndexTile icon={Luggage} color={RECORD_KIND_META.trips.color} muted />
 
 /** Props for {@link TripsIndex}. See {@link IndexFrame} for the frame. */
 export type TripsIndexProps = IndexFrame & {

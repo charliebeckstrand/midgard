@@ -15,19 +15,32 @@ const TILE_CLASSES: Readonly<Record<PlaceColor, string>> = {
 	zinc: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-700/60 dark:text-zinc-300',
 }
 
+/** The tint of a muted tile, which takes the place of the tint of its color. */
+const MUTED_TINT = 'bg-zinc-100 dark:bg-zinc-700/60'
+
 /** Props for {@link IndexTile}. */
 export type IndexTileProps = {
 	icon: LucideIcon
 	color: PlaceColor
+	/**
+	 * Puts the ink of the color on a gray tint, for an icon that is the same on
+	 * each row.
+	 * @defaultValue false
+	 */
+	muted?: boolean
 	/** The name of the icon, when the row does not say what it shows. */
 	label?: string
 }
 
-/** The icon of a record on a tint of its color, at the start of a row on a phone. */
-export function IndexTile({ icon, color, label }: IndexTileProps) {
+/** The icon of a record on a tint of its color, or on gray, at the start of a row on a phone. */
+export function IndexTile({ icon, color, muted = false, label }: IndexTileProps) {
 	return (
 		<span
-			className={cn('flex size-10 items-center justify-center rounded-lg', TILE_CLASSES[color])}
+			className={cn(
+				'flex size-10 items-center justify-center rounded-lg',
+				TILE_CLASSES[color],
+				muted && MUTED_TINT,
+			)}
 		>
 			<Icon icon={icon} size={20} label={label} />
 		</span>
