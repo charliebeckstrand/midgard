@@ -13,10 +13,10 @@ const COVER_ART_ARCHIVE = 'https://coverartarchive.org'
 /** The name of the app and its address, which MusicBrainz asks each client to send. */
 const USER_AGENT = 'Vinyl/1.0 ( https://vinyl.ivoryimage.dev )'
 
-/** The most releases that one search can give. */
+/** The most releases that MusicBrainz gives for one search. */
 const SEARCH_LIMIT = 100
 
-/** The time that a request can take, with its body. After it, the browser says that MusicBrainz is busy and tries again. */
+/** The time that a request can take, with its body. A search of 100 releases is large, and the reader sees no news of a request until it ends. */
 const TIMEOUT_MS = 10_000
 
 /** How many times a request to a busy MusicBrainz starts. The browser goes on after that, because it can tell the reader. */
@@ -70,7 +70,7 @@ export async function searchAlbums(text: string): Promise<AlbumSearch> {
 	return query === null ? { albums: [], partial: false } : readSearch(query)
 }
 
-/** The vinyl pressings of one album, or `null` for no such album. A search can leave some of them out. */
+/** The vinyl pressings of one album, {@link SEARCH_LIMIT} at most, or `null` for no such album. */
 export async function getAlbum(id: string) {
 	const { albums } = await readSearch(albumQuery(id))
 

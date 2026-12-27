@@ -276,6 +276,25 @@ describe('a scan', () => {
 		expect(await screen.findByRole('option', { name: /Disk 2/ })).toBeInTheDocument()
 	})
 
+	it('finds nothing for a barcode that the camera sees while the scanner closes', async () => {
+		setup()
+
+		press('Scan')
+
+		await screen.findByText('Camera')
+
+		// The scanner keeps the props of its last open render while it slides out.
+		const { onScan } = scanner
+
+		act(() => scanner.onOpenChange(false))
+
+		await act(async () => onScan(BARCODE))
+
+		expect(searchCatalog).not.toHaveBeenCalled()
+
+		expect(scanner.finding).toBe(false)
+	})
+
 	it.each([
 		['closes the scanner', () => act(() => scanner.onOpenChange(false))],
 		[

@@ -14,7 +14,7 @@ export const catalogKeys = {
 /** How many times the browser asks a busy catalog again: for about two minutes, while the reader still looks at the page. */
 const RETRIES = 10
 
-/** The wait before the first new try, in milliseconds. The server tried three times by then, so the catalog gets a rest. */
+/** The wait before the first new try, in milliseconds. It gives a busy catalog a rest, because the server asked it a moment ago. */
 const FIRST_WAIT_MS = 2000
 
 /** The longest wait before a new try, in milliseconds. A longer one leaves a page that says it tries again and does nothing. */
@@ -51,7 +51,7 @@ export function useAlbumSearch(text: string) {
 	})
 }
 
-/** An album with each of its pressings, once it is `active`. */
+/** An album with its pressings, 100 at most, once it is `active`. */
 export function useAlbum(id: string, active: boolean) {
 	return useQuery({
 		...CATALOG_OPTIONS,

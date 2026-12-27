@@ -2,7 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query'
 import type { Dispatch, SetStateAction } from 'react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { albumSearchQuery } from '../../queries/catalog-queries'
 import { BarcodeScanner } from '../barcode-scanner'
 import { RecordSearch } from '../record-search'
@@ -38,12 +38,29 @@ export function FinderPanels({
 
 	const [finding, setFinding] = useState(false)
 
-	const lookup = useRef<AbortController>(null)
+	const visit = useRef<AbortController>(null)
 
-	const findBarcode = async (barcode: string) => {
+	// One visit to the scanner. The camera still reads while the scanner slides out,
+	// so the end of the visit refuses a later barcode. It also drops the lookup of
+	// the last one, whose record must not open over the page or the search.
+	useEffect(() => {
+		if (view !== 'scan') return
+
 		const current = new AbortController()
 
-		lookup.current = current
+		visit.current = current
+
+		return () => {
+			current.abort()
+
+			setFinding(false)
+		}
+	}, [view])
+
+	const findBarcode = async (barcode: string) => {
+		const current = visit.current
+
+		if (current === null || current.signal.aborted) return
 
 		setFinding(true)
 
@@ -67,24 +84,11 @@ export function FinderPanels({
 	// closes. So a close leaves the view alone when another part is open by then.
 	const close = (part: FinderView) => onViewChange((prev) => (prev === part ? null : prev))
 
-	// The answer of a lookup that the reader left must not open its record later.
-	const leaveScan = () => {
-		lookup.current?.abort()
-
-		setFinding(false)
-	}
-
-	const startSearch = () => {
-		leaveScan()
-
-		onSearch()
-	}
-
 	return (
 		<>
 			<RecordSearch
 				open={view === 'search'}
-				onOpenChange={(open) => (open ? startSearch() : close('search'))}
+				onOpenChange={(open) => (open ? onSearch() : close('search'))}
 				query={search.query}
 				onQueryChange={(query) => onSearchChange((prev) => ({ ...prev, query }))}
 				asked={search.asked}
@@ -95,17 +99,11 @@ export function FinderPanels({
 
 			<BarcodeScanner
 				open={view === 'scan'}
-				onOpenChange={(open) => {
-					if (open) return
-
-					leaveScan()
-
-					close('scan')
-				}}
+				onOpenChange={(open) => open || close('scan')}
 				finding={finding}
 				paused={picked !== null}
 				onScan={findBarcode}
-				onSearch={startSearch}
+				onSearch={() => onSearch()}
 			/>
 
 			<ReleaseDrawer picked={picked} onClose={() => setPicked(null)} />

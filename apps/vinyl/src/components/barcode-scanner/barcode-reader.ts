@@ -1,10 +1,14 @@
-import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader'
+import { prepareZXingModule, purgeZXingModule, readBarcodes } from 'zxing-wasm/reader'
 
 // By default, the decoder comes from a CDN. The app serves its own copy, so no
 // other site takes part in a scan.
 const DECODER = new URL('zxing-wasm/reader/zxing_reader.wasm', import.meta.url).href
 
-prepareZXingModule({ overrides: { locateFile: () => DECODER } })
+function prepareDecoder(): void {
+	prepareZXingModule({ overrides: { locateFile: () => DECODER } })
+}
+
+prepareDecoder()
 
 /** The digits as the sleeve prints them. The decoder gives a UPC-A of 12 digits a zero in front. */
 function printedDigits(text: string): string {
@@ -34,6 +38,13 @@ export function createBarcodeReader(): (video: HTMLVideoElement) => Promise<stri
 		const [barcode] = await readBarcodes(context.getImageData(0, 0, width, height), {
 			formats: ['EAN13', 'UPCA', 'EAN8'],
 			maxNumberOfSymbols: 1,
+		}).catch((error: unknown) => {
+			// The library keeps a load that failed, so the next scan would fail too.
+			purgeZXingModule()
+
+			prepareDecoder()
+
+			throw error
 		})
 
 		return barcode === undefined ? null : printedDigits(barcode.text)

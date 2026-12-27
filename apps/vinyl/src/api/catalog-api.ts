@@ -20,7 +20,7 @@ export async function searchCatalog(text: string, signal?: AbortSignal): Promise
 	return unwrap(readCatalog<AlbumSearch>(`search?${new URLSearchParams({ q: text })}`, signal))
 }
 
-/** One album with each of its vinyl pressings. */
+/** One album with its vinyl pressings, 100 at most. */
 export async function fetchAlbum(id: string, signal?: AbortSignal): Promise<Album> {
 	return unwrap(readCatalog<Album>(`albums/${id}`, signal))
 }

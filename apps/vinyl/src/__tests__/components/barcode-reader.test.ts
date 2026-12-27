@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from 'vitest'
-import { readBarcodes } from 'zxing-wasm/reader'
+import { prepareZXingModule, purgeZXingModule, readBarcodes } from 'zxing-wasm/reader'
 import { createBarcodeReader } from '../../components/barcode-scanner/barcode-reader'
 
 // jsdom has no WebAssembly picture to decode. The browser check covers the decoder.
-vi.mock('zxing-wasm/reader', () => ({ prepareZXingModule: vi.fn(), readBarcodes: vi.fn() }))
+vi.mock('zxing-wasm/reader', () => ({
+	prepareZXingModule: vi.fn(),
+	purgeZXingModule: vi.fn(),
+	readBarcodes: vi.fn(),
+}))
 
 const picture = { width: 1280, height: 720 }
 
@@ -44,4 +48,20 @@ it('decodes nothing before the video has a picture', async () => {
 	expect(await readFrame(0, '5099902987613')).toBeNull()
 
 	expect(readBarcodes).not.toHaveBeenCalled()
+})
+
+it('loads the decoder of the app again after a load that failed', async () => {
+	const video = { videoWidth: 1280, videoHeight: 720 } as HTMLVideoElement
+
+	vi.mocked(readBarcodes).mockRejectedValue(new Error('No decoder.'))
+
+	vi.mocked(prepareZXingModule).mockClear()
+
+	await expect(createBarcodeReader()(video)).rejects.toThrow('No decoder.')
+
+	expect(purgeZXingModule).toHaveBeenCalledOnce()
+
+	expect(prepareZXingModule).toHaveBeenCalledExactlyOnceWith({
+		overrides: { locateFile: expect.any(Function) },
+	})
 })
