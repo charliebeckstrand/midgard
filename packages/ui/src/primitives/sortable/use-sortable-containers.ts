@@ -193,7 +193,8 @@ export type SortableContainersOptions<T, C extends SortableContainer<T>> = {
  * the item between them.
  *
  * Over a container that `rule` refuses, a drag reports the move of the item back
- * to its place at the drag start, so a drop there changes nothing.
+ * to its place at the drag start, so a drop there changes nothing. It also reports
+ * the return when the consumer did not commit the move before it yet.
  *
  * @returns `activeId`, the key of the item that the drag moves (or `null`).
  * `dropContainerId`, the container that the drop goes to when it is not the
@@ -322,17 +323,21 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 
 		if (!onReorder) return
 
-		// The collision check can read the rects from before the last move. An
-		// over in the container that the item left then moves the item back.
-		if (fresh !== null && getTarget(overId) === fresh.from) return
-
 		const from = getHolder(itemId)
 
 		const start = indexBoard(startContainers.current, getKey)
 
-		const { refusedId, move } = ruledOverMove(rule, board, start, itemId, overId)
+		// A consumer can commit a move late, so the item can look at home while a
+		// move away from it waits.
+		const waits = originContainers.current !== null
+
+		const { refusedId, move } = ruledOverMove(rule, board, start, itemId, overId, waits)
 
 		setRefusedContainerId(refusedId)
+
+		// The collision check can read the rects from before the last move. An
+		// over in the container that the item left then moves the item back.
+		if (fresh !== null && getTarget(overId) === fresh.from) return
 
 		if (!move) return
 
