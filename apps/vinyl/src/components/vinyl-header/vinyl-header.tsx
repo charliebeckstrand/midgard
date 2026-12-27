@@ -3,7 +3,7 @@ import { AppearanceSettings } from 'ui/providers/appearance'
 import { Flex } from 'ui/structure/flex'
 import { HeaderFinder } from '../record-finder'
 import { UserMenu } from '../user-menu'
-import { Trail } from './trail'
+import { PageTrail } from './page-trail'
 
 /** Props for {@link VinylHeader}. */
 export type VinylHeaderProps = {
@@ -19,7 +19,7 @@ export function VinylHeader({ user }: VinylHeaderProps) {
 		<Flex justify="between" align="center" gap="md" className="px-6 py-4">
 			{/* `min-w-0` lets the trail give way, and `flex-1` gives it the room of its fit. */}
 			<div className="min-w-0 flex-1">
-				<Trail />
+				<PageTrail />
 			</div>
 
 			<Flex align="center" gap="sm" className="shrink-0">

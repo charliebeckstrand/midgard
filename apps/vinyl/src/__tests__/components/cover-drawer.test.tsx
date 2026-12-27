@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { RequestError } from 'shared/auth'
 import type { PhotoUploads } from 'shared/photos'
+import { AppProviders } from 'shared/providers'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchCoveredPressings, fetchRelease } from '../../api/catalog-api'
@@ -21,6 +22,10 @@ vi.mock('../../api/catalog-api', () => ({
 
 vi.mock('../../api/records-api', () => ({ fetchRecord: vi.fn(), saveRecord: vi.fn() }))
 
+vi.mock('next/navigation', () => ({
+	useSearchParams: () => new URLSearchParams(window.location.search),
+}))
+
 const upload = vi.hoisted(() => vi.fn<PhotoUploads['upload']>())
 
 vi.mock('shared/photos', async (original) => ({
@@ -28,7 +33,10 @@ vi.mock('shared/photos', async (original) => ({
 	usePhotoUploads: () => ({ progress: new Map(), upload }),
 }))
 
-const record = makeRecord({ cover: { kind: 'release', id: 'united' } })
+/** The pressing on record, which the list calls `united`. */
+const onRecord = { country: 'US', releasedOn: '2008-01-01' }
+
+const record = makeRecord({ ...onRecord, cover: { kind: 'release', id: 'united' } })
 
 const japan = makePressing({
 	id: 'japan',
@@ -42,7 +50,12 @@ const german = makePressing({
 	releasedOn: '2007-12-03',
 })
 
+const scrollIntoView = vi.fn()
+
 beforeEach(() => {
+	// jsdom has no `scrollIntoView`.
+	Element.prototype.scrollIntoView = scrollIntoView.mockReset()
+
 	upload.mockReset().mockResolvedValue(['users/u1/cover.jpg'])
 
 	vi.mocked(fetchCoveredPressings).mockReset().mockResolvedValue([japan, makePressing(), german])
@@ -90,36 +103,50 @@ const coverTexts = (drawer: ReturnType<typeof setup>['drawer']) =>
 		.filter((button) => button.ariaPressed !== null)
 		.map((button) => button.textContent)
 
-it('shows the cover of the pressing first, then those of the others with their country and year', async () => {
-	const { drawer } = setup()
+it('leads back to the record from the title', () => {
+	const { drawer, onClose } = setup()
 
-	await drawer.findByRole('button', { name: /Japan/ })
+	const album = drawer.getByRole('link', { name: 'In Rainbows' })
 
-	expect(coverTexts(drawer)).toEqual(['This pressing', 'Germany2007', 'Japan2007'])
+	expect(album).toHaveAttribute('href', '/?record=r1')
 
-	expect(drawer.getAllByRole('button', { pressed: true })).toEqual([
-		drawer.getByRole('button', { name: 'This pressing' }),
-	])
+	fireEvent.click(album)
+
+	expect(onClose).toHaveBeenCalledOnce()
 })
 
-it('shows the covers of the country of the reader before the others', async () => {
+it('marks the cover on record in its place, and shows it', async () => {
 	vi.spyOn(navigator, 'language', 'get').mockReturnValue('ja-JP')
 
 	const { drawer } = setup()
 
 	await drawer.findByRole('button', { name: /Japan/ })
 
-	expect(coverTexts(drawer)).toEqual(['This pressing', 'Japan2007', 'Germany2007'])
+	expect(coverTexts(drawer)).toEqual(['Japan2007', 'Germany2007', 'United States2008'])
+
+	const chosen = drawer.getAllByRole('button', { pressed: true })
+
+	expect(chosen.map((button) => button.textContent)).toEqual(['United States2008'])
+
+	expect(scrollIntoView.mock.instances).toEqual(chosen)
+})
+
+it('shows the covers of the country of the reader before the others', async () => {
+	const { drawer } = setup()
+
+	await drawer.findByRole('button', { name: /Japan/ })
+
+	expect(coverTexts(drawer)).toEqual(['United States2008', 'Germany2007', 'Japan2007'])
 })
 
 it('gives the cover of the pressing back after the user chose another', async () => {
 	vi.mocked(fetchCoveredPressings).mockResolvedValue([japan, german])
 
-	const { drawer } = setup(makeRecord({ cover: { kind: 'release', id: 'japan' } }))
+	const { drawer } = setup(makeRecord({ ...onRecord, cover: { kind: 'release', id: 'japan' } }))
 
-	expect(await drawer.findByRole('button', { name: 'This pressing' })).toBeInTheDocument()
-
-	expect(coverTexts(drawer)).toEqual(['Japan2007', 'Germany2007', 'This pressing'])
+	await waitFor(() =>
+		expect(coverTexts(drawer)).toEqual(['Germany2007', 'Japan2007', 'United States2008']),
+	)
 })
 
 it('offers the cover of the album to a record with no cover', async () => {
@@ -185,6 +212,101 @@ it('uploads a picture of the user, and saves it as the cover', async () => {
 	})
 })
 
+/** The tile of the upload, apart from the hidden input of the same name. */
+const uploadTile = (drawer: ReturnType<typeof setup>['drawer']) =>
+	drawer.getByRole('button', { name: 'Upload cover' }) as HTMLButtonElement
+
+it('drops a picture on the upload tile, and takes no other choice while it uploads', async () => {
+	const { drawer } = setup()
+
+	upload.mockReturnValue(new Promise(() => {}))
+
+	const german = await drawer.findByRole('button', { name: /Germany/ })
+
+	const tile = uploadTile(drawer)
+
+	const file = new File(['x'], 'sleeve.png', { type: 'image/png' })
+
+	fireEvent.drop(tile, { dataTransfer: { files: [file] } })
+
+	expect(await drawer.findByText('Uploading')).toBeInTheDocument()
+
+	expect(upload).toHaveBeenCalledExactlyOnceWith([{ key: 'cover', file }])
+
+	// The native attribute would take the focus away.
+	expect(tile).toBeEnabled()
+
+	expect(tile).toHaveAttribute('aria-disabled', 'true')
+
+	fireEvent.click(german)
+
+	expect(fetchRecord).not.toHaveBeenCalled()
+})
+
+it('opens the picker from the text of the upload tile', () => {
+	const { drawer } = setup()
+
+	expect(drawer.getByText('Upload cover').closest('label')?.control).toHaveAttribute('type', 'file')
+})
+
+it.each([
+	['a type that is no picture', 'text/plain', 1, 'Use a JPEG, PNG, or WebP image.'],
+	['a file past the limit', 'image/png', 15 * 1024 * 1024 + 1, 'Use an image of 15 MB or less.'],
+])('refuses %s, and tells what it takes', async (_, type, size, text) => {
+	const { drawer } = setup()
+
+	const file = new File(['x'], 'sleeve', { type })
+
+	Object.defineProperty(file, 'size', { value: size })
+
+	fireEvent.drop(uploadTile(drawer), { dataTransfer: { files: [file] } })
+
+	expect(await screen.findByText(text)).toBeInTheDocument()
+
+	expect(upload).not.toHaveBeenCalled()
+})
+
+it('names a pressing with no country and no year', async () => {
+	vi.mocked(fetchCoveredPressings).mockResolvedValue([
+		makePressing({ id: 'plain', country: undefined, releasedOn: undefined }),
+	])
+
+	const { drawer } = setup()
+
+	expect(await drawer.findByRole('button', { name: 'Unknown pressing' })).toBeInTheDocument()
+})
+
+it('puts the pressing on record that the list does not hold in its place', async () => {
+	vi.mocked(fetchCoveredPressings).mockResolvedValue([japan, german])
+
+	const { drawer } = setup(
+		makeRecord({
+			cover: { kind: 'release', id: 'united' },
+			country: 'JP',
+			releasedOn: '2007-12-05',
+		}),
+	)
+
+	await drawer.findByRole('button', { name: /Germany/ })
+
+	expect(coverTexts(drawer)).toEqual(['Germany2007', 'Japan2007', 'Japan2007'])
+
+	expect(drawer.getAllByRole('button', { name: /Japan/ })[0]).toHaveAttribute(
+		'aria-pressed',
+		'true',
+	)
+})
+
+it('shows the cover on record only once its place is known', async () => {
+	const { drawer } = setup()
+
+	expect(drawer.getByText('Loading covers')).toBeInTheDocument()
+
+	expect(coverTexts(drawer)).toEqual([])
+
+	expect(await drawer.findByRole('button', { pressed: true })).toBeInTheDocument()
+})
+
 it('names the cover on record that the list does not hold', async () => {
 	const { drawer } = setup(makeRecord({ cover: { kind: 'release', id: 'old' } }))
 
@@ -215,8 +337,10 @@ it('tells that the album has no cover', async () => {
 	expect(await drawer.findByText('No covers for this album.')).toBeInTheDocument()
 })
 
-it('tells that the catalog is busy, and keeps the cover on record', async () => {
-	vi.mocked(fetchCoveredPressings).mockRejectedValue(new RequestError('Busy', 503))
+it('waits for a busy catalog, and then shows the cover on record in its place', async () => {
+	vi.useFakeTimers({ shouldAdvanceTime: true })
+
+	vi.mocked(fetchCoveredPressings).mockRejectedValueOnce(new RequestError('Busy', 503))
 
 	const { drawer } = setup()
 
@@ -225,7 +349,23 @@ it('tells that the catalog is busy, and keeps the cover on record', async () => 
 		'status',
 	)
 
-	expect(coverTexts(drawer)).toEqual(['This pressing'])
+	expect(coverTexts(drawer)).toEqual([])
+
+	await act(() => vi.advanceTimersByTimeAsync(2000))
+
+	expect(coverTexts(drawer)).toEqual(['United States2008', 'Germany2007', 'Japan2007'])
+
+	expect(scrollIntoView.mock.instances).toEqual(drawer.getAllByRole('button', { pressed: true }))
+})
+
+it('keeps the cover on record when the others did not load', async () => {
+	vi.mocked(fetchCoveredPressings).mockRejectedValue(new RequestError('Not found', 404))
+
+	const { drawer } = setup()
+
+	expect(await drawer.findByText("Couldn't load every cover.")).toBeInTheDocument()
+
+	expect(coverTexts(drawer)).toEqual(['United States2008'])
 })
 
 it('tells that the covers did not load', async () => {
@@ -267,7 +407,7 @@ it('waits for the cover of the pressing before it tells that there is none', asy
 it('reads the pressing only when the list does not hold its cover', async () => {
 	const { drawer } = setup(makeRecord())
 
-	await drawer.findByRole('button', { name: 'This pressing' })
+	await drawer.findByRole('button', { name: /United States/ })
 
 	expect(drawer.queryByText('Loading covers')).toBeNull()
 
@@ -305,4 +445,23 @@ it('takes one choice at a time, and stays open when its save fails', async () =>
 	expect(japanese).toHaveAttribute('aria-pressed', 'false')
 
 	expect(onClose).not.toHaveBeenCalled()
+})
+
+it('tells the error of a save one time', async () => {
+	vi.mocked(fetchRecord).mockResolvedValue(record)
+
+	vi.mocked(saveRecord).mockRejectedValue(new Error('Verify your email first.'))
+
+	// The client of the app shows the error of a mutation in a toast.
+	render(
+		<AppProviders>
+			<CoverDrawer record={record} onClose={vi.fn()} />
+		</AppProviders>,
+	)
+
+	fireEvent.click(await screen.findByRole('button', { name: /Japan/ }))
+
+	expect(await screen.findByText('Verify your email first.')).toBeInTheDocument()
+
+	expect(screen.getAllByText('Something went wrong')).toHaveLength(1)
 })

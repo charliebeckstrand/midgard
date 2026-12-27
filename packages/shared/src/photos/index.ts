@@ -4,6 +4,6 @@
  * browser puts the file there.
  */
 export type { Photo, PhotoEntry } from './photo-entry'
-export { MAX_PHOTO_BYTES, PHOTO_TYPES } from './photo-upload'
+export { MAX_PHOTO_BYTES, MAX_PHOTO_MB, PHOTO_TYPES, PHOTO_TYPE_NAMES } from './photo-upload'
 export { PhotosField, type PhotosFieldProps } from './photos-field'
 export { type PhotoUploads, usePhotoUploads } from './use-photo-uploads'
