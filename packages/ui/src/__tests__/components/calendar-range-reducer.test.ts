@@ -49,6 +49,22 @@ describe('calendarRangeReducer', () => {
 		expect(seeded.hoverDate).toBeNull()
 	})
 
+	it.each([
+		{ type: 'startRange', date: start },
+		{ type: 'moveEnd', fixed: end, from: null },
+	] as const)('$type clears the last move and the finished range', (action) => {
+		const dirty: CalendarRangeState = {
+			rangeStart: start,
+			hoverDate: end,
+			moving: { from: start },
+			finished: true,
+		}
+
+		expect(calendarRangeReducer(dirty, action)).toEqual(
+			calendarRangeReducer(initialCalendarRangeState, action),
+		)
+	})
+
 	it('pinEndpoint ends the pick with the date as hoverDate, and keeps rangeStart', () => {
 		const next = calendarRangeReducer(
 			{ rangeStart: start, hoverDate: null, moving: null, finished: false },
