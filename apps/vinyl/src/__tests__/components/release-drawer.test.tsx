@@ -64,6 +64,31 @@ it('lists the facts of the pressing', async () => {
 	])
 })
 
+it('draws each pressing in the color of its vinyl', async () => {
+	setup(
+		makeAlbum({
+			pressings: [makePressing({ note: 'red' }), makePressing({ id: 'blue', note: 'blue' })],
+		}),
+	)
+
+	/** The color that comes first in each drawn disc. */
+	const discs = () =>
+		[...document.querySelectorAll<HTMLElement>('[style*="conic-gradient"]')].map(
+			(disc) => /rgb\([^)]*\)/.exec(disc.style.background)?.[0],
+		)
+
+	const [red, blue] = ['rgb(220, 38, 38)', 'rgb(37, 99, 235)']
+
+	expect(discs()).toEqual([red])
+
+	fireEvent.click(screen.getByRole('combobox', { name: 'Pressing' }))
+
+	await screen.findByText('Blue')
+
+	// The field, then the two options.
+	expect(discs()).toEqual([red, red, blue])
+})
+
 it('names the color of the vinyl', () => {
 	setup(makeAlbum({ pressings: [makePressing({ note: 'transparent red' })] }))
 

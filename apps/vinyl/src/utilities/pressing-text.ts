@@ -53,15 +53,16 @@ export function pressingLines(pressing: Pressing): string[] {
 	return lines.length === 0 ? ['Unknown pressing'] : lines
 }
 
-/** A day of the catalog, such as `January 1, 2008`, `January 2008`, or `2008`. */
-export function formatReleaseDate(day: string): string {
-	const [year = '', month, date] = day.split('-').map(Number)
+/** The format of a day of the catalog, which can be only a year, or a year and a month. */
+export function releaseDateFormat(day: string) {
+	const [, month, date] = day.split('-')
 
-	return new Intl.DateTimeFormat('en', {
+	return {
 		year: 'numeric',
 		month: month === undefined ? undefined : 'long',
 		day: date === undefined ? undefined : 'numeric',
-	}).format(new Date(Number(year), (month ?? 1) - 1, date ?? 1))
+		timeZone: 'UTC',
+	} satisfies Intl.DateTimeFormatOptions
 }
 
 /**

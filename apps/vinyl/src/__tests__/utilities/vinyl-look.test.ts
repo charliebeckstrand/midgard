@@ -23,6 +23,7 @@ describe('readVinylLook', () => {
 		['black vinyl, red labels', { body: ['black'] }],
 		['red vinyl in black sleeve', { body: ['red'] }],
 		['red vinyl with white lettering', { body: ['red'] }],
+		['new stereo mix, red vinyl', { body: ['red'] }],
 	])('reads the color of %s', (note, parts) => {
 		expect(readVinylLook(note)).toEqual(look(parts))
 	})
@@ -33,6 +34,8 @@ describe('readVinylLook', () => {
 		['transparent red', { body: ['red'], sheer: true }],
 		['Blue/Orange Clear', { body: ['blue', 'orange'], sheer: true }],
 		['white/clear', { body: ['white', 'clear'] }],
+		['clear & red split', { body: ['clear', 'red'] }],
+		['black and clear', { body: ['black', 'clear'] }],
 	])('tells clear vinyl from clear color in %s', (note, parts) => {
 		expect(readVinylLook(note)).toEqual(look(parts))
 	})
@@ -56,6 +59,7 @@ describe('readVinylLook', () => {
 			'Black vinyl with blue, green & gray splatter',
 			{ body: ['black'], drops: ['blue', 'green', 'gray'] },
 		],
+		['red/black splatter on white vinyl', { body: ['white'], drops: ['red', 'black'] }],
 		['red splatter', { drops: ['red'] }],
 		['rainbow splatter', { drops: ['red', 'orange', 'yellow', 'green', 'blue', 'purple'] }],
 	])('reads the splatter of %s', (note, parts) => {
@@ -75,6 +79,7 @@ describe('readVinylLook', () => {
 		'white label promo',
 		'white text on black cover',
 		'Black Friday 2019',
+		'Blue Note Classic Vinyl Series',
 	])('gives nothing for %s', (note) => {
 		expect(readVinylLook(note)).toBeUndefined()
 	})

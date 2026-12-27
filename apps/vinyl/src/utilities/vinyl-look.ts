@@ -71,11 +71,14 @@ const RAINBOW = ['red', 'orange', 'yellow', 'green', 'blue', 'purple']
 const SHEER = /\b(?:clear|transparent|translucent|see[\s-]?through)\b/
 
 /** `clear` as one color of a list, and not as a word about the next color. */
-const CLEAR_IN_LIST = /\bclear\s*\/|\/\s*clear\b/
+const CLEAR_IN_LIST = /\bclear\s*(?:\/|&|and\b)|(?:\/|&|\band)\s*clear\b/
 
 const SPLATTER = /splat|spatter|splash|speckl|sprinkl/
 
-const SWIRL = /marbl|swirl|galaxy|smok|haz[ey]|cloud|blend|mix|nebula/
+const SWIRL = /marbl|swirl|galaxy|smok|haz[ey]|cloud|blend|nebula/
+
+/** The names that have a color word: a day of record sales, and a jazz label. */
+const NAMES = /\bblack friday\b|\bblue note\b/g
 
 /** The other parts of a release that have a color, so a clause about one tells nothing of the vinyl. */
 const OTHER_PART =
@@ -124,20 +127,16 @@ function spread(names: readonly string[]): string[] {
 
 /** The look of one disc, or `undefined` when its note names no color of the vinyl. */
 function readDisc(note: string): VinylLook | undefined {
-	const body: string[] = []
+	const clauses = readClauses(note)
+
+	const splatters = clauses.filter((clause) => SPLATTER.test(clause))
+
+	const body = clauses.filter((clause) => !SPLATTER.test(clause)).flatMap(colorNames)
 
 	const drops: string[] = []
 
-	const clauses = readClauses(note)
-
-	for (const clause of clauses) {
+	for (const clause of splatters) {
 		const names = colorNames(clause)
-
-		if (!SPLATTER.test(clause)) {
-			body.push(...names)
-
-			continue
-		}
 
 		// In `red/black splatter`, the first color is that of the disc. In `clear red
 		// splatter`, the disc is clear.
@@ -166,8 +165,7 @@ function readDisc(note: string): VinylLook | undefined {
  * @returns The look, or `undefined` when the note names no color of the vinyl.
  */
 export function readVinylLook(note = ''): VinylLook | undefined {
-	// Black Friday is a day of record sales.
-	const discs = note.toLowerCase().replaceAll('black friday', '').split(';')
+	const discs = note.toLowerCase().replace(NAMES, '').split(';')
 
 	return discs.map(readDisc).find((look) => look !== undefined)
 }

@@ -1,11 +1,12 @@
+import { formatDateText } from 'ui/server'
 import { describe, expect, it } from 'vitest'
 import {
 	countryName,
 	formatDiscs,
 	formatGenres,
 	formatLength,
-	formatReleaseDate,
 	pressingLines,
+	releaseDateFormat,
 	sortPressings,
 } from '../../utilities/pressing-text'
 import { makePressing } from '../fixtures'
@@ -47,8 +48,8 @@ it.each([
 	['2008-01-01', 'January 1, 2008'],
 	['2008-12', 'December 2008'],
 	['2008', '2008'],
-])('formats the day %s as %s', (day, text) => {
-	expect(formatReleaseDate(day)).toBe(text)
+])('gives the format of %s, as in %s', (day, text) => {
+	expect(formatDateText(day, releaseDateFormat(day))?.text).toBe(text)
 })
 
 it('sorts the pressings by the country of the reader, then by date, with the undated ones last', () => {

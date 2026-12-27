@@ -1,6 +1,8 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useState } from 'react'
+import { DateTime } from 'ui/date-time'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
 import { Heading } from 'ui/heading'
 import { Lightbox, LightboxTrigger } from 'ui/lightbox'
@@ -17,8 +19,8 @@ import {
 	formatDiscs,
 	formatGenres,
 	formatLength,
-	formatReleaseDate,
 	pressingNote,
+	releaseDateFormat,
 	sortPressings,
 } from '../../utilities/pressing-text'
 import { readVinylLook } from '../../utilities/vinyl-look'
@@ -51,22 +53,30 @@ function ReleaseCover({ cover, title }: { cover: CatalogCover; title: string }) 
 
 /** What the catalog tells about a pressing. */
 function ReleaseFacts({ pressing, release }: { pressing: Pressing; release?: Release }) {
-	const facts = [
+	const { releasedOn } = pressing
+
+	const facts: [string, ReactNode][] = [
 		[readVinylLook(pressing.note) ? 'Color' : 'Note', pressingNote(pressing)],
-		['Released', pressing.releasedOn && formatReleaseDate(pressing.releasedOn)],
+		[
+			'Released',
+			releasedOn && <DateTime value={releasedOn} format={releaseDateFormat(releasedOn)} />,
+		],
 		['Country', countryName(pressing.country)],
 		['Label', pressing.label],
 		['Number', pressing.catalogNumber],
 		['Format', formatDiscs(pressing.format, release?.discs)],
 		['Genres', release && formatGenres(release.genres)],
-	].filter(([, value]) => value)
+	]
 
 	return (
 		<DescriptionList orientation="horizontal">
-			{facts.map(([term, value]) => [
-				<DescriptionTerm key={term}>{term}</DescriptionTerm>,
-				<DescriptionDetails key={`${term}-value`}>{value}</DescriptionDetails>,
-			])}
+			{facts.map(
+				([term, value]) =>
+					value && [
+						<DescriptionTerm key={term}>{term}</DescriptionTerm>,
+						<DescriptionDetails key={`${term}-value`}>{value}</DescriptionDetails>,
+					],
+			)}
 		</DescriptionList>
 	)
 }

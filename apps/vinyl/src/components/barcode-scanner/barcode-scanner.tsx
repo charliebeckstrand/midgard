@@ -33,7 +33,7 @@ const CORNERS = [
 
 /** Props for {@link Viewfinder}. */
 type ViewfinderProps = Pick<BarcodeScannerProps, 'finding' | 'paused' | 'onScan'> & {
-	/** Lets a barcode through once in each visit. */
+	/** Lets a barcode through once while the camera sees it. Each visit has its own. */
 	gate: RefObject<ScanGate>
 }
 
