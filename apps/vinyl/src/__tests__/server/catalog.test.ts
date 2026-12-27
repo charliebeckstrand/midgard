@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getAlbum, getRelease, searchAlbums } from '../../server/catalog'
+import { getAlbum, getCoveredPressings, getRelease, searchAlbums } from '../../server/catalog'
 import { makeCatalogRelease } from '../fixtures'
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn() }))
@@ -89,6 +89,42 @@ describe('getAlbum', () => {
 		request.mockResolvedValue(Response.json({ releases: [] }))
 
 		expect(await run(getAlbum('in-rainbows'))).toBeNull()
+	})
+})
+
+describe('getCoveredPressings', () => {
+	it('reads the vinyl pressings of the album that have a cover', async () => {
+		const front = { 'cover-art-archive': { front: true } }
+
+		request.mockResolvedValue(
+			Response.json({
+				releases: [
+					makeCatalogRelease(front),
+					makeCatalogRelease({ id: 'cd', media: [{ format: 'CD' }], ...front }),
+					makeCatalogRelease({ id: 'bare', 'cover-art-archive': { front: false } }),
+					makeCatalogRelease({ id: 'unknown' }),
+				],
+			}),
+		)
+
+		const pressings = await run(getCoveredPressings('in-rainbows'))
+
+		expect(pressings.map(({ id }) => id)).toEqual(['united'])
+
+		const url = new URL(request.mock.calls[0]?.[0] ?? '')
+
+		expect(url.pathname).toBe('/ws/2/release')
+
+		expect(Object.fromEntries(url.searchParams)).toMatchObject({
+			'release-group': 'in-rainbows',
+			inc: 'media',
+		})
+	})
+
+	it('gives none for no such album', async () => {
+		request.mockResolvedValue(new Response(null, { status: 404 }))
+
+		expect(await run(getCoveredPressings('gone'))).toEqual([])
 	})
 })
 

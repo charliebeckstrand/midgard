@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useAlbum, useRelease } from '../../queries/catalog-queries'
 import type { Album, Pressing } from '../../types'
 import { sortPressings } from '../../utilities/pressing-text'
+import { readerRegion } from '../../utilities/reader-region'
 
 /** The pressings of two reads of one album. The catalog gives the first 100, which can leave out a match. */
 function joinPressings(...albums: Album[]): Pressing[] {
@@ -23,8 +24,7 @@ function joinPressings(...albums: Album[]): Pressing[] {
  * @param scanned - Whether a scan opened the album.
  */
 export function usePressing(album: Album, scanned: boolean) {
-	// A language such as `en` names no region, so its most likely one stands in.
-	const { region } = new Intl.Locale(navigator.language).maximize()
+	const region = readerRegion()
 
 	const matches = sortPressings(album.pressings, region)
 

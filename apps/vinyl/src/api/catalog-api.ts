@@ -1,5 +1,5 @@
 import { unwrap } from 'shared/auth'
-import type { Album, Release } from '../types'
+import type { Album, Pressing, Release } from '../types'
 
 /**
  * The calls of the browser to the catalog. The route handlers of the app
@@ -23,6 +23,14 @@ export async function searchCatalog(text: string, signal?: AbortSignal): Promise
 /** One album with its vinyl pressings, 100 at most. */
 export async function fetchAlbum(id: string, signal?: AbortSignal): Promise<Album> {
 	return unwrap(readCatalog<Album>(`albums/${id}`, signal))
+}
+
+/** The vinyl pressings of an album that have a cover of their own. */
+export async function fetchCoveredPressings(
+	albumId: string,
+	signal?: AbortSignal,
+): Promise<Pressing[]> {
+	return unwrap(readCatalog<Pressing[]>(`albums/${albumId}/covers`, signal))
 }
 
 /** One pressing with its tracks, its genres, and its cover. */

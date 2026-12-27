@@ -18,6 +18,8 @@ vi.mock('../../api/records-api', () => ({
 	saveRecord: vi.fn(),
 }))
 
+vi.mock('../../api/catalog-api', () => ({ fetchCoveredPressings: vi.fn(async () => []) }))
+
 vi.mock('next/navigation', () => ({
 	useSearchParams: () => new URLSearchParams(window.location.search),
 }))
@@ -153,7 +155,7 @@ it('tells that the tracks did not load', async () => {
 
 	setup()
 
-	expect(await screen.findByText("Couldn't load the tracks.")).toBeInTheDocument()
+	expect(await screen.findByText("Couldn't load the tracks.")).toHaveAttribute('role', 'status')
 })
 
 it('shows no tracks for a record that has none', async () => {
@@ -276,6 +278,27 @@ it('edits the open record, and does not open the form again with the record', as
 	expect(await screen.findByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
 
 	expect(screen.queryByRole('dialog', { name: 'Edit record' })).toBeNull()
+})
+
+it('opens the choice of the cover from the menu', async () => {
+	// jsdom has no `scrollIntoView`.
+	Element.prototype.scrollIntoView = vi.fn()
+
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	await pressMenu('Change cover')
+
+	const drawer = within(await screen.findByRole('dialog', { name: 'Choose cover' }))
+
+	fireEvent.click(drawer.getByRole('link', { name: 'In Rainbows' }))
+
+	await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Choose cover' })).toBeNull())
+
+	expect(screen.getByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
+
+	expect(window.location.search).toBe('?record=r1')
 })
 
 it('keeps an edit from a second device that comes while the form is open', async () => {

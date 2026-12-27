@@ -43,6 +43,9 @@ The section of the album starts closed, because the user seldom changes it.
 Mimir replaces a record as a whole, so `useSaveRecord` reads the record before each save and sends the fields that do not change.
 The form gives it only the fields that the user changed since the form opened.
 The photos of the user are apart from the cover, and `shared/photos` uploads them.
+"Change cover" opens `src/components/cover-drawer`, and a choice there saves at once.
+It has the covers of the vinyl pressings in the first 100 releases of the album, and that of the pressing on record.
+The first tile uploads a picture of the user, which then becomes the cover.
 
 ## The catalog
 

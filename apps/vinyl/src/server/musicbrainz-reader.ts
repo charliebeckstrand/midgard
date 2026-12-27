@@ -190,6 +190,20 @@ export function readAlbums(body: unknown): Album[] {
 		.map(({ album }) => album)
 }
 
+/** Whether the archive has the front cover of a release. */
+function hasFrontCover(release: Json): boolean {
+	const archive = release['cover-art-archive']
+
+	return isRecord(archive) && archive.front === true
+}
+
+/** The vinyl pressings of an album that have a cover of their own. */
+export function readCoveredPressings(body: unknown): Pressing[] {
+	return records(isRecord(body) ? body.releases : undefined)
+		.filter(hasFrontCover)
+		.flatMap((release) => readPressing(release) ?? [])
+}
+
 /** The tracks of the vinyl discs of a release, in order. A track with no position has its number in the list. */
 function readTracks(release: Json): Track[] {
 	return vinylDiscs(release)
@@ -237,8 +251,6 @@ export function readRelease(
 
 	const group = isRecord(body['release-group']) ? body['release-group'] : {}
 
-	const archive = body['cover-art-archive']
-
 	return {
 		release: {
 			...pressing,
@@ -255,6 +267,6 @@ export function readRelease(
 			genres: readGenres(body, group),
 			tracks: readTracks(body),
 		},
-		hasCover: isRecord(archive) && archive.front === true,
+		hasCover: hasFrontCover(body),
 	}
 }

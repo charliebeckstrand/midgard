@@ -15,6 +15,7 @@ import { Flex } from 'ui/structure/flex'
 import { useRemoveRecords } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { ArtistCredit } from '../artist-credit'
+import { CoverDrawer } from '../cover-drawer'
 import { EditDrawer } from '../edit-drawer'
 import { RecordDetails } from './record-details'
 import { RecordMenu } from './record-menu'
@@ -26,7 +27,7 @@ export type RecordDrawerProps = {
 	onClose: () => void
 }
 
-/** The drawer of a record of the collection, and the drawer that edits it. */
+/** The drawer of a record of the collection, and the drawers that edit it and choose its cover. */
 export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 	const open = record !== undefined
 
@@ -35,10 +36,12 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 
 	// The record as the edit found it. A new read of the list can bring an edit from a second
 	// device. The form does not take it for a change of its own.
-	const [editing, setEditing] = useState<VinylRecord>()
+	const [change, setChange] = useState<{ part: 'fields' | 'cover'; record: VinylRecord }>()
 
 	// A step of the history can show another record.
-	if (editing !== undefined && editing.id !== record?.id) setEditing(undefined)
+	if (change !== undefined && change.record.id !== record?.id) setChange(undefined)
+
+	const endChange = () => setChange(undefined)
 
 	const confirm = useConfirm()
 
@@ -75,7 +78,8 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 									</div>
 
 									<RecordMenu
-										onEdit={() => setEditing(shown)}
+										onEdit={() => setChange({ part: 'fields', record: shown })}
+										onChooseCover={() => setChange({ part: 'cover', record: shown })}
 										onRemove={() => void askToRemove(shown)}
 									/>
 								</Flex>
@@ -89,7 +93,15 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 				</DrawerPanel>
 			</Drawer>
 
-			<EditDrawer record={editing} onClose={() => setEditing(undefined)} />
+			<EditDrawer
+				record={change?.part === 'fields' ? change.record : undefined}
+				onClose={endChange}
+			/>
+
+			<CoverDrawer
+				record={change?.part === 'cover' ? change.record : undefined}
+				onClose={endChange}
+			/>
 		</>
 	)
 }

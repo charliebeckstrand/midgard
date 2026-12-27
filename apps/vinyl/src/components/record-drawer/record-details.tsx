@@ -16,7 +16,13 @@ function recordTracks(query: ReturnType<typeof useRecord>) {
 		return tracks.length === 0 ? null : <RecordTracks tracks={tracks} />
 	}
 
-	if (query.isError) return <Text tone="muted">Couldn't load the tracks.</Text>
+	if (query.isError) {
+		return (
+			<Text role="status" tone="muted">
+				Couldn't load the tracks.
+			</Text>
+		)
+	}
 
 	return <Loading label="Loading tracks" />
 }

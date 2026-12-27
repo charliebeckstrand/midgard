@@ -1,16 +1,18 @@
 import { getSession } from 'auth'
 import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { GET as getCoversRoute } from '../../../app/api/catalog/albums/[id]/covers/route'
 import { GET as getAlbumRoute } from '../../../app/api/catalog/albums/[id]/route'
 import { GET as getReleaseRoute } from '../../../app/api/catalog/releases/[id]/route'
 import { GET as searchRoute } from '../../../app/api/catalog/search/route'
-import { getAlbum, getRelease, searchAlbums } from '../../server/catalog'
-import { makeAlbum, makeRelease } from '../fixtures'
+import { getAlbum, getCoveredPressings, getRelease, searchAlbums } from '../../server/catalog'
+import { makeAlbum, makePressing, makeRelease } from '../fixtures'
 
 vi.mock('auth', () => ({ getSession: vi.fn() }))
 
 vi.mock('../../server/catalog', () => ({
 	getAlbum: vi.fn(),
+	getCoveredPressings: vi.fn(),
 	getRelease: vi.fn(),
 	searchAlbums: vi.fn(),
 }))
@@ -66,17 +68,23 @@ describe('GET /api/catalog/search', () => {
 	})
 })
 
-describe('GET /api/catalog/albums/{id} and /api/catalog/releases/{id}', () => {
-	it('gives the album and the release', async () => {
+describe('GET /api/catalog/albums/{id}, its covers, and /api/catalog/releases/{id}', () => {
+	it('gives the album, the pressings with a cover, and the release', async () => {
 		vi.mocked(getAlbum).mockResolvedValue(makeAlbum())
+
+		vi.mocked(getCoveredPressings).mockResolvedValue([makePressing()])
 
 		vi.mocked(getRelease).mockResolvedValue(makeRelease())
 
 		expect(await (await getAlbumRoute(request, item(ID))).json()).toEqual(makeAlbum())
 
+		expect(await (await getCoversRoute(request, item(ID))).json()).toEqual([makePressing()])
+
 		expect(await (await getReleaseRoute(request, item(ID))).json()).toEqual(makeRelease())
 
 		expect(getAlbum).toHaveBeenCalledWith(ID)
+
+		expect(getCoveredPressings).toHaveBeenCalledWith(ID)
 
 		expect(getRelease).toHaveBeenCalledWith(ID)
 	})

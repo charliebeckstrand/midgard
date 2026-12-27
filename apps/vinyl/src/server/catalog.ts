@@ -1,7 +1,7 @@
 import { cacheLife } from 'next/cache'
-import type { Album, CatalogCover, Release } from '../types'
+import type { Album, CatalogCover, Pressing, Release } from '../types'
 import { albumQuery, searchQuery } from '../utilities/catalog-query'
-import { readAlbums, readRelease } from './musicbrainz-reader'
+import { readAlbums, readCoveredPressings, readRelease } from './musicbrainz-reader'
 import { createRequestQueue } from './request-queue'
 
 /** The API of MusicBrainz. It needs no key. */
@@ -13,7 +13,7 @@ const COVER_ART_ARCHIVE = 'https://coverartarchive.org'
 /** The name of the app and its address, which MusicBrainz asks each client to send. */
 const USER_AGENT = 'Vinyl/1.0 ( https://vinyl.ivoryimage.dev )'
 
-/** The most releases that MusicBrainz gives for one search. */
+/** The most releases that MusicBrainz gives in one answer. */
 const SEARCH_LIMIT = 100
 
 /** The time that a request can take, with its body. A search of 100 releases is large, and the reader sees no news of a request until it ends. */
@@ -73,6 +73,26 @@ export async function getAlbum(id: string) {
 	const albums = await readSearch(albumQuery(id))
 
 	return albums[0] ?? null
+}
+
+/**
+ * The vinyl pressings of an album that have a cover of their own. A search does
+ * not tell which ones do, so this reads the releases of the album. It reads the
+ * first {@link SEARCH_LIMIT}, which are enough to choose from.
+ */
+export async function getCoveredPressings(albumId: string): Promise<Pressing[]> {
+	'use cache'
+
+	// A person seldom adds a cover, as with the fields of a release.
+	cacheLife('days')
+
+	return readCoveredPressings(
+		await readMusicBrainz('release', {
+			'release-group': albumId,
+			inc: 'media',
+			limit: String(SEARCH_LIMIT),
+		}),
+	)
 }
 
 /** One release, as the reader gives it. A release changes only when a person corrects it. */
