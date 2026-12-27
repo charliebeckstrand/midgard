@@ -8,9 +8,8 @@
  *
  * A preset that sets `transform` directly can rest at `transform: none` only if
  * the zero of its transform is the rest. Motion starts the next animation from
- * `none` at the zero of the target: `translateX(0%)` for a slide, but
- * `scale(0)` for a scale. Thus a slide (`slide`) rests at `none` through
- * `transitionEnd`, and a scale (the tooltip kata) rests at `scale(1)`.
+ * `none` at the zero of the target, which is `scale(0)` for a scale. Thus a scale
+ * (the tooltip kata) rests at `scale(1)`.
  */
 
 import { duration, ease, instant } from './base'
@@ -22,7 +21,6 @@ import { overlay } from './overlay'
 import { panel } from './panel'
 import { popover } from './popover'
 import { reveal } from './reveal'
-import { slide } from './slide'
 import { spring } from './spring'
 import { still } from './still'
 
@@ -39,6 +37,5 @@ export const ugoki = {
 	collapse,
 	glide,
 	panel,
-	slide,
 	still,
 } as const

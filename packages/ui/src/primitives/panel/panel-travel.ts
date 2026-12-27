@@ -181,6 +181,9 @@ export type PanelTravel = {
  * grows during the slide stays on its way. The panel rests with no `translate` and
  * no layer. Such a style makes the panel a containing block for fixed descendants.
  *
+ * A toast slides in on this motion too. It has no dim, and it leaves with an exit
+ * of its own, so it calls only `open`.
+ *
  * @internal
  */
 export function createPanelTravel({

@@ -62,7 +62,7 @@ describe('safe-area insets on edge surfaces', () => {
 	})
 
 	it('pads the toast stack at both ends', () => {
-		const className = toast().base
+		const className = toast().scroll
 
 		expect(className).toContain('env(safe-area-inset-top)')
 

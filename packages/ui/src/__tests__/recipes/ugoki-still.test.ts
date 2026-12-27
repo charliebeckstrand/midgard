@@ -1,15 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { k as toast } from '../../recipes/kata/toast'
 import { k as tooltip } from '../../recipes/kata/tooltip'
 
 // Each pair is the preset a component shows, and the copy it shows under reduced
 // motion. `MotionConfig` does not hold a `transform` still, so the copy must.
-const pairs = [
-	['toast top', toast.motion.top, toast.still.top],
-	['toast bottom', toast.motion.bottom, toast.still.bottom],
-	['tooltip', tooltip.motion, tooltip.still],
-] as const
+const pairs = [['tooltip', tooltip.motion, tooltip.still]] as const
 
 describe('ugoki still', () => {
 	it.each(pairs)('moves the %s by `transform`, off the main thread', (_, preset) => {

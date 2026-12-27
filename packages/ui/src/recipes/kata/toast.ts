@@ -8,17 +8,7 @@ import { defineKata } from '../../core/recipe'
 import { dan, narabi, sou, ugoki } from '../kiso'
 
 const { flex, overscroll } = narabi
-const { slide, spring, still } = ugoki
-
-/**
- * The slide of a toast from the top or the bottom edge. The dismissal fade and
- * collapse take the tempo of the slide.
- */
-const motion = {
-	top: slide.top,
-	bottom: slide.bottom,
-	dismiss: { duration: slide.top.transition.duration },
-} as const
+const { duration, panel, spring } = ugoki
 
 /** The scroll of a corner stack, which takes the width of its cards. */
 const corner = 'w-fit [--ui-toast-card:var(--ui-toast-width)]'
@@ -69,24 +59,20 @@ const position = {
 
 export const k = defineKata(
 	{
-		base: [
-			sou.toast,
-			flex.col,
-			'fixed top-0 bottom-0',
-			// The stack keeps clear of the notch and the home indicator in a page with
-			// `viewport-fit=cover`. Elsewhere each inset is zero, and the padding is 1rem.
-			'p-4 pt-[max(--spacing(4),env(safe-area-inset-top))] pb-[max(--spacing(4),env(safe-area-inset-bottom))]',
-			'pointer-events-none',
-		],
+		base: [sou.toast, flex.col, 'fixed top-0 bottom-0', 'px-4', 'pointer-events-none'],
 		responsive: { position: position.viewport },
 		slots: {
 			scroll: {
 				base: [
 					flex.col,
 					'max-h-full overflow-y-auto',
+					// The stack keeps clear of the notch and the home indicator in a page with
+					// `viewport-fit=cover`. Elsewhere each inset is zero, and the padding is 1rem.
+					// The scroll clips, so it holds the padding: a toast then slides in from
+					// the edge of the screen, and not from a line in the page.
+					'pt-[max(--spacing(4),env(safe-area-inset-top))] pb-[max(--spacing(4),env(safe-area-inset-bottom))]',
 					overscroll.contain,
 					dan.size.toast.width,
-					'pointer-events-auto',
 				],
 				responsive: { position: position.scroll },
 			},
@@ -98,7 +84,8 @@ export const k = defineKata(
 			 * the exit starts from its computed length.
 			 */
 			item: {
-				base: dan.gap.toast,
+				// The page takes a press in the padding of the stack, so only an item takes one.
+				base: [dan.gap.toast, 'pointer-events-auto'],
 				edge: { top: 'pb-(--toast-gap)', bottom: 'pt-(--toast-gap)' },
 			},
 			// The card is as wide as the stack, which scrolls and thus clips. Under
@@ -109,9 +96,10 @@ export const k = defineKata(
 		defaults: { edge: 'top' },
 	},
 	{
-		motion,
-		/** The motion under reduced motion: the toast shows with no slide. */
-		still: { top: still(slide.top), bottom: still(slide.bottom) },
+		/** The slide into view, which is the slide of an overlay panel. */
+		motion: panel,
+		/** The fade and the collapse of a toast that leaves. */
+		dismiss: { duration: duration[150] },
 		/** Neighbor re-pack after a dismissal: the FLIP `layout` spring the stack reflows on. */
 		spring: spring.reflow,
 	},

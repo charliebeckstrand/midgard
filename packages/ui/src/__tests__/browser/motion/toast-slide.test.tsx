@@ -1,0 +1,158 @@
+import { useEffect } from 'react'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { page } from 'vitest/browser'
+import type { ToastPosition } from '../../../components/toast'
+import { Toast, ToastProvider, useToast } from '../../../components/toast'
+import type { ToastContextValue } from '../../../components/toast/context'
+import { act, present, renderUI, screen } from '../../helpers'
+import { frame } from '../../helpers/frames'
+import { sampleMotionFrames } from '../helpers/motion-frame'
+
+/**
+ * A toast comes in on the slide of an overlay panel. It goes the full way from the
+ * edge of the screen, and it does not fade.
+ *
+ * Real animations are necessary, because the double of the other projects takes no
+ * time.
+ */
+describe('the slide of a toast', () => {
+	// The positions apply from the `sm` breakpoint up.
+	beforeAll(() => page.viewport(960, 640))
+
+	function renderToasts(position: ToastPosition): ToastContextValue {
+		let api = {} as ToastContextValue
+
+		function Api() {
+			const value = useToast()
+
+			useEffect(() => {
+				api = value
+			}, [value])
+
+			return null
+		}
+
+		renderUI(
+			<ToastProvider>
+				<Api />
+				<Toast position={position} />
+			</ToastProvider>,
+		)
+
+		return api
+	}
+
+	const readCard = (title: string) =>
+		present(screen.getByText(title).closest('li')?.firstElementChild, 'the card')
+
+	/** The share of the card in the view, in each frame until the card is at its rest. */
+	async function sampleSlide(card: HTMLElement) {
+		const samples: { shown: number; top: number; opacity: number }[] = []
+
+		await sampleMotionFrames(() => {
+			const { top, bottom, height } = card.getBoundingClientRect()
+
+			samples.push({
+				shown: Math.max(0, Math.min(bottom, innerHeight) - Math.max(top, 0)) / height,
+				top,
+				opacity: Number(getComputedStyle(card).opacity),
+			})
+
+			return card.style.cssText === ''
+		}, Boolean)
+
+		return samples
+	}
+
+	it.each([
+		['top-right', -1],
+		['bottom-right', 1],
+		['top', -1],
+		['bottom', 1],
+	] as const)('goes the full way from the edge of the screen at %s', async (position, way) => {
+		const api = renderToasts(position)
+
+		act(() => {
+			api.toast({ title: 'Saved', description: 'Your changes are safe.', duration: Infinity })
+		})
+
+		const samples = await sampleSlide(readCard('Saved'))
+
+		const rest = samples.at(-1) ?? { shown: 0, top: 0 }
+
+		expect(samples[0]?.shown).toBe(0)
+
+		expect(rest.shown).toBe(1)
+
+		expect(samples.filter(({ shown }) => shown > 0.02 && shown < 0.98).length).toBeGreaterThan(4)
+
+		expect(new Set(samples.map(({ opacity }) => opacity))).toEqual(new Set([1]))
+
+		// The card comes from its own edge, and it goes one way.
+		for (const [index, { top }] of samples.entries()) {
+			const off = (top - rest.top) * way
+
+			expect(off).toBeGreaterThanOrEqual(-0.001)
+
+			const before = samples[index - 1]
+
+			if (before) expect(off).toBeLessThanOrEqual((before.top - rest.top) * way + 0.001)
+		}
+	})
+
+	// The stack holds its padding in its scroll, so the padding must stay clear of presses.
+	it('leaves a press between the toast and the edge of the screen to the page', async () => {
+		const api = renderToasts('bottom-right')
+
+		act(() => {
+			api.toast({ title: 'Saved', duration: Infinity })
+		})
+
+		const card = readCard('Saved')
+
+		await sampleSlide(card)
+
+		const { left, width, bottom } = card.getBoundingClientRect()
+
+		const viewport = present(card.closest('section'), 'the viewport')
+
+		const x = left + width / 2
+
+		expect(viewport.contains(document.elementFromPoint(x, bottom - 4))).toBe(true)
+
+		expect(bottom + 8).toBeLessThan(innerHeight)
+
+		expect(viewport.contains(document.elementFromPoint(x, bottom + 8))).toBe(false)
+	})
+
+	it('keeps a toast hidden at its start when a newer one comes one frame later', async () => {
+		const api = renderToasts('bottom-right')
+
+		act(() => {
+			api.toast({ title: 'First', duration: Infinity })
+		})
+
+		const first = sampleSlide(readCard('First'))
+
+		await frame()
+
+		act(() => {
+			api.toast({ title: 'Second', duration: Infinity })
+		})
+
+		const samples = await first
+
+		expect(samples[0]?.shown).toBe(0)
+
+		expect(samples.at(-1)?.shown).toBe(1)
+
+		// No frame puts the card back toward its edge or skips a large part of the slide.
+		for (const [index, { shown }] of samples.entries()) {
+			const before = samples[index - 1]?.shown ?? 0
+
+			expect(shown).toBeGreaterThanOrEqual(before - 0.02)
+
+			expect(shown - before).toBeLessThan(0.45)
+		}
+	})
+})
