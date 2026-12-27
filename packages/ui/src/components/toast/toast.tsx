@@ -99,10 +99,12 @@ export type ToastProps = {
  * body, as with F8, focus does not go to an element. A close while focus is not
  * in the toast does not move focus.
  *
- * When the focused control leaves a toast that stays, as when an action
- * replaces its own toast, focus goes to the close button of that toast, else to
- * its first control. The other rules are the rules of a close. Thus after a press
- * of a pointer, focus leaves the stack, and the countdowns continue.
+ * A `toast()` call that replaces a toast can remove its focused control, as when
+ * an action replaces its own toast. Focus then goes to the close button of that
+ * toast. With no close button, it goes to the first control. The other rules are
+ * the rules of a close. Thus after a press of a pointer, focus leaves the stack,
+ * and the countdowns continue. A replacement while the window has no focus does
+ * not move focus.
  *
  * While a toast shows, the viewport is a `section` with the name
  * "Notifications", so it is a `region` landmark, and a screen reader gets to
@@ -268,8 +270,8 @@ function endedByPress(item: Element, held: Element) {
  * Moves focus from `held`, a control of the toast `item`. The toast closes, and
  * its item is about to go `inert`, or the control left a toast that stays. Focus
  * then falls to the body (WCAG 2.4.3). Focus goes to the toast itself when it
- * stays, else to the nearest next toast in the list that has a control, else to
- * the nearest previous one, else to `returnTo`.
+ * stays and has a control. If not, it goes to the nearest next toast in the list
+ * that has a control, else to the nearest previous one, else to `returnTo`.
  *
  * After a press of a pointer, focus goes to `returnTo` and to no toast. The press
  * on a button puts focus in its toast, except in WebKit. Focus in the stack

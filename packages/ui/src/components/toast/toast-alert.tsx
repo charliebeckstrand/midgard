@@ -95,9 +95,10 @@ type ToastAlertProps = {
  * independently (source-counted), and unmount releases this toast's holds. A
  * node removed under a stationary pointer or held focus gets no
  * `pointerleave`/`blur`, and an unreleased hold would freeze auto-dismiss for
- * every later toast. Thus a commit that removes the focused control of a live
- * toast, such as a replacement, releases the hold of the focus too. The outer element is an `li` of the toast list, and the
- * live `role` stays on the inner element, because an `li` takes no live role.
+ * every later toast. Thus a replacement that removes the focused control
+ * releases the hold of the focus too. The outer element is an `li` of the toast
+ * list, and the live `role` stays on the inner element, because an `li` takes no
+ * live role.
  * Not exported; rendered by {@link Toast}.
  * @internal
  */
@@ -237,10 +238,11 @@ export function ToastAlert({
 	// the end of its exit, and the queue of the provider waits for that.
 	useLayoutEffect(() => showItem(), [])
 
-	// A commit can remove the focused control and keep the toast, as when an
-	// action replaces its own toast. React sends no `onBlur` for it, so the hold
-	// ends here. The focus fell to the body, so it moves too (WCAG 2.4.3). A focus
-	// that comes back into this toast takes the hold again.
+	// A replacement can remove the focused control, as when an action replaces its
+	// own toast. React sends no `onBlur` for it, so the hold ends here. The focus
+	// fell to the body, so it moves too (WCAG 2.4.3). A focus that comes back into
+	// this toast takes the hold again. The effect runs when this toast renders, so
+	// an action that removes its own control with no `toast()` call does not run it.
 	useLayoutEffect(() => {
 		const focused = focusedRef.current
 
@@ -295,8 +297,9 @@ export function ToastAlert({
 				}}
 				onPointerLeave={() => release(hoverHeldRef)}
 				// `onFocus`/`onBlur` bubble (focusin/focusout); a move within the
-				// subtree re-fires them, so the held flag and the relatedTarget
-				// check make those no-ops. Release only when focus leaves the toast.
+				// subtree re-fires them. The held flag and the relatedTarget check
+				// then keep the hold count, and only the recorded control changes.
+				// Release only when focus leaves the toast.
 				onFocus={(event) => holdFocus(event.target)}
 				onBlur={(event) => {
 					if (event.currentTarget.contains(event.relatedTarget as Node | null)) return
