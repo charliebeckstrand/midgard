@@ -104,9 +104,9 @@ export type AddressInputProps = Omit<
 	/**
 	 * Fires when the `provider` rejects, with whatever it threw.
 	 *
-	 * The field cannot report this itself. A failed fetch empties the suggestion
-	 * list, which is also what a genuine no-match renders, so "no results" means
-	 * both. A provider outage, a refused key, and a network failure all land here.
+	 * The field does not report this itself. A failed fetch closes the menu, so
+	 * "No results" always means that the provider found nothing. A provider outage,
+	 * a refused key, and a network failure all land here.
 	 * An aborted fetch does not: a new keystroke or a closed menu cancels the
 	 * previous request by design. Use it to surface the failure, or to fall back to
 	 * a plain text field.

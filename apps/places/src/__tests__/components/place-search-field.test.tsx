@@ -4,6 +4,7 @@ import type { AddressSuggestion } from 'ui/address-input'
 import { Form, useFormValue } from 'ui/modules/form'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { LocationValues } from '../../components/place-form-drawer/location-form'
+import { SEARCH_UNAVAILABLE } from '../../components/place-form-drawer/location-form'
 import { PlaceAddressField } from '../../components/place-form-drawer/place-address-field'
 import { PlaceSearchField } from '../../components/place-form-drawer/place-search-field'
 import type { Place } from '../../types'
@@ -150,6 +151,26 @@ describe('PlaceSearchField', () => {
 		leaveWith(search, '45.7184, -123.9351')
 
 		expect(address).toHaveValue('')
+	})
+
+	it('says that the search is not available when the geocoder fails, until a search answers', async () => {
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 429 }))
+
+		const { search } = renderFields({ address: '' })
+
+		fireEvent.focus(search)
+
+		fireEvent.change(search, { target: { value: 'Harbor' } })
+
+		await waitFor(() => expect(search).toHaveAccessibleDescription(SEARCH_UNAVAILABLE))
+
+		expect(search).toHaveAttribute('aria-expanded', 'false')
+
+		stubInn()
+
+		await pick(search, 'Harbor Inn')
+
+		expect(search).not.toHaveAccessibleDescription(SEARCH_UNAVAILABLE)
 	})
 
 	it('fills the category from the kind of the match', async () => {

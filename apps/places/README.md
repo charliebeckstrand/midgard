@@ -99,6 +99,11 @@ The last match is the location itself, for a place that the map data does not ha
 The list leaves out house numbers, buildings, and roads, because on a street they are the nearest objects.
 The location goes to the geocoder, as typed coordinates do, and the app does not store it unless the reader picks it.
 
+When the geocoder fails, a search with nothing else to list says under its field that it is not available, and it opens no list.
+The places on record that match, coordinates, and the location of the reader still show in the list.
+A save that needs the position of a typed address shows the same message.
+A place still saves with coordinates, because they need no geocoder.
+
 A reader can also type the address with no pick in the search.
 The form then asks the geocoder for the address when the reader leaves the field.
 An address that the geocoder does not find thus shows its message before a save.

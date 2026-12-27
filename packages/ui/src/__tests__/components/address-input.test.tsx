@@ -1049,6 +1049,40 @@ describe('AddressInput onError', () => {
 		await waitFor(() => expect(onError).toHaveBeenCalledExactlyOnceWith(outage))
 	})
 
+	it('says "No results" only for a search that found nothing, and not for one that failed', async ({
+		clock,
+	}) => {
+		const provider = vi
+			.fn<AddressProvider>()
+			.mockResolvedValueOnce([])
+			.mockRejectedValueOnce(new Error('geocoder unavailable'))
+			.mockResolvedValueOnce([])
+
+		const { container } = renderUI(
+			<AddressInput provider={provider} debounce={0} minQueryLength={1} />,
+		)
+
+		const input = getSlot<HTMLInputElement>(container, 'combobox-input')
+
+		await clock.user.type(input, 'a')
+
+		await clock.advance(0)
+
+		await waitFor(() => expect(input).toBeExpanded())
+
+		await clock.user.type(input, 'b')
+
+		await clock.advance(0)
+
+		await waitFor(() => expect(input).toBeCollapsed())
+
+		await clock.user.type(input, 'c')
+
+		await clock.advance(0)
+
+		await waitFor(() => expect(input).toBeExpanded())
+	})
+
 	// An abort is the field's own doing (a keystroke supersedes the request in
 	// flight) so it is no failure to report.
 	it('says nothing when the request is aborted', async ({ clock }) => {

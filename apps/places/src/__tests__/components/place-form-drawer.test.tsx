@@ -4,7 +4,10 @@ import type { AddressProvider, AddressSuggestion } from 'ui/address-input'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PlaceFormDrawer } from '../../components/place-form-drawer'
-import { ADDRESS_NOT_FOUND } from '../../components/place-form-drawer/location-form'
+import {
+	ADDRESS_NOT_FOUND,
+	SEARCH_UNAVAILABLE,
+} from '../../components/place-form-drawer/location-form'
 import type { PlaceFormTarget } from '../../components/place-form-drawer/place-form'
 import type { Place, PlaceDraft, Trip } from '../../types'
 import { WORLD_COUNTRIES } from '../../utilities/places-country-atlas'
@@ -160,6 +163,24 @@ describe('PlaceFormDrawer', () => {
 		expect(onSubmit).toHaveBeenCalledExactlyOnceWith(
 			expect.objectContaining({ latitude: HOUSE.latitude, longitude: HOUSE.longitude }),
 		)
+	})
+
+	it('says on the save that the search is not available, and not the error of the geocoder', async () => {
+		vi.stubGlobal('reportError', vi.fn())
+
+		geocode.mockRejectedValue(new Error('Photon request failed: 429'))
+
+		const { onSubmit } = renderDrawer({ kind: 'place', place: place('p1') })
+
+		await leaveWith('1 Down St')
+
+		await save('Save changes')
+
+		expect(screen.getByText(SEARCH_UNAVAILABLE)).toBeInTheDocument()
+
+		expect(screen.queryByText(/Photon/)).toBeNull()
+
+		expect(onSubmit).not.toHaveBeenCalled()
 	})
 
 	it('saves an edit of a stored place with no question to the geocoder', async () => {

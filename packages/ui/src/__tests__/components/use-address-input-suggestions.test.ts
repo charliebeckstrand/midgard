@@ -123,7 +123,7 @@ describe('useAddressInputSuggestions', () => {
 		expect(result.current.ready).toBe(false)
 	})
 
-	it('clears suggestions and marks ready when the provider rejects with a non-abort error', async ({
+	it('clears suggestions and is not ready when the provider rejects with a non-abort error', async ({
 		clock,
 	}) => {
 		const provider = vi.fn().mockRejectedValue(new Error('network down'))
@@ -132,7 +132,7 @@ describe('useAddressInputSuggestions', () => {
 
 		await clock.runAll()
 
-		expect(result.current.ready).toBe(true)
+		expect(result.current.ready).toBe(false)
 
 		expect(result.current.suggestions).toEqual([])
 

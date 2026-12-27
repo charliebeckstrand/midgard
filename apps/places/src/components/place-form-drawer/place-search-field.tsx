@@ -13,7 +13,7 @@ import { viewArea } from '../../utilities/places-area'
 import type { CountryAtlas } from '../../utilities/places-country-atlas'
 import { placesByTrip, tripSpots } from '../../utilities/places-trips'
 import type { PlaceView } from '../../utilities/places-view'
-import { addressLine } from './location-form'
+import { SEARCH_UNAVAILABLE, addressLine } from './location-form'
 import type { Position } from './place-coordinates'
 import { isPositionMatch } from './place-coordinates'
 import { createNearbySearch, createPlaceSearch } from './place-geocoder'
@@ -21,6 +21,7 @@ import { useCategoryFill } from './use-category-fill'
 import { useMyLocation } from './use-my-location'
 import { useNameFill } from './use-name-fill'
 import { usePositionEntry } from './use-position-entry'
+import { useSearchFailure } from './use-search-failure'
 
 /**
  * The search field: one control that fills four of the form's fields. It takes
@@ -87,6 +88,8 @@ export function PlaceSearchField({
 				: createNearbySearch(here),
 		[here, near, country, state, countries],
 	)
+
+	const { searchProps, failed } = useSearchFailure(provider)
 
 	const search = useRef<HTMLInputElement>(null)
 
@@ -189,12 +192,14 @@ export function PlaceSearchField({
 
 			<AddressInput
 				ref={search}
-				provider={provider}
+				{...searchProps}
 				// An empty search asks for the places near the reader.
 				minQueryLength={here === undefined ? undefined : 0}
 				onValueChange={fill}
 				placeholder="Search or enter coordinates"
 			/>
+
+			{failed ? <Message severity="warning">{SEARCH_UNAVAILABLE}</Message> : null}
 
 			{problem === undefined ? null : <Message severity="warning">{problem}</Message>}
 

@@ -20,13 +20,14 @@ import { Columns, ColumnsItem } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
 import type { Place, PlaceCategory } from '../../types'
 import { CategoryOptions, categoryDisplayValue } from '../category-picker'
-import { recordMatch } from './location-form'
+import { SEARCH_UNAVAILABLE, recordMatch } from './location-form'
 import { isPositionMatch } from './place-coordinates'
 import { createPlaceSearch } from './place-geocoder'
 import { samePlace } from './place-on-record'
 import type { StopRow } from './trip-form'
 import { useCategoryFill } from './use-category-fill'
 import { usePositionEntry } from './use-position-entry'
+import { useSearchFailure } from './use-search-failure'
 
 /** How many places on record lead the matches of a row. */
 const SAVED_MATCHES = 5
@@ -191,6 +192,8 @@ type StopFieldsProps = {
 function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 	const { value: match, setValue: setMatch } = useFormValue<AddressSuggestion>(row.name('match'))
 
+	const { searchProps, failed } = useSearchFailure(provider)
+
 	const placeId = useFormField(row.name('placeId'))
 
 	const fillCategory = useCategoryFill(row.name('category'), row.name('filledCategory'))
@@ -221,7 +224,7 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 						required
 						aria-label={`Place ${position}`}
 						placeholder="Search or enter coordinates"
-						provider={provider}
+						{...searchProps}
 						onValueChange={(next) => {
 							entry.settle()
 
@@ -232,6 +235,8 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 					/>
 
 					<Message name={row.name('match')} />
+
+					{failed ? <Message severity="warning">{SEARCH_UNAVAILABLE}</Message> : null}
 				</Control>
 			</ColumnsItem>
 

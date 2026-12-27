@@ -2,6 +2,7 @@ import type { AddressProvider, AddressSuggestion } from 'ui/address-input'
 import { describe, expect, it, vi } from 'vitest'
 import {
 	ADDRESS_NOT_FOUND,
+	SEARCH_UNAVAILABLE,
 	createLocator,
 	locatePlace,
 	locationChecks,
@@ -287,6 +288,18 @@ describe('createLocator', () => {
 		const picked = { ...sherwood, id: 'picked' }
 
 		await expect(locate({ address: '1 Main St', place: picked })).resolves.toBe(picked)
+	})
+
+	it.each([
+		['fails', new Error('Photon request failed: 429')],
+		['runs out of time', new DOMException('signal timed out', 'TimeoutError')],
+	])('says that the search is not available when a look-up %s', async (_name, cause) => {
+		const locate = createLocator(vi.fn<AddressProvider>().mockRejectedValue(cause))
+
+		await expect(locate({ address: '1 Main St' })).rejects.toMatchObject({
+			message: SEARCH_UNAVAILABLE,
+			cause,
+		})
 	})
 
 	it('ends a look-up on the signal of the caller, and after its own limit', async () => {

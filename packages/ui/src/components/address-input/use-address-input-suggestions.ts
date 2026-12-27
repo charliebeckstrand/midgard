@@ -98,11 +98,10 @@ export function useAddressInputSuggestions({
 
 					setLoading(false)
 
-					setReady(true)
+					// The menu stays closed. An open one says "No results", which is not
+					// known here, and it covers a message under the field.
+					setReady(false)
 
-					// An empty list is also what a genuine no-match renders, so the
-					// field shows a provider outage as "no results". The rejection
-					// goes to the caller rather than nowhere.
 					notifyError(error)
 				})
 		}, delay)
