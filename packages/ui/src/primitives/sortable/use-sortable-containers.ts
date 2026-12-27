@@ -186,15 +186,14 @@ export type SortableContainersOptions<T, C extends SortableContainer<T>> = {
  * of the item back to its place at the drag start. Each other change to the
  * containers since then stays.
  *
- * After a cross-container move, the hook ignores an over in the container
- * that the item left. It does this until the frame after the moved containers
- * commit. Until then, the collision check can read the container rects from
- * before the move. Thus a drag near the edge of two containers does not flip
- * the item between them.
+ * After a cross-container move, the hook reports no move for an over in the
+ * container that the item left. The over still updates `refusedContainerId`. The
+ * hook does this until the frame after the moved containers commit. Until then,
+ * the collision check can read the container rects from before the move. Thus a
+ * drag near the edge of two containers does not flip the item between them.
  *
  * Over a container that `rule` refuses, a drag reports the move of the item back
- * to its place at the drag start, so a drop there changes nothing. It also reports
- * the return when the consumer did not commit the move before it yet.
+ * to its place at the drag start, so a drop there changes nothing.
  *
  * @returns `activeId`, the key of the item that the drag moves (or `null`).
  * `dropContainerId`, the container that the drop goes to when it is not the
@@ -327,11 +326,7 @@ export function useSortableContainers<T, C extends SortableContainer<T>>({
 
 		const start = indexBoard(startContainers.current, getKey)
 
-		// A consumer can commit a move late, so the item can look at home while a
-		// move away from it waits.
-		const waits = originContainers.current !== null
-
-		const { refusedId, move } = ruledOverMove(rule, board, start, itemId, overId, waits)
+		const { refusedId, move } = ruledOverMove(rule, board, start, itemId, overId)
 
 		setRefusedContainerId(refusedId)
 

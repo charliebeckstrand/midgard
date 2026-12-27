@@ -390,21 +390,17 @@ export function returnMove<T, C extends SortableContainer<T>>(
  * The move of a drag over a container that refuses the item: the item `itemId`
  * goes back to its place on the board of `origin` ({@link returnMove}).
  *
- * @param waits - Whether the drag reported a move that the board of now can still
- * lack, because a consumer can commit it late.
- * @returns `null` when the item is in its container of `origin` already and no
- * move waits.
+ * @returns `null` when the item is in its container of `origin` already.
  * @internal
  */
 export function homeMove<T, C extends SortableContainer<T>>(
 	now: SortableBoard<T, C>,
 	origin: SortableBoard<T, C>,
 	itemId: string,
-	waits: boolean,
 ): BoardMove<C> | null {
 	const move = returnMove(now, origin, itemId)
 
-	return waits || move?.detail.fromContainer !== move?.detail.toContainer ? move : null
+	return move && move.detail.fromContainer !== move.detail.toContainer ? move : null
 }
 
 /**
@@ -442,8 +438,7 @@ export function dragOverMove<T, C extends SortableContainer<T>>(
 
 /**
  * The move of a drag over `overId` under a rule. Over a container that refuses
- * the item, it is the {@link homeMove}, which reads `waits`. Else it is the
- * {@link dragOverMove}.
+ * the item, it is the {@link homeMove}. Else it is the {@link dragOverMove}.
  *
  * @returns The id of the container when it refuses the item, and the move, or `null` when
  * the item stays where it is.
@@ -455,12 +450,11 @@ export function ruledOverMove<T, C extends SortableContainer<T>>(
 	origin: SortableBoard<T, C>,
 	activeId: string,
 	overId: string,
-	waits = false,
 ): { refusedId: string | null; move: BoardMove<C> | null } {
 	const target = board.containers[targetContainerIndex(board, overId)]
 
 	if (target && !canEnter(rule, board, origin, activeId, target.id))
-		return { refusedId: target.id, move: homeMove(board, origin, activeId, waits) }
+		return { refusedId: target.id, move: homeMove(board, origin, activeId) }
 
 	return { refusedId: null, move: dragOverMove(board, activeId, overId) }
 }

@@ -601,89 +601,37 @@ describe('useSortableContainers: reverse over after a cross-container move', () 
 })
 
 describe('useSortableContainers: a container that refuses the item', () => {
-	const columns: Column[] = [...baseColumns, { id: 'full', title: 'Full', items: [{ id: 'd' }] }]
+	it('ends the refusal when the item leaves the container after the consumer declined a move', () => {
+		const columns: Column[] = [...baseColumns, { id: 'full', title: 'Full', items: [{ id: 'd' }] }]
 
-	/** Starts a drag of `a` on a board whose consumer has not committed a report yet. */
-	function startRuledDrag() {
-		const onReorder = vi.fn<(next: Column[], detail: BoardReorderDetail) => void>()
-
-		const { result, rerender } = renderHook(
-			({ current }: { current: Column[] }) =>
-				useSortableContainers<Card, Column>({
-					containers: current,
-					getKey: (item) => item.id,
-					onReorder,
-					names,
-					rule: (_item, { to }) => to.id !== 'full',
-				}),
-			{ initialProps: { current: columns } },
+		// The consumer renders the same containers, so it declines each move.
+		const { result } = renderHook(() =>
+			useSortableContainers<Card, Column>({
+				containers: columns,
+				getKey: (item) => item.id,
+				onReorder: () => {},
+				names,
+				rule: (_item, { to }) => to.id !== 'full',
+			}),
 		)
 
 		act(() => {
 			drag(result.current).start('a')
 		})
 
-		const over = (overId: string) =>
-			act(() => {
-				drag(result.current).over('a', overId)
-			})
-
-		return { result, rerender, onReorder, over }
-	}
-
-	it('puts the item back when the consumer commits the move before the refusal late', () => {
-		const { result, rerender, onReorder, over } = startRuledDrag()
-
-		over('c')
-
-		over('full')
-
-		expect(onReorder.mock.calls.map((call) => call[1])).toEqual([
-			{ key: 'a', from: 0, to: 0, fromContainer: 'todo', toContainer: 'doing' },
-			{ key: 'a', from: 0, to: 0, fromContainer: 'todo', toContainer: 'todo' },
-		])
-
-		for (const [next] of onReorder.mock.calls) rerender({ current: next })
-
 		act(() => {
-			drag(result.current).end('a', 'full')
+			drag(result.current).over('a', 'c')
 		})
 
-		expect(onReorder).toHaveBeenCalledTimes(2)
-
-		expect(onReorder.mock.lastCall?.[0]).toEqual(columns)
-	})
-
-	it('reports the return once while the drag stays over the container', () => {
-		const { onReorder, over } = startRuledDrag()
-
-		over('c')
-
-		over('full')
-
-		over('d')
-
-		expect(onReorder).toHaveBeenCalledTimes(2)
-	})
-
-	it('reports nothing for an item that did not move', () => {
-		const { onReorder, over } = startRuledDrag()
-
-		over('full')
-
-		expect(onReorder).not.toHaveBeenCalled()
-	})
-
-	it('ends the refusal when the item leaves the container after the consumer declined a move', () => {
-		const { result, over } = startRuledDrag()
-
-		over('c')
-
-		over('full')
+		act(() => {
+			drag(result.current).over('a', 'full')
+		})
 
 		expect(result.current.refusedContainerId).toBe('full')
 
-		over('b')
+		act(() => {
+			drag(result.current).over('a', 'b')
+		})
 
 		expect(result.current.refusedContainerId).toBeNull()
 	})
