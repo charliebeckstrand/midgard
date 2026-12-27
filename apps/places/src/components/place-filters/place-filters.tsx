@@ -1,6 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
+import { useRef } from 'react'
 import { Combobox, ComboboxLabel, ComboboxOption, useComboboxDeferredQuery } from 'ui/combobox'
 import { ControlSkeleton } from 'ui/control'
 import { foldText } from 'ui/core'
@@ -174,6 +175,8 @@ export function PlaceFilters({
 	onDrill,
 	hasTrips,
 }: PlaceFiltersProps) {
+	const regionRef = useRef<HTMLInputElement>(null)
+
 	return (
 		// One row at every width, scrolling sideways where it does not fit. The map
 		// under this bar is the whole screen, so a column of five controls would take
@@ -201,13 +204,22 @@ export function PlaceFilters({
 					    containers side by side is one the reader's wheel finds and one it
 					    does not. */}
 					<Combobox<string>
+						ref={regionRef}
 						aria-label={regionLabel}
 						placeholder={regionLabel}
 						clearable
 						className="w-52"
 						displayValue={(region) => region}
 						value={drilled}
-						onValueChange={onDrill}
+						onValueChange={(region) => {
+							onDrill(region)
+
+							// A pick goes to another map, so the reader leaves the field. A
+							// Combobox keeps the focus after a pick, and a phone then keeps
+							// its keyboard over the new map. After a clear, the Combobox
+							// focuses the field again.
+							regionRef.current?.blur()
+						}}
 					>
 						<MatchingRegions regionNames={regionNames} />
 					</Combobox>
