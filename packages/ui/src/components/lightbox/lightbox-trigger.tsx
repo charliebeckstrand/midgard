@@ -6,6 +6,8 @@ import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { k } from '../../recipes/kata/lightbox'
+import { disabledProps } from '../button/button-constants'
+import { useButtonHeldFocus } from '../button/use-button-held-focus'
 import { Placeholder } from '../placeholder'
 import { useLightboxContext } from './context'
 import { getSize, getThumbnail } from './lightbox-utilities'
@@ -20,6 +22,19 @@ export type LightboxTriggerProps = {
 	/** The `ref` of the button. */
 	ref?: Ref<HTMLButtonElement>
 } & Omit<ComponentProps<'button'>, 'children' | 'ref' | 'type'>
+
+/**
+ * The button of a {@link LightboxTrigger}, which keeps its focus when it
+ * disables. It is a component of its own, so the record of the focus goes with
+ * the button when a placeholder takes its place.
+ *
+ * @internal
+ */
+function TriggerButton({ disabled = false, onFocus, onBlur, ...props }: ComponentProps<'button'>) {
+	const { held, focusProps } = useButtonHeldFocus(disabled, onFocus, onBlur)
+
+	return <button {...props} type="button" {...focusProps} {...(held && disabledProps)} />
+}
 
 /**
  * The thumbnail of one photo of a {@link Lightbox}. It is a button that shows
@@ -40,6 +55,11 @@ export type LightboxTriggerProps = {
  * button, and the button is disabled. A thumbnail that does not load leaves a still
  * placeholder in the box of the button, and no button. The alternative text
  * of the photo names the placeholder.
+ *
+ * A photo that gets a new address can load again. A button that has the focus
+ * when it disables keeps the focus, as a `Button` does (WCAG 2.4.3). It is
+ * `aria-disabled` and cancels each activation. When it loses the focus, it
+ * takes the native `disabled`.
  *
  * The button stamps `data-open` while the viewer shows its photo, and
  * `data-disabled` while it is disabled.
@@ -93,11 +113,10 @@ export function LightboxTrigger({
 	}
 
 	return (
-		<button
+		<TriggerButton
 			ref={ref}
 			data-slot="lightbox-trigger"
 			{...props}
-			type="button"
 			disabled={!ready || props.disabled}
 			data-open={dataAttr(current === index)}
 			data-disabled={dataAttr(!ready || props.disabled === true)}
@@ -138,6 +157,6 @@ export function LightboxTrigger({
 				onError={() => record(source, 'failed')}
 				className={k({ raised: shown === index || !ready }).trigger.image}
 			/>
-		</button>
+		</TriggerButton>
 	)
 }
