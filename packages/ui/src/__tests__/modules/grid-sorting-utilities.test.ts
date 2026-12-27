@@ -20,6 +20,16 @@ describe('compareSmart', () => {
 		expect(asc(['$999', '$1,234', '$90'])).toEqual(['$90', '$999', '$1,234'])
 	})
 
+	it('sorts lists and long IDs as text, in natural order', () => {
+		expect(asc(['1,2,3', '1,10', '200'])).toEqual(['200', '1,2,3', '1,10'])
+
+		// As numbers, the two IDs are equal, and the sort keeps their old order.
+		expect(asc(['90071992547409931', '90071992547409930'])).toEqual([
+			'90071992547409930',
+			'90071992547409931',
+		])
+	})
+
 	it('natural-sorts numbers embedded in strings', () => {
 		expect(asc(['Item 10', 'Item 2', 'Item 1'])).toEqual(['Item 1', 'Item 2', 'Item 10'])
 	})

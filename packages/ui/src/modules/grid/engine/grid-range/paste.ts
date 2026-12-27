@@ -140,9 +140,17 @@ const BOOLEAN_TEXT = new Map([
 /** A number in the exponent form, as a copy writes a very small or a very large number. */
 const EXPONENT_NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)e[+-]?\d+$/i
 
-/** The number of a text, as sort and filter read it, or in the exponent form. */
+/**
+ * The number of a text, as sort and filter read it, or as a copy writes it. A
+ * copy writes a number with `String`, so a text that is equal to the `String` of
+ * its number loses nothing, also past `Number.MAX_SAFE_INTEGER`.
+ */
 function readNumber(text: string): number | null {
-	return parseNumeric(EXPONENT_NUMBER.test(text) ? Number(text) : text)
+	const number = Number(text)
+
+	const copied = EXPONENT_NUMBER.test(text) || String(number) === text
+
+	return parseNumeric(copied ? number : text)
 }
 
 /** An ISO date with a time, as a copy writes a `Date`: its date, and its day of the month. */
@@ -178,11 +186,11 @@ function readAs(text: string, like: unknown): unknown {
  * when the text does not fit the kind of that value. An empty cell (`null` or
  * `undefined`) reads its kind from `sample`, a value of its column.
  *
- * A number cell reads a number as sort and filter read it, or in the exponent
- * form of a copy. A yes/no cell reads `true`, `false`, `yes`, `no`, `1`, or
- * `0`, in any case. A cell that holds a `Date` reads an ISO date: a copy with
- * its time, or `YYYY-MM-DD` as local midnight. A text cell takes the text as
- * it is. No text fits a cell that holds another object.
+ * A number cell reads a number as sort and filter read it, in the exponent
+ * form, or as a copy writes it. A yes/no cell reads `true`, `false`, `yes`,
+ * `no`, `1`, or `0`, in any case. A cell that holds a `Date` reads an ISO date:
+ * a copy with its time, or `YYYY-MM-DD` as local midnight. A text cell takes
+ * the text as it is. No text fits a cell that holds another object.
  *
  * An empty text clears each cell that does not hold a string, such as a
  * number, a yes/no, or a date cell, as its editor does when it is empty. It

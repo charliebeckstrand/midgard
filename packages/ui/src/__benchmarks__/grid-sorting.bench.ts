@@ -80,9 +80,9 @@ compareBenches('grid-sort · compareSortKeys (pre-decorated, render path)', (ben
 
 compareBenches('grid-sort · toSortKey (decorate step)', (bench) => {
 	// The O(rows) decorate pass run once per sort per column; allocation- and
-	// regex-heavy (parseNumeric strips currency/grouping/percent, then a decimal
-	// test). Date-shaped strings are the worst case: the regex runs to a failed
-	// match every time.
+	// regex-heavy (parseNumeric tests the shape of each string, then strips the
+	// symbols and the separators). Date-shaped strings start like a number, so
+	// the test reads some digits before it fails, every time.
 	for (const count of [1_000, 10_000]) {
 		const stringValues = strings(count)
 
@@ -106,9 +106,9 @@ compareBenches('grid-sort · toSortKey (decorate step)', (bench) => {
 
 compareBenches('grid-sort · parseNumeric (per-value)', (bench) => {
 	// The regex core of the decorate step, over the value shapes it must
-	// disambiguate. `(1,234)` and `$1,234.50` take the full strip-and-parse path;
-	// `Item 10` fails the first-character gate at once. The ISO date passes the
-	// gate and takes the strip path only to fail the decimal test.
+	// disambiguate. `(1,234)` and `$1,234.50` take the full test-and-strip path.
+	// `Item 10` fails the shape test at its first character, and the ISO date
+	// fails it after its first digits.
 	const samples: unknown[] = [1234.5, '$1,234.50', '(1,234)', '45%', 'Item 10', '2024-01-05']
 
 	bench('mixed value shapes · 6 per iter', () => {
