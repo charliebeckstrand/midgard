@@ -8,6 +8,7 @@ import { ProgressBar } from 'ui/progress'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Swatch } from 'ui/swatch'
+import { Text } from 'ui/text'
 import type { Candidate } from '../../types'
 import { SHARE_DIGITS, initials, percentText } from '../../utilities/race-math'
 import { PercentOdometer } from '../percent-odometer'
@@ -80,10 +81,9 @@ function CandidateRow({ candidate, detail }: { candidate: Candidate; detail: boo
 					/>
 
 					{detail ? (
-						<Odometer
-							value={candidate.votes}
-							className="text-sm text-zinc-500 dark:text-zinc-400"
-						/>
+						<Text as="span" tone="muted" className="text-sm">
+							<Odometer value={candidate.votes} />
+						</Text>
 					) : null}
 				</Stack>
 			</Flex>

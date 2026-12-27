@@ -429,6 +429,15 @@ describe('AccountClient', () => {
 		expect(refresh).toHaveBeenCalledOnce()
 	})
 
+	it('edits the details with a button that takes no room, so the title does not move down', () => {
+		renderAccount({ name: 'Ann', tab: 'profile' })
+
+		expect(screen.getByRole('button', { name: 'Edit your details' })).toHaveAttribute(
+			'data-variant',
+			'flush',
+		)
+	})
+
 	it('shows a refused code, and goes back to the email that the user typed', async () => {
 		stubGateway({
 			'POST /auth/account/email': () => new Response(null, { status: 204 }),

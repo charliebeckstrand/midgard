@@ -59,7 +59,11 @@ export function LatestCalls({
 					href={drawerHref(pathname, entryStep(call.entry))}
 					onClick={inPlaceClick(() => go(entryStep(call.entry)))}
 					prefix={<Swatch color={call.winner.slot} label={call.winner.party} />}
-					suffix={<TimeAgo value={call.at} className="text-zinc-500 dark:text-zinc-400" />}
+					suffix={
+						<Text as="span" tone="muted">
+							<TimeAgo value={call.at} />
+						</Text>
+					}
 				>
 					<ListLabel>{surname(call.winner.name)} wins</ListLabel>
 

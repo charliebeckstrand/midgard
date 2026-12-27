@@ -49,6 +49,10 @@ describe('LatestCalls', () => {
 
 		expect(row.getAttribute('href')).toBe(address)
 
+		expect(row.closest('li')?.querySelector('time')?.closest('[data-slot="text"]')).toHaveClass(
+			'text-zinc-500',
+		)
+
 		expect(fireEvent.click(row)).toBe(false)
 
 		expect(`${window.location.pathname}${window.location.search}`).toBe(address)

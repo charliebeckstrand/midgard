@@ -33,6 +33,12 @@ describe('ActivityTable', () => {
 		expect(addresses()).toEqual(['192.0.2.102', '192.0.2.101'])
 	})
 
+	it('mutes the line of a table with no event', () => {
+		render(<ActivityTable activity={[]} />)
+
+		expect(screen.getByText('No activity yet.')).toHaveClass('text-zinc-500')
+	})
+
 	it('has the sort menu of the phone layout', () => {
 		render(<ActivityTable activity={makeActivity(1)} />)
 

@@ -14,6 +14,7 @@ import { Placeholder } from 'ui/placeholder'
 import { SearchInput } from 'ui/search-input'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Stack } from 'ui/structure/stack'
+import { Text } from 'ui/text'
 import { COUNTRIES } from '../../countries'
 import type { Election } from '../../elections/registry'
 import { soleContest } from '../../elections/registry'
@@ -269,14 +270,9 @@ function RegionDelegation({
 			{/* The status stays in the page while the search shows, so a screen reader
 			    reads its text when a query matches nothing (WCAG 4.1.3). */}
 			{searchable ? (
-				<p
-					role="status"
-					className={
-						districts.length === 0 ? 'text-sm text-zinc-500 dark:text-zinc-400' : 'sr-only'
-					}
-				>
+				<Text role="status" tone="muted" className={districts.length === 0 ? 'text-sm' : 'sr-only'}>
 					{districts.length === 0 ? 'No district matches.' : null}
-				</p>
+				</Text>
 			) : null}
 
 			{districts.map((district) => {

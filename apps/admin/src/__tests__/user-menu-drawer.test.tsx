@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'auth'
+import { AccountMenuItem } from 'shared/auth'
+import { Menu, MenuContent } from 'ui/menu'
 import { describe, expect, it, vi } from 'vitest'
 import { SignedInClient } from '../../app/(signed-in)/client'
 
@@ -66,5 +68,51 @@ describe('account items in the drawer', () => {
 		await waitFor(() =>
 			expect(screen.queryByRole('dialog', { name: 'Navigation' })).not.toBeInTheDocument(),
 		)
+	})
+})
+
+describe('the icon of the account link', () => {
+	/** The drawing of the icon of an item. */
+	const drawing = (item: HTMLElement) => item.querySelector('svg')?.innerHTML
+
+	/** The drawing of the icon of the account item that the other apps show. */
+	function sharedIcon(): string | undefined {
+		const { unmount } = render(
+			<Menu defaultOpen>
+				<MenuContent aria-label="Account">
+					<AccountMenuItem user={user} />
+				</MenuContent>
+			</Menu>,
+		)
+
+		const icon = drawing(screen.getByRole('menuitem'))
+
+		unmount()
+
+		return icon
+	}
+
+	it('is the icon of the other apps in the drawer', async () => {
+		const icon = sharedIcon()
+
+		const drawer = within(await openDrawer())
+
+		expect(icon).toBeTruthy()
+
+		expect(drawing(drawer.getByRole('link', { name: 'Account' }))).toBe(icon)
+	})
+
+	it('is the icon of the other apps in the account menu', async () => {
+		const icon = sharedIcon()
+
+		render(
+			<SignedInClient user={user} admin={false}>
+				<p>Page</p>
+			</SignedInClient>,
+		)
+
+		fireEvent.click(screen.getByRole('button', { name: 'User menu' }))
+
+		expect(drawing(await screen.findByRole('menuitem', { name: 'Account' }))).toBe(icon)
 	})
 })

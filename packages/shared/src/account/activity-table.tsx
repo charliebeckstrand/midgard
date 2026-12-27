@@ -104,7 +104,7 @@ const PAGE_SIZE = 10
  * @remarks With one page of events, the table shows no page controls.
  */
 export function ActivityTable({ activity }: ActivityTableProps) {
-	if (activity.length === 0) return <Text>No activity yet.</Text>
+	if (activity.length === 0) return <Text tone="muted">No activity yet.</Text>
 
 	return (
 		<Grid

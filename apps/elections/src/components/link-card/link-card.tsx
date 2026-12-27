@@ -16,7 +16,8 @@ export type LinkCardProps = {
 }
 
 /**
- * A card that is one link, such as a race card or an office card. With
+ * A card that is one link, such as a race card or the card of an
+ * election. With
  * `onPick`, a plain click moves the Drawer in place (`inPlaceClick`), so the
  * card takes no router link and no prefetch. Without it, the card is a router
  * link to a page.

@@ -1,5 +1,6 @@
-// The environment of the server of an app image (`serve-next.ts`). This is
-// the one file of the server that reads or writes `process.env`.
+// The environment of the server of an app: of its image (`serve-next.ts`), and
+// of its routes. This is the one file of `shared` that reads or writes
+// `process.env`.
 
 /** The settings of the server, from the variables that the image sets. */
 export type ServerEnv = {
@@ -20,6 +21,11 @@ export function readServerEnv(): ServerEnv {
 		hostname: process.env.HOSTNAME || '0.0.0.0',
 		keepAliveTimeout: Number.isFinite(keepAlive) && keepAlive >= 0 ? keepAlive : undefined,
 	}
+}
+
+/** Whether `next dev` runs the app, which has no build. */
+export function isDevServer(): boolean {
+	return process.env.NODE_ENV === 'development'
 }
 
 /**

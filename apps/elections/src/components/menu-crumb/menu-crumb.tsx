@@ -4,9 +4,11 @@ import { ChevronDown } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { BreadcrumbLink } from 'ui/breadcrumb'
 import { Button } from 'ui/button'
+import { cn } from 'ui/core'
 import { Icon } from 'ui/icon'
 import { Menu, MenuContent, MenuTrigger } from 'ui/menu'
 import { Flex } from 'ui/structure/flex'
+import { FOCUS_RING } from '../../utilities/focus-ring'
 
 /** Props for {@link MenuCrumb}. */
 export type MenuCrumbProps = {
@@ -41,16 +43,21 @@ export function MenuCrumb({ label, current, link, children }: MenuCrumbProps) {
 					<button
 						type="button"
 						aria-current={current ? 'page' : undefined}
-						className="group inline-flex min-w-0 max-w-full cursor-pointer rounded-sm text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+						className={cn(
+							'group inline-flex min-w-0 max-w-full cursor-pointer text-start',
+							FOCUS_RING,
+						)}
 					>
 						<Flex as="span" align="center" gap="xs" className="min-w-0">
 							<BreadcrumbLink current={current} className="font-semibold">
 								{label}
 							</BreadcrumbLink>
 
+							{/* The gray marks the state at rest, so it is not a muted Text, whose ink on
+							    glass is the ink of the hover. */}
 							<Icon
 								icon={<ChevronDown />}
-								className="text-zinc-600 group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white"
+								className="text-zinc-500 group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white"
 							/>
 						</Flex>
 					</button>

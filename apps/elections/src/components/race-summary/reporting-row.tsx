@@ -1,11 +1,14 @@
 'use client'
 
 import { CircleCheck, Landmark } from 'lucide-react'
+import { cn } from 'ui/core'
 import { useHasHover } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { StatusDot } from 'ui/status'
 import { Flex } from 'ui/structure/flex'
+import { Text } from 'ui/text'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui/tooltip'
+import { FOCUS_RING } from '../../utilities/focus-ring'
 import { PercentOdometer } from '../percent-odometer'
 
 /**
@@ -42,11 +45,13 @@ export function IncumbentMark() {
 	return (
 		<Tooltip trigger={trigger}>
 			<TooltipTrigger>
-				<button
-					type="button"
-					className="inline-flex shrink-0 rounded-sm text-zinc-500 dark:text-zinc-400"
-				>
-					<Icon icon={<Landmark />} size="sm" label="Incumbent" />
+				<button type="button" className={cn('inline-flex shrink-0', FOCUS_RING)}>
+					<Icon
+						icon={<Landmark />}
+						size="sm"
+						label="Incumbent"
+						className="text-zinc-500 dark:text-zinc-400"
+					/>
 				</button>
 			</TooltipTrigger>
 
@@ -61,12 +66,14 @@ export function IncumbentMark() {
  */
 export function ReportingRow({ reporting, called }: { reporting: number; called: boolean }) {
 	return (
-		<Flex wrap gap="sm" className="text-sm/6 text-zinc-600 dark:text-zinc-400">
-			<CallDot called={called} />
+		<Text as="div" tone="muted" className="text-sm/6">
+			<Flex wrap gap="sm">
+				<CallDot called={called} />
 
-			<span>
-				<PercentOdometer value={reporting} digits={1} roundingMode="trunc" /> reporting
-			</span>
-		</Flex>
+				<span>
+					<PercentOdometer value={reporting} digits={1} roundingMode="trunc" /> reporting
+				</span>
+			</Flex>
+		</Text>
 	)
 }
