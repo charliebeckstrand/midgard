@@ -2,10 +2,16 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { ElectionRacesProvider } from '../components/election-drawer/context'
+import type { NationalMapProps } from '../components/national-map'
 import { NationalMap } from '../components/national-map'
 import { COUNTRIES } from '../countries'
+import { US_READER } from '../countries/us/reader'
 import { findContest, findElection } from '../elections/registry'
+import type { OfficeRaces } from '../utilities/results'
+import { readEntries } from '../utilities/results'
 import { stubBox } from './fixtures/measured-box'
+import senate from './fixtures/senate.json'
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
@@ -28,12 +34,16 @@ if (brazil === undefined || president === undefined) {
 	throw new Error('The registry has no 2026 President of Brazil.')
 }
 
+/** The map under the races of its election, as the layout gives them. */
+const nationalMap = (props: NationalMapProps, races: readonly OfficeRaces[] = []) =>
+	h(ElectionRacesProvider, { races, children: h(NationalMap, props) })
+
 /** The codes that the map of Brazil draws in a box. */
 const brazilCodes = async (width: number, height: number) => {
 	stubBox(width, height)
 
 	const { container } = render(
-		h(NationalMap, { election: brazil, contest: president, rows: [], closest: [] }),
+		nationalMap({ election: brazil, contest: president, rows: [], closest: [] }),
 	)
 
 	// The box reports in a microtask, and then the map places its texts.
@@ -61,7 +71,7 @@ describe('NationalMap', () => {
 
 	it('holds the width of the map, so that a tall country is at most 640 px tall', () => {
 		const { container } = render(
-			h(NationalMap, { election: brazil, contest: president, rows: [], closest: [] }),
+			nationalMap({ election: brazil, contest: president, rows: [], closest: [] }),
 		)
 
 		const frame = container.querySelector<HTMLElement>('[style*="max-width"]')
@@ -72,7 +82,7 @@ describe('NationalMap', () => {
 
 	it('shows no zoom buttons, and the keys still zoom', async () => {
 		render(
-			h(NationalMap, {
+			nationalMap({
 				election,
 				contest,
 				rows: [{ id: '13', winner: null, detail: [] }],
@@ -93,7 +103,7 @@ describe('NationalMap', () => {
 		stubBox(1000, 625)
 
 		render(
-			h(NationalMap, {
+			nationalMap({
 				election,
 				contest,
 				rows: [
@@ -117,5 +127,26 @@ describe('NationalMap', () => {
 		expect(cell('Alaska')).toBe('0% reporting')
 
 		expect(await screen.findByText('GA', { selector: 'svg text' })).toBeDefined()
+	})
+
+	it('selects the region of an open Drawer, and no region with no race', () => {
+		const entries = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
+
+		const selected = (query: string) => {
+			window.history.replaceState(null, '', `/2026/us/midterms/senate?${query}`)
+
+			render(nationalMap({ election, contest, rows: [], closest: [] }, [{ contest, entries }]))
+
+			const rows = screen.queryAllByRole('rowheader', { name: /selected/ })
+
+			cleanup()
+
+			return rows.map((row) => row.textContent)
+		}
+
+		expect(selected('region=ga')).toEqual([expect.stringContaining('Georgia')])
+
+		// The Drawer is closed at this address.
+		expect(selected('region=dc')).toEqual([])
 	})
 })

@@ -47,8 +47,8 @@ export type DrawerGo = (step: DrawerStep | null, mode?: 'push' | 'replace') => v
  * again.
  *
  * A move reads the step from the address of the browser when it runs. The
- * Drawer follows that address at once (see {@link useDrawerStep}), so the step
- * that a move reads is the step that shows.
+ * Drawer follows that address at once (see {@link useDrawerStep}), so a move
+ * reads the step of the moment.
  *
  * Each move is a history entry, so Back walks the trail of the Drawer and then
  * closes it. A move in `replace` mode writes over the current entry. A move to
@@ -122,10 +122,13 @@ export function useDrawerGo(election: Election): DrawerGo {
  * flight completed. The router still takes each change, so a later refresh
  * reads the step of the address on the server.
  *
+ * The address can name a step with no race, which this hook does not know. A
+ * reader that shows the step takes it through `shownStep`.
+ *
  * Each move renders each reader of the step again. A part of the page that
  * only moves the Drawer takes {@link useDrawerGo}.
  *
- * @returns The step, or `null` for a closed Drawer, and a function that moves
+ * @returns The step, or `null` for an address with no step, and a function that moves
  * the Drawer to a step, or closes it with `null`.
  */
 export function useDrawerStep(election: Election): {

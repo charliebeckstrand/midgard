@@ -14,7 +14,9 @@ import { useDrawerStep } from '../../hooks/use-drawer'
 import { atlasFeatures, atlasIds, boundsAspect, shapeBounds } from '../../utilities/atlas-shapes'
 import { drawerStep } from '../../utilities/elections-url'
 import type { RaceEntry } from '../../utilities/results'
+import { shownStep } from '../../utilities/results'
 import { ClosestRaces } from '../closest-races'
+import { useElectionRaces } from '../election-drawer/context'
 import type { RegionRow } from './region-rows'
 
 /** Props for {@link NationalMap}. */
@@ -50,7 +52,9 @@ const regionDetail = (row: RegionRow) => row.detail
  * closest races open the Drawer on their race.
  */
 export function NationalMap({ election, contest, rows, closest }: NationalMapProps) {
-	const { step, go } = useDrawerStep(election)
+	const { step: addressStep, go } = useDrawerStep(election)
+
+	const step = shownStep(useElectionRaces(), addressStep)
 
 	const atlases = COUNTRY_ATLASES[election.country]
 
