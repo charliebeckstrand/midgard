@@ -74,7 +74,7 @@ type SearchRowsProps = Pick<RecordSearchProps, 'onPick' | 'onScan'> & {
 function SearchRows({ asked, typing, onPick, onScan }: SearchRowsProps) {
 	const search = useAlbumSearch(asked)
 
-	const owned = new Set(useHeldRecords().map((record) => record.releaseGroupId))
+	const owned = new Set(useHeldRecords()?.map((record) => record.releaseGroupId))
 
 	if (search.failureCount > 0) {
 		return (

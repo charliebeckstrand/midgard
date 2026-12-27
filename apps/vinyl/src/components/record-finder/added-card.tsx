@@ -9,7 +9,7 @@ import { CoverArt } from '../cover-art'
 
 /** The last record that a scan added, over the camera, with the way to take it back. It goes away with the record. */
 export function AddedCard({ id }: { id: string | null }) {
-	const record = useHeldRecords().find((one) => one.id === id)
+	const record = useHeldRecords()?.find((one) => one.id === id)
 
 	const remove = useRemoveRecords()
 

@@ -28,7 +28,9 @@ export function AddRecord({ pressingId, release, onAdded }: AddRecordProps) {
 
 	const remove = useRemoveRecords()
 
-	const copies = useHeldRecords().filter((record) => record.releaseId === pressingId)
+	const held = useHeldRecords()
+
+	const copies = held?.filter((record) => record.releaseId === pressingId) ?? []
 
 	const added = copies.find((record) => record.id === add.data?.id)
 
@@ -49,7 +51,8 @@ export function AddRecord({ pressingId, release, onAdded }: AddRecordProps) {
 			<Button
 				variant={added ? 'plain' : 'solid'}
 				loading={add.isPending || remove.isPending}
-				disabled={release === undefined}
+				// An add before the page has its list has no list to go into.
+				disabled={release === undefined || held === undefined}
 				onClick={() => {
 					if (added) remove.mutate([added.id])
 					else if (release) add.mutate(release, { onSuccess: (record) => onAdded(record) })

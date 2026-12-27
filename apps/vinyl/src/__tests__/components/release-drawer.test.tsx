@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchAlbum, fetchRelease } from '../../api/catalog-api'
@@ -41,10 +41,10 @@ beforeEach(() => {
 
 const onAdded = vi.fn()
 
-function setup(album: Album = makeAlbum(), held: VinylRecord[] = []) {
+function setup(album: Album = makeAlbum(), held: VinylRecord[] | null = []) {
 	const client = new QueryClient()
 
-	client.setQueryData(recordKeys.list, held)
+	if (held) client.setQueryData(recordKeys.list, held)
 
 	render(
 		<QueryClientProvider client={client}>
@@ -53,6 +53,8 @@ function setup(album: Album = makeAlbum(), held: VinylRecord[] = []) {
 			</UIProvider>
 		</QueryClientProvider>,
 	)
+
+	return client
 }
 
 /** The button that adds the pressing, once the pressing loads. */
@@ -323,4 +325,18 @@ it('tells that the collection holds the pressing, and adds another copy', async 
 	await waitFor(() => expect(button).toHaveTextContent('Add another'))
 
 	expect(removeRecords).toHaveBeenCalledExactlyOnceWith(['r1'])
+})
+
+it('waits for the list of the page before an add', async () => {
+	const client = setup(makeAlbum(), null)
+
+	await screen.findByText('Bodysnatchers')
+
+	const button = screen.getByRole('button', { name: 'Add to collection' })
+
+	expect(button).toBeDisabled()
+
+	act(() => client.setQueryData(recordKeys.list, []))
+
+	await waitFor(() => expect(button).toBeEnabled())
 })

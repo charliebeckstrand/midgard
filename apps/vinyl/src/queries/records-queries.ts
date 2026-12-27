@@ -23,23 +23,21 @@ export function useRecords(initial: Seed<VinylRecord[]>) {
 	})
 }
 
-/** The list before the page has the records. */
-const NO_RECORDS: readonly VinylRecord[] = []
-
 /**
  * The records that the collection holds now, for a component outside it, such as
- * the search. It reads the cached list of {@link useRecords} and never asks for
- * one. A second query on that entry would take the place of its options, and
- * with them the seed, so a visit after Back would start with an old list.
+ * the search. The result is `undefined` until the page has the list. The hook
+ * reads the cached list of {@link useRecords} and never asks for one. A second
+ * query on that entry would take the place of its options, and with them the
+ * seed, so a visit after Back would start with an old list.
  */
-export function useHeldRecords(): readonly VinylRecord[] {
+export function useHeldRecords(): VinylRecord[] | undefined {
 	const client = useQueryClient()
 
 	return useSyncExternalStore(
 		// The cache can report a change during a render, so the batch waits for the end of it.
 		(onChange) => client.getQueryCache().subscribe(notifyManager.batchCalls(onChange)),
-		() => client.getQueryData<VinylRecord[]>(recordKeys.list) ?? NO_RECORDS,
-		() => NO_RECORDS,
+		() => client.getQueryData<VinylRecord[]>(recordKeys.list),
+		() => undefined,
 	)
 }
 
