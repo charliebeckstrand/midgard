@@ -209,7 +209,7 @@ The Show field of the bar picks the kinds that the map draws, and it shows only 
 ## Data
 
 Mimir, a private service in asgard, keeps the data of each user: the places and the trips.
-The gateway checks the session and forwards `/api/places/*`, `/api/trips/*`, and `/api/photos/*` to it.
+The gateway checks the session and forwards `/api/places/*` and `/api/photos/*` to it.
 Mimir decides who can change what and how many places a user keeps.
 `src/api/places-api.ts` calls it from the browser and `src/server/mimir.ts` from the page, both typed from `shared/mimir`.
 After a change to the Mimir API, run `pnpm --filter shared openapi`.

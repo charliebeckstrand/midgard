@@ -4,7 +4,7 @@ import { createMimirClient } from 'shared/mimir'
 
 /**
  * The calls of the browser to the stats of the reader. Mimir, in asgard, keeps
- * them, and the gateway forwards `/api/games/*` to it with the session.
+ * them, and the gateway forwards `/api/numbers/*` to it with the session.
  */
 
 /** The stats of each mode. */
@@ -23,10 +23,10 @@ const mimir = createMimirClient()
 
 /** The stats of the reader. */
 export function readStats(): Promise<NumbersStats> {
-	return unwrap(mimir.GET('/api/games/numbers/stats'))
+	return unwrap(mimir.GET('/api/numbers/stats'))
 }
 
 /** Counts one finished run, and answers with the new stats. */
 export function recordResult(result: RunResult): Promise<NumbersStats> {
-	return unwrap(mimir.POST('/api/games/numbers/results', { body: result }))
+	return unwrap(mimir.POST('/api/numbers/results', { body: result }))
 }

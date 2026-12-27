@@ -33,7 +33,7 @@ export async function deletePlace(id: string): Promise<void> {
 
 /** Every stored trip, newest first. */
 export function fetchTrips(signal?: AbortSignal): Promise<Trip[]> {
-	return unwrap(mimir.GET('/api/trips', { signal }))
+	return unwrap(mimir.GET('/api/places/trips', { signal }))
 }
 
 /**
@@ -44,24 +44,24 @@ export function createTrip(
 	draft: TripDraft,
 	stops: TripStop[],
 ): Promise<{ trip: Trip; places: Place[] }> {
-	return unwrap(mimir.POST('/api/trips', { body: { ...draft, stops } }))
+	return unwrap(mimir.POST('/api/places/trips', { body: { ...draft, stops } }))
 }
 
 /** Replaces the fields of one trip and hands back the stored record. */
 export function saveTrip(id: string, draft: TripDraft): Promise<Trip> {
-	return unwrap(mimir.PUT('/api/trips/{id}', { params: { path: { id } }, body: draft }))
+	return unwrap(mimir.PUT('/api/places/trips/{id}', { params: { path: { id } }, body: draft }))
 }
 
 /** Puts the visits of one trip in an order and hands back the stored record. */
 export function orderTrip(id: string, visitIds: string[]): Promise<Trip> {
 	return unwrap(
-		mimir.PUT('/api/trips/{id}/order', { params: { path: { id } }, body: { visitIds } }),
+		mimir.PUT('/api/places/trips/{id}/order', { params: { path: { id } }, body: { visitIds } }),
 	)
 }
 
 /** Removes one trip. Its places and their visits stay. */
 export async function deleteTrip(id: string): Promise<void> {
-	await unwrap(mimir.DELETE('/api/trips/{id}', { params: { path: { id } } }))
+	await unwrap(mimir.DELETE('/api/places/trips/{id}', { params: { path: { id } } }))
 }
 
 /** The file types that a photo upload takes, as an `accept` list. */

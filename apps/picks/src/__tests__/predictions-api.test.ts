@@ -43,6 +43,23 @@ describe('predictions api', () => {
 		await expect(savePicks(2026, 5, { g1: 'KC' })).resolves.toEqual(stored)
 	})
 
+	// The route handlers of `app/api/picks` check the kickoffs, so a write must
+	// have their path. The gateway takes any other one.
+	it.each([
+		['PUT', () => savePicks(2026, 5, { g1: 'KC' })],
+		['DELETE', () => deletePicks(2026, 5)],
+	])('sends a %s to the route that checks the kickoffs', async (method, write) => {
+		stub(json({}, 200))
+
+		await write()
+
+		const [request] = vi.mocked(fetch).mock.calls[0] as unknown as [Request]
+
+		expect(request.method).toBe(method)
+
+		expect(new URL(request.url).pathname).toBe('/api/picks/2026/5')
+	})
+
 	it('answers a delete with nothing', async () => {
 		stub(new Response(null, { status: 204 }))
 

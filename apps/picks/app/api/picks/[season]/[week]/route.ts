@@ -36,7 +36,7 @@ export async function PUT(request: Request, context: WeekPathContext) {
 
 	const [games, held] = await Promise.all([
 		getWeekGames(path.season, path.week),
-		mimir.GET('/api/predictions/{season}', { params: { path: { season: path.season } } }),
+		mimir.GET('/api/picks/{season}', { params: { path: { season: path.season } } }),
 	])
 
 	// The body of the gateway holds the code that sends the page to the second step.
@@ -58,7 +58,7 @@ export async function PUT(request: Request, context: WeekPathContext) {
 
 	if ('error' in merged) return refuse(400, merged.error)
 
-	const { data, error, response } = await mimir.PUT('/api/predictions/{season}/{week}', {
+	const { data, error, response } = await mimir.PUT('/api/picks/{season}/{week}', {
 		params: { path },
 		body: { picks: merged.picks },
 	})
@@ -75,7 +75,7 @@ export async function DELETE(_request: Request, context: WeekPathContext) {
 		return refuse(409, 'The week has kicked off, so its prediction stays.')
 	}
 
-	const { error, response } = await mimir.DELETE('/api/predictions/{season}/{week}', {
+	const { error, response } = await mimir.DELETE('/api/picks/{season}/{week}', {
 		params: { path },
 	})
 
