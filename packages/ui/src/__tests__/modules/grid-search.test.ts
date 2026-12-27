@@ -127,6 +127,12 @@ describe('compileSearch', () => {
 		expect(searchRowIndices(rows, columns, 'ab')).toEqual([0])
 	})
 
+	it('ignores the case and the accents for a query that holds the separator', () => {
+		const rows: Row[] = [{ name: 'Caf\u00c9\u0000Tea', code: null, note: null }]
+
+		expect(searchRowIndices(rows, columns, 'caf\u00e9\u0000t')).toEqual([0])
+	})
+
 	it('keeps every row for a grid with no searched column', () => {
 		const rows: Row[] = [
 			{ name: 'a', code: 1, note: 'x' },

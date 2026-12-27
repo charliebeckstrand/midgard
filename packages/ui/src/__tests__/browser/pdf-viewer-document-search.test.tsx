@@ -200,6 +200,7 @@ describe('pdf viewer search of the document text (real browser)', () => {
 	it.each([
 		{ name: 'a letter with a separate mark', lines: ['Cafe\u0301 total'], query: 'total' },
 		{ name: 'a letter with its mark in one character', lines: ['Caf\u00e9 total'], query: 'cafe' },
+		{ name: 'a letter with a stroke', lines: ['R\u00f8st total'], query: 'rost' },
 		{ name: 'a run of white space', lines: ['  Net   total'], query: 'total' },
 		{ name: 'a character of two code units', lines: ['\u{1F600} \u{10400} total'], query: 'total' },
 		{ name: 'an earlier line', lines: ['Net ', ' amount', 'total'], query: 'total' },

@@ -28,8 +28,7 @@ const haystacks = new WeakMap<readonly unknown[], WeakMap<object, string[]>>()
  * @remarks
  * The haystacks build one time for each row array and column set, on the
  * first search. Each later keystroke then makes one substring check for each
- * row, and reads no cell. Each cell folds before the join, because the lower
- * case of a character can depend on the next one.
+ * row, and reads no cell.
  *
  * @internal
  */
