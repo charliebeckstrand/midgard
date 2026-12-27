@@ -249,7 +249,18 @@ describe('the search of an election', () => {
 		expect(search('.')).toEqual([])
 	})
 
-	it('names a candidate after the two leaders for a query and a name with marks', () => {
+	it.each([
+		{
+			title: 'names a candidate after the two leaders',
+			names: ['Ada Low', 'Bo Reed', "Ann O'Connor"],
+			description: "Ada Low, Bo Reed, Ann O'Connor",
+		},
+		{
+			title: 'names only the leaders when one of them matches',
+			names: ["Ann O'Connor", 'Bo Reed', "Jim O'Connor"],
+			description: "Ann O'Connor, Bo Reed",
+		},
+	])('$title, for a query and a name with marks', ({ names, description }) => {
 		const { contest: office, entries } = races[0] ?? {}
 
 		const [race] = entries ?? []
@@ -259,7 +270,7 @@ describe('the search of an election', () => {
 		if (office === undefined || race === undefined || first === undefined)
 			throw new Error('The fixtures have no race.')
 
-		const candidates = ['Ada Low', 'Bo Reed', "Ann O'Connor"].map((name) => ({ ...first, name }))
+		const candidates = names.map((name) => ({ ...first, name }))
 
 		const [group] = searchGroups(
 			{
@@ -270,7 +281,7 @@ describe('the search of an election', () => {
 			'o’connor',
 		)
 
-		expect(group?.rows[0]?.description).toBe("Ada Low, Bo Reed, Ann O'Connor")
+		expect(group?.rows[0]?.description).toBe(description)
 	})
 
 	it('leaves out a group with no match', () => {
