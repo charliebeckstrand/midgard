@@ -20,7 +20,7 @@ const MAX_PRICE = 1_000_000
  */
 function GradeField({ name, label }: { name: keyof RecordValues; label: string }) {
 	return (
-		<ColumnsItem span={{ initial: 'full', sm: 1 }}>
+		<ColumnsItem span={{ initial: 2, sm: 1 }}>
 			<Field name={name}>
 				<Label>{label}</Label>
 
@@ -43,7 +43,7 @@ function GradeField({ name, label }: { name: keyof RecordValues; label: string }
 /** The fields about the copy that the user owns, but not its photos. */
 export function CopyFields({ currency }: { currency: string }) {
 	return (
-		<Columns columns={2} gap="xl" align="start">
+		<Columns columns={{ initial: 2, lg: 4 }} gap="xl" align="start">
 			<GradeField name="mediaCondition" label="Record condition" />
 
 			<GradeField name="sleeveCondition" label="Sleeve condition" />
@@ -58,14 +58,14 @@ export function CopyFields({ currency }: { currency: string }) {
 				<DatePicker input />
 			</Field>
 
-			<ColumnsItem span="full">
+			<ColumnsItem span={2}>
 				<Field name="store">
 					<Label>Store</Label>
 					<Input />
 				</Field>
 			</ColumnsItem>
 
-			<ColumnsItem span="full">
+			<ColumnsItem span={2}>
 				<Field name="notes">
 					<Label>Your notes</Label>
 					<Textarea rows={3} resize="auto" />

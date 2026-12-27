@@ -65,6 +65,19 @@ const fill = (field: HTMLElement, value: string) => fireEvent.change(field, { ta
 const save = () =>
 	act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save changes' })))
 
+it('names the record beside its cover', () => {
+	const { drawer } = setup(makeRecord({ cover: { kind: 'release', id: 'united' } }))
+
+	expect(drawer.getByText('In Rainbows')).toBeInTheDocument()
+
+	expect(drawer.getByText('Radiohead')).toBeInTheDocument()
+
+	expect(screen.getByRole('dialog').querySelector('img')).toHaveAttribute(
+		'src',
+		'https://coverartarchive.org/release/united/front-500',
+	)
+})
+
 it('starts with the copy of the user open, and the album closed', () => {
 	const { drawer } = setup()
 

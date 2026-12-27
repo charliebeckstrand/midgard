@@ -38,7 +38,7 @@ It keeps the barcode that the search did not find, and it has no artist link, be
 The drawer of a record shows its facts, its photos, and a rating that saves at once.
 Its menu edits or removes the record.
 The form is in `src/components/edit-drawer`, and each field is optional but the title and the artist.
-It has two collapsible sections: the copy of the user, and the album that the catalog filled.
+Under the cover, the title, and the artist, it has two collapsible sections: the copy of the user, and the album that the catalog filled.
 The section of the album starts closed, because the user seldom changes it.
 Mimir replaces a record as a whole, so `useSaveRecord` reads the record before each save and sends the fields that do not change.
 The form gives it only the fields that the user changed since the form opened.
