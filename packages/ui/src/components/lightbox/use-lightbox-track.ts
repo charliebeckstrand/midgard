@@ -54,6 +54,8 @@ export type LightboxTrack = {
 	 * center. The controls show this photo, so they move with the slide.
 	 */
 	at: number
+	/** Whether a swipe asked for the close, and the owner has not answered yet. */
+	asking: boolean
 	/** The two photos that a slide to a photo farther away puts next to each other. */
 	link: LightboxLink | null
 	/**
@@ -281,12 +283,12 @@ function paint(track: HTMLElement, travel: number) {
  * `dismisses`), and the photo goes back to rest otherwise. A click that ends a
  * swipe is not a tap.
  *
- * The track asks for the close in a transition, and the photo stays where the
- * finger left it until that transition commits. The owner of a controlled viewer
- * can answer in a transition of its own, as a router that holds the open photo in
- * the address does. That answer is in the same commit. When the viewer is still
- * open after it, the photo goes back to rest. No press and no step takes the
- * track before the answer.
+ * The track asks for the close and starts a transition in the same event, and
+ * the photo stays where the finger left it until that transition commits. The
+ * owner of a controlled viewer can answer in a transition of its own. A router
+ * that holds the open photo in the address does so. That answer is in the same
+ * commit. When the viewer is still open after it, the photo goes back to rest.
+ * No press, no key, and no step takes the photo before the answer.
  *
  * A press on a zoomed photo pans it, and a second finger makes a pinch (see
  * `useLightboxPose`). Two taps on the photo zoom it in or out. A step takes a
@@ -815,8 +817,14 @@ export function useLightboxTrack(
 			const speed = releaseSpeed(current.samples, event.timeStamp)
 
 			if (dismisses(traveled, speed, track.clientHeight)) {
-				// The flush commits `asking` before a finger can land.
-				flushSync(() => startAsk(onDismiss))
+				// The flush commits `asking` before a finger can land. The call is outside
+				// the transition, so an owner that sets its state directly closes in the
+				// flush, also while another transition of the page waits.
+				flushSync(() => {
+					startAsk(() => {})
+
+					onDismiss()
+				})
 			} else {
 				pose.restore()
 			}
@@ -940,6 +948,7 @@ export function useLightboxTrack(
 
 	return {
 		at: aimedAt === -1 ? index : aimedAt,
+		asking,
 		link,
 		step,
 		go,

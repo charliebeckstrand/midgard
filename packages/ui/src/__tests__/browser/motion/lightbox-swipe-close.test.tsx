@@ -80,7 +80,7 @@ function LateOwner({
 	)
 }
 
-/** An owner that takes the close in its state, and closes the viewer from a layout effect of that commit. */
+/** An owner that takes the close in a transition, and closes the viewer from a layout effect of that commit. */
 function SettlingOwner() {
 	const [index, setIndex] = useState<number | null>(null)
 
@@ -94,7 +94,9 @@ function SettlingOwner() {
 		<Lightbox
 			photos={photos}
 			index={index}
-			onIndexChange={(next) => (next === null ? setAsked(true) : setIndex(next))}
+			onIndexChange={(next) =>
+				next === null ? startTransition(() => setAsked(true)) : setIndex(next)
+			}
 		>
 			<LightboxTrigger index={0} className="size-16" />
 		</Lightbox>
@@ -205,6 +207,31 @@ describe('Lightbox closed by a swipe (real browser)', () => {
 
 		await expect.poll(() => document.querySelector('[data-slot="lightbox"]')).toBeNull()
 	})
+
+	it('closes at the lift while another transition of the page waits', async () => {
+		const work = deferred<void>()
+
+		renderUI(<Gallery photos={photos} />)
+
+		await userEvent.click(screen.getByRole('button', { name: photo.alt }))
+
+		await waitForNoTween(viewerTweens)
+
+		vi.spyOn(getSlot(document, 'lightbox-stage'), 'setPointerCapture').mockImplementation(() => {})
+
+		startTransition(async () => work.promise)
+
+		touch('pointerdown', 0)
+
+		touch('pointermove', 200)
+
+		touch('pointerup', 200)
+
+		expect(getSlot(document, 'lightbox')).not.toHaveAttribute('data-open')
+
+		await act(async () => work.resolve())
+	})
+
 	it.each([
 		['with motion', false],
 		['under reduced motion', true],
@@ -246,7 +273,7 @@ describe('Lightbox closed by a swipe (real browser)', () => {
 
 		vi.spyOn(pill, 'setPointerCapture').mockImplementation(() => {})
 
-		// Before the answer, no finger on the stage or on the pill, and no key, takes the photo.
+		// Before the answer, no finger, no key, and no step button takes the photo.
 		touch('pointerdown', 0)
 
 		touch('pointermove', -100)
@@ -257,7 +284,9 @@ describe('Lightbox closed by a swipe (real browser)', () => {
 
 		touch('pointermove', 0, { target: pill, dx: -100 })
 
-		await userEvent.keyboard('{ArrowRight}')
+		await userEvent.keyboard('{ArrowRight}+')
+
+		screen.getByRole('button', { name: 'Next photo' }).click()
 
 		for (const shown of await readFrames(read)) expect(shown).toEqual({ ...held, tweens: 0 })
 
