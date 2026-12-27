@@ -176,9 +176,14 @@ it('keeps the pin of a column, and has no export in the menu of a header', async
 
 	fireEvent.contextMenu(screen.getByRole('columnheader', { name: 'Rating' }))
 
-	fireEvent.click(await screen.findByRole('menuitem', { name: 'Pin' }))
+	const pin = await screen.findByRole('menuitem', { name: 'Pin' })
 
-	expect(screen.queryByRole('menuitem', { name: /export|csv/i })).toBeNull()
+	// jsdom gives each box no size, so the menu counts as out of view.
+	const items = screen.getAllByRole('menuitem', { hidden: true })
+
+	expect(items.map((item) => item.textContent)).not.toContain('Export')
+
+	fireEvent.click(pin)
 
 	fireEvent.click(await screen.findByRole('menuitem', { name: 'Pin left' }))
 
