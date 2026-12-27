@@ -44,7 +44,7 @@ export async function addPasskey(): Promise<Passkey> {
 
 /**
  * Removes one passkey of the signed-in user, and tells the browser, so that the
- * password manager stops offering it.
+ * password manager can hide or delete its copy.
  *
  * The passkey is gone from the gateway at that point. Thus a browser that does
  * not support the signal, or that refuses it, does not fail the removal.
