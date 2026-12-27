@@ -19,6 +19,8 @@ vi.mock('shared/photos', async (original) => ({
 	usePhotoUploads: () => ({ progress: new Map(), upload }),
 }))
 
+const scrollIntoView = vi.fn()
+
 const record = makeRecord({
 	color: 'Red',
 	mediaCondition: 'VG+',
@@ -31,6 +33,11 @@ const record = makeRecord({
 // Not after each test, because the unmount of the cleanup writes a draft.
 beforeEach(() => {
 	sessionStorage.clear()
+
+	// jsdom has no `scrollIntoView`.
+	Element.prototype.scrollIntoView = scrollIntoView
+
+	scrollIntoView.mockReset()
 
 	upload.mockReset().mockResolvedValue(['photo'])
 
@@ -58,12 +65,22 @@ const fill = (field: HTMLElement, value: string) => fireEvent.change(field, { ta
 const save = () =>
 	act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save changes' })))
 
+it('starts with the copy of the user open, and the album closed', () => {
+	const { drawer } = setup()
+
+	expect(drawer.getByRole('button', { name: 'Your copy', expanded: true })).toBeInTheDocument()
+
+	expect(drawer.getByRole('button', { name: 'Album', expanded: false })).toBeInTheDocument()
+
+	expect(drawer.queryByRole('textbox', { name: 'Title' })).toBeNull()
+})
+
 it('saves the changed fields, and keeps each other field of the record', async () => {
 	const { onClose, drawer } = setup()
 
 	fill(drawer.getByRole('textbox', { name: 'Store' }), '')
 
-	fireEvent.click(drawer.getByRole('tab', { name: 'Album' }))
+	fireEvent.click(drawer.getByRole('button', { name: 'Album' }))
 
 	fill(drawer.getByRole('textbox', { name: 'Color' }), 'Clear with red splatter')
 
@@ -79,16 +96,16 @@ it('saves the changed fields, and keeps each other field of the record', async (
 	})
 })
 
-it('shows the refused field of the part that the phone hides', async () => {
+it('opens the closed section that holds a refused field', async () => {
 	const { drawer } = setup()
 
-	fireEvent.click(drawer.getByRole('tab', { name: 'Album' }))
+	fireEvent.click(drawer.getByRole('button', { name: 'Album' }))
 
 	fill(drawer.getByRole('textbox', { name: 'Year' }), '19')
 
-	fireEvent.click(drawer.getByRole('tab', { name: 'Your copy' }))
+	fireEvent.click(drawer.getByRole('button', { name: 'Album' }))
 
-	expect(drawer.queryByRole('textbox', { name: 'Year' })).toBeNull()
+	await waitFor(() => expect(drawer.queryByRole('textbox', { name: 'Year' })).toBeNull())
 
 	await save()
 
@@ -96,10 +113,14 @@ it('shows the refused field of the part that the phone hides', async () => {
 
 	expect(drawer.getByText('Enter a year, such as 1977.')).toBeInTheDocument()
 
+	await waitFor(() => expect(scrollIntoView).toHaveBeenCalled())
+
+	expect(scrollIntoView.mock.contexts).toEqual([drawer.getByRole('textbox', { name: 'Year' })])
+
 	expect(saveRecord).not.toHaveBeenCalled()
 })
 
-it('shows a date that the form cannot read, and not the part without it', async () => {
+it('opens only the section of a date that the form cannot read', async () => {
 	const { drawer } = setup()
 
 	const purchased = drawer.getByRole('textbox', { name: 'Purchased' })
@@ -111,11 +132,15 @@ it('shows a date that the form cannot read, and not the part without it', async 
 	// The end of the entry refuses the text.
 	act(() => purchased.blur())
 
-	fireEvent.click(drawer.getByRole('tab', { name: 'Album' }))
+	fireEvent.click(drawer.getByRole('button', { name: 'Your copy' }))
+
+	await waitFor(() => expect(drawer.queryByRole('textbox', { name: 'Purchased' })).toBeNull())
 
 	await save()
 
 	expect(drawer.getByRole('textbox', { name: 'Purchased' })).toHaveFocus()
+
+	expect(drawer.getByRole('button', { name: 'Album', expanded: false })).toBeInTheDocument()
 
 	expect(saveRecord).not.toHaveBeenCalled()
 })
