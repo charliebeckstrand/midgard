@@ -59,7 +59,7 @@ MusicBrainz gives no count of owners, and the count of the pressings is the near
 Few old records have a barcode in MusicBrainz, and nearly all have a catalog number.
 Thus one field takes a title, an artist, a barcode, or the number on the spine (`src/utilities/catalog-query.ts`).
 A switch beside the field changes the search from every record to the collection.
-The browser has the list of the collection, so that search follows the same rule with no request (`src/utilities/search-records.ts`).
+The browser has the list of the collection, so that search takes the same kinds of text with no request (`src/utilities/search-records.ts`).
 
 MusicBrainz has no field for the color of the vinyl.
 People write it in the note of a release, such as `transparent red, orange/black splatter`, and `src/utilities/vinyl-look.ts` reads it from there.

@@ -63,7 +63,7 @@ export function RecordSearch({
 	const change = (next: string) => {
 		onQueryChange(next)
 
-		if (scope === 'all') settle.set(() => onAsk(next.trim()), SETTLE_MS)
+		settle.set(() => onAsk(next.trim()), SETTLE_MS)
 	}
 
 	const changeScope = (next: SearchScope) => {
@@ -71,8 +71,8 @@ export function RecordSearch({
 
 		settle.clear()
 
-		// The collection asks for nothing, so the catalog can be behind the text.
-		if (next === 'all') onAsk(query.trim())
+		// A change of the switch is the end of the text, so the catalog does not wait for it.
+		onAsk(query.trim())
 	}
 
 	return (

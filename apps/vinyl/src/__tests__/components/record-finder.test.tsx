@@ -12,7 +12,7 @@ import { HeaderFinder, RecordFinderProvider, StartFinder } from '../../component
 // loads them at collection (CONVENTIONS §10.14).
 import '../../components/record-finder/finder-panels'
 import { recordKeys } from '../../queries/records-queries'
-import type { Album, VinylRecord } from '../../types'
+import type { Album, FullRecord, VinylRecord } from '../../types'
 import { makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('next/navigation', () => ({
@@ -64,10 +64,10 @@ beforeEach(() => {
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
 })
 
-function setup(buttons = <HeaderFinder />, held: VinylRecord[] = []) {
+function setup(buttons = <HeaderFinder />, held: VinylRecord[] | null = []) {
 	const client = new QueryClient()
 
-	client.setQueryData(recordKeys.list, held)
+	if (held) client.setQueryData(recordKeys.list, held)
 
 	render(
 		<QueryClientProvider client={client}>
@@ -482,6 +482,22 @@ describe('the search of the library', () => {
 		expect(searchCatalog).not.toHaveBeenCalled()
 	})
 
+	it('starts with every record again at the next open', async () => {
+		setup(<HeaderFinder />, [kidA])
+
+		await search('kid')
+
+		fireEvent.click(screen.getByRole('radio', { name: 'Your library' }))
+
+		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		press('Search')
+
+		expect(await screen.findByRole('radio', { name: 'All records' })).toBeChecked()
+	})
+
 	it('goes on in the catalog with the same text', async () => {
 		setup(<HeaderFinder />, [kidA])
 
@@ -509,6 +525,9 @@ describe('a record by hand', () => {
 		press('Add by hand')
 
 		const form = within(await screen.findByRole('dialog', { name: 'Add by hand' }))
+
+		// The search is on the page until it has faded out.
+		await waitFor(() => expect(screen.queryByRole('combobox', { hidden: true })).toBeNull())
 
 		return {
 			title: form.getByRole('textbox', { name: /Title/ }),
@@ -567,4 +586,93 @@ describe('a record by hand', () => {
 			),
 		)
 	})
+
+	it('starts a new form for another text over an open one', async () => {
+		setup()
+
+		await openForm('Demo tape')
+
+		fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK', ctrlKey: true })
+
+		fireEvent.change(await screen.findByRole('combobox', { name: 'Search' }), {
+			target: { value: BARCODE },
+		})
+
+		press('Add by hand')
+
+		const form = within(await screen.findByRole('dialog', { name: 'Add by hand' }))
+
+		await waitFor(() => expect(form.getByRole('textbox', { name: /Title/ })).toHaveValue(''))
+	})
+
+	it('opens no record for an add that ends after the form closed', async () => {
+		let answer: (record: FullRecord) => void = () => {}
+
+		vi.mocked(createRecord).mockReturnValue(
+			new Promise((resolve) => {
+				answer = resolve
+			}),
+		)
+
+		setup()
+
+		const { artist, add } = await openForm('Demo tape')
+
+		fireEvent.change(artist, { target: { value: 'The Neighbors' } })
+
+		fireEvent.click(add)
+
+		await waitFor(() => expect(createRecord).toHaveBeenCalledOnce())
+
+		fireEvent.keyDown(artist, { key: 'Escape' })
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		const next = await openForm('Other tape')
+
+		await act(async () => answer(makeRecord()))
+
+		expect(next.title).toHaveValue('Other tape')
+
+		expect(next.title).toBeInTheDocument()
+
+		expect(window.location.search).toBe('')
+	})
+
+	it('waits for the list of the collection', async () => {
+		setup(<HeaderFinder />, null)
+
+		const { add } = await openForm('Demo tape')
+
+		expect(add).toBeDisabled()
+	})
+})
+
+describe('the link of an artist', () => {
+	it.each([
+		[
+			'the search',
+			async () => {
+				await search('rainbows')
+
+				fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
+			},
+		],
+		['the scanner', scan],
+	])(
+		'closes the drawer of an album from %s, and shows the records of the artist',
+		async (_, find) => {
+			setup(<HeaderFinder />, [makeRecord()])
+
+			await find()
+
+			fireEvent.click(await screen.findByRole('link', { name: 'Radiohead' }))
+
+			await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+			expect(window.location.search).toBe('?artist=radiohead')
+
+			expect(screen.queryByText('Camera')).toBeNull()
+		},
+	)
 })

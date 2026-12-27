@@ -1,5 +1,6 @@
 'use client'
 
+import { useRef } from 'react'
 import { Button } from 'ui/button'
 import {
 	Drawer,
@@ -34,11 +35,13 @@ export type HandDrawerProps = {
 	onAdded: (record: VinylRecord) => void
 }
 
-/** The two fields that tell a record apart. Each other field is in the edit of the record. */
+/** The two fields that tell a record apart. */
 function HandForm({ entry, onAdded }: { entry: HandEntry } & Pick<HandDrawerProps, 'onAdded'>) {
 	const add = useAddRecord()
 
 	const held = useHeldRecords()
+
+	const stored = useRef<VinylRecord>(null)
 
 	return (
 		<Form
@@ -49,7 +52,7 @@ function HandForm({ entry, onAdded }: { entry: HandEntry } & Pick<HandDrawerProp
 			}}
 			// A refused add shows its reason in a toast, and the form stays with its values.
 			onSubmit={async ({ title, artist }) => {
-				const record = await add.mutateAsync({
+				stored.current = await add.mutateAsync({
 					title: title.trim(),
 					artist: artist.trim(),
 					barcode: entry.barcode,
@@ -58,8 +61,11 @@ function HandForm({ entry, onAdded }: { entry: HandEntry } & Pick<HandDrawerProp
 					photos: [],
 					rating: 0,
 				})
-
-				onAdded(record)
+			}}
+			// An add that ends after the form closed settles nothing, so it opens no
+			// record over the page or over the next form.
+			onSettled={(outcome) => {
+				if (outcome.ok && stored.current) onAdded(stored.current)
 			}}
 		>
 			<DrawerBody>
@@ -106,7 +112,14 @@ export function HandDrawer({ entry, onClose, onAdded }: HandDrawerProps) {
 					<DrawerTitle>Add by hand</DrawerTitle>
 				</DrawerHeader>
 
-				{shown && <HandForm entry={shown} onAdded={onAdded} />}
+				{shown && (
+					<HandForm
+						// A new entry over an open form, and each open, start a new form.
+						key={`${open}:${shown.title}:${shown.barcode}`}
+						entry={shown}
+						onAdded={onAdded}
+					/>
+				)}
 			</DrawerPanel>
 		</Drawer>
 	)
