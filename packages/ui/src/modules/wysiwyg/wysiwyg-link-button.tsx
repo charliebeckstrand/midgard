@@ -151,15 +151,13 @@ export function WysiwygLinkButton() {
 	function apply(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault()
 
-		const data = new FormData(event.currentTarget)
-
-		const typed = String(data.get('href') ?? '').trim()
+		const typed = (hrefInput.current?.value ?? '').trim()
 
 		// The URL of the link stays as it is, so a relative URL keeps no scheme.
 		const href = typed === draft.href ? typed : withScheme(typed)
 
 		// An empty URL on a selection with no link changes nothing.
-		if (href !== '' || draft.href !== '') change(href, String(data.get('text') ?? ''))
+		if (href !== '' || draft.href !== '') change(href, textInput.current?.value ?? '')
 		else close(true)
 	}
 
@@ -182,20 +180,16 @@ export function WysiwygLinkButton() {
 					</DialogHeader>
 					<form data-slot="wysiwyg-link-form" className="contents" noValidate onSubmit={apply}>
 						<DialogBody>
+							{/* The dialog stays in the React context of an enclosing Form, so a
+							    `name` would bind these inputs to the fields of that Form. */}
 							<Stack gap="md">
 								<Field>
 									<Label>{intl.formatMessage(wysiwygMessages.linkText)}</Label>
-									<Input ref={textInput} name="text" defaultValue={draft.text} autoComplete="off" />
+									<Input ref={textInput} defaultValue={draft.text} autoComplete="off" />
 								</Field>
 								<Field>
 									<Label>{intl.formatMessage(wysiwygMessages.linkUrl)}</Label>
-									<Input
-										ref={hrefInput}
-										name="href"
-										type="url"
-										defaultValue={draft.href}
-										autoComplete="off"
-									/>
+									<Input ref={hrefInput} type="url" defaultValue={draft.href} autoComplete="off" />
 								</Field>
 							</Stack>
 						</DialogBody>
