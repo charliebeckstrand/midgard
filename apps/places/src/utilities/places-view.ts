@@ -70,6 +70,24 @@ export function drawnRegions(regions: MapFeatureCollection | null): MapFeatureCo
 export const COUNTRY_SNAP_KM = 50
 
 /**
+ * How near the outline of the country that a record names the record takes that
+ * country, whatever country the outlines put it in, in kilometers.
+ *
+ * It covers the error of the 50m drawing along a land border, such as at Windsor,
+ * Konstanz, and Mexicali. It stays small, because the geocoder names the country
+ * of a territory: it can name China in Macao, which is 4 km from the outline of
+ * China.
+ */
+export const COUNTRY_BORDER_KM = 3
+
+/**
+ * How far outside the outline of a state a place can sit and still take the state
+ * that the geocoder names, in kilometers. A pier or a boat is nearer than this.
+ * A region of another country with the name of a state is not.
+ */
+export const STATE_NAME_KM = 50
+
+/**
  * Where the map is pointed.
  *
  * Three levels, held as two fields rather than a level and a name, because the
@@ -92,6 +110,13 @@ export type PlaceView = {
  * and Georgia is a country.
  */
 export type PlaceAtlas = 'states' | 'countries'
+
+/**
+ * The one territory of the United States that the world map draws as a country.
+ * The states atlas has it too, under the same name, so a record there is in the
+ * United States and its map is the map of the state.
+ */
+export const PUERTO_RICO = 'Puerto Rico'
 
 /** The whole world, which is where a collection that reaches outside one country opens. */
 export const WORLD: PlaceView = { country: null, state: null }
@@ -307,9 +332,11 @@ export function knownCountry(
  * A country picked on the world map opens that country. A state picked inside
  * the United States opens that state. The United States is the crossing: picked
  * on the world map it opens as a country, and the atlas under it becomes the
- * states.
+ * states. {@link PUERTO_RICO} opens as the state that it is in that atlas.
  */
 export function drillInto(view: PlaceView, region: string): PlaceView {
+	if (region === PUERTO_RICO) return { country: UNITED_STATES, state: region }
+
 	return viewAtlas(view) === 'states'
 		? { country: view.country, state: region }
 		: { country: region, state: null }

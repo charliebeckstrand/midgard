@@ -3,10 +3,10 @@ import type { MapFeatureCollection, MapTopology } from 'ui/modules/map'
 import { atlasBounded, atlasRegions } from './places-atlas'
 import type { BoundedRegion } from './places-geography'
 import { boundRegions, decodeRegions, namedRegion, nearParts } from './places-geography'
-import { UNITED_STATES, drawnRegions } from './places-view'
+import { PUERTO_RICO, UNITED_STATES, drawnRegions } from './places-view'
 
 /**
- * The territories that the fine atlas has as countries and the states atlas has
+ * The territories that the atlases of the countries have as countries and the states atlas has
  * as regions of the United States. A record there is in the United States, so
  * none of them has a map of its own.
  */
@@ -14,6 +14,7 @@ const UNITED_STATES_TERRITORIES = new Set([
 	'American Samoa',
 	'Guam',
 	'N. Mariana Is.',
+	PUERTO_RICO,
 	'U.S. Virgin Is.',
 ])
 
@@ -59,12 +60,30 @@ function heldMaps(cut: (name: string) => MapFeatureCollection | null): CountryAt
 }
 
 /**
+ * The regions with each territory under the name of the United States. A record
+ * off the coast of a territory thus takes the United States, and not the next
+ * foreign island.
+ */
+function territoriesJoined(regions: readonly BoundedRegion[]): readonly BoundedRegion[] {
+	return regions.map((region) =>
+		UNITED_STATES_TERRITORIES.has(region.name) ? { ...region, name: UNITED_STATES } : region,
+	)
+}
+
+/** The world map of {@link WORLD_COUNTRIES}, measured on the first record that asks. */
+let world: readonly BoundedRegion[] | undefined
+
+/**
  * The countries as the world map draws them. The app has them from the first
  * render, and it uses them until {@link countryAtlasQuery} settles. They lack
  * the countries of `SMALL_COUNTRIES`.
  */
 export const WORLD_COUNTRIES: CountryAtlas = {
-	bounded: () => atlasBounded('countries'),
+	bounded: () => {
+		world ??= territoriesJoined(atlasBounded('countries'))
+
+		return world
+	},
 	map: heldMaps((name) => namedRegion(atlasRegions('countries'), name)),
 }
 
@@ -78,11 +97,7 @@ function fineAtlas(topology: MapTopology): CountryAtlas {
 
 	return {
 		bounded: () => {
-			// A record off the coast of a territory takes the United States, and not
-			// the next foreign island.
-			bounded ??= boundRegions(regions).map((region) =>
-				UNITED_STATES_TERRITORIES.has(region.name) ? { ...region, name: UNITED_STATES } : region,
-			)
+			bounded ??= territoriesJoined(boundRegions(regions))
 
 			return bounded
 		},
@@ -91,9 +106,9 @@ function fineAtlas(topology: MapTopology): CountryAtlas {
 
 			const fine = namedRegion(regions, name)
 
-			const world = atlasBounded('countries').find((region) => region.name === name)
+			const coarse = atlasBounded('countries').find((region) => region.name === name)
 
-			return fine === null || world === undefined ? fine : nearParts(fine, world.bounds, NEAR_KM)
+			return fine === null || coarse === undefined ? fine : nearParts(fine, coarse.bounds, NEAR_KM)
 		}),
 	}
 }

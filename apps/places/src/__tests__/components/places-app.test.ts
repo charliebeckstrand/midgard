@@ -5,9 +5,10 @@ import type { User } from 'auth'
 import { createElement as h } from 'react'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { PlacesApp } from '../../components/places-app'
 import type { PlacesMapProps } from '../../components/places-map'
+import type { UserMenuProps } from '../../components/user-menu/user-menu'
 import { placesKeys } from '../../queries/places-queries'
 import type { Place, Trip } from '../../types'
 import {
@@ -50,7 +51,13 @@ vi.mock('../../components/places-map', () => ({
 }))
 
 // The header holds the search and the menus, which these cases do not read.
-vi.mock('../../components/user-menu', () => ({ UserMenu: () => null }))
+vi.mock('../../components/user-menu', () => ({
+	UserMenu: (props: UserMenuProps) => {
+		menu = props
+
+		return null
+	},
+}))
 
 vi.mock('ui/providers/appearance', () => ({ AppearanceSettings: () => null }))
 
@@ -58,6 +65,9 @@ const places = [
 	placeAt('portland', [-122.67, 45.52], { category: 'food' }),
 	placeAt('paris', [2.35, 48.86], { category: 'nature' }),
 ]
+
+/** The props that the app gave to the user menu at the last render. */
+let menu: UserMenuProps
 
 /** The query of the last address that the app pushed or replaced. */
 function written(method: 'pushState' | 'replaceState') {
@@ -154,6 +164,27 @@ describe('PlacesApp', () => {
 		fireEvent.click(entry)
 
 		expect(written('replaceState')).toEqual({ country: 'all' })
+	})
+
+	// The palette is over an open form, and it holds the same Add action.
+	it('opens the form of a new place in place of an open edit', async () => {
+		renderApp('country=all&place=portland')
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Actions for portland' }))
+
+		fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit place' }))
+
+		expect(await screen.findByRole('heading', { name: 'Edit place' })).toBeInTheDocument()
+
+		const replace = vi.spyOn(window.history, 'replaceState')
+
+		onTestFinished(() => replace.mockRestore())
+
+		act(() => menu.onAdd())
+
+		await waitFor(() => expect(screen.queryByRole('heading', { name: 'Edit place' })).toBeNull())
+
+		expect(written('replaceState')).toMatchObject({ add: 'place' })
 	})
 
 	it('opens a place of My places under the crumb of the list, and goes back to it', async () => {

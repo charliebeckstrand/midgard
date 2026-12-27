@@ -476,9 +476,10 @@ function livePreload(
 type HeldForm<T> = { target: T | null; opens: number }
 
 /**
- * A held form target and the function that sets it. Each target that the
- * function sets is a new open, and adds one to the number of the opens. A
- * close sets `null` and keeps the number.
+ * A held form target, the function that sets it, and the function that counts a
+ * new open with no held target. Each target that the first function sets is a new
+ * open too, and adds one to the number of the opens. A close sets `null` and
+ * keeps the number.
  *
  * A new open must mount the drawer again. A drawer that is already open can be
  * under a panel that opened after it, such as My places over the Add place
@@ -495,7 +496,9 @@ function useHeldForm<T>() {
 		[],
 	)
 
-	return [held, set] as const
+	const reopen = useCallback(() => setHeld((prev) => ({ target: null, opens: prev.opens + 1 })), [])
+
+	return [held, set, reopen] as const
 }
 
 /**
@@ -508,9 +511,26 @@ function useHeldForm<T>() {
  * time.
  */
 function useFormTargets(adding: RecordKind | null, setAdding: (adding: RecordKind | null) => void) {
-	const [{ target: form, opens: formOpens }, setForm] = useHeldForm<PlaceFormTarget>()
+	const [{ target: form, opens: formOpens }, setForm, reopenForm] = useHeldForm<PlaceFormTarget>()
 
-	const [{ target: tripForm, opens: tripOpens }, setTripForm] = useHeldForm<TripFormTarget>()
+	const [{ target: tripForm, opens: tripOpens }, setTripForm, reopenTripForm] =
+		useHeldForm<TripFormTarget>()
+
+	// The address can hold the form already, and an edit can be open over it, so
+	// each press of an Add action is a new open.
+	const openNew = useCallback(
+		(kind: RecordKind) => {
+			setForm(null)
+
+			setTripForm(null)
+
+			if (kind === 'places') reopenForm()
+			else reopenTripForm()
+
+			setAdding(kind)
+		},
+		[setForm, setTripForm, reopenForm, reopenTripForm, setAdding],
+	)
 
 	const closeForms = useCallback(
 		(open: boolean) => {
@@ -532,6 +552,7 @@ function useFormTargets(adding: RecordKind | null, setAdding: (adding: RecordKin
 		setTripForm,
 		formKey: formOpens,
 		tripKey: tripOpens,
+		openNew,
 		closeForms,
 	}
 }
@@ -619,7 +640,7 @@ export function PlacesApp({
 		setAdding,
 	} = usePlaceLocation()
 
-	const { formTarget, tripTarget, formKey, tripKey, setForm, setTripForm, closeForms } =
+	const { formTarget, tripTarget, formKey, tripKey, setForm, setTripForm, openNew, closeForms } =
 		useFormTargets(adding, setAdding)
 
 	const confirm = useConfirm()
@@ -984,12 +1005,12 @@ export function PlacesApp({
 	// keyed on it.
 	const recordCommands = useMemo<ActionSourceInput>(
 		() => ({
-			onAdd: () => setAdding('places'),
+			onAdd: () => openNew('places'),
 			onList: hasPlaces ? () => setListing('places') : undefined,
-			onAddTrip: () => setAdding('trips'),
+			onAddTrip: () => openNew('trips'),
 			onListTrips: hasTrips ? () => setListing('trips') : undefined,
 		}),
-		[hasPlaces, hasTrips, setAdding, setListing],
+		[hasPlaces, hasTrips, openNew, setListing],
 	)
 
 	const actionCommands = useMemo(() => actionSource(recordCommands), [recordCommands])

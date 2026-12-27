@@ -460,4 +460,17 @@ describe('toVisitPlaceDraft', () => {
 			},
 		])
 	})
+
+	it('adds the visit it edits as a new one where the place no longer has it', () => {
+		const [newest, visit = null] = base.visits
+
+		const left = { ...base, visits: newest === undefined ? [] : [newest] }
+
+		const values = targetValues({ kind: 'visit', place: base, visit }, TODAY)
+
+		expect(toVisitPlaceDraft(values, left, visit, []).visits.map((held) => held.id)).toEqual([
+			'v2',
+			undefined,
+		])
+	})
 })

@@ -14,7 +14,13 @@ import { ADDRESS_NOT_FOUND, createLocator, locationChecks } from './location-for
 import { PlaceAddressField } from './place-address-field'
 import { PlaceCategoryField } from './place-category-field'
 import type { PlaceFormTarget, PlaceValues, VisitEntry } from './place-form'
-import { placeValidators, targetValues, toPlaceDraft, toVisitPlaceDraft } from './place-form'
+import {
+	placeValidators,
+	targetValues,
+	toPlaceDraft,
+	toVisitPlaceDraft,
+	withoutLostTrip,
+} from './place-form'
 import { placeSearch } from './place-geocoder'
 import { PlaceOnRecordMessage } from './place-on-record-message'
 import { PlacePhotosField } from './place-photos-field'
@@ -137,6 +143,11 @@ export function PlaceFormDrawer({
 
 	const { title, submit, editing } = targetWords(seed)
 
+	// A save writes each visit of the place, and the place can change while the
+	// form is open, such as when the delete of a visit ends. The save thus starts
+	// from the place on record and not from the copy of the open.
+	const onRecord = seed.place && (places.find((held) => held.id === seed.place?.id) ?? seed.place)
+
 	// A new place takes its first visit with it. An edit of a place leaves its
 	// visits to their own menu, and a visit has no fields of the place.
 	const showsPlaceFields = seed.kind === 'place'
@@ -165,8 +176,15 @@ export function PlaceFormDrawer({
 			}}
 			onSubmit={async (values) => {
 				if (seed.kind === 'visit') {
+					const photos = await uploads.upload(values.photos)
+
 					stored.current = await onSubmit(
-						toVisitPlaceDraft(values, seed.place, seed.visit, await uploads.upload(values.photos)),
+						toVisitPlaceDraft(
+							withoutLostTrip(values, trips),
+							onRecord ?? seed.place,
+							seed.visit,
+							photos,
+						),
 					)
 
 					return undefined
@@ -179,7 +197,12 @@ export function PlaceFormDrawer({
 				}
 
 				stored.current = await onSubmit(
-					toPlaceDraft(values, located, await uploads.upload(values.photos), seed.place),
+					toPlaceDraft(
+						withoutLostTrip(values, trips),
+						located,
+						await uploads.upload(values.photos),
+						onRecord,
+					),
 				)
 
 				return undefined

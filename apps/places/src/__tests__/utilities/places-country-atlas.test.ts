@@ -60,6 +60,15 @@ describe('loadCountryAtlas', () => {
 
 		expect(atlasNames('countries')).not.toContain('Guam')
 
+		// The world map also draws Puerto Rico.
+		expect(map('Puerto Rico')).toBeNull()
+
+		expect(atlasNames('countries')).not.toContain('Puerto Rico')
+
+		const { countries: coarse } = groupRecords([placeAt('ponce', [-66.61, 18.1])])
+
+		expect(coarse.get('ponce')).toBe(UNITED_STATES)
+
 		// Off the coast of St. John, which the British Virgin Islands are near.
 		const { countries } = groupRecords(
 			[placeAt('reef', [-64.76, 18.3])],

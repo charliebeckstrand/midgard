@@ -86,7 +86,7 @@ export type PlaceLocationHandle = PlaceLocation & {
 	/**
 	 * Opens the form for a new record of one kind, or closes it with `null`,
 	 * without a history entry. A step would let Back open the form again after a
-	 * submit.
+	 * submit. A step to another view takes the open form with it.
 	 */
 	setAdding: (adding: RecordKind | null) => void
 }
@@ -221,6 +221,15 @@ export function usePlaceLocation(): PlaceLocationHandle {
 		const href = buildHref(path, current, next)
 
 		const state: EntryState = { listView: nextListView(current, { ...current, ...next }) }
+
+		// The form for a new record goes with the reader to the new entry. The entry
+		// that they leave drops it, so Back does not open a form that they closed
+		// or submitted in the meantime.
+		if (entry === 'walk' && current.adding !== null) {
+			const left: EntryState = { listView: readListView() }
+
+			window.history.replaceState(left, '', buildHref(path, current, { adding: null }))
+		}
 
 		// The History API, not the router. The page reads the session and the
 		// places on the server, and a router step runs the page again: each

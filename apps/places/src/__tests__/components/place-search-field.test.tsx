@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import type { AddressSuggestion } from 'ui/address-input'
 import { Form, useFormValue } from 'ui/modules/form'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import type { LocationValues } from '../../components/place-form-drawer/location-form'
 import { PlaceAddressField } from '../../components/place-form-drawer/place-address-field'
 import { PlaceSearchField } from '../../components/place-form-drawer/place-search-field'
 import type { Place } from '../../types'
@@ -40,7 +41,7 @@ function Category() {
 
 /** The two location fields, with the values of a new place or of a record on file. */
 function renderFields(
-	values: { place?: AddressSuggestion; address: string; tripId?: string },
+	values: LocationValues & { tripId?: string },
 	view: PlaceView = WORLD,
 	places: Place[] = [],
 ) {
@@ -214,7 +215,11 @@ describe('PlaceSearchField', () => {
 	})
 
 	it('puts the match and the address back when the text stops being coordinates', () => {
-		const { search, address } = renderFields({ place: STORED, address: STORED.label })
+		const { search, address } = renderFields({
+			place: STORED,
+			address: STORED.label,
+			filledAddress: STORED.label,
+		})
 
 		search.focus()
 
@@ -247,7 +252,11 @@ describe('PlaceSearchField', () => {
 	})
 
 	it('puts the address back when the reader deletes the coordinates at once', () => {
-		const { search, address } = renderFields({ place: STORED, address: STORED.label })
+		const { search, address } = renderFields({
+			place: STORED,
+			address: STORED.label,
+			filledAddress: STORED.label,
+		})
 
 		fireEvent.change(search, { target: { value: '45.7184, -123.9351' } })
 
@@ -259,7 +268,11 @@ describe('PlaceSearchField', () => {
 	})
 
 	it('keeps coordinates that the reader left, on a later Escape', () => {
-		const { search } = renderFields({ place: STORED, address: STORED.label })
+		const { search } = renderFields({
+			place: STORED,
+			address: STORED.label,
+			filledAddress: STORED.label,
+		})
 
 		leaveWith(search, '45.7184, -123.9351')
 
@@ -299,7 +312,11 @@ describe('PlaceSearchField', () => {
 	})
 
 	it('clears the address on file, because it names a different position', () => {
-		const { search, address } = renderFields({ place: STORED, address: STORED.label })
+		const { search, address } = renderFields({
+			place: STORED,
+			address: STORED.label,
+			filledAddress: STORED.label,
+		})
 
 		leaveWith(search, '45.7184, -123.9351')
 
@@ -307,7 +324,11 @@ describe('PlaceSearchField', () => {
 	})
 
 	it('leaves an address that the reader typed', () => {
-		const { search, address } = renderFields({ place: STORED, address: STORED.label })
+		const { search, address } = renderFields({
+			place: STORED,
+			address: STORED.label,
+			filledAddress: STORED.label,
+		})
 
 		fireEvent.change(address, { target: { value: 'North trailhead' } })
 
@@ -476,7 +497,11 @@ describe('Use my location', () => {
 
 describe('PlaceAddressField', () => {
 	it('clears the match when the reader types an address', () => {
-		const { address } = renderFields({ place: STORED, address: STORED.label })
+		const { address } = renderFields({
+			place: STORED,
+			address: STORED.label,
+			filledAddress: STORED.label,
+		})
 
 		fireEvent.change(address, { target: { value: '14 Bay St' } })
 

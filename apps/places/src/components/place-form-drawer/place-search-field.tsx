@@ -111,24 +111,20 @@ export function PlaceSearchField({
 		})
 	}
 
-	const [recorded] = useState(() => actions?.getValue('address'))
-
-	// The address that came with the last match, or with the record on file. It
-	// tells that address apart from one that the reader typed.
-	const filledAddress = useRef(recorded)
-
 	function fillAddress(place: AddressSuggestion) {
 		if (!isPositionMatch(place)) {
 			const address = addressLine(place)
 
-			filledAddress.current = address
-
 			actions?.setValue('address', address)
+
+			actions?.setValue('filledAddress', address)
 
 			return
 		}
 
-		if (actions?.getValue('address') === filledAddress.current) actions?.setValue('address', '')
+		if (actions?.getValue('address') === actions?.getValue('filledAddress')) {
+			actions?.setValue('address', '')
+		}
 	}
 
 	function fill(place: AddressSuggestion | null) {

@@ -69,19 +69,19 @@ describe('regionSeed', () => {
 		expect(regions([moved], settled).states).toEqual({ paris: 'Illinois' })
 	})
 
-	// A state that the geocoder named puts a record in the United States, whatever
-	// its position. Another record at that position has no such state.
+	// A state that the geocoder named puts a record near it in the United States.
+	// Another record at that position, which is in Tijuana, has no such state.
 	it('does not give the country of a known state to another record at its position', () => {
-		const at: [number, number] = [-1.8, 43.48]
+		const at: [number, number] = [-117.04, 32.51]
 
-		const pair = [placeAt('unnamed', at), placeAt('named', at, { state: 'Oregon' })]
+		const pair = [placeAt('unnamed', at), placeAt('named', at, { state: 'California' })]
 
 		const settled = readRegionSeed(pair, [], regionSeed(pair, [], WORLD_COUNTRIES))
 
 		expect(regions(pair, settled)).toEqual(regions(pair))
 
 		expect(regions(pair, settled).countries).toEqual({
-			unnamed: 'France',
+			unnamed: 'Mexico',
 			named: UNITED_STATES,
 		})
 	})
@@ -212,6 +212,51 @@ describe('the fine atlas', () => {
 			'Malaysia',
 			null,
 		])
+	})
+
+	// The outlines put each of these cities on the other side of its border.
+	it('puts a city on a border in the country that it names', async () => {
+		const cities = [
+			placeAt('windsor', [-83.036, 42.317], { state: 'Ontario', country: 'Canada' }),
+			placeAt('konstanz', [9.176, 47.663], { country: 'Germany' }),
+			placeAt('mexicali', [-115.47, 32.66], { country: 'Mexico' }),
+		]
+
+		const { countries } = groupRecords(cities, undefined, await loadCountryAtlas())
+
+		expect(Object.fromEntries(countries)).toEqual({
+			windsor: 'Canada',
+			konstanz: 'Germany',
+			mexicali: 'Mexico',
+		})
+	})
+
+	// The geocoder can name the country that a territory belongs to.
+	it('keeps a territory apart from the country that it names', async () => {
+		const territories = [
+			placeAt('macao', [113.54, 22.194], { country: 'China' }),
+			placeAt('papeete', [-149.57, -17.535], { country: 'France' }),
+		]
+
+		const { countries } = groupRecords(territories, undefined, await loadCountryAtlas())
+
+		expect(Object.fromEntries(countries)).toEqual({ macao: 'Macao', papeete: 'Fr. Polynesia' })
+	})
+
+	it('leaves a place abroad out of the state that shares the name of its region', async () => {
+		const abroad = placeAt('florida', [-56.21, -34.1], { state: 'Florida', country: 'Uruguay' })
+
+		expect(newRecordView([abroad], await loadCountryAtlas())).toEqual({
+			country: 'Uruguay',
+			state: null,
+		})
+	})
+
+	// Cabo da Roca is a little west of the outline of Portugal.
+	it('opens a place on a cape in its country', async () => {
+		const cape = placeAt('roca', [-9.4989, 38.7804], { country: 'Portugal' })
+
+		expect(newRecordView([cape], await loadCountryAtlas())?.country).toBe('Portugal')
 	})
 
 	it('gives the browser the same countries and views through the seed', async () => {

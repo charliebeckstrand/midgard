@@ -174,6 +174,13 @@ describe('drillInto', () => {
 		expect(drillInto(UNITED_STATES_VIEW, 'Oregon')).toEqual(OREGON)
 	})
 
+	it('opens Puerto Rico from the world as a state', () => {
+		expect(drillInto(WORLD, 'Puerto Rico')).toEqual({
+			country: UNITED_STATES,
+			state: 'Puerto Rico',
+		})
+	})
+
 	it('replaces the state a view already held', () => {
 		expect(drillInto(OREGON, 'Nevada')).toEqual({ country: UNITED_STATES, state: 'Nevada' })
 	})
