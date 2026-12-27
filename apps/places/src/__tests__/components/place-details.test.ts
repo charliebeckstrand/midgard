@@ -42,6 +42,19 @@ describe('PlaceDetails', () => {
 		)
 	})
 
+	// jsdom has no layout, so the class stands for the position of the icons.
+	it('lines up the controls at the end of a row with the X of the drawer', () => {
+		renderDetails()
+
+		const margin = 'density-me-[0.5,0.75,1,1.25,1.5]'
+
+		expect(screen.getByRole('button', { name: 'Copy address' }).parentElement).toHaveClass(margin)
+
+		expect(
+			screen.getByRole('button', { name: /^Actions for the visit/ }).parentElement,
+		).toHaveClass(margin)
+	})
+
 	it('opens the trip of a visit in place on a click', () => {
 		const { open, link } = renderDetails()
 

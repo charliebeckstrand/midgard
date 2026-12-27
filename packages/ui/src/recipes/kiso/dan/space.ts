@@ -183,10 +183,9 @@ export const space = {
 		/** The inset under the last slot, on the panel or on the slot. */
 		bottom: 'density-pb-[3,4.5,6,7.5,9]',
 		/**
-		 * The end margin of the X close of a panel. The X is a bare icon button,
-		 * which is smaller than the icon buttons and the controls under it. The
-		 * margin is half of the difference, so the X is in line with the icon of a
-		 * `plain` icon button at the end of the body.
+		 * The end margin of the X close of a panel. The X is a `bare` icon button,
+		 * which is smaller than a `plain` one. The margin is half of the difference.
+		 * Thus the X is in line with a `plain` icon button at the end of the body.
 		 */
 		close: 'density-me-[0.5,0.75,1,1.25,1.5]',
 		/**

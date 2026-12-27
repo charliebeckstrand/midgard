@@ -27,7 +27,7 @@ import { settledRect } from '../helpers/sample'
 /**
  * The X close of a panel is in line with an icon button at the end of the body.
  * The X is `bare` and the icon button is `plain`, so their boxes have different
- * sizes, and the margin of the X (`dan.space.panel.close`) takes the difference.
+ * sizes. The margin of the X (`dan.space.panel.close`) is half of the difference.
  */
 
 const levels = densityLevels.map(({ value }) => value)
