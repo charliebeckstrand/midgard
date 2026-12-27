@@ -45,16 +45,17 @@ function stepMonth(month: Date, delta: number): Date {
 	return moved ? fromCalendarDate(moved) : month
 }
 
+/** Whether a view of `months` months from the month of `viewDate` shows the month of `date`. @internal */
+export function showsMonth(date: Date, viewDate: Date, months = 1): boolean {
+	const ahead =
+		(date.getFullYear() - viewDate.getFullYear()) * 12 + date.getMonth() - viewDate.getMonth()
+
+	return ahead >= 0 && ahead < months
+}
+
 /** The month that `date` moves the view to, or `null` when the view shows it already. @internal */
 function reanchor(date: Date | null | undefined, viewDate: Date, months = 1): Date | null {
-	if (!date) return null
-
-	const month = toMonth(date)
-
-	const ahead =
-		(month.getFullYear() - viewDate.getFullYear()) * 12 + month.getMonth() - viewDate.getMonth()
-
-	return ahead >= 0 && ahead < months ? null : month
+	return !date || showsMonth(date, viewDate, months) ? null : toMonth(date)
 }
 
 /**

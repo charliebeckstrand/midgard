@@ -84,7 +84,8 @@ type DatePickerContentProps = {
 	getInsideElements?: () => Element[]
 	/**
 	 * Element to seed DOM focus on when the dialog opens. A calendar variant
-	 * passes its entry day, the day that holds the Tab stop of the grid. The
+	 * passes its entry day: the end that moves, for a typed range, else the day
+	 * that holds the Tab stop of the grid. The
 	 * `input` popover passes the editable DateInput so focus lands there. The
 	 * user can type, and the same keydown stream roves the grid through the
 	 * input's `aria-activedescendant`. The input sits inside the reference

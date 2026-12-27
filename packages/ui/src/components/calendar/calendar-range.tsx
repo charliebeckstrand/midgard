@@ -18,6 +18,7 @@ import type {
 } from './calendar-internal'
 import { CalendarInternal } from './calendar-internal'
 import { isBeforeDay, isBetween, orderDates, sameDay } from './calendar-utilities'
+import { showsMonth } from './use-calendar-month'
 import { useCalendarRangeSelection } from './use-calendar-range-selection'
 
 /** Props for {@link CalendarRange}: the range value, the shown month, bounds, the disabled and read-only states, locale/size, `ref`, and the native `<div>` attributes of the root. */
@@ -118,6 +119,12 @@ export type CalendarRangeInternalProps = Omit<CalendarRangeProps, 'ref'> & {
 	 * disabled or read-only calendar does not fire it.
 	 */
 	onHoverDateChange?: (date: Date | null) => void
+	/**
+	 * The endpoint that the reader moves, when a parent opens the calendar to
+	 * move one end of a range. The calendar shows its month and puts the entry
+	 * focus on it. Without it, `rangeStart` (else `rangeEnd`) has that role.
+	 */
+	entryDate?: Date | null
 	/** The cell that a parent steers, or `null` while no cell is active. The prop passes through to `<Calendar>`. */
 	active?: CalendarActive | null
 	/** Element that holds the footer controls. The prop passes through to `<Calendar>`. */
@@ -229,6 +236,24 @@ function isCommitted(
 }
 
 /**
+ * The month that a view of two months opens on while `entryDate` moves: the
+ * month of `rangeStart`, the end that stays, when the view then also shows
+ * `entryDate`. The reader thus sees the two ends. `undefined` leaves the view to
+ * `entryDate`, which already comes first when the end that stays is the later one.
+ *
+ * @internal
+ */
+function pairMonth(
+	rangeStart: Date | null | undefined,
+	entryDate: Date | null | undefined,
+	months: 1 | 2 | undefined,
+): Date | undefined {
+	if (!rangeStart || !entryDate) return undefined
+
+	return showsMonth(entryDate, rangeStart, months) ? rangeStart : undefined
+}
+
+/**
  * The calendar of {@link CalendarRange}, with the endpoints that a parent in
  * `ui` steers ({@link CalendarRangeInternalProps}). It drives the per-day
  * styling of {@link CalendarInternal} through `getDayProps`, and paints the
@@ -255,6 +280,7 @@ export function CalendarRangeInternal({
 	rangeStart: rangeStartProp,
 	rangeEnd: rangeEndProp,
 	hoverDate: hoverDateProp,
+	entryDate,
 	onHoverDateChange: onHoverDateChangeProp,
 	month,
 	defaultMonth,
@@ -374,9 +400,10 @@ export function CalendarRangeInternal({
 			{...props}
 			ref={ref}
 			months={months}
-			// The first endpoint anchors the view, so the grid follows a parent that
-			// moves the range to another month. `getDayProps` owns the selection.
-			value={rangeStart ?? rangeEnd ?? null}
+			// The end that moves, else the first endpoint, anchors the view, so the
+			// grid follows a parent that moves the range to another month. `getDayProps` owns the selection.
+			entryDate={entryDate}
+			value={entryDate ?? rangeStart ?? rangeEnd ?? null}
 			onDayClick={handleDayClick}
 			disabled={disabled}
 			readOnly={readOnly}
@@ -385,7 +412,7 @@ export function CalendarRangeInternal({
 			isDayDisabled={isDayDisabled}
 			active={active}
 			month={month}
-			defaultMonth={defaultMonth}
+			defaultMonth={defaultMonth ?? pairMonth(rangeStart, entryDate, months)}
 			onMonthChange={onMonthChange}
 			getDayProps={getDayProps}
 			multiselectable

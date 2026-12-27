@@ -12,10 +12,10 @@ import { resolveDateInputFormat } from '../date-input/date-input-utilities'
 import type { DatePickerRangeProps } from './date-picker'
 
 /** An end of a range, by the name of its field. @internal */
-type RangeEnd = 'start' | 'end'
+export type RangeEnd = 'start' | 'end'
 
 /** The dates of the two fields, each in the field where the reader typed it. @internal */
-type RangeDraft = Record<RangeEnd, Date | null>
+export type RangeDraft = Record<RangeEnd, Date | null>
 
 /** The value of the picker, which has the two ends or is empty. @internal */
 type RangeValue = readonly [Date, Date] | null | undefined
@@ -26,7 +26,7 @@ type DatePickerRangeDraftOptions = {
 	setValue: (value: [Date, Date] | undefined) => void
 	format: DatePickerRangeProps['format']
 	disabled: boolean
-	/** The input of the end field, which also gets the focus when the calendar closes. */
+	/** The input of the end field. */
 	endRef: RefObject<HTMLInputElement | null>
 }
 
@@ -68,7 +68,7 @@ function sameRange(a: RangeValue, b: RangeValue): boolean {
  * the fields show that range again, with no error.
  *
  * @returns The date of each field, `missing` (the field that the picker
- * refuses), `setEnd`, `settle` for the blur of the group, `close` for each
+ * refuses), `setEnd`, `order` for an open of the calendar, `settle` for the blur of the group, `close` for each
  * other close of the entry, `reopen` for an edit, `drop` for a reset, the ref of
  * the start input, and the `message` with its `describedBy`.
  * @internal
@@ -142,12 +142,15 @@ export function useDatePickerRangeDraft({
 		setValue(toRange(next))
 	}
 
+	// The fields show a complete draft in day order, as the value holds it. The
+	// blur of an input can commit its date in the same event, so the update reads
+	// the newest draft.
+	const order = () => setDraft((current) => (current && toRange(current) ? null : current))
+
 	const settle = (event: FocusEvent<HTMLElement>, open: boolean) => {
 		if (isWindowBlur(event) || event.currentTarget.contains(event.relatedTarget)) return
 
-		// The blur of an input can commit its date in this same event, so the
-		// update reads the newest draft.
-		setDraft((current) => (current && toRange(current) ? null : current))
+		order()
 
 		// The open calendar has the focus, and a pick gives the two ends.
 		if (!open) setClosed(true)
@@ -177,6 +180,7 @@ export function useDatePickerRangeDraft({
 		drop,
 		close,
 		reopen: () => setClosed(false),
+		order,
 		settle,
 		startRef,
 		endRef,

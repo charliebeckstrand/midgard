@@ -5,11 +5,16 @@ import { sameDayOrEmpty } from './calendar-utilities'
  * focused second endpoint that previews the span.
  * The committed `[Date, Date]` lives in the value of the owner, not here.
  *
+ * While the reader moves one end of a range, `rangeStart` holds the end that
+ * stays, and `moving` holds the day that the other end moves from. That day is
+ * `null` when the other end has no day yet.
+ *
  * @internal
  */
 export type CalendarRangeState = {
 	rangeStart: Date | null
 	hoverDate: Date | null
+	moving: { from: Date | null } | null
 }
 
 /**
@@ -23,6 +28,7 @@ export type CalendarRangeState = {
 type CalendarRangeAction =
 	| { type: 'reset' }
 	| { type: 'startRange'; date: Date }
+	| { type: 'moveEnd'; fixed: Date; from: Date | null }
 	| { type: 'pinEndpoint'; date: Date }
 	| { type: 'hover'; date: Date | null }
 
@@ -36,6 +42,8 @@ export function calendarRangeReducer(
 			return initialCalendarRangeState
 		case 'startRange':
 			return { ...state, rangeStart: action.date, hoverDate: null }
+		case 'moveEnd':
+			return { rangeStart: action.fixed, hoverDate: null, moving: { from: action.from } }
 		case 'pinEndpoint':
 			return { ...state, hoverDate: action.date }
 		case 'hover':
@@ -52,4 +60,5 @@ export function calendarRangeReducer(
 export const initialCalendarRangeState: CalendarRangeState = {
 	rangeStart: null,
 	hoverDate: null,
+	moving: null,
 }

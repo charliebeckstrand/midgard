@@ -33,12 +33,11 @@ const extras = {
 	// from the input exactly as a <Field> would.
 	control: field,
 	// The two typed fields of a range, side by side at one width. In a narrow
-	// form, each keeps the width of a full date and its buttons, and the end field
-	// has one button more. Where the two do not fit, the end field wraps below.
+	// form, each keeps the width of a full date and its buttons. Where the two do
+	// not fit, the end field wraps below.
 	range: {
 		group: ['flex flex-wrap items-start', dan.gap.default],
-		start: [dan.size.dateRange.start, 'min-w-[min(100%,var(--date-range-start))] flex-1'],
-		end: [dan.size.dateRange.end, 'min-w-[min(100%,var(--date-range-end))] flex-1'],
+		field: [dan.size.dateRange, 'min-w-[min(100%,var(--date-range))] flex-1'],
 		message: 'w-full',
 	},
 	icon: [flex.row, 'pointer-events-none', text.muted],

@@ -41,8 +41,12 @@ function renderInputs(props: RangeProps = {}) {
 	return { ...view, user }
 }
 
-async function openCalendar(user: ReturnType<typeof setupUser>) {
-	await user.click(screen.getByRole('button', { name: 'Open calendar' }))
+// The calendar button of one field, also while the open dialog hides the fields.
+const calendarButton = (field: 'Start' | 'End', name = 'Open calendar') =>
+	screen.getByRole('button', { name, description: field, hidden: true })
+
+async function openCalendar(user: ReturnType<typeof setupUser>, field: 'Start' | 'End') {
+	await user.click(calendarButton(field))
 }
 
 describe('DatePicker range input', () => {
@@ -158,30 +162,119 @@ describe('DatePicker range input', () => {
 		expect(screen.getAllByText('Enter a valid date (MM/DD/YYYY).')).toHaveLength(1)
 	})
 
-	it('opens the calendar from the end field, and writes a pick to the two fields', async () => {
-		const { user } = renderInputs({ defaultValue: [DEC_28, JAN_3] })
+	it('changes the start with one press from the start field', async () => {
+		const onValueChange = vi.fn()
 
-		await openCalendar(user)
+		const { user } = renderInputs({ defaultValue: [DEC_28, JAN_3], onValueChange })
+
+		await openCalendar(user, 'Start')
 
 		expect(day(/December 28/)).toHaveFocus()
 
 		await user.click(day(/December 7,/))
 
-		await user.click(day(/December 9,/))
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+		expect(onValueChange).toHaveBeenCalledExactlyOnceWith([new Date(2026, 11, 7), JAN_3])
 
 		expect(start()).toHaveValue('12/07/2026')
 
-		expect(end()).toHaveValue('12/09/2026')
+		expect(end()).toHaveValue('01/03/2027')
+
+		expect(start()).toHaveFocus()
+	})
+
+	it('changes the end with one press from the end field', async () => {
+		const { user } = renderInputs({ defaultValue: [DEC_28, JAN_3] })
+
+		await openCalendar(user, 'End')
+
+		expect(day(/January 3,/)).toHaveFocus()
+
+		await user.click(day(/January 9,/))
+
+		expect(start()).toHaveValue('12/28/2026')
+
+		expect(end()).toHaveValue('01/09/2027')
 
 		expect(end()).toHaveFocus()
 	})
 
+	it('puts the range in order when the start moves past the end', async () => {
+		const { user } = renderInputs({ defaultValue: [JAN_3, JAN_9] })
+
+		await openCalendar(user, 'Start')
+
+		await user.click(day(/January 20,/))
+
+		expect(start()).toHaveValue('01/09/2027')
+
+		expect(end()).toHaveValue('01/20/2027')
+	})
+
+	it('keeps the range as it is until a hover previews the moved end', async () => {
+		const { user } = renderInputs({ defaultValue: [JAN_3, JAN_9] })
+
+		await openCalendar(user, 'End')
+
+		const selected = () => screen.getAllByRole('option', { selected: true }).length
+
+		expect(selected()).toBe(7)
+
+		await user.hover(day(/January 20,/))
+
+		expect(selected()).toBe(7)
+
+		await user.keyboard('{Escape}')
+
+		expect(end()).toHaveValue('01/09/2027')
+	})
+
+	it('completes the range with one press when the other field holds the only date', async () => {
+		const { user } = renderInputs()
+
+		await user.type(start(), '12282026')
+
+		await openCalendar(user, 'End')
+
+		expect(day(/December 28/)).toHaveFocus()
+
+		await user.click(day(/December 30/))
+
+		expect(start()).toHaveValue('12/28/2026')
+
+		expect(end()).toHaveValue('12/30/2026')
+	})
+
+	it('moves the open calendar to the other end, and closes it from its own button', async () => {
+		const onOpenChange = vi.fn()
+
+		const { user } = renderInputs({
+			defaultValue: [new Date(2026, 5, 15), JAN_3],
+			onOpenChange,
+		})
+
+		await openCalendar(user, 'Start')
+
+		expect(calendarButton('Start', 'Close calendar')).toBeExpanded()
+
+		await openCalendar(user, 'End')
+
+		expect(day(/January 3,/)).toHaveFocus()
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true)
+
+		await user.click(calendarButton('End', 'Close calendar'))
+
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+	})
+
 	it.each([
-		['a click', (user: ReturnType<typeof setupUser>) => openCalendar(user)],
+		['a click', (user: ReturnType<typeof setupUser>) => openCalendar(user, 'End')],
 		[
 			'Enter on the button',
 			(user) => {
-				act(() => screen.getByRole('button', { name: 'Open calendar' }).focus())
+				act(() => calendarButton('End').focus())
 
 				return user.keyboard('{Enter}')
 			},
@@ -204,7 +297,7 @@ describe('DatePicker range input', () => {
 
 		await user.type(start(), '12282026')
 
-		await openCalendar(user)
+		await openCalendar(user, 'Start')
 
 		await user.click(screen.getAllByRole('option')[4] as HTMLElement)
 
@@ -212,7 +305,7 @@ describe('DatePicker range input', () => {
 
 		expect(end()).not.toHaveValue('')
 
-		await openCalendar(user)
+		await openCalendar(user, 'End')
 
 		await user.click(screen.getByRole('button', { name: 'Clear selection' }))
 
@@ -319,7 +412,7 @@ describe('DatePicker range input', () => {
 
 		expect(end()).not.toHaveAttribute('aria-invalid', 'true')
 
-		await openCalendar(user)
+		await openCalendar(user, 'Start')
 
 		await user.keyboard('{Escape}')
 
@@ -372,17 +465,228 @@ describe('DatePicker range input', () => {
 		expect(screen.getByRole('dialog')).toBeInTheDocument()
 	})
 
-	it('locks the two fields and the calendar button while readOnly', () => {
+	it('changes the end of the field where ArrowDown opens the calendar', async () => {
+		const { user } = renderInputs({ defaultValue: [JAN_3, JAN_9] })
+
+		await user.click(start())
+
+		await user.keyboard('{ArrowDown}')
+
+		expect(day(/January 3,/)).toHaveFocus()
+
+		await user.keyboard('{ArrowRight}{Enter}')
+
+		expect(start()).toHaveValue('01/04/2027')
+
+		await user.click(end())
+
+		await user.keyboard('{ArrowDown}{ArrowRight}{Enter}')
+
+		expect(end()).toHaveValue('01/10/2027')
+	})
+
+	it('locks the two fields and the calendar buttons while readOnly', () => {
 		renderInputs({ readOnly: true, defaultValue: [DEC_28, JAN_3] })
 
 		expect(start()).toHaveAttribute('readonly')
 
 		expect(end()).toHaveAttribute('readonly')
 
-		expect(screen.getByRole('button', { name: 'Open calendar' })).toHaveAttribute(
-			'aria-disabled',
-			'true',
-		)
+		expect(calendarButton('Start')).toHaveAttribute('aria-disabled', 'true')
+
+		expect(calendarButton('End')).toHaveAttribute('aria-disabled', 'true')
+	})
+
+	it('closes a controlled calendar from its button while readOnly', async () => {
+		const onOpenChange = vi.fn()
+
+		const { user } = renderInputs({
+			readOnly: true,
+			open: true,
+			onOpenChange,
+			defaultValue: [DEC_28, JAN_3],
+		})
+
+		await user.click(calendarButton('End', 'Close calendar'))
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+	})
+
+	it('keeps the first press when the button of the other field takes over', async ({ clock }) => {
+		clock.set(new Date(2026, 11, 25, 12))
+
+		const { user } = renderInputs()
+
+		await openCalendar(user, 'Start')
+
+		const days = screen.getAllByRole('option')
+
+		await user.click(days[4] as HTMLElement)
+
+		await openCalendar(user, 'End')
+
+		await openCalendar(user, 'Start')
+
+		await openCalendar(user, 'End')
+
+		expect(days[4]).toHaveFocus()
+
+		await user.click(days[8] as HTMLElement)
+
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+		expect(start()).toHaveValue('12/05/2026')
+
+		expect(end()).toHaveValue('12/09/2026')
+	})
+
+	it('keeps the first press over the lone date of a field, after each change of the field', async () => {
+		const { user } = renderInputs()
+
+		await user.type(end(), '12302026')
+
+		await openCalendar(user, 'End')
+
+		await user.click(screen.getAllByRole('option')[4] as HTMLElement)
+
+		const picked = screen.getAllByRole('option')[4] as HTMLElement
+
+		await openCalendar(user, 'Start')
+
+		await openCalendar(user, 'End')
+
+		expect(picked).toHaveFocus()
+
+		await user.click(screen.getAllByRole('option')[8] as HTMLElement)
+
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+	})
+
+	it('moves the end that stays when the owner refuses the clear of the other', async () => {
+		const onValueChange = vi.fn()
+
+		const { user } = renderInputs({ value: [JAN_3, JAN_9], onValueChange })
+
+		await user.click(screen.getByRole('button', { name: 'Clear start date' }))
+
+		await openCalendar(user, 'End')
+
+		await openCalendar(user, 'Start')
+
+		await user.click(day(/January 20,/))
+
+		expect(onValueChange).toHaveBeenLastCalledWith([JAN_9, new Date(2027, 0, 20)])
+	})
+
+	it.each([
+		['a click', (user: ReturnType<typeof setupUser>) => openCalendar(user, 'Start')],
+		['ArrowDown', (user) => user.keyboard('{ArrowDown}')],
+	])('commits a partial entry before %s opens the calendar', async (_name, open) => {
+		const { user } = renderInputs({ defaultValue: [new Date(2027, 5, 10), new Date(2027, 6, 3)] })
+
+		await user.click(start())
+
+		await user.keyboard('{Home}{Delete}')
+
+		expect(start()).not.toHaveValue('06/10/2027')
+
+		await open(user)
+
+		expect(start()).toHaveValue('06/10/2027')
+
+		expect(day(/June 10,/)).toHaveFocus()
+
+		await user.click(day(/June 20,/))
+
+		expect(start()).toHaveValue('06/20/2027')
+
+		expect(end()).toHaveValue('07/03/2027')
+	})
+
+	it('opens on the dates in day order after the reader types them in the wrong order', async () => {
+		const { user } = renderInputs()
+
+		await user.type(end(), '01032027')
+
+		await user.type(start(), '03152027')
+
+		await openCalendar(user, 'End')
+
+		expect(end()).toHaveValue('03/15/2027')
+
+		expect(day(/March 15,/)).toHaveFocus()
+	})
+
+	it('keeps a date that the reader types in the other field while the calendar is open', async () => {
+		const { user } = renderInputs({ defaultValue: [JAN_3, JAN_9] })
+
+		const field = start()
+
+		await openCalendar(user, 'End')
+
+		fireEvent.change(field, { target: { value: '01/05/2027' } })
+
+		await user.click(day(/January 20,/))
+
+		expect(start()).toHaveValue('01/05/2027')
+
+		expect(end()).toHaveValue('01/20/2027')
+	})
+
+	it('shows a date that the reader types in the field that opened the calendar', async () => {
+		const { user } = renderInputs({ defaultValue: [JAN_3, JAN_9] })
+
+		const field = end()
+
+		await openCalendar(user, 'End')
+
+		await user.unhover(day(/January 9,/))
+
+		fireEvent.change(field, { target: { value: '01/05/2027' } })
+
+		expect(screen.getAllByRole('option', { selected: true })).toHaveLength(3)
+	})
+
+	it('takes two presses after the reader clears the other field in the open calendar', async () => {
+		const { user } = renderInputs({ defaultValue: [JAN_3, JAN_9] })
+
+		const field = start()
+
+		await openCalendar(user, 'End')
+
+		fireEvent.change(field, { target: { value: '' } })
+
+		await user.click(day(/January 20,/))
+
+		await user.click(day(/January 22,/))
+
+		expect(start()).toHaveValue('01/20/2027')
+
+		expect(end()).toHaveValue('01/22/2027')
+	})
+
+	it('gives the dialog the focus when the other end shows no enabled day', async () => {
+		const { user } = renderInputs({
+			defaultValue: [new Date(2026, 5, 10), DEC_28],
+			max: new Date(2026, 7, 31),
+		})
+
+		await openCalendar(user, 'Start')
+
+		await openCalendar(user, 'End')
+
+		expect(screen.getByRole('dialog')).toHaveFocus()
+	})
+
+	it('focuses a day that can take the focus when the end is past max', async () => {
+		const { user } = renderInputs({
+			defaultValue: [JAN_3, JAN_9],
+			max: new Date(2027, 0, 5),
+		})
+
+		await openCalendar(user, 'End')
+
+		expect(day(/January 3,/)).toHaveFocus()
 	})
 })
 
@@ -541,10 +845,10 @@ describe('DatePicker range months', () => {
 		stubMatchMedia((query) => !query.includes('width'))
 	})
 
-	it('shows the month of the start and the next month', async () => {
+	it.each(['Start', 'End'] as const)('shows the two ends from the %s field', async (field) => {
 		const { user } = renderInputs({ defaultValue: [DEC_28, JAN_3] })
 
-		await openCalendar(user)
+		await openCalendar(user, field)
 
 		expect(screen.getAllByRole('listbox').map((month) => month.ariaLabel)).toEqual([
 			'December 2026',
@@ -554,14 +858,25 @@ describe('DatePicker range months', () => {
 		expect(day(/January 3,/)).toHaveAttribute('aria-selected', 'true')
 	})
 
-	it('shows one month where two do not fit', async () => {
+	it('opens on the month of the end when the month of the start is too far', async () => {
+		const { user } = renderInputs({ defaultValue: [new Date(2026, 5, 15), JAN_3] })
+
+		await openCalendar(user, 'End')
+
+		expect(screen.getAllByRole('listbox').map((month) => month.ariaLabel)).toEqual([
+			'January 2027',
+			'February 2027',
+		])
+	})
+
+	it('shows only the month of the end where two do not fit', async () => {
 		stubMatchMedia((query) => query.includes('width < '))
 
 		const { user } = renderInputs({ defaultValue: [DEC_28, JAN_3] })
 
-		await openCalendar(user)
+		await openCalendar(user, 'End')
 
-		expect(screen.getAllByRole('listbox')).toHaveLength(1)
+		expect(screen.getByRole('listbox')).toHaveAccessibleName('January 2027')
 	})
 
 	it('moves the focus across the two months, and steps the view after them', async () => {
@@ -569,7 +884,7 @@ describe('DatePicker range months', () => {
 
 		const { user } = renderInputs({ defaultValue: [DEC_28, JAN_3], onMonthChange })
 
-		await openCalendar(user)
+		await openCalendar(user, 'Start')
 
 		await user.keyboard('{ArrowDown}')
 
@@ -599,7 +914,7 @@ describe('DatePicker range months', () => {
 
 		const { user } = renderInputs({ defaultValue: [JAN_3, JAN_9] })
 
-		await openCalendar(user)
+		await openCalendar(user, 'Start')
 
 		await user.click(screen.getByRole('button', { name: 'Previous month' }))
 
@@ -611,9 +926,18 @@ describe('DatePicker range months', () => {
 	it('keeps the view when a pick starts in the second month', async () => {
 		const onValueChange = vi.fn()
 
-		const { user } = renderInputs({ defaultValue: [DEC_28, JAN_3], onValueChange })
+		const user = setupUser()
 
-		await openCalendar(user)
+		renderUI(
+			<DatePicker
+				range
+				aria-label="Dates"
+				defaultValue={[DEC_28, JAN_3]}
+				onValueChange={onValueChange}
+			/>,
+		)
+
+		await user.click(screen.getByRole('combobox', { name: 'Dates' }))
 
 		await user.click(day(/January 9,/))
 

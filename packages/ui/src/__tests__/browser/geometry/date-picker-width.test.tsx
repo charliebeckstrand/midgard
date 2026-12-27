@@ -65,12 +65,13 @@ describe('DatePicker trigger width', () => {
 		expect(frame(container)).toBe(600)
 	})
 
-	// 327px is the width of a form on a phone 375px wide.
+	// 327px is the width of a form on a phone 375px wide. Two full dates with their
+	// buttons do not fit there at the default step.
 	it.each([
-		['one row', 327, 1, undefined],
-		['two rows', 272, 2, undefined],
+		['one row', 360, 1, undefined],
+		['two rows on a phone', 327, 2, undefined],
 		['a narrow parent', 100, 2, undefined],
-		['one row at a small step', 270, 1, 'xs'],
+		['one row at a small step', 290, 1, 'xs'],
 		['two rows at a large step', 327, 2, 'xl'],
 	] as const)('keeps the two typed fields of a range in %s', (_, width, rows, size) => {
 		const { container } = renderUI(
