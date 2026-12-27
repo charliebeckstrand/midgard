@@ -218,7 +218,7 @@ export type RaceSearchPanelProps = PaletteState & { election: Election }
  */
 export function RaceSearchPanel({ election, ...palette }: RaceSearchPanelProps) {
 	return (
-		<CommandPalette {...palette} placeholder="Search places, races, and candidates">
+		<CommandPalette {...palette} placeholder="Search races">
 			<SearchResults election={election} />
 		</CommandPalette>
 	)
@@ -268,7 +268,7 @@ export type ElectionsSearchPanelProps = PaletteState & { elections: readonly Lis
  */
 export function ElectionsSearchPanel({ elections, ...palette }: ElectionsSearchPanelProps) {
 	return (
-		<CommandPalette {...palette} placeholder="Search elections, races, and candidates">
+		<CommandPalette {...palette} placeholder="Search elections">
 			<ElectionsResults elections={elections} />
 		</CommandPalette>
 	)
