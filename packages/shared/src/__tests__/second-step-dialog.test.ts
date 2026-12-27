@@ -8,10 +8,20 @@ import { afterEach, describe, expect, inject, it, vi } from 'vitest'
 import '../auth/second-step'
 import { bifrost } from '../auth/bifrost'
 import { SecondStepDialog } from '../auth/second-step-dialog'
-import { ensureRecentSignIn, ensureSecondStep } from '../auth/second-step-request'
+import {
+	ensureRecentSignIn,
+	ensureSecondStep,
+	setSecondStepDialog,
+} from '../auth/second-step-request'
 import { catalogs } from '../locale/catalogs'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+
+vi.mock('../auth/second-step-request', async (original) => {
+	const actual = await original<typeof import('../auth/second-step-request')>()
+
+	return { ...actual, setSecondStepDialog: vi.fn(actual.setSecondStepDialog) }
+})
 
 vi.mock('../auth/bifrost', () => ({
 	bifrost: { POST: vi.fn(async () => ({ response: new Response(null, { status: 204 }) })) },
@@ -184,5 +194,23 @@ describe('SecondStepDialog', () => {
 		unmount = () => {}
 
 		expect(await verified).toBe(false)
+	})
+
+	it('gives no second step when the page goes away before the dialog opens', async () => {
+		const { verified } = await openDialog()
+
+		await act(async () => button('Cancel').click())
+
+		await verified
+
+		const open = vi.mocked(setSecondStepDialog).mock.lastCall?.[0]
+
+		const next = open?.({ kind: 'second-step', methods: ['email'] })
+
+		unmount()
+
+		unmount = () => {}
+
+		expect(await next).toBe(false)
 	})
 })
