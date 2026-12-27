@@ -3,7 +3,7 @@
 import type { AnimationPlaybackControls } from 'motion'
 import { animate } from 'motion'
 import type { MouseEvent, PointerEvent, RefObject } from 'react'
-import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef, useState, useTransition } from 'react'
 import { flushSync } from 'react-dom'
 import { isRtl } from '../../hooks/a11y/logical-arrow'
 import { useDragCursorHold } from '../../hooks/use-drag-cursor'
@@ -54,6 +54,8 @@ export type LightboxTrack = {
 	 * center. The controls show this photo, so they move with the slide.
 	 */
 	at: number
+	/** Whether a swipe asked for the close, and the owner has not answered yet. */
+	asking: () => boolean
 	/** The two photos that a slide to a photo farther away puts next to each other. */
 	link: LightboxLink | null
 	/**
@@ -278,9 +280,15 @@ function paint(track: HTMLElement, travel: number) {
  * than along the line, or any press on the only photo, moves the photo with the
  * finger instead, and the scrim and the controls fade as it travels. At the
  * lift, it closes the viewer when it traveled far enough or fast enough (see
- * `dismisses`), and the photo goes back to rest otherwise. It also goes back
- * when the owner of a controlled viewer keeps the viewer open. A click that
- * ends a swipe is not a tap.
+ * `dismisses`), and the photo goes back to rest otherwise. A click that ends a
+ * swipe is not a tap.
+ *
+ * The track asks for the close, and starts a transition in the same event. The
+ * photo stays where the finger left it until that transition commits. The
+ * owner of a controlled viewer can answer in a transition of its own. A router
+ * that holds the open photo in the address does so. That answer is in the same
+ * commit. When the viewer is still open after it, the photo goes back to rest.
+ * No press, no key, and no step takes the photo before the answer.
  *
  * A press on a zoomed photo pans it, and a second finger makes a pinch (see
  * `useLightboxPose`). Two taps on the photo zoom it in or out. A step takes a
@@ -327,6 +335,12 @@ export function useLightboxTrack(
 	const linked = useRef(false)
 
 	const press = useRef<Press | null>(null)
+
+	// Whether the owner has a close to answer. A close and a restore end it.
+	const asked = useRef(false)
+
+	// The transition of an ask. The answer of the owner is in the commit that ends it.
+	const [answering, startAnswer] = useTransition()
 
 	const swipedRef = useRef(false)
 
@@ -526,6 +540,22 @@ export function useLightboxTrack(
 		recenter()
 	}, [center])
 
+	// The owner kept the viewer open, so the photo goes back to rest. A close
+	// takes the photo from the swipe, and the restore then does nothing. The stage
+	// takes it in a later layout effect of the same commit, and an owner can close
+	// from a layout effect too. Both run before the microtask.
+	const restore = useEffectEvent(() => {
+		if (!asked.current) return
+
+		asked.current = false
+
+		pose.restore()
+	})
+
+	useLayoutEffect(() => {
+		if (!answering) queueMicrotask(() => restore())
+	}, [answering])
+
 	// Slides to the photo after or before the one in the center, from the
 	// travel that the track paints now.
 	const advance = useStableEvent((direction: -1 | 1) => {
@@ -545,8 +575,11 @@ export function useLightboxTrack(
 
 	// A step takes a zoomed photo back to rest as it slides away. A press that
 	// is live ends first, so the finger and the step do not both move the track.
-	// It tells whether the track is there to move.
+	// It tells whether the track is there to move. A close that waits for its
+	// answer keeps the track, because a new photo would open the viewer again.
 	const takeTrack = (): boolean => {
+		if (asked.current) return false
+
 		abandon()
 
 		if (!interrupt()) return false
@@ -598,6 +631,9 @@ export function useLightboxTrack(
 	const show = (to: number) => {
 		if (takeTrack()) showFromRest(to)
 	}
+
+	// A close that waits for its answer keeps the photo, so no press starts.
+	const canPress = (event: PointerEvent) => !asked.current && isPrimaryPress(event)
 
 	// Ends the live press with no lift, as a cancel does: what the press moved
 	// goes back to rest.
@@ -790,13 +826,13 @@ export function useLightboxTrack(
 			const speed = releaseSpeed(current.samples, event.timeStamp)
 
 			if (dismisses(traveled, speed, track.clientHeight)) {
-				// The close halts the track, which drops the press. When the owner keeps
-				// the viewer open, the press stays, and the photo goes back to rest.
-				press.current = current
+				asked.current = true
 
-				flushSync(onDismiss)
+				startAnswer(() => {})
 
-				abandon()
+				// The call is outside the transition. An owner that sets its state
+				// directly thus closes now, also while an async action of the page waits.
+				onDismiss()
 			} else {
 				pose.restore()
 			}
@@ -839,6 +875,8 @@ export function useLightboxTrack(
 
 		// A finger that still holds the photo lets go of it.
 		press.current = null
+
+		asked.current = false
 
 		cursor.end()
 	}
@@ -920,6 +958,7 @@ export function useLightboxTrack(
 
 	return {
 		at: aimedAt === -1 ? index : aimedAt,
+		asking: () => asked.current,
 		link,
 		step,
 		go,
@@ -941,7 +980,7 @@ export function useLightboxTrack(
 
 				swipedRef.current = false
 
-				if (!isPrimaryPress(event)) return
+				if (!canPress(event)) return
 
 				// A press on a control is the control's own.
 				if (event.target instanceof Element && event.target.closest('button')) return
@@ -972,7 +1011,7 @@ export function useLightboxTrack(
 			// The press does not take the track yet, so a slide runs on under a press
 			// of a step button, and the click of the button steps from there.
 			onPointerDown: (event) => {
-				if (press.current || !isPrimaryPress(event)) return
+				if (press.current || !canPress(event)) return
 
 				holdTextSelection(event)
 

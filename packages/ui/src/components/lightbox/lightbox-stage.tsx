@@ -282,6 +282,9 @@ export function LightboxStage({
 		// A key with a modifier is for the browser, such as its own zoom.
 		if (hasBrowserModifier(event)) return
 
+		// A swipe asked for the close, so no key moves the photo before the answer.
+		if (track.asking()) return
+
 		if (zoomByKey(event.key, pose, stageRef.current)) {
 			event.preventDefault()
 
