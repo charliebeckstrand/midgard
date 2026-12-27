@@ -144,8 +144,8 @@ describe('usePlaceLocation', () => {
 		expect(result.current.view).toEqual(WORLD)
 	})
 
-	// Two records of one list can have one address, so the address does not tell
-	// that Back changed the entry.
+	// Two entries can have one address and two list views, so the address does not
+	// tell that Back changed the entry.
 	it('gives the address of the list of the entry that Back goes to', async () => {
 		const { result, step } = renderLocation('country=all&list=places')
 

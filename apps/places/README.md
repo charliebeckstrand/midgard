@@ -132,7 +132,7 @@ A drill, an opened index, and an opened place are steps the reader can walk back
 A change to the bar or to the tint does not.
 Otherwise leaving the page would cost one Back press per category picked.
 
-Each crumb of a trail is a link to the address that its click writes, so a new tab or a copied link opens the same step.
+Each crumb that leads back is a link to the address that its click writes, so a new tab or a copied link opens the same step.
 
 An empty `country` is the world stated outright, which is what parts it from an address the reader has not written yet.
 The app writes the view it opened on as soon as the opening rule settles, so the two are never the same empty address.

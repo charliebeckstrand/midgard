@@ -322,6 +322,18 @@ describe('PlacesApp', () => {
 		expect(push.mock.lastCall?.[2]).toBe(href)
 	})
 
+	it('leaves a click with a modifier on a crumb to the browser', async () => {
+		const push = vi.spyOn(window.history, 'pushState')
+
+		renderApp(`country=${UNITED_STATES}&state=Oregon`)
+
+		const crumb = await screen.findByRole('link', { name: 'Places' })
+
+		expect(fireEvent.click(crumb, { ctrlKey: true })).toBe(true)
+
+		expect(push).not.toHaveBeenCalled()
+	})
+
 	it('opens a picked place under the crumb of its region', async () => {
 		renderApp(`country=${UNITED_STATES}&state=Oregon&place=portland`)
 
