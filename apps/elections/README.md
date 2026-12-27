@@ -95,7 +95,8 @@ A contest can name a declared result (`declared` in the registry) in place of a 
 The repository then holds the whole result, and the app reads no race of it.
 Use one only for a count that is final, because a new number needs a deploy.
 
-The House of New Zealand of 2026 is a declared result (`src/countries/nz/house-2026.json`). civicAPI stopped at the count of the election night, and it marks no winner.
+The House of New Zealand of 2026 is a declared result (`src/countries/nz/house-2026.json`).
+The data of civicAPI stopped at the count of the election night, and it marks no winner.
 The special votes and the recounts then changed the leader in Hamilton East, Wairarapa, and Wellington Bays, and the seats of the parties.
 Thus the votes come from the final count of the [Electoral Commission](https://electionresults.govt.nz), with the recounts of 2026-12-08.
 The Commission says that its site is not the formal declaration.
@@ -105,6 +106,7 @@ The candidate with the most votes wins an electorate, and the party vote gives e
 `house-2026.ts` counts the seats of the electorates from the votes, and the file holds the list seats of each party.
 The overview shows both in the "Party vote" table (`partyVote` in `NationalRace`).
 A party with no seat is in the "Other" row.
+A phone shows only the vote and the total seats of each party.
 
 ## The elections
 

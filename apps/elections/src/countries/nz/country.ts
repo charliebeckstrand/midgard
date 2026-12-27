@@ -109,22 +109,25 @@ export const NZ: Country = {
 			{ party: 'Labour', slot: 'red' },
 			{ party: 'Green', slot: 'green' },
 			{ party: 'ACT', slot: 'amber' },
-			{ party: 'NZ First', slot: 'violet' },
+			{ party: 'NZ First', slot: 'rose' },
 			{ party: 'Opportunity', slot: 'sky' },
-			{ party: 'Te Pāti Māori', slot: 'rose' },
+			// Far from the red of Labour, because the two parties share the Māori map.
+			{ party: 'Te Pāti Māori', slot: 'violet' },
 		],
 		other: { party: 'Other', slot: 'zinc' },
 		none: new Set(['Independent', NO_PARTY]),
 		code: (party) => CODES[party] ?? party,
 	},
 	results: {
-		name: 'the Electoral Commission',
+		name: 'Electoral Commission',
 		href: 'https://electionresults.govt.nz/electionresults_2026/',
+		article: true,
 	},
 	// The electorates of 2025, with the coast of the statistical areas. Its license asks for this credit.
 	maps: {
 		name: 'Stats NZ',
 		href: 'https://datafinder.stats.govt.nz/data/category/electorates/2025/final/',
+		article: false,
 	},
 	times: false,
 }

@@ -87,6 +87,7 @@ export const US: Country = {
 	maps: {
 		name: 'US Census Bureau',
 		href: 'https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html',
+		article: true,
 	},
 	times: true,
 }

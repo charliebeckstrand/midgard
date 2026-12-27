@@ -37,7 +37,12 @@ export type CountryParties = {
 }
 
 /** A source of the data of a country, as the footer names it. */
-export type Source = { name: string; href: string }
+export type Source = {
+	name: string
+	href: string
+	/** Whether the name takes `the` before it, such as `the IBGE`. */
+	article: boolean
+}
 
 /** What the screens know of a country. The browser has it for each country. */
 export type Country = {

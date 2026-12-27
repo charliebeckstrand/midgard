@@ -55,5 +55,9 @@ describe('ElectionsFooter', () => {
 		expect(screen.getByRole('link', { name: 'Electoral Commission' })).toBeTruthy()
 
 		expect(screen.queryByRole('link', { name: 'civicAPI' })).toBeNull()
+
+		expect(screen.getByRole('contentinfo')).toHaveTextContent(
+			'Results from the Electoral Commission.Maps from Stats NZ.',
+		)
 	})
 })

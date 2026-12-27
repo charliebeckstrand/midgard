@@ -70,6 +70,7 @@ export const BR: Country = {
 	maps: {
 		name: 'IBGE',
 		href: 'https://www.ibge.gov.br/en/geosciences/territorial-organization/territorial-meshes/18890-municipal-mesh.html',
+		article: true,
 	},
 	times: false,
 }

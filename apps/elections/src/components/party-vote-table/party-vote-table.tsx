@@ -23,7 +23,8 @@ export type PartyVoteTableProps = {
 /**
  * The party vote of a chamber whose seats come from it: the share of each party
  * that holds a seat, with its seats from the regions, from its list, and in all.
- * The parties with no seat are one row, at the end (`partyVoteRows`).
+ * The parties with no seat are one row, at the end (`partyVoteRows`). A phone
+ * has no room for each column, so it shows the seats in all only.
  */
 export function PartyVoteTable({ country, parties }: PartyVoteTableProps) {
 	const intl = useIntl()
@@ -40,8 +41,8 @@ export function PartyVoteTable({ country, parties }: PartyVoteTableProps) {
 						<TableRow>
 							<TableHeader>Party</TableHeader>
 							<TableHeader className="text-end">Vote</TableHeader>
-							<TableHeader className="text-end">{region.label}</TableHeader>
-							<TableHeader className="text-end">List</TableHeader>
+							<TableHeader className="text-end max-sm:hidden">{region.label}</TableHeader>
+							<TableHeader className="text-end max-sm:hidden">List</TableHeader>
 							<TableHeader className="text-end">Seats</TableHeader>
 						</TableRow>
 					</TableHead>
@@ -58,8 +59,12 @@ export function PartyVoteTable({ country, parties }: PartyVoteTableProps) {
 								<TableCell className="text-end tabular-nums">
 									{percentText(intl.formatNumber, row.percent, SHARE_DIGITS)}
 								</TableCell>
-								<TableCell className="text-end tabular-nums">{row.regionSeats}</TableCell>
-								<TableCell className="text-end tabular-nums">{row.listSeats}</TableCell>
+								<TableCell className="text-end tabular-nums max-sm:hidden">
+									{row.regionSeats}
+								</TableCell>
+								<TableCell className="text-end tabular-nums max-sm:hidden">
+									{row.listSeats}
+								</TableCell>
 								<TableCell className="text-end font-semibold tabular-nums">
 									{row.regionSeats + row.listSeats}
 								</TableCell>
