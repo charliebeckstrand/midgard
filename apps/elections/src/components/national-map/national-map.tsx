@@ -75,8 +75,6 @@ export function NationalMap({ election, contest, rows, closest }: NationalMapPro
 			)}
 
 			<MapPlat
-				// Each atlas is a map of its own, so a switch starts at the fit.
-				key={label}
 				aria-label={`${election.year} ${contest.label} results by ${level.slug}`}
 				geography={atlas?.topology ?? null}
 				geographyObject={atlas?.object}
