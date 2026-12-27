@@ -21,6 +21,7 @@ import { datePickerMessages } from './date-picker-messages'
 import { relativeListRows } from './date-picker-relative-utilities'
 import { DatePickerSingle } from './date-picker-single'
 import { DatePickerTrigger } from './date-picker-trigger'
+import { resolveFooter } from './date-picker-utilities'
 import { useDatePickerRelativeState } from './use-date-picker-relative-state'
 
 /**
@@ -54,6 +55,8 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 	const dialog = useControlPickerDialog(props.dialog)
 
 	const intl = useIntl()
+
+	const fieldFooter = { today: resolveFooter(props.footer).today, clear: false }
 
 	const selectRange = intl.formatMessage(datePickerMessages.selectRange)
 
@@ -167,7 +170,20 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 						</Button>
 					</div>
 				) : (
-					<div ref={viewRef} className={cn(k.relative.custom.panel)}>
+					<div
+						ref={viewRef}
+						className={cn(k.relative.custom.panel)}
+						// Each edit and each clear button of the two fields bubbles here. The
+						// text decides, because a half-typed date has no `Date` either. The
+						// flush puts the text of the mask in the inputs before the read.
+						onChange={(event) => {
+							flushSync(() => {})
+
+							const inputs = Array.from(event.currentTarget.querySelectorAll('input'))
+
+							if (inputs.every((input) => input.value === '')) state.custom.onEmptied()
+						}}
+					>
 						<Button
 							type="button"
 							variant="bare"
@@ -180,16 +196,15 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 						{/* Each field is a single-date picker in `input` mode: a typed
 						    DateInput whose suffix button opens a calendar. The custom
 						    panel has no steered model, so a click focuses the input.
-						    `clearable` is off so the suffix
-						    (and thus the field width) stays fixed as a date is entered.
-						    Each field takes the root `footer`, so a footer button that
-						    the author removes does not show in the field calendars. */}
+						    Each field has its own clear button, as a `range` with `input` has.
+						    The field calendars thus show no Clear. They take the `today` of
+						    the root `footer`. */}
 						<Field>
 							<Label>{intl.formatMessage(datePickerMessages.start)}</Label>
 							<DatePickerFrame>
 								<DatePickerSingle
 									input
-									clearable={false}
+									clearable={{ label: intl.formatMessage(datePickerMessages.clearStart) }}
 									value={state.custom.start ?? undefined}
 									onValueChange={state.custom.onStartChange}
 									readOnly={state.readOnly}
@@ -199,7 +214,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 									isDayDisabled={props.isDayDisabled}
 									size={size}
 									dialog={props.dialog}
-									footer={props.footer}
+									footer={fieldFooter}
 								/>
 							</DatePickerFrame>
 						</Field>
@@ -208,7 +223,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 							<DatePickerFrame>
 								<DatePickerSingle
 									input
-									clearable={false}
+									clearable={{ label: intl.formatMessage(datePickerMessages.clearEnd) }}
 									value={state.custom.end ?? undefined}
 									onValueChange={state.custom.onEndChange}
 									readOnly={state.readOnly}
@@ -218,7 +233,7 @@ export function DatePickerRelative(props: DatePickerBaseProps & DatePickerRelati
 									isDayDisabled={props.isDayDisabled}
 									size={size}
 									dialog={props.dialog}
-									footer={props.footer}
+									footer={fieldFooter}
 								/>
 							</DatePickerFrame>
 						</Field>

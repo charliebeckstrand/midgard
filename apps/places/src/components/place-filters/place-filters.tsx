@@ -135,8 +135,10 @@ function VisitedWhenField({ name }: { name: string }) {
 			// The bar clears itself. A Clear inside the popover would undo one
 			// field from inside a panel the reader opened to pick with, next to
 			// a Clear on the bar that undoes every field: two controls of the
-			// same name, one step apart, with different reach.
-			footer={{ clear: false }}
+			// same name, one step apart, with different reach. Each date of a
+			// custom range has its own clear button. Its calendars show no Today
+			// button, because the Today preset already selects today.
+			footer={false}
 			aria-label="Visited when"
 			placeholder="Any time"
 			value={visited ?? null}

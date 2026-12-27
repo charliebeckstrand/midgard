@@ -34,7 +34,11 @@ const base = [
 
 const header = [flex.row, 'justify-between', dan.space.calendar.header.bottom]
 
-const footer = [flex.row, 'justify-center', dan.gap.default]
+/**
+ * The footer fills its row, so its buttons are in the middle of the calendar. The
+ * footer of the phone dialog aligns its content to the end.
+ */
+const footer = [flex.row, 'w-full justify-center', dan.gap.default]
 
 /**
  * The cells of the picker touch, and each cell has the touch pitch

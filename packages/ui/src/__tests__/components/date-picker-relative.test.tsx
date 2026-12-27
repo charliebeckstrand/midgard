@@ -366,12 +366,10 @@ describe('DatePicker (relative)', () => {
 		expect(screen.queryByRole('toolbar', { name: 'Date picker actions' })).not.toBeInTheDocument()
 	})
 
-	it('forwards footer to the Start and End field calendars', async () => {
+	it('forwards the Today option to the Start and End field calendars, which show no Clear', async () => {
 		const user = setupUser()
 
-		renderUI(
-			<DatePicker relative footer={{ clear: false, today: false }} aria-label="Reporting range" />,
-		)
+		renderUI(<DatePicker relative footer={{ today: false }} aria-label="Reporting range" />)
 
 		await user.click(screen.getByRole('combobox', { name: 'Reporting range' }))
 
@@ -383,7 +381,7 @@ describe('DatePicker (relative)', () => {
 			screen.getAllByRole('button', { name: 'Open calendar' })[0] as HTMLButtonElement,
 		)
 
-		// The nested calendar has a value, so its footer would show Clear and Today.
+		// The field has its own clear button, so the calendar shows no Clear either.
 		expect(screen.queryByRole('button', { name: 'Clear selection' })).not.toBeInTheDocument()
 
 		expect(screen.queryByRole('button', { name: 'Today' })).not.toBeInTheDocument()
@@ -413,6 +411,161 @@ describe('DatePicker (relative)', () => {
 		expect((screen.getByRole('textbox', { name: 'End' }) as HTMLInputElement).value).toBe('')
 
 		expect(bySlot(container, 'datepicker-content')).toBeInTheDocument()
+	})
+
+	it('clears one end of a custom range and keeps the span until both ends are empty', async () => {
+		const { user, onChange } = await openRelative({
+			initial: [{ from: new Date(2020, 0, 1), to: new Date(2020, 0, 5) }],
+		})
+
+		await user.click(screen.getByRole('button', { name: 'Custom range' }))
+
+		await user.click(screen.getByRole('button', { name: 'Clear start date' }))
+
+		expect(screen.getByRole('textbox', { name: 'Start' })).toHaveValue('')
+
+		expect(screen.getByRole('textbox', { name: 'End' })).toHaveValue('01/05/2020')
+
+		expect(onChange).not.toHaveBeenCalled()
+
+		await user.click(screen.getByRole('button', { name: 'Clear end date' }))
+
+		expect(screen.getByRole('textbox', { name: 'End' })).toHaveValue('')
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(null)
+	})
+
+	it('keeps the span while both dates are half-typed, and clears it with the last character', async () => {
+		const { user, onChange } = await openRelative({
+			initial: [{ from: new Date(2020, 0, 1), to: new Date(2020, 0, 5) }],
+		})
+
+		await user.click(screen.getByRole('button', { name: 'Custom range' }))
+
+		const start = screen.getByRole('textbox', { name: 'Start' })
+
+		const end = screen.getByRole('textbox', { name: 'End' })
+
+		await user.type(start, '{Backspace}')
+
+		await user.type(end, '{Backspace}')
+
+		expect(start).toHaveValue('01/01/202')
+
+		expect(end).toHaveValue('01/05/202')
+
+		expect(onChange).not.toHaveBeenCalled()
+
+		await user.clear(start)
+
+		expect(onChange).not.toHaveBeenCalled()
+
+		// The mask drops a letter, so a letter over the text empties the field.
+		await user.tripleClick(end)
+
+		await user.keyboard('a')
+
+		expect(end).toHaveValue('')
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(null)
+	})
+
+	// The mask drops a separator with the last digit, so the text of the key is not
+	// the text of the field.
+	it('clears the span when the mask empties the last field', async () => {
+		const { user, onChange } = await openRelative({
+			initial: [{ from: new Date(2020, 0, 1), to: new Date(2020, 0, 5) }],
+		})
+
+		await user.click(screen.getByRole('button', { name: 'Custom range' }))
+
+		await user.click(screen.getByRole('button', { name: 'Clear start date' }))
+
+		const end = screen.getByRole<HTMLInputElement>('textbox', { name: 'End' })
+
+		await user.type(end, '{Backspace}', { initialSelectionStart: 2, initialSelectionEnd: 2 })
+
+		expect(end).toHaveValue('0/05/2020')
+
+		end.setSelectionRange(end.value.length, end.value.length)
+
+		while (end.value !== '') {
+			expect(onChange).not.toHaveBeenCalled()
+
+			const { length } = end.value
+
+			await user.keyboard('{Backspace}')
+
+			expect(end.value.length).toBeLessThan(length)
+		}
+
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(null)
+	})
+
+	// The span of today is also the span of the Today preset, so the value alone
+	// does not tell that the fields committed it.
+	it('clears a typed span that equals a preset', async ({ clock }) => {
+		clock.set(new Date(2026, 5, 15, 12))
+
+		const { user, onChange } = await openRelative()
+
+		await user.click(screen.getByRole('button', { name: 'Custom range' }))
+
+		await user.type(screen.getByRole('textbox', { name: 'Start' }), '06152026')
+
+		await user.type(screen.getByRole('textbox', { name: 'End' }), '06152026')
+
+		expect(onChange.mock.calls.at(-1)?.[0]).toHaveLength(1)
+
+		await user.click(screen.getByRole('button', { name: 'Clear start date' }))
+
+		await user.click(screen.getByRole('button', { name: 'Clear end date' }))
+
+		expect(onChange).toHaveBeenLastCalledWith(null)
+	})
+
+	it('keeps a preset when the reader clears a date that did not commit', async () => {
+		const { user, onChange } = await openRelative()
+
+		await user.click(screen.getByRole('button', { name: 'Last 7 days' }))
+
+		onChange.mockClear()
+
+		await user.click(screen.getByRole('button', { name: 'Custom range' }))
+
+		await user.type(screen.getByRole('textbox', { name: 'Start' }), '06012026')
+
+		await user.click(screen.getByRole('button', { name: 'Clear start date' }))
+
+		expect(screen.getByRole('textbox', { name: 'Start' })).toHaveValue('')
+
+		expect(onChange).not.toHaveBeenCalled()
+	})
+
+	it('stops the Start calendar at the End date and the End calendar at the Start date', async () => {
+		const { user } = await openRelative({
+			initial: [{ from: new Date(2020, 0, 10), to: new Date(2020, 0, 20) }],
+		})
+
+		await user.click(screen.getByRole('button', { name: 'Custom range' }))
+
+		const [startButton, endButton] = screen.getAllByRole('button', { name: 'Open calendar' })
+
+		const day = (date: string) => document.querySelector(`[data-date="${date}"]`)
+
+		await user.click(startButton as HTMLElement)
+
+		expect(day('2020-01-20')).toBeEnabled()
+
+		expect(day('2020-01-21')).toBeDisabled()
+
+		await user.keyboard('{Escape}')
+
+		await user.click(endButton as HTMLElement)
+
+		expect(day('2020-01-10')).toBeEnabled()
+
+		expect(day('2020-01-09')).toBeDisabled()
 	})
 
 	it('commits a single span from the Start/End inputs and stays open', async () => {

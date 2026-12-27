@@ -111,6 +111,35 @@ describe('PlaceFilters', () => {
 		},
 	)
 
+	it('shows no Today button in the calendar of a custom range', async () => {
+		// The bar loads the picker on demand, so the test loads its code first.
+		await import('ui/date-picker')
+
+		render(
+			h(PlaceFilters, {
+				value: {},
+				onValueChange: vi.fn(),
+				regionNames: ['Portugal'],
+				regionLabel: 'All countries',
+				drilled: null,
+				onDrill: vi.fn(),
+				hasTrips: false,
+			}),
+		)
+
+		fireEvent.click(await screen.findByRole('combobox', { name: 'Visited when' }))
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Custom range', hidden: true }))
+
+		await screen.findByLabelText('Start')
+
+		fireEvent.click(screen.getAllByLabelText('Open calendar')[0] as HTMLElement)
+
+		await screen.findByRole('listbox', { hidden: true })
+
+		expect(screen.queryByText('Today')).toBeNull()
+	})
+
 	it('shows the full name of the country that the view is cut to', () => {
 		render(
 			h(PlaceFilters, {
