@@ -24,11 +24,11 @@ const TEXT_SIZE = 10 / 12
 /** The width at `text-xs` of a character that the table of text widths does not hold, in CSS pixels. */
 const CHAR_WIDTH = 8
 
-/** What a character of Chinese, Japanese, or Korean adds to {@link CHAR_WIDTH}: it is as wide as the font size, 12px. */
-const FULL_WIDTH_EXTRA = 4
+/** The width at `text-xs` of a character of {@link FULL_WIDTH}, which is as wide as the font size, in CSS pixels. */
+const FULL_CHAR_WIDTH = 12
 
-/** Each character of Chinese, Japanese, or Korean. */
-const FULL_WIDTH = /[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Hangul}]/gu
+/** Each character of Chinese, Japanese, or Korean, with the full-width forms of ASCII. */
+const FULL_WIDTH = /[\uFF01-\uFF5E\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Hangul}]/gu
 
 /** The clear space on each side of a text in its region, in CSS pixels. */
 const TEXT_PAD = 1.75
@@ -48,7 +48,9 @@ const OVERHANG_HEIGHT = 4.2
  * they draw in.
  */
 function estimateWidth(text: string): number {
-	return text.length * CHAR_WIDTH + (text.match(FULL_WIDTH)?.length ?? 0) * FULL_WIDTH_EXTRA
+	const full = text.match(FULL_WIDTH) ?? []
+
+	return full.length * FULL_CHAR_WIDTH + (text.length - full.join('').length) * CHAR_WIDTH
 }
 
 /** The box of a text with its clear space, in CSS pixels, at a root font size of 16px. */
