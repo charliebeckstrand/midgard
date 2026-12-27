@@ -55,7 +55,8 @@ The world also opens for a place that no country holds, and for one in the Unite
 The atlas abbreviates the names of many countries, such as `S. Sudan` for South Sudan.
 `src/utilities/country-labels.ts` gives the full name of each one, and each part of the app that names a country of the atlas shows that label.
 The text of a place shows the country that the geocoder gave.
-The atlas name stays the key of a country in the groupings and in the address, and the search finds a country by it too.
+The atlas name stays the key of a country in the groupings and in the address, and the main search and the country picker over the map find a country by it too.
+The search of `My places` and `My trips` reads the text of the rows, so it finds a country by its label alone.
 
 ## The visited regions
 
