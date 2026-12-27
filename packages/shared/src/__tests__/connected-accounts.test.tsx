@@ -9,6 +9,8 @@ import { useIdentities } from '../account/account-queries'
 import { ConnectedAccounts } from '../account/connected-accounts'
 import { ensureRecentSignIn, ensureSecondStep } from '../auth'
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+
 vi.mock('../account/account-api', () => ({ unlinkIdentity: vi.fn() }))
 
 vi.mock('../auth', async (original) => ({
@@ -19,20 +21,27 @@ vi.mock('../auth', async (original) => ({
 
 const connectMessage = 'Disconnect your other account of that provider first.'
 
-const seed = {
-	data: [
-		{
-			provider: 'github' as const,
-			email: 'me@github.test',
+/** The accounts of `connected`, as the server page seeds them. */
+function seed(connected: SignInProvider[]) {
+	return {
+		data: connected.map((provider) => ({
+			provider,
+			email: `me@${provider}.test`,
 			created_at: '2026-11-01T00:00:00.000Z',
-		},
-	],
-	readAt: Date.now(),
+		})),
+		readAt: Date.now(),
+	}
 }
 
 /** The card, with the accounts of the query, as the account page gives them. */
-function Card({ providers }: { providers: SignInProvider[] }) {
-	const { data: identities } = useIdentities(seed)
+function Card({
+	providers,
+	connected,
+}: {
+	providers: SignInProvider[]
+	connected: SignInProvider[]
+}) {
+	const { data: identities } = useIdentities(seed(connected))
 
 	return (
 		<ConnectedAccounts
@@ -43,14 +52,17 @@ function Card({ providers }: { providers: SignInProvider[] }) {
 	)
 }
 
-/** Renders the card with one GitHub account, after a connect that the gateway refused. */
-function renderCard(providers: SignInProvider[] = ['github']) {
+/** Renders the card with the accounts of `connected`, after a connect that the gateway refused. */
+function renderCard(
+	providers: SignInProvider[] = ['github'],
+	connected: SignInProvider[] = ['github'],
+) {
 	const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
 
 	render(
 		<QueryClientProvider client={client}>
 			<UIProvider>
-				<Card providers={providers} />
+				<Card providers={providers} connected={connected} />
 			</UIProvider>
 		</QueryClientProvider>,
 	)
@@ -98,6 +110,49 @@ describe('ConnectedAccounts', () => {
 		expect(screen.getByRole('button', { name: 'Disconnect GitHub' })).toBeInTheDocument()
 
 		expect(screen.queryByText(/^Sign in with one of these/)).not.toBeInTheDocument()
+	})
+
+	it('keeps the focus on the control that takes the place of "Disconnect"', async () => {
+		vi.mocked(unlinkIdentity).mockResolvedValue(undefined)
+
+		renderCard()
+
+		screen.getByRole('button', { name: 'Disconnect GitHub' }).focus()
+
+		await disconnect()
+
+		expect(await screen.findByRole('button', { name: 'Connect GitHub' })).toHaveFocus()
+	})
+
+	it('moves the focus to the next account in an app that connects none', async () => {
+		let end = () => {}
+
+		vi.mocked(unlinkIdentity).mockReturnValue(
+			new Promise((resolve) => {
+				end = () => resolve(undefined)
+			}),
+		)
+
+		renderCard([], ['github', 'google'])
+
+		const github = screen.getByRole('button', { name: 'Disconnect GitHub' })
+
+		github.focus()
+
+		await disconnect()
+
+		await waitFor(() => expect(github).toHaveAttribute('aria-busy', 'true'))
+
+		// A disabled button would drop the focus.
+		expect(github).toBeEnabled()
+
+		await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+
+		await act(async () => end())
+
+		await waitFor(() => expect(github).not.toBeInTheDocument())
+
+		expect(screen.getByRole('button', { name: 'Disconnect Google' })).toHaveFocus()
 	})
 
 	it('comes back to the security tab after a connect', async () => {

@@ -2,7 +2,7 @@
 
 import { LockKeyhole, Pencil } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { startTransition, useState } from 'react'
+import { useState, useTransition } from 'react'
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { DateTime } from 'ui/date-time'
@@ -47,6 +47,7 @@ export function Password({ hasPassword, changedAt, hasPasskey }: PasswordProps) 
 	const setPassword = useSetPassword()
 	const removePassword = useRemovePassword()
 	const [open, setOpen] = useState(false)
+	const [closing, startClosing] = useTransition()
 
 	return (
 		<SectionCard title="Password">
@@ -95,11 +96,11 @@ export function Password({ hasPassword, changedAt, hasPasskey }: PasswordProps) 
 													label="Remove your password"
 													title="Remove your password?"
 													description="You then sign in with a passkey. You are signed out everywhere else."
-													disabled={removePassword.isPending}
+													loading={removePassword.isPending}
 													onRemove={() => {
 														setPassword.reset()
 
-														removePassword.mutate(undefined, { onSuccess: () => router.refresh() })
+														removePassword.mutate()
 													}}
 												/>
 											)}
@@ -125,8 +126,8 @@ export function Password({ hasPassword, changedAt, hasPasskey }: PasswordProps) 
 										variant="solid"
 										color="blue"
 										aria-label="Add a password"
-										// The removal took the button that had the focus.
-										autoFocus={removePassword.isSuccess}
+										// The removal took the button that had the focus. The refresh can come before it ends.
+										autoFocus={!removePassword.isIdle}
 									>
 										Add
 									</Button>
@@ -152,7 +153,7 @@ export function Password({ hasPassword, changedAt, hasPasskey }: PasswordProps) 
 								// The button that opened the dialog can go away with the refresh. One
 								// commit closes the dialog too, so the focus returns to the button
 								// that takes its place.
-								startTransition(() => {
+								startClosing(() => {
 									router.refresh()
 
 									setOpen(false)
@@ -163,6 +164,7 @@ export function Password({ hasPassword, changedAt, hasPasskey }: PasswordProps) 
 								password_breached: 'password',
 							}}
 							submitLabel="Save"
+							closing={closing}
 						>
 							{hasPassword && (
 								<Field name="currentPassword" required>

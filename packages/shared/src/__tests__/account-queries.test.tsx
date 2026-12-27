@@ -1,19 +1,39 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Factors, Identity, Passkey } from '../account/account-api'
-import { addPasskey } from '../account/account-api'
+import { addPasskey, fetchFactors } from '../account/account-api'
 import {
 	accountKeys,
 	useAddPasskey,
+	useConfirmTotp,
+	useFactors,
+	useGenerateRecoveryCodes,
 	useRemovePasskey,
+	useRemovePassword,
+	useRemoveTotp,
 	useSetEmailCodes,
+	useSetPassword,
+	useSignOutElsewhere,
+	useStartEmailChange,
 	useUnlinkIdentity,
 } from '../account/account-queries'
 
+const refresh = vi.hoisted(() => vi.fn())
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
+
 vi.mock('../account/account-api', () => ({
+	confirmTotp: vi.fn(async () => undefined),
+	fetchFactors: vi.fn(),
+	removePassword: vi.fn(async () => undefined),
+	setPassword: vi.fn(async () => undefined),
+	startEmailChange: vi.fn(async () => undefined),
+	generateRecoveryCodes: vi.fn(async () => []),
+	removeTotp: vi.fn(async () => undefined),
+	signOutElsewhere: vi.fn(async () => undefined),
 	addPasskey: vi.fn(),
 	removePasskey: vi.fn(async () => undefined),
 	setEmailCodes: vi.fn(async () => undefined),
@@ -92,7 +112,7 @@ describe('useRemovePasskey', () => {
 })
 
 describe('useUnlinkIdentity', () => {
-	it('removes only that provider from the cached list, and leaves the factors', async () => {
+	it('removes only that provider from the cached list', async () => {
 		const { client, result } = setup(() => useUnlinkIdentity())
 
 		client.setQueryData(accountKeys.identities, [identity('github'), identity('google')])
@@ -100,17 +120,80 @@ describe('useUnlinkIdentity', () => {
 		await act(() => result.current.mutateAsync('github'))
 
 		expect(client.getQueryData(accountKeys.identities)).toEqual([identity('google')])
-
-		expect(client.getQueryState(accountKeys.factors)?.isInvalidated).toBe(false)
 	})
 })
 
-describe('useSetEmailCodes', () => {
-	it('marks the factors stale', async () => {
-		const { client, result } = setup(() => useSetEmailCodes())
+describe('a change of the sign-in', () => {
+	/** Renders `hook`, and gives a function that runs its mutation with `value`. */
+	function change<Value>(
+		hook: () => { mutateAsync: (value: Value) => Promise<unknown> },
+		value: Value,
+	) {
+		const { client, result } = setup(hook)
 
-		await act(() => result.current.mutateAsync(true))
+		return { client, run: () => result.current.mutateAsync(value) }
+	}
+
+	// The recent activity comes from the server page. The proof of a change can use
+	// a recovery code, so each change also reads the factors again.
+	it.each([
+		['adds a passkey', () => change(useAddPasskey, undefined)],
+		['removes a passkey', () => change(useRemovePasskey, 'p1')],
+		['turns on the authenticator app', () => change(useConfirmTotp, '123456')],
+		['removes the authenticator app', () => change(useRemoveTotp, undefined)],
+		['turns on the emailed codes', () => change(useSetEmailCodes, true)],
+		['makes recovery codes', () => change(useGenerateRecoveryCodes, undefined)],
+		['disconnects an account', () => change(useUnlinkIdentity, 'github' as const)],
+		['ends the other sessions', () => change(useSignOutElsewhere, undefined)],
+		['removes the password', () => change(useRemovePassword, undefined)],
+	])('reads the page and the factors again when it %s', async (_, render) => {
+		vi.mocked(addPasskey).mockResolvedValue(passkey('p1'))
+
+		const { client, run } = render()
+
+		await act(run)
 
 		expect(client.getQueryState(accountKeys.factors)?.isInvalidated).toBe(true)
+
+		expect(refresh).toHaveBeenCalledOnce()
+	})
+
+	// The dialog of each of these changes refreshes the page itself.
+	it.each([
+		['sets a password', () => change(useSetPassword, { password: 'a-new-password' })],
+		['starts an email change', () => change(useStartEmailChange, 'new@example.com')],
+	])('reads the factors again when it %s', async (_, render) => {
+		const { client, run } = render()
+
+		await act(run)
+
+		expect(client.getQueryState(accountKeys.factors)?.isInvalidated).toBe(true)
+
+		expect(refresh).not.toHaveBeenCalled()
+	})
+
+	it('stays pending until the page has the new factors', async () => {
+		let read = (_: Factors) => {}
+
+		const { result } = setup(() => ({
+			factors: useFactors({ data: factors, readAt: Date.now() }),
+			confirm: useConfirmTotp(),
+		}))
+
+		vi.mocked(fetchFactors).mockReturnValue(
+			new Promise((resolve) => {
+				read = resolve
+			}),
+		)
+
+		await act(async () => result.current.confirm.mutate('123456'))
+
+		expect(result.current.confirm.isPending).toBe(true)
+
+		await act(async () => read({ ...factors, totp: true }))
+
+		await waitFor(() => expect(result.current.confirm.isSuccess).toBe(true))
+
+		expect(result.current.factors.data?.totp).toBe(true)
 	})
 })

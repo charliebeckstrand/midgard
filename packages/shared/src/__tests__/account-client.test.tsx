@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'auth'
+import { startTransition } from 'react'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it, vi } from 'vitest'
 import type { Identity, Passkey } from '../account/account-api'
@@ -28,6 +29,7 @@ type Options = {
 	tab?: AccountTab
 	totp?: boolean
 	roles?: User['roles']
+	verified?: boolean
 }
 
 /** Renders the account page, of an admin and on the security tab by default. */
@@ -39,6 +41,7 @@ function renderAccount({
 	tab = 'security',
 	totp = true,
 	roles = user.roles,
+	verified = true,
 }: Options = {}) {
 	// The seeds stay fresh, so no query calls the gateway.
 	const client = new QueryClient({
@@ -49,11 +52,11 @@ function renderAccount({
 
 	window.history.replaceState(null, '', accountTabPath(tab))
 
-	const page = (hasPassword: boolean) => (
+	const page = (hasPassword: boolean, is_verified = verified) => (
 		<QueryClientProvider client={client}>
 			<UIProvider>
 				<AccountClient
-					user={{ ...user, name, roles }}
+					user={{ ...user, name, roles, is_verified }}
 					hasPassword={hasPassword}
 					passwordChangedAt={null}
 					passkeys={{ data: passkeys, readAt }}
@@ -69,7 +72,11 @@ function renderAccount({
 	const { rerender } = render(page(hasPassword))
 
 	/** Renders the page as a refresh does after the password came or went. */
-	return { refreshWith: (hasPassword: boolean) => rerender(page(hasPassword)) }
+	return {
+		refreshWith: (hasPassword: boolean) => rerender(page(hasPassword)),
+		/** Renders the page as a refresh does after the user verified the email. */
+		verify: () => rerender(page(hasPassword, true)),
+	}
 }
 
 describe('AccountClient', () => {
@@ -331,7 +338,7 @@ describe('AccountClient', () => {
 		expect(screen.getByRole('button', { name: 'Add a passkey' })).toBeInTheDocument()
 	})
 
-	/** Answers each request by its method and path, and keeps what each one sent. */
+	/** Answers each request by its method and path, and keeps what each write sent. */
 	function stubGateway(answers: Record<string, () => Response>) {
 		const sent: Array<{ route: string; body: unknown }> = []
 
@@ -340,7 +347,9 @@ describe('AccountClient', () => {
 			vi.fn(async (request: Request) => {
 				const route = `${request.method} ${new URL(request.url).pathname}`
 
-				sent.push({ route, body: await request.json().catch(() => undefined) })
+				if (request.method !== 'GET') {
+					sent.push({ route, body: await request.json().catch(() => undefined) })
+				}
 
 				return answers[route]?.() ?? new Response(null, { status: 404 })
 			}),
@@ -621,6 +630,156 @@ describe('AccountClient', () => {
 		},
 	)
 
+	it('takes no second submit while the saved password waits for the refresh', async () => {
+		const sent = stubGateway({
+			'PUT /auth/account/password': () => new Response(null, { status: 204 }),
+		})
+
+		let commit = () => {}
+
+		// A refresh in a transition holds back the close, as the refresh of Next does.
+		refresh.mockImplementationOnce(() =>
+			startTransition(async () => {
+				await new Promise<void>((resolve) => {
+					commit = resolve
+				})
+			}),
+		)
+
+		renderAccount({ hasPassword: false })
+
+		press('Add a password')
+
+		await screen.findByRole('dialog')
+
+		type('New password', 'a-new-password')
+
+		type('Confirm password', 'a-new-password')
+
+		press('Save')
+
+		await screen.findByText(/Your new password is saved/)
+
+		expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+		const save = within(screen.getByRole('dialog')).getByRole('button', { name: /Save/ })
+
+		// A disabled button would drop the focus out of the dialog.
+		expect(save).toBeEnabled()
+
+		fireEvent.click(save)
+
+		await act(async () => commit())
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+		expect(sent).toHaveLength(1)
+	})
+
+	it.each([1, 2])('keeps the focus after the removal of one of %i passkeys', async (count) => {
+		let respond = (_: Response) => {}
+
+		vi.stubGlobal(
+			'fetch',
+			vi.fn((request: Request) =>
+				request.method === 'DELETE'
+					? new Promise<Response>((resolve) => {
+							respond = resolve
+						})
+					: Promise.resolve(new Response(null, { status: 404 })),
+			),
+		)
+
+		renderAccount({
+			passkeys: [
+				{ id: '1', name: 'One', created_at: '2026-01-01T00:00:00Z' },
+				{ id: '2', name: 'Two', created_at: '2026-02-01T00:00:00Z' },
+			].slice(0, count) as Passkey[],
+		})
+
+		screen.getByRole('button', { name: 'Remove One' }).focus()
+
+		press('Remove One')
+
+		fireEvent.click(
+			within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
+		)
+
+		await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+
+		// One removal at a time, so that an error of the first one still shows.
+		if (count === 2) {
+			press('Remove Two')
+
+			expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+		}
+
+		await act(async () => respond(new Response(null, { status: 204 })))
+
+		await waitFor(() =>
+			expect(screen.queryByRole('button', { name: 'Remove One' })).not.toBeInTheDocument(),
+		)
+
+		expect(
+			screen.getByRole('button', { name: count === 1 ? 'Add a passkey' : 'Remove Two' }),
+		).toHaveFocus()
+	})
+
+	it('drops the error of a verification link when the email is verified', async () => {
+		stubGateway({
+			'POST /auth/verify-email': () =>
+				Response.json(
+					{ message: 'Your email is already verified', code: 'email_verified' },
+					{ status: 409 },
+				),
+		})
+
+		const { verify } = renderAccount({ verified: false })
+
+		press('Send a new link')
+
+		expect(await screen.findByText('Your email is already verified')).toBeInTheDocument()
+
+		// The email was verified in another tab, so the page reads its new state.
+		expect(refresh).toHaveBeenCalledOnce()
+
+		verify()
+
+		expect(screen.queryByText('Your email is already verified')).not.toBeInTheDocument()
+	})
+
+	it('reads the page again when the account got a password in another tab', async () => {
+		stubGateway({
+			'PUT /auth/account/password': () =>
+				Response.json(
+					{ message: 'Your account already has a password.', code: 'password_exists' },
+					{ status: 409 },
+				),
+		})
+
+		const { refreshWith } = renderAccount({ hasPassword: false })
+
+		press('Add a password')
+
+		await screen.findByRole('dialog')
+
+		type('New password', 'a-new-password')
+
+		type('Confirm password', 'a-new-password')
+
+		press('Save')
+
+		expect(await screen.findByText('Your account already has a password.')).toBeInTheDocument()
+
+		expect(refresh).toHaveBeenCalledOnce()
+
+		refreshWith(true)
+
+		expect(screen.getByLabelText('Current password')).toBeInTheDocument()
+
+		expect(screen.getByLabelText('New password')).toHaveValue('a-new-password')
+	})
+
 	it('shows only the last result, and focuses "Add", after a new password and its removal', async () => {
 		stubGateway({
 			'PUT /auth/account/password': () => new Response(null, { status: 204 }),
@@ -671,6 +830,29 @@ describe('AccountClient', () => {
 		await add()
 
 		expect(screen.queryByText(/Your password is removed/)).not.toBeInTheDocument()
+	})
+
+	it('focuses "Add" when the page has no password before the removal ends', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(() => new Promise(() => {})),
+		)
+
+		const { refreshWith } = renderAccount({
+			passkeys: [{ id: '1', created_at: '2026-01-01T00:00:00Z' }] as Passkey[],
+		})
+
+		press('Remove your password')
+
+		fireEvent.click(
+			within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
+		)
+
+		await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+
+		refreshWith(false)
+
+		expect(screen.getByRole('button', { name: 'Add a password' })).toHaveFocus()
 	})
 
 	it('gives the card of the other devices one title, with a description', () => {

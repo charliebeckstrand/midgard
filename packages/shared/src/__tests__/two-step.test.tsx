@@ -8,11 +8,14 @@ import type { Factors } from '../account/account-api'
 import {
 	confirmTotp,
 	generateRecoveryCodes,
+	removeTotp,
 	setEmailCodes,
 	startTotpSetup,
 } from '../account/account-api'
 import { TwoStep } from '../account/two-step'
 import { RequestError } from '../auth'
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
 vi.mock('../account/account-api', () => ({
 	confirmTotp: vi.fn(async () => undefined),
@@ -166,6 +169,25 @@ describe('TwoStep', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
 
 		expect(await screen.findByRole('button', { name: 'Add an authenticator app' })).toHaveFocus()
+	})
+
+	it('moves the focus to "Add" after the removal of an authenticator app', async () => {
+		// The removal ends after the page reads the new factors.
+		vi.mocked(removeTotp).mockReturnValue(new Promise(() => {}))
+
+		const { update } = renderTwoStep(factors({ enabled: true, totp: true }))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Remove the authenticator app' }))
+
+		fireEvent.click(
+			within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
+		)
+
+		await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+
+		update(factors({}))
+
+		expect(screen.getByRole('button', { name: 'Add an authenticator app' })).toHaveFocus()
 	})
 
 	it('moves the focus to the new authenticator app after its setup', async () => {
