@@ -2,9 +2,13 @@
 
 import { useCallback } from 'react'
 import { useControllableBinding } from '../../hooks/use-controllable'
+import { resolveOption } from '../../utilities/resolve-option'
 import type { GridSortState } from './context'
 import { EMPTY_SORT, nextSort } from './engine/grid-sort/state'
 import type { GridSortOptions } from './grid-data-types'
+
+/** The look of the sort button of the phone layout, for a `toolbar` that does not set it. */
+const SORT_BUTTON = { iconOnly: true }
 
 /**
  * Owns the grid's controllable sort. The resolved list is ordered and never
@@ -30,7 +34,7 @@ export function useGridSort(config: GridSortOptions | undefined): {
 
 	const cycle = config?.cycle
 
-	const toolbar = config?.toolbar ?? true
+	const button = resolveOption(config?.toolbar ?? true, SORT_BUTTON)
 
 	const toggleSort = useCallback(
 		(column: string | number, additive: boolean) =>
@@ -43,7 +47,7 @@ export function useGridSort(config: GridSortOptions | undefined): {
 		setSort,
 		toggleSort,
 		clearable: cycle !== 'toggle',
-		sortButton: toolbar !== false,
-		sortIconOnly: typeof toolbar === 'boolean' || (toolbar.iconOnly ?? true),
+		sortButton: button !== null,
+		sortIconOnly: button?.iconOnly ?? true,
 	}
 }

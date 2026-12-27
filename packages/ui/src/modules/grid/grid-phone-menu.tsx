@@ -51,9 +51,8 @@ function sortableColumns({
 }
 
 /**
- * Whether the phone layout has a control to show in the toolbar: a column that
- * sorts, unless the toolbar has no sort button, or a column that filters.
- * @internal
+ * Whether the phone layout has a control to show in the toolbar: a sort menu
+ * with a column, or a column that filters. @internal
  */
 export function hasPhoneMenu({
 	columns,
