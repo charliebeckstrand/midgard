@@ -71,7 +71,7 @@ export type FormDrawerProps<V extends Record<string, unknown>> = {
 }
 
 /**
- * The half-height drawer that a record form sits in: the title and the
+ * The drawer that a record form sits in: the title and the
  * close, the fields in two columns from `sm`, and Cancel and the submit button.
  * The message of a refused write shows at the buttons, because the fields
  * scroll. A close asks before it drops an entry, and a refresh keeps the entry.
@@ -160,10 +160,8 @@ export function FormDrawer<V extends Record<string, unknown>>({
 					<FormDraft name={draft} />
 
 					<DrawerBody>
-						{/* Two columns from `sm`, which is what keeps the form short enough for
-					    the panel to hold all of it: stacked, these fields run past any
-					    screen and the reader scrolls to reach the button they are aiming
-					    for. */}
+						{/* Two columns from `sm` make the form shorter, so the panel shows more of
+					    it before the fields scroll. */}
 						<Columns columns={{ initial: 1, sm: 2 }} gap="xl" align="start" className="pb-6">
 							{children}
 						</Columns>
