@@ -2,16 +2,20 @@
 
 import { X } from 'lucide-react'
 import type { DOMAttributes } from 'react'
+import { cn } from '../../core/cn'
 import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
+import { k } from '../../recipes/kata/panel'
 import { IconButton } from '../icon-button'
 
 /**
  * The X close of a panel header: a `bare` icon button with the label "Close"
  * in the language of the reader. It stays live in a locked scope, as
  * `ButtonClose` does. `CommandPalette` also puts it at the end of the line of
- * its search field. It is a client part because it reads the language for its
- * `aria-label`, so the file of `ButtonClose` stays static.
+ * its search field. Its end margin puts the X in line with the icon of a
+ * `plain` icon button at the end of the content under it. It is a client part
+ * because it reads the language for its `aria-label`, so the file of
+ * `ButtonClose` stays static.
  *
  * @internal
  */
@@ -25,6 +29,7 @@ export function ButtonCloseX({
 		<IconButton
 			{...handlers}
 			lockable={false}
+			className={cn(k.close)}
 			data-slot={slot}
 			aria-label={intl.formatMessage(intlMessages.close)}
 			icon={X}

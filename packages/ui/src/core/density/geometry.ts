@@ -147,6 +147,7 @@ export const geometry = {
 	// The line of the label and this padding make the box of a bare icon button.
 	'space.button.row': (step) => (bareBox(step) - lineHeight(step)) / 2,
 	'space.control.y': padY,
+	'space.panel.close': (step) => (boxHeight(step) - bareBox(step)) / 2,
 	'space.progress.label': (step) => 8 + toLeading(smallTextSize(step)),
 	'space.query.grip': (step) => 1 + 10 + boxHeight(step) / 2 - 12,
 } as const satisfies Record<string, (step: DensityStep) => number>

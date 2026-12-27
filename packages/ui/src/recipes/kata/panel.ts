@@ -2,7 +2,7 @@
  * Panel kata: the unit of the panel slots that `createPanel` gives by default.
  * `stack` is the column of the slots, at the gap of the slot rhythm, which a
  * region inside a panel takes to keep that rhythm. `bar` is the header of a
- * closable panel. `scroll` is the scroll region of a region inside a panel,
+ * closable panel, and `close` is the X close. `scroll` is the scroll region of a region inside a panel,
  * with the room of a panel body for the focus rings of its content. `slide`
  * holds the parts of a dialog whose tab panels slide from edge to edge.
  * `motion` is the motion of the panel of an overlay, and of the dim under it.
@@ -41,5 +41,12 @@ const slide = {
 
 export const k = defineKata(
 	{ extends: panel },
-	{ stack, bar, scroll: [fit.scroll, dan.space.panel.room], slide, motion: ugoki.panel },
+	{
+		stack,
+		bar,
+		close: dan.space.panel.close,
+		scroll: [fit.scroll, dan.space.panel.room],
+		slide,
+		motion: ugoki.panel,
+	},
 )
