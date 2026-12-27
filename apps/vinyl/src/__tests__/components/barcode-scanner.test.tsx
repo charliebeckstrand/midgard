@@ -63,6 +63,14 @@ it('gives the barcode that the camera sees', async () => {
 	await waitFor(() => expect(onScan).toHaveBeenCalledExactlyOnceWith(BARCODE))
 })
 
+it('reads on after a barcode that the page refuses', async () => {
+	read.mockResolvedValueOnce(BARCODE).mockResolvedValue('5099902987613')
+
+	const { onScan } = setup()
+
+	await waitFor(() => expect(onScan.mock.calls).toEqual([[BARCODE], ['5099902987613']]))
+})
+
 it('reads nothing while a record covers it', async () => {
 	setup({ paused: true })
 
@@ -95,6 +103,8 @@ it('says so when the decoder does not load', async () => {
 	setup()
 
 	expect(await screen.findByText("Couldn't start the scanner")).toBeInTheDocument()
+
+	expect(screen.getByLabelText('Camera')).toHaveClass('hidden')
 })
 
 it('turns the camera off when it closes', async () => {

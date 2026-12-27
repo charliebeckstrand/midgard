@@ -51,7 +51,7 @@ function Viewfinder({ finding, paused, onScan }: ViewfinderProps) {
 
 		let ended = false
 
-		const readUntilScan = async () => {
+		const readFrames = async () => {
 			// The decoder loads on the first scan, because most visits scan nothing.
 			const { createBarcodeReader } = await import('./barcode-reader')
 
@@ -64,13 +64,13 @@ function Viewfinder({ finding, paused, onScan }: ViewfinderProps) {
 
 				const barcode = pass(seen)
 
-				if (barcode !== null) return onScan(barcode)
+				if (barcode !== null) onScan(barcode)
 
 				await new Promise((resolve) => setTimeout(resolve, READ_EVERY_MS))
 			}
 		}
 
-		readUntilScan().catch(() => {
+		readFrames().catch(() => {
 			if (!ended) setBroken(true)
 		})
 
@@ -86,7 +86,8 @@ function Viewfinder({ finding, paused, onScan }: ViewfinderProps) {
 				muted
 				playsInline
 				aria-label="Camera"
-				className="absolute inset-0 -z-10 size-full object-cover"
+				// The text stands alone when nothing reads the picture.
+				className={cn('absolute inset-0 -z-10 size-full object-cover', broken && 'hidden')}
 			/>
 
 			<Flex direction="col" justify="center" align="center" gap="xl" className="grow px-6">
