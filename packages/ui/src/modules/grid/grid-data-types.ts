@@ -6,6 +6,7 @@ import type { scale } from '../../recipes/kata/table'
 import type { ReorderDetail } from '../../types/reorder-detail'
 import type { GridSortState } from './context'
 import type { GridExportable } from './engine/grid-export/types'
+import type { GridPhoneLeadSize } from './engine/grid-phone'
 import type { PinSide } from './engine/grid-pin/overrides'
 import type { GridCellClick, GridCellClickContext, GridRowClick } from './engine/grid-row/cell'
 import type { GridCellRef, GridEditableOptions } from './grid-editing-types'
@@ -1013,10 +1014,11 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	/**
 	 * A picture at the start of each row of the {@link GridDataProps.phoneColumns}
 	 * layout, such as an icon on a tint, an `Avatar`, or a cover. Its box is on
-	 * the center of the lines of the row, and {@link GridDataProps.phoneLeadSize} sets
-	 * the size. It shows only below the `sm` breakpoint. Each shown column then has a line of its own, and the controls of
-	 * the row are on the center of the lines too. When the picture tells something that the shown columns do not,
-	 * give it an accessible name, such as the `label` of an `Icon`.
+	 * the center of the lines of the row, and {@link GridDataProps.phoneLeadSize}
+	 * sets its size. It shows only below the `sm` breakpoint. Each shown column
+	 * then has a line of its own, and the controls of the row are on the center of
+	 * the lines too. When the picture tells something that the shown columns do
+	 * not, give it an accessible name, such as the `label` of an `Icon`.
 	 *
 	 * Keep the identity of the function between renders, as for `columns`: a new
 	 * function renders each row again.
@@ -1029,7 +1031,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * at `md`, and 80px at `lg`. A row is at least 16px higher than its picture.
 	 * @defaultValue 'sm'
 	 */
-	phoneLeadSize?: 'sm' | 'md' | 'lg'
+	phoneLeadSize?: GridPhoneLeadSize
 
 	/** The row selection, controlled or uncontrolled, and the action bar while rows are selected ({@link GridSelectionOptions}). */
 	selection?: GridSelectionOptions<T>
