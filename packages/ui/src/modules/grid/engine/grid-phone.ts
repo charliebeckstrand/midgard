@@ -23,6 +23,9 @@ import { isNewRowAddColumn } from './grid-new-row-column'
  */
 type GridPhonePlace = 'title' | 'value' | 'last' | 'start' | 'end' | 'hidden'
 
+/** The sizes of {@link GridDataProps.phoneLeadSize}. @internal */
+export type GridPhoneLeadSize = keyof typeof k.phone.lead.size
+
 /** The columns of the phone layout of a grid. @internal */
 export type GridPhone = {
 	/** The ids of the shown columns, as text, the title first. */
@@ -34,6 +37,8 @@ export type GridPhone = {
 	lastFrom: number
 	/** The picture at the start of a row (see {@link GridDataProps.phoneLead}). */
 	lead?: (row: never) => ReactNode
+	/** The size of the picture (see {@link GridDataProps.phoneLeadSize}). */
+	leadSize: GridPhoneLeadSize
 }
 
 /**
@@ -47,6 +52,7 @@ export function shownPhone(
 	phoneColumns: NonNullable<GridDataProps<unknown>['phoneColumns']>,
 	hidden: ReadonlySet<string>,
 	lead?: GridPhone['lead'],
+	leadSize: GridPhoneLeadSize = 'sm',
 ): GridPhone | null {
 	const shown = (ids: readonly unknown[]) => ids.map(String).filter((id) => !hidden.has(id))
 
@@ -56,12 +62,17 @@ export function shownPhone(
 
 	const ids = [...first, ...last]
 
-	return ids.length > 0 ? { ids, lastFrom: first.length, lead } : null
+	return ids.length > 0 ? { ids, lastFrom: first.length, lead, leadSize } : null
 }
 
-/** Whether two phone layouts show the same columns on the same lines, after the same picture. @internal */
+/** Whether two phone layouts show the same columns on the same lines, after the same picture of the same size. @internal */
 export function samePhone(a: GridPhone | null, b: GridPhone | null): boolean {
-	return a?.lastFrom === b?.lastFrom && a?.lead === b?.lead && sameElements(a?.ids, b?.ids)
+	return (
+		a?.lastFrom === b?.lastFrom &&
+		a?.lead === b?.lead &&
+		a?.leadSize === b?.leadSize &&
+		sameElements(a?.ids, b?.ids)
+	)
 }
 
 /**
@@ -75,7 +86,7 @@ export function phoneRowClass(phone: GridPhone | null): string | undefined {
 	return cn(
 		k.phone.row,
 		phone.lastFrom < phone.ids.length && k.phone.last,
-		phone.lead && k.phone.lead.row,
+		phone.lead && [k.phone.lead.row, k.phone.lead.size[phone.leadSize].row],
 	)
 }
 

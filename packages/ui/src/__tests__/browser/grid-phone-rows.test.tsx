@@ -139,40 +139,45 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 		return top + height / 2
 	}
 
-	it.each<{ phoneColumns: GridProps<Row>['phoneColumns'] }>([
-		{ phoneColumns: ['name'] },
-		{ phoneColumns: ['name', 'id', ['count']] },
-	])('puts the picture on the center of the row, beside its lines: $phoneColumns', (props) => {
-		const { container, row, cell } = renderPhone({
-			...props,
-			phoneLead: () => <i data-testid="lead" className="size-full" />,
-		})
+	it.each<Pick<GridProps<Row>, 'phoneColumns' | 'phoneLeadSize'> & { size: number }>([
+		{ phoneColumns: ['name'], size: 40 },
+		{ phoneColumns: ['name', 'id', ['count']], size: 40 },
+		{ phoneColumns: ['name', 'id'], phoneLeadSize: 'md', size: 60 },
+		{ phoneColumns: ['name'], phoneLeadSize: 'lg', size: 80 },
+	])(
+		'puts a picture of $size px on the center of the row, beside $phoneColumns',
+		({ size, ...props }) => {
+			const { container, row, cell } = renderPhone({
+				...props,
+				phoneLead: () => <i data-testid="lead" className="size-full" />,
+			})
 
-		const picture = present(row.querySelector('[data-testid=lead]'), 'the picture')
+			const picture = present(row.querySelector('[data-testid=lead]'), 'the picture')
 
-		const box = picture.getBoundingClientRect()
+			const box = picture.getBoundingClientRect()
 
-		expect([box.width, box.height]).toEqual([40, 40])
+			expect([box.width, box.height]).toEqual([size, size])
 
-		// The rule of the row takes 1px of its height.
-		expect(Math.abs(middle(picture) - middle(row))).toBeLessThanOrEqual(0.5)
+			// The rule of the row takes 1px of its height.
+			expect(Math.abs(middle(picture) - middle(row))).toBeLessThanOrEqual(0.5)
 
-		expect(box.left).toBe(row.getBoundingClientRect().left)
+			expect(box.left).toBe(row.getBoundingClientRect().left)
 
-		// The title is pinned, and the picture is outside its clip.
-		expect(present(picture.closest('td'), 'the cell')).not.toBe(cell('name'))
+			// The title is pinned, and the picture is outside its clip.
+			expect(present(picture.closest('td'), 'the cell')).not.toBe(cell('name'))
 
-		// 12px is between the picture and the text of the title.
-		const text = present(cell('name').querySelector('[data-grid-content]'), 'the title')
+			// 12px is between the picture and the text of the title.
+			const text = present(cell('name').querySelector('[data-grid-content]'), 'the title')
 
-		expect(text.getBoundingClientRect().left - box.right).toBeCloseTo(12, 0)
+			expect(text.getBoundingClientRect().left - box.right).toBeCloseTo(12, 0)
 
-		expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(56)
+			expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(size + 16)
 
-		const region = getSlot(container, 'table')
+			const region = getSlot(container, 'table')
 
-		expect(region.scrollWidth).toBe(region.clientWidth)
-	})
+			expect(region.scrollWidth).toBe(region.clientWidth)
+		},
+	)
 
 	it('gives each column a line and centers the controls on the row beside a picture', () => {
 		const { row, cell } = renderPhone({
