@@ -8,7 +8,6 @@ import { useHeadless } from '../../primitives/headless/context'
 import type { PolymorphicProps } from '../../primitives/polymorphic'
 import { Polymorphic } from '../../primitives/polymorphic'
 import { TouchTarget } from '../../primitives/touch'
-import type { ButtonVariants } from '../../recipes/kata/button'
 import { k } from '../../recipes/kata/button'
 import { Loading } from '../loading'
 import { disabledProps, loadingProps, lockedProps } from './button-constants'
@@ -20,14 +19,10 @@ import { useButtonHeldFocus } from './use-button-held-focus'
 
 /**
  * The props of {@link ButtonElement}: the props of the button with no tooltip.
- * It takes each variant of the recipe. `flush` is one of them, and only
- * `IconButton` gives it, because it cancels the padding of an icon-only button.
  *
  * @internal
  */
-export type ButtonElementProps = Omit<ButtonBaseProps, 'variant'> & {
-	variant?: ButtonVariants['variant']
-} & PolymorphicProps<'button', 'prefix'>
+export type ButtonElementProps = ButtonBaseProps & PolymorphicProps<'button', 'prefix'>
 
 /** The element of a `Button` or an `IconButton`, which its tooltip describes. @internal */
 export function ButtonElement({

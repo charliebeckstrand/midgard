@@ -74,9 +74,9 @@ export const k = defineKata(
 			plain: focus.inset,
 			bare,
 			// A bare button whose padding takes no room: a negative margin cancels
-			// it, so the glyph lines up with the content around the button. The hit
+			// it, so the glyph or the label lines up with the content around it. The hit
 			// area centers on the box, so it keeps its floor (`TouchTarget`).
-			flush: [...bare, dan.space.button.flush],
+			flush: [...bare, dan.space.button.flush.icon, dan.space.button.flush.label],
 		},
 		// The colors at rest in the standard and the extended hues, and the hover,
 		// from the palette of iro. A flush button takes the colors of a bare one.
@@ -111,6 +111,8 @@ export type ButtonVariants = Omit<VariantProps<typeof k>, 'variant' | 'color'> &
 	/**
 	 * The fill style of the button. When the prop is unset in a surface that sets
 	 * a variant, such as the actions of an alert, the button takes that variant.
+	 * `flush` is a `bare` button whose padding takes no room, so its content lines
+	 * up with the content around it.
 	 * @defaultValue 'solid'
 	 */
 	variant?: VariantProps<typeof k>['variant']
