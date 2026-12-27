@@ -178,7 +178,7 @@ function drawerTrail(
 /**
  * The overview of a region: a card of each office with a race in the region,
  * which leads to the office. Under the cards, a link leads to the page of the
- * region, except on a page of that region.
+ * region, except on a page of that region, or for a region with no page.
  */
 function RegionOverview({
 	election,
@@ -548,7 +548,7 @@ function usePlace(
  * - The overview of a subregion: a card of each race on its ballots, which
  *   leads to the race in the subregion.
  * - A region-wide office or a district: the race, with a Segment between its
- *   overview and its subregions on a map.
+ *   overview and its subregions on a map, where the country has subregions.
  * - The House: the delegation of the region, then a card of each district.
  * - A subregion: the race in that subregion, with a Segment between a detailed and a
  *   condensed layout of the candidates.

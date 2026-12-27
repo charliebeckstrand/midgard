@@ -174,7 +174,8 @@ function RaceFacts({
 
 /**
  * One race in full, the body of the Drawer on a region-wide race or a district.
- * A Segment at the top switches between two views:
+ * A Segment at the top switches between two views. In a country with no
+ * subregions, the race has only the overview, and no Segment.
  *
  * - Overview: the candidates with their party and votes, then the facts of the
  *   race. A race that a runoff decides then has its first round, closed.

@@ -1,7 +1,7 @@
 # Elections
 
 Election results by state, district, and county.
-The app shows two elections of 2026:
+The app shows these elections of 2026:
 
 - The midterms of the US: the Senate, the House, and the governors.
 - The general election of Brazil: the president, the Senate, and the governors.
@@ -23,8 +23,8 @@ pnpm --filter elections test
 
 ## The results
 
-[civicAPI](https://civicapi.org) gives the results of the US and Brazil.
 The repository holds the result of New Zealand ("The declared results", below).
+[civicAPI](https://civicapi.org) gives the results of the US and Brazil.
 It is free, needs no key, and asks for attribution, which the footer of each page with results gives.
 The server of the app is the only reader.
 `src/server/civic.ts` reads `race/{id}`, and the reader of the country (`reader.ts` in `src/countries/<code>`) reads each field of the answer into the types of the app.

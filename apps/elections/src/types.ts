@@ -88,11 +88,11 @@ export type FirstRound = {
 	candidates: Candidate[]
 }
 
-/** One region of a national race: a state, or a district such as `ga-06`. */
+/** One region of a national race: a state, an electorate, or a district such as `ga-06`. */
 export type RegionRace = {
 	/** The key of the region, such as `ga` or `ga-06`. */
 	key: string
-	/** The id of the race of the region, for `race/{id}`. */
+	/** The id of the race of the region, for `race/{id}`. In a declared result, it names no race of civicAPI. */
 	raceId: number
 	reporting: number
 	/** The candidates, most votes first. */

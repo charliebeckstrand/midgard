@@ -1,20 +1,33 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { fetchRace } from '../api/race-api'
+import { fetchSubregionShapes, fetchSubregions } from '../api/region-api'
+import { ElectionDrawer } from '../components/election-drawer'
+import { ElectionRacesProvider } from '../components/election-drawer/context'
+import { OverviewView } from '../components/election-views/views'
 import { NationalMap, regionRows } from '../components/national-map'
 import { PartyVoteTable } from '../components/party-vote-table'
+import { loadSubregionMap } from '../components/race-detail/load-subregion-map'
+import { RaceSearchProvider } from '../components/race-search'
 import { COUNTRIES } from '../countries'
 import { COUNTRY_ATLASES } from '../countries/atlases'
 import { NZ_HOUSE_2026 } from '../countries/nz/house-2026'
 import { findRegion } from '../elections/regions'
 import { findContest, findElection } from '../elections/registry'
+import { useSubregions } from '../queries/region-queries'
+import { drawerSeed } from '../server/drawer'
+import { readSection } from '../server/params'
+import { readPreview } from '../server/preview'
+import { race } from '../server/races'
 import { listedElections } from '../server/results'
+import { countryPaths } from '../server/shape-paths'
 import { subregionFeatures } from '../server/subregion-features'
 import { subregions } from '../server/subregions'
 import { atlasIds } from '../utilities/atlas-shapes'
 import { drawerHref, drawerStep, readDrawerStep } from '../utilities/elections-url'
-import { previewScope, scopePath } from '../utilities/preview'
 import { searchGroups } from '../utilities/race-search'
 import { civicRaceId, partyVoteRows, raceWinner, readEntries } from '../utilities/results'
 import { stubBox } from './fixtures/measured-box'
@@ -27,6 +40,19 @@ vi.mock('next/navigation', () => ({
 vi.mock('../server/races', () => ({
 	nationalRace: vi.fn(() => new Promise(() => {})),
 	race: vi.fn(),
+}))
+
+vi.mock('next/server', () => ({ connection: async () => undefined }))
+
+vi.mock('../api/race-api', () => ({ fetchRace: vi.fn(() => new Promise(() => {})) }))
+
+vi.mock('../api/region-api', () => ({
+	fetchSubregionShapes: vi.fn(() => new Promise(() => {})),
+	fetchSubregions: vi.fn(async () => []),
+}))
+
+vi.mock('../components/race-detail/load-subregion-map', () => ({
+	loadSubregionMap: vi.fn(() => new Promise(() => {})),
 }))
 
 const election = findElection('2026', 'nz', 'general')
@@ -118,6 +144,11 @@ describe('an electorate, which is its own race', () => {
 		const href = drawerHref('/2026/nz/general', drawerStep(region, { office: 'house' }))
 
 		expect(readDrawerStep(election, new URLSearchParams(href.split('?')[1]))).toEqual(step)
+
+		// An office that the election does not have is dropped, and the race stays.
+		const wrong = new URLSearchParams('region=auckland-central&office=senate')
+
+		expect(readDrawerStep(election, wrong)).toEqual(step)
 	})
 
 	it('has one row in the search, with or without the macrons of its name', () => {
@@ -132,18 +163,97 @@ describe('an electorate, which is its own race', () => {
 		expect(find('Kaikōura')).toEqual(find('kaikoura'))
 	})
 
-	it('previews with the page of the House, because it has no page', () => {
-		const page = { region: null, contest: null, district: null }
+	it('previews its own result with the map of the House, because it has no page', async () => {
+		const { title, images } = await readPreview(
+			election,
+			{ region: null, contest: null, district: null },
+			Promise.resolve({ region: 'auckland-central' }),
+		)
 
-		const results = [{ contest, national: NZ_HOUSE_2026, entries }]
+		expect(title).toBe('Auckland Central House, 2026 General Election')
 
-		const step = drawerStep(region, { office: 'house' })
+		expect(images).toMatchObject({
+			url: '/2026/nz/general/house/preview-image',
+			alt: expect.stringContaining('House, 2026 General Election'),
+		})
 
-		const scope = previewScope(election, results, page, step)
+		expect(images).not.toMatchObject({ alt: expect.stringContaining('Auckland') })
+	})
 
-		expect(scope.region).toBe(region)
+	it('has no page of its own', async () => {
+		const section = (name: string) =>
+			readSection(
+				Promise.resolve({ year: '2026', country: 'nz', election: 'general', section: name }),
+			)
 
-		expect(scopePath(election, scope)).toBe('/2026/nz/general/house')
+		expect((await section('house')).kind).toBe('office')
+
+		await expect(section('auckland-central')).rejects.toThrow()
+	})
+
+	it('opens in the Drawer with its race alone, and reads no race', async () => {
+		window.history.replaceState(null, '', '/2026/nz/general?region=auckland-central')
+
+		expect(
+			await drawerSeed(election, races, Promise.resolve({ region: 'auckland-central' })),
+		).toBeNull()
+
+		expect(race).not.toHaveBeenCalled()
+
+		render(
+			h(QueryClientProvider, {
+				client: new QueryClient(),
+				children: h(ElectionRacesProvider, {
+					races,
+					children: h(RaceSearchProvider, {
+						children: h(ElectionDrawer, { election, seed: null }),
+					}),
+				}),
+			}),
+		)
+
+		const dialog = within(screen.getByRole('dialog', { name: 'Auckland Central' }))
+
+		const winner = raceWinner(electorate('auckland-central'))
+
+		expect(dialog.getAllByText(winner ?? '').length).toBeGreaterThan(0)
+
+		expect(dialog.queryByRole('radiogroup', { name: 'View' })).toBeNull()
+
+		expect(dialog.queryByRole('link')).toBeNull()
+
+		expect(fetchRace).not.toHaveBeenCalled()
+
+		expect(loadSubregionMap).not.toHaveBeenCalled()
+
+		expect(fetchSubregionShapes).not.toHaveBeenCalled()
+	})
+})
+
+describe('the overview of the election', () => {
+	it('shows the party vote', async () => {
+		const view = await OverviewView({
+			election,
+			results: [{ contest, national: NZ_HOUSE_2026, entries }],
+		})
+
+		render(h(QueryClientProvider, { client: new QueryClient(), children: view }))
+
+		expect(screen.getByRole('table', { name: 'Party vote' })).toBeInTheDocument()
+	})
+})
+
+describe('useSubregions', () => {
+	it('reads only the countries that have subregions, each under its own code', async () => {
+		const client = new QueryClient()
+
+		const { result } = renderHook(() => useSubregions(['nz', 'br']), {
+			wrapper: ({ children }) => h(QueryClientProvider, { client, children }),
+		})
+
+		await waitFor(() => expect([...result.current.keys()]).toEqual(['br']))
+
+		expect(vi.mocked(fetchSubregions).mock.calls.map(([country]) => country)).toEqual(['br'])
 	})
 })
 
@@ -177,6 +287,25 @@ describe('PartyVoteTable', () => {
 })
 
 describe('the two maps', () => {
+	it('puts the maps side by side in a picture, with no overlap', () => {
+		const { paths } = countryPaths('nz')
+
+		const [general, maori] = COUNTRY_ATLASES.nz.map((atlas) => atlasIds(atlas))
+
+		/** The least and the greatest x of the shapes of one map. */
+		const span = (ids: ReadonlySet<string> | undefined) => {
+			const xs = [...paths]
+				.filter(([id]) => ids?.has(id))
+				.flatMap(([, path]) => [...path.matchAll(/M(-?[\d.]+)/g)].map((match) => Number(match[1])))
+
+			return [Math.min(...xs), Math.max(...xs)] as const
+		}
+
+		expect(paths.size).toBe(regions.length)
+
+		expect(span(general)[1]).toBeLessThan(span(maori)[0])
+	})
+
 	it('shows the electorates of one map at a time', async () => {
 		stubBox(1000, 625)
 
