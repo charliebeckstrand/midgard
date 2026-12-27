@@ -11,8 +11,9 @@ type SearchFailure = {
 }
 
 /**
- * Tells a search that failed from one that found nothing, because the list of an
- * `AddressInput` is empty for both. The failure stays until a search answers.
+ * Holds whether the last search of an `AddressInput` failed, which the field does
+ * not say itself. The failure stays until a search answers, because the service
+ * is not known to work before that.
  *
  * @param provider - The provider of the search. Hold its identity.
  */

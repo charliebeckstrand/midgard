@@ -236,7 +236,7 @@ function StopFields({ row, days, provider, savedMatches }: StopFieldsProps) {
 
 					<Message name={row.name('match')} />
 
-					{failed ? <Message severity="warning">{SEARCH_UNAVAILABLE}</Message> : null}
+					{failed && !named ? <Message severity="warning">{SEARCH_UNAVAILABLE}</Message> : null}
 				</Control>
 			</ColumnsItem>
 

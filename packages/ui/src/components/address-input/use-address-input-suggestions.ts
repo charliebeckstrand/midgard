@@ -98,10 +98,10 @@ export function useAddressInputSuggestions({
 
 					setLoading(false)
 
-					// The menu stays closed. An open one says "No results", which is not
-					// known here, and it covers a message under the field.
-					setReady(false)
+					setReady(true)
 
+					// An empty list is also what a genuine no-match gives. The rejection
+					// thus goes to the caller, which tells the two apart.
 					notifyError(error)
 				})
 		}, delay)

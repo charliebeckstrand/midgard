@@ -150,6 +150,11 @@ describe('TripStopsField', () => {
 		expect(screen.getByRole('combobox', { name: 'Place 1' })).not.toHaveAccessibleDescription(
 			SEARCH_UNAVAILABLE,
 		)
+
+		// Coordinates need no search.
+		fireEvent.change(search, { target: { value: '45.7184, -123.9351' } })
+
+		expect(search).not.toHaveAccessibleDescription(SEARCH_UNAVAILABLE)
 	})
 
 	it('visits a saved place that the reader selects, and asks for no category', async () => {

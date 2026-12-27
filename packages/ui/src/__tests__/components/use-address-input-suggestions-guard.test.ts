@@ -87,7 +87,7 @@ describe('useAddressInputSuggestions guards', () => {
 
 		expect(result.current.loading).toBe(false)
 
-		expect(result.current.ready).toBe(false)
+		expect(result.current.ready).toBe(true)
 
 		expect(result.current.suggestions).toEqual([])
 	})

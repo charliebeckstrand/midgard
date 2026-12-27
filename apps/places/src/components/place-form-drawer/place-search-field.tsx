@@ -1,7 +1,7 @@
 'use client'
 
 import { LocateFixed } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { AddressSuggestion } from 'ui/address-input'
 import { AddressInput } from 'ui/address-input'
 import { Button } from 'ui/button'
@@ -90,6 +90,10 @@ export function PlaceSearchField({
 	)
 
 	const { searchProps, failed } = useSearchFailure(provider)
+
+	const failureId = useId()
+
+	const { value: match } = useFormValue<AddressSuggestion>('place')
 
 	const search = useRef<HTMLInputElement>(null)
 
@@ -199,7 +203,13 @@ export function PlaceSearchField({
 				placeholder="Search or enter coordinates"
 			/>
 
-			{failed ? <Message severity="warning">{SEARCH_UNAVAILABLE}</Message> : null}
+			{/* Its own id, because the message of the location can show at the same
+			    time and a warning takes its id from the Field. */}
+			{failed && !isPositionMatch(match) ? (
+				<Message severity="warning" id={failureId}>
+					{SEARCH_UNAVAILABLE}
+				</Message>
+			) : null}
 
 			{problem === undefined ? null : <Message severity="warning">{problem}</Message>}
 

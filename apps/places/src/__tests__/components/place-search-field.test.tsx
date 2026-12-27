@@ -166,6 +166,15 @@ describe('PlaceSearchField', () => {
 
 		expect(search).toHaveAttribute('aria-expanded', 'false')
 
+		// Coordinates need no search, and a name does again.
+		fireEvent.change(search, { target: { value: '45.7184, -123.9351' } })
+
+		expect(search).not.toHaveAccessibleDescription(SEARCH_UNAVAILABLE)
+
+		fireEvent.change(search, { target: { value: 'Harbor' } })
+
+		expect(search).toHaveAccessibleDescription(SEARCH_UNAVAILABLE)
+
 		stubInn()
 
 		await pick(search, 'Harbor Inn')
@@ -479,6 +488,28 @@ describe('Use my location', () => {
 
 		await waitFor(() =>
 			expect(fetchMock.mock.lastCall?.[0]).toMatch(/q=Harbor.*lat=45\.7184&lon=-123\.9351$/),
+		)
+	})
+
+	it('describes the search with a failed search and a refused location at once', async () => {
+		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 429 }))
+
+		const { refuse } = stubLocation()
+
+		const { search } = renderFields({ address: '' })
+
+		fireEvent.focus(search)
+
+		fireEvent.change(search, { target: { value: 'Harbor' } })
+
+		await waitFor(() => expect(search).toHaveAccessibleDescription(SEARCH_UNAVAILABLE))
+
+		fireEvent.click(button())
+
+		refuse(3)
+
+		expect(search).toHaveAccessibleDescription(
+			`${SEARCH_UNAVAILABLE} Your location was not found. Try again.`,
 		)
 	})
 

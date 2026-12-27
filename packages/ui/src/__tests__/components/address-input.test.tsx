@@ -1076,11 +1076,16 @@ describe('AddressInput onError', () => {
 
 		await waitFor(() => expect(input).toBeCollapsed())
 
-		await clock.user.type(input, 'c')
+		expect(input).toHaveValue('ab')
+
+		// The same text searches again.
+		await clock.user.keyboard('{ArrowDown}')
 
 		await clock.advance(0)
 
 		await waitFor(() => expect(input).toBeExpanded())
+
+		expect(provider).toHaveBeenLastCalledWith('ab', expect.anything())
 	})
 
 	// An abort is the field's own doing (a keystroke supersedes the request in
