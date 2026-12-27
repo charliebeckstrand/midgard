@@ -211,12 +211,12 @@ The Show field of the bar picks the kinds that the map draws, and it shows only 
 Mimir, a private service in asgard, keeps the data of each user: the places and the trips.
 The gateway checks the session and forwards `/api/places/*` and `/api/photos/*` to it.
 Mimir decides who can change what and how many places a user keeps.
-`src/api/places-api.ts` calls it from the browser and `src/server/mimir.ts` from the page, both typed from `shared/mimir`.
+`src/api/places-api.ts` calls it from the browser for the places and the trips, and `src/server/mimir.ts` from the page, both typed from `shared/mimir`.
 After a change to the Mimir API, run `pnpm --filter shared openapi`.
 The contract is in asgard's [`.claude/docs/midgard.md`](https://github.com/charliebeckstrand/asgard/blob/main/.claude/docs/midgard.md).
 
 Photos are in a private bucket on DigitalOcean Spaces.
-The form uploads each new file when it saves: Mimir signs an upload address through `/api/photos/uploads`, and the browser puts the file at that address.
+The form uploads each new file when it saves, through `shared/photos`: Mimir signs an upload address through `/api/photos/uploads`, and the browser puts the file at that address.
 A visit or a trip stores the object key of each photo, and Mimir reads each photo back with an address that holds for at least 45 minutes.
 An open page thus reads the places and the trips again each 30 minutes.
 
