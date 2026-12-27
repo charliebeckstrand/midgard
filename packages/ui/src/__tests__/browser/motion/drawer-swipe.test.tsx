@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../components/drawer'
@@ -52,6 +52,25 @@ async function openPanel(ui = <Probe />) {
 	await waitForOverlayRest(panel)
 
 	return { panel, rest: panel.getBoundingClientRect().top }
+}
+
+/** An owner that takes the close in its state, and closes the panel from a layout effect of that commit. */
+function SettlingOwner() {
+	const [asked, setAsked] = useState(false)
+
+	const [open, setOpen] = useState(true)
+
+	useLayoutEffect(() => {
+		if (asked) setOpen(false)
+	}, [asked])
+
+	return (
+		<Drawer open={open} onOpenChange={() => setAsked(true)}>
+			<DrawerPanel height="half">
+				<DrawerTitle>Swipe</DrawerTitle>
+			</DrawerPanel>
+		</Drawer>
+	)
 }
 
 /** Pulls the panel down by 40 px, and lets it go in a flick that closes it. */
@@ -172,8 +191,11 @@ describe('Drawer swipe (real browser)', () => {
 		expect(Math.max(...tops)).toBeGreaterThan(window.innerHeight * 0.75)
 	})
 
-	it('closes in one travel when the owner answers in a transition', async () => {
-		const { panel } = await openPanel(<SlowOwner />)
+	it.each([
+		['answers in a transition', <SlowOwner key="slow" />],
+		['closes from a layout effect of its answer', <SettlingOwner key="settling" />],
+	])('closes in one travel when the owner %s', async (_, ui) => {
+		const { panel } = await openPanel(ui)
 
 		flick()
 

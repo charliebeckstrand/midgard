@@ -405,8 +405,22 @@ export function usePanelSwipe(
 			if (!running.current?.thrown) throwAway(panel)
 
 			speed.current = 0
-		} else if (!asking) {
-			giveBack(panel)
+
+			return
+		}
+
+		if (asking) return
+
+		// An owner can close from a layout effect of the commit of its answer. React
+		// runs that close before the microtask, and the cleanup then stops the return.
+		let stays = true
+
+		queueMicrotask(() => {
+			if (stays) giveBack(panel)
+		})
+
+		return () => {
+			stays = false
 		}
 	}, [open, asking, panel, giveBack, throwAway])
 
