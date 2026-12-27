@@ -3,7 +3,13 @@ import type { Election } from '../elections/registry'
 import { electionPath } from '../elections/registry'
 import { readDrawerStep } from '../utilities/elections-url'
 import type { PreviewScope } from '../utilities/preview'
-import { previewDescription, previewScope, previewTitle, scopePath } from '../utilities/preview'
+import {
+	pictureScope,
+	previewDescription,
+	previewScope,
+	previewTitle,
+	scopePath,
+} from '../utilities/preview'
 import { APP_DESCRIPTION } from '../utilities/trail'
 import type { SearchParams } from './drawer'
 import { readSearch } from './drawer'
@@ -53,12 +59,11 @@ export async function readPreview(
 
 	const scope = previewScope(election, results, page, readDrawerStep(election, search))
 
-	// The picture of a district is the picture of its office in the region.
-	const map = previewTitle(election, { ...scope, district: null })
+	const picture = pictureScope(scope)
 
 	return {
 		title: previewTitle(election, scope),
 		description: previewDescription(results, scope),
-		images: previewImage(scopePath(election, scope), map),
+		images: previewImage(scopePath(election, picture), previewTitle(election, picture)),
 	}
 }

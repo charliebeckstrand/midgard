@@ -5,6 +5,7 @@ import { BR_READER } from './reader'
 /** The reader of Brazil, and its municipalities. */
 export const BR_SERVER: CountryServer = {
 	reader: BR_READER,
+	declared: {},
 	subregions: {
 		atlases: BR_MUNICIPALITIES,
 		regionId: (code) => code.slice(0, 2),

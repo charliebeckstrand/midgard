@@ -5,6 +5,7 @@ import type { Seed } from 'shared/queries'
 import { seededQuery } from 'shared/queries'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import { fetchSubregionResults, fetchSubregionShapes, fetchSubregions } from '../api/region-api'
+import { COUNTRIES } from '../countries'
 import type { CountryCode } from '../countries/types'
 import type { Region, SubregionShape } from '../elections/regions'
 import type { Election } from '../elections/registry'
@@ -50,7 +51,8 @@ function subregionsQuery(country: CountryCode) {
 
 /**
  * The subregions of some countries, by the code of the country, for a search. A
- * country that is not read yet, or whose read failed, is not in the map.
+ * country that is not read yet, whose read failed, or that has no subregions is
+ * not in the map.
  *
  * @returns The subregions, and whether a read goes on or failed.
  */
@@ -59,12 +61,14 @@ export function useSubregions(countries: readonly CountryCode[]): {
 	loading: boolean
 	failed: boolean
 } {
-	const reads = useQueries({ queries: countries.map(subregionsQuery) })
+	const read = countries.filter((country) => COUNTRIES[country].subregion !== null)
+
+	const reads = useQueries({ queries: read.map(subregionsQuery) })
 
 	return {
 		subregions: new Map(
 			reads.flatMap(({ data }, index) => {
-				const country = countries[index]
+				const country = read[index]
 
 				return data === undefined || country === undefined ? [] : [[country, data] as const]
 			}),

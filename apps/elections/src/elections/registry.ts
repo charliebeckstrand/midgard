@@ -6,24 +6,40 @@ import type { CountryCode } from '../countries/types'
  * `majority` of each contest, never the name of an office.
  */
 
+/** Where the results of an office come from. */
+type ContestSource =
+	| {
+			/** The civicAPI race that gives the race of each region and the seats of each party. */
+			aggregate: number
+			/**
+			 * The civicAPI race of the runoff of each region that has one, by the key of
+			 * the region, such as `la-05`. The aggregate keeps the first round of such a
+			 * region, with no winner. The result of the region then comes from the runoff.
+			 */
+			runoffs?: Readonly<Record<string, number>>
+			/** The civicAPI race of the runoff of a race for the whole country. */
+			runoff?: number
+			declared?: never
+	  }
+	| {
+			/**
+			 * The name of a declared result in the folder of the country. The repository
+			 * holds the whole result, so the app reads no race of it.
+			 */
+			declared: string
+			aggregate?: never
+			runoffs?: never
+			runoff?: never
+	  }
+
 /** One office of an election, such as the Senate. */
-export type Contest = {
+export type Contest = ContestSource & {
 	/** The segment of the office in the URL, such as `senate`. */
 	slug: string
 	/** The name of the office, such as `Senate`. */
 	label: string
 	/** The name of the office in the plural, for a list of its seats, such as `Governors`. */
 	plural: string
-	/** The civicAPI race that gives the race of each region and the seats of each party. */
-	aggregate: number
-	/**
-	 * The civicAPI race of the runoff of each region that has one, by the key of
-	 * the region, such as `la-05`. The aggregate keeps the first round of such a
-	 * region, with no winner. The result of the region then comes from the runoff.
-	 */
-	runoffs?: Readonly<Record<string, number>>
-	/** The civicAPI race of the runoff of a race for the whole country. */
-	runoff?: number
 	/**
 	 * Where the races of the office sit: one for the whole `country`, one in each
 	 * `region`, or one in each `district`.
@@ -55,6 +71,24 @@ export type Election = {
 
 /** The elections, newest first. */
 export const ELECTIONS: readonly Election[] = [
+	{
+		year: 2026,
+		country: 'nz',
+		slug: 'general',
+		name: 'General Election',
+		date: '2026-11-07',
+		contests: [
+			{
+				slug: 'house',
+				label: 'House',
+				plural: 'House',
+				declared: '2026-house',
+				depth: 'region',
+				seats: 130,
+				majority: 66,
+			},
+		],
+	},
 	{
 		year: 2026,
 		country: 'us',
@@ -148,6 +182,17 @@ export function findElections(year: string, country?: string): Election[] {
 /** The contest of an office slug, or `undefined` for a slug that names no office of the election. */
 export function findContest(election: Election, slug: string): Contest | undefined {
 	return election.contests.find((contest) => contest.slug === slug)
+}
+
+/**
+ * The office of an election with one race in each region and no other office,
+ * such as the House of New Zealand. A region then has nothing to show but its
+ * race. `undefined` for each other election.
+ */
+export function soleContest({ contests }: Pick<Election, 'contests'>): Contest | undefined {
+	const [only] = contests
+
+	return contests.length === 1 && only?.depth === 'region' ? only : undefined
 }
 
 /** The path of an election, such as `/2026/us/midterms`. */

@@ -2,14 +2,27 @@ import { Link } from 'ui/link'
 import { Container } from 'ui/structure/container'
 import { Flex } from 'ui/structure/flex'
 import { COUNTRIES } from '../../countries'
-import type { CountryCode } from '../../countries/types'
+import type { CountryCode, Source } from '../../countries/types'
 import type { FooterStatusProps } from './footer-status'
 import { FooterStatus } from './footer-status'
 
-/** Props for {@link ElectionsFooter}: the status of the count, and the country of its maps. */
+/** Props for {@link ElectionsFooter}: the status of the count, and the country of its sources. */
 export type ElectionsFooterProps = FooterStatusProps & {
-	/** The code of the country of the results, which gives the source of the maps. */
+	/** The code of the country of the results, which gives the sources. */
 	country: CountryCode
+}
+
+/** The credit of one source, such as `Maps from the IBGE.`, with a link that opens in a new tab. */
+function SourceCredit({ label, source }: { label: string; source: Source }) {
+	return (
+		<span className="block">
+			{label} from {source.article ? 'the ' : null}
+			<Link href={source.href} target="_blank" underline className="underline-offset-2">
+				{source.name}
+			</Link>
+			.
+		</span>
+	)
 }
 
 /**
@@ -20,7 +33,7 @@ export type ElectionsFooterProps = FooterStatusProps & {
  * to a source opens in a new tab. Under 640px the two sides stack.
  */
 export function ElectionsFooter({ country, counting, updated }: ElectionsFooterProps) {
-	const { maps } = COUNTRIES[country]
+	const { maps, results } = COUNTRIES[country]
 
 	return (
 		<footer className="mt-auto border-t border-zinc-950/10 dark:border-white/10">
@@ -38,26 +51,9 @@ export function ElectionsFooter({ country, counting, updated }: ElectionsFooterP
 					<FooterStatus counting={counting} updated={updated} />
 
 					<span className="sm:text-end">
-						<span className="block">
-							Results from{' '}
-							<Link
-								href="https://civicapi.org"
-								target="_blank"
-								underline
-								className="underline-offset-2"
-							>
-								civicAPI
-							</Link>
-							.
-						</span>
+						<SourceCredit label="Results" source={results} />
 
-						<span className="block">
-							Maps from the{' '}
-							<Link href={maps.href} target="_blank" underline className="underline-offset-2">
-								{maps.name}
-							</Link>
-							.
-						</span>
+						<SourceCredit label="Maps" source={maps} />
 					</span>
 				</Flex>
 			</Container>

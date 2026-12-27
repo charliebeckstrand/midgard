@@ -179,7 +179,7 @@ function SearchResults({ election }: { election: Election }) {
 
 	return (
 		<>
-			{searchGroups({ country, races, subregions }, query).map((group) => (
+			{searchGroups({ election, races, subregions }, query).map((group) => (
 				<CommandPaletteGroup key={group.heading}>
 					<GroupHeading group={group} />
 

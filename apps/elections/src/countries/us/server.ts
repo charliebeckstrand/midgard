@@ -5,6 +5,7 @@ import { US_READER } from './reader'
 /** The reader of the US, and its counties. */
 export const US_SERVER: CountryServer = {
 	reader: US_READER,
+	declared: {},
 	subregions: {
 		atlases: [{ topology: counties, object: 'counties' }],
 		regionId: (fips) => fips.slice(0, 2),

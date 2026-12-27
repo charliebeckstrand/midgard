@@ -16,6 +16,7 @@ import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Stack } from 'ui/structure/stack'
 import { COUNTRIES } from '../../countries'
 import type { Election } from '../../elections/registry'
+import { soleContest } from '../../elections/registry'
 import { useDrawerStep } from '../../hooks/use-drawer'
 import { useRace } from '../../queries/race-queries'
 import { useSubregionName, useSubregionResults } from '../../queries/region-queries'
@@ -27,6 +28,7 @@ import type { PackedRace } from '../../utilities/race-pack'
 import { unpackSeed } from '../../utilities/race-pack'
 import type { OfficeRaces, RaceEntry } from '../../utilities/results'
 import {
+	civicRaceId,
 	entryKey,
 	isRaceCalled,
 	matchesSearch,
@@ -111,7 +113,8 @@ const SEARCH_ABOVE = 3
 /**
  * The trail of a step: the region, which is its overview and leads back to it;
  * then, on an office, the office with the menu of the offices of the region,
- * and the district where there is one. The caller adds the subregion. Each
+ * and the district where there is one. In an election with one race in each
+ * region, the trail is the region alone. The caller adds the subregion. Each
  * crumb that leads back has the address of its step on the page at `path`.
  */
 function drawerTrail(
@@ -131,6 +134,9 @@ function drawerTrail(
 	// The overview of the region is the region alone. The caller adds a subregion,
 	// and the last crumb of a trail is never a link.
 	if (office === null) return [{ label: region.name, ...back(drawerStep(region)) }]
+
+	// The region is its race, so the trail has no step over the race.
+	if (soleContest(election) !== undefined) return [{ label: region.name }]
 
 	const offices = new Set(
 		races.filter((entry) => entry.entries.length > 0).map((entry) => entry.contest.slug),
@@ -436,7 +442,7 @@ function drawerView(
 	const office = races.find((candidate) => candidate.contest.slug === step.office)
 
 	if (office === undefined && step.subregion !== null && place !== null) {
-		const name = place.name ?? COUNTRIES[election.country].subregion.label
+		const name = place.name ?? COUNTRIES[election.country].subregion?.label ?? ''
 
 		return {
 			steps: [...trail, { label: name }],
@@ -541,7 +547,7 @@ function usePlace(
  * - The overview of a subregion: a card of each race on its ballots, which
  *   leads to the race in the subregion.
  * - A region-wide office or a district: the race, with a Segment between its
- *   overview and its subregions on a map.
+ *   overview and its subregions on a map, where the country has subregions.
  * - The House: the delegation of the region, then a card of each district.
  * - A subregion: the race in that subregion, with a Segment between a detailed and a
  *   condensed layout of the candidates.
@@ -561,7 +567,7 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 
 	const read = useRace(
 		election,
-		entry?.raceId ?? null,
+		civicRaceId(entry),
 		seed?.kind === 'race' ? unpackSeed(seed.race) : null,
 	)
 

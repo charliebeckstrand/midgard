@@ -7,10 +7,20 @@ import senate from './fixtures/senate.json'
 
 const nationalRace = vi.hoisted(() => vi.fn<(id: number) => Promise<NationalRace>>())
 
+/** The race of the US House. */
+const HOUSE = 87524
+
 /** The national races of Brazil. */
 const brazil = new Set(
 	findElection('2026', 'br', 'general')?.contests.map((contest) => contest.aggregate),
 )
+
+/** The key of a region or a district that the race of an office holds. */
+function regionKey(id: number): string {
+	if (brazil.has(id)) return 'sp'
+
+	return id === HOUSE ? 'ga-06' : 'ga'
+}
 
 vi.mock('../server/races', () => ({ nationalRace, race: vi.fn() }))
 
@@ -33,11 +43,13 @@ describe('listedElections', () => {
 				updated: '2026-12-04T05:49:52.190Z',
 				parties: [],
 				whole: null,
-				// The key of a district, which a statewide race reads by its state.
-				regions: [{ ...region, key: brazil.has(id) ? 'sp' : 'ga-06', reporting, candidates }],
+				regions: [{ ...region, key: regionKey(id), reporting, candidates }],
 			}))
 
-			return (await listedElections()).map((election) => election.status)
+			// The result of New Zealand is declared, so it moves with no read.
+			return (await listedElections())
+				.filter((election) => election.country !== 'nz')
+				.map((election) => election.status)
 		}
 
 		expect(await statuses(60)).toEqual(['live', 'live'])
@@ -65,5 +77,11 @@ describe('isKnownRace', () => {
 		expect(await isKnownRace(midterms, region.raceId)).toBe(true)
 
 		expect(await isKnownRace(midterms, 1)).toBe(false)
+	})
+
+	it('knows no race of a declared result, because its id names no race of civicAPI', async () => {
+		const election = findElection('2026', 'nz', 'general')
+
+		expect(election && (await isKnownRace(election, 1))).toBe(false)
 	})
 })

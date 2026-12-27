@@ -1,4 +1,4 @@
-import type { MapFeatureCollection } from 'ui/modules/map'
+import type { MapFeature, MapFeatureCollection } from 'ui/modules/map'
 import { COUNTRY_ATLASES } from '../countries/atlases'
 import type { CountryCode } from '../countries/types'
 import type { Region } from '../elections/regions'
@@ -41,9 +41,48 @@ function shapePaths(collection: MapFeatureCollection): ShapePaths {
 	}
 }
 
-/** The regions of a country, such as the states of the US. */
+/** The gap between two atlases of a country, as a share of the width of the atlas before it. */
+const ATLAS_GAP = 0.1
+
+/** A shape that moves to the right by a distance. */
+function shiftFeature(shape: MapFeature, distance: number): MapFeature {
+	return {
+		...shape,
+		geometry: {
+			type: 'MultiPolygon',
+			coordinates: featurePolygons(shape).map((rings) =>
+				rings.map((ring) => ring.map(([x = 0, y = 0]) => [x + distance, y])),
+			),
+		},
+	}
+}
+
+/**
+ * The regions of a country, such as the states of the US. The atlases of a
+ * country with more than one cover the same land, so they are side by side.
+ */
 export function countryPaths(country: CountryCode): ShapePaths {
-	return shapePaths(atlasFeatures(COUNTRY_ATLASES[country]))
+	const features: MapFeature[] = []
+
+	let start: number | null = null
+
+	for (const atlas of COUNTRY_ATLASES[country]) {
+		const collection = atlasFeatures(atlas)
+
+		const [x0, , x1] = shapeBounds(collection)
+
+		const distance: number = start === null ? 0 : start - x0
+
+		features.push(
+			...(distance === 0
+				? collection.features
+				: collection.features.map((shape) => shiftFeature(shape, distance))),
+		)
+
+		start = x1 + distance + (x1 - x0) * ATLAS_GAP
+	}
+
+	return shapePaths({ type: 'FeatureCollection', features })
 }
 
 /** The subregions of a region, such as the counties of a state. */

@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import type { Region } from '../elections/regions'
-import { findRegionBySlug } from '../elections/regions'
+import { findRegionBySlug, hasRegionPages } from '../elections/regions'
 import type { Contest, Election } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
 
@@ -29,7 +29,7 @@ export type Section =
 /**
  * The election and the section of the params of a route, such as the Senate in
  * `/2026/us/midterms/senate` or Georgia in `/2026/us/midterms/georgia`. A
- * segment that names no office and no region is not found.
+ * segment that names no office and no region with a page is not found.
  */
 export async function readSection(params: Promise<SectionParams>): Promise<Section> {
 	const [election, { section }] = await Promise.all([readElection(params), params])
@@ -40,7 +40,7 @@ export async function readSection(params: Promise<SectionParams>): Promise<Secti
 
 	const region = findRegionBySlug(election.country, section)
 
-	if (region === undefined) notFound()
+	if (region === undefined || !hasRegionPages(election.country)) notFound()
 
 	return { election, kind: 'region', region }
 }

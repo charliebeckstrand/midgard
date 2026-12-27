@@ -42,8 +42,22 @@ describe('ElectionsFooter', () => {
 			h(ElectionsFooter, { country: 'br', counting: false, updated: '2026-10-05T19:17:36.175Z' }),
 		)
 
-		expect(screen.getByRole('link', { name: 'IBGE' })).toBeTruthy()
+		expect(screen.getByRole('contentinfo')).toHaveTextContent('Maps from the IBGE.')
 
 		expect(screen.queryByRole('link', { name: 'US Census Bureau' })).toBeNull()
+	})
+
+	it('credits a declared result to its own source, not to civicAPI', () => {
+		render(
+			h(ElectionsFooter, { country: 'nz', counting: false, updated: '2026-12-08T00:00:00.000Z' }),
+		)
+
+		expect(screen.getByRole('link', { name: 'Electoral Commission' })).toBeTruthy()
+
+		expect(screen.queryByRole('link', { name: 'civicAPI' })).toBeNull()
+
+		expect(screen.getByRole('contentinfo')).toHaveTextContent(
+			'Results from the Electoral Commission.Maps from Stats NZ.',
+		)
 	})
 })

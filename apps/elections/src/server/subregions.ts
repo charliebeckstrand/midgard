@@ -71,6 +71,8 @@ function iconPath(shape: MapFeature): string {
 export const subregions = cacheByKey(String, (country: CountryCode): readonly SubregionShape[] => {
 	const atlas = COUNTRY_SERVERS[country].subregions
 
+	if (atlas === null) return []
+
 	const read = subregionFeatures(country).flatMap((shape): SubregionShape[] => {
 		const id = String(shape.id)
 

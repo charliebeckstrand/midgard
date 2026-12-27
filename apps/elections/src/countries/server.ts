@@ -1,4 +1,5 @@
 import { BR_SERVER } from './br/server'
+import { NZ_SERVER } from './nz/server'
 import type { CountryCode, CountryServer } from './types'
 import { US_SERVER } from './us/server'
 
@@ -10,5 +11,6 @@ import { US_SERVER } from './us/server'
  */
 export const COUNTRY_SERVERS: Readonly<Record<CountryCode, CountryServer>> = {
 	br: BR_SERVER,
+	nz: NZ_SERVER,
 	us: US_SERVER,
 }

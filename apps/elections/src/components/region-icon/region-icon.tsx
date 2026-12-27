@@ -36,7 +36,9 @@ export type RegionIconProps = {
  * of shapes. The `viewBox` is the bounds of the parts that show (`iconRings`).
  */
 export function RegionIcon({ region }: RegionIconProps) {
-	const [shape] = atlasFeatures(COUNTRY_ATLASES[region.country], (id) => id === region.id).features
+	const [shape] = COUNTRY_ATLASES[region.country].flatMap(
+		(atlas) => atlasFeatures(atlas, (id) => id === region.id).features,
+	)
 
 	if (shape === undefined) return null
 

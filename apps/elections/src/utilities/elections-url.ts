@@ -1,8 +1,9 @@
 import { COUNTRIES } from '../countries'
+import type { CountryCode } from '../countries/types'
 import type { Region, RegionLevel } from '../elections/regions'
 import { findRegion, regionSlug } from '../elections/regions'
 import type { Contest, Election } from '../elections/registry'
-import { electionPath, findContest } from '../elections/registry'
+import { electionPath, findContest, soleContest } from '../elections/registry'
 
 /** The view of a race: its overview, or its subregions on a map. */
 export type RaceView = 'overview' | 'map'
@@ -53,6 +54,20 @@ export function drawerStep(
 /** A district segment: two digits, or `al` for the at-large seat of a region. */
 const DISTRICT = /^(\d{2}|al)$/
 
+/** The query string of an address, as the server and the browser both give it. */
+type AddressParams = { get: (name: string) => string | null }
+
+/** The id of a subregion in the address, or `null` for none or for an id that is not of the form of the level. */
+function readSubregion(country: CountryCode, params: AddressParams): string | null {
+	const { subregion: level } = COUNTRIES[country]
+
+	if (level === null) return null
+
+	const id = params.get(level.slug)
+
+	return id !== null && level.id.test(id) ? id : null
+}
+
 /**
  * Reads the step of the Drawer from the search params, against the registry
  * entry. A param that names nothing of the election is dropped with each param
@@ -60,28 +75,24 @@ const DISTRICT = /^(\d{2}|al)$/
  * name, or keeps it closed. The browser does not hold the subregions, so an id
  * of a subregion that the region does not have stays in the step, and the reads
  * of its results drop it.
+ *
+ * In an election with one race in each region (`soleContest`), a region opens
+ * its race, with an office in the address or not.
  */
-export function readDrawerStep(
-	election: Election,
-	params: { get: (name: string) => string | null },
-): DrawerStep | null {
+export function readDrawerStep(election: Election, params: AddressParams): DrawerStep | null {
 	const region = findRegion(election.country, params.get('region') ?? '')
 
 	if (region === undefined) return null
 
 	const { subregion: level } = COUNTRIES[election.country]
 
-	const id = params.get(level.slug)
-
-	const subregion = id !== null && level.id.test(id) ? id : null
+	const subregion = readSubregion(election.country, params)
 
 	const office = params.get('office')
 
-	if (office === null) return drawerStep(region, { subregion })
+	const contest = soleContest(election) ?? findContest(election, office ?? '')
 
-	const contest = findContest(election, office)
-
-	if (contest === undefined) return drawerStep(region)
+	if (contest === undefined) return drawerStep(region, office === null ? { subregion } : {})
 
 	const district = params.get('district')
 
@@ -93,7 +104,7 @@ export function readDrawerStep(
 		step.district = district
 	}
 
-	if (params.get('view') === mapView(level)) step.view = 'map'
+	if (level !== null && params.get('view') === mapView(level)) step.view = 'map'
 
 	step.subregion = subregion
 
@@ -120,8 +131,12 @@ function drawerSearch(step: DrawerStep | null): URLSearchParams {
 		region: step.region.key,
 		office: step.office,
 		district: step.district,
-		view: step.view === 'map' ? mapView(level) : null,
-		[level.slug]: step.subregion,
+		...(level === null
+			? {}
+			: {
+					view: step.view === 'map' ? mapView(level) : null,
+					[level.slug]: step.subregion,
+				}),
 	}
 
 	for (const [name, value] of Object.entries(values)) {

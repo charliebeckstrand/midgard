@@ -10,7 +10,7 @@ import { PercentOdometer } from '../percent-odometer'
 
 /**
  * The call of a race: a solid green dot, or a pulsing amber dot while the race
- * is not called. Green is a call, so no party color takes it. The dot has the
+ * is not called. Green is a call, and only a party with green in its name shares it. The dot has the
  * name `Called` or `Not called` for screen readers.
  */
 export function CallDot({ called }: { called: boolean }) {

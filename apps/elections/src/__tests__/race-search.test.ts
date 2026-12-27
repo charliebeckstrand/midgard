@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { US_READER } from '../countries/us/reader'
+import type { Election } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
 import { applyRunoffs } from '../server/runoffs'
 import { subregionNames } from '../server/subregion-names'
@@ -16,8 +17,12 @@ import senate from './fixtures/senate.json'
 
 const midterms = findElection('2026', 'us', 'midterms')
 
+if (midterms === undefined) throw new Error('The registry has no 2026 midterms.')
+
+const election: Election = midterms
+
 const contest = (slug: string) => {
-	const found = midterms && findContest(midterms, slug)
+	const found = findContest(election, slug)
 
 	if (found === undefined) throw new Error(`The 2026 midterms have no ${slug} office.`)
 
@@ -50,7 +55,7 @@ const races: OfficeRaces[] = [
 ]
 
 /** The groups of the election for a query, with no subregions. */
-const search = (query: string) => searchGroups({ country: 'us', races, subregions: [] }, query)
+const search = (query: string) => searchGroups({ election, races, subregions: [] }, query)
 
 const headings = (query: string) => search(query).map((group) => group.heading)
 
@@ -228,7 +233,7 @@ describe('the search of an election', () => {
 })
 
 describe('the subregions in the search of an election', () => {
-	const scope = { country: 'us' as const, races, subregions: subregions('us') }
+	const scope = { election, races, subregions: subregions('us') }
 
 	const counties = (query: string) =>
 		searchGroups(scope, query).find((group) => group.heading === 'Counties')

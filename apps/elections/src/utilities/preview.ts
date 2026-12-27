@@ -1,4 +1,5 @@
 import type { Region } from '../elections/regions'
+import { hasRegionPages } from '../elections/regions'
 import type { Contest, Election } from '../elections/registry'
 import { electionPath, findContest } from '../elections/registry'
 import type { CountryRace, PartySeats } from '../types'
@@ -69,7 +70,18 @@ export function previewScope(
 	return [race, office, region].find((scope) => scopeEntries(results, scope).length > 0) ?? page
 }
 
-/** The path of the page that shows a scope. The page of a district is the page of its office in the region. */
+/**
+ * The scope of the page whose picture shows a scope. The picture of a district
+ * is the picture of its office in the region. A region with no page takes the
+ * picture of its office.
+ */
+export function pictureScope({ region, contest }: PreviewScope): PreviewScope {
+	const paged = region !== null && hasRegionPages(region.country)
+
+	return { region: paged ? region : null, contest, district: null }
+}
+
+/** The path of the page of a scope that has a picture (`pictureScope`). */
 export function scopePath(election: Election, { region, contest }: PreviewScope): string {
 	if (region !== null) return regionPath(election, region, contest)
 

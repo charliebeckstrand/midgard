@@ -3,7 +3,7 @@ import { COUNTRIES } from '../countries'
 import type { CountryCode } from '../countries/types'
 import type { Region, SubregionShape } from '../elections/regions'
 import type { Election } from '../elections/registry'
-import { electionPath } from '../elections/registry'
+import { electionPath, soleContest } from '../elections/registry'
 import type { DrawerStep } from './elections-url'
 import { drawerHref, drawerStep } from './elections-url'
 import type { ListedElection } from './levels'
@@ -62,8 +62,8 @@ export const SEARCH_LIMIT = 8
 
 /** What a search of an election looks in. */
 export type SearchScope = {
-	/** The code of the country of the election. */
-	country: CountryCode
+	/** The country of the election, and its offices. */
+	election: Pick<Election, 'country' | 'contests'>
 	races: readonly OfficeRaces[]
 	/** The subregions of the country, or none until the browser reads them. */
 	subregions: readonly SubregionShape[]
@@ -153,10 +153,10 @@ function nameRank(name: string, words: readonly string[], place: readonly string
  * region has a race.
  */
 function subregionMatches(
-	{ country, races, subregions }: SearchScope,
+	{ election, races, subregions }: SearchScope,
 	query: string,
 ): { subregion: SubregionShape; region: Region }[] {
-	const { subregion: level } = COUNTRIES[country]
+	const { subregion: level } = COUNTRIES[election.country]
 
 	const regions = new Map(regionOffices(races).map(({ region }) => [region.key, region]))
 
@@ -170,7 +170,7 @@ function subregionMatches(
 		const rank = nameRank(foldPlace(subregion.name), words, [
 			...searchWords(region.name),
 			region.key,
-			level.slug,
+			...(level === null ? [] : [level.slug]),
 		])
 
 		return rank === null ? [] : [{ subregion, region, rank }]
@@ -218,8 +218,10 @@ function raceDescription(entry: RaceEntry, query: string): string {
 }
 
 /**
- * The groups of the search for a query: the regions, the subregions, then the races of each
- * office in the order of the registry. A group with no match is left out.
+ * The groups of the search for a query: the regions, the subregions, then the
+ * races of each office in the order of the registry. A group with no match is
+ * left out. In an election with one race in each region (`soleContest`), the
+ * race is the region, so the regions have no group.
  *
  * A region matches by its name or its key, such as a postal code. A subregion
  * matches by its name, and its region narrows it (`subregionMatches`). A race matches as in the
@@ -232,12 +234,16 @@ function raceDescription(entry: RaceEntry, query: string): string {
 export function searchGroups(scope: SearchScope, query: string): SearchGroup[] {
 	if (query.trim() === '') return []
 
-	const { country, races } = scope
+	const { election, races } = scope
 
-	const levels = COUNTRIES[country]
+	const levels = COUNTRIES[election.country]
+
+	const sole = soleContest(election) !== undefined
 
 	const regions = sortMatches(
-		regionOffices(races).filter(({ region }) => matchesWords([region.name, region.key], query)),
+		(sole ? [] : regionOffices(races)).filter(({ region }) =>
+			matchesWords([region.name, region.key], query),
+		),
 		query,
 	)
 
@@ -253,10 +259,12 @@ export function searchGroups(scope: SearchScope, query: string): SearchGroup[] {
 
 	const subregions = subregionMatches(scope, query)
 
+	const subregionLevel = levels.subregion
+
 	const subregionRows: SearchRow[] = subregions
 		.slice(0, SEARCH_LIMIT)
 		.map(({ subregion, region }) => ({
-			key: `${levels.subregion.slug}:${subregion.id}`,
+			key: `${subregionLevel?.slug}:${subregion.id}`,
 			label: subregion.name,
 			description: region.name,
 			region: null,
@@ -267,7 +275,7 @@ export function searchGroups(scope: SearchScope, query: string): SearchGroup[] {
 
 	const groups: SearchGroup[] = [
 		{ heading: levels.region.plural, rows: regionRows, total: regions.length },
-		{ heading: levels.subregion.plural, rows: subregionRows, total: subregions.length },
+		{ heading: subregionLevel?.plural ?? '', rows: subregionRows, total: subregions.length },
 	]
 
 	for (const { contest, entries } of races) {
@@ -343,9 +351,7 @@ export function electionsSearchGroups(
 
 	// An empty query gives no group of an election (`searchGroups`).
 	for (const { election, races } of elections) {
-		const { country } = election
-
-		const scope = { country, races, subregions: subregions.get(country) ?? [] }
+		const scope = { election, races, subregions: subregions.get(election.country) ?? [] }
 
 		for (const group of searchGroups(scope, query)) {
 			groups.push({

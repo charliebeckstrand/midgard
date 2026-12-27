@@ -24,10 +24,10 @@ export type RegionLevel = {
 	plural: string
 }
 
-/** A region of a country, such as a state of the US. */
+/** A region of a country, such as a state of the US or an electorate of New Zealand. */
 export type Region = {
 	country: CountryCode
-	/** The key of the region in an address and in civicAPI, such as `ga`. */
+	/** The key of the region in an address and in the results, such as `ga`. */
 	key: string
 	name: string
 	/** The id of its shape in the atlas of the country, such as the FIPS code `13`. */
@@ -60,6 +60,14 @@ export type SubregionShape = Subregion & {
  */
 export function regionSlug(region: Region): string {
 	return foldText(region.name).replaceAll(' ', '-')
+}
+
+/**
+ * Whether the regions of a country have pages. The page of a region is a map of
+ * its subregions, so a region with no subregions has none.
+ */
+export function hasRegionPages(country: CountryCode): boolean {
+	return COUNTRIES[country].subregion !== null
 }
 
 /** The regions of each country, by one of their texts. */

@@ -1,4 +1,5 @@
 import type { Region } from '../../elections/regions'
+import { CIVIC_SOURCE } from '../civic-source'
 import { NO_PARTY } from '../no-party'
 import type { Country, Party } from '../types'
 
@@ -71,6 +72,7 @@ export const US: Country = {
 	name: 'United States',
 	region: { slug: 'state', label: 'State', plural: 'States' },
 	subregion: { slug: 'county', label: 'County', plural: 'Counties', id: /^\d{5}$/ },
+	codes: true,
 	regions: STATES.map((state) => ({ ...state, country: 'us' })),
 	parties: {
 		parties: [DEMOCRATIC, REPUBLICAN],
@@ -80,10 +82,12 @@ export const US: Country = {
 		sides: [DEMOCRATIC, REPUBLICAN],
 		code: (party) => party.charAt(0).toUpperCase(),
 	},
+	results: CIVIC_SOURCE,
 	// The cartographic boundary files, the source of the maps of `us-atlas`.
 	maps: {
 		name: 'US Census Bureau',
 		href: 'https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html',
+		article: true,
 	},
 	times: true,
 }

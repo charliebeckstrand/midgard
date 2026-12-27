@@ -1,7 +1,9 @@
 'use client'
 
+import { useMemo, useState } from 'react'
 import type { MapFeature } from 'ui/modules/map'
 import { MapPlat } from 'ui/modules/map'
+import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Stack } from 'ui/structure/stack'
 import { COUNTRIES } from '../../countries'
 import { COUNTRY_ATLASES } from '../../countries/atlases'
@@ -9,7 +11,7 @@ import { winnerCategories } from '../../elections/parties'
 import { findRegionById } from '../../elections/regions'
 import type { Contest, Election } from '../../elections/registry'
 import { useDrawerStep } from '../../hooks/use-drawer'
-import { atlasFeatures, boundsAspect, shapeBounds } from '../../utilities/atlas-shapes'
+import { atlasFeatures, atlasIds, boundsAspect, shapeBounds } from '../../utilities/atlas-shapes'
 import { drawerStep } from '../../utilities/elections-url'
 import type { RaceEntry } from '../../utilities/results'
 import { ClosestRaces } from '../closest-races'
@@ -43,27 +45,47 @@ const regionDetail = (row: RegionRow) => row.detail
  * region with no race of the office is disabled: it takes no click, no pointer
  * cursor, and no hover. The reader can zoom and pan the map with gestures and
  * keys, and it has no zoom buttons. The map is never taller than
- * {@link MAX_HEIGHT}. Under the map, the closest races open the
- * Drawer on their race.
+ * {@link MAX_HEIGHT}. A country whose regions cover the land more than once has
+ * a Segment over the map, with one item for each atlas. Under the map, the
+ * closest races open the Drawer on their race.
  */
 export function NationalMap({ election, contest, rows, closest }: NationalMapProps) {
 	const { step, go } = useDrawerStep(election)
 
+	const atlases = COUNTRY_ATLASES[election.country]
+
+	const [label, setLabel] = useState<string | null>(atlases[0].label ?? null)
+
+	const atlas = atlases.find((held) => held.label === label) ?? atlases[0]
+
+	const ids = useMemo(() => atlasIds(atlas), [atlas])
+
 	// The map colors the regions with a category. A region with a race and no
-	// category yet stays neutral, and a click still opens it.
-	const present = new Set(rows.map((row) => row.winner))
+	// category yet stays neutral, and a click still opens it. The legend names only
+	// the winners of the regions that this map draws.
+	const present = new Set(rows.filter((row) => ids.has(row.id)).map((row) => row.winner))
 
 	// A region with no race of the office has no row, so the map disables it.
 	const raced = new Set(rows.map((row) => row.id))
 
-	const atlas = COUNTRY_ATLASES[election.country]
-
 	const aspect = boundsAspect(shapeBounds(atlasFeatures(atlas)))
 
-	const { region: level } = COUNTRIES[election.country]
+	const { region: level, codes } = COUNTRIES[election.country]
 
 	return (
 		<Stack gap="xl">
+			{label === null ? null : (
+				<Segment value={label} onValueChange={setLabel}>
+					<SegmentControl aria-label="Map">
+						{atlases.map((held) => (
+							<SegmentItem key={held.label} value={held.label ?? ''}>
+								{held.label}
+							</SegmentItem>
+						))}
+					</SegmentControl>
+				</Segment>
+			)}
+
 			<div
 				className="mx-auto w-full"
 				style={{ maxWidth: `calc(${MAX_HEIGHT * aspect}px + ${LEGEND_ROOM})` }}
@@ -85,8 +107,11 @@ export function NationalMap({ election, contest, rows, closest }: NationalMapPro
 					categoryKey="winner"
 					colorName="Winner"
 					// The key of the region, such as a postal code, which the map draws on it.
-					regionText={(feature: MapFeature) =>
-						findRegionById(election.country, String(feature.id))?.key.toUpperCase()
+					regionText={
+						codes
+							? (feature: MapFeature) =>
+									findRegionById(election.country, String(feature.id))?.key.toUpperCase()
+							: undefined
 					}
 					regionDetail={regionDetail}
 					categories={winnerCategories(election.country).filter((category) =>

@@ -6,7 +6,7 @@ import type { Election } from '../elections/registry'
 import { readDrawerStep } from '../utilities/elections-url'
 import { packRace } from '../utilities/race-pack'
 import type { OfficeRaces } from '../utilities/results'
-import { stepEntry } from '../utilities/results'
+import { civicRaceId, stepEntry } from '../utilities/results'
 import { race } from './races'
 import { subregionResults } from './subregion-results'
 import { subregionCollection } from './subregion-shapes'
@@ -69,9 +69,11 @@ export async function drawerSeed(
 
 	const entry = stepEntry(results, step)
 
-	if (entry === undefined) return null
+	const raceId = civicRaceId(entry)
 
-	const read = await race(entry.raceId)
+	if (entry === undefined || raceId === null) return null
+
+	const read = await race(raceId)
 
 	if (read.subregions.length > SEED_LIMIT) return null
 

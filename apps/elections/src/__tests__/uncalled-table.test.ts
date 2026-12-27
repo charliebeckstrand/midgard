@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { UncalledTable } from '../components/uncalled-table'
 import { UncalledGrid } from '../components/uncalled-table/uncalled-grid'
 import { US_READER } from '../countries/us/reader'
-import { ELECTIONS, findContest } from '../elections/registry'
+import { findContest, findElection } from '../elections/registry'
 import { entryName, readEntries } from '../utilities/results'
 import senate from './fixtures/senate.json'
 
@@ -14,7 +14,7 @@ vi.mock('next/navigation', () => ({
 	useSearchParams: () => new URLSearchParams(),
 }))
 
-const [election] = ELECTIONS
+const election = findElection('2026', 'us', 'midterms')
 
 describe('UncalledTable', () => {
 	it('shows nothing once each race is called', () => {
