@@ -6,7 +6,8 @@ import { FormDrawer } from 'shared/form-drawer'
 import { PhotosField, usePhotoUploads } from 'shared/photos'
 import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from 'ui/accordion'
 import { useHeldOnClose } from 'ui/hooks'
-import { Columns, ColumnsItem } from 'ui/structure/columns'
+import { ColumnsItem } from 'ui/structure/columns'
+import { Stack } from 'ui/structure/stack'
 import { useSaveRecord } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { AlbumFields } from './album-fields'
@@ -19,6 +20,7 @@ import {
 	recordValues,
 	refusedParts,
 } from './record-form'
+import { RecordHeading } from './record-heading'
 
 /** Props for {@link EditDrawer}. */
 export type EditDrawerProps = {
@@ -50,7 +52,6 @@ function EditForm({
 			open={open}
 			onOpenChange={(next) => next || onClose()}
 			title="Edit record"
-			subtitle={record.title}
 			submit="Save changes"
 			editing
 			formKey={record.id}
@@ -72,6 +73,10 @@ function EditForm({
 			}}
 		>
 			<ColumnsItem span="full">
+				<RecordHeading record={record} />
+			</ColumnsItem>
+
+			<ColumnsItem span="full">
 				{/* A closed section stays on the page, so a text that a field has not read yet stays in it. */}
 				<Accordion
 					ref={sections}
@@ -90,11 +95,11 @@ function EditForm({
 						<AccordionTrigger>Your copy</AccordionTrigger>
 
 						<AccordionPanel>
-							<Columns columns={{ initial: 1, lg: 2 }} gap="xl" align="start">
-								<PhotosField progress={uploads.progress} stored={record.photos} />
-
+							<Stack gap="xl">
 								<CopyFields currency={priceCurrency(record)} />
-							</Columns>
+
+								<PhotosField progress={uploads.progress} stored={record.photos} />
+							</Stack>
 						</AccordionPanel>
 					</AccordionItem>
 
