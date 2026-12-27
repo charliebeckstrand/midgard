@@ -123,14 +123,12 @@ function CoversNote({
 function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => void }) {
 	const pressings = useCoveredPressings(record.releaseGroupId)
 
-	const release = useRelease(record.releaseId)
+	// The list leaves out a pressing with no cover of its own, and one past its limit.
+	const isUnlisted = pressings.data?.every(({ id }) => id !== record.releaseId) ?? false
 
-	const options = coverOptions(
-		record,
-		pressings.data ?? [],
-		pressings.isPending ? undefined : release.data?.cover,
-		readerRegion(),
-	)
+	const release = useRelease(isUnlisted ? record.releaseId : undefined)
+
+	const options = coverOptions(record, pressings.data ?? [], release.data?.cover, readerRegion())
 
 	const isEmpty = options.length === 0
 
@@ -165,7 +163,7 @@ function CoverPanel({ record, onClose }: { record: VinylRecord; onClose: () => v
 						</Columns>
 					)}
 
-					<CoversNote query={pressings.isSuccess ? release : pressings} isEmpty={isEmpty} />
+					<CoversNote query={isUnlisted ? release : pressings} isEmpty={isEmpty} />
 				</Stack>
 			</DrawerBody>
 

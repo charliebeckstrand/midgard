@@ -279,14 +279,14 @@ it('waits for the cover of the pressing before it tells that there is none', asy
 	expect(drawer.queryByText('No covers for this album.')).toBeNull()
 })
 
-it('shows no cover of the catalog before the list, so none moves', async () => {
-	vi.mocked(fetchCoveredPressings).mockReturnValue(new Promise(() => {}))
+it('reads the pressing only when the list does not hold its cover', async () => {
+	const { drawer } = setup(makeRecord())
 
-	const { client, drawer } = setup(makeRecord())
+	await drawer.findByRole('button', { name: 'This pressing' })
 
-	await settle(client, catalogKeys.release('united'))
+	expect(drawer.queryByText('Loading covers')).toBeNull()
 
-	expect(coverTexts(drawer)).toEqual([])
+	expect(fetchRelease).not.toHaveBeenCalled()
 })
 
 it('takes one choice at a time, and stays open when its save fails', async () => {

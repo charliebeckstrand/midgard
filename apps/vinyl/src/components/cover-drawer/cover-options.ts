@@ -31,7 +31,7 @@ function coverLines({ kind, id }: CatalogCover, record: VinylRecord, pressing?: 
 /**
  * The covers to choose from, each one once. The cover on record is first, then
  * that of the pressing on record, then the country of the reader. A cover that
- * loads later goes to the end, so none moves while the user presses it.
+ * loads later goes to the end, so the order does not change under a press.
  *
  * @param pressings - The pressings with a cover of their own. The list has a
  * limit, so it can leave out the pressing on record.
