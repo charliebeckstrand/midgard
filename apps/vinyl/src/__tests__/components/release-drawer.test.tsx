@@ -1,0 +1,250 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { UIProvider } from 'ui/providers/ui'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { fetchAlbum, fetchRelease } from '../../api/catalog-api'
+import { ReleaseDrawer } from '../../components/release-drawer'
+import type { Album } from '../../types'
+import { makeAlbum, makePressing, makeRelease } from '../fixtures'
+
+vi.mock('../../api/catalog-api', () => ({ fetchAlbum: vi.fn(), fetchRelease: vi.fn() }))
+
+const british = makePressing({
+	id: 'xl',
+	country: 'GB',
+	releasedOn: '2007',
+	label: 'XL',
+	note: undefined,
+})
+
+beforeEach(() => {
+	vi.mocked(fetchRelease)
+		.mockReset()
+		.mockImplementation(async (id) => makeRelease({ id }))
+
+	vi.mocked(fetchAlbum)
+		.mockReset()
+		.mockResolvedValue(makeAlbum({ pressings: [british, makePressing()] }))
+})
+
+function setup(album: Album = makeAlbum()) {
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<UIProvider>
+				<ReleaseDrawer picked={{ album, scanned: false }} onClose={() => {}} />
+			</UIProvider>
+		</QueryClientProvider>,
+	)
+}
+
+it('shows the pressing from the country of the reader first', async () => {
+	setup(makeAlbum({ pressings: [british, makePressing()] }))
+
+	expect(screen.getByRole('combobox', { name: 'Pressing' })).toHaveTextContent('United pressing')
+})
+
+/** Each fact that shows, as its term and its value. */
+function readFacts() {
+	return screen
+		.getAllByRole('term')
+		.map((term) => [term.textContent, term.nextElementSibling?.textContent])
+}
+
+const FIRST_FACTS = [
+	['Released', 'January 1, 2008'],
+	['Country', 'United States'],
+	['Label', 'TBD Records'],
+	['Number', 'TBD0001'],
+]
+
+const MORE_FACTS = [
+	['Format', '12-inch'],
+	['Genres', 'Alternative rock, art rock'],
+	['Note', 'United pressing'],
+]
+
+it('shows the first facts on a phone, and the others on request', async () => {
+	setup()
+
+	await screen.findByText('Bodysnatchers')
+
+	expect(readFacts()).toEqual(FIRST_FACTS)
+
+	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+
+	expect(readFacts()).toEqual([...FIRST_FACTS, ...MORE_FACTS])
+
+	fireEvent.click(screen.getByRole('button', { name: 'Show less' }))
+
+	await waitFor(() => expect(readFacts()).toEqual(FIRST_FACTS))
+})
+
+it('shows each fact on a wide screen', async () => {
+	vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+		Object.assign(new EventTarget(), {
+			matches: query === '(min-width: 48rem)',
+			media: query,
+			onchange: null,
+			addListener() {},
+			removeListener() {},
+		}),
+	)
+
+	setup()
+
+	await screen.findByText('Alternative rock, art rock')
+
+	expect(readFacts()).toEqual([...FIRST_FACTS, ...MORE_FACTS])
+
+	expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+})
+
+it('keeps the facts that show in place when the genres load', async () => {
+	setup(makeAlbum({ pressings: [makePressing({ note: undefined })] }))
+
+	const loading = readFacts()
+
+	await screen.findByText('Bodysnatchers')
+
+	expect(readFacts()).toEqual(loading)
+
+	expect(loading.map(([term]) => term)).toEqual(['Released', 'Country', 'Label', 'Number'])
+})
+
+it('has no toggle on a phone when each fact shows', async () => {
+	vi.mocked(fetchRelease).mockResolvedValue(makeRelease({ genres: [] }))
+
+	setup(makeAlbum({ pressings: [makePressing({ note: undefined, label: undefined })] }))
+
+	await screen.findByText('Bodysnatchers')
+
+	expect(readFacts().map(([term]) => term)).toEqual(['Released', 'Country', 'Number', 'Format'])
+
+	expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+})
+
+it('shows no tracks for a pressing that the catalog has none for', async () => {
+	vi.mocked(fetchRelease).mockResolvedValue(makeRelease({ tracks: [] }))
+
+	setup()
+
+	await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
+
+	expect(screen.queryByRole('heading', { name: 'Tracks' })).toBeNull()
+})
+
+it('draws each pressing in the color of its vinyl', async () => {
+	setup(
+		makeAlbum({
+			pressings: [makePressing({ note: 'red' }), makePressing({ id: 'blue', note: 'blue' })],
+		}),
+	)
+
+	/** The color that comes first in each drawn disc. */
+	const discs = () =>
+		[...document.querySelectorAll<HTMLElement>('[style*="conic-gradient"]')].map(
+			(disc) => /rgb\([^)]*\)/.exec(disc.style.background)?.[0],
+		)
+
+	const [red, blue] = ['rgb(220, 38, 38)', 'rgb(37, 99, 235)']
+
+	expect(discs()).toEqual([red])
+
+	fireEvent.click(screen.getByRole('combobox', { name: 'Pressing' }))
+
+	await screen.findByText('Blue')
+
+	// The field, then the two options.
+	expect(discs()).toEqual([red, red, blue])
+})
+
+it('names the color of the vinyl', () => {
+	setup(makeAlbum({ pressings: [makePressing({ note: 'transparent red' })] }))
+
+	const [term] = screen.getAllByRole('term')
+
+	expect(term).toHaveTextContent('Color')
+
+	expect(term?.nextElementSibling).toHaveTextContent('Transparent red')
+})
+
+it('takes the most likely country for a language that names none', () => {
+	vi.spyOn(navigator, 'language', 'get').mockReturnValue('en')
+
+	setup(
+		makeAlbum({
+			pressings: [makePressing({ id: 'xx', country: undefined, note: 'red' }), makePressing()],
+		}),
+	)
+
+	expect(screen.getByRole('combobox', { name: 'Pressing' })).toHaveTextContent('United pressing')
+})
+
+it('keeps a pressing that the full list leaves out', async () => {
+	vi.mocked(fetchAlbum).mockResolvedValue(makeAlbum({ pressings: [makePressing()] }))
+
+	setup(makeAlbum({ pressings: [british] }))
+
+	const field = screen.getByRole('combobox', { name: 'Pressing' })
+
+	fireEvent.click(field)
+
+	expect(await screen.findByText('United States, 2008')).toBeInTheDocument()
+
+	expect(field).toHaveTextContent('United Kingdom, 2007')
+})
+
+it('keeps the pressing that the search matched, and lists the others after it loads', async () => {
+	setup(makeAlbum({ pressings: [british] }))
+
+	const field = screen.getByRole('combobox', { name: 'Pressing' })
+
+	expect(fetchAlbum).not.toHaveBeenCalled()
+
+	await waitFor(() => expect(fetchAlbum).toHaveBeenCalledOnce())
+
+	fireEvent.click(field)
+
+	// In jsdom, an open list hides itself with the drawer, so an option has no
+	// name and its text finds it.
+	fireEvent.click(await screen.findByText('United States, 2008'))
+
+	expect(field).toHaveTextContent('United pressing')
+
+	await waitFor(() => expect(fetchRelease).toHaveBeenLastCalledWith('united', expect.anything()))
+})
+
+it('shows the cover of the release, and that of the album until it loads', async () => {
+	vi.mocked(fetchRelease).mockResolvedValue(
+		makeRelease({ cover: { kind: 'release', id: 'united' } }),
+	)
+
+	setup()
+
+	const src = () => screen.getByAltText('Cover of In Rainbows').getAttribute('src')
+
+	expect(src()).toContain('/release-group/in-rainbows/')
+
+	await waitFor(() => expect(src()).toContain('/release/united/'))
+})
+
+it('opens the cover in the viewer, with no link to share', async () => {
+	setup()
+
+	fireEvent.click(screen.getByRole('button', { name: 'Cover of In Rainbows' }))
+
+	const viewer = await screen.findByRole('dialog', { name: 'Cover' })
+
+	expect(within(viewer).getByRole('button', { name: 'Close' })).toBeInTheDocument()
+
+	expect(within(viewer).queryByRole('link')).toBeNull()
+})
+
+it('tells that the catalog is busy', async () => {
+	vi.mocked(fetchRelease).mockRejectedValue(new Error('busy'))
+
+	setup()
+
+	expect(await screen.findByText('MusicBrainz is busy. Trying again.')).toBeInTheDocument()
+})

@@ -1,0 +1,169 @@
+import { describe, expect, it } from 'vitest'
+import { readAlbums, readRelease } from '../../server/musicbrainz-reader'
+import { makeCatalogRelease } from '../fixtures'
+
+/** The first pressing of a search answer with one release. */
+function readPressing(release: Record<string, unknown>) {
+	return readAlbums({ releases: [makeCatalogRelease(release)] })[0]?.pressings[0]
+}
+
+describe('readAlbums', () => {
+	it('reads an album with its pressings and the year of the first one', () => {
+		const albums = readAlbums({
+			releases: [
+				makeCatalogRelease(),
+				makeCatalogRelease({ id: 'xl', date: '2007-12', country: 'GB', disambiguation: '' }),
+			],
+		})
+
+		expect(albums).toEqual([
+			{
+				id: 'in-rainbows',
+				title: 'In Rainbows',
+				artist: 'Radiohead',
+				year: 2007,
+				pressings: [
+					{
+						id: 'united',
+						releasedOn: '2008-01-01',
+						country: 'US',
+						label: 'TBD Records',
+						catalogNumber: 'TBD0001',
+						format: '12-inch',
+						note: 'united pressing',
+					},
+					expect.objectContaining({ id: 'xl', releasedOn: '2007-12', note: undefined }),
+				],
+			},
+		])
+	})
+
+	it('puts the studio albums first, then the album with the most pressings', () => {
+		const release = (id: string, group: Record<string, unknown>) =>
+			makeCatalogRelease({ 'release-group': { id, title: id, ...group } })
+
+		const albums = readAlbums({
+			releases: [
+				release('single', { 'primary-type': 'Single' }),
+				release('single', { 'primary-type': 'Single' }),
+				release('single', { 'primary-type': 'Single' }),
+				release('live', { 'primary-type': 'Album', 'secondary-types': ['Live'] }),
+				release('small', { 'primary-type': 'Album' }),
+				release('large', { 'primary-type': 'Album' }),
+				release('large', { 'primary-type': 'Album' }),
+			],
+		})
+
+		expect(albums.map((album) => album.id)).toEqual(['large', 'small', 'single', 'live'])
+	})
+
+	it('joins the names of the artists as the sleeve does', () => {
+		const [album] = readAlbums({
+			releases: [
+				makeCatalogRelease({
+					'artist-credit': [{ name: 'Simon', joinphrase: ' & ' }, { name: 'Garfunkel' }],
+				}),
+			],
+		})
+
+		expect(album?.artist).toBe('Simon & Garfunkel')
+	})
+
+	it.each([
+		['no vinyl disc', { media: [{ format: 'CD' }] }],
+		['no id', { id: undefined }],
+		['no artist', { 'artist-credit': [] }],
+		['no album', { 'release-group': null }],
+	])('leaves out a release with %s', (_case, release) => {
+		expect(readAlbums({ releases: [makeCatalogRelease(release)] })).toEqual([])
+	})
+
+	it.each([null, 'busy', {}, { releases: 'none' }])('reads no album from %j', (body) => {
+		expect(readAlbums(body)).toEqual([])
+	})
+
+	it('leaves out a field that the catalog marks as absent or that has no date', () => {
+		expect(
+			readPressing({
+				date: '????-05',
+				'label-info': [{ 'catalog-number': '[none]', label: { name: '[no label]' } }],
+				media: [{ format: 'Vinyl' }],
+			}),
+		).toEqual({ id: 'united', country: 'US', note: 'united pressing' })
+	})
+
+	it('takes the number of the spine, and not the one that repeats the barcode', () => {
+		expect(
+			readPressing({
+				'label-info': [
+					{ 'catalog-number': '88088 21623-1', label: { name: 'Distributor' } },
+					{ 'catalog-number': 'TBD0001', label: { name: 'TBD Records' } },
+				],
+			}),
+		).toMatchObject({ label: 'TBD Records', catalogNumber: 'TBD0001' })
+	})
+
+	it('takes the number of the pressing, and not that of the album which it continues', () => {
+		const label = { name: 'Season of Mist' }
+
+		expect(
+			readPressing({
+				'label-info': [
+					{ 'catalog-number': 'SOM 572LP', label },
+					{ 'catalog-number': 'SOM 572LPES', label },
+				],
+			}),
+		).toMatchObject({ catalogNumber: 'SOM 572LPES' })
+	})
+})
+
+describe('readRelease', () => {
+	const full = makeCatalogRelease({
+		media: [
+			{ format: '12" Vinyl', tracks: [{ number: 'A1', title: '15 Step', length: 237_293 }] },
+			{ format: 'CD', tracks: [{ number: '1', title: 'Bonus' }] },
+			{ format: '12" Vinyl', tracks: [{ number: 'C1', title: 'Nude', length: null }] },
+		],
+		'release-group': {
+			id: 'in-rainbows',
+			title: 'In Rainbows',
+			'first-release-date': '2007-10-10',
+			genres: [
+				{ name: 'art rock', count: 5 },
+				{ name: 'rock', count: 8 },
+			],
+		},
+		genres: [{ name: 'art rock', count: 1 }],
+		'cover-art-archive': { front: true },
+	})
+
+	it('reads the tracks of the vinyl discs, the genres by votes, and the first year', () => {
+		expect(readRelease(full)).toEqual({
+			hasCover: true,
+			release: expect.objectContaining({
+				id: 'united',
+				albumId: 'in-rainbows',
+				artistSort: 'Radiohead',
+				year: 2007,
+				barcode: '880882162313',
+				discs: 2,
+				genres: ['rock', 'art rock'],
+				tracks: [
+					{ position: 'A1', title: '15 Step', seconds: 237 },
+					{ position: 'C1', title: 'Nude', seconds: undefined },
+				],
+			}),
+		})
+	})
+
+	it('tells that the archive has no cover', () => {
+		expect(readRelease({ ...full, 'cover-art-archive': { front: false } })?.hasCover).toBe(false)
+	})
+
+	it.each([null, makeCatalogRelease({ media: [{ format: 'CD' }] })])(
+		'reads no release that is not a vinyl record',
+		(body) => {
+			expect(readRelease(body)).toBeUndefined()
+		},
+	)
+})

@@ -14,13 +14,15 @@
 		"test:changed": "export LANG=en-US && base=$(git merge-base HEAD origin/main) && vitest run --passWithNoTests --changed=\"$base\""
 	},
 	"dependencies": {
+		"@tanstack/react-query": "catalog:",
 		"auth": "workspace:*",
 		"lucide-react": "catalog:",
 		"next": "catalog:",
 		"react": "catalog:",
 		"react-dom": "catalog:",
 		"shared": "workspace:*",
-		"ui": "workspace:*"
+		"ui": "workspace:*",
+		"zxing-wasm": "^3.1.9"
 	},
 	"devDependencies": {
 		"@tailwindcss/postcss": "catalog:",

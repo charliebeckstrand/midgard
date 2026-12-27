@@ -1,0 +1,347 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { UIProvider } from 'ui/providers/ui'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fetchAlbum, fetchRelease, searchCatalog } from '../../api/catalog-api'
+import type { BarcodeScannerProps } from '../../components/barcode-scanner'
+import { HeaderFinder, RecordFinderProvider, StartFinder } from '../../components/record-finder'
+// The press on a button starts the first load of the search, the scanner, and the
+// drawer. A cold load can take longer than the budget of `findByRole`, so the file
+// loads them at collection (CONVENTIONS §10.14).
+import '../../components/record-finder/finder-panels'
+import type { Album } from '../../types'
+import { makeAlbum, makePressing, makeRelease } from '../fixtures'
+
+vi.mock('../../api/catalog-api', () => ({
+	fetchAlbum: vi.fn(),
+	fetchRelease: vi.fn(),
+	searchCatalog: vi.fn(),
+}))
+
+let scanner: BarcodeScannerProps
+
+// The scanner needs a camera. Its own suite tests it.
+vi.mock('../../components/barcode-scanner', () => ({
+	BarcodeScanner: (props: BarcodeScannerProps) => {
+		scanner = props
+
+		return props.open ? <p>Camera</p> : null
+	},
+}))
+
+const BARCODE = '880882162313'
+
+beforeEach(() => {
+	vi.mocked(searchCatalog).mockReset().mockResolvedValue([makeAlbum()])
+
+	vi.mocked(fetchRelease)
+		.mockReset()
+		.mockImplementation(async (id) => makeRelease({ id }))
+
+	vi.mocked(fetchAlbum).mockReset().mockResolvedValue(makeAlbum())
+})
+
+function setup(buttons = <HeaderFinder />) {
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<UIProvider>
+				<RecordFinderProvider>{buttons}</RecordFinderProvider>
+			</UIProvider>
+		</QueryClientProvider>,
+	)
+}
+
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+/** Opens the search and types a text. */
+async function search(text: string) {
+	press('Search')
+
+	const field = await screen.findByRole('combobox', { name: 'Search' })
+
+	fireEvent.change(field, { target: { value: text } })
+
+	return field
+}
+
+/** Opens the scanner and shows it a barcode. */
+async function scan() {
+	press('Scan')
+
+	await screen.findByText('Camera')
+
+	// The block gives no promise, so `act` does not wait for the answer of the catalog.
+	await act(async () => {
+		scanner.onScan(BARCODE)
+	})
+}
+
+it('opens the search and the scanner from an empty collection', async () => {
+	setup(<StartFinder />)
+
+	press('Scan')
+
+	expect(await screen.findByText('Camera')).toBeInTheDocument()
+
+	press('Search')
+
+	expect(await screen.findByRole('combobox', { name: 'Search' })).toBeInTheDocument()
+})
+
+describe('the search', () => {
+	it('lists the albums, and opens the one that the reader picks', async () => {
+		setup()
+
+		await search('rainbows ')
+
+		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
+
+		const drawer = await screen.findByRole('dialog', { name: 'In Rainbows' })
+
+		expect(await within(drawer).findByText('15 Step')).toBeInTheDocument()
+
+		expect(searchCatalog).toHaveBeenCalledExactlyOnceWith('rainbows', expect.anything())
+
+		expect(fetchRelease).toHaveBeenCalledWith('united', expect.anything())
+	})
+
+	it('gives the title, the artist, and the year each a line', async () => {
+		vi.mocked(searchCatalog).mockResolvedValue([
+			makeAlbum(),
+			makeAlbum({ id: 'undated', title: 'Undated', year: undefined }),
+		])
+
+		setup()
+
+		await search('rainbows')
+
+		const album = await screen.findByRole('option', { name: /In Rainbows/ })
+
+		expect(within(album).getByText('Radiohead')).toBeInTheDocument()
+
+		expect(within(album).getByText('2007')).toBeInTheDocument()
+
+		expect(screen.getByRole('option', { name: /Undated/ }).textContent).toBe('UndatedRadiohead')
+	})
+
+	it('takes no press on the albums of the last text while the reader types', async () => {
+		setup()
+
+		const field = await search('rainbows')
+
+		const album = await screen.findByRole('option', { name: /In Rainbows/ })
+
+		fireEvent.change(field, { target: { value: 'rumours' } })
+
+		expect(album).toHaveAttribute('aria-disabled', 'true')
+	})
+
+	it('keeps the albums of the last text, with no press, until the next ones load', async () => {
+		setup()
+
+		const field = await search('rainbows')
+
+		const album = await screen.findByRole('option', { name: /In Rainbows/ })
+
+		vi.mocked(searchCatalog).mockReturnValue(new Promise(() => {}))
+
+		fireEvent.change(field, { target: { value: 'rumours' } })
+
+		await waitFor(() =>
+			expect(searchCatalog).toHaveBeenLastCalledWith('rumours', expect.anything()),
+		)
+
+		expect(album).toBeInTheDocument()
+
+		expect(album).toHaveAttribute('aria-disabled', 'true')
+	})
+
+	it('tells that the catalog is busy', async () => {
+		vi.mocked(searchCatalog).mockRejectedValue(new Error('busy'))
+
+		setup()
+
+		await search('rainbows')
+
+		expect(
+			await screen.findByRole('option', { name: /MusicBrainz is busy\. ?Trying again/ }),
+		).toBeInTheDocument()
+	})
+
+	it('opens the scanner', async () => {
+		setup()
+
+		press('Search')
+
+		fireEvent.click(await screen.findByRole('option', { name: 'Scan a barcode' }))
+
+		expect(await screen.findByText('Camera')).toBeInTheDocument()
+
+		await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
+
+		expect(screen.getByText('Camera')).toBeInTheDocument()
+	})
+
+	it('opens with the keyboard before its code loads', async () => {
+		setup()
+
+		fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK', ctrlKey: true })
+
+		expect(await screen.findByRole('combobox')).toHaveValue('')
+	})
+
+	it('opens with the keyboard, and starts empty again', async () => {
+		setup()
+
+		await search('rainbows')
+
+		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK', ctrlKey: true })
+
+		expect(await screen.findByRole('combobox')).toHaveValue('')
+	})
+})
+
+describe('a scan', () => {
+	it('opens the album over the scanner, and holds the camera until it closes', async () => {
+		setup()
+
+		await scan()
+
+		expect(await screen.findByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
+
+		expect(scanner).toMatchObject({ open: true, paused: true, finding: false })
+
+		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+		expect(scanner).toMatchObject({ open: true, paused: false })
+	})
+
+	it('lists only the pressings that have the barcode', async () => {
+		const pressings = [
+			makePressing({ note: 'red vinyl' }),
+			makePressing({ id: 'rainbo', note: 'clear' }),
+		]
+
+		vi.mocked(searchCatalog).mockResolvedValue([makeAlbum({ pressings })])
+
+		setup()
+
+		await scan()
+
+		const field = await screen.findByRole('combobox', { name: 'Pressing' })
+
+		expect(field).toHaveTextContent('Red vinyl')
+
+		expect(field).toHaveAccessibleDescription(/More than one has this barcode\./)
+
+		fireEvent.click(field)
+
+		// In jsdom, an open list hides itself with the drawer, so its text finds an option.
+		fireEvent.click(await screen.findByText('Clear'))
+
+		await waitFor(() => expect(fetchRelease).toHaveBeenLastCalledWith('rainbo', expect.anything()))
+
+		expect(fetchAlbum).not.toHaveBeenCalled()
+	})
+
+	it('goes on in the search when no record has the barcode', async () => {
+		vi.mocked(searchCatalog).mockResolvedValue([])
+
+		setup()
+
+		await scan()
+
+		expect(await screen.findByRole('combobox')).toHaveValue(BARCODE)
+
+		expect(
+			await screen.findByRole('option', { name: /No record has this barcode/ }),
+		).toBeInTheDocument()
+
+		expect(scanner.open).toBe(false)
+
+		fireEvent.click(screen.getByRole('option', { name: 'Scan again' }))
+
+		expect(scanner.open).toBe(true)
+	})
+
+	it('goes on in the search at once when the catalog is busy', async () => {
+		vi.mocked(searchCatalog).mockRejectedValue(new Error('busy'))
+
+		setup()
+
+		await scan()
+
+		expect(await screen.findByRole('combobox')).toHaveValue(BARCODE)
+
+		expect(await screen.findByRole('option', { name: /MusicBrainz is busy/ })).toBeInTheDocument()
+	})
+
+	it('goes on in the search when more than one album has the barcode', async () => {
+		vi.mocked(searchCatalog).mockResolvedValue([
+			makeAlbum(),
+			makeAlbum({ id: 'disk-2', title: 'In Rainbows Disk 2' }),
+		])
+
+		setup()
+
+		await scan()
+
+		expect(await screen.findByRole('option', { name: /Disk 2/ })).toBeInTheDocument()
+	})
+
+	it('finds nothing for a barcode that the camera sees while the scanner closes', async () => {
+		setup()
+
+		press('Scan')
+
+		await screen.findByText('Camera')
+
+		// The scanner keeps the props of its last open render while it slides out.
+		const { onScan } = scanner
+
+		act(() => scanner.onOpenChange(false))
+
+		await act(async () => onScan(BARCODE))
+
+		expect(searchCatalog).not.toHaveBeenCalled()
+
+		expect(scanner.finding).toBe(false)
+	})
+
+	it.each([
+		['closes the scanner', () => act(() => scanner.onOpenChange(false))],
+		[
+			'opens the search with the keyboard',
+			() => fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK', ctrlKey: true }),
+		],
+	])('opens nothing after the reader %s', async (_, leave) => {
+		let answer: (albums: Album[]) => void = () => {}
+
+		vi.mocked(searchCatalog).mockReturnValue(
+			new Promise((resolve) => {
+				answer = resolve
+			}),
+		)
+
+		setup()
+
+		await scan()
+
+		expect(scanner.finding).toBe(true)
+
+		leave()
+
+		await act(async () => answer([makeAlbum()]))
+
+		expect(screen.queryByRole('dialog', { name: 'In Rainbows' })).toBeNull()
+
+		expect(scanner).toMatchObject({ open: false, finding: false })
+	})
+})

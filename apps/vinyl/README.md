@@ -19,6 +19,44 @@ pnpm --filter vinyl test
 `withAuth` sends each `/auth/*` and `/api/*` path that the app does not serve to the gateway at `BIFROST_URL` (see [`.env.example`](.env.example)).
 The sign-in pages and the account page at `/account` come from `shared`, as in the places app.
 
+## The catalog
+
+[MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) gives the records, and the [Cover Art Archive](https://coverartarchive.org) gives their covers.
+Both are free for an app that earns no money, and need no key.
+The server of the app is the only reader of the records, because MusicBrainz takes one request each second from one address.
+The browser asks the route handlers in `app/api/catalog`, which answer only a signed-in user, and loads the covers from the archive itself.
+
+`src/server/catalog.ts` reads MusicBrainz.
+One queue in the process holds its limit, and the newest request goes first (`request-queue.ts`).
+MusicBrainz is often busy and then answers `503`, so a request tries three times.
+After that, the browser asks again every few seconds, and the search says that MusicBrainz is busy.
+The server keeps a search for hours and a record for days.
+Each request names the app and its address in its `User-Agent`, as MusicBrainz asks.
+A second instance of the app would have a queue of its own, so the app must run as one instance.
+
+A person writes each field of MusicBrainz, so `musicbrainz-reader.ts` checks each one and leaves out a field that does not match.
+A search asks for vinyl releases only, and groups them by album.
+Each release is one pressing.
+The studio albums are first, and of these the one with the most pressings.
+MusicBrainz gives no count of owners, and the count of the pressings is the nearest sign of the record that a person means.
+
+Few old records have a barcode in MusicBrainz, and nearly all have a catalog number.
+Thus one field takes a title, an artist, a barcode, or the number on the spine (`src/utilities/catalog-query.ts`).
+
+MusicBrainz has no field for the color of the vinyl.
+People write it in the note of a release, such as `transparent red, orange/black splatter`, and `src/utilities/vinyl-look.ts` reads it from there.
+A note that names no color gives an outline of a disc, because the vinyl can have any color.
+
+## The scanner
+
+`src/components/barcode-scanner` reads the barcode from the camera.
+Safari has no barcode reader of its own, so [`zxing-wasm`](https://github.com/Sec-ant/zxing-wasm) decodes the picture in the browser, and no picture leaves the device.
+The decoder loads on the first scan, from the app and not from the CDN that the library names by default.
+A browser gives the camera only to a page on HTTPS or on `localhost`.
+
+A scan that matches one album opens it over the scanner.
+A scan that matches none, or more than one, goes on in the search.
+
 ## The link preview
 
 Each link of the app gives a message app the same preview: the name, the description, and `app/opengraph-image.png`.

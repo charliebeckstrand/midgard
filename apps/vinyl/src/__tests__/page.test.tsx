@@ -18,7 +18,11 @@ describe('Page', () => {
 
 		const header = within(screen.getByRole('banner'))
 
-		expect(header.getByRole('heading', { level: 1 })).toHaveTextContent('All records')
+		expect(header.getByRole('heading', { level: 1 })).toHaveTextContent('Vinyl')
+
+		expect(
+			within(header.getByRole('navigation')).getByText('Vinyl').closest('[aria-current]'),
+		).toHaveAttribute('aria-current', 'page')
 
 		expect(header.getByRole('button', { name: 'Settings' })).toBeInTheDocument()
 

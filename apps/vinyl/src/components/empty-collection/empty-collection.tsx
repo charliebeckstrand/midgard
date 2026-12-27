@@ -1,25 +1,44 @@
-import { Disc3 } from 'lucide-react'
 import { Heading } from 'ui/heading'
-import { Icon } from 'ui/icon'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
+import { Text } from 'ui/text'
+import { StartFinder } from '../record-finder'
+import { VinylDisc } from '../vinyl-disc'
 
-/** The page of a collection with no record. An empty sleeve stands in for the covers. */
+/** A blank sleeve with its record half out, as in the share preview of the app. The record slides out once. */
+function BlankSleeve() {
+	return (
+		<div aria-hidden="true" className="relative h-44 w-66">
+			<div className="absolute top-1.5 right-0 rounded-full shadow-lg duration-1000 ease-out motion-safe:transition-transform motion-safe:starting:-translate-x-20">
+				<VinylDisc note="black" className="size-41" />
+
+				{/* The light on the grooves. */}
+				<div className="absolute inset-0 rounded-full bg-conic-[from_-40deg,transparent_6%,var(--color-white)_12%,transparent_18%_56%,var(--color-white)_62%,transparent_68%] opacity-20" />
+			</div>
+
+			<div className="absolute inset-y-0 left-0 w-44 rounded-sm bg-linear-to-br from-zinc-50 to-zinc-200 shadow-xl ring-1 ring-black/5 ring-inset dark:from-zinc-700 dark:to-zinc-800 dark:ring-white/10" />
+		</div>
+	)
+}
+
+/** The page of a collection with no record. */
 export function EmptyCollection() {
 	return (
 		<Flex justify="center" align="center" className="grow px-6 pb-24">
-			<Stack align="center" gap="lg">
-				<Flex
-					justify="center"
-					align="center"
-					className="size-36 rounded-sm border border-zinc-950/10 bg-zinc-100 text-zinc-500 dark:border-white/10 dark:bg-zinc-800 dark:text-zinc-400"
-				>
-					<Icon icon={<Disc3 />} size={56} />
-				</Flex>
+			<Stack align="center" gap="xl">
+				<BlankSleeve />
 
-				<Heading level={2} className="text-lg/7">
-					Start your collection
-				</Heading>
+				<Stack align="center" gap="lg" className="text-center">
+					<Stack align="center" gap="xs">
+						<Heading level={2} className="text-xl/8">
+							Start your collection
+						</Heading>
+
+						<Text tone="muted">Scan a sleeve, or search for a record.</Text>
+					</Stack>
+
+					<StartFinder />
+				</Stack>
 			</Stack>
 		</Flex>
 	)
