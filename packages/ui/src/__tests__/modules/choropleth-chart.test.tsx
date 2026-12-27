@@ -13,7 +13,6 @@ import {
 	renderUI,
 	screen,
 	waitFor,
-	within,
 } from '../helpers'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'
 import { renderNavigable } from '../helpers/map-navigable'
@@ -326,8 +325,8 @@ describe('ChoroplethChart context menu', () => {
 
 		const dialog = screen.getByRole('dialog')
 
-		// The dialog focuses Close as it arrives.
-		await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus())
+		// The dialog takes the focus as it arrives.
+		await waitFor(() => expect(dialog).toHaveFocus())
 
 		// The re-mounted copy renders bare: its own root carries no context menu, so
 		// a right-click within it opens nothing.

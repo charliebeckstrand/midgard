@@ -1,3 +1,5 @@
+import type { ReactElement, ReactNode } from 'react'
+import { Children, isValidElement } from 'react'
 import type { Game, Team } from '../types'
 
 /** A team with the fields that a test does not set filled in. */
@@ -25,4 +27,13 @@ export function game(overrides: Partial<Game> = {}): Game {
 		home: team(),
 		...overrides,
 	}
+}
+
+/** Finds the elements of `type` in `node`, the tree that a page returns before React renders it. */
+export function findElements(node: ReactNode, type: unknown): ReactElement[] {
+	return Children.toArray(node).flatMap((child) => {
+		if (!isValidElement<{ children?: ReactNode }>(child)) return []
+
+		return child.type === type ? [child] : findElements(child.props.children, type)
+	})
 }

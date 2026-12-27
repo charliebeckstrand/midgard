@@ -261,7 +261,7 @@ function chartMenuFromProps(props: ChartHeaderProps): PlotMenu | null {
 		entries: chartMenuEntries(contextMenu, defaults),
 		button: contextMenu.button ?? false,
 		capped: contextMenu.capped,
-		// The one name of the menu, its button, and the data dialog (`ChartContextMenu`).
+		// The one name of the menu, its button, and the two dialogs (`ChartContextMenu`).
 		name: props.title ?? props['aria-label'],
 	}
 }

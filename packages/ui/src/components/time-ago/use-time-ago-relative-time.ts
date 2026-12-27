@@ -83,7 +83,7 @@ type RelativeTimeResult = {
  * Client-only clock. `clock` is `null` until a post-mount effect establishes it.
  * The first render on both server and client therefore emits `serverText`, or
  * an empty `text` without one, so hydration matches. Picks the display unit
- * by the rounded magnitude, caches one `Intl.RelativeTimeFormat` per locale,
+ * by the rounded magnitude, caches the `Intl.RelativeTimeFormat` instances,
  * and clamps an explicit `interval` with {@link resolveRefreshInterval}.
  * A `value` of another instant sets the clock before React commits it, so its
  * first text does not read the clock of the tick before.

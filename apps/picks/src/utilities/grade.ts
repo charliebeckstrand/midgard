@@ -16,9 +16,9 @@ export function pickLine(game: Game, team: string): number | null {
 
 /**
  * The line that scores `pick`: the line saved with the pick, or for a pick
- * saved before the line posted, the line of the game now. After the game the
- * feed gives the closing line. A final game that never had a line scores as a
- * pick'em. `null` while no line is known.
+ * saved before the line posted, the line of the game. For a final game that is
+ * the closing line, which `withClosingLines` reads. A final game without one
+ * scores as a pick'em. `null` while no line is known.
  */
 export function scoredLine(game: Game, pick: Pick): number | null {
 	return pick.line ?? pickLine(game, pick.team) ?? (game.state === 'final' ? 0 : null)
