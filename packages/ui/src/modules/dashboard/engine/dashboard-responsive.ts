@@ -174,8 +174,8 @@ export function projectLayout(
  * canvas.
  *
  * @remarks
- * The span comes from the spans of the cells and not from a column pitch. A pitch
- * is a rounded quotient, so a tile could need one column more than its saved span.
+ * The tolerance takes out the rounding of the quotient, which can otherwise make a
+ * tile need one column more than its saved span.
  */
 export function legibleColumns(
 	minWidth: number,
@@ -187,7 +187,7 @@ export function legibleColumns(
 
 		return least === undefined || w >= columns
 			? []
-			: Math.ceil(((minWidth + gap) * w) / (least + gap))
+			: Math.ceil(((minWidth + gap) * w) / (least + gap) - 1e-9)
 	})
 
 	return Math.min(columns, ...spans)

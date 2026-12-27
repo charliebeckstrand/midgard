@@ -779,8 +779,8 @@ export function tilingPlaces(
 	// A tile that has a row of its own already moves as a row, center to center.
 	const alone = origin !== undefined && hasOwnRow(snapshot, origin)
 
-	// The space stays open only when a static tile stops the tiles around it. A chart with a
-	// fixed ratio can also stop them, in the row of a stack, and then the place does not count.
+	// On a board with a static tile, the space stays open when the tiles around it cannot take
+	// it. On each other board, such a place does not count.
 	const held = snapshot.some((cell) => cell.static)
 
 	const move = (landing: Landing) =>

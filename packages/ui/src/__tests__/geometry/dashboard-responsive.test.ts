@@ -79,7 +79,9 @@ describe('legibleColumns', () => {
 	it('gives the tile that starves first its saved span, at each width and span', () => {
 		const wrong: string[] = []
 
-		for (let minWidth = 0; minWidth <= 1000; minWidth++) {
+		for (let tenths = 0; tenths <= 10_000; tenths++) {
+			const minWidth = tenths / 10
+
 			const demands = new Map([['a', { minWidth }]])
 
 			for (let w = 1; w < 24; w++) {
@@ -93,7 +95,7 @@ describe('legibleColumns', () => {
 			}
 		}
 
-		expect(wrong).toEqual([])
+		expect(wrong.slice(0, 5)).toEqual([])
 	})
 
 	it('reads the tile that starves first, and skips a tile as wide as the board', () => {
