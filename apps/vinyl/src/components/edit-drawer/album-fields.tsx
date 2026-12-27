@@ -39,22 +39,22 @@ function ColorField() {
 /** The fields about the album and the pressing, which the catalog fills for a record that came from it. */
 export function AlbumFields() {
 	return (
-		<Columns columns={2} gap="xl" align="start">
-			<ColumnsItem span="full">
+		<Columns columns={{ initial: 2, lg: 4 }} gap="xl" align="start">
+			<ColumnsItem span={2}>
 				<Field name="title" required>
 					<Label>Title</Label>
 					<Input />
 				</Field>
 			</ColumnsItem>
 
-			<ColumnsItem span="full">
+			<ColumnsItem span={2}>
 				<Field name="artist" required>
 					<Label>Artist</Label>
 					<Input />
 				</Field>
 			</ColumnsItem>
 
-			<ColumnsItem span="full">
+			<ColumnsItem span={2}>
 				<ColorField />
 			</ColumnsItem>
 
@@ -85,21 +85,21 @@ export function AlbumFields() {
 				<Input />
 			</Field>
 
-			<ColumnsItem span="full">
+			<ColumnsItem span={2}>
 				<Field name="barcode">
 					<Label>Barcode</Label>
 					<Input inputMode="numeric" />
 				</Field>
 			</ColumnsItem>
 
-			<ColumnsItem span="full">
+			<ColumnsItem span={2}>
 				<Field name="genres">
 					<Label>Genres</Label>
 					<TagInput max={MAX_GENRES} wrap />
 				</Field>
 			</ColumnsItem>
 
-			<ColumnsItem span="full">
+			<ColumnsItem span={2}>
 				<Field name="pressing">
 					<Label>Note</Label>
 					<Input />

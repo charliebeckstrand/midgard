@@ -20,7 +20,7 @@ const MAX_PRICE = 1_000_000
  */
 function GradeField({ name, label }: { name: keyof RecordValues; label: string }) {
 	return (
-		<ColumnsItem span={{ initial: 'full', sm: 1, lg: 'full', xl: 1 }}>
+		<ColumnsItem span={{ initial: 'full', sm: 1 }}>
 			<Field name={name}>
 				<Label>{label}</Label>
 

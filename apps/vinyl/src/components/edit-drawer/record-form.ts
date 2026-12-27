@@ -66,7 +66,7 @@ export function recordValues(record: VinylRecord): RecordValues {
 	}
 }
 
-/** The rules of the fields. Each one is about the album, so {@link refusedPart} finds the part of a refused field by them. */
+/** The rules of the fields. Each one is about the album, so {@link refusedParts} finds the part of a refused field by them. */
 export const RECORD_RULES = {
 	title: (title) => (title.trim() === '' ? 'Enter the title.' : undefined),
 	artist: (artist) => (artist.trim() === '' ? 'Enter the artist.' : undefined),
@@ -81,17 +81,15 @@ export const RECORD_RULES = {
 } satisfies NonNullable<FormProps<RecordValues>['validate']>
 
 /** The two parts of the form: what is true of the copy of the user, and what is true of each copy. */
-export type Part = 'copy' | 'album'
+type Part = 'copy' | 'album'
 
 /**
- * The part of the form to show when a save refuses `fields`: the part that
- * shows now when it holds one of them, or the other one. A field of the copy has
- * no rule. Its control refuses a text that it cannot read, such as half a date.
+ * The parts of the form that hold `fields`, which a save refuses. A field of the
+ * copy has no rule. Its control refuses a text that it cannot read, such as half
+ * a date.
  */
-export function refusedPart(fields: string[], shown: Part): Part {
-	const parts = fields.map((name): Part => (Object.hasOwn(RECORD_RULES, name) ? 'album' : 'copy'))
-
-	return parts.includes(shown) ? shown : (parts[0] ?? shown)
+export function refusedParts(fields: readonly string[]): Part[] {
+	return fields.map((name) => (Object.hasOwn(RECORD_RULES, name) ? 'album' : 'copy'))
 }
 
 /** A text with no space around it, or `undefined` for an empty one. */

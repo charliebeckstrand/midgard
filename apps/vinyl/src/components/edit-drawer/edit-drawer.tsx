@@ -4,17 +4,21 @@ import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { FormDrawer } from 'shared/form-drawer'
 import { PhotosField, usePhotoUploads } from 'shared/photos'
-import { useHeldOnClose, useMediaQuery } from 'ui/hooks'
-import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
+import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from 'ui/accordion'
+import { useHeldOnClose } from 'ui/hooks'
 import { Columns, ColumnsItem } from 'ui/structure/columns'
-import { Stack } from 'ui/structure/stack'
-import { TabContent, TabContents } from 'ui/tabs'
 import { useSaveRecord } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { AlbumFields } from './album-fields'
 import { CopyFields } from './copy-fields'
-import type { Part, RecordValues } from './record-form'
-import { RECORD_RULES, priceCurrency, recordChange, recordValues, refusedPart } from './record-form'
+import type { RecordValues } from './record-form'
+import {
+	RECORD_RULES,
+	priceCurrency,
+	recordChange,
+	recordValues,
+	refusedParts,
+} from './record-form'
 
 /** Props for {@link EditDrawer}. */
 export type EditDrawerProps = {
@@ -23,7 +27,7 @@ export type EditDrawerProps = {
 	onClose: () => void
 }
 
-/** The form of one record. A wide screen shows its two parts side by side, and a phone shows one of them. */
+/** The form of one record, in two sections. The section of the album starts closed, because the user seldom changes it. */
 function EditForm({
 	record,
 	open,
@@ -33,19 +37,13 @@ function EditForm({
 	open: boolean
 	onClose: () => void
 }) {
-	const isWide = useMediaQuery('(min-width: 64rem)')
+	const [parts, setParts] = useState<string[]>(['copy'])
 
-	const [part, setPart] = useState<Part>('copy')
-
-	const panels = { copy: useRef<HTMLDivElement>(null), album: useRef<HTMLDivElement>(null) }
+	const sections = useRef<HTMLDivElement>(null)
 
 	const save = useSaveRecord({ inlineError: true })
 
 	const uploads = usePhotoUploads()
-
-	const photos = <PhotosField progress={uploads.progress} stored={record.photos} />
-
-	const copy = <CopyFields currency={priceCurrency(record)} />
 
 	return (
 		<FormDrawer<RecordValues>
@@ -60,12 +58,10 @@ function EditForm({
 			defaultValues={recordValues(record)}
 			validate={RECORD_RULES}
 			onInvalidSubmit={(errors) => {
-				const refused = refusedPart(Object.keys(errors), part)
+				// A field of a closed section cannot take the focus that the form moves to it.
+				flushSync(() => setParts([...new Set([...parts, ...refusedParts(Object.keys(errors))])]))
 
-				// A field of the hidden part cannot take the focus that the form moves to it.
-				flushSync(() => setPart(refused))
-
-				panels[refused].current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+				sections.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
 			}}
 			onSubmit={async (values) => {
 				const keys = await uploads.upload(values.photos)
@@ -76,44 +72,40 @@ function EditForm({
 			}}
 		>
 			<ColumnsItem span="full">
-				{isWide ? (
-					<Columns columns={3} gap="xl" align="start">
-						{photos}
+				{/* A closed section stays on the page, so a text that a field has not read yet stays in it. */}
+				<Accordion
+					ref={sections}
+					multiple
+					value={parts}
+					onValueChange={setParts}
+					mount="always"
+					// The focus goes to a refused field while its section still grows, and the growth moves the field out of view.
+					onOpenComplete={() =>
+						sections.current
+							?.querySelector('[aria-invalid="true"]:focus')
+							?.scrollIntoView({ block: 'center' })
+					}
+				>
+					<AccordionItem value="copy">
+						<AccordionTrigger>Your copy</AccordionTrigger>
 
-						{copy}
+						<AccordionPanel>
+							<Columns columns={{ initial: 1, lg: 2 }} gap="xl" align="start">
+								<PhotosField progress={uploads.progress} stored={record.photos} />
 
-						<AlbumFields />
-					</Columns>
-				) : (
-					<Segment
-						activation="manual"
-						value={part}
-						onValueChange={(next) => setPart(next === 'album' ? 'album' : 'copy')}
-					>
-						<Stack gap="xl">
-							<SegmentControl aria-label="Part of the record">
-								<SegmentItem value="copy">Your copy</SegmentItem>
+								<CopyFields currency={priceCurrency(record)} />
+							</Columns>
+						</AccordionPanel>
+					</AccordionItem>
 
-								<SegmentItem value="album">Album</SegmentItem>
-							</SegmentControl>
+					<AccordionItem value="album">
+						<AccordionTrigger>Album</AccordionTrigger>
 
-							{/* The two parts stay on the page, so a text that a field has not read yet stays in it. */}
-							<TabContents mount="always">
-								<TabContent ref={panels.copy} value="copy">
-									<Stack gap="xl">
-										{photos}
-
-										{copy}
-									</Stack>
-								</TabContent>
-
-								<TabContent ref={panels.album} value="album">
-									<AlbumFields />
-								</TabContent>
-							</TabContents>
-						</Stack>
-					</Segment>
-				)}
+						<AccordionPanel>
+							<AlbumFields />
+						</AccordionPanel>
+					</AccordionItem>
+				</Accordion>
 			</ColumnsItem>
 		</FormDrawer>
 	)

@@ -4,7 +4,7 @@ import {
 	RECORD_RULES,
 	recordChange,
 	recordValues,
-	refusedPart,
+	refusedParts,
 } from '../../components/edit-drawer/record-form'
 import { makeRecord } from '../fixtures'
 
@@ -105,12 +105,8 @@ it('keeps each name of an artist that a credit names two times', () => {
 	expect(recordChange(values, twice, []).artists).toEqual(names)
 })
 
-it.each([
-	['shows the part of the refused field', ['year'], 'copy', 'album'],
-	['shows the part of a control that cannot read its text', ['purchasedOn'], 'album', 'copy'],
-	['stays on a part that holds a refused field', ['purchasedOn', 'year'], 'album', 'album'],
-] as const)('%s', (_, fields, shown, part) => {
-	expect(refusedPart([...fields], shown)).toBe(part)
+it('names the part of each refused field', () => {
+	expect(refusedParts(['purchasedOn', 'year'])).toEqual(['copy', 'album'])
 })
 
 it('writes each genre once, in lower case', () => {
