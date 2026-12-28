@@ -110,7 +110,7 @@ it('has the checkboxes in the first column', () => {
 	expect(first).toContainElement(checkbox('Select all rows'))
 })
 
-it('counts the selected records, and lets go of them', async () => {
+it('counts the selected records, and lets go of them', () => {
 	setup()
 
 	expect(bar()).toBeNull()
@@ -122,12 +122,6 @@ it('counts the selected records, and lets go of them', async () => {
 	select('In Rainbows', 'Kid A')
 
 	expect(bar()).toHaveTextContent('2 selected')
-
-	await waitFor(() =>
-		expect(screen.getAllByRole('status').map(({ textContent }) => textContent)).toContain(
-			'2 selected',
-		),
-	)
 
 	// The bar takes the place of the other one, which keeps its space.
 	expect(filter.closest('.invisible')).not.toBeNull()

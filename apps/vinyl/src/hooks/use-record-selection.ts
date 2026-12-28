@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { useA11yAnnouncements } from 'ui/hooks'
 import type { VinylRecord } from '../types'
 
 /** What the user selected on one page. */
@@ -9,7 +8,7 @@ type PageSelection = {
 	/** The page that the user selected on. */
 	page: string
 	ids: ReadonlySet<string>
-	/** The user started to select on a phone, where the rows have no checkboxes until then. */
+	/** The user pressed "Select", which only a phone has. */
 	started: boolean
 }
 
@@ -17,11 +16,11 @@ type PageSelection = {
 export type RecordSelection = {
 	/** The selected records, in the order of the page. */
 	records: readonly VinylRecord[]
-	/** The user selects: a record is selected, or the rows of a phone have their checkboxes. */
+	/** The user selects: a record is selected, or the user started to select on a phone. The rows of a phone then have their checkboxes. */
 	active: boolean
 	/** The user started to select on a phone, so a press on a row selects it, and does not open the record. */
 	started: boolean
-	/** Gives the rows of a phone their checkboxes. */
+	/** Starts a selection on a phone, with no record. */
 	start: () => void
 	/** Selects these records, and no other. */
 	select: (ids: Iterable<string>) => void
@@ -50,14 +49,9 @@ export function useRecordSelection(shown: readonly VinylRecord[], page: string):
 
 	const records = shown.filter(({ id }) => ids.has(id))
 
-	const count = records.length
-
-	// The first selected record mounts the bar that shows the number, so a live region tells it.
-	useA11yAnnouncements(count > 0 ? `${count} selected` : undefined)
-
 	return {
 		records,
-		active: started || count > 0,
+		active: started || records.length > 0,
 		started,
 		start: () => setSelection({ page, ids: new Set(), started: true }),
 		select: (next) => setSelection({ page, ids: new Set(next), started }),
