@@ -482,8 +482,13 @@ it('adds nothing when the snapshot fails, and keeps the file for a second try', 
 	expect(await screen.findByText('1 record added')).toBeInTheDocument()
 })
 
-it('takes the toast of an import away after a time, because a snapshot is another way back', async () => {
+it.each([
+	['leaves after a time, because a snapshot is another way back', [rainbows], false],
+	['stays when the collection had no record, because it is the one way back', [], true],
+])('shows a toast that %s', async (_name, held, stays) => {
 	vi.useFakeTimers({ shouldAdvanceTime: true })
+
+	vi.mocked(fetchRecords).mockResolvedValue(held)
 
 	setup([])
 
@@ -499,5 +504,5 @@ it('takes the toast of an import away after a time, because a snapshot is anothe
 
 	await act(() => vi.advanceTimersByTimeAsync(9000))
 
-	expect(screen.queryByText('1 record added')).toBeNull()
+	expect(screen.queryAllByText('1 record added')).toHaveLength(stays ? 1 : 0)
 })

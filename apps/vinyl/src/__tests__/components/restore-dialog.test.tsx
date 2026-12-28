@@ -99,6 +99,8 @@ it('restores a snapshot, and takes the restore back', async () => {
 		'1 record',
 	])
 
+	expect(within(dialog).getByText('Saved before an import or a restore.')).toBeInTheDocument()
+
 	const button = within(rows[1] as HTMLElement).getByRole('button', {
 		name: /^Restore Dec 26, 2026/,
 	})
@@ -170,7 +172,7 @@ it('tells that there is no snapshot', async () => {
 	const dialog = await openFromMenu()
 
 	expect(
-		await within(dialog).findByText('No snapshots yet. An import saves one.'),
+		await within(dialog).findByText('No snapshots yet. The next import saves one.'),
 	).toBeInTheDocument()
 })
 

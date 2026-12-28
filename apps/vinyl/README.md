@@ -117,7 +117,9 @@ What the user wrote in the file stays, and MusicBrainz replaces the other fields
 A record that MusicBrainz does not know keeps the fields of the file, and has no cover.
 
 Before an import adds anything, Mimir takes a snapshot of the records and the folders.
-An import with no snapshot does not start.
+An import does not start when its snapshot fails.
+An import into a collection with no record takes no snapshot, because there is nothing to restore.
+Its toast then stays until the user closes it, because Undo is the one way back.
 "Restore", in the same places as "Import", lists the last five snapshots and puts one back (`restore-dialog.tsx`).
 A restore first takes a snapshot of what it replaces, so its toast takes it back too.
 On the page of an empty collection, "Restore" shows only when a snapshot has a record.
