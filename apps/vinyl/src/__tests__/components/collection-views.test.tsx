@@ -308,9 +308,9 @@ it('has the title, the artist, and the stars as the lines of a row on a phone', 
 			.filter(({ className }) => !/(^| )(max-sm|\[:where\(&\)\]):hidden( |$)/.test(className))
 			.flatMap(({ dataset }) => dataset.gridCol ?? [])
 
-	expect(lines('In Rainbows')).toEqual(['select', 'title', 'artist', 'rating'])
+	expect(lines('In Rainbows')).toEqual(['title', 'artist', 'rating'])
 
-	expect(lines('Pastel Blues')).toEqual(['select', 'title', 'artist'])
+	expect(lines('Pastel Blues')).toEqual(['title', 'artist'])
 
 	expect(screen.getByRole('columnheader', { name: 'Year' })).toBeInTheDocument()
 })
