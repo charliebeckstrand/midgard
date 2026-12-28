@@ -202,6 +202,57 @@ it('shows the facts up to the stars on a phone, and the copy, the number, the fo
 	])
 })
 
+it('has a record with no stars under "Show more", and keeps their row there while it is open', async () => {
+	const unrated = { ...rainbows, rating: 0 }
+
+	vi.mocked(fetchRecord).mockResolvedValue(unrated)
+
+	vi.mocked(saveRecord).mockResolvedValue(rainbows)
+
+	const { update } = setup([unrated, blues])
+
+	const open = async () => {
+		fireEvent.click(screen.getByRole('link', { name: /In Rainbows/ }))
+
+		update()
+
+		return within(await screen.findByRole('dialog', { name: 'In Rainbows' }))
+	}
+
+	const drawer = await open()
+
+	const terms = () => screen.getAllByRole('term').map(({ textContent }) => textContent)
+
+	const first = ['Color', 'Country', 'Genres']
+
+	expect(terms()).toEqual(first)
+
+	fireEvent.click(drawer.getByRole('button', { name: 'Show more' }))
+
+	expect(terms().slice(0, 5)).toEqual([...first, 'Rating', 'Record'])
+
+	const star = drawer.getByRole('radio', { name: /^4 / })
+
+	fireEvent.click(star)
+
+	await waitFor(() => expect(saveRecord).toHaveBeenCalled())
+
+	// The save gives the record its stars. The row has the same star, so it did not move to the first facts.
+	await waitFor(() => expect(star).toBeChecked())
+
+	expect(star).toBeInTheDocument()
+
+	fireEvent.click(drawer.getByRole('button', { name: 'Close' }))
+
+	update()
+
+	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+	await open()
+
+	expect(terms()).toEqual([...first, 'Rating'])
+})
+
 it('opens a record with its tracks, in a box that has their height', async () => {
 	const { update } = setup()
 
