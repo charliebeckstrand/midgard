@@ -80,6 +80,12 @@ describe('sections of a grid', () => {
 		expect(figures(findCell('Tens 0'))).toBe(figures(document.body))
 	})
 
+	it('sets a subtitle in medium weight', () => {
+		renderGrid()
+
+		expect(getComputedStyle(findCell('Tens 0')).fontWeight).toBe('500')
+	})
+
 	it('does not light a subtitle under the pointer', async () => {
 		renderGrid()
 
