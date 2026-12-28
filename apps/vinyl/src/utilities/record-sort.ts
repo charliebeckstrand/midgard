@@ -2,17 +2,23 @@ import type { VinylGrade, VinylRecord } from '../types'
 import { GRADES } from './grades'
 
 /** What the collection can sort by. */
-export type SortKey =
-	| 'added'
-	| 'title'
-	| 'artist'
-	| 'year'
-	| 'label'
-	| 'rating'
-	| 'number'
-	| 'format'
-	| 'condition'
-	| 'paid'
+export const SORT_KEYS = [
+	'added',
+	'title',
+	'artist',
+	'year',
+	'label',
+	'rating',
+	'number',
+	'format',
+	'condition',
+	'paid',
+] as const
+
+export type SortKey = (typeof SORT_KEYS)[number]
+
+/** The sort key, and the column of the Grid, that a shared page leaves out, because Mimir does not tell what the owner paid. */
+export const PRIVATE_KEY = 'paid' satisfies SortKey
 
 export type SortDirection = 'asc' | 'desc'
 

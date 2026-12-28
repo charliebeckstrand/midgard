@@ -1,6 +1,6 @@
 import type { GridPinningState, GridProps } from 'ui/modules/grid'
-import type { RecordSort, SortKey } from './record-sort'
-import { NEWEST_FIRST } from './record-sort'
+import type { RecordSort } from './record-sort'
+import { NEWEST_FIRST, SORT_KEYS } from './record-sort'
 
 /*
  * How the collection shows. The settings are in one cookie, so the server
@@ -41,19 +41,6 @@ export type GridCoverSize = NonNullable<GridProps<unknown>['phoneLeadSize']>
 const COVER_SIZES: readonly GridCoverSize[] = ['sm', 'md', 'lg']
 
 const PINS: readonly GridPinningState[string][] = ['left', 'right', 'none']
-
-const SORT_KEYS: readonly SortKey[] = [
-	'added',
-	'title',
-	'artist',
-	'year',
-	'label',
-	'rating',
-	'number',
-	'format',
-	'condition',
-	'paid',
-]
 
 export type CollectionSettings = {
 	view: CollectionView
