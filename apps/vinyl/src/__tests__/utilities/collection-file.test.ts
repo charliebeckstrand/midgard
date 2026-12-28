@@ -121,6 +121,23 @@ describe('a Discogs collection', () => {
 		expect(record?.folder).toBe('b'.repeat(99))
 	})
 
+	it('leaves out an emoji that a limit cuts in two', () => {
+		const [record] =
+			readRow({
+				Title: `${'a'.repeat(1999)}😀`,
+				'Collection Notes': `${'b'.repeat(1998)}😀`,
+				'Collection Shelf': 'B2',
+				CollectionFolder: `${'c'.repeat(99)}😀`,
+			})?.records ?? []
+
+		expect(record?.catalog.title).toBe('a'.repeat(1999))
+
+		// The emoji that fits stays.
+		expect(record?.own.notes).toBe(`${'b'.repeat(1998)}😀`)
+
+		expect(record?.folder).toBe('c'.repeat(99))
+	})
+
 	it('leaves out a field that Mimir does not take', () => {
 		const [record] =
 			readRow({
@@ -192,6 +209,14 @@ describe('a file of this app', () => {
 		expect(read && importDraft({ record: read, match: null })).toEqual(
 			JSON.parse(JSON.stringify(fields)),
 		)
+	})
+
+	it('takes the genres that Mimir does', () => {
+		const genres = Array.from({ length: 31 }, (_, index) => `genre ${index}`)
+
+		const [read] = readCollectionFile(exportFile([makeRecord({ genres })]))?.records ?? []
+
+		expect(read?.own.genres).toEqual(genres.slice(0, 30))
 	})
 
 	it('reads a text that a spreadsheet would take for a formula', () => {

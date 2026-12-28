@@ -3,6 +3,17 @@ import { parseCsv } from './csv'
 import { FORMATS } from './formats'
 import { GRADES } from './grades'
 import { ID_FORM } from './is-id'
+import {
+	MAX_DISCOGS_ID,
+	MAX_DISCS,
+	MAX_FOLDER_NAME,
+	MAX_GENRES,
+	MAX_PRICE,
+	MAX_TEXT,
+	MAX_YEAR,
+	MIN_YEAR,
+	cutText,
+} from './limits'
 
 /** What a row of a file tells of its record. */
 export type FileRecord = {
@@ -24,17 +35,6 @@ export type CollectionFile = {
 
 /** The field of a row under a title, or `undefined` for an empty one. */
 type Cell = (title: string) => string | undefined
-
-/** The most characters of a text that Mimir stores. This limit and the next ones are those of its model, and it refuses a whole import for one field over a limit. */
-const MAX_TEXT = 2000
-
-const MAX_FOLDER_NAME = 100
-
-const MAX_DISCS = 200
-
-const MAX_DISCOGS_ID = 2 ** 31 - 1
-
-const MAX_PRICE = 1_000_000
 
 /** A mark that a spreadsheet needs before a text that is like a formula. The export writes it. */
 const FORMULA_MARK = /^'(?=[=@+-])/
@@ -161,7 +161,7 @@ function readDiscogsNotes(cell: Cell, titles: readonly string[]): string | undef
 
 	const notes = [cell('Collection Notes'), ...lines].filter(Boolean).join('\n')
 
-	return notes.slice(0, MAX_TEXT) || undefined
+	return cutText(notes, MAX_TEXT) || undefined
 }
 
 /** A record of the collection file of Discogs, or `null` for one that is not on vinyl. */
@@ -212,9 +212,12 @@ function readPrice(cell: Cell): ImportedRecord['price'] {
 	return amount === undefined || currency === undefined ? undefined : { amount, currency }
 }
 
-/** The genres of an exported file. The export starts the list with a capital, and the catalog has none. */
+/** The first {@link MAX_GENRES} genres of an exported file. The export starts the list with a capital, and the catalog has none. */
 function readGenres(list = ''): string[] {
-	return `${list.charAt(0).toLowerCase()}${list.slice(1)}`.split(', ').filter(Boolean)
+	return `${list.charAt(0).toLowerCase()}${list.slice(1)}`
+		.split(', ')
+		.filter(Boolean)
+		.slice(0, MAX_GENRES)
 }
 
 /**
@@ -233,7 +236,7 @@ function readExportedRecord(cell: Cell): FileRecord | undefined {
 		own: {
 			title,
 			artist,
-			year: toWhole(cell('Year'), 1800, 2100),
+			year: toWhole(cell('Year'), MIN_YEAR, MAX_YEAR),
 			releasedOn: toMatch(cell('Released'), RELEASE_DATE),
 			label: cell('Label'),
 			catalogNumber: cell('Number'),
@@ -284,12 +287,20 @@ export function readCollectionFile(text: string): CollectionFile | undefined {
 	if (titles === undefined || readRecord === undefined) return undefined
 
 	const read = rows.map((cells) => {
-		const cell: Cell = (title) =>
-			cells[titles.indexOf(title)]?.replace(FORMULA_MARK, '').trim().slice(0, MAX_TEXT) || undefined
+		const cell: Cell = (title) => {
+			const field = cells[titles.indexOf(title)] ?? ''
+
+			return cutText(field.replace(FORMULA_MARK, '').trim(), MAX_TEXT) || undefined
+		}
 
 		const record = readRecord(cell, titles)
 
-		return record && { ...record, folder: record.folder?.slice(0, MAX_FOLDER_NAME).trim() }
+		return (
+			record && {
+				...record,
+				folder: record.folder && cutText(record.folder, MAX_FOLDER_NAME).trim(),
+			}
+		)
 	})
 
 	return {

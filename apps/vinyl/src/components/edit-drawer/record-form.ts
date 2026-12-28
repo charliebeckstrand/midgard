@@ -3,6 +3,8 @@ import { fromIsoDay, toIsoDay } from 'ui/core'
 import type { FormProps } from 'ui/modules/form'
 import type { RecordChange, VinylGrade, VinylRecord } from '../../types'
 import { creditedArtists } from '../../utilities/artist-credit'
+import { MAX_TEXT, MAX_YEAR, MIN_YEAR, cutText } from '../../utilities/limits'
+import { NAME_RULES } from '../../utilities/name-rules'
 
 /**
  * What the form of a record holds, in the shapes that its controls give.
@@ -68,13 +70,12 @@ export function recordValues(record: VinylRecord): RecordValues {
 
 /** The rules of the fields. Each one is about the album, so {@link refusedParts} finds the part of a refused field by them. */
 export const RECORD_RULES = {
-	title: (title) => (title.trim() === '' ? 'Enter the title.' : undefined),
-	artist: (artist) => (artist.trim() === '' ? 'Enter the artist.' : undefined),
+	...NAME_RULES,
 	year: (text) => {
 		const year = text.trim()
 
-		// The years that Mimir takes.
-		return year === '' || (/^\d{4}$/.test(year) && Number(year) >= 1800 && Number(year) <= 2100)
+		return year === '' ||
+			(/^\d{4}$/.test(year) && Number(year) >= MIN_YEAR && Number(year) <= MAX_YEAR)
 			? undefined
 			: 'Enter a year, such as 1977.'
 	},
@@ -117,7 +118,8 @@ function written(values: RecordValues, record: VinylRecord) {
 		catalogNumber: filled(values.catalogNumber),
 		barcode: filled(values.barcode),
 		// The catalog writes each genre in lower case, so one genre has one spelling.
-		genres: [...new Set(values.genres.map((genre) => genre.toLowerCase()))],
+		// A paste into the field of the genres goes around a `maxLength`, so the cut is here.
+		genres: [...new Set(values.genres.map((genre) => cutText(genre.toLowerCase(), MAX_TEXT)))],
 		pressing: filled(values.pressing),
 	} satisfies RecordChange
 }
