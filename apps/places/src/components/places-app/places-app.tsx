@@ -417,10 +417,14 @@ function PlacesHeader({ user, steps, paletteSources, cut, counts, records }: Pla
 				<Trail className="text-xl/8" steps={steps} />
 			</div>
 
-			<Flex gap="sm" align="center" className="shrink-0">
+			<Flex
+				gap="lg"
+				align="center"
+				className="shrink-0 density-min-h-[5.5,6.5,7.5,8.5,9.5] density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
+			>
 				<PlacePalette sources={paletteSources} />
 
-				<AppearanceSettings />
+				<AppearanceSettings variant="flush" />
 
 				{/* A count shows only where the view is cut to one region, because it
 					    is the count of that region: the length of the list of the bar,

@@ -22,7 +22,7 @@ const blues = makeRecord({
 	rating: 4.5,
 })
 
-/** A record that a person added by hand. */
+/** A record with no facts but its title and its artist. */
 const demo = makeRecord({ id: 'demo', genres: [], rating: 0 })
 
 const records = [rumours, blues, demo]

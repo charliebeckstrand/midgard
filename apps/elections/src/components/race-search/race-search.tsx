@@ -86,7 +86,7 @@ export function RaceSearch({ election, elections }: RaceSearchProps) {
 	return (
 		<>
 			<Button
-				variant="bare"
+				variant="flush"
 				aria-label={election === undefined ? 'Search elections' : 'Search races'}
 				onPointerEnter={preload}
 				onPointerDown={preload}

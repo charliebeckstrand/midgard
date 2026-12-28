@@ -11,7 +11,7 @@ import { recordsBy, splitCredit } from '../../utilities/artist-credit'
 export type ArtistCreditProps = {
 	/** The credit of the record, such as `Queen & David Bowie`. */
 	artist: string
-	/** The artists that the credit names. A record that the user wrote has none, and then the credit is text. */
+	/** The artists that the credit names. A record that has no match in the catalog has none, and then the credit is text. */
 	artists?: readonly RecordArtist[]
 	/** Fires when the reader follows the link of an artist in place. */
 	onFollow?: () => void

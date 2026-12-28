@@ -235,6 +235,9 @@ it('deletes a snapshot, and keeps the dialog and the focus in the list', async (
 
 	const button = await within(dialog).findByRole('button', { name: /^Delete Dec 26, / })
 
+	// The icon ends in line with the X of the dialog.
+	expect(button).toHaveAttribute('data-variant', 'flush')
+
 	button.focus()
 
 	fireEvent.click(button)

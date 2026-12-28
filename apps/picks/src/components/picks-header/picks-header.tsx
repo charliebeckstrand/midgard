@@ -16,7 +16,8 @@ import { UserMenu } from '../user-menu'
 /**
  * The bar of a header: the trail on the left and the menu on the right. The
  * trail is `Schedule` alone with no `week`, and `Schedule › Week N` with one,
- * where `Schedule` goes back.
+ * where `Schedule` goes back. The menu has the least height of a button, because
+ * its `flush` buttons give the bar none.
  */
 function HeaderBar({ week, menu }: { week?: ReactNode; menu: ReactNode }) {
 	return (
@@ -46,7 +47,11 @@ function HeaderBar({ week, menu }: { week?: ReactNode; menu: ReactNode }) {
 					</BreadcrumbList>
 				</Breadcrumb>
 
-				<Flex align="center" gap="sm">
+				<Flex
+					align="center"
+					gap="lg"
+					className="density-min-h-[6.5,8,9.5,11,12.5] density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
+				>
 					{menu}
 				</Flex>
 			</Flex>
@@ -73,7 +78,7 @@ export function PicksHeader({ user, week }: PicksHeaderProps) {
 			}
 			menu={
 				<>
-					<AppearanceSettings />
+					<AppearanceSettings variant="flush" />
 					<UserMenu user={user} />
 				</>
 			}
@@ -92,15 +97,11 @@ export function WeekHeaderSkeleton() {
 		<HeaderBar
 			week={<Placeholder className="h-5 w-20" />}
 			menu={
-				// The boxes of the two buttons at the default density, so the bar and the marks keep their place.
+				// The icons of the two buttons at the default density, so the bar and the marks keep their place.
 				<>
-					<span className="flex size-7.5 shrink-0 items-center justify-center">
-						<Placeholder className="size-5 rounded-full" />
-					</span>
+					<Placeholder className="size-5 shrink-0 rounded-full" />
 
-					<span className="flex size-9.5 shrink-0 items-center justify-center">
-						<Placeholder className="size-5 rounded-full" />
-					</span>
+					<Placeholder className="size-5 shrink-0 rounded-full" />
 				</>
 			}
 		/>

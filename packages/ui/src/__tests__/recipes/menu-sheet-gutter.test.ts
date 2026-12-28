@@ -21,7 +21,7 @@ describe('Menu sheet gutter', () => {
 
 	const gutter = findSteps([menu.sheet.body], 'density-mx-')
 
-	const room = findStop([dan.space.panel.room], 'p-')
+	const room = findStop([dan.space.panel.room], 'px-')
 
 	for (const step of densitySteps) {
 		it(`lines the rows up with the heading at ${step}`, () => {

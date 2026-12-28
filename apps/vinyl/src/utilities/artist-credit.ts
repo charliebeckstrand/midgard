@@ -69,7 +69,7 @@ export function splitCredit(credit: string, artists: readonly RecordArtist[] = [
 
 /**
  * The artists of a record under a new credit, in the order of the credit. An
- * artist that the credit no longer names goes, so the record leaves the list of
+ * artist that the credit does not name goes, so the record is not in the list of
  * that artist. A name that is a word of a longer one stays, such as `Queen` in
  * `Queen Latifah`, because the text does not tell the two apart.
  */

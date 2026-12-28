@@ -46,6 +46,12 @@ describe('TripStopsField', () => {
 		expect(screen.getAllByText('Fill in this field.')).toHaveLength(4)
 
 		// The focus stays in the rows after a row goes, and then goes to Add place.
+		// The icon ends at the edge of the fields.
+		expect(screen.getByRole('button', { name: 'Remove place 1' })).toHaveAttribute(
+			'data-variant',
+			'flush',
+		)
+
 		act(() => screen.getByRole('button', { name: 'Remove place 1' }).focus())
 
 		await act(async () => press('Remove place 1'))

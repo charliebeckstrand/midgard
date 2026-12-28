@@ -48,6 +48,8 @@ It also fails when a page whose HTML names a removed chunk does not reload one t
 It fails when a page of a replaced build does not reload one time, at the start or on a return to the tab.
 It fails when a module file that fails to load one time is not fetched again, before and after hydration.
 It fails when a page does not show the state of its query after hydration, such as the third page of `/pagination?page=3`.
+It fails when hydration replaces the HTML of an example.
+It fails when a page whose picks bring no new class waits for the full stylesheet before it hydrates.
 It fails when a build for a base path other than the root puts a file or a link outside that base (`base.test.ts`).
 It also fails when a key or a file of the import map does not start with that base.
 It fails when the bundle goes over its budget, or when a chunk holds the message parser of FormatJS (`bundle-budget.test.ts`).
@@ -62,8 +64,12 @@ The map must come before the first link.
 It fails when a stylesheet of the build keeps a selector that starts with a `:is()` that the build can unwrap (`selectors.test.ts`).
 It fails on a WCAG 2.2 A or AA violation that axe finds in the light or the dark theme (`accessibility.test.ts`).
 It fails on a link to no page or to no element id (`links.test.ts`).
+It also fails when the pages do not link one icon of the build.
 It fails when the first paint of a page, before hydration, does not show the current sidebar item (`first-paint.test.ts`).
 It also fails when hydration moves the scroll of the sidebar or of a tab row.
+It fails when a page with Playground picks in its address does not paint the picks before hydration.
+It also fails when a page links the full stylesheet for picks with no new class.
+Picks with a new class must have that link.
 It fails when a load or a reload with a hash does not paint the element of the hash in the viewport before hydration.
 It fails when a `Form` that the reader submits before hydration does not post its values to its page.
 It fails when a dashboard demo loses its edit control after its board measures.
@@ -71,7 +77,9 @@ It fails when the letters of a closed section of the index rail do not show afte
 It fails when the document of a page is taller than the viewport on a phone.
 Chrome on iOS then draws the old page under its toolbar for a frame.
 It reads the index rail of the sidebar (`index-rail.test.ts`).
-The rail must take a press in the gap at each side, and collapse the letters of a section that closes.
+The rail must take a press in the gap at each side, and give each letter its full height.
+Its dots must scale up only under a mouse.
+The letters of a section that closes must collapse, with no slide under reduced motion.
 A rail that is too short for its sections must hide with its room in the floating sheet of the drawer.
 It reads each page as a phone, and fails when two tap targets overlap (`touch-targets.test.ts`).
 It also fails when a finger on a target under 44 px can reach another target.
@@ -122,6 +130,7 @@ It reads them with the `SECURITY_ALERTS_TOKEN` secret, a fine-grained token of t
 A cloud session cannot read the alerts itself, because its proxy sends the token of the Claude GitHub app.
 The repository is public, so the log gives only the counts, and no rule, path, or advisory.
 When a count is more than 0, the owner reads the alerts on the Security tab.
+`security-alerts-workflow-boundary.test.ts` runs the shell of the count as `security-alerts.yml` holds it.
 
 The `Claude review` workflow (`claude-review.yml`) reviews a pull request when it opens, also as a draft, so the review runs next to the first CI run.
 A draft that becomes ready gets no second review.

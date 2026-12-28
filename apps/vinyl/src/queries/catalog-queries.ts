@@ -79,7 +79,7 @@ export function useAlbum(id: string, active: boolean) {
 	})
 }
 
-/** The vinyl pressings of an album that have a cover of their own. A record that the user wrote has no album in the catalog. */
+/** The vinyl pressings of an album that have a cover of their own. A record from an import can have no album in the catalog. */
 export function useCoveredPressings(albumId: string | undefined) {
 	return useQuery({
 		...CATALOG_OPTIONS,
@@ -98,7 +98,7 @@ export function useAlbumTracks(albumId: string | undefined) {
 	})
 }
 
-/** One pressing with its tracks and its cover. A record that the user wrote has no pressing in the catalog. */
+/** One pressing with its tracks and its cover. A record from an import can have no pressing in the catalog. */
 export function useRelease(id: string | undefined) {
 	return useQuery({
 		...CATALOG_OPTIONS,

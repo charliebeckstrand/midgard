@@ -60,7 +60,7 @@ export function CalendarToolbar({
 			{/* A step of the view writes no field, so a locked scope leaves it live. */}
 			<IconButton
 				lockable={false}
-				variant="plain"
+				variant="flush"
 				onClick={onPrev}
 				disabled={disabled}
 				aria-label={prevLabel}
@@ -72,7 +72,7 @@ export function CalendarToolbar({
 			{children}
 			<IconButton
 				lockable={false}
-				variant="plain"
+				variant="flush"
 				onClick={onNext}
 				disabled={disabled}
 				aria-label={nextLabel}

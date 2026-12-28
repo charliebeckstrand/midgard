@@ -46,9 +46,17 @@ async function press(detail: number): Promise<MenuProps['defaultOpen']> {
 
 	render(<UserMenu user={user} onAdd={() => {}} onAddTrip={() => {}} />)
 
+	expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('data-variant', 'flush')
+
 	fireEvent.click(screen.getByRole('button', { name: 'Menu' }), { detail })
 
 	await screen.findByRole('menu')
+
+	// The menu mounts with a button of its own, in the same place.
+	expect(screen.getByRole('button', { name: 'Menu', hidden: true })).toHaveAttribute(
+		'data-variant',
+		'flush',
+	)
 
 	return opens[0]
 }

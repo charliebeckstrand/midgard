@@ -18,6 +18,16 @@ it('holds the place of the week, the settings, and the menu of the user while th
 	expect(html).not.toContain('<button')
 })
 
+it('puts the icon of the settings at the edge of the content', () => {
+	const html = renderToStaticMarkup(
+		createElement(UIProvider, null, createElement(PicksHeader, { user })),
+	)
+
+	expect(html.match(/<button[^>]*aria-label="Settings"[^>]*>/)?.[0]).toContain(
+		'data-variant="flush"',
+	)
+})
+
 it.each([
 	{ week: undefined, crumbs: ['Schedule'] },
 	{ week: 'Week 3', crumbs: ['Schedule', 'Week 3'] },

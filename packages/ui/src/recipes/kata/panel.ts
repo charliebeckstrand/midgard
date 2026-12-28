@@ -16,12 +16,13 @@ const { bleed } = dan.space.panel
 
 /**
  * The header of a closable panel: a row with the column of the title (`lead`)
- * and the X close at the end. `lead` keeps the tight gap of the header between
+ * and the X close at the end. The `md` gap less the padding that a `flush` icon
+ * button at the end of `lead` puts into it keeps that button off the X. `lead` keeps the tight gap of the header between
  * the title and the description. It shrinks, so a long title wraps and does
  * not push the X past the edge.
  */
 const bar = {
-	base: 'flex-row items-center',
+	base: ['flex-row items-center', dan.gap.scale.md],
 	lead: [flex.col, 'min-w-0', 'flex-1', dan.gap.scale.sm],
 }
 

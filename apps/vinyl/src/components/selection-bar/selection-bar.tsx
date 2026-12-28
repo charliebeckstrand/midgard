@@ -74,7 +74,11 @@ export function SelectionBar({ selection, total, inGrid, onClear }: SelectionBar
 					<CoverStack records={picked} total={total} inGrid={inGrid} />
 				)}
 
-				<Flex align="center" gap="lg">
+				<Flex
+					align="center"
+					gap="lg"
+					className="density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
+				>
 					<Menu placement="top-end">
 						<MenuTrigger>
 							<Button variant="flush" color="inherit" aria-label="Move" disabled={none}>

@@ -143,7 +143,7 @@ export function TripStopsField({ places }: { places: readonly Place[] }) {
 
 								<Button
 									type="button"
-									variant="bare"
+									variant="flush"
 									aria-label={`Remove place ${row.index + 1}`}
 									onClick={() => remove(row.index)}
 								>

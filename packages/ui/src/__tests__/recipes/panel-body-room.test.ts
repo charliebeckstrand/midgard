@@ -19,17 +19,17 @@ const margin = (name: string) => [name.slice(name.lastIndexOf(':') + 1)]
 describe('Panel body room', () => {
 	const inset = findSteps([panel.x], 'density-px-')
 
-	const room = findStop([panel.room], 'p-')
+	const room = { side: findStop([panel.room], 'px-'), block: findStop([panel.room], 'py-') }
 
 	it.each([
-		['a side', findSteps([panel.mx], 'density-mx-')],
-		['the top of a drawer', findSteps(margin(panel.first.drawer), 'density-mt-')],
-		['the top of a sheet', findSteps(margin(panel.first.sheet), 'density-mt-')],
-		['the foot of a drawer', findSteps(margin(panel.last.drawer), 'density-mb-')],
-		['the foot of a sheet', findSteps(margin(panel.last.sheet), 'density-mb-')],
-	])('stands the content at the inset of the panel at %s', (_name, margins) => {
+		['a side', room.side, findSteps([panel.mx], 'density-mx-')],
+		['the top of a drawer', room.block, findSteps(margin(panel.first.drawer), 'density-mt-')],
+		['the top of a sheet', room.block, findSteps(margin(panel.first.sheet), 'density-mt-')],
+		['the foot of a drawer', room.block, findSteps(margin(panel.last.drawer), 'density-mb-')],
+		['the foot of a sheet', room.block, findSteps(margin(panel.last.sheet), 'density-mb-')],
+	])('stands the content at the inset of the panel at %s', (_name, pad, margins) => {
 		for (const step of densitySteps) {
-			expect(Number(margins[step]) + room, step).toBe(Number(inset[step]))
+			expect(Number(margins[step]) + pad, step).toBe(Number(inset[step]))
 		}
 	})
 

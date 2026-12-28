@@ -12,7 +12,7 @@ paths:
 5.6 An app, the docs app, and `shared` write no `gap-*` or `space-*` class.
 A layout with a gap is a structure unit, whose `gap` prop steps with density (`app-gap-boundary.test.ts`).
 
-5.7 In Places, an icon-only button takes `variant="bare"` (`require-bare-icon-button`).
+5.7 In Places, an icon-only button takes `variant="bare"`, or `variant="flush"` at the end of a row (`require-bare-icon-button`).
 
 5.12 In an app and in `shared`, muted text is `<Text tone="muted">`, and no text is fainter than the muted rung.
 The neutral palette is zinc (`no-faint-text-color`).

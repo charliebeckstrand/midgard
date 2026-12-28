@@ -14,7 +14,12 @@ it('lists Account, with the email, directly above Sign out', async () => {
 		</UIProvider>,
 	)
 
-	fireEvent.click(screen.getByRole('button', { name: 'User menu' }))
+	const trigger = screen.getByRole('button', { name: 'User menu' })
+
+	// The icon ends at the edge of the content.
+	expect(trigger).toHaveAttribute('data-variant', 'flush')
+
+	fireEvent.click(trigger)
 
 	const items = await screen.findAllByRole('menuitem')
 

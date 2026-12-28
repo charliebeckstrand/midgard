@@ -43,3 +43,28 @@ it('shows the record of a week in a soft badge', () => {
 		),
 	)
 })
+
+it('puts the icon of a week button at the end of the row', () => {
+	const html = renderToStaticMarkup(
+		createElement(
+			UIProvider,
+			null,
+			createElement(ScheduleList, {
+				season: 2026,
+				weeks: [
+					{ number: 2, label: 'Week 2', start: '2026-09-16T07:00Z', end: '2026-09-23T06:59Z' },
+				],
+				picks: seed(picks),
+				started: [],
+				closed: [],
+				tallies: {},
+				current: null,
+				closing: null,
+			}),
+		),
+	)
+
+	expect(html.match(/<button[^>]*aria-label="Add prediction"[^>]*>/)?.[0]).toContain(
+		'data-variant="flush"',
+	)
+})

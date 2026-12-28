@@ -11,6 +11,19 @@ import { SLOTS, createGame, playCpu } from '../utilities/game'
 const wrapper = ({ children }: { children: ReactNode }) => h(UIProvider, null, children)
 
 describe('GameBoardFooter', () => {
+	it('puts the icon of Share in line with the slots', () => {
+		render(
+			h(GameBoardFooter, {
+				game: createGame('k3x9q2'),
+				showScore: false,
+				difficulty: 'normal',
+			}),
+			{ wrapper },
+		)
+
+		expect(screen.getByRole('button', { name: 'Share' })).toHaveAttribute('data-variant', 'flush')
+	})
+
 	it('names the level of the CPU in its label', () => {
 		const game = createGame('k3x9q2')
 

@@ -31,7 +31,7 @@ export function HowToPlay() {
 	return (
 		<>
 			<Button
-				variant="plain"
+				variant="flush"
 				aria-label="How to play"
 				onPointerEnter={preload}
 				onPointerDown={preload}

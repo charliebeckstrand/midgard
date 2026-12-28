@@ -106,6 +106,12 @@ export const gap = {
 		/** The touch gap in a stack at each stop of `scale` above `0`. */
 		y: touchY,
 		/**
+		 * The gap of a row of `flush` icon buttons on a coarse pointer: the 44px
+		 * floor less the width of the icon, 16px at `xs` to 24px at `xl`. So two
+		 * icons are 44px apart, center to center, and their hit areas meet.
+		 */
+		flush: 'pointer-coarse:density-gap-x-[7,6.5,6,5.5,5]',
+		/**
 		 * The touch gaps of the tag row of a tag input, at the step of the row: an
 		 * inner slot, two steps below the host. The touch gap between two rows goes
 		 * in `--tags-gap-y`, and each chip takes its touch gap from it

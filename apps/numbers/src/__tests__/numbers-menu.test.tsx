@@ -49,6 +49,12 @@ afterEach(() => {
 })
 
 describe('NumbersMenu', () => {
+	it('ends its icon in line with the slots', () => {
+		renderMenu()
+
+		expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('data-variant', 'flush')
+	})
+
 	it('opens from the keyboard with the focus on the first row', async () => {
 		renderMenu()
 

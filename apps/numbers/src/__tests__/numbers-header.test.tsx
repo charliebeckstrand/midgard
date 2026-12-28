@@ -33,6 +33,12 @@ const crumbs = (trail: HTMLElement) =>
 	Array.from(trail.querySelectorAll('[data-slot="breadcrumb-label"]'), (label) => label.textContent)
 
 describe('NumbersHeader', () => {
+	it.each(['How to play', 'Settings'])('puts the icon of %s in line with the slots', (name) => {
+		renderTrail('solo')
+
+		expect(screen.getByRole('button', { name })).toHaveAttribute('data-variant', 'flush')
+	})
+
 	it('shows only Numbers on the solo route, the home of the app, as the current page', () => {
 		const trail = renderTrail('solo')
 
