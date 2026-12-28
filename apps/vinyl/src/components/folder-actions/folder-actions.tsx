@@ -3,7 +3,6 @@
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import { createContext } from 'ui/core'
 import type { ToastInput } from 'ui/toast'
 import { useToast } from 'ui/toast'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
@@ -16,27 +15,10 @@ import {
 import { useHeldRecords } from '../../queries/records-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
 import { NO_FOLDER, folderName, recordsIn } from '../../utilities/folders'
+import { FolderActionsContext } from './context'
 import { ManageDialog } from './manage-dialog'
 import type { FolderNaming } from './name-dialog'
 import { NameDialog } from './name-dialog'
-
-/** What the menus of the page do with folders. */
-export type FolderActions = {
-	/** Asks for the name of a new folder, and then shows the folder. */
-	addFolder: () => void
-	/** Opens the list of the folders. */
-	manageFolders: () => void
-	/** Moves a record to a folder, or with `NO_FOLDER` out of its folder. */
-	moveRecord: (record: VinylRecord, folderId: string) => void
-	/** Asks for the name of a new folder, and moves a record into it. */
-	moveToNewFolder: (record: VinylRecord) => void
-}
-
-const [FolderActionsContext, useFolderActions] = createContext<FolderActions>('FolderActions', {
-	error: 'useFolderActions must be used within <FolderActionsProvider>',
-})
-
-export { useFolderActions }
 
 /** Tells if a change went through. The app shows the error of each one that fails. */
 const succeeds = (change: Promise<unknown>) =>

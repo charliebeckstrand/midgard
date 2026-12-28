@@ -1,1 +1,2 @@
-export { FolderActionsProvider, useFolderActions } from './folder-actions'
+export { useFolderActions } from './context'
+export { FolderActionsProvider } from './folder-actions'

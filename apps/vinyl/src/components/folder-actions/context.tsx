@@ -1,0 +1,23 @@
+'use client'
+
+import { createContext } from 'ui/core'
+import type { VinylRecord } from '../../types'
+
+/** What the menus of the page do with folders. */
+export type FolderActions = {
+	/** Asks for the name of a new folder, and then shows the folder. */
+	addFolder: () => void
+	/** Opens the list of the folders. */
+	manageFolders: () => void
+	/** Moves a record to a folder, or with `NO_FOLDER` out of its folder. */
+	moveRecord: (record: VinylRecord, folderId: string) => void
+	/** Asks for the name of a new folder, and moves a record into it. */
+	moveToNewFolder: (record: VinylRecord) => void
+}
+
+export const [FolderActionsContext, useFolderActions] = createContext<FolderActions>(
+	'FolderActions',
+	{
+		error: 'useFolderActions must be used within <FolderActionsProvider>',
+	},
+)
