@@ -168,6 +168,19 @@ it('shows the color first, then the copy of the user, and the notes last', async
 	])
 })
 
+it('shows a loader that is as high as one line while the tracks load', async () => {
+	vi.mocked(fetchRecord).mockReturnValue(new Promise(() => {}))
+
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	const loader = (await screen.findByText('Loading tracks')).closest('[data-slot="loading-grid"]')
+
+	// On the baseline, the grid makes its line higher, and the drawer drops when the tracks come.
+	expect(loader).toHaveClass('align-middle')
+})
+
 it('tells that the tracks did not load', async () => {
 	vi.mocked(fetchRecord).mockRejectedValue(new Error('down'))
 
