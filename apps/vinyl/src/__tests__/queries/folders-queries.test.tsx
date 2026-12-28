@@ -141,3 +141,31 @@ it('reads the lists again for a folder that comes back after the user leaves the
 		client.getQueryData<VinylRecord[]>(recordKeys.list)?.map(({ folderId }) => folderId),
 	).toEqual(['new', 'office'])
 })
+
+it('keeps each folder when two come back at once', async () => {
+	const answers: (() => void)[] = []
+
+	vi.mocked(createFolder).mockImplementation(
+		({ name }) => new Promise((resolve) => answers.push(() => resolve({ id: name, name }))),
+	)
+
+	vi.mocked(orderFolders).mockResolvedValue([])
+
+	const { hook } = setup(useRestoreFolder)
+
+	act(() => {
+		hook.current.mutate({ name: 'Attic', index: 0, recordIds: [] })
+
+		hook.current.mutate({ name: 'Cellar', index: 1, recordIds: [] })
+	})
+
+	await waitFor(() => expect(createFolder).toHaveBeenCalledTimes(2))
+
+	await act(async () => {
+		for (const answer of answers) answer()
+	})
+
+	await waitFor(() =>
+		expect(orderFolders).toHaveBeenLastCalledWith(['Attic', 'Cellar', 'living', 'office']),
+	)
+})

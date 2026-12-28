@@ -145,8 +145,8 @@ export function useRestoreFolder() {
 	const { mutate: order } = useOrderFolders()
 
 	return useMutation({
-		mutationFn: async ({ name, index, recordIds }: RemovedFolder) => {
-			const [records, others] = await Promise.all([
+		mutationFn: async ({ name, recordIds }: RemovedFolder) => {
+			const [records, folders] = await Promise.all([
 				client.ensureQueryData({ queryKey: recordKeys.list, queryFn: () => fetchRecords() }),
 				client.ensureQueryData({ queryKey: folderKeys.list, queryFn: () => fetchFolders() }),
 			])
@@ -155,12 +155,20 @@ export function useRestoreFolder() {
 
 			const folder = await createFolder({ name, recordIds: loose.map(({ id }) => id) })
 
-			return { folder, folders: others.toSpliced(index, 0, folder) }
+			return { folder, folders }
 		},
-		onSuccess: ({ folder, folders }, { recordIds }) => {
+		onSuccess: ({ folder, folders }, { index, recordIds }) => {
 			refileRecords(client, ({ id, folderId }) => recordIds.includes(id) && !folderId, folder.id)
 
-			order(folders)
+			// The list can change while the request runs, such as by the Undo of another deletion.
+			const others = client.getQueryData<VinylFolder[]>(folderKeys.list) ?? folders
+
+			const next = others.toSpliced(index, 0, folder)
+
+			// The order writes the cache one step later, and another answer can come before that.
+			changeFolders(client, () => next)
+
+			order(next)
 		},
 	})
 }
