@@ -24,6 +24,8 @@ const SHOWN = { y: 0 }
 /** Props for {@link SelectionBar}. */
 export type SelectionBarProps = {
 	selection: RecordSelection
+	/** The page shows the Grid, and not the covers. */
+	inGrid: boolean
 	/** Ends the selection. It also fires after the records move or go. */
 	onClear: () => void
 }
@@ -33,7 +35,7 @@ export type SelectionBarProps = {
  * of the last ones, and what to do with them all. The bar at the top stays as
  * it is. The card slides in and out in an `AnimatePresence` under a `MotionRoot`.
  */
-export function SelectionBar({ selection, onClear }: SelectionBarProps) {
+export function SelectionBar({ selection, inGrid, onClear }: SelectionBarProps) {
 	const { records, picked } = selection
 
 	const askToRemove = useAskToRemove()
@@ -64,7 +66,11 @@ export function SelectionBar({ selection, onClear }: SelectionBarProps) {
 				gap="md"
 				className="min-h-18 rounded-2xl border border-zinc-950/10 bg-white px-4 py-3.5 shadow-xl dark:border-white/10 dark:bg-zinc-800"
 			>
-				{none ? <Text tone="muted">Tap to select</Text> : <CoverStack records={picked} />}
+				{none ? (
+					<Text tone="muted">Tap to select</Text>
+				) : (
+					<CoverStack records={picked} inGrid={inGrid} />
+				)}
 
 				<Flex align="center" gap="lg">
 					<Menu placement="top-end">

@@ -407,6 +407,21 @@ it('stacks the covers of the last three records, the last one on top', () => {
 	])
 })
 
+it.each([
+	['the covers', setupCovers, 'link', 'button'],
+	['the Grid', setup, 'row', 'checkbox'],
+] as const)('stacks the same picture as %s, which the browser has', (_, show, item, circle) => {
+	show()
+
+	const picture = screen.getByRole(item, { name: /Kid A/ }).querySelector('img')?.src
+
+	expect(picture).toMatch(/album-2/)
+
+	fireEvent.click(screen.getByRole(circle, { name: 'Select Kid A' }))
+
+	expect(bar()?.querySelector('img')?.src).toBe(picture)
+})
+
 it('stays when the last checkbox of the Grid goes', () => {
 	setup()
 

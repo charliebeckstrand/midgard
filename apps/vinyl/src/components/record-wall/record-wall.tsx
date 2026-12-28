@@ -1,5 +1,6 @@
 'use client'
 
+import { memo } from 'react'
 import { FOCUS_RING } from 'shared/focus-ring'
 import { inPlaceClick } from 'shared/in-place-click'
 import { cn } from 'ui/core'
@@ -15,9 +16,101 @@ import { PickMark } from '../pick-mark'
 
 /**
  * How many covers load before the others: those that a phone shows first, and the
- * first row of the widest screen. More would hold back the code of the page.
+ * first row of most wide screens. More would hold back the code of the page.
  */
 const FIRST_COVERS = 6
+
+/** Props for {@link RecordCard}. */
+type RecordCardProps = {
+	record: VinylRecord
+	/** The place of the record on the wall, from 0. */
+	index: number
+	/** The address that opens the record. */
+	href: string
+	picked: boolean
+	/** The user selects, so a press selects the record, and does not open it. */
+	selecting: boolean
+	onOpen: (id: string) => void
+	/** Selects the record, or lets go of it. A shared page has none. */
+	onToggle?: (id: string) => void
+}
+
+/**
+ * One cover of the wall. The memo keeps a press on one cover from rendering each
+ * other cover of a large collection.
+ */
+const RecordCard = memo(function RecordCard({
+	record,
+	index,
+	href,
+	picked,
+	selecting,
+	onOpen,
+	onToggle,
+}: RecordCardProps) {
+	const { id, title, artist, cover } = record
+
+	return (
+		<div
+			data-row-index={index}
+			// The page keeps the focus clear of the header. The margin of the link and of the
+			// circle keeps it clear of the bar under the header.
+			className="group relative min-w-0 *:scroll-mt-24"
+		>
+			<Link
+				href={href}
+				onClick={inPlaceClick(() => (selecting ? onToggle?.(id) : onOpen(id)))}
+				// A long press selects the record, so it must not lift the link.
+				draggable={false}
+				className="block"
+			>
+				<Stack gap="sm">
+					<CoverArt
+						src={cover && coverUrl(cover, 500)}
+						eager={index < FIRST_COVERS}
+						picked={picked}
+						className="aspect-square w-full"
+					/>
+
+					<div>
+						<Text as="div" className="truncate font-medium">
+							{title}
+						</Text>
+
+						<Text as="div" tone="muted" className="truncate">
+							{artist}
+						</Text>
+					</div>
+				</Stack>
+			</Link>
+
+			{onToggle && (
+				<button
+					type="button"
+					aria-pressed={picked}
+					aria-label={`Select ${title}`}
+					onClick={({ nativeEvent }) => {
+						// On a laptop with a touch screen, a finger does not see the circle before the
+						// selection starts, so it opens the record there.
+						const isBlindTap = !selecting && (nativeEvent as PointerEvent).pointerType === 'touch'
+
+						if (isBlindTap) onOpen(id)
+						else onToggle(id)
+					}}
+					className={cn(
+						FOCUS_RING,
+						'absolute end-0 top-0 cursor-pointer rounded-full p-1.5 focus-visible:outline-offset-0',
+						// A finger holds the cover, so its tap on the corner is for the cover.
+						!selecting &&
+							'pointer-coarse:pointer-events-none opacity-0 focus-visible:opacity-100 group-hover:opacity-100',
+					)}
+				>
+					<PickMark picked={picked} className="size-6" />
+				</button>
+			)}
+		</div>
+	)
+})
 
 /** Props for {@link RecordWall}. */
 export type RecordWallProps = {
@@ -44,74 +137,18 @@ export function RecordWall({ records, recordHref, onOpen, selection }: RecordWal
 			gap="xl"
 			className="px-6 pt-2 pb-6 min-[120rem]:grid-cols-8"
 		>
-			{records.map((record, index) => {
-				const { id, title, artist, cover } = record
-
-				const picked = selected.has(id)
-
-				return (
-					<div
-						key={id}
-						data-row-index={index}
-						// The page keeps the focus clear of the header. The margin of the link and of the
-						// circle keeps it clear of the bar under the header.
-						className="group relative min-w-0 *:scroll-mt-24"
-					>
-						<Link
-							href={recordHref(id)}
-							onClick={inPlaceClick(() => (selection?.active ? selection.toggle(id) : onOpen(id)))}
-							// A long press selects the record, so it must not lift the link.
-							draggable={false}
-							className="block"
-						>
-							<Stack gap="sm">
-								<CoverArt
-									src={cover && coverUrl(cover, 500)}
-									eager={index < FIRST_COVERS}
-									picked={picked}
-									className="aspect-square w-full"
-								/>
-
-								<div>
-									<Text as="div" className="truncate font-medium">
-										{title}
-									</Text>
-
-									<Text as="div" tone="muted" className="truncate">
-										{artist}
-									</Text>
-								</div>
-							</Stack>
-						</Link>
-
-						{selection && (
-							<button
-								type="button"
-								aria-pressed={picked}
-								aria-label={`Select ${title}`}
-								onClick={({ nativeEvent }) => {
-									// On a laptop with a touch screen, a finger does not see the circle before the
-									// selection starts, so it opens the record there.
-									const isBlindTap =
-										!selection.active && (nativeEvent as PointerEvent).pointerType === 'touch'
-
-									if (isBlindTap) onOpen(id)
-									else selection.toggle(id)
-								}}
-								className={cn(
-									FOCUS_RING,
-									'absolute end-0 top-0 cursor-pointer rounded-full p-1.5 focus-visible:outline-offset-0',
-									// A finger holds the cover, so its tap on the corner is for the cover.
-									!selection.active &&
-										'pointer-coarse:pointer-events-none opacity-0 focus-visible:opacity-100 group-hover:opacity-100',
-								)}
-							>
-								<PickMark picked={picked} className="size-6" />
-							</button>
-						)}
-					</div>
-				)
-			})}
+			{records.map((record, index) => (
+				<RecordCard
+					key={record.id}
+					record={record}
+					index={index}
+					href={recordHref(record.id)}
+					picked={selected.has(record.id)}
+					selecting={selection?.active ?? false}
+					onOpen={onOpen}
+					onToggle={selection?.toggle}
+				/>
+			))}
 		</Columns>
 	)
 }
