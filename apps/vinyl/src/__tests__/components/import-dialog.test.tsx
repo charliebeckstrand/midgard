@@ -105,11 +105,13 @@ async function openFromMenu() {
 	fireEvent.click(screen.getByRole('button', { name: 'More' }))
 
 	const row = await waitFor(() => {
-		const [, second] = document.querySelectorAll('[role="menuitem"]')
+		const found = [...document.querySelectorAll('[role="menuitem"]')].find(
+			({ textContent }) => textContent === 'Import',
+		)
 
-		expect(second).toHaveTextContent('Import')
+		expect(found).toBeDefined()
 
-		return second as HTMLElement
+		return found as HTMLElement
 	})
 
 	fireEvent.click(row)
