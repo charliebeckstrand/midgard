@@ -129,6 +129,7 @@ describe('sections of a grid on a phone', () => {
 
 		expect(rule('Row 9')).toBe('0px')
 	})
+
 	it('has half the space above the first subtitle, and equal space around the others', () => {
 		renderGrid()
 
