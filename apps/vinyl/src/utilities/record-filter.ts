@@ -89,11 +89,6 @@ export function readFilter(params: URLSearchParams): RecordFilter {
 	)
 }
 
-/** Whether the filter has a pick. A key can stay with no picks after the user removes the last one. */
-export function hasPicks(filter: RecordFilter): boolean {
-	return FILTER_KEYS.some((key) => filter[key]?.length)
-}
-
 /** The records that match each key of `filter`. */
 export function filterRecords(
 	records: readonly VinylRecord[],

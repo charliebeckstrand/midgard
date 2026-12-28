@@ -1,25 +1,26 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { useState } from 'react'
 import { Button } from 'ui/button'
-import { Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
+import {
+	Drawer,
+	DrawerBody,
+	DrawerContent,
+	DrawerFooter,
+	DrawerHeader,
+	DrawerPanel,
+	DrawerTitle,
+} from 'ui/drawer'
 import { Field, Label } from 'ui/fieldset'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
-import { FormFilters } from 'ui/modules/form'
+import { FormFilters, FormFiltersClear } from 'ui/modules/form'
 import type { ColumnsItemProps } from 'ui/structure/columns'
 import { Columns, ColumnsItem } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
 import type { VinylRecord } from '../../types'
 import { formatRecordCount } from '../../utilities/record-count'
 import type { FilterKey, RecordFilter } from '../../utilities/record-filter'
-import {
-	FILTERS,
-	FILTER_KEYS,
-	filterRecords,
-	hasPicks,
-	listPicks,
-} from '../../utilities/record-filter'
+import { FILTERS, FILTER_KEYS, filterRecords, listPicks } from '../../utilities/record-filter'
 
 /** Props for {@link FilterDrawer}. */
 export type FilterDrawerProps = {
@@ -45,14 +46,16 @@ function FilterForm({ records, filter, onFilter }: Omit<FilterDrawerProps, 'open
 
 	const count = filterRecords(records, draft).length
 
-	const canClear = hasPicks(draft)
-
-	const showButton = useRef<HTMLButtonElement>(null)
-
 	return (
-		<>
-			<DrawerBody>
-				<FormFilters<RecordFilter> aria-label="Filter" value={draft} onValueChange={setDraft}>
+		// The form holds the footer too, because "Clear filters" reads its fields.
+		<FormFilters<RecordFilter>
+			aria-label="Filter"
+			value={draft}
+			onValueChange={setDraft}
+			className="min-h-0 flex-1"
+		>
+			<DrawerContent>
+				<DrawerBody>
 					<Columns columns={{ initial: 2, lg: 6 }} gap="xl" align="start" className="pb-6">
 						{FILTER_KEYS.map((key) => {
 							const { label, toText } = FILTERS[key]
@@ -77,36 +80,19 @@ function FilterForm({ records, filter, onFilter }: Omit<FilterDrawerProps, 'open
 							)
 						})}
 					</Columns>
-				</FormFilters>
-			</DrawerBody>
+				</DrawerBody>
 
-			<DrawerFooter>
-				<Flex gap="sm" justify="end" full>
-					{canClear && (
-						<Button
-							variant="plain"
-							onClick={() => {
-								flushSync(() => setDraft({}))
+				<DrawerFooter>
+					<Flex gap="sm" justify="end" full>
+						<FormFiltersClear variant="plain">Clear filters</FormFiltersClear>
 
-								// This button goes with the picks, so the focus goes to the one that stays.
-								showButton.current?.focus()
-							}}
-						>
-							Clear filters
+						<Button color="blue" disabled={count === 0} onClick={() => onFilter(draft)}>
+							Show {formatRecordCount(count)}
 						</Button>
-					)}
-
-					<Button
-						ref={showButton}
-						color="blue"
-						disabled={canClear && count === 0}
-						onClick={() => onFilter(draft)}
-					>
-						Show {formatRecordCount(count)}
-					</Button>
-				</Flex>
-			</DrawerFooter>
-		</>
+					</Flex>
+				</DrawerFooter>
+			</DrawerContent>
+		</FormFilters>
 	)
 }
 
