@@ -10,7 +10,12 @@ import { importDraft, leaveOutHeld, splitImport } from '../utilities/import-reco
 import { COLLECTION_SCOPE, refreshCollection } from './snapshots-queries'
 
 /** What an import added: the ids of its records, and those of the folders that it made. */
-export type ImportResult = { recordIds: string[]; folderIds: string[] }
+export type ImportResult = {
+	recordIds: string[]
+	folderIds: string[]
+	/** Whether the import took a snapshot first, which is another way back. */
+	hasSnapshot?: boolean
+}
 
 function folderKey(name: string): string {
 	return name.trim().toLowerCase()
@@ -59,7 +64,11 @@ async function sendImport({ entries, added }: ImportTry) {
 
 	if (left.length === 0) return
 
-	if (held.length > 0) await takeSnapshot()
+	if (held.length > 0) {
+		await takeSnapshot()
+
+		added.hasSnapshot = true
+	}
 
 	const folderIds = await makeFolders(
 		left.flatMap(({ record }) => record.folder ?? []),

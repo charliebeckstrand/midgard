@@ -52,7 +52,7 @@ export function ImportDialog({ open, onClose }: ImportDialogProps) {
 						showUndo({
 							title: `${formatAdded(result)} added`,
 							severity: 'success',
-							duration: UNDO_TIME,
+							duration: result.hasSnapshot ? UNDO_TIME : undefined,
 							undo: () => succeeds(undo(result)),
 						})
 					}

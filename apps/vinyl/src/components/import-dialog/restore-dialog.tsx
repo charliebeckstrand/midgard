@@ -79,7 +79,7 @@ function SnapshotList({ query: { data, isError }, restoring, onRestore }: Snapsh
 
 	return (
 		<Stack gap="md">
-			<Text tone="muted">Saved before each import and restore.</Text>
+			<Text tone="muted">Saved before an import or a restore.</Text>
 
 			<List variant="plain" items={data} getKey={({ id }) => id} aria-label="Snapshots">
 				{(snapshot) => (

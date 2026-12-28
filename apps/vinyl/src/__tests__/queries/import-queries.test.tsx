@@ -293,7 +293,11 @@ describe('useImportRecords', () => {
 
 		expect(vi.mocked(importRecords).mock.lastCall?.[0].map(({ title }) => title)).toEqual(['Blue'])
 
-		expect(onAdded).toHaveBeenLastCalledWith({ recordIds: ['Blue'], folderIds: [] })
+		expect(onAdded).toHaveBeenLastCalledWith({
+			recordIds: ['Blue'],
+			folderIds: [],
+			hasSnapshot: true,
+		})
 	})
 
 	it('tells nothing for an import that added nothing before it failed', async () => {
@@ -323,7 +327,11 @@ describe('useImportRecords', () => {
 
 		await act(() => Promise.all([startTry(makeEntry('Aja')), startTry(makeEntry('Aja'))]))
 
-		expect(onAdded).toHaveBeenCalledExactlyOnceWith({ recordIds: ['Aja'], folderIds: [] })
+		expect(onAdded).toHaveBeenCalledExactlyOnceWith({
+			recordIds: ['Aja'],
+			folderIds: [],
+			hasSnapshot: true,
+		})
 
 		// The second import changes nothing, so it does not take the place of an older snapshot.
 		expect(takeSnapshot).toHaveBeenCalledOnce()
@@ -338,7 +346,11 @@ describe('useImportRecords', () => {
 
 		await send(makeEntry('Aja'), makeEntry('Aja'))
 
-		expect(onAdded).toHaveBeenCalledExactlyOnceWith({ recordIds: ['Aja'], folderIds: [] })
+		expect(onAdded).toHaveBeenCalledExactlyOnceWith({
+			recordIds: ['Aja'],
+			folderIds: [],
+			hasSnapshot: true,
+		})
 	})
 })
 
