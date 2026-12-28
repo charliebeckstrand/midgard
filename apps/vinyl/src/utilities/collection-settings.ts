@@ -24,6 +24,7 @@ export const COLUMN_IDS = [
 	'condition',
 	'paid',
 	'rating',
+	'added',
 ] as const
 
 export type ColumnId = (typeof COLUMN_IDS)[number]
@@ -74,7 +75,7 @@ const DEFAULTS: CollectionSettings = {
 	view: 'covers',
 	coverSize: 'md',
 	sort: NEWEST_FIRST,
-	hidden: ['number', 'format', 'condition', 'paid'],
+	hidden: ['label', 'number', 'format', 'condition', 'paid'],
 	order: COLUMN_IDS,
 	pins: {},
 }

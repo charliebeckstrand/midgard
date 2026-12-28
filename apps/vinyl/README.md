@@ -35,7 +35,7 @@ A drawer filters the collection by decade, genre, format, condition, and rating 
 A record matches when it has one of the picks of each field.
 The choices come from the records of the page and from the filter.
 The address holds the filter, as `/?decade=1970&genre=jazz`, and `src/utilities/record-filter.ts` has its rules.
-The number, the format, the condition, and the price start as hidden columns.
+The label, the number, the format, the condition, and the price start as hidden columns.
 One cookie holds the view, the sort, the columns, and the size of the covers in the Grid (`src/utilities/collection-settings.ts`).
 The server reads it, and renders the page as the user left it.
 

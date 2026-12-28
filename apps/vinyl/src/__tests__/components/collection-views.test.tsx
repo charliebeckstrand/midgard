@@ -112,19 +112,19 @@ it('changes from the covers to the Grid, and keeps the choice', () => {
 it('hides the optional columns until the user turns them on', async () => {
 	setup({ view: 'grid' })
 
-	expect(headers()).toEqual(['Cover', 'Title', 'Artist', 'Year', 'Label', 'Rating'])
+	expect(headers()).toEqual(['Cover', 'Title', 'Artist', 'Year', 'Rating', 'Date added'])
 
 	fireEvent.click(screen.getByRole('button', { name: 'Columns' }))
 
 	const manager = within(await screen.findByRole('dialog', { name: 'Manage columns' }))
 
-	for (const name of ['Number', 'Format', 'Condition', 'Paid']) {
+	for (const name of ['Label', 'Number', 'Format', 'Condition', 'Paid']) {
 		fireEvent.click(manager.getByRole('checkbox', { name: `Show ${name}` }))
 	}
 
 	const row = screen.getByText('In Rainbows').closest('tr') as HTMLElement
 
-	for (const text of ['TBD0001', '2 × 12-inch', 'Near mint', '$18.00']) {
+	for (const text of ['TBD Records', 'TBD0001', '2 × 12-inch', 'Near mint', '$18.00']) {
 		expect(within(row).getByText(text)).toBeInTheDocument()
 	}
 
@@ -151,6 +151,28 @@ it('sorts by a header, and gives the newest first when the sort clears', () => {
 	expect(document.cookie).toContain(encodeURIComponent('"sort":["added","desc"]'))
 })
 
+it('starts with the newest first, which the header of the date turns', () => {
+	setup({ view: 'grid' })
+
+	const header = screen.getByRole('columnheader', { name: 'Date added' })
+
+	const press = () => fireEvent.click(within(header).getByRole('button'))
+
+	expect(header).toHaveAttribute('aria-sort', 'descending')
+
+	press()
+
+	expect(header).toHaveAttribute('aria-sort', 'ascending')
+
+	expect(rowTitles()).toEqual(['In Rainbows', 'Pastel Blues'])
+
+	press()
+
+	expect(header).toHaveAttribute('aria-sort', 'descending')
+
+	expect(rowTitles()).toEqual(['Pastel Blues', 'In Rainbows'])
+})
+
 it('sorts by the header of a press with Shift, because the setting has one key', () => {
 	setup({ view: 'grid', sort: { by: 'artist', direction: 'asc' } })
 
@@ -168,7 +190,7 @@ it('sorts by the header of a press with Shift, because the setting has one key',
 it('has the columns in the order and at the edges that the user gave them', () => {
 	setup({ view: 'grid', order: COLUMN_IDS.toReversed(), pins: { title: 'left' } })
 
-	expect(headers()).toEqual(['Title', 'Rating', 'Label', 'Year', 'Artist', 'Cover'])
+	expect(headers()).toEqual(['Title', 'Date added', 'Rating', 'Year', 'Artist', 'Cover'])
 })
 
 it('keeps the pin of a column, and has no export in the menu of a header', async () => {

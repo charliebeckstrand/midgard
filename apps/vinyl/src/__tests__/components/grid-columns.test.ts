@@ -26,5 +26,6 @@ it('gives the text of each cell to Copy, but the cover', () => {
 		['condition', 'Near mint'],
 		['paid', '18.5 CAD'],
 		['rating', 4],
+		['added', '2026-12-27T20:00:00.000Z'],
 	])
 })

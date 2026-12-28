@@ -25,7 +25,9 @@ export function FilterChips({ filter, onFilter, result, filterButton }: FilterCh
 	const chips = FILTER_KEYS.flatMap((key) => (filter[key] ?? []).map((pick) => ({ key, pick })))
 
 	return (
-		<Flex wrap align="center" gap="sm" className="px-6 pb-4">
+		// The records under the chips have 8 px of their own. With those, the space under the count is
+		// the space above it, also where the count has a line of its own on a phone.
+		<Flex wrap align="center" gap="lg" className="px-6 pb-2">
 			<BadgeRemovableGroup aria-label="Filters">
 				{chips.map(({ key, pick }, index) => (
 					<BadgeRemovable
