@@ -153,7 +153,7 @@ export function GameBoardFooter({
 				className="mx-auto w-full max-w-md px-4 pt-2 pb-[max(--spacing(2),env(safe-area-inset-bottom))]"
 			>
 				{/* The height of a button, so the bar keeps its height with no score. */}
-				<Stack justify="center" className="min-h-9.5 min-w-0 flex-1">
+				<Stack justify="center" className="density-min-h-[6.5,8,9.5,11,12.5] min-w-0 flex-1">
 					{cpu ? (
 						// The two scores have no space between them.
 						<Stack>

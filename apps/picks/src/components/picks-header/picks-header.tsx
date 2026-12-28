@@ -16,7 +16,8 @@ import { UserMenu } from '../user-menu'
 /**
  * The bar of a header: the trail on the left and the menu on the right. The
  * trail is `Schedule` alone with no `week`, and `Schedule › Week N` with one,
- * where `Schedule` goes back.
+ * where `Schedule` goes back. The menu has the least height of a button, because
+ * its `flush` buttons give the bar none.
  */
 function HeaderBar({ week, menu }: { week?: ReactNode; menu: ReactNode }) {
 	return (
@@ -49,7 +50,7 @@ function HeaderBar({ week, menu }: { week?: ReactNode; menu: ReactNode }) {
 				<Flex
 					align="center"
 					gap="lg"
-					className="density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
+					className="density-min-h-[6.5,8,9.5,11,12.5] density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
 				>
 					{menu}
 				</Flex>

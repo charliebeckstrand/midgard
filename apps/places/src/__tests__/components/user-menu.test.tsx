@@ -52,6 +52,12 @@ async function press(detail: number): Promise<MenuProps['defaultOpen']> {
 
 	await screen.findByRole('menu')
 
+	// The menu mounts with a button of its own, in the same place.
+	expect(screen.getByRole('button', { name: 'Menu', hidden: true })).toHaveAttribute(
+		'data-variant',
+		'flush',
+	)
+
 	return opens[0]
 }
 

@@ -3,13 +3,13 @@ import { Flex } from 'ui/structure/flex'
 
 /**
  * The icon buttons at the end of a list item, such as edit and remove. Their
- * touch areas meet and do not overlap. Give `flush` buttons, so the last icon
- * ends at the end of the item. The padding of each button goes into the gap, so
- * the touch gap is the gap less two paddings.
+ * touch areas meet and do not overlap. Give `flush` buttons of
+ * the size `sm`, so the last icon ends at the end of the item. The 4px padding of
+ * each button goes into the gap, so the touch gap is the gap less 8px.
  */
 export function ItemActions({ children }: { children: ReactNode }) {
 	return (
-		<Flex gap="lg" className="density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]">
+		<Flex gap="lg" className="density-set-[0,1,2,3,4]/[--touch-target-gap-x]">
 			{children}
 		</Flex>
 	)

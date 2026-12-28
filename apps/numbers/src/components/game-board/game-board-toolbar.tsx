@@ -73,8 +73,12 @@ export function GameBoardToolbar({
 }: GameBoardToolbarProps) {
 	return (
 		<div className="shrink-0 border-b border-zinc-950/5 dark:border-white/5">
-			<Flex align="center" gap="lg" className="mx-auto min-h-13.5 w-full max-w-md px-4 py-2">
-				<Flex align="center" justify="between" className="min-w-0 flex-1">
+			<Flex align="center" gap="lg" className="mx-auto w-full max-w-md px-4 py-2">
+				<Flex
+					align="center"
+					justify="between"
+					className="density-min-h-[6.5,8,9.5,11,12.5] min-w-0 flex-1"
+				>
 					<Text as="span" tone={TONES[status]} className="font-semibold text-2xl tabular-nums">
 						<Odometer value={game.last ?? 0} minChange={MIN_ROLL} />
 					</Text>

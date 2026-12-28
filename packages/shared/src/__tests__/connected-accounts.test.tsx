@@ -170,7 +170,11 @@ describe('ConnectedAccounts', () => {
 
 		renderCard(['github', 'google'])
 
-		fireEvent.click(screen.getByRole('button', { name: 'Connect Google' }))
+		const connect = screen.getByRole('button', { name: 'Connect Google' })
+
+		expect(connect).toHaveAttribute('data-variant', 'flush')
+
+		fireEvent.click(connect)
 
 		await waitFor(() => expect(assign).toHaveBeenCalledOnce())
 

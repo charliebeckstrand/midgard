@@ -2,7 +2,7 @@ import { RotateCcw } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 import { IconButton } from '../../../components/icon-button'
 import { cn } from '../../../core/cn'
-import { DensityProvider } from '../../../providers/density'
+import { DensityProvider, densityLevels } from '../../../providers/density'
 import { dan } from '../../../recipes/kiso'
 import { Flex } from '../../../structure/flex'
 import { getSlot, renderUI, screen } from '../../helpers'
@@ -41,7 +41,7 @@ describe('a flush IconButton in a line of text (real browser, coarse pointer)', 
 })
 
 describe('flush IconButtons side by side at the `lg` gap (real browser, coarse pointer)', () => {
-	it.each(['xs', 'sm', 'md', 'lg', 'xl'] as const)('makes the hit areas meet at %s', (density) => {
+	it.each(densityLevels.map(({ value }) => value))('makes the hit areas meet at %s', (density) => {
 		renderUI(
 			<DensityProvider density={density}>
 				<Flex data-testid="row" gap="lg" className={cn('p-16', dan.gap.touch.flush)}>

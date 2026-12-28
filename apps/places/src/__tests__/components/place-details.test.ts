@@ -49,6 +49,11 @@ describe('PlaceDetails', () => {
 		for (const name of ['Copy address', /^Actions for the visit/]) {
 			expect(screen.getByRole('button', { name })).toHaveAttribute('data-variant', 'flush')
 		}
+
+		expect(screen.getByRole('link', { name: 'Get directions' })).toHaveAttribute(
+			'data-variant',
+			'flush',
+		)
 	})
 
 	it('opens the trip of a visit in place on a click', () => {
