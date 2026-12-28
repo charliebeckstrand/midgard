@@ -122,8 +122,8 @@ Thus `admin`, `places`, and `vinyl` get no preview, and `numbers` shows only the
 The preview uses no secret, and it reads no production data.
 
 The DigitalOcean MCP server in [`.mcp.json`](.mcp.json) reads the state and the logs of the app.
-It is off by default, because it needs a DigitalOcean token, and a cloud session has no token.
-To use it on your machine, set `DIGITALOCEAN_API_TOKEN`, then approve the server when Claude Code asks, or turn it on in `/mcp`.
+It is off by default, because it needs a DigitalOcean token, which a machine or a cloud session can lack.
+To use it, set `DIGITALOCEAN_API_TOKEN`, then approve the server when Claude Code asks, or turn it on in `/mcp`.
 The deny rules in [`.claude/settings.json`](.claude/settings.json) block the tools that change the app (CLAUDE.md §4.3).
 
 ---

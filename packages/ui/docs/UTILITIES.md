@@ -103,6 +103,8 @@ The sequential-scale primitives the data-driven color charts share: the chorople
 | `cursorForCount` | Inverse of `countMeaningful`: string offset past the target-th meaningful char, clamped to bounds. |
 | `cursorPastSeparators` | The offset after the run of characters that `keep` does not count, from a start offset. After a forward delete, the caret goes there when the format puts a run at the caret that the raw text does not have. |
 | `isDecimalDigit` | A `keep` predicate for a mask that keeps only digits: a decimal digit in the Basic Multilingual Plane. Import it from `utilities/caret`. |
+| `readCaretLine` | The top and the bottom of the caret line that a focused text area or editable content shows, or `null`. A panel scrolls to it when the phone keyboard covers it. Import it from `utilities/caret-line`. |
+| `CaretLine` *(type)* | The edges that `readCaretLine` gives, in px from the top of the layout viewport. |
 | `setNativeValue` | Sets the value of a native text field or range input through the native setter, so React sees the change at the next `input` event. |
 
 ## Layer stack
@@ -173,8 +175,10 @@ They tell whether a press landed in a surface that opened from inside a containe
 | `isPrimaryPress` | Whether a press can start a gesture: the primary pointer, the primary button, and no Ctrl. Import it from `utilities/primary-press`. |
 | `createPressOwner` | A `PressOwner` that holds a gesture for one pointer from its press to its end. Import it from `utilities/primary-press`. |
 | `PressOwner` *(type)* | The `claim`, `held`, `owns`, and `release` calls that `createPressOwner` returns. |
+| `watchAbandonedTouches` | Sends a `pointercancel` for each touch pointer that the browser leaves with no end, as WebKit does when a touch becomes a native gesture. `primary-press.ts` and `last-input.ts` call it when they load. Import it from `utilities/abandoned-touch`. |
 | `holdTextSelection` | Turns off text selection on the whole page while a touch holds a surface, so iOS does not select text next to it. Import it from `utilities/hold-text-selection`. |
 | `TEXT_SELECTION_RELEASE_DELAY` | The time in ms that text selection stays off after the last held touch ends. |
+| `claimSound` / `releaseSound` | Makes a playback the one that sounds on the page and pauses the one before it, and ends that claim. Import them from `utilities/sounding-playback`. |
 | `createLazyModule` | A `LazyModule` from a dynamic import: one shared load, a read for `useSyncExternalStore`, and an idle start. Import it from `utilities/lazy-module`. |
 | `LazyModule` *(type)* | The `load`, `read`, `subscribe`, and `idle` calls that `createLazyModule` returns. |
 | `printInHiddenFrame` | Prints a document through a hidden iframe, and reclaims the frame after the print or on a failure. |
@@ -226,6 +230,7 @@ They tell whether a press landed in a surface that opened from inside a containe
 | Export | Summary |
 |---|---|
 | `measureBox` | The border box of an element, from a `ResizeObserver` entry where the caller has one. |
+| `clientWidthFrom` | The CSS width from which `clientWidth`, which rounds to whole px, reads a given width. A container query that starts there agrees with a script. Import it from `utilities/client-width-from`. |
 | `maxHeightIn` | The tallest that an element can be in a box of a given height: its computed `max-height`, with a `%` cap read against that height. |
 | `measureContentBox` | The content box of an element. Use it to size a drawing surface, such as a canvas, inside a border or padding. |
 | `BorderBox` *(type)* | An element's border box, on the two axes a resize is read along: `inline` and `block`. |
@@ -258,6 +263,9 @@ They tell whether a press landed in a surface that opened from inside a containe
 | `isArrowKey` | Whether a key is one of the four arrow keys, whatever the direction of the layout. |
 | `isActivationKey` | Whether a key is Enter or Space, the keys that activate a button, an option, or the item under a cursor. |
 | `isHeldActivation` | Whether a key event is an auto-repeat of Enter or Space, so an element acts one time for each press. |
+| `isPageKey` | Whether a key is PageUp or PageDown. |
+| `pageRows` | The rows that a PageUp or a PageDown moves: the rows that fit in the scrollport, less one. It is at least one row. |
+| `pageIndexForKey` | The index that a PageUp or a PageDown moves to, or `null` for a different key. It stops at the first and at the last item. |
 | `crossAxisDelta` | Cross-axis arrow delta for an orientation: the pair the main axis doesn't use. |
 | `wrap` | Wraps an index into `[0, count)`, so a step past either end lands at the other. |
 | `NavigationConfig` *(type)* | Navigation mode for `nextIndexForKey`: 2D grid when `cols` set, else single-axis along `orientation`. |
@@ -287,6 +295,7 @@ They tell whether a press landed in a surface that opened from inside a containe
 | `sameOptionalMembers` | Whether two sets that can be absent hold the same members. Two absent sets are the same, and an absent set differs from each set. |
 | `sameFields` | Whether two plain objects hold the same own fields, each the same by reference. A field set to `undefined` and a field that is absent differ. |
 | `sameShallow` | Whether two values are the same one level deep, by `Object.is`. It compares the items of two lists and the own fields of two plain objects. |
+| `sameValues` | Whether two values that a user edits are the same. It compares dates, lists, and plain objects by structure, and each other value by reference. Import it from `utilities/same-values`. |
 | `sameFieldElements` | Whether two lists hold plain objects with the same fields in the same order, each field the same by reference. A new list literal with the same entries matches. `undefined` matches only `undefined`. |
 | `keyByOccurrence` | Pairs each string with a React-key-safe id that is unique for any input, keying repeats by occurrence index. |
 | `rangeKeys` | Builds `count` stable `${prefix}-${index}` keys for fixed-length placeholder loops (skeletons). |

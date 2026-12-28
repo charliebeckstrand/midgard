@@ -24,3 +24,7 @@ A composite that binds the name itself renders an inner control with no `name` i
 
 7.3 In value props, `undefined` leaves the control uncontrolled, and `null` keeps it controlled with no value.
 A control on `useControllable` stays controlled after its first value, and its change handler fires only for a change.
+
+7.4 In an app and in `shared`, a server error about one field shows on that field, through the `fieldErrors` of the submit result.
+Each other error shows in an alert.
+A refused sign-in shows in an alert, so that the page does not tell if the email or the password was wrong.
