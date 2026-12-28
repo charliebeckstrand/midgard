@@ -132,19 +132,28 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 								Clear filters
 							</Button>
 						</NoRecords>
-					) : settings.view === 'grid' ? (
-						// The page takes the height of the screen, so the rows scroll under the bar and the headers.
-						// A cell has its own padding from `sm`, so the covers line up with the bar.
-						<div data-view="grid" className="flex min-h-0 grow flex-col px-6 sm:px-4 sm:pb-4">
-							<RecordGrid
-								records={shown}
-								onOpen={openRecord}
-								managing={managing}
-								onManagingChange={setManaging}
-							/>
-						</div>
 					) : (
-						<RecordWall records={shown} recordHref={recordHref} onOpen={openRecord} />
+						<>
+							{settings.view === 'grid' ? (
+								// The page takes the height of the screen, so many rows scroll between the headers and
+								// the count. With few rows, the count is under the last one.
+								// A cell has its own padding from `sm`, so the covers line up with the bar.
+								<div data-view="grid" className="flex min-h-0 flex-col px-6 max-sm:grow sm:px-4">
+									<RecordGrid
+										records={shown}
+										onOpen={openRecord}
+										managing={managing}
+										onManagingChange={setManaging}
+									/>
+								</div>
+							) : (
+								<RecordWall records={shown} recordHref={recordHref} onOpen={openRecord} />
+							)}
+
+							<Text tone="muted" className="px-6 pt-2 pb-6 max-sm:hidden">
+								{result}
+							</Text>
+						</>
 					)}
 
 					<FilterDrawer

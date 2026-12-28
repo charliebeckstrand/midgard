@@ -12,13 +12,13 @@ import { FILTERS, FILTER_KEYS } from '../../utilities/record-filter'
 export type FilterChipsProps = {
 	filter: RecordFilter
 	onFilter: (filter: RecordFilter) => void
-	/** How many of the records match, in words. */
+	/** How many of the records match, in words. A phone shows it here, and a wide screen under the records. */
 	result: string
 	/** The button that opens the filter. It takes the focus when the last chip goes. */
 	filterButton: RefObject<HTMLButtonElement | null>
 }
 
-/** The picks of the filter as chips that the user can remove, and how many records they leave. */
+/** The picks of the filter as chips that the user can remove, and on a phone, how many records they leave. */
 export function FilterChips({ filter, onFilter, result, filterButton }: FilterChipsProps) {
 	const buttons = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -48,7 +48,9 @@ export function FilterChips({ filter, onFilter, result, filterButton }: FilterCh
 				))}
 			</BadgeRemovableGroup>
 
-			<Text tone="muted">{result}</Text>
+			<Text tone="muted" className="sm:hidden">
+				{result}
+			</Text>
 		</Flex>
 	)
 }

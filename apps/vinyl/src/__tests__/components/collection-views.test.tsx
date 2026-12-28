@@ -99,14 +99,23 @@ const headers = () => screen.getAllByRole('columnheader').map((header) => header
 /** The title and the artist of each cover, from the first to the last. */
 const tiles = () => screen.getAllByRole('link').map((link) => link.textContent)
 
+/** Tells if an element comes after another in the page. */
+const comesAfter = (element: Element, other: Element | undefined) =>
+	Boolean(other && other.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)
+
 it('changes from the covers to the Grid, and keeps the choice', () => {
 	setup()
 
-	expect(screen.getByText('2 records')).toBeInTheDocument()
+	// The count is under the records, in the two views.
+	const count = screen.getByText('2 records')
+
+	expect(tiles()).toHaveLength(2)
+
+	expect(comesAfter(count, screen.getAllByRole('link')[1])).toBe(true)
 
 	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
 
-	expect(screen.getByRole('grid', { name: 'Records' })).toBeInTheDocument()
+	expect(comesAfter(count, screen.getByRole('grid', { name: 'Records' }))).toBe(true)
 
 	expect(rowTitles()).toEqual(['Pastel Blues', 'In Rainbows'])
 

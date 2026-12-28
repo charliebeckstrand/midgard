@@ -97,7 +97,8 @@ it('filters the records on the press of the button, and not before', async () =>
 
 	expect(tiles()).toEqual(['RumoursFleetwood Mac'])
 
-	expect(screen.getByText('1 of 3 records')).toBeInTheDocument()
+	// A phone shows the count beside the chips, and a wide screen under the records.
+	expect(screen.getAllByText('1 of 3 records')).toHaveLength(2)
 
 	expect(screen.getByRole('button', { name: 'Filter, on' })).toBeInTheDocument()
 })
@@ -187,8 +188,8 @@ it('removes one pick with its chip, and keeps the focus near it', async () => {
 
 	expect(screen.getByRole('button', { name: 'Remove Not rated' })).toHaveFocus()
 
-	// The live region tells the new result, and the page shows it.
-	await waitFor(() => expect(screen.getAllByText('1 of 3 records')).toHaveLength(2))
+	// The live region tells the new result too.
+	await waitFor(() => expect(screen.getAllByText('1 of 3 records')).toHaveLength(3))
 
 	fireEvent.click(screen.getByRole('button', { name: 'Remove Not rated' }))
 
@@ -234,7 +235,7 @@ it('filters the records of an artist', () => {
 
 	expect(tiles()).toEqual(['Pastel BluesNina Simone'])
 
-	expect(screen.getByText('1 of 1 record')).toBeInTheDocument()
+	expect(screen.getAllByText('1 of 1 record')).toHaveLength(2)
 })
 
 it('makes no step in the history for the filter that is on', async () => {
