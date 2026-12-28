@@ -110,12 +110,7 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 					/>
 
 					{isFiltered && (
-						<FilterChips
-							filter={filter}
-							onFilter={showFiltered}
-							result={result}
-							filterButton={filterButton}
-						/>
+						<FilterChips filter={filter} onFilter={showFiltered} filterButton={filterButton} />
 					)}
 
 					{shown.length === 0 ? (
@@ -138,7 +133,7 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 								// The page takes the height of the screen, so many rows scroll between the headers and
 								// the count. With few rows, the count is under the last one.
 								// A cell has its own padding from `sm`, so the covers line up with the bar.
-								<div data-view="grid" className="flex min-h-0 flex-col px-6 max-sm:grow sm:px-4">
+								<div data-view="grid" className="flex min-h-0 flex-col px-6 sm:px-4">
 									<RecordGrid
 										records={shown}
 										onOpen={openRecord}
@@ -150,7 +145,7 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 								<RecordWall records={shown} recordHref={recordHref} onOpen={openRecord} />
 							)}
 
-							<Text tone="muted" className="px-6 pt-2 pb-6 max-sm:hidden">
+							<Text tone="muted" className="px-6 pt-2 pb-6">
 								{result}
 							</Text>
 						</>
