@@ -46,11 +46,7 @@ export function ReleasePanel({ album, scanned = false, onAdded, onLeave }: Relea
 			</AlbumBody>
 
 			<AlbumFooter className={BAR_INSET}>
-				<AddRecord
-					pressingId={choice.pressing?.id}
-					release={choice.release.data}
-					onAdded={onAdded}
-				/>
+				<AddRecord pressingId={choice.pressing?.id} onAdded={onAdded} />
 			</AlbumFooter>
 		</>
 	)

@@ -39,13 +39,25 @@ const STARS_UNDER_TERM = [
 	'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:pt-1',
 ]
 
+/** Props for {@link FactList}. */
+type FactListProps = {
+	facts: readonly Fact[]
+	/** Whether the terms take less width, for an album of the catalog. It has no long term, and its choice of the pressing needs the space. */
+	shortTerms: boolean
+}
+
 /** The facts in rows. The terms have one width, so the lists on each side of a divider line up. */
-function FactList({ facts }: { facts: readonly Fact[] }) {
+function FactList({ facts, shortTerms }: FactListProps) {
 	return (
 		<div className="@container">
 			<DescriptionList
 				orientation="horizontal"
-				className={cn('grid-cols-[--spacing(26)_minmax(0,1fr)]', STARS_UNDER_TERM)}
+				className={cn(
+					shortTerms
+						? 'grid-cols-[--spacing(22)_minmax(0,1fr)]'
+						: 'grid-cols-[--spacing(26)_minmax(0,1fr)]',
+					STARS_UNDER_TERM,
+				)}
 			>
 				{facts.map(([term, value]) => [
 					<DescriptionTerm key={term}>{term}</DescriptionTerm>,
@@ -57,7 +69,7 @@ function FactList({ facts }: { facts: readonly Fact[] }) {
 }
 
 /** Props for {@link FactForms}. */
-type FactFormsProps = {
+type FactFormsProps = Pick<FactListProps, 'shortTerms'> & {
 	isWide: boolean
 	/** The facts that a phone shows at once. */
 	first: readonly Fact[]
@@ -70,26 +82,26 @@ type FactFormsProps = {
  * a button for the others. The server does not know the screen, so it renders
  * both forms, and the CSS shows one of them.
  */
-function FactForms({ isWide, first, others }: FactFormsProps) {
+function FactForms({ isWide, first, others, shortTerms }: FactFormsProps) {
 	const hydrated = useHydrated()
 
 	return (
 		<>
 			{(isWide || !hydrated) && (
 				<div className="max-md:hidden">
-					<FactList facts={[...first, ...others]} />
+					<FactList facts={[...first, ...others]} shortTerms={shortTerms} />
 				</div>
 			)}
 
 			{!isWide && (
 				<Collapse className="md:hidden">
-					{first.length > 0 && <FactList facts={first} />}
+					<FactList facts={first} shortTerms={shortTerms} />
 
 					<CollapsePanel>
 						<Stack gap="md" className="pt-3">
 							<Divider />
 
-							<FactList facts={others} />
+							<FactList facts={others} shortTerms={shortTerms} />
 						</Stack>
 					</CollapsePanel>
 
@@ -120,6 +132,8 @@ export type RecordFactsProps = {
 		| 'pressing'
 		| 'notes'
 	> & { genres?: readonly string[] }
+	/** The choice of the pressing, for an album of the catalog. */
+	choice?: ReactNode
 	/** The folder of a record of the collection. */
 	folder?: ReactNode
 	/** The stars of a record of the collection. */
@@ -135,9 +149,9 @@ export type RecordFactsProps = {
 }
 
 /**
- * The facts of a record: the color of the vinyl first, then the folder, the
- * release, the genres, and the rating. After them come the copy of the user,
- * the number and the format, and the notes last.
+ * The facts of a record: the choice of the pressing first, then the color of the
+ * vinyl, the folder, the release, the genres, and the rating. After them come the
+ * copy of the user, the number and the format, and the notes last.
  * A phone shows the facts up to the rating, and two or more others open under
  * them, so the tracks stay near the top. A rating with no stars is one of the
  * others. One other fact shows with the first ones. A wide screen has the
@@ -145,6 +159,7 @@ export type RecordFactsProps = {
  */
 export function RecordFacts({
 	record,
+	choice,
 	folder,
 	rating,
 	unrated = false,
@@ -159,6 +174,7 @@ export function RecordFacts({
 	const noGenres = isWide ? undefined : 'Unknown'
 
 	const first: Fact[] = [
+		['Pressing', choice],
 		['Color', record.color],
 		['Folder', folder],
 		[
@@ -190,11 +206,12 @@ export function RecordFacts({
 
 	const more = others.filter(([, value]) => value)
 
+	const shortTerms = choice !== undefined
+
 	// A press that shows only one more fact is not worth a toggle, and a toggle alone tells nothing.
-	// With late genres, a toggle alone stays, because the layout must not wait for them.
-	if (more.length < 2 || (known.length === 0 && !lateGenres)) {
-		return <FactList facts={[...known, ...more]} />
+	if (more.length < 2 || known.length === 0) {
+		return <FactList facts={[...known, ...more]} shortTerms={shortTerms} />
 	}
 
-	return <FactForms isWide={isWide} first={known} others={more} />
+	return <FactForms isWide={isWide} first={known} others={more} shortTerms={shortTerms} />
 }

@@ -13,8 +13,10 @@ import {
 import { fetchSharedRecords } from '../api/shared-api'
 import { useServerLists } from '../hooks/use-server-lists'
 import { useSharedId } from '../hooks/use-shared-id'
-import type { FullRecord, RecordChange, RecordDraft, SavedTracks, VinylRecord } from '../types'
+import type { FullRecord, RecordChange, SavedTracks, VinylRecord } from '../types'
 import { recordDraft } from '../utilities/record-draft'
+import { releaseDraft } from '../utilities/release-draft'
+import { readRelease } from './catalog-queries'
 import { useHeld } from './use-held'
 
 /** The query keys, in one place, so a reader and a writer name the same entry. The tracks are apart from the list, so a new read of the list does not wait for them. */
@@ -58,12 +60,29 @@ function listed({ tracks: _tracks, ...record }: FullRecord): VinylRecord {
 	return record
 }
 
-/** Adds a record, and puts the stored one first in the cached list, and its tracks in the cached tracks. */
+/** A pressing of the catalog that goes into the collection, and the folder that it goes into. */
+export type RecordAdd = { releaseId: string; folderId?: string }
+
+/**
+ * Adds a pressing of the catalog. It puts the stored record first in the cached
+ * list, and its tracks in the cached tracks.
+ *
+ * The add needs all that the catalog tells about the pressing, and the list to
+ * put the record in. It waits for the two, so a user can add a pressing before
+ * the page has them.
+ */
 export function useAddRecord() {
 	const client = useQueryClient()
 
 	return useMutation({
-		mutationFn: (draft: RecordDraft) => createRecord(draft),
+		mutationFn: async ({ releaseId, folderId }: RecordAdd) => {
+			const [release] = await Promise.all([
+				readRelease(client, releaseId),
+				client.ensureQueryData({ queryKey: recordKeys.list, queryFn: () => fetchRecords() }),
+			])
+
+			return createRecord({ ...releaseDraft(release), folderId })
+		},
 		onSuccess: (record) => {
 			const { id, tracks } = record
 

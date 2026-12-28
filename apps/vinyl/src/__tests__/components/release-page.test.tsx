@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { CommandPalette } from 'ui/command-palette'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchAlbum, fetchAlbumTracks, fetchRelease } from '../../api/catalog-api'
-import { createRecord, removeRecords } from '../../api/records-api'
+import { createRecord, fetchRecords, removeRecords } from '../../api/records-api'
 import { ReleasePage } from '../../components/release-drawer'
 import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
-import type { Album, VinylRecord } from '../../types'
+import type { Album, Release, VinylRecord } from '../../types'
 import { FOLDERS, makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('next/navigation', () => ({
@@ -25,6 +25,7 @@ vi.mock('../../api/catalog-api', () => ({
 
 vi.mock('../../api/records-api', () => ({
 	createRecord: vi.fn(),
+	fetchRecords: vi.fn(),
 	removeRecords: vi.fn(),
 }))
 
@@ -65,7 +66,7 @@ function setup(album: Album = makeAlbum(), held: VinylRecord[] | null = []) {
 
 	client.setQueryData(folderKeys.list, FOLDERS)
 
-	render(
+	const { unmount } = render(
 		<QueryClientProvider client={client}>
 			<UIProvider>
 				<CommandPalette
@@ -78,16 +79,23 @@ function setup(album: Album = makeAlbum(), held: VinylRecord[] | null = []) {
 		</QueryClientProvider>,
 	)
 
-	return client
+	return { leave: unmount }
 }
 
-/** The button that adds the pressing, once the pressing loads. */
-async function findAdd(name: string) {
-	const button = await screen.findByRole('button', { name })
+/** The button that adds the pressing. */
+const getAdd = (name: string) => screen.getByRole('button', { name })
 
-	await waitFor(() => expect(button).toBeEnabled())
+/** Holds the answer about a pressing until the case gives it. */
+function holdRelease() {
+	let answer: (release: Release) => void = () => {}
 
-	return button
+	vi.mocked(fetchRelease).mockReturnValue(
+		new Promise((resolve) => {
+			answer = resolve
+		}),
+	)
+
+	return () => act(async () => answer(makeRelease()))
 }
 
 it('shows the pressing from the country of the reader first', async () => {
@@ -112,6 +120,7 @@ function readFacts() {
 }
 
 const FIRST_FACTS = [
+	['Pressing', 'United pressing'],
 	['Released', 'Jan 1, 2008'],
 	['Country', 'United States'],
 	['Label', 'TBD Records'],
@@ -121,7 +130,6 @@ const MORE_FACTS = [
 	['Number', 'TBD0001'],
 	['Format', '12-inch'],
 	['Genres', 'Alternative rock, art rock'],
-	['Note', 'United pressing'],
 ]
 
 it('shows the first facts on a phone, and the others on request', async () => {
@@ -167,17 +175,17 @@ it('shows each fact on a wide screen', async () => {
 })
 
 it.each([
-	['each part', {}, ['Released', 'Country', 'Label'], true],
+	['each part', {}, ['Pressing', 'Released', 'Country', 'Label'], true],
 	[
 		'no number and no format',
 		{ catalogNumber: undefined, format: undefined },
-		['Released', 'Country', 'Label', 'Genres'],
+		['Pressing', 'Released', 'Country', 'Label', 'Genres'],
 		false,
 	],
 	[
 		'only a number and a format',
 		{ releasedOn: undefined, country: undefined, label: undefined },
-		[],
+		['Pressing'],
 		true,
 	],
 ])('adds no row on a phone when the genres load, with %s', async (_, pressing, terms, toggle) => {
@@ -257,14 +265,25 @@ it('draws each pressing in the color of its vinyl', async () => {
 	expect(discs()).toEqual([red, red, blue])
 })
 
+it('has a disc in the field only for a pressing with a color', () => {
+	setup(makeAlbum({ pressings: [makePressing({ note: 'united pressing' })] }))
+
+	expect(document.querySelector('[data-slot="listbox"] [data-slot="prefix"]')).toBeNull()
+
+	cleanup()
+
+	setup(makeAlbum({ pressings: [makePressing({ note: 'red' })] }))
+
+	expect(document.querySelector('[data-slot="listbox"] [data-slot="prefix"]')).not.toBeNull()
+})
+
 it('names the color of the vinyl', () => {
 	setup(makeAlbum({ pressings: [makePressing({ note: 'transparent red' })] }))
 
-	const [term] = screen.getAllByRole('term')
-
-	expect(term).toHaveTextContent('Color')
-
-	expect(term?.nextElementSibling).toHaveTextContent('Transparent red')
+	expect(readFacts().slice(0, 2)).toEqual([
+		['Pressing', 'Transparent red'],
+		['Color', 'Transparent red'],
+	])
 })
 
 it('takes the most likely country for a language that names none', () => {
@@ -293,26 +312,36 @@ it('keeps a pressing that the full list leaves out', async () => {
 	expect(field).toHaveTextContent('United Kingdom, 2007')
 })
 
-it('has no choice for an album with one pressing, and tells its note with the facts', async () => {
+it('keeps the choice for an album with one pressing', async () => {
 	setup()
 
-	await screen.findByText('Bodysnatchers')
+	const field = screen.getByRole('combobox', { name: 'Pressing' })
 
 	await waitFor(() => expect(fetchAlbum).toHaveBeenCalledOnce())
 
-	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+	await screen.findByText('Bodysnatchers')
 
-	expect(readFacts().at(-1)).toEqual(['Note', 'United pressing'])
+	expect(field).toBeInTheDocument()
 
-	expect(screen.queryByText('Pressing')).toBeNull()
+	expect(field).toHaveTextContent('United pressing')
 })
 
-it('leaves the note to the choice when an album has more than one pressing', () => {
-	setup(makeAlbum({ pressings: [british, makePressing()] }))
+it('has a loader at the end of the list until the other pressings load', async () => {
+	const answer = holdRelease()
 
-	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+	vi.mocked(fetchAlbum).mockResolvedValue(makeAlbum({ pressings: [british, makePressing()] }))
 
-	expect(readFacts().map(([term]) => term)).not.toContain('Note')
+	setup()
+
+	fireEvent.click(screen.getByRole('combobox', { name: 'Pressing' }))
+
+	expect(await screen.findByText('Loading pressings')).toBeInTheDocument()
+
+	await answer()
+
+	expect(await screen.findByText('United Kingdom, 2007')).toBeInTheDocument()
+
+	expect(screen.queryByText('Loading pressings')).toBeNull()
 })
 
 it('keeps the pressing that the search matched, and lists the others after it loads', async () => {
@@ -322,9 +351,7 @@ it('keeps the pressing that the search matched, and lists the others after it lo
 
 	expect(fetchAlbum).not.toHaveBeenCalled()
 
-	const field = await screen.findByRole('combobox', { name: 'Pressing' })
-
-	expect(fetchAlbum).toHaveBeenCalledOnce()
+	const field = screen.getByRole('combobox', { name: 'Pressing' })
 
 	fireEvent.click(field)
 
@@ -374,7 +401,7 @@ it('tells that the catalog is busy', async () => {
 it('adds the pressing with one press, and takes it back', async () => {
 	setup()
 
-	const button = await findAdd('Add to collection')
+	const button = getAdd('Add to collection')
 
 	fireEvent.click(button)
 
@@ -404,23 +431,63 @@ it.each([
 
 	setup()
 
-	fireEvent.click(await findAdd('Add to collection'))
+	fireEvent.click(getAdd('Add to collection'))
 
 	await waitFor(() => expect(createRecord).toHaveBeenCalledOnce())
 
 	expect(vi.mocked(createRecord).mock.lastCall?.[0].folderId).toBe(folderId)
 })
 
-it('waits for the pressing before it can go in', () => {
+it('adds a pressing that still loads', async () => {
+	const answer = holdRelease()
+
 	setup()
 
-	expect(screen.getByRole('button', { name: 'Add to collection' })).toBeDisabled()
+	const button = getAdd('Add to collection')
+
+	expect(button).toBeEnabled()
+
+	fireEvent.click(button)
+
+	await waitFor(() => expect(button).toHaveAttribute('aria-busy', 'true'))
+
+	expect(createRecord).not.toHaveBeenCalled()
+
+	await answer()
+
+	await waitFor(() => expect(button).toHaveTextContent('Undo'))
+
+	expect(button).not.toHaveAttribute('aria-busy')
+
+	expect(fetchRelease).toHaveBeenCalledOnce()
+
+	expect(createRecord).toHaveBeenCalledExactlyOnceWith(
+		expect.objectContaining({ releaseId: 'united', genres: ['alternative rock', 'art rock'] }),
+	)
+})
+
+it('adds a pressing that still loads when the reader leaves', async () => {
+	const answer = holdRelease()
+
+	const { leave } = setup()
+
+	const button = getAdd('Add to collection')
+
+	fireEvent.click(button)
+
+	await waitFor(() => expect(button).toHaveAttribute('aria-busy', 'true'))
+
+	leave()
+
+	await answer()
+
+	await waitFor(() => expect(createRecord).toHaveBeenCalledOnce())
 })
 
 it('tells that the collection holds the pressing, and adds another copy', async () => {
 	setup(makeAlbum(), [makeRecord({ id: 'r0' })])
 
-	const button = await findAdd('Add another')
+	const button = getAdd('Add another')
 
 	expect(screen.getByText('In your collection')).toBeInTheDocument()
 
@@ -435,18 +502,30 @@ it('tells that the collection holds the pressing, and adds another copy', async 
 	expect(removeRecords).toHaveBeenCalledExactlyOnceWith(['r1'])
 })
 
-it('waits for the list of the page before an add', async () => {
-	const client = setup(makeAlbum(), null)
+it('reads the list before an add when the page does not have it yet', async () => {
+	let answer: (records: VinylRecord[]) => void = () => {}
+
+	vi.mocked(fetchRecords).mockReturnValue(
+		new Promise((resolve) => {
+			answer = resolve
+		}),
+	)
+
+	setup(makeAlbum(), null)
 
 	await screen.findByText('Bodysnatchers')
 
-	const button = screen.getByRole('button', { name: 'Add to collection' })
+	const button = getAdd('Add to collection')
 
-	expect(button).toBeDisabled()
+	fireEvent.click(button)
 
-	act(() => client.setQueryData(recordKeys.list, []))
+	await waitFor(() => expect(fetchRecords).toHaveBeenCalledOnce())
 
-	await waitFor(() => expect(button).toBeEnabled())
+	expect(createRecord).not.toHaveBeenCalled()
+
+	await act(async () => answer([]))
+
+	await waitFor(() => expect(button).toHaveTextContent('Undo'))
 })
 
 it('links to the records of an artist that the collection holds', async () => {

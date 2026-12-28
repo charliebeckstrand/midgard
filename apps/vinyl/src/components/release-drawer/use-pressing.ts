@@ -43,6 +43,8 @@ export function usePressing(album: Album, scanned: boolean) {
 
 	return {
 		pressings,
+		/** Whether the full list still loads. It does not when the pressing before it fails. */
+		loadingPressings: !sameBarcode && !release.isError && full.isPending,
 		/** The pressing that shows. */
 		pressing: pressings.find((one) => one.id === id),
 		/** The query of everything that the catalog tells about it. */

@@ -213,8 +213,6 @@ describe('the search', () => {
 
 		const add = await screen.findByRole('button', { name: 'Add to collection' })
 
-		await waitFor(() => expect(add).toBeEnabled())
-
 		fireEvent.click(add)
 
 		expect(await screen.findByRole('button', { name: 'Undo' })).toBeInTheDocument()
@@ -382,8 +380,6 @@ describe('a scan', () => {
 
 		const add = await screen.findByRole('button', { name: 'Add to collection' })
 
-		await waitFor(() => expect(add).toBeEnabled())
-
 		fireEvent.click(add)
 
 		await waitFor(() => expect(scanner).toMatchObject({ open: true, paused: false }))
@@ -407,8 +403,6 @@ describe('a scan', () => {
 		await scan()
 
 		const add = await screen.findByRole('button', { name: 'Add to collection' })
-
-		await waitFor(() => expect(add).toBeEnabled())
 
 		fireEvent.click(add)
 
@@ -439,8 +433,6 @@ describe('a scan', () => {
 		await scan()
 
 		const add = await screen.findByRole('button', { name: 'Add to collection' })
-
-		await waitFor(() => expect(add).toBeEnabled())
 
 		fireEvent.click(add)
 
