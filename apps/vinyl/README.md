@@ -31,7 +31,7 @@ The name of an artist in a drawer is that link, where the collection has a recor
 The collection shows as a wall of covers, or as the rows of a Grid (`src/components/record-grid`).
 `src/utilities/record-sort.ts` sorts the records for both, and a record with no value for the sort comes last.
 A menu sets the sort, and in the Grid of a wide screen the headers do.
-The number, the format, the condition, and the price start as hidden columns.
+The label, the number, the format, the condition, and the price start as hidden columns.
 One cookie holds the view, the sort, the columns, and the size of the covers in the Grid (`src/utilities/collection-settings.ts`).
 The server reads it, and renders the page as the user left it.
 

@@ -1,3 +1,4 @@
+import { DateTime } from 'ui/date-time'
 import type { GridColumn } from 'ui/modules/grid'
 import { Rating } from 'ui/rating'
 import type { VinylRecord } from '../../types'
@@ -9,6 +10,9 @@ import { Price } from '../price'
 import { CoverCell } from './cover-cell'
 
 type RecordColumn = GridColumn<VinylRecord> & { id: ColumnId }
+
+/** The format of the day that a record came in, in the time zone of the user. */
+const DAY_FORMAT = { dateStyle: 'medium' } satisfies Intl.DateTimeFormatOptions
 
 /** A column whose cell is its value. Copy takes the value of a cell. */
 function textColumn(
@@ -52,6 +56,12 @@ export function gridColumns(coverSize: GridCoverSize): RecordColumn[] {
 			title: 'Rating',
 			value: ({ rating }) => rating || undefined,
 			cell: ({ rating }) => (rating ? <Rating readOnly size="sm" value={rating} /> : null),
+		},
+		{
+			id: 'added',
+			title: 'Date added',
+			value: ({ createdAt }) => createdAt,
+			cell: ({ createdAt }) => <DateTime value={createdAt} format={DAY_FORMAT} />,
 		},
 	]
 }
