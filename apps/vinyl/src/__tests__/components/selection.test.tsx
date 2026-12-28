@@ -479,6 +479,19 @@ it('stays when the last checkbox of the Grid goes', () => {
 	expect(bar()).toHaveAccessibleName('0 records selected')
 })
 
+it('keeps the height of the card when the covers come and go', () => {
+	setup()
+
+	select('Kid A')
+
+	// The covers and the text have different heights, so the card has a height of its own.
+	expect(bar()).toHaveClass('h-18')
+
+	select('Kid A')
+
+	expect(bar()).toHaveClass('h-18')
+})
+
 it('slides the card out before it leaves the page', async () => {
 	setup()
 
