@@ -8,6 +8,7 @@ import { CollectionSettingsProvider } from '@/components/collection-settings'
 import { RecordFinderProvider } from '@/components/record-finder'
 import { RecordsLayout } from '@/components/records-layout'
 import { VinylHeader } from '@/components/vinyl-header'
+import { ServerListsProvider } from '@/hooks/use-server-lists'
 import { SharedCollectionProvider } from '@/hooks/use-shared-id'
 import { readSharedCollection } from '@/server/collection'
 import { SETTINGS_COOKIE } from '@/utilities/collection-settings'
@@ -40,15 +41,21 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
 	if (stored === undefined) notFound()
 
+	const records = seed(stored.records)
+
+	const folders = seed(stored.folders)
+
 	return (
 		<SharedCollectionProvider id={id}>
-			<CollectionSettingsProvider cookie={jar.get(SETTINGS_COOKIE)?.value}>
-				<RecordFinderProvider>
-					<RecordsLayout header={<VinylHeader user={session?.user} />}>
-						<Collection records={seed(stored.records)} folders={seed(stored.folders)} />
-					</RecordsLayout>
-				</RecordFinderProvider>
-			</CollectionSettingsProvider>
+			<ServerListsProvider records={records} folders={folders}>
+				<CollectionSettingsProvider cookie={jar.get(SETTINGS_COOKIE)?.value}>
+					<RecordFinderProvider>
+						<RecordsLayout header={<VinylHeader user={session?.user} />}>
+							<Collection records={records} folders={folders} />
+						</RecordsLayout>
+					</RecordFinderProvider>
+				</CollectionSettingsProvider>
+			</ServerListsProvider>
 		</SharedCollectionProvider>
 	)
 }

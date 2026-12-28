@@ -20,7 +20,8 @@ The sign-in pages and the account page at `/account` come from `shared`, as in t
 ## The collection
 
 Mimir, in asgard, stores the records of each user, and its paths under `/api/vinyl` go through the gateway.
-The page reads the list on the server, and shows a loading grid under the header until the list answers.
+The page reads the list on the server before it renders, so the first paint is the settled page.
+It then has the name of the folder or of the artist in the title (`src/hooks/use-server-lists.tsx`), and the drawer of the record that the address opens.
 The list has no tracks, and the browser reads them after the page shows (see [The tracks](#the-tracks)).
 The address names the open record, as `/?record={id}`, so Back closes it (`src/hooks/use-collection-address.ts`).
 It can also name an artist, as `/?artist={id}` with the id of MusicBrainz, and then the page shows the records of that artist.

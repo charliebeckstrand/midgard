@@ -9,13 +9,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Page from '../../app/page'
 import type { VinylRecord } from '../types'
 import { SETTINGS_COOKIE } from '../utilities/collection-settings'
-import { makeRecord } from './fixtures'
+import { FOLDERS, makeRecord } from './fixtures'
 
 vi.mock('auth', () => ({ requireSession: vi.fn(), requireGateway: vi.fn() }))
 
 vi.mock('@/server/mimir', () => ({ mimir: {} }))
 
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
+/** The search params of the request. */
+const address = vi.hoisted(() => ({ search: '' }))
+
+vi.mock('next/navigation', () => ({
+	useSearchParams: () => new URLSearchParams(address.search),
+}))
 
 /** The cookies of the request, by name. */
 const requestCookies = vi.hoisted(() => new Map<string, { value: string }>())
@@ -27,6 +32,8 @@ const user = { id: 'u1', email: 'ann@example.com', name: null, is_verified: true
 beforeEach(() => {
 	requestCookies.clear()
 
+	address.search = ''
+
 	vi.mocked(requireSession)
 		.mockReset()
 		.mockResolvedValue({ user } as Session)
@@ -34,76 +41,44 @@ beforeEach(() => {
 	vi.mocked(requireGateway).mockReset().mockResolvedValue([])
 })
 
-/** Gives `records` as the answer of the read of the records, no folder, and a private collection. */
-function answerRecords(records: VinylRecord[] | Promise<VinylRecord[]>) {
+/** Gives `records` as the answer of the read of the records, the folders of the fixtures, and a private collection. */
+function answerRecords(records: VinylRecord[]) {
 	vi.mocked(requireGateway).mockImplementation(async (path) => {
 		if (path === '/api/vinyl') return records
 
-		return path === '/api/vinyl/collection' ? { id: 'c1', isPublic: false } : []
+		return path === '/api/vinyl/collection' ? { id: 'c1', isPublic: false } : FOLDERS
 	})
 }
 
-/** Renders the page as the server streams it, and gives the markup up to a text. */
-async function stream() {
-	const parts = await renderToReadableStream(
+/** Renders the page on the server, and gives its document. */
+async function renderPage() {
+	const stream = await renderToReadableStream(
 		<QueryClientProvider client={new QueryClient()}>
 			<UIProvider>{await Page()}</UIProvider>
 		</QueryClientProvider>,
 	)
 
-	const reader = parts.pipeThrough(new TextDecoderStream()).getReader()
+	document.body.innerHTML = await new Response(stream).text()
 
-	let html = ''
-
-	return async (text: string) => {
-		while (!html.includes(text)) {
-			const { value, done } = await reader.read()
-
-			if (done) break
-
-			html += value
-		}
-
-		document.body.innerHTML = html
-
-		return within(document.body)
-	}
+	return within(document.body)
 }
 
 describe('Page', () => {
-	it('shows the header with the menus of the user while the records load', async () => {
-		let answer: (records: VinylRecord[]) => void = () => {}
+	it('renders the records with the header, and has no loader', async () => {
+		answerRecords([makeRecord()])
 
-		answerRecords(
-			new Promise((resolve) => {
-				answer = resolve
-			}),
-		)
+		const page = await renderPage()
 
-		const readTo = await stream()
+		expect(page.getByRole('heading', { level: 1 })).toHaveTextContent('Collection')
 
-		const shell = await readTo('Loading your records')
+		expect(page.getByRole('button', { name: 'Settings' })).toBeInTheDocument()
 
-		expect(shell.getByRole('heading', { level: 1 })).toHaveTextContent('Collection')
+		expect(page.getByRole('button', { name: 'Account' })).toBeInTheDocument()
 
-		expect(shell.getByRole('button', { name: 'Settings' })).toBeInTheDocument()
+		// Content that streams in after the shell is in a hidden box, which a query by role leaves out.
+		expect(page.getByRole('link', { name: /In Rainbows/ })).toBeInTheDocument()
 
-		expect(shell.getByRole('button', { name: 'Account' })).toBeInTheDocument()
-
-		const loader = shell.getByRole('status')
-
-		expect(loader).toHaveTextContent('Loading your records')
-
-		expect(loader).toHaveAttribute('data-slot', 'loading-grid')
-
-		expect(loader).toHaveAttribute('data-density', 'xl')
-
-		// The Aurora color turns its hue.
-		expect(loader).toHaveClass('motion-safe:animate-[var(--animate-focus-hue)]')
-
-		answer([makeRecord()])
-
-		expect((await readTo('In Rainbows')).getByText('In Rainbows')).toBeInTheDocument()
+		expect(page.queryByText('Loading your records')).not.toBeInTheDocument()
 	})
 
 	it('renders the view of the cookie on the server', async () => {
@@ -111,12 +86,58 @@ describe('Page', () => {
 
 		requestCookies.set(SETTINGS_COOKIE, { value: '{"view":"grid"}' })
 
-		const readTo = await stream()
+		const page = await renderPage()
 
-		const page = await readTo('In Rainbows')
+		expect(page.getByRole('grid', { name: 'Records' })).toBeInTheDocument()
+	})
 
-		// The records come in a hidden box, which the script of React puts in its place.
-		expect(page.getByRole('grid', { name: 'Records', hidden: true })).toBeInTheDocument()
+	it('renders the name of the folder in the title on the server', async () => {
+		answerRecords([makeRecord()])
+
+		address.search = 'folder=office'
+
+		const page = await renderPage()
+
+		expect(page.getByRole('heading', { level: 1 })).toHaveTextContent('Office')
+	})
+
+	it('renders the name of the artist in the title on the server', async () => {
+		answerRecords([makeRecord()])
+
+		address.search = 'artist=radiohead'
+
+		const page = await renderPage()
+
+		expect(page.getByRole('heading', { level: 1 })).toHaveTextContent('Radiohead')
+	})
+
+	it('renders the drawer of the record that the address opens on the server', async () => {
+		answerRecords([
+			makeRecord({
+				country: 'US',
+				label: 'TBD Records',
+				format: '12-inch',
+				releasedOn: '2008-01-01',
+				rating: 4,
+			}),
+		])
+
+		address.search = 'record=r1'
+
+		const page = await renderPage()
+
+		const drawer = within(page.getByRole('dialog'))
+
+		expect(drawer.getByRole('heading', { name: 'In Rainbows' })).toBeInTheDocument()
+
+		// The server does not know the screen, so it renders the facts for each, and the CSS shows one.
+		const [wide, phone, ...others] = drawer.getAllByText('Country')
+
+		expect(wide?.closest('.max-md\\:hidden')).not.toBeNull()
+
+		expect(phone?.closest('.md\\:hidden')).not.toBeNull()
+
+		expect(others).toEqual([])
 	})
 
 	it('starts the reads before the session answers', () => {

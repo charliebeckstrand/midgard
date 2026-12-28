@@ -11,6 +11,7 @@ import {
 	saveRecord,
 } from '../api/records-api'
 import { fetchSharedRecords } from '../api/shared-api'
+import { useServerLists } from '../hooks/use-server-lists'
 import { useSharedId } from '../hooks/use-shared-id'
 import type { FullRecord, RecordChange, RecordDraft, SavedTracks, VinylRecord } from '../types'
 import { recordDraft } from '../utilities/record-draft'
@@ -49,7 +50,7 @@ export function useRecords(initial: Seed<VinylRecord[]>) {
 
 /** The records that the collection holds now, for a component outside it, such as the search (see {@link useHeld}). */
 export function useHeldRecords(): VinylRecord[] | undefined {
-	return useHeld<VinylRecord[]>(useListKey())
+	return useHeld(useListKey(), useServerLists()?.records.data)
 }
 
 /** A record as the list holds it. */
