@@ -40,7 +40,7 @@ function FilterForm({ records, filter, onFilter }: Omit<FilterDrawerProps, 'open
 
 	return (
 		// The form holds the footer too, because "Clear filters" reads its fields. It has no box of
-		// its own, so on a low screen the body scrolls over the footer.
+		// its own, so on a low screen the body scrolls above the footer.
 		<FormFilters<RecordFilter>
 			aria-label="Filter"
 			value={draft}
