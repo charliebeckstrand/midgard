@@ -1,9 +1,10 @@
-import { requireGateway } from 'auth'
-import { beforeEach, expect, it, vi } from 'vitest'
-import { readSharedCollection, readSharedItem } from '../../server/collection'
+import type { Session } from 'auth'
+import { getSession, requireGateway } from 'auth'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { readOwnCollection, readSharedCollection, readSharedItem } from '../../server/collection'
 import { FOLDERS, makeRecord } from '../fixtures'
 
-vi.mock('auth', () => ({ requireGateway: vi.fn() }))
+vi.mock('auth', () => ({ getSession: vi.fn(), requireGateway: vi.fn(), GatewayError: Error }))
 
 vi.mock('../../server/mimir', () => ({ mimir: {} }))
 
@@ -45,4 +46,47 @@ it('reads nothing for a text that is not an id', async () => {
 	expect(await readSharedItem('c1', ID)).toBeUndefined()
 
 	expect(requireGateway).not.toHaveBeenCalled()
+})
+
+describe('readOwnCollection', () => {
+	const session = { user: { id: 'u1' } } as Session
+
+	it('gives the collection of the user', async () => {
+		vi.mocked(getSession).mockResolvedValue(session)
+
+		const sharing = { id: ID, isPublic: false }
+
+		vi.mocked(requireGateway).mockImplementation(async (path) => {
+			if (path === '/api/vinyl/collection') return sharing
+
+			return path === '/api/vinyl' ? [makeRecord()] : FOLDERS
+		})
+
+		expect(await readOwnCollection(ID)).toEqual({
+			user: session.user,
+			sharing,
+			records: [makeRecord()],
+			folders: FOLDERS,
+		})
+	})
+
+	it('does not wait for the lists of another user, and does not fail with them', async () => {
+		vi.mocked(getSession).mockResolvedValue(session)
+
+		vi.mocked(requireGateway).mockImplementation(async (path) => {
+			if (path === '/api/vinyl/collection') return { id: 'other', isPublic: true }
+
+			return path === '/api/vinyl' ? new Promise(() => {}) : Promise.reject(new Error('503'))
+		})
+
+		expect(await readOwnCollection(ID)).toBeUndefined()
+	})
+
+	it('does not wait for the reads of a guest', async () => {
+		vi.mocked(getSession).mockResolvedValue(undefined)
+
+		vi.mocked(requireGateway).mockReturnValue(new Promise(() => {}))
+
+		expect(await readOwnCollection(ID)).toBeUndefined()
+	})
 })

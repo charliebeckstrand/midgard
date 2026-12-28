@@ -30,3 +30,7 @@ function subscribe(listener: () => void) {
 export function useSearchParams() {
 	return new URLSearchParams(useSyncExternalStore(subscribe, () => window.location.search))
 }
+
+export function usePathname() {
+	return useSyncExternalStore(subscribe, () => window.location.pathname)
+}

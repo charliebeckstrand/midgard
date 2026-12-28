@@ -1,9 +1,8 @@
 'use client'
 
-import { useSearchParams } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import type { FilterKey, RecordFilter } from '../utilities/record-filter'
 import { FILTER_KEYS, readFilter } from '../utilities/record-filter'
-import { useSharedId } from './use-shared-id'
 
 /** The params of the address: the open record, the folder or the artist whose records the page shows, and the filter. */
 type AddressParam = 'record' | 'folder' | 'artist' | FilterKey
@@ -58,9 +57,7 @@ function walk(change: AddressChange) {
 export function useCollectionAddress() {
 	const params = useSearchParams()
 
-	const sharedId = useSharedId()
-
-	const path = sharedId === undefined ? '/' : `/collection/${sharedId}`
+	const path = usePathname()
 
 	const artistId = params.get('artist')
 
