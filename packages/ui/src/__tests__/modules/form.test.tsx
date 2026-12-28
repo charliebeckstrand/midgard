@@ -263,9 +263,12 @@ describe('Form', () => {
 		expect(onSubmit).toHaveBeenCalledWith({ name: 'Ada' }, expect.any(Object))
 	})
 
-	it('runs validation on the submit by default, and not on a blur', async () => {
+	it('runs validation on the submit by default, and on each change after it', async () => {
 		const { container } = renderUI(
-			<Form defaultValues={{ name: '' }} validate={{ name: () => 'required' }}>
+			<Form
+				defaultValues={{ name: '' }}
+				validate={{ name: (value) => (value ? undefined : 'required') }}
+			>
 				<Input name="name" />
 				<FieldProbe name="name" />
 			</Form>,
@@ -278,6 +281,10 @@ describe('Form', () => {
 		await submit(container)
 
 		expect(getFieldProbe('name')).toHaveAttribute('data-error', 'required')
+
+		fireEvent.change(getSlot(container, 'input'), { target: { value: 'Ada' } })
+
+		expect(getFieldProbe('name')).not.toHaveAttribute('data-error')
 	})
 
 	it('runs validation on change when validateOn="change"', () => {

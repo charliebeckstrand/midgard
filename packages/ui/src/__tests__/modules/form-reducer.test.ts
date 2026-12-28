@@ -434,34 +434,27 @@ describe('formReducer', () => {
 			expect(set('tags', ['a', 'b']).dirty).toEqual({ tags: true })
 		})
 
-		it('does not validate when validateOn is "submit"', () => {
-			const prior: FormState<Values> = {
-				values: { name: '', age: 0 },
-				defaults: { name: '', age: 0 },
-				errors: { name: ['stale'] },
-				touched: {},
-				external: {},
-				dirty: {},
-				checks: {},
-				settledIssues: {},
-				rows: {},
-				nextRow: 0,
-				formError: null,
-				submitted: null,
-			}
+		it('validates only a field that has a result when validateOn is "submit"', () => {
+			const write = (errors: FormState<Values>['errors'], value: string) =>
+				formReducer(
+					{ ...initialState(), errors, touched: { name: true } },
+					{
+						type: 'set-value',
+						name: 'name',
+						value,
+						validate: validators,
+						questions: undefined,
+						validateOn: 'submit',
+					},
+				).errors
 
-			const next = formReducer(prior, {
-				type: 'set-value',
-				name: 'name',
-				value: '',
-				validate: validators,
-				questions: undefined,
-				validateOn: 'submit',
-			})
+			// Before the first submit, a touched field has no result.
+			expect(write({}, '')).toEqual({})
 
-			expect(next.errors).toBe(prior.errors)
+			expect(write({ name: ['stale'] }, 'Ada')).toEqual({ name: undefined })
 
-			expect(next.touched).toBe(prior.touched)
+			// A field that passed the submit has a result too.
+			expect(write({ name: undefined }, '')).toEqual({ name: ['required'] })
 		})
 
 		it('validates only the changed field when validateOn is "change"', () => {
@@ -609,7 +602,7 @@ describe('formReducer', () => {
 				},
 			)
 
-			it('drops name from external but keeps the issue when validateOn is "submit"', () => {
+			it('drops name from external and replaces the issue when validateOn is "submit"', () => {
 				const prior = serverState()
 
 				const next = formReducer(prior, {
@@ -621,7 +614,7 @@ describe('formReducer', () => {
 					validateOn: 'submit',
 				})
 
-				expect(next.errors).toBe(prior.errors)
+				expect(next.errors).toEqual({ name: undefined })
 
 				expect(next.external).toEqual({})
 			})

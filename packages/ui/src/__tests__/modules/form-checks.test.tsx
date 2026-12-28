@@ -636,7 +636,7 @@ describe('Form checks on a submit', () => {
 		expect(result.current.name?.validating).toBe(true)
 	})
 
-	it('aborts the check of a refused submit when its question changes in the submit mode', async () => {
+	it('aborts the check of a refused submit and asks again when its question changes in the submit mode', async () => {
 		const signals: AbortSignal[] = []
 
 		const ask = (_value: string, signal: AbortSignal) => {
@@ -655,9 +655,9 @@ describe('Form checks on a submit', () => {
 
 		await write(result, 'name', 'ada')
 
-		expect(signals.map((signal) => signal.aborted)).toEqual([true])
+		expect(signals[0]?.aborted).toBe(true)
 
-		expect(result.current.name?.validating).toBe(false)
+		expect(result.current.name?.validating).toBe(true)
 	})
 
 	it('gives onSubmit the output of the schema that validated, when the schema changes meanwhile', async () => {

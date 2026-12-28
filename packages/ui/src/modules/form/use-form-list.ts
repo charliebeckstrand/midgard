@@ -57,7 +57,7 @@ const NO_KEYS: readonly string[] = []
  * `onReorder={(_, { from, to }) => move(from, to)}`.
  *
  * A command marks the list touched, so a rule of the list shows its issue, but
- * with `validateOn="submit"` only at the next submit. While
+ * with `validateOn="submit"` only after the first submit. While
  * the form or a scope around the caller is locked, such as while a submit runs,
  * the commands do nothing. The focus of a removed row is the work of the
  * list that renders it: set `keepFocusOnRemove` on a `List`.

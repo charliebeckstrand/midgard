@@ -61,7 +61,8 @@ function touchFields<T extends Record<string, unknown>>(
  * The fields that a change of the fields in `names` validates. In the
  * `'change'` mode they are these fields, and each field that is touched or
  * already has a result in `errors`. In the `'touched'` mode they are the touched
- * fields. A validator gets all the values, so a change can make the result of a
+ * fields. In the `'submit'` mode they are the fields that have a result, which
+ * the last submit gave. A validator gets all the values, so a change can make the result of a
  * validated field stale (a confirmation that compares to a password). A field
  * that the user has not used gets no result. A field in `external` keeps its
  * issue from `set-errors-external`, so it does not run.
@@ -75,6 +76,8 @@ function changeValidationFields<T extends Record<string, unknown>>(
 ): string[] {
 	return validatedFields(rules, state.values).filter((key) => {
 		if (Object.hasOwn(state.external, key)) return false
+
+		if (rules.validateOn === 'submit') return Object.hasOwn(state.errors, key)
 
 		if (state.touched[key]) return true
 
@@ -169,12 +172,6 @@ function commitChange<T extends Record<string, unknown>>(
 
 	const next = { ...state, external, dirty: nextDirty(state, names) }
 
-	if (rules.validateOn === 'submit') {
-		// The issues stay until the next submit, but the answer to an old question
-		// must not land on the new value.
-		return { ...next, checks: keepSameQuestions(next.checks, rules.questions, next.values) }
-	}
-
 	const fields = changeValidationFields(rules, names, next)
 
 	const { errors, checks } = validateFields(rules, next.checks, next.values, fields, true)
@@ -227,12 +224,12 @@ function checkRequired<T extends Record<string, unknown>>(
 	state: FormState<T>,
 	action: Extract<FormAction<T>, { type: 'check-required' }>,
 ): FormState<T> {
-	if (action.validateOn === 'submit') return state
-
 	const fields = action.names.filter((name) => {
 		if (!hasRow(state.values, name) || Object.hasOwn(state.external, name)) return false
 
-		return state.touched[name] || Object.hasOwn(state.errors, name)
+		if (Object.hasOwn(state.errors, name)) return true
+
+		return action.validateOn !== 'submit' && state.touched[name]
 	})
 
 	if (fields.length === 0) return state

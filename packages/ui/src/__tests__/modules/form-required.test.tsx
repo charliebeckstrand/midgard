@@ -339,16 +339,14 @@ describe('a field whose required state changes', () => {
 		expect(screen.getByText('Taken')).toBeVisible()
 	})
 
-	it('keeps the issue until the next submit with validateOn="submit"', async () => {
+	it('drops the issue after a submit with validateOn="submit"', async () => {
 		renderUI(conditional({ validateOn: 'submit' }))
 
 		await submit(document.body)
 
-		await toggle()
-
 		expect(screen.getByText(ISSUE)).toBeVisible()
 
-		await submit(document.body)
+		await toggle()
 
 		expect(screen.queryByText(ISSUE)).not.toBeInTheDocument()
 	})
