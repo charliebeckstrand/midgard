@@ -2,7 +2,7 @@ import { Heading } from 'ui/heading'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
-import { StartImport } from '../import-dialog'
+import { StartImport, StartRestore } from '../import-dialog'
 import { StartFinder } from '../record-finder'
 import { VinylDisc } from '../vinyl-disc'
 
@@ -42,6 +42,8 @@ export function EmptyCollection() {
 						<StartFinder />
 
 						<StartImport />
+
+						<StartRestore />
 					</Stack>
 				</Stack>
 			</Stack>

@@ -17,6 +17,8 @@ vi.mock('../../api/records-api', () => ({ fetchRecords: vi.fn() }))
 
 vi.mock('../../api/folders-api', () => ({ fetchFolders: vi.fn() }))
 
+vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []) }))
+
 vi.mock('next/navigation', () => import('../next-address'))
 
 const records = [
@@ -124,6 +126,7 @@ it('exports the records of the page as the view shows them', async () => {
 
 	expect(rows.map(({ textContent }) => textContent)).toEqual([
 		'Import',
+		'Restore',
 		'Export to CSV (3)',
 		'Export to Excel (3)',
 	])

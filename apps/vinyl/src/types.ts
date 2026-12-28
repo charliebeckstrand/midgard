@@ -24,6 +24,9 @@ export type VinylFolder = Schemas['VinylFolder']
 /** A folder before Mimir gives it an identity, and the records that move into it. */
 export type FolderDraft = Schemas['NewVinylFolder']
 
+/** A copy of the records and the folders at one time, as the list gives it: its time and how many records it has. */
+export type VinylSnapshot = Schemas['VinylSnapshot']
+
 /** The condition of a record or of its sleeve. */
 export type VinylGrade = Schemas['VinylGrade']
 
