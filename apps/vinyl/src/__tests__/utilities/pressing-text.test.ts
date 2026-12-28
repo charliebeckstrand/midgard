@@ -45,8 +45,8 @@ describe('pressingLines', () => {
 })
 
 it.each([
-	['2008-01-01', 'January 1, 2008'],
-	['2008-12', 'December 2008'],
+	['2008-01-01', 'Jan 1, 2008'],
+	['2008-12', 'Dec 2008'],
 	['2008', '2008'],
 ])('gives the format of %s, as in %s', (day, text) => {
 	expect(formatDateText(day, releaseDateFormat(day))?.text).toBe(text)

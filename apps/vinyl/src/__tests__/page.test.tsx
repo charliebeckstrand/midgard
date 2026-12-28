@@ -84,7 +84,7 @@ describe('Page', () => {
 
 		const shell = await readTo('Loading your records')
 
-		expect(shell.getByRole('heading', { level: 1 })).toHaveTextContent('All records')
+		expect(shell.getByRole('heading', { level: 1 })).toHaveTextContent('Collection')
 
 		expect(shell.getByRole('button', { name: 'Settings' })).toBeInTheDocument()
 

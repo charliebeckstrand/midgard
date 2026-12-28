@@ -50,12 +50,12 @@ export function gridColumns(
 		textColumn('format', 'Format', ({ format, discs }) => formatDiscs(format, discs)),
 		textColumn(
 			'condition',
-			'Condition',
+			'Record condition',
 			({ mediaCondition }) => mediaCondition && GRADES[mediaCondition],
 		),
 		{
 			id: 'paid',
-			title: 'Paid',
+			title: 'Price',
 			// The code of the currency, because a `$` names more than one.
 			value: ({ price }) => price && `${price.amount} ${price.currency}`,
 			cell: ({ price }) => price && <Price price={price} />,
@@ -64,7 +64,9 @@ export function gridColumns(
 			id: 'rating',
 			title: 'Rating',
 			value: ({ rating }) => rating || undefined,
-			cell: ({ rating }) => (rating ? <Rating readOnly size="sm" value={rating} /> : null),
+			// A block, because the line of the text would hold the stars too high in the row.
+			cell: ({ rating }) =>
+				rating ? <Rating readOnly size="sm" value={rating} className="flex" /> : null,
 		},
 		{
 			id: 'added',

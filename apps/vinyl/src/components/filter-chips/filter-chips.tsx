@@ -22,8 +22,8 @@ export function FilterChips({ filter, onFilter, focusAfter }: FilterChipsProps) 
 
 	return (
 		// The records under the chips have 8 px of their own. With those, the space under the chips is
-		// the space above them.
-		<div className="px-6 pb-2">
+		// the space above them. The margin keeps the focus clear of the bar that stays above the chips.
+		<div className="px-6 pb-2 [&_button]:scroll-mt-24">
 			<BadgeRemovableGroup aria-label="Filters">
 				{chips.map(({ key, pick }, index) => (
 					<BadgeRemovable

@@ -573,7 +573,7 @@ describe('a scan', () => {
 	})
 })
 
-describe('the search of the library', () => {
+describe('the search of the collection', () => {
 	const kidA = makeRecord({ id: 'r2', title: 'Kid A', cover: undefined, year: 2000 })
 
 	it('lists the records at once, and opens the one that the reader picks', async () => {
@@ -581,9 +581,9 @@ describe('the search of the library', () => {
 
 		await search('kid')
 
-		fireEvent.click(screen.getByRole('radio', { name: 'Your library' }))
+		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
 
-		const field = screen.getByRole('combobox', { name: 'Search library' })
+		const field = screen.getByRole('combobox', { name: 'Search collection' })
 
 		expect(field).toHaveValue('kid')
 
@@ -605,7 +605,7 @@ describe('the search of the library', () => {
 
 		await search('kid')
 
-		fireEvent.click(screen.getByRole('radio', { name: 'Your library' }))
+		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
 
 		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
 
@@ -621,7 +621,7 @@ describe('the search of the library', () => {
 
 		await search('rainbows')
 
-		fireEvent.click(screen.getByRole('radio', { name: 'Your library' }))
+		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
 
 		expect(await screen.findByText('Not in your collection.')).toBeInTheDocument()
 
@@ -653,6 +653,22 @@ describe('a record by hand', () => {
 			add: form.getByRole('button', { name: 'Add' }),
 		}
 	}
+
+	it('refuses a title and an artist of spaces, as it does empty ones', async () => {
+		setup()
+
+		const { title, artist, add } = await openForm('Demo')
+
+		fireEvent.change(title, { target: { value: ' ' } })
+
+		fireEvent.change(artist, { target: { value: ' ' } })
+
+		fireEvent.click(add)
+
+		expect(await screen.findAllByText('Fill in this field.')).toHaveLength(2)
+
+		expect(createRecord).not.toHaveBeenCalled()
+	})
 
 	it('takes no text that is too long for Mimir', async () => {
 		setup()
