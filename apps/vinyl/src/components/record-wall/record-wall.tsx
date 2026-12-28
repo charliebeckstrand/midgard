@@ -69,10 +69,18 @@ export function RecordWall({ records, recordHref, onOpen, selection }: RecordWal
 							type="button"
 							aria-pressed={picked}
 							aria-label={`Select ${title}`}
-							onClick={() => selection.toggle(id)}
+							onClick={({ nativeEvent }) => {
+								// On a laptop with a touch screen, a finger does not see the circle before the
+								// selection starts, so it opens the record there.
+								const isBlindTap =
+									!selection.active && (nativeEvent as PointerEvent).pointerType === 'touch'
+
+								if (isBlindTap) onOpen(id)
+								else selection.toggle(id)
+							}}
 							className={cn(
 								'absolute end-0 top-0 cursor-pointer rounded-full p-1.5 focus-visible:outline-2 focus-visible:outline-focus-600 focus-visible:focus-hue dark:focus-visible:outline-focus-500',
-								// A finger holds the cover, so a tap on its corner opens the record.
+								// A finger holds the cover, so its tap on the corner is for the cover.
 								!selection.active &&
 									'pointer-coarse:pointer-events-none opacity-0 focus-visible:opacity-100 group-hover:opacity-100',
 							)}

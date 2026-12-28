@@ -27,8 +27,8 @@ export type CollectionBarProps = {
 	/** Opens the filter. */
 	onFilter: () => void
 	filterButton: Ref<HTMLButtonElement>
-	/** Starts a selection of records. */
-	onSelect: () => void
+	/** Starts a selection of records. Leave it out while the user selects. */
+	onSelect?: () => void
 	/** Opens the column manager of the Grid. Leave it out while no row shows, because the manager is a part of the Grid. */
 	onManageColumns?: () => void
 }
@@ -102,12 +102,16 @@ export function CollectionBar({
 				)}
 
 				<RecordsMenu title={page ?? ALL_RECORDS} records={records}>
-					<MenuItem disabled={records.length === 0} onAction={onSelect}>
-						<Icon icon={<CircleCheck />} />
-						<MenuLabel>Select</MenuLabel>
-					</MenuItem>
+					{onSelect && (
+						<>
+							<MenuItem disabled={records.length === 0} onAction={onSelect}>
+								<Icon icon={<CircleCheck />} />
+								<MenuLabel>Select</MenuLabel>
+							</MenuItem>
 
-					<MenuSeparator />
+							<MenuSeparator />
+						</>
+					)}
 
 					<MenuItem
 						onPointerEnter={importPress.onPointerEnter}

@@ -83,7 +83,10 @@ export function RecordGrid({
 	return (
 		<Grid<VinylRecord>
 			tableProps={{ 'aria-label': 'Records' }}
-			columns={[selectColumn(selection.active && !showsCovers), ...gridColumns(coverSize, folders)]}
+			columns={[
+				selectColumn(selection.active && !showsCovers),
+				...gridColumns(coverSize, folders, selection.active),
+			]}
 			rows={records}
 			getKey={({ id }) => id}
 			rowLabel={({ title }) => title}

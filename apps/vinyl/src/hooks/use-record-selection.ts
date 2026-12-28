@@ -7,6 +7,7 @@ import type { VinylRecord } from '../types'
 type PageSelection = {
 	/** The page that the user selected on. */
 	page: string
+	/** The selected ids, in the order of the presses. */
 	ids: ReadonlySet<string>
 	/** The user pressed "Select", and no record is selected yet. */
 	started: boolean
@@ -16,6 +17,8 @@ type PageSelection = {
 export type RecordSelection = {
 	/** The selected records, in the order of the page. */
 	records: readonly VinylRecord[]
+	/** The selected records, the last one that the user selected at the end. */
+	picked: readonly VinylRecord[]
 	/** The user selects, so a press on a record selects it, and does not open it. */
 	active: boolean
 	/** Starts a selection with no record. */
@@ -49,21 +52,22 @@ export function useRecordSelection(shown: readonly VinylRecord[], page: string):
 
 	const records = shown.filter(({ id }) => ids.has(id))
 
-	const select = (next: Iterable<string>) =>
-		setSelection({ page, ids: new Set(next), started: false })
+	const order = [...ids]
 
 	return {
 		records,
+		picked: records.toSorted((one, other) => order.indexOf(one.id) - order.indexOf(other.id)),
 		active: started || records.length > 0,
 		start: () => setSelection({ page, ids: new Set(), started: true }),
-		select,
-		toggle: (id) => {
-			const next = new Set(ids)
+		select: (next) => setSelection({ page, ids: new Set(next), started: false }),
+		toggle: (id) =>
+			setSelection((present) => {
+				const next = new Set(present.ids)
 
-			if (!next.delete(id)) next.add(id)
+				if (!next.delete(id)) next.add(id)
 
-			select(next)
-		},
+				return { page, ids: next, started: false }
+			}),
 		clear,
 	}
 }

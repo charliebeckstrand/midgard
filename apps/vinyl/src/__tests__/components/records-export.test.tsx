@@ -212,5 +212,5 @@ it('exports the selected records alone', async () => {
 
 	expect(await exportedTitles()).toEqual(['In Rainbows', 'Amnesiac'])
 
-	expect(selectionBar()).toHaveTextContent('2 selected')
+	expect(selectionBar()).toHaveTextContent('2 records selected')
 })

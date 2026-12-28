@@ -50,8 +50,10 @@ The server reads it, and renders the page as the user left it.
 The user selects records to move or remove together, in the same way in the two views (`src/components/selection-bar`).
 A long press of a finger selects a record (`src/hooks/use-hold-to-select.ts`), and so does the circle on a cover under a mouse.
 "Select" in the menu "More" starts with no record.
-While the user selects, a press on a record selects it and does not open it, and the cover has the mark (`src/components/pick-mark`).
-On a wide screen, the Grid has checkboxes too.
+While the user selects, a press on a record selects it and does not open it.
+The cover has the mark (`src/components/pick-mark`).
+On a wide screen, the Grid has checkboxes in place of the mark.
+A card at the bottom of the page has the covers of the last three records, and the actions.
 The selection ends with its last record, and with a change of the filter, the folder, or the artist.
 
 The menu "More" downloads the records of the page as CSV or Excel, and that of the selection downloads the selected ones (`src/components/records-menu`).

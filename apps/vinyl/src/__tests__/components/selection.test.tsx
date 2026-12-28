@@ -34,7 +34,13 @@ vi.mock('next/navigation', () => import('../next-address'))
 
 const records = [
 	makeRecord({ id: 'r1', title: 'In Rainbows', year: 2007, folderId: 'office' }),
-	makeRecord({ id: 'r2', title: 'Kid A', year: 2000, createdAt: '2026-12-26T20:00:00.000Z' }),
+	makeRecord({
+		id: 'r2',
+		title: 'Kid A',
+		year: 2000,
+		createdAt: '2026-12-26T20:00:00.000Z',
+		cover: { kind: 'release-group', id: 'album-2' },
+	}),
 	makeRecord({ id: 'r3', title: 'Amnesiac', year: 2001, createdAt: '2026-12-25T20:00:00.000Z' }),
 ]
 
@@ -84,7 +90,7 @@ function setup(address = '/', cookie = gridCookie) {
 	)
 }
 
-/** The bar of the selection, or `null` with none. */
+/** The card of the selection, or `null` with none. */
 const bar = () => screen.queryByRole('group', { name: 'Selected records' })
 
 const press = (name: string) =>
@@ -128,27 +134,23 @@ it('counts the selected records, and lets go of them', () => {
 
 	expect(bar()).toBeNull()
 
-	const filter = screen.getByRole('button', { name: 'Filter' })
-
-	expect(filter.closest('.invisible')).toBeNull()
-
 	select('In Rainbows', 'Kid A')
 
-	expect(bar()).toHaveTextContent('2 selected')
+	expect(bar()).toHaveTextContent('2 records selected')
 
-	// The bar takes the place of the other one, which keeps its space.
-	expect(filter.closest('.invisible')).not.toBeNull()
+	// The bar at the top stays.
+	expect(screen.getByRole('button', { name: 'Filter' })).toBeInTheDocument()
 
 	// A checkbox does not open its record.
 	expect(window.location.search).toBe('')
 
-	press('Clear selection')
+	press('Done')
 
 	expect(bar()).toBeNull()
 
 	expect(checkbox('Select Kid A')).not.toBeChecked()
 
-	// The button went with the bar.
+	// The button went with the card.
 	expect(document.body).not.toHaveFocus()
 })
 
@@ -157,7 +159,7 @@ it('selects each record on view, and lets go of them on another page', async () 
 
 	fireEvent.click(checkbox('Select all rows'))
 
-	expect(bar()).toHaveTextContent('2 selected')
+	expect(bar()).toHaveTextContent('2 records selected')
 
 	fireEvent.click(screen.getByRole('button', { name: 'Remove 2000s' }))
 
@@ -167,10 +169,7 @@ it('selects each record on view, and lets go of them on another page', async () 
 
 	expect(checkbox('Select Kid A')).not.toBeChecked()
 
-	// The other bar does not show yet when the chip goes, so its button cannot take the focus.
-	expect(screen.getByRole('button', { name: 'Filter' })).not.toHaveFocus()
-
-	expect(document.body).not.toHaveFocus()
+	expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus()
 
 	act(() => window.history.back())
 
@@ -196,7 +195,7 @@ it('marks the covers of a phone in the Grid, and shows checkboxes there only wit
 
 	expect(marks()).toHaveLength(1)
 
-	press('Clear selection')
+	press('Done')
 
 	expect(marks()).toHaveLength(0)
 })
@@ -265,14 +264,14 @@ describe.each([
 
 		hold(find('Kid A'), 600)
 
-		expect(bar()).toHaveTextContent('1 selected')
+		expect(bar()).toHaveTextContent('1 record selected')
 
 		// The Grid opens the menu of a cell on a long press, and here it does not.
 		expect(document.querySelector('[role="menu"]')).toBeNull()
 
 		hold(find('Amnesiac'), 50)
 
-		expect(bar()).toHaveTextContent('2 selected')
+		expect(bar()).toHaveTextContent('2 records selected')
 
 		expect(window.location.search).toBe('')
 
@@ -307,7 +306,7 @@ describe.each([
 
 		await pick('Select')
 
-		expect(bar()).toHaveTextContent('0 selected')
+		expect(bar()).toHaveTextContent('0 records selected')
 
 		expect(within(bar() as HTMLElement).getByRole('button', { name: 'Move' })).toBeDisabled()
 
@@ -317,8 +316,122 @@ describe.each([
 
 		await pick('Select all (3)')
 
-		expect(bar()).toHaveTextContent('3 selected')
+		expect(bar()).toHaveTextContent('3 records selected')
 	})
+})
+
+it('stacks the covers of the last three records, the last one on top', () => {
+	setup()
+
+	const stack = () =>
+		[...(bar() as HTMLElement).querySelectorAll('[aria-hidden] > .absolute')].map(
+			({ className }) => /left-\d/.exec(className)?.[0],
+		)
+
+	select('Kid A')
+
+	expect(stack()).toEqual(['left-0'])
+
+	select('In Rainbows')
+
+	expect(stack()).toEqual(['left-0', 'left-4'])
+
+	select('Amnesiac')
+
+	expect(stack()).toEqual(['left-0', 'left-4', 'left-8'])
+})
+
+it('leaves "Select" out of the menu while the user selects', async () => {
+	setup()
+
+	select('Kid A')
+
+	fireEvent.click(screen.getAllByRole('button', { name: 'More' })[0] as HTMLElement)
+
+	const rows = () =>
+		[...document.querySelectorAll('[role="menuitem"]')].map(({ textContent }) => textContent)
+
+	await waitFor(() => expect(rows()).toContain('Import'))
+
+	expect(rows()).not.toContain('Select')
+})
+
+it('opens the record with a tap of a finger on the circle that does not show yet', () => {
+	setupCovers()
+
+	const tap = Object.assign(new MouseEvent('click', { bubbles: true, cancelable: true }), {
+		pointerType: 'touch',
+	})
+
+	fireEvent(screen.getByRole('button', { name: 'Select Kid A' }), tap)
+
+	expect(bar()).toBeNull()
+
+	expect(window.location.search).toBe('?record=r2')
+})
+
+it('does not select with a long press on a header', () => {
+	vi.useFakeTimers()
+
+	setup()
+
+	const header = screen.getByRole('columnheader', { name: /Title/ })
+
+	const reached = vi.fn()
+
+	header.addEventListener('contextmenu', reached)
+
+	fireEvent.pointerDown(header, { pointerType: 'touch', isPrimary: true })
+
+	act(() => vi.advanceTimersByTime(600))
+
+	expect(bar()).toBeNull()
+
+	// The Grid opens the menu of the header with this event.
+	expect(reached).toHaveBeenCalledOnce()
+})
+
+it.each(['pointerCancel', 'pointerUp'] as const)(
+	'keeps the next click after a long press that ends with %s and no click',
+	(end) => {
+		vi.useFakeTimers()
+
+		setupCovers()
+
+		const cover = screen.getByRole('link', { name: /Kid A/ })
+
+		fireEvent.pointerDown(cover, { pointerType: 'touch', isPrimary: true })
+
+		act(() => vi.advanceTimersByTime(600))
+
+		expect(bar()).toHaveTextContent('1 record selected')
+
+		fireEvent[end](cover, { pointerType: 'touch' })
+
+		act(() => vi.advanceTimersByTime(400))
+
+		fireEvent.click(cover)
+
+		expect(bar()).toBeNull()
+	},
+)
+
+it('has no viewer on the covers of the rows while the user selects', async () => {
+	setup()
+
+	const viewer = { name: 'Cover of Kid A' }
+
+	const cover = await screen.findByRole('button', viewer)
+
+	fireEvent.load(cover.querySelector('img') as HTMLImageElement)
+
+	select('Amnesiac')
+
+	expect(screen.queryByRole('button', viewer)).not.toBeInTheDocument()
+
+	press('Done')
+
+	expect(await screen.findByRole('button', viewer)).toBeInTheDocument()
 })
 
 it('selects a cover with its circle, and tells the state', () => {
@@ -332,7 +445,7 @@ it('selects a cover with its circle, and tells the state', () => {
 
 	expect(circle).toHaveAttribute('aria-pressed', 'true')
 
-	expect(bar()).toHaveTextContent('1 selected')
+	expect(bar()).toHaveTextContent('1 record selected')
 
 	expect(window.location.search).toBe('')
 })
@@ -428,7 +541,7 @@ it('removes the selected records after a yes', async () => {
 
 	await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
 
-	expect(bar()).toHaveTextContent('2 selected')
+	expect(bar()).toHaveTextContent('2 records selected')
 
 	press('Remove')
 
@@ -458,7 +571,7 @@ it('keeps the selection when Mimir refuses', async () => {
 
 	expect(await screen.findByText('Not moved.')).toBeInTheDocument()
 
-	expect(bar()).toHaveTextContent('2 selected')
+	expect(bar()).toHaveTextContent('2 records selected')
 
 	press('Remove')
 
@@ -468,5 +581,5 @@ it('keeps the selection when Mimir refuses', async () => {
 
 	expect(await screen.findByText('Not removed.')).toBeInTheDocument()
 
-	expect(bar()).toHaveTextContent('2 selected')
+	expect(bar()).toHaveTextContent('2 records selected')
 })
