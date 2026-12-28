@@ -83,7 +83,7 @@ beforeEach(() => {
 })
 
 /** The records of the page, at an address, in the Grid or as covers. */
-function setup(address = '/', cookie = gridCookie) {
+function setup(address = '/', cookie = gridCookie, shown = records) {
 	keepCookie(cookie)
 
 	window.history.replaceState(null, '', address)
@@ -94,7 +94,7 @@ function setup(address = '/', cookie = gridCookie) {
 				<FolderActionsProvider>
 					<ImportProvider>
 						<RecordFinderProvider>
-							<Collection records={seed(records)} folders={seed(FOLDERS)} />
+							<Collection records={seed(shown)} folders={seed(FOLDERS)} />
 						</RecordFinderProvider>
 					</ImportProvider>
 				</FolderActionsProvider>
@@ -387,31 +387,83 @@ describe.each([
 	})
 })
 
-it('stacks the covers of the last three records, the last one on top', () => {
-	setup()
+/** What the stack shows, from the bottom item to the top one: an album, the count, or nothing in an empty sleeve. */
+const stack = () =>
+	[...(bar() as HTMLElement).querySelectorAll('[aria-hidden] > .absolute')].map(
+		(item) => /album-\d/.exec(item.querySelector('img')?.src ?? '')?.[0] ?? item.textContent,
+	)
 
-	/** The records of the stack, from the bottom one to the top one. */
-	const stack = () =>
-		[...(bar() as HTMLElement).querySelectorAll('[aria-hidden] > .absolute')].map((cover) => [
-			/left-\d/.exec(cover.className)?.[0],
-			/album-\d/.exec(cover.querySelector('img')?.src ?? '')?.[0],
-		])
+/** The places of the items of the stack, from the bottom one to the top one. */
+const places = () =>
+	[...(bar() as HTMLElement).querySelectorAll('[aria-hidden] > .absolute')].map(
+		(item) => /left-\d+/.exec(item.className)?.[0],
+	)
 
-	// The page has the newest record first, and the presses go from the last row to the first.
+/** Five records, each with its own cover. */
+const five = [
+	...records,
+	...[4, 5].map((n) =>
+		makeRecord({ id: `r${n}`, title: `Live ${n}`, cover: { kind: 'release', id: `album-${n}` } }),
+	),
+]
+
+it('keeps the first three covers in the stack, and counts the others', () => {
+	setup('/', gridCookie, five)
+
+	// The presses go from the last row to the first, and the stack has their order.
 	select('Amnesiac', 'Kid A')
 
-	expect(stack()).toEqual([
-		['left-0', 'album-3'],
-		['left-4', 'album-2'],
-	])
+	expect(stack()).toEqual(['album-3', 'album-2'])
 
 	select('In Rainbows')
 
-	expect(stack()).toEqual([
-		['left-0', 'album-3'],
-		['left-4', 'album-2'],
-		['left-8', 'album-1'],
-	])
+	expect(stack()).toEqual(['album-3', 'album-2', 'album-1'])
+
+	select('Live 4')
+
+	expect(stack()).toEqual(['album-3', 'album-2', 'album-1', '+1'])
+
+	expect(places()).toEqual(['left-0', 'left-4', 'left-8', 'left-12'])
+
+	select('Amnesiac')
+
+	expect(stack()).toEqual(['album-2', 'album-1', 'album-4'])
+})
+
+it.each([
+	['the covers', setupCovers, 'link', 'button'],
+	['the Grid', setup, 'row', 'checkbox'],
+] as const)('stacks the same picture as %s, which the browser has', (_, show, item, circle) => {
+	show()
+
+	const picture = screen.getByRole(item, { name: /Kid A/ }).querySelector('img')?.src
+
+	expect(picture).toMatch(/album-2/)
+
+	fireEvent.click(screen.getByRole(circle, { name: 'Select Kid A' }))
+
+	expect(bar()?.querySelector('img')?.src).toBe(picture)
+})
+
+it('stacks empty sleeves for each record of the page, when they are more than the stack holds', () => {
+	setup('/', gridCookie, five)
+
+	fireEvent.click(checkbox('Select all rows'))
+
+	expect(stack()).toEqual(['', '', ''])
+
+	select('Live 5')
+
+	// The order is that of the page.
+	expect(stack()).toEqual(['album-1', 'album-4', 'album-2', '+1'])
+})
+
+it('stacks the covers of a page with three records', () => {
+	setup()
+
+	fireEvent.click(checkbox('Select all rows'))
+
+	expect(stack()).toEqual(['album-1', 'album-2', 'album-3'])
 })
 
 it('stays when the last checkbox of the Grid goes', () => {

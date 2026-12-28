@@ -232,7 +232,14 @@ export function Collection({
 
 			<MotionRoot>
 				<AnimatePresence>
-					{selection.active && <SelectionBar selection={selection} onClear={endSelection} />}
+					{selection.active && (
+						<SelectionBar
+							selection={selection}
+							total={shown.length}
+							inGrid={inGrid}
+							onClear={endSelection}
+						/>
+					)}
 				</AnimatePresence>
 			</MotionRoot>
 
