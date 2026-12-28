@@ -231,7 +231,9 @@ it('drops a picture on the upload tile, and takes no other choice while it uploa
 
 	fireEvent.drop(tile, { dataTransfer: { files: [file] } })
 
-	expect(await drawer.findByText('Uploading')).toBeInTheDocument()
+	expect(
+		(await drawer.findByText('Uploading')).closest('[data-slot="loading-grid"]'),
+	).not.toBeNull()
 
 	expect(upload).toHaveBeenCalledExactlyOnceWith([{ key: 'cover', file }])
 
@@ -304,7 +306,7 @@ it('puts the pressing on record that the list does not hold in its place', async
 it('shows the cover on record only once its place is known', async () => {
 	const { drawer } = setup()
 
-	expect(drawer.getByText('Loading covers')).toBeInTheDocument()
+	expect(drawer.getByText('Loading covers').closest('[data-slot="loading-grid"]')).not.toBeNull()
 
 	expect(coverTexts(drawer)).toEqual([])
 

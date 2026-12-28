@@ -77,6 +77,16 @@ async function openFromMenu() {
 	return screen.findByRole('dialog', { name: 'Restore' })
 }
 
+it('shows the loader until the snapshots come', async () => {
+	vi.mocked(fetchSnapshots).mockReturnValue(new Promise(() => {}))
+
+	setup()
+
+	const dialog = within(await openFromMenu())
+
+	expect(dialog.getByText('Loading snapshots').closest('[data-slot="loading-grid"]')).not.toBeNull()
+})
+
 it('restores a snapshot, and takes the restore back', async () => {
 	setup()
 

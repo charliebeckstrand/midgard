@@ -111,8 +111,9 @@ export type CommandPaletteProps = Pick<DialogProps, 'open' | 'defaultOpen'> &
 		placeholder?: string
 		/**
 		 * Controls between the search field and the X close, such as a `Segment`
-		 * that selects where to search. A press on a button there does not move the
-		 * focus, so the search field still gets the keys.
+		 * that selects where to search. They have the size of the search field, so a
+		 * `Segment` is as high as the field. A press on a button there does not move
+		 * the focus, so the search field still gets the keys.
 		 *
 		 * @defaultValue No controls.
 		 */
@@ -297,7 +298,12 @@ export function CommandPalette({
 								/>
 							</div>
 							{hasContent(actions) && (
-								<ControlActions data-slot="command-palette-actions" className={results.actions}>
+								<ControlActions
+									data-slot="command-palette-actions"
+									// The controls are beside the field, not in it, so they keep its size.
+									data-density={undefined}
+									className={results.actions}
+								>
 									{actions}
 								</ControlActions>
 							)}
