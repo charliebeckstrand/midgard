@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { fetchAlbumTracks, fetchRelease } from '../../api/catalog-api'
 import { fetchRecord, removeRecords, saveRecord } from '../../api/records-api'
 import { Collection } from '../../components/collection'
@@ -53,6 +53,9 @@ const blues = makeRecord({
 	artist: 'Nina Simone',
 	artists: [{ id: 'nina', name: 'Nina Simone' }],
 })
+
+// The code of the drawer is slow to load the first time, so no test waits for it.
+beforeAll(() => import('../../components/record-drawer'))
 
 beforeEach(() => {
 	window.history.replaceState(null, '', '/')
