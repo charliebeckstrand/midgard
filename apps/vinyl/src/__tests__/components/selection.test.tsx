@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MotionGlobalConfig } from 'motion/react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,6 +13,9 @@ import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { SETTINGS_COOKIE, formatSettings, parseSettings } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord } from '../fixtures'
+
+// jsdom has no animation engine for Motion, so the slide of the card ends at once.
+MotionGlobalConfig.skipAnimations = true
 
 vi.mock('../../api/records-api', () => ({
 	fetchRecord: vi.fn(),
@@ -483,6 +487,8 @@ it('slides the card out before it leaves the page', async () => {
 
 	// The card starts under the screen, and waits there for the code of Motion.
 	expect(card.parentElement).toHaveStyle({ transform: 'translateY(200%)' })
+
+	await vi.dynamicImportSettled()
 
 	await waitFor(() => expect(card.parentElement).toHaveStyle({ transform: 'none' }))
 

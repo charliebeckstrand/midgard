@@ -45,8 +45,12 @@ const blues = makeRecord({ id: 'r2', title: 'Pastel Blues', artist: 'Nina Simone
 
 const writeText = vi.fn<(text: string) => Promise<void>>()
 
-// The code of the drawer is slow to load the first time, so no test waits for it.
-beforeAll(() => import('../../components/record-drawer'))
+// The code of the drawer and of the search is slow to load the first time, so no test waits for it.
+beforeAll(async () => {
+	await import('../../components/record-drawer')
+
+	await import('../../components/record-finder/shared-panels')
+})
 
 beforeEach(() => {
 	writeCookie(SETTINGS_COOKIE, '')
