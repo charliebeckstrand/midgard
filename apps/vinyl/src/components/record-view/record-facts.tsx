@@ -36,14 +36,15 @@ const DAY_FORMAT = { dateStyle: 'medium', timeZone: 'UTC' } satisfies Intl.DateT
 /**
  * The place of stars that the user can press in a narrow list: under their term,
  * across the two columns. The targets of five stars take 233 px, and beside a
- * term, a list of less than 337 px makes the drawer scroll to the side. A phone
- * of 390 px has a list of 342 px.
+ * term, the drawer cuts the last one in a list of less than 337 px. A phone of
+ * 390 px has a list of 342 px.
  */
 const STARS_UNDER_TERM = [
 	'@max-[21.25rem]:[&>dt:has(+dd_[role=radiogroup])]:col-span-full',
+	'@max-[21.25rem]:[&>dt:has(+dd_[role=radiogroup])]:pb-0',
 	'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:col-span-full',
 	'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:border-t-0',
-	'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:pt-0',
+	'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:pt-1',
 ]
 
 /** The facts in rows. The terms have one width, so the lists on each side of a divider line up. */

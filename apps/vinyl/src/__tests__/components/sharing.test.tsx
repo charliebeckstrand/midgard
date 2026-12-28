@@ -275,6 +275,10 @@ describe('a shared page', () => {
 
 		expect(stars.closest('dd')?.previousElementSibling).toHaveTextContent('Rating')
 
+		expect(stars).toHaveAttribute('data-density', 'sm')
+
+		expect(stars).toHaveClass('align-middle')
+
 		expect(screen.queryByRole('radio')).toBeNull()
 
 		expect(screen.queryByRole('button', { name: /More|Edit/ })).toBeNull()

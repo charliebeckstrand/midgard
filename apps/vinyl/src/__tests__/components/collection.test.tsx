@@ -319,9 +319,10 @@ it('has the stars in line with their term, and under it in a list that is too na
 
 	expect(list).toHaveClass(
 		'@max-[21.25rem]:[&>dt:has(+dd_[role=radiogroup])]:col-span-full',
+		'@max-[21.25rem]:[&>dt:has(+dd_[role=radiogroup])]:pb-0',
 		'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:col-span-full',
 		'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:border-t-0',
-		'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:pt-0',
+		'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:pt-1',
 	)
 })
 
