@@ -1019,7 +1019,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 
 	/**
 	 * A picture at the start of each row of the {@link GridDataProps.phoneColumns}
-	 * layout, such as an icon on a tint, an `Avatar`, or a cover. Its box is on
+	 * layout, such as an icon on a tint, an `Avatar`, or a cover. The grip and the
+	 * checkbox of the row come before it. Its box is on
 	 * the center of the lines of the row, and {@link GridDataProps.phoneLeadSize}
 	 * sets its size. It shows only below the `sm` breakpoint. Each shown column
 	 * then has a line of its own, and the controls of the row are on the center of

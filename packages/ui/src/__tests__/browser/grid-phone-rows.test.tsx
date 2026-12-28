@@ -210,6 +210,34 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 		}
 	})
 
+	it.each([
+		{ place: 'first', columns: [{ id: 'pick', selectable: true }, ...columns] },
+		{ place: 'last', columns: [...columns, { id: 'pick', selectable: true }] },
+	])('puts a checkbox column that is $place before a picture, with even spaces', (props) => {
+		const { row, cell } = renderPhone({
+			columns: props.columns,
+			// A pin would move the checkbox column to the front.
+			pinning: undefined,
+			phoneLead: () => <i data-testid="lead" className="size-full" />,
+		})
+
+		const box = (element: Element) => element.getBoundingClientRect()
+
+		const picture = box(present(row.querySelector('[data-testid=lead]'), 'the picture'))
+
+		const checkbox = box(getSlot(row, 'checkbox'))
+
+		const title = box(present(cell('name').querySelector('[data-grid-content]'), 'the title'))
+
+		// The table clips what goes past the row, and the focus ring takes 4px around the checkbox.
+		expect(checkbox.left - box(row).left).toBeGreaterThanOrEqual(4)
+
+		// The box of a checkbox has 1px around it.
+		expect(picture.left - checkbox.right - 1).toBeCloseTo(12, 0)
+
+		expect(title.left - picture.right).toBeCloseTo(12, 0)
+	})
+
 	it('leaves the wash of a striped row to the row, under its picture too', () => {
 		const { container } = renderPhone({ striped: true, phoneLead: () => <i data-testid="lead" /> })
 
