@@ -49,12 +49,13 @@ describe('resolveGroupingGates', () => {
 		groupingActive: false,
 		manualGroupingActive: false,
 		expandableActive: false,
+		sectioned: false,
 		windowed: true,
 		pagination: undefined,
 	}
 
-	it('stays windowed under client grouping and master-detail', () => {
-		for (const active of ['groupingActive', 'expandableActive'] as const) {
+	it('stays windowed under client grouping, master-detail, and sections', () => {
+		for (const active of ['groupingActive', 'expandableActive', 'sectioned'] as const) {
 			const gates = resolveGroupingGates({ ...base, [active]: true })
 
 			expect(gates.windowed).toBe(true)
@@ -256,6 +257,52 @@ describe('gridItems, master-detail', () => {
 		const items = windowItems({ ...source, expansion: { ...expansion, indexed: false } })
 
 		expect(items.map((item) => item.position)).toEqual([0, 1, -1, 2])
+	})
+})
+
+describe('gridItems, sections', () => {
+	const rows = [{ id: 1 }, { id: 2 }, { id: 5 }]
+
+	const source = {
+		kind: 'sectioned' as const,
+		rows,
+		rowKeys: rows.map((row) => row.id),
+		sections: { read: ({ id }: Person) => (id < 5 ? 'Low' : 'High'), indexed: true },
+	} satisfies GridItemSource<Person>
+
+	it('puts a subtitle before the first row of each section', () => {
+		const items = windowItems(source)
+
+		expect(items.map((item) => item.key)).toEqual([
+			'section:1',
+			'row:1',
+			'row:2',
+			'section:5',
+			'row:5',
+		])
+
+		expect(items.flatMap((item) => (item.kind === 'section' ? [item.label] : []))).toEqual([
+			'Low',
+			'High',
+		])
+	})
+
+	it('counts a subtitle as a row, and gives it no stripe', () => {
+		const items = windowItems(source)
+
+		expect(items.map((item) => item.position)).toEqual([0, 1, 2, 3, 4])
+
+		expect(items.map((item) => item.stripe)).toEqual([undefined, 0, 1, undefined, 2])
+
+		expect(itemRowCount(source)).toBe(items.length)
+	})
+
+	it('gives a subtitle no place when the sections are not indexed', () => {
+		const paged = { ...source, sections: { ...source.sections, indexed: false } }
+
+		expect(windowItems(paged).map((item) => item.position)).toEqual([-1, 0, 1, -1, 2])
+
+		expect(itemRowCount(paged)).toBe(rows.length)
 	})
 })
 

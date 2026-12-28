@@ -43,7 +43,7 @@ type GroupSnapshot = { ids: string[]; open: boolean[] }
  * A snapshot of what is open in a source. `groups` is the state of each client
  * group, or the expanded key set of a server grouping, or `null` with no
  * groups. `panels` is the expanded key set of the detail panels, or `null`
- * with no panels. A flat body opens nothing. @internal
+ * with no panels. A flat or a sectioned body opens nothing. @internal
  */
 type OpenSnapshot = {
 	groups: GroupSnapshot | ReadonlySet<string | number> | null
@@ -54,7 +54,9 @@ type OpenSnapshot = {
 function panelSet<T>(source: GridItemSource<T>): ReadonlySet<string | number> | null {
 	if (source.kind === 'detail') return source.expansion.expanded
 
-	return source.kind === 'flat' ? null : (source.details?.expanded ?? null)
+	if (source.kind === 'flat' || source.kind === 'sectioned') return null
+
+	return source.details?.expanded ?? null
 }
 
 /** The {@link OpenSnapshot} of a source. @internal */
@@ -298,8 +300,8 @@ type GridWindowBodyProps<T> = Omit<GridItemRowContext<T>, 'motions'> & {
  * plus overscan (see `gridItems`), and gives their order to the cursor. A
  * flat body assumes one row height until a row differs from it (see
  * `useGridRowHeight`), and then it measures each row. Every other body measures
- * each row, because a group header, a leaf, a total, and a detail panel do not
- * share one height.
+ * each row, because a group header, a leaf, a total, a detail panel, and the
+ * subtitle of a section do not share one height.
  *
  * @remarks A closed group or panel gives no items. A close keeps the rows of
  * the group or panel in view as items until their reveal lands. Each takes a

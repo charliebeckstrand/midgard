@@ -180,6 +180,8 @@ export function useGridDataRender<T>(
 		columnManagerConfig,
 		groupingMode,
 		detail,
+		sections,
+		grouped,
 		gated,
 		infiniteScroll,
 		group,
@@ -370,7 +372,7 @@ export function useGridDataRender<T>(
 		isRowSelectable: selectionConfig?.isRowSelectable,
 		paginated: pagination != null,
 		cursorEnabled: cursor.cursorEnabled,
-		cursorOrder: groupingActive || manualGroupingActive || detail.active,
+		cursorOrder: grouped || detail.active,
 		cursorNewRow: cursor.newRow,
 		reconcile: cursor.reconcile,
 	})
@@ -522,8 +524,8 @@ export function useGridDataRender<T>(
 			hasRows: hasRowsToActOn,
 			paginated: paginationConfig != null,
 			virtualized: gated.windowed,
-			// Either grouping mode renders its own body; both stand reordering down.
-			grouped: groupingMode.active,
+			// Either grouping mode renders its own body, and so do sections; each stands reordering down.
+			grouped,
 			expanded: detail.active,
 			sorted: sort.length > 0,
 			narrowed: serverNarrowed,
@@ -605,9 +607,10 @@ export function useGridDataRender<T>(
 		groupRow,
 		manualExpanded,
 		toggleGroup,
-		grouped: groupingMode.active,
+		grouped,
 		manualGroupingActive,
 		expansion: detail.body,
+		sections,
 		cursorNewRow: cursor.newRow,
 		pagination,
 		virtualized: gated.windowed,
@@ -832,6 +835,7 @@ export function useGridDataRender<T>(
 				rowGroupPresentation: rowManager.presentation,
 				groupTotalRow,
 				expansion: detail.body,
+				sections,
 				truncate,
 				virtualize,
 			}}
@@ -845,7 +849,7 @@ export function useGridDataRender<T>(
 				scrollRef,
 				maxHeight,
 				expandable: detail.active,
-				grouped: groupingMode.active,
+				grouped,
 				virtualized: gated.windowed,
 				mixed,
 			}}

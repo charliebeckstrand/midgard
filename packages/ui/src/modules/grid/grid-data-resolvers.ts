@@ -722,8 +722,8 @@ export function manualNarrowed(args: {
  * order only holds against the natural row order, so reordering stands down
  * whenever the rendered rows diverge from the source set. That covers an active
  * column sort and a filtered/searched view (fewer rendered rows than source). It
- * also covers pagination, virtualization, an active row grouping, active
- * master-detail, and an empty or loading grid. A detail row is not a sortable
+ * also covers pagination, virtualization, an active row grouping, sections,
+ * active master-detail, and an empty or loading grid. A detail row is not a sortable
  * item, so a drag would move its row away from it. The rendered-length check
  * catches client filtering, search, and client pagination in one; the pagination
  * and virtualization flags catch the server-page and windowed cases. The

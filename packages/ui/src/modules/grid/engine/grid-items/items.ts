@@ -61,6 +61,9 @@ type ItemBase = {
  * - `data` is a row of a flat or a master-detail body: `row:<rowKey>`.
  *   `dataIndex` is its index in the rows of the body. It carries its key, because
  *   a window can hold the items of the rows before the last change.
+ * - `section` is the subtitle above the first row of a section:
+ *   `section:<rowKey>`, with the key of that row. `label` is its text. It takes
+ *   a position when the sections are `indexed` (see {@link GridSections}).
  * - `detail` is the panel of a master-detail row or leaf: `detail:<rowKey>`.
  *   `parent` is the item key of its row.
  * - `groupHeader` is the header of a client or a server group:
@@ -83,6 +86,7 @@ type ItemBase = {
 export type GridItem<T> = ItemBase &
 	(
 		| { kind: 'data'; row: T; rowKey: string | number; dataIndex: number }
+		| { kind: 'section'; label: string }
 		| { kind: 'detail'; row: T; rowKey: string | number; parent: string }
 		| {
 				kind: 'groupHeader'
@@ -120,9 +124,18 @@ type DetailWiring<T> = {
 export type GridItemDetails<T> = DetailWiring<T> & { indexed: boolean }
 
 /**
+ * The sections of a body. `read` gives the text of the section of a row.
+ * `indexed` tells whether a subtitle takes a place, as an open panel does (see
+ * `GridDetailExpansion.indexed`). @internal
+ */
+export type GridSections<T> = { read: (row: T) => string; indexed: boolean }
+
+/**
  * What one body shows, as {@link gridItems} reads it.
  *
  * - `flat`: the rows, each a `data` item.
+ * - `sectioned`: the rows, with a subtitle before each row whose section
+ *   differs from that of the row before it.
  * - `detail`: the rows, each followed by its panel.
  * - `grouped`: the client groups, in display order. `totaled` tells whether
  *   each group shows a total row.
@@ -138,6 +151,12 @@ export type GridItemDetails<T> = DetailWiring<T> & { indexed: boolean }
  */
 export type GridItemSource<T> =
 	| { kind: 'flat'; rows: readonly T[]; rowKeys: (string | number)[] }
+	| {
+			kind: 'sectioned'
+			rows: readonly T[]
+			rowKeys: (string | number)[]
+			sections: GridSections<T>
+	  }
 	| {
 			kind: 'detail'
 			rows: readonly T[]
@@ -318,11 +337,12 @@ type Walk<T> = GridItemOptions & { items: GridItem<T>[]; position: number; strip
 
 /**
  * Whether the zebra stripes shade the rows of an item kind: a data row, a
- * leaf, a group header, and a group total. A detail panel and a loading
- * placeholder are not rows of the list, so they take no stripe. @internal
+ * leaf, a group header, and a group total. A detail panel, a loading
+ * placeholder, and the subtitle of a section are not rows of the list, so they
+ * take no stripe. @internal
  */
-function hasStripe<T>(item: GridItem<T>): boolean {
-	return item.kind !== 'detail' && item.kind !== 'placeholder'
+function hasStripe<T>({ kind }: GridItem<T>): boolean {
+	return kind !== 'detail' && kind !== 'placeholder' && kind !== 'section'
 }
 
 /**
@@ -382,15 +402,44 @@ function dataItem<T>(row: T, rowKey: string | number, dataIndex: number): GridIt
 	return { position: -1, phase: 'open', kind: 'data', key, reactKey: key, row, rowKey, dataIndex }
 }
 
-/** Pushes the rows of a flat or a master-detail body. @internal */
+/** The open `section` item of the section that starts at a row, with no position. @internal */
+function sectionItem<T>(label: string, rowKey: string | number): GridItem<T> {
+	const key = `section:${rowKey}`
+
+	return { position: -1, phase: 'open', kind: 'section', key, reactKey: key, label }
+}
+
+/**
+ * The text of the section that starts at a row, or `undefined` for a row whose
+ * section is that of the row before it. @internal
+ */
+function startedSection<T>(
+	rows: readonly T[],
+	index: number,
+	{ read }: GridSections<T>,
+): string | undefined {
+	const label = read(rows[index] as T)
+
+	return index > 0 && label === read(rows[index - 1] as T) ? undefined : label
+}
+
+/** Pushes the rows of a flat, a sectioned, or a master-detail body. @internal */
 function pushRows<T>(
 	walk: Walk<T>,
-	source: Extract<GridItemSource<T>, { kind: 'flat' | 'detail' }>,
+	source: Extract<GridItemSource<T>, { kind: 'flat' | 'sectioned' | 'detail' }>,
 ): void {
 	const expansion = source.kind === 'detail' ? source.expansion : null
 
+	const sections = source.kind === 'sectioned' ? source.sections : null
+
 	source.rows.forEach((row, dataIndex) => {
 		const rowKey = source.rowKeys[dataIndex] as string | number
+
+		const label = sections && startedSection(source.rows, dataIndex, sections)
+
+		if (sections && label != null) {
+			pushRow(walk, sectionItem(label, rowKey), true, sections.indexed)
+		}
 
 		const item = dataItem(row, rowKey, dataIndex)
 
@@ -695,6 +744,8 @@ export const NO_MOTIONS: ReadonlyMap<string, GridItemMotion> = new Map()
 export function itemRowCount<T>(source: GridItemSource<T>): number {
 	if (source.kind === 'flat') return source.rows.length
 
+	if (source.kind === 'sectioned') return sectionedRowCount(source.rows, source.sections)
+
 	if (source.kind === 'detail') {
 		const { rows, rowKeys, expansion } = source
 
@@ -734,6 +785,18 @@ export function itemRowCount<T>(source: GridItemSource<T>): number {
 	}
 
 	return count
+}
+
+/**
+ * Counts the rows of a sectioned body that take a position: each data row, and
+ * each subtitle when the sections are indexed. @internal
+ */
+function sectionedRowCount<T>(rows: readonly T[], sections: GridSections<T>): number {
+	if (!sections.indexed) return rows.length
+
+	const started = rows.filter((_, index) => startedSection(rows, index, sections) !== undefined)
+
+	return rows.length + started.length
 }
 
 /**

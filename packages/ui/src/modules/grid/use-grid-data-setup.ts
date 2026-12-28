@@ -2,7 +2,7 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { RefCallback } from 'react'
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { useDensityScope } from '../../primitives/density/context'
@@ -44,6 +44,7 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		columnManager: columnManagerConfigProp,
 		columnGroups: groupsConfig,
 		groupBy: groupByConfig,
+		rowSection,
 		expandable: expandableConfig,
 		pagination: paginationConfig,
 		columnSizing: columnSizingConfigProp,
@@ -137,14 +138,31 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		onCollapsedChange,
 		groupBy: groupByConfig,
 		expandable: expandableConfig,
+		sectioned: rowSection !== undefined,
 		windowed,
 		infiniteScroll: infiniteScrollConfig,
 		pagination: paginationConfig,
 		wrapperRef,
 	})
 
-	// The columns of the phone layout, or `null` with none. A body that renders
-	// more than data rows, or fields, keeps the table.
+	// A grouped or a master-detail body renders rows of its own, so it has no sections.
+	const section = groupingMode.active || detail.active ? undefined : rowSection
+
+	// Under pagination, the row count is the total of the server or of the client
+	// rows, which holds no subtitle. A subtitle then takes no row index, as an open
+	// panel takes none.
+	const paginated = gated.pagination != null
+
+	const sections = useMemo(
+		() => (section ? { read: section, indexed: !paginated } : null),
+		[section, paginated],
+	)
+
+	// A sectioned body has rows between the data rows, as a grouped one has.
+	const grouped = groupingMode.active || sections !== null
+
+	// The columns of the phone layout, or `null` with none. A grouped or a
+	// master-detail body, a body with fields, and a grand total keep the table.
 	const phone = useStableValue(
 		phoneColumns && !groupingMode.active && !detail.active && !editable && !grandTotalRow
 			? shownPhone(phoneColumns, columnView.layoutHidden, phoneLead, phoneLeadSize)
@@ -164,7 +182,7 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 				columnView.layoutHidden.has(String(id)) ? [] : [id],
 			),
 		},
-		!groupingMode.active && !detail.active,
+		!grouped && !detail.active,
 	)
 
 	// The consumer's `tableProps.ref`, the grid's own ref, and the row measure,
@@ -250,6 +268,8 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		columnManagerConfig,
 		groupingMode,
 		detail,
+		sections,
+		grouped,
 		gated,
 		infiniteScroll,
 		group,

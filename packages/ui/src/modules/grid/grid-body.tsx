@@ -11,7 +11,7 @@ import { GridReorderKitContext } from './context'
 import { hasErrorSlot } from './engine/grid-data/guards'
 import type { GridManualGroupSegment } from './engine/grid-group/segments'
 import type { GridGroup } from './engine/grid-group/tree'
-import type { GridItemSource } from './engine/grid-items/items'
+import type { GridItemSource, GridSections } from './engine/grid-items/items'
 import { NO_MOTIONS, gridItems, groupTotaled } from './engine/grid-items/items'
 import { gridMessages } from './engine/grid-messages'
 import { ariaRowIndex } from './engine/grid-row/shell'
@@ -41,7 +41,7 @@ type GridBodyRowsProps<T> = Omit<GridItemRowContext<T>, 'motions'> & {
  *
  * A flat body wraps its rows in the root of the layout motion of a sort, and
  * in the sortable context of a row reorder. Both wrap a list of data rows
- * only, so a grouped or master-detail body takes neither.
+ * only, so a grouped, a sectioned, or a master-detail body takes neither.
  *
  * @internal
  */
@@ -141,6 +141,8 @@ type GridBodyProps<T> = GridRowsProps<T> & {
 	 * client-grouped. The body reads the per-group color, which tints the rail.
 	 */
 	rowGroupPresentation: GridRowGroupPresentation | null
+	/** The sections of the rows (see `GridDataProps.rowSection`), or `null` when no section shows. */
+	sections: GridSections<T> | null
 	/** The window wiring, or `null` when the grid isn't windowed. */
 	virtualize: GridWindowOptions | null
 	/** Whether the backend pages the rows of a server grouping (see `GridItemSource`). */
@@ -149,12 +151,12 @@ type GridBodyProps<T> = GridRowsProps<T> & {
 
 /**
  * What the body shows (see `GridItemSource`): the segments of a server
- * grouping, the client groups, the rows with their panels, or the rows. One
- * source for each change of its parts, so a body render that keeps them builds
- * no new item list. @internal
+ * grouping, the client groups, the rows with their panels, the rows in
+ * sections, or the rows. One source for each change of its parts, so a body
+ * render that keeps them builds no new item list. @internal
  */
 function useBodySource<T>(props: GridBodyProps<T>): GridItemSource<T> {
-	const { rows, rowKeys, groups, manualSegments, manualGroup, expansion, paged } = props
+	const { rows, rowKeys, groups, manualSegments, manualGroup, expansion, sections, paged } = props
 
 	const totaled = groupTotaled(props.groupTotalRow, props.visibleColumns)
 
@@ -177,6 +179,8 @@ function useBodySource<T>(props: GridBodyProps<T>): GridItemSource<T> {
 
 		if (details) return { kind: 'detail', rows, rowKeys, expansion: details }
 
+		if (sections) return { kind: 'sectioned', rows, rowKeys, sections }
+
 		return { kind: 'flat', rows, rowKeys }
 	}, [
 		manualSegments,
@@ -187,6 +191,7 @@ function useBodySource<T>(props: GridBodyProps<T>): GridItemSource<T> {
 		expanded,
 		isRowExpandable,
 		indexed,
+		sections,
 		rows,
 		rowKeys,
 	])

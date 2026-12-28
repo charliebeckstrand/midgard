@@ -15,6 +15,7 @@ import {
 import type { GridManualGroupSegment } from './engine/grid-group/segments'
 import { shownManualSegments } from './engine/grid-group/segments'
 import type { GridGroup, GridLeaf } from './engine/grid-group/tree'
+import type { GridSections } from './engine/grid-items/items'
 import { groupTotaled, itemRowCount } from './engine/grid-items/items'
 import type { GridPaginationView } from './engine/grid-table/pagination-view'
 import type { GridColumnPinning } from './engine/grid-table/pinning-view'
@@ -41,7 +42,7 @@ import type { useGridRowGrouping } from './use-grid-row-grouping'
 type RowGrouping<T> = ReturnType<typeof useGridRowGrouping<T>>
 
 /**
- * {@link itemRowCount}, memoized. A grouped, server-grouped, or master-detail
+ * {@link itemRowCount}, memoized. A grouped, server-grouped, sectioned, or master-detail
  * body walks each group, segment, or row to count its rows. The count
  * therefore runs again only when the rows, the columns, or an expansion
  * change. @internal
@@ -54,11 +55,15 @@ function useBodyRowCount<T>(args: {
 	groupTotalRow: boolean | undefined
 	columns: GridColumn<T>[]
 	expansion: GridRowsProps<T>['expansion']
+	/** The sections of the rows, or `null` when no section shows. */
+	sections: GridSections<T> | null
 	/** The segments of a server grouping and its expanded keys, or `null`. */
 	manualSegments: GridManualGroupSegment<T>[] | null
 	manualExpanded: ReadonlySet<string | number> | undefined
 }): number {
-	const { rows, rowKeys, groups, groupTotalRow, columns, manualSegments, manualExpanded } = args
+	const { rows, rowKeys, groups, groupTotalRow, columns, sections } = args
+
+	const { manualSegments, manualExpanded } = args
 
 	const expanded = args.expansion?.expanded
 
@@ -90,6 +95,8 @@ function useBodyRowCount<T>(args: {
 
 		if (details) return itemRowCount({ kind: 'detail', rows, rowKeys, expansion: details })
 
+		if (sections) return itemRowCount({ kind: 'sectioned', rows, rowKeys, sections })
+
 		return rows.length
 	}, [
 		manualSegments,
@@ -100,6 +107,7 @@ function useBodyRowCount<T>(args: {
 		expanded,
 		isRowExpandable,
 		indexed,
+		sections,
 		rows,
 		rowKeys,
 	])
@@ -142,6 +150,7 @@ export function useGridDataFrame<T>({
 	grouped,
 	manualGroupingActive,
 	expansion,
+	sections,
 	cursorNewRow,
 	pagination,
 	virtualized,
@@ -202,11 +211,13 @@ export function useGridDataFrame<T>({
 	groupRow: RowGrouping<T>['groupRow']
 	manualExpanded: RowGrouping<T>['manualExpanded']
 	toggleGroup: RowGrouping<T>['toggleGroup']
-	/** Whether either grouping mode renders the body. */
+	/** Whether either grouping mode renders the body, or the body has sections. */
 	grouped: boolean
 	manualGroupingActive: boolean
 	/** The master-detail wiring, or `null` when it is off. */
 	expansion: GridRowsProps<T>['expansion']
+	/** The sections of the rows, or `null` when no section shows. */
+	sections: GridSections<T> | null
 	/** Where the cursor's new-row slot is configured. */
 	cursorNewRow: GridNewRowPosition
 	pagination: GridPaginationView | null
@@ -315,8 +326,8 @@ export function useGridDataFrame<T>({
 	// the whole extent (unless the binding's `rowCount` states it), so the count
 	// goes ARIA-indeterminate (`-1`) rather than advertising the loaded window as
 	// the full set (see `resolveAriaRowCount`). A grouped or master-detail body
-	// counts its headers, totals, and open detail panels as rows (see
-	// `itemRowCount`).
+	// counts its headers, totals, and open detail panels as rows, and a sectioned
+	// one counts its subtitles (see `itemRowCount`).
 	const ariaRowCount = resolveAriaRowCount(
 		pagination,
 		useBodyRowCount({
@@ -326,6 +337,7 @@ export function useGridDataFrame<T>({
 			groupTotalRow,
 			columns: visibleColumns,
 			expansion,
+			sections,
 			manualSegments,
 			manualExpanded: manualGroupBody?.expanded,
 		}),
@@ -399,8 +411,8 @@ export function useGridDataFrame<T>({
 	// Opt-in row-sort FLIP (see `GridSortOptions.animate`), resolved to the plain body: it
 	// stands down under virtualization (windowed rows unmount on scroll, leaving no
 	// stable element to glide), under either grouping mode (whose group and leaf
-	// rows run their own reveals), and under master-detail (an open panel row would
-	// jump while its row glides). Row reorder is already mutually exclusive with an
+	// rows run their own reveals), under sections (whose subtitles do not glide),
+	// and under master-detail (an open panel row would jump while its row glides). Row reorder is already mutually exclusive with an
 	// active sort, and each row re-checks its own `sortable` besides, so no extra
 	// guard is needed here. Reduced motion does not stand it down: the rows keep
 	// their element and stop the glide (see `GridRow`), so a change to the

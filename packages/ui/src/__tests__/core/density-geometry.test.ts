@@ -272,8 +272,9 @@ const slotRamps = {
  *   - The `0` stop of the spacing scale (`gap.scale` and `space.scale`) is 0 at
  *     each step, for the same reason: a breakpoint switches it with a stop of
  *     the scale.
- *   - The end padding of the actions cell of a grid is 0 in a phone row, so
- *     that `sm` can switch it to the padding of a cell.
+ *   - The end padding of the actions cell of a grid, and the start padding of
+ *     a subtitle above rows with pictures, are 0 in a phone row, so that `sm`
+ *     can switch them to the padding of a cell.
  *   - The scale of a calendar is `sm` to `lg`. Its own ramps give `xs` the
  *     value of `sm` and `xl` the value of `lg`. Thus its static skeleton in an
  *     `xs` or `xl` scope has the box of the calendar, which renders at its
@@ -294,6 +295,7 @@ const sharedRamps = new Set([
 	'space.shell.top.none',
 	'space.shell.headless.none',
 	'space.scale.p.0',
+	'space.cell.phone.start#0',
 	'space.cell.phone.end#0',
 	'space.scale.px.0',
 	'space.scale.py.0',

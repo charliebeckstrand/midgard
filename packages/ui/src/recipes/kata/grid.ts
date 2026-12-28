@@ -391,6 +391,8 @@ export const k = {
 			'flex-wrap',
 			"before:order-2 before:basis-full before:content-[''] sm:before:content-none",
 			'border-b last:border-b-0 sm:border-b-0',
+			// The last row of a section (see `row.section`) ends without a rule.
+			'[&:has(+[data-grid-section])]:border-b-0',
 			...border.color.subtle,
 			'bg-[image:linear-gradient(var(--row-wash),var(--row-wash))] sm:bg-none',
 		],
@@ -431,7 +433,12 @@ export const k = {
 			// The wash is on the row, as for the other cells (see `cell.base`).
 			cell: 'absolute inset-y-0 start-0 col-start-3 flex items-center p-0 [--row-wash:initial] sm:hidden',
 			box: 'flex items-center justify-center',
+			// The subtitle of a section starts at the edge of the pictures.
+			section: dan.space.cell.phone.start,
 		},
+		// The subtitle of the first section has less space above it, because no row comes before it.
+		section:
+			'[tr:first-child>&]:pt-[calc(var(--grid-row-padding)/2)] sm:[tr:first-child>&]:pt-(--grid-row-padding)',
 		// The classes that take the place of a class of the cell itself. They go before
 		// the `className` of the column, which thus wins over them. Each reads one
 		// property that changes at `sm`, so the column drops the two values with it.
@@ -706,6 +713,12 @@ export const k = {
 		clickable: 'cursor-pointer',
 		// A row that `isRowLoading` marks, while it waits on data (`hannou.busy`).
 		loading: busy,
+		section: {
+			// The subtitle of a section. Its block padding is that of a cell at both
+			// edges, so the space above it and below it is the same. It takes no
+			// press, so it takes no wash under the pointer.
+			cell: [text.muted, 'font-medium', 'py-(--grid-row-padding)', '[--row-wash:initial]'],
+		},
 		group: {
 			// A 2px rail down the group's leading edge, keyed by color, so a cell reads
 			// `rail[group.color ?? 'neutral']` (see {@link railLayer}). The first cell
