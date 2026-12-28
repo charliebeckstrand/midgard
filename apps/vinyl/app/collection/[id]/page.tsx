@@ -13,19 +13,23 @@ import { readSharedCollection } from '@/server/collection'
 import { SETTINGS_COOKIE } from '@/utilities/collection-settings'
 
 export const metadata: Metadata = {
+	title: 'Record collection',
 	description: 'A record collection.',
 	// The link is for the people whom the owner gives it to, so no search engine lists it.
 	robots: { index: false },
 }
 
-/** The page reads the collection before it renders, so a link that shows none answers with a `404`. */
+/**
+ * The page reads the collection before it renders, so a link that shows none has
+ * only the "not found" page. Next has sent the status by then, and it is `200`.
+ */
 export const instant = false
 
 /**
  * The collection that its owner shares by a link. It only reads, and needs no
  * session. The owner sees it as each visitor does.
  */
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+export default async function Page({ params }: PageProps<'/collection/[id]'>) {
 	const { id } = await params
 
 	const [stored, session, jar] = await Promise.all([

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 	title: appTitle('Vinyl'),
 	description: 'Your record collection.',
 	// A message app has no session, so the proxy sends it to the sign-in for each
-	// link. Without this title, the preview of each link says "Sign in".
+	// link but that of a shared collection. Without this title, their preview says "Sign in".
 	openGraph: { title: 'Vinyl' },
 }
 

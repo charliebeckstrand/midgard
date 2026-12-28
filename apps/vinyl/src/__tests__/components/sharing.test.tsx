@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'auth'
 import { seed } from 'shared/queries'
 import { writeCookie } from 'ui/core'
@@ -210,6 +210,46 @@ describe('a shared page', () => {
 		expect(screen.queryByRole('checkbox')).toBeNull()
 	})
 
+	it('selects no record with a long press', async () => {
+		vi.useFakeTimers()
+
+		try {
+			setup()
+
+			const cover = screen.getByRole('link', { name: /In Rainbows/ })
+
+			fireEvent.pointerDown(cover, { pointerType: 'touch', isPrimary: true })
+
+			act(() => vi.advanceTimersByTime(1000))
+
+			fireEvent.pointerUp(cover, { pointerType: 'touch', isPrimary: true })
+
+			expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
+
+			expect(document.querySelector('[aria-pressed="true"]')).toBeNull()
+		} finally {
+			cleanup()
+
+			vi.runAllTimers()
+
+			vi.useRealTimers()
+		}
+	})
+
+	it('has no price and no checkbox in the Grid', async () => {
+		writeCookie(SETTINGS_COOKIE, '{"view":"grid","hidden":[]}')
+
+		setup()
+
+		const grid = await screen.findByRole('grid', { name: 'Records' })
+
+		expect(within(grid).getByRole('columnheader', { name: 'Condition' })).toBeInTheDocument()
+
+		expect(within(grid).queryByRole('columnheader', { name: 'Paid' })).toBeNull()
+
+		expect(within(grid).queryByRole('checkbox')).toBeNull()
+	})
+
 	it('leads the signed-in reader to their own collection', async () => {
 		setup({ signedIn: true })
 
@@ -261,7 +301,11 @@ describe('a shared page', () => {
 
 		expect(screen.queryByRole('link', { name: /Pastel Blues/ })).toBeNull()
 
-		fireEvent.click(screen.getByRole('link', { name: 'All records' }))
+		const all = screen.getByRole('link', { name: 'All records' })
+
+		expect(all).toHaveAttribute('href', '/collection/c1')
+
+		fireEvent.click(all)
 
 		expect(window.location.pathname + window.location.search).toBe('/collection/c1')
 

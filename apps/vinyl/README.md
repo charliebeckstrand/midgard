@@ -172,5 +172,6 @@ A scan that matches none, or more than one, goes on in the search.
 
 ## The link preview
 
-Each link of the app gives a message app the same preview: the name, the description, and `app/opengraph-image.png`.
-A message app has no session, so the proxy sends it to the sign-in, and the preview reads no record of a person.
+Each link of the app gives a message app a preview with the name of the app and `app/opengraph-image.png`.
+A message app has no session, so the proxy sends it to the sign-in.
+The link of a shared collection opens its page, and the preview of that link names no record and no person.

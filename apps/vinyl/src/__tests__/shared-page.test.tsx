@@ -23,7 +23,8 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('next/headers', () => ({ cookies: async () => new Map() }))
 
-const open = () => Page({ params: Promise.resolve({ id: 'c1' }) })
+const open = () =>
+	Page({ params: Promise.resolve({ id: 'c1' }), searchParams: Promise.resolve({}) })
 
 beforeEach(() => {
 	vi.mocked(getSession).mockReset().mockResolvedValue(undefined)
