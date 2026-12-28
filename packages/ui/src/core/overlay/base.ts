@@ -34,12 +34,13 @@
  * the filter a layer of its own while the panel moves, and in the frame before.
  *
  * An overlay under another overlay is a part of the page of the top overlay,
- * so it is dim too. When the lower overlay closes, it has no dim at once, also
- * while the top overlay is open or plays its exit. Its root has
- * {@link CLOSED_OVERLAY_ATTRIBUTE} for its exit. A filter on the root holds
- * the panel that slides out, and WebKit then paints the slide in a buffer of
- * the filter. On iOS, that buffer clips the panel to the part above the
- * on-screen keyboard, and the slide drops frames.
+ * so it is dim too. Its panel has the mark, and its root does not, because a
+ * filter on the root takes the blur from a glass panel. When the lower overlay
+ * closes, it has no dim at once, also while the top overlay is open or plays its
+ * exit. Its root has {@link CLOSED_OVERLAY_ATTRIBUTE} for its exit. With a filter
+ * on the panel that slides out, WebKit paints the slide in a buffer of the
+ * filter. On iOS, that buffer clips the panel to the part above the on-screen
+ * keyboard, and the slide drops frames.
  */
 
 import type { PluginCreator } from 'tailwindcss/plugin'
@@ -99,11 +100,12 @@ export const handler: PluginCreator = ({ addBase }) => {
 		[`:root.dark ${flat}`]: { filter: filters.dark.flat },
 		[`:root.dark ${glass}, ${root}.dark ${flat}`]: { filter: filters.dark.glass },
 		[`[${HELD_DIM_ATTRIBUTE}]`]: { 'will-change': 'filter' },
-		// The rule wins over the dim of each mode and each surface, whatever the
-		// specificity of their selectors.
-		[`[${PAGE_DIM_ATTRIBUTE}][${CLOSED_OVERLAY_ATTRIBUTE}]`]: {
+		// The filter wins over the dim of each mode and each surface, whatever the
+		// specificity of their selectors. The inline `will-change` of the panel wins over
+		// this one, so the panel keeps its own layer for the slide.
+		[`[${CLOSED_OVERLAY_ATTRIBUTE}] [${PAGE_DIM_ATTRIBUTE}]`]: {
 			filter: 'none !important',
-			'will-change': 'auto !important',
+			'will-change': 'auto',
 		},
 	})
 }

@@ -186,4 +186,19 @@ describe('page dim under an overlay', () => {
 
 		await waitFor(() => expect(earlier).toHaveAttribute('data-page-dim', 'flat'))
 	})
+
+	// The portal of a float holds no overlay. The float is above the layer of the
+	// overlay, so only the mark on its portal dims it, as when a menu fades out
+	// under the Dialog that it opened.
+	it('dims the portal of a float', async () => {
+		const portal = attach(document.createElement('div'))
+
+		portal.setAttribute('data-floating-ui-portal', '')
+
+		portal.appendChild(document.createElement('section')).className = `absolute ${sou.float}`
+
+		openDialog()
+
+		await waitFor(() => expect(portal).toHaveAttribute('data-page-dim', 'flat'))
+	})
 })
