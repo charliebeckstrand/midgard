@@ -1,4 +1,4 @@
-import { use, useEffect, useMemo } from 'react'
+import { use, useEffect, useMemo, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Button } from '../../components/button'
 import type { CommandPaletteProps } from '../../components/command-palette'
@@ -16,6 +16,7 @@ import {
 	useCommandPaletteDeferredQuery,
 } from '../../components/command-palette'
 import { useCommandPaletteQuery } from '../../components/command-palette/use-command-palette-query'
+import { DialogHeader, DialogTitle } from '../../components/dialog'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { GlassSurfacesContext } from '../../primitives/glass/context'
 import { VirtualItemSourceContext } from '../../primitives/virtual/context'
@@ -1972,6 +1973,94 @@ describe('CommandPalette uncontrolled mode', () => {
 		})
 
 		expect(bySlot(document.body, 'command-palette-input')).toBeInTheDocument()
+	})
+})
+
+describe('CommandPalette page', () => {
+	/** The palette with a page for the picked item, and a way back in the page. */
+	function PagedPalette() {
+		const [picked, setPicked] = useState<string>()
+
+		return (
+			<CommandPalette
+				open
+				page={
+					picked && (
+						<DialogHeader>
+							<DialogTitle>{picked}</DialogTitle>
+							<button type="button" onClick={() => setPicked(undefined)}>
+								Back
+							</button>
+						</DialogHeader>
+					)
+				}
+			>
+				{FILTER_ITEMS.map((label) => (
+					<CommandPaletteItem key={label} closeOnAction={false} onAction={() => setPicked(label)}>
+						{label}
+					</CommandPaletteItem>
+				))}
+			</CommandPalette>
+		)
+	}
+
+	/** Opens the page of the second item with the keyboard. */
+	async function openPage() {
+		const user = setupUser()
+
+		renderUI(<PagedPalette />)
+
+		await inputFocused()
+
+		await user.type(screen.getByRole('combobox'), 'a')
+
+		await user.keyboard('{ArrowDown}{Enter}')
+
+		return user
+	}
+
+	it('shows the page in the place of the search, in the same dialog', async () => {
+		await openPage()
+
+		const dialog = screen.getByRole('dialog', { name: 'Beta' })
+
+		expect(dialog).toHaveFocus()
+
+		expect(screen.queryByRole('combobox')).toBeNull()
+
+		expect(screen.queryByRole('option')).toBeNull()
+	})
+
+	it('goes back to the same query and highlight, with the focus on the field', async () => {
+		const user = await openPage()
+
+		await user.click(screen.getByRole('button', { name: 'Back' }))
+
+		const input = screen.getByRole('combobox')
+
+		expect(input).toHaveFocus()
+
+		expect(input).toHaveValue('a')
+
+		expect(screen.getByRole('option', { selected: true })).toHaveTextContent('Beta')
+	})
+
+	it('keeps the focus off the field on a device with no hover, so that no keyboard opens', async () => {
+		stubMatchMedia((query) => query === NO_HOVER_QUERY)
+
+		const user = setupUser()
+
+		renderUI(<PagedPalette />)
+
+		await inputFocused()
+
+		await user.click(screen.getByRole('option', { name: 'Beta' }))
+
+		await user.click(screen.getByRole('button', { name: 'Back' }))
+
+		await waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus())
+
+		expect(screen.getByRole('combobox')).not.toHaveFocus()
 	})
 })
 

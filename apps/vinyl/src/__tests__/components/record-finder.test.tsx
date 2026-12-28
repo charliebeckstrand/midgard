@@ -127,20 +127,46 @@ it('opens the search and the scanner from an empty collection', async () => {
 })
 
 describe('the search', () => {
-	it('lists the albums, and opens the one that the reader picks', async () => {
+	it('lists the albums, and shows the one that the reader picks in the place of the results', async () => {
 		setup()
 
 		await search('rainbows ')
 
+		const panel = screen.getByRole('dialog')
+
 		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
 
-		const drawer = await screen.findByRole('dialog', { name: 'In Rainbows' })
+		expect(screen.getByRole('dialog', { name: 'In Rainbows' })).toBe(panel)
 
-		expect(await within(drawer).findByText('15 Step')).toBeInTheDocument()
+		expect(await within(panel).findByText('15 Step')).toBeInTheDocument()
+
+		expect(screen.queryByRole('combobox', { name: 'Search' })).toBeNull()
 
 		expect(searchCatalog).toHaveBeenCalledExactlyOnceWith('rainbows', expect.anything())
 
 		expect(fetchRelease).toHaveBeenCalledWith('united', expect.anything())
+	})
+
+	it('goes back from an album to the same results', async () => {
+		setup()
+
+		await search('rainbows')
+
+		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
+
+		const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+
+		expect(trail.getByText('In Rainbows').closest('[aria-current]')).not.toBeNull()
+
+		fireEvent.click(trail.getByRole('link', { name: 'Search' }))
+
+		expect(screen.getByRole('combobox', { name: 'Search' })).toHaveValue('rainbows')
+
+		expect(screen.getByRole('option', { name: /In Rainbows/ })).toBeInTheDocument()
+
+		expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull()
+
+		expect(searchCatalog).toHaveBeenCalledOnce()
 	})
 
 	it('gives the title, the artist, and the year each a line', async () => {
@@ -177,7 +203,7 @@ describe('the search', () => {
 		expect(mark.closest('[role="option"]')).toHaveTextContent('In Rainbows')
 	})
 
-	it('keeps the drawer open on an album that the reader adds', async () => {
+	it('stays on an album that the reader adds', async () => {
 		setup()
 
 		await search('rainbows')
@@ -558,7 +584,7 @@ describe('a scan', () => {
 describe('the search of the collection', () => {
 	const kidA = makeRecord({ id: 'r2', title: 'Kid A', cover: undefined, year: 2000 })
 
-	it('lists the records at once, and opens the one that the reader picks', async () => {
+	it('lists the records at once, and shows the one that the reader picks', async () => {
 		setup(<HeaderFinder />, [makeRecord(), kidA])
 
 		await search('kid')
@@ -577,9 +603,56 @@ describe('the search of the collection', () => {
 
 		fireEvent.click(record)
 
-		expect(window.location.search).toBe('?record=r2')
+		expect(await screen.findByRole('dialog', { name: 'Kid A' })).toBeInTheDocument()
+
+		expect(screen.getByRole('button', { name: 'Record actions' })).toBeInTheDocument()
+
+		// The page under the search opens no drawer.
+		expect(window.location.search).toBe('')
 
 		expect(searchCatalog).not.toHaveBeenCalled()
+
+		fireEvent.click(screen.getByRole('link', { name: 'Search' }))
+
+		expect(screen.getByRole('combobox', { name: 'Search collection' })).toHaveValue('kid')
+	})
+
+	it('goes back to the results after the reader removes the record', async () => {
+		setup(<HeaderFinder />, [makeRecord(), kidA])
+
+		await search('')
+
+		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
+
+		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Record actions' }))
+
+		fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove' }))
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Remove' }))
+
+		await waitFor(() => expect(removeRecords).toHaveBeenCalledExactlyOnceWith(['r2']))
+
+		expect(await screen.findByRole('combobox', { name: 'Search collection' })).toBeInTheDocument()
+
+		await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
+	})
+
+	it('closes for the records of a folder', async () => {
+		setup(<HeaderFinder />, [{ ...kidA, folderId: 'office' }])
+
+		await search('kid')
+
+		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
+
+		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
+
+		fireEvent.click(await screen.findByRole('link', { name: 'Office' }))
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		expect(window.location.search).toBe('?folder=office')
 	})
 
 	it('starts with every record again at the next open', async () => {
@@ -590,6 +663,8 @@ describe('the search of the collection', () => {
 		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
 
 		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
@@ -628,20 +703,17 @@ describe('the link of an artist', () => {
 			},
 		],
 		['the scanner', scan],
-	])(
-		'closes the drawer of an album from %s, and shows the records of the artist',
-		async (_, find) => {
-			setup(<HeaderFinder />, [makeRecord()])
+	])('closes an album from %s, and shows the records of the artist', async (_, find) => {
+		setup(<HeaderFinder />, [makeRecord()])
 
-			await find()
+		await find()
 
-			fireEvent.click(await screen.findByRole('link', { name: 'Radiohead' }))
+		fireEvent.click(await screen.findByRole('link', { name: 'Radiohead' }))
 
-			await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-			expect(window.location.search).toBe('?artist=radiohead')
+		expect(window.location.search).toBe('?artist=radiohead')
 
-			expect(screen.queryByText('Camera')).toBeNull()
-		},
-	)
+		expect(screen.queryByText('Camera')).toBeNull()
+	})
 })

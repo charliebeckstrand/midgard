@@ -1,1 +1,2 @@
-export { type PickedAlbum, ReleaseDrawer, type ReleaseDrawerProps } from './release-drawer'
+export { ReleaseDrawer, type ReleaseDrawerProps } from './release-drawer'
+export { ReleasePage, type ReleasePageProps } from './release-page'

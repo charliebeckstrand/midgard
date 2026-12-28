@@ -25,7 +25,7 @@ It then has the name of the folder or of the artist in the title (`src/hooks/use
 The list has no tracks, and the browser reads them after the page shows (see [The tracks](#the-tracks)).
 The address names the open record, as `/?record={id}`, so Back closes it (`src/hooks/use-collection-address.ts`).
 It can also name an artist, as `/?artist={id}` with the id of MusicBrainz, and then the page shows the records of that artist.
-The name of an artist in a drawer is that link, where the collection has a record of the artist.
+The name of an artist on an open record is that link, where the collection has a record of the artist.
 In the same way, `/?folder={id}` shows the records of a folder, and `/?folder=none` those in no folder.
 
 A record is in one folder, or in none.
@@ -79,9 +79,9 @@ After an add, the same button is Undo.
 After a scan that matches one album, an add goes back to the camera for the next sleeve.
 A record that the catalog does not have comes only from an import, and it has no artist link, because MusicBrainz gives it no id.
 
-The drawer of a record shows its facts and its photos, and its menu edits or removes the record.
+An open record shows its facts and its photos, and its menu edits or removes the record.
 On a phone, the facts end with the genres and the rating, and "Show more" has the others (`src/components/record-view/record-facts.tsx`).
-The drawer of the search has the genres under "Show more" from the start, because they load last.
+An album of the catalog has the genres under "Show more" from the start, because they load last.
 They then do not move the tracks while the list is closed.
 A press on a star of the row "Rating" saves at once.
 The form is in `src/components/edit-drawer`, and each field is optional.
@@ -118,7 +118,7 @@ On a phone, the tracks are the last part of the drawer, and each one shows.
 A drawer can open before its tracks are there, for example from a link to a record, and then they do not move it.
 On a wide screen, their column is not higher than the cover, unless a first title is too high for it.
 On a phone, their box has a height of its own, and a longer list scrolls.
-The drawer of the search always has this box.
+An album of the catalog always has this box.
 
 A shared page reads the tracks in the same way.
 It saves none, and asks the catalog only for the record that the visitor opens.
@@ -208,6 +208,12 @@ Few old records have a barcode in MusicBrainz, and nearly all have a catalog num
 Thus one field takes a title, an artist, a barcode, or the number on the spine (`src/utilities/catalog-query.ts`).
 A switch beside the field changes the search from every record to the collection.
 The browser has the list of the collection, so that search takes the same kinds of text with no request (`src/utilities/search-records.ts`).
+
+A pick shows in the search, in the place of the results, with the trail "Search > {album}" for a title.
+"Search" goes back to the same results, at the same scroll place.
+An album of the catalog comes from `src/components/release-drawer`, and a record of the collection from `src/components/record-drawer`.
+Each has the same parts in the search as in its drawer (`src/components/album-panel`).
+The address does not name a record that shows in the search.
 
 MusicBrainz has no field for the color of the vinyl.
 People write it in the note of a release, such as `transparent red, orange/black splatter`, and `src/utilities/vinyl-look.ts` reads it from there.

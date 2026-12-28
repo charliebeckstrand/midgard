@@ -7,6 +7,7 @@ export default {
 		'with-descriptions',
 		'with-note',
 		'search-scope',
+		'with-page',
 		'custom-footer',
 		'virtualized',
 	],

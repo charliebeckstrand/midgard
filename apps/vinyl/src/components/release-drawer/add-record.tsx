@@ -17,7 +17,7 @@ export type AddRecordProps = {
 	/** The pressing with its tracks, once it loads. */
 	release?: Release
 	/** Fires with the stored record. */
-	onAdded: (record: VinylRecord) => void
+	onAdded?: (record: VinylRecord) => void
 }
 
 /**
@@ -62,7 +62,7 @@ export function AddRecord({ pressingId, release, onAdded }: AddRecordProps) {
 					else if (release)
 						add.mutate(
 							{ ...releaseDraft(release), folderId },
-							{ onSuccess: (record) => onAdded(record) },
+							{ onSuccess: (record) => onAdded?.(record) },
 						)
 				}}
 			>

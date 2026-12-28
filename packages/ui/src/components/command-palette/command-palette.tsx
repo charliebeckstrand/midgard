@@ -2,13 +2,15 @@
 
 import { Search } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
-import { useMemo } from 'react'
+import { Activity, useLayoutEffect, useMemo, useRef } from 'react'
 import type { KeybindingFilter, KeybindingsMap } from 'tinykeys'
 import { defaultKeybindingsHandlerIgnore } from 'tinykeys'
 import { useControllableFlag } from '../../hooks/use-controllable'
 import { useKeybindings } from '../../hooks/use-keybindings'
 import { ControlActions } from '../../primitives/control/control-actions'
+import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { keepInputFocus } from '../../primitives/focus/focus-press'
+import { useFocusPanelReturn } from '../../primitives/focus/use-focus-panel-return'
 import { useIntl } from '../../primitives/intl/context'
 import { defineMessages, intlMessages } from '../../primitives/intl/intl-messages'
 import { PanelClose } from '../../primitives/panel/panel-close'
@@ -19,8 +21,9 @@ import { k } from '../../recipes/kata/command-palette'
 import type { DialogPanelVariants } from '../../recipes/kata/dialog'
 import { hasContent } from '../../utilities/children'
 import { isComposing } from '../../utilities/is-composing'
+import { NO_HOVER_QUERY, matchesMediaQuery } from '../../utilities/media-query'
 import { ButtonCloseX } from '../button/button-close-x'
-import type { DialogProps } from '../dialog'
+import type { DialogHeight, DialogProps } from '../dialog'
 import { Dialog, DialogBody, DialogFooter, DialogPanel } from '../dialog'
 import { Icon } from '../icon'
 import { Input } from '../input'
@@ -71,6 +74,13 @@ export type CommandPaletteProps = Pick<DialogProps, 'open' | 'defaultOpen'> &
 	> & {
 		/** The width of the panel, as the `width` of {@link DialogPanel} gives it. @defaultValue '2xl' */
 		width?: DialogPanelVariants['width']
+		/**
+		 * How the panel takes the height of its content, as the `height` of
+		 * {@link DialogPanel} gives it. With `fit`, it travels between the heights of
+		 * the results and of a `page`.
+		 * @defaultValue 'auto'
+		 */
+		height?: DialogHeight
 		/**
 		 * Fires when the palette asks for a new open state, with that state. It asks
 		 * for `true` from `triggerShortcut` while closed. It asks for `false` from
@@ -129,6 +139,17 @@ export type CommandPaletteProps = Pick<DialogProps, 'open' | 'defaultOpen'> &
 		 */
 		footer?: ReactNode
 		/**
+		 * A page in the place of the search, such as the details of the item that the
+		 * reader picked. Build it from `DialogHeader`, `DialogBody`, and
+		 * `DialogFooter`, with a `DialogTitle` that names the panel and a way back,
+		 * such as a breadcrumb. The search comes back when the page leaves, with its query,
+		 * its highlight, and its scroll place. The item that opens the page takes
+		 * `closeOnAction={false}`.
+		 *
+		 * @defaultValue No page.
+		 */
+		page?: ReactNode
+		/**
 		 * Global shortcut that toggles the palette; tinykeys syntax, e.g.
 		 * `'$mod+KeyK'` (⌘K / Ctrl+K). Array for multiple bindings, `false` to
 		 * disable.
@@ -182,6 +203,9 @@ const DEFAULT_TRIGGER_SHORTCUT = '$mod+KeyK'
  * the highlight reaches items outside the rendered window.
  * Roving type-ahead stays off: the search input owns every printable key.
  * An X close at the end of the line of the search field closes the palette.
+ * A `page` hides the search and takes its place in the same panel, and the focus
+ * goes to the dialog. When the page leaves, the search field takes the focus. On
+ * a device with no hover, the dialog keeps it, so no keyboard opens.
  * The panel grows with the results up to its cap in the viewport, and the
  * results then scroll. The dialog panel of the palette stamps `data-open`
  * while it is open.
@@ -197,7 +221,9 @@ export function CommandPalette({
 	actions,
 	dismissOnBackdrop = true,
 	footer,
+	page,
 	width = '2xl',
+	height,
 	className,
 	triggerShortcut = DEFAULT_TRIGGER_SHORTCUT,
 	children,
@@ -255,6 +281,27 @@ export function CommandPalette({
 	// palette writes no "No results".
 	const searched = deferredQuery.trim() !== ''
 
+	const paged = hasContent(page)
+
+	// The page hides the search with the focus in it. The focus goes to the dialog, as at
+	// the open of a panel with no `initialFocus`, so a screen reader reads the name of the page.
+	const searchRef = useFocusPanelReturn(!paged, (search) =>
+		search.closest<HTMLElement>('[role="dialog"]'),
+	)
+
+	const wasPaged = useRef(paged)
+
+	// The way back leaves with the page. The search field takes the focus, so the arrow keys go on
+	// from the highlight. On a device with no hover, the focus would open the on-screen keyboard
+	// over the results, so the dialog keeps it.
+	useLayoutEffect(() => {
+		if (wasPaged.current && !paged && !matchesMediaQuery(NO_HOVER_QUERY)) {
+			focusFromInput(inputRef.current, { preventScroll: true })
+		}
+
+		wasPaged.current = paged
+	}, [paged, inputRef])
+
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
 			<DialogPanel
@@ -265,6 +312,7 @@ export function CommandPalette({
 				align="top"
 				dismissOnBackdrop={dismissOnBackdrop}
 				width={width}
+				height={height}
 				className={className}
 				initialFocus={inputRef}
 				// Names the dialog directly; the palette has no visible heading.
@@ -277,72 +325,79 @@ export function CommandPalette({
 					{/* A filtering consumer reads the deferred query alone, so a keystroke
 					    renders it one time and not also on the pass of the live query. */}
 					<DeferredQueryContext value={deferredQuery}>
-						<div data-slot="command-palette-search" className={results.search}>
-							<div className={results.field}>
-								<Input
-									ref={inputRef}
-									prefix={<Icon icon={Search} />}
-									role="combobox"
-									aria-label={placeholder}
-									// The listbox collapses on zero results, so the combobox reports it
-									// collapsed then (APG).
-									aria-expanded={open && !empty}
-									aria-haspopup="listbox"
-									aria-controls={listboxId}
-									aria-autocomplete="list"
-									data-slot="command-palette-input"
-									placeholder={placeholder}
-									value={query}
-									onChange={(event) => setQuery(event.target.value)}
-									onKeyDown={onKeyDown}
-								/>
-							</div>
-							{hasContent(actions) && (
-								<ControlActions
-									data-slot="command-palette-actions"
-									// The controls are beside the field, not in it, so they keep its size.
-									data-density={undefined}
-									className={results.actions}
+						{/* A hidden search keeps its results, its highlight, and its scroll place. */}
+						<Activity mode={paged ? 'hidden' : 'visible'}>
+							<div ref={searchRef} className="contents">
+								<div data-slot="command-palette-search" className={results.search}>
+									<div className={results.field}>
+										<Input
+											ref={inputRef}
+											prefix={<Icon icon={Search} />}
+											role="combobox"
+											aria-label={placeholder}
+											// The listbox collapses on zero results, so the combobox reports it
+											// collapsed then (APG).
+											aria-expanded={open && !empty}
+											aria-haspopup="listbox"
+											aria-controls={listboxId}
+											aria-autocomplete="list"
+											data-slot="command-palette-input"
+											placeholder={placeholder}
+											value={query}
+											onChange={(event) => setQuery(event.target.value)}
+											onKeyDown={onKeyDown}
+										/>
+									</div>
+									{hasContent(actions) && (
+										<ControlActions
+											data-slot="command-palette-actions"
+											// The controls are beside the field, not in it, so they keep its size.
+											data-density={undefined}
+											className={results.actions}
+										>
+											{actions}
+										</ControlActions>
+									)}
+									<PanelClose>
+										<ButtonCloseX slot="command-palette-dismiss" />
+									</PanelClose>
+								</div>
+								{/* A press on the chrome of the list, such as a heading or the gap
+								    between the rows, keeps the focus on the input, as a row does. */}
+								<DialogBody onMouseDown={keepInputFocus} className={results.base}>
+									<div
+										ref={attachList}
+										id={listboxId}
+										role="listbox"
+										aria-label={placeholder}
+										data-slot="command-palette-list"
+									>
+										<VirtualItemSourceContext value={virtualSources}>
+											{children}
+										</VirtualItemSourceContext>
+									</div>
+								</DialogBody>
+								{/* The listbox owns only options (`aria-required-children`), so the
+								    no-results status is an `<output>` after the body, which hides
+								    while the listbox is empty. The status stays in the accessibility
+								    tree, and it holds text only on zero results for a query: a live
+								    region speaks only a change of text. */}
+								<output
+									data-slot="command-palette-no-results"
+									className={results.empty}
+									onMouseDown={keepInputFocus}
 								>
-									{actions}
-								</ControlActions>
-							)}
-							<PanelClose>
-								<ButtonCloseX slot="command-palette-dismiss" />
-							</PanelClose>
-						</div>
-						{/* A press on the chrome of the list, such as a heading or the gap
-						    between the rows, keeps the focus on the input, as a row does. */}
-						<DialogBody onMouseDown={keepInputFocus} className={results.base}>
-							<div
-								ref={attachList}
-								id={listboxId}
-								role="listbox"
-								aria-label={placeholder}
-								data-slot="command-palette-list"
-							>
-								<VirtualItemSourceContext value={virtualSources}>
-									{children}
-								</VirtualItemSourceContext>
+									{empty && searched ? intl.formatMessage(intlMessages.noResults) : null}
+								</output>
+								{hasContent(footer) && (
+									<DialogFooter data-slot="command-palette-footer">{footer}</DialogFooter>
+								)}
 							</div>
-						</DialogBody>
-						{/* The listbox owns only options (`aria-required-children`), so the
-						    no-results status is an `<output>` after the body, which hides
-						    while the listbox is empty. The status stays in the accessibility
-						    tree, and it holds text only on zero results for a query: a live
-						    region speaks only a change of text. */}
-						<output
-							data-slot="command-palette-no-results"
-							className={results.empty}
-							onMouseDown={keepInputFocus}
-						>
-							{empty && searched ? intl.formatMessage(intlMessages.noResults) : null}
-						</output>
-						{hasContent(footer) && (
-							<DialogFooter data-slot="command-palette-footer">{footer}</DialogFooter>
-						)}
+						</Activity>
 					</DeferredQueryContext>
 				</QueryContext>
+
+				{page}
 			</DialogPanel>
 		</Dialog>
 	)

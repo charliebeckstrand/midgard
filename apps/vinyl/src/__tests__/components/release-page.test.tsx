@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { CommandPalette } from 'ui/command-palette'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchAlbum, fetchAlbumTracks, fetchRelease } from '../../api/catalog-api'
 import { createRecord, removeRecords } from '../../api/records-api'
-import { ReleaseDrawer } from '../../components/release-drawer'
+import { ReleasePage } from '../../components/release-drawer'
 import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { Album, VinylRecord } from '../../types'
@@ -50,9 +51,11 @@ beforeEach(() => {
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
 
 	onLeave.mockReset()
+
+	onReturn.mockReset()
 })
 
-const onAdded = vi.fn()
+const onReturn = vi.fn()
 
 const onLeave = vi.fn()
 
@@ -66,12 +69,12 @@ function setup(album: Album = makeAlbum(), held: VinylRecord[] | null = []) {
 	render(
 		<QueryClientProvider client={client}>
 			<UIProvider>
-				<ReleaseDrawer
-					picked={{ album, scanned: false }}
-					onClose={() => {}}
-					onAdded={onAdded}
-					onLeave={onLeave}
-				/>
+				<CommandPalette
+					open
+					page={<ReleasePage album={album} onReturn={onReturn} onLeave={onLeave} />}
+				>
+					{null}
+				</CommandPalette>
 			</UIProvider>
 		</QueryClientProvider>,
 	)
@@ -94,12 +97,12 @@ it('shows the pressing from the country of the reader first', async () => {
 	expect(screen.getByRole('combobox', { name: 'Pressing' })).toHaveTextContent('United pressing')
 })
 
-it('lets the keyboard scroll the drawer to the tracks', async () => {
+it('lets the keyboard scroll the album to the tracks', async () => {
 	setup()
 
 	const track = await screen.findByText('Bodysnatchers')
 
-	expect(track.closest('[data-slot="drawer-body"]')).toHaveAttribute('tabindex', '0')
+	expect(track.closest('[data-slot="dialog-body"]')).toHaveAttribute('tabindex', '0')
 })
 
 /** Each fact that shows, as its term and its value. */
@@ -356,8 +359,6 @@ it('adds the pressing with one press, and takes it back', async () => {
 	expect(createRecord).toHaveBeenCalledExactlyOnceWith(
 		expect.objectContaining({ title: 'In Rainbows', releaseId: 'united' }),
 	)
-
-	expect(onAdded).toHaveBeenCalledExactlyOnceWith(makeRecord())
 
 	fireEvent.click(button)
 

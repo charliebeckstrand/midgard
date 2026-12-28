@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { createContext } from 'ui/core'
 import { useIntentLoad, useKeybindings } from 'ui/hooks'
 import { useSharedId } from '../../hooks/use-shared-id'
+import type { Album } from '../../types'
 import type { SearchScope } from '../record-search'
 import type { FinderPanelsProps } from './finder-panels'
 
@@ -16,6 +17,10 @@ export type FinderSearch = {
 	query: string
 	/** The text for the catalog: what the field had when the reader last stopped typing. */
 	asked: string
+	/** The album of the catalog that shows in the place of the results. */
+	album?: Album
+	/** The id of the record of the collection that shows in the place of the results. */
+	recordId?: string
 }
 
 /** The part of the finder that is open. */
@@ -45,19 +50,19 @@ export function useFinderPress(part: 'openSearch' | 'openScan') {
 type Panels = { FinderPanels: ComponentType<FinderPanelsProps> }
 
 /**
- * Loads the search, the scanner, and the drawer of a record. The page loads
+ * Loads the search, the scanner, and the drawer of an album. The page loads
  * them in idle time after the hydration, so the first paint does not wait for
  * them and the first open does not either.
  */
 const loadPanels = (): Promise<Panels> => import('./finder-panels')
 
-/** Loads the search of a shared page, without the code of the scanner and of the drawer that adds a record. */
+/** Loads the search of a shared page, without the code of the scanner and of the part that adds a record. */
 const loadSharedPanels = (): Promise<Panels> => import('./shared-panels')
 
 /**
- * Finds a record in the catalog: the search, the scanner, and the drawer of the
- * record that the reader picks. The header and an empty collection both open
- * them, so the state lives above the two.
+ * Finds a record: the search, which also shows what the reader picks, the
+ * scanner, and the drawer of the album that a scan matches. The header and an
+ * empty collection both open them, so the state lives above the two.
  *
  * @remarks ⌘K or Ctrl+K opens the search, as in Places. This component holds the shortcut until the
  * search loads, and then the search holds it.
