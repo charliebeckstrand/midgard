@@ -1,20 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import {
-	Drawer,
-	DrawerBody,
-	DrawerDescription,
-	DrawerHeader,
-	DrawerPanel,
-	DrawerTitle,
-} from 'ui/drawer'
+import { Drawer, DrawerBody, DrawerHeader, DrawerPanel } from 'ui/drawer'
 import { useHeldOnClose } from 'ui/hooks'
 import { Flex } from 'ui/structure/flex'
-import { Stack } from 'ui/structure/stack'
 import { useAskToRemove } from '../../hooks/use-ask-to-remove'
 import { useRemoveRecords } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
+import { AlbumHeading } from '../album-heading'
 import { ArtistCredit } from '../artist-credit'
 import { CoverDrawer } from '../cover-drawer'
 import { EditDrawer } from '../edit-drawer'
@@ -64,13 +57,9 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 						<>
 							<DrawerHeader closable>
 								<Flex justify="between" align="center" gap="md">
-									<Stack gap="sm" className="min-w-0">
-										<DrawerTitle>{shown.title}</DrawerTitle>
-
-										<DrawerDescription>
-											<ArtistCredit artist={shown.artist} artists={shown.artists} />
-										</DrawerDescription>
-									</Stack>
+									<AlbumHeading title={shown.title}>
+										<ArtistCredit artist={shown.artist} artists={shown.artists} />
+									</AlbumHeading>
 
 									<RecordMenu
 										record={shown}

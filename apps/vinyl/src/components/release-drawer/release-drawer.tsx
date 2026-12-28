@@ -1,16 +1,9 @@
 'use client'
 
-import {
-	Drawer,
-	DrawerBody,
-	DrawerDescription,
-	DrawerFooter,
-	DrawerHeader,
-	DrawerPanel,
-	DrawerTitle,
-} from 'ui/drawer'
+import { Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerPanel } from 'ui/drawer'
 import { useHeldOnClose } from 'ui/hooks'
 import type { Album, VinylRecord } from '../../types'
+import { AlbumHeading } from '../album-heading'
 import { ArtistCredit } from '../artist-credit'
 import { AddRecord } from './add-record'
 import { ReleaseDetails } from './release-details'
@@ -53,15 +46,13 @@ function AlbumPanel({
 	return (
 		<>
 			<DrawerHeader closable>
-				<DrawerTitle>{album.title}</DrawerTitle>
-
-				<DrawerDescription>
+				<AlbumHeading title={album.title}>
 					<ArtistCredit
 						artist={album.artist}
 						artists={choice.release.data?.artists}
 						onFollow={onLeave}
 					/>
-				</DrawerDescription>
+				</AlbumHeading>
 			</DrawerHeader>
 
 			<DrawerBody>
