@@ -11,7 +11,7 @@
 // when a case calls it.
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
-import { afterEach, inject } from 'vitest'
+import { afterEach, inject, vi } from 'vitest'
 
 declare module 'vitest' {
 	interface ProvidedContext {
@@ -33,6 +33,15 @@ globalThis.Request = class extends Request {
 configure({ asyncUtilTimeout: inject('asyncUtilTimeout') })
 
 if (typeof window !== 'undefined') {
+	// A clock with `shouldAdvanceTime` goes on after jsdom is gone, and a late timer of
+	// React Query then throws. jsdom draws its frames on the fake clock too, so the clock
+	// goes only with no timer left. The hooks run last to first, so this is after the unmount.
+	afterEach(() => {
+		if (vi.isFakeTimers()) vi.runAllTimers()
+
+		vi.useRealTimers()
+	})
+
 	// The config sets no `globals`, so Testing Library does not unmount on its own.
 	afterEach(cleanup)
 
