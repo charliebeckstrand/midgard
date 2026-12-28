@@ -76,11 +76,13 @@ async function openImport() {
 }
 
 /** Gives the dialog a file. */
-async function chooseFile(dialog: HTMLElement, text: string, name = 'collection.csv') {
+async function chooseFile(dialog: HTMLElement, content: string | File, name = 'collection.csv') {
+	const file = content instanceof File ? content : new File([content], name, { type: 'text/csv' })
+
 	const input = dialog.querySelector('input[type="file"]') as HTMLInputElement
 
 	await act(async () => {
-		fireEvent.change(input, { target: { files: [new File([text], name, { type: 'text/csv' })] } })
+		fireEvent.change(input, { target: { files: [file] } })
 	})
 }
 
@@ -125,6 +127,79 @@ it('leaves out the records that the collection has, and those that are not on vi
 	expect(within(dialog).getByText('1 not on vinyl')).toBeInTheDocument()
 
 	expect(within(dialog).getByRole('button', { name: 'Import 1 record' })).toBeInTheDocument()
+})
+
+it('counts a second copy as new, and a record that the catalog finds under another name as not new', async () => {
+	const held = [rainbows, makeRecord({ id: 'r2', title: 'Kid A', releaseId: 'kid-a' })]
+
+	vi.mocked(fetchRecords).mockResolvedValue(held)
+
+	setup(held)
+
+	const dialog = await openFromMenu()
+
+	await chooseFile(
+		dialog,
+		`${writeFile('Kid A (Reissue)')}\nRadiohead,In Rainbows,LP,,\nRadiohead,In Rainbows,LP,,`,
+	)
+
+	expect(within(dialog).getByText('1 already in your collection')).toBeInTheDocument()
+
+	expect(vi.mocked(fetchMatches).mock.calls[0]?.[0].map(({ title }) => title)).toEqual([
+		'Kid A (Reissue)',
+		'In Rainbows',
+	])
+
+	await act(async () =>
+		answer((title) => (title === 'Kid A (Reissue)' ? { releaseId: 'kid-a' } : null)),
+	)
+
+	const submit = await within(dialog).findByRole('button', { name: 'Import 1 record' })
+
+	expect(submit).toBeEnabled()
+
+	expect(within(dialog).getByText('2 already in your collection')).toBeInTheDocument()
+
+	fireEvent.click(submit)
+
+	expect(await screen.findByText('1 record added')).toBeInTheDocument()
+
+	expect(vi.mocked(importRecords).mock.calls[0]?.[0]).toMatchObject([{ title: 'In Rainbows' }])
+})
+
+it('leaves the dialog open when an earlier import ends', async () => {
+	let finish = (_ids: string[]) => {}
+
+	vi.mocked(importRecords).mockImplementation(() => new Promise((resolve) => (finish = resolve)))
+
+	setup()
+
+	const first = await openFromMenu()
+
+	await chooseFile(first, writeFile('Aja'))
+
+	await act(async () => answer(() => null))
+
+	fireEvent.click(await within(first).findByRole('button', { name: 'Import 1 record' }))
+
+	await waitFor(() => expect(importRecords).toHaveBeenCalled())
+
+	fireEvent.click(within(first).getByRole('button', { name: 'Cancel' }))
+
+	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+	const second = await openFromMenu()
+
+	await chooseFile(second, writeFile('Blue'))
+
+	await act(async () => finish(['Aja']))
+
+	expect(await screen.findByText('1 record added')).toBeInTheDocument()
+
+	// A dialog that closes is inert at once, and goes when its exit ends.
+	expect(second).not.toHaveAttribute('inert')
+
+	expect(within(second).getByText('Blue')).toBeInTheDocument()
 })
 
 it('adds nothing for a file with no new record', async () => {
@@ -271,4 +346,38 @@ it('asks again when MusicBrainz stays busy', async () => {
 	await waitFor(() =>
 		expect(within(dialog).getByRole('button', { name: 'Import 1 record' })).toBeEnabled(),
 	)
+})
+
+it.each([
+	[
+		'a file of another type',
+		() => new File(['%PDF'], 'collection.pdf', { type: 'application/pdf' }),
+	],
+	[
+		'a file that the browser cannot read',
+		() =>
+			Object.assign(new File([], 'collection.csv', { type: 'text/csv' }), {
+				text: () => Promise.reject(new Error('Gone.')),
+			}),
+	],
+])('refuses %s', async (_, makeFile) => {
+	setup([])
+
+	const dialog = await openImport()
+
+	await chooseFile(dialog, makeFile())
+
+	expect(await within(dialog).findByText("This isn't a collection file.")).toBeInTheDocument()
+})
+
+it('tells that MusicBrainz is busy while it tries again', async () => {
+	vi.mocked(fetchMatches).mockRejectedValue(new RequestError('No.', 503))
+
+	setup([])
+
+	const dialog = await openImport()
+
+	await chooseFile(dialog, writeFile('Aja'))
+
+	expect(await within(dialog).findByText('MusicBrainz is busy. Trying again.')).toBeInTheDocument()
 })

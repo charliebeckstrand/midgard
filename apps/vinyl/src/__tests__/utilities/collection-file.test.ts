@@ -43,7 +43,6 @@ describe('a Discogs collection', () => {
 				{
 					row: 0,
 					own: {
-						discogsId: 1234,
 						rating: 4,
 						mediaCondition: 'NM',
 						sleeveCondition: 'VG+',
@@ -52,6 +51,7 @@ describe('a Discogs collection', () => {
 					},
 					catalog: {
 						title: 'Rumours',
+						discogsId: 1234,
 						artist: 'Fleetwood Mac',
 						label: 'Warner Bros. Records',
 						catalogNumber: 'BSK 3010',
@@ -73,13 +73,19 @@ describe('a Discogs collection', () => {
 		['6"', 'other', 1],
 		['Vinyl', undefined, 1],
 		['LP, Album + CD, Album', '12-inch', 1],
+		['LP, 10", Album', '10-inch', 1],
+		['Lathe, 8"', 'other', 1],
+		['Box, Comp + 2xLP + 7"', '12-inch', 3],
 	])('reads the size and the discs of %j', (format, size, discs) => {
 		expect(readRow({ Format: format })?.records[0]?.catalog).toMatchObject({ format: size, discs })
 	})
 
-	it('counts a record that is not on vinyl, and leaves it out', () => {
-		expect(readRow({ Format: 'CD, Album' })).toEqual({ records: [], others: 1 })
-	})
+	it.each(['CD, Album', 'Laserdisc, 12", NTSC', 'Shellac, 10"'])(
+		'counts a record that is not on vinyl, and leaves it out: %j',
+		(format) => {
+			expect(readRow({ Format: format })).toEqual({ records: [], others: 1 })
+		},
+	)
 
 	it.each([
 		['Television (2)', 'Television'],
@@ -102,6 +108,19 @@ describe('a Discogs collection', () => {
 		expect(readRow(row)?.records[0]?.own.notes).toBe('A gift\nShelf: B2')
 	})
 
+	it('cuts the notes and the name of a folder at the limits of Mimir', () => {
+		const [record] =
+			readRow({
+				'Collection Notes': 'a'.repeat(1995),
+				'Collection Shelf': 'B2',
+				CollectionFolder: `${'b'.repeat(99)} ${'c'.repeat(20)}`,
+			})?.records ?? []
+
+		expect(record?.own.notes).toBe(`${'a'.repeat(1995)}\nShel`)
+
+		expect(record?.folder).toBe('b'.repeat(99))
+	})
+
 	it('leaves out a field that Mimir does not take', () => {
 		const [record] =
 			readRow({
@@ -114,12 +133,11 @@ describe('a Discogs collection', () => {
 
 		expect(record?.own).toMatchObject({
 			rating: 0,
-			discogsId: undefined,
 			createdAt: undefined,
 			mediaCondition: undefined,
 		})
 
-		expect(record?.catalog.releasedOn).toBeUndefined()
+		expect(record?.catalog).toMatchObject({ releasedOn: undefined, discogsId: undefined })
 	})
 
 	it('leaves out a row with no title', () => {

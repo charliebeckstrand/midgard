@@ -109,16 +109,28 @@ const makeEntry = (title: string, folder?: string): ImportEntry => ({
 })
 
 describe('useImportRecords', () => {
-	it('puts each record in the folder of its name, and makes a folder that the user does not have once', async () => {
-		const hook = setup(useImportRecords)
+	/** Gives a function that imports entries. Each call is one more try of the same import. */
+	function setupImport() {
+		const onImported = vi.fn()
 
-		const result = await act(() =>
-			hook.current.mutateAsync([
-				makeEntry('Aja', 'office '),
-				makeEntry('Blue', 'Attic'),
-				makeEntry('Dummy', 'attic'),
-				makeEntry('Homework'),
-			]),
+		const hook = setup(() => useImportRecords(onImported))
+
+		const added = { recordIds: [], folderIds: [] }
+
+		const send = (...entries: ImportEntry[]) =>
+			act(() => hook.current.mutateAsync({ entries, added }))
+
+		return { onImported, send }
+	}
+
+	it('puts each record in the folder of its name, and makes a folder that the user does not have once', async () => {
+		const { onImported, send } = setupImport()
+
+		await send(
+			makeEntry('Aja', 'office '),
+			makeEntry('Blue', 'Attic'),
+			makeEntry('Dummy', 'attic'),
+			makeEntry('Homework'),
 		)
 
 		expect(createFolder).toHaveBeenCalledExactlyOnceWith({ name: 'Attic' })
@@ -132,24 +144,58 @@ describe('useImportRecords', () => {
 			['Homework', undefined],
 		])
 
-		expect(result).toEqual({
+		expect(onImported).toHaveBeenCalledExactlyOnceWith({
 			recordIds: ['Aja', 'Blue', 'Dummy', 'Homework'],
 			folderIds: ['new Attic'],
 		})
 	})
 
-	it('adds only the records that an import that failed did not add', async () => {
+	it('adds what a try that failed did not add, and tells of the two together', async () => {
+		// Two of these do not fit in one request.
+		const entries = ['Aja', 'Blue'].map((title) => {
+			const entry = makeEntry(title, 'Attic')
+
+			entry.record.own.notes = 'a'.repeat(150_000)
+
+			return entry
+		})
+
+		vi.mocked(importRecords)
+			.mockResolvedValueOnce(['Aja'])
+			.mockRejectedValueOnce(new RequestError('No.', 500))
+
+		const { onImported, send } = setupImport()
+
+		await expect(send(...entries)).rejects.toThrow('No.')
+
+		expect(onImported).not.toHaveBeenCalled()
+
+		vi.mocked(fetchFolders).mockResolvedValue([{ id: 'new Attic', name: 'Attic' }])
+
 		vi.mocked(fetchRecords).mockResolvedValue([
 			makeRecord({ title: 'Aja', artist: 'Someone', releaseId: undefined }),
 		])
 
-		const hook = setup(useImportRecords)
+		await send(...entries)
 
-		const result = await act(() =>
-			hook.current.mutateAsync([makeEntry('Aja', 'Attic'), makeEntry('Blue')]),
-		)
+		expect(vi.mocked(importRecords).mock.lastCall?.[0].map(({ title }) => title)).toEqual(['Blue'])
 
-		expect(result).toEqual({ recordIds: ['Blue'], folderIds: [] })
+		expect(onImported).toHaveBeenCalledExactlyOnceWith({
+			recordIds: ['Aja', 'Blue'],
+			folderIds: ['new Attic'],
+		})
+	})
+
+	it('adds the second copy of a record when the collection has one', async () => {
+		vi.mocked(fetchRecords).mockResolvedValue([
+			makeRecord({ title: 'Aja', artist: 'Someone', releaseId: undefined }),
+		])
+
+		const { onImported, send } = setupImport()
+
+		await send(makeEntry('Aja'), makeEntry('Aja'))
+
+		expect(onImported).toHaveBeenCalledExactlyOnceWith({ recordIds: ['Aja'], folderIds: [] })
 	})
 })
 

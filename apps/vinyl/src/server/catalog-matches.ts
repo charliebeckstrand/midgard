@@ -11,7 +11,11 @@ import { readAlbumFacts, readLinkedReleases, readReleases } from './musicbrainz-
 /** The most albums that one search looks for by name. A famous title is on many releases, and the answer of a search has a limit. */
 const NAMES_LIMIT = 10
 
-/** The release of each number of Discogs that MusicBrainz links to one, by that number. */
+/**
+ * The release of each number of Discogs that MusicBrainz links to one, by that
+ * number. The cache of this read and the next ones is for a new try after a
+ * failure, so hours are enough. A file is seldom read again after that.
+ */
 async function getLinkedReleases(numbers: readonly number[]): Promise<Record<string, string>> {
 	'use cache'
 
@@ -36,7 +40,7 @@ async function getReleases(ids: readonly string[]) {
 	)
 }
 
-/** The names that MusicBrainz takes for a genre. A search gives the tags of an album, and a tag can be any word. */
+/** The names that MusicBrainz takes for a genre. A search gives the tags of an album, and a tag can be any word. The list seldom changes, so its cache lives for weeks. */
 async function getGenreNames(): Promise<string[]> {
 	'use cache'
 

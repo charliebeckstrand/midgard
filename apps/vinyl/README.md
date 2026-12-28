@@ -93,7 +93,8 @@ A record that MusicBrainz does not know keeps the fields of the file, and has no
 
 An import makes each folder that the user does not have, and its toast takes the whole import back.
 It stores no tracks, because MusicBrainz gives them for one release at a time.
-The drawer of the record reads them from the catalog.
+The drawer of a record with a known pressing reads them from the catalog.
+A record that has only its album, or that MusicBrainz does not know, shows none.
 
 ## The catalog
 

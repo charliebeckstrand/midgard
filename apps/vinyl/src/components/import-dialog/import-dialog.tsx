@@ -3,11 +3,11 @@
 import { useState } from 'react'
 import { Dialog, DialogHeader, DialogPanel, DialogTitle } from 'ui/dialog'
 import { useUndoToast } from '../../hooks/use-undo-toast'
-import { useImportRecords, useUndoImport } from '../../queries/import-queries'
-import type { ImportEntry } from '../../utilities/import-records'
+import { useUndoImport } from '../../queries/import-queries'
 import { formatRecordCount } from '../../utilities/record-count'
 import { succeeds } from '../../utilities/succeeds'
 import { FilePicker } from './file-picker'
+import type { ImportPreviewProps } from './import-preview'
 import { ImportPreview } from './import-preview'
 import type { PickedFile } from './use-file-pick'
 
@@ -18,50 +18,19 @@ export type ImportDialogProps = {
 }
 
 /** The steps of an import: the choice of a file, and then what the file adds. */
-function ImportSteps({
-	importing,
-	onImport,
-	onClose,
-}: {
-	importing: boolean
-	onImport: (entries: ImportEntry[]) => void
-	onClose: () => void
-}) {
+function ImportSteps(props: Omit<ImportPreviewProps, 'file' | 'onPick'>) {
 	const [file, setFile] = useState<PickedFile>()
 
 	if (file === undefined) return <FilePicker onPick={setFile} />
 
-	return (
-		<ImportPreview
-			key={file.id}
-			file={file}
-			onPick={setFile}
-			importing={importing}
-			onImport={onImport}
-			onClose={onClose}
-		/>
-	)
+	return <ImportPreview key={file.id} file={file} onPick={setFile} {...props} />
 }
 
 /** The dialog that adds the records of a file. An import goes on after the user closes it, and a toast tells its end. */
 export function ImportDialog({ open, onClose }: ImportDialogProps) {
-	const send = useImportRecords()
-
 	const { mutateAsync: undo } = useUndoImport()
 
 	const showUndo = useUndoToast()
-
-	const importEntries = (entries: ImportEntry[]) =>
-		send.mutate(entries, {
-			onSuccess: (result) => {
-				onClose()
-
-				showUndo({
-					title: `${formatRecordCount(result.recordIds.length)} added`,
-					undo: () => succeeds(undo(result)),
-				})
-			},
-		})
 
 	return (
 		<Dialog open={open} onOpenChange={(next) => next || onClose()}>
@@ -70,7 +39,15 @@ export function ImportDialog({ open, onClose }: ImportDialogProps) {
 					<DialogTitle>Import</DialogTitle>
 				</DialogHeader>
 
-				<ImportSteps importing={send.isPending} onImport={importEntries} onClose={onClose} />
+				<ImportSteps
+					onImported={(result) =>
+						showUndo({
+							title: `${formatRecordCount(result.recordIds.length)} added`,
+							undo: () => succeeds(undo(result)),
+						})
+					}
+					onClose={onClose}
+				/>
 			</DialogPanel>
 		</Dialog>
 	)

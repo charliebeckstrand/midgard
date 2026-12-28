@@ -5,9 +5,9 @@ import { GRADES } from './grades'
 
 /** What a row of a file tells of its record. */
 type RowRecord = {
-	/** The fields that the user wrote, such as the condition. The catalog does not change them. */
+	/** The fields that the user writes, such as the condition. The catalog changes none, also not one that is empty, because the user can have cleared it. */
 	own: Partial<ImportedRecord>
-	/** The fields that come from another catalog. What MusicBrainz tells of the record replaces them. */
+	/** The ids of the record, and the fields that come from another catalog. What MusicBrainz tells of the record replaces them. */
 	catalog: Partial<ImportedRecord> & Pick<ImportedRecord, 'title' | 'artist'>
 	/** The name of its folder, if it is in one. */
 	folder?: string
@@ -30,8 +30,10 @@ export type CollectionFile = {
 /** The field of a row under a title, or `undefined` for an empty one. */
 type Cell = (title: string) => string | undefined
 
-/** The most characters of a text that Mimir stores. */
+/** The most characters of a text that Mimir stores. This limit and the next ones are those of its model, and it refuses a whole import for one field over a limit. */
 const MAX_TEXT = 2000
+
+const MAX_FOLDER_NAME = 100
 
 const MAX_DISCS = 200
 
@@ -62,12 +64,14 @@ const DISCOGS_NAME_MARKS = / \(\d+\)|\*/g
 /** The folder of a Discogs record that the user put in none. */
 const DISCOGS_NO_FOLDER = 'Uncategorized'
 
-/** A vinyl disc in the format of a Discogs file, such as `2xLP` or `7"`. */
-const DISCOGS_DISC = /^(?:(\d+)x)?(LP|Vinyl|\d+")$/
+/** The first word of a vinyl disc in the format of a Discogs file, such as `2xLP` or `7"`, with the number of the discs. */
+const DISCOGS_DISC = /^(?:(\d+)x)?(LP|Vinyl|Lathe|\d+")$/
 
-/** The sizes of a Discogs file, by the names of Discogs. `Vinyl` alone tells no size. */
+/** The size of a disc in inches, which stands in any place of its format, such as `LP, 10", Album`. */
+const DISCOGS_INCHES = /^\d+"$/
+
+/** The sizes of a Discogs file, by the names of Discogs. */
 const DISCOGS_SIZES: Record<string, VinylRecord['format']> = {
-	LP: '12-inch',
 	'12"': '12-inch',
 	'10"': '10-inch',
 	'7"': '7-inch',
@@ -127,15 +131,24 @@ function toDiscogsGrade(value = ''): VinylGrade | undefined {
 	return Object.hasOwn(GRADES, code) ? (code as VinylGrade) : undefined
 }
 
-/** The vinyl discs in the format of a Discogs file, such as `2xLP, Album, RE`. */
+/** The vinyl discs in the format of a Discogs file, such as `2xLP, Album + CD`. The first word of each part tells what it is. */
 function readDiscogsDiscs(format: string) {
-	const discs = format.split(/[,+]/).flatMap((part) => {
-		const match = DISCOGS_DISC.exec(part.trim())
+	return format.split('+').flatMap((part) => {
+		const [first = '', ...words] = part.split(',').map((word) => word.trim())
 
-		return match === null ? [] : { size: match[2] ?? '', count: Number(match[1] ?? 1) }
+		const [, count = 1, kind = ''] = DISCOGS_DISC.exec(first) ?? []
+
+		if (kind === '') return []
+
+		const inches = [kind, ...words].find((word) => DISCOGS_INCHES.test(word))
+
+		const size = kind === 'LP' ? '12-inch' : undefined
+
+		return {
+			count: Number(count),
+			size: inches === undefined ? size : (DISCOGS_SIZES[inches] ?? 'other'),
+		}
 	})
-
-	return { size: discs[0]?.size, count: discs.reduce((sum, disc) => sum + disc.count, 0) }
 }
 
 /** The notes of a Discogs record, and a line for each field that the user added. */
@@ -150,7 +163,9 @@ function readDiscogsNotes(cell: Cell, titles: readonly string[]): string | undef
 		return value ? `${title.replace('Collection ', '')}: ${value}` : []
 	})
 
-	return [cell('Collection Notes'), ...lines].filter(Boolean).join('\n') || undefined
+	const notes = [cell('Collection Notes'), ...lines].filter(Boolean).join('\n')
+
+	return notes.slice(0, MAX_TEXT) || undefined
 }
 
 /** A record of the collection file of Discogs, or `null` for one that is not on vinyl. */
@@ -163,15 +178,14 @@ function readDiscogsRecord(cell: Cell, titles: readonly string[]): RowRecord | n
 
 	const format = cell('Format')
 
-	const { size, count } = readDiscogsDiscs(format ?? '')
+	const discs = readDiscogsDiscs(format ?? '')
 
-	if (format !== undefined && size === undefined) return null
+	if (format !== undefined && discs.length === 0) return null
 
 	const folder = cell('CollectionFolder')
 
 	return {
 		own: {
-			discogsId: toWhole(cell('release_id'), 1, MAX_DISCOGS_ID),
 			rating: toRating(cell('Rating')),
 			mediaCondition: toDiscogsGrade(cell('Collection Media Condition')),
 			sleeveCondition: toDiscogsGrade(cell('Collection Sleeve Condition')),
@@ -180,13 +194,14 @@ function readDiscogsRecord(cell: Cell, titles: readonly string[]): RowRecord | n
 		},
 		catalog: {
 			title,
+			discogsId: toWhole(cell('release_id'), 1, MAX_DISCOGS_ID),
 			// The name that MusicBrainz gives the artist of a compilation.
 			artist: artist === 'Various' ? 'Various Artists' : artist,
 			label: toList(cell('Label')),
 			catalogNumber: toList(cell('Catalog#')),
 			releasedOn: toMatch(cell('Released'), RELEASE_DATE),
-			format: size === undefined || size === 'Vinyl' ? undefined : (DISCOGS_SIZES[size] ?? 'other'),
-			discs: toWhole(String(count), 1, MAX_DISCS),
+			format: discs[0]?.size,
+			discs: toWhole(String(discs.reduce((sum, { count }) => sum + count, 0)), 1, MAX_DISCS),
 		},
 		folder: folder === DISCOGS_NO_FOLDER ? undefined : folder,
 	}
@@ -208,8 +223,8 @@ function readGenres(list = ''): string[] {
 
 /**
  * A record of a file that this app exported (see `exportColumns`). The file is a
- * copy of the collection, so each field is as the user left it. It names the
- * country in words, which MusicBrainz tells again by its code.
+ * copy of the collection, so each field that it has is as the user left it. Its
+ * country is a name, and MusicBrainz tells the code again with the release.
  */
 function readExportedRecord(cell: Cell): RowRecord | undefined {
 	const title = cell('Title')
@@ -217,8 +232,6 @@ function readExportedRecord(cell: Cell): RowRecord | undefined {
 	const artist = cell('Artist')
 
 	if (title === undefined || artist === undefined) return undefined
-
-	const genres = readGenres(cell('Genres'))
 
 	return {
 		own: {
@@ -233,7 +246,7 @@ function readExportedRecord(cell: Cell): RowRecord | undefined {
 			discs: toWhole(cell('Discs'), 1, MAX_DISCS),
 			color: cell('Color'),
 			pressing: cell('Note'),
-			genres: genres.length === 0 ? undefined : genres,
+			genres: readGenres(cell('Genres')),
 			mediaCondition: findKey(GRADES, cell('Record condition')),
 			sleeveCondition: findKey(GRADES, cell('Sleeve condition')),
 			purchasedOn: toMatch(cell('Purchased'), DAY),
@@ -242,10 +255,13 @@ function readExportedRecord(cell: Cell): RowRecord | undefined {
 			rating: toRating(cell('Rating')),
 			notes: cell('Your notes'),
 			createdAt: toTime(cell('Date added')),
+		},
+		catalog: {
+			title,
+			artist,
 			releaseId: toMatch(cell('MusicBrainz release'), RELEASE_ID),
 			discogsId: toWhole(cell('Discogs release'), 1, MAX_DISCOGS_ID),
 		},
-		catalog: { title, artist },
 		folder: cell('Folder'),
 	}
 }
@@ -277,7 +293,7 @@ export function readCollectionFile(text: string): CollectionFile | undefined {
 
 		const record = readRecord(cell, titles)
 
-		return record && { ...record, row }
+		return record && { ...record, folder: record.folder?.slice(0, MAX_FOLDER_NAME).trim(), row }
 	})
 
 	return {

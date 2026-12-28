@@ -13,9 +13,6 @@ import { recordKeys } from './records-queries'
 /** What an import added: the ids of its records, and those of the folders that it made. */
 export type ImportResult = { recordIds: string[]; folderIds: string[] }
 
-/** The most characters of the name of a folder. */
-const MAX_FOLDER_NAME = 100
-
 /** Reads the records and the folders again. It ends when the page has them. */
 async function refresh(client: QueryClient) {
 	await Promise.all([
@@ -28,57 +25,75 @@ function folderKey(name: string): string {
 	return name.trim().toLowerCase()
 }
 
-/** The id of the folder of each name, by its key. It makes each folder that the user does not have. */
-async function makeFolders(names: readonly string[], folders: readonly VinylFolder[]) {
-	const ids = new Map(folders.map(({ id, name }) => [folderKey(name), id]))
+/** What one try of an import takes. */
+type ImportTry = {
+	/** Each vinyl record of the file. */
+	entries: readonly ImportEntry[]
+	/** What the tries of this import added. A try writes each id here at once, so a failure loses none, and Undo takes back each one. */
+	added: ImportResult
+}
 
-	const made: string[] = []
+/** The id of the folder of each name, by its key. It makes each folder that the user does not have. */
+async function makeFolders(
+	names: readonly string[],
+	folders: readonly VinylFolder[],
+	added: ImportResult,
+) {
+	const ids = new Map(folders.map(({ id, name }) => [folderKey(name), id]))
 
 	for (const name of names) {
 		if (ids.has(folderKey(name))) continue
 
-		const { id } = await createFolder({ name: name.slice(0, MAX_FOLDER_NAME) })
+		const { id } = await createFolder({ name })
 
 		ids.set(folderKey(name), id)
 
-		made.push(id)
+		added.folderIds.push(id)
 	}
 
-	return { ids, made }
+	return ids
 }
 
 /**
  * Adds the records that the collection does not have, each one in its folder.
- * An import that failed can have added some of them, so this reads the
- * collection first, and a second try adds only the others.
+ * It reads the collection first, because an earlier try can have added some of
+ * them.
  */
-async function sendImport(entries: readonly ImportEntry[]): Promise<ImportResult> {
+async function sendImport({ entries, added }: ImportTry): Promise<ImportResult> {
 	const [held, folders] = await Promise.all([fetchRecords(), fetchFolders()])
 
 	const left = leaveOutHeld(entries, held)
 
-	const { ids, made } = await makeFolders(
+	const folderIds = await makeFolders(
 		left.flatMap(({ record }) => record.folder ?? []),
 		folders,
+		added,
 	)
 
 	const drafts = left.map((entry) => ({
 		...importDraft(entry),
-		folderId: ids.get(folderKey(entry.record.folder ?? '')),
+		folderId: folderIds.get(folderKey(entry.record.folder ?? '')),
 	}))
 
-	const recordIds: string[] = []
+	for (const part of splitImport(drafts)) added.recordIds.push(...(await importRecords(part)))
 
-	for (const part of splitImport(drafts)) recordIds.push(...(await importRecords(part)))
-
-	return { recordIds, folderIds: made }
+	return added
 }
 
-/** Adds the records of a file to the collection. */
-export function useImportRecords() {
+/** Adds the records of a file to the collection. `onImported` fires when the page has them, also after the component is gone. */
+export function useImportRecords(onImported: (result: ImportResult) => void) {
 	const client = useQueryClient()
 
-	return useMutation({ mutationFn: sendImport, onSettled: () => refresh(client) })
+	return useMutation({
+		mutationFn: sendImport,
+		// One import runs at a time, so that the next one knows what the last one added.
+		scope: { id: 'import' },
+		onSettled: async (result) => {
+			await refresh(client)
+
+			if (result !== undefined) onImported(result)
+		},
+	})
 }
 
 /** Takes an import back: its records, and the folders that it made and that the user still has. */

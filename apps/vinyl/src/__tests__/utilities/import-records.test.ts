@@ -14,11 +14,14 @@ function makeFileRecord(
 
 /** Whether the collection already has the record of a file. */
 function isHeld(record: FileRecord, held: Parameters<typeof makeRecord>[0]) {
-	return leaveOutHeld([{ record }], [makeRecord({ releaseId: undefined, ...held })]).length === 0
+	return (
+		leaveOutHeld([{ record, match: null }], [makeRecord({ releaseId: undefined, ...held })])
+			.length === 0
+	)
 }
 
 it('asks the catalog for a record by its names and its ids', () => {
-	expect(matchQuery(makeFileRecord({ label: 'XL' }, { discogsId: 7, notes: 'Mine' }))).toEqual({
+	expect(matchQuery(makeFileRecord({ label: 'XL', discogsId: 7 }, { notes: 'Mine' }))).toEqual({
 		title: 'In Rainbows',
 		artist: 'Radiohead',
 		discogsId: 7,
@@ -28,11 +31,11 @@ it('asks the catalog for a record by its names and its ids', () => {
 
 describe('leaveOutHeld', () => {
 	it('tells a record by its id, whatever its names are', () => {
-		const record = makeFileRecord({ title: 'In Rainbows (Reissue)' }, { discogsId: 7 })
+		const record = makeFileRecord({ title: 'In Rainbows (Reissue)', discogsId: 7 })
 
 		expect(isHeld(record, { discogsId: 7 })).toBe(true)
 
-		expect(isHeld(makeFileRecord({}, { discogsId: 7 }), { discogsId: 8 })).toBe(false)
+		expect(isHeld(makeFileRecord({ discogsId: 7 }), { discogsId: 8 })).toBe(false)
 	})
 
 	it('tells a record with no common id by its names, unless its catalog number is another one', () => {
@@ -47,8 +50,29 @@ describe('leaveOutHeld', () => {
 		expect(isHeld(record, { artist: 'Radio Head Tribute' })).toBe(false)
 	})
 
+	it('tells a record by the release that the catalog finds for it', () => {
+		const record = makeFileRecord({ catalogNumber: 'TBD0001, XURBIA0001', discogsId: 7 })
+
+		const held = [makeRecord({ releaseId: 'united', catalogNumber: 'TBD0001' })]
+
+		const leaveOut = (releaseId: string) =>
+			leaveOutHeld([{ record, match: { releaseId } }], held).length
+
+		expect(leaveOut('united')).toBe(0)
+
+		expect(leaveOut('europe')).toBe(1)
+	})
+
+	it('tells two titles of only signs apart', () => {
+		const record = makeFileRecord({ title: '=' })
+
+		expect(isHeld(record, { title: '÷' })).toBe(false)
+
+		expect(isHeld(record, { title: '=' })).toBe(true)
+	})
+
 	it('keeps the second copy of a record when the collection has one', () => {
-		const copies = [0, 1].map((row) => ({ record: { ...makeFileRecord(), row } }))
+		const copies = [0, 1].map((row) => ({ record: { ...makeFileRecord(), row }, match: null }))
 
 		expect(leaveOutHeld(copies, [makeRecord()])).toEqual([copies[1]])
 	})
@@ -75,6 +99,39 @@ describe('importDraft', () => {
 			notes: 'Mine',
 		})
 	})
+
+	it('keeps a field that the user cleared, and the artists that the credit of the user still names', () => {
+		const match = {
+			artist: 'David Bowie & Queen',
+			artistSort: 'Bowie, David & Queen',
+			artists: [
+				{ id: 'bowie', name: 'David Bowie' },
+				{ id: 'queen', name: 'Queen' },
+			],
+			color: 'Red',
+		}
+
+		const record = makeFileRecord({}, { artist: 'Queen', color: undefined })
+
+		expect(importDraft({ record, match })).toMatchObject({
+			artist: 'Queen',
+			artistSort: undefined,
+			artists: [{ id: 'queen', name: 'Queen' }],
+			color: undefined,
+		})
+	})
+
+	it('keeps the sort name and the artists of a credit that the user did not change', () => {
+		const match = {
+			artist: 'Radiohead',
+			artistSort: 'Radiohead',
+			artists: [{ id: 'r', name: 'R' }],
+		}
+
+		const record = makeFileRecord({}, { artist: 'Radiohead' })
+
+		expect(importDraft({ record, match })).toMatchObject(match)
+	})
 })
 
 describe('splitImport', () => {
@@ -82,7 +139,7 @@ describe('splitImport', () => {
 		// Each character of the notes takes three bytes.
 		const records = Array.from({ length: 100 }, (_, index) =>
 			importDraft({
-				record: makeFileRecord({}, { discogsId: index + 1, notes: '盤'.repeat(2000) }),
+				record: makeFileRecord({ discogsId: index + 1 }, { notes: '盤'.repeat(2000) }),
 				match: null,
 			}),
 		)

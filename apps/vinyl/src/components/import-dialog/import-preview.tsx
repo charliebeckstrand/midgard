@@ -1,6 +1,7 @@
 'use client'
 
 import { FileText } from 'lucide-react'
+import { useRef } from 'react'
 import { Button } from 'ui/button'
 import { Card } from 'ui/card'
 import { DialogBody, DialogFooter } from 'ui/dialog'
@@ -13,10 +14,11 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useMatches } from '../../queries/catalog-queries'
+import type { ImportResult } from '../../queries/import-queries'
+import { useImportRecords } from '../../queries/import-queries'
 import type { ImportedRecord } from '../../types'
 import { coverUrl } from '../../utilities/cover-url'
-import type { ImportEntry } from '../../utilities/import-records'
-import { importDraft, matchQuery } from '../../utilities/import-records'
+import { importDraft, leaveOutHeld, matchQuery } from '../../utilities/import-records'
 import { formatRecordCount } from '../../utilities/record-count'
 import { CoverArt } from '../cover-art'
 import { REFUSED } from './file-picker'
@@ -39,7 +41,7 @@ function FileCard({ file, onPick }: { file: PickedFile; onPick: (file: PickedFil
 					<div className="min-w-0 grow">
 						<Text className="truncate font-medium">{file.name}</Text>
 
-						<Text tone="muted">{formatRecordCount(file.total)}</Text>
+						<Text tone="muted">{formatRecordCount(file.records.length + file.others)}</Text>
 					</div>
 
 					<FileUploadButton {...upload} variant="plain">
@@ -116,30 +118,44 @@ export type ImportPreviewProps = {
 	file: PickedFile
 	/** Fires with another file. */
 	onPick: (file: PickedFile) => void
-	/** Whether the records are on their way to the collection. */
-	importing: boolean
-	/** Adds the records. */
-	onImport: (entries: ImportEntry[]) => void
+	/** Fires when the collection has the records, also after the dialog closes. */
+	onImported: (result: ImportResult) => void
 	onClose: () => void
 }
 
 /** What a file adds to the collection: its first new records, and the number of the others. */
-export function ImportPreview({ file, onPick, importing, onImport, onClose }: ImportPreviewProps) {
-	const { records, others, total } = file
+export function ImportPreview({ file, onPick, onImported, onClose }: ImportPreviewProps) {
+	const { records, others, held } = file
 
-	const search = useMatches(records.map(matchQuery))
+	/** What the tries of this import added. */
+	const added = useRef<ImportResult>({ recordIds: [], folderIds: [] })
+
+	const send = useImportRecords(onImported)
+
+	// The catalog looks for no record that the collection has by the file alone.
+	const wanted = leaveOutHeld(
+		records.map((record) => ({ record, match: null })),
+		held,
+	).map(({ record }) => record)
+
+	const search = useMatches(wanted.map(matchQuery))
 
 	const { matches, isMatching } = search
 
-	const entries = records.map((record, index) => ({ record, match: matches[index] ?? null }))
+	const found = new Map(wanted.map((record, index) => [record, matches[index]]))
 
-	const count = formatRecordCount(records.length)
+	const entries = records.map((record) => ({ record, match: found.get(record) ?? null }))
 
-	const heldCount = total - others - records.length
+	// A match can tell that the collection has the record under another name.
+	const fresh = leaveOutHeld(entries, held)
 
-	const bareCount = isMatching ? 0 : matches.filter((match) => match?.cover === undefined).length
+	const count = formatRecordCount(fresh.length)
 
-	useA11yAnnouncements(isMatching || records.length === 0 ? undefined : `${count} ready`)
+	const heldCount = records.length - fresh.length
+
+	const bareCount = isMatching ? 0 : fresh.filter(({ match }) => !match?.cover).length
+
+	useA11yAnnouncements(isMatching || fresh.length === 0 ? undefined : `${count} ready`)
 
 	return (
 		<>
@@ -147,24 +163,24 @@ export function ImportPreview({ file, onPick, importing, onImport, onClose }: Im
 				<Stack gap="lg">
 					<FileCard file={file} onPick={onPick} />
 
-					{records.length === 0 ? (
+					{fresh.length === 0 ? (
 						<Text>Nothing new to add.</Text>
 					) : (
 						<ul>
-							{entries.slice(0, SHOWN).map((entry) => (
+							{fresh.slice(0, SHOWN).map((entry) => (
 								<RecordRow key={entry.record.row} record={importDraft(entry)} />
 							))}
 						</ul>
 					)}
 
 					<Stack gap="xs">
-						{records.length > SHOWN && <Text tone="muted">And {records.length - SHOWN} more</Text>}
+						{fresh.length > SHOWN && <Text tone="muted">And {fresh.length - SHOWN} more</Text>}
 						{heldCount > 0 && <Text tone="muted">{heldCount} already in your collection</Text>}
 						{others > 0 && <Text tone="muted">{others} not on vinyl</Text>}
 						{bareCount > 0 && <Text tone="muted">{bareCount} without a cover</Text>}
 					</Stack>
 
-					{isMatching && <MatchProgress search={search} total={records.length} />}
+					{isMatching && <MatchProgress search={search} total={wanted.length} />}
 				</Stack>
 			</DialogBody>
 
@@ -175,9 +191,10 @@ export function ImportPreview({ file, onPick, importing, onImport, onClose }: Im
 					</Button>
 
 					<Button
-						disabled={isMatching || records.length === 0}
-						loading={importing}
-						onClick={() => onImport(entries)}
+						disabled={isMatching || fresh.length === 0}
+						loading={send.isPending}
+						// The callback of this call does not fire once the dialog closes, so it cannot close a later one.
+						onClick={() => send.mutate({ entries, added: added.current }, { onSuccess: onClose })}
 					>
 						Import {count}
 					</Button>
