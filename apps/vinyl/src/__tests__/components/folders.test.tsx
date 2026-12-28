@@ -181,7 +181,7 @@ it('shows the records of the folder that the title picks, and leads back', async
 
 	expect(titles()).toEqual(['Pastel Blues', 'Rumours'])
 
-	await pressTitle('All records')
+	await pressTitle('Collection')
 
 	expect(window.location.search).toBe('')
 
@@ -196,7 +196,7 @@ it('marks the present folder, and counts the records of each', async () => {
 	await findRow('Office')
 
 	expect(rows().map((row) => [row.textContent, row.getAttribute('aria-checked')])).toEqual([
-		['All records (3)', 'false'],
+		['Collection (3)', 'false'],
 		['Living room (0)', 'false'],
 		['Office (1)', 'true'],
 		['No folder (2)', 'false'],
@@ -206,7 +206,7 @@ it('marks the present folder, and counts the records of each', async () => {
 })
 
 it.each([
-	{ name: 'All records', address: '/' },
+	{ name: 'Collection', address: '/' },
 	{ name: 'Office', address: '/?folder=office' },
 	{ name: 'No folder', address: '/?folder=none' },
 ])('gives the title $name the icon of its row in the menu', async ({ name, address }) => {
@@ -226,7 +226,7 @@ it('offers only a new folder to a user with none', async () => {
 
 	await findRow('New folder')
 
-	expect(rows().map(({ textContent }) => textContent)).toEqual(['All records (3)', 'New folder'])
+	expect(rows().map(({ textContent }) => textContent)).toEqual(['Collection (3)', 'New folder'])
 })
 
 it('names a new folder, and opens it', async () => {

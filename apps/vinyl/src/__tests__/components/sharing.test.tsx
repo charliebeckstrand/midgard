@@ -335,7 +335,7 @@ describe('a shared page', () => {
 		const items = await screen.findAllByRole('menuitemcheckbox')
 
 		expect(items.map((item) => item.textContent)).toEqual([
-			'All records (2)',
+			'Collection (2)',
 			'Living room (1)',
 			'Office (0)',
 			'No folder (1)',

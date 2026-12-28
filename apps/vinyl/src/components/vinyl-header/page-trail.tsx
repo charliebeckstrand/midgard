@@ -9,8 +9,8 @@ import { Trail } from '../trail'
 import { FolderRows } from './folder-rows'
 
 /**
- * The trail of the page: `All records`, `All records › Living room` with
- * those of a folder, and `All records › Radiohead` with those of an artist. The
+ * The trail of the page: `Collection`, `Collection › Living room` with
+ * those of a folder, and `Collection › Radiohead` with those of an artist. The
  * last step has the icon of its row in the menu of the folders, and opens that
  * menu, but the name of an artist does not. A shared page starts with
  * `Record collection`. The trail has the name of a folder or of an artist only once the collection loads.
