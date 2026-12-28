@@ -67,34 +67,45 @@ function compareIds(one: Identified, other: Identified): boolean | undefined {
 	return undefined
 }
 
-/** Whether two records with no common id have the same title and artist, and no other catalog number. */
+/** Whether two records with no common id have the same title and artist. */
 function compareNames(one: Identified, other: Identified): boolean {
-	return (
-		compareIds(one, other) === undefined &&
-		one.name === other.name &&
-		(one.number === other.number || one.number === '' || other.number === '')
-	)
+	return compareIds(one, other) === undefined && one.name === other.name
 }
 
-/** Pairs each entry with one record of `held` that `compare` finds the same. It gives the entries and the records that have no pair. */
-function pairOff<T extends Identified>(
+/** What tells that two records are the same, the surest first. A catalog number that one of the two does not have can be any number. */
+const RULES: ((one: Identified, other: Identified) => boolean | undefined)[] = [
+	compareIds,
+	(one, other) => compareNames(one, other) && one.number === other.number,
+	(one, other) => compareNames(one, other) && (one.number === '' || other.number === ''),
+]
+
+/**
+ * The entries that have no pair in `held`. Each held record pairs with one entry.
+ * A rule sees each entry before the next rule starts, so that a record does not
+ * take the pair of a surer one.
+ */
+function leaveOutPairs<T extends Identified>(
 	entries: readonly T[],
-	held: readonly Identified[],
-	compare: (one: Identified, other: Identified) => boolean | undefined,
-) {
-	const left = [...held]
+	held: readonly VinylRecord[],
+	rules = RULES,
+): T[] {
+	const left = held.map(identify)
 
-	const alone = entries.filter((entry) => {
-		const index = left.findIndex((record) => compare(record, entry))
+	let alone = [...entries]
 
-		if (index === -1) return true
+	for (const isSame of rules) {
+		alone = alone.filter((entry) => {
+			const index = left.findIndex((record) => isSame(record, entry))
 
-		left.splice(index, 1)
+			if (index === -1) return true
 
-		return false
-	})
+			left.splice(index, 1)
 
-	return [alone, left] as const
+			return false
+		})
+	}
+
+	return alone
 }
 
 /** The records that the catalog looks for: those that no id of the file finds in the collection. A name alone can be that of another pressing. */
@@ -104,16 +115,13 @@ export function leaveOutKnown(
 ): FileRecord[] {
 	const entries = records.map((record) => ({ record, ...identify(matchQuery(record)) }))
 
-	const [alone] = pairOff(entries, held.map(identify), compareIds)
-
-	return alone.map(({ record }) => record)
+	return leaveOutPairs(entries, held, [compareIds]).map(({ record }) => record)
 }
 
 /**
- * The entries whose record is not in the collection. The ids pair the records
- * first, so that a pressing does not take the place of another one with the same
- * name. The second copy of a record is new when the collection has only one, so
- * `entries` has each record of the file, also those that the collection has.
+ * The entries whose record is not in the collection. `entries` has each record
+ * of the file, also those that the collection has. Thus the second copy of a
+ * record is new when the collection has only one.
  */
 export function leaveOutHeld(
 	entries: readonly ImportEntry[],
@@ -121,11 +129,7 @@ export function leaveOutHeld(
 ): ImportEntry[] {
 	const all = entries.map((entry) => ({ entry, ...identify(importDraft(entry)) }))
 
-	const [unknown, left] = pairOff(all, held.map(identify), compareIds)
-
-	const [alone] = pairOff(unknown, left, compareNames)
-
-	return alone.map(({ entry }) => entry)
+	return leaveOutPairs(all, held).map(({ entry }) => entry)
 }
 
 /** The records in parts that each fit in one request, in their order. */

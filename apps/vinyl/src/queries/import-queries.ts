@@ -29,7 +29,7 @@ function folderKey(name: string): string {
 type ImportTry = {
 	/** Each vinyl record of the file. */
 	entries: readonly ImportEntry[]
-	/** What this try added, which is nothing at the start. The try writes each id here at once, so a failure loses none. */
+	/** What this try added, which is nothing at the start. The try writes the ids of each answer here at once, so a later failure does not lose them. */
 	added: ImportResult
 }
 

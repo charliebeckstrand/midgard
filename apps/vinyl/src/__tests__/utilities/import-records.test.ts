@@ -84,6 +84,17 @@ describe('leaveOutHeld', () => {
 		expect(leaveOutHeld(entries, [makeRecord({ releaseId: 'united' })])).toEqual([entries[0]])
 	})
 
+	it('pairs a record by its catalog number before one that has none', () => {
+		const entries = [undefined, 'TBD0001'].map((catalogNumber, row) => ({
+			record: { ...makeFileRecord({ catalogNumber }), row },
+			match: null,
+		}))
+
+		const held = [makeRecord({ releaseId: undefined, catalogNumber: 'TBD0001' })]
+
+		expect(leaveOutHeld(entries, held)).toEqual([entries[0]])
+	})
+
 	it('tells two titles of only signs apart', () => {
 		const record = makeFileRecord({ title: '=' })
 
