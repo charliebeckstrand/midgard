@@ -201,6 +201,8 @@ describe('a shared page', () => {
 			'/collection/c1?record=r1',
 		)
 
+		expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Record collection')
+
 		expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
 
 		for (const name of ['Scan', 'Share', 'More', /^Select/]) {
