@@ -47,14 +47,14 @@ it('starts the read before the session answers', () => {
 it('sends a guest to the sign-in, and not to the error of the refused read', async () => {
 	vi.mocked(readSharing).mockRejectedValue(new GatewayError('/api/vinyl/collection'))
 
-	vi.mocked(requireSession).mockImplementation(async () => {
+	vi.mocked(requireSession).mockImplementation(async (returnTo) => {
 		// The read is refused first.
 		await new Promise((wake) => setTimeout(wake))
 
-		throw new Error('redirect to /login')
+		throw new Error(`redirect to /login for ${returnTo}`)
 	})
 
-	await expect(open()).rejects.toThrow('redirect to /login')
+	await expect(open('?record=r1')).rejects.toThrow('redirect to /login for /?record=r1')
 })
 
 it('tells that the gateway does not answer', async () => {

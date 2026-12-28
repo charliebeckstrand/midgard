@@ -237,12 +237,14 @@ describe('for each other reader', () => {
 		await expect(open()).rejects.toBe(missing)
 	})
 
-	it('sends a guest to the sign-in for a private collection, and back to the open record', async () => {
+	it('sends a guest to the sign-in for a private collection, and back to the same address', async () => {
 		answer('a guest', { isPublic: false })
 
-		await expect(open({ record: 'r1' })).rejects.toThrow(
-			`redirect to /login for /collection/${ID}?record=r1`,
+		await expect(open({ genre: ['jazz', 'rock'], record: 'r1' })).rejects.toThrow(
+			`redirect to /login for /collection/${ID}?genre=jazz&genre=rock&record=r1`,
 		)
+
+		await expect(open()).rejects.toThrow(`redirect to /login for /collection/${ID}`)
 	})
 })
 
