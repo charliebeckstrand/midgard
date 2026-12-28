@@ -716,8 +716,14 @@ export const k = {
 		section: {
 			// The subtitle of a section. Its block padding is that of a cell at both
 			// edges, so the space above it and below it is the same. It takes no
-			// press, so it takes no wash under the pointer.
-			cell: [text.muted, 'font-medium', 'py-(--grid-row-padding)', '[--row-wash:initial]'],
+			// press, so it takes no wash under the pointer. Its digits align with no
+			// column, so it does not take the tabular figures of the table.
+			cell: [
+				text.muted,
+				'font-medium normal-nums',
+				'py-(--grid-row-padding)',
+				'[--row-wash:initial]',
+			],
 		},
 		group: {
 			// A 2px rail down the group's leading edge, keyed by color, so a cell reads

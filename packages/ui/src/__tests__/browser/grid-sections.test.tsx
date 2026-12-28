@@ -70,6 +70,16 @@ describe('sections of a grid', () => {
 		}
 	})
 
+	it('sets the digits of a subtitle as text outside the grid does', () => {
+		renderGrid()
+
+		const figures = (element: Element) => getComputedStyle(element).fontVariantNumeric
+
+		expect(figures(findCell('Row 0'))).toBe('tabular-nums')
+
+		expect(figures(findCell('Tens 0'))).toBe(figures(document.body))
+	})
+
 	it('does not light a subtitle under the pointer', async () => {
 		renderGrid()
 
