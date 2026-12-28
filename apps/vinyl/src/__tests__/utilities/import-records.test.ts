@@ -15,7 +15,7 @@ function makeFileRecord(
 	catalog: Partial<ImportedRecord> = {},
 	own: Partial<ImportedRecord> = {},
 ): FileRecord {
-	return { row: 0, own, catalog: { title: 'In Rainbows', artist: 'Radiohead', ...catalog } }
+	return { own, catalog: { title: 'In Rainbows', artist: 'Radiohead', ...catalog } }
 }
 
 /** Whether the collection already has the record of a file. */
@@ -76,8 +76,8 @@ describe('leaveOutHeld', () => {
 	})
 
 	it('pairs a record by its id before one of the same name', () => {
-		const entries = ['europe', 'united'].map((releaseId, row) => ({
-			record: { ...makeFileRecord({ discogsId: row + 1 }), row },
+		const entries = ['europe', 'united'].map((releaseId, index) => ({
+			record: makeFileRecord({ discogsId: index + 1 }),
 			match: releaseId === 'united' ? { releaseId } : null,
 		}))
 
@@ -85,8 +85,8 @@ describe('leaveOutHeld', () => {
 	})
 
 	it('pairs a record by its catalog number before one that has none', () => {
-		const entries = [undefined, 'TBD0001'].map((catalogNumber, row) => ({
-			record: { ...makeFileRecord({ catalogNumber }), row },
+		const entries = [undefined, 'TBD0001'].map((catalogNumber) => ({
+			record: makeFileRecord({ catalogNumber }),
 			match: null,
 		}))
 
@@ -104,9 +104,9 @@ describe('leaveOutHeld', () => {
 	})
 
 	it('keeps the second copy of a record when the collection has one', () => {
-		const copies = [0, 1].map((row) => ({ record: { ...makeFileRecord(), row }, match: null }))
+		const copy = { record: makeFileRecord(), match: null }
 
-		expect(leaveOutHeld(copies, [makeRecord()])).toEqual([copies[1]])
+		expect(leaveOutHeld([copy, copy], [makeRecord()])).toEqual([copy])
 	})
 })
 

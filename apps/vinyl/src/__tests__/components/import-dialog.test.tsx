@@ -207,7 +207,7 @@ it('leaves the dialog open when an earlier import ends', async () => {
 	// A dialog that closes is inert at once, and goes when its exit ends.
 	expect(second).not.toHaveAttribute('inert')
 
-	expect(within(second).getByText('Blue')).toBeInTheDocument()
+	expect(within(second).getByText('1 new')).toBeInTheDocument()
 })
 
 it('adds nothing for a file with no new record', async () => {
@@ -218,6 +218,8 @@ it('adds nothing for a file with no new record', async () => {
 	await chooseFile(dialog, `${writeFile()}\nRadiohead,In Rainbows,LP,7,`)
 
 	expect(within(dialog).getByText('Nothing new to add.')).toBeInTheDocument()
+
+	expect(within(dialog).queryByText('0 new')).toBeNull()
 
 	expect(within(dialog).getByRole('button', { name: 'Import 0 records' })).toBeDisabled()
 
@@ -247,13 +249,7 @@ it('adds the records of a file once their covers are known, and takes them back'
 
 	expect(submit).toBeDisabled()
 
-	expect(
-		within(dialog)
-			.getAllByRole('listitem')
-			.map(({ textContent }) => textContent),
-	).toEqual(['AjaSomeone', 'BlueSomeone', 'DummySomeone', 'HomeworkSomeone'])
-
-	expect(within(dialog).getByText('And 2 more')).toBeInTheDocument()
+	expect(within(dialog).getByText('6 new')).toBeInTheDocument()
 
 	expect(within(dialog).getByRole('progressbar')).toHaveAttribute('aria-valuemax', '6')
 

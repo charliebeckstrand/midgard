@@ -113,7 +113,7 @@ describe('useMatches', () => {
 
 /** A record of a file, in a folder. */
 const makeEntry = (title: string, folder?: string): ImportEntry => ({
-	record: { row: 0, own: {}, catalog: { title, artist: 'Someone' }, folder },
+	record: { own: {}, catalog: { title, artist: 'Someone' }, folder },
 	match: null,
 })
 

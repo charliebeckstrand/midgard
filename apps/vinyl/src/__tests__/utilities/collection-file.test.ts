@@ -41,7 +41,6 @@ describe('a Discogs collection', () => {
 		expect(readRow()).toEqual({
 			records: [
 				{
-					row: 0,
 					own: {
 						rating: 4,
 						mediaCondition: 'NM',

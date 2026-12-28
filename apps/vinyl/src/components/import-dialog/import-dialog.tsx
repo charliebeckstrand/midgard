@@ -51,6 +51,7 @@ export function ImportDialog({ open, onClose }: ImportDialogProps) {
 					onAdded={(result) =>
 						showUndo({
 							title: `${formatAdded(result)} added`,
+							severity: 'success',
 							undo: () => succeeds(undo(result)),
 						})
 					}
