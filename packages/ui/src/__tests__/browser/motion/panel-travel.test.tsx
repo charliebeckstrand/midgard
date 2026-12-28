@@ -60,6 +60,8 @@ function readShown(panel: Element) {
 
 const readPanel = () => document.querySelector('[data-slot="overlay"] > [id]')
 
+const getPanel = () => readPanel() as Element
+
 /** The shown share of the panel, and of the dim of `page`, in each frame until `ended`. */
 async function sampleTravel(page: Element, ended: () => boolean) {
 	const samples: { shown: number; dim: number; x: number; y: number }[] = []
@@ -534,5 +536,75 @@ describe('the box that a panel slides from', () => {
 		expect(panel.style.translate).toBe(translate)
 
 		stop()
+	})
+})
+
+describe('the start of a travel', () => {
+	/** The time in ms that `panel` waits at the start of its travel. */
+	function readWait(panel: Element) {
+		const [animation] = panel.getAnimations()
+
+		const { effect } = animation as Animation
+
+		const places = (effect as KeyframeEffect)
+			.getKeyframes()
+			.map(({ translate, opacity }) => `${translate} ${opacity}`)
+
+		const moves = places.findIndex((place) => place !== places[0])
+
+		return ((moves - 1) / (places.length - 1)) * Number(effect?.getTiming().duration)
+	}
+
+	const isMoving = () => (readPanel()?.getAnimations().length ?? 0) > 0
+
+	it.each([
+		['a panel that slides', (open: boolean) => drawer(open)],
+		['a panel that fades', dialog],
+	])('waits at an open and at a close, for %s', async (_, render) => {
+		const { rerender } = renderUI(render(true))
+
+		await expect.poll(isMoving).toBe(true)
+
+		expect(readWait(getPanel())).toBeCloseTo(33, 0)
+
+		await expect.poll(isAtRest).toBe(true)
+
+		rerender(render(false))
+
+		await expect.poll(isMoving).toBe(true)
+
+		expect(readWait(getPanel())).toBeCloseTo(33, 0)
+	})
+
+	it('does not wait for a panel that already moves, or that a finger lets go', async () => {
+		const box = attach(document.createElement('div'))
+
+		box.style.cssText = 'position: relative; width: 40px; height: 200px'
+
+		const panel = document.createElement('div')
+
+		panel.style.cssText = 'height: 200px'
+
+		box.append(panel)
+
+		const travel = createPanelTravel({
+			readEdge: () => 'bottom',
+			readReducedMotion: () => false,
+			motion: k.motion,
+		})
+
+		travel.open(panel, () => {}, true)
+
+		travel.go('hidden')
+
+		expect(readWait(panel)).toBe(0)
+
+		const [thrown] = panel.getAnimations()
+
+		travel.open(panel, () => {}, false)
+
+		await expect.poll(() => panel.getAnimations()[0] !== thrown).toBe(true)
+
+		expect(readWait(panel)).toBe(0)
 	})
 })
