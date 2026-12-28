@@ -10,10 +10,7 @@ import { recordKeys } from './records-queries'
 /** The key of the snapshots. */
 const SNAPSHOTS = ['snapshots'] as const
 
-/**
- * The scope of an import and of a restore. Each one replaces or adds many
- * records, so one runs at a time.
- */
+/** The scope of an import, of its Undo, and of a restore. Each one changes many records, so one runs at a time. */
 export const COLLECTION_SCOPE = { id: 'collection' }
 
 /** Reads the records, the folders, and the snapshots again. It ends when the page has them. */
