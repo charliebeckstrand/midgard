@@ -202,7 +202,7 @@ it('shows the facts up to the stars on a phone, and the copy, the number, the fo
 	])
 })
 
-it('has a record with no stars under "Show more", and keeps their row there until the drawer closes', async () => {
+it('has a record with no stars under "Show more", and keeps their row there while it is open', async () => {
 	const unrated = { ...rainbows, rating: 0 }
 
 	vi.mocked(fetchRecord).mockResolvedValue(unrated)
