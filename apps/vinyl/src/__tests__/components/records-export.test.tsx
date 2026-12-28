@@ -125,6 +125,7 @@ it('exports the records of the page as the view shows them', async () => {
 	const rows = await openMore()
 
 	expect(rows.map(({ textContent }) => textContent)).toEqual([
+		'Select',
 		'Import',
 		'Restore',
 		'Export to CSV (3)',

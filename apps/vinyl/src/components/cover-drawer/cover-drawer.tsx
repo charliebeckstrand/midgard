@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Upload } from 'lucide-react'
+import { Upload } from 'lucide-react'
 import type { Ref } from 'react'
 import { useEffect, useRef } from 'react'
 import { MAX_PHOTO_BYTES, MAX_PHOTO_MB, PHOTO_TYPES, PHOTO_TYPE_NAMES } from 'shared/photos'
@@ -12,7 +12,6 @@ import { FileUploadDrop } from 'ui/file-upload'
 import { useHeldOnClose } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { Columns } from 'ui/structure/columns'
-import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useToast } from 'ui/toast'
@@ -23,6 +22,7 @@ import { coverUrl } from '../../utilities/cover-url'
 import { readerRegion } from '../../utilities/reader-region'
 import { CoverArt } from '../cover-art'
 import { LoadingGrid } from '../loading-grid'
+import { PickMark } from '../pick-mark'
 import { Trail } from '../trail'
 import type { CoverOption } from './cover-options'
 import { coverOptions, sameCover } from './cover-options'
@@ -70,16 +70,7 @@ function CoverTile({
 						)}
 					/>
 
-					{chosen && (
-						<Flex
-							as="span"
-							justify="center"
-							align="center"
-							className="absolute end-1.5 top-1.5 size-6 rounded-full bg-blue-600 text-white"
-						>
-							<Icon icon={<Check />} size="sm" />
-						</Flex>
-					)}
+					{chosen && <PickMark picked className="absolute end-1.5 top-1.5 size-6" />}
 				</span>
 
 				<span>

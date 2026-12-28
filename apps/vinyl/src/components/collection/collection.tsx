@@ -4,10 +4,12 @@ import type { ReactNode } from 'react'
 import { useRef, useState } from 'react'
 import type { Seed } from 'shared/queries'
 import { Button } from 'ui/button'
+import { cn } from 'ui/core'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
+import { useHoldToSelect } from '../../hooks/use-hold-to-select'
 import type { RecordSelection } from '../../hooks/use-record-selection'
 import { useRecordSelection } from '../../hooks/use-record-selection'
 import { useFolders } from '../../queries/folders-queries'
@@ -55,7 +57,13 @@ function Bars({ selection, onClear, ...props }: BarsProps) {
 	const { records } = props
 
 	return (
-		<div className="grid *:col-start-1 *:row-start-1 *:min-w-0">
+		<div
+			className={cn(
+				'grid *:col-start-1 *:row-start-1 *:min-w-0',
+				// A long wall scrolls, and the user can select at its end.
+				selection.active && 'sticky top-0 z-10 bg-white dark:bg-zinc-900',
+			)}
+		>
 			<div className={selection.active ? 'invisible' : undefined}>
 				<CollectionBar {...props} />
 			</div>
@@ -82,18 +90,36 @@ type ShownRecordsProps = RecordWallProps &
 
 /** The records in the view that the user chose, with their number under them. */
 function ShownRecords({ result, inGrid, recordHref, ...props }: ShownRecordsProps) {
+	const { records, selection } = props
+
+	const hold = useHoldToSelect((target) => {
+		// The Grid numbers its rows in this way too.
+		const row = target.closest<HTMLElement>('[data-row-index]')
+
+		const record = records[Number(row?.dataset.rowIndex)]
+
+		if (record) selection.toggle(record.id)
+	})
+
 	return (
 		<>
-			{inGrid ? (
-				// The page takes the height of the screen, so many rows scroll between the headers and
-				// the count. With few rows, the count is under the last one.
-				// A cell has its own padding from `sm`, so the covers line up with the bar.
-				<div data-view="grid" className="flex min-h-0 flex-col px-6 sm:px-4">
-					<RecordGrid {...props} />
-				</div>
-			) : (
-				<RecordWall records={props.records} recordHref={recordHref} onOpen={props.onOpen} />
-			)}
+			<div {...hold} className="contents pointer-coarse:select-none [-webkit-touch-callout:none]">
+				{inGrid ? (
+					// The page takes the height of the screen, so many rows scroll between the headers and
+					// the count. With few rows, the count is under the last one.
+					// A cell has its own padding from `sm`, so the covers line up with the bar.
+					<div data-view="grid" className="flex min-h-0 flex-col px-6 sm:px-4">
+						<RecordGrid {...props} />
+					</div>
+				) : (
+					<RecordWall
+						records={records}
+						recordHref={recordHref}
+						onOpen={props.onOpen}
+						selection={selection}
+					/>
+				)}
+			</div>
 
 			{/* The Grid ends at its last row, so the count has the same space on each side. The covers have space under them. */}
 			<Text tone="muted" className={inGrid ? 'px-6 py-4' : 'px-6 pt-2 pb-6'}>
@@ -145,7 +171,7 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 
 	const selection = useRecordSelection(
 		shown,
-		JSON.stringify([settings.view, address.artistId, address.folderId, filter]),
+		JSON.stringify([address.artistId, address.folderId, filter]),
 	)
 
 	if (records.length === 0) return <EmptyCollection />
@@ -194,7 +220,7 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 						filtered={isFiltered}
 						onFilter={() => setFiltering(true)}
 						filterButton={filterButton}
-						onSelect={inGrid && shown.length > 0 ? startSelection : undefined}
+						onSelect={startSelection}
 						onManageColumns={shown.length === 0 ? undefined : () => setManaging(true)}
 						records={shown}
 						selection={selection}

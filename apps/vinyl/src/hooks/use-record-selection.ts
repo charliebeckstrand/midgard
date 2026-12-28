@@ -8,7 +8,7 @@ type PageSelection = {
 	/** The page that the user selected on. */
 	page: string
 	ids: ReadonlySet<string>
-	/** The user pressed "Select", which only a phone has. */
+	/** The user pressed "Select", and no record is selected yet. */
 	started: boolean
 }
 
@@ -16,14 +16,14 @@ type PageSelection = {
 export type RecordSelection = {
 	/** The selected records, in the order of the page. */
 	records: readonly VinylRecord[]
-	/** The user selects: a record is selected, or the user started to select on a phone. The rows of a phone then have their checkboxes. */
+	/** The user selects, so a press on a record selects it, and does not open it. */
 	active: boolean
-	/** The user started to select on a phone, so a press on a row selects it, and does not open the record. */
-	started: boolean
-	/** Starts a selection on a phone, with no record. */
+	/** Starts a selection with no record. */
 	start: () => void
-	/** Selects these records, and no other. */
+	/** Selects these records, and no other. With none, the selection ends. */
 	select: (ids: Iterable<string>) => void
+	/** Selects a record, or lets go of it. The selection ends with its last record. */
+	toggle: (id: string) => void
 	clear: () => void
 }
 
@@ -49,12 +49,21 @@ export function useRecordSelection(shown: readonly VinylRecord[], page: string):
 
 	const records = shown.filter(({ id }) => ids.has(id))
 
+	const select = (next: Iterable<string>) =>
+		setSelection({ page, ids: new Set(next), started: false })
+
 	return {
 		records,
 		active: started || records.length > 0,
-		started,
 		start: () => setSelection({ page, ids: new Set(), started: true }),
-		select: (next) => setSelection({ page, ids: new Set(next), started }),
+		select,
+		toggle: (id) => {
+			const next = new Set(ids)
+
+			if (!next.delete(id)) next.add(id)
+
+			select(next)
+		},
 		clear,
 	}
 }
