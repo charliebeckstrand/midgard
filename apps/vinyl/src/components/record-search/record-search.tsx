@@ -80,7 +80,7 @@ export function RecordSearch({
 			onOpenChange={onOpenChange}
 			query={query}
 			onQueryChange={change}
-			placeholder={scope === 'all' ? 'Search' : 'Search library'}
+			placeholder={scope === 'all' ? 'Search' : 'Search collection'}
 			actions={
 				<Segment
 					value={scope}
@@ -91,7 +91,7 @@ export function RecordSearch({
 							<Icon icon={<Globe />} />
 						</SegmentItem>
 
-						<SegmentItem value="library" aria-label="Your library">
+						<SegmentItem value="library" aria-label="Your collection">
 							<Icon icon={<Library />} />
 						</SegmentItem>
 					</SegmentControl>

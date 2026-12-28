@@ -1,6 +1,7 @@
 'use client'
 
 import { inPlaceClick } from 'shared/in-place-click'
+import { cn } from 'ui/core'
 import { Lightbox, LightboxTrigger } from 'ui/lightbox'
 import { Link } from 'ui/link'
 import { Rating } from 'ui/rating'
@@ -12,6 +13,7 @@ import { useSharedId } from '../../hooks/use-shared-id'
 import { useHeldFolders } from '../../queries/folders-queries'
 import { useRecord, useSaveRecord } from '../../queries/records-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
+import { COVER_EDGE } from '../cover-art'
 import {
 	CatalogTracks,
 	RecordFacts,
@@ -95,7 +97,11 @@ function RecordPhotos({ photos, title }: { photos: VinylRecord['photos']; title:
 		>
 			<Flex gap="sm" wrap>
 				{photos.map((photo, index) => (
-					<LightboxTrigger key={photo.key} index={index} className="size-24 shrink-0" />
+					<LightboxTrigger
+						key={photo.key}
+						index={index}
+						className={cn('size-24 shrink-0', COVER_EDGE)}
+					/>
 				))}
 			</Flex>
 		</Lightbox>

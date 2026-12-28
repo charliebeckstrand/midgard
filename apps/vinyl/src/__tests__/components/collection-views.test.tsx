@@ -146,7 +146,7 @@ it('hides the optional columns until the user turns them on', async () => {
 
 	const manager = within(await screen.findByRole('dialog', { name: 'Manage columns' }))
 
-	for (const name of ['Folder', 'Number', 'Format', 'Condition', 'Paid']) {
+	for (const name of ['Folder', 'Number', 'Format', 'Record condition', 'Price']) {
 		expect(manager.getByRole('checkbox', { name: `Show ${name}` })).not.toBeChecked()
 	}
 

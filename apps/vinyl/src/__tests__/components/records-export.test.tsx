@@ -135,7 +135,7 @@ it('exports the records of the page as the view shows them', async () => {
 
 	await pick(rows, 'Export to CSV')
 
-	expect(files[0]?.name).toBe('All records.csv')
+	expect(files[0]?.name).toBe('Collection.csv')
 
 	expect(await exportedTitles()).toEqual(['Amnesiac', 'In Rainbows', 'Kid A'])
 })

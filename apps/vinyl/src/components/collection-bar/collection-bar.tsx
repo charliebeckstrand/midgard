@@ -26,8 +26,8 @@ export type CollectionBarProps = {
 	result: string
 	/** Whether a filter is on. */
 	filtered: boolean
-	/** Opens the filter. */
-	onFilter: () => void
+	/** Opens the filter. Leave it out while the page has no record to filter. */
+	onFilter?: () => void
 	filterButton: Ref<HTMLButtonElement>
 	/** Starts a selection of records. Leave it out while the user selects. */
 	onSelect?: () => void
@@ -94,7 +94,7 @@ function ActionMenu({
  * The bar above the records: the covers or the Grid, their order, and their filter. On a wide screen, the headers of the Grid sort
  * it, so the bar has the columns in the place of the sort. A row on a phone has
  * only the cover, the title, the artist, and the year, so a phone has no button
- * for the columns. A shared page has no menu of actions, and no button that shares it.
+ * for the columns. The bar stays under the header while the covers scroll. A shared page has no menu of actions, and no button that shares it.
  */
 export function CollectionBar({
 	records,
@@ -117,7 +117,12 @@ export function CollectionBar({
 	useA11yAnnouncements(filtered ? result : undefined)
 
 	return (
-		<Flex justify="between" align="center" gap="md" className="px-6 pt-2 pb-4">
+		<Flex
+			justify="between"
+			align="center"
+			gap="md"
+			className="sticky top-16 z-10 bg-(--surface-fill) px-6 pt-2 pb-4"
+		>
 			<Segment
 				// The pick shows a different view, so an arrow key only moves the focus.
 				activation="manual"
@@ -142,6 +147,7 @@ export function CollectionBar({
 					variant="flush"
 					color={filtered ? 'blue' : undefined}
 					aria-label={filtered ? 'Filter, on' : 'Filter'}
+					disabled={onFilter === undefined}
 					onClick={onFilter}
 				>
 					<Icon icon={<ListFilter />} />
