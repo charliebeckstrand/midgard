@@ -275,6 +275,25 @@ describe('the search', () => {
 		expect(screen.getAllByRole('option').at(-1)).toHaveTextContent('Add by hand')
 	})
 
+	it.each([
+		['the catalog has no albums', () => vi.mocked(searchCatalog).mockResolvedValue([])],
+		['the catalog is busy', () => vi.mocked(searchCatalog).mockRejectedValue(new Error('busy'))],
+	])('takes no press while the reader types again after %s', async (_, answer) => {
+		answer()
+
+		setup()
+
+		const field = await search('rainbows')
+
+		await screen.findByRole('option', { name: 'Add by hand' })
+
+		fireEvent.change(field, { target: { value: 'rumours' } })
+
+		for (const row of screen.getAllByRole('option')) {
+			expect(row).toHaveAttribute('aria-disabled', 'true')
+		}
+	})
+
 	it('tells that the catalog is busy, and still offers the form', async () => {
 		vi.mocked(searchCatalog).mockRejectedValue(new Error('busy'))
 

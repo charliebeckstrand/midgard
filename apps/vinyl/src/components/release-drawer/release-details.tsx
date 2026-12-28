@@ -3,7 +3,7 @@
 import { Stack } from 'ui/structure/stack'
 import type { Album } from '../../types'
 import { splitNote } from '../../utilities/pressing-text'
-import { RecordFacts, RecordView, releaseTracks } from '../record-view'
+import { CatalogTracks, RecordFacts, RecordView } from '../record-view'
 import { PressingField } from './pressing-field'
 import type { usePressing } from './use-pressing'
 
@@ -26,7 +26,7 @@ export function ReleaseDetails({
 			title={album.title}
 			// The cover of the album shows until the pressing tells whether it has its own.
 			cover={release.data?.cover ?? { kind: 'release-group', id: album.id }}
-			tracks={releaseTracks(release)}
+			tracks={<CatalogTracks releaseId={pressing?.id} albumId={album.id} />}
 		>
 			{pressing && (
 				<Stack gap="lg">

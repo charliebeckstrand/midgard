@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { fetchRelease } from '../../api/catalog-api'
+import { fetchAlbumTracks, fetchRelease } from '../../api/catalog-api'
 import { fetchRecord, removeRecords, saveRecord } from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
@@ -24,6 +24,7 @@ vi.mock('../../api/records-api', () => ({
 vi.mock('../../api/catalog-api', () => ({
 	fetchCoveredPressings: vi.fn(async () => []),
 	fetchRelease: vi.fn(),
+	fetchAlbumTracks: vi.fn(),
 }))
 
 vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []) }))
@@ -59,6 +60,8 @@ beforeEach(() => {
 	vi.mocked(fetchRecord).mockReset().mockResolvedValue(rainbows)
 
 	vi.mocked(fetchRelease).mockReset()
+
+	vi.mocked(fetchAlbumTracks).mockReset()
 
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
 
@@ -189,8 +192,26 @@ it('takes the tracks from the catalog for a record that an import added', async 
 	expect(fetchRelease).toHaveBeenCalledExactlyOnceWith('united', expect.anything())
 })
 
-it('never shows a loader for a record that has no pressing, so the drawer opens at its height', async () => {
+it('takes the tracks of the album for a record that an import matched with no pressing', async () => {
 	const record = makeRecord({ tracks: [], releaseId: undefined })
+
+	vi.mocked(fetchRecord).mockResolvedValue(record)
+
+	vi.mocked(fetchAlbumTracks).mockResolvedValue(makeRelease().tracks)
+
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup([record])
+
+	expect(await screen.findByText('Bodysnatchers')).toBeInTheDocument()
+
+	expect(fetchAlbumTracks).toHaveBeenCalledExactlyOnceWith('in-rainbows', expect.anything())
+
+	expect(fetchRelease).not.toHaveBeenCalled()
+})
+
+it('never shows a loader for a record that the catalog does not have, so the drawer opens at its height', async () => {
+	const record = makeRecord({ tracks: [], releaseId: undefined, releaseGroupId: undefined })
 
 	vi.mocked(fetchRecord).mockResolvedValue(record)
 

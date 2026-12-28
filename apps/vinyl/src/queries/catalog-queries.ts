@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { RequestError } from 'shared/auth'
 import {
 	fetchAlbum,
+	fetchAlbumTracks,
 	fetchCoveredPressings,
 	fetchMatches,
 	fetchRelease,
@@ -18,6 +19,7 @@ export const catalogKeys = {
 	search: (text: string) => ['catalog', 'search', text] as const,
 	album: (id: string) => ['catalog', 'album', id] as const,
 	covers: (albumId = '') => ['catalog', 'covers', albumId] as const,
+	tracks: (albumId = '') => ['catalog', 'tracks', albumId] as const,
 	release: (id = '') => ['catalog', 'release', id] as const,
 	matches: (queries: readonly MatchQuery[]) => ['catalog', 'matches', queries] as const,
 }
@@ -79,6 +81,15 @@ export function useCoveredPressings(albumId: string | undefined) {
 		queryKey: catalogKeys.covers(albumId),
 		queryFn:
 			albumId === undefined ? skipToken : ({ signal }) => fetchCoveredPressings(albumId, signal),
+	})
+}
+
+/** The tracks of an album, as one of its releases lists them. No id reads nothing. */
+export function useAlbumTracks(albumId: string | undefined) {
+	return useQuery({
+		...CATALOG_OPTIONS,
+		queryKey: catalogKeys.tracks(albumId),
+		queryFn: albumId === undefined ? skipToken : ({ signal }) => fetchAlbumTracks(albumId, signal),
 	})
 }
 

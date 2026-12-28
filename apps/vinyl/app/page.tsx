@@ -3,12 +3,12 @@ import { cookies } from 'next/headers'
 import { Suspense } from 'react'
 import { seed } from 'shared/queries'
 import { StackedLayout } from 'ui/layouts'
-import { Loading } from 'ui/loading'
 import { Flex } from 'ui/structure/flex'
 import { Collection } from '@/components/collection'
 import { CollectionSettingsProvider } from '@/components/collection-settings'
 import { FolderActionsProvider } from '@/components/folder-actions'
 import { ImportProvider } from '@/components/import-dialog'
+import { LoadingGrid } from '@/components/loading-grid'
 import { RecordFinderProvider } from '@/components/record-finder'
 import { VinylHeader } from '@/components/vinyl-header'
 import { mimir } from '@/server/mimir'
@@ -36,7 +36,7 @@ async function StoredCollection({ records, folders }: StoredCollectionProps) {
 function LoadingCollection() {
 	return (
 		<Flex justify="center" align="center" aria-busy="true" className="grow pb-24">
-			<Loading variant="grid" label="Loading your records" />
+			<LoadingGrid size="xl" label="Loading your records" />
 		</Flex>
 	)
 }

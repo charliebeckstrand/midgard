@@ -1,5 +1,5 @@
 import { unwrap } from 'shared/auth'
-import type { Album, CatalogMatch, MatchQuery, Pressing, Release } from '../types'
+import type { Album, CatalogMatch, MatchQuery, Pressing, Release, Track } from '../types'
 
 /**
  * The calls of the browser to the catalog. The route handlers of the app
@@ -31,6 +31,11 @@ export async function fetchCoveredPressings(
 	signal?: AbortSignal,
 ): Promise<Pressing[]> {
 	return unwrap(readCatalog<Pressing[]>(`albums/${albumId}/covers`, { signal }))
+}
+
+/** The tracks of an album, as one of its releases lists them. */
+export async function fetchAlbumTracks(albumId: string, signal?: AbortSignal): Promise<Track[]> {
+	return unwrap(readCatalog<Track[]>(`albums/${albumId}/tracks`, { signal }))
 }
 
 /** One pressing with its tracks, its genres, and its cover. */
