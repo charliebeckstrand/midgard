@@ -84,7 +84,8 @@ export type FormActions = {
 	 * A field that is already touched keeps its issues. The name of a list also
 	 * marks each field of its rows. A call while a press is down takes effect at
 	 * the end of the press, so that a new message does not move the pressed
-	 * control. A reset before that drops the call.
+	 * control. A reset before that drops the call. A call while the panel around
+	 * the form closes does nothing.
 	 */
 	setTouched: (names: string | readonly string[]) => void
 	reset: (nextDefaults?: Record<string, unknown>) => void

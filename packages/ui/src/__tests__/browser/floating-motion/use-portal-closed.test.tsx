@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { DateInput } from '../../../components/date-input'
 import { Dialog, DialogClose, DialogPanel } from '../../../components/dialog'
 import { Drawer, DrawerClose, DrawerPanel } from '../../../components/drawer'
@@ -13,7 +13,7 @@ import {
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '../../../components/popover'
 import { Sheet, SheetClose, SheetPanel } from '../../../components/sheet'
 import { Form } from '../../../modules/form'
-import { act, fireEvent, renderUI, screen } from '../../helpers'
+import { act, fireEvent, getSlot, renderUI, screen } from '../../helpers'
 
 /**
  * A panel that closes blurs its focused field, and the content stays on screen
@@ -152,5 +152,63 @@ describe('usePortalClosed in a control with a message of its own (real engine, r
 		expect(field()).not.toHaveFocus()
 
 		expect(field()).not.toBeInvalid()
+	})
+
+	it('keeps the refusal of half a date for a reopen during the exit', async () => {
+		const onSubmit = vi.fn()
+
+		const view = (open: boolean) => (
+			<Dialog open={open}>
+				<DialogPanel aria-label="Panel">
+					<Form defaultValues={{ day: undefined }} onSubmit={onSubmit}>
+						<DateInput name="day" aria-label="Field" />
+					</Form>
+				</DialogPanel>
+			</Dialog>
+		)
+
+		const { rerender } = renderUI(view(true))
+
+		act(() => field().focus())
+
+		fireEvent.change(field(), { target: { value: '05/0' } })
+
+		rerender(view(false))
+
+		expect(field()).not.toBeInvalid()
+
+		rerender(view(true))
+
+		expect(field()).toBeInvalid()
+
+		await act(async () => {
+			fireEvent.submit(getSlot(document.body, 'form'))
+		})
+
+		expect(onSubmit).not.toHaveBeenCalled()
+	})
+
+	it('keeps a message that shows before the close', () => {
+		renderUI(
+			<Dialog defaultOpen>
+				<DialogPanel aria-label="Panel">
+					<DateInput aria-label="Field" />
+				</DialogPanel>
+			</Dialog>,
+		)
+
+		act(() => field().focus())
+
+		fireEvent.change(field(), { target: { value: '05/0' } })
+
+		act(() => field().blur())
+
+		act(() => field().focus())
+
+		fireEvent.keyDown(field(), { key: 'Escape' })
+
+		expect(field()).not.toHaveFocus()
+
+		expect(field()).toBeInvalid()
 	})
 })

@@ -1,5 +1,6 @@
 'use client'
 
+import { useIsPresent } from 'motion/react'
 import type { ReactNode } from 'react'
 import {
 	useCallback,
@@ -43,7 +44,7 @@ type ControlTypedVerdictOptions = {
 type ControlTypedVerdict = {
 	/** True while the field refuses its typed text. */
 	invalid: boolean
-	/** Sets the verdict, but not for the blur of a panel that closes. While a press is down, the Message and the refusal of the form wait for its end, because they move the page. */
+	/** Sets the verdict. While a press is down, the Message and the refusal of the form wait for its end, because they move the page. */
 	setInvalid: (invalid: boolean) => void
 	/** Drops the verdict for a value from outside. Safe to call during render. */
 	clear: () => void
@@ -67,6 +68,10 @@ type ControlTypedVerdict = {
  * A value from outside clears the verdict during render, where a report must
  * not run. Thus `clear` counts the clears, and an effect carries the report,
  * so the reported verdict cannot drift from the one that the field renders.
+ *
+ * The blur of a panel that closes gives a verdict too. The field does not show
+ * it in the exit, but it keeps it, because its text stays when the panel opens
+ * again during the exit. The form then refuses the text as before.
  * @internal
  */
 export function useControlTypedVerdict({
@@ -78,7 +83,15 @@ export function useControlTypedVerdict({
 	const control = useControl()
 
 	// `held` keeps the last verdict that the page shows while a press is down.
-	const [{ invalid, held }, setVerdict] = useState({ invalid: false, held: false })
+	// `closed` marks a verdict that came after the panel around the field closed.
+	const [verdict, setVerdict] = useState({ invalid: false, held: false, closed: false })
+
+	// The exit content reads its presence live, so a reopen shows the verdict.
+	const hidden = !useIsPresent() && verdict.closed
+
+	const invalid = verdict.invalid && !hidden
+
+	const held = verdict.held && !hidden
 
 	const [clears, setClears] = useState(0)
 
@@ -86,9 +99,11 @@ export function useControlTypedVerdict({
 
 	const setInvalid = useCallback(
 		(next: boolean) => {
-			if (isClosed()) return
+			const closed = isClosed()
 
-			setVerdict((verdict) => (verdict.invalid === next ? verdict : { ...verdict, invalid: next }))
+			setVerdict((verdict) =>
+				verdict.invalid === next ? verdict : { ...verdict, invalid: next, closed },
+			)
 
 			// The Message and the refusal move the page, so they follow the
 			// verdict at the end of the press.
@@ -120,7 +135,7 @@ export function useControlTypedVerdict({
 		invalid,
 		setInvalid,
 		clear: () => {
-			setVerdict({ invalid: false, held: false })
+			setVerdict({ invalid: false, held: false, closed: false })
 
 			setClears((count) => count + 1)
 		},
