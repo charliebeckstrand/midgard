@@ -18,7 +18,7 @@ type TrackRowProps = {
 /**
  * One track, with the position that the label prints, and its length. The place of
  * the length is as wide as the longest one of the list, also when this track has
- * none, so each title of the list wraps at the same edge.
+ * none. So each title of the list wraps at the same edge.
  */
 export function TrackRow({ track, longest, className }: TrackRowProps) {
 	return (
@@ -28,7 +28,7 @@ export function TrackRow({ track, longest, className }: TrackRowProps) {
 					{track.position}
 				</Text>
 
-				<Text as="span" className="min-w-0 grow">
+				<Text as="span" className="wrap-break-word min-w-0 grow">
 					{track.title}
 				</Text>
 
