@@ -12,8 +12,8 @@ type FittingRows = {
 }
 
 /**
- * The height of one line in `rem`, which is `--spacing(8)`. The heading over the list takes
- * one line of the height of the cover, and the button and the gap over it take one.
+ * The height of one line in `rem`, which is `--spacing(8)`. The list has the height of the
+ * cover less one line for the heading, and the button and the gap over it take one line.
  */
 const LINE = 2
 
