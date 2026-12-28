@@ -302,17 +302,26 @@ it('shows the cover on a phone, unless the user hid the covers', () => {
 it('has the title, the artist, and the stars as the lines of a row on a phone', () => {
 	setup({ view: 'grid' })
 
-	/** The columns of the row of a record that a phone does not hide. */
-	const lines = (title: string) =>
-		[...(screen.getByText(title).closest('tr')?.cells ?? [])]
-			.filter(({ className }) => !/(^| )(max-sm|\[:where\(&\)\]):hidden( |$)/.test(className))
-			.flatMap(({ dataset }) => dataset.gridCol ?? [])
+	const row = (title: string) => screen.getByText(title).closest('tr') as HTMLTableRowElement
 
-	expect(lines('In Rainbows')).toEqual(['title', 'artist', 'rating'])
+	/** The columns of a row that a phone does not hide. */
+	const lines = [...row('In Rainbows').cells]
+		.filter(({ classList }) => !classList.contains('[:where(&)]:hidden'))
+		.flatMap(({ dataset }) => dataset.gridCol ?? [])
 
-	expect(lines('Pastel Blues')).toEqual(['title', 'artist'])
+	expect(lines).toEqual(['select', 'title', 'artist', 'rating'])
+
+	// The stars start a line of their own, also in a row with no cover.
+	expect(row('In Rainbows')).toHaveClass('after:order-4')
 
 	expect(screen.getByRole('columnheader', { name: 'Year' })).toBeInTheDocument()
+
+	const stars = (title: string) => row(title).querySelector('[data-grid-col="rating"]')
+
+	// A row with no stars takes no space for them, and keeps their cell for the cursor of the keyboard.
+	expect(stars('Pastel Blues')).toHaveClass('max-sm:-mt-[calc(2*var(--grid-row-padding))]')
+
+	expect(stars('In Rainbows')).not.toHaveClass('max-sm:-mt-[calc(2*var(--grid-row-padding))]')
 })
 
 it('has one control for the sort on a phone', () => {

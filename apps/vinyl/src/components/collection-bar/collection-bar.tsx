@@ -110,7 +110,7 @@ function ActionMenu({
 /**
  * The bar above the records: the covers or the Grid, their order, and their filter. On a wide screen, the headers of the Grid sort
  * it, so the bar has the columns in the place of the sort. A row on a phone has
- * only the cover, the title, the artist, and the year, so a phone has no button
+ * only the cover, the title, the artist, and the stars, so a phone has no button
  * for the columns. The bar stays under the header while the covers scroll. A shared page has no menu of actions.
  */
 export function CollectionBar({
