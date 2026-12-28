@@ -3,12 +3,13 @@
 import type { GridColumn } from 'ui/modules/grid'
 import { Grid } from 'ui/modules/grid'
 import type { RecordSelection } from '../../hooks/use-record-selection'
+import { useSharedId } from '../../hooks/use-shared-id'
 import { useHeldFolders } from '../../queries/folders-queries'
 import type { VinylRecord } from '../../types'
 import type { ColumnId } from '../../utilities/collection-settings'
 import { coverUrl } from '../../utilities/cover-url'
 import type { RecordSort, SortKey } from '../../utilities/record-sort'
-import { NEWEST_FIRST } from '../../utilities/record-sort'
+import { NEWEST_FIRST, PRIVATE_KEY } from '../../utilities/record-sort'
 import { useCollectionSettings } from '../collection-settings'
 import { CoverArt } from '../cover-art'
 import { PickMark } from '../pick-mark'
@@ -61,8 +62,7 @@ export type RecordGridProps = {
 /**
  * The collection as rows. The page sorts the records for the covers too, so the
  * Grid shows them in the order that it gets, and a press on a header only
- * changes the setting. With no selection, the page is a shared one, which does
- * not tell what the owner paid, so the Grid has no column for that.
+ * changes the setting.
  */
 export function RecordGrid({
 	records,
@@ -77,7 +77,11 @@ export function RecordGrid({
 
 	const folders = useHeldFolders() ?? []
 
-	const recordColumns = gridColumns(coverSize, folders, selection?.active)
+	const isShared = useSharedId() !== undefined
+
+	const recordColumns = gridColumns(coverSize, folders, selection?.active).filter(
+		({ id }) => !isShared || id !== PRIVATE_KEY,
+	)
 
 	// The Grid adds to this set, so it has the order of the presses.
 	const selected = new Set(selection?.picked.map(({ id }) => id))
@@ -91,7 +95,7 @@ export function RecordGrid({
 			columns={
 				selection
 					? [selectColumn(selection.active && !showsCovers), ...recordColumns]
-					: recordColumns.filter(({ id }) => id !== 'paid')
+					: recordColumns
 			}
 			rows={records}
 			getKey={({ id }) => id}

@@ -17,6 +17,8 @@ export {
 	type CommandPaletteHeadingProps,
 	CommandPaletteLabel,
 	type CommandPaletteLabelProps,
+	CommandPaletteNote,
+	type CommandPaletteNoteProps,
 	CommandPaletteShortcut,
 	type CommandPaletteShortcutProps,
 	CommandPaletteText,

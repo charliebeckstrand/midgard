@@ -66,7 +66,7 @@ export const FILTERS: Readonly<Record<FilterKey, Filter>> = {
 		...fromNames(new Map(Object.entries(FORMATS))),
 	},
 	condition: {
-		label: 'Condition',
+		label: 'Record condition',
 		read: ({ mediaCondition }) => (mediaCondition === undefined ? [] : [mediaCondition]),
 		...fromNames(new Map(Object.entries(GRADES))),
 	},

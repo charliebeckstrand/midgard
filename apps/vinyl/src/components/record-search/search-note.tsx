@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import {
 	CommandPaletteDescription,
-	CommandPaletteItem,
 	CommandPaletteLabel,
+	CommandPaletteNote,
 	CommandPaletteText,
 } from 'ui/command-palette'
 import { useA11yAnnouncements } from 'ui/hooks'
@@ -24,7 +24,7 @@ export function SearchNote({ title, detail, children }: SearchNoteProps) {
 	useA11yAnnouncements([title, detail].filter(Boolean).join(' '))
 
 	return (
-		<CommandPaletteItem disabled className="disabled:opacity-100 data-disabled:opacity-100">
+		<CommandPaletteNote>
 			{children ?? (
 				<CommandPaletteText>
 					<CommandPaletteLabel>{title}</CommandPaletteLabel>
@@ -32,6 +32,6 @@ export function SearchNote({ title, detail, children }: SearchNoteProps) {
 					{detail && <CommandPaletteDescription>{detail}</CommandPaletteDescription>}
 				</CommandPaletteText>
 			)}
-		</CommandPaletteItem>
+		</CommandPaletteNote>
 	)
 }

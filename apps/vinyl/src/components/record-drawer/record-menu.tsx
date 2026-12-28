@@ -31,7 +31,7 @@ export function RecordMenu({ record, onEdit, onChooseCover, onRemove }: RecordMe
 
 				<MenuItem onAction={onChooseCover}>
 					<Icon icon={<Image />} />
-					<MenuLabel>Change cover</MenuLabel>
+					<MenuLabel>Choose cover</MenuLabel>
 				</MenuItem>
 
 				<MenuSub label="Move to folder" icon={<FolderInput />}>

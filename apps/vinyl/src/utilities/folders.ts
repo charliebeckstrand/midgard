@@ -4,7 +4,7 @@ import type { VinylFolder, VinylRecord } from '../types'
 export const NO_FOLDER = 'none'
 
 /** The name of the page with each record, whatever its folder. */
-export const ALL_RECORDS = 'All records'
+export const ALL_RECORDS = 'Collection'
 
 /** The records of a folder, or with {@link NO_FOLDER} those in no folder. */
 export function recordsIn(folderId: string, records: readonly VinylRecord[]): VinylRecord[] {

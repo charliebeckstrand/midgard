@@ -403,7 +403,7 @@ it('opens the choice of the cover from the menu', async () => {
 
 	setup()
 
-	await pressMenu('Change cover')
+	await pressMenu('Choose cover')
 
 	const drawer = within(await screen.findByRole('dialog', { name: 'Choose cover' }))
 

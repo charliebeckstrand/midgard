@@ -1,1 +1,1 @@
-export { HandDrawer, type HandEntry } from './hand-drawer'
+export { HandDrawer, type HandDrawerProps, type HandEntry } from './hand-drawer'

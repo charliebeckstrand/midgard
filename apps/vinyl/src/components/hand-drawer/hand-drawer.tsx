@@ -20,6 +20,7 @@ import { Flex } from 'ui/structure/flex'
 import { useOpenFolder } from '../../hooks/use-open-folder'
 import { useAddRecord, useHeldRecords } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
+import { emptyRecord } from '../../utilities/empty-record'
 import { MAX_TEXT, cutText } from '../../utilities/limits'
 import { NAME_RULES } from '../../utilities/name-rules'
 
@@ -56,13 +57,10 @@ function HandForm({ entry, onAdded }: { entry: HandEntry } & Pick<HandDrawerProp
 			// A refused add shows its reason in a toast, and the form stays with its values.
 			onSubmit={async ({ title, artist }) => {
 				stored.current = await add.mutateAsync({
+					...emptyRecord(),
 					title: title.trim(),
 					artist: artist.trim(),
 					barcode: entry.barcode,
-					genres: [],
-					tracks: [],
-					photos: [],
-					rating: 0,
 					folderId,
 				})
 			}}

@@ -18,9 +18,11 @@ export function HeaderFinder() {
 
 	return (
 		<>
-			{!isShared && <IconButton icon={ScanBarcode} aria-label="Scan" {...scanPress} />}
+			{!isShared && (
+				<IconButton variant="flush" icon={ScanBarcode} aria-label="Scan" {...scanPress} />
+			)}
 
-			<IconButton icon={Search} aria-label="Search" {...searchPress} />
+			<IconButton variant="flush" icon={Search} aria-label="Search" {...searchPress} />
 		</>
 	)
 }

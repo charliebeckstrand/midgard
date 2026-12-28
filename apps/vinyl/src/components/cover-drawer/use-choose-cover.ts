@@ -1,3 +1,5 @@
+'use client'
+
 import { useMutation } from '@tanstack/react-query'
 import { usePhotoUploads } from 'shared/photos'
 import { useSaveRecord } from '../../queries/records-queries'

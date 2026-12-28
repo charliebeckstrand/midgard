@@ -6,6 +6,7 @@ import { Icon } from 'ui/icon'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from 'ui/menu'
 import { useSharedId } from '../../hooks/use-shared-id'
 import type { RecordSort, SortDirection, SortKey } from '../../utilities/record-sort'
+import { PRIVATE_KEY } from '../../utilities/record-sort'
 
 /** The words of a direction, such as "A to Z". */
 type Directions = Readonly<Record<SortDirection, string>>
@@ -37,18 +38,18 @@ const CHOICES: Readonly<Record<SortKey, SortChoice>> = {
 		first: 'desc',
 	},
 	condition: {
-		label: 'Condition',
+		label: 'Record condition',
 		directions: { asc: 'Worst first', desc: 'Best first' },
 		first: 'desc',
 	},
-	paid: { label: 'Paid', directions: RANK, first: 'desc' },
+	paid: { label: 'Price', directions: RANK, first: 'desc' },
 	rating: { label: 'Rating', directions: RANK, first: 'desc' },
 }
 
 const KEYS = Object.keys(CHOICES) as SortKey[]
 
-/** The keys of a shared page, which does not tell what the owner paid. */
-const SHARED_KEYS = KEYS.filter((key) => key !== 'paid')
+/** The keys of a shared page. */
+const SHARED_KEYS = KEYS.filter((key) => key !== PRIVATE_KEY)
 
 /** Props for {@link SortMenu}. */
 export type SortMenuProps = {

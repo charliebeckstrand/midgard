@@ -118,7 +118,7 @@ export function NameDialog({ naming, onClose }: NameDialogProps) {
 	return (
 		<Dialog open={open} onOpenChange={(next) => next || onClose()}>
 			<DialogPanel width="sm" footer={false} initialFocus={field}>
-				<DialogHeader>
+				<DialogHeader closable>
 					<DialogTitle>{shown?.folder ? 'Rename folder' : 'New folder'}</DialogTitle>
 				</DialogHeader>
 
