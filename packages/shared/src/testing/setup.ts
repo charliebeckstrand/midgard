@@ -11,7 +11,7 @@
 // when a case calls it.
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
-import { afterEach, inject } from 'vitest'
+import { afterEach, inject, vi } from 'vitest'
 
 declare module 'vitest' {
 	interface ProvidedContext {
@@ -32,9 +32,30 @@ globalThis.Request = class extends Request {
 // machine.
 configure({ asyncUtilTimeout: inject('asyncUtilTimeout') })
 
+/**
+ * Ends the fake clock that a case leaves, also after an unmount or a timer that throws.
+ *
+ * @remarks A clock with `shouldAdvanceTime` goes on after jsdom is gone, and a late timer of
+ * React Query then throws. jsdom draws its frames on the fake clock too, so the timers that are
+ * left run first.
+ */
+function endFakeClock() {
+	try {
+		if (vi.isFakeTimers()) vi.runAllTimers()
+	} finally {
+		vi.useRealTimers()
+	}
+}
+
 if (typeof window !== 'undefined') {
-	// The config sets no `globals`, so Testing Library does not unmount on its own.
-	afterEach(cleanup)
+	afterEach(() => {
+		try {
+			// The config sets no `globals`, so Testing Library does not unmount on its own.
+			cleanup()
+		} finally {
+			endFakeClock()
+		}
+	})
 
 	// jsdom has no `ResizeObserver`. Panels, tab lists, and menus measure
 	// themselves with one. No case reads the callback, so the stub is inert.

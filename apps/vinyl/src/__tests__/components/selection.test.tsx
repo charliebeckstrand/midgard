@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFolder, fetchFolders, moveRecords } from '../../api/folders-api'
 import { fetchRecords, removeRecords } from '../../api/records-api'
 import { Collection } from '../../components/collection'
@@ -64,15 +64,6 @@ function keepCookie(cookie: string) {
 	// biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is not in jsdom.
 	document.cookie = `${SETTINGS_COOKIE}=${encodeURIComponent(cookie)}; path=/`
 }
-
-afterEach(() => {
-	cleanup()
-
-	// jsdom draws its frames on the clock of the case, so the clock goes only with no timer left.
-	if (vi.isFakeTimers()) vi.runAllTimers()
-
-	vi.useRealTimers()
-})
 
 beforeEach(() => {
 	vi.mocked(createFolder).mockReset().mockResolvedValue({ id: 'attic', name: 'Attic' })
