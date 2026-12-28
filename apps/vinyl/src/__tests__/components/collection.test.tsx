@@ -189,16 +189,20 @@ it('takes the tracks from the catalog for a record that an import added', async 
 	expect(fetchRelease).toHaveBeenCalledExactlyOnceWith('united', expect.anything())
 })
 
-it('shows no tracks for a record that has none', async () => {
-	vi.mocked(fetchRecord).mockResolvedValue(makeRecord({ tracks: [], releaseId: undefined }))
+it('never shows a loader for a record that has no pressing, so the drawer opens at its height', async () => {
+	const record = makeRecord({ tracks: [], releaseId: undefined })
+
+	vi.mocked(fetchRecord).mockResolvedValue(record)
 
 	window.history.replaceState(null, '', '/?record=r1')
 
-	setup()
+	setup([record])
 
-	expect(screen.getByText('Loading tracks')).toBeInTheDocument()
+	expect(await screen.findByRole('dialog', { name: record.title })).toBeInTheDocument()
 
-	await waitFor(() => expect(screen.queryByText('Loading tracks')).toBeNull())
+	expect(screen.queryByText('Loading tracks')).toBeNull()
+
+	await waitFor(() => expect(fetchRecord).toHaveResolved())
 
 	expect(screen.queryByRole('heading', { name: 'Tracks' })).toBeNull()
 })

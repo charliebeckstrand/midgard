@@ -170,12 +170,14 @@ it('has no toggle on a phone when each fact shows', async () => {
 	expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
 })
 
-it('shows no tracks for a pressing that the catalog has none for', async () => {
+it('tells that the catalog has no tracks for a pressing', async () => {
 	vi.mocked(fetchRelease).mockResolvedValue(makeRelease({ tracks: [] }))
 
 	setup()
 
 	await findAdd('Add to collection')
+
+	expect(screen.getByText('No tracks listed.')).toBeInTheDocument()
 
 	expect(screen.queryByRole('heading', { name: 'Tracks' })).toBeNull()
 })

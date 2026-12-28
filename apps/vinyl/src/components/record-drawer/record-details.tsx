@@ -1,7 +1,6 @@
 import { inPlaceClick } from 'shared/in-place-click'
 import { Lightbox, LightboxTrigger } from 'ui/lightbox'
 import { Link } from 'ui/link'
-import { Loading } from 'ui/loading'
 import { Rating } from 'ui/rating'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
@@ -11,25 +10,29 @@ import { useRelease } from '../../queries/catalog-queries'
 import { useHeldFolders } from '../../queries/folders-queries'
 import { useRecord, useSaveRecord } from '../../queries/records-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
-import { RecordFacts, RecordTracks, RecordView, releaseTracks } from '../record-view'
+import { RecordFacts, RecordTracks, RecordView, TracksLoading, releaseTracks } from '../record-view'
 
 /** The pressing of a record that the collection holds with no tracks. An import stores none, because the catalog gives them for one pressing at a time. */
 function useMissingTracks({ data }: ReturnType<typeof useRecord>) {
 	return useRelease(data?.tracks.length === 0 ? data.releaseId : undefined)
 }
 
-/** The tracks of a record, or why they do not show. A record can have none, and then this gives `null`. */
+/**
+ * The tracks of a record, or why they do not show. A record with no pressing in
+ * the catalog has none, and then this gives `null`. The list tells that before
+ * the record loads, so no loader takes a place that then goes away: the drawer
+ * would open too high and drop.
+ */
 function recordTracks(
+	{ releaseId }: VinylRecord,
 	query: ReturnType<typeof useRecord>,
 	release: ReturnType<typeof useMissingTracks>,
 ) {
-	if (query.data) {
-		const { tracks, releaseId } = query.data
+	if (query.data && query.data.tracks.length > 0) return <RecordTracks tracks={query.data.tracks} />
 
-		if (tracks.length > 0) return <RecordTracks tracks={tracks} />
+	if (releaseId === undefined) return null
 
-		return releaseId === undefined ? null : releaseTracks(release)
-	}
+	if (query.data) return releaseTracks(release)
 
 	if (query.isError) {
 		return (
@@ -39,7 +42,7 @@ function recordTracks(
 		)
 	}
 
-	return <Loading label="Loading tracks" />
+	return <TracksLoading />
 }
 
 /** The rating of a record. A press on a star saves it at once, and a save that fails gives the old one back. */
@@ -105,7 +108,11 @@ export function RecordDetails({ record }: { record: VinylRecord }) {
 	const folder = useHeldFolders()?.find(({ id }) => id === record.folderId)
 
 	return (
-		<RecordView title={record.title} cover={record.cover} tracks={recordTracks(query, release)}>
+		<RecordView
+			title={record.title}
+			cover={record.cover}
+			tracks={recordTracks(record, query, release)}
+		>
 			<Stack gap="lg">
 				<RecordRating record={record} />
 
