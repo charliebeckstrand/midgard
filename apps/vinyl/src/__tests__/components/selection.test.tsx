@@ -103,6 +103,8 @@ function setup(address = '/', cookie = gridCookie) {
 beforeAll(async () => {
 	setup()
 
+	await vi.dynamicImportSettled()
+
 	await screen.findByRole('grid')
 
 	cleanup()

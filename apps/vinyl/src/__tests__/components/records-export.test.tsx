@@ -92,6 +92,8 @@ function setup(address = '/', change: Partial<ReturnType<typeof parseSettings>> 
 beforeAll(async () => {
 	setup('/', { view: 'grid' })
 
+	await vi.dynamicImportSettled()
+
 	await screen.findByRole('grid')
 
 	cleanup()
