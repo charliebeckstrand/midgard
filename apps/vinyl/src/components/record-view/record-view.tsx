@@ -29,13 +29,13 @@ export type RecordViewProps = {
 /**
  * The body of the drawer of a record: its cover, its tracks, and its details.
  *
- * On a wide screen, the tracks are beside the cover, each centered on the
- * other, and the details are on the right. On a phone, the details are under
- * the cover, so a long list of tracks does not hide them.
+ * On a wide screen, the tracks are beside the cover, at its center, and the
+ * details are on the right. On a phone, the details are under the cover, so a
+ * long list of tracks does not hide them.
  *
  * The tracks can load after the drawer opens. On a wide screen, they add no
  * height (`contain-size`), so the drawer and the cover do not move then. A list
- * that is longer than the cover scrolls with the body.
+ * that is longer than the cover starts at its top, and scrolls with the body.
  */
 export function RecordView({ title, cover, tracks, children }: RecordViewProps) {
 	const trackless = tracks === null

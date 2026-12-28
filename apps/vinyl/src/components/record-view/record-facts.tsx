@@ -10,9 +10,9 @@ import {
 } from 'ui/collapse'
 import { DateTime } from 'ui/date-time'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
+import { useMediaQuery } from 'ui/hooks'
 import { Divider } from 'ui/structure/divider'
 import { Stack } from 'ui/structure/stack'
-import { useIsWide } from '../../hooks/use-is-wide'
 import type { VinylRecord } from '../../types'
 import { GRADES } from '../../utilities/grades'
 import {
@@ -83,7 +83,7 @@ export type RecordFactsProps = {
  * each fact.
  */
 export function RecordFacts({ record, folder }: RecordFactsProps) {
-	const isWide = useIsWide()
+	const isWide = useMediaQuery('(min-width: 48rem)')
 
 	const { mediaCondition, sleeveCondition, price, purchasedOn, releasedOn, genres } = record
 

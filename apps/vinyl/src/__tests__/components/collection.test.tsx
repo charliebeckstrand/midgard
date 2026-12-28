@@ -12,7 +12,6 @@ import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
-import { mockWideScreen, readDrawerHeight } from '../drawer-height'
 import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
@@ -96,6 +95,11 @@ function setup(records: VinylRecord[] = [rainbows, blues]) {
 	const { rerender } = render(page())
 
 	return { client, update: () => rerender(page()) }
+}
+
+/** The panel of the open drawer, which holds its height. */
+function readDrawer() {
+	return screen.getByRole('dialog').querySelector('[data-slot="drawer"]')
 }
 
 it('shows the cover, the title, and the artist of each record', () => {
@@ -197,18 +201,16 @@ it('opens a record as high as the screen of a phone, so its tracks do not move t
 
 	await screen.findByText('Loading tracks')
 
-	expect(readDrawerHeight()).toBe('full')
+	expect(readDrawer()).toHaveClass('max-md:h-full')
 
 	load()
 
 	await screen.findByRole('heading', { name: 'Tracks' })
 
-	expect(readDrawerHeight()).toBe('full')
+	expect(readDrawer()).toHaveClass('max-md:h-full')
 })
 
 it('gives the tracks no height of their own beside the cover, so they do not move the drawer', async () => {
-	mockWideScreen()
-
 	vi.mocked(fetchRecord).mockResolvedValue(makeRecord())
 
 	window.history.replaceState(null, '', '/?record=r1')
@@ -216,8 +218,6 @@ it('gives the tracks no height of their own beside the cover, so they do not mov
 	setup()
 
 	const tracks = await screen.findByRole('heading', { name: 'Tracks' })
-
-	expect(readDrawerHeight()).toBe('fit')
 
 	// The box is as high as the cover. A short list is at its center, and a long one starts at its top.
 	expect(tracks.closest('.max-md\\:order-last')).toHaveClass(
@@ -280,7 +280,7 @@ it('never shows a loader for a record that the catalog does not have, so the dra
 
 	expect(await screen.findByRole('dialog', { name: record.title })).toBeInTheDocument()
 
-	expect(readDrawerHeight()).toBe('fit')
+	expect(readDrawer()).not.toHaveClass('max-md:h-full')
 
 	expect(screen.queryByText('Loading tracks')).toBeNull()
 

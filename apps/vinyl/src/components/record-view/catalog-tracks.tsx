@@ -7,8 +7,8 @@ import { LoadingGrid } from '../loading-grid'
 import { RecordTracks } from './record-tracks'
 
 /**
- * The loader of the tracks. It centers on its line, so its row has the height of
- * one line of text. A text that takes its place is then at the same height.
+ * The loader of the tracks. On a phone, it centers on its line, so its row has the
+ * height of one line of text. A text that takes its place is then at the same height.
  */
 export function TracksLoading() {
 	return <LoadingGrid label="Loading tracks" className="align-middle" />

@@ -2,8 +2,8 @@
 
 import { Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerPanel } from 'ui/drawer'
 import { useHeldOnClose } from 'ui/hooks'
-import { useIsWide } from '../../hooks/use-is-wide'
 import type { Album, VinylRecord } from '../../types'
+import { PHONE_HEIGHT } from '../../utilities/phone-height'
 import { AlbumHeading } from '../album-heading'
 import { ArtistCredit } from '../artist-credit'
 import { AddRecord } from './add-record'
@@ -78,13 +78,9 @@ export function ReleaseDrawer({ picked, onClose, onAdded, onLeave }: ReleaseDraw
 	// The album stays while the drawer closes.
 	const shown = useHeldOnClose(picked, open)
 
-	// On a phone, the parts that load after the drawer opens are one under the other. A
-	// drawer that takes its height from them moves with each one.
-	const isWide = useIsWide()
-
 	return (
 		<Drawer open={open} onOpenChange={(next) => next || onClose()}>
-			<DrawerPanel height={isWide ? 'fit' : 'full'} footer={false}>
+			<DrawerPanel height="fit" footer={false} className={PHONE_HEIGHT}>
 				{shown && (
 					<AlbumPanel key={shown.album.id} {...shown} onAdded={onAdded} onLeave={onLeave} />
 				)}

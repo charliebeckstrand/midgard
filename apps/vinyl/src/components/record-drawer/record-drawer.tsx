@@ -5,11 +5,11 @@ import { Drawer, DrawerBody, DrawerHeader, DrawerPanel } from 'ui/drawer'
 import { useHeldOnClose } from 'ui/hooks'
 import { Flex } from 'ui/structure/flex'
 import { useAskToRemove } from '../../hooks/use-ask-to-remove'
-import { useIsWide } from '../../hooks/use-is-wide'
 import { useSharedId } from '../../hooks/use-shared-id'
 import { useRemoveRecords } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { inCatalog } from '../../utilities/in-catalog'
+import { PHONE_HEIGHT } from '../../utilities/phone-height'
 import { AlbumHeading } from '../album-heading'
 import { ArtistCredit } from '../artist-credit'
 import { CoverDrawer } from '../cover-drawer'
@@ -32,12 +32,6 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 
 	// The record stays while the drawer closes.
 	const shown = useHeldOnClose(record, open)
-
-	const isWide = useIsWide()
-
-	// On a phone, the tracks are the last part, and they can load after the drawer
-	// opens. A drawer that takes its height from them moves then.
-	const height = shown && inCatalog(shown) && !isWide ? 'full' : 'fit'
 
 	// The record as the edit found it. A new read of the list can bring an edit from a second
 	// device. The form does not take it for a change of its own.
@@ -63,7 +57,11 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 	return (
 		<>
 			<Drawer open={open} onOpenChange={(next) => next || onClose()}>
-				<DrawerPanel height={height} footer={false}>
+				<DrawerPanel
+					height="fit"
+					footer={false}
+					className={shown && inCatalog(shown) ? PHONE_HEIGHT : undefined}
+				>
 					{shown && (
 						<>
 							<DrawerHeader closable>
