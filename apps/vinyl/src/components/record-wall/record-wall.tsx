@@ -1,3 +1,4 @@
+import { FOCUS_RING } from 'shared/focus-ring'
 import { inPlaceClick } from 'shared/in-place-click'
 import { cn } from 'ui/core'
 import { Link } from 'ui/link'
@@ -91,7 +92,8 @@ export function RecordWall({ records, recordHref, onOpen, selection }: RecordWal
 									else selection.toggle(id)
 								}}
 								className={cn(
-									'absolute end-0 top-0 cursor-pointer rounded-full p-1.5 focus-visible:outline-2 focus-visible:outline-focus-600 focus-visible:focus-hue dark:focus-visible:outline-focus-500',
+									FOCUS_RING,
+									'absolute end-0 top-0 cursor-pointer rounded-full p-1.5 focus-visible:outline-offset-0',
 									// A finger holds the cover, so its tap on the corner is for the cover.
 									!selection.active &&
 										'pointer-coarse:pointer-events-none opacity-0 focus-visible:opacity-100 group-hover:opacity-100',

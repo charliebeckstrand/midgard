@@ -1,11 +1,11 @@
 'use client'
 
+import { Trail } from 'shared/trail'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { usePageName } from '../../hooks/use-page-name'
 import { useSharedId } from '../../hooks/use-shared-id'
 import { ALL_RECORDS } from '../../utilities/folders'
 import { FolderIcon } from '../folder-items'
-import { Trail } from '../trail'
 import { FolderRows } from './folder-rows'
 
 /**

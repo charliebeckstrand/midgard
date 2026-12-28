@@ -2,11 +2,11 @@
 
 import type { ReactNode } from 'react'
 import { useMemo } from 'react'
+import type { TrailStep } from 'shared/trail'
 import { useHeldOnClose } from 'ui/hooks'
 import type { MapRecord } from '../../types'
 import { countryLabel } from '../../utilities/country-labels'
 import type { PlacePanelStep } from '../../utilities/places-url'
-import type { PlaceTrailStep } from '../place-trail'
 import { TrailDrawer } from '../trail-drawer'
 
 /**
@@ -84,8 +84,8 @@ export function trailSteps({
 	getRegionHref: (region: string) => string
 	onStepChange: (step: PlacePanelStep) => void
 	getStepHref: (step: PlacePanelStep) => string
-}): PlaceTrailStep[] {
-	const listLink = (widened: boolean): PlaceTrailStep['link'] => {
+}): TrailStep[] {
+	const listLink = (widened: boolean): TrailStep['link'] => {
 		const step = { opened: null, widened }
 
 		return { href: getStepHref(step), onPick: () => onStepChange(step) }
@@ -95,7 +95,7 @@ export function trailSteps({
 	// its own under it, or where a record is open over a list to go back to.
 	const regionLink = group !== null || (item !== null && hasList) ? listLink(true) : undefined
 
-	const steps: PlaceTrailStep[] = where.map((region, index) => ({
+	const steps: TrailStep[] = where.map((region, index) => ({
 		label: countryLabel(region),
 		link:
 			index < where.length - 1

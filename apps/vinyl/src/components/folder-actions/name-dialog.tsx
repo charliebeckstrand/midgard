@@ -19,6 +19,7 @@ import { Form, FormError, FormSubmit } from 'ui/modules/form'
 import { Stack } from 'ui/structure/stack'
 import { useAddFolder, useHeldFolders, useRenameFolder } from '../../queries/folders-queries'
 import type { VinylFolder } from '../../types'
+import { MAX_FOLDER_NAME } from '../../utilities/limits'
 
 /** What the dialog names: a folder that the user has, or a new one with the records that go into it. */
 export type FolderNaming =
@@ -83,8 +84,7 @@ function NameForm({ naming, field, onClose }: NameFormProps) {
 
 					<Field name="name" required>
 						<Label>Name</Label>
-						{/* Mimir takes no longer name. */}
-						<Input ref={field} maxLength={100} autoComplete="off" />
+						<Input ref={field} maxLength={MAX_FOLDER_NAME} autoComplete="off" />
 					</Field>
 				</Stack>
 			</DialogBody>

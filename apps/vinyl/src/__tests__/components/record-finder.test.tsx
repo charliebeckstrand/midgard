@@ -670,6 +670,18 @@ describe('a record by hand', () => {
 		expect(createRecord).not.toHaveBeenCalled()
 	})
 
+	it('takes no text that is too long for Mimir', async () => {
+		setup()
+
+		const { title, artist } = await openForm('a'.repeat(2001))
+
+		expect(title).toHaveValue('a'.repeat(2000))
+
+		expect(title).toHaveAttribute('maxlength', '2000')
+
+		expect(artist).toHaveAttribute('maxlength', '2000')
+	})
+
 	it('starts with the text of the search, and opens the stored record in the open folder', async () => {
 		window.history.replaceState(null, '', '/?folder=office')
 

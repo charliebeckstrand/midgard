@@ -20,6 +20,8 @@ import { Flex } from 'ui/structure/flex'
 import { useOpenFolder } from '../../hooks/use-open-folder'
 import { useAddRecord, useHeldRecords } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
+import { MAX_TEXT, cutText } from '../../utilities/limits'
+import { NAME_RULES } from '../../utilities/name-rules'
 
 /** What the search already knows about a record that the catalog does not have. */
 export type HandEntry = {
@@ -48,11 +50,9 @@ function HandForm({ entry, onAdded }: { entry: HandEntry } & Pick<HandDrawerProp
 
 	return (
 		<Form
-			defaultValues={{ title: entry.title, artist: '' }}
-			validate={{
-				title: (title) => (title.trim() === '' ? 'Fill in this field.' : undefined),
-				artist: (artist) => (artist.trim() === '' ? 'Fill in this field.' : undefined),
-			}}
+			// A `maxLength` does not cut the text that a field starts with.
+			defaultValues={{ title: cutText(entry.title, MAX_TEXT), artist: '' }}
+			validate={NAME_RULES}
 			// A refused add shows its reason in a toast, and the form stays with its values.
 			onSubmit={async ({ title, artist }) => {
 				stored.current = await add.mutateAsync({
@@ -75,12 +75,12 @@ function HandForm({ entry, onAdded }: { entry: HandEntry } & Pick<HandDrawerProp
 				<Columns columns={{ initial: 1, sm: 2 }} gap="xl" align="start" className="pb-6">
 					<Field name="title" required>
 						<Label>Title</Label>
-						<Input />
+						<Input maxLength={MAX_TEXT} />
 					</Field>
 
 					<Field name="artist" required>
 						<Label>Artist</Label>
-						<Input />
+						<Input maxLength={MAX_TEXT} />
 					</Field>
 				</Columns>
 			</DrawerBody>

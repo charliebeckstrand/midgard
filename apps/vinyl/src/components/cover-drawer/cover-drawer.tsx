@@ -3,7 +3,9 @@
 import { Upload } from 'lucide-react'
 import type { Ref } from 'react'
 import { useEffect, useRef } from 'react'
+import { FOCUS_RING } from 'shared/focus-ring'
 import { MAX_PHOTO_BYTES, MAX_PHOTO_MB, PHOTO_TYPES, PHOTO_TYPE_NAMES } from 'shared/photos'
+import { Trail } from 'shared/trail'
 import { cn } from 'ui/core'
 import { Drawer, DrawerBody, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
 import { Field, Label } from 'ui/fieldset'
@@ -23,7 +25,6 @@ import { readerRegion } from '../../utilities/reader-region'
 import { CoverArt } from '../cover-art'
 import { LoadingGrid } from '../loading-grid'
 import { PickMark } from '../pick-mark'
-import { Trail } from '../trail'
 import type { CoverOption } from './cover-options'
 import { coverOptions, sameCover } from './cover-options'
 import type { CoverChoice } from './use-choose-cover'
@@ -58,7 +59,7 @@ function CoverTile({
 			// The native attribute takes the focus away while a save runs.
 			aria-disabled={disabled}
 			onClick={() => disabled || onChoose()}
-			className="min-w-0 scroll-m-4 rounded-xs text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-600 focus-visible:focus-hue dark:focus-visible:outline-focus-500"
+			className={cn(FOCUS_RING, 'min-w-0 scroll-m-4 rounded-xs text-start')}
 		>
 			<Stack gap="sm">
 				<span className="relative">

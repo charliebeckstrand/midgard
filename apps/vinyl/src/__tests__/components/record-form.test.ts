@@ -113,6 +113,10 @@ it('writes each genre once, in lower case', () => {
 	expect(change({ genres: ['Rock', 'rock', 'Pop'] }).genres).toEqual(['rock', 'pop'])
 })
 
+it('cuts a genre at the limit of Mimir', () => {
+	expect(change({ genres: ['a'.repeat(2001)] }).genres).toEqual(['a'.repeat(2000)])
+})
+
 it.each([
 	['', true],
 	['1977', true],

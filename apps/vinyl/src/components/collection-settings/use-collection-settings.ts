@@ -5,7 +5,7 @@ import { readCookie, writeCookie } from 'ui/core'
 import { useSharedId } from '../../hooks/use-shared-id'
 import type { CollectionSettings } from '../../utilities/collection-settings'
 import { SETTINGS_COOKIE, formatSettings, parseSettings } from '../../utilities/collection-settings'
-import { NEWEST_FIRST } from '../../utilities/record-sort'
+import { NEWEST_FIRST, PRIVATE_KEY } from '../../utilities/record-sort'
 import { useServerSettings } from './context'
 
 /** The readers of the settings on this page. A cookie write fires no event, so a write tells them. */
@@ -40,8 +40,8 @@ export function useCollectionSettings() {
 
 	const settings = parseSettings(stored)
 
-	// A shared page does not tell what the owner paid, so it cannot sort by it.
-	const isPrivateSort = useSharedId() !== undefined && settings.sort.by === 'paid'
+	// The cookie is that of the reader's own collection too, so it can hold a sort that a shared page does not have.
+	const isPrivateSort = useSharedId() !== undefined && settings.sort.by === PRIVATE_KEY
 
 	return {
 		settings: isPrivateSort ? { ...settings, sort: NEWEST_FIRST } : settings,
