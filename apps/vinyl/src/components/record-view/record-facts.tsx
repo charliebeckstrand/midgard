@@ -22,9 +22,6 @@ import { MoreToggle } from './more-toggle'
 /** A term and its value. */
 type Fact = [term: string, value: ReactNode]
 
-/** The facts that a phone shows before the reader asks for more. The tracks are under them. */
-const FIRST_FACTS = 4
-
 /** The format of a day that the user picked. It is a UTC midnight, so each zone shows the same day. */
 const DAY_FORMAT = { dateStyle: 'medium', timeZone: 'UTC' } satisfies Intl.DateTimeFormatOptions
 
@@ -83,55 +80,69 @@ export type RecordFactsProps = {
 	folder?: ReactNode
 	/** The stars of a record of the collection. */
 	rating?: ReactNode
+	/** Whether the genres load after the other facts. A phone then has them under "Show more", so they move nothing. */
+	lateGenres?: boolean
 }
 
 /**
- * The facts of a record: the color of the vinyl first, then the folder and the copy of the user,
- * then the pressing, the rating, and the notes last.
- * A phone shows the first facts, and the others open under them, so the tracks
- * stay near the top. A wide screen has the tracks beside the facts, and shows
- * each fact.
+ * The facts of a record: the color of the vinyl first, then the folder, the
+ * release, the genres, and the rating. After them come the copy of the user,
+ * the number and the format, and the notes last.
+ * A phone shows the facts up to the rating, and the others open under them, so
+ * the tracks stay near the top. A wide screen has the tracks beside the facts,
+ * and shows each fact.
  */
-export function RecordFacts({ record, folder, rating }: RecordFactsProps) {
+export function RecordFacts({ record, folder, rating, lateGenres = false }: RecordFactsProps) {
 	const isWide = useMediaQuery('(min-width: 48rem)')
 
 	const { mediaCondition, sleeveCondition, price, purchasedOn, releasedOn, genres } = record
 
-	const all: Fact[] = [
+	const genreFact: Fact = ['Genres', genres && formatGenres(genres)]
+
+	const first: Fact[] = [
 		['Color', record.color],
 		['Folder', folder],
-		['Record', mediaCondition && GRADES[mediaCondition]],
-		['Sleeve', sleeveCondition && GRADES[sleeveCondition]],
-		['Price', price && <Price price={price} />],
-		['Purchased', purchasedOn && <DateTime value={purchasedOn} format={DAY_FORMAT} />],
-		['Store', record.store],
 		[
 			'Released',
 			releasedOn && <DateTime value={releasedOn} format={releaseDateFormat(releasedOn)} />,
 		],
 		['Country', countryName(record.country)],
 		['Label', record.label],
+		...(lateGenres ? [] : [genreFact]),
+		['Rating', rating],
+	]
+
+	const others: Fact[] = [
+		['Record', mediaCondition && GRADES[mediaCondition]],
+		['Sleeve', sleeveCondition && GRADES[sleeveCondition]],
+		['Price', price && <Price price={price} />],
+		['Purchased', purchasedOn && <DateTime value={purchasedOn} format={DAY_FORMAT} />],
+		['Store', record.store],
 		['Number', record.catalogNumber],
 		['Format', formatDiscs(record.format, record.discs)],
-		['Genres', genres && formatGenres(genres)],
-		['Rating', rating],
+		...(lateGenres ? [genreFact] : []),
 		['Note', record.pressing],
 		['Your notes', record.notes],
 	]
 
-	const facts = all.filter(([, value]) => value)
+	const known = first.filter(([, value]) => value)
 
-	if (isWide || facts.length <= FIRST_FACTS) return <FactList facts={facts} />
+	const more = others.filter(([, value]) => value)
+
+	// With one part empty, the other shows with no toggle.
+	if (isWide || known.length === 0 || more.length === 0) {
+		return <FactList facts={[...known, ...more]} />
+	}
 
 	return (
 		<Collapse>
-			<FactList facts={facts.slice(0, FIRST_FACTS)} />
+			<FactList facts={known} />
 
 			<CollapsePanel>
 				<Stack gap="md" className="pt-3">
 					<Divider />
 
-					<FactList facts={facts.slice(FIRST_FACTS)} />
+					<FactList facts={more} />
 				</Stack>
 			</CollapsePanel>
 

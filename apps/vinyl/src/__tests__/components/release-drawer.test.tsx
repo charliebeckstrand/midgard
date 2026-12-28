@@ -113,10 +113,10 @@ const FIRST_FACTS = [
 	['Released', 'Jan 1, 2008'],
 	['Country', 'United States'],
 	['Label', 'TBD Records'],
-	['Number', 'TBD0001'],
 ]
 
 const MORE_FACTS = [
+	['Number', 'TBD0001'],
 	['Format', '12-inch'],
 	['Genres', 'Alternative rock, art rock'],
 ]
@@ -169,17 +169,20 @@ it('keeps the facts that show in place when the genres load', async () => {
 
 	expect(readFacts()).toEqual(loading)
 
-	expect(loading.map(([term]) => term)).toEqual(['Released', 'Country', 'Label', 'Number'])
+	expect(loading.map(([term]) => term)).toEqual(['Released', 'Country', 'Label'])
 })
 
-it('has no toggle on a phone when each fact shows', async () => {
+it.each([
+	[{ catalogNumber: undefined, format: undefined }, ['Released', 'Country', 'Label']],
+	[{ releasedOn: undefined, country: undefined, label: undefined }, ['Number', 'Format']],
+])('has no toggle on a phone when each fact shows, as with %j', async (pressing, terms) => {
 	vi.mocked(fetchRelease).mockResolvedValue(makeRelease({ genres: [] }))
 
-	setup(makeAlbum({ pressings: [makePressing({ note: undefined, label: undefined })] }))
+	setup(makeAlbum({ pressings: [makePressing({ note: undefined, ...pressing })] }))
 
 	await screen.findByText('Bodysnatchers')
 
-	expect(readFacts().map(([term]) => term)).toEqual(['Released', 'Country', 'Number', 'Format'])
+	expect(readFacts().map(([term]) => term)).toEqual(terms)
 
 	expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
 })
