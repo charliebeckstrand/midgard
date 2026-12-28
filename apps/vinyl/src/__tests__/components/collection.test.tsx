@@ -106,7 +106,7 @@ it('shows the cover, the title, and the artist of each record', () => {
 
 	expect(first?.querySelector('img')).toHaveAttribute(
 		'src',
-		'https://coverartarchive.org/release/united/front-500',
+		expect.stringMatching(/\/covers\/release\/united\/500$/),
 	)
 
 	expect(second).toHaveTextContent('Pastel BluesNina Simone')
