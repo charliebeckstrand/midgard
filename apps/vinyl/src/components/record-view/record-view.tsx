@@ -21,29 +21,25 @@ function CoverViewer({ cover, title }: { cover?: RecordCover; title: string }) {
 
 /** Props for {@link TracksBox}. */
 type TracksBoxProps = {
-	/** Whether the box has the height of its tracks. */
+	/** Whether the box has the height of its tracks on a phone. */
 	fit: boolean
 	children: ReactNode
 }
 
 /**
  * The tracks under their heading. On a phone, they are the last part. On a wide
- * screen, they are beside the cover, with a short list at the center of its height.
+ * screen, they are beside the cover and not higher than it, so tracks that load after the
+ * drawer opens do not move it. Only a first title that is too high for the cover does.
  *
- * When the tracks can load after the drawer opens, the box has a height that does not
- * come from them (`contain-size`), and the drawer and the cover do not move then. On
- * a phone, that height holds the heading, one line, and the top of a second one, which
- * tells that the list goes on. On a wide screen, it is that of the cover. A longer
- * list scrolls with the body.
+ * On a phone, the box then has a height that does not come from the tracks
+ * (`contain-size`). It holds the heading, one line, and the top of a second one, which
+ * tells that the list goes on. A longer list scrolls with the body.
  */
 function TracksBox({ fit, children }: TracksBoxProps) {
 	return (
 		<Stack
 			gap="md"
-			className={cn(
-				'max-md:order-last md:justify-center-safe md:self-stretch',
-				!fit && 'contain-size max-md:h-22',
-			)}
+			className={cn('max-md:order-last md:@container', !fit && 'max-md:contain-size max-md:h-22')}
 		>
 			<Heading level={3} className="text-base/6">
 				Tracks
@@ -60,7 +56,7 @@ export type RecordViewProps = {
 	cover?: RecordCover
 	/** The tracks, or why they do not show. With `null`, the details take their place. */
 	tracks: ReactNode
-	/** Whether `tracks` has the tracks from the start. The body is then as high as they need. */
+	/** Whether `tracks` has the tracks from the start. On a phone, the body is then as high as they need. */
 	tracksReady?: boolean
 	/** The details: what tells the record apart, and its facts. */
 	children: ReactNode

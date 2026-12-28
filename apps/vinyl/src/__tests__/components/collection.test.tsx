@@ -204,7 +204,7 @@ it('opens a record with its tracks, in a box that has their height', async () =>
 
 	const box = within(drawer).getByRole('heading', { name: 'Tracks' }).parentElement
 
-	expect(box).not.toHaveClass('contain-size')
+	expect(box).not.toHaveClass('max-md:contain-size')
 
 	expect(box).not.toHaveClass('max-md:h-22')
 
@@ -231,7 +231,7 @@ it('shows a loader that is as high as one line while the tracks load', async () 
 	expect(loader?.parentElement).not.toHaveAttribute('data-slot', 'stack')
 })
 
-it('shows tracks that load later in the box of their loader, which has a height of its own, so the drawer does not move', async () => {
+it('shows tracks that load later in the box of their loader, which has a height of its own on a phone, so the drawer does not move', async () => {
 	let load = () => {}
 
 	vi.mocked(fetchTracks).mockReturnValue(
@@ -249,8 +249,8 @@ it('shows tracks that load later in the box of their loader, which has a height 
 	const box = screen.getByRole('heading', { name: 'Tracks' }).parentElement
 
 	// On a phone, the height is that of the heading, one line, and a part of the next one. On a wide
-	// screen, it is that of the cover, with a short list at the center and a long one at the top.
-	const steady = ['contain-size', 'max-md:h-22', 'md:self-stretch', 'md:justify-center-safe']
+	// screen, the list takes its height from the width of the box, which is that of the cover.
+	const steady = ['max-md:contain-size', 'max-md:h-22', 'md:@container']
 
 	expect(box).toHaveClass(...steady)
 
