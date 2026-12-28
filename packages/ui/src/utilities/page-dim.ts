@@ -1,7 +1,6 @@
 import { mix } from 'motion'
 import type { PageDim } from '../core/overlay/base'
 import { HELD_DIM_ATTRIBUTE, PAGE_DIM_ATTRIBUTE, PAGE_DIM_SHARE } from '../core/overlay/base'
-import { closestFloatingPortal } from './floating-portal-registry'
 import type { Playing } from './motion-clock'
 import { play } from './motion-clock'
 import type { OverlayDim } from './overlay-dim'
@@ -31,8 +30,8 @@ const travels = new WeakMap<Element, { playing: Playing; mark: Mark }>()
 /** How much each dim covers of the page (`core/overlay/base.ts`). */
 const strength: Record<PageDim, number> = { flat: 0.5, glass: 0.75 }
 
-/** The root of an `Overlay`. The root paints nothing, and its panel is a child. */
-const OVERLAY_ROOT = '[data-slot="overlay"]'
+/** The boxes around the panel of an `Overlay`: its root, and the portal that holds the root. They paint nothing. */
+const OVERLAY_SHELL = '[data-slot="overlay"], [data-floating-ui-portal]:has([data-slot="overlay"])'
 
 /** The time in ms in which an element goes to the dim of another overlay, when its own overlay leaves with no exit. */
 const HANDOVER = 150
@@ -219,10 +218,13 @@ function zIndex(element: Element): number | null {
 }
 
 /**
- * Adds `element` to `elements`, or its children when it has no box of its own
- * (`display: contents`), when it is a portal or the root of an overlay, or when
- * its filter would move a fixed element. A filter on an element with no box paints
- * nothing. An element above the layer `layer` of the overlay is not added.
+ * Adds `element` to `elements`, or its children in each of these cases:
+ *
+ * - It has no box of its own (`display: contents`). A filter on it paints nothing.
+ * - It is the root of an overlay, or the portal of one.
+ * - Its filter would move a fixed element.
+ *
+ * An element above the layer `layer` of the overlay is not added.
  *
  * @internal
  */
@@ -233,8 +235,7 @@ function collect(element: Element, layer: number | null, elements: Element[]) {
 
 	const passes =
 		getComputedStyle(element).display === 'contents' ||
-		closestFloatingPortal(element) === element ||
-		element.matches(OVERLAY_ROOT) ||
+		element.matches(OVERLAY_SHELL) ||
 		movesFixed(element)
 
 	if (!passes) {
