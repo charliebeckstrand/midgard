@@ -82,7 +82,8 @@ export type RecordFactsProps = {
 	rating?: ReactNode
 	/**
 	 * Whether the genres load after the other facts. A phone then has them under
-	 * "Show more" from the start, and "Unknown" until they load, so they move nothing.
+	 * "Show more" from the start, and "Unknown" until they load, so they move
+	 * nothing while it is closed.
 	 */
 	lateGenres?: boolean
 }
