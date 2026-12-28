@@ -1844,6 +1844,70 @@ export interface paths {
 		patch?: never
 		trace?: never
 	}
+	'/api/vinyl/snapshots/{id}': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		get?: never
+		put?: never
+		post?: never
+		/** Remove a snapshot */
+		delete: {
+			parameters: {
+				query?: never
+				header?: never
+				path: {
+					/** @description The id of the snapshot */
+					id: string
+				}
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Snapshot removed */
+				204: {
+					headers: {
+						[name: string]: unknown
+					}
+					content?: never
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No user role, or email not verified */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No snapshot with that id (`snapshot-not-found`) */
+				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
 	'/api/vinyl': {
 		parameters: {
 			query?: never

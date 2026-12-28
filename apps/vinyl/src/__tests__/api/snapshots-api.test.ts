@@ -1,5 +1,10 @@
 import { expect, it, vi } from 'vitest'
-import { fetchSnapshots, restoreSnapshot, takeSnapshot } from '../../api/snapshots-api'
+import {
+	fetchSnapshots,
+	removeSnapshot,
+	restoreSnapshot,
+	takeSnapshot,
+} from '../../api/snapshots-api'
 import { makeSnapshot } from '../fixtures'
 
 /** Each request that a call sends. */
@@ -12,7 +17,7 @@ vi.mock('shared/mimir', () => ({
 			response: { ok: true, status: 200 },
 		})
 
-		return { GET: answer('GET'), POST: answer('POST') }
+		return { GET: answer('GET'), POST: answer('POST'), DELETE: answer('DELETE') }
 	},
 }))
 
@@ -36,4 +41,14 @@ it.each([
 	expect(await call()).toBe(answer)
 
 	expect(send).toHaveBeenCalledExactlyOnceWith(...request)
+})
+
+it('removes a snapshot', async () => {
+	send.mockReset()
+
+	await removeSnapshot('s1')
+
+	expect(send).toHaveBeenCalledExactlyOnceWith('DELETE', '/api/vinyl/snapshots/{id}', {
+		params: { path: { id: 's1' } },
+	})
 })
