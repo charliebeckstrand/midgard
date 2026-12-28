@@ -1,0 +1,320 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { seed } from 'shared/queries'
+import { UIProvider } from 'ui/providers/ui'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { Collection } from '../../components/collection'
+import { CollectionSettingsProvider, CoverSizeField } from '../../components/collection-settings'
+import { RecordFinderProvider } from '../../components/record-finder'
+import type { CollectionSettings } from '../../utilities/collection-settings'
+import {
+	COLUMN_IDS,
+	SETTINGS_COOKIE,
+	formatSettings,
+	parseSettings,
+} from '../../utilities/collection-settings'
+import { makeRecord } from '../fixtures'
+
+vi.mock('../../api/records-api', () => ({
+	fetchRecord: vi.fn(() => new Promise(() => {})),
+	fetchRecords: vi.fn(),
+	removeRecords: vi.fn(),
+	saveRecord: vi.fn(),
+}))
+
+vi.mock('../../api/catalog-api', () => ({ fetchCoveredPressings: vi.fn(async () => []) }))
+
+vi.mock('next/navigation', () => ({
+	useSearchParams: () => new URLSearchParams(window.location.search),
+}))
+
+const rainbows = makeRecord({
+	createdAt: '2026-12-01T00:00:00.000Z',
+	year: 2007,
+	label: 'TBD Records',
+	catalogNumber: 'TBD0001',
+	format: '12-inch',
+	discs: 2,
+	mediaCondition: 'NM',
+	price: { amount: 18, currency: 'USD' },
+	rating: 4,
+	cover: { kind: 'release', id: 'united' },
+})
+
+const blues = makeRecord({
+	id: 'r2',
+	createdAt: '2026-12-02T00:00:00.000Z',
+	title: 'Pastel Blues',
+	artist: 'Nina Simone',
+	artistSort: 'Simone, Nina',
+	year: 1965,
+})
+
+beforeEach(() => {
+	window.history.replaceState(null, '', '/')
+
+	// The end of the life of the cookie, so that no test starts with the settings of another.
+	// biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is not in jsdom.
+	document.cookie = `${SETTINGS_COOKIE}=; path=/; max-age=0`
+})
+
+/** The collection with the settings of the request, which the browser holds too. */
+function setup(change?: Partial<CollectionSettings>) {
+	const cookie = change && formatSettings({ ...parseSettings(undefined), ...change })
+
+	if (cookie) {
+		// biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is not in jsdom.
+		document.cookie = `${SETTINGS_COOKIE}=${encodeURIComponent(cookie)}; path=/`
+	}
+
+	const client = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000 } } })
+
+	render(
+		<QueryClientProvider client={client}>
+			<UIProvider>
+				<CollectionSettingsProvider cookie={cookie}>
+					<RecordFinderProvider>
+						<CoverSizeField />
+						<Collection initial={seed([rainbows, blues])} />
+					</RecordFinderProvider>
+				</CollectionSettingsProvider>
+			</UIProvider>
+		</QueryClientProvider>,
+	)
+}
+
+/** The titles of the rows, from the first to the last. */
+const rowTitles = () =>
+	screen
+		.getAllByRole('gridcell', { name: /^(In Rainbows|Pastel Blues)$/ })
+		.map((cell) => cell.textContent)
+
+const headers = () => screen.getAllByRole('columnheader').map((header) => header.textContent)
+
+/** The title and the artist of each cover, from the first to the last. */
+const tiles = () => screen.getAllByRole('link').map((link) => link.textContent)
+
+it('changes from the covers to the Grid, and keeps the choice', () => {
+	setup()
+
+	expect(screen.getByText('2 records')).toBeInTheDocument()
+
+	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
+
+	expect(screen.getByRole('grid', { name: 'Records' })).toBeInTheDocument()
+
+	expect(rowTitles()).toEqual(['Pastel Blues', 'In Rainbows'])
+
+	expect(document.cookie).toContain(encodeURIComponent('"view":"grid"'))
+})
+
+it('hides the optional columns until the user turns them on', async () => {
+	setup({ view: 'grid' })
+
+	expect(headers()).toEqual(['Cover', 'Title', 'Artist', 'Year', 'Rating', 'Date added'])
+
+	fireEvent.click(screen.getByRole('button', { name: 'Columns' }))
+
+	const manager = within(await screen.findByRole('dialog', { name: 'Manage columns' }))
+
+	for (const name of ['Label', 'Number', 'Format', 'Condition', 'Paid']) {
+		fireEvent.click(manager.getByRole('checkbox', { name: `Show ${name}` }))
+	}
+
+	const row = screen.getByText('In Rainbows').closest('tr') as HTMLElement
+
+	for (const text of ['TBD Records', 'TBD0001', '2 × 12-inch', 'Near mint', '$18.00']) {
+		expect(within(row).getByText(text)).toBeInTheDocument()
+	}
+
+	expect(document.cookie).toContain(encodeURIComponent('"hidden":[]'))
+})
+
+it('sorts by a header, and gives the newest first when the sort clears', () => {
+	setup({ view: 'grid' })
+
+	const header = within(screen.getByRole('columnheader', { name: 'Artist' }))
+
+	const press = () => fireEvent.click(header.getByRole('button'))
+
+	press()
+
+	expect(rowTitles()).toEqual(['In Rainbows', 'Pastel Blues'])
+
+	press()
+
+	expect(rowTitles()).toEqual(['Pastel Blues', 'In Rainbows'])
+
+	press()
+
+	expect(document.cookie).toContain(encodeURIComponent('"sort":["added","desc"]'))
+})
+
+it('starts with the newest first, which the header of the date turns', () => {
+	setup({ view: 'grid' })
+
+	const header = screen.getByRole('columnheader', { name: 'Date added' })
+
+	const press = () => fireEvent.click(within(header).getByRole('button'))
+
+	expect(header).toHaveAttribute('aria-sort', 'descending')
+
+	press()
+
+	expect(header).toHaveAttribute('aria-sort', 'ascending')
+
+	expect(rowTitles()).toEqual(['In Rainbows', 'Pastel Blues'])
+
+	press()
+
+	expect(header).toHaveAttribute('aria-sort', 'descending')
+
+	expect(rowTitles()).toEqual(['Pastel Blues', 'In Rainbows'])
+})
+
+it('sorts by the header of a press with Shift, because the setting has one key', () => {
+	setup({ view: 'grid', sort: { by: 'artist', direction: 'asc' } })
+
+	expect(rowTitles()).toEqual(['In Rainbows', 'Pastel Blues'])
+
+	const header = within(screen.getByRole('columnheader', { name: 'Year' }))
+
+	fireEvent.click(header.getByRole('button'), { shiftKey: true })
+
+	expect(rowTitles()).toEqual(['Pastel Blues', 'In Rainbows'])
+
+	expect(document.cookie).toContain(encodeURIComponent('"sort":["year","asc"]'))
+})
+
+it('has the columns in the order and at the edges that the user gave them', () => {
+	setup({ view: 'grid', order: COLUMN_IDS.toReversed(), pins: { title: 'left' } })
+
+	expect(headers()).toEqual(['Title', 'Date added', 'Rating', 'Year', 'Artist', 'Cover'])
+})
+
+it('keeps the pin of a column, and has no export in the menu of a header', async () => {
+	setup({ view: 'grid' })
+
+	fireEvent.contextMenu(screen.getByRole('columnheader', { name: 'Rating' }))
+
+	const pin = await screen.findByRole('menuitem', { name: 'Pin' })
+
+	// jsdom gives each box no size, so the menu counts as out of view.
+	const items = screen.getAllByRole('menuitem', { hidden: true })
+
+	expect(items.map((item) => item.textContent)).not.toContain('Export')
+
+	fireEvent.click(pin)
+
+	fireEvent.click(await screen.findByRole('menuitem', { name: 'Pin left' }))
+
+	expect(headers()[0]).toBe('Rating')
+
+	expect(document.cookie).toContain(encodeURIComponent('"pins":{"rating":"left"}'))
+})
+
+it('does not sort by the cover', () => {
+	setup({ view: 'grid' })
+
+	const header = within(screen.getByRole('columnheader', { name: 'Cover' }))
+
+	expect(header.queryByRole('button')).toBeNull()
+})
+
+it('shows the cover on a phone, unless the user hid the covers', () => {
+	setup({ view: 'grid' })
+
+	const row = screen.getByText('In Rainbows').closest('tr') as HTMLElement
+
+	// jsdom has no width, so the row has the cover of the column and that of the phone.
+	expect(row.querySelectorAll('img')).toHaveLength(2)
+
+	cleanup()
+
+	setup({ view: 'grid', hidden: ['Cover'] })
+
+	expect(document.querySelectorAll('td img')).toHaveLength(0)
+
+	cleanup()
+
+	// The Grid shows a pinned column, also when it is hidden.
+	setup({ view: 'grid', hidden: ['Cover'], pins: { Cover: 'left' } })
+
+	expect(document.querySelectorAll('td img')).toHaveLength(2)
+})
+
+it('has one control for the sort on a phone', () => {
+	setup({ view: 'grid', sort: { by: 'artist', direction: 'asc' } })
+
+	// A phone hides the headers, which have the other buttons.
+	const buttons = screen
+		.getAllByRole('button', { name: /^Sort/ })
+		.filter((button) => !button.closest('th'))
+
+	expect(buttons).toEqual([screen.getByRole('button', { name: 'Sort: Artist, A to Z' })])
+})
+
+it('sorts the covers from the menu, first in the usual direction of the key', async () => {
+	setup()
+
+	expect(tiles()).toEqual(['Pastel BluesNina Simone', 'In RainbowsRadiohead'])
+
+	fireEvent.click(screen.getByRole('button', { name: 'Sort: Date added, Newest first' }))
+
+	fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Rating' }))
+
+	expect(tiles()).toEqual(['In RainbowsRadiohead', 'Pastel BluesNina Simone'])
+
+	expect(screen.getByRole('button', { name: 'Sort: Rating, Highest first' })).toBeInTheDocument()
+})
+
+it('turns the order from the menu', async () => {
+	setup({ sort: { by: 'year', direction: 'asc' } })
+
+	expect(tiles()).toEqual(['Pastel BluesNina Simone', 'In RainbowsRadiohead'])
+
+	fireEvent.click(screen.getByRole('button', { name: 'Sort: Year, Oldest first' }))
+
+	fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: 'Newest first' }))
+
+	expect(tiles()).toEqual(['In RainbowsRadiohead', 'Pastel BluesNina Simone'])
+})
+
+it('opens a record from its row, and the viewer from its cover', async () => {
+	setup({ view: 'grid' })
+
+	const row = screen.getByText('In Rainbows').closest('tr') as HTMLElement
+
+	const cover = await within(row).findByRole('button', { name: /Cover of In Rainbows/ })
+
+	fireEvent.load(cover.querySelector('img') as HTMLImageElement)
+
+	fireEvent.click(cover)
+
+	const viewer = await screen.findByRole('dialog', { name: 'Cover' })
+
+	expect(within(viewer).getByRole('img', { name: 'Cover of In Rainbows' })).toBeInTheDocument()
+
+	expect(window.location.search).toBe('')
+
+	fireEvent.click(within(row).getByText('In Rainbows'))
+
+	expect(window.location.search).toBe('?record=r1')
+})
+
+it('sizes the covers of the Grid from the setting', async () => {
+	setup({ view: 'grid' })
+
+	const cover = () => screen.getByRole('button', { name: /Cover of In Rainbows/ })
+
+	expect(cover()).toHaveClass('size-15')
+
+	fireEvent.click(screen.getByRole('combobox', { name: 'Grid cover size' }))
+
+	fireEvent.click(await screen.findByRole('option', { name: 'Large' }))
+
+	await waitFor(() => expect(cover()).toHaveClass('size-20'))
+
+	expect(document.cookie).toContain(encodeURIComponent('"coverSize":"lg"'))
+})

@@ -1,0 +1,101 @@
+'use client'
+
+import { Grid } from 'ui/modules/grid'
+import type { VinylRecord } from '../../types'
+import type { ColumnId } from '../../utilities/collection-settings'
+import { coverUrl } from '../../utilities/cover-url'
+import type { RecordSort, SortKey } from '../../utilities/record-sort'
+import { NEWEST_FIRST } from '../../utilities/record-sort'
+import { useCollectionSettings } from '../collection-settings'
+import { CoverArt } from '../cover-art'
+import { gridColumns } from './grid-columns'
+
+/** The columns of a row on a phone. Each has a line of its own beside the cover, and one that the user hid has none. */
+const PHONE_COLUMNS: readonly ColumnId[] = ['title', 'artist', 'year']
+
+/** The cover of a row on a phone. A press on the row opens the record, which has the viewer. */
+function phoneCover({ cover }: VinylRecord) {
+	return <CoverArt src={cover && coverUrl(cover, 250)} className="size-full" />
+}
+
+/**
+ * The sort after a header clears `sort`: the newest first, as in a new
+ * collection. That is also the last step of "Date added", so there the header
+ * starts again with the oldest first.
+ */
+function clearedSort({ by }: RecordSort): RecordSort {
+	return by === NEWEST_FIRST.by ? { by, direction: 'asc' } : NEWEST_FIRST
+}
+
+/** Props for {@link RecordGrid}. */
+export type RecordGridProps = {
+	/** The records, in the order of the sort. */
+	records: readonly VinylRecord[]
+	/** Fires with the id of the record that the user opens. */
+	onOpen: (id: string) => void
+	/** The column manager is open. */
+	managing: boolean
+	onManagingChange: (managing: boolean) => void
+}
+
+/**
+ * The collection as rows. The page sorts the records for the covers too, so the
+ * Grid shows them in the order that it gets, and a press on a header only
+ * changes the setting.
+ */
+export function RecordGrid({ records, onOpen, managing, onManagingChange }: RecordGridProps) {
+	const { settings, changeSettings } = useCollectionSettings()
+
+	const { coverSize, sort, hidden, order, pins } = settings
+
+	// The Grid shows a pinned column, also when it is hidden.
+	const showsCovers = !hidden.includes('Cover') || (pins.Cover ?? 'none') !== 'none'
+
+	return (
+		<Grid<VinylRecord>
+			tableProps={{ 'aria-label': 'Records' }}
+			columns={gridColumns(coverSize)}
+			rows={records}
+			getKey={({ id }) => id}
+			rowLabel={({ title }) => title}
+			onRowClick={({ id }) => onOpen(id)}
+			sort={{
+				manual: true,
+				value: [{ column: sort.by, direction: sort.direction }],
+				onValueChange: (sorts) => {
+					// The setting has one key. A press with Shift adds the new key after the present one.
+					const next = sorts.at(-1)
+
+					changeSettings({
+						sort: next
+							? { by: next.column as SortKey, direction: next.direction }
+							: clearedSort(sort),
+					})
+				},
+				// The menu of the bar sorts on a phone, in each view.
+				toolbar: false,
+			}}
+			columnManager={{
+				toolbar: false,
+				open: managing,
+				onOpenChange: onManagingChange,
+				hidden: new Set(hidden),
+				onHiddenChange: (next) => changeSettings({ hidden: [...next] as ColumnId[] }),
+			}}
+			columnOrder={{
+				value: [...order],
+				onValueChange: (next) => changeSettings({ order: next as ColumnId[] }),
+			}}
+			pinning={{ value: pins, onValueChange: (next) => changeSettings({ pins: next }) }}
+			// The menu of a cell or a header would export only the columns on view.
+			exportable={false}
+			phoneColumns={PHONE_COLUMNS}
+			phoneLead={showsCovers ? phoneCover : undefined}
+			phoneLeadSize={coverSize}
+			resizable={false}
+			pagination={false}
+			maxHeight="fill"
+			header={{ position: 'sticky' }}
+		/>
+	)
+}

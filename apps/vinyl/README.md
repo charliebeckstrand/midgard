@@ -28,6 +28,13 @@ The address names the open record, as `/?record={id}`, so Back closes it (`src/h
 It can also name an artist, as `/?artist={id}` with the id of MusicBrainz, and then the page shows the records of that artist.
 The name of an artist in a drawer is that link, where the collection has a record of the artist.
 
+The collection shows as a wall of covers, or as the rows of a Grid (`src/components/record-grid`).
+`src/utilities/record-sort.ts` sorts the records for both, and a record with no value for the sort comes last.
+A menu sets the sort, and in the Grid of a wide screen the headers do.
+The label, the number, the format, the condition, and the price start as hidden columns.
+One cookie holds the view, the sort, the columns, and the size of the covers in the Grid (`src/utilities/collection-settings.ts`).
+The server reads it, and renders the page as the user left it.
+
 One press adds a pressing of the catalog, with no form.
 `src/utilities/release-draft.ts` copies what MusicBrainz tells about it, because the collection must not change or go empty when MusicBrainz does.
 After an add, the same button is Undo.
@@ -45,7 +52,7 @@ The form gives it only the fields that the user changed since the form opened.
 The photos of the user are apart from the cover, and `shared/photos` uploads them.
 "Change cover" opens `src/components/cover-drawer`, and a choice there saves at once.
 It has the covers of the vinyl pressings in the first 100 releases of the album, and that of the pressing on record.
-The first tile uploads a picture of the user, which then becomes the cover.
+The last tile uploads a picture of the user, which then becomes the cover.
 
 ## The catalog
 

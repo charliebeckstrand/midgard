@@ -1,6 +1,7 @@
 import type { User } from 'auth'
 import { AppearanceSettings } from 'ui/providers/appearance'
 import { Flex } from 'ui/structure/flex'
+import { CoverSizeField } from '../collection-settings'
 import { HeaderFinder } from '../record-finder'
 import { UserMenu } from '../user-menu'
 import { PageTrail } from './page-trail'
@@ -25,7 +26,9 @@ export function VinylHeader({ user }: VinylHeaderProps) {
 			<Flex align="center" gap="sm" className="shrink-0">
 				<HeaderFinder />
 
-				<AppearanceSettings />
+				<AppearanceSettings>
+					<CoverSizeField />
+				</AppearanceSettings>
 
 				<UserMenu user={user} />
 			</Flex>
