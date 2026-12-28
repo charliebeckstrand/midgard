@@ -38,6 +38,7 @@ export function CatalogTracks({ releaseId, albumId }: CatalogTracksProps) {
 	const tracks = ofAlbum ? album.data : release.data?.tracks
 
 	if (tracks !== undefined) {
+		// With no text, the loader would go and leave nothing, and the drawer would drop.
 		return tracks.length === 0 ? (
 			<Text tone="muted">No tracks listed.</Text>
 		) : (

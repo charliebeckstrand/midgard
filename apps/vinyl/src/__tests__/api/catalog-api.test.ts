@@ -2,6 +2,7 @@ import { RequestError } from 'shared/auth'
 import { beforeEach, expect, it, vi } from 'vitest'
 import {
 	fetchAlbum,
+	fetchAlbumTracks,
 	fetchCoveredPressings,
 	fetchMatches,
 	fetchRelease,
@@ -23,12 +24,15 @@ it('asks the route of the app for each part of the catalog', async () => {
 
 	await fetchCoveredPressings('in-rainbows')
 
+	await fetchAlbumTracks('in-rainbows')
+
 	await fetchRelease('united')
 
 	expect(request.mock.calls.map(([url]) => url)).toEqual([
 		'/api/catalog/search?q=AC%2FDC+%26+friends',
 		'/api/catalog/albums/in-rainbows',
 		'/api/catalog/albums/in-rainbows/covers',
+		'/api/catalog/albums/in-rainbows/tracks',
 		'/api/catalog/releases/united',
 	])
 })

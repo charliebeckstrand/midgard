@@ -102,7 +102,8 @@ Then the toast takes back that part, and a new import of the file adds only the 
 It stores no tracks, because MusicBrainz gives them for one release at a time.
 The drawer of the record then reads them from the catalog (`src/components/record-view/catalog-tracks.tsx`).
 They are the tracks of the pressing.
-For a record that has only its album, or whose pressing lists no tracks, they are those of another release of the album: a vinyl one first, then the earliest.
+For a record that has only its album, or whose pressing lists no tracks, they are those of another release of the album.
+A vinyl release comes first, then an official one, then the earliest, out of the first 25 releases.
 A record that MusicBrainz does not know shows none.
 
 ## The catalog

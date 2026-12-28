@@ -236,11 +236,16 @@ function readTracks(discs: readonly Json[]): Track[] {
 		})
 }
 
+/** The tracks with no repeat of a position and its title. */
+function uniqueTracks(tracks: readonly Track[]): Track[] {
+	return [...new Map(tracks.map((track) => [`${track.position} ${track.title}`, track])).values()]
+}
+
 /**
- * The tracks of an album, from the one of its releases that is nearest to the
- * record on the shelf: a vinyl release first, then an official one, then the
- * earliest, because a later one can add tracks. A release that lists no track
- * does not count. The list is empty when no release has one.
+ * The tracks of an album, from one of its releases. A vinyl release comes first,
+ * because the record on the shelf is one. Then comes an official one, and then
+ * the earliest, because a later one can add tracks. A release that lists no
+ * track does not count. The list is empty when no release has one.
  */
 export function readAlbumTracks(body: unknown): Track[] {
 	const [best] = records(isRecord(body) ? body.releases : undefined)
@@ -263,7 +268,8 @@ export function readAlbumTracks(body: unknown): Track[] {
 				one.day.localeCompare(other.day),
 		)
 
-	return best?.tracks ?? []
+	// A second disc can repeat the first one, such as the DVD of a CD.
+	return uniqueTracks(best?.tracks ?? [])
 }
 
 /** The names of the genres with the most votes, the most first. A list can have a genre of a release and of its album. */

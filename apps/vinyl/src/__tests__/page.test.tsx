@@ -96,6 +96,9 @@ describe('Page', () => {
 
 		expect(loader).toHaveAttribute('data-density', 'xl')
 
+		// The Aurora color turns its hue.
+		expect(loader).toHaveClass('motion-safe:animate-[var(--animate-focus-hue)]')
+
 		answer([makeRecord()])
 
 		expect((await readTo('In Rainbows')).getByText('In Rainbows')).toBeInTheDocument()

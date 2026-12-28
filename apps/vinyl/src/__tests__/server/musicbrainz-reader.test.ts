@@ -293,6 +293,14 @@ describe('readAlbumTracks', () => {
 		expect(readTitles([release('Digital', 'Digital Media')])).toEqual(['Digital'])
 	})
 
+	it('gives each track once for a CD with a DVD of the same tracks', () => {
+		const disc = (format: string) => ({ format, tracks: [{ number: '1', title: 'Dreams' }] })
+
+		expect(readTitles([release('Set', 'CD', { media: [disc('CD'), disc('DVD')] })])).toEqual([
+			'Dreams',
+		])
+	})
+
 	it('gives none for an album whose releases list no tracks, and for no album', () => {
 		expect(readAlbumTracks({ releases: [makeCatalogRelease()] })).toEqual([])
 

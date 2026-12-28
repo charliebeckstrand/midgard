@@ -64,6 +64,7 @@ export async function getCoveredPressings(albumId: string): Promise<Pressing[]> 
 export async function getAlbumTracks(albumId: string): Promise<Track[]> {
 	'use cache'
 
+	// The tracks change as seldom as a release does.
 	cacheLife('days')
 
 	return readAlbumTracks(
