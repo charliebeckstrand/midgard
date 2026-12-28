@@ -309,7 +309,7 @@ it('has the title, the artist, and the stars as the lines of a row on a phone', 
 		.filter(({ classList }) => !classList.contains('[:where(&)]:hidden'))
 		.flatMap(({ dataset }) => dataset.gridCol ?? [])
 
-	expect(lines).toEqual(['select', 'title', 'artist', 'rating'])
+	expect(lines).toEqual(['title', 'artist', 'rating'])
 
 	// The stars start a line of their own, also in a row with no cover.
 	expect(row('In Rainbows')).toHaveClass('after:order-4')
@@ -319,9 +319,9 @@ it('has the title, the artist, and the stars as the lines of a row on a phone', 
 	const stars = (title: string) => row(title).querySelector('[data-grid-col="rating"]')
 
 	// A row with no stars takes no space for them, and keeps their cell for the cursor of the keyboard.
-	expect(stars('Pastel Blues')).toHaveClass('max-sm:-mt-[calc(2*var(--grid-row-padding))]')
+	expect(stars('Pastel Blues')).toHaveClass('max-sm:-my-(--grid-row-padding)')
 
-	expect(stars('In Rainbows')).not.toHaveClass('max-sm:-mt-[calc(2*var(--grid-row-padding))]')
+	expect(stars('In Rainbows')).not.toHaveClass('max-sm:-my-(--grid-row-padding)')
 })
 
 it('has one control for the sort on a phone', () => {
