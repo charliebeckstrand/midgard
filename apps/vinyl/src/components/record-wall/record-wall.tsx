@@ -1,3 +1,5 @@
+'use client'
+
 import { FOCUS_RING } from 'shared/focus-ring'
 import { inPlaceClick } from 'shared/in-place-click'
 import { cn } from 'ui/core'
@@ -10,6 +12,12 @@ import type { VinylRecord } from '../../types'
 import { coverUrl } from '../../utilities/cover-url'
 import { CoverArt } from '../cover-art'
 import { PickMark } from '../pick-mark'
+
+/**
+ * How many covers load before the others: those that a phone shows first, and the
+ * first row of the widest screen. More would hold back the code of the page.
+ */
+const FIRST_COVERS = 6
 
 /** Props for {@link RecordWall}. */
 export type RecordWallProps = {
@@ -59,10 +67,9 @@ export function RecordWall({ records, recordHref, onOpen, selection }: RecordWal
 							<Stack gap="sm">
 								<CoverArt
 									src={cover && coverUrl(cover, 500)}
-									className={cn(
-										'aspect-square w-full',
-										picked && 'outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-500',
-									)}
+									eager={index < FIRST_COVERS}
+									picked={picked}
+									className="aspect-square w-full"
 								/>
 
 								<div>

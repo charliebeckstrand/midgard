@@ -8,7 +8,7 @@ import { RecordTracks } from './record-tracks'
 
 /**
  * The loader of the tracks. It centers on its line, so its row has the height of
- * one line of text. A text that takes its place then does not move the drawer.
+ * one line of text. A text that takes its place is then at the same height.
  */
 export function TracksLoading() {
 	return <LoadingGrid label="Loading tracks" className="align-middle" />
@@ -24,7 +24,7 @@ type ReadTracksProps = {
 /** The tracks that a read of the catalog gives, or why they do not show. */
 function ReadTracks({ tracks, isError, failureCount }: ReadTracksProps) {
 	if (tracks !== undefined) {
-		// With no text, the loader would go and leave nothing, and the drawer would drop.
+		// With no text, the loader would go and leave nothing under the heading.
 		return tracks.length === 0 ? (
 			<Text tone="muted">No tracks listed.</Text>
 		) : (

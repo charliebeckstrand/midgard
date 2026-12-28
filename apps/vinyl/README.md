@@ -40,6 +40,9 @@ The header and the bar under it stay at the top in each view.
 On a phone, the settings are in the menu of the account, so the title has room.
 
 The collection shows as a wall of covers, or as the rows of a Grid (`src/components/record-grid`).
+The first covers of the wall load before the others.
+The code of the Grid and of the drawer of a record loads in idle time, so the page does not wait for it.
+A page that starts in the Grid, or with an open record, loads the code that it needs at once.
 `src/utilities/record-sort.ts` sorts the records for both, and a record with no value for the sort comes last.
 A menu sets the sort, and in the Grid of a wide screen the headers do.
 A drawer filters the collection by decade, genre, format, condition, and rating (`src/components/filter-drawer`).
@@ -75,6 +78,7 @@ It keeps the barcode that the search did not find, and it has no artist link, be
 
 The drawer of a record shows its facts and its photos, and its menu edits or removes the record.
 A press on a star of the row "Rating" saves at once.
+The tracks can load after the drawer opens, and they do not move it: their box has a height of its own, and a longer list scrolls (`src/components/record-view`).
 The form is in `src/components/edit-drawer`, and each field is optional but the title and the artist.
 Under the cover, the title, and the artist, it has two collapsible sections: the copy of the user, and the album that the catalog filled.
 The section of the album starts closed, because the user seldom changes it.

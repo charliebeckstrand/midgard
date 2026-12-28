@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { fetchAlbumTracks, fetchRelease } from '../../api/catalog-api'
 import { fetchRecord, removeRecords, saveRecord } from '../../api/records-api'
 import { Collection } from '../../components/collection'
@@ -53,6 +53,9 @@ const blues = makeRecord({
 	artist: 'Nina Simone',
 	artists: [{ id: 'nina', name: 'Nina Simone' }],
 })
+
+// The code of the drawer is slow to load the first time, so no test waits for it.
+beforeAll(() => import('../../components/record-drawer'))
 
 beforeEach(() => {
 	window.history.replaceState(null, '', '/')
@@ -182,8 +185,54 @@ it('shows a loader that is as high as one line while the tracks load', async () 
 
 	const loader = (await screen.findByText('Loading tracks')).closest('[data-slot="loading-grid"]')
 
-	// On the baseline, the grid makes its line higher, and the drawer drops when the tracks come.
+	// On the baseline, the grid makes its line higher, and a text in its place is not at the same height.
 	expect(loader).toHaveClass('align-middle')
+
+	// An item of the stack has no line, and then the class does nothing.
+	expect(loader?.parentElement).not.toHaveAttribute('data-slot', 'stack')
+})
+
+it('shows the tracks in the box of their loader, which has a height of its own, so the drawer does not move', async () => {
+	let load = () => {}
+
+	vi.mocked(fetchRecord).mockReturnValue(
+		new Promise((resolve) => {
+			load = () => resolve(makeRecord())
+		}),
+	)
+
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	await screen.findByText('Loading tracks')
+
+	const box = screen.getByRole('heading', { name: 'Tracks' }).parentElement
+
+	// On a phone, the height is that of the heading, one line, and a part of the next one. On a wide
+	// screen, it is that of the cover, with a short list at the center and a long one at the top.
+	expect(box).toHaveClass(
+		'contain-size',
+		'max-md:h-22',
+		'md:self-stretch',
+		'md:justify-center-safe',
+	)
+
+	load()
+
+	expect(box).toContainElement(await screen.findByText('15 Step'))
+})
+
+it('lets the keyboard scroll the drawer to the tracks, also before they load', async () => {
+	vi.mocked(fetchRecord).mockReturnValue(new Promise(() => {}))
+
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	const loader = await screen.findByText('Loading tracks')
+
+	expect(loader.closest('[data-slot="drawer-body"]')).toHaveAttribute('tabindex', '0')
 })
 
 it('tells that the tracks did not load', async () => {
@@ -474,4 +523,37 @@ it('opens the photos of the user in a viewer apart from the cover', async () => 
 		'src',
 		photo.url,
 	)
+})
+
+it('opens the record of the address before the browser is idle', async () => {
+	vi.stubGlobal('requestIdleCallback', vi.fn())
+
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	expect(await screen.findByRole('dialog')).toHaveTextContent('In Rainbows')
+})
+
+it('loads the first covers before the others', () => {
+	const covers = Array.from({ length: 8 }, (_, index) => ({
+		...rainbows,
+		id: `r${index}`,
+		cover: { kind: 'release' as const, id: `c${index}` },
+	}))
+
+	setup(covers)
+
+	const pictures = [...document.querySelectorAll('a img')]
+
+	const early = pictures.map((picture) => [
+		picture.getAttribute('loading'),
+		picture.getAttribute('fetchpriority'),
+	])
+
+	expect(early).toEqual([
+		...Array.from({ length: 6 }, () => ['eager', 'high']),
+		['lazy', null],
+		['lazy', null],
+	])
 })
