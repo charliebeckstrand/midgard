@@ -83,11 +83,11 @@ Its last two columns are the ids of the release in MusicBrainz and in Discogs.
 It has no pictures and no tracks.
 
 The first fact of an album of the catalog is the choice of its pressing (`src/components/release-drawer/pressing-field.tsx`).
-It is there from the start, also for an album with one pressing, so no row comes later.
-The full list loads after the pressing, and until then the list has a loader at its end.
+It is there from the start, also for an album with one pressing, so the page does not move when the other pressings load.
+Until they do, the open list ends with a loader.
 One press adds a pressing of the catalog, with no form.
 The press does not wait for the page: `useAddRecord` reads what is not there yet, and then adds the record.
-It does so also when the user leaves the album.
+It does so also when the user leaves the album, and the button then still has its loader when the user comes back.
 `src/utilities/release-draft.ts` copies what MusicBrainz tells about it, because the collection must not change or go empty when MusicBrainz does.
 After an add, the same button is Undo.
 After a scan that matches one album, an add goes back to the camera for the next sleeve.

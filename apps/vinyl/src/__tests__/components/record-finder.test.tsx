@@ -474,6 +474,8 @@ describe('a scan', () => {
 		// In jsdom, an open list hides itself with the drawer, so its text finds an option.
 		fireEvent.click(await screen.findByText('Clear'))
 
+		expect(screen.queryByText('Loading pressings')).toBeNull()
+
 		await waitFor(() => expect(fetchRelease).toHaveBeenLastCalledWith('rainbo', expect.anything()))
 
 		expect(fetchAlbum).not.toHaveBeenCalled()

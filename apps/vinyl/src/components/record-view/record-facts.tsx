@@ -73,7 +73,7 @@ type FactFormsProps = Pick<FactListProps, 'shortTerms'> & {
 	isWide: boolean
 	/** The facts that a phone shows at once. */
 	first: readonly Fact[]
-	/** The facts that a phone shows on request. */
+	/** The facts that a phone shows on request, or none. */
 	others: readonly Fact[]
 }
 
@@ -81,6 +81,10 @@ type FactFormsProps = Pick<FactListProps, 'shortTerms'> & {
  * The form of the facts for the screen: all in one list, or the first ones with
  * a button for the others. The server does not know the screen, so it renders
  * both forms, and the CSS shows one of them.
+ *
+ * The first facts have the same place in the tree with and without others. The
+ * others can come and go while the choice of the pressing is open, and it then
+ * stays open and keeps the focus.
  */
 function FactForms({ isWide, first, others, shortTerms }: FactFormsProps) {
 	const hydrated = useHydrated()
@@ -97,15 +101,19 @@ function FactForms({ isWide, first, others, shortTerms }: FactFormsProps) {
 				<Collapse className="md:hidden">
 					<FactList facts={first} shortTerms={shortTerms} />
 
-					<CollapsePanel>
-						<Stack gap="md" className="pt-3">
-							<Divider />
+					{others.length > 0 && (
+						<>
+							<CollapsePanel>
+								<Stack gap="md" className="pt-3">
+									<Divider />
 
-							<FactList facts={others} shortTerms={shortTerms} />
-						</Stack>
-					</CollapsePanel>
+									<FactList facts={others} shortTerms={shortTerms} />
+								</Stack>
+							</CollapsePanel>
 
-					<MoreToggle className="mt-4" />
+							<MoreToggle className="mt-4" />
+						</>
+					)}
 				</Collapse>
 			)}
 		</>
@@ -206,12 +214,15 @@ export function RecordFacts({
 
 	const more = others.filter(([, value]) => value)
 
-	const shortTerms = choice !== undefined
-
 	// A press that shows only one more fact is not worth a toggle, and a toggle alone tells nothing.
-	if (more.length < 2 || known.length === 0) {
-		return <FactList facts={[...known, ...more]} shortTerms={shortTerms} />
-	}
+	const hasToggle = more.length > 1 && known.length > 0
 
-	return <FactForms isWide={isWide} first={known} others={more} shortTerms={shortTerms} />
+	return (
+		<FactForms
+			isWide={isWide}
+			first={hasToggle ? known : [...known, ...more]}
+			others={hasToggle ? more : []}
+			shortTerms={choice !== undefined}
+		/>
+	)
 }

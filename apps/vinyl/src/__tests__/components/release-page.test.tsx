@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { RequestError } from 'shared/auth'
 import { CommandPalette } from 'ui/command-palette'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -59,6 +60,7 @@ const onReturn = vi.fn()
 
 const onLeave = vi.fn()
 
+/** Shows an album. `visit` opens it again after `leave`, with the same cache. */
 function setup(album: Album = makeAlbum(), held: VinylRecord[] | null = []) {
 	const client = new QueryClient()
 
@@ -66,7 +68,7 @@ function setup(album: Album = makeAlbum(), held: VinylRecord[] | null = []) {
 
 	client.setQueryData(folderKeys.list, FOLDERS)
 
-	const { unmount } = render(
+	const page = (
 		<QueryClientProvider client={client}>
 			<UIProvider>
 				<CommandPalette
@@ -76,10 +78,12 @@ function setup(album: Album = makeAlbum(), held: VinylRecord[] | null = []) {
 					{null}
 				</CommandPalette>
 			</UIProvider>
-		</QueryClientProvider>,
+		</QueryClientProvider>
 	)
 
-	return { leave: unmount }
+	const { unmount } = render(page)
+
+	return { leave: unmount, visit: () => render(page) }
 }
 
 /** The button that adds the pressing. */
@@ -148,7 +152,8 @@ it('shows the first facts on a phone, and the others on request', async () => {
 	await waitFor(() => expect(readFacts()).toEqual(FIRST_FACTS))
 })
 
-it('shows each fact on a wide screen', async () => {
+/** Gives the window the width of a desktop. */
+function mockWideScreen() {
 	vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
 		Object.assign(new EventTarget(), {
 			matches: query === '(min-width: 48rem)',
@@ -158,6 +163,10 @@ it('shows each fact on a wide screen', async () => {
 			removeListener() {},
 		}),
 	)
+}
+
+it('shows each fact on a wide screen', async () => {
+	mockWideScreen()
 
 	// jsdom has no layout, and each track fits beside a cover with a width.
 	vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(400)
@@ -344,6 +353,66 @@ it('has a loader at the end of the list until the other pressings load', async (
 	expect(screen.queryByText('Loading pressings')).toBeNull()
 })
 
+it('has no loader in the list after the pressing fails', async () => {
+	vi.mocked(fetchRelease).mockRejectedValue(new RequestError('No such record.', 404))
+
+	setup()
+
+	await screen.findByText("Couldn't load the tracks.")
+
+	fireEvent.click(screen.getByRole('combobox', { name: 'Pressing' }))
+
+	expect(await screen.findByText('United States, 2008')).toBeInTheDocument()
+
+	expect(screen.queryByText('Loading pressings')).toBeNull()
+})
+
+it.each([
+	['a phone', false],
+	['a wide screen', true],
+])('keeps the choice open on %s when the genres load', async (_, isWide) => {
+	if (isWide) mockWideScreen()
+
+	const answer = holdRelease()
+
+	setup(makeAlbum({ pressings: [makePressing({ catalogNumber: undefined })] }))
+
+	const field = screen.getByRole('combobox', { name: 'Pressing' })
+
+	fireEvent.click(field)
+
+	await answer()
+
+	await screen.findByText('Bodysnatchers')
+
+	expect(field).toBeInTheDocument()
+
+	expect(field).toHaveAttribute('aria-expanded', 'true')
+})
+
+it('keeps the field when a phone has no more facts to hide', async () => {
+	vi.mocked(fetchAlbum).mockResolvedValue(
+		makeAlbum({
+			pressings: [
+				makePressing(),
+				makePressing({ id: 'bare', note: 'bare', catalogNumber: undefined, format: undefined }),
+			],
+		}),
+	)
+
+	setup()
+
+	const field = screen.getByRole('combobox', { name: 'Pressing' })
+
+	fireEvent.click(field)
+
+	fireEvent.click(await screen.findByText('Bare'))
+
+	expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+
+	expect(field).toBeInTheDocument()
+})
+
 it('keeps the pressing that the search matched, and lists the others after it loads', async () => {
 	vi.mocked(fetchAlbum).mockResolvedValue(makeAlbum({ pressings: [british, makePressing()] }))
 
@@ -466,16 +535,26 @@ it('adds a pressing that still loads', async () => {
 	)
 })
 
-it('adds a pressing that still loads when the reader leaves', async () => {
+it('adds a pressing that still loads when the reader leaves, and takes no second press', async () => {
 	const answer = holdRelease()
 
-	const { leave } = setup()
+	const { leave, visit } = setup()
 
 	const button = getAdd('Add to collection')
 
 	fireEvent.click(button)
 
 	await waitFor(() => expect(button).toHaveAttribute('aria-busy', 'true'))
+
+	leave()
+
+	visit()
+
+	// The loader is a part of the name.
+	expect(screen.getByRole('button', { name: /Add to collection/ })).toHaveAttribute(
+		'aria-busy',
+		'true',
+	)
 
 	leave()
 

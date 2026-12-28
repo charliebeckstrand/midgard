@@ -1,6 +1,6 @@
 'use client'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Seed } from 'shared/queries'
 import { PHOTO_REFRESH, seededQuery } from 'shared/queries'
 import {
@@ -22,6 +22,7 @@ import { useHeld } from './use-held'
 /** The query keys, in one place, so a reader and a writer name the same entry. The tracks are apart from the list, so a new read of the list does not wait for them. */
 export const recordKeys = {
 	list: ['records'] as const,
+	add: ['records', 'add'] as const,
 	tracks: ['tracks'] as const,
 	shared: (id: string) => ['shared', id, 'records'] as const,
 	sharedTracks: (id: string) => ['shared', id, 'tracks'] as const,
@@ -75,6 +76,7 @@ export function useAddRecord() {
 	const client = useQueryClient()
 
 	return useMutation({
+		mutationKey: recordKeys.add,
 		mutationFn: async ({ releaseId, folderId }: RecordAdd) => {
 			const [release] = await Promise.all([
 				readRelease(client, releaseId),
@@ -99,6 +101,19 @@ export function useAddRecord() {
 			)
 		},
 	})
+}
+
+/**
+ * Whether an add of a pressing runs. It can wait for the catalog for minutes, so
+ * the reader can leave the album and open it again in that time.
+ */
+export function useIsAdding(releaseId: string | undefined): boolean {
+	const adds = useIsMutating({
+		mutationKey: recordKeys.add,
+		predicate: ({ state }) => (state.variables as RecordAdd).releaseId === releaseId,
+	})
+
+	return adds > 0
 }
 
 /** A change to a stored record. */
