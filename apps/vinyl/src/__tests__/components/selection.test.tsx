@@ -417,7 +417,9 @@ it('slides the card out before it leaves the page', async () => {
 
 	const card = bar() as HTMLElement
 
-	// The code of Motion loads after the first render, and the card waits under the screen for it.
+	// The card starts under the screen, and waits there for the code of Motion.
+	expect(card.parentElement).toHaveStyle({ transform: 'translateY(200%)' })
+
 	await waitFor(() => expect(card.parentElement).toHaveStyle({ transform: 'none' }))
 
 	press('Done')
