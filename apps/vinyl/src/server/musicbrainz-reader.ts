@@ -236,9 +236,19 @@ function readTracks(discs: readonly Json[]): Track[] {
 		})
 }
 
-/** The tracks with no repeat of a position and its title. */
+/** The first track of each position and title. */
 function uniqueTracks(tracks: readonly Track[]): Track[] {
-	return [...new Map(tracks.map((track) => [`${track.position} ${track.title}`, track])).values()]
+	const seen = new Set<string>()
+
+	return tracks.filter(({ position, title }) => {
+		const key = `${position} ${title}`
+
+		if (seen.has(key)) return false
+
+		seen.add(key)
+
+		return true
+	})
 }
 
 /**

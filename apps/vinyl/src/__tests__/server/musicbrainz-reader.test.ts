@@ -294,10 +294,15 @@ describe('readAlbumTracks', () => {
 	})
 
 	it('gives each track once for a CD with a DVD of the same tracks', () => {
-		const disc = (format: string) => ({ format, tracks: [{ number: '1', title: 'Dreams' }] })
+		const disc = (format: string, length: number) => ({
+			format,
+			tracks: [{ number: '1', title: 'Dreams', length }],
+		})
 
-		expect(readTitles([release('Set', 'CD', { media: [disc('CD'), disc('DVD')] })])).toEqual([
-			'Dreams',
+		const set = release('Set', 'CD', { media: [disc('CD', 257_000), disc('DVD', 301_000)] })
+
+		expect(readAlbumTracks({ releases: [set] })).toEqual([
+			{ position: '1', title: 'Dreams', seconds: 257 },
 		])
 	})
 
