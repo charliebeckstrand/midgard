@@ -81,6 +81,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | Content in the clear hole of a chart (fit or hide) | `ChartHole` in `modules/chart/engine/chart-hole.tsx` | `chart-hole-boundary.test.ts` |
 | The keyboard reveal of a title that takes no focus | `useKeyboardFocusWithin` | `dashboard-title-truncate-tooltip.test.tsx`, `kanban-column-title-truncate-tooltip.test.tsx` |
 | A message that a blur shows, but not a value that it commits | `afterPress` in `utilities/after-press.ts` | `floating-ui/blur-press.test.tsx`, `coarse/blur-tap.test.tsx` |
+| No message for the blur of a panel that closes | `usePortalClosed` in `primitives/portal/use-portal-closed.ts` | `floating-motion/use-portal-closed.test.tsx` |
 | A half-typed entry on a blur of the window | `isWindowBlur` in `utilities/is-window-blur.ts` | `is-window-blur.test.tsx` |
 | The place of a value that comes back into a multiple choice | `useToggleOrder` in `hooks/use-toggle-order.ts` | `use-toggle-order.test.ts` |
 | A write to a native field that React must see | `setNativeValue` in `utilities/set-native-value.ts` | `form-early-edits.test.tsx`, `slider.test.tsx` |

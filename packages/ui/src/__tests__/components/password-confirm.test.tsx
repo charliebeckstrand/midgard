@@ -272,6 +272,7 @@ describe('PasswordConfirm form error', () => {
 	it('gives the place of the warning to an error of the confirm field', async () => {
 		renderUI(
 			<Form
+				validateOn="touched"
 				defaultValues={{ password: 'abc', confirm: '' }}
 				validate={{ confirm: () => 'Use a longer password' }}
 			>

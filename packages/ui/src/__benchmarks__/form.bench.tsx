@@ -1,7 +1,7 @@
 /**
  * A keystroke in one field of a form with many touched fields. Under
  * `validateOn: 'touched'`, each keystroke runs the validator of each touched
- * field. Under `'submit'`, a keystroke runs no validator. The difference
+ * field. Under `'submit'`, a keystroke before the first submit runs no validator. The difference
  * between the two rows of one size is thus the cost of the validators on a
  * keystroke. The checks row gives each field a question to the server, which
  * each other field keeps while the reader types in the first one. A change to

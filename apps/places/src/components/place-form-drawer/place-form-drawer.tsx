@@ -178,6 +178,8 @@ export function PlaceFormDrawer({
 			defaultValues={defaultValues}
 			validate={placeValidators(trips)}
 			checks={ADDRESS_CHECKS}
+			// The check of the address answers when the reader leaves the field, before the save.
+			validateOn="touched"
 			onSaved={() => {
 				if (stored.current !== null && startsNew(seed)) onOpenPlace(stored.current)
 			}}

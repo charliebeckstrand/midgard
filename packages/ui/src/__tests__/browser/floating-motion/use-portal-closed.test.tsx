@@ -1,0 +1,146 @@
+import type { ReactElement, ReactNode } from 'react'
+import { describe, expect, it } from 'vitest'
+import { Dialog, DialogClose, DialogPanel } from '../../../components/dialog'
+import { Drawer, DrawerClose, DrawerPanel } from '../../../components/drawer'
+import { Field, Message } from '../../../components/fieldset'
+import { Input } from '../../../components/input'
+import {
+	PasswordConfirm,
+	PasswordConfirmNew,
+	PasswordConfirmRepeat,
+} from '../../../components/password-confirm'
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '../../../components/popover'
+import { Sheet, SheetClose, SheetPanel } from '../../../components/sheet'
+import { Form } from '../../../modules/form'
+import { act, fireEvent, renderUI, screen } from '../../helpers'
+
+/**
+ * A panel that closes blurs its focused field, and the content stays on screen
+ * for the exit. Real Motion is necessary, because the instant mock removes the
+ * panel in the commit that closes it.
+ *
+ * The closes go through `fireEvent`, which commits in the same task, so the
+ * checks run inside the exit.
+ */
+
+const ISSUE = 'Enter a name.'
+
+const form = (
+	<Form defaultValues={{ name: '' }} validateOn="touched" validate={{ name: () => ISSUE }}>
+		<Field name="name">
+			<Input aria-label="Field" />
+			<Message />
+		</Field>
+		<Input aria-label="Other" />
+	</Form>
+)
+
+const close = <button type="button">Cancel</button>
+
+const PANELS: [string, (children: ReactNode) => ReactElement][] = [
+	[
+		'Dialog',
+		(children) => (
+			<Dialog defaultOpen>
+				<DialogPanel aria-label="Panel">
+					{children}
+					<DialogClose>{close}</DialogClose>
+				</DialogPanel>
+			</Dialog>
+		),
+	],
+	[
+		'Sheet',
+		(children) => (
+			<Sheet defaultOpen>
+				<SheetPanel aria-label="Panel">
+					{children}
+					<SheetClose>{close}</SheetClose>
+				</SheetPanel>
+			</Sheet>
+		),
+	],
+	[
+		'Drawer',
+		(children) => (
+			<Drawer defaultOpen>
+				<DrawerPanel aria-label="Panel">
+					{children}
+					<DrawerClose>{close}</DrawerClose>
+				</DrawerPanel>
+			</Drawer>
+		),
+	],
+	[
+		'Popover',
+		(children) => (
+			<Popover defaultOpen>
+				<PopoverTrigger>
+					<button type="button">Open</button>
+				</PopoverTrigger>
+				<PopoverContent aria-label="Panel">
+					{children}
+					<PopoverClose>{close}</PopoverClose>
+				</PopoverContent>
+			</Popover>
+		),
+	],
+]
+
+/** The field, which is still on screen in the exit. */
+const field = () => screen.getByLabelText('Field')
+
+describe.each(PANELS)('usePortalClosed in a %s (real engine, real Motion)', (_, panel) => {
+	it.each<[string, () => void]>([
+		['a close button', () => fireEvent.click(screen.getByText('Cancel'))],
+		['Escape', () => fireEvent.keyDown(field(), { key: 'Escape' })],
+	])('shows no issue of a Form while %s closes it', (_, leave) => {
+		renderUI(panel(form))
+
+		act(() => field().focus())
+
+		leave()
+
+		// The close took the focus, and the panel plays its exit.
+		expect(field()).not.toHaveFocus()
+
+		expect(field()).not.toBeInvalid()
+
+		expect(screen.queryByText(ISSUE)).toBeNull()
+	})
+
+	it('shows the issue when the reader leaves the field', () => {
+		renderUI(panel(form))
+
+		act(() => field().focus())
+
+		act(() => screen.getByLabelText('Other').focus())
+
+		expect(field()).toBeInvalid()
+
+		expect(screen.getByText(ISSUE)).toBeInTheDocument()
+	})
+})
+
+it('shows no message of a PasswordConfirm while its Dialog closes', () => {
+	renderUI(
+		<Dialog defaultOpen>
+			<DialogPanel aria-label="Panel">
+				<PasswordConfirm warning="The passwords differ.">
+					<PasswordConfirmNew aria-label="New" defaultValue="secret" />
+					<PasswordConfirmRepeat aria-label="Field" />
+				</PasswordConfirm>
+			</DialogPanel>
+		</Dialog>,
+	)
+
+	act(() => field().focus())
+
+	fireEvent.change(field(), { target: { value: 'secre' } })
+
+	fireEvent.keyDown(field(), { key: 'Escape' })
+
+	expect(field()).not.toHaveFocus()
+
+	expect(field()).not.toBeInvalid()
+})

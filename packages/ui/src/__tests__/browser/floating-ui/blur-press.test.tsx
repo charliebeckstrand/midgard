@@ -55,7 +55,11 @@ describe('press after a field that a blur marks invalid (real browser)', () => {
 		const onClick = vi.fn()
 
 		renderUI(
-			<Form<{ f: string }> defaultValues={{ f: '' }} validate={{ f: () => 'Enter a value.' }}>
+			<Form<{ f: string }>
+				validateOn="touched"
+				defaultValues={{ f: '' }}
+				validate={{ f: () => 'Enter a value.' }}
+			>
 				<div style={{ width: 150 }}>{field}</div>
 				<button type="button" style={{ width: 300 }} onClick={onClick}>
 					Next

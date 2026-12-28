@@ -179,7 +179,7 @@ describe('a required field', () => {
 
 	it('refuses a field that has no key in the values, and shows its issue', async () => {
 		renderUI(
-			<Form<Values> defaultValues={{}}>
+			<Form<Values> validateOn="touched" defaultValues={{}}>
 				<Input name="f" required {...label} />
 				<Message name="f" />
 			</Form>,
@@ -222,7 +222,7 @@ describe('a required field', () => {
 
 	it('shows the issue on blur, and drops it with an answer', () => {
 		renderUI(
-			<Form<Values> defaultValues={{ f: '' }}>
+			<Form<Values> validateOn="touched" defaultValues={{ f: '' }}>
 				<Field>
 					<Input name="f" required {...label} />
 					<Message name="f" />
@@ -282,7 +282,7 @@ describe('a field whose required state changes', () => {
 	}
 
 	const conditional = (props?: Partial<FormProps<Values>>, shown?: boolean) => (
-		<Form<Values> defaultValues={{ f: '', other: true }} {...props}>
+		<Form<Values> validateOn="touched" defaultValues={{ f: '', other: true }} {...props}>
 			<Conditional shown={shown} />
 		</Form>
 	)
@@ -339,16 +339,14 @@ describe('a field whose required state changes', () => {
 		expect(screen.getByText('Taken')).toBeVisible()
 	})
 
-	it('keeps the issue until the next submit with validateOn="submit"', async () => {
+	it('drops the issue after a submit with validateOn="submit"', async () => {
 		renderUI(conditional({ validateOn: 'submit' }))
 
 		await submit(document.body)
 
-		await toggle()
-
 		expect(screen.getByText(ISSUE)).toBeVisible()
 
-		await submit(document.body)
+		await toggle()
 
 		expect(screen.queryByText(ISSUE)).not.toBeInTheDocument()
 	})
@@ -437,6 +435,7 @@ describe('a required field of a row', () => {
 		validate?: Validators<{ rows: Row[] }>,
 	) => (
 		<Form<{ rows: Row[] }>
+			validateOn="touched"
 			defaultValues={{ rows: [{ code: 'a' }, {}, { code: 'b' }] }}
 			validate={validate}
 			onInvalidSubmit={onInvalidSubmit}

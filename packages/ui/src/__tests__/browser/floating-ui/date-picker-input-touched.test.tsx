@@ -14,6 +14,7 @@ describe('form traps (real browser)', () => {
 	it('marks a bound input DatePicker touched on a close, and not on an open', async () => {
 		const { container } = renderUI(
 			<Form
+				validateOn="touched"
 				defaultValues={{ when: undefined as Date | undefined }}
 				validate={{ when: (value) => (value ? undefined : 'required') }}
 			>
@@ -47,6 +48,7 @@ describe('form traps (real browser)', () => {
 	it('marks a bound input DatePicker touched when Tab leaves the input and its button', async () => {
 		const { container } = renderUI(
 			<Form
+				validateOn="touched"
 				defaultValues={{ when: undefined as Date | undefined }}
 				validate={{ when: (value) => (value ? undefined : 'required') }}
 			>

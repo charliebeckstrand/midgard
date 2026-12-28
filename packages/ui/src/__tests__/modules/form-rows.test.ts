@@ -290,7 +290,7 @@ describe('a change of the rows', () => {
 		])
 	})
 
-	it('clears an external issue of the list, and validates nothing in the submit mode', () => {
+	it('clears an external issue of the list, and validates the list in the submit mode', () => {
 		const validate = { stops: () => 'List.' }
 
 		const external = { errors: { stops: ['Full.'] }, external: { stops: true } as const }
@@ -301,7 +301,7 @@ describe('a change of the rows', () => {
 
 		expect(
 			change(makeState(undefined, external), removal, { validate, validateOn: 'submit' }).errors,
-		).toEqual({ stops: ['Full.'] })
+		).toEqual({ stops: ['List.'] })
 	})
 
 	it('does not ask again about a row that moves', () => {
@@ -312,15 +312,19 @@ describe('a change of the rows', () => {
 		expect(next.checks['stops.1.place']).toBe(asked.checks['stops.2.place'])
 	})
 
-	it('drops the answer to an old value of a row in the submit mode', () => {
+	it('asks again about a changed row that has a result in the submit mode', () => {
 		const checks = { 'stops.0.place': makeCheck('a'), 'stops.2.place': makeCheck('c') }
 
-		const next = write(makeState(undefined, { checks }), 'stops.2.place', 'x', {
+		const errors = { 'stops.0.place': undefined, 'stops.2.place': undefined }
+
+		const next = write(makeState(undefined, { checks, errors }), 'stops.2.place', 'x', {
 			questions,
 			validateOn: 'submit',
 		})
 
-		expect(next.checks).toEqual({ 'stops.0.place': checks['stops.0.place'] })
+		expect(next.checks['stops.0.place']).toBe(checks['stops.0.place'])
+
+		expect(next.checks['stops.2.place']?.about).not.toEqual(checks['stops.2.place'].about)
 	})
 
 	it('lands an answer at the row that asked, and drops the answer of a removed row', () => {

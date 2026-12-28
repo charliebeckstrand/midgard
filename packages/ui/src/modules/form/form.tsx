@@ -89,8 +89,10 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
 	 */
 	checks?: FormChecks<NoInfer<T>>
 	/**
-	 * When validators run.
-	 * @defaultValue 'touched'
+	 * When validators run. With `'submit'`, a field shows no issue of a rule before
+	 * it has a result, from a submit or from `setErrors`. Each change then checks
+	 * the field again, so the issue goes when the reader corrects the field.
+	 * @defaultValue 'submit'
 	 */
 	validateOn?: ValidateOn
 	/**
@@ -185,6 +187,10 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * of the document. In a set of radios, the focus goes to the checked radio,
  * as for Tab. An `onInvalidSubmit` that moves the focus wins.
  *
+ * A form in a panel that closes, such as a `Dialog`, a `Sheet`, or a `Drawer`,
+ * marks no field touched. Thus the blur of the close does not show the error of
+ * an empty field while the panel leaves.
+ *
  * A control that holds text it cannot read, such as half a date in a
  * `DateInput`, also refuses the submit. Its field then has the issue of the
  * control. The issue of a rule wins over it, unless the text left the value of
@@ -272,7 +278,7 @@ export function Form<T extends Record<string, unknown>, O = never>({
 	values,
 	validate,
 	checks,
-	validateOn = 'touched',
+	validateOn = 'submit',
 	onSubmit,
 	onSettled,
 	onInvalidSubmit,
