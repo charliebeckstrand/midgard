@@ -55,5 +55,22 @@ describe('the With note example of CommandPalette', () => {
 				document.querySelector('[data-slot="live-region"][aria-live="polite"]'),
 			).toHaveTextContent('3 of 5 people'),
 		)
+
+		// The three people that the note counts, and the note.
+		expect(screen.getAllByRole('option')).toHaveLength(4)
+	})
+
+	it('shows no note when each match shows', () => {
+		render(<CommandPaletteWithNote />)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Find a person' }))
+
+		fireEvent.change(screen.getByRole('combobox'), { target: { value: 't' } })
+
+		expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+			'Tom Cook',
+			'Tanya Fox',
+			'Hellen Schmidt',
+		])
 	})
 })

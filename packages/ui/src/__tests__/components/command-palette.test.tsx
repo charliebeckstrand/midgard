@@ -1448,6 +1448,16 @@ describe('CommandPaletteNote', () => {
 		expect(note).not.toHaveAttribute('data-disabled')
 	})
 
+	it('stays a disabled option when a caller gives other values', () => {
+		renderUI(
+			<CommandPaletteNote role="status" aria-disabled={false}>
+				Loading
+			</CommandPaletteNote>,
+		)
+
+		expect(screen.getByRole('option')).toHaveAttribute('aria-disabled', 'true')
+	})
+
 	it('is skipped by the highlight, so Enter runs the command after it', async () => {
 		const onAction = vi.fn()
 
