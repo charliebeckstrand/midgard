@@ -122,12 +122,9 @@ function ShownRecords({ inGrid, recordHref, ...props }: ShownRecordsProps) {
 			>
 				{inGrid ? (
 					// The page takes the height of the screen, so many rows scroll under the headers.
-					// The last row ends over the home indicator of a phone.
+					// The space under the last row is that of the wall of covers.
 					// A cell has its own padding from `sm`, so the covers line up with the bar.
-					<div
-						data-view="grid"
-						className="flex min-h-0 flex-col px-6 pb-[max(--spacing(6),env(safe-area-inset-bottom))] sm:px-4"
-					>
+					<div data-view="grid" className="flex min-h-0 flex-col px-6 pb-6 sm:px-4">
 						<RecordGrid {...props} />
 					</div>
 				) : (

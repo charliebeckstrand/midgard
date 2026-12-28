@@ -132,7 +132,10 @@ it('changes from the covers to the Grid, and keeps the choice', () => {
 
 	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
 
-	expect(screen.getByRole('grid', { name: 'Records' })).toBeInTheDocument()
+	// The last row keeps a space under it, as the last covers do.
+	expect(screen.getByRole('grid', { name: 'Records' }).closest('[data-view="grid"]')).toHaveClass(
+		'pb-6',
+	)
 
 	// The title of the page has the count, so no view has one.
 	expect(screen.queryByText('2 records')).toBeNull()
