@@ -31,3 +31,32 @@ describe('a fake clock that a case leaves', { shuffle: false }, () => {
 		expect(vi.isFakeTimers()).toBe(false)
 	})
 })
+
+/** Throws when it unmounts. */
+function Thrower() {
+	useEffect(
+		() => () => {
+			throw new Error('unmount')
+		},
+		[],
+	)
+
+	return null
+}
+
+describe('a fake clock with a throw in the setup', { shuffle: false }, () => {
+	describe.each([
+		['an unmount that throws', () => void render(<Thrower />)],
+		['a timer that never ends', () => void setInterval(() => {}, 1000)],
+	])('from %s', (_name, leave) => {
+		it.fails('fails its case in the setup', () => {
+			vi.useFakeTimers()
+
+			leave()
+		})
+
+		it('leaves no fake clock to the next case', () => {
+			expect(vi.isFakeTimers()).toBe(false)
+		})
+	})
+})
