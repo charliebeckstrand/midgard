@@ -32,6 +32,9 @@ const open = () => Page({ params: Promise.resolve({ id: 'c1' }) })
 beforeEach(() => {
 	address.search = ''
 
+	// The test of the server markup writes the document itself, and the tests run in any order.
+	document.body.replaceChildren()
+
 	vi.mocked(getSession).mockReset().mockResolvedValue(undefined)
 })
 
