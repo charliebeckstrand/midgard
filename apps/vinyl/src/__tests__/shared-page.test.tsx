@@ -23,8 +23,7 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('next/headers', () => ({ cookies: async () => new Map() }))
 
-const open = () =>
-	Page({ params: Promise.resolve({ id: 'c1' }), searchParams: Promise.resolve({}) })
+const open = () => Page({ params: Promise.resolve({ id: 'c1' }) })
 
 beforeEach(() => {
 	vi.mocked(getSession).mockReset().mockResolvedValue(undefined)
@@ -55,6 +54,8 @@ it('has no page for a link that shows no collection', async () => {
 	await expect(open()).rejects.toBe(missing)
 })
 
-it('stays out of the search engines', () => {
+it('has a name of its own, and stays out of the search engines', () => {
+	expect(metadata.title).toBe('Record collection')
+
 	expect(metadata.robots).toEqual({ index: false })
 })

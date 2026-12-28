@@ -29,7 +29,7 @@ export const instant = false
  * The collection that its owner shares by a link. It only reads, and needs no
  * session. The owner sees it as each visitor does.
  */
-export default async function Page({ params }: PageProps<'/collection/[id]'>) {
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
 	const { id } = await params
 
 	const [stored, session, jar] = await Promise.all([

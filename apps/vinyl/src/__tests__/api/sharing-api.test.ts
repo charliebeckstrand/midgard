@@ -83,6 +83,4 @@ it('reads the tracks that the catalog has for a shared record', async () => {
 	expect(await fetchSharedTracks('c1', 'r1')).toEqual([])
 
 	expect(request.mock.calls[0]?.[0]).toBe('/api/catalog/collections/c1/tracks/r1')
-
-	vi.unstubAllGlobals()
 })

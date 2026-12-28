@@ -6,7 +6,7 @@ import { seed } from 'shared/queries'
 import { writeCookie } from 'ui/core'
 import { AppearanceProvider } from 'ui/providers/appearance'
 import { UIProvider } from 'ui/providers/ui'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { fetchSharedTracks } from '../../api/catalog-api'
 import { fetchSharedRecord } from '../../api/shared-api'
 import { saveSharing } from '../../api/sharing-api'
@@ -210,30 +210,37 @@ describe('a shared page', () => {
 		expect(screen.queryByRole('checkbox')).toBeNull()
 	})
 
-	it('selects no record with a long press', async () => {
+	it('leaves the long press of a cover to the browser', () => {
 		vi.useFakeTimers()
 
-		try {
-			setup()
-
-			const cover = screen.getByRole('link', { name: /In Rainbows/ })
-
-			fireEvent.pointerDown(cover, { pointerType: 'touch', isPrimary: true })
-
-			act(() => vi.advanceTimersByTime(1000))
-
-			fireEvent.pointerUp(cover, { pointerType: 'touch', isPrimary: true })
-
-			expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
-
-			expect(document.querySelector('[aria-pressed="true"]')).toBeNull()
-		} finally {
+		onTestFinished(() => {
 			cleanup()
 
 			vi.runAllTimers()
 
 			vi.useRealTimers()
-		}
+		})
+
+		setup()
+
+		const cover = screen.getByRole('link', { name: /In Rainbows/ })
+
+		const finger = { pointerType: 'touch', isPrimary: true }
+
+		fireEvent.pointerDown(cover, finger)
+
+		act(() => vi.advanceTimersByTime(1000))
+
+		// The menu of the link opens, because nothing prevents it.
+		expect(fireEvent.contextMenu(cover)).toBe(true)
+
+		fireEvent.pointerUp(cover, finger)
+
+		fireEvent.click(cover)
+
+		expect(window.location.search).toBe('?record=r1')
+
+		expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
 	})
 
 	it('has no price and no checkbox in the Grid', async () => {
