@@ -98,8 +98,11 @@ function setup(address = '/', cookie = gridCookie) {
 	)
 }
 
-/** The card of the selection, or `null` with none. */
-const bar = () => screen.queryByRole('group', { name: /selected$/ })
+/** The card of the selection, or `null` with none. A card that slides out is inert, and it does not count. */
+const bar = () =>
+	screen
+		.queryAllByRole('group', { name: /selected$/ })
+		.find((card) => card.closest('[inert]') === null) ?? null
 
 const press = (name: string) =>
 	fireEvent.click(within(bar() as HTMLElement).getByRole('button', { name }))
@@ -265,7 +268,7 @@ describe.each([
 	],
 	['the Grid', setup, (name: string) => screen.getByRole('gridcell', { name })],
 ] as const)('in %s', (_, show, find) => {
-	it('selects with a long press, then with a press, and ends with the last record', () => {
+	it('selects with a long press, then with a press, until "Done"', () => {
 		vi.useFakeTimers()
 
 		show()
@@ -286,6 +289,13 @@ describe.each([
 		hold(find('Amnesiac'), 50)
 
 		hold(find('Kid A'), 50)
+
+		// The user let go of the last record, and can select another one.
+		expect(bar()).toHaveAccessibleName('0 records selected')
+
+		expect(window.location.search).toBe('')
+
+		press('Done')
 
 		expect(bar()).toBeNull()
 
@@ -386,6 +396,40 @@ it('stacks the covers of the last three records, the last one on top', () => {
 		['left-4', 'album-2'],
 		['left-8', 'album-1'],
 	])
+})
+
+it('stays when the last checkbox of the Grid goes', () => {
+	setup()
+
+	select('Kid A')
+
+	select('Kid A')
+
+	expect(checkbox('Select Kid A')).not.toBeChecked()
+
+	expect(bar()).toHaveAccessibleName('0 records selected')
+})
+
+it('slides the card out before it leaves the page', async () => {
+	setup()
+
+	select('Kid A')
+
+	const card = bar() as HTMLElement
+
+	// The code of Motion loads after the first render, and the card waits under the screen for it.
+	await waitFor(() => expect(card.parentElement).toHaveStyle({ transform: 'none' }))
+
+	press('Done')
+
+	// The card keeps its number on the way out, and takes no press.
+	expect(card).toBeInTheDocument()
+
+	expect(card).toHaveAccessibleName('1 record selected')
+
+	expect(card.closest('[inert]')).not.toBeNull()
+
+	await waitFor(() => expect(card).not.toBeInTheDocument())
 })
 
 it('keeps the selection when the user changes the view', () => {
@@ -531,7 +575,7 @@ it.each(['pointerCancel', 'pointerUp'] as const)(
 
 		fireEvent.click(cover)
 
-		expect(bar()).toBeNull()
+		expect(bar()).toHaveAccessibleName('0 records selected')
 	},
 )
 

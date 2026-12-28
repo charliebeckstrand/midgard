@@ -9,8 +9,8 @@ type PageSelection = {
 	page: string
 	/** The selected ids, in the order of the presses. */
 	ids: ReadonlySet<string>
-	/** The user pressed "Select", and no record is selected yet. */
-	started: boolean
+	/** The user selects, also while no record is selected. */
+	active: boolean
 }
 
 /** The records that the user selected, and the ways to change them. */
@@ -23,10 +23,11 @@ export type RecordSelection = {
 	active: boolean
 	/** Starts a selection with no record. */
 	start: () => void
-	/** Selects these records, and no other. With none, the selection ends. */
+	/** Selects these records, and no other. */
 	select: (ids: Iterable<string>) => void
-	/** Selects a record, or lets go of it. The selection ends with its last record. */
+	/** Selects a record, or lets go of it. */
 	toggle: (id: string) => void
+	/** Ends the selection. */
 	clear: () => void
 }
 
@@ -34,18 +35,22 @@ export type RecordSelection = {
  * The records that the user selected, out of those that `page` shows. `page`
  * names what the address tells the collection to show. A different page starts
  * with no selection, so an action never takes a record that is not on view, and
- * Back does not bring the old selection back.
+ * Back does not bring the old selection back. On one page, only `clear` ends the
+ * selection, so a user who lets go of the last record can select another one.
  */
 export function useRecordSelection(shown: readonly VinylRecord[], page: string): RecordSelection {
 	const [selection, setSelection] = useState<PageSelection>({
 		page,
 		ids: new Set(),
-		started: false,
+		active: false,
 	})
 
-	const { ids, started } = selection
+	const { ids, active } = selection
 
-	const clear = () => setSelection({ page, ids: new Set(), started: false })
+	const clear = () => setSelection({ page, ids: new Set(), active: false })
+
+	const select = (next: Iterable<string>) =>
+		setSelection({ page, ids: new Set(next), active: true })
 
 	// React renders again before it shows this render, so the new page never has the old selection.
 	if (selection.page !== page) clear()
@@ -57,16 +62,16 @@ export function useRecordSelection(shown: readonly VinylRecord[], page: string):
 	return {
 		records,
 		picked: records.toSorted((one, other) => order.indexOf(one.id) - order.indexOf(other.id)),
-		active: started || records.length > 0,
-		start: () => setSelection({ page, ids: new Set(), started: true }),
-		select: (next) => setSelection({ page, ids: new Set(next), started: false }),
+		active,
+		start: () => select([]),
+		select,
 		toggle: (id) =>
 			setSelection((present) => {
 				const next = new Set(present.ids)
 
 				if (!next.delete(id)) next.add(id)
 
-				return { page, ids: next, started: false }
+				return { page, ids: next, active: true }
 			}),
 		clear,
 	}

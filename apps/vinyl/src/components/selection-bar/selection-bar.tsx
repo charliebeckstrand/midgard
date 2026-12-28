@@ -1,6 +1,7 @@
 'use client'
 
 import { FolderInput, Trash } from 'lucide-react'
+import { div as MotionDiv } from 'motion/react-m'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import { Menu, MenuContent, MenuTrigger } from 'ui/menu'
@@ -15,6 +16,11 @@ import { MoveItems } from '../folder-items'
 import { RecordsMenu } from '../records-menu'
 import { CoverStack } from './cover-stack'
 
+/** Under the screen: twice its height hides the card with its space and its shadow. */
+const HIDDEN = { y: '200%' }
+
+const SHOWN = { y: 0 }
+
 /** Props for {@link SelectionBar}. */
 export type SelectionBarProps = {
 	selection: RecordSelection
@@ -25,7 +31,7 @@ export type SelectionBarProps = {
 /**
  * The card at the bottom of the page while the user selects records: the covers
  * of the last ones, and what to do with them all. The bar at the top stays as
- * it is.
+ * it is. The card slides in and out in an `AnimatePresence` under a `MotionRoot`.
  */
 export function SelectionBar({ selection, onClear }: SelectionBarProps) {
 	const { records, picked } = selection
@@ -43,52 +49,60 @@ export function SelectionBar({ selection, onClear }: SelectionBarProps) {
 	}
 
 	return (
-		<Flex
-			role="group"
-			aria-label={`${formatRecordCount(records.length)} selected`}
-			justify="between"
-			align="center"
-			gap="md"
-			className="fixed inset-x-3 bottom-[max(--spacing(5),env(safe-area-inset-bottom))] z-10 mx-auto min-h-18 max-w-md rounded-2xl border border-zinc-950/10 bg-white px-4 py-3.5 shadow-xl duration-200 ease-out motion-safe:transition-all motion-safe:starting:translate-y-6 motion-safe:starting:opacity-0 dark:border-white/10 dark:bg-zinc-800"
+		<MotionDiv
+			initial={HIDDEN}
+			animate={SHOWN}
+			exit={HIDDEN}
+			transition={{ type: 'spring', duration: 0.4, bounce: 0 }}
+			className="fixed inset-x-3 bottom-[max(--spacing(5),env(safe-area-inset-bottom))] z-10 mx-auto max-w-md"
 		>
-			{none ? <Text tone="muted">Tap to select</Text> : <CoverStack records={picked} />}
+			<Flex
+				role="group"
+				aria-label={`${formatRecordCount(records.length)} selected`}
+				justify="between"
+				align="center"
+				gap="md"
+				className="min-h-18 rounded-2xl border border-zinc-950/10 bg-white px-4 py-3.5 shadow-xl dark:border-white/10 dark:bg-zinc-800"
+			>
+				{none ? <Text tone="muted">Tap to select</Text> : <CoverStack records={picked} />}
 
-			<Flex align="center" gap="lg">
-				<Menu placement="top-end">
-					<MenuTrigger>
-						<Button variant="flush" color="inherit" aria-label="Move" disabled={none}>
-							<Icon icon={<FolderInput />} />
+				<Flex align="center" gap="lg">
+					<Menu placement="top-end">
+						<MenuTrigger>
+							<Button variant="flush" color="inherit" aria-label="Move" disabled={none}>
+								<Icon icon={<FolderInput />} />
 
-							<span className="max-sm:hidden">Move</span>
-						</Button>
-					</MenuTrigger>
+								<span className="max-sm:hidden">Move</span>
+							</Button>
+						</MenuTrigger>
 
-					<MenuContent title={`Move ${formatRecordCount(records.length)}`}>
-						<MoveItems records={records} onMoved={onClear} />
-					</MenuContent>
-				</Menu>
+						<MenuContent title={`Move ${formatRecordCount(records.length)}`}>
+							<MoveItems records={records} onMoved={onClear} />
+						</MenuContent>
+					</Menu>
 
-				<Button
-					variant="flush"
-					color="red"
-					aria-label="Remove"
-					disabled={none}
-					loading={removing}
-					onClick={() => void removeAll()}
-				>
-					<Icon icon={<Trash />} />
+					<Button
+						variant="flush"
+						color="red"
+						aria-label="Remove"
+						disabled={none}
+						loading={removing}
+						onClick={() => void removeAll()}
+					>
+						<Icon icon={<Trash />} />
 
-					<span className="max-sm:hidden">Remove</span>
-				</Button>
+						<span className="max-sm:hidden">Remove</span>
+					</Button>
 
-				<RecordsMenu title="Selected records" records={records} disabled={none} />
+					<RecordsMenu title="Selected records" records={records} disabled={none} />
 
-				<Divider orientation="vertical" className="h-6 self-center" />
+					<Divider orientation="vertical" className="h-6 self-center" />
 
-				<Button variant="flush" color="inherit" onClick={onClear}>
-					Done
-				</Button>
+					<Button variant="flush" color="inherit" onClick={onClear}>
+						Done
+					</Button>
+				</Flex>
 			</Flex>
-		</Flex>
+		</MotionDiv>
 	)
 }
