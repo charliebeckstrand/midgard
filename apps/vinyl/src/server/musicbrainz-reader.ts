@@ -64,6 +64,23 @@ function readArtists(value: unknown): RecordArtist[] {
 	})
 }
 
+/** An artist credit as the sleeve writes it, as a list sorts it, and each artist of it, or `undefined` for no name. */
+function readCredits(
+	value: unknown,
+): Pick<Release, 'artist' | 'artistSort' | 'artists'> | undefined {
+	const artist = credit(value, (part) => part.name)
+
+	if (artist === undefined) return undefined
+
+	return {
+		artist,
+		artistSort: credit(value, (part) =>
+			isRecord(part.artist) ? part.artist['sort-name'] : undefined,
+		),
+		artists: readArtists(value),
+	}
+}
+
 /** The vinyl discs of a release, which can also hold a CD. */
 function vinylDiscs(release: Json): Json[] {
 	return records(release.media).filter(
@@ -219,11 +236,11 @@ function readTracks(release: Json): Track[] {
 		})
 }
 
-/** The genres of a release and its album with the most votes, the most first. */
-function readGenres(release: Json, group: Json): string[] {
+/** The names of the genres with the most votes, the most first. A list can have a genre of a release and of its album. */
+function topGenres(genres: readonly Json[]): string[] {
 	const votes = new Map<string, number>()
 
-	for (const genre of [...records(release.genres), ...records(group.genres)]) {
+	for (const genre of genres) {
 		const name = text(genre.name)
 
 		if (name === undefined) continue
@@ -237,6 +254,74 @@ function readGenres(release: Json, group: Json): string[] {
 		.map(([name]) => name)
 }
 
+/** An album as a match of an import needs it, with no pressing. */
+export type AlbumFacts = Pick<
+	Release,
+	'title' | 'artist' | 'artistSort' | 'artists' | 'year' | 'genres'
+> & {
+	/** The id of the release group. */
+	id: string
+}
+
+/**
+ * The albums of a search answer for albums, the one with the most releases
+ * first: of two albums with one title, that is the one that more people own.
+ *
+ * @param genreNames - The names of the genres. The answer has only the tags of an album, and a tag can be any word.
+ */
+export function readAlbumFacts(body: unknown, genreNames: readonly string[]): AlbumFacts[] {
+	const names = new Set(genreNames)
+
+	const albums = records(isRecord(body) ? body['release-groups'] : undefined)
+
+	return albums
+		.toSorted((one, other) => Number(other.count) - Number(one.count))
+		.flatMap((album) => {
+			const id = text(album.id)
+
+			const title = text(album.title)
+
+			const credits = readCredits(album['artist-credit'])
+
+			if (!id || !title || !credits) return []
+
+			return {
+				id,
+				title,
+				...credits,
+				year: readYear(date(album['first-release-date'])),
+				genres: topGenres(records(album.tags).filter(({ name }) => names.has(String(name)))),
+			}
+		})
+}
+
+/** The first release that MusicBrainz links to each release of Discogs, by its number there. */
+export function readLinkedReleases(body: unknown): Record<string, string> {
+	if (!isRecord(body)) return {}
+
+	// An answer for one link has no list around it.
+	const links = Array.isArray(body.urls) ? records(body.urls) : [body]
+
+	return Object.fromEntries(
+		links.flatMap((link) => {
+			const number = text(link.resource)?.split('/').at(-1)
+
+			const [relation] = records(link.relations).filter(({ release }) => isRecord(release))
+
+			const id = isRecord(relation?.release) ? text(relation.release.id) : undefined
+
+			return number && id ? [[number, id]] : []
+		}),
+	)
+}
+
+/** The vinyl records of a search answer. A search tells no track, no genre, and no first year of the album. */
+export function readReleases(body: unknown): Omit<Release, 'cover'>[] {
+	return records(isRecord(body) ? body.releases : undefined).flatMap(
+		(release) => readRelease(release)?.release ?? [],
+	)
+}
+
 /** A release with its tracks, and whether the archive has its cover, or `undefined` when it is not a vinyl record. */
 export function readRelease(
 	body: unknown,
@@ -247,7 +332,9 @@ export function readRelease(
 
 	const album = readAlbum(body)
 
-	if (pressing === undefined || album === undefined) return undefined
+	const credits = readCredits(body['artist-credit'])
+
+	if (pressing === undefined || album === undefined || credits === undefined) return undefined
 
 	const group = isRecord(body['release-group']) ? body['release-group'] : {}
 
@@ -256,15 +343,11 @@ export function readRelease(
 			...pressing,
 			albumId: album.id,
 			title: text(body.title) ?? album.title,
-			artist: album.artist,
-			artistSort: credit(body['artist-credit'], (part) =>
-				isRecord(part.artist) ? part.artist['sort-name'] : undefined,
-			),
-			artists: readArtists(body['artist-credit']),
+			...credits,
 			year: readYear(date(group['first-release-date'])),
 			barcode: text(body.barcode),
 			discs: vinylDiscs(body).length,
-			genres: readGenres(body, group),
+			genres: topGenres([...records(body.genres), ...records(group.genres)]),
 			tracks: readTracks(body),
 		},
 		hasCover: hasFrontCover(body),

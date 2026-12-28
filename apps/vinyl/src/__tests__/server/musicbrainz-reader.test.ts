@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { readAlbums, readRelease } from '../../server/musicbrainz-reader'
+import {
+	readAlbumFacts,
+	readAlbums,
+	readLinkedReleases,
+	readRelease,
+	readReleases,
+} from '../../server/musicbrainz-reader'
 import { makeCatalogRelease } from '../fixtures'
 
 /** The first pressing of a search answer with one release. */
@@ -190,4 +196,62 @@ describe('readRelease', () => {
 			expect(readRelease(body)).toBeUndefined()
 		},
 	)
+})
+
+describe('readAlbumFacts', () => {
+	it('leaves out an album with no id, no title, or no artist, and a tag that is no genre', () => {
+		const album = {
+			id: 'aja',
+			title: 'Aja',
+			'artist-credit': [{ name: 'Steely Dan', artist: { id: 'dan', 'sort-name': 'Steely Dan' } }],
+			tags: [
+				{ name: 'jazz rock', count: 2 },
+				{ name: 'dad rock', count: 8 },
+			],
+		}
+
+		const body = {
+			'release-groups': [album, { ...album, id: '' }, { ...album, 'artist-credit': [] }],
+		}
+
+		expect(readAlbumFacts(body, ['jazz rock'])).toEqual([
+			{
+				id: 'aja',
+				title: 'Aja',
+				artist: 'Steely Dan',
+				artistSort: 'Steely Dan',
+				artists: [{ id: 'dan', name: 'Steely Dan' }],
+				year: undefined,
+				genres: ['jazz rock'],
+			},
+		])
+	})
+})
+
+describe('readLinkedReleases', () => {
+	const link = (number: number, ...ids: string[]) => ({
+		resource: `https://www.discogs.com/release/${number}`,
+		relations: ids.map((id) => ({ release: { id } })),
+	})
+
+	it('gives the first release of each number', () => {
+		expect(
+			readLinkedReleases({ urls: [link(7, 'united', 'xl'), link(8), link(9, 'aja')] }),
+		).toEqual({ 7: 'united', 9: 'aja' })
+	})
+
+	it('reads the answer for one link, which is no list, and for none', () => {
+		expect(readLinkedReleases(link(7, 'united'))).toEqual({ 7: 'united' })
+
+		expect(readLinkedReleases(null)).toEqual({})
+	})
+})
+
+it('leaves a release that is not on vinyl out of the releases of an answer', () => {
+	const releases = [
+		makeCatalogRelease(),
+		makeCatalogRelease({ id: 'cd', media: [{ format: 'CD' }] }),
+	]
+
+	expect(readReleases({ releases }).map(({ id }) => id)).toEqual(['united'])
 })

@@ -1,32 +1,11 @@
 'use client'
 
-import { Loading } from 'ui/loading'
 import { Stack } from 'ui/structure/stack'
-import { Text } from 'ui/text'
 import type { Album } from '../../types'
 import { splitNote } from '../../utilities/pressing-text'
-import { RecordFacts, RecordTracks, RecordView } from '../record-view'
+import { RecordFacts, RecordView, releaseTracks } from '../record-view'
 import { PressingField } from './pressing-field'
 import type { usePressing } from './use-pressing'
-
-/** The tracks of a pressing, or why they do not show. The catalog has none for some, and then this gives `null`. */
-function releaseTracks(query: ReturnType<typeof usePressing>['release']) {
-	if (query.data) {
-		const { id, tracks } = query.data
-
-		return tracks.length === 0 ? null : <RecordTracks key={id} tracks={tracks} />
-	}
-
-	if (query.failureCount > 0) {
-		return (
-			<Text tone="muted" role="status">
-				{query.isError ? "Couldn't load the tracks." : 'MusicBrainz is busy. Trying again.'}
-			</Text>
-		)
-	}
-
-	return <Loading label="Loading tracks" />
-}
 
 /** Props for {@link ReleaseDetails}. */
 export type ReleaseDetailsProps = ReturnType<typeof usePressing> & {

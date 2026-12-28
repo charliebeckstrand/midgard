@@ -3,6 +3,7 @@ import {
 	createRecord,
 	fetchRecord,
 	fetchRecords,
+	importRecords,
 	removeRecords,
 	saveRecord,
 } from '../../api/records-api'
@@ -52,6 +53,16 @@ it.each([
 	expect(await call()).toBe(record)
 
 	expect(send).toHaveBeenCalledExactlyOnceWith(...request)
+})
+
+it('adds the records of a file, and gives their ids', async () => {
+	send.mockReset().mockReturnValue({ ids: ['r1', 'r2'] })
+
+	expect(await importRecords([draft, draft])).toEqual(['r1', 'r2'])
+
+	expect(send).toHaveBeenCalledExactlyOnceWith('POST', '/api/vinyl/import', {
+		body: { records: [draft, draft] },
+	})
 })
 
 it('removes records', async () => {

@@ -8,6 +8,7 @@ import { fetchRecords } from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
+import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { SETTINGS_COOKIE, formatSettings, parseSettings } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord } from '../fixtures'
@@ -71,9 +72,11 @@ function setup(address = '/', change: Partial<ReturnType<typeof parseSettings>> 
 		<AppProviders>
 			<CollectionSettingsProvider cookie={cookie}>
 				<FolderActionsProvider>
-					<RecordFinderProvider>
-						<Collection records={seed(records)} folders={seed(FOLDERS)} />
-					</RecordFinderProvider>
+					<ImportProvider>
+						<RecordFinderProvider>
+							<Collection records={seed(records)} folders={seed(FOLDERS)} />
+						</RecordFinderProvider>
+					</ImportProvider>
 				</FolderActionsProvider>
 			</CollectionSettingsProvider>
 		</AppProviders>,
@@ -120,6 +123,7 @@ it('exports the records of the page as the view shows them', async () => {
 	const rows = await openMore()
 
 	expect(rows.map(({ textContent }) => textContent)).toEqual([
+		'Import',
 		'Export to CSV (3)',
 		'Export to Excel (3)',
 	])

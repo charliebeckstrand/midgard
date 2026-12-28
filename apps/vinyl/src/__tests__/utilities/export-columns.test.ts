@@ -28,6 +28,7 @@ it('gives each field of a record, with the names that the app shows', () => {
 			store: 'Zia',
 			rating: 4.5,
 			notes: 'A gift.',
+			discogsId: 1234,
 		}),
 	).toEqual([
 		['Title', 'In Rainbows'],
@@ -54,6 +55,7 @@ it('gives each field of a record, with the names that the app shows', () => {
 		['Your notes', 'A gift.'],
 		['Date added', '2026-12-27T20:00:00.000Z'],
 		['MusicBrainz release', 'united'],
+		['Discogs release', 1234],
 	])
 })
 

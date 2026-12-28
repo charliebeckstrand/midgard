@@ -8,6 +8,7 @@ import { fetchRecords, removeRecords } from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
+import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { SETTINGS_COOKIE, formatSettings, parseSettings } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord } from '../fixtures'
@@ -62,9 +63,11 @@ function setup(address = '/') {
 		<AppProviders>
 			<CollectionSettingsProvider cookie={cookie}>
 				<FolderActionsProvider>
-					<RecordFinderProvider>
-						<Collection records={seed(records)} folders={seed(FOLDERS)} />
-					</RecordFinderProvider>
+					<ImportProvider>
+						<RecordFinderProvider>
+							<Collection records={seed(records)} folders={seed(FOLDERS)} />
+						</RecordFinderProvider>
+					</ImportProvider>
 				</FolderActionsProvider>
 			</CollectionSettingsProvider>
 		</AppProviders>,

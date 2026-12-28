@@ -7,6 +7,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider, CoverSizeField } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
+import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import type { CollectionSettings } from '../../utilities/collection-settings'
 import {
@@ -77,10 +78,12 @@ function setup(change?: Partial<CollectionSettings>) {
 			<UIProvider>
 				<CollectionSettingsProvider cookie={cookie}>
 					<FolderActionsProvider>
-						<RecordFinderProvider>
-							<CoverSizeField />
-							<Collection records={seed([rainbows, blues])} folders={seed(FOLDERS)} />
-						</RecordFinderProvider>
+						<ImportProvider>
+							<RecordFinderProvider>
+								<CoverSizeField />
+								<Collection records={seed([rainbows, blues])} folders={seed(FOLDERS)} />
+							</RecordFinderProvider>
+						</ImportProvider>
 					</FolderActionsProvider>
 				</CollectionSettingsProvider>
 			</UIProvider>

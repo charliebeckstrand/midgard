@@ -1544,7 +1544,95 @@ export interface paths {
 						'application/json': components['schemas']['Error']
 					}
 				}
-				/** @description Already keeping 5000 records (`too-many-records`), no room is left for it (`too-many-photos`, `too-much-data`), or a photo is no longer available (`photo-missing`) */
+				/** @description A user keeps at most 5000 records (`too-many-records`), no room is left for it (`too-many-photos`, `too-much-data`), or a photo is no longer available (`photo-missing`) */
+				409: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
+	'/api/vinyl/import': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		get?: never
+		put?: never
+		/**
+		 * Add records from another collection
+		 * @description All in one change: a refused import adds none.
+		 */
+		post: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['ImportVinylRecords']
+				}
+			}
+			responses: {
+				/** @description Records added */
+				201: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['ImportedVinylRecords']
+					}
+				}
+				/** @description Invalid record, or another user’s photo (`photo-not-yours`) */
+				400: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No user role, or email not verified */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No folder with that id (`folder-not-found`) */
+				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description A user keeps at most 5000 records (`too-many-records`), no room is left for them (`too-many-photos`, `too-much-data`), or a photo is no longer available (`photo-missing`) */
 				409: {
 					headers: {
 						[name: string]: unknown
@@ -2164,6 +2252,11 @@ export interface components {
 			 * @description The MusicBrainz release group of the release: the album of all its pressings
 			 */
 			releaseGroupId?: string
+			/**
+			 * @description The Discogs release it was imported from, so a second import of the same collection can tell it is there
+			 * @example 249504
+			 */
+			discogsId?: number
 			mediaCondition?: components['schemas']['VinylGrade']
 			sleeveCondition?: components['schemas']['VinylGrade']
 			/** Format: date */
@@ -2310,6 +2403,11 @@ export interface components {
 			 * @description The MusicBrainz release group of the release: the album of all its pressings
 			 */
 			releaseGroupId?: string
+			/**
+			 * @description The Discogs release it was imported from, so a second import of the same collection can tell it is there
+			 * @example 249504
+			 */
+			discogsId?: number
 			mediaCondition?: components['schemas']['VinylGrade']
 			sleeveCondition?: components['schemas']['VinylGrade']
 			/** Format: date */
@@ -2330,6 +2428,21 @@ export interface components {
 			cover?: components['schemas']['VinylCoverDraft']
 			/** @description Pictures of the user’s copy, in the order they put them. Apart from `cover` */
 			photos: string[]
+		}
+		ImportedVinylRecords: {
+			/** @description The id of each record, in the order they were sent */
+			ids: string[]
+		}
+		ImportVinylRecords: {
+			records: components['schemas']['ImportedVinylRecord'][]
+		}
+		ImportedVinylRecord: components['schemas']['NewVinylRecord'] & {
+			/**
+			 * Format: date-time
+			 * @description When the user added it to the collection it comes from, in UTC. Now, where it is left out or still to come.
+			 * @example 2019-03-12T08:21:33Z
+			 */
+			createdAt?: string
 		}
 		MoveVinylRecords: {
 			/** @description Records of yours. An id that names none is left out. */

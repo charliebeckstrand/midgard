@@ -1,16 +1,18 @@
 'use client'
 
-import { Columns3, ListChecks, ListFilter } from 'lucide-react'
+import { Columns3, ListChecks, ListFilter, Upload } from 'lucide-react'
 import type { Ref } from 'react'
 import { Button } from 'ui/button'
 import { useA11yAnnouncements } from 'ui/hooks'
 import { Icon } from 'ui/icon'
+import { MenuItem, MenuLabel, MenuSeparator } from 'ui/menu'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Flex } from 'ui/structure/flex'
 import { usePageName } from '../../hooks/use-page-name'
 import type { VinylRecord } from '../../types'
 import { ALL_RECORDS } from '../../utilities/folders'
 import { useCollectionSettings } from '../collection-settings'
+import { useImportPress } from '../import-dialog'
 import { RecordsMenu } from '../records-menu'
 import { SortMenu } from './sort-menu'
 
@@ -49,6 +51,8 @@ export function CollectionBar({
 	const { settings, changeSettings } = useCollectionSettings()
 
 	const page = usePageName()
+
+	const importPress = useImportPress()
 
 	const isGrid = settings.view === 'grid'
 
@@ -101,7 +105,18 @@ export function CollectionBar({
 					</Button>
 				)}
 
-				<RecordsMenu title={page ?? ALL_RECORDS} records={records} />
+				<RecordsMenu title={page ?? ALL_RECORDS} records={records}>
+					<MenuItem
+						onPointerEnter={importPress.onPointerEnter}
+						onFocus={importPress.onFocus}
+						onAction={importPress.onClick}
+					>
+						<Icon icon={<Upload />} />
+						<MenuLabel>Import</MenuLabel>
+					</MenuItem>
+
+					<MenuSeparator />
+				</RecordsMenu>
 			</Flex>
 		</Flex>
 	)

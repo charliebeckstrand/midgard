@@ -1,5 +1,5 @@
 import { unwrap } from 'shared/auth'
-import type { Album, Pressing, Release } from '../types'
+import type { Album, CatalogMatch, MatchQuery, Pressing, Release } from '../types'
 
 /**
  * The calls of the browser to the catalog. The route handlers of the app
@@ -7,8 +7,8 @@ import type { Album, Pressing, Release } from '../types'
  */
 
 /** Reads one path of the catalog in the form that `unwrap` takes. */
-async function readCatalog<T>(path: string, signal?: AbortSignal) {
-	const response = await fetch(`/api/catalog/${path}`, { signal })
+async function readCatalog<T>(path: string, init?: RequestInit) {
+	const response = await fetch(`/api/catalog/${path}`, init)
 
 	if (!response.ok) return { error: { message: 'MusicBrainz is busy.' }, response }
 
@@ -17,12 +17,12 @@ async function readCatalog<T>(path: string, signal?: AbortSignal) {
 
 /** The albums that match `text`: a title, an artist, a catalog number, or a barcode. */
 export async function searchCatalog(text: string, signal?: AbortSignal): Promise<Album[]> {
-	return unwrap(readCatalog<Album[]>(`search?${new URLSearchParams({ q: text })}`, signal))
+	return unwrap(readCatalog<Album[]>(`search?${new URLSearchParams({ q: text })}`, { signal }))
 }
 
 /** One album with its vinyl pressings, 100 at most. */
 export async function fetchAlbum(id: string, signal?: AbortSignal): Promise<Album> {
-	return unwrap(readCatalog<Album>(`albums/${id}`, signal))
+	return unwrap(readCatalog<Album>(`albums/${id}`, { signal }))
 }
 
 /** The vinyl pressings of an album that have a cover of their own. */
@@ -30,10 +30,25 @@ export async function fetchCoveredPressings(
 	albumId: string,
 	signal?: AbortSignal,
 ): Promise<Pressing[]> {
-	return unwrap(readCatalog<Pressing[]>(`albums/${albumId}/covers`, signal))
+	return unwrap(readCatalog<Pressing[]>(`albums/${albumId}/covers`, { signal }))
 }
 
 /** One pressing with its tracks, its genres, and its cover. */
 export async function fetchRelease(id: string, signal?: AbortSignal): Promise<Release> {
-	return unwrap(readCatalog<Release>(`releases/${id}`, signal))
+	return unwrap(readCatalog<Release>(`releases/${id}`, { signal }))
+}
+
+/** What the catalog tells of up to `MATCH_LIMIT` records of a file, in their order, with `null` for one that it does not know. */
+export async function fetchMatches(
+	queries: readonly MatchQuery[],
+	signal?: AbortSignal,
+): Promise<(CatalogMatch | null)[]> {
+	return unwrap(
+		readCatalog<(CatalogMatch | null)[]>('matches', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify(queries),
+			signal,
+		}),
+	)
 }

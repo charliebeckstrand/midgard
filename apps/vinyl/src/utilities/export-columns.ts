@@ -20,8 +20,10 @@ function field(
  * collection. A price is a number with its currency in the next column, so that
  * a sheet can add the prices. A country, a size, and a grade have the name that
  * the app shows and not their code, because a person reads the file. The last
- * column holds the id of the release in MusicBrainz, which tells the exact
- * pressing.
+ * two columns hold the id of the release in MusicBrainz and in Discogs, which
+ * tell the exact pressing.
+ *
+ * @remarks An import reads this file too (see `readCollectionFile`).
  */
 export function exportColumns(folders: readonly VinylFolder[]): GridColumn<VinylRecord>[] {
 	return [
@@ -49,5 +51,6 @@ export function exportColumns(folders: readonly VinylFolder[]): GridColumn<Vinyl
 		field('Your notes', ({ notes }) => notes),
 		field('Date added', ({ createdAt }) => createdAt),
 		field('MusicBrainz release', ({ releaseId }) => releaseId),
+		field('Discogs release', ({ discogsId }) => discogsId),
 	]
 }

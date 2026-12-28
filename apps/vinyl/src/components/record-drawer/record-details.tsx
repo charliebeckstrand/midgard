@@ -7,17 +7,28 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
+import { useRelease } from '../../queries/catalog-queries'
 import { useHeldFolders } from '../../queries/folders-queries'
 import { useRecord, useSaveRecord } from '../../queries/records-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
-import { RecordFacts, RecordTracks, RecordView } from '../record-view'
+import { RecordFacts, RecordTracks, RecordView, releaseTracks } from '../record-view'
+
+/** The pressing of a record that the collection holds with no tracks. An import stores none, because the catalog gives them for one pressing at a time. */
+function useMissingTracks({ data }: ReturnType<typeof useRecord>) {
+	return useRelease(data?.tracks.length === 0 ? data.releaseId : undefined)
+}
 
 /** The tracks of a record, or why they do not show. A record can have none, and then this gives `null`. */
-function recordTracks(query: ReturnType<typeof useRecord>) {
+function recordTracks(
+	query: ReturnType<typeof useRecord>,
+	release: ReturnType<typeof useMissingTracks>,
+) {
 	if (query.data) {
-		const { tracks } = query.data
+		const { tracks, releaseId } = query.data
 
-		return tracks.length === 0 ? null : <RecordTracks tracks={tracks} />
+		if (tracks.length > 0) return <RecordTracks tracks={tracks} />
+
+		return releaseId === undefined ? null : releaseTracks(release)
 	}
 
 	if (query.isError) {
@@ -89,10 +100,12 @@ function FolderLink({ id, name }: VinylFolder) {
 export function RecordDetails({ record }: { record: VinylRecord }) {
 	const query = useRecord(record.id)
 
+	const release = useMissingTracks(query)
+
 	const folder = useHeldFolders()?.find(({ id }) => id === record.folderId)
 
 	return (
-		<RecordView title={record.title} cover={record.cover} tracks={recordTracks(query)}>
+		<RecordView title={record.title} cover={record.cover} tracks={recordTracks(query, release)}>
 			<Stack gap="lg">
 				<RecordRating record={record} />
 

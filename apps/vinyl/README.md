@@ -56,7 +56,7 @@ A change of the view, the filter, the folder, or the artist clears the selection
 
 The menu "More" downloads the records of the page as CSV or Excel, and that of the selection downloads the selected ones (`src/components/records-menu`).
 The file keeps the order of the page, and has each field that the user can read or edit, also those that the Grid hides (`src/utilities/export-columns.ts`).
-Its last column is the id of the release in MusicBrainz.
+Its last two columns are the ids of the release in MusicBrainz and in Discogs.
 It has no pictures and no tracks.
 
 One press adds a pressing of the catalog, with no form.
@@ -78,6 +78,23 @@ The photos of the user are apart from the cover, and `shared/photos` uploads the
 It has the covers of the vinyl pressings in the first 100 releases of the album, and that of the pressing on record.
 The last tile uploads a picture of the user, which then becomes the cover.
 
+## The import
+
+The menu "More", and the page of an empty collection, import a CSV file (`src/components/import-dialog`).
+The file is the collection that [Discogs exports](https://www.discogs.com/users/export), or one that this app exported.
+The browser reads the file (`src/utilities/collection-file.ts`), and the file does not leave it.
+The import leaves out a CD, and a record that the collection already has (`src/utilities/import-records.ts`).
+
+`src/server/catalog-matches.ts` finds the records in MusicBrainz, 50 in each answer.
+MusicBrainz links many of its releases to the same release of Discogs, and so the number of Discogs in the file finds the exact pressing.
+For a record with no such link, the title and the artist find its album.
+What the user wrote in the file stays, and MusicBrainz replaces the other fields.
+A record that MusicBrainz does not know keeps the fields of the file, and has no cover.
+
+An import makes each folder that the user does not have, and its toast takes the whole import back.
+It stores no tracks, because MusicBrainz gives them for one release at a time.
+The drawer of the record reads them from the catalog.
+
 ## The catalog
 
 [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) gives the records, and the [Cover Art Archive](https://coverartarchive.org) gives their covers.
@@ -85,8 +102,8 @@ Both are free for an app that earns no money, and need no key.
 The server of the app is the only reader of the records, because MusicBrainz takes one request each second from one address.
 The browser asks the route handlers in `app/api/catalog`, which answer only a signed-in user, and loads the covers from the archive itself.
 
-`src/server/catalog.ts` reads MusicBrainz.
-One queue in the process holds its limit, and the newest request goes first (`request-queue.ts`).
+`src/server/catalog.ts` reads the records, and `src/server/musicbrainz-client.ts` sends each request.
+One queue in the process holds the limit of MusicBrainz, and the newest request goes first (`request-queue.ts`).
 MusicBrainz is often busy and then answers `503`, so a request tries three times.
 After that, the browser asks again every few seconds, and the search says that MusicBrainz is busy.
 The server keeps a search for hours and a record for days.

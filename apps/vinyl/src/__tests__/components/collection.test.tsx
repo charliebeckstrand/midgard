@@ -4,13 +4,15 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { fetchRelease } from '../../api/catalog-api'
 import { fetchRecord, removeRecords, saveRecord } from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
+import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
-import { FOLDERS, makeRecord } from '../fixtures'
+import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
 	fetchRecord: vi.fn(),
@@ -19,7 +21,10 @@ vi.mock('../../api/records-api', () => ({
 	saveRecord: vi.fn(),
 }))
 
-vi.mock('../../api/catalog-api', () => ({ fetchCoveredPressings: vi.fn(async () => []) }))
+vi.mock('../../api/catalog-api', () => ({
+	fetchCoveredPressings: vi.fn(async () => []),
+	fetchRelease: vi.fn(),
+}))
 
 vi.mock('next/navigation', () => ({
 	useSearchParams: () => new URLSearchParams(window.location.search),
@@ -51,6 +56,8 @@ beforeEach(() => {
 
 	vi.mocked(fetchRecord).mockReset().mockResolvedValue(rainbows)
 
+	vi.mocked(fetchRelease).mockReset()
+
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
 
 	vi.mocked(saveRecord).mockReset()
@@ -70,9 +77,11 @@ function setup(records: VinylRecord[] = [rainbows, blues]) {
 		<QueryClientProvider client={client}>
 			<UIProvider>
 				<FolderActionsProvider>
-					<RecordFinderProvider>
-						<Collection records={initial} folders={folders} />
-					</RecordFinderProvider>
+					<ImportProvider>
+						<RecordFinderProvider>
+							<Collection records={initial} folders={folders} />
+						</RecordFinderProvider>
+					</ImportProvider>
 				</FolderActionsProvider>
 			</UIProvider>
 		</QueryClientProvider>
@@ -164,8 +173,22 @@ it('tells that the tracks did not load', async () => {
 	expect(await screen.findByText("Couldn't load the tracks.")).toHaveAttribute('role', 'status')
 })
 
-it('shows no tracks for a record that has none', async () => {
+it('takes the tracks from the catalog for a record that an import added', async () => {
 	vi.mocked(fetchRecord).mockResolvedValue(makeRecord({ tracks: [] }))
+
+	vi.mocked(fetchRelease).mockResolvedValue(makeRelease())
+
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	expect(await screen.findByText('Bodysnatchers')).toBeInTheDocument()
+
+	expect(fetchRelease).toHaveBeenCalledExactlyOnceWith('united', expect.anything())
+})
+
+it('shows no tracks for a record that has none', async () => {
+	vi.mocked(fetchRecord).mockResolvedValue(makeRecord({ tracks: [], releaseId: undefined }))
 
 	window.history.replaceState(null, '', '/?record=r1')
 

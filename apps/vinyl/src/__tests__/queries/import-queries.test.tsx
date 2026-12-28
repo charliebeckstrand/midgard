@@ -1,0 +1,168 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { RequestError } from 'shared/auth'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fetchMatches } from '../../api/catalog-api'
+import { createFolder, fetchFolders, removeFolder } from '../../api/folders-api'
+import { fetchRecords, importRecords, removeRecords } from '../../api/records-api'
+import { useMatches } from '../../queries/catalog-queries'
+import { useImportRecords, useUndoImport } from '../../queries/import-queries'
+import { MATCH_LIMIT } from '../../utilities/catalog-query'
+import type { ImportEntry } from '../../utilities/import-records'
+import { FOLDERS, makeRecord } from '../fixtures'
+
+vi.mock('../../api/catalog-api', () => ({ fetchMatches: vi.fn() }))
+
+vi.mock('../../api/records-api', () => ({
+	fetchRecords: vi.fn(),
+	importRecords: vi.fn(),
+	removeRecords: vi.fn(),
+}))
+
+vi.mock('../../api/folders-api', () => ({
+	createFolder: vi.fn(),
+	fetchFolders: vi.fn(),
+	removeFolder: vi.fn(),
+}))
+
+beforeEach(() => {
+	for (const call of [createFolder, fetchMatches, importRecords, removeFolder, removeRecords]) {
+		vi.mocked(call).mockReset()
+	}
+
+	vi.mocked(fetchRecords).mockReset().mockResolvedValue([])
+
+	vi.mocked(fetchFolders).mockReset().mockResolvedValue(FOLDERS)
+
+	vi.mocked(importRecords).mockImplementation(async (records) => records.map(({ title }) => title))
+
+	vi.mocked(createFolder).mockImplementation(async ({ name }) => ({ id: `new ${name}`, name }))
+})
+
+/** A hook in a new client. */
+function setup<Result>(useHook: () => Result) {
+	const client = new QueryClient()
+
+	const wrapper = ({ children }: { children: ReactNode }) => (
+		<QueryClientProvider client={client}>{children}</QueryClientProvider>
+	)
+
+	return renderHook(useHook, { wrapper }).result
+}
+
+describe('useMatches', () => {
+	const queries = Array.from({ length: MATCH_LIMIT * 2 + 1 }, (_, index) => ({
+		title: `Record ${index}`,
+		artist: 'Someone',
+	}))
+
+	it('reads one part after the other, and keeps the order', async () => {
+		vi.mocked(fetchMatches).mockImplementation(async (part) => part.map(({ title }) => ({ title })))
+
+		const hook = setup(() => useMatches(queries))
+
+		expect(hook.current).toMatchObject({ matches: [], isMatching: true })
+
+		await waitFor(() => expect(hook.current.isMatching).toBe(false))
+
+		expect(hook.current.matches).toEqual(queries.map(({ title }) => ({ title })))
+
+		expect(vi.mocked(fetchMatches).mock.calls.map(([part]) => part.length)).toEqual([
+			MATCH_LIMIT,
+			MATCH_LIMIT,
+			1,
+		])
+	})
+
+	it('keeps the parts that it has when one fails, and goes on from there', async () => {
+		vi.mocked(fetchMatches)
+			.mockImplementationOnce(async (part) => part.map(() => null))
+			.mockRejectedValueOnce(new RequestError('No.', 401))
+			.mockImplementation(async (part) => part.map(() => null))
+
+		const hook = setup(() => useMatches(queries))
+
+		await waitFor(() => expect(hook.current.isError).toBe(true))
+
+		expect(hook.current.matches).toHaveLength(MATCH_LIMIT)
+
+		await act(async () => void hook.current.refetch())
+
+		await waitFor(() => expect(hook.current.isMatching).toBe(false))
+
+		expect(hook.current.matches).toHaveLength(queries.length)
+	})
+
+	it('asks for nothing with no record', () => {
+		expect(setup(() => useMatches([])).current.isMatching).toBe(false)
+
+		expect(fetchMatches).not.toHaveBeenCalled()
+	})
+})
+
+/** A record of a file, in a folder. */
+const makeEntry = (title: string, folder?: string): ImportEntry => ({
+	record: { row: 0, own: {}, catalog: { title, artist: 'Someone' }, folder },
+	match: null,
+})
+
+describe('useImportRecords', () => {
+	it('puts each record in the folder of its name, and makes a folder that the user does not have once', async () => {
+		const hook = setup(useImportRecords)
+
+		const result = await act(() =>
+			hook.current.mutateAsync([
+				makeEntry('Aja', 'office '),
+				makeEntry('Blue', 'Attic'),
+				makeEntry('Dummy', 'attic'),
+				makeEntry('Homework'),
+			]),
+		)
+
+		expect(createFolder).toHaveBeenCalledExactlyOnceWith({ name: 'Attic' })
+
+		expect(
+			vi.mocked(importRecords).mock.calls[0]?.[0].map(({ title, folderId }) => [title, folderId]),
+		).toEqual([
+			['Aja', 'office'],
+			['Blue', 'new Attic'],
+			['Dummy', 'new Attic'],
+			['Homework', undefined],
+		])
+
+		expect(result).toEqual({
+			recordIds: ['Aja', 'Blue', 'Dummy', 'Homework'],
+			folderIds: ['new Attic'],
+		})
+	})
+
+	it('adds only the records that an import that failed did not add', async () => {
+		vi.mocked(fetchRecords).mockResolvedValue([
+			makeRecord({ title: 'Aja', artist: 'Someone', releaseId: undefined }),
+		])
+
+		const hook = setup(useImportRecords)
+
+		const result = await act(() =>
+			hook.current.mutateAsync([makeEntry('Aja', 'Attic'), makeEntry('Blue')]),
+		)
+
+		expect(result).toEqual({ recordIds: ['Blue'], folderIds: [] })
+	})
+})
+
+it('takes back the records and the folders of an import, but no folder that is gone', async () => {
+	vi.mocked(fetchFolders).mockResolvedValue([...FOLDERS, { id: 'attic', name: 'Attic' }])
+
+	const hook = setup(useUndoImport)
+
+	await act(() =>
+		hook.current.mutateAsync({ recordIds: ['r1', 'r2'], folderIds: ['attic', 'gone'] }),
+	)
+
+	expect(removeRecords).toHaveBeenCalledExactlyOnceWith(['r1', 'r2'])
+
+	expect(vi.mocked(removeFolder).mock.calls).toEqual([['attic']])
+})

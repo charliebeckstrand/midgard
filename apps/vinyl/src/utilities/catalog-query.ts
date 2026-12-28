@@ -1,4 +1,4 @@
-import type { VinylFormat } from '../types'
+import type { MatchQuery, VinylFormat } from '../types'
 
 /** The formats of the catalog that are vinyl records, and the size of each. `Vinyl` alone tells no size. */
 export const VINYL_FORMATS: Record<string, VinylFormat | undefined> = {
@@ -7,6 +7,9 @@ export const VINYL_FORMATS: Record<string, VinylFormat | undefined> = {
 	'10" Vinyl': '10-inch',
 	'7" Vinyl': '7-inch',
 }
+
+/** The most records of a file that the server matches in one answer. More would keep a gateway waiting while MusicBrainz is busy. */
+export const MATCH_LIMIT = 50
 
 /** The most characters of a search that the catalog gets. A title with its artist is shorter, and an address has a limit. */
 const MAX_LENGTH = 200
@@ -23,7 +26,7 @@ function phrase(text: string): string {
 }
 
 /** Matches one of `terms`. */
-function any(terms: string[]): string {
+function any(terms: readonly string[]): string {
 	return `(${terms.join(' OR ')})`
 }
 
@@ -74,4 +77,24 @@ export function searchQuery(text: string): string | null {
 /** The query of MusicBrainz for each vinyl pressing of one album. */
 export function albumQuery(id: string): string {
 	return `rgid:${phrase(id)} AND ${ONLY_VINYL}`
+}
+
+/** The query of MusicBrainz for the releases with one of `ids`. */
+export function releasesQuery(ids: readonly string[]): string {
+	return any(ids.map((id) => `reid:${phrase(id)}`))
+}
+
+/** The query of MusicBrainz for the albums with one of `ids`. */
+export function albumsQuery(ids: readonly string[]): string {
+	return any(ids.map((id) => `rgid:${phrase(id)}`))
+}
+
+/** The query of MusicBrainz for the albums with one of these titles by its artist. */
+export function namesQuery(names: readonly Pick<MatchQuery, 'title' | 'artist'>[]): string {
+	return any(
+		names.map(
+			({ title, artist }) =>
+				`(releasegroup:${phrase(title.slice(0, MAX_LENGTH))} AND artist:${phrase(artist.slice(0, MAX_LENGTH))})`,
+		),
+	)
 }

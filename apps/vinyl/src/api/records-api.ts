@@ -1,6 +1,6 @@
 import { unwrap } from 'shared/auth'
 import { createMimirClient } from 'shared/mimir'
-import type { FullRecord, RecordDraft, VinylRecord } from '../types'
+import type { FullRecord, ImportedRecord, RecordDraft, VinylRecord } from '../types'
 
 /** The calls of the browser to the collection. The gateway sends them to Mimir, in asgard. */
 const mimir = createMimirClient()
@@ -18,6 +18,13 @@ export function fetchRecord(id: string, signal?: AbortSignal): Promise<FullRecor
 /** Adds one record and gives back the stored one. */
 export function createRecord(draft: RecordDraft): Promise<FullRecord> {
 	return unwrap(mimir.POST('/api/vinyl', { body: draft }))
+}
+
+/** Adds many records in one change, and gives back their ids in the same order. */
+export async function importRecords(records: ImportedRecord[]): Promise<string[]> {
+	const { ids } = await unwrap(mimir.POST('/api/vinyl/import', { body: { records } }))
+
+	return ids
 }
 
 /** Replaces each field of a record but its folder, and gives back the stored record. */
