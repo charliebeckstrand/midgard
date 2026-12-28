@@ -142,6 +142,42 @@ export const CommandPaletteDescription = createSlot(
 	row.description,
 )
 
+/** Props for {@link CommandPaletteNote}; extends native `<div>` attributes. */
+export type CommandPaletteNoteProps = ComponentProps<'div'>
+
+/**
+ * A row that tells the state of the results, such as a load that goes on or
+ * failed. It is no command: the highlight skips it, and a press does nothing.
+ * It takes the same slots as a {@link CommandPaletteItem}, and it does not dim.
+ *
+ * @remarks
+ * The listbox can own only options, so the note is a disabled option. It
+ * counts as a result, so the palette shows no "No results" beside it. The keys
+ * do not reach it, so speak its text with `useA11yAnnouncements`.
+ *
+ * @example
+ * ```tsx
+ * <CommandPaletteNote>
+ *   <CommandPaletteText>
+ *     <CommandPaletteLabel>No records found</CommandPaletteLabel>
+ *     <CommandPaletteDescription>Try fewer words</CommandPaletteDescription>
+ *   </CommandPaletteText>
+ * </CommandPaletteNote>
+ * ```
+ */
+export function CommandPaletteNote({ className, ...props }: CommandPaletteNoteProps) {
+	return (
+		<div
+			data-slot="command-palette-note"
+			className={cn(list.note, className)}
+			{...props}
+			role="option"
+			tabIndex={-1}
+			aria-disabled="true"
+		/>
+	)
+}
+
 /** Props for {@link CommandPaletteShortcut}; same as {@link KbdProps}. */
 export type CommandPaletteShortcutProps = KbdProps
 

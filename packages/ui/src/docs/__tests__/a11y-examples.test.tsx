@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect } from 'vitest'
 import { ariaTarget } from '../../__tests__/helpers/aria-references'
 import { it } from '../../__tests__/helpers/fake-clock'
 import { Toast, ToastProvider } from '../../components/toast'
+import CommandPaletteWithNote from '../pages/components/command-palette/with-note.tsx'
 import DatePickerWithPrefix from '../pages/components/date-picker/with-prefix.tsx'
 import ToastWithAction from '../pages/components/toast/with-action.tsx'
 
@@ -37,5 +38,39 @@ describe('the With prefix example of DatePicker', () => {
 		// The status dot is a `role="img"` with a label. The description of jsdom
 		// does not read the label of an image, so the test reads the target.
 		expect(ariaTarget(field, 'aria-describedby')).toHaveAccessibleName('Expired')
+	})
+})
+
+describe('the With note example of CommandPalette', () => {
+	// The highlight skips a note, so a live region tells its text (WCAG 4.1.3).
+	it('speaks the note when a query changes it', async () => {
+		render(<CommandPaletteWithNote />)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Find a person' }))
+
+		fireEvent.change(screen.getByRole('combobox'), { target: { value: 'o' } })
+
+		await waitFor(() =>
+			expect(
+				document.querySelector('[data-slot="live-region"][aria-live="polite"]'),
+			).toHaveTextContent('3 of 5 people'),
+		)
+
+		// The three people that the note counts, and the note.
+		expect(screen.getAllByRole('option')).toHaveLength(4)
+	})
+
+	it('shows no note when each match shows', () => {
+		render(<CommandPaletteWithNote />)
+
+		fireEvent.click(screen.getByRole('button', { name: 'Find a person' }))
+
+		fireEvent.change(screen.getByRole('combobox'), { target: { value: 't' } })
+
+		expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+			'Tom Cook',
+			'Tanya Fox',
+			'Hellen Schmidt',
+		])
 	})
 })
