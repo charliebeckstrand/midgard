@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
@@ -99,9 +99,10 @@ function setup(change?: Partial<CollectionSettings>) {
 beforeAll(async () => {
 	setup({ view: 'grid' })
 
-	await vi.dynamicImportSettled()
+	// In `act`, React renders the whole Grid before the hook goes on, with no time limit of its own.
+	await act(() => vi.dynamicImportSettled())
 
-	await screen.findByRole('grid')
+	screen.getByRole('grid')
 
 	cleanup()
 })

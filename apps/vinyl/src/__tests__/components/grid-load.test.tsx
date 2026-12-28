@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { beforeAll, expect, it, vi } from 'vitest'
@@ -72,9 +72,15 @@ it('loads the code of the Grid in idle time, and keeps the covers until it is th
 
 	expect(screen.getByRole('link', { name: /In Rainbows/ })).toBeVisible()
 
-	code.release()
+	// The stub also starts the other idle loads of the page, so the wait is for only the code of the
+	// Grid. In `act`, React then renders the whole Grid before the check, with no time limit of its own.
+	await act(async () => {
+		code.release()
 
-	expect(await screen.findByRole('grid', { name: 'Records' })).toBeInTheDocument()
+		await import('../../components/record-grid')
+	})
 
-	await waitFor(() => expect(screen.queryByRole('link', { name: /In Rainbows/ })).toBeNull())
+	expect(screen.getByRole('grid', { name: 'Records' })).toBeInTheDocument()
+
+	expect(screen.queryByRole('link', { name: /In Rainbows/ })).toBeNull()
 })
