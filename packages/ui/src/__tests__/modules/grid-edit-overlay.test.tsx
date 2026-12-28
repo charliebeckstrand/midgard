@@ -365,6 +365,8 @@ describe('Grid editing on a phone', () => {
 			'motion-safe:animate-pulse',
 		)
 
+		await user.keyboard('{Escape}')
+
 		commit.resolve([{ rowKey: 1, columnId: 'name', error: 'Enter a different name.' }])
 
 		await waitFor(() =>
@@ -376,6 +378,11 @@ describe('Grid editing on a phone', () => {
 		const open = screen.getByRole('dialog')
 
 		expect(within(open).getByRole('textbox', { name: 'Name' })).toHaveValue('Alicex')
+
+		// The settled save lets go of the drawer.
+		await user.keyboard('{Escape}')
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 	})
 
 	// A hidden Activity holds the settle of the batch until the grid shows

@@ -161,7 +161,7 @@ export type GridRowActionsContext = {
 	 * {@link GridEditableOptions.overlay}, and on a wider screen it is a `Sheet`
 	 * from the side. Save commits the changed fields as one batch through
 	 * `onCommit`, and Cancel, Escape, a press outside the form, and a
-	 * swipe down on a `Drawer` drop them.
+	 * swipe down on a `Drawer` drop them. None of them closes the form while a save runs.
 	 * Focus goes into the field of the cell in use on the row: the cell that a
 	 * cell-scoped session holds, else the cursor cell. With neither on the
 	 * row, focus goes into the first field. Focus returns to the control that
@@ -406,7 +406,8 @@ export type GridEditableOptions = {
 	 * from the side. `'dialog'` is a `Dialog` in the middle of the screen,
 	 * at the full width between its insets. Save commits as Enter does, and shows a spinner while an
 	 * async {@link GridEditableOptions.onCommit} runs. Cancel, Escape, a
-	 * press outside the overlay, and a swipe down on the drawer discard, as Escape does. The phone is the one
+	 * press outside the overlay, and a swipe down on the drawer discard, as Escape does.
+	 * None of them closes the overlay while a save runs. The phone is the one
 	 * of the DatePicker dialog: no hover, and a viewport narrower than the `sm`
 	 * breakpoint. A wider screen, and a screen with hover, edit in place. Under
 	 * `scope: 'row'` the overlay shows each editable column of the row, and
