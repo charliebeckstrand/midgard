@@ -80,7 +80,10 @@ export type RecordFactsProps = {
 	folder?: ReactNode
 	/** The stars of a record of the collection. */
 	rating?: ReactNode
-	/** Whether the genres load after the other facts. A phone then has them under "Show more", so they move nothing. */
+	/**
+	 * Whether the genres load after the other facts. A phone then has them under
+	 * "Show more" from the start, and "Unknown" until they load, so they move nothing.
+	 */
 	lateGenres?: boolean
 }
 
@@ -97,7 +100,9 @@ export function RecordFacts({ record, folder, rating, lateGenres = false }: Reco
 
 	const { mediaCondition, sleeveCondition, price, purchasedOn, releasedOn, genres } = record
 
-	const genreFact: Fact = ['Genres', genres && formatGenres(genres)]
+	const genreText = genres && formatGenres(genres)
+
+	const noGenres = isWide ? undefined : 'Unknown'
 
 	const first: Fact[] = [
 		['Color', record.color],
@@ -108,7 +113,7 @@ export function RecordFacts({ record, folder, rating, lateGenres = false }: Reco
 		],
 		['Country', countryName(record.country)],
 		['Label', record.label],
-		...(lateGenres ? [] : [genreFact]),
+		['Genres', !lateGenres && genreText],
 		['Rating', rating],
 	]
 
@@ -120,7 +125,7 @@ export function RecordFacts({ record, folder, rating, lateGenres = false }: Reco
 		['Store', record.store],
 		['Number', record.catalogNumber],
 		['Format', formatDiscs(record.format, record.discs)],
-		...(lateGenres ? [genreFact] : []),
+		['Genres', lateGenres && (genreText || noGenres)],
 		['Note', record.pressing],
 		['Your notes', record.notes],
 	]
@@ -129,14 +134,14 @@ export function RecordFacts({ record, folder, rating, lateGenres = false }: Reco
 
 	const more = others.filter(([, value]) => value)
 
-	// With one part empty, the other shows with no toggle.
-	if (isWide || known.length === 0 || more.length === 0) {
+	// A toggle over nothing, or alone, helps no one. With late genres, it stays, because the layout must not wait for them.
+	if (isWide || more.length === 0 || (known.length === 0 && !lateGenres)) {
 		return <FactList facts={[...known, ...more]} />
 	}
 
 	return (
 		<Collapse>
-			<FactList facts={known} />
+			{known.length > 0 && <FactList facts={known} />}
 
 			<CollapsePanel>
 				<Stack gap="md" className="pt-3">
