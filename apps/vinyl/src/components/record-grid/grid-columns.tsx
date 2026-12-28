@@ -28,6 +28,7 @@ function textColumn(
 export function gridColumns(
 	coverSize: GridCoverSize,
 	folders: readonly VinylFolder[],
+	selecting = false,
 ): RecordColumn[] {
 	return [
 		{
@@ -35,7 +36,7 @@ export function gridColumns(
 			sortable: false,
 			// No spare width: the column is as wide as its cover.
 			width: 1,
-			cell: (record) => <CoverCell record={record} size={coverSize} />,
+			cell: (record) => <CoverCell record={record} size={coverSize} selecting={selecting} />,
 		},
 		{ ...textColumn('title', 'Title', ({ title }) => title), hideable: false },
 		textColumn('artist', 'Artist', ({ artist }) => artist),

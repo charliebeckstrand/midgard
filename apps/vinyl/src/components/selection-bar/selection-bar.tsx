@@ -1,22 +1,23 @@
 'use client'
 
-import { FolderInput, ListChecks, Trash, X } from 'lucide-react'
+import { FolderInput, ListChecks, Trash } from 'lucide-react'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from 'ui/menu'
+import { Divider } from 'ui/structure/divider'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
 import { useAskToRemove } from '../../hooks/use-ask-to-remove'
+import type { RecordSelection } from '../../hooks/use-record-selection'
 import { useRemoveRecords } from '../../queries/records-queries'
-import type { VinylRecord } from '../../types'
 import { formatRecordCount } from '../../utilities/record-count'
 import { MoveItems } from '../folder-items'
 import { RecordsMenu } from '../records-menu'
+import { CoverStack } from './cover-stack'
 
 /** Props for {@link SelectionBar}. */
 export type SelectionBarProps = {
-	/** The selected records. */
-	records: readonly VinylRecord[]
+	selection: RecordSelection
 	/** How many records the user can select. */
 	total: number
 	onSelectAll: () => void
@@ -25,11 +26,13 @@ export type SelectionBarProps = {
 }
 
 /**
- * The bar over {@link CollectionBar} while the user selects records:
- * how many there are, and what to do with them. Its menu selects each row,
- * because a phone has no header of the Grid to do that.
+ * The card at the bottom of the page while the user selects records: the covers
+ * of the last ones, and what to do with them all. The bar at the top stays as
+ * it is.
  */
-export function SelectionBar({ records, total, onSelectAll, onClear }: SelectionBarProps) {
+export function SelectionBar({ selection, total, onSelectAll, onClear }: SelectionBarProps) {
+	const { records, picked } = selection
+
 	const askToRemove = useAskToRemove()
 
 	const { mutateAsync: remove, isPending: removing } = useRemoveRecords()
@@ -45,22 +48,16 @@ export function SelectionBar({ records, total, onSelectAll, onClear }: Selection
 	return (
 		<Flex
 			role="group"
-			aria-label="Selected records"
+			aria-label={`${formatRecordCount(records.length)} selected`}
 			justify="between"
 			align="center"
 			gap="md"
-			className="px-6 pt-2 pb-4"
+			className="fixed inset-x-3 bottom-[max(--spacing(5),env(safe-area-inset-bottom))] z-10 mx-auto min-h-18 max-w-md rounded-2xl border border-zinc-950/10 bg-white px-4 py-3.5 shadow-xl duration-200 ease-out motion-safe:transition-all motion-safe:starting:translate-y-6 motion-safe:starting:opacity-0 dark:border-white/10 dark:bg-zinc-800"
 		>
-			<Flex align="center" gap="md">
-				<Button variant="flush" aria-label="Clear selection" onClick={onClear}>
-					<Icon icon={<X />} />
-				</Button>
-
-				<Text>{records.length} selected</Text>
-			</Flex>
+			{none ? <Text tone="muted">Tap to select</Text> : <CoverStack records={picked} />}
 
 			<Flex align="center" gap="lg">
-				<Menu placement="bottom-end">
+				<Menu placement="top-end">
 					<MenuTrigger>
 						<Button variant="flush" color="inherit" aria-label="Move" disabled={none}>
 							<Icon icon={<FolderInput />} />
@@ -93,6 +90,12 @@ export function SelectionBar({ records, total, onSelectAll, onClear }: Selection
 						<MenuLabel>Select all ({total})</MenuLabel>
 					</MenuItem>
 				</RecordsMenu>
+
+				<Divider orientation="vertical" className="h-6 self-center" />
+
+				<Button variant="flush" color="inherit" onClick={onClear}>
+					Done
+				</Button>
 			</Flex>
 		</Flex>
 	)

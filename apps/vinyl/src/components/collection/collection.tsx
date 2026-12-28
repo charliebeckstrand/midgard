@@ -4,11 +4,12 @@ import type { ReactNode } from 'react'
 import { useRef, useState } from 'react'
 import type { Seed } from 'shared/queries'
 import { Button } from 'ui/button'
+import { useA11yAnnouncements } from 'ui/hooks'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
-import type { RecordSelection } from '../../hooks/use-record-selection'
+import { useHoldToSelect } from '../../hooks/use-hold-to-select'
 import { useRecordSelection } from '../../hooks/use-record-selection'
 import { useFolders } from '../../queries/folders-queries'
 import { useRecords } from '../../queries/records-queries'
@@ -17,7 +18,6 @@ import { scopeRecords } from '../../utilities/collection-scope'
 import { formatRecordCount } from '../../utilities/record-count'
 import { filterRecords } from '../../utilities/record-filter'
 import { sortRecords } from '../../utilities/record-sort'
-import type { CollectionBarProps } from '../collection-bar'
 import { CollectionBar } from '../collection-bar'
 import { useCollectionSettings } from '../collection-settings'
 import { EmptyCollection } from '../empty-collection'
@@ -43,35 +43,6 @@ function NoRecords({ text, children }: { text: string; children: ReactNode }) {
 	)
 }
 
-/** Props for {@link Bars}. */
-type BarsProps = CollectionBarProps & {
-	selection: RecordSelection
-	/** Ends the selection. */
-	onClear: () => void
-}
-
-/** The bar of the collection, or that of the selection while the user selects. Both are in one cell, so the records stay in place. */
-function Bars({ selection, onClear, ...props }: BarsProps) {
-	const { records } = props
-
-	return (
-		<div className="grid *:col-start-1 *:row-start-1 *:min-w-0">
-			<div className={selection.active ? 'invisible' : undefined}>
-				<CollectionBar {...props} />
-			</div>
-
-			{selection.active && (
-				<SelectionBar
-					records={selection.records}
-					total={records.length}
-					onSelectAll={() => selection.select(records.map(({ id }) => id))}
-					onClear={onClear}
-				/>
-			)}
-		</div>
-	)
-}
-
 /** Props for {@link ShownRecords}. */
 type ShownRecordsProps = RecordWallProps &
 	RecordGridProps & {
@@ -82,23 +53,41 @@ type ShownRecordsProps = RecordWallProps &
 
 /** The records in the view that the user chose, with their number under them. */
 function ShownRecords({ result, inGrid, recordHref, ...props }: ShownRecordsProps) {
+	const { records, selection } = props
+
+	const hold = useHoldToSelect((index) => {
+		const record = records[index]
+
+		if (record) selection.toggle(record.id)
+	})
+
 	return (
 		<>
-			{inGrid ? (
-				// The page takes the height of the screen, so many rows scroll between the headers and
-				// the count. With few rows, the count is under the last one.
-				// A cell has its own padding from `sm`, so the covers line up with the bar.
-				<div data-view="grid" className="flex min-h-0 flex-col px-6 sm:px-4">
-					<RecordGrid {...props} />
-				</div>
-			) : (
-				<RecordWall records={props.records} recordHref={recordHref} onOpen={props.onOpen} />
-			)}
+			<div {...hold} className="contents pointer-coarse:select-none [-webkit-touch-callout:none]">
+				{inGrid ? (
+					// The page takes the height of the screen, so many rows scroll between the headers and
+					// the count. With few rows, the count is under the last one.
+					// A cell has its own padding from `sm`, so the covers line up with the bar.
+					<div data-view="grid" className="flex min-h-0 flex-col px-6 sm:px-4">
+						<RecordGrid {...props} />
+					</div>
+				) : (
+					<RecordWall
+						records={records}
+						recordHref={recordHref}
+						onOpen={props.onOpen}
+						selection={selection}
+					/>
+				)}
+			</div>
 
 			{/* The Grid ends at its last row, so the count has the same space on each side. The covers have space under them. */}
 			<Text tone="muted" className={inGrid ? 'px-6 py-4' : 'px-6 pt-2 pb-6'}>
 				{result}
 			</Text>
+
+			{/* The card of the selection covers no record at the end. */}
+			{selection.active && <div className="h-20 shrink-0" />}
 		</>
 	)
 }
@@ -145,24 +134,20 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 
 	const selection = useRecordSelection(
 		shown,
-		JSON.stringify([settings.view, address.artistId, address.folderId, filter]),
+		JSON.stringify([address.artistId, address.folderId, filter]),
+	)
+
+	useA11yAnnouncements(
+		selection.active ? `${formatRecordCount(selection.records.length)} selected` : undefined,
 	)
 
 	if (records.length === 0) return <EmptyCollection />
 
 	const isFiltered = Object.keys(filter).length > 0
 
-	// Each bar hides or goes when the other one shows, so the focus goes to the box that stays.
-	const focusPage = () => page.current?.focus({ preventScroll: true })
-
-	const startSelection = () => {
-		focusPage()
-
-		selection.start()
-	}
-
 	const endSelection = () => {
-		focusPage()
+		// The card goes with its buttons, so the focus goes to the box that stays.
+		page.current?.focus({ preventScroll: true })
 
 		selection.clear()
 	}
@@ -189,25 +174,27 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 				</NoRecords>
 			) : (
 				<>
-					<Bars
+					<CollectionBar
 						result={result}
 						filtered={isFiltered}
 						onFilter={() => setFiltering(true)}
 						filterButton={filterButton}
-						onSelect={inGrid && shown.length > 0 ? startSelection : undefined}
+						onSelect={selection.active ? undefined : selection.start}
 						onManageColumns={shown.length === 0 ? undefined : () => setManaging(true)}
 						records={shown}
-						selection={selection}
-						onClear={endSelection}
 					/>
 
-					{isFiltered && (
-						<FilterChips
-							filter={filter}
-							onFilter={showFiltered}
-							// The button does not show while the user selects, so it cannot take the focus.
-							focusAfter={selection.active ? page : filterButton}
+					{selection.active && (
+						<SelectionBar
+							selection={selection}
+							total={shown.length}
+							onSelectAll={() => selection.select(shown.map(({ id }) => id))}
+							onClear={endSelection}
 						/>
+					)}
+
+					{isFiltered && (
+						<FilterChips filter={filter} onFilter={showFiltered} focusAfter={filterButton} />
 					)}
 
 					{shown.length === 0 ? (

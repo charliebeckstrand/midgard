@@ -11,6 +11,7 @@ import type { RecordSort, SortKey } from '../../utilities/record-sort'
 import { NEWEST_FIRST } from '../../utilities/record-sort'
 import { useCollectionSettings } from '../collection-settings'
 import { CoverArt } from '../cover-art'
+import { PickMark } from '../pick-mark'
 import { gridColumns } from './grid-columns'
 
 /** The columns of a row on a phone. Each has a line of its own beside the cover, and one that the user hid has none. */
@@ -19,14 +20,20 @@ const PHONE_COLUMNS: readonly ColumnId[] = ['title', 'artist', 'year']
 /** The id of the column of the checkboxes. It is always the first one, so the order in the settings leaves it out. */
 const SELECT = 'select'
 
-/** The checkboxes of the rows. A phone has them only while the user selects. */
-function selectColumn(selecting: boolean): GridColumn<VinylRecord> {
-	return { id: SELECT, selectable: true, className: selecting ? undefined : 'max-sm:hidden' }
+/** The checkboxes of the rows. A phone has the mark on the cover, so it shows them only when it has no cover to mark. */
+function selectColumn(onPhone: boolean): GridColumn<VinylRecord> {
+	return { id: SELECT, selectable: true, className: onPhone ? undefined : 'max-sm:hidden' }
 }
 
 /** The cover of a row on a phone. It has no viewer of its own, because a press belongs to the row, and the open record has the viewer. */
-function phoneCover({ cover }: VinylRecord) {
-	return <CoverArt src={cover && coverUrl(cover, 250)} className="size-full" />
+function PhoneCover({ record: { cover }, picked }: { record: VinylRecord; picked?: boolean }) {
+	return (
+		<span className="relative block size-full">
+			<CoverArt src={cover && coverUrl(cover, 250)} className="size-full" />
+
+			{picked !== undefined && <PickMark picked={picked} className="absolute end-1 top-1 size-5" />}
+		</span>
+	)
 }
 
 /**
@@ -68,15 +75,8 @@ export function RecordGrid({
 
 	const folders = useHeldFolders() ?? []
 
-	const selected = new Set(selection.records.map(({ id }) => id))
-
-	const toggle = (id: string) => {
-		const next = new Set(selected)
-
-		if (!next.delete(id)) next.add(id)
-
-		selection.select(next)
-	}
+	// The Grid adds to this set, so it has the order of the presses.
+	const selected = new Set(selection.picked.map(({ id }) => id))
 
 	// The Grid shows a pinned column, also when it is hidden.
 	const showsCovers = !hidden.includes('Cover') || (pins.Cover ?? 'none') !== 'none'
@@ -84,11 +84,14 @@ export function RecordGrid({
 	return (
 		<Grid<VinylRecord>
 			tableProps={{ 'aria-label': 'Records' }}
-			columns={[selectColumn(selection.active), ...gridColumns(coverSize, folders)]}
+			columns={[
+				selectColumn(selection.active && !showsCovers),
+				...gridColumns(coverSize, folders, selection.active),
+			]}
 			rows={records}
 			getKey={({ id }) => id}
 			rowLabel={({ title }) => title}
-			onRowClick={({ id }) => (selection.started ? toggle(id) : onOpen(id))}
+			onRowClick={({ id }) => (selection.active ? selection.toggle(id) : onOpen(id))}
 			selection={{
 				value: selected,
 				onValueChange: (next) => selection.select(next as Set<string>),
@@ -125,7 +128,16 @@ export function RecordGrid({
 			// The menu of a cell or a header would export only the columns on view.
 			exportable={false}
 			phoneColumns={PHONE_COLUMNS}
-			phoneLead={showsCovers ? phoneCover : undefined}
+			phoneLead={
+				showsCovers
+					? (record) => (
+							<PhoneCover
+								record={record}
+								picked={selection.active ? selected.has(record.id) : undefined}
+							/>
+						)
+					: undefined
+			}
 			phoneLeadSize={coverSize}
 			resizable={false}
 			pagination={false}

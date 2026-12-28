@@ -47,10 +47,14 @@ The label, the folder, the number, the format, the condition, and the price star
 One cookie holds the view, the sort, the columns, and the size of the covers in the Grid (`src/utilities/collection-settings.ts`).
 The server reads it, and renders the page as the user left it.
 
-The checkboxes of the Grid select records to move or remove together (`src/components/selection-bar`).
-A phone has them only while the user selects.
-A press on "Select" starts that, and then a press on a row selects its record.
-A change of the view, the filter, the folder, or the artist clears the selection.
+The user selects records to move or remove together, in the same way in the two views (`src/components/selection-bar`).
+A long press of a finger selects a record (`src/hooks/use-hold-to-select.ts`), and so does the circle on a cover under a mouse.
+"Select" in the menu "More" starts with no record.
+While the user selects, a press on a record selects it and does not open it.
+The cover has the mark (`src/components/pick-mark`).
+On a wide screen, the Grid has checkboxes in place of the mark.
+A card at the bottom of the page has the covers of the last three records, and the actions.
+The selection ends with its last record, and with a change of the filter, the folder, or the artist.
 
 The menu "More" downloads the records of the page as CSV or Excel, and that of the selection downloads the selected ones (`src/components/records-menu`).
 The file keeps the order of the page, and has each field that the user can read or edit, also those that the Grid hides (`src/utilities/export-columns.ts`).

@@ -1,6 +1,6 @@
 'use client'
 
-import { Columns3, ListChecks, ListFilter, RotateCcwClock, Upload } from 'lucide-react'
+import { CircleCheck, Columns3, ListFilter, RotateCcwClock, Upload } from 'lucide-react'
 import type { Ref } from 'react'
 import { Button } from 'ui/button'
 import { useA11yAnnouncements } from 'ui/hooks'
@@ -27,7 +27,7 @@ export type CollectionBarProps = {
 	/** Opens the filter. */
 	onFilter: () => void
 	filterButton: Ref<HTMLButtonElement>
-	/** Starts a selection of records. Leave it out where the user cannot select. */
+	/** Starts a selection of records. Leave it out while the user selects. */
 	onSelect?: () => void
 	/** Opens the column manager of the Grid. Leave it out while no row shows, because the manager is a part of the Grid. */
 	onManageColumns?: () => void
@@ -37,7 +37,7 @@ export type CollectionBarProps = {
  * The bar above the records: the covers or the Grid, their order, and their filter. On a wide screen, the headers of the Grid sort
  * it, so the bar has the columns in the place of the sort. A row on a phone has
  * only the cover, the title, the artist, and the year, so a phone has no button
- * for the columns. A row there has no checkbox until the user starts to select.
+ * for the columns.
  */
 export function CollectionBar({
 	records,
@@ -76,12 +76,6 @@ export function CollectionBar({
 			</Segment>
 
 			<Flex align="center" gap="lg">
-				{onSelect && (
-					<Button variant="flush" aria-label="Select" onClick={onSelect} className="sm:hidden">
-						<Icon icon={<ListChecks />} />
-					</Button>
-				)}
-
 				<SortMenu
 					sort={settings.sort}
 					onSort={(sort) => changeSettings({ sort })}
@@ -108,6 +102,17 @@ export function CollectionBar({
 				)}
 
 				<RecordsMenu title={page ?? ALL_RECORDS} records={records}>
+					{onSelect && (
+						<>
+							<MenuItem disabled={records.length === 0} onAction={onSelect}>
+								<Icon icon={<CircleCheck />} />
+								<MenuLabel>Select</MenuLabel>
+							</MenuItem>
+
+							<MenuSeparator />
+						</>
+					)}
+
 					<MenuItem
 						onPointerEnter={importPress.onPointerEnter}
 						onFocus={importPress.onFocus}
