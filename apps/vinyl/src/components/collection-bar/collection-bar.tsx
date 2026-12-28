@@ -1,6 +1,6 @@
 'use client'
 
-import { Columns3, History, ListChecks, ListFilter, Upload } from 'lucide-react'
+import { Columns3, ListChecks, ListFilter, RotateCcwClock, Upload } from 'lucide-react'
 import type { Ref } from 'react'
 import { Button } from 'ui/button'
 import { useA11yAnnouncements } from 'ui/hooks'
@@ -122,7 +122,7 @@ export function CollectionBar({
 						onFocus={restorePress.onFocus}
 						onAction={restorePress.onClick}
 					>
-						<Icon icon={<History />} />
+						<Icon icon={<RotateCcwClock />} />
 						<MenuLabel>Restore</MenuLabel>
 					</MenuItem>
 
