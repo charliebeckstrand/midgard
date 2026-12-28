@@ -73,7 +73,7 @@ it('loads the code of the Grid in idle time, and keeps the covers until it is th
 	expect(screen.getByRole('link', { name: /In Rainbows/ })).toBeVisible()
 
 	// The stub also starts the other idle loads of the page, so the wait is for only the code of the
-	// Grid. In `act`, React then renders the whole Grid before the check, with no time limit.
+	// Grid. In `act`, React then renders the whole Grid before the check, with no time limit of its own.
 	await act(async () => {
 		code.release()
 
