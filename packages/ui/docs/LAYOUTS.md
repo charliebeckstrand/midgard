@@ -25,9 +25,9 @@ Static frame for sign-in, registration, and other single-card pages.
 ## `StackedLayout`: vertical page scaffold
 
 Static scaffold: a min-height-collapsing column with fixed-height ends around a flexing body.
-The page scrolls.
+The page scrolls. `stickyHeader` pins the header.
 With a `header`, a "Skip to content" link is first in the tab order, as in `SidebarLayout`.
-The link and the main landmark are client parts.
+The link, the header, and the main slot are client parts.
 
 | Export | Summary |
 |---|---|
