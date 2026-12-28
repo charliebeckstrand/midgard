@@ -8,6 +8,7 @@ import { Flex } from 'ui/structure/flex'
 import { Collection } from '@/components/collection'
 import { CollectionSettingsProvider } from '@/components/collection-settings'
 import { FolderActionsProvider } from '@/components/folder-actions'
+import { ImportProvider } from '@/components/import-dialog'
 import { RecordFinderProvider } from '@/components/record-finder'
 import { VinylHeader } from '@/components/vinyl-header'
 import { mimir } from '@/server/mimir'
@@ -64,15 +65,17 @@ export default async function Page() {
 		<CollectionSettingsProvider cookie={settings}>
 			<FolderActionsProvider>
 				<RecordFinderProvider>
-					<StackedLayout
-						// The Grid scrolls its rows, so the page is as high as the screen and no higher.
-						className="min-h-dvh has-data-[view=grid]:h-dvh"
-						header={<VinylHeader user={user} />}
-					>
-						<Suspense fallback={<LoadingCollection />}>
-							<StoredCollection records={records} folders={folders} />
-						</Suspense>
-					</StackedLayout>
+					<ImportProvider>
+						<StackedLayout
+							// The Grid scrolls its rows, so the page is as high as the screen and no higher.
+							className="min-h-dvh has-data-[view=grid]:h-dvh"
+							header={<VinylHeader user={user} />}
+						>
+							<Suspense fallback={<LoadingCollection />}>
+								<StoredCollection records={records} folders={folders} />
+							</Suspense>
+						</StackedLayout>
+					</ImportProvider>
 				</RecordFinderProvider>
 			</FolderActionsProvider>
 		</CollectionSettingsProvider>

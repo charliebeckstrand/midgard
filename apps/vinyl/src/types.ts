@@ -15,6 +15,9 @@ export type RecordDraft = Schemas['NewVinylRecord']
 /** The fields of a record that a save writes. The other fields of the record stay as they are. */
 export type RecordChange = Partial<Schemas['VinylRecordDraft']>
 
+/** A record that an import adds, with the time when the user first added it to a collection. */
+export type ImportedRecord = Schemas['ImportedVinylRecord']
+
 /** A folder of the collection. A record is in one folder or in none. */
 export type VinylFolder = Schemas['VinylFolder']
 
@@ -65,6 +68,12 @@ export type Track = {
 	title: string
 	seconds?: number
 }
+
+/** What a file tells of a record, so that the catalog can find it. An id is the exact pressing, and a name is only the album. */
+export type MatchQuery = Pick<RecordDraft, 'title' | 'artist' | 'releaseId' | 'discogsId'>
+
+/** What the catalog tells of a record of a file: the fields of its pressing, or only those of its album. */
+export type CatalogMatch = Partial<RecordDraft>
 
 /** The picture of a cover in the Cover Art Archive: that of a release, or that of its album. */
 export type CatalogCover = { kind: 'release' | 'release-group'; id: string }

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { useConfirm } from 'ui/confirm'
 import {
 	Drawer,
 	DrawerBody,
@@ -12,6 +11,7 @@ import {
 } from 'ui/drawer'
 import { useHeldOnClose } from 'ui/hooks'
 import { Flex } from 'ui/structure/flex'
+import { useAskToRemove } from '../../hooks/use-ask-to-remove'
 import { useRemoveRecords } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { ArtistCredit } from '../artist-credit'
@@ -43,22 +43,16 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 
 	const endChange = () => setChange(undefined)
 
-	const confirm = useConfirm()
+	const askToRemove = useAskToRemove()
 
 	const remove = useRemoveRecords()
 
-	const askToRemove = async ({ id, title }: VinylRecord) => {
-		const confirmed = await confirm({
-			title: `Remove "${title}"?`,
-			description: 'Its photos, notes, and rating go too.',
-			confirm: { label: 'Remove', color: 'red' },
-		})
-
-		if (!confirmed) return
+	const removeRecord = async (record: VinylRecord) => {
+		if (!(await askToRemove([record]))) return
 
 		onClose()
 
-		remove.mutate([id])
+		remove.mutate([record.id])
 	}
 
 	return (
@@ -81,7 +75,7 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 										record={shown}
 										onEdit={() => setChange({ part: 'fields', record: shown })}
 										onChooseCover={() => setChange({ part: 'cover', record: shown })}
-										onRemove={() => void askToRemove(shown)}
+										onRemove={() => void removeRecord(shown)}
 									/>
 								</Flex>
 							</DrawerHeader>

@@ -7,6 +7,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
+import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord } from '../fixtures'
@@ -51,9 +52,11 @@ function setup(address = '/') {
 			<UIProvider>
 				<CollectionSettingsProvider cookie={undefined}>
 					<FolderActionsProvider>
-						<RecordFinderProvider>
-							<Collection records={seed(records)} folders={seed(FOLDERS)} />
-						</RecordFinderProvider>
+						<ImportProvider>
+							<RecordFinderProvider>
+								<Collection records={seed(records)} folders={seed(FOLDERS)} />
+							</RecordFinderProvider>
+						</ImportProvider>
 					</FolderActionsProvider>
 				</CollectionSettingsProvider>
 			</UIProvider>

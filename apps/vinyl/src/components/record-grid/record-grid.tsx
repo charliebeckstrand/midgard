@@ -1,6 +1,8 @@
 'use client'
 
+import type { GridColumn } from 'ui/modules/grid'
 import { Grid } from 'ui/modules/grid'
+import type { RecordSelection } from '../../hooks/use-record-selection'
 import { useHeldFolders } from '../../queries/folders-queries'
 import type { VinylRecord } from '../../types'
 import type { ColumnId } from '../../utilities/collection-settings'
@@ -14,7 +16,15 @@ import { gridColumns } from './grid-columns'
 /** The columns of a row on a phone. Each has a line of its own beside the cover, and one that the user hid has none. */
 const PHONE_COLUMNS: readonly ColumnId[] = ['title', 'artist', 'year']
 
-/** The cover of a row on a phone. A press on the row opens the record, which has the viewer. */
+/** The id of the column of the checkboxes. It is always the first one, so the order in the settings leaves it out. */
+const SELECT = 'select'
+
+/** The checkboxes of the rows. A phone has them only while the user selects. */
+function selectColumn(selecting: boolean): GridColumn<VinylRecord> {
+	return { id: SELECT, selectable: true, className: selecting ? undefined : 'max-sm:hidden' }
+}
+
+/** The cover of a row on a phone. It has no viewer of its own, because a press belongs to the row, and the open record has the viewer. */
 function phoneCover({ cover }: VinylRecord) {
 	return <CoverArt src={cover && coverUrl(cover, 250)} className="size-full" />
 }
@@ -34,6 +44,7 @@ export type RecordGridProps = {
 	records: readonly VinylRecord[]
 	/** Fires with the id of the record that the user opens. */
 	onOpen: (id: string) => void
+	selection: RecordSelection
 	/** The column manager is open. */
 	managing: boolean
 	onManagingChange: (managing: boolean) => void
@@ -44,12 +55,28 @@ export type RecordGridProps = {
  * Grid shows them in the order that it gets, and a press on a header only
  * changes the setting.
  */
-export function RecordGrid({ records, onOpen, managing, onManagingChange }: RecordGridProps) {
+export function RecordGrid({
+	records,
+	onOpen,
+	selection,
+	managing,
+	onManagingChange,
+}: RecordGridProps) {
 	const { settings, changeSettings } = useCollectionSettings()
 
 	const { coverSize, sort, hidden, order, pins } = settings
 
 	const folders = useHeldFolders() ?? []
+
+	const selected = new Set(selection.records.map(({ id }) => id))
+
+	const toggle = (id: string) => {
+		const next = new Set(selected)
+
+		if (!next.delete(id)) next.add(id)
+
+		selection.select(next)
+	}
 
 	// The Grid shows a pinned column, also when it is hidden.
 	const showsCovers = !hidden.includes('Cover') || (pins.Cover ?? 'none') !== 'none'
@@ -57,11 +84,15 @@ export function RecordGrid({ records, onOpen, managing, onManagingChange }: Reco
 	return (
 		<Grid<VinylRecord>
 			tableProps={{ 'aria-label': 'Records' }}
-			columns={gridColumns(coverSize, folders)}
+			columns={[selectColumn(selection.active), ...gridColumns(coverSize, folders)]}
 			rows={records}
 			getKey={({ id }) => id}
 			rowLabel={({ title }) => title}
-			onRowClick={({ id }) => onOpen(id)}
+			onRowClick={({ id }) => (selection.started ? toggle(id) : onOpen(id))}
+			selection={{
+				value: selected,
+				onValueChange: (next) => selection.select(next as Set<string>),
+			}}
 			sort={{
 				manual: true,
 				value: [{ column: sort.by, direction: sort.direction }],
@@ -86,8 +117,9 @@ export function RecordGrid({ records, onOpen, managing, onManagingChange }: Reco
 				onHiddenChange: (next) => changeSettings({ hidden: [...next] as ColumnId[] }),
 			}}
 			columnOrder={{
-				value: [...order],
-				onValueChange: (next) => changeSettings({ order: next as ColumnId[] }),
+				value: [SELECT, ...order],
+				onValueChange: (next) =>
+					changeSettings({ order: next.filter((id) => id !== SELECT) as ColumnId[] }),
 			}}
 			pinning={{ value: pins, onValueChange: (next) => changeSettings({ pins: next }) }}
 			// The menu of a cell or a header would export only the columns on view.

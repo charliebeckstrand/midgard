@@ -1,8 +1,8 @@
 import type { PhotoEntry } from 'shared/photos'
 import { fromIsoDay, toIsoDay } from 'ui/core'
 import type { FormProps } from 'ui/modules/form'
-import type { RecordArtist, RecordChange, VinylGrade, VinylRecord } from '../../types'
-import { splitCredit } from '../../utilities/artist-credit'
+import type { RecordChange, VinylGrade, VinylRecord } from '../../types'
+import { creditedArtists } from '../../utilities/artist-credit'
 
 /**
  * What the form of a record holds, in the shapes that its controls give.
@@ -120,16 +120,6 @@ function written(values: RecordValues, record: VinylRecord) {
 		genres: [...new Set(values.genres.map((genre) => genre.toLowerCase()))],
 		pressing: filled(values.pressing),
 	} satisfies RecordChange
-}
-
-/**
- * The artists of a record under a new credit, in the order of the credit. An
- * artist that the credit no longer names goes, so the record leaves the list of
- * that artist. A name that is a word of a longer one stays, such as `Queen` in
- * `Queen Latifah`, because the text does not tell the two apart.
- */
-function creditedArtists(credit: string, artists: readonly RecordArtist[] = []): RecordArtist[] {
-	return splitCredit(credit, artists).flatMap(({ artist }) => artist ?? [])
 }
 
 /**

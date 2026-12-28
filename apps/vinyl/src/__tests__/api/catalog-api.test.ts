@@ -3,6 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import {
 	fetchAlbum,
 	fetchCoveredPressings,
+	fetchMatches,
 	fetchRelease,
 	searchCatalog,
 } from '../../api/catalog-api'
@@ -30,6 +31,20 @@ it('asks the route of the app for each part of the catalog', async () => {
 		'/api/catalog/albums/in-rainbows/covers',
 		'/api/catalog/releases/united',
 	])
+})
+
+it('sends the records of a file in the body', async () => {
+	request.mockResolvedValue(Response.json([null]))
+
+	const queries = [{ title: 'Rumours', artist: 'Fleetwood Mac', discogsId: 7 }]
+
+	expect(await fetchMatches(queries)).toEqual([null])
+
+	const [url, init] = request.mock.calls[0] ?? []
+
+	expect([url, init?.method]).toEqual(['/api/catalog/matches', 'POST'])
+
+	expect(JSON.parse(String(init?.body))).toEqual(queries)
 })
 
 it('fails with the status of the answer', async () => {

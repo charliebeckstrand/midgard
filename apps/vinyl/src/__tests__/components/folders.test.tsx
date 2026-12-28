@@ -15,6 +15,7 @@ import {
 import { fetchRecords } from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
+import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { VinylHeader } from '../../components/vinyl-header'
 import type { VinylFolder } from '../../types'
@@ -71,10 +72,12 @@ function setup(address = '/', folders = FOLDERS) {
 	render(
 		<AppProviders>
 			<FolderActionsProvider>
-				<RecordFinderProvider>
-					<VinylHeader user={user} />
-					<Collection records={seed(records)} folders={seed(folders)} />
-				</RecordFinderProvider>
+				<ImportProvider>
+					<RecordFinderProvider>
+						<VinylHeader user={user} />
+						<Collection records={seed(records)} folders={seed(folders)} />
+					</RecordFinderProvider>
+				</ImportProvider>
 			</FolderActionsProvider>
 		</AppProviders>,
 	)
@@ -390,9 +393,11 @@ it('makes no folder while the page still loads', async () => {
 	render(
 		<AppProviders>
 			<FolderActionsProvider>
-				<RecordFinderProvider>
-					<VinylHeader user={user} />
-				</RecordFinderProvider>
+				<ImportProvider>
+					<RecordFinderProvider>
+						<VinylHeader user={user} />
+					</RecordFinderProvider>
+				</ImportProvider>
 			</FolderActionsProvider>
 		</AppProviders>,
 	)

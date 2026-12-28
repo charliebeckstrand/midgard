@@ -1,8 +1,17 @@
 'use client'
 
 import { keepPreviousData, queryOptions, skipToken, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { RequestError } from 'shared/auth'
-import { fetchAlbum, fetchCoveredPressings, fetchRelease, searchCatalog } from '../api/catalog-api'
+import {
+	fetchAlbum,
+	fetchCoveredPressings,
+	fetchMatches,
+	fetchRelease,
+	searchCatalog,
+} from '../api/catalog-api'
+import type { CatalogMatch, MatchQuery } from '../types'
+import { MATCH_LIMIT } from '../utilities/catalog-query'
 
 /** The query keys, in one place, so a reader and a writer name the same entry. */
 export const catalogKeys = {
@@ -10,6 +19,7 @@ export const catalogKeys = {
 	album: (id: string) => ['catalog', 'album', id] as const,
 	covers: (albumId = '') => ['catalog', 'covers', albumId] as const,
 	release: (id = '') => ['catalog', 'release', id] as const,
+	matches: (queries: readonly MatchQuery[]) => ['catalog', 'matches', queries] as const,
 }
 
 /** How many times the browser asks a busy catalog again: for about two minutes, while the reader still looks at the page. */
@@ -79,4 +89,27 @@ export function useRelease(id: string | undefined) {
 		queryKey: catalogKeys.release(id),
 		queryFn: id === undefined ? skipToken : ({ signal }) => fetchRelease(id, signal),
 	})
+}
+
+/**
+ * What the catalog tells of each record of a file. It reads one part after the
+ * other, because MusicBrainz takes one request each second, and `matches` has
+ * the answers so far in the order of the records.
+ */
+export function useMatches(queries: readonly MatchQuery[]) {
+	const [matches, setMatches] = useState<(CatalogMatch | null)[]>([])
+
+	const part = queries.slice(matches.length, matches.length + MATCH_LIMIT)
+
+	const { data, isError, failureCount, refetch } = useQuery({
+		...CATALOG_OPTIONS,
+		queryKey: catalogKeys.matches(part),
+		queryFn: part.length === 0 ? skipToken : ({ signal }) => fetchMatches(part, signal),
+		// `matches` holds the answer, and nothing reads it from the cache again.
+		gcTime: 0,
+	})
+
+	if (data !== undefined) setMatches([...matches, ...data])
+
+	return { matches, isMatching: part.length > 0, isError, failureCount, refetch }
 }

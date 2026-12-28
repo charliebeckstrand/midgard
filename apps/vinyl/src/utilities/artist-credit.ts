@@ -67,6 +67,19 @@ export function splitCredit(credit: string, artists: readonly RecordArtist[] = [
 	return parts
 }
 
+/**
+ * The artists of a record under a new credit, in the order of the credit. An
+ * artist that the credit no longer names goes, so the record leaves the list of
+ * that artist. A name that is a word of a longer one stays, such as `Queen` in
+ * `Queen Latifah`, because the text does not tell the two apart.
+ */
+export function creditedArtists(
+	credit: string,
+	artists: readonly RecordArtist[] = [],
+): RecordArtist[] {
+	return splitCredit(credit, artists).flatMap(({ artist }) => artist ?? [])
+}
+
 /** The records that name an artist. */
 export function recordsBy(artistId: string, records: readonly VinylRecord[]): VinylRecord[] {
 	return records.filter((record) => record.artists?.some(({ id }) => id === artistId))

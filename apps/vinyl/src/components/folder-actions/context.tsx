@@ -9,10 +9,10 @@ export type FolderActions = {
 	addFolder: () => void
 	/** Opens the list of the folders. */
 	manageFolders: () => void
-	/** Moves a record to a folder, or with `NO_FOLDER` out of its folder. */
-	moveRecord: (record: VinylRecord, folderId: string) => void
-	/** Asks for the name of a new folder, and moves a record into it. */
-	moveToNewFolder: (record: VinylRecord) => void
+	/** Moves records to a folder, or with `NO_FOLDER` out of their folders. `onMoved` fires after the move. */
+	moveRecords: (records: readonly VinylRecord[], folderId: string, onMoved?: () => void) => void
+	/** Asks for the name of a new folder, and moves records into it. */
+	moveToNewFolder: (records: readonly VinylRecord[], onMoved?: () => void) => void
 }
 
 export const [FolderActionsContext, useFolderActions] = createContext<FolderActions>(

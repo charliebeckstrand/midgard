@@ -3,9 +3,12 @@ import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET as getCoversRoute } from '../../../app/api/catalog/albums/[id]/covers/route'
 import { GET as getAlbumRoute } from '../../../app/api/catalog/albums/[id]/route'
+import { POST as matchRoute } from '../../../app/api/catalog/matches/route'
 import { GET as getReleaseRoute } from '../../../app/api/catalog/releases/[id]/route'
 import { GET as searchRoute } from '../../../app/api/catalog/search/route'
 import { getAlbum, getCoveredPressings, getRelease, searchAlbums } from '../../server/catalog'
+import { matchRecords } from '../../server/catalog-matches'
+import { MATCH_LIMIT } from '../../utilities/catalog-query'
 import { makeAlbum, makePressing, makeRelease } from '../fixtures'
 
 vi.mock('auth', () => ({ getSession: vi.fn() }))
@@ -16,6 +19,8 @@ vi.mock('../../server/catalog', () => ({
 	getRelease: vi.fn(),
 	searchAlbums: vi.fn(),
 }))
+
+vi.mock('../../server/catalog-matches', () => ({ matchRecords: vi.fn() }))
 
 const ID = 'cd061329-348f-46f7-b6c1-7460a88e5edb'
 
@@ -99,5 +104,46 @@ describe('GET /api/catalog/albums/{id}, its covers, and /api/catalog/releases/{i
 		expect((await getReleaseRoute(request, item('../artist/1'))).status).toBe(404)
 
 		expect(getRelease).not.toHaveBeenCalled()
+	})
+})
+
+describe('POST /api/catalog/matches', () => {
+	const match = (body: unknown) =>
+		matchRoute(
+			new Request('http://vinyl.test/api/catalog/matches', {
+				method: 'POST',
+				body: typeof body === 'string' ? body : JSON.stringify(body),
+			}),
+		)
+
+	const rumours = { title: 'Rumours', artist: 'Fleetwood Mac' }
+
+	beforeEach(() => {
+		vi.mocked(matchRecords).mockReset().mockResolvedValue([null])
+	})
+
+	it('gives what the catalog tells of each record', async () => {
+		const response = await match([{ ...rumours, releaseId: ID, discogsId: 7 }])
+
+		expect(await response.json()).toEqual([null])
+
+		expect(matchRecords).toHaveBeenCalledWith([{ ...rumours, releaseId: ID, discogsId: 7 }])
+	})
+
+	it('leaves out an id of another form, which would be a part of a query', async () => {
+		await match([{ ...rumours, releaseId: '" OR reid:*', discogsId: '7&inc=x' }])
+
+		expect(matchRecords).toHaveBeenCalledWith([rumours])
+	})
+
+	it.each([
+		['a body that is not JSON', '['],
+		['a body that is not a list', rumours],
+		['a record with no title', [{ artist: 'Fleetwood Mac' }]],
+		['too many records', Array.from({ length: MATCH_LIMIT + 1 }, () => rumours)],
+	])('refuses %s, and reads nothing', async (_, body) => {
+		expect((await match(body)).status).toBe(404)
+
+		expect(matchRecords).not.toHaveBeenCalled()
 	})
 })

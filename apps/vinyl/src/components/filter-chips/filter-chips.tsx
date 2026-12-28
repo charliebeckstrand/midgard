@@ -10,12 +10,12 @@ import { FILTERS, FILTER_KEYS } from '../../utilities/record-filter'
 export type FilterChipsProps = {
 	filter: RecordFilter
 	onFilter: (filter: RecordFilter) => void
-	/** The button that opens the filter. It takes the focus when the last chip goes. */
-	filterButton: RefObject<HTMLButtonElement | null>
+	/** The element that takes the focus when the last chip goes. */
+	focusAfter: RefObject<HTMLElement | null>
 }
 
 /** The picks of the filter as chips that the user can remove. */
-export function FilterChips({ filter, onFilter, filterButton }: FilterChipsProps) {
+export function FilterChips({ filter, onFilter, focusAfter }: FilterChipsProps) {
 	const buttons = useRef<(HTMLButtonElement | null)[]>([])
 
 	const chips = FILTER_KEYS.flatMap((key) => (filter[key] ?? []).map((pick) => ({ key, pick })))
@@ -36,7 +36,7 @@ export function FilterChips({ filter, onFilter, filterButton }: FilterChipsProps
 						onRemove={() => {
 							const next = buttons.current[index + 1] ?? buttons.current[index - 1]
 
-							;(next ?? filterButton.current)?.focus()
+							;(next ?? focusAfter.current)?.focus()
 
 							onFilter({ ...filter, [key]: filter[key]?.filter((other) => other !== pick) })
 						}}

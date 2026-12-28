@@ -1,10 +1,8 @@
 'use client'
 
 import { useCollectionAddress } from '../../hooks/use-collection-address'
-import { useHeldFolders } from '../../queries/folders-queries'
-import { useHeldRecords } from '../../queries/records-queries'
-import { artistName } from '../../utilities/artist-credit'
-import { ALL_RECORDS, folderName } from '../../utilities/folders'
+import { usePageName } from '../../hooks/use-page-name'
+import { ALL_RECORDS } from '../../utilities/folders'
 import { FolderIcon } from '../folder-items'
 import { Trail } from '../trail'
 import { FolderRows } from './folder-rows'
@@ -18,11 +16,7 @@ import { FolderRows } from './folder-rows'
 export function PageTrail() {
 	const { artistId, folderId, showAll } = useCollectionAddress()
 
-	const records = useHeldRecords() ?? []
-
-	const folders = useHeldFolders() ?? []
-
-	const page = artistId === null ? folderName(folderId, folders) : artistName(artistId, records)
+	const page = usePageName()
 
 	return (
 		<>
