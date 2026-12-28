@@ -2,15 +2,7 @@
 
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import {
-	Drawer,
-	DrawerBody,
-	DrawerContent,
-	DrawerFooter,
-	DrawerHeader,
-	DrawerPanel,
-	DrawerTitle,
-} from 'ui/drawer'
+import { Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
 import { Field, Label } from 'ui/fieldset'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
 import { FormFilters, FormFiltersClear } from 'ui/modules/form'
@@ -47,51 +39,50 @@ function FilterForm({ records, filter, onFilter }: Omit<FilterDrawerProps, 'open
 	const count = filterRecords(records, draft).length
 
 	return (
-		// The form holds the footer too, because "Clear filters" reads its fields.
+		// The form holds the footer too, because "Clear filters" reads its fields. It has no box of
+		// its own, so on a low screen the body scrolls over the footer.
 		<FormFilters<RecordFilter>
 			aria-label="Filter"
 			value={draft}
 			onValueChange={setDraft}
-			className="min-h-0 flex-1"
+			className="contents"
 		>
-			<DrawerContent>
-				<DrawerBody>
-					<Columns columns={{ initial: 2, lg: 6 }} gap="xl" align="start" className="pb-6">
-						{FILTER_KEYS.map((key) => {
-							const { label, toText } = FILTERS[key]
+			<DrawerBody>
+				<Columns columns={{ initial: 2, lg: 6 }} gap="xl" align="start" className="pb-6">
+					{FILTER_KEYS.map((key) => {
+						const { label, toText } = FILTERS[key]
 
-							// The filter and not the draft, so that a pick stays in its list after the user removes it.
-							const picks = listPicks(key, records, filter)
+						// The filter and not the draft, so that a pick stays in its list after the user removes it.
+						const picks = listPicks(key, records, filter)
 
-							return (
-								<ColumnsItem key={key} span={SPANS[key] ?? 1}>
-									<Field name={key} disabled={picks.length === 0}>
-										<Label>{label}</Label>
+						return (
+							<ColumnsItem key={key} span={SPANS[key] ?? 1}>
+								<Field name={key} disabled={picks.length === 0}>
+									<Label>{label}</Label>
 
-										<Listbox<string> multiple placeholder="Any" displayValue={toText}>
-											{picks.map((pick) => (
-												<ListboxOption key={pick} value={pick}>
-													<ListboxLabel>{toText(pick)}</ListboxLabel>
-												</ListboxOption>
-											))}
-										</Listbox>
-									</Field>
-								</ColumnsItem>
-							)
-						})}
-					</Columns>
-				</DrawerBody>
+									<Listbox<string> multiple placeholder="Any" displayValue={toText}>
+										{picks.map((pick) => (
+											<ListboxOption key={pick} value={pick}>
+												<ListboxLabel>{toText(pick)}</ListboxLabel>
+											</ListboxOption>
+										))}
+									</Listbox>
+								</Field>
+							</ColumnsItem>
+						)
+					})}
+				</Columns>
+			</DrawerBody>
 
-				<DrawerFooter>
-					<Flex gap="sm" justify="end" full>
-						<FormFiltersClear variant="plain">Clear filters</FormFiltersClear>
+			<DrawerFooter>
+				<Flex gap="sm" justify="end" full>
+					<FormFiltersClear variant="plain">Clear filters</FormFiltersClear>
 
-						<Button color="blue" disabled={count === 0} onClick={() => onFilter(draft)}>
-							Show {formatRecordCount(count)}
-						</Button>
-					</Flex>
-				</DrawerFooter>
-			</DrawerContent>
+					<Button color="blue" disabled={count === 0} onClick={() => onFilter(draft)}>
+						Show {formatRecordCount(count)}
+					</Button>
+				</Flex>
+			</DrawerFooter>
 		</FormFilters>
 	)
 }
