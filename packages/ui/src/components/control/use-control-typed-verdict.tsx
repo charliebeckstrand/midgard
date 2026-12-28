@@ -42,8 +42,10 @@ type ControlTypedVerdictOptions = {
 }
 
 type ControlTypedVerdict = {
-	/** True while the field refuses its typed text. */
+	/** True while the field shows that it refuses its typed text. */
 	invalid: boolean
+	/** True while the field refuses its typed text, also in the exit of a panel, when the field does not show it. */
+	refused: boolean
 	/** Sets the verdict. While a press is down, the Message and the refusal of the form wait for its end, because they move the page. */
 	setInvalid: (invalid: boolean) => void
 	/** Drops the verdict for a value from outside. Safe to call during render. */
@@ -86,8 +88,12 @@ export function useControlTypedVerdict({
 	// `closed` marks a verdict that came after the panel around the field closed.
 	const [verdict, setVerdict] = useState({ invalid: false, held: false, closed: false })
 
+	const present = useIsPresent()
+
 	// The exit content reads its presence live, so a reopen shows the verdict.
-	const hidden = !useIsPresent() && verdict.closed
+	if (present && verdict.closed) setVerdict({ ...verdict, closed: false })
+
+	const hidden = !present && verdict.closed
 
 	const invalid = verdict.invalid && !hidden
 
@@ -133,6 +139,7 @@ export function useControlTypedVerdict({
 
 	return {
 		invalid,
+		refused: verdict.invalid,
 		setInvalid,
 		clear: () => {
 			setVerdict({ invalid: false, held: false, closed: false })

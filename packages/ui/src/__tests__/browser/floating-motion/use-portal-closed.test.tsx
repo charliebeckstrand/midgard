@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { CreditCardInputExpiry } from '../../../components/credit-card-input'
 import { DateInput } from '../../../components/date-input'
 import { Dialog, DialogClose, DialogPanel } from '../../../components/dialog'
 import { Drawer, DrawerClose, DrawerPanel } from '../../../components/drawer'
@@ -12,7 +13,7 @@ import {
 } from '../../../components/password-confirm'
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '../../../components/popover'
 import { Sheet, SheetClose, SheetPanel } from '../../../components/sheet'
-import { Form } from '../../../modules/form'
+import { Form, useFormActions } from '../../../modules/form'
 import { act, fireEvent, getSlot, renderUI, screen } from '../../helpers'
 
 /**
@@ -210,5 +211,66 @@ describe('usePortalClosed in a control with a message of its own (real engine, r
 		expect(field()).not.toHaveFocus()
 
 		expect(field()).toBeInvalid()
+	})
+
+	it('keeps the message of a reopen when the panel closes again', () => {
+		const view = (open: boolean) => (
+			<Dialog open={open}>
+				<DialogPanel aria-label="Panel">
+					<DateInput aria-label="Field" />
+				</DialogPanel>
+			</Dialog>
+		)
+
+		const { rerender } = renderUI(view(true))
+
+		act(() => field().focus())
+
+		fireEvent.change(field(), { target: { value: '05/0' } })
+
+		rerender(view(false))
+
+		rerender(view(true))
+
+		rerender(view(false))
+
+		expect(field()).toBeInvalid()
+	})
+
+	it('drops the hidden verdict of an expiry that a reset clears during the exit', () => {
+		let reset = () => {}
+
+		function Reset() {
+			reset = useFormActions().reset
+
+			return null
+		}
+
+		const view = (open: boolean) => (
+			<Dialog open={open}>
+				<DialogPanel aria-label="Panel">
+					<Form defaultValues={{ expiry: '' }}>
+						<CreditCardInputExpiry name="expiry" aria-label="Field" />
+						<Reset />
+					</Form>
+				</DialogPanel>
+			</Dialog>
+		)
+
+		const { rerender } = renderUI(view(true))
+
+		act(() => field().focus())
+
+		fireEvent.change(field(), { target: { value: '12/' } })
+
+		rerender(view(false))
+
+		act(() => reset())
+
+		rerender(view(true))
+
+		expect(field()).toHaveValue('')
+
+		expect(field()).not.toBeInvalid()
 	})
 })
