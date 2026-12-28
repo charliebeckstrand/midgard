@@ -244,13 +244,13 @@ function collect(element: Element, layer: number | null, elements: Element[]) {
 }
 
 /**
- * Whether a filter on `element` moves or resizes a fixed element in it. The fixed
- * element changes when the filter makes `element` its containing block, in place of the
- * viewport or of a containing block that is already in `element`. A portal with
- * no height at the top of the page keeps the place of a fixed overlay, and takes
- * its height. The check
- * sets a filter that paints nothing, reads the boxes, and sets the old filter
- * back, before a paint.
+ * Whether a filter on `element` moves or resizes a fixed element in it. The
+ * fixed element changes when the filter makes `element` its containing block, in
+ * place of the viewport or of a containing block that is already in `element`. A
+ * fixed overlay in a portal at the top of the page keeps its place, but it takes
+ * the height of the portal, so the check reads the size too. The check sets a
+ * filter that paints nothing, reads the boxes, and sets the old filter back,
+ * before a paint.
  *
  * @internal
  */

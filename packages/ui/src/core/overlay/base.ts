@@ -38,8 +38,9 @@
  * filter on the root takes the blur from a glass panel. When the lower overlay
  * closes, it has no dim at once, also while the top overlay is open or plays its
  * exit. Its root has {@link CLOSED_OVERLAY_ATTRIBUTE} for its exit. With a filter
- * on the panel that slides out, WebKit paints the slide in a buffer of the filter. On iOS, that buffer clips the panel to the part above the
- * on-screen keyboard, and the slide drops frames.
+ * on the panel that slides out, WebKit paints the slide in a buffer of the
+ * filter. On iOS, that buffer clips the panel to the part above the on-screen
+ * keyboard, and the slide drops frames.
  */
 
 import type { PluginCreator } from 'tailwindcss/plugin'

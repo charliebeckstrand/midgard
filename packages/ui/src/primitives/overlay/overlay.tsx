@@ -384,8 +384,9 @@ export function Overlay({
 	const panel = (
 		<div
 			ref={setPanel}
-			data-slot="overlay"
 			{...props}
+			// The dim of an overlay above reads this anchor, so it comes after the spread (CONVENTIONS.md §3.9).
+			data-slot="overlay"
 			// A modal overlay focuses its root at the open (`useInitialFocus`).
 			// A script focus only: Tab does not stop on the root.
 			tabIndex={-1}
