@@ -11,6 +11,7 @@ import {
 	CommandPaletteItem,
 	CommandPaletteItems,
 	CommandPaletteLabel,
+	CommandPaletteNote,
 	CommandPaletteText,
 	useCommandPaletteDeferredQuery,
 } from '../../components/command-palette'
@@ -1424,6 +1425,72 @@ describe('CommandPaletteItem', () => {
 		expect(onMouseDown).toHaveBeenCalledTimes(1)
 
 		expect(onMouseDown).toHaveReturnedWith(false)
+	})
+})
+
+describe('CommandPaletteNote', () => {
+	it('is a disabled option that does not dim', () => {
+		renderUI(
+			<CommandPalette open onOpenChange={() => {}}>
+				<CommandPaletteNote>Loading</CommandPaletteNote>
+			</CommandPalette>,
+		)
+
+		const note = screen.getByRole('option', { name: 'Loading' })
+
+		expect(note).toHaveAttribute('data-slot', 'command-palette-note')
+
+		expect(note).toHaveAttribute('aria-disabled', 'true')
+
+		// Each rule that dims a row reads this mark.
+		expect(note).not.toHaveAttribute('data-disabled')
+	})
+
+	it('is skipped by the highlight, so Enter runs the command after it', async () => {
+		const onAction = vi.fn()
+
+		renderUI(
+			<CommandPalette open onOpenChange={() => {}}>
+				<CommandPaletteNote>Loading</CommandPaletteNote>
+				<CommandPaletteItem onAction={onAction}>Run</CommandPaletteItem>
+			</CommandPalette>,
+		)
+
+		await inputFocused()
+
+		await setupUser().keyboard('{ArrowDown}')
+
+		expect(screen.getByRole('combobox')).toHaveActiveDescendant(
+			screen.getByRole('option', { name: 'Run' }),
+		)
+
+		await setupUser().keyboard('{Enter}')
+
+		expect(onAction).toHaveBeenCalledTimes(1)
+	})
+
+	it('counts as a result, so the palette does not say that there is none', async () => {
+		renderUI(
+			<CommandPalette open onOpenChange={() => {}}>
+				<CommandPaletteNote>Loading</CommandPaletteNote>
+			</CommandPalette>,
+		)
+
+		await inputFocused()
+
+		await setupUser().keyboard('x')
+
+		expect(getSlot(document.body, 'command-palette-no-results')).toBeEmptyDOMElement()
+
+		expect(screen.getByRole('combobox')).toBeExpanded()
+	})
+
+	it('takes a className of the caller', () => {
+		const { container } = renderUI(
+			<CommandPaletteNote className="mt-4">Loading</CommandPaletteNote>,
+		)
+
+		expect(bySlot(container, 'command-palette-note')).toHaveClass('mt-4')
 	})
 })
 

@@ -7,6 +7,7 @@ import {
 	CommandPaletteHeading,
 	CommandPaletteItem,
 	CommandPaletteLabel,
+	CommandPaletteNote,
 	CommandPaletteText,
 	useCommandPaletteDeferredQuery,
 } from 'ui/command-palette'
@@ -142,7 +143,7 @@ function LoadStatusRow({ query, status }: { query: string; status: LoadStatus | 
 	useA11yAnnouncements(shown?.text)
 
 	return shown === null ? null : (
-		<CommandPaletteItem disabled className="disabled:opacity-100 data-disabled:opacity-100">
+		<CommandPaletteNote>
 			{shown.loading ? (
 				<>
 					<Loading variant="dots" aria-hidden="true" />
@@ -152,7 +153,7 @@ function LoadStatusRow({ query, status }: { query: string; status: LoadStatus | 
 			) : (
 				<CommandPaletteDescription>{shown.text}</CommandPaletteDescription>
 			)}
-		</CommandPaletteItem>
+		</CommandPaletteNote>
 	)
 }
 
