@@ -10,7 +10,12 @@ import { importDraft, leaveOutHeld, splitImport } from '../utilities/import-reco
 import { COLLECTION_SCOPE, refreshCollection } from './snapshots-queries'
 
 /** What an import added: the ids of its records, and those of the folders that it made. */
-export type ImportResult = { recordIds: string[]; folderIds: string[] }
+export type ImportResult = {
+	recordIds: string[]
+	folderIds: string[]
+	/** Whether the import took a snapshot first, which is another way back. */
+	hasSnapshot?: boolean
+}
 
 function folderKey(name: string): string {
 	return name.trim().toLowerCase()
@@ -48,8 +53,9 @@ async function makeFolders(
 /**
  * Adds the records that the collection does not have, each one in its folder.
  * It reads the collection first, because an earlier try can have added some of
- * them. Then it takes a snapshot, which the user can restore, and an import with
- * no snapshot adds nothing.
+ * them. Then it takes a snapshot, which the user can restore, and an import whose
+ * snapshot fails adds nothing. A collection with no record has nothing to restore,
+ * so it takes none.
  */
 async function sendImport({ entries, added }: ImportTry) {
 	const [held, folders] = await Promise.all([fetchRecords(), fetchFolders()])
@@ -58,7 +64,11 @@ async function sendImport({ entries, added }: ImportTry) {
 
 	if (left.length === 0) return
 
-	await takeSnapshot()
+	if (held.length > 0) {
+		await takeSnapshot()
+
+		added.hasSnapshot = true
+	}
 
 	const folderIds = await makeFolders(
 		left.flatMap(({ record }) => record.folder ?? []),
