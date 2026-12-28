@@ -203,7 +203,7 @@ export function PanelSurface({
 	const { root, props } = splitRoot(rest)
 
 	// The root holds the state. One setter drives the Overlay and the close parts.
-	const { open, setOpen, panelId, paneId } = usePanelState()
+	const { open, setOpen, canClose, panelId, paneId } = usePanelState()
 
 	// The Surfaces setting of the reader sets the glass cascade and the dim of the page.
 	const surface = useReaderGlass()
@@ -218,7 +218,13 @@ export function PanelSurface({
 
 	// A swipe closes the panel through the setter of the root, so a check in the
 	// panel, such as a form with unsaved work, asks first.
-	const swipeRef = usePanelSwipe(swipe, open, () => setOpen(false), travel)
+	const swipeRef = usePanelSwipe({
+		enabled: swipe,
+		open,
+		canDismiss: canClose,
+		onDismiss: () => setOpen(false),
+		travel,
+	})
 
 	const panelRef = useComposedRefs(swipeRef, ref)
 

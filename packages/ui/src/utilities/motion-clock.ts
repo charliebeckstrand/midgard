@@ -29,8 +29,8 @@ export function afterPaint(run: () => void): () => void {
 
 /**
  * Plays `keyframes` on `element` at even steps over `duration` ms, in the
- * animation engine of the browser. The engine keeps its frames while React
- * renders. The animations that one task starts have one clock.
+ * animation engine of the browser. The engine of Chromium keeps its frames while
+ * React renders, and WebKit can hold the animation for that time. The animations that one task starts have one clock.
  *
  * The animation leaves its element at the end, so give the element the style of
  * the last keyframe first.

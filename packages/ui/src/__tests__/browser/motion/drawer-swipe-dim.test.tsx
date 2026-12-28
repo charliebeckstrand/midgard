@@ -267,7 +267,11 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		lift()
 
-		const dims = await sampleDim(page)
+		// The dim of an overlay that unmounts fades after its mark goes.
+		const dims = await sampleDim(
+			page,
+			() => !page.hasAttribute('data-page-dim') && page.getAnimations().length === 0,
+		)
 
 		expect(dims.filter((dim) => dim > 0.02 && dim < 0.48).length).toBeGreaterThan(1)
 	})
