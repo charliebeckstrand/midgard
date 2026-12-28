@@ -54,7 +54,8 @@ it('sends a guest to the sign-in, and not to the error of the refused read', asy
 		throw new Error(`redirect to /login for ${returnTo}`)
 	})
 
-	await expect(open('?record=r1')).rejects.toThrow('redirect to /login for /?record=r1')
+	// Next adds the param to the request of a link in the app.
+	await expect(open('?_rsc=x')).rejects.toThrow('redirect to /login for undefined')
 })
 
 it('tells that the gateway does not answer', async () => {

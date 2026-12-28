@@ -32,9 +32,9 @@ export type OwnCollection = {
  *
  * @remarks
  * The reads start together and do not wait for the check of the session, because
- * the gateway checks the session of each read itself. Another reader leaves the
- * lists with no reader, and has an answer before them: a guest has no session,
- * and another user has a collection with another id.
+ * the gateway checks the session of each read itself. The answer to a guest and
+ * to another user does not wait for the lists: a guest has no session, and
+ * another user has a collection with another id.
  */
 export const readOwnCollection = cache(async (id: string): Promise<OwnCollection | undefined> => {
 	const reach = readSharing()
@@ -44,7 +44,7 @@ export const readOwnCollection = cache(async (id: string): Promise<OwnCollection
 		requireGateway('/api/vinyl/folders', () => mimir.GET('/api/vinyl/folders')),
 	])
 
-	// Node reports a refused promise that nothing reads.
+	// An answer can come before the reads, and Node reports a refused promise that nothing awaits.
 	for (const read of [reach, lists]) read.catch(() => {})
 
 	const session = await getSession()

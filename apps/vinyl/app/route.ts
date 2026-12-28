@@ -11,8 +11,6 @@ import { readSharing } from '@/server/collection'
  * page with `200`, and the browser then goes on only after it loads the scripts.
  */
 export async function GET(request: NextRequest): Promise<Response> {
-	const { search } = request.nextUrl
-
 	const sharing = readSharing()
 
 	// The redirect of an ended session leaves the read with no reader, and Node
@@ -20,11 +18,12 @@ export async function GET(request: NextRequest): Promise<Response> {
 	sharing.catch(() => {})
 
 	try {
-		await requireSession(search && `/${search}`)
+		// With no return address: that of a link in the app has the `_rsc` param of Next, which must not show later.
+		await requireSession()
 
 		const { id } = await sharing
 
-		redirect(`/collection/${id}${search}`)
+		redirect(`/collection/${id}${request.nextUrl.search}`)
 	} catch (error) {
 		if (!(error instanceof GatewayError)) throw error
 
