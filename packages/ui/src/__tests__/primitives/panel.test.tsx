@@ -3,7 +3,12 @@ import type { ReactElement } from 'react'
 import { useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { PanelCloseCheck } from '../../primitives/panel/context'
-import { PanelA11yContext, usePanelA11y, usePanelCloseCheck } from '../../primitives/panel/context'
+import {
+	PanelA11yContext,
+	usePanelA11y,
+	usePanelCloseCheck,
+	usePanelState,
+} from '../../primitives/panel/context'
 import { PanelClose } from '../../primitives/panel/panel-close'
 import { PanelRoot } from '../../primitives/panel/panel-root'
 import { PanelTrigger } from '../../primitives/panel/panel-trigger'
@@ -215,6 +220,35 @@ describe('PanelRoot close checks', () => {
 		close()
 
 		expect(onOpenChange).not.toHaveBeenCalled()
+	})
+
+	it('asks no check at an open', () => {
+		const check = vi.fn(() => false)
+
+		const onOpenChange = vi.fn()
+
+		function Opener() {
+			const { setOpen } = usePanelState()
+
+			return (
+				<button type="button" onClick={() => setOpen(true)}>
+					Open
+				</button>
+			)
+		}
+
+		renderUI(
+			<PanelRoot open={false} onOpenChange={onOpenChange}>
+				<Check check={check} />
+				<Opener />
+			</PanelRoot>,
+		)
+
+		fireEvent.click(screen.getByText('Open'))
+
+		expect(check).not.toHaveBeenCalled()
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true)
 	})
 
 	it('asks the checks after a question that passes', async () => {

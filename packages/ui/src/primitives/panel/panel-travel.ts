@@ -172,8 +172,12 @@ export type PanelTravel = {
 	 * gives ends the wait.
 	 */
 	close: (onGone: () => void) => () => void
-	/** Starts the travel now, from the place of the panel at `velocity` px per second away from its rest. */
-	go: (to: 'rest' | 'hidden', velocity?: number) => void
+	/**
+	 * Starts the travel now, from the place of the panel at `velocity` px per second away
+	 * from its rest. It calls `onEnd` at the end of the travel. A travel that another one or
+	 * a finger stops does not end.
+	 */
+	go: (to: 'rest' | 'hidden', velocity?: number, onEnd?: () => void) => void
 	/** Whether a travel runs. */
 	isMoving: () => boolean
 	/** Whether a travel or a finger has the panel off its rest. */
@@ -199,12 +203,13 @@ export type PanelTravel = {
  * start in the middle of its slide. For that frame, the panel holds its place, in
  * a layer that the frame paints. A travel that already runs goes on.
  *
- * Each close takes the time of an exit, also for a panel that did not start to
- * show. The trigger takes no Enter until the overlay leaves the page
+ * A panel that a finger threw off its edge is gone before its close, so that close
+ * ends at once. Each other close takes the time of an exit, also for a panel that did
+ * not start to show. The trigger takes no Enter until the overlay leaves the page
  * (`useFocusReturn`), so a fast second Enter does not open it again.
  *
- * The travel runs in the animation engine of the browser, so it keeps its frames
- * while React renders. The place is a percentage of the panel, so a panel that
+ * The travel runs in the animation engine of the browser, so in Chromium it keeps its
+ * frames while React renders. WebKit can hold it for that time (`usePanelSwipe`). The place is a percentage of the panel, so a panel that
  * grows during the slide stays on its way. The panel rests with no `translate` and
  * no layer. Such a style makes the panel a containing block for fixed descendants.
  *
@@ -228,6 +233,9 @@ export function createPanelTravel({
 
 	let running: Travel | null = null
 
+	/** Whether a travel took the panel off its edge, and nothing moved it since. */
+	let isGone = false
+
 	let onArrive = () => {}
 
 	let onGone = () => {}
@@ -241,6 +249,8 @@ export function createPanelTravel({
 	/** Puts the panel at `next`, in a layer of its own. */
 	function put(next: Place) {
 		place = next
+
+		isGone = false
 
 		if (!panel) return
 
@@ -289,6 +299,8 @@ export function createPanelTravel({
 	/** Ends at the rest, or hidden. */
 	function land(to: Travel['to']) {
 		if (to === 'hidden') {
+			isGone = true
+
 			onGone()
 
 			return
@@ -340,7 +352,7 @@ export function createPanelTravel({
 		}))
 	}
 
-	function go(to: Travel['to'], velocity = 0) {
+	function go(to: Travel['to'], velocity = 0, onEnd = () => {}) {
 		if (!panel || running?.to === to) return
 
 		const from = stop()
@@ -356,6 +368,8 @@ export function createPanelTravel({
 
 		if (!end) {
 			land(to)
+
+			onEnd()
 
 			return
 		}
@@ -381,6 +395,8 @@ export function createPanelTravel({
 			running = null
 
 			land(to)
+
+			onEnd()
 		})
 	}
 
@@ -427,6 +443,22 @@ export function createPanelTravel({
 			}
 
 			if (running?.to === 'hidden') return stopWaiting
+
+			if (isGone) {
+				// The close runs in a layout effect, and the owner of the exit takes its end only
+				// after the effects of that commit.
+				let waits = true
+
+				queueMicrotask(() => {
+					if (waits) gone()
+				})
+
+				return () => {
+					waits = false
+
+					stopWaiting()
+				}
+			}
 
 			if (!running) hold(place)
 

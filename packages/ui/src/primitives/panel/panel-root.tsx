@@ -25,6 +25,31 @@ export type PanelRootProps = {
 }
 
 /**
+ * Asks each of `checks` up to the first one that holds the close. A check that
+ * passes after a question passes at once the next time, so the checks then start
+ * again, and `close` runs when each of them passes.
+ *
+ * @returns Whether each check passes now. It does not run `close` then.
+ */
+function askChecks(checks: ReadonlySet<PanelCloseCheck>, close: () => void): boolean {
+	for (const check of checks) {
+		const passed = check()
+
+		if (passed === true) continue
+
+		if (passed !== false) {
+			passed.then((closes) => {
+				if (closes && askChecks(checks, close)) close()
+			})
+		}
+
+		return false
+	}
+
+	return true
+}
+
+/**
  * The root that holds the open state of a panel and gives it to the trigger and
  * the panel, which read it with {@link usePanelState}. Controlled when `open` is
  * set, and uncontrolled from `defaultOpen` when it is not. It renders no element.
@@ -55,37 +80,20 @@ export function PanelRoot({ open, defaultOpen, onOpenChange, children }: PanelRo
 		[checks],
 	)
 
+	const canClose = useCallback(
+		() => askChecks(checks, () => setOpenState(false)),
+		[checks, setOpenState],
+	)
+
 	const setOpen = useCallback(
 		(next: boolean) => {
-			function close(): boolean {
-				for (const check of checks) {
-					const passed = check()
+			if (!next && !canClose()) return false
 
-					if (passed === true) continue
-
-					// A check that passes after a question passes at once the next time,
-					// so the close starts again and reaches the checks after it.
-					if (passed !== false) {
-						passed.then((closes) => {
-							if (closes) close()
-						})
-					}
-
-					return false
-				}
-
-				setOpenState(false)
-
-				return true
-			}
-
-			if (!next) return close()
-
-			setOpenState(true)
+			setOpenState(next)
 
 			return true
 		},
-		[checks, setOpenState],
+		[canClose, setOpenState],
 	)
 
 	const panelId = useId()
@@ -93,8 +101,8 @@ export function PanelRoot({ open, defaultOpen, onOpenChange, children }: PanelRo
 	const paneId = useId()
 
 	const value = useMemo(
-		() => ({ open: resolvedOpen, setOpen, panelId, paneId }),
-		[resolvedOpen, setOpen, panelId, paneId],
+		() => ({ open: resolvedOpen, setOpen, canClose, panelId, paneId }),
+		[resolvedOpen, setOpen, canClose, panelId, paneId],
 	)
 
 	return (

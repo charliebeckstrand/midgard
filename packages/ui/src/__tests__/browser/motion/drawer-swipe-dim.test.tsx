@@ -267,7 +267,11 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		lift()
 
-		const dims = await sampleDim(page)
+		// The dim of an overlay that unmounts fades after its mark goes.
+		const dims = await sampleDim(
+			page,
+			() => !page.hasAttribute('data-page-dim') && page.getAnimations().length === 0,
+		)
 
 		expect(dims.filter((dim) => dim > 0.02 && dim < 0.48).length).toBeGreaterThan(1)
 	})
@@ -366,7 +370,7 @@ describe('Drawer swipe and the dim of the page', () => {
 				panel.getAnimations().length === 0,
 		)
 
-		// The page is at 0.2 at the release. The throw runs for the frames before the question.
+		// The page is at 0.2 at the release. The form holds the close, so no throw clears it.
 		expect(Math.min(...dims)).toBeGreaterThan(0.1)
 
 		// The question dims the page in more than one step.

@@ -9,7 +9,7 @@ export type Playing = {
 /**
  * Calls `run` when the browser has painted the changes of this task. Use it to
  * start an animation that must not run during the work of the frame of a commit,
- * or to start a long render after the first frame of an animation.
+ * or to start a long render after the end of an animation.
  *
  * A frame runs its callbacks before it paints. The first callback is thus in the
  * frame of this task, and the second one is after its paint. Do not wait for the
@@ -29,8 +29,9 @@ export function afterPaint(run: () => void): () => void {
 
 /**
  * Plays `keyframes` on `element` at even steps over `duration` ms, in the
- * animation engine of the browser. The engine keeps its frames while React
- * renders. The animations that one task starts have one clock.
+ * animation engine of the browser. The engine of Chromium keeps its frames while
+ * React renders, and WebKit can hold the animation for that time. The animations
+ * that one task starts have one clock.
  *
  * The animation leaves its element at the end, so give the element the style of
  * the last keyframe first.
