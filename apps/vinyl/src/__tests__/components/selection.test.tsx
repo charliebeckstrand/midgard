@@ -383,31 +383,39 @@ describe.each([
 	})
 })
 
-it('stacks the covers of the last three records, the last one on top', () => {
-	setup()
+/** What the stack shows, from the bottom item to the top one: an album, the count, or nothing in an empty sleeve. */
+const stack = () =>
+	[...(bar() as HTMLElement).querySelectorAll('[aria-hidden] > .absolute')].map(
+		(item) => /album-\d/.exec(item.querySelector('img')?.src ?? '')?.[0] ?? item.textContent,
+	)
 
-	/** The records of the stack, from the bottom one to the top one. */
-	const stack = () =>
-		[...(bar() as HTMLElement).querySelectorAll('[aria-hidden] > .absolute')].map((cover) => [
-			/left-\d/.exec(cover.className)?.[0],
-			/album-\d/.exec(cover.querySelector('img')?.src ?? '')?.[0],
-		])
+/** Five records, each with its own cover. */
+const five = [
+	...records,
+	...[4, 5].map((n) =>
+		makeRecord({ id: `r${n}`, title: `Live ${n}`, cover: { kind: 'release', id: `album-${n}` } }),
+	),
+]
 
-	// The page has the newest record first, and the presses go from the last row to the first.
+it('keeps the first three covers in the stack, and counts the others', () => {
+	setup('/', gridCookie, five)
+
+	// The presses go from the last row to the first, and the stack has their order.
 	select('Amnesiac', 'Kid A')
 
-	expect(stack()).toEqual([
-		['left-0', 'album-3'],
-		['left-4', 'album-2'],
-	])
+	expect(stack()).toEqual(['album-3', 'album-2'])
 
 	select('In Rainbows')
 
-	expect(stack()).toEqual([
-		['left-0', 'album-3'],
-		['left-4', 'album-2'],
-		['left-8', 'album-1'],
-	])
+	expect(stack()).toEqual(['album-3', 'album-2', 'album-1'])
+
+	select('Live 4')
+
+	expect(stack()).toEqual(['album-3', 'album-2', 'album-1', '+1'])
+
+	select('Amnesiac')
+
+	expect(stack()).toEqual(['album-2', 'album-1', 'album-4'])
 })
 
 it.each([
@@ -425,27 +433,25 @@ it.each([
 	expect(bar()?.querySelector('img')?.src).toBe(picture)
 })
 
-it('stacks empty sleeves for each record of the page, when they are more than the stack holds', async () => {
-	const fourth = makeRecord({ id: 'r4', title: 'Hail', cover: { kind: 'release', id: 'album-4' } })
+it('stacks empty sleeves for each record of the page, when they are more than the stack holds', () => {
+	setup('/', gridCookie, five)
 
-	setup('/', gridCookie, [...records, fourth])
+	fireEvent.click(checkbox('Select all rows'))
 
-	const stack = () => [
-		(bar() as HTMLElement).querySelectorAll('[aria-hidden] > .absolute').length,
-		(bar() as HTMLElement).querySelectorAll('img').length,
-	]
+	expect(stack()).toEqual(['', '', ''])
 
-	select('In Rainbows', 'Kid A', 'Amnesiac')
+	select('Live 5')
 
-	expect(stack()).toEqual([3, 3])
+	// The order is that of the page.
+	expect(stack()).toEqual(['album-1', 'album-4', 'album-2', '+1'])
+})
 
-	select('Hail')
+it('stacks the covers of a page with three records', () => {
+	setup()
 
-	expect(stack()).toEqual([3, 0])
+	fireEvent.click(checkbox('Select all rows'))
 
-	select('Hail')
-
-	expect(stack()).toEqual([3, 3])
+	expect(stack()).toEqual(['album-1', 'album-2', 'album-3'])
 })
 
 it('stays when the last checkbox of the Grid goes', () => {

@@ -36,8 +36,8 @@ type RecordCardProps = {
 }
 
 /**
- * One cover of the wall. The memo keeps a press on one cover from rendering each
- * other cover of a large collection.
+ * One cover of the wall. While the user selects, the memo keeps a press on one
+ * cover from rendering each other cover of a large collection.
  */
 const RecordCard = memo(function RecordCard({
 	record,

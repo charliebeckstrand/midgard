@@ -34,7 +34,7 @@ export type SelectionBarProps = {
 
 /**
  * The card at the bottom of the page while the user selects records: the covers
- * of the last ones, and what to do with them all. The bar at the top stays as
+ * of the first ones, and what to do with them all. The bar at the top stays as
  * it is. The card slides in and out in an `AnimatePresence` under a `MotionRoot`.
  */
 export function SelectionBar({ selection, total, inGrid, onClear }: SelectionBarProps) {
