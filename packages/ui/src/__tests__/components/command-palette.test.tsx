@@ -1383,6 +1383,7 @@ describe('CommandPaletteItem', () => {
 	it.each([
 		['a group heading', () => screen.getByText('Recent')],
 		['the gap between the rows', () => screen.getByRole('group')],
+		['a note', () => getSlot(document.body, 'command-palette-note')],
 		['the no-results status', () => getSlot(document.body, 'command-palette-no-results')],
 	])('keeps focus on the input when %s is pressed', async (_, target) => {
 		renderUI(
@@ -1390,6 +1391,7 @@ describe('CommandPaletteItem', () => {
 				<CommandPaletteGroup>
 					<CommandPaletteHeading>Recent</CommandPaletteHeading>
 					<CommandPaletteItem>Run</CommandPaletteItem>
+					<CommandPaletteNote>Loading</CommandPaletteNote>
 				</CommandPaletteGroup>
 			</CommandPalette>,
 		)
