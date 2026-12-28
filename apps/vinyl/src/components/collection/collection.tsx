@@ -45,15 +45,15 @@ function NoRecords({ text, children }: { text: string; children: ReactNode }) {
 
 /** Props for {@link Bars}. */
 type BarsProps = CollectionBarProps & {
-	/** The records that the user can select. */
-	records: readonly VinylRecord[]
 	selection: RecordSelection
 	/** Ends the selection. */
 	onClear: () => void
 }
 
 /** The bar of the collection, or that of the selection while the user selects. Both are in one cell, so the records stay in place. */
-function Bars({ records, selection, onClear, ...props }: BarsProps) {
+function Bars({ selection, onClear, ...props }: BarsProps) {
+	const { records } = props
+
 	return (
 		<div className="grid *:col-start-1 *:row-start-1 *:min-w-0">
 			<div className={selection.active ? 'invisible' : undefined}>

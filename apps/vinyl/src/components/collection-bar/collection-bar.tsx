@@ -7,11 +7,17 @@ import { useA11yAnnouncements } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Flex } from 'ui/structure/flex'
+import { usePageName } from '../../hooks/use-page-name'
+import type { VinylRecord } from '../../types'
+import { ALL_RECORDS } from '../../utilities/folders'
 import { useCollectionSettings } from '../collection-settings'
+import { RecordsMenu } from '../records-menu'
 import { SortMenu } from './sort-menu'
 
 /** Props for {@link CollectionBar}. */
 export type CollectionBarProps = {
+	/** The records of the page, in their order. */
+	records: readonly VinylRecord[]
 	/** How many records there are, in words. The live region tells it with a filter on. */
 	result: string
 	/** Whether a filter is on. */
@@ -32,6 +38,7 @@ export type CollectionBarProps = {
  * for the columns. A row there has no checkbox until the user starts to select.
  */
 export function CollectionBar({
+	records,
 	result,
 	filtered,
 	onFilter,
@@ -40,6 +47,8 @@ export function CollectionBar({
 	onManageColumns,
 }: CollectionBarProps) {
 	const { settings, changeSettings } = useCollectionSettings()
+
+	const page = usePageName()
 
 	const isGrid = settings.view === 'grid'
 
@@ -91,6 +100,8 @@ export function CollectionBar({
 						Columns
 					</Button>
 				)}
+
+				<RecordsMenu title={page ?? ALL_RECORDS} records={records} />
 			</Flex>
 		</Flex>
 	)

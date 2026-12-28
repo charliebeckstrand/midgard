@@ -1,6 +1,6 @@
 'use client'
 
-import { Ellipsis, FolderInput, ListChecks, Trash, X } from 'lucide-react'
+import { FolderInput, ListChecks, Trash, X } from 'lucide-react'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from 'ui/menu'
@@ -11,6 +11,7 @@ import { useRemoveRecords } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { formatRecordCount } from '../../utilities/record-count'
 import { MoveItems } from '../folder-items'
+import { RecordsMenu } from '../records-menu'
 
 /** Props for {@link SelectionBar}. */
 export type SelectionBarProps = {
@@ -85,20 +86,12 @@ export function SelectionBar({ records, total, onSelectAll, onClear }: Selection
 					<span className="max-sm:hidden">Remove</span>
 				</Button>
 
-				<Menu placement="bottom-end">
-					<MenuTrigger>
-						<Button variant="flush" aria-label="More" className="sm:hidden">
-							<Icon icon={<Ellipsis />} />
-						</Button>
-					</MenuTrigger>
-
-					<MenuContent title={`${records.length} selected`}>
-						<MenuItem onAction={onSelectAll}>
-							<Icon icon={<ListChecks />} />
-							<MenuLabel>Select all ({total})</MenuLabel>
-						</MenuItem>
-					</MenuContent>
-				</Menu>
+				<RecordsMenu title="Selected records" records={records}>
+					<MenuItem onAction={onSelectAll} className="sm:hidden">
+						<Icon icon={<ListChecks />} />
+						<MenuLabel>Select all ({total})</MenuLabel>
+					</MenuItem>
+				</RecordsMenu>
 			</Flex>
 		</Flex>
 	)

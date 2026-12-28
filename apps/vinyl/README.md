@@ -54,6 +54,10 @@ A phone has them only while the user selects.
 A press on "Select" starts that, and then a press on a row selects its record.
 A change of the view, the filter, the folder, or the artist clears the selection.
 
+The menu "More" downloads the records of the page as CSV or Excel, and that of the selection downloads the selected ones (`src/components/records-menu`).
+The file keeps the order of the page, and has each field of a record, also those that the Grid hides (`src/utilities/export-columns.ts`).
+It has no pictures and no tracks.
+
 One press adds a pressing of the catalog, with no form.
 `src/utilities/release-draft.ts` copies what MusicBrainz tells about it, because the collection must not change or go empty when MusicBrainz does.
 After an add, the same button is Undo.
