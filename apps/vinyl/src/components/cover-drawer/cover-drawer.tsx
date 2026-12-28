@@ -63,13 +63,7 @@ function CoverTile({
 		>
 			<Stack gap="sm">
 				<span className="relative">
-					<CoverArt
-						src={coverUrl(cover, 500)}
-						className={cn(
-							'aspect-square w-full',
-							chosen && 'outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-500',
-						)}
-					/>
+					<CoverArt src={coverUrl(cover, 500)} picked={chosen} className="aspect-square w-full" />
 
 					{chosen && <PickMark picked className="absolute end-1.5 top-1.5 size-6" />}
 				</span>
