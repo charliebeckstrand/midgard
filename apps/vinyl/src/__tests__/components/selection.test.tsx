@@ -200,6 +200,16 @@ it('shows each action as its icon alone on a phone, with its name', () => {
 	}
 })
 
+it('gives the Move icon the color of the text, and not a muted one', () => {
+	setup()
+
+	select('Kid A')
+
+	expect(within(bar() as HTMLElement).getByRole('button', { name: 'Move' })).toHaveClass(
+		'text-inherit',
+	)
+})
+
 it('selects with a press on a row after the button of a phone', async () => {
 	setup()
 

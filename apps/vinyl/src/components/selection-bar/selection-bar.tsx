@@ -62,7 +62,7 @@ export function SelectionBar({ records, total, onSelectAll, onClear }: Selection
 			<Flex align="center" gap="lg">
 				<Menu placement="bottom-end">
 					<MenuTrigger>
-						<Button variant="flush" aria-label="Move" disabled={none}>
+						<Button variant="flush" color="inherit" aria-label="Move" disabled={none}>
 							<Icon icon={<FolderInput />} />
 
 							<span className="max-sm:hidden">Move</span>
