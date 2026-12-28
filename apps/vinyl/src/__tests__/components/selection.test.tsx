@@ -14,8 +14,9 @@ import { SETTINGS_COOKIE, formatSettings, parseSettings } from '../../utilities/
 import { FOLDERS, makeRecord } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
-	fetchRecord: vi.fn(() => new Promise(() => {})),
+	fetchRecord: vi.fn(),
 	fetchRecords: vi.fn(),
+	fetchTracks: vi.fn(() => new Promise(() => {})),
 	removeRecords: vi.fn(),
 	saveRecord: vi.fn(),
 }))
@@ -101,6 +102,8 @@ function setup(address = '/', cookie = gridCookie, shown = records) {
 // The code of the Grid loads on its first render, so the tests start with it loaded.
 beforeAll(async () => {
 	setup()
+
+	await vi.dynamicImportSettled()
 
 	await screen.findByRole('grid')
 

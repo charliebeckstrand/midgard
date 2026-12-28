@@ -97,20 +97,38 @@ function setup() {
 	}
 }
 
-it('puts a new record first in the list with no tracks, and keeps its tracks for the drawer', async () => {
+it('puts a new record first in the list with no tracks, and its tracks with the others', async () => {
 	const { read, visit } = setup()
 
 	visit()
 
+	act(() => read().client.setQueryData(recordKeys.tracks, []))
+
 	await act(() => read().add(releaseDraft(makeRelease())))
 
-	const { tracks: _, ...listed } = added
+	const { tracks, ...listed } = added
 
 	await waitFor(() => expect(read().records).toEqual([listed, old]))
 
-	expect(read().client.getQueryData(recordKeys.one('new'))).toEqual(added)
+	expect(read().client.getQueryData(recordKeys.tracks)).toEqual([{ id: 'new', tracks }])
 
 	expect(fetchRecords).not.toHaveBeenCalled()
+})
+
+it('keeps a new record that brings no tracks out of the tracks, so the catalog is asked for those of its album', async () => {
+	vi.mocked(createRecord).mockResolvedValue({ ...added, tracks: [] })
+
+	const { read, ids, visit } = setup()
+
+	visit()
+
+	act(() => read().client.setQueryData(recordKeys.tracks, []))
+
+	await act(() => read().add(releaseDraft(makeRelease())))
+
+	await waitFor(() => expect(ids()).toEqual(['new', 'old']))
+
+	expect(read().client.getQueryData(recordKeys.tracks)).toEqual([])
 })
 
 it('gives the held records to a component outside the collection', async () => {
@@ -197,6 +215,4 @@ it('writes one change at a time on the record that the last one stored', async (
 	const { tracks: _, ...listed } = stored
 
 	await waitFor(() => expect(read().records).toEqual([listed]))
-
-	expect(read().client.getQueryData(recordKeys.one('old'))).toEqual(stored)
 })

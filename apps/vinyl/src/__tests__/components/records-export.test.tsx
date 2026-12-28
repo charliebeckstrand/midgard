@@ -13,7 +13,10 @@ import { RecordFinderProvider } from '../../components/record-finder'
 import { SETTINGS_COOKIE, formatSettings, parseSettings } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord } from '../fixtures'
 
-vi.mock('../../api/records-api', () => ({ fetchRecords: vi.fn() }))
+vi.mock('../../api/records-api', () => ({
+	fetchRecords: vi.fn(),
+	fetchTracks: vi.fn(() => new Promise(() => {})),
+}))
 
 vi.mock('../../api/folders-api', () => ({ fetchFolders: vi.fn() }))
 
@@ -88,6 +91,8 @@ function setup(address = '/', change: Partial<ReturnType<typeof parseSettings>> 
 // The code of the Grid loads on its first render, so the tests start with it loaded.
 beforeAll(async () => {
 	setup('/', { view: 'grid' })
+
+	await vi.dynamicImportSettled()
 
 	await screen.findByRole('grid')
 

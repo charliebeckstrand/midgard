@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Priority } from '../../server/request-queue'
 import { createRequestQueue } from '../../server/request-queue'
 
 beforeEach(() => {
@@ -13,7 +14,8 @@ function setup() {
 
 	const started: string[] = []
 
-	const ask = (name: string) => void next().then(() => started.push(name))
+	const ask = (name: string, priority: Priority = 'reader') =>
+		void next(priority).then(() => started.push(name))
 
 	return { ask, started }
 }
@@ -47,6 +49,22 @@ describe('createRequestQueue', () => {
 		await vi.advanceTimersByTimeAsync(2000)
 
 		expect(started).toEqual(['a', 'c', 'b'])
+	})
+
+	it('starts a request in the background only when no reader waits', async () => {
+		const { ask, started } = setup()
+
+		ask('a')
+
+		ask('fill', 'background')
+
+		ask('b')
+
+		ask('c')
+
+		await vi.advanceTimersByTimeAsync(3000)
+
+		expect(started).toEqual(['a', 'c', 'b', 'fill'])
 	})
 
 	it('holds a request that comes in the interval after the last one', async () => {

@@ -3,9 +3,11 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import {
 	fetchAlbum,
 	fetchAlbumTracks,
+	fetchCatalogTracks,
 	fetchCoveredPressings,
 	fetchMatches,
 	fetchRelease,
+	fetchSharedCatalogTracks,
 	searchCatalog,
 } from '../../api/catalog-api'
 
@@ -28,12 +30,21 @@ it('asks the route of the app for each part of the catalog', async () => {
 
 	await fetchRelease('united')
 
+	await fetchCatalogTracks({ releaseId: 'united', releaseGroupId: 'in-rainbows' })
+
+	await fetchCatalogTracks({ releaseGroupId: 'in-rainbows', background: true })
+
+	await fetchSharedCatalogTracks('c1', 'r1')
+
 	expect(request.mock.calls.map(([url]) => url)).toEqual([
 		'/api/catalog/search?q=AC%2FDC+%26+friends',
 		'/api/catalog/albums/in-rainbows',
 		'/api/catalog/albums/in-rainbows/covers',
 		'/api/catalog/albums/in-rainbows/tracks',
 		'/api/catalog/releases/united',
+		'/api/catalog/tracks?release=united&album=in-rainbows',
+		'/api/catalog/tracks?album=in-rainbows&background=',
+		'/api/catalog/collections/c1/tracks/r1',
 	])
 })
 

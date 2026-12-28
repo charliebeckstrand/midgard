@@ -43,8 +43,32 @@ export async function fetchRelease(id: string, signal?: AbortSignal): Promise<Re
 	return unwrap(readCatalog<Release>(`releases/${id}`, { signal }))
 }
 
+/** Which record {@link fetchCatalogTracks} reads the tracks of. At least one of the ids is present. */
+export type CatalogTracksQuery = {
+	/** The id of the pressing. */
+	releaseId?: string
+	/** The id of the album. */
+	releaseGroupId?: string
+	/** Whether no reader waits for the answer. Then each other request to the catalog goes first. */
+	background?: boolean
+}
+
+/** The tracks that the catalog has for a record of the user: those of its pressing, or else of its album. */
+export async function fetchCatalogTracks(
+	{ releaseId, releaseGroupId, background = false }: CatalogTracksQuery,
+	signal?: AbortSignal,
+): Promise<Track[]> {
+	const query = new URLSearchParams({
+		...(releaseId && { release: releaseId }),
+		...(releaseGroupId && { album: releaseGroupId }),
+		...(background && { background: '' }),
+	})
+
+	return unwrap(readCatalog<Track[]>(`tracks?${query}`, { signal }))
+}
+
 /** The tracks that the catalog has for a record of a shared collection. It needs no session. */
-export async function fetchSharedTracks(
+export async function fetchSharedCatalogTracks(
 	id: string,
 	recordId: string,
 	signal?: AbortSignal,

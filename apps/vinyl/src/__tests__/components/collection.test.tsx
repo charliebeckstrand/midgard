@@ -1,11 +1,18 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { RequestError } from 'shared/auth'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
-import { fetchAlbumTracks, fetchRelease } from '../../api/catalog-api'
-import { fetchRecord, removeRecords, saveRecord } from '../../api/records-api'
+import { fetchCatalogTracks } from '../../api/catalog-api'
+import {
+	fetchRecord,
+	fetchTracks,
+	removeRecords,
+	saveRecord,
+	saveTracks,
+} from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
 import { ImportProvider } from '../../components/import-dialog'
@@ -17,14 +24,15 @@ import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
 vi.mock('../../api/records-api', () => ({
 	fetchRecord: vi.fn(),
 	fetchRecords: vi.fn(),
+	fetchTracks: vi.fn(),
 	removeRecords: vi.fn(),
 	saveRecord: vi.fn(),
+	saveTracks: vi.fn(),
 }))
 
 vi.mock('../../api/catalog-api', () => ({
 	fetchCoveredPressings: vi.fn(async () => []),
-	fetchRelease: vi.fn(),
-	fetchAlbumTracks: vi.fn(),
+	fetchCatalogTracks: vi.fn(),
 }))
 
 vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []) }))
@@ -62,9 +70,13 @@ beforeEach(() => {
 
 	vi.mocked(fetchRecord).mockReset().mockResolvedValue(rainbows)
 
-	vi.mocked(fetchRelease).mockReset()
+	vi.mocked(fetchTracks)
+		.mockReset()
+		.mockResolvedValue([rainbows, blues].map(({ id, tracks }) => ({ id, tracks })))
 
-	vi.mocked(fetchAlbumTracks).mockReset()
+	vi.mocked(fetchCatalogTracks).mockReset()
+
+	vi.mocked(saveTracks).mockReset().mockResolvedValue()
 
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
 
@@ -136,7 +148,7 @@ it('opens a record in the address, and closes it', async () => {
 
 	expect(await within(drawer).findByText('15 Step')).toBeInTheDocument()
 
-	expect(fetchRecord).toHaveBeenCalledExactlyOnceWith('r1', expect.anything())
+	expect(fetchCatalogTracks).not.toHaveBeenCalled()
 
 	fireEvent.click(within(drawer).getByRole('button', { name: 'Close' }))
 
@@ -176,8 +188,35 @@ it('shows the color first, then the copy of the user, the stars under the genres
 	])
 })
 
+it('opens a record with its tracks, in a box that has their height', async () => {
+	const { update } = setup()
+
+	await act(() => vi.mocked(fetchTracks).mock.results[0]?.value)
+
+	fireEvent.click(screen.getByRole('link', { name: /In Rainbows/ }))
+
+	update()
+
+	const drawer = await screen.findByRole('dialog', { name: 'In Rainbows' })
+
+	// The tracks are there in the first render of the drawer.
+	expect(within(drawer).getByText('15 Step')).toBeInTheDocument()
+
+	const box = within(drawer).getByRole('heading', { name: 'Tracks' }).parentElement
+
+	expect(box).not.toHaveClass('contain-size')
+
+	expect(box).not.toHaveClass('max-md:h-22')
+
+	// The cover stays at the top beside a list that is longer.
+	expect(box?.parentElement).toHaveClass('items-start')
+
+	// The body sees that these tracks make it scroll, so it is a tab stop only then.
+	expect(drawer.querySelector('[data-slot="drawer-body"]')).not.toHaveAttribute('tabindex')
+})
+
 it('shows a loader that is as high as one line while the tracks load', async () => {
-	vi.mocked(fetchRecord).mockReturnValue(new Promise(() => {}))
+	vi.mocked(fetchTracks).mockReturnValue(new Promise(() => {}))
 
 	window.history.replaceState(null, '', '/?record=r1')
 
@@ -192,12 +231,12 @@ it('shows a loader that is as high as one line while the tracks load', async () 
 	expect(loader?.parentElement).not.toHaveAttribute('data-slot', 'stack')
 })
 
-it('shows the tracks in the box of their loader, which has a height of its own, so the drawer does not move', async () => {
+it('shows tracks that load later in the box of their loader, which has a height of its own, so the drawer does not move', async () => {
 	let load = () => {}
 
-	vi.mocked(fetchRecord).mockReturnValue(
+	vi.mocked(fetchTracks).mockReturnValue(
 		new Promise((resolve) => {
-			load = () => resolve(makeRecord())
+			load = () => resolve([{ id: 'r1', tracks: rainbows.tracks }])
 		}),
 	)
 
@@ -211,20 +250,19 @@ it('shows the tracks in the box of their loader, which has a height of its own, 
 
 	// On a phone, the height is that of the heading, one line, and a part of the next one. On a wide
 	// screen, it is that of the cover, with a short list at the center and a long one at the top.
-	expect(box).toHaveClass(
-		'contain-size',
-		'max-md:h-22',
-		'md:self-stretch',
-		'md:justify-center-safe',
-	)
+	const steady = ['contain-size', 'max-md:h-22', 'md:self-stretch', 'md:justify-center-safe']
+
+	expect(box).toHaveClass(...steady)
 
 	load()
 
 	expect(box).toContainElement(await screen.findByText('15 Step'))
+
+	expect(box).toHaveClass(...steady)
 })
 
 it('lets the keyboard scroll the drawer to the tracks, also before they load', async () => {
-	vi.mocked(fetchRecord).mockReturnValue(new Promise(() => {}))
+	vi.mocked(fetchTracks).mockReturnValue(new Promise(() => {}))
 
 	window.history.replaceState(null, '', '/?record=r1')
 
@@ -235,20 +273,27 @@ it('lets the keyboard scroll the drawer to the tracks, also before they load', a
 	expect(loader.closest('[data-slot="drawer-body"]')).toHaveAttribute('tabindex', '0')
 })
 
-it('tells that the tracks did not load', async () => {
-	vi.mocked(fetchRecord).mockRejectedValue(new Error('down'))
+it('takes the tracks of the catalog when those of the collection do not load, and tells that these did not load too', async () => {
+	vi.mocked(fetchTracks).mockRejectedValue(new Error('down'))
+
+	vi.mocked(fetchCatalogTracks).mockRejectedValue(new RequestError('No.', 404))
 
 	window.history.replaceState(null, '', '/?record=r1')
 
 	setup()
 
 	expect(await screen.findByText("Couldn't load the tracks.")).toHaveAttribute('role', 'status')
+
+	expect(fetchCatalogTracks).toHaveBeenCalledExactlyOnceWith(
+		{ releaseId: 'united', releaseGroupId: 'in-rainbows', background: false },
+		expect.anything(),
+	)
 })
 
-it('takes the tracks from the catalog for a record that an import added', async () => {
-	vi.mocked(fetchRecord).mockResolvedValue(makeRecord({ tracks: [] }))
+it('shows the tracks of the catalog for a record that the collection has none for, and saves them', async () => {
+	vi.mocked(fetchTracks).mockResolvedValue([{ id: 'r2', tracks: blues.tracks }])
 
-	vi.mocked(fetchRelease).mockResolvedValue(makeRelease())
+	vi.mocked(fetchCatalogTracks).mockResolvedValue(makeRelease().tracks)
 
 	window.history.replaceState(null, '', '/?record=r1')
 
@@ -256,31 +301,15 @@ it('takes the tracks from the catalog for a record that an import added', async 
 
 	expect(await screen.findByText('Bodysnatchers')).toBeInTheDocument()
 
-	expect(fetchRelease).toHaveBeenCalledExactlyOnceWith('united', expect.anything())
-})
-
-it('takes the tracks of the album for a record that an import matched with no pressing', async () => {
-	const record = makeRecord({ tracks: [], releaseId: undefined })
-
-	vi.mocked(fetchRecord).mockResolvedValue(record)
-
-	vi.mocked(fetchAlbumTracks).mockResolvedValue(makeRelease().tracks)
-
-	window.history.replaceState(null, '', '/?record=r1')
-
-	setup([record])
-
-	expect(await screen.findByText('Bodysnatchers')).toBeInTheDocument()
-
-	expect(fetchAlbumTracks).toHaveBeenCalledExactlyOnceWith('in-rainbows', expect.anything())
-
-	expect(fetchRelease).not.toHaveBeenCalled()
+	await waitFor(() =>
+		expect(saveTracks).toHaveBeenCalledExactlyOnceWith('r1', makeRelease().tracks),
+	)
 })
 
 it('never shows a loader for a record that the catalog does not have, so the drawer opens at its height', async () => {
-	const record = makeRecord({ tracks: [], releaseId: undefined, releaseGroupId: undefined })
+	vi.mocked(fetchTracks).mockResolvedValue([])
 
-	vi.mocked(fetchRecord).mockResolvedValue(record)
+	const record = makeRecord({ tracks: [], releaseId: undefined, releaseGroupId: undefined })
 
 	window.history.replaceState(null, '', '/?record=r1')
 
@@ -290,9 +319,11 @@ it('never shows a loader for a record that the catalog does not have, so the dra
 
 	expect(screen.queryByText('Loading tracks')).toBeNull()
 
-	await waitFor(() => expect(fetchRecord).toHaveResolved())
+	await act(() => vi.mocked(fetchTracks).mock.results[0]?.value)
 
 	expect(screen.queryByRole('heading', { name: 'Tracks' })).toBeNull()
+
+	expect(fetchCatalogTracks).not.toHaveBeenCalled()
 })
 
 it('starts with the search and the scanner when the collection has no record', () => {
