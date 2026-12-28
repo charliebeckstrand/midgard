@@ -1,1 +1,1 @@
-export { VinylHeader } from './vinyl-header'
+export { VinylHeader, type VinylHeaderProps } from './vinyl-header'

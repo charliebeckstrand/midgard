@@ -1,3 +1,5 @@
+'use client'
+
 import { inPlaceClick } from 'shared/in-place-click'
 import { Lightbox, LightboxTrigger } from 'ui/lightbox'
 import { Link } from 'ui/link'

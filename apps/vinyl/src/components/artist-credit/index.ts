@@ -1,1 +1,1 @@
-export { ArtistCredit } from './artist-credit'
+export { ArtistCredit, type ArtistCreditProps } from './artist-credit'

@@ -1,3 +1,5 @@
+'use client'
+
 import { Upload } from 'lucide-react'
 import { DialogBody } from 'ui/dialog'
 import { Field, Message } from 'ui/fieldset'
