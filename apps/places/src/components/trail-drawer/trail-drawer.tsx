@@ -1,18 +1,18 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import type { TrailStep } from 'shared/trail'
+import { Trail } from 'shared/trail'
 import { Drawer, DrawerBody, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
-import type { PlaceTrailStep } from '../place-trail'
-import { PlaceTrail } from '../place-trail'
 
 /** Props for {@link TrailDrawer}. */
 export type TrailDrawerProps = {
 	open: boolean
 	onOpenChange: (open: boolean) => void
 	/** The trail in the header, outermost first. It also names the panel. */
-	steps: readonly PlaceTrailStep[]
+	steps: readonly TrailStep[]
 	/** The menu of the open record, beside the close, or `null` on a list. */
 	menu?: ReactNode
 	/** A class for the body, for a step that scrolls within its own content. */
@@ -72,7 +72,7 @@ export function TrailDrawer({
 							    crumbs are what the reader reads and act on. */}
 							<DrawerTitle className="sr-only">{title}</DrawerTitle>
 
-							<PlaceTrail className="text-base/7" steps={steps} />
+							<Trail className="text-base/7" steps={steps} />
 						</Stack>
 
 						{/* The menu of the open record sits by the close. A list row in this

@@ -51,6 +51,14 @@
 			"types": "./src/in-place-click/index.ts",
 			"default": "./src/in-place-click/index.ts"
 		},
+		"./focus-ring": {
+			"types": "./src/focus-ring/index.ts",
+			"default": "./src/focus-ring/index.ts"
+		},
+		"./trail": {
+			"types": "./src/trail/index.ts",
+			"default": "./src/trail/index.ts"
+		},
 		"./refresh": {
 			"types": "./src/refresh/index.ts",
 			"default": "./src/refresh/index.ts"
