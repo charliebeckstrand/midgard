@@ -43,9 +43,7 @@ beforeEach(() => {
 		.mockReset()
 		.mockImplementation(async (id) => makeRelease({ id }))
 
-	vi.mocked(fetchAlbum)
-		.mockReset()
-		.mockResolvedValue(makeAlbum({ pressings: [british, makePressing()] }))
+	vi.mocked(fetchAlbum).mockReset().mockResolvedValue(makeAlbum())
 
 	vi.mocked(createRecord).mockReset().mockResolvedValue(makeRecord())
 
@@ -123,6 +121,7 @@ const MORE_FACTS = [
 	['Number', 'TBD0001'],
 	['Format', '12-inch'],
 	['Genres', 'Alternative rock, art rock'],
+	['Note', 'United pressing'],
 ]
 
 it('shows the first facts on a phone, and the others on request', async () => {
@@ -168,18 +167,20 @@ it('shows each fact on a wide screen', async () => {
 })
 
 it.each([
-	['each part', {}, ['Released', 'Country', 'Label']],
+	['each part', {}, ['Released', 'Country', 'Label'], true],
 	[
 		'no number and no format',
 		{ catalogNumber: undefined, format: undefined },
-		['Released', 'Country', 'Label'],
+		['Released', 'Country', 'Label', 'Genres'],
+		false,
 	],
 	[
 		'only a number and a format',
 		{ releasedOn: undefined, country: undefined, label: undefined },
 		[],
+		true,
 	],
-])('moves nothing on a phone when the genres load, with %s', async (_, pressing, terms) => {
+])('adds no row on a phone when the genres load, with %s', async (_, pressing, terms, toggle) => {
 	setup(makeAlbum({ pressings: [makePressing({ note: undefined, ...pressing })] }))
 
 	/** The terms that show, and whether the toggle is there. */
@@ -188,11 +189,11 @@ it.each([
 		screen.queryByRole('button', { name: 'Show more' }) !== null,
 	]
 
-	expect(layout()).toEqual([terms, true])
+	expect(layout()).toEqual([terms, toggle])
 
 	await screen.findByText('Bodysnatchers')
 
-	expect(layout()).toEqual([terms, true])
+	expect(layout()).toEqual([terms, toggle])
 })
 
 it('tells on a phone that the catalog has no genres', async () => {
@@ -283,7 +284,7 @@ it('keeps a pressing that the full list leaves out', async () => {
 
 	setup(makeAlbum({ pressings: [british] }))
 
-	const field = screen.getByRole('combobox', { name: 'Pressing' })
+	const field = await screen.findByRole('combobox', { name: 'Pressing' })
 
 	fireEvent.click(field)
 
@@ -292,14 +293,38 @@ it('keeps a pressing that the full list leaves out', async () => {
 	expect(field).toHaveTextContent('United Kingdom, 2007')
 })
 
-it('keeps the pressing that the search matched, and lists the others after it loads', async () => {
-	setup(makeAlbum({ pressings: [british] }))
+it('has no choice for an album with one pressing, and tells its note with the facts', async () => {
+	setup()
 
-	const field = screen.getByRole('combobox', { name: 'Pressing' })
+	await screen.findByText('Bodysnatchers')
+
+	await waitFor(() => expect(fetchAlbum).toHaveBeenCalledOnce())
+
+	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+
+	expect(readFacts().at(-1)).toEqual(['Note', 'United pressing'])
+
+	expect(screen.queryByText('Pressing')).toBeNull()
+})
+
+it('leaves the note to the choice when an album has more than one pressing', () => {
+	setup(makeAlbum({ pressings: [british, makePressing()] }))
+
+	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+
+	expect(readFacts().map(([term]) => term)).not.toContain('Note')
+})
+
+it('keeps the pressing that the search matched, and lists the others after it loads', async () => {
+	vi.mocked(fetchAlbum).mockResolvedValue(makeAlbum({ pressings: [british, makePressing()] }))
+
+	setup(makeAlbum({ pressings: [british] }))
 
 	expect(fetchAlbum).not.toHaveBeenCalled()
 
-	await waitFor(() => expect(fetchAlbum).toHaveBeenCalledOnce())
+	const field = await screen.findByRole('combobox', { name: 'Pressing' })
+
+	expect(fetchAlbum).toHaveBeenCalledOnce()
 
 	fireEvent.click(field)
 
