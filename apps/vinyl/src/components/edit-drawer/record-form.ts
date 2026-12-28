@@ -118,7 +118,7 @@ function written(values: RecordValues, record: VinylRecord) {
 		catalogNumber: filled(values.catalogNumber),
 		barcode: filled(values.barcode),
 		// The catalog writes each genre in lower case, so one genre has one spelling.
-		// A paste into the field of the genres goes around a `maxLength`, so the cut is here.
+		// A paste of a list into the field goes around a `maxLength`, so the cut is here.
 		genres: [...new Set(values.genres.map((genre) => cutText(genre.toLowerCase(), MAX_TEXT)))],
 		pressing: filled(values.pressing),
 	} satisfies RecordChange

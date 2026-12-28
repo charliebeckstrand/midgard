@@ -125,15 +125,14 @@ describe('a Discogs collection', () => {
 		const [record] =
 			readRow({
 				Title: `${'a'.repeat(1999)}😀`,
-				'Collection Notes': `${'b'.repeat(1998)}😀`,
-				'Collection Shelf': 'B2',
+				'Collection Notes': 'b'.repeat(1991),
+				'Collection Shelf': '😀',
 				CollectionFolder: `${'c'.repeat(99)}😀`,
 			})?.records ?? []
 
 		expect(record?.catalog.title).toBe('a'.repeat(1999))
 
-		// The emoji that fits stays.
-		expect(record?.own.notes).toBe(`${'b'.repeat(1998)}😀`)
+		expect(record?.own.notes).toBe(`${'b'.repeat(1991)}\nShelf: `)
 
 		expect(record?.folder).toBe('c'.repeat(99))
 	})
