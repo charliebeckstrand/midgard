@@ -1,6 +1,6 @@
 # App Platform spec for midgard: one app that serves the places app, the
-# elections app, the numbers app, and the docs site of `ui`, each on its own
-# subdomain. The deploy workflow applies it on each push to main, and
+# elections app, the numbers app, the vinyl app, and the docs site of `ui`, each
+# on its own subdomain. The deploy workflow applies it on each push to main, and
 # the first run creates the app. The Next apps build from the Dockerfile at the
 # repository root, which gets each build-time variable below as a build
 # argument. The docs site builds from Dockerfile.docs.
@@ -29,6 +29,9 @@ domains:
     type: ALIAS
     zone: ivoryimage.dev
   - domain: numbers.ivoryimage.dev
+    type: ALIAS
+    zone: ivoryimage.dev
+  - domain: vinyl.ivoryimage.dev
     type: ALIAS
     zone: ivoryimage.dev
 
@@ -62,6 +65,13 @@ ingress:
       match:
         authority:
           exact: numbers.ivoryimage.dev
+        path:
+          prefix: /
+    - component:
+        name: vinyl
+      match:
+        authority:
+          exact: vinyl.ivoryimage.dev
         path:
           prefix: /
 
@@ -175,6 +185,47 @@ services:
       - key: APP
         scope: BUILD_TIME
         value: numbers
+      # The same reason as for places.
+      - key: BIFROST_URL
+        scope: RUN_AND_BUILD_TIME
+        value: https://auth.ivoryimage.dev
+      # The same reason as for places.
+      - key: APP_SIGNING_KEY
+        scope: RUN_TIME
+        type: SECRET
+        value: ${APP_SIGNING_KEY}
+
+  # The vinyl app needs an account. Its server also reads MusicBrainz, which
+  # takes one request each second from an address.
+  - name: vinyl
+    github:
+      repo: charliebeckstrand/midgard
+      branch: main
+      deploy_on_push: false
+    dockerfile_path: Dockerfile
+    http_port: 3000
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    # The same reason as for places.
+    alerts:
+      - rule: RESTART_COUNT
+        operator: GREATER_THAN
+        value: 2
+        window: FIVE_MINUTES
+      - rule: MEM_UTILIZATION
+        operator: GREATER_THAN
+        value: 80
+        window: TEN_MINUTES
+      - rule: CPU_UTILIZATION
+        operator: GREATER_THAN
+        value: 80
+        window: TEN_MINUTES
+    health_check:
+      http_path: /
+    envs:
+      - key: APP
+        scope: BUILD_TIME
+        value: vinyl
       # The same reason as for places.
       - key: BIFROST_URL
         scope: RUN_AND_BUILD_TIME

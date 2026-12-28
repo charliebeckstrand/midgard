@@ -99,9 +99,10 @@ The spec holds one app, `midgard`, with one component for each subdomain:
 | `places.ivoryimage.dev` | `apps/places` | [`Dockerfile`](Dockerfile), with `APP=places` |
 | `elections.ivoryimage.dev` | `apps/elections` | [`Dockerfile`](Dockerfile), with `APP=elections` |
 | `numbers.ivoryimage.dev` | `apps/numbers` | [`Dockerfile`](Dockerfile), with `APP=numbers` |
+| `vinyl.ivoryimage.dev` | `apps/vinyl` | [`Dockerfile`](Dockerfile), with `APP=vinyl` |
 | `ui.ivoryimage.dev` | The docs site of `ui`, served in the language of the reader | [`Dockerfile.docs`](Dockerfile.docs) |
 
-`apps/admin`, `apps/picks`, and `apps/vinyl` have no component, so a push does not deploy them.
+`apps/admin` and `apps/picks` have no component, so a push does not deploy them.
 
 The Next apps build with `output: 'standalone'`.
 To build one image locally:
@@ -117,7 +118,7 @@ It runs each one on the runner for 60 minutes.
 A comment on the pull request gives a temporary `trycloudflare.com` address for each one.
 A push to the pull request starts the preview again, and the removal of the label stops it.
 The preview has no sign-in, because the gateway trusts only the origins of production.
-Thus `admin` and `places` get no preview, and `numbers` shows only the pages that need no session.
+Thus `admin`, `places`, and `vinyl` get no preview, and `numbers` shows only the pages that need no session.
 The preview uses no secret, and it reads no production data.
 
 The DigitalOcean MCP server in [`.mcp.json`](.mcp.json) reads the state and the logs of the app.

@@ -8,9 +8,7 @@ pnpm --filter vinyl dev
 
 The app runs on port 3005.
 
-The app does not deploy yet.
-[`.do/app.yaml`](../../.do/app.yaml) has no `vinyl` component, so a push to `main` does not build it.
-To deploy it, add a `vinyl` service, the `vinyl.ivoryimage.dev` domain, and its ingress rule, as for `places`.
+Each push to `main` deploys the app to `vinyl.ivoryimage.dev`, through the `vinyl` component of [`.do/app.yaml`](../../.do/app.yaml).
 
 ```bash
 pnpm --filter vinyl test
