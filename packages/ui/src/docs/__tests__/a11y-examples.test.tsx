@@ -1,8 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect } from 'vitest'
 import { ariaTarget } from '../../__tests__/helpers/aria-references'
 import { it } from '../../__tests__/helpers/fake-clock'
-import { expectAnnouncement } from '../../__tests__/helpers/live-region'
 import { Toast, ToastProvider } from '../../components/toast'
 import CommandPaletteWithNote from '../pages/components/command-palette/with-note.tsx'
 import DatePickerWithPrefix from '../pages/components/date-picker/with-prefix.tsx'
@@ -51,6 +50,10 @@ describe('the With note example of CommandPalette', () => {
 
 		fireEvent.change(screen.getByRole('combobox'), { target: { value: 'o' } })
 
-		await expectAnnouncement('3 of 5 people')
+		await waitFor(() =>
+			expect(
+				document.querySelector('[data-slot="live-region"][aria-live="polite"]'),
+			).toHaveTextContent('3 of 5 people'),
+		)
 	})
 })
