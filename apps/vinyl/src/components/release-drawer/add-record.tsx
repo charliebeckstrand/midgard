@@ -6,16 +6,18 @@ import { Icon } from 'ui/icon'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
 import { useOpenFolder } from '../../hooks/use-open-folder'
-import { useAddRecord, useHeldRecords, useRemoveRecords } from '../../queries/records-queries'
-import type { Release, VinylRecord } from '../../types'
-import { releaseDraft } from '../../utilities/release-draft'
+import {
+	useAddRecord,
+	useHeldRecords,
+	useIsAdding,
+	useRemoveRecords,
+} from '../../queries/records-queries'
+import type { VinylRecord } from '../../types'
 
 /** Props for {@link AddRecord}. */
 export type AddRecordProps = {
 	/** The id of the pressing that shows. */
 	pressingId?: string
-	/** The pressing with its tracks, once it loads. */
-	release?: Release
 	/** Fires with the stored record. */
 	onAdded?: (record: VinylRecord) => void
 }
@@ -24,9 +26,15 @@ export type AddRecordProps = {
  * Adds the pressing to the collection with one press, and then takes it back
  * with Undo. A user can own two copies, so a pressing that the collection holds
  * can go in again. It goes into the folder that the page shows.
+ *
+ * The press does not wait for the pressing to load. The button then shows a
+ * loader until the record is in, also when the reader leaves the album and comes
+ * back.
  */
-export function AddRecord({ pressingId, release, onAdded }: AddRecordProps) {
+export function AddRecord({ pressingId, onAdded }: AddRecordProps) {
 	const add = useAddRecord()
+
+	const isAdding = useIsAdding(pressingId)
 
 	const remove = useRemoveRecords()
 
@@ -54,14 +62,13 @@ export function AddRecord({ pressingId, release, onAdded }: AddRecordProps) {
 			{/* One button for the two, so the focus stays on it after the press. */}
 			<Button
 				variant={added ? 'plain' : 'solid'}
-				loading={add.isPending || remove.isPending}
-				// An add before the page has its list has no list to go into.
-				disabled={release === undefined || held === undefined}
+				loading={isAdding || remove.isPending}
+				disabled={pressingId === undefined}
 				onClick={() => {
 					if (added) remove.mutate([added.id])
-					else if (release)
+					else if (pressingId)
 						add.mutate(
-							{ ...releaseDraft(release), folderId },
+							{ releaseId: pressingId, folderId },
 							{ onSuccess: (record) => onAdded?.(record) },
 						)
 				}}

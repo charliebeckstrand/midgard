@@ -1,10 +1,13 @@
 'use client'
 
-import { Description, Field, Label } from 'ui/fieldset'
+import { Control } from 'ui/control'
+import { Description } from 'ui/fieldset'
 import { Listbox, ListboxDescription, ListboxLabel, ListboxOption, ListboxText } from 'ui/listbox'
 import { Flex } from 'ui/structure/flex'
 import type { Pressing } from '../../types'
 import { pressingLines } from '../../utilities/pressing-text'
+import { readVinylLook } from '../../utilities/vinyl-look'
+import { LoadingGrid } from '../loading-grid'
 import { VinylDisc } from '../vinyl-disc'
 
 /** One pressing in the list: its disc, and beside it the line that tells it apart over the others. */
@@ -29,6 +32,19 @@ function PressingOption({ pressing }: { pressing: Pressing }) {
 	)
 }
 
+/**
+ * The disc before the value of the field. It starts with an empty text, which
+ * gives the field the baseline of its value and not the bottom of the disc. The
+ * term of the row then lines up with the value.
+ */
+function FieldDisc({ note }: Pick<Pressing, 'note'>) {
+	return (
+		<Flex as="span" align="center" className="before:content-['\200b']">
+			<VinylDisc note={note} className="size-5" />
+		</Flex>
+	)
+}
+
 /** Props for {@link PressingField}. */
 export type PressingFieldProps = {
 	pressings: readonly Pressing[]
@@ -37,31 +53,40 @@ export type PressingFieldProps = {
 	onValueChange: (id: string) => void
 	/** Whether the pressings have one barcode, so the scan does not tell which one the reader has. */
 	sameBarcode: boolean
+	/** Whether the other pressings still load. The end of the list then has a loader. */
+	loading: boolean
 }
 
-/** The choice of a pressing, each with a disc in the color of its vinyl. */
+/** The choice of a pressing, each with a disc in the color of its vinyl. It is the value of a row of the facts, whose term is its label. */
 export function PressingField({
 	pressings,
 	value,
 	onValueChange,
 	sameBarcode,
+	loading,
 }: PressingFieldProps) {
 	return (
-		<Field>
-			<Label>Pressing</Label>
-
-			{sameBarcode && <Description>More than one has this barcode.</Description>}
-
+		// The size of the other facts.
+		<Control size="sm">
 			<Listbox
+				aria-label="Pressing"
 				value={value.id}
 				onValueChange={(id) => id && onValueChange(id)}
-				prefix={<VinylDisc note={value.note} className="size-6" />}
+				prefix={readVinylLook(value.note) && <FieldDisc note={value.note} />}
 				displayValue={() => pressingLines(value)[0]}
 			>
 				{pressings.map((pressing) => (
 					<PressingOption key={pressing.id} pressing={pressing} />
 				))}
+
+				{loading && (
+					<ListboxOption value="" disabled>
+						<LoadingGrid label="Loading pressings" />
+					</ListboxOption>
+				)}
 			</Listbox>
-		</Field>
+
+			{sameBarcode && <Description>More than one has this barcode.</Description>}
+		</Control>
 	)
 }

@@ -1,6 +1,13 @@
 'use client'
 
-import { keepPreviousData, queryOptions, skipToken, useQuery } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
+import {
+	QueryObserver,
+	keepPreviousData,
+	queryOptions,
+	skipToken,
+	useQuery,
+} from '@tanstack/react-query'
 import { useState } from 'react'
 import { RequestError } from 'shared/auth'
 import {
@@ -13,7 +20,7 @@ import {
 	fetchSharedCatalogTracks,
 	searchCatalog,
 } from '../api/catalog-api'
-import type { CatalogMatch, MatchQuery, VinylRecord } from '../types'
+import type { CatalogMatch, MatchQuery, Release, VinylRecord } from '../types'
 import { MATCH_LIMIT } from '../utilities/catalog-query'
 
 /** The query keys, in one place, so a reader and a writer name the same entry. */
@@ -98,13 +105,35 @@ export function useAlbumTracks(albumId: string | undefined) {
 	})
 }
 
-/** One pressing with its tracks and its cover. A record from an import can have no pressing in the catalog. */
-export function useRelease(id: string | undefined) {
-	return useQuery({
+/** The query of one pressing. */
+function releaseQuery(id: string) {
+	return queryOptions({
 		...CATALOG_OPTIONS,
 		queryKey: catalogKeys.release(id),
-		queryFn: id === undefined ? skipToken : ({ signal }) => fetchRelease(id, signal),
+		queryFn: ({ signal }) => fetchRelease(id, signal),
 	})
+}
+
+/** One pressing with its tracks and its cover. A record from an import can have no pressing in the catalog. */
+export function useRelease(id = '') {
+	return useQuery({ ...releaseQuery(id), enabled: id !== '' })
+}
+
+/**
+ * One pressing for a write that needs it. The read is the one that a page
+ * started, when there is one. It also ends when the reader leaves that page: the
+ * client stops a read that nothing observes, so this observes it.
+ */
+export async function readRelease(client: QueryClient, id: string): Promise<Release> {
+	const query = releaseQuery(id)
+
+	const letGo = new QueryObserver(client, query).subscribe(() => {})
+
+	try {
+		return await client.ensureQueryData(query)
+	} finally {
+		letGo()
+	}
 }
 
 /**

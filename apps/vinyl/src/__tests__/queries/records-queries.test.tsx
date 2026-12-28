@@ -4,6 +4,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { fetchRelease } from '../../api/catalog-api'
 import {
 	createRecord,
 	fetchRecord,
@@ -20,8 +21,9 @@ import {
 	useSaveRecord,
 } from '../../queries/records-queries'
 import { recordDraft } from '../../utilities/record-draft'
-import { releaseDraft } from '../../utilities/release-draft'
 import { makeRecord, makeRelease } from '../fixtures'
+
+vi.mock('../../api/catalog-api', () => ({ fetchRelease: vi.fn() }))
 
 vi.mock('../../api/records-api', () => ({
 	createRecord: vi.fn(),
@@ -36,6 +38,8 @@ const { tracks: _tracks, ...old } = makeRecord({ id: 'old' })
 const added = makeRecord({ id: 'new' })
 
 beforeEach(() => {
+	vi.mocked(fetchRelease).mockReset().mockResolvedValue(makeRelease())
+
 	vi.mocked(createRecord).mockReset().mockResolvedValue(added)
 
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
@@ -104,7 +108,7 @@ it('puts a new record first in the list with no tracks, and its tracks with the 
 
 	act(() => read().client.setQueryData(recordKeys.tracks, []))
 
-	await act(() => read().add(releaseDraft(makeRelease())))
+	await act(() => read().add({ releaseId: 'united' }))
 
 	const { tracks, ...listed } = added
 
@@ -124,7 +128,7 @@ it('keeps a new record that brings no tracks out of the tracks, so the catalog i
 
 	act(() => read().client.setQueryData(recordKeys.tracks, []))
 
-	await act(() => read().add(releaseDraft(makeRelease())))
+	await act(() => read().add({ releaseId: 'united' }))
 
 	await waitFor(() => expect(ids()).toEqual(['new', 'old']))
 
@@ -152,7 +156,7 @@ it('keeps an added record for a visit after Back', async () => {
 
 	const { client } = read()
 
-	await act(() => read().add(releaseDraft(makeRelease())))
+	await act(() => read().add({ releaseId: 'united' }))
 
 	leave()
 
