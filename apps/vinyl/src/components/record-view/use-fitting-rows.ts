@@ -5,18 +5,22 @@ import { fittingRows } from '../../utilities/fitting-rows'
 
 /** What {@link useFittingRows} gives. */
 type FittingRows = {
-	/** The list that holds each row, also those that do not show. Its height is the room, and does not change with the count. */
+	/** The list that holds each row, also those that do not show. It is as wide as the cover, and the cover is a square. */
 	list: RefObject<HTMLOListElement | null>
 	/** How many rows show. */
 	count: number
 }
 
-/** The height of the button and the gap over it, in `rem`. It is `--spacing(8)`, as a row with one line. */
-const BUTTON = 2
+/**
+ * The height of one line in `rem`, which is `--spacing(8)`. The heading over the list takes
+ * one line of the height of the cover, and the button and the gap over it take one.
+ */
+const LINE = 2
 
 /**
- * How many of `rows` fit in the height of a list, before the first paint and
- * after each change of its size.
+ * How many of `rows` fit beside the cover, before the first paint and after each
+ * change of the size of the list. The room comes from the width of the list,
+ * because its height changes with the rows that show.
  */
 export function useFittingRows(rows: number): FittingRows {
 	const list = useRef<HTMLOListElement>(null)
@@ -28,9 +32,9 @@ export function useFittingRows(rows: number): FittingRows {
 
 		const heights = Array.from(list.current.children, (row) => (row as HTMLElement).offsetHeight)
 
-		const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+		const line = LINE * Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
 
-		setCount(fittingRows(heights, list.current.clientHeight, BUTTON * rem))
+		setCount(fittingRows(heights, list.current.clientWidth - line, line))
 	}
 
 	useLayoutEffect(measure)

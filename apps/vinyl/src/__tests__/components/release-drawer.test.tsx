@@ -148,6 +148,9 @@ it('shows each fact on a wide screen', async () => {
 		}),
 	)
 
+	// jsdom has no layout, and each track fits beside a cover with a width.
+	vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(400)
+
 	setup()
 
 	await screen.findByText('Alternative rock, art rock')

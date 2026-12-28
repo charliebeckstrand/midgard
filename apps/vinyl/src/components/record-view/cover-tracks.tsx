@@ -31,10 +31,10 @@ export function CoverTracks({ tracks }: { tracks: readonly Track[] }) {
 			<ol
 				ref={list}
 				className={cn(
-					'relative flex h-[calc(100cqw-(--spacing(8)))] flex-col overflow-clip',
+					// A first title that is higher than the cover makes the list higher.
+					'relative flex min-h-[calc(100cqw-(--spacing(8)))] flex-col overflow-clip',
 					(more || tracks.length >= MIN_SPREAD) && 'justify-between',
-					// The button is over a padding of the list. A lower list would change the count
-					// that the button comes from.
+					// The button is over the padding.
 					more ? '-mb-8 pb-8' : '-mb-1',
 				)}
 			>
@@ -49,6 +49,7 @@ export function CoverTracks({ tracks }: { tracks: readonly Track[] }) {
 			</ol>
 
 			{more && (
+				// The list is positioned, so its padding would take the presses of a button that is not.
 				<div className="relative">
 					<CollapsePanel>
 						<ol start={count + 1}>

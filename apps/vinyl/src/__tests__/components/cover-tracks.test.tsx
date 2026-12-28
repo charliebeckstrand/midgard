@@ -4,10 +4,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ReadTracks } from '../../components/record-view'
 import type { Track } from '../../types'
 
-/** The height of a row with one line, and of the button with the gap over it. */
+/** The height of a row with one line, of the heading, and of the button with the gap over it. */
 const LINE = 32
 
-/** The height of the list. The test changes it as a new size of the window does. */
+/** The height of the cover under the heading. The test changes it as a new size of the window does. */
 let room = 0
 
 /** Tells the list that its size changed. */
@@ -29,7 +29,8 @@ beforeEach(() => {
 
 	vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(LINE)
 
-	vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => room)
+	// The list is as wide as the cover, and the cover is a square.
+	vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => room + LINE)
 
 	document.documentElement.style.fontSize = '16px'
 
@@ -79,7 +80,17 @@ it('shows the tracks that do not fit after a press on "Show more"', async () => 
 
 	expect(shown()).toEqual(names(9))
 
-	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+	// Out of the flow, a hidden row takes no part of the height from the others.
+	for (const row of screen.getAllByRole('listitem').slice(9)) {
+		expect(row).toHaveClass('invisible', 'absolute')
+	}
+
+	const more = screen.getByRole('button', { name: 'Show more' })
+
+	// The list is positioned, so its padding would take the presses of a button that is not.
+	expect(more.closest('.relative')).not.toBeNull()
+
+	fireEvent.click(more)
 
 	expect(shown()).toEqual(names(12))
 
@@ -162,7 +173,7 @@ it('has the height of the cover, with and without the button', () => {
 
 	// The cover is as high as this column is wide. The heading takes 9 units, and the padding of
 	// the last row goes 1 unit under the cover.
-	const height = 'h-[calc(100cqw-(--spacing(8)))]'
+	const height = 'min-h-[calc(100cqw-(--spacing(8)))]'
 
 	expect(readClasses()).toEqual(expect.arrayContaining([height, '-mb-1']))
 
