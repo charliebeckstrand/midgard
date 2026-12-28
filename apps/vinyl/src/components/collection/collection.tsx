@@ -14,7 +14,6 @@ import { Text } from 'ui/text'
 import { useToast } from 'ui/toast'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { useHoldToSelect } from '../../hooks/use-hold-to-select'
-import { useRecordSection } from '../../hooks/use-record-section'
 import { useRecordSelection } from '../../hooks/use-record-selection'
 import { useSharedId } from '../../hooks/use-shared-id'
 import { useFolders } from '../../queries/folders-queries'
@@ -24,6 +23,7 @@ import type { Sharing, VinylFolder, VinylRecord } from '../../types'
 import { scopeRecords } from '../../utilities/collection-scope'
 import { formatRecordCount } from '../../utilities/record-count'
 import { filterRecords } from '../../utilities/record-filter'
+import { RECORD_SECTIONS } from '../../utilities/record-sections'
 import type { SortKey } from '../../utilities/record-sort'
 import { sortRecords } from '../../utilities/record-sort'
 import { CollectionBar } from '../collection-bar'
@@ -107,7 +107,7 @@ type ShownRecordsProps = Omit<RecordWallProps & RecordGridProps, 'section'> & {
 function ShownRecords({ inGrid, sort, recordHref, ...props }: ShownRecordsProps) {
 	const { records, selection } = props
 
-	const section = useRecordSection(sort)
+	const section = RECORD_SECTIONS[sort]
 
 	const hold = useHoldToSelect((index) => {
 		const record = records[index]

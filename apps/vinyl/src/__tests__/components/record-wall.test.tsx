@@ -59,7 +59,7 @@ it('puts one subtitle above the first cover of each section', () => {
 		{ wrapper: UIProvider },
 	)
 
-	const wall = screen.getByRole('heading', { name: 'Fifties' }).parentElement
+	const wall = screen.getByRole('heading', { name: 'Fifties' }).parentElement?.parentElement
 
 	expect([...(wall?.children ?? [])].map((child) => child.textContent)).toEqual([
 		'Fifties',

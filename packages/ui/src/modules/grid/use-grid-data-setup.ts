@@ -151,8 +151,8 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 	// A sectioned body has rows between the data rows, as a grouped one has.
 	const grouped = groupingMode.active || section !== undefined
 
-	// The columns of the phone layout, or `null` with none. A body that renders
-	// more than data rows, or fields, keeps the table.
+	// The columns of the phone layout, or `null` with none. A grouped or a
+	// master-detail body, a body with fields, and a grand total keep the table.
 	const phone = useStableValue(
 		phoneColumns && !groupingMode.active && !detail.active && !editable && !grandTotalRow
 			? shownPhone(phoneColumns, columnView.layoutHidden, phoneLead, phoneLeadSize)

@@ -1,4 +1,5 @@
 import { Grid } from 'ui/modules/grid'
+import { personStatuses } from '../../../../data/people.ts'
 import type { Person } from '../data.tsx'
 import { columns, people } from '../data.tsx'
 
@@ -6,7 +7,7 @@ import { columns, people } from '../data.tsx'
 const rows = people.toSorted((one, other) => one.status.localeCompare(other.status))
 
 // Outside the component, so that each render gives the grid the same function.
-const personStatus = ({ status }: Person) => status
+const personStatus = ({ status }: Person) => personStatuses[status]
 
 export default function RowSections() {
 	return (

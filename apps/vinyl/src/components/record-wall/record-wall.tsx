@@ -5,13 +5,13 @@ import { FOCUS_RING } from 'shared/focus-ring'
 import { inPlaceClick } from 'shared/in-place-click'
 import { cn } from 'ui/core'
 import { Link } from 'ui/link'
-import { Columns } from 'ui/structure/columns'
+import { Columns, ColumnsItem } from 'ui/structure/columns'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
-import type { RecordSection } from '../../hooks/use-record-section'
 import type { RecordSelection } from '../../hooks/use-record-selection'
 import type { VinylRecord } from '../../types'
 import { coverUrl } from '../../utilities/cover-url'
+import type { RecordSection } from '../../utilities/record-sections'
 import { CoverArt } from '../cover-art'
 import { PickMark } from '../pick-mark'
 
@@ -152,9 +152,11 @@ export function RecordWall({ records, section, recordHref, onOpen, selection }: 
 				return (
 					<Fragment key={record.id}>
 						{subtitle && startsSection && (
-							<Text as="h2" tone="muted" className="col-span-full font-medium">
-								{subtitle}
-							</Text>
+							<ColumnsItem span="full">
+								<Text as="h2" tone="muted" className="font-medium">
+									{subtitle}
+								</Text>
+							</ColumnsItem>
 						)}
 
 						<RecordCard

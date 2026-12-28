@@ -194,7 +194,8 @@ export type GridSortOptions = {
 	 * than an instant repaint. Applies to the plain body only. It stands down
 	 * in a window of rows (see {@link GridDataProps.maxHeight}), where rows
 	 * mount and unmount on scroll, so no stable element remains to glide. It stands down under grouping too, whose
-	 * group and leaf rows run their own reveals. It honors
+	 * group and leaf rows run their own reveals, and under
+	 * {@link GridDataProps.rowSection}, whose subtitles do not glide. It honors
 	 * `prefers-reduced-motion`, which means no motion at all.
 	 * @defaultValue false
 	 */
@@ -463,7 +464,7 @@ export type GridRowReorderOptions<T> = {
 	 * mutation is in flight. The grid also stands reordering down on its own
 	 * whenever a manual order wouldn't be meaningful. That covers an active column
 	 * sort, pagination, virtualization, an empty or loading grid, a filtered
-	 * view, an active row grouping, and active master-detail.
+	 * view, an active row grouping, sections, and active master-detail.
 	 * @defaultValue false
 	 */
 	disabled?: boolean
@@ -967,9 +968,9 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	groupBy?: GridGroupByOptions<T>
 
 	/**
-	 * Divides the rows into sections. It gives the text of the section of a row,
-	 * and a muted subtitle with that text shows above the first row of each run
-	 * of rows with the same text. The grid does not move a row, so sort the rows
+	 * Divides the rows into sections. It gives the text of the section of a row.
+	 * A muted subtitle with that text shows above each run of rows with the same
+	 * text. The grid does not move a row, so sort the rows
 	 * by the value that gives the section, such as the year of a decade. A
 	 * subtitle has no control. To open and close groups, or to total them, use
 	 * {@link GridDataProps.groupBy}.
@@ -1374,7 +1375,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * it down whenever that order isn't what's shown. The handles then turn inert.
 	 * That covers an active column {@link GridProps.sort | sort}, a filtered or
 	 * searched view, {@link GridProps.pagination | pagination},
-	 * {@link GridProps.infiniteScroll | infinite scroll}, an active row grouping, active
+	 * {@link GridProps.infiniteScroll | infinite scroll}, an active row grouping,
+	 * {@link GridProps.rowSection | sections}, active
 	 * {@link GridProps.expandable | master-detail}, and an empty or loading grid.
 	 * Not combinable with column
 	 * {@link GridProps.columnReorder} on the same grid (row reorder takes precedence).
@@ -1768,7 +1770,7 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * with infinite scroll always renders only the rows in view (see
 	 * {@link GridDataProps.maxHeight}), so its scroll region fills the box of the
 	 * parent unless `maxHeight` gives a cap. Infinite scroll stands down while a
-	 * column groups the rows.
+	 * column groups the rows, and with {@link GridDataProps.rowSection}.
 	 *
 	 * @see {@link GridInfiniteScrollOptions} for the binding, including the firing
 	 * invariant and `rowCount`.

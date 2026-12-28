@@ -85,7 +85,7 @@ export function useGridDataView<T>({
 	const cursorColumns = visibleColumns
 
 	// The map gives the data row index of a row to a body that gives the cursor
-	// an order of its own: a grouped body or a master-detail body. A flat row
+	// an order of its own: a grouped, a sectioned, or a master-detail body. A flat row
 	// gives each cell its place in the view, so a flat body reads no map. The map
 	// is one entry for each loaded row, and a sort or a refresh builds it again,
 	// so a grid that does not read it skips it.

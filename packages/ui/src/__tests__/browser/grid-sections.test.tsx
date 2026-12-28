@@ -129,6 +129,20 @@ describe('sections of a grid on a phone', () => {
 
 		expect(rule('Row 9')).toBe('0px')
 	})
+	it('has half the space above the first subtitle, and equal space around the others', () => {
+		renderGrid()
+
+		const measure = (text: string) => {
+			const { paddingTop, paddingBottom } = getComputedStyle(findCell(text))
+
+			return Number.parseFloat(paddingTop) / Number.parseFloat(paddingBottom)
+		}
+
+		expect(measure('Tens 0')).toBe(0.5)
+
+		expect(measure('Tens 1')).toBe(1)
+	})
+
 	it('starts a subtitle at the edge of the pictures', () => {
 		renderGrid({
 			phoneLead: () => (
