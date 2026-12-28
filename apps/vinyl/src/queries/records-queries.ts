@@ -10,19 +10,22 @@ import {
 	removeRecords,
 	saveRecord,
 } from '../api/records-api'
-import { fetchSharedRecord, fetchSharedRecords } from '../api/shared-api'
+import { fetchSharedRecords } from '../api/shared-api'
 import { useSharedId } from '../hooks/use-shared-id'
-import type { FullRecord, RecordChange, RecordDraft, VinylRecord } from '../types'
+import type { FullRecord, RecordChange, RecordDraft, SavedTracks, VinylRecord } from '../types'
 import { recordDraft } from '../utilities/record-draft'
 import { useHeld } from './use-held'
 
-/** The query keys, in one place, so a reader and a writer name the same entry. */
+/** The query keys, in one place, so a reader and a writer name the same entry. The tracks are apart from the list, so a new read of the list does not wait for them. */
 export const recordKeys = {
 	list: ['records'] as const,
-	one: (id: string) => ['records', id] as const,
+	tracks: ['tracks'] as const,
 	shared: (id: string) => ['shared', id, 'records'] as const,
-	sharedOne: (id: string, recordId: string) => ['shared', id, 'records', recordId] as const,
+	sharedTracks: (id: string) => ['shared', id, 'tracks'] as const,
 }
+
+/** The scope of each save of a stored record, so one runs at a time. */
+export const SAVE_SCOPE = { id: 'save-record' }
 
 /** The key of the records on the page: those of the user, or of the collection that the page shares. */
 function useListKey() {
@@ -49,30 +52,26 @@ export function useHeldRecords(): VinylRecord[] | undefined {
 	return useHeld<VinylRecord[]>(useListKey())
 }
 
-/** One record with its tracks. */
-export function useRecord(id: string) {
-	const sharedId = useSharedId()
-
-	return useQuery({
-		queryKey: sharedId === undefined ? recordKeys.one(id) : recordKeys.sharedOne(sharedId, id),
-		queryFn: ({ signal }) =>
-			sharedId === undefined ? fetchRecord(id, signal) : fetchSharedRecord(sharedId, id, signal),
-	})
-}
-
 /** A record as the list holds it. */
 function listed({ tracks: _tracks, ...record }: FullRecord): VinylRecord {
 	return record
 }
 
-/** Adds a record, and puts the stored one first in the cached list. */
+/** Adds a record, and puts the stored one first in the cached list, and its tracks in the cached tracks. */
 export function useAddRecord() {
 	const client = useQueryClient()
 
 	return useMutation({
 		mutationFn: (draft: RecordDraft) => createRecord(draft),
 		onSuccess: (record) => {
-			client.setQueryData(recordKeys.one(record.id), record)
+			const { id, tracks } = record
+
+			if (tracks.length > 0) {
+				client.setQueryData<SavedTracks[]>(
+					recordKeys.tracks,
+					(saved) => saved && [...saved, { id, tracks }],
+				)
+			}
 
 			client.setQueryData<VinylRecord[]>(
 				recordKeys.list,
@@ -99,13 +98,11 @@ export function useSaveRecord({ inlineError = false }: { inlineError?: boolean }
 	const client = useQueryClient()
 
 	return useMutation({
-		scope: { id: 'save-record' },
+		scope: SAVE_SCOPE,
 		meta: { inlineError },
 		mutationFn: async ({ id, change }: RecordSave) =>
 			saveRecord(id, { ...recordDraft(await fetchRecord(id)), ...change }),
 		onSuccess: (record) => {
-			client.setQueryData(recordKeys.one(record.id), record)
-
 			client.setQueryData<VinylRecord[]>(recordKeys.list, (records) =>
 				records?.map((held) => (held.id === record.id ? listed(record) : held)),
 			)

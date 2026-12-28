@@ -9,6 +9,9 @@ export type VinylRecord = Schemas['VinylRecordSummary']
 /** A record of the collection with its tracks. */
 export type FullRecord = Schemas['VinylRecord']
 
+/** The tracks that the collection keeps for one record, with the id of the record. */
+export type SavedTracks = Schemas['VinylRecordTracks']
+
 /** How others reach the collection of the user: the id in its link, and whether the link shows it. */
 export type Sharing = Schemas['VinylCollection']
 
