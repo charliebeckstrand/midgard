@@ -420,7 +420,7 @@ function PlacesHeader({ user, steps, paletteSources, cut, counts, records }: Pla
 			<Flex
 				gap="lg"
 				align="center"
-				className="shrink-0 density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
+				className="shrink-0 density-min-h-[5.5,6.5,7.5,8.5,9.5] density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
 			>
 				<PlacePalette sources={paletteSources} />
 

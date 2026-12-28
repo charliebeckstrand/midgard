@@ -80,7 +80,7 @@ export function ElectionsHeader({ crumbs, search }: ElectionsHeaderProps) {
 					<Flex
 						align="center"
 						gap="lg"
-						className="density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
+						className="density-min-h-[5.5,6.5,7.5,8.5,9.5] density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
 					>
 						{search}
 
