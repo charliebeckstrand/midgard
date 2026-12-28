@@ -19,14 +19,17 @@ The sign-in pages and the account page at `/account` come from `shared`, as in t
 
 ## The collection
 
+The home page, `/`, has no content (`app/route.ts`): it sends a guest to the sign-in, and a user to their collection at `/collection/{id}`.
+That page is the whole app for its owner, and [a page that only reads](#the-shared-collection) for each other reader.
+
 Mimir, in asgard, stores the records of each user, and its paths under `/api/vinyl` go through the gateway.
 The page reads the list on the server before it renders, so the first paint is the settled page.
 It then has the name of the folder or of the artist in the title (`src/hooks/use-server-lists.tsx`), and the drawer of the record that the address opens.
 The list has no tracks, and the browser reads them after the page shows (see [The tracks](#the-tracks)).
-The address names the open record, as `/?record={id}`, so Back closes it (`src/hooks/use-collection-address.ts`).
-It can also name an artist, as `/?artist={id}` with the id of MusicBrainz, and then the page shows the records of that artist.
+The address names the open record, as `?record={id}`, so Back closes it (`src/hooks/use-collection-address.ts`).
+It can also name an artist, as `?artist={id}` with the id of MusicBrainz, and then the page shows the records of that artist.
 The name of an artist in a drawer is that link, where the collection has a record of the artist.
-In the same way, `/?folder={id}` shows the records of a folder, and `/?folder=none` those in no folder.
+In the same way, `?folder={id}` shows the records of a folder, and `?folder=none` those in no folder.
 
 A record is in one folder, or in none.
 The last step of the title opens a menu with each folder, except on the page of an artist.
@@ -49,7 +52,7 @@ A menu sets the sort, and in the Grid of a wide screen the headers do.
 A drawer filters the collection by decade, genre, format, condition, and rating (`src/components/filter-drawer`).
 A record matches when it has one of the picks of each field.
 The choices come from the records of the page and from the filter.
-The address holds the filter, as `/?decade=1970&genre=jazz`, and `src/utilities/record-filter.ts` has its rules.
+The address holds the filter, as `?decade=1970&genre=jazz`, and `src/utilities/record-filter.ts` has its rules.
 The label, the folder, the number, the format, the condition, and the price start as hidden columns.
 One cookie holds the view, the sort, the columns, and the size of the covers in the Grid (`src/utilities/collection-settings.ts`).
 It also holds whether the user closed the note in "Restore".
@@ -125,19 +128,20 @@ It saves none, and asks the catalog only for the record that the visitor opens.
 
 ## The shared collection
 
-`/collection/{id}` shows a collection to anyone with its link, also to a visitor with no session (`app/collection/[id]/page.tsx`).
+The owner of a collection and its visitors have the same address, `/collection/{id}` (`app/collection/[id]/page.tsx`).
+Anyone can open the link of a public collection, also with no session.
 Mimir gives each collection its id, which is not the id of the user.
 In the collection of the user, "Share" is at the end of the menu "More".
 It gives the link to the share sheet of the device, or copies it where there is none (`src/utilities/share-link.ts`).
 
 A collection is public until its owner makes it private in the settings, in the tab "Collection" (`src/components/sharing-field`).
 The menu of a private collection has no "Share".
-Its link shows "not found", and works again when the collection is public again.
+Its link shows "not found" to another user, and works again when the collection is public again.
+A guest goes to the sign-in first, because the guest can be the owner.
 Search engines do not list the page.
 
-The page uses the components of the collection, and `useSharedId` (`src/hooks/use-shared-id.tsx`) tells them that it is shared.
+The page of a visitor uses the components of the collection, and `useSharedId` (`src/hooks/use-shared-id.tsx`) tells them that it is shared.
 It then only reads: a visitor sorts, filters, searches, and opens the records, and has no action that changes them.
-This is also so for the owner.
 Its title is "Record collection", because "Collection" alone reads as that of the visitor.
 Mimir does not send the price, the store, the date of the purchase, the notes, or the photos, so the page cannot show them.
 It does send the folders, the conditions, the ratings, and a cover that the owner uploaded.

@@ -23,6 +23,7 @@ vi.mock('../../api/catalog-api', () => ({
 vi.mock('../../api/records-api', () => ({ fetchRecord: vi.fn(), saveRecord: vi.fn() }))
 
 vi.mock('next/navigation', () => ({
+	usePathname: () => window.location.pathname,
 	useSearchParams: () => new URLSearchParams(window.location.search),
 }))
 
