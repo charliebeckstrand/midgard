@@ -5,6 +5,8 @@ import type { User } from 'auth'
 import dynamic from 'next/dynamic'
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Seed } from 'shared/queries'
+import type { TrailStep } from 'shared/trail'
+import { Trail } from 'shared/trail'
 import { Alert } from 'ui/alert'
 import type { ConfirmOptions } from 'ui/confirm'
 import { useConfirm } from 'ui/confirm'
@@ -66,8 +68,6 @@ import type { PlaceActions, TripActions, VisitActions } from '../place-menu'
 import type { ActionSourceInput } from '../place-palette'
 import { PlacePalette, actionSource, placeSource, regionSource, tripSource } from '../place-palette'
 import type { TripLink } from '../place-summary'
-import type { PlaceTrailStep } from '../place-trail'
-import { PlaceTrail } from '../place-trail'
 import { PlacesMap } from '../places-map'
 import type { RecordTools } from '../record-details'
 import { UserMenu } from '../user-menu'
@@ -378,7 +378,7 @@ function usePanelPrefetch(): boolean {
 type PlacesHeaderProps = {
 	user: User
 	/** The page trail, as steps that navigate. */
-	steps: readonly PlaceTrailStep[]
+	steps: readonly TrailStep[]
 	paletteSources: PaletteSource[]
 	/** The one region that the view is cut to, or `null`. */
 	cut: string | null
@@ -414,7 +414,7 @@ function PlacesHeader({ user, steps, paletteSources, cut, counts, records }: Pla
 				    off the row instead of truncating. `flex-1` gives the trail the row's full
 				    width, which is the room of its fit. */}
 			<div className="flex-1 min-w-0">
-				<PlaceTrail className="text-xl/8" steps={steps} />
+				<Trail className="text-xl/8" steps={steps} />
 			</div>
 
 			<Flex gap="sm" align="center" className="shrink-0">
