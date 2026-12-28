@@ -5,6 +5,7 @@ import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
+import { useOpenFolder } from '../../hooks/use-open-folder'
 import { useAddRecord, useHeldRecords, useRemoveRecords } from '../../queries/records-queries'
 import type { Release, VinylRecord } from '../../types'
 import { releaseDraft } from '../../utilities/release-draft'
@@ -22,7 +23,7 @@ export type AddRecordProps = {
 /**
  * Adds the pressing to the collection with one press, and then takes it back
  * with Undo. A user can own two copies, so a pressing that the collection holds
- * can go in again.
+ * can go in again. It goes into the folder that the page shows.
  */
 export function AddRecord({ pressingId, release, onAdded }: AddRecordProps) {
 	const add = useAddRecord()
@@ -30,6 +31,8 @@ export function AddRecord({ pressingId, release, onAdded }: AddRecordProps) {
 	const remove = useRemoveRecords()
 
 	const held = useHeldRecords()
+
+	const folderId = useOpenFolder()
 
 	const copies = held?.filter((record) => record.releaseId === pressingId) ?? []
 
@@ -57,7 +60,10 @@ export function AddRecord({ pressingId, release, onAdded }: AddRecordProps) {
 				onClick={() => {
 					if (added) remove.mutate([added.id])
 					else if (release)
-						add.mutate(releaseDraft(release), { onSuccess: (record) => onAdded(record) })
+						add.mutate(
+							{ ...releaseDraft(release), folderId },
+							{ onSuccess: (record) => onAdded(record) },
+						)
 				}}
 			>
 				{added ? 'Undo' : copies.length > 0 ? 'Add another' : 'Add to collection'}

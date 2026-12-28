@@ -71,22 +71,25 @@ export type RecordFactsProps = {
 		| 'pressing'
 		| 'notes'
 	> & { genres?: readonly string[] }
+	/** The folder of a record of the collection. */
+	folder?: ReactNode
 }
 
 /**
- * The facts of a record: the color of the vinyl first, then the copy of the user,
+ * The facts of a record: the color of the vinyl first, then the folder and the copy of the user,
  * then the pressing, and the notes last.
  * A phone shows the first facts, and the others open under them, so the tracks
  * stay near the top. A wide screen has the tracks beside the facts, and shows
  * each fact.
  */
-export function RecordFacts({ record }: RecordFactsProps) {
+export function RecordFacts({ record, folder }: RecordFactsProps) {
 	const isWide = useMediaQuery('(min-width: 48rem)')
 
 	const { mediaCondition, sleeveCondition, price, purchasedOn, releasedOn, genres } = record
 
 	const all: Fact[] = [
 		['Color', record.color],
+		['Folder', folder],
 		['Record', mediaCondition && GRADES[mediaCondition]],
 		['Sleeve', sleeveCondition && GRADES[sleeveCondition]],
 		['Price', price && <Price price={price} />],

@@ -17,6 +17,7 @@ import { Input } from 'ui/input'
 import { Form, FormSubmit } from 'ui/modules/form'
 import { Columns } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
+import { useOpenFolder } from '../../hooks/use-open-folder'
 import { useAddRecord, useHeldRecords } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 
@@ -41,6 +42,8 @@ function HandForm({ entry, onAdded }: { entry: HandEntry } & Pick<HandDrawerProp
 
 	const held = useHeldRecords()
 
+	const folderId = useOpenFolder()
+
 	const stored = useRef<VinylRecord>(null)
 
 	return (
@@ -60,6 +63,7 @@ function HandForm({ entry, onAdded }: { entry: HandEntry } & Pick<HandDrawerProp
 					tracks: [],
 					photos: [],
 					rating: 0,
+					folderId,
 				})
 			}}
 			// A form that another one replaced settles nothing, so its late add opens no record.

@@ -10,6 +10,7 @@ import type { ColumnsItemProps } from 'ui/structure/columns'
 import { Columns, ColumnsItem } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
 import type { VinylRecord } from '../../types'
+import { formatRecordCount } from '../../utilities/record-count'
 import type { FilterKey, RecordFilter } from '../../utilities/record-filter'
 import { FILTERS, FILTER_KEYS, filterRecords, listPicks } from '../../utilities/record-filter'
 
@@ -75,7 +76,7 @@ function FilterForm({ records, filter, onFilter }: Omit<FilterDrawerProps, 'open
 					</Button>
 
 					<Button color="blue" disabled={count === 0} onClick={() => onFilter(draft)}>
-						{count === 1 ? 'Show 1 record' : `Show ${count} records`}
+						Show {formatRecordCount(count)}
 					</Button>
 				</Flex>
 			</DrawerFooter>

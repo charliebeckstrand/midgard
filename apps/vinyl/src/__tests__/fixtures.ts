@@ -1,4 +1,4 @@
-import type { Album, FullRecord, Pressing, Release } from '../types'
+import type { Album, FullRecord, Pressing, Release, VinylFolder } from '../types'
 
 /** One pressing of `In Rainbows`, with the fields that a case needs. */
 export function makePressing(pressing: Partial<Pressing> = {}): Pressing {
@@ -63,6 +63,12 @@ export function makeRecord(record: Partial<FullRecord> = {}): FullRecord {
 		...record,
 	}
 }
+
+/** The folders of a user, with their ids. */
+export const FOLDERS: VinylFolder[] = [
+	{ id: 'living', name: 'Living room' },
+	{ id: 'office', name: 'Office' },
+]
 
 /** A release as MusicBrainz writes it, with the fields that a case needs. */
 export function makeCatalogRelease(release: Record<string, unknown> = {}) {

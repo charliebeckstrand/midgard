@@ -19,6 +19,7 @@ export const COLUMN_IDS = [
 	'artist',
 	'year',
 	'label',
+	'folder',
 	'number',
 	'format',
 	'condition',
@@ -75,7 +76,7 @@ const DEFAULTS: CollectionSettings = {
 	view: 'covers',
 	coverSize: 'md',
 	sort: NEWEST_FIRST,
-	hidden: ['label', 'number', 'format', 'condition', 'paid'],
+	hidden: ['label', 'folder', 'number', 'format', 'condition', 'paid'],
 	order: COLUMN_IDS,
 	pins: {},
 }

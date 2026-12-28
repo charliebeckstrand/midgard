@@ -8,9 +8,11 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
+import { useFolders } from '../../queries/folders-queries'
 import { useRecords } from '../../queries/records-queries'
-import type { VinylRecord } from '../../types'
-import { recordsBy } from '../../utilities/artist-credit'
+import type { VinylFolder, VinylRecord } from '../../types'
+import { scopeRecords } from '../../utilities/collection-scope'
+import { formatRecordCount } from '../../utilities/record-count'
 import { filterRecords } from '../../utilities/record-filter'
 import { sortRecords } from '../../utilities/record-sort'
 import { CollectionBar } from '../collection-bar'
@@ -38,20 +40,25 @@ function NoRecords({ text, children }: { text: string; children: ReactNode }) {
 /** Props for {@link Collection}. */
 export type CollectionProps = {
 	/** The records that the page read on the server. */
-	initial: Seed<VinylRecord[]>
+	records: Seed<VinylRecord[]>
+	/** The folders that the page read on the server. */
+	folders: Seed<VinylFolder[]>
 }
 
 /**
  * The records of the user, as a wall of covers or as a Grid, and the drawer of
- * the one that the address opens. The address can also name an artist and a
- * filter, and then the page has only the records of that artist, and only those
- * that match.
+ * the one that the address opens. The address can also name a folder or an
+ * artist, and a filter, and then the page has only the records of that folder or
+ * artist, and only those that match.
  */
-export function Collection({ initial }: CollectionProps) {
-	const { data: records } = useRecords(initial)
+export function Collection({ records: storedRecords, folders: storedFolders }: CollectionProps) {
+	const { data: records } = useRecords(storedRecords)
 
-	const { openId, artistId, filter, recordHref, openRecord, closeRecord, showFiltered, showAll } =
-		useCollectionAddress()
+	const { data: folders } = useFolders(storedFolders)
+
+	const address = useCollectionAddress()
+
+	const { openId, filter, recordHref, openRecord, closeRecord, showFiltered, showAll } = address
 
 	const { settings } = useCollectionSettings()
 
@@ -61,25 +68,34 @@ export function Collection({ initial }: CollectionProps) {
 
 	const filterButton = useRef<HTMLButtonElement>(null)
 
+	const page = useRef<HTMLDivElement>(null)
+
 	if (records.length === 0) return <EmptyCollection />
 
 	/** The records with no filter. */
-	const all = artistId === null ? records : recordsBy(artistId, records)
+	const { records: all, emptyText } = scopeRecords(address, records, folders)
 
 	const shown = sortRecords(filterRecords(all, filter), settings.sort)
 
 	const isFiltered = Object.keys(filter).length > 0
 
-	const total = all.length === 1 ? '1 record' : `${all.length} records`
+	const total = formatRecordCount(all.length)
 
 	const result = isFiltered ? `${shown.length} of ${total}` : total
 
 	return (
-		<>
+		<div ref={page} tabIndex={-1} className="flex min-h-0 grow flex-col outline-none">
 			{all.length === 0 ? (
-				// Such as after the user removes the last record of the artist.
-				<NoRecords text="No records by this artist.">
-					<Button variant="soft" onClick={showAll}>
+				<NoRecords text={emptyText}>
+					<Button
+						variant="soft"
+						onClick={() => {
+							// This button goes with the text, so the focus goes to the box that stays.
+							page.current?.focus()
+
+							showAll()
+						}}
+					>
 						Show all
 					</Button>
 				</NoRecords>
@@ -146,6 +162,6 @@ export function Collection({ initial }: CollectionProps) {
 			)}
 
 			<RecordDrawer record={records.find((record) => record.id === openId)} onClose={closeRecord} />
-		</>
+		</div>
 	)
 }

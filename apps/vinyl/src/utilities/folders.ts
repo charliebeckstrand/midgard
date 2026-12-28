@@ -1,0 +1,19 @@
+import type { VinylFolder, VinylRecord } from '../types'
+
+/** The word of the address for the records in no folder. Mimir gives each folder a UUID, so no folder has it. */
+export const NO_FOLDER = 'none'
+
+/** The records of a folder, or with {@link NO_FOLDER} those in no folder. */
+export function recordsIn(folderId: string, records: readonly VinylRecord[]): VinylRecord[] {
+	return records.filter((record) => (record.folderId ?? NO_FOLDER) === folderId)
+}
+
+/** The name of a folder, or `undefined` when the user has no such folder. */
+export function folderName(
+	folderId: string | null | undefined,
+	folders: readonly VinylFolder[],
+): string | undefined {
+	if (folderId === NO_FOLDER) return 'No folder'
+
+	return folders.find(({ id }) => id === folderId)?.name
+}

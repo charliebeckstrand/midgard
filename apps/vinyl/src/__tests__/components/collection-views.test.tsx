@@ -6,6 +6,7 @@ import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider, CoverSizeField } from '../../components/collection-settings'
+import { FolderActionsProvider } from '../../components/folder-actions'
 import { RecordFinderProvider } from '../../components/record-finder'
 import type { CollectionSettings } from '../../utilities/collection-settings'
 import {
@@ -14,7 +15,7 @@ import {
 	formatSettings,
 	parseSettings,
 } from '../../utilities/collection-settings'
-import { makeRecord } from '../fixtures'
+import { FOLDERS, makeRecord } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
 	fetchRecord: vi.fn(() => new Promise(() => {})),
@@ -33,6 +34,7 @@ const rainbows = makeRecord({
 	createdAt: '2026-12-01T00:00:00.000Z',
 	year: 2007,
 	label: 'TBD Records',
+	folderId: 'office',
 	catalogNumber: 'TBD0001',
 	format: '12-inch',
 	discs: 2,
@@ -74,10 +76,12 @@ function setup(change?: Partial<CollectionSettings>) {
 		<QueryClientProvider client={client}>
 			<UIProvider>
 				<CollectionSettingsProvider cookie={cookie}>
-					<RecordFinderProvider>
-						<CoverSizeField />
-						<Collection initial={seed([rainbows, blues])} />
-					</RecordFinderProvider>
+					<FolderActionsProvider>
+						<RecordFinderProvider>
+							<CoverSizeField />
+							<Collection records={seed([rainbows, blues])} folders={seed(FOLDERS)} />
+						</RecordFinderProvider>
+					</FolderActionsProvider>
 				</CollectionSettingsProvider>
 			</UIProvider>
 		</QueryClientProvider>,
@@ -118,13 +122,13 @@ it('hides the optional columns until the user turns them on', async () => {
 
 	const manager = within(await screen.findByRole('dialog', { name: 'Manage columns' }))
 
-	for (const name of ['Label', 'Number', 'Format', 'Condition', 'Paid']) {
+	for (const name of ['Label', 'Folder', 'Number', 'Format', 'Condition', 'Paid']) {
 		fireEvent.click(manager.getByRole('checkbox', { name: `Show ${name}` }))
 	}
 
 	const row = screen.getByText('In Rainbows').closest('tr') as HTMLElement
 
-	for (const text of ['TBD Records', 'TBD0001', '2 × 12-inch', 'Near mint', '$18.00']) {
+	for (const text of ['TBD Records', 'Office', 'TBD0001', '2 × 12-inch', 'Near mint', '$18.00']) {
 		expect(within(row).getByText(text)).toBeInTheDocument()
 	}
 

@@ -4,14 +4,17 @@ import { useSearchParams } from 'next/navigation'
 import type { FilterKey, RecordFilter } from '../utilities/record-filter'
 import { FILTER_KEYS, readFilter } from '../utilities/record-filter'
 
-/** The params of the address: the open record, the artist whose records the page shows, and the filter. */
-type AddressParam = 'record' | 'artist' | FilterKey
+/** The params of the address: the open record, the folder or the artist whose records the page shows, and the filter. */
+type AddressParam = 'record' | 'folder' | 'artist' | FilterKey
 
 /** A change of the address. `null` removes a param, and a list writes the param once for each value. */
 type AddressChange = Partial<Record<AddressParam, string | readonly string[] | null>>
 
 /** The change that removes each filter. */
 const NO_FILTER: AddressChange = Object.fromEntries(FILTER_KEYS.map((key) => [key, null]))
+
+/** The change that shows each record, and opens none. The page of a folder or of an artist starts from it. */
+const EACH_RECORD: AddressChange = { ...NO_FILTER, folder: null, artist: null, record: null }
 
 /** The address of the page after `change`. It keeps each other param. */
 function toHref(params: URLSearchParams, change: AddressChange) {
@@ -45,18 +48,22 @@ function walk(change: AddressChange) {
 
 /**
  * What the address tells the collection to show: `?record={id}` opens a record,
- * `?artist={id}` shows the records of one artist, and a param such as
- * `?decade=1970` filters them. Each change is a step in the history, so Back
- * undoes it, and a reload keeps it.
+ * `?folder={id}` or `?artist={id}` shows the records of one folder or of one
+ * artist, and a param such as `?decade=1970` filters them. Each change is a step
+ * in the history, so Back undoes it, and a reload keeps it.
  */
 export function useCollectionAddress() {
 	const params = useSearchParams()
 
+	const artistId = params.get('artist')
+
 	return {
 		/** The id of the open record, or `null`. */
 		openId: params.get('record'),
-		/** The id of the artist whose records show, or `null` for each record. */
-		artistId: params.get('artist'),
+		/** The id of the artist whose records show, or `null` for no artist. */
+		artistId,
+		/** The id of the folder whose records show, `NO_FOLDER` for those in none, or `null` for each record. An artist goes before it. */
+		folderId: artistId === null ? params.get('folder') : null,
 		/** The filter of the records. */
 		filter: readFilter(params),
 		/** Shows the records that match `filter`, and no filter shows each one. */
@@ -66,9 +73,12 @@ export function useCollectionAddress() {
 		openRecord: (id: string) => walk({ record: id }),
 		closeRecord: () => walk({ record: null }),
 		/** The address of the records of an artist, for a link. It opens no record, and has no filter. */
-		artistHref: (id: string) => toHref(params, { ...NO_FILTER, artist: id, record: null }),
-		showArtist: (id: string) => walk({ ...NO_FILTER, artist: id, record: null }),
+		artistHref: (id: string) => toHref(params, { ...EACH_RECORD, artist: id }),
+		showArtist: (id: string) => walk({ ...EACH_RECORD, artist: id }),
+		/** The address of the records of a folder, for a link. It opens no record, and has no filter. */
+		folderHref: (id: string) => toHref(params, { ...EACH_RECORD, folder: id }),
+		showFolder: (id: string) => walk({ ...EACH_RECORD, folder: id }),
 		/** Shows each record again. */
-		showAll: () => walk({ ...NO_FILTER, artist: null, record: null }),
+		showAll: () => walk(EACH_RECORD),
 	}
 }

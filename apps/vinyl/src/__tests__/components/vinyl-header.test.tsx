@@ -4,6 +4,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { User } from 'auth'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { FolderActionsProvider } from '../../components/folder-actions'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { VinylHeader } from '../../components/vinyl-header'
 import { recordKeys } from '../../queries/records-queries'
@@ -36,9 +37,11 @@ function setup(records?: VinylRecord[]) {
 	render(
 		<QueryClientProvider client={client}>
 			<UIProvider>
-				<RecordFinderProvider>
-					<VinylHeader user={user} />
-				</RecordFinderProvider>
+				<FolderActionsProvider>
+					<RecordFinderProvider>
+						<VinylHeader user={user} />
+					</RecordFinderProvider>
+				</FolderActionsProvider>
 			</UIProvider>
 		</QueryClientProvider>,
 	)

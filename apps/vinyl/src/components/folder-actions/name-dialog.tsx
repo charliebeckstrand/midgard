@@ -1,0 +1,115 @@
+'use client'
+
+import { useRef } from 'react'
+import { Button } from 'ui/button'
+import {
+	Dialog,
+	DialogBody,
+	DialogClose,
+	DialogFooter,
+	DialogHeader,
+	DialogPanel,
+	DialogTitle,
+} from 'ui/dialog'
+import { Field, Label } from 'ui/fieldset'
+import { useHeldOnClose } from 'ui/hooks'
+import { Input } from 'ui/input'
+import { Form, FormError, FormSubmit } from 'ui/modules/form'
+import { Stack } from 'ui/structure/stack'
+import { useAddFolder, useRenameFolder } from '../../queries/folders-queries'
+import type { VinylFolder } from '../../types'
+
+/** What the dialog names: a folder that the user has, or a new one with the records that go into it. */
+export type FolderNaming =
+	| { folder: VinylFolder }
+	| {
+			folder?: undefined
+			recordIds: string[]
+			/** Fires with the new folder. */
+			onAdded: (folder: VinylFolder) => void
+	  }
+
+/** Props for {@link NameDialog}. */
+export type NameDialogProps = {
+	/** What to name, or `undefined` to close the dialog. */
+	naming?: FolderNaming
+	onClose: () => void
+}
+
+/** The name of a folder, and the button that saves it. */
+function NameForm({ naming, onClose }: { naming: FolderNaming; onClose: () => void }) {
+	const add = useAddFolder()
+
+	const rename = useRenameFolder()
+
+	const added = useRef<VinylFolder>(null)
+
+	const save = async (name: string) => {
+		if (naming.folder) await rename.mutateAsync({ ...naming.folder, name })
+		else added.current = await add.mutateAsync({ name, recordIds: naming.recordIds })
+	}
+
+	return (
+		<Form
+			defaultValues={{ name: naming.folder?.name ?? '' }}
+			onSubmit={({ name }) =>
+				save(name.trim()).then(
+					() => undefined,
+					(error: Error) => ({ formError: error.message }),
+				)
+			}
+			onSettled={(outcome) => {
+				if (!outcome.ok) return
+
+				onClose()
+
+				if (!naming.folder && added.current) naming.onAdded(added.current)
+			}}
+		>
+			<DialogBody>
+				<Stack gap="lg">
+					<FormError />
+
+					<Field name="name" required>
+						<Label>Name</Label>
+						<Input maxLength={100} autoComplete="off" />
+					</Field>
+				</Stack>
+			</DialogBody>
+
+			<DialogFooter>
+				<DialogClose>
+					<Button type="button" variant="plain">
+						Cancel
+					</Button>
+				</DialogClose>
+
+				{naming.folder ? (
+					<FormSubmit color="blue">Save</FormSubmit>
+				) : (
+					<FormSubmit>Create</FormSubmit>
+				)}
+			</DialogFooter>
+		</Form>
+	)
+}
+
+/** The dialog that names a new folder, or gives a folder a new name. */
+export function NameDialog({ naming, onClose }: NameDialogProps) {
+	const open = naming !== undefined
+
+	// The title and the form stay while the dialog closes.
+	const shown = useHeldOnClose(naming, open)
+
+	return (
+		<Dialog open={open} onOpenChange={(next) => next || onClose()}>
+			<DialogPanel width="sm" footer={false}>
+				<DialogHeader>
+					<DialogTitle>{shown?.folder ? 'Rename folder' : 'New folder'}</DialogTitle>
+				</DialogHeader>
+
+				{shown && <NameForm naming={shown} onClose={onClose} />}
+			</DialogPanel>
+		</Dialog>
+	)
+}
