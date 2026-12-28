@@ -18,6 +18,9 @@ const columns: GridColumn<Row>[] = [
 	{ id: 'id', title: 'Id', value: (row) => row.id, cell: (row) => row.id },
 ]
 
+// Outside the component, so that a render keeps the keys of the rows.
+const getKey = ({ id }: Row) => id
+
 const byCity = ({ city }: Row) => city
 
 function SectionGrid(props: Partial<GridProps<Row>>) {
@@ -26,7 +29,7 @@ function SectionGrid(props: Partial<GridProps<Row>>) {
 			tableProps={{ 'aria-label': 'People' }}
 			columns={columns}
 			rows={rows}
-			getKey={(row) => row.id}
+			getKey={getKey}
 			rowSection={byCity}
 			{...props}
 		/>
