@@ -23,7 +23,7 @@ function toHref(params: URLSearchParams, change: AddressChange) {
 		for (const one of [value ?? []].flat()) next.append(param, one)
 	}
 
-	// One order, so that the same params always give the same address.
+	// One order of the params, so that the order of the changes does not show in the address.
 	next.sort()
 
 	return next.size === 0 ? '/' : `/?${next}`

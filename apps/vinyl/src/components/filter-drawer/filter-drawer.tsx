@@ -45,7 +45,8 @@ function FilterForm({ records, filter, onFilter }: Omit<FilterDrawerProps, 'open
 						{FILTER_KEYS.map((key) => {
 							const { label, toText } = FILTERS[key]
 
-							const picks = listPicks(key, records, draft)
+							// The filter and not the draft, so that a pick stays in its list after the user removes it.
+							const picks = listPicks(key, records, filter)
 
 							return (
 								<ColumnsItem key={key} span={SPANS[key] ?? 1}>

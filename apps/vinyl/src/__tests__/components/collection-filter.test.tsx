@@ -161,6 +161,28 @@ it('does not show a filter that no record matches', async () => {
 	expect(tiles()).toHaveLength(3)
 })
 
+it('keeps a pick of the address in its list after the user removes it', async () => {
+	setup('/?condition=M')
+
+	const drawer = await openFilter()
+
+	const condition = drawer.getByRole('combobox', { name: 'Condition' })
+
+	fireEvent.click(condition)
+
+	const mint = await screen.findByRole('option', { name: 'Mint' })
+
+	fireEvent.click(mint)
+
+	expect(condition).toHaveTextContent('Any')
+
+	expect(mint).toBeInTheDocument()
+
+	fireEvent.click(mint)
+
+	expect(condition).toHaveTextContent('Mint')
+})
+
 it('disables a field that no record has a value for', async () => {
 	setup()
 
