@@ -81,7 +81,7 @@ export function SelectionBar({ selection, onClear }: SelectionBarProps) {
 					<span className="max-sm:hidden">Remove</span>
 				</Button>
 
-				<RecordsMenu title="Selected records" records={records} />
+				<RecordsMenu title="Selected records" records={records} disabled={none} />
 
 				<Divider orientation="vertical" className="h-6 self-center" />
 
