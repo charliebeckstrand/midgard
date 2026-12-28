@@ -1,13 +1,14 @@
 'use client'
 
-import { Folders, Library, Plus } from 'lucide-react'
+import { Folders, Plus } from 'lucide-react'
 import { Icon } from 'ui/icon'
 import { MenuItem, MenuLabel, MenuSeparator } from 'ui/menu'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { useHeldFolders } from '../../queries/folders-queries'
 import { useHeldRecords } from '../../queries/records-queries'
+import { ALL_RECORDS } from '../../utilities/folders'
 import { useFolderActions } from '../folder-actions'
-import { FolderItems, MenuCount } from '../folder-items'
+import { FolderIcon, FolderItems } from '../folder-items'
 
 /** The rows of the menu in the title of the page: each place to look in, and what makes and changes the folders. */
 export function FolderRows() {
@@ -22,9 +23,11 @@ export function FolderRows() {
 	return (
 		<>
 			<MenuItem checked={folderId === null} onAction={showAll}>
-				<Icon icon={<Library />} />
-				<MenuLabel>All records</MenuLabel>
-				{records && <MenuCount count={records.length} />}
+				<FolderIcon folderId={null} />
+				<MenuLabel>
+					{ALL_RECORDS}
+					{records && ` (${records.length})`}
+				</MenuLabel>
 			</MenuItem>
 
 			<FolderItems value={folderId} onPick={showFolder} />

@@ -1,12 +1,10 @@
 'use client'
 
-import { Folder, FolderX } from 'lucide-react'
-import { Icon } from 'ui/icon'
 import { MenuItem, MenuLabel } from 'ui/menu'
 import { useHeldFolders } from '../../queries/folders-queries'
 import { useHeldRecords } from '../../queries/records-queries'
 import { NO_FOLDER, recordsIn } from '../../utilities/folders'
-import { MenuCount } from './menu-count'
+import { FolderIcon } from './folder-icon'
 
 /** Props for {@link FolderItems}. */
 export type FolderItemsProps = {
@@ -26,11 +24,11 @@ export function FolderItems({ value, onPick }: FolderItemsProps) {
 
 	return [...folders, { id: NO_FOLDER, name: 'No folder' }].map(({ id, name }) => (
 		<MenuItem key={id} checked={id === value} onAction={() => id === value || onPick(id)}>
-			<Icon icon={id === NO_FOLDER ? <FolderX /> : <Folder />} />
+			<FolderIcon folderId={id} />
 
-			<MenuLabel>{name}</MenuLabel>
-
-			<MenuCount count={recordsIn(id, records).length} />
+			<MenuLabel>
+				{name} ({recordsIn(id, records).length})
+			</MenuLabel>
 		</MenuItem>
 	))
 }

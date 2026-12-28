@@ -532,7 +532,7 @@ describe('the search of the library', () => {
 
 		press('Search')
 
-		expect(await screen.findByRole('radio', { name: 'All records' })).toBeChecked()
+		expect(await screen.findByRole('radio', { name: 'Everywhere' })).toBeChecked()
 	})
 
 	it('goes on in the catalog with the same text', async () => {
@@ -550,7 +550,7 @@ describe('the search of the library', () => {
 
 		expect(searchCatalog).toHaveBeenCalledExactlyOnceWith('rainbows', expect.anything())
 
-		expect(screen.getByRole('radio', { name: 'All records' })).toBeChecked()
+		expect(screen.getByRole('radio', { name: 'Everywhere' })).toBeChecked()
 	})
 })
 

@@ -168,8 +168,7 @@ it('shows the records of the folder that the title picks, and leads back', async
 
 	expect(titles()).toEqual(['In Rainbows'])
 
-	// The menu has the count too, until it is gone.
-	await waitFor(() => expect(screen.getByText('1 record')).toBeInTheDocument())
+	expect(screen.getByText('1 record')).toBeInTheDocument()
 
 	await pressTitle('No folder')
 
@@ -191,15 +190,28 @@ it('marks the present folder, and counts the records of each', async () => {
 
 	await findRow('Office')
 
-	// The number for the eye, and the words for a screen reader.
 	expect(rows().map((row) => [row.textContent, row.getAttribute('aria-checked')])).toEqual([
-		['All records33 records', 'false'],
-		['Living room00 records', 'false'],
-		['Office11 record', 'true'],
-		['No folder22 records', 'false'],
+		['All records (3)', 'false'],
+		['Living room (0)', 'false'],
+		['Office (1)', 'true'],
+		['No folder (2)', 'false'],
 		['New folder', null],
 		['Manage folders', null],
 	])
+})
+
+it.each([
+	{ name: 'All records', address: '/' },
+	{ name: 'Office', address: '/?folder=office' },
+	{ name: 'No folder', address: '/?folder=none' },
+])('gives the title $name the icon of its row in the menu', async ({ name, address }) => {
+	setup(address)
+
+	const icon = titleButton().querySelector('svg')?.outerHTML
+
+	await openTitle()
+
+	expect((await findRow(name)).querySelector('svg')?.outerHTML).toBe(icon)
 })
 
 it('offers only a new folder to a user with none', async () => {
@@ -209,10 +221,7 @@ it('offers only a new folder to a user with none', async () => {
 
 	await findRow('New folder')
 
-	expect(rows().map(({ textContent }) => textContent)).toEqual([
-		'All records33 records',
-		'New folder',
-	])
+	expect(rows().map(({ textContent }) => textContent)).toEqual(['All records (3)', 'New folder'])
 })
 
 it('names a new folder, and opens it', async () => {

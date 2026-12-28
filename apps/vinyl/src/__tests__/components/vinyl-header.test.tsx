@@ -63,7 +63,7 @@ it('leads from the records of an artist back to each record', () => {
 
 	const base = trail.getByRole('link')
 
-	expect(base).toHaveTextContent('Vinyl')
+	expect(base).toHaveTextContent('All records')
 
 	expect(base).toHaveAttribute('href', '/')
 
@@ -77,7 +77,10 @@ it('names the base page until the records tell who the artist is', () => {
 
 	const trail = setup()
 
-	expect(trail.getByText('Vinyl').closest('[aria-current]')).toHaveAttribute('aria-current', 'page')
+	expect(trail.getByText('All records').closest('[aria-current]')).toHaveAttribute(
+		'aria-current',
+		'page',
+	)
 
-	expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Vinyl')
+	expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('All records')
 })

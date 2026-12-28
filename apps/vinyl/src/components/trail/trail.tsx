@@ -25,8 +25,8 @@ export type TrailStep = {
 	}
 }
 
-/** The menu of the last step: its title, and its rows. */
-export type TrailMenu = { title: string; rows: ReactNode }
+/** The menu of the last step: its title, the icon of the step, and its rows. */
+export type TrailMenu = { title: string; icon: ReactNode; rows: ReactNode }
 
 /** Props for {@link Trail}. */
 export type TrailProps = {
@@ -39,10 +39,10 @@ export type TrailProps = {
 }
 
 /**
- * The last step with a menu, as one button of its label and a chevron. The label
- * gives way when the row runs out of room, and the chevron stays.
+ * The last step with a menu, as one button of its icon, its label, and a chevron.
+ * The label gives way when the row runs out of room, and the other two stay.
  */
-function MenuStep({ label, menu: { title, rows } }: { label: string; menu: TrailMenu }) {
+function MenuStep({ label, menu: { title, icon, rows } }: { label: string; menu: TrailMenu }) {
 	return (
 		<Menu placement="bottom-start">
 			<MenuTrigger>
@@ -52,15 +52,19 @@ function MenuStep({ label, menu: { title, rows } }: { label: string; menu: Trail
 					aria-current="page"
 					className="group inline-flex min-w-0 max-w-full cursor-pointer rounded-sm text-start focus-visible:outline-2 focus-visible:outline-focus-600 focus-visible:outline-offset-2 focus-visible:focus-hue dark:focus-visible:outline-focus-500"
 				>
-					<Flex as="span" align="center" gap="xs" className="min-w-0">
-						<BreadcrumbLink current className="font-semibold">
-							{label}
-						</BreadcrumbLink>
+					<Flex as="span" align="center" gap="sm" className="min-w-0">
+						{icon}
 
-						<Icon
-							icon={<ChevronDown />}
-							className="text-zinc-500 group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white"
-						/>
+						<Flex as="span" align="center" gap="xs" className="min-w-0">
+							<BreadcrumbLink current className="font-semibold">
+								{label}
+							</BreadcrumbLink>
+
+							<Icon
+								icon={<ChevronDown />}
+								className="text-zinc-500 group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white"
+							/>
+						</Flex>
 					</Flex>
 				</button>
 			</MenuTrigger>

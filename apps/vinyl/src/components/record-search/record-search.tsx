@@ -88,7 +88,7 @@ export function RecordSearch({
 					onValueChange={(next) => changeScope(next === 'library' ? 'library' : 'all')}
 				>
 					<SegmentControl aria-label="Where to search">
-						<SegmentItem value="all" aria-label="All records">
+						<SegmentItem value="all" aria-label="Everywhere">
 							<Icon icon={<Globe />} />
 						</SegmentItem>
 
