@@ -32,7 +32,7 @@ export function CoverTracks({ tracks }: { tracks: readonly Track[] }) {
 			<ol
 				ref={list}
 				className={cn(
-					// A first or a last title that is too high for the room makes the list higher.
+					// The list is higher when a first title is too high for the room, or when only the last track does not fit.
 					'relative flex min-h-[calc(100cqw-(--spacing(8)))] flex-col overflow-clip',
 					(more || tracks.length >= MIN_SPREAD) && 'justify-between',
 					// The button is over the padding.
