@@ -447,9 +447,17 @@ export function createPanelTravel({
 			if (isGone) {
 				// The close runs in a layout effect, and the owner of the exit takes its end only
 				// after the effects of that commit.
-				queueMicrotask(() => onGone())
+				let waits = true
 
-				return stopWaiting
+				queueMicrotask(() => {
+					if (waits) gone()
+				})
+
+				return () => {
+					waits = false
+
+					stopWaiting()
+				}
 			}
 
 			if (!running) hold(place)

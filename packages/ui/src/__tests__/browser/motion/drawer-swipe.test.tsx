@@ -268,12 +268,14 @@ describe('Drawer swipe (real browser)', () => {
 	})
 
 	it('asks for the close when the panel is gone, and then leaves at once', async () => {
-		const asks: { top: number; moving: number }[] = []
+		const asks: { top: number; moving: number; painted: boolean }[] = []
+
+		let painted = false
 
 		const { panel } = await openPanel(
 			<Probe
 				onOpenChange={() =>
-					asks.push({ top: readTop(panel), moving: panel.getAnimations().length })
+					asks.push({ top: readTop(panel), moving: panel.getAnimations().length, painted })
 				}
 			/>,
 		)
@@ -281,6 +283,13 @@ describe('Drawer swipe (real browser)', () => {
 		flick()
 
 		const [thrown] = panel.getAnimations()
+
+		// The last frame of the throw paints after this callback.
+		thrown?.addEventListener('finish', () => {
+			requestAnimationFrame(() => {
+				painted = true
+			})
+		})
 
 		await frames(3)
 
@@ -297,11 +306,9 @@ describe('Drawer swipe (real browser)', () => {
 
 		expect([...travels]).toEqual([thrown])
 
-		expect(asks).toHaveLength(1)
+		expect(asks).toEqual([{ top: expect.any(Number), moving: 0, painted: true }])
 
 		expect(asks[0]?.top).toBeGreaterThanOrEqual(window.innerHeight)
-
-		expect(asks[0]?.moving).toBe(0)
 	})
 
 	it('closes after the throw, and reopens, while another transition of the page waits', async () => {
