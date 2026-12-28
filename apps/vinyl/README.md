@@ -61,6 +61,7 @@ The cover has the mark (`src/components/pick-mark`).
 On a wide screen, the Grid has checkboxes in place of the mark.
 A card at the bottom of the page has the covers of the last three records, and the actions.
 Its covers are the pictures that the page already shows, so they come at once.
+When the user selects each record of the page, the card has empty sleeves in place of the covers.
 The card slides in from the bottom of the screen, and out again.
 The selection ends with "Done", with a move or a removal of the records, and with a change of the filter, the folder, or the artist.
 It stays when the user lets go of the last record.

@@ -78,7 +78,7 @@ beforeEach(() => {
 })
 
 /** The records of the page, at an address, in the Grid or as covers. */
-function setup(address = '/', cookie = gridCookie) {
+function setup(address = '/', cookie = gridCookie, shown = records) {
 	keepCookie(cookie)
 
 	window.history.replaceState(null, '', address)
@@ -89,7 +89,7 @@ function setup(address = '/', cookie = gridCookie) {
 				<FolderActionsProvider>
 					<ImportProvider>
 						<RecordFinderProvider>
-							<Collection records={seed(records)} folders={seed(FOLDERS)} />
+							<Collection records={seed(shown)} folders={seed(FOLDERS)} />
 						</RecordFinderProvider>
 					</ImportProvider>
 				</FolderActionsProvider>
@@ -420,6 +420,29 @@ it.each([
 	fireEvent.click(screen.getByRole(circle, { name: 'Select Kid A' }))
 
 	expect(bar()?.querySelector('img')?.src).toBe(picture)
+})
+
+it('stacks empty sleeves for each record of the page, when they are more than the stack holds', async () => {
+	const fourth = makeRecord({ id: 'r4', title: 'Hail', cover: { kind: 'release', id: 'album-4' } })
+
+	setup('/', gridCookie, [...records, fourth])
+
+	const stack = () => [
+		(bar() as HTMLElement).querySelectorAll('[aria-hidden] > .absolute').length,
+		(bar() as HTMLElement).querySelectorAll('img').length,
+	]
+
+	select('In Rainbows', 'Kid A', 'Amnesiac')
+
+	expect(stack()).toEqual([3, 3])
+
+	select('Hail')
+
+	expect(stack()).toEqual([3, 0])
+
+	select('Hail')
+
+	expect(stack()).toEqual([3, 3])
 })
 
 it('stays when the last checkbox of the Grid goes', () => {
