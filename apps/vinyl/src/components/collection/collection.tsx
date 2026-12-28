@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useRef, useState } from 'react'
 import type { Seed } from 'shared/queries'
 import { Button } from 'ui/button'
+import { useA11yAnnouncements } from 'ui/hooks'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
@@ -134,6 +135,10 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 	const selection = useRecordSelection(
 		shown,
 		JSON.stringify([address.artistId, address.folderId, filter]),
+	)
+
+	useA11yAnnouncements(
+		selection.active ? `${formatRecordCount(selection.records.length)} selected` : undefined,
 	)
 
 	if (records.length === 0) return <EmptyCollection />

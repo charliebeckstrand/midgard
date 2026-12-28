@@ -11,6 +11,7 @@ import {
 } from 'ui/drawer'
 import { useHeldOnClose } from 'ui/hooks'
 import { Flex } from 'ui/structure/flex'
+import { Stack } from 'ui/structure/stack'
 import { useAskToRemove } from '../../hooks/use-ask-to-remove'
 import { useRemoveRecords } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
@@ -63,13 +64,13 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 						<>
 							<DrawerHeader closable>
 								<Flex justify="between" align="center" gap="md">
-									<div className="min-w-0">
+									<Stack gap="sm" className="min-w-0">
 										<DrawerTitle>{shown.title}</DrawerTitle>
 
 										<DrawerDescription>
 											<ArtistCredit artist={shown.artist} artists={shown.artists} />
 										</DrawerDescription>
-									</div>
+									</Stack>
 
 									<RecordMenu
 										record={shown}

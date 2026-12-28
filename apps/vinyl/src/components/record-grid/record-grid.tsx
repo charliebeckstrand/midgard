@@ -75,7 +75,8 @@ export function RecordGrid({
 
 	const folders = useHeldFolders() ?? []
 
-	const selected = new Set(selection.records.map(({ id }) => id))
+	// The Grid adds to this set, so it has the order of the presses.
+	const selected = new Set(selection.picked.map(({ id }) => id))
 
 	// The Grid shows a pinned column, also when it is hidden.
 	const showsCovers = !hidden.includes('Cover') || (pins.Cover ?? 'none') !== 'none'

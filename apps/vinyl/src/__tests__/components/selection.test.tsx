@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -33,7 +33,13 @@ vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []
 vi.mock('next/navigation', () => import('../next-address'))
 
 const records = [
-	makeRecord({ id: 'r1', title: 'In Rainbows', year: 2007, folderId: 'office' }),
+	makeRecord({
+		id: 'r1',
+		title: 'In Rainbows',
+		year: 2007,
+		folderId: 'office',
+		cover: { kind: 'release-group', id: 'album-1' },
+	}),
 	makeRecord({
 		id: 'r2',
 		title: 'Kid A',
@@ -41,7 +47,13 @@ const records = [
 		createdAt: '2026-12-26T20:00:00.000Z',
 		cover: { kind: 'release-group', id: 'album-2' },
 	}),
-	makeRecord({ id: 'r3', title: 'Amnesiac', year: 2001, createdAt: '2026-12-25T20:00:00.000Z' }),
+	makeRecord({
+		id: 'r3',
+		title: 'Amnesiac',
+		year: 2001,
+		createdAt: '2026-12-25T20:00:00.000Z',
+		cover: { kind: 'release-group', id: 'album-3' },
+	}),
 ]
 
 /** The settings of a user who looks at the Grid. */
@@ -53,6 +65,15 @@ function keepCookie(cookie: string) {
 	document.cookie = `${SETTINGS_COOKIE}=${encodeURIComponent(cookie)}; path=/`
 }
 
+afterEach(() => {
+	cleanup()
+
+	// jsdom draws its frames on the clock of the case, so the clock goes only with no timer left.
+	if (vi.isFakeTimers()) vi.runAllTimers()
+
+	vi.useRealTimers()
+})
+
 beforeEach(() => {
 	vi.mocked(createFolder).mockReset().mockResolvedValue({ id: 'attic', name: 'Attic' })
 
@@ -63,10 +84,6 @@ beforeEach(() => {
 	vi.mocked(fetchFolders).mockReset().mockResolvedValue(FOLDERS)
 
 	vi.mocked(fetchRecords).mockReset().mockResolvedValue(records)
-})
-
-afterEach(() => {
-	vi.useRealTimers()
 })
 
 /** The records of the page, at an address, in the Grid or as covers. */
@@ -91,7 +108,7 @@ function setup(address = '/', cookie = gridCookie) {
 }
 
 /** The card of the selection, or `null` with none. */
-const bar = () => screen.queryByRole('group', { name: 'Selected records' })
+const bar = () => screen.queryByRole('group', { name: /selected$/ })
 
 const press = (name: string) =>
 	fireEvent.click(within(bar() as HTMLElement).getByRole('button', { name }))
@@ -136,7 +153,7 @@ it('counts the selected records, and lets go of them', () => {
 
 	select('In Rainbows', 'Kid A')
 
-	expect(bar()).toHaveTextContent('2 records selected')
+	expect(bar()).toHaveAccessibleName('2 records selected')
 
 	// The bar at the top stays.
 	expect(screen.getByRole('button', { name: 'Filter' })).toBeInTheDocument()
@@ -159,7 +176,7 @@ it('selects each record on view, and lets go of them on another page', async () 
 
 	fireEvent.click(checkbox('Select all rows'))
 
-	expect(bar()).toHaveTextContent('2 records selected')
+	expect(bar()).toHaveAccessibleName('2 records selected')
 
 	fireEvent.click(screen.getByRole('button', { name: 'Remove 2000s' }))
 
@@ -264,14 +281,14 @@ describe.each([
 
 		hold(find('Kid A'), 600)
 
-		expect(bar()).toHaveTextContent('1 record selected')
+		expect(bar()).toHaveAccessibleName('1 record selected')
 
 		// The Grid opens the menu of a cell on a long press, and here it does not.
 		expect(document.querySelector('[role="menu"]')).toBeNull()
 
 		hold(find('Amnesiac'), 50)
 
-		expect(bar()).toHaveTextContent('2 records selected')
+		expect(bar()).toHaveAccessibleName('2 records selected')
 
 		expect(window.location.search).toBe('')
 
@@ -306,7 +323,7 @@ describe.each([
 
 		await pick('Select')
 
-		expect(bar()).toHaveTextContent('0 records selected')
+		expect(bar()).toHaveAccessibleName('0 records selected')
 
 		expect(within(bar() as HTMLElement).getByRole('button', { name: 'Move' })).toBeDisabled()
 
@@ -316,29 +333,81 @@ describe.each([
 
 		await pick('Select all (3)')
 
-		expect(bar()).toHaveTextContent('3 records selected')
+		expect(bar()).toHaveAccessibleName('3 records selected')
 	})
 })
 
 it('stacks the covers of the last three records, the last one on top', () => {
 	setup()
 
+	/** The records of the stack, from the bottom one to the top one. */
 	const stack = () =>
-		[...(bar() as HTMLElement).querySelectorAll('[aria-hidden] > .absolute')].map(
-			({ className }) => /left-\d/.exec(className)?.[0],
-		)
+		[...(bar() as HTMLElement).querySelectorAll('[aria-hidden] > .absolute')].map((cover) => [
+			/left-\d/.exec(cover.className)?.[0],
+			/album-\d/.exec(cover.querySelector('img')?.src ?? '')?.[0],
+		])
 
-	select('Kid A')
+	// The page has the newest record first, and the presses go from the last row to the first.
+	select('Amnesiac', 'Kid A')
 
-	expect(stack()).toEqual(['left-0'])
+	expect(stack()).toEqual([
+		['left-0', 'album-3'],
+		['left-4', 'album-2'],
+	])
 
 	select('In Rainbows')
 
-	expect(stack()).toEqual(['left-0', 'left-4'])
+	expect(stack()).toEqual([
+		['left-0', 'album-3'],
+		['left-4', 'album-2'],
+		['left-8', 'album-1'],
+	])
+})
+
+it('keeps the selection when the user changes the view', () => {
+	setup()
+
+	select('Kid A')
+
+	fireEvent.click(screen.getByRole('tab', { name: 'Covers' }))
+
+	expect(bar()).toHaveAccessibleName('1 record selected')
+
+	expect(screen.getByRole('button', { name: 'Select Kid A' })).toHaveAttribute(
+		'aria-pressed',
+		'true',
+	)
+})
+
+it('counts two presses that come before the page shows the first one', () => {
+	setupCovers()
+
+	act(() => {
+		screen.getByRole('button', { name: 'Select Kid A' }).click()
+
+		screen.getByRole('button', { name: 'Select Amnesiac' }).click()
+	})
+
+	expect(bar()).toHaveAccessibleName('2 records selected')
+})
+
+it('tells a screen reader the number, from the first record on', async () => {
+	setup()
+
+	select('Kid A')
+
+	const live = (text: string) =>
+		waitFor(() =>
+			expect(
+				[...document.querySelectorAll('[aria-live]')].map(({ textContent }) => textContent.trim()),
+			).toContain(text),
+		)
+
+	await live('1 record selected')
 
 	select('Amnesiac')
 
-	expect(stack()).toEqual(['left-0', 'left-4', 'left-8'])
+	await live('2 records selected')
 })
 
 it('leaves "Select" out of the menu while the user selects', async () => {
@@ -404,7 +473,7 @@ it.each(['pointerCancel', 'pointerUp'] as const)(
 
 		act(() => vi.advanceTimersByTime(600))
 
-		expect(bar()).toHaveTextContent('1 record selected')
+		expect(bar()).toHaveAccessibleName('1 record selected')
 
 		fireEvent[end](cover, { pointerType: 'touch' })
 
@@ -445,7 +514,7 @@ it('selects a cover with its circle, and tells the state', () => {
 
 	expect(circle).toHaveAttribute('aria-pressed', 'true')
 
-	expect(bar()).toHaveTextContent('1 record selected')
+	expect(bar()).toHaveAccessibleName('1 record selected')
 
 	expect(window.location.search).toBe('')
 })
@@ -541,7 +610,7 @@ it('removes the selected records after a yes', async () => {
 
 	await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
 
-	expect(bar()).toHaveTextContent('2 records selected')
+	expect(bar()).toHaveAccessibleName('2 records selected')
 
 	press('Remove')
 
@@ -571,7 +640,7 @@ it('keeps the selection when Mimir refuses', async () => {
 
 	expect(await screen.findByText('Not moved.')).toBeInTheDocument()
 
-	expect(bar()).toHaveTextContent('2 records selected')
+	expect(bar()).toHaveAccessibleName('2 records selected')
 
 	press('Remove')
 
@@ -581,5 +650,5 @@ it('keeps the selection when Mimir refuses', async () => {
 
 	expect(await screen.findByText('Not removed.')).toBeInTheDocument()
 
-	expect(bar()).toHaveTextContent('2 records selected')
+	expect(bar()).toHaveAccessibleName('2 records selected')
 })

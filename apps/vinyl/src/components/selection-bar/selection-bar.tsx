@@ -28,7 +28,7 @@ export type SelectionBarProps = {
 /**
  * The card at the bottom of the page while the user selects records: the covers
  * of the last ones, and what to do with them all. The bar at the top stays as
- * it is, so nothing moves when the selection starts.
+ * it is.
  */
 export function SelectionBar({ selection, total, onSelectAll, onClear }: SelectionBarProps) {
 	const { records, picked } = selection
@@ -48,16 +48,12 @@ export function SelectionBar({ selection, total, onSelectAll, onClear }: Selecti
 	return (
 		<Flex
 			role="group"
-			aria-label="Selected records"
+			aria-label={`${formatRecordCount(records.length)} selected`}
 			justify="between"
 			align="center"
 			gap="md"
 			className="fixed inset-x-3 bottom-[max(--spacing(5),env(safe-area-inset-bottom))] z-10 mx-auto min-h-18 max-w-md rounded-2xl border border-zinc-950/10 bg-white px-4 py-3.5 shadow-xl duration-200 ease-out motion-safe:transition-all motion-safe:starting:translate-y-6 motion-safe:starting:opacity-0 dark:border-white/10 dark:bg-zinc-800"
 		>
-			<span role="status" className="sr-only">
-				{formatRecordCount(records.length)} selected
-			</span>
-
 			{none ? <Text tone="muted">Tap to select</Text> : <CoverStack records={picked} />}
 
 			<Flex align="center" gap="lg">

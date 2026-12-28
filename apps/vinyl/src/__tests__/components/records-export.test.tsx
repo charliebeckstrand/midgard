@@ -86,7 +86,7 @@ function setup(address = '/', change: Partial<ReturnType<typeof parseSettings>> 
 }
 
 /** The bar of the selection. */
-const selectionBar = () => screen.getByRole('group', { name: 'Selected records' })
+const selectionBar = () => screen.getByRole('group', { name: /selected$/ })
 
 /** Opens the menu "More" in a part of the page, and gives its rows. jsdom gives the menu no size, so the rows go by their text. */
 async function openMore(part: HTMLElement = document.body) {
@@ -212,5 +212,5 @@ it('exports the selected records alone', async () => {
 
 	expect(await exportedTitles()).toEqual(['In Rainbows', 'Amnesiac'])
 
-	expect(selectionBar()).toHaveTextContent('2 records selected')
+	expect(selectionBar()).toHaveAccessibleName('2 records selected')
 })
