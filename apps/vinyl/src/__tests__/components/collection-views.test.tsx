@@ -293,6 +293,31 @@ it('shows the cover on a phone, unless the user hid the covers', () => {
 	expect(document.querySelectorAll('td img')).toHaveLength(2)
 })
 
+it('has the title, the artist, and the stars as the lines of a row on a phone', () => {
+	setup({ view: 'grid' })
+
+	const row = (title: string) => screen.getByText(title).closest('tr') as HTMLTableRowElement
+
+	/** The columns of a row that a phone does not hide. */
+	const lines = [...row('In Rainbows').cells]
+		.filter(({ classList }) => !classList.contains('[:where(&)]:hidden'))
+		.flatMap(({ dataset }) => dataset.gridCol ?? [])
+
+	expect(lines).toEqual(['title', 'artist', 'rating'])
+
+	// The stars start a line of their own, also in a row with no cover.
+	expect(row('In Rainbows')).toHaveClass('after:order-4')
+
+	expect(screen.getByRole('columnheader', { name: 'Year' })).toBeInTheDocument()
+
+	const stars = (title: string) => row(title).querySelector('[data-grid-col="rating"]')
+
+	// A row with no stars takes no space for them, and keeps their cell for the cursor of the keyboard.
+	expect(stars('Pastel Blues')).toHaveClass('max-sm:-my-(--grid-row-padding)')
+
+	expect(stars('In Rainbows')).not.toHaveClass('max-sm:-my-(--grid-row-padding)')
+})
+
 it('has one control for the sort on a phone', () => {
 	setup({ view: 'grid', sort: { by: 'artist', direction: 'asc' } })
 

@@ -15,8 +15,17 @@ import { CoverArt } from '../cover-art'
 import { PickMark } from '../pick-mark'
 import { gridColumns } from './grid-columns'
 
-/** The columns of a row on a phone. Each has a line of its own beside the cover, and one that the user hid has none. */
-const PHONE_COLUMNS: readonly ColumnId[] = ['title', 'artist', 'year']
+/**
+ * The columns of a row on a phone. Each has a line of its own beside the cover,
+ * and one that the user hid has none. The stars are in a list of their own, so
+ * they have a line of their own in a row with no cover too. A record with no
+ * stars has two lines.
+ */
+const PHONE_COLUMNS: readonly [ColumnId, ColumnId, readonly ColumnId[]] = [
+	'title',
+	'artist',
+	['rating'],
+]
 
 /** The id of the column of the checkboxes. It is always the first one, so the order in the settings leaves it out. */
 const SELECT = 'select'

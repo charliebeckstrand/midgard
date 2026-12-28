@@ -67,6 +67,10 @@ export function gridColumns(
 			// A block, because the line of the text would hold the stars too high in the row.
 			cell: ({ rating }) =>
 				rating ? <Rating readOnly size="sm" value={rating} className="flex" /> : null,
+			// On a phone, each cell is a line of the row, and the padding of an empty one still takes
+			// space. The margins give that space back. The cell stays, because the cursor of the
+			// keyboard goes to it.
+			cellProps: ({ rating }) => (rating ? {} : { className: 'max-sm:-my-(--grid-row-padding)' }),
 		},
 		{
 			id: 'added',
