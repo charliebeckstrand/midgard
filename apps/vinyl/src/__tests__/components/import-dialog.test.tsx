@@ -221,11 +221,36 @@ it('refuses a file that is not a collection, and takes the next one', async () =
 
 	expect(within(dialog).getByText('collection.csv')).toBeInTheDocument()
 
+	await chooseFile(dialog, 'Name,Phone\nSam,1')
+
+	expect(within(dialog).getByText("This isn't a collection file.")).toBeInTheDocument()
+
+	expect(within(dialog).getByText('collection.csv')).toBeInTheDocument()
+})
+
+it('finds the records again after a change of the file', async () => {
+	setup([])
+
+	const dialog = await openImport()
+
+	await chooseFile(dialog, writeFile('Aja', 'Pink Moon'))
+
+	await act(async () => answer(() => null))
+
+	await waitFor(() =>
+		expect(within(dialog).getByRole('button', { name: 'Import 2 records' })).toBeEnabled(),
+	)
+
 	await chooseFile(dialog, writeFile('Blue', 'Dummy'), 'other.csv')
 
 	expect(within(dialog).getByText('other.csv')).toBeInTheDocument()
 
-	expect(within(dialog).getByRole('button', { name: 'Import 2 records' })).toBeInTheDocument()
+	expect(within(dialog).getByRole('button', { name: 'Import 2 records' })).toBeDisabled()
+
+	expect(vi.mocked(fetchMatches).mock.lastCall?.[0].map(({ title }) => title)).toEqual([
+		'Blue',
+		'Dummy',
+	])
 })
 
 it('asks again when MusicBrainz stays busy', async () => {

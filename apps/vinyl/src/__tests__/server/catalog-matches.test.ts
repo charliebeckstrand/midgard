@@ -109,7 +109,7 @@ it('finds the exact pressing of a Discogs number, with the year, the genres, and
 it('takes the cover of the pressing before that of the album', async () => {
 	covers.push('/release/united/front')
 
-	expect(await match({ ...RAINBOWS, releaseId: 'united' })).toEqual([
+	expect(await match({ ...RAINBOWS, releaseId: 'united', discogsId: 7 })).toEqual([
 		expect.objectContaining({ cover: { kind: 'release', id: 'united' } }),
 	])
 

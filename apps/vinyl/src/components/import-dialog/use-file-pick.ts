@@ -19,7 +19,7 @@ export type PickedFile = {
 	others: number
 }
 
-/** The props of an upload that takes one collection file. */
+/** The props of an upload that takes one collection file. The upload goes when it has one, and a new one takes its place. */
 export function useFilePick(onPick: (file: PickedFile) => void) {
 	const [refused, setRefused] = useState(false)
 
@@ -33,8 +33,6 @@ export function useFilePick(onPick: (file: PickedFile) => void) {
 
 			return
 		}
-
-		setRefused(false)
 
 		const { records, others } = collection
 
