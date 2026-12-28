@@ -146,7 +146,7 @@ export const space = {
 		 * scrolls, so it clips that paint. An outset ring (`sen.focus.ring`) reaches
 		 * 4px past its control, and the padding of a `flush` icon button reaches 7px
 		 * past the content at `xl` (`button.flush.icon`). The body pads its content by
-		 * 4px on the block axis and by 8px on the inline axis, and takes the padding
+		 * 4px on the block axis and by 8px on the inline axis. It takes the padding
 		 * back as a negative margin, so the content does not move. The
 		 * scroll padding keeps the same room when a focus scrolls a control into
 		 * view. The block margin is a stepped class, so the block margins of `first`

@@ -133,7 +133,11 @@ async function pressTitle(text: string) {
 
 /** Opens a submenu of the menu of the open record, and presses an item of it. */
 async function moveRecord(text: string) {
-	fireEvent.click(await screen.findByRole('button', { name: 'Record actions' }))
+	const actions = await screen.findByRole('button', { name: 'Record actions' })
+
+	expect(actions).toHaveAttribute('data-variant', 'flush')
+
+	fireEvent.click(actions)
 
 	fireEvent.click(await findRow('Move to folder'))
 
@@ -411,7 +415,7 @@ it('puts the menu of a folder in line with the close icon', async () => {
 
 	expect(menu).toHaveAttribute('data-variant', 'flush')
 
-	expect(menu.closest('li')).toHaveClass('px-0')
+	expect(menu.closest('li')).toHaveClass('pe-0')
 })
 
 it('puts the folders in an order', async () => {

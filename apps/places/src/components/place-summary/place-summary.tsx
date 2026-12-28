@@ -80,7 +80,11 @@ function PlaceAddress({ place }: { place: Place }) {
 				<Text className="truncate">{place.address}</Text>
 			</SummaryFact>
 
-			<Flex align="center" gap="md">
+			<Flex
+				align="center"
+				gap="lg"
+				className="density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
+			>
 				<Button
 					href={directionsHref(place)}
 					target="_blank"

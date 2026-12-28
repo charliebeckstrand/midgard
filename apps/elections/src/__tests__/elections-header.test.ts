@@ -22,6 +22,17 @@ if (midterms === undefined) throw new Error('The registry has no 2026 midterms.'
 const election: Election = midterms
 
 describe('ElectionsHeader', () => {
+	it('puts the icon of the settings at the edge of the content', () => {
+		pathname = '/'
+
+		render(h(ElectionsHeader, { crumbs: electionCrumbs(election) }))
+
+		expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute(
+			'data-variant',
+			'flush',
+		)
+	})
+
 	it('links each crumb to its own level', () => {
 		pathname = '/2026/us/midterms/senate'
 

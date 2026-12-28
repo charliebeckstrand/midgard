@@ -417,7 +417,11 @@ function PlacesHeader({ user, steps, paletteSources, cut, counts, records }: Pla
 				<Trail className="text-xl/8" steps={steps} />
 			</div>
 
-			<Flex gap="lg" align="center" className="shrink-0">
+			<Flex
+				gap="lg"
+				align="center"
+				className="shrink-0 density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
+			>
 				<PlacePalette sources={paletteSources} />
 
 				<AppearanceSettings variant="flush" />

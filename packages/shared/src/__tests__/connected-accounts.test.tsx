@@ -70,7 +70,11 @@ function renderCard(
 
 /** Disconnects the GitHub account, and confirms it. */
 async function disconnect() {
-	fireEvent.click(screen.getByRole('button', { name: 'Disconnect GitHub' }))
+	const button = screen.getByRole('button', { name: 'Disconnect GitHub' })
+
+	expect(button).toHaveAttribute('data-variant', 'flush')
+
+	fireEvent.click(button)
 
 	const dialog = await screen.findByRole('alertdialog')
 

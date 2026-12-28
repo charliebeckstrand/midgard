@@ -93,7 +93,7 @@ export function ManageDialog({ open, onClose, onAdd, ...actions }: ManageDialogP
 								const held = recordsIn(folder.id, records)
 
 								return (
-									<ListItem className="px-0" suffix={<FolderMenu folder={folder} {...actions} />}>
+									<ListItem className="pe-0" suffix={<FolderMenu folder={folder} {...actions} />}>
 										<Flex align="center" gap="md" className="min-w-0">
 											<FolderCover records={held} />
 
@@ -108,7 +108,7 @@ export function ManageDialog({ open, onClose, onAdd, ...actions }: ManageDialogP
 							}}
 						</List>
 
-						<Button variant="flush" prefix={<Icon icon={<Plus />} />} onClick={onAdd}>
+						<Button variant="plain" prefix={<Icon icon={<Plus />} />} onClick={onAdd}>
 							New folder
 						</Button>
 					</Stack>

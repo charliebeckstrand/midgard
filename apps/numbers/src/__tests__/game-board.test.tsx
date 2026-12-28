@@ -55,6 +55,8 @@ describe('GameBoard Reset', () => {
 	it('starts a new run at once while no number is placed', () => {
 		renderBoard()
 
+		expect(screen.getByRole('button', { name: 'Reset' })).toHaveAttribute('data-variant', 'flush')
+
 		fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
 
 		expect(window.location.pathname).not.toBe('/charlie')

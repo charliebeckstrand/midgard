@@ -881,7 +881,7 @@ describe('AccountClient', () => {
 	it('puts the icons at the end of a row at the edge of the content', () => {
 		renderAccount({ passkeys: [{ id: '1', created_at: '2026-01-01T00:00:00Z' }] as Passkey[] })
 
-		for (const name of ['Change your password', 'Remove your password']) {
+		for (const name of ['Change your password', 'Remove your password', 'Rename Passkey 1']) {
 			expect(screen.getByRole('button', { name })).toHaveAttribute('data-variant', 'flush')
 		}
 	})

@@ -46,6 +46,8 @@ async function press(detail: number): Promise<MenuProps['defaultOpen']> {
 
 	render(<UserMenu user={user} onAdd={() => {}} onAddTrip={() => {}} />)
 
+	expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('data-variant', 'flush')
+
 	fireEvent.click(screen.getByRole('button', { name: 'Menu' }), { detail })
 
 	await screen.findByRole('menu')

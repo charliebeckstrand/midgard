@@ -494,7 +494,7 @@ export const k = {
 			// `sm`, the two boxes lay out nothing.
 			row: [flex.row, 'items-center', dan.gap.scale.lg, 'sm:contents'],
 			lead: 'min-w-0 flex-1 sm:contents',
-			menu: [flex.row, 'shrink-0 items-center', dan.gap.scale.lg, dan.gap.touch.x.lg, 'sm:hidden'],
+			menu: [flex.row, 'shrink-0 items-center', dan.gap.scale.lg, dan.gap.touch.flush, 'sm:hidden'],
 			// A toolbar, or its top row, that holds only the menus.
 			only: 'sm:hidden',
 			// A control that a menu of the phone layout holds there.

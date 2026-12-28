@@ -215,7 +215,11 @@ export function ScheduleList({
 							// A predicted week rests on a step more solid than an open one.
 							className={predicted ? 'bg-zinc-50 dark:bg-zinc-800/50' : undefined}
 							suffix={
-								<Flex gap="lg" align="center">
+								<Flex
+									gap="lg"
+									align="center"
+									className="density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
+								>
 									{/* Outside the link of the row, so a hover reaches its tooltip. */}
 									{closing?.week === week.number ? (
 										<ActionButton

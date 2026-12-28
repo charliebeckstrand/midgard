@@ -46,7 +46,11 @@ function HeaderBar({ week, menu }: { week?: ReactNode; menu: ReactNode }) {
 					</BreadcrumbList>
 				</Breadcrumb>
 
-				<Flex align="center" gap="lg">
+				<Flex
+					align="center"
+					gap="lg"
+					className="density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
+				>
 					{menu}
 				</Flex>
 			</Flex>

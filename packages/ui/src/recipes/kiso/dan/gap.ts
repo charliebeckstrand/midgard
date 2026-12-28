@@ -106,6 +106,13 @@ export const gap = {
 		/** The touch gap in a stack at each stop of `scale` above `0`. */
 		y: touchY,
 		/**
+		 * The touch gap of a row of `flush` icon buttons at the `lg` gap of `scale`.
+		 * The gap is between the icons, and the padding of each button goes into it.
+		 * So the space between two buttons is that gap less two times the padding
+		 * (`dan.space.button.bare`).
+		 */
+		flush: 'density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]',
+		/**
 		 * The touch gaps of the tag row of a tag input, at the step of the row: an
 		 * inner slot, two steps below the host. The touch gap between two rows goes
 		 * in `--tags-gap-y`, and each chip takes its touch gap from it
