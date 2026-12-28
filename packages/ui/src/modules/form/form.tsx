@@ -90,8 +90,8 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
 	checks?: FormChecks<NoInfer<T>>
 	/**
 	 * When validators run. With `'submit'`, a field shows no issue of a rule before
-	 * the first submit. After it, each change checks the field again, so the issue
-	 * goes when the reader corrects the field.
+	 * it has a result, from a submit or from `setErrors`. Each change then checks
+	 * the field again, so the issue goes when the reader corrects the field.
 	 * @defaultValue 'submit'
 	 */
 	validateOn?: ValidateOn

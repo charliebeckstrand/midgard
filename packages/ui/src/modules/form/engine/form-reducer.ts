@@ -61,8 +61,8 @@ function touchFields<T extends Record<string, unknown>>(
  * The fields that a change of the fields in `names` validates. In the
  * `'change'` mode they are these fields, and each field that is touched or
  * already has a result in `errors`. In the `'touched'` mode they are the touched
- * fields. In the `'submit'` mode they are the fields that have a result, which
- * the last submit gave. A validator gets all the values, so a change can make the result of a
+ * fields. In the `'submit'` mode they are the fields that have a result,
+ * from a submit or from `set-errors-external`. A validator gets all the values, so a change can make the result of a
  * validated field stale (a confirmation that compares to a password). A field
  * that the user has not used gets no result. A field in `external` keeps its
  * issue from `set-errors-external`, so it does not run.
