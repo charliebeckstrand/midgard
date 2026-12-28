@@ -12,6 +12,7 @@ import {
 	removeFolder,
 	renameFolder,
 } from '../api/folders-api'
+import { fetchRecords } from '../api/records-api'
 import type { FolderDraft, VinylFolder, VinylRecord } from '../types'
 import { recordKeys } from './records-queries'
 import { useHeld } from './use-held'
@@ -132,7 +133,11 @@ export type RemovedFolder = { name: string; index: number; recordIds: string[] }
  * Makes a removed folder again, in its old place, with its old records. A record
  * that the user moved to another folder since then stays there. The folder gets
  * a new id, because Mimir gives each folder its id. Its place is a request of its
- * own, so a second try after a failure cannot make the folder twice.
+ * own, so a failure there does not ask the user to make the folder again.
+ *
+ * The toast that asks for this stays when the user leaves the collection, and
+ * the cache drops the two lists. This then reads them again and keeps them, so
+ * the collection has the folder when the user goes back.
  */
 export function useRestoreFolder() {
 	const client = useQueryClient()
@@ -140,19 +145,22 @@ export function useRestoreFolder() {
 	const { mutate: order } = useOrderFolders()
 
 	return useMutation({
-		mutationFn: ({ name, recordIds }: RemovedFolder) => {
-			const records = client.getQueryData<VinylRecord[]>(recordKeys.list) ?? []
+		mutationFn: async ({ name, index, recordIds }: RemovedFolder) => {
+			const [records, others] = await Promise.all([
+				client.ensureQueryData({ queryKey: recordKeys.list, queryFn: () => fetchRecords() }),
+				client.ensureQueryData({ queryKey: folderKeys.list, queryFn: () => fetchFolders() }),
+			])
 
 			const loose = records.filter(({ id, folderId }) => recordIds.includes(id) && !folderId)
 
-			return createFolder({ name, recordIds: loose.map(({ id }) => id) })
+			const folder = await createFolder({ name, recordIds: loose.map(({ id }) => id) })
+
+			return { folder, folders: others.toSpliced(index, 0, folder) }
 		},
-		onSuccess: (folder, { index, recordIds }) => {
+		onSuccess: ({ folder, folders }, { recordIds }) => {
 			refileRecords(client, ({ id, folderId }) => recordIds.includes(id) && !folderId, folder.id)
 
-			const others = client.getQueryData<VinylFolder[]>(folderKeys.list) ?? []
-
-			order(others.toSpliced(index, 0, folder))
+			order(folders)
 		},
 	})
 }

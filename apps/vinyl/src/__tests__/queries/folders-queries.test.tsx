@@ -4,10 +4,13 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { createFolder, fetchFolders, orderFolders } from '../../api/folders-api'
+import { fetchRecords } from '../../api/records-api'
 import { folderKeys, useOrderFolders, useRestoreFolder } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
 import { FOLDERS, makeRecord } from '../fixtures'
+
+vi.mock('../../api/records-api', () => ({ fetchRecords: vi.fn() }))
 
 vi.mock('../../api/folders-api', () => ({
 	createFolder: vi.fn(),
@@ -100,4 +103,41 @@ it('makes a removed folder again in its place, with the records that are still i
 	expect(
 		client.getQueryData<VinylRecord[]>(recordKeys.list)?.map(({ folderId }) => folderId),
 	).toEqual(['new', 'office', undefined])
+})
+
+it('reads the lists again for a folder that comes back after the user leaves the collection', async () => {
+	vi.mocked(createFolder).mockResolvedValue({ id: 'new', name: 'Attic' })
+
+	vi.mocked(orderFolders).mockResolvedValue([])
+
+	vi.mocked(fetchFolders).mockResolvedValue(FOLDERS)
+
+	vi.mocked(fetchRecords).mockResolvedValue([
+		makeRecord({ id: 'loose' }),
+		makeRecord({ id: 'moved', folderId: 'office' }),
+	])
+
+	const { client, hook } = setup(useRestoreFolder)
+
+	client.clear()
+
+	await act(() =>
+		hook.current.mutateAsync({ name: 'Attic', index: 1, recordIds: ['loose', 'moved'] }),
+	)
+
+	expect(createFolder).toHaveBeenCalledExactlyOnceWith({ name: 'Attic', recordIds: ['loose'] })
+
+	await waitFor(() =>
+		expect(orderFolders).toHaveBeenCalledExactlyOnceWith(['living', 'new', 'office']),
+	)
+
+	expect(client.getQueryData(folderKeys.list)).toEqual([
+		living,
+		{ id: 'new', name: 'Attic' },
+		office,
+	])
+
+	expect(
+		client.getQueryData<VinylRecord[]>(recordKeys.list)?.map(({ folderId }) => folderId),
+	).toEqual(['new', 'office'])
 })

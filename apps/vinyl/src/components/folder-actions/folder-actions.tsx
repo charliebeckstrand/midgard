@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { Button } from 'ui/button'
 import { createContext } from 'ui/core'
+import type { ToastInput } from 'ui/toast'
 import { useToast } from 'ui/toast'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import {
@@ -47,6 +48,10 @@ const succeeds = (change: Promise<unknown>) =>
 /** How long the toast of a move stays, in milliseconds. The menu of the record can undo the move too, so Undo can have a time limit. */
 const MOVED_TIME = 8000
 
+/** A toast with Undo: its text, its time, and what takes the change back. */
+type UndoToast = Pick<ToastInput, 'title' | 'description' | 'duration'> &
+	Pick<UndoButtonProps, 'undo'>
+
 /** Props for {@link UndoButton}. */
 type UndoButtonProps = {
 	/** Takes the change back, and tells if that worked. */
@@ -55,7 +60,7 @@ type UndoButtonProps = {
 	onUndone: () => void
 }
 
-/** The button that takes a change back. It stays after a failure, for a second try. */
+/** The button that takes a change back, once at a time. It stays after a failure, for a second try. */
 function UndoButton({ undo, onUndone }: UndoButtonProps) {
 	const [undoing, setUndoing] = useState(false)
 
@@ -107,14 +112,10 @@ export function FolderActionsProvider({ children }: { children: ReactNode }) {
 	const { toast, dismiss } = useToast()
 
 	/** Shows a change with a button that takes it back. */
-	const showUndo = (
-		{ undo, ...text }: { title: string; description?: string; undo: () => Promise<boolean> },
-		options: { id?: string; duration?: number } = {},
-	) => {
+	const showUndo = ({ undo, ...input }: UndoToast) => {
 		const id = toast({
 			severity: 'neutral',
-			...text,
-			...options,
+			...input,
 			actions: <UndoButton undo={undo} onUndone={() => dismiss(id)} />,
 		})
 	}
@@ -124,7 +125,7 @@ export function FolderActionsProvider({ children }: { children: ReactNode }) {
 
 	/** Tells where a record went. `record` is the record before the move. */
 	const showMoved = ({ id, folderId = NO_FOLDER }: VinylRecord, title: string) =>
-		showUndo({ title, undo: () => sendMove(id, folderId) }, { id: 'moved', duration: MOVED_TIME })
+		showUndo({ title, duration: MOVED_TIME, undo: () => sendMove(id, folderId) })
 
 	const moveRecord = async (record: VinylRecord, folderId: string) => {
 		if (!(await sendMove(record.id, folderId))) return

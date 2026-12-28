@@ -318,11 +318,17 @@ it('keeps Undo after a failure, for a second try', async () => {
 
 	const undo = screen.getByRole('button', { name: 'Undo', hidden: true })
 
-	await waitFor(() => expect(undo).toBeEnabled())
+	await waitFor(() => expect(undo).not.toHaveAttribute('aria-disabled'))
 
 	fireEvent.click(undo)
 
+	// A second press while the request runs does nothing.
+	fireEvent.click(undo)
+
 	await waitFor(() => expect(orderFolders).toHaveBeenCalledExactlyOnceWith(['living', 'attic']))
+
+	// The first try, and one more.
+	expect(createFolder).toHaveBeenCalledTimes(2)
 })
 
 it('tells no success of a move that Mimir refuses', async () => {
@@ -401,6 +407,22 @@ it('moves a record, and takes the move back', async () => {
 	fireEvent.click(screen.getByRole('button', { name: 'Undo', hidden: true }))
 
 	await waitFor(() => expect(moveRecords).toHaveBeenLastCalledWith(['r1'], 'office'))
+})
+
+it('keeps the Undo of each move', async () => {
+	setup('/?record=r1')
+
+	await moveRecord('Living room')
+
+	expect(await screen.findByText('Moved to Living room')).toBeInTheDocument()
+
+	await waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull())
+
+	await moveRecord('No folder')
+
+	expect(await screen.findByText('Taken out of its folder')).toBeInTheDocument()
+
+	expect(screen.getByText('Moved to Living room')).toBeInTheDocument()
 })
 
 it('takes a record out of its folder', async () => {

@@ -30,7 +30,9 @@ The name of an artist in a drawer is that link, where the collection has a recor
 In the same way, `/?folder={id}` shows the records of a folder, and `/?folder=none` those in no folder.
 
 A record is in one folder, or in none.
-The last step of the title, but not the name of an artist, opens a menu with each folder, and with the two dialogs of `src/components/folder-actions`: one names a folder, and one lists the folders to order, rename, and delete.
+The last step of the title opens a menu with each folder, except on the page of an artist.
+The menu also opens the two dialogs of `src/components/folder-actions`.
+One dialog names a folder, and the other lists the folders to order, rename, and delete.
 The menu of a record moves it to a folder.
 A move and a deletion happen at once, and their toast takes them back.
 A deletion keeps the records, and its Undo makes a new folder with a new id, because Mimir gives each folder its id.
