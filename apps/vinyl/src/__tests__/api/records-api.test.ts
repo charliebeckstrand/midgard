@@ -3,9 +3,11 @@ import {
 	createRecord,
 	fetchRecord,
 	fetchRecords,
+	fetchTracks,
 	importRecords,
 	removeRecords,
 	saveRecord,
+	saveTracks,
 } from '../../api/records-api'
 import { releaseDraft } from '../../utilities/release-draft'
 import { makeRecord, makeRelease } from '../fixtures'
@@ -37,6 +39,7 @@ it.each([
 		'/api/vinyl/{id}',
 		{ params: { path: { id: 'r1' } }, signal },
 	],
+	['reads the tracks', () => fetchTracks(signal), 'GET', '/api/vinyl/tracks', { signal }],
 	['adds a record', () => createRecord(draft), 'POST', '/api/vinyl', { body: draft }],
 	[
 		'saves a record',
@@ -72,5 +75,16 @@ it('removes records', async () => {
 
 	expect(send).toHaveBeenCalledExactlyOnceWith('POST', '/api/vinyl/remove', {
 		body: { ids: ['r1', 'r2'] },
+	})
+})
+
+it('saves only the tracks of a record', async () => {
+	const { tracks } = makeRecord()
+
+	await saveTracks('r1', tracks)
+
+	expect(send).toHaveBeenLastCalledWith('PUT', '/api/vinyl/{id}/tracks', {
+		params: { path: { id: 'r1' } },
+		body: { tracks },
 	})
 })

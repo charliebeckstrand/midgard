@@ -1,59 +1,23 @@
 'use client'
 
+import { useState } from 'react'
 import { inPlaceClick } from 'shared/in-place-click'
 import { cn } from 'ui/core'
+import { DrawerBody } from 'ui/drawer'
 import { Lightbox, LightboxTrigger } from 'ui/lightbox'
 import { Link } from 'ui/link'
 import { Rating } from 'ui/rating'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
-import { Text } from 'ui/text'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { useSharedId } from '../../hooks/use-shared-id'
 import { useHeldFolders } from '../../queries/folders-queries'
-import { useRecord, useSaveRecord } from '../../queries/records-queries'
+import { useSaveRecord } from '../../queries/records-queries'
+import { useRecordTracks } from '../../queries/tracks-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
 import { inCatalog } from '../../utilities/in-catalog'
 import { COVER_EDGE } from '../cover-art'
-import {
-	CatalogTracks,
-	RecordFacts,
-	RecordTracks,
-	RecordView,
-	SharedTracks,
-	TracksLoading,
-} from '../record-view'
-
-/** Props for {@link StoredTracks}. */
-type StoredTracksProps = {
-	record: VinylRecord
-	query: ReturnType<typeof useRecord>
-}
-
-/** The tracks of a record that the catalog knows, or why they do not show. An import stores none, and then they come from the catalog. */
-function StoredTracks({ record: { id, releaseId, releaseGroupId }, query }: StoredTracksProps) {
-	const sharedId = useSharedId()
-
-	if (query.data) {
-		const { tracks } = query.data
-
-		if (tracks.length > 0) return <RecordTracks tracks={tracks} />
-
-		if (sharedId !== undefined) return <SharedTracks collectionId={sharedId} recordId={id} />
-
-		return <CatalogTracks releaseId={releaseId} albumId={releaseGroupId} />
-	}
-
-	if (query.isError) {
-		return (
-			<Text role="status" tone="muted">
-				Couldn't load the tracks.
-			</Text>
-		)
-	}
-
-	return <TracksLoading />
-}
+import { ReadTracks, RecordFacts, RecordView } from '../record-view'
 
 /** The rating of the user. A press on a star saves it at once, and a save that fails gives the old one back. */
 function OwnRating({ record }: { record: VinylRecord }) {
@@ -128,14 +92,16 @@ function FolderLink({ id, name }: VinylFolder) {
 	)
 }
 
-/** The body of the drawer of a record. The list holds each part but the tracks, which load here. */
+/** The body of the drawer of a record. The list of the collection holds each part but the tracks. */
 export function RecordDetails({ record }: { record: VinylRecord }) {
-	const query = useRecord(record.id)
-
-	// A record with no album in the catalog has no tracks. The list tells that
-	// before the record loads, so no loader shows. A loader that goes away makes
-	// the drawer open too high and then drop.
+	// A record with no album in the catalog has no tracks, so nothing shows for them.
 	const tracked = inCatalog(record)
+
+	const read = useRecordTracks(record)
+
+	// Tracks that load later show in a box that keeps its height, so the drawer does
+	// not move. The box also stays when they are there.
+	const [tracksReady] = useState(read.tracks !== undefined)
 
 	const folder = useHeldFolders()?.find(({ id }) => id === record.folderId)
 
@@ -145,20 +111,25 @@ export function RecordDetails({ record }: { record: VinylRecord }) {
 	const sharedRating = record.rating ? <SharedRating rating={record.rating} /> : undefined
 
 	return (
-		<RecordView
-			title={record.title}
-			cover={record.cover}
-			tracks={tracked ? <StoredTracks record={record} query={query} /> : null}
-		>
-			<Stack gap="lg">
-				<RecordFacts
-					record={record}
-					folder={folder && <FolderLink {...folder} />}
-					rating={isShared ? sharedRating : <OwnRating record={record} />}
-				/>
+		// The body does not see that a box of its own height makes it scroll. So it is a
+		// tab stop from the start, and the keyboard can scroll it.
+		<DrawerBody tabIndex={tracked && !tracksReady ? 0 : undefined}>
+			<RecordView
+				title={record.title}
+				cover={record.cover}
+				tracks={tracked ? <ReadTracks {...read} /> : null}
+				tracksReady={tracksReady}
+			>
+				<Stack gap="lg">
+					<RecordFacts
+						record={record}
+						folder={folder && <FolderLink {...folder} />}
+						rating={isShared ? sharedRating : <OwnRating record={record} />}
+					/>
 
-				{record.photos.length > 0 && <RecordPhotos photos={record.photos} title={record.title} />}
-			</Stack>
-		</RecordView>
+					{record.photos.length > 0 && <RecordPhotos photos={record.photos} title={record.title} />}
+				</Stack>
+			</RecordView>
+		</DrawerBody>
 	)
 }

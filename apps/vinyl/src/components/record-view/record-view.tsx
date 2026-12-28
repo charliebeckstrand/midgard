@@ -19,21 +19,31 @@ function CoverViewer({ cover, title }: { cover?: RecordCover; title: string }) {
 	)
 }
 
+/** Props for {@link TracksBox}. */
+type TracksBoxProps = {
+	/** Whether the box has the height of its tracks. */
+	fit: boolean
+	children: ReactNode
+}
+
 /**
- * The tracks under their heading. They can load after the drawer opens, so the box
- * has a height that does not come from them (`contain-size`), and the drawer and
- * the cover do not move then. A list that is longer than the box scrolls with the
- * body.
+ * The tracks under their heading. On a phone, they are the last part. On a wide
+ * screen, they are beside the cover, with a short list at the center of its height.
  *
- * On a phone, the box is the last part. It holds the heading, one line, and the top
- * of a second one, which tells that the list goes on. On a wide screen, it is as high
- * as the cover, with a short list at its center.
+ * When the tracks can load after the drawer opens, the box has a height that does not
+ * come from them (`contain-size`), and the drawer and the cover do not move then. On
+ * a phone, that height holds the heading, one line, and the top of a second one, which
+ * tells that the list goes on. On a wide screen, it is that of the cover. A longer
+ * list scrolls with the body.
  */
-function TracksBox({ children }: { children: ReactNode }) {
+function TracksBox({ fit, children }: TracksBoxProps) {
 	return (
 		<Stack
 			gap="md"
-			className="contain-size max-md:order-last max-md:h-22 md:justify-center-safe md:self-stretch"
+			className={cn(
+				'max-md:order-last md:justify-center-safe md:self-stretch',
+				!fit && 'contain-size max-md:h-22',
+			)}
 		>
 			<Heading level={3} className="text-base/6">
 				Tracks
@@ -50,6 +60,8 @@ export type RecordViewProps = {
 	cover?: RecordCover
 	/** The tracks, or why they do not show. With `null`, the details take their place. */
 	tracks: ReactNode
+	/** Whether `tracks` has the tracks from the start. The body is then as high as they need. */
+	tracksReady?: boolean
 	/** The details: what tells the record apart, and its facts. */
 	children: ReactNode
 }
@@ -61,7 +73,13 @@ export type RecordViewProps = {
  * right. On a phone, the details are under the cover, so a
  * long list of tracks does not hide them.
  */
-export function RecordView({ title, cover, tracks, children }: RecordViewProps) {
+export function RecordView({
+	title,
+	cover,
+	tracks,
+	tracksReady = false,
+	children,
+}: RecordViewProps) {
 	const trackless = tracks === null
 
 	return (
@@ -70,12 +88,12 @@ export function RecordView({ title, cover, tracks, children }: RecordViewProps) 
 				<Columns
 					columns={{ initial: 1, md: trackless ? 1 : 2 }}
 					gap="xl"
-					align="center"
+					align="start"
 					className="max-md:contents"
 				>
 					<CoverViewer cover={cover} title={title} />
 
-					{!trackless && <TracksBox>{tracks}</TracksBox>}
+					{!trackless && <TracksBox fit={tracksReady}>{tracks}</TracksBox>}
 				</Columns>
 			</ColumnsItem>
 

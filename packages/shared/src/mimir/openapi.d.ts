@@ -1271,6 +1271,57 @@ export interface paths {
 		patch?: never
 		trace?: never
 	}
+	'/api/vinyl/collections/{id}/tracks': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		/**
+		 * List the tracks of a public collection
+		 * @description Needs no session. Those of each record that keeps any.
+		 */
+		get: {
+			parameters: {
+				query?: never
+				header?: never
+				path: {
+					/** @description The id of the collection */
+					id: string
+				}
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Tracks */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['VinylTracksList']
+					}
+				}
+				/** @description No public collection with that id (`collection-not-found`) */
+				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		put?: never
+		post?: never
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
 	'/api/vinyl/collections/{id}/folders': {
 		parameters: {
 			query?: never
@@ -2025,6 +2076,54 @@ export interface paths {
 		patch?: never
 		trace?: never
 	}
+	'/api/vinyl/tracks': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		/**
+		 * List the tracks of your records
+		 * @description Those of each record that keeps any, so an app can show a record whole at once.
+		 */
+		get: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Tracks */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['VinylTracksList']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		put?: never
+		post?: never
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
 	'/api/vinyl/import': {
 		parameters: {
 			query?: never
@@ -2376,6 +2475,95 @@ export interface paths {
 					}
 				}
 				/** @description A photo is no longer available (`photo-missing`), or no room is left for it (`too-many-photos`, `too-much-data`) */
+				409: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		post?: never
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
+	'/api/vinyl/{id}/tracks': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		get?: never
+		/**
+		 * Replace the tracks of a record
+		 * @description Keeps every other field, so it can’t undo an edit made in between.
+		 */
+		put: {
+			parameters: {
+				query?: never
+				header?: never
+				path: {
+					/** @description The id of the record */
+					id: string
+				}
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['VinylTracksDraft']
+				}
+			}
+			responses: {
+				/** @description Tracks replaced */
+				204: {
+					headers: {
+						[name: string]: unknown
+					}
+					content?: never
+				}
+				/** @description Invalid tracks */
+				400: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No user role, or email not verified */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No record with that id (`record-not-found`) */
+				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No room is left for them (`too-much-data`) */
 				409: {
 					headers: {
 						[name: string]: unknown
@@ -2747,14 +2935,11 @@ export interface components {
 			/** @enum {string} */
 			kind: 'photo'
 		}
-		/** @description In the order the user put them */
-		VinylFolderList: components['schemas']['VinylFolder'][]
-		VinylFolder: {
+		/** @description A record that keeps no tracks is left out */
+		VinylTracksList: components['schemas']['VinylRecordTracks'][]
+		VinylRecordTracks: {
+			/** @description The id of the record */
 			id: string
-			name: string
-		}
-		/** @description A record of a public collection with its tracks */
-		PublicVinylRecord: components['schemas']['PublicVinylRecordSummary'] & {
 			/** @description In the order of the sides */
 			tracks: components['schemas']['VinylTrack'][]
 		}
@@ -2766,6 +2951,17 @@ export interface components {
 			position: string
 			title: string
 			seconds?: number
+		}
+		/** @description In the order the user put them */
+		VinylFolderList: components['schemas']['VinylFolder'][]
+		VinylFolder: {
+			id: string
+			name: string
+		}
+		/** @description A record of a public collection with its tracks */
+		PublicVinylRecord: components['schemas']['PublicVinylRecordSummary'] & {
+			/** @description In the order of the sides */
+			tracks: components['schemas']['VinylTrack'][]
 		}
 		NewVinylFolder: components['schemas']['VinylFolderDraft'] & {
 			/** @description Records that move into the new folder. An id that names none is left out. */
@@ -3012,6 +3208,10 @@ export interface components {
 		RemoveVinylRecords: {
 			/** @description Records of yours. An id that names none is left out. */
 			ids: string[]
+		}
+		VinylTracksDraft: {
+			/** @description In the order of the sides */
+			tracks: components['schemas']['VinylTrack'][]
 		}
 	}
 	responses: never

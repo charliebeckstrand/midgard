@@ -13,7 +13,10 @@ import { RecordFinderProvider } from '../../components/record-finder'
 import { SETTINGS_COOKIE, formatSettings, parseSettings } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord } from '../fixtures'
 
-vi.mock('../../api/records-api', () => ({ fetchRecords: vi.fn() }))
+vi.mock('../../api/records-api', () => ({
+	fetchRecords: vi.fn(),
+	fetchTracks: vi.fn(() => new Promise(() => {})),
+}))
 
 vi.mock('../../api/folders-api', () => ({ fetchFolders: vi.fn() }))
 

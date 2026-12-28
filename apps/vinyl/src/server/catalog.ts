@@ -9,6 +9,7 @@ import {
 	readCoveredPressings,
 	readRelease,
 } from './musicbrainz-reader'
+import type { Priority } from './request-queue'
 
 /** The releases of an album whose tracks one request reads. Nearly every release of an album lists the same tracks, and the answer for more is slow. */
 const TRACK_RELEASES = 25
@@ -57,53 +58,61 @@ export async function getCoveredPressings(albumId: string): Promise<Pressing[]> 
 	)
 }
 
-/**
- * The tracks of an album, for a record whose pressing the catalog does not have
- * or lists with no tracks.
- */
-export async function getAlbumTracks(albumId: string): Promise<Track[]> {
+/** The tracks of an album. `priority` has no default, because an argument that a call leaves out gives a second entry of the cache. */
+async function readTracksOfAlbum(albumId: string, priority: Priority): Promise<Track[]> {
 	'use cache'
 
 	// The tracks change as seldom as a release does.
 	cacheLife('days')
 
 	return readAlbumTracks(
-		await readMusicBrainz('release', {
-			'release-group': albumId,
-			inc: 'recordings',
-			limit: String(TRACK_RELEASES),
-		}),
+		await readMusicBrainz(
+			'release',
+			{ 'release-group': albumId, inc: 'recordings', limit: String(TRACK_RELEASES) },
+			priority,
+		),
 	)
 }
 
-/** One release, as the reader gives it. A release changes only when a person corrects it. */
-async function getCatalogRelease(id: string) {
+/**
+ * The tracks of an album, for a record whose pressing the catalog does not have
+ * or lists with no tracks.
+ */
+export async function getAlbumTracks(albumId: string): Promise<Track[]> {
+	return readTracksOfAlbum(albumId, 'reader')
+}
+
+/** One release, as the reader gives it. A release changes only when a person corrects it. `priority` is as in {@link readTracksOfAlbum}. */
+async function getCatalogRelease(id: string, priority: Priority) {
 	'use cache'
 
 	cacheLife('days')
 
 	return readRelease(
-		await readMusicBrainz(`release/${id}`, {
-			inc: 'artist-credits+labels+recordings+release-groups+genres',
-		}),
+		await readMusicBrainz(
+			`release/${id}`,
+			{ inc: 'artist-credits+labels+recordings+release-groups+genres' },
+			priority,
+		),
 	)
 }
 
 /**
  * The tracks of a record of the collection: those of its pressing. With no
- * pressing, or with one that lists none, they are those of the album.
+ * pressing, or with one that lists none, they are those of the album. A record
+ * that the catalog does not have, or no longer has, gives none.
  */
-export async function getRecordTracks({
-	releaseId,
-	releaseGroupId,
-}: Pick<SharedRecord, 'releaseId' | 'releaseGroupId'>): Promise<Track[] | null> {
-	const held = releaseId === undefined ? undefined : await getCatalogRelease(releaseId)
+export async function getRecordTracks(
+	{ releaseId, releaseGroupId }: Pick<SharedRecord, 'releaseId' | 'releaseGroupId'>,
+	priority: Priority = 'reader',
+): Promise<Track[]> {
+	const held = releaseId === undefined ? undefined : await getCatalogRelease(releaseId, priority)
 
 	if (held && held.release.tracks.length > 0) return held.release.tracks
 
 	const albumId = releaseGroupId ?? held?.release.albumId
 
-	return albumId === undefined ? null : getAlbumTracks(albumId)
+	return albumId === undefined ? [] : readTracksOfAlbum(albumId, priority)
 }
 
 /**
@@ -111,7 +120,7 @@ export async function getRecordTracks({
  * record. A release with no picture of its own takes the cover of its album.
  */
 export async function getRelease(id: string): Promise<Release | null> {
-	const held = await getCatalogRelease(id)
+	const held = await getCatalogRelease(id, 'reader')
 
 	if (held === undefined) return null
 

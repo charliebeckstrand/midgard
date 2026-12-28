@@ -264,6 +264,9 @@ describe('the search', () => {
 
 		const row = await screen.findByRole('option', { name: 'Scan a barcode' })
 
+		// The note, and the scanner.
+		expect(screen.getAllByRole('option')).toHaveLength(2)
+
 		fireEvent.change(field, { target: { value: 'rumours' } })
 
 		expect(row).toHaveAttribute('aria-disabled', 'true')
@@ -279,6 +282,8 @@ describe('the search', () => {
 		expect(
 			await screen.findByRole('option', { name: /MusicBrainz is busy\. ?Trying again/ }),
 		).toBeInTheDocument()
+
+		expect(screen.getAllByRole('option')).toHaveLength(1)
 	})
 
 	it('opens the scanner', async () => {

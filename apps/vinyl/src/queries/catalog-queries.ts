@@ -6,13 +6,14 @@ import { RequestError } from 'shared/auth'
 import {
 	fetchAlbum,
 	fetchAlbumTracks,
+	fetchCatalogTracks,
 	fetchCoveredPressings,
 	fetchMatches,
 	fetchRelease,
-	fetchSharedTracks,
+	fetchSharedCatalogTracks,
 	searchCatalog,
 } from '../api/catalog-api'
-import type { CatalogMatch, MatchQuery } from '../types'
+import type { CatalogMatch, MatchQuery, VinylRecord } from '../types'
 import { MATCH_LIMIT } from '../utilities/catalog-query'
 
 /** The query keys, in one place, so a reader and a writer name the same entry. */
@@ -22,6 +23,8 @@ export const catalogKeys = {
 	covers: (albumId = '') => ['catalog', 'covers', albumId] as const,
 	tracks: (albumId = '') => ['catalog', 'tracks', albumId] as const,
 	release: (id = '') => ['catalog', 'release', id] as const,
+	record: (releaseId = '', albumId = '', background = false) =>
+		['catalog', 'record', releaseId, albumId, { background }] as const,
 	shared: (id: string, recordId: string) => ['catalog', 'shared', id, recordId] as const,
 	matches: (queries: readonly MatchQuery[]) => ['catalog', 'matches', queries] as const,
 }
@@ -104,13 +107,31 @@ export function useRelease(id: string | undefined) {
 	})
 }
 
-/** The tracks of a record of the shared collection `id`. The catalog answers a visitor only for such a record. */
-export function useSharedTracks(id: string, recordId: string) {
-	return useQuery({
+/**
+ * The query of the tracks that the catalog has for a record of the user. With
+ * `background`, each other request to the catalog goes first. The key tells the
+ * two apart, so a reader who opens the record does not wait on that request.
+ */
+export function recordTracksQuery(
+	{ releaseId, releaseGroupId }: Pick<VinylRecord, 'releaseId' | 'releaseGroupId'>,
+	background = false,
+) {
+	return {
+		...CATALOG_OPTIONS,
+		queryKey: catalogKeys.record(releaseId, releaseGroupId, background),
+		queryFn: ({ signal }: { signal: AbortSignal }) =>
+			fetchCatalogTracks({ releaseId, releaseGroupId, background }, signal),
+	}
+}
+
+/** The query of the tracks that the catalog has for a record of the shared collection `id`. The catalog answers a visitor only for such a record. */
+export function sharedTracksQuery(id: string, recordId: string) {
+	return {
 		...CATALOG_OPTIONS,
 		queryKey: catalogKeys.shared(id, recordId),
-		queryFn: ({ signal }) => fetchSharedTracks(id, recordId, signal),
-	})
+		queryFn: ({ signal }: { signal: AbortSignal }) =>
+			fetchSharedCatalogTracks(id, recordId, signal),
+	}
 }
 
 /**

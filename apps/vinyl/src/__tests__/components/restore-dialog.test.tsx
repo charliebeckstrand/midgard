@@ -5,7 +5,7 @@ import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchFolders } from '../../api/folders-api'
-import { fetchRecords } from '../../api/records-api'
+import { fetchRecords, fetchTracks } from '../../api/records-api'
 import { fetchSnapshots, removeSnapshot, restoreSnapshot } from '../../api/snapshots-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
@@ -15,7 +15,10 @@ import type { VinylRecord } from '../../types'
 import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord, makeSnapshot } from '../fixtures'
 
-vi.mock('../../api/records-api', () => ({ fetchRecords: vi.fn() }))
+vi.mock('../../api/records-api', () => ({
+	fetchRecords: vi.fn(),
+	fetchTracks: vi.fn(),
+}))
 
 vi.mock('../../api/folders-api', () => ({ fetchFolders: vi.fn() }))
 
@@ -46,6 +49,8 @@ beforeEach(() => {
 	vi.mocked(fetchFolders).mockReset().mockResolvedValue(FOLDERS)
 
 	vi.mocked(fetchRecords).mockReset().mockResolvedValue([rainbows])
+
+	vi.mocked(fetchTracks).mockReset().mockResolvedValue([])
 
 	vi.mocked(fetchSnapshots).mockReset().mockResolvedValue(snapshots)
 
@@ -147,6 +152,9 @@ it('restores a snapshot, and takes the restore back', async () => {
 	expect(screen.getByText('Kid A')).toBeInTheDocument()
 
 	expect(screen.queryByText('In Rainbows')).toBeNull()
+
+	// The records of the snapshot can keep other tracks than those of before.
+	expect(fetchTracks).toHaveBeenCalledTimes(2)
 
 	expect(within(await openFromMenu()).getByText('7 records')).toBeInTheDocument()
 

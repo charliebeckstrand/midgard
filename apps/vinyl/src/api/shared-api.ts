@@ -1,6 +1,6 @@
 import { unwrap } from 'shared/auth'
 import { createMimirClient } from 'shared/mimir'
-import type { FullRecord, VinylFolder, VinylRecord } from '../types'
+import type { SavedTracks, VinylFolder, VinylRecord } from '../types'
 import { readSharedRecord } from '../utilities/shared-record'
 
 /** The calls of the browser to a collection that its owner shares. They need no session, and only read. */
@@ -15,20 +15,11 @@ export async function fetchSharedRecords(id: string, signal?: AbortSignal): Prom
 	return records.map(readSharedRecord)
 }
 
-/** One record of a shared collection with its tracks. */
-export async function fetchSharedRecord(
-	id: string,
-	recordId: string,
-	signal?: AbortSignal,
-): Promise<FullRecord> {
-	const record = await unwrap(
-		mimir.GET('/api/vinyl/collections/{id}/records/{recordId}', {
-			params: { path: { id, recordId } },
-			signal,
-		}),
+/** The tracks of each record of a shared collection that has any. */
+export function fetchSharedTracks(id: string, signal?: AbortSignal): Promise<SavedTracks[]> {
+	return unwrap(
+		mimir.GET('/api/vinyl/collections/{id}/tracks', { params: { path: { id } }, signal }),
 	)
-
-	return readSharedRecord(record)
 }
 
 /** Each folder of a shared collection, in the order of its owner. */

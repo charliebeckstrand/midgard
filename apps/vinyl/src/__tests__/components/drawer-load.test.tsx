@@ -20,7 +20,7 @@ vi.mock('../../components/record-drawer', async (importActual) => {
 })
 
 vi.mock('../../api/records-api', () => ({
-	fetchRecord: vi.fn(() => new Promise(() => {})),
+	fetchTracks: vi.fn(() => new Promise(() => {})),
 	fetchRecords: vi.fn(() => new Promise(() => {})),
 }))
 
