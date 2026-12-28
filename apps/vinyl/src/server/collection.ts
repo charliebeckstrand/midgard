@@ -1,8 +1,58 @@
-import { requireGateway } from 'auth'
-import type { SharedRecord, VinylFolder, VinylRecord } from '../types'
+import type { User } from 'auth'
+import { GatewayError, getSession, requireGateway } from 'auth'
+import { cache } from 'react'
+import type { SharedRecord, Sharing, VinylFolder, VinylRecord } from '../types'
 import { isId } from '../utilities/is-id'
 import { readSharedRecord } from '../utilities/shared-record'
 import { mimir } from './mimir'
+
+/** The id of the collection of the signed-in user, and whether its link shows it to others. */
+export async function readSharing(): Promise<Sharing> {
+	const path = '/api/vinyl/collection'
+
+	const sharing = await requireGateway(path, () => mimir.GET(path))
+
+	// Each user has a collection, so an answer without one is a fault of the gateway.
+	if (sharing === undefined) throw new GatewayError(path)
+
+	return sharing
+}
+
+/** A collection as its owner sees it. */
+export type OwnCollection = {
+	user: User
+	sharing: Sharing
+	records: VinylRecord[]
+	folders: VinylFolder[]
+}
+
+/**
+ * The collection `id` when it is that of the signed-in user, or `undefined` for
+ * each other reader. A request reads it once, for the page and for its title.
+ *
+ * @remarks
+ * The reads start with the check of the session and do not wait for it, because
+ * the gateway checks the session of each read itself. The answer to a guest does
+ * not wait for the reads, which the gateway refuses.
+ */
+export const readOwnCollection = cache(async (id: string): Promise<OwnCollection | undefined> => {
+	const reads = Promise.all([
+		readSharing(),
+		requireGateway('/api/vinyl', () => mimir.GET('/api/vinyl')),
+		requireGateway('/api/vinyl/folders', () => mimir.GET('/api/vinyl/folders')),
+	])
+
+	// A guest leaves the reads with no reader, and Node reports a refused promise that nothing reads.
+	reads.catch(() => {})
+
+	const session = await getSession()
+
+	if (session === undefined) return undefined
+
+	const [sharing, records = [], folders = []] = await reads
+
+	return sharing.id === id ? { user: session.user, sharing, records, folders } : undefined
+})
 
 /** A collection that its owner shares: its records and its folders. */
 export type SharedCollection = { records: VinylRecord[]; folders: VinylFolder[] }

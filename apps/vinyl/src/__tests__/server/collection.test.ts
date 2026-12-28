@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { readSharedCollection, readSharedItem } from '../../server/collection'
 import { FOLDERS, makeRecord } from '../fixtures'
 
-vi.mock('auth', () => ({ requireGateway: vi.fn() }))
+vi.mock('auth', () => ({ getSession: vi.fn(), requireGateway: vi.fn(), GatewayError: Error }))
 
 vi.mock('../../server/mimir', () => ({ mimir: {} }))
 

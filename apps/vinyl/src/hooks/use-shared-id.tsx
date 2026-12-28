@@ -6,9 +6,9 @@ import { createContext, use } from 'react'
 const SharedContext = createContext<string | undefined>(undefined)
 
 /**
- * The id of the collection that the page at `/collection/{id}` shares, or
- * `undefined` on the page of the user. A shared page only reads: it has no
- * action that changes the collection or adds to it, also for its owner.
+ * The id of the collection that the page shares with a reader who does not own
+ * it, or `undefined` for its owner. A shared page only reads: it has no action
+ * that changes the collection or adds to it.
  */
 export function useSharedId(): string | undefined {
 	return use(SharedContext)
