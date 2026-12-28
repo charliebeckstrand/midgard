@@ -180,7 +180,7 @@ describe('the travel of a panel and its dim', () => {
 
 		await waitForOverlayRest(getSlot(document, 'dialog'))
 
-		const lower = getSlot(document, 'overlay')
+		const lower = getSlot(document, 'dialog')
 
 		const layers = new Set<boolean>()
 

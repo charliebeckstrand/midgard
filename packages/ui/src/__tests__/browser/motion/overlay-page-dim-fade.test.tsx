@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Dialog, DialogPanel } from '../../../components/dialog'
-import { attach, renderUI, screen, waitFor } from '../../helpers'
+import { attach, getSlot, renderUI, screen, waitFor } from '../../helpers'
 import { sampleMotionFrames } from '../helpers/motion-frame'
 
 /**
@@ -47,7 +47,7 @@ describe('page dim through the open and the close', () => {
 
 	// An overlay under a second overlay is dim, as the rest of the page. When it
 	// closes, it has no filter at once, while the second overlay stays. A filter
-	// on its root would hold its panel as the panel slides out, and WebKit on iOS
+	// on its panel would hold the panel as it slides out, and WebKit on iOS
 	// then clips the slide and drops frames.
 	it('takes the dim off an overlay at once when it closes under a second overlay', async () => {
 		function Stack({ lower }: { lower: boolean }) {
@@ -65,22 +65,20 @@ describe('page dim through the open and the close', () => {
 
 		const { rerender } = renderUI(<Stack lower />)
 
-		const root = screen.getByRole('dialog', { name: 'Lower' }).closest('[data-slot="overlay"]')
-
-		if (!root) throw new Error('no overlay root')
+		const panel = getSlot(screen.getByRole('dialog', { name: 'Lower' }), 'dialog')
 
 		await waitFor(() =>
-			expect(getComputedStyle(root).filter).toBe('blur(8px) invert(1) brightness(0.5) invert(1)'),
+			expect(getComputedStyle(panel).filter).toBe('blur(8px) invert(1) brightness(0.5) invert(1)'),
 		)
 
 		rerender(<Stack lower={false} />)
 
-		expect(root).toHaveAttribute('data-page-dim')
+		expect(panel).toHaveAttribute('data-page-dim')
 
-		expect(root.isConnected).toBe(true)
+		expect(panel.isConnected).toBe(true)
 
-		expect(getComputedStyle(root).filter).toBe('none')
+		expect(getComputedStyle(panel).filter).toBe('none')
 
-		expect(root.getAnimations()).toHaveLength(0)
+		expect(panel.getAnimations()).toHaveLength(0)
 	})
 })

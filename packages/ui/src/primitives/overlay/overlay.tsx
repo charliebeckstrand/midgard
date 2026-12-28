@@ -369,7 +369,7 @@ export function Overlay({
 
 		node.toggleAttribute('inert', inert || !open)
 
-		// A closed overlay wears no dim of an overlay above it (`core/overlay/base.ts`).
+		// The panel of a closed overlay wears no dim of an overlay above it (`core/overlay/base.ts`).
 		node.toggleAttribute(CLOSED_OVERLAY_ATTRIBUTE, !open)
 
 		if (open) return
