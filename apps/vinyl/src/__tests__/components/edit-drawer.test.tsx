@@ -88,6 +88,26 @@ it('starts with the copy of the user open, and the album closed', () => {
 	expect(drawer.queryByRole('textbox', { name: 'Title' })).toBeNull()
 })
 
+it('takes no text that is too long for Mimir', () => {
+	const { drawer } = setup()
+
+	fireEvent.click(drawer.getByRole('button', { name: 'Album' }))
+
+	for (const name of [
+		'Store',
+		'Your notes',
+		'Title',
+		'Artist',
+		'Color',
+		'Label',
+		'Number',
+		'Barcode',
+		'Note',
+	]) {
+		expect(drawer.getByRole('textbox', { name })).toHaveAttribute('maxlength', '2000')
+	}
+})
+
 it('saves the changed fields, and keeps each other field of the record', async () => {
 	const { onClose, drawer } = setup()
 

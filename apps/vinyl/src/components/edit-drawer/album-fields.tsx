@@ -6,14 +6,12 @@ import { Columns, ColumnsItem } from 'ui/structure/columns'
 import { TagInput } from 'ui/tag-input'
 import type { VinylRecord } from '../../types'
 import { FORMATS } from '../../utilities/formats'
+import { MAX_GENRES, MAX_TEXT } from '../../utilities/limits'
 import { VinylDisc } from '../vinyl-disc'
 
 type Format = NonNullable<VinylRecord['format']>
 
 const FORMAT_NAMES = Object.entries(FORMATS) as [Format, string][]
-
-/** The most genres of a record. Mimir refuses more. */
-const MAX_GENRES = 30
 
 /** The color of the vinyl in words, with a disc that shows how the app reads them. */
 function ColorField() {
@@ -24,6 +22,7 @@ function ColorField() {
 			<Label>Color</Label>
 			<Input
 				placeholder="Clear with red splatter"
+				maxLength={MAX_TEXT}
 				prefix={<VinylDisc note={color} className="size-6" />}
 			/>
 		</Field>
@@ -37,14 +36,14 @@ export function AlbumFields() {
 			<ColumnsItem span={2}>
 				<Field name="title" required>
 					<Label>Title</Label>
-					<Input />
+					<Input maxLength={MAX_TEXT} />
 				</Field>
 			</ColumnsItem>
 
 			<ColumnsItem span={2}>
 				<Field name="artist" required>
 					<Label>Artist</Label>
-					<Input />
+					<Input maxLength={MAX_TEXT} />
 				</Field>
 			</ColumnsItem>
 
@@ -71,18 +70,18 @@ export function AlbumFields() {
 
 			<Field name="label">
 				<Label>Label</Label>
-				<Input />
+				<Input maxLength={MAX_TEXT} />
 			</Field>
 
 			<Field name="catalogNumber">
 				<Label>Number</Label>
-				<Input />
+				<Input maxLength={MAX_TEXT} />
 			</Field>
 
 			<ColumnsItem span={2}>
 				<Field name="barcode">
 					<Label>Barcode</Label>
-					<Input inputMode="numeric" />
+					<Input inputMode="numeric" maxLength={MAX_TEXT} />
 				</Field>
 			</ColumnsItem>
 
@@ -96,7 +95,7 @@ export function AlbumFields() {
 			<ColumnsItem span={2}>
 				<Field name="pressing">
 					<Label>Note</Label>
-					<Input />
+					<Input maxLength={MAX_TEXT} />
 				</Field>
 			</ColumnsItem>
 		</Columns>

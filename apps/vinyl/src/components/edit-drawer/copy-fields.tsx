@@ -7,12 +7,10 @@ import { Columns, ColumnsItem } from 'ui/structure/columns'
 import { Textarea } from 'ui/textarea'
 import type { VinylGrade } from '../../types'
 import { GRADES } from '../../utilities/grades'
+import { MAX_PRICE, MAX_TEXT } from '../../utilities/limits'
 import type { RecordValues } from './record-form'
 
 const GRADE_NAMES = Object.entries(GRADES) as [VinylGrade, string][]
-
-/** The most that a price can be. Mimir refuses a higher one. */
-const MAX_PRICE = 1_000_000
 
 /**
  * The condition of the record or of its sleeve. The names of the grades are long,
@@ -61,14 +59,14 @@ export function CopyFields({ currency }: { currency: string }) {
 			<ColumnsItem span="full">
 				<Field name="store">
 					<Label>Store</Label>
-					<Input />
+					<Input maxLength={MAX_TEXT} />
 				</Field>
 			</ColumnsItem>
 
 			<ColumnsItem span="full">
 				<Field name="notes">
 					<Label>Your notes</Label>
-					<Textarea rows={3} resize="auto" />
+					<Textarea rows={3} resize="auto" maxLength={MAX_TEXT} />
 				</Field>
 			</ColumnsItem>
 		</Columns>
