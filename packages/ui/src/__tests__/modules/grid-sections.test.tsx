@@ -60,7 +60,7 @@ it('keeps the roles of a subtitle in the phone layout', () => {
 	)
 })
 
-it('skips a subtitle with the cursor, and counts only the data rows', async () => {
+it('skips a subtitle with the cursor', async () => {
 	const user = setupUser()
 
 	const onActiveCellChange = vi.fn()
@@ -72,13 +72,27 @@ it('skips a subtitle with the cursor, and counts only the data rows', async () =
 	await user.keyboard('{ArrowDown}')
 
 	expect(onActiveCellChange).toHaveBeenLastCalledWith(expect.objectContaining({ rowKey: 3 }))
+})
 
-	// The header and three rows.
+/** The `aria-rowindex` of each row of the body. */
+const rowIndexes = () =>
+	[...document.querySelectorAll('tbody tr')].map((row) => row.getAttribute('aria-rowindex'))
+
+it('counts each subtitle as a row for assistive tech', () => {
+	renderUI(<SectionGrid navigable />)
+
+	// The header, two subtitles, and three rows.
+	expect(screen.getByRole('grid')).toHaveAttribute('aria-rowcount', '6')
+
+	expect(rowIndexes()).toEqual(['2', '3', '4', '5', '6'])
+})
+
+it('counts no subtitle under pagination, because the total holds only data rows', () => {
+	renderUI(<SectionGrid navigable pagination={{ defaultValue: { pageIndex: 0, pageSize: 10 } }} />)
+
 	expect(screen.getByRole('grid')).toHaveAttribute('aria-rowcount', '4')
 
-	expect(screen.getByText('Cal').closest('tr')).toHaveAttribute('aria-rowindex', '4')
-
-	for (const section of sections()) expect(section).not.toHaveAttribute('aria-rowindex')
+	expect(rowIndexes()).toEqual([null, '2', '3', null, '4'])
 })
 
 it('disables the grip of a row, because the sections hold the order', () => {

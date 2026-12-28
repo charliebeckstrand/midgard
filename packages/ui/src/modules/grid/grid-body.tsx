@@ -11,7 +11,7 @@ import { GridReorderKitContext } from './context'
 import { hasErrorSlot } from './engine/grid-data/guards'
 import type { GridManualGroupSegment } from './engine/grid-group/segments'
 import type { GridGroup } from './engine/grid-group/tree'
-import type { GridItemSource } from './engine/grid-items/items'
+import type { GridItemSource, GridSections } from './engine/grid-items/items'
 import { NO_MOTIONS, gridItems, groupTotaled } from './engine/grid-items/items'
 import { gridMessages } from './engine/grid-messages'
 import { ariaRowIndex } from './engine/grid-row/shell'
@@ -141,8 +141,8 @@ type GridBodyProps<T> = GridRowsProps<T> & {
 	 * client-grouped. The body reads the per-group color, which tints the rail.
 	 */
 	rowGroupPresentation: GridRowGroupPresentation | null
-	/** The section of a row (see `GridDataProps.rowSection`), or `undefined` when no section shows. */
-	section: ((row: T) => string) | undefined
+	/** The sections of the rows (see `GridDataProps.rowSection`), or `null` when no section shows. */
+	sections: GridSections<T> | null
 	/** The window wiring, or `null` when the grid isn't windowed. */
 	virtualize: GridWindowOptions | null
 	/** Whether the backend pages the rows of a server grouping (see `GridItemSource`). */
@@ -156,7 +156,7 @@ type GridBodyProps<T> = GridRowsProps<T> & {
  * render that keeps them builds no new item list. @internal
  */
 function useBodySource<T>(props: GridBodyProps<T>): GridItemSource<T> {
-	const { rows, rowKeys, groups, manualSegments, manualGroup, expansion, section, paged } = props
+	const { rows, rowKeys, groups, manualSegments, manualGroup, expansion, sections, paged } = props
 
 	const totaled = groupTotaled(props.groupTotalRow, props.visibleColumns)
 
@@ -179,7 +179,7 @@ function useBodySource<T>(props: GridBodyProps<T>): GridItemSource<T> {
 
 		if (details) return { kind: 'detail', rows, rowKeys, expansion: details }
 
-		if (section) return { kind: 'sectioned', rows, rowKeys, section }
+		if (sections) return { kind: 'sectioned', rows, rowKeys, sections }
 
 		return { kind: 'flat', rows, rowKeys }
 	}, [
@@ -191,7 +191,7 @@ function useBodySource<T>(props: GridBodyProps<T>): GridItemSource<T> {
 		expanded,
 		isRowExpandable,
 		indexed,
-		section,
+		sections,
 		rows,
 		rowKeys,
 	])

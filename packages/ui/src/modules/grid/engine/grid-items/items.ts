@@ -63,7 +63,7 @@ type ItemBase = {
  *   a window can hold the items of the rows before the last change.
  * - `section` is the subtitle above the first row of a section:
  *   `section:<rowKey>`, with the key of that row. `label` is its text. It takes
- *   no position, so the position of each data row stays its index.
+ *   a position when the sections are `indexed` (see {@link GridSections}).
  * - `detail` is the panel of a master-detail row or leaf: `detail:<rowKey>`.
  *   `parent` is the item key of its row.
  * - `groupHeader` is the header of a client or a server group:
@@ -124,6 +124,13 @@ type DetailWiring<T> = {
 export type GridItemDetails<T> = DetailWiring<T> & { indexed: boolean }
 
 /**
+ * The sections of a body. `read` gives the text of the section of a row.
+ * `indexed` tells whether a subtitle takes a place, as an open panel does (see
+ * `GridDetailExpansion.indexed`). @internal
+ */
+export type GridSections<T> = { read: (row: T) => string; indexed: boolean }
+
+/**
  * What one body shows, as {@link gridItems} reads it.
  *
  * - `flat`: the rows, each a `data` item.
@@ -148,7 +155,7 @@ export type GridItemSource<T> =
 			kind: 'sectioned'
 			rows: readonly T[]
 			rowKeys: (string | number)[]
-			section: (row: T) => string
+			sections: GridSections<T>
 	  }
 	| {
 			kind: 'detail'
@@ -395,16 +402,25 @@ function dataItem<T>(row: T, rowKey: string | number, dataIndex: number): GridIt
 	return { position: -1, phase: 'open', kind: 'data', key, reactKey: key, row, rowKey, dataIndex }
 }
 
-/** Pushes the subtitle of the section that starts at a row. It takes no position. @internal */
-function pushSection<T>(walk: Walk<T>, label: string, rowKey: string | number): void {
+/** The open `section` item of the section that starts at a row, with no position. @internal */
+function sectionItem<T>(label: string, rowKey: string | number): GridItem<T> {
 	const key = `section:${rowKey}`
 
-	pushRow(
-		walk,
-		{ position: -1, phase: 'open', kind: 'section', key, reactKey: key, label },
-		true,
-		false,
-	)
+	return { position: -1, phase: 'open', kind: 'section', key, reactKey: key, label }
+}
+
+/**
+ * The text of the section that starts at a row, or `undefined` for a row whose
+ * section is that of the row before it. @internal
+ */
+function startedSection<T>(
+	rows: readonly T[],
+	index: number,
+	{ read }: GridSections<T>,
+): string | undefined {
+	const label = read(rows[index] as T)
+
+	return index > 0 && label === read(rows[index - 1] as T) ? undefined : label
 }
 
 /** Pushes the rows of a flat, a sectioned, or a master-detail body. @internal */
@@ -414,17 +430,15 @@ function pushRows<T>(
 ): void {
 	const expansion = source.kind === 'detail' ? source.expansion : null
 
-	let section: string | undefined
+	const sections = source.kind === 'sectioned' ? source.sections : null
 
 	source.rows.forEach((row, dataIndex) => {
 		const rowKey = source.rowKeys[dataIndex] as string | number
 
-		if (source.kind === 'sectioned') {
-			const next = source.section(row)
+		const label = sections && startedSection(source.rows, dataIndex, sections)
 
-			if (next !== section) pushSection(walk, next, rowKey)
-
-			section = next
+		if (sections && label != null) {
+			pushRow(walk, sectionItem(label, rowKey), true, sections.indexed)
 		}
 
 		const item = dataItem(row, rowKey, dataIndex)
@@ -728,7 +742,9 @@ export const NO_MOTIONS: ReadonlyMap<string, GridItemMotion> = new Map()
  * @internal
  */
 export function itemRowCount<T>(source: GridItemSource<T>): number {
-	if (source.kind === 'flat' || source.kind === 'sectioned') return source.rows.length
+	if (source.kind === 'flat') return source.rows.length
+
+	if (source.kind === 'sectioned') return sectionedRowCount(source.rows, source.sections)
 
 	if (source.kind === 'detail') {
 		const { rows, rowKeys, expansion } = source
@@ -769,6 +785,18 @@ export function itemRowCount<T>(source: GridItemSource<T>): number {
 	}
 
 	return count
+}
+
+/**
+ * Counts the rows of a sectioned body that take a position: each data row, and
+ * each subtitle when the sections are indexed. @internal
+ */
+function sectionedRowCount<T>(rows: readonly T[], sections: GridSections<T>): number {
+	if (!sections.indexed) return rows.length
+
+	const started = rows.filter((_, index) => startedSection(rows, index, sections) !== undefined)
+
+	return rows.length + started.length
 }
 
 /**

@@ -263,12 +263,12 @@ describe('gridItems, master-detail', () => {
 describe('gridItems, sections', () => {
 	const rows = [{ id: 1 }, { id: 2 }, { id: 5 }]
 
-	const source: GridItemSource<Person> = {
-		kind: 'sectioned',
+	const source = {
+		kind: 'sectioned' as const,
 		rows,
 		rowKeys: rows.map((row) => row.id),
-		section: ({ id }) => (id < 5 ? 'Low' : 'High'),
-	}
+		sections: { read: ({ id }: Person) => (id < 5 ? 'Low' : 'High'), indexed: true },
+	} satisfies GridItemSource<Person>
 
 	it('puts a subtitle before the first row of each section', () => {
 		const items = windowItems(source)
@@ -287,14 +287,22 @@ describe('gridItems, sections', () => {
 		])
 	})
 
-	it('gives a subtitle no position and no stripe, so each row keeps its index', () => {
+	it('counts a subtitle as a row, and gives it no stripe', () => {
 		const items = windowItems(source)
 
-		expect(items.map((item) => item.position)).toEqual([-1, 0, 1, -1, 2])
+		expect(items.map((item) => item.position)).toEqual([0, 1, 2, 3, 4])
 
 		expect(items.map((item) => item.stripe)).toEqual([undefined, 0, 1, undefined, 2])
 
-		expect(itemRowCount(source)).toBe(rows.length)
+		expect(itemRowCount(source)).toBe(items.length)
+	})
+
+	it('gives a subtitle no place when the sections are not indexed', () => {
+		const paged = { ...source, sections: { ...source.sections, indexed: false } }
+
+		expect(windowItems(paged).map((item) => item.position)).toEqual([-1, 0, 1, -1, 2])
+
+		expect(itemRowCount(paged)).toBe(rows.length)
 	})
 })
 

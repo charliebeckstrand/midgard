@@ -78,7 +78,7 @@ export function renderItemRow<T>(
 					key={item.reactKey}
 					label={item.label}
 					colSpan={props.visibleColumns.length}
-					{...windowRow}
+					{...row}
 				/>
 			)
 		case 'detail': {

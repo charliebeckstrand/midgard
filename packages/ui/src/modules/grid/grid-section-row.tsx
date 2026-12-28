@@ -13,12 +13,12 @@ type GridSectionRowProps = {
 	label: string
 	/** The columns that the subtitle spans: the full visible column count. */
 	colSpan: number
-} & Pick<GridWindowRowProps, 'ref' | 'data-index'>
+} & GridWindowRowProps
 
 /**
  * The subtitle above the rows of one section (see `GridDataProps.rowSection`).
- * It has no control, and it is not a stop of the cursor. It carries no
- * `aria-rowindex`, so the row indexes stay in step with the row count.
+ * It has no control, and it is not a stop of the cursor. It is a row to assistive
+ * tech, so it takes an `aria-rowindex`, as a group header does.
  *
  * @internal
  */

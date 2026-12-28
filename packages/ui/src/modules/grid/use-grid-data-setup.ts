@@ -2,7 +2,7 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { RefCallback } from 'react'
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useDevWarning } from '../../hooks/use-dev-warning'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { useDensityScope } from '../../primitives/density/context'
@@ -148,8 +148,18 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 	// A grouped or a master-detail body renders rows of its own, so it has no sections.
 	const section = groupingMode.active || detail.active ? undefined : rowSection
 
+	// Under pagination, the row count is the total of the server or of the client
+	// rows, which holds no subtitle. A subtitle then takes no row index, as an open
+	// panel takes none.
+	const paginated = gated.pagination != null
+
+	const sections = useMemo(
+		() => (section ? { read: section, indexed: !paginated } : null),
+		[section, paginated],
+	)
+
 	// A sectioned body has rows between the data rows, as a grouped one has.
-	const grouped = groupingMode.active || section !== undefined
+	const grouped = groupingMode.active || sections !== null
 
 	// The columns of the phone layout, or `null` with none. A grouped or a
 	// master-detail body, a body with fields, and a grand total keep the table.
@@ -258,7 +268,7 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		columnManagerConfig,
 		groupingMode,
 		detail,
-		section,
+		sections,
 		grouped,
 		gated,
 		infiniteScroll,
