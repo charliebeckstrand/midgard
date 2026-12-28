@@ -16,6 +16,7 @@ import { SharedCollectionProvider } from '@/hooks/use-shared-id'
 import type { OwnCollection, SharedCollection } from '@/server/collection'
 import { readOwnCollection, readSharedCollection } from '@/server/collection'
 import { SETTINGS_COOKIE } from '@/utilities/collection-settings'
+import { ALL_RECORDS } from '@/utilities/folders'
 import type { Query } from '@/utilities/with-query'
 import { withQuery } from '@/utilities/with-query'
 
@@ -25,14 +26,14 @@ type PageProps = {
 	searchParams: Promise<Query>
 }
 
-/** The title tells a visitor that the records are those of someone else. That of the owner is the name of the app. */
+/** A visitor has the title of the page. The title for the owner is the name of the app alone. */
 export async function generateMetadata({ params }: Pick<PageProps, 'params'>): Promise<Metadata> {
 	const { id } = await params
 
 	const own = await readOwnCollection(id)
 
 	return {
-		title: own ? { absolute: 'Vinyl' } : 'Record collection',
+		title: own ? { absolute: 'Vinyl' } : ALL_RECORDS,
 		description: own ? 'Your record collection.' : 'A record collection.',
 		// The link is for the people whom the owner gives it to, so no search engine lists it.
 		robots: { index: false },

@@ -218,7 +218,7 @@ describe('for each other reader', () => {
 
 		render(await page())
 
-		expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Record collection')
+		expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Collection')
 
 		expect(screen.getByRole('link', { name: /In Rainbows/ })).toHaveAttribute(
 			'href',
@@ -266,8 +266,8 @@ describe.each<Reader>(['the owner', 'a guest'])('the title for %s', (reader) => 
 
 it.each<[Reader, unknown]>([
 	['the owner', { absolute: 'Vinyl' }],
-	['another user', 'Record collection'],
-	['a guest', 'Record collection'],
+	['another user', 'Collection'],
+	['a guest', 'Collection'],
 ])('has the tab title for %s, and stays out of the search engines', async (reader, title) => {
 	answer(reader)
 

@@ -239,7 +239,7 @@ describe('a shared page', () => {
 			'/collection/c1?record=r1',
 		)
 
-		expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Record collection')
+		expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Collection')
 
 		expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
 
@@ -379,7 +379,7 @@ describe('a shared page', () => {
 
 		expect(screen.queryByRole('link', { name: /Pastel Blues/ })).toBeNull()
 
-		const all = screen.getByRole('link', { name: 'Record collection' })
+		const all = screen.getByRole('link', { name: 'Collection' })
 
 		expect(all).toHaveAttribute('href', '/collection/c1')
 
@@ -393,7 +393,7 @@ describe('a shared page', () => {
 	it('lists the folders with no way to change them', async () => {
 		setup()
 
-		press('Record collection')
+		press('Collection')
 
 		const items = await screen.findAllByRole('menuitemcheckbox')
 

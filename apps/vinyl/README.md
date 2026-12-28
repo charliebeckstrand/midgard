@@ -147,7 +147,8 @@ Search engines do not list the page.
 
 The page of a visitor uses the components of the collection, and `useSharedId` (`src/hooks/use-shared-id.tsx`) tells them that it is shared.
 It then only reads: a visitor sorts, filters, searches, and opens the records, and has no action that changes them.
-Its title is "Record collection", because "Collection" alone reads as that of the visitor.
+Its heading is "Collection", as for the owner and in the menu of the folders.
+The title of its tab is "Collection | Vinyl", and that of the owner is "Vinyl" alone.
 Mimir does not send the price, the store, the date of the purchase, the notes, or the photos, so the page cannot show them.
 It does send the folders, the conditions, the ratings, and a cover that the owner uploaded.
 
