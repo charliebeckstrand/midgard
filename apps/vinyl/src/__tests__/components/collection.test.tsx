@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { RequestError } from 'shared/auth'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { fetchCatalogTracks } from '../../api/catalog-api'
 import {
 	fetchRecord,
@@ -61,6 +61,9 @@ const blues = makeRecord({
 	artist: 'Nina Simone',
 	artists: [{ id: 'nina', name: 'Nina Simone' }],
 })
+
+// The code of the drawer is slow to load the first time, so no test waits for it.
+beforeAll(() => import('../../components/record-drawer'))
 
 beforeEach(() => {
 	window.history.replaceState(null, '', '/')
@@ -551,4 +554,37 @@ it('opens the photos of the user in a viewer apart from the cover', async () => 
 		'src',
 		photo.url,
 	)
+})
+
+it('opens the record of the address before the browser is idle', async () => {
+	vi.stubGlobal('requestIdleCallback', vi.fn())
+
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	expect(await screen.findByRole('dialog')).toHaveTextContent('In Rainbows')
+})
+
+it('loads the first covers before the others', () => {
+	const covers = Array.from({ length: 8 }, (_, index) => ({
+		...rainbows,
+		id: `r${index}`,
+		cover: { kind: 'release' as const, id: `c${index}` },
+	}))
+
+	setup(covers)
+
+	const pictures = [...document.querySelectorAll('a img')]
+
+	const early = pictures.map((picture) => [
+		picture.getAttribute('loading'),
+		picture.getAttribute('fetchpriority'),
+	])
+
+	expect(early).toEqual([
+		...Array.from({ length: 6 }, () => ['eager', 'high']),
+		['lazy', null],
+		['lazy', null],
+	])
 })

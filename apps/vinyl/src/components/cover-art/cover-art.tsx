@@ -16,13 +16,15 @@ export type CoverArtProps = {
 	picked?: boolean
 	/** The size of the sleeve, such as `size-10`. */
 	className?: string
+	/** The cover is on screen when the page opens, so its picture loads before the others. */
+	eager?: boolean
 }
 
 /**
  * The cover of a record beside its title, so it has no text of its own. A
  * record whose picture does not load shows an empty sleeve.
  */
-export function CoverArt({ src, picked, className }: CoverArtProps) {
+export function CoverArt({ src, picked, className, eager = false }: CoverArtProps) {
 	const [failed, setFailed] = useState<string>()
 
 	return (
@@ -48,6 +50,8 @@ export function CoverArt({ src, picked, className }: CoverArtProps) {
 					alt=""
 					fill
 					unoptimized
+					loading={eager ? 'eager' : 'lazy'}
+					fetchPriority={eager ? 'high' : undefined}
 					className="object-cover"
 					onError={() => setFailed(src)}
 				/>

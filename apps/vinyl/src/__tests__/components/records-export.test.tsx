@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { fetchFolders } from '../../api/folders-api'
 import { fetchRecords } from '../../api/records-api'
 import { Collection } from '../../components/collection'
@@ -87,6 +87,15 @@ function setup(address = '/', change: Partial<ReturnType<typeof parseSettings>> 
 		</AppProviders>,
 	)
 }
+
+// The code of the Grid loads on its first render, so the tests start with it loaded.
+beforeAll(async () => {
+	setup('/', { view: 'grid' })
+
+	await screen.findByRole('grid')
+
+	cleanup()
+})
 
 /** The bar of the selection. */
 const selectionBar = () => screen.getByRole('group', { name: /selected$/ })

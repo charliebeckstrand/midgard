@@ -2,7 +2,7 @@
 
 import type { QueryClient } from '@tanstack/react-query'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { fetchSnapshots, restoreSnapshot } from '../api/snapshots-api'
+import { fetchSnapshots, removeSnapshot, restoreSnapshot } from '../api/snapshots-api'
 import type { VinylSnapshot } from '../types'
 import { folderKeys } from './folders-queries'
 import { recordKeys } from './records-queries'
@@ -10,7 +10,7 @@ import { recordKeys } from './records-queries'
 /** The key of the snapshots. */
 const SNAPSHOTS = ['snapshots'] as const
 
-/** The scope of an import, of its Undo, and of a restore. Each one changes many records, so one runs at a time. */
+/** The scope of an import, of its Undo, and of a change with a snapshot. Each one changes many records or the snapshots, so one runs at a time. */
 export const COLLECTION_SCOPE = { id: 'collection' }
 
 /** Reads the records, the folders, and the snapshots again. It ends when the page has them. */
@@ -40,5 +40,16 @@ export function useRestoreSnapshot() {
 
 			return refreshCollection(client)
 		},
+	})
+}
+
+/** Removes a snapshot for good. It ends when the list has the snapshots that are left. */
+export function useRemoveSnapshot() {
+	const client = useQueryClient()
+
+	return useMutation({
+		mutationFn: ({ id }: VinylSnapshot) => removeSnapshot(id),
+		scope: COLLECTION_SCOPE,
+		onSettled: () => client.invalidateQueries({ queryKey: SNAPSHOTS }),
 	})
 }

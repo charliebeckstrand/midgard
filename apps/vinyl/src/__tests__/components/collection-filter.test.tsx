@@ -231,7 +231,7 @@ it('tells that no record matches the address, and clears the filter', () => {
 	expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus()
 })
 
-it('has no columns to manage while no row shows', () => {
+it('has no columns to manage while no row shows', async () => {
 	setup('/?decade=1950')
 
 	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
@@ -240,7 +240,7 @@ it('has no columns to manage while no row shows', () => {
 
 	fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
 
-	expect(screen.getByRole('button', { name: 'Columns' })).toBeInTheDocument()
+	expect(await screen.findByRole('button', { name: 'Columns' })).toBeInTheDocument()
 })
 
 it('filters the records of an artist', () => {

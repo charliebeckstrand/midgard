@@ -6,7 +6,7 @@ import { seed } from 'shared/queries'
 import { writeCookie } from 'ui/core'
 import { AppearanceProvider } from 'ui/providers/appearance'
 import { UIProvider } from 'ui/providers/ui'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchCatalogTracks, fetchSharedCatalogTracks } from '../../api/catalog-api'
 import { fetchSharedTracks } from '../../api/shared-api'
 import { saveSharing } from '../../api/sharing-api'
@@ -44,6 +44,9 @@ const rainbows = makeRecord({ folderId: 'living', rating: 4 })
 const blues = makeRecord({ id: 'r2', title: 'Pastel Blues', artist: 'Nina Simone', artists: [] })
 
 const writeText = vi.fn<(text: string) => Promise<void>>()
+
+// The code of the drawer is slow to load the first time, so no test waits for it.
+beforeAll(() => import('../../components/record-drawer'))
 
 beforeEach(() => {
 	writeCookie(SETTINGS_COOKIE, '')

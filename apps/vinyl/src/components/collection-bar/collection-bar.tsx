@@ -1,6 +1,6 @@
 'use client'
 
-import { CircleCheck, Columns3, ListChecks, ListFilter, RotateCcwClock, Upload } from 'lucide-react'
+import { CircleCheck, Columns3, ListChecks, ListFilter, RotateCcw, Upload } from 'lucide-react'
 import type { Ref } from 'react'
 import { Button } from 'ui/button'
 import { useA11yAnnouncements } from 'ui/hooks'
@@ -81,7 +81,7 @@ function ActionMenu({
 				onFocus={restorePress.onFocus}
 				onAction={restorePress.onClick}
 			>
-				<Icon icon={<RotateCcwClock />} />
+				<Icon icon={<RotateCcw />} />
 				<MenuLabel>Restore</MenuLabel>
 			</MenuItem>
 

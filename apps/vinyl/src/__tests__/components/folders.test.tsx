@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import type { User } from 'auth'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import {
 	createFolder,
 	fetchFolders,
@@ -51,6 +51,9 @@ const records = [
 ]
 
 const attic: VinylFolder = { id: 'attic', name: 'Attic' }
+
+// The code of the drawer is slow to load the first time, so no test waits for it.
+beforeAll(() => import('../../components/record-drawer'))
 
 beforeEach(() => {
 	for (const call of [createFolder, moveRecords, removeFolder, renameFolder]) {

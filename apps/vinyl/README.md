@@ -40,6 +40,9 @@ The header and the bar under it stay at the top in each view.
 On a phone, the settings are in the menu of the account, so the title has room.
 
 The collection shows as a wall of covers, or as the rows of a Grid (`src/components/record-grid`).
+The first covers of the wall load before the others.
+The code of the Grid and of the drawer of a record loads in idle time, so the page does not wait for it.
+A page that starts in the Grid, or with an open record, loads the code that it needs at once.
 `src/utilities/record-sort.ts` sorts the records for both, and a record with no value for the sort comes last.
 A menu sets the sort, and in the Grid of a wide screen the headers do.
 A drawer filters the collection by decade, genre, format, condition, and rating (`src/components/filter-drawer`).
@@ -48,6 +51,7 @@ The choices come from the records of the page and from the filter.
 The address holds the filter, as `/?decade=1970&genre=jazz`, and `src/utilities/record-filter.ts` has its rules.
 The label, the folder, the number, the format, the condition, and the price start as hidden columns.
 One cookie holds the view, the sort, the columns, and the size of the covers in the Grid (`src/utilities/collection-settings.ts`).
+It also holds whether the user closed the note in "Restore".
 The server reads it, and renders the page as the user left it.
 
 The user selects records to move or remove together, in the same way in the two views (`src/components/selection-bar`).
@@ -144,10 +148,13 @@ Before an import adds anything, Mimir takes a snapshot of the records and the fo
 An import does not start when its snapshot fails.
 An import into a collection with no record takes no snapshot, because there is nothing to restore.
 Its toast then stays until the user closes it, because Undo is the one way back.
-"Restore", in the same places as "Import", lists the last five snapshots and puts one back (`restore-dialog.tsx`).
+
+"Restore", in the same places as "Import", lists the last five snapshots, and puts one back or deletes it (`restore-dialog.tsx`).
+It asks before each of the two.
+Nothing takes a deletion back, and it does not change the collection.
 A restore first takes a snapshot of what it replaces, so its toast takes it back too.
 On the page of an empty collection, "Restore" shows only when a snapshot has a record.
-An import and a restore run one at a time (`src/queries/snapshots-queries.ts`).
+An import, a restore, and the deletion of a snapshot run one at a time (`src/queries/snapshots-queries.ts`).
 
 An import makes each folder that the user does not have, and its toast takes the whole import back.
 A large file takes more than one request, so an import that fails can have added a part.
