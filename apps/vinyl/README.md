@@ -134,8 +134,14 @@ A record that MusicBrainz does not know shows none.
 [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) gives the records, and the [Cover Art Archive](https://coverartarchive.org) gives their covers.
 Both are free for an app that earns no money, and need no key.
 The server of the app is the only reader of the records, because MusicBrainz takes one request each second from one address.
-The browser asks the route handlers in `app/api/catalog`, and loads the covers from the archive itself.
+The browser asks the route handlers in `app/api/catalog`.
 The handlers answer only a signed-in user, except for the tracks of a shared collection.
+
+The archive redirects each cover twice, and no browser keeps the redirects, so the covers came late on each visit.
+Thus the small copies come from `app/covers`, which passes them on, and the browser keeps each one for 30 days.
+The server stores no picture.
+A cover that changes in the archive can show the old picture for that time.
+The large copy of the viewer comes from the archive itself.
 
 `src/server/catalog.ts` reads the records, and `src/server/musicbrainz-client.ts` sends each request.
 One queue in the process holds the limit of MusicBrainz, and the newest request goes first (`request-queue.ts`).

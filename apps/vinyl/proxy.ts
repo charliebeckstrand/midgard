@@ -1,8 +1,8 @@
 import { forwardClientIp, proxy as gate } from 'auth/proxy'
 import type { NextRequest } from 'next/server'
 
-/** The page of a shared collection, and what it reads: its records, and the tracks that the catalog has for them. */
-const SHARED = /^\/(?:collection|api\/vinyl\/collections|api\/catalog\/collections)\//
+/** The page of a shared collection, and what it reads: its records, their covers, and the tracks that the catalog has for them. */
+const SHARED = /^\/(?:collection|covers|api\/vinyl\/collections|api\/catalog\/collections)\//
 
 /** Lets anyone with the link read a shared collection, and gates each other path by the session cookie. */
 export function proxy(request: NextRequest) {

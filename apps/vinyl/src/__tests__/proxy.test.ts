@@ -13,6 +13,7 @@ describe('proxy', () => {
 
 	it.each([
 		'/collection/c1',
+		'/covers/release/r1/250',
 		'/api/vinyl/collections/c1/records',
 		'/api/catalog/collections/c1/tracks/r1',
 	])('lets anyone read %s', (path) => {
