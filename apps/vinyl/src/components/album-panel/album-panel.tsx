@@ -1,7 +1,14 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Trail } from 'shared/trail'
+import { inPlaceClick } from 'shared/in-place-click'
+import {
+	Breadcrumb,
+	BreadcrumbItem,
+	BreadcrumbLink,
+	BreadcrumbList,
+	BreadcrumbSeparator,
+} from 'ui/breadcrumb'
 import type { DialogBodyProps, DialogFooterProps } from 'ui/dialog'
 import { DialogBody, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'ui/dialog'
 import { DrawerBody, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from 'ui/drawer'
@@ -20,55 +27,52 @@ export type AlbumHeaderProps = {
 
 /**
  * The title and the artist at the top of an album. The space between them is
- * that under a cover of the wall. In the search, the title is a trail that leads
- * back to the results.
+ * that under a cover of the wall. In the search, the way back to the results is
+ * before the two and centered on them, so the artist lines up with the title. The
+ * type is one step smaller there, because the way back takes room from the title.
  */
 export function AlbumHeader({ title, menu, children }: AlbumHeaderProps) {
 	const { allHref } = useCollectionAddress()
 
 	const onReturn = useSearchReturn()
 
-	const row = (heading: ReactNode) => (
-		<Flex justify="between" align="center" gap="md">
-			{heading}
-
-			{menu}
-		</Flex>
-	)
-
-	if (!onReturn) {
-		return (
-			<DrawerHeader closable>
-				{row(
-					<div className="min-w-0">
-						<DrawerTitle>{title}</DrawerTitle>
-
-						<DrawerDescription className="mt-1.5">{children}</DrawerDescription>
-					</div>,
-				)}
-			</DrawerHeader>
-		)
-	}
+	const [Header, Title, Description] = onReturn
+		? [DialogHeader, DialogTitle, DialogDescription]
+		: [DrawerHeader, DrawerTitle, DrawerDescription]
 
 	return (
-		<DialogHeader closable>
-			{row(
-				<div className="min-w-0 flex-1">
-					<DialogTitle className="sr-only">{title}</DialogTitle>
+		<Header closable>
+			<Flex justify="between" align="center" gap="md">
+				<Flex align="center" gap="sm" className="min-w-0">
+					{onReturn && (
+						<Breadcrumb className="shrink-0">
+							<BreadcrumbList className="text-base/5">
+								<BreadcrumbItem>
+									{/* The search has no address, so a new tab opens the page that has it. */}
+									<BreadcrumbLink
+										href={allHref}
+										onClick={inPlaceClick(onReturn)}
+										className="font-semibold"
+									>
+										Search
+									</BreadcrumbLink>
+								</BreadcrumbItem>
 
-					<Trail
-						className="text-base/7"
-						steps={[
-							// The search has no address, so a new tab opens the page that has it.
-							{ label: 'Search', link: { href: allHref, onPick: onReturn } },
-							{ label: title },
-						]}
-					/>
+								<BreadcrumbSeparator />
+							</BreadcrumbList>
+						</Breadcrumb>
+					)}
 
-					<DialogDescription>{children}</DialogDescription>
-				</div>,
-			)}
-		</DialogHeader>
+					<div className="min-w-0">
+						<Title className={onReturn && 'text-base/5'}>{title}</Title>
+
+						<Description className="mt-1.5">{children}</Description>
+					</div>
+				</Flex>
+
+				{menu}
+			</Flex>
+		</Header>
 	)
 }
 

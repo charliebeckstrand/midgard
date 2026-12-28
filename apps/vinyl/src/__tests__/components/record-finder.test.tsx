@@ -155,9 +155,9 @@ describe('the search', () => {
 
 		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
 
-		const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+		expect(screen.getByRole('heading', { name: 'In Rainbows' })).toBeInTheDocument()
 
-		expect(trail.getByText('In Rainbows').closest('[aria-current]')).not.toBeNull()
+		const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
 
 		fireEvent.click(trail.getByRole('link', { name: 'Search' }))
 

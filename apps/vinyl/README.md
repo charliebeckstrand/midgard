@@ -213,7 +213,7 @@ Thus one field takes a title, an artist, a barcode, or the number on the spine (
 A switch beside the field changes the search from every record to the collection.
 The browser has the list of the collection, so that search takes the same kinds of text with no request (`src/utilities/search-records.ts`).
 
-A pick shows in the search, in the place of the results, with the trail "Search > {album}" for a title.
+A pick shows in the search, in the place of the results, with "Search >" before its title and its artist.
 "Search" goes back to the same results, at the same scroll place.
 An album of the catalog comes from `src/components/release-drawer`, and a record of the collection from `src/components/record-drawer`.
 Each has the same parts in the search as in its drawer (`src/components/album-panel`).
