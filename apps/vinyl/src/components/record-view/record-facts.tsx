@@ -1,13 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import {
-	Collapse,
-	CollapseIndicator,
-	CollapsePanel,
-	CollapseTrigger,
-	useCollapseContext,
-} from 'ui/collapse'
+import { Collapse, CollapsePanel } from 'ui/collapse'
 import { cn } from 'ui/core'
 import { DateTime } from 'ui/date-time'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
@@ -23,6 +17,7 @@ import {
 	releaseDateFormat,
 } from '../../utilities/pressing-text'
 import { Price } from '../price'
+import { MoreToggle } from './more-toggle'
 
 /** A term and its value. */
 type Fact = [term: string, value: ReactNode]
@@ -62,13 +57,6 @@ function FactList({ facts }: { facts: readonly Fact[] }) {
 			</DescriptionList>
 		</div>
 	)
-}
-
-/** The text of the toggle: what its next press does. */
-function MoreLabel() {
-	const { open } = useCollapseContext()
-
-	return open ? 'Show less' : 'Show more'
 }
 
 /** Props for {@link RecordFacts}. */
@@ -147,10 +135,7 @@ export function RecordFacts({ record, folder, rating }: RecordFactsProps) {
 				</Stack>
 			</CollapsePanel>
 
-			<CollapseTrigger className="mt-4">
-				<MoreLabel />
-				<CollapseIndicator />
-			</CollapseTrigger>
+			<MoreToggle className="mt-4" />
 		</Collapse>
 	)
 }

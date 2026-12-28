@@ -1,0 +1,62 @@
+'use client'
+
+import { Collapse, CollapsePanel } from 'ui/collapse'
+import { cn } from 'ui/core'
+import type { Track } from '../../types'
+import { MoreToggle } from './more-toggle'
+import { TrackRow, trackKey } from './track-row'
+import { useFittingRows } from './use-fitting-rows'
+
+/** The fewest tracks that spread over the height of the cover. The gaps of a shorter list, such as that of a single, would be too large. */
+const MIN_SPREAD = 5
+
+/**
+ * The tracks beside the cover. Their last line ends at the bottom of the cover,
+ * and equal gaps take the room between them. When some do not fit, "Show more" has the
+ * last line, and it opens them under the others.
+ *
+ * The cover is a square as wide as this column, so its height is `100cqw`. The
+ * heading over the list takes `--spacing(9)` of it.
+ */
+export function CoverTracks({ tracks }: { tracks: readonly Track[] }) {
+	const { list, count } = useFittingRows(tracks.length)
+
+	const more = count < tracks.length
+
+	return (
+		<Collapse>
+			<ol
+				ref={list}
+				className={cn(
+					'relative flex flex-col overflow-clip',
+					(more || tracks.length >= MIN_SPREAD) && 'justify-between',
+					// The padding of the last row is under the cover, or over the button.
+					more ? 'h-[calc(100cqw-(--spacing(16)))]' : '-mb-1 h-[calc(100cqw-(--spacing(8)))]',
+				)}
+			>
+				{tracks.map((track, index) => (
+					<TrackRow
+						key={trackKey(track)}
+						track={track}
+						// A row that does not fit keeps its height for the next measure.
+						className={index < count ? 'shrink-0' : 'invisible absolute inset-x-0'}
+					/>
+				))}
+			</ol>
+
+			{more && (
+				<>
+					<CollapsePanel>
+						<ol start={count + 1}>
+							{tracks.slice(count).map((track) => (
+								<TrackRow key={trackKey(track)} track={track} />
+							))}
+						</ol>
+					</CollapsePanel>
+
+					<MoreToggle className="mt-1" />
+				</>
+			)}
+		</Collapse>
+	)
+}
