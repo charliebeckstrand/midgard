@@ -365,9 +365,16 @@ describe('a shared page', () => {
 
 		press('Search')
 
-		fireEvent.change(await screen.findByRole('combobox', { name: 'Search' }), {
-			target: { value: 'pastel' },
-		})
+		const field = await screen.findByRole('combobox', { name: 'Search' })
+
+		fireEvent.change(field, { target: { value: 'nothing like it' } })
+
+		expect(await screen.findByText('No records found.')).toBeInTheDocument()
+
+		// The row that leads to the catalog is not there.
+		expect(screen.queryByRole('option', { name: 'Search all records' })).toBeNull()
+
+		fireEvent.change(field, { target: { value: 'pastel' } })
 
 		const options = await screen.findAllByRole('option')
 
