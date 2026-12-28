@@ -144,7 +144,7 @@ it('opens a record in the address, and closes it', async () => {
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
-it('shows the color first, then the copy of the user, and the notes last', async () => {
+it('shows the color first, then the copy of the user, the stars under the genres, and the notes last', async () => {
 	window.history.replaceState(null, '', '/?record=r1')
 
 	setup()
@@ -153,9 +153,13 @@ it('shows the color first, then the copy of the user, and the notes last', async
 
 	fireEvent.click(drawer.getByRole('button', { name: 'Show more' }))
 
-	const texts = (role: string) => drawer.getAllByRole(role).map(({ textContent }) => textContent)
+	const values = drawer
+		.getAllByRole('definition')
+		.map((value) => within(value).queryByRole('radiogroup')?.ariaLabel ?? value.textContent)
 
-	expect(texts('term').map((term, index) => [term, texts('definition')[index]])).toEqual([
+	expect(
+		drawer.getAllByRole('term').map(({ textContent }, index) => [textContent, values[index]]),
+	).toEqual([
 		['Color', 'Transparent red'],
 		['Record', 'Very good plus'],
 		['Sleeve', 'Near mint'],
@@ -164,6 +168,7 @@ it('shows the color first, then the copy of the user, and the notes last', async
 		['Store', 'Amoeba'],
 		['Country', 'United States'],
 		['Genres', 'Alternative rock'],
+		['Rating', 'Your rating'],
 		['Your notes', 'A gift'],
 	])
 })
@@ -294,6 +299,32 @@ async function pressMenu(item: string) {
 	fireEvent.click(await screen.findByRole('menuitem', { name: item }))
 }
 
+it('has the stars in line with their term, and under it in a list that is too narrow for the two', async () => {
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	fireEvent.click(await screen.findByRole('button', { name: 'Show more' }))
+
+	const stars = screen.getByRole('radiogroup', { name: 'Your rating' })
+
+	expect(stars).toHaveAttribute('data-density', 'sm')
+
+	// The offset of a star of 18 px in its target of 48 px.
+	expect(stars).toHaveClass('-ms-3.75', 'align-middle')
+
+	const list = stars.closest('dl')
+
+	expect(list?.parentElement).toHaveClass('@container')
+
+	expect(list).toHaveClass(
+		'@max-[21.25rem]:[&>dt:has(+dd_[role=radiogroup])]:col-span-full',
+		'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:col-span-full',
+		'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:border-t-0',
+		'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:pt-0',
+	)
+})
+
 it('saves a press on a star at once, and gives the old rating back when the save fails', async () => {
 	let refuse = (_: Error) => {}
 
@@ -303,7 +334,9 @@ it('saves a press on a star at once, and gives the old rating back when the save
 
 	setup()
 
-	const stars = within(await screen.findByRole('radiogroup', { name: 'Your rating' }))
+	fireEvent.click(await screen.findByRole('button', { name: 'Show more' }))
+
+	const stars = within(screen.getByRole('radiogroup', { name: 'Your rating' }))
 
 	expect(stars.getByRole('radio', { checked: true })).toHaveAccessibleName(/^4 /)
 

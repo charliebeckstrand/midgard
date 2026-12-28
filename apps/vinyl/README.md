@@ -68,7 +68,8 @@ After a scan that matches one album, an add goes back to the camera for the next
 A record that the catalog does not have needs only a title and an artist (`src/components/hand-drawer`).
 It keeps the barcode that the search did not find, and it has no artist link, because MusicBrainz gives it no id.
 
-The drawer of a record shows its facts, its photos, and a rating that saves at once.
+The drawer of a record shows its facts and its photos.
+A press on a star of the row "Rating" saves at once.
 Its menu edits or removes the record.
 The form is in `src/components/edit-drawer`, and each field is optional but the title and the artist.
 Under the cover, the title, and the artist, it has two collapsible sections: the copy of the user, and the album that the catalog filled.

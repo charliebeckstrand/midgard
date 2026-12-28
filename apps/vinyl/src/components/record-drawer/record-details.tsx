@@ -60,25 +60,29 @@ function OwnRating({ record }: { record: VinylRecord }) {
 
 	return (
 		<Rating
+			size="sm"
 			step={0.5}
 			value={rating || null}
 			onValueChange={(next) => save.mutate({ id: record.id, change: { rating: next ?? 0 } })}
 			aria-label="Your rating"
-			// The target of a star is wider than the star, so the first star is in line with the text under it.
-			className="-ms-3.5"
+			// The target of a star is wider than the star, so the first star is in line with the text over it.
+			className="-ms-3.75 align-middle"
 		/>
 	)
 }
 
-/** The rating of a record. A shared page shows that of the owner, or none for a record with no rating. */
-function RecordRating({ record }: { record: VinylRecord }) {
-	const isShared = useSharedId() !== undefined
-
-	if (!isShared) return <OwnRating record={record} />
-
-	return record.rating ? (
-		<Rating readOnly step={0.5} value={record.rating} aria-label="Rating" />
-	) : null
+/** The rating of the owner of a shared collection. */
+function SharedRating({ rating }: { rating: number }) {
+	return (
+		<Rating
+			size="sm"
+			readOnly
+			step={0.5}
+			value={rating}
+			aria-label="Rating"
+			className="align-middle"
+		/>
+	)
 }
 
 /** The photos that the user took of their copy. The cover is not one of them, and opens in a viewer of its own. */
@@ -128,6 +132,11 @@ export function RecordDetails({ record }: { record: VinylRecord }) {
 
 	const folder = useHeldFolders()?.find(({ id }) => id === record.folderId)
 
+	const isShared = useSharedId() !== undefined
+
+	// A shared page has no row for a record with no rating.
+	const sharedRating = record.rating ? <SharedRating rating={record.rating} /> : undefined
+
 	return (
 		<RecordView
 			title={record.title}
@@ -135,9 +144,11 @@ export function RecordDetails({ record }: { record: VinylRecord }) {
 			tracks={inCatalog ? <StoredTracks record={record} query={query} /> : null}
 		>
 			<Stack gap="lg">
-				<RecordRating record={record} />
-
-				<RecordFacts record={record} folder={folder && <FolderLink {...folder} />} />
+				<RecordFacts
+					record={record}
+					folder={folder && <FolderLink {...folder} />}
+					rating={isShared ? sharedRating : <OwnRating record={record} />}
+				/>
 
 				{record.photos.length > 0 && <RecordPhotos photos={record.photos} title={record.title} />}
 			</Stack>

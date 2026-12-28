@@ -271,7 +271,9 @@ describe('a shared page', () => {
 
 		expect(drawer).not.toHaveTextContent('Paid')
 
-		expect(screen.getByRole('img', { name: /Rating/ })).toBeInTheDocument()
+		const stars = screen.getByRole('img', { name: /Rating/ })
+
+		expect(stars.closest('dd')?.previousElementSibling).toHaveTextContent('Rating')
 
 		expect(screen.queryByRole('radio')).toBeNull()
 
@@ -281,6 +283,18 @@ describe('a shared page', () => {
 			'href',
 			'/collection/c1?folder=living',
 		)
+	})
+
+	it('has no row for the rating of a record that has none', async () => {
+		setup({ search: '?record=r2' })
+
+		expect(await screen.findByRole('dialog', { name: blues.title })).toBeInTheDocument()
+
+		const terms = screen.getAllByRole('term').map(({ textContent }) => textContent)
+
+		expect(terms).toContain('Genres')
+
+		expect(terms).not.toContain('Rating')
 	})
 
 	it('reads the tracks of the catalog for a record that stores none', async () => {
