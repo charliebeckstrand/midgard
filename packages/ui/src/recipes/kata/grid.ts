@@ -422,9 +422,8 @@ export const k = {
 				title: 'col-start-4 row-start-1',
 				value: 'col-start-4',
 				last: 'col-start-4',
-				// The first control is at the edge of the row, as a picture with no control
-				// before it is. The end margin makes the space after a control that of a picture.
-				start: 'row-[1/span_20] me-1 max-sm:first:ps-0',
+				// The margin makes the space after a control that of a picture.
+				start: 'row-[1/span_20] me-1',
 				end: 'col-start-5 row-[1/span_20]',
 				hidden: '',
 			},

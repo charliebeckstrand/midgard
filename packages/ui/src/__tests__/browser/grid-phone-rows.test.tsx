@@ -210,9 +210,12 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 		}
 	})
 
-	it('puts the checkbox before a picture, and keeps the space between the picture and the title', () => {
+	it.each([
+		{ place: 'first', columns: [{ id: 'pick', selectable: true }, ...columns] },
+		{ place: 'last', columns: [...columns, { id: 'pick', selectable: true }] },
+	])('puts a checkbox column that is $place before a picture, with even spaces', (props) => {
 		const { row, cell } = renderPhone({
-			columns: [{ id: 'pick', selectable: true }, ...columns],
+			columns: props.columns,
 			phoneLead: () => <i data-testid="lead" className="size-full" />,
 		})
 
@@ -224,9 +227,10 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 
 		const title = box(present(cell('name').querySelector('[data-grid-content]'), 'the title'))
 
-		// The box of a checkbox has 1px around it.
-		expect(checkbox.left - box(row).left).toBeCloseTo(1, 0)
+		// The table clips what goes past the row, and the focus ring takes 4px around the checkbox.
+		expect(checkbox.left - box(row).left).toBeGreaterThanOrEqual(4)
 
+		// The box of a checkbox has 1px around it.
 		expect(picture.left - checkbox.right - 1).toBeCloseTo(12, 0)
 
 		expect(title.left - picture.right).toBeCloseTo(12, 0)
