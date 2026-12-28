@@ -155,6 +155,24 @@ it('names the file of a folder and of an artist after them', async () => {
 	expect(files[1]?.name).toBe('Radiohead.csv')
 })
 
+it('shows on its button that a workbook is on its way', async () => {
+	setup()
+
+	const rows = await openMore()
+
+	const button = screen.getByRole('button', { name: 'More' })
+
+	fireEvent.click(
+		rows.find(({ textContent }) => textContent.startsWith('Export to Excel')) as HTMLElement,
+	)
+
+	await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'))
+
+	await waitFor(() => expect(files).toHaveLength(1))
+
+	await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'))
+})
+
 it('has nothing to export while no record matches', async () => {
 	setup('/?decade=1950')
 

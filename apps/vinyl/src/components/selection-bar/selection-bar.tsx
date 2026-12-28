@@ -87,7 +87,7 @@ export function SelectionBar({ records, total, onSelectAll, onClear }: Selection
 				</Button>
 
 				<RecordsMenu title="Selected records" records={records}>
-					<MenuItem onAction={onSelectAll} className="sm:hidden">
+					<MenuItem onAction={onSelectAll}>
 						<Icon icon={<ListChecks />} />
 						<MenuLabel>Select all ({total})</MenuLabel>
 					</MenuItem>

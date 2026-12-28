@@ -55,7 +55,8 @@ A press on "Select" starts that, and then a press on a row selects its record.
 A change of the view, the filter, the folder, or the artist clears the selection.
 
 The menu "More" downloads the records of the page as CSV or Excel, and that of the selection downloads the selected ones (`src/components/records-menu`).
-The file keeps the order of the page, and has each field of a record, also those that the Grid hides (`src/utilities/export-columns.ts`).
+The file keeps the order of the page, and has each field that the user can read or edit, also those that the Grid hides (`src/utilities/export-columns.ts`).
+Its last column is the id of the release in MusicBrainz.
 It has no pictures and no tracks.
 
 One press adds a pressing of the catalog, with no form.

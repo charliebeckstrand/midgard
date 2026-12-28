@@ -18,8 +18,10 @@ function field(
  * The columns of an exported file. It has each field that the user can read or
  * edit, also those that the Grid hides, because the file is a copy of the
  * collection. A price is a number with its currency in the next column, so that
- * a sheet can add the prices. The last column holds the id of the release in
- * MusicBrainz, which tells the exact pressing.
+ * a sheet can add the prices. A country, a size, and a grade have the name that
+ * the app shows and not their code, because a person reads the file. The last
+ * column holds the id of the release in MusicBrainz, which tells the exact
+ * pressing.
  */
 export function exportColumns(folders: readonly VinylFolder[]): GridColumn<VinylRecord>[] {
 	return [
