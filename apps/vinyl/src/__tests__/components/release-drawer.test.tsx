@@ -150,18 +150,6 @@ it('shows each fact on a wide screen', async () => {
 	expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
 })
 
-it('is as high as the screen of a phone, so no part that loads moves it', async () => {
-	setup()
-
-	const drawer = screen.getByRole('dialog').querySelector('[data-slot="drawer"]')
-
-	expect(drawer).toHaveClass('max-md:h-full')
-
-	await screen.findByText('Bodysnatchers')
-
-	expect(drawer).toHaveClass('max-md:h-full')
-})
-
 it('keeps the facts that show in place when the genres load', async () => {
 	setup(makeAlbum({ pressings: [makePressing({ note: undefined })] }))
 
@@ -207,7 +195,7 @@ it('tells that the catalog has no tracks for an album', async () => {
 
 	expect(await screen.findByText('No tracks listed.')).toBeInTheDocument()
 
-	expect(screen.queryByRole('heading', { name: 'Tracks' })).toBeNull()
+	expect(screen.getByRole('heading', { name: 'Tracks' })).toBeInTheDocument()
 })
 
 it('draws each pressing in the color of its vinyl', async () => {

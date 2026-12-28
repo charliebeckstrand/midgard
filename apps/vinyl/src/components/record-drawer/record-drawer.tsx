@@ -8,8 +8,6 @@ import { useAskToRemove } from '../../hooks/use-ask-to-remove'
 import { useSharedId } from '../../hooks/use-shared-id'
 import { useRemoveRecords } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
-import { inCatalog } from '../../utilities/in-catalog'
-import { PHONE_HEIGHT } from '../../utilities/phone-height'
 import { AlbumHeading } from '../album-heading'
 import { ArtistCredit } from '../artist-credit'
 import { CoverDrawer } from '../cover-drawer'
@@ -57,11 +55,7 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 	return (
 		<>
 			<Drawer open={open} onOpenChange={(next) => next || onClose()}>
-				<DrawerPanel
-					height="fit"
-					footer={false}
-					className={shown && inCatalog(shown) ? PHONE_HEIGHT : undefined}
-				>
+				<DrawerPanel height="fit" footer={false}>
 					{shown && (
 						<>
 							<DrawerHeader closable>

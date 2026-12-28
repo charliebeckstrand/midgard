@@ -10,7 +10,6 @@ import { useSharedId } from '../../hooks/use-shared-id'
 import { useHeldFolders } from '../../queries/folders-queries'
 import { useRecord, useSaveRecord } from '../../queries/records-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
-import { inCatalog } from '../../utilities/in-catalog'
 import {
 	CatalogTracks,
 	RecordFacts,
@@ -120,14 +119,18 @@ function FolderLink({ id, name }: VinylFolder) {
 export function RecordDetails({ record }: { record: VinylRecord }) {
 	const query = useRecord(record.id)
 
+	// A record with no album in the catalog has no tracks. The list tells that
+	// before the record loads, so no loader shows. A loader that goes away makes
+	// the drawer open too high and then drop.
+	const inCatalog = record.releaseId !== undefined || record.releaseGroupId !== undefined
+
 	const folder = useHeldFolders()?.find(({ id }) => id === record.folderId)
 
 	return (
 		<RecordView
 			title={record.title}
 			cover={record.cover}
-			// The list tells which record has no tracks, before the record loads. So no loader shows then.
-			tracks={inCatalog(record) ? <StoredTracks record={record} query={query} /> : null}
+			tracks={inCatalog ? <StoredTracks record={record} query={query} /> : null}
 		>
 			<Stack gap="lg">
 				<RecordRating record={record} />

@@ -3,7 +3,6 @@
 import { Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerPanel } from 'ui/drawer'
 import { useHeldOnClose } from 'ui/hooks'
 import type { Album, VinylRecord } from '../../types'
-import { PHONE_HEIGHT } from '../../utilities/phone-height'
 import { AlbumHeading } from '../album-heading'
 import { ArtistCredit } from '../artist-credit'
 import { AddRecord } from './add-record'
@@ -80,7 +79,7 @@ export function ReleaseDrawer({ picked, onClose, onAdded, onLeave }: ReleaseDraw
 
 	return (
 		<Drawer open={open} onOpenChange={(next) => next || onClose()}>
-			<DrawerPanel height="fit" footer={false} className={PHONE_HEIGHT}>
+			<DrawerPanel height="fit" footer={false}>
 				{shown && (
 					<AlbumPanel key={shown.album.id} {...shown} onAdded={onAdded} onLeave={onLeave} />
 				)}
