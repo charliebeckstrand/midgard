@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { RequestError } from 'shared/auth'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
@@ -12,6 +12,7 @@ import { FolderActionsProvider } from '../../components/folder-actions'
 import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import type { VinylRecord } from '../../types'
+import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord, makeSnapshot } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({ fetchRecords: vi.fn() }))
@@ -37,6 +38,9 @@ const snapshots = [
 ]
 
 beforeEach(() => {
+	// biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is not in jsdom.
+	document.cookie = `${SETTINGS_COOKIE}=; path=/; max-age=0`
+
 	window.history.replaceState(null, '', '/')
 
 	vi.mocked(fetchFolders).mockReset().mockResolvedValue(FOLDERS)
@@ -112,7 +116,9 @@ it('restores a snapshot, and takes the restore back', async () => {
 		'1 record',
 	])
 
-	expect(within(dialog).getByText('Saved before an import or a restore.')).toBeInTheDocument()
+	expect(
+		within(dialog).getByText('Your collection is saved before an import or a restore.'),
+	).toBeInTheDocument()
 
 	const button = within(rows[1] as HTMLElement).getByRole('button', {
 		name: /^Restore Dec 26, /,
@@ -281,6 +287,32 @@ it('drops a snapshot that was already gone', async () => {
 	await answer(/^Delete the snapshot of /, 'Delete')
 
 	await waitFor(() => expect(within(dialog).getAllByRole('listitem')).toHaveLength(1))
+})
+
+it('tells when a snapshot is saved, until the user closes the note', async () => {
+	const note = 'Your collection is saved before an import or a restore.'
+
+	setup()
+
+	const dialog = within(await openFromMenu())
+
+	const alert = (await dialog.findByText(note)).closest('[data-slot="alert"]') as HTMLElement
+
+	fireEvent.click(within(alert).getByRole('button', { name: 'Close' }))
+
+	expect(dialog.queryByText(note)).toBeNull()
+
+	expect(dialog.getAllByRole('listitem')).toHaveLength(2)
+
+	cleanup()
+
+	setup()
+
+	const next = within(await openFromMenu())
+
+	expect(await next.findAllByRole('listitem')).toHaveLength(2)
+
+	expect(next.queryByText(note)).toBeNull()
 })
 
 it('tells that there is no snapshot', async () => {

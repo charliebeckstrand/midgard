@@ -2,6 +2,7 @@
 
 import { Trash } from 'lucide-react'
 import { useId } from 'react'
+import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { useConfirm } from 'ui/confirm'
 import { DateTime } from 'ui/date-time'
@@ -20,6 +21,7 @@ import {
 import type { VinylSnapshot } from '../../types'
 import { formatRecordCount } from '../../utilities/record-count'
 import { succeeds } from '../../utilities/succeeds'
+import { useCollectionSettings } from '../collection-settings'
 import { LoadingGrid } from '../loading-grid'
 
 /**
@@ -106,6 +108,8 @@ function SnapshotList({
 	onRestore,
 	onDelete,
 }: SnapshotListProps) {
+	const { settings, changeSettings } = useCollectionSettings()
+
 	if (data === undefined) {
 		return isError ? (
 			<Text role="status" tone="muted">
@@ -121,8 +125,15 @@ function SnapshotList({
 	}
 
 	return (
-		<Stack gap="md">
-			<Text tone="muted">Saved before an import or a restore.</Text>
+		// The gap is that of the header above the note.
+		<Stack gap="lg">
+			<Alert
+				severity="info"
+				description="Your collection is saved before an import or a restore."
+				closable
+				open={settings.snapshotNote}
+				onOpenChange={(snapshotNote) => changeSettings({ snapshotNote })}
+			/>
 
 			<List
 				variant="bare"

@@ -52,6 +52,8 @@ export type CollectionSettings = {
 	order: readonly ColumnId[]
 	/** The columns that the user holds at an edge of the Grid. */
 	pins: GridPinningState
+	/** Whether the snapshots show the note that tells when they are saved, which the user can close. */
+	snapshotNote: boolean
 }
 
 /**
@@ -66,6 +68,7 @@ const DEFAULTS: CollectionSettings = {
 	hidden: ['label', 'folder', 'number', 'format', 'condition', 'paid'],
 	order: COLUMN_IDS,
 	pins: {},
+	snapshotNote: true,
 }
 
 /** The one of `options` that `value` is, or `undefined` for none. */
@@ -130,7 +133,7 @@ function readPins(value: unknown): GridPinningState {
 
 /** The settings in the value of the cookie. A missing or unknown field has its default. */
 export function parseSettings(cookie = ''): CollectionSettings {
-	const { view, coverSize, sort, hidden, order, pins } = readFields(readJson(cookie))
+	const { view, coverSize, sort, hidden, order, pins, snapshotNote } = readFields(readJson(cookie))
 
 	return {
 		view: findOption(VIEWS, view) ?? DEFAULTS.view,
@@ -139,6 +142,7 @@ export function parseSettings(cookie = ''): CollectionSettings {
 		hidden: readColumns(hidden) ?? DEFAULTS.hidden,
 		order: readOrder(order) ?? DEFAULTS.order,
 		pins: readPins(pins),
+		snapshotNote: findOption([true, false], snapshotNote) ?? DEFAULTS.snapshotNote,
 	}
 }
 
