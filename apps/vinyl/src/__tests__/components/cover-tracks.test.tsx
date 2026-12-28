@@ -206,3 +206,27 @@ it('shows each track on a phone', () => {
 
 	expect(screen.queryByRole('button')).toBeNull()
 })
+
+it('keeps the place of the longest length in each row, also in one with no length', () => {
+	const tracks = makeTracks(12).map((track, index) =>
+		index === 11 ? { ...track, seconds: 998 } : index === 0 ? { ...track, seconds: 179 } : track,
+	)
+
+	render(<ReadTracks tracks={tracks} isError={false} failureCount={0} />)
+
+	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+
+	for (const row of screen.getAllByRole('listitem')) {
+		expect(row.querySelector('[data-longest="16:38"]')).toHaveClass(
+			'after:content-[attr(data-longest)]',
+		)
+	}
+})
+
+it('has no place for the lengths when no track has one', () => {
+	setup(3)
+
+	for (const row of screen.getAllByRole('listitem')) {
+		expect(row.querySelector('[data-longest]')).toBeNull()
+	}
+})

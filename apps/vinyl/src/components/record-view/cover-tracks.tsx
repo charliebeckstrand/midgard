@@ -13,6 +13,13 @@ import { useFittingRows } from './use-fitting-rows'
  */
 const MIN_SPREAD = 5
 
+/** Props for {@link CoverTracks}. */
+type CoverTracksProps = {
+	tracks: readonly Track[]
+	/** The longest length of the tracks, from `longestLength`. */
+	longest: string | undefined
+}
+
 /**
  * The tracks beside the cover. Their last line ends at the bottom of the cover,
  * and equal gaps take the room between them. When two or more do not fit, "Show more" has the
@@ -22,7 +29,7 @@ const MIN_SPREAD = 5
  * The cover is a square as wide as this column, so its height is `100cqw`. The
  * heading over the list takes `--spacing(9)` of it.
  */
-export function CoverTracks({ tracks }: { tracks: readonly Track[] }) {
+export function CoverTracks({ tracks, longest }: CoverTracksProps) {
 	const { list, count } = useFittingRows(tracks.length)
 
 	const more = count < tracks.length
@@ -43,6 +50,7 @@ export function CoverTracks({ tracks }: { tracks: readonly Track[] }) {
 					<TrackRow
 						key={trackKey(track)}
 						track={track}
+						longest={longest}
 						// A row that does not fit keeps its height for the next measure.
 						className={index < count ? 'shrink-0' : 'invisible absolute inset-x-0'}
 					/>
@@ -55,7 +63,7 @@ export function CoverTracks({ tracks }: { tracks: readonly Track[] }) {
 					<CollapsePanel>
 						<ol start={count + 1}>
 							{tracks.slice(count).map((track) => (
-								<TrackRow key={trackKey(track)} track={track} />
+								<TrackRow key={trackKey(track)} track={track} longest={longest} />
 							))}
 						</ol>
 					</CollapsePanel>

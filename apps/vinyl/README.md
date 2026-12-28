@@ -126,6 +126,7 @@ When two or more do not fit, "Show more" has the last line.
 When only the last one does not fit, it goes past the cover.
 Fewer than five tracks that fit keep their small gaps, and start at the top.
 On a phone, the tracks are the last part of the album, and each one shows.
+In each row, the place of the length is as wide as the longest one of the list, so a title never goes into it.
 
 A drawer can open before its tracks are there, for example from a link to a record, and then they do not move it.
 On a wide screen, their column is not higher than the cover.

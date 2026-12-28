@@ -1,4 +1,4 @@
-import type { Pressing, VinylRecord } from '../types'
+import type { Pressing, Track, VinylRecord } from '../types'
 import { readVinylLook } from './vinyl-look'
 
 /** The names of the codes of MusicBrainz that are not a country of today. */
@@ -102,4 +102,11 @@ export function formatGenres(genres: readonly string[]): string {
 /** The length of a track, such as `3:57`. */
 export function formatLength(seconds: number): string {
 	return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+/** The length of the longest track, which is also the widest text, or `undefined` when no track has a length. */
+export function longestLength(tracks: readonly Track[]): string | undefined {
+	const lengths = tracks.flatMap(({ seconds }) => seconds ?? [])
+
+	return lengths.length === 0 ? undefined : formatLength(Math.max(...lengths))
 }

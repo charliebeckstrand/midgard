@@ -2,6 +2,7 @@
 
 import { useMediaQuery } from 'ui/hooks'
 import type { Track } from '../../types'
+import { longestLength } from '../../utilities/pressing-text'
 import { CoverTracks } from './cover-tracks'
 import { TrackRow, trackKey } from './track-row'
 
@@ -9,12 +10,14 @@ import { TrackRow, trackKey } from './track-row'
 export function RecordTracks({ tracks }: { tracks: readonly Track[] }) {
 	const isWide = useMediaQuery('(min-width: 48rem)')
 
-	if (isWide) return <CoverTracks tracks={tracks} />
+	const longest = longestLength(tracks)
+
+	if (isWide) return <CoverTracks tracks={tracks} longest={longest} />
 
 	return (
 		<ol>
 			{tracks.map((track) => (
-				<TrackRow key={trackKey(track)} track={track} />
+				<TrackRow key={trackKey(track)} track={track} longest={longest} />
 			))}
 		</ol>
 	)

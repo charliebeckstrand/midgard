@@ -5,6 +5,7 @@ import {
 	formatDiscs,
 	formatGenres,
 	formatLength,
+	longestLength,
 	pressingLines,
 	releaseDateFormat,
 	sortPressings,
@@ -81,4 +82,12 @@ it('formats the discs, the genres, and the length of a track', () => {
 	expect(formatLength(237)).toBe('3:57')
 
 	expect(formatLength(65)).toBe('1:05')
+})
+
+it('finds the longest length of the tracks', () => {
+	const makeTrack = (seconds?: number) => ({ position: '1', title: 'Song', seconds })
+
+	expect(longestLength([makeTrack(237), makeTrack(), makeTrack(998), makeTrack(65)])).toBe('16:38')
+
+	expect(longestLength([makeTrack(), makeTrack()])).toBeUndefined()
 })
