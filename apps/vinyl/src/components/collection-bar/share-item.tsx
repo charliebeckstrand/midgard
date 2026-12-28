@@ -1,19 +1,19 @@
 'use client'
 
-import { Share } from 'lucide-react'
-import { Button } from 'ui/button'
+import { Share2 } from 'lucide-react'
 import { Icon } from 'ui/icon'
+import { MenuItem, MenuLabel } from 'ui/menu'
 import { useToast } from 'ui/toast'
 import { shareLink } from '../../utilities/share-link'
 
-/** Props for {@link ShareButton}. */
-export type ShareButtonProps = {
+/** Props for {@link ShareItem}. */
+export type ShareItemProps = {
 	/** The id of the collection of the user. */
 	id: string
 }
 
-/** Gives the link of the collection to the share sheet of the device, or copies it where there is none. */
-export function ShareButton({ id }: ShareButtonProps) {
+/** The row that gives the link of the collection to the share sheet of the device, or copies it where there is none. */
+export function ShareItem({ id }: ShareItemProps) {
 	const { toast } = useToast()
 
 	const share = async () => {
@@ -25,10 +25,9 @@ export function ShareButton({ id }: ShareButtonProps) {
 	}
 
 	return (
-		<Button variant="flush" aria-label="Share" onClick={() => void share()}>
-			<Icon icon={<Share />} />
-
-			<span className="max-sm:hidden">Share</span>
-		</Button>
+		<MenuItem onAction={() => void share()}>
+			<Icon icon={<Share2 />} />
+			<MenuLabel>Share</MenuLabel>
+		</MenuItem>
 	)
 }

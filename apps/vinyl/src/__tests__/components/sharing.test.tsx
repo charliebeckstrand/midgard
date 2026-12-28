@@ -114,10 +114,20 @@ describe('the page of the user', () => {
 		return screen.findByRole('combobox', { name: 'Visibility' })
 	}
 
+	/** Opens the menu of the page, and gives its row that shares the collection. */
+	async function openShare() {
+		press('More')
+
+		// In jsdom, the open menu hides itself, so a row has no name and its text finds it.
+		await screen.findByText('Import')
+
+		return screen.queryByText('Share')
+	}
+
 	it('copies the link of the collection where the device has no share sheet', async () => {
 		setup()
 
-		press('Share')
+		fireEvent.click((await openShare()) as HTMLElement)
 
 		expect(await screen.findByText('Link copied')).toBeInTheDocument()
 
@@ -129,12 +139,12 @@ describe('the page of the user', () => {
 
 		setup()
 
-		press('Share')
+		fireEvent.click((await openShare()) as HTMLElement)
 
 		expect(await screen.findByText("Couldn't copy the link.")).toBeInTheDocument()
 	})
 
-	it('makes the collection private in the settings, and then has no button that shares it', async () => {
+	it('makes the collection private in the settings, and then has no row that shares it', async () => {
 		vi.mocked(saveSharing).mockResolvedValue({ id: 'c1', isPublic: false })
 
 		setup()
@@ -151,9 +161,11 @@ describe('the page of the user', () => {
 
 		expect(vi.mocked(saveSharing).mock.calls[0]?.[0]).toBe(false)
 
-		await waitFor(() =>
-			expect(screen.queryByRole('button', { name: 'Share', hidden: true })).toBeNull(),
-		)
+		press('Close')
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		expect(await openShare()).toBeNull()
 	})
 
 	it('keeps the collection public when the save fails', async () => {
@@ -172,10 +184,10 @@ describe('the page of the user', () => {
 		await waitFor(() => expect(field).toHaveTextContent('Public'))
 	})
 
-	it('has no button that shares a private collection', () => {
+	it('has no row that shares a private collection', async () => {
 		setup(false)
 
-		expect(screen.queryByRole('button', { name: 'Share' })).toBeNull()
+		expect(await openShare()).toBeNull()
 	})
 })
 
@@ -219,7 +231,7 @@ describe('a shared page', () => {
 
 		expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
 
-		for (const name of ['Scan', 'Share', 'More', /^Select/]) {
+		for (const name of ['Scan', 'More', /^Select/]) {
 			expect(screen.queryByRole('button', { name })).toBeNull()
 		}
 

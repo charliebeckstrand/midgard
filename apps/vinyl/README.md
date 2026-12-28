@@ -123,10 +123,11 @@ It saves none, and asks the catalog only for the record that the visitor opens.
 
 `/collection/{id}` shows a collection to anyone with its link, also to a visitor with no session (`app/collection/[id]/page.tsx`).
 Mimir gives each collection its id, which is not the id of the user.
-"Share" gives the link to the share sheet of the device, or copies it where there is none (`src/utilities/share-link.ts`).
+In the menu "More" of the page, "Share" gives the link to the share sheet of the device, or copies it where there is none (`src/utilities/share-link.ts`).
 
 A collection is public until its owner makes it private in the settings, in the tab "Collection" (`src/components/sharing-field`).
-The link of a private collection shows "not found", and works again when the collection is public again.
+The menu of a private collection has no "Share".
+Its link shows "not found", and works again when the collection is public again.
 Search engines do not list the page.
 
 The page uses the components of the collection, and `useSharedId` (`src/hooks/use-shared-id.tsx`) tells them that it is shared.
