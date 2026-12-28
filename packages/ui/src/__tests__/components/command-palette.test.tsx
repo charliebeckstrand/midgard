@@ -1442,7 +1442,7 @@ describe('CommandPaletteNote', () => {
 
 		expect(note).toHaveAttribute('aria-disabled', 'true')
 
-		// Each rule that dims a row reads this mark.
+		// The dim of a disabled command reads this mark.
 		expect(note).not.toHaveAttribute('data-disabled')
 	})
 
