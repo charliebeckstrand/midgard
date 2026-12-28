@@ -124,12 +124,16 @@ describe('the page of the user', () => {
 		return within(importRow.closest('[role="menu"]') as HTMLElement).queryByText('Share')
 	}
 
-	it('has Share in the menu alone, and not in the bar', async () => {
+	it('has Share as the last row of the menu, and not in the bar', async () => {
 		setup()
 
 		expect(screen.queryByRole('button', { name: 'Share' })).toBeNull()
 
-		expect(await openShare()).toBeInTheDocument()
+		const row = (await openShare())?.closest('[role="menuitem"]')
+
+		const rows = row?.closest('[role="menu"]')?.querySelectorAll('[role="menuitem"]') ?? []
+
+		expect([...rows].at(-1)).toBe(row)
 	})
 
 	it('copies the link of the collection where the device has no share sheet', async () => {

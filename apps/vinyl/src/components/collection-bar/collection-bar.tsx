@@ -40,9 +40,9 @@ export type CollectionBarProps = {
 }
 
 /**
- * The menu at the end of the bar: the share of the collection, the selection,
- * the import, the restore, and the exports of the records. "Share" is first and
- * alone, because each other row is about the records and not about the link.
+ * The menu at the end of the bar: the selection, the import, the restore, and
+ * the exports of the records, and the share of the collection. "Share" is last
+ * and alone, because each other row is about the records and not about the link.
  */
 function ActionMenu({
 	records,
@@ -57,15 +57,19 @@ function ActionMenu({
 	const restorePress = useRestorePress()
 
 	return (
-		<RecordsMenu title={page ?? ALL_RECORDS} records={records}>
-			{sharing?.isPublic && (
-				<>
-					<ShareItem id={sharing.id} />
+		<RecordsMenu
+			title={page ?? ALL_RECORDS}
+			records={records}
+			after={
+				sharing?.isPublic && (
+					<>
+						<MenuSeparator />
 
-					<MenuSeparator />
-				</>
-			)}
-
+						<ShareItem id={sharing.id} />
+					</>
+				)
+			}
+		>
 			{onSelect && (
 				<MenuItem disabled={records.length === 0} onAction={onSelect}>
 					<Icon icon={<CircleCheck />} />

@@ -18,12 +18,14 @@ export type RecordsMenuProps = {
 	records: readonly VinylRecord[]
 	/** The rows before the exports. */
 	children?: ReactNode
+	/** The rows after the exports. */
+	after?: ReactNode
 	/** Whether the menu cannot open. */
 	disabled?: boolean
 }
 
 /** The menu of a bar, which exports its records. Its button shows a spinner while a file is on its way. */
-export function RecordsMenu({ title, records, children, disabled }: RecordsMenuProps) {
+export function RecordsMenu({ title, records, children, after, disabled }: RecordsMenuProps) {
 	const folders = useHeldFolders() ?? []
 
 	const { actions, pending } = useGridExportActions({
@@ -51,6 +53,8 @@ export function RecordsMenu({ title, records, children, disabled }: RecordsMenuP
 						</MenuLabel>
 					</MenuItem>
 				))}
+
+				{after}
 			</MenuContent>
 		</Menu>
 	)
