@@ -99,6 +99,21 @@ it('shows the tracks that do not fit after a press on "Show more"', async () => 
 	await waitFor(() => expect(shown()).toEqual(names(9)))
 })
 
+it('shows each track, with no button, when only the last one does not fit', () => {
+	// The last title takes two lines, and the button would take one.
+	vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+		this: HTMLElement,
+	) {
+		return this.textContent?.includes('Song 10') ? 2 * LINE : LINE
+	})
+
+	setup(10)
+
+	expect(shown()).toEqual(names(10))
+
+	expect(screen.queryByRole('button')).toBeNull()
+})
+
 it('numbers the other tracks after the first ones', () => {
 	setup(12)
 
@@ -131,7 +146,7 @@ it('settles on one count when each title wraps', () => {
 
 	room = 277
 
-	setup(5)
+	setup(6)
 
 	expect(shown()).toEqual(names(4))
 })

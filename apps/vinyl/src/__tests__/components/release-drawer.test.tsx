@@ -163,18 +163,20 @@ it('shows each fact on a wide screen', async () => {
 })
 
 it.each([
-	['each part', {}, ['Released', 'Country', 'Label']],
+	['each part', {}, ['Released', 'Country', 'Label'], true],
 	[
 		'no number and no format',
 		{ catalogNumber: undefined, format: undefined },
-		['Released', 'Country', 'Label'],
+		['Released', 'Country', 'Label', 'Genres'],
+		false,
 	],
 	[
 		'only a number and a format',
 		{ releasedOn: undefined, country: undefined, label: undefined },
 		[],
+		true,
 	],
-])('moves nothing on a phone when the genres load, with %s', async (_, pressing, terms) => {
+])('adds no row on a phone when the genres load, with %s', async (_, pressing, terms, toggle) => {
 	setup(makeAlbum({ pressings: [makePressing({ note: undefined, ...pressing })] }))
 
 	/** The terms that show, and whether the toggle is there. */
@@ -183,11 +185,11 @@ it.each([
 		screen.queryByRole('button', { name: 'Show more' }) !== null,
 	]
 
-	expect(layout()).toEqual([terms, true])
+	expect(layout()).toEqual([terms, toggle])
 
 	await screen.findByText('Bodysnatchers')
 
-	expect(layout()).toEqual([terms, true])
+	expect(layout()).toEqual([terms, toggle])
 })
 
 it('tells on a phone that the catalog has no genres', async () => {

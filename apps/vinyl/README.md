@@ -83,8 +83,9 @@ A record that the catalog does not have comes only from an import, and it has no
 
 The drawer of a record shows its facts and its photos, and its menu edits or removes the record.
 On a phone, the facts end with the genres and the rating, and "Show more" has the others (`src/components/record-view/record-facts.tsx`).
-The drawer of the search has the genres under "Show more" from the start, because they load last.
-They then do not move the tracks while the list is closed.
+"Show more" always hides two or more items: when it would hide one, that item shows and the button does not.
+The drawer of the search has the genres after these, because they load last.
+Their row is there from the start, so they add no row over the tracks.
 A press on a star of the row "Rating" saves at once.
 The form is in `src/components/edit-drawer`, and each field is optional.
 It has only the fields about the copy of the user, because the facts of the album come from the catalog or from an import.
@@ -113,12 +114,13 @@ A vinyl release comes first, then an official one, then the earliest, out of the
 A record that MusicBrainz does not know has none.
 
 On a wide screen, the tracks are beside the cover and spread over its height (`src/components/record-view`).
-When some do not fit, "Show more" has the last line.
+When two or more do not fit, "Show more" has the last line.
+When only the last one does not fit, it goes past the cover.
 Fewer than five tracks that fit keep their small gaps, and start at the top.
 On a phone, the tracks are the last part of the drawer, and each one shows.
 
 A drawer can open before its tracks are there, for example from a link to a record, and then they do not move it.
-On a wide screen, their column is not higher than the cover, unless a first title is too high for it.
+On a wide screen, their column is not higher than the cover, unless one track is too high for it.
 On a phone, their box has a height of its own, and a longer list scrolls.
 The drawer of the search always has this box.
 

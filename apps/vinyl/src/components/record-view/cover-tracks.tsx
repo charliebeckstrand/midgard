@@ -15,8 +15,9 @@ const MIN_SPREAD = 5
 
 /**
  * The tracks beside the cover. Their last line ends at the bottom of the cover,
- * and equal gaps take the room between them. When some do not fit, "Show more" has the
- * last line, and it opens them under the others.
+ * and equal gaps take the room between them. When two or more do not fit, "Show more" has the
+ * last line, and it opens them under the others. When only the last one does not fit, it goes
+ * past the cover.
  *
  * The cover is a square as wide as this column, so its height is `100cqw`. The
  * heading over the list takes `--spacing(9)` of it.
