@@ -103,16 +103,6 @@ it('filters the records on the press of the button, and not before', async () =>
 
 	expect(tiles()).toEqual(['RumoursFleetwood Mac'])
 
-	const count = screen.getByText('1 of 3 records')
-
-	// The count has one place at each width: under the records.
-	expect(count).not.toHaveClass('max-sm:hidden')
-
-	expect(
-		screen.getByRole('link', { name: /Rumours/ }).compareDocumentPosition(count) &
-			Node.DOCUMENT_POSITION_FOLLOWING,
-	).toBeTruthy()
-
 	expect(screen.getByRole('button', { name: 'Filter, on' })).toBeInTheDocument()
 })
 
@@ -201,8 +191,8 @@ it('removes one pick with its chip, and keeps the focus near it', async () => {
 
 	expect(screen.getByRole('button', { name: 'Remove Not rated' })).toHaveFocus()
 
-	// The live region tells the new result too.
-	await waitFor(() => expect(screen.getAllByText('1 of 3 records')).toHaveLength(2))
+	// The live region tells the new result.
+	expect(await screen.findByText('1 of 3 records')).toHaveAttribute('aria-live')
 
 	fireEvent.click(screen.getByRole('button', { name: 'Remove Not rated' }))
 
@@ -211,8 +201,6 @@ it('removes one pick with its chip, and keeps the focus near it', async () => {
 	fireEvent.click(screen.getByRole('button', { name: 'Remove 1960s' }))
 
 	expect(window.location.search).toBe('')
-
-	expect(screen.getByText('3 records')).toBeInTheDocument()
 
 	expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus()
 })
@@ -247,8 +235,6 @@ it('filters the records of an artist', () => {
 	setup('/?artist=nina&decade=1960')
 
 	expect(tiles()).toEqual(['Pastel BluesNina Simone'])
-
-	expect(screen.getByText('1 of 1 record')).toBeInTheDocument()
 })
 
 it('makes no step in the history for the filter that is on', async () => {

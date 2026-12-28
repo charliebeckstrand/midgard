@@ -125,26 +125,17 @@ function headers() {
 /** The title and the artist of each cover, from the first to the last. */
 const tiles = () => screen.getAllByRole('link').map((link) => link.textContent)
 
-/** Tells if an element comes after another in the page. */
-const comesAfter = (element: Element, other: Element | undefined) =>
-	Boolean(other && other.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)
-
 it('changes from the covers to the Grid, and keeps the choice', () => {
 	setup()
 
-	// The count is under the records, in the two views.
-	const count = screen.getByText('2 records')
-
 	expect(tiles()).toHaveLength(2)
-
-	expect(comesAfter(count, screen.getAllByRole('link')[1])).toBe(true)
 
 	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
 
-	expect(comesAfter(count, screen.getByRole('grid', { name: 'Records' }))).toBe(true)
+	expect(screen.getByRole('grid', { name: 'Records' })).toBeInTheDocument()
 
-	// The Grid has no space of its own under it, so the space of the count is equal on its two sides.
-	expect(count).toHaveClass('py-4')
+	// The title of the page has the count, so no view has one.
+	expect(screen.queryByText('2 records')).toBeNull()
 
 	expect(rowTitles()).toEqual(['Pastel Blues', 'In Rainbows'])
 

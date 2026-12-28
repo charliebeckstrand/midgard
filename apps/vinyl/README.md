@@ -33,6 +33,8 @@ In the same way, `?folder={id}` shows the records of a folder, and `?folder=none
 
 A record is in one folder, or in none.
 The last step of the title opens a menu with each folder, except on the page of an artist.
+It has the number of the records that the page shows, as "Jazz (3)", so a filter changes the number.
+On a phone, a long name clips before its number.
 The menu also opens the two dialogs of `src/components/folder-actions`.
 One dialog names a folder, and the other lists the folders to order, rename, and delete.
 The menu of a record moves it to a folder.
