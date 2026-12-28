@@ -7,12 +7,13 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchMatches } from '../../api/catalog-api'
 import { createFolder, fetchFolders } from '../../api/folders-api'
 import { fetchRecords, importRecords, removeRecords } from '../../api/records-api'
+import { fetchSnapshots, takeSnapshot } from '../../api/snapshots-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
 import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import type { CatalogMatch, VinylRecord } from '../../types'
-import { FOLDERS, makeRecord } from '../fixtures'
+import { FOLDERS, makeRecord, makeSnapshot } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
 	fetchRecords: vi.fn(),
@@ -23,6 +24,8 @@ vi.mock('../../api/records-api', () => ({
 vi.mock('../../api/folders-api', () => ({ createFolder: vi.fn(), fetchFolders: vi.fn() }))
 
 vi.mock('../../api/catalog-api', () => ({ fetchMatches: vi.fn() }))
+
+vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(), takeSnapshot: vi.fn() }))
 
 vi.mock('next/navigation', () => import('../next-address'))
 
@@ -39,6 +42,10 @@ beforeEach(() => {
 	vi.mocked(fetchRecords).mockReset().mockResolvedValue([rainbows])
 
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
+
+	vi.mocked(fetchSnapshots).mockReset().mockResolvedValue([])
+
+	vi.mocked(takeSnapshot).mockReset().mockResolvedValue(makeSnapshot())
 
 	vi.mocked(importRecords)
 		.mockReset()
@@ -447,4 +454,50 @@ it('takes back the folders of an import that added no record', async () => {
 	expect(await screen.findByText('1 folder added')).toBeInTheDocument()
 
 	expect(within(dialog).getByRole('button', { name: 'Import 1 record' })).toBeInTheDocument()
+})
+
+it('adds nothing when the snapshot fails, and keeps the file for a second try', async () => {
+	vi.mocked(takeSnapshot).mockRejectedValueOnce(new RequestError('No snapshot.', 500))
+
+	setup([])
+
+	const dialog = await openImport()
+
+	await chooseFile(dialog, writeFile('Aja'))
+
+	await act(async () => answer(() => null))
+
+	const submit = await within(dialog).findByRole('button', { name: 'Import 1 record' })
+
+	fireEvent.click(submit)
+
+	expect(await screen.findByText('No snapshot.')).toBeInTheDocument()
+
+	expect(importRecords).not.toHaveBeenCalled()
+
+	await waitFor(() => expect(submit).toBeEnabled())
+
+	fireEvent.click(submit)
+
+	expect(await screen.findByText('1 record added')).toBeInTheDocument()
+})
+
+it('takes the toast of an import away after a time, because a snapshot is another way back', async () => {
+	vi.useFakeTimers({ shouldAdvanceTime: true })
+
+	setup([])
+
+	const dialog = await openImport()
+
+	await chooseFile(dialog, writeFile('Aja'))
+
+	await act(async () => answer(() => null))
+
+	fireEvent.click(await within(dialog).findByRole('button', { name: 'Import 1 record' }))
+
+	expect(await screen.findByText('1 record added')).toBeInTheDocument()
+
+	await act(() => vi.advanceTimersByTimeAsync(9000))
+
+	expect(screen.queryByText('1 record added')).toBeNull()
 })

@@ -91,6 +91,13 @@ For a record with no such link, the title and the artist find its album.
 What the user wrote in the file stays, and MusicBrainz replaces the other fields.
 A record that MusicBrainz does not know keeps the fields of the file, and has no cover.
 
+Before an import adds anything, Mimir takes a snapshot of the records and the folders.
+An import with no snapshot does not start.
+"Restore", in the same places as "Import", lists the last five snapshots and puts one back (`restore-dialog.tsx`).
+A restore first takes a snapshot of what it replaces, so its toast takes it back too.
+On the page of an empty collection, "Restore" shows only when a snapshot has a record.
+An import and a restore run one at a time (`src/queries/snapshots-queries.ts`).
+
 An import makes each folder that the user does not have, and its toast takes the whole import back.
 A large file takes more than one request, so an import that fails can have added a part.
 Then the toast takes back that part, and a new import of the file adds only the other records.

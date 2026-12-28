@@ -7,12 +7,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchMatches } from '../../api/catalog-api'
 import { createFolder, fetchFolders, removeFolder } from '../../api/folders-api'
 import { fetchRecords, importRecords, removeRecords } from '../../api/records-api'
+import { restoreSnapshot, takeSnapshot } from '../../api/snapshots-api'
 import { useMatches } from '../../queries/catalog-queries'
 import { useImportRecords, useUndoImport } from '../../queries/import-queries'
+import { useRestoreSnapshot } from '../../queries/snapshots-queries'
 import type { VinylRecord } from '../../types'
 import { MATCH_LIMIT } from '../../utilities/catalog-query'
 import type { ImportEntry } from '../../utilities/import-records'
-import { FOLDERS, makeRecord } from '../fixtures'
+import { FOLDERS, makeRecord, makeSnapshot } from '../fixtures'
 
 vi.mock('../../api/catalog-api', () => ({ fetchMatches: vi.fn() }))
 
@@ -28,6 +30,8 @@ vi.mock('../../api/folders-api', () => ({
 	removeFolder: vi.fn(),
 }))
 
+vi.mock('../../api/snapshots-api', () => ({ restoreSnapshot: vi.fn(), takeSnapshot: vi.fn() }))
+
 beforeEach(() => {
 	for (const call of [createFolder, fetchMatches, importRecords, removeFolder, removeRecords]) {
 		vi.mocked(call).mockReset()
@@ -36,6 +40,10 @@ beforeEach(() => {
 	vi.mocked(fetchRecords).mockReset().mockResolvedValue([])
 
 	vi.mocked(fetchFolders).mockReset().mockResolvedValue(FOLDERS)
+
+	vi.mocked(takeSnapshot).mockReset().mockResolvedValue(makeSnapshot())
+
+	vi.mocked(restoreSnapshot).mockReset().mockResolvedValue(makeSnapshot())
 
 	vi.mocked(importRecords).mockImplementation(async (records) => records.map(({ title }) => title))
 
@@ -151,6 +159,95 @@ describe('useImportRecords', () => {
 		})
 	})
 
+	it('takes a snapshot before it changes anything', async () => {
+		const calls: string[] = []
+
+		vi.mocked(takeSnapshot).mockImplementation(async () => {
+			calls.push('snapshot')
+
+			return makeSnapshot()
+		})
+
+		vi.mocked(createFolder).mockImplementation(async ({ name }) => {
+			calls.push('folder')
+
+			return { id: name, name }
+		})
+
+		vi.mocked(importRecords).mockImplementation(async () => {
+			calls.push('records')
+
+			return ['Aja']
+		})
+
+		await setupImport().send(makeEntry('Aja', 'Attic'))
+
+		expect(calls).toEqual(['snapshot', 'folder', 'records'])
+	})
+
+	it('adds nothing when the snapshot fails', async () => {
+		vi.mocked(takeSnapshot).mockRejectedValue(new RequestError('No.', 500))
+
+		await expect(setupImport().send(makeEntry('Aja', 'Attic'))).rejects.toThrow('No.')
+
+		expect(createFolder).not.toHaveBeenCalled()
+
+		expect(importRecords).not.toHaveBeenCalled()
+	})
+
+	it('starts a restore when the import ends', async () => {
+		let finish = (_ids: string[]) => {}
+
+		vi.mocked(importRecords).mockImplementation(() => new Promise((resolve) => (finish = resolve)))
+
+		const hook = setup(() => ({
+			sent: useImportRecords(() => {}),
+			restored: useRestoreSnapshot(),
+		}))
+
+		act(() => {
+			hook.current.sent.mutate({
+				entries: [makeEntry('Aja')],
+				added: { recordIds: [], folderIds: [] },
+			})
+
+			hook.current.restored.mutate(makeSnapshot())
+		})
+
+		await waitFor(() => expect(importRecords).toHaveBeenCalled())
+
+		expect(restoreSnapshot).not.toHaveBeenCalled()
+
+		await act(async () => finish(['Aja']))
+
+		await waitFor(() => expect(restoreSnapshot).toHaveBeenCalledExactlyOnceWith('s1'))
+	})
+
+	it('starts an import when the Undo of the last one ends', async () => {
+		let finish = () => {}
+
+		vi.mocked(removeRecords).mockImplementation(() => new Promise((resolve) => (finish = resolve)))
+
+		const hook = setup(() => ({ undone: useUndoImport(), sent: useImportRecords(() => {}) }))
+
+		act(() => {
+			hook.current.undone.mutate({ recordIds: ['Aja'], folderIds: [] })
+
+			hook.current.sent.mutate({
+				entries: [makeEntry('Aja')],
+				added: { recordIds: [], folderIds: [] },
+			})
+		})
+
+		await waitFor(() => expect(removeRecords).toHaveBeenCalled())
+
+		expect(fetchRecords).not.toHaveBeenCalled()
+
+		await act(async () => finish())
+
+		await waitFor(() => expect(importRecords).toHaveBeenCalledOnce())
+	})
+
 	it('tells what an import added before it failed, and the next one adds the others', async () => {
 		// Two of these do not fit in one request.
 		const entries = ['Aja', 'Blue'].map((title) => {
@@ -215,6 +312,9 @@ describe('useImportRecords', () => {
 		await act(() => Promise.all([startTry(makeEntry('Aja')), startTry(makeEntry('Aja'))]))
 
 		expect(onAdded).toHaveBeenCalledExactlyOnceWith({ recordIds: ['Aja'], folderIds: [] })
+
+		// The second import changes nothing, so it does not take the place of an older snapshot.
+		expect(takeSnapshot).toHaveBeenCalledOnce()
 	})
 
 	it('adds the second copy of a record when the collection has one', async () => {

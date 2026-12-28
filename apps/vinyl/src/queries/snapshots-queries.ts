@@ -1,0 +1,39 @@
+'use client'
+
+import type { QueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { fetchSnapshots, restoreSnapshot } from '../api/snapshots-api'
+import type { VinylSnapshot } from '../types'
+import { folderKeys } from './folders-queries'
+import { recordKeys } from './records-queries'
+
+/** The key of the snapshots. */
+const SNAPSHOTS = ['snapshots'] as const
+
+/** The scope of an import, of its Undo, and of a restore. Each one changes many records, so one runs at a time. */
+export const COLLECTION_SCOPE = { id: 'collection' }
+
+/** Reads the records, the folders, and the snapshots again. It ends when the page has them. */
+export async function refreshCollection(client: QueryClient) {
+	await Promise.all(
+		[recordKeys.list, folderKeys.list, SNAPSHOTS].map((queryKey) =>
+			client.invalidateQueries({ queryKey }),
+		),
+	)
+}
+
+/** Each snapshot of the collection, the newest first. */
+export function useSnapshots() {
+	return useQuery({ queryKey: SNAPSHOTS, queryFn: ({ signal }) => fetchSnapshots(signal) })
+}
+
+/** Puts a snapshot in the place of the collection, and gives back a snapshot of what it replaced, for an Undo. */
+export function useRestoreSnapshot() {
+	const client = useQueryClient()
+
+	return useMutation({
+		mutationFn: ({ id }: VinylSnapshot) => restoreSnapshot(id),
+		scope: COLLECTION_SCOPE,
+		onSettled: () => refreshCollection(client),
+	})
+}

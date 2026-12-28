@@ -26,6 +26,8 @@ vi.mock('../../api/catalog-api', () => ({
 	fetchRelease: vi.fn(),
 }))
 
+vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []) }))
+
 vi.mock('next/navigation', () => ({
 	useSearchParams: () => new URLSearchParams(window.location.search),
 }))

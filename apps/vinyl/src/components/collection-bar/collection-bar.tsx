@@ -1,6 +1,6 @@
 'use client'
 
-import { Columns3, ListChecks, ListFilter, Upload } from 'lucide-react'
+import { Columns3, ListChecks, ListFilter, RotateCcwClock, Upload } from 'lucide-react'
 import type { Ref } from 'react'
 import { Button } from 'ui/button'
 import { useA11yAnnouncements } from 'ui/hooks'
@@ -12,7 +12,7 @@ import { usePageName } from '../../hooks/use-page-name'
 import type { VinylRecord } from '../../types'
 import { ALL_RECORDS } from '../../utilities/folders'
 import { useCollectionSettings } from '../collection-settings'
-import { useImportPress } from '../import-dialog'
+import { useImportPress, useRestorePress } from '../import-dialog'
 import { RecordsMenu } from '../records-menu'
 import { SortMenu } from './sort-menu'
 
@@ -53,6 +53,8 @@ export function CollectionBar({
 	const page = usePageName()
 
 	const importPress = useImportPress()
+
+	const restorePress = useRestorePress()
 
 	const isGrid = settings.view === 'grid'
 
@@ -113,6 +115,15 @@ export function CollectionBar({
 					>
 						<Icon icon={<Upload />} />
 						<MenuLabel>Import</MenuLabel>
+					</MenuItem>
+
+					<MenuItem
+						onPointerEnter={restorePress.onPointerEnter}
+						onFocus={restorePress.onFocus}
+						onAction={restorePress.onClick}
+					>
+						<Icon icon={<RotateCcwClock />} />
+						<MenuLabel>Restore</MenuLabel>
 					</MenuItem>
 
 					<MenuSeparator />

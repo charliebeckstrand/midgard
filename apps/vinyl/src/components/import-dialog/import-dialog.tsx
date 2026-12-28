@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Dialog, DialogHeader, DialogPanel, DialogTitle } from 'ui/dialog'
-import { useUndoToast } from '../../hooks/use-undo-toast'
+import { UNDO_TIME, useUndoToast } from '../../hooks/use-undo-toast'
 import type { ImportResult } from '../../queries/import-queries'
 import { useUndoImport } from '../../queries/import-queries'
 import { formatFolderCount, formatRecordCount } from '../../utilities/record-count'
@@ -52,6 +52,7 @@ export function ImportDialog({ open, onClose }: ImportDialogProps) {
 						showUndo({
 							title: `${formatAdded(result)} added`,
 							severity: 'success',
+							duration: UNDO_TIME,
 							undo: () => succeeds(undo(result)),
 						})
 					}

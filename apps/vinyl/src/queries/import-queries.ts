@@ -1,25 +1,16 @@
 'use client'
 
-import type { QueryClient } from '@tanstack/react-query'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { createFolder, fetchFolders, removeFolder } from '../api/folders-api'
 import { fetchRecords, importRecords, removeRecords } from '../api/records-api'
+import { takeSnapshot } from '../api/snapshots-api'
 import type { VinylFolder } from '../types'
 import type { ImportEntry } from '../utilities/import-records'
 import { importDraft, leaveOutHeld, splitImport } from '../utilities/import-records'
-import { folderKeys } from './folders-queries'
-import { recordKeys } from './records-queries'
+import { COLLECTION_SCOPE, refreshCollection } from './snapshots-queries'
 
 /** What an import added: the ids of its records, and those of the folders that it made. */
 export type ImportResult = { recordIds: string[]; folderIds: string[] }
-
-/** Reads the records and the folders again. It ends when the page has them. */
-async function refresh(client: QueryClient) {
-	await Promise.all([
-		client.invalidateQueries({ queryKey: recordKeys.list }),
-		client.invalidateQueries({ queryKey: folderKeys.list }),
-	])
-}
 
 function folderKey(name: string): string {
 	return name.trim().toLowerCase()
@@ -57,12 +48,17 @@ async function makeFolders(
 /**
  * Adds the records that the collection does not have, each one in its folder.
  * It reads the collection first, because an earlier try can have added some of
- * them.
+ * them. Then it takes a snapshot, which the user can restore, and an import with
+ * no snapshot adds nothing.
  */
 async function sendImport({ entries, added }: ImportTry) {
 	const [held, folders] = await Promise.all([fetchRecords(), fetchFolders()])
 
 	const left = leaveOutHeld(entries, held)
+
+	if (left.length === 0) return
+
+	await takeSnapshot()
 
 	const folderIds = await makeFolders(
 		left.flatMap(({ record }) => record.folder ?? []),
@@ -89,10 +85,10 @@ export function useImportRecords(onAdded: (result: ImportResult) => void) {
 
 	return useMutation({
 		mutationFn: sendImport,
-		// One import runs at a time, so that the next one knows what the last one added.
-		scope: { id: 'import' },
+		// The next import waits, so that it knows what the last one added.
+		scope: COLLECTION_SCOPE,
 		onSettled: async (_result, _error, { added }) => {
-			await refresh(client)
+			await refreshCollection(client)
 
 			if (added.recordIds.length + added.folderIds.length > 0) onAdded(added)
 		},
@@ -111,6 +107,8 @@ export function useUndoImport() {
 
 			for (const { id } of folders) if (folderIds.includes(id)) await removeFolder(id)
 		},
-		onSettled: () => refresh(client),
+		// The next import waits, so that it does not leave out a record that this removes.
+		scope: COLLECTION_SCOPE,
+		onSettled: () => refreshCollection(client),
 	})
 }

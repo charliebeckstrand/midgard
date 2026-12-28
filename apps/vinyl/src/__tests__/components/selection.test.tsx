@@ -28,6 +28,8 @@ vi.mock('../../api/folders-api', () => ({
 
 vi.mock('../../api/catalog-api', () => ({ fetchCoveredPressings: vi.fn(async () => []) }))
 
+vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []) }))
+
 vi.mock('next/navigation', () => import('../next-address'))
 
 const records = [

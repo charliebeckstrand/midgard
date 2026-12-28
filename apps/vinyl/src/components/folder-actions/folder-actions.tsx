@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
-import { useUndoToast } from '../../hooks/use-undo-toast'
+import { UNDO_TIME, useUndoToast } from '../../hooks/use-undo-toast'
 import {
 	useHeldFolders,
 	useMoveRecords,
@@ -18,9 +18,6 @@ import { FolderActionsContext } from './context'
 import { ManageDialog } from './manage-dialog'
 import type { FolderNaming } from './name-dialog'
 import { NameDialog } from './name-dialog'
-
-/** How long the toast of a move stays, in milliseconds. The menu of the record can undo the move too, so Undo can have a time limit. */
-const MOVED_TIME = 8000
 
 /** Tells that `count` records went to `folder`, or that they are in none without one. */
 function movedText(count: number, folder: string | undefined): string {
@@ -85,7 +82,7 @@ export function FolderActionsProvider({ children }: { children: ReactNode }) {
 	const showMoved = (moved: readonly VinylRecord[], folder: string | undefined) =>
 		showUndo({
 			title: movedText(moved.length, folder),
-			duration: MOVED_TIME,
+			duration: UNDO_TIME,
 			undo: () => undoMove(moved),
 		})
 

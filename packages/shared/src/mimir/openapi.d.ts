@@ -1444,6 +1444,164 @@ export interface paths {
 		patch?: never
 		trace?: never
 	}
+	'/api/vinyl/snapshots': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		/**
+		 * List your snapshots
+		 * @description Newest first.
+		 */
+		get: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Snapshots */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['VinylSnapshotList']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		put?: never
+		/**
+		 * Take a snapshot of your collection
+		 * @description Every record and folder as it is. The newest 5 stay.
+		 */
+		post: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Snapshot taken */
+				201: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['VinylSnapshot']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No user role, or email not verified */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
+	'/api/vinyl/snapshots/{id}/restore': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		get?: never
+		put?: never
+		/**
+		 * Restore a snapshot
+		 * @description Replaces every record and folder with those of the snapshot, all in one change. Answers a snapshot of what it replaced, to go back to.
+		 */
+		post: {
+			parameters: {
+				query?: never
+				header?: never
+				path: {
+					/** @description The id of the snapshot */
+					id: string
+				}
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Snapshot of the collection from before */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['VinylSnapshot']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No user role, or email not verified */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No snapshot with that id (`snapshot-not-found`) */
+				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
 	'/api/vinyl': {
 		parameters: {
 			query?: never
@@ -2189,6 +2347,16 @@ export interface components {
 		VinylFolderOrder: {
 			/** @description The ids of your folders, first to last */
 			ids: string[]
+		}
+		/** @description Newest first */
+		VinylSnapshotList: components['schemas']['VinylSnapshot'][]
+		/** @description A copy of the whole collection */
+		VinylSnapshot: {
+			id: string
+			/** @description When it was added, ISO 8601 */
+			createdAt: string
+			/** @description How many records it holds */
+			recordCount: number
 		}
 		/** @description Newest added first */
 		VinylRecordList: components['schemas']['VinylRecordSummary'][]
