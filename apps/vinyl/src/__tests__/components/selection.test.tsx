@@ -316,6 +316,26 @@ describe.each([
 		expect(bar()).toBeNull()
 	})
 
+	it('keeps the menus of the browser away from a long press', () => {
+		show()
+
+		expect(find('Kid A').closest('.contents.pointer-coarse\\:select-none')).toHaveClass(
+			'[-webkit-touch-callout:none]',
+		)
+	})
+
+	it('keeps space for the card after the last record, only while the user selects', () => {
+		vi.useFakeTimers()
+
+		show()
+
+		expect(document.querySelector('.h-20')).toBeNull()
+
+		hold(find('Kid A'), 600)
+
+		expect(document.querySelector('.h-20')).toBeInTheDocument()
+	})
+
 	it('starts with no record from the menu', async () => {
 		show()
 
@@ -437,6 +457,24 @@ it('opens the record with a tap of a finger on the circle that does not show yet
 	expect(bar()).toBeNull()
 
 	expect(window.location.search).toBe('?record=r2')
+})
+
+it('does not lift the link of a cover with a long press', () => {
+	setupCovers()
+
+	expect(screen.getByRole('link', { name: /Kid A/ })).toHaveAttribute('draggable', 'false')
+})
+
+it('gives the tap of a finger on the circle to the cover until the user selects', () => {
+	setupCovers()
+
+	const circle = screen.getByRole('button', { name: 'Select Kid A' })
+
+	expect(circle).toHaveClass('pointer-coarse:pointer-events-none')
+
+	fireEvent.click(circle)
+
+	expect(circle).not.toHaveClass('pointer-coarse:pointer-events-none')
 })
 
 it('does not select with a long press on a header', () => {
