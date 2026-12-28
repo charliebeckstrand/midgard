@@ -21,8 +21,10 @@ export function PickMark({ picked, className }: PickMarkProps) {
 			aria-hidden="true"
 			className={cn(
 				'rounded-full',
-				// The dark fill keeps the circle clear on a white cover.
-				picked ? 'bg-blue-600 text-white' : 'border-2 border-white bg-zinc-950/40',
+				// The dark fill and the dark edge keep the circle clear on a white cover.
+				picked
+					? 'bg-blue-600 text-white'
+					: 'border-2 border-white bg-zinc-950/40 ring-1 ring-zinc-950/25',
 				className,
 			)}
 		>

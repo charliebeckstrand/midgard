@@ -36,6 +36,9 @@ A move and a deletion happen at once, and their toast takes them back.
 A deletion keeps the records, and its Undo makes a new folder with a new id, because Mimir gives each folder its id.
 A new record goes into the folder that the page shows.
 
+The header and the bar under it stay at the top in each view.
+On a phone, the settings are in the menu of the account, so the title has room.
+
 The collection shows as a wall of covers, or as the rows of a Grid (`src/components/record-grid`).
 The first covers of the wall load before the others.
 The code of the Grid and of the drawer of a record loads in idle time, so the page does not wait for it.
@@ -52,7 +55,7 @@ The server reads it, and renders the page as the user left it.
 
 The user selects records to move or remove together, in the same way in the two views (`src/components/selection-bar`).
 A long press of a finger selects a record (`src/hooks/use-hold-to-select.ts`), and so does the circle on a cover under a mouse.
-"Select" in the menu "More" starts with no record.
+In the menu "More" of the page, "Select" starts with no record, and "Select all" takes each record of the page.
 While the user selects, a press on a record selects it and does not open it.
 The cover has the mark (`src/components/pick-mark`).
 On a wide screen, the Grid has checkboxes in place of the mark.
@@ -71,15 +74,15 @@ After a scan that matches one album, an add goes back to the camera for the next
 A record that the catalog does not have needs only a title and an artist (`src/components/hand-drawer`).
 It keeps the barcode that the search did not find, and it has no artist link, because MusicBrainz gives it no id.
 
-The drawer of a record shows its facts, its photos, and a rating that saves at once.
-Its menu edits or removes the record.
+The drawer of a record shows its facts and its photos, and its menu edits or removes the record.
+A press on a star of the row "Rating" saves at once.
 The form is in `src/components/edit-drawer`, and each field is optional but the title and the artist.
 Under the cover, the title, and the artist, it has two collapsible sections: the copy of the user, and the album that the catalog filled.
 The section of the album starts closed, because the user seldom changes it.
 Mimir replaces a record as a whole, so `useSaveRecord` reads the record before each save and sends the fields that do not change.
 The form gives it only the fields that the user changed since the form opened.
 The photos of the user are apart from the cover, and `shared/photos` uploads them.
-"Change cover" opens `src/components/cover-drawer`, and a choice there saves at once.
+"Choose cover" opens `src/components/cover-drawer`, and a choice there saves at once.
 It has the covers of the vinyl pressings in the first 100 releases of the album, and that of the pressing on record.
 The last tile uploads a picture of the user, which then becomes the cover.
 
@@ -96,6 +99,7 @@ Search engines do not list the page.
 The page uses the components of the collection, and `useSharedId` (`src/hooks/use-shared-id.tsx`) tells them that it is shared.
 It then only reads: a visitor sorts, filters, searches, and opens the records, and has no action that changes them.
 This is also so for the owner.
+Its title is "Record collection", because "Collection" alone reads as that of the visitor.
 Mimir does not send the price, the store, the date of the purchase, the notes, or the photos, so the page cannot show them.
 It does send the folders, the conditions, the ratings, and a cover that the owner uploaded.
 
@@ -116,7 +120,9 @@ What the user wrote in the file stays, and MusicBrainz replaces the other fields
 A record that MusicBrainz does not know keeps the fields of the file, and has no cover.
 
 Before an import adds anything, Mimir takes a snapshot of the records and the folders.
-An import with no snapshot does not start.
+An import does not start when its snapshot fails.
+An import into a collection with no record takes no snapshot, because there is nothing to restore.
+Its toast then stays until the user closes it, because Undo is the one way back.
 "Restore", in the same places as "Import", lists the last five snapshots and puts one back (`restore-dialog.tsx`).
 A restore first takes a snapshot of what it replaces, so its toast takes it back too.
 On the page of an empty collection, "Restore" shows only when a snapshot has a record.

@@ -7,10 +7,14 @@ export type RecordsLayoutProps = {
 	children: ReactNode
 }
 
-/** The layout of a page of records. The Grid scrolls its rows, so with it the page is as high as the screen and no higher. */
+/**
+ * The layout of a page of records. The header stays at the top while the covers
+ * scroll. The Grid scrolls its rows, so with it the page is as high as the
+ * screen and no higher.
+ */
 export function RecordsLayout({ header, children }: RecordsLayoutProps) {
 	return (
-		<StackedLayout className="min-h-dvh has-data-[view=grid]:h-dvh" header={header}>
+		<StackedLayout stickyHeader className="min-h-dvh has-data-[view=grid]:h-dvh" header={header}>
 			{children}
 		</StackedLayout>
 	)

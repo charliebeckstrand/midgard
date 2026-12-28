@@ -158,7 +158,7 @@ it('keeps a pick of the address in its list after the user removes it', async ()
 
 	const drawer = await openFilter()
 
-	const condition = drawer.getByRole('combobox', { name: 'Condition' })
+	const condition = drawer.getByRole('combobox', { name: 'Record condition' })
 
 	fireEvent.click(condition)
 
@@ -180,7 +180,7 @@ it('disables a field that no record has a value for', async () => {
 
 	const drawer = await openFilter()
 
-	expect(drawer.getByRole('combobox', { name: 'Condition' })).toBeDisabled()
+	expect(drawer.getByRole('combobox', { name: 'Record condition' })).toBeDisabled()
 
 	expect(drawer.getByRole('combobox', { name: 'Rating' })).toBeEnabled()
 })

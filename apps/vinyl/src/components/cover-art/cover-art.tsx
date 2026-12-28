@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { cn } from 'ui/core'
 import { Icon } from 'ui/icon'
 import { Flex } from 'ui/structure/flex'
+import { COVER_EDGE } from './cover-edge'
 
 /** Props for {@link CoverArt}. */
 export type CoverArtProps = {
@@ -32,13 +33,13 @@ export function CoverArt({ src, className, eager = false }: CoverArtProps) {
 			aria-hidden="true"
 			className={cn(
 				'relative shrink-0 overflow-hidden rounded-xs bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400',
-				// A thin edge, so a white cover does not run into a white page.
-				'after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-zinc-950/10 after:ring-inset dark:after:ring-white/10',
+				COVER_EDGE,
 				className,
 			)}
 		>
 			{src === undefined || failed === src ? (
-				<Icon icon={<Disc3 />} />
+				// The disc grows with the sleeve. It is thin and pale, so a large one stays quiet.
+				<Icon icon={<Disc3 />} className="size-[max(--spacing(5),35%)] stroke-1 opacity-60" />
 			) : (
 				// The archive holds small copies, so Next makes none of its own.
 				<Image

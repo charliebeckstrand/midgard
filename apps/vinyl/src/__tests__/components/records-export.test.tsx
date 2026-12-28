@@ -135,6 +135,7 @@ it('exports the records of the page as the view shows them', async () => {
 
 	expect(rows.map(({ textContent }) => textContent)).toEqual([
 		'Select',
+		'Select all (3)',
 		'Import',
 		'Restore',
 		'Export to CSV (3)',
@@ -143,7 +144,7 @@ it('exports the records of the page as the view shows them', async () => {
 
 	await pick(rows, 'Export to CSV')
 
-	expect(files[0]?.name).toBe('All records.csv')
+	expect(files[0]?.name).toBe('Collection.csv')
 
 	expect(await exportedTitles()).toEqual(['Amnesiac', 'In Rainbows', 'Kid A'])
 })
@@ -190,10 +191,17 @@ it('shows on its button that a workbook is on its way', async () => {
 	await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'))
 })
 
-it('has nothing to export while no record matches', async () => {
+it('has nothing to select or to export while no record matches', async () => {
 	setup('/?decade=1950')
 
 	const rows = await openMore()
+
+	for (const text of ['Select', 'Select all (0)']) {
+		expect(rows.find(({ textContent }) => textContent === text)).toHaveAttribute(
+			'aria-disabled',
+			'true',
+		)
+	}
 
 	await pick(rows, 'Export to CSV (0)')
 
@@ -210,7 +218,6 @@ it('exports the selected records alone', async () => {
 	const rows = await openMore(selectionBar())
 
 	expect(rows.map(({ textContent }) => textContent)).toEqual([
-		'Select all (3)',
 		'Export to CSV (2)',
 		'Export to Excel (2)',
 	])

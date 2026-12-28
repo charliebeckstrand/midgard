@@ -37,14 +37,24 @@ export function RecordWall({ records, recordHref, onOpen, selection }: RecordWal
 	const selected = new Set(selection?.records.map(({ id }) => id))
 
 	return (
-		<Columns columns={{ initial: 2, sm: 3, lg: 4, xl: 6 }} gap="xl" className="px-6 pt-2 pb-6">
+		<Columns
+			columns={{ initial: 2, sm: 3, lg: 4, xl: 6 }}
+			gap="xl"
+			className="px-6 pt-2 pb-6 min-[120rem]:grid-cols-8"
+		>
 			{records.map((record, index) => {
 				const { id, title, artist, cover } = record
 
 				const picked = selected.has(id)
 
 				return (
-					<div key={id} data-row-index={index} className="group relative min-w-0">
+					<div
+						key={id}
+						data-row-index={index}
+						// The page keeps the focus clear of the header. The margin of the link and of the
+						// circle keeps it clear of the bar under the header.
+						className="group relative min-w-0 *:scroll-mt-24"
+					>
 						<Link
 							href={recordHref(id)}
 							onClick={inPlaceClick(() => (selection?.active ? selection.toggle(id) : onOpen(id)))}

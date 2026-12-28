@@ -215,6 +215,24 @@ export function Collection({
 
 	return (
 		<div ref={page} tabIndex={-1} className="flex min-h-0 grow flex-col outline-none">
+			<CollectionBar
+				result={result}
+				filtered={isFiltered}
+				onFilter={all.length === 0 && !isFiltered ? undefined : () => setFiltering(true)}
+				filterButton={filterButton}
+				onSelect={selection.active ? undefined : selection.start}
+				onSelectAll={() => selection.select(shown.map(({ id }) => id))}
+				sharing={sharing}
+				onManageColumns={shown.length === 0 ? undefined : () => setManaging(true)}
+				records={shown}
+			/>
+
+			{selection.active && <SelectionBar selection={selection} onClear={endSelection} />}
+
+			{isFiltered && (
+				<FilterChips filter={filter} onFilter={showFiltered} focusAfter={filterButton} />
+			)}
+
 			{all.length === 0 ? (
 				<NoRecords text={emptyText}>
 					<Button
@@ -229,72 +247,44 @@ export function Collection({
 						Show all
 					</Button>
 				</NoRecords>
-			) : (
-				<>
-					<CollectionBar
-						result={result}
-						filtered={isFiltered}
-						onFilter={() => setFiltering(true)}
-						filterButton={filterButton}
-						onSelect={selection.active ? undefined : selection.start}
-						sharing={sharing}
-						onManageColumns={shown.length === 0 ? undefined : () => setManaging(true)}
-						records={shown}
-					/>
+			) : shown.length === 0 ? (
+				<NoRecords text="No records match.">
+					<Button
+						variant="soft"
+						onClick={() => {
+							// This button goes with the filter, so the focus goes to the one that stays.
+							filterButton.current?.focus()
 
-					{selection.active && (
-						<SelectionBar
-							selection={selection}
-							total={shown.length}
-							onSelectAll={() => selection.select(shown.map(({ id }) => id))}
-							onClear={endSelection}
-						/>
-					)}
-
-					{isFiltered && (
-						<FilterChips filter={filter} onFilter={showFiltered} focusAfter={filterButton} />
-					)}
-
-					{shown.length === 0 ? (
-						<NoRecords text="No records match.">
-							<Button
-								variant="soft"
-								onClick={() => {
-									// This button goes with the filter, so the focus goes to the one that stays.
-									filterButton.current?.focus()
-
-									showFiltered({})
-								}}
-							>
-								Clear filters
-							</Button>
-						</NoRecords>
-					) : (
-						<ShownRecords
-							records={shown}
-							result={result}
-							inGrid={inGrid}
-							recordHref={recordHref}
-							onOpen={openRecord}
-							selection={isShared ? undefined : selection}
-							managing={managing}
-							onManagingChange={setManaging}
-						/>
-					)}
-
-					<FilterDrawer
-						open={filtering}
-						onClose={() => setFiltering(false)}
-						records={all}
-						filter={filter}
-						onFilter={(next) => {
-							setFiltering(false)
-
-							showFiltered(next)
+							showFiltered({})
 						}}
-					/>
-				</>
+					>
+						Clear filters
+					</Button>
+				</NoRecords>
+			) : (
+				<ShownRecords
+					records={shown}
+					result={result}
+					inGrid={inGrid}
+					recordHref={recordHref}
+					onOpen={openRecord}
+					selection={isShared ? undefined : selection}
+					managing={managing}
+					onManagingChange={setManaging}
+				/>
 			)}
+
+			<FilterDrawer
+				open={filtering}
+				onClose={() => setFiltering(false)}
+				records={all}
+				filter={filter}
+				onFilter={(next) => {
+					setFiltering(false)
+
+					showFiltered(next)
+				}}
+			/>
 
 			<OpenRecord record={records.find((record) => record.id === openId)} onClose={closeRecord} />
 		</div>

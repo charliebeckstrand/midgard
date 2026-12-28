@@ -1,5 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '../../core/cn'
+import { LayoutBar } from '../../primitives/layout/layout-bar'
+import { LayoutBarsScope } from '../../primitives/layout/layout-bars-scope'
 import { k } from '../../recipes/kata/stacked-layout'
 import { hasContent } from '../../utilities/children'
 import { StackedLayoutMain, StackedLayoutScope, StackedLayoutSkipLink } from './stacked-scope'
@@ -12,17 +14,22 @@ export type StackedLayoutProps = ComponentProps<'div'> & {
 	/**
 	 * Content of the header, such as the bar with the name of the app. The
 	 * layout renders the header (`data-slot="header"`) first, with a fixed
-	 * height, above the body.
+	 * height, above the body. With `stickyHeader`, it sticks to the top.
 	 */
 	header?: ReactNode
+	/**
+	 * Keeps the `header` at the top of the viewport while the page scrolls. The
+	 * header then paints the ground of the page, which it reads from
+	 * `--surface-fill`. A scroll into view keeps clear of the header.
+	 * @defaultValue false
+	 */
+	stickyHeader?: boolean
 	/**
 	 * Content of the footer. The layout renders the footer (`data-slot="footer"`)
 	 * last, with a fixed height, under the body.
 	 */
 	footer?: ReactNode
 }
-
-const slots = k()
 
 /**
  * Vertically stacked page layout: a min-height-collapsing {@link Stack} column
@@ -32,7 +39,8 @@ const slots = k()
  * the header and the footer. Put the space around the content in the content.
  *
  * The body (`data-slot="body"`) is the main landmark. The page scrolls: the
- * layout has no box that scrolls. Under a `min-h-*` parent, such as
+ * layout has no box that scrolls. The header scrolls with the page, unless
+ * `stickyHeader` keeps it at the top. Under a `min-h-*` parent, such as
  * `min-h-dvh` for the shell of a page, the body grows, so the footer sits at
  * the bottom of a short page. The body is a flex column, so a child with
  * `grow` fills the free height, such as a column that keeps a footer of the
@@ -52,11 +60,14 @@ const slots = k()
  */
 export function StackedLayout({
 	header,
+	stickyHeader = false,
 	footer,
 	className,
 	children,
 	...props
 }: StackedLayoutProps) {
+	const slots = k({ stickyHeader })
+
 	const hasHeader = hasContent(header)
 
 	return (
@@ -65,9 +76,11 @@ export function StackedLayout({
 			    is first, and the link has nothing to skip. */}
 			{hasHeader && <StackedLayoutSkipLink />}
 			{hasHeader && (
-				<header data-slot="header" className={slots.header}>
-					{header}
-				</header>
+				<LayoutBarsScope stickyBars={stickyHeader}>
+					<LayoutBar data-slot="header" className={slots.header}>
+						{header}
+					</LayoutBar>
+				</LayoutBarsScope>
 			)}
 			<StackedLayoutMain data-slot="body" className={slots.body}>
 				{children}

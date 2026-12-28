@@ -1,6 +1,6 @@
 'use client'
 
-import { CircleCheck, Columns3, ListFilter, RotateCcwClock, Upload } from 'lucide-react'
+import { CircleCheck, Columns3, ListChecks, ListFilter, RotateCcwClock, Upload } from 'lucide-react'
 import type { Ref } from 'react'
 import { Button } from 'ui/button'
 import { useA11yAnnouncements } from 'ui/hooks'
@@ -26,11 +26,13 @@ export type CollectionBarProps = {
 	result: string
 	/** Whether a filter is on. */
 	filtered: boolean
-	/** Opens the filter. */
-	onFilter: () => void
+	/** Opens the filter. Leave it out while the page has no record to filter. */
+	onFilter?: () => void
 	filterButton: Ref<HTMLButtonElement>
 	/** Starts a selection of records. Leave it out while the user selects. */
 	onSelect?: () => void
+	/** Selects each record of the page, also while the user selects. */
+	onSelectAll: () => void
 	/** How others reach the collection. Only a public one has the button that shares it. */
 	sharing?: Sharing
 	/** Opens the column manager of the Grid. Leave it out while no row shows, because the manager is a part of the Grid. */
@@ -38,7 +40,11 @@ export type CollectionBarProps = {
 }
 
 /** The menu at the end of the bar: the selection, the import, the restore, and the exports of the records. */
-function ActionMenu({ records, onSelect }: Pick<CollectionBarProps, 'records' | 'onSelect'>) {
+function ActionMenu({
+	records,
+	onSelect,
+	onSelectAll,
+}: Pick<CollectionBarProps, 'records' | 'onSelect' | 'onSelectAll'>) {
 	const page = usePageName()
 
 	const importPress = useImportPress()
@@ -48,15 +54,18 @@ function ActionMenu({ records, onSelect }: Pick<CollectionBarProps, 'records' | 
 	return (
 		<RecordsMenu title={page ?? ALL_RECORDS} records={records}>
 			{onSelect && (
-				<>
-					<MenuItem disabled={records.length === 0} onAction={onSelect}>
-						<Icon icon={<CircleCheck />} />
-						<MenuLabel>Select</MenuLabel>
-					</MenuItem>
-
-					<MenuSeparator />
-				</>
+				<MenuItem disabled={records.length === 0} onAction={onSelect}>
+					<Icon icon={<CircleCheck />} />
+					<MenuLabel>Select</MenuLabel>
+				</MenuItem>
 			)}
+
+			<MenuItem disabled={records.length === 0} onAction={onSelectAll}>
+				<Icon icon={<ListChecks />} />
+				<MenuLabel>Select all ({records.length})</MenuLabel>
+			</MenuItem>
+
+			<MenuSeparator />
 
 			<MenuItem
 				onPointerEnter={importPress.onPointerEnter}
@@ -85,7 +94,7 @@ function ActionMenu({ records, onSelect }: Pick<CollectionBarProps, 'records' | 
  * The bar above the records: the covers or the Grid, their order, and their filter. On a wide screen, the headers of the Grid sort
  * it, so the bar has the columns in the place of the sort. A row on a phone has
  * only the cover, the title, the artist, and the year, so a phone has no button
- * for the columns. A shared page has no menu of actions, and no button that shares it.
+ * for the columns. The bar stays under the header while the covers scroll. A shared page has no menu of actions, and no button that shares it.
  */
 export function CollectionBar({
 	records,
@@ -94,6 +103,7 @@ export function CollectionBar({
 	onFilter,
 	filterButton,
 	onSelect,
+	onSelectAll,
 	sharing,
 	onManageColumns,
 }: CollectionBarProps) {
@@ -107,7 +117,12 @@ export function CollectionBar({
 	useA11yAnnouncements(filtered ? result : undefined)
 
 	return (
-		<Flex justify="between" align="center" gap="md" className="px-6 pt-2 pb-4">
+		<Flex
+			justify="between"
+			align="center"
+			gap="md"
+			className="sticky top-16 z-10 bg-(--surface-fill) px-6 pt-2 pb-4"
+		>
 			<Segment
 				// The pick shows a different view, so an arrow key only moves the focus.
 				activation="manual"
@@ -132,6 +147,7 @@ export function CollectionBar({
 					variant="flush"
 					color={filtered ? 'blue' : undefined}
 					aria-label={filtered ? 'Filter, on' : 'Filter'}
+					disabled={onFilter === undefined}
 					onClick={onFilter}
 				>
 					<Icon icon={<ListFilter />} />
@@ -150,7 +166,7 @@ export function CollectionBar({
 					<>
 						{sharing?.isPublic && <ShareButton id={sharing.id} />}
 
-						<ActionMenu records={records} onSelect={onSelect} />
+						<ActionMenu records={records} onSelect={onSelect} onSelectAll={onSelectAll} />
 					</>
 				)}
 			</Flex>
