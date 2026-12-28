@@ -20,8 +20,8 @@ export type CollectionBarProps = {
 	/** Opens the filter. */
 	onFilter: () => void
 	filterButton: Ref<HTMLButtonElement>
-	/** Opens the column manager of the Grid. */
-	onManageColumns: () => void
+	/** Opens the column manager of the Grid. Leave it out while no row shows, because the manager is a part of the Grid. */
+	onManageColumns?: () => void
 }
 
 /**
@@ -86,7 +86,7 @@ export function CollectionBar({
 					<span className="max-sm:hidden">Filter</span>
 				</Button>
 
-				{isGrid && (
+				{isGrid && onManageColumns && (
 					<Button variant="flush" onClick={onManageColumns} className="max-sm:hidden">
 						<Icon icon={<Columns3 />} />
 						Columns

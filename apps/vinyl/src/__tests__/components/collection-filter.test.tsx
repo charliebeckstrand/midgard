@@ -7,6 +7,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider } from '../../components/collection-settings'
 import { RecordFinderProvider } from '../../components/record-finder'
+import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
 import { makeRecord } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
@@ -58,7 +59,9 @@ const records = [
 ]
 
 beforeEach(() => {
-	window.history.replaceState(null, '', '/')
+	// The end of the life of the cookie, so that no test starts with the view of another.
+	// biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is not in jsdom.
+	document.cookie = `${SETTINGS_COOKIE}=; path=/; max-age=0`
 })
 
 function setup(address = '/') {
@@ -169,24 +172,24 @@ it('disables a field that no record has a value for', async () => {
 })
 
 it('removes one pick with its chip, and keeps the focus near it', async () => {
-	setup('/?decade=1960&decade=1970&genre=jazz')
+	setup('/?decade=1960&decade=1970&rating=0')
 
 	expect(screen.getAllByRole('listitem').map((chip) => chip.textContent)).toEqual([
 		'1960s',
 		'1970s',
-		'Jazz',
+		'Not rated',
 	])
 
 	fireEvent.click(screen.getByRole('button', { name: 'Remove 1970s' }))
 
-	expect(window.location.search).toBe('?decade=1960&genre=jazz')
+	expect(window.location.search).toBe('?decade=1960&rating=0')
 
-	expect(screen.getByRole('button', { name: 'Remove Jazz' })).toHaveFocus()
+	expect(screen.getByRole('button', { name: 'Remove Not rated' })).toHaveFocus()
 
 	// The live region tells the new result, and the page shows it.
 	await waitFor(() => expect(screen.getAllByText('1 of 3 records')).toHaveLength(2))
 
-	fireEvent.click(screen.getByRole('button', { name: 'Remove Jazz' }))
+	fireEvent.click(screen.getByRole('button', { name: 'Remove Not rated' }))
 
 	expect(screen.getByRole('button', { name: 'Remove 1960s' })).toHaveFocus()
 
@@ -209,6 +212,20 @@ it('tells that no record matches the address, and clears the filter', () => {
 	fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
 
 	expect(tiles()).toHaveLength(3)
+
+	expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus()
+})
+
+it('has no columns to manage while no row shows', () => {
+	setup('/?decade=1950')
+
+	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
+
+	expect(screen.queryByRole('button', { name: 'Columns' })).not.toBeInTheDocument()
+
+	fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+	expect(screen.getByRole('button', { name: 'Columns' })).toBeInTheDocument()
 })
 
 it('filters the records of an artist', () => {

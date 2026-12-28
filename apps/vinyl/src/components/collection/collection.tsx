@@ -90,7 +90,7 @@ export function Collection({ initial }: CollectionProps) {
 						filtered={isFiltered}
 						onFilter={() => setFiltering(true)}
 						filterButton={filterButton}
-						onManageColumns={() => setManaging(true)}
+						onManageColumns={shown.length === 0 ? undefined : () => setManaging(true)}
 					/>
 
 					{isFiltered && (
@@ -104,7 +104,15 @@ export function Collection({ initial }: CollectionProps) {
 
 					{shown.length === 0 ? (
 						<NoRecords text="No records match.">
-							<Button variant="soft" onClick={() => showFiltered({})}>
+							<Button
+								variant="soft"
+								onClick={() => {
+									// This button goes with the filter, so the focus goes to the one that stays.
+									filterButton.current?.focus()
+
+									showFiltered({})
+								}}
+							>
 								Clear filters
 							</Button>
 						</NoRecords>

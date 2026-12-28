@@ -23,7 +23,7 @@ function toHref(params: URLSearchParams, change: AddressChange) {
 		for (const one of [value ?? []].flat()) next.append(param, one)
 	}
 
-	// One order, so that two addresses that show the same are the same.
+	// One order, so that the same params always give the same address.
 	next.sort()
 
 	return next.size === 0 ? '/' : `/?${next}`
@@ -32,8 +32,8 @@ function toHref(params: URLSearchParams, change: AddressChange) {
 /**
  * Writes the address with the History API and not with the router, because the
  * page reads the collection on the server, and a step of the router reads it
- * again. Next gives the new address to `useSearchParams`. A change that shows
- * the same is no step, so that Back always changes the page.
+ * again. Next gives the new address to `useSearchParams`. A change that keeps
+ * the address is no step in the history.
  */
 function walk(change: AddressChange) {
 	const params = new URLSearchParams(window.location.search)

@@ -47,7 +47,7 @@ function setup(records?: VinylRecord[]) {
 }
 
 it('leads from the records of an artist back to each record', () => {
-	window.history.replaceState(null, '', '/?artist=radiohead&record=r1')
+	window.history.replaceState(null, '', '/?artist=radiohead&decade=2000&record=r1')
 
 	const trail = setup([makeRecord()])
 
