@@ -17,6 +17,7 @@ import type { Album, FullRecord, VinylRecord } from '../../types'
 import { FOLDERS, makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('next/navigation', () => ({
+	usePathname: () => window.location.pathname,
 	useSearchParams: () => new URLSearchParams(window.location.search),
 }))
 
