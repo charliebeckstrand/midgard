@@ -389,6 +389,12 @@ const stack = () =>
 		(item) => /album-\d/.exec(item.querySelector('img')?.src ?? '')?.[0] ?? item.textContent,
 	)
 
+/** The places of the items of the stack, from the bottom one to the top one. */
+const places = () =>
+	[...(bar() as HTMLElement).querySelectorAll('[aria-hidden] > .absolute')].map(
+		(item) => /left-\d+/.exec(item.className)?.[0],
+	)
+
 /** Five records, each with its own cover. */
 const five = [
 	...records,
@@ -412,6 +418,8 @@ it('keeps the first three covers in the stack, and counts the others', () => {
 	select('Live 4')
 
 	expect(stack()).toEqual(['album-3', 'album-2', 'album-1', '+1'])
+
+	expect(places()).toEqual(['left-0', 'left-4', 'left-8', 'left-12'])
 
 	select('Amnesiac')
 
