@@ -640,6 +640,29 @@ describe('the search of the collection', () => {
 		await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
 	})
 
+	it.each([
+		['Edit', 'Edit record'],
+		['Choose cover', 'Choose cover'],
+	])('opens "%s" over the record, and goes back to it', async (action, name) => {
+		setup(<HeaderFinder />, [kidA])
+
+		await search('kid')
+
+		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
+
+		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Record actions' }))
+
+		fireEvent.click(await screen.findByRole('menuitem', { name: action }))
+
+		fireEvent.keyDown(await screen.findByRole('dialog', { name }), { key: 'Escape' })
+
+		await waitFor(() => expect(screen.queryByRole('dialog', { name })).toBeNull())
+
+		expect(screen.getByRole('dialog', { name: 'Kid A' })).toBeInTheDocument()
+	})
+
 	it('closes for the records of a folder', async () => {
 		setup(<HeaderFinder />, [{ ...kidA, folderId: 'office' }])
 
