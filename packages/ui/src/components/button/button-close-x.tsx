@@ -12,8 +12,8 @@ import { IconButton } from '../icon-button'
  * The X close of a panel header: a `bare` icon button with the label "Close"
  * in the language of the reader. It stays live in a locked scope, as
  * `ButtonClose` does. `CommandPalette` also puts it at the end of the line of
- * its search field. Its end margin puts the X in line with the icon of a
- * `plain` icon button at the end of the content under it. It is a client part
+ * its search field. Its end margin puts the icon at the end edge of the content
+ * under it, in line with a picture, a check, or a `flush` icon button. It is a client part
  * because it reads the language for its `aria-label`, so the file of
  * `ButtonClose` stays static.
  *

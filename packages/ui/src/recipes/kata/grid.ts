@@ -469,7 +469,10 @@ export const k = {
 			// it does not add space above the values.
 			// The box of the actions is a flex box, because an icon button sits on the
 			// baseline of a line, which is not its center.
+			// The cell has no end padding, so the icon of a `flush` button ends at the
+			// edge of the row.
 			end: [
+				dan.space.cell.phone.end,
 				'order-1 self-center -my-(--grid-row-padding)',
 				'[&>[data-grid-fit]]:flex sm:[&>[data-grid-fit]]:block [&>[data-grid-fit]]:items-center',
 			],
@@ -489,9 +492,9 @@ export const k = {
 		toolbar: {
 			// The sort and filter menus, in one row with the field before them. From
 			// `sm`, the two boxes lay out nothing.
-			row: [flex.row, 'items-center', dan.gap.scale.sm, 'sm:contents'],
+			row: [flex.row, 'items-center', dan.gap.scale.lg, 'sm:contents'],
 			lead: 'min-w-0 flex-1 sm:contents',
-			menu: [flex.row, 'shrink-0 items-center', dan.gap.scale.sm, dan.gap.touch.x.sm, 'sm:hidden'],
+			menu: [flex.row, 'shrink-0 items-center', dan.gap.scale.lg, dan.gap.touch.x.lg, 'sm:hidden'],
 			// A toolbar, or its top row, that holds only the menus.
 			only: 'sm:hidden',
 			// A control that a menu of the phone layout holds there.

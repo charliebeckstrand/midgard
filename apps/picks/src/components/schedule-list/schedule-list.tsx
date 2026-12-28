@@ -9,7 +9,6 @@ import { Badge } from 'ui/badge'
 import { Button } from 'ui/button'
 import { Checkbox, CheckboxField } from 'ui/checkbox'
 import { useConfirm } from 'ui/confirm'
-import { cn } from 'ui/core'
 import { Label } from 'ui/fieldset'
 import { Icon } from 'ui/icon'
 import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
@@ -59,7 +58,7 @@ function ActionButton({
 	return (
 		<Tooltip>
 			<TooltipTrigger>
-				<Button variant="bare" color={color} aria-label={label} onClick={onClick}>
+				<Button variant="flush" color={color} aria-label={label} onClick={onClick}>
 					<Icon icon={icon} />
 				</Button>
 			</TooltipTrigger>
@@ -216,7 +215,7 @@ export function ScheduleList({
 							// A predicted week rests on a step more solid than an open one.
 							className={predicted ? 'bg-zinc-50 dark:bg-zinc-800/50' : undefined}
 							suffix={
-								<Flex gap="sm" align="center">
+								<Flex gap="lg" align="center">
 									{/* Outside the link of the row, so a hover reaches its tooltip. */}
 									{closing?.week === week.number ? (
 										<ActionButton
@@ -234,12 +233,7 @@ export function ScheduleList({
 									) : null}
 
 									{tally === undefined ? null : (
-										<Badge
-											variant="soft"
-											color={recordColor(tally)}
-											// The space before the buttons, where the week still has them.
-											className={cn('tabular-nums', !isClosed && 'me-2')}
-										>
+										<Badge variant="soft" color={recordColor(tally)} className="tabular-nums">
 											{formatRecord(tally)}
 										</Badge>
 									)}

@@ -58,7 +58,7 @@ export type NumbersHeaderProps = {
 export function NumbersHeader({ user, route }: NumbersHeaderProps) {
 	return (
 		<div className="border-b border-zinc-950/5 dark:border-white/5">
-			<Flex align="center" gap="sm" className="mx-auto max-w-md px-4 py-2.5">
+			<Flex align="center" gap="lg" className="mx-auto min-h-14.5 max-w-md px-4 py-2.5">
 				<h1 className="sr-only">Numbers</h1>
 
 				{/* `min-w-0` lets the trail give way, and `flex-1` gives it the room of its fit. */}
@@ -98,7 +98,7 @@ export function NumbersHeader({ user, route }: NumbersHeaderProps) {
 
 				<HowToPlay />
 
-				<AppearanceSettings variant="plain" tabs={TABS} animate="slide" />
+				<AppearanceSettings variant="flush" tabs={TABS} animate="slide" />
 
 				<NumbersMenu user={user} route={route} />
 			</Flex>

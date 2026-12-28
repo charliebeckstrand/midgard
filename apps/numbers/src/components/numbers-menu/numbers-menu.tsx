@@ -84,7 +84,7 @@ export function NumbersMenu({ user, route }: NumbersMenuProps) {
 				}}
 			>
 				<MenuTrigger>
-					<Button variant="plain" aria-label="Menu">
+					<Button variant="flush" aria-label="Menu">
 						<Icon icon={<MenuIcon />} />
 					</Button>
 				</MenuTrigger>

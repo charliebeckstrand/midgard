@@ -85,7 +85,7 @@ export function ConnectedAccounts({ providers, identities, connectError }: Conne
 								suffix={
 									identity ? (
 										<Button
-											variant="plain"
+											variant="flush"
 											color="red"
 											size="sm"
 											aria-label={`Disconnect ${signInProviderNames[provider]}`}
@@ -106,7 +106,7 @@ export function ConnectedAccounts({ providers, identities, connectError }: Conne
 										</Button>
 									) : (
 										<Button
-											variant="plain"
+											variant="flush"
 											color="green"
 											size="sm"
 											aria-label={`Connect ${signInProviderNames[provider]}`}

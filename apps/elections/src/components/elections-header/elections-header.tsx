@@ -77,10 +77,10 @@ export function ElectionsHeader({ crumbs, search }: ElectionsHeaderProps) {
 						</Breadcrumb>
 					</div>
 
-					<Flex align="center" gap="sm">
+					<Flex align="center" gap="lg">
 						{search}
 
-						<AppearanceSettings />
+						<AppearanceSettings variant="flush" />
 					</Flex>
 				</Flex>
 			</Container>

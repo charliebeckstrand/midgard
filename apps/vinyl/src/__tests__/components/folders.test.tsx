@@ -400,6 +400,20 @@ it('keeps the page of a folder that Mimir does not delete', async () => {
 	expect(window.location.search).toBe('?folder=office')
 })
 
+it('puts the menu of a folder in line with the close icon', async () => {
+	setup()
+
+	await pressTitle('Manage folders')
+
+	const list = within(await screen.findByRole('dialog', { name: 'Manage folders' }))
+
+	const menu = list.getByRole('button', { name: 'Actions for Office' })
+
+	expect(menu).toHaveAttribute('data-variant', 'flush')
+
+	expect(menu.closest('li')).toHaveClass('px-0')
+})
+
 it('puts the folders in an order', async () => {
 	setup()
 

@@ -46,7 +46,7 @@ function HeaderBar({ week, menu }: { week?: ReactNode; menu: ReactNode }) {
 					</BreadcrumbList>
 				</Breadcrumb>
 
-				<Flex align="center" gap="sm">
+				<Flex align="center" gap="lg">
 					{menu}
 				</Flex>
 			</Flex>
@@ -73,7 +73,7 @@ export function PicksHeader({ user, week }: PicksHeaderProps) {
 			}
 			menu={
 				<>
-					<AppearanceSettings />
+					<AppearanceSettings variant="flush" />
 					<UserMenu user={user} />
 				</>
 			}
@@ -92,15 +92,11 @@ export function WeekHeaderSkeleton() {
 		<HeaderBar
 			week={<Placeholder className="h-5 w-20" />}
 			menu={
-				// The boxes of the two buttons at the default density, so the bar and the marks keep their place.
+				// The icons of the two buttons at the default density, so the bar and the marks keep their place.
 				<>
-					<span className="flex size-7.5 shrink-0 items-center justify-center">
-						<Placeholder className="size-5 rounded-full" />
-					</span>
+					<Placeholder className="size-5 shrink-0 rounded-full" />
 
-					<span className="flex size-9.5 shrink-0 items-center justify-center">
-						<Placeholder className="size-5 rounded-full" />
-					</span>
+					<Placeholder className="size-5 shrink-0 rounded-full" />
 				</>
 			}
 		/>

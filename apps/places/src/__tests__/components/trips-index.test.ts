@@ -97,8 +97,8 @@ describe('TripsIndex', () => {
 		expect(names.map((cell) => cell.textContent)).toEqual(['abroad', 'coast', 'idea'])
 	})
 
-	// jsdom has no layout, so the class stands for the position of the icon.
-	it('lines up the menu of a row with the filter icon on a phone', () => {
+	// jsdom has no layout, so the variant stands for the position of the icon.
+	it('lines up the menu of a row with the close icon', () => {
 		render(
 			h(TripsIndex, {
 				open: true,
@@ -115,7 +115,7 @@ describe('TripsIndex', () => {
 
 		const menu = screen.getByRole('button', { name: 'Actions for Lisbon' })
 
-		expect(menu.closest('td')).toHaveClass('max-sm:pe-1')
+		expect(menu).toHaveAttribute('data-variant', 'flush')
 	})
 
 	// jsdom has no layout, so the class stands for what a phone shows.

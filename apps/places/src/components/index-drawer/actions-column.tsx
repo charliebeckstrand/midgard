@@ -14,10 +14,6 @@ export function actionsColumn<T>(
 ): GridColumn<T> {
 	return {
 		id: 'actions',
-		// On a phone, the filter button of the toolbar is above the ellipsis. That
-		// button is `plain` (38px), and this one is `bare` (30px). Thus the cell
-		// takes 4px of end padding, and not 8px, to line up the two icons.
-		className: 'max-sm:pe-1',
 		actions: (row) => <PlaceMenu items={items(row)} aria-label={`Actions for ${name(row)}`} />,
 	}
 }

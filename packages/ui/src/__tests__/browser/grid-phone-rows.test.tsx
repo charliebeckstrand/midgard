@@ -1,8 +1,11 @@
+import { EllipsisVertical } from 'lucide-react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
+import { IconButton } from '../../components/icon-button'
 import type { GridColumn, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { ariaTarget, getSlot, present, renderUI, waitFor } from '../helpers'
+import { HALF_PIXEL } from '../helpers/geometry/tolerance'
 
 /**
  * The rows of `phoneColumns` at the width of a phone. The CSS sets the layout,
@@ -109,6 +112,30 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 		expect(id?.top).toBeGreaterThan(title.top)
 
 		expect(count?.left).toBeGreaterThanOrEqual(id?.right ?? Number.POSITIVE_INFINITY)
+	})
+
+	it('ends the icon of a flush button, and of the filter menu, at the edge of the rows', () => {
+		const { container, row, table } = renderPhone({
+			columns: columns.map((column) =>
+				column.id === 'do'
+					? {
+							...column,
+							actions: () => <IconButton variant="flush" icon={EllipsisVertical} aria-label="Do" />,
+						}
+					: { ...column, filterable: true },
+			),
+			columnFilters: { defaultValue: [] },
+		})
+
+		const iconEnd = (part: Element) => getSlot(part, 'icon').getBoundingClientRect().right
+
+		const edge = table.getBoundingClientRect().right
+
+		expect(iconEnd(present(row.querySelector('button'), 'the button'))).toBeNear(edge, HALF_PIXEL)
+
+		expect(
+			iconEnd(present(getSlot(container, 'grid-phone-menu').lastElementChild, 'menu')),
+		).toBeNear(edge, HALF_PIXEL)
 	})
 
 	it('puts the columns of a list at the end on a line of their own', () => {

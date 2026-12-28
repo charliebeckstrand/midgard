@@ -55,7 +55,7 @@ export function PlacePalette({ sources }: PlacePaletteProps) {
 	return (
 		<>
 			<Button
-				variant="bare"
+				variant="flush"
 				aria-label="Search"
 				onPointerEnter={preload}
 				onPointerDown={preload}

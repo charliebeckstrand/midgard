@@ -83,6 +83,7 @@ export function filteredColumns<C extends Pick<GridColumn<unknown>, 'id'>>(
  * sorted column shows on a wide screen. The title of that column is in the
  * accessible name of the button, and on the button without `sortIconOnly`. The
  * two buttons have no border, so the search field is the one box of the row.
+ * They are `flush`, so the last icon ends at the edge of the rows.
  *
  * The filter menu opens the same sheet as the filter button of the column
  * header, which stays mounted in the hidden row. While a filter is on, the
@@ -131,11 +132,11 @@ export function GridPhoneMenu({
 				<Menu placement="bottom-end">
 					<MenuTrigger>
 						{sortIconOnly ? (
-							<IconButton variant="plain" icon={sortIcon} aria-label={sortName} />
+							<IconButton variant="flush" icon={sortIcon} aria-label={sortName} />
 						) : (
 							<Button
 								type="button"
-								variant="plain"
+								variant="flush"
 								prefix={<Icon icon={sortIcon} />}
 								aria-label={sortName}
 							>
@@ -183,7 +184,7 @@ export function GridPhoneMenu({
 				<Menu placement="bottom-end">
 					<MenuTrigger>
 						<IconButton
-							variant="plain"
+							variant="flush"
 							color={filtering ? 'blue' : undefined}
 							icon={filtering ? ListFilterPlus : ListFilter}
 							aria-label={

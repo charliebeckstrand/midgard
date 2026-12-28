@@ -33,6 +33,12 @@ export type CopyButtonProps = {
 	/** The density step of the button. Omit it to take the step of the nearest density scope. */
 	size?: ButtonVariants['size']
 	/**
+	 * The fill style of the button. A `flush` button takes no room for its
+	 * padding, so its icon ends at the edge of the content.
+	 * @defaultValue 'bare'
+	 */
+	variant?: 'bare' | 'flush'
+	/**
 	 * Milliseconds the copied or the failed state holds before reverting to the rest glyph.
 	 *
 	 * The state holds for 2^31−1 ms (about 24.8 days) at most. A larger value,
@@ -97,6 +103,7 @@ export function CopyButton({
 	text,
 	icon,
 	size,
+	variant = 'bare',
 	timeout = 2000,
 	className,
 	disabled,
@@ -147,7 +154,7 @@ export function CopyButton({
 			data-slot="copy-button"
 			{...props}
 			type="button"
-			variant="bare"
+			variant={variant}
 			color={flip?.color}
 			size={size}
 			data-copied={dataAttr(copied)}

@@ -188,7 +188,7 @@ describe('Grid phoneColumns: the sort menu', () => {
 
 		expect(sortButton()).toHaveTextContent('')
 
-		expect(sortButton()).toHaveAttribute('data-variant', 'plain')
+		expect(sortButton()).toHaveAttribute('data-variant', 'flush')
 
 		await user.click(sortButton())
 
@@ -469,7 +469,7 @@ describe('Grid phoneColumns: the sort menu', () => {
 
 		const button = menu.getByRole('button', { name: 'Filter Name and City, active' })
 
-		expect(button).toHaveAttribute('data-variant', 'plain')
+		expect(button).toHaveAttribute('data-variant', 'flush')
 
 		expect(button.className).toMatch(/text-blue/)
 

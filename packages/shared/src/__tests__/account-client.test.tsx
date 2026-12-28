@@ -878,6 +878,14 @@ describe('AccountClient', () => {
 		).not.toBeInTheDocument()
 	})
 
+	it('puts the icons at the end of a row at the edge of the content', () => {
+		renderAccount({ passkeys: [{ id: '1', created_at: '2026-01-01T00:00:00Z' }] as Passkey[] })
+
+		for (const name of ['Change your password', 'Remove your password']) {
+			expect(screen.getByRole('button', { name })).toHaveAttribute('data-variant', 'flush')
+		}
+	})
+
 	it('offers no removal of the password without a passkey', () => {
 		renderAccount()
 

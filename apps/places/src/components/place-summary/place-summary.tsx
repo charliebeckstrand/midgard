@@ -14,7 +14,6 @@ import {
 import { inPlaceClick } from 'shared/in-place-click'
 import { Button } from 'ui/button'
 import { CopyButton } from 'ui/copy-button'
-import { cn } from 'ui/core'
 import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
 import { Link } from 'ui/link'
@@ -65,12 +64,6 @@ function VisitTrip({ trip, link }: { trip: Trip; link: TripLink }) {
 }
 
 /**
- * The end margin of the bare controls at the end of a row. It is the margin of
- * the X close of the drawer, so the controls are in line with the X above them.
- */
-const END_CONTROLS = 'density-me-[0.5,0.75,1,1.25,1.5]'
-
-/**
  * The address of a place on one line, cut with an ellipsis, a link that opens
  * the directions to the place, and a button that copies the full address. The
  * two controls are taller than a line, so they sit by the fact and not in it,
@@ -87,17 +80,22 @@ function PlaceAddress({ place }: { place: Place }) {
 				<Text className="truncate">{place.address}</Text>
 			</SummaryFact>
 
-			<Flex align="center" gap="xs" className={END_CONTROLS}>
+			<Flex align="center" gap="md">
 				<Button
 					href={directionsHref(place)}
 					target="_blank"
-					variant="bare"
+					variant="flush"
 					aria-label="Get directions"
 				>
 					<Icon icon={<Navigation />} />
 				</Button>
 
-				<CopyButton text={place.address} icon={<Copy />} aria-label="Copy address" />
+				<CopyButton
+					text={place.address}
+					icon={<Copy />}
+					variant="flush"
+					aria-label="Copy address"
+				/>
 			</Flex>
 		</Flex>
 	)
@@ -125,10 +123,9 @@ function PlaceVisit({
 
 	return (
 		<Stack gap="md">
-			{/* The menu is centered on the facts together. Its box is one line
-			    high, so it adds no height to a visit with the date alone; the
-			    menu is taller than the line, and goes out of the box above and
-			    below. */}
+			{/* The menu is centered on the facts together. The padding of a `flush`
+			    button takes no room, so the menu adds no height to a visit with the
+			    date alone. */}
 			<Flex justify="between" align="center" gap="sm">
 				<Stack gap="md" className="min-w-0">
 					<SummaryFact icon={<CalendarDays />}>
@@ -146,14 +143,12 @@ function PlaceVisit({
 					) : null}
 				</Stack>
 
-				<div className={cn('flex h-lh items-center', END_CONTROLS)}>
-					<PlaceMenu
-						items={visitMenuItems(place, visit, actions)}
-						aria-label={
-							day === undefined ? 'Actions for the visit' : `Actions for the visit on ${day}`
-						}
-					/>
-				</div>
+				<PlaceMenu
+					items={visitMenuItems(place, visit, actions)}
+					aria-label={
+						day === undefined ? 'Actions for the visit' : `Actions for the visit on ${day}`
+					}
+				/>
 			</Flex>
 
 			{visit.photos.length > 0 ? <SummaryPhotos photos={visit.photos} alt={place.name} /> : null}

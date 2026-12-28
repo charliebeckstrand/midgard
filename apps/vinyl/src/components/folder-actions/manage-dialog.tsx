@@ -17,12 +17,6 @@ import { recordsIn } from '../../utilities/folders'
 import { formatRecordCount } from '../../utilities/record-count'
 import { FolderCover } from './folder-cover'
 
-/**
- * The end margin of the button of a row. The row has more padding than the X of
- * the panel has margin, and the difference puts the button in line with the X.
- */
-const END_CONTROL = 'density-me-[-0.5,-0.75,-1,-1.25,-1.5]'
-
 /** What the menu of a folder does. */
 type FolderMenuActions = {
 	onRename: (folder: VinylFolder) => void
@@ -34,7 +28,7 @@ function FolderMenu({ folder, onRename, onDelete }: { folder: VinylFolder } & Fo
 	return (
 		<Menu placement="bottom-end">
 			<MenuTrigger>
-				<Button variant="bare" aria-label={`Actions for ${folder.name}`} className={END_CONTROL}>
+				<Button variant="flush" aria-label={`Actions for ${folder.name}`}>
 					<Icon icon={<EllipsisVertical />} />
 				</Button>
 			</MenuTrigger>
@@ -99,7 +93,7 @@ export function ManageDialog({ open, onClose, onAdd, ...actions }: ManageDialogP
 								const held = recordsIn(folder.id, records)
 
 								return (
-									<ListItem suffix={<FolderMenu folder={folder} {...actions} />}>
+									<ListItem className="px-0" suffix={<FolderMenu folder={folder} {...actions} />}>
 										<Flex align="center" gap="md" className="min-w-0">
 											<FolderCover records={held} />
 
@@ -114,7 +108,7 @@ export function ManageDialog({ open, onClose, onAdd, ...actions }: ManageDialogP
 							}}
 						</List>
 
-						<Button variant="plain" prefix={<Icon icon={<Plus />} />} onClick={onAdd}>
+						<Button variant="flush" prefix={<Icon icon={<Plus />} />} onClick={onAdd}>
 							New folder
 						</Button>
 					</Stack>

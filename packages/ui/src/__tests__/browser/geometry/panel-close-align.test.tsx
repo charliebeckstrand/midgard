@@ -20,22 +20,24 @@ import { Sheet, SheetBody, SheetHeader, SheetPanel, SheetTitle } from '../../../
 import { DensityProvider, densityLevels } from '../../../providers/density'
 import { Flex } from '../../../structure/flex'
 import { getSlot, renderUI, screen } from '../../helpers'
-import { getCenter } from '../../helpers/geometry/box'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { settledRect } from '../helpers/sample'
 
 /**
- * The X close of a panel is in line with an icon button at the end of the body.
- * The X is `bare` and the icon button is `plain`, so their boxes have different
- * sizes. The margin of the X (`dan.space.panel.close`) is half of the difference.
+ * The icon of the X close of a panel ends at the end edge of the content. The
+ * icon of a `flush` icon button in the body ends there too, so the two are in
+ * line. The body clips what it paints past its room, so the button must fit in it.
  */
 
 const levels = densityLevels.map(({ value }) => value)
 
 const TOOLBAR = (
-	<Flex justify="end">
-		<IconButton variant="plain" icon={ListFilter} aria-label="Filter" />
-	</Flex>
+	<>
+		<div data-testid="picture" className="h-10 w-full" />
+		<Flex justify="end">
+			<IconButton variant="flush" icon={ListFilter} aria-label="Filter" />
+		</Flex>
+	</>
 )
 
 const PANELS: { slot: string; panel: ReactElement }[] = [
@@ -80,22 +82,30 @@ const PANELS: { slot: string; panel: ReactElement }[] = [
 	},
 ]
 
-/** The center of the icon of the button with `name`, on the inline axis. */
-function iconCenter(name: string): number {
-	const icon = getSlot(screen.getByRole('button', { name }), 'icon')
-
-	return getCenter(icon.getBoundingClientRect()).x
+/** The end edge of the icon of the button with `name`. */
+function iconEnd(name: string): number {
+	return getSlot(screen.getByRole('button', { name }), 'icon').getBoundingClientRect().right
 }
 
 describe.each(PANELS)('the X close of a $slot (real browser)', ({ slot, panel }) => {
 	it.each(levels)(
-		'is in line with an icon button in the body at the %s density',
+		'ends at the edge of the content, in line with an icon button, at the %s density',
 		async (density) => {
 			renderUI(<DensityProvider density={density}>{panel}</DensityProvider>)
 
 			await settledRect(getSlot(document.body, slot))
 
-			expect(iconCenter('Close')).toBeNear(iconCenter('Filter'), HALF_PIXEL)
+			const edge = screen.getByTestId('picture').getBoundingClientRect().right
+
+			expect(iconEnd('Close')).toBeNear(edge, HALF_PIXEL)
+
+			expect(iconEnd('Filter')).toBeNear(edge, HALF_PIXEL)
+
+			const body = getSlot(document.body, `${slot}-body`).getBoundingClientRect()
+
+			const button = screen.getByRole('button', { name: 'Filter' }).getBoundingClientRect()
+
+			expect(button.right).toBeLessThanOrEqual(body.right)
 		},
 	)
 })

@@ -83,7 +83,7 @@ export function Password({ hasPassword, changedAt, hasPasskey }: PasswordProps) 
 										<ItemActions>
 											<DialogTrigger>
 												<Button
-													variant="plain"
+													variant="flush"
 													color="blue"
 													size="sm"
 													aria-label="Change your password"

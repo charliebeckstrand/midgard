@@ -152,7 +152,8 @@ export function GameBoardFooter({
 				gap="sm"
 				className="mx-auto w-full max-w-md px-4 pt-2 pb-[max(--spacing(2),env(safe-area-inset-bottom))]"
 			>
-				<div className="min-w-0 flex-1">
+				{/* The height of a button, so the bar keeps its height with no score. */}
+				<Stack justify="center" className="min-h-9.5 min-w-0 flex-1">
 					{cpu ? (
 						// The two scores have no space between them.
 						<Stack>
@@ -164,7 +165,7 @@ export function GameBoardFooter({
 							<ScoreCell label="Score" showLabel={false} game={game} tint={soloTint} check={won} />
 						)
 					)}
-				</div>
+				</Stack>
 
 				<GameBoardShare />
 			</Flex>
