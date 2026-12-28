@@ -79,6 +79,7 @@ export function FolderActionsProvider({ children }: { children: ReactNode }) {
 		options: { id?: string; duration?: number } = {},
 	) => {
 		const id = toast({
+			severity: 'neutral',
 			...text,
 			...options,
 			actions: (

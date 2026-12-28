@@ -79,27 +79,32 @@ export function Trail({ steps, menu, className }: TrailProps) {
 	return (
 		<Breadcrumb collapse>
 			<BreadcrumbList className={className}>
-				{steps.map(({ label, link }, index) => (
-					// By position, because two steps can have one label, such as an album with the name of its artist.
-					<Fragment key={index}>
-						{index > 0 && <BreadcrumbSeparator />}
+				{steps.map(({ label, link }, index) => {
+					const isLast = index === steps.length - 1
 
-						<BreadcrumbItem>
-							{menu && index === steps.length - 1 ? (
-								<MenuStep label={label} menu={menu} />
-							) : (
-								<BreadcrumbLink
-									current={index === steps.length - 1}
-									href={link?.href}
-									onClick={link && inPlaceClick(link.onPick)}
-									className="font-semibold"
-								>
-									{label}
-								</BreadcrumbLink>
-							)}
-						</BreadcrumbItem>
-					</Fragment>
-				))}
+					return (
+						// By position, because two steps can have one label, such as an album with the name of its artist.
+						// The step with the menu stays one element when a step comes before it, so it keeps the focus.
+						<Fragment key={menu && isLast ? 'menu' : index}>
+							{index > 0 && <BreadcrumbSeparator />}
+
+							<BreadcrumbItem>
+								{menu && isLast ? (
+									<MenuStep label={label} menu={menu} />
+								) : (
+									<BreadcrumbLink
+										current={isLast}
+										href={link?.href}
+										onClick={link && inPlaceClick(link.onPick)}
+										className="font-semibold"
+									>
+										{label}
+									</BreadcrumbLink>
+								)}
+							</BreadcrumbItem>
+						</Fragment>
+					)
+				})}
 			</BreadcrumbList>
 		</Breadcrumb>
 	)

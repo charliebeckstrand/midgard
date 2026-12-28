@@ -11,9 +11,10 @@ import { HeaderFinder, RecordFinderProvider, StartFinder } from '../../component
 // drawer. A cold load can take longer than the budget of `findByRole`, so the file
 // loads them at collection (CONVENTIONS §10.14).
 import '../../components/record-finder/finder-panels'
+import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { Album, FullRecord, VinylRecord } from '../../types'
-import { makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
+import { FOLDERS, makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('next/navigation', () => ({
 	useSearchParams: () => new URLSearchParams(window.location.search),
@@ -68,6 +69,8 @@ function setup(buttons = <HeaderFinder />, held: VinylRecord[] | null = []) {
 	const client = new QueryClient()
 
 	if (held) client.setQueryData(recordKeys.list, held)
+
+	client.setQueryData(folderKeys.list, FOLDERS)
 
 	render(
 		<QueryClientProvider client={client}>
@@ -570,7 +573,9 @@ describe('a record by hand', () => {
 		}
 	}
 
-	it('starts with the text of the search, and opens the stored record', async () => {
+	it('starts with the text of the search, and opens the stored record in the open folder', async () => {
+		window.history.replaceState(null, '', '/?folder=office')
+
 		setup()
 
 		const { title, artist, add } = await openForm(' Demo tape ')
@@ -587,9 +592,10 @@ describe('a record by hand', () => {
 
 		fireEvent.click(add)
 
-		await waitFor(() => expect(window.location.search).toBe('?record=r1'))
+		await waitFor(() => expect(window.location.search).toBe('?folder=office&record=r1'))
 
 		expect(createRecord).toHaveBeenCalledExactlyOnceWith({
+			folderId: 'office',
 			title: 'Demo tape',
 			artist: 'The Neighbors',
 			genres: [],

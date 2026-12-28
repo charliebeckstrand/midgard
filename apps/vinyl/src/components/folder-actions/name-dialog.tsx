@@ -1,5 +1,6 @@
 'use client'
 
+import type { RefObject } from 'react'
 import { useRef } from 'react'
 import { Button } from 'ui/button'
 import {
@@ -36,8 +37,15 @@ export type NameDialogProps = {
 	onClose: () => void
 }
 
+/** Props for {@link NameForm}. */
+type NameFormProps = {
+	naming: FolderNaming
+	field: RefObject<HTMLInputElement | null>
+	onClose: () => void
+}
+
 /** The name of a folder, and the button that saves it. */
-function NameForm({ naming, onClose }: { naming: FolderNaming; onClose: () => void }) {
+function NameForm({ naming, field, onClose }: NameFormProps) {
 	const add = useAddFolder()
 
 	const rename = useRenameFolder()
@@ -72,7 +80,7 @@ function NameForm({ naming, onClose }: { naming: FolderNaming; onClose: () => vo
 
 					<Field name="name" required>
 						<Label>Name</Label>
-						<Input maxLength={100} autoComplete="off" />
+						<Input ref={field} maxLength={100} autoComplete="off" />
 					</Field>
 				</Stack>
 			</DialogBody>
@@ -101,14 +109,16 @@ export function NameDialog({ naming, onClose }: NameDialogProps) {
 	// The title and the form stay while the dialog closes.
 	const shown = useHeldOnClose(naming, open)
 
+	const field = useRef<HTMLInputElement>(null)
+
 	return (
 		<Dialog open={open} onOpenChange={(next) => next || onClose()}>
-			<DialogPanel width="sm" footer={false}>
+			<DialogPanel width="sm" footer={false} initialFocus={field}>
 				<DialogHeader>
 					<DialogTitle>{shown?.folder ? 'Rename folder' : 'New folder'}</DialogTitle>
 				</DialogHeader>
 
-				{shown && <NameForm naming={shown} onClose={onClose} />}
+				{shown && <NameForm naming={shown} field={field} onClose={onClose} />}
 			</DialogPanel>
 		</Dialog>
 	)

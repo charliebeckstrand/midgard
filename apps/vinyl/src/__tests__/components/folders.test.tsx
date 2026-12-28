@@ -12,7 +12,7 @@ import {
 	removeFolder,
 	renameFolder,
 } from '../../api/folders-api'
-import { createRecord, fetchRecords } from '../../api/records-api'
+import { fetchRecords } from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
 import { RecordFinderProvider } from '../../components/record-finder'
@@ -21,7 +21,6 @@ import type { VinylFolder } from '../../types'
 import { FOLDERS, makeRecord } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
-	createRecord: vi.fn(),
 	fetchRecord: vi.fn(() => new Promise(() => {})),
 	fetchRecords: vi.fn(),
 	removeRecords: vi.fn(),
@@ -50,7 +49,7 @@ const records = [
 const attic: VinylFolder = { id: 'attic', name: 'Attic' }
 
 beforeEach(() => {
-	for (const call of [createFolder, createRecord, moveRecords, removeFolder, renameFolder]) {
+	for (const call of [createFolder, moveRecords, removeFolder, renameFolder]) {
 		vi.mocked(call).mockReset()
 	}
 
@@ -89,13 +88,15 @@ const titles = () =>
 
 const heading = () => screen.getByRole('heading', { level: 1, hidden: true })
 
+/** The last step of the page title, which opens the menu of the folders. */
+const titleButton = () =>
+	within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('button')
+
 /** Opens the menu of the page title, once the last menu is gone. */
 async function openTitle() {
 	await waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull())
 
-	fireEvent.click(
-		within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('button'),
-	)
+	fireEvent.click(titleButton())
 }
 
 /**
@@ -154,7 +155,12 @@ async function manage(folder: string, action: string) {
 it('shows the records of the folder that the title picks, and leads back', async () => {
 	setup()
 
+	const button = titleButton()
+
 	await pressTitle('Office')
+
+	// The menu gives the focus back to its button, so the button must stay on the page.
+	expect(button).toBeInTheDocument()
 
 	expect(window.location.search).toBe('?folder=office')
 
@@ -162,7 +168,8 @@ it('shows the records of the folder that the title picks, and leads back', async
 
 	expect(titles()).toEqual(['In Rainbows'])
 
-	expect(screen.getByText('1 record')).toBeInTheDocument()
+	// The menu has the count too, until it is gone.
+	await waitFor(() => expect(screen.getByText('1 record')).toBeInTheDocument())
 
 	await pressTitle('No folder')
 
