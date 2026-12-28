@@ -67,6 +67,8 @@ export function gridColumns(
 			// A block, because the line of the text would hold the stars too high in the row.
 			cell: ({ rating }) =>
 				rating ? <Rating readOnly size="sm" value={rating} className="flex" /> : null,
+			// On a phone, each cell is a line of the row, and an empty one still takes space.
+			cellProps: ({ rating }) => (rating ? {} : { className: 'max-sm:hidden' }),
 		},
 		{
 			id: 'added',

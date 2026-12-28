@@ -299,6 +299,22 @@ it('shows the cover on a phone, unless the user hid the covers', () => {
 	expect(document.querySelectorAll('td img')).toHaveLength(2)
 })
 
+it('has the title, the artist, and the stars as the lines of a row on a phone', () => {
+	setup({ view: 'grid' })
+
+	/** The columns of the row of a record that a phone does not hide. */
+	const lines = (title: string) =>
+		[...(screen.getByText(title).closest('tr')?.cells ?? [])]
+			.filter(({ className }) => !/(^| )(max-sm|\[:where\(&\)\]):hidden( |$)/.test(className))
+			.flatMap(({ dataset }) => dataset.gridCol ?? [])
+
+	expect(lines('In Rainbows')).toEqual(['select', 'title', 'artist', 'rating'])
+
+	expect(lines('Pastel Blues')).toEqual(['select', 'title', 'artist'])
+
+	expect(screen.getByRole('columnheader', { name: 'Year' })).toBeInTheDocument()
+})
+
 it('has one control for the sort on a phone', () => {
 	setup({ view: 'grid', sort: { by: 'artist', direction: 'asc' } })
 
