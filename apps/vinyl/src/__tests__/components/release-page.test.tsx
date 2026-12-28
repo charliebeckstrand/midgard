@@ -548,7 +548,7 @@ it('adds a pressing that still loads when the reader leaves, and takes no second
 
 	leave()
 
-	visit()
+	const { unmount } = visit()
 
 	// The loader is a part of the name.
 	expect(screen.getByRole('button', { name: /Add to collection/ })).toHaveAttribute(
@@ -556,7 +556,7 @@ it('adds a pressing that still loads when the reader leaves, and takes no second
 		'true',
 	)
 
-	leave()
+	unmount()
 
 	await answer()
 
