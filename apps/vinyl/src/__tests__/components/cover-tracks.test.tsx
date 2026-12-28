@@ -232,6 +232,9 @@ it.each(['a wide screen', 'a phone'])('gives each length one column on %s', (dev
 	])
 
 	for (const place of places) expect(place).toHaveClass('after:content-[attr(data-longest)]')
+
+	// A word that is wider than the title breaks, so it does not go over the length.
+	for (const title of screen.getAllByText(/^Song/)) expect(title).toHaveClass('wrap-break-word')
 })
 
 it('has no place for the lengths when no track has one', () => {
