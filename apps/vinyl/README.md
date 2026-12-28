@@ -104,8 +104,9 @@ For a record that has only its album, or whose pressing lists no tracks, they ar
 A vinyl release comes first, then an official one, then the earliest, out of the first 25 releases.
 A record that MusicBrainz does not know has none.
 
-On a wide screen, the tracks are beside the cover, and five or more of them spread over its height (`src/components/record-view`).
+On a wide screen, the tracks are beside the cover and spread over its height (`src/components/record-view`).
 When some do not fit, "Show more" has the last line.
+Fewer than five tracks that fit keep their small gaps, and start at the top.
 On a phone, the tracks are the last part of the drawer, and each one shows.
 
 A drawer can open before its tracks are there, for example from a link to a record, and then they do not move it.

@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ReadTracks } from '../../components/record-view'
 import type { Track } from '../../types'
 
 /** The height of a row with one line, and of the button with the gap over it. */
 const LINE = 32
 
-/** The height that the list has when each row fits. The test changes it as a new size of the window does. */
+/** The height of the list. The test changes it as a new size of the window does. */
 let room = 0
 
 /** Tells the list that its size changed. */
@@ -29,9 +29,9 @@ beforeEach(() => {
 
 	vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(LINE)
 
-	vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() =>
-		screen.queryByRole('button', { name: /^Show/ }) ? room - LINE : room,
-	)
+	vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => room)
+
+	document.documentElement.style.fontSize = '16px'
 
 	vi.stubGlobal(
 		'ResizeObserver',
@@ -45,6 +45,8 @@ beforeEach(() => {
 		},
 	)
 })
+
+afterEach(() => document.documentElement.style.removeProperty('font-size'))
 
 const makeTracks = (count: number): Track[] =>
 	Array.from({ length: count }, (_, index) => ({
@@ -96,6 +98,33 @@ it('numbers the other tracks after the first ones', () => {
 	expect(others).toHaveAttribute('start', '10')
 })
 
+it('leaves one full line for the button', () => {
+	room = 10.5 * LINE
+
+	setup(12)
+
+	// The ten rows would fit over a button of half a line.
+	expect(shown()).toEqual(names(9))
+})
+
+it('fits other tracks in a cover of the same size', () => {
+	const { rerender } = setup(12)
+
+	rerender(<ReadTracks tracks={makeTracks(10)} isError={false} failureCount={0} />)
+
+	expect(shown()).toEqual(names(10))
+})
+
+it('settles on one count when each title wraps', () => {
+	vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(56)
+
+	room = 277
+
+	setup(5)
+
+	expect(shown()).toEqual(names(4))
+})
+
 it('fits the tracks again when the cover changes its size', () => {
 	setup(12)
 
@@ -115,12 +144,31 @@ it('fits the tracks again when the cover changes its size', () => {
 })
 
 it.each([
-	['spreads five tracks over the height of the cover', 5, true],
-	['keeps four tracks together', 4, false],
-])('%s', (_, count, spread) => {
+	['spreads five tracks over the height of the cover', 5, 10, true],
+	['keeps four tracks together', 4, 10, false],
+	['spreads the tracks over the button when four do not fit', 4, 3, true],
+])('%s', (_, count, lines, spread) => {
+	room = lines * LINE
+
 	setup(count)
 
 	expect(screen.getByRole('list').classList.contains('justify-between')).toBe(spread)
+})
+
+it('has the height of the cover, with and without the button', () => {
+	const { rerender } = setup(10)
+
+	const readClasses = () => screen.getByRole('list').className.split(' ')
+
+	// The cover is as high as this column is wide. The heading takes 9 units, and the padding of
+	// the last row goes 1 unit under the cover.
+	const height = 'h-[calc(100cqw-(--spacing(8)))]'
+
+	expect(readClasses()).toEqual(expect.arrayContaining([height, '-mb-1']))
+
+	rerender(<ReadTracks tracks={makeTracks(12)} isError={false} failureCount={0} />)
+
+	expect(readClasses()).toEqual(expect.arrayContaining([height, 'pb-8', '-mb-8']))
 })
 
 it('shows each track on a phone', () => {

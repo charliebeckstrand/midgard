@@ -248,8 +248,9 @@ it('shows tracks that load later in the box of their loader, which has a height 
 
 	const box = screen.getByRole('heading', { name: 'Tracks' }).parentElement
 
-	// The height is that of the heading, one line, and a part of the next one.
-	const steady = ['max-md:contain-size', 'max-md:h-22']
+	// On a phone, the height is that of the heading, one line, and a part of the next one. On a wide
+	// screen, the list takes its height from the width of the box, which is that of the cover.
+	const steady = ['max-md:contain-size', 'max-md:h-22', 'md:@container']
 
 	expect(box).toHaveClass(...steady)
 

@@ -18,8 +18,14 @@ it.for<{ name: string; heights: number[]; room: number; count: number }>([
 		room: 144,
 		count: 2,
 	},
+	{
+		name: 'as many high rows as the button leaves room for',
+		heights: [56, 56, 56, 56, 56],
+		room: 277,
+		count: 4,
+	},
 	{ name: 'one row when the room has none', heights: lines(4), room: 20, count: 1 },
 	{ name: 'no row of an empty list', heights: [], room: 320, count: 0 },
 ])('gives $name', ({ heights, room, count }) => {
-	expect(fittingRows(heights, room)).toBe(count)
+	expect(fittingRows(heights, room, 32)).toBe(count)
 })

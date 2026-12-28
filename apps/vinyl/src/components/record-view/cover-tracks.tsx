@@ -28,10 +28,11 @@ export function CoverTracks({ tracks }: { tracks: readonly Track[] }) {
 			<ol
 				ref={list}
 				className={cn(
-					'relative flex flex-col overflow-clip',
+					'relative flex h-[calc(100cqw-(--spacing(8)))] flex-col overflow-clip',
 					(more || tracks.length >= MIN_SPREAD) && 'justify-between',
-					// The padding of the last row is under the cover, or over the button.
-					more ? 'h-[calc(100cqw-(--spacing(16)))]' : '-mb-1 h-[calc(100cqw-(--spacing(8)))]',
+					// The button is over a padding of the list. A lower list would change the count
+					// that the button comes from.
+					more ? '-mb-8 pb-8' : '-mb-1',
 				)}
 			>
 				{tracks.map((track, index) => (
@@ -45,7 +46,7 @@ export function CoverTracks({ tracks }: { tracks: readonly Track[] }) {
 			</ol>
 
 			{more && (
-				<>
+				<div className="relative">
 					<CollapsePanel>
 						<ol start={count + 1}>
 							{tracks.slice(count).map((track) => (
@@ -55,7 +56,7 @@ export function CoverTracks({ tracks }: { tracks: readonly Track[] }) {
 					</CollapsePanel>
 
 					<MoreToggle className="mt-1" />
-				</>
+				</div>
 			)}
 		</Collapse>
 	)

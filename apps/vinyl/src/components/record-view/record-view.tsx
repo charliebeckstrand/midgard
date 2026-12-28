@@ -56,7 +56,7 @@ export type RecordViewProps = {
 	cover?: RecordCover
 	/** The tracks, or why they do not show. With `null`, the details take their place. */
 	tracks: ReactNode
-	/** Whether `tracks` has the tracks from the start. The body is then as high as they need. */
+	/** Whether `tracks` has the tracks from the start. On a phone, the body is then as high as they need. */
 	tracksReady?: boolean
 	/** The details: what tells the record apart, and its facts. */
 	children: ReactNode
