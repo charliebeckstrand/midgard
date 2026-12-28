@@ -86,6 +86,8 @@ A record that the catalog does not have comes only from an import, and it has no
 
 An open record shows its facts and its photos, and its menu edits or removes the record.
 On a phone, the facts end with the genres and the rating, and "Show more" has the others (`src/components/record-view/record-facts.tsx`).
+For a record with no stars, the row "Rating" is the first item of "Show more".
+It stays there until the drawer closes, so the first press on a star does not move the stars.
 "Show more" always hides two or more items: when it would hide one, that item shows and the button does not.
 An album of the catalog has the genres after these, because they load last.
 Their row is there from the start, so they add no row over the tracks.
