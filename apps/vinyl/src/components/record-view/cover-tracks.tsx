@@ -7,7 +7,10 @@ import { MoreToggle } from './more-toggle'
 import { TrackRow, trackKey } from './track-row'
 import { useFittingRows } from './use-fitting-rows'
 
-/** The fewest tracks that spread over the height of the cover. The gaps of a shorter list, such as that of a single, would be too large. */
+/**
+ * The fewest tracks that spread over the height of the cover when each one fits.
+ * The gaps of a shorter list, such as that of a single, would be too large.
+ */
 const MIN_SPREAD = 5
 
 /**
