@@ -13,6 +13,8 @@ import {
 	renameFolder,
 } from '../api/folders-api'
 import { fetchRecords } from '../api/records-api'
+import { fetchSharedFolders } from '../api/shared-api'
+import { useSharedId } from '../hooks/use-shared-id'
 import type { FolderDraft, VinylFolder, VinylRecord } from '../types'
 import { recordKeys } from './records-queries'
 import { useHeld } from './use-held'
@@ -21,20 +23,31 @@ import { useHeld } from './use-held'
 export const folderKeys = {
 	list: ['folders'] as const,
 	order: ['folder-order'] as const,
+	shared: (id: string) => ['shared', id, 'folders'] as const,
 }
 
-/** Each folder of the collection, in the order of the user. `initial` is the list that the page read on the server (see `seededQuery`). */
+/** The key of the folders on the page: those of the user, or of the collection that the page shares. */
+function useListKey() {
+	const sharedId = useSharedId()
+
+	return sharedId === undefined ? folderKeys.list : folderKeys.shared(sharedId)
+}
+
+/** Each folder of the collection on the page, in the order of its owner. `initial` is the list that the page read on the server (see `seededQuery`). */
 export function useFolders(initial: Seed<VinylFolder[]>) {
+	const sharedId = useSharedId()
+
 	return useQuery({
-		queryKey: folderKeys.list,
-		queryFn: ({ signal }) => fetchFolders(signal),
+		queryKey: useListKey(),
+		queryFn: ({ signal }) =>
+			sharedId === undefined ? fetchFolders(signal) : fetchSharedFolders(sharedId, signal),
 		...seededQuery(initial),
 	})
 }
 
 /** The folders that the collection holds now, for a component outside it (see {@link useHeld}). */
 export function useHeldFolders(): VinylFolder[] | undefined {
-	return useHeld<VinylFolder[]>(folderKeys.list)
+	return useHeld<VinylFolder[]>(useListKey())
 }
 
 /** Changes the cached folders, when the page has them. */

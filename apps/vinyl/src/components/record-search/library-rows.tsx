@@ -9,6 +9,7 @@ import {
 } from 'ui/command-palette'
 import { Icon } from 'ui/icon'
 import { useHeldRecords } from '../../queries/records-queries'
+import type { VinylRecord } from '../../types'
 import { searchRecords } from '../../utilities/search-records'
 import { SearchNote } from './search-note'
 import { SearchResult } from './search-result'
@@ -17,8 +18,15 @@ import { SearchResult } from './search-result'
 export type LibraryRowsProps = {
 	/** Fires with the id of the record that the reader picks. */
 	onPick: (id: string) => void
-	/** Goes on with the same text in the catalog. The search stays open. */
-	onSearchAll: () => void
+	/** Goes on with the same text in the catalog. The search stays open. Leave it out where the reader cannot search the catalog. */
+	onSearchAll?: () => void
+}
+
+/** Why the search has no row. */
+function missingText(held: readonly VinylRecord[], isOwn: boolean): string {
+	if (held.length === 0) return 'No records yet.'
+
+	return isOwn ? 'Not in your collection.' : 'No records found.'
 }
 
 /**
@@ -46,13 +54,15 @@ export function LibraryRows({ onPick, onSearchAll }: LibraryRowsProps) {
 
 	return (
 		<>
-			<SearchNote title={held.length === 0 ? 'No records yet.' : 'Not in your collection.'} />
+			<SearchNote title={missingText(held, onSearchAll !== undefined)} />
 
-			<CommandPaletteItem closeOnAction={false} onAction={onSearchAll}>
-				<Icon icon={<Globe />} />
+			{onSearchAll && (
+				<CommandPaletteItem closeOnAction={false} onAction={onSearchAll}>
+					<Icon icon={<Globe />} />
 
-				<CommandPaletteLabel>Search all records</CommandPaletteLabel>
-			</CommandPaletteItem>
+					<CommandPaletteLabel>Search all records</CommandPaletteLabel>
+				</CommandPaletteItem>
+			)}
 		</>
 	)
 }

@@ -9,6 +9,7 @@ import {
 	fetchCoveredPressings,
 	fetchMatches,
 	fetchRelease,
+	fetchSharedTracks,
 	searchCatalog,
 } from '../api/catalog-api'
 import type { CatalogMatch, MatchQuery } from '../types'
@@ -21,6 +22,7 @@ export const catalogKeys = {
 	covers: (albumId = '') => ['catalog', 'covers', albumId] as const,
 	tracks: (albumId = '') => ['catalog', 'tracks', albumId] as const,
 	release: (id = '') => ['catalog', 'release', id] as const,
+	shared: (id: string, recordId: string) => ['catalog', 'shared', id, recordId] as const,
 	matches: (queries: readonly MatchQuery[]) => ['catalog', 'matches', queries] as const,
 }
 
@@ -99,6 +101,15 @@ export function useRelease(id: string | undefined) {
 		...CATALOG_OPTIONS,
 		queryKey: catalogKeys.release(id),
 		queryFn: id === undefined ? skipToken : ({ signal }) => fetchRelease(id, signal),
+	})
+}
+
+/** The tracks of a record of the shared collection `id`. The catalog answers a visitor only for such a record. */
+export function useSharedTracks(id: string, recordId: string) {
+	return useQuery({
+		...CATALOG_OPTIONS,
+		queryKey: catalogKeys.shared(id, recordId),
+		queryFn: ({ signal }) => fetchSharedTracks(id, recordId, signal),
 	})
 }
 

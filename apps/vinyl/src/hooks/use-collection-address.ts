@@ -3,6 +3,7 @@
 import { useSearchParams } from 'next/navigation'
 import type { FilterKey, RecordFilter } from '../utilities/record-filter'
 import { FILTER_KEYS, readFilter } from '../utilities/record-filter'
+import { useSharedId } from './use-shared-id'
 
 /** The params of the address: the open record, the folder or the artist whose records the page shows, and the filter. */
 type AddressParam = 'record' | 'folder' | 'artist' | FilterKey
@@ -16,8 +17,8 @@ const NO_FILTER: AddressChange = Object.fromEntries(FILTER_KEYS.map((key) => [ke
 /** The change that shows each record, and opens none. The page of a folder or of an artist starts from it. */
 const EACH_RECORD: AddressChange = { ...NO_FILTER, folder: null, artist: null, record: null }
 
-/** The address of the page after `change`. It keeps each other param. */
-function toHref(params: URLSearchParams, change: AddressChange) {
+/** The address of the page at `path` after `change`. It keeps each other param. */
+function toHref(path: string, params: URLSearchParams, change: AddressChange) {
 	const next = new URLSearchParams(params)
 
 	for (const [param, value] of Object.entries(change)) {
@@ -29,7 +30,7 @@ function toHref(params: URLSearchParams, change: AddressChange) {
 	// One order of the params, so that the order of the changes does not show in the address.
 	next.sort()
 
-	return next.size === 0 ? '/' : `/?${next}`
+	return next.size === 0 ? path : `${path}?${next}`
 }
 
 /**
@@ -39,11 +40,13 @@ function toHref(params: URLSearchParams, change: AddressChange) {
  * the address is no step in the history.
  */
 function walk(change: AddressChange) {
-	const params = new URLSearchParams(window.location.search)
+	const { pathname, search } = window.location
 
-	const href = toHref(params, change)
+	const params = new URLSearchParams(search)
 
-	if (href !== toHref(params, {})) window.history.pushState(null, '', href)
+	const href = toHref(pathname, params, change)
+
+	if (href !== toHref(pathname, params, {})) window.history.pushState(null, '', href)
 }
 
 /**
@@ -54,6 +57,10 @@ function walk(change: AddressChange) {
  */
 export function useCollectionAddress() {
 	const params = useSearchParams()
+
+	const sharedId = useSharedId()
+
+	const path = sharedId === undefined ? '/' : `/collection/${sharedId}`
 
 	const artistId = params.get('artist')
 
@@ -69,15 +76,17 @@ export function useCollectionAddress() {
 		/** Shows the records that match `filter`, and no filter shows each one. */
 		showFiltered: (filter: RecordFilter) => walk({ ...NO_FILTER, ...filter }),
 		/** The address that opens a record, for a link. */
-		recordHref: (id: string) => toHref(params, { record: id }),
+		recordHref: (id: string) => toHref(path, params, { record: id }),
 		openRecord: (id: string) => walk({ record: id }),
 		closeRecord: () => walk({ record: null }),
 		/** The address of the records of an artist, for a link. It opens no record, and has no filter. */
-		artistHref: (id: string) => toHref(params, { ...EACH_RECORD, artist: id }),
+		artistHref: (id: string) => toHref(path, params, { ...EACH_RECORD, artist: id }),
 		showArtist: (id: string) => walk({ ...EACH_RECORD, artist: id }),
 		/** The address of the records of a folder, for a link. It opens no record, and has no filter. */
-		folderHref: (id: string) => toHref(params, { ...EACH_RECORD, folder: id }),
+		folderHref: (id: string) => toHref(path, params, { ...EACH_RECORD, folder: id }),
 		showFolder: (id: string) => walk({ ...EACH_RECORD, folder: id }),
+		/** The address of each record, for a link. */
+		allHref: toHref(path, params, EACH_RECORD),
 		/** Shows each record again. */
 		showAll: () => walk(EACH_RECORD),
 	}

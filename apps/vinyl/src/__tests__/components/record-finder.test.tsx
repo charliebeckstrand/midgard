@@ -242,6 +242,8 @@ describe('the search', () => {
 
 		await waitFor(() => expect(searchCatalog).toHaveBeenCalled())
 
+		expect(document.querySelector('[data-slot="loading-grid"]')).toHaveTextContent('Searching')
+
 		for (const row of screen.getAllByRole('option')) {
 			expect(row).toHaveAttribute('aria-disabled', 'true')
 		}

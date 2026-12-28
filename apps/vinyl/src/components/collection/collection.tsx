@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useRef, useState } from 'react'
 import type { Seed } from 'shared/queries'
 import { Button } from 'ui/button'
+import { cn } from 'ui/core'
 import { useA11yAnnouncements } from 'ui/hooks'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
@@ -11,9 +12,11 @@ import { Text } from 'ui/text'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { useHoldToSelect } from '../../hooks/use-hold-to-select'
 import { useRecordSelection } from '../../hooks/use-record-selection'
+import { useSharedId } from '../../hooks/use-shared-id'
 import { useFolders } from '../../queries/folders-queries'
 import { useRecords } from '../../queries/records-queries'
-import type { VinylFolder, VinylRecord } from '../../types'
+import { useSharing } from '../../queries/sharing-queries'
+import type { Sharing, VinylFolder, VinylRecord } from '../../types'
 import { scopeRecords } from '../../utilities/collection-scope'
 import { formatRecordCount } from '../../utilities/record-count'
 import { filterRecords } from '../../utilities/record-filter'
@@ -58,12 +61,18 @@ function ShownRecords({ result, inGrid, recordHref, ...props }: ShownRecordsProp
 	const hold = useHoldToSelect((index) => {
 		const record = records[index]
 
-		if (record) selection.toggle(record.id)
+		if (record) selection?.toggle(record.id)
 	})
 
 	return (
 		<>
-			<div {...hold} className="contents pointer-coarse:select-none [-webkit-touch-callout:none]">
+			<div
+				{...(selection && hold)}
+				className={cn(
+					'contents',
+					selection && 'pointer-coarse:select-none [-webkit-touch-callout:none]',
+				)}
+			>
 				{inGrid ? (
 					// The page takes the height of the screen, so many rows scroll between the headers and
 					// the count. With few rows, the count is under the last one.
@@ -87,7 +96,7 @@ function ShownRecords({ result, inGrid, recordHref, ...props }: ShownRecordsProp
 			</Text>
 
 			{/* The card of the selection covers no record at the end. */}
-			{selection.active && <div className="h-20 shrink-0" />}
+			{selection?.active && <div className="h-20 shrink-0" />}
 		</>
 	)
 }
@@ -98,18 +107,28 @@ export type CollectionProps = {
 	records: Seed<VinylRecord[]>
 	/** The folders that the page read on the server. */
 	folders: Seed<VinylFolder[]>
+	/** How others reach the collection. A shared page leaves it out. */
+	sharing?: Seed<Sharing>
 }
 
 /**
- * The records of the user, as a wall of covers or as a Grid, and the drawer of
+ * The records of the user, or of the collection that the page shares, as a wall of covers or as a Grid, and the drawer of
  * the one that the address opens. The address can also name a folder or an
  * artist, and a filter, and then the page has only the records of that folder or
  * artist, and only those that match.
  */
-export function Collection({ records: storedRecords, folders: storedFolders }: CollectionProps) {
+export function Collection({
+	records: storedRecords,
+	folders: storedFolders,
+	sharing: storedSharing,
+}: CollectionProps) {
 	const { data: records } = useRecords(storedRecords)
 
 	const { data: folders } = useFolders(storedFolders)
+
+	const { data: sharing } = useSharing(storedSharing)
+
+	const isShared = useSharedId() !== undefined
 
 	const address = useCollectionAddress()
 
@@ -180,6 +199,7 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 						onFilter={() => setFiltering(true)}
 						filterButton={filterButton}
 						onSelect={selection.active ? undefined : selection.start}
+						sharing={sharing}
 						onManageColumns={shown.length === 0 ? undefined : () => setManaging(true)}
 						records={shown}
 					/>
@@ -218,7 +238,7 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 							inGrid={inGrid}
 							recordHref={recordHref}
 							onOpen={openRecord}
-							selection={selection}
+							selection={isShared ? undefined : selection}
 							managing={managing}
 							onManagingChange={setManaging}
 						/>

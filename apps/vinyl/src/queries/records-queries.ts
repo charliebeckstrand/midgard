@@ -10,6 +10,8 @@ import {
 	removeRecords,
 	saveRecord,
 } from '../api/records-api'
+import { fetchSharedRecord, fetchSharedRecords } from '../api/shared-api'
+import { useSharedId } from '../hooks/use-shared-id'
 import type { FullRecord, RecordChange, RecordDraft, VinylRecord } from '../types'
 import { recordDraft } from '../utilities/record-draft'
 import { useHeld } from './use-held'
@@ -18,13 +20,25 @@ import { useHeld } from './use-held'
 export const recordKeys = {
 	list: ['records'] as const,
 	one: (id: string) => ['records', id] as const,
+	shared: (id: string) => ['shared', id, 'records'] as const,
+	sharedOne: (id: string, recordId: string) => ['shared', id, 'records', recordId] as const,
 }
 
-/** Each record of the collection. `initial` is the list that the page read on the server (see `seededQuery`). */
+/** The key of the records on the page: those of the user, or of the collection that the page shares. */
+function useListKey() {
+	const sharedId = useSharedId()
+
+	return sharedId === undefined ? recordKeys.list : recordKeys.shared(sharedId)
+}
+
+/** Each record of the collection on the page. `initial` is the list that the page read on the server (see `seededQuery`). */
 export function useRecords(initial: Seed<VinylRecord[]>) {
+	const sharedId = useSharedId()
+
 	return useQuery({
-		queryKey: recordKeys.list,
-		queryFn: ({ signal }) => fetchRecords(signal),
+		queryKey: useListKey(),
+		queryFn: ({ signal }) =>
+			sharedId === undefined ? fetchRecords(signal) : fetchSharedRecords(sharedId, signal),
 		refetchInterval: PHOTO_REFRESH,
 		...seededQuery(initial),
 	})
@@ -32,14 +46,17 @@ export function useRecords(initial: Seed<VinylRecord[]>) {
 
 /** The records that the collection holds now, for a component outside it, such as the search (see {@link useHeld}). */
 export function useHeldRecords(): VinylRecord[] | undefined {
-	return useHeld<VinylRecord[]>(recordKeys.list)
+	return useHeld<VinylRecord[]>(useListKey())
 }
 
 /** One record with its tracks. */
 export function useRecord(id: string) {
+	const sharedId = useSharedId()
+
 	return useQuery({
-		queryKey: recordKeys.one(id),
-		queryFn: ({ signal }) => fetchRecord(id, signal),
+		queryKey: sharedId === undefined ? recordKeys.one(id) : recordKeys.sharedOne(sharedId, id),
+		queryFn: ({ signal }) =>
+			sharedId === undefined ? fetchRecord(id, signal) : fetchSharedRecord(sharedId, id, signal),
 	})
 }
 

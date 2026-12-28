@@ -1,7 +1,10 @@
+'use client'
+
 import { Heading } from 'ui/heading'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
+import { useSharedId } from '../../hooks/use-shared-id'
 import { StartImport, StartRestore } from '../import-dialog'
 import { StartFinder } from '../record-finder'
 import { VinylDisc } from '../vinyl-disc'
@@ -22,30 +25,39 @@ function BlankSleeve() {
 	)
 }
 
-/** The page of a collection with no record. */
+/** How the user adds the first record. */
+function FirstSteps() {
+	return (
+		<Stack align="center" gap="lg" className="text-center">
+			<Stack align="center" gap="xs">
+				<Heading level={2} className="text-xl/8">
+					Start your collection
+				</Heading>
+
+				<Text tone="muted">Scan a sleeve, or search for a record.</Text>
+			</Stack>
+
+			<Stack align="center" gap="sm">
+				<StartFinder />
+
+				<StartImport />
+
+				<StartRestore />
+			</Stack>
+		</Stack>
+	)
+}
+
+/** The page of a collection with no record. A shared page only tells that there is none. */
 export function EmptyCollection() {
+	const isShared = useSharedId() !== undefined
+
 	return (
 		<Flex justify="center" align="center" className="grow px-6 pb-24">
 			<Stack align="center" gap="xl">
 				<BlankSleeve />
 
-				<Stack align="center" gap="lg" className="text-center">
-					<Stack align="center" gap="xs">
-						<Heading level={2} className="text-xl/8">
-							Start your collection
-						</Heading>
-
-						<Text tone="muted">Scan a sleeve, or search for a record.</Text>
-					</Stack>
-
-					<Stack align="center" gap="sm">
-						<StartFinder />
-
-						<StartImport />
-
-						<StartRestore />
-					</Stack>
-				</Stack>
+				{isShared ? <Text tone="muted">No records yet.</Text> : <FirstSteps />}
 			</Stack>
 		</Flex>
 	)

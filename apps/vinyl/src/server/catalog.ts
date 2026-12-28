@@ -1,5 +1,5 @@
 import { cacheLife } from 'next/cache'
-import type { Album, CatalogCover, Pressing, Release, Track } from '../types'
+import type { Album, CatalogCover, Pressing, Release, SharedRecord, Track } from '../types'
 import { albumQuery, searchQuery } from '../utilities/catalog-query'
 import { findCover } from './cover-archive'
 import { SEARCH_LIMIT, readMusicBrainz } from './musicbrainz-client'
@@ -87,6 +87,23 @@ async function getCatalogRelease(id: string) {
 			inc: 'artist-credits+labels+recordings+release-groups+genres',
 		}),
 	)
+}
+
+/**
+ * The tracks of a record of the collection: those of its pressing. With no
+ * pressing, or with one that lists none, they are those of the album.
+ */
+export async function getRecordTracks({
+	releaseId,
+	releaseGroupId,
+}: Pick<SharedRecord, 'releaseId' | 'releaseGroupId'>): Promise<Track[] | null> {
+	const held = releaseId === undefined ? undefined : await getCatalogRelease(releaseId)
+
+	if (held && held.release.tracks.length > 0) return held.release.tracks
+
+	const albumId = releaseGroupId ?? held?.release.albumId
+
+	return albumId === undefined ? null : getAlbumTracks(albumId)
 }
 
 /**

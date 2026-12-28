@@ -7,10 +7,16 @@ import { useTimeout } from 'ui/hooks'
 /** How long a finger stays before it selects, in milliseconds. It is the long press of iOS. */
 const HOLD = 500
 
-/** How far a finger can slip while it holds, in pixels. A longer way is a scroll. */
+/**
+ * How far a finger can slip while it holds, in pixels. A finger that rests moves by a few pixels,
+ * and a longer way is a scroll.
+ */
 const SLIP = 10
 
-/** How long after the lift its click can come, in milliseconds. */
+/**
+ * How long after the lift its click can come, in milliseconds. A browser can wait up to 300 ms for a
+ * second tap before it sends the click.
+ */
 const CLICK = 300
 
 /** The handlers of the box around the records. */

@@ -1133,6 +1133,248 @@ export interface paths {
 		patch?: never
 		trace?: never
 	}
+	'/api/vinyl/collection': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		/** Get how others reach your collection */
+		get: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Collection */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['VinylCollection']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		/** Make your collection public or private */
+		put: {
+			parameters: {
+				query?: never
+				header?: never
+				path?: never
+				cookie?: never
+			}
+			requestBody: {
+				content: {
+					'application/json': components['schemas']['VinylCollectionDraft']
+				}
+			}
+			responses: {
+				/** @description Collection */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['VinylCollection']
+					}
+				}
+				/** @description Not signed in */
+				401: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+				/** @description No user role, or email not verified */
+				403: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		post?: never
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
+	'/api/vinyl/collections/{id}/records': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		/**
+		 * List the records of a public collection
+		 * @description Needs no session. Newest added first, without their tracks.
+		 */
+		get: {
+			parameters: {
+				query?: never
+				header?: never
+				path: {
+					/** @description The id of the collection */
+					id: string
+				}
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Records */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['PublicVinylRecordList']
+					}
+				}
+				/** @description No public collection with that id (`collection-not-found`) */
+				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		put?: never
+		post?: never
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
+	'/api/vinyl/collections/{id}/folders': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		/**
+		 * List the folders of a public collection
+		 * @description Needs no session. In the order its owner put them.
+		 */
+		get: {
+			parameters: {
+				query?: never
+				header?: never
+				path: {
+					/** @description The id of the collection */
+					id: string
+				}
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Folders */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['VinylFolderList']
+					}
+				}
+				/** @description No public collection with that id (`collection-not-found`) */
+				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		put?: never
+		post?: never
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
+	'/api/vinyl/collections/{id}/records/{recordId}': {
+		parameters: {
+			query?: never
+			header?: never
+			path?: never
+			cookie?: never
+		}
+		/**
+		 * Get a record of a public collection
+		 * @description Needs no session. With its tracks.
+		 */
+		get: {
+			parameters: {
+				query?: never
+				header?: never
+				path: {
+					/** @description The id of the collection */
+					id: string
+					/** @description The id of the record */
+					recordId: string
+				}
+				cookie?: never
+			}
+			requestBody?: never
+			responses: {
+				/** @description Record */
+				200: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['PublicVinylRecord']
+					}
+				}
+				/** @description No record with that id (`record-not-found`), or no public collection (`collection-not-found`) */
+				404: {
+					headers: {
+						[name: string]: unknown
+					}
+					content: {
+						'application/json': components['schemas']['Error']
+					}
+				}
+			}
+		}
+		put?: never
+		post?: never
+		delete?: never
+		options?: never
+		head?: never
+		patch?: never
+		trace?: never
+	}
 	'/api/vinyl/folders': {
 		parameters: {
 			query?: never
@@ -2331,11 +2573,135 @@ export interface components {
 			/** @description Whether a vs CPU run ended with more slots filled than the CPU, for the share of wins. A solo run ignores it. */
 			beatCpu?: boolean
 		}
+		/** @description How others reach the collection of a user */
+		VinylCollection: components['schemas']['VinylCollectionDraft'] & {
+			/** @description Random, and the same for good */
+			id: string
+		}
+		VinylCollectionDraft: {
+			/** @description Whether anyone who has the id sees the records */
+			isPublic: boolean
+		}
+		/** @description Newest added first */
+		PublicVinylRecordList: components['schemas']['PublicVinylRecordSummary'][]
+		/** @description A record of a public collection, without its tracks and without what its owner keeps to themselves. The `originalUrl` of a cover that is a photo reads its view. */
+		PublicVinylRecordSummary: {
+			id: string
+			/** @description When it was added, ISO 8601 */
+			createdAt: string
+			/** @description The folder it is in, if any */
+			folderId?: string
+			title: string
+			/** @description The artists as the sleeve credits them */
+			artist: string
+			/**
+			 * @description The artists as a list sorts them
+			 * @example Beatles, The
+			 */
+			artistSort?: string
+			/** @description The artists that `artist` names, in its order, so an app can list the records of one. A record typed by hand has none. */
+			artists?: components['schemas']['VinylArtist'][]
+			/** @description The year the album first came out */
+			year?: number
+			/**
+			 * @description When this pressing came out, as much of the date as is known
+			 * @example 1977-02
+			 */
+			releasedOn?: string
+			/** @description Where this pressing came out, by its MusicBrainz code: `US`, or `XE` for Europe */
+			country?: string
+			label?: string
+			/**
+			 * @description The number on the spine
+			 * @example BSK 3010
+			 */
+			catalogNumber?: string
+			barcode?: string
+			/**
+			 * @description The size of the disc, where it is known
+			 * @enum {string}
+			 */
+			format?: '12-inch' | '10-inch' | '7-inch' | 'other'
+			discs?: number
+			/**
+			 * @description The color of the vinyl, in words
+			 * @example Transparent red, black marble
+			 */
+			color?: string
+			/**
+			 * @description What else tells this pressing from the others of the album, in words
+			 * @example Record Store Day 2019, gatefold
+			 */
+			pressing?: string
+			genres: string[]
+			/**
+			 * Format: uuid
+			 * @description The MusicBrainz release it was added from. A record typed by hand has none.
+			 */
+			releaseId?: string
+			/**
+			 * Format: uuid
+			 * @description The MusicBrainz release group of the release: the album of all its pressings
+			 */
+			releaseGroupId?: string
+			mediaCondition?: components['schemas']['VinylGrade']
+			sleeveCondition?: components['schemas']['VinylGrade']
+			/** @description 0.5 to 5 in half steps, or 0 for none */
+			rating: number
+			cover?: components['schemas']['VinylCover']
+		}
+		VinylArtist: {
+			/**
+			 * Format: uuid
+			 * @description The artist in MusicBrainz
+			 */
+			id: string
+			/** @description The name as `artist` writes it */
+			name: string
+		}
+		/**
+		 * @description The Goldmine scale: mint, near mint, very good plus, very good, good plus, good, fair, poor
+		 * @enum {string}
+		 */
+		VinylGrade: 'M' | 'NM' | 'VG+' | 'VG' | 'G+' | 'G' | 'F' | 'P'
+		/** @description The front cover: of a MusicBrainz release or release group in the Cover Art Archive, or a photo. A record without one has a plain sleeve. */
+		VinylCover:
+			| {
+					/** @enum {string} */
+					kind: 'release'
+					/** Format: uuid */
+					id: string
+			  }
+			| {
+					/** @enum {string} */
+					kind: 'release-group'
+					/** Format: uuid */
+					id: string
+			  }
+			| components['schemas']['VinylPhotoCover']
+		VinylPhotoCover: components['schemas']['Photo'] & {
+			/** @enum {string} */
+			kind: 'photo'
+		}
 		/** @description In the order the user put them */
 		VinylFolderList: components['schemas']['VinylFolder'][]
 		VinylFolder: {
 			id: string
 			name: string
+		}
+		/** @description A record of a public collection with its tracks */
+		PublicVinylRecord: components['schemas']['PublicVinylRecordSummary'] & {
+			/** @description In the order of the sides */
+			tracks: components['schemas']['VinylTrack'][]
+		}
+		VinylTrack: {
+			/**
+			 * @description The side and number
+			 * @example A1
+			 */
+			position: string
+			title: string
+			seconds?: number
 		}
 		NewVinylFolder: components['schemas']['VinylFolderDraft'] & {
 			/** @description Records that move into the new folder. An id that names none is left out. */
@@ -2443,52 +2809,10 @@ export interface components {
 			cover?: components['schemas']['VinylCover']
 			photos: components['schemas']['Photo'][]
 		}
-		VinylArtist: {
-			/**
-			 * Format: uuid
-			 * @description The artist in MusicBrainz
-			 */
-			id: string
-			/** @description The name as `artist` writes it */
-			name: string
-		}
-		/**
-		 * @description The Goldmine scale: mint, near mint, very good plus, very good, good plus, good, fair, poor
-		 * @enum {string}
-		 */
-		VinylGrade: 'M' | 'NM' | 'VG+' | 'VG' | 'G+' | 'G' | 'F' | 'P'
-		/** @description The front cover: of a MusicBrainz release or release group in the Cover Art Archive, or a photo. A record without one has a plain sleeve. */
-		VinylCover:
-			| {
-					/** @enum {string} */
-					kind: 'release'
-					/** Format: uuid */
-					id: string
-			  }
-			| {
-					/** @enum {string} */
-					kind: 'release-group'
-					/** Format: uuid */
-					id: string
-			  }
-			| components['schemas']['VinylPhotoCover']
-		VinylPhotoCover: components['schemas']['Photo'] & {
-			/** @enum {string} */
-			kind: 'photo'
-		}
 		/** @description A record with its tracks */
 		VinylRecord: components['schemas']['VinylRecordSummary'] & {
 			/** @description In the order of the sides */
 			tracks: components['schemas']['VinylTrack'][]
-		}
-		VinylTrack: {
-			/**
-			 * @description The side and number
-			 * @example A1
-			 */
-			position: string
-			title: string
-			seconds?: number
 		}
 		NewVinylRecord: components['schemas']['VinylRecordDraft'] & {
 			/**

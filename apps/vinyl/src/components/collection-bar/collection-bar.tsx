@@ -9,11 +9,13 @@ import { MenuItem, MenuLabel, MenuSeparator } from 'ui/menu'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Flex } from 'ui/structure/flex'
 import { usePageName } from '../../hooks/use-page-name'
-import type { VinylRecord } from '../../types'
+import { useSharedId } from '../../hooks/use-shared-id'
+import type { Sharing, VinylRecord } from '../../types'
 import { ALL_RECORDS } from '../../utilities/folders'
 import { useCollectionSettings } from '../collection-settings'
 import { useImportPress, useRestorePress } from '../import-dialog'
 import { RecordsMenu } from '../records-menu'
+import { ShareButton } from '../share-button'
 import { SortMenu } from './sort-menu'
 
 /** Props for {@link CollectionBar}. */
@@ -29,15 +31,61 @@ export type CollectionBarProps = {
 	filterButton: Ref<HTMLButtonElement>
 	/** Starts a selection of records. Leave it out while the user selects. */
 	onSelect?: () => void
+	/** How others reach the collection. Only a public one has the button that shares it. */
+	sharing?: Sharing
 	/** Opens the column manager of the Grid. Leave it out while no row shows, because the manager is a part of the Grid. */
 	onManageColumns?: () => void
+}
+
+/** The menu at the end of the bar: the selection, the import, the restore, and the exports of the records. */
+function ActionMenu({ records, onSelect }: Pick<CollectionBarProps, 'records' | 'onSelect'>) {
+	const page = usePageName()
+
+	const importPress = useImportPress()
+
+	const restorePress = useRestorePress()
+
+	return (
+		<RecordsMenu title={page ?? ALL_RECORDS} records={records}>
+			{onSelect && (
+				<>
+					<MenuItem disabled={records.length === 0} onAction={onSelect}>
+						<Icon icon={<CircleCheck />} />
+						<MenuLabel>Select</MenuLabel>
+					</MenuItem>
+
+					<MenuSeparator />
+				</>
+			)}
+
+			<MenuItem
+				onPointerEnter={importPress.onPointerEnter}
+				onFocus={importPress.onFocus}
+				onAction={importPress.onClick}
+			>
+				<Icon icon={<Upload />} />
+				<MenuLabel>Import</MenuLabel>
+			</MenuItem>
+
+			<MenuItem
+				onPointerEnter={restorePress.onPointerEnter}
+				onFocus={restorePress.onFocus}
+				onAction={restorePress.onClick}
+			>
+				<Icon icon={<RotateCcwClock />} />
+				<MenuLabel>Restore</MenuLabel>
+			</MenuItem>
+
+			<MenuSeparator />
+		</RecordsMenu>
+	)
 }
 
 /**
  * The bar above the records: the covers or the Grid, their order, and their filter. On a wide screen, the headers of the Grid sort
  * it, so the bar has the columns in the place of the sort. A row on a phone has
  * only the cover, the title, the artist, and the year, so a phone has no button
- * for the columns.
+ * for the columns. A shared page has no menu of actions, and no button that shares it.
  */
 export function CollectionBar({
 	records,
@@ -46,15 +94,12 @@ export function CollectionBar({
 	onFilter,
 	filterButton,
 	onSelect,
+	sharing,
 	onManageColumns,
 }: CollectionBarProps) {
 	const { settings, changeSettings } = useCollectionSettings()
 
-	const page = usePageName()
-
-	const importPress = useImportPress()
-
-	const restorePress = useRestorePress()
+	const isShared = useSharedId() !== undefined
 
 	const isGrid = settings.view === 'grid'
 
@@ -101,38 +146,13 @@ export function CollectionBar({
 					</Button>
 				)}
 
-				<RecordsMenu title={page ?? ALL_RECORDS} records={records}>
-					{onSelect && (
-						<>
-							<MenuItem disabled={records.length === 0} onAction={onSelect}>
-								<Icon icon={<CircleCheck />} />
-								<MenuLabel>Select</MenuLabel>
-							</MenuItem>
+				{!isShared && (
+					<>
+						{sharing?.isPublic && <ShareButton id={sharing.id} />}
 
-							<MenuSeparator />
-						</>
-					)}
-
-					<MenuItem
-						onPointerEnter={importPress.onPointerEnter}
-						onFocus={importPress.onFocus}
-						onAction={importPress.onClick}
-					>
-						<Icon icon={<Upload />} />
-						<MenuLabel>Import</MenuLabel>
-					</MenuItem>
-
-					<MenuItem
-						onPointerEnter={restorePress.onPointerEnter}
-						onFocus={restorePress.onFocus}
-						onAction={restorePress.onClick}
-					>
-						<Icon icon={<RotateCcwClock />} />
-						<MenuLabel>Restore</MenuLabel>
-					</MenuItem>
-
-					<MenuSeparator />
-				</RecordsMenu>
+						<ActionMenu records={records} onSelect={onSelect} />
+					</>
+				)}
 			</Flex>
 		</Flex>
 	)

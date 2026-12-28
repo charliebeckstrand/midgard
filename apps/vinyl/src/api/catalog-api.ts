@@ -43,6 +43,15 @@ export async function fetchRelease(id: string, signal?: AbortSignal): Promise<Re
 	return unwrap(readCatalog<Release>(`releases/${id}`, { signal }))
 }
 
+/** The tracks that the catalog has for a record of a shared collection. It needs no session. */
+export async function fetchSharedTracks(
+	id: string,
+	recordId: string,
+	signal?: AbortSignal,
+): Promise<Track[]> {
+	return unwrap(readCatalog<Track[]>(`collections/${id}/tracks/${recordId}`, { signal }))
+}
+
 /** What the catalog tells of up to `MATCH_LIMIT` records of a file, in their order, with `null` for one that it does not know. */
 export async function fetchMatches(
 	queries: readonly MatchQuery[],

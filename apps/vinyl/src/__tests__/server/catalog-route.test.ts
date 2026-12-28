@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET as getCoversRoute } from '../../../app/api/catalog/albums/[id]/covers/route'
 import { GET as getAlbumRoute } from '../../../app/api/catalog/albums/[id]/route'
 import { GET as getTracksRoute } from '../../../app/api/catalog/albums/[id]/tracks/route'
+import { GET as getSharedTracksRoute } from '../../../app/api/catalog/collections/[id]/tracks/[recordId]/route'
 import { POST as matchRoute } from '../../../app/api/catalog/matches/route'
 import { GET as getReleaseRoute } from '../../../app/api/catalog/releases/[id]/route'
 import { GET as searchRoute } from '../../../app/api/catalog/search/route'
@@ -11,12 +12,14 @@ import {
 	getAlbum,
 	getAlbumTracks,
 	getCoveredPressings,
+	getRecordTracks,
 	getRelease,
 	searchAlbums,
 } from '../../server/catalog'
 import { matchRecords } from '../../server/catalog-matches'
+import { readSharedItem } from '../../server/collection'
 import { MATCH_LIMIT } from '../../utilities/catalog-query'
-import { makeAlbum, makePressing, makeRelease } from '../fixtures'
+import { makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('auth', () => ({ getSession: vi.fn() }))
 
@@ -24,11 +27,14 @@ vi.mock('../../server/catalog', () => ({
 	getAlbum: vi.fn(),
 	getAlbumTracks: vi.fn(),
 	getCoveredPressings: vi.fn(),
+	getRecordTracks: vi.fn(),
 	getRelease: vi.fn(),
 	searchAlbums: vi.fn(),
 }))
 
 vi.mock('../../server/catalog-matches', () => ({ matchRecords: vi.fn() }))
+
+vi.mock('../../server/collection', () => ({ readSharedItem: vi.fn() }))
 
 const ID = 'cd061329-348f-46f7-b6c1-7460a88e5edb'
 
@@ -120,6 +126,41 @@ describe('GET /api/catalog/albums/{id}, its covers, its tracks, and /api/catalog
 		expect((await getReleaseRoute(request, item('../artist/1'))).status).toBe(404)
 
 		expect(getRelease).not.toHaveBeenCalled()
+	})
+})
+
+describe('GET /api/catalog/collections/{id}/tracks/{recordId}', () => {
+	const read = () =>
+		getSharedTracksRoute(request, { params: Promise.resolve({ id: 'c1', recordId: 'r1' }) })
+
+	beforeEach(() => {
+		vi.mocked(getSession).mockResolvedValue(undefined as never)
+
+		vi.mocked(getRecordTracks).mockReset()
+	})
+
+	it('gives a guest the tracks of a record of the collection', async () => {
+		const record = makeRecord()
+
+		vi.mocked(readSharedItem).mockResolvedValue(record)
+
+		vi.mocked(getRecordTracks).mockResolvedValue(record.tracks)
+
+		const response = await read()
+
+		expect(await response.json()).toEqual(record.tracks)
+
+		expect(readSharedItem).toHaveBeenCalledWith('c1', 'r1')
+
+		expect(getRecordTracks).toHaveBeenCalledWith(record)
+	})
+
+	it('answers 404 for a record that no link shows, and does not read the catalog', async () => {
+		vi.mocked(readSharedItem).mockResolvedValue(undefined)
+
+		expect((await read()).status).toBe(404)
+
+		expect(getRecordTracks).not.toHaveBeenCalled()
 	})
 })
 

@@ -1,10 +1,12 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import { useState } from 'react'
 import { createContext } from 'ui/core'
 import { useIntentLoad, useKeybindings } from 'ui/hooks'
+import { useSharedId } from '../../hooks/use-shared-id'
 import type { SearchScope } from '../record-search'
+import type { FinderPanelsProps } from './finder-panels'
 
 /** The search, as the page holds it. */
 export type FinderSearch = {
@@ -39,12 +41,18 @@ export function useFinderPress(part: 'openSearch' | 'openScan') {
 	return { onPointerEnter: preload, onPointerDown: preload, onFocus: preload, onClick: open }
 }
 
+/** The code of the finder. */
+type Panels = { FinderPanels: ComponentType<FinderPanelsProps> }
+
 /**
  * Loads the search, the scanner, and the drawer of a record. The page loads
  * them in idle time after the hydration, so the first paint does not wait for
  * them and the first open does not either.
  */
-const loadPanels = () => import('./finder-panels')
+const loadPanels = (): Promise<Panels> => import('./finder-panels')
+
+/** Loads the search of a shared page, without the code of the scanner and of the drawer that adds a record. */
+const loadSharedPanels = (): Promise<Panels> => import('./shared-panels')
 
 /**
  * Finds a record in the catalog: the search, the scanner, and the drawer of the
@@ -59,7 +67,11 @@ export function RecordFinderProvider({ children }: { children: ReactNode }) {
 
 	const [search, setSearch] = useState<FinderSearch>({ scope: 'all', query: '', asked: '' })
 
-	const { module: panels, request, preload } = useIntentLoad(loadPanels)
+	const {
+		module: panels,
+		request,
+		preload,
+	} = useIntentLoad(useSharedId() !== undefined ? loadSharedPanels : loadPanels)
 
 	const showSearch = (text = '') => {
 		setSearch({ scope: 'all', query: text, asked: text })

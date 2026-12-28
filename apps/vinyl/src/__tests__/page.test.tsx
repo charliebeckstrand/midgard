@@ -34,11 +34,13 @@ beforeEach(() => {
 	vi.mocked(requireGateway).mockReset().mockResolvedValue([])
 })
 
-/** Gives `records` as the answer of the read of the records, and no folder. */
+/** Gives `records` as the answer of the read of the records, no folder, and a private collection. */
 function answerRecords(records: VinylRecord[] | Promise<VinylRecord[]>) {
-	vi.mocked(requireGateway).mockImplementation(async (path) =>
-		path === '/api/vinyl' ? records : [],
-	)
+	vi.mocked(requireGateway).mockImplementation(async (path) => {
+		if (path === '/api/vinyl') return records
+
+		return path === '/api/vinyl/collection' ? { id: 'c1', isPublic: false } : []
+	})
 }
 
 /** Renders the page as the server streams it, and gives the markup up to a text. */
@@ -125,6 +127,7 @@ describe('Page', () => {
 		expect(vi.mocked(requireGateway).mock.calls.map(([path]) => path)).toEqual([
 			'/api/vinyl',
 			'/api/vinyl/folders',
+			'/api/vinyl/collection',
 		])
 	})
 
