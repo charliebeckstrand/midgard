@@ -15,7 +15,7 @@ export type ImportEntry = { record: FileRecord; match: CatalogMatch | null }
 /**
  * A record of a file as the collection adds it: what the user writes, then what
  * MusicBrainz tells, then what the file tells. The user can have changed the
- * credit, and then only the artists that it still names have a link, as after an edit.
+ * credit in the file, and then only the artists that it still names have a link.
  */
 export function importDraft({ record: { own, catalog }, match }: ImportEntry): ImportedRecord {
 	const draft = {
