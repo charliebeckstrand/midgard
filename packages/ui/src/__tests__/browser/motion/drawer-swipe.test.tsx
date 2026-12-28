@@ -286,18 +286,22 @@ describe('Drawer swipe (real browser)', () => {
 
 		expect(asks).toEqual([])
 
-		await thrown?.finished
+		// Each animation of the panel until it leaves: the throw, and no second exit.
+		const travels = new Set<Animation>()
 
-		// The owner renders the close in the end of the throw, and no second exit follows it.
-		await expect.poll(() => asks).toHaveLength(1)
+		await sampleMotionFrames(() => {
+			for (const animation of panel.getAnimations()) travels.add(animation)
+
+			return panelIsGone()
+		}, Boolean)
+
+		expect([...travels]).toEqual([thrown])
+
+		expect(asks).toHaveLength(1)
 
 		expect(asks[0]?.top).toBeGreaterThanOrEqual(window.innerHeight)
 
 		expect(asks[0]?.moving).toBe(0)
-
-		expect(panel.getAnimations()).toEqual([])
-
-		await expect.poll(panelIsGone).toBe(true)
 	})
 
 	it('closes after the throw, and reopens, while another transition of the page waits', async () => {
