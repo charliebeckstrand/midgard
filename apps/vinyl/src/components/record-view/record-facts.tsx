@@ -8,6 +8,7 @@ import {
 	CollapseTrigger,
 	useCollapseContext,
 } from 'ui/collapse'
+import { cn } from 'ui/core'
 import { DateTime } from 'ui/date-time'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
 import { useMediaQuery } from 'ui/hooks'
@@ -32,15 +33,34 @@ const FIRST_FACTS = 4
 /** The format of a day that the user picked. It is a UTC midnight, so each zone shows the same day. */
 const DAY_FORMAT = { dateStyle: 'medium', timeZone: 'UTC' } satisfies Intl.DateTimeFormatOptions
 
+/**
+ * The place of stars that the user can press in a narrow list: under their term,
+ * across the two columns. The targets of five stars take 233 px, and beside a
+ * term, the drawer cuts the last one in a list of less than 333 px. A phone of
+ * 390 px has a list of 342 px.
+ */
+const STARS_UNDER_TERM = [
+	'@max-[21.25rem]:[&>dt:has(+dd_[role=radiogroup])]:col-span-full',
+	'@max-[21.25rem]:[&>dt:has(+dd_[role=radiogroup])]:pb-0',
+	'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:col-span-full',
+	'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:border-t-0',
+	'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:pt-1',
+]
+
 /** The facts in rows. The terms have one width, so the lists on each side of a divider line up. */
 function FactList({ facts }: { facts: readonly Fact[] }) {
 	return (
-		<DescriptionList orientation="horizontal" className="grid-cols-[--spacing(26)_minmax(0,1fr)]">
-			{facts.map(([term, value]) => [
-				<DescriptionTerm key={term}>{term}</DescriptionTerm>,
-				<DescriptionDetails key={`${term}-value`}>{value}</DescriptionDetails>,
-			])}
-		</DescriptionList>
+		<div className="@container">
+			<DescriptionList
+				orientation="horizontal"
+				className={cn('grid-cols-[--spacing(26)_minmax(0,1fr)]', STARS_UNDER_TERM)}
+			>
+				{facts.map(([term, value]) => [
+					<DescriptionTerm key={term}>{term}</DescriptionTerm>,
+					<DescriptionDetails key={`${term}-value`}>{value}</DescriptionDetails>,
+				])}
+			</DescriptionList>
+		</div>
 	)
 }
 
@@ -73,16 +93,18 @@ export type RecordFactsProps = {
 	> & { genres?: readonly string[] }
 	/** The folder of a record of the collection. */
 	folder?: ReactNode
+	/** The stars of a record of the collection. */
+	rating?: ReactNode
 }
 
 /**
  * The facts of a record: the color of the vinyl first, then the folder and the copy of the user,
- * then the pressing, and the notes last.
+ * then the pressing, the rating, and the notes last.
  * A phone shows the first facts, and the others open under them, so the tracks
  * stay near the top. A wide screen has the tracks beside the facts, and shows
  * each fact.
  */
-export function RecordFacts({ record, folder }: RecordFactsProps) {
+export function RecordFacts({ record, folder, rating }: RecordFactsProps) {
 	const isWide = useMediaQuery('(min-width: 48rem)')
 
 	const { mediaCondition, sleeveCondition, price, purchasedOn, releasedOn, genres } = record
@@ -104,6 +126,7 @@ export function RecordFacts({ record, folder }: RecordFactsProps) {
 		['Number', record.catalogNumber],
 		['Format', formatDiscs(record.format, record.discs)],
 		['Genres', genres && formatGenres(genres)],
+		['Rating', rating],
 		['Note', record.pressing],
 		['Your notes', record.notes],
 	]
