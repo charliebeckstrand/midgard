@@ -105,7 +105,7 @@ it('lets the keyboard scroll the drawer to the tracks', async () => {
 /** Each fact that shows, as its term and its value. */
 function readFacts() {
 	return screen
-		.getAllByRole('term')
+		.queryAllByRole('term')
 		.map((term) => [term.textContent, term.nextElementSibling?.textContent])
 }
 
@@ -113,10 +113,10 @@ const FIRST_FACTS = [
 	['Released', 'Jan 1, 2008'],
 	['Country', 'United States'],
 	['Label', 'TBD Records'],
-	['Number', 'TBD0001'],
 ]
 
 const MORE_FACTS = [
+	['Number', 'TBD0001'],
 	['Format', '12-inch'],
 	['Genres', 'Alternative rock, art rock'],
 ]
@@ -153,6 +153,9 @@ it('shows each fact on a wide screen', async () => {
 
 	setup()
 
+	// The tracks are beside the facts, so the genres need no row before they load.
+	expect(readFacts().map(([term]) => term)).not.toContain('Genres')
+
 	await screen.findByText('Alternative rock, art rock')
 
 	expect(readFacts()).toEqual([...FIRST_FACTS, ...MORE_FACTS])
@@ -160,28 +163,44 @@ it('shows each fact on a wide screen', async () => {
 	expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
 })
 
-it('keeps the facts that show in place when the genres load', async () => {
-	setup(makeAlbum({ pressings: [makePressing({ note: undefined })] }))
+it.each([
+	['each part', {}, ['Released', 'Country', 'Label']],
+	[
+		'no number and no format',
+		{ catalogNumber: undefined, format: undefined },
+		['Released', 'Country', 'Label'],
+	],
+	[
+		'only a number and a format',
+		{ releasedOn: undefined, country: undefined, label: undefined },
+		[],
+	],
+])('moves nothing on a phone when the genres load, with %s', async (_, pressing, terms) => {
+	setup(makeAlbum({ pressings: [makePressing({ note: undefined, ...pressing })] }))
 
-	const loading = readFacts()
+	/** The terms that show, and whether the toggle is there. */
+	const layout = () => [
+		readFacts().map(([term]) => term),
+		screen.queryByRole('button', { name: 'Show more' }) !== null,
+	]
+
+	expect(layout()).toEqual([terms, true])
 
 	await screen.findByText('Bodysnatchers')
 
-	expect(readFacts()).toEqual(loading)
-
-	expect(loading.map(([term]) => term)).toEqual(['Released', 'Country', 'Label', 'Number'])
+	expect(layout()).toEqual([terms, true])
 })
 
-it('has no toggle on a phone when each fact shows', async () => {
+it('tells on a phone that the catalog has no genres', async () => {
 	vi.mocked(fetchRelease).mockResolvedValue(makeRelease({ genres: [] }))
 
-	setup(makeAlbum({ pressings: [makePressing({ note: undefined, label: undefined })] }))
+	setup(makeAlbum({ pressings: [makePressing({ note: undefined })] }))
 
 	await screen.findByText('Bodysnatchers')
 
-	expect(readFacts().map(([term]) => term)).toEqual(['Released', 'Country', 'Number', 'Format'])
+	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
 
-	expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+	expect(readFacts().at(-1)).toEqual(['Genres', 'Unknown'])
 })
 
 it('takes the tracks of the album for a pressing that lists none', async () => {

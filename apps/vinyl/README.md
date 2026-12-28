@@ -80,6 +80,9 @@ After a scan that matches one album, an add goes back to the camera for the next
 A record that the catalog does not have comes only from an import, and it has no artist link, because MusicBrainz gives it no id.
 
 The drawer of a record shows its facts and its photos, and its menu edits or removes the record.
+On a phone, the facts end with the genres and the rating, and "Show more" has the others (`src/components/record-view/record-facts.tsx`).
+The drawer of the search has the genres under "Show more" from the start, because they load last.
+They then do not move the tracks while the list is closed.
 A press on a star of the row "Rating" saves at once.
 The form is in `src/components/edit-drawer`, and each field is optional.
 It has only the fields about the copy of the user, because the facts of the album come from the catalog or from an import.

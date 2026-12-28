@@ -22,9 +22,6 @@ import { MoreToggle } from './more-toggle'
 /** A term and its value. */
 type Fact = [term: string, value: ReactNode]
 
-/** The facts that a phone shows before the reader asks for more. The tracks are under them. */
-const FIRST_FACTS = 4
-
 /** The format of a day that the user picked. It is a UTC midnight, so each zone shows the same day. */
 const DAY_FORMAT = { dateStyle: 'medium', timeZone: 'UTC' } satisfies Intl.DateTimeFormatOptions
 
@@ -59,6 +56,50 @@ function FactList({ facts }: { facts: readonly Fact[] }) {
 	)
 }
 
+/** Props for {@link FactForms}. */
+type FactFormsProps = {
+	isWide: boolean
+	/** The facts that a phone shows at once. */
+	first: readonly Fact[]
+	/** The facts that a phone shows on request. */
+	others: readonly Fact[]
+}
+
+/**
+ * The form of the facts for the screen: all in one list, or the first ones with
+ * a button for the others. The server does not know the screen, so it renders
+ * both forms, and the CSS shows one of them.
+ */
+function FactForms({ isWide, first, others }: FactFormsProps) {
+	const hydrated = useHydrated()
+
+	return (
+		<>
+			{(isWide || !hydrated) && (
+				<div className="max-md:hidden">
+					<FactList facts={[...first, ...others]} />
+				</div>
+			)}
+
+			{!isWide && (
+				<Collapse className="md:hidden">
+					{first.length > 0 && <FactList facts={first} />}
+
+					<CollapsePanel>
+						<Stack gap="md" className="pt-3">
+							<Divider />
+
+							<FactList facts={others} />
+						</Stack>
+					</CollapsePanel>
+
+					<MoreToggle className="mt-4" />
+				</Collapse>
+			)}
+		</>
+	)
+}
+
 /** Props for {@link RecordFacts}. */
 export type RecordFactsProps = {
 	/** A record of the collection, or a pressing of the catalog in the same form. */
@@ -83,72 +124,65 @@ export type RecordFactsProps = {
 	folder?: ReactNode
 	/** The stars of a record of the collection. */
 	rating?: ReactNode
+	/**
+	 * Whether the genres load after the other facts. They then come after the
+	 * format. A phone has them under "Show more" from the start, and "Unknown"
+	 * until they load, so they move nothing while the list is closed.
+	 */
+	lateGenres?: boolean
 }
 
 /**
- * The facts of a record: the color of the vinyl first, then the folder and the copy of the user,
- * then the pressing, the rating, and the notes last.
- * A phone shows the first facts, and the others open under them, so the tracks
- * stay near the top. A wide screen has the tracks beside the facts, and shows
- * each fact. The server does not know the screen, so it renders both forms, and
- * the CSS shows one of them.
+ * The facts of a record: the color of the vinyl first, then the folder, the
+ * release, the genres, and the rating. After them come the copy of the user,
+ * the number and the format, and the notes last.
+ * A phone shows the facts up to the rating, and the others open under them, so
+ * the tracks stay near the top. A wide screen has the tracks beside the facts,
+ * and shows each fact.
  */
-export function RecordFacts({ record, folder, rating }: RecordFactsProps) {
+export function RecordFacts({ record, folder, rating, lateGenres = false }: RecordFactsProps) {
 	const isWide = useMediaQuery('(min-width: 48rem)')
-
-	const hydrated = useHydrated()
 
 	const { mediaCondition, sleeveCondition, price, purchasedOn, releasedOn, genres } = record
 
-	const all: Fact[] = [
+	const genreText = genres && formatGenres(genres)
+
+	const noGenres = isWide ? undefined : 'Unknown'
+
+	const first: Fact[] = [
 		['Color', record.color],
 		['Folder', folder],
-		['Record', mediaCondition && GRADES[mediaCondition]],
-		['Sleeve', sleeveCondition && GRADES[sleeveCondition]],
-		['Price', price && <Price price={price} />],
-		['Purchased', purchasedOn && <DateTime value={purchasedOn} format={DAY_FORMAT} />],
-		['Store', record.store],
 		[
 			'Released',
 			releasedOn && <DateTime value={releasedOn} format={releaseDateFormat(releasedOn)} />,
 		],
 		['Country', countryName(record.country)],
 		['Label', record.label],
+		['Genres', !lateGenres && genreText],
+		['Rating', rating],
+	]
+
+	const others: Fact[] = [
+		['Record', mediaCondition && GRADES[mediaCondition]],
+		['Sleeve', sleeveCondition && GRADES[sleeveCondition]],
+		['Price', price && <Price price={price} />],
+		['Purchased', purchasedOn && <DateTime value={purchasedOn} format={DAY_FORMAT} />],
+		['Store', record.store],
 		['Number', record.catalogNumber],
 		['Format', formatDiscs(record.format, record.discs)],
-		['Genres', genres && formatGenres(genres)],
-		['Rating', rating],
+		['Genres', lateGenres && (genreText || noGenres)],
 		['Note', record.pressing],
 		['Your notes', record.notes],
 	]
 
-	const facts = all.filter(([, value]) => value)
+	const known = first.filter(([, value]) => value)
 
-	if (facts.length <= FIRST_FACTS) return <FactList facts={facts} />
+	const more = others.filter(([, value]) => value)
 
-	return (
-		<>
-			{(isWide || !hydrated) && (
-				<div className="max-md:hidden">
-					<FactList facts={facts} />
-				</div>
-			)}
+	// A toggle over nothing, or alone, helps no one. With late genres, it stays, because the layout must not wait for them.
+	if (more.length === 0 || (known.length === 0 && !lateGenres)) {
+		return <FactList facts={[...known, ...more]} />
+	}
 
-			{!isWide && (
-				<Collapse className="md:hidden">
-					<FactList facts={facts.slice(0, FIRST_FACTS)} />
-
-					<CollapsePanel>
-						<Stack gap="md" className="pt-3">
-							<Divider />
-
-							<FactList facts={facts.slice(FIRST_FACTS)} />
-						</Stack>
-					</CollapsePanel>
-
-					<MoreToggle className="mt-4" />
-				</Collapse>
-			)}
-		</>
-	)
+	return <FactForms isWide={isWide} first={known} others={more} />
 }

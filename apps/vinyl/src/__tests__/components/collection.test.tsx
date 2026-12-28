@@ -43,6 +43,8 @@ vi.mock('next/navigation', () => ({
 
 const rainbows = makeRecord({
 	country: 'US',
+	catalogNumber: 'XLLP324',
+	format: '12-inch',
 	color: 'Transparent red',
 	mediaCondition: 'VG+',
 	sleeveCondition: 'NM',
@@ -159,31 +161,42 @@ it('opens a record in the address, and closes it', async () => {
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
-it('shows the color first, then the copy of the user, the stars under the genres, and the notes last', async () => {
+it('shows the facts up to the stars on a phone, and the copy, the number, the format, and the notes on request', async () => {
 	window.history.replaceState(null, '', '/?record=r1')
 
 	setup()
 
 	const drawer = within(await screen.findByRole('dialog'))
 
+	/** Each fact that shows, as its term and its value. */
+	const facts = () => {
+		const values = drawer
+			.getAllByRole('definition')
+			.map((value) => within(value).queryByRole('radiogroup')?.ariaLabel ?? value.textContent)
+
+		return drawer.getAllByRole('term').map(({ textContent }, index) => [textContent, values[index]])
+	}
+
+	const first = [
+		['Color', 'Transparent red'],
+		['Country', 'United States'],
+		['Genres', 'Alternative rock'],
+		['Rating', 'Your rating'],
+	]
+
+	expect(facts()).toEqual(first)
+
 	fireEvent.click(drawer.getByRole('button', { name: 'Show more' }))
 
-	const values = drawer
-		.getAllByRole('definition')
-		.map((value) => within(value).queryByRole('radiogroup')?.ariaLabel ?? value.textContent)
-
-	expect(
-		drawer.getAllByRole('term').map(({ textContent }, index) => [textContent, values[index]]),
-	).toEqual([
-		['Color', 'Transparent red'],
+	expect(facts()).toEqual([
+		...first,
 		['Record', 'Very good plus'],
 		['Sleeve', 'Near mint'],
 		['Price', '$18.00'],
 		['Purchased', 'Jun 14, 2025'],
 		['Store', 'Amoeba'],
-		['Country', 'United States'],
-		['Genres', 'Alternative rock'],
-		['Rating', 'Your rating'],
+		['Number', 'XLLP324'],
+		['Format', '12-inch'],
 		['Your notes', 'A gift'],
 	])
 })
@@ -384,9 +397,7 @@ it('has the stars in line with their term, and under it in a list that is too na
 
 	setup()
 
-	fireEvent.click(await screen.findByRole('button', { name: 'Show more' }))
-
-	const stars = screen.getByRole('radiogroup', { name: 'Your rating' })
+	const stars = await screen.findByRole('radiogroup', { name: 'Your rating' })
 
 	expect(stars).toHaveAttribute('data-density', 'sm')
 
@@ -415,9 +426,7 @@ it('saves a press on a star at once, and gives the old rating back when the save
 
 	setup()
 
-	fireEvent.click(await screen.findByRole('button', { name: 'Show more' }))
-
-	const stars = within(screen.getByRole('radiogroup', { name: 'Your rating' }))
+	const stars = within(await screen.findByRole('radiogroup', { name: 'Your rating' }))
 
 	expect(stars.getByRole('radio', { checked: true })).toHaveAccessibleName(/^4 /)
 

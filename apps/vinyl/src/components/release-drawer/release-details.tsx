@@ -38,6 +38,7 @@ export function ReleaseDetails({
 					/>
 
 					<RecordFacts
+						lateGenres
 						record={{
 							...pressing,
 							// The field above has the note, so the facts tell only a color.
