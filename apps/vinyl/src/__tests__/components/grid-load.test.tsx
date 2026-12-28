@@ -29,6 +29,11 @@ vi.mock('../../components/record-grid', async (importActual) => {
 	return importActual()
 })
 
+vi.mock('../../api/records-api', () => ({
+	fetchRecords: vi.fn(() => new Promise(() => {})),
+	fetchTracks: vi.fn(() => new Promise(() => {})),
+}))
+
 vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []) }))
 
 vi.mock('next/navigation', () => import('../next-address'))

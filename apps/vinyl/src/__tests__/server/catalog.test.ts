@@ -238,9 +238,45 @@ describe('getRecordTracks', () => {
 		expect(paths()).toEqual(['/ws/2/release/united', '/ws/2/release'])
 	})
 
+	it('gives none for a pressing that the catalog no longer has', async () => {
+		request.mockResolvedValue(new Response(null, { status: 404 }))
+
+		expect(await run(getRecordTracks({ releaseId: 'gone' }))).toEqual([])
+	})
+
 	it('reads nothing for a record that the catalog does not have', async () => {
-		expect(await getRecordTracks({})).toBeNull()
+		expect(await getRecordTracks({})).toEqual([])
 
 		expect(request).not.toHaveBeenCalled()
+	})
+
+	it('waits for each reader in the background, also with the read of the album', async () => {
+		request.mockImplementation(async (url) =>
+			new URL(url).pathname === '/ws/2/release/united'
+				? Response.json(makeCatalogRelease())
+				: Response.json({ releases: [] }),
+		)
+
+		const reads = [
+			searchAlbums('first'),
+			getRecordTracks({ releaseId: 'united' }, 'background'),
+			getAlbumTracks('second'),
+			getAlbumTracks('third'),
+		]
+
+		// The read of the release starts, and that of its album waits behind the next reader.
+		await vi.advanceTimersByTimeAsync(3400)
+
+		reads.push(getAlbumTracks('fourth'), getAlbumTracks('fifth'))
+
+		await run(Promise.all(reads))
+
+		expect(
+			request.mock.calls.map(([url]) => {
+				const { pathname, searchParams } = new URL(url)
+
+				return searchParams.get('release-group') ?? pathname.split('/')[4] ?? 'search'
+			}),
+		).toEqual(['search', 'third', 'second', 'united', 'fifth', 'fourth', 'in-rainbows'])
 	})
 })

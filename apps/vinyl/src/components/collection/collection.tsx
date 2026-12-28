@@ -34,6 +34,7 @@ import type { RecordGridProps } from '../record-grid'
 import type { RecordWallProps } from '../record-wall'
 import { RecordWall } from '../record-wall'
 import { SelectionBar } from '../selection-bar'
+import { TrackFill } from '../track-fill'
 
 const loadGrid = () => import('../record-grid')
 
@@ -291,6 +292,8 @@ export function Collection({
 					showFiltered(next)
 				}}
 			/>
+
+			<TrackFill records={records} />
 
 			<OpenRecord record={records.find((record) => record.id === openId)} onClose={closeRecord} />
 		</div>

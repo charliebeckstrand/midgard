@@ -1,4 +1,5 @@
 import { getSession } from 'auth'
+import type { NextRequest } from 'next/server'
 import type { MatchQuery } from '../types'
 import { MATCH_LIMIT } from '../utilities/catalog-query'
 import { isId } from '../utilities/is-id'
@@ -45,6 +46,27 @@ export async function answerCatalogItem(
 	const { id } = await params
 
 	return answerCatalog(() => (isId(id) ? read(id) : Promise.resolve(null)))
+}
+
+/**
+ * The answer with the tracks of a record of the user, which the query names by
+ * its pressing (`release`), its album (`album`), or the two. With `background`,
+ * no reader waits for the answer, so each other request goes first.
+ */
+export async function answerRecordTracks(request: NextRequest): Promise<Response> {
+	const query = request.nextUrl.searchParams
+
+	const releaseId = query.get('release') ?? undefined
+
+	const releaseGroupId = query.get('album') ?? undefined
+
+	const known = [releaseId, releaseGroupId].every((id) => id === undefined || isId(id))
+
+	const priority = query.has('background') ? 'background' : 'reader'
+
+	return answerCatalog(async () =>
+		known ? getRecordTracks({ releaseId, releaseGroupId }, priority) : null,
+	)
 }
 
 /**

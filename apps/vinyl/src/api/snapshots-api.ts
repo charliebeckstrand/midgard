@@ -19,3 +19,8 @@ export function takeSnapshot(): Promise<VinylSnapshot> {
 export function restoreSnapshot(id: string): Promise<VinylSnapshot> {
 	return unwrap(mimir.POST('/api/vinyl/snapshots/{id}/restore', { params: { path: { id } } }))
 }
+
+/** Removes a snapshot for good. The collection stays as it is. */
+export async function removeSnapshot(id: string): Promise<void> {
+	await unwrap(mimir.DELETE('/api/vinyl/snapshots/{id}', { params: { path: { id } } }))
+}

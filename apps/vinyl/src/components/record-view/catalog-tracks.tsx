@@ -1,8 +1,8 @@
 'use client'
 
 import { Text } from 'ui/text'
-import { useAlbumTracks, useRelease, useSharedTracks } from '../../queries/catalog-queries'
-import type { Track } from '../../types'
+import { useAlbumTracks, useRelease } from '../../queries/catalog-queries'
+import type { TracksRead } from '../../queries/tracks-queries'
 import { LoadingGrid } from '../loading-grid'
 import { RecordTracks } from './record-tracks'
 
@@ -10,19 +10,12 @@ import { RecordTracks } from './record-tracks'
  * The loader of the tracks. It centers on its line, so its row has the height of
  * one line of text. A text that takes its place is then at the same height.
  */
-export function TracksLoading() {
+function TracksLoading() {
 	return <LoadingGrid label="Loading tracks" className="align-middle" />
 }
 
-/** Props for {@link ReadTracks}: the state of a read of the catalog. */
-type ReadTracksProps = {
-	tracks: readonly Track[] | undefined
-	isError: boolean
-	failureCount: number
-}
-
-/** The tracks that a read of the catalog gives, or why they do not show. */
-function ReadTracks({ tracks, isError, failureCount }: ReadTracksProps) {
+/** The tracks that a read gives, or why they do not show. */
+export function ReadTracks({ tracks, isError, failureCount }: TracksRead) {
 	if (tracks !== undefined) {
 		// With no text, the loader would go and leave nothing under the heading.
 		return tracks.length === 0 ? (
@@ -68,18 +61,4 @@ export function CatalogTracks({ releaseId, albumId }: CatalogTracksProps) {
 	const tracks = ofAlbum ? album.data : release.data?.tracks
 
 	return <ReadTracks tracks={tracks} isError={isError} failureCount={failureCount} />
-}
-
-/** Props for {@link SharedTracks}. */
-export type SharedTracksProps = {
-	/** The id of the shared collection. */
-	collectionId: string
-	recordId: string
-}
-
-/** The tracks that the catalog has for a record of a shared collection, or why they do not show. */
-export function SharedTracks({ collectionId, recordId }: SharedTracksProps) {
-	const { data, isError, failureCount } = useSharedTracks(collectionId, recordId)
-
-	return <ReadTracks tracks={data} isError={isError} failureCount={failureCount} />
 }

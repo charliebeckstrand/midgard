@@ -1,6 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { fetchSharedTracks } from '../../api/catalog-api'
-import { fetchSharedFolders, fetchSharedRecord, fetchSharedRecords } from '../../api/shared-api'
+import { fetchSharedFolders, fetchSharedRecords, fetchSharedTracks } from '../../api/shared-api'
 import { fetchSharing, saveSharing } from '../../api/sharing-api'
 import { FOLDERS, makeRecord } from '../fixtures'
 
@@ -38,16 +37,17 @@ it('reads the records of a shared collection, each with no photo', async () => {
 	})
 })
 
-it('reads one record of a shared collection, with no photo', async () => {
-	send.mockReturnValue(shown)
+it('reads the tracks of a shared collection', async () => {
+	const saved = [{ id: 'r1', tracks: shown.tracks }]
 
-	expect(await fetchSharedRecord('c1', 'r1', signal)).toEqual({ ...shown, photos: [] })
+	send.mockReturnValue(saved)
 
-	expect(send).toHaveBeenCalledExactlyOnceWith(
-		'GET',
-		'/api/vinyl/collections/{id}/records/{recordId}',
-		{ params: { path: { id: 'c1', recordId: 'r1' } }, signal },
-	)
+	expect(await fetchSharedTracks('c1', signal)).toBe(saved)
+
+	expect(send).toHaveBeenCalledExactlyOnceWith('GET', '/api/vinyl/collections/{id}/tracks', {
+		params: { path: { id: 'c1' } },
+		signal,
+	})
 })
 
 it('reads the folders of a shared collection', async () => {
@@ -73,14 +73,4 @@ it('reads and saves who sees the collection of the user', async () => {
 	expect(send).toHaveBeenLastCalledWith('PUT', '/api/vinyl/collection', {
 		body: { isPublic: false },
 	})
-})
-
-it('reads the tracks that the catalog has for a shared record', async () => {
-	const request = vi.fn(async (_url: RequestInfo | URL) => Response.json([]))
-
-	vi.stubGlobal('fetch', request)
-
-	expect(await fetchSharedTracks('c1', 'r1')).toEqual([])
-
-	expect(request.mock.calls[0]?.[0]).toBe('/api/catalog/collections/c1/tracks/r1')
 })
