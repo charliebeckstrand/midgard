@@ -181,7 +181,7 @@ it('shows the records of the folder that the title picks, and leads back', async
 
 	expect(titles()).toEqual(['In Rainbows'])
 
-	expect(screen.getByText('1 record')).toBeInTheDocument()
+	expect(button).toHaveTextContent('Office (1)')
 
 	await pressTitle('No folder')
 

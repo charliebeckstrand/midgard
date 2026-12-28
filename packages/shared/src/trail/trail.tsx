@@ -9,12 +9,15 @@ import {
 	BreadcrumbSeparator,
 } from 'ui/breadcrumb'
 import { inPlaceClick } from '../in-place-click'
+import { StepCount } from './step-count'
 import type { TrailMenuProps } from './trail-menu'
 import { TrailMenu } from './trail-menu'
 
-/** One step of a {@link Trail}: its label, and the way back to it. */
+/** One step of a {@link Trail}: its label, its count, and the way back to it. */
 export type TrailStep = {
 	label: string
+	/** How many items the step has, in parentheses after its label. It stays whole when the label clips. */
+	count?: number
 	/** The way to the step. A step that leads nowhere has none, such as the last step. */
 	link?: {
 		/** The address of the step, for a new tab or a copied link. */
@@ -46,7 +49,7 @@ export function Trail({ steps, menu, className }: TrailProps) {
 	return (
 		<Breadcrumb collapse>
 			<BreadcrumbList className={className}>
-				{steps.map(({ label, link }, index) => {
+				{steps.map(({ label, count, link }, index) => {
 					const isLast = index === steps.length - 1
 
 					return (
@@ -57,17 +60,19 @@ export function Trail({ steps, menu, className }: TrailProps) {
 
 							<BreadcrumbItem>
 								{menu && isLast ? (
-									<TrailMenu label={label} current {...menu} />
+									<TrailMenu label={label} count={count} current {...menu} />
 								) : (
-									<BreadcrumbLink
-										current={isLast}
-										href={link?.href}
-										onClick={link && inPlaceClick(link.onPick)}
-										// The weight replaces that of the current step, so the trail reads as one title.
-										className="font-semibold"
-									>
-										{label}
-									</BreadcrumbLink>
+									<StepCount count={count}>
+										<BreadcrumbLink
+											current={isLast}
+											href={link?.href}
+											onClick={link && inPlaceClick(link.onPick)}
+											// The weight replaces that of the current step, so the trail reads as one title.
+											className="font-semibold"
+										>
+											{label}
+										</BreadcrumbLink>
+									</StepCount>
 								)}
 							</BreadcrumbItem>
 						</Fragment>

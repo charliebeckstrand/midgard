@@ -98,13 +98,11 @@ function OpenRecord(props: RecordDrawerProps) {
 /** Props for {@link ShownRecords}. */
 type ShownRecordsProps = RecordWallProps &
 	RecordGridProps & {
-		/** How many records there are. */
-		result: string
 		inGrid: boolean
 	}
 
-/** The records in the view that the user chose, with their number under them. */
-function ShownRecords({ result, inGrid, recordHref, ...props }: ShownRecordsProps) {
+/** The records in the view that the user chose. */
+function ShownRecords({ inGrid, recordHref, ...props }: ShownRecordsProps) {
 	const { records, selection } = props
 
 	const hold = useHoldToSelect((index) => {
@@ -123,10 +121,10 @@ function ShownRecords({ result, inGrid, recordHref, ...props }: ShownRecordsProp
 				)}
 			>
 				{inGrid ? (
-					// The page takes the height of the screen, so many rows scroll between the headers and
-					// the count. With few rows, the count is under the last one.
+					// The page takes the height of the screen, so many rows scroll under the headers.
+					// The space under the last row is that of the wall of covers.
 					// A cell has its own padding from `sm`, so the covers line up with the bar.
-					<div data-view="grid" className="flex min-h-0 flex-col px-6 sm:px-4">
+					<div data-view="grid" className="flex min-h-0 flex-col px-6 pb-6 sm:px-4">
 						<RecordGrid {...props} />
 					</div>
 				) : (
@@ -138,11 +136,6 @@ function ShownRecords({ result, inGrid, recordHref, ...props }: ShownRecordsProp
 					/>
 				)}
 			</div>
-
-			{/* The Grid ends at its last row, so the count has the same space on each side. The covers have space under them. */}
-			<Text tone="muted" className={inGrid ? 'px-6 py-4' : 'px-6 pt-2 pb-6'}>
-				{result}
-			</Text>
 
 			{/* The card of the selection covers no record at the end. */}
 			{selection?.active && <div className="h-20 shrink-0" />}
@@ -292,7 +285,6 @@ export function Collection({
 			) : (
 				<ShownRecords
 					records={shown}
-					result={result}
 					inGrid={inGrid}
 					recordHref={recordHref}
 					onOpen={openRecord}

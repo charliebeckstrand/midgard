@@ -73,6 +73,28 @@ it('leads from the records of an artist back to each record', () => {
 	expect(window.location.search).toBe('')
 })
 
+it.each([
+	['each record', '/', 'Collection (3)'],
+	['those of an artist', '/?artist=nina', 'Nina Simone (1)'],
+	['those that match the filter', '/?artist=radiohead&decade=1990', 'Radiohead (1)'],
+	['none that matches', '/?decade=1950', 'Collection (0)'],
+	[
+		'those of the collection, for an artist that it does not have',
+		'/?artist=gone',
+		'Collection (3)',
+	],
+])('has the number of the records after the last step: %s', (_, address, label) => {
+	window.history.replaceState(null, '', address)
+
+	const trail = setup([
+		makeRecord({ year: 2007 }),
+		makeRecord({ id: 'r2', year: 1997 }),
+		makeRecord({ id: 'r3', artist: 'Nina Simone', artists: [{ id: 'nina', name: 'Nina Simone' }] }),
+	])
+
+	expect(trail.getAllByRole('listitem').at(-1)?.textContent).toBe(label)
+})
+
 it('names the base page until the records tell who the artist is', () => {
 	window.history.replaceState(null, '', '/?artist=radiohead')
 

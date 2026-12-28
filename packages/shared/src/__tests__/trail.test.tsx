@@ -72,6 +72,29 @@ describe('Trail', () => {
 		expect(screen.getByRole('menuitem', { name: 'Living room' })).toBeInTheDocument()
 	})
 
+	it.each([
+		['with a menu', menu],
+		['with no menu', undefined],
+	])('has the count after the label of a step %s, and clips only the label', (_, stepMenu) => {
+		render(
+			<Trail
+				className="text-xl/8"
+				steps={[{ label: 'All records' }, { label: 'Living room', count: 3 }]}
+				menu={stepMenu}
+			/>,
+		)
+
+		const [first, last] = screen.getAllByRole('listitem')
+
+		expect(first).toHaveTextContent(/^All records$/)
+
+		expect(last).toHaveTextContent(/^Living room \(3\)$/)
+
+		expect(screen.getByText('Living room')).toHaveAttribute('data-slot', 'breadcrumb-label')
+
+		expect(screen.getByText('(3)')).toHaveClass('shrink-0')
+	})
+
 	it('keeps the focus on the step with the menu when a step comes before it', () => {
 		const { rerender } = render(
 			<Trail className="text-xl/8" steps={[{ label: 'All records' }]} menu={menu} />,

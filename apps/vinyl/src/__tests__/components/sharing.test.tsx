@@ -393,7 +393,8 @@ describe('a shared page', () => {
 	it('lists the folders with no way to change them', async () => {
 		setup()
 
-		press('Collection')
+		// The button has the count too, and jsdom gives its name no space before it.
+		fireEvent.click(screen.getByRole('button', { name: /^Collection ?\(2\)$/ }))
 
 		const items = await screen.findAllByRole('menuitemcheckbox')
 
