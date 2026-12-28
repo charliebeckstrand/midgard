@@ -145,6 +145,20 @@ function readMove(
 	return moves ? 'start' : 'leave'
 }
 
+/** Options for {@link usePanelSwipe}. @internal */
+type PanelSwipeOptions = {
+	/** Whether the panel takes a swipe. */
+	enabled: boolean
+	/** Whether the panel is open. */
+	open: boolean
+	/** Asks the checks of the panel. It gives `false` when one holds the close. */
+	canDismiss: () => boolean
+	/** Asks the owner to close the panel. It gives `false` when a check holds the close. */
+	onDismiss: () => boolean
+	/** The motion of the panel. */
+	travel: PanelTravel
+}
+
 /**
  * Swipes a panel that is docked to the bottom edge down to close it.
  *
@@ -158,18 +172,19 @@ function readMove(
  * move the one place of the panel, and the dim behind it follows each of them. A
  * move of the finger renders nothing.
  *
- * A release throws the panel off the edge, and asks for the close through
- * `onDismiss` when the browser has painted the start of that travel. The panel
- * thus does not stop under the lifted finger for the time of a render. The hook
- * starts a transition with the ask, and reads a refusal of the owner when that
- * transition commits. An owner can answer in a transition of its own, as a router
- * that holds the open state in the address does. That answer is in the same commit,
- * so the throw goes on until then, and no finger takes the panel.
+ * A release that closes the panel asks the checks of the panel first
+ * (`canDismiss`). A check that asks the reader holds the close, and the panel
+ * springs back from the finger. With no such check, the release throws the panel off
+ * the edge, and asks the owner for the close through `onDismiss` when the panel is
+ * gone. The close renders the page and can change its address. In WebKit, that work holds
+ * the throw where it is, and the panel then jumps, also when the work starts after the
+ * first frame of the throw. So it does not run while the panel moves.
  *
- * A check that asks the reader first holds the close in the call. Its refusal thus
- * does not wait for the transition, which can wait for other transitions of the
- * page. When the panel is still open, because a check or the owner refuses, the
- * panel springs back.
+ * The hook starts a transition with the ask, and reads a refusal of the owner when
+ * that transition commits. An owner can answer in a transition of its own, as a router
+ * that holds the open state in the address does. That answer is in the same commit,
+ * so the panel stays off the edge until then, and no finger takes it. When the owner
+ * keeps the panel open, the panel springs back.
  *
  * A finger that lands during a travel takes the panel where it is. A tap then still
  * presses the control under the finger. A swipe up scrolls when its first moves
@@ -182,19 +197,16 @@ function readMove(
  * first one, because a scroll that iOS starts sends no more moves that a page
  * can cancel.
  *
- * @param enabled - Whether the panel takes a swipe.
- * @param open - Whether the panel is open.
- * @param onDismiss - Asks the owner to close the panel. It gives `false` when a check holds the close.
- * @param travel - The motion of the panel.
  * @returns The ref of the panel, or none for a panel that takes no swipe.
  * @internal
  */
-export function usePanelSwipe(
-	enabled: boolean,
-	open: boolean,
-	onDismiss: () => boolean,
-	travel: PanelTravel,
-): RefCallback<HTMLDivElement> | undefined {
+export function usePanelSwipe({
+	enabled,
+	open,
+	canDismiss,
+	onDismiss,
+	travel,
+}: PanelSwipeOptions): RefCallback<HTMLDivElement> | undefined {
 	// State, because the panel mounts in a portal, on a later commit than the open.
 	const [panel, setPanel] = useState<HTMLDivElement | null>(null)
 
@@ -207,6 +219,8 @@ export function usePanelSwipe(
 	const asked = useRef(false)
 
 	const isOpen = useStableEvent(() => open)
+
+	const passes = useStableEvent(canDismiss)
 
 	const dismiss = useStableEvent(onDismiss)
 
@@ -239,8 +253,6 @@ export function usePanelSwipe(
 
 		// Holds the listeners on the element where the finger landed.
 		let landed: AbortController | null = null
-
-		let stopAsk = () => {}
 
 		function findTouch(touches: TouchList) {
 			return Array.from(touches).find((touch) => touch.identifier === press?.id)
@@ -283,17 +295,15 @@ export function usePanelSwipe(
 		}
 
 		/**
-		 * Lets the panel go at `speed` px per ms. The browser paints the first frame of
-		 * the throw before React renders the close, so a long render does not hold the
-		 * panel under the lifted finger. A finger that takes the panel back first
-		 * asks for no close.
+		 * Lets the panel go at `speed` px per ms. A throw asks for the close when the browser
+		 * has painted its end. Before that paint, a strip of the panel is still on the screen.
+		 * A finger that takes the panel back first asks for no close.
 		 */
 		function release(closes: boolean, speed: number) {
 			drop()
 
-			travel.go(closes ? 'hidden' : 'rest', speed * 1000)
-
-			if (closes) stopAsk = afterPaint(ask)
+			if (closes && passes()) travel.go('hidden', speed * 1000, () => afterPaint(ask))
+			else travel.go('rest', speed * 1000)
 		}
 
 		/** Whether the finger that lands with `event` can swipe the panel: it is the only one, and no part keeps it. */
@@ -349,8 +359,6 @@ export function usePanelSwipe(
 			follow(event.target as Element)
 
 			if (!travel.isMoving()) return
-
-			stopAsk()
 
 			press.caught = travel.grab()
 		}
@@ -453,8 +461,6 @@ export function usePanelSwipe(
 		return () => {
 			landed?.abort()
 
-			stopAsk()
-
 			node.removeEventListener('contextmenu', onContextMenu)
 
 			node.removeEventListener('touchstart', onTouchStart)
@@ -465,7 +471,7 @@ export function usePanelSwipe(
 
 			node.removeEventListener('touchcancel', onTouchCancel)
 		}
-	}, [panel, travel, isOpen, dismiss, refuse])
+	}, [panel, travel, isOpen, passes, dismiss, refuse])
 
 	return enabled ? setPanel : undefined
 }

@@ -239,7 +239,7 @@ describe('a shared page', () => {
 			'/collection/c1?record=r1',
 		)
 
-		expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Record collection')
+		expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Collection')
 
 		expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
 
@@ -379,7 +379,7 @@ describe('a shared page', () => {
 
 		expect(screen.queryByRole('link', { name: /Pastel Blues/ })).toBeNull()
 
-		const all = screen.getByRole('link', { name: 'Record collection' })
+		const all = screen.getByRole('link', { name: 'Collection' })
 
 		expect(all).toHaveAttribute('href', '/collection/c1')
 
@@ -393,7 +393,7 @@ describe('a shared page', () => {
 	it('lists the folders with no way to change them', async () => {
 		setup()
 
-		press('Record collection')
+		press('Collection')
 
 		const items = await screen.findAllByRole('menuitemcheckbox')
 
@@ -457,7 +457,29 @@ describe('a shared page', () => {
 
 		fireEvent.click(options[0] as HTMLElement)
 
-		await waitFor(() => expect(window.location.search).toBe('?record=r2'))
+		expect(await screen.findByRole('dialog', { name: 'Pastel Blues' })).toBeInTheDocument()
+
+		expect(screen.queryByRole('button', { name: 'Record actions' })).toBeNull()
+
+		fireEvent.click(screen.getByRole('link', { name: 'Search' }))
+
+		expect(screen.getByRole('combobox', { name: 'Search' })).toHaveValue('pastel')
+	})
+
+	it('closes the search for the records of a folder', async () => {
+		setup()
+
+		press('Search')
+
+		fireEvent.change(await screen.findByRole('combobox', { name: 'Search' }), {
+			target: { value: 'rainbows' },
+		})
+
+		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
+
+		fireEvent.click(await screen.findByRole('link', { name: 'Living room' }))
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 	})
 
 	it('tells that a collection has no records, with no way to add one', () => {

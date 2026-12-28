@@ -19,8 +19,15 @@ it.for<{ name: string; heights: number[]; room: number; count: number }>([
 		count: 2,
 	},
 	{
+		name: 'each row when only a high last one does not fit',
+		heights: [32, 32, 32, 56],
+		room: 128,
+		count: 4,
+	},
+	{ name: 'each of two rows when the room has none', heights: lines(2), room: 20, count: 2 },
+	{
 		name: 'as many high rows as the button leaves room for',
-		heights: [56, 56, 56, 56, 56],
+		heights: [56, 56, 56, 56, 56, 56],
 		room: 277,
 		count: 4,
 	},

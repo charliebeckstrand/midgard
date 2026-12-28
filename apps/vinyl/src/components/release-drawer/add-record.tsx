@@ -12,12 +12,12 @@ import { releaseDraft } from '../../utilities/release-draft'
 
 /** Props for {@link AddRecord}. */
 export type AddRecordProps = {
-	/** The id of the pressing that the drawer shows. */
+	/** The id of the pressing that shows. */
 	pressingId?: string
 	/** The pressing with its tracks, once it loads. */
 	release?: Release
 	/** Fires with the stored record. */
-	onAdded: (record: VinylRecord) => void
+	onAdded?: (record: VinylRecord) => void
 }
 
 /**
@@ -62,7 +62,7 @@ export function AddRecord({ pressingId, release, onAdded }: AddRecordProps) {
 					else if (release)
 						add.mutate(
 							{ ...releaseDraft(release), folderId },
-							{ onSuccess: (record) => onAdded(record) },
+							{ onSuccess: (record) => onAdded?.(record) },
 						)
 				}}
 			>

@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode, RefObject } from 'react'
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Button } from '../../components/button'
 import { Dialog, DialogBody, DialogFooter, DialogPanel, DialogTitle } from '../../components/dialog'
 import { Drawer, DrawerBody, DrawerFooter, DrawerPanel, DrawerTitle } from '../../components/drawer'
@@ -14,6 +14,7 @@ import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { keepFocusOnClosePress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
 import { intlMessages } from '../../primitives/intl/intl-messages'
+import { usePanelCloseCheck } from '../../primitives/panel/context'
 import { k } from '../../recipes/kata/grid'
 import { Stack } from '../../structure/stack'
 import { scrollWithin } from '../../utilities/scroll-within'
@@ -150,6 +151,15 @@ const PARTS = {
 	dialog: { Title: DialogTitle, Body: DialogBody, Footer: DialogFooter },
 }
 
+/** Refuses each close of the reader for the panel around it: Escape, a press outside, and a swipe. @internal */
+function GridEditOverlayHold() {
+	const addCloseCheck = usePanelCloseCheck()
+
+	useLayoutEffect(() => addCloseCheck?.(() => false), [addCloseCheck])
+
+	return null
+}
+
 /** Props for {@link GridEditOverlay}. @internal */
 type GridEditOverlayProps<T> = {
 	/** The overlay to edit in: a drawer from the bottom edge, a sheet from the side, or a dialog in the middle. */
@@ -177,7 +187,8 @@ type GridEditOverlayProps<T> = {
  * Escape, a press outside the overlay, and a swipe down on the drawer end it as
  * Escape does.
  *
- * Save holds the overlay open, with its spinner, until the commit settles. An
+ * Save holds the overlay open, with its spinner, until the commit settles. The
+ * reader cannot close it in that time, and a swipe springs back. An
  * async commit that the consumer refuses opens the row again with its errors.
  * An overlay of one cell moves the session back onto the refused cell. A form
  * expands its row again. The fields stay mounted, so the focus stays in the
@@ -350,7 +361,7 @@ export function GridEditOverlay<T>({
 	}
 
 	function discard() {
-		if (busy || shown === null) return
+		if (shown === null) return
 
 		returnRef.current = focusTarget(shown.rowKey)
 
@@ -371,6 +382,8 @@ export function GridEditOverlay<T>({
 
 	const content = (
 		<Form defaultValues={NO_VALUES} onSubmit={save}>
+			{busy && <GridEditOverlayHold />}
+
 			<Title>{title}</Title>
 
 			<Body>

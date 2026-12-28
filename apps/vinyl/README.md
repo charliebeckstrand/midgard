@@ -26,9 +26,9 @@ Mimir, in asgard, stores the records of each user, and its paths under `/api/vin
 The page reads the list on the server before it renders, so the first paint is the settled page.
 It then has the name of the folder or of the artist in the title (`src/hooks/use-server-lists.tsx`), and the drawer of the record that the address opens.
 The list has no tracks, and the browser reads them after the page shows (see [The tracks](#the-tracks)).
-The address names the open record, as `?record={id}`, so Back closes it (`src/hooks/use-collection-address.ts`).
+The address names a record that opens from the page, as `?record={id}`, so Back closes it (`src/hooks/use-collection-address.ts`).
 It can also name an artist, as `?artist={id}` with the id of MusicBrainz, and then the page shows the records of that artist.
-The name of an artist in a drawer is that link, where the collection has a record of the artist.
+The name of an artist on an open record is that link, where the collection has a record of the artist.
 In the same way, `?folder={id}` shows the records of a folder, and `?folder=none` those in no folder.
 
 A record is in one folder, or in none.
@@ -76,16 +76,19 @@ The file keeps the order of the page, and has each field that the user can read 
 Its last two columns are the ids of the release in MusicBrainz and in Discogs.
 It has no pictures and no tracks.
 
+The drawer of an album of the catalog has a choice of the pressing only when the album has more than one.
+The full list loads after the pressing, so the choice can come a moment later.
 One press adds a pressing of the catalog, with no form.
 `src/utilities/release-draft.ts` copies what MusicBrainz tells about it, because the collection must not change or go empty when MusicBrainz does.
 After an add, the same button is Undo.
 After a scan that matches one album, an add goes back to the camera for the next sleeve.
 A record that the catalog does not have comes only from an import, and it has no artist link, because MusicBrainz gives it no id.
 
-The drawer of a record shows its facts and its photos, and its menu edits or removes the record.
+An open record shows its facts and its photos, and its menu edits or removes the record.
 On a phone, the facts end with the genres and the rating, and "Show more" has the others (`src/components/record-view/record-facts.tsx`).
-The drawer of the search has the genres under "Show more" from the start, because they load last.
-They then do not move the tracks while the list is closed.
+"Show more" always hides two or more items: when it would hide one, that item shows and the button does not.
+An album of the catalog has the genres after these, because they load last.
+Their row is there from the start, so they add no row over the tracks.
 A press on a star of the row "Rating" saves at once.
 The form is in `src/components/edit-drawer`, and each field is optional.
 It has only the fields about the copy of the user, because the facts of the album come from the catalog or from an import.
@@ -114,14 +117,16 @@ A vinyl release comes first, then an official one, then the earliest, out of the
 A record that MusicBrainz does not know has none.
 
 On a wide screen, the tracks are beside the cover and spread over its height (`src/components/record-view`).
-When some do not fit, "Show more" has the last line.
+When two or more do not fit, "Show more" has the last line.
+When only the last one does not fit, it goes past the cover.
 Fewer than five tracks that fit keep their small gaps, and start at the top.
-On a phone, the tracks are the last part of the drawer, and each one shows.
+On a phone, the tracks are the last part of the album, and each one shows.
 
 A drawer can open before its tracks are there, for example from a link to a record, and then they do not move it.
-On a wide screen, their column is not higher than the cover, unless a first title is too high for it.
+On a wide screen, their column is not higher than the cover.
+It is higher when a first title is too high for the cover, or when only the last track does not fit.
 On a phone, their box has a height of its own, and a longer list scrolls.
-The drawer of the search always has this box.
+An album of the catalog always has this box.
 
 A shared page reads the tracks in the same way.
 It saves none, and asks the catalog only for the record that the visitor opens.
@@ -142,7 +147,8 @@ Search engines do not list the page.
 
 The page of a visitor uses the components of the collection, and `useSharedId` (`src/hooks/use-shared-id.tsx`) tells them that it is shared.
 It then only reads: a visitor sorts, filters, searches, and opens the records, and has no action that changes them.
-Its title is "Record collection", because "Collection" alone reads as that of the visitor.
+Its heading is "Collection", as for the owner and in the menu of the folders.
+The title of its tab is "Collection | Vinyl", and that of the owner is "Vinyl" alone.
 Mimir does not send the price, the store, the date of the purchase, the notes, or the photos, so the page cannot show them.
 It does send the folders, the conditions, the ratings, and a cover that the owner uploaded.
 
@@ -212,6 +218,12 @@ Few old records have a barcode in MusicBrainz, and nearly all have a catalog num
 Thus one field takes a title, an artist, a barcode, or the number on the spine (`src/utilities/catalog-query.ts`).
 A switch beside the field changes the search from every record to the collection.
 The browser has the list of the collection, so that search takes the same kinds of text with no request (`src/utilities/search-records.ts`).
+
+A pick shows in the search, in the place of the results, with "Search >" before its title and its artist.
+"Search" goes back to the same results, at the same scroll place.
+An album of the catalog comes from `src/components/release-drawer`, and a record of the collection from `src/components/record-drawer`.
+Each has the same parts in the search as in its drawer (`src/components/album-panel`).
+The address does not name a record that shows in the search.
 
 MusicBrainz has no field for the color of the vinyl.
 People write it in the note of a release, such as `transparent red, orange/black splatter`, and `src/utilities/vinyl-look.ts` reads it from there.

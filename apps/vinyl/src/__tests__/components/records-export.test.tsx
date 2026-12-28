@@ -96,9 +96,10 @@ function setup(address = '/', change: Partial<ReturnType<typeof parseSettings>> 
 beforeAll(async () => {
 	setup('/', { view: 'grid' })
 
-	await vi.dynamicImportSettled()
+	// In `act`, React renders the whole Grid before the hook goes on, with no time limit of its own.
+	await act(() => vi.dynamicImportSettled())
 
-	await screen.findByRole('grid')
+	screen.getByRole('grid')
 
 	cleanup()
 })

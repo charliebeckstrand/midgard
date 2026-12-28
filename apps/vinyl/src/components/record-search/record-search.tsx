@@ -1,6 +1,7 @@
 'use client'
 
 import { Globe, Library } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { CommandPalette } from 'ui/command-palette'
 import { useTimeout } from 'ui/hooks'
 import { Icon } from 'ui/icon'
@@ -8,6 +9,7 @@ import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import type { Album } from '../../types'
 import { CatalogRows } from './catalog-rows'
 import { LibraryRows } from './library-rows'
+import { SEARCH_PANEL } from './search-panel'
 
 /** How long the reader stops typing before the search asks the catalog, in milliseconds. MusicBrainz takes one search each second, not one for each key. */
 const SETTLE_MS = 400
@@ -28,18 +30,20 @@ export type RecordSearchProps = {
 	asked: string
 	/** Fires when the reader stops typing, with the text to ask the catalog for. */
 	onAsk: (text: string) => void
-	/** Fires when the reader picks an album. The search then closes. */
+	/** Fires when the reader picks an album of the catalog. */
 	onPick: (album: Album) => void
-	/** Fires with the id of the record of the collection that the reader picks. The search then closes. */
+	/** Fires with the id of the record of the collection that the reader picks. */
 	onPickRecord: (id: string) => void
 	/** Fires when the reader picks the scanner. The search then closes. */
 	onScan: () => void
+	/** What the reader picked, in the place of the results. */
+	page: ReactNode
 }
 
 /**
  * The search, by title, artist, barcode, or catalog number. It looks in every
- * vinyl record, where a pick opens an album, or in the collection, where a pick
- * opens a record. The text stays when the reader changes the scope.
+ * vinyl record, or in the collection. A pick shows in the place of the results,
+ * and the way back leads to them. The text stays when the reader changes the scope.
  */
 export function RecordSearch({
 	open,
@@ -53,6 +57,7 @@ export function RecordSearch({
 	onPick,
 	onPickRecord,
 	onScan,
+	page,
 }: RecordSearchProps) {
 	const settle = useTimeout()
 
@@ -75,6 +80,8 @@ export function RecordSearch({
 		<CommandPalette
 			open={open}
 			onOpenChange={onOpenChange}
+			{...SEARCH_PANEL}
+			page={page}
 			query={query}
 			onQueryChange={change}
 			placeholder={scope === 'all' ? 'Search' : 'Search collection'}

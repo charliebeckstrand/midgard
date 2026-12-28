@@ -616,3 +616,58 @@ describe('the start of a travel', () => {
 		expect(readWait(panel)).toBe(0)
 	})
 })
+
+describe('the close of a panel that a finger threw', () => {
+	/** A panel that a throw took off its edge. */
+	async function throwPanel() {
+		const panel = attach(document.createElement('div'))
+
+		panel.style.cssText = 'position: fixed; bottom: 0; width: 40px; height: 20px'
+
+		const travel = createPanelTravel({
+			readEdge: () => 'bottom',
+			readReducedMotion: () => false,
+			motion: k.motion,
+		})
+
+		travel.open(panel, () => {}, true)
+
+		await new Promise<void>((resolve) => travel.go('hidden', 0, resolve))
+
+		return travel
+	}
+
+	it('ends at once, but not after its stop', async () => {
+		const travel = await throwPanel()
+
+		const stopped = vi.fn()
+
+		travel.close(stopped)()
+
+		const gone = vi.fn()
+
+		travel.close(gone)
+
+		await Promise.resolve()
+
+		expect(gone).toHaveBeenCalledOnce()
+
+		expect(stopped).not.toHaveBeenCalled()
+	})
+
+	it('takes an exit again after the panel came back', async () => {
+		const travel = await throwPanel()
+
+		await new Promise<void>((resolve) => travel.go('rest', 0, resolve))
+
+		const gone = vi.fn()
+
+		travel.close(gone)
+
+		await Promise.resolve()
+
+		expect(gone).not.toHaveBeenCalled()
+
+		await waitFor(() => expect(gone).toHaveBeenCalledOnce())
+	})
+})

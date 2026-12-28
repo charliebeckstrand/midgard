@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { inPlaceClick } from 'shared/in-place-click'
 import { cn } from 'ui/core'
-import { DrawerBody } from 'ui/drawer'
 import { Lightbox, LightboxTrigger } from 'ui/lightbox'
 import { Link } from 'ui/link'
 import { Rating } from 'ui/rating'
@@ -16,6 +15,7 @@ import { useSaveRecord } from '../../queries/records-queries'
 import { useRecordTracks } from '../../queries/tracks-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
 import { inCatalog } from '../../utilities/in-catalog'
+import { AlbumBody } from '../album-panel'
 import { COVER_EDGE } from '../cover-art'
 import { ReadTracks, RecordFacts, RecordView } from '../record-view'
 
@@ -78,13 +78,17 @@ function RecordPhotos({ photos, title }: { photos: VinylRecord['photos']; title:
 }
 
 /** The name of a folder, as a link to the records in it. */
-function FolderLink({ id, name }: VinylFolder) {
+function FolderLink({ id, name, onFollow }: VinylFolder & { onFollow?: () => void }) {
 	const { folderHref, showFolder } = useCollectionAddress()
 
 	return (
 		<Link
 			href={folderHref(id)}
-			onClick={inPlaceClick(() => showFolder(id))}
+			onClick={inPlaceClick(() => {
+				showFolder(id)
+
+				onFollow?.()
+			})}
 			className="hover:underline"
 		>
 			{name}
@@ -92,14 +96,21 @@ function FolderLink({ id, name }: VinylFolder) {
 	)
 }
 
-/** The body of the drawer of a record. The list of the collection holds each part but the tracks. */
-export function RecordDetails({ record }: { record: VinylRecord }) {
+/** Props for {@link RecordDetails}. */
+type RecordDetailsProps = {
+	record: VinylRecord
+	/** Fires when the reader goes to the records of the folder, which are on the page. */
+	onLeave?: () => void
+}
+
+/** The body of a record. The list of the collection holds each part but the tracks. */
+export function RecordDetails({ record, onLeave }: RecordDetailsProps) {
 	// A record with no album in the catalog has no tracks, so nothing shows for them.
 	const tracked = inCatalog(record)
 
 	const read = useRecordTracks(record)
 
-	// Tracks that load later show in a box that keeps its height, so the drawer does
+	// Tracks that load later show in a box that keeps its height, so the panel does
 	// not move. The box also stays when they are there.
 	const [tracksReady] = useState(read.tracks !== undefined)
 
@@ -113,7 +124,7 @@ export function RecordDetails({ record }: { record: VinylRecord }) {
 	return (
 		// The body does not see that a box of its own height makes it scroll. So it is a
 		// tab stop from the start, and the keyboard can scroll it.
-		<DrawerBody tabIndex={tracked && !tracksReady ? 0 : undefined}>
+		<AlbumBody tabIndex={tracked && !tracksReady ? 0 : undefined}>
 			<RecordView
 				title={record.title}
 				cover={record.cover}
@@ -123,13 +134,13 @@ export function RecordDetails({ record }: { record: VinylRecord }) {
 				<Stack gap="lg">
 					<RecordFacts
 						record={record}
-						folder={folder && <FolderLink {...folder} />}
+						folder={folder && <FolderLink {...folder} onFollow={onLeave} />}
 						rating={isShared ? sharedRating : <OwnRating record={record} />}
 					/>
 
 					{record.photos.length > 0 && <RecordPhotos photos={record.photos} title={record.title} />}
 				</Stack>
 			</RecordView>
-		</DrawerBody>
+		</AlbumBody>
 	)
 }

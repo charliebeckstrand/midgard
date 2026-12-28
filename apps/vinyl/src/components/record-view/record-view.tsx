@@ -29,7 +29,8 @@ type TracksBoxProps = {
 /**
  * The tracks under their heading. On a phone, they are the last part. On a wide
  * screen, they are beside the cover and not higher than it, so tracks that load after the
- * drawer opens do not move it. Only a first title that is too high for the cover does.
+ * drawer opens do not move it. Two things do: a first title that is too high for the cover,
+ * and a last track that alone does not fit under the others.
  *
  * On a phone, the box then has a height that does not come from the tracks
  * (`contain-size`). It holds the heading, one line, and the top of a second one, which
@@ -63,7 +64,7 @@ export type RecordViewProps = {
 }
 
 /**
- * The body of the drawer of a record: its cover, its tracks, and its details.
+ * The body of an album or a record: its cover, its tracks, and its details.
  *
  * On a wide screen, the tracks are beside the cover, and the details are on the
  * right. On a phone, the details are under the cover, so a

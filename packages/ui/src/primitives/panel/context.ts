@@ -11,6 +11,13 @@ type PanelState = {
 	 * @returns `false` when a {@link PanelCloseCheck} holds the close, and `true` when the change went to the owner.
 	 */
 	setOpen: (open: boolean) => boolean
+	/**
+	 * Asks each {@link PanelCloseCheck}, and closes nothing. A check that asks the reader
+	 * closes the panel itself, after a yes.
+	 *
+	 * @returns `false` when a check holds the close.
+	 */
+	canClose: () => boolean
 	/** The id of the dialog, the root of the overlay. The trigger names it in `aria-controls`. */
 	panelId: string
 	/** The id of the panel inside the dialog, which slides and resizes. A resize handle names it in `aria-controls`. */

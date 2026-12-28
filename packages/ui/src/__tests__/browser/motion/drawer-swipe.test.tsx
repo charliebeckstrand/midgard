@@ -267,7 +267,51 @@ describe('Drawer swipe (real browser)', () => {
 		expect(tops.every((top, index) => top >= (tops[index - 1] ?? top) - HALF_PIXEL)).toBe(true)
 	})
 
-	it('closes at the release, and reopens, while another transition of the page waits', async () => {
+	it('asks for the close when the panel is gone, and then leaves at once', async () => {
+		const asks: { top: number; moving: number; painted: boolean }[] = []
+
+		let painted = false
+
+		const { panel } = await openPanel(
+			<Probe
+				onOpenChange={() =>
+					asks.push({ top: readTop(panel), moving: panel.getAnimations().length, painted })
+				}
+			/>,
+		)
+
+		flick()
+
+		const [thrown] = panel.getAnimations()
+
+		// The last frame of the throw paints after this callback.
+		thrown?.addEventListener('finish', () => {
+			requestAnimationFrame(() => {
+				painted = true
+			})
+		})
+
+		await frames(3)
+
+		expect(asks).toEqual([])
+
+		// Each animation of the panel until it leaves: the throw, and no second exit.
+		const travels = new Set<Animation>()
+
+		await sampleMotionFrames(() => {
+			for (const animation of panel.getAnimations()) travels.add(animation)
+
+			return panelIsGone()
+		}, Boolean)
+
+		expect([...travels]).toEqual([thrown])
+
+		expect(asks).toEqual([{ top: expect.any(Number), moving: 0, painted: true }])
+
+		expect(asks[0]?.top).toBeGreaterThanOrEqual(window.innerHeight)
+	})
+
+	it('closes after the throw, and reopens, while another transition of the page waits', async () => {
 		function Reopen() {
 			const [open, setOpen] = useState(true)
 
@@ -285,7 +329,7 @@ describe('Drawer swipe (real browser)', () => {
 			)
 		}
 
-		const { panel, rest } = await openPanel(<Reopen />)
+		const { rest } = await openPanel(<Reopen />)
 
 		const work = deferred()
 
@@ -295,9 +339,13 @@ describe('Drawer swipe (real browser)', () => {
 
 		flick()
 
-		await expect.poll(() => getSlot(document, 'overlay')).toHaveAttribute('data-overlay-closed')
+		await expect.poll(panelIsGone).toBe(true)
 
 		screen.getByText('Reopen').click()
+
+		await expect.poll(panelIsGone).toBe(false)
+
+		const panel = getSlot(document, 'drawer')
 
 		await expect.poll(() => Math.round(readTop(panel) - rest)).toBe(0)
 
@@ -316,13 +364,15 @@ describe('Drawer swipe (real browser)', () => {
 
 		const [thrown] = panel.getAnimations()
 
-		// The owner gets the ask after the first frame of the throw.
-		await frames()
+		// The owner gets the ask at the end of the throw.
+		await thrown?.finished
+
+		await frames(3)
 
 		// A finger that lands before the answer does not take the panel.
 		makeFinger(screen.getByText('Swipe'))('touchstart', 50, 300, 700)
 
-		expect(panel.getAnimations()).toEqual([thrown])
+		expect(readTop(panel)).toBeGreaterThanOrEqual(window.innerHeight)
 
 		await expect.poll(() => panel).toHaveAttribute('data-asks', '1')
 
@@ -430,15 +480,7 @@ describe('Drawer swipe (real browser)', () => {
 
 		const { panel, rest } = await openPanel(<Reopen />)
 
-		const finger = makeFinger(screen.getByText('Swipe'))
-
-		finger('touchstart', 50, 100, 0)
-
-		finger('touchmove', 50, 112, 10)
-
-		finger('touchmove', 50, 152, 30)
-
-		finger('touchend', 50, 152, 31)
+		await userEvent.keyboard('{Escape}')
 
 		// The exit runs: the overlay is closed, and the panel is on its way off.
 		await expect.poll(() => getSlot(document, 'overlay')).toHaveAttribute('data-overlay-closed')
@@ -995,6 +1037,9 @@ describe('Drawer swipe (real browser)', () => {
 		finger('touchmove', 50, 212, 60)
 
 		finger('touchend', 50, 212, 61)
+
+		// The check holds the close, so the panel goes to its rest and not off the edge.
+		expect(readSlide(panel).at(-1)).toBeCloseTo(0)
 
 		await waitFor(() => expect(screen.getByText('Discard unsaved changes?')).toBeVisible())
 

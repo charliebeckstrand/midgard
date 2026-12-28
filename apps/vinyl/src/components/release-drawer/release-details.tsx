@@ -12,7 +12,10 @@ export type ReleaseDetailsProps = ReturnType<typeof usePressing> & {
 	album: Album
 }
 
-/** One pressing of an album: its cover, the choice of the pressing, its facts, and its tracks. */
+/**
+ * One pressing of an album: its cover, its facts, and its tracks. An album with
+ * more than one pressing has the choice of the pressing over the facts.
+ */
 export function ReleaseDetails({
 	album,
 	pressings,
@@ -21,6 +24,10 @@ export function ReleaseDetails({
 	sameBarcode,
 	choosePressing,
 }: ReleaseDetailsProps) {
+	const hasChoice = pressings.length > 1
+
+	const note = pressing && splitNote(pressing)
+
 	return (
 		<RecordView
 			title={album.title}
@@ -30,19 +37,22 @@ export function ReleaseDetails({
 		>
 			{pressing && (
 				<Stack gap="lg">
-					<PressingField
-						pressings={pressings}
-						value={pressing}
-						onValueChange={choosePressing}
-						sameBarcode={sameBarcode}
-					/>
+					{hasChoice && (
+						<PressingField
+							pressings={pressings}
+							value={pressing}
+							onValueChange={choosePressing}
+							sameBarcode={sameBarcode}
+						/>
+					)}
 
 					<RecordFacts
 						lateGenres
 						record={{
 							...pressing,
-							// The field above has the note, so the facts tell only a color.
-							color: splitNote(pressing).color,
+							color: note?.color,
+							// The field above has the note, so the facts tell it only without the field.
+							pressing: hasChoice ? undefined : note?.pressing,
 							discs: release.data?.discs,
 							genres: release.data?.genres,
 						}}
