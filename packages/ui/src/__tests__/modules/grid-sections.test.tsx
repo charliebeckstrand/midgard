@@ -103,3 +103,11 @@ it.each<[string, Partial<GridProps<Row>>]>([
 
 	expect(sections()).toHaveLength(0)
 })
+
+it('shows the sections of a new function above the same rows', () => {
+	const { rerender } = renderUI(<SectionGrid />)
+
+	rerender(<SectionGrid rowSection={({ name }) => name.slice(0, 1)} />)
+
+	expect(sections().map((section) => section.textContent)).toEqual(['A', 'B', 'C'])
+})
