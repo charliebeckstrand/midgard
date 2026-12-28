@@ -466,6 +466,22 @@ describe('a shared page', () => {
 		expect(screen.getByRole('combobox', { name: 'Search' })).toHaveValue('pastel')
 	})
 
+	it('closes the search for the records of a folder', async () => {
+		setup()
+
+		press('Search')
+
+		fireEvent.change(await screen.findByRole('combobox', { name: 'Search' }), {
+			target: { value: 'rainbows' },
+		})
+
+		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
+
+		fireEvent.click(await screen.findByRole('link', { name: 'Living room' }))
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+	})
+
 	it('tells that a collection has no records, with no way to add one', () => {
 		setup({ records: [] })
 
