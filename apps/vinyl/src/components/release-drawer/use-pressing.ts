@@ -14,7 +14,7 @@ function joinPressings(...albums: Album[]): Pressing[] {
 }
 
 /**
- * The pressing of an album that the drawer shows, and the others to choose
+ * The pressing of an album that shows, and the others to choose
  * from. The search can match only some pressings of the album, so the full list
  * loads after the pressing. A pressing that the search matched is the first
  * choice: a catalog number or a barcode names it. Of these, one from the
@@ -43,7 +43,7 @@ export function usePressing(album: Album, scanned: boolean) {
 
 	return {
 		pressings,
-		/** The pressing that the drawer shows. */
+		/** The pressing that shows. */
 		pressing: pressings.find((one) => one.id === id),
 		/** The query of everything that the catalog tells about it. */
 		release,

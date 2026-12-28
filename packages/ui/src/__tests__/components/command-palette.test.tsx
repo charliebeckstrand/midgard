@@ -17,6 +17,7 @@ import {
 } from '../../components/command-palette'
 import { useCommandPaletteQuery } from '../../components/command-palette/use-command-palette-query'
 import { DialogHeader, DialogTitle } from '../../components/dialog'
+import { Drawer, DrawerPanel } from '../../components/drawer'
 import type { VirtualItemSource } from '../../hooks/a11y/use-a11y-roving'
 import { GlassSurfacesContext } from '../../primitives/glass/context'
 import { VirtualItemSourceContext } from '../../primitives/virtual/context'
@@ -2061,6 +2062,48 @@ describe('CommandPalette page', () => {
 		await waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus())
 
 		expect(screen.getByRole('combobox')).not.toHaveFocus()
+	})
+
+	it('leaves the shortcut alone while a drawer of the page is open over it', async () => {
+		const user = setupUser()
+
+		const onOpenChange = vi.fn()
+
+		const palette = (editing: boolean) => (
+			<CommandPalette
+				open
+				onOpenChange={onOpenChange}
+				page={
+					<>
+						<DialogTitle>Beta</DialogTitle>
+
+						<Drawer open={editing}>
+							<DrawerPanel aria-label="Edit">
+								<input aria-label="Notes" />
+							</DrawerPanel>
+						</Drawer>
+					</>
+				}
+			>
+				<CommandPaletteItem>Beta</CommandPaletteItem>
+			</CommandPalette>
+		)
+
+		const { rerender } = renderUI(palette(true))
+
+		await user.click(await screen.findByRole('textbox', { name: 'Notes' }))
+
+		await user.keyboard('{Control>}k{/Control}')
+
+		expect(onOpenChange).not.toHaveBeenCalled()
+
+		rerender(palette(false))
+
+		await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Notes' })).toBeNull())
+
+		await user.keyboard('{Control>}k{/Control}')
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
 	})
 })
 

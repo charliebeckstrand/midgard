@@ -32,7 +32,7 @@ function PressingOption({ pressing }: { pressing: Pressing }) {
 /** Props for {@link PressingField}. */
 export type PressingFieldProps = {
 	pressings: readonly Pressing[]
-	/** The pressing that the drawer shows. */
+	/** The pressing that shows. */
 	value: Pressing
 	onValueChange: (id: string) => void
 	/** Whether the pressings have one barcode, so the scan does not tell which one the reader has. */

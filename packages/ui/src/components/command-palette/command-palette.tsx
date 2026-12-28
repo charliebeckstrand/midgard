@@ -21,6 +21,7 @@ import { k } from '../../recipes/kata/command-palette'
 import type { DialogPanelVariants } from '../../recipes/kata/dialog'
 import { hasContent } from '../../utilities/children'
 import { isComposing } from '../../utilities/is-composing'
+import { isCoveredByOverlay } from '../../utilities/layer-stack'
 import { NO_HOVER_QUERY, matchesMediaQuery } from '../../utilities/media-query'
 import { ButtonCloseX } from '../button/button-close-x'
 import type { DialogHeight, DialogProps } from '../dialog'
@@ -157,7 +158,8 @@ export type CommandPaletteProps = Pick<DialogProps, 'open' | 'defaultOpen'> &
 		 * @defaultValue '$mod+KeyK'
 		 * @remarks Bound document-wide. A closed palette does not open from a form
 		 * field or a contenteditable element, so the key stays with what the reader
-		 * types in. An open palette closes from its own search field. One press
+		 * types in. An open palette closes from its own search field, but not while an
+		 * overlay is open over it, such as a drawer that a `page` opened. One press
 		 * toggles one palette: an open palette takes the press first, and a press
 		 * that an earlier handler took (`preventDefault`) toggles no palette.
 		 * The OS auto-repeat of a held shortcut and a keydown during an IME
@@ -267,10 +269,19 @@ export function CommandPalette({
 		return Object.fromEntries(keys.map((key) => [key, toggle]))
 	}, [triggerShortcut, open, setOpen])
 
+	// A `page` can open an overlay over the palette, such as a drawer with a form. A close of
+	// the palette would close that overlay too, and drop what the reader typed in it. The list
+	// tells where the palette is, because it stays in the document while the page hides the search.
+	const covered = () => {
+		const list = document.getElementById(listboxId)
+
+		return list !== null && isCoveredByOverlay(list)
+	}
+
 	// An open palette listens in the capture phase, so it takes the press before
 	// a closed palette on the page can open over it.
 	useKeybindings(triggerBindings, {
-		ignore: open ? IGNORE_TAKEN : IGNORE_TAKEN_OR_FIELD,
+		ignore: open ? (event) => IGNORE_TAKEN(event) || covered() : IGNORE_TAKEN_OR_FIELD,
 		capture: open,
 	})
 

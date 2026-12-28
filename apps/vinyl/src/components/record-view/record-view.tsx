@@ -63,7 +63,7 @@ export type RecordViewProps = {
 }
 
 /**
- * The body of the drawer of a record: its cover, its tracks, and its details.
+ * The body of an album or a record: its cover, its tracks, and its details.
  *
  * On a wide screen, the tracks are beside the cover, and the details are on the
  * right. On a phone, the details are under the cover, so a

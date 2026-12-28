@@ -110,7 +110,7 @@ export function RecordDetails({ record, onLeave }: RecordDetailsProps) {
 
 	const read = useRecordTracks(record)
 
-	// Tracks that load later show in a box that keeps its height, so the drawer does
+	// Tracks that load later show in a box that keeps its height, so the panel does
 	// not move. The box also stays when they are there.
 	const [tracksReady] = useState(read.tracks !== undefined)
 

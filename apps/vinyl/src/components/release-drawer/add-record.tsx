@@ -12,7 +12,7 @@ import { releaseDraft } from '../../utilities/release-draft'
 
 /** Props for {@link AddRecord}. */
 export type AddRecordProps = {
-	/** The id of the pressing that the drawer shows. */
+	/** The id of the pressing that shows. */
 	pressingId?: string
 	/** The pressing with its tracks, once it loads. */
 	release?: Release
