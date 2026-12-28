@@ -12,6 +12,8 @@ import { COVER_EDGE } from './cover-edge'
 export type CoverArtProps = {
 	/** The address of the picture. A record with no cover has none. */
 	src?: string
+	/** Whether the user picked the cover, which shows a ring around it. */
+	picked?: boolean
 	/** The size of the sleeve, such as `size-10`. */
 	className?: string
 	/** The cover is on screen when the page opens, so its picture loads before the others. */
@@ -22,7 +24,7 @@ export type CoverArtProps = {
  * The cover of a record beside its title, so it has no text of its own. A
  * record whose picture does not load shows an empty sleeve.
  */
-export function CoverArt({ src, className, eager = false }: CoverArtProps) {
+export function CoverArt({ src, picked, className, eager = false }: CoverArtProps) {
 	const [failed, setFailed] = useState<string>()
 
 	return (
@@ -34,6 +36,7 @@ export function CoverArt({ src, className, eager = false }: CoverArtProps) {
 			className={cn(
 				'relative shrink-0 overflow-hidden rounded-xs bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400',
 				COVER_EDGE,
+				picked && 'outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-500',
 				className,
 			)}
 		>

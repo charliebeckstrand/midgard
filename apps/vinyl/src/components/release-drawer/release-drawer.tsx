@@ -55,7 +55,8 @@ function AlbumPanel({
 				</AlbumHeading>
 			</DrawerHeader>
 
-			<DrawerBody>
+			{/* A tab stop from the start, as in the drawer of a record: the tracks can make it scroll. */}
+			<DrawerBody tabIndex={0}>
 				<ReleaseDetails album={album} {...choice} />
 			</DrawerBody>
 

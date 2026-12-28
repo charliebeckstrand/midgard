@@ -1,3 +1,5 @@
+'use client'
+
 import { FOCUS_RING } from 'shared/focus-ring'
 import { inPlaceClick } from 'shared/in-place-click'
 import { cn } from 'ui/core'
@@ -66,10 +68,8 @@ export function RecordWall({ records, recordHref, onOpen, selection }: RecordWal
 								<CoverArt
 									src={cover && coverUrl(cover, 500)}
 									eager={index < FIRST_COVERS}
-									className={cn(
-										'aspect-square w-full',
-										picked && 'outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-500',
-									)}
+									picked={picked}
+									className="aspect-square w-full"
 								/>
 
 								<div>
