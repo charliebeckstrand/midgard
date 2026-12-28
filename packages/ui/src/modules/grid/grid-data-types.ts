@@ -212,18 +212,23 @@ export type GridSortOptions = {
 	 */
 	cycle?: 'tri-state' | 'toggle'
 	/**
-	 * The look of the sort button that {@link GridDataProps.phoneColumns} puts in
-	 * the toolbar on a phone. The icon shows the direction. The accessible name
-	 * of the button has the title of the sorted column in each look.
+	 * The sort button that {@link GridDataProps.phoneColumns} puts in the toolbar
+	 * on a phone, where no header shows. The object form sets its look. The icon
+	 * shows the direction. The accessible name of the button has the title of the
+	 * sorted column in each look. `false` leaves the button out, for a page with a
+	 * sort control of its own. The headers still sort on a wide screen.
+	 * @defaultValue true
 	 */
-	toolbar?: {
-		/**
-		 * Shows the icon alone. `false` shows the title of the sorted column
-		 * beside the icon, or "Sort" while nothing sorts.
-		 * @defaultValue true
-		 */
-		iconOnly?: boolean
-	}
+	toolbar?:
+		| boolean
+		| {
+				/**
+				 * Shows the icon alone. `false` shows the title of the sorted column
+				 * beside the icon, or "Sort" while nothing sorts.
+				 * @defaultValue true
+				 */
+				iconOnly?: boolean
+		  }
 }
 
 /**
@@ -994,7 +999,8 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	 * grid too, so that a screen reader reads them in the order on screen. The controls of the row stay
 	 * beside the title. {@link GridDataProps.phoneLead} gives each column a line of its own, and centers
 	 * the controls on the row. The header row is hidden, so a sort menu takes its place
-	 * in the toolbar, and a filter menu when a column filters. Name each column that a
+	 * in the toolbar, and a filter menu when a column filters. {@link GridSortOptions.toolbar}
+	 * can leave the sort menu out. Name each column that a
 	 * person needs to choose a row, and leave the rest to the page that the row
 	 * opens.
 	 *

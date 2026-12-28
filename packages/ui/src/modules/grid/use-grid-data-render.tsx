@@ -236,7 +236,7 @@ export function useGridDataRender<T>(
 
 	const engineColumns = cursor.columns
 
-	const { sort, setSort, toggleSort, clearable, sortIconOnly } = useGridSort(sortConfig)
+	const { sort, setSort, toggleSort, clearable, sortButton, sortIconOnly } = useGridSort(sortConfig)
 
 	// Server-side (manual) sort pulses the rows at a reduced opacity from the moment
 	// the grid emits the sort change until the consumer hands back the reordered
@@ -930,6 +930,7 @@ export function useGridDataRender<T>(
 								sort,
 								setSort,
 								clearable,
+								sortButton,
 								sortIconOnly,
 								filters,
 							}}

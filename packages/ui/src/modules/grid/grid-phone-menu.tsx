@@ -34,21 +34,35 @@ export type GridPhoneMenuProps = {
 	setSort: (sort: GridSortState[]) => void
 	/** Whether the sort menu offers "Clear sort", as the third click of a column header does. */
 	clearable: boolean
+	/** Whether the toolbar has the sort button ({@link GridSortOptions.toolbar}). */
+	sortButton: boolean
 	/** Whether the sort button shows its icon alone ({@link GridSortOptions.toolbar}). */
 	sortIconOnly: boolean
 	/** The column filters, or `null` when no column filters. */
 	filters: GridColumnFilter | null
 }
 
+/** The columns of the sort menu: each one that sorts, or none for a toolbar with no sort button. */
+function sortableColumns({
+	columns,
+	sortButton,
+}: Pick<GridPhoneMenuProps, 'columns' | 'sortButton'>) {
+	return sortButton ? columns.filter((column) => column.sortable) : []
+}
+
 /**
- * Whether the phone layout has a control to show in the toolbar: a column that
- * sorts or a column that filters. @internal
+ * Whether the phone layout has a control to show in the toolbar: a sort menu
+ * with a column, or a column that filters. @internal
  */
 export function hasPhoneMenu({
 	columns,
+	sortButton,
 	filters,
-}: Pick<GridPhoneMenuProps, 'columns' | 'filters'>): boolean {
-	return columns.some((column) => column.sortable || filters?.canFilter(column.id))
+}: Pick<GridPhoneMenuProps, 'columns' | 'sortButton' | 'filters'>): boolean {
+	return (
+		sortableColumns({ columns, sortButton }).length > 0 ||
+		columns.some((column) => filters?.canFilter(column.id))
+	)
 }
 
 /** The visible columns whose filter constrains rows. @internal */
@@ -82,12 +96,13 @@ export function GridPhoneMenu({
 	sort,
 	setSort,
 	clearable,
+	sortButton,
 	sortIconOnly,
 	filters,
 }: GridPhoneMenuProps) {
 	const intl = useIntl()
 
-	const sortable = columns.filter((column) => column.sortable)
+	const sortable = sortableColumns({ columns, sortButton })
 
 	const filterable = columns.filter((column) => filters?.canFilter(column.id))
 
