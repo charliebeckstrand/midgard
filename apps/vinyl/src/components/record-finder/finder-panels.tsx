@@ -122,8 +122,6 @@ export function FinderPanels({
 					setEntry(barcode === null ? { title: search.query.trim() } : { title: '', barcode })
 
 					setForms((prev) => prev + 1)
-
-					close('search')
 				}}
 			/>
 
