@@ -129,7 +129,7 @@ const tiles = () => screen.getAllByRole('link').map((link) => link.textContent)
 const comesAfter = (element: Element, other: Element | undefined) =>
 	Boolean(other && other.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)
 
-it('changes from the covers to the Grid, and keeps the choice', () => {
+it('changes from the covers to the list, and keeps the choice', () => {
 	setup()
 
 	// The count is under the records, in the two views.
@@ -139,7 +139,7 @@ it('changes from the covers to the Grid, and keeps the choice', () => {
 
 	expect(comesAfter(count, screen.getAllByRole('link')[1])).toBe(true)
 
-	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
+	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
 
 	expect(comesAfter(count, screen.getByRole('grid', { name: 'Records' }))).toBe(true)
 
@@ -358,14 +358,14 @@ it('opens a record from its row, and the viewer from its cover', async () => {
 	expect(window.location.search).toBe('?record=r1')
 })
 
-it('sizes the covers of the Grid from the setting', async () => {
+it('sizes the covers of the list from the setting', async () => {
 	setup({ view: 'grid' })
 
 	const cover = () => screen.getByRole('button', { name: /Cover of In Rainbows/ })
 
 	expect(cover()).toHaveClass('size-15')
 
-	fireEvent.click(screen.getByRole('combobox', { name: 'Grid cover size' }))
+	fireEvent.click(screen.getByRole('combobox', { name: 'List cover size' }))
 
 	fireEvent.click(await screen.findByRole('option', { name: 'Large' }))
 
