@@ -216,6 +216,8 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 	])('puts a checkbox column that is $place before a picture, with even spaces', (props) => {
 		const { row, cell } = renderPhone({
 			columns: props.columns,
+			// A pin would move the checkbox column to the front.
+			pinning: undefined,
 			phoneLead: () => <i data-testid="lead" className="size-full" />,
 		})
 
