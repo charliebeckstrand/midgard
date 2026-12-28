@@ -94,15 +94,6 @@ async function search(text: string) {
 	return field
 }
 
-/** Presses the last row of the search, which opens the form, when it takes a press. */
-async function addByHand() {
-	const row = await screen.findByRole('option', { name: 'Add by hand' })
-
-	await waitFor(() => expect(row).not.toHaveAttribute('aria-disabled'))
-
-	fireEvent.click(row)
-}
-
 /** Opens the scanner and shows it a barcode. */
 async function scan() {
 	press('Scan')
@@ -206,11 +197,6 @@ describe('the search', () => {
 		fireEvent.change(field, { target: { value: 'rumours' } })
 
 		expect(album).toHaveAttribute('aria-disabled', 'true')
-
-		expect(screen.getByRole('option', { name: 'Add by hand' })).toHaveAttribute(
-			'aria-disabled',
-			'true',
-		)
 	})
 
 	it('keeps the albums of the last text, with no press, until the next ones load', async () => {
@@ -233,7 +219,7 @@ describe('the search', () => {
 		expect(album).toHaveAttribute('aria-disabled', 'true')
 	})
 
-	it('offers no press before the first albums load, so Enter opens no form', async () => {
+	it('offers no press before the first albums load, so Enter opens nothing', async () => {
 		vi.mocked(searchCatalog).mockReturnValue(new Promise(() => {}))
 
 		setup()
@@ -249,54 +235,44 @@ describe('the search', () => {
 		}
 	})
 
-	it('lists the scanner and then the form until the reader types', async () => {
+	it('lists the scanner alone until the reader types', async () => {
 		setup()
 
 		press('Search')
 
 		await screen.findByRole('option', { name: 'Scan a barcode' })
 
-		expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual([
-			'Scan a barcode',
-			'Add by hand',
-		])
+		expect(screen.getAllByRole('option')).toHaveLength(1)
 	})
 
-	it.each([
-		['albums', [makeAlbum()]],
-		['no albums', []],
-	])('ends with the form after %s', async (_, albums) => {
-		vi.mocked(searchCatalog).mockResolvedValue(albums)
-
+	it('lists the albums alone', async () => {
 		setup()
 
 		await search('rainbows')
 
-		await screen.findByRole('option', { name: 'Add by hand' })
+		await screen.findByRole('option', { name: /In Rainbows/ })
 
-		expect(screen.getAllByRole('option').at(-1)).toHaveTextContent('Add by hand')
+		expect(screen.getAllByRole('option')).toHaveLength(1)
 	})
 
-	it.each([
-		['the catalog has no albums', () => vi.mocked(searchCatalog).mockResolvedValue([])],
-		['the catalog is busy', () => vi.mocked(searchCatalog).mockRejectedValue(new Error('busy'))],
-	])('takes no press while the reader types again after %s', async (_, answer) => {
-		answer()
+	it('takes no press on the scanner while the reader types again after a search with no albums', async () => {
+		vi.mocked(searchCatalog).mockResolvedValue([])
 
 		setup()
 
 		const field = await search('rainbows')
 
-		await screen.findByRole('option', { name: 'Add by hand' })
+		const row = await screen.findByRole('option', { name: 'Scan a barcode' })
+
+		// The note, and the scanner.
+		expect(screen.getAllByRole('option')).toHaveLength(2)
 
 		fireEvent.change(field, { target: { value: 'rumours' } })
 
-		for (const row of screen.getAllByRole('option')) {
-			expect(row).toHaveAttribute('aria-disabled', 'true')
-		}
+		expect(row).toHaveAttribute('aria-disabled', 'true')
 	})
 
-	it('tells that the catalog is busy, and still offers the form', async () => {
+	it('tells that the catalog is busy', async () => {
 		vi.mocked(searchCatalog).mockRejectedValue(new Error('busy'))
 
 		setup()
@@ -307,9 +283,7 @@ describe('the search', () => {
 			await screen.findByRole('option', { name: /MusicBrainz is busy\. ?Trying again/ }),
 		).toBeInTheDocument()
 
-		await addByHand()
-
-		expect(await screen.findByRole('dialog', { name: 'Add by hand' })).toBeInTheDocument()
+		expect(screen.getAllByRole('option')).toHaveLength(1)
 	})
 
 	it('opens the scanner', async () => {
@@ -632,167 +606,6 @@ describe('the search of the collection', () => {
 		expect(searchCatalog).toHaveBeenCalledExactlyOnceWith('rainbows', expect.anything())
 
 		expect(screen.getByRole('radio', { name: 'Everywhere' })).toBeChecked()
-	})
-})
-
-describe('a record by hand', () => {
-	/** Opens the form from the search, and gives its fields. */
-	async function openForm(text: string) {
-		await search(text)
-
-		await addByHand()
-
-		const form = within(await screen.findByRole('dialog', { name: 'Add by hand' }))
-
-		// The search is on the page until it has faded out.
-		await waitFor(() => expect(screen.queryByRole('combobox', { hidden: true })).toBeNull())
-
-		return {
-			title: form.getByRole('textbox', { name: /Title/ }),
-			artist: form.getByRole('textbox', { name: /Artist/ }),
-			add: form.getByRole('button', { name: 'Add' }),
-		}
-	}
-
-	it('refuses a title and an artist of spaces, as it does empty ones', async () => {
-		setup()
-
-		const { title, artist, add } = await openForm('Demo')
-
-		fireEvent.change(title, { target: { value: ' ' } })
-
-		fireEvent.change(artist, { target: { value: ' ' } })
-
-		fireEvent.click(add)
-
-		expect(await screen.findAllByText('Fill in this field.')).toHaveLength(2)
-
-		expect(createRecord).not.toHaveBeenCalled()
-	})
-
-	it('takes no text that is too long for Mimir', async () => {
-		setup()
-
-		const { title, artist } = await openForm('a'.repeat(2001))
-
-		expect(title).toHaveValue('a'.repeat(2000))
-
-		expect(title).toHaveAttribute('maxlength', '2000')
-
-		expect(artist).toHaveAttribute('maxlength', '2000')
-	})
-
-	it('starts with the text of the search, and opens the stored record in the open folder', async () => {
-		window.history.replaceState(null, '', '/?folder=office')
-
-		setup()
-
-		const { title, artist, add } = await openForm(' Demo tape ')
-
-		expect(title).toHaveValue('Demo tape')
-
-		fireEvent.click(add)
-
-		await waitFor(() => expect(artist).toBeInvalid())
-
-		expect(createRecord).not.toHaveBeenCalled()
-
-		fireEvent.change(artist, { target: { value: ' The Neighbors ' } })
-
-		fireEvent.click(add)
-
-		await waitFor(() => expect(window.location.search).toBe('?folder=office&record=r1'))
-
-		expect(createRecord).toHaveBeenCalledExactlyOnceWith({
-			folderId: 'office',
-			title: 'Demo tape',
-			artist: 'The Neighbors',
-			genres: [],
-			tracks: [],
-			photos: [],
-			rating: 0,
-		})
-
-		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-	})
-
-	it('keeps the barcode that the catalog does not have', async () => {
-		setup()
-
-		const { title, artist, add } = await openForm('8 80882-162313')
-
-		expect(title).toHaveValue('')
-
-		fireEvent.change(title, { target: { value: 'Demo tape' } })
-
-		fireEvent.change(artist, { target: { value: 'The Neighbors' } })
-
-		fireEvent.click(add)
-
-		await waitFor(() =>
-			expect(createRecord).toHaveBeenCalledExactlyOnceWith(
-				expect.objectContaining({ barcode: BARCODE }),
-			),
-		)
-	})
-
-	it('starts a new form for another text over an open one', async () => {
-		setup()
-
-		await openForm('Demo tape')
-
-		fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK', ctrlKey: true })
-
-		fireEvent.change(await screen.findByRole('combobox', { name: 'Search' }), {
-			target: { value: BARCODE },
-		})
-
-		await addByHand()
-
-		const form = within(await screen.findByRole('dialog', { name: 'Add by hand' }))
-
-		await waitFor(() => expect(form.getByRole('textbox', { name: /Title/ })).toHaveValue(''))
-	})
-
-	it.each([
-		['while the form closes', () => {}],
-		['after the form closed', () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())],
-	])('opens no record for an add that ends %s', async (_, leave) => {
-		let answer: (record: FullRecord) => void = () => {}
-
-		vi.mocked(createRecord).mockReturnValue(
-			new Promise((resolve) => {
-				answer = resolve
-			}),
-		)
-
-		setup()
-
-		const { artist, add } = await openForm('Demo tape')
-
-		fireEvent.change(artist, { target: { value: 'The Neighbors' } })
-
-		fireEvent.click(add)
-
-		await waitFor(() => expect(createRecord).toHaveBeenCalledOnce())
-
-		fireEvent.keyDown(artist, { key: 'Escape' })
-
-		await leave()
-
-		await act(async () => answer(makeRecord()))
-
-		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-
-		expect(window.location.search).toBe('')
-	})
-
-	it('waits for the list of the collection', async () => {
-		setup(<HeaderFinder />, null)
-
-		const { add } = await openForm('Demo tape')
-
-		expect(add).toBeDisabled()
 	})
 })
 

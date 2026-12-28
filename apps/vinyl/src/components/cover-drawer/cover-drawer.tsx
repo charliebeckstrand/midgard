@@ -137,7 +137,7 @@ function UploadTile({
 
 type CoversQuery = ReturnType<typeof useCoveredPressings> | ReturnType<typeof useRelease>
 
-/** Whether an answer can still come. A record that the user wrote asks the catalog nothing, so its query is idle. */
+/** Whether an answer can still come. A record that has no match in the catalog asks it nothing, so its query is idle. */
 function isAwaited({ isPending, fetchStatus }: CoversQuery): boolean {
 	return isPending && fetchStatus !== 'idle'
 }

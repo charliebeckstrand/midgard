@@ -5,10 +5,7 @@ import type { Dispatch, SetStateAction } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { albumSearchQuery } from '../../queries/catalog-queries'
-import { readBarcode } from '../../utilities/catalog-query'
 import { BarcodeScanner } from '../barcode-scanner'
-import type { HandEntry } from '../hand-drawer'
-import { HandDrawer } from '../hand-drawer'
 import { RecordSearch } from '../record-search'
 import type { PickedAlbum } from '../release-drawer'
 import { ReleaseDrawer } from '../release-drawer'
@@ -26,9 +23,8 @@ export type FinderPanelsProps = {
 }
 
 /**
- * The search, the scanner, the drawer of a record, and the form of a record
- * that the catalog does not have. A scan that matches one album opens it over
- * the scanner. A close goes back to the camera for the next sleeve, and so does
+ * The search, the scanner, and the drawer of an album. A scan that matches one
+ * album opens it over the scanner. A close goes back to the camera for the next sleeve, and so does
  * an add, which shows the record in a card over the camera. Any other scan goes
  * on in the search, which tells what happened.
  */
@@ -46,12 +42,6 @@ export function FinderPanels({
 	const [finding, setFinding] = useState(false)
 
 	const [addedId, setAddedId] = useState<string | null>(null)
-
-	const [entry, setEntry] = useState<HandEntry | null>(null)
-
-	// The count of the forms by hand. Each one is new, also over an open one, so
-	// it keeps no text and no add of the last one.
-	const [forms, setForms] = useState(0)
 
 	const { openRecord } = useCollectionAddress()
 
@@ -116,13 +106,6 @@ export function FinderPanels({
 				onPick={(album) => setPicked({ album, scanned: false })}
 				onPickRecord={openRecord}
 				onScan={() => onViewChange('scan')}
-				onAddByHand={() => {
-					const barcode = readBarcode(search.query)
-
-					setEntry(barcode === null ? { title: search.query.trim() } : { title: '', barcode })
-
-					setForms((prev) => prev + 1)
-				}}
 			/>
 
 			<BarcodeScanner
@@ -152,17 +135,6 @@ export function FinderPanels({
 					setPicked(null)
 
 					onViewChange(null)
-				}}
-			/>
-
-			<HandDrawer
-				key={forms}
-				entry={entry}
-				onClose={() => setEntry(null)}
-				onAdded={(record) => {
-					setEntry(null)
-
-					openRecord(record.id)
 				}}
 			/>
 		</>

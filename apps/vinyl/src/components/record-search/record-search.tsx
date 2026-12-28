@@ -34,8 +34,6 @@ export type RecordSearchProps = {
 	onPickRecord: (id: string) => void
 	/** Fires when the reader picks the scanner. The search then closes. */
 	onScan: () => void
-	/** Fires when the reader wants to write a record that the catalog does not have. The search then closes. */
-	onAddByHand: () => void
 }
 
 /**
@@ -55,7 +53,6 @@ export function RecordSearch({
 	onPick,
 	onPickRecord,
 	onScan,
-	onAddByHand,
 }: RecordSearchProps) {
 	const settle = useTimeout()
 
@@ -99,13 +96,7 @@ export function RecordSearch({
 			}
 		>
 			{scope === 'all' ? (
-				<CatalogRows
-					query={query}
-					asked={asked}
-					onPick={onPick}
-					onScan={onScan}
-					onAddByHand={onAddByHand}
-				/>
+				<CatalogRows query={query} asked={asked} onPick={onPick} onScan={onScan} />
 			) : (
 				<LibraryRows onPick={onPickRecord} onSearchAll={() => changeScope('all')} />
 			)}
