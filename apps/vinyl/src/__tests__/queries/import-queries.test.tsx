@@ -159,7 +159,9 @@ describe('useImportRecords', () => {
 		})
 	})
 
-	it('takes a snapshot before it changes anything', async () => {
+	it('takes a snapshot of the records before it changes anything', async () => {
+		vi.mocked(fetchRecords).mockResolvedValue([makeRecord()])
+
 		const calls: string[] = []
 
 		vi.mocked(takeSnapshot).mockImplementation(async () => {
@@ -185,7 +187,17 @@ describe('useImportRecords', () => {
 		expect(calls).toEqual(['snapshot', 'folder', 'records'])
 	})
 
+	it('takes no snapshot of a collection with no record', async () => {
+		await setupImport().send(makeEntry('Aja', 'Attic'))
+
+		expect(importRecords).toHaveBeenCalledOnce()
+
+		expect(takeSnapshot).not.toHaveBeenCalled()
+	})
+
 	it('adds nothing when the snapshot fails', async () => {
+		vi.mocked(fetchRecords).mockResolvedValue([makeRecord()])
+
 		vi.mocked(takeSnapshot).mockRejectedValue(new RequestError('No.', 500))
 
 		await expect(setupImport().send(makeEntry('Aja', 'Attic'))).rejects.toThrow('No.')
@@ -295,7 +307,7 @@ describe('useImportRecords', () => {
 	})
 
 	it('starts an import when the last one ends, so that a file sent twice adds each record once', async () => {
-		const stored: VinylRecord[] = []
+		const stored: VinylRecord[] = [makeRecord()]
 
 		vi.mocked(fetchRecords).mockImplementation(async () => [...stored])
 

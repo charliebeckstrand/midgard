@@ -170,7 +170,7 @@ it('tells that there is no snapshot', async () => {
 	const dialog = await openFromMenu()
 
 	expect(
-		await within(dialog).findByText('No snapshots yet. An import saves one.'),
+		await within(dialog).findByText('No snapshots yet. The next import saves one.'),
 	).toBeInTheDocument()
 })
 

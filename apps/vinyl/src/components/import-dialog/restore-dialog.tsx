@@ -74,7 +74,7 @@ function SnapshotList({ query: { data, isError }, restoring, onRestore }: Snapsh
 	}
 
 	if (data.length === 0) {
-		return <Text tone="muted">No snapshots yet. An import saves one.</Text>
+		return <Text tone="muted">No snapshots yet. The next import saves one.</Text>
 	}
 
 	return (
