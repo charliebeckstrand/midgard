@@ -138,6 +138,27 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 		).toBeNear(edge, HALF_PIXEL)
 	})
 
+	it('puts one gap between the search field, the sort icon, and the filter icon', () => {
+		const { container } = renderPhone({
+			columns: columns.map((column) =>
+				column.id === 'city' ? { ...column, sortable: true, filterable: true } : column,
+			),
+			columnFilters: { defaultValue: [] },
+			search: {},
+		})
+
+		const [sort, filter] = [
+			...getSlot(container, 'grid-phone-menu').querySelectorAll('[data-slot="icon"]'),
+		].map((icon) => icon.getBoundingClientRect()) as [DOMRect, DOMRect]
+
+		const field = getSlot(container, 'control-frame').getBoundingClientRect()
+
+		// The `lg` gap at the `md` step.
+		expect(sort.left - field.right).toBeNear(16, HALF_PIXEL)
+
+		expect(filter.left - sort.right).toBeNear(16, HALF_PIXEL)
+	})
+
 	it('puts the columns of a list at the end on a line of their own', () => {
 		const { cell } = renderPhone({ phoneColumns: ['name', 'gap', 'id', ['count', 'last']] })
 
