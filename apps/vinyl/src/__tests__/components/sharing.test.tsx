@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'auth'
 import { seed } from 'shared/queries'
 import { writeCookie } from 'ui/core'
 import { AppearanceProvider } from 'ui/providers/appearance'
 import { UIProvider } from 'ui/providers/ui'
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchSharedTracks } from '../../api/catalog-api'
 import { fetchSharedRecord } from '../../api/shared-api'
 import { saveSharing } from '../../api/sharing-api'
@@ -212,14 +212,6 @@ describe('a shared page', () => {
 
 	it('leaves the long press of a cover to the browser', () => {
 		vi.useFakeTimers()
-
-		onTestFinished(() => {
-			cleanup()
-
-			vi.runAllTimers()
-
-			vi.useRealTimers()
-		})
 
 		setup()
 
