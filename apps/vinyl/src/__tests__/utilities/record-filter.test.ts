@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { VinylRecord } from '../../types'
 import type { RecordFilter } from '../../utilities/record-filter'
-import { FILTERS, filterRecords, listPicks, readFilter } from '../../utilities/record-filter'
+import {
+	FILTERS,
+	filterRecords,
+	hasPicks,
+	listPicks,
+	readFilter,
+} from '../../utilities/record-filter'
 import { makeRecord } from '../fixtures'
 
 const rumours = makeRecord({
@@ -74,6 +80,14 @@ describe('listPicks', () => {
 	it('keeps a pick of the filter that no record matches', () => {
 		expect(listPicks('decade', records, { decade: ['1950'] })).toEqual(['1970', '1960', '1950'])
 	})
+})
+
+it('has a pick only while a key holds one', () => {
+	expect(hasPicks({ genre: ['jazz'] })).toBe(true)
+
+	expect(hasPicks({ genre: [], decade: undefined })).toBe(false)
+
+	expect(hasPicks({})).toBe(false)
 })
 
 it('reads the filter of an address, and leaves out a word that is no pick', () => {

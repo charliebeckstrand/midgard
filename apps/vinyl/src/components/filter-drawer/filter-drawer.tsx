@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Button } from 'ui/button'
 import { Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
 import { Field, Label } from 'ui/fieldset'
@@ -12,7 +13,13 @@ import { Flex } from 'ui/structure/flex'
 import type { VinylRecord } from '../../types'
 import { formatRecordCount } from '../../utilities/record-count'
 import type { FilterKey, RecordFilter } from '../../utilities/record-filter'
-import { FILTERS, FILTER_KEYS, filterRecords, listPicks } from '../../utilities/record-filter'
+import {
+	FILTERS,
+	FILTER_KEYS,
+	filterRecords,
+	hasPicks,
+	listPicks,
+} from '../../utilities/record-filter'
 
 /** Props for {@link FilterDrawer}. */
 export type FilterDrawerProps = {
@@ -37,6 +44,10 @@ function FilterForm({ records, filter, onFilter }: Omit<FilterDrawerProps, 'open
 	const [draft, setDraft] = useState(filter)
 
 	const count = filterRecords(records, draft).length
+
+	const canClear = hasPicks(draft)
+
+	const showButton = useRef<HTMLButtonElement>(null)
 
 	return (
 		<>
@@ -71,11 +82,26 @@ function FilterForm({ records, filter, onFilter }: Omit<FilterDrawerProps, 'open
 
 			<DrawerFooter>
 				<Flex gap="sm" justify="end" full>
-					<Button variant="plain" onClick={() => setDraft({})}>
-						Clear filters
-					</Button>
+					{canClear && (
+						<Button
+							variant="plain"
+							onClick={() => {
+								flushSync(() => setDraft({}))
 
-					<Button color="blue" disabled={count === 0} onClick={() => onFilter(draft)}>
+								// This button goes with the picks, so the focus goes to the one that stays.
+								showButton.current?.focus()
+							}}
+						>
+							Clear filters
+						</Button>
+					)}
+
+					<Button
+						ref={showButton}
+						color="blue"
+						disabled={canClear && count === 0}
+						onClick={() => onFilter(draft)}
+					>
 						Show {formatRecordCount(count)}
 					</Button>
 				</Flex>

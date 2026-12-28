@@ -22,7 +22,7 @@ import { useSharing } from '../../queries/sharing-queries'
 import type { Sharing, VinylFolder, VinylRecord } from '../../types'
 import { scopeRecords } from '../../utilities/collection-scope'
 import { formatRecordCount } from '../../utilities/record-count'
-import { filterRecords } from '../../utilities/record-filter'
+import { filterRecords, hasPicks } from '../../utilities/record-filter'
 import { sortRecords } from '../../utilities/record-sort'
 import { CollectionBar } from '../collection-bar'
 import { useCollectionSettings } from '../collection-settings'
@@ -207,7 +207,7 @@ export function Collection({
 
 	if (records.length === 0) return <EmptyCollection />
 
-	const isFiltered = Object.keys(filter).length > 0
+	const isFiltered = hasPicks(filter)
 
 	const endSelection = () => {
 		// The card goes with its buttons, so the focus goes to the box that stays.

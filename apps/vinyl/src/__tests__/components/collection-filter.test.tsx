@@ -137,11 +137,50 @@ it('does not show a filter that no record matches', async () => {
 
 	fireEvent.click(drawer.getByRole('button', { name: 'Clear filters' }))
 
-	fireEvent.click(drawer.getByRole('button', { name: 'Show 3 records' }))
+	const show = drawer.getByRole('button', { name: 'Show 3 records' })
+
+	// The button that had the focus is gone.
+	expect(show).toHaveFocus()
+
+	fireEvent.click(show)
 
 	expect(window.location.search).toBe('')
 
 	expect(tiles()).toHaveLength(3)
+})
+
+it('offers to clear the filters only while a field has a pick', async () => {
+	setup()
+
+	const drawer = await openFilter()
+
+	expect(drawer.queryByText('Clear filters')).not.toBeInTheDocument()
+
+	fireEvent.click(drawer.getByRole('combobox', { name: 'Decade' }))
+
+	const seventies = await screen.findByRole('option', { name: '1970s' })
+
+	fireEvent.click(seventies)
+
+	expect(drawer.getByText('Clear filters')).toBeInTheDocument()
+
+	fireEvent.click(seventies)
+
+	expect(drawer.queryByText('Clear filters')).not.toBeInTheDocument()
+})
+
+it('clears the filter of a folder with no records', async () => {
+	setup('/?folder=office&decade=1970')
+
+	const drawer = await openFilter()
+
+	expect(drawer.getByRole('button', { name: 'Show 0 records' })).toBeDisabled()
+
+	fireEvent.click(drawer.getByRole('button', { name: 'Clear filters' }))
+
+	fireEvent.click(drawer.getByRole('button', { name: 'Show 0 records' }))
+
+	expect(window.location.search).toBe('?folder=office')
 })
 
 it('keeps a pick of the address in its list after the user removes it', async () => {
