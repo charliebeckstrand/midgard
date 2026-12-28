@@ -53,6 +53,9 @@ describe('a fake clock with a throw in the setup', { shuffle: false }, () => {
 			vi.useFakeTimers()
 
 			leave()
+
+			// The config fails a case with no assertion, and the setup must fail this one.
+			expect(vi.isFakeTimers()).toBe(true)
 		})
 
 		it('leaves no fake clock to the next case', () => {
