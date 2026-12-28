@@ -39,6 +39,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | The stacking of a `Mark` in travel | `kasane.travel` | `mark-travel-stacking-boundary.test.ts` |
 | Grab cursors | `hannou.grab` | `grab-cursor-boundary.test.ts` |
 | The release of a Space that lifts or drops an item | `useSortableSpace` | `file-upload-grid.test.tsx` |
+| The moves of a sortable item with no drag (WCAG 2.5.7) | `MenuMoveGrip`, or `MenuMoveSurface` for an item with no grip, in `components/menu/menu-move.tsx` | `floating-ui/menu-move-grip.test.tsx`, `file-upload-grid.test.tsx` |
 | Stop of the scroll chain (§5.17) | `narabi.overscroll` | `overscroll-boundary.test.ts` |
 | Touch gap between hit areas | `touch-gap-*` in `core/touch/gap.ts` | `touch-gap-boundary.test.ts` |
 | A grid of hit areas at 44px pitch | `touch-pitch` in `core/touch/pitch.ts` | `touch-pitch-boundary.test.ts` |
@@ -54,6 +55,7 @@ When a second component needs a behavior that one component holds, move it to a 
 | The reduced-motion setting | `usePrefersReducedMotion`, `usePrefersReducedMotionReader` | `no-motion-reduced-motion-hook` |
 | A number that a shell module animates | `animateNumber` | `bundle-budget.test.ts` |
 | An element that Motion animates | `m` under a `MotionRoot` | `no-full-motion-component` |
+| The slide of an overlay panel or a toast, and the dim under a panel | `createPanelTravel` in `primitives/panel/panel-travel.ts` | `motion/panel-travel.test.tsx` |
 | A boolean ARIA or `data-*` attribute | `ariaAttr`, `dataAttr` | `no-hand-written-bool-attr` |
 | A React context | `createContext` in `core/create-context.ts` | `no-react-create-context` |
 | A focus that the library moves | `focusFromInput` | `no-bare-focus-call` |

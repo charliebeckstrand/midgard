@@ -46,3 +46,7 @@ The TSDoc of `rootMarks` and of `AppProviders` gives the mechanism.
 3.14 A failure state of a unit shows a short message in muted text, such as "Couldn't load this PDF".
 The message uses the words of the reader.
 It shows no status code, no exception name, and no hint to fix the network.
+
+3.15 In an app and in `shared`, a panel closes with the X of its header (`closable`).
+A panel with no actions takes `footer={false}`.
+A form with a Cancel button keeps it beside the submit button, and its header can leave out the X.

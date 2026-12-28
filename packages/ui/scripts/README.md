@@ -21,6 +21,9 @@ Thus each relative import that a script reaches at run time names its `.ts` file
 The walk also reaches files in `src`, such as `server/root-marks.ts`.
 `node-scripts-boundary.test.ts` holds the rule, also for each Tailwind plugin that `ui/tailwind.css` loads.
 
+`source/breakpoint-classes.ts` lists the breakpoint classes that `styles/tailwind.css` names for Tailwind.
+`inline-breakpoint-classes-boundary.test.ts` holds that list to the classes that Tailwind builds.
+
 ---
 
 **See also:** [`../REFERENCE.md`](../REFERENCE.md), [`../../../.github/workflows/README.md`](../../../.github/workflows/README.md).
