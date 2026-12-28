@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFolder, fetchFolders, moveRecords } from '../../api/folders-api'
 import { fetchRecords, removeRecords } from '../../api/records-api'
 import { Collection } from '../../components/collection'
@@ -97,6 +97,15 @@ function setup(address = '/', cookie = gridCookie) {
 		</AppProviders>,
 	)
 }
+
+// The code of the Grid loads on its first render, so the tests start with it loaded.
+beforeAll(async () => {
+	setup()
+
+	await screen.findByRole('grid')
+
+	cleanup()
+})
 
 /** The card of the selection, or `null` with none. */
 const bar = () => screen.queryByRole('group', { name: /selected$/ })

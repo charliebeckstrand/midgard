@@ -1,11 +1,11 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useRef, useState } from 'react'
+import { lazy, useDeferredValue, useEffect, useRef, useState } from 'react'
 import type { Seed } from 'shared/queries'
 import { Button } from 'ui/button'
 import { cn } from 'ui/core'
-import { useA11yAnnouncements } from 'ui/hooks'
+import { useA11yAnnouncements, useIdleLoad, useIntentLoad } from 'ui/hooks'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
@@ -26,12 +26,18 @@ import { useCollectionSettings } from '../collection-settings'
 import { EmptyCollection } from '../empty-collection'
 import { FilterChips } from '../filter-chips'
 import { FilterDrawer } from '../filter-drawer'
-import { RecordDrawer } from '../record-drawer'
+import type { RecordDrawerProps } from '../record-drawer'
 import type { RecordGridProps } from '../record-grid'
-import { RecordGrid } from '../record-grid'
 import type { RecordWallProps } from '../record-wall'
 import { RecordWall } from '../record-wall'
 import { SelectionBar } from '../selection-bar'
+
+const loadGrid = () => import('../record-grid')
+
+/** The Grid is a large part of the code of the page, and the covers do not need it. The server still renders it, for a user who chose it. */
+const RecordGrid = lazy(() => loadGrid().then((module) => ({ default: module.RecordGrid })))
+
+const loadDrawer = () => import('../record-drawer')
 
 /** A page with no record, and the way out of it. */
 function NoRecords({ text, children }: { text: string; children: ReactNode }) {
@@ -44,6 +50,20 @@ function NoRecords({ text, children }: { text: string; children: ReactNode }) {
 			</Stack>
 		</Flex>
 	)
+}
+
+/** The drawer of the open record, once its code loads. */
+function OpenRecord(props: RecordDrawerProps) {
+	const { module, preload } = useIntentLoad(loadDrawer)
+
+	const open = props.record !== undefined
+
+	// The address can open a record before the idle load.
+	useEffect(() => {
+		if (open) preload()
+	}, [open, preload])
+
+	return module && <module.RecordDrawer {...props} />
 }
 
 /** Props for {@link ShownRecords}. */
@@ -149,7 +169,10 @@ export function Collection({
 
 	const shown = sortRecords(filterRecords(all, filter), settings.sort)
 
-	const inGrid = settings.view === 'grid'
+	// The covers stay until the Grid is ready, also while its code loads. The switch of the bar changes at once.
+	const inGrid = useDeferredValue(settings.view) === 'grid'
+
+	useIdleLoad(loadGrid)
 
 	const selection = useRecordSelection(
 		shown,
@@ -258,7 +281,7 @@ export function Collection({
 				</>
 			)}
 
-			<RecordDrawer record={records.find((record) => record.id === openId)} onClose={closeRecord} />
+			<OpenRecord record={records.find((record) => record.id === openId)} onClose={closeRecord} />
 		</div>
 	)
 }

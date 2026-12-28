@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider, CoverSizeField } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
@@ -92,6 +92,15 @@ function setup(change?: Partial<CollectionSettings>) {
 		</QueryClientProvider>,
 	)
 }
+
+// The code of the Grid loads on its first render, so the tests start with it loaded.
+beforeAll(async () => {
+	setup({ view: 'grid' })
+
+	await screen.findByRole('grid')
+
+	cleanup()
+})
 
 /** The titles of the rows, from the first to the last. */
 const rowTitles = () =>

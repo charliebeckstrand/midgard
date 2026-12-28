@@ -1,0 +1,61 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { AppProviders } from 'shared/providers'
+import { seed } from 'shared/queries'
+import { expect, it, vi } from 'vitest'
+import { Collection } from '../../components/collection'
+import { CollectionSettingsProvider } from '../../components/collection-settings'
+import { FolderActionsProvider } from '../../components/folder-actions'
+import { ImportProvider } from '../../components/import-dialog'
+import { RecordFinderProvider } from '../../components/record-finder'
+import { FOLDERS, makeRecord } from '../fixtures'
+
+/** Holds the code of the Grid back until a test lets it load. */
+const code = vi.hoisted(() => {
+	let release = () => {}
+
+	const loaded = new Promise<void>((resolve) => {
+		release = resolve
+	})
+
+	return { loaded, release }
+})
+
+vi.mock('../../components/record-grid', async (importActual) => {
+	await code.loaded
+
+	return importActual()
+})
+
+vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []) }))
+
+vi.mock('next/navigation', () => import('../next-address'))
+
+it('keeps the covers until the code of the Grid loads', async () => {
+	render(
+		<AppProviders>
+			<CollectionSettingsProvider cookie={undefined}>
+				<FolderActionsProvider>
+					<ImportProvider>
+						<RecordFinderProvider>
+							<Collection records={seed([makeRecord()])} folders={seed(FOLDERS)} />
+						</RecordFinderProvider>
+					</ImportProvider>
+				</FolderActionsProvider>
+			</CollectionSettingsProvider>
+		</AppProviders>,
+	)
+
+	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
+
+	// The switch answers the press at once.
+	expect(screen.getByRole('tab', { name: 'Grid' })).toHaveAttribute('aria-selected', 'true')
+
+	expect(screen.getByRole('link', { name: /In Rainbows/ })).toBeVisible()
+
+	code.release()
+
+	expect(await screen.findByRole('grid', { name: 'Records' })).toBeInTheDocument()
+
+	await waitFor(() => expect(screen.queryByRole('link', { name: /In Rainbows/ })).toBeNull())
+})

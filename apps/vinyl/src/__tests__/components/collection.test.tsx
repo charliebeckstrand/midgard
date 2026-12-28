@@ -441,3 +441,36 @@ it('opens the photos of the user in a viewer apart from the cover', async () => 
 		photo.url,
 	)
 })
+
+it('opens the record of the address before the browser is idle', async () => {
+	vi.stubGlobal('requestIdleCallback', vi.fn())
+
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	expect(await screen.findByRole('dialog')).toHaveTextContent('In Rainbows')
+})
+
+it('loads the first covers before the others', () => {
+	const covers = Array.from({ length: 8 }, (_, index) => ({
+		...rainbows,
+		id: `r${index}`,
+		cover: { kind: 'release' as const, id: `c${index}` },
+	}))
+
+	setup(covers)
+
+	const pictures = [...document.querySelectorAll('a img')]
+
+	const early = pictures.map((picture) => [
+		picture.getAttribute('loading'),
+		picture.getAttribute('fetchpriority'),
+	])
+
+	expect(early).toEqual([
+		...Array.from({ length: 6 }, () => ['eager', 'high']),
+		['lazy', null],
+		['lazy', null],
+	])
+})
