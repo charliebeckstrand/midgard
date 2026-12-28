@@ -88,7 +88,16 @@ describe('Page', () => {
 
 		expect(shell.getByRole('button', { name: 'Account' })).toBeInTheDocument()
 
-		expect(shell.getByRole('status')).toHaveTextContent('Loading your records')
+		const loader = shell.getByRole('status')
+
+		expect(loader).toHaveTextContent('Loading your records')
+
+		expect(loader).toHaveAttribute('data-slot', 'loading-grid')
+
+		expect(loader).toHaveAttribute('data-density', 'xl')
+
+		// The Aurora color turns its hue.
+		expect(loader).toHaveClass('motion-safe:animate-[var(--animate-focus-hue)]')
 
 		answer([makeRecord()])
 

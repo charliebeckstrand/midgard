@@ -129,6 +129,9 @@ it('changes from the covers to the Grid, and keeps the choice', () => {
 
 	expect(comesAfter(count, screen.getByRole('grid', { name: 'Records' }))).toBe(true)
 
+	// The Grid has no space of its own under it, so the space of the count is equal on its two sides.
+	expect(count).toHaveClass('py-4')
+
 	expect(rowTitles()).toEqual(['Pastel Blues', 'In Rainbows'])
 
 	expect(document.cookie).toContain(encodeURIComponent('"view":"grid"'))

@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getAlbum, getCoveredPressings, getRelease, searchAlbums } from '../../server/catalog'
+import {
+	getAlbum,
+	getAlbumTracks,
+	getCoveredPressings,
+	getRelease,
+	searchAlbums,
+} from '../../server/catalog'
 import { makeCatalogRelease } from '../fixtures'
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn() }))
@@ -125,6 +131,31 @@ describe('getCoveredPressings', () => {
 		request.mockResolvedValue(new Response(null, { status: 404 }))
 
 		expect(await run(getCoveredPressings('gone'))).toEqual([])
+	})
+})
+
+describe('getAlbumTracks', () => {
+	it('reads the tracks of the releases of the album', async () => {
+		const media = [{ format: '12" Vinyl', tracks: [{ number: 'A1', title: '15 Step' }] }]
+
+		request.mockResolvedValue(Response.json({ releases: [makeCatalogRelease({ media })] }))
+
+		expect(await run(getAlbumTracks('in-rainbows'))).toEqual([{ position: 'A1', title: '15 Step' }])
+
+		const url = new URL(request.mock.calls[0]?.[0] ?? '')
+
+		expect(url.pathname).toBe('/ws/2/release')
+
+		expect(Object.fromEntries(url.searchParams)).toMatchObject({
+			'release-group': 'in-rainbows',
+			inc: 'recordings',
+		})
+	})
+
+	it('gives none for no such album', async () => {
+		request.mockResolvedValue(new Response(null, { status: 404 }))
+
+		expect(await run(getAlbumTracks('gone'))).toEqual([])
 	})
 })
 

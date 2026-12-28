@@ -1,34 +1,30 @@
 import { inPlaceClick } from 'shared/in-place-click'
 import { Lightbox, LightboxTrigger } from 'ui/lightbox'
 import { Link } from 'ui/link'
-import { Loading } from 'ui/loading'
 import { Rating } from 'ui/rating'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
-import { useRelease } from '../../queries/catalog-queries'
 import { useHeldFolders } from '../../queries/folders-queries'
 import { useRecord, useSaveRecord } from '../../queries/records-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
-import { RecordFacts, RecordTracks, RecordView, releaseTracks } from '../record-view'
+import { CatalogTracks, RecordFacts, RecordTracks, RecordView, TracksLoading } from '../record-view'
 
-/** The pressing of a record that the collection holds with no tracks. An import stores none, because the catalog gives them for one pressing at a time. */
-function useMissingTracks({ data }: ReturnType<typeof useRecord>) {
-	return useRelease(data?.tracks.length === 0 ? data.releaseId : undefined)
+/** Props for {@link StoredTracks}. */
+type StoredTracksProps = {
+	record: VinylRecord
+	query: ReturnType<typeof useRecord>
 }
 
-/** The tracks of a record, or why they do not show. A record can have none, and then this gives `null`. */
-function recordTracks(
-	query: ReturnType<typeof useRecord>,
-	release: ReturnType<typeof useMissingTracks>,
-) {
+/** The tracks of a record that the catalog knows, or why they do not show. An import stores none, and then they come from the catalog. */
+function StoredTracks({ record: { releaseId, releaseGroupId }, query }: StoredTracksProps) {
 	if (query.data) {
-		const { tracks, releaseId } = query.data
+		const { tracks } = query.data
 
 		if (tracks.length > 0) return <RecordTracks tracks={tracks} />
 
-		return releaseId === undefined ? null : releaseTracks(release)
+		return <CatalogTracks releaseId={releaseId} albumId={releaseGroupId} />
 	}
 
 	if (query.isError) {
@@ -39,7 +35,7 @@ function recordTracks(
 		)
 	}
 
-	return <Loading label="Loading tracks" />
+	return <TracksLoading />
 }
 
 /** The rating of a record. A press on a star saves it at once, and a save that fails gives the old one back. */
@@ -100,12 +96,19 @@ function FolderLink({ id, name }: VinylFolder) {
 export function RecordDetails({ record }: { record: VinylRecord }) {
 	const query = useRecord(record.id)
 
-	const release = useMissingTracks(query)
+	// A record with no album in the catalog has no tracks. The list tells that
+	// before the record loads, so no loader shows. A loader that goes away makes
+	// the drawer open too high and then drop.
+	const inCatalog = record.releaseId !== undefined || record.releaseGroupId !== undefined
 
 	const folder = useHeldFolders()?.find(({ id }) => id === record.folderId)
 
 	return (
-		<RecordView title={record.title} cover={record.cover} tracks={recordTracks(query, release)}>
+		<RecordView
+			title={record.title}
+			cover={record.cover}
+			tracks={inCatalog ? <StoredTracks record={record} query={query} /> : null}
+		>
 			<Stack gap="lg">
 				<RecordRating record={record} />
 

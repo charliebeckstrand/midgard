@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
 	readAlbumFacts,
+	readAlbumTracks,
 	readAlbums,
 	readLinkedReleases,
 	readRelease,
@@ -254,4 +255,60 @@ it('leaves a release that is not on vinyl out of the releases of an answer', () 
 	]
 
 	expect(readReleases({ releases }).map(({ id }) => id)).toEqual(['united'])
+})
+
+describe('readAlbumTracks', () => {
+	const official = { status: 'Official' }
+
+	/** A release whose one track has the name of the release. */
+	const release = (title: string, format: string, fields: Record<string, unknown> = {}) =>
+		makeCatalogRelease({
+			...official,
+			media: [{ format, tracks: [{ number: 'A1', title }] }],
+			...fields,
+		})
+
+	const readTitles = (releases: unknown[]) =>
+		readAlbumTracks({ releases }).map(({ title }) => title)
+
+	it.each([
+		['a vinyl release over an earlier CD', release('CD', 'CD', { date: '1977' }), 'Vinyl'],
+		['a release with tracks', release('Empty', 'Vinyl', { date: '1977', media: [] }), 'Vinyl'],
+		[
+			'an official release',
+			release('Promo', 'Vinyl', { date: '1977', status: 'Promotion' }),
+			'Vinyl',
+		],
+		['the earliest release', release('First', 'Vinyl', { date: '1977' }), 'First'],
+		['a release with a date', release('Undated', 'Vinyl', { date: undefined }), 'Vinyl'],
+	])('takes the tracks of %s', (_, other, title) => {
+		const vinyl = release('Vinyl', '12" Vinyl', { date: '2008' })
+
+		expect(readTitles([other, vinyl])).toEqual([title])
+
+		expect(readTitles([vinyl, other])).toEqual([title])
+	})
+
+	it('takes the tracks of a digital release when no vinyl one is in the catalog', () => {
+		expect(readTitles([release('Digital', 'Digital Media')])).toEqual(['Digital'])
+	})
+
+	it('gives each track once for a CD with a DVD of the same tracks', () => {
+		const disc = (format: string, length: number) => ({
+			format,
+			tracks: [{ number: '1', title: 'Dreams', length }],
+		})
+
+		const set = release('Set', 'CD', { media: [disc('CD', 257_000), disc('DVD', 301_000)] })
+
+		expect(readAlbumTracks({ releases: [set] })).toEqual([
+			{ position: '1', title: 'Dreams', seconds: 257 },
+		])
+	})
+
+	it('gives none for an album whose releases list no tracks, and for no album', () => {
+		expect(readAlbumTracks({ releases: [makeCatalogRelease()] })).toEqual([])
+
+		expect(readAlbumTracks(null)).toEqual([])
+	})
 })

@@ -5,7 +5,6 @@ import { Button } from 'ui/button'
 import { DateTime } from 'ui/date-time'
 import { Dialog, DialogBody, DialogHeader, DialogPanel, DialogTitle } from 'ui/dialog'
 import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
-import { Loading } from 'ui/loading'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { UNDO_TIME, useUndoToast } from '../../hooks/use-undo-toast'
@@ -13,6 +12,7 @@ import { useRestoreSnapshot, useSnapshots } from '../../queries/snapshots-querie
 import type { VinylSnapshot } from '../../types'
 import { formatRecordCount } from '../../utilities/record-count'
 import { succeeds } from '../../utilities/succeeds'
+import { LoadingGrid } from '../loading-grid'
 
 /** The day and the time of a snapshot, because one day can have more than one. */
 const SAVED_AT = { dateStyle: 'medium', timeStyle: 'short' } as const
@@ -69,7 +69,7 @@ function SnapshotList({ query: { data, isError }, restoring, onRestore }: Snapsh
 				Couldn't load the snapshots.
 			</Text>
 		) : (
-			<Loading label="Loading snapshots" />
+			<LoadingGrid label="Loading snapshots" />
 		)
 	}
 

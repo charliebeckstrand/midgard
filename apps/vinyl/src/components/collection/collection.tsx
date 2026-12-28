@@ -95,7 +95,8 @@ function ShownRecords({ result, inGrid, recordHref, ...props }: ShownRecordsProp
 				<RecordWall records={props.records} recordHref={recordHref} onOpen={props.onOpen} />
 			)}
 
-			<Text tone="muted" className="px-6 pt-2 pb-6">
+			{/* The Grid ends at its last row, so the count has the same space on each side. The covers have space under them. */}
+			<Text tone="muted" className={inGrid ? 'px-6 py-4' : 'px-6 pt-2 pb-6'}>
 				{result}
 			</Text>
 		</>

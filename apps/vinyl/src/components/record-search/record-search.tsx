@@ -1,7 +1,6 @@
 'use client'
 
-import { Globe, Library, Pencil } from 'lucide-react'
-import { Button } from 'ui/button'
+import { Globe, Library } from 'lucide-react'
 import { CommandPalette } from 'ui/command-palette'
 import { useTimeout } from 'ui/hooks'
 import { Icon } from 'ui/icon'
@@ -35,7 +34,7 @@ export type RecordSearchProps = {
 	onPickRecord: (id: string) => void
 	/** Fires when the reader picks the scanner. The search then closes. */
 	onScan: () => void
-	/** Fires when the reader wants to write a record that the catalog does not have. */
+	/** Fires when the reader wants to write a record that the catalog does not have. The search then closes. */
 	onAddByHand: () => void
 }
 
@@ -98,17 +97,15 @@ export function RecordSearch({
 					</SegmentControl>
 				</Segment>
 			}
-			footer={
-				scope === 'all' && (
-					<Button variant="plain" onClick={onAddByHand}>
-						<Icon icon={<Pencil />} />
-						Add by hand
-					</Button>
-				)
-			}
 		>
 			{scope === 'all' ? (
-				<CatalogRows query={query} asked={asked} onPick={onPick} onScan={onScan} />
+				<CatalogRows
+					query={query}
+					asked={asked}
+					onPick={onPick}
+					onScan={onScan}
+					onAddByHand={onAddByHand}
+				/>
 			) : (
 				<LibraryRows onPick={onPickRecord} onSearchAll={() => changeScope('all')} />
 			)}

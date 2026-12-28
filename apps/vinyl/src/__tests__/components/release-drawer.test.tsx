@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { fetchAlbum, fetchRelease } from '../../api/catalog-api'
+import { fetchAlbum, fetchAlbumTracks, fetchRelease } from '../../api/catalog-api'
 import { createRecord, removeRecords } from '../../api/records-api'
 import { ReleaseDrawer } from '../../components/release-drawer'
 import { folderKeys } from '../../queries/folders-queries'
@@ -15,7 +15,11 @@ vi.mock('next/navigation', () => ({
 	useSearchParams: () => new URLSearchParams(window.location.search),
 }))
 
-vi.mock('../../api/catalog-api', () => ({ fetchAlbum: vi.fn(), fetchRelease: vi.fn() }))
+vi.mock('../../api/catalog-api', () => ({
+	fetchAlbum: vi.fn(),
+	fetchAlbumTracks: vi.fn(),
+	fetchRelease: vi.fn(),
+}))
 
 vi.mock('../../api/records-api', () => ({
 	createRecord: vi.fn(),
@@ -170,12 +174,26 @@ it('has no toggle on a phone when each fact shows', async () => {
 	expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
 })
 
-it('shows no tracks for a pressing that the catalog has none for', async () => {
+it('takes the tracks of the album for a pressing that lists none', async () => {
 	vi.mocked(fetchRelease).mockResolvedValue(makeRelease({ tracks: [] }))
+
+	vi.mocked(fetchAlbumTracks).mockResolvedValue(makeRelease().tracks)
 
 	setup()
 
-	await findAdd('Add to collection')
+	expect(await screen.findByText('Bodysnatchers')).toBeInTheDocument()
+
+	expect(fetchAlbumTracks).toHaveBeenCalledExactlyOnceWith('in-rainbows', expect.anything())
+})
+
+it('tells that the catalog has no tracks for an album', async () => {
+	vi.mocked(fetchRelease).mockResolvedValue(makeRelease({ tracks: [] }))
+
+	vi.mocked(fetchAlbumTracks).mockResolvedValue([])
+
+	setup()
+
+	expect(await screen.findByText('No tracks listed.')).toBeInTheDocument()
 
 	expect(screen.queryByRole('heading', { name: 'Tracks' })).toBeNull()
 })

@@ -1,9 +1,17 @@
 import { cacheLife } from 'next/cache'
-import type { Album, CatalogCover, Pressing, Release } from '../types'
+import type { Album, CatalogCover, Pressing, Release, Track } from '../types'
 import { albumQuery, searchQuery } from '../utilities/catalog-query'
 import { findCover } from './cover-archive'
 import { SEARCH_LIMIT, readMusicBrainz } from './musicbrainz-client'
-import { readAlbums, readCoveredPressings, readRelease } from './musicbrainz-reader'
+import {
+	readAlbumTracks,
+	readAlbums,
+	readCoveredPressings,
+	readRelease,
+} from './musicbrainz-reader'
+
+/** The releases of an album whose tracks one request reads. Nearly every release of an album lists the same tracks, and the answer for more is slow. */
+const TRACK_RELEASES = 25
 
 /** The albums with a vinyl pressing that matches `query`, in the query language of MusicBrainz. */
 async function readSearch(query: string): Promise<Album[]> {
@@ -45,6 +53,25 @@ export async function getCoveredPressings(albumId: string): Promise<Pressing[]> 
 			'release-group': albumId,
 			inc: 'media',
 			limit: String(SEARCH_LIMIT),
+		}),
+	)
+}
+
+/**
+ * The tracks of an album, for a record whose pressing the catalog does not have
+ * or lists with no tracks.
+ */
+export async function getAlbumTracks(albumId: string): Promise<Track[]> {
+	'use cache'
+
+	// The tracks change as seldom as a release does.
+	cacheLife('days')
+
+	return readAlbumTracks(
+		await readMusicBrainz('release', {
+			'release-group': albumId,
+			inc: 'recordings',
+			limit: String(TRACK_RELEASES),
 		}),
 	)
 }

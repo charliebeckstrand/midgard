@@ -221,9 +221,9 @@ export function readCoveredPressings(body: unknown): Pressing[] {
 		.flatMap((release) => readPressing(release) ?? [])
 }
 
-/** The tracks of the vinyl discs of a release, in order. A track with no position has its number in the list. */
-function readTracks(release: Json): Track[] {
-	return vinylDiscs(release)
+/** The tracks of `discs`, in order. A track with no position has its number in the list. */
+function readTracks(discs: readonly Json[]): Track[] {
+	return discs
 		.flatMap((disc) => records(disc.tracks))
 		.flatMap((track, index): Track[] => {
 			const title = text(track.title)
@@ -234,6 +234,52 @@ function readTracks(release: Json): Track[] {
 
 			return [{ position: text(track.number) ?? String(index + 1), title, seconds }]
 		})
+}
+
+/** The first track of each position and title. */
+function uniqueTracks(tracks: readonly Track[]): Track[] {
+	const seen = new Set<string>()
+
+	return tracks.filter(({ position, title }) => {
+		const key = `${position} ${title}`
+
+		if (seen.has(key)) return false
+
+		seen.add(key)
+
+		return true
+	})
+}
+
+/**
+ * The tracks of an album, from one of its releases. A vinyl release comes first,
+ * because the record on the shelf is one. Then comes an official one, and then
+ * the earliest, because a later one can add tracks. A release that lists no
+ * track does not count. The list is empty when no release has one.
+ */
+export function readAlbumTracks(body: unknown): Track[] {
+	const [best] = records(isRecord(body) ? body.releases : undefined)
+		.map((release) => {
+			const vinyl = readTracks(vinylDiscs(release))
+
+			return {
+				tracks: vinyl.length > 0 ? vinyl : readTracks(records(release.media)),
+				isVinyl: vinyl.length > 0,
+				isOfficial: release.status === 'Official',
+				// A release with no date is after each other one.
+				day: date(release.date) ?? '9999',
+			}
+		})
+		.filter(({ tracks }) => tracks.length > 0)
+		.toSorted(
+			(one, other) =>
+				Number(other.isVinyl) - Number(one.isVinyl) ||
+				Number(other.isOfficial) - Number(one.isOfficial) ||
+				one.day.localeCompare(other.day),
+		)
+
+	// A second disc can repeat the first one, such as the DVD of a CD.
+	return uniqueTracks(best?.tracks ?? [])
 }
 
 /** The names of the genres with the most votes, the most first. A list can have a genre of a release and of its album. */
@@ -348,7 +394,7 @@ export function readRelease(
 			barcode: text(body.barcode),
 			discs: vinylDiscs(body).length,
 			genres: topGenres([...records(body.genres), ...records(group.genres)]),
-			tracks: readTracks(body),
+			tracks: readTracks(vinylDiscs(body)),
 		},
 		hasCover: hasFrontCover(body),
 	}

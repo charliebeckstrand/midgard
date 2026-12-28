@@ -100,8 +100,11 @@ An import makes each folder that the user does not have, and its toast takes the
 A large file takes more than one request, so an import that fails can have added a part.
 Then the toast takes back that part, and a new import of the file adds only the other records.
 It stores no tracks, because MusicBrainz gives them for one release at a time.
-The drawer of a record with a known pressing reads them from the catalog.
-A record that has only its album, or that MusicBrainz does not know, shows none.
+The drawer of the record then reads them from the catalog (`src/components/record-view/catalog-tracks.tsx`).
+They are the tracks of the pressing.
+For a record that has only its album, or whose pressing lists no tracks, they are those of another release of the album.
+A vinyl release comes first, then an official one, then the earliest, out of the first 25 releases.
+A record that MusicBrainz does not know shows none.
 
 ## The catalog
 

@@ -11,7 +11,6 @@ import type { FileRejection } from 'ui/file-upload'
 import { FileUploadDrop } from 'ui/file-upload'
 import { useHeldOnClose } from 'ui/hooks'
 import { Icon } from 'ui/icon'
-import { Loading } from 'ui/loading'
 import { Columns } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
@@ -23,6 +22,7 @@ import type { CatalogCover, VinylRecord } from '../../types'
 import { coverUrl } from '../../utilities/cover-url'
 import { readerRegion } from '../../utilities/reader-region'
 import { CoverArt } from '../cover-art'
+import { LoadingGrid } from '../loading-grid'
 import { Trail } from '../trail'
 import type { CoverOption } from './cover-options'
 import { coverOptions, sameCover } from './cover-options'
@@ -135,7 +135,7 @@ function UploadTile({
 					invalid={false}
 					className="aspect-square h-auto rounded-xs"
 				>
-					{uploading ? <Loading label="Uploading" /> : <Icon icon={<Upload />} size="lg" />}
+					{uploading ? <LoadingGrid label="Uploading" /> : <Icon icon={<Upload />} size="lg" />}
 				</FileUploadDrop>
 
 				{/* A press on the text opens the picker too, as a press on the text of a cover chooses it. */}
@@ -162,7 +162,7 @@ function CoversNote({ query, isEmpty }: { query: CoversQuery; isEmpty: boolean }
 
 	const isWaiting = isAwaited(query)
 
-	if (isWaiting && failureCount === 0) return <Loading label="Loading covers" />
+	if (isWaiting && failureCount === 0) return <LoadingGrid label="Loading covers" />
 
 	if (!isWaiting && !isError && !isEmpty) return null
 

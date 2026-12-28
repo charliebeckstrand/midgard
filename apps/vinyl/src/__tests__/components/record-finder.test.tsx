@@ -94,6 +94,15 @@ async function search(text: string) {
 	return field
 }
 
+/** Presses the last row of the search, which opens the form, when it takes a press. */
+async function addByHand() {
+	const row = await screen.findByRole('option', { name: 'Add by hand' })
+
+	await waitFor(() => expect(row).not.toHaveAttribute('aria-disabled'))
+
+	fireEvent.click(row)
+}
+
 /** Opens the scanner and shows it a barcode. */
 async function scan() {
 	press('Scan')
@@ -197,6 +206,11 @@ describe('the search', () => {
 		fireEvent.change(field, { target: { value: 'rumours' } })
 
 		expect(album).toHaveAttribute('aria-disabled', 'true')
+
+		expect(screen.getByRole('option', { name: 'Add by hand' })).toHaveAttribute(
+			'aria-disabled',
+			'true',
+		)
 	})
 
 	it('keeps the albums of the last text, with no press, until the next ones load', async () => {
@@ -219,7 +233,68 @@ describe('the search', () => {
 		expect(album).toHaveAttribute('aria-disabled', 'true')
 	})
 
-	it('tells that the catalog is busy', async () => {
+	it('offers no press before the first albums load, so Enter opens no form', async () => {
+		vi.mocked(searchCatalog).mockReturnValue(new Promise(() => {}))
+
+		setup()
+
+		await search('rainbows')
+
+		await waitFor(() => expect(searchCatalog).toHaveBeenCalled())
+
+		for (const row of screen.getAllByRole('option')) {
+			expect(row).toHaveAttribute('aria-disabled', 'true')
+		}
+	})
+
+	it('lists the scanner and then the form until the reader types', async () => {
+		setup()
+
+		press('Search')
+
+		await screen.findByRole('option', { name: 'Scan a barcode' })
+
+		expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual([
+			'Scan a barcode',
+			'Add by hand',
+		])
+	})
+
+	it.each([
+		['albums', [makeAlbum()]],
+		['no albums', []],
+	])('ends with the form after %s', async (_, albums) => {
+		vi.mocked(searchCatalog).mockResolvedValue(albums)
+
+		setup()
+
+		await search('rainbows')
+
+		await screen.findByRole('option', { name: 'Add by hand' })
+
+		expect(screen.getAllByRole('option').at(-1)).toHaveTextContent('Add by hand')
+	})
+
+	it.each([
+		['the catalog has no albums', () => vi.mocked(searchCatalog).mockResolvedValue([])],
+		['the catalog is busy', () => vi.mocked(searchCatalog).mockRejectedValue(new Error('busy'))],
+	])('takes no press while the reader types again after %s', async (_, answer) => {
+		answer()
+
+		setup()
+
+		const field = await search('rainbows')
+
+		await screen.findByRole('option', { name: 'Add by hand' })
+
+		fireEvent.change(field, { target: { value: 'rumours' } })
+
+		for (const row of screen.getAllByRole('option')) {
+			expect(row).toHaveAttribute('aria-disabled', 'true')
+		}
+	})
+
+	it('tells that the catalog is busy, and still offers the form', async () => {
 		vi.mocked(searchCatalog).mockRejectedValue(new Error('busy'))
 
 		setup()
@@ -229,6 +304,10 @@ describe('the search', () => {
 		expect(
 			await screen.findByRole('option', { name: /MusicBrainz is busy\. ?Trying again/ }),
 		).toBeInTheDocument()
+
+		await addByHand()
+
+		expect(await screen.findByRole('dialog', { name: 'Add by hand' })).toBeInTheDocument()
 	})
 
 	it('opens the scanner', async () => {
@@ -559,7 +638,7 @@ describe('a record by hand', () => {
 	async function openForm(text: string) {
 		await search(text)
 
-		press('Add by hand')
+		await addByHand()
 
 		const form = within(await screen.findByRole('dialog', { name: 'Add by hand' }))
 
@@ -638,7 +717,7 @@ describe('a record by hand', () => {
 			target: { value: BARCODE },
 		})
 
-		press('Add by hand')
+		await addByHand()
 
 		const form = within(await screen.findByRole('dialog', { name: 'Add by hand' }))
 

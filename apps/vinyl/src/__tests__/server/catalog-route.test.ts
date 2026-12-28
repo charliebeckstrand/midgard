@@ -3,10 +3,17 @@ import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET as getCoversRoute } from '../../../app/api/catalog/albums/[id]/covers/route'
 import { GET as getAlbumRoute } from '../../../app/api/catalog/albums/[id]/route'
+import { GET as getTracksRoute } from '../../../app/api/catalog/albums/[id]/tracks/route'
 import { POST as matchRoute } from '../../../app/api/catalog/matches/route'
 import { GET as getReleaseRoute } from '../../../app/api/catalog/releases/[id]/route'
 import { GET as searchRoute } from '../../../app/api/catalog/search/route'
-import { getAlbum, getCoveredPressings, getRelease, searchAlbums } from '../../server/catalog'
+import {
+	getAlbum,
+	getAlbumTracks,
+	getCoveredPressings,
+	getRelease,
+	searchAlbums,
+} from '../../server/catalog'
 import { matchRecords } from '../../server/catalog-matches'
 import { MATCH_LIMIT } from '../../utilities/catalog-query'
 import { makeAlbum, makePressing, makeRelease } from '../fixtures'
@@ -15,6 +22,7 @@ vi.mock('auth', () => ({ getSession: vi.fn() }))
 
 vi.mock('../../server/catalog', () => ({
 	getAlbum: vi.fn(),
+	getAlbumTracks: vi.fn(),
 	getCoveredPressings: vi.fn(),
 	getRelease: vi.fn(),
 	searchAlbums: vi.fn(),
@@ -73,11 +81,13 @@ describe('GET /api/catalog/search', () => {
 	})
 })
 
-describe('GET /api/catalog/albums/{id}, its covers, and /api/catalog/releases/{id}', () => {
-	it('gives the album, the pressings with a cover, and the release', async () => {
+describe('GET /api/catalog/albums/{id}, its covers, its tracks, and /api/catalog/releases/{id}', () => {
+	it('gives the album, the pressings with a cover, the tracks, and the release', async () => {
 		vi.mocked(getAlbum).mockResolvedValue(makeAlbum())
 
 		vi.mocked(getCoveredPressings).mockResolvedValue([makePressing()])
+
+		vi.mocked(getAlbumTracks).mockResolvedValue([{ position: 'A1', title: '15 Step' }])
 
 		vi.mocked(getRelease).mockResolvedValue(makeRelease())
 
@@ -85,11 +95,17 @@ describe('GET /api/catalog/albums/{id}, its covers, and /api/catalog/releases/{i
 
 		expect(await (await getCoversRoute(request, item(ID))).json()).toEqual([makePressing()])
 
+		expect(await (await getTracksRoute(request, item(ID))).json()).toEqual([
+			{ position: 'A1', title: '15 Step' },
+		])
+
 		expect(await (await getReleaseRoute(request, item(ID))).json()).toEqual(makeRelease())
 
 		expect(getAlbum).toHaveBeenCalledWith(ID)
 
 		expect(getCoveredPressings).toHaveBeenCalledWith(ID)
+
+		expect(getAlbumTracks).toHaveBeenCalledWith(ID)
 
 		expect(getRelease).toHaveBeenCalledWith(ID)
 	})
