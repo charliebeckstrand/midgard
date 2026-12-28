@@ -50,8 +50,8 @@ function HandForm({ entry, onAdded }: { entry: HandEntry } & Pick<HandDrawerProp
 		<Form
 			defaultValues={{ title: entry.title, artist: '' }}
 			validate={{
-				title: (title) => (title.trim() === '' ? 'Enter the title.' : undefined),
-				artist: (artist) => (artist.trim() === '' ? 'Enter the artist.' : undefined),
+				title: (title) => (title.trim() === '' ? 'Fill in this field.' : undefined),
+				artist: (artist) => (artist.trim() === '' ? 'Fill in this field.' : undefined),
 			}}
 			// A refused add shows its reason in a toast, and the form stays with its values.
 			onSubmit={async ({ title, artist }) => {

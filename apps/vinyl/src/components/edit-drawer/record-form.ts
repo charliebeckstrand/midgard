@@ -68,8 +68,8 @@ export function recordValues(record: VinylRecord): RecordValues {
 
 /** The rules of the fields. Each one is about the album, so {@link refusedParts} finds the part of a refused field by them. */
 export const RECORD_RULES = {
-	title: (title) => (title.trim() === '' ? 'Enter the title.' : undefined),
-	artist: (artist) => (artist.trim() === '' ? 'Enter the artist.' : undefined),
+	title: (title) => (title.trim() === '' ? 'Fill in this field.' : undefined),
+	artist: (artist) => (artist.trim() === '' ? 'Fill in this field.' : undefined),
 	year: (text) => {
 		const year = text.trim()
 

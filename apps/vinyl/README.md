@@ -36,6 +36,9 @@ A move and a deletion happen at once, and their toast takes them back.
 A deletion keeps the records, and its Undo makes a new folder with a new id, because Mimir gives each folder its id.
 A new record goes into the folder that the page shows.
 
+The header and the bar under it stay at the top in each view.
+On a phone, the settings are in the menu of the account, so the title has room.
+
 The collection shows as a wall of covers, or as the rows of a Grid (`src/components/record-grid`).
 `src/utilities/record-sort.ts` sorts the records for both, and a record with no value for the sort comes last.
 A menu sets the sort, and in the Grid of a wide screen the headers do.
@@ -76,7 +79,7 @@ The section of the album starts closed, because the user seldom changes it.
 Mimir replaces a record as a whole, so `useSaveRecord` reads the record before each save and sends the fields that do not change.
 The form gives it only the fields that the user changed since the form opened.
 The photos of the user are apart from the cover, and `shared/photos` uploads them.
-"Change cover" opens `src/components/cover-drawer`, and a choice there saves at once.
+"Choose cover" opens `src/components/cover-drawer`, and a choice there saves at once.
 It has the covers of the vinyl pressings in the first 100 releases of the album, and that of the pressing on record.
 The last tile uploads a picture of the user, which then becomes the cover.
 
@@ -93,6 +96,7 @@ Search engines do not list the page.
 The page uses the components of the collection, and `useSharedId` (`src/hooks/use-shared-id.tsx`) tells them that it is shared.
 It then only reads: a visitor sorts, filters, searches, and opens the records, and has no action that changes them.
 This is also so for the owner.
+Its title is "Record collection", because "All records" reads as the page of the visitor.
 Mimir does not send the price, the store, the date of the purchase, the notes, or the photos, so the page cannot show them.
 It does send the folders, the conditions, the ratings, and a cover that the owner uploaded.
 

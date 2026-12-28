@@ -4,7 +4,7 @@ import type { VinylRecord } from '../../types'
 import type { GridCoverSize } from '../../utilities/collection-settings'
 import { coverPhoto } from '../../utilities/cover-photo'
 import { coverUrl } from '../../utilities/cover-url'
-import { CoverArt } from '../cover-art'
+import { COVER_EDGE, CoverArt } from '../cover-art'
 
 /** The box of a cover for each size: 40px, 60px, and 80px, as `phoneLeadSize` of the Grid has them. */
 const BOXES: Readonly<Record<GridCoverSize, string>> = {
@@ -31,7 +31,7 @@ export function CoverCell({ record, size, selecting }: CoverCellProps) {
 
 	return (
 		<Lightbox photos={[coverPhoto(record.cover, record.title, 250)]} aria-label="Cover" closable>
-			<LightboxTrigger className={box} />
+			<LightboxTrigger className={cn(box, COVER_EDGE)} />
 		</Lightbox>
 	)
 }

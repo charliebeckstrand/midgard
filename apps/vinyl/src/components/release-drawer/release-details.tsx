@@ -40,7 +40,8 @@ export function ReleaseDetails({
 					<RecordFacts
 						record={{
 							...pressing,
-							...splitNote(pressing),
+							// The field above has the note, so the facts tell only a color.
+							color: splitNote(pressing).color,
 							discs: release.data?.discs,
 							genres: release.data?.genres,
 						}}

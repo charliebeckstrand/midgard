@@ -125,7 +125,7 @@ it.each([
 })
 
 it('refuses a title and an artist of spaces', () => {
-	expect(RECORD_RULES.title(' ')).toBe('Enter the title.')
+	expect(RECORD_RULES.title(' ')).toBe('Fill in this field.')
 
-	expect(RECORD_RULES.artist(' ')).toBe('Enter the artist.')
+	expect(RECORD_RULES.artist(' ')).toBe('Fill in this field.')
 })

@@ -30,7 +30,11 @@ export function RecordWall({ records, recordHref, onOpen, selection }: RecordWal
 	const selected = new Set(selection?.records.map(({ id }) => id))
 
 	return (
-		<Columns columns={{ initial: 2, sm: 3, lg: 4, xl: 6 }} gap="xl" className="px-6 pt-2 pb-6">
+		<Columns
+			columns={{ initial: 2, sm: 3, lg: 4, xl: 6 }}
+			gap="xl"
+			className="px-6 pt-2 pb-6 min-[120rem]:grid-cols-8"
+		>
 			{records.map((record, index) => {
 				const { id, title, artist, cover } = record
 
@@ -43,7 +47,8 @@ export function RecordWall({ records, recordHref, onOpen, selection }: RecordWal
 							onClick={inPlaceClick(() => (selection?.active ? selection.toggle(id) : onOpen(id)))}
 							// A long press selects the record, so it must not lift the link.
 							draggable={false}
-							className="block"
+							// The page keeps the focus clear of the header, and the margin clear of the bar under it.
+							className="block scroll-mt-17"
 						>
 							<Stack gap="sm">
 								<CoverArt

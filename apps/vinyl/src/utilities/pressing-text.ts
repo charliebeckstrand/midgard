@@ -67,7 +67,7 @@ export function releaseDateFormat(day: string) {
 
 	return {
 		year: 'numeric',
-		month: month === undefined ? undefined : 'long',
+		month: month === undefined ? undefined : 'short',
 		day: date === undefined ? undefined : 'numeric',
 		timeZone: 'UTC',
 	} satisfies Intl.DateTimeFormatOptions

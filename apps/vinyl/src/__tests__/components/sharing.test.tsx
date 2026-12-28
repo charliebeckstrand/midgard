@@ -203,11 +203,27 @@ describe('a shared page', () => {
 
 		expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
 
-		for (const name of ['Scan', 'Share', 'More', 'Account', /^Select/]) {
+		for (const name of ['Scan', 'Share', 'More', /^Select/]) {
 			expect(screen.queryByRole('button', { name })).toBeNull()
 		}
 
 		expect(screen.queryByRole('checkbox')).toBeNull()
+	})
+
+	it('gives a visitor on a phone the settings and the sign-in in the menu', async () => {
+		setup()
+
+		press('Account')
+
+		const [settings, signIn] = await screen.findAllByRole('menuitem')
+
+		expect(signIn).toHaveTextContent('Sign in')
+
+		expect(signIn).toHaveAttribute('href', '/login')
+
+		fireEvent.click(settings as HTMLElement)
+
+		expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeInTheDocument()
 	})
 
 	it('leaves the long press of a cover to the browser', () => {
@@ -242,9 +258,9 @@ describe('a shared page', () => {
 
 		const grid = await screen.findByRole('grid', { name: 'Records' })
 
-		expect(within(grid).getByRole('columnheader', { name: 'Condition' })).toBeInTheDocument()
+		expect(within(grid).getByRole('columnheader', { name: 'Record condition' })).toBeInTheDocument()
 
-		expect(within(grid).queryByRole('columnheader', { name: 'Paid' })).toBeNull()
+		expect(within(grid).queryByRole('columnheader', { name: 'Price' })).toBeNull()
 
 		expect(within(grid).queryByRole('checkbox')).toBeNull()
 	})
@@ -269,7 +285,7 @@ describe('a shared page', () => {
 
 		expect(vi.mocked(fetchSharedRecord).mock.calls[0]?.slice(0, 2)).toEqual(['c1', 'r1'])
 
-		expect(drawer).not.toHaveTextContent('Paid')
+		expect(drawer).not.toHaveTextContent('Price')
 
 		expect(screen.getByRole('img', { name: /Rating/ })).toBeInTheDocument()
 
@@ -300,7 +316,7 @@ describe('a shared page', () => {
 
 		expect(screen.queryByRole('link', { name: /Pastel Blues/ })).toBeNull()
 
-		const all = screen.getByRole('link', { name: 'All records' })
+		const all = screen.getByRole('link', { name: 'Record collection' })
 
 		expect(all).toHaveAttribute('href', '/collection/c1')
 
@@ -314,7 +330,7 @@ describe('a shared page', () => {
 	it('lists the folders with no way to change them', async () => {
 		setup()
 
-		press('All records')
+		press('Record collection')
 
 		const items = await screen.findAllByRole('menuitemcheckbox')
 
@@ -337,7 +353,7 @@ describe('a shared page', () => {
 
 		await screen.findByRole('menuitemcheckbox', { name: 'Title' })
 
-		expect(screen.queryByRole('menuitemcheckbox', { name: 'Paid' })).toBeNull()
+		expect(screen.queryByRole('menuitemcheckbox', { name: 'Price' })).toBeNull()
 	})
 
 	it('has only the size of the covers in its settings', async () => {

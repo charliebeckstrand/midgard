@@ -37,11 +37,11 @@ const CHOICES: Readonly<Record<SortKey, SortChoice>> = {
 		first: 'desc',
 	},
 	condition: {
-		label: 'Condition',
+		label: 'Record condition',
 		directions: { asc: 'Worst first', desc: 'Best first' },
 		first: 'desc',
 	},
-	paid: { label: 'Paid', directions: RANK, first: 'desc' },
+	paid: { label: 'Price', directions: RANK, first: 'desc' },
 	rating: { label: 'Rating', directions: RANK, first: 'desc' },
 }
 
