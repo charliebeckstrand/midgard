@@ -30,6 +30,9 @@ const travels = new WeakMap<Element, { playing: Playing; mark: Mark }>()
 /** How much each dim covers of the page (`core/overlay/base.ts`). */
 const strength: Record<PageDim, number> = { flat: 0.5, glass: 0.75 }
 
+/** The boxes around the panel of an `Overlay`: its root, and the portal that holds the root. They paint nothing. */
+const OVERLAY_SHELL = '[data-slot="overlay"], [data-floating-ui-portal]:has([data-slot="overlay"])'
+
 /** The time in ms in which an element goes to the dim of another overlay, when its own overlay leaves with no exit. */
 const HANDOVER = 150
 
@@ -95,6 +98,12 @@ export type PageDimHandle = OverlayDim & {
  * the element itself, such as a border, then stays clear. A fixed element in a
  * box that is already its containing block, such as a frame with
  * `contain: layout`, does not move, so it does not stop the mark.
+ *
+ * The root of an overlay under this one is not marked, and neither is its
+ * portal. The two paint nothing. The panel is marked. A filter takes the page
+ * from the `backdrop-filter` of each element in it, but not from the one of the
+ * element itself. With a filter on the root, a glass panel loses its blur, and
+ * the page shows sharp through the panel.
  *
  * A travel takes each element from the filter that it paints to the filter of
  * the last share. Thus an element that another overlay dims as much does not
@@ -209,10 +218,13 @@ function zIndex(element: Element): number | null {
 }
 
 /**
- * Adds `element` to `elements`, or its children when it has no box of its own
- * (`display: contents`), or when its filter would move a fixed element. A
- * filter on an element with no box paints nothing. An element above the layer
- * `layer` of the overlay is not added.
+ * Adds `element` to `elements`, or its children in each of these cases:
+ *
+ * - It has no box of its own (`display: contents`). A filter on it paints nothing.
+ * - It is the root of an overlay, or the portal of one.
+ * - Its filter would move a fixed element.
+ *
+ * An element above the layer `layer` of the overlay is not added.
  *
  * @internal
  */
@@ -221,7 +233,12 @@ function collect(element: Element, layer: number | null, elements: Element[]) {
 
 	if (layer !== null && z !== null && z > layer) return
 
-	if (getComputedStyle(element).display !== 'contents' && !movesFixed(element)) {
+	const passes =
+		getComputedStyle(element).display === 'contents' ||
+		element.matches(OVERLAY_SHELL) ||
+		movesFixed(element)
+
+	if (!passes) {
 		elements.push(element)
 
 		return

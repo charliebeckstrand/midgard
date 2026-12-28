@@ -211,9 +211,7 @@ describe('Drawer swipe and the dim of the page', () => {
 			</>,
 		)
 
-		const lower = screen.getByText('Lower').closest('[data-slot="overlay"]')
-
-		if (!lower) throw new Error('no lower overlay')
+		const lower = getSlot(document, 'dialog')
 
 		await waitFor(() => expect(readDim(lower)).toBe(0.5))
 
