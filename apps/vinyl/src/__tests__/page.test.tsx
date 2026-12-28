@@ -126,7 +126,15 @@ describe('Page', () => {
 
 		const page = await renderPage()
 
-		const drawer = within(page.getByRole('dialog'))
+		const dialog = page.getByRole('dialog')
+
+		// The browser parses the drawer before the records, so its first paint has the drawer.
+		expect(
+			dialog.compareDocumentPosition(page.getByRole('tablist', { name: 'View' })) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy()
+
+		const drawer = within(dialog)
 
 		expect(drawer.getByRole('heading', { name: 'In Rainbows' })).toBeInTheDocument()
 
