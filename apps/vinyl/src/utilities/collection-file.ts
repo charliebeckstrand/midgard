@@ -4,19 +4,13 @@ import { FORMATS } from './formats'
 import { GRADES } from './grades'
 
 /** What a row of a file tells of its record. */
-type RowRecord = {
+export type FileRecord = {
 	/** The fields that the user writes, such as the condition. The catalog changes none, also not one that is empty, because the user can have cleared it. */
 	own: Partial<ImportedRecord>
 	/** The ids of the record, and the fields that come from another catalog. What MusicBrainz tells of the record replaces them. */
 	catalog: Partial<ImportedRecord> & Pick<ImportedRecord, 'title' | 'artist'>
 	/** The name of its folder, if it is in one. */
 	folder?: string
-}
-
-/** One record of a file. */
-export type FileRecord = RowRecord & {
-	/** The place of its row in the file. */
-	row: number
 }
 
 /** What a file holds. */
@@ -173,7 +167,7 @@ function readDiscogsNotes(cell: Cell, titles: readonly string[]): string | undef
 }
 
 /** A record of the collection file of Discogs, or `null` for one that is not on vinyl. */
-function readDiscogsRecord(cell: Cell, titles: readonly string[]): RowRecord | null | undefined {
+function readDiscogsRecord(cell: Cell, titles: readonly string[]): FileRecord | null | undefined {
 	const title = cell('Title')
 
 	const artist = cell('Artist')?.replace(DISCOGS_NAME_MARKS, '')
@@ -230,7 +224,7 @@ function readGenres(list = ''): string[] {
  * copy of the collection, so each field that it has is as the user left it. Its
  * country is a name, and MusicBrainz tells the code again with the release.
  */
-function readExportedRecord(cell: Cell): RowRecord | undefined {
+function readExportedRecord(cell: Cell): FileRecord | undefined {
 	const title = cell('Title')
 
 	const artist = cell('Artist')
@@ -291,13 +285,13 @@ export function readCollectionFile(text: string): CollectionFile | undefined {
 
 	if (titles === undefined || readRecord === undefined) return undefined
 
-	const read = rows.map((cells, row) => {
+	const read = rows.map((cells) => {
 		const cell: Cell = (title) =>
 			cells[titles.indexOf(title)]?.replace(FORMULA_MARK, '').trim().slice(0, MAX_TEXT) || undefined
 
 		const record = readRecord(cell, titles)
 
-		return record && { ...record, folder: record.folder?.slice(0, MAX_FOLDER_NAME).trim(), row }
+		return record && { ...record, folder: record.folder?.slice(0, MAX_FOLDER_NAME).trim() }
 	})
 
 	return {

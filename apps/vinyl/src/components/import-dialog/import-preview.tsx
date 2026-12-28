@@ -15,22 +15,11 @@ import { Text } from 'ui/text'
 import { useMatches } from '../../queries/catalog-queries'
 import type { ImportResult } from '../../queries/import-queries'
 import { useImportRecords } from '../../queries/import-queries'
-import type { ImportedRecord } from '../../types'
-import { coverUrl } from '../../utilities/cover-url'
-import {
-	importDraft,
-	leaveOutHeld,
-	leaveOutKnown,
-	matchQuery,
-} from '../../utilities/import-records'
+import { leaveOutHeld, leaveOutKnown, matchQuery } from '../../utilities/import-records'
 import { formatRecordCount } from '../../utilities/record-count'
-import { CoverArt } from '../cover-art'
 import { REFUSED } from './file-picker'
 import type { PickedFile } from './use-file-pick'
 import { useFilePick } from './use-file-pick'
-
-/** How many records the preview shows. They are enough to know the file by. */
-const SHOWN = 4
 
 /** The file, its number of records, and the button that takes another one. */
 function FileCard({ file, onPick }: { file: PickedFile; onPick: (file: PickedFile) => void }) {
@@ -56,27 +45,6 @@ function FileCard({ file, onPick }: { file: PickedFile; onPick: (file: PickedFil
 
 			{upload.invalid && <Message severity="error">{REFUSED}</Message>}
 		</Field>
-	)
-}
-
-/** A record that the import adds. Its cover shows when the catalog finds it. */
-function RecordRow({ record: { title, artist, cover } }: { record: ImportedRecord }) {
-	const src = cover === undefined || cover.kind === 'photo' ? undefined : coverUrl(cover, 250)
-
-	return (
-		<li className="py-1.5">
-			<Flex align="center" gap="md">
-				<CoverArt src={src} className="size-10" />
-
-				<div className="min-w-0">
-					<Text className="truncate">{title}</Text>
-
-					<Text tone="muted" className="truncate">
-						{artist}
-					</Text>
-				</div>
-			</Flex>
-		</li>
 	)
 }
 
@@ -127,7 +95,7 @@ export type ImportPreviewProps = {
 	onClose: () => void
 }
 
-/** What a file adds to the collection: its first new records, and the number of the others. */
+/** What a file adds to the collection: how many records are new, and how many are not. */
 export function ImportPreview({ file, onPick, onAdded, onClose }: ImportPreviewProps) {
 	const { records, others, held } = file
 
@@ -160,18 +128,12 @@ export function ImportPreview({ file, onPick, onAdded, onClose }: ImportPreviewP
 				<Stack gap="lg">
 					<FileCard file={file} onPick={onPick} />
 
-					{fresh.length === 0 ? (
-						!isMatching && <Text>Nothing new to add.</Text>
-					) : (
-						<ul>
-							{fresh.slice(0, SHOWN).map((entry) => (
-								<RecordRow key={entry.record.row} record={importDraft(entry)} />
-							))}
-						</ul>
-					)}
-
 					<Stack gap="xs">
-						{fresh.length > SHOWN && <Text tone="muted">And {fresh.length - SHOWN} more</Text>}
+						{fresh.length > 0 ? (
+							<Text tone="muted">{fresh.length} new</Text>
+						) : (
+							!isMatching && <Text>Nothing new to add.</Text>
+						)}
 						{heldCount > 0 && <Text tone="muted">{heldCount} already in your collection</Text>}
 						{others > 0 && <Text tone="muted">{others} not on vinyl</Text>}
 						{bareCount > 0 && <Text tone="muted">{bareCount} without a cover</Text>}

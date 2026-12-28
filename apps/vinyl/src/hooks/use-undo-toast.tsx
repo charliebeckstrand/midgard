@@ -31,8 +31,8 @@ function UndoButton({ undo, onUndone }: UndoButtonProps) {
 	)
 }
 
-/** A toast with Undo: its text, its time, and what takes the change back. */
-export type UndoToast = Pick<ToastInput, 'title' | 'description' | 'duration'> &
+/** A toast with Undo: its text, its color, its time, and what takes the change back. It is gray by default. */
+export type UndoToast = Pick<ToastInput, 'title' | 'description' | 'severity' | 'duration'> &
 	Pick<UndoButtonProps, 'undo'>
 
 /** Gives a function that shows a change with a button that takes it back. */
