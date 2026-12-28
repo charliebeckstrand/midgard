@@ -8,6 +8,7 @@ import { GET as getSharedTracksRoute } from '../../../app/api/catalog/collection
 import { POST as matchRoute } from '../../../app/api/catalog/matches/route'
 import { GET as getReleaseRoute } from '../../../app/api/catalog/releases/[id]/route'
 import { GET as searchRoute } from '../../../app/api/catalog/search/route'
+import { GET as getRecordTracksRoute } from '../../../app/api/catalog/tracks/route'
 import {
 	getAlbum,
 	getAlbumTracks,
@@ -126,6 +127,46 @@ describe('GET /api/catalog/albums/{id}, its covers, its tracks, and /api/catalog
 		expect((await getReleaseRoute(request, item('../artist/1'))).status).toBe(404)
 
 		expect(getRelease).not.toHaveBeenCalled()
+	})
+})
+
+describe('GET /api/catalog/tracks', () => {
+	const read = (query: string) =>
+		getRecordTracksRoute(new NextRequest(`http://vinyl.test/api/catalog/tracks?${query}`))
+
+	beforeEach(() => {
+		vi.mocked(getRecordTracks).mockReset().mockResolvedValue([])
+	})
+
+	it('gives the tracks of a pressing and its album to a reader', async () => {
+		const { tracks } = makeRecord()
+
+		vi.mocked(getRecordTracks).mockResolvedValue(tracks)
+
+		const response = await read(`release=${ID}&album=${ID}`)
+
+		expect(await response.json()).toEqual(tracks)
+
+		expect(getRecordTracks).toHaveBeenCalledWith({ releaseId: ID, releaseGroupId: ID }, 'reader')
+	})
+
+	it('lets each reader go first when no one waits for the answer', async () => {
+		await read(`album=${ID}&background=`)
+
+		expect(getRecordTracks).toHaveBeenCalledWith(
+			{ releaseId: undefined, releaseGroupId: ID },
+			'background',
+		)
+	})
+
+	it('answers 404 for a text that is not an id, and 401 for a guest, and reads nothing', async () => {
+		expect((await read('release=../artist/1')).status).toBe(404)
+
+		vi.mocked(getSession).mockResolvedValue(undefined as never)
+
+		expect((await read(`release=${ID}`)).status).toBe(401)
+
+		expect(getRecordTracks).not.toHaveBeenCalled()
 	})
 })
 

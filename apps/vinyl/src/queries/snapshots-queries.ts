@@ -34,6 +34,11 @@ export function useRestoreSnapshot() {
 	return useMutation({
 		mutationFn: ({ id }: VinylSnapshot) => restoreSnapshot(id),
 		scope: COLLECTION_SCOPE,
-		onSettled: () => refreshCollection(client),
+		onSettled: () => {
+			// The records are other ones now. The toast does not wait for their tracks.
+			void client.invalidateQueries({ queryKey: recordKeys.tracks })
+
+			return refreshCollection(client)
+		},
 	})
 }

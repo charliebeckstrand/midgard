@@ -32,6 +32,7 @@ import { RecordGrid } from '../record-grid'
 import type { RecordWallProps } from '../record-wall'
 import { RecordWall } from '../record-wall'
 import { SelectionBar } from '../selection-bar'
+import { TrackFill } from '../track-fill'
 
 /** A page with no record, and the way out of it. */
 function NoRecords({ text, children }: { text: string; children: ReactNode }) {
@@ -253,6 +254,8 @@ export function Collection({
 					showFiltered(next)
 				}}
 			/>
+
+			<TrackFill records={records} />
 
 			<RecordDrawer record={records.find((record) => record.id === openId)} onClose={closeRecord} />
 		</div>

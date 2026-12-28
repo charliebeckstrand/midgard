@@ -17,6 +17,7 @@ import { FOLDERS, makeRecord, makeSnapshot } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
 	fetchRecords: vi.fn(),
+	fetchTracks: vi.fn(() => new Promise(() => {})),
 	importRecords: vi.fn(),
 	removeRecords: vi.fn(),
 }))

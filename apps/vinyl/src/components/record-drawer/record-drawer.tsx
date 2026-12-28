@@ -1,14 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { Drawer, DrawerBody, DrawerHeader, DrawerPanel } from 'ui/drawer'
+import { Drawer, DrawerHeader, DrawerPanel } from 'ui/drawer'
 import { useHeldOnClose } from 'ui/hooks'
 import { Flex } from 'ui/structure/flex'
 import { useAskToRemove } from '../../hooks/use-ask-to-remove'
 import { useSharedId } from '../../hooks/use-shared-id'
 import { useRemoveRecords } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
-import { inCatalog } from '../../utilities/in-catalog'
 import { AlbumHeading } from '../album-heading'
 import { ArtistCredit } from '../artist-credit'
 import { CoverDrawer } from '../cover-drawer'
@@ -76,11 +75,7 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 								</Flex>
 							</DrawerHeader>
 
-							{/* The body does not see that the tracks make it scroll, because their box keeps its
-							height. So it is a tab stop from the start, and the keyboard can scroll it. */}
-							<DrawerBody tabIndex={inCatalog(shown) ? 0 : undefined}>
-								<RecordDetails key={shown.id} record={shown} />
-							</DrawerBody>
+							<RecordDetails key={shown.id} record={shown} />
 						</>
 					)}
 				</DrawerPanel>

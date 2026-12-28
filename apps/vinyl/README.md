@@ -21,7 +21,7 @@ The sign-in pages and the account page at `/account` come from `shared`, as in t
 
 Mimir, in asgard, stores the records of each user, and its paths under `/api/vinyl` go through the gateway.
 The page reads the list on the server, and shows a loading grid under the header until the list answers.
-The list has no tracks, so the drawer of a record reads them when it opens.
+The list has no tracks, and the browser reads them after the page shows (see [The tracks](#the-tracks)).
 The address names the open record, as `/?record={id}`, so Back closes it (`src/hooks/use-collection-address.ts`).
 It can also name an artist, as `/?artist={id}` with the id of MusicBrainz, and then the page shows the records of that artist.
 The name of an artist in a drawer is that link, where the collection has a record of the artist.
@@ -73,7 +73,6 @@ It keeps the barcode that the search did not find, and it has no artist link, be
 
 The drawer of a record shows its facts and its photos, and its menu edits or removes the record.
 A press on a star of the row "Rating" saves at once.
-The tracks can load after the drawer opens, and they do not move it: their box has a height of its own, and a longer list scrolls (`src/components/record-view`).
 The form is in `src/components/edit-drawer`, and each field is optional but the title and the artist.
 Under the cover, the title, and the artist, it has two collapsible sections: the copy of the user, and the album that the catalog filled.
 The section of the album starts closed, because the user seldom changes it.
@@ -83,6 +82,30 @@ The photos of the user are apart from the cover, and `shared/photos` uploads the
 "Choose cover" opens `src/components/cover-drawer`, and a choice there saves at once.
 It has the covers of the vinyl pressings in the first 100 releases of the album, and that of the pressing on record.
 The last tile uploads a picture of the user, which then becomes the cover.
+
+## The tracks
+
+The collection keeps the tracks of its records, so MusicBrainz can be busy when a user opens one.
+One request gives those of all the records, and the page keeps the answer (`src/queries/tracks-queries.ts`).
+The drawer of a record then opens with its tracks, and has the height that they need.
+
+An add from the catalog stores the tracks with the record.
+An import stores none, and MusicBrainz lists some pressings without them.
+For these records, the page reads the tracks from the catalog and saves them, one record after the other (`src/components/track-fill`).
+It does so only while the user can see the page, and each request of a reader goes first.
+A record that fails waits until the page shows again.
+
+The tracks are those of the pressing.
+For a record that has only its album, or whose pressing lists no tracks, they are those of another release of the album.
+A vinyl release comes first, then an official one, then the earliest, out of the first 25 releases.
+A record that MusicBrainz does not know has none.
+
+A drawer can open before its tracks are there, for example from a link to a record.
+Then their box has a height of its own, so they do not move the drawer, and a longer list scrolls (`src/components/record-view`).
+The drawer of the search always has this box.
+
+A shared page reads the tracks in the same way.
+It saves none, and asks the catalog only for the record that the visitor opens.
 
 ## The shared collection
 
@@ -129,12 +152,7 @@ An import and a restore run one at a time (`src/queries/snapshots-queries.ts`).
 An import makes each folder that the user does not have, and its toast takes the whole import back.
 A large file takes more than one request, so an import that fails can have added a part.
 Then the toast takes back that part, and a new import of the file adds only the other records.
-It stores no tracks, because MusicBrainz gives them for one release at a time.
-The drawer of the record then reads them from the catalog (`src/components/record-view/catalog-tracks.tsx`).
-They are the tracks of the pressing.
-For a record that has only its album, or whose pressing lists no tracks, they are those of another release of the album.
-A vinyl release comes first, then an official one, then the earliest, out of the first 25 releases.
-A record that MusicBrainz does not know shows none.
+It stores no tracks, because the file has none, and the page fills them in after it.
 
 ## The catalog
 
@@ -152,6 +170,7 @@ The large copy of the viewer comes from the archive itself.
 
 `src/server/catalog.ts` reads the records, and `src/server/musicbrainz-client.ts` sends each request.
 One queue in the process holds the limit of MusicBrainz, and the newest request goes first (`request-queue.ts`).
+A request in the background starts only when no reader waits.
 MusicBrainz is often busy and then answers `503`, so a request tries three times.
 After that, the browser asks again every few seconds, and the search says that MusicBrainz is busy.
 The server keeps a search for hours and a record for days.

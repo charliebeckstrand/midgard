@@ -1,3 +1,4 @@
+import type { Priority } from './request-queue'
 import { createRequestQueue } from './request-queue'
 
 /** The API of MusicBrainz. It needs no key. */
@@ -26,11 +27,12 @@ const nextTurn = createRequestQueue(1100)
 export async function askMusicBrainz(
 	resource: string,
 	search: string[][],
+	priority: Priority = 'reader',
 ): Promise<Response | null> {
 	const url = `${MUSICBRAINZ}/${resource}?${new URLSearchParams(search)}`
 
 	for (let attempt = 1; ; attempt += 1) {
-		await nextTurn()
+		await nextTurn(priority)
 
 		const response = await fetch(url, {
 			headers: { 'user-agent': USER_AGENT },
@@ -51,12 +53,13 @@ export async function askMusicBrainz(
 export async function readMusicBrainz(
 	resource: string,
 	search: Record<string, string | string[]>,
+	priority?: Priority,
 ): Promise<unknown> {
 	const pairs = Object.entries(search).flatMap(([name, value]) =>
 		[value].flat().map((one) => [name, one]),
 	)
 
-	const response = await askMusicBrainz(resource, [['fmt', 'json'], ...pairs])
+	const response = await askMusicBrainz(resource, [['fmt', 'json'], ...pairs], priority)
 
 	return response === null ? null : response.json()
 }

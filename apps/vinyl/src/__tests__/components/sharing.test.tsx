@@ -7,8 +7,8 @@ import { writeCookie } from 'ui/core'
 import { AppearanceProvider } from 'ui/providers/appearance'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchSharedTracks } from '../../api/catalog-api'
-import { fetchSharedRecord } from '../../api/shared-api'
+import { fetchCatalogTracks, fetchSharedCatalogTracks } from '../../api/catalog-api'
+import { fetchSharedTracks } from '../../api/shared-api'
 import { saveSharing } from '../../api/sharing-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
@@ -20,12 +20,15 @@ import type { VinylRecord } from '../../types'
 import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord } from '../fixtures'
 
-vi.mock('../../api/catalog-api', () => ({ fetchSharedTracks: vi.fn() }))
+vi.mock('../../api/catalog-api', () => ({
+	fetchCatalogTracks: vi.fn(),
+	fetchSharedCatalogTracks: vi.fn(),
+}))
 
 vi.mock('../../api/shared-api', () => ({
 	fetchSharedFolders: vi.fn(),
-	fetchSharedRecord: vi.fn(),
 	fetchSharedRecords: vi.fn(),
+	fetchSharedTracks: vi.fn(),
 }))
 
 vi.mock('../../api/sharing-api', () => ({ fetchSharing: vi.fn(), saveSharing: vi.fn() }))
@@ -45,9 +48,13 @@ const writeText = vi.fn<(text: string) => Promise<void>>()
 beforeEach(() => {
 	writeCookie(SETTINGS_COOKIE, '')
 
-	vi.mocked(fetchSharedRecord).mockReset().mockResolvedValue(rainbows)
+	vi.mocked(fetchSharedTracks)
+		.mockReset()
+		.mockResolvedValue([{ id: 'r1', tracks: rainbows.tracks }])
 
-	vi.mocked(fetchSharedTracks).mockReset()
+	vi.mocked(fetchCatalogTracks).mockReset()
+
+	vi.mocked(fetchSharedCatalogTracks).mockReset()
 
 	vi.mocked(saveSharing).mockReset()
 
@@ -285,7 +292,7 @@ describe('a shared page', () => {
 
 		expect(await screen.findByText('15 Step')).toBeInTheDocument()
 
-		expect(vi.mocked(fetchSharedRecord).mock.calls[0]?.slice(0, 2)).toEqual(['c1', 'r1'])
+		expect(vi.mocked(fetchSharedTracks).mock.calls[0]?.[0]).toBe('c1')
 
 		expect(drawer).not.toHaveTextContent('Price')
 
@@ -320,15 +327,20 @@ describe('a shared page', () => {
 	})
 
 	it('reads the tracks of the catalog for a record that stores none', async () => {
-		vi.mocked(fetchSharedRecord).mockResolvedValue({ ...rainbows, tracks: [] })
+		vi.mocked(fetchSharedTracks).mockResolvedValue([])
 
-		vi.mocked(fetchSharedTracks).mockResolvedValue([{ position: 'A2', title: 'Bodysnatchers' }])
+		vi.mocked(fetchSharedCatalogTracks).mockResolvedValue([
+			{ position: 'A2', title: 'Bodysnatchers' },
+		])
 
 		setup({ search: '?record=r1' })
 
 		expect(await screen.findByText('Bodysnatchers')).toBeInTheDocument()
 
-		expect(vi.mocked(fetchSharedTracks).mock.calls[0]?.slice(0, 2)).toEqual(['c1', 'r1'])
+		// The visitor reads the open record, and fills in no other one.
+		expect(vi.mocked(fetchSharedCatalogTracks).mock.calls.map(([, id]) => id)).toEqual(['r1'])
+
+		expect(fetchCatalogTracks).not.toHaveBeenCalled()
 	})
 
 	it('shows the records of a folder, and stays in the shared collection', () => {
