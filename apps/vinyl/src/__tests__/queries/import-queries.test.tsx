@@ -223,6 +223,31 @@ describe('useImportRecords', () => {
 		await waitFor(() => expect(restoreSnapshot).toHaveBeenCalledExactlyOnceWith('s1'))
 	})
 
+	it('starts an import when the Undo of the last one ends', async () => {
+		let finish = () => {}
+
+		vi.mocked(removeRecords).mockImplementation(() => new Promise((resolve) => (finish = resolve)))
+
+		const hook = setup(() => ({ undone: useUndoImport(), sent: useImportRecords(() => {}) }))
+
+		act(() => {
+			hook.current.undone.mutate({ recordIds: ['Aja'], folderIds: [] })
+
+			hook.current.sent.mutate({
+				entries: [makeEntry('Aja')],
+				added: { recordIds: [], folderIds: [] },
+			})
+		})
+
+		await waitFor(() => expect(removeRecords).toHaveBeenCalled())
+
+		expect(fetchRecords).not.toHaveBeenCalled()
+
+		await act(async () => finish())
+
+		await waitFor(() => expect(importRecords).toHaveBeenCalledOnce())
+	})
+
 	it('tells what an import added before it failed, and the next one adds the others', async () => {
 		// Two of these do not fit in one request.
 		const entries = ['Aja', 'Blue'].map((title) => {

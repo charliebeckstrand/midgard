@@ -107,6 +107,8 @@ export function useUndoImport() {
 
 			for (const { id } of folders) if (folderIds.includes(id)) await removeFolder(id)
 		},
+		// The next import waits, so that it does not leave out a record that this removes.
+		scope: COLLECTION_SCOPE,
 		onSettled: () => refreshCollection(client),
 	})
 }

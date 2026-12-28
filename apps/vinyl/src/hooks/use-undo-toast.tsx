@@ -6,9 +6,9 @@ import type { ToastInput } from 'ui/toast'
 import { useToast } from 'ui/toast'
 
 /**
- * How long a toast with Undo stays, in milliseconds, when the app has another way
- * to take the change back: a second move, or a snapshot. With no other way, the
- * toast has no time limit.
+ * How long a toast with Undo stays, in milliseconds. It is for a change that the
+ * user can take back in another way too, such as with a second move or a
+ * snapshot. With no other way, the toast has no time limit.
  */
 export const UNDO_TIME = 8000
 

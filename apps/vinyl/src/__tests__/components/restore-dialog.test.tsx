@@ -206,3 +206,23 @@ it('shows no restore in an empty collection while no snapshot has a record', asy
 
 	expect(button).toHaveClass('invisible')
 })
+
+it('takes the toast of a restore away after a time, because its snapshot stays in the list', async () => {
+	vi.useFakeTimers({ shouldAdvanceTime: true })
+
+	vi.mocked(restoreSnapshot).mockResolvedValue(makeSnapshot({ id: 'before' }))
+
+	setup()
+
+	const dialog = await openFromMenu()
+
+	const [first] = await within(dialog).findAllByRole('button', { name: /^Restore/ })
+
+	fireEvent.click(first as HTMLElement)
+
+	expect(await screen.findByText('Collection restored')).toBeInTheDocument()
+
+	await act(() => vi.advanceTimersByTimeAsync(9000))
+
+	expect(screen.queryByText('Collection restored')).toBeNull()
+})

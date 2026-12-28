@@ -481,3 +481,23 @@ it('adds nothing when the snapshot fails, and keeps the file for a second try', 
 
 	expect(await screen.findByText('1 record added')).toBeInTheDocument()
 })
+
+it('takes the toast of an import away after a time, because a snapshot is another way back', async () => {
+	vi.useFakeTimers({ shouldAdvanceTime: true })
+
+	setup([])
+
+	const dialog = await openImport()
+
+	await chooseFile(dialog, writeFile('Aja'))
+
+	await act(async () => answer(() => null))
+
+	fireEvent.click(await within(dialog).findByRole('button', { name: 'Import 1 record' }))
+
+	expect(await screen.findByText('1 record added')).toBeInTheDocument()
+
+	await act(() => vi.advanceTimersByTimeAsync(9000))
+
+	expect(screen.queryByText('1 record added')).toBeNull()
+})
