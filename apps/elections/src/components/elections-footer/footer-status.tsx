@@ -1,11 +1,11 @@
 'use client'
 
+import { FOCUS_RING } from 'shared/focus-ring'
 import { useBuildWatch } from 'shared/refresh'
 import { cn } from 'ui/core'
 import { StatusDot } from 'ui/status'
 import { Flex } from 'ui/structure/flex'
 import { TimeAgo } from 'ui/time-ago'
-import { FOCUS_RING } from '../../utilities/focus-ring'
 
 /** Props for {@link FooterStatus}. */
 export type FooterStatusProps = {

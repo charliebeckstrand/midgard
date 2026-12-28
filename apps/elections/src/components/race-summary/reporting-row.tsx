@@ -1,6 +1,7 @@
 'use client'
 
 import { CircleCheck, Landmark } from 'lucide-react'
+import { FOCUS_RING } from 'shared/focus-ring'
 import { cn } from 'ui/core'
 import { useHasHover } from 'ui/hooks'
 import { Icon } from 'ui/icon'
@@ -8,7 +9,6 @@ import { StatusDot } from 'ui/status'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui/tooltip'
-import { FOCUS_RING } from '../../utilities/focus-ring'
 import { PercentOdometer } from '../percent-odometer'
 
 /**

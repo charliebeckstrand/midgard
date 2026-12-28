@@ -2,13 +2,10 @@
 
 import { ChevronDown } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { BreadcrumbLink } from 'ui/breadcrumb'
+import { TrailMenu } from 'shared/trail'
 import { Button } from 'ui/button'
-import { cn } from 'ui/core'
 import { Icon } from 'ui/icon'
 import { Menu, MenuContent, MenuTrigger } from 'ui/menu'
-import { Flex } from 'ui/structure/flex'
-import { FOCUS_RING } from '../../utilities/focus-ring'
 
 /** Props for {@link MenuCrumb}. */
 export type MenuCrumbProps = {
@@ -34,38 +31,7 @@ export type MenuCrumbProps = {
  */
 export function MenuCrumb({ label, current, link, children }: MenuCrumbProps) {
 	if (link === undefined) {
-		return (
-			<Menu placement="bottom-start">
-				<MenuTrigger>
-					{/* The children of a button are presentational, so the button carries the
-					    current mark. The chevron takes the muted color of the trail, as in the
-					    other form. */}
-					<button
-						type="button"
-						aria-current={current ? 'page' : undefined}
-						className={cn(
-							'group inline-flex min-w-0 max-w-full cursor-pointer text-start',
-							FOCUS_RING,
-						)}
-					>
-						<Flex as="span" align="center" gap="xs" className="min-w-0">
-							<BreadcrumbLink current={current} className="font-semibold">
-								{label}
-							</BreadcrumbLink>
-
-							{/* The gray marks the state at rest, so it is not a muted Text, whose ink on
-							    glass is the ink of the hover. */}
-							<Icon
-								icon={<ChevronDown />}
-								className="text-zinc-500 group-hover:text-zinc-950 dark:text-zinc-400 dark:group-hover:text-white"
-							/>
-						</Flex>
-					</button>
-				</MenuTrigger>
-
-				<MenuContent>{children}</MenuContent>
-			</Menu>
-		)
+		return <TrailMenu label={label} current={current} rows={children} />
 	}
 
 	return (
