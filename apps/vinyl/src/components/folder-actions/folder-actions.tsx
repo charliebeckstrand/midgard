@@ -37,8 +37,41 @@ const [FolderActionsContext, useFolderActions] = createContext<FolderActions>('F
 
 export { useFolderActions }
 
+/** Tells if a change went through. The app shows the error of each one that fails. */
+const succeeds = (change: Promise<unknown>) =>
+	change.then(
+		() => true,
+		() => false,
+	)
+
 /** How long the toast of a move stays, in milliseconds. The menu of the record can undo the move too, so Undo can have a time limit. */
 const MOVED_TIME = 8000
+
+/** Props for {@link UndoButton}. */
+type UndoButtonProps = {
+	/** Takes the change back, and tells if that worked. */
+	undo: () => Promise<boolean>
+	/** Fires after the change is back. */
+	onUndone: () => void
+}
+
+/** The button that takes a change back. It stays after a failure, for a second try. */
+function UndoButton({ undo, onUndone }: UndoButtonProps) {
+	const [undoing, setUndoing] = useState(false)
+
+	const press = async () => {
+		setUndoing(true)
+
+		if (await undo()) onUndone()
+		else setUndoing(false)
+	}
+
+	return (
+		<Button loading={undoing} onClick={() => void press()}>
+			Undo
+		</Button>
+	)
+}
 
 /** What is left after a folder goes, or nothing for a folder with no record. */
 function keptText(count: number): string | undefined {
@@ -69,46 +102,29 @@ export function FolderActionsProvider({ children }: { children: ReactNode }) {
 
 	const { mutateAsync: remove } = useRemoveFolder()
 
-	const { mutate: restore } = useRestoreFolder()
+	const { mutateAsync: restore } = useRestoreFolder()
 
 	const { toast, dismiss } = useToast()
 
 	/** Shows a change with a button that takes it back. */
 	const showUndo = (
-		{ onUndo, ...text }: { title: string; description?: string; onUndo: () => void },
+		{ undo, ...text }: { title: string; description?: string; undo: () => Promise<boolean> },
 		options: { id?: string; duration?: number } = {},
 	) => {
 		const id = toast({
 			severity: 'neutral',
 			...text,
 			...options,
-			actions: (
-				<Button
-					onClick={() => {
-						dismiss(id)
-
-						onUndo()
-					}}
-				>
-					Undo
-				</Button>
-			),
+			actions: <UndoButton undo={undo} onUndone={() => dismiss(id)} />,
 		})
 	}
 
-	// The app shows the error of each change that fails, so nothing else reads it.
 	const sendMove = (id: string, folderId: string) =>
-		move({ ids: [id], folderId: folderId === NO_FOLDER ? null : folderId }).then(
-			() => true,
-			() => false,
-		)
+		succeeds(move({ ids: [id], folderId: folderId === NO_FOLDER ? null : folderId }))
 
 	/** Tells where a record went. `record` is the record before the move. */
 	const showMoved = ({ id, folderId = NO_FOLDER }: VinylRecord, title: string) =>
-		showUndo(
-			{ title, onUndo: () => void sendMove(id, folderId) },
-			{ id: 'moved', duration: MOVED_TIME },
-		)
+		showUndo({ title, undo: () => sendMove(id, folderId) }, { id: 'moved', duration: MOVED_TIME })
 
 	const moveRecord = async (record: VinylRecord, folderId: string) => {
 		if (!(await sendMove(record.id, folderId))) return
@@ -122,23 +138,21 @@ export function FolderActionsProvider({ children }: { children: ReactNode }) {
 	}
 
 	const deleteFolder = async (folder: VinylFolder) => {
-		const recordIds = recordsIn(folder.id, records).map(({ id }) => id)
+		const { id, name } = folder
 
-		const index = folders.findIndex(({ id }) => id === folder.id)
+		const recordIds = recordsIn(id, records).map((record) => record.id)
 
-		const removed = await remove(folder).then(
-			() => true,
-			() => false,
-		)
+		const index = folders.findIndex((other) => other.id === id)
 
-		if (!removed) return
+		if (!(await succeeds(remove(folder)))) return
 
-		if (openId === folder.id) showAll()
+		// The page of the folder is gone.
+		if (openId === id) showAll()
 
 		showUndo({
-			title: `${folder.name} deleted`,
+			title: `${name} deleted`,
 			description: keptText(recordIds.length),
-			onUndo: () => restore({ name: folder.name, index, recordIds }),
+			undo: () => succeeds(restore({ name, index, recordIds })),
 		})
 	}
 
@@ -160,6 +174,7 @@ export function FolderActionsProvider({ children }: { children: ReactNode }) {
 			<ManageDialog
 				open={managing}
 				onClose={() => setManaging(false)}
+				// The new folder is in the list of the dialog, so the page behind it does not change.
 				onAdd={() => setNaming({ recordIds: [], onAdded: () => {} })}
 				onRename={(folder) => setNaming({ folder })}
 				onDelete={(folder) => void deleteFolder(folder)}

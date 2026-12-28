@@ -131,29 +131,29 @@ export type RemovedFolder = { name: string; index: number; recordIds: string[] }
 /**
  * Makes a removed folder again, in its old place, with its old records. A record
  * that the user moved to another folder since then stays there. The folder gets
- * a new id, because Mimir gives each folder its id.
+ * a new id, because Mimir gives each folder its id. Its place is a request of its
+ * own, so a second try after a failure cannot make the folder twice.
  */
 export function useRestoreFolder() {
 	const client = useQueryClient()
 
+	const { mutate: order } = useOrderFolders()
+
 	return useMutation({
-		mutationFn: async ({ name, index, recordIds }: RemovedFolder) => {
+		mutationFn: ({ name, recordIds }: RemovedFolder) => {
 			const records = client.getQueryData<VinylRecord[]>(recordKeys.list) ?? []
 
 			const loose = records.filter(({ id, folderId }) => recordIds.includes(id) && !folderId)
 
-			const { id } = await createFolder({ name, recordIds: loose.map((record) => record.id) })
+			return createFolder({ name, recordIds: loose.map(({ id }) => id) })
+		},
+		onSuccess: (folder, { index, recordIds }) => {
+			refileRecords(client, ({ id, folderId }) => recordIds.includes(id) && !folderId, folder.id)
 
 			const others = client.getQueryData<VinylFolder[]>(folderKeys.list) ?? []
 
-			await orderFolders(others.map((folder) => folder.id).toSpliced(index, 0, id))
+			order(others.toSpliced(index, 0, folder))
 		},
-		// Also after a failure, because the folder can be there without its place.
-		onSettled: () =>
-			Promise.all([
-				client.invalidateQueries({ queryKey: folderKeys.list }),
-				client.invalidateQueries({ queryKey: recordKeys.list, exact: true }),
-			]),
 	})
 }
 

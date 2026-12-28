@@ -299,6 +299,94 @@ it('deletes a folder, keeps its records, and takes the deletion back', async () 
 	)
 
 	await waitFor(() => expect(orderFolders).toHaveBeenCalledExactlyOnceWith(['living', 'attic']))
+
+	await waitFor(() => expect(screen.queryByText('Office deleted')).not.toBeInTheDocument())
+})
+
+it('keeps Undo after a failure, for a second try', async () => {
+	vi.mocked(createFolder).mockRejectedValueOnce(new Error('No connection.'))
+
+	setup()
+
+	await pressTitle('Manage folders')
+
+	await manage('Office', 'Delete folder')
+
+	fireEvent.click(await screen.findByRole('button', { name: 'Undo', hidden: true }))
+
+	expect(await screen.findByText('No connection.')).toBeInTheDocument()
+
+	const undo = screen.getByRole('button', { name: 'Undo', hidden: true })
+
+	await waitFor(() => expect(undo).toBeEnabled())
+
+	fireEvent.click(undo)
+
+	await waitFor(() => expect(orderFolders).toHaveBeenCalledExactlyOnceWith(['living', 'attic']))
+})
+
+it('tells no success of a move that Mimir refuses', async () => {
+	vi.mocked(moveRecords).mockRejectedValue(new Error('Not moved.'))
+
+	setup('/?folder=office&record=r1')
+
+	await moveRecord('Living room')
+
+	expect(await screen.findByText('Not moved.')).toBeInTheDocument()
+
+	expect(screen.queryByText('Moved to Living room')).not.toBeInTheDocument()
+})
+
+it('keeps the page of a folder that Mimir does not delete', async () => {
+	vi.mocked(removeFolder).mockRejectedValue(new Error('Not deleted.'))
+
+	setup('/?folder=office')
+
+	await pressTitle('Manage folders')
+
+	await manage('Office', 'Delete folder')
+
+	expect(await screen.findByText('Not deleted.')).toBeInTheDocument()
+
+	expect(screen.queryByText('Office deleted')).not.toBeInTheDocument()
+
+	expect(window.location.search).toBe('?folder=office')
+})
+
+it('puts the folders in an order', async () => {
+	setup()
+
+	await pressTitle('Manage folders')
+
+	const list = within(await screen.findByRole('dialog', { name: 'Manage folders' }))
+
+	await act(() => vi.dynamicImportSettled())
+
+	fireEvent.click(list.getByRole('button', { name: /^Move Living room/ }))
+
+	fireEvent.click(await findRow('Move down'))
+
+	await waitFor(() => expect(orderFolders).toHaveBeenCalledExactlyOnceWith(['office', 'living']))
+})
+
+it('makes no folder while the page still loads', async () => {
+	window.history.replaceState(null, '', '/')
+
+	render(
+		<AppProviders>
+			<FolderActionsProvider>
+				<RecordFinderProvider>
+					<VinylHeader user={user} />
+				</RecordFinderProvider>
+			</FolderActionsProvider>
+		</AppProviders>,
+	)
+
+	await pressTitle('New folder')
+
+	const form = within(await screen.findByRole('dialog', { name: 'New folder' }))
+
+	expect(form.getByRole('button', { name: 'Create' })).toBeDisabled()
 })
 
 it('moves a record, and takes the move back', async () => {

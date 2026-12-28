@@ -6,7 +6,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { createFolder, fetchFolders, orderFolders } from '../../api/folders-api'
 import { folderKeys, useOrderFolders, useRestoreFolder } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
-import type { VinylFolder } from '../../types'
+import type { VinylFolder, VinylRecord } from '../../types'
 import { FOLDERS, makeRecord } from '../fixtures'
 
 vi.mock('../../api/folders-api', () => ({
@@ -75,7 +75,7 @@ it('makes a removed folder again in its place, with the records that are still i
 
 	vi.mocked(orderFolders).mockResolvedValue([])
 
-	const { hook } = setup(useRestoreFolder, [
+	const { client, hook } = setup(useRestoreFolder, [
 		makeRecord({ id: 'loose' }),
 		makeRecord({ id: 'moved', folderId: 'office' }),
 		makeRecord({ id: 'other' }),
@@ -87,5 +87,17 @@ it('makes a removed folder again in its place, with the records that are still i
 
 	expect(createFolder).toHaveBeenCalledExactlyOnceWith({ name: 'Attic', recordIds: ['loose'] })
 
-	expect(orderFolders).toHaveBeenCalledExactlyOnceWith(['living', 'new', 'office'])
+	await waitFor(() =>
+		expect(orderFolders).toHaveBeenCalledExactlyOnceWith(['living', 'new', 'office']),
+	)
+
+	expect(client.getQueryData(folderKeys.list)).toEqual([
+		living,
+		{ id: 'new', name: 'Attic' },
+		office,
+	])
+
+	expect(
+		client.getQueryData<VinylRecord[]>(recordKeys.list)?.map(({ folderId }) => folderId),
+	).toEqual(['new', 'office', undefined])
 })

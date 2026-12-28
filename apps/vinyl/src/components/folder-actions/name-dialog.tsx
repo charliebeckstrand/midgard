@@ -17,7 +17,7 @@ import { useHeldOnClose } from 'ui/hooks'
 import { Input } from 'ui/input'
 import { Form, FormError, FormSubmit } from 'ui/modules/form'
 import { Stack } from 'ui/structure/stack'
-import { useAddFolder, useRenameFolder } from '../../queries/folders-queries'
+import { useAddFolder, useHeldFolders, useRenameFolder } from '../../queries/folders-queries'
 import type { VinylFolder } from '../../types'
 
 /** What the dialog names: a folder that the user has, or a new one with the records that go into it. */
@@ -50,6 +50,9 @@ function NameForm({ naming, field, onClose }: NameFormProps) {
 
 	const rename = useRenameFolder()
 
+	// The cache of a page that still loads its folders has no list for a new one.
+	const isLoaded = useHeldFolders() !== undefined
+
 	const added = useRef<VinylFolder>(null)
 
 	const save = async (name: string) => {
@@ -80,6 +83,7 @@ function NameForm({ naming, field, onClose }: NameFormProps) {
 
 					<Field name="name" required>
 						<Label>Name</Label>
+						{/* Mimir takes no longer name. */}
 						<Input ref={field} maxLength={100} autoComplete="off" />
 					</Field>
 				</Stack>
@@ -95,7 +99,7 @@ function NameForm({ naming, field, onClose }: NameFormProps) {
 				{naming.folder ? (
 					<FormSubmit color="blue">Save</FormSubmit>
 				) : (
-					<FormSubmit>Create</FormSubmit>
+					<FormSubmit disabled={!isLoaded}>Create</FormSubmit>
 				)}
 			</DialogFooter>
 		</Form>
