@@ -27,6 +27,7 @@ import {
 	useSetEmailCodes,
 	useStartTotpSetup,
 } from './account-queries'
+import { ItemActions } from './item-actions'
 import { RemoveButton } from './remove-button'
 import { Section } from './section'
 import { SectionCard } from './section-card'
@@ -154,14 +155,16 @@ export function TwoStep({ factors, admin, children }: TwoStepProps) {
 								<ListItem
 									prefix={<Icon icon={<Smartphone />} />}
 									suffix={
-										<RemoveButton
-											label="Remove the authenticator app"
-											title="Remove the authenticator app?"
-											description="Its codes stop working when you remove it."
-											loading={removeApp.isPending}
-											autoFocus={setupTookFocus}
-											onRemove={() => removeApp.mutate()}
-										/>
+										<ItemActions>
+											<RemoveButton
+												label="Remove the authenticator app"
+												title="Remove the authenticator app?"
+												description="Its codes stop working when you remove it."
+												loading={removeApp.isPending}
+												autoFocus={setupTookFocus}
+												onRemove={() => removeApp.mutate()}
+											/>
+										</ItemActions>
 									}
 								>
 									<ListLabel>Your authenticator app</ListLabel>

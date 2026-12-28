@@ -218,8 +218,8 @@ export function ScheduleList({
 								<Flex
 									gap="lg"
 									align="center"
-									// The height of a `bare` button, so a row has one height with a badge and with `flush` buttons.
-									className="density-min-h-[5.5,6.5,7.5,8.5,9.5] density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
+									// The height of a badge or of a `bare` button, the larger one, so each row has one height.
+									className="density-min-h-[6.5,7,7.5,8.5,9.5] density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
 								>
 									{/* Outside the link of the row, so a hover reaches its tooltip. */}
 									{closing?.week === week.number ? (
