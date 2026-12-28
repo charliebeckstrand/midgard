@@ -4,6 +4,7 @@ import type { ChangeEvent } from 'react'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
 import { useAriaIds } from '../../hooks/use-aria-ids'
+import { usePortalClosed } from '../../primitives/portal/use-portal-closed'
 import { afterPress } from '../../utilities/after-press'
 import { isWindowBlur } from '../../utilities/is-window-blur'
 import type { PasswordInputProps } from '../password-input'
@@ -30,7 +31,8 @@ export type PasswordConfirmRepeatProps = Omit<PasswordInputProps, 'onChange' | '
  * The coordinator compares the value that the field shows, as
  * {@link PasswordConfirmNew} does. While the reader types, a confirmation
  * shorter than the password is not a mismatch. It becomes one when the focus
- * leaves the field, but not on a blur of the window. Marks itself `invalid` and wires
+ * leaves the field, but not on a blur of the window, and not when the panel
+ * around the field closes. Marks itself `invalid` and wires
  * `aria-describedby` to the coordinator's warning while the fields disagree. A
  * field that already carries a form error, or an explicit `invalid` from the
  * caller, takes precedence. On unmount it clears the coordinator so a removed
@@ -57,6 +59,8 @@ export function PasswordConfirmRepeat({
 		ref,
 	})
 
+	const isClosed = usePortalClosed()
+
 	const showWarning = status === 'warning' && !confirmHasFormError
 
 	// While the mismatch holds, the warning text describes the invalid field.
@@ -78,7 +82,7 @@ export function PasswordConfirmRepeat({
 			onBlur={composeEventHandlers(
 				onBlur,
 				(event) => {
-					if (!isWindowBlur(event)) afterPress(() => setEdited(null))
+					if (!isWindowBlur(event) && !isClosed()) afterPress(() => setEdited(null))
 				},
 				{ checkForDefaultPrevented: false },
 			)}

@@ -185,6 +185,10 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * of the document. In a set of radios, the focus goes to the checked radio,
  * as for Tab. An `onInvalidSubmit` that moves the focus wins.
  *
+ * A form in a panel that closes, such as a `Dialog`, a `Sheet`, or a `Drawer`,
+ * marks no field touched for the blur of the close. Thus no new issue shows
+ * while the panel leaves.
+ *
  * A control that holds text it cannot read, such as half a date in a
  * `DateInput`, also refuses the submit. Its field then has the issue of the
  * control. The issue of a rule wins over it, unless the text left the value of

@@ -13,6 +13,7 @@ import {
 	useState,
 } from 'react'
 import { useAriaIds } from '../../hooks/use-aria-ids'
+import { usePortalClosed } from '../../primitives/portal/use-portal-closed'
 import { afterPress } from '../../utilities/after-press'
 import { MessageView } from '../fieldset/message'
 import { useControl, useControlTargets } from './context'
@@ -42,7 +43,7 @@ type ControlTypedVerdictOptions = {
 type ControlTypedVerdict = {
 	/** True while the field refuses its typed text. */
 	invalid: boolean
-	/** Sets the verdict. While a press is down, the Message and the refusal of the form wait for its end, because they move the page. */
+	/** Sets the verdict, but not for the blur of a panel that closes. While a press is down, the Message and the refusal of the form wait for its end, because they move the page. */
 	setInvalid: (invalid: boolean) => void
 	/** Drops the verdict for a value from outside. Safe to call during render. */
 	clear: () => void
@@ -81,17 +82,24 @@ export function useControlTypedVerdict({
 
 	const [clears, setClears] = useState(0)
 
-	const setInvalid = useCallback((next: boolean) => {
-		setVerdict((verdict) => (verdict.invalid === next ? verdict : { ...verdict, invalid: next }))
+	const isClosed = usePortalClosed()
 
-		// The Message and the refusal move the page, so they follow the
-		// verdict at the end of the press.
-		afterPress(() =>
-			setVerdict((verdict) =>
-				verdict.held === verdict.invalid ? verdict : { ...verdict, held: verdict.invalid },
-			),
-		)
-	}, [])
+	const setInvalid = useCallback(
+		(next: boolean) => {
+			if (isClosed()) return
+
+			setVerdict((verdict) => (verdict.invalid === next ? verdict : { ...verdict, invalid: next }))
+
+			// The Message and the refusal move the page, so they follow the
+			// verdict at the end of the press.
+			afterPress(() =>
+				setVerdict((verdict) =>
+					verdict.held === verdict.invalid ? verdict : { ...verdict, held: verdict.invalid },
+				),
+			)
+		},
+		[isClosed],
+	)
 
 	const report = useEffectEvent(() => reportCleared?.())
 

@@ -24,6 +24,7 @@ import type { FormEmptyTest } from '../../primitives/form/form-empty'
 import type { FormFieldRefusal, FormFieldTargets } from '../../primitives/form/form-field-targets'
 import { hasFormIssues } from '../../primitives/form/form-issues'
 import { readField } from '../../primitives/form/form-path'
+import { usePortalClosed } from '../../primitives/portal/use-portal-closed'
 import { afterPress } from '../../utilities/after-press'
 import { noopSubscribe } from '../../utilities/noop'
 import { formReducer } from './engine/form-reducer'
@@ -342,12 +343,17 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 		[readRules],
 	)
 
+	const isClosed = usePortalClosed()
+
 	const setTouched = useCallback(
 		(names: string | readonly string[]) => {
 			const waiting = waitingRef.current
 
 			const mark = () => {
 				if (!waiting.delete(mark)) return
+
+				// The close of the panel around the form blurs the field, not the reader.
+				if (isClosed()) return
 
 				dispatch({
 					type: 'set-touched',
@@ -361,7 +367,7 @@ export function useFormReducer<T extends Record<string, unknown>, O = never>({
 			// The issue that the mark shows moves the page.
 			afterPress(mark)
 		},
-		[readRules],
+		[readRules, isClosed],
 	)
 
 	// `FormError` shows the issue of a field that the page does not show only
