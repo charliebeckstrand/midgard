@@ -183,6 +183,18 @@ it('has the checkboxes on a phone while a record is selected', () => {
 	expect(cell).toHaveClass('max-sm:hidden')
 })
 
+it('shows each action as its icon alone on a phone, with its name', () => {
+	setup()
+
+	select('Kid A')
+
+	for (const name of ['Move', 'Remove']) {
+		expect(within(bar() as HTMLElement).getByRole('button', { name })).toHaveAttribute('aria-label')
+
+		expect(within(bar() as HTMLElement).getByText(name)).toHaveClass('max-sm:hidden')
+	}
+})
+
 it('selects with a press on a row after the button of a phone', async () => {
 	setup()
 

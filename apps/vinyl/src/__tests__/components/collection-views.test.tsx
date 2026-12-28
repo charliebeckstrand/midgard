@@ -138,17 +138,27 @@ it('hides the optional columns until the user turns them on', async () => {
 
 	const manager = within(await screen.findByRole('dialog', { name: 'Manage columns' }))
 
-	for (const name of ['Label', 'Folder', 'Number', 'Format', 'Condition', 'Paid']) {
-		fireEvent.click(manager.getByRole('checkbox', { name: `Show ${name}` }))
+	for (const name of ['Folder', 'Number', 'Format', 'Condition', 'Paid']) {
+		expect(manager.getByRole('checkbox', { name: `Show ${name}` })).not.toBeChecked()
 	}
+
+	fireEvent.click(manager.getByRole('checkbox', { name: 'Show Label' }))
+
+	expect(screen.getByText('TBD Records')).toBeInTheDocument()
+
+	expect(document.cookie).toContain(
+		encodeURIComponent('"hidden":["folder","number","format","condition","paid"]'),
+	)
+})
+
+it('shows the value of each optional column', () => {
+	setup({ view: 'grid', hidden: [] })
 
 	const row = screen.getByText('In Rainbows').closest('tr') as HTMLElement
 
 	for (const text of ['TBD Records', 'Office', 'TBD0001', '2 × 12-inch', 'Near mint', '$18.00']) {
 		expect(within(row).getByText(text)).toBeInTheDocument()
 	}
-
-	expect(document.cookie).toContain(encodeURIComponent('"hidden":[]'))
 })
 
 it('sorts by a header, and gives the newest first when the sort clears', () => {
