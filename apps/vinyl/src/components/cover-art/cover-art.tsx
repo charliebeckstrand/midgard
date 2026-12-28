@@ -52,6 +52,9 @@ export function CoverArt({ src, picked, className, eager = false }: CoverArtProp
 					unoptimized
 					loading={eager ? 'eager' : 'lazy'}
 					fetchPriority={eager ? 'high' : undefined}
+					// A picture drags alone, also in a link that does not. On a long press, iOS then lifts it
+					// over the mark of the cover.
+					draggable={false}
 					className="object-cover"
 					onError={() => setFailed(src)}
 				/>

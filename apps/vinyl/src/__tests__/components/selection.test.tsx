@@ -342,6 +342,16 @@ describe.each([
 		)
 	})
 
+	it('does not lift the picture with a long press', () => {
+		show()
+
+		const pictures = find('Kid A').closest('[data-row-index]')?.querySelectorAll('img')
+
+		expect(pictures).not.toHaveLength(0)
+
+		for (const picture of pictures ?? []) expect(picture).toHaveAttribute('draggable', 'false')
+	})
+
 	it('keeps space for the card after the last record, only while the user selects', () => {
 		vi.useFakeTimers()
 
