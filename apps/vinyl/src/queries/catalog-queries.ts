@@ -23,7 +23,8 @@ export const catalogKeys = {
 	covers: (albumId = '') => ['catalog', 'covers', albumId] as const,
 	tracks: (albumId = '') => ['catalog', 'tracks', albumId] as const,
 	release: (id = '') => ['catalog', 'release', id] as const,
-	record: (releaseId = '', albumId = '') => ['catalog', 'record', releaseId, albumId] as const,
+	record: (releaseId = '', albumId = '', background = false) =>
+		['catalog', 'record', releaseId, albumId, { background }] as const,
 	shared: (id: string, recordId: string) => ['catalog', 'shared', id, recordId] as const,
 	matches: (queries: readonly MatchQuery[]) => ['catalog', 'matches', queries] as const,
 }
@@ -106,14 +107,18 @@ export function useRelease(id: string | undefined) {
 	})
 }
 
-/** The query of the tracks that the catalog has for a record of the user. With `background`, each other request to the catalog goes first. */
+/**
+ * The query of the tracks that the catalog has for a record of the user. With
+ * `background`, each other request to the catalog goes first. The key tells the
+ * two apart, so a reader who opens the record does not wait on that request.
+ */
 export function recordTracksQuery(
 	{ releaseId, releaseGroupId }: Pick<VinylRecord, 'releaseId' | 'releaseGroupId'>,
 	background = false,
 ) {
 	return {
 		...CATALOG_OPTIONS,
-		queryKey: catalogKeys.record(releaseId, releaseGroupId),
+		queryKey: catalogKeys.record(releaseId, releaseGroupId, background),
 		queryFn: ({ signal }: { signal: AbortSignal }) =>
 			fetchCatalogTracks({ releaseId, releaseGroupId, background }, signal),
 	}

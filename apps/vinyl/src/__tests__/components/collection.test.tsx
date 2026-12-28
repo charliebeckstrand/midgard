@@ -205,6 +205,9 @@ it('opens a record with its tracks, in a box that has their height', async () =>
 
 	expect(box).not.toHaveClass('max-md:h-22')
 
+	// The cover stays at the top beside a list that is longer.
+	expect(box?.parentElement).toHaveClass('items-start')
+
 	// The body sees that these tracks make it scroll, so it is a tab stop only then.
 	expect(drawer.querySelector('[data-slot="drawer-body"]')).not.toHaveAttribute('tabindex')
 })
@@ -298,9 +301,6 @@ it('shows the tracks of the catalog for a record that the collection has none fo
 	await waitFor(() =>
 		expect(saveTracks).toHaveBeenCalledExactlyOnceWith('r1', makeRelease().tracks),
 	)
-
-	// The drawer and the page need the same tracks, so one request gets them.
-	expect(fetchCatalogTracks).toHaveBeenCalledOnce()
 })
 
 it('never shows a loader for a record that the catalog does not have, so the drawer opens at its height', async () => {

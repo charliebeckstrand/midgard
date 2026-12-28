@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { RequestError } from 'shared/auth'
+import { AppProviders } from 'shared/providers'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchCatalogTracks } from '../../api/catalog-api'
 import { fetchRecord, fetchTracks, saveRecord, saveTracks } from '../../api/records-api'
 import { TrackFill } from '../../components/track-fill'
 import { recordKeys, useSaveRecord } from '../../queries/records-queries'
-import { useSavedTracks } from '../../queries/tracks-queries'
+import { useRecordTracks, useSavedTracks } from '../../queries/tracks-queries'
 import type { SavedTracks, Track, VinylRecord } from '../../types'
 import { makeRecord } from '../fixtures'
 
@@ -122,6 +123,24 @@ it('saves the tracks of each record that has none, one after the other, and give
 	expect(asked()).toEqual(['a', 'b'])
 })
 
+it('lets the drawer ask for the tracks as a reader while the page asks for them in the background', async () => {
+	vi.mocked(fetchCatalogTracks).mockImplementation(({ background }) =>
+		background ? new Promise(() => {}) : Promise.resolve(makeTracks('a')),
+	)
+
+	const { client } = setup([imported('a')])
+
+	await waitFor(() => expect(asked()).toEqual(['a']))
+
+	const { result } = renderHook(() => useRecordTracks(imported('a')), {
+		wrapper: ({ children }) => (
+			<QueryClientProvider client={client}>{children}</QueryClientProvider>
+		),
+	})
+
+	await waitFor(() => expect(result.current.tracks).toEqual(makeTracks('a')))
+})
+
 it('saves nothing for a record that the catalog lists no tracks for, and asks once', async () => {
 	vi.mocked(fetchCatalogTracks).mockResolvedValueOnce([])
 
@@ -224,4 +243,33 @@ it('starts a save of a record after that of the tracks, because the record bring
 	await act(async () => end())
 
 	await waitFor(() => expect(saveRecord).toHaveBeenCalledOnce())
+})
+
+it('shows no toast when a save of the tracks fails, because the user did not start it', async () => {
+	vi.mocked(saveTracks).mockRejectedValue(new RequestError('Tracks not saved.', 400))
+
+	vi.mocked(fetchRecord).mockRejectedValue(new RequestError('Rating not saved.', 400))
+
+	let save: ReturnType<typeof useSaveRecord>['mutate'] = () => {}
+
+	function Page() {
+		save = useSaveRecord().mutate
+
+		return <TrackFill records={[imported('a')]} />
+	}
+
+	render(
+		<AppProviders>
+			<Page />
+		</AppProviders>,
+	)
+
+	await waitFor(() => expect(stored()).toEqual(['a']))
+
+	// This save starts after that of the tracks ends, so a toast of the tracks would show first.
+	act(() => save({ id: 'a', change: { rating: 4 } }))
+
+	expect(await screen.findByText('Rating not saved.')).toBeInTheDocument()
+
+	expect(screen.queryByText('Tracks not saved.')).toBeNull()
 })
