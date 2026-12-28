@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import { cn } from 'ui/core'
+import { Heading } from 'ui/heading'
 import { Lightbox, LightboxTrigger } from 'ui/lightbox'
 import { Columns, ColumnsItem } from 'ui/structure/columns'
+import { Stack } from 'ui/structure/stack'
 import type { RecordCover } from '../../types'
 import { coverPhoto } from '../../utilities/cover-photo'
 import { COVER_EDGE, CoverArt } from '../cover-art'
@@ -14,6 +16,31 @@ function CoverViewer({ cover, title }: { cover?: RecordCover; title: string }) {
 		<Lightbox photos={[coverPhoto(cover, title, 500)]} aria-label="Cover" closable>
 			<LightboxTrigger className={cn('aspect-square w-full rounded-xs', COVER_EDGE)} />
 		</Lightbox>
+	)
+}
+
+/**
+ * The tracks under their heading. They can load after the drawer opens, so the box
+ * has a height that does not come from them (`contain-size`), and the drawer and
+ * the cover do not move then. A list that is longer than the box scrolls with the
+ * body.
+ *
+ * On a phone, the box is the last part. It holds the heading, one line, and the top
+ * of a second one, which tells that the list goes on. On a wide screen, it is as high
+ * as the cover, with a short list at its center.
+ */
+function TracksBox({ children }: { children: ReactNode }) {
+	return (
+		<Stack
+			gap="md"
+			className="contain-size max-md:order-last max-md:h-22 md:justify-center-safe md:self-stretch"
+		>
+			<Heading level={3} className="text-base/6">
+				Tracks
+			</Heading>
+
+			<div>{children}</div>
+		</Stack>
 	)
 }
 
@@ -30,9 +57,9 @@ export type RecordViewProps = {
 /**
  * The body of the drawer of a record: its cover, its tracks, and its details.
  *
- * On a wide screen, the tracks are beside the cover, each centered on the
- * other, and the details are on the right. On a phone, the details are under
- * the cover, so a long list of tracks does not hide them.
+ * On a wide screen, the tracks are beside the cover, and the details are on the
+ * right. On a phone, the details are under the cover, so a
+ * long list of tracks does not hide them.
  */
 export function RecordView({ title, cover, tracks, children }: RecordViewProps) {
 	const trackless = tracks === null
@@ -48,7 +75,7 @@ export function RecordView({ title, cover, tracks, children }: RecordViewProps) 
 				>
 					<CoverViewer cover={cover} title={title} />
 
-					{!trackless && <div className="max-md:order-last">{tracks}</div>}
+					{!trackless && <TracksBox>{tracks}</TracksBox>}
 				</Columns>
 			</ColumnsItem>
 

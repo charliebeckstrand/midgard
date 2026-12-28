@@ -73,6 +73,7 @@ It keeps the barcode that the search did not find, and it has no artist link, be
 
 The drawer of a record shows its facts and its photos, and its menu edits or removes the record.
 A press on a star of the row "Rating" saves at once.
+The tracks can load after the drawer opens, and they do not move it: their box has a height of its own, and a longer list scrolls (`src/components/record-view`).
 The form is in `src/components/edit-drawer`, and each field is optional but the title and the artist.
 Under the cover, the title, and the artist, it has two collapsible sections: the copy of the user, and the album that the catalog filled.
 The section of the album starts closed, because the user seldom changes it.
