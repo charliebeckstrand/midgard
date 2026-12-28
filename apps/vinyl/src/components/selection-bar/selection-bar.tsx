@@ -1,9 +1,9 @@
 'use client'
 
-import { FolderInput, ListChecks, Trash } from 'lucide-react'
+import { FolderInput, Trash } from 'lucide-react'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
-import { Menu, MenuContent, MenuItem, MenuLabel, MenuTrigger } from 'ui/menu'
+import { Menu, MenuContent, MenuTrigger } from 'ui/menu'
 import { Divider } from 'ui/structure/divider'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
@@ -18,9 +18,6 @@ import { CoverStack } from './cover-stack'
 /** Props for {@link SelectionBar}. */
 export type SelectionBarProps = {
 	selection: RecordSelection
-	/** How many records the user can select. */
-	total: number
-	onSelectAll: () => void
 	/** Ends the selection. It also fires after the records move or go. */
 	onClear: () => void
 }
@@ -30,7 +27,7 @@ export type SelectionBarProps = {
  * of the last ones, and what to do with them all. The bar at the top stays as
  * it is.
  */
-export function SelectionBar({ selection, total, onSelectAll, onClear }: SelectionBarProps) {
+export function SelectionBar({ selection, onClear }: SelectionBarProps) {
 	const { records, picked } = selection
 
 	const askToRemove = useAskToRemove()
@@ -84,12 +81,7 @@ export function SelectionBar({ selection, total, onSelectAll, onClear }: Selecti
 					<span className="max-sm:hidden">Remove</span>
 				</Button>
 
-				<RecordsMenu title="Selected records" records={records}>
-					<MenuItem onAction={onSelectAll}>
-						<Icon icon={<ListChecks />} />
-						<MenuLabel>Select all ({total})</MenuLabel>
-					</MenuItem>
-				</RecordsMenu>
+				<RecordsMenu title="Selected records" records={records} />
 
 				<Divider orientation="vertical" className="h-6 self-center" />
 

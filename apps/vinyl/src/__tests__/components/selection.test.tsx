@@ -340,7 +340,18 @@ describe.each([
 
 		expect(within(bar() as HTMLElement).getByRole('button', { name: 'Remove' })).toBeDisabled()
 
-		press('More')
+		// The menu of the card shows after this one, so the first button is the one of the page.
+		fireEvent.click(screen.getAllByRole('button', { name: 'More' })[0] as HTMLElement)
+
+		await pick('Select all (3)')
+
+		expect(bar()).toHaveAccessibleName('3 records selected')
+	})
+
+	it('selects each record from the menu of the page', async () => {
+		show()
+
+		fireEvent.click(screen.getByRole('button', { name: 'More' }))
 
 		await pick('Select all (3)')
 

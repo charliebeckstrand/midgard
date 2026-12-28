@@ -199,19 +199,13 @@ export function Collection({
 						onFilter={() => setFiltering(true)}
 						filterButton={filterButton}
 						onSelect={selection.active ? undefined : selection.start}
+						onSelectAll={() => selection.select(shown.map(({ id }) => id))}
 						sharing={sharing}
 						onManageColumns={shown.length === 0 ? undefined : () => setManaging(true)}
 						records={shown}
 					/>
 
-					{selection.active && (
-						<SelectionBar
-							selection={selection}
-							total={shown.length}
-							onSelectAll={() => selection.select(shown.map(({ id }) => id))}
-							onClear={endSelection}
-						/>
-					)}
+					{selection.active && <SelectionBar selection={selection} onClear={endSelection} />}
 
 					{isFiltered && (
 						<FilterChips filter={filter} onFilter={showFiltered} focusAfter={filterButton} />
