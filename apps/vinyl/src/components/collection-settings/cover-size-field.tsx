@@ -7,13 +7,13 @@ import { useCollectionSettings } from './use-collection-settings'
 
 const SIZES: Readonly<Record<GridCoverSize, string>> = { sm: 'Small', md: 'Medium', lg: 'Large' }
 
-/** The setting of the size of the covers in the Grid, for the appearance settings. */
+/** The setting of the size of the covers in the list, for the appearance settings. */
 export function CoverSizeField() {
 	const { settings, changeSettings } = useCollectionSettings()
 
 	return (
 		<Field>
-			<Label>Grid cover size</Label>
+			<Label>List cover size</Label>
 
 			<Listbox<GridCoverSize>
 				value={settings.coverSize}

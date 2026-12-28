@@ -32,7 +32,10 @@ export type ColumnId = (typeof COLUMN_IDS)[number]
 
 const VIEWS = ['covers', 'grid'] as const
 
-/** The collection as a wall of covers, or as the rows of a Grid. */
+/**
+ * The collection as a wall of covers, or as a list. The list is the rows of a Grid, and the cookie of the user names it
+ * `'grid'`.
+ */
 export type CollectionView = (typeof VIEWS)[number]
 
 /** The size of a cover in the Grid. */

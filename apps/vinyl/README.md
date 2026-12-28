@@ -43,7 +43,8 @@ A new record goes into the folder that the page shows.
 The header and the bar under it stay at the top in each view.
 On a phone, the settings are in the menu of the account, so the title has room.
 
-The collection shows as a wall of covers, or as the rows of a Grid (`src/components/record-grid`).
+The collection shows as a wall of covers, or as a list, which is the rows of a Grid (`src/components/record-grid`).
+The page names the views "Covers" and "List", and the cookie of the settings names the list `grid`.
 The first covers of the wall load before the others.
 The code of the Grid and of the drawer of a record loads in idle time, so the page does not wait for it.
 A page that starts in the Grid, or with an open record, loads the code that it needs at once.
