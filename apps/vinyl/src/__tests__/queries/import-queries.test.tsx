@@ -9,6 +9,7 @@ import { createFolder, fetchFolders, removeFolder } from '../../api/folders-api'
 import { fetchRecords, importRecords, removeRecords } from '../../api/records-api'
 import { useMatches } from '../../queries/catalog-queries'
 import { useImportRecords, useUndoImport } from '../../queries/import-queries'
+import type { VinylRecord } from '../../types'
 import { MATCH_LIMIT } from '../../utilities/catalog-query'
 import type { ImportEntry } from '../../utilities/import-records'
 import { FOLDERS, makeRecord } from '../fixtures'
@@ -109,22 +110,22 @@ const makeEntry = (title: string, folder?: string): ImportEntry => ({
 })
 
 describe('useImportRecords', () => {
-	/** Gives a function that imports entries. Each call is one more try of the same import. */
+	/** Gives a function that imports entries. */
 	function setupImport() {
-		const onImported = vi.fn()
+		const onAdded = vi.fn()
 
-		const hook = setup(() => useImportRecords(onImported))
+		const hook = setup(() => useImportRecords(onAdded))
 
-		const added = { recordIds: [], folderIds: [] }
+		const startTry = (...entries: ImportEntry[]) =>
+			hook.current.mutateAsync({ entries, added: { recordIds: [], folderIds: [] } })
 
-		const send = (...entries: ImportEntry[]) =>
-			act(() => hook.current.mutateAsync({ entries, added }))
+		const send = (...entries: ImportEntry[]) => act(() => startTry(...entries))
 
-		return { onImported, send }
+		return { onAdded, send, startTry }
 	}
 
 	it('puts each record in the folder of its name, and makes a folder that the user does not have once', async () => {
-		const { onImported, send } = setupImport()
+		const { onAdded, send } = setupImport()
 
 		await send(
 			makeEntry('Aja', 'office '),
@@ -144,13 +145,13 @@ describe('useImportRecords', () => {
 			['Homework', undefined],
 		])
 
-		expect(onImported).toHaveBeenCalledExactlyOnceWith({
+		expect(onAdded).toHaveBeenCalledExactlyOnceWith({
 			recordIds: ['Aja', 'Blue', 'Dummy', 'Homework'],
 			folderIds: ['new Attic'],
 		})
 	})
 
-	it('adds what a try that failed did not add, and tells of the two together', async () => {
+	it('tells what an import added before it failed, and the next one adds the others', async () => {
 		// Two of these do not fit in one request.
 		const entries = ['Aja', 'Blue'].map((title) => {
 			const entry = makeEntry(title, 'Attic')
@@ -164,11 +165,14 @@ describe('useImportRecords', () => {
 			.mockResolvedValueOnce(['Aja'])
 			.mockRejectedValueOnce(new RequestError('No.', 500))
 
-		const { onImported, send } = setupImport()
+		const { onAdded, send } = setupImport()
 
 		await expect(send(...entries)).rejects.toThrow('No.')
 
-		expect(onImported).not.toHaveBeenCalled()
+		expect(onAdded).toHaveBeenCalledExactlyOnceWith({
+			recordIds: ['Aja'],
+			folderIds: ['new Attic'],
+		})
 
 		vi.mocked(fetchFolders).mockResolvedValue([{ id: 'new Attic', name: 'Attic' }])
 
@@ -180,10 +184,37 @@ describe('useImportRecords', () => {
 
 		expect(vi.mocked(importRecords).mock.lastCall?.[0].map(({ title }) => title)).toEqual(['Blue'])
 
-		expect(onImported).toHaveBeenCalledExactlyOnceWith({
-			recordIds: ['Aja', 'Blue'],
-			folderIds: ['new Attic'],
-		})
+		expect(onAdded).toHaveBeenLastCalledWith({ recordIds: ['Blue'], folderIds: [] })
+	})
+
+	it('tells nothing for an import that added nothing before it failed', async () => {
+		vi.mocked(importRecords).mockRejectedValue(new RequestError('No.', 500))
+
+		const { onAdded, send } = setupImport()
+
+		await expect(send(makeEntry('Aja'))).rejects.toThrow('No.')
+
+		expect(onAdded).not.toHaveBeenCalled()
+	})
+
+	it('starts an import when the last one ends, so that a file sent twice adds each record once', async () => {
+		const stored: VinylRecord[] = []
+
+		vi.mocked(fetchRecords).mockImplementation(async () => [...stored])
+
+		vi.mocked(importRecords).mockImplementation(async (records) =>
+			records.map(({ title, artist }) => {
+				stored.push(makeRecord({ id: title, title, artist, releaseId: undefined }))
+
+				return title
+			}),
+		)
+
+		const { onAdded, startTry } = setupImport()
+
+		await act(() => Promise.all([startTry(makeEntry('Aja')), startTry(makeEntry('Aja'))]))
+
+		expect(onAdded).toHaveBeenCalledExactlyOnceWith({ recordIds: ['Aja'], folderIds: [] })
 	})
 
 	it('adds the second copy of a record when the collection has one', async () => {
@@ -191,11 +222,11 @@ describe('useImportRecords', () => {
 			makeRecord({ title: 'Aja', artist: 'Someone', releaseId: undefined }),
 		])
 
-		const { onImported, send } = setupImport()
+		const { onAdded, send } = setupImport()
 
 		await send(makeEntry('Aja'), makeEntry('Aja'))
 
-		expect(onImported).toHaveBeenCalledExactlyOnceWith({ recordIds: ['Aja'], folderIds: [] })
+		expect(onAdded).toHaveBeenCalledExactlyOnceWith({ recordIds: ['Aja'], folderIds: [] })
 	})
 })
 

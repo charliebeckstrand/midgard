@@ -3,8 +3,9 @@
 import { useState } from 'react'
 import { Dialog, DialogHeader, DialogPanel, DialogTitle } from 'ui/dialog'
 import { useUndoToast } from '../../hooks/use-undo-toast'
+import type { ImportResult } from '../../queries/import-queries'
 import { useUndoImport } from '../../queries/import-queries'
-import { formatRecordCount } from '../../utilities/record-count'
+import { formatFolderCount, formatRecordCount } from '../../utilities/record-count'
 import { succeeds } from '../../utilities/succeeds'
 import { FilePicker } from './file-picker'
 import type { ImportPreviewProps } from './import-preview'
@@ -15,6 +16,13 @@ import type { PickedFile } from './use-file-pick'
 export type ImportDialogProps = {
 	open: boolean
 	onClose: () => void
+}
+
+/** What an import added, in words. One that fails can have made only its folders. */
+function formatAdded({ recordIds, folderIds }: ImportResult): string {
+	return recordIds.length === 0
+		? formatFolderCount(folderIds.length)
+		: formatRecordCount(recordIds.length)
 }
 
 /** The steps of an import: the choice of a file, and then what the file adds. */
@@ -40,9 +48,9 @@ export function ImportDialog({ open, onClose }: ImportDialogProps) {
 				</DialogHeader>
 
 				<ImportSteps
-					onImported={(result) =>
+					onAdded={(result) =>
 						showUndo({
-							title: `${formatRecordCount(result.recordIds.length)} added`,
+							title: `${formatAdded(result)} added`,
 							undo: () => succeeds(undo(result)),
 						})
 					}

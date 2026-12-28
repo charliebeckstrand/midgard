@@ -75,6 +75,7 @@ describe('a Discogs collection', () => {
 		['LP, Album + CD, Album', '12-inch', 1],
 		['LP, 10", Album', '10-inch', 1],
 		['Lathe, 8"', 'other', 1],
+		['Flexi, 7"', '7-inch', 1],
 		['Box, Comp + 2xLP + 7"', '12-inch', 3],
 	])('reads the size and the discs of %j', (format, size, discs) => {
 		expect(readRow({ Format: format })?.records[0]?.catalog).toMatchObject({ format: size, discs })

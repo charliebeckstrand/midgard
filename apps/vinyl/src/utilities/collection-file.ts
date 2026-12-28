@@ -64,8 +64,12 @@ const DISCOGS_NAME_MARKS = / \(\d+\)|\*/g
 /** The folder of a Discogs record that the user put in none. */
 const DISCOGS_NO_FOLDER = 'Uncategorized'
 
-/** The first word of a vinyl disc in the format of a Discogs file, such as `2xLP` or `7"`, with the number of the discs. */
-const DISCOGS_DISC = /^(?:(\d+)x)?(LP|Vinyl|Lathe|\d+")$/
+/**
+ * The first word of a vinyl disc in the format of a Discogs file, such as `2xLP`
+ * or `7"`, with the number of the discs. Discogs sets a lathe cut and a flexi
+ * disc apart from vinyl, but a person keeps them with the other records.
+ */
+const DISCOGS_DISC = /^(?:(\d+)x)?(LP|Vinyl|Lathe|Flexi|\d+")$/
 
 /** The size of a disc in inches, which stands in any place of its format, such as `LP, 10", Album`. */
 const DISCOGS_INCHES = /^\d+"$/

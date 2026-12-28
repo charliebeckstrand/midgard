@@ -29,7 +29,7 @@ function folderKey(name: string): string {
 type ImportTry = {
 	/** Each vinyl record of the file. */
 	entries: readonly ImportEntry[]
-	/** What the tries of this import added. A try writes each id here at once, so a failure loses none, and Undo takes back each one. */
+	/** What this try added, which is nothing at the start. The try writes each id here at once, so a failure loses none. */
 	added: ImportResult
 }
 
@@ -59,7 +59,7 @@ async function makeFolders(
  * It reads the collection first, because an earlier try can have added some of
  * them.
  */
-async function sendImport({ entries, added }: ImportTry): Promise<ImportResult> {
+async function sendImport({ entries, added }: ImportTry) {
 	const [held, folders] = await Promise.all([fetchRecords(), fetchFolders()])
 
 	const left = leaveOutHeld(entries, held)
@@ -76,22 +76,25 @@ async function sendImport({ entries, added }: ImportTry): Promise<ImportResult> 
 	}))
 
 	for (const part of splitImport(drafts)) added.recordIds.push(...(await importRecords(part)))
-
-	return added
 }
 
-/** Adds the records of a file to the collection. `onImported` fires when the page has them, also after the component is gone. */
-export function useImportRecords(onImported: (result: ImportResult) => void) {
+/**
+ * Adds the records of a file to the collection. `onAdded` fires when the page has
+ * them, also after the component is gone. A large file takes more than one
+ * request, so an import that fails can have added a part, and it fires for that
+ * part too.
+ */
+export function useImportRecords(onAdded: (result: ImportResult) => void) {
 	const client = useQueryClient()
 
 	return useMutation({
 		mutationFn: sendImport,
 		// One import runs at a time, so that the next one knows what the last one added.
 		scope: { id: 'import' },
-		onSettled: async (result) => {
+		onSettled: async (_result, _error, { added }) => {
 			await refresh(client)
 
-			if (result !== undefined) onImported(result)
+			if (added.recordIds.length + added.folderIds.length > 0) onAdded(added)
 		},
 	})
 }

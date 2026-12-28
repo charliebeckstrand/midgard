@@ -1,7 +1,6 @@
 'use client'
 
 import { FileText } from 'lucide-react'
-import { useRef } from 'react'
 import { Button } from 'ui/button'
 import { Card } from 'ui/card'
 import { DialogBody, DialogFooter } from 'ui/dialog'
@@ -18,7 +17,12 @@ import type { ImportResult } from '../../queries/import-queries'
 import { useImportRecords } from '../../queries/import-queries'
 import type { ImportedRecord } from '../../types'
 import { coverUrl } from '../../utilities/cover-url'
-import { importDraft, leaveOutHeld, matchQuery } from '../../utilities/import-records'
+import {
+	importDraft,
+	leaveOutHeld,
+	leaveOutKnown,
+	matchQuery,
+} from '../../utilities/import-records'
 import { formatRecordCount } from '../../utilities/record-count'
 import { CoverArt } from '../cover-art'
 import { REFUSED } from './file-picker'
@@ -118,25 +122,18 @@ export type ImportPreviewProps = {
 	file: PickedFile
 	/** Fires with another file. */
 	onPick: (file: PickedFile) => void
-	/** Fires when the collection has the records, also after the dialog closes. */
-	onImported: (result: ImportResult) => void
+	/** Fires when the collection has the records, also after the dialog closes, and with a part of them after a failure. */
+	onAdded: (result: ImportResult) => void
 	onClose: () => void
 }
 
 /** What a file adds to the collection: its first new records, and the number of the others. */
-export function ImportPreview({ file, onPick, onImported, onClose }: ImportPreviewProps) {
+export function ImportPreview({ file, onPick, onAdded, onClose }: ImportPreviewProps) {
 	const { records, others, held } = file
 
-	/** What the tries of this import added. */
-	const added = useRef<ImportResult>({ recordIds: [], folderIds: [] })
+	const send = useImportRecords(onAdded)
 
-	const send = useImportRecords(onImported)
-
-	// The catalog looks for no record that the collection has by the file alone.
-	const wanted = leaveOutHeld(
-		records.map((record) => ({ record, match: null })),
-		held,
-	).map(({ record }) => record)
+	const wanted = leaveOutKnown(records, held)
 
 	const search = useMatches(wanted.map(matchQuery))
 
@@ -164,7 +161,7 @@ export function ImportPreview({ file, onPick, onImported, onClose }: ImportPrevi
 					<FileCard file={file} onPick={onPick} />
 
 					{fresh.length === 0 ? (
-						<Text>Nothing new to add.</Text>
+						!isMatching && <Text>Nothing new to add.</Text>
 					) : (
 						<ul>
 							{fresh.slice(0, SHOWN).map((entry) => (
@@ -194,7 +191,12 @@ export function ImportPreview({ file, onPick, onImported, onClose }: ImportPrevi
 						disabled={isMatching || fresh.length === 0}
 						loading={send.isPending}
 						// The callback of this call does not fire once the dialog closes, so it cannot close a later one.
-						onClick={() => send.mutate({ entries, added: added.current }, { onSuccess: onClose })}
+						onClick={() =>
+							send.mutate(
+								{ entries, added: { recordIds: [], folderIds: [] } },
+								{ onSuccess: onClose },
+							)
+						}
 					>
 						Import {count}
 					</Button>

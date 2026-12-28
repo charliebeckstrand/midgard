@@ -5,7 +5,7 @@ import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchMatches } from '../../api/catalog-api'
-import { fetchFolders } from '../../api/folders-api'
+import { createFolder, fetchFolders } from '../../api/folders-api'
 import { fetchRecords, importRecords, removeRecords } from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
@@ -148,6 +148,7 @@ it('counts a second copy as new, and a record that the catalog finds under anoth
 	expect(vi.mocked(fetchMatches).mock.calls[0]?.[0].map(({ title }) => title)).toEqual([
 		'Kid A (Reissue)',
 		'In Rainbows',
+		'In Rainbows',
 	])
 
 	await act(async () =>
@@ -203,17 +204,26 @@ it('leaves the dialog open when an earlier import ends', async () => {
 })
 
 it('adds nothing for a file with no new record', async () => {
-	setup()
+	setup([makeRecord({ discogsId: 7 }), makeRecord({ id: 'r2', title: 'Kid A' })])
 
 	const dialog = await openFromMenu()
 
-	await chooseFile(dialog, `${writeFile()}\nRadiohead,In Rainbows,LP,,`)
+	await chooseFile(dialog, `${writeFile()}\nRadiohead,In Rainbows,LP,7,`)
 
 	expect(within(dialog).getByText('Nothing new to add.')).toBeInTheDocument()
 
 	expect(within(dialog).getByRole('button', { name: 'Import 0 records' })).toBeDisabled()
 
 	expect(fetchMatches).not.toHaveBeenCalled()
+
+	await chooseFile(dialog, `${writeFile()}\nRadiohead,Kid A,LP,8,`)
+
+	// The number can be that of another pressing, which only the catalog tells.
+	expect(within(dialog).queryByText('Nothing new to add.')).toBeNull()
+
+	await act(async () => answer(() => null))
+
+	expect(await within(dialog).findByText('Nothing new to add.')).toBeInTheDocument()
 })
 
 it('adds the records of a file once their covers are known, and takes them back', async () => {
@@ -380,4 +390,65 @@ it('tells that MusicBrainz is busy while it tries again', async () => {
 	await chooseFile(dialog, writeFile('Aja'))
 
 	expect(await within(dialog).findByText('MusicBrainz is busy. Trying again.')).toBeInTheDocument()
+})
+
+it('takes back the part of an import that failed after the dialog closed', async () => {
+	let fail = (_error: Error) => {}
+
+	vi.mocked(importRecords)
+		.mockImplementationOnce(async (records) => records.map(({ title }) => title))
+		.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)))
+
+	setup([])
+
+	const dialog = await openImport()
+
+	// Notes of this length do not fit in one request.
+	const rows = Array.from(
+		{ length: 40 },
+		(_, row) => `Someone,Record ${row},LP,,,${'盤'.repeat(1900)}`,
+	)
+
+	await chooseFile(
+		dialog,
+		`Artist,Title,Format,release_id,CollectionFolder,Collection Notes\n${rows.join('\n')}`,
+	)
+
+	await act(async () => answer(() => null))
+
+	fireEvent.click(await within(dialog).findByRole('button', { name: 'Import 40 records' }))
+
+	await waitFor(() => expect(importRecords).toHaveBeenCalledTimes(2))
+
+	fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+	await act(async () => fail(new RequestError('No.', 500)))
+
+	const added = vi.mocked(importRecords).mock.calls[0]?.[0].map(({ title }) => title) ?? []
+
+	expect(await screen.findByText(`${added.length} records added`)).toBeInTheDocument()
+
+	fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+
+	await waitFor(() => expect(removeRecords).toHaveBeenCalledExactlyOnceWith(added))
+})
+
+it('takes back the folders of an import that added no record', async () => {
+	vi.mocked(createFolder).mockResolvedValue({ id: 'attic', name: 'Attic' })
+
+	vi.mocked(importRecords).mockRejectedValue(new RequestError('No.', 500))
+
+	setup([])
+
+	const dialog = await openImport()
+
+	await chooseFile(dialog, `${writeFile()}\nSomeone,Aja,LP,,Attic`)
+
+	await act(async () => answer(() => null))
+
+	fireEvent.click(await within(dialog).findByRole('button', { name: 'Import 1 record' }))
+
+	expect(await screen.findByText('1 folder added')).toBeInTheDocument()
+
+	expect(within(dialog).getByRole('button', { name: 'Import 1 record' })).toBeInTheDocument()
 })

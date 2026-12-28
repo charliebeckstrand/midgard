@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { ImportedRecord } from '../../types'
 import type { FileRecord } from '../../utilities/collection-file'
-import { importDraft, leaveOutHeld, matchQuery, splitImport } from '../../utilities/import-records'
+import {
+	importDraft,
+	leaveOutHeld,
+	leaveOutKnown,
+	matchQuery,
+	splitImport,
+} from '../../utilities/import-records'
 import { makeRecord } from '../fixtures'
 
 /** A record of a file, with the fields that a case needs. */
@@ -27,6 +33,12 @@ it('asks the catalog for a record by its names and its ids', () => {
 		discogsId: 7,
 		releaseId: undefined,
 	})
+})
+
+it('asks the catalog for a record that only its name finds in the collection', () => {
+	const records = [makeFileRecord({ discogsId: 7 }), makeFileRecord({ discogsId: 8 })]
+
+	expect(leaveOutKnown(records, [makeRecord({ discogsId: 7 }), makeRecord()])).toEqual([records[1]])
 })
 
 describe('leaveOutHeld', () => {
@@ -61,6 +73,15 @@ describe('leaveOutHeld', () => {
 		expect(leaveOut('united')).toBe(0)
 
 		expect(leaveOut('europe')).toBe(1)
+	})
+
+	it('pairs a record by its id before one of the same name', () => {
+		const entries = ['europe', 'united'].map((releaseId, row) => ({
+			record: { ...makeFileRecord({ discogsId: row + 1 }), row },
+			match: releaseId === 'united' ? { releaseId } : null,
+		}))
+
+		expect(leaveOutHeld(entries, [makeRecord({ releaseId: 'united' })])).toEqual([entries[0]])
 	})
 
 	it('tells two titles of only signs apart', () => {
