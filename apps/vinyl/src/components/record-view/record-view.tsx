@@ -29,7 +29,8 @@ type TracksBoxProps = {
 /**
  * The tracks under their heading. On a phone, they are the last part. On a wide
  * screen, they are beside the cover and not higher than it, so tracks that load after the
- * drawer opens do not move it. Only a first title that is too high for the cover does.
+ * drawer opens do not move it. Two things do: a first title that is too high for the cover,
+ * and a last track that alone does not fit under the others.
  *
  * On a phone, the box then has a height that does not come from the tracks
  * (`contain-size`). It holds the heading, one line, and the top of a second one, which

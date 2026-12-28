@@ -126,8 +126,8 @@ export type RecordFactsProps = {
 	rating?: ReactNode
 	/**
 	 * Whether the genres load after the other facts. They then come after the
-	 * format. A phone has them under "Show more" from the start, and "Unknown"
-	 * until they load, so they move nothing while the list is closed.
+	 * format. A phone has their row from the start, with "Unknown" until they
+	 * load, so they add no row. "Show more" has it when there is one.
 	 */
 	lateGenres?: boolean
 }
@@ -136,8 +136,8 @@ export type RecordFactsProps = {
  * The facts of a record: the color of the vinyl first, then the folder, the
  * release, the genres, and the rating. After them come the copy of the user,
  * the number and the format, and the notes last.
- * A phone shows the facts up to the rating, and the others open under them, so
- * the tracks stay near the top. A wide screen has the tracks beside the facts,
+ * A phone shows the facts up to the rating, and two or more others open under
+ * them, so the tracks stay near the top. One other fact shows with the first ones. A wide screen has the tracks beside the facts,
  * and shows each fact.
  */
 export function RecordFacts({ record, folder, rating, lateGenres = false }: RecordFactsProps) {
@@ -179,8 +179,9 @@ export function RecordFacts({ record, folder, rating, lateGenres = false }: Reco
 
 	const more = others.filter(([, value]) => value)
 
-	// A toggle over nothing, or alone, helps no one. With late genres, it stays, because the layout must not wait for them.
-	if (more.length === 0 || (known.length === 0 && !lateGenres)) {
+	// A press that shows only one more fact is not worth a toggle, and a toggle alone tells nothing.
+	// With late genres, a toggle alone stays, because the layout must not wait for them.
+	if (more.length < 2 || (known.length === 0 && !lateGenres)) {
 		return <FactList facts={[...known, ...more]} />
 	}
 

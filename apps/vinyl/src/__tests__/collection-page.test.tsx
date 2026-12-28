@@ -177,6 +177,7 @@ describe('for its owner', () => {
 		const record = makeRecord({
 			country: 'US',
 			label: 'TBD Records',
+			catalogNumber: 'TBD0001',
 			format: '12-inch',
 			releasedOn: '2008-01-01',
 			rating: 4,
