@@ -185,7 +185,7 @@ export function CreditCardInputExpiry({
 	if (known !== maskedValue) {
 		setKnown(maskedValue)
 
-		if (verdict.refused && maskedValue !== typed) verdict.clear()
+		if (verdict.invalid && maskedValue !== typed) verdict.clear()
 	}
 
 	// Reports validity and, mirroring DateInput, flags only a complete entry

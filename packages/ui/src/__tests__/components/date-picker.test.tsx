@@ -1370,6 +1370,7 @@ describe('DatePicker input', () => {
 
 		const { container } = renderUI(
 			<Form
+				validateOn="touched"
 				defaultValues={{ when: undefined as Date | undefined }}
 				validate={{ when: (value) => (value ? undefined : 'required') }}
 			>
@@ -1407,6 +1408,7 @@ describe('DatePicker input', () => {
 
 			const { container } = renderUI(
 				<Form
+					validateOn="touched"
 					defaultValues={{ when: undefined as unknown }}
 					validate={{ when: (value) => (value ? undefined : 'required') }}
 				>

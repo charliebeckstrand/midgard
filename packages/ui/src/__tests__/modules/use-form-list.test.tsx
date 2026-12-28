@@ -77,7 +77,7 @@ function renderRows(
 	rows: Row[] = [{ code: 'a' }, { code: 'b' }],
 ) {
 	return renderUI(
-		<Form<Values> defaultValues={{ rows }} {...props}>
+		<Form<Values> validateOn="touched" defaultValues={{ rows }} {...props}>
 			<Rows />
 			<FormSubmit>Save</FormSubmit>
 		</Form>,
@@ -271,6 +271,7 @@ describe('useFormList', () => {
 
 		renderUI(
 			<Form<Values>
+				validateOn="touched"
 				defaultValues={{ rows: [{ code: '' }, { code: '' }] }}
 				validate={{ rows: { row: { code: () => 'Enter a code.' } } }}
 			>
@@ -427,6 +428,7 @@ describe('useFormList', () => {
 
 		renderUI(
 			<Form<Values>
+				validateOn="touched"
 				defaultValues={{ rows: [{ code: '' }] }}
 				validate={{ rows: { row: { code: need } } }}
 				checks={{ rows: { row: { code: { ask: () => answer.promise, debounce: 0 } } } }}

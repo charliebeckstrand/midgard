@@ -12,7 +12,11 @@ it('gives the click of a tap below a field that the tap marks invalid', async ()
 	const onClick = vi.fn()
 
 	renderUI(
-		<Form<{ f: string }> defaultValues={{ f: '' }} validate={{ f: () => 'Enter a value.' }}>
+		<Form<{ f: string }>
+			validateOn="touched"
+			defaultValues={{ f: '' }}
+			validate={{ f: () => 'Enter a value.' }}
+		>
 			<Field>
 				<Input name="f" aria-label="Field" />
 				<Message name="f" />

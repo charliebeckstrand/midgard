@@ -56,6 +56,8 @@ export type FormDrawerProps<V extends Record<string, unknown>> = {
 	validate: FormProps<V>['validate']
 	/** The questions to a server about the fields, where a field has one. */
 	checks?: FormProps<V>['checks']
+	/** When the rules and the questions of the fields run, as `Form` takes it. */
+	validateOn?: FormProps<V>['validateOn']
 	/**
 	 * Writes the values. A result with field errors keeps the drawer open on
 	 * those errors, and a rejection keeps it open with its message. Otherwise
@@ -96,6 +98,7 @@ export function FormDrawer<V extends Record<string, unknown>>({
 	defaultValues,
 	validate,
 	checks,
+	validateOn,
 	onSubmit,
 	onInvalidSubmit,
 	onSaved,
@@ -150,6 +153,7 @@ export function FormDrawer<V extends Record<string, unknown>>({
 					defaultValues={defaultValues}
 					validate={validate}
 					checks={checks}
+					validateOn={validateOn}
 					onSubmit={save}
 					onInvalidSubmit={onInvalidSubmit}
 					// Only a submit that nothing superseded settles, or writes its issue. A

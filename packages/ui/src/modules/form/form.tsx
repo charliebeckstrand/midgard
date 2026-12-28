@@ -90,7 +90,7 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
 	checks?: FormChecks<NoInfer<T>>
 	/**
 	 * When validators run.
-	 * @defaultValue 'touched'
+	 * @defaultValue 'submit'
 	 */
 	validateOn?: ValidateOn
 	/**
@@ -226,7 +226,7 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
  * value, and so is `false` that the reader selects from a set of options. The form
  * reads the value of its field, also for a control with a `value` prop. When a
  * control starts or stops being required, the form checks a field that shows its
- * result again.
+ * result again, but with `validateOn="submit"` only at the next submit.
  *
  * Only a control that is mounted and not disabled makes its field required, also
  * in a closed tab that keeps its state. A form that mounts one step at a time
@@ -276,7 +276,7 @@ export function Form<T extends Record<string, unknown>, O = never>({
 	values,
 	validate,
 	checks,
-	validateOn = 'touched',
+	validateOn = 'submit',
 	onSubmit,
 	onSettled,
 	onInvalidSubmit,

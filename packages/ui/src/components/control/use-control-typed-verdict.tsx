@@ -1,6 +1,5 @@
 'use client'
 
-import { useIsPresent } from 'motion/react'
 import type { ReactNode } from 'react'
 import {
 	useCallback,
@@ -14,7 +13,6 @@ import {
 	useState,
 } from 'react'
 import { useAriaIds } from '../../hooks/use-aria-ids'
-import { usePortalClosed } from '../../primitives/portal/use-portal-closed'
 import { afterPress } from '../../utilities/after-press'
 import { MessageView } from '../fieldset/message'
 import { useControl, useControlTargets } from './context'
@@ -42,10 +40,8 @@ type ControlTypedVerdictOptions = {
 }
 
 type ControlTypedVerdict = {
-	/** True while the field shows that it refuses its typed text. */
+	/** True while the field refuses its typed text. */
 	invalid: boolean
-	/** True while the field refuses its typed text, also in the exit of a panel, when the field does not show it. */
-	refused: boolean
 	/** Sets the verdict. While a press is down, the Message and the refusal of the form wait for its end, because they move the page. */
 	setInvalid: (invalid: boolean) => void
 	/** Drops the verdict for a value from outside. Safe to call during render. */
@@ -70,10 +66,6 @@ type ControlTypedVerdict = {
  * A value from outside clears the verdict during render, where a report must
  * not run. Thus `clear` counts the clears, and an effect carries the report,
  * so the reported verdict cannot drift from the one that the field renders.
- *
- * The blur of a panel that closes gives a verdict too. The field does not show
- * it in the exit, but it keeps it, because its text stays when the panel opens
- * again during the exit. The form then refuses the text as before.
  * @internal
  */
 export function useControlTypedVerdict({
@@ -85,42 +77,21 @@ export function useControlTypedVerdict({
 	const control = useControl()
 
 	// `held` keeps the last verdict that the page shows while a press is down.
-	// `closed` marks a verdict that came after the panel around the field closed.
-	const [verdict, setVerdict] = useState({ invalid: false, held: false, closed: false })
-
-	const present = useIsPresent()
-
-	// The exit content reads its presence live, so a reopen shows the verdict.
-	if (present && verdict.closed) setVerdict({ ...verdict, closed: false })
-
-	const hidden = !present && verdict.closed
-
-	const invalid = verdict.invalid && !hidden
-
-	const held = verdict.held && !hidden
+	const [{ invalid, held }, setVerdict] = useState({ invalid: false, held: false })
 
 	const [clears, setClears] = useState(0)
 
-	const isClosed = usePortalClosed()
+	const setInvalid = useCallback((next: boolean) => {
+		setVerdict((verdict) => (verdict.invalid === next ? verdict : { ...verdict, invalid: next }))
 
-	const setInvalid = useCallback(
-		(next: boolean) => {
-			const closed = isClosed()
-
+		// The Message and the refusal move the page, so they follow the
+		// verdict at the end of the press.
+		afterPress(() =>
 			setVerdict((verdict) =>
-				verdict.invalid === next ? verdict : { ...verdict, invalid: next, closed },
-			)
-
-			// The Message and the refusal move the page, so they follow the
-			// verdict at the end of the press.
-			afterPress(() =>
-				setVerdict((verdict) =>
-					verdict.held === verdict.invalid ? verdict : { ...verdict, held: verdict.invalid },
-				),
-			)
-		},
-		[isClosed],
-	)
+				verdict.held === verdict.invalid ? verdict : { ...verdict, held: verdict.invalid },
+			),
+		)
+	}, [])
 
 	const report = useEffectEvent(() => reportCleared?.())
 
@@ -139,10 +110,9 @@ export function useControlTypedVerdict({
 
 	return {
 		invalid,
-		refused: verdict.invalid,
 		setInvalid,
 		clear: () => {
-			setVerdict({ invalid: false, held: false, closed: false })
+			setVerdict({ invalid: false, held: false })
 
 			setClears((count) => count + 1)
 		},

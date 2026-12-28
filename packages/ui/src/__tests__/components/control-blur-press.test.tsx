@@ -45,6 +45,7 @@ describe('a blur while a press is down', () => {
 
 			const { container } = renderUI(
 				<Form<{ f?: Date }>
+					validateOn="touched"
 					defaultValues={{ f: undefined }}
 					validate={validate}
 					onSubmit={onSubmit}
@@ -82,7 +83,11 @@ describe('a blur while a press is down', () => {
 
 	it('leaves no mark on a form that resets during the press', () => {
 		const { container } = renderUI(
-			<Form<{ f: string }> defaultValues={{ f: '' }} validate={{ f: () => 'Enter a value.' }}>
+			<Form<{ f: string }>
+				validateOn="touched"
+				defaultValues={{ f: '' }}
+				validate={{ f: () => 'Enter a value.' }}
+			>
 				<Input name="f" />
 				<Message name="f" />
 			</Form>,

@@ -1,7 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
-import { CreditCardInputExpiry } from '../../../components/credit-card-input'
-import { DateInput } from '../../../components/date-input'
+import { describe, expect, it } from 'vitest'
 import { Dialog, DialogClose, DialogPanel } from '../../../components/dialog'
 import { Drawer, DrawerClose, DrawerPanel } from '../../../components/drawer'
 import { Field, Message } from '../../../components/fieldset'
@@ -13,8 +11,8 @@ import {
 } from '../../../components/password-confirm'
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '../../../components/popover'
 import { Sheet, SheetClose, SheetPanel } from '../../../components/sheet'
-import { Form, useFormActions } from '../../../modules/form'
-import { act, fireEvent, getSlot, renderUI, screen } from '../../helpers'
+import { Form } from '../../../modules/form'
+import { act, fireEvent, renderUI, screen } from '../../helpers'
 
 /**
  * A panel that closes blurs its focused field, and the content stays on screen
@@ -28,7 +26,7 @@ import { act, fireEvent, getSlot, renderUI, screen } from '../../helpers'
 const ISSUE = 'Enter a name.'
 
 const form = (
-	<Form defaultValues={{ name: '' }} validate={{ name: () => ISSUE }}>
+	<Form defaultValues={{ name: '' }} validateOn="touched" validate={{ name: () => ISSUE }}>
 		<Field name="name">
 			<Input aria-label="Field" />
 			<Message />
@@ -124,153 +122,25 @@ describe.each(PANELS)('usePortalClosed in a %s (real engine, real Motion)', (_, 
 	})
 })
 
-describe('usePortalClosed in a control with a message of its own (real engine, real Motion)', () => {
-	const CONTROLS: [string, string, ReactNode][] = [
-		['DateInput', '05/0', <DateInput key="f" aria-label="Field" />],
-		[
-			'PasswordConfirm',
-			'secre',
-			<PasswordConfirm key="f" warning="The passwords differ.">
-				<PasswordConfirmNew aria-label="New" defaultValue="secret" />
-				<PasswordConfirmRepeat aria-label="Field" />
-			</PasswordConfirm>,
-		],
-	]
+it('shows no message of a PasswordConfirm while its Dialog closes', () => {
+	renderUI(
+		<Dialog defaultOpen>
+			<DialogPanel aria-label="Panel">
+				<PasswordConfirm warning="The passwords differ.">
+					<PasswordConfirmNew aria-label="New" defaultValue="secret" />
+					<PasswordConfirmRepeat aria-label="Field" />
+				</PasswordConfirm>
+			</DialogPanel>
+		</Dialog>,
+	)
 
-	it.each(CONTROLS)('shows no message of a %s while its Dialog closes', (_, text, control) => {
-		renderUI(
-			<Dialog defaultOpen>
-				<DialogPanel aria-label="Panel">{control}</DialogPanel>
-			</Dialog>,
-		)
+	act(() => field().focus())
 
-		act(() => field().focus())
+	fireEvent.change(field(), { target: { value: 'secre' } })
 
-		fireEvent.change(field(), { target: { value: text } })
+	fireEvent.keyDown(field(), { key: 'Escape' })
 
-		fireEvent.keyDown(field(), { key: 'Escape' })
+	expect(field()).not.toHaveFocus()
 
-		expect(field()).not.toHaveFocus()
-
-		expect(field()).not.toBeInvalid()
-	})
-
-	it('keeps the refusal of half a date for a reopen during the exit', async () => {
-		const onSubmit = vi.fn()
-
-		const view = (open: boolean) => (
-			<Dialog open={open}>
-				<DialogPanel aria-label="Panel">
-					<Form defaultValues={{ day: undefined }} onSubmit={onSubmit}>
-						<DateInput name="day" aria-label="Field" />
-					</Form>
-				</DialogPanel>
-			</Dialog>
-		)
-
-		const { rerender } = renderUI(view(true))
-
-		act(() => field().focus())
-
-		fireEvent.change(field(), { target: { value: '05/0' } })
-
-		rerender(view(false))
-
-		expect(field()).not.toBeInvalid()
-
-		rerender(view(true))
-
-		expect(field()).toBeInvalid()
-
-		await act(async () => {
-			fireEvent.submit(getSlot(document.body, 'form'))
-		})
-
-		expect(onSubmit).not.toHaveBeenCalled()
-	})
-
-	it('keeps a message that shows before the close', () => {
-		renderUI(
-			<Dialog defaultOpen>
-				<DialogPanel aria-label="Panel">
-					<DateInput aria-label="Field" />
-				</DialogPanel>
-			</Dialog>,
-		)
-
-		act(() => field().focus())
-
-		fireEvent.change(field(), { target: { value: '05/0' } })
-
-		act(() => field().blur())
-
-		act(() => field().focus())
-
-		fireEvent.keyDown(field(), { key: 'Escape' })
-
-		expect(field()).not.toHaveFocus()
-
-		expect(field()).toBeInvalid()
-	})
-
-	it('keeps the message of a reopen when the panel closes again', () => {
-		const view = (open: boolean) => (
-			<Dialog open={open}>
-				<DialogPanel aria-label="Panel">
-					<DateInput aria-label="Field" />
-				</DialogPanel>
-			</Dialog>
-		)
-
-		const { rerender } = renderUI(view(true))
-
-		act(() => field().focus())
-
-		fireEvent.change(field(), { target: { value: '05/0' } })
-
-		rerender(view(false))
-
-		rerender(view(true))
-
-		rerender(view(false))
-
-		expect(field()).toBeInvalid()
-	})
-
-	it('drops the hidden verdict of an expiry that a reset clears during the exit', () => {
-		let reset = () => {}
-
-		function Reset() {
-			reset = useFormActions().reset
-
-			return null
-		}
-
-		const view = (open: boolean) => (
-			<Dialog open={open}>
-				<DialogPanel aria-label="Panel">
-					<Form defaultValues={{ expiry: '' }}>
-						<CreditCardInputExpiry name="expiry" aria-label="Field" />
-						<Reset />
-					</Form>
-				</DialogPanel>
-			</Dialog>
-		)
-
-		const { rerender } = renderUI(view(true))
-
-		act(() => field().focus())
-
-		fireEvent.change(field(), { target: { value: '12/' } })
-
-		rerender(view(false))
-
-		act(() => reset())
-
-		rerender(view(true))
-
-		expect(field()).toHaveValue('')
-
-		expect(field()).not.toBeInvalid()
-	})
+	expect(field()).not.toBeInvalid()
 })
