@@ -44,8 +44,8 @@ export function RecordWall({ records, recordHref, onOpen, selection }: RecordWal
 					<div
 						key={id}
 						data-row-index={index}
-						// The page keeps the focus clear of the header, and the margin of the link and of the
-						// circle keeps it clear of the bar under the header, at each density.
+						// The page keeps the focus clear of the header. The margin of the link and of the
+						// circle keeps it clear of the bar under the header.
 						className="group relative min-w-0 *:scroll-mt-24"
 					>
 						<Link

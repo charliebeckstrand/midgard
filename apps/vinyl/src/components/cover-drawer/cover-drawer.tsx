@@ -58,7 +58,7 @@ function CoverTile({
 			// The native attribute takes the focus away while a save runs.
 			aria-disabled={disabled}
 			onClick={() => disabled || onChoose()}
-			className="min-w-0 scroll-m-4 rounded-xs text-start focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus-600 focus-visible:focus-hue dark:focus-visible:outline-focus-500"
+			className="min-w-0 scroll-m-4 rounded-xs text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-600 focus-visible:focus-hue dark:focus-visible:outline-focus-500"
 		>
 			<Stack gap="sm">
 				<span className="relative">
