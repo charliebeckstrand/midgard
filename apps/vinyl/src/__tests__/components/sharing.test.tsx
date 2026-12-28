@@ -119,10 +119,18 @@ describe('the page of the user', () => {
 		press('More')
 
 		// In jsdom, the open menu hides itself, so a row has no name and its text finds it.
-		await screen.findByText('Import')
+		const importRow = await screen.findByText('Import')
 
-		return screen.queryByText('Share')
+		return within(importRow.closest('[role="menu"]') as HTMLElement).queryByText('Share')
 	}
+
+	it('has Share in the menu alone, and not in the bar', async () => {
+		setup()
+
+		expect(screen.queryByRole('button', { name: 'Share' })).toBeNull()
+
+		expect(await openShare()).toBeInTheDocument()
+	})
 
 	it('copies the link of the collection where the device has no share sheet', async () => {
 		setup()

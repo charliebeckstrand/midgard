@@ -26,6 +26,7 @@ export function ShareItem({ id }: ShareItemProps) {
 
 	return (
 		<MenuItem onAction={() => void share()}>
+			{/* Not the box with an arrow of iOS, which looks the same as the icon of Import in this menu. */}
 			<Icon icon={<Share2 />} />
 			<MenuLabel>Share</MenuLabel>
 		</MenuItem>

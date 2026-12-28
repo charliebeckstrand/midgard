@@ -39,7 +39,11 @@ export type CollectionBarProps = {
 	onManageColumns?: () => void
 }
 
-/** The menu at the end of the bar: the share of the collection, the selection, the import, the restore, and the exports of the records. */
+/**
+ * The menu at the end of the bar: the share of the collection, the selection,
+ * the import, the restore, and the exports of the records. "Share" is first and
+ * alone, because each other row is about the records and not about the link.
+ */
 function ActionMenu({
 	records,
 	onSelect,
