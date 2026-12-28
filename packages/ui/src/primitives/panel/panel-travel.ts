@@ -32,12 +32,11 @@ type Travel = { to: 'rest' | 'hidden'; places: readonly Place[]; playing: Playin
 const STEP = 1000 / 120
 
 /**
- * The steps that a panel waits at its start, for a travel that starts from a still panel:
- * 33 ms. An animation has a clock before it is on the screen. In a recording of an iPhone,
- * the first frame of an open was 45 ms into the slide, so the panel came up with a quarter
- * of its way behind it. The wait covers most of that time, and the first frame that shows
- * is then at the start of the slide. A browser that shows the animation earlier shows a
- * still panel for those steps. A travel that takes over a panel in motion has no wait.
+ * The steps that a still panel waits at the start of its travel. An animation has a clock
+ * before it is on the screen, and an iPhone shows its first frame some frames late. The
+ * panel would then come up in the middle of its slide. The wait covers most of that time.
+ * A browser that shows the animation earlier shows a still panel for those steps. A panel
+ * that already moves, or that a finger throws, has no wait, because it would stop.
  */
 const LEAD_IN = 4
 
@@ -351,11 +350,10 @@ export function createPanelTravel({
 		}))
 	}
 
-	/** Starts the travel of `open` or `close`. A panel that is still waits for the {@link LEAD_IN}. */
-	const depart = (to: Travel['to']) => go(to, 0, running ? 0 : LEAD_IN)
-
-	function go(to: Travel['to'], velocity = 0, leadIn = 0) {
+	function go(to: Travel['to'], velocity = 0) {
 		if (!panel || running?.to === to) return
+
+		const isStill = !running && velocity === 0
 
 		const from = stop()
 
@@ -376,7 +374,7 @@ export function createPanelTravel({
 			return
 		}
 
-		const places = [...Array<Place>(leadIn).fill(start), ...way]
+		const places = isStill ? [...Array<Place>(LEAD_IN).fill(start), ...way] : way
 
 		const travel: Travel = { to, places, playing: null }
 
@@ -429,7 +427,7 @@ export function createPanelTravel({
 
 			if (!running) hold(place)
 
-			const cancel = afterPaint(() => depart('rest'))
+			const cancel = afterPaint(() => go('rest'))
 
 			return () => {
 				cancel()
@@ -448,7 +446,7 @@ export function createPanelTravel({
 
 			if (!running) hold(place)
 
-			const cancel = afterPaint(() => depart('hidden'))
+			const cancel = afterPaint(() => go('hidden'))
 
 			return () => {
 				cancel()

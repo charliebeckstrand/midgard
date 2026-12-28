@@ -11,7 +11,7 @@ import { ExitPanel } from '../helpers/exit-panel'
 import { holdTweens, waitForOverlayRest } from '../helpers/motion-frame'
 
 /**
- * A closed overlay stays on screen for its 150 ms exit, and `AnimatePresence`
+ * A closed overlay stays on screen for its exit, and `AnimatePresence`
  * keeps the subtree of the last open render. Overlay makes the root `inert` for
  * the exit and moves the focus out. Thus a second press or a second Enter in
  * that time does not run a handler again.

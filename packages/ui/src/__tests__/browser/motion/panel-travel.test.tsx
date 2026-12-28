@@ -576,7 +576,7 @@ describe('the start of a travel', () => {
 		expect(readWait(getPanel())).toBeCloseTo(33, 0)
 	})
 
-	it('does not wait for a panel that already moves, or that a finger lets go', async () => {
+	it('waits for a panel that a finger lets go with no speed, and not for one in motion', async () => {
 		const box = attach(document.createElement('div'))
 
 		box.style.cssText = 'position: relative; width: 40px; height: 200px'
@@ -595,7 +595,15 @@ describe('the start of a travel', () => {
 
 		travel.open(panel, () => {}, true)
 
+		travel.drag(100)
+
 		travel.go('hidden')
+
+		expect(readWait(panel)).toBeCloseTo(33, 0)
+
+		travel.grab()
+
+		travel.go('hidden', 500)
 
 		expect(readWait(panel)).toBe(0)
 

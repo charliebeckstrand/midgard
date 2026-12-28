@@ -177,11 +177,11 @@ describe('Drawer swipe under reduced motion', () => {
 
 		expect(fades).toHaveLength(2)
 
-		// At 90 of 150 ms, the dim is at 0.46 on its way from 0.3 to 0.5.
+		// The fade waits for 33 ms. At 90 of its 150 ms, the dim is at 0.46 on its way from 0.3 to 0.5.
 		for (const fade of fades) {
 			fade.pause()
 
-			fade.currentTime = 90
+			fade.currentTime = 33 + 90
 		}
 
 		close()
