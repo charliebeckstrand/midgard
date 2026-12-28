@@ -206,3 +206,41 @@ it('shows each track on a phone', () => {
 
 	expect(screen.queryByRole('button')).toBeNull()
 })
+
+it.each(['a wide screen', 'a phone'])('gives each length one column on %s', (device) => {
+	if (device === 'a phone') vi.mocked(window.matchMedia).mockRestore()
+
+	const lengths = new Map([
+		[0, 179],
+		[11, 998],
+	])
+
+	const tracks = makeTracks(12).map((track, index) => ({ ...track, seconds: lengths.get(index) }))
+
+	render(<ReadTracks tracks={tracks} isError={false} failureCount={0} />)
+
+	if (device === 'a wide screen') fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+
+	const rows = screen.getAllByRole('listitem').filter((row) => !row.classList.contains('invisible'))
+
+	const places = rows.map((row) => row.querySelector('[data-longest="16:38"]'))
+
+	expect(places.map((place) => place?.textContent)).toEqual([
+		'2:59',
+		...Array.from({ length: 10 }, () => ''),
+		'16:38',
+	])
+
+	for (const place of places) expect(place).toHaveClass('after:content-[attr(data-longest)]')
+
+	// A word that is wider than the title breaks, so it does not go over the length.
+	for (const title of screen.getAllByText(/^Song/)) expect(title).toHaveClass('wrap-break-word')
+})
+
+it('has no place for the lengths when no track has one', () => {
+	setup(3)
+
+	for (const row of screen.getAllByRole('listitem')) {
+		expect(row.querySelector('[data-longest]')).toBeNull()
+	}
+})
