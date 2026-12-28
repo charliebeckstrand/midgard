@@ -36,9 +36,9 @@ function keptText(count: number): string | undefined {
 }
 
 /**
- * The dialogs and the toasts of the folders. The title of the page and the
- * drawer of a record both open them, so they live above the two, and a toast
- * can undo its change after the menu that made it is gone.
+ * The dialogs and the toasts of the folders. The title of the page and an open
+ * record both open them, so they live above the two. A toast can thus undo its
+ * change after the menu that made it is gone.
  */
 export function FolderActionsProvider({ children }: { children: ReactNode }) {
 	const [managing, setManaging] = useState(false)

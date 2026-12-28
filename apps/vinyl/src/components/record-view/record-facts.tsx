@@ -28,8 +28,8 @@ const DAY_FORMAT = { dateStyle: 'medium', timeZone: 'UTC' } satisfies Intl.DateT
 /**
  * The place of stars that the user can press in a narrow list: under their term,
  * across the two columns. The targets of five stars take 233 px, and beside a
- * term, the drawer cuts the last one in a list of less than 333 px. A phone of
- * 390 px has a list of 342 px.
+ * term, the panel cuts the last one in a list of less than 333 px. On a phone of
+ * 390 px, the list has 342 px in the drawer of a record, and less in the search.
  */
 const STARS_UNDER_TERM = [
 	'@max-[21.25rem]:[&>dt:has(+dd_[role=radiogroup])]:col-span-full',

@@ -457,7 +457,29 @@ describe('a shared page', () => {
 
 		fireEvent.click(options[0] as HTMLElement)
 
-		await waitFor(() => expect(window.location.search).toBe('?record=r2'))
+		expect(await screen.findByRole('dialog', { name: 'Pastel Blues' })).toBeInTheDocument()
+
+		expect(screen.queryByRole('button', { name: 'Record actions' })).toBeNull()
+
+		fireEvent.click(screen.getByRole('link', { name: 'Search' }))
+
+		expect(screen.getByRole('combobox', { name: 'Search' })).toHaveValue('pastel')
+	})
+
+	it('closes the search for the records of a folder', async () => {
+		setup()
+
+		press('Search')
+
+		fireEvent.change(await screen.findByRole('combobox', { name: 'Search' }), {
+			target: { value: 'rainbows' },
+		})
+
+		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
+
+		fireEvent.click(await screen.findByRole('link', { name: 'Living room' }))
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 	})
 
 	it('tells that a collection has no records, with no way to add one', () => {
