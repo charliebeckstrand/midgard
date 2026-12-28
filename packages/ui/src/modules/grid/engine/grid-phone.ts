@@ -36,7 +36,7 @@ export type GridPhone = {
 	 * of `ids` when the layout has no last line.
 	 */
 	lastFrom: number
-	/** The picture at the start of a row (see {@link GridDataProps.phoneLead}). */
+	/** The picture before the lines of a row (see {@link GridDataProps.phoneLead}). */
 	lead?: (row: never) => ReactNode
 	/** The size of the picture (see {@link GridDataProps.phoneLeadSize}). */
 	leadSize: GridPhoneLeadSize
