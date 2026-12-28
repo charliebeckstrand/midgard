@@ -1,6 +1,6 @@
 'use client'
 
-import { CircleCheck, Columns3, ListFilter, RotateCcwClock, Upload } from 'lucide-react'
+import { CircleCheck, Columns3, ListChecks, ListFilter, RotateCcwClock, Upload } from 'lucide-react'
 import type { Ref } from 'react'
 import { Button } from 'ui/button'
 import { useA11yAnnouncements } from 'ui/hooks'
@@ -31,6 +31,8 @@ export type CollectionBarProps = {
 	filterButton: Ref<HTMLButtonElement>
 	/** Starts a selection of records. Leave it out while the user selects. */
 	onSelect?: () => void
+	/** Selects each record of the page, also while the user selects. */
+	onSelectAll: () => void
 	/** How others reach the collection. Only a public one has the button that shares it. */
 	sharing?: Sharing
 	/** Opens the column manager of the Grid. Leave it out while no row shows, because the manager is a part of the Grid. */
@@ -38,7 +40,11 @@ export type CollectionBarProps = {
 }
 
 /** The menu at the end of the bar: the selection, the import, the restore, and the exports of the records. */
-function ActionMenu({ records, onSelect }: Pick<CollectionBarProps, 'records' | 'onSelect'>) {
+function ActionMenu({
+	records,
+	onSelect,
+	onSelectAll,
+}: Pick<CollectionBarProps, 'records' | 'onSelect' | 'onSelectAll'>) {
 	const page = usePageName()
 
 	const importPress = useImportPress()
@@ -48,15 +54,18 @@ function ActionMenu({ records, onSelect }: Pick<CollectionBarProps, 'records' | 
 	return (
 		<RecordsMenu title={page ?? ALL_RECORDS} records={records}>
 			{onSelect && (
-				<>
-					<MenuItem disabled={records.length === 0} onAction={onSelect}>
-						<Icon icon={<CircleCheck />} />
-						<MenuLabel>Select</MenuLabel>
-					</MenuItem>
-
-					<MenuSeparator />
-				</>
+				<MenuItem disabled={records.length === 0} onAction={onSelect}>
+					<Icon icon={<CircleCheck />} />
+					<MenuLabel>Select</MenuLabel>
+				</MenuItem>
 			)}
+
+			<MenuItem disabled={records.length === 0} onAction={onSelectAll}>
+				<Icon icon={<ListChecks />} />
+				<MenuLabel>Select all ({records.length})</MenuLabel>
+			</MenuItem>
+
+			<MenuSeparator />
 
 			<MenuItem
 				onPointerEnter={importPress.onPointerEnter}
@@ -94,6 +103,7 @@ export function CollectionBar({
 	onFilter,
 	filterButton,
 	onSelect,
+	onSelectAll,
 	sharing,
 	onManageColumns,
 }: CollectionBarProps) {
@@ -156,7 +166,7 @@ export function CollectionBar({
 					<>
 						{sharing?.isPublic && <ShareButton id={sharing.id} />}
 
-						<ActionMenu records={records} onSelect={onSelect} />
+						<ActionMenu records={records} onSelect={onSelect} onSelectAll={onSelectAll} />
 					</>
 				)}
 			</Flex>
