@@ -31,7 +31,8 @@ export type RecordSelection = {
 /**
  * The records that the user selected, out of those that `page` shows. `page`
  * names what the address tells the collection to show. A different page starts
- * with no selection, so an action never takes a record that is not on view.
+ * with no selection, so an action never takes a record that is not on view, and
+ * Back does not bring the old selection back.
  */
 export function useRecordSelection(shown: readonly VinylRecord[], page: string): RecordSelection {
 	const [selection, setSelection] = useState<PageSelection>({
@@ -40,11 +41,14 @@ export function useRecordSelection(shown: readonly VinylRecord[], page: string):
 		started: false,
 	})
 
-	const samePage = selection.page === page
+	const { ids, started } = selection
 
-	const started = samePage && selection.started
+	const clear = () => setSelection({ page, ids: new Set(), started: false })
 
-	const records = samePage ? shown.filter(({ id }) => selection.ids.has(id)) : []
+	// React renders again before it shows this render, so the new page never has the old selection.
+	if (selection.page !== page) clear()
+
+	const records = shown.filter(({ id }) => ids.has(id))
 
 	const count = records.length
 
@@ -56,7 +60,7 @@ export function useRecordSelection(shown: readonly VinylRecord[], page: string):
 		active: started || count > 0,
 		started,
 		start: () => setSelection({ page, ids: new Set(), started: true }),
-		select: (ids) => setSelection({ page, ids: new Set(ids), started }),
-		clear: () => setSelection({ page, ids: new Set(), started: false }),
+		select: (next) => setSelection({ page, ids: new Set(next), started }),
+		clear,
 	}
 }

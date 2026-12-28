@@ -9,11 +9,17 @@ const listeners = new Set<() => void>()
 
 const push = window.history.pushState.bind(window.history)
 
+function renderAgain() {
+	for (const listener of listeners) listener()
+}
+
 window.history.pushState = (...step) => {
 	push(...step)
 
-	for (const listener of listeners) listener()
+	renderAgain()
 }
+
+window.addEventListener('popstate', renderAgain)
 
 function subscribe(listener: () => void) {
 	listeners.add(listener)

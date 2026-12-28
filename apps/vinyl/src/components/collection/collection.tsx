@@ -8,6 +8,7 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
+import type { RecordSelection } from '../../hooks/use-record-selection'
 import { useRecordSelection } from '../../hooks/use-record-selection'
 import { useFolders } from '../../queries/folders-queries'
 import { useRecords } from '../../queries/records-queries'
@@ -16,6 +17,7 @@ import { scopeRecords } from '../../utilities/collection-scope'
 import { formatRecordCount } from '../../utilities/record-count'
 import { filterRecords } from '../../utilities/record-filter'
 import { sortRecords } from '../../utilities/record-sort'
+import type { CollectionBarProps } from '../collection-bar'
 import { CollectionBar } from '../collection-bar'
 import { useCollectionSettings } from '../collection-settings'
 import { EmptyCollection } from '../empty-collection'
@@ -38,6 +40,35 @@ function NoRecords({ text, children }: { text: string; children: ReactNode }) {
 				{children}
 			</Stack>
 		</Flex>
+	)
+}
+
+/** Props for {@link Bars}. */
+type BarsProps = CollectionBarProps & {
+	/** The records that the user can select. */
+	records: readonly VinylRecord[]
+	selection: RecordSelection
+	/** Ends the selection. */
+	onClear: () => void
+}
+
+/** The bar of the collection, or that of the selection while the user selects. Both are in one cell, so the records stay in place. */
+function Bars({ records, selection, onClear, ...props }: BarsProps) {
+	return (
+		<div className="grid *:col-start-1 *:row-start-1 *:min-w-0">
+			<div className={selection.active ? 'invisible' : undefined}>
+				<CollectionBar {...props} />
+			</div>
+
+			{selection.active && (
+				<SelectionBar
+					records={selection.records}
+					total={records.length}
+					onSelectAll={() => selection.select(records.map(({ id }) => id))}
+					onClear={onClear}
+				/>
+			)}
+		</div>
 	)
 }
 
@@ -157,31 +188,25 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 				</NoRecords>
 			) : (
 				<>
-					{/* The two bars are in one cell, so the records stay in place when the user selects. */}
-					<div className="grid *:col-start-1 *:row-start-1 *:min-w-0">
-						<div className={selection.active ? 'invisible' : undefined}>
-							<CollectionBar
-								result={result}
-								filtered={isFiltered}
-								onFilter={() => setFiltering(true)}
-								filterButton={filterButton}
-								onSelect={inGrid && shown.length > 0 ? startSelection : undefined}
-								onManageColumns={shown.length === 0 ? undefined : () => setManaging(true)}
-							/>
-						</div>
-
-						{selection.active && (
-							<SelectionBar
-								records={selection.records}
-								total={shown.length}
-								onSelectAll={() => selection.select(shown.map(({ id }) => id))}
-								onClear={endSelection}
-							/>
-						)}
-					</div>
+					<Bars
+						result={result}
+						filtered={isFiltered}
+						onFilter={() => setFiltering(true)}
+						filterButton={filterButton}
+						onSelect={inGrid && shown.length > 0 ? startSelection : undefined}
+						onManageColumns={shown.length === 0 ? undefined : () => setManaging(true)}
+						records={shown}
+						selection={selection}
+						onClear={endSelection}
+					/>
 
 					{isFiltered && (
-						<FilterChips filter={filter} onFilter={showFiltered} filterButton={filterButton} />
+						<FilterChips
+							filter={filter}
+							onFilter={showFiltered}
+							// The button does not show while the user selects, so it cannot take the focus.
+							focusAfter={selection.active ? page : filterButton}
+						/>
 					)}
 
 					{shown.length === 0 ? (

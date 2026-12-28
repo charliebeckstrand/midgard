@@ -64,9 +64,7 @@ function UndoButton({ undo, onUndone }: UndoButtonProps) {
 function movedText(count: number, folder: string | undefined): string {
 	if (count === 1) return folder ? `Moved to ${folder}` : 'Taken out of its folder'
 
-	return folder
-		? `${count} records moved to ${folder}`
-		: `${count} records taken out of their folders`
+	return folder ? `${count} records moved to ${folder}` : `${count} records now in no folder`
 }
 
 /** What is left after a folder goes, or nothing for a folder with no record. */

@@ -24,7 +24,7 @@ function selectColumn(selecting: boolean): GridColumn<VinylRecord> {
 	return { id: SELECT, selectable: true, className: selecting ? undefined : 'max-sm:hidden' }
 }
 
-/** The cover of a row on a phone. A press on the row opens the record, which has the viewer. */
+/** The cover of a row on a phone. It has no viewer of its own, because a press belongs to the row, and the open record has the viewer. */
 function phoneCover({ cover }: VinylRecord) {
 	return <CoverArt src={cover && coverUrl(cover, 250)} className="size-full" />
 }
@@ -84,7 +84,7 @@ export function RecordGrid({
 	return (
 		<Grid<VinylRecord>
 			tableProps={{ 'aria-label': 'Records' }}
-			columns={[selectColumn(selection.started), ...gridColumns(coverSize, folders)]}
+			columns={[selectColumn(selection.active), ...gridColumns(coverSize, folders)]}
 			rows={records}
 			getKey={({ id }) => id}
 			rowLabel={({ title }) => title}

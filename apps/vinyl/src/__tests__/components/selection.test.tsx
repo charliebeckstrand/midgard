@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -110,14 +110,27 @@ it('has the checkboxes in the first column', () => {
 	expect(first).toContainElement(checkbox('Select all rows'))
 })
 
-it('counts the selected records, and lets go of them', () => {
+it('counts the selected records, and lets go of them', async () => {
 	setup()
 
 	expect(bar()).toBeNull()
 
+	const filter = screen.getByRole('button', { name: 'Filter' })
+
+	expect(filter.closest('.invisible')).toBeNull()
+
 	select('In Rainbows', 'Kid A')
 
 	expect(bar()).toHaveTextContent('2 selected')
+
+	await waitFor(() =>
+		expect(screen.getAllByRole('status').map(({ textContent }) => textContent)).toContain(
+			'2 selected',
+		),
+	)
+
+	// The bar takes the place of the other one, which keeps its space.
+	expect(filter.closest('.invisible')).not.toBeNull()
 
 	// A checkbox does not open its record.
 	expect(window.location.search).toBe('')
@@ -146,6 +159,34 @@ it('selects each record on view, and lets go of them on another page', async () 
 	expect(bar()).toBeNull()
 
 	expect(checkbox('Select Kid A')).not.toBeChecked()
+
+	// The other bar does not show yet when the chip goes, so its button cannot take the focus.
+	expect(screen.getByRole('button', { name: 'Filter' })).not.toHaveFocus()
+
+	expect(document.body).not.toHaveFocus()
+
+	act(() => window.history.back())
+
+	expect(await screen.findByRole('button', { name: 'Remove 2000s' })).toBeInTheDocument()
+
+	expect(bar()).toBeNull()
+})
+
+it('has the checkboxes on a phone while a record is selected', () => {
+	setup()
+
+	const cell = checkbox('Select Kid A').closest('td')
+
+	expect(cell).toHaveClass('max-sm:hidden')
+
+	// A phone on its side has the width for the checkboxes at all times.
+	select('Kid A')
+
+	expect(cell).not.toHaveClass('max-sm:hidden')
+
+	press('Clear selection')
+
+	expect(cell).toHaveClass('max-sm:hidden')
 })
 
 it('selects with a press on a row after the button of a phone', async () => {
@@ -238,7 +279,7 @@ it('marks the folder of the selected records only when they share it', async () 
 
 	await pick('No folder')
 
-	expect(await screen.findByText('3 records taken out of their folders')).toBeInTheDocument()
+	expect(await screen.findByText('3 records now in no folder')).toBeInTheDocument()
 
 	expect(moveRecords).toHaveBeenCalledExactlyOnceWith(['r1', 'r2', 'r3'], null)
 })
