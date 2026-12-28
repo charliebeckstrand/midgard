@@ -12,6 +12,7 @@ import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
+import { mockWideScreen, readDrawerHeight } from '../drawer-height'
 import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
@@ -177,8 +178,53 @@ it('shows a loader that is as high as one line while the tracks load', async () 
 
 	const loader = (await screen.findByText('Loading tracks')).closest('[data-slot="loading-grid"]')
 
-	// On the baseline, the grid makes its line higher, and the drawer drops when the tracks come.
+	// On the baseline, the grid makes its line higher, and a text in its place is not at the same height.
 	expect(loader).toHaveClass('align-middle')
+})
+
+it('opens a record as high as the screen of a phone, so its tracks do not move the drawer', async () => {
+	let load = () => {}
+
+	vi.mocked(fetchRecord).mockReturnValue(
+		new Promise((resolve) => {
+			load = () => resolve(makeRecord())
+		}),
+	)
+
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	await screen.findByText('Loading tracks')
+
+	expect(readDrawerHeight()).toBe('full')
+
+	load()
+
+	await screen.findByRole('heading', { name: 'Tracks' })
+
+	expect(readDrawerHeight()).toBe('full')
+})
+
+it('gives the tracks no height of their own beside the cover, so they do not move the drawer', async () => {
+	mockWideScreen()
+
+	vi.mocked(fetchRecord).mockResolvedValue(makeRecord())
+
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	const tracks = await screen.findByRole('heading', { name: 'Tracks' })
+
+	expect(readDrawerHeight()).toBe('fit')
+
+	// The box is as high as the cover. A short list is at its center, and a long one starts at its top.
+	expect(tracks.closest('.max-md\\:order-last')).toHaveClass(
+		'md:contain-size',
+		'md:self-stretch',
+		'md:justify-center-safe',
+	)
 })
 
 it('tells that the tracks did not load', async () => {
@@ -233,6 +279,8 @@ it('never shows a loader for a record that the catalog does not have, so the dra
 	setup([record])
 
 	expect(await screen.findByRole('dialog', { name: record.title })).toBeInTheDocument()
+
+	expect(readDrawerHeight()).toBe('fit')
 
 	expect(screen.queryByText('Loading tracks')).toBeNull()
 

@@ -70,6 +70,8 @@ It keeps the barcode that the search did not find, and it has no artist link, be
 
 The drawer of a record shows its facts, its photos, and a rating that saves at once.
 Its menu edits or removes the record.
+The tracks can load after the drawer opens, and they do not move it.
+On a phone, a drawer that can have tracks is as high as the screen, and on a wide screen the tracks add no height (`src/components/record-view`).
 The form is in `src/components/edit-drawer`, and each field is optional but the title and the artist.
 Under the cover, the title, and the artist, it has two collapsible sections: the copy of the user, and the album that the catalog filled.
 The section of the album starts closed, because the user seldom changes it.

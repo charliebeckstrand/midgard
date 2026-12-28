@@ -32,6 +32,10 @@ export type RecordViewProps = {
  * On a wide screen, the tracks are beside the cover, each centered on the
  * other, and the details are on the right. On a phone, the details are under
  * the cover, so a long list of tracks does not hide them.
+ *
+ * The tracks can load after the drawer opens. On a wide screen, they add no
+ * height (`contain-size`), so the drawer and the cover do not move then. A list
+ * that is longer than the cover scrolls with the body.
  */
 export function RecordView({ title, cover, tracks, children }: RecordViewProps) {
 	const trackless = tracks === null
@@ -47,7 +51,11 @@ export function RecordView({ title, cover, tracks, children }: RecordViewProps) 
 				>
 					<CoverViewer cover={cover} title={title} />
 
-					{!trackless && <div className="max-md:order-last">{tracks}</div>}
+					{!trackless && (
+						<div className="max-md:order-last md:flex md:flex-col md:justify-center-safe md:self-stretch md:contain-size">
+							{tracks}
+						</div>
+					)}
 				</Columns>
 			</ColumnsItem>
 

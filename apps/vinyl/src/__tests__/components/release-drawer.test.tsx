@@ -9,6 +9,7 @@ import { ReleaseDrawer } from '../../components/release-drawer'
 import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { Album, VinylRecord } from '../../types'
+import { mockWideScreen, readDrawerHeight } from '../drawer-height'
 import { FOLDERS, makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('next/navigation', () => ({
@@ -131,15 +132,7 @@ it('shows the first facts on a phone, and the others on request', async () => {
 })
 
 it('shows each fact on a wide screen', async () => {
-	vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-		Object.assign(new EventTarget(), {
-			matches: query === '(min-width: 48rem)',
-			media: query,
-			onchange: null,
-			addListener() {},
-			removeListener() {},
-		}),
-	)
+	mockWideScreen()
 
 	setup()
 
@@ -148,6 +141,26 @@ it('shows each fact on a wide screen', async () => {
 	expect(readFacts()).toEqual([...FIRST_FACTS, ...MORE_FACTS])
 
 	expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+})
+
+it('is as high as the screen of a phone while the pressing loads, so no part that comes moves it', async () => {
+	setup()
+
+	expect(readDrawerHeight()).toBe('full')
+
+	await screen.findByText('Bodysnatchers')
+
+	expect(readDrawerHeight()).toBe('full')
+})
+
+it('is as high as its content on a wide screen', async () => {
+	mockWideScreen()
+
+	setup()
+
+	expect(readDrawerHeight()).toBe('fit')
+
+	await screen.findByText('Bodysnatchers')
 })
 
 it('keeps the facts that show in place when the genres load', async () => {
