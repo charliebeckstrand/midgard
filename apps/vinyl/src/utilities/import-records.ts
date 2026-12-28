@@ -1,6 +1,7 @@
 import type { CatalogMatch, ImportedRecord, MatchQuery, VinylRecord } from '../types'
 import { creditedArtists } from './artist-credit'
 import type { FileRecord } from './collection-file'
+import { emptyRecord } from './empty-record'
 import { titleKey } from './title-key'
 
 /** The most bytes of the records in one request. The gateway takes 256 kB, and the request has some of its own. */
@@ -18,10 +19,7 @@ export type ImportEntry = { record: FileRecord; match: CatalogMatch | null }
  */
 export function importDraft({ record: { own, catalog }, match }: ImportEntry): ImportedRecord {
 	const draft = {
-		genres: [],
-		tracks: [],
-		photos: [],
-		rating: 0,
+		...emptyRecord(),
 		...catalog,
 		...match,
 		...own,
