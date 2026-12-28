@@ -27,22 +27,22 @@ type TracksBoxProps = {
 }
 
 /**
- * The tracks under their heading, which are the last part on a phone. When they can
- * load after the drawer opens, the box has a height that does not come from them
- * (`contain-size`), and the drawer and the cover do not move then. A list that is
- * longer than the box scrolls with the body.
+ * The tracks under their heading. On a phone, they are the last part. On a wide
+ * screen, they are beside the cover, with a short list at the center of its height.
  *
- * On a phone, that height holds the heading, one line, and the top of a second one,
- * which tells that the list goes on. On a wide screen, it is that of the cover, with a
- * short list at its center.
+ * When the tracks can load after the drawer opens, the box has a height that does not
+ * come from them (`contain-size`), and the drawer and the cover do not move then. On
+ * a phone, that height holds the heading, one line, and the top of a second one, which
+ * tells that the list goes on. On a wide screen, it is that of the cover. A longer
+ * list scrolls with the body.
  */
 function TracksBox({ fit, children }: TracksBoxProps) {
 	return (
 		<Stack
 			gap="md"
 			className={cn(
-				'max-md:order-last',
-				!fit && 'contain-size max-md:h-22 md:justify-center-safe md:self-stretch',
+				'max-md:order-last md:justify-center-safe md:self-stretch',
+				!fit && 'contain-size max-md:h-22',
 			)}
 		>
 			<Heading level={3} className="text-base/6">
@@ -88,7 +88,7 @@ export function RecordView({
 				<Columns
 					columns={{ initial: 1, md: trackless ? 1 : 2 }}
 					gap="xl"
-					align="center"
+					align="start"
 					className="max-md:contents"
 				>
 					<CoverViewer cover={cover} title={title} />

@@ -199,9 +199,11 @@ it('opens a record with its tracks, in a box that has their height', async () =>
 	// The tracks are there in the first render of the drawer.
 	expect(within(drawer).getByText('15 Step')).toBeInTheDocument()
 
-	expect(within(drawer).getByRole('heading', { name: 'Tracks' }).parentElement).not.toHaveClass(
-		'contain-size',
-	)
+	const box = within(drawer).getByRole('heading', { name: 'Tracks' }).parentElement
+
+	expect(box).not.toHaveClass('contain-size')
+
+	expect(box).not.toHaveClass('max-md:h-22')
 
 	// The body sees that these tracks make it scroll, so it is a tab stop only then.
 	expect(drawer.querySelector('[data-slot="drawer-body"]')).not.toHaveAttribute('tabindex')
