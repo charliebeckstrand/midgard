@@ -110,7 +110,7 @@ Fewer than five tracks that fit keep their small gaps, and start at the top.
 On a phone, the tracks are the last part of the drawer, and each one shows.
 
 A drawer can open before its tracks are there, for example from a link to a record, and then they do not move it.
-On a wide screen, their column has the height of the cover, and only a first title that is too high for it makes it grow.
+On a wide screen, their column is not higher than the cover, unless a first title is too high for it.
 On a phone, their box has a height of its own, and a longer list scrolls.
 The drawer of the search always has this box.
 
