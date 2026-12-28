@@ -8,7 +8,7 @@ import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
 import { Loading } from 'ui/loading'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
-import { useUndoToast } from '../../hooks/use-undo-toast'
+import { UNDO_TIME, useUndoToast } from '../../hooks/use-undo-toast'
 import { useRestoreSnapshot, useSnapshots } from '../../queries/snapshots-queries'
 import type { VinylSnapshot } from '../../types'
 import { formatRecordCount } from '../../utilities/record-count'
@@ -119,6 +119,8 @@ export function RestoreDialog({ open, onClose }: RestoreDialogProps) {
 
 				showUndo({
 					title: 'Collection restored',
+					severity: 'success',
+					duration: UNDO_TIME,
 					undo: () => succeeds(mutateAsync(replaced)),
 				})
 			},
