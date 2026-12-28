@@ -153,6 +153,9 @@ it('shows each fact on a wide screen', async () => {
 
 	setup()
 
+	// The tracks are beside the facts, so the genres need no row before they load.
+	expect(readFacts().map(([term]) => term)).not.toContain('Genres')
+
 	await screen.findByText('Alternative rock, art rock')
 
 	expect(readFacts()).toEqual([...FIRST_FACTS, ...MORE_FACTS])
