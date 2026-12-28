@@ -396,11 +396,11 @@ export const k = {
 		],
 		// On a data row with a last line, which starts after a break of its own.
 		last: "after:order-4 after:basis-full after:content-[''] sm:after:content-none",
-		// A row with a picture at its start (`phoneLead`). The row is a grid,
+		// A row with a picture before its lines (`phoneLead`). The row is a grid,
 		// not a flex box. The controls then sit on the center of all the lines, and each
-		// line keeps their width free. Its columns are two for
-		// the grip and the checkbox, one for the picture, one for the lines, and one for
-		// the actions. The picture is out of the flow, so its height does not part the lines.
+		// line keeps their width free. Its columns are two for the grip and the checkbox,
+		// one for the picture, one for the lines, and one for the actions. The picture is
+		// out of the flow, so its height does not part the lines.
 		lead: {
 			row: [
 				'[--phone-row:grid] grid-cols-[auto_auto_var(--phone-lead)_minmax(0,1fr)_auto]',
@@ -422,7 +422,8 @@ export const k = {
 				title: 'col-start-4 row-start-1',
 				value: 'col-start-4',
 				last: 'col-start-4',
-				// The margin makes the space after a control that of a picture.
+				// The margin makes the space between a control and the picture that between the
+				// picture and the title. A row with two controls has it after each one.
 				start: 'row-[1/span_20] me-1',
 				end: 'col-start-5 row-[1/span_20]',
 				hidden: '',
