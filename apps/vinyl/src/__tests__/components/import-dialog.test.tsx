@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { RequestError } from 'shared/auth'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { fetchMatches } from '../../api/catalog-api'
 import { createFolder, fetchFolders } from '../../api/folders-api'
 import { fetchRecords, importRecords, removeRecords } from '../../api/records-api'
@@ -34,6 +34,9 @@ const rainbows = makeRecord()
 
 /** What the catalog gives for each record of a file, when it answers. */
 let answer: (matches: (title: string) => CatalogMatch | null) => void
+
+// The code of the dialog is slow to load the first time, so no test waits for it.
+beforeAll(() => import('../../components/import-dialog/import-dialog'))
 
 beforeEach(() => {
 	window.history.replaceState(null, '', '/')

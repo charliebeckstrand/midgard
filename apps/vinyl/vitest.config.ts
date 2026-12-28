@@ -15,6 +15,6 @@ export default defineConfig({
 	test: {
 		...sharedTest,
 		environment: 'node',
-		setupFiles: ['shared/testing/setup', './src/__tests__/setup.ts'],
+		setupFiles: ['shared/testing/setup'],
 	},
 })

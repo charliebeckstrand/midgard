@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { RequestError } from 'shared/auth'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { fetchFolders } from '../../api/folders-api'
 import { fetchRecords, fetchTracks } from '../../api/records-api'
 import { fetchSnapshots, removeSnapshot, restoreSnapshot } from '../../api/snapshots-api'
@@ -39,6 +39,9 @@ const snapshots = [
 	makeSnapshot(),
 	makeSnapshot({ id: 's0', createdAt: '2026-12-26T20:00:00.000Z', recordCount: 1 }),
 ]
+
+// The code of the dialog is slow to load the first time, so no test waits for it.
+beforeAll(() => import('../../components/import-dialog/restore-dialog'))
 
 beforeEach(() => {
 	// biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is not in jsdom.
