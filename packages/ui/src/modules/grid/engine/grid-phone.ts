@@ -18,6 +18,7 @@ import { isNewRowAddColumn } from './grid-new-row-column'
  *
  * In a row with a picture ({@link GridDataProps.phoneLead}), each value has a
  * line of its own, and the `start` and `end` cells are on the center of the row.
+ * The picture is between the `start` cells and the title.
  *
  * @internal
  */

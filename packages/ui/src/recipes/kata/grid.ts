@@ -399,35 +399,37 @@ export const k = {
 		// A row with a picture at its start (`phoneLead`). The row is a grid,
 		// not a flex box. The controls then sit on the center of all the lines, and each
 		// line keeps their width free. Its columns are two for
-		// the grip and the checkbox, one for the lines, and one for the actions. The
-		// picture is out of the flow, and the row keeps its place free.
+		// the grip and the checkbox, one for the picture, one for the lines, and one for
+		// the actions. The picture is out of the flow, so its height does not part the lines.
 		lead: {
 			row: [
-				'[--phone-row:grid] grid-cols-[auto_auto_minmax(0,1fr)_auto]',
+				'[--phone-row:grid] grid-cols-[auto_auto_var(--phone-lead)_minmax(0,1fr)_auto]',
 				'before:content-none after:content-none',
-				'relative content-center sm:static sm:min-h-0 sm:ps-0',
+				'relative content-center sm:static sm:min-h-0',
 			],
 			// The size of the picture (`phoneLeadSize`): its box, and the room of the row for
-			// it. The start padding is the width of the picture and 4px, to which the cell of
+			// it. Its column is the width of the picture and 4px, to which the cell of
 			// the title adds its own padding. The least height keeps 8px above and below
 			// the picture in a row of one line.
 			size: {
-				sm: { row: 'min-h-14 ps-11', box: 'size-10' },
-				md: { row: 'min-h-19 ps-16', box: 'size-15' },
-				lg: { row: 'min-h-24 ps-21', box: 'size-20' },
+				sm: { row: 'min-h-14 [--phone-lead:--spacing(11)]', box: 'size-10' },
+				md: { row: 'min-h-19 [--phone-lead:--spacing(16)]', box: 'size-15' },
+				lg: { row: 'min-h-24 [--phone-lead:--spacing(21)]', box: 'size-20' },
 			},
 			// The place of a cell in the grid. A control spans more rows than a row has
 			// lines, and a row with no cell has no height.
 			place: {
-				title: 'col-start-3 row-start-1',
-				value: 'col-start-3',
-				last: 'col-start-3',
-				start: 'row-[1/span_20]',
-				end: 'col-start-4 row-[1/span_20]',
+				title: 'col-start-4 row-start-1',
+				value: 'col-start-4',
+				last: 'col-start-4',
+				// The first control is at the edge of the row, as a picture with no control
+				// before it is. The end margin makes the space after a control that of a picture.
+				start: 'row-[1/span_20] me-1 max-sm:first:ps-0',
+				end: 'col-start-5 row-[1/span_20]',
 				hidden: '',
 			},
 			// The wash is on the row, as for the other cells (see `cell.base`).
-			cell: 'absolute inset-y-0 start-0 flex items-center p-0 [--row-wash:initial] sm:hidden',
+			cell: 'absolute inset-y-0 start-0 col-start-3 flex items-center p-0 [--row-wash:initial] sm:hidden',
 			box: 'flex items-center justify-center',
 		},
 		// The classes that take the place of a class of the cell itself. They go before

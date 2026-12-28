@@ -210,6 +210,28 @@ describe('Grid phoneColumns on a phone (real browser)', () => {
 		}
 	})
 
+	it('puts the checkbox before a picture, and keeps the space between the picture and the title', () => {
+		const { row, cell } = renderPhone({
+			columns: [{ id: 'pick', selectable: true }, ...columns],
+			phoneLead: () => <i data-testid="lead" className="size-full" />,
+		})
+
+		const box = (element: Element) => element.getBoundingClientRect()
+
+		const picture = box(present(row.querySelector('[data-testid=lead]'), 'the picture'))
+
+		const checkbox = box(getSlot(row, 'checkbox'))
+
+		const title = box(present(cell('name').querySelector('[data-grid-content]'), 'the title'))
+
+		// The box of a checkbox has 1px around it.
+		expect(checkbox.left - box(row).left).toBeCloseTo(1, 0)
+
+		expect(picture.left - checkbox.right - 1).toBeCloseTo(12, 0)
+
+		expect(title.left - picture.right).toBeCloseTo(12, 0)
+	})
+
 	it('leaves the wash of a striped row to the row, under its picture too', () => {
 		const { container } = renderPhone({ striped: true, phoneLead: () => <i data-testid="lead" /> })
 
