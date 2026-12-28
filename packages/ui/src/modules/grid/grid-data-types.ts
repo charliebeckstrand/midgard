@@ -1018,13 +1018,15 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 		| readonly [...(string | number)[], readonly (string | number)[]]
 
 	/**
-	 * A picture at the start of each row of the {@link GridDataProps.phoneColumns}
-	 * layout, such as an icon on a tint, an `Avatar`, or a cover. Its box is on
-	 * the center of the lines of the row, and {@link GridDataProps.phoneLeadSize}
-	 * sets its size. It shows only below the `sm` breakpoint. Each shown column
-	 * then has a line of its own, and the controls of the row are on the center of
-	 * the lines too. When the picture tells something that the shown columns do
-	 * not, give it an accessible name, such as the `label` of an `Icon`.
+	 * A picture before the lines of each row of the
+	 * {@link GridDataProps.phoneColumns} layout, such as an icon on a tint, an
+	 * `Avatar`, or a cover. The grip and the checkbox of the row come before it.
+	 * Its box is on the center of the lines of the row, and
+	 * {@link GridDataProps.phoneLeadSize} sets its size. It shows only below the
+	 * `sm` breakpoint. Each shown column then has a line of its own, and the
+	 * controls of the row are on the center of the lines too. When the picture
+	 * tells something that the shown columns do not, give it an accessible name,
+	 * such as the `label` of an `Icon`.
 	 *
 	 * Keep the identity of the function between renders, as for `columns`: a new
 	 * function renders each row again.

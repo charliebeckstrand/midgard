@@ -18,6 +18,7 @@ import { isNewRowAddColumn } from './grid-new-row-column'
  *
  * In a row with a picture ({@link GridDataProps.phoneLead}), each value has a
  * line of its own, and the `start` and `end` cells are on the center of the row.
+ * The picture is between the `start` cells and the title.
  *
  * @internal
  */
@@ -35,7 +36,7 @@ export type GridPhone = {
 	 * of `ids` when the layout has no last line.
 	 */
 	lastFrom: number
-	/** The picture at the start of a row (see {@link GridDataProps.phoneLead}). */
+	/** The picture before the lines of a row (see {@link GridDataProps.phoneLead}). */
 	lead?: (row: never) => ReactNode
 	/** The size of the picture (see {@link GridDataProps.phoneLeadSize}). */
 	leadSize: GridPhoneLeadSize
