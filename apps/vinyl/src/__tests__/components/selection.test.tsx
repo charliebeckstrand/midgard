@@ -484,7 +484,7 @@ it('keeps the height of the card when the covers come and go', () => {
 
 	select('Kid A')
 
-	// The covers are higher than the text, so neither sets the height.
+	// The covers and the text have different heights, so the card has a height of its own.
 	expect(bar()).toHaveClass('h-18')
 
 	select('Kid A')
