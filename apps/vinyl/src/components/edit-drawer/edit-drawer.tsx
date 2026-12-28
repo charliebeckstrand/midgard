@@ -1,25 +1,15 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { FormDrawer } from 'shared/form-drawer'
 import { PhotosField, usePhotoUploads } from 'shared/photos'
-import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from 'ui/accordion'
 import { useHeldOnClose } from 'ui/hooks'
 import { ColumnsItem } from 'ui/structure/columns'
 import { Stack } from 'ui/structure/stack'
 import { useSaveRecord } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
-import { AlbumFields } from './album-fields'
 import { CopyFields } from './copy-fields'
 import type { RecordValues } from './record-form'
-import {
-	RECORD_RULES,
-	priceCurrency,
-	recordChange,
-	recordValues,
-	refusedParts,
-} from './record-form'
+import { priceCurrency, recordChange, recordValues } from './record-form'
 import { RecordHeading } from './record-heading'
 
 /** Props for {@link EditDrawer}. */
@@ -29,7 +19,7 @@ export type EditDrawerProps = {
 	onClose: () => void
 }
 
-/** The form of one record, in two sections. The section of the album starts closed, because the user seldom changes it. */
+/** The form of one record. It has the fields about the copy of the user, and shows the album but does not change it. */
 function EditForm({
 	record,
 	open,
@@ -39,10 +29,6 @@ function EditForm({
 	open: boolean
 	onClose: () => void
 }) {
-	const [parts, setParts] = useState<string[]>(['copy'])
-
-	const sections = useRef<HTMLDivElement>(null)
-
 	const save = useSaveRecord({ inlineError: true })
 
 	const uploads = usePhotoUploads()
@@ -57,13 +43,7 @@ function EditForm({
 			formKey={record.id}
 			draft={`record:${record.id}`}
 			defaultValues={recordValues(record)}
-			validate={RECORD_RULES}
-			onInvalidSubmit={(errors) => {
-				// A field of a closed section cannot take the focus that the form moves to it.
-				flushSync(() => setParts([...new Set([...parts, ...refusedParts(Object.keys(errors))])]))
-
-				sections.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
-			}}
+			validate={{}}
 			onSubmit={async (values) => {
 				const keys = await uploads.upload(values.photos)
 
@@ -73,50 +53,19 @@ function EditForm({
 			}}
 		>
 			<ColumnsItem span="full">
-				<RecordHeading record={record} />
-			</ColumnsItem>
+				<Stack gap="xl">
+					<RecordHeading record={record} />
 
-			<ColumnsItem span="full">
-				{/* A closed section stays on the page, so a text that a field has not read yet stays in it. */}
-				<Accordion
-					ref={sections}
-					multiple
-					value={parts}
-					onValueChange={setParts}
-					mount="always"
-					// The focus goes to a refused field while its section still grows, and the growth moves the field out of view.
-					onOpenComplete={() =>
-						sections.current
-							?.querySelector('[aria-invalid="true"]:focus')
-							?.scrollIntoView({ block: 'center' })
-					}
-				>
-					<AccordionItem value="copy">
-						<AccordionTrigger>Your copy</AccordionTrigger>
+					<CopyFields currency={priceCurrency(record)} />
 
-						<AccordionPanel>
-							<Stack gap="xl">
-								<CopyFields currency={priceCurrency(record)} />
-
-								<PhotosField progress={uploads.progress} stored={record.photos} />
-							</Stack>
-						</AccordionPanel>
-					</AccordionItem>
-
-					<AccordionItem value="album">
-						<AccordionTrigger>Album</AccordionTrigger>
-
-						<AccordionPanel>
-							<AlbumFields />
-						</AccordionPanel>
-					</AccordionItem>
-				</Accordion>
+					<PhotosField progress={uploads.progress} stored={record.photos} />
+				</Stack>
 			</ColumnsItem>
 		</FormDrawer>
 	)
 }
 
-/** The drawer that edits a record. Each field is optional but the title and the artist. */
+/** The drawer that edits a record. Each field is optional. */
 export function EditDrawer({ record, onClose }: EditDrawerProps) {
 	const open = record !== undefined
 

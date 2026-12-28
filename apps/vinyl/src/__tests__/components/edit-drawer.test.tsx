@@ -19,8 +19,6 @@ vi.mock('shared/photos', async (original) => ({
 	usePhotoUploads: () => ({ progress: new Map(), upload }),
 }))
 
-const scrollIntoView = vi.fn()
-
 const record = makeRecord({
 	color: 'Red',
 	mediaCondition: 'VG+',
@@ -33,11 +31,6 @@ const record = makeRecord({
 // Not after each test, because the unmount of the cleanup writes a draft.
 beforeEach(() => {
 	sessionStorage.clear()
-
-	// jsdom has no `scrollIntoView`.
-	Element.prototype.scrollIntoView = scrollIntoView
-
-	scrollIntoView.mockReset()
 
 	upload.mockReset().mockResolvedValue(['photo'])
 
@@ -78,32 +71,26 @@ it('names the record beside its cover', () => {
 	)
 })
 
-it('starts with the copy of the user open, and the album closed', () => {
-	const { drawer } = setup()
+it('shows the fields of the copy at once, and none of the album', () => {
+	setup()
 
-	expect(drawer.getByRole('button', { name: 'Your copy', expanded: true })).toBeInTheDocument()
+	const labels = [...screen.getByRole('dialog').querySelectorAll('label')]
 
-	expect(drawer.getByRole('button', { name: 'Album', expanded: false })).toBeInTheDocument()
-
-	expect(drawer.queryByRole('textbox', { name: 'Title' })).toBeNull()
+	expect(labels.map(({ textContent }) => textContent)).toEqual([
+		'Purchased',
+		'Price',
+		'Record condition',
+		'Sleeve condition',
+		'Store',
+		'Your notes',
+		'Photos',
+	])
 })
 
 it('takes no text that is too long for Mimir', () => {
 	const { drawer } = setup()
 
-	fireEvent.click(drawer.getByRole('button', { name: 'Album' }))
-
-	for (const name of [
-		'Store',
-		'Your notes',
-		'Title',
-		'Artist',
-		'Color',
-		'Label',
-		'Number',
-		'Barcode',
-		'Note',
-	]) {
+	for (const name of ['Store', 'Your notes']) {
 		expect(drawer.getByRole('textbox', { name })).toHaveAttribute('maxlength', '2000')
 	}
 })
@@ -113,9 +100,7 @@ it('saves the changed fields, and keeps each other field of the record', async (
 
 	fill(drawer.getByRole('textbox', { name: 'Store' }), '')
 
-	fireEvent.click(drawer.getByRole('button', { name: 'Album' }))
-
-	fill(drawer.getByRole('textbox', { name: 'Color' }), 'Clear with red splatter')
+	fill(drawer.getByRole('textbox', { name: 'Your notes' }), 'Signed')
 
 	await save()
 
@@ -123,37 +108,13 @@ it('saves the changed fields, and keeps each other field of the record', async (
 
 	expect(saveRecord).toHaveBeenCalledExactlyOnceWith('r1', {
 		...recordDraft(record),
-		color: 'Clear with red splatter',
 		store: undefined,
+		notes: 'Signed',
 		photos: ['photo'],
 	})
 })
 
-it('opens the closed section that holds a refused field', async () => {
-	const { drawer } = setup()
-
-	fireEvent.click(drawer.getByRole('button', { name: 'Album' }))
-
-	fill(drawer.getByRole('textbox', { name: 'Year' }), '19')
-
-	fireEvent.click(drawer.getByRole('button', { name: 'Album' }))
-
-	await waitFor(() => expect(drawer.queryByRole('textbox', { name: 'Year' })).toBeNull())
-
-	await save()
-
-	expect(drawer.getByRole('textbox', { name: 'Year' })).toHaveFocus()
-
-	expect(drawer.getByText('Enter a year, such as 1977.')).toBeInTheDocument()
-
-	await waitFor(() => expect(scrollIntoView).toHaveBeenCalled())
-
-	expect(scrollIntoView.mock.contexts).toEqual([drawer.getByRole('textbox', { name: 'Year' })])
-
-	expect(saveRecord).not.toHaveBeenCalled()
-})
-
-it('opens only the section of a date that the form cannot read', async () => {
+it('refuses a date that the form cannot read, and moves the focus to it', async () => {
 	const { drawer } = setup()
 
 	const purchased = drawer.getByRole('textbox', { name: 'Purchased' })
@@ -165,15 +126,9 @@ it('opens only the section of a date that the form cannot read', async () => {
 	// The end of the entry refuses the text.
 	act(() => purchased.blur())
 
-	fireEvent.click(drawer.getByRole('button', { name: 'Your copy' }))
-
-	await waitFor(() => expect(drawer.queryByRole('textbox', { name: 'Purchased' })).toBeNull())
-
 	await save()
 
-	expect(drawer.getByRole('textbox', { name: 'Purchased' })).toHaveFocus()
-
-	expect(drawer.getByRole('button', { name: 'Album', expanded: false })).toBeInTheDocument()
+	expect(purchased).toHaveFocus()
 
 	expect(saveRecord).not.toHaveBeenCalled()
 })

@@ -72,15 +72,13 @@ One press adds a pressing of the catalog, with no form.
 `src/utilities/release-draft.ts` copies what MusicBrainz tells about it, because the collection must not change or go empty when MusicBrainz does.
 After an add, the same button is Undo.
 After a scan that matches one album, an add goes back to the camera for the next sleeve.
-A record that the catalog does not have needs only a title and an artist (`src/components/hand-drawer`).
-It keeps the barcode that the search did not find, and it has no artist link, because MusicBrainz gives it no id.
+A record that the catalog does not have comes only from an import, and it has no artist link, because MusicBrainz gives it no id.
 
 The drawer of a record shows its facts and its photos, and its menu edits or removes the record.
 A press on a star of the row "Rating" saves at once.
 The tracks can load after the drawer opens, and they do not move it: their box has a height of its own, and a longer list scrolls (`src/components/record-view`).
-The form is in `src/components/edit-drawer`, and each field is optional but the title and the artist.
-Under the cover, the title, and the artist, it has two collapsible sections: the copy of the user, and the album that the catalog filled.
-The section of the album starts closed, because the user seldom changes it.
+The form is in `src/components/edit-drawer`, and each field is optional.
+It has only the fields about the copy of the user, because the facts of the album come from the catalog or from an import.
 Mimir replaces a record as a whole, so `useSaveRecord` reads the record before each save and sends the fields that do not change.
 The form gives it only the fields that the user changed since the form opened.
 The photos of the user are apart from the cover, and `shared/photos` uploads them.

@@ -1,10 +1,6 @@
 import type { PhotoEntry } from 'shared/photos'
 import { fromIsoDay, toIsoDay } from 'ui/core'
-import type { FormProps } from 'ui/modules/form'
 import type { RecordChange, VinylGrade, VinylRecord } from '../../types'
-import { creditedArtists } from '../../utilities/artist-credit'
-import { MAX_TEXT, MAX_YEAR, MIN_YEAR, cutText } from '../../utilities/limits'
-import { NAME_RULES } from '../../utilities/name-rules'
 
 /**
  * What the form of a record holds, in the shapes that its controls give.
@@ -19,17 +15,6 @@ export type RecordValues = {
 	purchasedOn?: Date
 	store: string
 	notes: string
-	title: string
-	artist: string
-	color: string
-	/** The year of the pressing. The record can hold its day too. */
-	year: string
-	format?: VinylRecord['format']
-	label: string
-	catalogNumber: string
-	barcode: string
-	genres: string[]
-	pressing: string
 }
 
 /** The currency of the price of a record that has none. */
@@ -38,11 +23,6 @@ const DEFAULT_CURRENCY = 'USD'
 /** The currency of the price of a record. */
 export function priceCurrency(record: VinylRecord): string {
 	return record.price?.currency ?? DEFAULT_CURRENCY
-}
-
-/** The year of the release of a pressing, or an empty text. */
-function releaseYear({ releasedOn = '' }: VinylRecord): string {
-	return releasedOn.slice(0, 4)
 }
 
 /** The values that the form starts with. */
@@ -55,42 +35,7 @@ export function recordValues(record: VinylRecord): RecordValues {
 		purchasedOn: record.purchasedOn === undefined ? undefined : fromIsoDay(record.purchasedOn),
 		store: record.store ?? '',
 		notes: record.notes ?? '',
-		title: record.title,
-		artist: record.artist,
-		color: record.color ?? '',
-		year: releaseYear(record),
-		format: record.format,
-		label: record.label ?? '',
-		catalogNumber: record.catalogNumber ?? '',
-		barcode: record.barcode ?? '',
-		genres: [...record.genres],
-		pressing: record.pressing ?? '',
 	}
-}
-
-/** The rules of the fields. Each one is about the album, so {@link refusedParts} finds the part of a refused field by them. */
-export const RECORD_RULES = {
-	...NAME_RULES,
-	year: (text) => {
-		const year = text.trim()
-
-		return year === '' ||
-			(/^\d{4}$/.test(year) && Number(year) >= MIN_YEAR && Number(year) <= MAX_YEAR)
-			? undefined
-			: 'Enter a year, such as 1977.'
-	},
-} satisfies NonNullable<FormProps<RecordValues>['validate']>
-
-/** The two parts of the form: what is true of the copy of the user, and what is true of each copy. */
-type Part = 'copy' | 'album'
-
-/**
- * The parts of the form that hold `fields`, which a save refuses. A field of the
- * copy has no rule. Its control refuses a text that it cannot read, such as half
- * a date.
- */
-export function refusedParts(fields: readonly string[]): Part[] {
-	return fields.map((name) => (Object.hasOwn(RECORD_RULES, name) ? 'album' : 'copy'))
 }
 
 /** A text with no space around it, or `undefined` for an empty one. */
@@ -109,25 +54,12 @@ function written(values: RecordValues, record: VinylRecord) {
 		purchasedOn: purchasedOn && toIsoDay(purchasedOn),
 		store: filled(values.store),
 		notes: filled(values.notes),
-		title: values.title.trim(),
-		artist: values.artist.trim(),
-		color: filled(values.color),
-		releasedOn: filled(values.year),
-		format: values.format,
-		label: filled(values.label),
-		catalogNumber: filled(values.catalogNumber),
-		barcode: filled(values.barcode),
-		// The catalog writes each genre in lower case, so one genre has one spelling.
-		// A paste of a list into the field goes around a `maxLength`, so the cut is here.
-		genres: [...new Set(values.genres.map((genre) => cutText(genre.toLowerCase(), MAX_TEXT)))],
-		pressing: filled(values.pressing),
 	} satisfies RecordChange
 }
 
 /**
  * The fields that the form changes. A field that the user left stays out, so a
- * save does not undo an edit of it from a second device. The form shows only the
- * year of the release, so the day on record stays while the year does.
+ * save does not undo an edit of it from a second device.
  *
  * @param record - The record that the form started from.
  * @param photos - The keys of the photos in their order: those that the form
@@ -147,18 +79,9 @@ export function recordChange(
 
 	const names = Object.keys(after) as (keyof typeof after)[]
 
-	const change: RecordChange = Object.fromEntries(
+	return Object.fromEntries(
 		names
 			.filter((name) => JSON.stringify(after[name]) !== JSON.stringify(before[name]))
 			.map((name) => [name, after[name]]),
 	)
-
-	if (change.artist === undefined) return change
-
-	// The sort name on record is that of the old credit.
-	return {
-		...change,
-		artistSort: undefined,
-		artists: record.artists && creditedArtists(change.artist, record.artists),
-	}
 }
