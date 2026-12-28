@@ -58,7 +58,7 @@ function SnapshotRow({ snapshot, restoring, deleting, onRestore, onDelete }: Sna
 				<Flex align="center" gap="sm">
 					<Button
 						id={`${id}-restore`}
-						variant="soft"
+						variant="plain"
 						aria-labelledby={`${id}-restore ${id}-time`}
 						loading={restoring?.id === snapshot.id}
 						disabled={busy}
