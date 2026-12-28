@@ -1,20 +1,9 @@
-import { EllipsisVertical, FolderInput, Image, Pencil, Plus, Trash } from 'lucide-react'
+import { EllipsisVertical, FolderInput, Image, Pencil, Trash } from 'lucide-react'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
-import {
-	Menu,
-	MenuContent,
-	MenuItem,
-	MenuLabel,
-	MenuSeparator,
-	MenuSub,
-	MenuTrigger,
-} from 'ui/menu'
-import { useHeldFolders } from '../../queries/folders-queries'
+import { Menu, MenuContent, MenuItem, MenuLabel, MenuSub, MenuTrigger } from 'ui/menu'
 import type { VinylRecord } from '../../types'
-import { NO_FOLDER } from '../../utilities/folders'
-import { useFolderActions } from '../folder-actions'
-import { FolderItems } from '../folder-items'
+import { MoveItems } from '../folder-items'
 
 /** Props for {@link RecordMenu}. */
 export type RecordMenuProps = {
@@ -26,10 +15,6 @@ export type RecordMenuProps = {
 
 /** What a person can do with an open record. */
 export function RecordMenu({ record, onEdit, onChooseCover, onRemove }: RecordMenuProps) {
-	const { moveRecord, moveToNewFolder } = useFolderActions()
-
-	const hasFolders = (useHeldFolders() ?? []).length > 0
-
 	return (
 		<Menu placement="bottom-end">
 			<MenuTrigger>
@@ -50,17 +35,7 @@ export function RecordMenu({ record, onEdit, onChooseCover, onRemove }: RecordMe
 				</MenuItem>
 
 				<MenuSub label="Move to folder" icon={<FolderInput />}>
-					<FolderItems
-						value={record.folderId ?? NO_FOLDER}
-						onPick={(folderId) => moveRecord(record, folderId)}
-					/>
-
-					{hasFolders && <MenuSeparator />}
-
-					<MenuItem onAction={() => moveToNewFolder(record)}>
-						<Icon icon={<Plus />} />
-						<MenuLabel>New folder</MenuLabel>
-					</MenuItem>
+					<MoveItems records={[record]} />
 				</MenuSub>
 
 				<MenuItem onAction={onRemove}>

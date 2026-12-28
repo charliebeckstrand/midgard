@@ -49,6 +49,10 @@ The label, the folder, the number, the format, the condition, and the price star
 One cookie holds the view, the sort, the columns, and the size of the covers in the Grid (`src/utilities/collection-settings.ts`).
 The server reads it, and renders the page as the user left it.
 
+The checkboxes of the Grid select records to move or remove together (`src/components/selection-bar`).
+A phone has them only after a press on "Select", and then a press on a row selects its record.
+A change of the view, the filter, the folder, or the artist clears the selection.
+
 One press adds a pressing of the catalog, with no form.
 `src/utilities/release-draft.ts` copies what MusicBrainz tells about it, because the collection must not change or go empty when MusicBrainz does.
 After an add, the same button is Undo.

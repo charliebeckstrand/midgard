@@ -94,7 +94,14 @@ const rowTitles = () =>
 		.getAllByRole('gridcell', { name: /^(In Rainbows|Pastel Blues)$/ })
 		.map((cell) => cell.textContent)
 
-const headers = () => screen.getAllByRole('columnheader').map((header) => header.textContent)
+/** The headers after that of the checkboxes, which is first at all times. */
+function headers() {
+	const [first, ...rest] = screen.getAllByRole('columnheader').map((header) => header.textContent)
+
+	expect(first).toBe('Select all rows')
+
+	return rest
+}
 
 /** The title and the artist of each cover, from the first to the last. */
 const tiles = () => screen.getAllByRole('link').map((link) => link.textContent)

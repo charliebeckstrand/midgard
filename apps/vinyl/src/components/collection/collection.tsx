@@ -8,6 +8,7 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
+import { useRecordSelection } from '../../hooks/use-record-selection'
 import { useFolders } from '../../queries/folders-queries'
 import { useRecords } from '../../queries/records-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
@@ -21,8 +22,11 @@ import { EmptyCollection } from '../empty-collection'
 import { FilterChips } from '../filter-chips'
 import { FilterDrawer } from '../filter-drawer'
 import { RecordDrawer } from '../record-drawer'
+import type { RecordGridProps } from '../record-grid'
 import { RecordGrid } from '../record-grid'
+import type { RecordWallProps } from '../record-wall'
 import { RecordWall } from '../record-wall'
+import { SelectionBar } from '../selection-bar'
 
 /** A page with no record, and the way out of it. */
 function NoRecords({ text, children }: { text: string; children: ReactNode }) {
@@ -34,6 +38,36 @@ function NoRecords({ text, children }: { text: string; children: ReactNode }) {
 				{children}
 			</Stack>
 		</Flex>
+	)
+}
+
+/** Props for {@link ShownRecords}. */
+type ShownRecordsProps = RecordWallProps &
+	RecordGridProps & {
+		/** How many records there are. */
+		result: string
+		inGrid: boolean
+	}
+
+/** The records in the view that the user chose, with their number under them. */
+function ShownRecords({ result, inGrid, recordHref, ...props }: ShownRecordsProps) {
+	return (
+		<>
+			{inGrid ? (
+				// The page takes the height of the screen, so many rows scroll between the headers and
+				// the count. With few rows, the count is under the last one.
+				// A cell has its own padding from `sm`, so the covers line up with the bar.
+				<div data-view="grid" className="flex min-h-0 flex-col px-6 sm:px-4">
+					<RecordGrid {...props} />
+				</div>
+			) : (
+				<RecordWall records={props.records} recordHref={recordHref} onOpen={props.onOpen} />
+			)}
+
+			<Text tone="muted" className="px-6 pt-2 pb-6">
+				{result}
+			</Text>
+		</>
 	)
 }
 
@@ -70,14 +104,36 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 
 	const page = useRef<HTMLDivElement>(null)
 
-	if (records.length === 0) return <EmptyCollection />
-
 	/** The records with no filter. */
 	const { records: all, emptyText } = scopeRecords(address, records, folders)
 
 	const shown = sortRecords(filterRecords(all, filter), settings.sort)
 
+	const inGrid = settings.view === 'grid'
+
+	const selection = useRecordSelection(
+		shown,
+		JSON.stringify([settings.view, address.artistId, address.folderId, filter]),
+	)
+
+	if (records.length === 0) return <EmptyCollection />
+
 	const isFiltered = Object.keys(filter).length > 0
+
+	// Each bar hides or goes when the other one shows, so the focus goes to the box that stays.
+	const focusPage = () => page.current?.focus({ preventScroll: true })
+
+	const startSelection = () => {
+		focusPage()
+
+		selection.start()
+	}
+
+	const endSelection = () => {
+		focusPage()
+
+		selection.clear()
+	}
 
 	const total = formatRecordCount(all.length)
 
@@ -101,13 +157,28 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 				</NoRecords>
 			) : (
 				<>
-					<CollectionBar
-						result={result}
-						filtered={isFiltered}
-						onFilter={() => setFiltering(true)}
-						filterButton={filterButton}
-						onManageColumns={shown.length === 0 ? undefined : () => setManaging(true)}
-					/>
+					{/* The two bars are in one cell, so the records stay in place when the user selects. */}
+					<div className="grid *:col-start-1 *:row-start-1 *:min-w-0">
+						<div className={selection.active ? 'invisible' : undefined}>
+							<CollectionBar
+								result={result}
+								filtered={isFiltered}
+								onFilter={() => setFiltering(true)}
+								filterButton={filterButton}
+								onSelect={inGrid && shown.length > 0 ? startSelection : undefined}
+								onManageColumns={shown.length === 0 ? undefined : () => setManaging(true)}
+							/>
+						</div>
+
+						{selection.active && (
+							<SelectionBar
+								records={selection.records}
+								total={shown.length}
+								onSelectAll={() => selection.select(shown.map(({ id }) => id))}
+								onClear={endSelection}
+							/>
+						)}
+					</div>
 
 					{isFiltered && (
 						<FilterChips filter={filter} onFilter={showFiltered} filterButton={filterButton} />
@@ -128,27 +199,16 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 							</Button>
 						</NoRecords>
 					) : (
-						<>
-							{settings.view === 'grid' ? (
-								// The page takes the height of the screen, so many rows scroll between the headers and
-								// the count. With few rows, the count is under the last one.
-								// A cell has its own padding from `sm`, so the covers line up with the bar.
-								<div data-view="grid" className="flex min-h-0 flex-col px-6 sm:px-4">
-									<RecordGrid
-										records={shown}
-										onOpen={openRecord}
-										managing={managing}
-										onManagingChange={setManaging}
-									/>
-								</div>
-							) : (
-								<RecordWall records={shown} recordHref={recordHref} onOpen={openRecord} />
-							)}
-
-							<Text tone="muted" className="px-6 pt-2 pb-6">
-								{result}
-							</Text>
-						</>
+						<ShownRecords
+							records={shown}
+							result={result}
+							inGrid={inGrid}
+							recordHref={recordHref}
+							onOpen={openRecord}
+							selection={selection}
+							managing={managing}
+							onManagingChange={setManaging}
+						/>
 					)}
 
 					<FilterDrawer

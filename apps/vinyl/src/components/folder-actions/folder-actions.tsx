@@ -60,6 +60,15 @@ function UndoButton({ undo, onUndone }: UndoButtonProps) {
 	)
 }
 
+/** Tells how many records went to `folder`, or out of any without one. */
+function movedText(count: number, folder: string | undefined): string {
+	if (count === 1) return folder ? `Moved to ${folder}` : 'Taken out of its folder'
+
+	return folder
+		? `${count} records moved to ${folder}`
+		: `${count} records taken out of their folders`
+}
+
 /** What is left after a folder goes, or nothing for a folder with no record. */
 function keptText(count: number): string | undefined {
 	if (count === 0) return undefined
@@ -102,22 +111,43 @@ export function FolderActionsProvider({ children }: { children: ReactNode }) {
 		})
 	}
 
-	const sendMove = (id: string, folderId: string) =>
-		succeeds(move({ ids: [id], folderId: folderId === NO_FOLDER ? null : folderId }))
-
-	/** Tells where a record went. `record` is the record before the move. */
-	const showMoved = ({ id, folderId = NO_FOLDER }: VinylRecord, title: string) =>
-		showUndo({ title, duration: MOVED_TIME, undo: () => sendMove(id, folderId) })
-
-	const moveRecord = async (record: VinylRecord, folderId: string) => {
-		if (!(await sendMove(record.id, folderId))) return
-
-		showMoved(
-			record,
-			folderId === NO_FOLDER
-				? 'Taken out of its folder'
-				: `Moved to ${folderName(folderId, folders)}`,
+	const sendMove = (moved: readonly VinylRecord[], folderId: string) =>
+		succeeds(
+			move({
+				ids: moved.map(({ id }) => id),
+				folderId: folderId === NO_FOLDER ? null : folderId,
+			}),
 		)
+
+	/** Puts each record back in the folder that it had. */
+	const undoMove = async (moved: readonly VinylRecord[]) => {
+		const places = new Set(moved.map(({ folderId = NO_FOLDER }) => folderId))
+
+		const done = await Promise.all(
+			[...places].map((place) => sendMove(recordsIn(place, moved), place)),
+		)
+
+		return done.every(Boolean)
+	}
+
+	/** Tells where records went. `moved` has them as they were before the move. */
+	const showMoved = (moved: readonly VinylRecord[], folder: string | undefined) =>
+		showUndo({
+			title: movedText(moved.length, folder),
+			duration: MOVED_TIME,
+			undo: () => undoMove(moved),
+		})
+
+	const moveRecords = async (
+		moved: readonly VinylRecord[],
+		folderId: string,
+		onMoved?: () => void,
+	) => {
+		if (!(await sendMove(moved, folderId))) return
+
+		onMoved?.()
+
+		showMoved(moved, folderId === NO_FOLDER ? undefined : folderName(folderId, folders))
 	}
 
 	const deleteFolder = async (folder: VinylFolder) => {
@@ -144,11 +174,15 @@ export function FolderActionsProvider({ children }: { children: ReactNode }) {
 			value={{
 				addFolder: () => setNaming({ recordIds: [], onAdded: ({ id }) => showFolder(id) }),
 				manageFolders: () => setManaging(true),
-				moveRecord: (record, folderId) => void moveRecord(record, folderId),
-				moveToNewFolder: (record) =>
+				moveRecords: (moved, folderId, onMoved) => void moveRecords(moved, folderId, onMoved),
+				moveToNewFolder: (moved, onMoved) =>
 					setNaming({
-						recordIds: [record.id],
-						onAdded: ({ name }) => showMoved(record, `Moved to ${name}`),
+						recordIds: moved.map(({ id }) => id),
+						onAdded: ({ name }) => {
+							onMoved?.()
+
+							showMoved(moved, name)
+						},
 					}),
 			}}
 		>
