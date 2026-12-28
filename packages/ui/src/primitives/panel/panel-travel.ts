@@ -32,6 +32,15 @@ type Travel = { to: 'rest' | 'hidden'; places: readonly Place[]; playing: Playin
 const STEP = 1000 / 120
 
 /**
+ * The steps that a still panel waits at the start of its travel. An animation has a clock
+ * before it is on the screen, and an iPhone shows its first frame some frames late. The
+ * panel would then come up in the middle of its slide. The wait covers most of that time.
+ * A browser that shows the animation earlier shows a still panel for those steps. A panel
+ * that already moves, or that a finger throws, has no wait, because it would stop.
+ */
+const LEAD_IN = 4
+
+/**
  * How far past the edge an exit aims, as a share of the distance to the edge. A
  * spring that aims at the edge slows into it, and the panel creeps over its last
  * pixels. The exit ends where the panel crosses the edge.
@@ -201,7 +210,8 @@ export type PanelTravel = {
  * first frame of a close can render the page. An animation that starts in that
  * frame runs while the frame is not on the screen. The reader then sees the panel
  * start in the middle of its slide. For that frame, the panel holds its place, in
- * a layer that the frame paints. A travel that already runs goes on.
+ * a layer that the frame paints, and for the first steps of the travel
+ * ({@link LEAD_IN}). A travel that already runs goes on.
  *
  * A panel that a finger threw off its edge is gone before its close, so that close
  * ends at once. Each other close takes the time of an exit, also for a panel that did
@@ -355,6 +365,8 @@ export function createPanelTravel({
 	function go(to: Travel['to'], velocity = 0, onEnd = () => {}) {
 		if (!panel || running?.to === to) return
 
+		const isStill = !running && velocity === 0
+
 		const from = stop()
 
 		// A panel that is off its edge has no way left to slide, so its exit is a fade there.
@@ -362,17 +374,21 @@ export function createPanelTravel({
 
 		const path = edge && measure(panel, edge)
 
-		const places = path ? slide(path.reach, from, to, velocity) : fade(from, to)
+		const way = path ? slide(path.reach, from, to, velocity) : fade(from, to)
 
-		const end = places.at(-1)
+		const [start] = way
 
-		if (!end) {
+		const end = way.at(-1)
+
+		if (!start || !end) {
 			land(to)
 
 			onEnd()
 
 			return
 		}
+
+		const places = isStill ? [...Array<Place>(LEAD_IN).fill(start), ...way] : way
 
 		const travel: Travel = { to, places, playing: null }
 
