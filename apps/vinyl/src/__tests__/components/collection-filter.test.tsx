@@ -6,9 +6,10 @@ import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider } from '../../components/collection-settings'
+import { FolderActionsProvider } from '../../components/folder-actions'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
-import { makeRecord } from '../fixtures'
+import { FOLDERS, makeRecord } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
 	fetchRecord: vi.fn(() => new Promise(() => {})),
@@ -19,31 +20,7 @@ vi.mock('../../api/records-api', () => ({
 
 vi.mock('../../api/catalog-api', () => ({ fetchCoveredPressings: vi.fn(async () => []) }))
 
-// Next reads the address again on each step of the History API, so the mock renders again on one.
-vi.mock('next/navigation', async () => {
-	const { useSyncExternalStore } = await import('react')
-
-	const listeners = new Set<() => void>()
-
-	const push = window.history.pushState.bind(window.history)
-
-	window.history.pushState = (...step) => {
-		push(...step)
-
-		for (const listener of listeners) listener()
-	}
-
-	const subscribe = (listener: () => void) => {
-		listeners.add(listener)
-
-		return () => listeners.delete(listener)
-	}
-
-	return {
-		useSearchParams: () =>
-			new URLSearchParams(useSyncExternalStore(subscribe, () => window.location.search)),
-	}
-})
+vi.mock('next/navigation', () => import('../next-address'))
 
 const records = [
 	makeRecord({ id: 'r1', title: 'In Rainbows', year: 2007, genres: ['alternative rock'] }),
@@ -73,9 +50,11 @@ function setup(address = '/') {
 		>
 			<UIProvider>
 				<CollectionSettingsProvider cookie={undefined}>
-					<RecordFinderProvider>
-						<Collection initial={seed(records)} />
-					</RecordFinderProvider>
+					<FolderActionsProvider>
+						<RecordFinderProvider>
+							<Collection records={seed(records)} folders={seed(FOLDERS)} />
+						</RecordFinderProvider>
+					</FolderActionsProvider>
 				</CollectionSettingsProvider>
 			</UIProvider>
 		</QueryClientProvider>,
@@ -118,7 +97,15 @@ it('filters the records on the press of the button, and not before', async () =>
 
 	expect(tiles()).toEqual(['RumoursFleetwood Mac'])
 
-	expect(screen.getByText('1 of 3 records')).toBeInTheDocument()
+	const count = screen.getByText('1 of 3 records')
+
+	// The count has one place at each width: under the records.
+	expect(count).not.toHaveClass('max-sm:hidden')
+
+	expect(
+		screen.getByRole('link', { name: /Rumours/ }).compareDocumentPosition(count) &
+			Node.DOCUMENT_POSITION_FOLLOWING,
+	).toBeTruthy()
 
 	expect(screen.getByRole('button', { name: 'Filter, on' })).toBeInTheDocument()
 })
@@ -208,7 +195,7 @@ it('removes one pick with its chip, and keeps the focus near it', async () => {
 
 	expect(screen.getByRole('button', { name: 'Remove Not rated' })).toHaveFocus()
 
-	// The live region tells the new result, and the page shows it.
+	// The live region tells the new result too.
 	await waitFor(() => expect(screen.getAllByText('1 of 3 records')).toHaveLength(2))
 
 	fireEvent.click(screen.getByRole('button', { name: 'Remove Not rated' }))

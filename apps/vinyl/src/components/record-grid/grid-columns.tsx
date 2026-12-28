@@ -1,8 +1,9 @@
 import { DateTime } from 'ui/date-time'
 import type { GridColumn } from 'ui/modules/grid'
 import { Rating } from 'ui/rating'
-import type { VinylRecord } from '../../types'
+import type { VinylFolder, VinylRecord } from '../../types'
 import type { ColumnId, GridCoverSize } from '../../utilities/collection-settings'
+import { folderName } from '../../utilities/folders'
 import { GRADES } from '../../utilities/grades'
 import { formatDiscs } from '../../utilities/pressing-text'
 import { recordYear } from '../../utilities/record-sort'
@@ -23,8 +24,11 @@ function textColumn(
 	return { id, title, value, cell: value }
 }
 
-/** The columns of the Grid. */
-export function gridColumns(coverSize: GridCoverSize): RecordColumn[] {
+/** The columns of the Grid. The folder has no sort, because the menu of the title shows each folder by itself. */
+export function gridColumns(
+	coverSize: GridCoverSize,
+	folders: readonly VinylFolder[],
+): RecordColumn[] {
 	return [
 		{
 			id: 'Cover',
@@ -37,6 +41,10 @@ export function gridColumns(coverSize: GridCoverSize): RecordColumn[] {
 		textColumn('artist', 'Artist', ({ artist }) => artist),
 		textColumn('year', 'Year', recordYear),
 		textColumn('label', 'Label', ({ label }) => label),
+		{
+			...textColumn('folder', 'Folder', ({ folderId }) => folderName(folderId, folders)),
+			sortable: false,
+		},
 		textColumn('number', 'Number', ({ catalogNumber }) => catalogNumber),
 		textColumn('format', 'Format', ({ format, discs }) => formatDiscs(format, discs)),
 		textColumn(

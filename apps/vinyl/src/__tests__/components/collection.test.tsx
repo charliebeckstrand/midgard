@@ -6,10 +6,11 @@ import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchRecord, removeRecords, saveRecord } from '../../api/records-api'
 import { Collection } from '../../components/collection'
+import { FolderActionsProvider } from '../../components/folder-actions'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
-import { makeRecord } from '../fixtures'
+import { FOLDERS, makeRecord } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
 	fetchRecord: vi.fn(),
@@ -58,6 +59,8 @@ beforeEach(() => {
 function setup(records: VinylRecord[] = [rainbows, blues]) {
 	const initial = seed(records)
 
+	const folders = seed(FOLDERS)
+
 	const client = new QueryClient({
 		defaultOptions: { queries: { staleTime: 60_000, retry: false } },
 	})
@@ -66,9 +69,11 @@ function setup(records: VinylRecord[] = [rainbows, blues]) {
 	const page = () => (
 		<QueryClientProvider client={client}>
 			<UIProvider>
-				<RecordFinderProvider>
-					<Collection initial={initial} />
-				</RecordFinderProvider>
+				<FolderActionsProvider>
+					<RecordFinderProvider>
+						<Collection records={initial} folders={folders} />
+					</RecordFinderProvider>
+				</FolderActionsProvider>
 			</UIProvider>
 		</QueryClientProvider>
 	)

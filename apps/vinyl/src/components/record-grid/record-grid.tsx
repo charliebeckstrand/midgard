@@ -1,6 +1,7 @@
 'use client'
 
 import { Grid } from 'ui/modules/grid'
+import { useHeldFolders } from '../../queries/folders-queries'
 import type { VinylRecord } from '../../types'
 import type { ColumnId } from '../../utilities/collection-settings'
 import { coverUrl } from '../../utilities/cover-url'
@@ -48,13 +49,15 @@ export function RecordGrid({ records, onOpen, managing, onManagingChange }: Reco
 
 	const { coverSize, sort, hidden, order, pins } = settings
 
+	const folders = useHeldFolders() ?? []
+
 	// The Grid shows a pinned column, also when it is hidden.
 	const showsCovers = !hidden.includes('Cover') || (pins.Cover ?? 'none') !== 'none'
 
 	return (
 		<Grid<VinylRecord>
 			tableProps={{ 'aria-label': 'Records' }}
-			columns={gridColumns(coverSize)}
+			columns={gridColumns(coverSize, folders)}
 			rows={records}
 			getKey={({ id }) => id}
 			rowLabel={({ title }) => title}

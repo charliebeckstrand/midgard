@@ -15,6 +15,12 @@ export type RecordDraft = Schemas['NewVinylRecord']
 /** The fields of a record that a save writes. The other fields of the record stay as they are. */
 export type RecordChange = Partial<Schemas['VinylRecordDraft']>
 
+/** A folder of the collection. A record is in one folder or in none. */
+export type VinylFolder = Schemas['VinylFolder']
+
+/** A folder before Mimir gives it an identity, and the records that move into it. */
+export type FolderDraft = Schemas['NewVinylFolder']
+
 /** The condition of a record or of its sleeve. */
 export type VinylGrade = Schemas['VinylGrade']
 

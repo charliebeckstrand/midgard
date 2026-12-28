@@ -6,9 +6,10 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchAlbum, fetchRelease } from '../../api/catalog-api'
 import { createRecord, removeRecords } from '../../api/records-api'
 import { ReleaseDrawer } from '../../components/release-drawer'
+import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { Album, VinylRecord } from '../../types'
-import { makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
+import { FOLDERS, makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('next/navigation', () => ({
 	useSearchParams: () => new URLSearchParams(window.location.search),
@@ -55,6 +56,8 @@ function setup(album: Album = makeAlbum(), held: VinylRecord[] | null = []) {
 	const client = new QueryClient()
 
 	if (held) client.setQueryData(recordKeys.list, held)
+
+	client.setQueryData(folderKeys.list, FOLDERS)
 
 	render(
 		<QueryClientProvider client={client}>
@@ -316,6 +319,22 @@ it('adds the pressing with one press, and takes it back', async () => {
 	expect(removeRecords).toHaveBeenCalledExactlyOnceWith(['r1'])
 
 	expect(screen.queryByText('Added')).toBeNull()
+})
+
+it.each([
+	['the open folder', '/?folder=office', 'office'],
+	['no folder, for the page of one that is gone', '/?folder=gone', undefined],
+	['no folder, for the page of those in none', '/?folder=none', undefined],
+])('adds into %s', async (_, address, folderId) => {
+	window.history.replaceState(null, '', address)
+
+	setup()
+
+	fireEvent.click(await findAdd('Add to collection'))
+
+	await waitFor(() => expect(createRecord).toHaveBeenCalledOnce())
+
+	expect(vi.mocked(createRecord).mock.lastCall?.[0].folderId).toBe(folderId)
 })
 
 it('waits for the pressing before it can go in', () => {

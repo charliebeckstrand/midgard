@@ -1,7 +1,6 @@
 'use client'
 
-import { notifyManager, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useSyncExternalStore } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Seed } from 'shared/queries'
 import { PHOTO_REFRESH, seededQuery } from 'shared/queries'
 import {
@@ -13,6 +12,7 @@ import {
 } from '../api/records-api'
 import type { FullRecord, RecordChange, RecordDraft, VinylRecord } from '../types'
 import { recordDraft } from '../utilities/record-draft'
+import { useHeld } from './use-held'
 
 /** The query keys, in one place, so a reader and a writer name the same entry. */
 export const recordKeys = {
@@ -30,22 +30,9 @@ export function useRecords(initial: Seed<VinylRecord[]>) {
 	})
 }
 
-/**
- * The records that the collection holds now, for a component outside it, such as
- * the search. The result is `undefined` until the page has the list. The hook
- * reads the cached list of {@link useRecords} and never asks for one. A second
- * query on that entry would take the place of its options, and with them the
- * seed, so a visit after Back would start with an old list.
- */
+/** The records that the collection holds now, for a component outside it, such as the search (see {@link useHeld}). */
 export function useHeldRecords(): VinylRecord[] | undefined {
-	const client = useQueryClient()
-
-	return useSyncExternalStore(
-		// The cache can report a change during a render, so the batch waits for the end of it.
-		(onChange) => client.getQueryCache().subscribe(notifyManager.batchCalls(onChange)),
-		() => client.getQueryData<VinylRecord[]>(recordKeys.list),
-		() => undefined,
-	)
+	return useHeld<VinylRecord[]>(recordKeys.list)
 }
 
 /** One record with its tracks. */

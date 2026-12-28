@@ -6,7 +6,7 @@ const defaults: CollectionSettings = {
 	view: 'covers',
 	coverSize: 'md',
 	sort: { by: 'added', direction: 'desc' },
-	hidden: ['label', 'number', 'format', 'condition', 'paid'],
+	hidden: ['label', 'folder', 'number', 'format', 'condition', 'paid'],
 	order: COLUMN_IDS,
 	pins: {},
 }

@@ -34,6 +34,13 @@ beforeEach(() => {
 	vi.mocked(requireGateway).mockReset().mockResolvedValue([])
 })
 
+/** Gives `records` as the answer of the read of the records, and no folder. */
+function answerRecords(records: VinylRecord[] | Promise<VinylRecord[]>) {
+	vi.mocked(requireGateway).mockImplementation(async (path) =>
+		path === '/api/vinyl' ? records : [],
+	)
+}
+
 /** Renders the page as the server streams it, and gives the markup up to a text. */
 async function stream() {
 	const parts = await renderToReadableStream(
@@ -65,7 +72,7 @@ describe('Page', () => {
 	it('shows the header with the menus of the user while the records load', async () => {
 		let answer: (records: VinylRecord[]) => void = () => {}
 
-		vi.mocked(requireGateway).mockReturnValue(
+		answerRecords(
 			new Promise((resolve) => {
 				answer = resolve
 			}),
@@ -75,7 +82,7 @@ describe('Page', () => {
 
 		const shell = await readTo('Loading your records')
 
-		expect(shell.getByRole('heading', { level: 1 })).toHaveTextContent('Vinyl')
+		expect(shell.getByRole('heading', { level: 1 })).toHaveTextContent('All records')
 
 		expect(shell.getByRole('button', { name: 'Settings' })).toBeInTheDocument()
 
@@ -89,7 +96,7 @@ describe('Page', () => {
 	})
 
 	it('renders the view of the cookie on the server', async () => {
-		vi.mocked(requireGateway).mockResolvedValue([makeRecord()])
+		answerRecords([makeRecord()])
 
 		requestCookies.set(SETTINGS_COOKIE, { value: '{"view":"grid"}' })
 
@@ -101,12 +108,15 @@ describe('Page', () => {
 		expect(page.getByRole('grid', { name: 'Records', hidden: true })).toBeInTheDocument()
 	})
 
-	it('starts the read of the records before the session answers', () => {
+	it('starts the reads before the session answers', () => {
 		vi.mocked(requireSession).mockReturnValue(new Promise(() => {}))
 
 		void Page()
 
-		expect(requireGateway).toHaveBeenCalledExactlyOnceWith('/api/vinyl', expect.any(Function))
+		expect(vi.mocked(requireGateway).mock.calls.map(([path]) => path)).toEqual([
+			'/api/vinyl',
+			'/api/vinyl/folders',
+		])
 	})
 
 	it('sends a guest to the sign-in, and not to the error of the refused read', async () => {

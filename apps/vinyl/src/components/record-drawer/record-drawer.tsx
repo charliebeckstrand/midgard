@@ -78,6 +78,7 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 									</div>
 
 									<RecordMenu
+										record={shown}
 										onEdit={() => setChange({ part: 'fields', record: shown })}
 										onChooseCover={() => setChange({ part: 'cover', record: shown })}
 										onRemove={() => void askToRemove(shown)}

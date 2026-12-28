@@ -27,6 +27,16 @@ The list has no tracks, so the drawer of a record reads them when it opens.
 The address names the open record, as `/?record={id}`, so Back closes it (`src/hooks/use-collection-address.ts`).
 It can also name an artist, as `/?artist={id}` with the id of MusicBrainz, and then the page shows the records of that artist.
 The name of an artist in a drawer is that link, where the collection has a record of the artist.
+In the same way, `/?folder={id}` shows the records of a folder, and `/?folder=none` those in no folder.
+
+A record is in one folder, or in none.
+The last step of the title opens a menu with each folder, except on the page of an artist.
+The menu also opens the two dialogs of `src/components/folder-actions`.
+One dialog names a folder, and the other lists the folders to order, rename, and delete.
+The menu of a record moves it to a folder.
+A move and a deletion happen at once, and their toast takes them back.
+A deletion keeps the records, and its Undo makes a new folder with a new id, because Mimir gives each folder its id.
+A new record goes into the folder that the page shows.
 
 The collection shows as a wall of covers, or as the rows of a Grid (`src/components/record-grid`).
 `src/utilities/record-sort.ts` sorts the records for both, and a record with no value for the sort comes last.
@@ -35,7 +45,7 @@ A drawer filters the collection by decade, genre, format, condition, and rating 
 A record matches when it has one of the picks of each field.
 The choices come from the records of the page and from the filter.
 The address holds the filter, as `/?decade=1970&genre=jazz`, and `src/utilities/record-filter.ts` has its rules.
-The label, the number, the format, the condition, and the price start as hidden columns.
+The label, the folder, the number, the format, the condition, and the price start as hidden columns.
 One cookie holds the view, the sort, the columns, and the size of the covers in the Grid (`src/utilities/collection-settings.ts`).
 The server reads it, and renders the page as the user left it.
 

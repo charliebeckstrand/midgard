@@ -4,6 +4,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { User } from 'auth'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { FolderActionsProvider } from '../../components/folder-actions'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { VinylHeader } from '../../components/vinyl-header'
 import { recordKeys } from '../../queries/records-queries'
@@ -36,9 +37,11 @@ function setup(records?: VinylRecord[]) {
 	render(
 		<QueryClientProvider client={client}>
 			<UIProvider>
-				<RecordFinderProvider>
-					<VinylHeader user={user} />
-				</RecordFinderProvider>
+				<FolderActionsProvider>
+					<RecordFinderProvider>
+						<VinylHeader user={user} />
+					</RecordFinderProvider>
+				</FolderActionsProvider>
 			</UIProvider>
 		</QueryClientProvider>,
 	)
@@ -60,7 +63,7 @@ it('leads from the records of an artist back to each record', () => {
 
 	const base = trail.getByRole('link')
 
-	expect(base).toHaveTextContent('Vinyl')
+	expect(base).toHaveTextContent('All records')
 
 	expect(base).toHaveAttribute('href', '/')
 
@@ -74,7 +77,10 @@ it('names the base page until the records tell who the artist is', () => {
 
 	const trail = setup()
 
-	expect(trail.getByText('Vinyl').closest('[aria-current]')).toHaveAttribute('aria-current', 'page')
+	expect(trail.getByText('All records').closest('[aria-current]')).toHaveAttribute(
+		'aria-current',
+		'page',
+	)
 
-	expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Vinyl')
+	expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('All records')
 })

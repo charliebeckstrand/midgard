@@ -6,6 +6,7 @@ import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider, CoverSizeField } from '../../components/collection-settings'
+import { FolderActionsProvider } from '../../components/folder-actions'
 import { RecordFinderProvider } from '../../components/record-finder'
 import type { CollectionSettings } from '../../utilities/collection-settings'
 import {
@@ -14,7 +15,7 @@ import {
 	formatSettings,
 	parseSettings,
 } from '../../utilities/collection-settings'
-import { makeRecord } from '../fixtures'
+import { FOLDERS, makeRecord } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
 	fetchRecord: vi.fn(() => new Promise(() => {})),
@@ -33,6 +34,7 @@ const rainbows = makeRecord({
 	createdAt: '2026-12-01T00:00:00.000Z',
 	year: 2007,
 	label: 'TBD Records',
+	folderId: 'office',
 	catalogNumber: 'TBD0001',
 	format: '12-inch',
 	discs: 2,
@@ -74,10 +76,12 @@ function setup(change?: Partial<CollectionSettings>) {
 		<QueryClientProvider client={client}>
 			<UIProvider>
 				<CollectionSettingsProvider cookie={cookie}>
-					<RecordFinderProvider>
-						<CoverSizeField />
-						<Collection initial={seed([rainbows, blues])} />
-					</RecordFinderProvider>
+					<FolderActionsProvider>
+						<RecordFinderProvider>
+							<CoverSizeField />
+							<Collection records={seed([rainbows, blues])} folders={seed(FOLDERS)} />
+						</RecordFinderProvider>
+					</FolderActionsProvider>
 				</CollectionSettingsProvider>
 			</UIProvider>
 		</QueryClientProvider>,
@@ -95,14 +99,23 @@ const headers = () => screen.getAllByRole('columnheader').map((header) => header
 /** The title and the artist of each cover, from the first to the last. */
 const tiles = () => screen.getAllByRole('link').map((link) => link.textContent)
 
+/** Tells if an element comes after another in the page. */
+const comesAfter = (element: Element, other: Element | undefined) =>
+	Boolean(other && other.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)
+
 it('changes from the covers to the Grid, and keeps the choice', () => {
 	setup()
 
-	expect(screen.getByText('2 records')).toBeInTheDocument()
+	// The count is under the records, in the two views.
+	const count = screen.getByText('2 records')
+
+	expect(tiles()).toHaveLength(2)
+
+	expect(comesAfter(count, screen.getAllByRole('link')[1])).toBe(true)
 
 	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
 
-	expect(screen.getByRole('grid', { name: 'Records' })).toBeInTheDocument()
+	expect(comesAfter(count, screen.getByRole('grid', { name: 'Records' }))).toBe(true)
 
 	expect(rowTitles()).toEqual(['Pastel Blues', 'In Rainbows'])
 
@@ -118,13 +131,13 @@ it('hides the optional columns until the user turns them on', async () => {
 
 	const manager = within(await screen.findByRole('dialog', { name: 'Manage columns' }))
 
-	for (const name of ['Label', 'Number', 'Format', 'Condition', 'Paid']) {
+	for (const name of ['Label', 'Folder', 'Number', 'Format', 'Condition', 'Paid']) {
 		fireEvent.click(manager.getByRole('checkbox', { name: `Show ${name}` }))
 	}
 
 	const row = screen.getByText('In Rainbows').closest('tr') as HTMLElement
 
-	for (const text of ['TBD Records', 'TBD0001', '2 × 12-inch', 'Near mint', '$18.00']) {
+	for (const text of ['TBD Records', 'Office', 'TBD0001', '2 × 12-inch', 'Near mint', '$18.00']) {
 		expect(within(row).getByText(text)).toBeInTheDocument()
 	}
 

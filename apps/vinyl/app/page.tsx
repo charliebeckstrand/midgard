@@ -7,10 +7,11 @@ import { Loading } from 'ui/loading'
 import { Flex } from 'ui/structure/flex'
 import { Collection } from '@/components/collection'
 import { CollectionSettingsProvider } from '@/components/collection-settings'
+import { FolderActionsProvider } from '@/components/folder-actions'
 import { RecordFinderProvider } from '@/components/record-finder'
 import { VinylHeader } from '@/components/vinyl-header'
 import { mimir } from '@/server/mimir'
-import type { VinylRecord } from '@/types'
+import type { VinylFolder, VinylRecord } from '@/types'
 import { SETTINGS_COOKIE } from '@/utilities/collection-settings'
 
 /**
@@ -19,9 +20,15 @@ import { SETTINGS_COOKIE } from '@/utilities/collection-settings'
  */
 export const instant = false
 
-/** The records of the user, once their read answers. */
-async function StoredCollection({ read }: { read: Promise<VinylRecord[] | undefined> }) {
-	return <Collection initial={seed((await read) ?? [])} />
+/** Props for {@link StoredCollection}: the read of each list. */
+type StoredCollectionProps = {
+	records: Promise<VinylRecord[] | undefined>
+	folders: Promise<VinylFolder[] | undefined>
+}
+
+/** The records and the folders of the user, once their reads answer. */
+async function StoredCollection({ records, folders }: StoredCollectionProps) {
+	return <Collection records={seed((await records) ?? [])} folders={seed((await folders) ?? [])} />
 }
 
 /** The page while the records load. */
@@ -36,16 +43,18 @@ function LoadingCollection() {
 /**
  * The collection of the signed-in user. A guest goes to `/login`.
  *
- * The read of the records starts with the check of the session and does not wait
- * for it, because the gateway checks the session of each read itself. The header
- * does not wait for the records, which show a loading grid in their place.
+ * The reads of the records and of the folders start with the check of the session
+ * and do not wait for it, because the gateway checks the session of each read
+ * itself. The header does not wait for the records, which show a loading grid in their place.
  */
 export default async function Page() {
-	const read = requireGateway('/api/vinyl', () => mimir.GET('/api/vinyl'))
+	const records = requireGateway('/api/vinyl', () => mimir.GET('/api/vinyl'))
 
-	// The redirect of an ended session leaves the read with no reader, and Node
+	const folders = requireGateway('/api/vinyl/folders', () => mimir.GET('/api/vinyl/folders'))
+
+	// The redirect of an ended session leaves the reads with no reader, and Node
 	// reports a refused promise that nothing reads.
-	read.catch(() => {})
+	for (const read of [records, folders]) read.catch(() => {})
 
 	const { user } = await requireSession()
 
@@ -53,17 +62,19 @@ export default async function Page() {
 
 	return (
 		<CollectionSettingsProvider cookie={settings}>
-			<RecordFinderProvider>
-				<StackedLayout
-					// The Grid scrolls its rows, so the page is as high as the screen and no higher.
-					className="min-h-dvh has-data-[view=grid]:h-dvh"
-					header={<VinylHeader user={user} />}
-				>
-					<Suspense fallback={<LoadingCollection />}>
-						<StoredCollection read={read} />
-					</Suspense>
-				</StackedLayout>
-			</RecordFinderProvider>
+			<FolderActionsProvider>
+				<RecordFinderProvider>
+					<StackedLayout
+						// The Grid scrolls its rows, so the page is as high as the screen and no higher.
+						className="min-h-dvh has-data-[view=grid]:h-dvh"
+						header={<VinylHeader user={user} />}
+					>
+						<Suspense fallback={<LoadingCollection />}>
+							<StoredCollection records={records} folders={folders} />
+						</Suspense>
+					</StackedLayout>
+				</RecordFinderProvider>
+			</FolderActionsProvider>
 		</CollectionSettingsProvider>
 	)
 }

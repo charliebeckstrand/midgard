@@ -1,11 +1,15 @@
+import { inPlaceClick } from 'shared/in-place-click'
 import { Lightbox, LightboxTrigger } from 'ui/lightbox'
+import { Link } from 'ui/link'
 import { Loading } from 'ui/loading'
 import { Rating } from 'ui/rating'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
+import { useCollectionAddress } from '../../hooks/use-collection-address'
+import { useHeldFolders } from '../../queries/folders-queries'
 import { useRecord, useSaveRecord } from '../../queries/records-queries'
-import type { VinylRecord } from '../../types'
+import type { VinylFolder, VinylRecord } from '../../types'
 import { RecordFacts, RecordTracks, RecordView } from '../record-view'
 
 /** The tracks of a record, or why they do not show. A record can have none, and then this gives `null`. */
@@ -66,16 +70,33 @@ function RecordPhotos({ photos, title }: { photos: VinylRecord['photos']; title:
 	)
 }
 
+/** The name of a folder, as a link to the records in it. */
+function FolderLink({ id, name }: VinylFolder) {
+	const { folderHref, showFolder } = useCollectionAddress()
+
+	return (
+		<Link
+			href={folderHref(id)}
+			onClick={inPlaceClick(() => showFolder(id))}
+			className="hover:underline"
+		>
+			{name}
+		</Link>
+	)
+}
+
 /** The body of the drawer of a record. The list holds each part but the tracks, which load here. */
 export function RecordDetails({ record }: { record: VinylRecord }) {
 	const query = useRecord(record.id)
+
+	const folder = useHeldFolders()?.find(({ id }) => id === record.folderId)
 
 	return (
 		<RecordView title={record.title} cover={record.cover} tracks={recordTracks(query)}>
 			<Stack gap="lg">
 				<RecordRating record={record} />
 
-				<RecordFacts record={record} />
+				<RecordFacts record={record} folder={folder && <FolderLink {...folder} />} />
 
 				{record.photos.length > 0 && <RecordPhotos photos={record.photos} title={record.title} />}
 			</Stack>
