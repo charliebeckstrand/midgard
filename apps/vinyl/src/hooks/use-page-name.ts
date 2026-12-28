@@ -8,7 +8,8 @@ import { useCollectionAddress } from './use-collection-address'
 
 /**
  * The name of the folder or of the artist whose records the page shows. It is
- * `undefined` for the page with each record, and until the collection loads.
+ * `undefined` for the page with each record, and for a folder or an artist that
+ * the collection does not have.
  */
 export function usePageName(): string | undefined {
 	const { artistId, folderId } = useCollectionAddress()

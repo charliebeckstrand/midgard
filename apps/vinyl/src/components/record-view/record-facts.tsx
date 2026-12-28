@@ -5,7 +5,7 @@ import { Collapse, CollapsePanel } from 'ui/collapse'
 import { cn } from 'ui/core'
 import { DateTime } from 'ui/date-time'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
-import { useMediaQuery } from 'ui/hooks'
+import { useHydrated, useMediaQuery } from 'ui/hooks'
 import { Divider } from 'ui/structure/divider'
 import { Stack } from 'ui/structure/stack'
 import type { VinylRecord } from '../../types'
@@ -53,6 +53,50 @@ function FactList({ facts }: { facts: readonly Fact[] }) {
 				])}
 			</DescriptionList>
 		</div>
+	)
+}
+
+/** Props for {@link FactForms}. */
+type FactFormsProps = {
+	isWide: boolean
+	/** The facts that a phone shows at once. */
+	first: readonly Fact[]
+	/** The facts that a phone shows on request. */
+	others: readonly Fact[]
+}
+
+/**
+ * The form of the facts for the screen: all in one list, or the first ones with
+ * a button for the others. The server does not know the screen, so it renders
+ * both forms, and the CSS shows one of them.
+ */
+function FactForms({ isWide, first, others }: FactFormsProps) {
+	const hydrated = useHydrated()
+
+	return (
+		<>
+			{(isWide || !hydrated) && (
+				<div className="max-md:hidden">
+					<FactList facts={[...first, ...others]} />
+				</div>
+			)}
+
+			{!isWide && (
+				<Collapse className="md:hidden">
+					{first.length > 0 && <FactList facts={first} />}
+
+					<CollapsePanel>
+						<Stack gap="md" className="pt-3">
+							<Divider />
+
+							<FactList facts={others} />
+						</Stack>
+					</CollapsePanel>
+
+					<MoreToggle className="mt-4" />
+				</Collapse>
+			)}
+		</>
 	)
 }
 
@@ -136,23 +180,9 @@ export function RecordFacts({ record, folder, rating, lateGenres = false }: Reco
 	const more = others.filter(([, value]) => value)
 
 	// A toggle over nothing, or alone, helps no one. With late genres, it stays, because the layout must not wait for them.
-	if (isWide || more.length === 0 || (known.length === 0 && !lateGenres)) {
+	if (more.length === 0 || (known.length === 0 && !lateGenres)) {
 		return <FactList facts={[...known, ...more]} />
 	}
 
-	return (
-		<Collapse>
-			{known.length > 0 && <FactList facts={known} />}
-
-			<CollapsePanel>
-				<Stack gap="md" className="pt-3">
-					<Divider />
-
-					<FactList facts={more} />
-				</Stack>
-			</CollapsePanel>
-
-			<MoreToggle className="mt-4" />
-		</Collapse>
-	)
+	return <FactForms isWide={isWide} first={known} others={more} />
 }

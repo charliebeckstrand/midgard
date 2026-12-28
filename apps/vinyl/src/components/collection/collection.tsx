@@ -43,6 +43,8 @@ const RecordGrid = lazy(() => loadGrid().then((module) => ({ default: module.Rec
 
 const loadDrawer = () => import('../record-drawer')
 
+const RecordDrawer = lazy(() => loadDrawer().then((module) => ({ default: module.RecordDrawer })))
+
 /** A page with no record, and the way out of it. */
 function NoRecords({ text, children }: { text: string; children: ReactNode }) {
 	return (
@@ -56,13 +58,20 @@ function NoRecords({ text, children }: { text: string; children: ReactNode }) {
 	)
 }
 
-/** The drawer of the open record, once its code loads. */
+/**
+ * The drawer of the open record. A record that the address opens is in the
+ * server render, so the drawer paints with the page. The hydration then waits
+ * for the code of the drawer. On a page that opens with no record, the drawer
+ * comes once its code loads.
+ */
 function OpenRecord(props: RecordDrawerProps) {
 	const { toast } = useToast()
 
 	const { module, request } = useIntentLoad(loadDrawer)
 
 	const open = props.record !== undefined
+
+	const [opensWithPage] = useState(open)
 
 	const load = useEffectEvent(() =>
 		request(
@@ -80,6 +89,8 @@ function OpenRecord(props: RecordDrawerProps) {
 	useEffect(() => {
 		if (open) load()
 	}, [open])
+
+	if (opensWithPage) return <RecordDrawer {...props} />
 
 	return module && <module.RecordDrawer {...props} />
 }
@@ -218,6 +229,9 @@ export function Collection({
 
 	return (
 		<div ref={page} tabIndex={-1} className="flex min-h-0 grow flex-col outline-none">
+			{/* The drawer is before the records, so the browser parses it before its first paint. */}
+			<OpenRecord record={records.find((record) => record.id === openId)} onClose={closeRecord} />
+
 			<CollectionBar
 				result={result}
 				filtered={isFiltered}
@@ -301,8 +315,6 @@ export function Collection({
 			/>
 
 			<TrackFill records={records} />
-
-			<OpenRecord record={records.find((record) => record.id === openId)} onClose={closeRecord} />
 		</div>
 	)
 }

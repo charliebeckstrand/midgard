@@ -20,7 +20,8 @@ The sign-in pages and the account page at `/account` come from `shared`, as in t
 ## The collection
 
 Mimir, in asgard, stores the records of each user, and its paths under `/api/vinyl` go through the gateway.
-The page reads the list on the server, and shows a loading grid under the header until the list answers.
+The page reads the list on the server before it renders, so the first paint is the settled page.
+It then has the name of the folder or of the artist in the title (`src/hooks/use-server-lists.tsx`), and the drawer of the record that the address opens.
 The list has no tracks, and the browser reads them after the page shows (see [The tracks](#the-tracks)).
 The address names the open record, as `/?record={id}`, so Back closes it (`src/hooks/use-collection-address.ts`).
 It can also name an artist, as `/?artist={id}` with the id of MusicBrainz, and then the page shows the records of that artist.
@@ -126,10 +127,12 @@ It saves none, and asks the catalog only for the record that the visitor opens.
 
 `/collection/{id}` shows a collection to anyone with its link, also to a visitor with no session (`app/collection/[id]/page.tsx`).
 Mimir gives each collection its id, which is not the id of the user.
-"Share" gives the link to the share sheet of the device, or copies it where there is none (`src/utilities/share-link.ts`).
+In the collection of the user, "Share" is at the end of the menu "More".
+It gives the link to the share sheet of the device, or copies it where there is none (`src/utilities/share-link.ts`).
 
 A collection is public until its owner makes it private in the settings, in the tab "Collection" (`src/components/sharing-field`).
-The link of a private collection shows "not found", and works again when the collection is public again.
+The menu of a private collection has no "Share".
+Its link shows "not found", and works again when the collection is public again.
 Search engines do not list the page.
 
 The page uses the components of the collection, and `useSharedId` (`src/hooks/use-shared-id.tsx`) tells them that it is shared.

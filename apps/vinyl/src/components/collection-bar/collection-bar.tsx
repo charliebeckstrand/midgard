@@ -15,7 +15,7 @@ import { ALL_RECORDS } from '../../utilities/folders'
 import { useCollectionSettings } from '../collection-settings'
 import { useImportPress, useRestorePress } from '../import-dialog'
 import { RecordsMenu } from '../records-menu'
-import { ShareButton } from '../share-button'
+import { ShareItem } from './share-item'
 import { SortMenu } from './sort-menu'
 
 /** Props for {@link CollectionBar}. */
@@ -33,18 +33,23 @@ export type CollectionBarProps = {
 	onSelect?: () => void
 	/** Selects each record of the page, also while the user selects. */
 	onSelectAll: () => void
-	/** How others reach the collection. Only a public one has the button that shares it. */
+	/** How others reach the collection. Only a public one has the row that shares it. */
 	sharing?: Sharing
 	/** Opens the column manager of the Grid. Leave it out while no row shows, because the manager is a part of the Grid. */
 	onManageColumns?: () => void
 }
 
-/** The menu at the end of the bar: the selection, the import, the restore, and the exports of the records. */
+/**
+ * The menu at the end of the bar: the selection, the import, the restore, and
+ * the exports of the records, and the share of the collection. "Share" is last
+ * and alone, because each other row is about the records and not about the link.
+ */
 function ActionMenu({
 	records,
 	onSelect,
 	onSelectAll,
-}: Pick<CollectionBarProps, 'records' | 'onSelect' | 'onSelectAll'>) {
+	sharing,
+}: Pick<CollectionBarProps, 'records' | 'onSelect' | 'onSelectAll' | 'sharing'>) {
 	const page = usePageName()
 
 	const importPress = useImportPress()
@@ -52,7 +57,19 @@ function ActionMenu({
 	const restorePress = useRestorePress()
 
 	return (
-		<RecordsMenu title={page ?? ALL_RECORDS} records={records}>
+		<RecordsMenu
+			title={page ?? ALL_RECORDS}
+			records={records}
+			after={
+				sharing?.isPublic && (
+					<>
+						<MenuSeparator />
+
+						<ShareItem id={sharing.id} />
+					</>
+				)
+			}
+		>
 			{onSelect && (
 				<MenuItem disabled={records.length === 0} onAction={onSelect}>
 					<Icon icon={<CircleCheck />} />
@@ -94,7 +111,7 @@ function ActionMenu({
  * The bar above the records: the covers or the Grid, their order, and their filter. On a wide screen, the headers of the Grid sort
  * it, so the bar has the columns in the place of the sort. A row on a phone has
  * only the cover, the title, the artist, and the year, so a phone has no button
- * for the columns. The bar stays under the header while the covers scroll. A shared page has no menu of actions, and no button that shares it.
+ * for the columns. The bar stays under the header while the covers scroll. A shared page has no menu of actions.
  */
 export function CollectionBar({
 	records,
@@ -167,11 +184,12 @@ export function CollectionBar({
 				)}
 
 				{!isShared && (
-					<>
-						{sharing?.isPublic && <ShareButton id={sharing.id} />}
-
-						<ActionMenu records={records} onSelect={onSelect} onSelectAll={onSelectAll} />
-					</>
+					<ActionMenu
+						records={records}
+						onSelect={onSelect}
+						onSelectAll={onSelectAll}
+						sharing={sharing}
+					/>
 				)}
 			</Flex>
 		</Flex>
