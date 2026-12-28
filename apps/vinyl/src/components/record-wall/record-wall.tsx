@@ -41,14 +41,19 @@ export function RecordWall({ records, recordHref, onOpen, selection }: RecordWal
 				const picked = selected.has(id)
 
 				return (
-					<div key={id} data-row-index={index} className="group relative min-w-0">
+					<div
+						key={id}
+						data-row-index={index}
+						// The page keeps the focus clear of the header, and the margin of the link and of the
+						// circle keeps it clear of the bar under the header, at each density.
+						className="group relative min-w-0 *:scroll-mt-24"
+					>
 						<Link
 							href={recordHref(id)}
 							onClick={inPlaceClick(() => (selection?.active ? selection.toggle(id) : onOpen(id)))}
 							// A long press selects the record, so it must not lift the link.
 							draggable={false}
-							// The page keeps the focus clear of the header, and the margin clear of the bar under it.
-							className="block scroll-mt-17"
+							className="block"
 						>
 							<Stack gap="sm">
 								<CoverArt

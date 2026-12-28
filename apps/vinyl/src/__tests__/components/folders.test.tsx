@@ -259,6 +259,24 @@ it('names a new folder, and opens it', async () => {
 	expect(document.activeElement).toContainElement(screen.getAllByRole('link')[1] as HTMLElement)
 })
 
+it('keeps the filter of an empty folder within reach while a filter is on', () => {
+	setup('/?folder=empty&genre=jazz', [...FOLDERS, { id: 'empty', name: 'Empty' }])
+
+	expect(screen.getByRole('button', { name: 'Filter, on' })).toBeEnabled()
+})
+
+it('closes the dialog of a new folder with the x', async () => {
+	setup()
+
+	await pressTitle('New folder')
+
+	const dialog = await screen.findByRole('dialog', { name: 'New folder' })
+
+	fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+
+	await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New folder' })).toBeNull())
+})
+
 it('keeps the dialog open with the error of a folder that Mimir refuses', async () => {
 	vi.mocked(createFolder).mockRejectedValue(new Error('You have the most folders.'))
 

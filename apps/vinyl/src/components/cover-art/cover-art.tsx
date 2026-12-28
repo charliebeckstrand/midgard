@@ -36,7 +36,7 @@ export function CoverArt({ src, className }: CoverArtProps) {
 			)}
 		>
 			{src === undefined || failed === src ? (
-				// The disc grows with the sleeve, and a large one is thinner and paler, so it stays quiet.
+				// The disc grows with the sleeve. It is thin and pale, so a large one stays quiet.
 				<Icon icon={<Disc3 />} className="size-[max(--spacing(5),35%)] stroke-1 opacity-60" />
 			) : (
 				// The archive holds small copies, so Next makes none of its own.

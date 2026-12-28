@@ -654,6 +654,22 @@ describe('a record by hand', () => {
 		}
 	}
 
+	it('refuses a title and an artist of spaces, as it does empty ones', async () => {
+		setup()
+
+		const { title, artist, add } = await openForm('Demo')
+
+		fireEvent.change(title, { target: { value: ' ' } })
+
+		fireEvent.change(artist, { target: { value: ' ' } })
+
+		fireEvent.click(add)
+
+		expect(await screen.findAllByText('Fill in this field.')).toHaveLength(2)
+
+		expect(createRecord).not.toHaveBeenCalled()
+	})
+
 	it('starts with the text of the search, and opens the stored record in the open folder', async () => {
 		window.history.replaceState(null, '', '/?folder=office')
 
