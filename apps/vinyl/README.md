@@ -52,7 +52,7 @@ The server reads it, and renders the page as the user left it.
 
 The user selects records to move or remove together, in the same way in the two views (`src/components/selection-bar`).
 A long press of a finger selects a record (`src/hooks/use-hold-to-select.ts`), and so does the circle on a cover under a mouse.
-"Select" in the menu "More" starts with no record.
+In the menu "More" of the page, "Select" starts with no record, and "Select all" takes each record of the page.
 While the user selects, a press on a record selects it and does not open it.
 The cover has the mark (`src/components/pick-mark`).
 On a wide screen, the Grid has checkboxes in place of the mark.
@@ -73,6 +73,7 @@ It keeps the barcode that the search did not find, and it has no artist link, be
 
 The drawer of a record shows its facts and its photos, and its menu edits or removes the record.
 A press on a star of the row "Rating" saves at once.
+The tracks can load after the drawer opens, and they do not move it: their box has a height of its own, and a longer list scrolls (`src/components/record-view`).
 The form is in `src/components/edit-drawer`, and each field is optional but the title and the artist.
 Under the cover, the title, and the artist, it has two collapsible sections: the copy of the user, and the album that the catalog filled.
 The section of the album starts closed, because the user seldom changes it.

@@ -341,7 +341,20 @@ describe.each([
 
 		expect(within(bar() as HTMLElement).getByRole('button', { name: 'Remove' })).toBeDisabled()
 
-		press('More')
+		expect(within(bar() as HTMLElement).getByRole('button', { name: 'More' })).toBeDisabled()
+
+		// The menu of the card shows after this one, so the first button is the one of the page.
+		fireEvent.click(screen.getAllByRole('button', { name: 'More' })[0] as HTMLElement)
+
+		await pick('Select all (3)')
+
+		expect(bar()).toHaveAccessibleName('3 records selected')
+	})
+
+	it('selects each record from the menu of the page', async () => {
+		show()
+
+		fireEvent.click(screen.getByRole('button', { name: 'More' }))
 
 		await pick('Select all (3)')
 
@@ -435,6 +448,14 @@ it('leaves "Select" out of the menu while the user selects', async () => {
 	await waitFor(() => expect(rows()).toContain('Import'))
 
 	expect(rows()).not.toContain('Select')
+
+	expect(rows()[0]).toBe('Select all (3)')
+
+	const separator = document.querySelector('[data-slot="menu-separator"]')
+
+	expect(separator?.previousElementSibling).toHaveTextContent('Select all (3)')
+
+	expect(separator?.nextElementSibling).toHaveTextContent('Import')
 })
 
 it('opens the record with a tap of a finger on the circle that does not show yet', () => {
