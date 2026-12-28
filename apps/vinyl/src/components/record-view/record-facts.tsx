@@ -124,6 +124,8 @@ export type RecordFactsProps = {
 	folder?: ReactNode
 	/** The stars of a record of the collection. */
 	rating?: ReactNode
+	/** Whether the record has no stars yet. A phone then has their row under "Show more". */
+	unrated?: boolean
 	/**
 	 * Whether the genres load after the other facts. They then come after the
 	 * format. A phone has their row from the start, with "Unknown" until they
@@ -137,10 +139,17 @@ export type RecordFactsProps = {
  * release, the genres, and the rating. After them come the copy of the user,
  * the number and the format, and the notes last.
  * A phone shows the facts up to the rating, and two or more others open under
- * them, so the tracks stay near the top. One other fact shows with the first ones. A wide screen has the tracks beside the facts,
- * and shows each fact.
+ * them, so the tracks stay near the top. A rating with no stars is one of the
+ * others. One other fact shows with the first ones. A wide screen has the
+ * tracks beside the facts, and shows each fact.
  */
-export function RecordFacts({ record, folder, rating, lateGenres = false }: RecordFactsProps) {
+export function RecordFacts({
+	record,
+	folder,
+	rating,
+	unrated = false,
+	lateGenres = false,
+}: RecordFactsProps) {
 	const isWide = useMediaQuery('(min-width: 48rem)')
 
 	const { mediaCondition, sleeveCondition, price, purchasedOn, releasedOn, genres } = record
@@ -159,10 +168,12 @@ export function RecordFacts({ record, folder, rating, lateGenres = false }: Reco
 		['Country', countryName(record.country)],
 		['Label', record.label],
 		['Genres', !lateGenres && genreText],
-		['Rating', rating],
+		['Rating', !unrated && rating],
 	]
 
 	const others: Fact[] = [
+		// The first of these, so a wide screen has the rating after the genres in each case.
+		['Rating', unrated && rating],
 		['Record', mediaCondition && GRADES[mediaCondition]],
 		['Sleeve', sleeveCondition && GRADES[sleeveCondition]],
 		['Price', price && <Price price={price} />],

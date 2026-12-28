@@ -66,7 +66,7 @@ export function SelectionBar({ selection, total, inGrid, onClear }: SelectionBar
 				justify="between"
 				align="center"
 				gap="md"
-				className="min-h-18 rounded-2xl border border-zinc-950/10 bg-white px-4 py-3.5 shadow-xl dark:border-white/10 dark:bg-zinc-800"
+				className="h-18 rounded-2xl border border-zinc-950/10 bg-white px-4 shadow-xl dark:border-white/10 dark:bg-zinc-800"
 			>
 				{none ? (
 					<Text tone="muted">Tap to select</Text>

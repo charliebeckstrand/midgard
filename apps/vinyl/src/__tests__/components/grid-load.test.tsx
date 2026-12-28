@@ -65,10 +65,10 @@ it('loads the code of the Grid in idle time, and keeps the covers until it is th
 
 	await waitFor(() => expect(code.asked).toHaveBeenCalledOnce())
 
-	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
+	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
 
 	// The switch answers the press at once.
-	expect(screen.getByRole('tab', { name: 'Grid' })).toHaveAttribute('aria-selected', 'true')
+	expect(screen.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'true')
 
 	expect(screen.getByRole('link', { name: /In Rainbows/ })).toBeVisible()
 

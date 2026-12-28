@@ -222,7 +222,7 @@ it('tells that no record matches the address, and clears the filter', () => {
 it('has no columns to manage while no row shows', async () => {
 	setup('/?decade=1950')
 
-	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
+	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
 
 	expect(screen.queryByRole('button', { name: 'Columns' })).not.toBeInTheDocument()
 

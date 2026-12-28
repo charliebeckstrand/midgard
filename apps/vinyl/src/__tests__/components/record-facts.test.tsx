@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { expect, it } from 'vitest'
 import { RecordFacts } from '../../components/record-view'
@@ -27,4 +27,16 @@ it('hides two facts after the stars on a phone', () => {
 	expect(screen.getAllByRole('term').map(({ textContent }) => textContent)).toEqual(['Label'])
 
 	expect(screen.getByRole('button', { name: 'Show more' })).toBeInTheDocument()
+})
+
+it('has a rating with no stars as the first fact that a phone hides', () => {
+	const facts = () => screen.getAllByRole('term').map(({ textContent }) => textContent)
+
+	render(<RecordFacts record={{ label: 'XL', format: '12-inch' }} rating="No stars" unrated />)
+
+	expect(facts()).toEqual(['Label'])
+
+	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+
+	expect(facts()).toEqual(['Label', 'Rating', 'Format'])
 })

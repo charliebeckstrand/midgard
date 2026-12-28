@@ -342,6 +342,16 @@ describe.each([
 		)
 	})
 
+	it('does not lift the picture with a long press', () => {
+		show()
+
+		const pictures = find('Kid A').closest('[data-row-index]')?.querySelectorAll('img')
+
+		expect(pictures).not.toHaveLength(0)
+
+		for (const picture of pictures ?? []) expect(picture).toHaveAttribute('draggable', 'false')
+	})
+
 	it('keeps space for the card after the last record, only while the user selects', () => {
 		vi.useFakeTimers()
 
@@ -477,6 +487,19 @@ it('stays when the last checkbox of the Grid goes', () => {
 	expect(checkbox('Select Kid A')).not.toBeChecked()
 
 	expect(bar()).toHaveAccessibleName('0 records selected')
+})
+
+it('keeps the height of the card when the covers come and go', () => {
+	setup()
+
+	select('Kid A')
+
+	// The covers and the text have different heights, so the card has a height of its own.
+	expect(bar()).toHaveClass('h-18')
+
+	select('Kid A')
+
+	expect(bar()).toHaveClass('h-18')
 })
 
 it('slides the card out before it leaves the page', async () => {

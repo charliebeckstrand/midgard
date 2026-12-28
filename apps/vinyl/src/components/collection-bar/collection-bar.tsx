@@ -148,7 +148,7 @@ export function CollectionBar({
 			>
 				<SegmentControl aria-label="View">
 					<SegmentItem value="covers">Covers</SegmentItem>
-					<SegmentItem value="grid">Grid</SegmentItem>
+					<SegmentItem value="grid">List</SegmentItem>
 				</SegmentControl>
 			</Segment>
 

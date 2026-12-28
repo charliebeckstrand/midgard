@@ -114,6 +114,9 @@ export function RecordDetails({ record, onLeave }: RecordDetailsProps) {
 	// not move. The box also stays when they are there.
 	const [tracksReady] = useState(read.tracks !== undefined)
 
+	// The stars keep their row while the reader presses them, so the first press does not move them.
+	const [unrated] = useState(!record.rating)
+
 	const folder = useHeldFolders()?.find(({ id }) => id === record.folderId)
 
 	const isShared = useSharedId() !== undefined
@@ -136,6 +139,7 @@ export function RecordDetails({ record, onLeave }: RecordDetailsProps) {
 						record={record}
 						folder={folder && <FolderLink {...folder} onFollow={onLeave} />}
 						rating={isShared ? sharedRating : <OwnRating record={record} />}
+						unrated={unrated}
 					/>
 
 					{record.photos.length > 0 && <RecordPhotos photos={record.photos} title={record.title} />}
