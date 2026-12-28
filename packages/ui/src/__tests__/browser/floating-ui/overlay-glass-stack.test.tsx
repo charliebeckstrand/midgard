@@ -48,7 +48,7 @@ describe('glass Drawer under a second Drawer (real browser)', () => {
 	)
 
 	// The page is out of the flow, so the portal of a Drawer is at the top of the
-	// page and has no height.
+	// page. A filter on the portal then moves no fixed element in it.
 	it.each([
 		['in the first Drawer', (open: boolean) => glass(first(second(open)))],
 		[

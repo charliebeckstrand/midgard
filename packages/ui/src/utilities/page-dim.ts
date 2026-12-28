@@ -1,6 +1,7 @@
 import { mix } from 'motion'
 import type { PageDim } from '../core/overlay/base'
 import { HELD_DIM_ATTRIBUTE, PAGE_DIM_ATTRIBUTE, PAGE_DIM_SHARE } from '../core/overlay/base'
+import { closestFloatingPortal } from './floating-portal-registry'
 import type { Playing } from './motion-clock'
 import { play } from './motion-clock'
 import type { OverlayDim } from './overlay-dim'
@@ -99,10 +100,11 @@ export type PageDimHandle = OverlayDim & {
  * box that is already its containing block, such as a frame with
  * `contain: layout`, does not move, so it does not stop the mark.
  *
- * The root of an overlay under this one is not marked. Its panel is. A filter
- * takes the page from the `backdrop-filter` of each element in it, but not from
- * the one of the element itself. With a filter on the root, a glass panel loses
- * its blur, and the page shows sharp through the panel.
+ * The root of an overlay under this one is not marked, and neither is its
+ * portal. The two paint nothing. The panel is marked. A filter takes the page
+ * from the `backdrop-filter` of each element in it, but not from the one of the
+ * element itself. With a filter on the root, a glass panel loses its blur, and
+ * the page shows sharp through the panel.
  *
  * A travel takes each element from the filter that it paints to the filter of
  * the last share. Thus an element that another overlay dims as much does not
@@ -218,8 +220,8 @@ function zIndex(element: Element): number | null {
 
 /**
  * Adds `element` to `elements`, or its children when it has no box of its own
- * (`display: contents`), when it is the root of an overlay, or when its filter
- * would move a fixed element. A filter on an element with no box paints
+ * (`display: contents`), when it is a portal or the root of an overlay, or when
+ * its filter would move a fixed element. A filter on an element with no box paints
  * nothing. An element above the layer `layer` of the overlay is not added.
  *
  * @internal
@@ -231,6 +233,7 @@ function collect(element: Element, layer: number | null, elements: Element[]) {
 
 	const passes =
 		getComputedStyle(element).display === 'contents' ||
+		closestFloatingPortal(element) === element ||
 		element.matches(OVERLAY_ROOT) ||
 		movesFixed(element)
 
@@ -244,13 +247,11 @@ function collect(element: Element, layer: number | null, elements: Element[]) {
 }
 
 /**
- * Whether a filter on `element` moves or resizes a fixed element in it. The
- * fixed element changes when the filter makes `element` its containing block, in
- * place of the viewport or of a containing block that is already in `element`. A
- * fixed overlay in a portal at the top of the page keeps its place, but it takes
- * the height of the portal, so the check reads the size too. The check sets a
- * filter that paints nothing, reads the boxes, and sets the old filter back,
- * before a paint.
+ * Whether a filter on `element` moves a fixed element in it. The fixed element
+ * moves when the filter makes `element` its containing block, in place of the
+ * viewport or of a containing block that is already in `element`. The check
+ * sets a filter that paints nothing, reads the boxes, and sets the old filter
+ * back, before a paint.
  *
  * @internal
  */
@@ -272,14 +273,7 @@ function movesFixed(element: Element): boolean {
 	const moved = fixed.some((descendant, index) => {
 		const box = descendant.getBoundingClientRect()
 
-		const old = before[index]
-
-		return (
-			box.top !== old?.top ||
-			box.left !== old.left ||
-			box.width !== old.width ||
-			box.height !== old.height
-		)
+		return box.top !== before[index]?.top || box.left !== before[index]?.left
 	})
 
 	element.style.filter = filter

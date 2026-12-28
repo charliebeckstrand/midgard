@@ -100,11 +100,12 @@ export const handler: PluginCreator = ({ addBase }) => {
 		[`:root.dark ${flat}`]: { filter: filters.dark.flat },
 		[`:root.dark ${glass}, ${root}.dark ${flat}`]: { filter: filters.dark.glass },
 		[`[${HELD_DIM_ATTRIBUTE}]`]: { 'will-change': 'filter' },
-		// The rule wins over the dim of each mode and each surface, whatever the
-		// specificity of their selectors.
+		// The filter wins over the dim of each mode and each surface, whatever the
+		// specificity of their selectors. The inline `will-change` of the panel wins over
+		// this one, so the panel keeps its own layer for the slide.
 		[`[${CLOSED_OVERLAY_ATTRIBUTE}] [${PAGE_DIM_ATTRIBUTE}]`]: {
 			filter: 'none !important',
-			'will-change': 'auto !important',
+			'will-change': 'auto',
 		},
 	})
 }

@@ -79,6 +79,11 @@ describe('page dim through the open and the close', () => {
 
 		expect(getComputedStyle(panel).filter).toBe('none')
 
+		// The panel keeps the layer that its exit moves.
+		expect(panel.style.willChange).not.toBe('')
+
+		expect(getComputedStyle(panel).willChange).toBe(panel.style.willChange)
+
 		expect(panel.getAnimations()).toHaveLength(0)
 	})
 })
