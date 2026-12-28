@@ -5,7 +5,7 @@ import { Collapse, CollapsePanel } from 'ui/collapse'
 import { cn } from 'ui/core'
 import { DateTime } from 'ui/date-time'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
-import { useMediaQuery } from 'ui/hooks'
+import { useHydrated, useMediaQuery } from 'ui/hooks'
 import { Divider } from 'ui/structure/divider'
 import { Stack } from 'ui/structure/stack'
 import type { VinylRecord } from '../../types'
@@ -90,10 +90,13 @@ export type RecordFactsProps = {
  * then the pressing, the rating, and the notes last.
  * A phone shows the first facts, and the others open under them, so the tracks
  * stay near the top. A wide screen has the tracks beside the facts, and shows
- * each fact.
+ * each fact. The server does not know the screen, so it renders both forms, and
+ * the CSS shows one of them.
  */
 export function RecordFacts({ record, folder, rating }: RecordFactsProps) {
 	const isWide = useMediaQuery('(min-width: 48rem)')
+
+	const hydrated = useHydrated()
 
 	const { mediaCondition, sleeveCondition, price, purchasedOn, releasedOn, genres } = record
 
@@ -121,21 +124,31 @@ export function RecordFacts({ record, folder, rating }: RecordFactsProps) {
 
 	const facts = all.filter(([, value]) => value)
 
-	if (isWide || facts.length <= FIRST_FACTS) return <FactList facts={facts} />
+	if (facts.length <= FIRST_FACTS) return <FactList facts={facts} />
 
 	return (
-		<Collapse>
-			<FactList facts={facts.slice(0, FIRST_FACTS)} />
+		<>
+			{(isWide || !hydrated) && (
+				<div className="max-md:hidden">
+					<FactList facts={facts} />
+				</div>
+			)}
 
-			<CollapsePanel>
-				<Stack gap="md" className="pt-3">
-					<Divider />
+			{!isWide && (
+				<Collapse className="md:hidden">
+					<FactList facts={facts.slice(0, FIRST_FACTS)} />
 
-					<FactList facts={facts.slice(FIRST_FACTS)} />
-				</Stack>
-			</CollapsePanel>
+					<CollapsePanel>
+						<Stack gap="md" className="pt-3">
+							<Divider />
 
-			<MoreToggle className="mt-4" />
-		</Collapse>
+							<FactList facts={facts.slice(FIRST_FACTS)} />
+						</Stack>
+					</CollapsePanel>
+
+					<MoreToggle className="mt-4" />
+				</Collapse>
+			)}
+		</>
 	)
 }

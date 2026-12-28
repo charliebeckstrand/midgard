@@ -14,6 +14,7 @@ import {
 } from '../api/folders-api'
 import { fetchRecords } from '../api/records-api'
 import { fetchSharedFolders } from '../api/shared-api'
+import { useServerLists } from '../hooks/use-server-lists'
 import { useSharedId } from '../hooks/use-shared-id'
 import type { FolderDraft, VinylFolder, VinylRecord } from '../types'
 import { recordKeys } from './records-queries'
@@ -47,7 +48,7 @@ export function useFolders(initial: Seed<VinylFolder[]>) {
 
 /** The folders that the collection holds now, for a component outside it (see {@link useHeld}). */
 export function useHeldFolders(): VinylFolder[] | undefined {
-	return useHeld<VinylFolder[]>(useListKey())
+	return useHeld(useListKey(), useServerLists()?.folders.data)
 }
 
 /** Changes the cached folders, when the page has them. */
