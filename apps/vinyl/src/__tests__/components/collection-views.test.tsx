@@ -98,6 +98,8 @@ function setup(change?: Partial<CollectionSettings>) {
 beforeAll(async () => {
 	setup({ view: 'grid' })
 
+	await vi.dynamicImportSettled()
+
 	await screen.findByRole('grid')
 
 	cleanup()
@@ -153,6 +155,9 @@ it('hides the optional columns until the user turns them on', async () => {
 	expect(headers()).toEqual(['Cover', 'Title', 'Artist', 'Year', 'Rating', 'Date added'])
 
 	fireEvent.click(screen.getByRole('button', { name: 'Columns' }))
+
+	// The code of the column manager loads on its first open.
+	await vi.dynamicImportSettled()
 
 	const manager = within(await screen.findByRole('dialog', { name: 'Manage columns' }))
 

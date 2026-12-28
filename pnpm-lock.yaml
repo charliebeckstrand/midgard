@@ -229,6 +229,9 @@ catalogs:
     lucide-react:
       specifier: ^1.21.0
       version: 1.96.0
+    motion:
+      specifier: ^15.0.2
+      version: 15.0.3
     next:
       specifier: 16.5.3
       version: 16.5.3
@@ -641,6 +644,9 @@ importers:
       lucide-react:
         specifier: 'catalog:'
         version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
+      motion:
+        specifier: 'catalog:'
+        version: 15.0.3(react-dom@19.3.1)(react@19.3.1)
       next:
         specifier: 'catalog:'
         version: 16.5.3(patch_hash=2333c4666939140a89a73a5322666ca5a683af121acea489875c2ec98539da6d)(@babel/core@7.29.21)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1)(react@19.3.1)
@@ -843,7 +849,7 @@ importers:
         specifier: ^18.1.0
         version: 18.4.4
       motion:
-        specifier: ^15.0.2
+        specifier: 'catalog:'
         version: 15.0.3(react-dom@19.3.1)(react@19.3.1)
       pdfjs-dist:
         specifier: ^6.4.299

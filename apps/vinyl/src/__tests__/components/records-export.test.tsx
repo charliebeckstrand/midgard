@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MotionGlobalConfig } from 'motion/react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
@@ -12,6 +13,9 @@ import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { SETTINGS_COOKIE, formatSettings, parseSettings } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord } from '../fixtures'
+
+// jsdom has no animation engine for Motion, so the slide of the card ends at once.
+MotionGlobalConfig.skipAnimations = true
 
 vi.mock('../../api/records-api', () => ({
 	fetchRecords: vi.fn(),
@@ -91,6 +95,8 @@ function setup(address = '/', change: Partial<ReturnType<typeof parseSettings>> 
 // The code of the Grid loads on its first render, so the tests start with it loaded.
 beforeAll(async () => {
 	setup('/', { view: 'grid' })
+
+	await vi.dynamicImportSettled()
 
 	await screen.findByRole('grid')
 

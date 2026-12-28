@@ -1,11 +1,13 @@
 'use client'
 
+import { AnimatePresence } from 'motion/react'
 import type { ReactNode } from 'react'
 import { lazy, useDeferredValue, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Seed } from 'shared/queries'
 import { Button } from 'ui/button'
 import { cn } from 'ui/core'
 import { useA11yAnnouncements, useIdleLoad, useIntentLoad } from 'ui/hooks'
+import { MotionRoot } from 'ui/primitives/motion'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
@@ -228,7 +230,18 @@ export function Collection({
 				records={shown}
 			/>
 
-			{selection.active && <SelectionBar selection={selection} onClear={endSelection} />}
+			<MotionRoot>
+				<AnimatePresence>
+					{selection.active && (
+						<SelectionBar
+							selection={selection}
+							total={shown.length}
+							inGrid={inGrid}
+							onClear={endSelection}
+						/>
+					)}
+				</AnimatePresence>
+			</MotionRoot>
 
 			{isFiltered && (
 				<FilterChips filter={filter} onFilter={showFiltered} focusAfter={filterButton} />

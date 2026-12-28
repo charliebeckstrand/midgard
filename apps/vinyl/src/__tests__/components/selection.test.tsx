@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MotionGlobalConfig } from 'motion/react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -12,6 +13,9 @@ import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { SETTINGS_COOKIE, formatSettings, parseSettings } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord } from '../fixtures'
+
+// jsdom has no animation engine for Motion, so the slide of the card ends at once.
+MotionGlobalConfig.skipAnimations = true
 
 vi.mock('../../api/records-api', () => ({
 	fetchRecord: vi.fn(),
@@ -79,7 +83,7 @@ beforeEach(() => {
 })
 
 /** The records of the page, at an address, in the Grid or as covers. */
-function setup(address = '/', cookie = gridCookie) {
+function setup(address = '/', cookie = gridCookie, shown = records) {
 	keepCookie(cookie)
 
 	window.history.replaceState(null, '', address)
@@ -90,7 +94,7 @@ function setup(address = '/', cookie = gridCookie) {
 				<FolderActionsProvider>
 					<ImportProvider>
 						<RecordFinderProvider>
-							<Collection records={seed(records)} folders={seed(FOLDERS)} />
+							<Collection records={seed(shown)} folders={seed(FOLDERS)} />
 						</RecordFinderProvider>
 					</ImportProvider>
 				</FolderActionsProvider>
@@ -103,13 +107,18 @@ function setup(address = '/', cookie = gridCookie) {
 beforeAll(async () => {
 	setup()
 
+	await vi.dynamicImportSettled()
+
 	await screen.findByRole('grid')
 
 	cleanup()
 })
 
-/** The card of the selection, or `null` with none. */
-const bar = () => screen.queryByRole('group', { name: /selected$/ })
+/** The card of the selection, or `null` with none. A card that slides out is inert, and it does not count. */
+const bar = () =>
+	screen
+		.queryAllByRole('group', { name: /selected$/ })
+		.find((card) => card.closest('[inert]') === null) ?? null
 
 const press = (name: string) =>
 	fireEvent.click(within(bar() as HTMLElement).getByRole('button', { name }))
@@ -275,7 +284,7 @@ describe.each([
 	],
 	['the Grid', setup, (name: string) => screen.getByRole('gridcell', { name })],
 ] as const)('in %s', (_, show, find) => {
-	it('selects with a long press, then with a press, and ends with the last record', () => {
+	it('selects with a long press, then with a press, until "Done"', () => {
 		vi.useFakeTimers()
 
 		show()
@@ -296,6 +305,13 @@ describe.each([
 		hold(find('Amnesiac'), 50)
 
 		hold(find('Kid A'), 50)
+
+		// The user let go of the last record, and can select another one.
+		expect(bar()).toHaveAccessibleName('0 records selected')
+
+		expect(window.location.search).toBe('')
+
+		press('Done')
 
 		expect(bar()).toBeNull()
 
@@ -371,31 +387,121 @@ describe.each([
 	})
 })
 
-it('stacks the covers of the last three records, the last one on top', () => {
-	setup()
+/** What the stack shows, from the bottom item to the top one: an album, the count, or nothing in an empty sleeve. */
+const stack = () =>
+	[...(bar() as HTMLElement).querySelectorAll('[aria-hidden] > .absolute')].map(
+		(item) => /album-\d/.exec(item.querySelector('img')?.src ?? '')?.[0] ?? item.textContent,
+	)
 
-	/** The records of the stack, from the bottom one to the top one. */
-	const stack = () =>
-		[...(bar() as HTMLElement).querySelectorAll('[aria-hidden] > .absolute')].map((cover) => [
-			/left-\d/.exec(cover.className)?.[0],
-			/album-\d/.exec(cover.querySelector('img')?.src ?? '')?.[0],
-		])
+/** The places of the items of the stack, from the bottom one to the top one. */
+const places = () =>
+	[...(bar() as HTMLElement).querySelectorAll('[aria-hidden] > .absolute')].map(
+		(item) => /left-\d+/.exec(item.className)?.[0],
+	)
 
-	// The page has the newest record first, and the presses go from the last row to the first.
+/** Five records, each with its own cover. */
+const five = [
+	...records,
+	...[4, 5].map((n) =>
+		makeRecord({ id: `r${n}`, title: `Live ${n}`, cover: { kind: 'release', id: `album-${n}` } }),
+	),
+]
+
+it('keeps the first three covers in the stack, and counts the others', () => {
+	setup('/', gridCookie, five)
+
+	// The presses go from the last row to the first, and the stack has their order.
 	select('Amnesiac', 'Kid A')
 
-	expect(stack()).toEqual([
-		['left-0', 'album-3'],
-		['left-4', 'album-2'],
-	])
+	expect(stack()).toEqual(['album-3', 'album-2'])
 
 	select('In Rainbows')
 
-	expect(stack()).toEqual([
-		['left-0', 'album-3'],
-		['left-4', 'album-2'],
-		['left-8', 'album-1'],
-	])
+	expect(stack()).toEqual(['album-3', 'album-2', 'album-1'])
+
+	select('Live 4')
+
+	expect(stack()).toEqual(['album-3', 'album-2', 'album-1', '+1'])
+
+	expect(places()).toEqual(['left-0', 'left-4', 'left-8', 'left-12'])
+
+	select('Amnesiac')
+
+	expect(stack()).toEqual(['album-2', 'album-1', 'album-4'])
+})
+
+it.each([
+	['the covers', setupCovers, 'link', 'button'],
+	['the Grid', setup, 'row', 'checkbox'],
+] as const)('stacks the same picture as %s, which the browser has', (_, show, item, circle) => {
+	show()
+
+	const picture = screen.getByRole(item, { name: /Kid A/ }).querySelector('img')?.src
+
+	expect(picture).toMatch(/album-2/)
+
+	fireEvent.click(screen.getByRole(circle, { name: 'Select Kid A' }))
+
+	expect(bar()?.querySelector('img')?.src).toBe(picture)
+})
+
+it('stacks empty sleeves for each record of the page, when they are more than the stack holds', () => {
+	setup('/', gridCookie, five)
+
+	fireEvent.click(checkbox('Select all rows'))
+
+	expect(stack()).toEqual(['', '', ''])
+
+	select('Live 5')
+
+	// The order is that of the page.
+	expect(stack()).toEqual(['album-1', 'album-4', 'album-2', '+1'])
+})
+
+it('stacks the covers of a page with three records', () => {
+	setup()
+
+	fireEvent.click(checkbox('Select all rows'))
+
+	expect(stack()).toEqual(['album-1', 'album-2', 'album-3'])
+})
+
+it('stays when the last checkbox of the Grid goes', () => {
+	setup()
+
+	select('Kid A')
+
+	select('Kid A')
+
+	expect(checkbox('Select Kid A')).not.toBeChecked()
+
+	expect(bar()).toHaveAccessibleName('0 records selected')
+})
+
+it('slides the card out before it leaves the page', async () => {
+	setup()
+
+	select('Kid A')
+
+	const card = bar() as HTMLElement
+
+	// The card starts under the screen, and waits there for the code of Motion.
+	expect(card.parentElement).toHaveStyle({ transform: 'translateY(200%)' })
+
+	await vi.dynamicImportSettled()
+
+	await waitFor(() => expect(card.parentElement).toHaveStyle({ transform: 'none' }))
+
+	press('Done')
+
+	// The card keeps its number on the way out, and takes no press.
+	expect(card).toBeInTheDocument()
+
+	expect(card).toHaveAccessibleName('1 record selected')
+
+	expect(card.closest('[inert]')).not.toBeNull()
+
+	await waitFor(() => expect(card).not.toBeInTheDocument())
 })
 
 it('keeps the selection when the user changes the view', () => {
@@ -541,7 +647,7 @@ it.each(['pointerCancel', 'pointerUp'] as const)(
 
 		fireEvent.click(cover)
 
-		expect(bar()).toBeNull()
+		expect(bar()).toHaveAccessibleName('0 records selected')
 	},
 )
 
