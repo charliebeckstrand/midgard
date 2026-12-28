@@ -1,17 +1,14 @@
 'use client'
 
 import { Field, Label } from 'ui/fieldset'
-import { Listbox, ListboxDescription, ListboxLabel, ListboxOption } from 'ui/listbox'
+import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
 import { useSharedId } from '../../hooks/use-shared-id'
 import { useHeldSharing, useSaveSharing } from '../../queries/sharing-queries'
 
 type Visibility = 'public' | 'private'
 
-/** The name of each choice, and who then sees the collection. */
-const CHOICES: Readonly<Record<Visibility, { label: string; readers: string }>> = {
-	public: { label: 'Public', readers: 'Anyone with the link' },
-	private: { label: 'Private', readers: 'Only you' },
-}
+/** The name of each choice. Anyone with the link sees a public collection, and only its owner sees a private one. */
+const CHOICES: Readonly<Record<Visibility, string>> = { public: 'Public', private: 'Private' }
 
 /** The setting of who sees the collection. A shared page has none, because it can be that of another user. */
 export function SharingField() {
@@ -32,12 +29,11 @@ export function SharingField() {
 			<Listbox<Visibility>
 				value={isPublic ? 'public' : 'private'}
 				onValueChange={(next) => next && save.mutate(next === 'public')}
-				displayValue={(choice) => CHOICES[choice].label}
+				displayValue={(choice) => CHOICES[choice]}
 			>
 				{(Object.keys(CHOICES) as Visibility[]).map((choice) => (
 					<ListboxOption key={choice} value={choice}>
-						<ListboxLabel>{CHOICES[choice].label}</ListboxLabel>
-						<ListboxDescription>{CHOICES[choice].readers}</ListboxDescription>
+						<ListboxLabel>{CHOICES[choice]}</ListboxLabel>
 					</ListboxOption>
 				))}
 			</Listbox>

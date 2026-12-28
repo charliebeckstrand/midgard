@@ -131,7 +131,7 @@ describe('the page of the user', () => {
 
 		fireEvent.click(field)
 
-		fireEvent.click(await screen.findByRole('option', { name: /^Private/ }))
+		fireEvent.click(await screen.findByRole('option', { name: 'Private' }))
 
 		await waitFor(() => expect(field).toHaveTextContent('Private'))
 
@@ -151,7 +151,7 @@ describe('the page of the user', () => {
 
 		fireEvent.click(field)
 
-		fireEvent.click(await screen.findByRole('option', { name: /^Private/ }))
+		fireEvent.click(await screen.findByRole('option', { name: 'Private' }))
 
 		await waitFor(() => expect(saveSharing).toHaveBeenCalled())
 
