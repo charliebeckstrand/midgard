@@ -5,7 +5,7 @@ import type { ThumbnailSize } from '../utilities/cover-url'
 /** The covers of the releases of MusicBrainz. */
 const COVER_ART_ARCHIVE = 'https://coverartarchive.org'
 
-/** The time that a request can take, in milliseconds. */
+/** The time that the check for a cover can take, in milliseconds. */
 const TIMEOUT_MS = 10_000
 
 /** Whether the archive has the picture of a cover. It redirects to the picture, or answers `404`. */

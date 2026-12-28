@@ -5,7 +5,7 @@ vi.mock('next/cache', () => ({ cacheLife: vi.fn() }))
 
 const ID = 'cd061329-348f-46f7-b6c1-7460a88e5edb'
 
-const request = vi.fn<(url: string) => Promise<Response>>()
+const request = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>()
 
 const read = (kind = 'release', id = ID, size = '250') =>
 	GET(new Request('http://vinyl.test/covers'), { params: Promise.resolve({ kind, id, size }) })
@@ -44,24 +44,49 @@ it('tells for one day that the archive has no such cover', async () => {
 })
 
 it.each([
-	['an archive that is busy', async () => new Response('busy', { status: 503 })],
-	['an answer that is no picture', async () => Response.json({})],
-	[
-		'an archive that does not answer',
-		async () => {
-			throw new Error('timeout')
-		},
-	],
+	['an archive that is busy', new Response('busy', { status: 503 })],
+	['an answer that is no picture', Response.json({})],
 ])('lets the browser keep nothing of %s', async (_, answer) => {
-	vi.spyOn(console, 'error').mockImplementation(() => {})
-
-	request.mockImplementation(answer)
+	request.mockResolvedValue(answer)
 
 	const response = await read()
 
 	expect(response.status).toBe(502)
 
 	expect(response.headers.get('cache-control')).toBe('no-store')
+})
+
+it('stops a request that takes too long, and logs it', async () => {
+	const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+	const limit = new AbortController()
+
+	const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal)
+
+	const late = new DOMException('late', 'TimeoutError')
+
+	request.mockImplementation(
+		(_url, init) =>
+			new Promise((_, reject) => {
+				init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+			}),
+	)
+
+	const answer = read()
+
+	await vi.waitFor(() => expect(request).toHaveBeenCalled())
+
+	limit.abort(late)
+
+	const response = await answer
+
+	expect(timeout).toHaveBeenCalledWith(30_000)
+
+	expect(response.status).toBe(502)
+
+	expect(response.headers.get('cache-control')).toBe('no-store')
+
+	expect(log).toHaveBeenCalledWith(late)
 })
 
 it.each([
