@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { lazy, useDeferredValue, useEffect, useRef, useState } from 'react'
+import { lazy, useDeferredValue, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Seed } from 'shared/queries'
 import { Button } from 'ui/button'
 import { cn } from 'ui/core'
@@ -9,6 +9,7 @@ import { useA11yAnnouncements, useIdleLoad, useIntentLoad } from 'ui/hooks'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
+import { useToast } from 'ui/toast'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { useHoldToSelect } from '../../hooks/use-hold-to-select'
 import { useRecordSelection } from '../../hooks/use-record-selection'
@@ -54,14 +55,28 @@ function NoRecords({ text, children }: { text: string; children: ReactNode }) {
 
 /** The drawer of the open record, once its code loads. */
 function OpenRecord(props: RecordDrawerProps) {
-	const { module, preload } = useIntentLoad(loadDrawer)
+	const { toast } = useToast()
+
+	const { module, request } = useIntentLoad(loadDrawer)
 
 	const open = props.record !== undefined
 
+	const load = useEffectEvent(() =>
+		request(
+			() => {},
+			() => {
+				toast({ severity: 'error', title: "Couldn't open the record." })
+
+				// The record closes, so the next press opens it, and loads again.
+				props.onClose()
+			},
+		),
+	)
+
 	// The address can open a record before the idle load.
 	useEffect(() => {
-		if (open) preload()
-	}, [open, preload])
+		if (open) load()
+	}, [open])
 
 	return module && <module.RecordDrawer {...props} />
 }

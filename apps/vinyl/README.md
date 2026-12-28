@@ -39,7 +39,7 @@ A new record goes into the folder that the page shows.
 The collection shows as a wall of covers, or as the rows of a Grid (`src/components/record-grid`).
 The first covers of the wall load before the others.
 The code of the Grid and of the drawer of a record loads in idle time, so the page does not wait for it.
-A page that starts in the Grid loads that code at once.
+A page that starts in the Grid, or with an open record, loads the code that it needs at once.
 `src/utilities/record-sort.ts` sorts the records for both, and a record with no value for the sort comes last.
 A menu sets the sort, and in the Grid of a wide screen the headers do.
 A drawer filters the collection by decade, genre, format, condition, and rating (`src/components/filter-drawer`).

@@ -18,10 +18,12 @@ const code = vi.hoisted(() => {
 		release = resolve
 	})
 
-	return { loaded, release }
+	return { asked: vi.fn(), loaded, release }
 })
 
 vi.mock('../../components/record-grid', async (importActual) => {
+	code.asked()
+
 	await code.loaded
 
 	return importActual()
@@ -31,7 +33,14 @@ vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []
 
 vi.mock('next/navigation', () => import('../next-address'))
 
-it('keeps the covers until the code of the Grid loads', async () => {
+it('loads the code of the Grid in idle time, and keeps the covers until it is there', async () => {
+	// The idle load runs at once here.
+	vi.stubGlobal('requestIdleCallback', (call: () => void) => {
+		call()
+
+		return 0
+	})
+
 	render(
 		<AppProviders>
 			<CollectionSettingsProvider cookie={undefined}>
@@ -45,6 +54,8 @@ it('keeps the covers until the code of the Grid loads', async () => {
 			</CollectionSettingsProvider>
 		</AppProviders>,
 	)
+
+	await waitFor(() => expect(code.asked).toHaveBeenCalledOnce())
 
 	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
 
