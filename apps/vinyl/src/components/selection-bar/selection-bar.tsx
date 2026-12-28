@@ -26,8 +26,8 @@ export type SelectionBarProps = {
 
 /**
  * The bar over {@link CollectionBar} while the user selects records:
- * how many there are, and what to do with them. The header of the Grid selects
- * each row on a wide screen, and a phone has no header, so the bar does it there.
+ * how many there are, and what to do with them. Its menu selects each row,
+ * because a phone has no header of the Grid to do that.
  */
 export function SelectionBar({ records, total, onSelectAll, onClear }: SelectionBarProps) {
 	const askToRemove = useAskToRemove()
