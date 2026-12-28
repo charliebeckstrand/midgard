@@ -81,9 +81,9 @@ export type RecordFactsProps = {
 	/** The stars of a record of the collection. */
 	rating?: ReactNode
 	/**
-	 * Whether the genres load after the other facts. A phone then has them under
-	 * "Show more" from the start, and "Unknown" until they load, so they move
-	 * nothing while it is closed.
+	 * Whether the genres load after the other facts. They then come after the
+	 * format. A phone has them under "Show more" from the start, and "Unknown"
+	 * until they load, so they move nothing while the list is closed.
 	 */
 	lateGenres?: boolean
 }
