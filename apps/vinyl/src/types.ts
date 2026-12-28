@@ -9,6 +9,12 @@ export type VinylRecord = Schemas['VinylRecordSummary']
 /** A record of the collection with its tracks. */
 export type FullRecord = Schemas['VinylRecord']
 
+/** How others reach the collection of the user: the id in its link, and whether the link shows it. */
+export type Sharing = Schemas['VinylCollection']
+
+/** A record of a shared collection, as anyone with the link reads it. It has no field that the owner keeps private. */
+export type SharedRecord = Schemas['PublicVinylRecordSummary']
+
 /** A record before Mimir gives it an identity. */
 export type RecordDraft = Schemas['NewVinylRecord']
 

@@ -5,6 +5,7 @@ import { Drawer, DrawerBody, DrawerHeader, DrawerPanel } from 'ui/drawer'
 import { useHeldOnClose } from 'ui/hooks'
 import { Flex } from 'ui/structure/flex'
 import { useAskToRemove } from '../../hooks/use-ask-to-remove'
+import { useSharedId } from '../../hooks/use-shared-id'
 import { useRemoveRecords } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { AlbumHeading } from '../album-heading'
@@ -21,8 +22,10 @@ export type RecordDrawerProps = {
 	onClose: () => void
 }
 
-/** The drawer of a record of the collection, and the drawers that edit it and choose its cover. */
+/** The drawer of a record of the collection, and the drawers that edit it and choose its cover. A shared page has no menu to open these with. */
 export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
+	const isShared = useSharedId() !== undefined
+
 	const open = record !== undefined
 
 	// The record stays while the drawer closes.
@@ -61,12 +64,14 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 										<ArtistCredit artist={shown.artist} artists={shown.artists} />
 									</AlbumHeading>
 
-									<RecordMenu
-										record={shown}
-										onEdit={() => setChange({ part: 'fields', record: shown })}
-										onChooseCover={() => setChange({ part: 'cover', record: shown })}
-										onRemove={() => void removeRecord(shown)}
-									/>
+									{!isShared && (
+										<RecordMenu
+											record={shown}
+											onEdit={() => setChange({ part: 'fields', record: shown })}
+											onChooseCover={() => setChange({ part: 'cover', record: shown })}
+											onRemove={() => void removeRecord(shown)}
+										/>
+									)}
 								</Flex>
 							</DrawerHeader>
 

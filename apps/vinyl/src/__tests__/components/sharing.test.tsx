@@ -1,0 +1,341 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { User } from 'auth'
+import { seed } from 'shared/queries'
+import { writeCookie } from 'ui/core'
+import { AppearanceProvider } from 'ui/providers/appearance'
+import { UIProvider } from 'ui/providers/ui'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fetchSharedTracks } from '../../api/catalog-api'
+import { fetchSharedRecord } from '../../api/shared-api'
+import { saveSharing } from '../../api/sharing-api'
+import { Collection } from '../../components/collection'
+import { FolderActionsProvider } from '../../components/folder-actions'
+import { ImportProvider } from '../../components/import-dialog'
+import { RecordFinderProvider } from '../../components/record-finder'
+import { VinylHeader } from '../../components/vinyl-header'
+import { SharedCollectionProvider } from '../../hooks/use-shared-id'
+import type { VinylRecord } from '../../types'
+import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
+import { FOLDERS, makeRecord } from '../fixtures'
+
+vi.mock('../../api/catalog-api', () => ({ fetchSharedTracks: vi.fn() }))
+
+vi.mock('../../api/shared-api', () => ({
+	fetchSharedFolders: vi.fn(),
+	fetchSharedRecord: vi.fn(),
+	fetchSharedRecords: vi.fn(),
+}))
+
+vi.mock('../../api/sharing-api', () => ({ fetchSharing: vi.fn(), saveSharing: vi.fn() }))
+
+vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []) }))
+
+vi.mock('next/navigation', () => import('../next-address'))
+
+const user = { id: 'u1', email: 'ann@example.com', name: null, is_verified: true } as User
+
+const rainbows = makeRecord({ folderId: 'living', rating: 4 })
+
+const blues = makeRecord({ id: 'r2', title: 'Pastel Blues', artist: 'Nina Simone', artists: [] })
+
+const writeText = vi.fn<(text: string) => Promise<void>>()
+
+beforeEach(() => {
+	writeCookie(SETTINGS_COOKIE, '')
+
+	vi.mocked(fetchSharedRecord).mockReset().mockResolvedValue(rainbows)
+
+	vi.mocked(fetchSharedTracks).mockReset()
+
+	vi.mocked(saveSharing).mockReset()
+
+	Object.defineProperty(navigator, 'clipboard', {
+		configurable: true,
+		value: { writeText: writeText.mockReset().mockResolvedValue() },
+	})
+
+	return () => writeCookie(SETTINGS_COOKIE, '')
+})
+
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+function makeClient() {
+	return new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: false } } })
+}
+
+describe('the page of the user', () => {
+	function setup(isPublic = true) {
+		window.history.replaceState(null, '', '/')
+
+		render(
+			<QueryClientProvider client={makeClient()}>
+				<UIProvider>
+					<AppearanceProvider>
+						<FolderActionsProvider>
+							<RecordFinderProvider>
+								<ImportProvider>
+									<VinylHeader user={user} />
+									<Collection
+										records={seed<VinylRecord[]>([rainbows, blues])}
+										folders={seed(FOLDERS)}
+										sharing={seed({ id: 'c1', isPublic })}
+									/>
+								</ImportProvider>
+							</RecordFinderProvider>
+						</FolderActionsProvider>
+					</AppearanceProvider>
+				</UIProvider>
+			</QueryClientProvider>,
+		)
+	}
+
+	/** Opens the tab of the app in the settings, and gives the field of who sees the collection. */
+	async function openSharing() {
+		press('Settings')
+
+		fireEvent.click(await screen.findByRole('tab', { name: 'Collection' }))
+
+		return screen.findByRole('combobox', { name: 'Visibility' })
+	}
+
+	it('copies the link of the collection where the device has no share sheet', async () => {
+		setup()
+
+		press('Share')
+
+		expect(await screen.findByText('Link copied')).toBeInTheDocument()
+
+		expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/collection/c1`)
+	})
+
+	it('tells that the link was not copied', async () => {
+		writeText.mockRejectedValue(new Error('refused'))
+
+		setup()
+
+		press('Share')
+
+		expect(await screen.findByText("Couldn't copy the link.")).toBeInTheDocument()
+	})
+
+	it('makes the collection private in the settings, and then has no button that shares it', async () => {
+		vi.mocked(saveSharing).mockResolvedValue({ id: 'c1', isPublic: false })
+
+		setup()
+
+		const field = await openSharing()
+
+		expect(field).toHaveTextContent('Public')
+
+		fireEvent.click(field)
+
+		fireEvent.click(await screen.findByRole('option', { name: /^Private/ }))
+
+		await waitFor(() => expect(field).toHaveTextContent('Private'))
+
+		expect(vi.mocked(saveSharing).mock.calls[0]?.[0]).toBe(false)
+
+		await waitFor(() =>
+			expect(screen.queryByRole('button', { name: 'Share', hidden: true })).toBeNull(),
+		)
+	})
+
+	it('keeps the collection public when the save fails', async () => {
+		vi.mocked(saveSharing).mockRejectedValue(new Error('offline'))
+
+		setup()
+
+		const field = await openSharing()
+
+		fireEvent.click(field)
+
+		fireEvent.click(await screen.findByRole('option', { name: /^Private/ }))
+
+		await waitFor(() => expect(saveSharing).toHaveBeenCalled())
+
+		await waitFor(() => expect(field).toHaveTextContent('Public'))
+	})
+
+	it('has no button that shares a private collection', () => {
+		setup(false)
+
+		expect(screen.queryByRole('button', { name: 'Share' })).toBeNull()
+	})
+})
+
+describe('a shared page', () => {
+	function setup({
+		records = [rainbows, blues],
+		search = '',
+		signedIn = false,
+	}: {
+		records?: VinylRecord[]
+		search?: string
+		signedIn?: boolean
+	} = {}) {
+		window.history.replaceState(null, '', `/collection/c1${search}`)
+
+		render(
+			<QueryClientProvider client={makeClient()}>
+				<UIProvider>
+					<AppearanceProvider>
+						<SharedCollectionProvider id="c1">
+							<RecordFinderProvider>
+								<VinylHeader user={signedIn ? user : undefined} />
+								<Collection records={seed(records)} folders={seed(FOLDERS)} />
+							</RecordFinderProvider>
+						</SharedCollectionProvider>
+					</AppearanceProvider>
+				</UIProvider>
+			</QueryClientProvider>,
+		)
+	}
+
+	it('shows the records with no action, and a way to sign in', () => {
+		setup()
+
+		expect(screen.getByRole('link', { name: /In Rainbows/ })).toHaveAttribute(
+			'href',
+			'/collection/c1?record=r1',
+		)
+
+		expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
+
+		for (const name of ['Scan', 'Share', 'More', 'Account', /^Select/]) {
+			expect(screen.queryByRole('button', { name })).toBeNull()
+		}
+
+		expect(screen.queryByRole('checkbox')).toBeNull()
+	})
+
+	it('leads the signed-in reader to their own collection', async () => {
+		setup({ signedIn: true })
+
+		press('Account')
+
+		expect(await screen.findByRole('menuitem', { name: 'Your collection' })).toHaveAttribute(
+			'href',
+			'/',
+		)
+	})
+
+	it('opens a record with the rating of the owner, and with no menu', async () => {
+		setup({ search: '?record=r1' })
+
+		const drawer = await screen.findByRole('dialog')
+
+		expect(await screen.findByText('15 Step')).toBeInTheDocument()
+
+		expect(vi.mocked(fetchSharedRecord).mock.calls[0]?.slice(0, 2)).toEqual(['c1', 'r1'])
+
+		expect(drawer).not.toHaveTextContent('Paid')
+
+		expect(screen.getByRole('img', { name: /Rating/ })).toBeInTheDocument()
+
+		expect(screen.queryByRole('radio')).toBeNull()
+
+		expect(screen.queryByRole('button', { name: /More|Edit/ })).toBeNull()
+
+		expect(screen.getByRole('link', { name: 'Living room' })).toHaveAttribute(
+			'href',
+			'/collection/c1?folder=living',
+		)
+	})
+
+	it('reads the tracks of the catalog for a record that stores none', async () => {
+		vi.mocked(fetchSharedRecord).mockResolvedValue({ ...rainbows, tracks: [] })
+
+		vi.mocked(fetchSharedTracks).mockResolvedValue([{ position: 'A2', title: 'Bodysnatchers' }])
+
+		setup({ search: '?record=r1' })
+
+		expect(await screen.findByText('Bodysnatchers')).toBeInTheDocument()
+
+		expect(vi.mocked(fetchSharedTracks).mock.calls[0]?.slice(0, 2)).toEqual(['c1', 'r1'])
+	})
+
+	it('shows the records of a folder, and stays in the shared collection', () => {
+		setup({ search: '?folder=living' })
+
+		expect(screen.queryByRole('link', { name: /Pastel Blues/ })).toBeNull()
+
+		fireEvent.click(screen.getByRole('link', { name: 'All records' }))
+
+		expect(window.location.pathname + window.location.search).toBe('/collection/c1')
+
+		expect(screen.getByRole('link', { name: /Pastel Blues/ })).toBeInTheDocument()
+	})
+
+	it('lists the folders with no way to change them', async () => {
+		setup()
+
+		press('All records')
+
+		const items = await screen.findAllByRole('menuitemcheckbox')
+
+		expect(items.map((item) => item.textContent)).toEqual([
+			'All records (2)',
+			'Living room (1)',
+			'Office (0)',
+			'No folder (1)',
+		])
+
+		expect(screen.queryByRole('menuitem')).toBeNull()
+	})
+
+	it('does not sort by the price, which it does not tell', async () => {
+		writeCookie(SETTINGS_COOKIE, '{"sort":["paid","desc"]}')
+
+		setup()
+
+		press('Sort: Date added, Newest first')
+
+		await screen.findByRole('menuitemcheckbox', { name: 'Title' })
+
+		expect(screen.queryByRole('menuitemcheckbox', { name: 'Paid' })).toBeNull()
+	})
+
+	it('has only the size of the covers in its settings', async () => {
+		setup({ signedIn: true })
+
+		press('Settings')
+
+		fireEvent.click(await screen.findByRole('tab', { name: 'Collection' }))
+
+		expect(await screen.findByRole('combobox', { name: 'Grid cover size' })).toBeInTheDocument()
+
+		expect(screen.queryByRole('combobox', { name: 'Visibility' })).toBeNull()
+	})
+
+	it('searches only the collection', async () => {
+		setup()
+
+		press('Search')
+
+		fireEvent.change(await screen.findByRole('combobox', { name: 'Search' }), {
+			target: { value: 'pastel' },
+		})
+
+		const options = await screen.findAllByRole('option')
+
+		expect(options.map((option) => option.textContent)).toEqual([
+			expect.stringContaining('Pastel Blues'),
+		])
+
+		expect(screen.queryByRole('radio')).toBeNull()
+
+		fireEvent.click(options[0] as HTMLElement)
+
+		await waitFor(() => expect(window.location.search).toBe('?record=r2'))
+	})
+
+	it('tells that a collection has no records, with no way to add one', () => {
+		setup({ records: [] })
+
+		expect(screen.getByText('No records yet.')).toBeInTheDocument()
+
+		expect(screen.queryByRole('button', { name: /Scan|Import/ })).toBeNull()
+	})
+})

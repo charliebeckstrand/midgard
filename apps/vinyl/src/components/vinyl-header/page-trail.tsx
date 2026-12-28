@@ -14,7 +14,7 @@ import { FolderRows } from './folder-rows'
  * menu, but the name of an artist does not. The trail has the name of a folder or of an artist only once the collection loads.
  */
 export function PageTrail() {
-	const { artistId, folderId, showAll } = useCollectionAddress()
+	const { artistId, folderId, allHref, showAll } = useCollectionAddress()
 
 	const page = usePageName()
 
@@ -27,7 +27,7 @@ export function PageTrail() {
 				steps={
 					page === undefined
 						? [{ label: ALL_RECORDS }]
-						: [{ label: ALL_RECORDS, link: { href: '/', onPick: showAll } }, { label: page }]
+						: [{ label: ALL_RECORDS, link: { href: allHref, onPick: showAll } }, { label: page }]
 				}
 				menu={
 					artistId === null

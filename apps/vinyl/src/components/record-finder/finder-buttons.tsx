@@ -5,15 +5,22 @@ import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import { IconButton } from 'ui/icon-button'
 import { Flex } from 'ui/structure/flex'
+import { useSharedId } from '../../hooks/use-shared-id'
 import { useFinderPress } from './context'
 
-/** The scanner and the search in the header. */
+/** The scanner and the search in the header. A shared page adds no record, and so has no scanner. */
 export function HeaderFinder() {
+	const isShared = useSharedId() !== undefined
+
+	const scanPress = useFinderPress('openScan')
+
+	const searchPress = useFinderPress('openSearch')
+
 	return (
 		<>
-			<IconButton icon={ScanBarcode} aria-label="Scan" {...useFinderPress('openScan')} />
+			{!isShared && <IconButton icon={ScanBarcode} aria-label="Scan" {...scanPress} />}
 
-			<IconButton icon={Search} aria-label="Search" {...useFinderPress('openSearch')} />
+			<IconButton icon={Search} aria-label="Search" {...searchPress} />
 		</>
 	)
 }

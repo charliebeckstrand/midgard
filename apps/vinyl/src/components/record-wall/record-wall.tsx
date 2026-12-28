@@ -17,7 +17,8 @@ export type RecordWallProps = {
 	recordHref: (id: string) => string
 	/** Fires with the id of the record that the reader opens. */
 	onOpen: (id: string) => void
-	selection: RecordSelection
+	/** The records that the user selects. A shared page has none. */
+	selection?: RecordSelection
 }
 
 /**
@@ -26,7 +27,7 @@ export type RecordWallProps = {
  * shows the circle that selects it.
  */
 export function RecordWall({ records, recordHref, onOpen, selection }: RecordWallProps) {
-	const selected = new Set(selection.records.map(({ id }) => id))
+	const selected = new Set(selection?.records.map(({ id }) => id))
 
 	return (
 		<Columns columns={{ initial: 2, sm: 3, lg: 4, xl: 6 }} gap="xl" className="px-6 pt-2 pb-6">
@@ -39,7 +40,7 @@ export function RecordWall({ records, recordHref, onOpen, selection }: RecordWal
 					<div key={id} data-row-index={index} className="group relative min-w-0">
 						<Link
 							href={recordHref(id)}
-							onClick={inPlaceClick(() => (selection.active ? selection.toggle(id) : onOpen(id)))}
+							onClick={inPlaceClick(() => (selection?.active ? selection.toggle(id) : onOpen(id)))}
 							// A long press selects the record, so it must not lift the link.
 							draggable={false}
 							className="block"
@@ -65,28 +66,30 @@ export function RecordWall({ records, recordHref, onOpen, selection }: RecordWal
 							</Stack>
 						</Link>
 
-						<button
-							type="button"
-							aria-pressed={picked}
-							aria-label={`Select ${title}`}
-							onClick={({ nativeEvent }) => {
-								// On a laptop with a touch screen, a finger does not see the circle before the
-								// selection starts, so it opens the record there.
-								const isBlindTap =
-									!selection.active && (nativeEvent as PointerEvent).pointerType === 'touch'
+						{selection && (
+							<button
+								type="button"
+								aria-pressed={picked}
+								aria-label={`Select ${title}`}
+								onClick={({ nativeEvent }) => {
+									// On a laptop with a touch screen, a finger does not see the circle before the
+									// selection starts, so it opens the record there.
+									const isBlindTap =
+										!selection.active && (nativeEvent as PointerEvent).pointerType === 'touch'
 
-								if (isBlindTap) onOpen(id)
-								else selection.toggle(id)
-							}}
-							className={cn(
-								'absolute end-0 top-0 cursor-pointer rounded-full p-1.5 focus-visible:outline-2 focus-visible:outline-focus-600 focus-visible:focus-hue dark:focus-visible:outline-focus-500',
-								// A finger holds the cover, so its tap on the corner is for the cover.
-								!selection.active &&
-									'pointer-coarse:pointer-events-none opacity-0 focus-visible:opacity-100 group-hover:opacity-100',
-							)}
-						>
-							<PickMark picked={picked} className="size-6" />
-						</button>
+									if (isBlindTap) onOpen(id)
+									else selection.toggle(id)
+								}}
+								className={cn(
+									'absolute end-0 top-0 cursor-pointer rounded-full p-1.5 focus-visible:outline-2 focus-visible:outline-focus-600 focus-visible:focus-hue dark:focus-visible:outline-focus-500',
+									// A finger holds the cover, so its tap on the corner is for the cover.
+									!selection.active &&
+										'pointer-coarse:pointer-events-none opacity-0 focus-visible:opacity-100 group-hover:opacity-100',
+								)}
+							>
+								<PickMark picked={picked} className="size-6" />
+							</button>
+						)}
 					</div>
 				)
 			})}

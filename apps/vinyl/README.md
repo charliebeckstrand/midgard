@@ -80,6 +80,25 @@ The photos of the user are apart from the cover, and `shared/photos` uploads the
 It has the covers of the vinyl pressings in the first 100 releases of the album, and that of the pressing on record.
 The last tile uploads a picture of the user, which then becomes the cover.
 
+## The shared collection
+
+`/collection/{id}` shows a collection to anyone with its link, also to a visitor with no session (`app/collection/[id]/page.tsx`).
+Mimir gives each collection its id, which is not the id of the user.
+"Share" gives the link to the share sheet of the device, or copies it where there is none (`src/utilities/share-link.ts`).
+
+A collection is public until its owner makes it private in the settings, in the tab "Collection" (`src/components/sharing-field`).
+The link of a private collection shows "not found", and works again when the collection is public again.
+Search engines do not list the page.
+
+The page uses the components of the collection, and `useSharedId` (`src/hooks/use-shared-id.tsx`) tells them that it is shared.
+It then only reads: a visitor sorts, filters, searches, and opens the records, and has no action that changes them.
+This is also so for the owner.
+Mimir does not send the price, the store, the date of the purchase, the notes, or the photos, so the page cannot show them.
+It does send the folders, the conditions, the ratings, and a cover that the owner uploaded.
+
+The proxy asks for no session on the page and on the paths that it reads (`proxy.ts`).
+One of them gives the tracks of the catalog, and only for a record of a public collection, so a guest cannot send other requests to MusicBrainz.
+
 ## The import
 
 The menu "More", and the page of an empty collection, import a CSV file (`src/components/import-dialog`).
@@ -115,7 +134,8 @@ A record that MusicBrainz does not know shows none.
 [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API) gives the records, and the [Cover Art Archive](https://coverartarchive.org) gives their covers.
 Both are free for an app that earns no money, and need no key.
 The server of the app is the only reader of the records, because MusicBrainz takes one request each second from one address.
-The browser asks the route handlers in `app/api/catalog`, which answer only a signed-in user, and loads the covers from the archive itself.
+The browser asks the route handlers in `app/api/catalog`, and loads the covers from the archive itself.
+The handlers answer only a signed-in user, except for the tracks of a shared collection.
 
 `src/server/catalog.ts` reads the records, and `src/server/musicbrainz-client.ts` sends each request.
 One queue in the process holds the limit of MusicBrainz, and the newest request goes first (`request-queue.ts`).

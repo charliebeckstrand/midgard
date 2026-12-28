@@ -1,4 +1,13 @@
-export { proxy } from 'auth/proxy'
+import { forwardClientIp, proxy as gate } from 'auth/proxy'
+import type { NextRequest } from 'next/server'
+
+/** The page of a shared collection, and what it reads: its records, and the tracks that the catalog has for them. */
+const SHARED = /^\/(?:collection|api\/vinyl\/collections|api\/catalog\/collections)\//
+
+/** Lets anyone with the link read a shared collection, and gates each other path by the session cookie. */
+export function proxy(request: NextRequest) {
+	return SHARED.test(request.nextUrl.pathname) ? forwardClientIp(request) : gate(request)
+}
 
 // The public images, such as the app icon, show on the signed-out pages too, and
 // the image optimizer of Next requests them without the cookie of the reader.

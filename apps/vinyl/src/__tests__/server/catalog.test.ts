@@ -3,6 +3,7 @@ import {
 	getAlbum,
 	getAlbumTracks,
 	getCoveredPressings,
+	getRecordTracks,
 	getRelease,
 	searchAlbums,
 } from '../../server/catalog'
@@ -205,5 +206,41 @@ describe('getRelease', () => {
 		request.mockResolvedValue(new Response(null, { status: 404 }))
 
 		expect(await run(getRelease('united'))).toBeNull()
+	})
+})
+
+describe('getRecordTracks', () => {
+	const media = [{ format: '12" Vinyl', tracks: [{ number: 'A1', title: '15 Step' }] }]
+
+	const paths = () => request.mock.calls.map(([url]) => new URL(url).pathname)
+
+	it('gives the tracks of the pressing, and does not read the album', async () => {
+		request.mockResolvedValue(Response.json(makeCatalogRelease({ media })))
+
+		expect(
+			await run(getRecordTracks({ releaseId: 'united', releaseGroupId: 'in-rainbows' })),
+		).toEqual([{ position: 'A1', title: '15 Step' }])
+
+		expect(paths()).toEqual(['/ws/2/release/united'])
+	})
+
+	it('gives the tracks of the album for a pressing that lists none', async () => {
+		request.mockImplementation(async (url) =>
+			new URL(url).pathname === '/ws/2/release'
+				? Response.json({ releases: [makeCatalogRelease({ media })] })
+				: Response.json(makeCatalogRelease()),
+		)
+
+		expect(await run(getRecordTracks({ releaseId: 'united' }))).toEqual([
+			{ position: 'A1', title: '15 Step' },
+		])
+
+		expect(paths()).toEqual(['/ws/2/release/united', '/ws/2/release'])
+	})
+
+	it('reads nothing for a record that the catalog does not have', async () => {
+		expect(await getRecordTracks({})).toBeNull()
+
+		expect(request).not.toHaveBeenCalled()
 	})
 })

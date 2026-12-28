@@ -6,10 +6,18 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
+import { useSharedId } from '../../hooks/use-shared-id'
 import { useHeldFolders } from '../../queries/folders-queries'
 import { useRecord, useSaveRecord } from '../../queries/records-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
-import { CatalogTracks, RecordFacts, RecordTracks, RecordView, TracksLoading } from '../record-view'
+import {
+	CatalogTracks,
+	RecordFacts,
+	RecordTracks,
+	RecordView,
+	SharedTracks,
+	TracksLoading,
+} from '../record-view'
 
 /** Props for {@link StoredTracks}. */
 type StoredTracksProps = {
@@ -18,11 +26,15 @@ type StoredTracksProps = {
 }
 
 /** The tracks of a record that the catalog knows, or why they do not show. An import stores none, and then they come from the catalog. */
-function StoredTracks({ record: { releaseId, releaseGroupId }, query }: StoredTracksProps) {
+function StoredTracks({ record: { id, releaseId, releaseGroupId }, query }: StoredTracksProps) {
+	const sharedId = useSharedId()
+
 	if (query.data) {
 		const { tracks } = query.data
 
 		if (tracks.length > 0) return <RecordTracks tracks={tracks} />
+
+		if (sharedId !== undefined) return <SharedTracks collectionId={sharedId} recordId={id} />
 
 		return <CatalogTracks releaseId={releaseId} albumId={releaseGroupId} />
 	}
@@ -38,8 +50,8 @@ function StoredTracks({ record: { releaseId, releaseGroupId }, query }: StoredTr
 	return <TracksLoading />
 }
 
-/** The rating of a record. A press on a star saves it at once, and a save that fails gives the old one back. */
-function RecordRating({ record }: { record: VinylRecord }) {
+/** The rating of the user. A press on a star saves it at once, and a save that fails gives the old one back. */
+function OwnRating({ record }: { record: VinylRecord }) {
 	const save = useSaveRecord()
 
 	const rating = save.isPending ? save.variables.change.rating : record.rating
@@ -54,6 +66,17 @@ function RecordRating({ record }: { record: VinylRecord }) {
 			className="-ms-3.5"
 		/>
 	)
+}
+
+/** The rating of a record. A shared page shows that of the owner, or none for a record with no rating. */
+function RecordRating({ record }: { record: VinylRecord }) {
+	const isShared = useSharedId() !== undefined
+
+	if (!isShared) return <OwnRating record={record} />
+
+	return record.rating ? (
+		<Rating readOnly step={0.5} value={record.rating} aria-label="Rating" />
+	) : null
 }
 
 /** The photos that the user took of their copy. The cover is not one of them, and opens in a viewer of its own. */

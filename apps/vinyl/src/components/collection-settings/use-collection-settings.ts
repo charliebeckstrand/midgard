@@ -2,8 +2,10 @@
 
 import { useSyncExternalStore } from 'react'
 import { readCookie, writeCookie } from 'ui/core'
+import { useSharedId } from '../../hooks/use-shared-id'
 import type { CollectionSettings } from '../../utilities/collection-settings'
 import { SETTINGS_COOKIE, formatSettings, parseSettings } from '../../utilities/collection-settings'
+import { NEWEST_FIRST } from '../../utilities/record-sort'
 import { useServerSettings } from './context'
 
 /** The readers of the settings on this page. A cookie write fires no event, so a write tells them. */
@@ -36,5 +38,13 @@ export function useCollectionSettings() {
 
 	const stored = useSyncExternalStore(subscribe, readStored, () => server)
 
-	return { settings: parseSettings(stored), changeSettings }
+	const settings = parseSettings(stored)
+
+	// A shared page does not tell what the owner paid, so it cannot sort by it.
+	const isPrivateSort = useSharedId() !== undefined && settings.sort.by === 'paid'
+
+	return {
+		settings: isPrivateSort ? { ...settings, sort: NEWEST_FIRST } : settings,
+		changeSettings,
+	}
 }

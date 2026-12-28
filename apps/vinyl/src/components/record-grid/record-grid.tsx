@@ -51,7 +51,8 @@ export type RecordGridProps = {
 	records: readonly VinylRecord[]
 	/** Fires with the id of the record that the user opens. */
 	onOpen: (id: string) => void
-	selection: RecordSelection
+	/** The records that the user selects. A shared page has none, and so no checkboxes. */
+	selection?: RecordSelection
 	/** The column manager is open. */
 	managing: boolean
 	onManagingChange: (managing: boolean) => void
@@ -60,7 +61,8 @@ export type RecordGridProps = {
 /**
  * The collection as rows. The page sorts the records for the covers too, so the
  * Grid shows them in the order that it gets, and a press on a header only
- * changes the setting.
+ * changes the setting. With no selection, the page is a shared one, which does
+ * not tell what the owner paid, so the Grid has no column for that.
  */
 export function RecordGrid({
 	records,
@@ -75,8 +77,10 @@ export function RecordGrid({
 
 	const folders = useHeldFolders() ?? []
 
+	const recordColumns = gridColumns(coverSize, folders, selection?.active)
+
 	// The Grid adds to this set, so it has the order of the presses.
-	const selected = new Set(selection.picked.map(({ id }) => id))
+	const selected = new Set(selection?.picked.map(({ id }) => id))
 
 	// The Grid shows a pinned column, also when it is hidden.
 	const showsCovers = !hidden.includes('Cover') || (pins.Cover ?? 'none') !== 'none'
@@ -84,18 +88,21 @@ export function RecordGrid({
 	return (
 		<Grid<VinylRecord>
 			tableProps={{ 'aria-label': 'Records' }}
-			columns={[
-				selectColumn(selection.active && !showsCovers),
-				...gridColumns(coverSize, folders, selection.active),
-			]}
+			columns={
+				selection
+					? [selectColumn(selection.active && !showsCovers), ...recordColumns]
+					: recordColumns.filter(({ id }) => id !== 'paid')
+			}
 			rows={records}
 			getKey={({ id }) => id}
 			rowLabel={({ title }) => title}
-			onRowClick={({ id }) => (selection.active ? selection.toggle(id) : onOpen(id))}
-			selection={{
-				value: selected,
-				onValueChange: (next) => selection.select(next as Set<string>),
-			}}
+			onRowClick={({ id }) => (selection?.active ? selection.toggle(id) : onOpen(id))}
+			selection={
+				selection && {
+					value: selected,
+					onValueChange: (next) => selection.select(next as Set<string>),
+				}
+			}
 			sort={{
 				manual: true,
 				value: [{ column: sort.by, direction: sort.direction }],
@@ -133,7 +140,7 @@ export function RecordGrid({
 					? (record) => (
 							<PhoneCover
 								record={record}
-								picked={selection.active ? selected.has(record.id) : undefined}
+								picked={selection?.active ? selected.has(record.id) : undefined}
 							/>
 						)
 					: undefined

@@ -2,6 +2,7 @@ import type { ImportedRecord, VinylGrade, VinylRecord } from '../types'
 import { parseCsv } from './csv'
 import { FORMATS } from './formats'
 import { GRADES } from './grades'
+import { ID_FORM } from './is-id'
 
 /** What a row of a file tells of its record. */
 export type FileRecord = {
@@ -37,9 +38,6 @@ const MAX_PRICE = 1_000_000
 
 /** A mark that a spreadsheet needs before a text that is like a formula. The export writes it. */
 const FORMULA_MARK = /^'(?=[=@+-])/
-
-/** The id of a release in MusicBrainz. */
-const RELEASE_ID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
@@ -257,7 +255,7 @@ function readExportedRecord(cell: Cell): FileRecord | undefined {
 		catalog: {
 			title,
 			artist,
-			releaseId: toMatch(cell('MusicBrainz release'), RELEASE_ID),
+			releaseId: toMatch(cell('MusicBrainz release'), ID_FORM),
 			discogsId: toWhole(cell('Discogs release'), 1, MAX_DISCOGS_ID),
 		},
 		folder: cell('Folder'),
