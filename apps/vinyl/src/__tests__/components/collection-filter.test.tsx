@@ -144,6 +144,26 @@ it('does not show a filter that no record matches', async () => {
 	expect(tiles()).toHaveLength(3)
 })
 
+it('offers to clear the filters only while a field has a pick', async () => {
+	setup()
+
+	const drawer = await openFilter()
+
+	expect(drawer.queryByText('Clear filters')).not.toBeInTheDocument()
+
+	fireEvent.click(drawer.getByRole('combobox', { name: 'Decade' }))
+
+	const seventies = await screen.findByRole('option', { name: '1970s' })
+
+	fireEvent.click(seventies)
+
+	expect(drawer.getByText('Clear filters')).toBeInTheDocument()
+
+	fireEvent.click(seventies)
+
+	expect(drawer.queryByText('Clear filters')).not.toBeInTheDocument()
+})
+
 it('keeps a pick of the address in its list after the user removes it', async () => {
 	setup('/?condition=M')
 

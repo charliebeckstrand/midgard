@@ -57,6 +57,7 @@ A menu sets the sort, and in the Grid of a wide screen the headers do.
 A drawer filters the collection by decade, genre, format, condition, and rating (`src/components/filter-drawer`).
 A record matches when it has one of the picks of each field.
 The choices come from the records of the page and from the filter.
+"Clear filters" shows only while a field has a pick.
 The address holds the filter, as `?decade=1970&genre=jazz`, and `src/utilities/record-filter.ts` has its rules.
 The label, the folder, the number, the format, the condition, and the price start as hidden columns.
 One cookie holds the view, the sort, the columns, and the size of the covers in the Grid (`src/utilities/collection-settings.ts`).
