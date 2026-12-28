@@ -272,6 +272,8 @@ const slotRamps = {
  *   - The `0` stop of the spacing scale (`gap.scale` and `space.scale`) is 0 at
  *     each step, for the same reason: a breakpoint switches it with a stop of
  *     the scale.
+ *   - The end padding of the actions cell of a grid is 0 in a phone row, so
+ *     that `sm` can switch it to the padding of a cell.
  *   - The scale of a calendar is `sm` to `lg`. Its own ramps give `xs` the
  *     value of `sm` and `xl` the value of `lg`. Thus its static skeleton in an
  *     `xs` or `xl` scope has the box of the calendar, which renders at its
@@ -292,6 +294,7 @@ const sharedRamps = new Set([
 	'space.shell.top.none',
 	'space.shell.headless.none',
 	'space.scale.p.0',
+	'space.cell.phone.end#0',
 	'space.scale.px.0',
 	'space.scale.py.0',
 	'gap.scale.0',
@@ -319,6 +322,12 @@ const toolbarRamps = {
  * step, it is the `md` gap less the gap of the step, so it goes through 0.
  */
 const LEVEL_RAMP = 'space.panel.level'
+
+/**
+ * The gutter of a menu sheet: the inset of a panel, less the padding of a row and
+ * the room of the body. It goes through 0. `menu-sheet-gutter.test.ts` holds it.
+ */
+const GUTTER_RAMP = 'space.menu.item.mx'
 
 /** The stops of `ramp` at each step, in px, before a ring utility removes its ring. */
 const parseStops = (ramp: string) => parseValues(ramp).map((value) => Number(value) * 4)
@@ -392,6 +401,7 @@ describe('every ramp of dan', () => {
 			!(path in geometry) &&
 			!(path in toolbarRamps) &&
 			path !== LEVEL_RAMP &&
+			path !== GUTTER_RAMP &&
 			!/(?:^|:)density-text-/.test(ramp),
 	)
 

@@ -69,7 +69,7 @@ export function UserMenu(props: UserMenuProps) {
 
 	return (
 		<Button
-			variant="bare"
+			variant="flush"
 			aria-label="Menu"
 			aria-haspopup="menu"
 			aria-expanded={false}

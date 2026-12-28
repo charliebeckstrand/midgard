@@ -48,8 +48,9 @@ export type NumbersHeaderProps = {
  * way from the left, as the trails of Places and Elections do. The heading of
  * the page is "Numbers", for a screen reader only.
  *
- * The How to play button and the settings button are plain, as the menu
- * button is.
+ * The How to play button, the settings button, and the menu button are
+ * `flush`, so the last icon ends in line with the slots. The least height keeps
+ * the height of the bar, because a `flush` button gives it none.
  *
  * A segment in the settings switches the "UI" tab of the appearance pickers
  * and the "Game" tab, with the picker of the level of the CPU above the
@@ -58,7 +59,7 @@ export type NumbersHeaderProps = {
 export function NumbersHeader({ user, route }: NumbersHeaderProps) {
 	return (
 		<div className="border-b border-zinc-950/5 dark:border-white/5">
-			<Flex align="center" gap="sm" className="mx-auto max-w-md px-4 py-2.5">
+			<Flex align="center" gap="lg" className="mx-auto max-w-md px-4 py-2.5">
 				<h1 className="sr-only">Numbers</h1>
 
 				{/* `min-w-0` lets the trail give way, and `flex-1` gives it the room of its fit. */}
@@ -96,11 +97,17 @@ export function NumbersHeader({ user, route }: NumbersHeaderProps) {
 					</Breadcrumb>
 				</div>
 
-				<HowToPlay />
+				<Flex
+					align="center"
+					gap="lg"
+					className="density-min-h-[6.5,8,9.5,11,12.5] density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
+				>
+					<HowToPlay />
 
-				<AppearanceSettings variant="plain" tabs={TABS} animate="slide" />
+					<AppearanceSettings variant="flush" tabs={TABS} animate="slide" />
 
-				<NumbersMenu user={user} route={route} />
+					<NumbersMenu user={user} route={route} />
+				</Flex>
 			</Flex>
 		</div>
 	)

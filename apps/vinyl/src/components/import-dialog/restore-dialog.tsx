@@ -55,7 +55,7 @@ function SnapshotRow({ snapshot, restoring, deleting, onRestore, onDelete }: Sna
 	return (
 		<ListItem
 			suffix={
-				<Flex align="center" gap="sm">
+				<Flex align="center" gap="md">
 					<Button
 						id={`${id}-restore`}
 						variant="plain"
@@ -69,7 +69,7 @@ function SnapshotRow({ snapshot, restoring, deleting, onRestore, onDelete }: Sna
 
 					<Button
 						id={`${id}-delete`}
-						variant="plain"
+						variant="flush"
 						color="red"
 						aria-label="Delete"
 						aria-labelledby={`${id}-delete ${id}-time`}

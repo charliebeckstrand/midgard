@@ -1,9 +1,14 @@
 import { RotateCcw } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 import { IconButton } from '../../../components/icon-button'
+import { cn } from '../../../core/cn'
+import { DensityProvider, densityLevels } from '../../../providers/density'
+import { dan } from '../../../recipes/kiso'
+import { Flex } from '../../../structure/flex'
 import { getSlot, renderUI, screen } from '../../helpers'
 import { getCenter } from '../../helpers/geometry/box'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
+import { overlappingHitAreas } from '../geometry/helpers/geometry-invariants'
 
 /**
  * A flush icon button in a line of text, on a coarse pointer. Its negative
@@ -32,5 +37,29 @@ describe('a flush IconButton in a line of text (real browser, coarse pointer)', 
 		expect(area.height).toBeNear(44, HALF_PIXEL)
 
 		expect(getCenter(area)).toEqual(getCenter(button.getBoundingClientRect()))
+	})
+})
+
+describe('flush IconButtons side by side at the touch gap (real browser, coarse pointer)', () => {
+	it.each(densityLevels.map(({ value }) => value))('makes the hit areas meet at %s', (density) => {
+		renderUI(
+			<DensityProvider density={density}>
+				<Flex data-testid="row" gap="lg" className={cn('p-16', dan.gap.touch.flush)}>
+					<IconButton variant="flush" icon={RotateCcw} aria-label="First" />
+					<IconButton variant="flush" icon={RotateCcw} aria-label="Second" />
+					<IconButton variant="flush" icon={RotateCcw} aria-label="Third" />
+				</Flex>
+			</DensityProvider>,
+		)
+
+		expect(overlappingHitAreas(screen.getByTestId('row'))).toEqual([])
+
+		const [first, second] = ['First', 'Second'].map((name) =>
+			getSlot(screen.getByRole('button', { name }), 'touch-target').getBoundingClientRect(),
+		) as [DOMRect, DOMRect]
+
+		expect(first.width).toBeNear(44, HALF_PIXEL)
+
+		expect(second.left).toBeNear(first.right, HALF_PIXEL)
 	})
 })

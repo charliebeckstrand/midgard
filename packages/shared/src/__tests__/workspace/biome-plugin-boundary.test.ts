@@ -640,6 +640,8 @@ export const d = <Button variant="plain" aria-label="D" // flag
 </Button>
 export const e = <Button variant="plain" aria-label="E" onClick={() => <Button variant="bare" />}><Icon icon={<X />} /></Button> // flag
 export const f = <Button variant="bare" aria-label="F" prefix={<Icon icon={<X />} />} />
+export const o = <Button variant="flush" aria-label="O" prefix={<Icon icon={<X />} />} />
+export const p = <IconButton variant="flush" icon={<X />} aria-label="P" />
 export const g = <Button variant="plain" prefix={<Icon icon={<X />} />}>Add</Button>
 export const h = <Button variant="plain"><Icon icon={<X />} />Add</Button>
 export const i = <Button variant="plain"><Icon icon={<X />} /><Badge /></Button>

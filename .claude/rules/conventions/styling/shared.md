@@ -27,3 +27,10 @@ Each action has one icon: `Pencil` to edit, `Trash` to delete, and `Settings` fo
 
 5.15 A component does not calculate contrast at run time to choose a color.
 It takes a fixed look whose contrast holds for each input, and a test proves the ratio with the contrast utilities.
+
+5.18 The icon of an icon button at the end of a row ends at the edge of the content.
+Thus it is in line with a picture, a field, or the X close of a panel.
+Give the button `variant="flush"`, whose padding takes no room, and put the `lg` gap between two of them.
+The padding of each button goes into that gap, so the row also has `density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]`.
+A button inside a frame of its own, such as the affix of a field or a toolbar with a border, stays `bare` or `plain`.
+Do not write a margin to line up one icon with another.

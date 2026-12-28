@@ -18,7 +18,7 @@ export function RecordMenu({ record, onEdit, onChooseCover, onRemove }: RecordMe
 	return (
 		<Menu placement="bottom-end">
 			<MenuTrigger>
-				<Button variant="bare" aria-label="Record actions">
+				<Button variant="flush" aria-label="Record actions">
 					<Icon icon={<EllipsisVertical />} />
 				</Button>
 			</MenuTrigger>

@@ -34,7 +34,7 @@ export function GameBoardShare() {
 	return (
 		<Menu placement="top-end">
 			<MenuTrigger>
-				<Button variant="plain" aria-label="Share">
+				<Button variant="flush" aria-label="Share">
 					<Icon icon={<Share2 />} />
 				</Button>
 			</MenuTrigger>

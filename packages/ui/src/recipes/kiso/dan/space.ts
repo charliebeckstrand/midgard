@@ -90,6 +90,13 @@ export const space = {
 		 * give the height of a row of one line.
 		 */
 		window: 'density-set-[2,3,4,5,6]/[--grid-row-padding]',
+		phone: {
+			/**
+			 * The end padding of the actions cell of a grid: none in a phone row, and
+			 * the padding of a cell from `sm`.
+			 */
+			end: 'density-pe-[0,0,0,0,0] sm:density-pe-[1,1.5,2,2.5,3]',
+		},
 	},
 	nav: {
 		/** The padding of a nav item. */
@@ -133,24 +140,26 @@ export const space = {
 		 * scrollbar stays inside the inset. It is the inset less the `room` of the
 		 * body, so the content stands at the inset. `panel-body-room.test.ts` holds it.
 		 */
-		mx: 'density-mx-[2,3.5,5,6.5,8]',
+		mx: 'density-mx-[1,2.5,4,5.5,7]',
 		/**
-		 * The room of a body for the focus rings of its content. The body scrolls,
-		 * so it clips a ring that goes past it, and an outset ring (`sen.focus.ring`)
-		 * reaches 4px past its control. The body pads its content by that reach and
-		 * takes it back as a negative margin, so the content does not move. The
+		 * The room of a body for what its content paints past its edge. The body
+		 * scrolls, so it clips that paint. An outset ring (`sen.focus.ring`) reaches
+		 * 4px past its control, and the padding of a `flush` icon button reaches 7px
+		 * past the content at `xl` (`button.flush.icon`). The body pads its content by
+		 * 4px on the block axis and by 8px on the inline axis. It takes the padding
+		 * back as a negative margin, so the content does not move. The
 		 * scroll padding keeps the same room when a focus scrolls a control into
 		 * view. The block margin is a stepped class, so the block margins of `first`
 		 * and `last` outrank it.
 		 */
-		room: 'p-1 scroll-p-1 -mx-1 density-my-[-1,-1,-1,-1,-1]',
+		room: 'px-2 py-1 scroll-px-2 scroll-py-1 -mx-2 density-my-[-1,-1,-1,-1,-1]',
 		/**
 		 * A region in the panel that is as wide as the panel. `mx` is the negative
 		 * margin that takes back the inset at the left edge and at the right edge
 		 * (`x`). The ramp is the negative of `x` at each step, and
 		 * `panel-body-room.test.ts` holds it. `p` and `py` are the padding of a body
 		 * with that margin: the inset at the sides, and the `room` at the top and at
-		 * the bottom. `p` writes the four sides, because the plain `p-1` of the
+		 * the bottom. `p` writes the four sides, because the plain padding of the
 		 * `room` outranks a stepped class for the sides alone.
 		 */
 		bleed: {
@@ -183,11 +192,12 @@ export const space = {
 		/** The inset under the last slot, on the panel or on the slot. */
 		bottom: 'density-pb-[3,4.5,6,7.5,9]',
 		/**
-		 * The end margin of the X close of a panel. The X is a `bare` icon button,
-		 * which is smaller than a `plain` one. The margin is half of the difference.
-		 * Thus the X is in line with a `plain` icon button at the end of the body.
+		 * The end margin of the X close of a panel. It cancels the padding of the X
+		 * (`button.bare`), so the icon ends at the end edge of the content under it.
+		 * The X keeps its block padding, which `button.flush` also cancels, so the
+		 * height of the header does not change.
 		 */
-		close: 'density-me-[0.5,0.75,1,1.25,1.5]',
+		close: 'density-me-[-0.75,-1,-1.25,-1.5,-1.75]',
 		/**
 		 * The grip of a panel at an edge. `x` is the padding around the 1.5 bar of a
 		 * grip on a side, so the grip is as thick as the inset and covers no content.
@@ -474,7 +484,7 @@ export const space = {
 			 * The inline margin of the body of a menu sheet: the inline padding of a menu
 			 * item, less the `room` of a panel body.
 			 */
-			mx: 'density-mx-[0.5,1.25,2,2.75,3.5]',
+			mx: 'density-mx-[-0.5,0.25,1,1.75,2.5]',
 		},
 		separator: {
 			/**

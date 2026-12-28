@@ -25,7 +25,7 @@ export function RenamePasskey({ passkey, label }: RenamePasskeyProps) {
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
 			<DialogTrigger>
-				<Button variant="plain" color="blue" size="sm" aria-label={`Rename ${label}`}>
+				<Button variant="flush" color="blue" size="sm" aria-label={`Rename ${label}`}>
 					<Icon icon={<Pencil />} />
 				</Button>
 			</DialogTrigger>

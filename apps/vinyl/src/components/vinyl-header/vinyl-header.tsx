@@ -24,7 +24,11 @@ export function VinylHeader({ user }: VinylHeaderProps) {
 				<PageTrail />
 			</div>
 
-			<Flex align="center" gap="lg" className="shrink-0">
+			<Flex
+				align="center"
+				gap="lg"
+				className="shrink-0 density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
+			>
 				<HeaderFinder />
 
 				<HeaderEnd user={user} />

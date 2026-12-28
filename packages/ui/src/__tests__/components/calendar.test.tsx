@@ -58,6 +58,14 @@ describe('Calendar', () => {
 		expect(screen.getByRole('group', { name: 'Due date' })).toBe(bySlot(container, 'calendar'))
 	})
 
+	it('puts the icons of the two month buttons at the edges of the calendar', () => {
+		renderUI(<Calendar />)
+
+		for (const name of ['Previous month', 'Next month']) {
+			expect(screen.getByRole('button', { name })).toHaveAttribute('data-variant', 'flush')
+		}
+	})
+
 	it('renders navigation buttons, weekday labels, and day buttons in a listbox', () => {
 		const { container } = renderUI(<Calendar />)
 

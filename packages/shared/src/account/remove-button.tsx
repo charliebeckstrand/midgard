@@ -32,7 +32,7 @@ export function RemoveButton({
 
 	return (
 		<Button
-			variant="plain"
+			variant="flush"
 			color="red"
 			size="sm"
 			aria-label={label}

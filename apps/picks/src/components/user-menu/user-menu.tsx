@@ -19,7 +19,7 @@ export function UserMenu({ user }: { user: User }) {
 	return (
 		<Menu placement="bottom-end">
 			<MenuTrigger>
-				<Button variant="plain" aria-label="User menu">
+				<Button variant="flush" aria-label="User menu">
 					<Icon icon={<CircleUserRound />} />
 				</Button>
 			</MenuTrigger>

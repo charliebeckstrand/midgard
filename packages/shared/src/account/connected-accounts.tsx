@@ -85,7 +85,9 @@ export function ConnectedAccounts({ providers, identities, connectError }: Conne
 								suffix={
 									identity ? (
 										<Button
-											variant="plain"
+											variant="flush"
+											// Its block padding stays, so the row keeps its height.
+											className="my-0"
 											color="red"
 											size="sm"
 											aria-label={`Disconnect ${signInProviderNames[provider]}`}
@@ -106,7 +108,9 @@ export function ConnectedAccounts({ providers, identities, connectError }: Conne
 										</Button>
 									) : (
 										<Button
-											variant="plain"
+											variant="flush"
+											// Its block padding stays, so the row keeps its height.
+											className="my-0"
 											color="green"
 											size="sm"
 											aria-label={`Connect ${signInProviderNames[provider]}`}

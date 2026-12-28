@@ -35,6 +35,15 @@ function renderCopy(
 }
 
 describe('CopyButton', () => {
+	it.each([
+		{ variant: undefined, drawn: 'bare' },
+		{ variant: 'flush' as const, drawn: 'flush' },
+	])('draws the $drawn button for the variant $variant', ({ variant, drawn }) => {
+		const { button } = renderCopy({ variant })
+
+		expect(button).toHaveAttribute('data-variant', drawn)
+	})
+
 	it('is an action, not a toggle: no aria-pressed at rest or after a copy', async () => {
 		const { button } = renderCopy()
 
