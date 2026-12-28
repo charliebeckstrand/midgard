@@ -94,6 +94,14 @@ it('shows the pressing from the country of the reader first', async () => {
 	expect(screen.getByRole('combobox', { name: 'Pressing' })).toHaveTextContent('United pressing')
 })
 
+it('lets the keyboard scroll the drawer to the tracks', async () => {
+	setup()
+
+	const track = await screen.findByText('Bodysnatchers')
+
+	expect(track.closest('[data-slot="drawer-body"]')).toHaveAttribute('tabindex', '0')
+})
+
 /** Each fact that shows, as its term and its value. */
 function readFacts() {
 	return screen

@@ -179,6 +179,9 @@ it('shows a loader that is as high as one line while the tracks load', async () 
 
 	// On the baseline, the grid makes its line higher, and a text in its place is not at the same height.
 	expect(loader).toHaveClass('align-middle')
+
+	// An item of the stack has no line, and then the class does nothing.
+	expect(loader?.parentElement).not.toHaveAttribute('data-slot', 'stack')
 })
 
 it('shows the tracks in the box of their loader, which has a height of its own, so the drawer does not move', async () => {
@@ -210,6 +213,18 @@ it('shows the tracks in the box of their loader, which has a height of its own, 
 	load()
 
 	expect(box).toContainElement(await screen.findByText('15 Step'))
+})
+
+it('lets the keyboard scroll the drawer to the tracks, also before they load', async () => {
+	vi.mocked(fetchRecord).mockReturnValue(new Promise(() => {}))
+
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	const loader = await screen.findByText('Loading tracks')
+
+	expect(loader.closest('[data-slot="drawer-body"]')).toHaveAttribute('tabindex', '0')
 })
 
 it('tells that the tracks did not load', async () => {

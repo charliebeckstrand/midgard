@@ -38,7 +38,7 @@ function TracksBox({ children }: { children: ReactNode }) {
 				Tracks
 			</Heading>
 
-			{children}
+			<div>{children}</div>
 		</Stack>
 	)
 }
@@ -56,8 +56,8 @@ export type RecordViewProps = {
 /**
  * The body of the drawer of a record: its cover, its tracks, and its details.
  *
- * On a wide screen, the tracks are beside the cover, at its center, and the
- * details are on the right. On a phone, the details are under the cover, so a
+ * On a wide screen, the tracks are beside the cover, and the details are on the
+ * right. On a phone, the details are under the cover, so a
  * long list of tracks does not hide them.
  */
 export function RecordView({ title, cover, tracks, children }: RecordViewProps) {
