@@ -53,6 +53,7 @@ The first covers of the wall load before the others.
 The code of the Grid and of the drawer of a record loads in idle time, so the page does not wait for it.
 A page that starts in the Grid, or with an open record, loads the code that it needs at once.
 `src/utilities/record-sort.ts` sorts the records for both, and a record with no value for the sort comes last.
+The date added, the year, the rating, the format, and the condition put the records under muted subtitles in both, such as a decade for the year (`src/hooks/use-record-section.ts`).
 A menu sets the sort, and in the Grid of a wide screen the headers do.
 A drawer filters the collection by decade, genre, format, condition, and rating (`src/components/filter-drawer`).
 A record matches when it has one of the picks of each field.

@@ -44,6 +44,7 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		columnManager: columnManagerConfigProp,
 		columnGroups: groupsConfig,
 		groupBy: groupByConfig,
+		rowSection,
 		expandable: expandableConfig,
 		pagination: paginationConfig,
 		columnSizing: columnSizingConfigProp,
@@ -137,11 +138,18 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		onCollapsedChange,
 		groupBy: groupByConfig,
 		expandable: expandableConfig,
+		sectioned: rowSection !== undefined,
 		windowed,
 		infiniteScroll: infiniteScrollConfig,
 		pagination: paginationConfig,
 		wrapperRef,
 	})
+
+	// A grouped or a master-detail body renders rows of its own, so it has no sections.
+	const section = groupingMode.active || detail.active ? undefined : rowSection
+
+	// A sectioned body has rows between the data rows, as a grouped one has.
+	const grouped = groupingMode.active || section !== undefined
 
 	// The columns of the phone layout, or `null` with none. A body that renders
 	// more than data rows, or fields, keeps the table.
@@ -164,7 +172,7 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 				columnView.layoutHidden.has(String(id)) ? [] : [id],
 			),
 		},
-		!groupingMode.active && !detail.active,
+		!grouped && !detail.active,
 	)
 
 	// The consumer's `tableProps.ref`, the grid's own ref, and the row measure,
@@ -250,6 +258,8 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		columnManagerConfig,
 		groupingMode,
 		detail,
+		section,
+		grouped,
 		gated,
 		infiniteScroll,
 		group,

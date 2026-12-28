@@ -202,7 +202,7 @@ export function useGridDataFrame<T>({
 	groupRow: RowGrouping<T>['groupRow']
 	manualExpanded: RowGrouping<T>['manualExpanded']
 	toggleGroup: RowGrouping<T>['toggleGroup']
-	/** Whether either grouping mode renders the body. */
+	/** Whether either grouping mode renders the body, or the body has sections. */
 	grouped: boolean
 	manualGroupingActive: boolean
 	/** The master-detail wiring, or `null` when it is off. */
@@ -399,8 +399,8 @@ export function useGridDataFrame<T>({
 	// Opt-in row-sort FLIP (see `GridSortOptions.animate`), resolved to the plain body: it
 	// stands down under virtualization (windowed rows unmount on scroll, leaving no
 	// stable element to glide), under either grouping mode (whose group and leaf
-	// rows run their own reveals), and under master-detail (an open panel row would
-	// jump while its row glides). Row reorder is already mutually exclusive with an
+	// rows run their own reveals), under sections (whose subtitles do not glide),
+	// and under master-detail (an open panel row would jump while its row glides). Row reorder is already mutually exclusive with an
 	// active sort, and each row re-checks its own `sortable` besides, so no extra
 	// guard is needed here. Reduced motion does not stand it down: the rows keep
 	// their element and stop the glide (see `GridRow`), so a change to the

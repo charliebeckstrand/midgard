@@ -177,7 +177,7 @@ type GridScrollRegionProps = {
 	maxHeight: string | undefined
 	/** Whether the table holds a master-detail body. */
 	expandable: boolean
-	/** Whether the table holds a grouped body, under client or manual grouping. */
+	/** Whether the table holds a grouped body, under client or manual grouping, or a sectioned body. */
 	grouped: boolean
 	/** Whether the body is a window. A flat master-detail or grouped body clears the native scroll anchor after a clamp (see {@link useGridClampAnchor}). A windowed one turns the native scroll anchor off (see `k.sticky.wrapper.windowed`). */
 	virtualized: boolean

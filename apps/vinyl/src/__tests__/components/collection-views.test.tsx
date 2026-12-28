@@ -355,6 +355,29 @@ it('turns the order from the menu', async () => {
 	expect(tiles()).toEqual(['In RainbowsRadiohead', 'Pastel BluesNina Simone'])
 })
 
+it('puts the covers and the rows under the subtitles of the sort', () => {
+	const sort = { by: 'year', direction: 'asc' } as const
+
+	setup({ sort })
+
+	const subtitles = screen.getAllByRole('heading', { name: /^\d+s$/ })
+
+	expect(subtitles.map((subtitle) => subtitle.textContent)).toEqual(['1960s', '2000s'])
+
+	cleanup()
+
+	setup({ view: 'grid', sort })
+
+	const rows = [...document.querySelectorAll('tbody tr')].map((row) => row.textContent)
+
+	expect(rows).toEqual([
+		'1960s',
+		expect.stringContaining('Pastel Blues'),
+		'2000s',
+		expect.stringContaining('In Rainbows'),
+	])
+})
+
 it('opens a record from its row, and the viewer from its cover', async () => {
 	setup({ view: 'grid' })
 

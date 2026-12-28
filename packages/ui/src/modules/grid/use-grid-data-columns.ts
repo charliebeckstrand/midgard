@@ -36,6 +36,7 @@ export function useGridDataColumns<T>({
 	onCollapsedChange,
 	groupBy: groupByConfig,
 	expandable: expandableConfig,
+	sectioned,
 	windowed = false,
 	infiniteScroll: infiniteScrollConfig,
 	pagination: paginationConfig,
@@ -56,6 +57,8 @@ export function useGridDataColumns<T>({
 	| 'infiniteScroll'
 	| 'pagination'
 > & {
+	/** Whether the grid has a `rowSection`. */
+	sectioned: boolean
 	/** The number of source rows. */
 	rowCount: number
 	/** The grid's root, read for its direction when a pin change is narrated. */
@@ -131,6 +134,7 @@ export function useGridDataColumns<T>({
 		groupingActive: groupingMode.groupingActive,
 		manualGroupingActive: groupingMode.manualGroupingActive,
 		expandableActive: expandableConfig != null,
+		sectioned,
 		windowed,
 		pagination: paginationConfig,
 	})

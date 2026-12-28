@@ -9,6 +9,7 @@ export default {
 		'group-editor',
 		'row-groups',
 		'collapsed-groups',
+		'row-sections',
 		'aggregation-and-totals',
 		'row-manager',
 		'server-grouping',

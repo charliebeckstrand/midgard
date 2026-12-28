@@ -1,6 +1,6 @@
 'use client'
 
-import { memo } from 'react'
+import { Fragment, memo } from 'react'
 import { FOCUS_RING } from 'shared/focus-ring'
 import { inPlaceClick } from 'shared/in-place-click'
 import { cn } from 'ui/core'
@@ -8,6 +8,7 @@ import { Link } from 'ui/link'
 import { Columns } from 'ui/structure/columns'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
+import type { RecordSection } from '../../hooks/use-record-section'
 import type { RecordSelection } from '../../hooks/use-record-selection'
 import type { VinylRecord } from '../../types'
 import { coverUrl } from '../../utilities/cover-url'
@@ -114,7 +115,10 @@ const RecordCard = memo(function RecordCard({
 
 /** Props for {@link RecordWall}. */
 export type RecordWallProps = {
+	/** The records, in the order of the sort. */
 	records: readonly VinylRecord[]
+	/** Gives the subtitle of a record. A sort with no subtitles leaves it out. */
+	section?: RecordSection
 	/** The address that opens a record. */
 	recordHref: (id: string) => string
 	/** Fires with the id of the record that the reader opens. */
@@ -126,9 +130,10 @@ export type RecordWallProps = {
 /**
  * The covers of the collection, each with its title and its artist. A press
  * opens the record, or selects it while the user selects. A mouse over a cover
- * shows the circle that selects it.
+ * shows the circle that selects it. A muted subtitle is above the first cover of
+ * each section, and starts a new row.
  */
-export function RecordWall({ records, recordHref, onOpen, selection }: RecordWallProps) {
+export function RecordWall({ records, section, recordHref, onOpen, selection }: RecordWallProps) {
 	const selected = new Set(selection?.records.map(({ id }) => id))
 
 	return (
@@ -137,18 +142,33 @@ export function RecordWall({ records, recordHref, onOpen, selection }: RecordWal
 			gap="xl"
 			className="px-6 pt-2 pb-6 min-[120rem]:grid-cols-8"
 		>
-			{records.map((record, index) => (
-				<RecordCard
-					key={record.id}
-					record={record}
-					index={index}
-					href={recordHref(record.id)}
-					picked={selected.has(record.id)}
-					selecting={selection?.active ?? false}
-					onOpen={onOpen}
-					onToggle={selection?.toggle}
-				/>
-			))}
+			{records.map((record, index) => {
+				const subtitle = section?.(record)
+
+				const previous = records[index - 1]
+
+				const startsSection = !previous || subtitle !== section?.(previous)
+
+				return (
+					<Fragment key={record.id}>
+						{subtitle && startsSection && (
+							<Text as="h2" tone="muted" className="col-span-full font-medium">
+								{subtitle}
+							</Text>
+						)}
+
+						<RecordCard
+							record={record}
+							index={index}
+							href={recordHref(record.id)}
+							picked={selected.has(record.id)}
+							selecting={selection?.active ?? false}
+							onOpen={onOpen}
+							onToggle={selection?.toggle}
+						/>
+					</Fragment>
+				)
+			})}
 		</Columns>
 	)
 }

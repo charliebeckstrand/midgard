@@ -967,6 +967,25 @@ export type GridDataProps<T> = Omit<TableVariants, 'size' | 'striped' | 'hover'>
 	groupBy?: GridGroupByOptions<T>
 
 	/**
+	 * Divides the rows into sections. It gives the text of the section of a row,
+	 * and a muted subtitle with that text shows above the first row of each run
+	 * of rows with the same text. The grid does not move a row, so sort the rows
+	 * by the value that gives the section, such as the year of a decade. A
+	 * subtitle has no control. To open and close groups, or to total them, use
+	 * {@link GridDataProps.groupBy}.
+	 *
+	 * The {@link GridDataProps.navigable} cursor skips a subtitle. Sections stand
+	 * {@link GridDataProps.infiniteScroll}, {@link GridDataProps.rowReorder}, and
+	 * {@link GridSortOptions.animate} down. They have no effect while the rows are
+	 * in groups, or on a grid with {@link GridDataProps.expandable}.
+	 *
+	 * Keep the identity of the function between renders, as for `columns`: a new
+	 * function builds the list of the rows again.
+	 * @defaultValue No sections.
+	 */
+	rowSection?: (row: T) => string
+
+	/**
 	 * Appends a total row under each group's leaves while {@link GridDataProps.groupBy}
 	 * is active, carrying every aggregating column's figure over that group's
 	 * rows (see {@link GridColumn.aggregate}). The row collapses with its group

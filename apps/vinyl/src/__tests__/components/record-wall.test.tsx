@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { expect, it, vi } from 'vitest'
 import type { CoverArt } from '../../components/cover-art'
@@ -42,4 +42,30 @@ it('renders only the cover that the user selects', () => {
 	rerender(<RecordWall {...props} selection={{ ...selection, records: records.slice(1, 2) }} />)
 
 	expect(drawn).toHaveBeenCalledExactlyOnceWith(true)
+})
+
+it('puts one subtitle above the first cover of each section', () => {
+	const records = [1959, 1951, 1964].map((year) =>
+		makeRecord({ id: `r${year}`, title: `${year}`, year }),
+	)
+
+	render(
+		<RecordWall
+			records={records}
+			section={({ year }) => (Number(year) < 1960 ? 'Fifties' : 'Sixties')}
+			recordHref={(id) => `/?record=${id}`}
+			onOpen={vi.fn()}
+		/>,
+		{ wrapper: UIProvider },
+	)
+
+	const wall = screen.getByRole('heading', { name: 'Fifties' }).parentElement
+
+	expect([...(wall?.children ?? [])].map((child) => child.textContent)).toEqual([
+		'Fifties',
+		expect.stringContaining('1959'),
+		expect.stringContaining('1951'),
+		'Sixties',
+		expect.stringContaining('1964'),
+	])
 })

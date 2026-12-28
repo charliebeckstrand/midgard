@@ -2,6 +2,7 @@
 
 import type { GridColumn } from 'ui/modules/grid'
 import { Grid } from 'ui/modules/grid'
+import type { RecordSection } from '../../hooks/use-record-section'
 import type { RecordSelection } from '../../hooks/use-record-selection'
 import { useSharedId } from '../../hooks/use-shared-id'
 import { useHeldFolders } from '../../queries/folders-queries'
@@ -59,6 +60,8 @@ function clearedSort({ by }: RecordSort): RecordSort {
 export type RecordGridProps = {
 	/** The records, in the order of the sort. */
 	records: readonly VinylRecord[]
+	/** Gives the subtitle of a record. A sort with no subtitles leaves it out. */
+	section?: RecordSection
 	/** Fires with the id of the record that the user opens. */
 	onOpen: (id: string) => void
 	/** The records that the user selects. A shared page has none, and so no checkboxes. */
@@ -75,6 +78,7 @@ export type RecordGridProps = {
  */
 export function RecordGrid({
 	records,
+	section,
 	onOpen,
 	selection,
 	managing,
@@ -109,6 +113,7 @@ export function RecordGrid({
 			rows={records}
 			getKey={({ id }) => id}
 			rowLabel={({ title }) => title}
+			rowSection={section}
 			onRowClick={({ id }) => (selection?.active ? selection.toggle(id) : onOpen(id))}
 			selection={
 				selection && {

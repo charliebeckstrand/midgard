@@ -249,6 +249,8 @@ export function resolveGroupingGates(args: {
 	groupingActive: boolean
 	manualGroupingActive: boolean
 	expandableActive: boolean
+	/** Whether the grid has a `rowSection`. */
+	sectioned: boolean
 	/** Whether the grid windows its rows when no pagination stays. */
 	windowed: boolean
 	pagination: GridPaginationOptions | undefined
@@ -258,7 +260,8 @@ export function resolveGroupingGates(args: {
 	pagination: GridPaginationOptions | undefined
 } {
 	// Any self-rendering body stands infinite scroll down.
-	const ownBody = args.groupingActive || args.manualGroupingActive || args.expandableActive
+	const ownBody =
+		args.groupingActive || args.manualGroupingActive || args.expandableActive || args.sectioned
 
 	const keepsPagination = args.manualGroupingActive
 		? isManualPagination(args.pagination)

@@ -67,7 +67,7 @@ export function useGridDataView<T>({
 	/** Whether the grid shows a page, which narrows the selection narration. */
 	paginated: boolean
 	cursorEnabled: boolean
-	/** Whether the body gives the cursor an order of its own: a grouped or a master-detail body. */
+	/** Whether the body gives the cursor an order of its own: a grouped, a sectioned, or a master-detail body. */
 	cursorOrder: boolean
 	/** Where the cursor's new-row slot is, which clamps the cursor when it moves. */
 	cursorNewRow: GridNewRowPosition

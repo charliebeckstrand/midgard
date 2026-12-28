@@ -92,6 +92,11 @@ export const space = {
 		window: 'density-set-[2,3,4,5,6]/[--grid-row-padding]',
 		phone: {
 			/**
+			 * The start padding of a subtitle above rows with pictures: none in the
+			 * phone layout, and the padding of a cell from `sm`.
+			 */
+			start: 'density-ps-[0,0,0,0,0] sm:density-ps-[1,1.5,2,2.5,3]',
+			/**
 			 * The end padding of the actions cell of a grid: none in a phone row, and
 			 * the padding of a cell from `sm`.
 			 */

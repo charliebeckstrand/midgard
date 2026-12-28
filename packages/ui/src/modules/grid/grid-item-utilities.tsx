@@ -12,6 +12,7 @@ import { GridGroupPlaceholderRow, GridGroupRow } from './grid-group-row'
 import type { GridRowsProps } from './grid-row'
 import { renderRow } from './grid-row'
 import type { GridRowGroupPresentation } from './grid-row-group-types'
+import { GridSectionRow } from './grid-section-row'
 import { GridTotalRow } from './grid-total-row'
 
 /**
@@ -71,6 +72,15 @@ export function renderItemRow<T>(
 				rowIndex: ariaRowIndex,
 				windowRow: { ...windowRow, 'data-stripe': stripe },
 			})
+		case 'section':
+			return (
+				<GridSectionRow
+					key={item.reactKey}
+					label={item.label}
+					colSpan={props.visibleColumns.length}
+					{...windowRow}
+				/>
+			)
 		case 'detail': {
 			const expansion = props.expansion
 

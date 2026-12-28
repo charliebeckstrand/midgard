@@ -14,6 +14,7 @@ import { Text } from 'ui/text'
 import { useToast } from 'ui/toast'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { useHoldToSelect } from '../../hooks/use-hold-to-select'
+import { useRecordSection } from '../../hooks/use-record-section'
 import { useRecordSelection } from '../../hooks/use-record-selection'
 import { useSharedId } from '../../hooks/use-shared-id'
 import { useFolders } from '../../queries/folders-queries'
@@ -23,6 +24,7 @@ import type { Sharing, VinylFolder, VinylRecord } from '../../types'
 import { scopeRecords } from '../../utilities/collection-scope'
 import { formatRecordCount } from '../../utilities/record-count'
 import { filterRecords } from '../../utilities/record-filter'
+import type { SortKey } from '../../utilities/record-sort'
 import { sortRecords } from '../../utilities/record-sort'
 import { CollectionBar } from '../collection-bar'
 import { useCollectionSettings } from '../collection-settings'
@@ -96,14 +98,16 @@ function OpenRecord(props: RecordDrawerProps) {
 }
 
 /** Props for {@link ShownRecords}. */
-type ShownRecordsProps = RecordWallProps &
-	RecordGridProps & {
-		inGrid: boolean
-	}
+type ShownRecordsProps = Omit<RecordWallProps & RecordGridProps, 'section'> & {
+	inGrid: boolean
+	sort: SortKey
+}
 
 /** The records in the view that the user chose. */
-function ShownRecords({ inGrid, recordHref, ...props }: ShownRecordsProps) {
+function ShownRecords({ inGrid, sort, recordHref, ...props }: ShownRecordsProps) {
 	const { records, selection } = props
+
+	const section = useRecordSection(sort)
 
 	const hold = useHoldToSelect((index) => {
 		const record = records[index]
@@ -125,11 +129,12 @@ function ShownRecords({ inGrid, recordHref, ...props }: ShownRecordsProps) {
 					// The space under the last row is that of the wall of covers.
 					// A cell has its own padding from `sm`, so the covers line up with the bar.
 					<div data-view="grid" className="flex min-h-0 flex-col px-6 pb-6 sm:px-4">
-						<RecordGrid {...props} />
+						<RecordGrid {...props} section={section} />
 					</div>
 				) : (
 					<RecordWall
 						records={records}
+						section={section}
 						recordHref={recordHref}
 						onOpen={props.onOpen}
 						selection={selection}
@@ -286,6 +291,7 @@ export function Collection({
 				<ShownRecords
 					records={shown}
 					inGrid={inGrid}
+					sort={settings.sort.by}
 					recordHref={recordHref}
 					onOpen={openRecord}
 					selection={isShared ? undefined : selection}
