@@ -179,8 +179,8 @@ export function RecordFacts({ record, folder, rating, lateGenres = false }: Reco
 
 	const more = others.filter(([, value]) => value)
 
-	// A toggle that hides one fact saves no room, and a toggle alone tells nothing. With late genres, a toggle alone stays,
-	// because the layout must not wait for them.
+	// A press that shows only one more fact is not worth a toggle, and a toggle alone tells nothing.
+	// With late genres, a toggle alone stays, because the layout must not wait for them.
 	if (more.length < 2 || (known.length === 0 && !lateGenres)) {
 		return <FactList facts={[...known, ...more]} />
 	}
