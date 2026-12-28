@@ -152,7 +152,7 @@ export const space = {
 		 * view. The block margin is a stepped class, so the block margins of `first`
 		 * and `last` outrank it.
 		 */
-		room: 'px-2 py-1 scroll-p-1 -mx-2 density-my-[-1,-1,-1,-1,-1]',
+		room: 'px-2 py-1 scroll-px-2 scroll-py-1 -mx-2 density-my-[-1,-1,-1,-1,-1]',
 		/**
 		 * A region in the panel that is as wide as the panel. `mx` is the negative
 		 * margin that takes back the inset at the left edge and at the right edge

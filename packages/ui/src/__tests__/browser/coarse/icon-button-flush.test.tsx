@@ -40,7 +40,7 @@ describe('a flush IconButton in a line of text (real browser, coarse pointer)', 
 	})
 })
 
-describe('flush IconButtons side by side at the `lg` gap (real browser, coarse pointer)', () => {
+describe('flush IconButtons side by side at the touch gap (real browser, coarse pointer)', () => {
 	it.each(densityLevels.map(({ value }) => value))('makes the hit areas meet at %s', (density) => {
 		renderUI(
 			<DensityProvider density={density}>
@@ -58,7 +58,8 @@ describe('flush IconButtons side by side at the `lg` gap (real browser, coarse p
 			getSlot(screen.getByRole('button', { name }), 'touch-target').getBoundingClientRect(),
 		) as [DOMRect, DOMRect]
 
-		// No dead space is between two areas that are smaller than the floor.
-		if (first.width < 44 - HALF_PIXEL) expect(second.left).toBeNear(first.right, HALF_PIXEL)
+		expect(first.width).toBeNear(44, HALF_PIXEL)
+
+		expect(second.left).toBeNear(first.right, HALF_PIXEL)
 	})
 })
