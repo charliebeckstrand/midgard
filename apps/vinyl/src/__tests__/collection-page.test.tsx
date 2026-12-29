@@ -4,6 +4,7 @@ import { render, screen, within } from '@testing-library/react'
 import type { Session } from 'auth'
 import { getSession, requireSession } from 'auth'
 import { renderToReadableStream } from 'react-dom/server.edge'
+import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Page, { generateMetadata } from '../../app/collection/[id]/page'
@@ -69,7 +70,12 @@ function answer(reader: Reader, { records = [makeRecord()], isPublic = true }: S
 
 	vi.mocked(readOwnCollection).mockResolvedValue(
 		reader === 'the owner'
-			? { ...lists, user: ann.user, sharing: { id: ID, isPublic } }
+			? {
+					records: seed(records),
+					folders: seed(FOLDERS),
+					user: ann.user,
+					sharing: { id: ID, isPublic },
+				}
 			: undefined,
 	)
 
@@ -132,6 +138,40 @@ describe('for its owner', () => {
 		expect(markup.getByRole('link', { name: /In Rainbows/ })).toBeInTheDocument()
 
 		expect(markup.queryByText('Loading your records')).not.toBeInTheDocument()
+	})
+
+	it('reads the lists again in the browser when those of the server are not new', async () => {
+		answer('the owner')
+
+		const own = await readOwnCollection(ID)
+
+		if (own === undefined) throw new Error('The owner has a collection.')
+
+		const added = makeRecord({ id: 'r2', title: 'Kid A' })
+
+		const request = vi.fn(async (url: string) =>
+			Response.json(url.endsWith('/records') ? [added] : FOLDERS),
+		)
+
+		vi.stubGlobal('fetch', request)
+
+		vi.mocked(readOwnCollection).mockResolvedValue({
+			...own,
+			records: { ...own.records, readAt: Date.now() - 60_000 },
+		})
+
+		const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })
+
+		render(
+			<QueryClientProvider client={client}>
+				<UIProvider>{await open()}</UIProvider>
+			</QueryClientProvider>,
+		)
+
+		expect(await screen.findByRole('link', { name: /Kid A/ })).toBeInTheDocument()
+
+		// The folders are new, so they need no read.
+		expect(request).toHaveBeenCalledOnce()
 	})
 
 	it('renders the view of the cookie on the server', async () => {

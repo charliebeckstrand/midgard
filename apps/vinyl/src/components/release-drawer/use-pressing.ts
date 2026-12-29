@@ -16,7 +16,7 @@ function joinPressings(...albums: Album[]): Pressing[] {
 /**
  * The pressing of an album that shows, and the others to choose
  * from. The search can match only some pressings of the album, so the full list
- * loads after the pressing. A pressing that the search matched is the first
+ * loads beside the pressing. A pressing that the search matched is the first
  * choice: a catalog number or a barcode names it. Of these, one from the
  * country of the reader comes first.
  *
@@ -36,15 +36,15 @@ export function usePressing(album: Album, scanned: boolean) {
 
 	const release = useRelease(id)
 
-	const full = useAlbum(album.id, !sameBarcode && release.isSuccess)
+	const full = useAlbum(album.id, !sameBarcode)
 
 	const pressings =
 		full.data && !sameBarcode ? sortPressings(joinPressings(full.data, album), country) : matches
 
 	return {
 		pressings,
-		/** Whether the full list still loads. It does not when the pressing before it fails. */
-		loadingPressings: !sameBarcode && !release.isError && full.isPending,
+		/** Whether the full list still loads. */
+		loadingPressings: !sameBarcode && full.isPending,
 		/** The pressing that shows. */
 		pressing: pressings.find((one) => one.id === id),
 		/** The query of everything that the catalog tells about it. */

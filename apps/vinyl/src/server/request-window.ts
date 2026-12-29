@@ -8,11 +8,13 @@ export type Priority = 'reader' | 'background'
  *
  * @remarks The newest request starts first. A reader who types waits for the
  * last text that they typed, not for the answers to the earlier ones. A request
- * in the background starts only when no reader waits.
+ * in the background starts only when no reader waits, and it leaves the last
+ * `kept` requests of the span to the readers.
  */
 export function createRequestWindow(
 	limit: number,
 	span: number,
+	kept: number,
 ): (priority: Priority) => Promise<void> {
 	const waiting: Record<Priority, (() => void)[]> = { reader: [], background: [] }
 
@@ -22,7 +24,8 @@ export function createRequestWindow(
 	const startNext = () => {
 		if (started === limit) return
 
-		const start = waiting.reader.pop() ?? waiting.background.pop()
+		const start =
+			waiting.reader.pop() ?? (started < limit - kept ? waiting.background.pop() : undefined)
 
 		if (start === undefined) return
 

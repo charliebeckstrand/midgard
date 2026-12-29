@@ -14,22 +14,31 @@ import { POST as add, GET as list } from '../../../app/api/collection/records/ro
 import { GET as sharedFolders } from '../../../app/api/collections/[id]/folders/route'
 import { GET as sharedRecords } from '../../../app/api/collections/[id]/records/route'
 import { GET as sharedTracks } from '../../../app/api/collections/[id]/tracks/[recordId]/route'
-import { readOwner, readSharedCollection } from '../../server/collection'
+import {
+	forgetOwnCollection,
+	readOwner,
+	readSharedCollection,
+	refreshFolders,
+	refreshRecords,
+} from '../../server/collection'
 import { getAlbum, getRelease, searchAlbums } from '../../server/discogs-catalog'
 import { DiscogsError } from '../../server/discogs-client'
-import { readFolders, readRecords } from '../../server/discogs-collection'
 import * as edits from '../../server/discogs-edits'
 import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
 
-vi.mock('@/server/collection', () => ({ readOwner: vi.fn(), readSharedCollection: vi.fn() }))
+vi.mock('@/server/collection', () => ({
+	forgetOwnCollection: vi.fn(),
+	readOwner: vi.fn(),
+	readSharedCollection: vi.fn(),
+	refreshFolders: vi.fn(),
+	refreshRecords: vi.fn(),
+}))
 
 vi.mock('@/server/discogs-catalog', () => ({
 	getAlbum: vi.fn(async () => ({})),
 	getRelease: vi.fn(),
 	searchAlbums: vi.fn(),
 }))
-
-vi.mock('@/server/discogs-collection', () => ({ readFolders: vi.fn(), readRecords: vi.fn() }))
 
 vi.mock('@/server/discogs-edits', () => ({
 	addRecord: vi.fn(async () => '7'),
@@ -58,7 +67,7 @@ beforeEach(() => {
 
 	vi.mocked(readOwner).mockResolvedValue({ id: 'u1' } as Awaited<ReturnType<typeof readOwner>>)
 
-	vi.mocked(readRecords).mockResolvedValue([makeRecord()])
+	vi.mocked(refreshRecords).mockResolvedValue([makeRecord()])
 })
 
 describe('a read', () => {
@@ -69,7 +78,7 @@ describe('a read', () => {
 	})
 
 	it('gives the folders to the owner', async () => {
-		vi.mocked(readFolders).mockResolvedValue(FOLDERS)
+		vi.mocked(refreshFolders).mockResolvedValue(FOLDERS)
 
 		expect(await (await listFolders()).json()).toEqual(FOLDERS)
 	})
@@ -83,13 +92,13 @@ describe('a read', () => {
 
 		expect((await search(new NextRequest('https://vinyl.test/?q=a'))).status).toBe(403)
 
-		expect([readRecords, searchAlbums].some((read) => vi.mocked(read).mock.calls.length)).toBe(
+		expect([refreshRecords, searchAlbums].some((read) => vi.mocked(read).mock.calls.length)).toBe(
 			false,
 		)
 	})
 
 	it('is a 503 when Discogs is busy, so that the browser tries again', async () => {
-		vi.mocked(readRecords).mockRejectedValue(new DiscogsError(429))
+		vi.mocked(refreshRecords).mockRejectedValue(new DiscogsError(429))
 
 		const answer = await list()
 
@@ -167,6 +176,22 @@ describe('a write', () => {
 			id: '9',
 			name: 'Jazz',
 		})
+	})
+
+	it('drops the lists that the server keeps, after it ends or fails', async () => {
+		vi.mocked(edits.moveRecords).mockImplementationOnce(async () => {
+			expect(forgetOwnCollection).not.toHaveBeenCalled()
+		})
+
+		await move(send({ records: [ref] }))
+
+		expect(forgetOwnCollection).toHaveBeenCalledOnce()
+
+		vi.mocked(edits.moveRecords).mockRejectedValueOnce(new DiscogsError(429))
+
+		expect((await move(send({ records: [ref] }))).status).toBe(503)
+
+		expect(forgetOwnCollection).toHaveBeenCalledTimes(2)
 	})
 
 	it('refuses the page of another site, and a user who is not the owner', async () => {

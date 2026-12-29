@@ -329,6 +329,28 @@ it('keeps the choice for an album with one pressing', async () => {
 })
 
 it('has a loader at the end of the list until the other pressings load', async () => {
+	let resolve = (_album: Album) => {}
+
+	vi.mocked(fetchAlbum).mockReturnValue(
+		new Promise((settle) => {
+			resolve = settle
+		}),
+	)
+
+	setup()
+
+	fireEvent.click(screen.getByRole('combobox', { name: 'Pressing' }))
+
+	expect(await screen.findByText('Loading pressings')).toBeInTheDocument()
+
+	resolve(makeAlbum({ pressings: [british, makePressing()] }))
+
+	expect(await screen.findByText('United Kingdom, 2007')).toBeInTheDocument()
+
+	expect(screen.queryByText('Loading pressings')).toBeNull()
+})
+
+it('loads the other pressings while the pressing still loads', async () => {
 	const answer = holdRelease()
 
 	vi.mocked(fetchAlbum).mockResolvedValue(makeAlbum({ pressings: [british, makePressing()] }))
@@ -337,13 +359,23 @@ it('has a loader at the end of the list until the other pressings load', async (
 
 	fireEvent.click(screen.getByRole('combobox', { name: 'Pressing' }))
 
-	expect(await screen.findByText('Loading pressings')).toBeInTheDocument()
-
-	await answer()
-
 	expect(await screen.findByText('United Kingdom, 2007')).toBeInTheDocument()
 
-	expect(screen.queryByText('Loading pressings')).toBeNull()
+	await answer()
+})
+
+it('has the loader also after the pressing fails, while the others load', async () => {
+	vi.mocked(fetchRelease).mockRejectedValue(new RequestError('No such record.', 404))
+
+	vi.mocked(fetchAlbum).mockReturnValue(new Promise(() => {}))
+
+	setup()
+
+	await screen.findByText("Couldn't load the tracks.")
+
+	fireEvent.click(screen.getByRole('combobox', { name: 'Pressing' }))
+
+	expect(await screen.findByText('Loading pressings')).toBeInTheDocument()
 })
 
 it('has no loader in the list after the pressing fails', async () => {
@@ -410,8 +442,6 @@ it('keeps the pressing that the search matched, and lists the others after it lo
 	vi.mocked(fetchAlbum).mockResolvedValue(makeAlbum({ pressings: [british, makePressing()] }))
 
 	setup(makeAlbum({ pressings: [british] }))
-
-	expect(fetchAlbum).not.toHaveBeenCalled()
 
 	const field = screen.getByRole('combobox', { name: 'Pressing' })
 

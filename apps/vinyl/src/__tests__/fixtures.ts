@@ -75,3 +75,8 @@ export const FOLDERS: VinylFolder[] = [
 	{ id: 'living', name: 'Living room' },
 	{ id: 'office', name: 'Office' },
 ]
+
+/** Drops what `inProcess` keeps, so that a case starts as a new process does. */
+export function clearProcess(): void {
+	Reflect.deleteProperty(globalThis, Symbol.for('vinyl.process'))
+}
