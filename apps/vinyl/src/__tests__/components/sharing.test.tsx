@@ -228,11 +228,14 @@ describe('a shared page', () => {
 	})
 
 	it('has no condition and no checkbox in the Grid', async () => {
-		writeCookie(SETTINGS_COOKIE, '{"view":"grid","hidden":[]}')
+		writeCookie(SETTINGS_COOKIE, '{"view":"list","hidden":[]}')
 
 		setup()
 
-		const grid = await screen.findByRole('grid', { name: 'Records' })
+		// The code of the Grid loads on its first render, with no time limit in `act`.
+		await act(() => vi.dynamicImportSettled())
+
+		const grid = screen.getByRole('grid', { name: 'Records' })
 
 		expect(within(grid).getByRole('columnheader', { name: 'Format' })).toBeInTheDocument()
 
@@ -331,14 +334,16 @@ describe('a shared page', () => {
 		expect(screen.queryByRole('menuitemcheckbox', { name: 'Record condition' })).toBeNull()
 	})
 
-	it('has only the size of the covers in its settings', async () => {
+	it('has only the pictures of the views in its settings', async () => {
 		setup({ signedIn: true })
 
 		press('Settings')
 
 		fireEvent.click(await screen.findByRole('tab', { name: 'Collection' }))
 
-		expect(await screen.findByRole('combobox', { name: 'List cover size' })).toBeInTheDocument()
+		expect(await screen.findByRole('combobox', { name: 'Grid view' })).toBeInTheDocument()
+
+		expect(screen.getByRole('combobox', { name: 'List cover size' })).toBeInTheDocument()
 
 		expect(screen.queryByRole('combobox', { name: 'Visibility' })).toBeNull()
 	})

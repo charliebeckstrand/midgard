@@ -106,7 +106,7 @@ it('opens the facts that do not fit under the others', () => {
 
 	render(<RecordFacts record={RECORD} />)
 
-	expect(shown()).toEqual(['Color', 'Released', 'Country', 'Label', 'Genres'])
+	expect(shown()).toEqual(['Released', 'Country', 'Label', 'Genres', 'Number'])
 
 	// The button and the gap over it take 40 px.
 	expect(5 * 20 + 4 + 8 * readPad()).toBeCloseTo(160)
@@ -115,7 +115,7 @@ it('opens the facts that do not fit under the others', () => {
 
 	expect(shown()).toHaveLength(8)
 
-	expect(shown().slice(-3)).toEqual(['Number', 'Format', 'Your notes'])
+	expect(shown().slice(-3)).toEqual(['Format', 'Color', 'Your notes'])
 })
 
 it('fits the facts again when the cover changes its size', () => {

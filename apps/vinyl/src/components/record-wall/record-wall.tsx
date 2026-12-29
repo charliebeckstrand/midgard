@@ -10,9 +10,12 @@ import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import type { RecordSelection } from '../../hooks/use-record-selection'
 import type { VinylRecord } from '../../types'
+import type { WallPicture } from '../../utilities/collection-settings'
 import type { RecordSection } from '../../utilities/record-sections'
+import { useCollectionSettings } from '../collection-settings'
 import { CoverArt } from '../cover-art'
-import { PickMark } from '../pick-mark'
+import { PICKED_RING, PickMark } from '../pick-mark'
+import { VinylDisc } from '../vinyl-disc'
 
 /**
  * How many covers load before the others: those that a phone shows first, and the
@@ -25,6 +28,8 @@ type RecordCardProps = {
 	record: VinylRecord
 	/** The place of the record on the wall, from 0. */
 	index: number
+	/** What the wall shows of the record. */
+	picture: WallPicture
 	/** The address that opens the record. */
 	href: string
 	picked: boolean
@@ -36,19 +41,22 @@ type RecordCardProps = {
 }
 
 /**
- * One cover of the wall. While the user selects, the memo limits the render
- * of a press to its own cover, because a large collection has many.
+ * One record of the wall. While the user selects, the memo limits the render
+ * of a press to its own record, because a large collection has many.
  */
 const RecordCard = memo(function RecordCard({
 	record,
 	index,
+	picture,
 	href,
 	picked,
 	selecting,
 	onOpen,
 	onToggle,
 }: RecordCardProps) {
-	const { id, title, artist, cover } = record
+	const { id, title, artist, cover, color, format } = record
+
+	const pictureClass = cn('aspect-square w-full', picked && PICKED_RING)
 
 	return (
 		<div
@@ -66,12 +74,11 @@ const RecordCard = memo(function RecordCard({
 				className="block"
 			>
 				<Stack gap="sm">
-					<CoverArt
-						src={cover?.url}
-						eager={index < FIRST_COVERS}
-						picked={picked}
-						className="aspect-square w-full"
-					/>
+					{picture === 'record' ? (
+						<VinylDisc note={color} format={format} className={pictureClass} />
+					) : (
+						<CoverArt src={cover?.url} eager={index < FIRST_COVERS} className={pictureClass} />
+					)}
 
 					<div>
 						<Text as="div" className="truncate font-medium">
@@ -101,7 +108,7 @@ const RecordCard = memo(function RecordCard({
 					className={cn(
 						FOCUS_RING,
 						'absolute end-0 top-0 cursor-pointer rounded-full p-1.5 focus-visible:outline-offset-0',
-						// A finger holds the cover, so its tap on the corner is for the cover.
+						// A finger holds the picture, so its tap on the corner is for the picture.
 						!selecting &&
 							'pointer-coarse:pointer-events-none opacity-0 focus-visible:opacity-100 group-hover:opacity-100',
 					)}
@@ -128,12 +135,14 @@ export type RecordWallProps = {
 }
 
 /**
- * The covers of the collection, each with its title and its artist. A press
- * opens the record, or selects it while the user selects. A mouse over a cover
- * shows the circle that selects it. A muted subtitle is above the first cover of
+ * The records of the collection, each as its cover or as its disc, with its title and its artist. A press
+ * opens the record, or selects it while the user selects. A mouse over a record
+ * shows the circle that selects it. A muted subtitle is above the first record of
  * each section, and starts a new row.
  */
 export function RecordWall({ records, section, recordHref, onOpen, selection }: RecordWallProps) {
+	const { wallPicture } = useCollectionSettings().settings
+
 	const selected = new Set(selection?.records.map(({ id }) => id))
 
 	return (
@@ -162,6 +171,7 @@ export function RecordWall({ records, section, recordHref, onOpen, selection }: 
 						<RecordCard
 							record={record}
 							index={index}
+							picture={wallPicture}
 							href={recordHref(record.id)}
 							picked={selected.has(record.id)}
 							selecting={selection?.active ?? false}

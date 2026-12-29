@@ -137,11 +137,16 @@ describe('for its owner', () => {
 	it('renders the view of the cookie on the server', async () => {
 		answer('the owner')
 
-		requestCookies.set(SETTINGS_COOKIE, { value: '{"view":"grid"}' })
+		requestCookies.set(SETTINGS_COOKIE, { value: '{"view":"list"}' })
 
 		const markup = await renderOnServer()
 
-		expect(markup.getByRole('grid', { name: 'Records' })).toBeInTheDocument()
+		const grid = markup.getByRole('grid', { name: 'Records' })
+
+		// The page is as high as the screen, so the rows scroll under the headers.
+		expect(
+			grid.closest('[data-view="list"]')?.closest('.has-data-\\[view\\=list\\]\\:h-dvh'),
+		).not.toBeNull()
 	})
 
 	it('renders the drawer of the record that the address opens on the server', async () => {

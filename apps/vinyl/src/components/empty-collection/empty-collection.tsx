@@ -13,10 +13,7 @@ function BlankSleeve() {
 	return (
 		<div aria-hidden="true" className="relative h-44 w-66">
 			<div className="absolute top-1.5 right-0 rounded-full shadow-lg duration-1000 ease-out motion-safe:transition-transform motion-safe:starting:-translate-x-20">
-				<VinylDisc note="black" className="size-41" />
-
-				{/* The light on the grooves. */}
-				<div className="absolute inset-0 rounded-full bg-conic-[from_-40deg,transparent_6%,var(--color-white)_12%,transparent_18%_56%,var(--color-white)_62%,transparent_68%] opacity-20" />
+				<VinylDisc className="size-41" />
 			</div>
 
 			<div className="absolute inset-y-0 left-0 w-44 rounded-sm bg-linear-to-br from-zinc-50 to-zinc-200 shadow-xl ring-1 ring-black/5 ring-inset dark:from-zinc-700 dark:to-zinc-800 dark:ring-white/10" />

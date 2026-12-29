@@ -6,9 +6,8 @@ import { Listbox, ListboxDescription, ListboxLabel, ListboxOption, ListboxText }
 import { Flex } from 'ui/structure/flex'
 import type { Pressing } from '../../types'
 import { pressingLines } from '../../utilities/pressing-text'
-import { readVinylLook } from '../../utilities/vinyl-look'
 import { LoadingGrid } from '../loading-grid'
-import { VinylDisc } from '../vinyl-disc'
+import { TextDisc, VinylDisc } from '../vinyl-disc'
 
 /** One pressing in the list: its disc, and beside it the line that tells it apart over the others. */
 function PressingOption({ pressing }: { pressing: Pressing }) {
@@ -17,7 +16,7 @@ function PressingOption({ pressing }: { pressing: Pressing }) {
 	return (
 		<ListboxOption value={pressing.id}>
 			<Flex as="span" align="center" gap="md" className="min-w-0 grow">
-				<VinylDisc note={pressing.note} className="size-10" />
+				<VinylDisc note={pressing.note} format={pressing.format} className="size-10" />
 
 				<ListboxText>
 					{/* The end of a long note can name a color, so the note takes more than one line. */}
@@ -29,19 +28,6 @@ function PressingOption({ pressing }: { pressing: Pressing }) {
 				</ListboxText>
 			</Flex>
 		</ListboxOption>
-	)
-}
-
-/**
- * The disc before the value of the field. It starts with an empty text, which
- * gives the field the baseline of its value and not the bottom of the disc. The
- * term of the row then lines up with the value.
- */
-function FieldDisc({ note }: Pick<Pressing, 'note'>) {
-	return (
-		<Flex as="span" align="center" className="before:content-['\200b']">
-			<VinylDisc note={note} className="size-5" />
-		</Flex>
 	)
 }
 
@@ -72,7 +58,7 @@ export function PressingField({
 				aria-label="Pressing"
 				value={value.id}
 				onValueChange={(id) => id && onValueChange(id)}
-				prefix={readVinylLook(value.note) && <FieldDisc note={value.note} />}
+				prefix={<TextDisc note={value.note} format={value.format} />}
 				displayValue={() => pressingLines(value)[0]}
 			>
 				{pressings.map((pressing) => (

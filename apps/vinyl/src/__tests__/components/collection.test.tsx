@@ -153,7 +153,6 @@ it('shows the facts up to the stars on a phone, and the copy, the number, the fo
 	}
 
 	const first = [
-		['Color', 'Transparent red'],
 		['Country', 'United States'],
 		['Genres', 'Alternative Rock'],
 		['Rating', 'Your rating'],
@@ -169,6 +168,7 @@ it('shows the facts up to the stars on a phone, and the copy, the number, the fo
 		['Sleeve', 'Near mint'],
 		['Number', 'XLLP324'],
 		['Format', '12-inch'],
+		['Color', 'Transparent red'],
 		['Your notes', 'A gift'],
 	])
 })
@@ -190,13 +190,13 @@ it('has a record with no stars under "Show more", and keeps their row there whil
 
 	const terms = () => screen.getAllByRole('term').map(({ textContent }) => textContent)
 
-	const first = ['Color', 'Country', 'Genres']
+	const first = ['Country', 'Genres']
 
 	expect(terms()).toEqual(first)
 
 	fireEvent.click(drawer.getByRole('button', { name: 'Show more' }))
 
-	expect(terms().slice(0, 5)).toEqual([...first, 'Rating', 'Record'])
+	expect(terms().slice(0, 4)).toEqual([...first, 'Rating', 'Record'])
 
 	const star = drawer.getByRole('radio', { name: /^4 / })
 

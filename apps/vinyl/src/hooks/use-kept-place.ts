@@ -7,19 +7,19 @@ import type { VinylRecord } from '../types'
 
 /**
  * The number of the first record in view, or `undefined` for none. The bar covers the records
- * that scroll under it, and in the Grid, the headers do too. A record that is more than half
+ * that scroll under it, and in the list, the headers do too. A record that is more than half
  * covered is not in view.
  */
 function findFirstInView(page: HTMLElement): number | undefined {
 	const bar = page.querySelector('[data-view="bar"]')
 
-	const grid = page.querySelector('[data-view="grid"]')
+	const list = page.querySelector('[data-view="list"]')
 
 	// A header sticks, and its row does not. A phone hides the headers, and their bottom is then 0.
 	const edge = Math.max(
 		bar?.getBoundingClientRect().bottom ?? 0,
-		grid?.getBoundingClientRect().top ?? 0,
-		grid?.querySelector('th')?.getBoundingClientRect().bottom ?? 0,
+		list?.getBoundingClientRect().top ?? 0,
+		list?.querySelector('th')?.getBoundingClientRect().bottom ?? 0,
 	)
 
 	const rows = page.querySelectorAll<HTMLElement>('[data-row-index]')
@@ -34,26 +34,26 @@ function findFirstInView(page: HTMLElement): number | undefined {
 }
 
 /**
- * Keeps the first record in view when the page changes between the covers and the Grid. At the
+ * Keeps the first record in view when the page changes between the wall and the list. At the
  * start of the collection, the other view starts there too.
  *
  * @param page - The box that holds the bar and the records.
- * @param grid - The commands of the Grid. A long Grid renders only the rows in view, so it
- * scrolls to a record itself.
+ * @param grid - The commands of the Grid of the list. A long Grid renders only the rows in
+ * view, so it scrolls to a record itself.
  * @param records - The records, in the order that both views show.
- * @param inGrid - The view that shows. It can change some time after the press.
+ * @param inList - The view that shows. It can change some time after the press.
  * @returns What to call before the change.
  */
 export function useKeptPlace(
 	page: RefObject<HTMLElement | null>,
 	grid: RefObject<GridHandle | null>,
 	records: readonly VinylRecord[],
-	inGrid: boolean,
+	inList: boolean,
 ): () => void {
-	const place = useRef<{ index?: number; inGrid: boolean }>(undefined)
+	const place = useRef<{ index?: number; inList: boolean }>(undefined)
 
 	useLayoutEffect(() => {
-		if (!place.current || place.current.inGrid === inGrid) return
+		if (!place.current || place.current.inList === inList) return
 
 		const { index } = place.current
 
@@ -63,15 +63,15 @@ export function useKeptPlace(
 
 		if (!record) return
 
-		if (inGrid) grid.current?.scrollToRow(record.id)
+		if (inList) grid.current?.scrollToRow(record.id)
 		else {
 			page.current
 				?.querySelector(`[data-row-index="${index}"]`)
 				?.scrollIntoView({ block: 'start', behavior: 'instant' })
 		}
-	}, [inGrid, page, grid, records])
+	}, [inList, page, grid, records])
 
 	return () => {
-		place.current = { index: page.current ? findFirstInView(page.current) : undefined, inGrid }
+		place.current = { index: page.current ? findFirstInView(page.current) : undefined, inList }
 	}
 }

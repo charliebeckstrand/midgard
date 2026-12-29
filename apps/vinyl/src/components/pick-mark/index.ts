@@ -1,1 +1,1 @@
-export { PickMark, type PickMarkProps } from './pick-mark'
+export { PICKED_RING, PickMark, type PickMarkProps } from './pick-mark'
