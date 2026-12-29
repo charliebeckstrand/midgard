@@ -33,6 +33,7 @@ describe('splitColor', () => {
 		],
 		['Red (Inferno), 180g', { name: 'Red, 180g', detail: 'Inferno' }],
 		['Red (Side A), Blue (Side B)', { name: 'Red, Blue', detail: 'Side A, Side B' }],
+		['Red, (Inferno), 180g', { name: 'Red, 180g', detail: 'Inferno' }],
 		['Red ()', { name: 'Red' }],
 		['(Clear Red)', { name: '(Clear Red)' }],
 		['Red (Clear (Light))', { name: 'Red (Clear (Light))' }],

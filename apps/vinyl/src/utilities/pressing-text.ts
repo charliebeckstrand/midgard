@@ -38,7 +38,10 @@ export function splitNote(
  * pair in another, stays whole.
  */
 export function splitColor(color: string): { name: string; detail?: string } {
-	const name = color.replace(/\s*\([^()]*\)/g, '').trim()
+	// A pair can be a whole part of the note, as in `Red, (Inferno)`, and its comma then goes too.
+	const parts = color.replace(/\([^()]*\)/g, '').split(',')
+
+	const name = parts.flatMap((part) => part.trim() || []).join(', ')
 
 	const details = Array.from(color.matchAll(/\(([^()]+)\)/g), ([, detail]) => detail?.trim())
 

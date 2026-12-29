@@ -58,7 +58,7 @@ The collection shows as a wall of pictures, or as a list, which is the rows of a
 The page names the views "Grid" and "List", and the cookie of the settings names them `wall` and `list`.
 An older cookie names the list `grid`.
 The setting "Show as" picks what the two views show of each record: its cover, or [the disc itself](#the-drawing-of-a-record).
-In the list, a press on a cover opens the viewer, and a press on a disc opens the record.
+On a wide screen, a press on a cover of the list opens the viewer, and a press on a disc opens the record.
 On a phone, a row of the list has the title, the artist, and the stars, each on a line of its own.
 A record with no stars has two lines.
 The first covers of the wall load before the others.
@@ -201,7 +201,8 @@ The fact shows the text without its parentheses, and a button beside it shows wh
 
 `src/components/vinyl-disc` draws a record from its size, always in black.
 The text of a color is too free to draw the vinyl as it is.
-A 12-inch record fills its square, and a 10-inch or 7-inch one is smaller to the same scale, with the label that such a record has.
+A 12-inch record fills its square, and a 10-inch or 7-inch one is smaller, to the same scale.
+Its label has the size of the label on such a record.
 `bg-disc-grooves` in `app/globals.css` has the grooves, the gaps between the tracks, and the light on them.
 
 ## The terms of Discogs
