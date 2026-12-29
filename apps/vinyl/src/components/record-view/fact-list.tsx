@@ -21,8 +21,8 @@ const STARS_UNDER_TERM = [
 
 /**
  * The list of a tablet before it hydrates, as high as the cover. The dividers have the least
- * space of `spreadRows`, and equal gaps between the rows take the rest of the room. Each text
- * thus has its final place, and only the dividers move to the middle of the gaps later.
+ * space of `spreadRows`, and equal gaps between the rows take the rest of the room. When all
+ * the facts fit, each text thus has its final place, and only the dividers move later.
  */
 const SQUARE = [
 	'md:max-lg:min-h-[100cqw]',

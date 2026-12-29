@@ -54,7 +54,7 @@ function FactForms({ isWide, first, others, shortTerms }: FactFormsProps) {
 		<>
 			{(isWide || !hydrated) && (
 				<div className="max-md:hidden">
-					{/* A tablet shows this list until it hydrates. Each fact then has its place beside the cover already. */}
+					{/* A tablet shows this list until it hydrates. When all the facts fit, each has its place beside the cover already. */}
 					<FactList facts={all} shortTerms={shortTerms} square={all.length >= MIN_SPREAD} />
 				</div>
 			)}
