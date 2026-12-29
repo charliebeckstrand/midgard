@@ -16,6 +16,8 @@ const { text } = iro
 
 const { overscroll } = narabi
 
+const { focus } = sen
+
 const { palette, ink, touch, legend } = zu
 
 /**
@@ -101,6 +103,7 @@ export const k = {
 		overflow: [
 			'flex max-h-64 max-w-xs flex-col items-stretch touch-gap-y-0.5 overflow-y-auto',
 			overscroll.contain,
+			focus.inset,
 		],
 		/** The look of a legend entry that is toggled off, from `zu`. */
 		off: legend.off,

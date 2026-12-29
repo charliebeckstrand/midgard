@@ -168,7 +168,8 @@ function seatCount(group: SeatChartGroup): number {
  * the tooltip reads the group under the pointer, and a visually-hidden data
  * table lists the seats of each group. The legend is a key, with no switches,
  * because a group that leaves would move every seat of the chamber. The groups
- * that do not fit in the key open from a `+N` chip. The plot is
+ * that do not fit in the key open from a `+N` chip, or from the page buttons of
+ * a side legend. The plot is
  * one tab stop, and the arrow keys walk the groups. The context menu offers the
  * fullscreen view, the data, and the downloads.
  *

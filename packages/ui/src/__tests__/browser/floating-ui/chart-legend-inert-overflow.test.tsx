@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
+import { BarChart } from '../../../modules/chart/bar-chart'
 import { SeatChart } from '../../../modules/chart/seat-chart'
 import { allBySlot, getSlot, renderUI, screen, waitFor } from '../../helpers'
 
@@ -63,5 +64,61 @@ describe('inert chart legend overflow (real browser)', () => {
 		expect(document.activeElement).toBe(more)
 
 		expect(getSlot(container, 'chart-legend')).toHaveRole('toolbar')
+	})
+
+	it('lets the keyboard scroll a list of keys that is too long for the popover', async () => {
+		renderUI(
+			<SeatChart
+				aria-label="Senate seats"
+				groups={Array.from({ length: 30 }, (_, index) => ({
+					seats: 2,
+					color: 'zinc',
+					label: `Party ${index}`,
+				}))}
+				width={345}
+				height={220}
+			/>,
+		)
+
+		await userEvent.click(await chip())
+
+		const list = getSlot(document, 'chart-legend-overflow')
+
+		await waitFor(() => expect(list).toHaveAttribute('tabindex', '0'))
+	})
+
+	const votes: Record<string, string | number>[] = [
+		{ q: 'Q1', ...Object.fromEntries(names.map((name) => [name, 10])) },
+	]
+
+	it('strikes through the key of a series that is hidden', async () => {
+		renderUI(
+			<BarChart
+				aria-label="Votes"
+				data={votes}
+				series={names.map((name) => ({ xKey: 'q', yKey: name, yName: name }))}
+				hiddenItems={new Set(['PL', 'PDT'])}
+				legend={{ inert: true }}
+				width={345}
+				height={220}
+			/>,
+		)
+
+		await userEvent.click(await chip())
+
+		await screen.findByRole('list')
+
+		const struck = screen
+			.getAllByRole('listitem')
+			.filter((item) => {
+				const label = item.querySelector('[data-slot="text"]')
+
+				return label !== null && getComputedStyle(label).textDecorationLine === 'line-through'
+			})
+			.map((item) => item.textContent)
+
+		expect(struck).toHaveLength(1)
+
+		expect(['PL', 'PDT']).toContain(struck[0])
 	})
 })

@@ -1,6 +1,7 @@
 'use client'
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useComposedRefs } from 'motion/react'
 import type { CSSProperties, ComponentProps, ReactNode, RefObject } from 'react'
 import { memo, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '../../../../components/button'
@@ -11,6 +12,7 @@ import { ariaAttr } from '../../../../core/aria-attr'
 import { cn } from '../../../../core/cn'
 import { dataAttr } from '../../../../core/data-attr'
 import { useReportedChange } from '../../../../hooks/use-reported-change'
+import { useScrollRegion } from '../../../../hooks/use-scroll-region'
 import { useStableEvent } from '../../../../hooks/use-stable-event'
 import { LEGEND_TOUCH_ROWS, LegendSwitch } from '../../../../plot/legend/legend-switch'
 import type { ChartLegendPlacement } from '../../../../plot/legend/schema'
@@ -211,6 +213,8 @@ function sameLayout(a: LegendLayout, b: LegendLayout): boolean {
  * fall to the document body. The hook keeps the focused control of the row
  * before each cut. After the commit, when that control is gone, it moves the
  * focus back into the row ({@link findReseatTarget}) and calls `onFocusLost`.
+ * An inert legend whose entries all fit has no control, so there the focus of
+ * the chip goes with the chip.
  *
  * @param list - The series switches in render order. A change of their labels
  * measures again.
@@ -599,6 +603,7 @@ function ChartLegendOverflowList({
 					<li
 						key={item.index}
 						data-slot="chart-legend-key"
+						data-off={dataAttr(hidden.has(item.index))}
 						className="flex min-w-0 items-center gap-2"
 					>
 						<ChartLegendOverflowEntry {...item} texture={texture} />
@@ -826,7 +831,7 @@ export type ChartLegendProps = {
 	 * column.
 	 * Below `@sm`, the panel is a centered row under the plot that wraps to two
 	 * rows. Either way, the switches that do not fit fold into a `+N` chip,
-	 * which opens the rest as a popover switchboard. It holds the series alone,
+	 * which opens the rest in a popover. It holds the series alone,
 	 * with no References section.
 	 * @defaultValue false
 	 */
@@ -841,8 +846,8 @@ export type ChartLegendProps = {
 	detailRoom?: string[]
 	/**
 	 * The stacked (wrap-row) band's row cap from the frame's tier. Past it the
-	 * overflow controls collapse into a `+N` chip, opening the rest as a popover
-	 * switchboard. The band therefore never takes unbounded height from the aspect
+	 * overflow controls collapse into a `+N` chip, opening the rest in a
+	 * popover. The band therefore never takes unbounded height from the aspect
 	 * box. Until the first fit, a container query gives the band its rows and
 	 * its cut at the width of the chart (`fit-rules.ts`), so the server
 	 * paint shows the switches and the chip that the fit keeps. After the fit, it
@@ -955,13 +960,19 @@ type LegendOverflowProps = {
 
 /**
  * The `+N` chip of a capped row, opening the controls that do not fit as a
- * popover switchboard. The popover is a roomy surface, so a long label wraps,
- * and a deep overflow scrolls rather than paginating.
+ * popover: a switch for each, or a list of keys in an inert legend. The popover
+ * is a roomy surface, so a long label wraps, and a deep overflow scrolls rather than paginating.
  *
  * @internal
  */
 function LegendOverflow({ count, listRef, onClose, children }: LegendOverflowProps) {
 	const intl = useIntl()
+
+	// The keys of an inert legend hold no control, so a long list of them is a
+	// Tab stop while it scrolls.
+	const scrollRegionRef = useScrollRegion({ onlyWithoutControls: true })
+
+	const setList = useComposedRefs(listRef, scrollRegionRef)
 
 	return (
 		<Popover
@@ -987,7 +998,7 @@ function LegendOverflow({ count, listRef, onClose, children }: LegendOverflowPro
 
 			<PopoverContent initialFocus aria-label={intl.formatMessage(chartMessages.moreEntries)}>
 				<div
-					ref={listRef}
+					ref={setList}
 					data-slot="chart-legend-overflow"
 					className={cn(k.legend.overflow, LEGEND_TOUCH_ROWS)}
 				>
