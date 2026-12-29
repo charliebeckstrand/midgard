@@ -129,7 +129,7 @@ export type PageDimHandle = OverlayDim & {
  * The travel of the ground runs on the main thread, so a long render holds it
  * while the filters go on. A layer for the ground needs a box behind the content,
  * with the height of the page. `<body>` would then be the containing block of that
- * box, and also of each absolute element of the page.
+ * box, and also of each absolute element with no other positioned ancestor.
  *
  * @param page - The elements of the page outside the overlay.
  * @param box - The box of the overlay.
