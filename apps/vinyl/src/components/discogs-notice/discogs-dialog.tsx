@@ -9,8 +9,6 @@ import { Text } from 'ui/text'
 export type DiscogsDialogProps = {
 	open: boolean
 	onOpenChange: (open: boolean) => void
-	/** The path of the collection on Discogs. */
-	path: string
 }
 
 /** One section of the dialog. Its heading is also its key. */
@@ -26,11 +24,10 @@ function Part({ heading, children }: { heading: string; children: ReactNode }) {
 
 /**
  * Where the data of the app comes from. The notice that the terms of Discogs ask
- * for, word for word, is first, with no press to show it, and its first word
- * "Discogs" is the link to the collection. The Accordion has the details, and
- * opens with each section closed.
+ * for, word for word, is first, with no press to show it. The Accordion has the
+ * details, and opens with each section closed.
  */
-export function DiscogsDialog({ open, onOpenChange, path }: DiscogsDialogProps) {
+export function DiscogsDialog({ open, onOpenChange }: DiscogsDialogProps) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogPanel width="sm" footer={false}>
@@ -41,12 +38,8 @@ export function DiscogsDialog({ open, onOpenChange, path }: DiscogsDialogProps) 
 				<DialogBody>
 					<Stack gap="lg">
 						<Text>
-							This application uses{' '}
-							<Link href={`https://www.discogs.com/${path}`} target="_blank" className="underline">
-								Discogs
-							</Link>
-							’ API but is not affiliated with, sponsored or endorsed by Discogs. ‘Discogs’ is a
-							trademark of Zink Media, LLC.
+							This application uses Discogs’ API but is not affiliated with, sponsored or endorsed
+							by Discogs. ‘Discogs’ is a trademark of Zink Media, LLC.
 						</Text>
 
 						<Accordion>

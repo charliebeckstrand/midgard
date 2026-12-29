@@ -4,7 +4,7 @@ import { expect, it } from 'vitest'
 import { DiscogsNotice } from '../../components/discogs-notice'
 
 it('opens the notice that the terms of Discogs ask for, with the credit as its title', async () => {
-	render(<DiscogsNotice path="user/ada/collection" />)
+	render(<DiscogsNotice />)
 
 	const button = screen.getByRole('button', { name: 'Data provided by Discogs.' })
 
@@ -25,12 +25,7 @@ it('opens the notice that the terms of Discogs ask for, with the credit as its t
 
 	expect(dialog.getAllByText(/Data provided by/)).toHaveLength(1)
 
-	const link = dialog.getByRole('link', { name: 'Discogs' })
-
-	expect(link).toHaveAttribute('href', 'https://www.discogs.com/user/ada/collection')
-
-	// The terms of Discogs refuse a link that tells a search engine not to follow it.
-	expect(link.getAttribute('rel') ?? '').not.toContain('nofollow')
+	expect(dialog.queryByRole('link')).toBeNull()
 
 	fireEvent.click(dialog.getByRole('button', { name: 'API' }))
 
