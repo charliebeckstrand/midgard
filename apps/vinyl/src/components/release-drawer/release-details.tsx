@@ -1,9 +1,7 @@
 'use client'
 
-import { Stack } from 'ui/structure/stack'
 import type { Album } from '../../types'
 import { splitNote } from '../../utilities/pressing-text'
-import { DiscogsCredit } from '../discogs-credit'
 import { CatalogTracks, RecordFacts, RecordView } from '../record-view'
 import { PressingField } from './pressing-field'
 import type { usePressing } from './use-pressing'
@@ -35,29 +33,25 @@ export function ReleaseDetails({
 			tracks={<CatalogTracks releaseId={pressing?.id} />}
 		>
 			{pressing && (
-				<Stack gap="lg">
-					<RecordFacts
-						lateGenres
-						record={{
-							...pressing,
-							// The choice has each note. One that names a color is also the fact "Color".
-							color: splitNote(pressing).color,
-							discs: release.data?.discs,
-							genres: release.data?.genres,
-						}}
-						choice={
-							<PressingField
-								pressings={pressings}
-								value={pressing}
-								onValueChange={choosePressing}
-								sameBarcode={sameBarcode}
-								loading={loadingPressings}
-							/>
-						}
-					/>
-
-					<DiscogsCredit path={`release/${pressing.id}`} />
-				</Stack>
+				<RecordFacts
+					lateGenres
+					record={{
+						...pressing,
+						// The choice has each note. One that names a color is also the fact "Color".
+						color: splitNote(pressing).color,
+						discs: release.data?.discs,
+						genres: release.data?.genres,
+					}}
+					choice={
+						<PressingField
+							pressings={pressings}
+							value={pressing}
+							onValueChange={choosePressing}
+							sameBarcode={sameBarcode}
+							loading={loadingPressings}
+						/>
+					}
+				/>
 			)}
 		</RecordView>
 	)

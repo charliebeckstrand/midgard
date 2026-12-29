@@ -189,18 +189,13 @@ describe('for its owner', () => {
 })
 
 it.each<Reader>(['the owner', 'a guest'])(
-	'has the credit and the notice of Discogs for %s',
+	'has the button of the credit of Discogs for %s',
 	async (reader) => {
 		answer(reader)
 
 		const markup = await renderOnServer()
 
-		expect(markup.getByRole('link', { name: 'Data provided by Discogs.' })).toHaveAttribute(
-			'href',
-			`https://www.discogs.com/user/${ID}/collection`,
-		)
-
-		expect(markup.getByText(/not affiliated with, sponsored or endorsed by/)).toBeInTheDocument()
+		expect(markup.getByRole('button', { name: 'Data provided by Discogs.' })).toBeInTheDocument()
 	},
 )
 

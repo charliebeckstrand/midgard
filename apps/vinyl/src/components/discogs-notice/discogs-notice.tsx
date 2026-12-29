@@ -1,0 +1,29 @@
+'use client'
+
+import { useState } from 'react'
+import { Button } from 'ui/button'
+import { DiscogsDialog } from './discogs-dialog'
+
+/**
+ * The foot of the collection, which stays at the bottom of the screen in each
+ * view. Its button opens the notice that the terms of Discogs ask each app to
+ * show, below the credit. No other part of the app has the credit, because the
+ * foot is on each view of the collection.
+ */
+export function DiscogsNotice() {
+	const [open, setOpen] = useState(false)
+
+	return (
+		<div
+			data-slot="discogs-notice"
+			// The bar at the bottom of an iPhone does not cover the button.
+			className="sticky bottom-0 mt-auto shrink-0 bg-(--surface-fill) px-6 pt-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))]"
+		>
+			<Button variant="flush" size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+				Data provided by Discogs.
+			</Button>
+
+			<DiscogsDialog open={open} onOpenChange={setOpen} />
+		</div>
+	)
+}

@@ -209,6 +209,9 @@ it.each([
 
 	await screen.findByText('Bodysnatchers')
 
+	// The foot of the page has the credit of Discogs.
+	expect(screen.queryByText(/Data provided by/)).toBeNull()
+
 	expect(layout()).toEqual([terms, toggle])
 })
 
