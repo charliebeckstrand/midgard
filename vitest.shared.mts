@@ -160,7 +160,6 @@ export function quietForAgent(env: Record<string, string | undefined>): void {
 
 quietForAgent(process.env)
 
-// biome-ignore lint/suspicious/noUndeclaredEnvVars: a replay runs `pnpm -F <package>` with no Turbo, and Turbo gives a task no variable that turbo.json does not name
 const SEED = process.env.VITEST_SEED
 
 if (SEED !== undefined && !Number.isFinite(Number(SEED))) {

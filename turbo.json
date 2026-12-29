@@ -3,6 +3,7 @@
 	"agentGuidance": false,
 	"futureFlags": { "affectedUsingTaskInputs": true },
 	"globalDependencies": [".node-version"],
+	"globalEnv": ["VITEST_SEED"],
 	"globalPassThroughEnv": ["AI_AGENT", "CLAUDECODE"],
 	"tasks": {
 		"build": {
