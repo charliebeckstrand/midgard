@@ -4,19 +4,13 @@ import { useState } from 'react'
 import { Button } from 'ui/button'
 import { DiscogsDialog } from './discogs-dialog'
 
-/** Props for {@link DiscogsNotice}. */
-export type DiscogsNoticeProps = {
-	/** The path of the collection on Discogs, such as `user/ada/collection`. */
-	path: string
-}
-
 /**
  * The foot of the collection, which stays at the bottom of the screen in each
  * view. Its button opens the notice that the terms of Discogs ask each app to
- * show, and the credit with its link. No other part of the app has the credit, because the foot is
- * on each view of the collection.
+ * show, below the credit. No other part of the app has the credit, because the
+ * foot is on each view of the collection.
  */
-export function DiscogsNotice({ path }: DiscogsNoticeProps) {
+export function DiscogsNotice() {
 	const [open, setOpen] = useState(false)
 
 	return (
@@ -29,7 +23,7 @@ export function DiscogsNotice({ path }: DiscogsNoticeProps) {
 				Data provided by Discogs.
 			</Button>
 
-			<DiscogsDialog open={open} onOpenChange={setOpen} path={path} />
+			<DiscogsDialog open={open} onOpenChange={setOpen} />
 		</div>
 	)
 }

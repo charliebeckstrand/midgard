@@ -60,7 +60,7 @@ function OwnPage({ own }: { own: OwnCollection }) {
 					<RecordsLayout header={<VinylHeader user={own.user} />}>
 						<Collection records={records} folders={folders} sharing={own.sharing} />
 
-						<DiscogsNotice path={`user/${own.sharing.id}/collection`} />
+						<DiscogsNotice />
 					</RecordsLayout>
 				</RecordFinderProvider>
 			</FolderActionsProvider>
@@ -89,7 +89,7 @@ function SharedPage({ id, shared, user }: SharedPageProps) {
 					<RecordsLayout header={<VinylHeader user={user} />}>
 						<Collection records={records} folders={folders} />
 
-						<DiscogsNotice path={`user/${id}/collection`} />
+						<DiscogsNotice />
 					</RecordsLayout>
 				</RecordFinderProvider>
 			</ServerListsProvider>
