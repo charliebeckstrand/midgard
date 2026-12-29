@@ -1,10 +1,9 @@
 import type { Session } from 'auth'
 import { getSession } from 'auth'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type * as CollectionModule from '../../server/collection'
-import { showsToStranger } from '../../server/discogs-client'
 import { readFolders, readRecords, readUsername } from '../../server/discogs-collection'
-import { FOLDERS, makeRecord } from '../fixtures'
+import { FOLDERS, clearProcess, makeRecord } from '../fixtures'
 
 /** Whether a request came, which `connection` of Next waits for. */
 const connect = vi.hoisted(() => vi.fn(async () => {}))
@@ -13,10 +12,7 @@ vi.mock('next/server', () => ({ connection: connect }))
 
 vi.mock('auth', () => ({ getSession: vi.fn() }))
 
-vi.mock('../../server/discogs-client', () => ({ showsToStranger: vi.fn() }))
-
 vi.mock('../../server/discogs-collection', () => ({
-	collectionPath: async (rest: string) => `users/ada/collection/${rest}`,
 	readFolders: vi.fn(),
 	readRecords: vi.fn(),
 	readUsername: vi.fn(async () => 'ada'),
@@ -35,13 +31,13 @@ const signIn = (...roles: string[]) =>
 let collection: typeof CollectionModule
 
 beforeEach(async () => {
-	vi.mocked(showsToStranger).mockReset().mockResolvedValue(true)
-
 	vi.mocked(readRecords).mockReset().mockResolvedValue([record])
 
 	vi.mocked(readFolders).mockReset().mockResolvedValue(FOLDERS)
 
-	// The module keeps what it read.
+	// The process keeps what it read.
+	clearProcess()
+
 	vi.resetModules()
 
 	collection = await import('../../server/collection')
@@ -53,20 +49,8 @@ describe('readOwnCollection', () => {
 
 		expect(await collection.readOwnCollection('ada')).toEqual({
 			user: { id: 'u1', roles: ['user', 'admin'] },
-			sharing: { id: 'ada', isPublic: true },
-			records: [record],
-			folders: FOLDERS,
-		})
-	})
-
-	it('shows the collection when Discogs does not tell whether it is public', async () => {
-		signIn('admin')
-
-		vi.mocked(showsToStranger).mockRejectedValue(new Error('429'))
-
-		expect(await collection.readOwnCollection('ada')).toMatchObject({
-			sharing: { isPublic: false },
-			records: [record],
+			records: { data: [record], readAt: expect.any(Number) },
+			folders: { data: FOLDERS, readAt: expect.any(Number) },
 		})
 	})
 
@@ -87,8 +71,96 @@ describe('readOwnCollection', () => {
 	})
 })
 
+describe('the lists that the server keeps for the owner', () => {
+	beforeEach(() => signIn('admin'))
+
+	const added = makeRecord({ id: 'added' })
+
+	it('are those of the first read, which the browser then reads again at any age', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: 1000 })
+
+		onTestFinished(() => void vi.useRealTimers())
+
+		const first = await collection.readOwnCollection('ada')
+
+		expect([first?.records.readAt, first?.folders.readAt]).toEqual([1000, 1000])
+
+		vi.setSystemTime(1001)
+
+		const next = await collection.readOwnCollection('ada')
+
+		expect([next?.records.readAt, next?.folders.readAt]).toEqual([0, 0])
+
+		vi.setSystemTime(10 * 60 * 1000)
+
+		await collection.readOwnCollection('ada')
+
+		expect(readRecords).toHaveBeenCalledOnce()
+
+		expect(readFolders).toHaveBeenCalledOnce()
+
+		vi.setSystemTime(4 * 60 * 60 * 1000)
+
+		await collection.readOwnCollection('ada')
+
+		expect(readRecords).toHaveBeenCalledTimes(2)
+	})
+
+	it('come from Discogs again after a write', async () => {
+		await collection.readOwnCollection('ada')
+
+		vi.mocked(readRecords).mockResolvedValue([added])
+
+		vi.mocked(readFolders).mockResolvedValue([])
+
+		collection.forgetOwnCollection()
+
+		expect(await collection.readOwnCollection('ada')).toMatchObject({
+			records: { data: [added] },
+			folders: { data: [] },
+		})
+	})
+
+	it('are the same for the pages and the route handlers, which have a copy of the module each', async () => {
+		await collection.readOwnCollection('ada')
+
+		vi.resetModules()
+
+		const routes = await import('../../server/collection')
+
+		await routes.readOwnCollection('ada')
+
+		expect(readRecords).toHaveBeenCalledOnce()
+
+		routes.forgetOwnCollection()
+
+		await collection.readOwnCollection('ada')
+
+		expect(readRecords).toHaveBeenCalledTimes(2)
+	})
+
+	it('are those of the last read of the browser, after which no page reads them again', async () => {
+		await collection.readOwnCollection('ada')
+
+		vi.mocked(readRecords).mockResolvedValue([added])
+
+		vi.mocked(readFolders).mockResolvedValue([])
+
+		expect(await collection.refreshRecords()).toEqual([added])
+
+		expect(await collection.refreshFolders()).toEqual([])
+
+		expect(await collection.readOwnCollection('ada')).toMatchObject({
+			records: { data: [added] },
+			folders: { data: [] },
+		})
+
+		expect(readRecords).toHaveBeenCalledTimes(2)
+	})
+})
+
 describe('readSharedCollection', () => {
-	it('gives a public collection without the conditions and the notes, and reads it once', async () => {
+	it('gives the collection without the conditions and the notes, and reads it once', async () => {
 		const { mediaCondition: _media, sleeveCondition: _sleeve, notes: _notes, ...shown } = record
 
 		expect(await collection.readSharedCollection('ada')).toStrictEqual({
@@ -101,11 +173,7 @@ describe('readSharedCollection', () => {
 		expect(readRecords).toHaveBeenCalledOnce()
 	})
 
-	it('gives nothing for a private collection, or for that of another account', async () => {
-		vi.mocked(showsToStranger).mockResolvedValue(false)
-
-		expect(await collection.readSharedCollection('ada')).toBeUndefined()
-
+	it('gives nothing for the collection of another account', async () => {
 		expect(await collection.readSharedCollection('grace')).toBeUndefined()
 
 		expect(readRecords).not.toHaveBeenCalled()

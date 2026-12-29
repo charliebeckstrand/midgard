@@ -61,7 +61,7 @@ export function DiscogsDialog({ open, onOpenChange }: DiscogsDialogProps) {
 								Every 30 minutes. Visitors can see a change 5 minutes later.
 							</Part>
 
-							<Part heading="Privacy">Set on Discogs. Visitors never see conditions or notes.</Part>
+							<Part heading="Privacy">Visitors never see conditions or notes.</Part>
 						</Accordion>
 					</Stack>
 				</DialogBody>

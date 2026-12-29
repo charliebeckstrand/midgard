@@ -48,17 +48,15 @@ export async function generateMetadata({ params }: Pick<PageProps, 'params'>): P
 export const instant = false
 
 /** The collection as its owner sees it: the whole app. */
-function OwnPage({ own }: { own: OwnCollection }) {
-	const records = seed(own.records)
-
-	const folders = seed(own.folders)
+function OwnPage({ id, own }: { id: string; own: OwnCollection }) {
+	const { records, folders } = own
 
 	return (
 		<ServerListsProvider records={records} folders={folders}>
 			<FolderActionsProvider>
 				<RecordFinderProvider>
 					<RecordsLayout header={<VinylHeader user={own.user} />}>
-						<Collection records={records} folders={folders} sharing={own.sharing} />
+						<Collection records={records} folders={folders} shareId={id} />
 
 						<DiscogsNotice />
 					</RecordsLayout>
@@ -99,8 +97,8 @@ function SharedPage({ id, shared, user }: SharedPageProps) {
 
 /**
  * The page of one collection, at the same address for its owner and for the
- * people whom the owner gives the link to. A private collection has a page only
- * for its owner, so a guest goes to the sign-in, and back here after it.
+ * people whom the owner gives the link to. At the address of no collection, a
+ * guest goes to the sign-in, and another reader sees "not found".
  *
  * The page has no Suspense boundary. A boundary sends its content after the
  * shell, in a hidden segment, and React shows the segment in a later frame.
@@ -115,7 +113,7 @@ export default async function Page({ params, searchParams }: PageProps) {
 	if (own) {
 		return (
 			<CollectionSettingsProvider cookie={settings}>
-				<OwnPage own={own} />
+				<OwnPage id={id} own={own} />
 			</CollectionSettingsProvider>
 		)
 	}

@@ -1,10 +1,10 @@
-import { readFolders } from '@/server/discogs-collection'
+import { refreshFolders } from '@/server/collection'
 import { createFolder } from '@/server/discogs-edits'
 import { answerOwner, answerWrite, readFolderName } from '@/server/routes'
 
 /** Each folder of the collection, by name. */
 export function GET() {
-	return answerOwner(readFolders)
+	return answerOwner(refreshFolders)
 }
 
 /** Adds a folder with no record, and gives it. */

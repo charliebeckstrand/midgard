@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { Session } from 'auth'
 import { getSession, requireSession } from 'auth'
 import { renderToReadableStream } from 'react-dom/server.edge'
+import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Page, { generateMetadata } from '../../app/collection/[id]/page'
@@ -50,11 +51,11 @@ const ann = {
 /** Who asks for the page. */
 type Reader = 'the owner' | 'another user' | 'a guest'
 
-/** What the collection at the address has, and whether its owner shares it. */
-type Stored = { records?: VinylRecord[]; isPublic?: boolean }
+/** What the collection at the address has, or that no collection is there. */
+type Stored = { records?: VinylRecord[]; exists?: boolean }
 
 /** Answers the reads of the page for `reader`, as the server does. */
-function answer(reader: Reader, { records = [makeRecord()], isPublic = true }: Stored = {}) {
+function answer(reader: Reader, { records = [makeRecord()], exists = true }: Stored = {}) {
 	const session = reader === 'a guest' ? undefined : ann
 
 	vi.mocked(getSession).mockResolvedValue(session)
@@ -69,11 +70,11 @@ function answer(reader: Reader, { records = [makeRecord()], isPublic = true }: S
 
 	vi.mocked(readOwnCollection).mockResolvedValue(
 		reader === 'the owner'
-			? { ...lists, user: ann.user, sharing: { id: ID, isPublic } }
+			? { records: seed(records), folders: seed(FOLDERS), user: ann.user }
 			: undefined,
 	)
 
-	vi.mocked(readSharedCollection).mockResolvedValue(isPublic ? lists : undefined)
+	vi.mocked(readSharedCollection).mockResolvedValue(exists ? lists : undefined)
 }
 
 const open = (query = {}) =>
@@ -105,7 +106,7 @@ beforeEach(() => {
 
 describe('for its owner', () => {
 	it('shows the whole app, at the address of the collection', async () => {
-		answer('the owner', { isPublic: false })
+		answer('the owner')
 
 		render(await page())
 
@@ -121,6 +122,25 @@ describe('for its owner', () => {
 		)
 	})
 
+	it('shares the address of the page', async () => {
+		const writeText = vi.fn(async (_text: string) => {})
+
+		Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+
+		answer('the owner')
+
+		render(await page())
+
+		fireEvent.click(screen.getByRole('button', { name: 'More' }))
+
+		// In jsdom, the open menu hides itself, so its row has no name.
+		fireEvent.click(await screen.findByText('Share'))
+
+		await waitFor(() =>
+			expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/collection/${ID}`),
+		)
+	})
+
 	it('renders the records with the header, and has no loader', async () => {
 		answer('the owner')
 
@@ -132,6 +152,40 @@ describe('for its owner', () => {
 		expect(markup.getByRole('link', { name: /In Rainbows/ })).toBeInTheDocument()
 
 		expect(markup.queryByText('Loading your records')).not.toBeInTheDocument()
+	})
+
+	it('reads the lists again in the browser when those of the server are not new', async () => {
+		answer('the owner')
+
+		const own = await readOwnCollection(ID)
+
+		if (own === undefined) throw new Error('The owner has a collection.')
+
+		const added = makeRecord({ id: 'r2', title: 'Kid A' })
+
+		const request = vi.fn(async (url: string) =>
+			Response.json(url.endsWith('/records') ? [added] : FOLDERS),
+		)
+
+		vi.stubGlobal('fetch', request)
+
+		vi.mocked(readOwnCollection).mockResolvedValue({
+			...own,
+			records: { ...own.records, readAt: Date.now() - 60_000 },
+		})
+
+		const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })
+
+		render(
+			<QueryClientProvider client={client}>
+				<UIProvider>{await open()}</UIProvider>
+			</QueryClientProvider>,
+		)
+
+		expect(await screen.findByRole('link', { name: /Kid A/ })).toBeInTheDocument()
+
+		// The folders are new, so they need no read.
+		expect(request).toHaveBeenCalledOnce()
 	})
 
 	it('renders the view of the cookie on the server', async () => {
@@ -219,14 +273,14 @@ describe('for each other reader', () => {
 		)
 	})
 
-	it('tells another user that a private collection is not there', async () => {
-		answer('another user', { isPublic: false })
+	it('tells another user that no collection is there', async () => {
+		answer('another user', { exists: false })
 
 		await expect(open()).rejects.toBe(missing)
 	})
 
-	it('sends a guest to the sign-in for a private collection, and back to the same address', async () => {
-		answer('a guest', { isPublic: false })
+	it('sends a guest to the sign-in where no collection is, and back to the same address', async () => {
+		answer('a guest', { exists: false })
 
 		await expect(open({ genre: ['jazz', 'rock'], record: 'r1' })).rejects.toThrow(
 			`redirect to /login for /collection/${ID}?genre=jazz&genre=rock&record=r1`,

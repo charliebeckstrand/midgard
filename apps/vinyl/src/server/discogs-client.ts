@@ -1,4 +1,5 @@
 import { discogsToken } from 'shared/env'
+import { inProcess } from './in-process'
 import type { Priority } from './request-window'
 import { createRequestWindow } from './request-window'
 
@@ -16,8 +17,11 @@ const TRIES = 3
 /** The time that Discogs counts requests in, in milliseconds. */
 const MINUTE = 60_000
 
+/** The requests of a minute that an edit of many records leaves free. A reader can then open the page and some records while it runs. */
+const READER_TURNS = 10
+
 /** Discogs takes 60 requests in a minute with a token. The rest is for another client with the same token, such as a local server. */
-const nextTurn = createRequestWindow(50, MINUTE)
+const nextTurn = inProcess('turns', () => createRequestWindow(50, MINUTE, READER_TURNS))
 
 /** One request to Discogs. */
 export type DiscogsRequest = {
@@ -78,21 +82,4 @@ export async function askDiscogs(
 
 		if (response.status !== 429 || attempt === TRIES) throw new DiscogsError(response.status)
 	}
-}
-
-/**
- * Whether Discogs gives a resource to a person who is not signed in. The request
- * has no token, and Discogs counts it apart from the others.
- */
-export async function showsToStranger(path: string): Promise<boolean> {
-	const response = await fetch(`${DISCOGS}/${path}`, {
-		headers: { 'user-agent': USER_AGENT },
-		signal: AbortSignal.timeout(TIMEOUT_MS),
-	})
-
-	if (response.ok) return true
-
-	if (response.status === 401 || response.status === 403 || response.status === 404) return false
-
-	throw new DiscogsError(response.status)
 }

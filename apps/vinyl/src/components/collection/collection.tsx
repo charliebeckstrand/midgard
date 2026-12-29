@@ -20,7 +20,7 @@ import { useRecordSelection } from '../../hooks/use-record-selection'
 import { useSharedId } from '../../hooks/use-shared-id'
 import { useFolders } from '../../queries/folders-queries'
 import { useRecords } from '../../queries/records-queries'
-import type { Sharing, VinylFolder, VinylRecord } from '../../types'
+import type { VinylFolder, VinylRecord } from '../../types'
 import { scopeRecords } from '../../utilities/collection-scope'
 import { formatRecordCount } from '../../utilities/record-count'
 import { filterRecords } from '../../utilities/record-filter'
@@ -154,8 +154,8 @@ export type CollectionProps = {
 	records: Seed<VinylRecord[]>
 	/** The folders that the page read on the server. */
 	folders: Seed<VinylFolder[]>
-	/** How others reach the collection. A shared page leaves it out. */
-	sharing?: Sharing
+	/** The id of the collection, for the link that shares it. A shared page leaves it out. */
+	shareId?: string
 }
 
 /**
@@ -167,7 +167,7 @@ export type CollectionProps = {
 export function Collection({
 	records: storedRecords,
 	folders: storedFolders,
-	sharing,
+	shareId,
 }: CollectionProps) {
 	const { data: records } = useRecords(storedRecords)
 
@@ -240,7 +240,7 @@ export function Collection({
 				onViewChange={keepPlace}
 				onSelect={selection.active ? undefined : selection.start}
 				onSelectAll={() => selection.select(shown.map(({ id }) => id))}
-				sharing={sharing}
+				shareId={shareId}
 				onManageColumns={shown.length === 0 ? undefined : () => setManaging(true)}
 				records={shown}
 			/>
