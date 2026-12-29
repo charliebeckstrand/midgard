@@ -78,7 +78,10 @@ const mermaidPath = fileURLToPath(import.meta.resolve('mermaid/dist/mermaid.min.
 
 const browser = await chromium.launch()
 
-const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 1600, height: 1200 } })
+const page = await browser.newPage({
+	deviceScaleFactor: 2,
+	viewport: { width: 1600, height: 1200 },
+})
 
 await page.setContent(
 	'<!doctype html><body style="margin:0;background:#fff"><div id="out" style="display:inline-block;padding:32px;background:#fff"></div></body>',
@@ -126,7 +129,7 @@ for (const file of files) {
 		continue
 	}
 
-	const png = file.replace(/\.mmd$/, '') + '.png'
+	const png = `${file.replace(/\.mmd$/, '')}.png`
 
 	await page.locator('#out').screenshot({ path: png })
 

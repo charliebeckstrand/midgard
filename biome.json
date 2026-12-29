@@ -412,7 +412,7 @@
 				"packages/ui/src/docs/pages/**/*.tsx",
 				"packages/ui/src/docs/pages/**/page.ts",
 				"packages/ui/scripts/intl/loader.ts",
-				"**/*.config.ts",
+				"**/*.config.{ts,mjs}",
 				"**/*.d.ts"
 			],
 			"linter": {
@@ -779,6 +779,8 @@
 		"includes": [
 			"**/*.ts",
 			"**/*.tsx",
+			"**/*.mjs",
+			"**/*.mts",
 			"**/*.json",
 			"**/*.jsonc",
 			"**/*.css",
@@ -788,8 +790,7 @@
 			"!**/.turbo",
 			"!packages/ui/coverage",
 			"!**/next-env.d.ts",
-			"!.claude/worktrees",
-			"!.claude/skills"
+			"!.claude/worktrees"
 		],
 		"ignoreUnknown": true
 	},
