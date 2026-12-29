@@ -220,7 +220,7 @@ it('has a record with no stars under "Show more", and keeps their row there whil
 	expect(terms()).toEqual([...first, 'Rating'])
 })
 
-it('opens a record with its tracks, in a box that has their height', async () => {
+it('opens a record with its tracks', async () => {
 	const { client, update } = setup()
 
 	client.setQueryData(catalogKeys.release('united'), makeRelease())
@@ -236,15 +236,8 @@ it('opens a record with its tracks, in a box that has their height', async () =>
 
 	const box = within(drawer).getByRole('heading', { name: 'Tracks' }).parentElement
 
-	expect(box).not.toHaveClass('max-md:contain-size')
-
-	expect(box).not.toHaveClass('max-md:h-22')
-
 	// The cover stays at the top beside a list that is longer.
 	expect(box?.parentElement).toHaveClass('items-start')
-
-	// The body sees that these tracks make it scroll, so it is a tab stop only then.
-	expect(drawer.querySelector('[data-slot="drawer-body"]')).not.toHaveAttribute('tabindex')
 })
 
 it('shows a loader that is as high as one line while the tracks load', async () => {
@@ -263,7 +256,7 @@ it('shows a loader that is as high as one line while the tracks load', async () 
 	expect(loader?.parentElement).not.toHaveAttribute('data-slot', 'stack')
 })
 
-it('shows tracks that load later in the box of their loader, which has a height of its own on a phone, so the drawer does not move', async () => {
+it('has its full height on a phone while the tracks load, so they do not move the drawer', async () => {
 	let load = () => {}
 
 	vi.mocked(fetchRelease).mockReturnValue(
@@ -280,29 +273,24 @@ it('shows tracks that load later in the box of their loader, which has a height 
 
 	const box = screen.getByRole('heading', { name: 'Tracks' }).parentElement
 
-	// On a phone, the height is that of the heading, one line, and a part of the next one. On a wide
-	// screen, the list takes its height from the width of the box, which is that of the cover.
-	const steady = ['max-md:contain-size', 'max-md:h-22', 'lg:@container']
+	const body = box?.closest('[data-slot="drawer-body"]')
 
-	expect(box).toHaveClass(...steady)
+	// On a phone, the body asks for the height of the screen. On a wide screen, the list takes
+	// its height from the width of the box, which is that of the cover.
+	expect(body).toHaveClass('max-md:basis-[100dvh]')
+
+	expect(box).toHaveClass('lg:@container')
+
+	// The tracks give the box its height, so the body sees when they make it scroll, and is a tab stop only then.
+	expect(box).not.toHaveClass('max-md:contain-size')
+
+	expect(body).not.toHaveAttribute('tabindex')
 
 	load()
 
 	expect(box).toContainElement(await screen.findByText('15 Step'))
 
-	expect(box).toHaveClass(...steady)
-})
-
-it('lets the keyboard scroll the drawer to the tracks, also before they load', async () => {
-	vi.mocked(fetchRelease).mockReturnValue(new Promise(() => {}))
-
-	window.history.replaceState(null, '', '/?record=r1')
-
-	setup()
-
-	const loader = await screen.findByText('Loading tracks')
-
-	expect(loader.closest('[data-slot="drawer-body"]')).toHaveAttribute('tabindex', '0')
+	expect(body).toHaveClass('max-md:basis-[100dvh]')
 })
 
 it('tells that the tracks did not load', async () => {

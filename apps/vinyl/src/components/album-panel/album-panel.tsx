@@ -9,6 +9,7 @@ import {
 	BreadcrumbList,
 	BreadcrumbSeparator,
 } from 'ui/breadcrumb'
+import { cn } from 'ui/core'
 import type { DialogBodyProps, DialogFooterProps } from 'ui/dialog'
 import { DialogBody, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'ui/dialog'
 import { DrawerBody, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from 'ui/drawer'
@@ -79,9 +80,15 @@ export function AlbumHeader({ title, menu, children }: AlbumHeaderProps) {
 /** Props for {@link AlbumBody}. */
 export type AlbumBodyProps = DialogBodyProps
 
-/** The part of an album that scrolls. */
-export function AlbumBody(props: AlbumBodyProps) {
-	return useSearchReturn() ? <DialogBody {...props} /> : <DrawerBody {...props} />
+/**
+ * The part of an album that scrolls. On a phone, it asks for the height of the
+ * screen and gives back what the panel does not have. The panel thus has its full
+ * height from the start, and tracks that load later do not move it.
+ */
+export function AlbumBody({ className, ...props }: AlbumBodyProps) {
+	const Body = useSearchReturn() ? DialogBody : DrawerBody
+
+	return <Body {...props} className={cn('max-md:basis-[100dvh]', className)} />
 }
 
 /** Props for {@link AlbumFooter}. */

@@ -66,10 +66,6 @@ type RecordDetailsProps = {
 export function RecordDetails({ record, onLeave }: RecordDetailsProps) {
 	const read = useRecordTracks(record)
 
-	// Tracks that load later show in a box that keeps its height, so the panel does
-	// not move. The box also stays when they are there.
-	const [tracksReady] = useState(read.tracks !== undefined)
-
 	// The stars keep their row while the reader presses them, so the first press does not move them.
 	const [unrated] = useState(!record.rating)
 
@@ -81,15 +77,8 @@ export function RecordDetails({ record, onLeave }: RecordDetailsProps) {
 	const sharedRating = record.rating ? <SharedRating rating={record.rating} /> : undefined
 
 	return (
-		// The body does not see that a box of its own height makes it scroll. So it is a
-		// tab stop from the start, and the keyboard can scroll it.
-		<AlbumBody tabIndex={tracksReady ? undefined : 0}>
-			<RecordView
-				title={record.title}
-				cover={record.cover}
-				tracks={<ReadTracks {...read} />}
-				tracksReady={tracksReady}
-			>
+		<AlbumBody>
+			<RecordView title={record.title} cover={record.cover} tracks={<ReadTracks {...read} />}>
 				<RecordFacts
 					record={record}
 					folder={folder && <FolderLink {...folder} onFollow={onLeave} />}

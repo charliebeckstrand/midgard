@@ -48,8 +48,7 @@ export function ReleasePanel({
 				/>
 			</AlbumHeader>
 
-			{/* A tab stop from the start, as in the drawer of a record: the tracks can make it scroll. */}
-			<AlbumBody tabIndex={0}>
+			<AlbumBody>
 				<ReleaseDetails album={album} {...choice} />
 			</AlbumBody>
 
