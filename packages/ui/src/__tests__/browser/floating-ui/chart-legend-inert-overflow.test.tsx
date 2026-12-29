@@ -91,14 +91,17 @@ describe('inert chart legend overflow (real browser)', () => {
 		{ q: 'Q1', ...Object.fromEntries(names.map((name) => [name, 10])) },
 	]
 
-	it('strikes through and dims the key of a series that is hidden', async () => {
+	it.each([
+		['key', true],
+		['switch', false],
+	])('strikes through and dims the %s of a series that is hidden', async (_entry, inert) => {
 		renderUI(
 			<BarChart
 				aria-label="Votes"
 				data={votes}
 				series={names.map((name) => ({ xKey: 'q', yKey: name, yName: name }))}
 				hiddenItems={new Set(['PL', 'PDT'])}
-				legend={{ inert: true }}
+				legend={{ inert }}
 				width={345}
 				height={220}
 			/>,
@@ -106,9 +109,11 @@ describe('inert chart legend overflow (real browser)', () => {
 
 		await userEvent.click(await chip())
 
-		await screen.findByRole('list')
+		const list = await waitFor(() => getSlot(document, 'chart-legend-overflow'))
 
-		const looks = screen.getAllByRole('listitem').map((item) => ({
+		const slot = inert ? 'chart-legend-key' : 'chart-legend-item'
+
+		const looks = allBySlot(list, slot).map((item) => ({
 			off: item.textContent === 'PL' || item.textContent === 'PDT',
 			struck: getComputedStyle(getSlot(item, 'text')).textDecorationLine === 'line-through',
 			opacity: getComputedStyle(getSlot(item, 'swatch')).opacity,

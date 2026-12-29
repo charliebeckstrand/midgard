@@ -346,13 +346,6 @@ function useLegendFit(
 /** The series switches of a row, in render order. @internal */
 const ROW_CONTROLS = 'button[data-slot="chart-legend-item"]'
 
-/** The controls that show more entries, which an inert legend keeps live. @internal */
-const REVEAL_CONTROLS =
-	'button[data-slot="chart-legend-page"], button[data-slot="chart-legend-more"]'
-
-/** Each control of a legend, which the arrow keys move between. @internal */
-const LEGEND_CONTROLS = `${ROW_CONTROLS}, button[data-slot="chart-legend-reference"], ${REVEAL_CONTROLS}`
-
 /**
  * The side that the tooltip of a truncated name opens on, by the placement of
  * the legend. A row opens it above the entry. A side panel lists its entries
@@ -1345,15 +1338,19 @@ export function ChartLegend({
 	}
 
 	const toolbarProps = useLegendToolbar(ref, {
-		...legendControls({
-			inert,
-			entries: items.length + references.length,
-			folded: series.overflow.length > 0 || pages.count > 1,
-		}),
+		itemSelector: [
+			'button[data-slot="chart-legend-item"]',
+			'button[data-slot="chart-legend-page"]',
+			'button[data-slot="chart-legend-reference"]',
+			'button[data-slot="chart-legend-more"]',
+		].join(', '),
 		// A `beside` panel is a row under the plot below `@sm`, so it roves on the
 		// axis of the layout that the fit reads.
 		orientation: panel && (!beside || series.grid) ? 'vertical' : 'horizontal',
 		label: intl.formatMessage(plotMessages.legend),
+		interactive: inert
+			? hidesEntries(series.overflow, pages)
+			: items.length + references.length > 0,
 	})
 
 	const renderEntry = (item: ChartLegendItem, ghost: boolean) => (
@@ -1490,25 +1487,13 @@ export function ChartLegend({
 }
 
 /**
- * The controls of a legend that take the focus, as a selector, and whether it
- * holds one. Each entry is a control, except in an inert legend, where only the
- * controls that show more entries are.
+ * Whether a legend folds entries into a `+N` chip or into pages. The chip and
+ * the page buttons are the only live controls of an inert legend.
  *
- * @param folded - The legend has a `+N` chip or page buttons.
  * @internal
  */
-function legendControls({
-	inert,
-	entries,
-	folded,
-}: {
-	inert: boolean
-	entries: number
-	folded: boolean
-}): { itemSelector: string; interactive: boolean } {
-	return inert
-		? { itemSelector: REVEAL_CONTROLS, interactive: folded }
-		: { itemSelector: LEGEND_CONTROLS, interactive: entries > 0 }
+function hidesEntries(overflow: readonly ChartLegendItem[], pages: LegendPages): boolean {
+	return overflow.length > 0 || pages.count > 1
 }
 
 /**
