@@ -276,6 +276,9 @@ describe('the search', () => {
 		await screen.findByRole('option', { name: 'Scan a barcode' })
 
 		expect(screen.getAllByRole('option')).toHaveLength(1)
+
+		// The foot of the page has the credit of Discogs.
+		expect(screen.queryByText(/Data provided by/)).toBeNull()
 	})
 
 	it('lists the albums alone', async () => {

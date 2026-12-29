@@ -315,19 +315,12 @@ it('tells that the tracks did not load', async () => {
 	expect(await screen.findByText("Couldn't load the tracks.")).toHaveAttribute('role', 'status')
 })
 
-it('links the credit of a record to the page of its release', async () => {
+it('has no credit of Discogs in a record, because the foot of the page has it', async () => {
 	window.history.replaceState(null, '', '/?record=r1')
 
 	setup()
 
-	const credit = within(await screen.findByRole('dialog')).getByRole('link', {
-		name: 'Data provided by Discogs.',
-	})
-
-	expect(credit).toHaveAttribute('href', 'https://www.discogs.com/release/united')
-
-	// The terms of Discogs refuse a link that tells a search engine not to follow it.
-	expect(credit.getAttribute('rel') ?? '').not.toContain('nofollow')
+	expect(within(await screen.findByRole('dialog')).queryByText(/Data provided by/)).toBeNull()
 })
 
 it('starts with the search and the scanner when the collection has no record', () => {

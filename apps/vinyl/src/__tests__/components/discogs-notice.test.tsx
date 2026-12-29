@@ -1,14 +1,18 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { DiscogsNotice } from '../../components/discogs-credit'
+import { DiscogsNotice } from '../../components/discogs-notice'
 
 it('opens the notice and the link that the terms of Discogs ask for', async () => {
 	render(<DiscogsNotice path="user/ada/collection" />)
 
+	const button = screen.getByRole('button', { name: 'Data provided by Discogs' })
+
+	expect(button.parentElement).toHaveClass('sticky', 'bottom-0')
+
 	expect(screen.queryByRole('dialog')).toBeNull()
 
-	fireEvent.click(screen.getByRole('button', { name: 'Data provided by Discogs' }))
+	fireEvent.click(button)
 
 	const dialog = within(await screen.findByRole('dialog', { name: 'About the data' }))
 

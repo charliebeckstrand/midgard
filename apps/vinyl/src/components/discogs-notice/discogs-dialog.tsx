@@ -28,7 +28,7 @@ function Part({ heading, children }: { heading: string; children: ReactNode }) {
 /**
  * Where the data of the app comes from. The first section has the notice that
  * the terms of Discogs ask for, word for word, and the credit with its link. It
- * is open when the dialog opens.
+ * is open when the dialog opens, because the terms ask for a prominent notice.
  */
 export function DiscogsDialog({ open, onOpenChange, path }: DiscogsDialogProps) {
 	return (
@@ -63,7 +63,7 @@ export function DiscogsDialog({ open, onOpenChange, path }: DiscogsDialogProps) 
 								here changes the collection on Discogs.
 							</p>
 
-							<p>Vinyl has no copy of its own.</p>
+							<p>Vinyl has no database of its own.</p>
 						</Part>
 
 						<Part heading="Covers">
@@ -79,7 +79,7 @@ export function DiscogsDialog({ open, onOpenChange, path }: DiscogsDialogProps) 
 
 						<Part heading="Privacy">
 							<p>
-								Visitors see this page only while the collection is public on Discogs. They never
+								This page follows the privacy setting of the collection on Discogs. Visitors never
 								see conditions or notes.
 							</p>
 						</Part>
