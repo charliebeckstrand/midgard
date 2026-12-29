@@ -356,6 +356,20 @@ it('loads the other pressings while the pressing still loads', async () => {
 	await answer()
 })
 
+it('has the loader also after the pressing fails, while the others load', async () => {
+	vi.mocked(fetchRelease).mockRejectedValue(new RequestError('No such record.', 404))
+
+	vi.mocked(fetchAlbum).mockReturnValue(new Promise(() => {}))
+
+	setup()
+
+	await screen.findByText("Couldn't load the tracks.")
+
+	fireEvent.click(screen.getByRole('combobox', { name: 'Pressing' }))
+
+	expect(await screen.findByText('Loading pressings')).toBeInTheDocument()
+})
+
 it('has no loader in the list after the pressing fails', async () => {
 	vi.mocked(fetchRelease).mockRejectedValue(new RequestError('No such record.', 404))
 

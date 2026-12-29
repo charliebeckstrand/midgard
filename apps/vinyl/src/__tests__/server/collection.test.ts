@@ -101,7 +101,8 @@ describe('the lists that the server keeps for the owner', () => {
 
 		await collection.readOwnCollection('ada')
 
-		vi.setSystemTime(60_000)
+		// A visitor would now cause a new read of the privacy setting. The owner does not wait for one.
+		vi.setSystemTime(10 * 60 * 1000)
 
 		const own = await collection.readOwnCollection('ada')
 
@@ -110,6 +111,8 @@ describe('the lists that the server keeps for the owner', () => {
 		expect(readRecords).toHaveBeenCalledOnce()
 
 		expect(readFolders).toHaveBeenCalledOnce()
+
+		expect(showsToStranger).toHaveBeenCalledOnce()
 
 		vi.setSystemTime(4 * 60 * 60 * 1000)
 
