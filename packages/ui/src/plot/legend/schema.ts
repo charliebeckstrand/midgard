@@ -24,9 +24,11 @@ export type ChartLegendPlacement = 'top' | 'bottom' | 'left' | 'right'
  * and whether the legend is `inert` together. The bare boolean (show at the
  * default placement, or drop it) and bare placement string still work. The
  * object is only needed to make the legend a static key. An inert legend keeps
- * its swatches and labels, but sheds every control. There is no series toggle,
- * no hover or focus emphasis, and no tab stop. It is the identity channel
- * without the switchboard, for a print view or a read-only report.
+ * its swatches and labels, but sheds every switch. There is no series toggle,
+ * and no hover or focus emphasis. It is the identity channel
+ * without the switchboard, for a print view or a read-only report. Entries that
+ * do not fit still open from the `+N` chip or the page buttons of a side panel,
+ * which are then its only tab stop.
  */
 export type ChartLegendOptions = {
 	/**
@@ -36,8 +38,8 @@ export type ChartLegendOptions = {
 	 */
 	placement?: ChartLegendPlacement
 	/**
-	 * Render the legend as a static key: swatches and labels, but no toggle,
-	 * emphasis, or tab stop.
+	 * Render the legend as a static key: swatches and labels, but no toggle and
+	 * no emphasis. A `+N` chip or the page buttons stay live.
 	 * @defaultValue false
 	 */
 	inert?: boolean

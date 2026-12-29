@@ -93,4 +93,38 @@ describe('chart legend pager focus (real browser)', () => {
 
 		expect(sentence?.previousElementSibling).toHaveTextContent('1 / 2')
 	})
+
+	it('pages the entries of an inert legend, which take no focus', async () => {
+		const { container } = renderUI(
+			<BarChart
+				aria-label="Traffic by source"
+				data={data}
+				series={series}
+				width={640}
+				height={320}
+				legend={{ placement: 'right', inert: true }}
+			/>,
+		)
+
+		const next = screen.getByRole('button', { name: 'Next legend entries' })
+
+		await userEvent.click(next)
+		await waitFor(() =>
+			expect(getSlot(container, 'chart-legend-pagination')).toHaveTextContent('2 / 2'),
+		)
+
+		const entry = getSlot(container, 'chart-legend-item')
+
+		entry.focus()
+
+		expect(document.activeElement).not.toBe(entry)
+
+		// The page buttons are one Tab stop, and the arrow keys move between them.
+		next.focus()
+		await userEvent.keyboard('{ArrowUp}')
+
+		expect(document.activeElement).toBe(
+			screen.getByRole('button', { name: 'Previous legend entries' }),
+		)
+	})
 })

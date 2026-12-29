@@ -170,8 +170,9 @@ describe('SeatChart', () => {
 			'Republicans',
 		])
 
-		// An inert legend keeps its entries out of the tab order and the tree of controls.
-		expect(bySlot(container, 'chart-legend')).toHaveAttribute('inert')
+		// An inert entry is out of the tab order and the tree of controls.
+		for (const item of allBySlot(container, 'chart-legend-item'))
+			expect(item).toHaveAttribute('inert')
 	})
 
 	it('keys a hollow group with a frame and the rest with a fill', () => {

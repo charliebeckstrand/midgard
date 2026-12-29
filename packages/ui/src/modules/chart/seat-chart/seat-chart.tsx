@@ -34,10 +34,12 @@ import { sliceLegendItems } from '../engine/chart-legend/items'
 import { ChartLegend } from '../engine/chart-legend/legend'
 import { usePrepaint } from '../engine/chart-prepaint/use-prepaint'
 import { readoutCell, readoutRow } from '../engine/chart-series'
+import type { ChartPolicy } from '../engine/chart-tier'
 import { resolveTooltip } from '../engine/chart-tooltip'
 import type { ChartMarkRef } from '../engine/context'
 import { useChartFullscreen } from '../engine/context'
 import type { ChartBaseProps, ChartReadout } from '../engine/types'
+import type { ChartFrameBox } from '../engine/use-chart-frame-sizing'
 import { useChartFrameSizing } from '../engine/use-chart-frame-sizing'
 import { useChartMenuReadsMark } from '../engine/use-chart-menu'
 import { markTargetAt } from '../engine/use-chart-pointer'
@@ -149,6 +151,20 @@ function ignoreToggle(_index: number): void {}
 /** How far from a seat the pointer still names it, in seat radii. @internal */
 const SEAT_REACH = 2.5
 
+/**
+ * The row cap of the key, or `undefined` for none. The cap keeps the legend from
+ * taking the height of the plot. A plot with a pixel height gives none to the
+ * legend, so its key wraps to each group.
+ *
+ * @internal
+ */
+function legendMaxRows(
+	{ fill, aspect }: Pick<ChartFrameBox, 'fill' | 'aspect'>,
+	{ legendRows }: Pick<ChartPolicy, 'legendRows'>,
+): number | undefined {
+	return fill || aspect !== undefined ? legendRows : undefined
+}
+
 /** The seats of a group as a whole count of zero or more. @internal */
 function seatCount(group: SeatChartGroup): number {
 	return Number.isFinite(group.seats) ? Math.max(0, Math.floor(group.seats)) : 0
@@ -167,8 +183,11 @@ function seatCount(group: SeatChartGroup): number {
  * The chart reuses the frame of the Chart module: the legend names each group,
  * the tooltip reads the group under the pointer, and a visually-hidden data
  * table lists the seats of each group. The legend is a key, with no switches,
- * because a group that leaves would move every seat of the chamber. The plot is
- * one tab stop, and the arrow keys walk the groups. The context menu offers the
+ * because a group that leaves would move every seat of the chamber. With a pixel
+ * `height`, the key wraps to as many rows as its groups need, and the chart gets
+ * taller. Else the key shares the box of the plot, and the groups that do not fit
+ * open from a `+N` chip. A side legend shows them in pages. The plot is one tab
+ * stop, and the arrow keys walk the groups. The context menu offers the
  * fullscreen view, the data, and the downloads.
  *
  * The first paint draws the seats, the label, and the content of the hole
@@ -398,7 +417,7 @@ export function SeatChart(props: SeatChartProps) {
 						onToggle={ignoreToggle}
 						placement={resolvedLegend.placement}
 						panel={aside}
-						maxRows={policy.legendRows}
+						maxRows={legendMaxRows(frame, policy)}
 						inert
 					/>
 				)

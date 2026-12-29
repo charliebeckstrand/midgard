@@ -1,6 +1,7 @@
 'use client'
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useComposedRefs } from 'motion/react'
 import type { CSSProperties, ComponentProps, ReactNode, RefObject } from 'react'
 import { memo, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '../../../../components/button'
@@ -11,6 +12,7 @@ import { ariaAttr } from '../../../../core/aria-attr'
 import { cn } from '../../../../core/cn'
 import { dataAttr } from '../../../../core/data-attr'
 import { useReportedChange } from '../../../../hooks/use-reported-change'
+import { useScrollRegion } from '../../../../hooks/use-scroll-region'
 import { useStableEvent } from '../../../../hooks/use-stable-event'
 import { LEGEND_TOUCH_ROWS, LegendSwitch } from '../../../../plot/legend/legend-switch'
 import type { ChartLegendPlacement } from '../../../../plot/legend/schema'
@@ -211,6 +213,8 @@ function sameLayout(a: LegendLayout, b: LegendLayout): boolean {
  * fall to the document body. The hook keeps the focused control of the row
  * before each cut. After the commit, when that control is gone, it moves the
  * focus back into the row ({@link findReseatTarget}) and calls `onFocusLost`.
+ * An inert legend whose entries all fit has no control, so there the focus of
+ * the chip goes with the chip.
  *
  * @param list - The series switches in render order. A change of their labels
  * measures again.
@@ -390,6 +394,8 @@ type ChartLegendEntryProps = ChartLegendItem & {
 	 * @defaultValue false
 	 */
 	ghost?: boolean
+	/** The entry is a static key: it takes no press, no emphasis, and no focus. */
+	inert: boolean
 }
 
 /**
@@ -417,6 +423,7 @@ const ChartLegendEntry = memo(function ChartLegendEntry({
 	onToggle,
 	emphasis,
 	ghost = false,
+	inert,
 	...item
 }: ChartLegendEntryProps) {
 	return (
@@ -425,6 +432,7 @@ const ChartLegendEntry = memo(function ChartLegendEntry({
 			off={off}
 			label={item.label}
 			ghost={ghost}
+			inert={inert}
 			className={cn(
 				panel && 'min-w-0',
 				panel && (beside ? '@sm:w-full @sm:justify-start' : 'w-full justify-start'),
@@ -485,7 +493,7 @@ function ChartLegendDetail({ text, room = [] }: ChartLegendDetailProps) {
 /** Props for {@link ChartLegendOverflowSwitch}. @internal */
 type ChartLegendOverflowSwitchProps = Omit<
 	ChartLegendEntryProps,
-	'panel' | 'beside' | 'ghost' | 'detailRoom' | 'revealPlacement'
+	'panel' | 'beside' | 'ghost' | 'inert' | 'detailRoom' | 'revealPlacement'
 >
 
 /**
@@ -519,6 +527,20 @@ function ChartLegendOverflowSwitch({
 			onClick={() => onToggle(item.index)}
 			{...emphasis.bind(item.index)}
 		>
+			<ChartLegendOverflowEntry {...item} texture={texture} />
+		</Button>
+	)
+}
+
+/**
+ * The swatch, the label, and the readout of one entry in the `+N` popover. A
+ * switch and a key of an inert legend show the same parts.
+ *
+ * @internal
+ */
+function ChartLegendOverflowEntry({ texture, ...item }: ChartLegendItem & { texture: boolean }) {
+	return (
+		<>
 			<ChartLegendSwatch {...item} active={texture} />
 
 			<Text
@@ -535,8 +557,65 @@ function ChartLegendOverflowSwitch({
 					{item.detail}
 				</Text>
 			)}
-		</Button>
+		</>
 	)
+}
+
+/** Props for {@link ChartLegendOverflowList}. @internal */
+type ChartLegendOverflowListProps = {
+	/** The entries that do not fit. */
+	items: ChartLegendItem[]
+	/** The entries are keys, with no switches. */
+	inert: boolean
+	/** The indexes of the entries that are toggled off. */
+	hidden: ReadonlySet<number>
+	texture: boolean
+	onToggle: (index: number) => void
+	emphasis: LegendEmphasis<number>
+}
+
+/**
+ * The entries in the `+N` popover: a switch for each, or a list of keys in an
+ * inert legend. An `inert` switch is not in the accessibility tree, so the keys
+ * are plain list items, which a screen reader reads.
+ *
+ * @internal
+ */
+function ChartLegendOverflowList({
+	items,
+	inert,
+	hidden,
+	texture,
+	onToggle,
+	emphasis,
+}: ChartLegendOverflowListProps) {
+	if (inert) {
+		return (
+			<ul className="flex flex-col gap-2 px-2 py-1">
+				{items.map((item) => (
+					<li
+						key={item.index}
+						data-slot="chart-legend-key"
+						data-off={dataAttr(hidden.has(item.index))}
+						className="flex min-w-0 items-center gap-2"
+					>
+						<ChartLegendOverflowEntry {...item} texture={texture} />
+					</li>
+				))}
+			</ul>
+		)
+	}
+
+	return items.map((item) => (
+		<ChartLegendOverflowSwitch
+			key={item.index}
+			{...item}
+			off={hidden.has(item.index)}
+			texture={texture}
+			onToggle={onToggle}
+			emphasis={emphasis}
+		/>
+	))
 }
 
 /** Props for {@link ChartLegendReferenceSwitch}. @internal */
@@ -745,7 +824,7 @@ export type ChartLegendProps = {
 	 * column.
 	 * Below `@sm`, the panel is a centered row under the plot that wraps to two
 	 * rows. Either way, the switches that do not fit fold into a `+N` chip,
-	 * which opens the rest as a popover switchboard. It holds the series alone,
+	 * which opens the rest in a popover. It holds the series alone,
 	 * with no References section.
 	 * @defaultValue false
 	 */
@@ -760,8 +839,8 @@ export type ChartLegendProps = {
 	detailRoom?: string[]
 	/**
 	 * The stacked (wrap-row) band's row cap from the frame's tier. Past it the
-	 * overflow controls collapse into a `+N` chip, opening the rest as a popover
-	 * switchboard. The band therefore never takes unbounded height from the aspect
+	 * overflow controls collapse into a `+N` chip, opening the rest in a
+	 * popover. The band therefore never takes unbounded height from the aspect
 	 * box. Until the first fit, a container query gives the band its rows and
 	 * its cut at the width of the chart (`fit-rules.ts`), so the server
 	 * paint shows the switches and the chip that the fit keeps. After the fit, it
@@ -771,8 +850,10 @@ export type ChartLegendProps = {
 	 */
 	maxRows?: number
 	/**
-	 * Renders as a static key: the swatches and labels, but no series toggle,
-	 * emphasis, or tab stop. It is the identity channel without the switchboard.
+	 * Renders as a static key: the swatches and labels, but no series toggle or
+	 * emphasis. It is the identity channel without the switchboard. The controls
+	 * that show more entries stay live: the `+N` chip, whose popover lists keys,
+	 * and the page buttons of a side panel. A legend with neither has no tab stop.
 	 * @defaultValue false
 	 */
 	inert?: boolean
@@ -872,13 +953,19 @@ type LegendOverflowProps = {
 
 /**
  * The `+N` chip of a capped row, opening the controls that do not fit as a
- * popover switchboard. The popover is a roomy surface, so a long label wraps,
- * and a deep overflow scrolls rather than paginating.
+ * popover: a switch for each, or a list of keys in an inert legend. The popover
+ * is a roomy surface, so a long label wraps, and a deep overflow scrolls rather than paginating.
  *
  * @internal
  */
 function LegendOverflow({ count, listRef, onClose, children }: LegendOverflowProps) {
 	const intl = useIntl()
+
+	// The keys of an inert legend hold no control, so a long list of them is a
+	// Tab stop while it scrolls.
+	const scrollRegionRef = useScrollRegion({ onlyWithoutControls: true })
+
+	const setList = useComposedRefs(listRef, scrollRegionRef)
 
 	return (
 		<Popover
@@ -904,7 +991,7 @@ function LegendOverflow({ count, listRef, onClose, children }: LegendOverflowPro
 
 			<PopoverContent initialFocus aria-label={intl.formatMessage(chartMessages.moreEntries)}>
 				<div
-					ref={listRef}
+					ref={setList}
 					data-slot="chart-legend-overflow"
 					className={cn(k.legend.overflow, LEGEND_TOUCH_ROWS)}
 				>
@@ -1180,6 +1267,10 @@ export function ChartLegendReferences({
  * click's lingering focus therefore dims nothing without a visible ring to
  * explain it. So does the focus a backgrounded tab re-fires on return.
  *
+ * In an `inert` legend, each entry is a key and takes no input. The page
+ * buttons and the `+N` chip stay live, because they are the only way to the
+ * entries that do not fit.
+ *
  * A side panel puts the reference lines in a References section under the
  * series, with a heading on each section. As chips or as notes
  * ({@link ChartLegendNote}), the entries are switches ({@link useReferenceChips}). A stacked legend holds the series alone, and the
@@ -1257,7 +1348,9 @@ export function ChartLegend({
 		// axis of the layout that the fit reads.
 		orientation: panel && (!beside || series.grid) ? 'vertical' : 'horizontal',
 		label: intl.formatMessage(plotMessages.legend),
-		interactive: !inert && items.length + references.length > 0,
+		interactive: inert
+			? hidesEntries(series.overflow, pages)
+			: items.length + references.length > 0,
 	})
 
 	const renderEntry = (item: ChartLegendItem, ghost: boolean) => (
@@ -1271,6 +1364,7 @@ export function ChartLegend({
 			detailRoom={detailRoom}
 			revealPlacement={REVEAL_PLACEMENT[placement]}
 			ghost={ghost}
+			inert={inert}
 			onToggle={onToggle}
 			emphasis={emphasis}
 		/>
@@ -1286,22 +1380,20 @@ export function ChartLegend({
 					listRef={overflowRef}
 					onClose={closeOverflow}
 				>
-					{series.overflow.map((item) => (
-						<ChartLegendOverflowSwitch
-							key={item.index}
-							{...item}
-							off={hidden.has(item.index)}
-							texture={texture}
-							onToggle={onToggle}
-							emphasis={emphasis}
-						/>
-					))}
+					<ChartLegendOverflowList
+						items={series.overflow}
+						inert={inert}
+						hidden={hidden}
+						texture={texture}
+						onToggle={onToggle}
+						emphasis={emphasis}
+					/>
 				</LegendOverflow>
 			)}
 		</>
 	)
 
-	const rootProps = { ref, 'data-slot': 'chart-legend', inert, ...toolbarProps }
+	const rootProps = { ref, 'data-slot': 'chart-legend', ...toolbarProps }
 
 	const beforeFit = legendBeforeFit({
 		id: rangeId,
@@ -1342,6 +1434,7 @@ export function ChartLegend({
 					)
 				}
 				seriesControls={seriesControls}
+				inertReferences={inert}
 				referenceControls={
 					references.length > 0 && (
 						<ReferenceEntries
@@ -1391,6 +1484,16 @@ export function ChartLegend({
 			{legend}
 		</div>
 	)
+}
+
+/**
+ * Whether a legend folds entries into a `+N` chip or into pages. The chip and
+ * the page buttons are the only live controls of an inert legend.
+ *
+ * @internal
+ */
+function hidesEntries(overflow: readonly ChartLegendItem[], pages: LegendPages): boolean {
+	return overflow.length > 0 || pages.count > 1
 }
 
 /**
@@ -1581,6 +1684,8 @@ type ChartLegendPanelProps = {
 	seriesControls: ReactNode
 	/** The entries of the References section. Absent, the panel shows no headings. */
 	referenceControls: ReactNode
+	/** The legend is a static key, so the reference entries take no input. */
+	inertReferences: boolean
 }
 
 /**
@@ -1594,6 +1699,7 @@ function ChartLegendPanel({
 	pagination,
 	seriesControls,
 	referenceControls,
+	inertReferences,
 }: ChartLegendPanelProps) {
 	const intl = useIntl()
 
@@ -1624,6 +1730,7 @@ function ChartLegendPanel({
 					<LegendSection
 						heading={intl.formatMessage(chartMessages.references)}
 						slot="chart-legend-references"
+						inert={inertReferences}
 					>
 						{referenceControls}
 					</LegendSection>
@@ -1639,6 +1746,11 @@ type LegendSectionProps = {
 	heading?: string
 	/** The `data-slot` of the column. */
 	slot: string
+	/**
+	 * The entries take no input.
+	 * @defaultValue false
+	 */
+	inert?: boolean
 	children: ReactNode
 }
 
@@ -1648,7 +1760,7 @@ type LegendSectionProps = {
  *
  * @internal
  */
-function LegendSection({ heading, slot, children }: LegendSectionProps) {
+function LegendSection({ heading, slot, inert = false, children }: LegendSectionProps) {
 	return (
 		<>
 			{heading && (
@@ -1665,6 +1777,7 @@ function LegendSection({ heading, slot, children }: LegendSectionProps) {
 
 			<div
 				data-slot={slot}
+				inert={inert}
 				className={cn('flex w-full min-w-0 flex-col items-start', LEGEND_TOUCH_ROWS)}
 			>
 				{children}
