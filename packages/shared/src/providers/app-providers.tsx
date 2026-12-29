@@ -62,7 +62,8 @@ type AppProvidersProps = {
  * the link paints as before. Each Suspense boundary of a page streams after the
  * shell, as before.
  *
- * A reload starts at the top of the page (`useReloadAtTop`).
+ * In a browser with the Navigation API, a reload starts at the top of the page
+ * (`useReloadAtTop`).
  *
  * @remarks Top-level context per CONVENTIONS.md §6.1. Render it from the root
  * layout, in a `<body>` whose `<html>` has `suppressHydrationWarning`: the

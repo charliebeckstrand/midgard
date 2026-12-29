@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
 
 /**
- * Starts each reload of the page at the top. On a reload, WebKit restores the
- * scroll only when the load is complete, and Firefox can do so after the first
- * paint. The reader then sees the top of the page first, and a jump. The server
- * does not know the scroll, so the first paint cannot have it.
+ * Starts each reload of the page at the top, in a browser with the Navigation
+ * API. On a reload, WebKit restores the scroll only when the load is complete,
+ * and Firefox can do so after the first paint. The reader then sees the top of
+ * the page first, and a jump. The server does not know the scroll, so the first
+ * paint cannot have it.
  *
  * The hook turns off the restoration of the browser when the reader leaves
  * the document. A navigation in the app turns it on again before the entry
