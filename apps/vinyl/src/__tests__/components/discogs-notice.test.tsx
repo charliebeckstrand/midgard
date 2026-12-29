@@ -8,7 +8,7 @@ it('opens the notice and the link that the terms of Discogs ask for', async () =
 
 	const button = screen.getByRole('button', { name: 'Data provided by Discogs' })
 
-	expect(button.parentElement).toHaveClass('sticky', 'bottom-0')
+	expect(button.parentElement).toHaveClass('sticky', 'bottom-0', 'pt-4')
 
 	expect(screen.queryByRole('dialog')).toBeNull()
 
