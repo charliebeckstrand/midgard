@@ -125,6 +125,7 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 						<Flex gap="sm" align="center" className="min-w-0">
 							<BreadcrumbList className="text-base/7">
 								{shown?.steps.map((step, index) => (
+									// biome-ignore lint/suspicious/noArrayIndexKey: the trail grows and shrinks only at its tail
 									<Fragment key={index}>
 										{index > 0 ? <BreadcrumbSeparator /> : null}
 
