@@ -14,7 +14,7 @@ import { useToast } from 'ui/toast'
 import { catalogs } from '../locale/catalogs'
 import { DEFAULT_LOCALE } from '../locale/locales'
 import { createAppQueryClient } from './query-client'
-import { useReloadAtTop } from './use-reload-at-top'
+import { useScrollToTop } from './use-scroll-to-top'
 
 /** The id of the mark at the end of the shell, which the render-blocking link names. */
 const SHELL_END = 'shell-end'
@@ -62,8 +62,7 @@ type AppProvidersProps = {
  * the link paints as before. Each Suspense boundary of a page streams after the
  * shell, as before.
  *
- * In a browser with the Navigation API, a reload starts at the top of the page
- * (`useReloadAtTop`).
+ * A page that loads again starts at the top ({@link useScrollToTop}).
  *
  * @remarks Top-level context per CONVENTIONS.md §6.1. Render it from the root
  * layout, in a `<body>` whose `<html>` has `suppressHydrationWarning`: the
@@ -72,7 +71,7 @@ type AppProvidersProps = {
  * on the server never shares a cache between requests.
  */
 export function AppProviders({ dateFormat, children }: AppProvidersProps) {
-	useReloadAtTop()
+	useScrollToTop()
 
 	return (
 		<>
