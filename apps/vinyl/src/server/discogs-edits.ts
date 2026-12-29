@@ -1,5 +1,5 @@
 import type { RecordChange, RecordRef, VinylFolder } from '../types'
-import { askDiscogs } from './discogs-client'
+import { DiscogsError, askDiscogs } from './discogs-client'
 import { collectionPath, copyPath, ratingPath } from './discogs-collection'
 import { FIELD_IDS, GRADE_OPTIONS, NO_FOLDER_ID } from './discogs-reader'
 import type { Priority } from './request-window'
@@ -14,6 +14,19 @@ export async function addRecord(releaseId: string, folderId?: string): Promise<s
 }
 
 /**
+ * Removes a rating or a folder. One that is gone is no error, because Discogs has
+ * it in one place only. A copy can be in another folder, so its removal does not
+ * use this.
+ */
+async function removeOnly(path: string): Promise<void> {
+	try {
+		await askDiscogs(path, { method: 'DELETE' })
+	} catch (error) {
+		if (!(error instanceof DiscogsError && error.status === 404)) throw error
+	}
+}
+
+/**
  * Writes the fields of `change`, and no other one. Discogs takes a rating of 0
  * for a record and changes nothing, so the release loses its rating in its place.
  */
@@ -23,7 +36,7 @@ export async function changeRecord(ref: RecordRef, change: RecordChange): Promis
 	const { rating, mediaCondition, sleeveCondition, notes } = change
 
 	if (rating === 0) {
-		await askDiscogs(await ratingPath(ref.releaseId), { method: 'DELETE' })
+		await removeOnly(await ratingPath(ref.releaseId))
 	} else if (rating !== undefined) {
 		await askDiscogs(path, { method: 'POST', body: { rating } })
 	}
@@ -95,5 +108,5 @@ export async function renameFolder({ id, name }: VinylFolder): Promise<void> {
 
 /** Removes a folder. Discogs refuses that while the folder has a record, so its records must move first. */
 export async function removeFolder(id: string): Promise<void> {
-	await askDiscogs(await collectionPath(`folders/${id}`), { method: 'DELETE' })
+	await removeOnly(await collectionPath(`folders/${id}`))
 }

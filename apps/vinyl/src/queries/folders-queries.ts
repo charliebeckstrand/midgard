@@ -62,10 +62,15 @@ export type RecordMove = { records: readonly VinylRecord[]; folderId: string | n
 /**
  * Moves records on Discogs and in the cached list. Discogs finds a copy by its
  * present folder, and an Undo has the records as they were before a move. So the
- * folder of each one comes from the list. A failure reads the list again.
+ * folder of each one comes from the list. The toast of the Undo stays when the
+ * user leaves the collection and the cache drops the list, so this then reads it
+ * again. A failure also reads it again.
  */
 async function moveAll(client: QueryClient, { records, folderId }: RecordMove): Promise<void> {
-	const held = client.getQueryData<VinylRecord[]>(recordKeys.list) ?? []
+	const held = await client.ensureQueryData({
+		queryKey: recordKeys.list,
+		queryFn: () => fetchRecords(),
+	})
 
 	const present = new Map(held.map((record) => [record.id, record]))
 
@@ -172,7 +177,8 @@ export function useRemoveFolder() {
 /**
  * Makes a removed folder again, with its old records. A record that the user
  * moved to another folder since then stays there. The folder gets a new id,
- * because Discogs gives each folder its id.
+ * because Discogs gives each folder its id. When a folder has the name, the
+ * records go into it, so a second try after a failed move makes no second folder.
  *
  * The toast that asks for this stays when the user leaves the collection, and
  * the cache drops the two lists. This then reads them again and keeps them, so
@@ -183,7 +189,7 @@ export function useRestoreFolder() {
 
 	return useMutation({
 		mutationFn: async ({ name, records }: FolderDraft) => {
-			const [held] = await Promise.all([
+			const [held, folders] = await Promise.all([
 				client.ensureQueryData({ queryKey: recordKeys.list, queryFn: () => fetchRecords() }),
 				client.ensureQueryData({ queryKey: folderKeys.list, queryFn: () => fetchFolders() }),
 			])
@@ -192,9 +198,10 @@ export function useRestoreFolder() {
 
 			const loose = recordsIn(NO_FOLDER, held).filter(({ id }) => ids.has(id))
 
-			const { id: folderId } = await addFolder(client, name)
+			const folder =
+				folders.find((folder) => folder.name === name) ?? (await addFolder(client, name))
 
-			await moveAll(client, { records: loose, folderId })
+			await moveAll(client, { records: loose, folderId: folder.id })
 		},
 	})
 }

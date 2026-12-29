@@ -12,8 +12,8 @@ export function proxy(request: NextRequest) {
 // The public images, such as the app icon, show on the signed-out pages too, and
 // the image optimizer of Next requests them without the cookie of the reader.
 // Thus the proxy does not run for a `.png` file, except on an auth or API path.
-// The gateway answers each such path that the app does not serve, so the proxy
-// always gates it and adds the address of the browser.
+// The gateway answers each auth path, and a route handler of the app can answer an
+// API path with any end, so the proxy always gates these.
 export const config = {
 	matcher: [
 		'/((?!_next/static|_next/image|favicon.ico|.*\\.png$).*)',

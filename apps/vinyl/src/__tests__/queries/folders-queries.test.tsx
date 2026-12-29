@@ -95,6 +95,38 @@ it('reads the lists again for a folder that comes back after the user leaves the
 	expect(placed()).toEqual(['new'])
 })
 
+it('makes one folder when a second try follows a move that failed', async () => {
+	vi.mocked(moveRecords).mockRejectedValueOnce(new Error('busy'))
+
+	const { hook, placed } = setup(useRestoreFolder)
+
+	const restore = () => hook.current.mutateAsync({ name: 'Attic', records: [loose] })
+
+	await act(async () => {
+		await expect(restore()).rejects.toThrow('busy')
+	})
+
+	await act(restore)
+
+	expect(createFolder).toHaveBeenCalledOnce()
+
+	expect(placed()).toEqual(['new'])
+})
+
+it('undoes a move from the present folder after the user leaves the collection', async () => {
+	const moved = { ...loose, folderId: 'office' }
+
+	vi.mocked(fetchRecords).mockResolvedValue([moved])
+
+	const { client, hook } = setup(useMoveRecords)
+
+	client.clear()
+
+	await act(() => hook.current.mutateAsync({ records: [loose], folderId: null }))
+
+	expect(moveRecords).toHaveBeenCalledExactlyOnceWith([moved], null)
+})
+
 it('keeps each folder when two come back at once', async () => {
 	vi.mocked(createFolder).mockImplementation(async (name) => ({ id: name, name }))
 

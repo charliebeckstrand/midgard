@@ -45,7 +45,7 @@ describe('the matcher of the proxy', () => {
 		}
 	})
 
-	it('runs on an auth or API path that ends in `.png`, as the gateway serves it', () => {
+	it('runs on an auth or API path that ends in `.png`, as it is no public image', () => {
 		for (const url of ['/auth/x.png', '/api/x/v1.png']) {
 			expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true)
 		}

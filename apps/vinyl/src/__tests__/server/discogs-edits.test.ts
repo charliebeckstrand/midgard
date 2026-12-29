@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { DiscogsError } from '../../server/discogs-client'
 import { readFolders, readRecords } from '../../server/discogs-collection'
 import {
 	addRecord,
@@ -12,7 +13,10 @@ import {
 
 const ask = vi.hoisted(() => vi.fn<(path: string, request?: object) => Promise<unknown>>())
 
-vi.mock('../../server/discogs-client', () => ({ askDiscogs: ask }))
+vi.mock('../../server/discogs-client', async (load) => ({
+	...(await load<object>()),
+	askDiscogs: ask,
+}))
 
 /** Answers the name of the account, and gives `answer` to each other request. */
 function answerWith(answer: (path: string, request?: object) => unknown) {
@@ -150,6 +154,20 @@ describe('moveRecords and removeRecords', () => {
 			{ method: 'POST', body: { folder_id: 4 }, priority: 'background' },
 			{ method: 'POST', body: { folder_id: 4 }, priority: 'background' },
 		])
+	})
+})
+
+describe('a removal of what is gone', () => {
+	it('is done for a rating and a folder, and fails for a copy', async () => {
+		answerWith(() => {
+			throw new DiscogsError(404)
+		})
+
+		await expect(changeRecord(REF, { rating: 0 })).resolves.toBeUndefined()
+
+		await expect(removeFolder('9')).resolves.toBeUndefined()
+
+		await expect(removeRecords([REF])).rejects.toThrow('404')
 	})
 })
 

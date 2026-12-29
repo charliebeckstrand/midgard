@@ -6,15 +6,18 @@ import {
 	DELETE as removeFolder,
 	PUT as renameFolder,
 } from '../../../app/api/collection/folders/[id]/route'
+import { POST as addFolder, GET as listFolders } from '../../../app/api/collection/folders/route'
 import { POST as change } from '../../../app/api/collection/records/change/route'
 import { POST as move } from '../../../app/api/collection/records/move/route'
+import { POST as remove } from '../../../app/api/collection/records/remove/route'
 import { POST as add, GET as list } from '../../../app/api/collection/records/route'
+import { GET as sharedFolders } from '../../../app/api/collections/[id]/folders/route'
 import { GET as sharedRecords } from '../../../app/api/collections/[id]/records/route'
 import { GET as sharedTracks } from '../../../app/api/collections/[id]/tracks/[recordId]/route'
 import { readOwner, readSharedCollection } from '../../server/collection'
 import { getAlbum, getRelease, searchAlbums } from '../../server/discogs-catalog'
 import { DiscogsError } from '../../server/discogs-client'
-import { readRecords } from '../../server/discogs-collection'
+import { readFolders, readRecords } from '../../server/discogs-collection'
 import * as edits from '../../server/discogs-edits'
 import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
 
@@ -26,12 +29,14 @@ vi.mock('@/server/discogs-catalog', () => ({
 	searchAlbums: vi.fn(),
 }))
 
-vi.mock('@/server/discogs-collection', () => ({ readRecords: vi.fn() }))
+vi.mock('@/server/discogs-collection', () => ({ readFolders: vi.fn(), readRecords: vi.fn() }))
 
 vi.mock('@/server/discogs-edits', () => ({
 	addRecord: vi.fn(async () => '7'),
 	changeRecord: vi.fn(async () => {}),
+	createFolder: vi.fn(async (name) => ({ id: '9', name })),
 	moveRecords: vi.fn(async () => {}),
+	removeRecords: vi.fn(async () => {}),
 	removeFolder: vi.fn(async () => {}),
 	renameFolder: vi.fn(async () => {}),
 }))
@@ -61,6 +66,12 @@ describe('a read', () => {
 		const answer = await list()
 
 		expect(await answer.json()).toEqual([makeRecord()])
+	})
+
+	it('gives the folders to the owner', async () => {
+		vi.mocked(readFolders).mockResolvedValue(FOLDERS)
+
+		expect(await (await listFolders()).json()).toEqual(FOLDERS)
 	})
 
 	it('refuses each other reader, and asks Discogs for nothing', async () => {
@@ -147,6 +158,17 @@ describe('a write', () => {
 		expect(edits.moveRecords).toHaveBeenCalledExactlyOnceWith([ref], undefined)
 	})
 
+	it('removes records, and adds a folder', async () => {
+		expect((await remove(send({ records: [ref] }))).status).toBe(204)
+
+		expect(edits.removeRecords).toHaveBeenCalledExactlyOnceWith([ref])
+
+		expect(await (await addFolder(send({ name: 'Jazz' }))).json()).toEqual({
+			id: '9',
+			name: 'Jazz',
+		})
+	})
+
 	it('refuses the page of another site, and a user who is not the owner', async () => {
 		expect((await add(send({ releaseId: '100' }, 'cross-site'))).status).toBe(403)
 
@@ -220,6 +242,16 @@ describe('a shared collection', () => {
 
 		expect((await sharedRecords(new Request('https://vinyl.test'), context)).status).toBe(404)
 
+		expect((await sharedFolders(new Request('https://vinyl.test'), context)).status).toBe(404)
+
 		expect((await open('7')).status).toBe(404)
+	})
+
+	it('gives a guest the folders', async () => {
+		const context = { params: Promise.resolve({ id: 'ada' }) }
+
+		const answer = await sharedFolders(new Request('https://vinyl.test'), context)
+
+		expect(await answer.json()).toEqual(FOLDERS)
 	})
 })
