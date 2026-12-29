@@ -50,8 +50,16 @@ export function DiscogsDialog({ open, onOpenChange, path }: DiscogsDialogProps) 
 						</Text>
 
 						<Accordion>
-							<Part heading="api.discogs.com">
-								Records, folders, ratings, conditions and notes. Edits save to Discogs.
+							<Part heading="API">
+								<Stack gap="sm">
+									<p>Records, folders, ratings, conditions and notes. Edits save to Discogs.</p>
+
+									<p>
+										<Link href="https://api.discogs.com" target="_blank" className="underline">
+											api.discogs.com
+										</Link>
+									</p>
+								</Stack>
 							</Part>
 
 							<Part heading="Covers">Uploaded by Discogs members.</Part>

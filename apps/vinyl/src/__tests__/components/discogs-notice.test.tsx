@@ -32,9 +32,15 @@ it('opens the notice that the terms of Discogs ask for, with the credit as its t
 	// The terms of Discogs refuse a link that tells a search engine not to follow it.
 	expect(link.getAttribute('rel') ?? '').not.toContain('nofollow')
 
-	fireEvent.click(dialog.getByRole('button', { name: 'api.discogs.com' }))
+	fireEvent.click(dialog.getByRole('button', { name: 'API' }))
 
-	expect(dialog.getByRole('region', { name: 'api.discogs.com' })).toHaveTextContent(
-		'Edits save to Discogs.',
-	)
+	const api = dialog.getByRole('region', { name: 'API' })
+
+	expect(api).toHaveTextContent('Edits save to Discogs.')
+
+	const apiLink = within(api).getByRole('link', { name: 'api.discogs.com' })
+
+	expect(apiLink).toHaveAttribute('href', 'https://api.discogs.com')
+
+	expect(apiLink).toHaveAttribute('target', '_blank')
 })
