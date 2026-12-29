@@ -1,12 +1,15 @@
-/** The `sessionStorage` key of the scroll of the last page that the tab left, in px. */
+/** The `sessionStorage` key of the path and the scroll, in px, of the last page that the tab left. */
 const KEY = 'shared:scroll'
 
-// A reload always follows the `pagehide` of the same page in the same tab, so
-// the value needs no address.
+// Each load takes the value out of the storage, and a reload uses it only for
+// the same path. Thus a page never gets the scroll of another page or of an
+// older visit: a reload can come before the page has its listener, and iOS can
+// end a tab with no `pagehide`. The value has no query, because a query can hold
+// a secret.
 //
-// When the browser blocks the storage, the script throws. The page then loads
-// as it does with no script.
-const SCRIPT = `addEventListener('pagehide',()=>{sessionStorage.setItem('${KEY}',scrollY)});if(performance.getEntriesByType('navigation')[0]?.type==='reload')scrollTo({top:Number(sessionStorage.getItem('${KEY}')),behavior:'instant'})`
+// With no value, and when the browser blocks the storage, the script does not
+// scroll. The page then loads as it does with no script.
+const SCRIPT = `{const [path,top]=JSON.parse(sessionStorage.getItem('${KEY}')??'[]');sessionStorage.removeItem('${KEY}');addEventListener('pagehide',()=>{sessionStorage.setItem('${KEY}',JSON.stringify([location.pathname,scrollY]))});if(path===location.pathname&&performance.getEntriesByType('navigation')[0]?.type==='reload')scrollTo({top,behavior:'instant'})}`
 
 /**
  * An inline script that keeps the scroll of the page through a reload. Render

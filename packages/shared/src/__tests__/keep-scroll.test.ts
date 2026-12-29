@@ -45,6 +45,8 @@ describe('the scroll of a page that reloads', () => {
 		scrollTo.mockClear()
 
 		sessionStorage.clear()
+
+		history.replaceState(null, '', '/')
 	})
 
 	it('has its script after the page and before the end mark, so it runs before the first paint', () => {
@@ -71,5 +73,39 @@ describe('the scroll of a page that reloads', () => {
 		load(type)
 
 		expect(scrollTo).not.toHaveBeenCalled()
+	})
+
+	it('does not use the scroll of another page', () => {
+		load('navigate')
+
+		leave(1234)
+
+		history.replaceState(null, '', '/other')
+
+		load('reload')
+
+		expect(scrollTo).not.toHaveBeenCalled()
+	})
+
+	it('uses a scroll for one load only', () => {
+		load('navigate')
+
+		leave(1234)
+
+		load('navigate')
+
+		load('reload')
+
+		expect(scrollTo).not.toHaveBeenCalled()
+	})
+
+	it('does not keep the query of the address', () => {
+		history.replaceState(null, '', '/?token=secret')
+
+		load('navigate')
+
+		leave(1234)
+
+		expect(JSON.stringify({ ...sessionStorage })).not.toContain('secret')
 	})
 })
