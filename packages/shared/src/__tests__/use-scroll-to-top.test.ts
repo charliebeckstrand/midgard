@@ -6,41 +6,68 @@ import { AppProviders } from '../providers'
 
 const open = () => render(createElement(AppProviders, null, createElement('main')))
 
-const leave = (persisted: boolean) =>
-	window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted }))
+const leave = () => window.dispatchEvent(new Event('pagehide'))
 
 describe('useScrollToTop in AppProviders', () => {
-	const scrollTo = vi.fn()
+	// jsdom has no Navigation API and no `scrollRestoration`.
+	const navigation = new EventTarget()
+
+	const navigate = (navigationType: NavigationType) =>
+		navigation.dispatchEvent(Object.assign(new Event('navigate'), { navigationType }))
 
 	beforeEach(() => {
-		scrollTo.mockClear()
+		vi.stubGlobal('navigation', navigation)
 
-		vi.stubGlobal('scrollTo', scrollTo)
+		vi.stubGlobal('history', Object.assign(window.history, { scrollRestoration: 'auto' }))
 	})
 
-	it('scrolls to the top only when the reader leaves the page', () => {
+	it('turns off the restoration of the scroll when the reader leaves the document', () => {
 		open()
 
-		expect(scrollTo).not.toHaveBeenCalled()
+		expect(history.scrollRestoration).toBe('auto')
 
-		leave(false)
+		leave()
 
-		expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0)
+		expect(history.scrollRestoration).toBe('manual')
 	})
 
-	it('keeps the scroll of a page that goes into the back-forward cache', () => {
+	it.each([
+		['push', 'auto'],
+		['traverse', 'auto'],
+		['replace', 'manual'],
+	] as const)('after the page loads again, a %s in the app makes it %s', (type, mode) => {
+		history.scrollRestoration = 'manual'
+
 		open()
 
-		leave(true)
+		navigate(type)
 
-		expect(scrollTo).not.toHaveBeenCalled()
+		expect(history.scrollRestoration).toBe(mode)
+	})
+
+	it('leaves the scroll to a browser with no Navigation API', () => {
+		vi.unstubAllGlobals()
+
+		history.scrollRestoration = 'auto'
+
+		open()
+
+		leave()
+
+		expect(history.scrollRestoration).toBe('auto')
 	})
 
 	it('has no listener after the app unmounts', () => {
 		open().unmount()
 
-		leave(false)
+		leave()
 
-		expect(scrollTo).not.toHaveBeenCalled()
+		expect(history.scrollRestoration).toBe('auto')
+
+		history.scrollRestoration = 'manual'
+
+		navigate('push')
+
+		expect(history.scrollRestoration).toBe('manual')
 	})
 })

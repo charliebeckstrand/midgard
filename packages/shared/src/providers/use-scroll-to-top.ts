@@ -1,23 +1,40 @@
 import { useEffect } from 'react'
 
+/** Sets the browser to load the page again at the top. */
+function startAtTop() {
+	history.scrollRestoration = 'manual'
+}
+
+/** Sets the browser to keep the scroll of the entry that a navigation in the app leaves. */
+function keepScroll({ navigationType }: NavigateEvent) {
+	// The router does a `replace` when it hydrates, and it leaves no entry.
+	if (navigationType !== 'replace') history.scrollRestoration = 'auto'
+}
+
 /**
- * Scrolls the page to the top when the reader leaves it, so the browser keeps
- * the top as its scroll. WebKit and Firefox can restore the scroll of a page
- * after the first paint, and the reader then sees the page jump. With this
- * hook, the page starts at the top and stays there.
+ * Starts the page at the top each time that it loads again. WebKit and Firefox
+ * can restore the scroll after the first paint, and the reader then sees the
+ * page jump. Back in the app keeps the scroll.
  *
- * A page that goes into the back-forward cache keeps its scroll, because the
- * browser shows it again as it was. A navigation in the app does not leave the
- * page, so Back there also keeps the scroll.
+ * @remarks A `scrollTo` at `pagehide` is not sufficient, because WebKit can
+ * restore the scroll from before it. With no Navigation API, the hook does
+ * nothing, because Back in the app would then lose the scroll.
  */
 export function useScrollToTop() {
 	useEffect(() => {
-		const scrollToTop = ({ persisted }: PageTransitionEvent) => {
-			if (!persisted) window.scrollTo(0, 0)
+		// @fallback navigation until floor
+		if (!('navigation' in window)) return
+
+		const { navigation } = window
+
+		window.addEventListener('pagehide', startAtTop)
+
+		navigation.addEventListener('navigate', keepScroll)
+
+		return () => {
+			window.removeEventListener('pagehide', startAtTop)
+
+			navigation.removeEventListener('navigate', keepScroll)
 		}
-
-		window.addEventListener('pagehide', scrollToTop)
-
-		return () => window.removeEventListener('pagehide', scrollToTop)
 	}, [])
 }

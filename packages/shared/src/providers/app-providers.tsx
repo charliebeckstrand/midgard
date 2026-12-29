@@ -62,7 +62,8 @@ type AppProvidersProps = {
  * the link paints as before. Each Suspense boundary of a page streams after the
  * shell, as before.
  *
- * A page that loads again starts at the top ({@link useScrollToTop}).
+ * In a browser with the Navigation API, a page that loads again starts at the
+ * top ({@link useScrollToTop}).
  *
  * @remarks Top-level context per CONVENTIONS.md §6.1. Render it from the root
  * layout, in a `<body>` whose `<html>` has `suppressHydrationWarning`: the
