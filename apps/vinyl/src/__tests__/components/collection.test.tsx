@@ -281,6 +281,11 @@ it('has its full height on a phone while the tracks load, so they do not move th
 
 	expect(box).toHaveClass('lg:@container')
 
+	// The tracks give the box its height, so the body sees when they make it scroll, and is a tab stop only then.
+	expect(box).not.toHaveClass('max-md:contain-size')
+
+	expect(body).not.toHaveAttribute('tabindex')
+
 	load()
 
 	expect(box).toContainElement(await screen.findByText('15 Step'))

@@ -157,7 +157,12 @@ it('has the full height of the search on a phone, so tracks that load later do n
 
 	const track = await screen.findByText('Bodysnatchers')
 
-	expect(track.closest('[data-slot="dialog-body"]')).toHaveClass('max-md:basis-[100dvh]')
+	const body = track.closest('[data-slot="dialog-body"]')
+
+	expect(body).toHaveClass('max-md:basis-[100dvh]')
+
+	// The body is a tab stop only while it scrolls.
+	expect(body).not.toHaveAttribute('tabindex')
 })
 
 /** Each fact that shows, as its term and its value. */
