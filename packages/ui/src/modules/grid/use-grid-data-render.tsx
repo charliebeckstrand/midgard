@@ -54,6 +54,7 @@ import { useGridRangeValue } from './use-grid-range-value'
 import { useGridReorder } from './use-grid-reorder'
 import { useGridRowManagerRegion } from './use-grid-row-manager'
 import { useGridRowReorder } from './use-grid-row-reorder'
+import { useGridScrollToRow } from './use-grid-scroll-to-row'
 import { useServerSortSettle } from './use-grid-server-sort-settle'
 import { useGridSort } from './use-grid-sort'
 import { useGridTable } from './use-grid-table'
@@ -223,10 +224,21 @@ export function useGridDataRender<T>(
 	// The grid's commands on its `ref` (see `GridHandle`).
 	const { stepHistory } = cursor
 
+	const scrollToRow = useGridScrollToRow({
+		scrollRowIntoViewRef,
+		scrollRef,
+		tableRef,
+		grouped: groupingMode.active,
+	})
+
 	useImperativeHandle(
 		ref,
-		() => ({ undo: () => stepHistory('undo'), redo: () => stepHistory('redo') }),
-		[stepHistory],
+		() => ({
+			undo: () => stepHistory('undo'),
+			redo: () => stepHistory('redo'),
+			scrollToRow,
+		}),
+		[stepHistory, scrollToRow],
 	)
 
 	// Double-click-to-edit (under `editable.session: 'managed'`) rides the

@@ -2,7 +2,7 @@
 
 import type { VirtualItem } from '@tanstack/virtual-core'
 import type { RefObject } from 'react'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import { createKeyFinder } from '../../primitives/virtual/use-virtual-focus-keep'
 import { useVirtualTabReveal } from '../../primitives/virtual/use-virtual-tab-reveal'
 import { useVirtualWindow } from '../../primitives/virtual/use-virtual-window'
@@ -331,17 +331,34 @@ export function useGridWindow<I extends WindowItem>(
 
 	const { scrollToIndex } = virtualWindow
 
-	useEffect(() => {
-		scrollIntoViewRef.current = (rowIndex, key) => {
-			const index = findIndex(key ?? rowIndex)
+	// The app can send the grid to a row in the commit that mounts it. The window
+	// has no rows and no row height then, so the last such request waits.
+	const ready = virtualWindow.virtualItems.length > 0 && pitch === undefined
 
-			if (index >= 0) scrollToIndex(index, { align: 'auto' })
+	const waiting = useRef<(() => void) | null>(null)
+
+	useLayoutEffect(() => {
+		scrollIntoViewRef.current = (row, align = 'auto') => {
+			const index = findIndex(row)
+
+			if (index < 0) return
+
+			const scroll = () => scrollToIndex(index, { align })
+
+			if (ready) scroll()
+			else waiting.current = scroll
+		}
+
+		if (ready) {
+			waiting.current?.()
+
+			waiting.current = null
 		}
 
 		return () => {
 			scrollIntoViewRef.current = null
 		}
-	}, [scrollIntoViewRef, scrollToIndex, findIndex])
+	}, [scrollIntoViewRef, scrollToIndex, findIndex, ready])
 
 	return { bodyRef, ...virtualWindow }
 }
