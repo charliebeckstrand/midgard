@@ -82,6 +82,66 @@ describe('grid scrollToRow (real browser)', () => {
 		await waitFor(() => expect(Math.abs(readGap(container, 'Row 150'))).toBeLessThanOrEqual(1))
 	})
 
+	it('goes back to the first row', async () => {
+		const handle = createRef<GridHandle>()
+
+		const { container } = renderUI(<Grid<Row> ref={handle} {...base} />)
+
+		await waitFor(() => readGap(container, 'Row 1'))
+
+		act(() => handle.current?.scrollToRow('r65'))
+
+		await waitFor(() => readGap(container, 'Row 65'))
+
+		act(() => handle.current?.scrollToRow('r0'))
+
+		await waitFor(() => expect(getSlot(container, 'grid-scroll').scrollTop).toBe(0))
+	})
+
+	it('goes to the row after the grid takes groups', async () => {
+		const handle = createRef<GridHandle>()
+
+		const { container, rerender } = renderUI(<Grid<Row> ref={handle} {...base} />)
+
+		await waitFor(() => readGap(container, 'Row 1'))
+
+		rerender(<Grid<Row> ref={handle} {...base} groupBy={{ value: 'tens' }} />)
+
+		await waitFor(() => readGap(container, 'Row 1'))
+
+		act(() => handle.current?.scrollToRow('r65'))
+
+		await waitFor(() => expect(Math.abs(readGap(container, 'Row 65'))).toBeLessThanOrEqual(1))
+	})
+
+	it('goes to the row of the mount one time only', async () => {
+		function Harness({ shown }: { shown: Row[] }) {
+			const handle = useRef<GridHandle>(null)
+
+			useLayoutEffect(() => handle.current?.scrollToRow('r150'), [])
+
+			return <Grid<Row> ref={handle} {...base} rows={shown} />
+		}
+
+		const { container, rerender } = renderUI(<Harness shown={rows} />)
+
+		await waitFor(() => expect(Math.abs(readGap(container, 'Row 150'))).toBeLessThanOrEqual(1))
+
+		const region = getSlot(container, 'grid-scroll')
+
+		await frames(5)
+
+		region.scrollTop = 0
+
+		await waitFor(() => readGap(container, 'Row 1'))
+
+		rerender(<Harness shown={rows.slice(0, 250)} />)
+
+		await frames(5)
+
+		expect(region.scrollTop).toBe(0)
+	})
+
 	it('scrolls the page to a row of a grid with no scroll region', () => {
 		const handle = createRef<GridHandle>()
 
@@ -106,13 +166,28 @@ describe('grid scrollToRow (real browser)', () => {
 		const handle = createRef<GridHandle>()
 
 		const { container } = renderUI(
-			<Grid<Row>
-				ref={handle}
-				{...base}
-				rows={rows.slice(0, count)}
-				groupBy={{ value: 'tens', defaultExpanded: false }}
-			/>,
+			<Grid<Row> ref={handle} {...base} rows={rows.slice(0, count)} groupBy={{ value: 'tens' }} />,
 		)
+
+		await waitFor(() => readGap(container, 'Row 1'))
+
+		act(() => handle.current?.scrollToRow('r59'))
+
+		await waitFor(() => readGap(container, 'Row 60'))
+
+		const header = [...container.querySelectorAll('tbody tr')].find((row) =>
+			row.textContent?.startsWith('Tens 6'),
+		)
+
+		act(() => present(header?.querySelector('button'), 'the toggle of the group').click())
+
+		await waitFor(() =>
+			expect(header?.querySelector('[aria-expanded="false"]') ?? null).not.toBeNull(),
+		)
+
+		const region = getSlot(container, 'grid-scroll')
+
+		region.scrollTop = 0
 
 		await frames(5)
 
@@ -124,6 +199,6 @@ describe('grid scrollToRow (real browser)', () => {
 
 		await frames(5)
 
-		expect(getSlot(container, 'grid-scroll').scrollTop).toBe(0)
+		expect(region.scrollTop).toBe(0)
 	})
 })

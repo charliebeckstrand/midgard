@@ -332,8 +332,8 @@ export function useGridWindow<I extends WindowItem>(
 	const { scrollToIndex } = virtualWindow
 
 	// The app can send the grid to a row in the commit that mounts it. The window
-	// has no rows and no row height then, so the last such request waits.
-	const ready = virtualWindow.virtualItems.length > 0 && pitch === undefined
+	// has no scroller and no rows then, so the last such request waits.
+	const ready = virtualWindow.virtualItems.length > 0
 
 	const waiting = useRef<(() => void) | null>(null)
 
