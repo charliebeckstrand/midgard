@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { BarChart } from '../../../modules/chart/bar-chart'
 import { SeatChart } from '../../../modules/chart/seat-chart'
-import { allBySlot, getSlot, renderUI, screen, waitFor } from '../../helpers'
+import { allBySlot, frames, getSlot, renderUI, screen, waitFor } from '../../helpers'
 
 /**
  * The legend of a seat chart is a key, with no switches. A narrow chart folds
@@ -85,6 +85,33 @@ describe('inert chart legend overflow (real browser)', () => {
 		const list = getSlot(document, 'chart-legend-overflow')
 
 		await waitFor(() => expect(list).toHaveAttribute('tabindex', '0'))
+	})
+
+	it('adds no Tab stop to a long list of switches, which the keyboard scrolls already', async () => {
+		const keys = Array.from({ length: 30 }, (_, index) => `Party ${index}`)
+
+		const data: Record<string, string | number>[] = [
+			{ q: 'Q1', ...Object.fromEntries(keys.map((key) => [key, 10])) },
+		]
+
+		renderUI(
+			<BarChart
+				aria-label="Votes"
+				data={data}
+				series={keys.map((key) => ({ xKey: 'q', yKey: key, yName: key }))}
+				width={345}
+				height={220}
+			/>,
+		)
+
+		await userEvent.click(await chip())
+
+		const list = await waitFor(() => getSlot(document, 'chart-legend-overflow'))
+
+		await waitFor(() => expect(list.scrollHeight).toBeGreaterThan(list.clientHeight))
+		await frames()
+
+		expect(list).not.toHaveAttribute('tabindex')
 	})
 
 	const votes: Record<string, string | number>[] = [
