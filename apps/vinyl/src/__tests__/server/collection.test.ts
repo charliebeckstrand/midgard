@@ -94,19 +94,25 @@ describe('the lists that the server keeps for the owner', () => {
 
 	const added = makeRecord({ id: 'added' })
 
-	it('are those of the first read, with the time of it', async () => {
+	it('are those of the first read, which the browser then reads again at any age', async () => {
 		vi.useFakeTimers({ toFake: ['Date'], now: 1000 })
 
 		onTestFinished(() => void vi.useRealTimers())
 
-		await collection.readOwnCollection('ada')
+		const first = await collection.readOwnCollection('ada')
+
+		expect([first?.records.readAt, first?.folders.readAt]).toEqual([1000, 1000])
+
+		vi.setSystemTime(1001)
+
+		const next = await collection.readOwnCollection('ada')
+
+		expect([next?.records.readAt, next?.folders.readAt]).toEqual([0, 0])
 
 		// A visitor would now cause a new read of the privacy setting. The owner does not wait for one.
 		vi.setSystemTime(10 * 60 * 1000)
 
-		const own = await collection.readOwnCollection('ada')
-
-		expect([own?.records.readAt, own?.folders.readAt]).toEqual([1000, 1000])
+		await collection.readOwnCollection('ada')
 
 		expect(readRecords).toHaveBeenCalledOnce()
 
@@ -155,10 +161,6 @@ describe('the lists that the server keeps for the owner', () => {
 	})
 
 	it('are those of the last read of the browser, which also tells whether the collection is public', async () => {
-		vi.useFakeTimers({ toFake: ['Date'], now: 1000 })
-
-		onTestFinished(() => void vi.useRealTimers())
-
 		await collection.readOwnCollection('ada')
 
 		vi.mocked(readRecords).mockResolvedValue([added])
@@ -166,9 +168,6 @@ describe('the lists that the server keeps for the owner', () => {
 		vi.mocked(readFolders).mockResolvedValue([])
 
 		vi.mocked(showsToStranger).mockResolvedValue(false)
-
-		// A visitor and the owner share the answer of the last five minutes.
-		vi.setSystemTime(10 * 60 * 1000)
 
 		expect(await collection.refreshRecords()).toEqual([added])
 

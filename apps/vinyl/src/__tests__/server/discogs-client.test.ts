@@ -98,6 +98,32 @@ describe('askDiscogs', () => {
 		expect(request).toHaveBeenCalledTimes(61)
 	})
 
+	it('counts the requests of the pages and of the route handlers together', async () => {
+		clearProcess()
+
+		vi.resetModules()
+
+		const pages = await import('../../server/discogs-client')
+
+		vi.resetModules()
+
+		const routes = await import('../../server/discogs-client')
+
+		request.mockImplementation(async () => Response.json({}))
+
+		for (let index = 0; index < 50; index += 1) void pages.askDiscogs(`releases/${index}`)
+
+		void routes.askDiscogs('releases/last')
+
+		await vi.advanceTimersByTimeAsync(59_999)
+
+		expect(request).toHaveBeenCalledTimes(50)
+
+		await vi.advanceTimersByTimeAsync(1)
+
+		expect(request).toHaveBeenCalledTimes(51)
+	})
+
 	it('stops in production without a token', async () => {
 		vi.stubEnv('DISCOGS_TOKEN', '')
 

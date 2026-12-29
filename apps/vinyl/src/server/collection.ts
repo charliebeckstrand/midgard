@@ -33,11 +33,12 @@ export const readOwner = cache(async (): Promise<User | undefined> => {
 })
 
 /** Whether Discogs shows the collection to a person who is not signed in there. The user sets that on Discogs. */
-const readIsPublic = inProcess('is-public', () =>
-	remember(SHARED_SPAN, async () =>
-		showsToStranger(await collectionPath('folders/0/releases?per_page=1')),
-	),
-)
+async function askIsPublic(): Promise<boolean> {
+	return showsToStranger(await collectionPath('folders/0/releases?per_page=1'))
+}
+
+/** What {@link askIsPublic} gives, for the visitors. */
+const readIsPublic = inProcess('is-public', () => remember(SHARED_SPAN, askIsPublic))
 
 const rememberRecords = inProcess('own-records', () =>
 	remember(OWN_SPAN, async () => seed(await readRecords())),
@@ -47,7 +48,15 @@ const rememberFolders = inProcess('own-folders', () =>
 	remember(OWN_SPAN, async () => seed(await readFolders())),
 )
 
-const rememberIsPublic = inProcess('own-is-public', () => remember(OWN_SPAN, readIsPublic))
+const rememberIsPublic = inProcess('own-is-public', () => remember(OWN_SPAN, askIsPublic))
+
+/**
+ * A list for a page that asked for it at `asked`. A list from an earlier read
+ * counts as old at any age, so the browser reads it again when the page opens.
+ */
+function seedPage<T>({ data, readAt }: Seed<T>, asked: number): Seed<T> {
+	return { data, readAt: readAt < asked ? 0 : readAt }
+}
 
 /** Drops the lists that the server keeps for the owner. Each write calls it. */
 export function forgetOwnLists(): void {
@@ -78,7 +87,7 @@ export async function refreshFolders(): Promise<VinylFolder[]> {
 	return (await rememberFolders('')).data
 }
 
-/** A collection as its owner sees it, with the time of the read of each list. */
+/** A collection as its owner sees it, with the time of the read of each list (see {@link seedPage}). */
 export type OwnCollection = {
 	records: Seed<VinylRecord[]>
 	folders: Seed<VinylFolder[]>
@@ -98,6 +107,8 @@ export const readOwnCollection = cache(async (id: string): Promise<OwnCollection
 
 	if (user === undefined || username !== id) return undefined
 
+	const asked = Date.now()
+
 	const [records, folders, isPublic] = await Promise.all([
 		rememberRecords(''),
 		rememberFolders(''),
@@ -105,7 +116,12 @@ export const readOwnCollection = cache(async (id: string): Promise<OwnCollection
 		rememberIsPublic('').catch(() => false),
 	])
 
-	return { records, folders, user, sharing: { id, isPublic } }
+	return {
+		records: seedPage(records, asked),
+		folders: seedPage(folders, asked),
+		user,
+		sharing: { id, isPublic },
+	}
 })
 
 const rememberLists = inProcess('shared-lists', () =>

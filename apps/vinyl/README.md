@@ -142,7 +142,8 @@ It gives the link to the share sheet of the device, or copies it where there is 
 
 The page follows the privacy setting of the collection on Discogs, because the app has no place to keep one.
 The server asks Discogs for the collection with no token, and a refusal means that it is private (`showsToStranger` in `src/server/discogs-client.ts`).
-It keeps the answer for five minutes.
+It keeps the answer for five minutes for the visitors.
+The owner gets the answer of the last time that the page opened, so "Share" can be one page late after a change of the setting.
 The menu of a private collection has no "Share", and its link shows "not found" to another user.
 A guest goes to the sign-in first, because the guest can be the owner.
 Search engines do not list the page.
