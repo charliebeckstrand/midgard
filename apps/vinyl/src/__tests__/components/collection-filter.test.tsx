@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -8,6 +8,9 @@ import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
 import { RecordFinderProvider } from '../../components/record-finder'
+// The first row that the List shows starts the first load of the Grid. A cold load is slow, so the
+// file loads the Grid at collection (CONVENTIONS §10.14).
+import '../../components/record-grid'
 import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord } from '../fixtures'
 
@@ -247,7 +250,10 @@ it('has no columns to manage while no row shows', async () => {
 
 	fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
 
-	expect(await screen.findByRole('button', { name: 'Columns' })).toBeInTheDocument()
+	// In `act`, React renders the whole Grid before the check, with no time limit of its own.
+	await act(() => vi.dynamicImportSettled())
+
+	expect(screen.getByRole('button', { name: 'Columns' })).toBeInTheDocument()
 })
 
 it('filters the records of an artist', () => {

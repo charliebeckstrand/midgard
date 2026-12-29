@@ -38,9 +38,11 @@ const blues = makeRecord({ id: 'r2', title: 'Pastel Blues', artist: 'Nina Simone
 
 const writeText = vi.fn<(text: string) => Promise<void>>()
 
-// The code of the drawer and of the search is slow to load the first time, so no test waits for it.
+// The code of the drawer, of the Grid, and of the search is slow to load the first time, so no test waits for it.
 beforeAll(async () => {
 	await import('../../components/record-drawer')
+
+	await import('../../components/record-grid')
 
 	await import('../../components/record-finder/shared-panels')
 })
@@ -226,7 +228,7 @@ describe('a shared page', () => {
 
 		setup()
 
-		// The code of the Grid loads on its first render, with no time limit in `act`.
+		// In `act`, React renders the whole Grid before the check, with no time limit of its own.
 		await act(() => vi.dynamicImportSettled())
 
 		const grid = screen.getByRole('grid', { name: 'Records' })
