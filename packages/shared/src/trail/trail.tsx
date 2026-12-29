@@ -44,8 +44,8 @@ export type TrailProps = {
 /**
  * A title that is also the way back. A trail that does not fit stays on one line
  * and gives way from the left: the first steps become one `…` mark, and the last
- * step clips last. On a phone, a trail with a menu is only its last step, because
- * the mark would take the room of the label, and the menu leads to the other steps.
+ * step clips last. On a phone, a trail with a menu is only its last step. The mark
+ * would take the room of the label, and the menu leads to the other steps.
  *
  * Give the trail a box that holds the full width of the row (`flex-1`), because
  * that box is the room of the fit.
