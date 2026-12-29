@@ -5,11 +5,11 @@ import { SeatChart } from '../../../modules/chart/seat-chart'
 import { allBySlot, frames, getSlot, renderUI, screen, waitFor } from '../../helpers'
 
 /**
- * The legend of a seat chart is a key, with no switches. A narrow chart folds
- * the entries that do not fit into the `+N` chip, so the chip must stay live:
- * it is the only way to the names of those groups. The browser enforces
- * `inert`, and the popover comes from the live floating engine, so this case
- * runs in the `floating-ui` instance.
+ * The legend of a seat chart is a key, with no switches. A narrow chart whose
+ * legend shares the box of the plot folds the entries that do not fit into the
+ * `+N` chip, so the chip must stay live: it is the only way to the names of
+ * those groups. The browser enforces `inert`, and the popover comes from the
+ * live floating engine, so this case runs in the `floating-ui` instance.
  */
 describe('inert chart legend overflow (real browser)', () => {
 	beforeAll(() => page.viewport(1000, 700))
@@ -21,11 +21,36 @@ describe('inert chart legend overflow (real browser)', () => {
 			aria-label="Senate seats"
 			groups={names.map((label) => ({ seats: 4, color: 'zinc', label }))}
 			width={345}
-			height={220}
 		/>
 	)
 
 	const chip = () => screen.findByRole('button', { name: /^Show \d+ more/ })
+
+	it('wraps to every group, with no chip, when the plot has a height of its own', async () => {
+		const { container } = renderUI(
+			<SeatChart
+				aria-label="Senate seats"
+				groups={names.map((label) => ({ seats: 4, color: 'zinc', label }))}
+				width={345}
+				height={220}
+			/>,
+		)
+
+		await frames()
+
+		const items = allBySlot(container, 'chart-legend-item')
+
+		expect(items.map((item) => item.textContent)).toEqual(names)
+
+		const rows = new Set(items.map((item) => item.getBoundingClientRect().top))
+
+		expect(rows.size).toBeGreaterThan(1)
+
+		expect(screen.queryByRole('button', { name: /^Show \d+ more/ })).toBeNull()
+
+		// The rows add to the chart, and take nothing from the plot.
+		expect(getSlot(container, 'chart-plot').getBoundingClientRect().height).toBe(220)
+	})
 
 	it('opens and closes the entries that do not fit as a list of keys', async () => {
 		const { container } = renderUI(chart())
@@ -76,7 +101,6 @@ describe('inert chart legend overflow (real browser)', () => {
 					label: `Party ${index}`,
 				}))}
 				width={345}
-				height={220}
 			/>,
 		)
 
