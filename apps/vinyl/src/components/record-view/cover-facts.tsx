@@ -45,7 +45,7 @@ function factHeight(term: Element): number {
  *
  * The cover is a square as wide as this column, so its height is the width of the box.
  */
-export function CoverFacts({ facts, shortTerms }: Omit<FactListProps, 'pad'>) {
+export function CoverFacts({ facts, shortTerms }: Omit<FactListProps, 'pad' | 'square'>) {
 	const box = useRef<HTMLDivElement>(null)
 
 	const [spread, setSpread] = useState<RowSpread>({ count: facts.length })

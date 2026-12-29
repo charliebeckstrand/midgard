@@ -29,7 +29,10 @@ export function fittingRows(heights: readonly number[], room: number, button: nu
 	return count === heights.length - 1 ? heights.length : count
 }
 
-/** The least space on each side of the divider between two facts, in pixels. */
+/**
+ * The least space on each side of the divider between two facts, in pixels. With less, the
+ * divider touches the letters that go below the line, and the rows read as one text.
+ */
 const MIN_PAD = 4
 
 /** The width of that divider, in pixels. */
@@ -47,7 +50,8 @@ export type RowSpread = {
  * The space that puts the last of the rows with these heights at the end of
  * `room`, with a divider between each two. When the rows do not fit with the
  * least space, the last two or more go behind a button that takes `button` of
- * the room. The first two rows always show, and they can go past the room.
+ * the room. The first two rows always show, also when they go past the room, because one
+ * row over a button does not read as a list.
  */
 export function spreadRows(heights: readonly number[], room: number, button: number): RowSpread {
 	if (heights.length < MIN_SPREAD) return { count: heights.length }

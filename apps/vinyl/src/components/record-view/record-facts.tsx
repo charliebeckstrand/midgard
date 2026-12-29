@@ -7,6 +7,7 @@ import { useHydrated, useMediaQuery } from 'ui/hooks'
 import { Divider } from 'ui/structure/divider'
 import { Stack } from 'ui/structure/stack'
 import type { VinylRecord } from '../../types'
+import { MIN_SPREAD } from '../../utilities/fitting-rows'
 import { GRADES } from '../../utilities/grades'
 import {
 	countryName,
@@ -42,13 +43,16 @@ function FactForms({ isWide, first, others, shortTerms }: FactFormsProps) {
 
 	const isTablet = useMediaQuery('(min-width: 48rem) and (max-width: 63.99rem)')
 
-	if (isTablet) return <CoverFacts facts={[...first, ...others]} shortTerms={shortTerms} />
+	const all = [...first, ...others]
+
+	if (isTablet) return <CoverFacts facts={all} shortTerms={shortTerms} />
 
 	return (
 		<>
 			{(isWide || !hydrated) && (
 				<div className="max-md:hidden">
-					<FactList facts={[...first, ...others]} shortTerms={shortTerms} />
+					{/* A tablet shows this list until it hydrates. Each fact then has its place beside the cover already. */}
+					<FactList facts={all} shortTerms={shortTerms} square={all.length >= MIN_SPREAD} />
 				</div>
 			)}
 

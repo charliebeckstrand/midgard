@@ -149,6 +149,9 @@ it.each([
 	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
 		const index = this.getAttribute('data-row-index')
 
+		// The Grid scrolls in a box of its own, which starts over the first record in view.
+		if (this.getAttribute('data-slot') === 'grid-scroll') return new DOMRect(0, -50, 100, 100)
+
 		return index === null
 			? readRect.call(this)
 			: new DOMRect(0, (Number(index) - first) * 100, 100, 100)
@@ -161,17 +164,21 @@ it.each([
 		scrolled.push(this)
 	}
 
-	for (const [name, read] of [
-		['List', rowTitles],
-		['Covers', tiles],
-	] as const) {
-		fireEvent.click(screen.getByRole('tab', { name }))
+	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
 
-		expect(scrolled.map((row) => row.getAttribute('data-row-index'))).toEqual(first ? ['1'] : [])
+	expect(document.querySelector('[data-slot="grid-scroll"]')?.scrollTop).toBe(first ? 50 : 0)
 
-		if (first) expect(scrolled[0]).toHaveTextContent(read()[1] ?? '')
+	expect(scrolled).toEqual([])
 
-		scrolled.length = 0
+	fireEvent.click(screen.getByRole('tab', { name: 'Covers' }))
+
+	expect(scrolled.map((card) => card.getAttribute('data-row-index'))).toEqual(first ? ['1'] : [])
+
+	if (first) {
+		expect(scrolled[0]).toHaveTextContent(tiles()[1] ?? '')
+
+		// The bar covers the top of the page.
+		expect(scrolled[0]).toHaveClass('scroll-mt-24')
 	}
 })
 
@@ -346,6 +353,11 @@ it('has the title, the artist, and the stars as the lines of a row on a phone', 
 	expect(stars('Pastel Blues')).toHaveClass('max-sm:-my-(--grid-row-padding)')
 
 	expect(stars('In Rainbows')).not.toHaveClass('max-sm:-my-(--grid-row-padding)')
+
+	// The artist is right under the title.
+	expect(row('In Rainbows').querySelector('[data-grid-col="artist"]')).toHaveClass(
+		'max-sm:-mt-(--grid-row-padding)',
+	)
 })
 
 it('has one control for the sort on a phone', () => {

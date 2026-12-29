@@ -1,6 +1,7 @@
 'use client'
 
-import type { GridColumn } from 'ui/modules/grid'
+import type { Ref } from 'react'
+import type { GridColumn, GridHandle } from 'ui/modules/grid'
 import { Grid } from 'ui/modules/grid'
 import type { RecordSelection } from '../../hooks/use-record-selection'
 import { useSharedId } from '../../hooks/use-shared-id'
@@ -68,6 +69,8 @@ export type RecordGridProps = {
 	/** The column manager is open. */
 	managing: boolean
 	onManagingChange: (managing: boolean) => void
+	/** Receives the commands of the Grid. */
+	ref?: Ref<GridHandle>
 }
 
 /**
@@ -82,6 +85,7 @@ export function RecordGrid({
 	selection,
 	managing,
 	onManagingChange,
+	ref,
 }: RecordGridProps) {
 	const { settings, changeSettings } = useCollectionSettings()
 
@@ -103,6 +107,7 @@ export function RecordGrid({
 
 	return (
 		<Grid<VinylRecord>
+			ref={ref}
 			tableProps={{ 'aria-label': 'Records' }}
 			columns={
 				selection
@@ -113,8 +118,6 @@ export function RecordGrid({
 			getKey={({ id }) => id}
 			rowLabel={({ title }) => title}
 			rowSection={section}
-			// The page scrolls to a row, and the headers stay over the first one.
-			rowClassName={() => 'sm:scroll-mt-10 sm:pointer-coarse:scroll-mt-11'}
 			onRowClick={({ id }) => (selection?.active ? selection.toggle(id) : onOpen(id))}
 			selection={
 				selection && {

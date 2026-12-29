@@ -19,6 +19,16 @@ const STARS_UNDER_TERM = [
 	'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:pt-1',
 ]
 
+/**
+ * The list of a tablet before it hydrates, as high as the cover. The dividers have the least
+ * space of `spreadRows`, and equal gaps between the rows take the rest of the room.
+ */
+const SQUARE = [
+	'md:max-lg:min-h-[100cqw]',
+	'md:max-lg:content-between',
+	'md:max-lg:[--ui-pair-y:--spacing(1)]!',
+]
+
 /** Props for {@link FactList}. */
 export type FactListProps = {
 	facts: readonly Fact[]
@@ -26,10 +36,12 @@ export type FactListProps = {
 	shortTerms: boolean
 	/** The space on each side of a divider, in pixels. With none, it is that of the list. */
 	pad?: number
+	/** Whether a tablet spreads the list over the height of the cover, which is the width of the list. */
+	square?: boolean
 }
 
 /** The facts in rows. The terms have one width, so the lists on each side of a divider line up. */
-export function FactList({ facts, shortTerms, pad }: FactListProps) {
+export function FactList({ facts, shortTerms, pad, square }: FactListProps) {
 	return (
 		<div className="@container">
 			<DescriptionList
@@ -39,6 +51,7 @@ export function FactList({ facts, shortTerms, pad }: FactListProps) {
 						? 'grid-cols-[--spacing(22)_minmax(0,1fr)]'
 						: 'grid-cols-[--spacing(26)_minmax(0,1fr)]',
 					STARS_UNDER_TERM,
+					square && SQUARE,
 				)}
 				style={pad === undefined ? undefined : ({ '--ui-pair-y': `${pad}px` } as CSSProperties)}
 			>

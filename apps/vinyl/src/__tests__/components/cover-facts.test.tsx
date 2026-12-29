@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { RecordFacts } from '../../components/record-view'
+import { RecordTracks } from '../../components/record-view/record-tracks'
 
 /** The width of the column, which is the height of the cover. The test changes it as a new size of the window does. */
 let width = 0
@@ -142,4 +144,30 @@ it('keeps the gaps of the list for four facts', () => {
 	expect(shown()).toHaveLength(4)
 
 	expect(readPad()).toBeNaN()
+})
+
+it('has the row of the genres before they load', () => {
+	render(<RecordFacts record={{ ...RECORD, genres: undefined }} lateGenres />)
+
+	expect(screen.getByText('Unknown')).toBeInTheDocument()
+})
+
+it('puts the facts in their places before the page hydrates', () => {
+	const html = renderToString(<RecordFacts record={RECORD} />)
+
+	const box = document.createElement('div')
+
+	box.innerHTML = html
+
+	// The list that a tablet shows is as high as the cover.
+	expect(box.querySelector('.max-md\\:hidden dl')).toHaveClass(
+		'md:max-lg:min-h-[100cqw]',
+		'md:max-lg:content-between',
+	)
+})
+
+it('has the tracks of a tablet in two columns', () => {
+	render(<RecordTracks tracks={[{ position: 'A1', title: 'Dreams', seconds: 254 }]} />)
+
+	expect(screen.getByRole('list').parentElement).toHaveClass('md:columns-2')
 })

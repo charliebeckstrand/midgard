@@ -7,6 +7,7 @@ import type { Seed } from 'shared/queries'
 import { Button } from 'ui/button'
 import { cn } from 'ui/core'
 import { useA11yAnnouncements, useIdleLoad, useIntentLoad } from 'ui/hooks'
+import type { GridHandle } from 'ui/modules/grid'
 import { MotionRoot } from 'ui/primitives/motion'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
@@ -188,6 +189,8 @@ export function Collection({
 
 	const page = useRef<HTMLDivElement>(null)
 
+	const grid = useRef<GridHandle>(null)
+
 	/** The records with no filter. */
 	const { records: all, emptyText } = scopeRecords(address, records, folders)
 
@@ -196,7 +199,7 @@ export function Collection({
 	// The covers stay until the Grid is ready, also while its code loads. The switch of the bar changes at once.
 	const inGrid = useDeferredValue(settings.view) === 'grid'
 
-	const keepPlace = useKeptPlace(page, inGrid)
+	const keepPlace = useKeptPlace(page, grid, shown, inGrid)
 
 	useIdleLoad(loadGrid)
 
@@ -289,6 +292,7 @@ export function Collection({
 				</NoRecords>
 			) : (
 				<ShownRecords
+					ref={grid}
 					records={shown}
 					inGrid={inGrid}
 					sort={settings.sort.by}
