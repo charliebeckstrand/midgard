@@ -48,24 +48,32 @@ function listPriority(refs: readonly RecordRef[]): Priority {
 	return refs.length > 1 ? 'background' : 'reader'
 }
 
+/** Runs `edit` for each record, and fails after the last one ends, so a read of the list after a failure has each edit that worked. */
+async function editEach(
+	refs: readonly RecordRef[],
+	edit: (path: string, priority: Priority) => Promise<unknown>,
+): Promise<void> {
+	const priority = listPriority(refs)
+
+	const edits = await Promise.allSettled(
+		refs.map(async (ref) => edit(await copyPath(ref), priority)),
+	)
+
+	const failed = edits.find(({ status }) => status === 'rejected')
+
+	if (failed?.status === 'rejected') throw failed.reason
+}
+
 /** Moves records to a folder, or out of any with none. */
 export async function moveRecords(refs: readonly RecordRef[], folderId?: string): Promise<void> {
 	const body = { folder_id: Number(folderId ?? NO_FOLDER_ID) }
 
-	const priority = listPriority(refs)
-
-	await Promise.all(
-		refs.map(async (ref) => askDiscogs(await copyPath(ref), { method: 'POST', body, priority })),
-	)
+	await editEach(refs, (path, priority) => askDiscogs(path, { method: 'POST', body, priority }))
 }
 
-/** Removes records from the collection. One that is gone is no error. */
+/** Removes records from the collection. */
 export async function removeRecords(refs: readonly RecordRef[]): Promise<void> {
-	const priority = listPriority(refs)
-
-	await Promise.all(
-		refs.map(async (ref) => askDiscogs(await copyPath(ref), { method: 'DELETE', priority })),
-	)
+	await editEach(refs, (path, priority) => askDiscogs(path, { method: 'DELETE', priority }))
 }
 
 /** Adds a folder with no record. */

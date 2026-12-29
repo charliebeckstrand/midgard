@@ -1,13 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { GET as album } from '../../../app/api/catalog/albums/[id]/route'
+import { GET as release } from '../../../app/api/catalog/releases/[id]/route'
 import { GET as search } from '../../../app/api/catalog/search/route'
-import { DELETE as removeFolder } from '../../../app/api/collection/folders/[id]/route'
+import {
+	DELETE as removeFolder,
+	PUT as renameFolder,
+} from '../../../app/api/collection/folders/[id]/route'
 import { POST as change } from '../../../app/api/collection/records/change/route'
 import { POST as move } from '../../../app/api/collection/records/move/route'
 import { POST as add, GET as list } from '../../../app/api/collection/records/route'
 import { GET as sharedRecords } from '../../../app/api/collections/[id]/records/route'
 import { GET as sharedTracks } from '../../../app/api/collections/[id]/tracks/[recordId]/route'
 import { readOwner, readSharedCollection } from '../../server/collection'
-import { getRelease, searchAlbums } from '../../server/discogs-catalog'
+import { getAlbum, getRelease, searchAlbums } from '../../server/discogs-catalog'
 import { DiscogsError } from '../../server/discogs-client'
 import { readRecords } from '../../server/discogs-collection'
 import * as edits from '../../server/discogs-edits'
@@ -15,7 +20,11 @@ import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('@/server/collection', () => ({ readOwner: vi.fn(), readSharedCollection: vi.fn() }))
 
-vi.mock('@/server/discogs-catalog', () => ({ getRelease: vi.fn(), searchAlbums: vi.fn() }))
+vi.mock('@/server/discogs-catalog', () => ({
+	getAlbum: vi.fn(async () => ({})),
+	getRelease: vi.fn(),
+	searchAlbums: vi.fn(),
+}))
 
 vi.mock('@/server/discogs-collection', () => ({ readRecords: vi.fn() }))
 
@@ -24,6 +33,7 @@ vi.mock('@/server/discogs-edits', () => ({
 	changeRecord: vi.fn(async () => {}),
 	moveRecords: vi.fn(async () => {}),
 	removeFolder: vi.fn(async () => {}),
+	renameFolder: vi.fn(async () => {}),
 }))
 
 const ref = { id: '7', releaseId: '100', folderId: '9' }
@@ -73,6 +83,44 @@ describe('a read', () => {
 		const answer = await list()
 
 		expect([answer.status, await answer.json()]).toEqual([503, { message: 'Discogs is busy.' }])
+	})
+})
+
+describe('a path with an id', () => {
+	const at = (id: string) => ({ params: Promise.resolve({ id }) })
+
+	it('reads an album by its master, or by its one release', async () => {
+		await album(send({}), at('5460'))
+
+		await album(send({}), at('r249504'))
+
+		expect(vi.mocked(getAlbum).mock.calls).toEqual([['5460'], ['r249504']])
+	})
+
+	it('asks Discogs for nothing with another text', async () => {
+		vi.mocked(getAlbum).mockClear()
+
+		vi.mocked(getRelease).mockClear()
+
+		const answers = [
+			await album(send({}), at('../oauth')),
+			await album(send({}), at('rr1')),
+			await release(send({}), at('r1')),
+		]
+
+		expect(answers.map(({ status }) => status)).toEqual([404, 404, 404])
+
+		expect(getAlbum).not.toHaveBeenCalled()
+
+		expect(getRelease).not.toHaveBeenCalled()
+	})
+
+	it('gives a folder a new name, and refuses an empty one', async () => {
+		expect((await renameFolder(send({ name: 'Jazz' }), at('9'))).status).toBe(204)
+
+		expect((await renameFolder(send({ name: ' ' }), at('9'))).status).toBe(400)
+
+		expect(edits.renameFolder).toHaveBeenCalledExactlyOnceWith({ id: '9', name: 'Jazz' })
 	})
 })
 

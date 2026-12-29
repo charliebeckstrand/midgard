@@ -146,7 +146,7 @@ it('moves a long list in parts, and keeps the parts that moved after a failure',
 		.mockResolvedValueOnce()
 		.mockRejectedValueOnce(new Error('busy'))
 
-	const { hook, placed } = setup(useMoveRecords, records)
+	const { client, hook, placed } = setup(useMoveRecords, records)
 
 	await act(async () => {
 		await expect(hook.current.mutateAsync({ records, folderId: 'office' })).rejects.toThrow('busy')
@@ -155,4 +155,7 @@ it('moves a long list in parts, and keeps the parts that moved after a failure',
 	expect(vi.mocked(moveRecords).mock.calls.map(([part]) => part.length)).toEqual([10, 10, 5])
 
 	expect(placed()?.filter((folderId) => folderId === 'office')).toHaveLength(20)
+
+	// Some records of the last part can be in the folder, so the list is old.
+	expect(client.getQueryState(recordKeys.list)?.isInvalidated).toBe(true)
 })

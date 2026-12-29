@@ -5,7 +5,9 @@ import {
 	changeRecord,
 	createFolder,
 	moveRecords,
+	removeFolder,
 	removeRecords,
+	renameFolder,
 } from '../../server/discogs-edits'
 
 const ask = vi.hoisted(() => vi.fn<(path: string, request?: object) => Promise<unknown>>())
@@ -88,6 +90,12 @@ describe('changeRecord', () => {
 		])
 	})
 
+	it('writes a rating to the copy', async () => {
+		await changeRecord(REF, { rating: 4 })
+
+		expect(sent()).toEqual([[COPY, { method: 'POST', body: { rating: 4 } }]])
+	})
+
 	it('clears the rating and the notes', async () => {
 		await changeRecord(REF, { rating: 0, notes: '' })
 
@@ -111,6 +119,26 @@ describe('moveRecords and removeRecords', () => {
 		expect(sent()).toEqual([[COPY, { method: 'DELETE', priority: 'reader' }]])
 	})
 
+	it('ends each edit before it tells of a failure', async () => {
+		const done: string[] = []
+
+		ask.mockImplementation(async (path) => {
+			if (path === 'oauth/identity') return { username: 'ada' }
+
+			if (path.endsWith('/7')) throw new Error('refused')
+
+			await new Promise((resolve) => setTimeout(resolve))
+
+			done.push(path)
+
+			return null
+		})
+
+		await expect(removeRecords([REF, { ...REF, id: '8' }])).rejects.toThrow('refused')
+
+		expect(done).toHaveLength(1)
+	})
+
 	it('lets a reader go before the edits of many records', async () => {
 		await removeRecords([REF, { ...REF, id: '8' }])
 
@@ -121,6 +149,19 @@ describe('moveRecords and removeRecords', () => {
 			{ method: 'DELETE', priority: 'background' },
 			{ method: 'POST', body: { folder_id: 4 }, priority: 'background' },
 			{ method: 'POST', body: { folder_id: 4 }, priority: 'background' },
+		])
+	})
+})
+
+describe('renameFolder and removeFolder', () => {
+	it('sends the new name, and removes the folder by its id', async () => {
+		await renameFolder({ id: '9', name: 'Jazz' })
+
+		await removeFolder('9')
+
+		expect(sent()).toEqual([
+			['users/ada/collection/folders/9', { method: 'POST', body: { name: 'Jazz' } }],
+			['users/ada/collection/folders/9', { method: 'DELETE' }],
 		])
 	})
 })

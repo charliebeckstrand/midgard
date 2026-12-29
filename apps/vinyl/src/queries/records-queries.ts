@@ -133,7 +133,7 @@ export function useSaveRecord({ inlineError = false }: { inlineError?: boolean }
 	})
 }
 
-/** Removes records, and takes them out of the cached list. */
+/** Removes records, and takes them out of the cached list. A failure reads the list again. */
 export function useRemoveRecords() {
 	const client = useQueryClient()
 
@@ -146,5 +146,6 @@ export function useRemoveRecords() {
 					held?.filter(({ id }) => !ids.has(id)),
 				)
 			}),
+		onError: () => client.invalidateQueries({ queryKey: recordKeys.list, exact: true }),
 	})
 }

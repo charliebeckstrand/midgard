@@ -109,8 +109,7 @@ it('puts a new record first in the list, from the pressing in the catalog', asyn
 		title: 'In Rainbows',
 		artist: 'Radiohead',
 		artists: [{ id: 'radiohead', name: 'Radiohead' }],
-		releasedOn: '2008-01-01',
-		country: 'US',
+		releasedOn: '2008',
 		label: 'TBD Records',
 		catalogNumber: 'TBD0001',
 		format: '12-inch',
@@ -157,6 +156,22 @@ it('gives the held records to a component outside the collection', async () => {
 	await act(() => read().remove([old]))
 
 	await waitFor(() => expect(screen.getByRole('status')).toBeEmptyDOMElement())
+})
+
+it('reads the list again after a removal that fails, because some of it can be done', async () => {
+	vi.mocked(removeRecords).mockRejectedValue(new Error('busy'))
+
+	vi.mocked(fetchRecords).mockResolvedValue([])
+
+	const { read, ids, visit } = setup()
+
+	visit()
+
+	await act(async () => {
+		await expect(read().remove([old])).rejects.toThrow('busy')
+	})
+
+	await waitFor(() => expect(ids()).toEqual([]))
 })
 
 it('keeps an added record for a visit after Back', async () => {

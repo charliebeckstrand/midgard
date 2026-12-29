@@ -447,7 +447,9 @@ it('moves a record, and takes the move back', async () => {
 
 	fireEvent.click(screen.getByRole('button', { name: 'Undo', hidden: true }))
 
-	await waitFor(() => expect(moveRecords).toHaveBeenLastCalledWith([inRainbows], 'office'))
+	await waitFor(() =>
+		expect(moveRecords).toHaveBeenLastCalledWith([{ ...inRainbows, folderId: 'living' }], 'office'),
+	)
 })
 
 it('keeps the Undo of each move', async () => {

@@ -59,10 +59,18 @@ function changeFolders(client: QueryClient, change: (folders: VinylFolder[]) => 
 /** Records and the folder that they go to, or `null` for none. */
 export type RecordMove = { records: readonly VinylRecord[]; folderId: string | null }
 
-/** Moves records on Discogs and in the cached list. */
-function moveAll(client: QueryClient, { records, folderId }: RecordMove): Promise<void> {
-	return sendInParts(
-		records,
+/**
+ * Moves records on Discogs and in the cached list. Discogs finds a copy by its
+ * present folder, and an Undo has the records as they were before a move. So the
+ * folder of each one comes from the list. A failure reads the list again.
+ */
+async function moveAll(client: QueryClient, { records, folderId }: RecordMove): Promise<void> {
+	const held = client.getQueryData<VinylRecord[]>(recordKeys.list) ?? []
+
+	const present = new Map(held.map((record) => [record.id, record]))
+
+	const moves = sendInParts(
+		records.map((record) => present.get(record.id) ?? record),
 		(part) => moveRecords(part, folderId),
 		(part) => {
 			const ids = new Set(part.map(({ id }) => id))
@@ -74,6 +82,14 @@ function moveAll(client: QueryClient, { records, folderId }: RecordMove): Promis
 			)
 		},
 	)
+
+	try {
+		await moves
+	} catch (error) {
+		void client.invalidateQueries({ queryKey: recordKeys.list, exact: true })
+
+		throw error
+	}
 }
 
 /** Moves records to a folder, or out of any. */

@@ -60,12 +60,15 @@ export async function searchAlbums(text: string): Promise<Album[]> {
 
 	const found = await searchText(query)
 
-	if (words.length === 1 || found.some((result) => namesEach(result, words))) {
+	const shorter = query.split(/\s+/).slice(0, -1).join(' ')
+
+	// One word with a sign in it, such as `blink-182`, has no shorter text.
+	if (shorter === '' || found.some((result) => namesEach(result, words))) {
 		return readAlbums(byRelevance(found, words))
 	}
 
 	// Discogs finds whole words only, and a search does not wait for the end of the last word.
-	const others = await searchText(query.split(/\s+/).slice(0, -1).join(' '))
+	const others = await searchText(shorter)
 
 	return readAlbums(byRelevance([...found, ...others], words))
 }

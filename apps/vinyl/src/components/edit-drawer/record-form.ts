@@ -29,11 +29,11 @@ export function recordValues({
 export function recordChange(values: RecordValues, record: VinylRecord): RecordChange {
 	const before = recordValues(record)
 
+	const names = Object.keys(values) as (keyof RecordValues)[]
+
 	const after = { ...values, notes: values.notes.trim() }
 
-	const names = Object.keys(after) as (keyof RecordValues)[]
-
 	return Object.fromEntries(
-		names.filter((name) => after[name] !== before[name]).map((name) => [name, after[name]]),
+		names.filter((name) => values[name] !== before[name]).map((name) => [name, after[name]]),
 	)
 }

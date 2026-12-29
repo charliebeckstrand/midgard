@@ -710,9 +710,12 @@ it('moves the selected records, and puts each one back in its folder', async () 
 
 	await waitFor(() => expect(moveRecords).toHaveBeenCalledTimes(2))
 
-	expect(moveRecords).toHaveBeenCalledWith(records.slice(0, 1), 'office')
+	// Discogs finds each one by its folder of now.
+	const moved = records.map((record) => ({ ...record, folderId: 'living' }))
 
-	expect(moveRecords).toHaveBeenCalledWith(records.slice(1), null)
+	expect(moveRecords).toHaveBeenCalledWith(moved.slice(0, 1), 'office')
+
+	expect(moveRecords).toHaveBeenCalledWith(moved.slice(1), null)
 
 	// The records are where they were, so the toast goes.
 	await waitFor(() =>

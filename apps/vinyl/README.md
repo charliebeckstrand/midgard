@@ -14,7 +14,7 @@ Each push to `main` deploys the app to `vinyl.ivoryimage.dev`, through the `viny
 pnpm --filter vinyl test
 ```
 
-`withAuth` sends each `/auth/*` and `/api/*` path that the app does not serve to the gateway at `BIFROST_URL` (see [`.env.example`](.env.example)).
+`withAuth` sends each `/auth/*` path to the gateway at `BIFROST_URL` (see [`.env.example`](.env.example)).
 The sign-in pages and the account page at `/account` come from `shared`, as in the places app.
 
 The app shows one collection: that of the Discogs account whose personal access token is `DISCOGS_TOKEN`.

@@ -6,7 +6,14 @@ export function releaseRecord(
 	release: Release,
 	copy: Pick<VinylRecord, 'id' | 'folderId' | 'createdAt' | 'rating'>,
 ): VinylRecord {
-	const { id, note: _note, tracks: _tracks, ...fields } = release
+	// The list has no country, and only the year of the release.
+	const { id, note: _note, tracks: _tracks, country: _country, releasedOn, ...fields } = release
 
-	return { ...fields, ...splitNote(release), releaseId: id, ...copy }
+	return {
+		...fields,
+		...splitNote(release),
+		releaseId: id,
+		releasedOn: releasedOn?.slice(0, 4),
+		...copy,
+	}
 }

@@ -53,7 +53,7 @@ describe('askDiscogs', () => {
 
 		await expect(askDiscogs('releases/1', { method: 'POST' })).rejects.toThrow('answered 404')
 
-		expect(await askDiscogs('releases/1', { method: 'DELETE' })).toBeNull()
+		await expect(askDiscogs('releases/1', { method: 'DELETE' })).rejects.toThrow('answered 404')
 	})
 
 	it('asks again when Discogs is over its limit', async () => {

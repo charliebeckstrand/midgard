@@ -7,10 +7,10 @@ const DISCOGS = 'https://api.discogs.com'
 /** The name of the app and its address, which Discogs asks each client to send. */
 const USER_AGENT = 'Vinyl/1.0 +https://vinyl.ivoryimage.dev'
 
-/** The time that a request can take, with its body, in milliseconds. */
+/** The time that a request can take, with its body, in milliseconds. Discogs answers in less than a second, so a longer wait is an outage. */
 const TIMEOUT_MS = 10_000
 
-/** How many times a request that Discogs refuses for its limit starts. */
+/** How many times a request that Discogs refuses for its limit starts. The window below holds the limit, so more tries mean that another client uses it up. */
 const TRIES = 3
 
 /** The time that Discogs counts requests in, in milliseconds. */
@@ -43,8 +43,9 @@ export class DiscogsError extends Error {
 
 /**
  * Asks Discogs for one resource, and gives its JSON. It gives `null` for an
- * answer with no content, and for a resource to read or to remove that does not
- * exist. A write to such a resource is an error.
+ * answer with no content, and for a resource to read that does not exist. A write
+ * to such a resource is an error, also a removal: a copy that is not in the
+ * folder of its path can still be in another one.
  *
  * Discogs answers `429` over its limit and does nothing then, so the request
  * waits for another turn, also when it writes.
@@ -71,7 +72,7 @@ export async function askDiscogs(
 			signal: AbortSignal.timeout(TIMEOUT_MS),
 		})
 
-		if (response.status === 204 || (response.status === 404 && method !== 'POST')) return null
+		if (response.status === 204 || (response.status === 404 && method === 'GET')) return null
 
 		if (response.ok) return response.json()
 

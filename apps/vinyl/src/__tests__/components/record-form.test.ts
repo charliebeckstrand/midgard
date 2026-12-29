@@ -18,6 +18,14 @@ it('gives only the fields that the user changed', () => {
 	})
 })
 
+it('leaves out notes that the user did not change, also with a space at the end', () => {
+	const typed = makeRecord({ notes: 'A gift\n' })
+
+	expect(recordChange({ ...recordValues(typed), mediaCondition: 'NM' }, typed)).toEqual({
+		mediaCondition: 'NM',
+	})
+})
+
 it('clears the notes with an empty text', () => {
 	expect(change({ notes: ' ' })).toEqual({ notes: '' })
 })
