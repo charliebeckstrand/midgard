@@ -6,7 +6,7 @@ import { PICKED_RING } from '../pick-mark'
 type DiscMeasures = CSSProperties & Record<'--disc-size' | '--disc-label', string>
 
 /**
- * The width of the disc is a part of that of a 12-inch one, and the width of the
+ * The width of the disc, as a part of that of a 12-inch one. The width of the
  * label is a part of that of the disc. A small record has nearly the same label
  * as a large one. The grooves of `globals.css` start after the label.
  */
