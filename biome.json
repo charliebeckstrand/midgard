@@ -67,6 +67,25 @@
 	},
 	"overrides": [
 		{
+			"includes": ["apps/**"],
+			"linter": {
+				"domains": {
+					"next": "recommended",
+					"react": "recommended"
+				}
+			}
+		},
+		{
+			"includes": ["apps/**/__tests__/**/*.ts"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noChildrenProp": "off"
+					}
+				}
+			}
+		},
+		{
 			"includes": ["packages/ui/**"],
 			"linter": {
 				"rules": {

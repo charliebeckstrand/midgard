@@ -64,7 +64,7 @@ export function ElectionsHeader({ crumbs, search }: ElectionsHeaderProps) {
 						<Breadcrumb collapse>
 							<BreadcrumbList className="text-lg/7 sm:text-xl/8">
 								{crumbs.map((crumb, index) => (
-									// By position, because the trail grows and shrinks only at its tail.
+									// biome-ignore lint/suspicious/noArrayIndexKey: the trail grows and shrinks only at its tail
 									<Fragment key={index}>
 										{index > 0 ? <BreadcrumbSeparator /> : null}
 
