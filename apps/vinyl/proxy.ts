@@ -4,7 +4,7 @@ import type { NextRequest } from 'next/server'
 /** The page of a collection, and what it reads for a visitor: its records, its folders, and the tracks of a record. */
 const SHARED = /^\/(?:collection|api\/collections)\//
 
-/** Lets anyone open the page of a collection, which finds out itself who can read it, and gates each other path by the session cookie. */
+/** Lets anyone open the page of a collection, which finds out itself whether the reader is its owner, and gates each other path by the session cookie. */
 export function proxy(request: NextRequest) {
 	return SHARED.test(request.nextUrl.pathname) ? forwardClientIp(request) : gate(request)
 }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { askDiscogs, showsToStranger } from '../../server/discogs-client'
+import { askDiscogs } from '../../server/discogs-client'
 import { clearProcess } from '../fixtures'
 
 const request = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>()
@@ -132,25 +132,5 @@ describe('askDiscogs', () => {
 		await expect(askDiscogs('releases/1')).rejects.toThrow('DISCOGS_TOKEN is not set')
 
 		expect(request).not.toHaveBeenCalled()
-	})
-})
-
-describe('showsToStranger', () => {
-	it('sends no token', async () => {
-		request.mockResolvedValue(Response.json({}))
-
-		expect(await showsToStranger('users/ada')).toBe(true)
-
-		expect(new Headers(request.mock.calls[0]?.[1]?.headers).has('authorization')).toBe(false)
-	})
-
-	it('tells a refusal from an outage', async () => {
-		request.mockResolvedValue(new Response('{}', { status: 403 }))
-
-		expect(await showsToStranger('users/ada')).toBe(false)
-
-		request.mockResolvedValue(new Response('{}', { status: 429 }))
-
-		await expect(showsToStranger('users/ada')).rejects.toThrow('Discogs answered 429.')
 	})
 })

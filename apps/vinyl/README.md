@@ -138,16 +138,13 @@ An album of the catalog always has this box.
 ## The shared collection
 
 The owner of a collection and its visitors have the same address, `/collection/{id}` (`app/collection/[id]/page.tsx`).
-Anyone can open the link of a public collection, also with no session.
+Anyone can open the link of the collection, also with no session.
 In the collection of the user, "Share" is at the end of the menu "More".
 It gives the link to the share sheet of the device, or copies it where there is none (`src/utilities/share-link.ts`).
 
-The page follows the privacy setting of the collection on Discogs, because the app has no place to keep one.
-The server asks Discogs for the collection with no token, and a refusal means that it is private (`showsToStranger` in `src/server/discogs-client.ts`).
-It keeps the answer for five minutes for the visitors.
-The owner gets the answer that the server keeps with the lists, so "Share" can be one page late after a change of the setting.
-The menu of a private collection has no "Share", and its link shows "not found" to another user.
-A guest goes to the sign-in first, because the guest can be the owner.
+The collection is always public, and does not follow the privacy setting on Discogs.
+Discogs answers no request without a token since December 2026, so the server can't learn what a stranger sees there.
+At the address of no collection, a guest goes to the sign-in, and another user sees "not found".
 Search engines do not list the page.
 
 The page of a visitor uses the components of the collection, and `useSharedId` (`src/hooks/use-shared-id.tsx`) tells them that it is shared.

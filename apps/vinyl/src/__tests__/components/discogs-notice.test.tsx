@@ -38,4 +38,11 @@ it('opens the notice that the terms of Discogs ask for, with the credit as its t
 	expect(apiLink).toHaveAttribute('href', 'https://api.discogs.com')
 
 	expect(apiLink).toHaveAttribute('target', '_blank')
+
+	fireEvent.click(dialog.getByRole('button', { name: 'Privacy' }))
+
+	// The setting on Discogs does not hide the page, so the text does not name it.
+	expect(dialog.getByRole('region', { name: 'Privacy' }).textContent).toBe(
+		'Visitors never see conditions or notes.',
+	)
 })

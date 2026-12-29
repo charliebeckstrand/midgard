@@ -83,20 +83,3 @@ export async function askDiscogs(
 		if (response.status !== 429 || attempt === TRIES) throw new DiscogsError(response.status)
 	}
 }
-
-/**
- * Whether Discogs gives a resource to a person who is not signed in. The request
- * has no token, and Discogs counts it apart from the others.
- */
-export async function showsToStranger(path: string): Promise<boolean> {
-	const response = await fetch(`${DISCOGS}/${path}`, {
-		headers: { 'user-agent': USER_AGENT },
-		signal: AbortSignal.timeout(TIMEOUT_MS),
-	})
-
-	if (response.ok) return true
-
-	if (response.status === 401 || response.status === 403 || response.status === 404) return false
-
-	throw new DiscogsError(response.status)
-}

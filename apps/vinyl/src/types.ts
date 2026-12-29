@@ -60,9 +60,6 @@ export type RecordChange = Partial<
 /** A folder of the collection. A record is in one folder or in none. */
 export type VinylFolder = { id: string; name: string }
 
-/** The way that others reach the collection of the user: the id in its link, and whether the link shows it. */
-export type Sharing = { id: string; isPublic: boolean }
-
 /** One pressing of an album, as a search of the catalog gives it. */
 export type Pressing = {
 	/** The id of the release in Discogs. */

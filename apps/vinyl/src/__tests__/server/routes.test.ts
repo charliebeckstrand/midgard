@@ -260,7 +260,7 @@ describe('a shared collection', () => {
 		expect(getRelease).toHaveBeenCalledOnce()
 	})
 
-	it('is not there when it is private', async () => {
+	it('is not there at the address of no collection', async () => {
 		vi.mocked(readSharedCollection).mockResolvedValue(undefined)
 
 		const context = { params: Promise.resolve({ id: 'ada' }) }

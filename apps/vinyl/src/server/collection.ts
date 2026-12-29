@@ -4,9 +4,8 @@ import { connection } from 'next/server'
 import { cache } from 'react'
 import type { Seed } from 'shared/queries'
 import { seed } from 'shared/queries'
-import type { Sharing, VinylFolder, VinylRecord } from '../types'
-import { showsToStranger } from './discogs-client'
-import { collectionPath, readFolders, readRecords, readUsername } from './discogs-collection'
+import type { VinylFolder, VinylRecord } from '../types'
+import { readFolders, readRecords, readUsername } from './discogs-collection'
 import { inProcess } from './in-process'
 import { remember } from './remember'
 
@@ -32,14 +31,6 @@ export const readOwner = cache(async (): Promise<User | undefined> => {
 	return session?.user.roles.includes('admin') ? session.user : undefined
 })
 
-/** Whether Discogs shows the collection to a person who is not signed in there. The user sets that on Discogs. */
-async function askIsPublic(): Promise<boolean> {
-	return showsToStranger(await collectionPath('folders/0/releases?per_page=1'))
-}
-
-/** What {@link askIsPublic} gives, for the visitors. */
-const readIsPublic = inProcess('is-public', () => remember(SHARED_SPAN, askIsPublic))
-
 const rememberRecords = inProcess('own-records', () =>
 	remember(OWN_SPAN, async () => seed(await readRecords())),
 )
@@ -47,8 +38,6 @@ const rememberRecords = inProcess('own-records', () =>
 const rememberFolders = inProcess('own-folders', () =>
 	remember(OWN_SPAN, async () => seed(await readFolders())),
 )
-
-const rememberIsPublic = inProcess('own-is-public', () => remember(OWN_SPAN, askIsPublic))
 
 /**
  * A list for a page that asked for it at `asked`. A list from an earlier read
@@ -58,25 +47,15 @@ function seedPage<T>({ data, readAt }: Seed<T>, asked: number): Seed<T> {
 	return { data, readAt: readAt < asked ? 0 : readAt }
 }
 
-/** Drops the lists and the privacy setting that the server keeps for the owner. Each write calls it, so the next page reads all of them from Discogs. */
+/** Drops the lists that the server keeps for the owner. Each write calls it, so the next page reads them from Discogs. */
 export function forgetOwnCollection(): void {
 	rememberRecords.forget()
 
 	rememberFolders.forget()
-
-	rememberIsPublic.forget()
 }
 
-/**
- * The records from a new read, which the server then keeps. The browser asks for
- * them when the page opens, so the server also reads again whether the
- * collection is public, for the next page.
- */
+/** The records from a new read, which the server then keeps. */
 export async function refreshRecords(): Promise<VinylRecord[]> {
-	rememberIsPublic.forget()
-
-	void rememberIsPublic('')
-
 	rememberRecords.forget()
 
 	return (await rememberRecords('')).data
@@ -94,7 +73,6 @@ export type OwnCollection = {
 	records: Seed<VinylRecord[]>
 	folders: Seed<VinylFolder[]>
 	user: User
-	sharing: Sharing
 }
 
 /**
@@ -111,18 +89,12 @@ export const readOwnCollection = cache(async (id: string): Promise<OwnCollection
 
 	const asked = Date.now()
 
-	const [records, folders, isPublic] = await Promise.all([
-		rememberRecords(''),
-		rememberFolders(''),
-		// The page needs only "Share" from this, so it shows without it.
-		rememberIsPublic('').catch(() => false),
-	])
+	const [records, folders] = await Promise.all([rememberRecords(''), rememberFolders('')])
 
 	return {
 		records: seedPage(records, asked),
 		folders: seedPage(folders, asked),
 		user,
-		sharing: { id, isPublic },
 	}
 })
 
@@ -144,12 +116,12 @@ function hidePrivate({
 	return shown
 }
 
-/** The shared collection `id`, or `undefined` when there is none or its owner keeps it private. */
+/** The collection `id` as each visitor sees it, or `undefined` when it is not that of the account. */
 export async function readSharedCollection(id: string): Promise<CollectionLists | undefined> {
 	// The same reason as for the owner.
 	await connection()
 
-	if ((await readUsername()) !== id || !(await readIsPublic(''))) return undefined
+	if ((await readUsername()) !== id) return undefined
 
 	return rememberLists('')
 }
