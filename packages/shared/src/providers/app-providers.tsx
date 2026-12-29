@@ -13,6 +13,7 @@ import { UIProvider } from 'ui/providers/ui'
 import { useToast } from 'ui/toast'
 import { catalogs } from '../locale/catalogs'
 import { DEFAULT_LOCALE } from '../locale/locales'
+import { KeepScroll } from './keep-scroll'
 import { createAppQueryClient } from './query-client'
 
 /** The id of the mark at the end of the shell, which the render-blocking link names. */
@@ -59,7 +60,8 @@ type AppProvidersProps = {
  * link in the head. The browser then holds the first paint until it parses the
  * mark, so the first paint has the whole shell. A browser without support for
  * the link paints as before. Each Suspense boundary of a page streams after the
- * shell, as before.
+ * shell, as before. Before the mark, {@link KeepScroll} scrolls a page that
+ * reloads to its last scroll, so the first paint has that too.
  *
  * @remarks Top-level context per CONVENTIONS.md §6.1. Render it from the root
  * layout, in a `<body>` whose `<html>` has `suppressHydrationWarning`: the
@@ -79,6 +81,8 @@ export function AppProviders({ dateFormat, children }: AppProvidersProps) {
 					</UIProvider>
 				</LocaleProvider>
 			</AppearanceProvider>
+
+			<KeepScroll />
 
 			<template id={SHELL_END} />
 		</>
