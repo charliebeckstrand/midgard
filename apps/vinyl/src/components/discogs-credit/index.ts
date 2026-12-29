@@ -1,1 +1,2 @@
-export { DiscogsCredit, type DiscogsCreditProps, DiscogsNotice } from './discogs-credit'
+export { DiscogsCredit, type DiscogsCreditProps } from './discogs-credit'
+export { DiscogsNotice } from './discogs-notice'

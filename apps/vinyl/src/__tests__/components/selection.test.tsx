@@ -350,11 +350,11 @@ describe.each([
 
 		show()
 
-		expect(document.querySelector('.h-20')).toBeNull()
+		expect(document.querySelector('.h-12')).toBeNull()
 
 		hold(find('Kid A'), 600)
 
-		expect(document.querySelector('.h-20')).toBeInTheDocument()
+		expect(document.querySelector('.h-12')).toBeInTheDocument()
 	})
 
 	it('starts with no record from the menu', async () => {

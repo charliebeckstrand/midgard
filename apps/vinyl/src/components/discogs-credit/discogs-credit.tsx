@@ -1,5 +1,4 @@
 import { Link } from 'ui/link'
-import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 
 /** Props for {@link DiscogsCredit}. */
@@ -16,19 +15,5 @@ export function DiscogsCredit({ path }: DiscogsCreditProps) {
 				Data provided by Discogs.
 			</Link>
 		</Text>
-	)
-}
-
-/** The foot of the collection: the credit, and the notice that the terms of Discogs ask each app to show. */
-export function DiscogsNotice({ path }: DiscogsCreditProps) {
-	return (
-		<Stack gap="xs" className="mt-auto shrink-0 px-6 pt-2 pb-6">
-			<DiscogsCredit path={path} />
-
-			<Text tone="muted" size="sm">
-				This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by
-				Discogs. ‘Discogs’ is a trademark of Zink Media, LLC.
-			</Text>
-		</Stack>
 	)
 }

@@ -7,7 +7,6 @@ import { useTimeout } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import type { Album } from '../../types'
-import { DiscogsCredit } from '../discogs-credit'
 import { CatalogRows } from './catalog-rows'
 import { LibraryRows } from './library-rows'
 import { SEARCH_PANEL } from './search-panel'
@@ -101,12 +100,6 @@ export function RecordSearch({
 						</SegmentItem>
 					</SegmentControl>
 				</Segment>
-			}
-			footer={
-				scope === 'all' &&
-				asked !== '' && (
-					<DiscogsCredit path={`search/?${new URLSearchParams({ q: asked, type: 'all' })}`} />
-				)
 			}
 		>
 			{scope === 'all' ? (
