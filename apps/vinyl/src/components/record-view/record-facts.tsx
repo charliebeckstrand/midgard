@@ -1,12 +1,16 @@
 'use client'
 
+import { Info } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Button } from 'ui/button'
 import { Collapse, CollapsePanel } from 'ui/collapse'
 import { DateTime } from 'ui/date-time'
 import { useHydrated, useMediaQuery } from 'ui/hooks'
+import { Icon } from 'ui/icon'
 import { Divider } from 'ui/structure/divider'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
+import { Tooltip, TooltipContent, TooltipTrigger } from 'ui/tooltip'
 import type { VinylRecord } from '../../types'
 import { MIN_SPREAD } from '../../utilities/fitting-rows'
 import { GRADES } from '../../utilities/grades'
@@ -15,9 +19,8 @@ import {
 	formatDiscs,
 	formatGenres,
 	releaseDateFormat,
+	splitColor,
 } from '../../utilities/pressing-text'
-import type { VinylDiscProps } from '../vinyl-disc'
-import { TextDisc } from '../vinyl-disc'
 import { CoverFacts } from './cover-facts'
 import type { Fact, FactListProps } from './fact-list'
 import { FactList } from './fact-list'
@@ -82,13 +85,25 @@ function FactForms({ isWide, first, others, shortTerms }: FactFormsProps) {
 	)
 }
 
-/** The note that names the color of the vinyl, after a small disc in that color. */
-function Color(props: VinylDiscProps) {
-	return (
-		<Flex as="span" align="baseline" gap="sm">
-			<TextDisc {...props} />
+/** The note that names the color of the vinyl. A button shows the part of it that was in parentheses, also on a touch screen. */
+function Color({ children }: { children: string }) {
+	const { name, detail } = splitColor(children)
 
-			<span className="min-w-0">{props.note}</span>
+	if (detail === undefined) return name
+
+	return (
+		<Flex as="span" align="center" gap="xs">
+			<span className="min-w-0">{name}</span>
+
+			<Tooltip trigger="click">
+				<TooltipTrigger>
+					<Button type="button" variant="bare" size="sm" aria-label="About this color">
+						<Icon icon={<Info />} />
+					</Button>
+				</TooltipTrigger>
+
+				<TooltipContent>{detail}</TooltipContent>
+			</Tooltip>
 		</Flex>
 	)
 }
@@ -174,7 +189,7 @@ export function RecordFacts({
 		['Sleeve', sleeveCondition && GRADES[sleeveCondition]],
 		['Number', record.catalogNumber],
 		['Format', formatDiscs(record.format, record.discs)],
-		['Color', record.color && <Color note={record.color} format={record.format} />],
+		['Color', record.color && <Color>{record.color}</Color>],
 		['Genres', lateGenres && (genreText || noGenres)],
 		['Note', record.pressing],
 		['Your notes', record.notes],

@@ -14,7 +14,12 @@ it('gives the text of each cell to Copy, but the cover', () => {
 		rating: 4,
 	})
 
-	expect(gridColumns('md', FOLDERS).map(({ id, value }) => [id, value?.(record)])).toEqual([
+	expect(
+		gridColumns({ picture: 'cover', coverSize: 'md' }, FOLDERS).map(({ id, value }) => [
+			id,
+			value?.(record),
+		]),
+	).toEqual([
 		['Cover', undefined],
 		['title', 'In Rainbows'],
 		['artist', 'Radiohead'],

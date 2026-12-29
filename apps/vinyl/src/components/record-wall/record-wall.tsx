@@ -10,7 +10,7 @@ import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import type { RecordSelection } from '../../hooks/use-record-selection'
 import type { VinylRecord } from '../../types'
-import type { WallPicture } from '../../utilities/collection-settings'
+import type { RecordPicture } from '../../utilities/collection-settings'
 import type { RecordSection } from '../../utilities/record-sections'
 import { useCollectionSettings } from '../collection-settings'
 import { CoverArt } from '../cover-art'
@@ -29,7 +29,7 @@ type RecordCardProps = {
 	/** The place of the record on the wall, from 0. */
 	index: number
 	/** What the wall shows of the record. */
-	picture: WallPicture
+	picture: RecordPicture
 	/** The address that opens the record. */
 	href: string
 	picked: boolean
@@ -54,9 +54,7 @@ const RecordCard = memo(function RecordCard({
 	onOpen,
 	onToggle,
 }: RecordCardProps) {
-	const { id, title, artist, cover, color, format } = record
-
-	const pictureClass = cn('aspect-square w-full', picked && PICKED_RING)
+	const { id, title, artist, cover, format } = record
 
 	return (
 		<div
@@ -75,9 +73,13 @@ const RecordCard = memo(function RecordCard({
 			>
 				<Stack gap="sm">
 					{picture === 'record' ? (
-						<VinylDisc note={color} format={format} className={pictureClass} />
+						<VinylDisc format={format} picked={picked} className="aspect-square w-full" />
 					) : (
-						<CoverArt src={cover?.url} eager={index < FIRST_COVERS} className={pictureClass} />
+						<CoverArt
+							src={cover?.url}
+							eager={index < FIRST_COVERS}
+							className={cn('aspect-square w-full', picked && PICKED_RING)}
+						/>
 					)}
 
 					<div>
@@ -141,7 +143,7 @@ export type RecordWallProps = {
  * each section, and starts a new row.
  */
 export function RecordWall({ records, section, recordHref, onOpen, selection }: RecordWallProps) {
-	const { wallPicture } = useCollectionSettings().settings
+	const { picture } = useCollectionSettings().settings
 
 	const selected = new Set(selection?.records.map(({ id }) => id))
 
@@ -171,7 +173,7 @@ export function RecordWall({ records, section, recordHref, onOpen, selection }: 
 						<RecordCard
 							record={record}
 							index={index}
-							picture={wallPicture}
+							picture={picture}
 							href={recordHref(record.id)}
 							picked={selected.has(record.id)}
 							selecting={selection?.active ?? false}

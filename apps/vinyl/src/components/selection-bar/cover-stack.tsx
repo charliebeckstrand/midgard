@@ -27,9 +27,9 @@ export type CoverStackProps = {
  * sleeves, because no cover stands for the others.
  */
 export function CoverStack({ records, total, inList }: CoverStackProps) {
-	const { wallPicture } = useCollectionSettings().settings
+	const { picture } = useCollectionSettings().settings
 
-	const hasLargeCovers = !inList && wallPicture === 'cover'
+	const hasLargeCovers = !inList && picture === 'cover'
 
 	const more = records.length - PLACES.length
 

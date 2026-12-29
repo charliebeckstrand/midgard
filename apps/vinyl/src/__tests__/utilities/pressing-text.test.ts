@@ -9,6 +9,7 @@ import {
 	pressingLines,
 	releaseDateFormat,
 	sortPressings,
+	splitColor,
 } from '../../utilities/pressing-text'
 import { makePressing } from '../fixtures'
 
@@ -20,6 +21,31 @@ describe('countryName', () => {
 		[undefined, undefined],
 	])('of %s is %s', (code, name) => {
 		expect(countryName(code)).toBe(name)
+	})
+})
+
+describe('splitColor', () => {
+	it.each([
+		['Red', { name: 'Red' }],
+		[
+			'Blue Lagoon (Transparent Light Blue With Transparent Dark Blue Marble)',
+			{ name: 'Blue Lagoon', detail: 'Transparent Light Blue With Transparent Dark Blue Marble' },
+		],
+		['Red (Inferno), 180g', { name: 'Red, 180g', detail: 'Inferno' }],
+		['Red (Side A), Blue (Side B)', { name: 'Red, Blue', detail: 'Side A, Side B' }],
+		['Red, (Inferno), 180g', { name: 'Red, 180g', detail: 'Inferno' }],
+		['Red; (Inferno); 180g', { name: 'Red; 180g', detail: 'Inferno' }],
+		['Red, (Inferno)', { name: 'Red', detail: 'Inferno' }],
+		['(Inferno), Red', { name: 'Red', detail: 'Inferno' }],
+		['Red (Inferno) Marble', { name: 'Red Marble', detail: 'Inferno' }],
+		['Red, (Inferno) (Side A), 180g', { name: 'Red, 180g', detail: 'Inferno, Side A' }],
+		['Red (Inferno),', { name: 'Red', detail: 'Inferno' }],
+		['Red ()', { name: 'Red' }],
+		['(Clear Red)', { name: '(Clear Red)' }],
+		['Red (Clear (Light))', { name: 'Red (Clear (Light))' }],
+		['Red (Clear', { name: 'Red (Clear' }],
+	])('of %s', (color, parts) => {
+		expect(splitColor(color)).toEqual(parts)
 	})
 })
 

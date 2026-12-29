@@ -37,10 +37,10 @@ const VIEWS = ['wall', 'list'] as const
  */
 export type CollectionView = (typeof VIEWS)[number]
 
-const WALL_PICTURES = ['cover', 'record'] as const
+const PICTURES = ['cover', 'record'] as const
 
-/** What the wall shows of each record: its cover, or the record in the color of its vinyl. */
-export type WallPicture = (typeof WALL_PICTURES)[number]
+/** What the two views show of each record: its cover, or the disc itself. */
+export type RecordPicture = (typeof PICTURES)[number]
 
 /** The size of a cover in the Grid. */
 export type GridCoverSize = NonNullable<GridProps<unknown>['phoneLeadSize']>
@@ -51,7 +51,7 @@ const PINS: readonly GridPinningState[string][] = ['left', 'right', 'none']
 
 export type CollectionSettings = {
 	view: CollectionView
-	wallPicture: WallPicture
+	picture: RecordPicture
 	coverSize: GridCoverSize
 	sort: RecordSort
 	/** The columns that the user hides. */
@@ -69,7 +69,7 @@ export type CollectionSettings = {
  */
 const DEFAULTS: CollectionSettings = {
 	view: 'wall',
-	wallPicture: 'cover',
+	picture: 'cover',
 	coverSize: 'md',
 	sort: NEWEST_FIRST,
 	hidden: ['label', 'folder', 'number', 'format', 'condition'],
@@ -144,11 +144,14 @@ function readPins(value: unknown): GridPinningState {
 
 /** The settings in the value of the cookie. A missing or unknown field has its default. */
 export function parseSettings(cookie = ''): CollectionSettings {
-	const { view, wallPicture, coverSize, sort, hidden, order, pins } = readFields(readJson(cookie))
+	const { view, picture, wallPicture, coverSize, sort, hidden, order, pins } = readFields(
+		readJson(cookie),
+	)
 
 	return {
 		view: readView(view) ?? DEFAULTS.view,
-		wallPicture: findOption(WALL_PICTURES, wallPicture) ?? DEFAULTS.wallPicture,
+		// An older cookie has the name `wallPicture`, from when only the wall had the choice.
+		picture: findOption(PICTURES, picture ?? wallPicture) ?? DEFAULTS.picture,
 		coverSize: findOption(COVER_SIZES, coverSize) ?? DEFAULTS.coverSize,
 		sort: readSort(sort) ?? DEFAULTS.sort,
 		hidden: readColumns(hidden) ?? DEFAULTS.hidden,

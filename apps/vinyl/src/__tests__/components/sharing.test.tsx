@@ -335,7 +335,7 @@ describe('a shared page', () => {
 
 		fireEvent.click(await screen.findByRole('tab', { name: 'Collection' }))
 
-		expect(await screen.findByRole('combobox', { name: 'Grid view' })).toBeInTheDocument()
+		expect(await screen.findByRole('combobox', { name: 'Show as' })).toBeInTheDocument()
 
 		expect(screen.getByRole('combobox', { name: 'List cover size' })).toBeInTheDocument()
 
