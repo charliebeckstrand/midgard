@@ -45,7 +45,7 @@ export function splatterPath(color: number, colors: number): string {
 		.join('')
 }
 
-/** Enough streams to touch at the label, with the color under them on view at the edge. */
+/** Enough streams to cover about half of the disc, so the color under them stays its main color. */
 const STREAMS = 14
 
 /** The distances from the center at which a stream has a point on each of its sides. The last one is past the edge. */

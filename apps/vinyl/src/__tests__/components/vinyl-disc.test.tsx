@@ -89,6 +89,18 @@ it('splatters on black when the note names no color for the disc', () => {
 	expect(colors).toEqual([vinylPaint('red')])
 })
 
+it('has the grooves over the vinyl, and the label over the grooves', () => {
+	const { disc, vinyl } = draw({ note: 'red' })
+
+	const grooves = vinyl.nextElementSibling
+
+	expect(grooves).toHaveClass('bg-disc-grooves')
+
+	expect(grooves?.nextElementSibling).toHaveClass('inset-[calc((100%-var(--disc-label))/2)]')
+
+	expect(disc.lastElementChild).toBe(grooves?.nextElementSibling)
+})
+
 it('has a larger label on a smaller record', () => {
 	const label = (format?: VinylDiscProps['format']) =>
 		Number.parseInt(draw({ format }).disc.style.getPropertyValue('--disc-label'), 10)

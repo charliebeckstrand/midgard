@@ -8,13 +8,13 @@ export const PICKED_RING = 'outline-2 outline-offset-2 outline-blue-600 dark:out
 
 /** Props for {@link PickMark}. */
 export type PickMarkProps = {
-	/** Whether the user chose the cover. A cover that the user can choose has an empty circle. */
+	/** Whether the user chose the picture. One that the user can choose has an empty circle. */
 	picked: boolean
 	/** The place and the size of the mark, such as `end-1.5 top-1.5 size-6`. */
 	className?: string
 }
 
-/** The mark on a cover that the user chose, or can choose. It has no text, so the control around it tells the state. */
+/** The mark on a picture that the user chose, or can choose. It has no text, so the control around it tells the state. */
 export function PickMark({ picked, className }: PickMarkProps) {
 	return (
 		<Flex

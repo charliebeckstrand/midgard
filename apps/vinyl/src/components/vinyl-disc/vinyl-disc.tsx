@@ -42,7 +42,7 @@ export function VinylDisc({ note, format = '12-inch', className }: VinylDiscProp
 			className={cn(
 				'relative block shrink-0 overflow-hidden rounded-full',
 				// The edge is over the disc, so a white one shows on a white page.
-				'after:absolute after:inset-0 after:rounded-full after:border after:border-black/15 dark:after:border-white/20',
+				'after:absolute after:inset-0 after:rounded-full after:border after:border-black/15 dark:after:border-white/25',
 				className,
 			)}
 		>
