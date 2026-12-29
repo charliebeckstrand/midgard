@@ -335,22 +335,25 @@ export function useGridWindow<I extends WindowItem>(
 	// has no scroller and no rows then, so the last such request waits.
 	const ready = virtualWindow.virtualItems.length > 0
 
-	const waiting = useRef<(() => void) | null>(null)
+	const waiting = useRef<Parameters<GridScrollRowIntoView> | null>(null)
 
 	useLayoutEffect(() => {
-		scrollIntoViewRef.current = (row, align = 'auto') => {
+		const scroll: GridScrollRowIntoView = (row, align = 'auto') => {
+			if (!ready) {
+				waiting.current = [row, align]
+
+				return
+			}
+
 			const index = findIndex(row)
 
-			if (index < 0) return
-
-			const scroll = () => scrollToIndex(index, { align })
-
-			if (ready) scroll()
-			else waiting.current = scroll
+			if (index >= 0) scrollToIndex(index, { align })
 		}
 
-		if (ready) {
-			waiting.current?.()
+		scrollIntoViewRef.current = scroll
+
+		if (ready && waiting.current) {
+			scroll(...waiting.current)
 
 			waiting.current = null
 		}

@@ -378,7 +378,8 @@ export function useGridNavigation({
 	toggleActiveRow: ((rowIndex: number, span: boolean) => void) | undefined
 	/**
 	 * Scrolls a row into the virtualized window before the cursor lands on it; null
-	 * when unwindowed. A body with a published order also receives the row's item key.
+	 * when unwindowed. A body with a published order receives the item key of the row,
+	 * and a flat body its data index.
 	 */
 	scrollRowIntoViewRef: RefObject<GridScrollRowIntoView | null>
 	/** The grid's scroll container, measured for the viewport-relative PageUp/Down step; null when the grid doesn't scroll. */

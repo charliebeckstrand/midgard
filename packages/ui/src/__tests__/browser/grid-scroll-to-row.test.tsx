@@ -82,6 +82,28 @@ describe('grid scrollToRow (real browser)', () => {
 		await waitFor(() => expect(Math.abs(readGap(container, 'Row 150'))).toBeLessThanOrEqual(1))
 	})
 
+	it('goes to the same row when the rows change before a hidden grid shows', async () => {
+		const handle = createRef<GridHandle>()
+
+		const panel = (display: string, shown: Row[]) => (
+			<div style={{ display }}>
+				<Grid<Row> ref={handle} {...base} rows={shown} />
+			</div>
+		)
+
+		const { container, rerender } = renderUI(panel('none', rows))
+
+		await frames(5)
+
+		act(() => handle.current?.scrollToRow('r150'))
+
+		rerender(panel('none', rows.slice(50)))
+
+		rerender(panel('block', rows.slice(50)))
+
+		await waitFor(() => expect(Math.abs(readGap(container, 'Row 150'))).toBeLessThanOrEqual(1))
+	})
+
 	it('goes back to the first row', async () => {
 		const handle = createRef<GridHandle>()
 
