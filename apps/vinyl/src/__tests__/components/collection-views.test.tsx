@@ -122,12 +122,15 @@ it('changes from the covers to the list, and keeps the choice', () => {
 
 	expect(tiles()).toHaveLength(2)
 
+	// A cover with the focus is clear of the foot of the page.
+	expect(screen.getAllByRole('link')[0]?.closest('[data-row-index]')).toHaveClass('*:scroll-mb-14')
+
 	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
 
-	// The last row keeps a space under it, as the last covers do.
-	expect(screen.getByRole('grid', { name: 'Records' }).closest('[data-view="grid"]')).toHaveClass(
-		'pb-6',
-	)
+	// The foot of the page has the space under the rows.
+	expect(
+		screen.getByRole('grid', { name: 'Records' }).closest('[data-view="grid"]'),
+	).not.toHaveClass('pb-6')
 
 	// The title of the page has the count, so no view has one.
 	expect(screen.queryByText('2 records')).toBeNull()

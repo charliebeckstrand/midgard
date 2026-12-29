@@ -124,9 +124,9 @@ function ShownRecords({ inGrid, sort, recordHref, ...props }: ShownRecordsProps)
 			>
 				{inGrid ? (
 					// The page takes the height of the screen, so many rows scroll under the headers.
-					// The space under the last row is that of the wall of covers.
+					// The foot of the page has the space under the rows.
 					// A cell has its own padding from `sm`, so the covers line up with the bar.
-					<div data-view="grid" className="flex min-h-0 flex-col px-6 pb-6 sm:px-4">
+					<div data-view="grid" className="flex min-h-0 flex-col px-6 sm:px-4">
 						<RecordGrid {...props} section={section} />
 					</div>
 				) : (
@@ -140,8 +140,8 @@ function ShownRecords({ inGrid, sort, recordHref, ...props }: ShownRecordsProps)
 				)}
 			</div>
 
-			{/* The card of the selection covers no record at the end. */}
-			{selection?.active && <div className="h-20 shrink-0" />}
+			{/* With the foot of the page, the card of the selection covers no record at the end. */}
+			{selection?.active && <div className="h-12 shrink-0" />}
 		</>
 	)
 }

@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { inPlaceClick } from 'shared/in-place-click'
 import { Link } from 'ui/link'
 import { Rating } from 'ui/rating'
-import { Stack } from 'ui/structure/stack'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { useSharedId } from '../../hooks/use-shared-id'
 import { useHeldFolders } from '../../queries/folders-queries'
@@ -12,7 +11,6 @@ import { useSaveRecord } from '../../queries/records-queries'
 import { useRecordTracks } from '../../queries/tracks-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
 import { AlbumBody } from '../album-panel'
-import { DiscogsCredit } from '../discogs-credit'
 import { ReadTracks, RecordFacts, RecordView } from '../record-view'
 
 /** The rating of the user. A press on a star saves it at once, and a save that fails gives the old one back. */
@@ -92,16 +90,12 @@ export function RecordDetails({ record, onLeave }: RecordDetailsProps) {
 				tracks={<ReadTracks {...read} />}
 				tracksReady={tracksReady}
 			>
-				<Stack gap="lg">
-					<RecordFacts
-						record={record}
-						folder={folder && <FolderLink {...folder} onFollow={onLeave} />}
-						rating={isShared ? sharedRating : <OwnRating record={record} />}
-						unrated={unrated}
-					/>
-
-					<DiscogsCredit path={`release/${record.releaseId}`} />
-				</Stack>
+				<RecordFacts
+					record={record}
+					folder={folder && <FolderLink {...folder} onFollow={onLeave} />}
+					rating={isShared ? sharedRating : <OwnRating record={record} />}
+					unrated={unrated}
+				/>
 			</RecordView>
 		</AlbumBody>
 	)

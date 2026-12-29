@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation'
 import { seed } from 'shared/queries'
 import { Collection } from '@/components/collection'
 import { CollectionSettingsProvider } from '@/components/collection-settings'
-import { DiscogsNotice } from '@/components/discogs-credit'
+import { DiscogsNotice } from '@/components/discogs-notice'
 import { FolderActionsProvider } from '@/components/folder-actions'
 import { RecordFinderProvider } from '@/components/record-finder'
 import { RecordsLayout } from '@/components/records-layout'
@@ -60,7 +60,7 @@ function OwnPage({ own }: { own: OwnCollection }) {
 					<RecordsLayout header={<VinylHeader user={own.user} />}>
 						<Collection records={records} folders={folders} sharing={own.sharing} />
 
-						<DiscogsNotice path={`user/${own.sharing.id}/collection`} />
+						<DiscogsNotice />
 					</RecordsLayout>
 				</RecordFinderProvider>
 			</FolderActionsProvider>
@@ -89,7 +89,7 @@ function SharedPage({ id, shared, user }: SharedPageProps) {
 					<RecordsLayout header={<VinylHeader user={user} />}>
 						<Collection records={records} folders={folders} />
 
-						<DiscogsNotice path={`user/${id}/collection`} />
+						<DiscogsNotice />
 					</RecordsLayout>
 				</RecordFinderProvider>
 			</ServerListsProvider>
