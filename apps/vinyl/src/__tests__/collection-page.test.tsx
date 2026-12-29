@@ -190,7 +190,7 @@ it.each<Reader>(['the owner', 'a guest'])(
 
 		const markup = await renderOnServer()
 
-		expect(markup.getByRole('button', { name: 'Data provided by Discogs' })).toBeInTheDocument()
+		expect(markup.getByRole('button', { name: 'Data provided by Discogs.' })).toBeInTheDocument()
 	},
 )
 

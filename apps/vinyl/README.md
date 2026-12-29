@@ -197,7 +197,7 @@ The [terms of the API](https://support.discogs.com/hc/en-us/articles/36000933459
   Its dialog has the link, which goes to the collection.
   An open record, an album, and the results of the search have no credit of their own.
 - A notice tells that Discogs does not endorse the app.
-  It is in the first section of that dialog.
+  It is at the top of that dialog.
 - No page shows data that is older than six hours.
 
 ## The scanner

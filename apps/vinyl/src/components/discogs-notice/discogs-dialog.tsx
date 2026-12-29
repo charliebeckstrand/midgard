@@ -3,6 +3,7 @@ import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from 'ui/a
 import { Dialog, DialogBody, DialogHeader, DialogPanel, DialogTitle } from 'ui/dialog'
 import { Link } from 'ui/link'
 import { Stack } from 'ui/structure/stack'
+import { Text } from 'ui/text'
 
 /** Props for {@link DiscogsDialog}. */
 export type DiscogsDialogProps = {
@@ -26,9 +27,9 @@ function Part({ heading, children }: { heading: string; children: ReactNode }) {
 }
 
 /**
- * Where the data of the app comes from. The first section has the notice that
- * the terms of Discogs ask for, word for word, and the credit with its link. It
- * is open when the dialog opens, because the terms ask for a prominent notice.
+ * Where the data of the app comes from. The notice that the terms of Discogs ask
+ * for, word for word, and the credit with its link are first, with no press to
+ * show them. The Accordion has the details, and opens with each section closed.
  */
 export function DiscogsDialog({ open, onOpenChange, path }: DiscogsDialogProps) {
 	return (
@@ -39,14 +40,14 @@ export function DiscogsDialog({ open, onOpenChange, path }: DiscogsDialogProps) 
 				</DialogHeader>
 
 				<DialogBody>
-					<Accordion defaultValue="Discogs">
-						<Part heading="Discogs">
-							<p>
+					<Stack gap="lg">
+						<Stack gap="sm">
+							<Text>
 								This application uses Discogs’ API but is not affiliated with, sponsored or endorsed
 								by Discogs. ‘Discogs’ is a trademark of Zink Media, LLC.
-							</p>
+							</Text>
 
-							<p>
+							<Text>
 								<Link
 									href={`https://www.discogs.com/${path}`}
 									target="_blank"
@@ -54,36 +55,38 @@ export function DiscogsDialog({ open, onOpenChange, path }: DiscogsDialogProps) 
 								>
 									Data provided by Discogs.
 								</Link>
-							</p>
-						</Part>
+							</Text>
+						</Stack>
 
-						<Part heading="api.discogs.com">
-							<p>
-								Records, folders, ratings, conditions and notes come from api.discogs.com. An edit
-								here changes the collection on Discogs.
-							</p>
+						<Accordion>
+							<Part heading="api.discogs.com">
+								<p>
+									Records, folders, ratings, conditions and notes come from api.discogs.com. An edit
+									here changes the collection on Discogs.
+								</p>
 
-							<p>Vinyl has no database of its own.</p>
-						</Part>
+								<p>Vinyl has no database of its own.</p>
+							</Part>
 
-						<Part heading="Covers">
-							<p>Cover images come from Discogs too. Its members upload them.</p>
-						</Part>
+							<Part heading="Covers">
+								<p>Cover images come from Discogs too. Its members upload them.</p>
+							</Part>
 
-						<Part heading="Updates">
-							<p>
-								An open page checks Discogs every 30 minutes. A change can take 5 minutes to reach
-								visitors.
-							</p>
-						</Part>
+							<Part heading="Updates">
+								<p>
+									An open page checks Discogs every 30 minutes. A change can take 5 minutes to reach
+									visitors.
+								</p>
+							</Part>
 
-						<Part heading="Privacy">
-							<p>
-								This page follows the privacy setting of the collection on Discogs. Visitors never
-								see conditions or notes.
-							</p>
-						</Part>
-					</Accordion>
+							<Part heading="Privacy">
+								<p>
+									This page follows the privacy setting of the collection on Discogs. Visitors never
+									see conditions or notes.
+								</p>
+							</Part>
+						</Accordion>
+					</Stack>
 				</DialogBody>
 			</DialogPanel>
 		</Dialog>

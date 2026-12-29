@@ -1,9 +1,7 @@
 'use client'
 
-import { Info } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import { Icon } from 'ui/icon'
 import { DiscogsDialog } from './discogs-dialog'
 
 /** Props for {@link DiscogsNotice}. */
@@ -27,14 +25,8 @@ export function DiscogsNotice({ path }: DiscogsNoticeProps) {
 			// The bar at the bottom of an iPhone does not cover the button.
 			className="sticky bottom-0 mt-auto shrink-0 bg-(--surface-fill) px-6 pt-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))]"
 		>
-			<Button
-				variant="flush"
-				size="sm"
-				suffix={<Icon icon={<Info />} />}
-				aria-haspopup="dialog"
-				onClick={() => setOpen(true)}
-			>
-				Data provided by Discogs
+			<Button variant="flush" size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+				Data provided by Discogs.
 			</Button>
 
 			<DiscogsDialog open={open} onOpenChange={setOpen} path={path} />
