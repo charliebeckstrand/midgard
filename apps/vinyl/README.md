@@ -142,8 +142,7 @@ A drawer can open before its tracks are there, for example from a link to a reco
 On a wide screen, their column is not higher than the cover.
 It is higher when a first title is too high for the cover, or when only the last track does not fit.
 On a tablet, the drawer grows with them.
-On a phone, their box has a height of its own, and a longer list scrolls.
-An album of the catalog always has this box.
+On a phone, an open record or album has its full height from the start (`src/components/album-panel`), and a longer list scrolls.
 
 ## The shared collection
 

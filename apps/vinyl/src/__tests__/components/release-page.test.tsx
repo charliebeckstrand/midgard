@@ -152,12 +152,12 @@ it('tells nothing of an album that the collection does not have', () => {
 	expect(screen.queryByRole('link', { name: /own|collection/ })).toBeNull()
 })
 
-it('lets the keyboard scroll the album to the tracks', async () => {
+it('has the full height of the search on a phone, so tracks that load later do not move it', async () => {
 	setup()
 
 	const track = await screen.findByText('Bodysnatchers')
 
-	expect(track.closest('[data-slot="dialog-body"]')).toHaveAttribute('tabindex', '0')
+	expect(track.closest('[data-slot="dialog-body"]')).toHaveClass('max-md:basis-[100dvh]')
 })
 
 /** Each fact that shows, as its term and its value. */

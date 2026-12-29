@@ -19,32 +19,15 @@ function CoverViewer({ cover, title }: { cover?: RecordCover; title: string }) {
 	)
 }
 
-/** Props for {@link TracksBox}. */
-type TracksBoxProps = {
-	/** Whether the box has the height of its tracks on a phone. */
-	fit: boolean
-	children: ReactNode
-}
-
 /**
  * The tracks under their heading. On a phone and a tablet, they are the last part. On a wide
  * screen, they are beside the cover and not higher than it, so tracks that load after the
  * drawer opens do not move it. Two things do: a first title that is too high for the cover,
  * and a last track that alone does not fit under the others.
- *
- * On a phone, the box then has a height that does not come from the tracks
- * (`contain-size`). It holds the heading, one line, and the top of a second one, which
- * tells that the list goes on. A longer list scrolls with the body.
  */
-function TracksBox({ fit, children }: TracksBoxProps) {
+function TracksBox({ children }: { children: ReactNode }) {
 	return (
-		<Stack
-			gap="md"
-			className={cn(
-				'max-lg:order-last md:max-lg:col-span-full lg:@container',
-				!fit && 'max-md:contain-size max-md:h-22',
-			)}
-		>
+		<Stack gap="md" className="max-lg:order-last md:max-lg:col-span-full lg:@container">
 			<Heading level={3} className="text-base/6">
 				Tracks
 			</Heading>
@@ -60,8 +43,6 @@ export type RecordViewProps = {
 	cover?: RecordCover
 	/** The tracks, or why they do not show. With `null`, the details take their place. */
 	tracks: ReactNode
-	/** Whether `tracks` has the tracks from the start. On a phone, the body is then as high as they need. */
-	tracksReady?: boolean
 	/** The details: what tells the record apart, and its facts. */
 	children: ReactNode
 }
@@ -73,13 +54,7 @@ export type RecordViewProps = {
  * right. On a tablet, the details are beside the cover, and the tracks are under the two.
  * On a phone, the details are under the cover, so a long list of tracks does not hide them.
  */
-export function RecordView({
-	title,
-	cover,
-	tracks,
-	tracksReady = false,
-	children,
-}: RecordViewProps) {
+export function RecordView({ title, cover, tracks, children }: RecordViewProps) {
 	const trackless = tracks === null
 
 	return (
@@ -93,7 +68,7 @@ export function RecordView({
 				>
 					<CoverViewer cover={cover} title={title} />
 
-					{!trackless && <TracksBox fit={tracksReady}>{tracks}</TracksBox>}
+					{!trackless && <TracksBox>{tracks}</TracksBox>}
 				</Columns>
 			</ColumnsItem>
 
