@@ -1,9 +1,10 @@
 import { cn } from 'ui/core'
 import { Lightbox, LightboxTrigger } from 'ui/lightbox'
 import type { VinylRecord } from '../../types'
-import type { GridCoverSize } from '../../utilities/collection-settings'
+import type { GridCoverSize, RecordPicture } from '../../utilities/collection-settings'
 import { coverPhoto } from '../../utilities/cover-photo'
 import { COVER_EDGE, CoverArt } from '../cover-art'
+import { VinylDisc } from '../vinyl-disc'
 
 /** The box of a cover for each size: 40px, 60px, and 80px, as `phoneLeadSize` of the Grid has them. */
 const BOXES: Readonly<Record<GridCoverSize, string>> = {
@@ -15,13 +16,17 @@ const BOXES: Readonly<Record<GridCoverSize, string>> = {
 /** Props for {@link CoverCell}. */
 export type CoverCellProps = {
 	record: VinylRecord
+	/** What the list shows of the record. */
+	picture: RecordPicture
 	size: GridCoverSize
 	/** The user selects, so a press on the cover belongs to the row. */
 	selecting: boolean
 }
 
-/** The cover of a row. A press opens it in the viewer. */
-export function CoverCell({ record, size, selecting }: CoverCellProps) {
+/** The picture of a row. A press on a cover opens it in the viewer, and a press on a disc belongs to the row. */
+export function CoverCell({ record, picture, size, selecting }: CoverCellProps) {
+	if (picture === 'record') return <VinylDisc format={record.format} className={BOXES[size]} />
+
 	const box = cn(BOXES[size], 'shrink-0 rounded-xs')
 
 	if (record.cover === undefined || selecting) {

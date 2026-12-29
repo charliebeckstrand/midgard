@@ -6,13 +6,14 @@ import type { RecordSelection } from '../../hooks/use-record-selection'
 import { useSharedId } from '../../hooks/use-shared-id'
 import { useHeldFolders } from '../../queries/folders-queries'
 import type { VinylRecord } from '../../types'
-import type { ColumnId } from '../../utilities/collection-settings'
+import type { ColumnId, RecordPicture } from '../../utilities/collection-settings'
 import type { RecordSection } from '../../utilities/record-sections'
 import type { RecordSort, SortKey } from '../../utilities/record-sort'
 import { NEWEST_FIRST, PRIVATE_KEY } from '../../utilities/record-sort'
 import { useCollectionSettings } from '../collection-settings'
 import { CoverArt } from '../cover-art'
 import { PickMark } from '../pick-mark'
+import { VinylDisc } from '../vinyl-disc'
 import { gridColumns } from './grid-columns'
 
 /**
@@ -35,11 +36,24 @@ function selectColumn(onPhone: boolean): GridColumn<VinylRecord> {
 	return { id: SELECT, selectable: true, className: onPhone ? undefined : 'max-sm:hidden' }
 }
 
-/** The cover of a row on a phone. It has no viewer of its own, because a press belongs to the row, and the open record has the viewer. */
-function PhoneCover({ record: { cover }, picked }: { record: VinylRecord; picked?: boolean }) {
+/** Props for {@link PhonePicture}. */
+type PhonePictureProps = {
+	record: VinylRecord
+	/** What the list shows of the record. */
+	picture: RecordPicture
+	/** Whether the user chose the record, or `undefined` while the user does not select. */
+	picked?: boolean
+}
+
+/** The picture of a row on a phone. It has no viewer of its own, because a press belongs to the row, and the open record has the viewer. */
+function PhonePicture({ record: { cover, format }, picture, picked }: PhonePictureProps) {
 	return (
 		<span className="relative block size-full">
-			<CoverArt src={cover?.thumbnail} className="size-full" />
+			{picture === 'record' ? (
+				<VinylDisc format={format} className="size-full" />
+			) : (
+				<CoverArt src={cover?.thumbnail} className="size-full" />
+			)}
 
 			{picked !== undefined && <PickMark picked={picked} className="absolute end-1 top-1 size-5" />}
 		</span>
@@ -85,13 +99,13 @@ export function RecordGrid({
 }: RecordGridProps) {
 	const { settings, changeSettings } = useCollectionSettings()
 
-	const { coverSize, sort, hidden, order, pins } = settings
+	const { picture, coverSize, sort, hidden, order, pins } = settings
 
 	const folders = useHeldFolders() ?? []
 
 	const isShared = useSharedId() !== undefined
 
-	const recordColumns = gridColumns(coverSize, folders, selection?.active).filter(
+	const recordColumns = gridColumns(settings, folders, selection?.active).filter(
 		({ id }) => !isShared || id !== PRIVATE_KEY,
 	)
 
@@ -155,8 +169,9 @@ export function RecordGrid({
 			phoneLead={
 				showsCovers
 					? (record) => (
-							<PhoneCover
+							<PhonePicture
 								record={record}
+								picture={picture}
 								picked={selection?.active ? selected.has(record.id) : undefined}
 							/>
 						)

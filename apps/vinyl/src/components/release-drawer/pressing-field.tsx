@@ -16,7 +16,7 @@ function PressingOption({ pressing }: { pressing: Pressing }) {
 	return (
 		<ListboxOption value={pressing.id}>
 			<Flex as="span" align="center" gap="md" className="min-w-0 grow">
-				<VinylDisc note={pressing.note} format={pressing.format} className="size-10" />
+				<VinylDisc format={pressing.format} className="size-10" />
 
 				<ListboxText>
 					{/* The end of a long note can name a color, so the note takes more than one line. */}
@@ -43,7 +43,7 @@ export type PressingFieldProps = {
 	loading: boolean
 }
 
-/** The choice of a pressing, each with a disc in the color of its vinyl. It is the value of a row of the facts, whose term is its label. */
+/** The choice of a pressing, each with a disc in its size. It is the value of a row of the facts, whose term is its label. */
 export function PressingField({
 	pressings,
 	value,
@@ -58,7 +58,7 @@ export function PressingField({
 				aria-label="Pressing"
 				value={value.id}
 				onValueChange={(id) => id && onValueChange(id)}
-				prefix={<TextDisc note={value.note} format={value.format} />}
+				prefix={<TextDisc format={value.format} />}
 				displayValue={() => pressingLines(value)[0]}
 			>
 				{pressings.map((pressing) => (

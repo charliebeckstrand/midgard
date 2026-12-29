@@ -29,10 +29,10 @@ it('hides two facts after the stars on a phone', () => {
 	expect(screen.getByRole('button', { name: 'Show more' })).toBeInTheDocument()
 })
 
-it('has the color after the format, with a disc in that color', () => {
-	const format = '7-inch'
-
-	render(<RecordFacts record={{ label: 'XL', format, color: 'Red', pressing: 'Reissue' }} />)
+it('has the color after the format', () => {
+	render(
+		<RecordFacts record={{ label: 'XL', format: '7-inch', color: 'Red', pressing: 'Reissue' }} />,
+	)
 
 	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
 
@@ -43,13 +43,17 @@ it('has the color after the format, with a disc in that color', () => {
 		'Note',
 	])
 
-	const value = screen.getByText('Red').closest('dd')
+	expect(screen.queryByRole('button', { name: 'About this color' })).toBeNull()
+})
 
-	const disc = value?.querySelector('[aria-hidden="true"]')
+it('shows what a color has in parentheses in a tooltip, on a press', async () => {
+	render(<RecordFacts record={{ color: 'Blue Lagoon (Transparent Light Blue)' }} />)
 
-	expect(disc?.innerHTML).toContain('rgb(220, 38, 38)')
+	expect(screen.getByRole('definition').textContent).toBe('Blue Lagoon')
 
-	expect(disc).toHaveStyle('--disc-label: 50%')
+	fireEvent.click(screen.getByRole('button', { name: 'About this color' }))
+
+	expect(await screen.findByRole('tooltip')).toHaveTextContent('Transparent Light Blue')
 })
 
 it('has a rating with no stars as the first fact that a phone hides', () => {

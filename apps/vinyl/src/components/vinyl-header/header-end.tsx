@@ -6,7 +6,7 @@ import { Button } from 'ui/button'
 import { IconButton } from 'ui/icon-button'
 import { AppearanceSettings } from 'ui/providers/appearance'
 import { Stack } from 'ui/structure/stack'
-import { CoverSizeField, WallPictureField } from '../collection-settings'
+import { CoverSizeField, PictureField } from '../collection-settings'
 import { UserMenu } from '../user-menu'
 
 /** The tab of the settings of the app, after the "UI" tab of the appearance pickers. */
@@ -15,7 +15,7 @@ const TABS = [
 		label: 'Collection',
 		children: (
 			<Stack gap="lg">
-				<WallPictureField />
+				<PictureField />
 
 				<CoverSizeField />
 			</Stack>
