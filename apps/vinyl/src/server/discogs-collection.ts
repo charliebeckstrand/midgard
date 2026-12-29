@@ -3,6 +3,7 @@ import { sortFolders } from '../utilities/folders'
 import { askDiscogs } from './discogs-client'
 import type { CopyJson } from './discogs-reader'
 import { NO_FOLDER_ID, readCopy } from './discogs-reader'
+import { inProcess } from './in-process'
 import { remember } from './remember'
 
 /** The most records that Discogs gives in one page. */
@@ -12,11 +13,13 @@ type FolderJson = { id: number; name: string }
 
 type PageJson = { pagination: { pages: number }; releases: CopyJson[] }
 
-const readIdentity = remember(Infinity, async () => {
-	const { username } = (await askDiscogs('oauth/identity')) as { username: string }
+const readIdentity = inProcess('identity', () =>
+	remember(Infinity, async () => {
+		const { username } = (await askDiscogs('oauth/identity')) as { username: string }
 
-	return username
-})
+		return username
+	}),
+)
 
 /** The name of the account of the token. A token has one account, so the server asks for it once. */
 export function readUsername(): Promise<string> {

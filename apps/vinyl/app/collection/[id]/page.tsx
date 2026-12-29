@@ -49,9 +49,7 @@ export const instant = false
 
 /** The collection as its owner sees it: the whole app. */
 function OwnPage({ id, own }: { id: string; own: OwnCollection }) {
-	const records = seed(own.records)
-
-	const folders = seed(own.folders)
+	const { records, folders } = own
 
 	return (
 		<ServerListsProvider records={records} folders={folders}>

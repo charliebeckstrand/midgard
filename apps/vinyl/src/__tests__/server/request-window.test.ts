@@ -8,9 +8,9 @@ beforeEach(() => {
 	return () => vi.useRealTimers()
 })
 
-/** Asks a queue of two requests each second for a turn for each name, and records the order of the starts. */
-function setup() {
-	const next = createRequestWindow(2, 1000)
+/** Asks a queue of two requests each second, with `kept` of them for the readers, for a turn for each name, and records the order of the starts. */
+function setup(kept = 0) {
+	const next = createRequestWindow(2, 1000, kept)
 
 	const started: string[] = []
 
@@ -71,5 +71,29 @@ describe('createRequestWindow', () => {
 		await vi.advanceTimersByTimeAsync(2000)
 
 		expect(started).toEqual(['a', 'b', 'd', 'c', 'move'])
+	})
+
+	it('leaves turns for the readers while the background has more requests', async () => {
+		const { ask, started } = setup(1)
+
+		for (const name of ['move 1', 'move 2']) ask(name, 'background')
+
+		await vi.advanceTimersByTimeAsync(500)
+
+		expect(started).toEqual(['move 1'])
+
+		ask('open')
+
+		await vi.advanceTimersByTimeAsync(0)
+
+		expect(started).toEqual(['move 1', 'open'])
+
+		await vi.advanceTimersByTimeAsync(999)
+
+		expect(started).toEqual(['move 1', 'open'])
+
+		await vi.advanceTimersByTimeAsync(1)
+
+		expect(started).toEqual(['move 1', 'open', 'move 2'])
 	})
 })
