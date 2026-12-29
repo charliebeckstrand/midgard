@@ -15,7 +15,7 @@ import { GET as sharedFolders } from '../../../app/api/collections/[id]/folders/
 import { GET as sharedRecords } from '../../../app/api/collections/[id]/records/route'
 import { GET as sharedTracks } from '../../../app/api/collections/[id]/tracks/[recordId]/route'
 import {
-	forgetOwnLists,
+	forgetOwnCollection,
 	readOwner,
 	readSharedCollection,
 	refreshFolders,
@@ -27,7 +27,7 @@ import * as edits from '../../server/discogs-edits'
 import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('@/server/collection', () => ({
-	forgetOwnLists: vi.fn(),
+	forgetOwnCollection: vi.fn(),
 	readOwner: vi.fn(),
 	readSharedCollection: vi.fn(),
 	refreshFolders: vi.fn(),
@@ -180,18 +180,18 @@ describe('a write', () => {
 
 	it('drops the lists that the server keeps, after it ends or fails', async () => {
 		vi.mocked(edits.moveRecords).mockImplementationOnce(async () => {
-			expect(forgetOwnLists).not.toHaveBeenCalled()
+			expect(forgetOwnCollection).not.toHaveBeenCalled()
 		})
 
 		await move(send({ records: [ref] }))
 
-		expect(forgetOwnLists).toHaveBeenCalledOnce()
+		expect(forgetOwnCollection).toHaveBeenCalledOnce()
 
 		vi.mocked(edits.moveRecords).mockRejectedValueOnce(new DiscogsError(429))
 
 		expect((await move(send({ records: [ref] }))).status).toBe(503)
 
-		expect(forgetOwnLists).toHaveBeenCalledTimes(2)
+		expect(forgetOwnCollection).toHaveBeenCalledTimes(2)
 	})
 
 	it('refuses the page of another site, and a user who is not the owner', async () => {

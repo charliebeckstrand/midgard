@@ -58,11 +58,13 @@ function seedPage<T>({ data, readAt }: Seed<T>, asked: number): Seed<T> {
 	return { data, readAt: readAt < asked ? 0 : readAt }
 }
 
-/** Drops the lists that the server keeps for the owner. Each write calls it. */
-export function forgetOwnLists(): void {
+/** Drops the lists and the privacy setting that the server keeps for the owner. Each write calls it, so the next page reads all of them from Discogs. */
+export function forgetOwnCollection(): void {
 	rememberRecords.forget()
 
 	rememberFolders.forget()
+
+	rememberIsPublic.forget()
 }
 
 /**

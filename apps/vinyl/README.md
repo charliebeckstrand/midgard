@@ -30,7 +30,7 @@ That page is the whole app for its owner, and [a page that only reads](#the-shar
 The page reads the records and the folders on the server before it renders, so the first paint is the settled page.
 It then has the name of the folder or of the artist in the title (`src/hooks/use-server-lists.tsx`), and the drawer of the record that the address opens.
 The server keeps the lists for its owner in memory for three hours, so the page does not wait for Discogs (`src/server/collection.ts`).
-The browser reads them again when the page opens, and a change on Discogs then shows a moment after the page.
+The browser then reads them again when the page opens, and a change on Discogs then shows a moment after the page.
 Each edit makes the server drop the lists, so the next page after it waits for Discogs.
 The browser reads the lists again each 30 minutes, because the terms of Discogs let no page show data that is older than six hours.
 The address names a record that opens from the page, as `?record={id}`, so Back closes it (`src/hooks/use-collection-address.ts`).
@@ -143,7 +143,7 @@ It gives the link to the share sheet of the device, or copies it where there is 
 The page follows the privacy setting of the collection on Discogs, because the app has no place to keep one.
 The server asks Discogs for the collection with no token, and a refusal means that it is private (`showsToStranger` in `src/server/discogs-client.ts`).
 It keeps the answer for five minutes for the visitors.
-The owner gets the answer of the last time that the page opened, so "Share" can be one page late after a change of the setting.
+The owner gets the answer that the server keeps with the lists, so "Share" can be one page late after a change of the setting.
 The menu of a private collection has no "Share", and its link shows "not found" to another user.
 A guest goes to the sign-in first, because the guest can be the owner.
 Search engines do not list the page.

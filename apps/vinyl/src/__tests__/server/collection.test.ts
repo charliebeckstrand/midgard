@@ -134,11 +134,14 @@ describe('the lists that the server keeps for the owner', () => {
 
 		vi.mocked(readFolders).mockResolvedValue([])
 
-		collection.forgetOwnLists()
+		vi.mocked(showsToStranger).mockResolvedValue(false)
+
+		collection.forgetOwnCollection()
 
 		expect(await collection.readOwnCollection('ada')).toMatchObject({
 			records: { data: [added] },
 			folders: { data: [] },
+			sharing: { isPublic: false },
 		})
 	})
 
@@ -153,7 +156,7 @@ describe('the lists that the server keeps for the owner', () => {
 
 		expect(readRecords).toHaveBeenCalledOnce()
 
-		routes.forgetOwnLists()
+		routes.forgetOwnCollection()
 
 		await collection.readOwnCollection('ada')
 

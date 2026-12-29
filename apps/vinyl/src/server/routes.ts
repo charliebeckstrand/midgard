@@ -2,7 +2,7 @@ import type { RecordChange, RecordRef } from '../types'
 import { GRADES } from '../utilities/grades'
 import { isId } from '../utilities/is-id'
 import { RECORDS_LIMIT } from '../utilities/records-limit'
-import { forgetOwnLists, readOwner } from './collection'
+import { forgetOwnCollection, readOwner } from './collection'
 import { DiscogsError } from './discogs-client'
 
 function refuse(status: number, message: string): Response {
@@ -50,8 +50,8 @@ export async function answerOwner(read: () => Promise<unknown>): Promise<Respons
 /**
  * As {@link answerOwner}, for a write. `write` gets the fields of the body. A
  * page of another site can send a request with the cookies of the owner, so the
- * browser must tell that the page of the app sends it. The server then drops the
- * lists that it keeps for the owner.
+ * browser must tell that the page of the app sends it. The server then drops
+ * what it keeps for the owner.
  */
 export async function answerWrite(
 	request: Request,
@@ -68,7 +68,7 @@ export async function answerWrite(
 			return await write(body)
 		} finally {
 			// A write that fails can have changed some of its records.
-			forgetOwnLists()
+			forgetOwnCollection()
 		}
 	})
 }
