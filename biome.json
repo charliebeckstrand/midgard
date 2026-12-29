@@ -776,26 +776,12 @@
 		}
 	],
 	"files": {
-		"includes": [
-			"**/*.ts",
-			"**/*.tsx",
-			"**/*.json",
-			"**/*.jsonc",
-			"**/*.css",
-			"!**/dist",
-			"!**/.next",
-			"!**/.react-router",
-			"!**/.turbo",
-			"!packages/ui/coverage",
-			"!**/next-env.d.ts",
-			"!.claude/worktrees",
-			"!.claude/skills"
-		],
+		"includes": ["**/*.ts", "**/*.tsx", "**/*.json", "**/*.jsonc", "**/*.css", "!.claude/skills"],
 		"ignoreUnknown": true
 	},
 	"vcs": {
 		"enabled": true,
 		"clientKind": "git",
-		"useIgnoreFile": false
+		"useIgnoreFile": true
 	}
 }
