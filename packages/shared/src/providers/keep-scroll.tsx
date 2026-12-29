@@ -2,10 +2,10 @@
 const KEY = 'shared:scroll'
 
 // Each load takes the value out of the storage, and a reload uses it only for
-// the same path. Thus a page never gets the scroll of another page or of an
-// older visit: a reload can come before the page has its listener, and iOS can
-// end a tab with no `pagehide`. The value has no query, because a query can hold
-// a secret.
+// the same path, because a reload can come before the page has its listener.
+// The value has no query, because a query can hold a secret. Thus an early reload
+// can use the scroll of the same path with another query. The browser then
+// restores the true scroll after the load.
 //
 // With no value, and when the browser blocks the storage, the script does not
 // scroll. The page then loads as it does with no script.
