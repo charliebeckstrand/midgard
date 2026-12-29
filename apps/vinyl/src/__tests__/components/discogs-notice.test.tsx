@@ -20,10 +20,12 @@ it('opens the notice and the link that the terms of Discogs ask for', async () =
 		'This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by Discogs. ‘Discogs’ is a trademark of Zink Media, LLC.',
 	)
 
-	expect(dialog.getByRole('link', { name: 'Data provided by Discogs.' })).toHaveAttribute(
-		'href',
-		'https://www.discogs.com/user/ada/collection',
-	)
+	const link = dialog.getByRole('link', { name: 'Data provided by Discogs.' })
+
+	expect(link).toHaveAttribute('href', 'https://www.discogs.com/user/ada/collection')
+
+	// The terms of Discogs refuse a link that tells a search engine not to follow it.
+	expect(link.getAttribute('rel') ?? '').not.toContain('nofollow')
 
 	fireEvent.click(dialog.getByRole('button', { name: 'api.discogs.com' }))
 

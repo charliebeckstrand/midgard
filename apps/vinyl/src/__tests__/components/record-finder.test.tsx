@@ -276,9 +276,6 @@ describe('the search', () => {
 		await screen.findByRole('option', { name: 'Scan a barcode' })
 
 		expect(screen.getAllByRole('option')).toHaveLength(1)
-
-		// The foot of the page has the credit of Discogs.
-		expect(screen.queryByText(/Data provided by/)).toBeNull()
 	})
 
 	it('lists the albums alone', async () => {
@@ -289,6 +286,9 @@ describe('the search', () => {
 		await screen.findByRole('option', { name: /In Rainbows/ })
 
 		expect(screen.getAllByRole('option')).toHaveLength(1)
+
+		// The foot of the page has the credit of Discogs.
+		expect(screen.queryByText(/Data provided by/)).toBeNull()
 	})
 
 	it('takes no press on the scanner while the reader types again after a search with no albums', async () => {

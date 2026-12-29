@@ -189,11 +189,12 @@ A note that names no color gives an outline of a disc, because the vinyl can hav
 
 ## The terms of Discogs
 
-The [terms of the API](https://support.discogs.com/hc/en-us/articles/360009334593-API-Terms-of-Use) ask for three things, and `src/components/discogs-notice` has the first two.
+The [terms of the API](https://support.discogs.com/hc/en-us/articles/360009334593-API-Terms-of-Use) ask for three things.
 
-- The words "Data provided by Discogs." with a link to the data on Discogs, with no `nofollow`.
-  The foot of the collection stays on the screen in each view, and has the words as a button.
-  Its dialog has the link.
+- The words "Data provided by Discogs." are directly next to the data, as a link to its page on Discogs with no `nofollow`.
+  The app differs from this by choice, so that the credit is in one place.
+  The foot of the collection (`src/components/discogs-notice`) stays on the screen in each view, and has the words as a button.
+  Its dialog has the link, which goes to the collection.
   An open record, an album, and the results of the search have no credit of their own.
 - A notice tells that Discogs does not endorse the app.
   It is in the first section of that dialog.
