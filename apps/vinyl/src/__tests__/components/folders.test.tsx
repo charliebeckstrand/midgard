@@ -244,7 +244,7 @@ it('names a new folder, and opens it', async () => {
 	expect(screen.getByText('This folder is empty.')).toBeInTheDocument()
 
 	// The bar stays, so the page does not jump. There is nothing to filter.
-	expect(screen.getByRole('tab', { name: 'Covers' })).toBeInTheDocument()
+	expect(screen.getByRole('tab', { name: 'Grid' })).toBeInTheDocument()
 
 	expect(screen.getByRole('button', { name: 'Filter' })).toBeDisabled()
 

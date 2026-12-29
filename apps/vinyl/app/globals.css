@@ -9,3 +9,56 @@
 
 /* Tests never ship with the app, so their classes stay out of its CSS. */
 @source not '../src/__tests__';
+
+/*
+ * The surface of a record (`src/components/vinyl-disc`), over the color of its
+ * vinyl. `inline`, because each disc sets the width of its label.
+ *
+ * The first layer is the light. A groove is a circle, so it sends the light back in
+ * two opposite beams. The second layer is the grooves, from the smooth ring around
+ * the label to the smooth edge, with a thin line for each gap between two tracks.
+ */
+@theme inline {
+	--background-image-disc-grooves:
+		conic-gradient(
+			from -52deg,
+			rgb(255 255 255 / 0),
+			rgb(255 255 255 / 0.1) 5%,
+			rgb(255 255 255 / 0.38) 10%,
+			rgb(255 255 255 / 0.12) 14%,
+			rgb(255 255 255 / 0) 21%,
+			rgb(0 0 0 / 0.12) 34%,
+			rgb(255 255 255 / 0) 48%,
+			rgb(255 255 255 / 0.08) 54%,
+			rgb(255 255 255 / 0.28) 60%,
+			rgb(255 255 255 / 0.1) 64%,
+			rgb(255 255 255 / 0) 71%,
+			rgb(0 0 0 / 0.12) 85%,
+			rgb(255 255 255 / 0)
+		),
+		radial-gradient(
+			closest-side,
+			transparent calc(var(--disc-label) + 7%),
+			rgb(255 255 255 / 0.22) calc(var(--disc-label) + 7.5%),
+			rgb(0 0 0 / 0.14) calc(var(--disc-label) + 8.5%),
+			rgb(0 0 0 / 0.1) 57.4%,
+			rgb(0 0 0 / 0.35) 57.6%,
+			rgb(255 255 255 / 0.2) 58.4%,
+			rgb(0 0 0 / 0.14) 58.8%,
+			rgb(0 0 0 / 0.1) 67.4%,
+			rgb(0 0 0 / 0.35) 67.6%,
+			rgb(255 255 255 / 0.2) 68.4%,
+			rgb(0 0 0 / 0.14) 68.8%,
+			rgb(0 0 0 / 0.1) 78.4%,
+			rgb(0 0 0 / 0.35) 78.6%,
+			rgb(255 255 255 / 0.2) 79.4%,
+			rgb(0 0 0 / 0.14) 79.8%,
+			rgb(0 0 0 / 0.1) 89.4%,
+			rgb(0 0 0 / 0.35) 89.6%,
+			rgb(255 255 255 / 0.2) 90.4%,
+			rgb(0 0 0 / 0.14) 90.8%,
+			rgb(0 0 0 / 0.1) 96%,
+			rgb(255 255 255 / 0.25) 97%,
+			transparent 98%
+		);
+}

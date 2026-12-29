@@ -1,107 +1,44 @@
+import type { CSSProperties } from 'react'
 import { cn } from 'ui/core'
-import type { VinylLook } from '../../utilities/vinyl-look'
-import { readVinylLook, vinylPaint } from '../../utilities/vinyl-look'
+import type { VinylFormat } from '../../types'
+import { readVinylLook } from '../../utilities/vinyl-look'
+import { DiscColor } from './disc-color'
 
-/** The drops of a splatter: the center and the radius of each one, in the 40 units of the drawing. */
-const DROPS = [
-	[7, 14, 1.6],
-	[13, 5, 1.1],
-	[22, 4.5, 1.9],
-	[31, 9, 1.3],
-	[35.5, 17, 1.7],
-	[33, 27, 2.1],
-	[25, 35, 1.3],
-	[16, 34.5, 1.9],
-	[7.5, 28, 1.4],
-	[4, 20.5, 1],
-	[27.5, 12.5, 1],
-	[11.5, 24.5, 1],
-	[28, 29.5, 0.9],
-] as const
-
-/** The radius of each groove. A light line and a dark line make one, so it shows on each color. */
-const GROOVES = [17, 13.5, 10]
-
-/** The colors of the disc as a CSS background: one color, a part for each color, or a swirl of them. */
-function paintBody({ body, swirl }: VinylLook): string | undefined {
-	const [first, ...others] = body.map(vinylPaint)
-
-	if (first === undefined) return undefined
-
-	if (swirl) {
-		// A swirl of one color is a swirl with a light tint of it.
-		const turn = [first, ...(others.length > 0 ? others : [`color-mix(in oklab, ${first}, white)`])]
-
-		return `conic-gradient(from 20deg, ${[...turn, ...turn, first].join(', ')})`
-	}
-
-	const share = 100 / body.length
-
-	const parts = [first, ...others].map(
-		(paint, index) => `${paint} ${index * share}% ${(index + 1) * share}%`,
-	)
-
-	return `conic-gradient(${parts.join(', ')})`
+/**
+ * The width of the label, as a part of that of the disc. A small record has nearly
+ * the same label as a large one. The grooves of `globals.css` start after it.
+ */
+const LABELS: Readonly<Record<VinylFormat, string>> = {
+	'12-inch': '33%',
+	'10-inch': '40%',
+	'7-inch': '50%',
 }
 
-/** The grooves, the splatter, and the label of a disc with a color. */
-function PressedDisc({ look }: { look: VinylLook }) {
-	const drops = look.drops.map(vinylPaint)
-
+/** The paper label, and the hole of the spindle. */
+function DiscLabel() {
 	return (
-		<>
-			<span
-				className={cn('absolute inset-0', look.sheer && 'opacity-60')}
-				style={{ background: paintBody(look) }}
-			/>
-
-			<svg
-				viewBox="0 0 40 40"
-				aria-hidden="true"
-				className="absolute inset-0 size-full"
-				fill="none"
-				strokeWidth={0.5}
-			>
-				{drops.length > 0 &&
-					DROPS.map(([cx, cy, r], index) => (
-						<circle key={`${cx} ${cy}`} cx={cx} cy={cy} r={r} fill={drops[index % drops.length]} />
-					))}
-
-				{GROOVES.map((r) => (
-					<g key={r}>
-						<circle cx={20} cy={20} r={r} className="stroke-white/30" />
-
-						<circle cx={20} cy={20} r={r - 0.5} className="stroke-black/20" />
-					</g>
-				))}
-
-				<circle cx={20} cy={20} r={6.5} className="fill-zinc-200 stroke-black/15" />
-
-				<circle cx={20} cy={20} r={1.2} className="fill-zinc-600" />
-			</svg>
-		</>
+		<span className="absolute inset-[calc((100%-var(--disc-label))/2)] flex items-center justify-center rounded-full bg-zinc-200 bg-radial from-transparent from-40% via-black/10 via-42% to-transparent to-44% ring-1 ring-black/20">
+			<span className="size-[8%] min-h-px min-w-px rounded-full bg-zinc-700" />
+		</span>
 	)
 }
 
 /** Props for {@link VinylDisc}. */
 export type VinylDiscProps = {
-	/** The note of the pressing, which can name the color of the vinyl. */
+	/** The note of the pressing, which can name the color of the vinyl. A disc with no color is black. */
 	note?: string
-	/** The size of the disc, such as `size-10`. */
+	/** The size of the record, which sets how much of it the label covers. */
+	format?: VinylFormat
+	/** The size of the disc on the page, such as `size-10`. */
 	className?: string
 }
 
-/**
- * A record in the color that the note of its pressing names. The note is beside
- * it, so it has no text of its own. A note with no color gives an outline and
- * not a black disc, because the catalog does not say that the vinyl is black.
- */
-export function VinylDisc({ note, className }: VinylDiscProps) {
-	const look = readVinylLook(note)
-
+/** A record in the color that the note of its pressing names. The text beside it names the record, so it has none of its own. */
+export function VinylDisc({ note, format = '12-inch', className }: VinylDiscProps) {
 	return (
 		<span
 			aria-hidden="true"
+			style={{ '--disc-label': LABELS[format] } as CSSProperties}
 			className={cn(
 				'relative block shrink-0 overflow-hidden rounded-full',
 				// The edge is over the disc, so a white one shows on a white page.
@@ -109,20 +46,11 @@ export function VinylDisc({ note, className }: VinylDiscProps) {
 				className,
 			)}
 		>
-			{look ? (
-				<PressedDisc look={look} />
-			) : (
-				<svg
-					viewBox="0 0 40 40"
-					aria-hidden="true"
-					className="absolute inset-0 size-full"
-					fill="none"
-				>
-					<circle cx={20} cy={20} r={6.5} className="stroke-black/25 dark:stroke-white/35" />
+			<DiscColor look={readVinylLook(note)} />
 
-					<circle cx={20} cy={20} r={1.2} className="fill-black/25 dark:fill-white/35" />
-				</svg>
-			)}
+			<span className="absolute inset-0 bg-disc-grooves" />
+
+			<DiscLabel />
 		</span>
 	)
 }

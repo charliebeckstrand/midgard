@@ -5,14 +5,21 @@ import { Settings2 } from 'lucide-react'
 import { Button } from 'ui/button'
 import { IconButton } from 'ui/icon-button'
 import { AppearanceSettings } from 'ui/providers/appearance'
-import { CoverSizeField } from '../collection-settings'
+import { Stack } from 'ui/structure/stack'
+import { CoverSizeField, WallPictureField } from '../collection-settings'
 import { UserMenu } from '../user-menu'
 
 /** The tab of the settings of the app, after the "UI" tab of the appearance pickers. */
 const TABS = [
 	{
 		label: 'Collection',
-		children: <CoverSizeField />,
+		children: (
+			<Stack gap="lg">
+				<WallPictureField />
+
+				<CoverSizeField />
+			</Stack>
+		),
 	},
 ]
 

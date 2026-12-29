@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { RequestError } from 'shared/auth'
 import { CommandPalette } from 'ui/command-palette'
 import { UIProvider } from 'ui/providers/ui'
@@ -240,7 +240,10 @@ it('tells that the catalog has no tracks for an album', async () => {
 it('draws each pressing in the color of its vinyl', async () => {
 	setup(
 		makeAlbum({
-			pressings: [makePressing({ note: 'red' }), makePressing({ id: 'blue', note: 'blue' })],
+			pressings: [
+				makePressing({ note: 'red', format: '7-inch' }),
+				makePressing({ id: 'plain', note: 'reissue' }),
+			],
 		}),
 	)
 
@@ -250,37 +253,39 @@ it('draws each pressing in the color of its vinyl', async () => {
 			(disc) => /rgb\([^)]*\)/.exec(disc.style.background)?.[0],
 		)
 
-	const [red, blue] = ['rgb(220, 38, 38)', 'rgb(37, 99, 235)']
+	// A pressing with no color is black.
+	const [red, black] = ['rgb(220, 38, 38)', 'rgb(28, 28, 31)']
 
 	expect(discs()).toEqual([red])
 
 	fireEvent.click(screen.getByRole('combobox', { name: 'Pressing' }))
 
-	await screen.findByText('Blue')
+	await screen.findByText('Reissue')
 
 	// The field, then the two options.
-	expect(discs()).toEqual([red, red, blue])
+	expect(discs()).toEqual([red, red, black])
+
+	const labels = [...document.querySelectorAll<HTMLElement>('[style*="--disc-label"]')].map(
+		(disc) => disc.style.getPropertyValue('--disc-label'),
+	)
+
+	expect(labels).toEqual(['50%', '50%', '33%'])
 })
 
-it('has a disc in the field only for a pressing with a color', () => {
+it('has a black disc in the field for a pressing with no color', () => {
 	setup(makeAlbum({ pressings: [makePressing({ note: 'united pressing' })] }))
 
-	expect(document.querySelector('[data-slot="listbox"] [data-slot="prefix"]')).toBeNull()
+	const field = document.querySelector('[data-slot="listbox"] [data-slot="prefix"]')
 
-	cleanup()
-
-	setup(makeAlbum({ pressings: [makePressing({ note: 'red' })] }))
-
-	expect(document.querySelector('[data-slot="listbox"] [data-slot="prefix"]')).not.toBeNull()
+	expect(field?.innerHTML).toContain('rgb(28, 28, 31)')
 })
 
 it('names the color of the vinyl', () => {
 	setup(makeAlbum({ pressings: [makePressing({ note: 'transparent red' })] }))
 
-	expect(readFacts().slice(0, 2)).toEqual([
-		['Pressing', 'Transparent red'],
-		['Color', 'Transparent red'],
-	])
+	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+
+	expect(readFacts()).toContainEqual(['Color', 'Transparent red'])
 })
 
 it('takes the most likely country for a language that names none', () => {
