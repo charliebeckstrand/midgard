@@ -7,56 +7,109 @@ import { describe, expect, it, vi } from 'vitest'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
 import { OfficeView, OverviewView } from '../components/election-views/views'
 import { BR_READER } from '../countries/br/reader'
+import { US_READER } from '../countries/us/reader'
 import { findContest, findElection } from '../elections/registry'
 import { applyCountryRunoff } from '../server/runoffs'
+import type { RaceEntry } from '../utilities/results'
 import { readEntries } from '../utilities/results'
 import firstRound from './fixtures/br-president.json'
 import runoff from './fixtures/br-president-runoff.json'
+import senate from './fixtures/senate.json'
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
 	useSearchParams: () => new URLSearchParams(window.location.search),
 }))
 
+// The latest calls read each called race for its call time.
+vi.mock('../server/races', () => ({
+	race: vi.fn(async () => ({ candidates: [], calledAt: null })),
+	nationalRace: vi.fn(),
+}))
+
+/** The Senate of the midterms, whose fixture has open races and called races. */
+function midtermSenate() {
+	const election = findElection('2026', 'us', 'midterms')
+
+	const contest = election && findContest(election, 'senate')
+
+	if (election === undefined || contest === undefined) {
+		throw new Error('The registry has no 2026 Senate.')
+	}
+
+	const national = US_READER.readNationalRace(87528, senate, [])
+
+	return { election, result: { contest, national, entries: readEntries('us', contest, national) } }
+}
+
+/** The first round of the president of Brazil, which is not called. */
+function brazilPresident() {
+	const election = findElection('2026', 'br', 'general')
+
+	const contest = election && findContest(election, 'president')
+
+	if (election === undefined || contest === undefined) {
+		throw new Error('The registry has no president.')
+	}
+
+	const national = BR_READER.readNationalRace(130870, firstRound, [])
+
+	const entries = readEntries('br', contest, national)
+
+	return { election, contest, national, result: { contest, national, entries } }
+}
+
+function show(view: ReactNode) {
+	return render(
+		h(QueryClientProvider, {
+			client: new QueryClient(),
+			children: h(ElectionRacesProvider, { races: [], children: view }),
+		}),
+	)
+}
+
 describe('OverviewView', () => {
 	it.each([
-		['us', 'midterms', true],
-		['br', 'general', false],
-	])('lists the latest calls only with call times, in %s', async (country, slug, listed) => {
-		const election = findElection('2026', country, slug)
+		['shows', 'during the count', true, (entry: RaceEntry) => entry],
+		[
+			'hides',
+			'before the first vote',
+			false,
+			(entry: RaceEntry) => ({
+				...entry,
+				reporting: 0,
+				called: false,
+				candidates: entry.candidates.map((candidate) => ({ ...candidate, votes: 0 })),
+			}),
+		],
+		[
+			'hides',
+			'after the count',
+			false,
+			(entry: RaceEntry) => ({ ...entry, reporting: 100, called: true }),
+		],
+	])('%s the latest calls %s', async (_verb, _phase, listed, change) => {
+		const { election, result } = midtermSenate()
 
-		if (election === undefined) throw new Error(`The registry has no election of ${country}.`)
+		const results = [{ ...result, entries: result.entries.map(change) }]
 
-		const view = await OverviewView({ election, results: [] })
-
-		render(h(QueryClientProvider, { client: new QueryClient(), children: view }))
+		show(await OverviewView({ election, results }))
 
 		expect(screen.queryByRole('heading', { name: 'Latest calls' }) !== null).toBe(listed)
 	})
 
+	it('hides the latest calls of a count with no call times', async () => {
+		const { election, result } = brazilPresident()
+
+		show(await OverviewView({ election, results: [result] }))
+
+		expect(screen.getByText(/^Counting/)).toBeTruthy()
+
+		expect(screen.queryByRole('heading', { name: 'Latest calls' })).toBeNull()
+	})
+
 	it('shows the result of a race for the whole country, and no part of it as an open race', async () => {
-		const election = findElection('2026', 'br', 'general')
-
-		const contest = election && findContest(election, 'president')
-
-		if (election === undefined || contest === undefined) {
-			throw new Error('The registry has no president.')
-		}
-
-		// The first round, which is not called.
-		const national = BR_READER.readNationalRace(130870, firstRound, [])
-
-		const entries = readEntries('br', contest, national)
-
-		const result = { contest, national, entries }
-
-		const show = (view: ReactNode) =>
-			render(
-				h(QueryClientProvider, {
-					client: new QueryClient(),
-					children: h(ElectionRacesProvider, { races: [], children: view }),
-				}),
-			)
+		const { election, contest, national, result } = brazilPresident()
 
 		const overview = show(await OverviewView({ election, results: [result] }))
 
