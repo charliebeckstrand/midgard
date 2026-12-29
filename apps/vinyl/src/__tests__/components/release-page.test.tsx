@@ -272,6 +272,14 @@ it('draws each pressing in the color of its vinyl', async () => {
 	expect(labels).toEqual(['50%', '50%', '33%'])
 })
 
+it('has a black disc in the field for a pressing with no color', () => {
+	setup(makeAlbum({ pressings: [makePressing({ note: 'united pressing' })] }))
+
+	const field = document.querySelector('[data-slot="listbox"] [data-slot="prefix"]')
+
+	expect(field?.innerHTML).toContain('rgb(28, 28, 31)')
+})
+
 it('names the color of the vinyl', () => {
 	setup(makeAlbum({ pressings: [makePressing({ note: 'transparent red' })] }))
 
