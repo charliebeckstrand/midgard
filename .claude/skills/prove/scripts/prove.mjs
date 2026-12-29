@@ -40,7 +40,15 @@
  * the direct test files of the file that the `test:browser` script includes.
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import {
+	existsSync,
+	mkdirSync,
+	openSync,
+	readFileSync,
+	realpathSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -260,7 +268,9 @@ const RE_EXPORT = /\bexport\s*(?:\*(?:\s*as\s+\w+)?|\{[^}]*\})\s*from\s*(['"])([
 function importGraph(pkgDir) {
 	const listed = git(pkgDir, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
 
-	const files = new Set(listed.split('\0').filter((f) => SCRIPT.test(f) && existsSync(join(pkgDir, f))))
+	const files = new Set(
+		listed.split('\0').filter((f) => SCRIPT.test(f) && existsSync(join(pkgDir, f))),
+	)
 
 	const { name } = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8'))
 
@@ -292,7 +302,9 @@ function importGraph(pkgDir) {
 
 		if (/^\.{1,2}(?:\/|$)/.test(specifier)) return fileOf(files, join(dirname(file), specifier))
 
-		return /^#./.test(specifier) || (name && specifier.startsWith(`${name}/`)) ? ownFile(specifier) : null
+		return /^#./.test(specifier) || (name && specifier.startsWith(`${name}/`))
+			? ownFile(specifier)
+			: null
 	}
 
 	const importers = new Map()
@@ -323,7 +335,9 @@ function importGraph(pkgDir) {
 function aliasesOf(pkgDir) {
 	const config = join(pkgDir, 'tsconfig.json')
 
-	const paths = existsSync(config) ? JSON.parse(readFileSync(config, 'utf8')).compilerOptions?.paths : null
+	const paths = existsSync(config)
+		? JSON.parse(readFileSync(config, 'utf8')).compilerOptions?.paths
+		: null
 
 	return Object.entries(paths ?? {})
 		.filter(([key, [to]]) => key.endsWith('*') && to.endsWith('*'))
@@ -515,7 +529,8 @@ export function vitestArgs(cmd) {
 		const m = /^([A-Z_]+)=(.*)$/.exec(tokens[i])
 
 		if (m) env[m[1]] = m[2]
-		else if (tokens[i] === '--project' || tokens[i] === '--config') args.push(tokens[i], tokens[++i])
+		else if (tokens[i] === '--project' || tokens[i] === '--config')
+			args.push(tokens[i], tokens[++i])
 	}
 
 	return { env, args }
@@ -609,7 +624,8 @@ function plan(args) {
 		throw new Error('--mutants takes no --base and no --paths')
 	}
 
-	if (args.browser === 'direct' && !args.mutants) throw new Error('--browser direct needs --mutants')
+	if (args.browser === 'direct' && !args.mutants)
+		throw new Error('--browser direct needs --mutants')
 
 	const top = git(process.cwd(), ['rev-parse', '--show-toplevel']).trim()
 
@@ -633,7 +649,19 @@ function plan(args) {
 		git(top, ['worktree', 'add', '--detach', root, change])
 
 		// A failure after this point leaves a worktree, so `--cleanup` must find it.
-		save({ out, top, root, base: null, change, browser: [], startStatus, startWorktrees, hunks: [], baselines: {}, pending: null })
+		save({
+			out,
+			top,
+			root,
+			base: null,
+			change,
+			browser: [],
+			startStatus,
+			startWorktrees,
+			hunks: [],
+			baselines: {},
+			pending: null,
+		})
 
 		const r = spawnSync(
 			'pnpm',
@@ -677,7 +705,9 @@ function plan(args) {
 
 		const files = new Set(open.map((h) => h.path)).size
 
-		console.log(`plan: ${open.length} seeded edits in ${files} files, ${state.hunks.length - open.length} n/a.`)
+		console.log(
+			`plan: ${open.length} seeded edits in ${files} files, ${state.hunks.length - open.length} n/a.`,
+		)
 
 		return state
 	}
@@ -746,7 +776,9 @@ function included(state, pkg, files) {
 
 	if (result.status !== 0 || !existsSync(out)) return null
 
-	const listed = new Set(JSON.parse(readFileSync(out, 'utf8')).map((e) => relative(pkg.dir, e.file)))
+	const listed = new Set(
+		JSON.parse(readFileSync(out, 'utf8')).map((e) => relative(pkg.dir, e.file)),
+	)
 
 	return files.filter((f) => listed.has(f))
 }
@@ -801,7 +833,8 @@ function baseline(state, path) {
 	if (bfiles.length > 0) {
 		const brun = vitest(state, bpkg, bfiles, 'run', `${label}-browser`)
 
-		if (!brun.tests) return { error: `the browser baseline wrote no report (runs/${label}-browser.log)` }
+		if (!brun.tests)
+			return { error: `the browser baseline wrote no report (runs/${label}-browser.log)` }
 
 		result.browser = { pkg: bpkg, files: bfiles }
 
@@ -838,7 +871,11 @@ function runHunk(state, h, runs, label) {
 	const next =
 		h.kind === 'mutant'
 			? applyMutant(text, h)
-			: revertHunk(text, git(state.root, ['show', `${state.base}:${h.path}`], { allowFail: true }) ?? '', h)
+			: revertHunk(
+					text,
+					git(state.root, ['show', `${state.base}:${h.path}`], { allowFail: true }) ?? '',
+					h,
+				)
 
 	state.pending = { path: h.path, text }
 
@@ -865,7 +902,8 @@ function runHunk(state, h, runs, label) {
 	return all
 }
 
-const NO_REPORT = 'a run wrote no report, or passed the limit of one unit (UNIT_LIMIT); narrow the paths'
+const NO_REPORT =
+	'a run wrote no report, or passed the limit of one unit (UNIT_LIMIT); narrow the paths'
 
 /** Runs one hunk with the hunk undone, and keeps its kills for the second run. */
 function firstRun(state, h, b) {
@@ -952,7 +990,8 @@ export function hunkResult(found, again, fileCount) {
 	const flaky = asserts.filter((k) => !failedAgain.has(k.key))
 
 	if (crashes.length > 0) {
-		const also = asserts.length > 0 ? `; also ${asserts.length} assertion failures, not a proof` : ''
+		const also =
+			asserts.length > 0 ? `; also ${asserts.length} assertion failures, not a proof` : ''
 
 		return { result: 'crash', tests: unique(crashes), note: `${crashes[0].line}${also}` }
 	}
@@ -1040,7 +1079,9 @@ function table(state) {
 		'| Hunk | Kind | Result | Tests |',
 		'| --- | --- | --- | --- |',
 		...shownRows,
-		...(rows.length > shownRows.length ? [`| ${rows.length - shownRows.length} more rows | | | hunks.tsv |`] : []),
+		...(rows.length > shownRows.length
+			? [`| ${rows.length - shownRows.length} more rows | | | hunks.tsv |`]
+			: []),
 		'',
 		`Results: ${Object.entries(counts)
 			.map(([k, n]) => `${k} ${n}`)
@@ -1069,7 +1110,9 @@ function main() {
 	const args = parseArgs(process.argv.slice(2))
 
 	if (!args.out) {
-		console.error('Usage: node prove.mjs --out <dir> [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>] [--budget <s>] | --mutants <file> [--tests <a,b>] [--browser direct] | --cleanup')
+		console.error(
+			'Usage: node prove.mjs --out <dir> [--base <ref>] [--change <ref>] [--paths <a,b>] [--browser <a,b>] [--budget <s>] | --mutants <file> [--tests <a,b>] [--browser direct] | --cleanup',
+		)
 
 		process.exit(1)
 	}
@@ -1077,7 +1120,9 @@ function main() {
 	const statePath = join(resolve(args.out), 'state.json')
 
 	if (args.cleanup && !existsSync(statePath)) {
-		console.error(`prove: ${statePath} does not exist, so no plan started and nothing needs a cleanup.`)
+		console.error(
+			`prove: ${statePath} does not exist, so no plan started and nothing needs a cleanup.`,
+		)
 
 		process.exit(1)
 	}

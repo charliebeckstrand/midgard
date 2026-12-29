@@ -25,14 +25,16 @@
  * it reads the contract list of each scope, and fails when a list does not
  * exist.
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { rewrapMarkdown } from '../../../../packages/shared/scripts/markdown/rewrap.ts'
 
 const [command, work, out] = process.argv.slice(2)
 
 if (!['fold', 'write'].includes(command) || !work || (command === 'write' && !out)) {
-	console.error('Usage: node record.mjs fold <work folder> | node record.mjs write <work folder> <record path>')
+	console.error(
+		'Usage: node record.mjs fold <work folder> | node record.mjs write <work folder> <record path>',
+	)
 
 	process.exit(2)
 }
@@ -58,9 +60,18 @@ function fail(message) {
 function fold() {
 	const judges = sheetFiles('judge-')
 
-	if (judges.length === 0) fail(`${sheets} holds no judge-*.json. Run the judge calls with these output paths.`)
+	if (judges.length === 0)
+		fail(`${sheets} holds no judge-*.json. Run the judge calls with these output paths.`)
 
-	const sheet = { findings: [], groups: [], steps: [], questions: [], ruledOut: [], leads: [], unlocated: [] }
+	const sheet = {
+		findings: [],
+		groups: [],
+		steps: [],
+		questions: [],
+		ruledOut: [],
+		leads: [],
+		unlocated: [],
+	}
 
 	for (const judge of judges) {
 		for (const key of Object.keys(sheet)) sheet[key].push(...(judge[key] ?? []))
@@ -76,7 +87,9 @@ function fold() {
 		const ids = new Map()
 
 		for (const row of [...(raw.groups ?? []), ...(raw.steps ?? []), ...(raw.questions ?? [])]) {
-			const [, scope, kind] = row.id.match(/^(.+)-([GSQ])\d+$/) ?? fail(`locate id ${row.id} is not <scope>-G<n>, -S<n>, or -Q<n>.`)
+			const [, scope, kind] =
+				row.id.match(/^(.+)-([GSQ])\d+$/) ??
+				fail(`locate id ${row.id} is not <scope>-G<n>, -S<n>, or -Q<n>.`)
 
 			let n = 1
 
@@ -89,7 +102,9 @@ function fold() {
 
 		const pattern = ids.size ? new RegExp(`\\b(${[...ids.keys()].join('|')})\\b`, 'g') : null
 
-		const locate = pattern ? JSON.parse(JSON.stringify(raw).replace(pattern, (id) => ids.get(id))) : raw
+		const locate = pattern
+			? JSON.parse(JSON.stringify(raw).replace(pattern, (id) => ids.get(id)))
+			: raw
 
 		for (const key of ['groups', 'steps', 'questions']) sheet[key].push(...(locate[key] ?? []))
 
@@ -102,14 +117,19 @@ function fold() {
 			else sheet.findings[index] = located
 
 			if (finding.verdict === 'UNLOCATED') {
-				sheet.ruledOut.push({ id: finding.id, guard: `Not located by the judge or the locate call: ${finding.intent ?? 'no place named'}` })
+				sheet.ruledOut.push({
+					id: finding.id,
+					guard: `Not located by the judge or the locate call: ${finding.intent ?? 'no place named'}`,
+				})
 			}
 		}
 
 		for (const key of ['ruledOut', 'leads']) sheet[key].push(...(locate[key] ?? []))
 	}
 
-	sheet.unlocated = sheet.findings.filter((row) => row.verdict === 'UNLOCATED' && row.blind !== false).map((row) => row.id)
+	sheet.unlocated = sheet.findings
+		.filter((row) => row.verdict === 'UNLOCATED' && row.blind !== false)
+		.map((row) => row.id)
 
 	const refuted = new Set()
 
@@ -147,15 +167,20 @@ function fold() {
 
 	const kept = new Set(sheet.steps.map((step) => step.id))
 
-	for (const step of sheet.steps) if (step.dependsOn) step.dependsOn = step.dependsOn.filter((id) => kept.has(id))
+	for (const step of sheet.steps)
+		if (step.dependsOn) step.dependsOn = step.dependsOn.filter((id) => kept.has(id))
 
-	const gates = new Set(sheet.steps.flatMap((step) => String(step.gate ?? '').match(/[A-Z0-9]+-Q\d+|\bQ\d+/g) ?? []))
+	const gates = new Set(
+		sheet.steps.flatMap((step) => String(step.gate ?? '').match(/[A-Z0-9]+-Q\d+|\bQ\d+/g) ?? []),
+	)
 
 	sheet.questions = sheet.questions.filter((question) => gates.has(question.id))
 
 	writeFileSync(join(sheets, 'folded.json'), `${JSON.stringify(sheet, null, '\t')}\n`)
 
-	console.log(`record: folded ${judges.length} judge sheets; ${sheet.findings.length} findings stay, ${refuted.size} refuted by the overturn.`)
+	console.log(
+		`record: folded ${judges.length} judge sheets; ${sheet.findings.length} findings stay, ${refuted.size} refuted by the overturn.`,
+	)
 }
 
 const cell = (value) =>
@@ -164,7 +189,11 @@ const cell = (value) =>
 		.replaceAll('\n', ' ')
 
 const table = (head, rows) =>
-	[`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`, ...rows.map((row) => `| ${row.map(cell).join(' | ')} |`)].join('\n')
+	[
+		`| ${head.join(' | ')} |`,
+		`| ${head.map(() => '---').join(' | ')} |`,
+		...rows.map((row) => `| ${row.map(cell).join(' | ')} |`),
+	].join('\n')
 
 const count = (values) => {
 	const counts = new Map()
@@ -184,7 +213,10 @@ function write() {
 
 	const foldedPath = join(sheets, 'folded.json')
 
-	if (!existsSync(foldedPath)) fail(`${foldedPath} does not exist. Run "node .claude/skills/audit/scripts/record.mjs fold ${work}" first.`)
+	if (!existsSync(foldedPath))
+		fail(
+			`${foldedPath} does not exist. Run "node .claude/skills/audit/scripts/record.mjs fold ${work}" first.`,
+		)
 
 	for (const key of ['area', 'mode', 'date', 'notes']) {
 		if (!plan[key]) fail(`plan.json has no ${key}. Add it (SKILL.md §3).`)
@@ -193,12 +225,19 @@ function write() {
 	const folded = read(foldedPath)
 
 	if (folded.unlocated.length) {
-		fail(`the judge left ${folded.unlocated.join(', ')} UNLOCATED. Run a locate call for each (SKILL.md §5.3), then fold again.`)
+		fail(
+			`the judge left ${folded.unlocated.join(', ')} UNLOCATED. Run a locate call for each (SKILL.md §5.3), then fold again.`,
+		)
 	}
 
-	const sweeps = plan.scopes.map((scope) => ({ scope, sweep: read(join(work, 'sweep', `${scope.id}.json`)) }))
+	const sweeps = plan.scopes.map((scope) => ({
+		scope,
+		sweep: read(join(work, 'sweep', `${scope.id}.json`)),
+	}))
 
-	const claims = new Map(sweeps.flatMap(({ sweep }) => sweep.claims.map((claim) => [claim.id, claim])))
+	const claims = new Map(
+		sweeps.flatMap(({ sweep }) => sweep.claims.map((claim) => [claim.id, claim])),
+	)
 
 	const merge = existsSync(join(sheets, 'merge.json')) ? read(join(sheets, 'merge.json')) : null
 
@@ -221,7 +260,11 @@ function write() {
 
 		for (const row of merge.findings ?? []) groupOf.set(row.id, row.group)
 	} else if (plan.scopes.length === 1) {
-		const renumber = (id) => String(id ?? '').replace(/\b[A-Z]\d+-([GSQ])(\d+)\b/g, (_, kind, n) => `${kind === 'G' ? 'M' : kind}${n}`)
+		const renumber = (id) =>
+			String(id ?? '').replace(
+				/\b[A-Z]\d+-([GSQ])(\d+)\b/g,
+				(_, kind, n) => `${kind === 'G' ? 'M' : kind}${n}`,
+			)
 
 		const deep = (value) => JSON.parse(renumber(JSON.stringify(value)))
 
@@ -233,11 +276,15 @@ function write() {
 
 		settled = deep(settled)
 
-		answers = Object.fromEntries(Object.entries(answers).map(([id, answer]) => [renumber(id), answer]))
+		answers = Object.fromEntries(
+			Object.entries(answers).map(([id, answer]) => [renumber(id), answer]),
+		)
 
 		for (const [id, group] of groupOf) groupOf.set(id, renumber(group))
 	} else {
-		fail(`the audit has ${plan.scopes.length} scopes and ${sheets} holds no merge.json. Run the merge call (SKILL.md §5.5).`)
+		fail(
+			`the audit has ${plan.scopes.length} scopes and ${sheets} holds no merge.json. Run the merge call (SKILL.md §5.5).`,
+		)
 	}
 
 	if (settle) {
@@ -249,7 +296,9 @@ function write() {
 		}
 	}
 
-	const findings = folded.findings.filter((finding) => finding.verdict !== 'REFUTED' && finding.verdict !== 'UNLOCATED')
+	const findings = folded.findings.filter(
+		(finding) => finding.verdict !== 'REFUTED' && finding.verdict !== 'UNLOCATED',
+	)
 
 	const refutedByJudge = folded.findings.filter((finding) => finding.verdict === 'REFUTED')
 
@@ -272,14 +321,20 @@ function write() {
 
 	sections.push(
 		'## Scope',
-		plan.notes.scope ?? fail('plan.json notes has no scope. Say what the area holds and what it leaves out, and why.'),
+		plan.notes.scope ??
+			fail(
+				'plan.json notes has no scope. Say what the area holds and what it leaves out, and why.',
+			),
 		table(
 			['Scope', 'Theme', 'Files', 'Lines', 'Claims'],
 			sweeps.map(({ scope, sweep }) => [
 				scope.id,
 				scope.theme ?? '',
 				scope.files.length,
-				scope.files.reduce((sum, path) => sum + (plan.files.find((file) => file.path === path)?.lines ?? 0), 0),
+				scope.files.reduce(
+					(sum, path) => sum + (plan.files.find((file) => file.path === path)?.lines ?? 0),
+					0,
+				),
 				sweep.claims.length,
 			]),
 		),
@@ -292,9 +347,16 @@ function write() {
 
 	const located = folded.findings.filter((finding) => finding.blind === false)
 
-	if (located.length) passes.push(['Locate', `${located.length} claims`, count(located.map((finding) => finding.verdict))])
+	if (located.length)
+		passes.push([
+			'Locate',
+			`${located.length} claims`,
+			count(located.map((finding) => finding.verdict)),
+		])
 
-	const overturned = folded.findings.filter((finding) => finding.overturn).concat(folded.ruledOut.filter((row) => row.guard.startsWith('Overturn:')))
+	const overturned = folded.findings
+		.filter((finding) => finding.overturn)
+		.concat(folded.ruledOut.filter((row) => row.guard.startsWith('Overturn:')))
 
 	if (overturned.length) {
 		passes.push([
@@ -304,13 +366,26 @@ function write() {
 		])
 	}
 
-	if (merge) passes.push(['Merge', `${folded.groups.length} groups`, `${groups.length} groups, ${steps.length} steps`])
+	if (merge)
+		passes.push([
+			'Merge',
+			`${folded.groups.length} groups`,
+			`${groups.length} groups, ${steps.length} steps`,
+		])
 
-	if (settle) passes.push(['Settle', `${Object.keys(answers).length} answers`, `${settle.steps?.length ?? 0} steps`])
+	if (settle)
+		passes.push([
+			'Settle',
+			`${Object.keys(answers).length} answers`,
+			`${settle.steps?.length ?? 0} steps`,
+		])
 
 	sections.push(
 		'## Method',
-		plan.notes.method ?? fail('plan.json notes has no method. Give the intent sources, the consumer roots, the digest source, the coverage result, and each deviation.'),
+		plan.notes.method ??
+			fail(
+				'plan.json notes has no method. Give the intent sources, the consumer roots, the digest source, the coverage result, and each deviation.',
+			),
 		table(['Pass', 'In', 'Out'], passes),
 	)
 
@@ -343,7 +418,10 @@ function write() {
 		...findings.map((finding) => {
 			const claim = claims.get(finding.id) ?? {}
 
-			const notBlind = finding.blind === false ? ' Not judged blind: a locate call judged it with its evidence.' : ''
+			const notBlind =
+				finding.blind === false
+					? ' Not judged blind: a locate call judged it with its evidence.'
+					: ''
 
 			return [
 				`### ${finding.id}`,
@@ -367,17 +445,30 @@ function write() {
 			const contractsPath = join(work, 'contracts', `${scope.id}.json`)
 
 			if (!existsSync(contractsPath)) {
-				fail(`${contractsPath} does not exist, so the ledger has no sentences. Run "node .claude/skills/audit/scripts/contracts.mjs ${work}" first.`)
+				fail(
+					`${contractsPath} does not exist, so the ledger has no sentences. Run "node .claude/skills/audit/scripts/contracts.mjs ${work}" first.`,
+				)
 			}
 
 			const contracts = read(contractsPath)
 
 			return (sweep.ledger ?? []).map((line) => {
-				const [, n, result, rest = ''] = String(line).match(/^(\d+) (\S+)(?: (.*))?$/) ?? [null, '', String(line)]
+				const [, n, result, rest = ''] = String(line).match(/^(\d+) (\S+)(?: (.*))?$/) ?? [
+					null,
+					'',
+					String(line),
+				]
 
 				const contract = contracts.find((entry) => String(entry.n) === n)
 
-				return [`${scope.id}-${n}`, contract ? `${contract.path}:${contract.line} ${contract.export}: ${contract.sentence}` : '', result, rest]
+				return [
+					`${scope.id}-${n}`,
+					contract
+						? `${contract.path}:${contract.line} ${contract.export}: ${contract.sentence}`
+						: '',
+					result,
+					rest,
+				]
 			})
 		})
 
@@ -388,14 +479,23 @@ function write() {
 				lensLines.map((line) => [
 					line.lens,
 					line.result,
-					line.claims?.length ? line.claims.join(', ') : line.result === 'n/a' ? line.reason : (line.paths ?? []).map((path) => `${path.path}: ${path.guard}`).join('; '),
+					line.claims?.length
+						? line.claims.join(', ')
+						: line.result === 'n/a'
+							? line.reason
+							: (line.paths ?? []).map((path) => `${path.path}: ${path.guard}`).join('; '),
 				]),
 			),
 			table(['Contract', 'Sentence', 'Result', 'Checked, claims, or reason'], ledger),
 		)
 	}
 
-	sections.push('## Root-cause groups', list(groups.map((group) => `${group.id}: ${group.cause} Members: ${group.members.join(', ')}.`)))
+	sections.push(
+		'## Root-cause groups',
+		list(
+			groups.map((group) => `${group.id}: ${group.cause} Members: ${group.members.join(', ')}.`),
+		),
+	)
 
 	sections.push(
 		'## Recommended resolution',
@@ -437,17 +537,23 @@ function write() {
 	const guarded = new Set(folded.ruledOut.map((row) => row.id))
 
 	const ruledOut = [
-		...refutedByJudge.filter((finding) => !guarded.has(finding.id)).map((finding) => `${finding.id}: ${finding.intent ?? ''}`),
+		...refutedByJudge
+			.filter((finding) => !guarded.has(finding.id))
+			.map((finding) => `${finding.id}: ${finding.intent ?? ''}`),
 		...folded.ruledOut.map((row) => `${row.id}: ${row.guard}`),
 	]
 
 	sections.push('## Ruled out', list(ruledOut))
 
 	const leads = [
-		...sweeps.flatMap(({ scope, sweep }) => (sweep.leads ?? []).map((lead) => `\`${lead.path}\`: ${lead.note} (sweeper, ${scope.id})`)),
+		...sweeps.flatMap(({ scope, sweep }) =>
+			(sweep.leads ?? []).map((lead) => `\`${lead.path}\`: ${lead.note} (sweeper, ${scope.id})`),
+		),
 		...folded.leads.map((lead) => `\`${lead.path}\`: ${lead.note} (verifier)`),
 		...(merge?.leads ?? []).map((lead) => `\`${lead.path}\`: ${lead.note} (verifier, merge)`),
-		...(plan.leads ?? []).map((lead) => `\`${lead.path}\`: ${lead.note} (${lead.source ?? 'caller'})`),
+		...(plan.leads ?? []).map(
+			(lead) => `\`${lead.path}\`: ${lead.note} (${lead.source ?? 'caller'})`,
+		),
 	]
 
 	sections.push('## Surfaced, not judged', list(leads))

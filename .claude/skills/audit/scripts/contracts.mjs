@@ -55,7 +55,9 @@ function owner(lines, after, parent, clauses) {
 
 		if (declared) return declared[1]
 
-		const local = line.match(/^(?:async\s+)?(function\*?|const|let|type|interface|class|enum)\s+([A-Za-z_$][\w$]*)/)
+		const local = line.match(
+			/^(?:async\s+)?(function\*?|const|let|type|interface|class|enum)\s+([A-Za-z_$][\w$]*)/,
+		)
 
 		// A local declaration that an `export { ... }` clause exports takes its
 		// exported name.
@@ -219,10 +221,14 @@ for (const scope of plan.scopes) {
 	writeFileSync(join(folder, `${scope.id}.json`), `${JSON.stringify(numbered, null, '\t')}\n`)
 	writeFileSync(
 		join(folder, `${scope.id}.txt`),
-		numbered.map((entry) => `${entry.n}. ${entry.path}:${entry.line} ${entry.export}: ${entry.sentence}`).join('\n') + '\n',
+		`${numbered
+			.map((entry) => `${entry.n}. ${entry.path}:${entry.line} ${entry.export}: ${entry.sentence}`)
+			.join('\n')}\n`,
 	)
 
 	summary.push(`${scope.id} ${numbered.length}`)
 }
 
-console.log(`contracts: wrote the contract sentences of each scope to ${folder} (${summary.join(', ')}).`)
+console.log(
+	`contracts: wrote the contract sentences of each scope to ${folder} (${summary.join(', ')}).`,
+)

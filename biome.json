@@ -427,7 +427,7 @@
 				"packages/ui/src/docs/pages/**/*.tsx",
 				"packages/ui/src/docs/pages/**/page.ts",
 				"packages/ui/scripts/intl/loader.ts",
-				"**/*.config.ts",
+				"**/*.config.{ts,mjs}",
 				"**/*.d.ts"
 			],
 			"linter": {
@@ -785,7 +785,15 @@
 		}
 	],
 	"files": {
-		"includes": ["**/*.ts", "**/*.tsx", "**/*.json", "**/*.jsonc", "**/*.css", "!.claude/skills"]
+		"includes": [
+			"**/*.ts",
+			"**/*.tsx",
+			"**/*.mjs",
+			"**/*.mts",
+			"**/*.json",
+			"**/*.jsonc",
+			"**/*.css"
+		]
 	},
 	"vcs": {
 		"enabled": true,

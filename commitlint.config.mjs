@@ -14,6 +14,22 @@ export default {
 	// characters included.
 	ignores: [(message) => dependabotGroupHeader.test(message.split('\n')[0] ?? '')],
 	rules: {
-		'scope-enum': [2, 'always', ['admin', 'auth', 'docs', 'elections', 'numbers', 'picks', 'places', 'shared', 'ui', 'vinyl', 'midgard']],
+		'scope-enum': [
+			2,
+			'always',
+			[
+				'admin',
+				'auth',
+				'docs',
+				'elections',
+				'numbers',
+				'picks',
+				'places',
+				'shared',
+				'ui',
+				'vinyl',
+				'midgard',
+			],
+		],
 	},
 }

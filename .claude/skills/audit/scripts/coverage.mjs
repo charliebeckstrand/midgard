@@ -44,11 +44,15 @@ if (mode === 'plan') {
 	for (const scope of plan.scopes) {
 		for (const path of scope.files) {
 			if (!listed.has(path)) {
-				failures.push(`${path} of scope ${scope.id} is not in files. Add it to files with its line count, or take it out of the scope.`)
+				failures.push(
+					`${path} of scope ${scope.id} is not in files. Add it to files with its line count, or take it out of the scope.`,
+				)
 			}
 
 			if (seen.has(path)) {
-				failures.push(`${path} is in scopes ${seen.get(path)} and ${scope.id}. Keep it in one scope.`)
+				failures.push(
+					`${path} is in scopes ${seen.get(path)} and ${scope.id}. Keep it in one scope.`,
+				)
 			}
 
 			seen.set(path, scope.id)
@@ -62,7 +66,9 @@ if (mode === 'plan') {
 	const lines = plan.files.reduce((sum, file) => sum + file.lines, 0)
 
 	if (failures.length === 0) {
-		console.log(`coverage: the scopes (${plan.scopes.length}) hold all ${listed.size} files (${lines} lines), each file once.`)
+		console.log(
+			`coverage: the scopes (${plan.scopes.length}) hold all ${listed.size} files (${lines} lines), each file once.`,
+		)
 	}
 } else {
 	for (const scope of plan.scopes) {
@@ -82,14 +88,27 @@ if (mode === 'plan') {
 			continue
 		}
 
-		if (coverage.listed !== count) failures.push(`${scope.id}: coverage.listed is ${coverage.listed}, not ${count}. ${rerun}`)
-		if (coverage.read !== count) failures.push(`${scope.id}: coverage.read is ${coverage.read}, not ${count}. ${rerun}`)
-		if (coverage.unopened?.length) failures.push(`${scope.id}: coverage.unopened holds ${coverage.unopened.join(', ')}. ${rerun}`)
+		if (coverage.listed !== count)
+			failures.push(`${scope.id}: coverage.listed is ${coverage.listed}, not ${count}. ${rerun}`)
+		if (coverage.read !== count)
+			failures.push(`${scope.id}: coverage.read is ${coverage.read}, not ${count}. ${rerun}`)
+		if (coverage.unopened?.length)
+			failures.push(
+				`${scope.id}: coverage.unopened holds ${coverage.unopened.join(', ')}. ${rerun}`,
+			)
 
-		if (plan.mode === 'unit') checkLedger(scope.id, path, `Resume the sweep of ${scope.id} with SendMessage, and ask it to fix the ledger (SKILL.md §4.3).`)
+		if (plan.mode === 'unit')
+			checkLedger(
+				scope.id,
+				path,
+				`Resume the sweep of ${scope.id} with SendMessage, and ask it to fix the ledger (SKILL.md §4.3).`,
+			)
 	}
 
-	if (failures.length === 0) console.log(`coverage: each sweep (${plan.scopes.length}) read each file of its scope${plan.mode === 'unit' ? ', and gave one ledger line for each contract sentence' : ''}.`)
+	if (failures.length === 0)
+		console.log(
+			`coverage: each sweep (${plan.scopes.length}) read each file of its scope${plan.mode === 'unit' ? ', and gave one ledger line for each contract sentence' : ''}.`,
+		)
 }
 
 /**
@@ -100,7 +119,9 @@ function checkLedger(id, path, fix) {
 	const contractsPath = join(work, 'contracts', `${id}.json`)
 
 	if (!existsSync(contractsPath)) {
-		failures.push(`${contractsPath} does not exist. Run "node .claude/skills/audit/scripts/contracts.mjs ${work}" before the sweep, and give the list to the sweep.`)
+		failures.push(
+			`${contractsPath} does not exist. Run "node .claude/skills/audit/scripts/contracts.mjs ${work}" before the sweep, and give the list to the sweep.`,
+		)
 		return
 	}
 
@@ -113,7 +134,9 @@ function checkLedger(id, path, fix) {
 		const match = String(line).match(/^(\d+) (kept|broken|untestable)(?: (.+))?$/)
 
 		if (!match) {
-			failures.push(`${id}: the ledger line "${line}" is not "<n> kept <what you checked>", "<n> broken <claim id>", or "<n> untestable <reason>". ${fix}`)
+			failures.push(
+				`${id}: the ledger line "${line}" is not "<n> kept <what you checked>", "<n> broken <claim id>", or "<n> untestable <reason>". ${fix}`,
+			)
 			continue
 		}
 
@@ -123,26 +146,45 @@ function checkLedger(id, path, fix) {
 
 		lines.set(n, result)
 
-		if (result === 'kept' && !rest) failures.push(`${id}: the kept line of contract ${n} does not name what the sweep checked. ${fix}`)
-		if (result === 'kept' && rest && rest.split(/\s+/).length > 12) failures.push(`${id}: the kept line of contract ${n} is longer than 12 words. ${fix}`)
-		if (result === 'untestable' && !rest) failures.push(`${id}: the untestable line of contract ${n} gives no reason. ${fix}`)
+		if (result === 'kept' && !rest)
+			failures.push(
+				`${id}: the kept line of contract ${n} does not name what the sweep checked. ${fix}`,
+			)
+		if (result === 'kept' && rest && rest.split(/\s+/).length > 12)
+			failures.push(`${id}: the kept line of contract ${n} is longer than 12 words. ${fix}`)
+		if (result === 'untestable' && !rest)
+			failures.push(`${id}: the untestable line of contract ${n} gives no reason. ${fix}`)
 
 		if (result === 'broken') {
 			const ids = rest ? rest.split(/[ ,]+/).filter(Boolean) : []
 
-			if (ids.length === 0) failures.push(`${id}: the broken line of contract ${n} names no claim. ${fix}`)
+			if (ids.length === 0)
+				failures.push(`${id}: the broken line of contract ${n} names no claim. ${fix}`)
 
 			for (const claim of ids) {
-				if (!claims.has(claim)) failures.push(`${id}: the broken line of contract ${n} names ${claim}, which is not a claim of the sweep. ${fix}`)
+				if (!claims.has(claim))
+					failures.push(
+						`${id}: the broken line of contract ${n} names ${claim}, which is not a claim of the sweep. ${fix}`,
+					)
 			}
 		}
 	}
 
-	const missing = contracts.filter((contract) => !lines.has(String(contract.n))).map((contract) => contract.n)
-	const extra = [...lines.keys()].filter((n) => !contracts.some((contract) => String(contract.n) === n))
+	const missing = contracts
+		.filter((contract) => !lines.has(String(contract.n)))
+		.map((contract) => contract.n)
+	const extra = [...lines.keys()].filter(
+		(n) => !contracts.some((contract) => String(contract.n) === n),
+	)
 
-	if (missing.length) failures.push(`${id}: contracts ${missing.join(', ')} of ${contractsPath} have no ledger line. ${fix}`)
-	if (extra.length) failures.push(`${id}: the ledger holds contracts ${extra.join(', ')}, which ${contractsPath} does not list. ${fix}`)
+	if (missing.length)
+		failures.push(
+			`${id}: contracts ${missing.join(', ')} of ${contractsPath} have no ledger line. ${fix}`,
+		)
+	if (extra.length)
+		failures.push(
+			`${id}: the ledger holds contracts ${extra.join(', ')}, which ${contractsPath} does not list. ${fix}`,
+		)
 }
 
 for (const failure of failures) console.error(`coverage: ${failure}`)
