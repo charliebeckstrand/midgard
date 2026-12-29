@@ -286,22 +286,9 @@ describe('the search', () => {
 		await screen.findByRole('option', { name: /In Rainbows/ })
 
 		expect(screen.getAllByRole('option')).toHaveLength(1)
-	})
 
-	it('has the credit of Discogs under the albums, and not under the collection', async () => {
-		setup()
-
-		await search('kid a')
-
-		const credit = () => screen.queryByRole('link', { name: 'Data provided by Discogs.' })
-
-		await waitFor(() =>
-			expect(credit()).toHaveAttribute('href', 'https://www.discogs.com/search/?q=kid+a&type=all'),
-		)
-
-		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
-
-		expect(credit()).toBeNull()
+		// The foot of the page has the credit of Discogs.
+		expect(screen.queryByText(/Data provided by/)).toBeNull()
 	})
 
 	it('takes no press on the scanner while the reader types again after a search with no albums', async () => {
