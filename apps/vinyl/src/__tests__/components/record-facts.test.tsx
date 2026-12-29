@@ -6,7 +6,7 @@ import { expect, it } from 'vitest'
 import { RecordFacts } from '../../components/record-view'
 
 it.each<[string, ComponentProps<typeof RecordFacts>['record'], string[]]>([
-	['only facts before the stars', { color: 'Red', label: 'XL' }, ['Color', 'Label']],
+	['only facts before the stars', { country: 'US', label: 'XL' }, ['Country', 'Label']],
 	[
 		'only facts after the stars',
 		{ catalogNumber: 'XLLP324', format: '12-inch' },
@@ -27,6 +27,25 @@ it('hides two facts after the stars on a phone', () => {
 	expect(screen.getAllByRole('term').map(({ textContent }) => textContent)).toEqual(['Label'])
 
 	expect(screen.getByRole('button', { name: 'Show more' })).toBeInTheDocument()
+})
+
+it('has the color after the format, with a disc in that color', () => {
+	const format = '12-inch'
+
+	render(<RecordFacts record={{ label: 'XL', format, color: 'Red', pressing: 'Reissue' }} />)
+
+	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+
+	expect(screen.getAllByRole('term').map(({ textContent }) => textContent)).toEqual([
+		'Label',
+		'Format',
+		'Color',
+		'Note',
+	])
+
+	const value = screen.getByText('Red').closest('dd')
+
+	expect(value?.querySelector('[aria-hidden="true"]')?.innerHTML).toContain('rgb(220, 38, 38)')
 })
 
 it('has a rating with no stars as the first fact that a phone hides', () => {

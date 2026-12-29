@@ -137,7 +137,7 @@ describe('for its owner', () => {
 	it('renders the view of the cookie on the server', async () => {
 		answer('the owner')
 
-		requestCookies.set(SETTINGS_COOKIE, { value: '{"view":"grid"}' })
+		requestCookies.set(SETTINGS_COOKIE, { value: '{"view":"list"}' })
 
 		const markup = await renderOnServer()
 

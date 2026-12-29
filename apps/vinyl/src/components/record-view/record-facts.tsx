@@ -7,6 +7,7 @@ import { DateTime } from 'ui/date-time'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
 import { useHydrated, useMediaQuery } from 'ui/hooks'
 import { Divider } from 'ui/structure/divider'
+import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import type { VinylRecord } from '../../types'
 import { GRADES } from '../../utilities/grades'
@@ -16,6 +17,8 @@ import {
 	formatGenres,
 	releaseDateFormat,
 } from '../../utilities/pressing-text'
+import type { VinylDiscProps } from '../vinyl-disc'
+import { TextDisc } from '../vinyl-disc'
 import { MoreToggle } from './more-toggle'
 
 /** A term and its value. */
@@ -116,6 +119,17 @@ function FactForms({ isWide, first, others, shortTerms }: FactFormsProps) {
 	)
 }
 
+/** The note that names the color of the vinyl, after a small disc in that color. */
+function Color(props: VinylDiscProps) {
+	return (
+		<Flex as="span" align="baseline" gap="sm">
+			<TextDisc {...props} />
+
+			<span className="min-w-0">{props.note}</span>
+		</Flex>
+	)
+}
+
 /** Props for {@link RecordFacts}. */
 export type RecordFactsProps = {
 	/** A record of the collection, or a pressing of the catalog in the same form. */
@@ -149,9 +163,9 @@ export type RecordFactsProps = {
 }
 
 /**
- * The facts of a record: the choice of the pressing first, then the color of the
- * vinyl, the folder, the release, the genres, and the rating. After them come the
- * copy of the user, the number and the format, and the notes last.
+ * The facts of a record: the choice of the pressing first, then the folder, the
+ * release, the genres, and the rating. After them come the copy of the user, the
+ * number, the format, the color of the vinyl, and the notes last.
  * A phone shows the facts up to the rating, and two or more others open under
  * them, so the tracks stay near the top. A rating with no stars is one of the
  * others. One other fact shows with the first ones. A wide screen has the
@@ -175,7 +189,6 @@ export function RecordFacts({
 
 	const first: Fact[] = [
 		['Pressing', choice],
-		['Color', record.color],
 		['Folder', folder],
 		[
 			'Released',
@@ -194,6 +207,7 @@ export function RecordFacts({
 		['Sleeve', sleeveCondition && GRADES[sleeveCondition]],
 		['Number', record.catalogNumber],
 		['Format', formatDiscs(record.format, record.discs)],
+		['Color', record.color && <Color note={record.color} format={record.format} />],
 		['Genres', lateGenres && (genreText || noGenres)],
 		['Note', record.pressing],
 		['Your notes', record.notes],

@@ -38,7 +38,7 @@ import { SelectionBar } from '../selection-bar'
 
 const loadGrid = () => import('../record-grid')
 
-/** The Grid is a large part of the code of the page, and the covers do not need it. The server still renders it, for a user who chose it. */
+/** The Grid is a large part of the code of the page, and the wall does not need it. The server still renders it, for a user who chose it. */
 const RecordGrid = lazy(() => loadGrid().then((module) => ({ default: module.RecordGrid })))
 
 const loadDrawer = () => import('../record-drawer')
@@ -97,12 +97,12 @@ function OpenRecord(props: RecordDrawerProps) {
 
 /** Props for {@link ShownRecords}. */
 type ShownRecordsProps = Omit<RecordWallProps & RecordGridProps, 'section'> & {
-	inGrid: boolean
+	inList: boolean
 	sort: SortKey
 }
 
 /** The records in the view that the user chose. */
-function ShownRecords({ inGrid, sort, recordHref, ...props }: ShownRecordsProps) {
+function ShownRecords({ inList, sort, recordHref, ...props }: ShownRecordsProps) {
 	const { records, selection } = props
 
 	const section = RECORD_SECTIONS[sort]
@@ -122,11 +122,11 @@ function ShownRecords({ inGrid, sort, recordHref, ...props }: ShownRecordsProps)
 					selection && 'pointer-coarse:select-none [-webkit-touch-callout:none]',
 				)}
 			>
-				{inGrid ? (
+				{inList ? (
 					// The page takes the height of the screen, so many rows scroll under the headers.
-					// The space under the last row is that of the wall of covers.
+					// The space under the last row is that of the wall.
 					// A cell has its own padding from `sm`, so the covers line up with the bar.
-					<div data-view="grid" className="flex min-h-0 flex-col px-6 pb-6 sm:px-4">
+					<div data-view="list" className="flex min-h-0 flex-col px-6 pb-6 sm:px-4">
 						<RecordGrid {...props} section={section} />
 					</div>
 				) : (
@@ -157,7 +157,7 @@ export type CollectionProps = {
 }
 
 /**
- * The records of the user, or of the collection that the page shares, as a wall of covers or as a Grid, and the drawer of
+ * The records of the user, or of the collection that the page shares, as a wall or as a list, and the drawer of
  * the one that the address opens. The address can also name a folder or an
  * artist, and a filter, and then the page has only the records of that folder or
  * artist, and only those that match.
@@ -192,8 +192,8 @@ export function Collection({
 
 	const shown = sortRecords(filterRecords(all, filter), settings.sort)
 
-	// The covers stay until the Grid is ready, also while its code loads. The switch of the bar changes at once.
-	const inGrid = useDeferredValue(settings.view) === 'grid'
+	// The wall stays until the Grid is ready, also while its code loads. The switch of the bar changes at once.
+	const inList = useDeferredValue(settings.view) === 'list'
 
 	useIdleLoad(loadGrid)
 
@@ -244,7 +244,7 @@ export function Collection({
 						<SelectionBar
 							selection={selection}
 							total={shown.length}
-							inGrid={inGrid}
+							inList={inList}
 							onClear={endSelection}
 						/>
 					)}
@@ -286,7 +286,7 @@ export function Collection({
 			) : (
 				<ShownRecords
 					records={shown}
-					inGrid={inGrid}
+					inList={inList}
 					sort={settings.sort.by}
 					recordHref={recordHref}
 					onOpen={openRecord}

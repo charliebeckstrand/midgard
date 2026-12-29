@@ -57,7 +57,7 @@ const records = [
 ]
 
 /** The settings of a user who looks at the Grid. */
-const gridCookie = formatSettings({ ...parseSettings(undefined), view: 'grid' })
+const gridCookie = formatSettings({ ...parseSettings(undefined), view: 'list' })
 
 /** Gives the browser the cookie of the request. */
 function keepCookie(cookie: string) {
@@ -222,7 +222,7 @@ it('marks the covers of a phone in the Grid, and shows checkboxes there only wit
 })
 
 it('has the checkboxes on a phone when the covers are hidden', () => {
-	setup('/', formatSettings({ ...parseSettings(undefined), view: 'grid', hidden: ['Cover'] }))
+	setup('/', formatSettings({ ...parseSettings(undefined), view: 'list', hidden: ['Cover'] }))
 
 	const cell = checkbox('Select Kid A').closest('td')
 
@@ -446,6 +446,21 @@ it.each([
 	expect(bar()?.querySelector('img')?.src).toBe(picture)
 })
 
+it('rings the selected record, and stacks its small cover, where the wall shows records', () => {
+	setup('/', formatSettings({ ...parseSettings(undefined), wallPicture: 'record' }))
+
+	const link = screen.getByRole('link', { name: /Kid A/ })
+
+	expect(link.querySelector('.outline-blue-600')).toBeNull()
+
+	fireEvent.click(screen.getByRole('button', { name: 'Select Kid A' }))
+
+	expect(link.querySelector('.outline-blue-600')).toBeInTheDocument()
+
+	// The wall has no cover in the browser, so the small one is enough.
+	expect(bar()?.querySelector('img')?.src).toMatch(/album-2.*150/)
+})
+
 it('stacks empty sleeves for each record of the page, when they are more than the stack holds', () => {
 	setup('/', gridCookie, five)
 
@@ -523,7 +538,7 @@ it('keeps the selection when the user changes the view', () => {
 
 	select('Kid A')
 
-	fireEvent.click(screen.getByRole('tab', { name: 'Covers' }))
+	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
 
 	expect(bar()).toHaveAccessibleName('1 record selected')
 

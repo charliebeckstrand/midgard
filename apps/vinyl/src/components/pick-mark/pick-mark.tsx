@@ -3,6 +3,9 @@ import { cn } from 'ui/core'
 import { Icon } from 'ui/icon'
 import { Flex } from 'ui/structure/flex'
 
+/** The ring around a picture that the user chose. */
+export const PICKED_RING = 'outline-2 outline-offset-2 outline-blue-600 dark:outline-blue-500'
+
 /** Props for {@link PickMark}. */
 export type PickMarkProps = {
 	/** Whether the user chose the cover. A cover that the user can choose has an empty circle. */

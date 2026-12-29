@@ -5,7 +5,11 @@ import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { Collection } from '../../components/collection'
-import { CollectionSettingsProvider, CoverSizeField } from '../../components/collection-settings'
+import {
+	CollectionSettingsProvider,
+	CoverSizeField,
+	WallPictureField,
+} from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
 import { RecordFinderProvider } from '../../components/record-finder'
 import type { CollectionSettings } from '../../utilities/collection-settings'
@@ -44,6 +48,7 @@ const rainbows = makeRecord({
 })
 
 const blues = makeRecord({
+	color: 'Red',
 	id: 'r2',
 	createdAt: '2026-12-02T00:00:00.000Z',
 	title: 'Pastel Blues',
@@ -77,6 +82,7 @@ function setup(change?: Partial<CollectionSettings>) {
 				<CollectionSettingsProvider cookie={cookie}>
 					<FolderActionsProvider>
 						<RecordFinderProvider>
+							<WallPictureField />
 							<CoverSizeField />
 							<Collection records={seed([rainbows, blues])} folders={seed(FOLDERS)} />
 						</RecordFinderProvider>
@@ -89,7 +95,7 @@ function setup(change?: Partial<CollectionSettings>) {
 
 // The code of the Grid loads on its first render, so the tests start with it loaded.
 beforeAll(async () => {
-	setup({ view: 'grid' })
+	setup({ view: 'list' })
 
 	// In `act`, React renders the whole Grid before the hook goes on, with no time limit of its own.
 	await act(() => vi.dynamicImportSettled())
@@ -125,7 +131,7 @@ it('changes from the covers to the list, and keeps the choice', () => {
 	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
 
 	// The last row keeps a space under it, as the last covers do.
-	expect(screen.getByRole('grid', { name: 'Records' }).closest('[data-view="grid"]')).toHaveClass(
+	expect(screen.getByRole('grid', { name: 'Records' }).closest('[data-view="list"]')).toHaveClass(
 		'pb-6',
 	)
 
@@ -134,11 +140,34 @@ it('changes from the covers to the list, and keeps the choice', () => {
 
 	expect(rowTitles()).toEqual(['Pastel Blues', 'In Rainbows'])
 
-	expect(document.cookie).toContain(encodeURIComponent('"view":"grid"'))
+	expect(document.cookie).toContain(encodeURIComponent('"view":"list"'))
+})
+
+it('shows the records in the place of the covers from the setting', async () => {
+	setup()
+
+	const wall = () => screen.getAllByRole('link').map((link) => link.querySelector('img, [style]'))
+
+	expect(document.querySelectorAll('a img')).toHaveLength(1)
+
+	fireEvent.click(screen.getByRole('combobox', { name: 'Grid view' }))
+
+	fireEvent.click(await screen.findByRole('option', { name: 'Record' }))
+
+	await waitFor(() => expect(document.querySelectorAll('a img')).toHaveLength(0))
+
+	const [red, black] = wall()
+
+	expect(red?.innerHTML).toContain('rgb(220, 38, 38)')
+
+	// The record with no color is black.
+	expect(black?.innerHTML).toContain('rgb(28, 28, 31)')
+
+	expect(document.cookie).toContain(encodeURIComponent('"wallPicture":"record"'))
 })
 
 it('hides the optional columns until the user turns them on', async () => {
-	setup({ view: 'grid' })
+	setup({ view: 'list' })
 
 	expect(headers()).toEqual(['Cover', 'Title', 'Artist', 'Year', 'Rating', 'Date added'])
 
@@ -163,7 +192,7 @@ it('hides the optional columns until the user turns them on', async () => {
 })
 
 it('shows the value of each optional column', () => {
-	setup({ view: 'grid', hidden: [] })
+	setup({ view: 'list', hidden: [] })
 
 	const row = screen.getByText('In Rainbows').closest('tr') as HTMLElement
 
@@ -173,7 +202,7 @@ it('shows the value of each optional column', () => {
 })
 
 it('sorts by a header, and gives the newest first when the sort clears', () => {
-	setup({ view: 'grid' })
+	setup({ view: 'list' })
 
 	const header = within(screen.getByRole('columnheader', { name: 'Artist' }))
 
@@ -193,7 +222,7 @@ it('sorts by a header, and gives the newest first when the sort clears', () => {
 })
 
 it('starts with the newest first, which the header of the date turns', () => {
-	setup({ view: 'grid' })
+	setup({ view: 'list' })
 
 	const header = screen.getByRole('columnheader', { name: 'Date added' })
 
@@ -215,7 +244,7 @@ it('starts with the newest first, which the header of the date turns', () => {
 })
 
 it('sorts by the header of a press with Shift, because the setting has one key', () => {
-	setup({ view: 'grid', sort: { by: 'artist', direction: 'desc' } })
+	setup({ view: 'list', sort: { by: 'artist', direction: 'desc' } })
 
 	expect(rowTitles()).toEqual(['In Rainbows', 'Pastel Blues'])
 
@@ -229,13 +258,13 @@ it('sorts by the header of a press with Shift, because the setting has one key',
 })
 
 it('has the columns in the order and at the edges that the user gave them', () => {
-	setup({ view: 'grid', order: COLUMN_IDS.toReversed(), pins: { title: 'left' } })
+	setup({ view: 'list', order: COLUMN_IDS.toReversed(), pins: { title: 'left' } })
 
 	expect(headers()).toEqual(['Title', 'Date added', 'Rating', 'Year', 'Artist', 'Cover'])
 })
 
 it('keeps the pin of a column, and has no export in the menu of a header', async () => {
-	setup({ view: 'grid' })
+	setup({ view: 'list' })
 
 	fireEvent.contextMenu(screen.getByRole('columnheader', { name: 'Rating' }))
 
@@ -256,7 +285,7 @@ it('keeps the pin of a column, and has no export in the menu of a header', async
 })
 
 it('does not sort by the cover', () => {
-	setup({ view: 'grid' })
+	setup({ view: 'list' })
 
 	const header = within(screen.getByRole('columnheader', { name: 'Cover' }))
 
@@ -264,7 +293,7 @@ it('does not sort by the cover', () => {
 })
 
 it('shows the cover on a phone, unless the user hid the covers', () => {
-	setup({ view: 'grid' })
+	setup({ view: 'list' })
 
 	const row = screen.getByText('In Rainbows').closest('tr') as HTMLElement
 
@@ -273,20 +302,20 @@ it('shows the cover on a phone, unless the user hid the covers', () => {
 
 	cleanup()
 
-	setup({ view: 'grid', hidden: ['Cover'] })
+	setup({ view: 'list', hidden: ['Cover'] })
 
 	expect(document.querySelectorAll('td img')).toHaveLength(0)
 
 	cleanup()
 
 	// The Grid shows a pinned column, also when it is hidden.
-	setup({ view: 'grid', hidden: ['Cover'], pins: { Cover: 'left' } })
+	setup({ view: 'list', hidden: ['Cover'], pins: { Cover: 'left' } })
 
 	expect(document.querySelectorAll('td img')).toHaveLength(2)
 })
 
 it('has the title, the artist, and the stars as the lines of a row on a phone', () => {
-	setup({ view: 'grid' })
+	setup({ view: 'list' })
 
 	const row = (title: string) => screen.getByText(title).closest('tr') as HTMLTableRowElement
 
@@ -311,7 +340,7 @@ it('has the title, the artist, and the stars as the lines of a row on a phone', 
 })
 
 it('has one control for the sort on a phone', () => {
-	setup({ view: 'grid', sort: { by: 'artist', direction: 'asc' } })
+	setup({ view: 'list', sort: { by: 'artist', direction: 'asc' } })
 
 	// A phone hides the headers, which have the other buttons.
 	const buttons = screen
@@ -358,7 +387,7 @@ it('puts the covers and the rows under the subtitles of the sort', () => {
 
 	cleanup()
 
-	setup({ view: 'grid', sort })
+	setup({ view: 'list', sort })
 
 	const rows = [...document.querySelectorAll('tbody tr')].map((row) => row.textContent)
 
@@ -371,7 +400,7 @@ it('puts the covers and the rows under the subtitles of the sort', () => {
 })
 
 it('opens a record from its row, and the viewer from its cover', async () => {
-	setup({ view: 'grid' })
+	setup({ view: 'list' })
 
 	const row = screen.getByText('In Rainbows').closest('tr') as HTMLElement
 
@@ -393,7 +422,7 @@ it('opens a record from its row, and the viewer from its cover', async () => {
 })
 
 it('sizes the covers of the list from the setting', async () => {
-	setup({ view: 'grid' })
+	setup({ view: 'list' })
 
 	const cover = () => screen.getByRole('button', { name: /Cover of In Rainbows/ })
 

@@ -3,7 +3,8 @@ import type { CollectionSettings } from '../../utilities/collection-settings'
 import { COLUMN_IDS, formatSettings, parseSettings } from '../../utilities/collection-settings'
 
 const defaults: CollectionSettings = {
-	view: 'covers',
+	view: 'wall',
+	wallPicture: 'cover',
 	coverSize: 'md',
 	sort: { by: 'added', direction: 'desc' },
 	hidden: ['label', 'folder', 'number', 'format', 'condition'],
@@ -13,7 +14,8 @@ const defaults: CollectionSettings = {
 
 it('reads back the settings that it wrote', () => {
 	const settings: CollectionSettings = {
-		view: 'grid',
+		view: 'list',
+		wallPicture: 'record',
 		coverSize: 'lg',
 		sort: { by: 'rating', direction: 'asc' },
 		hidden: [],
@@ -31,10 +33,14 @@ it.each([
 	['null', 'null'],
 	[
 		'values that it does not know',
-		'{"view":"wall","coverSize":9,"sort":["price","up"],"hidden":"all","order":{},"pins":{"title":"top","gone":"left"}}',
+		'{"view":"table","wallPicture":"disc","coverSize":9,"sort":["price","up"],"hidden":"all","order":{},"pins":{"title":"top","gone":"left"}}',
 	],
 ])('has the defaults with %s', (_, cookie) => {
 	expect(parseSettings(cookie)).toEqual(defaults)
+})
+
+it('reads the list from a cookie that names it `grid`', () => {
+	expect(parseSettings('{"view":"grid"}').view).toBe('list')
 })
 
 it('drops a column that is gone, and puts a new one last', () => {

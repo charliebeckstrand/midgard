@@ -51,8 +51,10 @@ A new record goes into the folder that the page shows.
 The header and the bar under it stay at the top in each view.
 On a phone, the settings are in the menu of the account, so the title has room.
 
-The collection shows as a wall of covers, or as a list, which is the rows of a Grid (`src/components/record-grid`).
-The page names the views "Covers" and "List", and the cookie of the settings names the list `grid`.
+The collection shows as a wall of pictures, or as a list, which is the rows of a Grid (`src/components/record-grid`).
+The page names the views "Grid" and "List", and the cookie of the settings names them `wall` and `list`.
+An older cookie names the list `grid`.
+The setting "Grid view" picks what the wall shows: the covers, or [each record in the color of its vinyl](#the-drawing-of-a-record).
 On a phone, a row of the list has the title, the artist, and the stars, each on a line of its own.
 A record with no stars has two lines.
 The first covers of the wall load before the others.
@@ -68,7 +70,7 @@ The choices come from the records of the page and from the filter.
 The address holds the filter, as `?decade=1970&genre=jazz`, and `src/utilities/record-filter.ts` has its rules.
 The year is that of the pressing, because the collection of Discogs does not give that of the album.
 The label, the folder, the number, the format, and the condition start as hidden columns.
-One cookie holds the view, the sort, the columns, and the size of the covers in the Grid (`src/utilities/collection-settings.ts`).
+One cookie holds the view, the picture of the wall, the sort, the columns, and the size of the covers in the Grid (`src/utilities/collection-settings.ts`).
 The server reads it, and renders the page as the user left it.
 
 The user selects records to move or remove together, in the same way in the two views (`src/components/selection-bar`).
@@ -185,7 +187,17 @@ Each has the same parts in the search as in its drawer (`src/components/album-pa
 The address does not name a record that shows in the search.
 
 People write the color of the vinyl in the free text of a format, such as `Red Marble`, and `src/utilities/vinyl-look.ts` reads it from there.
-A note that names no color gives an outline of a disc, because the vinyl can have any color.
+The same text gives the fact "Color" of a record, which comes after the format.
+
+## The drawing of a record
+
+`src/components/vinyl-disc` draws a record from its note and its size.
+A note that names no color gives a black disc, because most vinyl is black.
+
+- `disc-color.tsx` has the vinyl: one color, a part for each color, or a swirl, with the splatter over it.
+- `disc-patterns.ts` has the shapes of a swirl and of a splatter, as paths that are the same on the server and in the browser.
+- `bg-disc-grooves` in `app/globals.css` has the grooves, the gaps between the tracks, and the light on them.
+- The label has the width that it has on a record of 12, 10, or 7 inches.
 
 ## The terms of Discogs
 

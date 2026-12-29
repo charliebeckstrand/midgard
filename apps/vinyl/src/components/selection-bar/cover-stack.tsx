@@ -1,5 +1,6 @@
 import { cn } from 'ui/core'
 import type { VinylRecord } from '../../types'
+import { useCollectionSettings } from '../collection-settings'
 import { COVER_EDGE, CoverArt } from '../cover-art'
 
 /** The place of each cover, from the first one, at the bottom, to the last one. */
@@ -15,8 +16,8 @@ export type CoverStackProps = {
 	records: readonly VinylRecord[]
 	/** How many records the page shows. */
 	total: number
-	/** The page shows the Grid, and not the covers. */
-	inGrid: boolean
+	/** The page shows the list, and not the wall. */
+	inList: boolean
 }
 
 /**
@@ -25,7 +26,11 @@ export type CoverStackProps = {
  * each record of the page, and the stack cannot show them all, it has empty
  * sleeves, because no cover stands for the others.
  */
-export function CoverStack({ records, total, inGrid }: CoverStackProps) {
+export function CoverStack({ records, total, inList }: CoverStackProps) {
+	const { wallPicture } = useCollectionSettings().settings
+
+	const hasLargeCovers = !inList && wallPicture === 'cover'
+
 	const more = records.length - PLACES.length
 
 	const isAll = records.length === total && more > 0
@@ -36,8 +41,8 @@ export function CoverStack({ records, total, inGrid }: CoverStackProps) {
 				<CoverArt
 					// A sleeve is a new element, so it comes in as a cover does.
 					key={isAll ? index : id}
-					// The page shows most covers in this size, so the browser has the picture.
-					src={isAll ? undefined : cover?.[inGrid ? 'thumbnail' : 'url']}
+					// Where the page shows covers, it has them in this size, so the browser has the picture.
+					src={isAll ? undefined : cover?.[hasLargeCovers ? 'url' : 'thumbnail']}
 					className={cn(
 						ITEM,
 						PLACES[index],

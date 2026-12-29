@@ -84,10 +84,10 @@ function ActionMenu({
 }
 
 /**
- * The bar above the records: the covers or the Grid, their order, and their filter. On a wide screen, the headers of the Grid sort
+ * The bar above the records: their view, their order, and their filter. On a wide screen, the headers of the list sort
  * it, so the bar has the columns in the place of the sort. A row on a phone has
  * only the cover, the title, the artist, and the stars, so a phone has no button
- * for the columns. The bar stays under the header while the covers scroll. A shared page has no menu of actions.
+ * for the columns. The bar stays under the header while the records scroll. A shared page has no menu of actions.
  */
 export function CollectionBar({
 	records,
@@ -104,7 +104,7 @@ export function CollectionBar({
 
 	const isShared = useSharedId() !== undefined
 
-	const isGrid = settings.view === 'grid'
+	const isList = settings.view === 'list'
 
 	// The bar stays while the chips come and go, so it tells the result of each filter.
 	useA11yAnnouncements(filtered ? result : undefined)
@@ -120,11 +120,11 @@ export function CollectionBar({
 				// The pick shows a different view, so an arrow key only moves the focus.
 				activation="manual"
 				value={settings.view}
-				onValueChange={(view) => changeSettings({ view: view === 'grid' ? 'grid' : 'covers' })}
+				onValueChange={(view) => changeSettings({ view: view === 'list' ? 'list' : 'wall' })}
 			>
 				<SegmentControl aria-label="View">
-					<SegmentItem value="covers">Covers</SegmentItem>
-					<SegmentItem value="grid">List</SegmentItem>
+					<SegmentItem value="wall">Grid</SegmentItem>
+					<SegmentItem value="list">List</SegmentItem>
 				</SegmentControl>
 			</Segment>
 
@@ -136,7 +136,7 @@ export function CollectionBar({
 				<SortMenu
 					sort={settings.sort}
 					onSort={(sort) => changeSettings({ sort })}
-					className={isGrid ? 'sm:hidden' : undefined}
+					className={isList ? 'sm:hidden' : undefined}
 				/>
 
 				<Button
@@ -152,7 +152,7 @@ export function CollectionBar({
 					<span className="max-sm:hidden">Filter</span>
 				</Button>
 
-				{isGrid && onManageColumns && (
+				{isList && onManageColumns && (
 					<Button variant="flush" onClick={onManageColumns} className="max-sm:hidden">
 						<Icon icon={<Columns3 />} />
 						Columns

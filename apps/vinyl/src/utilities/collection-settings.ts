@@ -29,13 +29,18 @@ export const COLUMN_IDS = [
 
 export type ColumnId = (typeof COLUMN_IDS)[number]
 
-const VIEWS = ['covers', 'grid'] as const
+const VIEWS = ['wall', 'list'] as const
 
 /**
- * The collection as a wall of covers, or as a list. The list is the rows of a Grid, and the cookie of the user names it
- * `'grid'`.
+ * The collection as a wall of pictures, or as a list. The page names the wall
+ * "Grid". The code does not, because the list is the rows of a `Grid`.
  */
 export type CollectionView = (typeof VIEWS)[number]
+
+const WALL_PICTURES = ['cover', 'record'] as const
+
+/** What the wall shows of each record: its cover, or the record in the color of its vinyl. */
+export type WallPicture = (typeof WALL_PICTURES)[number]
 
 /** The size of a cover in the Grid. */
 export type GridCoverSize = NonNullable<GridProps<unknown>['phoneLeadSize']>
@@ -46,6 +51,7 @@ const PINS: readonly GridPinningState[string][] = ['left', 'right', 'none']
 
 export type CollectionSettings = {
 	view: CollectionView
+	wallPicture: WallPicture
 	coverSize: GridCoverSize
 	sort: RecordSort
 	/** The columns that the user hides. */
@@ -62,7 +68,8 @@ export type CollectionSettings = {
  * need on view.
  */
 const DEFAULTS: CollectionSettings = {
-	view: 'covers',
+	view: 'wall',
+	wallPicture: 'cover',
 	coverSize: 'md',
 	sort: NEWEST_FIRST,
 	hidden: ['label', 'folder', 'number', 'format', 'condition'],
@@ -87,6 +94,11 @@ function readColumns(value: unknown): ColumnId[] | undefined {
 /** The fields of `value`, or none when it is not an object. */
 function readFields(value: unknown): Record<string, unknown> {
 	return typeof value === 'object' && value !== null ? { ...value } : {}
+}
+
+/** The view that `value` names. An older cookie names the list `grid`. */
+function readView(value: unknown): CollectionView | undefined {
+	return value === 'grid' ? 'list' : findOption(VIEWS, value)
 }
 
 /** The value in the JSON of the cookie, or `undefined` when it is not JSON. */
@@ -132,10 +144,11 @@ function readPins(value: unknown): GridPinningState {
 
 /** The settings in the value of the cookie. A missing or unknown field has its default. */
 export function parseSettings(cookie = ''): CollectionSettings {
-	const { view, coverSize, sort, hidden, order, pins } = readFields(readJson(cookie))
+	const { view, wallPicture, coverSize, sort, hidden, order, pins } = readFields(readJson(cookie))
 
 	return {
-		view: findOption(VIEWS, view) ?? DEFAULTS.view,
+		view: readView(view) ?? DEFAULTS.view,
+		wallPicture: findOption(WALL_PICTURES, wallPicture) ?? DEFAULTS.wallPicture,
 		coverSize: findOption(COVER_SIZES, coverSize) ?? DEFAULTS.coverSize,
 		sort: readSort(sort) ?? DEFAULTS.sort,
 		hidden: readColumns(hidden) ?? DEFAULTS.hidden,
