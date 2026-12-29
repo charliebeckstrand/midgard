@@ -6,12 +6,17 @@ import { seed } from 'shared/queries'
 import { writeCookie } from 'ui/core'
 import { AppearanceProvider } from 'ui/providers/appearance'
 import { UIProvider } from 'ui/providers/ui'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchRelease } from '../../api/catalog-api'
 import { fetchSharedTracks } from '../../api/shared-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
+// A press or a render starts the first load of the drawer, of the Grid, and of the search. A cold
+// load is slow, so the file loads them at collection (CONVENTIONS §10.14).
+import '../../components/record-drawer'
 import { RecordFinderProvider } from '../../components/record-finder'
+import '../../components/record-finder/shared-panels'
+import '../../components/record-grid'
 import { VinylHeader } from '../../components/vinyl-header'
 import { SharedCollectionProvider } from '../../hooks/use-shared-id'
 import type { VinylRecord } from '../../types'
@@ -37,15 +42,6 @@ const rainbows = makeRecord({ folderId: 'living', rating: 4 })
 const blues = makeRecord({ id: 'r2', title: 'Pastel Blues', artist: 'Nina Simone', artists: [] })
 
 const writeText = vi.fn<(text: string) => Promise<void>>()
-
-// The code of the drawer, of the Grid, and of the search is slow to load the first time, so no test waits for it.
-beforeAll(async () => {
-	await import('../../components/record-drawer')
-
-	await import('../../components/record-grid')
-
-	await import('../../components/record-finder/shared-panels')
-})
 
 beforeEach(() => {
 	writeCookie(SETTINGS_COOKIE, '')

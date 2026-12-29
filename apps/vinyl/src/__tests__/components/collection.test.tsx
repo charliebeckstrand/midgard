@@ -4,11 +4,14 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { RequestError } from 'shared/auth'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
-import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchRelease } from '../../api/catalog-api'
 import { removeRecords, saveRecord } from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
+// The first record that opens starts the first load of the drawer. A cold load is slow, so the
+// file loads the drawer at collection (CONVENTIONS §10.14).
+import '../../components/record-drawer'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { catalogKeys } from '../../queries/catalog-queries'
 import { recordKeys } from '../../queries/records-queries'
@@ -51,9 +54,6 @@ const blues = makeRecord({
 	releaseId: 'blues',
 	cover: undefined,
 })
-
-// The code of the drawer is slow to load the first time, so no test waits for it.
-beforeAll(() => import('../../components/record-drawer'))
 
 beforeEach(() => {
 	window.history.replaceState(null, '', '/')
