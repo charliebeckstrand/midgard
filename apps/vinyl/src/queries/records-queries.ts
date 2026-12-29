@@ -1,5 +1,6 @@
 'use client'
 
+import type { QueryClient } from '@tanstack/react-query'
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Seed } from 'shared/queries'
 import { seededQuery } from 'shared/queries'
@@ -41,6 +42,18 @@ export function useRecords(initial: Seed<VinylRecord[]>) {
 	})
 }
 
+/**
+ * The cached list for a change of it, or a new read when the cache has none or a
+ * change that failed made it old.
+ */
+export function readHeldRecords(client: QueryClient): Promise<VinylRecord[]> {
+	return client.fetchQuery({
+		queryKey: recordKeys.list,
+		queryFn: () => fetchRecords(),
+		staleTime: Number.POSITIVE_INFINITY,
+	})
+}
+
 /** The records that the collection holds now, for a component outside it, such as the search (see {@link useHeld}). */
 export function useHeldRecords(): VinylRecord[] | undefined {
 	return useHeld(useListKey(), useServerLists()?.records.data)
@@ -65,7 +78,7 @@ export function useAddRecord() {
 		mutationFn: async ({ releaseId, folderId }: RecordAdd) => {
 			const [release, held] = await Promise.all([
 				readRelease(client, releaseId),
-				client.ensureQueryData({ queryKey: recordKeys.list, queryFn: () => fetchRecords() }),
+				readHeldRecords(client),
 			])
 
 			const id = await createRecord({ releaseId, folderId })

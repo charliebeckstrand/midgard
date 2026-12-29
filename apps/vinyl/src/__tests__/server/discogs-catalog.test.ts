@@ -61,7 +61,7 @@ it('has no shorter text for one word with a sign in it', async () => {
 
 	await searchAlbums('& abcdx')
 
-	expect(searches().map(({ q }) => q)).not.toContain('&')
+	expect(searches().map(({ q }) => q)).toEqual(['blink-18', 'blink-18', '& abcdx', '& abcdx'])
 })
 
 it('searches a barcode as one, and then as a text', async () => {

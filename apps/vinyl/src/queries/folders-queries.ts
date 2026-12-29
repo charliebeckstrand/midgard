@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Seed } from 'shared/queries'
 import { seededQuery } from 'shared/queries'
 import { createFolder, fetchFolders, removeFolder, renameFolder } from '../api/folders-api'
-import { fetchRecords, moveRecords } from '../api/records-api'
+import { moveRecords } from '../api/records-api'
 import { fetchSharedFolders } from '../api/shared-api'
 import { useServerLists } from '../hooks/use-server-lists'
 import { useSharedId } from '../hooks/use-shared-id'
@@ -13,7 +13,7 @@ import type { VinylFolder, VinylRecord } from '../types'
 import { NO_FOLDER, recordsIn, sortFolders } from '../utilities/folders'
 import { succeeds } from '../utilities/succeeds'
 import { sendInParts } from './in-parts'
-import { recordKeys } from './records-queries'
+import { readHeldRecords, recordKeys } from './records-queries'
 import { REFRESH_TIME } from './refresh-time'
 import { useHeld } from './use-held'
 
@@ -64,13 +64,10 @@ export type RecordMove = { records: readonly VinylRecord[]; folderId: string | n
  * present folder, and an Undo has the records as they were before a move. So the
  * folder of each one comes from the list. The toast of the Undo stays when the
  * user leaves the collection and the cache drops the list, so this then reads it
- * again. A failure also reads it again.
+ * again. After a failure, the page or the next change reads it again.
  */
 async function moveAll(client: QueryClient, { records, folderId }: RecordMove): Promise<void> {
-	const held = await client.ensureQueryData({
-		queryKey: recordKeys.list,
-		queryFn: () => fetchRecords(),
-	})
+	const held = await readHeldRecords(client)
 
 	const present = new Map(held.map((record) => [record.id, record]))
 
@@ -190,7 +187,7 @@ export function useRestoreFolder() {
 	return useMutation({
 		mutationFn: async ({ name, records }: FolderDraft) => {
 			const [held, folders] = await Promise.all([
-				client.ensureQueryData({ queryKey: recordKeys.list, queryFn: () => fetchRecords() }),
+				readHeldRecords(client),
 				client.ensureQueryData({ queryKey: folderKeys.list, queryFn: () => fetchFolders() }),
 			])
 

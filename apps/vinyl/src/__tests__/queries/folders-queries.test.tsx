@@ -95,12 +95,17 @@ it('reads the lists again for a folder that comes back after the user leaves the
 	expect(placed()).toEqual(['new'])
 })
 
-it('makes one folder when a second try follows a move that failed', async () => {
+it('makes one folder, and moves only what is left, in a second try after a move that failed', async () => {
+	const other = makeRecord({ id: 'other' })
+
+	// One of the two records moved before the failure.
 	vi.mocked(moveRecords).mockRejectedValueOnce(new Error('busy'))
 
-	const { hook, placed } = setup(useRestoreFolder)
+	vi.mocked(fetchRecords).mockResolvedValue([loose, { ...other, folderId: 'new' }])
 
-	const restore = () => hook.current.mutateAsync({ name: 'Attic', records: [loose] })
+	const { hook, placed } = setup(useRestoreFolder, [loose, other])
+
+	const restore = () => hook.current.mutateAsync({ name: 'Attic', records: [loose, other] })
 
 	await act(async () => {
 		await expect(restore()).rejects.toThrow('busy')
@@ -110,7 +115,9 @@ it('makes one folder when a second try follows a move that failed', async () => 
 
 	expect(createFolder).toHaveBeenCalledOnce()
 
-	expect(placed()).toEqual(['new'])
+	expect(moveRecords).toHaveBeenLastCalledWith([loose], 'new')
+
+	expect(placed()).toEqual(['new', 'new'])
 })
 
 it('undoes a move from the present folder after the user leaves the collection', async () => {
