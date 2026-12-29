@@ -5,6 +5,7 @@ import type { Session } from 'auth'
 import { getSession, requireSession } from 'auth'
 import { renderToReadableStream } from 'react-dom/server.edge'
 import { seed } from 'shared/queries'
+import { AppearanceProvider } from 'ui/providers/appearance'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Page, { generateMetadata } from '../../app/collection/[id]/page'
@@ -80,9 +81,12 @@ function answer(reader: Reader, { records = [makeRecord()], exists = true }: Sto
 const open = (query = {}) =>
 	Page({ params: Promise.resolve({ id: ID }), searchParams: Promise.resolve(query) })
 
-const page = async () => (
-	<QueryClientProvider client={new QueryClient()}>
-		<UIProvider>{await open()}</UIProvider>
+/** The page in the providers of the root layout, because its settings read the appearance when they load. */
+const page = async (client = new QueryClient()) => (
+	<QueryClientProvider client={client}>
+		<AppearanceProvider>
+			<UIProvider>{await open()}</UIProvider>
+		</AppearanceProvider>
 	</QueryClientProvider>
 )
 
@@ -176,11 +180,7 @@ describe('for its owner', () => {
 
 		const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })
 
-		render(
-			<QueryClientProvider client={client}>
-				<UIProvider>{await open()}</UIProvider>
-			</QueryClientProvider>,
-		)
+		render(await page(client))
 
 		expect(await screen.findByRole('link', { name: /Kid A/ })).toBeInTheDocument()
 
