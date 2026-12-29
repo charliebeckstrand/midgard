@@ -95,6 +95,28 @@ describe('Trail', () => {
 		expect(screen.getByText('(3)')).toHaveClass('shrink-0')
 	})
 
+	it.each([
+		['only the last step with a menu', menu, true],
+		['each step with no menu', undefined, false],
+	])('shows %s on a phone', (_, stepMenu, hidden) => {
+		render(
+			<Trail
+				className="text-xl/8"
+				steps={[{ label: 'All records' }, { label: 'Living room' }]}
+				menu={stepMenu}
+			/>,
+		)
+
+		const steps = [...screen.getByRole('list').children]
+
+		// The first step, its separator, and the last step.
+		expect(steps.map((step) => step.classList.contains('max-sm:hidden'))).toEqual([
+			hidden,
+			hidden,
+			false,
+		])
+	})
+
 	it('keeps the focus on the step with the menu when a step comes before it', () => {
 		const { rerender } = render(
 			<Trail className="text-xl/8" steps={[{ label: 'All records' }]} menu={menu} />,
