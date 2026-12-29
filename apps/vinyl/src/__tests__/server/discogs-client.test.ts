@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { askDiscogs, showsToStranger } from '../../server/discogs-client'
+import { clearProcess } from '../fixtures'
 
 const request = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>()
 
@@ -70,6 +71,31 @@ describe('askDiscogs', () => {
 		await expect(askDiscogs('oauth/identity')).rejects.toThrow('Discogs answered 401.')
 
 		expect(request).toHaveBeenCalledTimes(1)
+	})
+
+	it('answers a reader at once while an edit of many records runs', async () => {
+		// The client counts the requests of the other cases too.
+		clearProcess()
+
+		vi.resetModules()
+
+		const { askDiscogs: ask } = await import('../../server/discogs-client')
+
+		request.mockImplementation(async () => Response.json({}))
+
+		for (let index = 0; index < 60; index += 1) {
+			void ask(`folders/${index}`, { method: 'POST', priority: 'background' })
+		}
+
+		await vi.advanceTimersByTimeAsync(0)
+
+		await ask('releases/1')
+
+		expect(request.mock.lastCall?.[0]).toBe('https://api.discogs.com/releases/1')
+
+		await vi.advanceTimersByTimeAsync(120_000)
+
+		expect(request).toHaveBeenCalledTimes(61)
 	})
 
 	it('stops in production without a token', async () => {

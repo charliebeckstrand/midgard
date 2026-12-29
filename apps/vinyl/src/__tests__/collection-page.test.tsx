@@ -4,6 +4,7 @@ import { render, screen, within } from '@testing-library/react'
 import type { Session } from 'auth'
 import { getSession, requireSession } from 'auth'
 import { renderToReadableStream } from 'react-dom/server.edge'
+import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Page, { generateMetadata } from '../../app/collection/[id]/page'
@@ -69,7 +70,12 @@ function answer(reader: Reader, { records = [makeRecord()], isPublic = true }: S
 
 	vi.mocked(readOwnCollection).mockResolvedValue(
 		reader === 'the owner'
-			? { ...lists, user: ann.user, sharing: { id: ID, isPublic } }
+			? {
+					records: seed(records),
+					folders: seed(FOLDERS),
+					user: ann.user,
+					sharing: { id: ID, isPublic },
+				}
 			: undefined,
 	)
 
