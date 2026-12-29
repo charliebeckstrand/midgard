@@ -32,9 +32,6 @@ export function splitNote(
 	return namesVinylColor(pressing.note) ? { color: note } : { pressing: note }
 }
 
-/** A pair of parentheses. When it is a whole part of a note, as in `Red, (Inferno)`, the sign before it goes with it. */
-const PAREN_PART = /[,;]\s*\([^()]*\)\s*(?=[,;]|$)|\s*\([^()]*\)/g
-
 /**
  * The name of a color, and what its note has in parentheses, as in `Blue Lagoon
  * (Transparent Light Blue)`. A note that is all in parentheses, or that has one
@@ -42,9 +39,10 @@ const PAREN_PART = /[,;]\s*\([^()]*\)\s*(?=[,;]|$)|\s*\([^()]*\)/g
  */
 export function splitColor(color: string): { name: string; detail?: string } {
 	const name = color
-		.replace(PAREN_PART, '')
-		.replace(/^[,;\s]+/, '')
-		.trim()
+		.replace(/\s*\([^()]*\)/g, '')
+		// A pair can be a whole part of the note, as in `Red, (Inferno), 180g`, and then leaves a sign too many.
+		.replace(/([,;])(?:\s*[,;])+/g, '$1')
+		.replace(/^[\s,;]+|[\s,;]+$/g, '')
 
 	const details = Array.from(color.matchAll(/\(([^()]+)\)/g), ([, detail]) => detail?.trim())
 
