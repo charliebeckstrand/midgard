@@ -113,6 +113,8 @@ export function RecordGrid({
 			getKey={({ id }) => id}
 			rowLabel={({ title }) => title}
 			rowSection={section}
+			// The page scrolls to a row, and the headers stay over the first one.
+			rowClassName={() => 'sm:scroll-mt-10 sm:pointer-coarse:scroll-mt-11'}
 			onRowClick={({ id }) => (selection?.active ? selection.toggle(id) : onOpen(id))}
 			selection={
 				selection && {

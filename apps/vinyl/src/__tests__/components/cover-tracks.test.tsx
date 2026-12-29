@@ -19,7 +19,7 @@ beforeEach(() => {
 
 	vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
 		Object.assign(new EventTarget(), {
-			matches: query === '(min-width: 48rem)',
+			matches: ['(min-width: 48rem)', '(min-width: 64rem)'].includes(query),
 			media: query,
 			onchange: null,
 			addListener() {},

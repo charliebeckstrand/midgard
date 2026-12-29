@@ -38,7 +38,8 @@ In the same way, `?folder={id}` shows the records of a folder, and `?folder=none
 A record is in one folder, or in none.
 The last step of the title opens a menu with each folder, except on the page of an artist.
 After the name comes the number of its records, as "Jazz (3)", and with a filter the number of those that match.
-On a phone, a long name clips before its number.
+On a phone, the title of a folder has no step before it, because the menu also leads to the whole collection.
+A long name clips before its number.
 The menu also opens the two dialogs of `src/components/folder-actions`.
 One dialog names a folder, and the other lists the folders to rename and delete.
 The folders are in the order of their names, because Discogs keeps no other order.
@@ -55,6 +56,7 @@ The collection shows as a wall of covers, or as a list, which is the rows of a G
 The page names the views "Covers" and "List", and the cookie of the settings names the list `grid`.
 On a phone, a row of the list has the title, the artist, and the stars, each on a line of its own.
 A record with no stars has two lines.
+The first record in view stays in view when the user changes the view (`src/hooks/use-kept-place.ts`).
 The first covers of the wall load before the others.
 The code of the Grid and of the drawer of a record loads in idle time, so the page does not wait for it.
 A page that starts in the Grid, or with an open record, loads the code that it needs at once.
@@ -93,11 +95,16 @@ It does so also when the user leaves the album, and the button then still has it
 Discogs answers an add with only the id of the copy, and a read a moment later can miss it.
 So `src/utilities/release-record.ts` makes the record from the pressing.
 After an add, the same button is Undo until the user leaves the album.
+An album opens on the pressing that the collection has, when the search or the scan found it.
+Beside the button, a link opens the copy of the user, also when that copy is another pressing.
 After a scan that matches one album, an add goes back to the camera for the next sleeve.
 
 An open record shows its facts, and its menu edits, moves, or removes the record.
 On a phone, the facts end with the genres and the rating, and "Show more" has the others (`src/components/record-view/record-facts.tsx`).
-For a record with no stars, the row "Rating" is the first item of "Show more".
+On a tablet, the facts are beside the cover, and they start and end with it (`src/components/record-view/cover-facts.tsx`).
+Equal gaps take the room between them, and when they do not fit, "Show more" has the last line.
+Fewer than five facts keep their small gaps.
+On a phone, for a record with no stars, the row "Rating" is the first item of "Show more".
 It stays there while the record is open, so the first press on a star does not move the stars.
 "Show more" always hides two or more items: when it would hide one, that item shows and the button does not.
 An album of the catalog has the genres after these, because they load last.
@@ -121,12 +128,14 @@ On a wide screen, the tracks are beside the cover and spread over its height (`s
 When two or more do not fit, "Show more" has the last line.
 When only the last one does not fit, it goes past the cover.
 Fewer than five tracks that fit keep their small gaps, and start at the top.
-On a phone, the tracks are the last part of the album, and each one shows.
+On a phone and a tablet, the tracks are the last part of the album, and each one shows.
+A tablet has them in two columns.
 In each row, the place of the length is as wide as the longest one of the list, so a title never goes into it.
 
 A drawer can open before its tracks are there, for example from a link to a record, and then they do not move it.
 On a wide screen, their column is not higher than the cover.
 It is higher when a first title is too high for the cover, or when only the last track does not fit.
+On a tablet, the drawer grows with them.
 On a phone, their box has a height of its own, and a longer list scrolls.
 An album of the catalog always has this box.
 

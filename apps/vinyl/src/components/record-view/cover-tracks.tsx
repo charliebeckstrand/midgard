@@ -3,15 +3,10 @@
 import { Collapse, CollapsePanel } from 'ui/collapse'
 import { cn } from 'ui/core'
 import type { Track } from '../../types'
+import { MIN_SPREAD } from '../../utilities/fitting-rows'
 import { MoreToggle } from './more-toggle'
 import { TrackRow, trackKey } from './track-row'
 import { useFittingRows } from './use-fitting-rows'
-
-/**
- * The fewest tracks that spread over the height of the cover when each one fits.
- * The gaps of a shorter list, such as that of a single, would be too large.
- */
-const MIN_SPREAD = 5
 
 /** Props for {@link CoverTracks}. */
 type CoverTracksProps = {

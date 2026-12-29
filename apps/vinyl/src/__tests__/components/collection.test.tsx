@@ -282,7 +282,7 @@ it('shows tracks that load later in the box of their loader, which has a height 
 
 	// On a phone, the height is that of the heading, one line, and a part of the next one. On a wide
 	// screen, the list takes its height from the width of the box, which is that of the cover.
-	const steady = ['max-md:contain-size', 'max-md:h-22', 'md:@container']
+	const steady = ['max-md:contain-size', 'max-md:h-22', 'lg:@container']
 
 	expect(box).toHaveClass(...steady)
 
@@ -382,6 +382,18 @@ async function pressMenu(item: string) {
 
 	fireEvent.click(await screen.findByRole('menuitem', { name: item }))
 }
+
+it('has the title and the artist of the record over its menu', async () => {
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	fireEvent.click(await screen.findByRole('button', { name: 'Record actions' }))
+
+	const menu = await screen.findByRole('menu', { name: 'In Rainbows' })
+
+	expect(menu).toHaveAccessibleDescription('Radiohead')
+})
 
 it('has the stars in line with their term, and under it in a list that is too narrow for the two', async () => {
 	window.history.replaceState(null, '', '/?record=r1')

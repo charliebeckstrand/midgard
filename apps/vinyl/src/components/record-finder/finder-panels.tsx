@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import type { Dispatch, SetStateAction } from 'react'
 import { useEffect, useRef, useState } from 'react'
+import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { albumSearchQuery } from '../../queries/catalog-queries'
 import { useHeldRecords } from '../../queries/records-queries'
 import type { Album } from '../../types'
@@ -38,6 +39,8 @@ export function FinderPanels({
 	onSearch,
 }: FinderPanelsProps) {
 	const client = useQueryClient()
+
+	const { openRecord } = useCollectionAddress()
 
 	/** The album that the last scan matched. */
 	const [scanned, setScanned] = useState<Album | null>(null)
@@ -104,6 +107,13 @@ export function FinderPanels({
 		onLeave: () => onViewChange(null),
 	}
 
+	/** Closes the drawer and the scanner under it. */
+	const leaveScan = () => {
+		setScanned(null)
+
+		onViewChange(null)
+	}
+
 	return (
 		<>
 			<RecordSearch
@@ -120,7 +130,11 @@ export function FinderPanels({
 				onScan={() => onViewChange('scan')}
 				page={
 					album ? (
-						<ReleasePage album={album} {...steps} />
+						<ReleasePage
+							album={album}
+							onOpenRecord={(recordId) => change({ album: undefined, recordId })}
+							{...steps}
+						/>
 					) : (
 						record && <RecordPage record={record} {...steps} />
 					)
@@ -150,11 +164,12 @@ export function FinderPanels({
 
 					setScanned(null)
 				}}
-				onLeave={() => {
-					setScanned(null)
+				onOpenRecord={(id) => {
+					leaveScan()
 
-					onViewChange(null)
+					openRecord(id)
 				}}
+				onLeave={leaveScan}
 			/>
 		</>
 	)

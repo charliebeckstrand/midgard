@@ -137,6 +137,44 @@ it('changes from the covers to the list, and keeps the choice', () => {
 	expect(document.cookie).toContain(encodeURIComponent('"view":"grid"'))
 })
 
+it.each([
+	['a record under the bar', 1],
+	['the start', 0],
+])('keeps the place of the page at %s when the view changes', (_, first) => {
+	setup()
+
+	// The records before the first one in view are over the bottom of the bar, which is at 0.
+	const readRect = Element.prototype.getBoundingClientRect
+
+	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+		const index = this.getAttribute('data-row-index')
+
+		return index === null
+			? readRect.call(this)
+			: new DOMRect(0, (Number(index) - first) * 100, 100, 100)
+	})
+
+	const scrolled: Element[] = []
+
+	// jsdom has no scroll.
+	Element.prototype.scrollIntoView = function () {
+		scrolled.push(this)
+	}
+
+	for (const [name, read] of [
+		['List', rowTitles],
+		['Covers', tiles],
+	] as const) {
+		fireEvent.click(screen.getByRole('tab', { name }))
+
+		expect(scrolled.map((row) => row.getAttribute('data-row-index'))).toEqual(first ? ['1'] : [])
+
+		if (first) expect(scrolled[0]).toHaveTextContent(read()[1] ?? '')
+
+		scrolled.length = 0
+	}
+})
+
 it('hides the optional columns until the user turns them on', async () => {
 	setup({ view: 'grid' })
 

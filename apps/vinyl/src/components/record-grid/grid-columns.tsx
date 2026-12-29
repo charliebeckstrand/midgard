@@ -38,7 +38,11 @@ export function gridColumns(
 			cell: (record) => <CoverCell record={record} size={coverSize} selecting={selecting} />,
 		},
 		{ ...textColumn('title', 'Title', ({ title }) => title), hideable: false },
-		textColumn('artist', 'Artist', ({ artist }) => artist),
+		{
+			...textColumn('artist', 'Artist', ({ artist }) => artist),
+			// On a phone, the artist is right under the title, as in the search and under a cover.
+			className: 'max-sm:-mt-(--grid-row-padding)',
+		},
 		textColumn('year', 'Year', recordYear),
 		textColumn('label', 'Label', ({ label }) => label),
 		{

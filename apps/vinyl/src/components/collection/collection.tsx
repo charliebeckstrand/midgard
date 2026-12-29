@@ -14,6 +14,7 @@ import { Text } from 'ui/text'
 import { useToast } from 'ui/toast'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { useHoldToSelect } from '../../hooks/use-hold-to-select'
+import { useKeptPlace } from '../../hooks/use-kept-place'
 import { useRecordSelection } from '../../hooks/use-record-selection'
 import { useSharedId } from '../../hooks/use-shared-id'
 import { useFolders } from '../../queries/folders-queries'
@@ -195,6 +196,8 @@ export function Collection({
 	// The covers stay until the Grid is ready, also while its code loads. The switch of the bar changes at once.
 	const inGrid = useDeferredValue(settings.view) === 'grid'
 
+	const keepPlace = useKeptPlace(page, inGrid)
+
 	useIdleLoad(loadGrid)
 
 	const selection = useRecordSelection(
@@ -231,6 +234,7 @@ export function Collection({
 				filtered={isFiltered}
 				onFilter={all.length === 0 && !isFiltered ? undefined : () => setFiltering(true)}
 				filterButton={filterButton}
+				onViewChange={keepPlace}
 				onSelect={selection.active ? undefined : selection.start}
 				onSelectAll={() => selection.select(shown.map(({ id }) => id))}
 				sharing={sharing}

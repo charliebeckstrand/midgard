@@ -22,12 +22,20 @@ export type ReleasePanelProps = {
 	scanned?: boolean
 	/** Fires with the stored record when the reader adds a pressing to the collection. */
 	onAdded?: (record: VinylRecord) => void
+	/** Fires with the id of the record of the collection that the reader opens from the album. */
+	onOpenRecord: (id: string) => void
 	/** Fires when the reader goes to the records of an artist, which are on the page under the panel. */
 	onLeave: () => void
 }
 
 /** An album of the catalog, and the pressing of it that the reader chooses and adds. */
-export function ReleasePanel({ album, scanned = false, onAdded, onLeave }: ReleasePanelProps) {
+export function ReleasePanel({
+	album,
+	scanned = false,
+	onAdded,
+	onOpenRecord,
+	onLeave,
+}: ReleasePanelProps) {
 	const choice = usePressing(album, scanned)
 
 	return (
@@ -46,7 +54,12 @@ export function ReleasePanel({ album, scanned = false, onAdded, onLeave }: Relea
 			</AlbumBody>
 
 			<AlbumFooter className={BAR_INSET}>
-				<AddRecord pressingId={choice.pressing?.id} onAdded={onAdded} />
+				<AddRecord
+					albumId={album.id}
+					pressingId={choice.pressing?.id}
+					onAdded={onAdded}
+					onOpenRecord={onOpenRecord}
+				/>
 			</AlbumFooter>
 		</>
 	)

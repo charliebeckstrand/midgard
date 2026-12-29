@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useAlbum, useRelease } from '../../queries/catalog-queries'
+import { useHeldRecords } from '../../queries/records-queries'
 import type { Album, Pressing } from '../../types'
 import { sortPressings } from '../../utilities/pressing-text'
 import { readerCountry } from '../../utilities/reader-country'
@@ -17,8 +18,8 @@ function joinPressings(...albums: Album[]): Pressing[] {
  * The pressing of an album that shows, and the others to choose
  * from. The search can match only some pressings of the album, so the full list
  * loads after the pressing. A pressing that the search matched is the first
- * choice: a catalog number or a barcode names it. Of these, one from the
- * country of the reader comes first.
+ * choice: a catalog number or a barcode names it. Of these, one that the
+ * collection holds comes first, and then one from the country of the reader.
  *
  * @param album - The album, with the pressings that the search or the scan matched.
  * @param scanned - Whether a scan opened the album.
@@ -30,7 +31,11 @@ export function usePressing(album: Album, scanned: boolean) {
 
 	const [chosen, setChosen] = useState<string>()
 
-	const id = chosen ?? matches[0]?.id ?? ''
+	const held = new Set(useHeldRecords()?.map((record) => record.releaseId))
+
+	const first = matches.find((match) => held.has(match.id)) ?? matches[0]
+
+	const id = chosen ?? first?.id ?? ''
 
 	const sameBarcode = scanned && matches.length > 1
 
