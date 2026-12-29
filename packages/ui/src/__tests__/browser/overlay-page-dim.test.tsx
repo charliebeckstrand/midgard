@@ -89,6 +89,33 @@ describe('page dim under an overlay', () => {
 		await settledFilter(page, 'blur(0px) invert(1) brightness(0.25) invert(1)')
 	})
 
+	// The fill of the body is behind each element of the page. With no dim on it, an
+	// element that paints the same fill, such as a sticky header, is darker than the page.
+	it.for([
+		{ surface: 'flat', dark: false, layer: 'rgba(255, 255, 255, 0.5)' },
+		{ surface: 'glass', dark: false, layer: 'rgba(255, 255, 255, 0.75)' },
+		{ surface: 'flat', dark: true, layer: 'rgba(0, 0, 0, 0.5)' },
+		{ surface: 'glass', dark: true, layer: 'rgba(0, 0, 0, 0.75)' },
+	] as const)(
+		'dims the ground of the page for $surface with dark $dark',
+		async ({ surface, dark, layer }, { onTestFinished }) => {
+			if (dark) onTestFinished(rootClass('dark'))
+
+			if (surface === 'glass') onTestFinished(rootClass('surfaces-glass'))
+
+			openDialog()
+
+			await waitFor(() =>
+				expect(getComputedStyle(document.body).backgroundImage).toBe(
+					`linear-gradient(${layer}, ${layer})`,
+				),
+			)
+
+			// A filter on the body would dim the overlay in it.
+			expect(getComputedStyle(document.body).filter).toBe('none')
+		},
+	)
+
 	it('takes the filter off the page after the close', async () => {
 		const page = attach(document.createElement('main'))
 
@@ -107,6 +134,8 @@ describe('page dim under an overlay', () => {
 		await waitFor(() => expect(page).not.toHaveAttribute('data-page-dim'))
 
 		expect(getComputedStyle(page).filter).toBe('none')
+
+		expect(getComputedStyle(document.body).backgroundImage).toBe('none')
 	})
 
 	// A filter makes an element the containing block of a fixed element in it.

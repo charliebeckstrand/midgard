@@ -202,7 +202,8 @@ export type OverlayProps = {
  * opened the overlay (see {@link Portal}), so the panel follows that place.
  *
  * An overlay fixed to the viewport dims the page itself, with a `filter` on
- * the elements of the page outside its box (`core/overlay/base.ts`). Its
+ * the elements of the page outside its box, and a layer of the same strength
+ * over the fill of `<body>` (`core/overlay/base.ts`). Its
  * backdrop paints nothing. On iOS Chrome, a scrim did not cover the band that
  * the on-screen keyboard uncovers as it moves, for one or two frames. The
  * filter is a part of the page, so the band shows dim too. An overlay that the server

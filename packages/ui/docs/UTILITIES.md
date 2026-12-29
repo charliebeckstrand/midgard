@@ -123,7 +123,7 @@ Import these from `utilities/layer-stack`.
 | `subscribeOverlaySignal` | Subscribes to the overlay signal: a surface on the stack opens. A tooltip closes on it, and its listener can give a function that runs when no surface is open any more. |
 | `claimEscape` | Claims Escape for a live gesture: holds the top of the layer stack, and with a listener cancels the gesture on Escape. Returns the release. The one Escape path of a drag or a resize. |
 | `EscapeClaimListener` *(type)* | The listener of `claimEscape`: the window of the gesture, and the cancel that an Escape press runs. |
-| `createPageDim` | Dims the elements of the page under an overlay, and returns a `PageDimHandle`. An element under more than one overlay shows the strongest dim. Import it from `utilities/page-dim`. |
+| `createPageDim` | Dims the elements of the page under an overlay and the fill of `<body>`, and returns a `PageDimHandle`. An element under more than one overlay shows the strongest dim. Import it from `utilities/page-dim`. |
 | `PageDimHandle` *(type)* | The dim of the page that an overlay holds. |
 | `createScrimDim` | Creates the dim of an overlay that paints a scrim. Returns an `OverlayDim`. Import it from `utilities/overlay-dim`. |
 | `OverlayDim` *(type)* | The dim under an overlay, which its panel moves. It holds a share of the dim, takes it through a travel, or rests at the whole dim. Import it from `utilities/overlay-dim`. |

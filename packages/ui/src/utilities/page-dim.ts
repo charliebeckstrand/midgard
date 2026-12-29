@@ -1,6 +1,13 @@
 import { mix } from 'motion'
 import type { PageDim } from '../core/overlay/base'
-import { HELD_DIM_ATTRIBUTE, PAGE_DIM_ATTRIBUTE, PAGE_DIM_SHARE } from '../core/overlay/base'
+import {
+	HELD_DIM_ATTRIBUTE,
+	PAGE_DIM_ATTRIBUTE,
+	PAGE_DIM_SHARE,
+	PAGE_DIM_STRENGTH,
+	PAGE_GROUND_ATTRIBUTE,
+	PAGE_GROUND_DIM,
+} from '../core/overlay/base'
 import type { Playing } from './motion-clock'
 import { play } from './motion-clock'
 import type { OverlayDim } from './overlay-dim'
@@ -24,11 +31,8 @@ type Mark = {
  */
 const marks = new Map<Element, Set<Mark>>()
 
-/** The travel of the filter of each element. The last overlay that starts one takes the element over. */
+/** The travel of the dim of each element. The last overlay that starts one takes the element over. */
 const travels = new WeakMap<Element, { playing: Playing; mark: Mark }>()
-
-/** How much each dim covers of the page (`core/overlay/base.ts`). */
-const strength: Record<PageDim, number> = { flat: 0.5, glass: 0.75 }
 
 /** The boxes around the panel of an `Overlay`: its root, and the portal that holds the root. They paint nothing. */
 const OVERLAY_SHELL = '[data-slot="overlay"], [data-floating-ui-portal]:has([data-slot="overlay"])'
@@ -36,7 +40,10 @@ const OVERLAY_SHELL = '[data-slot="overlay"], [data-floating-ui-portal]:has([dat
 /** The time in ms in which an element goes to the dim of another overlay, when its own overlay leaves with no exit. */
 const HANDOVER = 150
 
-const level = ({ dim, share }: Mark) => strength[dim] * share
+const level = ({ dim, share }: Mark) => PAGE_DIM_STRENGTH[dim] * share
+
+/** Whether `element` is the ground of the page. It holds the overlay, so it takes a layer over its fill and no filter. */
+const isGround = (element: Element) => element === element.ownerDocument.body
 
 /** Writes the strongest dim of `element` to it, or takes the dim off with no mark. */
 function show(element: Element) {
@@ -48,7 +55,12 @@ function show(element: Element) {
 	// An SVG element has a style too, and it can be in another window.
 	const { style } = element as Element & ElementCSSInlineStyle
 
-	element.toggleAttribute(HELD_DIM_ATTRIBUTE, strongest?.held === true)
+	const ground = isGround(element)
+
+	const attribute = ground ? PAGE_GROUND_ATTRIBUTE : PAGE_DIM_ATTRIBUTE
+
+	// A layer for the filter would make the ground the containing block of each fixed element.
+	element.toggleAttribute(HELD_DIM_ATTRIBUTE, !ground && strongest?.held === true)
 
 	if (!strongest || strongest.share === 1) style.removeProperty(PAGE_DIM_SHARE)
 	else style.setProperty(PAGE_DIM_SHARE, String(strongest.share))
@@ -56,14 +68,18 @@ function show(element: Element) {
 	if (!strongest) {
 		marks.delete(element)
 
-		element.removeAttribute(PAGE_DIM_ATTRIBUTE)
-	} else if (element.getAttribute(PAGE_DIM_ATTRIBUTE) !== strongest.dim) {
+		element.removeAttribute(attribute)
+	} else if (element.getAttribute(attribute) !== strongest.dim) {
 		// An unchanged value is not written, because a swipe calls this for each move.
-		element.setAttribute(PAGE_DIM_ATTRIBUTE, strongest.dim)
+		element.setAttribute(attribute, strongest.dim)
 	}
 }
 
-const readFilter = (element: Element) => getComputedStyle(element).filter
+/** The property that paints the dim of `element`. */
+const dimProperty = (element: Element) => (isGround(element) ? PAGE_GROUND_DIM : 'filter')
+
+const readDim = (element: Element) =>
+	getComputedStyle(element).getPropertyValue(dimProperty(element))
 
 /** Ends the travel that `mark` runs on `element`, or the travel of any overlay with no `mark`. */
 function endTravel(element: Element, mark?: Mark) {
@@ -86,7 +102,8 @@ export type PageDimHandle = OverlayDim & {
 
 /**
  * Creates the dim of the elements `page` of the page under the overlay `box`
- * (`core/overlay/base.ts`). The page shows it whole, until a panel moves it.
+ * (`core/overlay/base.ts`), and of the ground of the page, the fill of `<body>`.
+ * The page shows it whole, until a panel moves it.
  *
  * @remarks An element that stacks above the overlay, such as the toasts, is
  * not under it, so it is not marked.
@@ -105,9 +122,14 @@ export type PageDimHandle = OverlayDim & {
  * element itself. With a filter on the root, a glass panel loses its blur, and
  * the page shows sharp through the panel.
  *
- * A travel takes each element from the filter that it paints to the filter of
+ * A travel takes each element from the dim that it paints to the dim of
  * the last share. Thus an element that another overlay dims as much does not
  * change, and an element that another overlay moves goes on from its place.
+ *
+ * The travel of the ground runs on the main thread, so a long render holds it
+ * while the filters go on. A layer for the ground needs a box behind the content,
+ * with the height of the page. `<body>` would then be the containing block of that
+ * box, and also of each absolute element with no other positioned ancestor.
  *
  * @param page - The elements of the page outside the overlay.
  * @param box - The box of the overlay.
@@ -117,7 +139,7 @@ export type PageDimHandle = OverlayDim & {
 export function createPageDim(page: Iterable<Element>, box: Element, dim: PageDim): PageDimHandle {
 	const layer = zIndex(box)
 
-	const elements: Element[] = []
+	const elements: Element[] = [box.ownerDocument.body]
 
 	for (const element of page) collect(element, layer, elements)
 
@@ -132,18 +154,20 @@ export function createPageDim(page: Iterable<Element>, box: Element, dim: PageDi
 
 	/**
 	 * Takes `element` over from its travel, and through `places` in `duration` ms:
-	 * 0 is `filter`, and 1 is the filter that the element has now.
+	 * 0 is `start`, and 1 is the dim that the element has now.
 	 */
-	function run(element: Element, filter: string, places: readonly number[], duration: number) {
+	function run(element: Element, start: string, places: readonly number[], duration: number) {
 		endTravel(element)
 
-		const end = readFilter(element)
+		const end = readDim(element)
 
-		if (filter === end) return
+		if (start === end) return
 
-		const mixed = mix(filter, end)
+		const mixed = mix(start, end)
 
-		const keyframes = places.map((place) => ({ filter: mixed(place) }))
+		const property = dimProperty(element)
+
+		const keyframes = places.map((place) => ({ [property]: mixed(place) }))
 
 		travels.set(element, { playing: play(element, keyframes, duration), mark })
 	}
@@ -175,12 +199,12 @@ export function createPageDim(page: Iterable<Element>, box: Element, dim: PageDi
 
 			const places = shares.map((share) => (share - first) / (last - first))
 
-			const filters = elements.map(readFilter)
+			const dims = elements.map(readDim)
 
 			write({ share: last, held: true })
 
 			for (const [index, element] of elements.entries()) {
-				run(element, filters[index] ?? '', places, duration)
+				run(element, dims[index] ?? '', places, duration)
 			}
 		},
 		rest: () => {
@@ -189,7 +213,7 @@ export function createPageDim(page: Iterable<Element>, box: Element, dim: PageDi
 			write({ share: 1, held: false })
 		},
 		release: () => {
-			const filters = elements.map(readFilter)
+			const dims = elements.map(readDim)
 
 			for (const element of elements) {
 				endTravel(element, mark)
@@ -203,7 +227,7 @@ export function createPageDim(page: Iterable<Element>, box: Element, dim: PageDi
 			// under another overlay then goes to the dim of that one.
 			for (const [index, element] of elements.entries()) {
 				if (marks.has(element) && !travels.has(element)) {
-					run(element, filters[index] ?? '', [0, 1], HANDOVER)
+					run(element, dims[index] ?? '', [0, 1], HANDOVER)
 				}
 			}
 		},

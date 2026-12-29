@@ -219,7 +219,9 @@ export type PanelTravel = {
  * (`useFocusReturn`), so a fast second Enter does not open it again.
  *
  * The travel runs in the animation engine of the browser, so in Chromium it keeps its
- * frames while React renders. WebKit can hold it for that time (`usePanelSwipe`). The place is a percentage of the panel, so a panel that
+ * frames while React renders. The dim of the ground of the page is the exception: a
+ * long render holds it (`createPageDim`). WebKit can hold the full travel for that
+ * time (`usePanelSwipe`). The place is a percentage of the panel, so a panel that
  * grows during the slide stays on its way. The panel rests with no `translate` and
  * no layer. Such a style makes the panel a containing block for fixed descendants.
  *

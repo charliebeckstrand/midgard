@@ -33,6 +33,13 @@
  * so a write restyles only the marked element. {@link HELD_DIM_ATTRIBUTE} gives
  * the filter a layer of its own while the panel moves, and in the frame before.
  *
+ * The fill of `<body>` is the ground of the page, and it is not in a marked
+ * element. The overlay can be in `<body>`, so `<body>` takes no filter. It has
+ * {@link PAGE_GROUND_ATTRIBUTE}, and the rules paint white or black over its fill
+ * at the strength of the dim. The result is the color that the filter gives. An
+ * element that paints the ground again, such as a sticky header, thus stays the
+ * color of the page around it.
+ *
  * An overlay under another overlay is a part of the page of the top overlay,
  * so it is dim too. Its panel has the mark, and its root does not, because a
  * filter on the root takes the blur from a glass panel. When the lower overlay
@@ -49,11 +56,17 @@ import { ROOT_GLASS_SURFACES_CLASS } from '../surfaces/root.ts'
 /** The attribute that marks an element of the page under an overlay. */
 export const PAGE_DIM_ATTRIBUTE = 'data-page-dim'
 
+/** The attribute that marks `<body>`, the ground of the page, under an overlay. */
+export const PAGE_GROUND_ATTRIBUTE = 'data-page-ground'
+
 /** The attribute on the root of an overlay that is closed and plays its exit. */
 export const CLOSED_OVERLAY_ATTRIBUTE = 'data-overlay-closed'
 
 /** The value of the mark: the strength of the dim. */
 export type PageDim = 'flat' | 'glass'
+
+/** How much each dim covers of the page. */
+export const PAGE_DIM_STRENGTH: Record<PageDim, number> = { flat: 0.5, glass: 0.75 }
 
 /** The attribute on an element whose dim follows a panel that moves. */
 export const HELD_DIM_ATTRIBUTE = 'data-page-dim-held'
@@ -61,22 +74,40 @@ export const HELD_DIM_ATTRIBUTE = 'data-page-dim-held'
 /** The property that holds the share of the dim that stays: 1 for the whole dim, and 0 for none. */
 export const PAGE_DIM_SHARE = '--page-dim-share'
 
-/** The filter that dims by `strength`, with a blur of `radius` px, for the share of the dim that stays. */
-function dim(mode: 'light' | 'dark', strength: number, radius: number) {
-	const share = `var(${PAGE_DIM_SHARE})`
+/** The property that holds how much the dim covers of the ground, from 0 to 1. An animation can run it. */
+export const PAGE_GROUND_DIM = '--page-ground-dim'
 
-	const blur = `blur(calc(${radius}px * ${share}))`
+/** The share of the dim that stays, as a value of CSS. */
+const SHARE = `var(${PAGE_DIM_SHARE})`
 
-	const brightness = `brightness(calc(1 - ${strength} * ${share}))`
+/** The filter of `surface`, with a blur of `radius` px, for the share of the dim that stays. */
+function dim(mode: 'light' | 'dark', surface: PageDim, radius: number) {
+	const strength = PAGE_DIM_STRENGTH[surface]
+
+	const blur = `blur(calc(${radius}px * ${SHARE}))`
+
+	const brightness = `brightness(calc(1 - ${strength} * ${SHARE}))`
 
 	return mode === 'light' ? `${blur} invert(1) ${brightness} invert(1)` : `${blur} ${brightness}`
 }
 
 /** The filter of each strength, in each mode. */
 const filters = {
-	light: { flat: dim('light', 0.5, 8), glass: dim('light', 0.75, 0) },
-	dark: { flat: dim('dark', 0.5, 8), glass: dim('dark', 0.75, 0) },
+	light: { flat: dim('light', 'flat', 8), glass: dim('light', 'glass', 0) },
+	dark: { flat: dim('dark', 'flat', 8), glass: dim('dark', 'glass', 0) },
 } as const
+
+/** How much `surface` covers of the ground, for the share of the dim that stays. */
+const groundDim = (surface: PageDim) => ({
+	[PAGE_GROUND_DIM]: `calc(${PAGE_DIM_STRENGTH[surface]} * ${SHARE})`,
+})
+
+/** The layer of one color over the fill of the ground. `channels` are the channels of `rgb()`. */
+function groundLayer(channels: string) {
+	const color = `rgb(${channels} / var(${PAGE_GROUND_DIM}))`
+
+	return { 'background-image': `linear-gradient(${color}, ${color})` }
+}
 
 /**
  * The plugin handler. Tailwind reads a named `handler` export as a plugin, so
@@ -87,6 +118,8 @@ export const handler: PluginCreator = ({ addBase }) => {
 
 	const glass = `[${PAGE_DIM_ATTRIBUTE}='glass']`
 
+	const ground = `[${PAGE_GROUND_ATTRIBUTE}]`
+
 	const root = `:root.${ROOT_GLASS_SURFACES_CLASS}`
 
 	addBase({
@@ -95,10 +128,19 @@ export const handler: PluginCreator = ({ addBase }) => {
 			inherits: 'false',
 			'initial-value': '1',
 		},
+		[`@property ${PAGE_GROUND_DIM}`]: {
+			syntax: "'<number>'",
+			inherits: 'false',
+			'initial-value': '0',
+		},
 		[flat]: { filter: filters.light.flat },
 		[`${glass}, ${root} ${flat}`]: { filter: filters.light.glass },
 		[`:root.dark ${flat}`]: { filter: filters.dark.flat },
 		[`:root.dark ${glass}, ${root}.dark ${flat}`]: { filter: filters.dark.glass },
+		[`[${PAGE_GROUND_ATTRIBUTE}='flat']`]: groundDim('flat'),
+		[`[${PAGE_GROUND_ATTRIBUTE}='glass'], ${root} ${ground}`]: groundDim('glass'),
+		[ground]: groundLayer('255 255 255'),
+		[`:root.dark ${ground}`]: groundLayer('0 0 0'),
 		[`[${HELD_DIM_ATTRIBUTE}]`]: { 'will-change': 'filter' },
 		// The filter wins over the dim of each mode and each surface, whatever the
 		// specificity of their selectors. The inline `will-change` of the panel wins over

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Dialog, DialogPanel } from '../../../components/dialog'
 import { attach, getSlot, renderUI, screen, waitFor } from '../../helpers'
+import { readDim } from '../helpers/drawer-swipe'
 import { sampleMotionFrames } from '../helpers/motion-frame'
 import { holdRootClass } from '../helpers/root-state'
 
@@ -44,6 +45,47 @@ describe('page dim through the open and the close', () => {
 		expect(painted.length).toBeGreaterThan(2)
 
 		expect(painted.filter((filter) => filter.split('invert(1)').length !== 3)).toEqual([])
+	})
+
+	it('dims the ground as much as the page in each frame of the open and the close', async () => {
+		const page = attach(document.createElement('main'))
+
+		const dialog = (open: boolean) => (
+			<Dialog open={open} onOpenChange={() => {}}>
+				<DialogPanel aria-label="Search">Body</DialogPanel>
+			</Dialog>
+		)
+
+		const { rerender } = renderUI(dialog(true))
+
+		const dims: { page: number; ground: number }[] = []
+
+		const sampleUntil = (ended: () => boolean) =>
+			sampleMotionFrames(() => {
+				const { body } = document
+
+				dims.push({
+					page: readDim(page),
+					ground: Number(getComputedStyle(body).getPropertyValue('--page-ground-dim')),
+				})
+
+				// A layer on the body would move each fixed element of the page.
+				expect(getComputedStyle(body).willChange).toBe('auto')
+
+				return ended()
+			}, Boolean)
+
+		await sampleUntil(() => !page.hasAttribute('data-page-dim-held'))
+
+		rerender(dialog(false))
+
+		await sampleUntil(() => !page.hasAttribute('data-page-dim'))
+
+		expect(dims.filter((dim) => dim.page > 0 && dim.page < 0.5).length).toBeGreaterThan(2)
+
+		for (const dim of dims) expect(dim.ground).toBeCloseTo(dim.page, 2)
+
+		expect(document.body).not.toHaveAttribute('data-page-ground')
 	})
 
 	// An overlay under a second overlay is dim, as the rest of the page. When it
