@@ -43,8 +43,13 @@ export const panel = defineGroup({
 		 * a row such as a title with a close button; sits outside the body's overflow container.
 		 */
 		header: [flex.col, scale.sm],
-		/** Color, leading, and the balanced wrap of a heading (`kata/heading.ts`) only; weight and font size are derived from the heading scale by the Title component. */
-		title: [...text.default, 'leading-none', '[text-wrap-style:balance]'],
+		/**
+		 * Color, leading, and the balanced wrap of a heading (`kata/heading.ts`) only; weight and
+		 * font size are derived from the heading scale by the Title component. The margins take back
+		 * the space that the leading adds over the first line and under the last one. Thus the title
+		 * keeps its place in the slot rhythm, and only the lines of a long title are farther apart.
+		 */
+		title: [...text.default, 'leading-snug', 'my-[calc((1em-1lh)/2)]', '[text-wrap-style:balance]'],
 		description: [...text.muted, ...iro.on.glass, size.md, 'leading-tight'],
 		/** Optional wrapper around body + footer; a Form or similar can wrap both while preserving the panel's slot rhythm. */
 		content: [...fit.column, scale.lg],

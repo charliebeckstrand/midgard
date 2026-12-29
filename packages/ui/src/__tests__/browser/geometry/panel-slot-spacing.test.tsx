@@ -37,6 +37,7 @@ import { DensityProvider } from '../../../providers/density'
 import { Flex } from '../../../structure/flex'
 import { NO_HOVER_QUERY, PHONE_QUERY } from '../../../utilities/media-query'
 import { getSlot, renderUI, screen, stubMatchMedia } from '../../helpers'
+import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { settledRect } from '../helpers/sample'
 
 /**
@@ -311,6 +312,18 @@ function contentBox(el: Element) {
 	}
 }
 
+/** The place of a title in the panel: its lines without the space that the leading adds over and under them. */
+function titleBox(el: Element) {
+	const { top, bottom, left } = contentBox(el)
+	const style = getComputedStyle(el)
+
+	return {
+		top: top - Number.parseFloat(style.marginTop),
+		bottom: bottom + Number.parseFloat(style.marginBottom),
+		left,
+	}
+}
+
 /**
  * The room of a body for the focus rings of its content, in pixels. The content can show in it
  * while the body scrolls, so the space around the body is less by this room then.
@@ -358,7 +371,7 @@ describe.each(VIEWPORTS)('panel slot spacing at the $name width', ({ width, heig
 
 				const measure = () => {
 					const panelBox = panel.getBoundingClientRect()
-					const title = contentBox(getSlot(panel, `${slot}-title`))
+					const title = titleBox(getSlot(panel, `${slot}-title`))
 					const footerBox = contentBox(footer)
 
 					return {
@@ -405,13 +418,29 @@ describe.each(VIEWPORTS)('panel slot spacing at the $name width', ({ width, heig
 				},
 			)
 
+			it('keeps space between the lines of a long title, and none over or under them', async () => {
+				renderUI(<DensityProvider density={density}>{full}</DensityProvider>)
+
+				const panel = await settledRect(getSlot(document.body, slot))
+				const title = getSlot(panel, `${slot}-title`)
+				const fontSize = Number.parseFloat(getComputedStyle(title).fontSize)
+
+				const place = () => titleBox(title).bottom - titleBox(title).top
+
+				expect(place()).toBeNear(fontSize, HALF_PIXEL)
+
+				title.innerHTML = 'Settings<br>of the page'
+
+				expect(place()).toBeNear(fontSize * 2.375, HALF_PIXEL)
+			})
+
 			it('puts the inset above a title that is the first slot', async () => {
 				renderUI(<DensityProvider density={density}>{formed}</DensityProvider>)
 
 				const panel = await settledRect(getSlot(document.body, slot))
 
 				expect(
-					contentBox(getSlot(panel, `${slot}-title`)).top - panel.getBoundingClientRect().top,
+					titleBox(getSlot(panel, `${slot}-title`)).top - panel.getBoundingClientRect().top,
 				).toBe(inset)
 			})
 
@@ -425,7 +454,7 @@ describe.each(VIEWPORTS)('panel slot spacing at the $name width', ({ width, heig
 				const body = getSlot(panel, `${slot}-body`)
 
 				expect({
-					above: visibleTop(body) - contentBox(getSlot(panel, `${slot}-title`)).bottom,
+					above: visibleTop(body) - titleBox(getSlot(panel, `${slot}-title`)).bottom,
 					below: contentBox(getSlot(panel, `${slot}-footer`)).top - visibleBottom(body),
 				}).toEqual({ above: gap, below: gap })
 			})
