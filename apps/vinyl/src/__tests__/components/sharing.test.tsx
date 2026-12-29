@@ -67,7 +67,7 @@ function makeClient() {
 }
 
 describe('the page of the user', () => {
-	function setup(isPublic = true) {
+	function setup() {
 		window.history.replaceState(null, '', '/')
 
 		render(
@@ -80,7 +80,7 @@ describe('the page of the user', () => {
 								<Collection
 									records={seed<VinylRecord[]>([rainbows, blues])}
 									folders={seed(FOLDERS)}
-									sharing={{ id: 'c1', isPublic }}
+									shareId="c1"
 								/>
 							</RecordFinderProvider>
 						</FolderActionsProvider>
@@ -130,12 +130,6 @@ describe('the page of the user', () => {
 		fireEvent.click((await openShare()) as HTMLElement)
 
 		expect(await screen.findByText("Couldn't copy the link.")).toBeInTheDocument()
-	})
-
-	it('has no row that shares a private collection', async () => {
-		setup(false)
-
-		expect(await openShare()).toBeNull()
 	})
 })
 

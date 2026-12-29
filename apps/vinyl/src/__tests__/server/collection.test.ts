@@ -2,7 +2,6 @@ import type { Session } from 'auth'
 import { getSession } from 'auth'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as CollectionModule from '../../server/collection'
-import { showsToStranger } from '../../server/discogs-client'
 import { readFolders, readRecords, readUsername } from '../../server/discogs-collection'
 import { FOLDERS, makeRecord } from '../fixtures'
 
@@ -13,10 +12,7 @@ vi.mock('next/server', () => ({ connection: connect }))
 
 vi.mock('auth', () => ({ getSession: vi.fn() }))
 
-vi.mock('../../server/discogs-client', () => ({ showsToStranger: vi.fn() }))
-
 vi.mock('../../server/discogs-collection', () => ({
-	collectionPath: async (rest: string) => `users/ada/collection/${rest}`,
 	readFolders: vi.fn(),
 	readRecords: vi.fn(),
 	readUsername: vi.fn(async () => 'ada'),
@@ -35,8 +31,6 @@ const signIn = (...roles: string[]) =>
 let collection: typeof CollectionModule
 
 beforeEach(async () => {
-	vi.mocked(showsToStranger).mockReset().mockResolvedValue(true)
-
 	vi.mocked(readRecords).mockReset().mockResolvedValue([record])
 
 	vi.mocked(readFolders).mockReset().mockResolvedValue(FOLDERS)
@@ -53,20 +47,8 @@ describe('readOwnCollection', () => {
 
 		expect(await collection.readOwnCollection('ada')).toEqual({
 			user: { id: 'u1', roles: ['user', 'admin'] },
-			sharing: { id: 'ada', isPublic: true },
 			records: [record],
 			folders: FOLDERS,
-		})
-	})
-
-	it('shows the collection when Discogs does not tell whether it is public', async () => {
-		signIn('admin')
-
-		vi.mocked(showsToStranger).mockRejectedValue(new Error('429'))
-
-		expect(await collection.readOwnCollection('ada')).toMatchObject({
-			sharing: { isPublic: false },
-			records: [record],
 		})
 	})
 
@@ -88,7 +70,7 @@ describe('readOwnCollection', () => {
 })
 
 describe('readSharedCollection', () => {
-	it('gives a public collection without the conditions and the notes, and reads it once', async () => {
+	it('gives the collection without the conditions and the notes, and reads it once', async () => {
 		const { mediaCondition: _media, sleeveCondition: _sleeve, notes: _notes, ...shown } = record
 
 		expect(await collection.readSharedCollection('ada')).toStrictEqual({
@@ -101,11 +83,7 @@ describe('readSharedCollection', () => {
 		expect(readRecords).toHaveBeenCalledOnce()
 	})
 
-	it('gives nothing for a private collection, or for that of another account', async () => {
-		vi.mocked(showsToStranger).mockResolvedValue(false)
-
-		expect(await collection.readSharedCollection('ada')).toBeUndefined()
-
+	it('gives nothing for the collection of another account', async () => {
 		expect(await collection.readSharedCollection('grace')).toBeUndefined()
 
 		expect(readRecords).not.toHaveBeenCalled()

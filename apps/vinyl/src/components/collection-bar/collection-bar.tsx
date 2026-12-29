@@ -10,7 +10,7 @@ import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Flex } from 'ui/structure/flex'
 import { usePageName } from '../../hooks/use-page-name'
 import { useSharedId } from '../../hooks/use-shared-id'
-import type { Sharing, VinylRecord } from '../../types'
+import type { VinylRecord } from '../../types'
 import { ALL_RECORDS } from '../../utilities/folders'
 import { useCollectionSettings } from '../collection-settings'
 import { ShareItem } from './share-item'
@@ -31,8 +31,8 @@ export type CollectionBarProps = {
 	onSelect?: () => void
 	/** Selects each record of the page, also while the user selects. */
 	onSelectAll: () => void
-	/** How others reach the collection. Only a public one has the row that shares it. */
-	sharing?: Sharing
+	/** The id of the collection for the row that shares it. A visitor has no such row. */
+	shareId?: string
 	/** Opens the column manager of the Grid. Leave it out while no row shows, because the manager is a part of the Grid. */
 	onManageColumns?: () => void
 }
@@ -46,8 +46,8 @@ function ActionMenu({
 	records,
 	onSelect,
 	onSelectAll,
-	sharing,
-}: Pick<CollectionBarProps, 'records' | 'onSelect' | 'onSelectAll' | 'sharing'>) {
+	shareId,
+}: Pick<CollectionBarProps, 'records' | 'onSelect' | 'onSelectAll' | 'shareId'>) {
 	const page = usePageName()
 
 	return (
@@ -71,11 +71,11 @@ function ActionMenu({
 					<MenuLabel>Select all ({records.length})</MenuLabel>
 				</MenuItem>
 
-				{sharing?.isPublic && (
+				{shareId && (
 					<>
 						<MenuSeparator />
 
-						<ShareItem id={sharing.id} />
+						<ShareItem id={shareId} />
 					</>
 				)}
 			</MenuContent>
@@ -97,7 +97,7 @@ export function CollectionBar({
 	filterButton,
 	onSelect,
 	onSelectAll,
-	sharing,
+	shareId,
 	onManageColumns,
 }: CollectionBarProps) {
 	const { settings, changeSettings } = useCollectionSettings()
@@ -164,7 +164,7 @@ export function CollectionBar({
 						records={records}
 						onSelect={onSelect}
 						onSelectAll={onSelectAll}
-						sharing={sharing}
+						shareId={shareId}
 					/>
 				)}
 			</Flex>
