@@ -232,7 +232,10 @@ describe('a shared page', () => {
 
 		setup()
 
-		const grid = await screen.findByRole('grid', { name: 'Records' })
+		// The code of the Grid loads on its first render, with no time limit in `act`.
+		await act(() => vi.dynamicImportSettled())
+
+		const grid = screen.getByRole('grid', { name: 'Records' })
 
 		expect(within(grid).getByRole('columnheader', { name: 'Format' })).toBeInTheDocument()
 
