@@ -1,1 +1,1 @@
-export { DiscogsNotice } from './discogs-notice'
+export { DiscogsNotice, type DiscogsNoticeProps } from './discogs-notice'
