@@ -1,5 +1,4 @@
 import type { VinylRecord } from '../../types'
-import { coverUrl } from '../../utilities/cover-url'
 import { CoverArt } from '../cover-art'
 
 /** The covers of a folder on its tile. */
@@ -18,9 +17,7 @@ export function FolderCover({ records }: { records: readonly VinylRecord[] }) {
 				const cover = covers[place]
 
 				return (
-					cover && (
-						<CoverArt key={place} src={coverUrl(cover, 250)} className="size-5 rounded-none" />
-					)
+					cover && <CoverArt key={place} src={cover.thumbnail} className="size-5 rounded-none" />
 				)
 			})}
 		</span>

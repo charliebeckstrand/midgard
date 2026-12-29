@@ -8,10 +8,9 @@ export { appConfig, securityHeaders }
 export type WithAuthOptions = {
 	/**
 	 * Also rewrite `/api/*` to the gateway, for an app that reads or writes its
-	 * data through the gateway API. Each app of the repository turns it on. Then
-	 * the app serves each path of the gateway API on its origin, the admin routes
-	 * included. Off by default, so an app that only signs users in serves no
-	 * gateway API.
+	 * data through the gateway API. Then the app serves each path of the gateway
+	 * API on its origin, the admin routes included. Off by default, so an app that
+	 * only signs users in serves no gateway API.
 	 */
 	gatewayApi?: boolean
 }

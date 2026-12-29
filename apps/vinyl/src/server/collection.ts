@@ -1,103 +1,82 @@
 import type { User } from 'auth'
-import { GatewayError, getSession, requireGateway } from 'auth'
+import { getSession } from 'auth'
+import { connection } from 'next/server'
 import { cache } from 'react'
-import type { SharedRecord, Sharing, VinylFolder, VinylRecord } from '../types'
-import { isId } from '../utilities/is-id'
-import { readSharedRecord } from '../utilities/shared-record'
-import { mimir } from './mimir'
+import type { Sharing, VinylFolder, VinylRecord } from '../types'
+import { showsToStranger } from './discogs-client'
+import { collectionPath, readFolders, readRecords, readUsername } from './discogs-collection'
+import { remember } from './remember'
 
-/** The id of the collection of the signed-in user, and whether its link shows it to others. */
-export async function readSharing(): Promise<Sharing> {
-	const path = '/api/vinyl/collection'
+/** How long a visitor sees one read of the collection, in milliseconds. Many visitors then cost the user few requests. */
+const SHARED_SPAN = 5 * 60 * 1000
 
-	const sharing = await requireGateway(path, () => mimir.GET(path))
+/** The records and the folders of a collection. */
+export type CollectionLists = { records: VinylRecord[]; folders: VinylFolder[] }
 
-	// Each user has a collection, so an answer without one is a fault of the gateway.
-	if (sharing === undefined) throw new GatewayError(path)
+async function readLists(): Promise<CollectionLists> {
+	const [records, folders] = await Promise.all([readRecords(), readFolders()])
 
-	return sharing
+	return { records, folders }
 }
 
-/** A collection as its owner sees it. */
-export type OwnCollection = {
-	user: User
-	sharing: Sharing
-	records: VinylRecord[]
-	folders: VinylFolder[]
-}
-
-/**
- * The collection `id` when it is that of the signed-in user, or `undefined` for
- * each other reader. A request reads it once, for the page and for its title.
- *
- * @remarks
- * The reads start together and do not wait for the check of the session, because
- * the gateway checks the session of each read itself. The answer to a guest and
- * to another user does not wait for the lists: a guest has no session, and
- * another user has a collection with another id.
- */
-export const readOwnCollection = cache(async (id: string): Promise<OwnCollection | undefined> => {
-	const reach = readSharing()
-
-	const lists = Promise.all([
-		requireGateway('/api/vinyl', () => mimir.GET('/api/vinyl')),
-		requireGateway('/api/vinyl/folders', () => mimir.GET('/api/vinyl/folders')),
-	])
-
-	// An answer can come before the reads, and Node reports a refused promise that nothing awaits.
-	for (const read of [reach, lists]) read.catch(() => {})
-
+/** The user when they can change the collection, or `undefined`. The app has the token of one account, so only an admin of the site can. */
+export const readOwner = cache(async (): Promise<User | undefined> => {
 	const session = await getSession()
 
-	if (session === undefined) return undefined
-
-	const sharing = await reach
-
-	if (sharing.id !== id) return undefined
-
-	const [records = [], folders = []] = await lists
-
-	return { user: session.user, sharing, records, folders }
+	return session?.user.roles.includes('admin') ? session.user : undefined
 })
 
-/** A collection that its owner shares: its records and its folders. */
-export type SharedCollection = { records: VinylRecord[]; folders: VinylFolder[] }
+/** Whether Discogs shows the collection to a person who is not signed in there. The user sets that on Discogs. */
+const readIsPublic = remember(SHARED_SPAN, async () =>
+	showsToStranger(await collectionPath('folders/0/releases?per_page=1')),
+)
 
-/** The shared collection `id`, or `undefined` when there is none or its owner keeps it private. */
-export async function readSharedCollection(id: string): Promise<SharedCollection | undefined> {
-	if (!isId(id)) return undefined
+/** A collection as its owner sees it. */
+export type OwnCollection = CollectionLists & { user: User; sharing: Sharing }
 
-	const params = { path: { id } }
+/**
+ * The collection `id` when the reader is its owner, or `undefined` for each
+ * other reader. A request reads it once, for the page and for its title.
+ */
+export const readOwnCollection = cache(async (id: string): Promise<OwnCollection | undefined> => {
+	// Next also renders the page before a request, and that render must not start a read of Discogs.
+	await connection()
 
-	const [records, folders] = await Promise.all([
-		requireGateway(
-			'/api/vinyl/collections/{id}/records',
-			() => mimir.GET('/api/vinyl/collections/{id}/records', { params }),
-			{ absent: [404] },
-		),
-		requireGateway(
-			'/api/vinyl/collections/{id}/folders',
-			() => mimir.GET('/api/vinyl/collections/{id}/folders', { params }),
-			{ absent: [404] },
-		),
+	const [user, username] = await Promise.all([readOwner(), readUsername()])
+
+	if (user === undefined || username !== id) return undefined
+
+	const [lists, isPublic] = await Promise.all([
+		readLists(),
+		// The page needs only "Share" from this, so it shows without it.
+		readIsPublic('').catch(() => false),
 	])
 
-	return records && folders && { records: records.map(readSharedRecord), folders }
+	return { ...lists, user, sharing: { id, isPublic } }
+})
+
+const rememberLists = remember(SHARED_SPAN, async (): Promise<CollectionLists> => {
+	const { records, folders } = await readLists()
+
+	return { records: records.map(hidePrivate), folders }
+})
+
+/** A record without the fields that Discogs shows only to the owner of a collection. */
+function hidePrivate({
+	mediaCondition: _media,
+	sleeveCondition: _sleeve,
+	notes: _notes,
+	...shown
+}: VinylRecord): VinylRecord {
+	return shown
 }
 
-/** One record of the shared collection `id`, or `undefined` when a visitor cannot see it. */
-export async function readSharedItem(
-	id: string,
-	recordId: string,
-): Promise<SharedRecord | undefined> {
-	if (!isId(id) || !isId(recordId)) return undefined
+/** The shared collection `id`, or `undefined` when there is none or its owner keeps it private. */
+export async function readSharedCollection(id: string): Promise<CollectionLists | undefined> {
+	// The same reason as for the owner.
+	await connection()
 
-	return requireGateway(
-		'/api/vinyl/collections/{id}/records/{recordId}',
-		() =>
-			mimir.GET('/api/vinyl/collections/{id}/records/{recordId}', {
-				params: { path: { id, recordId } },
-			}),
-		{ absent: [404] },
-	)
+	if ((await readUsername()) !== id || !(await readIsPublic(''))) return undefined
+
+	return rememberLists('')
 }

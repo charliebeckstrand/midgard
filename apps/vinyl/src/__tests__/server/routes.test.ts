@@ -1,0 +1,257 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { GET as album } from '../../../app/api/catalog/albums/[id]/route'
+import { GET as release } from '../../../app/api/catalog/releases/[id]/route'
+import { GET as search } from '../../../app/api/catalog/search/route'
+import {
+	DELETE as removeFolder,
+	PUT as renameFolder,
+} from '../../../app/api/collection/folders/[id]/route'
+import { POST as addFolder, GET as listFolders } from '../../../app/api/collection/folders/route'
+import { POST as change } from '../../../app/api/collection/records/change/route'
+import { POST as move } from '../../../app/api/collection/records/move/route'
+import { POST as remove } from '../../../app/api/collection/records/remove/route'
+import { POST as add, GET as list } from '../../../app/api/collection/records/route'
+import { GET as sharedFolders } from '../../../app/api/collections/[id]/folders/route'
+import { GET as sharedRecords } from '../../../app/api/collections/[id]/records/route'
+import { GET as sharedTracks } from '../../../app/api/collections/[id]/tracks/[recordId]/route'
+import { readOwner, readSharedCollection } from '../../server/collection'
+import { getAlbum, getRelease, searchAlbums } from '../../server/discogs-catalog'
+import { DiscogsError } from '../../server/discogs-client'
+import { readFolders, readRecords } from '../../server/discogs-collection'
+import * as edits from '../../server/discogs-edits'
+import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
+
+vi.mock('@/server/collection', () => ({ readOwner: vi.fn(), readSharedCollection: vi.fn() }))
+
+vi.mock('@/server/discogs-catalog', () => ({
+	getAlbum: vi.fn(async () => ({})),
+	getRelease: vi.fn(),
+	searchAlbums: vi.fn(),
+}))
+
+vi.mock('@/server/discogs-collection', () => ({ readFolders: vi.fn(), readRecords: vi.fn() }))
+
+vi.mock('@/server/discogs-edits', () => ({
+	addRecord: vi.fn(async () => '7'),
+	changeRecord: vi.fn(async () => {}),
+	createFolder: vi.fn(async (name) => ({ id: '9', name })),
+	moveRecords: vi.fn(async () => {}),
+	removeRecords: vi.fn(async () => {}),
+	removeFolder: vi.fn(async () => {}),
+	renameFolder: vi.fn(async () => {}),
+}))
+
+const ref = { id: '7', releaseId: '100', folderId: '9' }
+
+/** A write of the page of the app, or of another site. */
+const send = (body: unknown, site = 'same-origin') =>
+	new Request('https://vinyl.test/api/collection', {
+		method: 'POST',
+		headers: { 'sec-fetch-site': site },
+		body: JSON.stringify(body),
+	})
+
+beforeEach(() => {
+	vi.clearAllMocks()
+
+	vi.spyOn(console, 'error').mockImplementation(() => {})
+
+	vi.mocked(readOwner).mockResolvedValue({ id: 'u1' } as Awaited<ReturnType<typeof readOwner>>)
+
+	vi.mocked(readRecords).mockResolvedValue([makeRecord()])
+})
+
+describe('a read', () => {
+	it('gives the records to the owner', async () => {
+		const answer = await list()
+
+		expect(await answer.json()).toEqual([makeRecord()])
+	})
+
+	it('gives the folders to the owner', async () => {
+		vi.mocked(readFolders).mockResolvedValue(FOLDERS)
+
+		expect(await (await listFolders()).json()).toEqual(FOLDERS)
+	})
+
+	it('refuses each other reader, and asks Discogs for nothing', async () => {
+		vi.mocked(readOwner).mockResolvedValue(undefined)
+
+		expect((await list()).status).toBe(403)
+
+		const { NextRequest } = await import('next/server')
+
+		expect((await search(new NextRequest('https://vinyl.test/?q=a'))).status).toBe(403)
+
+		expect([readRecords, searchAlbums].some((read) => vi.mocked(read).mock.calls.length)).toBe(
+			false,
+		)
+	})
+
+	it('is a 503 when Discogs is busy, so that the browser tries again', async () => {
+		vi.mocked(readRecords).mockRejectedValue(new DiscogsError(429))
+
+		const answer = await list()
+
+		expect([answer.status, await answer.json()]).toEqual([503, { message: 'Discogs is busy.' }])
+	})
+})
+
+describe('a path with an id', () => {
+	const at = (id: string) => ({ params: Promise.resolve({ id }) })
+
+	it('reads an album by its master, or by its one release', async () => {
+		await album(send({}), at('5460'))
+
+		await album(send({}), at('r249504'))
+
+		expect(vi.mocked(getAlbum).mock.calls).toEqual([['5460'], ['r249504']])
+	})
+
+	it('asks Discogs for nothing with another text', async () => {
+		vi.mocked(getAlbum).mockClear()
+
+		vi.mocked(getRelease).mockClear()
+
+		const answers = [
+			await album(send({}), at('../oauth')),
+			await album(send({}), at('rr1')),
+			await release(send({}), at('r1')),
+		]
+
+		expect(answers.map(({ status }) => status)).toEqual([404, 404, 404])
+
+		expect(getAlbum).not.toHaveBeenCalled()
+
+		expect(getRelease).not.toHaveBeenCalled()
+	})
+
+	it('gives a folder a new name, and refuses an empty one', async () => {
+		expect((await renameFolder(send({ name: 'Jazz' }), at('9'))).status).toBe(204)
+
+		expect((await renameFolder(send({ name: ' ' }), at('9'))).status).toBe(400)
+
+		expect(edits.renameFolder).toHaveBeenCalledExactlyOnceWith({ id: '9', name: 'Jazz' })
+	})
+})
+
+describe('a write', () => {
+	it('adds a pressing, and gives the id', async () => {
+		const answer = await add(send({ releaseId: '100' }))
+
+		expect(await answer.json()).toEqual({ id: '7' })
+
+		expect(edits.addRecord).toHaveBeenCalledExactlyOnceWith('100', undefined)
+	})
+
+	it('changes a record, and gives no content', async () => {
+		const answer = await change(send({ record: ref, change: { rating: 4, notes: '' } }))
+
+		expect(answer.status).toBe(204)
+
+		expect(edits.changeRecord).toHaveBeenCalledExactlyOnceWith(ref, { rating: 4, notes: '' })
+	})
+
+	it('moves records out of their folder', async () => {
+		await move(send({ records: [ref], folderId: null }))
+
+		expect(edits.moveRecords).toHaveBeenCalledExactlyOnceWith([ref], undefined)
+	})
+
+	it('removes records, and adds a folder', async () => {
+		expect((await remove(send({ records: [ref] }))).status).toBe(204)
+
+		expect(edits.removeRecords).toHaveBeenCalledExactlyOnceWith([ref])
+
+		expect(await (await addFolder(send({ name: 'Jazz' }))).json()).toEqual({
+			id: '9',
+			name: 'Jazz',
+		})
+	})
+
+	it('refuses the page of another site, and a user who is not the owner', async () => {
+		expect((await add(send({ releaseId: '100' }, 'cross-site'))).status).toBe(403)
+
+		vi.mocked(readOwner).mockResolvedValue(undefined)
+
+		expect((await add(send({ releaseId: '100' }))).status).toBe(403)
+
+		expect(edits.addRecord).not.toHaveBeenCalled()
+	})
+
+	it.each([
+		['an id that is a path', { record: { ...ref, id: '../7' }, change: {} }],
+		['a rating of half a star', { record: ref, change: { rating: 2.5 } }],
+		['a rating of 6 stars', { record: ref, change: { rating: 6 } }],
+		['a grade that is none', { record: ref, change: { mediaCondition: 'A' } }],
+		['a note that is no text', { record: ref, change: { notes: 1 } }],
+		['no body', undefined],
+	])('refuses %s', async (_, body) => {
+		expect((await change(send(body))).status).toBe(400)
+
+		expect(edits.changeRecord).not.toHaveBeenCalled()
+	})
+
+	it('refuses more records than one request takes', async () => {
+		expect((await move(send({ records: Array(11).fill(ref) }))).status).toBe(400)
+	})
+
+	it('tells that Discogs refused it', async () => {
+		vi.mocked(edits.removeFolder).mockRejectedValue(new DiscogsError(422))
+
+		const answer = await removeFolder(send({}), { params: Promise.resolve({ id: '9' }) })
+
+		expect([answer.status, await answer.json()]).toEqual([
+			422,
+			{ message: 'Discogs refused this.' },
+		])
+	})
+})
+
+describe('a shared collection', () => {
+	const open = (recordId: string) =>
+		sharedTracks(new Request('https://vinyl.test'), {
+			params: Promise.resolve({ id: 'ada', recordId }),
+		})
+
+	beforeEach(() => {
+		vi.mocked(readOwner).mockResolvedValue(undefined)
+
+		vi.mocked(readSharedCollection).mockResolvedValue({
+			records: [makeRecord({ id: '7', releaseId: '100' })],
+			folders: FOLDERS,
+		})
+
+		vi.mocked(getRelease).mockResolvedValue(makeRelease())
+	})
+
+	it('gives a guest the tracks of its records only', async () => {
+		expect(await (await open('7')).json()).toEqual(makeRelease().tracks)
+
+		expect(getRelease).toHaveBeenCalledExactlyOnceWith('100')
+
+		expect((await open('8')).status).toBe(404)
+
+		expect(getRelease).toHaveBeenCalledOnce()
+	})
+
+	it('is not there when it is private', async () => {
+		vi.mocked(readSharedCollection).mockResolvedValue(undefined)
+
+		const context = { params: Promise.resolve({ id: 'ada' }) }
+
+		expect((await sharedRecords(new Request('https://vinyl.test'), context)).status).toBe(404)
+
+		expect((await sharedFolders(new Request('https://vinyl.test'), context)).status).toBe(404)
+
+		expect((await open('7')).status).toBe(404)
+	})
+
+	it('gives a guest the folders', async () => {
+		const context = { params: Promise.resolve({ id: 'ada' }) }
+
+		const answer = await sharedFolders(new Request('https://vinyl.test'), context)
+
+		expect(await answer.json()).toEqual(FOLDERS)
+	})
+})

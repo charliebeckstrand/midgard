@@ -10,14 +10,12 @@ afterEach(() => {
 
 it.each<[SortKey, Partial<VinylRecord>, string]>([
 	['added', { createdAt: '2026-12-15T12:00:00.000Z' }, 'December 2026'],
-	['year', { year: 1959 }, '1950s'],
-	['year', { year: undefined, releasedOn: '2012-11-12' }, '2010s'],
-	['year', { year: undefined, releasedOn: undefined }, 'No year'],
-	['rating', { rating: 4.5 }, '4.5 stars'],
+	['year', { releasedOn: '2012-11-12' }, '2010s'],
+	['year', { releasedOn: undefined }, 'No year'],
+	['rating', { rating: 4 }, '4 stars'],
 	['rating', { rating: 1 }, '1 star'],
 	['rating', { rating: 0 }, 'Not rated'],
 	['format', { format: '7-inch' }, '7-inch'],
-	['format', { format: 'other' }, 'Other'],
 	['format', { format: undefined }, 'Other'],
 	['condition', { mediaCondition: 'NM' }, 'Near mint'],
 	['condition', { mediaCondition: undefined }, 'Not graded'],

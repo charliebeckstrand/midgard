@@ -1,4 +1,12 @@
-import type { Album, FullRecord, Pressing, Release, VinylFolder, VinylSnapshot } from '../types'
+import type { Album, Pressing, RecordCover, Release, VinylFolder, VinylRecord } from '../types'
+
+/** The cover of the release `id`, with addresses that name it. */
+export function makeCover(id: string): RecordCover {
+	return {
+		url: `https://i.discogs.com/${id}-600.jpg`,
+		thumbnail: `https://i.discogs.com/${id}-150.jpg`,
+	}
+}
 
 /** One pressing of `In Rainbows`, with the fields that a case needs. */
 export function makePressing(pressing: Partial<Pressing> = {}): Pressing {
@@ -32,11 +40,9 @@ export function makeRelease(release: Partial<Release> = {}): Release {
 		...makePressing(),
 		title: 'In Rainbows',
 		artist: 'Radiohead',
-		artistSort: 'Radiohead',
 		artists: [{ id: 'radiohead', name: 'Radiohead' }],
-		year: 2007,
 		discs: 1,
-		genres: ['alternative rock', 'art rock'],
+		genres: ['Alternative Rock', 'Art Rock'],
 		tracks: [
 			{ position: 'A1', title: '15 Step', seconds: 237 },
 			{ position: 'A2', title: 'Bodysnatchers' },
@@ -46,20 +52,20 @@ export function makeRelease(release: Partial<Release> = {}): Release {
 	}
 }
 
-/** A stored record of `In Rainbows` with one track, and with the fields that a case needs. */
-export function makeRecord(record: Partial<FullRecord> = {}): FullRecord {
+/** A record of `In Rainbows`, with the fields that a case needs. */
+export function makeRecord(record: Partial<VinylRecord> = {}): VinylRecord {
 	return {
 		id: 'r1',
 		createdAt: '2026-12-27T20:00:00.000Z',
 		title: 'In Rainbows',
 		artist: 'Radiohead',
 		artists: [{ id: 'radiohead', name: 'Radiohead' }],
-		genres: ['alternative rock'],
+		genres: ['Alternative Rock'],
 		releaseId: 'united',
-		releaseGroupId: 'in-rainbows',
+		albumId: 'in-rainbows',
 		rating: 0,
-		photos: [],
-		tracks: [{ position: 'A1', title: '15 Step', seconds: 237 }],
+		discs: 1,
+		cover: makeCover('united'),
 		...record,
 	}
 }
@@ -69,25 +75,3 @@ export const FOLDERS: VinylFolder[] = [
 	{ id: 'living', name: 'Living room' },
 	{ id: 'office', name: 'Office' },
 ]
-
-/** A snapshot of three records, with the fields that a case needs. */
-export function makeSnapshot(snapshot: Partial<VinylSnapshot> = {}): VinylSnapshot {
-	return { id: 's1', createdAt: '2026-12-27T20:00:00.000Z', recordCount: 3, ...snapshot }
-}
-
-/** A release as MusicBrainz writes it, with the fields that a case needs. */
-export function makeCatalogRelease(release: Record<string, unknown> = {}) {
-	return {
-		id: 'united',
-		title: 'In Rainbows',
-		date: '2008-01-01',
-		country: 'US',
-		barcode: '880882162313',
-		disambiguation: 'united pressing',
-		'artist-credit': [{ name: 'Radiohead', artist: { id: 'radiohead', 'sort-name': 'Radiohead' } }],
-		'label-info': [{ 'catalog-number': 'TBD0001', label: { name: 'TBD Records' } }],
-		media: [{ format: '12" Vinyl' }],
-		'release-group': { id: 'in-rainbows', title: 'In Rainbows', 'primary-type': 'Album' },
-		...release,
-	}
-}

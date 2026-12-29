@@ -9,7 +9,7 @@ import { recordYear } from './record-sort'
 export type RecordSection = (record: VinylRecord) => string
 
 /**
- * The subtitles of each sort. A text or a price has too many values for one, so
+ * The subtitles of each sort. A text has too many values for one, so
  * those sorts have none.
  */
 export const RECORD_SECTIONS: Readonly<Partial<Record<SortKey, RecordSection>>> = {
@@ -28,6 +28,6 @@ export const RECORD_SECTIONS: Readonly<Partial<Record<SortKey, RecordSection>>> 
 
 		return rating === 1 ? '1 star' : `${rating} stars`
 	},
-	format: ({ format }) => FORMATS[format ?? 'other'],
+	format: ({ format }) => (format ? FORMATS[format] : 'Other'),
 	condition: ({ mediaCondition }) => (mediaCondition ? GRADES[mediaCondition] : 'Not graded'),
 }

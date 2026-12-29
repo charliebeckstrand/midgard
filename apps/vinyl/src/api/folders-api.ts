@@ -1,36 +1,24 @@
-import { unwrap } from 'shared/auth'
-import { createMimirClient } from 'shared/mimir'
-import type { FolderDraft, VinylFolder } from '../types'
+import type { VinylFolder } from '../types'
+import { readAnswer, sendChange } from './read-answer'
 
-/** The calls of the browser to the folders. The gateway sends them to Mimir, in asgard. */
-const mimir = createMimirClient()
+/** The calls of the browser to the folders. The route handlers of the app (`app/api/collection`) send them to Discogs. */
 
-/** Each folder, in the order that the user gave them. */
+/** Each folder, by name. */
 export function fetchFolders(signal?: AbortSignal): Promise<VinylFolder[]> {
-	return unwrap(mimir.GET('/api/vinyl/folders', { signal }))
+	return readAnswer('/api/collection/folders', { signal })
 }
 
-/** Adds a folder after the others, and moves the records of the draft into it. */
-export function createFolder(draft: FolderDraft): Promise<VinylFolder> {
-	return unwrap(mimir.POST('/api/vinyl/folders', { body: draft }))
+/** Adds a folder with no record. */
+export function createFolder(name: string): Promise<VinylFolder> {
+	return sendChange('POST', 'folders', { name })
 }
 
 /** Gives a folder a new name. */
-export function renameFolder({ id, name }: VinylFolder): Promise<VinylFolder> {
-	return unwrap(mimir.PUT('/api/vinyl/folders/{id}', { params: { path: { id } }, body: { name } }))
+export function renameFolder({ id, name }: VinylFolder): Promise<void> {
+	return sendChange('PUT', `folders/${id}`, { name })
 }
 
-/** Puts the folders in the order of `ids`, and gives them back in it. */
-export function orderFolders(ids: string[]): Promise<VinylFolder[]> {
-	return unwrap(mimir.PUT('/api/vinyl/folders/order', { body: { ids } }))
-}
-
-/** Removes a folder. Its records stay, in no folder. */
-export async function removeFolder(id: string): Promise<void> {
-	await unwrap(mimir.DELETE('/api/vinyl/folders/{id}', { params: { path: { id } } }))
-}
-
-/** Moves records to a folder, or out of any with `null`. */
-export async function moveRecords(ids: string[], folderId: string | null): Promise<void> {
-	await unwrap(mimir.POST('/api/vinyl/move', { body: { ids, folderId } }))
+/** Removes a folder that has no record. */
+export function removeFolder(id: string): Promise<void> {
+	return sendChange('DELETE', `folders/${id}`)
 }

@@ -13,7 +13,7 @@ function CoverViewer({ cover, title }: { cover?: RecordCover; title: string }) {
 	if (cover === undefined) return <CoverArt className="aspect-square w-full" />
 
 	return (
-		<Lightbox photos={[coverPhoto(cover, title, 500)]} aria-label="Cover" closable>
+		<Lightbox photos={[coverPhoto(cover, title, 'url')]} aria-label="Cover" closable>
 			<LightboxTrigger className={cn('aspect-square w-full rounded-xs', COVER_EDGE)} />
 		</Lightbox>
 	)

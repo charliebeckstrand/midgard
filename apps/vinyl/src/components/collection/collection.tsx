@@ -18,7 +18,6 @@ import { useRecordSelection } from '../../hooks/use-record-selection'
 import { useSharedId } from '../../hooks/use-shared-id'
 import { useFolders } from '../../queries/folders-queries'
 import { useRecords } from '../../queries/records-queries'
-import { useSharing } from '../../queries/sharing-queries'
 import type { Sharing, VinylFolder, VinylRecord } from '../../types'
 import { scopeRecords } from '../../utilities/collection-scope'
 import { formatRecordCount } from '../../utilities/record-count'
@@ -36,7 +35,6 @@ import type { RecordGridProps } from '../record-grid'
 import type { RecordWallProps } from '../record-wall'
 import { RecordWall } from '../record-wall'
 import { SelectionBar } from '../selection-bar'
-import { TrackFill } from '../track-fill'
 
 const loadGrid = () => import('../record-grid')
 
@@ -155,7 +153,7 @@ export type CollectionProps = {
 	/** The folders that the page read on the server. */
 	folders: Seed<VinylFolder[]>
 	/** How others reach the collection. A shared page leaves it out. */
-	sharing?: Seed<Sharing>
+	sharing?: Sharing
 }
 
 /**
@@ -167,13 +165,11 @@ export type CollectionProps = {
 export function Collection({
 	records: storedRecords,
 	folders: storedFolders,
-	sharing: storedSharing,
+	sharing,
 }: CollectionProps) {
 	const { data: records } = useRecords(storedRecords)
 
 	const { data: folders } = useFolders(storedFolders)
-
-	const { data: sharing } = useSharing(storedSharing)
 
 	const isShared = useSharedId() !== undefined
 
@@ -311,8 +307,6 @@ export function Collection({
 					showFiltered(next)
 				}}
 			/>
-
-			<TrackFill records={records} />
 		</div>
 	)
 }

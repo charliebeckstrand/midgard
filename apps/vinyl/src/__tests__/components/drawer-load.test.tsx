@@ -6,7 +6,6 @@ import { beforeAll, expect, it, vi } from 'vitest'
 import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
-import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { FOLDERS, makeRecord } from '../fixtures'
 
@@ -20,11 +19,8 @@ vi.mock('../../components/record-drawer', async (importActual) => {
 })
 
 vi.mock('../../api/records-api', () => ({
-	fetchTracks: vi.fn(() => new Promise(() => {})),
 	fetchRecords: vi.fn(() => new Promise(() => {})),
 }))
-
-vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []) }))
 
 vi.mock('next/navigation', () => import('../next-address'))
 
@@ -38,11 +34,9 @@ it('tells that the code of the drawer did not load, and loads it with the next p
 		<AppProviders>
 			<CollectionSettingsProvider cookie={undefined}>
 				<FolderActionsProvider>
-					<ImportProvider>
-						<RecordFinderProvider>
-							<Collection records={seed([makeRecord()])} folders={seed(FOLDERS)} />
-						</RecordFinderProvider>
-					</ImportProvider>
+					<RecordFinderProvider>
+						<Collection records={seed([makeRecord()])} folders={seed(FOLDERS)} />
+					</RecordFinderProvider>
 				</FolderActionsProvider>
 			</CollectionSettingsProvider>
 		</AppProviders>,

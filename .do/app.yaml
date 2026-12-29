@@ -195,8 +195,8 @@ services:
         type: SECRET
         value: ${APP_SIGNING_KEY}
 
-  # The vinyl app needs an account. Its server also reads MusicBrainz, which
-  # takes one request each second from an address.
+  # The vinyl app shows the collection of one Discogs account. Its server reads
+  # and writes it through the API of Discogs, which takes 60 requests in a minute.
   - name: vinyl
     github:
       repo: charliebeckstrand/midgard
@@ -235,6 +235,11 @@ services:
         scope: RUN_TIME
         type: SECRET
         value: ${APP_SIGNING_KEY}
+      # The personal access token of the Discogs account.
+      - key: DISCOGS_TOKEN
+        scope: RUN_TIME
+        type: SECRET
+        value: ${DISCOGS_TOKEN}
 
   # The docs site of `ui`. The build writes each page to `<path>/index.html`,
   # and in each other language to `<path>/index.<locale>.html`, such as

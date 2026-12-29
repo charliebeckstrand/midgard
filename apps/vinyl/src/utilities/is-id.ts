@@ -1,7 +1,9 @@
-/** The form of an id in MusicBrainz and in Mimir. */
-export const ID_FORM = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/
+/** Tells if `text` has the form of an id of Discogs. Each id goes into a path of its API, so no other text can. */
+export function isId(text: unknown): text is string {
+	return typeof text === 'string' && /^\d{1,15}$/.test(text)
+}
 
-/** Tells if `text` has the form of an id. MusicBrainz and Mimir answer another text with an error, and not with a `404`. */
-export function isId(text: string): boolean {
-	return ID_FORM.test(text)
+/** Tells if `text` has the form of the id of an album (see `Album`). */
+export function isAlbumId(text: string): boolean {
+	return isId(text.replace(/^r/, ''))
 }

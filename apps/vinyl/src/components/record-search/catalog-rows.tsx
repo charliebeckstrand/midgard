@@ -7,7 +7,7 @@ import { Icon } from 'ui/icon'
 import { useAlbumSearch } from '../../queries/catalog-queries'
 import { useHeldRecords } from '../../queries/records-queries'
 import type { Album } from '../../types'
-import { readBarcode } from '../../utilities/catalog-query'
+import { readBarcode } from '../../utilities/read-barcode'
 import { LoadingGrid } from '../loading-grid'
 import { SearchNote } from './search-note'
 import { SearchResult } from './search-result'
@@ -42,7 +42,7 @@ export type CatalogRowsProps = {
 function AlbumRows({ query, asked, onPick, onScan }: CatalogRowsProps) {
 	const search = useAlbumSearch(asked)
 
-	const owned = new Set(useHeldRecords()?.map((record) => record.releaseGroupId))
+	const owned = new Set(useHeldRecords()?.map((record) => record.albumId))
 
 	// The rows of the last text stay in place, so the list does not jump at each
 	// word. They take no press, because Enter would act on the last text.
@@ -51,7 +51,7 @@ function AlbumRows({ query, asked, onPick, onScan }: CatalogRowsProps) {
 	if (search.failureCount > 0) {
 		return (
 			<SearchNote
-				title="MusicBrainz is busy."
+				title="Discogs is busy."
 				detail={search.isError ? 'Try again later.' : 'Trying again in a few seconds.'}
 			/>
 		)
@@ -72,7 +72,8 @@ function AlbumRows({ query, asked, onPick, onScan }: CatalogRowsProps) {
 			<SearchResult
 				key={album.id}
 				record={album}
-				cover={{ kind: 'release-group', id: album.id }}
+				year={album.year}
+				cover={album.cover}
 				disabled={stale}
 				onPick={() => onPick(album)}
 			>

@@ -44,7 +44,7 @@ export function CoverArt({ src, picked, className, eager = false }: CoverArtProp
 				// The disc grows with the sleeve. It is thin and pale, so a large one stays quiet.
 				<Icon icon={<Disc3 />} className="size-[max(--spacing(5),35%)] stroke-1 opacity-60" />
 			) : (
-				// The archive holds small copies, so Next makes none of its own.
+				// Discogs has a small copy, so Next makes none of its own.
 				<Image
 					src={src}
 					alt=""

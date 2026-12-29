@@ -5,7 +5,6 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useSharedId } from '../../hooks/use-shared-id'
-import { StartImport, StartRestore } from '../import-dialog'
 import { StartFinder } from '../record-finder'
 import { VinylDisc } from '../vinyl-disc'
 
@@ -37,13 +36,7 @@ function FirstSteps() {
 				<Text tone="muted">Scan a sleeve, or search for a record.</Text>
 			</Stack>
 
-			<Stack align="center" gap="sm">
-				<StartFinder />
-
-				<StartImport />
-
-				<StartRestore />
-			</Stack>
+			<StartFinder />
 		</Stack>
 	)
 }

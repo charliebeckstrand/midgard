@@ -10,6 +10,7 @@ import {
 import { Icon } from 'ui/icon'
 import { useHeldRecords } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
+import { recordYear } from '../../utilities/record-sort'
 import { searchRecords } from '../../utilities/search-records'
 import { SearchNote } from './search-note'
 import { SearchResult } from './search-result'
@@ -46,7 +47,12 @@ export function LibraryRows({ onPick, onSearchAll }: LibraryRowsProps) {
 		return (
 			<CommandPaletteItems items={records} getKey={(record) => record.id}>
 				{(record) => (
-					<SearchResult record={record} cover={record.cover} onPick={() => onPick(record.id)} />
+					<SearchResult
+						record={record}
+						year={recordYear(record)}
+						cover={record.cover}
+						onPick={() => onPick(record.id)}
+					/>
 				)}
 			</CommandPaletteItems>
 		)

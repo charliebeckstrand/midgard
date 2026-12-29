@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { searchRecords } from '../../utilities/search-records'
 import { makeRecord } from '../fixtures'
 
-const rainbows = makeRecord({ id: 'rainbows', catalogNumber: 'XLLP 324', barcode: '0634904032418' })
+const rainbows = makeRecord({ id: 'rainbows', catalogNumber: 'XLLP 324' })
 
 const debut = makeRecord({ id: 'debut', title: 'Début', artist: 'Björk', catalogNumber: 'TPLP-31' })
 
@@ -27,10 +27,8 @@ it.each([
 	['the start of a catalog number', 'tplp3', ['debut']],
 	['nothing in the middle of a catalog number', 'u2', []],
 	['the plain marks of a keyboard', `pepper's "10-inch" ...`, ['pepper']],
-	['a barcode with its zero or without', '634904032418', ['rainbows']],
 	['a hyphen alone', '-', ['debut', 'pepper', 'hand']],
 	['no text', ' ', ['rainbows', 'debut', 'pepper', 'hand']],
-	['a part of a barcode', '63490', []],
 ])('matches %s', (_, text, ids) => {
 	expect(find(text)).toEqual(ids)
 })

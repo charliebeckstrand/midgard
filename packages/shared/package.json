@@ -67,6 +67,10 @@
 			"types": "./src/refresh/build-route.ts",
 			"default": "./src/refresh/build-route.ts"
 		},
+		"./env": {
+			"types": "./src/server/env.ts",
+			"default": "./src/server/env.ts"
+		},
 		"./testing/setup": {
 			"types": "./src/testing/setup.ts",
 			"default": "./src/testing/setup.ts"

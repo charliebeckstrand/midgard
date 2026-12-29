@@ -87,8 +87,8 @@ it.each([
 	window.history.replaceState(null, '', address)
 
 	const trail = setup([
-		makeRecord({ year: 2007 }),
-		makeRecord({ id: 'r2', year: 1997 }),
+		makeRecord({ releasedOn: '2007' }),
+		makeRecord({ id: 'r2', releasedOn: '1997' }),
 		makeRecord({ id: 'r3', artist: 'Nina Simone', artists: [{ id: 'nina', name: 'Nina Simone' }] }),
 	])
 

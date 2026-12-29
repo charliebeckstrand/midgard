@@ -7,22 +7,19 @@ import { writeCookie } from 'ui/core'
 import { AppearanceProvider } from 'ui/providers/appearance'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchCatalogTracks, fetchSharedCatalogTracks } from '../../api/catalog-api'
+import { fetchRelease } from '../../api/catalog-api'
 import { fetchSharedTracks } from '../../api/shared-api'
-import { saveSharing } from '../../api/sharing-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
-import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { VinylHeader } from '../../components/vinyl-header'
 import { SharedCollectionProvider } from '../../hooks/use-shared-id'
 import type { VinylRecord } from '../../types'
 import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
-import { FOLDERS, makeRecord } from '../fixtures'
+import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('../../api/catalog-api', () => ({
-	fetchCatalogTracks: vi.fn(),
-	fetchSharedCatalogTracks: vi.fn(),
+	fetchRelease: vi.fn(),
 }))
 
 vi.mock('../../api/shared-api', () => ({
@@ -30,10 +27,6 @@ vi.mock('../../api/shared-api', () => ({
 	fetchSharedRecords: vi.fn(),
 	fetchSharedTracks: vi.fn(),
 }))
-
-vi.mock('../../api/sharing-api', () => ({ fetchSharing: vi.fn(), saveSharing: vi.fn() }))
-
-vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []) }))
 
 vi.mock('next/navigation', () => import('../next-address'))
 
@@ -55,15 +48,9 @@ beforeAll(async () => {
 beforeEach(() => {
 	writeCookie(SETTINGS_COOKIE, '')
 
-	vi.mocked(fetchSharedTracks)
-		.mockReset()
-		.mockResolvedValue([{ id: 'r1', tracks: rainbows.tracks }])
+	vi.mocked(fetchSharedTracks).mockReset().mockResolvedValue(makeRelease().tracks)
 
-	vi.mocked(fetchCatalogTracks).mockReset()
-
-	vi.mocked(fetchSharedCatalogTracks).mockReset()
-
-	vi.mocked(saveSharing).mockReset()
+	vi.mocked(fetchRelease).mockReset()
 
 	Object.defineProperty(navigator, 'clipboard', {
 		configurable: true,
@@ -89,14 +76,12 @@ describe('the page of the user', () => {
 					<AppearanceProvider>
 						<FolderActionsProvider>
 							<RecordFinderProvider>
-								<ImportProvider>
-									<VinylHeader user={user} />
-									<Collection
-										records={seed<VinylRecord[]>([rainbows, blues])}
-										folders={seed(FOLDERS)}
-										sharing={seed({ id: 'c1', isPublic })}
-									/>
-								</ImportProvider>
+								<VinylHeader user={user} />
+								<Collection
+									records={seed<VinylRecord[]>([rainbows, blues])}
+									folders={seed(FOLDERS)}
+									sharing={{ id: 'c1', isPublic }}
+								/>
 							</RecordFinderProvider>
 						</FolderActionsProvider>
 					</AppearanceProvider>
@@ -105,23 +90,14 @@ describe('the page of the user', () => {
 		)
 	}
 
-	/** Opens the tab of the app in the settings, and gives the field of who sees the collection. */
-	async function openSharing() {
-		press('Settings')
-
-		fireEvent.click(await screen.findByRole('tab', { name: 'Collection' }))
-
-		return screen.findByRole('combobox', { name: 'Visibility' })
-	}
-
 	/** Opens the menu of the page, and gives its row that shares the collection. */
 	async function openShare() {
 		press('More')
 
 		// In jsdom, the open menu hides itself, so a row has no name and its text finds it.
-		const importRow = await screen.findByText('Import')
+		const first = await screen.findByText('Select')
 
-		return within(importRow.closest('[role="menu"]') as HTMLElement).queryByText('Share')
+		return within(first.closest('[role="menu"]') as HTMLElement).queryByText('Share')
 	}
 
 	it('has Share as the last row of the menu, and not in the bar', async () => {
@@ -154,46 +130,6 @@ describe('the page of the user', () => {
 		fireEvent.click((await openShare()) as HTMLElement)
 
 		expect(await screen.findByText("Couldn't copy the link.")).toBeInTheDocument()
-	})
-
-	it('makes the collection private in the settings, and then has no row that shares it', async () => {
-		vi.mocked(saveSharing).mockResolvedValue({ id: 'c1', isPublic: false })
-
-		setup()
-
-		const field = await openSharing()
-
-		expect(field).toHaveTextContent('Public')
-
-		fireEvent.click(field)
-
-		fireEvent.click(await screen.findByRole('option', { name: 'Private' }))
-
-		await waitFor(() => expect(field).toHaveTextContent('Private'))
-
-		expect(vi.mocked(saveSharing).mock.calls[0]?.[0]).toBe(false)
-
-		press('Close')
-
-		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-
-		expect(await openShare()).toBeNull()
-	})
-
-	it('keeps the collection public when the save fails', async () => {
-		vi.mocked(saveSharing).mockRejectedValue(new Error('offline'))
-
-		setup()
-
-		const field = await openSharing()
-
-		fireEvent.click(field)
-
-		fireEvent.click(await screen.findByRole('option', { name: 'Private' }))
-
-		await waitFor(() => expect(saveSharing).toHaveBeenCalled())
-
-		await waitFor(() => expect(field).toHaveTextContent('Public'))
 	})
 
 	it('has no row that shares a private collection', async () => {
@@ -291,29 +227,18 @@ describe('a shared page', () => {
 		expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
 	})
 
-	it('has no price and no checkbox in the Grid', async () => {
+	it('has no condition and no checkbox in the Grid', async () => {
 		writeCookie(SETTINGS_COOKIE, '{"view":"grid","hidden":[]}')
 
 		setup()
 
 		const grid = await screen.findByRole('grid', { name: 'Records' })
 
-		expect(within(grid).getByRole('columnheader', { name: 'Record condition' })).toBeInTheDocument()
+		expect(within(grid).getByRole('columnheader', { name: 'Format' })).toBeInTheDocument()
 
-		expect(within(grid).queryByRole('columnheader', { name: 'Price' })).toBeNull()
+		expect(within(grid).queryByRole('columnheader', { name: 'Record condition' })).toBeNull()
 
 		expect(within(grid).queryByRole('checkbox')).toBeNull()
-	})
-
-	it('leads the signed-in reader to their own collection', async () => {
-		setup({ signedIn: true })
-
-		press('Account')
-
-		expect(await screen.findByRole('menuitem', { name: 'Your collection' })).toHaveAttribute(
-			'href',
-			'/',
-		)
 	})
 
 	it('opens a record with the rating of the owner, and with no menu', async () => {
@@ -323,9 +248,12 @@ describe('a shared page', () => {
 
 		expect(await screen.findByText('15 Step')).toBeInTheDocument()
 
-		expect(vi.mocked(fetchSharedTracks).mock.calls[0]?.[0]).toBe('c1')
+		expect(vi.mocked(fetchSharedTracks).mock.calls.map(([, id]) => id)).toEqual(['r1'])
 
-		expect(drawer).not.toHaveTextContent('Price')
+		// The catalog answers only the owner.
+		expect(fetchRelease).not.toHaveBeenCalled()
+
+		expect(drawer).not.toHaveTextContent('Your notes')
 
 		const stars = screen.getByRole('img', { name: /Rating/ })
 
@@ -355,23 +283,6 @@ describe('a shared page', () => {
 		expect(terms).toContain('Genres')
 
 		expect(terms).not.toContain('Rating')
-	})
-
-	it('reads the tracks of the catalog for a record that stores none', async () => {
-		vi.mocked(fetchSharedTracks).mockResolvedValue([])
-
-		vi.mocked(fetchSharedCatalogTracks).mockResolvedValue([
-			{ position: 'A2', title: 'Bodysnatchers' },
-		])
-
-		setup({ search: '?record=r1' })
-
-		expect(await screen.findByText('Bodysnatchers')).toBeInTheDocument()
-
-		// The visitor reads the open record, and fills in no other one.
-		expect(vi.mocked(fetchSharedCatalogTracks).mock.calls.map(([, id]) => id)).toEqual(['r1'])
-
-		expect(fetchCatalogTracks).not.toHaveBeenCalled()
 	})
 
 	it('shows the records of a folder, and stays in the shared collection', () => {
@@ -408,8 +319,8 @@ describe('a shared page', () => {
 		expect(screen.queryByRole('menuitem')).toBeNull()
 	})
 
-	it('does not sort by the price, which it does not tell', async () => {
-		writeCookie(SETTINGS_COOKIE, '{"sort":["paid","desc"]}')
+	it('does not sort by the condition, which it does not tell', async () => {
+		writeCookie(SETTINGS_COOKIE, '{"sort":["condition","desc"]}')
 
 		setup()
 
@@ -417,7 +328,7 @@ describe('a shared page', () => {
 
 		await screen.findByRole('menuitemcheckbox', { name: 'Title' })
 
-		expect(screen.queryByRole('menuitemcheckbox', { name: 'Price' })).toBeNull()
+		expect(screen.queryByRole('menuitemcheckbox', { name: 'Record condition' })).toBeNull()
 	})
 
 	it('has only the size of the covers in its settings', async () => {
@@ -488,6 +399,6 @@ describe('a shared page', () => {
 
 		expect(screen.getByText('No records yet.')).toBeInTheDocument()
 
-		expect(screen.queryByRole('button', { name: /Scan|Import/ })).toBeNull()
+		expect(screen.queryByRole('button', { name: /Scan|Search all/ })).toBeNull()
 	})
 })

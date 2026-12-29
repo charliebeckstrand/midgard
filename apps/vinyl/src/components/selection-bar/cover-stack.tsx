@@ -1,6 +1,5 @@
 import { cn } from 'ui/core'
 import type { VinylRecord } from '../../types'
-import { coverUrl } from '../../utilities/cover-url'
 import { COVER_EDGE, CoverArt } from '../cover-art'
 
 /** The place of each cover, from the first one, at the bottom, to the last one. */
@@ -38,7 +37,7 @@ export function CoverStack({ records, total, inGrid }: CoverStackProps) {
 					// A sleeve is a new element, so it comes in as a cover does.
 					key={isAll ? index : id}
 					// The page shows most covers in this size, so the browser has the picture.
-					src={isAll || !cover ? undefined : coverUrl(cover, inGrid ? 250 : 500)}
+					src={isAll ? undefined : cover?.[inGrid ? 'thumbnail' : 'url']}
 					className={cn(
 						ITEM,
 						PLACES[index],

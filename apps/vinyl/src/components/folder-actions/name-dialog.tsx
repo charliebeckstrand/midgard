@@ -17,18 +17,21 @@ import { useHeldOnClose } from 'ui/hooks'
 import { Input } from 'ui/input'
 import { Form, FormError, FormSubmit } from 'ui/modules/form'
 import { Stack } from 'ui/structure/stack'
+import type { AddedFolder } from '../../queries/folders-queries'
 import { useAddFolder, useHeldFolders, useRenameFolder } from '../../queries/folders-queries'
-import type { VinylFolder } from '../../types'
-import { MAX_FOLDER_NAME } from '../../utilities/limits'
+import type { VinylFolder, VinylRecord } from '../../types'
+
+/** The most characters of the name of a folder. A longer one does not fit in a menu. */
+const MAX_NAME = 100
 
 /** What the dialog names: a folder that the user has, or a new one with the records that go into it. */
 export type FolderNaming =
 	| { folder: VinylFolder }
 	| {
 			folder?: undefined
-			recordIds: string[]
+			records: readonly VinylRecord[]
 			/** Fires with the new folder. */
-			onAdded: (folder: VinylFolder) => void
+			onAdded: (added: AddedFolder) => void
 	  }
 
 /** Props for {@link NameDialog}. */
@@ -54,11 +57,11 @@ function NameForm({ naming, field, onClose }: NameFormProps) {
 	// The cache of a page that still loads its folders has no list for a new one.
 	const isLoaded = useHeldFolders() !== undefined
 
-	const added = useRef<VinylFolder>(null)
+	const added = useRef<AddedFolder>(null)
 
 	const save = async (name: string) => {
 		if (naming.folder) await rename.mutateAsync({ ...naming.folder, name })
-		else added.current = await add.mutateAsync({ name, recordIds: naming.recordIds })
+		else added.current = await add.mutateAsync({ name, records: naming.records })
 	}
 
 	return (
@@ -84,7 +87,7 @@ function NameForm({ naming, field, onClose }: NameFormProps) {
 
 					<Field name="name" required>
 						<Label>Name</Label>
-						<Input ref={field} maxLength={MAX_FOLDER_NAME} autoComplete="off" />
+						<Input ref={field} maxLength={MAX_NAME} autoComplete="off" />
 					</Field>
 				</Stack>
 			</DialogBody>

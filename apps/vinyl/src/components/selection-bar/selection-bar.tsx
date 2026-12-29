@@ -13,7 +13,6 @@ import type { RecordSelection } from '../../hooks/use-record-selection'
 import { useRemoveRecords } from '../../queries/records-queries'
 import { formatRecordCount } from '../../utilities/record-count'
 import { MoveItems } from '../folder-items'
-import { RecordsMenu } from '../records-menu'
 import { CoverStack } from './cover-stack'
 
 /** Under the screen: twice its height hides the card with its space and its shadow. */
@@ -49,7 +48,7 @@ export function SelectionBar({ selection, total, inGrid, onClear }: SelectionBar
 	const removeAll = async () => {
 		if (!(await askToRemove(records))) return
 
-		await remove(records.map(({ id }) => id)).then(onClear, () => {})
+		await remove(records).then(onClear, () => {})
 	}
 
 	return (
@@ -105,8 +104,6 @@ export function SelectionBar({ selection, total, inGrid, onClear }: SelectionBar
 
 						<span className="max-sm:hidden">Remove</span>
 					</Button>
-
-					<RecordsMenu title="Selected records" records={records} disabled={none} />
 
 					<Divider orientation="vertical" className="h-6 self-center" />
 

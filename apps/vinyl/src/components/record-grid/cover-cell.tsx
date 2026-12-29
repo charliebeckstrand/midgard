@@ -3,7 +3,6 @@ import { Lightbox, LightboxTrigger } from 'ui/lightbox'
 import type { VinylRecord } from '../../types'
 import type { GridCoverSize } from '../../utilities/collection-settings'
 import { coverPhoto } from '../../utilities/cover-photo'
-import { coverUrl } from '../../utilities/cover-url'
 import { COVER_EDGE, CoverArt } from '../cover-art'
 
 /** The box of a cover for each size: 40px, 60px, and 80px, as `phoneLeadSize` of the Grid has them. */
@@ -26,11 +25,11 @@ export function CoverCell({ record, size, selecting }: CoverCellProps) {
 	const box = cn(BOXES[size], 'shrink-0 rounded-xs')
 
 	if (record.cover === undefined || selecting) {
-		return <CoverArt src={record.cover && coverUrl(record.cover, 250)} className={box} />
+		return <CoverArt src={record.cover?.thumbnail} className={box} />
 	}
 
 	return (
-		<Lightbox photos={[coverPhoto(record.cover, record.title, 250)]} aria-label="Cover" closable>
+		<Lightbox photos={[coverPhoto(record.cover, record.title)]} aria-label="Cover" closable>
 			<LightboxTrigger className={cn(box, COVER_EDGE)} />
 		</Lightbox>
 	)

@@ -5,13 +5,13 @@ import { RequestError } from 'shared/auth'
 import { CommandPalette } from 'ui/command-palette'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { fetchAlbum, fetchAlbumTracks, fetchRelease } from '../../api/catalog-api'
+import { fetchAlbum, fetchRelease } from '../../api/catalog-api'
 import { createRecord, fetchRecords, removeRecords } from '../../api/records-api'
 import { ReleasePage } from '../../components/release-drawer'
 import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { Album, Release, VinylRecord } from '../../types'
-import { FOLDERS, makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
+import { FOLDERS, makeAlbum, makeCover, makePressing, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
@@ -20,7 +20,6 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('../../api/catalog-api', () => ({
 	fetchAlbum: vi.fn(),
-	fetchAlbumTracks: vi.fn(),
 	fetchRelease: vi.fn(),
 }))
 
@@ -32,7 +31,7 @@ vi.mock('../../api/records-api', () => ({
 
 const british = makePressing({
 	id: 'xl',
-	country: 'GB',
+	country: 'UK',
 	releasedOn: '2007',
 	label: 'XL',
 	note: undefined,
@@ -47,7 +46,7 @@ beforeEach(() => {
 
 	vi.mocked(fetchAlbum).mockReset().mockResolvedValue(makeAlbum())
 
-	vi.mocked(createRecord).mockReset().mockResolvedValue(makeRecord())
+	vi.mocked(createRecord).mockReset().mockResolvedValue('r1')
 
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
 
@@ -133,7 +132,7 @@ const FIRST_FACTS = [
 const MORE_FACTS = [
 	['Number', 'TBD0001'],
 	['Format', '12-inch'],
-	['Genres', 'Alternative rock, art rock'],
+	['Genres', 'Alternative Rock, Art Rock'],
 ]
 
 it('shows the first facts on a phone, and the others on request', async () => {
@@ -176,7 +175,7 @@ it('shows each fact on a wide screen', async () => {
 	// The tracks are beside the facts, so the genres need no row before they load.
 	expect(readFacts().map(([term]) => term)).not.toContain('Genres')
 
-	await screen.findByText('Alternative rock, art rock')
+	await screen.findByText('Alternative Rock, Art Rock')
 
 	expect(readFacts()).toEqual([...FIRST_FACTS, ...MORE_FACTS])
 
@@ -225,22 +224,8 @@ it('tells on a phone that the catalog has no genres', async () => {
 	expect(readFacts().at(-1)).toEqual(['Genres', 'Unknown'])
 })
 
-it('takes the tracks of the album for a pressing that lists none', async () => {
-	vi.mocked(fetchRelease).mockResolvedValue(makeRelease({ tracks: [] }))
-
-	vi.mocked(fetchAlbumTracks).mockResolvedValue(makeRelease().tracks)
-
-	setup()
-
-	expect(await screen.findByText('Bodysnatchers')).toBeInTheDocument()
-
-	expect(fetchAlbumTracks).toHaveBeenCalledExactlyOnceWith('in-rainbows', expect.anything())
-})
-
 it('tells that the catalog has no tracks for an album', async () => {
 	vi.mocked(fetchRelease).mockResolvedValue(makeRelease({ tracks: [] }))
-
-	vi.mocked(fetchAlbumTracks).mockResolvedValue([])
 
 	setup()
 
@@ -434,21 +419,19 @@ it('keeps the pressing that the search matched, and lists the others after it lo
 })
 
 it('shows the cover of the release, and that of the album until it loads', async () => {
-	vi.mocked(fetchRelease).mockResolvedValue(
-		makeRelease({ cover: { kind: 'release', id: 'united' } }),
-	)
+	vi.mocked(fetchRelease).mockResolvedValue(makeRelease({ cover: makeCover('united') }))
 
-	setup()
+	setup(makeAlbum({ cover: makeCover('album') }))
 
 	const src = () => screen.getByAltText('Cover of In Rainbows').getAttribute('src')
 
-	expect(src()).toContain('/release-group/in-rainbows/')
+	expect(src()).toContain('/album-')
 
-	await waitFor(() => expect(src()).toContain('/release/united/'))
+	await waitFor(() => expect(src()).toContain('/united-'))
 })
 
 it('opens the cover in the viewer, with no link to share', async () => {
-	setup()
+	setup(makeAlbum({ cover: makeCover('album') }))
 
 	fireEvent.click(screen.getByRole('button', { name: 'Cover of In Rainbows' }))
 
@@ -464,7 +447,7 @@ it('tells that the catalog is busy', async () => {
 
 	setup()
 
-	expect(await screen.findByText('MusicBrainz is busy. Trying again.')).toBeInTheDocument()
+	expect(await screen.findByText('Discogs is busy. Trying again.')).toBeInTheDocument()
 })
 
 it('adds the pressing with one press, and takes it back', async () => {
@@ -478,15 +461,13 @@ it('adds the pressing with one press, and takes it back', async () => {
 
 	expect(screen.getByText('Added')).toBeInTheDocument()
 
-	expect(createRecord).toHaveBeenCalledExactlyOnceWith(
-		expect.objectContaining({ title: 'In Rainbows', releaseId: 'united' }),
-	)
+	expect(createRecord).toHaveBeenCalledExactlyOnceWith({ releaseId: 'united' })
 
 	fireEvent.click(button)
 
 	await waitFor(() => expect(button).toHaveTextContent('Add to collection'))
 
-	expect(removeRecords).toHaveBeenCalledExactlyOnceWith(['r1'])
+	expect(removeRecords).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ id: 'r1' })])
 
 	expect(screen.queryByText('Added')).toBeNull()
 })
@@ -530,9 +511,7 @@ it('adds a pressing that still loads', async () => {
 
 	expect(fetchRelease).toHaveBeenCalledOnce()
 
-	expect(createRecord).toHaveBeenCalledExactlyOnceWith(
-		expect.objectContaining({ releaseId: 'united', genres: ['alternative rock', 'art rock'] }),
-	)
+	expect(createRecord).toHaveBeenCalledExactlyOnceWith({ releaseId: 'united' })
 })
 
 it('adds a pressing that still loads when the reader leaves, and takes no second press', async () => {
@@ -578,7 +557,7 @@ it('tells that the collection holds the pressing, and adds another copy', async 
 
 	await waitFor(() => expect(button).toHaveTextContent('Add another'))
 
-	expect(removeRecords).toHaveBeenCalledExactlyOnceWith(['r1'])
+	expect(removeRecords).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ id: 'r1' })])
 })
 
 it('reads the list before an add when the page does not have it yet', async () => {

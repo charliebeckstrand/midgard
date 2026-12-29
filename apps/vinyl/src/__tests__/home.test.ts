@@ -1,69 +1,52 @@
 import type { Session } from 'auth'
-import { GatewayError, requireSession } from 'auth'
+import { requireSession } from 'auth'
 import { NextRequest } from 'next/server'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { GET } from '../../app/route'
-import { readSharing } from '../server/collection'
+import { readUsername } from '../server/discogs-collection'
 
-vi.mock('auth', () => ({ requireSession: vi.fn(), GatewayError: class extends Error {} }))
+vi.mock('auth', () => ({ requireSession: vi.fn() }))
 
-vi.mock('@/server/collection', () => ({ readSharing: vi.fn() }))
-
-// Next leaves the handler with an error of its own.
-vi.mock('next/navigation', () => ({
-	redirect: (href: string) => {
-		throw new Error(`redirect to ${href}`)
-	},
-}))
+vi.mock('@/server/discogs-collection', () => ({ readUsername: vi.fn() }))
 
 const open = (search = '') => GET(new NextRequest(`https://vinyl.test/${search}`))
+
+/** The address that a redirect of Next goes to. */
+const target = (path: string) => ({ digest: expect.stringContaining(`;${path};`) })
 
 beforeEach(() => {
 	vi.mocked(requireSession)
 		.mockReset()
 		.mockResolvedValue({ user: { id: 'u1' } } as Session)
 
-	vi.mocked(readSharing).mockReset().mockResolvedValue({ id: 'c1', isPublic: false })
+	vi.mocked(readUsername).mockReset().mockResolvedValue('ada')
 })
 
-it('sends the user to their collection', async () => {
-	await expect(open()).rejects.toThrow('redirect to /collection/c1')
-})
+it('sends the user to the collection, and keeps what the address opens', async () => {
+	await expect(open()).rejects.toMatchObject(target('/collection/ada'))
 
-it('keeps what the address opens', async () => {
-	await expect(open('?genre=jazz&genre=rock&record=r1')).rejects.toThrow(
-		'redirect to /collection/c1?genre=jazz&genre=rock&record=r1',
+	await expect(open('?genre=jazz&genre=rock&record=r1')).rejects.toMatchObject(
+		target('/collection/ada?genre=jazz&genre=rock&record=r1'),
 	)
 })
 
-it('starts the read before the session answers', () => {
-	vi.mocked(requireSession).mockReturnValue(new Promise(() => {}))
+it('sends a guest to the sign-in with no return address', async () => {
+	const { redirect } = await import('next/navigation')
 
-	void open()
-
-	expect(readSharing).toHaveBeenCalledOnce()
-})
-
-it('sends a guest to the sign-in, and not to the error of the refused read', async () => {
-	vi.mocked(readSharing).mockRejectedValue(new GatewayError('/api/vinyl/collection'))
-
-	vi.mocked(requireSession).mockImplementation(async (returnTo) => {
-		// The read is refused first.
-		await new Promise((wake) => setTimeout(wake))
-
-		throw new Error(`redirect to /login for ${returnTo}`)
-	})
+	vi.mocked(requireSession).mockImplementation(async (returnTo) =>
+		redirect(`/login${returnTo ?? ''}`),
+	)
 
 	// Next adds the param to the request of a link in the app.
-	await expect(open('?_rsc=x')).rejects.toThrow('redirect to /login for undefined')
+	await expect(open('?_rsc=x')).rejects.toMatchObject(target('/login'))
 })
 
-it('tells that the gateway does not answer', async () => {
+it('tells that Discogs does not answer', async () => {
 	const log = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-	const outage = new GatewayError('/api/vinyl/collection')
+	const outage = new Error('Discogs answered 502.')
 
-	vi.mocked(readSharing).mockRejectedValue(outage)
+	vi.mocked(readUsername).mockRejectedValue(outage)
 
 	const answer = await open()
 

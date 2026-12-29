@@ -2,11 +2,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import type { Session } from 'auth'
-import { getSession, requireGateway, requireSession } from 'auth'
+import { getSession, requireSession } from 'auth'
 import { renderToReadableStream } from 'react-dom/server.edge'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Page, { generateMetadata } from '../../app/collection/[id]/page'
+import { readOwnCollection, readSharedCollection } from '../server/collection'
 import type { VinylRecord } from '../types'
 import { SETTINGS_COOKIE } from '../utilities/collection-settings'
 import { FOLDERS, makeRecord } from './fixtures'
@@ -14,11 +15,12 @@ import { FOLDERS, makeRecord } from './fixtures'
 vi.mock('auth', () => ({
 	getSession: vi.fn(),
 	requireSession: vi.fn(),
-	requireGateway: vi.fn(),
-	GatewayError: Error,
 }))
 
-vi.mock('@/server/mimir', () => ({ mimir: {} }))
+vi.mock('@/server/collection', () => ({
+	readOwnCollection: vi.fn(),
+	readSharedCollection: vi.fn(),
+}))
 
 const missing = vi.hoisted(() => new Error('not found'))
 
@@ -26,7 +28,7 @@ const missing = vi.hoisted(() => new Error('not found'))
 const address = vi.hoisted(() => ({ search: '' }))
 
 /** The collection of the user `ann`. */
-const ID = vi.hoisted(() => 'cd061329-348f-46f7-b6c1-7460a88e5edb')
+const ID = vi.hoisted(() => 'ann')
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => `/collection/${ID}`,
@@ -51,7 +53,7 @@ type Reader = 'the owner' | 'another user' | 'a guest'
 /** What the collection at the address has, and whether its owner shares it. */
 type Stored = { records?: VinylRecord[]; isPublic?: boolean }
 
-/** Answers the reads of the page for `reader`, as the gateway does. */
+/** Answers the reads of the page for `reader`, as the server does. */
 function answer(reader: Reader, { records = [makeRecord()], isPublic = true }: Stored = {}) {
 	const session = reader === 'a guest' ? undefined : ann
 
@@ -63,24 +65,15 @@ function answer(reader: Reader, { records = [makeRecord()], isPublic = true }: S
 		throw new Error(`redirect to /login for ${returnTo}`)
 	})
 
-	const own: Record<string, unknown> = {
-		'/api/vinyl/collection': { id: reader === 'the owner' ? ID : 'other', isPublic },
-		'/api/vinyl': reader === 'the owner' ? records : [],
-		'/api/vinyl/folders': reader === 'the owner' ? FOLDERS : [],
-	}
+	const lists = { records, folders: FOLDERS }
 
-	const shared: Record<string, unknown> = {
-		'/api/vinyl/collections/{id}/records': records,
-		'/api/vinyl/collections/{id}/folders': FOLDERS,
-	}
+	vi.mocked(readOwnCollection).mockResolvedValue(
+		reader === 'the owner'
+			? { ...lists, user: ann.user, sharing: { id: ID, isPublic } }
+			: undefined,
+	)
 
-	vi.mocked(requireGateway).mockImplementation(async (path) => {
-		if (path in shared) return isPublic ? shared[path] : undefined
-
-		if (session === undefined) throw new Error('401')
-
-		return own[path]
-	})
+	vi.mocked(readSharedCollection).mockResolvedValue(isPublic ? lists : undefined)
 }
 
 const open = (query = {}) =>
@@ -126,28 +119,6 @@ describe('for its owner', () => {
 			'href',
 			`/collection/${ID}?record=r1`,
 		)
-	})
-
-	it('reads the records of the user, and not those that others see', async () => {
-		answer('the owner')
-
-		await open()
-
-		expect(vi.mocked(requireGateway).mock.calls.map(([path]) => path)).toEqual([
-			'/api/vinyl/collection',
-			'/api/vinyl',
-			'/api/vinyl/folders',
-		])
-	})
-
-	it('starts the reads before the session answers', async () => {
-		answer('the owner')
-
-		vi.mocked(getSession).mockReturnValue(new Promise(() => {}))
-
-		void open()
-
-		await vi.waitFor(() => expect(requireGateway).toHaveBeenCalledTimes(3))
 	})
 
 	it('renders the records with the header, and has no loader', async () => {
@@ -211,6 +182,22 @@ describe('for its owner', () => {
 		expect(others).toEqual([])
 	})
 })
+
+it.each<Reader>(['the owner', 'a guest'])(
+	'has the credit and the notice of Discogs for %s',
+	async (reader) => {
+		answer(reader)
+
+		const markup = await renderOnServer()
+
+		expect(markup.getByRole('link', { name: 'Data provided by Discogs.' })).toHaveAttribute(
+			'href',
+			`https://www.discogs.com/user/${ID}/collection`,
+		)
+
+		expect(markup.getByText(/not affiliated with, sponsored or endorsed by/)).toBeInTheDocument()
+	},
+)
 
 describe('for each other reader', () => {
 	it.each<Reader>(['another user', 'a guest'])('only shows the records to %s', async (reader) => {
