@@ -59,6 +59,12 @@ export type LegendSwitchProps = {
 	 * @defaultValue false
 	 */
 	ghost?: boolean
+	/**
+	 * Renders the switch as a key: the same box, with no press, no emphasis, and
+	 * no focus.
+	 * @defaultValue false
+	 */
+	inert?: boolean
 	/** Toggles the entry. */
 	onToggle: () => void
 	/** The pointer and focus handlers of the legend emphasis ({@link LegendSwitchHandlers}). */
@@ -91,6 +97,7 @@ export function LegendSwitch({
 	labelSlot,
 	revealPlacement = 'top',
 	ghost = false,
+	inert = false,
 	onToggle,
 	emphasis,
 }: LegendSwitchProps) {
@@ -105,6 +112,7 @@ export function LegendSwitch({
 			ref={switchRef}
 			size="sm"
 			variant="plain"
+			inert={inert}
 			data-slot={slot}
 			// A `Button` does not shrink, so `max-w-full` caps it at the row. A long
 			// name then clips and does not overflow the row.

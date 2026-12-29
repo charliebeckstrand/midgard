@@ -1,0 +1,67 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+import { SeatChart } from '../../../modules/chart/seat-chart'
+import { allBySlot, getSlot, renderUI, screen, waitFor } from '../../helpers'
+
+/**
+ * The legend of a seat chart is a key, with no switches. A narrow chart folds
+ * the entries that do not fit into the `+N` chip, so the chip must stay live:
+ * it is the only way to the names of those groups. The browser enforces
+ * `inert`, and the popover comes from the live floating engine, so this case
+ * runs in the `floating-ui` instance.
+ */
+describe('inert chart legend overflow (real browser)', () => {
+	beforeAll(() => page.viewport(1000, 700))
+
+	const names = ['PL', 'MDB', 'PT', 'PP', 'Republicanos', 'PSD', 'PSB', 'Novo', 'Rede', 'PDT']
+
+	const chart = () => (
+		<SeatChart
+			aria-label="Senate seats"
+			groups={names.map((label) => ({ seats: 4, color: 'zinc', label }))}
+			width={345}
+			height={220}
+		/>
+	)
+
+	const chip = () => screen.findByRole('button', { name: /^Show \d+ more/ })
+
+	it('opens and closes the entries that do not fit as a list of keys', async () => {
+		const { container } = renderUI(chart())
+
+		await userEvent.click(await chip())
+
+		const list = await screen.findByRole('list')
+
+		const shown = allBySlot(container, 'chart-legend-item').map((item) => item.textContent)
+
+		const folded = screen.getAllByRole('listitem').map((item) => item.textContent)
+
+		expect([...shown, ...folded]).toEqual(names)
+
+		// The entries are keys, so the popover holds no switch.
+		expect(list.querySelector('button')).toBeNull()
+
+		await userEvent.click(await chip())
+
+		await waitFor(() => expect(screen.queryByRole('list')).toBeNull())
+	})
+
+	it('makes the chip the one Tab stop of the legend', async () => {
+		const { container } = renderUI(chart())
+
+		const more = await chip()
+
+		// The plot is the first Tab stop.
+		await userEvent.tab()
+		await userEvent.tab()
+
+		expect(document.activeElement).toBe(more)
+
+		await userEvent.keyboard('{ArrowLeft}')
+
+		expect(document.activeElement).toBe(more)
+
+		expect(getSlot(container, 'chart-legend')).toHaveRole('toolbar')
+	})
+})

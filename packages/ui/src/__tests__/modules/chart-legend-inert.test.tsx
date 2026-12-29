@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BarChart, DonutChart, LineChart, ScatterChart } from '../../modules/chart'
 import { findReseatTarget } from '../../modules/chart/engine/chart-legend/legend'
 import { resolveLegend } from '../../plot/legend/schema'
-import { act, allBySlot, bySlot, fireEvent, present, renderUI } from '../helpers'
+import { act, allBySlot, bySlot, fireEvent, getSlot, present, renderUI } from '../helpers'
 import { RECEDE_SELECTOR } from '../helpers/recede'
 
 const DATA = [
@@ -138,15 +138,15 @@ describe('chart legend inert prop', () => {
 	it('renders the legend as an inert key when the object form sets inert', () => {
 		const { container } = renderUI(chart({ inert: true }))
 
-		const legend = bySlot(container, 'chart-legend')
+		const items = allBySlot(container, 'chart-legend-item')
 
-		expect(legend).not.toBeNull()
+		expect(items).toHaveLength(2)
 
-		// The whole legend subtree is out of the tab order and off the pointer.
-		expect(legend).toHaveAttribute('inert')
+		// Each entry is out of the tab order and off the pointer.
+		for (const item of items) expect(item).toHaveAttribute('inert')
 
-		// No toolbar role: an inert legend holds no focusable control.
-		expect(legend?.getAttribute('role')).toBeNull()
+		// No toolbar role: a legend that shows each entry holds no focusable control.
+		expect(getSlot(container, 'chart-legend').getAttribute('role')).toBeNull()
 	})
 
 	it('keeps the legend interactive for a bare placement string', () => {
@@ -154,12 +154,14 @@ describe('chart legend inert prop', () => {
 
 		const legend = bySlot(container, 'chart-legend')
 
-		expect(legend).not.toHaveAttribute('inert')
-
 		expect(legend?.getAttribute('role')).toBe('toolbar')
 
 		// Its entries are live switches.
-		expect(allBySlot(container, 'chart-legend-item').length).toBeGreaterThan(0)
+		const items = allBySlot(container, 'chart-legend-item')
+
+		expect(items).toHaveLength(2)
+
+		for (const item of items) expect(item).not.toHaveAttribute('inert')
 	})
 
 	it('places an inert legend exactly as its bare placement would', () => {
@@ -168,9 +170,35 @@ describe('chart legend inert prop', () => {
 
 		const legend = bySlot(container, 'chart-legend')
 
-		expect(legend).toHaveAttribute('inert')
+		for (const item of allBySlot(container, 'chart-legend-item'))
+			expect(item).toHaveAttribute('inert')
 
 		expect(legend?.className).toContain('flex-col')
+	})
+
+	it('keeps the reference rules of an inert side panel off the pointer', () => {
+		const rules = (inert: boolean) => {
+			const { container, unmount } = renderUI(
+				<BarChart
+					aria-label="Revenue by quarter"
+					data={DATA}
+					series={[...SERIES]}
+					references={[{ value: 60, label: 'Target' }]}
+					legend={{ placement: 'right', references: true, inert }}
+					width={600}
+				/>,
+			)
+
+			const held = getSlot(container, 'chart-legend-references').hasAttribute('inert')
+
+			unmount()
+
+			return held
+		}
+
+		expect(rules(true)).toBe(true)
+
+		expect(rules(false)).toBe(false)
 	})
 })
 
