@@ -10,6 +10,9 @@ import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
 import { RecordFinderProvider } from '../../components/record-finder'
+// The first render of the List starts the first load of the Grid. A cold load can take longer than
+// the limit of a hook, so the file loads the Grid at collection (CONVENTIONS §10.14).
+import '../../components/record-grid'
 import { SETTINGS_COOKIE, formatSettings, parseSettings } from '../../utilities/collection-settings'
 import { FOLDERS, makeCover, makeRecord } from '../fixtures'
 
@@ -96,7 +99,7 @@ function setup(address = '/', cookie = gridCookie, shown = records) {
 	)
 }
 
-// The code of the Grid loads on its first render, so the tests start with it loaded.
+// `lazy` holds back the first render of the Grid also when its code is there, so the tests start after it.
 beforeAll(async () => {
 	setup()
 

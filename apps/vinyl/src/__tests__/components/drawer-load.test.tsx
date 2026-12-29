@@ -2,7 +2,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
-import { beforeAll, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
@@ -24,8 +24,9 @@ vi.mock('../../api/records-api', () => ({
 
 vi.mock('next/navigation', () => import('../next-address'))
 
-// The code of the drawer is slow to load the first time, so the test does not wait for it.
-beforeAll(() => vi.importActual('../../components/record-drawer'))
+// The code of the drawer is slow to load the first time, so the file loads it at collection
+// (CONVENTIONS §10.14).
+await vi.importActual('../../components/record-drawer')
 
 it('tells that the code of the drawer did not load, and loads it with the next press', async () => {
 	vi.stubGlobal('requestIdleCallback', vi.fn())

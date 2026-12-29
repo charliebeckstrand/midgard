@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchAlbum, fetchRelease, searchCatalog } from '../../api/catalog-api'
 import { createRecord, removeRecords } from '../../api/records-api'
 import type { BarcodeScannerProps } from '../../components/barcode-scanner'
@@ -11,6 +11,7 @@ import { HeaderFinder, RecordFinderProvider, StartFinder } from '../../component
 // drawer. A cold load can take longer than the budget of `findByRole`, so the file
 // loads them at collection (CONVENTIONS §10.14).
 import '../../components/record-finder/finder-panels'
+import '../../components/record-finder/shared-panels'
 import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { Album, VinylRecord } from '../../types'
@@ -49,14 +50,6 @@ vi.mock('../../components/barcode-scanner', () => ({
 }))
 
 const BARCODE = '880882162313'
-
-// The code of the search is slow to load the first time, so no test waits for it.
-beforeAll(() =>
-	Promise.all([
-		import('../../components/record-finder/finder-panels'),
-		import('../../components/record-finder/shared-panels'),
-	]),
-)
 
 beforeEach(() => {
 	window.history.replaceState(null, '', '/')

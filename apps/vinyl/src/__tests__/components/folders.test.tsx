@@ -3,11 +3,14 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import type { User } from 'auth'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
-import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { createFolder, fetchFolders, removeFolder, renameFolder } from '../../api/folders-api'
 import { fetchRecords, moveRecords } from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
+// The first record that opens starts the first load of the drawer. A cold load is slow, so the
+// file loads the drawer at collection (CONVENTIONS §10.14).
+import '../../components/record-drawer'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { VinylHeader } from '../../components/vinyl-header'
 import type { VinylFolder } from '../../types'
@@ -46,9 +49,6 @@ const records = [
 ]
 
 const attic: VinylFolder = { id: 'attic', name: 'Attic' }
-
-// The code of the drawer is slow to load the first time, so no test waits for it.
-beforeAll(() => import('../../components/record-drawer'))
 
 beforeEach(() => {
 	for (const call of [createFolder, moveRecords, removeFolder, renameFolder]) {

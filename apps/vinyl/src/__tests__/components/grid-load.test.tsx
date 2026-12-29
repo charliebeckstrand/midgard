@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
-import { beforeAll, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
@@ -34,8 +34,9 @@ vi.mock('../../api/records-api', () => ({
 
 vi.mock('next/navigation', () => import('../next-address'))
 
-// The code of the Grid is slow to load the first time, so the test does not wait for it.
-beforeAll(() => vi.importActual('../../components/record-grid'))
+// The code of the Grid is slow to load the first time, so the file loads it at collection
+// (CONVENTIONS §10.14).
+await vi.importActual('../../components/record-grid')
 
 it('loads the code of the Grid in idle time, and keeps the covers until it is there', async () => {
 	// The idle load runs at once here.
