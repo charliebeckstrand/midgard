@@ -91,7 +91,7 @@ describe('inert chart legend overflow (real browser)', () => {
 		{ q: 'Q1', ...Object.fromEntries(names.map((name) => [name, 10])) },
 	]
 
-	it('strikes through the key of a series that is hidden', async () => {
+	it('strikes through and dims the key of a series that is hidden', async () => {
 		renderUI(
 			<BarChart
 				aria-label="Votes"
@@ -108,17 +108,15 @@ describe('inert chart legend overflow (real browser)', () => {
 
 		await screen.findByRole('list')
 
-		const struck = screen
-			.getAllByRole('listitem')
-			.filter((item) => {
-				const label = item.querySelector('[data-slot="text"]')
+		const looks = screen.getAllByRole('listitem').map((item) => ({
+			off: item.textContent === 'PL' || item.textContent === 'PDT',
+			struck: getComputedStyle(getSlot(item, 'text')).textDecorationLine === 'line-through',
+			opacity: getComputedStyle(getSlot(item, 'swatch')).opacity,
+		}))
 
-				return label !== null && getComputedStyle(label).textDecorationLine === 'line-through'
-			})
-			.map((item) => item.textContent)
+		expect(looks.some((look) => look.off)).toBe(true)
 
-		expect(struck).toHaveLength(1)
-
-		expect(['PL', 'PDT']).toContain(struck[0])
+		for (const { off, struck, opacity } of looks)
+			expect({ struck, opacity }).toEqual({ struck: off, opacity: off ? '0.4' : '1' })
 	})
 })

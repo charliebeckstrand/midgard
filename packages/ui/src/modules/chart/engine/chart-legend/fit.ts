@@ -9,8 +9,8 @@
  *
  * A stacked band is capped to a tier-resolved number of rows. It can therefore
  * never take unbounded height from the aspect box and crush the plot. Entries
- * past the cap do not clip silently. They fold into a chip that opens the same
- * switchboard, so the count is exact and every switch stays reachable.
+ * past the cap do not clip silently. They fold into a chip that opens the rest,
+ * so the count is exact and every entry stays reachable.
  */
 
 /** One packed legend entry: its row (0-based) and its far edge in the content box of the row ({@link packLegendRow}). @internal */
