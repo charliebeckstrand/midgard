@@ -7,6 +7,7 @@ import type { Seed } from 'shared/queries'
 import { Button } from 'ui/button'
 import { cn } from 'ui/core'
 import { useA11yAnnouncements, useIdleLoad, useIntentLoad } from 'ui/hooks'
+import type { GridHandle } from 'ui/modules/grid'
 import { MotionRoot } from 'ui/primitives/motion'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
@@ -14,6 +15,7 @@ import { Text } from 'ui/text'
 import { useToast } from 'ui/toast'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { useHoldToSelect } from '../../hooks/use-hold-to-select'
+import { useKeptPlace } from '../../hooks/use-kept-place'
 import { useRecordSelection } from '../../hooks/use-record-selection'
 import { useSharedId } from '../../hooks/use-shared-id'
 import { useFolders } from '../../queries/folders-queries'
@@ -187,6 +189,8 @@ export function Collection({
 
 	const page = useRef<HTMLDivElement>(null)
 
+	const grid = useRef<GridHandle>(null)
+
 	/** The records with no filter. */
 	const { records: all, emptyText } = scopeRecords(address, records, folders)
 
@@ -194,6 +198,8 @@ export function Collection({
 
 	// The wall stays until the Grid is ready, also while its code loads. The switch of the bar changes at once.
 	const inList = useDeferredValue(settings.view) === 'list'
+
+	const keepPlace = useKeptPlace(page, grid, shown, inList)
 
 	useIdleLoad(loadGrid)
 
@@ -231,6 +237,7 @@ export function Collection({
 				filtered={isFiltered}
 				onFilter={all.length === 0 && !isFiltered ? undefined : () => setFiltering(true)}
 				filterButton={filterButton}
+				onViewChange={keepPlace}
 				onSelect={selection.active ? undefined : selection.start}
 				onSelectAll={() => selection.select(shown.map(({ id }) => id))}
 				shareId={shareId}
@@ -285,6 +292,7 @@ export function Collection({
 				</NoRecords>
 			) : (
 				<ShownRecords
+					ref={grid}
 					records={shown}
 					inList={inList}
 					sort={settings.sort.by}

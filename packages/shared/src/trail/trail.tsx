@@ -8,6 +8,7 @@ import {
 	BreadcrumbList,
 	BreadcrumbSeparator,
 } from 'ui/breadcrumb'
+import { cn } from 'ui/core'
 import { inPlaceClick } from '../in-place-click'
 import { StepCount } from './step-count'
 import type { TrailMenuProps } from './trail-menu'
@@ -31,7 +32,10 @@ export type TrailStep = {
 export type TrailProps = {
 	/** The steps, outermost first. The reader is on the last one. */
 	steps: readonly TrailStep[]
-	/** The menu that a press on the last step opens, such as the other folders. */
+	/**
+	 * The menu that a press on the last step opens, such as the other folders. Its rows also lead
+	 * to the steps before the last one, because a phone does not show those steps.
+	 */
 	menu?: Pick<TrailMenuProps, 'icon' | 'title' | 'rows'>
 	/** The type scale, because a page title is larger than the title of a drawer. */
 	className: string
@@ -40,15 +44,21 @@ export type TrailProps = {
 /**
  * A title that is also the way back. A trail that does not fit stays on one line
  * and gives way from the left: the first steps become one `…` mark, and the last
- * step clips last.
+ * step clips last. On a phone, a trail with a menu is only its last step. The mark
+ * would take the room of the label, and the menu leads to the other steps.
  *
  * Give the trail a box that holds the full width of the row (`flex-1`), because
  * that box is the room of the fit.
  */
 export function Trail({ steps, menu, className }: TrailProps) {
+	const phoneHidden = menu && 'max-sm:hidden'
+
+	// The room that the fit keeps for the mark and for a separator, which a phone does not show.
+	const phoneFlush = menu && 'max-sm:ps-0!'
+
 	return (
 		<Breadcrumb collapse>
-			<BreadcrumbList className={className}>
+			<BreadcrumbList className={cn(className, phoneFlush)}>
 				{steps.map(({ label, count, link }, index) => {
 					const isLast = index === steps.length - 1
 
@@ -56,9 +66,9 @@ export function Trail({ steps, menu, className }: TrailProps) {
 						// By position, because two steps can have one label, such as New York in New York.
 						// The step with the menu stays one element when a step comes before it, so it keeps the focus.
 						<Fragment key={menu && isLast ? 'menu' : index}>
-							{index > 0 && <BreadcrumbSeparator />}
+							{index > 0 && <BreadcrumbSeparator className={phoneHidden} />}
 
-							<BreadcrumbItem>
+							<BreadcrumbItem className={isLast ? phoneFlush : phoneHidden}>
 								{menu && isLast ? (
 									<TrailMenu label={label} count={count} current {...menu} />
 								) : (

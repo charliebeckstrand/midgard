@@ -53,11 +53,15 @@ beforeEach(() => {
 	onLeave.mockReset()
 
 	onReturn.mockReset()
+
+	onOpenRecord.mockReset()
 })
 
 const onReturn = vi.fn()
 
 const onLeave = vi.fn()
+
+const onOpenRecord = vi.fn()
 
 /** Shows an album. `visit` opens it again after `leave`, with the same cache. */
 function setup(album: Album = makeAlbum(), held: VinylRecord[] | null = []) {
@@ -72,7 +76,14 @@ function setup(album: Album = makeAlbum(), held: VinylRecord[] | null = []) {
 			<UIProvider>
 				<CommandPalette
 					open
-					page={<ReleasePage album={album} onReturn={onReturn} onLeave={onLeave} />}
+					page={
+						<ReleasePage
+							album={album}
+							onReturn={onReturn}
+							onOpenRecord={onOpenRecord}
+							onLeave={onLeave}
+						/>
+					}
 				>
 					{null}
 				</CommandPalette>
@@ -105,6 +116,40 @@ it('shows the pressing from the country of the reader first', async () => {
 	setup(makeAlbum({ pressings: [british, makePressing()] }))
 
 	expect(screen.getByRole('combobox', { name: 'Pressing' })).toHaveTextContent('United pressing')
+})
+
+it('shows the pressing of the collection before that of the country', () => {
+	setup(makeAlbum({ pressings: [makePressing(), british] }), [
+		makeRecord({ releaseId: british.id }),
+	])
+
+	expect(screen.getByRole('combobox', { name: 'Pressing' })).toHaveTextContent(
+		'United Kingdom, 2007',
+	)
+})
+
+it.each([
+	['the copy of the pressing', makePressing().id, 'In your collection'],
+	['another pressing of the album', 'other', 'You own another'],
+])('leads to %s that the collection has', (_, releaseId, name) => {
+	setup(makeAlbum(), [
+		makeRecord({ id: 'r8', albumId: 'other', releaseId: 'x' }),
+		makeRecord({ id: 'r9', albumId: makeAlbum().id, releaseId }),
+	])
+
+	const link = screen.getByRole('link', { name })
+
+	expect(link).toHaveAttribute('href', expect.stringContaining('record=r9'))
+
+	fireEvent.click(link)
+
+	expect(onOpenRecord).toHaveBeenCalledExactlyOnceWith('r9')
+})
+
+it('tells nothing of an album that the collection does not have', () => {
+	setup(makeAlbum(), [makeRecord({ albumId: 'other', releaseId: 'x' })])
+
+	expect(screen.queryByRole('link', { name: /own|collection/ })).toBeNull()
 })
 
 it('lets the keyboard scroll the album to the tracks', async () => {
@@ -155,7 +200,7 @@ it('shows the first facts on a phone, and the others on request', async () => {
 function mockWideScreen() {
 	vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
 		Object.assign(new EventTarget(), {
-			matches: query === '(min-width: 48rem)',
+			matches: ['(min-width: 48rem)', '(min-width: 64rem)'].includes(query),
 			media: query,
 			onchange: null,
 			addListener() {},

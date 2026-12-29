@@ -27,6 +27,8 @@ export type CollectionBarProps = {
 	/** Opens the filter. Leave it out while the page has no record to filter. */
 	onFilter?: () => void
 	filterButton: Ref<HTMLButtonElement>
+	/** Fires before the user changes the view. */
+	onViewChange: () => void
 	/** Starts a selection of records. Leave it out while the user selects. */
 	onSelect?: () => void
 	/** Selects each record of the page, also while the user selects. */
@@ -95,6 +97,7 @@ export function CollectionBar({
 	filtered,
 	onFilter,
 	filterButton,
+	onViewChange,
 	onSelect,
 	onSelectAll,
 	shareId,
@@ -114,13 +117,18 @@ export function CollectionBar({
 			justify="between"
 			align="center"
 			gap="md"
+			data-view="bar"
 			className="sticky top-16 z-10 bg-(--surface-fill) px-6 pt-2 pb-4"
 		>
 			<Segment
 				// The pick shows a different view, so an arrow key only moves the focus.
 				activation="manual"
 				value={settings.view}
-				onValueChange={(view) => changeSettings({ view: view === 'list' ? 'list' : 'wall' })}
+				onValueChange={(view) => {
+					onViewChange()
+
+					changeSettings({ view: view === 'list' ? 'list' : 'wall' })
+				}}
 			>
 				<SegmentControl aria-label="View">
 					<SegmentItem value="wall">Grid</SegmentItem>

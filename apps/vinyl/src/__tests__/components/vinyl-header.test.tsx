@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { User } from 'auth'
+import { AppearanceProvider } from 'ui/providers/appearance'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { FolderActionsProvider } from '../../components/folder-actions'
@@ -37,13 +38,15 @@ function setup(records?: VinylRecord[]) {
 
 	render(
 		<QueryClientProvider client={client}>
-			<UIProvider>
-				<FolderActionsProvider>
-					<RecordFinderProvider>
-						<VinylHeader user={user} />
-					</RecordFinderProvider>
-				</FolderActionsProvider>
-			</UIProvider>
+			<AppearanceProvider>
+				<UIProvider>
+					<FolderActionsProvider>
+						<RecordFinderProvider>
+							<VinylHeader user={user} />
+						</RecordFinderProvider>
+					</FolderActionsProvider>
+				</UIProvider>
+			</AppearanceProvider>
 		</QueryClientProvider>,
 	)
 

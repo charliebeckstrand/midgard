@@ -190,6 +190,51 @@ it('shows the records in the list too, with no viewer', () => {
 	expect(screen.queryByRole('button', { name: /cover/i })).toBeNull()
 })
 
+it.each([
+	['a record under the bar', 1],
+	['the start', 0],
+])('keeps the place of the page at %s when the view changes', (_, first) => {
+	setup()
+
+	// The records before the first one in view are over the bottom of the bar, which is at 0.
+	const readRect = Element.prototype.getBoundingClientRect
+
+	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+		const index = this.getAttribute('data-row-index')
+
+		// The list scrolls in a box of its own, which starts over the first record in view.
+		if (this.getAttribute('data-slot') === 'grid-scroll') return new DOMRect(0, -50, 100, 100)
+
+		return index === null
+			? readRect.call(this)
+			: new DOMRect(0, (Number(index) - first) * 100, 100, 100)
+	})
+
+	const scrolled: Element[] = []
+
+	// jsdom has no scroll.
+	Element.prototype.scrollIntoView = function () {
+		scrolled.push(this)
+	}
+
+	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
+
+	expect(document.querySelector('[data-slot="grid-scroll"]')?.scrollTop).toBe(first ? 50 : 0)
+
+	expect(scrolled).toEqual([])
+
+	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
+
+	expect(scrolled.map((card) => card.getAttribute('data-row-index'))).toEqual(first ? ['1'] : [])
+
+	if (first) {
+		expect(scrolled[0]).toHaveTextContent(tiles()[1] ?? '')
+
+		// The bar covers the top of the page.
+		expect(scrolled[0]).toHaveClass('scroll-mt-24')
+	}
+})
+
 it('hides the optional columns until the user turns them on', async () => {
 	setup({ view: 'list' })
 
@@ -361,6 +406,11 @@ it('has the title, the artist, and the stars as the lines of a row on a phone', 
 	expect(stars('Pastel Blues')).toHaveClass('max-sm:-my-(--grid-row-padding)')
 
 	expect(stars('In Rainbows')).not.toHaveClass('max-sm:-my-(--grid-row-padding)')
+
+	// The artist is right under the title.
+	expect(row('In Rainbows').querySelector('[data-grid-col="artist"]')).toHaveClass(
+		'max-sm:-mt-(--grid-row-padding)',
+	)
 })
 
 it('has one control for the sort on a phone', () => {

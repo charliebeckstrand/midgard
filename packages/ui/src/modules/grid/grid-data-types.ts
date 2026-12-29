@@ -833,6 +833,16 @@ export type GridHandle = {
 	undo: () => boolean
 	/** Redoes the last undone save, in the way that {@link GridHandle.undo} undoes one. */
 	redo: () => boolean
+	/**
+	 * Scrolls the row with this key to the top of the rows in view, under a
+	 * sticky header. It reaches a row that a long grid does not render yet. It
+	 * does nothing for a key that is not in the rows on view, such as a row of a
+	 * closed group.
+	 *
+	 * @remarks The cursor and the focus do not move. A call in the layout effect
+	 * that mounts the grid also works.
+	 */
+	scrollToRow: (key: string | number) => void
 }
 
 /**

@@ -22,7 +22,7 @@ export function RecordMenu({ record, onEdit, onRemove }: RecordMenuProps) {
 				</Button>
 			</MenuTrigger>
 
-			<MenuContent aria-label="Record actions">
+			<MenuContent title={record.title} description={record.artist}>
 				<MenuItem onAction={onEdit}>
 					<Icon icon={<Pencil />} />
 					<MenuLabel>Edit</MenuLabel>

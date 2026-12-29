@@ -13,11 +13,11 @@ export type RecordSection = (record: VinylRecord) => string
  * those sorts have none.
  */
 export const RECORD_SECTIONS: Readonly<Partial<Record<SortKey, RecordSection>>> = {
-	// The month is in UTC, because the server does not know the zone of the reader.
-	// In that zone, a record from the edge of a month would change its section
+	// The year is in UTC, because the server does not know the zone of the reader.
+	// In that zone, a record from the edge of a year would change its section
 	// after hydration, and move each record after it.
 	added: ({ createdAt }) =>
-		formatDateText(createdAt, { month: 'long', year: 'numeric', timeZone: 'UTC' })?.text ?? '',
+		formatDateText(createdAt, { year: 'numeric', timeZone: 'UTC' })?.text ?? '',
 	year: (record) => {
 		const year = recordYear(record)
 

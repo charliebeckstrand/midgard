@@ -64,10 +64,16 @@ import { fromInteractiveContent } from './engine/grid-row/cell'
 import { useGridRangeDrag } from './use-grid-range-drag'
 
 /**
- * Scrolls a row into the rendered window. A flat body reads `rowIndex`, the
- * data index. A grouped or master-detail body reads `key`, the item key. @internal
+ * Scrolls a row into the rendered window. `row` is the item key, or the data
+ * index in a flat body. With `start`, the row goes to the top edge, under the
+ * sticky header. The default `auto` moves as little as it can. @internal
  */
-export type GridScrollRowIntoView = (rowIndex: number, key?: string) => void
+export type GridScrollRowIntoView = (row: string | number, align?: 'auto' | 'start') => void
+
+/** What names a cursor row to the {@link GridScrollRowIntoView}: its item key, or its data index in a flat body. */
+function findTarget(order: readonly GridCursorRow[] | null, row: number): string | number {
+	return order?.[row]?.key ?? row
+}
 
 /**
  * Gives the cursor the row keys and the data column ids in display order, and
@@ -372,7 +378,8 @@ export function useGridNavigation({
 	toggleActiveRow: ((rowIndex: number, span: boolean) => void) | undefined
 	/**
 	 * Scrolls a row into the virtualized window before the cursor lands on it; null
-	 * when unwindowed. A body with a published order also receives the row's item key.
+	 * when unwindowed. A body with a published order receives the item key of the row,
+	 * and a flat body its data index.
 	 */
 	scrollRowIntoViewRef: RefObject<GridScrollRowIntoView | null>
 	/** The grid's scroll container, measured for the viewport-relative PageUp/Down step; null when the grid doesn't scroll. */
@@ -675,7 +682,7 @@ export function useGridNavigation({
 			// The header row and the new-row slot sit outside the window, and are
 			// always mounted.
 			if (!chromeRow(row) && !shown) {
-				scrollRowIntoViewRef.current?.(row, orderRef.current?.[row]?.key)
+				scrollRowIntoViewRef.current?.(findTarget(orderRef.current, row))
 			}
 
 			activeCursor.settle(shown ? { row, col } : null)

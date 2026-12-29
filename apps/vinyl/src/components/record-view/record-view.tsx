@@ -27,7 +27,7 @@ type TracksBoxProps = {
 }
 
 /**
- * The tracks under their heading. On a phone, they are the last part. On a wide
+ * The tracks under their heading. On a phone and a tablet, they are the last part. On a wide
  * screen, they are beside the cover and not higher than it, so tracks that load after the
  * drawer opens do not move it. Two things do: a first title that is too high for the cover,
  * and a last track that alone does not fit under the others.
@@ -40,7 +40,10 @@ function TracksBox({ fit, children }: TracksBoxProps) {
 	return (
 		<Stack
 			gap="md"
-			className={cn('max-md:order-last md:@container', !fit && 'max-md:contain-size max-md:h-22')}
+			className={cn(
+				'max-lg:order-last md:max-lg:col-span-full lg:@container',
+				!fit && 'max-md:contain-size max-md:h-22',
+			)}
 		>
 			<Heading level={3} className="text-base/6">
 				Tracks
@@ -67,8 +70,8 @@ export type RecordViewProps = {
  * The body of an album or a record: its cover, its tracks, and its details.
  *
  * On a wide screen, the tracks are beside the cover, and the details are on the
- * right. On a phone, the details are under the cover, so a
- * long list of tracks does not hide them.
+ * right. On a tablet, the details are beside the cover, and the tracks are under the two.
+ * On a phone, the details are under the cover, so a long list of tracks does not hide them.
  */
 export function RecordView({
 	title,
@@ -80,13 +83,13 @@ export function RecordView({
 	const trackless = tracks === null
 
 	return (
-		<Columns columns={{ initial: 1, md: 3 }} gap="xl" align="start">
-			<ColumnsItem span={{ initial: 1, md: trackless ? 1 : 2 }} className="max-md:contents">
+		<Columns columns={{ initial: 1, md: 2, lg: 3 }} gap="xl" align="start">
+			<ColumnsItem span={{ initial: 1, lg: trackless ? 1 : 2 }} className="max-lg:contents">
 				<Columns
-					columns={{ initial: 1, md: trackless ? 1 : 2 }}
+					columns={{ initial: 1, lg: trackless ? 1 : 2 }}
 					gap="xl"
 					align="start"
-					className="max-md:contents"
+					className="max-lg:contents"
 				>
 					<CoverViewer cover={cover} title={title} />
 

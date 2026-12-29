@@ -59,9 +59,10 @@ const RecordCard = memo(function RecordCard({
 	return (
 		<div
 			data-row-index={index}
-			// The page keeps the focus clear of the header. The margin of the link and of the
-			// circle keeps it clear of the bar under the header, and of the foot of the page.
-			className="group relative min-w-0 *:scroll-mt-24 *:scroll-mb-14"
+			// The page keeps the focus clear of the header. The margins of the link and of the
+			// circle keep it clear of the bar under the header, and of the foot of the page. The
+			// margin of the card does the same for the bar when the page scrolls to the card.
+			className="group relative min-w-0 scroll-mt-24 *:scroll-mt-24 *:scroll-mb-14"
 		>
 			<Link
 				href={href}

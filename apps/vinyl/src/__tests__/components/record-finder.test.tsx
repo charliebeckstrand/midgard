@@ -454,6 +454,20 @@ describe('a scan', () => {
 		expect(screen.queryByText('Added')).toBeNull()
 	})
 
+	it('goes from an album to the record that the collection has', async () => {
+		setup(<HeaderFinder />, [makeRecord({ id: 'other', releaseId: 'other' })])
+
+		await scan()
+
+		fireEvent.click(await screen.findByRole('link', { name: 'You own another' }))
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		expect(scanner.open).toBe(false)
+
+		expect(window.location.search).toBe('?record=other')
+	})
+
 	it('lists only the pressings that have the barcode', async () => {
 		const pressings = [
 			makePressing({ note: 'red vinyl' }),
@@ -577,6 +591,25 @@ describe('a scan', () => {
 
 		expect(scanner).toMatchObject({ open: false, finding: false })
 	})
+})
+
+it('shows the record of the collection in the search, from its album', async () => {
+	setup(<HeaderFinder />, [makeRecord()])
+
+	await search('rainbows')
+
+	fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
+
+	fireEvent.click(await screen.findByRole('link', { name: 'In your collection' }))
+
+	expect(await screen.findByRole('button', { name: 'Record actions' })).toBeInTheDocument()
+
+	// The page under the search opens no drawer.
+	expect(window.location.search).toBe('')
+
+	fireEvent.click(screen.getByRole('link', { name: 'Search' }))
+
+	expect(screen.getByRole('combobox', { name: 'Search' })).toHaveValue('rainbows')
 })
 
 describe('the search of the collection', () => {

@@ -4,9 +4,7 @@ import { Info } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from 'ui/button'
 import { Collapse, CollapsePanel } from 'ui/collapse'
-import { cn } from 'ui/core'
 import { DateTime } from 'ui/date-time'
-import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
 import { useHydrated, useMediaQuery } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { Divider } from 'ui/structure/divider'
@@ -14,6 +12,7 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui/tooltip'
 import type { VinylRecord } from '../../types'
+import { MIN_SPREAD } from '../../utilities/fitting-rows'
 import { GRADES } from '../../utilities/grades'
 import {
 	countryName,
@@ -22,53 +21,10 @@ import {
 	releaseDateFormat,
 	splitColor,
 } from '../../utilities/pressing-text'
+import { CoverFacts } from './cover-facts'
+import type { Fact, FactListProps } from './fact-list'
+import { FactList } from './fact-list'
 import { MoreToggle } from './more-toggle'
-
-/** A term and its value. */
-type Fact = [term: string, value: ReactNode]
-
-/**
- * The place of stars that the user can press in a narrow list: under their term,
- * across the two columns. The targets of five stars take 233 px, and beside a
- * term, the panel cuts the last one in a list of less than 333 px. On a phone of
- * 390 px, the list has 342 px in the drawer of a record, and less in the search.
- */
-const STARS_UNDER_TERM = [
-	'@max-[21.25rem]:[&>dt:has(+dd_[role=radiogroup])]:col-span-full',
-	'@max-[21.25rem]:[&>dt:has(+dd_[role=radiogroup])]:pb-0',
-	'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:col-span-full',
-	'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:border-t-0',
-	'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:pt-1',
-]
-
-/** Props for {@link FactList}. */
-type FactListProps = {
-	facts: readonly Fact[]
-	/** Whether the terms take less width, for an album of the catalog. It has no long term, and its choice of the pressing needs the space. */
-	shortTerms: boolean
-}
-
-/** The facts in rows. The terms have one width, so the lists on each side of a divider line up. */
-function FactList({ facts, shortTerms }: FactListProps) {
-	return (
-		<div className="@container">
-			<DescriptionList
-				orientation="horizontal"
-				className={cn(
-					shortTerms
-						? 'grid-cols-[--spacing(22)_minmax(0,1fr)]'
-						: 'grid-cols-[--spacing(26)_minmax(0,1fr)]',
-					STARS_UNDER_TERM,
-				)}
-			>
-				{facts.map(([term, value]) => [
-					<DescriptionTerm key={term}>{term}</DescriptionTerm>,
-					<DescriptionDetails key={`${term}-value`}>{value}</DescriptionDetails>,
-				])}
-			</DescriptionList>
-		</div>
-	)
-}
 
 /** Props for {@link FactForms}. */
 type FactFormsProps = Pick<FactListProps, 'shortTerms'> & {
@@ -81,7 +37,7 @@ type FactFormsProps = Pick<FactListProps, 'shortTerms'> & {
 
 /**
  * The form of the facts for the screen: all in one list, or the first ones with
- * a button for the others. The server does not know the screen, so it renders
+ * a button for the others. A tablet lines the list up with the cover. The server does not know the screen, so it renders
  * both forms, and the CSS shows one of them.
  *
  * The first facts have the same place in the tree with and without others. The
@@ -91,11 +47,18 @@ type FactFormsProps = Pick<FactListProps, 'shortTerms'> & {
 function FactForms({ isWide, first, others, shortTerms }: FactFormsProps) {
 	const hydrated = useHydrated()
 
+	const isTablet = useMediaQuery('(min-width: 48rem) and (max-width: 63.99rem)')
+
+	const all = [...first, ...others]
+
+	if (isTablet) return <CoverFacts facts={all} shortTerms={shortTerms} />
+
 	return (
 		<>
 			{(isWide || !hydrated) && (
 				<div className="max-md:hidden">
-					<FactList facts={[...first, ...others]} shortTerms={shortTerms} />
+					{/* A tablet shows this list until it hydrates. When all the facts fit, each has its place beside the cover already. */}
+					<FactList facts={all} shortTerms={shortTerms} square={all.length >= MIN_SPREAD} />
 				</div>
 			)}
 
@@ -171,7 +134,7 @@ export type RecordFactsProps = {
 	unrated?: boolean
 	/**
 	 * Whether the genres load after the other facts. They then come after the
-	 * format. A phone has their row from the start, with "Unknown" until they
+	 * format. A phone and a tablet have their row from the start, with "Unknown" until they
 	 * load, so they add no row. "Show more" has it when there is one.
 	 */
 	lateGenres?: boolean
@@ -183,7 +146,8 @@ export type RecordFactsProps = {
  * number, the format, the color of the vinyl, and the notes last.
  * A phone shows the facts up to the rating, and two or more others open under
  * them, so the tracks stay near the top. A rating with no stars is one of the
- * others. One other fact shows with the first ones. A wide screen has the
+ * others. One other fact shows with the first ones. A tablet has the cover beside
+ * the facts, and shows those that fit. A wide screen has the
  * tracks beside the facts, and shows each fact.
  */
 export function RecordFacts({
@@ -200,7 +164,10 @@ export function RecordFacts({
 
 	const genreText = genres && formatGenres(genres)
 
-	const noGenres = isWide ? undefined : 'Unknown'
+	// Only a wide screen has room under the facts, so a row that comes later moves nothing there.
+	const hasRoom = useMediaQuery('(min-width: 64rem)')
+
+	const noGenres = hasRoom ? undefined : 'Unknown'
 
 	const first: Fact[] = [
 		['Pressing', choice],
