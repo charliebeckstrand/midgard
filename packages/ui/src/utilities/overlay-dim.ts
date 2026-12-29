@@ -8,7 +8,11 @@ import { play } from './motion-clock'
  * @internal
  */
 export type OverlayDim = {
-	/** Shows the dim at `share`, in a layer of its own, so a change of the share paints nothing again. */
+	/**
+	 * Shows the dim at `share`. A scrim and a filter have a layer of their own, so a
+	 * change of the share does not paint them again. The ground of the page has none
+	 * (`page-dim.ts`), so a change paints its one color again.
+	 */
 	hold: (share: number) => void
 	/** Takes the dim through `shares`, at even steps over `duration` ms. It then stays at the last share. */
 	travel: (shares: readonly number[], duration: number) => void

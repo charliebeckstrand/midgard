@@ -33,6 +33,10 @@ export function afterPaint(run: () => void): () => void {
  * React renders, and WebKit can hold the animation for that time. The animations
  * that one task starts have one clock.
  *
+ * An animation of a custom property, such as the dim of the ground of the page
+ * (`page-dim.ts`), runs on the main thread, so it stops during a long render. It
+ * then goes on at its place on the clock.
+ *
  * The animation leaves its element at the end, so give the element the style of
  * the last keyframe first.
  *
