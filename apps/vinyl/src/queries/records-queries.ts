@@ -2,34 +2,24 @@
 
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Seed } from 'shared/queries'
-import { PHOTO_REFRESH, seededQuery } from 'shared/queries'
-import {
-	createRecord,
-	fetchRecord,
-	fetchRecords,
-	removeRecords,
-	saveRecord,
-} from '../api/records-api'
+import { seededQuery } from 'shared/queries'
+import { createRecord, fetchRecords, removeRecords, saveRecord } from '../api/records-api'
 import { fetchSharedRecords } from '../api/shared-api'
 import { useServerLists } from '../hooks/use-server-lists'
 import { useSharedId } from '../hooks/use-shared-id'
-import type { FullRecord, RecordChange, SavedTracks, VinylRecord } from '../types'
-import { recordDraft } from '../utilities/record-draft'
-import { releaseDraft } from '../utilities/release-draft'
+import type { RecordChange, VinylRecord } from '../types'
+import { releaseRecord } from '../utilities/release-record'
 import { readRelease } from './catalog-queries'
+import { sendInParts } from './in-parts'
+import { REFRESH_TIME } from './refresh-time'
 import { useHeld } from './use-held'
 
-/** The query keys, in one place, so a reader and a writer name the same entry. The tracks are apart from the list, so a new read of the list does not wait for them. */
+/** The query keys, in one place, so a reader and a writer name the same entry. */
 export const recordKeys = {
 	list: ['records'] as const,
 	add: ['records', 'add'] as const,
-	tracks: ['tracks'] as const,
 	shared: (id: string) => ['shared', id, 'records'] as const,
-	sharedTracks: (id: string) => ['shared', id, 'tracks'] as const,
 }
-
-/** The scope of each save of a stored record, so one runs at a time. */
-export const SAVE_SCOPE = { id: 'save-record' }
 
 /** The key of the records on the page: those of the user, or of the collection that the page shares. */
 function useListKey() {
@@ -46,7 +36,7 @@ export function useRecords(initial: Seed<VinylRecord[]>) {
 		queryKey: useListKey(),
 		queryFn: ({ signal }) =>
 			sharedId === undefined ? fetchRecords(signal) : fetchSharedRecords(sharedId, signal),
-		refetchInterval: PHOTO_REFRESH,
+		refetchInterval: REFRESH_TIME,
 		...seededQuery(initial),
 	})
 }
@@ -56,21 +46,16 @@ export function useHeldRecords(): VinylRecord[] | undefined {
 	return useHeld(useListKey(), useServerLists()?.records.data)
 }
 
-/** A record as the list holds it. */
-function listed({ tracks: _tracks, ...record }: FullRecord): VinylRecord {
-	return record
-}
-
 /** A pressing of the catalog that goes into the collection, and the folder that it goes into. */
 export type RecordAdd = { releaseId: string; folderId?: string }
 
 /**
- * Adds a pressing of the catalog. It puts the stored record first in the cached
- * list, and its tracks in the cached tracks.
+ * Adds a pressing of the catalog, and puts the new record first in the cached list.
  *
- * The add needs all that the catalog tells about the pressing, and the list to
- * put the record in. It waits for the two, so a user can add a pressing before
- * the page has them.
+ * Discogs answers an add with only the id of the copy, and a read of the list a
+ * moment later can miss it. So the record comes from the pressing in the
+ * catalog. The add waits for that and for the list, so a user can add a pressing
+ * before the page has them.
  */
 export function useAddRecord() {
 	const client = useQueryClient()
@@ -78,26 +63,25 @@ export function useAddRecord() {
 	return useMutation({
 		mutationKey: recordKeys.add,
 		mutationFn: async ({ releaseId, folderId }: RecordAdd) => {
-			const [release] = await Promise.all([
+			const [release, held] = await Promise.all([
 				readRelease(client, releaseId),
 				client.ensureQueryData({ queryKey: recordKeys.list, queryFn: () => fetchRecords() }),
 			])
 
-			return createRecord({ ...releaseDraft(release), folderId })
+			const id = await createRecord({ releaseId, folderId })
+
+			return releaseRecord(release, {
+				id,
+				folderId,
+				createdAt: new Date().toISOString(),
+				// Discogs gives a new copy the rating of the release.
+				rating: held.find((record) => record.releaseId === releaseId)?.rating ?? 0,
+			})
 		},
 		onSuccess: (record) => {
-			const { id, tracks } = record
-
-			if (tracks.length > 0) {
-				client.setQueryData<SavedTracks[]>(
-					recordKeys.tracks,
-					(saved) => saved && [...saved, { id, tracks }],
-				)
-			}
-
 			client.setQueryData<VinylRecord[]>(
 				recordKeys.list,
-				(records) => records && [listed(record), ...records],
+				(records) => records && [record, ...records],
 			)
 		},
 	})
@@ -117,15 +101,20 @@ export function useIsAdding(releaseId: string | undefined): boolean {
 }
 
 /** A change to a stored record. */
-export type RecordSave = { id: string; change: RecordChange }
+export type RecordSave = { record: VinylRecord; change: RecordChange }
+
+/** `record` after a save of `change` to `saved`. A rating is that of the release, so each copy of it changes. */
+function changed(record: VinylRecord, { record: saved, change }: RecordSave): VinylRecord {
+	const { rating = record.rating, ...copy } = change
+
+	if (record.id === saved.id) return { ...record, ...copy, rating }
+
+	return record.releaseId === saved.releaseId ? { ...record, rating } : record
+}
 
 /**
- * Changes some fields of a record, and writes the stored record into the cache.
- *
- * Mimir replaces a record as a whole, so a save reads the record first and sends
- * each field that does not change. Thus a rating does not undo an edit from a
- * second device. One save runs at a time, so each one reads what the last one
- * stored.
+ * Changes some fields of a record, on Discogs and in the cached list. One save
+ * runs at a time, so the last press on the stars is the one that stays.
  *
  * @param inlineError - Whether the caller shows the error of a save. Else a toast shows it.
  */
@@ -133,13 +122,12 @@ export function useSaveRecord({ inlineError = false }: { inlineError?: boolean }
 	const client = useQueryClient()
 
 	return useMutation({
-		scope: SAVE_SCOPE,
+		scope: { id: 'save-record' },
 		meta: { inlineError },
-		mutationFn: async ({ id, change }: RecordSave) =>
-			saveRecord(id, { ...recordDraft(await fetchRecord(id)), ...change }),
-		onSuccess: (record) => {
+		mutationFn: ({ record, change }: RecordSave) => saveRecord(record, change),
+		onSuccess: (_result, save) => {
 			client.setQueryData<VinylRecord[]>(recordKeys.list, (records) =>
-				records?.map((held) => (held.id === record.id ? listed(record) : held)),
+				records?.map((held) => changed(held, save)),
 			)
 		},
 	})
@@ -150,11 +138,13 @@ export function useRemoveRecords() {
 	const client = useQueryClient()
 
 	return useMutation({
-		mutationFn: (ids: string[]) => removeRecords(ids),
-		onSuccess: (_result, ids) => {
-			client.setQueryData<VinylRecord[]>(recordKeys.list, (records) =>
-				records?.filter((record) => !ids.includes(record.id)),
-			)
-		},
+		mutationFn: (records: readonly VinylRecord[]) =>
+			sendInParts(records, removeRecords, (removed) => {
+				const ids = new Set(removed.map(({ id }) => id))
+
+				client.setQueryData<VinylRecord[]>(recordKeys.list, (held) =>
+					held?.filter(({ id }) => !ids.has(id)),
+				)
+			}),
 	})
 }

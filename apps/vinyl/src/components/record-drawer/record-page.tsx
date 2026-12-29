@@ -2,7 +2,7 @@
 
 import type { VinylRecord } from '../../types'
 import { SearchReturnContext } from '../album-panel'
-import { ChangeDrawers } from './change-drawers'
+import { EditDrawer } from '../edit-drawer'
 import { RecordPanel } from './record-panel'
 import { useRecordChange } from './use-record-change'
 
@@ -15,20 +15,15 @@ export type RecordPageProps = {
 	onLeave: () => void
 }
 
-/** A record of the collection in the search, and the drawers that edit it and choose its cover. */
+/** A record of the collection in the search, and the drawer that edits it. */
 export function RecordPage({ record, onReturn, onLeave }: RecordPageProps) {
-	const { change, startChange, endChange, removeRecord } = useRecordChange(record, onReturn)
+	const { edited, startEdit, endEdit, removeRecord } = useRecordChange(record, onReturn)
 
 	return (
 		<SearchReturnContext value={onReturn}>
-			<RecordPanel
-				record={record}
-				onChange={startChange}
-				onRemove={removeRecord}
-				onLeave={onLeave}
-			/>
+			<RecordPanel record={record} onEdit={startEdit} onRemove={removeRecord} onLeave={onLeave} />
 
-			<ChangeDrawers change={change} onClose={endChange} />
+			<EditDrawer record={edited} onClose={endEdit} />
 		</SearchReturnContext>
 	)
 }

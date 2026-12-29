@@ -10,7 +10,7 @@ import { Menu, MenuContent, MenuTrigger } from 'ui/menu'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
-import { useHeldFolders, useOrderFolders } from '../../queries/folders-queries'
+import { useHeldFolders } from '../../queries/folders-queries'
 import { useHeldRecords } from '../../queries/records-queries'
 import type { VinylFolder } from '../../types'
 import { recordsIn } from '../../utilities/folders'
@@ -62,13 +62,11 @@ export type ManageDialogProps = {
 	onAdd: () => void
 } & FolderMenuActions
 
-/** The list of the folders, which the user puts in an order, renames, and deletes. */
+/** The list of the folders, which the user renames and deletes. */
 export function ManageDialog({ open, onClose, onAdd, ...actions }: ManageDialogProps) {
 	const folders = useHeldFolders() ?? []
 
 	const records = useHeldRecords() ?? []
-
-	const order = useOrderFolders()
 
 	return (
 		<Dialog open={open} onOpenChange={(next) => next || onClose()}>
@@ -85,7 +83,6 @@ export function ManageDialog({ open, onClose, onAdd, ...actions }: ManageDialogP
 							variant="plain"
 							items={folders}
 							getKey={({ id }) => id}
-							onReorder={(next) => order.mutate(next)}
 							keepFocusOnRemove
 							aria-label="Folders"
 						>

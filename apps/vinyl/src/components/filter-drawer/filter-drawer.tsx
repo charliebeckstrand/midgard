@@ -9,10 +9,12 @@ import { FormFilters, FormFiltersClear } from 'ui/modules/form'
 import type { ColumnsItemProps } from 'ui/structure/columns'
 import { Columns, ColumnsItem } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
+import { useSharedId } from '../../hooks/use-shared-id'
 import type { VinylRecord } from '../../types'
 import { formatRecordCount } from '../../utilities/record-count'
 import type { FilterKey, RecordFilter } from '../../utilities/record-filter'
 import { FILTERS, FILTER_KEYS, filterRecords, listPicks } from '../../utilities/record-filter'
+import { PRIVATE_KEY } from '../../utilities/record-sort'
 
 /** Props for {@link FilterDrawer}. */
 export type FilterDrawerProps = {
@@ -36,6 +38,10 @@ const SPANS: Partial<Record<FilterKey, ColumnsItemProps['span']>> = {
 function FilterForm({ records, filter, onFilter }: Omit<FilterDrawerProps, 'open' | 'onClose'>) {
 	const [draft, setDraft] = useState(filter)
 
+	const isShared = useSharedId() !== undefined
+
+	const keys = FILTER_KEYS.filter((key) => !isShared || key !== PRIVATE_KEY)
+
 	const count = filterRecords(records, draft).length
 
 	return (
@@ -49,7 +55,7 @@ function FilterForm({ records, filter, onFilter }: Omit<FilterDrawerProps, 'open
 		>
 			<DrawerBody>
 				<Columns columns={{ initial: 2, lg: 6 }} gap="xl" align="start" className="pb-6">
-					{FILTER_KEYS.map((key) => {
+					{keys.map((key) => {
 						const { label, toText } = FILTERS[key]
 
 						// The filter and not the draft, so that a pick stays in its list after the user removes it.

@@ -1,92 +1,129 @@
 import type { Session } from 'auth'
-import { getSession, requireGateway } from 'auth'
+import { getSession } from 'auth'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { readOwnCollection, readSharedCollection, readSharedItem } from '../../server/collection'
+import type * as CollectionModule from '../../server/collection'
+import { showsToStranger } from '../../server/discogs-client'
+import { readFolders, readRecords, readUsername } from '../../server/discogs-collection'
 import { FOLDERS, makeRecord } from '../fixtures'
 
-vi.mock('auth', () => ({ getSession: vi.fn(), requireGateway: vi.fn(), GatewayError: Error }))
+/** Whether a request came, which `connection` of Next waits for. */
+const connect = vi.hoisted(() => vi.fn(async () => {}))
 
-vi.mock('../../server/mimir', () => ({ mimir: {} }))
+vi.mock('next/server', () => ({ connection: connect }))
 
-const ID = 'cd061329-348f-46f7-b6c1-7460a88e5edb'
+vi.mock('auth', () => ({ getSession: vi.fn() }))
 
-const { photos: _, ...shown } = makeRecord()
+vi.mock('../../server/discogs-client', () => ({ showsToStranger: vi.fn() }))
 
-beforeEach(() => {
-	vi.mocked(requireGateway).mockReset()
+vi.mock('../../server/discogs-collection', () => ({
+	collectionPath: async (rest: string) => `users/ada/collection/${rest}`,
+	readFolders: vi.fn(),
+	readRecords: vi.fn(),
+	readUsername: vi.fn(async () => 'ada'),
+}))
+
+const record = makeRecord({
+	mediaCondition: 'NM',
+	sleeveCondition: 'VG',
+	notes: 'A gift',
+	rating: 4,
 })
 
-it('gives the records and the folders of a shared collection, with no photo', async () => {
-	vi.mocked(requireGateway).mockImplementation(async (path) =>
-		path.endsWith('/records') ? [shown] : FOLDERS,
-	)
+const signIn = (...roles: string[]) =>
+	vi.mocked(getSession).mockResolvedValue({ user: { id: 'u1', roles } } as Session)
 
-	expect(await readSharedCollection(ID)).toEqual({
-		records: [{ ...shown, photos: [] }],
-		folders: FOLDERS,
-	})
-})
+let collection: typeof CollectionModule
 
-it('gives nothing for a collection that is private or that does not exist', async () => {
-	vi.mocked(requireGateway).mockResolvedValue(undefined)
+beforeEach(async () => {
+	vi.mocked(showsToStranger).mockReset().mockResolvedValue(true)
 
-	expect(await readSharedCollection(ID)).toBeUndefined()
+	vi.mocked(readRecords).mockReset().mockResolvedValue([record])
 
-	expect(vi.mocked(requireGateway).mock.calls.map(([, , options]) => options)).toEqual([
-		{ absent: [404] },
-		{ absent: [404] },
-	])
-})
+	vi.mocked(readFolders).mockReset().mockResolvedValue(FOLDERS)
 
-it('reads nothing for a text that is not an id', async () => {
-	expect(await readSharedCollection('../folders')).toBeUndefined()
+	// The module keeps what it read.
+	vi.resetModules()
 
-	expect(await readSharedItem(ID, 'r1')).toBeUndefined()
-
-	expect(await readSharedItem('c1', ID)).toBeUndefined()
-
-	expect(requireGateway).not.toHaveBeenCalled()
+	collection = await import('../../server/collection')
 })
 
 describe('readOwnCollection', () => {
-	const session = { user: { id: 'u1' } } as Session
+	it('gives an admin the collection with each field', async () => {
+		signIn('user', 'admin')
 
-	it('gives the collection of the user', async () => {
-		vi.mocked(getSession).mockResolvedValue(session)
-
-		const sharing = { id: ID, isPublic: false }
-
-		vi.mocked(requireGateway).mockImplementation(async (path) => {
-			if (path === '/api/vinyl/collection') return sharing
-
-			return path === '/api/vinyl' ? [makeRecord()] : FOLDERS
-		})
-
-		expect(await readOwnCollection(ID)).toEqual({
-			user: session.user,
-			sharing,
-			records: [makeRecord()],
+		expect(await collection.readOwnCollection('ada')).toEqual({
+			user: { id: 'u1', roles: ['user', 'admin'] },
+			sharing: { id: 'ada', isPublic: true },
+			records: [record],
 			folders: FOLDERS,
 		})
 	})
 
-	it('does not wait for the lists of another user, and does not fail with them', async () => {
-		vi.mocked(getSession).mockResolvedValue(session)
+	it('shows the collection when Discogs does not tell whether it is public', async () => {
+		signIn('admin')
 
-		vi.mocked(requireGateway).mockImplementation(async (path) => {
-			if (path === '/api/vinyl/collection') return { id: 'other', isPublic: true }
+		vi.mocked(showsToStranger).mockRejectedValue(new Error('429'))
 
-			return path === '/api/vinyl' ? new Promise(() => {}) : Promise.reject(new Error('503'))
+		expect(await collection.readOwnCollection('ada')).toMatchObject({
+			sharing: { isPublic: false },
+			records: [record],
 		})
-
-		expect(await readOwnCollection(ID)).toBeUndefined()
 	})
 
-	it('does not wait for the reads of a guest', async () => {
+	it('gives nothing to another user, to a guest, and for another collection', async () => {
+		signIn('user')
+
+		expect(await collection.readOwnCollection('ada')).toBeUndefined()
+
 		vi.mocked(getSession).mockResolvedValue(undefined)
 
-		vi.mocked(requireGateway).mockReturnValue(new Promise(() => {}))
+		expect(await collection.readOwnCollection('ada')).toBeUndefined()
 
-		expect(await readOwnCollection(ID)).toBeUndefined()
+		signIn('admin')
+
+		expect(await collection.readOwnCollection('grace')).toBeUndefined()
+
+		expect(readRecords).not.toHaveBeenCalled()
 	})
+})
+
+describe('readSharedCollection', () => {
+	it('gives a public collection without the conditions and the notes, and reads it once', async () => {
+		const { mediaCondition: _media, sleeveCondition: _sleeve, notes: _notes, ...shown } = record
+
+		expect(await collection.readSharedCollection('ada')).toStrictEqual({
+			records: [shown],
+			folders: FOLDERS,
+		})
+
+		await collection.readSharedCollection('ada')
+
+		expect(readRecords).toHaveBeenCalledOnce()
+	})
+
+	it('gives nothing for a private collection, or for that of another account', async () => {
+		vi.mocked(showsToStranger).mockResolvedValue(false)
+
+		expect(await collection.readSharedCollection('ada')).toBeUndefined()
+
+		expect(await collection.readSharedCollection('grace')).toBeUndefined()
+
+		expect(readRecords).not.toHaveBeenCalled()
+	})
+})
+
+it('reads nothing while Next renders the page before a request', async () => {
+	vi.mocked(readUsername).mockClear()
+
+	connect.mockReturnValue(new Promise(() => {}))
+
+	void collection.readOwnCollection('ada')
+
+	void collection.readSharedCollection('ada')
+
+	await new Promise((resolve) => setTimeout(resolve))
+
+	connect.mockReset().mockResolvedValue()
+
+	expect(readUsername).not.toHaveBeenCalled()
 })

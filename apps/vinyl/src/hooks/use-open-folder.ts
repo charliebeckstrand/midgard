@@ -7,6 +7,6 @@ import { useCollectionAddress } from './use-collection-address'
 export function useOpenFolder(): string | undefined {
 	const { folderId } = useCollectionAddress()
 
-	// The address can name a folder that is gone, and Mimir refuses a record for it.
+	// The address can name a folder that is gone, and Discogs refuses a record for it.
 	return useHeldFolders()?.find(({ id }) => id === folderId)?.id
 }

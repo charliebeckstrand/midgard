@@ -1,7 +1,6 @@
 'use client'
 
 import { FormDrawer } from 'shared/form-drawer'
-import { PhotosField, usePhotoUploads } from 'shared/photos'
 import { useHeldOnClose } from 'ui/hooks'
 import { ColumnsItem } from 'ui/structure/columns'
 import { Stack } from 'ui/structure/stack'
@@ -9,7 +8,7 @@ import { useSaveRecord } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { CopyFields } from './copy-fields'
 import type { RecordValues } from './record-form'
-import { priceCurrency, recordChange, recordValues } from './record-form'
+import { recordChange, recordValues } from './record-form'
 import { RecordHeading } from './record-heading'
 
 /** Props for {@link EditDrawer}. */
@@ -31,8 +30,6 @@ function EditForm({
 }) {
 	const save = useSaveRecord({ inlineError: true })
 
-	const uploads = usePhotoUploads()
-
 	return (
 		<FormDrawer<RecordValues>
 			open={open}
@@ -45,9 +42,7 @@ function EditForm({
 			defaultValues={recordValues(record)}
 			validate={{}}
 			onSubmit={async (values) => {
-				const keys = await uploads.upload(values.photos)
-
-				await save.mutateAsync({ id: record.id, change: recordChange(values, record, keys) })
+				await save.mutateAsync({ record, change: recordChange(values, record) })
 
 				return undefined
 			}}
@@ -56,9 +51,7 @@ function EditForm({
 				<Stack gap="xl">
 					<RecordHeading record={record} />
 
-					<CopyFields currency={priceCurrency(record)} />
-
-					<PhotosField progress={uploads.progress} stored={record.photos} />
+					<CopyFields record={record} />
 				</Stack>
 			</ColumnsItem>
 		</FormDrawer>

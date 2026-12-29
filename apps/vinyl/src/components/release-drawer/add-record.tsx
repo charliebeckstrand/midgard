@@ -65,7 +65,7 @@ export function AddRecord({ pressingId, onAdded }: AddRecordProps) {
 				loading={isAdding || remove.isPending}
 				disabled={pressingId === undefined}
 				onClick={() => {
-					if (added) remove.mutate([added.id])
+					if (added) remove.mutate([added])
 					else if (pressingId)
 						add.mutate(
 							{ releaseId: pressingId, folderId },

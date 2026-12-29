@@ -46,13 +46,13 @@ it('renders only the cover that the user selects', () => {
 
 it('puts one subtitle above the first cover of each section', () => {
 	const records = [1959, 1951, 1964].map((year) =>
-		makeRecord({ id: `r${year}`, title: `${year}`, year }),
+		makeRecord({ id: `r${year}`, title: `${year}`, releasedOn: `${year}` }),
 	)
 
 	render(
 		<RecordWall
 			records={records}
-			section={({ year }) => (Number(year) < 1960 ? 'Fifties' : 'Sixties')}
+			section={({ releasedOn }) => (Number(releasedOn) < 1960 ? 'Fifties' : 'Sixties')}
 			recordHref={(id) => `/?record=${id}`}
 			onOpen={vi.fn()}
 		/>,

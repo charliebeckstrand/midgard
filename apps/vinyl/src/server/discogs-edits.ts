@@ -1,0 +1,91 @@
+import type { RecordChange, RecordRef, VinylFolder } from '../types'
+import { askDiscogs } from './discogs-client'
+import { collectionPath, copyPath, ratingPath } from './discogs-collection'
+import { FIELD_IDS, GRADE_OPTIONS, NO_FOLDER_ID } from './discogs-reader'
+import type { Priority } from './request-window'
+
+/** Adds a pressing to a folder, or to none, and gives the id of the new record. */
+export async function addRecord(releaseId: string, folderId?: string): Promise<string> {
+	const path = await collectionPath(`folders/${folderId ?? NO_FOLDER_ID}/releases/${releaseId}`)
+
+	const added = (await askDiscogs(path, { method: 'POST' })) as { instance_id: number }
+
+	return String(added.instance_id)
+}
+
+/**
+ * Writes the fields of `change`, and no other one. Discogs takes a rating of 0
+ * for a record and changes nothing, so the release loses its rating in its place.
+ */
+export async function changeRecord(ref: RecordRef, change: RecordChange): Promise<void> {
+	const path = await copyPath(ref)
+
+	const { rating, mediaCondition, sleeveCondition, notes } = change
+
+	if (rating === 0) {
+		await askDiscogs(await ratingPath(ref.releaseId), { method: 'DELETE' })
+	} else if (rating !== undefined) {
+		await askDiscogs(path, { method: 'POST', body: { rating } })
+	}
+
+	const values = {
+		mediaCondition: mediaCondition && GRADE_OPTIONS[mediaCondition],
+		sleeveCondition: sleeveCondition && GRADE_OPTIONS[sleeveCondition],
+		notes,
+	}
+
+	for (const key of Object.keys(FIELD_IDS) as (keyof typeof FIELD_IDS)[]) {
+		const value = values[key]
+
+		if (value === undefined) continue
+
+		await askDiscogs(`${path}/fields/${FIELD_IDS[key]}`, { method: 'POST', body: { value } })
+	}
+}
+
+/** The priority of the edits of many records. A reader who opens a record does not wait for the end of the list. */
+function listPriority(refs: readonly RecordRef[]): Priority {
+	return refs.length > 1 ? 'background' : 'reader'
+}
+
+/** Moves records to a folder, or out of any with none. */
+export async function moveRecords(refs: readonly RecordRef[], folderId?: string): Promise<void> {
+	const body = { folder_id: Number(folderId ?? NO_FOLDER_ID) }
+
+	const priority = listPriority(refs)
+
+	await Promise.all(
+		refs.map(async (ref) => askDiscogs(await copyPath(ref), { method: 'POST', body, priority })),
+	)
+}
+
+/** Removes records from the collection. One that is gone is no error. */
+export async function removeRecords(refs: readonly RecordRef[]): Promise<void> {
+	const priority = listPriority(refs)
+
+	await Promise.all(
+		refs.map(async (ref) => askDiscogs(await copyPath(ref), { method: 'DELETE', priority })),
+	)
+}
+
+/** Adds a folder with no record. */
+export async function createFolder(name: string): Promise<VinylFolder> {
+	const folder = await askDiscogs(await collectionPath('folders'), {
+		method: 'POST',
+		body: { name },
+	})
+
+	const { id, name: stored } = folder as { id: number; name: string }
+
+	return { id: String(id), name: stored }
+}
+
+/** Gives a folder a new name. */
+export async function renameFolder({ id, name }: VinylFolder): Promise<void> {
+	await askDiscogs(await collectionPath(`folders/${id}`), { method: 'POST', body: { name } })
+}
+
+/** Removes a folder. Discogs refuses that while the folder has a record, so its records must move first. */
+export async function removeFolder(id: string): Promise<void> {
+	await askDiscogs(await collectionPath(`folders/${id}`), { method: 'DELETE' })
+}

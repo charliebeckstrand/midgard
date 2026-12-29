@@ -7,11 +7,12 @@ import { useTimeout } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import type { Album } from '../../types'
+import { DiscogsCredit } from '../discogs-credit'
 import { CatalogRows } from './catalog-rows'
 import { LibraryRows } from './library-rows'
 import { SEARCH_PANEL } from './search-panel'
 
-/** How long the reader stops typing before the search asks the catalog, in milliseconds. MusicBrainz takes one search each second, not one for each key. */
+/** How long the reader stops typing before the search asks the catalog, in milliseconds. Discogs takes 60 requests in a minute, and a search is two or more of them. */
 const SETTLE_MS = 400
 
 /** Where the search looks: in every record of the catalog, or in the collection of the user. */
@@ -100,6 +101,12 @@ export function RecordSearch({
 						</SegmentItem>
 					</SegmentControl>
 				</Segment>
+			}
+			footer={
+				scope === 'all' &&
+				asked !== '' && (
+					<DiscogsCredit path={`search/?${new URLSearchParams({ q: asked, type: 'all' })}`} />
+				)
 			}
 		>
 			{scope === 'all' ? (

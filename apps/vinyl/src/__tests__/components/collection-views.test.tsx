@@ -7,7 +7,6 @@ import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider, CoverSizeField } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
-import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import type { CollectionSettings } from '../../utilities/collection-settings'
 import {
@@ -16,19 +15,15 @@ import {
 	formatSettings,
 	parseSettings,
 } from '../../utilities/collection-settings'
-import { FOLDERS, makeRecord } from '../fixtures'
+import { FOLDERS, makeCover, makeRecord } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
-	fetchRecord: vi.fn(),
 	fetchRecords: vi.fn(),
-	fetchTracks: vi.fn(() => new Promise(() => {})),
 	removeRecords: vi.fn(),
 	saveRecord: vi.fn(),
 }))
 
-vi.mock('../../api/catalog-api', () => ({ fetchCoveredPressings: vi.fn(async () => []) }))
-
-vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []) }))
+vi.mock('../../api/catalog-api', () => ({ fetchRelease: vi.fn(() => new Promise(() => {})) }))
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
@@ -37,16 +32,15 @@ vi.mock('next/navigation', () => ({
 
 const rainbows = makeRecord({
 	createdAt: '2026-12-01T00:00:00.000Z',
-	year: 2007,
+	releasedOn: '2007',
 	label: 'TBD Records',
 	folderId: 'office',
 	catalogNumber: 'TBD0001',
 	format: '12-inch',
 	discs: 2,
 	mediaCondition: 'NM',
-	price: { amount: 18, currency: 'USD' },
 	rating: 4,
-	cover: { kind: 'release', id: 'united' },
+	cover: makeCover('united'),
 })
 
 const blues = makeRecord({
@@ -54,8 +48,8 @@ const blues = makeRecord({
 	createdAt: '2026-12-02T00:00:00.000Z',
 	title: 'Pastel Blues',
 	artist: 'Nina Simone',
-	artistSort: 'Simone, Nina',
-	year: 1965,
+	cover: undefined,
+	releasedOn: '1965',
 })
 
 beforeEach(() => {
@@ -82,12 +76,10 @@ function setup(change?: Partial<CollectionSettings>) {
 			<UIProvider>
 				<CollectionSettingsProvider cookie={cookie}>
 					<FolderActionsProvider>
-						<ImportProvider>
-							<RecordFinderProvider>
-								<CoverSizeField />
-								<Collection records={seed([rainbows, blues])} folders={seed(FOLDERS)} />
-							</RecordFinderProvider>
-						</ImportProvider>
+						<RecordFinderProvider>
+							<CoverSizeField />
+							<Collection records={seed([rainbows, blues])} folders={seed(FOLDERS)} />
+						</RecordFinderProvider>
 					</FolderActionsProvider>
 				</CollectionSettingsProvider>
 			</UIProvider>
@@ -157,7 +149,7 @@ it('hides the optional columns until the user turns them on', async () => {
 
 	const manager = within(await screen.findByRole('dialog', { name: 'Manage columns' }))
 
-	for (const name of ['Folder', 'Number', 'Format', 'Record condition', 'Price']) {
+	for (const name of ['Folder', 'Number', 'Format', 'Record condition']) {
 		expect(manager.getByRole('checkbox', { name: `Show ${name}` })).not.toBeChecked()
 	}
 
@@ -166,7 +158,7 @@ it('hides the optional columns until the user turns them on', async () => {
 	expect(screen.getByText('TBD Records')).toBeInTheDocument()
 
 	expect(document.cookie).toContain(
-		encodeURIComponent('"hidden":["folder","number","format","condition","paid"]'),
+		encodeURIComponent('"hidden":["folder","number","format","condition"]'),
 	)
 })
 
@@ -175,7 +167,7 @@ it('shows the value of each optional column', () => {
 
 	const row = screen.getByText('In Rainbows').closest('tr') as HTMLElement
 
-	for (const text of ['TBD Records', 'Office', 'TBD0001', '2 × 12-inch', 'Near mint', '$18.00']) {
+	for (const text of ['TBD Records', 'Office', 'TBD0001', '2 × 12-inch', 'Near mint']) {
 		expect(within(row).getByText(text)).toBeInTheDocument()
 	}
 })
@@ -189,11 +181,11 @@ it('sorts by a header, and gives the newest first when the sort clears', () => {
 
 	press()
 
-	expect(rowTitles()).toEqual(['In Rainbows', 'Pastel Blues'])
+	expect(rowTitles()).toEqual(['Pastel Blues', 'In Rainbows'])
 
 	press()
 
-	expect(rowTitles()).toEqual(['Pastel Blues', 'In Rainbows'])
+	expect(rowTitles()).toEqual(['In Rainbows', 'Pastel Blues'])
 
 	press()
 
@@ -223,7 +215,7 @@ it('starts with the newest first, which the header of the date turns', () => {
 })
 
 it('sorts by the header of a press with Shift, because the setting has one key', () => {
-	setup({ view: 'grid', sort: { by: 'artist', direction: 'asc' } })
+	setup({ view: 'grid', sort: { by: 'artist', direction: 'desc' } })
 
 	expect(rowTitles()).toEqual(['In Rainbows', 'Pastel Blues'])
 

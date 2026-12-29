@@ -7,7 +7,6 @@ import { useSharedId } from '../../hooks/use-shared-id'
 import { useHeldFolders } from '../../queries/folders-queries'
 import type { VinylRecord } from '../../types'
 import type { ColumnId } from '../../utilities/collection-settings'
-import { coverUrl } from '../../utilities/cover-url'
 import type { RecordSection } from '../../utilities/record-sections'
 import type { RecordSort, SortKey } from '../../utilities/record-sort'
 import { NEWEST_FIRST, PRIVATE_KEY } from '../../utilities/record-sort'
@@ -40,7 +39,7 @@ function selectColumn(onPhone: boolean): GridColumn<VinylRecord> {
 function PhoneCover({ record: { cover }, picked }: { record: VinylRecord; picked?: boolean }) {
 	return (
 		<span className="relative block size-full">
-			<CoverArt src={cover && coverUrl(cover, 250)} className="size-full" />
+			<CoverArt src={cover?.thumbnail} className="size-full" />
 
 			{picked !== undefined && <PickMark picked={picked} className="absolute end-1 top-1 size-5" />}
 		</span>

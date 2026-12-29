@@ -3,169 +3,156 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { createFolder, fetchFolders, orderFolders } from '../../api/folders-api'
-import { fetchRecords } from '../../api/records-api'
-import { folderKeys, useOrderFolders, useRestoreFolder } from '../../queries/folders-queries'
+import { createFolder, fetchFolders, renameFolder } from '../../api/folders-api'
+import { fetchRecords, moveRecords } from '../../api/records-api'
+import {
+	folderKeys,
+	useAddFolder,
+	useMoveRecords,
+	useRenameFolder,
+	useRestoreFolder,
+} from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
 import { FOLDERS, makeRecord } from '../fixtures'
 
-vi.mock('../../api/records-api', () => ({ fetchRecords: vi.fn() }))
+vi.mock('../../api/records-api', () => ({ fetchRecords: vi.fn(), moveRecords: vi.fn() }))
 
 vi.mock('../../api/folders-api', () => ({
 	createFolder: vi.fn(),
 	fetchFolders: vi.fn(),
-	orderFolders: vi.fn(),
+	renameFolder: vi.fn(),
 }))
 
 const [living, office] = FOLDERS as [VinylFolder, VinylFolder]
 
+const attic: VinylFolder = { id: 'new', name: 'Attic' }
+
+const loose = makeRecord({ id: 'loose' })
+
 beforeEach(() => {
-	for (const call of [createFolder, fetchFolders, orderFolders]) vi.mocked(call).mockReset()
+	vi.mocked(createFolder).mockReset().mockResolvedValue(attic)
+
+	vi.mocked(fetchFolders).mockReset().mockResolvedValue(FOLDERS)
+
+	vi.mocked(renameFolder).mockReset().mockResolvedValue()
+
+	vi.mocked(fetchRecords).mockReset()
+
+	vi.mocked(moveRecords).mockReset().mockResolvedValue()
 })
 
 /** A client with the folders and `records`, and a hook that reads it. */
-function setup<Result>(useHook: () => Result, records = [makeRecord()]) {
+function setup<Result>(useHook: () => Result, records = [loose]) {
 	const client = new QueryClient()
 
 	client.setQueryData(folderKeys.list, FOLDERS)
 
 	client.setQueryData(recordKeys.list, records)
 
-	const invalidate = vi.spyOn(client, 'invalidateQueries')
-
 	const wrapper = ({ children }: { children: ReactNode }) => (
 		<QueryClientProvider client={client}>{children}</QueryClientProvider>
 	)
 
-	return { client, invalidate, hook: renderHook(useHook, { wrapper }).result }
+	return {
+		client,
+		hook: renderHook(useHook, { wrapper }).result,
+		/** The folder of each cached record. */
+		placed: () =>
+			client.getQueryData<VinylRecord[]>(recordKeys.list)?.map(({ folderId }) => folderId),
+	}
 }
 
-it('shows an order at once, and reads the folders again only after the last move', async () => {
-	const answers: (() => void)[] = []
-
-	vi.mocked(orderFolders).mockImplementation(
-		() => new Promise((resolve) => answers.push(() => resolve([]))),
-	)
-
-	const { client, invalidate, hook } = setup(useOrderFolders)
-
-	act(() => {
-		hook.current.mutate([office, living])
-
-		hook.current.mutate([living, office])
-	})
-
-	await waitFor(() => expect(orderFolders).toHaveBeenCalledExactlyOnceWith(['office', 'living']))
-
-	await act(async () => answers[0]?.())
-
-	await waitFor(() => expect(orderFolders).toHaveBeenLastCalledWith(['living', 'office']))
-
-	expect(client.getQueryData(folderKeys.list)).toEqual([living, office])
-
-	expect(invalidate).not.toHaveBeenCalled()
-
-	await act(async () => answers[1]?.())
-
-	await waitFor(() =>
-		expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: folderKeys.list }),
-	)
-})
-
-it('makes a removed folder again in its place, with the records that are still in no folder', async () => {
-	vi.mocked(createFolder).mockResolvedValue({ id: 'new', name: 'Attic' })
-
-	vi.mocked(orderFolders).mockResolvedValue([])
-
-	const { client, hook } = setup(useRestoreFolder, [
-		makeRecord({ id: 'loose' }),
+it('makes a removed folder again by its name, with the records that are still in no folder', async () => {
+	const { client, hook, placed } = setup(useRestoreFolder, [
+		loose,
 		makeRecord({ id: 'moved', folderId: 'office' }),
 		makeRecord({ id: 'other' }),
 	])
 
 	await act(() =>
-		hook.current.mutateAsync({ name: 'Attic', index: 1, recordIds: ['loose', 'moved'] }),
+		hook.current.mutateAsync({ name: 'Attic', records: [loose, makeRecord({ id: 'moved' })] }),
 	)
 
-	expect(createFolder).toHaveBeenCalledExactlyOnceWith({ name: 'Attic', recordIds: ['loose'] })
+	expect(moveRecords).toHaveBeenCalledExactlyOnceWith([loose], 'new')
 
-	await waitFor(() =>
-		expect(orderFolders).toHaveBeenCalledExactlyOnceWith(['living', 'new', 'office']),
-	)
+	expect(client.getQueryData(folderKeys.list)).toEqual([attic, living, office])
 
-	expect(client.getQueryData(folderKeys.list)).toEqual([
-		living,
-		{ id: 'new', name: 'Attic' },
-		office,
-	])
-
-	expect(
-		client.getQueryData<VinylRecord[]>(recordKeys.list)?.map(({ folderId }) => folderId),
-	).toEqual(['new', 'office', undefined])
+	expect(placed()).toEqual(['new', 'office', undefined])
 })
 
 it('reads the lists again for a folder that comes back after the user leaves the collection', async () => {
-	vi.mocked(createFolder).mockResolvedValue({ id: 'new', name: 'Attic' })
+	vi.mocked(fetchRecords).mockResolvedValue([loose])
 
-	vi.mocked(orderFolders).mockResolvedValue([])
-
-	vi.mocked(fetchFolders).mockResolvedValue(FOLDERS)
-
-	vi.mocked(fetchRecords).mockResolvedValue([
-		makeRecord({ id: 'loose' }),
-		makeRecord({ id: 'moved', folderId: 'office' }),
-	])
-
-	const { client, hook } = setup(useRestoreFolder)
+	const { client, hook, placed } = setup(useRestoreFolder)
 
 	client.clear()
 
-	await act(() =>
-		hook.current.mutateAsync({ name: 'Attic', index: 1, recordIds: ['loose', 'moved'] }),
-	)
+	await act(() => hook.current.mutateAsync({ name: 'Attic', records: [loose] }))
 
-	expect(createFolder).toHaveBeenCalledExactlyOnceWith({ name: 'Attic', recordIds: ['loose'] })
+	expect(client.getQueryData(folderKeys.list)).toEqual([attic, living, office])
 
-	await waitFor(() =>
-		expect(orderFolders).toHaveBeenCalledExactlyOnceWith(['living', 'new', 'office']),
-	)
-
-	expect(client.getQueryData(folderKeys.list)).toEqual([
-		living,
-		{ id: 'new', name: 'Attic' },
-		office,
-	])
-
-	expect(
-		client.getQueryData<VinylRecord[]>(recordKeys.list)?.map(({ folderId }) => folderId),
-	).toEqual(['new', 'office'])
+	expect(placed()).toEqual(['new'])
 })
 
 it('keeps each folder when two come back at once', async () => {
-	const answers: (() => void)[] = []
+	vi.mocked(createFolder).mockImplementation(async (name) => ({ id: name, name }))
 
-	vi.mocked(createFolder).mockImplementation(
-		({ name }) => new Promise((resolve) => answers.push(() => resolve({ id: name, name }))),
-	)
-
-	vi.mocked(orderFolders).mockResolvedValue([])
-
-	const { hook } = setup(useRestoreFolder)
+	const { client, hook } = setup(useRestoreFolder)
 
 	act(() => {
-		hook.current.mutate({ name: 'Attic', index: 0, recordIds: [] })
+		hook.current.mutate({ name: 'Attic', records: [] })
 
-		hook.current.mutate({ name: 'Cellar', index: 1, recordIds: [] })
-	})
-
-	await waitFor(() => expect(createFolder).toHaveBeenCalledTimes(2))
-
-	await act(async () => {
-		for (const answer of answers) answer()
+		hook.current.mutate({ name: 'Cellar', records: [] })
 	})
 
 	await waitFor(() =>
-		expect(orderFolders).toHaveBeenLastCalledWith(['Attic', 'Cellar', 'living', 'office']),
+		expect(client.getQueryData<VinylFolder[]>(folderKeys.list)?.map(({ name }) => name)).toEqual([
+			'Attic',
+			'Cellar',
+			'Living room',
+			'Office',
+		]),
 	)
+})
+
+it('sorts a folder with a new name', async () => {
+	const { client, hook } = setup(useRenameFolder)
+
+	await act(() => hook.current.mutateAsync({ ...living, name: 'Shelf' }))
+
+	expect(client.getQueryData(folderKeys.list)).toEqual([office, { ...living, name: 'Shelf' }])
+})
+
+it('keeps a new folder, and tells it, when the records do not move into it', async () => {
+	vi.mocked(moveRecords).mockRejectedValue(new Error('busy'))
+
+	const { client, hook, placed } = setup(useAddFolder)
+
+	const added = await act(() => hook.current.mutateAsync({ name: 'Attic', records: [loose] }))
+
+	expect(added).toEqual({ folder: attic, moved: false })
+
+	expect(client.getQueryData(folderKeys.list)).toContainEqual(attic)
+
+	expect(placed()).toEqual([undefined])
+})
+
+it('moves a long list in parts, and keeps the parts that moved after a failure', async () => {
+	const records = Array.from({ length: 25 }, (_, index) => makeRecord({ id: `${index}` }))
+
+	vi.mocked(moveRecords)
+		.mockResolvedValueOnce()
+		.mockResolvedValueOnce()
+		.mockRejectedValueOnce(new Error('busy'))
+
+	const { hook, placed } = setup(useMoveRecords, records)
+
+	await act(async () => {
+		await expect(hook.current.mutateAsync({ records, folderId: 'office' })).rejects.toThrow('busy')
+	})
+
+	expect(vi.mocked(moveRecords).mock.calls.map(([part]) => part.length)).toEqual([10, 10, 5])
+
+	expect(placed()?.filter((folderId) => folderId === 'office')).toHaveLength(20)
 })

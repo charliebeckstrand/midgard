@@ -7,7 +7,6 @@ import { folderName } from '../../utilities/folders'
 import { GRADES } from '../../utilities/grades'
 import { formatDiscs } from '../../utilities/pressing-text'
 import { recordYear } from '../../utilities/record-sort'
-import { Price } from '../price'
 import { CoverCell } from './cover-cell'
 
 type RecordColumn = GridColumn<VinylRecord> & { id: ColumnId }
@@ -53,13 +52,6 @@ export function gridColumns(
 			'Record condition',
 			({ mediaCondition }) => mediaCondition && GRADES[mediaCondition],
 		),
-		{
-			id: 'paid',
-			title: 'Price',
-			// The code of the currency, because a `$` names more than one.
-			value: ({ price }) => price && `${price.amount} ${price.currency}`,
-			cell: ({ price }) => price && <Price price={price} />,
-		},
 		{
 			id: 'rating',
 			title: 'Rating',

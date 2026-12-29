@@ -4,26 +4,22 @@ import type { QueryClient } from '@tanstack/react-query'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Seed } from 'shared/queries'
 import { seededQuery } from 'shared/queries'
-import {
-	createFolder,
-	fetchFolders,
-	moveRecords,
-	orderFolders,
-	removeFolder,
-	renameFolder,
-} from '../api/folders-api'
-import { fetchRecords } from '../api/records-api'
+import { createFolder, fetchFolders, removeFolder, renameFolder } from '../api/folders-api'
+import { fetchRecords, moveRecords } from '../api/records-api'
 import { fetchSharedFolders } from '../api/shared-api'
 import { useServerLists } from '../hooks/use-server-lists'
 import { useSharedId } from '../hooks/use-shared-id'
-import type { FolderDraft, VinylFolder, VinylRecord } from '../types'
+import type { VinylFolder, VinylRecord } from '../types'
+import { NO_FOLDER, recordsIn, sortFolders } from '../utilities/folders'
+import { succeeds } from '../utilities/succeeds'
+import { sendInParts } from './in-parts'
 import { recordKeys } from './records-queries'
+import { REFRESH_TIME } from './refresh-time'
 import { useHeld } from './use-held'
 
 /** The keys of the folders, in one place, so a reader and a writer name the same entry. */
 export const folderKeys = {
 	list: ['folders'] as const,
-	order: ['folder-order'] as const,
 	shared: (id: string) => ['shared', id, 'folders'] as const,
 }
 
@@ -34,7 +30,7 @@ function useListKey() {
 	return sharedId === undefined ? folderKeys.list : folderKeys.shared(sharedId)
 }
 
-/** Each folder of the collection on the page, in the order of its owner. `initial` is the list that the page read on the server (see `seededQuery`). */
+/** Each folder of the collection on the page, by name. `initial` is the list that the page read on the server (see `seededQuery`). */
 export function useFolders(initial: Seed<VinylFolder[]>) {
 	const sharedId = useSharedId()
 
@@ -42,6 +38,7 @@ export function useFolders(initial: Seed<VinylFolder[]>) {
 		queryKey: useListKey(),
 		queryFn: ({ signal }) =>
 			sharedId === undefined ? fetchFolders(signal) : fetchSharedFolders(sharedId, signal),
+		refetchInterval: REFRESH_TIME,
 		...seededQuery(initial),
 	})
 }
@@ -51,33 +48,72 @@ export function useHeldFolders(): VinylFolder[] | undefined {
 	return useHeld(useListKey(), useServerLists()?.folders.data)
 }
 
-/** Changes the cached folders, when the page has them. */
+/** Changes the cached folders, when the page has them, and keeps them by name. */
 function changeFolders(client: QueryClient, change: (folders: VinylFolder[]) => VinylFolder[]) {
-	client.setQueryData<VinylFolder[]>(folderKeys.list, (folders) => folders && change(folders))
-}
-
-/** Puts the cached records that match in a folder, or in none. */
-function refileRecords(
-	client: QueryClient,
-	matches: (record: VinylRecord) => boolean,
-	folderId: string | undefined,
-) {
-	client.setQueryData<VinylRecord[]>(recordKeys.list, (records) =>
-		records?.map((record) => (matches(record) ? { ...record, folderId } : record)),
+	client.setQueryData<VinylFolder[]>(
+		folderKeys.list,
+		(folders) => folders && sortFolders(change(folders)),
 	)
 }
 
-/** Adds a folder after the others, and moves the records of the draft into it. The form shows the error. */
+/** Records and the folder that they go to, or `null` for none. */
+export type RecordMove = { records: readonly VinylRecord[]; folderId: string | null }
+
+/** Moves records on Discogs and in the cached list. */
+function moveAll(client: QueryClient, { records, folderId }: RecordMove): Promise<void> {
+	return sendInParts(
+		records,
+		(part) => moveRecords(part, folderId),
+		(part) => {
+			const ids = new Set(part.map(({ id }) => id))
+
+			client.setQueryData<VinylRecord[]>(recordKeys.list, (held) =>
+				held?.map((record) =>
+					ids.has(record.id) ? { ...record, folderId: folderId ?? undefined } : record,
+				),
+			)
+		},
+	)
+}
+
+/** Moves records to a folder, or out of any. */
+export function useMoveRecords() {
+	const client = useQueryClient()
+
+	return useMutation({ mutationFn: (move: RecordMove) => moveAll(client, move) })
+}
+
+/** Makes a folder on Discogs and in the cached list. */
+async function addFolder(client: QueryClient, name: string): Promise<VinylFolder> {
+	const folder = await createFolder(name)
+
+	changeFolders(client, (folders) => [...folders, folder])
+
+	return folder
+}
+
+/** A new folder, and the records that move into it. */
+export type FolderDraft = { name: string; records: readonly VinylRecord[] }
+
+/** What an add did: the new folder, and whether each record of the draft is in it. */
+export type AddedFolder = { folder: VinylFolder; moved: boolean }
+
+/**
+ * Adds a folder, and moves the records of the draft into it. The form shows the
+ * error of the folder. After the folder is there, a move that fails is no error
+ * of the form, because a second try would make a second folder.
+ */
 export function useAddFolder() {
 	const client = useQueryClient()
 
 	return useMutation({
 		meta: { inlineError: true },
-		mutationFn: (draft: FolderDraft) => createFolder(draft),
-		onSuccess: (folder, { recordIds = [] }) => {
-			changeFolders(client, (folders) => [...folders, folder])
+		mutationFn: async ({ name, records }: FolderDraft): Promise<AddedFolder> => {
+			const folder = await addFolder(client, name)
 
-			refileRecords(client, ({ id }) => recordIds.includes(id), folder.id)
+			const moved = await succeeds(moveAll(client, { records, folderId: folder.id }))
+
+			return { folder, moved }
 		},
 	})
 }
@@ -89,65 +125,38 @@ export function useRenameFolder() {
 	return useMutation({
 		meta: { inlineError: true },
 		mutationFn: (folder: VinylFolder) => renameFolder(folder),
-		onSuccess: (stored) =>
+		onSuccess: (_result, renamed) =>
 			changeFolders(client, (folders) =>
-				folders.map((folder) => (folder.id === stored.id ? stored : folder)),
+				folders.map((folder) => (folder.id === renamed.id ? renamed : folder)),
 			),
 	})
 }
 
-/**
- * Puts the folders in an order. The cache takes the order before the request
- * answers, so the row stays where the user drops it.
- *
- * Each step of a keyboard move is a mutation. The mutations share one scope, so
- * their requests run one at a time, in the order of the moves. The last one
- * reads the folders again, and no sooner, because that read would undo a move in
- * flight. It also gives back the stored order after a request that failed.
- */
-export function useOrderFolders() {
-	const client = useQueryClient()
-
-	return useMutation({
-		scope: { id: 'folder-order' },
-		mutationKey: folderKeys.order,
-		mutationFn: (folders: VinylFolder[]) => orderFolders(folders.map(({ id }) => id)),
-		onMutate: async (folders) => {
-			// A read that lands after the move would overwrite it.
-			await client.cancelQueries({ queryKey: folderKeys.list })
-
-			changeFolders(client, () => folders)
-		},
-		onSettled: () => {
-			if (client.isMutating({ mutationKey: folderKeys.order }) === 1) {
-				void client.invalidateQueries({ queryKey: folderKeys.list })
-			}
-		},
-	})
-}
-
-/** Removes a folder. Its records stay, in no folder. */
+/** Removes a folder. Its records stay, in no folder. They move out first, because Discogs refuses to remove a folder with a record. */
 export function useRemoveFolder() {
 	const client = useQueryClient()
 
 	return useMutation({
-		mutationFn: ({ id }: VinylFolder) => removeFolder(id),
-		onSuccess: (_result, { id }) => {
-			changeFolders(client, (folders) => folders.filter((folder) => folder.id !== id))
+		mutationFn: async ({
+			folder: { id },
+			records,
+		}: {
+			folder: VinylFolder
+			records: readonly VinylRecord[]
+		}) => {
+			await moveAll(client, { records, folderId: null })
 
-			refileRecords(client, ({ folderId }) => folderId === id, undefined)
+			await removeFolder(id)
+
+			changeFolders(client, (folders) => folders.filter((folder) => folder.id !== id))
 		},
 	})
 }
 
-/** A folder that the user removed: its name, its place, and the records that it had. */
-export type RemovedFolder = { name: string; index: number; recordIds: string[] }
-
 /**
- * Makes a removed folder again, in its old place, with its old records. A record
- * that the user moved to another folder since then stays there. The folder gets
- * a new id, because Mimir gives each folder its id. Its place is a request of its
- * own, so a failure there does not ask the user to make the folder again.
+ * Makes a removed folder again, with its old records. A record that the user
+ * moved to another folder since then stays there. The folder gets a new id,
+ * because Discogs gives each folder its id.
  *
  * The toast that asks for this stays when the user leaves the collection, and
  * the cache drops the two lists. This then reads them again and keeps them, so
@@ -156,47 +165,20 @@ export type RemovedFolder = { name: string; index: number; recordIds: string[] }
 export function useRestoreFolder() {
 	const client = useQueryClient()
 
-	const { mutate: order } = useOrderFolders()
-
 	return useMutation({
-		mutationFn: async ({ name, recordIds }: RemovedFolder) => {
-			const [records, folders] = await Promise.all([
+		mutationFn: async ({ name, records }: FolderDraft) => {
+			const [held] = await Promise.all([
 				client.ensureQueryData({ queryKey: recordKeys.list, queryFn: () => fetchRecords() }),
 				client.ensureQueryData({ queryKey: folderKeys.list, queryFn: () => fetchFolders() }),
 			])
 
-			const loose = records.filter(({ id, folderId }) => recordIds.includes(id) && !folderId)
+			const ids = new Set(records.map(({ id }) => id))
 
-			const folder = await createFolder({ name, recordIds: loose.map(({ id }) => id) })
+			const loose = recordsIn(NO_FOLDER, held).filter(({ id }) => ids.has(id))
 
-			return { folder, folders }
+			const { id: folderId } = await addFolder(client, name)
+
+			await moveAll(client, { records: loose, folderId })
 		},
-		onSuccess: ({ folder, folders }, { index, recordIds }) => {
-			refileRecords(client, ({ id, folderId }) => recordIds.includes(id) && !folderId, folder.id)
-
-			// The list can change while the request runs, such as by the Undo of another deletion.
-			const others = client.getQueryData<VinylFolder[]>(folderKeys.list) ?? folders
-
-			const next = others.toSpliced(index, 0, folder)
-
-			// The order writes the cache one step later, and another answer can come before that.
-			changeFolders(client, () => next)
-
-			order(next)
-		},
-	})
-}
-
-/** Records and the folder that they go to, or `null` for none. */
-export type RecordMove = { ids: string[]; folderId: string | null }
-
-/** Moves records to a folder, or out of any. */
-export function useMoveRecords() {
-	const client = useQueryClient()
-
-	return useMutation({
-		mutationFn: ({ ids, folderId }: RecordMove) => moveRecords(ids, folderId),
-		onSuccess: (_result, { ids, folderId }) =>
-			refileRecords(client, ({ id }) => ids.includes(id), folderId ?? undefined),
 	})
 }

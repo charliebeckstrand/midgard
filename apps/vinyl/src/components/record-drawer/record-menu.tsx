@@ -1,4 +1,4 @@
-import { EllipsisVertical, FolderInput, Image, Pencil, Trash } from 'lucide-react'
+import { EllipsisVertical, FolderInput, Pencil, Trash } from 'lucide-react'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSub, MenuTrigger } from 'ui/menu'
@@ -9,12 +9,11 @@ import { MoveItems } from '../folder-items'
 export type RecordMenuProps = {
 	record: VinylRecord
 	onEdit: () => void
-	onChooseCover: () => void
 	onRemove: () => void
 }
 
 /** What a person can do with an open record. */
-export function RecordMenu({ record, onEdit, onChooseCover, onRemove }: RecordMenuProps) {
+export function RecordMenu({ record, onEdit, onRemove }: RecordMenuProps) {
 	return (
 		<Menu placement="bottom-end">
 			<MenuTrigger>
@@ -27,11 +26,6 @@ export function RecordMenu({ record, onEdit, onChooseCover, onRemove }: RecordMe
 				<MenuItem onAction={onEdit}>
 					<Icon icon={<Pencil />} />
 					<MenuLabel>Edit</MenuLabel>
-				</MenuItem>
-
-				<MenuItem onAction={onChooseCover}>
-					<Icon icon={<Image />} />
-					<MenuLabel>Choose cover</MenuLabel>
 				</MenuItem>
 
 				<MenuSub label="Move to folder" icon={<FolderInput />}>

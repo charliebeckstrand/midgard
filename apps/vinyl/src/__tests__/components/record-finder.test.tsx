@@ -13,7 +13,7 @@ import { HeaderFinder, RecordFinderProvider, StartFinder } from '../../component
 import '../../components/record-finder/finder-panels'
 import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
-import type { Album, FullRecord, VinylRecord } from '../../types'
+import type { Album, VinylRecord } from '../../types'
 import { FOLDERS, makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('next/navigation', () => ({
@@ -69,7 +69,7 @@ beforeEach(() => {
 
 	vi.mocked(fetchAlbum).mockReset().mockResolvedValue(makeAlbum())
 
-	vi.mocked(createRecord).mockReset().mockResolvedValue(makeRecord())
+	vi.mocked(createRecord).mockReset().mockResolvedValue('r1')
 
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
 })
@@ -288,6 +288,22 @@ describe('the search', () => {
 		expect(screen.getAllByRole('option')).toHaveLength(1)
 	})
 
+	it('has the credit of Discogs under the albums, and not under the collection', async () => {
+		setup()
+
+		await search('kid a')
+
+		const credit = () => screen.queryByRole('link', { name: 'Data provided by Discogs.' })
+
+		await waitFor(() =>
+			expect(credit()).toHaveAttribute('href', 'https://www.discogs.com/search/?q=kid+a&type=all'),
+		)
+
+		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
+
+		expect(credit()).toBeNull()
+	})
+
 	it('takes no press on the scanner while the reader types again after a search with no albums', async () => {
 		vi.mocked(searchCatalog).mockResolvedValue([])
 
@@ -313,7 +329,7 @@ describe('the search', () => {
 		await search('rainbows')
 
 		expect(
-			await screen.findByRole('option', { name: /MusicBrainz is busy\. ?Trying again/ }),
+			await screen.findByRole('option', { name: /Discogs is busy\. ?Trying again/ }),
 		).toBeInTheDocument()
 
 		expect(screen.getAllByRole('option')).toHaveLength(1)
@@ -394,7 +410,7 @@ describe('a scan', () => {
 
 		await waitFor(() => expect(screen.queryByText('Added')).toBeNull())
 
-		expect(removeRecords).toHaveBeenCalledExactlyOnceWith(['r1'])
+		expect(removeRecords).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ id: 'r1' })])
 	})
 
 	it('starts the next visit to the scanner with no card', async () => {
@@ -420,7 +436,7 @@ describe('a scan', () => {
 	})
 
 	it('starts the next visit with no card when an add ends after the artist link', async () => {
-		let answer: (record: FullRecord) => void = () => {}
+		let answer: (id: string) => void = () => {}
 
 		vi.mocked(createRecord).mockReturnValue(
 			new Promise((resolve) => {
@@ -440,7 +456,7 @@ describe('a scan', () => {
 
 		fireEvent.click(screen.getByRole('link', { name: 'Radiohead' }))
 
-		await act(async () => answer(makeRecord()))
+		await act(async () => answer('r1'))
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
@@ -510,7 +526,7 @@ describe('a scan', () => {
 
 		expect(await screen.findByRole('combobox')).toHaveValue(BARCODE)
 
-		expect(await screen.findByRole('option', { name: /MusicBrainz is busy/ })).toBeInTheDocument()
+		expect(await screen.findByRole('option', { name: /Discogs is busy/ })).toBeInTheDocument()
 	})
 
 	it('goes on in the search when more than one album has the barcode', async () => {
@@ -577,7 +593,7 @@ describe('a scan', () => {
 })
 
 describe('the search of the collection', () => {
-	const kidA = makeRecord({ id: 'r2', title: 'Kid A', cover: undefined, year: 2000 })
+	const kidA = makeRecord({ id: 'r2', title: 'Kid A', cover: undefined, releasedOn: '2000' })
 
 	it('lists the records at once, and shows the one that the reader picks', async () => {
 		setup(<HeaderFinder />, [makeRecord(), kidA])
@@ -627,17 +643,16 @@ describe('the search of the collection', () => {
 
 		fireEvent.click(await screen.findByRole('button', { name: 'Remove' }))
 
-		await waitFor(() => expect(removeRecords).toHaveBeenCalledExactlyOnceWith(['r2']))
+		await waitFor(() => expect(removeRecords).toHaveBeenCalledExactlyOnceWith([kidA]))
 
 		expect(await screen.findByRole('combobox', { name: 'Search collection' })).toBeInTheDocument()
 
 		await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
 	})
 
-	it.each([
-		['Edit', 'Edit record'],
-		['Choose cover', 'Choose cover'],
-	])('opens "%s" over the record, and goes back to it', async (action, name) => {
+	it('opens the form over the record, and goes back to it', async () => {
+		const name = 'Edit record'
+
 		setup(<HeaderFinder />, [kidA])
 
 		await search('kid')
@@ -648,7 +663,7 @@ describe('the search of the collection', () => {
 
 		fireEvent.click(await screen.findByRole('button', { name: 'Record actions' }))
 
-		fireEvent.click(await screen.findByRole('menuitem', { name: action }))
+		fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }))
 
 		fireEvent.keyDown(await screen.findByRole('dialog', { name }), { key: 'Escape' })
 

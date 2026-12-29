@@ -1,55 +1,36 @@
-import { unwrap } from 'shared/auth'
-import { createMimirClient } from 'shared/mimir'
-import type {
-	FullRecord,
-	ImportedRecord,
-	RecordDraft,
-	SavedTracks,
-	Track,
-	VinylRecord,
-} from '../types'
+import type { RecordChange, RecordRef, VinylRecord } from '../types'
+import { readAnswer, sendChange } from './read-answer'
 
-/** The calls of the browser to the collection. The gateway sends them to Mimir, in asgard. */
-const mimir = createMimirClient()
+/** The calls of the browser to the collection. The route handlers of the app (`app/api/collection`) send them to Discogs. */
 
 /** Each record of the collection, the newest first. */
 export function fetchRecords(signal?: AbortSignal): Promise<VinylRecord[]> {
-	return unwrap(mimir.GET('/api/vinyl', { signal }))
+	return readAnswer('/api/collection/records', { signal })
 }
 
-/** One record with its tracks. */
-export function fetchRecord(id: string, signal?: AbortSignal): Promise<FullRecord> {
-	return unwrap(mimir.GET('/api/vinyl/{id}', { params: { path: { id } }, signal }))
+/** Adds a pressing to a folder, or to none, and gives the id of the new record. */
+export async function createRecord(add: { releaseId: string; folderId?: string }): Promise<string> {
+	const { id } = await sendChange<{ id: string }>('POST', 'records', add)
+
+	return id
 }
 
-/** The tracks of each record that has any. */
-export function fetchTracks(signal?: AbortSignal): Promise<SavedTracks[]> {
-	return unwrap(mimir.GET('/api/vinyl/tracks', { signal }))
+/** The part of a record that Discogs needs to find it. */
+function toRef({ id, releaseId, folderId }: RecordRef): RecordRef {
+	return { id, releaseId, folderId }
 }
 
-/** Replaces the tracks of a record, and no other field. */
-export async function saveTracks(id: string, tracks: Track[]): Promise<void> {
-	await unwrap(mimir.PUT('/api/vinyl/{id}/tracks', { params: { path: { id } }, body: { tracks } }))
+/** Writes the fields of `change`, and no other one. */
+export function saveRecord(record: RecordRef, change: RecordChange): Promise<void> {
+	return sendChange('POST', 'records/change', { record: toRef(record), change })
 }
 
-/** Adds one record and gives back the stored one. */
-export function createRecord(draft: RecordDraft): Promise<FullRecord> {
-	return unwrap(mimir.POST('/api/vinyl', { body: draft }))
+/** Moves records to a folder, or out of any with `null`. It takes `RECORDS_LIMIT` records at most. */
+export function moveRecords(records: readonly RecordRef[], folderId: string | null): Promise<void> {
+	return sendChange('POST', 'records/move', { records: records.map(toRef), folderId })
 }
 
-/** Adds many records in one change, and gives back their ids in the same order. */
-export async function importRecords(records: ImportedRecord[]): Promise<string[]> {
-	const { ids } = await unwrap(mimir.POST('/api/vinyl/import', { body: { records } }))
-
-	return ids
-}
-
-/** Replaces each field of a record but its folder, and gives back the stored record. */
-export function saveRecord(id: string, draft: RecordDraft): Promise<FullRecord> {
-	return unwrap(mimir.PUT('/api/vinyl/{id}', { params: { path: { id } }, body: draft }))
-}
-
-/** Removes records. */
-export async function removeRecords(ids: string[]): Promise<void> {
-	await unwrap(mimir.POST('/api/vinyl/remove', { body: { ids } }))
+/** Removes records. It takes `RECORDS_LIMIT` records at most. */
+export function removeRecords(records: readonly RecordRef[]): Promise<void> {
+	return sendChange('POST', 'records/remove', { records: records.map(toRef) })
 }

@@ -7,36 +7,37 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
-import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
-	fetchRecord: vi.fn(),
 	fetchRecords: vi.fn(),
-	fetchTracks: vi.fn(() => new Promise(() => {})),
 	removeRecords: vi.fn(),
 	saveRecord: vi.fn(),
 }))
 
-vi.mock('../../api/catalog-api', () => ({ fetchCoveredPressings: vi.fn(async () => []) }))
-
-vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []) }))
+vi.mock('../../api/catalog-api', () => ({ fetchRelease: vi.fn(() => new Promise(() => {})) }))
 
 vi.mock('next/navigation', () => import('../next-address'))
 
 const records = [
-	makeRecord({ id: 'r1', title: 'In Rainbows', year: 2007, genres: ['alternative rock'] }),
+	makeRecord({ id: 'r1', title: 'In Rainbows', releasedOn: '2007', genres: ['alternative rock'] }),
 	makeRecord({
 		id: 'r2',
 		title: 'Pastel Blues',
 		artist: 'Nina Simone',
 		artists: [{ id: 'nina', name: 'Nina Simone' }],
-		year: 1965,
+		releasedOn: '1965',
 		genres: ['jazz'],
 	}),
-	makeRecord({ id: 'r3', title: 'Rumours', artist: 'Fleetwood Mac', year: 1977, genres: ['rock'] }),
+	makeRecord({
+		id: 'r3',
+		title: 'Rumours',
+		artist: 'Fleetwood Mac',
+		releasedOn: '1977',
+		genres: ['rock'],
+	}),
 ]
 
 beforeEach(() => {
@@ -55,11 +56,9 @@ function setup(address = '/') {
 			<UIProvider>
 				<CollectionSettingsProvider cookie={undefined}>
 					<FolderActionsProvider>
-						<ImportProvider>
-							<RecordFinderProvider>
-								<Collection records={seed(records)} folders={seed(FOLDERS)} />
-							</RecordFinderProvider>
-						</ImportProvider>
+						<RecordFinderProvider>
+							<Collection records={seed(records)} folders={seed(FOLDERS)} />
+						</RecordFinderProvider>
 					</FolderActionsProvider>
 				</CollectionSettingsProvider>
 			</UIProvider>

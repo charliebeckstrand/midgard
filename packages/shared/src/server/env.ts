@@ -39,3 +39,21 @@ export function writeNextEnv(conf: Record<string, unknown>): void {
 		__NEXT_PRIVATE_STANDALONE_CONFIG: JSON.stringify(conf),
 	})
 }
+
+/**
+ * The token of the Discogs account whose collection the vinyl app shows, from
+ * `DISCOGS_TOKEN`. Outside production it can be `undefined`, so that a proxy can
+ * add the token to a request that has none.
+ *
+ * @remarks It is a function, because `next build` loads the routes of an app
+ * without the token.
+ */
+export function discogsToken(): string | undefined {
+	const token = process.env.DISCOGS_TOKEN || undefined
+
+	if (!token && process.env.NODE_ENV === 'production') {
+		throw new Error('DISCOGS_TOKEN is not set: Discogs gives no collection without a token.')
+	}
+
+	return token
+}

@@ -2,11 +2,8 @@
 
 import { useState } from 'react'
 import { inPlaceClick } from 'shared/in-place-click'
-import { cn } from 'ui/core'
-import { Lightbox, LightboxTrigger } from 'ui/lightbox'
 import { Link } from 'ui/link'
 import { Rating } from 'ui/rating'
-import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { useSharedId } from '../../hooks/use-shared-id'
@@ -14,9 +11,8 @@ import { useHeldFolders } from '../../queries/folders-queries'
 import { useSaveRecord } from '../../queries/records-queries'
 import { useRecordTracks } from '../../queries/tracks-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
-import { inCatalog } from '../../utilities/in-catalog'
 import { AlbumBody } from '../album-panel'
-import { COVER_EDGE } from '../cover-art'
+import { DiscogsCredit } from '../discogs-credit'
 import { ReadTracks, RecordFacts, RecordView } from '../record-view'
 
 /** The rating of the user. A press on a star saves it at once, and a save that fails gives the old one back. */
@@ -28,9 +24,8 @@ function OwnRating({ record }: { record: VinylRecord }) {
 	return (
 		<Rating
 			size="sm"
-			step={0.5}
 			value={rating || null}
-			onValueChange={(next) => save.mutate({ id: record.id, change: { rating: next ?? 0 } })}
+			onValueChange={(next) => save.mutate({ record, change: { rating: next ?? 0 } })}
 			aria-label="Your rating"
 			// The target of a star is wider than the star, so the first star is in line with the text over it.
 			className="-ms-3.75 align-middle"
@@ -40,41 +35,7 @@ function OwnRating({ record }: { record: VinylRecord }) {
 
 /** The rating of the owner of a shared collection. */
 function SharedRating({ rating }: { rating: number }) {
-	return (
-		<Rating
-			size="sm"
-			readOnly
-			step={0.5}
-			value={rating}
-			aria-label="Rating"
-			className="align-middle"
-		/>
-	)
-}
-
-/** The photos that the user took of their copy. The cover is not one of them, and opens in a viewer of its own. */
-function RecordPhotos({ photos, title }: { photos: VinylRecord['photos']; title: string }) {
-	return (
-		<Lightbox
-			photos={photos.map((photo) => ({
-				src: photo.url,
-				original: photo.originalUrl,
-				alt: `Your copy of ${title}`,
-			}))}
-			aria-label="Photos"
-			closable
-		>
-			<Flex gap="sm" wrap>
-				{photos.map((photo, index) => (
-					<LightboxTrigger
-						key={photo.key}
-						index={index}
-						className={cn('size-24 shrink-0', COVER_EDGE)}
-					/>
-				))}
-			</Flex>
-		</Lightbox>
-	)
+	return <Rating size="sm" readOnly value={rating} aria-label="Rating" className="align-middle" />
 }
 
 /** The name of a folder, as a link to the records in it. */
@@ -105,9 +66,6 @@ type RecordDetailsProps = {
 
 /** The body of a record. The list of the collection holds each part but the tracks. */
 export function RecordDetails({ record, onLeave }: RecordDetailsProps) {
-	// A record with no album in the catalog has no tracks, so nothing shows for them.
-	const tracked = inCatalog(record)
-
 	const read = useRecordTracks(record)
 
 	// Tracks that load later show in a box that keeps its height, so the panel does
@@ -127,11 +85,11 @@ export function RecordDetails({ record, onLeave }: RecordDetailsProps) {
 	return (
 		// The body does not see that a box of its own height makes it scroll. So it is a
 		// tab stop from the start, and the keyboard can scroll it.
-		<AlbumBody tabIndex={tracked && !tracksReady ? 0 : undefined}>
+		<AlbumBody tabIndex={tracksReady ? undefined : 0}>
 			<RecordView
 				title={record.title}
 				cover={record.cover}
-				tracks={tracked ? <ReadTracks {...read} /> : null}
+				tracks={<ReadTracks {...read} />}
 				tracksReady={tracksReady}
 			>
 				<Stack gap="lg">
@@ -142,7 +100,7 @@ export function RecordDetails({ record, onLeave }: RecordDetailsProps) {
 						unrated={unrated}
 					/>
 
-					{record.photos.length > 0 && <RecordPhotos photos={record.photos} title={record.title} />}
+					<DiscogsCredit path={`release/${record.releaseId}`} />
 				</Stack>
 			</RecordView>
 		</AlbumBody>

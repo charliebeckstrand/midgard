@@ -1,26 +1,12 @@
 import type { Pressing, Track, VinylRecord } from '../types'
 import { readVinylLook } from './vinyl-look'
 
-/** The names of the codes of MusicBrainz that are not a country of today. */
-const CATALOG_REGIONS: Record<string, string> = {
-	XW: 'Worldwide',
-	XE: 'Europe',
-	XC: 'Czechoslovakia',
-	XG: 'East Germany',
-	YU: 'Yugoslavia',
-	SU: 'Soviet Union',
-	CS: 'Serbia and Montenegro',
-}
+/** The countries that Discogs names by letters. */
+const COUNTRIES: Readonly<Record<string, string>> = { US: 'United States', UK: 'United Kingdom' }
 
-const COUNTRY_CODE = /^[A-Z]{2}$/
-
-const countryNames = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' })
-
-/** The name of the country of a pressing, or `undefined` for a code that has none. */
-export function countryName(code: string | undefined): string | undefined {
-	if (code === undefined || !COUNTRY_CODE.test(code)) return undefined
-
-	return CATALOG_REGIONS[code] ?? countryNames.of(code)
+/** The name of the country of a pressing. */
+export function countryName(country: string | undefined): string | undefined {
+	return country && (COUNTRIES[country] ?? country)
 }
 
 /** The parts that exist, with `separator` between them, or `undefined` when there is none. */
@@ -33,12 +19,14 @@ function capitalize(text: string): string {
 }
 
 /** What tells a pressing apart, such as `Transparent red`, or `undefined` when the catalog has no note. */
-export function pressingNote({ note }: Pressing): string | undefined {
+export function pressingNote({ note }: Pick<Pressing, 'note'>): string | undefined {
 	return note && capitalize(note)
 }
 
 /** The note of a pressing, as the color of its vinyl when it names one, and as another note when it does not. */
-export function splitNote(pressing: Pressing): Pick<VinylRecord, 'color' | 'pressing'> {
+export function splitNote(
+	pressing: Pick<Pressing, 'note'>,
+): Pick<VinylRecord, 'color' | 'pressing'> {
 	const note = pressingNote(pressing)
 
 	return readVinylLook(pressing.note) === undefined ? { pressing: note } : { color: note }
@@ -89,14 +77,14 @@ export function sortPressings(pressings: readonly Pressing[], country?: string):
 
 /** The discs of a record, such as `2 × 12-inch`, or `undefined` when their size is not known. */
 export function formatDiscs(format: VinylRecord['format'], discs = 1): string | undefined {
-	if (format === undefined || format === 'other') return undefined
+	if (format === undefined) return undefined
 
 	return discs > 1 ? `${discs} × ${format}` : format
 }
 
-/** The genres in one line, such as `Alternative rock, art rock`. The catalog writes them in lower case. */
+/** The genres in one line, such as `Alternative Rock, Art Rock`. */
 export function formatGenres(genres: readonly string[]): string {
-	return capitalize(genres.join(', '))
+	return genres.join(', ')
 }
 
 /** The length of a track, such as `3:57`. */

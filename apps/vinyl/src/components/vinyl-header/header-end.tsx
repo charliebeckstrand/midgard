@@ -6,19 +6,13 @@ import { Button } from 'ui/button'
 import { IconButton } from 'ui/icon-button'
 import { AppearanceSettings } from 'ui/providers/appearance'
 import { CoverSizeField } from '../collection-settings'
-import { SharingField } from '../sharing-field'
 import { UserMenu } from '../user-menu'
 
 /** The tab of the settings of the app, after the "UI" tab of the appearance pickers. */
 const TABS = [
 	{
 		label: 'Collection',
-		children: (
-			<>
-				<SharingField />
-				<CoverSizeField />
-			</>
-		),
+		children: <CoverSizeField />,
 	},
 ]
 

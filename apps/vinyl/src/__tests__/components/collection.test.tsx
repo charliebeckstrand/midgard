@@ -5,37 +5,25 @@ import { RequestError } from 'shared/auth'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
-import { fetchCatalogTracks } from '../../api/catalog-api'
-import {
-	fetchRecord,
-	fetchTracks,
-	removeRecords,
-	saveRecord,
-	saveTracks,
-} from '../../api/records-api'
+import { fetchRelease } from '../../api/catalog-api'
+import { removeRecords, saveRecord } from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
-import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
+import { catalogKeys } from '../../queries/catalog-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
-import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
+import { FOLDERS, makeCover, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
-	fetchRecord: vi.fn(),
 	fetchRecords: vi.fn(),
-	fetchTracks: vi.fn(),
 	removeRecords: vi.fn(),
 	saveRecord: vi.fn(),
-	saveTracks: vi.fn(),
 }))
 
 vi.mock('../../api/catalog-api', () => ({
-	fetchCoveredPressings: vi.fn(async () => []),
-	fetchCatalogTracks: vi.fn(),
+	fetchRelease: vi.fn(),
 }))
-
-vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []) }))
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
@@ -49,12 +37,9 @@ const rainbows = makeRecord({
 	color: 'Transparent red',
 	mediaCondition: 'VG+',
 	sleeveCondition: 'NM',
-	price: { amount: 18, currency: 'USD' },
-	purchasedOn: '2025-06-14',
-	store: 'Amoeba',
 	rating: 4,
 	notes: 'A gift',
-	cover: { kind: 'release', id: 'united' },
+	cover: makeCover('united'),
 })
 
 const blues = makeRecord({
@@ -63,6 +48,8 @@ const blues = makeRecord({
 	title: 'Pastel Blues',
 	artist: 'Nina Simone',
 	artists: [{ id: 'nina', name: 'Nina Simone' }],
+	releaseId: 'blues',
+	cover: undefined,
 })
 
 // The code of the drawer is slow to load the first time, so no test waits for it.
@@ -71,19 +58,11 @@ beforeAll(() => import('../../components/record-drawer'))
 beforeEach(() => {
 	window.history.replaceState(null, '', '/')
 
-	vi.mocked(fetchRecord).mockReset().mockResolvedValue(rainbows)
-
-	vi.mocked(fetchTracks)
-		.mockReset()
-		.mockResolvedValue([rainbows, blues].map(({ id, tracks }) => ({ id, tracks })))
-
-	vi.mocked(fetchCatalogTracks).mockReset()
-
-	vi.mocked(saveTracks).mockReset().mockResolvedValue()
+	vi.mocked(fetchRelease).mockReset().mockResolvedValue(makeRelease())
 
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
 
-	vi.mocked(saveRecord).mockReset()
+	vi.mocked(saveRecord).mockReset().mockResolvedValue()
 })
 
 function setup(records: VinylRecord[] = [rainbows, blues]) {
@@ -100,11 +79,9 @@ function setup(records: VinylRecord[] = [rainbows, blues]) {
 		<QueryClientProvider client={client}>
 			<UIProvider>
 				<FolderActionsProvider>
-					<ImportProvider>
-						<RecordFinderProvider>
-							<Collection records={initial} folders={folders} />
-						</RecordFinderProvider>
-					</ImportProvider>
+					<RecordFinderProvider>
+						<Collection records={initial} folders={folders} />
+					</RecordFinderProvider>
 				</FolderActionsProvider>
 			</UIProvider>
 		</QueryClientProvider>
@@ -122,10 +99,7 @@ it('shows the cover, the title, and the artist of each record', () => {
 
 	expect(first).toHaveTextContent('In RainbowsRadiohead')
 
-	expect(first?.querySelector('img')).toHaveAttribute(
-		'src',
-		expect.stringMatching(/\/covers\/release\/united\/500$/),
-	)
+	expect(first?.querySelector('img')).toHaveAttribute('src', makeCover('united').url)
 
 	expect(second).toHaveTextContent('Pastel BluesNina Simone')
 
@@ -151,7 +125,7 @@ it('opens a record in the address, and closes it', async () => {
 
 	expect(await within(drawer).findByText('15 Step')).toBeInTheDocument()
 
-	expect(fetchCatalogTracks).not.toHaveBeenCalled()
+	expect(fetchRelease).toHaveBeenCalledExactlyOnceWith('united', expect.anything())
 
 	fireEvent.click(within(drawer).getByRole('button', { name: 'Close' }))
 
@@ -181,7 +155,7 @@ it('shows the facts up to the stars on a phone, and the copy, the number, the fo
 	const first = [
 		['Color', 'Transparent red'],
 		['Country', 'United States'],
-		['Genres', 'Alternative rock'],
+		['Genres', 'Alternative Rock'],
 		['Rating', 'Your rating'],
 	]
 
@@ -193,9 +167,6 @@ it('shows the facts up to the stars on a phone, and the copy, the number, the fo
 		...first,
 		['Record', 'Very good plus'],
 		['Sleeve', 'Near mint'],
-		['Price', '$18.00'],
-		['Purchased', 'Jun 14, 2025'],
-		['Store', 'Amoeba'],
 		['Number', 'XLLP324'],
 		['Format', '12-inch'],
 		['Your notes', 'A gift'],
@@ -204,10 +175,6 @@ it('shows the facts up to the stars on a phone, and the copy, the number, the fo
 
 it('has a record with no stars under "Show more", and keeps their row there while it is open', async () => {
 	const unrated = { ...rainbows, rating: 0 }
-
-	vi.mocked(fetchRecord).mockResolvedValue(unrated)
-
-	vi.mocked(saveRecord).mockResolvedValue(rainbows)
 
 	const { update } = setup([unrated, blues])
 
@@ -254,9 +221,9 @@ it('has a record with no stars under "Show more", and keeps their row there whil
 })
 
 it('opens a record with its tracks, in a box that has their height', async () => {
-	const { update } = setup()
+	const { client, update } = setup()
 
-	await act(() => vi.mocked(fetchTracks).mock.results[0]?.value)
+	client.setQueryData(catalogKeys.release('united'), makeRelease())
 
 	fireEvent.click(screen.getByRole('link', { name: /In Rainbows/ }))
 
@@ -281,7 +248,7 @@ it('opens a record with its tracks, in a box that has their height', async () =>
 })
 
 it('shows a loader that is as high as one line while the tracks load', async () => {
-	vi.mocked(fetchTracks).mockReturnValue(new Promise(() => {}))
+	vi.mocked(fetchRelease).mockReturnValue(new Promise(() => {}))
 
 	window.history.replaceState(null, '', '/?record=r1')
 
@@ -299,9 +266,9 @@ it('shows a loader that is as high as one line while the tracks load', async () 
 it('shows tracks that load later in the box of their loader, which has a height of its own on a phone, so the drawer does not move', async () => {
 	let load = () => {}
 
-	vi.mocked(fetchTracks).mockReturnValue(
+	vi.mocked(fetchRelease).mockReturnValue(
 		new Promise((resolve) => {
-			load = () => resolve([{ id: 'r1', tracks: rainbows.tracks }])
+			load = () => resolve(makeRelease())
 		}),
 	)
 
@@ -327,7 +294,7 @@ it('shows tracks that load later in the box of their loader, which has a height 
 })
 
 it('lets the keyboard scroll the drawer to the tracks, also before they load', async () => {
-	vi.mocked(fetchTracks).mockReturnValue(new Promise(() => {}))
+	vi.mocked(fetchRelease).mockReturnValue(new Promise(() => {}))
 
 	window.history.replaceState(null, '', '/?record=r1')
 
@@ -338,57 +305,29 @@ it('lets the keyboard scroll the drawer to the tracks, also before they load', a
 	expect(loader.closest('[data-slot="drawer-body"]')).toHaveAttribute('tabindex', '0')
 })
 
-it('takes the tracks of the catalog when those of the collection do not load, and tells that these did not load too', async () => {
-	vi.mocked(fetchTracks).mockRejectedValue(new Error('down'))
-
-	vi.mocked(fetchCatalogTracks).mockRejectedValue(new RequestError('No.', 404))
+it('tells that the tracks did not load', async () => {
+	vi.mocked(fetchRelease).mockRejectedValue(new RequestError('No.', 404))
 
 	window.history.replaceState(null, '', '/?record=r1')
 
 	setup()
 
 	expect(await screen.findByText("Couldn't load the tracks.")).toHaveAttribute('role', 'status')
-
-	expect(fetchCatalogTracks).toHaveBeenCalledExactlyOnceWith(
-		{ releaseId: 'united', releaseGroupId: 'in-rainbows', background: false },
-		expect.anything(),
-	)
 })
 
-it('shows the tracks of the catalog for a record that the collection has none for, and saves them', async () => {
-	vi.mocked(fetchTracks).mockResolvedValue([{ id: 'r2', tracks: blues.tracks }])
-
-	vi.mocked(fetchCatalogTracks).mockResolvedValue(makeRelease().tracks)
-
+it('links the credit of a record to the page of its release', async () => {
 	window.history.replaceState(null, '', '/?record=r1')
 
 	setup()
 
-	expect(await screen.findByText('Bodysnatchers')).toBeInTheDocument()
+	const credit = within(await screen.findByRole('dialog')).getByRole('link', {
+		name: 'Data provided by Discogs.',
+	})
 
-	await waitFor(() =>
-		expect(saveTracks).toHaveBeenCalledExactlyOnceWith('r1', makeRelease().tracks),
-	)
-})
+	expect(credit).toHaveAttribute('href', 'https://www.discogs.com/release/united')
 
-it('never shows a loader for a record that the catalog does not have, so the drawer opens at its height', async () => {
-	vi.mocked(fetchTracks).mockResolvedValue([])
-
-	const record = makeRecord({ tracks: [], releaseId: undefined, releaseGroupId: undefined })
-
-	window.history.replaceState(null, '', '/?record=r1')
-
-	setup([record])
-
-	expect(await screen.findByRole('dialog', { name: record.title })).toBeInTheDocument()
-
-	expect(screen.queryByText('Loading tracks')).toBeNull()
-
-	await act(() => vi.mocked(fetchTracks).mock.results[0]?.value)
-
-	expect(screen.queryByRole('heading', { name: 'Tracks' })).toBeNull()
-
-	expect(fetchCatalogTracks).not.toHaveBeenCalled()
+	// The terms of Discogs refuse a link that tells a search engine not to follow it.
+	expect(credit.getAttribute('rel') ?? '').not.toContain('nofollow')
 })
 
 it('starts with the search and the scanner when the collection has no record', () => {
@@ -400,7 +339,7 @@ it('starts with the search and the scanner when the collection has no record', (
 })
 
 it('shows the records of one artist from the link in a record, with no filter', async () => {
-	window.history.replaceState(null, '', '/?genre=alternative+rock&record=r2')
+	window.history.replaceState(null, '', '/?genre=Alternative+Rock&record=r2')
 
 	const { update } = setup()
 
@@ -482,16 +421,11 @@ it('saves a press on a star at once, and gives the old rating back when the save
 
 	expect(stars.getByRole('radio', { checked: true })).toHaveAccessibleName(/^4 /)
 
-	fireEvent.click(stars.getByRole('radio', { name: /^2\.5 / }))
+	fireEvent.click(stars.getByRole('radio', { name: /^2 / }))
 
-	await waitFor(() =>
-		expect(saveRecord).toHaveBeenCalledExactlyOnceWith(
-			'r1',
-			expect.objectContaining({ rating: 2.5, notes: 'A gift' }),
-		),
-	)
+	await waitFor(() => expect(saveRecord).toHaveBeenCalledExactlyOnceWith(rainbows, { rating: 2 }))
 
-	expect(stars.getByRole('radio', { checked: true })).toHaveAccessibleName(/^2\.5 /)
+	expect(stars.getByRole('radio', { checked: true })).toHaveAccessibleName(/^2 /)
 
 	await act(async () => refuse(new Error('down')))
 
@@ -524,27 +458,6 @@ it('edits the open record, and does not open the form again with the record', as
 	expect(screen.queryByRole('dialog', { name: 'Edit record' })).toBeNull()
 })
 
-it('opens the choice of the cover from the menu', async () => {
-	// jsdom has no `scrollIntoView`.
-	Element.prototype.scrollIntoView = vi.fn()
-
-	window.history.replaceState(null, '', '/?record=r1')
-
-	setup()
-
-	await pressMenu('Choose cover')
-
-	const drawer = within(await screen.findByRole('dialog', { name: 'Choose cover' }))
-
-	fireEvent.click(drawer.getByRole('link', { name: 'In Rainbows' }))
-
-	await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Choose cover' })).toBeNull())
-
-	expect(screen.getByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
-
-	expect(window.location.search).toBe('?record=r1')
-})
-
 it('keeps an edit from a second device that comes while the form is open', async () => {
 	window.history.replaceState(null, '', '/?record=r1')
 
@@ -552,27 +465,20 @@ it('keeps an edit from a second device that comes while the form is open', async
 
 	const later = { ...rainbows, notes: 'Signed' }
 
-	vi.mocked(fetchRecord).mockResolvedValue(later)
-
-	vi.mocked(saveRecord).mockResolvedValue(later)
-
 	await pressMenu('Edit')
 
 	const form = within(await screen.findByRole('dialog', { name: 'Edit record' }))
 
 	act(() => client.setQueryData(recordKeys.list, [later, blues]))
 
-	fireEvent.change(form.getByRole('textbox', { name: 'Store' }), {
-		target: { value: 'Rough Trade' },
-	})
+	fireEvent.click(form.getByRole('combobox', { name: 'Sleeve condition' }))
+
+	fireEvent.click(await screen.findByText('Mint'))
 
 	fireEvent.click(form.getByRole('button', { name: 'Save changes' }))
 
 	await waitFor(() =>
-		expect(saveRecord).toHaveBeenCalledExactlyOnceWith(
-			'r1',
-			expect.objectContaining({ notes: 'Signed', store: 'Rough Trade' }),
-		),
+		expect(saveRecord).toHaveBeenCalledExactlyOnceWith(rainbows, { sleeveCondition: 'M' }),
 	)
 })
 
@@ -589,32 +495,13 @@ it('removes a record after a question, and closes it', async () => {
 
 	fireEvent.click(question.getByRole('button', { name: 'Remove' }))
 
-	await waitFor(() => expect(removeRecords).toHaveBeenCalledExactlyOnceWith(['r1']))
+	await waitFor(() => expect(removeRecords).toHaveBeenCalledExactlyOnceWith([rainbows]))
 
 	expect(window.location.search).toBe('')
 
 	update()
 
 	await waitFor(() => expect(screen.getAllByRole('link')).toHaveLength(1))
-})
-
-it('opens the photos of the user in a viewer apart from the cover', async () => {
-	const photo = {
-		key: 'one',
-		url: 'https://photos.test/one',
-		originalUrl: 'https://photos.test/one',
-	}
-
-	window.history.replaceState(null, '', '/?record=r1')
-
-	setup([{ ...rainbows, photos: [photo] }])
-
-	const drawer = within(await screen.findByRole('dialog'))
-
-	expect(drawer.getByRole('img', { name: 'Your copy of In Rainbows' })).toHaveAttribute(
-		'src',
-		photo.url,
-	)
 })
 
 it('opens the record of the address before the browser is idle', async () => {
@@ -631,7 +518,7 @@ it('loads the first covers before the others', () => {
 	const covers = Array.from({ length: 8 }, (_, index) => ({
 		...rainbows,
 		id: `r${index}`,
-		cover: { kind: 'release' as const, id: `c${index}` },
+		cover: makeCover(`c${index}`),
 	}))
 
 	setup(covers)

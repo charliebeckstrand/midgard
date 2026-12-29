@@ -15,7 +15,7 @@ export type FilterKey = (typeof FILTER_KEYS)[number]
  */
 export type RecordFilter = Partial<Record<FilterKey, readonly string[]>>
 
-/** The name of each pick of the rating. A record with 4.5 stars is in `4` and in `3`. */
+/** The name of each pick of the rating. A record with 4 stars is in `4` and in `3`. */
 const RATINGS: ReadonlyMap<string, string> = new Map([
 	['5', '5 stars'],
 	['4', '4 stars and up'],

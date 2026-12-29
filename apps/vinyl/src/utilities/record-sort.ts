@@ -12,13 +12,12 @@ export const SORT_KEYS = [
 	'number',
 	'format',
 	'condition',
-	'paid',
 ] as const
 
 export type SortKey = (typeof SORT_KEYS)[number]
 
-/** The sort key, and the column of the Grid, that a shared page leaves out, because Mimir does not tell what the owner paid. */
-export const PRIVATE_KEY = 'paid' satisfies SortKey
+/** The sort key, and the column of the Grid, that a shared page leaves out, because Discogs shows the condition only to its owner. */
+export const PRIVATE_KEY = 'condition' satisfies SortKey
 
 export type SortDirection = 'asc' | 'desc'
 
@@ -31,26 +30,25 @@ export const NEWEST_FIRST: RecordSort = { by: 'added', direction: 'desc' }
 /** The grades from the worst to the best, so that a better one is higher. */
 const WORST_FIRST = (Object.keys(GRADES) as VinylGrade[]).toReversed()
 
-/** The year of the first release of the album, or the year of the pressing when the album has none. */
-export function recordYear({ year, releasedOn }: VinylRecord): number | undefined {
-	return year ?? (releasedOn === undefined ? undefined : Number(releasedOn.slice(0, 4)))
+/** The year of the pressing. */
+export function recordYear({ releasedOn }: VinylRecord): number | undefined {
+	return releasedOn === undefined ? undefined : Number(releasedOn.slice(0, 4))
 }
 
 /** What a record has for each key. A record with nothing there gives `undefined`, and is last in each direction. */
 const VALUES: Readonly<Record<SortKey, (record: VinylRecord) => string | number | undefined>> = {
 	added: ({ createdAt }) => createdAt,
 	title: ({ title }) => title,
-	artist: ({ artist, artistSort }) => artistSort || artist,
+	// A list of artists has `The Beatles` under B.
+	artist: ({ artist }) => artist.replace(/^the /i, ''),
 	year: recordYear,
 	label: ({ label }) => label || undefined,
 	// A rating of 0 is no rating.
 	rating: ({ rating }) => rating || undefined,
 	number: ({ catalogNumber }) => catalogNumber || undefined,
 	// `10-inch` is a number of inches, so the collator puts it after `7-inch`.
-	format: ({ format }) => (format === 'other' ? undefined : format),
+	format: ({ format }) => format,
 	condition: ({ mediaCondition }) => mediaCondition && WORST_FIRST.indexOf(mediaCondition),
-	// The amount alone, because the app has no rate between two currencies.
-	paid: ({ price }) => price?.amount,
 }
 
 /** One language, so that the server and the browser give the same order. */

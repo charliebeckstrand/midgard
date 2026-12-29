@@ -1,22 +1,26 @@
-import { CurrencyInput } from 'ui/currency-input'
-import { DatePicker } from 'ui/date-picker'
 import { Field, Label } from 'ui/fieldset'
-import { Input } from 'ui/input'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
 import { Columns, ColumnsItem } from 'ui/structure/columns'
 import { Textarea } from 'ui/textarea'
-import type { VinylGrade } from '../../types'
+import type { VinylGrade, VinylRecord } from '../../types'
 import { GRADES } from '../../utilities/grades'
-import { MAX_PRICE, MAX_TEXT } from '../../utilities/limits'
-import type { RecordValues } from './record-form'
 
 const GRADE_NAMES = Object.entries(GRADES) as [VinylGrade, string][]
 
+/** Props for {@link GradeField}. */
+type GradeFieldProps = {
+	name: 'mediaCondition' | 'sleeveCondition'
+	label: string
+	/** The record that the form edits. */
+	record: VinylRecord
+}
+
 /**
  * The condition of the record or of its sleeve. The names of the grades are long,
- * so the field takes a row of its own where half a row cuts them.
+ * so the field takes a row of its own where half a row cuts them. Discogs has no
+ * way to clear a condition, so the user can only clear one that is not saved.
  */
-function GradeField({ name, label }: { name: keyof RecordValues; label: string }) {
+function GradeField({ name, label, record }: GradeFieldProps) {
 	return (
 		<ColumnsItem span={{ initial: 2, sm: 1 }}>
 			<Field name={name}>
@@ -24,7 +28,7 @@ function GradeField({ name, label }: { name: keyof RecordValues; label: string }
 
 				<Listbox<VinylGrade>
 					placeholder="Not set"
-					clearable
+					clearable={record[name] === undefined}
 					displayValue={(grade) => GRADES[grade]}
 				>
 					{GRADE_NAMES.map(([grade, gradeName]) => (
@@ -38,35 +42,18 @@ function GradeField({ name, label }: { name: keyof RecordValues; label: string }
 	)
 }
 
-/** The fields about the copy that the user owns, but not its photos. */
-export function CopyFields({ currency }: { currency: string }) {
+/** The fields about the copy that the user owns. */
+export function CopyFields({ record }: { record: VinylRecord }) {
 	return (
-		<Columns columns={{ initial: 2, lg: 4 }} gap="xl" align="start">
-			<Field name="purchasedOn">
-				<Label>Purchased</Label>
-				<DatePicker input />
-			</Field>
+		<Columns columns={2} gap="xl" align="start">
+			<GradeField name="mediaCondition" label="Record condition" record={record} />
 
-			<Field name="price">
-				<Label>Price</Label>
-				<CurrencyInput currency={currency} max={MAX_PRICE} />
-			</Field>
-
-			<GradeField name="mediaCondition" label="Record condition" />
-
-			<GradeField name="sleeveCondition" label="Sleeve condition" />
-
-			<ColumnsItem span="full">
-				<Field name="store">
-					<Label>Store</Label>
-					<Input maxLength={MAX_TEXT} />
-				</Field>
-			</ColumnsItem>
+			<GradeField name="sleeveCondition" label="Sleeve condition" record={record} />
 
 			<ColumnsItem span="full">
 				<Field name="notes">
 					<Label>Your notes</Label>
-					<Textarea rows={3} resize="auto" maxLength={MAX_TEXT} />
+					<Textarea rows={3} resize="auto" />
 				</Field>
 			</ColumnsItem>
 		</Columns>

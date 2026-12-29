@@ -15,11 +15,8 @@ import { makePressing } from '../fixtures'
 describe('countryName', () => {
 	it.each([
 		['US', 'United States'],
-		['XE', 'Europe'],
-		['XW', 'Worldwide'],
-		['SU', 'Soviet Union'],
-		['ZZZ', undefined],
-		['QQ', undefined],
+		['UK', 'United Kingdom'],
+		['Europe', 'Europe'],
 		[undefined, undefined],
 	])('of %s is %s', (code, name) => {
 		expect(countryName(code)).toBe(name)
@@ -36,8 +33,8 @@ describe('pressingLines', () => {
 	})
 
 	it.each([
-		[{ id: 'xl', country: 'GB', releasedOn: '2007', label: 'XL' }, ['United Kingdom, 2007', 'XL']],
-		[{ id: 'xl', country: 'GB' }, ['United Kingdom']],
+		[{ id: 'xl', country: 'UK', releasedOn: '2007', label: 'XL' }, ['United Kingdom, 2007', 'XL']],
+		[{ id: 'xl', country: 'UK' }, ['United Kingdom']],
 		[{ id: 'xl', catalogNumber: 'XLLP324' }, ['XLLP324']],
 		[{ id: 'xl' }, ['Unknown pressing']],
 	])('leaves out what the catalog does not know of %j', (pressing, lines) => {
@@ -75,9 +72,7 @@ it('formats the discs, the genres, and the length of a track', () => {
 
 	expect(formatDiscs(undefined, 2)).toBeUndefined()
 
-	expect(formatDiscs('other', 2)).toBeUndefined()
-
-	expect(formatGenres(['alternative rock', 'art rock'])).toBe('Alternative rock, art rock')
+	expect(formatGenres(['Alternative Rock', 'Art Rock'])).toBe('Alternative Rock, Art Rock')
 
 	expect(formatLength(237)).toBe('3:57')
 

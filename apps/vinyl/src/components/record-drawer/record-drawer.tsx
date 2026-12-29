@@ -3,7 +3,7 @@
 import { Drawer, DrawerPanel } from 'ui/drawer'
 import { useHeldOnClose } from 'ui/hooks'
 import type { VinylRecord } from '../../types'
-import { ChangeDrawers } from './change-drawers'
+import { EditDrawer } from '../edit-drawer'
 import { RecordPanel } from './record-panel'
 import { useRecordChange } from './use-record-change'
 
@@ -14,24 +14,24 @@ export type RecordDrawerProps = {
 	onClose: () => void
 }
 
-/** The drawer of a record of the collection, and the drawers that edit it and choose its cover. */
+/** The drawer of a record of the collection, and the drawer that edits it. */
 export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 	const open = record !== undefined
 
 	// The record stays while the drawer closes.
 	const shown = useHeldOnClose(record, open)
 
-	const { change, startChange, endChange, removeRecord } = useRecordChange(record, onClose)
+	const { edited, startEdit, endEdit, removeRecord } = useRecordChange(record, onClose)
 
 	return (
 		<>
 			<Drawer open={open} onOpenChange={(next) => next || onClose()}>
 				<DrawerPanel height="fit" footer={false}>
-					{shown && <RecordPanel record={shown} onChange={startChange} onRemove={removeRecord} />}
+					{shown && <RecordPanel record={shown} onEdit={startEdit} onRemove={removeRecord} />}
 				</DrawerPanel>
 			</Drawer>
 
-			<ChangeDrawers change={change} onClose={endChange} />
+			<EditDrawer record={edited} onClose={endEdit} />
 		</>
 	)
 }

@@ -9,15 +9,12 @@ const early = makeRecord({
 	createdAt: '2026-01-01T00:00:00.000Z',
 	title: 'Abbey Road',
 	artist: 'The Beatles',
-	artistSort: 'Beatles, The',
-	year: 1969,
-	releasedOn: '2012-11-12',
+	releasedOn: '1969-09-26',
 	label: 'Apple',
 	catalogNumber: 'PCS 7088',
 	format: '12-inch',
 	mediaCondition: 'VG',
-	price: { amount: 9, currency: 'USD' },
-	rating: 4.5,
+	rating: 4,
 })
 
 const late = makeRecord({
@@ -30,7 +27,6 @@ const late = makeRecord({
 	catalogNumber: 'PCS 899',
 	format: '7-inch',
 	mediaCondition: 'NM',
-	price: { amount: 30, currency: 'EUR' },
 	rating: 2,
 })
 
@@ -40,14 +36,11 @@ const bare = makeRecord({
 	createdAt: '2026-02-01T00:00:00.000Z',
 	title: 'Zuma',
 	artist: 'Neil Young',
-	artistSort: undefined,
-	year: undefined,
 	releasedOn: undefined,
 	label: undefined,
 	catalogNumber: undefined,
-	format: 'other',
+	format: undefined,
 	mediaCondition: undefined,
-	price: undefined,
 	rating: 0,
 })
 
@@ -62,7 +55,6 @@ it.each<[RecordSort['by'], string[], string[]]>([
 	['number', ['late', 'early', 'bare'], ['early', 'late', 'bare']],
 	['format', ['late', 'early', 'bare'], ['early', 'late', 'bare']],
 	['condition', ['early', 'late', 'bare'], ['late', 'early', 'bare']],
-	['paid', ['early', 'late', 'bare'], ['late', 'early', 'bare']],
 	['rating', ['late', 'early', 'bare'], ['early', 'late', 'bare']],
 ])('sorts by %s in each direction, and puts a record with none last', (by, up, down) => {
 	const records = [bare, late, early]
@@ -73,11 +65,11 @@ it.each<[RecordSort['by'], string[], string[]]>([
 })
 
 it('puts equal records in the order of the artist, and then of the title', () => {
-	const kid = makeRecord({ id: 'kid', title: 'Kid A', year: 2000 })
+	const kid = makeRecord({ id: 'kid', title: 'Kid A', releasedOn: '2000' })
 
-	const amnesiac = makeRecord({ id: 'amnesiac', title: 'Amnesiac', year: 2000 })
+	const amnesiac = makeRecord({ id: 'amnesiac', title: 'Amnesiac', releasedOn: '2000' })
 
-	const air = makeRecord({ id: 'air', title: 'Moon Safari', artist: 'Air', year: 2000 })
+	const air = makeRecord({ id: 'air', title: 'Moon Safari', artist: 'Air', releasedOn: '2000' })
 
 	expect(ids(sortRecords([kid, amnesiac, air], { by: 'year', direction: 'desc' }))).toEqual([
 		'air',
@@ -86,7 +78,7 @@ it('puts equal records in the order of the artist, and then of the title', () =>
 	])
 })
 
-it('takes the year of the album before that of the pressing', () => {
+it('reads the year of a day', () => {
 	expect(recordYear(early)).toBe(1969)
 
 	expect(recordYear(late)).toBe(1998)

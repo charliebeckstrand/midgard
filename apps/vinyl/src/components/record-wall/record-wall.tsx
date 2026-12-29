@@ -10,7 +10,6 @@ import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import type { RecordSelection } from '../../hooks/use-record-selection'
 import type { VinylRecord } from '../../types'
-import { coverUrl } from '../../utilities/cover-url'
 import type { RecordSection } from '../../utilities/record-sections'
 import { CoverArt } from '../cover-art'
 import { PickMark } from '../pick-mark'
@@ -67,7 +66,7 @@ const RecordCard = memo(function RecordCard({
 			>
 				<Stack gap="sm">
 					<CoverArt
-						src={cover && coverUrl(cover, 500)}
+						src={cover?.url}
 						eager={index < FIRST_COVERS}
 						picked={picked}
 						className="aspect-square w-full"

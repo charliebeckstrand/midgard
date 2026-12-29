@@ -4,23 +4,21 @@ import { MotionGlobalConfig } from 'motion/react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createFolder, fetchFolders, moveRecords } from '../../api/folders-api'
-import { fetchRecords, removeRecords } from '../../api/records-api'
+import { createFolder, fetchFolders } from '../../api/folders-api'
+import { fetchRecords, moveRecords, removeRecords } from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
-import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { SETTINGS_COOKIE, formatSettings, parseSettings } from '../../utilities/collection-settings'
-import { FOLDERS, makeRecord } from '../fixtures'
+import { FOLDERS, makeCover, makeRecord } from '../fixtures'
 
 // jsdom has no animation engine for Motion, so the slide of the card ends at once.
 MotionGlobalConfig.skipAnimations = true
 
 vi.mock('../../api/records-api', () => ({
-	fetchRecord: vi.fn(),
 	fetchRecords: vi.fn(),
-	fetchTracks: vi.fn(() => new Promise(() => {})),
+	moveRecords: vi.fn(),
 	removeRecords: vi.fn(),
 	saveRecord: vi.fn(),
 }))
@@ -28,12 +26,9 @@ vi.mock('../../api/records-api', () => ({
 vi.mock('../../api/folders-api', () => ({
 	createFolder: vi.fn(),
 	fetchFolders: vi.fn(),
-	moveRecords: vi.fn(),
 }))
 
-vi.mock('../../api/catalog-api', () => ({ fetchCoveredPressings: vi.fn(async () => []) }))
-
-vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []) }))
+vi.mock('../../api/catalog-api', () => ({ fetchRelease: vi.fn(() => new Promise(() => {})) }))
 
 vi.mock('next/navigation', () => import('../next-address'))
 
@@ -41,23 +36,23 @@ const records = [
 	makeRecord({
 		id: 'r1',
 		title: 'In Rainbows',
-		year: 2007,
+		releasedOn: '2007',
 		folderId: 'office',
-		cover: { kind: 'release-group', id: 'album-1' },
+		cover: makeCover('album-1'),
 	}),
 	makeRecord({
 		id: 'r2',
 		title: 'Kid A',
-		year: 2000,
+		releasedOn: '2000',
 		createdAt: '2026-12-26T20:00:00.000Z',
-		cover: { kind: 'release-group', id: 'album-2' },
+		cover: makeCover('album-2'),
 	}),
 	makeRecord({
 		id: 'r3',
 		title: 'Amnesiac',
-		year: 2001,
+		releasedOn: '2001',
 		createdAt: '2026-12-25T20:00:00.000Z',
-		cover: { kind: 'release-group', id: 'album-3' },
+		cover: makeCover('album-3'),
 	}),
 ]
 
@@ -92,11 +87,9 @@ function setup(address = '/', cookie = gridCookie, shown = records) {
 		<AppProviders>
 			<CollectionSettingsProvider cookie={cookie}>
 				<FolderActionsProvider>
-					<ImportProvider>
-						<RecordFinderProvider>
-							<Collection records={seed(shown)} folders={seed(FOLDERS)} />
-						</RecordFinderProvider>
-					</ImportProvider>
+					<RecordFinderProvider>
+						<Collection records={seed(shown)} folders={seed(FOLDERS)} />
+					</RecordFinderProvider>
 				</FolderActionsProvider>
 			</CollectionSettingsProvider>
 		</AppProviders>,
@@ -377,10 +370,7 @@ describe.each([
 
 		expect(within(bar() as HTMLElement).getByRole('button', { name: 'Remove' })).toBeDisabled()
 
-		expect(within(bar() as HTMLElement).getByRole('button', { name: 'More' })).toBeDisabled()
-
-		// The menu of the card shows after this one, so the first button is the one of the page.
-		fireEvent.click(screen.getAllByRole('button', { name: 'More' })[0] as HTMLElement)
+		fireEvent.click(screen.getByRole('button', { name: 'More' }))
 
 		await pick('Select all (3)')
 
@@ -414,7 +404,7 @@ const places = () =>
 const five = [
 	...records,
 	...[4, 5].map((n) =>
-		makeRecord({ id: `r${n}`, title: `Live ${n}`, cover: { kind: 'release', id: `album-${n}` } }),
+		makeRecord({ id: `r${n}`, title: `Live ${n}`, cover: makeCover(`album-${n}`) }),
 	),
 ]
 
@@ -579,22 +569,12 @@ it('leaves "Select" out of the menu while the user selects', async () => {
 
 	select('Kid A')
 
-	fireEvent.click(screen.getAllByRole('button', { name: 'More' })[0] as HTMLElement)
+	fireEvent.click(screen.getByRole('button', { name: 'More' }))
 
 	const rows = () =>
 		[...document.querySelectorAll('[role="menuitem"]')].map(({ textContent }) => textContent)
 
-	await waitFor(() => expect(rows()).toContain('Import'))
-
-	expect(rows()).not.toContain('Select')
-
-	expect(rows()[0]).toBe('Select all (3)')
-
-	const separator = document.querySelector('[data-slot="menu-separator"]')
-
-	expect(separator?.previousElementSibling).toHaveTextContent('Select all (3)')
-
-	expect(separator?.nextElementSibling).toHaveTextContent('Import')
+	await waitFor(() => expect(rows()).toEqual(['Select all (3)']))
 })
 
 it('opens the record with a tap of a finger on the circle that does not show yet', () => {
@@ -720,7 +700,7 @@ it('moves the selected records, and puts each one back in its folder', async () 
 
 	expect(await screen.findByText('3 records moved to Living room')).toBeInTheDocument()
 
-	expect(moveRecords).toHaveBeenCalledExactlyOnceWith(['r1', 'r2', 'r3'], 'living')
+	expect(moveRecords).toHaveBeenCalledExactlyOnceWith(records, 'living')
 
 	expect(bar()).toBeNull()
 
@@ -730,9 +710,9 @@ it('moves the selected records, and puts each one back in its folder', async () 
 
 	await waitFor(() => expect(moveRecords).toHaveBeenCalledTimes(2))
 
-	expect(moveRecords).toHaveBeenCalledWith(['r1'], 'office')
+	expect(moveRecords).toHaveBeenCalledWith(records.slice(0, 1), 'office')
 
-	expect(moveRecords).toHaveBeenCalledWith(['r2', 'r3'], null)
+	expect(moveRecords).toHaveBeenCalledWith(records.slice(1), null)
 
 	// The records are where they were, so the toast goes.
 	await waitFor(() =>
@@ -762,7 +742,7 @@ it('marks the folder of the selected records only when they share it', async () 
 
 	expect(await screen.findByText('3 records now in no folder')).toBeInTheDocument()
 
-	expect(moveRecords).toHaveBeenCalledExactlyOnceWith(['r1', 'r2', 'r3'], null)
+	expect(moveRecords).toHaveBeenCalledExactlyOnceWith(records, null)
 })
 
 it('moves the selected records into a new folder', async () => {
@@ -782,7 +762,9 @@ it('moves the selected records into a new folder', async () => {
 
 	expect(await screen.findByText('2 records moved to Attic')).toBeInTheDocument()
 
-	expect(createFolder).toHaveBeenCalledExactlyOnceWith({ name: 'Attic', recordIds: ['r1', 'r2'] })
+	expect(createFolder).toHaveBeenCalledExactlyOnceWith('Attic')
+
+	expect(moveRecords).toHaveBeenCalledExactlyOnceWith(records.slice(0, 2), 'attic')
 
 	expect(bar()).toBeNull()
 })
@@ -808,14 +790,14 @@ it('removes the selected records after a yes', async () => {
 
 	await waitFor(() => expect(bar()).toBeNull())
 
-	expect(removeRecords).toHaveBeenCalledExactlyOnceWith(['r1', 'r2'])
+	expect(removeRecords).toHaveBeenCalledExactlyOnceWith(records.slice(0, 2))
 
 	expect(screen.queryByRole('gridcell', { name: 'Kid A' })).not.toBeInTheDocument()
 
 	expect(screen.getByRole('gridcell', { name: 'Amnesiac' })).toBeInTheDocument()
 })
 
-it('keeps the selection when Mimir refuses', async () => {
+it('keeps the selection when Discogs refuses', async () => {
 	vi.mocked(moveRecords).mockRejectedValue(new Error('Not moved.'))
 
 	vi.mocked(removeRecords).mockRejectedValue(new Error('Not removed.'))

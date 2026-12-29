@@ -1,11 +1,11 @@
 'use client'
 
-import { CircleCheck, Columns3, ListChecks, ListFilter, RotateCcw, Upload } from 'lucide-react'
+import { CircleCheck, Columns3, Ellipsis, ListChecks, ListFilter } from 'lucide-react'
 import type { Ref } from 'react'
 import { Button } from 'ui/button'
 import { useA11yAnnouncements } from 'ui/hooks'
 import { Icon } from 'ui/icon'
-import { MenuItem, MenuLabel, MenuSeparator } from 'ui/menu'
+import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from 'ui/menu'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Flex } from 'ui/structure/flex'
 import { usePageName } from '../../hooks/use-page-name'
@@ -13,8 +13,6 @@ import { useSharedId } from '../../hooks/use-shared-id'
 import type { Sharing, VinylRecord } from '../../types'
 import { ALL_RECORDS } from '../../utilities/folders'
 import { useCollectionSettings } from '../collection-settings'
-import { useImportPress, useRestorePress } from '../import-dialog'
-import { RecordsMenu } from '../records-menu'
 import { ShareItem } from './share-item'
 import { SortMenu } from './sort-menu'
 
@@ -40,9 +38,9 @@ export type CollectionBarProps = {
 }
 
 /**
- * The menu at the end of the bar: the selection, the import, the restore, and
- * the exports of the records, and the share of the collection. "Share" is last
- * and alone, because each other row is about the records and not about the link.
+ * The menu at the end of the bar: the selection of the records, and the share of
+ * the collection. "Share" is last and alone, because the other rows are about the
+ * records and not about the link.
  */
 function ActionMenu({
 	records,
@@ -52,58 +50,36 @@ function ActionMenu({
 }: Pick<CollectionBarProps, 'records' | 'onSelect' | 'onSelectAll' | 'sharing'>) {
 	const page = usePageName()
 
-	const importPress = useImportPress()
-
-	const restorePress = useRestorePress()
-
 	return (
-		<RecordsMenu
-			title={page ?? ALL_RECORDS}
-			records={records}
-			after={
-				sharing?.isPublic && (
+		<Menu placement="bottom-end">
+			<MenuTrigger>
+				<Button variant="flush" aria-label="More">
+					<Icon icon={<Ellipsis />} />
+				</Button>
+			</MenuTrigger>
+
+			<MenuContent title={page ?? ALL_RECORDS}>
+				{onSelect && (
+					<MenuItem disabled={records.length === 0} onAction={onSelect}>
+						<Icon icon={<CircleCheck />} />
+						<MenuLabel>Select</MenuLabel>
+					</MenuItem>
+				)}
+
+				<MenuItem disabled={records.length === 0} onAction={onSelectAll}>
+					<Icon icon={<ListChecks />} />
+					<MenuLabel>Select all ({records.length})</MenuLabel>
+				</MenuItem>
+
+				{sharing?.isPublic && (
 					<>
 						<MenuSeparator />
 
 						<ShareItem id={sharing.id} />
 					</>
-				)
-			}
-		>
-			{onSelect && (
-				<MenuItem disabled={records.length === 0} onAction={onSelect}>
-					<Icon icon={<CircleCheck />} />
-					<MenuLabel>Select</MenuLabel>
-				</MenuItem>
-			)}
-
-			<MenuItem disabled={records.length === 0} onAction={onSelectAll}>
-				<Icon icon={<ListChecks />} />
-				<MenuLabel>Select all ({records.length})</MenuLabel>
-			</MenuItem>
-
-			<MenuSeparator />
-
-			<MenuItem
-				onPointerEnter={importPress.onPointerEnter}
-				onFocus={importPress.onFocus}
-				onAction={importPress.onClick}
-			>
-				<Icon icon={<Upload />} />
-				<MenuLabel>Import</MenuLabel>
-			</MenuItem>
-
-			<MenuItem
-				onPointerEnter={restorePress.onPointerEnter}
-				onFocus={restorePress.onFocus}
-				onAction={restorePress.onClick}
-			>
-				<Icon icon={<RotateCcw />} />
-				<MenuLabel>Restore</MenuLabel>
-			</MenuItem>
-
-			<MenuSeparator />
-		</RecordsMenu>
+				)}
+			</MenuContent>
+		</Menu>
 	)
 }
 

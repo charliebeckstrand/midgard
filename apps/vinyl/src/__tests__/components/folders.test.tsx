@@ -4,27 +4,18 @@ import type { User } from 'auth'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
-import {
-	createFolder,
-	fetchFolders,
-	moveRecords,
-	orderFolders,
-	removeFolder,
-	renameFolder,
-} from '../../api/folders-api'
-import { fetchRecords } from '../../api/records-api'
+import { createFolder, fetchFolders, removeFolder, renameFolder } from '../../api/folders-api'
+import { fetchRecords, moveRecords } from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
-import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { VinylHeader } from '../../components/vinyl-header'
 import type { VinylFolder } from '../../types'
 import { FOLDERS, makeRecord } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
-	fetchRecord: vi.fn(),
 	fetchRecords: vi.fn(),
-	fetchTracks: vi.fn(() => new Promise(() => {})),
+	moveRecords: vi.fn(),
 	removeRecords: vi.fn(),
 	saveRecord: vi.fn(),
 }))
@@ -32,21 +23,25 @@ vi.mock('../../api/records-api', () => ({
 vi.mock('../../api/folders-api', () => ({
 	createFolder: vi.fn(),
 	fetchFolders: vi.fn(),
-	moveRecords: vi.fn(),
-	orderFolders: vi.fn(),
 	removeFolder: vi.fn(),
 	renameFolder: vi.fn(),
 }))
 
-vi.mock('../../api/catalog-api', () => ({ fetchCoveredPressings: vi.fn(async () => []) }))
-
-vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []) }))
+vi.mock('../../api/catalog-api', () => ({ fetchRelease: vi.fn(() => new Promise(() => {})) }))
 
 vi.mock('next/navigation', () => import('../next-address'))
 
+const inRainbows = makeRecord({ id: 'r1', title: 'In Rainbows', folderId: 'office' })
+
+const pastelBlues = makeRecord({
+	id: 'r2',
+	title: 'Pastel Blues',
+	createdAt: '2026-12-26T20:00:00.000Z',
+})
+
 const records = [
-	makeRecord({ id: 'r1', title: 'In Rainbows', folderId: 'office' }),
-	makeRecord({ id: 'r2', title: 'Pastel Blues', createdAt: '2026-12-26T20:00:00.000Z' }),
+	inRainbows,
+	pastelBlues,
 	makeRecord({ id: 'r3', title: 'Rumours', createdAt: '2026-12-25T20:00:00.000Z' }),
 ]
 
@@ -62,8 +57,6 @@ beforeEach(() => {
 
 	vi.mocked(createFolder).mockResolvedValue(attic)
 
-	vi.mocked(orderFolders).mockReset().mockResolvedValue([])
-
 	vi.mocked(fetchFolders).mockReset().mockResolvedValue(FOLDERS)
 
 	vi.mocked(fetchRecords).mockReset().mockResolvedValue(records)
@@ -78,12 +71,10 @@ function setup(address = '/', folders = FOLDERS) {
 	render(
 		<AppProviders>
 			<FolderActionsProvider>
-				<ImportProvider>
-					<RecordFinderProvider>
-						<VinylHeader user={user} />
-						<Collection records={seed(records)} folders={seed(folders)} />
-					</RecordFinderProvider>
-				</ImportProvider>
+				<RecordFinderProvider>
+					<VinylHeader user={user} />
+					<Collection records={seed(records)} folders={seed(folders)} />
+				</RecordFinderProvider>
 			</FolderActionsProvider>
 		</AppProviders>,
 	)
@@ -246,7 +237,7 @@ it('names a new folder, and opens it', async () => {
 
 	await waitFor(() => expect(heading()).toHaveTextContent('Attic'))
 
-	expect(createFolder).toHaveBeenCalledExactlyOnceWith({ name: 'Attic', recordIds: [] })
+	expect(createFolder).toHaveBeenCalledExactlyOnceWith('Attic')
 
 	expect(window.location.search).toBe('?folder=attic')
 
@@ -285,7 +276,7 @@ it('closes the dialog of a new folder with the x', async () => {
 	await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New folder' })).toBeNull())
 })
 
-it('keeps the dialog open with the error of a folder that Mimir refuses', async () => {
+it('keeps the dialog open with the error of a folder that Discogs refuses', async () => {
 	vi.mocked(createFolder).mockRejectedValue(new Error('You have the most folders.'))
 
 	setup()
@@ -306,7 +297,7 @@ it('keeps the dialog open with the error of a folder that Mimir refuses', async 
 })
 
 it('renames a folder', async () => {
-	vi.mocked(renameFolder).mockResolvedValue({ id: 'office', name: 'Study' })
+	vi.mocked(renameFolder).mockResolvedValue()
 
 	setup('/?folder=office')
 
@@ -334,16 +325,23 @@ it('deletes a folder, keeps its records, and takes the deletion back', async () 
 
 	expect(removeFolder).toHaveBeenCalledExactlyOnceWith('office')
 
+	// Discogs refuses to remove a folder with a record.
+	expect(moveRecords).toHaveBeenCalledExactlyOnceWith([inRainbows], null)
+
+	expect(vi.mocked(moveRecords).mock.invocationCallOrder[0]).toBeLessThan(
+		vi.mocked(removeFolder).mock.invocationCallOrder[0] ?? 0,
+	)
+
 	// The open folder is gone, so the page shows each record.
 	expect(window.location.search).toBe('')
 
 	fireEvent.click(screen.getByRole('button', { name: 'Undo', hidden: true }))
 
 	await waitFor(() =>
-		expect(createFolder).toHaveBeenCalledExactlyOnceWith({ name: 'Office', recordIds: ['r1'] }),
+		expect(moveRecords).toHaveBeenLastCalledWith([{ ...inRainbows, folderId: undefined }], 'attic'),
 	)
 
-	await waitFor(() => expect(orderFolders).toHaveBeenCalledExactlyOnceWith(['living', 'attic']))
+	expect(createFolder).toHaveBeenCalledExactlyOnceWith('Office')
 
 	await waitFor(() => expect(screen.queryByText('Office deleted')).not.toBeInTheDocument())
 })
@@ -370,13 +368,13 @@ it('keeps Undo after a failure, for a second try', async () => {
 	// A second press while the request runs does nothing.
 	fireEvent.click(undo)
 
-	await waitFor(() => expect(orderFolders).toHaveBeenCalledExactlyOnceWith(['living', 'attic']))
+	await waitFor(() => expect(moveRecords).toHaveBeenCalledTimes(2))
 
 	// The first try, and one more.
 	expect(createFolder).toHaveBeenCalledTimes(2)
 })
 
-it('tells no success of a move that Mimir refuses', async () => {
+it('tells no success of a move that Discogs refuses', async () => {
 	vi.mocked(moveRecords).mockRejectedValue(new Error('Not moved.'))
 
 	setup('/?folder=office&record=r1')
@@ -388,7 +386,7 @@ it('tells no success of a move that Mimir refuses', async () => {
 	expect(screen.queryByText('Moved to Living room')).not.toBeInTheDocument()
 })
 
-it('keeps the page of a folder that Mimir does not delete', async () => {
+it('keeps the page of a folder that Discogs does not delete', async () => {
 	vi.mocked(removeFolder).mockRejectedValue(new Error('Not deleted.'))
 
 	setup('/?folder=office')
@@ -418,33 +416,15 @@ it('puts the menu of a folder in line with the close icon', async () => {
 	expect(menu.closest('li')).toHaveClass('pe-0')
 })
 
-it('puts the folders in an order', async () => {
-	setup()
-
-	await pressTitle('Manage folders')
-
-	const list = within(await screen.findByRole('dialog', { name: 'Manage folders' }))
-
-	await act(() => vi.dynamicImportSettled())
-
-	fireEvent.click(list.getByRole('button', { name: /^Move Living room/ }))
-
-	fireEvent.click(await findRow('Move down'))
-
-	await waitFor(() => expect(orderFolders).toHaveBeenCalledExactlyOnceWith(['office', 'living']))
-})
-
 it('makes no folder while the page still loads', async () => {
 	window.history.replaceState(null, '', '/')
 
 	render(
 		<AppProviders>
 			<FolderActionsProvider>
-				<ImportProvider>
-					<RecordFinderProvider>
-						<VinylHeader user={user} />
-					</RecordFinderProvider>
-				</ImportProvider>
+				<RecordFinderProvider>
+					<VinylHeader user={user} />
+				</RecordFinderProvider>
 			</FolderActionsProvider>
 		</AppProviders>,
 	)
@@ -463,11 +443,11 @@ it('moves a record, and takes the move back', async () => {
 
 	expect(await screen.findByText('Moved to Living room')).toBeInTheDocument()
 
-	expect(moveRecords).toHaveBeenCalledExactlyOnceWith(['r1'], 'living')
+	expect(moveRecords).toHaveBeenCalledExactlyOnceWith([inRainbows], 'living')
 
 	fireEvent.click(screen.getByRole('button', { name: 'Undo', hidden: true }))
 
-	await waitFor(() => expect(moveRecords).toHaveBeenLastCalledWith(['r1'], 'office'))
+	await waitFor(() => expect(moveRecords).toHaveBeenLastCalledWith([inRainbows], 'office'))
 })
 
 it('keeps the Undo of each move', async () => {
@@ -493,7 +473,7 @@ it('takes a record out of its folder', async () => {
 
 	expect(await screen.findByText('Taken out of its folder')).toBeInTheDocument()
 
-	expect(moveRecords).toHaveBeenCalledExactlyOnceWith(['r1'], null)
+	expect(moveRecords).toHaveBeenCalledExactlyOnceWith([inRainbows], null)
 })
 
 it('moves a record into a new folder, and stays on the page', async () => {
@@ -505,7 +485,9 @@ it('moves a record into a new folder, and stays on the page', async () => {
 
 	expect(await screen.findByText('Moved to Attic')).toBeInTheDocument()
 
-	expect(createFolder).toHaveBeenCalledExactlyOnceWith({ name: 'Attic', recordIds: ['r2'] })
+	expect(createFolder).toHaveBeenCalledExactlyOnceWith('Attic')
+
+	expect(moveRecords).toHaveBeenCalledExactlyOnceWith([pastelBlues], 'attic')
 
 	expect(window.location.search).toBe('?record=r2')
 })

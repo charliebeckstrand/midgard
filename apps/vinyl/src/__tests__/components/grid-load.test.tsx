@@ -6,7 +6,6 @@ import { beforeAll, expect, it, vi } from 'vitest'
 import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
-import { ImportProvider } from '../../components/import-dialog'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { FOLDERS, makeRecord } from '../fixtures'
 
@@ -31,10 +30,7 @@ vi.mock('../../components/record-grid', async (importActual) => {
 
 vi.mock('../../api/records-api', () => ({
 	fetchRecords: vi.fn(() => new Promise(() => {})),
-	fetchTracks: vi.fn(() => new Promise(() => {})),
 }))
-
-vi.mock('../../api/snapshots-api', () => ({ fetchSnapshots: vi.fn(async () => []) }))
 
 vi.mock('next/navigation', () => import('../next-address'))
 
@@ -53,11 +49,9 @@ it('loads the code of the Grid in idle time, and keeps the covers until it is th
 		<AppProviders>
 			<CollectionSettingsProvider cookie={undefined}>
 				<FolderActionsProvider>
-					<ImportProvider>
-						<RecordFinderProvider>
-							<Collection records={seed([makeRecord()])} folders={seed(FOLDERS)} />
-						</RecordFinderProvider>
-					</ImportProvider>
+					<RecordFinderProvider>
+						<Collection records={seed([makeRecord()])} folders={seed(FOLDERS)} />
+					</RecordFinderProvider>
 				</FolderActionsProvider>
 			</CollectionSettingsProvider>
 		</AppProviders>,

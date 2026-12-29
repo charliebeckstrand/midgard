@@ -16,14 +16,10 @@ import {
 	formatGenres,
 	releaseDateFormat,
 } from '../../utilities/pressing-text'
-import { Price } from '../price'
 import { MoreToggle } from './more-toggle'
 
 /** A term and its value. */
 type Fact = [term: string, value: ReactNode]
-
-/** The format of a day that the user picked. It is a UTC midnight, so each zone shows the same day. */
-const DAY_FORMAT = { dateStyle: 'medium', timeZone: 'UTC' } satisfies Intl.DateTimeFormatOptions
 
 /**
  * The place of stars that the user can press in a narrow list: under their term,
@@ -128,18 +124,14 @@ export type RecordFactsProps = {
 		| 'color'
 		| 'mediaCondition'
 		| 'sleeveCondition'
-		| 'price'
-		| 'purchasedOn'
-		| 'store'
 		| 'releasedOn'
 		| 'country'
 		| 'label'
 		| 'catalogNumber'
 		| 'format'
-		| 'discs'
 		| 'pressing'
 		| 'notes'
-	> & { genres?: readonly string[] }
+	> & { discs?: number; genres?: readonly string[] }
 	/** The choice of the pressing, for an album of the catalog. */
 	choice?: ReactNode
 	/** The folder of a record of the collection. */
@@ -175,7 +167,7 @@ export function RecordFacts({
 }: RecordFactsProps) {
 	const isWide = useMediaQuery('(min-width: 48rem)')
 
-	const { mediaCondition, sleeveCondition, price, purchasedOn, releasedOn, genres } = record
+	const { mediaCondition, sleeveCondition, releasedOn, genres } = record
 
 	const genreText = genres && formatGenres(genres)
 
@@ -200,9 +192,6 @@ export function RecordFacts({
 		['Rating', unrated && rating],
 		['Record', mediaCondition && GRADES[mediaCondition]],
 		['Sleeve', sleeveCondition && GRADES[sleeveCondition]],
-		['Price', price && <Price price={price} />],
-		['Purchased', purchasedOn && <DateTime value={purchasedOn} format={DAY_FORMAT} />],
-		['Store', record.store],
 		['Number', record.catalogNumber],
 		['Format', formatDiscs(record.format, record.discs)],
 		['Genres', lateGenres && (genreText || noGenres)],

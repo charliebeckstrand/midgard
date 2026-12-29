@@ -6,14 +6,14 @@ import { notFound } from 'next/navigation'
 import { seed } from 'shared/queries'
 import { Collection } from '@/components/collection'
 import { CollectionSettingsProvider } from '@/components/collection-settings'
+import { DiscogsNotice } from '@/components/discogs-credit'
 import { FolderActionsProvider } from '@/components/folder-actions'
-import { ImportProvider } from '@/components/import-dialog'
 import { RecordFinderProvider } from '@/components/record-finder'
 import { RecordsLayout } from '@/components/records-layout'
 import { VinylHeader } from '@/components/vinyl-header'
 import { ServerListsProvider } from '@/hooks/use-server-lists'
 import { SharedCollectionProvider } from '@/hooks/use-shared-id'
-import type { OwnCollection, SharedCollection } from '@/server/collection'
+import type { CollectionLists, OwnCollection } from '@/server/collection'
 import { readOwnCollection, readSharedCollection } from '@/server/collection'
 import { SETTINGS_COOKIE } from '@/utilities/collection-settings'
 import { ALL_RECORDS } from '@/utilities/folders'
@@ -57,11 +57,11 @@ function OwnPage({ own }: { own: OwnCollection }) {
 		<ServerListsProvider records={records} folders={folders}>
 			<FolderActionsProvider>
 				<RecordFinderProvider>
-					<ImportProvider>
-						<RecordsLayout header={<VinylHeader user={own.user} />}>
-							<Collection records={records} folders={folders} sharing={seed(own.sharing)} />
-						</RecordsLayout>
-					</ImportProvider>
+					<RecordsLayout header={<VinylHeader user={own.user} />}>
+						<Collection records={records} folders={folders} sharing={own.sharing} />
+
+						<DiscogsNotice path={`user/${own.sharing.id}/collection`} />
+					</RecordsLayout>
 				</RecordFinderProvider>
 			</FolderActionsProvider>
 		</ServerListsProvider>
@@ -71,7 +71,7 @@ function OwnPage({ own }: { own: OwnCollection }) {
 /** Props for {@link SharedPage}. */
 type SharedPageProps = {
 	id: string
-	shared: SharedCollection
+	shared: CollectionLists
 	/** The reader, or none for a guest. */
 	user: User | undefined
 }
@@ -88,6 +88,8 @@ function SharedPage({ id, shared, user }: SharedPageProps) {
 				<RecordFinderProvider>
 					<RecordsLayout header={<VinylHeader user={user} />}>
 						<Collection records={records} folders={folders} />
+
+						<DiscogsNotice path={`user/${id}/collection`} />
 					</RecordsLayout>
 				</RecordFinderProvider>
 			</ServerListsProvider>

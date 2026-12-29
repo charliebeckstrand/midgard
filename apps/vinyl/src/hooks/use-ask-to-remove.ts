@@ -18,8 +18,8 @@ export function useAskToRemove() {
 					: `Remove ${formatRecordCount(records.length)}?`,
 			description:
 				records.length === 1
-					? 'Its photos, notes, and rating go too.'
-					: 'Their photos, notes, and ratings go too.',
+					? 'Its notes, condition, and folder go too.'
+					: 'Their notes, conditions, and folders go too.',
 			confirm: { label: 'Remove', color: 'red' },
 		})
 	}

@@ -1,7 +1,10 @@
-import { getAlbum } from '@/server/catalog'
-import { answerCatalogItem } from '@/server/catalog-route'
+import { getAlbum } from '@/server/discogs-catalog'
+import { answerOwner } from '@/server/routes'
+import { isAlbumId } from '@/utilities/is-id'
 
 /** One album with its vinyl pressings, 100 at most. */
-export function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-	return answerCatalogItem(params, getAlbum)
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+	const { id } = await params
+
+	return answerOwner(async () => (isAlbumId(id) ? getAlbum(id) : null))
 }

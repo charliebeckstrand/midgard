@@ -5,13 +5,7 @@ import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fetchRelease } from '../../api/catalog-api'
-import {
-	createRecord,
-	fetchRecord,
-	fetchRecords,
-	removeRecords,
-	saveRecord,
-} from '../../api/records-api'
+import { createRecord, fetchRecords, removeRecords, saveRecord } from '../../api/records-api'
 import {
 	recordKeys,
 	useAddRecord,
@@ -20,35 +14,29 @@ import {
 	useRemoveRecords,
 	useSaveRecord,
 } from '../../queries/records-queries'
-import { recordDraft } from '../../utilities/record-draft'
 import { makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('../../api/catalog-api', () => ({ fetchRelease: vi.fn() }))
 
 vi.mock('../../api/records-api', () => ({
 	createRecord: vi.fn(),
-	fetchRecord: vi.fn(),
 	fetchRecords: vi.fn(),
 	removeRecords: vi.fn(),
 	saveRecord: vi.fn(),
 }))
 
-const { tracks: _tracks, ...old } = makeRecord({ id: 'old' })
-
-const added = makeRecord({ id: 'new' })
+const old = makeRecord({ id: 'old' })
 
 beforeEach(() => {
 	vi.mocked(fetchRelease).mockReset().mockResolvedValue(makeRelease())
 
-	vi.mocked(createRecord).mockReset().mockResolvedValue(added)
+	vi.mocked(createRecord).mockReset().mockResolvedValue('new')
 
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
 
 	vi.mocked(fetchRecords).mockReset()
 
-	vi.mocked(fetchRecord).mockReset()
-
-	vi.mocked(saveRecord).mockReset()
+	vi.mocked(saveRecord).mockReset().mockResolvedValue()
 })
 
 afterEach(() => vi.useRealTimers())
@@ -101,38 +89,60 @@ function setup() {
 	}
 }
 
-it('puts a new record first in the list with no tracks, and its tracks with the others', async () => {
+it('puts a new record first in the list, from the pressing in the catalog', async () => {
+	vi.mocked(fetchRelease).mockResolvedValue(makeRelease({ note: 'clear red' }))
+
 	const { read, visit } = setup()
 
 	visit()
 
-	act(() => read().client.setQueryData(recordKeys.tracks, []))
+	await act(() => read().add({ releaseId: 'united', folderId: 'office' }))
 
-	await act(() => read().add({ releaseId: 'united' }))
+	await waitFor(() => expect(read().records).toHaveLength(2))
 
-	const { tracks, ...listed } = added
+	expect(read().records[0]).toEqual({
+		id: 'new',
+		releaseId: 'united',
+		albumId: 'in-rainbows',
+		folderId: 'office',
+		createdAt: expect.stringMatching(/Z$/),
+		title: 'In Rainbows',
+		artist: 'Radiohead',
+		artists: [{ id: 'radiohead', name: 'Radiohead' }],
+		releasedOn: '2008-01-01',
+		country: 'US',
+		label: 'TBD Records',
+		catalogNumber: 'TBD0001',
+		format: '12-inch',
+		discs: 1,
+		color: 'Clear red',
+		genres: ['Alternative Rock', 'Art Rock'],
+		rating: 0,
+	})
 
-	await waitFor(() => expect(read().records).toEqual([listed, old]))
-
-	expect(read().client.getQueryData(recordKeys.tracks)).toEqual([{ id: 'new', tracks }])
-
+	// A read a moment after an add can miss the record.
 	expect(fetchRecords).not.toHaveBeenCalled()
 })
 
-it('keeps a new record that brings no tracks out of the tracks, so the catalog is asked for those of its album', async () => {
-	vi.mocked(createRecord).mockResolvedValue({ ...added, tracks: [] })
-
-	const { read, ids, visit } = setup()
+it('gives a second copy the rating of the first, because Discogs rates the release', async () => {
+	const { read, visit } = setup()
 
 	visit()
 
-	act(() => read().client.setQueryData(recordKeys.tracks, []))
+	await act(() => read().save({ record: old, change: { rating: 4 } }))
 
 	await act(() => read().add({ releaseId: 'united' }))
 
-	await waitFor(() => expect(ids()).toEqual(['new', 'old']))
+	await waitFor(() => expect(read().records.map(({ rating }) => rating)).toEqual([4, 4]))
 
-	expect(read().client.getQueryData(recordKeys.tracks)).toEqual([])
+	await act(() => read().save({ record: old, change: { rating: 2, notes: 'A gift' } }))
+
+	await waitFor(() =>
+		expect(read().records.map(({ rating, notes }) => [rating, notes])).toEqual([
+			[2, undefined],
+			[2, 'A gift'],
+		]),
+	)
 })
 
 it('gives the held records to a component outside the collection', async () => {
@@ -144,7 +154,7 @@ it('gives the held records to a component outside the collection', async () => {
 
 	await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('old'))
 
-	await act(() => read().remove(['old']))
+	await act(() => read().remove([old]))
 
 	await waitFor(() => expect(screen.getByRole('status')).toBeEmptyDOMElement())
 })
@@ -169,8 +179,7 @@ it('keeps an added record for a visit after Back', async () => {
 	expect(ids()).toEqual(['new', 'old'])
 })
 
-// The address of a photo holds for at least 45 minutes.
-it('reads the list again before a photo address expires', async () => {
+it('reads the list again in the time that the terms of Discogs give', async () => {
 	vi.useFakeTimers()
 
 	vi.mocked(fetchRecords).mockResolvedValue([old])
@@ -181,42 +190,33 @@ it('reads the list again before a photo address expires', async () => {
 
 	vi.mocked(fetchRecords).mockClear()
 
-	await act(() => vi.advanceTimersByTimeAsync(44 * 60_000))
+	await act(() => vi.advanceTimersByTimeAsync(30 * 60_000))
 
 	expect(fetchRecords).toHaveBeenCalled()
 })
 
-it('writes one change at a time on the record that the last one stored', async () => {
-	let stored = makeRecord({ id: 'old', notes: 'From a second device' })
+it('sends one save at a time, so the last press stays', async () => {
+	const answers: (() => void)[] = []
 
-	vi.mocked(fetchRecord).mockImplementation(async () => stored)
-
-	vi.mocked(saveRecord).mockImplementation(
-		async (_id, { photos: _photos, cover: _cover, ...draft }) => {
-			stored = { ...stored, ...draft }
-
-			return stored
-		},
-	)
+	vi.mocked(saveRecord).mockImplementation(() => new Promise((resolve) => answers.push(resolve)))
 
 	const { read, visit } = setup()
 
 	visit()
 
-	await act(() =>
-		Promise.all([
-			read().save({ id: 'old', change: { rating: 4 } }),
-			read().save({ id: 'old', change: { title: 'Kid A' } }),
-		]),
-	)
+	act(() => {
+		void read().save({ record: old, change: { rating: 4 } })
 
-	expect(saveRecord).toHaveBeenLastCalledWith('old', {
-		...recordDraft(makeRecord({ notes: 'From a second device' })),
-		rating: 4,
-		title: 'Kid A',
+		void read().save({ record: old, change: { rating: 2 } })
 	})
 
-	const { tracks: _, ...listed } = stored
+	await waitFor(() => expect(saveRecord).toHaveBeenCalledExactlyOnceWith(old, { rating: 4 }))
 
-	await waitFor(() => expect(read().records).toEqual([listed]))
+	await act(async () => answers[0]?.())
+
+	await waitFor(() => expect(saveRecord).toHaveBeenLastCalledWith(old, { rating: 2 }))
+
+	await act(async () => answers[1]?.())
+
+	await waitFor(() => expect(read().records[0]?.rating).toBe(2))
 })

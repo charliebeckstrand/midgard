@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { useState } from 'react'
+import { useToast } from 'ui/toast'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { UNDO_TIME, useUndoToast } from '../../hooks/use-undo-toast'
 import {
@@ -59,13 +60,10 @@ export function FolderActionsProvider({ children }: { children: ReactNode }) {
 
 	const showUndo = useUndoToast()
 
+	const { toast } = useToast()
+
 	const sendMove = (moved: readonly VinylRecord[], folderId: string) =>
-		succeeds(
-			move({
-				ids: moved.map(({ id }) => id),
-				folderId: folderId === NO_FOLDER ? null : folderId,
-			}),
-		)
+		succeeds(move({ records: moved, folderId: folderId === NO_FOLDER ? null : folderId }))
 
 	/** Puts each record back in the folder that it had. */
 	const undoMove = async (moved: readonly VinylRecord[]) => {
@@ -101,32 +99,36 @@ export function FolderActionsProvider({ children }: { children: ReactNode }) {
 	const deleteFolder = async (folder: VinylFolder) => {
 		const { id, name } = folder
 
-		const recordIds = recordsIn(id, records).map((record) => record.id)
+		const held = recordsIn(id, records)
 
-		const index = folders.findIndex((other) => other.id === id)
-
-		if (!(await succeeds(remove(folder)))) return
+		if (!(await succeeds(remove({ folder, records: held })))) return
 
 		// The page of the folder is gone.
 		if (openId === id) showAll()
 
 		showUndo({
 			title: `${name} deleted`,
-			description: keptText(recordIds.length),
-			undo: () => succeeds(restore({ name, index, recordIds })),
+			description: keptText(held.length),
+			undo: () => succeeds(restore({ name, records: held })),
 		})
 	}
 
 	return (
 		<FolderActionsContext
 			value={{
-				addFolder: () => setNaming({ recordIds: [], onAdded: ({ id }) => showFolder(id) }),
+				addFolder: () => setNaming({ records: [], onAdded: ({ folder }) => showFolder(folder.id) }),
 				manageFolders: () => setManaging(true),
 				moveRecords: (moved, folderId, onMoved) => void moveRecords(moved, folderId, onMoved),
 				moveToNewFolder: (moved, onMoved) =>
 					setNaming({
-						recordIds: moved.map(({ id }) => id),
-						onAdded: ({ name }) => {
+						records: moved,
+						onAdded: ({ folder: { name }, moved: isMoved }) => {
+							if (!isMoved) {
+								toast({ severity: 'error', title: `Couldn't move each record to ${name}.` })
+
+								return
+							}
+
 							onMoved?.()
 
 							showMoved(moved, name)
@@ -140,7 +142,7 @@ export function FolderActionsProvider({ children }: { children: ReactNode }) {
 				open={managing}
 				onClose={() => setManaging(false)}
 				// The new folder is in the list of the dialog, so the page behind it does not change.
-				onAdd={() => setNaming({ recordIds: [], onAdded: () => {} })}
+				onAdd={() => setNaming({ records: [], onAdded: () => {} })}
 				onRename={(folder) => setNaming({ folder })}
 				onDelete={(folder) => void deleteFolder(folder)}
 			/>

@@ -6,7 +6,7 @@ import { makeRecord } from '../fixtures'
 
 const rumours = makeRecord({
 	id: 'rumours',
-	year: 1977,
+	releasedOn: '1977',
 	genres: ['rock', 'pop'],
 	format: '12-inch',
 	mediaCondition: 'NM',
@@ -15,11 +15,11 @@ const rumours = makeRecord({
 
 const blues = makeRecord({
 	id: 'blues',
-	year: 1965,
+	releasedOn: '1965',
 	genres: ['jazz'],
 	format: '7-inch',
 	mediaCondition: 'VG',
-	rating: 4.5,
+	rating: 4,
 })
 
 /** A record with no facts but its title and its artist. */
@@ -47,7 +47,7 @@ describe('filterRecords', () => {
 		expect(match(filter)).toEqual(ids)
 	})
 
-	it('takes the decade of the pressing when the album has no year', () => {
+	it('reads the decade of a day', () => {
 		const pressing = makeRecord({ id: 'pressing', releasedOn: '1969-09-26' })
 
 		expect(match({ decade: ['1960'] }, [pressing])).toEqual(['pressing'])
@@ -56,7 +56,12 @@ describe('filterRecords', () => {
 
 describe('listPicks', () => {
 	it('gives the picks of the records, each once and in order', () => {
-		const later = makeRecord({ id: 'later', year: 1971, genres: ['jazz'], format: '10-inch' })
+		const later = makeRecord({
+			id: 'later',
+			releasedOn: '1971',
+			genres: ['jazz'],
+			format: '10-inch',
+		})
 
 		const all = [...records, later]
 
@@ -91,7 +96,7 @@ it('reads the filter of an address, and leaves out a word that is no pick', () =
 it('names a pick', () => {
 	expect(FILTERS.decade.toText('1970')).toBe('1970s')
 
-	expect(FILTERS.genre.toText('hip hop')).toBe('Hip hop')
+	expect(FILTERS.genre.toText('hip hop')).toBe('hip hop')
 
 	expect(FILTERS.condition.toText('VG+')).toBe('Very good plus')
 
