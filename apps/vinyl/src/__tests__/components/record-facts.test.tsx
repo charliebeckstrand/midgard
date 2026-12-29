@@ -30,7 +30,7 @@ it('hides two facts after the stars on a phone', () => {
 })
 
 it('has the color after the format, with a disc in that color', () => {
-	const format = '12-inch'
+	const format = '7-inch'
 
 	render(<RecordFacts record={{ label: 'XL', format, color: 'Red', pressing: 'Reissue' }} />)
 
@@ -45,7 +45,11 @@ it('has the color after the format, with a disc in that color', () => {
 
 	const value = screen.getByText('Red').closest('dd')
 
-	expect(value?.querySelector('[aria-hidden="true"]')?.innerHTML).toContain('rgb(220, 38, 38)')
+	const disc = value?.querySelector('[aria-hidden="true"]')
+
+	expect(disc?.innerHTML).toContain('rgb(220, 38, 38)')
+
+	expect(disc).toHaveStyle('--disc-label: 50%')
 })
 
 it('has a rating with no stars as the first fact that a phone hides', () => {

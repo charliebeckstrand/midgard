@@ -237,7 +237,10 @@ it('tells that the catalog has no tracks for an album', async () => {
 it('draws each pressing in the color of its vinyl', async () => {
 	setup(
 		makeAlbum({
-			pressings: [makePressing({ note: 'red' }), makePressing({ id: 'plain', note: 'reissue' })],
+			pressings: [
+				makePressing({ note: 'red', format: '7-inch' }),
+				makePressing({ id: 'plain', note: 'reissue' }),
+			],
 		}),
 	)
 
@@ -258,6 +261,12 @@ it('draws each pressing in the color of its vinyl', async () => {
 
 	// The field, then the two options.
 	expect(discs()).toEqual([red, red, black])
+
+	const labels = [...document.querySelectorAll<HTMLElement>('[style*="--disc-label"]')].map(
+		(disc) => disc.style.getPropertyValue('--disc-label'),
+	)
+
+	expect(labels).toEqual(['50%', '50%', '33%'])
 })
 
 it('names the color of the vinyl', () => {

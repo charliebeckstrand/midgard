@@ -74,13 +74,13 @@ One cookie holds the view, the picture of the wall, the sort, the columns, and t
 The server reads it, and renders the page as the user left it.
 
 The user selects records to move or remove together, in the same way in the two views (`src/components/selection-bar`).
-A long press of a finger selects a record (`src/hooks/use-hold-to-select.ts`), and so does the circle on a cover under a mouse.
+A long press of a finger selects a record (`src/hooks/use-hold-to-select.ts`), and so does the circle on a picture of the wall under a mouse.
 In the menu "More" of the page, "Select" starts with no record, and "Select all" takes each record of the page.
 While the user selects, a press on a record selects it and does not open it.
-The cover has the mark (`src/components/pick-mark`).
+The picture has the mark (`src/components/pick-mark`).
 On a wide screen, the Grid has checkboxes in place of the mark.
 A card at the bottom of the page has the first three covers, a count of the others, and the actions.
-Its covers have the size of those on the page, so the browser has most of them.
+Where the page shows covers, those of the card have the same size, so the browser has most of them.
 When the user selects each record of a page with more than three, the card has empty sleeves in place of the covers.
 The card slides in from the bottom of the screen, and out again.
 The selection ends with "Done", with a move or a removal of the records, and with a change of the filter, the folder, or the artist.
@@ -193,6 +193,7 @@ The same text gives the fact "Color" of a record, which comes after the format.
 
 `src/components/vinyl-disc` draws a record from its note and its size.
 A note that names no color gives a black disc, because most vinyl is black.
+A splatter with no color for the disc is on black too.
 
 - `disc-color.tsx` has the vinyl: one color, a part for each color, or a swirl, with the splatter over it.
 - `disc-patterns.ts` has the shapes of a swirl and of a splatter, as paths that are the same on the server and in the browser.

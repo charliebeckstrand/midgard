@@ -29,11 +29,20 @@ function Pattern({
 	)
 }
 
-/** The vinyl of a disc: its color or colors, how they mix, and the splatter on them. */
-export function DiscColor({ look: { body, drops, swirl, sheer } }: { look: VinylLook }) {
-	const colors = body.map(vinylPaint)
+/** Most vinyl is black, so a note names the color only when it is another one. */
+const BLACK = ['black']
 
-	const [first = 'transparent', ...others] = colors
+/**
+ * The vinyl of a disc: its color or colors, how they mix, and the splatter on
+ * them. It is black with no look, and under a splatter whose note does not name
+ * the color of the disc.
+ */
+export function DiscColor({ look }: { look?: VinylLook }) {
+	const { body = [], drops = [], swirl = false, sheer = false } = look ?? {}
+
+	const colors = (body.length > 0 ? body : BLACK).map(vinylPaint)
+
+	const [first = '', ...others] = colors
 
 	// A swirl of one color is a swirl with a light tint of it.
 	const streams = others.length > 0 ? others : [`color-mix(in oklab, ${first}, white)`]

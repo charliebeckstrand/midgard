@@ -19,6 +19,7 @@ function place(turn: number, reach: number): string {
 /** The part of `step * index` after the point. A step with no short period spreads its values evenly. */
 const spread = (step: number, index: number) => (step * index) % 1
 
+/** Enough drops to cover each part of the disc, with most of the color under them on view. */
 const DROPS = 84
 
 /** One drop: an ellipse whose length is on the radius. A few drops are large, and most are specks. */
@@ -44,6 +45,7 @@ export function splatterPath(color: number, colors: number): string {
 		.join('')
 }
 
+/** Enough streams to touch at the label, with the color under them on view at the edge. */
 const STREAMS = 14
 
 /** The distances from the center at which a stream has a point on each of its sides. The last one is past the edge. */

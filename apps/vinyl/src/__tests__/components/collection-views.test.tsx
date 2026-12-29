@@ -49,6 +49,7 @@ const rainbows = makeRecord({
 
 const blues = makeRecord({
 	color: 'Red',
+	format: '7-inch',
 	id: 'r2',
 	createdAt: '2026-12-02T00:00:00.000Z',
 	title: 'Pastel Blues',
@@ -159,6 +160,8 @@ it('shows the records in the place of the covers from the setting', async () => 
 	const [red, black] = wall()
 
 	expect(red?.innerHTML).toContain('rgb(220, 38, 38)')
+
+	expect(red).toHaveStyle('--disc-label: 50%')
 
 	// The record with no color is black.
 	expect(black?.innerHTML).toContain('rgb(28, 28, 31)')

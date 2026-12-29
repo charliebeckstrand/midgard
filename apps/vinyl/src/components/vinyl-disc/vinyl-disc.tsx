@@ -1,12 +1,8 @@
 import type { CSSProperties } from 'react'
 import { cn } from 'ui/core'
 import type { VinylFormat } from '../../types'
-import type { VinylLook } from '../../utilities/vinyl-look'
 import { readVinylLook } from '../../utilities/vinyl-look'
 import { DiscColor } from './disc-color'
-
-/** Most vinyl is black, so the catalog names a color only when it is another one. */
-const BLACK: VinylLook = { body: ['black'], drops: [], swirl: false, sheer: false }
 
 /**
  * The width of the label, as a part of that of the disc. A small record has nearly
@@ -50,7 +46,7 @@ export function VinylDisc({ note, format = '12-inch', className }: VinylDiscProp
 				className,
 			)}
 		>
-			<DiscColor look={readVinylLook(note) ?? BLACK} />
+			<DiscColor look={readVinylLook(note)} />
 
 			<span className="absolute inset-0 bg-disc-grooves" />
 

@@ -81,6 +81,14 @@ it('splatters each color in places of its own', () => {
 	expect(new Set(paths).size).toBe(2)
 })
 
+it('splatters on black when the note names no color for the disc', () => {
+	const { vinyl, colors } = draw({ note: 'red splatter' })
+
+	expect(vinyl.style.background).toBe(parts(`${vinylPaint('black')} 0% 100%`))
+
+	expect(colors).toEqual([vinylPaint('red')])
+})
+
 it('has a larger label on a smaller record', () => {
 	const label = (format?: VinylDiscProps['format']) =>
 		Number.parseInt(draw({ format }).disc.style.getPropertyValue('--disc-label'), 10)
