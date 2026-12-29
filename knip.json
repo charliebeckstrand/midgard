@@ -5,26 +5,21 @@
 		".": {
 			"entry": ["postcss.config.mjs", ".claude/skills/*/scripts/*.mjs"]
 		},
-		"tools/*": {
-			"entry": ["*.mjs"]
-		},
 		"apps/*": {
 			"ignoreDependencies": ["@tailwindcss/postcss"],
 			"ignoreIssues": {
 				"**/components/*/index.ts": ["types"]
 			}
 		},
-		"packages/*": {
-			"entry": ["src/**/index.ts"]
+		"packages/shared": {
+			"entry": ["src/locale/lang/index.ts"]
 		},
 		"packages/ui": {
 			"entry": [
-				"src/**/index.ts",
 				"src/__tests__/**/setup/*.ts",
 				"src/docs/react-router.config.ts",
 				"src/docs/vite.config.ts",
 				"src/docs/app/**/*.{ts,tsx}",
-				"src/docs/pages/**/page.ts",
 				"src/docs/pages/**/*.tsx",
 				"src/core/density/variants.ts",
 				"src/core/direction/variants.ts",
