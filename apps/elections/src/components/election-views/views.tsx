@@ -6,6 +6,7 @@ import type { Election } from '../../elections/registry'
 import type { ContestResult } from '../../server/results'
 import { latestCalls } from '../../server/results'
 import { officePath } from '../../utilities/elections-url'
+import { electionStatus } from '../../utilities/levels'
 import { countedRaces, isCalled, isCounting } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
 import { closestRaces, delegations, newestUpdate } from '../../utilities/results'
@@ -27,7 +28,8 @@ function openRaces(entries: readonly RaceEntry[]): RaceEntry[] {
 /**
  * The overview of an election: the balance of power or the result of each
  * office, then the party vote of a chamber whose seats come from it. Then the
- * closest races and the latest calls. Every race that is not called is last.
+ * closest races, and the latest calls while the votes are counted. Every race
+ * that is not called is last.
  */
 export async function OverviewView({
 	election,
@@ -37,7 +39,10 @@ export async function OverviewView({
 	results: readonly ContestResult[]
 }) {
 	// A country with no call times would show an empty list next to called races.
-	const calls = COUNTRIES[election.country].times ? await latestCalls(results, 5) : null
+	const calls =
+		electionStatus(results) === 'live' && COUNTRIES[election.country].times
+			? await latestCalls(results, 5)
+			: null
 
 	const entries = results.flatMap((result) => result.entries)
 

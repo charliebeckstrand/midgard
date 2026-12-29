@@ -114,6 +114,7 @@ A phone shows only the vote and the total seats of each party.
 A new election is one more entry, with the same routes and screens: the screens read the depth of each contest (`country`, `region`, or `district`) and its majority, never the name of an office.
 The status of an election comes from its races, and no one sets it.
 An election with no votes is still to come, and it is past once each of its races is fully in and called.
+The overview shows Latest calls only while the votes are counted, between these two.
 
 ## The regions
 
@@ -181,7 +182,7 @@ The map leaves out the Chatham Islands and each island under 8 km².
 | `/` | Every election |
 | `/2026` | The elections of a year |
 | `/2026/us` | The elections of a country in a year |
-| `/2026/us/midterms` | The overview: the balance of power, the closest races, and the latest calls |
+| `/2026/us/midterms` | The overview: the balance of power, the closest races, and the latest calls during the count |
 | `/2026/us/midterms/senate` | The national map of an office |
 | `/2026/us/midterms/georgia` | The overview of a state: a card of each office with a race in the state. An electorate has no page |
 | `/2026/us/midterms/georgia/senate` | An office in a state: the county map, the closest races, and the called races |
