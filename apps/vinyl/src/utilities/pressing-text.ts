@@ -1,5 +1,5 @@
 import type { Pressing, Track, VinylRecord } from '../types'
-import { readVinylLook } from './vinyl-look'
+import { namesVinylColor } from './vinyl-color'
 
 /** The countries that Discogs names by letters. */
 const COUNTRIES: Readonly<Record<string, string>> = { US: 'United States', UK: 'United Kingdom' }
@@ -29,7 +29,22 @@ export function splitNote(
 ): Pick<VinylRecord, 'color' | 'pressing'> {
 	const note = pressingNote(pressing)
 
-	return readVinylLook(pressing.note) === undefined ? { pressing: note } : { color: note }
+	return namesVinylColor(pressing.note) ? { color: note } : { pressing: note }
+}
+
+/**
+ * The name of a color, and what its note has in parentheses, as in `Blue Lagoon
+ * (Transparent Light Blue)`. A note that is all in parentheses, or that has one
+ * pair in another, stays whole.
+ */
+export function splitColor(color: string): { name: string; detail?: string } {
+	const name = color.replace(/\s*\([^()]*\)/g, '').trim()
+
+	const details = Array.from(color.matchAll(/\(([^()]+)\)/g), ([, detail]) => detail?.trim())
+
+	if (name === '' || /[()]/.test(name)) return { name: color }
+
+	return { name, detail: join(details, ', ') }
 }
 
 /**

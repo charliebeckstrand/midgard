@@ -8,7 +8,7 @@ import { Collection } from '../../components/collection'
 import {
 	CollectionSettingsProvider,
 	CoverSizeField,
-	WallPictureField,
+	PictureField,
 } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
 import { RecordFinderProvider } from '../../components/record-finder'
@@ -83,7 +83,7 @@ function setup(change?: Partial<CollectionSettings>) {
 				<CollectionSettingsProvider cookie={cookie}>
 					<FolderActionsProvider>
 						<RecordFinderProvider>
-							<WallPictureField />
+							<PictureField />
 							<CoverSizeField />
 							<Collection records={seed([rainbows, blues])} folders={seed(FOLDERS)} />
 						</RecordFinderProvider>
@@ -150,26 +150,44 @@ it('changes from the covers to the list, and keeps the choice', () => {
 it('shows the records in the place of the covers from the setting', async () => {
 	setup()
 
-	const wall = () => screen.getAllByRole('link').map((link) => link.querySelector('img, [style]'))
-
 	expect(document.querySelectorAll('a img')).toHaveLength(1)
 
-	fireEvent.click(screen.getByRole('combobox', { name: 'Grid view' }))
+	fireEvent.click(screen.getByRole('combobox', { name: 'Show as' }))
 
 	fireEvent.click(await screen.findByRole('option', { name: 'Record' }))
 
 	await waitFor(() => expect(document.querySelectorAll('a img')).toHaveLength(0))
 
-	const [red, black] = wall()
+	const [small, large] = screen
+		.getAllByRole('link')
+		.map((link) => link.querySelector('[style*="--disc-size"]'))
 
-	expect(red?.innerHTML).toContain('rgb(220, 38, 38)')
+	expect(small).toHaveStyle('--disc-size: 58%')
 
-	expect(red).toHaveStyle('--disc-label: 50%')
+	expect(large).toHaveStyle('--disc-size: 100%')
 
-	// The record with no color is black.
-	expect(black?.innerHTML).toContain('rgb(28, 28, 31)')
+	expect(document.cookie).toContain(encodeURIComponent('"picture":"record"'))
+})
 
-	expect(document.cookie).toContain(encodeURIComponent('"wallPicture":"record"'))
+it('shows the records in the list too, with no viewer', () => {
+	setup({ view: 'list', picture: 'record' })
+
+	const sizes = (title: string) => {
+		const row = screen.getAllByRole('row').find(({ textContent }) => textContent?.includes(title))
+
+		return [...(row?.querySelectorAll<HTMLElement>('[style*="--disc-size"]') ?? [])].map((disc) =>
+			disc.style.getPropertyValue('--disc-size'),
+		)
+	}
+
+	// jsdom has no width, so the row has the picture of the column and that of the phone.
+	expect(sizes('Pastel Blues')).toEqual(['58%', '58%'])
+
+	expect(sizes('In Rainbows')).toEqual(['100%', '100%'])
+
+	expect(screen.getByRole('grid', { name: 'Records' }).querySelector('img')).toBeNull()
+
+	expect(screen.queryByRole('button', { name: /cover/i })).toBeNull()
 })
 
 it('hides the optional columns until the user turns them on', async () => {

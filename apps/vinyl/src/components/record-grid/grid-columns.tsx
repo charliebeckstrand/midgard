@@ -2,7 +2,7 @@ import { DateTime } from 'ui/date-time'
 import type { GridColumn } from 'ui/modules/grid'
 import { Rating } from 'ui/rating'
 import type { VinylFolder, VinylRecord } from '../../types'
-import type { ColumnId, GridCoverSize } from '../../utilities/collection-settings'
+import type { CollectionSettings, ColumnId } from '../../utilities/collection-settings'
 import { folderName } from '../../utilities/folders'
 import { GRADES } from '../../utilities/grades'
 import { formatDiscs } from '../../utilities/pressing-text'
@@ -25,7 +25,7 @@ function textColumn(
 
 /** The columns of the Grid. The folder has no sort, because the menu of the title shows each folder by itself. */
 export function gridColumns(
-	coverSize: GridCoverSize,
+	{ picture, coverSize }: Pick<CollectionSettings, 'picture' | 'coverSize'>,
 	folders: readonly VinylFolder[],
 	selecting = false,
 ): RecordColumn[] {
@@ -35,7 +35,9 @@ export function gridColumns(
 			sortable: false,
 			// No spare width: the column is as wide as its cover.
 			width: 1,
-			cell: (record) => <CoverCell record={record} size={coverSize} selecting={selecting} />,
+			cell: (record) => (
+				<CoverCell record={record} picture={picture} size={coverSize} selecting={selecting} />
+			),
 		},
 		{ ...textColumn('title', 'Title', ({ title }) => title), hideable: false },
 		textColumn('artist', 'Artist', ({ artist }) => artist),

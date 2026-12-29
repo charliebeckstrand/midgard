@@ -447,7 +447,7 @@ it.each([
 })
 
 it('rings the selected record, and stacks its small cover, where the wall shows records', () => {
-	setup('/', formatSettings({ ...parseSettings(undefined), wallPicture: 'record' }))
+	setup('/', formatSettings({ ...parseSettings(undefined), picture: 'record' }))
 
 	const link = screen.getByRole('link', { name: /Kid A/ })
 

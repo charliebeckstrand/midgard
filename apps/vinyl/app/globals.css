@@ -11,7 +11,7 @@
 @source not '../src/__tests__';
 
 /*
- * The surface of a record (`src/components/vinyl-disc`), over the color of its
+ * The surface of a record (`src/components/vinyl-disc`), over its
  * vinyl. `inline`, because each disc sets the width of its label.
  *
  * The first layer is the light. A groove is a circle, so it sends the light back in

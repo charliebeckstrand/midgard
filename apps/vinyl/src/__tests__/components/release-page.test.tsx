@@ -237,7 +237,7 @@ it('tells that the catalog has no tracks for an album', async () => {
 	expect(screen.getByRole('heading', { name: 'Tracks' })).toBeInTheDocument()
 })
 
-it('draws each pressing in the color of its vinyl', async () => {
+it('draws each pressing in its size', async () => {
 	setup(
 		makeAlbum({
 			pressings: [
@@ -247,37 +247,19 @@ it('draws each pressing in the color of its vinyl', async () => {
 		}),
 	)
 
-	/** The color that comes first in each drawn disc. */
-	const discs = () =>
-		[...document.querySelectorAll<HTMLElement>('[style*="conic-gradient"]')].map(
-			(disc) => /rgb\([^)]*\)/.exec(disc.style.background)?.[0],
+	const sizes = () =>
+		[...document.querySelectorAll<HTMLElement>('[style*="--disc-size"]')].map((disc) =>
+			disc.style.getPropertyValue('--disc-size'),
 		)
 
-	// A pressing with no color is black.
-	const [red, black] = ['rgb(220, 38, 38)', 'rgb(28, 28, 31)']
-
-	expect(discs()).toEqual([red])
+	expect(sizes()).toEqual(['58%'])
 
 	fireEvent.click(screen.getByRole('combobox', { name: 'Pressing' }))
 
 	await screen.findByText('Reissue')
 
 	// The field, then the two options.
-	expect(discs()).toEqual([red, red, black])
-
-	const labels = [...document.querySelectorAll<HTMLElement>('[style*="--disc-label"]')].map(
-		(disc) => disc.style.getPropertyValue('--disc-label'),
-	)
-
-	expect(labels).toEqual(['50%', '50%', '33%'])
-})
-
-it('has a black disc in the field for a pressing with no color', () => {
-	setup(makeAlbum({ pressings: [makePressing({ note: 'united pressing' })] }))
-
-	const field = document.querySelector('[data-slot="listbox"] [data-slot="prefix"]')
-
-	expect(field?.innerHTML).toContain('rgb(28, 28, 31)')
+	expect(sizes()).toEqual(['58%', '58%', '100%'])
 })
 
 it('names the color of the vinyl', () => {
