@@ -158,7 +158,7 @@ export function GameBoardSlots({
 					placed === null ? `Slot ${position}` : `Slot ${position}, ${intl.formatNumber(placed)}`
 
 				return (
-					// By position, because the slots never move.
+					// biome-ignore lint/suspicious/noArrayIndexKey: the slots never move
 					<Fragment key={index}>
 						<GameBoardRow order={order}>
 							<Button

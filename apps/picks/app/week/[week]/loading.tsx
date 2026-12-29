@@ -17,6 +17,7 @@ export default function Loading() {
 			<Container width="full" padding="lg" className="py-6" aria-busy="true">
 				<GameGrid>
 					{Array.from({ length: CARDS }, (_, index) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: the skeletons are the same, and never move
 						<GameCardSkeleton key={index} />
 					))}
 				</GameGrid>

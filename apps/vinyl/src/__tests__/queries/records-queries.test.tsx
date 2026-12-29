@@ -45,9 +45,9 @@ afterEach(() => vi.useRealTimers())
 function setup() {
 	const initial = seed([old])
 
-	let page: ReturnType<typeof read>
+	let page: ReturnType<typeof useVisit>
 
-	function read() {
+	function useVisit() {
 		return {
 			client: useQueryClient(),
 			records: useRecords(initial).data,
@@ -58,7 +58,7 @@ function setup() {
 	}
 
 	function Page() {
-		page = read()
+		page = useVisit()
 
 		return null
 	}

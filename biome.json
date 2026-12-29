@@ -67,6 +67,25 @@
 	},
 	"overrides": [
 		{
+			"includes": ["apps/**"],
+			"linter": {
+				"domains": {
+					"next": "recommended",
+					"react": "recommended"
+				}
+			}
+		},
+		{
+			"includes": ["apps/**/__tests__/**/*.ts"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"noChildrenProp": "off"
+					}
+				}
+			}
+		},
+		{
 			"includes": ["packages/ui/**"],
 			"linter": {
 				"rules": {
@@ -773,14 +792,7 @@
 			"**/*.mts",
 			"**/*.json",
 			"**/*.jsonc",
-			"**/*.css",
-			"!**/dist",
-			"!**/.next",
-			"!**/.react-router",
-			"!**/.turbo",
-			"!packages/ui/coverage",
-			"!**/next-env.d.ts",
-			"!.claude/worktrees"
+			"**/*.css"
 		]
 	},
 	"vcs": {

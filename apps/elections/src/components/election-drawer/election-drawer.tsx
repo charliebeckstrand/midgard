@@ -331,6 +331,7 @@ function SubregionView({
 					<Stack gap="md">
 						{Array.from({ length: candidates }, (_, index) => (
 							<Placeholder
+								// biome-ignore lint/suspicious/noArrayIndexKey: the placeholders are the same, and never move
 								key={index}
 								className={layouts.layout === 'detailed' ? 'h-18.5 w-full' : 'h-10 w-full'}
 							/>
