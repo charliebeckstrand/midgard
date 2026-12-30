@@ -11,6 +11,7 @@
  */
 
 import { readFileSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 
 /** Whether the run is on CI, where the budgets scale up. */
@@ -181,6 +182,13 @@ if (SEED !== undefined && !Number.isFinite(Number(SEED))) {
  */
 export const sequence = { shuffle: true, ...(SEED ? { seed: Number(SEED) } : {}) }
 
+// Turbo runs two tasks at once in `pnpm check` and in the CI job of the
+// apps. Vitest defaults to all but one available CPU in each process.
+// Limit each of these suites to half the CPUs and at most four workers.
+// The cap also bounds the memory and transforms of isolated jsdom workers.
+// The UI suite has its own worker policy and does not spread sharedTest.
+export const maxWorkers = Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2)))
+
 /**
  * The test options of a package without a harness of its own: an app, `auth`,
  * or `shared`.
@@ -197,5 +205,6 @@ export const sharedTest = {
 	expect: assertions,
 	fsModuleCache: true,
 	sequence,
+	maxWorkers,
 	...budgets,
 }

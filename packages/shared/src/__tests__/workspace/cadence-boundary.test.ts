@@ -65,6 +65,24 @@ function findSectionGaps(sections: ReadonlyMap<number, readonly number[]>): stri
 	})
 }
 
+// Each package has its own case and parse. The assertion reader still sees
+// each test file, but one case no longer walks the whole workspace AST.
+const testFiles = CONSUMER_ROOTS.flatMap((root) =>
+	packageFiles(root, (file) => TEST_FILE.test(file)),
+)
+
+const packageTests = new Map<string, string[]>()
+
+for (const file of testFiles) {
+	const name = workspaceKey(file).split('/').slice(0, 2).join('/')
+
+	const files = packageTests.get(name) ?? []
+
+	files.push(file)
+
+	packageTests.set(name, files)
+}
+
 const server = startTypeScript(join(workspaceRoot, 'packages', 'shared'))
 
 afterAll(() => server.close())
@@ -102,17 +120,18 @@ describe('cadence boundary', () => {
 		])
 	})
 
-	it('each test file puts a blank line between two assertions (STE.md cadence rule 1)', () => {
-		const files = CONSUMER_ROOTS.flatMap((root) =>
-			packageFiles(root, (file) => TEST_FILE.test(file)),
-		)
-
-		expect(files.length).toBeGreaterThan(10)
-
-		const violations = [...server.parse(files)].flatMap(([file, source]) =>
-			assertionBreaks(workspaceKey(file), source),
-		)
-
-		expect(violations, `cadence break in a test file:\n${violations.join('\n')}`).toEqual([])
+	it('finds the test files of the consumers', () => {
+		expect(testFiles.length).toBeGreaterThan(10)
 	})
+
+	it.each([...packageTests])(
+		'%s puts a blank line between two assertions (STE.md cadence rule 1)',
+		(_package, files) => {
+			const violations = [...server.parse(files)].flatMap(([file, source]) =>
+				assertionBreaks(workspaceKey(file), source),
+			)
+
+			expect(violations, `cadence break in a test file:\n${violations.join('\n')}`).toEqual([])
+		},
+	)
 })

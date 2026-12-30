@@ -54,9 +54,11 @@ function pending() {
 async function press() {
 	const button = host.querySelector('button') as HTMLButtonElement
 
-	button.focus()
+	await act(async () => {
+		button.focus()
 
-	await act(async () => button.click())
+		button.click()
+	})
 
 	return button
 }
@@ -107,9 +109,11 @@ describe('VerifyEmailPage focus', () => {
 
 		const close = host.querySelector('[data-slot="alert-close"]') as HTMLButtonElement
 
-		close.focus()
+		await act(async () => {
+			close.focus()
 
-		await act(async () => close.click())
+			close.click()
+		})
 
 		expect(host.querySelector('[role="alert"]')).toBeNull()
 

@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config'
-import { sharedTest } from '../../vitest.shared.mts'
+import { maxWorkers, sequence, sharedTest } from '../../vitest.shared.mts'
 
 // Three projects. `unit` holds the tests of this package. `workspace` holds
 // the tests that read more than one package: the checks that the apps and this
@@ -13,13 +13,18 @@ const DIAGRAM = 'src/__tests__/diagram/**/*.test.ts'
 
 export default defineConfig({
 	test: {
+		// The root runner orders files and allocates workers across projects.
+		// The values in an inline project alone do not set its seed or cap.
+		sequence,
+		maxWorkers,
 		projects: [
 			{
 				test: {
 					...sharedTest,
 					name: 'unit',
 					exclude: [WORKSPACE, DIAGRAM],
-					setupFiles: ['src/__tests__/setup.ts'],
+					setupFiles: ['src/testing/setup.ts'],
+					isolate: true,
 				},
 			},
 			{

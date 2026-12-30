@@ -22,11 +22,34 @@ const LIVING_MARKDOWN = ['.github/workflows/README.md']
 
 const SOURCE_FILE = /\.tsx?$/
 
+// Only cadence rule 5 applies to these source files. Skip the parse when
+// there is no em-dash in the source, including its escaped forms in strings.
+// The AST readers still decide which occurrences are prose, not data.
+const MAY_CONTAIN_ASIDE = /[\u2014]|\\u(?:2014|\{0*2014\})/i
+
 const server = startTypeScript(join(workspaceRoot, 'packages', 'shared'))
 
 afterAll(() => server.close())
 
 describe('controlled-language boundary', () => {
+	it.each([
+		`// An aside ${String.fromCodePoint(0x2014)} in a comment`,
+		String.raw`it('An aside \u2014 in a title', () => {})`,
+		String.raw`throw new Error('An aside \u{02014} in a message')`,
+	])('keeps a source that can carry an aside', (text) => {
+		expect(MAY_CONTAIN_ASIDE.test(text)).toBe(true)
+
+		const source = server.parseText('probe.ts', text)
+
+		expect([...fileBreaks('probe.ts', source), ...stringBreaks('probe.ts', source)]).toContainEqual(
+			expect.objectContaining({ rule: 'aside' }),
+		)
+	})
+
+	it('drops a source that has no possible aside', () => {
+		expect(MAY_CONTAIN_ASIDE.test('const value = "ordinary text"')).toBe(false)
+	})
+
 	it('the rule documents and the living documents keep rules 3, 6, and 10, and cadence rule 5 (CLAUDE.md §2.4)', () => {
 		const violations = [...RULE_DOCUMENTS, ...LIVING_MARKDOWN].flatMap((file) =>
 			markdownBreaks(file, readFileSync(join(workspaceRoot, file), 'utf8')).map(
@@ -45,13 +68,17 @@ describe('controlled-language boundary', () => {
 			packageFiles(root, (file) => SOURCE_FILE.test(file) || file.endsWith('.md')),
 		)
 
+		const candidates = files.filter(
+			(file) => SOURCE_FILE.test(file) && MAY_CONTAIN_ASIDE.test(readFileSync(file, 'utf8')),
+		)
+
+		const sources = candidates.length === 0 ? [] : [...server.parse(candidates)]
+
 		const breaks = [
-			...[...server.parse(files.filter((file) => SOURCE_FILE.test(file)))].flatMap(
-				([file, source]) => [
-					...fileBreaks(workspaceKey(file), source),
-					...stringBreaks(workspaceKey(file), source),
-				],
-			),
+			...sources.flatMap(([file, source]) => [
+				...fileBreaks(workspaceKey(file), source),
+				...stringBreaks(workspaceKey(file), source),
+			]),
 			...files
 				.filter((file) => file.endsWith('.md'))
 				.flatMap((file) => markdownBreaks(workspaceKey(file), readFileSync(file, 'utf8'))),

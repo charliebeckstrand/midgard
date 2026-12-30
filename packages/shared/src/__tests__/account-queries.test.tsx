@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { Factors, Identity, Passkey } from '../account/account-api'
 import { addPasskey, fetchFactors } from '../account/account-api'
 import {
@@ -58,7 +58,12 @@ function identity(provider: Identity['provider']): Identity {
 
 /** A client with the factors in the cache, and the hook rendered on it. */
 function setup<T>(hook: () => T) {
-	const client = new QueryClient()
+	// The server seeded the data. A refetch starts on invalidation, not on mount.
+	const client = new QueryClient({
+		defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+	})
+
+	onTestFinished(() => client.clear())
 
 	client.setQueryData(accountKeys.factors, factors)
 
@@ -175,20 +180,26 @@ describe('a change of the sign-in', () => {
 	it('stays pending until the page has the new factors', async () => {
 		let read = (_: Factors) => {}
 
+		vi.mocked(fetchFactors)
+			.mockReset()
+			.mockReturnValue(
+				new Promise((resolve) => {
+					read = resolve
+				}),
+			)
+
 		const { result } = setup(() => ({
 			factors: useFactors({ data: factors, readAt: Date.now() }),
 			confirm: useConfirmTotp(),
 		}))
 
-		vi.mocked(fetchFactors).mockReturnValue(
-			new Promise((resolve) => {
-				read = resolve
-			}),
-		)
+		expect(fetchFactors).not.toHaveBeenCalled()
 
 		await act(async () => result.current.confirm.mutate('123456'))
 
-		// The query client tells React of the change in a timer, and `act` does not wait for it.
+		// Wait for the refetch to start before giving it its answer.
+		await waitFor(() => expect(fetchFactors).toHaveBeenCalledOnce())
+
 		await waitFor(() => expect(result.current.confirm.isPending).toBe(true))
 
 		await act(async () => read({ ...factors, totp: true }))
