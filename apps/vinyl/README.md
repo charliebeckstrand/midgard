@@ -71,6 +71,7 @@ On a phone, a row of the list has the title, the artist, and the stars, each on 
 A record with no stars has two lines.
 The first record in view stays in view when the user changes the view (`src/hooks/use-kept-place.ts`).
 The covers that the reader last had in view load before the others, because a page that loads again opens at the same scroll (`src/hooks/use-covers-in-view.tsx`).
+At the end of a scroll, the wall uses a binary search to find the bottom of the view and checks the rows back to the top of the screen.
 A cookie holds their place, so the server can name them.
 With no cookie, the first covers of the wall load before the others.
 The code of the Grid and of the drawer of a record loads in idle time, so the page does not wait for it.

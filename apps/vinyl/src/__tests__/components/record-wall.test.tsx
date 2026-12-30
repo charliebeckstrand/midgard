@@ -72,8 +72,8 @@ it('puts one subtitle above the first cover of each section', () => {
 	])
 })
 
-/** Renders a wall of nine cards, each 300 px high, in a window of 800 px. The result scrolls it. */
-function setupScroll() {
+/** Renders rows 300 px apart in a window of 800 px. Each column has its own card height. */
+function setupScroll(length = 9, heights = [300]) {
 	writeCookie(COVERS_COOKIE, '', 0)
 
 	let scroll = 0
@@ -81,12 +81,14 @@ function setupScroll() {
 	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
 		const index = Number(this.getAttribute('data-row-index'))
 
-		return new DOMRect(0, index * 300 - scroll, 200, 300)
+		const row = Math.floor(index / heights.length)
+
+		return new DOMRect(0, row * 300 - scroll, 200, heights[index % heights.length])
 	})
 
 	vi.stubGlobal('innerHeight', 800)
 
-	const records = Array.from({ length: 9 }, (_, index) => makeRecord({ id: `r${index}` }))
+	const records = Array.from({ length }, (_, index) => makeRecord({ id: `r${index}` }))
 
 	render(<RecordWall records={records} recordHref={(id) => id} onOpen={vi.fn()} />, {
 		wrapper: UIProvider,
@@ -112,6 +114,33 @@ describe('the cookie of the covers in view', () => {
 		scrollTo(700)
 
 		expect(readCookie(COVERS_COOKIE)).toBe('2-4')
+	})
+
+	it('finds the covers after a long scroll without measuring the whole wall', () => {
+		const scrollTo = setupScroll(64)
+
+		const measure = vi.mocked(Element.prototype.getBoundingClientRect)
+
+		measure.mockClear()
+
+		scrollTo(54 * 300)
+
+		expect(readCookie(COVERS_COOKIE)).toBe('54-56')
+
+		// Six steps to find the lower edge, three visible cards and two above them.
+		expect(measure.mock.calls.length).toBeLessThanOrEqual(11)
+
+		scrollTo(64 * 300)
+
+		expect(readCookie(COVERS_COOKIE)).toBe('54-56')
+	})
+
+	it('keeps a taller card when its neighbor ends at the top of the screen', () => {
+		const scrollTo = setupScroll(9, [300, 200])
+
+		scrollTo(200)
+
+		expect(readCookie(COVERS_COOKIE)).toBe('0-7')
 	})
 
 	it('is not there in a browser with no `scrollend`', () => {
