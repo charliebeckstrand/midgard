@@ -85,7 +85,7 @@ function FactForms({ isWide, first, others, shortTerms }: FactFormsProps) {
 	)
 }
 
-/** The note that names the color of the vinyl. A button shows the part of it that was in parentheses, also on a touch screen. */
+/** A button shows the color details in parentheses or square brackets, also on a touch screen. */
 function Color({ children }: { children: string }) {
 	const { name, detail } = splitColor(children)
 

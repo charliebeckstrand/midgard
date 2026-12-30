@@ -33,20 +33,22 @@ export function splitNote(
 }
 
 /**
- * The name of a color, and what its note has in parentheses, as in `Blue Lagoon
- * (Transparent Light Blue)`. A note that is all in parentheses, or that has one
- * pair in another, stays whole.
+ * Separate the color name from the details in parentheses or square brackets.
+ * Keep the full text if no name remains or if pairs are nested or incomplete.
  */
 export function splitColor(color: string): { name: string; detail?: string } {
+	const details: string[] = []
 	const name = color
-		.replace(/\s*\([^()]*\)/g, '')
+		.replace(/\s*(\([^()[\]]*\)|\[[^()[\]]*\])/g, (_, pair: string) => {
+			details.push(pair.slice(1, -1).trim())
+
+			return ''
+		})
 		// A pair can be a whole part of the note, as in `Red, (Inferno), 180g`, and then leaves a sign too many.
 		.replace(/([,;])(?:\s*[,;])+/g, '$1')
 		.replace(/^[\s,;]+|[\s,;]+$/g, '')
 
-	const details = Array.from(color.matchAll(/\(([^()]+)\)/g), ([, detail]) => detail?.trim())
-
-	if (name === '' || /[()]/.test(name)) return { name: color }
+	if (name === '' || /[()[\]]/.test(name)) return { name: color }
 
 	return { name, detail: join(details, ', ') }
 }
