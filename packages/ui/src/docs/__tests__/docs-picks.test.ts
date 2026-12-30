@@ -1,8 +1,10 @@
 // @vitest-environment node
+import type { ChildProcess } from 'node:child_process'
+import { tracingChannel } from 'node:diagnostics_channel'
+import { once } from 'node:events'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { setTimeout } from 'node:timers/promises'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createPageRenderer } from '../../../scripts/docs/page-renderer.ts'
 import { readPagePicks, withRenderedBody } from '../../../scripts/docs/picks.ts'
@@ -12,8 +14,8 @@ import { serveDocs } from '../../../scripts/docs/server.ts'
 // paint shows them. An address can ask for any page. Thus a render that fails, is
 // slow, or is large gives the page of the build, and the server continues.
 
-// A poll waits for the start of a worker, which is slow on a busy machine. The
-// time of a case holds each of its polls.
+// A worker can take time to start on a busy machine. Each poll waits for a
+// signal from the worker or for the page of a request.
 const POLL = { timeout: 10_000 }
 
 /** A short limit of the renderer, so a case does not wait for the limit of the server. */
@@ -30,10 +32,7 @@ const PAGE =
  * makes the render fail in a given way.
  */
 const BUNDLE = `
-import { appendFileSync } from 'node:fs'
-const log = (event) => appendFileSync(new URL(event, import.meta.url), '.')
-log('starts')
-process.on('exit', () => log('ends'))
+import { writeFileSync } from 'node:fs'
 let renders = 0
 let late = 0
 const handle = async (request) => {
@@ -43,7 +42,10 @@ const handle = async (request) => {
 	if (label === 'slow') while (true) {}
 	if (label === 'late') await new Promise((resolve) => setTimeout(resolve, 1500))
 	if (label === 'end') process.exit(1)
-	if (label === 'leave') setTimeout(() => process.exit(1), 50)
+	if (label === 'hold') {
+		writeFileSync(new URL('rendering', import.meta.url), String(process.pid))
+		await new Promise(() => {})
+	}
 	if (label === 'renders') return new Response('<html><body>' + renders + '</body></html>')
 	if (label === 'error') return new Response('<html><body>error</body></html>', { status: 500 })
 	const count = label === 'late' ? ' ' + (++late === 1 ? 'once' : 'again') : ''
@@ -66,38 +68,80 @@ export const ssr = false
 
 let folder = ''
 
-/** The client directory of the build. */
-const root = () => path.join(folder, 'client')
+// The docs server caches the rendered pages by file path across requests.
+// A separate client directory gives each server its own cache entries.
+async function createClient() {
+	const root = await mkdtemp(path.join(folder, 'client-'))
+
+	await mkdir(path.join(root, 'button'))
+
+	await writeFile(path.join(root, 'button', 'index.html'), PAGE)
+
+	return root
+}
 
 /** The server bundle of the build. */
 const bundle = () => path.join(folder, 'server', 'index.js')
 
-/** The number of workers that started, or that ended on their own. */
-const count = async (event: 'starts' | 'ends') =>
-	(await readFile(path.join(folder, 'server', event), 'utf8')).length
+/**
+ * Listen before the renderer forks. Its worker sends 'ready' after the first
+ * render. Keep the child process so the test can wait for the parent to see
+ * the disconnect. The time limit of the test bounds the wait for the message.
+ */
+function nextWorker(): Promise<ChildProcess> {
+	const channel = tracingChannel<{ process: ChildProcess }>('child_process.spawn')
 
-/** The page of the build. */
-const file = () => path.join(root(), 'button', 'index.html')
+	return new Promise((resolve) => {
+		const listener = {
+			start({ process: child }: { process: ChildProcess }) {
+				if (!child.spawnargs.includes(bundle())) return
+
+				channel.unsubscribe(listener)
+
+				child.once('message', (message) => {
+					if (message === 'ready') resolve(child)
+				})
+			},
+		}
+
+		channel.subscribe(listener)
+
+		onTestFinished(() => channel.unsubscribe(listener))
+	})
+}
+
+/** Wait for the worker before a request starts its own clock. */
+async function readyRenderer(time?: number) {
+	const ready = nextWorker()
+
+	const renderer = createPageRenderer(bundle(), time)
+
+	onTestFinished(() => renderer.close())
+
+	return { renderer, worker: await ready }
+}
 
 beforeAll(async () => {
 	folder = await mkdtemp(path.join(tmpdir(), 'docs-picks-'))
-
-	await mkdir(path.dirname(file()), { recursive: true })
 
 	await mkdir(path.dirname(bundle()))
 
 	await writeFile(path.join(folder, 'package.json'), '{"type":"module"}')
 
-	await writeFile(file(), PAGE)
-
 	await writeFile(bundle(), BUNDLE)
 
-	await writeFile(path.join(folder, 'server', 'ends'), '')
+	await writeFile(path.join(folder, 'server', 'rendering'), '')
 })
 
 afterAll(() => rm(folder, { recursive: true, force: true }))
 
 describe('readPagePicks', () => {
+	let file = ''
+
+	beforeAll(async () => {
+		file = path.join(await createClient(), 'button', 'index.html')
+	})
+
 	it.each([
 		['/button', ''],
 		['/button?', ''],
@@ -109,7 +153,7 @@ describe('readPagePicks', () => {
 		['/button?count=10001', ''],
 		['/button?variant=outline&count=-1e9', ''],
 	])('reads the picks of %s as "%s"', async (target, picks) => {
-		expect(await readPagePicks(file(), target)).toBe(picks)
+		expect(await readPagePicks(file, target)).toBe(picks)
 	})
 })
 
@@ -150,37 +194,36 @@ describe('createPageRenderer', () => {
 	])(
 		'gives no page for a render that is "$label", logs $ends ended workers, and renders the next page',
 		async ({ label, ends }) => {
-			const renderer = createPageRenderer(bundle(), TIME)
-
-			onTestFinished(() => renderer.close())
+			// Only a hung render needs a short deadline. The large page must
+			// reach the size check before the renderer stops the worker.
+			const { renderer } = await readyRenderer(label === 'slow' ? TIME : undefined)
 
 			const page = () => renderer.renderPage('/button?size=lg')
 
-			// A worker that still starts gives no page, so each poll waits for its start.
-			await expect.poll(page, POLL).toContain('/button?size=lg')
+			expect(await page()).toContain('/button?size=lg')
+
+			const replacement = ends ? nextWorker() : undefined
 
 			expect(await renderer.renderPage(`/button?label=${label}`)).toBeUndefined()
 
 			expect(console.warn).toHaveBeenCalledTimes(ends)
 
-			await expect.poll(page, POLL).toContain('/button?size=lg')
+			await replacement
+
+			expect(await page()).toContain('/button?size=lg')
 		},
 	)
 
 	it('renders one page before the first request', async () => {
-		const renderer = createPageRenderer(bundle(), POLL.timeout)
-
-		onTestFinished(() => renderer.close())
+		const { renderer } = await readyRenderer(POLL.timeout)
 
 		expect(await renderer.renderPage('/button?label=renders')).toContain('<body>2</body>')
 	})
 
 	it('gives no page to a request that waits longer than the time of one render', async () => {
-		const renderer = createPageRenderer(bundle(), TIME)
+		const { renderer } = await readyRenderer(TIME)
 
-		onTestFinished(() => renderer.close())
-
-		await expect.poll(() => renderer.renderPage('/button'), POLL).toBeDefined()
+		expect(await renderer.renderPage('/button')).toBeDefined()
 
 		// The wait of the next page starts before the render of the slow page, so it ends first.
 		const ended: string[] = []
@@ -196,14 +239,13 @@ describe('createPageRenderer', () => {
 	})
 
 	it('logs no ended worker when it closes during a render', async () => {
-		const renderer = createPageRenderer(bundle(), POLL.timeout)
+		const { renderer, worker } = await readyRenderer(POLL.timeout)
 
-		await renderer.renderPage('/button')
+		const page = renderer.renderPage('/button?label=hold')
 
-		const page = renderer.renderPage('/button?label=slow')
-
-		// The renderer sends the page before the next timer.
-		await setTimeout(0)
+		await expect
+			.poll(() => readFile(path.join(folder, 'server', 'rendering'), 'utf8'), POLL)
+			.toBe(String(worker.pid))
 
 		renderer.close()
 
@@ -213,33 +255,26 @@ describe('createPageRenderer', () => {
 	})
 
 	it('starts the next worker when one ends, before the next request', async () => {
-		const renderer = createPageRenderer(bundle(), POLL.timeout)
+		const { renderer, worker } = await readyRenderer(POLL.timeout)
 
-		onTestFinished(() => renderer.close())
+		const replacement = nextWorker()
 
-		await renderer.renderPage('/button')
+		expect(await renderer.renderPage('/button?label=end')).toBeUndefined()
 
-		const before = await count('starts')
-
-		await renderer.renderPage('/button?label=end')
-
-		await expect.poll(() => count('starts'), POLL).toBe(before + 1)
+		expect(await replacement).not.toBe(worker)
 	})
 
 	it('does not wait for a worker that ended between two requests', async () => {
 		// A wait for the ended worker is longer than the case.
-		const renderer = createPageRenderer(bundle(), 60_000)
+		const { renderer, worker } = await readyRenderer(60_000)
 
-		onTestFinished(() => renderer.close())
+		expect(await renderer.renderPage('/button')).toContain('<body>/button</body>')
 
-		const before = await count('ends')
+		const ended = Promise.all([once(worker, 'disconnect'), once(worker, 'exit')])
 
-		expect(await renderer.renderPage('/button?label=leave')).toBeDefined()
+		worker.kill('SIGKILL')
 
-		await expect.poll(() => count('ends'), POLL).toBe(before + 1)
-
-		// The server reads the end of the process a moment later.
-		await setTimeout(200)
+		await ended
 
 		expect(await renderer.renderPage('/button')).toBeUndefined()
 
@@ -247,11 +282,9 @@ describe('createPageRenderer', () => {
 	})
 
 	it('gives no page past its limit of pages', async () => {
-		const renderer = createPageRenderer(bundle(), TIME)
+		const { renderer } = await readyRenderer()
 
-		onTestFinished(() => renderer.close())
-
-		await expect.poll(() => renderer.renderPage('/button'), POLL).toBeDefined()
+		expect(await renderer.renderPage('/button')).toBeDefined()
 
 		const pages = await Promise.all(
 			Array.from({ length: 9 }, (_, index) => renderer.renderPage(`/button?count=${index}`)),
@@ -268,13 +301,17 @@ describe('createPageRenderer', () => {
 describe('a page with picks', () => {
 	/** Serves the build, and gives a function that reads a target with `headers`. */
 	async function serve() {
-		const { origin, server } = await serveDocs(0, 'localhost', root())
+		const ready = nextWorker()
+
+		const { origin, server } = await serveDocs(0, 'localhost', await createClient())
 
 		onTestFinished(() => {
 			server.close()
 
 			server.closeAllConnections()
 		})
+
+		await ready
 
 		return async (target: string, headers: Record<string, string> = {}) => {
 			const response = await fetch(`${origin}${target}`, {
@@ -293,16 +330,17 @@ describe('a page with picks', () => {
 	it('comes with the picks, the mark of the root, and an entity tag of the picks', async () => {
 		const read = await serve()
 
-		// The worker can still start at the first request, which then gets the page of the build.
-		await expect
-			.poll(async () => (await read('/button?variant=outline&debug')).html, POLL)
-			.toContain('<body>/button?variant=outline</body>')
+		const first = await read('/button?variant=outline&debug')
+
+		expect(first.html).toContain('<body>/button?variant=outline</body>')
 
 		const outline = await read('/button?variant=outline', { cookie: 'theme=dark' })
 
 		expect(outline.html).toMatch(/<html lang="en" class="dark docs-picks">/)
 
 		const soft = await read('/button?variant=soft')
+
+		expect(soft.html).toContain('<body>/button?variant=soft</body>')
 
 		expect(soft.etag).not.toBe((await read('/button?variant=outline')).etag)
 
@@ -317,10 +355,6 @@ describe('a page with picks', () => {
 
 	it('that renders too late for one reader comes at a later request', async () => {
 		const read = await serve()
-
-		await expect
-			.poll(async () => (await read('/button?variant=outline')).html, POLL)
-			.toContain('/button?variant=outline')
 
 		expect(await read('/button?label=late')).toEqual({ status: 200, etag: null, html: PAGE })
 
