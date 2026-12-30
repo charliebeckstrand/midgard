@@ -45,6 +45,7 @@ On a phone, the title of a folder has no step before it, because the menu also l
 A long name clips before its number.
 The menu also opens the two dialogs of `src/components/folder-actions`.
 One dialog names a folder, and the other lists the folders to rename and delete.
+"New folder" in the title menu opens the new folder only if the address still matches the address at the start.
 The folders are in the order of their names, because Discogs keeps no other order.
 The menu of a record moves it to a folder.
 A move and a deletion start at once, and their toast takes them back.

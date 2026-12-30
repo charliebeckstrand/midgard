@@ -112,7 +112,16 @@ export function FolderActionsProvider({ children }: { children: ReactNode }) {
 	return (
 		<FolderActionsContext
 			value={{
-				addFolder: () => setNaming({ records: [], onAdded: ({ folder }) => showFolder(folder.id) }),
+				addFolder: () => {
+					const address = window.location.href
+
+					setNaming({
+						records: [],
+						onAdded: ({ folder }) => {
+							if (window.location.href === address) showFolder(folder.id)
+						},
+					})
+				},
 				manageFolders: () => setManaging(true),
 				moveRecords: (moved, folderId, onMoved) => void moveRecords(moved, folderId, onMoved),
 				moveToNewFolder: (moved, onMoved) =>
