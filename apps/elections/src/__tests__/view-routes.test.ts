@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { GET as calls } from '../../app/api/elections/[year]/[country]/[election]/calls/route'
 import { GET as map } from '../../app/api/elections/[year]/[country]/[election]/maps/[region]/[office]/route'
+import { GET as county } from '../../app/api/elections/[year]/[country]/[election]/regions/[region]/[subregion]/route'
 import { US_READER } from '../countries/us/reader'
 import { CivicUnavailable } from '../server/civic'
 import { nationalRace, race } from '../server/races'
@@ -128,4 +129,83 @@ it('reads no call times after the browser cancels the overview', async () => {
 	})
 
 	expect(race).not.toHaveBeenCalled()
+})
+
+function readCounty(subregion = '13121', signal?: AbortSignal) {
+	return county(new Request(request, { signal }), {
+		params: Promise.resolve({ ...params, region: 'ga', subregion }),
+	})
+}
+
+it('checks the county against its state before reading the election', async () => {
+	const response = await readCounty('48201')
+
+	expect(response.status).toBe(404)
+
+	expect(nationalRace).not.toHaveBeenCalled()
+
+	expect(race).not.toHaveBeenCalled()
+})
+
+it('limits county reads and keeps a late Senate answer before both House districts', async () => {
+	let pending = 0
+	let peak = 0
+
+	vi.mocked(race).mockImplementation(async (id) => {
+		pending += 1
+		peak = Math.max(peak, pending)
+
+		await Promise.resolve()
+
+		if (id === 87087) await Promise.resolve()
+
+		pending -= 1
+
+		return [87087, 87073, 87086].includes(id) ? georgia : { ...georgia, subregions: [] }
+	})
+
+	const response = await readCounty()
+
+	expect(peak).toBe(8)
+
+	expect(race).toHaveBeenCalledTimes(15)
+
+	expect(await response.json()).toMatchObject({
+		name: 'Fulton',
+		races: [{ raceId: 87087 }, { raceId: 87073 }, { raceId: 87086 }],
+	})
+})
+
+it('starts no reads for a county request that was already cancelled', async () => {
+	await expect(readCounty('13121', AbortSignal.abort())).rejects.toMatchObject({
+		name: 'AbortError',
+	})
+
+	expect(nationalRace).not.toHaveBeenCalled()
+
+	expect(race).not.toHaveBeenCalled()
+})
+
+it('stops starting county reads when the browser cancels the request', async () => {
+	const controller = new AbortController()
+
+	vi.mocked(race).mockImplementationOnce(async () => {
+		controller.abort()
+
+		return georgia
+	})
+
+	await expect(readCounty('13121', controller.signal)).rejects.toMatchObject({ name: 'AbortError' })
+
+	expect(race).toHaveBeenCalledOnce()
+})
+
+it('rejects a failed district without starting all the remaining county reads', async () => {
+	vi.mocked(race)
+		.mockResolvedValueOnce(georgia)
+		.mockRejectedValueOnce(new CivicUnavailable('No answer.'))
+
+	await expect(readCounty()).rejects.toThrow(CivicUnavailable)
+
+	expect(vi.mocked(race).mock.calls.length).toBeLessThan(15)
 })

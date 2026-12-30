@@ -62,7 +62,7 @@ export async function drawerSeed(
 		await connection()
 
 		const read = await optionalRead(
-			readResult(() => subregionResults(results, step.region, subregion)),
+			readResult(() => subregionResults(() => results, step.region, subregion)),
 		)
 
 		if (read === null) return null

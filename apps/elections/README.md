@@ -261,6 +261,10 @@ The overview of a county has a card for each race on its ballots.
 Examples are the Senate, and each House district that the county is in.
 A card shows the two leaders in the county, and it opens the county in that race.
 `/api/elections/2026/us/midterms/regions/ga/13121` gives these results, because the page does not hold the counties of each race.
+The route checks that the county belongs to the state before it reads the election.
+The route and the page check up to eight races of the state at a time, in the order of the registry.
+If the browser cancels the request or a race fails, the route starts no more races.
+A failed read gives no partial list of cards.
 
 A race that a runoff decides shows the runoff, with a "Runoff" badge after the trail.
 Its first round is in a closed section under the facts, with the share of each candidate.
