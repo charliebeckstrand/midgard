@@ -71,6 +71,16 @@ describe('PreviewPicture', () => {
 })
 
 describe('countryPaths', () => {
+	it('reuses the paths of each country across previews', () => {
+		const us = countryPaths('us')
+
+		expect(countryPaths('br').paths.has('01')).toBe(false)
+
+		expect(us.paths.has('01')).toBe(true)
+
+		expect(countryPaths('us')).toBe(us)
+	})
+
 	it('draws a line of one share of the map between large regions, and a thinner one between small regions', () => {
 		const share = (country: 'us' | 'nz') => {
 			const { unit, viewBox } = countryPaths(country)
@@ -88,6 +98,24 @@ describe('countryPaths', () => {
 })
 
 describe('subregionPaths', () => {
+	it('reuses the paths of a state and keeps the same id in two countries apart', () => {
+		const georgia = state('ga')
+		const amazonas = findRegion('br', 'am')
+
+		if (!amazonas) throw new Error('Brazil has no Amazonas.')
+
+		expect(amazonas.id).toBe(georgia.id)
+
+		const counties = subregionPaths(georgia)
+		const municipalities = subregionPaths(amazonas)
+
+		expect(counties.paths.has('13121')).toBe(true)
+
+		expect(municipalities.paths.has('1302603')).toBe(true)
+
+		expect(subregionPaths({ ...georgia })).toBe(counties)
+	})
+
 	it('gives each county of a state a closed path', () => {
 		const { paths, viewBox } = subregionPaths(state('ga'))
 
