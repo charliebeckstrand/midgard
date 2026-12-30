@@ -21,6 +21,7 @@ import {
 	useRemoveRecords,
 	useSaveRecord,
 } from '../../queries/records-queries'
+import type { VinylRecord } from '../../types'
 import { makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('../../api/catalog-api', () => ({ fetchRelease: vi.fn() }))
@@ -312,6 +313,7 @@ it('waits for a move before a save or a removal of the copy', async () => {
 	await waitFor(() => expect(moveRecords).toHaveBeenCalledExactlyOnceWith([old], 'office'))
 
 	expect(saveRecord).not.toHaveBeenCalled()
+
 	expect(removeRecords).not.toHaveBeenCalled()
 
 	await act(async () => {
@@ -323,6 +325,7 @@ it('waits for a move before a save or a removal of the copy', async () => {
 		{ ...old, folderId: 'office' },
 		{ notes: 'A gift' },
 	)
+
 	expect(removeRecords).toHaveBeenCalledExactlyOnceWith([
 		{ ...old, folderId: 'office', notes: 'A gift' },
 	])
@@ -348,4 +351,69 @@ it('reads the list after a failed move before the next save', async () => {
 	})
 
 	expect(saveRecord).toHaveBeenCalledExactlyOnceWith(moved, { notes: 'A gift' })
+})
+
+it('keeps the first part of a move when an earlier collection read ends', async () => {
+	const records = [
+		old,
+		...Array.from({ length: 10 }, (_, index) => makeRecord({ id: String(index) })),
+	]
+
+	let answerRead: (records: VinylRecord[]) => void = () => {}
+	let answerMove: () => void = () => {}
+
+	vi.mocked(fetchRecords).mockImplementation(
+		() =>
+			new Promise((resolve) => {
+				answerRead = resolve
+			}),
+	)
+
+	vi.mocked(moveRecords)
+		.mockResolvedValueOnce()
+		.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					answerMove = resolve
+				}),
+		)
+
+	const { read, visit } = setup()
+
+	visit()
+
+	const { client } = read()
+
+	act(() => {
+		client.setQueryData(recordKeys.list, records)
+	})
+
+	let refresh: Promise<unknown> | undefined
+	let move: Promise<unknown> | undefined
+	let save: Promise<unknown> | undefined
+
+	act(() => {
+		refresh = client.refetchQueries({ queryKey: recordKeys.list, exact: true })
+	})
+
+	await waitFor(() => expect(fetchRecords).toHaveBeenCalledOnce())
+
+	act(() => {
+		move = read().move({ records, folderId: 'office' })
+		save = read().save({ record: old, change: { notes: 'A gift' } })
+	})
+
+	await waitFor(() => expect(moveRecords).toHaveBeenCalledTimes(2))
+
+	await act(async () => {
+		answerRead(records)
+		await refresh
+		answerMove()
+		await Promise.all([move, save])
+	})
+
+	expect(saveRecord).toHaveBeenCalledExactlyOnceWith(
+		{ ...old, folderId: 'office' },
+		{ notes: 'A gift' },
+	)
 })

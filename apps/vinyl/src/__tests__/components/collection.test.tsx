@@ -473,7 +473,7 @@ it('keeps an edit from a second device that comes while the form is open', async
 	fireEvent.click(form.getByRole('button', { name: 'Save changes' }))
 
 	await waitFor(() =>
-		expect(saveRecord).toHaveBeenCalledExactlyOnceWith(rainbows, { sleeveCondition: 'M' }),
+		expect(saveRecord).toHaveBeenCalledExactlyOnceWith(later, { sleeveCondition: 'M' }),
 	)
 })
 

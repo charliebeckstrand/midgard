@@ -74,6 +74,19 @@ export async function readPresentRecords(
 	return records.map((record) => present.get(record.id) ?? record)
 }
 
+/**
+ * Changes the held list after Discogs accepts a write. A read that started before
+ * the write can still have the old list, so stop it before the cache changes.
+ */
+export async function changeHeldRecords(
+	client: QueryClient,
+	change: (records: VinylRecord[]) => VinylRecord[],
+): Promise<void> {
+	await client.cancelQueries({ queryKey: recordKeys.list, exact: true })
+
+	client.setQueryData<VinylRecord[]>(recordKeys.list, (records) => records && change(records))
+}
+
 /** The records that the collection holds now, for a component outside it, such as the search (see {@link useHeld}). */
 export function useHeldRecords(): VinylRecord[] | undefined {
 	return useHeld(useListKey(), useServerLists()?.records.data)
@@ -111,12 +124,7 @@ export function useAddRecord() {
 				rating: held.find((record) => record.releaseId === releaseId)?.rating ?? 0,
 			})
 		},
-		onSuccess: (record) => {
-			client.setQueryData<VinylRecord[]>(
-				recordKeys.list,
-				(records) => records && [record, ...records],
-			)
-		},
+		onSuccess: (record) => changeHeldRecords(client, (records) => [record, ...records]),
 	})
 }
 
@@ -163,11 +171,8 @@ export function useSaveRecord({ inlineError = false }: { inlineError?: boolean }
 
 			await saveRecord(present, change)
 		},
-		onSuccess: (_result, save) => {
-			client.setQueryData<VinylRecord[]>(recordKeys.list, (records) =>
-				records?.map((held) => changed(held, save)),
-			)
-		},
+		onSuccess: (_result, save) =>
+			changeHeldRecords(client, (records) => records.map((held) => changed(held, save))),
 		onError: () => client.invalidateQueries({ queryKey: recordKeys.list, exact: true }),
 	})
 }
@@ -182,9 +187,7 @@ export function useRemoveRecords() {
 			sendInParts(await readPresentRecords(client, records), removeRecords, (removed) => {
 				const ids = new Set(removed.map(({ id }) => id))
 
-				client.setQueryData<VinylRecord[]>(recordKeys.list, (held) =>
-					held?.filter(({ id }) => !ids.has(id)),
-				)
+				return changeHeldRecords(client, (held) => held.filter(({ id }) => !ids.has(id)))
 			}),
 		onError: () => client.invalidateQueries({ queryKey: recordKeys.list, exact: true }),
 	})

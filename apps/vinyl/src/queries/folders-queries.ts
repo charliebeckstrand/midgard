@@ -14,6 +14,7 @@ import { NO_FOLDER, recordsIn, sortFolders } from '../utilities/folders'
 import { succeeds } from '../utilities/succeeds'
 import { sendInParts } from './in-parts'
 import {
+	changeHeldRecords,
 	readHeldRecords,
 	readPresentRecords,
 	recordKeys,
@@ -78,8 +79,8 @@ async function moveAll(client: QueryClient, { records, folderId }: RecordMove): 
 		(part) => {
 			const ids = new Set(part.map(({ id }) => id))
 
-			client.setQueryData<VinylRecord[]>(recordKeys.list, (held) =>
-				held?.map((record) =>
+			return changeHeldRecords(client, (held) =>
+				held.map((record) =>
 					ids.has(record.id) ? { ...record, folderId: folderId ?? undefined } : record,
 				),
 			)

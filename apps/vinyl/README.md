@@ -49,7 +49,9 @@ The folders are in the order of their names, because Discogs keeps no other orde
 The menu of a record moves it to a folder.
 A move and a deletion start at once, and their toast takes them back.
 Changes of existing records run one at a time.
-Each change uses the present folder of the copy, not the folder of an old menu or form.
+Each change uses the folder of the copy in the held list, not the folder of an old menu or form.
+If the list has no copy, the request uses the earlier reference and Discogs can refuse it.
+A successful write stops an earlier collection read before it changes the held list.
 A deletion moves the records out first, because Discogs refuses to delete a folder that has a record.
 Its Undo makes a new folder with a new id, because Discogs gives each folder its id.
 A new record goes into the folder that the page shows.

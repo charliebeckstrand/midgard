@@ -221,7 +221,59 @@ it('deletes a folder after a move and remembers only the records that stayed in 
 	})
 
 	expect(moveRecords).toHaveBeenNthCalledWith(1, [leaving], living.id)
+
 	expect(moveRecords).toHaveBeenNthCalledWith(2, [staying], null)
+
 	expect(removeFolder).toHaveBeenCalledExactlyOnceWith(office.id)
+
 	expect(placed()).toEqual([living.id, undefined])
 })
+
+it.each(['add', 'restore'] as const)(
+	'waits for an earlier move before a folder %s',
+	async (kind) => {
+		let answer: () => void = () => {}
+
+		vi.mocked(moveRecords).mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					answer = resolve
+				}),
+		)
+
+		const { hook, placed } = setup(() => ({
+			move: useMoveRecords(),
+			add: useAddFolder(),
+			restore: useRestoreFolder(),
+		}))
+
+		let moved: Promise<unknown> | undefined
+		let folder: Promise<unknown> | undefined
+
+		act(() => {
+			moved = hook.current.move.mutateAsync({ records: [loose], folderId: office.id })
+			folder = hook.current[kind].mutateAsync({ name: attic.name, records: [loose] })
+		})
+
+		await waitFor(() => expect(moveRecords).toHaveBeenCalledExactlyOnceWith([loose], office.id))
+
+		expect(createFolder).not.toHaveBeenCalled()
+
+		await act(async () => {
+			answer()
+			await Promise.all([moved, folder])
+		})
+
+		expect(createFolder).toHaveBeenCalledExactlyOnceWith(attic.name)
+
+		if (kind === 'add') {
+			expect(moveRecords).toHaveBeenLastCalledWith([{ ...loose, folderId: office.id }], attic.id)
+
+			expect(placed()).toEqual([attic.id])
+		} else {
+			expect(moveRecords).toHaveBeenCalledOnce()
+
+			expect(placed()).toEqual([office.id])
+		}
+	},
+)
