@@ -17,7 +17,7 @@ import { LinkCard } from '../link-card'
  * `days` shows the text of the server. Another day shows the skeleton of a
  * `DateTime` until hydration.
  */
-export function ElectionDay({ date, days }: { date: string; days: ElectionDays }) {
+function ElectionDay({ date, days }: { date: string; days: ElectionDays }) {
 	return <DateTime value={days[date] ?? electionDayInstant(date)} format={ELECTION_DAY_FORMAT} />
 }
 

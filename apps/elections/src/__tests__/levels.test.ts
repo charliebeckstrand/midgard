@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { US_READER } from '../countries/us/reader'
 import { findContest, findElection } from '../elections/registry'
 import type { ListedElection } from '../utilities/levels'
-import { electionDays, electionStatus, openingDay, yearGroups } from '../utilities/levels'
+import { electionDays, electionStatus, yearGroups } from '../utilities/levels'
 import { readEntries } from '../utilities/results'
 import senate from './fixtures/senate.json'
 
@@ -55,13 +55,6 @@ describe('the level pages', () => {
 			[2024, [general2024]],
 			[2020, [general2020]],
 		])
-	})
-	it('opens the calendar on the first election of the list', () => {
-		expect(openingDay(all)).toBe('2026-11-03')
-
-		expect(openingDay([general2024, general2020])).toBe('2024-11-05')
-
-		expect(openingDay([])).toBeNull()
 	})
 
 	it('gives an election the status of its count', () => {
