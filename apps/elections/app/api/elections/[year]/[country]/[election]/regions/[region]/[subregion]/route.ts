@@ -12,7 +12,7 @@ type Context = { params: Promise<ElectionParams & { region: string; subregion: s
  * for its overview in the Drawer. The national results do not give them, so the
  * browser asks for them here when the Drawer opens on the subregion.
  */
-export async function GET(_request: Request, { params }: Context) {
+export async function GET(request: Request, { params }: Context) {
 	const { year, country, election: slug, region: key, subregion } = await params
 
 	const election = findElection(year, country, slug)
@@ -22,7 +22,7 @@ export async function GET(_request: Request, { params }: Context) {
 	const read = await readResult(async () =>
 		election === undefined || region === undefined
 			? null
-			: subregionResults(await electionResults(election), region, subregion),
+			: subregionResults(() => electionResults(election), region, subregion, request.signal),
 	)
 
 	const headers = resultHeaders(read)
