@@ -118,7 +118,7 @@ export function CollectionBar({
 			align="center"
 			gap="md"
 			data-view="bar"
-			className="sticky top-16 z-10 bg-(--surface-fill) px-6 pt-2 pb-4"
+			className="sticky top-16 z-10 bg-(--surface-fill) px-6 pb-4"
 		>
 			<Segment
 				// The pick shows a different view, so an arrow key only moves the focus.
