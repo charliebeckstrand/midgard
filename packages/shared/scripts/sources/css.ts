@@ -15,7 +15,7 @@
  * a `new URL(…, import.meta.url)` names, such as a worker. Each other package is
  * external, because its classes are not in the CSS of the app. A dynamic import
  * that the graph cannot follow stops the run, because its classes would be lost
- * in production only. `src/__tests__/css-sources.test.ts` compares the list with
+ * in production only. `src/__tests__/workspace/css-sources.test.ts` compares the list with
  * the graph.
  *
  * `ui/tailwind.css` builds the breakpoint classes of each responsive prop at

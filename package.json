@@ -9,7 +9,7 @@
 		"check-types": "turbo run check-types",
 		"knip": "knip",
 		"check": "base=$(git merge-base HEAD origin/main) && MIDGARD_CONCURRENT_TESTS=1 TURBO_SCM_BASE=$base turbo run lint knip check-types test:changed test:boundary test:workspace --affected --concurrency=2 --continue=dependencies-successful --output-logs=errors-only",
-		"test": "MIDGARD_CONCURRENT_TESTS=1 turbo run test --concurrency=2",
+		"test": "MIDGARD_CONCURRENT_TESTS=1 turbo run test shared#test:workspace --concurrency=2",
 		"prepare": "lefthook install"
 	},
 	"devDependencies": {
