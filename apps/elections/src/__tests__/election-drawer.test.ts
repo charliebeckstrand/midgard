@@ -405,6 +405,34 @@ describe('ElectionDrawer', () => {
 		expect(window.location.search).toBe('?region=ga&office=senate&view=counties&county=13121')
 	})
 
+	it('looks up a county only when the race opens on one', () => {
+		const path = '/2026/us/midterms?region=ga&office=senate'
+
+		window.history.replaceState(null, '', path)
+
+		const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
+		const subregions = [...georgia.data.subregions]
+		const lookup = vi.spyOn(subregions, 'find')
+
+		client.setQueryData(['race', georgia.data.id], seed({ ...georgia.data, subregions }))
+
+		const view = render(drawer(client, null))
+
+		expect(screen.getByRole('radio', { name: 'Overview' })).toBeInTheDocument()
+
+		expect(lookup).not.toHaveBeenCalled()
+
+		act(() => {
+			window.history.pushState(null, '', `${path}&county=13121`)
+
+			view.rerender(drawer(client, null))
+		})
+
+		expect(screen.getByRole('dialog', { name: /Fulton/ })).toBeInTheDocument()
+
+		expect(lookup).toHaveBeenCalledTimes(1)
+	})
+
 	it('shows the search of the counties only over the map', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
 
