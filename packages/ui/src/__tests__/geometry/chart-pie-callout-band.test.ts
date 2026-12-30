@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect, it, vi } from 'vitest'
 import {
 	CALLOUT_LEADER,
@@ -8,6 +8,7 @@ import {
 } from '../../modules/chart/engine/chart-geometry/pie'
 import { FLOAT } from '../helpers/geometry/tolerance'
 import { expectLineApart, sideYs } from '../helpers/pie-callouts'
+import { test } from '../helpers/property'
 
 // `pieCallouts` keeps each label inside the band `[top, bottom]` that it gets,
 // and keeps the labels of one side at least `CALLOUT_LINE` apart. The chart

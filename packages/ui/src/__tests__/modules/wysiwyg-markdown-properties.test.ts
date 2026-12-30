@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import type { Mark, Node } from 'prosemirror-model'
 import { Transform } from 'prosemirror-transform'
 import { describe, expect } from 'vitest'
@@ -9,6 +9,7 @@ import {
 	serializeMarkdownRanges,
 } from '../../modules/wysiwyg/engine/wysiwyg-markdown/serialize'
 import { schema } from '../../modules/wysiwyg/engine/wysiwyg-schema'
+import { test } from '../helpers/property'
 
 const { nodes, marks } = schema
 

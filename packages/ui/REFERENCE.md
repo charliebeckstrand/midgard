@@ -228,6 +228,14 @@ Each Vitest task uses a worker for each core.
 Thus more test tasks at a time make each test slower, but not the gate faster.
 A task shows its logs only when it fails.
 
+For a property test, import `fc` from `@fast-check/vitest` and `test` from `src/__tests__/helpers/property.ts`.
+Use the command after `Replay this run` to repeat the generated examples.
+For one file, use the same `VITEST_SEED` with the file path from the package root.
+For example, run `VITEST_SEED=5808 pnpm -F ui test src/__tests__/core/fold-text.test.ts` from the repository root.
+The seed in the name of the property belongs to fast-check.
+The helper uses the run seed, the file path, the suite and the property name to set the seed of each property.
+A seed in the options of `test.prop` takes precedence.
+
 The git hooks are in `lefthook.yml`.
 The pre-push hook runs `pnpm check`, and the commit-msg hook runs commitlint.
 The pre-commit hook corrects the format of each staged file with `biome check --write`, and `stage_fixed` stages the changes again (`pre-commit-format-boundary.test.ts`).

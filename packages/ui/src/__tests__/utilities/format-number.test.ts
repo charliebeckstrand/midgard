@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
 import {
 	compactTickFormat,
@@ -10,6 +10,7 @@ import {
 	readoutFormat,
 	tickFormat,
 } from '../../utilities/format-number'
+import { test } from '../helpers/property'
 
 // Assertions assume the en-US default locale, matching the existing Odometer
 // corpus; a different runtime locale would change the grouping/decimal glyphs.

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
 import type { GridColumn, GridColumnFilterState } from '../../modules/grid'
 import {
@@ -10,6 +10,7 @@ import {
 import { compileSearch } from '../../modules/grid/engine/grid-search/search'
 import type { QueryGroup } from '../../modules/query/engine/types'
 import { engineTable } from '../helpers/grid-engine'
+import { test } from '../helpers/property'
 import { queryGroup, queryValue } from '../helpers/query-arbitrary'
 
 /**

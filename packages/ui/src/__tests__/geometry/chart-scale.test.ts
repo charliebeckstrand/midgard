@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
 import { TICK_TARGET } from '../../modules/chart/engine/chart-constants'
 import {
@@ -12,6 +12,7 @@ import {
 	valueScale,
 } from '../../modules/chart/engine/chart-scale'
 import { FLOAT } from '../helpers/geometry/tolerance'
+import { test } from '../helpers/property'
 
 /**
  * The padded domain of a flat series puts its value within half a frame unit of

@@ -1,10 +1,11 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect } from 'vitest'
 import { projectPoint, unprojectPoint } from '../../modules/map/engine/map-geometry/mark'
 import { FLOAT } from '../helpers/geometry/tolerance'
 import { fitProjection } from '../helpers/map-fit'
 import { FIXTURE_GEOJSON } from '../helpers/map-geography'
+import { test } from '../helpers/property'
 
 // `map-geometry.test.ts` holds one round trip at a fixed position. The property
 // below reads the pair over the globe, for each named projection that has an

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
 import type { GridGroupHeaderRow } from '../../modules/grid'
 import type { GridManualGroupSegment } from '../../modules/grid/engine/grid-group/segments'
@@ -8,6 +8,7 @@ import {
 	segmentManualGroupRows,
 } from '../../modules/grid/engine/grid-group/segments'
 import type { GridLeaf } from '../../modules/grid/engine/grid-group/tree'
+import { test } from '../helpers/property'
 
 /** A manual display row: a group header when it carries `group`, else a leaf. */
 type Item = { id: string; group?: GridGroupHeaderRow }

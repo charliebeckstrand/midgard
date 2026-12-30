@@ -1,4 +1,4 @@
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { act, within as inside, renderHook } from '@testing-library/react'
 import { Profiler, createRef, useState } from 'react'
 import { renderToString } from 'react-dom/server'
@@ -36,6 +36,7 @@ import {
 } from '../helpers'
 import { FieldProbe, getFieldProbe } from '../helpers/field-probe'
 import { hydrate } from '../helpers/hydrate'
+import { test } from '../helpers/property'
 import { stubClipboard } from '../helpers/stub-clipboard'
 
 const within = (a: number, b: number, tolerance = 2) => Math.abs(a - b) <= tolerance
