@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import { Button } from 'ui/button'
 import { DrawerBody, DrawerFooter } from 'ui/drawer'
 import { Field, Label } from 'ui/fieldset'
+import { Form, FormSubmit, useFormActions, useFormValue } from 'ui/modules/form'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
@@ -32,7 +32,6 @@ export function FilterForm({
 	date: string | null
 	onApply: (filter: Filter) => void
 }) {
-	const [draft, setDraft] = useState(filter)
 	const options = {
 		country: new Map(
 			elections
@@ -50,23 +49,19 @@ export function FilterForm({
 			),
 		),
 	}
-	const count = elections.filter(
-		(election) => matches(election, draft) && (!date || date === election.date),
-	).length
+
 	return (
-		<>
+		<Form<Filter> aria-label="Filters" defaultValues={filter} onSubmit={onApply}>
 			<DrawerBody>
 				<Stack gap="lg">
 					{(['country', 'year', 'status'] as const).map((key) => {
 						const choices: ReadonlyMap<string, string> = options[key]
 						return (
-							<Field key={key}>
+							<Field key={key} name={key}>
 								<Label>{labels[key]}</Label>
 								<Select<string>
 									placeholder="Any"
-									value={draft[key]}
 									displayValue={(value) => choices.get(value) ?? value}
-									onValueChange={(value) => setDraft({ ...draft, [key]: value })}
 								>
 									{Array.from(choices, ([value, label]) => (
 										<SelectOption key={value} value={value}>
@@ -79,19 +74,44 @@ export function FilterForm({
 					})}
 				</Stack>
 			</DrawerBody>
-			<DrawerFooter>
-				<Flex gap="sm" justify="end" full>
-					<Button
-						variant="plain"
-						onClick={() => setDraft({ country: null, year: null, status: null })}
-					>
-						Clear filters
-					</Button>
-					<Button color="blue" disabled={!count} onClick={() => onApply(draft)}>
-						Show {count} {count === 1 ? 'election' : 'elections'}
-					</Button>
-				</Flex>
-			</DrawerFooter>
-		</>
+			<FilterActions elections={elections} date={date} />
+		</Form>
+	)
+}
+
+/** The count includes the calendar day. Clear filters keeps that day. */
+function FilterActions({
+	elections,
+	date,
+}: {
+	elections: readonly ListedElection[]
+	date: string | null
+}) {
+	const actions = useFormActions()
+
+	const draft = {
+		country: useFormValue<string>('country', {}).value ?? null,
+		year: useFormValue<string>('year', {}).value ?? null,
+		status: useFormValue<string>('status', {}).value ?? null,
+	}
+
+	const count = elections.filter(
+		(election) => matches(election, draft) && (!date || date === election.date),
+	).length
+	return (
+		<DrawerFooter>
+			<Flex gap="sm" justify="end" full>
+				<Button
+					type="button"
+					variant="plain"
+					onClick={() => actions?.reset({ country: null, year: null, status: null })}
+				>
+					Clear filters
+				</Button>
+				<FormSubmit color="blue" disabled={!count}>
+					Show {count} {count === 1 ? 'election' : 'elections'}
+				</FormSubmit>
+			</Flex>
+		</DrawerFooter>
 	)
 }

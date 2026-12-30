@@ -217,9 +217,11 @@ Each level page reads the results of only the elections in its scope (`src/compo
 The search in the header takes all elections from the registry, newest first.
 The home page groups elections by year, newest year first.
 The Filters drawer narrows the list by country, year, and count status.
-The calendar lets the reader select an election day. A change of month keeps the filter.
+The calendar lets the reader select an election day.
+A change of month keeps the filter.
 The address keeps the filters in `country`, `year`, `status`, and `date`.
-The year page lists all elections of that year. With more than three, a search by country or election name opens a result.
+The year page lists all elections of that year.
+If the year has more than three elections, the reader can search by country or election name.
 The country page lists only the elections of that country in that year.
 A card identifies a count in progress or a result that is unavailable.
 A card names the election, its country with its flag, and its day, and no office.
