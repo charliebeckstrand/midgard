@@ -100,17 +100,32 @@ function sortMatches<T extends { region: Region }>(matches: readonly T[], query:
 	return matches.toSorted((a, b) => rank(a) - rank(b) || a.region.name.localeCompare(b.region.name))
 }
 
+/** Keep the folded name only as long as the browser holds the shape. */
+const foldedNames = new WeakMap<SubregionShape, { name: string; folded: string }>()
+
+function subregionName(subregion: SubregionShape): string {
+	const held = foldedNames.get(subregion)
+
+	if (held?.name === subregion.name) return held.folded
+
+	const folded = foldPlace(subregion.name)
+
+	foldedNames.set(subregion, { name: subregion.name, folded })
+
+	return folded
+}
+
 /**
  * The words of a query that are in a name, each in a part of its own. The
  * longest word takes its part first. So `franklin in` finds `franklin` and not
  * `in` in the name Franklin, and `in` then names only the region.
  */
-function nameWords(name: string, words: readonly string[]): ReadonlySet<string> {
+function nameWords(name: string, longestFirst: readonly string[]): ReadonlySet<string> {
 	const own = new Set<string>()
 
 	let rest = name
 
-	for (const word of words.toSorted((a, b) => b.length - a.length)) {
+	for (const word of longestFirst) {
 		if (!rest.includes(word)) continue
 
 		own.add(word)
@@ -132,12 +147,18 @@ function nameWords(name: string, words: readonly string[]): ReadonlySet<string> 
  * least must be in the name of the subregion, so `georgia` does not list each
  * subregion of Georgia.
  */
-function nameRank(name: string, words: readonly string[], place: readonly string[]): number | null {
-	const own = nameWords(name, words)
+function nameRank(
+	name: string,
+	{ words, longestFirst }: { words: readonly string[]; longestFirst: readonly string[] },
+	place: readonly string[],
+): number | null {
+	if (!words.some((word) => name.includes(word))) return null
+
+	const own = nameWords(name, longestFirst)
 
 	const known = (word: string) => own.has(word) || place.some((text) => text.startsWith(word))
 
-	if (own.size === 0 || !words.every(known)) return null
+	if (!words.every(known)) return null
 
 	const text = words.filter((word) => own.has(word)).join('')
 
@@ -153,28 +174,42 @@ function nameRank(name: string, words: readonly string[], place: readonly string
  * region has a race.
  */
 function subregionMatches(
-	{ election, races, subregions }: SearchScope,
-	query: string,
+	{ election, subregions }: SearchScope,
+	regions: readonly { region: Region }[],
+	query: readonly string[],
 ): { subregion: SubregionShape; region: Region }[] {
+	if (subregions.length === 0 || regions.length === 0) return []
+
 	const { subregion: level } = COUNTRIES[election.country]
 
-	const regions = new Map(regionOffices(races).map(({ region }) => [region.key, region]))
+	const words = query.map(foldPlace).filter(Boolean)
 
-	const words = searchWords(query).map(foldPlace).filter(Boolean)
+	if (words.length === 0) return []
 
-	const matches = subregions.flatMap((subregion) => {
-		const region = regions.get(subregion.parent)
+	// Match the longest words first, but rank the name in the order of the query.
+	const terms = { words, longestFirst: words.toSorted((a, b) => b.length - a.length) }
 
-		if (region === undefined) return []
+	const places = new Map<string, { region: Region; words: string[] }>()
 
-		const rank = nameRank(foldPlace(subregion.name), words, [
-			...searchWords(region.name),
-			region.key,
-			...(level === null ? [] : [level.slug]),
-		])
+	for (const { region } of regions) {
+		const place = [...searchWords(region.name), region.key]
 
-		return rank === null ? [] : [{ subregion, region, rank }]
-	})
+		if (level !== null) place.push(level.slug)
+
+		places.set(region.key, { region, words: place })
+	}
+
+	const matches: { subregion: SubregionShape; region: Region; rank: number }[] = []
+
+	for (const subregion of subregions) {
+		const place = places.get(subregion.parent)
+
+		if (place === undefined) continue
+
+		const rank = nameRank(subregionName(subregion), terms, place.words)
+
+		if (rank !== null) matches.push({ subregion, region: place.region, rank })
+	}
 
 	const keyRank = ({ region }: { region: Region }) => (words.includes(region.key) ? 0 : 1)
 
@@ -232,7 +267,9 @@ function raceDescription(entry: RaceEntry, query: string): string {
  * order of `sortMatches`, and the count of all the matches of the group.
  */
 export function searchGroups(scope: SearchScope, query: string): SearchGroup[] {
-	if (searchWords(query).length === 0) return []
+	const words = searchWords(query)
+
+	if (words.length === 0) return []
 
 	const { election, races } = scope
 
@@ -240,8 +277,10 @@ export function searchGroups(scope: SearchScope, query: string): SearchGroup[] {
 
 	const sole = soleContest(election) !== undefined
 
+	const officesByRegion = regionOffices(races)
+
 	const regions = sortMatches(
-		(sole ? [] : regionOffices(races)).filter(({ region }) =>
+		(sole ? [] : officesByRegion).filter(({ region }) =>
 			matchesWords([region.name, region.key], query),
 		),
 		query,
@@ -257,7 +296,7 @@ export function searchGroups(scope: SearchScope, query: string): SearchGroup[] {
 		step: drawerStep(region),
 	}))
 
-	const subregions = subregionMatches(scope, query)
+	const subregions = subregionMatches(scope, officesByRegion, words)
 
 	const subregionLevel = levels.subregion
 
