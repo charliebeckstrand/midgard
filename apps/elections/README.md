@@ -215,13 +215,15 @@ No state has the slug of an office.
 The first three routes are the level pages.
 Each level page reads the results of only the elections in its scope (`src/components/level-page`).
 The search in the header takes all elections from the registry, newest first.
-A Segment switches between two views: a list of the elections that are counted now, then the elections to come, then the past elections, and a calendar in which only an election day can be picked.
-An election whose results could not be read stays on the calendar and comes last in the list under Results unavailable.
-The elections under the calendar are always of the month that it shows: a move to another month picks its first election day.
-The days come from the registry, so a new election needs no change here.
-The view is in the search params: `?view=calendar` opens the calendar, and no param opens the list.
-A switch of view writes over the history entry.
-The server renders a level page on each request, so its first paint shows the view of the address.
+The home page groups elections by year, newest year first.
+The Filters drawer narrows the list by country, year, and count status.
+The calendar lets the reader select an election day.
+A change of month keeps the filter.
+The address keeps the filters in `country`, `year`, `status`, and `date`.
+The year page lists all elections of that year.
+If the year has more than three elections, the reader can search by country or election name.
+The country page lists only the elections of that country in that year.
+A card identifies a count in progress or a result that is unavailable.
 A card names the election, its country with its flag, and its day, and no office.
 The flags come from `country-flag-icons`, and the server renders them.
 The trail of the header is the title of a level page, so the heading of the body is only for a screen reader.

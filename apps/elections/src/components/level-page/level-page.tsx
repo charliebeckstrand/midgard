@@ -11,6 +11,7 @@ import { RaceSearch, RaceSearchProvider } from '../race-search'
 
 /** Props for {@link LevelPage}. */
 export type LevelPageProps = {
+	scope: 'home' | 'year' | 'country'
 	crumbs: readonly Crumb[]
 	/** The name of the page for a screen reader, such as `2026 elections`. The trail shows it. */
 	heading: string
@@ -28,13 +29,12 @@ export type LevelPageProps = {
  * page shows no results, so it has no footer.
  *
  * The page renders on each request, with no Suspense, so its first paint is
- * whole and shows the view of the address (`LevelView`).
+ * whole and includes the filters of the address (`LevelView`).
  */
-export async function LevelPage({ crumbs, heading, elections }: LevelPageProps) {
+export async function LevelPage({ scope, crumbs, heading, elections }: LevelPageProps) {
 	const listed = await listedElections(elections)
 
-	// The address gives the view, and a prerender has no search params. A static
-	// page cannot tell the server which view to render.
+	// The home page reads the filters of the address on the server.
 	await connection()
 
 	return (
@@ -49,6 +49,7 @@ export async function LevelPage({ crumbs, heading, elections }: LevelPageProps) 
 			<h1 className="sr-only">{heading}</h1>
 
 			<LevelView
+				scope={scope}
 				elections={listed}
 				flags={Object.fromEntries(
 					elections.map((election) => [

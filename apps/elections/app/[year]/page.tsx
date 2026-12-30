@@ -12,7 +12,7 @@ export function generateStaticParams(): { year: string }[] {
 	return [...new Set(ELECTIONS.map((election) => String(election.year)))].map((year) => ({ year }))
 }
 
-/** The page reads the status of its elections before it renders, so the first frame has the groups. */
+/** The page reads the status of its elections before it renders, so each card has its status. */
 export const instant = false
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -35,5 +35,12 @@ export default async function YearPage({ params }: Params) {
 
 	if (elections.length === 0) notFound()
 
-	return <LevelPage crumbs={yearCrumbs(year)} heading={`${year} elections`} elections={elections} />
+	return (
+		<LevelPage
+			scope="year"
+			crumbs={yearCrumbs(year)}
+			heading={`${year} elections`}
+			elections={elections}
+		/>
+	)
 }

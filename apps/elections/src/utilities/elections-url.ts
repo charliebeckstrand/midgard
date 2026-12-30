@@ -170,23 +170,6 @@ export function drawerHref(path: string, step: DrawerStep | null): string {
 	return query === '' ? path : `${path}?${query}`
 }
 
-/** The view of a level page: a list of its elections, or a calendar of their days. */
-export type LevelViewKind = 'list' | 'calendar'
-
-/**
- * Reads the view of a level page from the search params. The address holds a
- * param for the calendar and none for the list, so each other value gives the
- * list.
- */
-export function readLevelView(params: { get: (name: string) => string | null }): LevelViewKind {
-	return params.get('view') === 'calendar' ? 'calendar' : 'list'
-}
-
-/** The address of a level page on a view, such as `/2026?view=calendar`. */
-export function levelHref(path: string, view: LevelViewKind): string {
-	return view === 'calendar' ? `${path}?view=calendar` : path
-}
-
 /** The district of a civicAPI key such as `ga-06`, or `null` for a key with no district. */
 export function districtOfKey(key: string): string | null {
 	const [, district] = key.split('-')
