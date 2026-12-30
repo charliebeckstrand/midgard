@@ -381,11 +381,25 @@ describe('the two maps', () => {
 
 		expect(row('Waiariki')).toBeNull()
 
+		const search = () => screen.getByRole('combobox', { name: 'Search electorates' })
+
+		fireEvent.change(search(), { target: { value: 'epsom' } })
+
+		expect(await screen.findByRole('option', { name: 'Epsom' })).toBeInTheDocument()
+
 		fireEvent.click(screen.getByRole('radio', { name: 'Māori' }))
 
 		expect(await screen.findByRole('rowheader', { name: 'Waiariki' })).toBeDefined()
 
 		expect(row('Epsom')).toBeNull()
+
+		expect(search()).toHaveValue('')
+
+		fireEvent.change(search(), { target: { value: 'e' } })
+
+		await screen.findByRole('option', { name: 'Te Tai Tonga' })
+
+		expect(screen.queryByRole('option', { name: 'Epsom' })).toBeNull()
 
 		const legend = [...document.querySelectorAll('[data-slot="map-legend-item"]')]
 

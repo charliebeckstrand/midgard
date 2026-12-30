@@ -18,6 +18,7 @@ import type { RaceEntry } from '../../utilities/results'
 import { shownStep } from '../../utilities/results'
 import { ClosestRaces } from '../closest-races'
 import { useElectionRaces } from '../election-drawer/context'
+import { MapSearch } from '../map-search'
 import type { RegionRow } from './region-rows'
 
 /** Props for {@link NationalMap}. */
@@ -93,7 +94,13 @@ export function NationalMap({ election, contest, rows, closest }: NationalMapPro
 	// A region with no race of the office has no row, so the map disables it.
 	const raced = new Set(rows.map((row) => row.id))
 
-	const { region: level, codes } = COUNTRIES[election.country]
+	const { region: level, codes, regions } = COUNTRIES[election.country]
+
+	const openRegion = (id: string) => {
+		const region = findRegionById(election.country, id)
+
+		if (region !== undefined) go(drawerStep(region, { office: contest.slug }))
+	}
 
 	return (
 		<Stack gap="xl">
@@ -109,6 +116,13 @@ export function NationalMap({ election, contest, rows, closest }: NationalMapPro
 				</Segment>
 			)}
 
+			<MapSearch
+				key={atlas.label}
+				level={level}
+				regions={regions.filter(({ id }) => ids.has(id) && raced.has(id))}
+				onRegion={openRegion}
+			/>
+
 			<div
 				className="mx-auto w-full"
 				style={{ maxWidth: `calc(${MAX_HEIGHT * aspect}px + ${LEGEND_ROOM})` }}
@@ -119,11 +133,7 @@ export function NationalMap({ election, contest, rows, closest }: NationalMapPro
 					projection="identity"
 					regionKey="id"
 					selectedRegions={step ? [step.region.id] : []}
-					onRegionClick={(id: string) => {
-						const region = findRegionById(election.country, id)
-
-						if (region !== undefined) go(drawerStep(region, { office: contest.slug }))
-					}}
+					onRegionClick={openRegion}
 					isRegionDisabled={(id: string) => !raced.has(id)}
 					data={rows}
 					categoryKey="winner"

@@ -420,6 +420,9 @@ A race that is not called shows a soft tone of the color of the leader.
 A county shows the soft tone until its vote is fully in, or until its race is fully in and called.
 A House delegation of two parties shows the stripes of both.
 A state with no race ignores a click.
+The search above a national map lists the regions on that map with a race for the office.
+A selection opens the same Drawer as a click on the region.
+
 On a wide screen, the code of each state draws on the national map, such as its postal code in the US.
 An electorate has a name and no code, so the map of New Zealand draws none (`codes`).
 A state too small for its code has the code beside it with a line, and a click on that code opens the state.
