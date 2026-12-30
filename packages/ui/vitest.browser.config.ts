@@ -723,13 +723,12 @@ export default defineConfig({
 		// a file moves. It could not land while clicks died at random after a
 		// drag. Since #1180 closed that, ten seeds pass.
 		//
-		// The sequencer deals the files to the shards (`split-sequencer.ts`).
-		// The default shard of Vitest hashes the path of each file, so the two
-		// forced instances of a file always went to the same shard. The two runs
-		// of `focus-sweep` take about 50 s each, and the shard with them took
-		// about 1.6 times as long as the others. The sequencer deals the heavy
-		// files first, so the four runs of the two forced files below go to four
-		// shards.
+		// The sequencer deals the long files first, then the other files in
+		// path order (`split-sequencer.ts`). Each forced file runs twice, once
+		// per palette. This order gives each of the four shards three long
+		// runs. It puts the two focus sweeps, the chart tiers and the drawer
+		// swipe on separate shards. The `browser/` prefix keeps the coarse
+		// chart test out of the list.
 		//
 		// `chart-prepaint` holds more cases than one shard can take beside its
 		// other files, so it runs in each shard. There it does only its part of
@@ -739,7 +738,18 @@ export default defineConfig({
 			...sequence,
 			sequencer: splitSequencer(
 				['browser/chart-prepaint.test.tsx'],
-				['forced/focus-sweep.test.tsx', 'forced/forced-colors-indicators.test.tsx'],
+				[
+					'browser/forced/focus-sweep.test.tsx',
+					'browser/chart-first-paint-tier.test.tsx',
+					'browser/motion/drawer-swipe.test.tsx',
+					'browser/geometry/drawer-fit-aspect.test.tsx',
+					'browser/grid-window-first-paint.test.tsx',
+					'browser/motion/panel-travel.test.tsx',
+					'browser/forced/forced-colors-indicators.test.tsx',
+					'browser/chat-transcript-window.test.tsx',
+					'browser/grid-mixed-heights.test.tsx',
+					'browser/motion/overlay-keyboard-travel.test.tsx',
+				],
 			),
 		},
 		// A run that does not pass prints the command that replays it, with its
