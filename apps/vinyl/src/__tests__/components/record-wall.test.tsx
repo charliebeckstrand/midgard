@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { readCookie, writeCookie } from 'ui/core'
 import { UIProvider } from 'ui/providers/ui'
 import { expect, it, vi } from 'vitest'
 import type { CoverArt } from '../../components/cover-art'
 import { RecordWall } from '../../components/record-wall'
 import type { RecordSelection } from '../../hooks/use-record-selection'
+import { COVERS_COOKIE } from '../../utilities/covers-cookie'
 import { makeCover, makeRecord } from '../fixtures'
 
 /** Counts each render of a cover. */
@@ -68,4 +70,33 @@ it('puts one subtitle above the first cover of each section', () => {
 		'Sixties',
 		expect.stringContaining('1964'),
 	])
+})
+
+it('keeps the covers in view in a cookie when it opens and when a scroll ends', () => {
+	let scroll = 0
+
+	// Each card is 300 px high.
+	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+		const index = Number(this.getAttribute('data-row-index'))
+
+		return new DOMRect(0, index * 300 - scroll, 200, 300)
+	})
+
+	vi.stubGlobal('innerHeight', 800)
+
+	const records = Array.from({ length: 9 }, (_, index) => makeRecord({ id: `r${index}` }))
+
+	render(<RecordWall records={records} recordHref={(id) => id} onOpen={vi.fn()} />, {
+		wrapper: UIProvider,
+	})
+
+	expect(readCookie(COVERS_COOKIE)).toBe('0-2')
+
+	scroll = 700
+
+	fireEvent(document, new Event('scrollend'))
+
+	expect(readCookie(COVERS_COOKIE)).toBe('2-4')
+
+	writeCookie(COVERS_COOKIE, '', 0)
 })

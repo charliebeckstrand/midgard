@@ -63,7 +63,9 @@ On a wide screen, a press on a cover of the list opens the viewer, and a press o
 On a phone, a row of the list has the title, the artist, and the stars, each on a line of its own.
 A record with no stars has two lines.
 The first record in view stays in view when the user changes the view (`src/hooks/use-kept-place.ts`).
-The first covers of the wall load before the others.
+The covers that the reader last had in view load before the others, because a page that loads again opens at the same scroll (`src/hooks/use-covers-in-view.tsx`).
+A cookie holds their place, so the server can name them.
+With no cookie, the first covers of the wall load before the others.
 The code of the Grid and of the drawer of a record loads in idle time, so the page does not wait for it.
 A page that starts in the Grid, or with an open record, loads the code that it needs at once.
 `src/utilities/record-sort.ts` sorts the records for both, and a record with no value for the sort comes last.

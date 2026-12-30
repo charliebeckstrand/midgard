@@ -12,7 +12,8 @@ import Page, { generateMetadata } from '../../app/collection/[id]/page'
 import { readOwnCollection, readSharedCollection } from '../server/collection'
 import type { VinylRecord } from '../types'
 import { SETTINGS_COOKIE } from '../utilities/collection-settings'
-import { FOLDERS, makeRecord } from './fixtures'
+import { COVERS_COOKIE } from '../utilities/covers-cookie'
+import { FOLDERS, makeCover, makeRecord } from './fixtures'
 
 vi.mock('auth', () => ({
 	getSession: vi.fn(),
@@ -201,6 +202,26 @@ describe('for its owner', () => {
 		expect(
 			grid.closest('[data-view="list"]')?.closest('.has-data-\\[view\\=list\\]\\:h-dvh'),
 		).not.toBeNull()
+	})
+
+	it('loads the covers that the reader last had in view before the others', async () => {
+		answer('the owner', {
+			records: Array.from({ length: 12 }, (_, index) =>
+				makeRecord({ id: `r${index}`, cover: makeCover(`c${index}`) }),
+			),
+		})
+
+		requestCookies.set(COVERS_COOKIE, { value: '8-9' })
+
+		await renderOnServer()
+
+		const pictures = [...document.querySelectorAll('a img')]
+
+		const early = pictures.flatMap((picture, index) =>
+			picture.getAttribute('loading') === 'eager' ? [index] : [],
+		)
+
+		expect(early).toEqual([8, 9])
 	})
 
 	it('renders the drawer of the record that the address opens on the server', async () => {

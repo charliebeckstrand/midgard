@@ -3,6 +3,7 @@ import { getSession, requireSession } from 'auth'
 import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
+import type { ReactNode } from 'react'
 import { seed } from 'shared/queries'
 import { Collection } from '@/components/collection'
 import { CollectionSettingsProvider } from '@/components/collection-settings'
@@ -11,11 +12,13 @@ import { FolderActionsProvider } from '@/components/folder-actions'
 import { RecordFinderProvider } from '@/components/record-finder'
 import { RecordsLayout } from '@/components/records-layout'
 import { VinylHeader } from '@/components/vinyl-header'
+import { CoversInViewProvider } from '@/hooks/use-covers-in-view'
 import { ServerListsProvider } from '@/hooks/use-server-lists'
 import { SharedCollectionProvider } from '@/hooks/use-shared-id'
 import type { CollectionLists, OwnCollection } from '@/server/collection'
 import { readOwnCollection, readSharedCollection } from '@/server/collection'
 import { SETTINGS_COOKIE } from '@/utilities/collection-settings'
+import { COVERS_COOKIE } from '@/utilities/covers-cookie'
 import { ALL_RECORDS } from '@/utilities/folders'
 import type { Query } from '@/utilities/with-query'
 import { withQuery } from '@/utilities/with-query'
@@ -46,6 +49,24 @@ export async function generateMetadata({ params }: Pick<PageProps, 'params'>): P
  * has sent the status by then, and it is `200`.
  */
 export const instant = false
+
+/** Props for {@link LastView}. */
+type LastViewProps = {
+	/** The cookies of the request. */
+	stored: Awaited<ReturnType<typeof cookies>>
+	children: ReactNode
+}
+
+/** Gives the page its settings and its covers in view, as the reader left them. */
+function LastView({ stored, children }: LastViewProps) {
+	return (
+		<CollectionSettingsProvider cookie={stored.get(SETTINGS_COOKIE)?.value}>
+			<CoversInViewProvider cookie={stored.get(COVERS_COOKIE)?.value}>
+				{children}
+			</CoversInViewProvider>
+		</CollectionSettingsProvider>
+	)
+}
 
 /** The collection as its owner sees it: the whole app. */
 function OwnPage({ id, own }: { id: string; own: OwnCollection }) {
@@ -106,15 +127,15 @@ function SharedPage({ id, shared, user }: SharedPageProps) {
 export default async function Page({ params, searchParams }: PageProps) {
 	const { id } = await params
 
-	const settings = (await cookies()).get(SETTINGS_COOKIE)?.value
+	const stored = await cookies()
 
 	const own = await readOwnCollection(id)
 
 	if (own) {
 		return (
-			<CollectionSettingsProvider cookie={settings}>
+			<LastView stored={stored}>
 				<OwnPage id={id} own={own} />
-			</CollectionSettingsProvider>
+			</LastView>
 		)
 	}
 
@@ -127,8 +148,8 @@ export default async function Page({ params, searchParams }: PageProps) {
 	}
 
 	return (
-		<CollectionSettingsProvider cookie={settings}>
+		<LastView stored={stored}>
 			<SharedPage id={id} shared={shared} user={session?.user} />
-		</CollectionSettingsProvider>
+		</LastView>
 	)
 }
