@@ -1,13 +1,12 @@
 import { defineConfig } from 'vitest/config'
 import { maxWorkers, sequence, sharedTest } from '../../vitest.shared.mts'
 
-// Three projects. `unit` holds the tests of this package. `workspace` holds
-// the tests that read more than one package: the checks that the apps and this
-// package follow a rule of ui, and the checks of the repository files. The
-// `test:workspace` task of turbo runs `workspace` with those files as its
-// inputs, so an edit to an app does not clear the cache of `unit`. `diagram`
-// holds the test of the render script in `tools/diagram`, which starts
-// Chromium, so only the `browser` job of CI runs it.
+// The unit project holds the tests of this package. The workspace project
+// checks the Tailwind sources of each app, the rules of ui on its consumers,
+// and the files of the repository. The Turbo task `test:workspace` tracks
+// those inputs so an app source edit leaves the unit test cache in place.
+// The diagram project tests the render script in `tools/diagram`. The script
+// starts Chromium, so only the browser job of CI runs that project.
 const WORKSPACE = 'src/__tests__/workspace/**/*.test.ts'
 const DIAGRAM = 'src/__tests__/diagram/**/*.test.ts'
 
