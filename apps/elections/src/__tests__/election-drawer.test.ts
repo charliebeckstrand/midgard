@@ -537,12 +537,24 @@ describe('ElectionDrawer', () => {
 		expect(screen.queryByRole('link', { name: 'Senate' })).toBeNull()
 	})
 
+	it.each(['', '&county=13121'])('shows the special election below the trail with %s', (county) => {
+		window.history.replaceState(null, '', `/2026/us/midterms?region=ga&office=senate${county}`)
+
+		render(drawer(new QueryClient(), seed({ ...georgia.data, special: true })))
+
+		const subtitle = screen.getByText('Special election')
+
+		expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).not.toContainElement(subtitle)
+	})
+
 	it('shows a runoff with its first round closed under the facts', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=la&office=house&district=05')
 
 		render(drawer(new QueryClient(), null))
 
-		expect(screen.getByText('Runoff')).toBeInTheDocument()
+		expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).not.toContainElement(
+			screen.getByText('Runoff'),
+		)
 
 		expect(screen.getByText('Gabe Firment')).toBeInTheDocument()
 
@@ -559,6 +571,8 @@ describe('ElectionDrawer', () => {
 		render(drawer(new QueryClient()))
 
 		expect(screen.queryByText('Runoff')).toBeNull()
+
+		expect(screen.queryByText('Special election')).toBeNull()
 
 		expect(screen.queryByRole('button', { name: /^First round/ })).toBeNull()
 	})

@@ -16,7 +16,7 @@ import { Dialog, DialogBody, DialogHeader, DialogPanel, DialogTitle } from 'ui/d
 import { useHeldOnClose } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { MenuItem, MenuLabel } from 'ui/menu'
-import { Flex } from 'ui/structure/flex'
+import { Text } from 'ui/text'
 import { MenuCrumb } from '../menu-crumb'
 
 /** One choice of the menu of a crumb, such as an office of the office crumb. */
@@ -51,17 +51,13 @@ export type TrailCrumb = {
 }
 
 /**
- * What a {@link ResultDrawer} shows: its trail, an optional badge after it, its
+ * What a {@link ResultDrawer} shows: its trail, an optional subtitle, its
  * body, and an optional way back to the search that opened it.
  */
 export type DrawerView = {
 	steps: readonly TrailCrumb[]
-	/**
-	 * A badge after the trail, such as `Special`. It sits in the row of
-	 * the trail and the trail gives it room, so it does not change the height of
-	 * the panel when it comes.
-	 */
-	badge?: ReactNode
+	/** The type of election below the current crumb. */
+	subtitle?: string
 	body: ReactNode
 	/**
 	 * Fires on a press of Back to search, above the body. Without it, the panel
@@ -119,10 +115,8 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 				<DialogHeader closable>
 					<DialogTitle className="sr-only">{title}</DialogTitle>
 
-					<Breadcrumb collapse>
-						{/* The badge follows the list inside the nav, so the fit of the trail keeps
-						    room for it. The row sizes to its content, so its end is the end of the badge. */}
-						<Flex gap="sm" align="center" className="min-w-0">
+					<div className="relative">
+						<Breadcrumb collapse className="[&_[aria-current=page]]:[anchor-name:--current-crumb]">
 							<BreadcrumbList className="text-base/7">
 								{shown?.steps.map((step, index) => (
 									// biome-ignore lint/suspicious/noArrayIndexKey: only the office crumb holds state (its open menu), and it is always second
@@ -159,12 +153,17 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 									</Fragment>
 								))}
 							</BreadcrumbList>
+						</Breadcrumb>
 
-							{shown?.badge === undefined ? null : (
-								<span className="flex shrink-0">{shown.badge}</span>
-							)}
-						</Flex>
-					</Breadcrumb>
+						{shown?.subtitle === undefined ? null : (
+							<Text tone="muted" className="mt-0.5 h-lh text-sm/5">
+								{/* A short last crumb can sit near the edge. Keep 8em for "Special election". */}
+								<span className="absolute left-[clamp(0px,anchor(--current-crumb_left,0px),100%-8em)] whitespace-nowrap">
+									{shown.subtitle}
+								</span>
+							</Text>
+						)}
+					</div>
 				</DialogHeader>
 
 				{/* A panel body mutes its text, for the prose of a dialog. The body here holds

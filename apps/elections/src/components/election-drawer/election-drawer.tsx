@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation'
 import type { ComponentType } from 'react'
 import { useState } from 'react'
 import type { Seed } from 'shared/queries'
-import { Badge } from 'ui/badge'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import type { MapFeatureCollection } from 'ui/modules/map'
@@ -370,19 +369,9 @@ function raceView(
 	layouts: Layouts,
 	maps: Maps,
 ): DrawerView {
-	// The results tell a runoff at once. Only the race tells a special election,
-	// so that badge comes when the race loads. It sits in the row of the trail, so
-	// the panel keeps its height.
-	const special = race?.special ? 'Special' : null
-
-	const label = entry.firstRound === null ? special : 'Runoff'
-
-	const badge =
-		label === null ? undefined : (
-			<Badge variant="soft" color="zinc">
-				{label}
-			</Badge>
-		)
+	// Only the race tells us if the election is special. The results identify a runoff at once.
+	const special = race?.special ? 'Special election' : undefined
+	const subtitle = entry.firstRound === null ? special : 'Runoff'
 
 	const subregion = race?.subregions.find(({ id }) => id === step.subregion)
 
@@ -391,7 +380,7 @@ function raceView(
 	if (name !== undefined) {
 		return {
 			steps: [...trail, { label: name }],
-			badge,
+			subtitle,
 			body: (
 				<SubregionView
 					subregion={subregion}
@@ -405,7 +394,7 @@ function raceView(
 
 	return {
 		steps: trail,
-		badge,
+		subtitle,
 		body: (
 			<RaceDetail
 				entry={entry}

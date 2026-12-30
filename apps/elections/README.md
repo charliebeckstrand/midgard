@@ -273,7 +273,8 @@ The route and the page check up to eight races of the state at a time, in the or
 If the browser cancels the request or a race fails, the route starts no more races.
 A failed read gives no partial list of cards.
 
-A race that a runoff decides shows the runoff, with a "Runoff" badge after the trail.
+The Drawer of a special election shows "Special election" below the current crumb in the race and its subregions.
+For a runoff, the subtitle reads "Runoff" instead.
 Its first round is in a closed section under the facts, with the share of each candidate.
 The search also finds a candidate of only the first round.
 
