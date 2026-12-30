@@ -83,6 +83,7 @@ describe('NationalMap', () => {
 		fireEvent.click(georgia)
 
 		expect(window.location.search).toBe('?region=ga&office=senate')
+
 		expect(search).toHaveValue('')
 	})
 
