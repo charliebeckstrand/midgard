@@ -88,7 +88,6 @@ describe('replayReporter', () => {
 
 		reporter.onInit?.({
 			config: { root: process.cwd(), sequence: { shuffle: false, seed: 0 } },
-			getProvidedContext: () => ({ propertySeed: 0 }),
 			logger: { log },
 		} as unknown as Vitest)
 

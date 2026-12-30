@@ -50,7 +50,7 @@ export type ReplayInput = {
 	argv: readonly string[]
 	/** The environment of the process. */
 	env: Readonly<Record<string, string | undefined>>
-	/** The run seed for the shuffle or for property tests, or `undefined` when neither uses it. */
+	/** The resolved Vitest seed, or `undefined` if the caller has no seed. */
 	seed: number | undefined
 	/**
 	 * The text of the package script that started the run, as `package.json`
@@ -151,13 +151,11 @@ export function replayReporter(): Reporter {
 			// replays it.
 			if (!vitest || vitest.config.watch || reason === 'passed') return
 
-			const { shuffle, seed } = vitest.config.sequence
-
 			const command = replayCommand({
 				argv: process.argv.slice(2),
 				env: process.env,
 				// A property still uses the run seed when the caller turns the shuffle off.
-				seed: shuffle ? seed : vitest.getProvidedContext().propertySeed,
+				seed: vitest.config.sequence.seed,
 				script: packageScript(vitest.config.root, process.env.npm_lifecycle_event),
 			})
 
