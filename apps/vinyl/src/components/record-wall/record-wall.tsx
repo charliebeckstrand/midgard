@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, memo } from 'react'
+import { Fragment, memo, useRef } from 'react'
 import { FOCUS_RING } from 'shared/focus-ring'
 import { inPlaceClick } from 'shared/in-place-click'
 import { cn } from 'ui/core'
@@ -8,6 +8,7 @@ import { Link } from 'ui/link'
 import { Columns, ColumnsItem } from 'ui/structure/columns'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
+import { useCoversInView } from '../../hooks/use-covers-in-view'
 import type { RecordSelection } from '../../hooks/use-record-selection'
 import type { VinylRecord } from '../../types'
 import type { RecordPicture } from '../../utilities/collection-settings'
@@ -17,17 +18,13 @@ import { CoverArt } from '../cover-art'
 import { PICKED_RING, PickMark } from '../pick-mark'
 import { VinylDisc } from '../vinyl-disc'
 
-/**
- * How many covers load before the others: those that a phone shows first, and the
- * first row of most wide screens. More would hold back the code of the page.
- */
-const FIRST_COVERS = 6
-
 /** Props for {@link RecordCard}. */
 type RecordCardProps = {
 	record: VinylRecord
 	/** The place of the record on the wall, from 0. */
 	index: number
+	/** The cover loads before the others. */
+	eager: boolean
 	/** What the wall shows of the record. */
 	picture: RecordPicture
 	/** The address that opens the record. */
@@ -47,6 +44,7 @@ type RecordCardProps = {
 const RecordCard = memo(function RecordCard({
 	record,
 	index,
+	eager,
 	picture,
 	href,
 	picked,
@@ -77,7 +75,7 @@ const RecordCard = memo(function RecordCard({
 					) : (
 						<CoverArt
 							src={cover?.url}
-							eager={index < FIRST_COVERS}
+							eager={eager}
 							className={cn('aspect-square w-full', picked && PICKED_RING)}
 						/>
 					)}
@@ -145,10 +143,15 @@ export type RecordWallProps = {
 export function RecordWall({ records, section, recordHref, onOpen, selection }: RecordWallProps) {
 	const { picture } = useCollectionSettings().settings
 
+	const wall = useRef<HTMLDivElement>(null)
+
+	const isEager = useCoversInView(wall)
+
 	const selected = new Set(selection?.records.map(({ id }) => id))
 
 	return (
 		<Columns
+			ref={wall}
 			columns={{ initial: 2, sm: 3, lg: 4, xl: 6 }}
 			gap="xl"
 			className="px-6 pt-2 pb-6 min-[120rem]:grid-cols-8"
@@ -173,6 +176,7 @@ export function RecordWall({ records, section, recordHref, onOpen, selection }: 
 						<RecordCard
 							record={record}
 							index={index}
+							eager={isEager(index)}
 							picture={picture}
 							href={recordHref(record.id)}
 							picked={selected.has(record.id)}

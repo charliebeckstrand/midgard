@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { readCookie, writeCookie } from 'ui/core'
 import { UIProvider } from 'ui/providers/ui'
-import { expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { CoverArt } from '../../components/cover-art'
 import { RecordWall } from '../../components/record-wall'
 import type { RecordSelection } from '../../hooks/use-record-selection'
+import { COVERS_COOKIE } from '../../utilities/covers-cookie'
 import { makeCover, makeRecord } from '../fixtures'
 
 /** Counts each render of a cover. */
@@ -68,4 +70,63 @@ it('puts one subtitle above the first cover of each section', () => {
 		'Sixties',
 		expect.stringContaining('1964'),
 	])
+})
+
+/** Renders a wall of nine cards, each 300 px high, in a window of 800 px. The result scrolls it. */
+function setupScroll() {
+	writeCookie(COVERS_COOKIE, '', 0)
+
+	let scroll = 0
+
+	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+		const index = Number(this.getAttribute('data-row-index'))
+
+		return new DOMRect(0, index * 300 - scroll, 200, 300)
+	})
+
+	vi.stubGlobal('innerHeight', 800)
+
+	const records = Array.from({ length: 9 }, (_, index) => makeRecord({ id: `r${index}` }))
+
+	render(<RecordWall records={records} recordHref={(id) => id} onOpen={vi.fn()} />, {
+		wrapper: UIProvider,
+	})
+
+	return (to: number) => {
+		scroll = to
+
+		fireEvent(document, new Event('scrollend'))
+	}
+}
+
+describe('the cookie of the covers in view', () => {
+	afterEach(() => {
+		writeCookie(COVERS_COOKIE, '', 0)
+	})
+
+	it('has the covers of the opening, and then those of the last scroll', () => {
+		const scrollTo = setupScroll()
+
+		expect(readCookie(COVERS_COOKIE)).toBe('0-2')
+
+		scrollTo(700)
+
+		expect(readCookie(COVERS_COOKIE)).toBe('2-4')
+	})
+
+	it('is not there in a browser with no `scrollend`', () => {
+		const handler = Object.getOwnPropertyDescriptor(Document.prototype, 'onscrollend')
+
+		Reflect.deleteProperty(Document.prototype, 'onscrollend')
+
+		onTestFinished(() => {
+			if (handler) Object.defineProperty(Document.prototype, 'onscrollend', handler)
+		})
+
+		const scrollTo = setupScroll()
+
+		scrollTo(700)
+
+		expect(readCookie(COVERS_COOKIE)).toBeUndefined()
+	})
 })
