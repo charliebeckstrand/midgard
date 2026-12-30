@@ -59,11 +59,6 @@ vi.mock('../../components/user-menu', () => ({
 	},
 }))
 
-vi.mock('ui/providers/appearance', () => ({
-	AppearanceSettings: ({ variant }: { variant?: string }) =>
-		h('button', { type: 'button', 'aria-label': 'Settings', 'data-variant': variant }),
-}))
-
 const places = [
 	placeAt('portland', [-122.67, 45.52], { category: 'food' }),
 	placeAt('paris', [2.35, 48.86], { category: 'nature' }),
@@ -119,10 +114,11 @@ function renderApp(query: string, trips: Trip[] = [], more: Place[] = []) {
 }
 
 describe('PlacesApp', () => {
-	it.each(['Search', 'Settings'])('puts the icon of %s in line with the others', (name) => {
+	it('keeps Search in the header without a separate Settings button', () => {
 		renderApp('')
 
-		expect(screen.getByRole('button', { name })).toHaveAttribute('data-variant', 'flush')
+		expect(screen.getByRole('button', { name: 'Search' })).toHaveAttribute('data-variant', 'flush')
+		expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull()
 	})
 
 	it('tints and counts the visited regions of the drawn atlas', () => {

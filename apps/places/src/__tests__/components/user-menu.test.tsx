@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import type { User } from 'auth'
 import type { ReactNode } from 'react'
 import type { MenuProps } from 'ui/menu'
+import { AppearanceProvider } from 'ui/providers/appearance'
 import { describe, expect, it, vi } from 'vitest'
 import { UserMenu } from '../../components/user-menu'
 // The press on the button starts the first load of the panel and of the modules
@@ -44,7 +45,11 @@ const user = { email: 'me@example.com', name: null, is_verified: true } as User
 async function press(detail: number): Promise<MenuProps['defaultOpen']> {
 	opens.length = 0
 
-	render(<UserMenu user={user} onAdd={() => {}} onAddTrip={() => {}} />)
+	render(
+		<AppearanceProvider>
+			<UserMenu user={user} onAdd={() => {}} onAddTrip={() => {}} />
+		</AppearanceProvider>,
+	)
 
 	expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('data-variant', 'flush')
 

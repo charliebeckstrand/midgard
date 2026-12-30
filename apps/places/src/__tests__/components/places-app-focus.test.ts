@@ -39,8 +39,6 @@ vi.mock('../../components/places-map', async (original) => {
 
 vi.mock('../../components/user-menu', () => ({ UserMenu: () => null }))
 
-vi.mock('ui/providers/appearance', () => ({ AppearanceSettings: () => null }))
-
 const PLACES = [placeAt('portland', [-122.67, 45.52]), placeAt('paris', [2.35, 48.86])]
 
 const WORLD_MAP = 'Places across the world'

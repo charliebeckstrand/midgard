@@ -33,8 +33,6 @@ vi.mock('../../components/places-map', () => ({ PlacesMap: () => null }))
 
 vi.mock('../../components/user-menu', () => ({ UserMenu: () => null }))
 
-vi.mock('ui/providers/appearance', () => ({ AppearanceSettings: () => null }))
-
 /** The props that the app gave to each form at the last render. */
 let form: PlaceFormDrawerProps | undefined
 

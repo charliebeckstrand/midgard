@@ -9,7 +9,7 @@ afterEach(() => vi.restoreAllMocks())
 
 const user = { id: 'u1', email: 'ann@example.com', name: null, is_verified: true } as User
 
-it('lists Account, with the email, directly above Sign out', async () => {
+it('lists Settings between Account and Sign out on a phone', async () => {
 	render(
 		<UIProvider>
 			<UserMenu user={user} onSettings={() => {}} />
@@ -21,12 +21,12 @@ it('lists Account, with the email, directly above Sign out', async () => {
 	const items = await screen.findAllByRole('menuitem')
 
 	expect(items.map((item) => item.textContent)).toEqual([
-		'Settings',
 		'Accountann@example.com',
+		'Settings',
 		'Sign out',
 	])
 
-	expect(items[1]).toHaveAttribute('href', '/account')
+	expect(items[0]).toHaveAttribute('href', '/account')
 
 	// The menu has no heading with the name or the email.
 	expect(screen.getAllByText('ann@example.com')).toHaveLength(1)
@@ -44,9 +44,9 @@ it('offers the verification link to a user whose email is not verified', async (
 	const items = await screen.findAllByRole('menuitem')
 
 	expect(items.map((item) => item.textContent)).toEqual([
-		'Settings',
 		'Verify your email',
 		'Accountann@example.com',
+		'Settings',
 		'Sign out',
 	])
 })
