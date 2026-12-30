@@ -411,7 +411,7 @@ describe('ElectionDrawer', () => {
 		expect(screen.queryByRole('combobox', { name: 'Search counties' })).toBeNull()
 	})
 
-	it('shows a county in detail, and holds the layout across counties', () => {
+	it('shows candidate details without a layout switch across counties', () => {
 		const subregion = (id: string) => `/2026/us/midterms?region=ga&office=senate&county=${id}`
 
 		window.history.replaceState(null, '', subregion('13001'))
@@ -420,17 +420,8 @@ describe('ElectionDrawer', () => {
 
 		const view = render(drawer(client))
 
-		const selected = (name: string) =>
-			screen.getByRole('radio', { name }).getAttribute('aria-checked')
-
-		// Detailed shows the party of each candidate, as the overview of the race does.
-		expect(selected('Detailed')).toBe('true')
-
+		expect(screen.queryByRole('radiogroup', { name: 'Layout' })).toBeNull()
 		expect(screen.getByText('Republican')).toBeInTheDocument()
-
-		fireEvent.click(screen.getByRole('radio', { name: 'Condensed' }))
-
-		expect(screen.queryByText('Republican')).toBeNull()
 
 		act(() => {
 			window.history.pushState(null, '', subregion('13003'))
@@ -438,7 +429,7 @@ describe('ElectionDrawer', () => {
 			view.rerender(drawer(client))
 		})
 
-		expect(selected('Condensed')).toBe('true')
+		expect(screen.getByText('Republican')).toBeInTheDocument()
 	})
 
 	it('gives each crumb that leads back the address of its step', () => {
@@ -749,7 +740,7 @@ describe('ElectionDrawer', () => {
 			// The race did not load yet, and the overview gave the name.
 			expect(screen.getByRole('dialog', { name: /Fulton/ })).toBeInTheDocument()
 
-			expect(screen.getByRole('radio', { name: 'Detailed' })).toBeInTheDocument()
+			expect(screen.getByRole('dialog').querySelector('[aria-busy="true"]')).not.toBeNull()
 		})
 
 		it('moves to the results of a newer read of the page', () => {
@@ -901,7 +892,7 @@ describe('ElectionDrawer', () => {
 
 			expect(window.location.search).toBe('?region=ga&office=senate&view=counties&county=13121')
 
-			expect(screen.getByRole('radio', { name: 'Detailed' })).toBeInTheDocument()
+			expect(screen.getByText('Republican')).toBeInTheDocument()
 		})
 
 		it('drops the district, and stays on the race for a pick of its own office', async () => {
@@ -973,7 +964,7 @@ describe('ElectionDrawer', () => {
 
 			expect(screen.getByRole('navigation').textContent).toContain('Fulton')
 
-			expect(screen.getByRole('radio', { name: 'Detailed' })).toBeInTheDocument()
+			expect(screen.getByRole('dialog').querySelector('[aria-busy="true"]')).not.toBeNull()
 
 			// The votes of the race before do not show under the new office.
 			expect(screen.queryByText('Jon Ossoff')).toBeNull()
