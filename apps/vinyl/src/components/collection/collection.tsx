@@ -16,7 +16,7 @@ import {
 import type { Seed } from 'shared/queries'
 import { Button } from 'ui/button'
 import { cn } from 'ui/core'
-import { useA11yAnnouncements, useIdleLoad, useIntentLoad } from 'ui/hooks'
+import { useA11yAnnouncements, useIdleLoad, useIntentLoad, useMediaQuery } from 'ui/hooks'
 import type { GridHandle } from 'ui/modules/grid'
 import { MotionRoot } from 'ui/primitives/motion'
 import { Flex } from 'ui/structure/flex'
@@ -47,6 +47,7 @@ import type { RecordGridProps } from '../record-grid'
 import type { RecordWallProps } from '../record-wall'
 import { RecordWall } from '../record-wall'
 import { SelectionBar } from '../selection-bar'
+import { PhoneList } from './phone-list'
 
 const loadGrid = () => import('../record-grid')
 
@@ -129,11 +130,12 @@ function OpenRecord({ page, ...props }: OpenRecordProps) {
 /** Props for {@link ShownRecords}. */
 type ShownRecordsProps = Omit<RecordWallProps & RecordGridProps, 'section'> & {
 	inList: boolean
+	phone: boolean
 	sort: SortKey
 }
 
 /** The records in the view that the user chose. */
-function ShownRecords({ inList, sort, recordHref, ...props }: ShownRecordsProps) {
+function ShownRecords({ inList, phone, sort, recordHref, ...props }: ShownRecordsProps) {
 	const { records, selection } = props
 
 	const section = RECORD_SECTIONS[sort]
@@ -153,7 +155,14 @@ function ShownRecords({ inList, sort, recordHref, ...props }: ShownRecordsProps)
 					selection && 'pointer-coarse:select-none [-webkit-touch-callout:none]',
 				)}
 			>
-				{inList ? (
+				{inList && phone ? (
+					<PhoneList
+						records={records}
+						section={section}
+						selection={selection}
+						onOpen={props.onOpen}
+					/>
+				) : inList ? (
 					// The page takes the height of the screen, so many rows scroll under the headers.
 					// The foot of the page has the space under the rows.
 					// A cell has its own padding from `sm`, so the covers line up with the bar.
@@ -270,7 +279,9 @@ const CollectionBody = memo(function CollectionBody({
 
 	const keepPlace = useKeptPlace(page, grid, shown, inList)
 
-	useIdleLoad(loadGrid)
+	const phone = useMediaQuery('(width < 40rem)')
+
+	useIdleLoad(phone ? null : loadGrid)
 
 	const selectionPage = JSON.stringify([address.artistId, address.folderId, filter])
 
@@ -360,6 +371,7 @@ const CollectionBody = memo(function CollectionBody({
 			) : (
 				<ShownRecords
 					ref={grid}
+					phone={phone}
 					records={shown}
 					inList={inList}
 					sort={settings.sort.by}

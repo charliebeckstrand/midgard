@@ -33,7 +33,7 @@ const VIEWS = ['wall', 'list'] as const
 
 /**
  * The collection as a wall of pictures, or as a list. The page names the wall
- * "Grid". The code does not, because the list is the rows of a `Grid`.
+ * "Grid". The code does not, because a wide list uses a `Grid`.
  */
 export type CollectionView = (typeof VIEWS)[number]
 

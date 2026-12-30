@@ -38,13 +38,24 @@ vi.mock('next/navigation', () => import('../next-address'))
 // (CONVENTIONS §10.14).
 await vi.importActual('../../components/record-grid')
 
-it('loads the code of the Grid in idle time, and keeps the covers until it is there', async () => {
-	// The idle load runs at once here.
-	vi.stubGlobal('requestIdleCallback', (call: () => void) => {
-		call()
-
-		return 0
+it('starts the idle Grid load only on a wide screen, and keeps the covers until it is ready', async () => {
+	const phone = Object.assign(new EventTarget(), {
+		matches: true,
+		media: '(width < 40rem)',
+		onchange: null,
+		addListener() {},
+		removeListener() {},
 	})
+	const match = window.matchMedia.bind(window)
+	vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+		query === phone.media ? phone : match(query),
+	)
+
+	// Run only the work scheduled when the screen widens. A Grid already
+	// scheduled on the phone would never start in this test.
+	const idle: Array<() => void> = []
+	vi.stubGlobal('requestIdleCallback', (call: () => void) => idle.push(call))
+	vi.stubGlobal('cancelIdleCallback', vi.fn())
 
 	render(
 		<AppProviders>
@@ -58,6 +69,21 @@ it('loads the code of the Grid in idle time, and keeps the covers until it is th
 		</AppProviders>,
 	)
 
+	const waiting = idle.length
+
+	expect(code.asked).not.toHaveBeenCalled()
+
+	act(() => {
+		phone.matches = false
+		phone.dispatchEvent(new Event('change'))
+	})
+
+	const wide = idle.slice(waiting)
+
+	expect(wide.length).toBeGreaterThan(0)
+
+	for (const load of wide) load()
+
 	await waitFor(() => expect(code.asked).toHaveBeenCalledOnce())
 
 	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
@@ -67,8 +93,7 @@ it('loads the code of the Grid in idle time, and keeps the covers until it is th
 
 	expect(screen.getByRole('link', { name: /In Rainbows/ })).toBeVisible()
 
-	// The stub also starts the other idle loads of the page, so the wait is for only the code of the
-	// Grid. In `act`, React then renders the whole Grid before the check, with no time limit of its own.
+	// Wait for React to render the Grid after its code arrives.
 	await act(async () => {
 		code.release()
 

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MotionGlobalConfig } from 'motion/react'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
@@ -23,6 +24,9 @@ import {
 	parseSettings,
 } from '../../utilities/collection-settings'
 import { FOLDERS, makeCover, makeRecord } from '../fixtures'
+
+// jsdom has no animation engine for the selection card.
+MotionGlobalConfig.skipAnimations = true
 
 vi.mock('../../api/records-api', () => ({
 	fetchRecords: vi.fn(),
@@ -70,7 +74,7 @@ beforeEach(() => {
 })
 
 /** The collection with the settings of the request, which the browser holds too. */
-function setup(change?: Partial<CollectionSettings>) {
+function setup(change?: Partial<CollectionSettings>, records = [rainbows, blues]) {
 	const cookie = change && formatSettings({ ...parseSettings(undefined), ...change })
 
 	if (cookie) {
@@ -88,7 +92,7 @@ function setup(change?: Partial<CollectionSettings>) {
 						<RecordFinderProvider>
 							<PictureField />
 							<CoverSizeField />
-							<Collection records={seed([rainbows, blues])} folders={seed(FOLDERS)} />
+							<Collection records={seed(records)} folders={seed(FOLDERS)} />
 						</RecordFinderProvider>
 					</FolderActionsProvider>
 				</CollectionSettingsProvider>
@@ -511,4 +515,159 @@ it('sizes the covers of the list from the setting', async () => {
 	await waitFor(() => expect(cover()).toHaveClass('size-20'))
 
 	expect(document.cookie).toContain(encodeURIComponent('"coverSize":"lg"'))
+})
+
+/** jsdom has no scroll. Each group can cross the edge of the screen on demand. */
+const visits = new Map<Element, (near: boolean) => void>()
+
+function onPhone() {
+	vi.stubGlobal(
+		'IntersectionObserver',
+		class {
+			private readonly report: (entries: Partial<IntersectionObserverEntry>[]) => void
+
+			constructor(report: (entries: Partial<IntersectionObserverEntry>[]) => void) {
+				this.report = report
+			}
+
+			observe(target: Element) {
+				visits.set(target, (isIntersecting) => this.report([{ target, isIntersecting }]))
+			}
+
+			unobserve(target: Element) {
+				visits.delete(target)
+			}
+		},
+	)
+
+	const match = window.matchMedia.bind(window)
+
+	vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+		query === '(width < 40rem)'
+			? Object.assign(new EventTarget(), {
+					matches: true,
+					media: query,
+					onchange: null,
+					addListener() {},
+					removeListener() {},
+				})
+			: match(query),
+	)
+
+	return (row: HTMLElement, near: boolean) => {
+		for (const [group, visit] of visits) {
+			if (group.contains(row)) act(() => visit(near))
+		}
+	}
+}
+
+it('scrolls the page in both phone views and keeps the first visible record', () => {
+	onPhone()
+	setup()
+
+	const read = Element.prototype.getBoundingClientRect
+	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+		return this.getAttribute('data-row-index') === '1'
+			? new DOMRect(0, 10, 100, 100)
+			: read.call(this)
+	})
+
+	const scroll = vi.fn()
+	Element.prototype.scrollIntoView = scroll
+	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
+
+	expect(document.querySelector('[data-slot="grid-scroll"], [data-view="list"]')).toBeNull()
+	const list = within(screen.getByRole('region', { name: 'Records' }))
+
+	expect(list.getAllByRole('button')).toHaveLength(2)
+
+	expect(list.getByRole('heading', { name: '2026' })).toBeInTheDocument()
+	const row = list.getByRole('button', { name: /In Rainbows/ })
+
+	expect(row).toHaveTextContent('Radiohead')
+
+	expect(row.querySelector('img')).toHaveAttribute('src', rainbows.cover?.thumbnail)
+
+	expect(scroll.mock.contexts).toEqual([row])
+
+	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
+
+	expect(scroll.mock.contexts[1]).toBe(screen.getByText('In Rainbows').closest('[data-row-index]'))
+})
+
+it('respects hidden and pinned columns on the phone and opens the tapped record', () => {
+	onPhone()
+	setup({ view: 'list', hidden: ['Cover', 'artist', 'rating'], pins: { Cover: 'left' } })
+	const row = screen.getByRole('button', { name: 'In Rainbows' })
+
+	expect(row.querySelector('img')).toBeInTheDocument()
+
+	expect(row).not.toHaveTextContent('Radiohead')
+	fireEvent.click(row)
+
+	expect(new URLSearchParams(window.location.search).get('record')).toBe(rainbows.id)
+})
+
+it('keeps a distant phone record reachable and draws its cover only near the screen', () => {
+	const visit = onPhone()
+	setup(
+		{ view: 'list' },
+		Array.from({ length: 80 }, (_, index) => ({
+			...rainbows,
+			id: String(index),
+			title: `Album ${index}`,
+		})),
+	)
+	const rows = within(screen.getByRole('region', { name: 'Records' })).getAllByRole('button')
+	const last = rows.at(-1) as HTMLElement
+
+	expect(last).toHaveAccessibleName(/Radiohead, 4 out of 5 stars/)
+
+	expect(last.querySelector('img')).toBeNull()
+	visit(last, true)
+
+	expect(last.querySelector('img')).toHaveAttribute('src', rainbows.cover?.thumbnail)
+	last.focus()
+	visit(last, false)
+
+	expect(last.querySelector('img')).toBeNull()
+
+	expect(last).toHaveFocus()
+})
+
+it('selects with a hold and toggles the next phone row without opening a record', () => {
+	vi.useFakeTimers()
+	onPhone()
+	setup({ view: 'list', hidden: ['Cover'] })
+	const first = screen.getByRole('button', { name: /In Rainbows/ })
+	const next = screen.getByRole('button', { name: /Pastel Blues/ })
+	const finger = { pointerType: 'touch', isPrimary: true }
+	fireEvent.pointerDown(first, finger)
+	act(() => vi.advanceTimersByTime(600))
+	fireEvent.pointerUp(first, finger)
+	fireEvent.click(first)
+
+	expect(first).toHaveAttribute('aria-pressed', 'true')
+	fireEvent.click(next)
+
+	expect(next).toHaveAttribute('aria-pressed', 'true')
+
+	expect(window.location.search).toBe('')
+})
+
+it('returns to the start if a partly covered first card becomes a shorter phone row', () => {
+	onPhone()
+	setup()
+	const read = Element.prototype.getBoundingClientRect
+	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+		return this.getAttribute('data-row-index') === '0'
+			? new DOMRect(0, -90, 150, 200)
+			: read.call(this)
+	})
+	vi.stubGlobal('scrollY', 90)
+	const scroll = vi.fn()
+	vi.stubGlobal('scrollTo', scroll)
+	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
+
+	expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: 'instant' })
 })
