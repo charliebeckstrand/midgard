@@ -10,7 +10,6 @@ import { Icon } from 'ui/icon'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import { Placeholder } from 'ui/placeholder'
 import { SearchInput } from 'ui/search-input'
-import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { COUNTRIES } from '../../countries'
@@ -98,12 +97,6 @@ type Place = {
 	results: SubregionResults | undefined
 	error: ReadError | null
 }
-
-/** The layout of a subregion: each candidate in full, or one short line each. */
-type SubregionLayout = 'detailed' | 'condensed'
-
-/** The layout of a subregion, which the Drawer holds across subregions and races. */
-type Layouts = { layout: SubregionLayout; onLayoutChange: (layout: SubregionLayout) => void }
 
 /** The search of the districts of an office, which the Drawer holds across a visit to a district. */
 type Search = { query: string; onQueryChange: (query: string) => void }
@@ -291,12 +284,6 @@ function RegionDelegation({
 }
 
 /**
- * One subregion of a race. A Segment at the top switches between two layouts:
- *
- * - Detailed: each candidate with an avatar, the party, and the votes, as the
- *   overview of the race shows them.
- * - Condensed: each candidate with a swatch, the name, and the share.
- *
  * While the race loads after a switch of office, placeholders hold the height of
  * each candidate and of the percent reporting. Thus the panel keeps its height.
  */
@@ -304,51 +291,39 @@ function SubregionView({
 	subregion,
 	candidates,
 	called,
-	layouts,
 }: {
 	/** The subregion, or `undefined` while the race loads. */
 	subregion: RegionResult | undefined
 	/** The number of candidates of the race. */
 	candidates: number
 	called: boolean
-	layouts: Layouts
 }) {
-	return (
-		<Stack gap="xl">
-			<Segment
-				value={layouts.layout}
-				onValueChange={(next) => layouts.onLayoutChange(next as SubregionLayout)}
-			>
-				<SegmentControl aria-label="Layout">
-					<SegmentItem value="detailed">Detailed</SegmentItem>
-					<SegmentItem value="condensed">Condensed</SegmentItem>
-				</SegmentControl>
-			</Segment>
-
-			{subregion === undefined ? (
-				<Stack gap="lg" aria-busy="true">
-					<Stack gap="md">
-						{Array.from({ length: candidates }, (_, index) => (
-							<Placeholder
-								// biome-ignore lint/suspicious/noArrayIndexKey: the placeholders are the same, and never move
-								key={index}
-								className={layouts.layout === 'detailed' ? 'h-18.5 w-full' : 'h-10 w-full'}
-							/>
-						))}
-					</Stack>
-
-					<Placeholder className="h-6 w-36" />
+	if (subregion === undefined) {
+		return (
+			<Stack gap="lg" aria-busy="true">
+				<Stack gap="md">
+					{Array.from({ length: candidates }, (_, index) => (
+						<Placeholder
+							// biome-ignore lint/suspicious/noArrayIndexKey: the placeholders are the same, and never move
+							key={index}
+							className="h-18.5 w-full"
+						/>
+					))}
 				</Stack>
-			) : (
-				<RaceSummary
-					candidates={subregion.candidates}
-					reporting={subregion.reporting}
-					called={called}
-					rows="all"
-					detail={layouts.layout === 'detailed'}
-				/>
-			)}
-		</Stack>
+
+				<Placeholder className="h-6 w-36" />
+			</Stack>
+		)
+	}
+
+	return (
+		<RaceSummary
+			candidates={subregion.candidates}
+			reporting={subregion.reporting}
+			called={called}
+			rows="all"
+			detail
+		/>
 	)
 }
 
@@ -366,7 +341,6 @@ function raceView(
 	step: DrawerStep,
 	go: Go,
 	views: Views,
-	layouts: Layouts,
 	maps: Maps,
 ): DrawerView {
 	// Only the race tells us if the election is special. The results identify a runoff at once.
@@ -386,7 +360,6 @@ function raceView(
 					subregion={subregion}
 					candidates={entry.candidates.length}
 					called={isRaceCalled(entry, race)}
-					layouts={layouts}
 				/>
 			),
 		}
@@ -423,7 +396,6 @@ function drawerView(
 	error: ReadError | null,
 	go: Go,
 	views: Views,
-	layouts: Layouts,
 	search: Search,
 	path: string,
 	maps: Maps,
@@ -462,7 +434,7 @@ function drawerView(
 	}
 
 	if (entry !== undefined)
-		return raceView(entry, race, error, place?.name, trail, step, go, views, layouts, maps)
+		return raceView(entry, race, error, place?.name, trail, step, go, views, maps)
 
 	if (office.contest.depth !== 'district' || step.district !== null) return null
 
@@ -528,8 +500,7 @@ function usePlace(
  * - A region-wide office or a district: the race, with a Segment between its
  *   overview and its subregions on a map, where the country has subregions.
  * - The House: the delegation of the region, then a card of each district.
- * - A subregion: the race in that subregion, with a Segment between a detailed and a
- *   condensed layout of the candidates.
+ * - A subregion: the race in that subregion with each candidate in full.
  *
  * A pick in the search of the header opens the Drawer with Back to search,
  * which closes the Drawer and opens the search again on the same query. The
@@ -592,12 +563,6 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 		},
 	}
 
-	// The layout of a subregion is a choice of the reader, so it stays across
-	// subregions and races.
-	const [layout, setLayout] = useState<SubregionLayout>('detailed')
-
-	const layouts: Layouts = { layout, onLayoutChange: setLayout }
-
 	// The search belongs to an office of a region: it stays across a visit to one
 	// of its districts, and empties once the Drawer leaves the office.
 	const scope = step === null || step.office === null ? null : `${step.region.key}:${step.office}`
@@ -625,7 +590,6 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 					error,
 					go,
 					views,
-					layouts,
 					search,
 					pathname,
 					maps,
