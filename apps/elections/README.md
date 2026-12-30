@@ -189,7 +189,7 @@ The municipalities have one file for each state, because Biome reads no file ove
 
 The shapes of New Zealand come from Stats NZ: the [general and Māori electorates of 2025](https://datafinder.stats.govt.nz/data/category/electorates/2025/final/), under Creative Commons BY 4.0.
 The repository holds them (`src/countries/nz/electorates.json`).
-The Māori electorates cover the same land as the general electorates, so the country has two atlases, and a Segment over the map switches between them.
+The Māori electorates cover the same land as the general electorates, so the country has two atlases, and a Select beside the electorate search switches between them.
 A picture of a link preview puts the two side by side.
 The line between its shapes is thinner for a map with many small shapes, or it covers the electorates of Auckland.
 The electorates of Stats NZ go 12 nautical miles into the sea.
@@ -275,7 +275,7 @@ A failed read gives no partial list of cards.
 
 The Drawer of a special election shows "Special election" below the current crumb in the race and its subregions.
 For a runoff, the subtitle reads "Runoff" instead.
-Its first round is in a closed section under the facts, with the share of each candidate.
+A closed section after the candidates and any poll and call times shows the share of each candidate in the first round.
 The search also finds a candidate of only the first round.
 
 The search in the header of an election finds its states, counties, and races, and a pick opens the Drawer on the page.
@@ -390,6 +390,7 @@ The status of the count shows only in the footer.
 A page with no results has no footer.
 
 A call is a solid green dot before the percent reporting.
+The footer of a race overview or a subregion keeps the percent reporting and the total votes in view while the candidates scroll.
 The percent reporting rounds down, so a count that is not full never shows 100%.
 A race that is not called has an amber dot that pulses.
 Green is for a call, so no party takes it but a party with green in its name, such as the Green Party of New Zealand.

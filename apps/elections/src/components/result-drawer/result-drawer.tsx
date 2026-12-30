@@ -12,7 +12,7 @@ import {
 	BreadcrumbSeparator,
 } from 'ui/breadcrumb'
 import { Button } from 'ui/button'
-import { Dialog, DialogBody, DialogHeader, DialogPanel, DialogTitle } from 'ui/dialog'
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogPanel, DialogTitle } from 'ui/dialog'
 import { useHeldOnClose } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { MenuItem, MenuLabel } from 'ui/menu'
@@ -59,6 +59,8 @@ export type DrawerView = {
 	/** The type of election below the current crumb. */
 	subtitle?: string
 	body: ReactNode
+	/** The summary that stays visible while the body scrolls. */
+	footer?: ReactNode
 	/**
 	 * Fires on a press of Back to search, above the body. Without it, the panel
 	 * shows no such button.
@@ -185,6 +187,12 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 
 					{shown?.body}
 				</DialogBody>
+
+				{shown?.footer == null ? null : (
+					<DialogFooter className="border-zinc-950/10 border-t pt-3 dark:border-white/10">
+						{shown.footer}
+					</DialogFooter>
+				)}
 			</DialogPanel>
 		</Dialog>
 	)

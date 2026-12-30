@@ -356,6 +356,8 @@ describe('ElectionDrawer', () => {
 
 		expect(selected('By county')).toBe('true')
 
+		expect(document.querySelector('[data-slot="dialog-footer"]')).toBeNull()
+
 		goTo('/2026/us/midterms?region=ga')
 
 		goTo(race)
@@ -511,6 +513,10 @@ describe('ElectionDrawer', () => {
 
 		const votes = municipality.candidates[0]?.votes.toLocaleString('en') ?? ''
 
+		const total = municipality.candidates.reduce((sum, candidate) => sum + candidate.votes, 0)
+
+		expect(screen.getByText('total votes')).toHaveTextContent(total.toLocaleString('en'))
+
 		// The results of the municipality, not of the state.
 		expect(screen.getAllByText(votes).length).toBeGreaterThan(0)
 
@@ -614,7 +620,13 @@ describe('ElectionDrawer', () => {
 
 		expect(shape()).toEqual(before)
 
-		expect(before.terms).toEqual(['Total votes', 'Polls closed', 'Called'])
+		expect(before.terms).toEqual(['Polls closed', 'Called'])
+
+		const footer = screen.getByText('total votes').closest('[data-slot="dialog-footer"]')
+
+		expect(footer).toHaveTextContent('reporting')
+
+		expect(footer).toBe(document.querySelector('[data-slot="dialog-body"]')?.nextElementSibling)
 
 		expect(screen.getByText('Unknown')).toBeInTheDocument()
 
@@ -982,6 +994,8 @@ describe('ElectionDrawer', () => {
 			expect(screen.getByRole('dialog').querySelector('[aria-busy="true"]')).not.toBeNull()
 
 			// The votes of the race before do not show under the new office.
+			expect(screen.queryByText('total votes')).toBeNull()
+
 			expect(screen.queryByText('Jon Ossoff')).toBeNull()
 
 			act(() => fail(new Error('The race did not load. Try again.')))

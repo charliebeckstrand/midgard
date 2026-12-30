@@ -26,6 +26,6 @@ describe('ReportingRow', () => {
 	it('shows 100% when the count is full', () => {
 		const { container } = render(h(ReportingRow, { reporting: 100, called: true }))
 
-		expect(container.textContent).toContain('100.0%')
+		expect(container.textContent).toContain('100%')
 	})
 })

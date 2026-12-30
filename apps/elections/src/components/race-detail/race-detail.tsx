@@ -9,16 +9,17 @@ import { Odometer } from 'ui/odometer'
 import { Placeholder } from 'ui/placeholder'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import type { DateText } from 'ui/server'
+import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { COUNTRIES } from '../../countries'
-import type { Candidate, Race } from '../../types'
+import type { Race, RegionResult } from '../../types'
 import type { RaceView } from '../../utilities/elections-url'
 import { totalVotes } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
 import { entryName, isRaceCalled, subregionRows } from '../../utilities/results'
 import { MapSearch } from '../map-search'
-import { FirstRoundSection, RaceSummary } from '../race-summary'
+import { CandidateList, FirstRoundSection, ReportingRow } from '../race-summary'
 import type { ReadError } from '../retry-alert'
 import { RetryAlert } from '../retry-alert'
 import { loadSubregionMap } from './load-subregion-map'
@@ -121,46 +122,18 @@ function FactTime({ time }: { time: DateText | null | undefined }) {
 	)
 }
 
-/**
- * The facts of a race under its candidates: the votes, the polls, and the
- * call. The percent reporting is in the row over the facts, so the facts do
- * not repeat it. The votes come from the national results at once. The times
- * come with the race; until then each holds its row with a still line.
- *
- * The rows come from what the Drawer has before the race loads: the polls
- * always, and the call when a candidate won. The race only fills in the times,
- * so the facts keep their height when the race loads. A country with no times
- * (`COUNTRIES`) has only the votes.
- */
-function RaceFacts({
-	candidates,
-	called,
-	times,
-	race,
-}: {
-	candidates: readonly Candidate[]
-	called: boolean
-	/** Whether civicAPI gives times for the country of the race. */
-	times: boolean
-	race: Race | undefined
-}) {
+/** Keep the rows for poll and call times in place while the race loads. */
+function RaceTimes({ entry, race }: Pick<RaceDetailProps, 'entry' | 'race'>) {
+	if (!COUNTRIES[entry.region.country].times) return null
+
 	return (
 		<DescriptionList>
-			<DescriptionTerm>Total votes</DescriptionTerm>
+			<DescriptionTerm>Polls closed</DescriptionTerm>
 			<DescriptionDetails>
-				<Odometer value={totalVotes(candidates)} />
+				<FactTime time={race?.pollsClose} />
 			</DescriptionDetails>
 
-			{times ? (
-				<>
-					<DescriptionTerm>Polls closed</DescriptionTerm>
-					<DescriptionDetails>
-						<FactTime time={race?.pollsClose} />
-					</DescriptionDetails>
-				</>
-			) : null}
-
-			{times && called ? (
+			{isRaceCalled(entry, race) ? (
 				<>
 					<DescriptionTerm>Called</DescriptionTerm>
 					<DescriptionDetails>
@@ -172,21 +145,43 @@ function RaceFacts({
 	)
 }
 
+/** The count for the results in view. The call always belongs to the race. */
+export function RaceFooter({
+	entry,
+	race,
+	subregion,
+}: Pick<RaceDetailProps, 'entry' | 'race'> & { subregion?: RegionResult }) {
+	const results = subregion ?? race ?? entry
+
+	return (
+		<Flex full wrap justify="between" gap="sm">
+			<ReportingRow reporting={results.reporting} called={isRaceCalled(entry, race)} />
+
+			<Text as="span" tone="muted" className="whitespace-nowrap text-sm/6">
+				<span className="font-semibold text-zinc-950 dark:text-white">
+					<Odometer value={totalVotes(results.candidates)} />
+				</span>{' '}
+				total votes
+			</Text>
+		</Flex>
+	)
+}
+
 /**
  * One race in full, the body of the Drawer on a region-wide race or a district.
  * A Segment at the top switches between two views. In a country with no
  * subregions, the race has only the overview, and no Segment.
  *
- * - Overview: the candidates with their party and votes, then the facts of the
- *   race. A race that a runoff decides then has its first round, closed.
+ * - Overview: the candidates with their party and votes, then the poll and
+ *   call times where the country gives them. A race with a runoff ends with
+ *   a closed section for the first round.
  * - By county: a search of the subregions of the race over their map. A pick in
  *   the search or a click on the map opens the subregion. A race that did not load
  *   has no search.
  *
- * The candidates and the facts show from the national results at once. The
- * times of the facts and the colors of the map show when the race loads. When
- * the race does not load, an alert under the Segment says so, in each view,
- * and its Retry button reads the race again.
+ * The candidates show from the national results at once. The times and the
+ * colors of the map show when the race loads. If the race does not load,
+ * each view shows an alert with a Retry button.
  *
  * The map renders in the background while the overview shows, in a hidden
  * `Activity`. A switch to By county therefore shows a map that is already
@@ -203,8 +198,6 @@ export function RaceDetail({
 	SubregionMap,
 }: RaceDetailProps) {
 	const candidates = race?.candidates ?? entry.candidates
-
-	const called = isRaceCalled(entry, race)
 
 	const subregions = race?.subregions
 
@@ -242,20 +235,9 @@ export function RaceDetail({
 
 			{view === 'overview' ? (
 				<>
-					<RaceSummary
-						candidates={candidates}
-						reporting={race?.reporting ?? entry.reporting}
-						called={called}
-						rows="all"
-						detail
-					/>
+					<CandidateList candidates={candidates} detail />
 
-					<RaceFacts
-						candidates={candidates}
-						called={called}
-						times={COUNTRIES[entry.region.country].times}
-						race={race}
-					/>
+					<RaceTimes entry={entry} race={race} />
 
 					{entry.firstRound === null ? null : <FirstRoundSection round={entry.firstRound} />}
 				</>

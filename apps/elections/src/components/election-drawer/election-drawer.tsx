@@ -19,7 +19,7 @@ import { useDrawerStep } from '../../hooks/use-drawer'
 import { useRace } from '../../queries/race-queries'
 import { readError } from '../../queries/read-error'
 import { useSubregionName, useSubregionResults } from '../../queries/region-queries'
-import type { Race, RegionResult, SubregionResults } from '../../types'
+import type { Race, SubregionResults } from '../../types'
 import type { DrawerStep, RaceView } from '../../utilities/elections-url'
 import { districtName, drawerHref, drawerStep, regionPath } from '../../utilities/elections-url'
 import { delegation } from '../../utilities/race-math'
@@ -29,7 +29,6 @@ import type { OfficeRaces, RaceEntry } from '../../utilities/results'
 import {
 	civicRaceId,
 	entryKey,
-	isRaceCalled,
 	matchesSearch,
 	regionRaces,
 	shownStep,
@@ -40,10 +39,10 @@ import { contestItems } from '../../utilities/trail'
 import { OfficeCard } from '../office-card'
 import { RaceCard } from '../race-card'
 import type { SubregionMapSeed } from '../race-detail'
-import { RaceDetail, usePreloadSubregionMap } from '../race-detail'
+import { RaceDetail, RaceFooter, usePreloadSubregionMap } from '../race-detail'
 import type { SubregionMapProps } from '../race-detail/subregion-map'
 import { useBackToSearch } from '../race-search'
-import { DelegationSummary, RaceSummary } from '../race-summary'
+import { CandidateList, DelegationSummary } from '../race-summary'
 import type { DrawerView, TrailCrumb } from '../result-drawer'
 import { ResultDrawer } from '../result-drawer'
 import type { ReadError } from '../retry-alert'
@@ -283,47 +282,18 @@ function RegionDelegation({
 	)
 }
 
-/**
- * While the race loads after a switch of office, placeholders hold the height of
- * each candidate and of the percent reporting. Thus the panel keeps its height.
- */
-function SubregionView({
-	subregion,
-	candidates,
-	called,
-}: {
-	/** The subregion, or `undefined` while the race loads. */
-	subregion: RegionResult | undefined
-	/** The number of candidates of the race. */
-	candidates: number
-	called: boolean
-}) {
-	if (subregion === undefined) {
-		return (
-			<Stack gap="lg" aria-busy="true">
-				<Stack gap="md">
-					{Array.from({ length: candidates }, (_, index) => (
-						<Placeholder
-							// biome-ignore lint/suspicious/noArrayIndexKey: the placeholders are the same, and never move
-							key={index}
-							className="h-18.5 w-full"
-						/>
-					))}
-				</Stack>
-
-				<Placeholder className="h-6 w-36" />
-			</Stack>
-		)
-	}
-
+/** Hold the height of the candidates while the race of the new office loads. */
+function CandidatePlaceholders({ count }: { count: number }) {
 	return (
-		<RaceSummary
-			candidates={subregion.candidates}
-			reporting={subregion.reporting}
-			called={called}
-			rows="all"
-			detail
-		/>
+		<Stack gap="md" aria-busy="true">
+			{Array.from({ length: count }, (_, index) => (
+				<Placeholder
+					// biome-ignore lint/suspicious/noArrayIndexKey: the placeholders are the same, and never move
+					key={index}
+					className="h-18.5 w-full"
+				/>
+			))}
+		</Stack>
 	)
 }
 
@@ -355,19 +325,25 @@ function raceView(
 		return {
 			steps: [...trail, { label: name }],
 			subtitle,
-			body: (
-				<SubregionView
-					subregion={subregion}
-					candidates={entry.candidates.length}
-					called={isRaceCalled(entry, race)}
-				/>
-			),
+			body:
+				subregion === undefined ? (
+					<CandidatePlaceholders count={entry.candidates.length} />
+				) : (
+					<CandidateList candidates={subregion.candidates} detail />
+				),
+			footer:
+				subregion === undefined ? (
+					<Placeholder className="h-6 w-full" />
+				) : (
+					<RaceFooter entry={entry} race={race} subregion={subregion} />
+				),
 		}
 	}
 
 	return {
 		steps: trail,
 		subtitle,
+		footer: views.view === 'overview' ? <RaceFooter entry={entry} race={race} /> : null,
 		body: (
 			<RaceDetail
 				entry={entry}
