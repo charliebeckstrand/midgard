@@ -10,6 +10,7 @@ import { Text } from 'ui/text'
 import { TimeAgo } from 'ui/time-ago'
 import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
+import { readError } from '../../queries/read-error'
 import { useLatestCalls } from '../../queries/view-queries'
 import { districtName, drawerHref } from '../../utilities/elections-url'
 import { surname } from '../../utilities/race-math'
@@ -25,19 +26,16 @@ export function LatestCallsSection({ election }: { election: Election }) {
 
 	if (latest === null) return null
 
+	const error = readError(read, latest !== undefined)
+
 	return (
 		<section>
 			<Stack gap="sm">
 				<Heading level={2}>Latest calls</Heading>
 
-				{read.isLoadingError ? (
-					<RetryAlert
-						description="The calls did not load."
-						error={{ onRetry: () => void read.refetch(), retrying: read.isFetching }}
-					/>
-				) : null}
+				{error === null ? null : <RetryAlert description="The calls did not load." error={error} />}
 
-				{read.isPending ? (
+				{read.isPending && error === null ? (
 					<Text tone="muted" className="text-sm">
 						Loading calls…
 					</Text>
