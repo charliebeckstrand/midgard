@@ -38,6 +38,7 @@ Do not add a flag or an opt-out for a case that one rule of the unit can cover.
 
 3.13 The first paint is the final layout.
 Hydration does not move, resize, or scroll what the server markup painted, and no script runs before the paint to make this true.
+The one exception is `ScrollRestoration` of `shared`, because the server does not know the scroll and WebKit restores it after the paint.
 Use CSS first, and give a value that the server cannot know a placeholder of the same size.
 A value that only the browser can read waits on `useHydrated` (§3.10).
 A stored setting of the reader reaches the root element through the server (`rootMarks`, §3.10), not through a script.
