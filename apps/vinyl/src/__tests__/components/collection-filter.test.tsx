@@ -76,7 +76,17 @@ const tiles = () => screen.queryAllByRole('link').map((link) => link.textContent
 async function openFilter() {
 	fireEvent.click(screen.getByRole('button', { name: /^Filter/ }))
 
-	return within(await screen.findByRole('dialog', { name: 'Filter' }))
+	const dialog = await screen.findByRole('dialog', { name: 'Filter' })
+
+	return {
+		...within(dialog),
+		async waitForClose() {
+			// Check the node while the drawer moves out. A failed DOM assertion copies the whole drawer.
+			await waitFor(() => expect(dialog.isConnected).toBe(false))
+
+			expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+		},
+	}
 }
 
 /** Picks an option of a field of the drawer, and closes the list. */
@@ -119,7 +129,7 @@ it('has the present filter in its fields, and a close changes nothing', async ()
 
 	fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
 
-	await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+	await drawer.waitForClose()
 
 	expect(window.location.search).toBe('?decade=1970')
 
@@ -271,7 +281,7 @@ it('makes no step in the history for the filter that is on', async () => {
 
 	fireEvent.click(drawer.getByRole('button', { name: 'Show 1 record' }))
 
-	await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+	await drawer.waitForClose()
 
 	expect(window.history.length).toBe(steps)
 })
