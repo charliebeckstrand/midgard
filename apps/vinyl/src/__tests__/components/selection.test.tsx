@@ -522,8 +522,6 @@ it('slides the card out before it leaves the page', async () => {
 	// The card starts under the screen, and waits there for the code of Motion.
 	expect(card.parentElement).toHaveStyle({ transform: 'translateY(200%)' })
 
-	await vi.dynamicImportSettled()
-
 	await waitFor(() => expect(card.parentElement).toHaveStyle({ transform: 'none' }))
 
 	press('Done')

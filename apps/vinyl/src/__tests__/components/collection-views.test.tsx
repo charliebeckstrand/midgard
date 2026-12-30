@@ -247,9 +247,6 @@ it('hides the optional columns until the user turns them on', async () => {
 
 	fireEvent.click(screen.getByRole('button', { name: 'Columns' }))
 
-	// The code of the column manager loads on its first open.
-	await vi.dynamicImportSettled()
-
 	const manager = within(await screen.findByRole('dialog', { name: 'Manage columns' }))
 
 	for (const name of ['Folder', 'Number', 'Format', 'Record condition']) {
