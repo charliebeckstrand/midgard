@@ -5,7 +5,7 @@ import type { VinylRecord } from '../../types'
 
 /** What the menus of the page do with folders. */
 export type FolderActions = {
-	/** Asks for the name of a new folder, and then shows the folder. */
+	/** Asks for the name of a new folder and opens it if the address stays the same. */
 	addFolder: () => void
 	/** Opens the list of the folders. */
 	manageFolders: () => void

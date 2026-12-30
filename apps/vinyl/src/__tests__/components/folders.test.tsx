@@ -255,6 +255,46 @@ it('names a new folder, and opens it', async () => {
 	expect(document.activeElement).toContainElement(screen.getAllByRole('link')[1] as HTMLElement)
 })
 
+it.each(['/?folder=living', '/?folder=office&genre=jazz', '/account?folder=office'])(
+	'keeps %s when the new folder is ready',
+	async (next) => {
+		let finish: (folder: VinylFolder) => void = () => {}
+
+		vi.mocked(createFolder).mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					finish = resolve
+				}),
+		)
+
+		setup('/?folder=office')
+
+		await pressTitle('New folder')
+
+		const dialog = await screen.findByRole('dialog', { name: 'New folder' })
+
+		await sendName('New folder', 'Attic', 'Create')
+
+		await waitFor(() => expect(createFolder).toHaveBeenCalledExactlyOnceWith('Attic'))
+
+		act(() => window.history.pushState(null, '', next))
+
+		const steps = window.history.length
+
+		finish(attic)
+
+		await waitFor(() => expect(dialog.isConnected).toBe(false))
+
+		expect(window.location.pathname + window.location.search).toBe(next)
+
+		expect(window.history.length).toBe(steps)
+
+		await openTitle()
+
+		expect(await findRow('Attic')).toBeInTheDocument()
+	},
+)
+
 it('keeps the filter of an empty folder within reach while a filter is on', () => {
 	setup('/?folder=empty&genre=jazz', [...FOLDERS, { id: 'empty', name: 'Empty' }])
 
