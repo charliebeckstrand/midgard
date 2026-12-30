@@ -47,12 +47,12 @@ describe('replayCommand', () => {
 		expect(
 			replayCommand({
 				argv: ['run', '--passWithNoTests', '--changed=abc123', '--project', 'unit'],
-				env: scriptEnv('test:changed', { LANG: 'en-US' }),
+				env: scriptEnv('test:changed', { LANG: 'en-US', MIDGARD_CONCURRENT_TESTS: '1' }),
 				script: 'export LANG=en-US && vitest run --project boundary && vitest run --project unit',
 				seed: 9,
 			}),
 		).toBe(
-			'VITEST_SEED=9 LANG=en-US pnpm -F ui exec vitest run --passWithNoTests --changed=abc123 --project unit',
+			'VITEST_SEED=9 MIDGARD_CONCURRENT_TESTS=1 LANG=en-US pnpm -F ui exec vitest run --passWithNoTests --changed=abc123 --project unit',
 		)
 	})
 

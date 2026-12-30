@@ -293,6 +293,11 @@ const BRITISH = new RegExp(`\\b(?:re|un|pre|de)?(?:${BRITISH_STEMS.join('|')})\\
  */
 const ASIDE = '—'
 
+/** Whether a source can carry an aside, including escaped prose strings. */
+export function mayContainAside(source: string): boolean {
+	return /[\u2014]|\\u(?:2014|\{0*2014\})/i.test(source)
+}
+
 /**
  * One rule break, located well enough to fix without a second scan. A number
  * names an STE rule, and `'aside'` names cadence rule 5.

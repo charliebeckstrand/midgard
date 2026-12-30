@@ -13,7 +13,7 @@ import { join } from 'node:path'
 import { configDefaults } from 'vitest/config'
 import type { CoverageOptions, Reporter, TestRunEndReason, Vitest } from 'vitest/node'
 
-export { CI, assertions, budgets, cleanup, sequence } from '../../vitest.shared.mts'
+export { CI, assertions, budgets, cleanup, maxWorkers, sequence } from '../../vitest.shared.mts'
 
 /**
  * The source that a run with coverage measures, in the jsdom suite and in the
@@ -34,7 +34,7 @@ export const coverage: CoverageOptions = {
  * the instances of the browser suite (`ALL_ENGINES`). A replay sets each one
  * that the run set.
  */
-const RUN_FLAGS = ['CI', 'COVERAGE', 'ALL_ENGINES'] as const
+const RUN_FLAGS = ['CI', 'COVERAGE', 'ALL_ENGINES', 'MIDGARD_CONCURRENT_TESTS'] as const
 
 /** A token that the shell reads as it is. */
 const PLAIN_TOKEN = /^[\w@%+=:,./-]+$/
