@@ -61,10 +61,15 @@ describe('latestCalls', () => {
 		const latest = await latestCalls(offices, 5)
 
 		expect(peak).toBeLessThanOrEqual(8)
+
 		expect(peak).toBeGreaterThan(1)
+
 		expect(race).toHaveBeenCalledTimes(ids.length)
+
 		expect(latest.incomplete).toBe(false)
+
 		expect(latest.calls).toHaveLength(5)
+
 		expect(latest.calls[0]?.entry.raceId).toBe(ids.at(-1))
 	})
 

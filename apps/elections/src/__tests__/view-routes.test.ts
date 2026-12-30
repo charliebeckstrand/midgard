@@ -37,7 +37,9 @@ it('reads one office and only the race of the requested state for its map', asyn
 	const response = await readMap('senate')
 
 	expect(await response.json()).toEqual(subregionRows('us', georgia.subregions))
+
 	expect(nationalRace).toHaveBeenCalledOnce()
+
 	expect(race).toHaveBeenCalledExactlyOnceWith(87087)
 })
 
@@ -51,6 +53,7 @@ it('rejects a missing district instead of returning a partial county map', async
 
 it('rejects unknown offices, places and unsupported call lists before any read', async () => {
 	expect((await readMap('other')).status).toBe(404)
+
 	expect((await readMap('house', 'zz')).status).toBe(404)
 
 	for (const country of ['nz', 'br', 'zz']) {
@@ -64,11 +67,13 @@ it('rejects unknown offices, places and unsupported call lists before any read',
 	}
 
 	expect(nationalRace).not.toHaveBeenCalled()
+
 	expect(race).not.toHaveBeenCalled()
 })
 
 it('reads no detail for an office without a race in the state', async () => {
 	expect((await readMap('senate', 'ca')).status).toBe(404)
+
 	expect(race).not.toHaveBeenCalled()
 })
 
@@ -84,6 +89,7 @@ it('serves the remaining calls when one read fails', async () => {
 	const latest = await response.json()
 
 	expect(latest.incomplete).toBe(true)
+
 	expect(latest.calls).toHaveLength(5)
 })
 
@@ -93,6 +99,7 @@ it('skips detail reads if the election is no longer live', async () => {
 	const response = await calls(request, { params: Promise.resolve(params) })
 
 	expect(await response.json()).toBeNull()
+
 	expect(race).not.toHaveBeenCalled()
 })
 
@@ -109,5 +116,6 @@ it('starts no more districts after the browser cancels a map', async () => {
 	await expect(
 		map(cancelled, { params: Promise.resolve({ ...params, region: 'ga', office: 'house' }) }),
 	).rejects.toMatchObject({ name: 'AbortError' })
+
 	expect(race).toHaveBeenCalledOnce()
 })

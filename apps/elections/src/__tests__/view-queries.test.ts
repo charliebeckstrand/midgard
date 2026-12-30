@@ -6,8 +6,11 @@ import { expect, it, vi } from 'vitest'
 import { ElectionViews } from '../components/election-views'
 import { LatestCallsSection } from '../components/latest-calls'
 import { RegionMap } from '../components/region-map'
+import { US_READER } from '../countries/us/reader'
 import { findRegion } from '../elections/regions'
 import { findContest, findElection } from '../elections/registry'
+import { readEntries } from '../utilities/results'
+import senate from './fixtures/senate.json'
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
@@ -16,8 +19,11 @@ vi.mock('next/navigation', () => ({
 
 // The shapes have their own query. Observe only the votes of the visible map.
 vi.mock('../components/race-detail/subregion-map', () => ({
-	SubregionMap: ({ subregions }: { subregions?: unknown[] }) =>
-		subregions ? 'Map ready' : 'Map loading',
+	SubregionMap: ({ subregions, failed }: { subregions?: { id: string }[]; failed: boolean }) => {
+		if (failed) return 'Map failed'
+
+		return subregions ? `Map ready: ${subregions[0]?.id}` : 'Map loading'
+	},
 }))
 
 const election = findElection('2026', 'us', 'midterms')
@@ -28,7 +34,7 @@ if (!election || !region || !contest) throw new Error('Missing Georgia House.')
 
 it('reads only visible views and reuses the calls and map on a return', async () => {
 	const fetch = vi.fn(async (url: string) =>
-		Response.json(url.endsWith('/calls') ? { calls: [], incomplete: false } : []),
+		Response.json(url.endsWith('/calls') ? { calls: [], incomplete: false } : [{ id: '13121' }]),
 	)
 
 	vi.stubGlobal('fetch', fetch)
@@ -78,7 +84,7 @@ it('reads only visible views and reuses the calls and map on a return', async ()
 
 	pick('House')
 
-	await screen.findByText('Map ready')
+	await screen.findByText('Map ready: 13121')
 
 	expect(fetch).toHaveBeenLastCalledWith('/api/elections/2026/us/midterms/maps/ga/house', {
 		signal: expect.anything(),
@@ -87,6 +93,76 @@ it('reads only visible views and reuses the calls and map on a return', async ()
 	pick('Overview')
 	pick('House')
 
-	await waitFor(() => expect(screen.getByText('Map ready')).toBeVisible())
+	await waitFor(() => expect(screen.getByText('Map ready: 13121')).toBeVisible())
+
+	expect(fetch).toHaveBeenCalledTimes(2)
+})
+
+it('stops the map loading state on failure and shows the county rows after Retry', async () => {
+	const fetch = vi
+		.fn<typeof globalThis.fetch>()
+		.mockRejectedValueOnce(new TypeError('No connection'))
+		.mockResolvedValueOnce(Response.json([{ id: '13121' }]))
+
+	vi.stubGlobal('fetch', fetch)
+
+	render(
+		h(QueryClientProvider, {
+			client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+			children: h(RegionMap, { election, region, contest, entries: [], aspect: 1 }),
+		}),
+	)
+
+	expect(await screen.findByRole('alert')).toHaveTextContent('The map results did not load.')
+
+	expect(screen.getByText('Map failed')).toBeVisible()
+
+	fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+	expect(await screen.findByText('Map ready: 13121')).toBeVisible()
+
+	expect(screen.queryByRole('alert')).toBeNull()
+
+	expect(fetch).toHaveBeenCalledTimes(2)
+})
+
+it('shows the latest call after a failed read and a Retry', async () => {
+	const office = findContest(election, 'senate')
+
+	if (!office) throw new Error('Missing Senate.')
+
+	const entry = readEntries('us', office, US_READER.readNationalRace(87528, senate, [])).find(
+		(row) => row.region.key === 'ga',
+	)
+
+	const winner = entry?.candidates.find((candidate) => candidate.winner)
+
+	if (!entry || !winner) throw new Error('Missing Georgia winner.')
+
+	const calls = [{ entry, winner, at: '2026-11-05T02:00:00.000Z' }]
+	const fetch = vi
+		.fn<typeof globalThis.fetch>()
+		.mockRejectedValueOnce(new TypeError('No connection'))
+		.mockResolvedValueOnce(Response.json({ calls, incomplete: false }))
+
+	vi.stubGlobal('fetch', fetch)
+
+	render(
+		h(QueryClientProvider, {
+			client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+			children: h(LatestCallsSection, { election }),
+		}),
+	)
+
+	expect(await screen.findByRole('alert')).toHaveTextContent('The calls did not load.')
+
+	expect(screen.queryByText('No race called yet.')).toBeNull()
+
+	fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+	expect(await screen.findByText('Ossoff wins')).toBeVisible()
+
+	expect(screen.queryByRole('alert')).toBeNull()
+
 	expect(fetch).toHaveBeenCalledTimes(2)
 })

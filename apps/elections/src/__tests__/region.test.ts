@@ -25,7 +25,9 @@ describe('regionOffices', () => {
 		const [office] = regionOffices([result], georgia)
 
 		expect(office?.entries).toHaveLength(14)
+
 		expect(race).not.toHaveBeenCalled()
+
 		expect(office?.updated).toBe(national.updated)
 	})
 })
