@@ -59,3 +59,22 @@ it('reads the text once across searches and reads a replacement with the same id
 
 	expect(searchRecords([replacement], 'tplp51')).toEqual([replacement])
 })
+
+it('reads a catalog number once for words and prefixes, even across lines', () => {
+	const number = vi.fn(() => 'ÉT‐1\n23')
+
+	const record = {
+		...debut,
+		get catalogNumber() {
+			return number()
+		},
+	}
+
+	expect(searchRecords([record], 'bjork 23')).toHaveLength(1)
+
+	expect(searchRecords([record], 'et123')).toHaveLength(1)
+
+	expect(searchRecords([record], 'et123debut')).toHaveLength(0)
+
+	expect(number).toHaveBeenCalledTimes(1)
+})
