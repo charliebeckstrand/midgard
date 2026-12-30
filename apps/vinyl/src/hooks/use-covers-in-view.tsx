@@ -5,12 +5,16 @@ import { createContext, use, useEffect } from 'react'
 import { writeCookie } from 'ui/core'
 import { COVERS_COOKIE } from '../utilities/covers-cookie'
 
-/** The life of the cookie: one day, in seconds. */
+/**
+ * The life of the cookie: one day, in seconds. A reload is soon after a scroll, and a later
+ * visit can open at the top.
+ */
 const MAX_AGE = 86_400
 
 /**
- * The covers that load before the others for a reader with no cookie: those that a phone
- * shows first, and the first row of most wide screens. More would hold back the code of the page.
+ * The covers that load before the others when the request has no cookie. A phone shows them
+ * first, and they are the first row of most wide screens. More would hold back the code of
+ * the page.
  */
 const FIRST_COVERS = '0-5'
 
@@ -51,8 +55,7 @@ function findInView(wall: HTMLElement): string | undefined {
  * those in view.
  *
  * The browser sends the request of a reload before `pagehide`. Thus the hook writes the cookie
- * when the page opens and at the end of each scroll. A browser with no `scrollend` keeps the
- * covers of the opening.
+ * when the page opens and at the end of each scroll.
  *
  * @param wall - The box that holds the cards.
  * @returns A test of the index of a cover.
@@ -61,6 +64,10 @@ export function useCoversInView(wall: RefObject<HTMLElement | null>): (index: nu
 	const [first = 0, last = 0] = (use(CoversInViewContext) ?? FIRST_COVERS).split('-').map(Number)
 
 	useEffect(() => {
+		// With no `scrollend`, the cookie would name covers that the reader left long ago.
+		// @fallback scrollend until floor
+		if (!('onscrollend' in document)) return
+
 		const save = () => {
 			const inView = wall.current && findInView(wall.current)
 
