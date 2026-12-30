@@ -42,3 +42,41 @@ it('keeps page order and press order when the list changes', () => {
 
 	expect(result.current.picked).toEqual([updated, one])
 })
+
+it('ignores an earlier completion after the user selects the same copy again', () => {
+	const shown = [makeRecord({ id: 'one' })]
+
+	const { result } = renderHook(() => useRecordSelection(shown, '/'))
+
+	act(() => result.current.select(['one']))
+
+	const finish = result.current.clear
+
+	act(() => {
+		result.current.toggle('one')
+		result.current.toggle('one')
+		finish()
+	})
+
+	expect(result.current.records).toEqual(shown)
+})
+
+it('ignores an earlier completion on another page', () => {
+	const shown = [makeRecord({ id: 'one' })]
+
+	const { result, rerender } = renderHook((page) => useRecordSelection(shown, page), {
+		initialProps: '/',
+	})
+
+	act(() => result.current.select(['one']))
+
+	const finish = result.current.clear
+
+	rerender('/?folder=office')
+
+	act(() => result.current.select(['one']))
+
+	act(finish)
+
+	expect(result.current.records).toEqual(shown)
+})

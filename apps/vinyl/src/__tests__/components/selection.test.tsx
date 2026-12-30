@@ -707,6 +707,78 @@ it('selects a cover with its circle, and tells the state', () => {
 	expect(window.location.search).toBe('')
 })
 
+it('keeps a later selection and its focus when a move finishes', async () => {
+	let finish: () => void = () => {}
+
+	vi.mocked(moveRecords).mockImplementationOnce(
+		() =>
+			new Promise((resolve) => {
+				finish = resolve
+			}),
+	)
+
+	setup()
+
+	select('In Rainbows')
+
+	press('Move')
+
+	await pick('Living room')
+
+	await waitFor(() => expect(moveRecords).toHaveBeenCalledTimes(1))
+
+	select('Amnesiac')
+
+	const done = within(bar() as HTMLElement).getByRole('button', { name: 'Done' })
+
+	done.focus()
+
+	finish()
+
+	expect(await screen.findByText('Moved to Living room')).toBeInTheDocument()
+
+	expect(bar()).toHaveAccessibleName('2 records selected')
+
+	expect(done).toHaveFocus()
+})
+
+it('keeps a new selection when a removal finishes', async () => {
+	let finish: () => void = () => {}
+
+	vi.mocked(removeRecords).mockImplementationOnce(
+		() =>
+			new Promise((resolve) => {
+				finish = resolve
+			}),
+	)
+
+	setup()
+
+	select('In Rainbows', 'Kid A')
+
+	press('Remove')
+
+	const question = within(await screen.findByRole('alertdialog', { name: 'Remove 2 records?' }))
+
+	fireEvent.click(question.getByRole('button', { name: 'Remove' }))
+
+	await waitFor(() => expect(removeRecords).toHaveBeenCalledTimes(1))
+
+	await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+
+	press('Done')
+
+	select('Amnesiac')
+
+	finish()
+
+	await waitFor(() => expect(screen.queryByRole('gridcell', { name: 'Kid A' })).toBeNull())
+
+	expect(bar()).toHaveAccessibleName('1 record selected')
+
+	expect(checkbox('Select Amnesiac')).toBeChecked()
+})
+
 it('moves the selected records, and puts each one back in its folder', async () => {
 	setup()
 

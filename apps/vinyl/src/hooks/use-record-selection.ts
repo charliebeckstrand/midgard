@@ -27,7 +27,7 @@ export type RecordSelection = {
 	select: (ids: Iterable<string>) => void
 	/** Selects a record, or lets go of it. */
 	toggle: (id: string) => void
-	/** Ends the selection. */
+	/** Ends this selection if it is still current. */
 	clear: () => void
 }
 
@@ -47,7 +47,11 @@ export function useRecordSelection(shown: readonly VinylRecord[], page: string):
 
 	const { ids, active } = selection
 
-	const clear = () => setSelection({ page, ids: new Set(), active: false })
+	// A move or removal can finish after the user selects the same ids again.
+	const clear = () =>
+		setSelection((present) =>
+			present === selection ? { page, ids: new Set(), active: false } : present,
+		)
 
 	const select = (next: Iterable<string>) =>
 		setSelection({ page, ids: new Set(next), active: true })
