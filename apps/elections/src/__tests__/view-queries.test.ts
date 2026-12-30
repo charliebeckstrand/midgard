@@ -10,6 +10,7 @@ import { US_READER } from '../countries/us/reader'
 import { findRegion } from '../elections/regions'
 import { findContest, findElection } from '../elections/registry'
 import { readEntries } from '../utilities/results'
+import { deferred } from './fixtures/deferred'
 import senate from './fixtures/senate.json'
 
 vi.mock('next/navigation', () => ({
@@ -126,7 +127,7 @@ it('stops the map loading state on failure and shows the county rows after Retry
 	expect(fetch).toHaveBeenCalledTimes(2)
 })
 
-it('shows the latest call after a failed read and a Retry', async () => {
+it('keeps focus on Retry when the latest calls fail again and shows the calls on success', async () => {
 	const office = findContest(election, 'senate')
 
 	if (!office) throw new Error('Missing Senate.')
@@ -140,9 +141,11 @@ it('shows the latest call after a failed read and a Retry', async () => {
 	if (!entry || !winner) throw new Error('Missing Georgia winner.')
 
 	const calls = [{ entry, winner, at: '2026-11-05T02:00:00.000Z' }]
+	const retry = deferred<Response>()
 	const fetch = vi
 		.fn<typeof globalThis.fetch>()
 		.mockRejectedValueOnce(new TypeError('No connection'))
+		.mockReturnValueOnce(retry.promise)
 		.mockResolvedValueOnce(Response.json({ calls, incomplete: false }))
 
 	vi.stubGlobal('fetch', fetch)
@@ -158,11 +161,28 @@ it('shows the latest call after a failed read and a Retry', async () => {
 
 	expect(screen.queryByText('No race called yet.')).toBeNull()
 
-	fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+	const button = screen.getByRole('button', { name: 'Retry' })
+
+	button.focus()
+	fireEvent.click(button)
+
+	await waitFor(() => expect(button).toHaveAttribute('aria-busy', 'true'))
+
+	expect(button).toHaveFocus()
+
+	expect(screen.queryByText('Loading calls…')).toBeNull()
+
+	retry.resolve(new Response(null, { status: 503 }))
+
+	await waitFor(() => expect(button).not.toHaveAttribute('aria-busy', 'true'))
+
+	expect(button).toHaveFocus()
+
+	fireEvent.click(button)
 
 	expect(await screen.findByText('Ossoff wins')).toBeVisible()
 
 	expect(screen.queryByRole('alert')).toBeNull()
 
-	expect(fetch).toHaveBeenCalledTimes(2)
+	expect(fetch).toHaveBeenCalledTimes(3)
 })
