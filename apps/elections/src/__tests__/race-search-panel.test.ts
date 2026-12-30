@@ -13,6 +13,7 @@ import type { SubregionShape } from '../elections/regions'
 import { electionPath, findContest, findElection } from '../elections/registry'
 import type { OfficeRaces, RaceEntry } from '../utilities/results'
 import { readEntries } from '../utilities/results'
+import { deferred } from './fixtures/deferred'
 import senate from './fixtures/senate.json'
 
 /** The path of the outline of Fulton. */
@@ -96,7 +97,7 @@ const renderElections = (client: QueryClient, query: string) =>
 	render(electionsPanel(client, query))
 
 /** The search of one election on a query. */
-const racePanel = (client: QueryClient, query: string) =>
+const racePanel = (client: QueryClient, query: string, onOpenChange = vi.fn()) =>
 	h(QueryClientProvider, {
 		client,
 		children: h(ElectionRacesProvider, {
@@ -105,7 +106,7 @@ const racePanel = (client: QueryClient, query: string) =>
 				children: h(RaceSearchPanel, {
 					election,
 					open: true,
-					onOpenChange: vi.fn(),
+					onOpenChange,
 					query,
 					onQueryChange: vi.fn(),
 				}),
@@ -251,18 +252,54 @@ describe('the places of a search', () => {
 		expect(screen.queryByRole('option', { name: 'Loading places…' })).toBeNull()
 	})
 
-	it('says in the search of one election that they did not load', async () => {
-		vi.mocked(fetchSubregions).mockRejectedValueOnce(new Error('The regions did not load.'))
+	it('keeps the search of one election open through a failed retry and recovery', async () => {
+		const attempt = deferred<void>()
+
+		vi.mocked(fetchSubregions)
+			.mockRejectedValueOnce(new Error('The regions did not load.'))
+			.mockImplementationOnce(async () => {
+				await attempt.promise
+
+				throw new Error('Still offline.')
+			})
 
 		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
-		render(racePanel(client, 'fulton'))
+		const onOpenChange = vi.fn()
 
-		await waitFor(() =>
-			expect(screen.getByRole('option')).toHaveTextContent("Couldn't load every place"),
-		)
+		render(racePanel(client, 'fulton', onOpenChange))
+
+		const input = screen.getByRole('combobox')
+
+		input.focus()
+
+		const retry = await screen.findByRole('option', { name: /Retry.*Couldn't load every place/ })
 
 		expect(document.querySelector('[data-slot="loading-dots"]')).toBeNull()
+
+		fireEvent.click(retry)
+
+		expect(await screen.findByRole('option', { name: 'Loading places…' })).toBeInTheDocument()
+
+		expect(input).toHaveFocus()
+
+		await act(async () => attempt.resolve())
+
+		fireEvent.click(await screen.findByRole('option', { name: /Retry/ }))
+
+		await waitFor(() =>
+			expect(screen.getByRole('option', { name: /Fulton.*Georgia/ })).toBeVisible(),
+		)
+
+		expect(input).toHaveFocus()
+
+		expect(input).toHaveValue('fulton')
+
+		expect(screen.queryByRole('option', { name: /Retry/ })).toBeNull()
+
+		expect(onOpenChange).not.toHaveBeenCalledWith(false)
+
+		expect(fetchSubregions).toHaveBeenCalledTimes(3)
 	})
 
 	it('says on a level page that they load, once the races are there', () => {
@@ -303,16 +340,59 @@ describe('the races of a level page', () => {
 		expect(screen.queryByRole('option', { name: 'Loading races…' })).toBeNull()
 	})
 
-	it('tells that races did not load', async () => {
-		vi.mocked(fetchElectionRaces).mockRejectedValueOnce(new Error('The races did not load.'))
+	it.each([false, true])(
+		'retries only missing races while places are pending: %s',
+		async (pending) => {
+			if (pending) vi.mocked(fetchSubregions).mockReturnValueOnce(new Promise(() => {}))
 
+			vi.mocked(fetchElectionRaces)
+				.mockRejectedValueOnce(new Error('The races did not load.'))
+				.mockResolvedValueOnce([{ contest, entries: [georgia] }])
+
+			const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+			renderElections(client, 'georgia senate')
+
+			const retry = await screen.findByRole('option', { name: /Retry.*Couldn't load every race/ })
+
+			fireEvent.click(retry)
+
+			await waitFor(() => expect(screen.getByRole('option', { name: /Georgia/ })).toBeVisible())
+
+			expect(fetchElectionRaces).toHaveBeenCalledTimes(2)
+
+			expect(fetchSubregions).toHaveBeenCalledTimes(1)
+		},
+	)
+
+	it('retries both failures and keeps the election visible while its races load', async () => {
 		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+		const races = deferred<OfficeRaces[]>()
 
-		renderElections(client, 'georgia senate')
+		vi.mocked(fetchElectionRaces)
+			.mockRejectedValueOnce(new Error('Offline.'))
+			.mockReturnValueOnce(races.promise)
+		vi.mocked(fetchSubregions).mockRejectedValueOnce(new Error('Offline.'))
 
-		await waitFor(() =>
-			expect(screen.getByRole('option')).toHaveTextContent("Couldn't load every race"),
-		)
+		renderElections(client, 'midterms')
+
+		const link = screen.getByRole('option', { name: /Midterms/ })
+
+		fireEvent.click(await screen.findByRole('option', { name: /Retry.*races and places/ }))
+
+		expect(await screen.findByRole('option', { name: 'Loading races…' })).toBeInTheDocument()
+
+		await waitFor(() => expect(link).toBeVisible())
+
+		expect(screen.queryByRole('option', { name: /Retry/ })).toBeNull()
+
+		await act(async () => races.resolve([]))
+
+		await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
+
+		expect(fetchElectionRaces).toHaveBeenCalledTimes(2)
+
+		expect(fetchSubregions).toHaveBeenCalledTimes(2)
 	})
 
 	it('speaks that the races load when a query starts, because the highlight skips the row', async () => {

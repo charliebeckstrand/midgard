@@ -298,8 +298,9 @@ The browser reads the counties and their shapes from `/api/regions/us` when the 
 Thus they add nothing to the HTML of a page.
 The search of a level page also reads the races of each election then, from `/api/elections/2026/us/midterms/races`.
 The elections show at once.
-For a query, the last row of the results of each search shows dots while the races or the places load.
-When they did not load, the row says so.
+For a query, the last row shows dots while the races or places load and no read has failed.
+If a read fails, the row offers Retry for the missing results, even while other reads continue.
+Retry keeps the search open, the query in the field, and the results that have loaded.
 The row of a race names its two leaders.
 At its end, the row shows the lead, such as `D+18.1`, after a head-to-head bar of the two leaders.
 A race that fills more than one seat has no bar, because its leaders do not run against each other.

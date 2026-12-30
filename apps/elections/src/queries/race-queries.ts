@@ -8,6 +8,8 @@ import { electionPath } from '../elections/registry'
 import type { Race } from '../types'
 import type { ElectionRaces } from '../utilities/race-search'
 import { useResultSeed } from './result-queries'
+import type { SearchReads } from './search-reads'
+import { searchReads } from './search-reads'
 
 function raceRevision(race: Race): number {
 	return Date.parse(race.updated)
@@ -53,12 +55,10 @@ export function useRace(election: Election, id: number | null, seed: Seed<Race> 
  * The races of each office of some elections, for the search of a level page. An
  * election has no races until its read ends, or when its read failed.
  *
- * @returns The elections with their races, and whether a read goes on or failed.
+ * @returns The elections with their races, the loading state, and a way to retry failed reads.
  */
-export function useElectionsRaces(elections: readonly Election[]): {
+export function useElectionsRaces(elections: readonly Election[]): SearchReads & {
 	elections: ElectionRaces[]
-	loading: boolean
-	failed: boolean
 } {
 	const reads = useQueries({
 		queries: elections.map((election) => ({
@@ -72,7 +72,6 @@ export function useElectionsRaces(elections: readonly Election[]): {
 			election,
 			races: reads[index]?.data ?? [],
 		})),
-		loading: reads.some((read) => read.isPending),
-		failed: reads.some((read) => read.isLoadingError),
+		...searchReads(reads),
 	}
 }

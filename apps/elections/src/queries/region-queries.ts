@@ -17,6 +17,8 @@ import type { Election } from '../elections/registry'
 import { electionPath } from '../elections/registry'
 import type { SubregionResults } from '../types'
 import { useResultSeed } from './result-queries'
+import type { SearchReads } from './search-reads'
+import { searchReads } from './search-reads'
 
 /**
  * The read of the shapes of the subregions of a region. The shapes do not change
@@ -59,12 +61,10 @@ function subregionsQuery(country: CountryCode) {
  * country that is not read yet, whose read failed, or that has no subregions is
  * not in the map.
  *
- * @returns The subregions, and whether a read goes on or failed.
+ * @returns The subregions, the loading state, and a way to retry failed reads.
  */
-export function useSubregions(countries: readonly CountryCode[]): {
+export function useSubregions(countries: readonly CountryCode[]): SearchReads & {
 	subregions: ReadonlyMap<CountryCode, readonly SubregionShape[]>
-	loading: boolean
-	failed: boolean
 } {
 	const read = countries.filter((country) => COUNTRIES[country].subregion !== null)
 
@@ -78,8 +78,7 @@ export function useSubregions(countries: readonly CountryCode[]): {
 				return data === undefined || country === undefined ? [] : [[country, data] as const]
 			}),
 		),
-		loading: reads.some((read) => read.isPending),
-		failed: reads.some((read) => read.isLoadingError),
+		...searchReads(reads),
 	}
 }
 

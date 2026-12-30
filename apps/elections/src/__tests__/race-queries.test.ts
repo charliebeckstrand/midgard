@@ -321,28 +321,39 @@ describe('useRace', () => {
 })
 
 describe('useElectionsRaces', () => {
-	it('gives the races of each election that reads, and tells of a read that failed', async () => {
+	it('keeps the races that loaded and retries only the election that failed', async () => {
 		const listed = [midterms, brazil].map((election) => ({ ...election, status: 'past' as const }))
 
 		const races = midterms.contests.map((contest) => ({ contest, entries: [] }))
 
-		vi.mocked(fetchElectionRaces).mockImplementation(async (election) => {
-			if (election.country === 'br') throw new Error('The races did not load. Try again.')
+		const recovered = brazil.contests.map((contest) => ({ contest, entries: [] }))
 
-			return races
-		})
+		vi.mocked(fetchElectionRaces)
+			.mockResolvedValueOnce(races)
+			.mockRejectedValueOnce(new Error('The races did not load. Try again.'))
+			.mockResolvedValueOnce(recovered)
 
 		const { result } = renderHook(() => useElectionsRaces(listed), { wrapper })
 
-		expect(result.current).toMatchObject({ loading: true, failed: false })
+		expect(result.current).toMatchObject({ loading: true, retry: null })
 
 		await waitFor(() => expect(result.current.loading).toBe(false))
-
-		expect(result.current.failed).toBe(true)
 
 		expect(result.current.elections).toEqual([
 			{ election: listed[0], races },
 			{ election: listed[1], races: [] },
+		])
+
+		act(() => result.current.retry?.())
+
+		await waitFor(() => expect(result.current.elections[1]?.races).toEqual(recovered))
+
+		expect(result.current.retry).toBeNull()
+
+		expect(vi.mocked(fetchElectionRaces).mock.calls.map(([item]) => item.country)).toEqual([
+			'us',
+			'br',
+			'br',
 		])
 	})
 })
