@@ -58,6 +58,34 @@ const brazilCodes = async (width: number, height: number) => {
 }
 
 describe('NationalMap', () => {
+	it('opens the office from a search of the states with a race, even before a call', async () => {
+		stubBox(400, 400)
+
+		window.history.replaceState(null, '', '/2026/us/midterms/senate')
+
+		render(
+			nationalMap({
+				election,
+				contest,
+				rows: [{ id: '13', winner: null, detail: [] }],
+				closest: [],
+			}),
+		)
+
+		const search = screen.getByRole('combobox', { name: 'Search states' })
+
+		fireEvent.change(search, { target: { value: 'g' } })
+
+		const georgia = await screen.findByRole('option', { name: 'Georgia' })
+
+		expect(screen.getAllByRole('option')).toHaveLength(1)
+
+		fireEvent.click(georgia)
+
+		expect(window.location.search).toBe('?region=ga&office=senate')
+		expect(search).toHaveValue('')
+	})
+
 	it('reuses the atlas of another office and shows the results of the current office', () => {
 		const house = findContest(election, 'house')
 

@@ -17,12 +17,12 @@ import type { RaceView } from '../../utilities/elections-url'
 import { totalVotes } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
 import { entryName, isRaceCalled, subregionRows } from '../../utilities/results'
+import { MapSearch } from '../map-search'
 import { FirstRoundSection, RaceSummary } from '../race-summary'
 import type { ReadError } from '../retry-alert'
 import { RetryAlert } from '../retry-alert'
 import { loadSubregionMap } from './load-subregion-map'
 import type { SubregionMapProps } from './subregion-map'
-import { SubregionSearch } from './subregion-search'
 
 /**
  * The subregion map of a race whose address opens on the map, which the page
@@ -262,7 +262,7 @@ export function RaceDetail({
 			) : null}
 
 			{level !== null && view === 'map' && error === null ? (
-				<SubregionSearch level={level} subregions={subregions} onSubregion={onSubregion} />
+				<MapSearch level={level} regions={subregions} onRegion={onSubregion} />
 			) : null}
 
 			{level === null ? null : (

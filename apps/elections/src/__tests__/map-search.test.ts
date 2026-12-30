@@ -3,7 +3,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { SubregionSearch } from '../components/race-detail/subregion-search'
+import { MapSearch } from '../components/map-search'
 import { COUNTRIES } from '../countries'
 import { stubBox } from './fixtures/measured-box'
 
@@ -11,31 +11,22 @@ const { subregion: level } = COUNTRIES.us
 
 if (level === null) throw new Error('The US has no level of counties.')
 
-/** A county with no votes yet. */
-const subregion = (id: string, name: string) => ({
-	id,
-	name,
-	reporting: 0,
-	counted: false,
-	candidates: [],
-})
-
-describe('SubregionSearch', () => {
+describe('MapSearch', () => {
 	it('lists the counties that match in the order of their names, and opens the pick', async () => {
 		// A panel hides while its anchor has no box.
 		stubBox(400, 400)
 
-		const onSubregion = vi.fn()
+		const onRegion = vi.fn()
 
 		render(
-			h(SubregionSearch, {
+			h(MapSearch, {
 				level,
-				subregions: [
-					subregion('29510', 'St. Louis City'),
-					subregion('29095', 'Jackson'),
-					subregion('29189', 'St. Louis'),
+				regions: [
+					{ id: '29510', name: 'St. Louis City' },
+					{ id: '29095', name: 'Jackson' },
+					{ id: '29189', name: 'St. Louis' },
 				],
-				onSubregion,
+				onRegion,
 			}),
 		)
 
@@ -52,17 +43,20 @@ describe('SubregionSearch', () => {
 
 		fireEvent.click(await screen.findByRole('option', { name: 'St. Louis City' }))
 
-		expect(onSubregion).toHaveBeenCalledExactlyOnceWith('29510')
+		expect(onRegion).toHaveBeenCalledExactlyOnceWith('29510')
 	})
 
 	it('finds a county as the map writes its name', async () => {
 		stubBox(400, 400)
 
 		render(
-			h(SubregionSearch, {
+			h(MapSearch, {
 				level,
-				subregions: [subregion('18141', 'St Joseph'), subregion('22059', 'La Salle')],
-				onSubregion: () => {},
+				regions: [
+					{ id: '18141', name: 'St Joseph' },
+					{ id: '22059', name: 'La Salle' },
+				],
+				onRegion: () => {},
 			}),
 		)
 
@@ -81,10 +75,10 @@ describe('SubregionSearch', () => {
 		stubBox(400, 400)
 
 		render(
-			h(SubregionSearch, {
+			h(MapSearch, {
 				level,
-				subregions: undefined,
-				onSubregion: () => {},
+				regions: undefined,
+				onRegion: () => {},
 			}),
 		)
 

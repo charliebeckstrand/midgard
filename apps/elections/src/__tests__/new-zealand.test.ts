@@ -387,6 +387,14 @@ describe('the two maps', () => {
 
 		expect(row('Epsom')).toBeNull()
 
+		const search = screen.getByRole('combobox', { name: 'Search electorates' })
+
+		fireEvent.change(search, { target: { value: 'e' } })
+
+		await screen.findByRole('option', { name: 'Te Tai Tonga' })
+
+		expect(screen.queryByRole('option', { name: 'Epsom' })).toBeNull()
+
 		const legend = [...document.querySelectorAll('[data-slot="map-legend-item"]')]
 
 		expect(legend.map((item) => item.textContent)).toEqual(['Labour', 'Te Pāti Māori'])
