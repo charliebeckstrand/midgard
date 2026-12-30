@@ -229,13 +229,15 @@ describe('AccountClient', () => {
 		const confirmClass = async (button: string, confirm: string) => {
 			fireEvent.click(screen.getByRole('button', { name: button }))
 
-			const dialog = within(await screen.findByRole('alertdialog'))
+			const confirmation = await screen.findByRole('alertdialog')
+
+			const dialog = within(confirmation)
 
 			const { className } = dialog.getByRole('button', { name: confirm })
 
 			fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
 
-			await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+			await waitForClose(confirmation, 'alertdialog')
 
 			return className
 		}
@@ -361,23 +363,57 @@ describe('AccountClient', () => {
 		return sent
 	}
 
-	const type = (label: string, value: string) =>
-		fireEvent.change(screen.getByLabelText(label), { target: { value } })
-
 	const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+	/** Finds the controls of the dialog that the button opened. */
+	async function openForm(action: string) {
+		press(action)
+
+		const dialog = await screen.findByRole('dialog')
+
+		expect(dialog).toHaveAccessibleName(action)
+
+		const form = within(dialog)
+
+		return {
+			dialog,
+			type: (label: string, value: string) =>
+				fireEvent.change(form.getByLabelText(label), { target: { value } }),
+			press: (name: string) => fireEvent.click(form.getByRole('button', { name })),
+		}
+	}
+
+	/** Waits for the panel to leave before the next press on the page. */
+	async function waitForClose(panel: HTMLElement, role: 'dialog' | 'alertdialog') {
+		await waitFor(() => expect(panel.isConnected).toBe(false))
+
+		expect(screen.queryByRole(role)).not.toBeInTheDocument()
+	}
 
 	async function editDetails(values: { name?: string; email?: string }) {
 		renderAccount({ name: 'Ann', tab: 'profile' })
 
-		press('Edit your details')
+		const details = await openForm('Edit your details')
 
-		await screen.findByRole('dialog')
+		if (values.name !== undefined) details.type('Name', values.name)
 
-		if (values.name !== undefined) type('Name', values.name)
+		if (values.email !== undefined) details.type('Email', values.email)
 
-		if (values.email !== undefined) type('Email', values.email)
+		details.press('Save')
 
-		press('Save')
+		return details
+	}
+
+	async function addPassword() {
+		const form = await openForm('Add a password')
+
+		form.type('New password', 'a-new-password')
+
+		form.type('Confirm password', 'a-new-password')
+
+		form.press('Save')
+
+		return form.dialog
 	}
 
 	it.each([
@@ -386,9 +422,9 @@ describe('AccountClient', () => {
 	])('saves the name "%s" as %s, and leaves the email', async (typed, name) => {
 		const sent = stubGateway({ 'PATCH /auth/account': () => Response.json({}) })
 
-		await editDetails({ name: typed })
+		const details = await editDetails({ name: typed })
 
-		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+		await waitForClose(details.dialog, 'dialog')
 
 		expect(sent).toEqual([{ route: 'PATCH /auth/account', body: { name } }])
 
@@ -398,9 +434,9 @@ describe('AccountClient', () => {
 	it('closes with no request when nothing changed', async () => {
 		const sent = stubGateway({})
 
-		await editDetails({})
+		const details = await editDetails({})
 
-		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+		await waitForClose(details.dialog, 'dialog')
 
 		expect(sent).toEqual([])
 	})
@@ -413,16 +449,16 @@ describe('AccountClient', () => {
 			'POST /auth/account/email/confirm': () => Response.json({}),
 		})
 
-		await editDetails({ email: 'new@example.com' })
+		const details = await editDetails({ email: 'new@example.com' })
 
 		expect(await screen.findByRole('dialog', { name: 'Check your email' })).toHaveTextContent(
 			'Enter the 6-digit code we sent to new@example.com.',
 		)
 
 		// A whole code in one edit, as a paste or an autofill, needs no press of the button.
-		type(CODE, '123 456')
+		details.type(CODE, '123 456')
 
-		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+		await waitForClose(details.dialog, 'dialog')
 
 		expect(sent).toEqual([
 			{ route: 'POST /auth/account/email', body: { email: 'new@example.com' } },
@@ -448,19 +484,19 @@ describe('AccountClient', () => {
 				Response.json({ message: 'That code is not correct.' }, { status: 400 }),
 		})
 
-		await editDetails({ email: 'new@example.com' })
+		const details = await editDetails({ email: 'new@example.com' })
 
-		await screen.findByLabelText(CODE)
+		await within(details.dialog).findByLabelText(CODE)
 
-		type(CODE, '000000')
+		details.type(CODE, '000000')
 
-		press('Change email')
+		details.press('Change email')
 
 		expect(await screen.findByText('That code is not correct.')).toBeInTheDocument()
 
 		expect(screen.getByLabelText(CODE)).toHaveAccessibleDescription('That code is not correct.')
 
-		press('Back')
+		details.press('Back')
 
 		expect(screen.getByLabelText('Email')).toHaveValue('new@example.com')
 	})
@@ -478,33 +514,31 @@ describe('AccountClient', () => {
 					answers.shift() ?? Response.json({ code, message: 'Not now.' }, { status: 429 }),
 			})
 
-			await editDetails({ email: 'new@example.com' })
+			const first = await editDetails({ email: 'new@example.com' })
 
-			await screen.findByLabelText(CODE)
+			await within(first.dialog).findByLabelText(CODE)
 
-			fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+			fireEvent.keyDown(first.dialog, { key: 'Escape' })
 
-			await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+			await waitForClose(first.dialog, 'dialog')
 
-			press('Edit your details')
+			const details = await openForm('Edit your details')
 
-			await screen.findByRole('dialog')
+			details.type('Email', 'new@example.com')
 
-			type('Email', 'new@example.com')
+			details.press('Save')
 
-			press('Save')
-
-			expect(await screen.findByLabelText(CODE)).toBeInTheDocument()
+			expect(await within(details.dialog).findByLabelText(CODE)).toBeInTheDocument()
 
 			// After the daily limit, the last code can be too old, so the step says why no new one came.
 			expect(screen.queryAllByText('Not now.')).toHaveLength(notices)
 
-			press('Back')
+			details.press('Back')
 
 			// No code went to this email, so the dialog shows why.
-			type('Email', 'other@example.com')
+			details.type('Email', 'other@example.com')
 
-			press('Save')
+			details.press('Save')
 
 			expect(await screen.findByText('Not now.')).toBeInTheDocument()
 		},
@@ -526,19 +560,17 @@ describe('AccountClient', () => {
 			screen.queryAllByRole('list', { name: 'Password' }).map((list) => list.textContent),
 		).toEqual(hasPassword ? ['Your password'] : [])
 
-		press(action)
+		const form = await openForm(action)
 
-		expect(await screen.findByRole('dialog')).toHaveAccessibleDescription(
-			'A new password signs you out everywhere else.',
-		)
+		expect(form.dialog).toHaveAccessibleDescription('A new password signs you out everywhere else.')
 
-		if (hasPassword) type('Current password', 'the-old-one')
+		if (hasPassword) form.type('Current password', 'the-old-one')
 
-		type('New password', 'a-new-password')
+		form.type('New password', 'a-new-password')
 
-		type('Confirm password', 'a-new-password')
+		form.type('Confirm password', 'a-new-password')
 
-		press('Save')
+		form.press('Save')
 
 		expect(await screen.findByText(/Your new password is saved/)).toBeInTheDocument()
 
@@ -558,15 +590,13 @@ describe('AccountClient', () => {
 
 		renderAccount({ hasPassword: true })
 
-		press('Change your password')
-
-		await screen.findByRole('dialog')
+		const form = await openForm('Change your password')
 
 		const labels = ['Current password', 'New password', 'Confirm password']
 
-		for (const each of labels) type(each, 'a-new-password')
+		for (const each of labels) form.type(each, 'a-new-password')
 
-		press('Save')
+		form.press('Save')
 
 		await screen.findByText('Refused.')
 
@@ -660,21 +690,13 @@ describe('AccountClient', () => {
 
 		renderAccount({ hasPassword: false })
 
-		press('Add a password')
-
-		await screen.findByRole('dialog')
-
-		type('New password', 'a-new-password')
-
-		type('Confirm password', 'a-new-password')
-
-		press('Save')
+		const panel = await addPassword()
 
 		await screen.findByText(/Your new password is saved/)
 
-		expect(screen.getByRole('dialog')).toBeInTheDocument()
+		expect(screen.getByRole('dialog')).toBe(panel)
 
-		const save = within(screen.getByRole('dialog')).getByRole('button', { name: /Save/ })
+		const save = within(panel).getByRole('button', { name: /Save/ })
 
 		// A disabled button would drop the focus out of the dialog.
 		expect(save).toBeEnabled()
@@ -683,7 +705,7 @@ describe('AccountClient', () => {
 
 		await act(async () => commit())
 
-		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+		await waitForClose(panel, 'dialog')
 
 		expect(sent).toHaveLength(1)
 	})
@@ -713,11 +735,11 @@ describe('AccountClient', () => {
 
 		press('Remove One')
 
-		fireEvent.click(
-			within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
-		)
+		const confirmation = await screen.findByRole('alertdialog')
 
-		await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+		fireEvent.click(within(confirmation).getByRole('button', { name: 'Remove' }))
+
+		await waitForClose(confirmation, 'alertdialog')
 
 		// One removal at a time, so that an error of the first one still shows.
 		if (count === 2) {
@@ -771,15 +793,7 @@ describe('AccountClient', () => {
 
 		const { refreshWith } = renderAccount({ hasPassword: false })
 
-		press('Add a password')
-
-		await screen.findByRole('dialog')
-
-		type('New password', 'a-new-password')
-
-		type('Confirm password', 'a-new-password')
-
-		press('Save')
+		await addPassword()
 
 		expect(await screen.findByText('Your account already has a password.')).toBeInTheDocument()
 
@@ -804,36 +818,30 @@ describe('AccountClient', () => {
 		})
 
 		const add = async () => {
-			press('Add a password')
-
-			await screen.findByRole('dialog')
-
-			type('New password', 'a-new-password')
-
-			type('Confirm password', 'a-new-password')
-
-			press('Save')
+			const panel = await addPassword()
 
 			await screen.findByText(/Your new password is saved/)
+
+			return panel
 		}
 
-		await add()
+		const panel = await add()
 
 		refreshWith(true)
 
-		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+		await waitForClose(panel, 'dialog')
 
 		press('Remove your password')
 
-		fireEvent.click(
-			within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
-		)
+		const confirmation = await screen.findByRole('alertdialog')
+
+		fireEvent.click(within(confirmation).getByRole('button', { name: 'Remove' }))
 
 		expect(await screen.findByText(/Your password is removed/)).toBeInTheDocument()
 
 		expect(screen.queryByText(/Your new password is saved/)).not.toBeInTheDocument()
 
-		await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+		await waitForClose(confirmation, 'alertdialog')
 
 		refreshWith(false)
 
@@ -856,11 +864,11 @@ describe('AccountClient', () => {
 
 		press('Remove your password')
 
-		fireEvent.click(
-			within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
-		)
+		const confirmation = await screen.findByRole('alertdialog')
 
-		await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+		fireEvent.click(within(confirmation).getByRole('button', { name: 'Remove' }))
+
+		await waitForClose(confirmation, 'alertdialog')
 
 		refreshWith(false)
 
@@ -913,11 +921,11 @@ describe('AccountClient', () => {
 
 		press('Rename Passkey 1')
 
-		await screen.findByRole('dialog')
+		const form = within(await screen.findByRole('dialog'))
 
-		type('Name', ' My phone ')
+		fireEvent.change(form.getByLabelText('Name'), { target: { value: ' My phone ' } })
 
-		press('Save')
+		fireEvent.click(form.getByRole('button', { name: 'Save' }))
 
 		expect(await screen.findByText('My phone')).toBeInTheDocument()
 
