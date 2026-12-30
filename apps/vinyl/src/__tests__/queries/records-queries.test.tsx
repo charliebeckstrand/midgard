@@ -458,64 +458,76 @@ it.each(['save', 'remove'] as const)(
 	},
 )
 
-it('does not let an independent add stop the read after a failed move', async () => {
-	let answerAdd: (id: string) => void = () => {}
-	let answerRead: (records: VinylRecord[]) => void = () => {}
+it.each(['before', 'after'] as const)(
+	'keeps the read after a failed move with a save %s an add ends',
+	async (when) => {
+		let answerAdd: (id: string) => void = () => {}
+		let answerRead: (records: VinylRecord[]) => void = () => {}
 
-	vi.mocked(createRecord).mockImplementation(
-		() =>
-			new Promise((resolve) => {
-				answerAdd = resolve
-			}),
-	)
+		vi.mocked(createRecord).mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					answerAdd = resolve
+				}),
+		)
 
-	vi.mocked(moveRecords).mockRejectedValue(new Error('busy'))
+		vi.mocked(moveRecords).mockRejectedValue(new Error('busy'))
 
-	vi.mocked(fetchRecords).mockImplementation(
-		() =>
-			new Promise((resolve) => {
-				answerRead = resolve
-			}),
-	)
+		vi.mocked(fetchRecords).mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					answerRead = resolve
+				}),
+		)
 
-	const { read, visit } = setup()
+		const { read, visit } = setup()
 
-	visit()
+		visit()
 
-	let add: Promise<unknown> | undefined
-	let save: Promise<unknown> | undefined
+		let add: Promise<unknown> | undefined
+		let save: Promise<unknown> | undefined
 
-	act(() => {
-		add = read().add({ releaseId: 'united' })
-	})
+		act(() => {
+			add = read().add({ releaseId: 'united' })
+		})
 
-	await waitFor(() => expect(createRecord).toHaveBeenCalledOnce())
+		await waitFor(() => expect(createRecord).toHaveBeenCalledOnce())
 
-	await act(async () => {
-		await expect(read().move({ records: [old], folderId: 'office' })).rejects.toThrow('busy')
-	})
+		await act(async () => {
+			await expect(read().move({ records: [old], folderId: 'office' })).rejects.toThrow('busy')
+		})
 
-	await waitFor(() => expect(fetchRecords).toHaveBeenCalledOnce())
+		await waitFor(() => expect(fetchRecords).toHaveBeenCalledOnce())
 
-	act(() => {
-		save = read().save({ record: old, change: { notes: 'A gift' } })
-	})
+		const submit = () =>
+			act(() => {
+				save = read().save({ record: old, change: { notes: 'A gift' } })
+			})
 
-	await waitFor(() => expect(read().client.isMutating()).toBe(2))
+		if (when === 'before') {
+			submit()
 
-	await act(async () => {
-		answerAdd('new')
-		await add
-	})
+			await waitFor(() => expect(read().client.isMutating()).toBe(2))
+		}
 
-	expect(saveRecord).not.toHaveBeenCalled()
+		await act(async () => {
+			answerAdd('new')
+			await add
+		})
 
-	const moved = { ...old, folderId: 'office' }
+		expect(read().client.getQueryState(recordKeys.list)?.isInvalidated).toBe(true)
 
-	await act(async () => {
-		answerRead([moved])
-		await save
-	})
+		if (when === 'after') submit()
 
-	expect(saveRecord).toHaveBeenCalledExactlyOnceWith(moved, { notes: 'A gift' })
-})
+		expect(saveRecord).not.toHaveBeenCalled()
+
+		const moved = { ...old, folderId: 'office' }
+
+		await act(async () => {
+			answerRead([moved])
+			await save
+		})
+
+		expect(saveRecord).toHaveBeenCalledExactlyOnceWith(moved, { notes: 'A gift' })
+	},
+)
