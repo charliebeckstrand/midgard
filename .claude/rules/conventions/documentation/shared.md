@@ -13,7 +13,7 @@ The first sentence states what the symbol is, and each prop and event has a summ
 Add `@param`, `@returns`, `@defaultValue`, `@remarks`, and `@see` where they add to the signature; do not restate the type.
 A comment names only files and targets that exist, and gives no count that changes with the code.
 A name that only `ui` reads takes no barrel entry, and is `@internal`.
-`tsdoc-coverage-boundary.test.ts`, `prop-summaries-boundary.test.ts`, `default-tags-boundary.test.ts`, `default-value-boundary.test.ts`, `comment-reference-boundary.test.ts`, and `internal-barrel-boundary.test.ts` hold the rules, and their headers give the forms.
+`tsdoc-coverage-boundary.test.ts`, `api-props-boundary.test.ts`, `default-value-boundary.test.ts`, `comment-reference-boundary.test.ts`, and `internal-barrel-boundary.test.ts` hold the rules, and their headers give the forms.
 
 12.2 The curated docs in [`packages/ui/docs/`](../../../../packages/ui/docs) index the `ui` surface.
 A change that adds, removes, or renames an export updates the matching doc in the same commit (`surface-index-boundary.test.ts`).

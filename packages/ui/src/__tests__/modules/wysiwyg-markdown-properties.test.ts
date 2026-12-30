@@ -341,8 +341,10 @@ describe('wysiwyg markdown properties', () => {
 			return tr.addMark(from, to, marks.range.create({ id: String(index) }))
 		}, new Transform(value))
 
-		expect(serializeMarkdownRanges(ranged).markdown).toBe(serializeMarkdown(value))
+		const expected = serializeMarkdown(value)
 
-		expect(serializeMarkdown(ranged)).toBe(serializeMarkdown(value))
+		expect(serializeMarkdownRanges(ranged).markdown).toBe(expected)
+
+		expect(serializeMarkdown(ranged)).toBe(expected)
 	})
 })

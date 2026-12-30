@@ -8,7 +8,7 @@ paths:
 
 5.5 In `ui`, a density ramp in `recipes/kiso/dan/` is the one place that writes a value for each step.
 A kata makes its size scale from ramps with `defineScale`, and a JS reader resolves its step with `useDensityStep`.
-Do not pick or clamp a step by hand (`density-geometry.test.ts`, `size-scale-boundary.test.ts`, `size-axes-boundary.test.ts`).
+Do not pick or clamp a step by hand (`density-geometry.test.ts`, `size-scale-boundary.test.ts`, `api-props-boundary.test.ts`).
 
 5.8 In `ui`, a class on the inline axis uses a logical side (`ms-`, `pe-`, `start-`), not a physical side (`no-physical-side`).
 
