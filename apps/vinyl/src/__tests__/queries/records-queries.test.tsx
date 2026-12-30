@@ -417,3 +417,105 @@ it('keeps the first part of a move when an earlier collection read ends', async 
 		{ notes: 'A gift' },
 	)
 })
+
+it.each(['save', 'remove'] as const)(
+	'keeps a %s when an earlier collection read ends',
+	async (kind) => {
+		let answer: (records: VinylRecord[]) => void = () => {}
+
+		vi.mocked(fetchRecords).mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					answer = resolve
+				}),
+		)
+
+		const { read, visit } = setup()
+
+		visit()
+
+		let refresh: Promise<unknown> | undefined
+
+		act(() => {
+			refresh = read().client.refetchQueries({ queryKey: recordKeys.list, exact: true })
+		})
+
+		await waitFor(() => expect(fetchRecords).toHaveBeenCalledOnce())
+
+		await act(async () => {
+			if (kind === 'save') await read().save({ record: old, change: { notes: 'A gift' } })
+			else await read().remove([old])
+		})
+
+		await act(async () => {
+			answer([old])
+			await refresh
+		})
+
+		expect(read().client.getQueryData(recordKeys.list)).toEqual(
+			kind === 'save' ? [{ ...old, notes: 'A gift' }] : [],
+		)
+	},
+)
+
+it('does not let an independent add stop the read after a failed move', async () => {
+	let answerAdd: (id: string) => void = () => {}
+	let answerRead: (records: VinylRecord[]) => void = () => {}
+
+	vi.mocked(createRecord).mockImplementation(
+		() =>
+			new Promise((resolve) => {
+				answerAdd = resolve
+			}),
+	)
+
+	vi.mocked(moveRecords).mockRejectedValue(new Error('busy'))
+
+	vi.mocked(fetchRecords).mockImplementation(
+		() =>
+			new Promise((resolve) => {
+				answerRead = resolve
+			}),
+	)
+
+	const { read, visit } = setup()
+
+	visit()
+
+	let add: Promise<unknown> | undefined
+	let save: Promise<unknown> | undefined
+
+	act(() => {
+		add = read().add({ releaseId: 'united' })
+	})
+
+	await waitFor(() => expect(createRecord).toHaveBeenCalledOnce())
+
+	await act(async () => {
+		await expect(read().move({ records: [old], folderId: 'office' })).rejects.toThrow('busy')
+	})
+
+	await waitFor(() => expect(fetchRecords).toHaveBeenCalledOnce())
+
+	act(() => {
+		save = read().save({ record: old, change: { notes: 'A gift' } })
+	})
+
+	await waitFor(() => expect(read().client.isMutating()).toBe(2))
+
+	await act(async () => {
+		answerAdd('new')
+		await add
+	})
+
+	expect(saveRecord).not.toHaveBeenCalled()
+
+	const moved = { ...old, folderId: 'office' }
+
+	await act(async () => {
+		answerRead([moved])
+		await save
+	})
+
+	expect(saveRecord).toHaveBeenCalledExactlyOnceWith(moved, { notes: 'A gift' })
+})

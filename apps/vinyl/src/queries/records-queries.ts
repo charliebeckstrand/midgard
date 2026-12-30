@@ -75,7 +75,7 @@ export async function readPresentRecords(
 }
 
 /**
- * Changes the held list after Discogs accepts a write. A read that started before
+ * Changes the held list after Discogs accepts a scoped write. A read that started before
  * the write can still have the old list, so stop it before the cache changes.
  */
 export async function changeHeldRecords(
@@ -124,7 +124,12 @@ export function useAddRecord() {
 				rating: held.find((record) => record.releaseId === releaseId)?.rating ?? 0,
 			})
 		},
-		onSuccess: (record) => changeHeldRecords(client, (records) => [record, ...records]),
+		onSuccess: (record) => {
+			client.setQueryData<VinylRecord[]>(
+				recordKeys.list,
+				(records) => records && [record, ...records],
+			)
+		},
 	})
 }
 
