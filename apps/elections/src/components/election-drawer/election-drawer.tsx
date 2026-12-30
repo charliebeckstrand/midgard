@@ -1,5 +1,6 @@
 'use client'
 
+import { useQueryClient } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import type { ComponentType } from 'react'
@@ -18,7 +19,7 @@ import { soleContest } from '../../elections/registry'
 import { useDrawerStep } from '../../hooks/use-drawer'
 import { useRace } from '../../queries/race-queries'
 import { readError } from '../../queries/read-error'
-import { useSubregionName, useSubregionResults } from '../../queries/region-queries'
+import { cachedSubregionName, useSubregionResults } from '../../queries/region-queries'
 import type { Race, SubregionResults } from '../../types'
 import type { DrawerStep, RaceView } from '../../utilities/elections-url'
 import { districtName, drawerHref, drawerStep, regionPath } from '../../utilities/elections-url'
@@ -426,13 +427,13 @@ function drawerView(
  * shows the overview of the region. Only the overview of a subregion reads its
  * results; the race of a subregion takes the name from a read before it.
  *
- * @param held - The name from the race that the Drawer showed before, if any.
+ * @param race - The current or previous race, which can name the place while its results load.
  */
 function usePlace(
 	election: Election,
 	step: DrawerStep | null,
 	seed: DrawerSeed | null,
-	held: string | undefined,
+	race: Race | undefined,
 ): Place | null {
 	const id = step?.subregion ?? null
 
@@ -446,12 +447,15 @@ function usePlace(
 		step?.office === null,
 	)
 
-	const known = useSubregionName(election.country, id)
+	const client = useQueryClient()
 
 	if (id === null || read.data === null) return null
 
 	return {
-		name: read.data?.name ?? held ?? known,
+		name:
+			read.data?.name ??
+			race?.subregions.find((place) => place.id === id)?.name ??
+			cachedSubregionName(client, election.country, id),
 		results: read.data,
 		error: readError(read, read.data !== undefined),
 	}
@@ -520,13 +524,7 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 
 	const error = readError(read, race !== undefined)
 
-	const place = usePlace(
-		election,
-		step,
-		seed,
-		// The race of the read before names the subregion until the race of the step loads.
-		read.data?.subregions.find(({ id }) => id === step?.subregion)?.name,
-	)
+	const place = usePlace(election, step, seed, read.data)
 
 	// The address holds the view of the race, so a reload opens the same view. A
 	// switch of view writes over the entry, so Back walks the trail and not the
