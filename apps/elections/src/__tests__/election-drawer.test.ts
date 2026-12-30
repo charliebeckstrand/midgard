@@ -421,6 +421,7 @@ describe('ElectionDrawer', () => {
 		const view = render(drawer(client))
 
 		expect(screen.queryByRole('radiogroup', { name: 'Layout' })).toBeNull()
+
 		expect(screen.getByText('Republican')).toBeInTheDocument()
 
 		act(() => {
