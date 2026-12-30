@@ -136,6 +136,40 @@ it('opens a record in the address, and closes it', async () => {
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
+it('skips the sort when only the open record changes', () => {
+	const date = vi.fn(() => blues.createdAt)
+
+	const { update } = setup([
+		rainbows,
+		{
+			...blues,
+			get createdAt() {
+				return date()
+			},
+		},
+	])
+
+	expect(date).toHaveBeenCalled()
+
+	date.mockClear()
+
+	window.history.pushState(null, '', '/?record=r1')
+
+	update()
+
+	window.history.pushState(null, '', '/')
+
+	update()
+
+	expect(date).not.toHaveBeenCalled()
+
+	window.history.pushState(null, '', '/?genre=Jazz&source=search')
+
+	update()
+
+	expect(screen.getByText('No records match.')).toBeInTheDocument()
+})
+
 it('shows the facts up to the stars on a phone, and the copy, the number, the format, and the notes on request', async () => {
 	window.history.replaceState(null, '', '/?record=r1')
 

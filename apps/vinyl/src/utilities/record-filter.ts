@@ -94,12 +94,16 @@ export function filterRecords(
 	records: readonly VinylRecord[],
 	filter: RecordFilter,
 ): VinylRecord[] {
-	return records.filter((record) =>
-		FILTER_KEYS.every((key) => {
-			const picks = filter[key]
+	const active = FILTER_KEYS.flatMap((key) => {
+		const picks = filter[key]
 
-			return !picks?.length || FILTERS[key].read(record).some((pick) => picks.includes(pick))
-		}),
+		return picks?.length ? [{ read: FILTERS[key].read, picks }] : []
+	})
+
+	if (active.length === 0) return records.slice()
+
+	return records.filter((record) =>
+		active.every(({ read, picks }) => read(record).some((pick) => picks.includes(pick))),
 	)
 }
 
