@@ -5,7 +5,14 @@ import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fetchRelease } from '../../api/catalog-api'
-import { createRecord, fetchRecords, removeRecords, saveRecord } from '../../api/records-api'
+import {
+	createRecord,
+	fetchRecords,
+	moveRecords,
+	removeRecords,
+	saveRecord,
+} from '../../api/records-api'
+import { useMoveRecords } from '../../queries/folders-queries'
 import {
 	recordKeys,
 	useAddRecord,
@@ -21,6 +28,7 @@ vi.mock('../../api/catalog-api', () => ({ fetchRelease: vi.fn() }))
 vi.mock('../../api/records-api', () => ({
 	createRecord: vi.fn(),
 	fetchRecords: vi.fn(),
+	moveRecords: vi.fn(),
 	removeRecords: vi.fn(),
 	saveRecord: vi.fn(),
 }))
@@ -31,6 +39,8 @@ beforeEach(() => {
 	vi.mocked(fetchRelease).mockReset().mockResolvedValue(makeRelease())
 
 	vi.mocked(createRecord).mockReset().mockResolvedValue('new')
+
+	vi.mocked(moveRecords).mockReset().mockResolvedValue()
 
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
 
@@ -52,6 +62,7 @@ function setup() {
 			client: useQueryClient(),
 			records: useRecords(initial).data,
 			add: useAddRecord().mutateAsync,
+			move: useMoveRecords().mutateAsync,
 			remove: useRemoveRecords().mutateAsync,
 			save: useSaveRecord().mutateAsync,
 		}
@@ -251,9 +262,90 @@ it('sends one save at a time, so the last press stays', async () => {
 
 	await act(async () => answers[0]?.())
 
-	await waitFor(() => expect(saveRecord).toHaveBeenLastCalledWith(old, { rating: 2 }))
+	await waitFor(() =>
+		expect(saveRecord).toHaveBeenLastCalledWith({ ...old, rating: 4 }, { rating: 2 }),
+	)
 
 	await act(async () => answers[1]?.())
 
 	await waitFor(() => expect(read().records[0]?.rating).toBe(2))
+})
+
+it('saves and removes a copy from its present folder, not the folder of an old drawer', async () => {
+	const { read, visit } = setup()
+
+	visit()
+
+	const moved = { ...old, folderId: 'office' }
+
+	await act(async () => {
+		read().client.setQueryData(recordKeys.list, [moved])
+		await read().save({ record: old, change: { notes: 'A gift' } })
+	})
+
+	expect(saveRecord).toHaveBeenCalledExactlyOnceWith(moved, { notes: 'A gift' })
+
+	await act(() => read().remove([old]))
+
+	expect(removeRecords).toHaveBeenCalledExactlyOnceWith([{ ...moved, notes: 'A gift' }])
+})
+
+it('waits for a move before a save or a removal of the copy', async () => {
+	const answers: (() => void)[] = []
+
+	vi.mocked(moveRecords).mockImplementation(() => new Promise((resolve) => answers.push(resolve)))
+
+	const { read, visit } = setup()
+
+	visit()
+
+	let moved: Promise<unknown> | undefined
+	let saved: Promise<unknown> | undefined
+	let removed: Promise<unknown> | undefined
+
+	act(() => {
+		moved = read().move({ records: [old], folderId: 'office' })
+		saved = read().save({ record: old, change: { notes: 'A gift' } })
+		removed = read().remove([old])
+	})
+
+	await waitFor(() => expect(moveRecords).toHaveBeenCalledExactlyOnceWith([old], 'office'))
+
+	expect(saveRecord).not.toHaveBeenCalled()
+	expect(removeRecords).not.toHaveBeenCalled()
+
+	await act(async () => {
+		answers[0]?.()
+		await Promise.all([moved, saved, removed])
+	})
+
+	expect(saveRecord).toHaveBeenCalledExactlyOnceWith(
+		{ ...old, folderId: 'office' },
+		{ notes: 'A gift' },
+	)
+	expect(removeRecords).toHaveBeenCalledExactlyOnceWith([
+		{ ...old, folderId: 'office', notes: 'A gift' },
+	])
+})
+
+it('reads the list after a failed move before the next save', async () => {
+	const moved = { ...old, folderId: 'office' }
+
+	vi.mocked(moveRecords).mockRejectedValue(new Error('busy'))
+
+	vi.mocked(fetchRecords).mockResolvedValue([moved])
+
+	const { read, visit } = setup()
+
+	visit()
+
+	await act(async () => {
+		const move = read().move({ records: [old], folderId: 'office' })
+		const save = read().save({ record: old, change: { notes: 'A gift' } })
+
+		await expect(move).rejects.toThrow('busy')
+		await save
+	})
+
+	expect(saveRecord).toHaveBeenCalledExactlyOnceWith(moved, { notes: 'A gift' })
 })

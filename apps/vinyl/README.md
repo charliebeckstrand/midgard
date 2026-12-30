@@ -47,7 +47,9 @@ The menu also opens the two dialogs of `src/components/folder-actions`.
 One dialog names a folder, and the other lists the folders to rename and delete.
 The folders are in the order of their names, because Discogs keeps no other order.
 The menu of a record moves it to a folder.
-A move and a deletion happen at once, and their toast takes them back.
+A move and a deletion start at once, and their toast takes them back.
+Changes of existing records run one at a time.
+Each change uses the present folder of the copy, not the folder of an old menu or form.
 A deletion moves the records out first, because Discogs refuses to delete a folder that has a record.
 Its Undo makes a new folder with a new id, because Discogs gives each folder its id.
 A new record goes into the folder that the page shows.
@@ -117,7 +119,7 @@ It stays there while the record is open, so the first press on a star does not m
 "Show more" always hides two or more items: when it would hide one, that item shows and the button does not.
 An album of the catalog has the genres after these, because they load last.
 Their row is there from the start, so they add no row over the tracks.
-A press on a star of the row "Rating" saves at once.
+A press on a star of the row "Rating" starts a save at once.
 Discogs rates the release and not the copy, so two copies of a pressing have one rating.
 The form is in `src/components/edit-drawer`, and it has only the two conditions and the notes, which are the three fields that Discogs gives each collection.
 It sends only the fields that the user changed since the form opened.

@@ -13,7 +13,12 @@ import type { VinylFolder, VinylRecord } from '../types'
 import { NO_FOLDER, recordsIn, sortFolders } from '../utilities/folders'
 import { succeeds } from '../utilities/succeeds'
 import { sendInParts } from './in-parts'
-import { readHeldRecords, recordKeys } from './records-queries'
+import {
+	readHeldRecords,
+	readPresentRecords,
+	recordKeys,
+	recordWriteScope,
+} from './records-queries'
 import { REFRESH_TIME } from './refresh-time'
 import { useHeld } from './use-held'
 
@@ -67,12 +72,8 @@ export type RecordMove = { records: readonly VinylRecord[]; folderId: string | n
  * again. After a failure, the page or the next change reads it again.
  */
 async function moveAll(client: QueryClient, { records, folderId }: RecordMove): Promise<void> {
-	const held = await readHeldRecords(client)
-
-	const present = new Map(held.map((record) => [record.id, record]))
-
 	const moves = sendInParts(
-		records.map((record) => present.get(record.id) ?? record),
+		await readPresentRecords(client, records),
 		(part) => moveRecords(part, folderId),
 		(part) => {
 			const ids = new Set(part.map(({ id }) => id))
@@ -98,7 +99,10 @@ async function moveAll(client: QueryClient, { records, folderId }: RecordMove): 
 export function useMoveRecords() {
 	const client = useQueryClient()
 
-	return useMutation({ mutationFn: (move: RecordMove) => moveAll(client, move) })
+	return useMutation({
+		scope: recordWriteScope,
+		mutationFn: (move: RecordMove) => moveAll(client, move),
+	})
 }
 
 /** Makes a folder on Discogs and in the cached list. */
@@ -125,6 +129,7 @@ export function useAddFolder() {
 	const client = useQueryClient()
 
 	return useMutation({
+		scope: recordWriteScope,
 		meta: { inlineError: true },
 		mutationFn: async ({ name, records }: FolderDraft): Promise<AddedFolder> => {
 			const folder = await addFolder(client, name)
@@ -150,23 +155,25 @@ export function useRenameFolder() {
 	})
 }
 
-/** Removes a folder. Its records stay, in no folder. They move out first, because Discogs refuses to remove a folder with a record. */
+/**
+ * Removes a folder. The records in it at the start of the change move out first,
+ * because Discogs refuses to remove a folder with a record. Returns these records for Undo.
+ */
 export function useRemoveFolder() {
 	const client = useQueryClient()
 
 	return useMutation({
-		mutationFn: async ({
-			folder: { id },
-			records,
-		}: {
-			folder: VinylFolder
-			records: readonly VinylRecord[]
-		}) => {
+		scope: recordWriteScope,
+		mutationFn: async ({ id }: VinylFolder) => {
+			const records = recordsIn(id, await readHeldRecords(client))
+
 			await moveAll(client, { records, folderId: null })
 
 			await removeFolder(id)
 
 			changeFolders(client, (folders) => folders.filter((folder) => folder.id !== id))
+
+			return records
 		},
 	})
 }
@@ -185,6 +192,7 @@ export function useRestoreFolder() {
 	const client = useQueryClient()
 
 	return useMutation({
+		scope: recordWriteScope,
 		mutationFn: async ({ name, records }: FolderDraft) => {
 			const [held, folders] = await Promise.all([
 				readHeldRecords(client),
