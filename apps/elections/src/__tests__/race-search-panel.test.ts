@@ -287,7 +287,9 @@ describe('the places of a search', () => {
 
 		fireEvent.click(await screen.findByRole('option', { name: /Retry/ }))
 
-		expect(await screen.findByRole('option', { name: /Fulton.*Georgia/ })).toBeVisible()
+		await waitFor(() =>
+			expect(screen.getByRole('option', { name: /Fulton.*Georgia/ })).toBeVisible(),
+		)
 
 		expect(input).toHaveFocus()
 
@@ -355,7 +357,7 @@ describe('the races of a level page', () => {
 
 			fireEvent.click(retry)
 
-			expect(await screen.findByRole('option', { name: /Georgia/ })).toBeVisible()
+			await waitFor(() => expect(screen.getByRole('option', { name: /Georgia/ })).toBeVisible())
 
 			expect(fetchElectionRaces).toHaveBeenCalledTimes(2)
 
@@ -380,7 +382,7 @@ describe('the races of a level page', () => {
 
 		expect(await screen.findByRole('option', { name: 'Loading races…' })).toBeInTheDocument()
 
-		expect(link).toBeVisible()
+		await waitFor(() => expect(link).toBeVisible())
 
 		expect(screen.queryByRole('option', { name: /Retry/ })).toBeNull()
 
