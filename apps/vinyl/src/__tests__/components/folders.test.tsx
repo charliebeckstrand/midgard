@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'auth'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
@@ -341,6 +341,38 @@ it('deletes a folder, keeps its records, and takes the deletion back', async () 
 	expect(createFolder).toHaveBeenCalledExactlyOnceWith('Office')
 
 	await waitFor(() => expect(screen.queryByText('Office deleted')).not.toBeInTheDocument())
+})
+
+it.each([
+	['/?folder=office', '/?folder=living', '?folder=living'],
+	['/', '/?folder=office', ''],
+	['/?folder=office', '/?artist=nina&folder=office', '?artist=nina&folder=office'],
+	['/?folder=office', '/account?folder=office', '?folder=office'],
+])('uses the page at the end of a deletion from %s to %s', async (start, next, search) => {
+	let finish: () => void = () => {}
+
+	vi.mocked(removeFolder).mockImplementationOnce(
+		() =>
+			new Promise((resolve) => {
+				finish = resolve
+			}),
+	)
+
+	setup(start)
+
+	await pressTitle('Manage folders')
+
+	await manage('Office', 'Delete folder')
+
+	await waitFor(() => expect(removeFolder).toHaveBeenCalledExactlyOnceWith('office'))
+
+	act(() => window.history.pushState(null, '', next))
+
+	finish()
+
+	expect(await screen.findByText('Office deleted')).toBeInTheDocument()
+
+	expect(window.location.search).toBe(search)
 })
 
 it('keeps Undo after a failure, for a second try', async () => {

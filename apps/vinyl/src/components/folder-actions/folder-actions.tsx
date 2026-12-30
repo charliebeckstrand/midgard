@@ -45,7 +45,7 @@ export function FolderActionsProvider({ children }: { children: ReactNode }) {
 
 	const [naming, setNaming] = useState<FolderNaming>()
 
-	const { folderId: openId, showFolder, showAll } = useCollectionAddress()
+	const { showFolder, leaveDeletedFolder } = useCollectionAddress()
 
 	const folders = useHeldFolders() ?? []
 
@@ -100,8 +100,7 @@ export function FolderActionsProvider({ children }: { children: ReactNode }) {
 
 		if (held === undefined) return
 
-		// The page of the folder is gone.
-		if (openId === id) showAll()
+		leaveDeletedFolder(id)
 
 		showUndo({
 			title: `${name} deleted`,
