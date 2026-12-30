@@ -1,10 +1,10 @@
 import { connection } from 'next/server'
-import { seed } from 'shared/queries'
 import type { DrawerSeed } from '../components/election-drawer'
 import { SubregionMap } from '../components/race-detail/subregion-map'
 import type { Election } from '../elections/registry'
 import { readDrawerStep } from '../utilities/elections-url'
 import { packRace } from '../utilities/race-pack'
+import { readResult } from '../utilities/result-read'
 import type { OfficeRaces } from '../utilities/results'
 import { civicRaceId, shownStep, stepEntry } from '../utilities/results'
 import { race } from './races'
@@ -54,16 +54,18 @@ export async function drawerSeed(
 	if (step === null) return null
 
 	if (step.office === null && step.subregion !== null) {
-		const read = await subregionResults(results, step.region, step.subregion)
+		const subregion = step.subregion
 
-		// The seed marks the time of the read, which belongs to the request, not to a prerender.
+		// The time of the read belongs to the request, not to a prerender.
 		await connection()
+
+		const read = await readResult(() => subregionResults(results, step.region, subregion))
 
 		return {
 			kind: 'subregion',
 			region: step.region.key,
 			id: step.subregion,
-			results: seed(read),
+			results: read,
 		}
 	}
 
@@ -73,17 +75,17 @@ export async function drawerSeed(
 
 	if (entry === undefined || raceId === null) return null
 
-	const read = await race(raceId)
-
-	if (read.subregions.length > SEED_LIMIT) return null
-
 	await connection()
+
+	const read = await readResult(() => race(raceId))
+
+	if (read.data.subregions.length > SEED_LIMIT) return null
 
 	const onMap = step.view === 'map' && step.subregion === null
 
 	return {
 		kind: 'race',
-		race: seed(packRace(read)),
+		race: { data: packRace(read.data), readAt: read.readAt },
 		map: onMap
 			? {
 					shapes: subregionCollection(entry.region),

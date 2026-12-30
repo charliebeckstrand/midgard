@@ -1,8 +1,13 @@
 'use client'
 
-import { queryOptions, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+	queryOptions,
+	skipToken,
+	useQueries,
+	useQuery,
+	useQueryClient,
+} from '@tanstack/react-query'
 import type { Seed } from 'shared/queries'
-import { seededQuery } from 'shared/queries'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import { fetchSubregionResults, fetchSubregionShapes, fetchSubregions } from '../api/region-api'
 import { COUNTRIES } from '../countries'
@@ -11,7 +16,7 @@ import type { Region, SubregionShape } from '../elections/regions'
 import type { Election } from '../elections/registry'
 import { electionPath } from '../elections/registry'
 import type { SubregionResults } from '../types'
-import { useNewerSeed } from './race-queries'
+import { useResultSeed } from './result-queries'
 
 /**
  * The read of the shapes of the subregions of a region. The shapes do not change
@@ -108,15 +113,15 @@ export function useSubregionResults(
 ) {
 	const queryKey = ['subregion-results', electionPath(election), region?.key, subregion]
 
-	useNewerSeed(queryKey, seed)
+	const options = useResultSeed(queryKey, seed)
 
 	return useQuery({
 		queryKey,
-		queryFn: ({ signal }) =>
+		queryFn:
 			region === null || subregion === null
-				? null
-				: fetchSubregionResults(election, region, subregion, signal),
+				? skipToken
+				: ({ signal }) => fetchSubregionResults(election, region, subregion, signal),
 		enabled: enabled && region !== null && subregion !== null,
-		...(seed === null ? {} : seededQuery(seed)),
+		...options,
 	})
 }

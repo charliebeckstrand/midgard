@@ -619,7 +619,7 @@ describe('ElectionDrawer', () => {
 	it('shows an error with a Retry when the race does not load, and the race after a Retry', async () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
 
-		let answer: (race: typeof georgia.data) => void = () => {}
+		let answer: (race: typeof georgia) => void = () => {}
 
 		vi.mocked(fetchRace)
 			.mockRejectedValueOnce(new Error('The race did not load. Try again.'))
@@ -645,7 +645,7 @@ describe('ElectionDrawer', () => {
 			),
 		)
 
-		act(() => answer(georgia.data))
+		act(() => answer(georgia))
 
 		await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
 
@@ -841,7 +841,7 @@ describe('ElectionDrawer', () => {
 
 			vi.mocked(fetchSubregionResults)
 				.mockRejectedValueOnce(new Error('down'))
-				.mockResolvedValueOnce(fulton)
+				.mockResolvedValueOnce(seed(fulton))
 
 			render(drawer(new QueryClient({ defaultOptions: { queries: { retry: false } } }), null))
 

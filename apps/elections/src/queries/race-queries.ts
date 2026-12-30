@@ -1,32 +1,17 @@
 'use client'
 
-import type { QueryKey } from '@tanstack/react-query'
-import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
 import type { Seed } from 'shared/queries'
-import { seededQuery } from 'shared/queries'
 import { fetchElectionRaces, fetchRace } from '../api/race-api'
 import type { Election } from '../elections/registry'
 import { electionPath } from '../elections/registry'
 import type { Race } from '../types'
 import type { ListedElection } from '../utilities/levels'
 import type { ElectionRaces } from '../utilities/race-search'
+import { useResultSeed } from './result-queries'
 
-/**
- * Puts a seed from a new render of the page into the entry of a query.
- * `seededQuery` fills only an empty entry, so a seed that is newer than the
- * entry goes in here.
- */
-export function useNewerSeed<Data>(queryKey: QueryKey, seed: Seed<Data> | null) {
-	const client = useQueryClient()
-
-	useEffect(() => {
-		if (seed === null) return
-
-		if ((client.getQueryState(queryKey)?.dataUpdatedAt ?? 0) < seed.readAt) {
-			client.setQueryData(queryKey, seed.data, { updatedAt: seed.readAt })
-		}
-	}, [client, queryKey, seed])
+function raceRevision(race: Race): number {
+	return Date.parse(race.updated)
 }
 
 /**
@@ -36,10 +21,10 @@ export function useNewerSeed<Data>(queryKey: QueryKey, seed: Seed<Data> | null) 
  *
  * The query has no clock of its own. Each new render of the page on the
  * server, such as after a navigation, reads the race of the Drawer again into
- * a new seed. A seed that is newer than the entry replaces
- * the data of the entry, so the Drawer moves with the page and reads nothing
- * more. The query reads the race only for a step that the page did not seed,
- * such as a race that the reader opened after the last render of the page.
+ * a new seed. A seed that is newer than the entry replaces the data of the
+ * entry, so the Drawer moves with the page. The app query client restarts a
+ * pending read after that write. Else the Drawer reads nothing more, until
+ * the query reads a step that the page did not seed.
  *
  * While a race loads, the data is the race that was read before it, so the
  * Drawer can keep the name of an open subregion. Compare the id of the data before
@@ -54,14 +39,14 @@ export function useRace(election: Election, id: number | null, seed: Seed<Race> 
 
 	const queryKey = ['race', id]
 
-	useNewerSeed(queryKey, seeded)
+	const options = useResultSeed(queryKey, seeded, raceRevision)
 
 	return useQuery({
 		queryKey,
 		queryFn: ({ signal }) => fetchRace(election, id ?? 0, signal),
 		enabled: id !== null,
 		placeholderData: keepPreviousData,
-		...(seeded !== null ? seededQuery(seeded) : {}),
+		...options,
 	})
 }
 
