@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { searchRecords } from '../../utilities/search-records'
 import { makeRecord } from '../fixtures'
 
@@ -31,4 +31,31 @@ it.each([
 	['no text', ' ', ['rainbows', 'debut', 'pepper', 'hand']],
 ])('matches %s', (_, text, ids) => {
 	expect(find(text)).toEqual(ids)
+})
+
+it('reads the text once across searches and reads a replacement with the same id', () => {
+	const title = vi.fn(() => 'Début')
+
+	const record = {
+		...debut,
+		get title() {
+			return title()
+		},
+	}
+
+	expect(searchRecords([record], '  ')).toEqual([record])
+
+	expect(title).not.toHaveBeenCalled()
+
+	expect(searchRecords([record], 'debut')).toHaveLength(1)
+
+	expect(searchRecords([record], 'tplp31')).toHaveLength(1)
+
+	expect(title).toHaveBeenCalledTimes(1)
+
+	const replacement = { ...debut, title: 'Post', catalogNumber: 'TPLP51' }
+
+	expect(searchRecords([replacement], 'debut')).toEqual([])
+
+	expect(searchRecords([replacement], 'tplp51')).toEqual([replacement])
 })

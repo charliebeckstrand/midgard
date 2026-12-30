@@ -33,7 +33,8 @@ The server keeps the lists for its owner in memory for three hours, so the page 
 The browser then reads them again when the page opens, and a change on Discogs then shows a moment after the page.
 Each edit makes the server drop the lists, so the next page after it waits for Discogs.
 The browser reads the lists again each 30 minutes, because the terms of Discogs let no page show data that is older than six hours.
-The address names a record that opens from the page, as `?record={id}`, so Back closes it (`src/hooks/use-collection-address.ts`).
+A change of the open record alone leaves the wall or list in place, so the page skips the filter and the sort.
+The address names a record that opens from the page, as `?record={id}`, so Back closes it (`src/components/collection/collection.tsx`).
 It can also name an artist, as `?artist={id}` with the id of Discogs, and then the page shows the records of that artist.
 The name of an artist on an open record is that link, where the collection has a record of the artist.
 In the same way, `?folder={id}` shows the records of a folder, and `?folder=none` those in no folder.
@@ -78,7 +79,8 @@ A page that starts in the Grid, or with an open record, loads the code that it n
 The date added, the year, the rating, the format, and the condition put the records under muted subtitles in both, such as a decade for the year (`src/utilities/record-sections.ts`).
 A menu sets the sort, and in the Grid of a wide screen the headers do.
 A drawer filters the collection by decade, genre, format, condition, and rating (`src/components/filter-drawer`).
-A record matches when it has one of the picks of each field.
+The filter checks which fields have picks once for the list.
+A record must match at least one pick in each of those fields.
 The choices come from the records of the page and from the filter.
 "Clear filters" shows only while a field has a pick.
 The address holds the filter, as `?decade=1970&genre=jazz`, and `src/utilities/record-filter.ts` has its rules.
@@ -203,6 +205,9 @@ An album has at most 100 of them, those that most people own first.
 One field takes a title, an artist, a barcode, or the number on the spine.
 A switch beside the field changes the search from every record to the collection.
 The browser has the list of the collection, so that search takes the same kinds of text with no request (`src/utilities/search-records.ts`).
+A blank search skips the text of the records.
+The first search with text keeps a copy of each title and artist in lower case and without accents for later searches.
+A change to a record replaces it, so the search reads its new text.
 
 A pick shows in the search, in the place of the results, with "Search >" before its title and its artist.
 "Search" goes back to the same results, at the same scroll place.

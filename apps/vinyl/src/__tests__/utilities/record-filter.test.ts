@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { VinylRecord } from '../../types'
 import type { RecordFilter } from '../../utilities/record-filter'
 import { FILTERS, filterRecords, listPicks, readFilter } from '../../utilities/record-filter'
@@ -45,6 +45,20 @@ describe('filterRecords', () => {
 		{ name: 'a key with no pick', filter: { genre: [] }, ids: ['rumours', 'blues', 'demo'] },
 	])('keeps the records that match $name', ({ filter, ids }) => {
 		expect(match(filter)).toEqual(ids)
+	})
+
+	it('reads the picks once for the whole list', () => {
+		const genre = vi.fn(() => ['rock'])
+
+		expect(
+			match({
+				get genre() {
+					return genre()
+				},
+			}),
+		).toEqual(['rumours'])
+
+		expect(genre).toHaveBeenCalledTimes(1)
 	})
 
 	it('reads the decade of a day', () => {

@@ -19,6 +19,9 @@ function toCode(text: string): string {
 	return fold(text).replace(/[\s-]/g, '')
 }
 
+// The query cache replaces changed records. Keep the folded text only as long as its record.
+const searchText = new WeakMap<VinylRecord, { fields: string; code?: string }>()
+
 /**
  * The records that match what the reader typed: each word is in the title, the
  * artist, or the catalog number, or the text is the start of the catalog
@@ -27,14 +30,29 @@ function toCode(text: string): string {
 export function searchRecords(records: readonly VinylRecord[], text: string): VinylRecord[] {
 	const words = fold(text).split(/\s+/).filter(Boolean)
 
+	if (words.length === 0) return records.slice()
+
 	const code = toCode(text)
 
-	return records.filter(({ title, artist, catalogNumber = '' }) => {
-		const fields = fold([title, artist, catalogNumber].join('\n'))
+	return records.filter((record) => {
+		let entry = searchText.get(record)
 
-		return (
-			words.every((word) => fields.includes(word)) ||
-			(code !== '' && toCode(catalogNumber).startsWith(code))
-		)
+		if (!entry) {
+			const { title, artist, catalogNumber } = record
+
+			entry = { fields: fold([title, artist, catalogNumber].join('\n')) }
+
+			searchText.set(record, entry)
+		}
+
+		const { fields } = entry
+
+		if (words.every((word) => fields.includes(word))) return true
+
+		if (!code || !record.catalogNumber) return false
+
+		entry.code ??= toCode(record.catalogNumber)
+
+		return entry.code.startsWith(code)
 	})
 }

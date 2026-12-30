@@ -1,9 +1,11 @@
 'use client'
 
 import { AnimatePresence } from 'motion/react'
-import type { ReactNode } from 'react'
+import { useSearchParams } from 'next/navigation'
+import type { ReactNode, RefObject } from 'react'
 import {
 	lazy,
+	memo,
 	useDeferredValue,
 	useEffect,
 	useEffectEvent,
@@ -181,11 +183,52 @@ export function Collection({
 
 	const { data: folders } = useFolders(storedFolders)
 
-	const isShared = useSharedId() !== undefined
-
 	const address = useCollectionAddress()
 
-	const { openId, filter, recordHref, openRecord, closeRecord, showFiltered, showAll } = address
+	const openId = useSearchParams().get('record')
+
+	const page = useRef<HTMLDivElement>(null)
+
+	if (records.length === 0) return <EmptyCollection />
+
+	return (
+		<div ref={page} tabIndex={-1} className="flex min-h-0 grow flex-col outline-none">
+			{/* The drawer is before the records, so the browser parses it before its first paint. */}
+			<OpenRecord
+				record={openId === null ? undefined : records.find((record) => record.id === openId)}
+				onClose={address.closeRecord}
+			/>
+
+			<CollectionBody
+				page={page}
+				records={records}
+				folders={folders}
+				address={address}
+				shareId={shareId}
+			/>
+		</div>
+	)
+}
+
+type CollectionBodyProps = {
+	page: RefObject<HTMLDivElement | null>
+	records: VinylRecord[]
+	folders: VinylFolder[]
+	address: ReturnType<typeof useCollectionAddress>
+	shareId?: string
+}
+
+/** A change of the open record leaves the sort, the filter and the wall or list in place. */
+const CollectionBody = memo(function CollectionBody({
+	page,
+	records,
+	folders,
+	address,
+	shareId,
+}: CollectionBodyProps) {
+	const isShared = useSharedId() !== undefined
+
+	const { filter, recordHref, openRecord, showFiltered, showAll } = address
 
 	const { settings } = useCollectionSettings()
 
@@ -194,8 +237,6 @@ export function Collection({
 	const [filtering, setFiltering] = useState(false)
 
 	const filterButton = useRef<HTMLButtonElement>(null)
-
-	const page = useRef<HTMLDivElement>(null)
 
 	const grid = useRef<GridHandle>(null)
 
@@ -224,13 +265,11 @@ export function Collection({
 		}
 
 		selectingOn.current = selection.active ? selectionPage : undefined
-	}, [selection.active, selectionPage])
+	}, [page, selection.active, selectionPage])
 
 	useA11yAnnouncements(
 		selection.active ? `${formatRecordCount(selection.records.length)} selected` : undefined,
 	)
-
-	if (records.length === 0) return <EmptyCollection />
 
 	const isFiltered = Object.keys(filter).length > 0
 
@@ -239,10 +278,7 @@ export function Collection({
 	const result = isFiltered ? `${shown.length} of ${total}` : total
 
 	return (
-		<div ref={page} tabIndex={-1} className="flex min-h-0 grow flex-col outline-none">
-			{/* The drawer is before the records, so the browser parses it before its first paint. */}
-			<OpenRecord record={records.find((record) => record.id === openId)} onClose={closeRecord} />
-
+		<>
 			<CollectionBar
 				result={result}
 				filtered={isFiltered}
@@ -326,6 +362,6 @@ export function Collection({
 					showFiltered(next)
 				}}
 			/>
-		</div>
+		</>
 	)
-}
+})

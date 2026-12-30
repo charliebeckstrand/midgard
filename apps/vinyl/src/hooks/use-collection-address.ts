@@ -1,6 +1,7 @@
 'use client'
 
 import { usePathname, useSearchParams } from 'next/navigation'
+import { useMemo } from 'react'
 import type { FilterKey, RecordFilter } from '../utilities/record-filter'
 import { FILTER_KEYS, readFilter } from '../utilities/record-filter'
 
@@ -54,19 +55,19 @@ function walk(change: AddressChange) {
 }
 
 /**
- * What the address tells the collection to show: `?record={id}` opens a record,
- * `?folder={id}` or `?artist={id}` shows the records of one folder or of one
- * artist, and a param such as `?decade=1970` filters them. Each change is a step
- * in the history, so Back undoes it, and a reload keeps it.
+ * The address behind the drawer. Each link sets or removes the record, so
+ * opening a record need not change the links or the filter of the page.
  */
 export function useCollectionAddress() {
-	const params = useSearchParams()
-
 	const path = usePathname()
 
+	const search = toHref('', useSearchParams(), { record: null })
+
+	return useMemo(() => pageAddress(path, new URLSearchParams(search)), [path, search])
+}
+
+function pageAddress(path: string, params: URLSearchParams) {
 	return {
-		/** The id of the open record, or `null`. */
-		openId: params.get('record'),
 		/** The id of the artist whose records show, or `null` for no artist. */
 		artistId: params.get('artist'),
 		/** The id of the folder whose records show, `NO_FOLDER` for those in none, or `null` for each record. An artist goes before it. */
