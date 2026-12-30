@@ -163,6 +163,20 @@ describe('waitForIdleLoads', () => {
 		checkCleanup()
 	})
 
+	it('rejects when the quiet timer fires first but the wait resumes at the deadline', async () => {
+		const { tab, checkCleanup } = makePage()
+		const wait = waitForIdleLoads(tab, { limit: 501 })
+
+		await vi.advanceTimersByTimeAsync(0)
+
+		// Fire the quiet timer, then move the clock before the promise resumes.
+		vi.advanceTimersByTime(500)
+		vi.setSystemTime(Date.now() + 1)
+
+		await expect(wait).rejects.toThrow('did not settle in 501 ms')
+		checkCleanup()
+	})
+
 	it('keeps the error of the page and removes the listeners', async () => {
 		const { tab, evaluate, checkCleanup } = makePage()
 		const error = new Error('Page closed')
