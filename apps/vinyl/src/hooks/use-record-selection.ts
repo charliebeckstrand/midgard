@@ -55,13 +55,25 @@ export function useRecordSelection(shown: readonly VinylRecord[], page: string):
 	// React renders again before it shows this render, so the new page never has the old selection.
 	if (selection.page !== page) clear()
 
-	const records = shown.filter(({ id }) => ids.has(id))
+	const selected = new Map<string, VinylRecord>()
 
-	const order = [...ids]
+	if (ids.size > 0) {
+		for (const record of shown) {
+			if (ids.has(record.id)) selected.set(record.id, record)
+		}
+	}
+
+	const picked: VinylRecord[] = []
+
+	for (const id of ids) {
+		const record = selected.get(id)
+
+		if (record) picked.push(record)
+	}
 
 	return {
-		records,
-		picked: records.toSorted((one, other) => order.indexOf(one.id) - order.indexOf(other.id)),
+		records: [...selected.values()],
+		picked,
 		active,
 		start: () => select([]),
 		select,
