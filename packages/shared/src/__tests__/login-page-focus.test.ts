@@ -50,6 +50,10 @@ async function renderPage(search: string, factors?: Factors) {
 	await act(async () =>
 		root.render(createElement(LocaleProvider, props, createElement(LoginPage, { factors }))),
 	)
+
+	// Next loads the step with a lazy import. Drain the load in act so that
+	// the test reads the committed field, even on a busy machine.
+	await act(async () => vi.dynamicImportSettled())
 }
 
 describe('LoginPage notice focus', () => {
@@ -61,9 +65,11 @@ describe('LoginPage notice focus', () => {
 
 			const close = host.querySelector('[data-slot="alert-close"]') as HTMLButtonElement
 
-			close.focus()
+			await act(async () => {
+				close.focus()
 
-			await act(async () => close.click())
+				close.click()
+			})
 
 			expect(host.querySelector('[role="alert"]')).toBeNull()
 
@@ -88,7 +94,7 @@ describe('LoginPage second step focus', () => {
 
 		await renderPage('', factors)
 
-		await vi.waitFor(() => expect(code()).not.toBeNull())
+		expect(code()).not.toBeNull()
 
 		expect(document.activeElement).toBe(code())
 	})
@@ -96,7 +102,7 @@ describe('LoginPage second step focus', () => {
 	it('takes no focus when the page opens with the second step', async () => {
 		await renderPage('', factors)
 
-		await vi.waitFor(() => expect(code()).not.toBeNull())
+		expect(code()).not.toBeNull()
 
 		expect(document.activeElement).toBe(document.body)
 	})

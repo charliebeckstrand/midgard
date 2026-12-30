@@ -6,9 +6,9 @@ import {
 	newPasswordRules,
 	validationMessages,
 } from '../auth/form-validators'
-import { intlFor } from './helpers/intl'
+import { englishIntl } from './helpers/intl'
 
-const en = intlFor('en')
+const en = englishIntl()
 
 const mismatch = en.formatMessage(validationMessages.passwordMismatch)
 

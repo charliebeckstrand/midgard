@@ -31,6 +31,10 @@ The coverage is a report, not a gate: an upload that fails does not fail CI, and
 
 The `build` job builds the apps.
 The `test-apps` job runs the tests of the apps, `auth`, and `shared`, and the workspace checks of `shared`.
+It runs two Turbo tasks at a time.
+Each of these Vitest suites uses half the available CPUs, rounded down, with one worker at least and four at most.
+The same limit applies when `pnpm check` runs these suites locally.
+Replay a shared test with `VITEST_SEED=<seed> pnpm -F shared test`.
 
 The `engines` job runs parts of the browser suite in Firefox and WebKit, in the Playwright image.
 It runs the density files and the press files in the two browsers (the `density-*` and `press-*` instances of `vitest.browser.config.ts`).

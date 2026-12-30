@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { StrictMode, act, createElement } from 'react'
+import { Fragment, StrictMode, act, createElement } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import type { LocaleProviderProps } from 'ui/providers/locale'
@@ -35,7 +35,7 @@ async function renderStep(methods: SecondFactorMethod[], autoFocus?: boolean) {
 		onCancel: vi.fn(),
 		cancelLabel: 'Cancel',
 		autoFocus,
-		render: (title, form) => [createElement('h1', { key: 'title' }, title), form],
+		render: (title, form) => createElement(Fragment, null, createElement('h1', null, title), form),
 	})
 
 	await act(async () =>
@@ -69,16 +69,18 @@ async function editField(value: string) {
 
 /** Types a code and sends it from the submit button, as a keyboard user does. */
 async function sendCode(code: string) {
-	field().focus()
+	act(() => field().focus())
 
 	// One edit for each key, because a whole code in one edit submits the form.
 	for (let end = 1; end <= code.length; end++) await editField(code.slice(0, end))
 
 	const submit = button('Continue')
 
-	submit.focus()
+	await act(async () => {
+		submit.focus()
 
-	await act(async () => submit.click())
+		submit.click()
+	})
 
 	return submit
 }
@@ -87,9 +89,11 @@ async function sendCode(code: string) {
 async function switchCode(name: string) {
 	const control = button(name)
 
-	control.focus()
+	await act(async () => {
+		control.focus()
 
-	await act(async () => control.click())
+		control.click()
+	})
 
 	return control
 }
@@ -180,9 +184,11 @@ describe('SecondStep code switch focus', () => {
 
 		const close = host.querySelector('[data-slot="alert-close"]') as HTMLButtonElement
 
-		close.focus()
+		await act(async () => {
+			close.focus()
 
-		await act(async () => close.click())
+			close.click()
+		})
 
 		expect(host.querySelector('[role="alert"]')).toBeNull()
 

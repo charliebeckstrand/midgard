@@ -248,7 +248,9 @@ jobs:
       # of one package then stopped the tests of four apps before they gave a
       # result. With `--continue=dependencies-successful`, the tests of each
       # package run to their end, and the log shows each package that fails.
-      - run: pnpm turbo run test test:workspace --filter='!ui' --summarize --continue=dependencies-successful
+      # Each Vitest process uses up to half the CPUs (vitest.shared.mts).
+      # Two tasks share the runner without each starting a full worker pool.
+      - run: pnpm turbo run test test:workspace --filter='!ui' --concurrency=2 --summarize --continue=dependencies-successful
       - name: Prune the Turbo cache to this run's tasks
         run: .github/actions/turbo-cache/prune.sh
 

@@ -3,7 +3,7 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { LocaleProviderProps } from 'ui/providers/locale'
 import { LocaleProvider } from 'ui/providers/locale'
-import { afterEach, describe, expect, inject, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // The dialog loads this module when it opens. This import loads it before the wait starts.
 import '../auth/second-step'
 import { bifrost } from '../auth/bifrost'
@@ -17,10 +17,28 @@ import { catalogs } from '../locale/catalogs'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
+// A request can take its time to read the session and the factors. The test
+// waits for the actual handoff to the host, not for a number of event loop turns.
+let requestStarted = () => {}
+
 vi.mock('../auth/second-step-request', async (original) => {
 	const actual = await original<typeof import('../auth/second-step-request')>()
 
-	return { ...actual, setSecondStepDialog: vi.fn(actual.setSecondStepDialog) }
+	return {
+		...actual,
+		setSecondStepDialog: vi.fn<typeof actual.setSecondStepDialog>((open) =>
+			actual.setSecondStepDialog(
+				open &&
+					((request) => {
+						const answer = open(request)
+
+						requestStarted()
+
+						return answer
+					}),
+			),
+		),
+	}
 })
 
 vi.mock('../auth/bifrost', () => ({
@@ -30,12 +48,30 @@ vi.mock('../auth/bifrost', () => ({
 // React asks for this flag before it lets `act` flush the work of a test.
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
-// The budget of a wait, for the speed of the machine (`vitest.shared.mts`).
-const budget = { timeout: inject('asyncUtilTimeout') }
-
 let unmount = () => {}
 
-afterEach(() => unmount())
+beforeEach(() => {
+	// A failed case can leave a one-shot proof in the mock. Each case starts
+	// with a successful send of the emailed code.
+	vi.mocked(bifrost.POST)
+		.mockReset()
+		.mockResolvedValue({
+			response: new Response(null, { status: 204 }),
+		} as never)
+
+	// The panel travels after paint and the jsdom animation stub ends on a
+	// frame. The test owns those frames, but leaves the gateway and module
+	// loader on the real clock.
+	vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+})
+
+afterEach(() => {
+	unmount()
+
+	unmount = () => {}
+
+	requestStarted = () => {}
+})
 
 const dialog = () => document.querySelector('[role="dialog"]')
 
@@ -88,29 +124,44 @@ async function openDialog() {
 		root.render(createElement(LocaleProvider, props, createElement(SecondStepDialog))),
 	)
 
-	return askSecondStep()
+	return ask()
 }
 
-/** Asks for the second step, and waits for the dialog. */
-async function askSecondStep() {
-	const verified = ensureSecondStep()
+/** Starts the request within act, and flushes the dialog chunk before reading the DOM. */
+async function ask(check: () => Promise<boolean> = ensureSecondStep) {
+	const entered = new Promise<void>((resolve) => {
+		requestStarted = resolve
+	})
 
-	await vi.waitFor(async () => {
-		await act(async () => {})
+	let verified!: Promise<boolean>
 
-		expect(dialog()).not.toBeNull()
-	}, budget)
+	await act(async () => {
+		verified = check()
+
+		// The answer is pending until the user acts. If it settles before
+		// the handoff, fail now rather than waiting for a dialog that cannot open.
+		await Promise.race([
+			entered,
+			verified.then(() => {
+				throw new Error('The request ended before it reached the dialog.')
+			}),
+		])
+
+		await vi.dynamicImportSettled()
+	})
+
+	expect(dialog()).not.toBeNull()
 
 	return { verified }
 }
 
-/** Waits until the dialog left the page at the end of its exit. */
+/** Runs the frames of the exit instead of waiting for wall-clock time. */
 async function closed() {
-	await vi.waitFor(async () => {
-		await act(async () => {})
+	await act(async () => {
+		await vi.runAllTimersAsync()
+	})
 
-		expect(dialog()).toBeNull()
-	}, budget)
+	expect(dialog()).toBeNull()
 }
 
 describe('SecondStepDialog', () => {
@@ -149,13 +200,17 @@ describe('SecondStepDialog', () => {
 			field.dispatchEvent(new Event('input', { bubbles: true }))
 		})
 
+		expect(bifrost.POST).toHaveBeenLastCalledWith('/auth/session/verify', {
+			body: { email_code: '123456' },
+		})
+
 		await act(async () => button('Cancel').click())
 
 		expect(await first).toBe(false)
 
 		await closed()
 
-		const { verified: second } = await askSecondStep()
+		const { verified: second } = await ask()
 
 		await act(async () => pass({ response: new Response(null, { status: 204 }) }))
 
@@ -171,15 +226,11 @@ describe('SecondStepDialog', () => {
 	it('ends the open request when a request of the other kind takes the dialog', async () => {
 		const { verified } = await openDialog()
 
-		const recent = ensureRecentSignIn()
+		const { verified: recent } = await ask(ensureRecentSignIn)
 
 		expect(await verified).toBe(false)
 
-		await vi.waitFor(async () => {
-			await act(async () => {})
-
-			expect(document.querySelector('input[type="password"]')).not.toBeNull()
-		}, budget)
+		expect(document.querySelector('input[type="password"]')).not.toBeNull()
 
 		await act(async () => button('Cancel').click())
 

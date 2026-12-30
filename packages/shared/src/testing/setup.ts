@@ -6,11 +6,6 @@
  * need a DOM run only when `window` exists.
  */
 
-// This import adds the DOM matchers of jest-dom, such as `toBeInTheDocument`. A
-// file in the node environment loads it too, and a matcher reads the DOM only
-// when a case calls it.
-import '@testing-library/jest-dom/vitest'
-import { cleanup, configure } from '@testing-library/react'
 import { afterEach, inject, vi } from 'vitest'
 
 declare module 'vitest' {
@@ -26,11 +21,6 @@ globalThis.Request = class extends Request {
 		super(typeof input === 'string' ? new URL(input, 'http://localhost') : input, init)
 	}
 }
-
-// The budget of `waitFor` and `findBy` comes from the shared config
-// (`vitest.shared.mts`), which sets it with `testTimeout` for the speed of the
-// machine.
-configure({ asyncUtilTimeout: inject('asyncUtilTimeout') })
 
 /**
  * Ends the fake clock that a case leaves, also after an unmount or a timer that throws.
@@ -48,6 +38,15 @@ function endFakeClock() {
 }
 
 if (typeof window !== 'undefined') {
+	// The Node suites do not render a DOM. Avoid loading the DOM matchers and
+	// the client renderer into each of their isolated workers.
+	await import('@testing-library/jest-dom/vitest')
+
+	const { cleanup, configure } = await import('@testing-library/react')
+
+	// The shared config gives the wait budget to the DOM harness.
+	configure({ asyncUtilTimeout: inject('asyncUtilTimeout') })
+
 	afterEach(() => {
 		try {
 			// The config sets no `globals`, so Testing Library does not unmount on its own.

@@ -265,10 +265,12 @@ describe('AccountClient', () => {
 	})
 
 	it('removes a connected account from the card after its disconnect', async () => {
-		vi.stubGlobal(
-			'fetch',
-			vi.fn(async () => new Response(null, { status: 204 })),
-		)
+		const sent = stubGateway({
+			'DELETE /auth/oauth/identities/github': () => new Response(null, { status: 204 }),
+			'GET /auth/mfa': () => Response.json({ ...factors, totp: true }),
+			'GET /auth/passkeys': () => Response.json({ data: [] }),
+			'GET /auth/oauth/identities': () => Response.json({ identities: [] }),
+		})
 
 		renderAccount({
 			identities: [{ provider: 'github', email: null, created_at: '2026-01-01T00:00:00Z' }],
@@ -282,12 +284,17 @@ describe('AccountClient', () => {
 
 		// The app connects no account, so the card goes away with the last one.
 		await waitFor(() => expect(screen.queryByText('Connected accounts')).not.toBeInTheDocument())
+
+		expect(sent).toEqual([{ route: 'DELETE /auth/oauth/identities/github', body: undefined }])
 	})
 
 	it('ends the other sessions only after the confirmation', async () => {
-		const fetch = vi.fn(async (_request: Request) => new Response(null, { status: 204 }))
-
-		vi.stubGlobal('fetch', fetch)
+		const sent = stubGateway({
+			'DELETE /auth/sessions': () => new Response(null, { status: 204 }),
+			'GET /auth/mfa': () => Response.json({ ...factors, totp: true }),
+			'GET /auth/passkeys': () => Response.json({ data: [] }),
+			'GET /auth/oauth/identities': () => Response.json({ identities: [] }),
+		})
 
 		renderAccount()
 
@@ -295,17 +302,13 @@ describe('AccountClient', () => {
 
 		const confirm = await screen.findByRole('alertdialog')
 
-		expect(fetch).not.toHaveBeenCalled()
+		expect(sent).toEqual([])
 
 		fireEvent.click(within(confirm).getByRole('button', { name: 'Sign out' }))
 
 		expect(await screen.findByText('You are signed out everywhere else.')).toBeInTheDocument()
 
-		const request = fetch.mock.calls[0]?.[0]
-
-		expect(request?.method).toBe('DELETE')
-
-		expect(new URL(request?.url ?? '').pathname).toBe('/auth/sessions')
+		expect(sent).toEqual([{ route: 'DELETE /auth/sessions', body: undefined }])
 	})
 
 	it('puts the add button after the passkeys, with no description', () => {
