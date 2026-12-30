@@ -12,7 +12,6 @@ import type { ConfirmOptions } from 'ui/confirm'
 import { useConfirm } from 'ui/confirm'
 import { useIdleLoad, useToday } from 'ui/hooks'
 import { useIntl } from 'ui/primitives/intl'
-import { AppearanceSettings } from 'ui/providers/appearance'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
 import {
@@ -392,10 +391,7 @@ function cutCount(cut: string | null, count: number): number | undefined {
 	return cut !== null && count > 0 ? count : undefined
 }
 
-/**
- * The header over the map: the page trail, the palette, the appearance
- * settings, and the user menu.
- */
+/** The header over the map with the page trail, the palette, and the user menu. */
 function PlacesHeader({ user, steps, paletteSources, cut, counts, records }: PlacesHeaderProps) {
 	return (
 		<Flex
@@ -423,8 +419,6 @@ function PlacesHeader({ user, steps, paletteSources, cut, counts, records }: Pla
 				className="shrink-0 density-min-h-[5.5,6.5,7.5,8.5,9.5] density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
 			>
 				<PlacePalette sources={paletteSources} />
-
-				<AppearanceSettings variant="flush" />
 
 				{/* A count shows only where the view is cut to one region, because it
 					    is the count of that region: the length of the list of the bar,

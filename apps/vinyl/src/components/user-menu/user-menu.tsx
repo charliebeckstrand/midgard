@@ -52,16 +52,18 @@ export function UserMenu({ user, onSettings, className }: UserMenuProps) {
 			</MenuTrigger>
 
 			<MenuContent>
-				<SettingsItem onSettings={onSettings} />
-
-				{user ? (
+				{user && (
 					<>
 						<VerifyEmailMenuItem user={user} />
 
 						<AccountMenuItem user={user} />
-
-						<SignOutMenuItem />
 					</>
+				)}
+
+				<SettingsItem onSettings={onSettings} />
+
+				{user ? (
+					<SignOutMenuItem />
 				) : (
 					<MenuItem href="/login">
 						<Icon icon={<LogIn />} />

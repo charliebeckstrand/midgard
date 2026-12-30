@@ -41,7 +41,7 @@ export function VerifyEmailMenuItem({ user }: { user: User }) {
 /**
  * The user menu item that opens the account page of the app, at `/account`. The
  * email of the user shows below the label, so the menu tells which account is
- * signed in. Put it directly above {@link SignOutMenuItem}.
+ * signed in. Put it before {@link SignOutMenuItem}.
  */
 export function AccountMenuItem({ user }: { user: User }) {
 	const intl = useIntl()
