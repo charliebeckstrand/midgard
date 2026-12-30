@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { US_READER } from '../countries/us/reader'
 import type { Election } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
@@ -8,6 +8,7 @@ import { subregions } from '../server/subregions'
 import type { ElectionRaces } from '../utilities/race-search'
 import { SEARCH_LIMIT, electionsSearchGroups, searchGroups } from '../utilities/race-search'
 import type { OfficeRaces } from '../utilities/results'
+import * as results from '../utilities/results'
 import { entryKey, matchesSearch, readEntries } from '../utilities/results'
 import governors from './fixtures/governors.json'
 import house from './fixtures/house.json'
@@ -327,6 +328,38 @@ describe('the subregions in the search of an election', () => {
 		['its name with no period', 'st lawrence', ['St. Lawrence, New York']],
 	])('finds a county by %s', (_what, query, expected) => {
 		expect(names(query)).toEqual(expected)
+	})
+
+	it('reads the words of a state once and reuses the county names across queries', () => {
+		const words = vi.spyOn(results, 'searchWords')
+		const fold = vi.spyOn(results, 'foldPlace')
+
+		const local = scope.subregions
+			.filter(({ parent }) => parent === 'ga')
+			.map((row) => ({ ...row }))
+
+		searchGroups({ election, races, subregions: local }, 'ful')
+
+		expect(words.mock.calls.filter(([name]) => name === 'Georgia')).toHaveLength(1)
+
+		fold.mockClear()
+
+		const groups = searchGroups({ election, races, subregions: local }, 'fulton ga')
+
+		expect(groups[0]?.rows[0]?.label).toBe('Fulton')
+
+		expect(fold.mock.calls.map(([name]) => name)).toEqual(['fulton', 'ga'])
+	})
+
+	it('uses the current name of a county when its id stays the same', () => {
+		const county = { id: '13121', name: 'Fulton', parent: 'ga', path: '' }
+		const local = { election, races, subregions: [county] }
+
+		expect(searchGroups(local, 'fulton')[0]?.rows[0]?.subregion).toBe(county)
+
+		county.name = 'New Fulton'
+
+		expect(searchGroups(local, 'new fulton')[0]?.rows[0]?.subregion).toBe(county)
 	})
 
 	it('lists no county for the name of its state alone', () => {
