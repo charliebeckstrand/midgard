@@ -156,6 +156,66 @@ it('gives a second copy the rating of the first, because Discogs rates the relea
 	)
 })
 
+it('gives a new copy the rating saved while the add was in flight', async () => {
+	const { read, visit } = setup()
+
+	visit()
+
+	vi.mocked(createRecord).mockImplementationOnce(async () => {
+		await read().save({ record: old, change: { rating: 5 } })
+
+		return 'new'
+	})
+
+	await act(async () => {
+		await expect(read().add({ releaseId: 'united' })).resolves.toMatchObject({ rating: 5 })
+	})
+
+	await waitFor(() => expect(read().records.map(({ rating }) => rating)).toEqual([5, 5]))
+
+	expect(fetchRecords).not.toHaveBeenCalled()
+})
+
+it('keeps the known rating when the other copy leaves during the add', async () => {
+	const { read, visit } = setup()
+
+	visit()
+
+	await act(() => read().save({ record: old, change: { rating: 4 } }))
+
+	vi.mocked(createRecord).mockImplementationOnce(async () => {
+		await read().remove([old])
+
+		return 'new'
+	})
+
+	await act(() => read().add({ releaseId: 'united' }))
+
+	await waitFor(() => expect(read().records).toMatchObject([{ id: 'new', rating: 4 }]))
+})
+
+it('keeps one copy with its fields when a refresh sees it before the add returns', async () => {
+	const { read, visit } = setup()
+
+	visit()
+
+	const added = makeRecord({ id: 'new', notes: 'A gift' })
+
+	vi.mocked(fetchRecords).mockResolvedValue([added, old])
+
+	vi.mocked(createRecord).mockImplementationOnce(async () => {
+		await read().client.refetchQueries({ queryKey: recordKeys.list, exact: true })
+
+		return added.id
+	})
+
+	await act(async () => {
+		await expect(read().add({ releaseId: 'united' })).resolves.toEqual(added)
+	})
+
+	await waitFor(() => expect(read().records).toEqual([added, old]))
+})
+
 it('gives the held records to a component outside the collection', async () => {
 	const { read, visit } = setup()
 
