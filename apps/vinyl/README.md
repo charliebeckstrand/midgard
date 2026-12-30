@@ -210,7 +210,8 @@ The address does not name a record that shows in the search.
 
 People write the color of the vinyl in the free text of a format, such as `Red Marble`, and `src/utilities/vinyl-color.ts` finds the texts that name one.
 Such a text is the fact "Color" of a record, which comes after the format, and another text is its note.
-The fact shows the color name. A button beside it shows the details in parentheses or square brackets in a tooltip.
+The fact shows the color name.
+A button beside it shows the details in parentheses or square brackets in a tooltip.
 
 ## The drawing of a record
 
