@@ -13,8 +13,7 @@ const NETWORK_QUIET = 500
 const IDLE_DEADLINE = 2_000
 
 /**
- * Waits until the page starts no more loads in idle time, or until `limit` ms
- * pass.
+ * Waits until the page starts no more loads in idle time.
  *
  * @remarks
  * The docs load some modules in idle time after the hydration, such as the
@@ -26,6 +25,8 @@ const IDLE_DEADLINE = 2_000
  *
  * Each round waits for an idle callback of the page, and then for a quiet
  * network. The wait ends after a round that starts no request.
+ *
+ * @throws If the page does not finish a quiet round before `limit` ms pass.
  *
  * @example
  * ```typescript
@@ -39,6 +40,8 @@ export async function waitForIdleLoads(tab: Page, { limit }: { limit: number }):
 
 	let started = 0
 
+	let lastActivity = 'no request observed'
+
 	let quiet: (() => void) | null = null
 
 	let timer: ReturnType<typeof setTimeout> | undefined
@@ -48,7 +51,7 @@ export async function waitForIdleLoads(tab: Page, { limit }: { limit: number }):
 	const arm = () => {
 		clearTimeout(timer)
 
-		if (inFlight.size === 0) timer = setTimeout(() => quiet?.(), NETWORK_QUIET)
+		if (quiet && inFlight.size === 0) timer = setTimeout(quiet, NETWORK_QUIET)
 	}
 
 	const onRequest = (request: Request) => {
@@ -56,13 +59,25 @@ export async function waitForIdleLoads(tab: Page, { limit }: { limit: number }):
 
 		inFlight.add(request)
 
+		lastActivity = `started ${request.url()}`
+
 		clearTimeout(timer)
 	}
 
 	const onDone = (request: Request) => {
 		inFlight.delete(request)
 
+		lastActivity = `ended ${request.url()}`
+
 		arm()
+	}
+
+	const timeout = () => {
+		const pending = [...inFlight].map((request) => request.url()).join(', ')
+
+		return new Error(
+			`Idle loads on ${tab.url()} did not settle in ${limit} ms. Pending requests: ${pending || 'none'}. Last activity: ${lastActivity}.`,
+		)
 	}
 
 	tab.on('request', onRequest)
@@ -72,10 +87,16 @@ export async function waitForIdleLoads(tab: Page, { limit }: { limit: number }):
 	tab.on('requestfailed', onDone)
 
 	try {
+		// One deadline covers every round, including a page that does not
+		// answer the call to evaluate.
+		const expired = new Promise<never>((_, reject) => {
+			deadline = setTimeout(() => reject(timeout()), limit)
+		})
+
 		while (Date.now() < end) {
 			const before = started
 
-			await tab.evaluate(
+			const idle = tab.evaluate(
 				(deadline) =>
 					new Promise<void>((resolve) => {
 						requestIdleCallback(() => resolve(), { timeout: deadline })
@@ -83,19 +104,23 @@ export async function waitForIdleLoads(tab: Page, { limit }: { limit: number }):
 				IDLE_DEADLINE,
 			)
 
-			// A request that never ends cannot hold the wait past the limit.
-			await new Promise<void>((resolve) => {
+			await Promise.race([idle, expired])
+
+			const settled = new Promise<void>((resolve) => {
 				quiet = resolve
 
 				arm()
-
-				clearTimeout(deadline)
-
-				deadline = setTimeout(resolve, Math.max(0, end - Date.now()))
 			})
 
-			if (started === before) return
+			await Promise.race([settled, expired])
+
+			quiet = null
+
+			// On a busy host the quiet timer and the deadline can both be due.
+			if (started === before && Date.now() < end) return
 		}
+
+		throw timeout()
 	} finally {
 		clearTimeout(timer)
 
