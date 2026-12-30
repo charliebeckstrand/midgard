@@ -32,7 +32,7 @@ async function readCountry(params: Params['params']) {
 	return { year, countryName: COUNTRIES[first.country].name, elections }
 }
 
-/** The page reads the status of its elections before it renders, so the first frame has the groups. */
+/** The page reads the status of its elections before it renders, so each card has its status. */
 export const instant = false
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -49,6 +49,7 @@ export default async function CountryPage({ params }: Params) {
 
 	return (
 		<LevelPage
+			scope="country"
 			crumbs={countryCrumbs(year, countryName)}
 			heading={`${year} elections, ${countryName}`}
 			elections={elections}

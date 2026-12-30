@@ -8,8 +8,8 @@ import { Text } from 'ui/text'
 import { COUNTRIES } from '../../countries'
 import type { Election } from '../../elections/registry'
 import { electionPath } from '../../elections/registry'
-import type { ElectionDays } from '../../utilities/levels'
-import { ELECTION_DAY_FORMAT, electionDayInstant } from '../../utilities/levels'
+import type { ElectionDays, ListedElection } from '../../utilities/levels'
+import { ELECTION_DAY_FORMAT, STATUS_LABELS, electionDayInstant } from '../../utilities/levels'
 import { LinkCard } from '../link-card'
 
 /**
@@ -26,7 +26,7 @@ export type CountryFlags = Readonly<Record<string, ReactNode>>
 
 /** Props for {@link ElectionList}. */
 export type ElectionListProps = {
-	elections: readonly Election[]
+	elections: readonly (Election & { status?: ListedElection['status'] })[]
 	/** The flag of each country, which the card shows before the name of the country. */
 	flags: CountryFlags
 	/** The text of each election day, which the server writes (`electionDays`). */
@@ -37,8 +37,7 @@ export type ElectionListProps = {
  * The elections of a list, each a card that leads to its overview. The cards
  * stack in one column. A card names the election, its country with its flag,
  * and its day, which every election has, whatever its country and its
- * offices. The list gives no status. In the list view, the heading of each
- * group names it.
+ * offices. A card names a count in progress or one that is unavailable.
  */
 export function ElectionList({ elections, flags, days }: ElectionListProps) {
 	return (
@@ -61,6 +60,11 @@ export function ElectionList({ elections, flags, days }: ElectionListProps) {
 								</span>
 							</Flex>
 						</Text>
+						{election.status === 'live' || election.status === 'unavailable' ? (
+							<Text as="span" className="text-sm">
+								{STATUS_LABELS[election.status]}
+							</Text>
+						) : null}
 					</Stack>
 				</LinkCard>
 			))}

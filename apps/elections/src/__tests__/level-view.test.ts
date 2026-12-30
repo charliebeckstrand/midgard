@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,8 +7,12 @@ import { LevelView } from '../components/level-view'
 import { findElections } from '../elections/registry'
 import type { ListedElection } from '../utilities/levels'
 import { electionDays } from '../utilities/levels'
+import { stubBox } from './fixtures/measured-box'
+
+const push = vi.fn()
 
 vi.mock('next/navigation', () => ({
+	useRouter: () => ({ push }),
 	usePathname: () => window.location.pathname,
 	useSearchParams: () => new URLSearchParams(window.location.search),
 }))
@@ -17,90 +21,86 @@ const elections = findElections('2026').map(
 	(election): ListedElection => ({ ...election, status: 'past' }),
 )
 
-const view = () => h(LevelView, { elections, flags: {}, days: electionDays(elections) })
+const view = (scope: 'home' | 'year' | 'country', entries = elections) =>
+	h(LevelView, { scope, elections: entries, flags: {}, days: electionDays(entries) })
 
-beforeEach(() => window.history.replaceState(null, '', '/2026'))
+beforeEach(() => window.history.replaceState(null, '', '/'))
 
-describe('the view of a level page', () => {
-	it('opens on the list, and writes a switch over the history entry', () => {
-		render(view())
-
-		expect(screen.getByRole('tab', { name: 'List', selected: true })).toBeInTheDocument()
-
-		const entries = window.history.length
-
-		fireEvent.click(screen.getByRole('tab', { name: 'Calendar' }))
-
-		expect(screen.getByRole('button', { name: 'Next month' })).toBeInTheDocument()
-
-		expect(window.location.search).toBe('?view=calendar')
-
-		fireEvent.click(screen.getByRole('tab', { name: 'List' }))
-
-		expect(screen.queryByRole('button', { name: 'Next month' })).toBeNull()
-
-		expect(`${window.location.pathname}${window.location.search}`).toBe('/2026')
-
-		expect(window.history).toHaveLength(entries)
+describe('election lists', () => {
+	it('shows the newest year first and keeps elections with no results', () => {
+		const [first] = elections
+		if (!first) throw new Error('Missing election')
+		render(
+			view('home', [
+				{ ...first, year: 2020, date: '2020-11-03', status: 'unavailable' },
+				...elections,
+			]),
+		)
+		expect(screen.getAllByRole('heading').map((node) => node.textContent)).toEqual(['2026', '2020'])
+		expect(screen.getByText('Results unavailable')).toBeInTheDocument()
+		expect(screen.getAllByRole('link')).toHaveLength(4)
 	})
-
-	it('moves only the focus with an arrow key, and keeps the view and the address', () => {
-		render(view())
-
-		const list = screen.getByRole('tab', { name: 'List' })
-
-		list.focus()
-
-		fireEvent.keyDown(list, { key: 'ArrowRight' })
-
-		expect(screen.getByRole('tab', { name: 'Calendar' })).toHaveFocus()
-
-		expect(screen.queryByRole('button', { name: 'Next month' })).toBeNull()
-
+	it('shows a plain list for a country and for three elections in a year', () => {
+		const { rerender } = render(view('year'))
+		expect(screen.getAllByRole('link')).toHaveLength(3)
+		expect(screen.queryByRole('combobox')).toBeNull()
+		rerender(view('country', elections.slice(0, 1)))
+		expect(screen.getAllByRole('link')).toHaveLength(1)
+		expect(screen.queryByRole('button')).toBeNull()
+		expect(screen.queryByRole('heading')).toBeNull()
+		expect(screen.queryByRole('tab')).toBeNull()
+	})
+	it('searches a longer year by country and opens the selected election', async () => {
+		stubBox(400, 400)
+		const [first] = elections
+		if (!first) throw new Error('Missing election')
+		render(view('year', [...elections, { ...first, slug: 'local', name: 'Local' }]))
+		expect(screen.getAllByRole('link')).toHaveLength(4)
+		fireEvent.change(screen.getByRole('combobox', { name: 'Search elections' }), {
+			target: { value: 'brazil' },
+		})
+		fireEvent.click(await screen.findByRole('option', { name: /Brazil/ }))
+		expect(push).toHaveBeenCalledWith('/2026/br/general')
+	})
+	it('filters only when a date is selected and clears it', async () => {
+		render(view('home'))
+		fireEvent.click(screen.getByRole('button', { name: 'Filter by date' }))
+		fireEvent.click(await screen.findByRole('button', { name: 'Previous month' }))
+		expect(window.location.search).toBe('')
+		fireEvent.click(await screen.findByRole('option', { name: /October 4,/ }))
+		expect(window.location.search).toBe('?date=2026-10-04')
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+		expect(screen.getAllByRole('link')).toHaveLength(1)
+		fireEvent.click(screen.getByRole('button', { name: 'Clear date' }))
+		expect(screen.getAllByRole('link')).toHaveLength(3)
+	})
+	it('renders the filters of a shared link on the server', () => {
+		window.history.replaceState(null, '', '/?country=br&year=2026&status=past')
+		const html = renderToString(view('home'))
+		expect(html).toContain('Brazil')
+		expect(html).not.toContain('New Zealand')
+	})
+	it('combines year and status and can clear a filter with no results', () => {
+		const [first] = elections
+		if (!first) throw new Error('Missing election')
+		window.history.replaceState(null, '', '/?year=2026&status=live')
+		render(
+			view('home', [...elections, { ...first, status: 'live', year: 2024, date: '2024-11-05' }]),
+		)
+		expect(screen.queryByRole('link')).toBeNull()
+		fireEvent.click(screen.getByRole('button', { name: 'Clear all filters' }))
+		expect(screen.getAllByRole('link')).toHaveLength(4)
+		expect(screen.getByText('Counting')).toBeInTheDocument()
 		expect(window.location.search).toBe('')
 	})
-
-	it('renders the calendar of the address on the server', () => {
-		window.history.replaceState(null, '', '/2026?view=calendar')
-
-		expect(renderToString(view())).toContain('aria-label="Next month"')
-	})
-
-	it('opens the list for a view that the page does not have', () => {
-		window.history.replaceState(null, '', '/2026?view=counties')
-
-		render(view())
-
-		expect(screen.getByRole('tab', { name: 'List', selected: true })).toBeInTheDocument()
-	})
-})
-
-describe('the calendar of a level page', () => {
-	it('shows the elections of the month that the reader moves to', () => {
-		render(view())
-
-		const step = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
-
-		fireEvent.click(screen.getByRole('tab', { name: 'Calendar' }))
-
-		expect(screen.getByRole('heading', { name: 'November 7, 2026' })).toBeInTheDocument()
-
-		step('Previous month')
-
-		expect(screen.getByRole('heading', { name: 'October 4, 2026' })).toBeInTheDocument()
-
-		expect(screen.getByRole('link', { name: /General Election/ })).toBeInTheDocument()
-
-		expect(screen.getByRole('option', { selected: true })).toHaveTextContent('4')
-
-		step('Previous month')
-
-		expect(screen.queryByRole('heading')).toBeNull()
-
-		expect(screen.queryByRole('link')).toBeNull()
-
-		step('Next month')
-
-		expect(screen.getByRole('heading', { name: 'October 4, 2026' })).toBeInTheDocument()
+	it('applies the drawer only on confirmation', async () => {
+		stubBox(400, 400)
+		render(view('home'))
+		fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+		fireEvent.click(await screen.findByRole('combobox', { name: /Country/ }))
+		fireEvent.click(await screen.findByRole('option', { name: 'Brazil' }))
+		expect(window.location.search).toBe('')
+		fireEvent.click(screen.getByRole('button', { name: 'Show 1 election' }))
+		expect(window.location.search).toBe('?country=br')
 	})
 })

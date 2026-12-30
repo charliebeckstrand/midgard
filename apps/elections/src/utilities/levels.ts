@@ -7,7 +7,7 @@ import { countedRaces, isCounting } from './race-math'
 /**
  * The pages of a level: every election, the elections of a year, and the
  * elections of a country in a year. Each level page is the same compilation of
- * the elections of its scope, with the same views.
+ * the elections of its scope.
  */
 
 /** Whether the votes of an election are being counted, are still to come, or are in. */
@@ -31,21 +31,15 @@ export function electionStatus(offices: readonly CountedOffice[]): ElectionStatu
 	return isCounting(races) ? 'live' : 'past'
 }
 
-/** One group of the list view: the elections of one status. */
-export type StatusGroup = {
-	status: ListedElection['status']
-	heading: string
-	elections: ListedElection[]
-}
-
-const HEADINGS: Record<ListedElection['status'], string> = {
+/** The filter labels for the status of a count. */
+export const STATUS_LABELS: Record<ListedElection['status'], string> = {
 	live: 'Counting',
 	upcoming: 'Upcoming',
 	past: 'Past',
 	unavailable: 'Results unavailable',
 }
 
-/** The order of the groups of the list view. */
+/** The order of the counts within a year. */
 const STATUS_ORDER: readonly ListedElection['status'][] = [
 	'live',
 	'upcoming',
@@ -64,18 +58,15 @@ export function compareElections(a: ListedElection, b: ListedElection): number {
 	return a.status === 'upcoming' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)
 }
 
-/**
- * The groups of the list view, one for each status, in the order of
- * {@link compareElections}. A group with no election is left out.
- */
-export function statusGroups(elections: readonly ListedElection[]): StatusGroup[] {
-	const sorted = [...elections].sort(compareElections)
-
-	return STATUS_ORDER.map((status) => ({
-		status,
-		heading: HEADINGS[status],
-		elections: sorted.filter((election) => election.status === status),
-	})).filter((group) => group.elections.length > 0)
+/** The newest years first, with the count order inside each year. */
+export function yearGroups(elections: readonly ListedElection[]) {
+	const groups = new Map<number, ListedElection[]>()
+	for (const election of elections) {
+		const group = groups.get(election.year)
+		if (group) group.push(election)
+		else groups.set(election.year, [election])
+	}
+	return Array.from(groups).sort(([a], [b]) => b - a)
 }
 
 /** The text of each election day, by its ISO date, such as `2026-11-03` ({@link electionDays}). */
@@ -114,22 +105,5 @@ export function electionDays(elections: readonly Election[]): ElectionDays {
  * `null` for no election.
  */
 export function openingDay(elections: readonly ListedElection[]): string | null {
-	const [first] = statusGroups(elections)
-
-	return first?.elections[0]?.date ?? null
-}
-
-/**
- * The day that the calendar view picks when the reader moves to a month: the
- * first election day of the month, or `null` for a month with no election.
- *
- * @param month - A day of the month, as an ISO date.
- */
-export function monthDay(elections: readonly ListedElection[], month: string): string | null {
-	// The year and the month of an ISO date, such as `2026-10`.
-	const prefix = month.slice(0, 7)
-
-	const days = elections.map((election) => election.date).filter((day) => day.startsWith(prefix))
-
-	return days.sort()[0] ?? null
+	return elections.toSorted(compareElections)[0]?.date ?? null
 }

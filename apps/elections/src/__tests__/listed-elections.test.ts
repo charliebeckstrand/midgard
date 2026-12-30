@@ -4,7 +4,6 @@ import { findElection } from '../elections/registry'
 import { CivicUnavailable } from '../server/civic'
 import { electionResults, isKnownRace, listedElections } from '../server/results'
 import type { NationalRace } from '../types'
-import { statusGroups } from '../utilities/levels'
 import senate from './fixtures/senate.json'
 
 const nationalRace = vi.hoisted(() => vi.fn<(id: number) => Promise<NationalRace>>())
@@ -44,9 +43,10 @@ describe('listedElections', () => {
 			['br', 'unavailable'],
 		])
 
-		expect(statusGroups(listed).at(-1)).toMatchObject({
-			heading: 'Results unavailable',
-			elections: [findElection('2026', 'br', 'general')],
+		expect(listed.at(-1)).toMatchObject({
+			country: 'br',
+			date: '2026-10-04',
+			status: 'unavailable',
 		})
 
 		const election = findElection('2026', 'br', 'general')

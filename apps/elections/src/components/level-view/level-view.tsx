@@ -1,142 +1,187 @@
 'use client'
 
+import { CalendarDays, ListFilter, X } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { Button } from 'ui/button'
 import { Calendar } from 'ui/calendar'
+import {
+	Combobox,
+	ComboboxLabel,
+	ComboboxOption,
+	ComboboxOptions,
+	useComboboxDeferredQuery,
+} from 'ui/combobox'
 import { fromIsoDay, toIsoDay } from 'ui/core'
+import { Drawer, DrawerBody, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
 import { Heading } from 'ui/heading'
-import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
+import { Icon } from 'ui/icon'
+import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
+import { COUNTRIES } from '../../countries'
+import { electionPath } from '../../elections/registry'
 import { useAddressQuery, writeAddress } from '../../hooks/use-address'
-import type { LevelViewKind } from '../../utilities/elections-url'
-import { levelHref, readLevelView } from '../../utilities/elections-url'
 import type { ElectionDays, ListedElection } from '../../utilities/levels'
-import { monthDay, openingDay, statusGroups } from '../../utilities/levels'
+import { openingDay, yearGroups } from '../../utilities/levels'
+import { foldPlace } from '../../utilities/results'
 import type { CountryFlags } from '../election-list'
 import { ElectionDay, ElectionList } from '../election-list'
+import type { LevelPageProps } from '../level-page'
+import { FilterForm, matches } from './filter-form'
 
-/** The list view: the elections in groups of their status. */
-function ListView({
-	elections,
-	flags,
-	days,
-}: {
+type ListProps = {
 	elections: readonly ListedElection[]
 	flags: CountryFlags
 	days: ElectionDays
-}) {
-	return statusGroups(elections).map((group) => (
-		<section key={group.status}>
-			<Stack gap="sm">
-				<Heading level={2}>{group.heading}</Heading>
-
-				<ElectionList elections={group.elections} flags={flags} days={days} />
-			</Stack>
-		</section>
-	))
 }
 
-/**
- * The calendar view: a month in which only an election day can be picked, and
- * under it the elections of the picked day. A day with no election is disabled.
- * A move to another month picks its first election day (`monthDay`), so the
- * elections under the calendar are always of the month that it shows. A month
- * with no election has nothing under it.
- */
-function CalendarView({
-	elections,
-	flags,
-	days,
-}: {
-	elections: readonly ListedElection[]
-	flags: CountryFlags
-	days: ElectionDays
-}) {
-	const [picked, setPicked] = useState(() => openingDay(elections))
-
-	// The view holds the month, so the month and its pick render together. The
-	// focus then enters the days of a new month on the picked day.
-	const [month, setMonth] = useState(() => (picked === null ? undefined : fromIsoDay(picked)))
-
-	const dates = new Set(elections.map((election) => election.date))
-
-	const shown = elections.filter((election) => election.date === picked)
-
+function ElectionOptions({ elections }: Pick<ListProps, 'elections'>) {
+	const query = foldPlace(useComboboxDeferredQuery())
 	return (
-		<Stack gap="lg">
-			<Calendar
-				value={picked === null ? null : fromIsoDay(picked)}
-				onDayClick={(day) => setPicked(toIsoDay(day))}
-				month={month}
-				onMonthChange={(next) => {
-					setMonth(next)
-
-					setPicked(monthDay(elections, toIsoDay(next)))
-				}}
-				isDayDisabled={(day) => !dates.has(toIsoDay(day))}
-				className="w-fit"
-			/>
-
-			{picked === null ? null : (
-				<section>
-					<Stack gap="sm">
-						<Heading level={2}>
-							<ElectionDay date={picked} days={days} />
-						</Heading>
-
-						<ElectionList elections={shown} flags={flags} days={days} />
-					</Stack>
-				</section>
+		<ComboboxOptions
+			items={elections.filter(
+				(election) =>
+					foldPlace(election.name).includes(query) ||
+					foldPlace(COUNTRIES[election.country].name).includes(query),
 			)}
-		</Stack>
+			getKey={electionPath}
+		>
+			{(election) => (
+				<ComboboxOption value={electionPath(election)}>
+					<ComboboxLabel>
+						{COUNTRIES[election.country].name}, {election.name}
+					</ComboboxLabel>
+				</ComboboxOption>
+			)}
+		</ComboboxOptions>
 	)
 }
 
-/**
- * The body of a level page: the compilation of the elections of its scope.
- * Each level page has the same Segment on top, which switches the view. The
- * address holds the view (`?view=calendar`), so a reload or a shared link opens
- * the same view. A switch writes over the history entry, as a switch of the
- * view of a race does.
- *
- * - List: the elections counted now, then those to come, then the past ones.
- * - Calendar: the month of the first of them, in which only an election day
- *   can be picked.
- */
-export function LevelView({
-	elections,
-	flags,
-	days,
-}: {
-	elections: readonly ListedElection[]
-	/** The flag of each country of the elections, which the server renders. */
-	flags: CountryFlags
-	/** The text of each election day, which the server writes (`electionDays`). */
-	days: ElectionDays
-}) {
-	const view = readLevelView(useAddressQuery())
+function YearSearch({ elections }: Pick<ListProps, 'elections'>) {
+	const router = useRouter()
+	return (
+		<Combobox<string>
+			aria-label="Search elections"
+			placeholder="Search elections"
+			value={null}
+			onValueChange={(href) => {
+				if (href !== null) router.push(href)
+			}}
+		>
+			<ElectionOptions elections={elections} />
+		</Combobox>
+	)
+}
+
+function HomeList({ elections, flags, days }: ListProps) {
+	const [panel, setPanel] = useState<'filters' | 'date' | null>(null)
+	const params = useAddressQuery()
+	const filter = {
+		country: params.get('country'),
+		year: params.get('year'),
+		status: params.get('status'),
+	}
+	const count = Object.values(filter).filter(Boolean).length
+	const eligible = elections.filter((election) => matches(election, filter))
+	const dates = new Set(eligible.map((election) => election.date))
+	const date = params.get('date')
+	const selected = date && dates.has(date) ? date : null
+	const start = selected ?? openingDay(eligible)
+	const shown = date ? eligible.filter((election) => election.date === date) : eligible
+
+	function apply(changes: Record<string, string | null>) {
+		const next = new URLSearchParams(params)
+		next.delete('view')
+		for (const [key, value] of Object.entries(changes)) {
+			if (value) next.set(key, value)
+			else next.delete(key)
+		}
+		writeAddress(next.size ? `/?${next}` : '/', 'replace')
+		setPanel(null)
+	}
 
 	return (
 		<>
-			<Segment
-				value={view}
-				// A pick writes the address and shows a different view, so an arrow key
-				// moves only the focus, and Enter or Space picks.
-				activation="manual"
-				onValueChange={(next) =>
-					writeAddress(levelHref(window.location.pathname, next as LevelViewKind), 'replace')
-				}
-			>
-				<SegmentControl aria-label="View">
-					<SegmentItem value="list">List</SegmentItem>
-					<SegmentItem value="calendar">Calendar</SegmentItem>
-				</SegmentControl>
-			</Segment>
+			<Flex align="center" gap="sm" wrap>
+				<Button onClick={() => setPanel('filters')}>
+					<Icon icon={<ListFilter />} />
+					Filters{count ? ` (${count})` : null}
+				</Button>
+				<Button aria-label="Filter by date" disabled={!start} onClick={() => setPanel('date')}>
+					<Icon icon={<CalendarDays />} />
+				</Button>
+				{date ? (
+					<Button variant="plain" aria-label="Clear date" onClick={() => apply({ date: null })}>
+						{selected ? <ElectionDay date={selected} days={days} /> : 'Clear date'}
+						<Icon icon={<X />} />
+					</Button>
+				) : null}
+			</Flex>
 
-			{view === 'list' ? (
-				<ListView elections={elections} flags={flags} days={days} />
-			) : (
-				<CalendarView elections={elections} flags={flags} days={days} />
-			)}
+			<Drawer
+				open={panel === 'filters'}
+				onOpenChange={(open) => {
+					if (!open) setPanel(null)
+				}}
+			>
+				<DrawerPanel height="fit">
+					<DrawerHeader closable>
+						<DrawerTitle>Filters</DrawerTitle>
+					</DrawerHeader>
+					<FilterForm elections={elections} filter={filter} date={date} onApply={apply} />
+				</DrawerPanel>
+			</Drawer>
+			<Drawer
+				open={panel === 'date'}
+				onOpenChange={(open) => {
+					if (!open) setPanel(null)
+				}}
+			>
+				<DrawerPanel height="fit" footer={false}>
+					<DrawerHeader closable>
+						<DrawerTitle>Filter by date</DrawerTitle>
+					</DrawerHeader>
+					<DrawerBody>
+						<Calendar
+							className="mx-auto w-fit"
+							defaultMonth={start ? fromIsoDay(start) : undefined}
+							value={selected ? fromIsoDay(selected) : null}
+							isDayDisabled={(day) => !dates.has(toIsoDay(day))}
+							onDayClick={(day) => apply({ date: toIsoDay(day) })}
+						/>
+					</DrawerBody>
+				</DrawerPanel>
+			</Drawer>
+
+			{shown.length === 0 ? (
+				<Stack gap="sm">
+					No matching elections.
+					<Button onClick={() => apply({ country: null, year: null, status: null, date: null })}>
+						Clear all filters
+					</Button>
+				</Stack>
+			) : null}
+			{yearGroups(shown).map(([year, entries]) => (
+				<section key={year}>
+					<Stack gap="sm">
+						<Heading level={2}>{year}</Heading>
+						<ElectionList elections={entries} flags={flags} days={days} />
+					</Stack>
+				</section>
+			))}
+		</>
+	)
+}
+
+/** Only the home page groups elections. The trail already names the year on the other pages. */
+export function LevelView({ scope, ...list }: ListProps & Pick<LevelPageProps, 'scope'>) {
+	if (scope === 'home') return <HomeList {...list} />
+	return (
+		<>
+			{scope === 'year' && list.elections.length > 3 ? (
+				<YearSearch elections={list.elections} />
+			) : null}
+			<ElectionList {...list} />
 		</>
 	)
 }
