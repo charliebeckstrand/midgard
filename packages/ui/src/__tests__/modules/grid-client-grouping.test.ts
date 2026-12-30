@@ -1,10 +1,11 @@
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { GridColumn, GridColumnFilterState, GridSortState } from '../../modules/grid'
 import { useGridTable } from '../../modules/grid/use-grid-table'
 import type { EngineTransforms } from '../helpers/grid-engine'
 import { engineTable, leafRows, referenceGroups } from '../helpers/grid-engine'
+import { test } from '../helpers/property'
 import { queryGroup, queryValue } from '../helpers/query-arbitrary'
 
 /**

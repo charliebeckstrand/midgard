@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
-import { replayCommand } from '../../../vitest.base.ts'
+import { describe, expect, it, vi } from 'vitest'
+import type { Vitest } from 'vitest/node'
+import { replayCommand, replayReporter } from '../../../vitest.base.ts'
 
 /** The environment of `pnpm run <event>` in ui, as pnpm sets it. */
 function scriptEnv(event: string, extra: Record<string, string> = {}) {
@@ -67,7 +68,7 @@ describe('replayCommand', () => {
 		).toBe('VITEST_SEED=1 pnpm -F ui exec vitest run src/__tests__/components/button.test.tsx')
 	})
 
-	it('leaves out the seed of a run that does not shuffle, and quotes a token for the shell', () => {
+	it('leaves out the seed of a run with no seed, and quotes a token for the shell', () => {
 		expect(
 			replayCommand({
 				argv: ['run', '-t', "Grid's sort"],
@@ -76,5 +77,22 @@ describe('replayCommand', () => {
 				script: undefined,
 			}),
 		).toBe(`pnpm exec vitest run -t 'Grid'\\''s sort'`)
+	})
+})
+
+describe('replayReporter', () => {
+	it('keeps the property seed when the run does not shuffle', async () => {
+		const log = vi.fn()
+
+		const reporter = replayReporter()
+
+		reporter.onInit?.({
+			config: { root: process.cwd(), sequence: { shuffle: false, seed: 0 } },
+			logger: { log },
+		} as unknown as Vitest)
+
+		await reporter.onTestRunEnd?.([], [], 'failed')
+
+		expect(log).toHaveBeenCalledWith(expect.stringContaining('Replay this run: VITEST_SEED=0 '))
 	})
 })

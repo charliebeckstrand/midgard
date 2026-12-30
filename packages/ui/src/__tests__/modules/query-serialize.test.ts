@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
 import type { JsonValue } from '../../components/json-tree'
 import {
@@ -16,6 +16,7 @@ import type {
 	QueryGroup,
 	QueryNode,
 } from '../../modules/query/engine/types'
+import { test } from '../helpers/property'
 
 const nameField: QueryField = { name: 'name', label: 'Name', type: 'text' }
 

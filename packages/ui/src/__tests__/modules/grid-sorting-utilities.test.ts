@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
 import type { SmartSortField } from '../../modules/grid/engine/grid-sort/utilities'
 import {
@@ -10,6 +10,7 @@ import {
 	naturalCollator,
 } from '../../modules/grid/engine/grid-sort/utilities'
 import { mirrorSignature, sortSignature } from '../../modules/grid/engine/grid-table/client-view'
+import { test } from '../helpers/property'
 
 const collator = naturalCollator('en-US')
 

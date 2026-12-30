@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
 import type { JsonValue } from '../../components/json-tree'
 import { isQueryActive } from '../../modules/query/engine/query-active'
@@ -12,6 +12,7 @@ import { createGroup, createRule } from '../../modules/query/engine/query-node'
 import { summarizeQuery } from '../../modules/query/engine/query-summary'
 import type { QueryField, QueryRule } from '../../modules/query/engine/types'
 import { parseNumeric } from '../../utilities/parse-numeric'
+import { test } from '../helpers/property'
 import { queryGroup, queryValue } from '../helpers/query-arbitrary'
 
 /** Whether a query of one rule keeps a row whose cell holds `cell`. */

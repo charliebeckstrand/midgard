@@ -401,6 +401,7 @@ export default defineConfig({
 		// their paths (`split-sequencer.ts`). It shuffles as `RandomSequencer`
 		// does, so `seed` still replays a run.
 		sequence: { ...sequence, sequencer: splitSequencer([]) },
+		globalSetup: ['./src/__tests__/setup/property-seed.ts'],
 		// A run that does not pass prints the command that replays it
 		// (`replayReporter` in `vitest.base.ts`).
 		reporters,

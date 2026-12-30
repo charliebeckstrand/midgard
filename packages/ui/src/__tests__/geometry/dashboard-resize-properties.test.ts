@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect } from 'vitest'
 import type { DashboardCell } from '../../modules/dashboard/engine/dashboard-layout'
 import {
@@ -11,6 +11,7 @@ import {
 import type { DashboardResizeLimits } from '../../modules/dashboard/engine/dashboard-resize'
 import { freeResize, resizeRange } from '../../modules/dashboard/engine/dashboard-resize'
 import { cell } from '../helpers/dashboard-cells'
+import { test } from '../helpers/property'
 
 // The tables of `dashboard-resize.test.ts` hold the documented examples. The
 // properties below read the resize clamp over generated boards and limits.

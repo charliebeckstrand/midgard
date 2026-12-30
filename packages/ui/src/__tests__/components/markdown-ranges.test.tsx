@@ -1,10 +1,11 @@
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { MarkdownRange, MarkdownRangePiece } from '../../components/markdown'
 import { Markdown, useMarkdownRangeText } from '../../components/markdown'
 import { find, rangeWalk, textLines } from '../../components/markdown/markdown-ranges'
 import { renderUI, waitFor } from '../helpers'
+import { test } from '../helpers/property'
 
 /** A range over the first occurrence of `quote` in `source`. */
 function findRange(source: string, quote: string, id = quote): MarkdownRange {

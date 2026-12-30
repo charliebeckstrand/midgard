@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import {
 	columnOrderingFeature,
 	columnPinningFeature,
@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import type { ColumnModel } from '../../modules/grid/engine/grid-column/layout'
 import { columnLayout } from '../../modules/grid/engine/grid-column/layout'
+import { test } from '../helpers/property'
 
 /**
  * The grid resolved its visible columns with TanStack Table before, and the

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
 import { foldText } from '../../core/fold-text'
 import type { GridColumn, GridColumnFilterState } from '../../modules/grid'
@@ -7,6 +7,7 @@ import { filterRowIndices } from '../../modules/grid/engine/grid-filter/filter'
 import { compileSearch } from '../../modules/grid/engine/grid-search/search'
 import { resolveClientView } from '../../modules/grid/engine/grid-table/state'
 import { engineTable } from '../helpers/grid-engine'
+import { test } from '../helpers/property'
 
 /**
  * The grid searches its rows itself, and the engine builds no row model. The

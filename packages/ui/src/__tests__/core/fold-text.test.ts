@@ -1,7 +1,8 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
 import { foldText } from '../../core/fold-text'
+import { test } from '../helpers/property'
 
 describe('foldText', () => {
 	it('removes the accents and lowers the case', () => {

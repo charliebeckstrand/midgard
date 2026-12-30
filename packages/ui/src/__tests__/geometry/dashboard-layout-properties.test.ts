@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect } from 'vitest'
 import type {
 	DashboardCell,
@@ -20,6 +20,7 @@ import {
 } from '../../modules/dashboard/engine/dashboard-layout'
 import { cell } from '../helpers/dashboard-cells'
 import { overlaps } from '../helpers/dashboard-overlaps'
+import { test } from '../helpers/property'
 
 // The tables of `dashboard-layout.test.ts` hold the documented examples. The
 // properties below read the same operations over generated boards.

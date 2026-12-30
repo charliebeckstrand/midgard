@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import type { GeoProjection } from 'd3-geo'
 import { geoAlbersUsa, geoArea, geoOrthographic, geoProjection } from 'd3-geo'
 import { describe, expect, it } from 'vitest'
@@ -32,6 +32,7 @@ import { FLOAT } from '../helpers/geometry/tolerance'
 import { fitProjection } from '../helpers/map-fit'
 import { flatProjector, squareRing } from '../helpers/map-flat'
 import { FIXTURE_GEOJSON, FIXTURE_TOPOLOGY } from '../helpers/map-geography'
+import { test } from '../helpers/property'
 
 /** The spherical area of the lune carries float noise below this bound, in steradians. */
 const STERADIAN_TOLERANCE = 5e-11

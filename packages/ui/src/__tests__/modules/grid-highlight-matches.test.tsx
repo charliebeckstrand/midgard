@@ -1,8 +1,9 @@
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
 import { foldText } from '../../core/fold-text'
 import { highlightMatches } from '../../modules/grid/grid-highlight-utilities'
 import { renderUI } from '../helpers'
+import { test } from '../helpers/property'
 
 /** The texts of the marks that `highlightMatches` puts in `text`. */
 function renderMarks(text: string, query: string): string[] {

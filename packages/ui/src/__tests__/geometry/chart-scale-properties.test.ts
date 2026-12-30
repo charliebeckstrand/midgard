@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
 import {
 	bandBoundaries,
@@ -8,6 +8,7 @@ import {
 	nearestBandIndex,
 } from '../../modules/chart/engine/chart-scale'
 import { FLOAT } from '../helpers/geometry/tolerance'
+import { test } from '../helpers/property'
 
 // `chart-scale.test.ts` holds the properties of the ticks, of the linear map,
 // and of the band centers. The properties below add the band edges and the two

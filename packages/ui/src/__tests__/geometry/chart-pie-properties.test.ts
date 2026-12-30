@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect } from 'vitest'
 import {
 	CALLOUT_CHAR_WIDTH,
@@ -13,6 +13,7 @@ import {
 import type { TextWidth } from '../../modules/chart/engine/chart-text-width'
 import { FLOAT } from '../helpers/geometry/tolerance'
 import { farEdge, leaderPoints } from '../helpers/pie-callouts'
+import { test } from '../helpers/property'
 
 // The tables of `chart-pie-geometry.test.ts` hold the documented examples. The
 // properties below read the sweep, the label radius, and the callouts over

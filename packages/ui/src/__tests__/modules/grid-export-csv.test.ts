@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect } from 'vitest'
 import { rowsToCsv } from '../../modules/grid/engine/grid-export/csv'
 import type { GridColumn } from '../../modules/grid/types'
+import { test } from '../helpers/property'
 
 // `grid-export.test.tsx` holds the documented examples of `rowsToCsv`, beside
 // the export menu it drives. That file renders a Grid, so it runs under jsdom

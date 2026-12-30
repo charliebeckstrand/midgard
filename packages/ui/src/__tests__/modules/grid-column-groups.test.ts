@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fc, test } from '@fast-check/vitest'
+import { fc } from '@fast-check/vitest'
 import { describe, expect, it } from 'vitest'
 import {
 	buildGroupSpans,
@@ -10,6 +10,7 @@ import {
 	settleGroupedReorder,
 } from '../../modules/grid/engine/grid-group/compute'
 import type { GridColumnGroup } from '../../modules/grid/grid-group-types'
+import { test } from '../helpers/property'
 
 const noPin = () => undefined
 
