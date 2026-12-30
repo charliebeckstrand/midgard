@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { expect, it, vi } from 'vitest'
@@ -10,9 +10,11 @@ import { RecordFinderProvider } from '../../components/record-finder'
 import { FOLDERS, makeRecord } from '../fixtures'
 
 /** The connection of the user, which is down until a test brings it back. */
-const connection = vi.hoisted(() => ({ up: false }))
+const connection = vi.hoisted(() => ({ up: false, asked: vi.fn() }))
 
 vi.mock('../../components/record-drawer', async (importActual) => {
+	connection.asked()
+
 	if (!connection.up) throw new Error('No connection.')
 
 	return importActual()
@@ -28,7 +30,7 @@ vi.mock('next/navigation', () => import('../next-address'))
 // (CONVENTIONS §10.14).
 await vi.importActual('../../components/record-drawer')
 
-it('tells that the code of the drawer did not load, and loads it with the next press', async () => {
+it('loads the drawer on touch, reports a failure only on click, and retries', async () => {
 	vi.stubGlobal('requestIdleCallback', vi.fn())
 
 	render(
@@ -43,7 +45,23 @@ it('tells that the code of the drawer did not load, and loads it with the next p
 		</AppProviders>,
 	)
 
-	fireEvent.click(screen.getByRole('link', { name: /In Rainbows/ }))
+	const link = screen.getByRole('link', { name: /In Rainbows/ })
+
+	expect(connection.asked).not.toHaveBeenCalled()
+
+	fireEvent.pointerDown(link, { pointerType: 'touch', isPrimary: true })
+
+	fireEvent.pointerCancel(link)
+
+	await waitFor(() => expect(connection.asked).toHaveBeenCalledOnce())
+
+	expect(window.location.search).toBe('')
+
+	expect(screen.queryByRole('dialog')).toBeNull()
+
+	expect(screen.queryByText("Couldn't open the record.")).toBeNull()
+
+	fireEvent.click(link)
 
 	expect(await screen.findByText("Couldn't open the record.")).toBeInTheDocument()
 

@@ -70,16 +70,20 @@ function NoRecords({ text, children }: { text: string; children: ReactNode }) {
 	)
 }
 
+type OpenRecordProps = RecordDrawerProps & {
+	page: RefObject<HTMLDivElement | null>
+}
+
 /**
  * The drawer of the open record. A record that the address opens is in the
  * server render, so the drawer paints with the page. The hydration then waits
  * for the code of the drawer. On a page that opens with no record, the drawer
  * comes once its code loads.
  */
-function OpenRecord(props: RecordDrawerProps) {
+function OpenRecord({ page, ...props }: OpenRecordProps) {
 	const { toast } = useToast()
 
-	const { module, request } = useIntentLoad(loadDrawer)
+	const { module, request, preload } = useIntentLoad(loadDrawer)
 
 	const open = props.record !== undefined
 
@@ -96,6 +100,21 @@ function OpenRecord(props: RecordDrawerProps) {
 			},
 		),
 	)
+
+	// A finger can reach a record before the idle load. Only the click opens it.
+	useEffect(() => {
+		const root = page.current
+
+		if (!root || module) return
+
+		const prepare = ({ target }: PointerEvent) => {
+			if (target instanceof Element && target.closest('[data-row-index]')) preload()
+		}
+
+		root.addEventListener('pointerdown', prepare, true)
+
+		return () => root.removeEventListener('pointerdown', prepare, true)
+	}, [module, page, preload])
 
 	// The address can open a record before the idle load.
 	useEffect(() => {
@@ -195,6 +214,7 @@ export function Collection({
 		<div ref={page} tabIndex={-1} className="flex min-h-0 grow flex-col outline-none">
 			{/* The drawer is before the records, so the browser parses it before its first paint. */}
 			<OpenRecord
+				page={page}
 				record={openId === null ? undefined : records.find((record) => record.id === openId)}
 				onClose={address.closeRecord}
 			/>
