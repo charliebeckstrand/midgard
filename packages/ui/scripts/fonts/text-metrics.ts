@@ -22,8 +22,8 @@
  * and one value for each pair of classes.
  *
  * The browser sets the optical size from the font size in pixels, so the table
- * shapes each face at an optical size equal to its size. Each face sets
- * tabular figures (`tnum`), as each text that a chart measures does.
+ * shapes each face at an optical size equal to its size. A face sets tabular
+ * figures (`tnum`) unless it asks for proportional figures.
  */
 
 import { create } from 'fontkitten'
@@ -342,16 +342,15 @@ function faceFont(face: Face, { size, weight }: TextFaceSpec): Font {
 	return font
 }
 
-/** The first code point of the private range that {@link glyphShaper} reads as a glyph of the font. */
+/** The first code point of the private range that {@link glyphAdvance} reads as a glyph of the font. */
 const GLYPH_BASE = 0xf0000
 
 /**
- * A function that shapes a sequence of glyphs of `font`, and gives the glyphs
- * with their positions, in font units. It turns off each feature of
- * `substitutions`, so it gives the advance and the kerning of the glyphs as
- * they are.
+ * A function that gives the advance of a sequence of glyphs of `font`, in
+ * font units. It turns off each feature of `substitutions` so that the font
+ * measures the glyphs as they are.
  */
-function glyphShaper(font: Font, substitutions: readonly string[]) {
+function glyphAdvance(font: Font, substitutions: readonly string[]) {
 	const glyphFont = font.subFont()
 
 	const funcs = new FontFuncs()
@@ -375,7 +374,7 @@ function glyphShaper(font: Font, substitutions: readonly string[]) {
 
 		shape(glyphFont, buffer, features)
 
-		return buffer.getGlyphInfosAndPositions()
+		return buffer.getGlyphPositions().reduce((sum, glyph) => sum + glyph.xAdvance, 0)
 	}
 }
 
@@ -396,10 +395,7 @@ function faceRows(
 ): FaceRows {
 	const font = faceFont(face, spec)
 
-	const shapeGlyphs = glyphShaper(font, substitutions)
-
-	const advance = (sequence: number[]) =>
-		shapeGlyphs(sequence).reduce((sum, glyph) => sum + (glyph.xAdvance ?? 0), 0)
+	const advance = glyphAdvance(font, substitutions)
 
 	const advances = glyphs.map((glyph) => advance([glyph]))
 
@@ -546,9 +542,19 @@ export function textMetrics(sfnt: Uint8Array): string {
 
 	const gsubFeatures = [...new Set(gsub.featureList.map(({ tag }) => tag))]
 
-	const faces = faceSpecs.map(
-		([name, spec]) => [name, spec, faceRows(face, spec, glyphs, gsubFeatures)] as const,
-	)
+	// Faces with the same size and weight share measurements. The choice of
+	// figures changes the substitutions, which faceLookups reads for each face.
+	const rowsBySizeAndWeight = new Map<string, FaceRows>()
+
+	const faces = faceSpecs.map(([name, spec]) => {
+		const key = `${spec.size}:${spec.weight}`
+
+		const rows = rowsBySizeAndWeight.get(key) ?? faceRows(face, spec, glyphs, gsubFeatures)
+
+		rowsBySizeAndWeight.set(key, rows)
+
+		return [name, spec, rows] as const
+	})
 
 	const firsts = kerningClasses(
 		glyphs.map((_, i) => faces.map(([, , rows]) => rows.kerning[i]?.join(',')).join('|')),
