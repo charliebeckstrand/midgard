@@ -1,18 +1,15 @@
-import { Heading } from 'ui/heading'
 import { Columns } from 'ui/structure/columns'
 import { Stack } from 'ui/structure/stack'
-import { Text } from 'ui/text'
 import { COUNTRIES } from '../../countries'
 import type { Election } from '../../elections/registry'
 import type { ContestResult } from '../../server/results'
-import { latestCalls } from '../../server/results'
 import { officePath } from '../../utilities/elections-url'
 import { electionStatus } from '../../utilities/levels'
 import { countedRaces, isCalled, isCounting } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
 import { closestRaces, delegations, newestUpdate } from '../../utilities/results'
 import { ClosestRaces } from '../closest-races'
-import { LatestCalls } from '../latest-calls'
+import { LatestCallsSection } from '../latest-calls'
 import { NationalMap, regionRows } from '../national-map'
 import { OfficeCard } from '../office-card'
 import { PageBody } from '../page-frame'
@@ -32,7 +29,7 @@ function openRaces(entries: readonly RaceEntry[]): RaceEntry[] {
  * closest races, and the latest calls while the votes are counted. Every race
  * that is not called is last.
  */
-export async function OverviewView({
+export function OverviewView({
 	election,
 	results,
 }: {
@@ -40,10 +37,7 @@ export async function OverviewView({
 	results: readonly ContestResult[]
 }) {
 	// A country with no call times would show an empty list next to called races.
-	const latest =
-		electionStatus(results) === 'live' && COUNTRIES[election.country].times
-			? await latestCalls(results, 5)
-			: null
+	const showCalls = COUNTRIES[election.country].times && electionStatus(results) === 'live'
 
 	const entries = results.flatMap((result) => result.entries)
 
@@ -90,23 +84,7 @@ export async function OverviewView({
 
 			<ClosestRaces election={election} entries={closestRaces(uncalled, 6)} office />
 
-			{latest === null ? null : (
-				<section>
-					<Stack gap="sm">
-						<Heading level={2}>Latest calls</Heading>
-
-						{latest.incomplete ? (
-							<Text tone="muted" className="text-sm">
-								Some call times are unavailable.
-							</Text>
-						) : null}
-
-						{latest.calls.length > 0 || !latest.incomplete ? (
-							<LatestCalls election={election} calls={latest.calls} />
-						) : null}
-					</Stack>
-				</section>
-			)}
+			{showCalls ? <LatestCallsSection election={election} /> : null}
 
 			<UncalledTable election={election} entries={uncalled} />
 		</PageBody>

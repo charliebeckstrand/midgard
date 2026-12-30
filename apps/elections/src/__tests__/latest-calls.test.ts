@@ -7,6 +7,7 @@ import { latestCalls } from '../server/results'
 import { subregionNames } from '../server/subregion-names'
 import { readEntries } from '../utilities/results'
 import gaSenate from './fixtures/ga-senate.json'
+import governors from './fixtures/governors.json'
 import senate from './fixtures/senate.json'
 
 vi.mock('../server/races', () => ({ race: vi.fn(), nationalRace: vi.fn() }))
@@ -25,6 +26,53 @@ const result = { contest, national: US_READER.readNationalRace(87528, senate, []
 const called = US_READER.readRace(87087, gaSenate, '13', subregionNames('us'))
 
 describe('latestCalls', () => {
+	it('limits simultaneous reads and still finds the last call across both offices', async () => {
+		const governor = midterms && findContest(midterms, 'governor')
+
+		if (governor === undefined) throw new Error('The registry has no governor.')
+
+		const national = US_READER.readNationalRace(87535, governors, [])
+		const offices = [
+			result,
+			{ contest: governor, national, entries: readEntries('us', governor, national) },
+		]
+		const ids = offices.flatMap((office) =>
+			office.entries.filter((entry) => entry.called).map((entry) => entry.raceId),
+		)
+
+		let pending = 0
+		let peak = 0
+
+		vi.mocked(race)
+			.mockClear()
+			.mockImplementation(async (id) => {
+				pending += 1
+				peak = Math.max(peak, pending)
+
+				await Promise.resolve()
+
+				pending -= 1
+
+				const at = id === ids.at(-1) ? '2026-11-06T02:00:00.000Z' : '2026-11-05T02:00:00.000Z'
+
+				return { ...called, id, calledAt: { at, locale: 'en', text: at } }
+			})
+
+		const latest = await latestCalls(offices, 5)
+
+		expect(peak).toBeLessThanOrEqual(8)
+
+		expect(peak).toBeGreaterThan(1)
+
+		expect(race).toHaveBeenCalledTimes(ids.length)
+
+		expect(latest.incomplete).toBe(false)
+
+		expect(latest.calls).toHaveLength(5)
+
+		expect(latest.calls[0]?.entry.raceId).toBe(ids.at(-1))
+	})
+
 	it('sorts the available calls before taking the newest when a race fails', async () => {
 		const [first, second, third] = entries.filter((entry) => entry.called)
 

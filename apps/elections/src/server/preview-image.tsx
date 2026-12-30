@@ -9,7 +9,7 @@ import { findRegionById } from '../elections/regions'
 import type { Contest, Election } from '../elections/registry'
 import { delegations, subregionWinner } from '../utilities/results'
 import { PREVIEW_SIZE } from './preview'
-import { regionOffices } from './region'
+import { officeSubregions, regionOffices } from './region'
 import { contestResult, electionResults } from './results'
 import { countryPaths, subregionPaths } from './shape-paths'
 
@@ -77,10 +77,15 @@ export async function regionImage(election: Election, region: Region): Promise<R
 
 	if (!raced) notFound()
 
+	return grayRegion(region)
+}
+
+/** A gray preview needs the outlines alone, even for a state with many districts. */
+function grayRegion(region: Region): ImageResponse {
 	const shapes = subregionPaths(region)
 
 	return drawMap({
-		country: election.country,
+		country: region.country,
 		shapes,
 		winners: new Map([...shapes.paths.keys()].map((id) => [id, null])),
 	})
@@ -96,20 +101,21 @@ export async function regionOfficeImage(
 	contest: Contest,
 	region: Region,
 ): Promise<Response> {
-	const [office] = await regionOffices([await contestResult(election.country, contest)], region)
+	const [office] = regionOffices([await contestResult(election.country, contest)], region)
 
 	if (office === undefined) notFound()
 
 	const called = office.entries.every((entry) => entry.called)
 
+	if (!called) return grayRegion(region)
+
+	const subregions = await officeSubregions(office)
+
 	return drawMap({
 		country: election.country,
 		shapes: subregionPaths(region),
 		winners: new Map(
-			office.subregions.map((subregion) => [
-				subregion.id,
-				called ? subregionWinner(region.country, subregion) : null,
-			]),
+			subregions.map((subregion) => [subregion.id, subregionWinner(region.country, subregion)]),
 		),
 	})
 }

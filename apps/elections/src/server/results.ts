@@ -6,9 +6,10 @@ import type { NationalRace } from '../types'
 import type { ListedElection } from '../utilities/levels'
 import { compareElections, electionStatus } from '../utilities/levels'
 import { winningCandidate } from '../utilities/race-math'
-import type { OfficeRaces, RaceCall, RaceEntry } from '../utilities/results'
+import type { CallList, OfficeRaces, RaceCall, RaceEntry } from '../utilities/results'
 import { readEntries } from '../utilities/results'
 import { optionalRead } from './civic'
+import { raceDetails } from './race-details'
 import { nationalRace, race } from './races'
 
 /** The results of one contest: its national race and the race of each region. */
@@ -74,18 +75,21 @@ export async function isKnownRace(election: Election, id: number): Promise<boole
  *
  * @param results - The results of the contests of the election.
  * @param count - The most calls to give.
+ * @param signal - Stops new reads when the browser leaves the overview.
  */
 export async function latestCalls(
 	results: readonly ContestResult[],
 	count: number,
-): Promise<{ calls: RaceCall[]; incomplete: boolean }> {
+	signal?: AbortSignal,
+): Promise<CallList> {
 	const called = results
 		.filter((result) => result.contest.depth === 'region')
 		.flatMap((result) => result.entries)
 		.filter((entry) => entry.called)
 
-	const calls = await Promise.all(
-		called.map(async (entry): Promise<RaceCall | null> => {
+	const calls = await raceDetails(
+		called,
+		async (entry): Promise<RaceCall | null> => {
 			const read = await optionalRead(race(entry.raceId))
 
 			if (read === null) return null
@@ -95,7 +99,8 @@ export async function latestCalls(
 			if (winner === undefined || read.calledAt === null) return null
 
 			return { entry, winner, at: read.calledAt.at }
-		}),
+		},
+		signal,
 	)
 
 	const timed = calls.filter((call) => call !== null)

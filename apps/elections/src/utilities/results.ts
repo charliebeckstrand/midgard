@@ -130,6 +130,9 @@ export type RaceCall = {
 	at: string
 }
 
+/** The newest calls that have times, and whether some call times could not be read. */
+export type CallList = { calls: RaceCall[]; incomplete: boolean }
+
 /** The name of a race without its office: `Georgia`, or `Georgia 6th District`. */
 export function entryName(entry: Pick<RaceEntry, 'region' | 'district'>): string {
 	return entry.district === null

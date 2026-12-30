@@ -2,16 +2,60 @@
 
 import { usePathname } from 'next/navigation'
 import { inPlaceClick } from 'shared/in-place-click'
+import { Heading } from 'ui/heading'
 import { List, ListDescription, ListItem, ListLabel } from 'ui/list'
+import { Stack } from 'ui/structure/stack'
 import { Swatch } from 'ui/swatch'
 import { Text } from 'ui/text'
 import { TimeAgo } from 'ui/time-ago'
 import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
+import { useLatestCalls } from '../../queries/view-queries'
 import { districtName, drawerHref } from '../../utilities/elections-url'
 import { surname } from '../../utilities/race-math'
 import type { RaceCall, RaceEntry } from '../../utilities/results'
 import { entryKey, entryStep } from '../../utilities/results'
+import { RetryAlert } from '../retry-alert'
+
+/** The overview can show the national totals and closest races while the call times load. */
+export function LatestCallsSection({ election }: { election: Election }) {
+	const read = useLatestCalls(election)
+
+	const latest = read.data
+
+	if (latest === null) return null
+
+	return (
+		<section>
+			<Stack gap="sm">
+				<Heading level={2}>Latest calls</Heading>
+
+				{read.isLoadingError ? (
+					<RetryAlert
+						description="The calls did not load."
+						error={{ onRetry: () => void read.refetch(), retrying: read.isFetching }}
+					/>
+				) : null}
+
+				{read.isPending ? (
+					<Text tone="muted" className="text-sm">
+						Loading calls…
+					</Text>
+				) : null}
+
+				{latest?.incomplete ? (
+					<Text tone="muted" className="text-sm">
+						Some call times are unavailable.
+					</Text>
+				) : null}
+
+				{latest && (latest.calls.length > 0 || !latest.incomplete) ? (
+					<LatestCalls election={election} calls={latest.calls} />
+				) : null}
+			</Stack>
+		</section>
+	)
+}
 
 /**
  * The race of a call with its office, under the winner: `Virginia Senate`, or

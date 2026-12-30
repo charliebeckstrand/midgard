@@ -167,9 +167,13 @@ describe('the picture of a preview', () => {
 
 		stubRaces({ region: uncall })
 
+		vi.mocked(race).mockClear()
+
 		expect(await markupText(regionOfficeImage(midterms, senateContest, ga))).not.toMatch(
 			/absolute text-(blue|red)-600/,
 		)
+
+		expect(race).not.toHaveBeenCalled()
 	})
 
 	it('gives a 404 for a state or an office with no race', async () => {

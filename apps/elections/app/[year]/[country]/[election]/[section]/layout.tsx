@@ -18,7 +18,7 @@ import { OVERVIEW, officeItems, pageTitle } from '@/utilities/trail'
  * and each office with a race in the region. As in the layout of the election,
  * the view of the current page shows, and the other views stay mounted and
  * hidden, so a switch between the offices of the region shows a view that is
- * already rendered. A page holds only its Drawer.
+ * already rendered. The visible map reads its own county results. A page holds only its Drawer.
  */
 export default async function SectionLayout({
 	params,
@@ -33,7 +33,7 @@ export default async function SectionLayout({
 
 	const { election, region } = section
 
-	const offices = await regionOffices(await electionResults(election), region)
+	const offices = regionOffices(await electionResults(election), region)
 
 	if (offices.length === 0) notFound()
 
