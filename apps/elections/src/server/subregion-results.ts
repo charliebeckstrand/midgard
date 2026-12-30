@@ -4,7 +4,7 @@ import type { OfficeRaces } from '../utilities/results'
 import { regionRaces } from '../utilities/results'
 import { raceDetails } from './race-details'
 import { race } from './races'
-import { subregions } from './subregions'
+import { subregionLabel } from './subregion-names'
 
 /** The number of candidates of a race that the overview of a subregion shows. */
 const LEADERS = 2
@@ -27,11 +27,9 @@ export async function subregionResults(
 ): Promise<SubregionResults | null> {
 	signal?.throwIfAborted()
 
-	const subregion = subregions(region.country).find(
-		(held) => held.id === id && held.parent === region.key,
-	)
+	const name = subregionLabel(region.country, region.id, id)
 
-	if (subregion === undefined) return null
+	if (name === undefined) return null
 
 	const entries = regionRaces(await readOffices(), region).flatMap((office) => office.entries)
 
@@ -55,5 +53,5 @@ export async function subregionResults(
 		{ signal },
 	)
 
-	return { id, name: subregion.name, races: races.flat() }
+	return { id, name, races: races.flat() }
 }
