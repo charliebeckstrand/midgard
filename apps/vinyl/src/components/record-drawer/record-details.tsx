@@ -13,7 +13,7 @@ import type { VinylFolder, VinylRecord } from '../../types'
 import { AlbumBody } from '../album-panel'
 import { ReadTracks, RecordFacts, RecordView } from '../record-view'
 
-/** The rating of the user. A press on a star saves it at once. After failure, the rating follows the collection read. */
+/** The rating of the user. A press on a star starts a save. After failure, the rating follows the collection read. */
 function OwnRating({ record }: { record: VinylRecord }) {
 	const save = useSaveRecord()
 

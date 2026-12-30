@@ -5,6 +5,7 @@ import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { saveRecord } from '../../api/records-api'
 import { EditDrawer } from '../../components/edit-drawer'
+import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { makeCover, makeRecord } from '../fixtures'
 
@@ -28,8 +29,12 @@ beforeEach(() => {
 function setup(shown: VinylRecord = record) {
 	const onClose = vi.fn()
 
+	const client = new QueryClient()
+
+	client.setQueryData(recordKeys.list, [shown])
+
 	render(
-		<QueryClientProvider client={new QueryClient()}>
+		<QueryClientProvider client={client}>
 			<UIProvider>
 				<EditDrawer record={shown} onClose={onClose} />
 			</UIProvider>

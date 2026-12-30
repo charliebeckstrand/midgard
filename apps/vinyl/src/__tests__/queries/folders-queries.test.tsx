@@ -3,12 +3,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { createFolder, fetchFolders, renameFolder } from '../../api/folders-api'
+import { createFolder, fetchFolders, removeFolder, renameFolder } from '../../api/folders-api'
 import { fetchRecords, moveRecords } from '../../api/records-api'
 import {
 	folderKeys,
 	useAddFolder,
 	useMoveRecords,
+	useRemoveFolder,
 	useRenameFolder,
 	useRestoreFolder,
 } from '../../queries/folders-queries'
@@ -21,6 +22,7 @@ vi.mock('../../api/records-api', () => ({ fetchRecords: vi.fn(), moveRecords: vi
 vi.mock('../../api/folders-api', () => ({
 	createFolder: vi.fn(),
 	fetchFolders: vi.fn(),
+	removeFolder: vi.fn(),
 	renameFolder: vi.fn(),
 }))
 
@@ -34,6 +36,8 @@ beforeEach(() => {
 	vi.mocked(createFolder).mockReset().mockResolvedValue(attic)
 
 	vi.mocked(fetchFolders).mockReset().mockResolvedValue(FOLDERS)
+
+	vi.mocked(removeFolder).mockReset().mockResolvedValue()
 
 	vi.mocked(renameFolder).mockReset().mockResolvedValue()
 
@@ -198,3 +202,78 @@ it('moves a long list in parts, and keeps the parts that moved after a failure',
 	// Some records of the last part can be in the folder, so the list is old.
 	expect(client.getQueryState(recordKeys.list)?.isInvalidated).toBe(true)
 })
+
+it('deletes a folder after a move and remembers only the records that stayed in it', async () => {
+	const leaving = { ...loose, folderId: office.id }
+	const staying = makeRecord({ id: 'staying', folderId: office.id })
+
+	const { hook, placed } = setup(
+		() => ({ move: useMoveRecords(), remove: useRemoveFolder() }),
+		[leaving, staying],
+	)
+
+	await act(async () => {
+		const moved = hook.current.move.mutateAsync({ records: [leaving], folderId: living.id })
+		const removed = hook.current.remove.mutateAsync(office)
+
+		await moved
+		expect(await removed).toEqual([staying])
+	})
+
+	expect(moveRecords).toHaveBeenNthCalledWith(1, [leaving], living.id)
+
+	expect(moveRecords).toHaveBeenNthCalledWith(2, [staying], null)
+
+	expect(removeFolder).toHaveBeenCalledExactlyOnceWith(office.id)
+
+	expect(placed()).toEqual([living.id, undefined])
+})
+
+it.each(['add', 'restore'] as const)(
+	'waits for an earlier move before a folder %s',
+	async (kind) => {
+		let answer: () => void = () => {}
+
+		vi.mocked(moveRecords).mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					answer = resolve
+				}),
+		)
+
+		const { hook, placed } = setup(() => ({
+			move: useMoveRecords(),
+			add: useAddFolder(),
+			restore: useRestoreFolder(),
+		}))
+
+		let moved: Promise<unknown> | undefined
+		let folder: Promise<unknown> | undefined
+
+		act(() => {
+			moved = hook.current.move.mutateAsync({ records: [loose], folderId: office.id })
+			folder = hook.current[kind].mutateAsync({ name: attic.name, records: [loose] })
+		})
+
+		await waitFor(() => expect(moveRecords).toHaveBeenCalledExactlyOnceWith([loose], office.id))
+
+		expect(createFolder).not.toHaveBeenCalled()
+
+		await act(async () => {
+			answer()
+			await Promise.all([moved, folder])
+		})
+
+		expect(createFolder).toHaveBeenCalledExactlyOnceWith(attic.name)
+
+		if (kind === 'add') {
+			expect(moveRecords).toHaveBeenLastCalledWith([{ ...loose, folderId: office.id }], attic.id)
+
+			expect(placed()).toEqual([attic.id])
+		} else {
+			expect(moveRecords).toHaveBeenCalledOnce()
+
+			expect(placed()).toEqual([office.id])
+		}
+	},
+)

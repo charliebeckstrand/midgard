@@ -5,7 +5,14 @@ import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fetchRelease } from '../../api/catalog-api'
-import { createRecord, fetchRecords, removeRecords, saveRecord } from '../../api/records-api'
+import {
+	createRecord,
+	fetchRecords,
+	moveRecords,
+	removeRecords,
+	saveRecord,
+} from '../../api/records-api'
+import { useMoveRecords } from '../../queries/folders-queries'
 import {
 	recordKeys,
 	useAddRecord,
@@ -14,6 +21,7 @@ import {
 	useRemoveRecords,
 	useSaveRecord,
 } from '../../queries/records-queries'
+import type { VinylRecord } from '../../types'
 import { makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('../../api/catalog-api', () => ({ fetchRelease: vi.fn() }))
@@ -21,6 +29,7 @@ vi.mock('../../api/catalog-api', () => ({ fetchRelease: vi.fn() }))
 vi.mock('../../api/records-api', () => ({
 	createRecord: vi.fn(),
 	fetchRecords: vi.fn(),
+	moveRecords: vi.fn(),
 	removeRecords: vi.fn(),
 	saveRecord: vi.fn(),
 }))
@@ -31,6 +40,8 @@ beforeEach(() => {
 	vi.mocked(fetchRelease).mockReset().mockResolvedValue(makeRelease())
 
 	vi.mocked(createRecord).mockReset().mockResolvedValue('new')
+
+	vi.mocked(moveRecords).mockReset().mockResolvedValue()
 
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
 
@@ -52,6 +63,7 @@ function setup() {
 			client: useQueryClient(),
 			records: useRecords(initial).data,
 			add: useAddRecord().mutateAsync,
+			move: useMoveRecords().mutateAsync,
 			remove: useRemoveRecords().mutateAsync,
 			save: useSaveRecord().mutateAsync,
 		}
@@ -251,9 +263,301 @@ it('sends one save at a time, so the last press stays', async () => {
 
 	await act(async () => answers[0]?.())
 
-	await waitFor(() => expect(saveRecord).toHaveBeenLastCalledWith(old, { rating: 2 }))
+	await waitFor(() =>
+		expect(saveRecord).toHaveBeenLastCalledWith({ ...old, rating: 4 }, { rating: 2 }),
+	)
 
 	await act(async () => answers[1]?.())
 
 	await waitFor(() => expect(read().records[0]?.rating).toBe(2))
 })
+
+it('saves and removes a copy from its present folder, not the folder of an old drawer', async () => {
+	const { read, visit } = setup()
+
+	visit()
+
+	const moved = { ...old, folderId: 'office' }
+
+	await act(async () => {
+		read().client.setQueryData(recordKeys.list, [moved])
+		await read().save({ record: old, change: { notes: 'A gift' } })
+	})
+
+	expect(saveRecord).toHaveBeenCalledExactlyOnceWith(moved, { notes: 'A gift' })
+
+	await act(() => read().remove([old]))
+
+	expect(removeRecords).toHaveBeenCalledExactlyOnceWith([{ ...moved, notes: 'A gift' }])
+})
+
+it('waits for a move before a save or a removal of the copy', async () => {
+	const answers: (() => void)[] = []
+
+	vi.mocked(moveRecords).mockImplementation(() => new Promise((resolve) => answers.push(resolve)))
+
+	const { read, visit } = setup()
+
+	visit()
+
+	let moved: Promise<unknown> | undefined
+	let saved: Promise<unknown> | undefined
+	let removed: Promise<unknown> | undefined
+
+	act(() => {
+		moved = read().move({ records: [old], folderId: 'office' })
+		saved = read().save({ record: old, change: { notes: 'A gift' } })
+		removed = read().remove([old])
+	})
+
+	await waitFor(() => expect(moveRecords).toHaveBeenCalledExactlyOnceWith([old], 'office'))
+
+	expect(saveRecord).not.toHaveBeenCalled()
+
+	expect(removeRecords).not.toHaveBeenCalled()
+
+	await act(async () => {
+		answers[0]?.()
+		await Promise.all([moved, saved, removed])
+	})
+
+	expect(saveRecord).toHaveBeenCalledExactlyOnceWith(
+		{ ...old, folderId: 'office' },
+		{ notes: 'A gift' },
+	)
+
+	expect(removeRecords).toHaveBeenCalledExactlyOnceWith([
+		{ ...old, folderId: 'office', notes: 'A gift' },
+	])
+})
+
+it('reads the list after a failed move before the next save', async () => {
+	const moved = { ...old, folderId: 'office' }
+
+	vi.mocked(moveRecords).mockRejectedValue(new Error('busy'))
+
+	vi.mocked(fetchRecords).mockResolvedValue([moved])
+
+	const { read, visit } = setup()
+
+	visit()
+
+	await act(async () => {
+		const move = read().move({ records: [old], folderId: 'office' })
+		const save = read().save({ record: old, change: { notes: 'A gift' } })
+
+		await expect(move).rejects.toThrow('busy')
+		await save
+	})
+
+	expect(saveRecord).toHaveBeenCalledExactlyOnceWith(moved, { notes: 'A gift' })
+})
+
+it('reads the list after the first part of a move while an earlier read runs', async () => {
+	const records = [
+		old,
+		...Array.from({ length: 10 }, (_, index) => makeRecord({ id: String(index) })),
+	]
+
+	const firstPart = records.map((record, index) =>
+		index < 10 ? { ...record, folderId: 'office' } : { ...record, notes: 'From another device' },
+	)
+
+	let answerRead: (records: VinylRecord[]) => void = () => {}
+	let answerMove: () => void = () => {}
+
+	vi.mocked(fetchRecords)
+		.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					answerRead = resolve
+				}),
+		)
+		.mockResolvedValueOnce(firstPart)
+
+	vi.mocked(moveRecords)
+		.mockResolvedValueOnce()
+		.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					answerMove = resolve
+				}),
+		)
+
+	const { read, visit } = setup()
+
+	visit()
+
+	const { client } = read()
+
+	act(() => {
+		client.setQueryData(recordKeys.list, records)
+	})
+
+	let refresh: Promise<unknown> | undefined
+	let move: Promise<unknown> | undefined
+	let save: Promise<unknown> | undefined
+
+	act(() => {
+		refresh = client.refetchQueries({ queryKey: recordKeys.list, exact: true })
+	})
+
+	await waitFor(() => expect(fetchRecords).toHaveBeenCalledOnce())
+
+	act(() => {
+		move = read().move({ records, folderId: 'office' })
+		save = read().save({ record: old, change: { notes: 'A gift' } })
+	})
+
+	await waitFor(() => expect(moveRecords).toHaveBeenCalledTimes(2))
+
+	await waitFor(() => expect(fetchRecords).toHaveBeenCalledTimes(2))
+
+	await waitFor(() => expect(client.getQueryData(recordKeys.list)).toEqual(firstPart))
+
+	await act(async () => {
+		answerRead(records)
+		await refresh
+		answerMove()
+		await Promise.all([move, save])
+	})
+
+	expect(saveRecord).toHaveBeenCalledExactlyOnceWith(
+		{ ...old, folderId: 'office' },
+		{ notes: 'A gift' },
+	)
+
+	expect(client.getQueryData(recordKeys.list)).toEqual(
+		firstPart.map((record) =>
+			record.id === old.id ? { ...record, notes: 'A gift' } : { ...record, folderId: 'office' },
+		),
+	)
+})
+
+it.each(['save', 'remove'] as const)(
+	'reads the list again after a %s while an earlier read runs',
+	async (kind) => {
+		let answer: (records: VinylRecord[]) => void = () => {}
+
+		const other = makeRecord({ id: 'other' })
+
+		const later = { ...other, notes: 'From another device' }
+
+		const stored = kind === 'save' ? [{ ...old, notes: 'A gift' }, later] : [later]
+
+		vi.mocked(fetchRecords)
+			.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						answer = resolve
+					}),
+			)
+			.mockResolvedValueOnce(stored)
+
+		const { read, visit } = setup()
+
+		visit()
+
+		const { client } = read()
+
+		act(() => {
+			client.setQueryData(recordKeys.list, [old, other])
+		})
+
+		let refresh: Promise<unknown> | undefined
+
+		act(() => {
+			refresh = client.refetchQueries({ queryKey: recordKeys.list, exact: true })
+		})
+
+		await waitFor(() => expect(fetchRecords).toHaveBeenCalledOnce())
+
+		await act(async () => {
+			if (kind === 'save') await read().save({ record: old, change: { notes: 'A gift' } })
+			else await read().remove([old])
+		})
+
+		await waitFor(() => expect(fetchRecords).toHaveBeenCalledTimes(2))
+
+		await act(async () => {
+			answer([old, other])
+			await refresh
+		})
+
+		await waitFor(() => expect(client.getQueryData(recordKeys.list)).toEqual(stored))
+	},
+)
+
+it.each(['before', 'after'] as const)(
+	'keeps the read after a failed move with a save %s an add ends',
+	async (when) => {
+		let answerAdd: (id: string) => void = () => {}
+		let answerRead: (records: VinylRecord[]) => void = () => {}
+
+		vi.mocked(createRecord).mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					answerAdd = resolve
+				}),
+		)
+
+		vi.mocked(moveRecords).mockRejectedValue(new Error('busy'))
+
+		vi.mocked(fetchRecords).mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					answerRead = resolve
+				}),
+		)
+
+		const { read, visit } = setup()
+
+		visit()
+
+		let add: Promise<unknown> | undefined
+		let save: Promise<unknown> | undefined
+
+		act(() => {
+			add = read().add({ releaseId: 'united' })
+		})
+
+		await waitFor(() => expect(createRecord).toHaveBeenCalledOnce())
+
+		await act(async () => {
+			await expect(read().move({ records: [old], folderId: 'office' })).rejects.toThrow('busy')
+		})
+
+		await waitFor(() => expect(fetchRecords).toHaveBeenCalledOnce())
+
+		const submit = () =>
+			act(() => {
+				save = read().save({ record: old, change: { notes: 'A gift' } })
+			})
+
+		if (when === 'before') {
+			submit()
+
+			await waitFor(() => expect(read().client.isMutating()).toBe(2))
+		}
+
+		await act(async () => {
+			answerAdd('new')
+			await add
+		})
+
+		expect(read().client.getQueryState(recordKeys.list)?.isInvalidated).toBe(true)
+
+		if (when === 'after') submit()
+
+		expect(saveRecord).not.toHaveBeenCalled()
+
+		const moved = { ...old, folderId: 'office' }
+
+		await act(async () => {
+			answerRead([moved])
+			await save
+		})
+
+		expect(saveRecord).toHaveBeenCalledExactlyOnceWith(moved, { notes: 'A gift' })
+	},
+)

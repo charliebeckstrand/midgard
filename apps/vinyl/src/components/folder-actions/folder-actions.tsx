@@ -11,7 +11,6 @@ import {
 	useRemoveFolder,
 	useRestoreFolder,
 } from '../../queries/folders-queries'
-import { useHeldRecords } from '../../queries/records-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
 import { NO_FOLDER, folderName, recordsIn } from '../../utilities/folders'
 import { succeeds } from '../../utilities/succeeds'
@@ -49,8 +48,6 @@ export function FolderActionsProvider({ children }: { children: ReactNode }) {
 	const { folderId: openId, showFolder, showAll } = useCollectionAddress()
 
 	const folders = useHeldFolders() ?? []
-
-	const records = useHeldRecords() ?? []
 
 	const { mutateAsync: move } = useMoveRecords()
 
@@ -99,9 +96,9 @@ export function FolderActionsProvider({ children }: { children: ReactNode }) {
 	const deleteFolder = async (folder: VinylFolder) => {
 		const { id, name } = folder
 
-		const held = recordsIn(id, records)
+		const held = await remove(folder).catch(() => undefined)
 
-		if (!(await succeeds(remove({ folder, records: held })))) return
+		if (held === undefined) return
 
 		// The page of the folder is gone.
 		if (openId === id) showAll()

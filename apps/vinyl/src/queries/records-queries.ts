@@ -54,6 +54,26 @@ export function readHeldRecords(client: QueryClient): Promise<VinylRecord[]> {
 	})
 }
 
+/** A move, a save, or a removal of existing records runs before the next one starts. */
+export const recordWriteScope = { id: 'record-write' }
+
+/**
+ * Discogs finds a copy by its present folder, not the folder of an old menu or form.
+ * If the list has no such copy, the request uses the old reference and Discogs can refuse it.
+ */
+export async function readPresentRecords(
+	client: QueryClient,
+	records: readonly VinylRecord[],
+): Promise<VinylRecord[]> {
+	if (records.length === 0) return []
+
+	const held = await readHeldRecords(client)
+
+	const present = new Map(held.map((record) => [record.id, record]))
+
+	return records.map((record) => present.get(record.id) ?? record)
+}
+
 /** The records that the collection holds now, for a component outside it, such as the search (see {@link useHeld}). */
 export function useHeldRecords(): VinylRecord[] | undefined {
 	return useHeld(useListKey(), useServerLists()?.records.data)
@@ -127,7 +147,7 @@ function changed(record: VinylRecord, { record: saved, change }: RecordSave): Vi
 
 /**
  * Changes some fields of a record, on Discogs and in the cached list. One save
- * runs at a time, so the last press on the stars is the one that stays.
+ * runs at a time, so the last press on the stars is the one that stays. Each one waits for earlier moves and removals.
  * A save can fail after Discogs writes some fields. On failure, an open collection reads the list again.
  *
  * @param inlineError - Whether the caller shows the error of a save. Else a toast shows it.
@@ -136,9 +156,13 @@ export function useSaveRecord({ inlineError = false }: { inlineError?: boolean }
 	const client = useQueryClient()
 
 	return useMutation({
-		scope: { id: 'save-record' },
+		scope: recordWriteScope,
 		meta: { inlineError },
-		mutationFn: ({ record, change }: RecordSave) => saveRecord(record, change),
+		mutationFn: async ({ record, change }: RecordSave) => {
+			const [present = record] = await readPresentRecords(client, [record])
+
+			await saveRecord(present, change)
+		},
 		onSuccess: (_result, save) => {
 			client.setQueryData<VinylRecord[]>(recordKeys.list, (records) =>
 				records?.map((held) => changed(held, save)),
@@ -153,8 +177,9 @@ export function useRemoveRecords() {
 	const client = useQueryClient()
 
 	return useMutation({
-		mutationFn: (records: readonly VinylRecord[]) =>
-			sendInParts(records, removeRecords, (removed) => {
+		scope: recordWriteScope,
+		mutationFn: async (records: readonly VinylRecord[]) =>
+			sendInParts(await readPresentRecords(client, records), removeRecords, (removed) => {
 				const ids = new Set(removed.map(({ id }) => id))
 
 				client.setQueryData<VinylRecord[]>(recordKeys.list, (held) =>
