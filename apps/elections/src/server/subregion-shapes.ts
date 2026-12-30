@@ -13,7 +13,7 @@ import { namedSubregions } from './subregion-features'
 const PLACES = 100
 
 /** The key of a region across the countries. */
-const regionKey = ({ country, id }: Region) => `${country}:${id}`
+export const regionKey = ({ country, id }: Region) => `${country}:${id}`
 
 /**
  * The subregions of a region from the atlas of its country, such as the counties

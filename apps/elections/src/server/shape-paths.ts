@@ -11,7 +11,8 @@ import {
 	ringsPath,
 	shapeBounds,
 } from '../utilities/atlas-shapes'
-import { subregionCollection } from './subregion-shapes'
+import { cacheByKey } from './cache-by-key'
+import { regionKey, subregionCollection } from './subregion-shapes'
 
 /** The shapes of a map as SVG path data, for a picture that no browser draws. */
 export type ShapePaths = {
@@ -83,8 +84,10 @@ function shiftFeature(shape: MapFeature, distance: number): MapFeature {
 /**
  * The regions of a country, such as the states of the US. The atlases of a
  * country with more than one cover the same land, so they are side by side.
+ * The atlas changes only with a release. Each preview uses the same paths
+ * and gives them the colors of its own results.
  */
-export function countryPaths(country: CountryCode): ShapePaths {
+export const countryPaths = cacheByKey(String, (country: CountryCode): ShapePaths => {
 	const features: MapFeature[] = []
 
 	let start: number | null = null
@@ -106,9 +109,10 @@ export function countryPaths(country: CountryCode): ShapePaths {
 	}
 
 	return shapePaths({ type: 'FeatureCollection', features })
-}
+})
 
-/** The subregions of a region, such as the counties of a state. */
-export function subregionPaths(region: Region): ShapePaths {
-	return shapePaths(subregionCollection(region))
-}
+/** The paths that the previews of a region and its offices share, such as the counties of a state. */
+export const subregionPaths = cacheByKey(
+	regionKey,
+	(region: Region): ShapePaths => shapePaths(subregionCollection(region)),
+)
