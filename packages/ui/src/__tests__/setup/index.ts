@@ -1,8 +1,9 @@
 import '@testing-library/jest-dom/vitest'
-import { act, cleanup, configure } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, inject, vi } from 'vitest'
 import { DEFAULT_FOOTER_SELECTOR } from '../../core/panel/base'
 import { releaseIntersection } from '../helpers/intersection-stub'
+import { settleAct, trackedAct } from '../helpers/pending-act'
 import { installSingletonResets } from '../helpers/reset-singletons'
 import { installResidueGuard } from '../helpers/residue'
 import { restoreClock, restoreDoubles } from '../helpers/restore-test-state'
@@ -80,7 +81,11 @@ function runLeftTimers(): void {
 	if (vi.isFakeTimers()) vi.runAllTimers()
 }
 
-afterEach(async () => {
+afterEach(async ({ signal }) => {
+	// A timeout ends the test before an axe scan or the cleanup between
+	// property examples has left act. An unmount opens another act scope.
+	if (signal.aborted) await settleAct()
+
 	// Before `cleanup`, so a timer spy cannot outlive the fake clock it wraps.
 	restoreDoubles()
 
@@ -123,7 +128,7 @@ afterEach(async () => {
 	// This wait keeps each load in the case that started it. The wait is in
 	// `act`, because a root that a case makes and unmounts itself can still be
 	// mounted when its case failed.
-	await act(() => vi.dynamicImportSettled())
+	await trackedAct(() => vi.dynamicImportSettled())
 
 	// `userEvent.setup()` puts a clipboard stub on the navigator. user-event
 	// registers the hooks that reset and remove the stub when its module loads,
