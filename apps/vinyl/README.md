@@ -95,7 +95,8 @@ A card at the bottom of the page has the first three covers, a count of the othe
 Where the page shows covers, those of the card have the same size, so the browser has most of them.
 When the user selects each record of a page with more than three, the card has empty sleeves in place of the covers.
 The card slides in from the bottom of the screen, and out again.
-The selection ends with "Done", with a move or a removal of the records, and with a change of the filter, the folder, or the artist.
+The selection ends with "Done" or with a change of the filter, the folder, or the artist.
+A successful move or removal ends only the selection that started it.
 It stays when the user lets go of the last record.
 
 The first fact of an album of the catalog is the choice of its pressing (`src/components/release-drawer/pressing-field.tsx`).

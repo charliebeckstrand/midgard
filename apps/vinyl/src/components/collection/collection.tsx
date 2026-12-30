@@ -2,7 +2,15 @@
 
 import { AnimatePresence } from 'motion/react'
 import type { ReactNode } from 'react'
-import { lazy, useDeferredValue, useEffect, useEffectEvent, useRef, useState } from 'react'
+import {
+	lazy,
+	useDeferredValue,
+	useEffect,
+	useEffectEvent,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from 'react'
 import type { Seed } from 'shared/queries'
 import { Button } from 'ui/button'
 import { cn } from 'ui/core'
@@ -203,10 +211,20 @@ export function Collection({
 
 	useIdleLoad(loadGrid)
 
-	const selection = useRecordSelection(
-		shown,
-		JSON.stringify([address.artistId, address.folderId, filter]),
-	)
+	const selectionPage = JSON.stringify([address.artistId, address.folderId, filter])
+
+	const selection = useRecordSelection(shown, selectionPage)
+
+	const selectingOn = useRef<string | undefined>(undefined)
+
+	useLayoutEffect(() => {
+		// Return focus only when the card closes on the same page.
+		if (!selection.active && selectingOn.current === selectionPage) {
+			page.current?.focus({ preventScroll: true })
+		}
+
+		selectingOn.current = selection.active ? selectionPage : undefined
+	}, [selection.active, selectionPage])
 
 	useA11yAnnouncements(
 		selection.active ? `${formatRecordCount(selection.records.length)} selected` : undefined,
@@ -215,13 +233,6 @@ export function Collection({
 	if (records.length === 0) return <EmptyCollection />
 
 	const isFiltered = Object.keys(filter).length > 0
-
-	const endSelection = () => {
-		// The card goes with its buttons, so the focus goes to the box that stays.
-		page.current?.focus({ preventScroll: true })
-
-		selection.clear()
-	}
 
 	const total = formatRecordCount(all.length)
 
@@ -252,7 +263,7 @@ export function Collection({
 							selection={selection}
 							total={shown.length}
 							inList={inList}
-							onClear={endSelection}
+							onClear={selection.clear}
 						/>
 					)}
 				</AnimatePresence>
