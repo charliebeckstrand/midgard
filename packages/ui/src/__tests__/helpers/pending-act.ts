@@ -4,7 +4,7 @@ import { act } from '@testing-library/react'
 // must close before cleanup opens another scope on that queue.
 const pending = new Set<Promise<unknown>>()
 
-/** Runs a scan or an import wait in act and keeps its promise for cleanup. */
+/** Runs async work in act and keeps its promise until the work settles. */
 export async function trackedAct<T>(run: () => Promise<T>): Promise<T> {
 	const result = Promise.resolve(act(run))
 

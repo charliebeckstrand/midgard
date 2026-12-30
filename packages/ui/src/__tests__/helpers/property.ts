@@ -29,7 +29,7 @@ function guard<T>(store: fc.PluginStore): fc.PluginInstance<T> {
 	}
 }
 
-fc.installGlobalPlugin((_, store) => guard(store), 'pre')
+fc.installGlobalPlugin((_: number, store: fc.PluginStore) => guard(store), 'pre')
 
 /** Gives both guards the signal of the test that started the run. */
 export function untilAbort(signal: () => AbortSignal | undefined): fc.UniversalPlugin {
