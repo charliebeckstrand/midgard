@@ -6,7 +6,7 @@ import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchRelease } from '../../api/catalog-api'
-import { removeRecords, saveRecord } from '../../api/records-api'
+import { fetchRecords, removeRecords, saveRecord } from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
 // The first record that opens starts the first load of the drawer. A cold load is slow, so the
@@ -401,10 +401,12 @@ it('has the stars in line with their term, and under it in a list that is too na
 	)
 })
 
-it('saves a press on a star at once, and gives the old rating back when the save fails', async () => {
+it('saves a press on a star at once, and gives the old rating back when Discogs did not save it', async () => {
 	let refuse = (_: Error) => {}
 
 	vi.mocked(saveRecord).mockReturnValue(new Promise((_, reject) => (refuse = reject)))
+
+	vi.mocked(fetchRecords).mockResolvedValueOnce([rainbows, blues])
 
 	window.history.replaceState(null, '', '/?record=r1')
 

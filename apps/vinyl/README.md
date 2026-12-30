@@ -122,6 +122,7 @@ Discogs rates the release and not the copy, so two copies of a pressing have one
 The form is in `src/components/edit-drawer`, and it has only the two conditions and the notes, which are the three fields that Discogs gives each collection.
 It sends only the fields that the user changed since the form opened.
 Discogs has no request that clears a condition, so the form can change a saved one but not clear it.
+After a failed save, an open collection reads its list again, because Discogs can write some fields before the failure.
 
 An edit of many records sends 10 in each request of the browser (`src/queries/in-parts.ts`), and Discogs gets one request for each record.
 The limit of Discogs holds, so an edit of more than about 40 records takes longer than a minute.

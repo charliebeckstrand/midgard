@@ -174,6 +174,28 @@ it('reads the list again after a removal that fails, because some of it can be d
 	await waitFor(() => expect(ids()).toEqual([]))
 })
 
+it('reads the fields that Discogs saved before a save failed', async () => {
+	vi.mocked(saveRecord).mockRejectedValue(new Error('busy'))
+
+	const saved = { ...old, mediaCondition: 'VG+' } as const
+
+	vi.mocked(fetchRecords).mockResolvedValue([saved])
+
+	const { read, visit } = setup()
+
+	visit()
+
+	await act(async () => {
+		await expect(
+			read().save({ record: old, change: { mediaCondition: 'VG+', notes: 'A gift' } }),
+		).rejects.toThrow('busy')
+	})
+
+	await waitFor(() => expect(read().records).toEqual([saved]))
+
+	expect(fetchRecords).toHaveBeenCalledTimes(1)
+})
+
 it('keeps an added record for a visit after Back', async () => {
 	const { read, ids, leave, visit } = setup()
 
