@@ -44,6 +44,8 @@ One race of a state gives its counties.
 Brazil has one national race for the Senate and one for the governors, but each of the two gives only the votes of the parties.
 It names no candidate and no winner, so the reader of Brazil also reads the race of each state, and counts the seats from the winners there.
 It reads them from civicAPI and not from the cache of each race, whose entry can be old already.
+Each national race reads up to 14 of the 27 states at a time.
+The runoffs start with the national race and have their own reads.
 
 A runoff is a race of its own in civicAPI.
 The registry names the runoff of each region that has one (`runoffs`).
@@ -325,7 +327,7 @@ A link to an election prefetches the shell and its code before the click.
 
 A build does not fail when civicAPI is down.
 When a read gets no answer, an answer after 15 s, or an answer that is not OK, the cache keeps the failure for one minute at most.
-The limit of 15 s is well under the 54 s that a prerender gives a cache fill.
+In Brazil, the national read and two rounds of state reads can use 45 s of the 54 s for a cache fill.
 Each failure writes one warning with its cause, so the build log names each race that the build left out.
 A prerender leaves out an entry with this short life, so the static shell of each page that reads the race has no results, and the page reads them on a request.
 A page that needs the missing results for its totals shows the error page.

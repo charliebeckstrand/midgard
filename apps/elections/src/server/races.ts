@@ -7,6 +7,7 @@ import type { NationalRace, Race } from '../types'
 import type { CountedRace } from '../utilities/race-math'
 import { countedRaces, isCounting } from '../utilities/race-math'
 import { CivicUnavailable, fetchRace } from './civic'
+import { raceDetails } from './race-details'
 import type { CountryReader, RegionRead } from './readers/types'
 import { applyCountryRunoff, applyRunoffs } from './runoffs'
 import { subregionNames } from './subregion-names'
@@ -136,7 +137,11 @@ async function readNational(id: number): Promise<Read<NationalRace>> {
 
 	const reader = countryReader(id, readCountry(id, read.raw))
 
-	const reads = await Promise.all(reader.regionRaceIds(read.raw).map(readRegionRace))
+	// The aggregate and two rounds of 15 s leave 9 s of the 54 s for a cache
+	// fill. Fourteen workers can read all 27 states of Brazil in two rounds.
+	const reads = await raceDetails(reader.regionRaceIds(read.raw), readRegionRace, {
+		concurrency: 14,
+	})
 
 	const races: RegionRead[] = []
 

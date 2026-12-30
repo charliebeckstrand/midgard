@@ -119,3 +119,13 @@ it('starts no more districts after the browser cancels a map', async () => {
 
 	expect(race).toHaveBeenCalledOnce()
 })
+
+it('reads no call times after the browser cancels the overview', async () => {
+	const cancelled = new Request(request, { signal: AbortSignal.abort() })
+
+	await expect(calls(cancelled, { params: Promise.resolve(params) })).rejects.toMatchObject({
+		name: 'AbortError',
+	})
+
+	expect(race).not.toHaveBeenCalled()
+})

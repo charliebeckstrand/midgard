@@ -100,7 +100,7 @@ export async function latestCalls(
 
 			return { entry, winner, at: read.calledAt.at }
 		},
-		signal,
+		{ signal },
 	)
 
 	const timed = calls.filter((call) => call !== null)
