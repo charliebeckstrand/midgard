@@ -20,6 +20,7 @@ import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
 import { useElectionsRaces } from '../../queries/race-queries'
 import { useSubregions } from '../../queries/region-queries'
+import type { SearchReads } from '../../queries/search-reads'
 import { leaders, marginLabel, voteLeader, winningCandidate } from '../../utilities/race-math'
 import type { LinkGroup, SearchGroup, SearchRow } from '../../utilities/race-search'
 import { electionsSearchGroups, searchGroups } from '../../utilities/race-search'
@@ -113,45 +114,57 @@ function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
 	)
 }
 
-/** Whether a read of the search goes on or failed. */
-type ReadState = { loading: boolean; failed: boolean }
+/** A failure takes precedence so a slow read cannot block Retry. */
+function searchFailure(places: SearchReads, races?: SearchReads): string | null {
+	if (races?.retry && places.retry) return "Couldn't load all races and places"
 
-/** What the last row of a search tells: its text, and whether a read still goes on. */
-type LoadStatus = { text: string; loading: boolean }
+	if (races?.retry) return "Couldn't load every race"
 
-/** The status of the races and the places of a search, or `null` once each has loaded. */
-function loadStatus(places: ReadState, races?: ReadState): LoadStatus | null {
-	if (races?.loading) return { text: 'Loading races…', loading: true }
-
-	if (places.loading) return { text: 'Loading places…', loading: true }
-
-	if (races?.failed) return { text: "Couldn't load every race", loading: false }
-
-	return places.failed ? { text: "Couldn't load every place", loading: false } : null
+	return places.retry ? "Couldn't load every place" : null
 }
 
-/**
- * The last row of the results, for a query: it tells that places or races still
- * load or did not load. Without it, the search says that a place or a race does
- * not exist. A load shows as dots, and only a screen reader gets its text. The row
- * is no command, so the highlight skips it, and a live region speaks its text.
- */
-function LoadStatusRow({ query, status }: { query: string; status: LoadStatus | null }) {
-	const shown = query.trim() === '' ? null : status
+/** The last row of the search. Retry keeps the query and the focus in the field. */
+function LoadStatusRow({
+	query,
+	places,
+	races,
+}: {
+	query: string
+	places: SearchReads
+	races?: SearchReads
+}) {
+	const failure = searchFailure(places, races)
 
-	useA11yAnnouncements(shown?.text)
+	const loading = races?.loading ? 'Loading races…' : places.loading ? 'Loading places…' : null
 
-	return shown === null ? null : (
+	const searched = query.trim() !== ''
+
+	useA11yAnnouncements(searched ? (failure ?? loading) : null)
+
+	if (!searched) return null
+
+	if (failure !== null) {
+		return (
+			<CommandPaletteItem
+				closeOnAction={false}
+				onAction={() => {
+					races?.retry?.()
+					places.retry?.()
+				}}
+			>
+				<CommandPaletteText>
+					<CommandPaletteLabel>Retry</CommandPaletteLabel>
+					<CommandPaletteDescription>{failure}</CommandPaletteDescription>
+				</CommandPaletteText>
+			</CommandPaletteItem>
+		)
+	}
+
+	return loading === null ? null : (
 		<CommandPaletteNote>
-			{shown.loading ? (
-				<>
-					<Loading variant="dots" aria-hidden="true" />
+			<Loading variant="dots" aria-hidden="true" />
 
-					<span className="sr-only">{shown.text}</span>
-				</>
-			) : (
-				<CommandPaletteDescription>{shown.text}</CommandPaletteDescription>
-			)}
+			<span className="sr-only">{loading}</span>
 		</CommandPaletteNote>
 	)
 }
@@ -193,7 +206,7 @@ function SearchResults({ election }: { election: Election }) {
 				</CommandPaletteGroup>
 			))}
 
-			<LoadStatusRow query={query} status={loadStatus(places)} />
+			<LoadStatusRow query={query} places={places} />
 		</>
 	)
 }
@@ -252,7 +265,7 @@ function ElectionsResults({ elections }: { elections: readonly Election[] }) {
 				</CommandPaletteGroup>
 			))}
 
-			<LoadStatusRow query={query} status={loadStatus(places, read)} />
+			<LoadStatusRow query={query} places={places} races={read} />
 		</>
 	)
 }
