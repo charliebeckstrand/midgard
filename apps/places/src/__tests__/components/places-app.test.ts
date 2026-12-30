@@ -118,6 +118,7 @@ describe('PlacesApp', () => {
 		renderApp('')
 
 		expect(screen.getByRole('button', { name: 'Search' })).toHaveAttribute('data-variant', 'flush')
+
 		expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull()
 	})
 
