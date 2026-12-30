@@ -15,6 +15,9 @@
 				"vitest.base.ts",
 				"vitest.browser.config.ts",
 				"$TURBO_ROOT$/vitest.shared.mts",
+				"$TURBO_ROOT$/.biome/plugins/no-deep-main-file-import.grit",
+				"$TURBO_ROOT$/.biome/plugins/no-api-above-browser-floor.grit",
+				"$TURBO_ROOT$/.browserslistrc",
 				"tsconfig.json",
 				"$TURBO_ROOT$/tsconfig.base.json",
 				"package.json"
@@ -121,6 +124,7 @@
 			"inputs": [
 				"dist/docs/**",
 				"src/__tests__/docs-build/**",
+				"src/__tests__/setup/shard.ts",
 				"src/__tests__/setup/split-sequencer.ts",
 				"scripts/docs/build.ts",
 				"scripts/docs/page-renderer.ts",

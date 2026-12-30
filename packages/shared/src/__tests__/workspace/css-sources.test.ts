@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import {
@@ -11,7 +11,8 @@ import {
 	appEntries,
 	graphSources,
 	sourcesText,
-} from '../../scripts/sources/css'
+} from '../../../scripts/sources/css'
+import { workspaceRoot } from './roots'
 
 // `scripts/sources/css.ts` writes the Tailwind sources of `shared` and
 // `ui` for each app: each file of the import graph of the app, from esbuild. A
@@ -25,9 +26,9 @@ import {
 // reaches and the breakpoint maps in the syntax trees of the app. The file must
 // take out none of them.
 // The test reads the apps, `ui/src`, and the stylesheet of `ui`, so they are
-// inputs of the test tasks of this package (`turbo.json`).
+// inputs of `test:workspace` in `turbo.json`.
 
-const APPS_DIR = fileURLToPath(new URL('../../../../apps', import.meta.url))
+const APPS_DIR = join(workspaceRoot, 'apps')
 
 const APPS = readdirSync(APPS_DIR).filter((name) =>
 	existsSync(join(APPS_DIR, name, 'package.json')),

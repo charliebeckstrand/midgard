@@ -39,7 +39,7 @@ For `next build`, the file names each file of `shared/src` and `ui/src` that the
 It also takes out the breakpoint classes of `ui/tailwind.css` that the app cannot make.
 The script finds the breakpoints of the app from the keys of its maps, so write a responsive prop as a map with literal keys, such as `{ initial: 1, md: 2 }`.
 For `next dev`, it names all of `shared/src` and `ui/src`, so a new import gets its classes with no new run.
-`src/__tests__/css-sources.test.ts` holds the list of each app to its import graph, and fails when the file takes out a class that the app can make.
+`src/__tests__/workspace/css-sources.test.ts` holds the list of each app to its import graph, and fails when the file takes out a class that the app can make.
 
 ## 2. The server of the app images
 
@@ -71,14 +71,15 @@ Node runs each script, with no other runner.
 
 The `unit` project of Vitest holds the tests of this package.
 The `workspace` project holds the tests in `src/__tests__/workspace/`, which read more than one package.
-They hold the rules of `ui` on its consumers: the apps, `auth`, and `shared`.
+They check the Tailwind sources of each app and the rules of `ui` on its consumers.
 They also check the files of the repository: the rule documents, the citations of CLAUDE.md and CONVENTIONS, the line of each sentence of the Markdown, the Biome plugins, the Dockerfile pins, the commitlint rule for Dependabot headers, and the release age of the dependencies.
 Each `inputs` list of the `check-types` task names `vitest.shared.mts`, because `tsc` checks that file in each package (`check-types-input-boundary.test.ts`).
 A check that has a half in `ui` has the same file name as the check of `ui`, and the check of `ui` gives the reason of the rule.
 
 The checks read the source with the readers that `ui` exports from `ui/scripts/source/*`.
 `ui` does not know its consumers (CONVENTIONS.md §1.3), so a check of a consumer goes here, not in `ui`.
-The `test:workspace` task of turbo runs the project with the files of the repository as its inputs, so an edit to an app does not clear the cache of `unit`.
+The `test:workspace` task of Turbo takes the files of the repository as inputs.
+An edit to the source of an app leaves the cache of `unit` in place.
 
 ## 5. Consumers
 

@@ -2,27 +2,6 @@
 	"$schema": "https://v2-11-7.turborepo.dev/schema.json",
 	"extends": ["//"],
 	"tasks": {
-		"test": {
-			"inputs": [
-				"src/**",
-				"app/**",
-				"scripts/**",
-				"*.ts",
-				"$TURBO_ROOT$/vitest.shared.mts",
-				"tsconfig.json",
-				"$TURBO_ROOT$/tsconfig.base.json",
-				"$TURBO_ROOT$/tsconfig.nextjs.json",
-				"package.json",
-				"$TURBO_ROOT$/apps/*/package.json",
-				"$TURBO_ROOT$/apps/**/*.{ts,tsx,mts,cts}",
-				"!$TURBO_ROOT$/apps/*/.next/**",
-				"!$TURBO_ROOT$/apps/*/node_modules/**",
-				"$TURBO_ROOT$/packages/ui/package.json",
-				"$TURBO_ROOT$/packages/ui/src/**",
-				"$TURBO_ROOT$/packages/ui/scripts/**",
-				"$TURBO_ROOT$/packages/ui/styles/tailwind.css"
-			]
-		},
 		"test:workspace": {
 			"dependsOn": ["^build"],
 			"inputs": [
@@ -33,34 +12,19 @@
 				"$TURBO_ROOT$/.github/actions/**",
 				"$TURBO_ROOT$/.claude/{agents,hooks,rules,skills}/**",
 				"$TURBO_ROOT$/{Dockerfile,Dockerfile.*,commitlint.config.mjs,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,renovate.json,turbo.json}",
+				"$TURBO_ROOT$/apps/*/package.json",
+				"$TURBO_ROOT$/apps/*/tsconfig.json",
 				"$TURBO_ROOT$/apps/*/turbo.json",
 				"$TURBO_ROOT$/biome.json",
 				"$TURBO_ROOT$/lefthook.yml",
 				"$TURBO_ROOT$/.biome/plugins/**",
-				"$TURBO_ROOT$/apps/**/*.{ts,tsx,mts,cts,md,css}",
+				"$TURBO_ROOT$/apps/**/*.{ts,tsx,mts,mtsx,cts,ctsx,js,jsx,mjs,mjsx,cjs,cjsx,md,css}",
 				"!$TURBO_ROOT$/apps/*/.next/**",
 				"!$TURBO_ROOT$/apps/*/node_modules/**",
 				"$TURBO_ROOT$/packages/*/{src,scripts}/**",
 				"$TURBO_ROOT$/packages/*/*.{ts,md,json,css}",
 				"$TURBO_ROOT$/packages/*/docs/**",
 				"$TURBO_ROOT$/packages/ui/styles/**"
-			]
-		},
-		"test:changed": {
-			"inputs": [
-				"$TURBO_DEFAULT$",
-				"!$TURBO_ROOT$/**/*.md",
-				"$TURBO_ROOT$/package.json",
-				"$TURBO_ROOT$/{apps,packages}/**/{package.json,vite.config.*,vitest.config.*}",
-				"!$TURBO_ROOT$/**/node_modules/**",
-				"!$TURBO_ROOT$/apps/*/.next/**",
-				"$TURBO_ROOT$/tsconfig.base.json",
-				"$TURBO_ROOT$/tsconfig.nextjs.json",
-				"$TURBO_ROOT$/vitest.shared.mts",
-				"$TURBO_ROOT$/apps/**/*.{ts,tsx,mts,cts}",
-				"$TURBO_ROOT$/packages/ui/src/**",
-				"$TURBO_ROOT$/packages/ui/scripts/**",
-				"$TURBO_ROOT$/packages/ui/styles/tailwind.css"
 			]
 		}
 	}
