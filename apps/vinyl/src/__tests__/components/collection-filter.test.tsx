@@ -250,8 +250,10 @@ it('has no columns to manage while no row shows', async () => {
 
 	fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
 
-	// In `act`, React renders the whole Grid before the check, with no time limit of its own.
-	await act(() => vi.dynamicImportSettled())
+	// Wait for the Grid only. The idle loads of the page can still be in progress.
+	await act(async () => {
+		await import('../../components/record-grid')
+	})
 
 	expect(screen.getByRole('button', { name: 'Columns' })).toBeInTheDocument()
 })

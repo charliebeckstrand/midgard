@@ -224,8 +224,10 @@ describe('a shared page', () => {
 
 		setup()
 
-		// In `act`, React renders the whole Grid before the check, with no time limit of its own.
-		await act(() => vi.dynamicImportSettled())
+		// Wait for the Grid only. The idle loads of the page can still be in progress.
+		await act(async () => {
+			await import('../../components/record-grid')
+		})
 
 		const grid = screen.getByRole('grid', { name: 'Records' })
 
