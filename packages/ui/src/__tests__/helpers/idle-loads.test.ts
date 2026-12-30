@@ -163,11 +163,14 @@ describe('waitForIdleLoads', () => {
 		checkCleanup()
 	})
 
-	it('rejects when the quiet timer fires first but the wait resumes at the deadline', async () => {
+	it('rejects when the quiet timer fires first but the wait resumes at the deadline', async ({
+		signal,
+	}) => {
 		const { tab, checkCleanup } = makePage()
 		const wait = waitForIdleLoads(tab, { limit: 501 })
 
 		await vi.advanceTimersByTimeAsync(0)
+		signal.throwIfAborted()
 
 		// Fire the quiet timer, then move the clock before the promise resumes.
 		vi.advanceTimersByTime(500)
