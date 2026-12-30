@@ -2,11 +2,12 @@
 
 import { render } from '@testing-library/react'
 import { createElement as h } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { RegionIcon } from '../components/region-icon'
 import { COUNTRIES } from '../countries'
 import type { Region } from '../elections/regions'
-import { findRegion } from '../elections/regions'
+import { findRegion, findRegionById } from '../elections/regions'
+import * as shapes from '../utilities/atlas-shapes'
 
 /** The icon of a state: its box, the points of its path, and the count of its parts. */
 const drawn = (region: Region) => {
@@ -29,6 +30,40 @@ const drawn = (region: Region) => {
 }
 
 describe('RegionIcon', () => {
+	it('reuses an outline across searches and keeps the same id in two countries apart', () => {
+		const georgia = findRegionById('us', '13')
+		const amazonas = findRegionById('br', '13')
+
+		if (!georgia || !amazonas) throw new Error('The registry has no Georgia or Amazonas.')
+
+		const first = drawn(georgia)
+		const other = drawn(amazonas)
+
+		expect(other.points.length).toBeGreaterThan(0)
+
+		expect(other.points).not.toEqual(first.points)
+
+		const decode = vi.spyOn(shapes, 'atlasFeatures')
+		const path = vi.spyOn(shapes, 'ringsPath')
+		const again = drawn({ ...georgia })
+
+		expect(again.points).toEqual(first.points)
+
+		expect(decode.mock.calls.length).toBe(0)
+
+		expect(path.mock.calls.length).toBe(0)
+	})
+
+	it('shows no icon for an id that the atlas does not have', () => {
+		const georgia = findRegion('us', 'ga')
+
+		if (georgia === undefined) throw new Error('The registry has no Georgia.')
+
+		const { container } = render(h(RegionIcon, { region: { ...georgia, id: 'missing' } }))
+
+		expect(container).toBeEmptyDOMElement()
+	})
+
 	it.each(COUNTRIES.us.regions)('draws $name to the edges of its box', (region) => {
 		const { left, top, width, height, points } = drawn(region)
 
