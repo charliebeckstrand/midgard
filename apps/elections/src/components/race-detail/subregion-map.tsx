@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import { MapPlat } from 'ui/modules/map'
 import { COUNTRIES } from '../../countries'
@@ -47,6 +47,30 @@ const NO_ROWS: SubregionRow[] = []
 const subregionDetail = (row: SubregionRow) => row.detail
 
 /**
+ * MapPlat fits the map again when its features change. Keep the same collection
+ * while only the votes change. The shapes are in atlas order, even when the
+ * results come in a different order.
+ */
+function useStableGeography(next: MapFeatureCollection | null) {
+	const [current, setCurrent] = useState(next)
+
+	if (current === next) return current
+
+	if (
+		current !== null &&
+		next !== null &&
+		current.features.length === next.features.length &&
+		current.features.every((shape, index) => shape === next.features[index])
+	) {
+		return current
+	}
+
+	setCurrent(next)
+
+	return next
+}
+
+/**
  * The subregions of a race on a map of its region, colored by the party that
  * leads each subregion. A district race draws only the subregions of the
  * district. A click on a subregion opens it. A subregion with no result is
@@ -80,16 +104,19 @@ export function SubregionMap({
 
 	// The shapes of the subregions of the race: all of the region, or the
 	// subregions of a district.
-	const geography = useMemo(() => {
+	const collection = useMemo(() => {
 		if (shapes.data === undefined) return null
 
 		if (subregions === undefined) return whole ? shapes.data : null
 
-		return {
-			...shapes.data,
-			features: shapes.data.features.filter((shape) => raced.has(String(shape.id))),
-		}
+		const features = shapes.data.features.filter((shape) => raced.has(String(shape.id)))
+
+		return features.length === shapes.data.features.length
+			? shapes.data
+			: { ...shapes.data, features }
 	}, [shapes.data, subregions, raced, whole])
+
+	const geography = useStableGeography(collection)
 
 	const present = new Set(rows.map((row) => row.winner))
 
