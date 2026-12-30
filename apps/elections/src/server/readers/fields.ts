@@ -47,8 +47,24 @@ export function text(value: unknown, path: string): string {
 }
 
 export function count(value: unknown, path: string): number {
-	if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
-		throw new CivicShapeError(`${path} is not a number.`)
+	if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+		throw new CivicShapeError(`${path} must be a nonnegative safe integer.`)
+	}
+
+	return value
+}
+
+export function raceId(value: unknown, path: string): number {
+	if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) {
+		throw new CivicShapeError(`${path} must be a positive safe integer.`)
+	}
+
+	return value
+}
+
+export function percent(value: unknown, path: string): number {
+	if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100) {
+		throw new CivicShapeError(`${path} must be a number from 0 to 100.`)
 	}
 
 	return value
@@ -124,7 +140,7 @@ function readCandidate(country: CountryCode, value: unknown, path: string): Cand
 		party,
 		slot: partySlot(country, party),
 		votes: count(raw.votes, `${path}.votes`),
-		percent: count(raw.percent, `${path}.percent`),
+		percent: percent(raw.percent, `${path}.percent`),
 		winner: flag(raw.winner, `${path}.winner`),
 		incumbent: flag(raw.incumbent, `${path}.incumbent`),
 	}
@@ -151,8 +167,8 @@ export function readRegionRace(
 ): RegionRace {
 	return {
 		key,
-		raceId: count(row.election_id, `${path}.election_id`),
-		reporting: count(row.percent_reporting, `${path}.percent_reporting`),
+		raceId: raceId(row.election_id, `${path}.election_id`),
+		reporting: percent(row.percent_reporting, `${path}.percent_reporting`),
 		candidates: readCandidates(country, row.candidates, `${path}.candidates`),
 		seats,
 		firstRound: null,
@@ -233,7 +249,7 @@ export function readSubregions(
 
 		if (found === null) continue
 
-		const reporting = count(row.percent_reporting, `${at}.percent_reporting`)
+		const reporting = percent(row.percent_reporting, `${at}.percent_reporting`)
 
 		const subregion: RegionResult = {
 			...found,

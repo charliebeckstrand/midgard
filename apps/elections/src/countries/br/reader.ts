@@ -3,7 +3,9 @@ import {
 	CivicShapeError,
 	count,
 	foldName,
+	percent,
 	raceDay,
+	raceId,
 	readCandidates,
 	readRegionRace,
 	record,
@@ -90,8 +92,14 @@ const NO_WINNERS: ReadonlySet<string> = new Set()
 const readRace = createRaceReader({
 	country: 'br',
 	special: () => false,
-	// A runoff gives no count of seats, and it fills one.
-	seats: (raw) => (isPresident(raw) ? 0 : count(raw.seats ?? 1, 'race.seats')),
+	seats: (raw) => {
+		if (isPresident(raw)) return 0
+
+		// A runoff for governor gives no count of seats and fills one.
+		if (raw.election_type === 'Governor' && raw.seats === undefined) return 1
+
+		return count(raw.seats, 'race.seats')
+	},
 	winners: (id, candidates, seats) =>
 		seats === 0 ? NO_WINNERS : winnerNames(id, candidates, seats),
 	place: readMunicipality,
@@ -111,7 +119,7 @@ function regionRaceIds(value: unknown): number[] {
 	return Object.entries(regions).map(([key, region]) => {
 		const path = `race.region_results.${key}`
 
-		return count(record(region, path).election_id, `${path}.election_id`)
+		return raceId(record(region, path).election_id, `${path}.election_id`)
 	})
 }
 
@@ -165,7 +173,7 @@ function readPresident(id: number, raw: Json): NationalRace {
 		updated: text(raw.last_updated, 'race.last_updated'),
 		parties: [],
 		whole: {
-			reporting: count(raw.percent_reporting, 'race.percent_reporting'),
+			reporting: percent(raw.percent_reporting, 'race.percent_reporting'),
 			candidates: markWinners(candidates, winnerNames(id, candidates, 1)),
 			seats: 1,
 			firstRound: null,

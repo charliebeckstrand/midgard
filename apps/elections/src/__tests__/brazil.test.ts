@@ -94,6 +94,36 @@ describe('the regions of Brazil', () => {
 })
 
 describe('the reader of Brazil', () => {
+	it('rejects a zero race id before it asks for the races of the states', async () => {
+		const state = { ...senate.region_results.mato_grosso, election_id: 0 }
+
+		const raw = { ...senate, region_results: { ...senate.region_results, mato_grosso: state } }
+
+		const fetch = vi.fn(async () => Response.json(raw))
+
+		vi.stubGlobal('fetch', fetch)
+
+		await expect(contestResult('br', office('senate'))).rejects.toThrow(
+			'race.region_results.mato_grosso.election_id',
+		)
+
+		expect(fetch).toHaveBeenCalledTimes(1)
+	})
+
+	it.each([1.5, null, undefined])('rejects a Senate seat count of %s', (seats) => {
+		const raw = { ...saoPauloSenate, seats }
+
+		expect(() => BR_READER.readRace(130923, raw, '35', names)).toThrow('race.seats')
+	})
+
+	it('distinguishes an absent seat count from null in a runoff for governor', () => {
+		const read = (raw: unknown) => BR_READER.readRace(162820, raw, '12', names)
+
+		expect(read(acreRunoff).seats).toBe(1)
+
+		expect(() => read({ ...acreRunoff, seats: null })).toThrow('race.seats')
+	})
+
 	it('calls a Senate race for the winner of each of its two seats', () => {
 		const read = BR_READER.readRace(130923, saoPauloSenate, '35', names)
 

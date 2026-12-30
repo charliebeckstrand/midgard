@@ -31,6 +31,12 @@ The server of the app is the only reader.
 A reader fails closed: an answer without a field that the screens need throws, and the error page shows it.
 A skipped row would change a total with no sign.
 
+The readers accept only nonnegative safe integers for votes and seats, and only positive safe integers for race ids.
+A percentage of votes or of reporting can include a fraction and must be from 0 to 100.
+In Brazil, a race for governor without a seat count fills one seat.
+An invalid number gives its field path in the error message.
+If a complete answer is not JSON, the error message gives the race id.
+
 A national race of civicAPI gives an office: the race of each state or district, and the seats of each party.
 The US has three.
 One race of a state gives its counties.

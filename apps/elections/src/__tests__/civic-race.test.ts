@@ -303,6 +303,57 @@ describe('readRace', () => {
 		).toThrow(/incumbent/)
 	})
 
+	it.each([-1, 0.5, Number.MAX_SAFE_INTEGER + 1, '1', null])(
+		'rejects a vote count of %s',
+		(votes) => {
+			const raw = { ...ga06, candidates: [{ ...ga06.candidates[0], votes }] }
+
+			expect(() => US_READER.readRace(87078, raw, '13', subregionNames('us'))).toThrow(
+				'race.candidates[0].votes',
+			)
+		},
+	)
+
+	it.each([-0.1, 100.01, Number.NaN, Number.POSITIVE_INFINITY, '50'])(
+		'rejects a candidate share of %s',
+		(percent) => {
+			const raw = { ...ga06, candidates: [{ ...ga06.candidates[0], percent }] }
+
+			expect(() => US_READER.readRace(87078, raw, '13', subregionNames('us'))).toThrow(
+				'race.candidates[0].percent',
+			)
+		},
+	)
+
+	it('keeps zero votes, the largest safe count and both limits of a share', () => {
+		const raw = {
+			...ga06,
+			candidates: [
+				{ ...ga06.candidates[0], votes: Number.MAX_SAFE_INTEGER, percent: 100 },
+				{ ...ga06.candidates[1], votes: 0, percent: 0 },
+			],
+		}
+
+		const race = US_READER.readRace(87078, raw, '13', subregionNames('us'))
+
+		expect(race.candidates.map(({ votes, percent }) => [votes, percent])).toEqual([
+			[Number.MAX_SAFE_INTEGER, 100],
+			[0, 0],
+		])
+	})
+
+	it('rejects reporting above 100% in a race and in a county', () => {
+		const read = (raw: unknown) => US_READER.readRace(87078, raw, '13', subregionNames('us'))
+
+		expect(() => read({ ...ga06, percent_reporting: 101 })).toThrow('race.percent_reporting')
+
+		const cobb = { ...ga06.region_results.cobb, percent_reporting: 101 }
+
+		expect(() => read({ ...ga06, region_results: { cobb } })).toThrow(
+			'race.region_results.cobb.percent_reporting',
+		)
+	})
+
 	it('fails closed on a candidate with no votes', () => {
 		const broken = {
 			...ga06,
@@ -354,6 +405,32 @@ describe('readNationalRace', () => {
 		)
 
 		expect(race.day?.text).toBe('November 3')
+	})
+
+	it('rejects a fraction of a seat in a party total', () => {
+		const raw = { ...senate, candidates: [{ ...senate.candidates[0], seats: 1.5 }] }
+
+		expect(() => US_READER.readNationalRace(87528, raw, [])).toThrow('race.candidates[0].seats')
+	})
+
+	it.each([0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, '1'])('rejects a state race id of %s', (id) => {
+		const ga = { ...senate.region_results.ga, election_id: id }
+
+		const raw = { ...senate, region_results: { ga } }
+
+		expect(() => US_READER.readNationalRace(87528, raw, [])).toThrow(
+			'race.region_results.ga.election_id',
+		)
+	})
+
+	it('rejects reporting above 100% in a state of a national race', () => {
+		const ga = { ...senate.region_results.ga, percent_reporting: 101 }
+
+		const raw = { ...senate, region_results: { ga } }
+
+		expect(() => US_READER.readNationalRace(87528, raw, [])).toThrow(
+			'race.region_results.ga.percent_reporting',
+		)
 	})
 
 	it('reads the seats of each party and the race of each state', () => {

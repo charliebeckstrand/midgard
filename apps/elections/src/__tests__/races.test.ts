@@ -218,7 +218,11 @@ describe('race', () => {
 	it('throws an OK answer that is not JSON', async () => {
 		stubCivic(async () => new Response('<html>', { status: 200 }))
 
-		await expect(race(87087)).rejects.toThrow(SyntaxError)
+		await expect(race(87087)).rejects.toMatchObject({
+			name: 'SyntaxError',
+			message: 'civicAPI returned invalid JSON for race 87087.',
+			cause: expect.any(SyntaxError),
+		})
 
 		expect(cacheLife).not.toHaveBeenCalled()
 	})

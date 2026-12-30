@@ -72,6 +72,12 @@ describe('the reader of the president of Brazil', () => {
 		expect(regions.flatMap(({ candidates }) => winningCandidates(candidates))).toEqual([])
 	})
 
+	it('rejects reporting above 100% in the result of the whole country', () => {
+		const raw = { ...firstRound, percent_reporting: 101 }
+
+		expect(() => BR_READER.readNationalRace(130870, raw, [])).toThrow('race.percent_reporting')
+	})
+
 	it('fails for a row that names no state', () => {
 		const { acre } = firstRound.region_results
 
