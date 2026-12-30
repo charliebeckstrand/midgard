@@ -20,15 +20,73 @@ const ANSWERS: Record<string, unknown> = {
 	192001: sixthRunoff,
 }
 
+function stubRaces(answers: Record<string, unknown>) {
+	vi.stubGlobal('fetch', async (url: string) =>
+		Response.json(answers[url.slice(url.lastIndexOf('/') + 1)]),
+	)
+}
+
 afterEach(() => {
 	vi.unstubAllGlobals()
 })
 
 describe('contestResult', () => {
+	it('corrects one Louisiana call and withdraws the other in the districts and the totals', async () => {
+		const callLeader = (key: 'la-05' | 'la-06') => {
+			const district = house.region_results[key]
+
+			return {
+				...district,
+				candidates: district.candidates.map((candidate, index) => ({
+					...candidate,
+					winner: index === 0,
+				})),
+			}
+		}
+
+		// The first candidate in each district of the capture is a Democrat.
+		const aggregate = {
+			...house,
+			candidates: house.candidates.map((party) =>
+				party.party === 'Democratic' ? { ...party, seats: party.seats + 2 } : party,
+			),
+			region_results: {
+				...house.region_results,
+				'la-05': callLeader('la-05'),
+				'la-06': callLeader('la-06'),
+			},
+		}
+
+		const open = {
+			...sixthRunoff,
+			candidates: sixthRunoff.candidates.map((candidate) => ({ ...candidate, winner: false })),
+		}
+
+		stubRaces({ ...ANSWERS, 87524: aggregate, 192001: open })
+
+		const { entries, national } = await contestResult('us', contest)
+
+		const districts = entries.filter((entry) => entry.region.key === 'la')
+
+		expect(
+			districts.map(({ district, called, candidates }) => [
+				district,
+				called,
+				candidates.find((candidate) => candidate.winner)?.party,
+			]),
+		).toEqual([
+			['05', true, 'Republican'],
+			['06', false, undefined],
+		])
+
+		expect(national.parties.map(({ party, seats }) => [party, seats])).toEqual([
+			['Democratic', 252],
+			['Republican', 162],
+		])
+	})
+
 	it('calls the Louisiana 5th and 6th Districts for the winners of their runoffs', async () => {
-		vi.stubGlobal('fetch', async (url: string) =>
-			Response.json(ANSWERS[url.slice(url.lastIndexOf('/') + 1)]),
-		)
+		stubRaces(ANSWERS)
 
 		const { entries, national } = await contestResult('us', contest)
 
