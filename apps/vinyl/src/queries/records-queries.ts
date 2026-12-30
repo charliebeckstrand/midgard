@@ -128,6 +128,7 @@ function changed(record: VinylRecord, { record: saved, change }: RecordSave): Vi
 /**
  * Changes some fields of a record, on Discogs and in the cached list. One save
  * runs at a time, so the last press on the stars is the one that stays.
+ * A save can fail after Discogs writes some fields. On failure, an open collection reads the list again.
  *
  * @param inlineError - Whether the caller shows the error of a save. Else a toast shows it.
  */
@@ -143,6 +144,7 @@ export function useSaveRecord({ inlineError = false }: { inlineError?: boolean }
 				records?.map((held) => changed(held, save)),
 			)
 		},
+		onError: () => client.invalidateQueries({ queryKey: recordKeys.list, exact: true }),
 	})
 }
 
