@@ -1,12 +1,7 @@
 'use client'
 
-import {
-	queryOptions,
-	skipToken,
-	useQueries,
-	useQuery,
-	useQueryClient,
-} from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
+import { queryOptions, skipToken, useQueries, useQuery } from '@tanstack/react-query'
 import type { Seed } from 'shared/queries'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import { fetchSubregionResults, fetchSubregionShapes, fetchSubregions } from '../api/region-api'
@@ -86,9 +81,11 @@ export function useSubregions(countries: readonly CountryCode[]): SearchReads & 
  * The name of a subregion that the search read before, or `undefined`. Thus a
  * pick in the search shows the name of the subregion before its results load.
  */
-export function useSubregionName(country: CountryCode, id: string | null): string | undefined {
-	const client = useQueryClient()
-
+export function cachedSubregionName(
+	client: QueryClient,
+	country: CountryCode,
+	id: string,
+): string | undefined {
 	return client
 		.getQueryData(subregionsQuery(country).queryKey)
 		?.find((subregion) => subregion.id === id)?.name

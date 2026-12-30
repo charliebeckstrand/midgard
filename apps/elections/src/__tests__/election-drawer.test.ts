@@ -724,6 +724,33 @@ describe('ElectionDrawer', () => {
 			races: [result('senate', null), result('house', '05'), result('house', '06')],
 		}
 
+		it('reads the search cache only when the drawer needs a name', () => {
+			const client = new QueryClient()
+
+			client.setQueryData(
+				['subregions', 'us'],
+				[{ id: '13121', name: 'Fulton', parent: 'ga', path: '' }],
+			)
+
+			const lookup = vi.spyOn(client, 'getQueryData')
+
+			window.history.replaceState(null, '', '/2026/us/midterms?region=ga')
+
+			const view = render(drawer(client, null))
+
+			expect(lookup).not.toHaveBeenCalledWith(['subregions', 'us'])
+
+			act(() => {
+				window.history.pushState(null, '', '/2026/us/midterms?region=ga&county=13121')
+
+				view.rerender(drawer(client, null))
+			})
+
+			expect(screen.getByRole('dialog', { name: /Fulton/ })).toBeInTheDocument()
+
+			expect(lookup).toHaveBeenCalledWith(['subregions', 'us'])
+		})
+
 		/** Opens the overview of Fulton on a seed. */
 		const open = (data: SubregionResults | null) => {
 			window.history.replaceState(null, '', '/2026/us/midterms?region=ga&county=13121')
@@ -774,6 +801,7 @@ describe('ElectionDrawer', () => {
 			window.history.replaceState(null, '', '/2026/us/midterms?region=ga&county=13121')
 
 			const client = new QueryClient()
+			const lookup = vi.spyOn(client, 'getQueryData')
 
 			const tree = (data: SubregionResults, readAt: number) =>
 				h(QueryClientProvider, {
@@ -796,6 +824,8 @@ describe('ElectionDrawer', () => {
 			expect(screen.getByText('No results yet.')).toBeInTheDocument()
 
 			rerender(tree(fulton, now + 1000))
+
+			expect(lookup).not.toHaveBeenCalledWith(['subregions', 'us'])
 
 			expect(screen.getByText('House 5th District')).toBeInTheDocument()
 		})
