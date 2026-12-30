@@ -275,7 +275,7 @@ A failed read gives no partial list of cards.
 
 The Drawer of a special election shows "Special election" below the current crumb in the race and its subregions.
 For a runoff, the subtitle reads "Runoff" instead.
-Its first round is in a closed section under the facts, with the share of each candidate.
+A closed section after the candidates and any poll and call times shows the share of each candidate in the first round.
 The search also finds a candidate of only the first round.
 
 The search in the header of an election finds its states, counties, and races, and a pick opens the Drawer on the page.

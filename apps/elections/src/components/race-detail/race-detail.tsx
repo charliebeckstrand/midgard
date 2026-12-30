@@ -172,16 +172,16 @@ export function RaceFooter({
  * A Segment at the top switches between two views. In a country with no
  * subregions, the race has only the overview, and no Segment.
  *
- * - Overview: the candidates with their party and votes, then the facts of the
- *   race. A race that a runoff decides then has its first round, closed.
+ * - Overview: the candidates with their party and votes, then the poll and
+ *   call times where the country gives them. A race with a runoff ends with
+ *   a closed section for the first round.
  * - By county: a search of the subregions of the race over their map. A pick in
  *   the search or a click on the map opens the subregion. A race that did not load
  *   has no search.
  *
- * The candidates and the facts show from the national results at once. The
- * times of the facts and the colors of the map show when the race loads. When
- * the race does not load, an alert under the Segment says so, in each view,
- * and its Retry button reads the race again.
+ * The candidates show from the national results at once. The times and the
+ * colors of the map show when the race loads. If the race does not load,
+ * each view shows an alert with a Retry button.
  *
  * The map renders in the background while the overview shows, in a hidden
  * `Activity`. A switch to By county therefore shows a map that is already

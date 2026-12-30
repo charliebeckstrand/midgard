@@ -27,8 +27,9 @@ export type RaceSummaryProps = {
 	rows?: number | 'all'
 	/**
 	 * Shows each candidate in full: an avatar, the mark of an incumbent, the
-	 * party, and the votes. A card does not use it. The overview of a race, the
-	 * page of a race for the whole country, and a subregion do.
+	 * party, and the votes. The page of a race for the whole country sets it
+	 * on RaceSummary. The Drawer sets it on CandidateList for the overview
+	 * of a race and for a subregion.
 	 * @defaultValue false
 	 */
 	detail?: boolean
