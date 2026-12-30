@@ -53,11 +53,12 @@ const georgia = US_READER.readRace(87087, gaSenate, '13', subregionNames('us'))
 
 vi.mocked(race).mockResolvedValue(georgia)
 
+const seedPlace = (query: string) =>
+	drawerSeed(election, races, Promise.resolve(Object.fromEntries(new URLSearchParams(query))))
+
 /** The seed of the Drawer for a query string. */
 async function readSeed(query: string) {
-	const params = Object.fromEntries(new URLSearchParams(query))
-
-	const seed = await drawerSeed(election, races, Promise.resolve(params))
+	const seed = await seedPlace(query)
 
 	if (seed?.kind === 'subregion') throw new Error('The step shows no race.')
 
@@ -65,6 +66,25 @@ async function readSeed(query: string) {
 }
 
 describe('drawerSeed', () => {
+	it.each([
+		['region=ga&office=senate', { kind: 'race', race: { readAt: 100 } }],
+		['region=ga&county=13121', { kind: 'subregion', results: { readAt: 100 } }],
+	])('marks the start of the read for %s', async (query, expected) => {
+		const clock = vi.spyOn(Date, 'now').mockReturnValue(100)
+
+		vi.mocked(race).mockImplementationOnce(async () => {
+			clock.mockReturnValue(200)
+
+			return georgia
+		})
+
+		const seed = await seedPlace(query)
+
+		expect(Date.now()).toBe(200)
+
+		expect(seed).toMatchObject(expected)
+	})
+
 	it('reads the county shapes only for the map of a race', async () => {
 		const seed = await readSeed('region=ga&office=senate&view=counties')
 
@@ -112,9 +132,6 @@ describe('drawerSeed', () => {
 })
 
 describe('the seed of the overview of a county', () => {
-	const seedPlace = (query: string) =>
-		drawerSeed(election, races, Promise.resolve(Object.fromEntries(new URLSearchParams(query))))
-
 	it('reads the two leaders of each race in the county', async () => {
 		const county = georgia.subregions.find(({ id }) => id === '13121')
 
