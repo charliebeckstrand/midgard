@@ -46,14 +46,17 @@ it('has the color after the format', () => {
 	expect(screen.queryByRole('button', { name: 'About this color' })).toBeNull()
 })
 
-it('shows what a color has in parentheses in a tooltip, on a press', async () => {
-	render(<RecordFacts record={{ color: 'Blue Lagoon (Transparent Light Blue)' }} />)
+it.each([
+	['Blue Lagoon (Transparent Light Blue)', 'Blue Lagoon', 'Transparent Light Blue'],
+	['Turquoise Marble [Tidal Wave]', 'Turquoise Marble', 'Tidal Wave'],
+])('shows the detail of %s in a tooltip on press', async (color, name, detail) => {
+	render(<RecordFacts record={{ color }} />)
 
-	expect(screen.getByRole('definition').textContent).toBe('Blue Lagoon')
+	expect(screen.getByRole('definition').textContent).toBe(name)
 
 	fireEvent.click(screen.getByRole('button', { name: 'About this color' }))
 
-	expect(await screen.findByRole('tooltip')).toHaveTextContent('Transparent Light Blue')
+	expect(await screen.findByRole('tooltip')).toHaveTextContent(detail)
 })
 
 it('has a rating with no stars as the first fact that a phone hides', () => {
