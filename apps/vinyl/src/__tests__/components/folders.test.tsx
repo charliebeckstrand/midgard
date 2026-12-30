@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'auth'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
@@ -147,9 +147,6 @@ async function sendName(dialog: string, name: string, button: string) {
 /** Presses an action of a folder in the open list. */
 async function manage(folder: string, action: string) {
 	const list = within(await screen.findByRole('dialog', { name: 'Manage folders' }))
-
-	// The list loads what drags a row, and then renders its rows again.
-	await act(() => vi.dynamicImportSettled())
 
 	fireEvent.click(list.getByRole('button', { name: `Actions for ${folder}` }))
 

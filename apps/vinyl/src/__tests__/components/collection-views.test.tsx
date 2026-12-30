@@ -101,8 +101,10 @@ function setup(change?: Partial<CollectionSettings>) {
 beforeAll(async () => {
 	setup({ view: 'list' })
 
-	// In `act`, React renders the whole Grid before the hook goes on, with no time limit of its own.
-	await act(() => vi.dynamicImportSettled())
+	// Wait for the Grid only. The idle loads of the page can still be in progress.
+	await act(async () => {
+		await import('../../components/record-grid')
+	})
 
 	screen.getByRole('grid')
 
@@ -244,9 +246,6 @@ it('hides the optional columns until the user turns them on', async () => {
 	expect(headers()).toEqual(['Cover', 'Title', 'Artist', 'Year', 'Rating', 'Date added'])
 
 	fireEvent.click(screen.getByRole('button', { name: 'Columns' }))
-
-	// The code of the column manager loads on its first open.
-	await vi.dynamicImportSettled()
 
 	const manager = within(await screen.findByRole('dialog', { name: 'Manage columns' }))
 

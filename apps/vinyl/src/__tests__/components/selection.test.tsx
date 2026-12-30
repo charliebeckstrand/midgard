@@ -103,8 +103,10 @@ function setup(address = '/', cookie = gridCookie, shown = records) {
 beforeAll(async () => {
 	setup()
 
-	// In `act`, React renders the whole Grid before the hook goes on, with no time limit of its own.
-	await act(() => vi.dynamicImportSettled())
+	// Wait for the Grid only. The idle loads of the page can still be in progress.
+	await act(async () => {
+		await import('../../components/record-grid')
+	})
 
 	screen.getByRole('grid')
 
@@ -519,8 +521,6 @@ it('slides the card out before it leaves the page', async () => {
 
 	// The card starts under the screen, and waits there for the code of Motion.
 	expect(card.parentElement).toHaveStyle({ transform: 'translateY(200%)' })
-
-	await vi.dynamicImportSettled()
 
 	await waitFor(() => expect(card.parentElement).toHaveStyle({ transform: 'none' }))
 
