@@ -292,6 +292,12 @@ describe('PartyVoteTable', () => {
 })
 
 describe('the two maps', () => {
+	const selectMaori = async () => {
+		fireEvent.click(screen.getByRole('combobox', { name: 'Map' }))
+
+		fireEvent.click(await screen.findByRole('option', { name: 'Māori' }))
+	}
+
 	it('puts the maps side by side in a picture, with no overlap', () => {
 		const { paths } = countryPaths('nz')
 
@@ -327,7 +333,7 @@ describe('the two maps', () => {
 
 		expect(await screen.findByText('Zoom 256%')).toBeInTheDocument()
 
-		fireEvent.click(screen.getByRole('radio', { name: 'Māori' }))
+		await selectMaori()
 
 		zoom()
 
@@ -348,6 +354,8 @@ describe('the two maps', () => {
 		// The codes of the US show that the map can draw a text at this size.
 		const us = render(nationalMap({ election: midterms, contest: senate, rows: [], closest: [] }))
 
+		expect(screen.queryByRole('combobox', { name: 'Map' })).toBeNull()
+
 		expect(await screen.findByText('GA', { selector: 'svg text' })).toBeInTheDocument()
 
 		us.unmount()
@@ -356,7 +364,7 @@ describe('the two maps', () => {
 			nationalMap({ election, contest, rows: regionRows(entries, null), closest: [] }),
 		)
 
-		fireEvent.click(screen.getByRole('radio', { name: 'Māori' }))
+		await selectMaori()
 
 		expect(await screen.findByRole('rowheader', { name: 'Waiariki' })).toBeInTheDocument()
 
@@ -375,6 +383,8 @@ describe('the two maps', () => {
 			}),
 		)
 
+		expect(screen.getByRole('combobox', { name: 'Map' })).toHaveTextContent('General')
+
 		const row = (name: string) => screen.queryByRole('rowheader', { name })
 
 		expect(row('Epsom')).not.toBeNull()
@@ -387,11 +397,13 @@ describe('the two maps', () => {
 
 		expect(await screen.findByRole('option', { name: 'Epsom' })).toBeInTheDocument()
 
-		fireEvent.click(screen.getByRole('radio', { name: 'Māori' }))
+		await selectMaori()
 
 		expect(await screen.findByRole('rowheader', { name: 'Waiariki' })).toBeDefined()
 
 		expect(row('Epsom')).toBeNull()
+
+		expect(screen.getByRole('combobox', { name: 'Map' })).toHaveTextContent('Māori')
 
 		expect(search()).toHaveValue('')
 

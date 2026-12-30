@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import { describe, expect, it, vi } from 'vitest'
-import { RaceDetail } from '../components/race-detail'
+import { RaceDetail, RaceFooter } from '../components/race-detail'
 import { SubregionMap } from '../components/race-detail/subregion-map'
 import type { ReadError } from '../components/retry-alert'
 import { BR_READER } from '../countries/br/reader'
@@ -118,15 +118,9 @@ describe('RaceDetail', () => {
 		render(
 			h(QueryClientProvider, {
 				client: new QueryClient(),
-				children: h(RaceDetail, {
+				children: h(RaceFooter, {
 					entry: acre,
 					race: BR_READER.readRace(162829, acreRunoff, '12', subregionNames('br')),
-					error: null,
-					onSubregion: () => {},
-					view: 'overview',
-					onViewChange: () => {},
-					shapes: null,
-					SubregionMap,
 				}),
 			}),
 		)
@@ -174,9 +168,7 @@ describe('RaceDetail', () => {
 				}),
 			)
 
-			const terms = ['Total votes', 'Polls closed', 'Called'].filter(
-				(term) => screen.queryByText(term) !== null,
-			)
+			const terms = ['Polls closed', 'Called'].filter((term) => screen.queryByText(term) !== null)
 
 			view.unmount()
 
@@ -187,8 +179,8 @@ describe('RaceDetail', () => {
 
 		if (bahia === undefined) throw new Error('Brazil has no state ba.')
 
-		expect(shows(entry.region)).toEqual(['Total votes', 'Polls closed', 'Called'])
+		expect(shows(entry.region)).toEqual(['Polls closed', 'Called'])
 
-		expect(shows(bahia)).toEqual(['Total votes'])
+		expect(shows(bahia)).toEqual([])
 	})
 })

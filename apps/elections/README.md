@@ -189,7 +189,7 @@ The municipalities have one file for each state, because Biome reads no file ove
 
 The shapes of New Zealand come from Stats NZ: the [general and Māori electorates of 2025](https://datafinder.stats.govt.nz/data/category/electorates/2025/final/), under Creative Commons BY 4.0.
 The repository holds them (`src/countries/nz/electorates.json`).
-The Māori electorates cover the same land as the general electorates, so the country has two atlases, and a Segment over the map switches between them.
+The Māori electorates cover the same land as the general electorates, so the country has two atlases, and a Select beside the electorate search switches between them.
 A picture of a link preview puts the two side by side.
 The line between its shapes is thinner for a map with many small shapes, or it covers the electorates of Auckland.
 The electorates of Stats NZ go 12 nautical miles into the sea.
@@ -390,6 +390,7 @@ The status of the count shows only in the footer.
 A page with no results has no footer.
 
 A call is a solid green dot before the percent reporting.
+The footer of a race overview or a subregion keeps the percent reporting and the total votes in view while the candidates scroll.
 The percent reporting rounds down, so a count that is not full never shows 100%.
 A race that is not called has an amber dot that pulses.
 Green is for a call, so no party takes it but a party with green in its name, such as the Green Party of New Zealand.

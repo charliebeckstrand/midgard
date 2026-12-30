@@ -71,7 +71,12 @@ export function ReportingRow({ reporting, called }: { reporting: number; called:
 				<CallDot called={called} />
 
 				<span>
-					<PercentOdometer value={reporting} digits={1} roundingMode="trunc" /> reporting
+					<PercentOdometer
+						value={reporting}
+						digits={reporting === 100 ? 0 : 1}
+						roundingMode="trunc"
+					/>{' '}
+					reporting
 				</span>
 			</Flex>
 		</Text>

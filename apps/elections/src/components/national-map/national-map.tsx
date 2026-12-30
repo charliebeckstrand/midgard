@@ -3,7 +3,8 @@
 import { useState } from 'react'
 import type { MapFeature, MapFeatureCollection } from 'ui/modules/map'
 import { MapPlat } from 'ui/modules/map'
-import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
+import { Select, SelectOption } from 'ui/select'
+import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { COUNTRIES } from '../../countries'
 import { COUNTRY_ATLASES } from '../../countries/atlases'
@@ -70,7 +71,7 @@ const regionDetail = (row: RegionRow) => row.detail
  * cursor, and no hover. The reader can zoom and pan the map with gestures and
  * keys, and it has no zoom buttons. The map is never taller than
  * {@link MAX_HEIGHT}. A country whose regions cover the land more than once has
- * a Segment over the map, with one item for each atlas. Under the map, the
+ * a Select beside the search, with one option for each atlas. Under the map, the
  * closest races open the Drawer on their race.
  */
 export function NationalMap({ election, contest, rows, closest }: NationalMapProps) {
@@ -104,24 +105,34 @@ export function NationalMap({ election, contest, rows, closest }: NationalMapPro
 
 	return (
 		<Stack gap="xl">
-			{label === null ? null : (
-				<Segment value={label} onValueChange={setLabel}>
-					<SegmentControl aria-label="Map">
-						{atlases.map((held) => (
-							<SegmentItem key={held.label} value={held.label ?? ''}>
-								{held.label}
-							</SegmentItem>
-						))}
-					</SegmentControl>
-				</Segment>
-			)}
+			<Flex wrap gap="sm">
+				{label === null ? null : (
+					<div className="w-28">
+						<Select<string>
+							displayValue={(value) => value}
+							aria-label="Map"
+							value={label}
+							onValueChange={setLabel}
+							nullable={false}
+						>
+							{atlases.map((held) => (
+								<SelectOption key={held.label} value={held.label ?? ''}>
+									{held.label}
+								</SelectOption>
+							))}
+						</Select>
+					</div>
+				)}
 
-			<MapSearch
-				key={atlas.label}
-				level={level}
-				regions={regions.filter(({ id }) => ids.has(id) && raced.has(id))}
-				onRegion={openRegion}
-			/>
+				<div className="min-w-0 flex-[1_1_12rem]">
+					<MapSearch
+						key={atlas.label}
+						level={level}
+						regions={regions.filter(({ id }) => ids.has(id) && raced.has(id))}
+						onRegion={openRegion}
+					/>
+				</div>
+			</Flex>
 
 			<div
 				className="mx-auto w-full"

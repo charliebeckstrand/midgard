@@ -9,16 +9,17 @@ import { Odometer } from 'ui/odometer'
 import { Placeholder } from 'ui/placeholder'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import type { DateText } from 'ui/server'
+import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { COUNTRIES } from '../../countries'
-import type { Candidate, Race } from '../../types'
+import type { Race, RegionResult } from '../../types'
 import type { RaceView } from '../../utilities/elections-url'
 import { totalVotes } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
 import { entryName, isRaceCalled, subregionRows } from '../../utilities/results'
 import { MapSearch } from '../map-search'
-import { FirstRoundSection, RaceSummary } from '../race-summary'
+import { CandidateList, FirstRoundSection, ReportingRow } from '../race-summary'
 import type { ReadError } from '../retry-alert'
 import { RetryAlert } from '../retry-alert'
 import { loadSubregionMap } from './load-subregion-map'
@@ -121,46 +122,18 @@ function FactTime({ time }: { time: DateText | null | undefined }) {
 	)
 }
 
-/**
- * The facts of a race under its candidates: the votes, the polls, and the
- * call. The percent reporting is in the row over the facts, so the facts do
- * not repeat it. The votes come from the national results at once. The times
- * come with the race; until then each holds its row with a still line.
- *
- * The rows come from what the Drawer has before the race loads: the polls
- * always, and the call when a candidate won. The race only fills in the times,
- * so the facts keep their height when the race loads. A country with no times
- * (`COUNTRIES`) has only the votes.
- */
-function RaceFacts({
-	candidates,
-	called,
-	times,
-	race,
-}: {
-	candidates: readonly Candidate[]
-	called: boolean
-	/** Whether civicAPI gives times for the country of the race. */
-	times: boolean
-	race: Race | undefined
-}) {
+/** Keep the rows for poll and call times in place while the race loads. */
+function RaceTimes({ entry, race }: Pick<RaceDetailProps, 'entry' | 'race'>) {
+	if (!COUNTRIES[entry.region.country].times) return null
+
 	return (
 		<DescriptionList>
-			<DescriptionTerm>Total votes</DescriptionTerm>
+			<DescriptionTerm>Polls closed</DescriptionTerm>
 			<DescriptionDetails>
-				<Odometer value={totalVotes(candidates)} />
+				<FactTime time={race?.pollsClose} />
 			</DescriptionDetails>
 
-			{times ? (
-				<>
-					<DescriptionTerm>Polls closed</DescriptionTerm>
-					<DescriptionDetails>
-						<FactTime time={race?.pollsClose} />
-					</DescriptionDetails>
-				</>
-			) : null}
-
-			{times && called ? (
+			{isRaceCalled(entry, race) ? (
 				<>
 					<DescriptionTerm>Called</DescriptionTerm>
 					<DescriptionDetails>
@@ -169,6 +142,28 @@ function RaceFacts({
 				</>
 			) : null}
 		</DescriptionList>
+	)
+}
+
+/** The count for the results in view. The call always belongs to the race. */
+export function RaceFooter({
+	entry,
+	race,
+	subregion,
+}: Pick<RaceDetailProps, 'entry' | 'race'> & { subregion?: RegionResult }) {
+	const results = subregion ?? race ?? entry
+
+	return (
+		<Flex full wrap justify="between" gap="sm">
+			<ReportingRow reporting={results.reporting} called={isRaceCalled(entry, race)} />
+
+			<Text as="span" tone="muted" className="whitespace-nowrap text-sm/6">
+				<span className="font-semibold text-zinc-950 dark:text-white">
+					<Odometer value={totalVotes(results.candidates)} />
+				</span>{' '}
+				total votes
+			</Text>
+		</Flex>
 	)
 }
 
@@ -203,8 +198,6 @@ export function RaceDetail({
 	SubregionMap,
 }: RaceDetailProps) {
 	const candidates = race?.candidates ?? entry.candidates
-
-	const called = isRaceCalled(entry, race)
 
 	const subregions = race?.subregions
 
@@ -242,20 +235,9 @@ export function RaceDetail({
 
 			{view === 'overview' ? (
 				<>
-					<RaceSummary
-						candidates={candidates}
-						reporting={race?.reporting ?? entry.reporting}
-						called={called}
-						rows="all"
-						detail
-					/>
+					<CandidateList candidates={candidates} detail />
 
-					<RaceFacts
-						candidates={candidates}
-						called={called}
-						times={COUNTRIES[entry.region.country].times}
-						race={race}
-					/>
+					<RaceTimes entry={entry} race={race} />
 
 					{entry.firstRound === null ? null : <FirstRoundSection round={entry.firstRound} />}
 				</>
