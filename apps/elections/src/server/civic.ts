@@ -47,7 +47,11 @@ export async function fetchRace(id: number): Promise<CivicRead> {
 		}
 	}
 
-	return { ok: true, raw: JSON.parse(body) }
+	try {
+		return { ok: true, raw: JSON.parse(body) }
+	} catch (cause) {
+		throw new SyntaxError(`civicAPI returned invalid JSON for race ${id}.`, { cause })
+	}
 }
 
 /**

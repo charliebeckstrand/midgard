@@ -3,7 +3,7 @@ import { findRegionById } from '../../elections/regions'
 import type { Candidate } from '../../types'
 import { isCounting } from '../../utilities/race-math'
 import type { Json, RowPlace } from './fields'
-import { count, raceTime, readCandidates, readSubregions, record, text } from './fields'
+import { percent, raceTime, readCandidates, readSubregions, record, text } from './fields'
 import type { CountryReader } from './types'
 
 /** What the reader of one race needs to know of a country. */
@@ -56,7 +56,7 @@ export function createRaceReader(rules: RaceRules): CountryReader['readRace'] {
 		if (region === undefined)
 			throw new Error(`No region of the country ${country} has the id ${regionId}.`)
 
-		const reporting = count(raw.percent_reporting, 'race.percent_reporting')
+		const reporting = percent(raw.percent_reporting, 'race.percent_reporting')
 
 		const seats = rules.seats(raw)
 
