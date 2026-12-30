@@ -1,12 +1,13 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import type { MapFeature } from 'ui/modules/map'
+import { useState } from 'react'
+import type { MapFeature, MapFeatureCollection } from 'ui/modules/map'
 import { MapPlat } from 'ui/modules/map'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import { Stack } from 'ui/structure/stack'
 import { COUNTRIES } from '../../countries'
 import { COUNTRY_ATLASES } from '../../countries/atlases'
+import type { RegionAtlas } from '../../countries/types'
 import { winnerCategories } from '../../elections/parties'
 import { findRegionById } from '../../elections/regions'
 import type { Contest, Election } from '../../elections/registry'
@@ -38,6 +39,26 @@ const MAX_HEIGHT = 640
 /** The room of the legend at the side of the map: the column of the legend, and the gap. */
 const LEGEND_ROOM = '13rem'
 
+/** Each office draws the same shapes. The two atlases of New Zealand share a topology but have different regions. */
+const maps = new WeakMap<
+	RegionAtlas,
+	{ geography: MapFeatureCollection; ids: ReadonlySet<string>; aspect: number }
+>()
+
+function mapGeometry(atlas: RegionAtlas) {
+	const held = maps.get(atlas)
+
+	if (held !== undefined) return held
+
+	const geography = atlasFeatures(atlas)
+
+	const map = { geography, ids: atlasIds(atlas), aspect: boundsAspect(shapeBounds(geography)) }
+
+	maps.set(atlas, map)
+
+	return map
+}
+
 /** What the map says of a region after its winner. */
 const regionDetail = (row: RegionRow) => row.detail
 
@@ -62,7 +83,7 @@ export function NationalMap({ election, contest, rows, closest }: NationalMapPro
 
 	const atlas = atlases.find((held) => held.label === label) ?? atlases[0]
 
-	const ids = useMemo(() => atlasIds(atlas), [atlas])
+	const { geography, ids, aspect } = mapGeometry(atlas)
 
 	// The map colors the regions with a category. A region with a race and no
 	// category yet stays neutral, and a click still opens it. The legend names only
@@ -71,8 +92,6 @@ export function NationalMap({ election, contest, rows, closest }: NationalMapPro
 
 	// A region with no race of the office has no row, so the map disables it.
 	const raced = new Set(rows.map((row) => row.id))
-
-	const aspect = boundsAspect(shapeBounds(atlasFeatures(atlas)))
 
 	const { region: level, codes } = COUNTRIES[election.country]
 
@@ -96,8 +115,7 @@ export function NationalMap({ election, contest, rows, closest }: NationalMapPro
 			>
 				<MapPlat
 					aria-label={`${election.year} ${contest.label} results by ${level.slug}`}
-					geography={atlas.topology}
-					geographyObject={atlas.object}
+					geography={geography}
 					projection="identity"
 					regionKey="id"
 					selectedRegions={step ? [step.region.id] : []}

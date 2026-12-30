@@ -8,6 +8,7 @@ import { NationalMap } from '../components/national-map'
 import { COUNTRIES } from '../countries'
 import { US_READER } from '../countries/us/reader'
 import { findContest, findElection } from '../elections/registry'
+import * as shapes from '../utilities/atlas-shapes'
 import type { OfficeRaces } from '../utilities/results'
 import { readEntries } from '../utilities/results'
 import { stubBox } from './fixtures/measured-box'
@@ -57,6 +58,34 @@ const brazilCodes = async (width: number, height: number) => {
 }
 
 describe('NationalMap', () => {
+	it('reuses the atlas of another office and shows the results of the current office', () => {
+		const house = findContest(election, 'house')
+
+		if (house === undefined) throw new Error('The registry has no 2026 House.')
+
+		render(nationalMap({ election, contest, rows: [], closest: [] }))
+
+		const decode = vi.spyOn(shapes, 'atlasFeatures')
+		const measure = vi.spyOn(shapes, 'shapeBounds')
+
+		render(
+			nationalMap({
+				election,
+				contest: house,
+				rows: [{ id: '13', winner: 'Democratic', detail: [] }],
+				closest: [],
+			}),
+		)
+
+		expect(screen.getByRole('img', { name: '2026 House results by state' })).toBeInTheDocument()
+
+		expect(screen.getByText('Democratic', { selector: 'td' })).toBeInTheDocument()
+
+		expect(decode.mock.calls.length).toBe(0)
+
+		expect(measure.mock.calls.length).toBe(0)
+	})
+
 	it('draws the code of each state of Brazil at its tallest, and none on a phone', async () => {
 		const codes = await brazilCodes(646, 640)
 
