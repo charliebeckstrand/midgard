@@ -353,21 +353,27 @@ it('reads the list after a failed move before the next save', async () => {
 	expect(saveRecord).toHaveBeenCalledExactlyOnceWith(moved, { notes: 'A gift' })
 })
 
-it('keeps the first part of a move when an earlier collection read ends', async () => {
+it('reads the list after the first part of a move while an earlier read runs', async () => {
 	const records = [
 		old,
 		...Array.from({ length: 10 }, (_, index) => makeRecord({ id: String(index) })),
 	]
 
+	const firstPart = records.map((record, index) =>
+		index < 10 ? { ...record, folderId: 'office' } : { ...record, notes: 'From another device' },
+	)
+
 	let answerRead: (records: VinylRecord[]) => void = () => {}
 	let answerMove: () => void = () => {}
 
-	vi.mocked(fetchRecords).mockImplementation(
-		() =>
-			new Promise((resolve) => {
-				answerRead = resolve
-			}),
-	)
+	vi.mocked(fetchRecords)
+		.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					answerRead = resolve
+				}),
+		)
+		.mockResolvedValueOnce(firstPart)
 
 	vi.mocked(moveRecords)
 		.mockResolvedValueOnce()
@@ -405,6 +411,10 @@ it('keeps the first part of a move when an earlier collection read ends', async 
 
 	await waitFor(() => expect(moveRecords).toHaveBeenCalledTimes(2))
 
+	await waitFor(() => expect(fetchRecords).toHaveBeenCalledTimes(2))
+
+	await waitFor(() => expect(client.getQueryData(recordKeys.list)).toEqual(firstPart))
+
 	await act(async () => {
 		answerRead(records)
 		await refresh
@@ -416,28 +426,48 @@ it('keeps the first part of a move when an earlier collection read ends', async 
 		{ ...old, folderId: 'office' },
 		{ notes: 'A gift' },
 	)
+
+	expect(client.getQueryData(recordKeys.list)).toEqual(
+		firstPart.map((record) =>
+			record.id === old.id ? { ...record, notes: 'A gift' } : { ...record, folderId: 'office' },
+		),
+	)
 })
 
 it.each(['save', 'remove'] as const)(
-	'keeps a %s when an earlier collection read ends',
+	'reads the list again after a %s while an earlier read runs',
 	async (kind) => {
 		let answer: (records: VinylRecord[]) => void = () => {}
 
-		vi.mocked(fetchRecords).mockImplementation(
-			() =>
-				new Promise((resolve) => {
-					answer = resolve
-				}),
-		)
+		const other = makeRecord({ id: 'other' })
+
+		const later = { ...other, notes: 'From another device' }
+
+		const stored = kind === 'save' ? [{ ...old, notes: 'A gift' }, later] : [later]
+
+		vi.mocked(fetchRecords)
+			.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						answer = resolve
+					}),
+			)
+			.mockResolvedValueOnce(stored)
 
 		const { read, visit } = setup()
 
 		visit()
 
+		const { client } = read()
+
+		act(() => {
+			client.setQueryData(recordKeys.list, [old, other])
+		})
+
 		let refresh: Promise<unknown> | undefined
 
 		act(() => {
-			refresh = read().client.refetchQueries({ queryKey: recordKeys.list, exact: true })
+			refresh = client.refetchQueries({ queryKey: recordKeys.list, exact: true })
 		})
 
 		await waitFor(() => expect(fetchRecords).toHaveBeenCalledOnce())
@@ -447,14 +477,14 @@ it.each(['save', 'remove'] as const)(
 			else await read().remove([old])
 		})
 
+		await waitFor(() => expect(fetchRecords).toHaveBeenCalledTimes(2))
+
 		await act(async () => {
-			answer([old])
+			answer([old, other])
 			await refresh
 		})
 
-		expect(read().client.getQueryData(recordKeys.list)).toEqual(
-			kind === 'save' ? [{ ...old, notes: 'A gift' }] : [],
-		)
+		await waitFor(() => expect(client.getQueryData(recordKeys.list)).toEqual(stored))
 	},
 )
 
