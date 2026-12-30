@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { fc } from '@fast-check/vitest'
 import { describe, expect, inject, it } from 'vitest'
-import { propertySeed, test } from './property'
+import { propertySeed, test, untilAbort } from './property'
 
 const file = 'src/__tests__/helpers/property.test.ts'
 
@@ -42,4 +42,79 @@ describe('property seeds', () => {
 
 		expect(new Set(seeds).size).toBe(seeds.length)
 	})
+})
+
+it('runs no more examples after Vitest aborts the test', async () => {
+	const controller = new AbortController()
+
+	const seen: number[] = []
+
+	let hooks = 0
+
+	const result = await fc.check(
+		fc.asyncProperty(fc.constant(42), async (value) => {
+			seen.push(value)
+			controller.abort()
+		}),
+		{
+			numRuns: 3,
+			plugins: [
+				fc.beforeEach(() => {
+					hooks++
+				}),
+				untilAbort(() => controller.signal),
+			],
+		},
+	)
+
+	expect(result.interrupted).toBe(true)
+
+	expect(seen).toEqual([42])
+
+	expect(hooks).toBe(1)
+})
+
+it('runs no example if Vitest aborts in the hook before it', async () => {
+	const controller = new AbortController()
+
+	const seen: number[] = []
+
+	const result = await fc.check(
+		fc.asyncProperty(fc.constant(42), async (value) => {
+			seen.push(value)
+		}),
+		{
+			numRuns: 3,
+			plugins: [fc.beforeEach(() => controller.abort()), untilAbort(() => controller.signal)],
+		},
+	)
+
+	expect(result.interrupted).toBe(true)
+
+	expect(seen).toEqual([])
+})
+
+it('does not run a rejected hook again to shrink after an abort', async () => {
+	const controller = new AbortController()
+
+	let hooks = 0
+
+	const result = await fc.check(
+		fc.asyncProperty(fc.integer(), async () => true),
+		{
+			examples: [[42]],
+			plugins: [
+				fc.beforeEach(async () => {
+					hooks++
+					controller.abort()
+					throw new Error('hook failed')
+				}),
+				untilAbort(() => controller.signal),
+			],
+		},
+	)
+
+	expect(result.failed).toBe(true)
+
+	expect(hooks).toBe(1)
 })

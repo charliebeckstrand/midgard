@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { act, cleanup, fireEvent, render } from '@testing-library/react'
+import { cleanup, fireEvent, render } from '@testing-library/react'
 import type { RunOptions } from 'axe-core'
 import axeCore from 'axe-core'
 import type { ComponentType } from 'react'
@@ -12,8 +12,9 @@ import { AppearanceProvider } from 'ui/providers/appearance'
 import { LocaleProvider } from 'ui/providers/locale'
 import { UIProvider } from 'ui/providers/ui'
 import { Sidebar } from 'ui/sidebar'
-import { describe, expect, it, vi } from 'vitest'
+import { TestRunner, describe, expect, it, vi } from 'vitest'
 import { CI } from '../../../../vitest.base.ts'
+import { trackedAct } from '../../../__tests__/helpers/pending-act.ts'
 import { getOrCompute } from '../../../utilities/get-or-compute.ts'
 import type { Page } from '../../plugin/pages.ts'
 import { findPages } from '../../plugin/pages.ts'
@@ -213,12 +214,22 @@ function isOpenable(tab: Element): boolean {
  * tab in the document first. A tab that a panel shows comes after the tab of
  * its panel, so the walk opens it before it leaves the panel.
  */
-async function visitTabs(container: Element, visit: () => Promise<void>): Promise<void> {
-	await visit()
+export async function visitTabs(
+	mount: () => Element,
+	visit: () => Promise<void>,
+	signal: AbortSignal | undefined,
+): Promise<void> {
+	signal?.throwIfAborted()
+
+	const container = mount()
 
 	const seen = new Set<string>()
 
 	for (;;) {
+		await visit()
+
+		signal?.throwIfAborted()
+
 		const next = [...container.querySelectorAll('[role="tab"]')].findLast(
 			(tab) => !seen.has(tabKey(tab)) && isOpenable(tab),
 		)
@@ -227,11 +238,11 @@ async function visitTabs(container: Element, visit: () => Promise<void>): Promis
 
 		seen.add(tabKey(next))
 
-		await act(async () => {
+		await trackedAct(async () => {
 			fireEvent.click(next)
 		})
 
-		await visit()
+		signal?.throwIfAborted()
 	}
 }
 
@@ -364,24 +375,33 @@ async function walk(page: Page): Promise<Walk> {
 
 	let bare = 0
 
-	const container = renderPage(page, await loadPage(page), visited, examples.at)
+	// A timed-out walk must not mount a page or start the next scan.
+	const signal = TestRunner.getCurrentTest()?.context.signal
 
-	await visitTabs(container, async () => {
-		for (const id of duplicateIds()) duplicates.add(id)
+	const loaded = await loadPage(page)
 
-		// The frame of an example and of a playground (`kit/example/example.tsx`).
-		if (!document.body.querySelector('[data-slot="example"]')) bare++
+	const mount = () => renderPage(page, loaded, visited, examples.at)
 
-		// A page is live. Its timers and effects update it while axe runs, so the
-		// run goes inside `act`.
-		const results = await act(() => axeCore.run(document.body, AXE_OPTIONS))
+	await visitTabs(
+		mount,
+		async () => {
+			for (const id of duplicateIds()) duplicates.add(id)
 
-		for (const { id, nodes } of results.violations) {
-			for (const node of nodes) violations.add(`${id}: ${node.target.join(' ')}`)
-		}
+			// The frame of an example and of a playground (`kit/example/example.tsx`).
+			if (!document.body.querySelector('[data-slot="example"]')) bare++
 
-		examples.read()
-	})
+			// A page is live. Its timers and effects update it while axe runs, so the
+			// run goes inside `act`.
+			const results = await trackedAct(() => axeCore.run(document.body, AXE_OPTIONS))
+
+			for (const { id, nodes } of results.violations) {
+				for (const node of nodes) violations.add(`${id}: ${node.target.join(' ')}`)
+			}
+
+			examples.read()
+		},
+		signal,
+	)
 
 	cleanup()
 

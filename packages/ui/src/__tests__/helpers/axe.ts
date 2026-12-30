@@ -1,7 +1,7 @@
-import { act } from '@testing-library/react'
 import type { AxeResults, RunOptions } from 'axe-core'
 import axeCore from 'axe-core'
 import { expect } from 'vitest'
+import { trackedAct } from './pending-act'
 
 /**
  * Fails when axe found a violation, and gives each node that breaks a rule:
@@ -59,7 +59,7 @@ const RESULT_TYPES: ['violations'] = ['violations']
  * no `act` warning.
  */
 function scanInAct(options: RunOptions): (node: Element | Document) => Promise<AxeResults> {
-	return (node) => act(() => axeCore.run(node, options))
+	return (node) => trackedAct(() => axeCore.run(node, options))
 }
 
 /**
