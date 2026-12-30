@@ -156,7 +156,7 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 						</Breadcrumb>
 
 						{shown?.subtitle === undefined ? null : (
-							<Text tone="muted" className="mt-0.5 h-lh text-[0.8125rem]/5">
+							<Text tone="muted" className="mt-0.5 h-lh text-sm/5">
 								{/* A short last crumb can sit near the edge. Keep 8em for "Special election". */}
 								<span className="absolute left-[clamp(0px,anchor(--current-crumb_left,0px),100%-8em)] whitespace-nowrap">
 									{shown.subtitle}

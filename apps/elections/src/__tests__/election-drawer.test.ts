@@ -571,6 +571,7 @@ describe('ElectionDrawer', () => {
 		render(drawer(new QueryClient()))
 
 		expect(screen.queryByText('Runoff')).toBeNull()
+
 		expect(screen.queryByText('Special election')).toBeNull()
 
 		expect(screen.queryByRole('button', { name: /^First round/ })).toBeNull()
