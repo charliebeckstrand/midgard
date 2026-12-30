@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { SubregionMap } from '../components/race-detail/subregion-map'
 import { findRegion } from '../elections/regions'
 import { subregionShapes } from '../server/subregion-shapes'
+import type { SubregionRow } from '../utilities/results'
 import { subregionRows } from '../utilities/results'
 import { stubBox } from './fixtures/measured-box'
 
@@ -22,6 +23,58 @@ const georgia = found
 const shapes = JSON.parse(subregionShapes(georgia)) as MapFeatureCollection
 
 describe('SubregionMap', () => {
+	it.each([
+		['the results load', true],
+		['a district gets new totals in a different order', false],
+	] as const)('keeps the zoom on the same counties when %s', (_change, whole) => {
+		const client = new QueryClient()
+		const ids = ['13121', '13089', '13067']
+		const local = {
+			...shapes,
+			features: shapes.features.filter(({ id }) => ids.includes(String(id))),
+		}
+
+		const map = (subregions: SubregionRow[] | undefined) =>
+			h(QueryClientProvider, {
+				client,
+				children: h(SubregionMap, {
+					label: 'Georgia',
+					region: georgia,
+					whole,
+					subregions,
+					shapes: local,
+				}),
+			})
+
+		const rows = (counties: string[], value: string) =>
+			counties.map((id) => ({ id, winner: null, detail: [{ value }] }))
+
+		const counties = whole ? ids : ids.slice(0, 2)
+		const view = render(map(whole ? undefined : rows(counties, '10%')))
+
+		const transform = () =>
+			view.container.querySelector('[data-slot="map-zoom"]')?.getAttribute('transform')
+
+		fireEvent.keyDown(screen.getByRole('img'), { key: '+' })
+
+		const zoomed = transform()
+
+		expect(zoomed).toContain('scale(1.6)')
+
+		view.rerender(map(rows(counties.toReversed(), '75%')))
+
+		expect(screen.getAllByText('75%', { selector: 'td' })).toHaveLength(counties.length)
+
+		expect(transform()).toBe(zoomed)
+
+		// A different set of counties needs a new fit, even for two districts of the same size.
+		view.rerender(map(rows(ids.slice(1), '80%')))
+
+		expect(screen.queryByRole('rowheader', { name: 'Fulton' })).toBeNull()
+
+		expect(transform()).toContain('scale(1)')
+	})
+
 	it('stops the pulse of the shapes when the race does not load', () => {
 		/** The regions of a map with no counties yet draw, and pulse. */
 		const pulses = (failed: boolean) => {
