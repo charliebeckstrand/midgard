@@ -30,7 +30,7 @@ export async function officeSubregions(
 	const parts = await raceDetails(
 		office.entries,
 		async ({ raceId }) => (await race(raceId)).subregions,
-		signal,
+		{ signal },
 	)
 
 	const [only] = parts

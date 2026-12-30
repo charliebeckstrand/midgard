@@ -202,6 +202,49 @@ describe('the reader of Brazil', () => {
 })
 
 describe('the results of Brazil', () => {
+	it('limits simultaneous state reads and counts all 54 Senate seats in state order', async () => {
+		const states = COUNTRIES.br.regions
+		const regions = Object.fromEntries(
+			states.map(({ key }, index) => [key, { election_id: index + 1 }]),
+		)
+
+		let pending = 0
+		let peak = 0
+
+		const fetch = vi.fn(async (url: string) => {
+			if (url.endsWith('/131010')) return Response.json({ ...senate, region_results: regions })
+
+			const id = Number(url.split('/').at(-1))
+			const state = states[id - 1]
+
+			if (!state) throw new Error(`Unexpected race ${id}.`)
+
+			pending += 1
+			peak = Math.max(peak, pending)
+
+			await Promise.resolve()
+
+			// The first answer comes after the second.
+			if (id === 1) await Promise.resolve()
+
+			pending -= 1
+
+			return Response.json({ ...saoPauloSenate, province: state.key, region_results: {} })
+		})
+
+		vi.stubGlobal('fetch', fetch)
+
+		const { national } = await contestResult('br', office('senate'))
+
+		expect(peak).toBe(14)
+
+		expect(fetch).toHaveBeenCalledTimes(1 + states.length)
+
+		expect(national.regions.map(({ key }) => key)).toEqual(states.map(({ key }) => key))
+
+		expect(national.parties.reduce((sum, party) => sum + party.seats, 0)).toBe(54)
+	})
+
 	it('reads the candidates and the seats of the Senate from the race of each state', async () => {
 		const { entries, national } = await contestResult('br', office('senate'))
 
