@@ -1,6 +1,7 @@
 import { Heading } from 'ui/heading'
 import { Columns } from 'ui/structure/columns'
 import { Stack } from 'ui/structure/stack'
+import { Text } from 'ui/text'
 import { COUNTRIES } from '../../countries'
 import type { Election } from '../../elections/registry'
 import type { ContestResult } from '../../server/results'
@@ -39,7 +40,7 @@ export async function OverviewView({
 	results: readonly ContestResult[]
 }) {
 	// A country with no call times would show an empty list next to called races.
-	const calls =
+	const latest =
 		electionStatus(results) === 'live' && COUNTRIES[election.country].times
 			? await latestCalls(results, 5)
 			: null
@@ -89,12 +90,20 @@ export async function OverviewView({
 
 			<ClosestRaces election={election} entries={closestRaces(uncalled, 6)} office />
 
-			{calls === null ? null : (
+			{latest === null ? null : (
 				<section>
 					<Stack gap="sm">
 						<Heading level={2}>Latest calls</Heading>
 
-						<LatestCalls election={election} calls={calls} />
+						{latest.incomplete ? (
+							<Text tone="muted" className="text-sm">
+								Some call times are unavailable.
+							</Text>
+						) : null}
+
+						{latest.calls.length > 0 || !latest.incomplete ? (
+							<LatestCalls election={election} calls={latest.calls} />
+						) : null}
 					</Stack>
 				</section>
 			)}

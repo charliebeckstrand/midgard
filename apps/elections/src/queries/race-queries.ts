@@ -6,7 +6,6 @@ import { fetchElectionRaces, fetchRace } from '../api/race-api'
 import type { Election } from '../elections/registry'
 import { electionPath } from '../elections/registry'
 import type { Race } from '../types'
-import type { ListedElection } from '../utilities/levels'
 import type { ElectionRaces } from '../utilities/race-search'
 import { useResultSeed } from './result-queries'
 
@@ -56,7 +55,7 @@ export function useRace(election: Election, id: number | null, seed: Seed<Race> 
  *
  * @returns The elections with their races, and whether a read goes on or failed.
  */
-export function useElectionsRaces(elections: readonly ListedElection[]): {
+export function useElectionsRaces(elections: readonly Election[]): {
 	elections: ElectionRaces[]
 	loading: boolean
 	failed: boolean

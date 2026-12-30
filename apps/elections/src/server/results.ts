@@ -8,6 +8,7 @@ import { compareElections, electionStatus } from '../utilities/levels'
 import { winningCandidate } from '../utilities/race-math'
 import type { OfficeRaces, RaceCall, RaceEntry } from '../utilities/results'
 import { readEntries } from '../utilities/results'
+import { optionalRead } from './civic'
 import { nationalRace, race } from './races'
 
 /** The results of one contest: its national race and the race of each region. */
@@ -68,7 +69,8 @@ export async function isKnownRace(election: Election, id: number): Promise<boole
  * The newest calls of the region-wide races, newest first. The national races
  * mark a winner but give no call time, so each called race is read for it. A
  * race without `called_at` is left out: its last update moves with each count,
- * so it does not tell when the race was called.
+ * so it does not tell when the race was called. The list is incomplete when
+ * any called race lacks a time or could not be read.
  *
  * @param results - The results of the contests of the election.
  * @param count - The most calls to give.
@@ -76,7 +78,7 @@ export async function isKnownRace(election: Election, id: number): Promise<boole
 export async function latestCalls(
 	results: readonly ContestResult[],
 	count: number,
-): Promise<RaceCall[]> {
+): Promise<{ calls: RaceCall[]; incomplete: boolean }> {
 	const called = results
 		.filter((result) => result.contest.depth === 'region')
 		.flatMap((result) => result.entries)
@@ -84,7 +86,9 @@ export async function latestCalls(
 
 	const calls = await Promise.all(
 		called.map(async (entry): Promise<RaceCall | null> => {
-			const read = await race(entry.raceId)
+			const read = await optionalRead(race(entry.raceId))
+
+			if (read === null) return null
 
 			const winner = winningCandidate(read.candidates)
 
@@ -94,19 +98,23 @@ export async function latestCalls(
 		}),
 	)
 
-	return calls
-		.filter((call): call is RaceCall => call !== null)
-		.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
-		.slice(0, count)
+	const timed = calls.filter((call) => call !== null)
+
+	timed.sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+
+	return { calls: timed.slice(0, count), incomplete: timed.length < called.length }
 }
 
-/** Every election of the registry with its status, in the order of the list, for the level pages. */
-export async function listedElections(): Promise<ListedElection[]> {
+/** The elections of a level page. A missing count leaves the election on the list and calendar. */
+export async function listedElections(
+	elections: readonly Election[] = ELECTIONS,
+): Promise<ListedElection[]> {
 	const listed = await Promise.all(
-		ELECTIONS.map(async (election) => ({
-			...election,
-			status: electionStatus(await electionResults(election)),
-		})),
+		elections.map(async (election): Promise<ListedElection> => {
+			const results = await optionalRead(electionResults(election))
+
+			return { ...election, status: results === null ? 'unavailable' : electionStatus(results) }
+		}),
 	)
 
 	return listed.sort(compareElections)

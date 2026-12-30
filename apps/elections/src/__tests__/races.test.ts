@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CivicUnavailable } from '../server/civic'
 import { nationalRace, race } from '../server/races'
 import gaSenate from './fixtures/ga-senate.json'
 import house from './fixtures/house.json'
@@ -200,7 +201,11 @@ describe('race', () => {
 	it('throws an answer that is not OK, and the cache keeps it for seconds', async () => {
 		stubCivic(async () => new Response('', { status: 503 }))
 
-		await expect(race(87087)).rejects.toThrow('civicAPI answered 503 for race 87087.')
+		const read = race(87087)
+
+		await expect(read).rejects.toThrow(CivicUnavailable)
+
+		await expect(read).rejects.toThrow('civicAPI answered 503 for race 87087.')
 
 		expect(cacheLife).toHaveBeenCalledExactlyOnceWith('seconds')
 	})

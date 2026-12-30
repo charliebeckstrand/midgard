@@ -5,7 +5,6 @@ import type { Election } from '../elections/registry'
 import { electionPath, soleContest } from '../elections/registry'
 import type { DrawerStep } from './elections-url'
 import { drawerHref, drawerStep } from './elections-url'
-import type { ListedElection } from './levels'
 import type { OfficeRaces, RaceEntry } from './results'
 import {
 	candidateNames,
@@ -305,7 +304,7 @@ export function searchGroups(scope: SearchScope, query: string): SearchGroup[] {
 
 /** The races of each office of one election, for the search of every election. */
 export type ElectionRaces = {
-	election: ListedElection
+	election: Election
 	/** The races of each office. A race of an election to come has candidates with no votes. */
 	races: readonly OfficeRaces[]
 }

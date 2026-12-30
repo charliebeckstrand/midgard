@@ -14,7 +14,7 @@ import { countedRaces, isCounting } from './race-math'
 export type ElectionStatus = 'live' | 'upcoming' | 'past'
 
 /** An election with the status of its count, as the level pages list it. */
-export type ListedElection = Election & { status: ElectionStatus }
+export type ListedElection = Election & { status: ElectionStatus | 'unavailable' }
 
 /**
  * The status of an election from its races, so that no one sets it by hand. An
@@ -32,21 +32,31 @@ export function electionStatus(offices: readonly CountedOffice[]): ElectionStatu
 }
 
 /** One group of the list view: the elections of one status. */
-export type StatusGroup = { status: ElectionStatus; heading: string; elections: ListedElection[] }
+export type StatusGroup = {
+	status: ListedElection['status']
+	heading: string
+	elections: ListedElection[]
+}
 
-const HEADINGS: Record<ElectionStatus, string> = {
+const HEADINGS: Record<ListedElection['status'], string> = {
 	live: 'Counting',
 	upcoming: 'Upcoming',
 	past: 'Past',
+	unavailable: 'Results unavailable',
 }
 
 /** The order of the groups of the list view. */
-const STATUS_ORDER: readonly ElectionStatus[] = ['live', 'upcoming', 'past']
+const STATUS_ORDER: readonly ListedElection['status'][] = [
+	'live',
+	'upcoming',
+	'past',
+	'unavailable',
+]
 
 /**
  * The order of two elections in the list: the elections that are counted now,
  * then the elections to come, the nearest first, then the past elections, the
- * newest first.
+ * newest first. Elections with no results available come last.
  */
 export function compareElections(a: ListedElection, b: ListedElection): number {
 	if (a.status !== b.status) return STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status)
@@ -100,7 +110,8 @@ export function electionDays(elections: readonly Election[]): ElectionDays {
 /**
  * The day that the calendar view opens on: the day of the first election that
  * is counted now, else of the nearest election to come, else of the newest
- * past election. `null` for no election.
+ * past election. If no results are available, the newest election opens.
+ * `null` for no election.
  */
 export function openingDay(elections: readonly ListedElection[]): string | null {
 	const [first] = statusGroups(elections)

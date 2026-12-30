@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { US_READER } from '../countries/us/reader'
 import { findElection } from '../elections/registry'
-import { isKnownRace, listedElections } from '../server/results'
+import { CivicUnavailable } from '../server/civic'
+import { electionResults, isKnownRace, listedElections } from '../server/results'
 import type { NationalRace } from '../types'
+import { statusGroups } from '../utilities/levels'
 import senate from './fixtures/senate.json'
 
 const nationalRace = vi.hoisted(() => vi.fn<(id: number) => Promise<NationalRace>>())
@@ -25,6 +27,55 @@ function regionKey(id: number): string {
 vi.mock('../server/races', () => ({ nationalRace, race: vi.fn() }))
 
 describe('listedElections', () => {
+	it('keeps the links and dates of elections whose results are unavailable', async () => {
+		const read = US_READER.readNationalRace(87528, senate, [])
+
+		nationalRace.mockImplementation(async (id) => {
+			if (brazil.has(id)) throw new CivicUnavailable('No answer.')
+
+			return { ...read, id, regions: [] }
+		})
+
+		const listed = await listedElections()
+
+		expect(listed.map(({ country, status }) => [country, status])).toEqual([
+			['us', 'upcoming'],
+			['nz', 'past'],
+			['br', 'unavailable'],
+		])
+
+		expect(statusGroups(listed).at(-1)).toMatchObject({
+			heading: 'Results unavailable',
+			elections: [findElection('2026', 'br', 'general')],
+		})
+
+		const election = findElection('2026', 'br', 'general')
+
+		if (election === undefined) throw new Error('The registry has no Brazil election.')
+
+		await expect(electionResults(election)).rejects.toThrow(CivicUnavailable)
+	})
+
+	it('reads no races of other countries for a page of New Zealand', async () => {
+		const election = findElection('2026', 'nz', 'general')
+
+		if (election === undefined) throw new Error('The registry has no New Zealand election.')
+
+		nationalRace.mockClear()
+
+		await expect(listedElections([election])).resolves.toEqual([{ ...election, status: 'past' }])
+
+		expect(nationalRace).not.toHaveBeenCalled()
+	})
+
+	it('still rejects an invalid result', async () => {
+		const error = new Error('Invalid seats.')
+
+		nationalRace.mockRejectedValue(error)
+
+		await expect(listedElections()).rejects.toBe(error)
+	})
+
 	it('gives each election the status of its races', async () => {
 		const [region] = US_READER.readNationalRace(87528, senate, []).regions
 

@@ -1,3 +1,4 @@
+import { RequestError } from 'shared/auth'
 import type { Seed } from 'shared/queries'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import type { CountryCode } from '../countries/types'
@@ -20,7 +21,7 @@ export async function fetchSubregionShapes(
 ): Promise<MapFeatureCollection> {
 	const response = await fetch(`/api/regions/${country}/${key}/shapes`, { signal })
 
-	if (!response.ok) throw new Error('The map did not load. Try again.')
+	if (!response.ok) throw new RequestError('The map did not load. Try again.', response.status)
 
 	return response.json()
 }
@@ -32,7 +33,7 @@ export async function fetchSubregions(
 ): Promise<SubregionShape[]> {
 	const response = await fetch(`/api/regions/${country}`, { signal })
 
-	if (!response.ok) throw new Error('The regions did not load. Try again.')
+	if (!response.ok) throw new RequestError('The regions did not load. Try again.', response.status)
 
 	return response.json()
 }
@@ -51,7 +52,7 @@ export async function fetchSubregionResults(
 
 	if (response.status === 404) return resultSeed(response, null)
 
-	if (!response.ok) throw new Error('The results did not load. Try again.')
+	if (!response.ok) throw new RequestError('The results did not load. Try again.', response.status)
 
 	return resultSeed<SubregionResults>(response, await response.json())
 }

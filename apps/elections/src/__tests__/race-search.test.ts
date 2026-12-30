@@ -5,7 +5,6 @@ import { findContest, findElection } from '../elections/registry'
 import { applyRunoffs } from '../server/runoffs'
 import { subregionNames } from '../server/subregion-names'
 import { subregions } from '../server/subregions'
-import type { ListedElection } from '../utilities/levels'
 import type { ElectionRaces } from '../utilities/race-search'
 import { SEARCH_LIMIT, electionsSearchGroups, searchGroups } from '../utilities/race-search'
 import type { OfficeRaces } from '../utilities/results'
@@ -377,7 +376,7 @@ describe('the subregions in the search of an election', () => {
 		if (midterms === undefined) throw new Error('The registry has no 2026 midterms.')
 
 		const [group] = electionsSearchGroups(
-			[{ election: { ...midterms, status: 'live' }, races }],
+			[{ election: midterms, races }],
 			new Map([['us', subregions('us')]]),
 			'fulton ga',
 		)
@@ -392,17 +391,16 @@ describe('the subregions in the search of an election', () => {
 describe('the search of every election', () => {
 	if (midterms === undefined) throw new Error('The registry has no 2026 midterms.')
 
-	const upcoming: ListedElection = {
+	const upcoming: Election = {
 		...midterms,
 		year: 2028,
 		slug: 'general',
 		name: 'General',
 		date: '2028-11-07',
-		status: 'upcoming',
 	}
 
 	const elections: ElectionRaces[] = [
-		{ election: { ...midterms, status: 'live' }, races },
+		{ election: midterms, races },
 		{ election: upcoming, races: [] },
 	]
 

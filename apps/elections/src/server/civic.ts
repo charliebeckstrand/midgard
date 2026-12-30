@@ -1,3 +1,19 @@
+/** A failed read of civicAPI, raised after the cache returns the failure. */
+export class CivicUnavailable extends Error {
+	readonly name = 'CivicUnavailable'
+}
+
+/** An optional read can omit an unavailable race. Invalid data and other errors still throw. */
+export async function optionalRead<T>(read: Promise<T>): Promise<T | null> {
+	try {
+		return await read
+	} catch (error) {
+		if (error instanceof CivicUnavailable) return null
+
+		throw error
+	}
+}
+
 /** The API of civicAPI. It is free, needs no key, and asks for attribution. */
 const CIVIC_API = 'https://civicapi.org/api/v2'
 

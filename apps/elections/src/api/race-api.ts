@@ -1,3 +1,4 @@
+import { RequestError } from 'shared/auth'
 import type { Seed } from 'shared/queries'
 import type { Election } from '../elections/registry'
 import { electionPath } from '../elections/registry'
@@ -18,7 +19,7 @@ export async function fetchRace(
 ): Promise<Seed<Race>> {
 	const response = await fetch(`/api/elections${electionPath(election)}/races/${id}`, { signal })
 
-	if (!response.ok) throw new Error('The race did not load. Try again.')
+	if (!response.ok) throw new RequestError('The race did not load. Try again.', response.status)
 
 	return resultSeed<Race>(response, await response.json())
 }
@@ -30,7 +31,7 @@ export async function fetchElectionRaces(
 ): Promise<OfficeRaces[]> {
 	const response = await fetch(`/api/elections${electionPath(election)}/races`, { signal })
 
-	if (!response.ok) throw new Error('The races did not load. Try again.')
+	if (!response.ok) throw new RequestError('The races did not load. Try again.', response.status)
 
 	return response.json()
 }

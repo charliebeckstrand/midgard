@@ -1,3 +1,4 @@
+import { RequestError } from 'shared/auth'
 import { describe, expect, it, vi } from 'vitest'
 import { fetchElectionRaces, fetchRace } from '../api/race-api'
 import { findElection } from '../elections/registry'
@@ -16,6 +17,21 @@ function answer(response: Response) {
 }
 
 describe('race api', () => {
+	it.each([404, 408, 429, 503])(
+		'gives the query client the status of a failed read (%i)',
+		async (status) => {
+			answer(new Response(null, { status }))
+
+			const read = fetchRace(midterms, 87087)
+
+			await expect(read).rejects.toThrow(RequestError)
+
+			await expect(read).rejects.toMatchObject({ status })
+
+			await expect(fetchElectionRaces(midterms)).rejects.toMatchObject({ status })
+		},
+	)
+
 	it('asks the route handler of the election for one race', async () => {
 		const fetch = answer(
 			Response.json({ id: 87087 }, { headers: { 'X-Elections-Read-At': '123' } }),
