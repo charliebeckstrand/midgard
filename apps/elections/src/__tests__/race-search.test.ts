@@ -410,7 +410,7 @@ describe('the subregions in the search of an election', () => {
 
 		const [group] = electionsSearchGroups(
 			[{ election: midterms, races }],
-			new Map([['us', subregions('us')]]),
+			new Map([['us', scope.subregions]]),
 			'fulton ga',
 		)
 

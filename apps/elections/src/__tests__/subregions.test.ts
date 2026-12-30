@@ -22,26 +22,29 @@ function points(path: string): [number, number][] {
 }
 
 describe('subregions', () => {
+	const counties = subregions('us')
+
 	it('gives each county of the US once, in the state that holds it', () => {
-		const all = subregions('us')
+		expect(new Set(counties.map(({ id }) => id)).size).toBe(counties.length)
 
-		expect(new Set(all.map(({ id }) => id)).size).toBe(all.length)
+		expect(counties.filter(({ parent }) => parent === 'ga')).toHaveLength(159)
 
-		expect(all.filter(({ parent }) => parent === 'ga')).toHaveLength(159)
+		expect(new Set(counties.map(({ parent }) => parent)).size).toBe(COUNTRIES.us.regions.length)
 
-		expect(new Set(all.map(({ parent }) => parent)).size).toBe(COUNTRIES.us.regions.length)
-
-		expect(all.find(({ id }) => id === '13121')).toMatchObject({ name: 'Fulton', parent: 'ga' })
+		expect(counties.find(({ id }) => id === '13121')).toMatchObject({
+			name: 'Fulton',
+			parent: 'ga',
+		})
 	})
 
 	it('gives no two subregions of one region one name', () => {
-		const places = subregions('us').map(({ name, parent }) => `${parent}:${name}`)
+		const places = counties.map(({ name, parent }) => `${parent}:${name}`)
 
 		expect(places.filter((place, index) => places.indexOf(place) !== index)).toEqual([])
 	})
 
 	it('adds City only to a city that shares its name with a county of its state', () => {
-		const name = (id: string) => subregions('us').find((subregion) => subregion.id === id)?.name
+		const name = (id: string) => counties.find((subregion) => subregion.id === id)?.name
 
 		expect(name('24510')).toBe('Baltimore City')
 
@@ -52,19 +55,19 @@ describe('subregions', () => {
 	})
 
 	it('writes a number after each command of a path, also for a county with a hole of one place', () => {
-		const broken = subregions('us').filter(({ path }) => /[Mla](?![-\d])/.test(path))
+		const broken = counties.filter(({ path }) => /[Mla](?![-\d])/.test(path))
 
 		expect(broken.map(({ name }) => name)).toEqual([])
 	})
 
 	it('draws a dot for the city that the atlas draws as a point', () => {
-		const dots = subregions('us').filter(({ path }) => path.startsWith('M12 24a'))
+		const dots = counties.filter(({ path }) => path.startsWith('M12 24a'))
 
 		expect(dots.map(({ id }) => id)).toEqual(['51678'])
 	})
 
 	it('draws each outline to two edges of its square, and inside it', () => {
-		const drawn = subregions('us').filter(({ path }) => !path.startsWith('M12 24a'))
+		const drawn = counties.filter(({ path }) => !path.startsWith('M12 24a'))
 
 		const outside = drawn.filter(({ path }) => {
 			const all = points(path)
