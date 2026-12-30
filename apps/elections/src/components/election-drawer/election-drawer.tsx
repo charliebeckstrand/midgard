@@ -93,7 +93,8 @@ type Maps = {
 
 /** The subregion of a step: its name when a read gave it, and for its overview, the results and the error of their read. */
 type Place = {
-	name: string | undefined
+	/** Look up the name only if the race did not already supply it. */
+	getName: () => string | undefined
 	results: SubregionResults | undefined
 	error: ReadError | null
 }
@@ -300,14 +301,14 @@ function CandidatePlaceholders({ count }: { count: number }) {
 
 /**
  * The view of one race: the race in full, or one subregion of it. While the
- * race loads, `known` names the subregion, so a switch of office stays on the
+ * race loads, `place` names the subregion, so a switch of office stays on the
  * subregion. With no name, the Drawer holds the race.
  */
 function raceView(
 	entry: RaceEntry,
 	race: Race | undefined,
 	error: ReadError | null,
-	known: string | undefined,
+	place: Place | null,
 	trail: TrailCrumb[],
 	step: DrawerStep,
 	go: Go,
@@ -318,9 +319,10 @@ function raceView(
 	const special = race?.special ? 'Special election' : undefined
 	const subtitle = entry.firstRound === null ? special : 'Runoff'
 
-	const subregion = race?.subregions.find(({ id }) => id === step.subregion)
+	const subregion =
+		step.subregion === null ? undefined : race?.subregions.find(({ id }) => id === step.subregion)
 
-	const name = race === undefined && error === null ? known : subregion?.name
+	const name = race === undefined && error === null ? place?.getName() : subregion?.name
 
 	if (name !== undefined) {
 		return {
@@ -385,7 +387,7 @@ function drawerView(
 	const office = races.find((candidate) => candidate.contest.slug === step.office)
 
 	if (office === undefined && step.subregion !== null && place !== null) {
-		const name = place.name ?? COUNTRIES[election.country].subregion?.label ?? ''
+		const name = place.getName() ?? COUNTRIES[election.country].subregion?.label ?? ''
 
 		return {
 			steps: [...trail, { label: name }],
@@ -410,8 +412,7 @@ function drawerView(
 		}
 	}
 
-	if (entry !== undefined)
-		return raceView(entry, race, error, place?.name, trail, step, go, views, maps)
+	if (entry !== undefined) return raceView(entry, race, error, place, trail, step, go, views, maps)
 
 	if (office.contest.depth !== 'district' || step.district !== null) return null
 
@@ -452,7 +453,7 @@ function usePlace(
 	if (id === null || read.data === null) return null
 
 	return {
-		name:
+		getName: () =>
 			read.data?.name ??
 			race?.subregions.find((place) => place.id === id)?.name ??
 			cachedSubregionName(client, election.country, id),
