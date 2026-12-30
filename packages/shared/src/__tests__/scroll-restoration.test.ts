@@ -21,6 +21,8 @@ function load(): void {
 		window.addEventListener(name, listener, { signal: listeners.signal })
 
 	new Function('addEventListener', serverBody().querySelector('script')?.text ?? '')(listen)
+
+	window.dispatchEvent(new Event('pageshow'))
 }
 
 /** Leaves the page at the scroll `top`. */
@@ -69,6 +71,18 @@ describe('ScrollRestoration in AppProviders', () => {
 		load()
 
 		expect(scrollTo).not.toHaveBeenCalled()
+	})
+
+	it('does not use the scroll again after a page that ends with no `pagehide`', () => {
+		load()
+
+		leave(1234)
+
+		load()
+
+		load()
+
+		expect(scrollTo).toHaveBeenCalledOnce()
 	})
 
 	it('keeps the state of the router', () => {
