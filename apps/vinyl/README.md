@@ -108,7 +108,9 @@ One press adds a pressing of the catalog, with no form.
 The press does not wait for the page: `useAddRecord` reads what is not there yet, and then adds the record.
 It does so also when the user leaves the album, and the button then still has its loader when the user comes back.
 Discogs answers an add with only the id of the copy, and a read a moment later can miss it.
-So `src/utilities/release-record.ts` makes the record from the pressing.
+If a refresh already found the copy, the page keeps it.
+Otherwise `src/utilities/release-record.ts` makes the record from the pressing and takes the rating from the list when the add ends.
+If the last copy left the collection during the add, the page uses the rating from the start of the add.
 After an add, the same button is Undo until the user leaves the album.
 An album opens on the pressing that the collection has, when the search or the scan found it.
 Beside the button, a link opens the copy of the user, also when that copy is another pressing.

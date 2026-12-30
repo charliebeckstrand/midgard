@@ -83,7 +83,7 @@ export function useHeldRecords(): VinylRecord[] | undefined {
 export type RecordAdd = { releaseId: string; folderId?: string }
 
 /**
- * Adds a pressing of the catalog, and puts the new record first in the cached list.
+ * Adds a pressing of the catalog and puts it first unless a refresh already found the copy.
  *
  * Discogs answers an add with only the id of the copy, and a read of the list a
  * moment later can miss it. So the record comes from the pressing in the
@@ -103,19 +103,29 @@ export function useAddRecord() {
 
 			const id = await createRecord({ releaseId, folderId })
 
-			return releaseRecord(release, {
+			// A refresh or a save can finish while the add waits for Discogs.
+			const current = client.getQueryData<VinylRecord[]>(recordKeys.list)
+
+			const added = current?.find((record) => record.id === id)
+
+			if (added) return added
+
+			// If the last copy left during the add, use the rating from the start of the add.
+			const sameRelease = (record: VinylRecord) => record.releaseId === releaseId
+
+			const copy = current?.find(sameRelease) ?? held.find(sameRelease)
+
+			const record = releaseRecord(release, {
 				id,
 				folderId,
 				createdAt: new Date().toISOString(),
 				// Discogs gives a new copy the rating of the release.
-				rating: held.find((record) => record.releaseId === releaseId)?.rating ?? 0,
+				rating: copy?.rating ?? 0,
 			})
-		},
-		onSuccess: (record) => {
-			client.setQueryData<VinylRecord[]>(
-				recordKeys.list,
-				(records) => records && [record, ...records],
-			)
+
+			if (current) client.setQueryData(recordKeys.list, [record, ...current])
+
+			return record
 		},
 	})
 }
