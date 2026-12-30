@@ -3,6 +3,7 @@
 import type { Region } from '../../elections/regions'
 import type { Contest, Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
+import { readError } from '../../queries/read-error'
 import { useOfficeMap } from '../../queries/view-queries'
 import { drawerStep } from '../../utilities/elections-url'
 import type { RaceEntry } from '../../utilities/results'
@@ -40,25 +41,24 @@ export function RegionMap({ election, contest, region, entries, aspect }: Region
 
 	const read = useOfficeMap(election, region, contest)
 
+	const error = readError(read, read.data !== undefined)
+
 	const [only, ...others] = entries
 
 	const single = only !== undefined && others.length === 0 ? only : null
 
 	return (
 		<div className="mx-auto w-full" style={{ maxWidth: MAX_HEIGHT * aspect }}>
-			{read.isLoadingError ? (
-				<RetryAlert
-					description="The map results did not load."
-					error={{ onRetry: () => void read.refetch(), retrying: read.isFetching }}
-				/>
-			) : null}
+			{error === null ? null : (
+				<RetryAlert description="The map results did not load." error={error} />
+			)}
 
 			<SubregionMap
 				label={`${region.name} ${contest.label}`}
 				region={region}
 				whole
 				subregions={read.data}
-				failed={read.isLoadingError}
+				failed={error !== null}
 				aspectRatio={aspect}
 				onSubregion={
 					single === null

@@ -1,6 +1,5 @@
 'use client'
 
-import type { UseQueryResult } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import type { ComponentType } from 'react'
@@ -20,6 +19,7 @@ import type { Election } from '../../elections/registry'
 import { soleContest } from '../../elections/registry'
 import { useDrawerStep } from '../../hooks/use-drawer'
 import { useRace } from '../../queries/race-queries'
+import { readError } from '../../queries/read-error'
 import { useSubregionName, useSubregionResults } from '../../queries/region-queries'
 import type { Race, RegionResult, SubregionResults } from '../../types'
 import type { DrawerStep, RaceView } from '../../utilities/elections-url'
@@ -481,21 +481,6 @@ function drawerView(
 		steps: trail,
 		body: <RegionDelegation office={office} step={step} go={go} search={search} />,
 	}
-}
-
-/**
- * The error of a read, or `null` when the Drawer has what it reads or
- * no read of it failed. A read again of a query with no data clears its error
- * until the read ends. Thus the count of errors holds the alert in place, and
- * its button shows the read.
- */
-function readError(
-	read: Pick<UseQueryResult, 'errorUpdateCount' | 'refetch' | 'isFetching'>,
-	loaded: boolean,
-): ReadError | null {
-	if (loaded || read.errorUpdateCount === 0) return null
-
-	return { onRetry: () => void read.refetch(), retrying: read.isFetching }
 }
 
 /**

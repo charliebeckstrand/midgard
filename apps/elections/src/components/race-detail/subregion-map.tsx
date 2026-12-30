@@ -6,8 +6,10 @@ import { MapPlat } from 'ui/modules/map'
 import { COUNTRIES } from '../../countries'
 import { winnerCategories } from '../../elections/parties'
 import type { Region } from '../../elections/regions'
+import { readError } from '../../queries/read-error'
 import { useSubregionShapes } from '../../queries/region-queries'
 import type { SubregionRow } from '../../utilities/results'
+import { RetryAlert } from '../retry-alert'
 
 /** Props for {@link SubregionMap}. */
 export type SubregionMapProps = {
@@ -84,7 +86,9 @@ function useStableGeography(next: MapFeatureCollection | null) {
  * Until the subregions of the race load, a region-wide race draws the shapes of
  * its region, and they pulse. The subregions of a district are known only from
  * the race, so a district race reserves the frame until then. A race that did
- * not load stops the pulse (`failed`).
+ * not load stops the pulse (`failed`). When the outlines do not load, Retry
+ * reads only the outlines. If both reads fail, the caller offers Retry for
+ * the results first, so that the reader sees only one Retry button.
  */
 export function SubregionMap({
 	label,
@@ -117,6 +121,12 @@ export function SubregionMap({
 	}, [shapes.data, subregions, raced, whole])
 
 	const geography = useStableGeography(collection)
+
+	const error = readError(shapes, shapes.data !== undefined)
+
+	if (error !== null) {
+		return failed ? null : <RetryAlert description="The map outlines did not load." error={error} />
+	}
 
 	const present = new Set(rows.map((row) => row.winner))
 

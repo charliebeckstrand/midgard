@@ -256,6 +256,9 @@ Its height travels to each new height of its content (`height="fit"`).
 The Drawer shows a race from the national results at once, and reads the race for its counties and its times.
 When that read fails, an alert under the view switch says so, and its Retry button reads the race again.
 The county map then stops its pulse.
+On the map in the Drawer and on the page of an office in a state, Retry reads the outlines again if they did not load.
+It keeps the results that already loaded.
+If both reads fail, the map offers Retry for the results first and then for the outlines.
 
 The overview of a county has a card for each race on its ballots.
 Examples are the Senate, and each House district that the county is in.
