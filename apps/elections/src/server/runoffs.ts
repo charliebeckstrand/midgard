@@ -1,15 +1,11 @@
 import type { Candidate, NationalRace, PartySeats, Race } from '../types'
-import { winningCandidate } from '../utilities/race-math'
+import { winningCandidates } from '../utilities/race-math'
 import { newestUpdate } from '../utilities/results'
 
 /**
- * Gives each region with a runoff the result of the runoff, and the seat to the
- * party of its winner. The region keeps its first round.
- *
- * @remarks
- * A national race counts the seats of each region that is called. The first
- * round of a runoff is not called, so the national race holds no seat for the
- * region. A region that is called already has its seat, and adds none.
+ * Gives each region the result of its runoff and keeps its first round.
+ * The seats of the winners of the runoff replace the seats of the previous
+ * winners of that region. A runoff with no winner leaves its seats open.
  *
  * A runoff of a region that the national race does not hold throws, because a
  * skipped runoff would change a total with no sign.
@@ -23,7 +19,8 @@ export function applyRunoffs(
 ): NationalRace {
 	const regions = new Map(national.regions.map((region) => [region.key, region]))
 
-	let parties = national.parties
+	const previous: Candidate[] = []
+	const winners: Candidate[] = []
 
 	for (const [key, runoff] of runoffs) {
 		const region = regions.get(key)
@@ -32,11 +29,21 @@ export function applyRunoffs(
 			throw new Error(`The race ${national.id} has no region ${key} for the runoff ${runoff.id}.`)
 		}
 
-		const winner = winningCandidate(runoff.candidates)
+		const before = winningCandidates(region.candidates)
+		const after = winningCandidates(runoff.candidates)
 
-		if (winner !== undefined && winningCandidate(region.candidates) === undefined) {
-			parties = addSeat(parties, winner)
+		if (
+			region.seats !== runoff.seats ||
+			before.length > region.seats ||
+			after.length > runoff.seats
+		) {
+			throw new Error(
+				`The seats of runoff ${runoff.id} do not agree with region ${key} of race ${national.id}.`,
+			)
 		}
+
+		previous.push(...before)
+		winners.push(...after)
 
 		regions.set(key, {
 			...region,
@@ -44,25 +51,52 @@ export function applyRunoffs(
 			reporting: runoff.reporting,
 			candidates: runoff.candidates,
 			seats: runoff.seats,
-			firstRound: { day: national.day, candidates: region.candidates },
+			firstRound: region.firstRound ?? { day: national.day, candidates: region.candidates },
 		})
 	}
 
 	return {
 		...national,
 		updated: newestUpdate([national, ...runoffs.values()]) ?? national.updated,
-		parties: parties.toSorted((a, b) => b.seats - a.seats),
+		parties: reconcileSeats(national, previous, winners),
 		regions: [...regions.values()],
 	}
 }
 
-/** Adds one seat to the party of a winner. A party that held no seat joins the list under its own name. */
-function addSeat(parties: readonly PartySeats[], { party, slot }: Candidate): PartySeats[] {
-	if (!parties.some((held) => held.party === party)) {
-		return [...parties, { party, name: party, slot, seats: 1 }]
+/**
+ * Keep the national totals for seats outside the runoffs. Remove all previous
+ * calls first, so a new seat cannot hide a missing seat in the original totals.
+ */
+function reconcileSeats(
+	national: NationalRace,
+	previous: readonly Candidate[],
+	winners: readonly Candidate[],
+): PartySeats[] {
+	const parties = national.parties.map((party) => ({ ...party }))
+
+	for (const { party } of previous) {
+		const held = parties.find((row) => row.party === party)
+
+		if (held === undefined || held.seats === 0) {
+			throw new Error(`Race ${national.id} has no seat to remove for ${party}.`)
+		}
+
+		held.seats -= 1
 	}
 
-	return parties.map((held) => (held.party === party ? { ...held, seats: held.seats + 1 } : held))
+	for (const { party, slot } of winners) {
+		const held = parties.find((row) => row.party === party)
+
+		if (held === undefined) {
+			parties.push({ party, name: party, slot, seats: 1 })
+		} else if (held.seats === Number.MAX_SAFE_INTEGER) {
+			throw new Error(`Race ${national.id} has too many seats for ${party}.`)
+		} else {
+			held.seats += 1
+		}
+	}
+
+	return parties.filter((row) => row.seats > 0).sort((a, b) => b.seats - a.seats)
 }
 
 /**

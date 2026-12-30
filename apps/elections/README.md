@@ -45,9 +45,14 @@ Brazil has one national race for the Senate and one for the governors, but each 
 It names no candidate and no winner, so the reader of Brazil also reads the race of each state, and counts the seats from the winners there.
 It reads them from civicAPI and not from the cache of each race, whose entry can be old already.
 
-A runoff is a race of its own in civicAPI, and the national race keeps the first round, with no winner.
-The registry names the race of each runoff (`runoffs`).
-The region then takes its votes, its winner, its counties, and its times from the runoff, and the party of the winner takes the seat (`src/server/runoffs.ts`).
+A runoff is a race of its own in civicAPI.
+The registry names the runoff of each region that has one (`runoffs`).
+The region keeps the first round and takes its votes, winners, counties and times from the runoff.
+The national totals can already include a call for the region.
+The app removes the seats of the previous winners before it counts the seats of the runoff winners (`src/server/runoffs.ts`).
+A change of party moves the seat, and a withdrawn call leaves the seat open.
+A change in the number of seats, too many winners or a missing seat in the previous totals fails the read.
+
 A race for the whole country has one runoff (`runoff`), which gives the result of the country and of each region.
 In a first round of Brazil with no majority, civicAPI marks both candidates of the runoff as winners.
 Thus the reader does not call a race that has more marks than seats.

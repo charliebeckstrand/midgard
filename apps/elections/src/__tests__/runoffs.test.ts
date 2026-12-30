@@ -92,6 +92,109 @@ describe('applyRunoffs', () => {
 		expect(readSeats(applyRunoffs(called, runoffs))).toEqual(readSeats(national))
 	})
 
+	it('moves the seat when a corrected call changes the party', () => {
+		const called = applyRunoffs(national, runoffs)
+
+		const corrected = applyRunoffs(called, makeRunoff({ party: 'Democratic' }))
+
+		expect(readSeats(corrected)).toEqual({ Democratic: 253, Republican: 161 })
+
+		expect(readSeats(called)).toEqual({ Democratic: 252, Republican: 162 })
+
+		expect(findDistrict(corrected)?.firstRound).toEqual(findDistrict(called)?.firstRound)
+
+		expect(applyRunoffs(corrected, makeRunoff({ party: 'Democratic' }))).toEqual(corrected)
+	})
+
+	it('removes the seat when a call is withdrawn, and counts it once on a new call', () => {
+		const called = applyRunoffs(national, runoffs)
+
+		const open = applyRunoffs(called, makeRunoff({ winner: false }))
+
+		expect(open.parties).toEqual(national.parties)
+
+		expect(applyRunoffs(open, runoffs)).toEqual(called)
+	})
+
+	it('drops a party that loses its last seat', () => {
+		const called = applyRunoffs(national, makeRunoff({ party: 'Independent' }))
+
+		expect(applyRunoffs(called, runoffs).parties).toEqual(applyRunoffs(national, runoffs).parties)
+	})
+
+	it('keeps the first round and the party names when the same result comes again', () => {
+		const called = applyRunoffs(national, runoffs)
+
+		expect(applyRunoffs(called, runoffs)).toEqual(called)
+	})
+
+	it('rejects a call that has no seat in the national total', () => {
+		const called = applyRunoffs(national, makeRunoff({ party: 'Independent' }))
+
+		expect(() => applyRunoffs({ ...called, parties: national.parties }, runoffs)).toThrow(
+			/Independent/,
+		)
+	})
+
+	it('cannot use a new seat to cover a missing seat in the previous calls', () => {
+		const rounds = new Map([
+			['la-05', runoff],
+			['la-06', { ...runoff, id: 192001 }],
+		])
+
+		const called = applyRunoffs(national, rounds)
+
+		const parties = called.parties.map((party) => ({ ...party, seats: 1 }))
+
+		expect(() => applyRunoffs({ ...called, parties }, rounds)).toThrow(/Republican/)
+	})
+
+	it('rejects an addition that would make the seat count unsafe', () => {
+		const parties = national.parties.map((party) => ({ ...party, seats: Number.MAX_SAFE_INTEGER }))
+
+		expect(() => applyRunoffs({ ...national, parties }, runoffs)).toThrow(/Republican/)
+	})
+
+	it('counts both winners of a race for two seats', () => {
+		const first = {
+			...national,
+			regions: national.regions.map((region) => ({ ...region, seats: 2 })),
+		}
+
+		const both = {
+			...runoff,
+			seats: 2,
+			candidates: runoff.candidates.map((candidate) => ({ ...candidate, winner: true })),
+		}
+
+		const result = applyRunoffs(first, new Map([['la-05', both]]))
+
+		expect(readSeats(result)).toEqual({ Democratic: 253, Republican: 162 })
+
+		const open = {
+			...both,
+			candidates: both.candidates.map((candidate) => ({ ...candidate, winner: false })),
+		}
+
+		expect(applyRunoffs(result, new Map([['la-05', open]])).parties).toEqual(national.parties)
+	})
+
+	it('rejects a change in the number of seats or too many winners', () => {
+		const replace = (race: typeof runoff) => applyRunoffs(national, new Map([['la-05', race]]))
+
+		expect(() => replace({ ...runoff, seats: 2 })).toThrow(/la-05/)
+
+		const candidates = runoff.candidates.map((candidate) => ({ ...candidate, winner: true }))
+
+		expect(() => replace({ ...runoff, candidates })).toThrow(/la-05/)
+
+		const regions = national.regions.map((region) =>
+			region.key === 'la-05' ? { ...region, candidates } : region,
+		)
+
+		expect(() => applyRunoffs({ ...national, regions }, runoffs)).toThrow(/la-05/)
+	})
+
 	it('lists a party that wins its first seat in a runoff', () => {
 		const result = applyRunoffs(national, makeRunoff({ party: 'Independent' }))
 

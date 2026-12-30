@@ -13,8 +13,8 @@ type ContestSource =
 			aggregate: number
 			/**
 			 * The civicAPI race of the runoff of each region that has one, by the key of
-			 * the region, such as `la-05`. The aggregate keeps the first round of such a
-			 * region, with no winner. The result of the region then comes from the runoff.
+			 * the region, such as `la-05`. The result of the runoff replaces the result
+			 * of that region in the aggregate, including any seats already called.
 			 */
 			runoffs?: Readonly<Record<string, number>>
 			/** The civicAPI race of the runoff of a race for the whole country. */
