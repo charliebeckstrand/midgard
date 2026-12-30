@@ -5,6 +5,7 @@ import { once } from 'node:events'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { setInterval } from 'node:timers/promises'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createPageRenderer } from '../../../scripts/docs/page-renderer.ts'
 import { readPagePicks, withRenderedBody } from '../../../scripts/docs/picks.ts'
@@ -14,11 +15,9 @@ import { serveDocs } from '../../../scripts/docs/server.ts'
 // paint shows them. An address can ask for any page. Thus a render that fails, is
 // slow, or is large gives the page of the build, and the server continues.
 
-// A worker can take time to start on a busy machine. Each poll waits for a
-// signal from the worker or for the page of a request.
 const POLL = { timeout: 10_000 }
 
-/** A short limit of the renderer, so a case does not wait for the limit of the server. */
+/** The time of one render on the clock of the test. */
 const TIME = 1000
 
 vi.setConfig({ testTimeout: 30_000 })
@@ -39,7 +38,6 @@ const handle = async (request) => {
 	renders++
 	const { pathname, search, searchParams } = new URL(request.url)
 	const label = searchParams.get('label')
-	if (label === 'slow') while (true) {}
 	if (label === 'late') await new Promise((resolve) => setTimeout(resolve, 1500))
 	if (label === 'end') process.exit(1)
 	if (label === 'hold') {
@@ -121,6 +119,19 @@ async function readyRenderer(time?: number) {
 	return { renderer, worker: await ready }
 }
 
+/**
+ * Wait for the handler on a real interval. Each retry of expect.poll would
+ * move the fake clock before the worker starts the render. Use the same
+ * interval as expect.poll. The signal stops the wait if the test ends.
+ */
+async function waitForRender(worker: ChildProcess, signal: AbortSignal) {
+	const marker = path.join(folder, 'server', 'rendering')
+
+	for await (const file of setInterval(50, marker, { signal })) {
+		if ((await readFile(file, 'utf8')) === String(worker.pid)) return
+	}
+}
+
 beforeAll(async () => {
 	folder = await mkdtemp(path.join(tmpdir(), 'docs-picks-'))
 
@@ -187,16 +198,13 @@ describe('createPageRenderer', () => {
 	})
 
 	it.each([
-		{ label: 'slow', ends: 1 },
 		{ label: 'end', ends: 1 },
 		{ label: 'error', ends: 0 },
 		{ label: 'large', ends: 0 },
 	])(
 		'gives no page for a render that is "$label", logs $ends ended workers, and renders the next page',
 		async ({ label, ends }) => {
-			// Only a hung render needs a short deadline. The large page must
-			// reach the size check before the renderer stops the worker.
-			const { renderer } = await readyRenderer(label === 'slow' ? TIME : undefined)
+			const { renderer } = await readyRenderer()
 
 			const page = () => renderer.renderPage('/button?size=lg')
 
@@ -214,38 +222,82 @@ describe('createPageRenderer', () => {
 		},
 	)
 
+	it('stops a hung render at its limit and renders the next page', async ({ signal }) => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+		const { renderer, worker } = await readyRenderer(TIME)
+
+		expect(await renderer.renderPage('/button')).toContain('<body>/button</body>')
+
+		const replacement = nextWorker()
+		const exited = once(worker, 'exit')
+		const page = renderer.renderPage('/button?label=hold')
+
+		await waitForRender(worker, signal)
+		signal.throwIfAborted()
+		await vi.advanceTimersByTimeAsync(TIME - 1)
+
+		expect(console.warn).not.toHaveBeenCalled()
+
+		expect(worker.killed).toBe(false)
+
+		signal.throwIfAborted()
+		await vi.advanceTimersByTimeAsync(1)
+
+		expect(worker.killed).toBe(true)
+
+		expect(await page).toBeUndefined()
+
+		expect(console.warn).toHaveBeenCalledTimes(1)
+
+		await exited
+		await replacement
+
+		expect(await renderer.renderPage('/button?size=lg')).toContain('/button?size=lg')
+	})
+
 	it('renders one page before the first request', async () => {
 		const { renderer } = await readyRenderer(POLL.timeout)
 
 		expect(await renderer.renderPage('/button?label=renders')).toContain('<body>2</body>')
 	})
 
-	it('gives no page to a request that waits longer than the time of one render', async () => {
-		const { renderer } = await readyRenderer(TIME)
+	it('gives no page to a request that waits longer than the time of one render', async ({
+		signal,
+	}) => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+		const { renderer, worker } = await readyRenderer(TIME)
 
 		expect(await renderer.renderPage('/button')).toBeDefined()
 
 		// The wait of the next page starts before the render of the slow page, so it ends first.
 		const ended: string[] = []
-
-		const [slow, next] = await Promise.all([
-			renderer.renderPage('/button?label=slow').finally(() => ended.push('slow')),
+		const pages = Promise.all([
+			renderer.renderPage('/button?label=hold').finally(() => ended.push('slow')),
 			renderer.renderPage('/button?size=lg').finally(() => ended.push('next')),
 		])
 
-		expect([slow, next]).toEqual([undefined, undefined])
+		await waitForRender(worker, signal)
+		signal.throwIfAborted()
+		await vi.advanceTimersByTimeAsync(TIME - 1)
+
+		expect(ended).toEqual([])
+
+		signal.throwIfAborted()
+		await vi.advanceTimersByTimeAsync(1)
 
 		expect(ended).toEqual(['next', 'slow'])
+
+		expect(await pages).toEqual([undefined, undefined])
 	})
 
-	it('logs no ended worker when it closes during a render', async () => {
+	it('logs no ended worker when it closes during a render', async ({ signal }) => {
 		const { renderer, worker } = await readyRenderer(POLL.timeout)
 
 		const page = renderer.renderPage('/button?label=hold')
 
-		await expect
-			.poll(() => readFile(path.join(folder, 'server', 'rendering'), 'utf8'), POLL)
-			.toBe(String(worker.pid))
+		await waitForRender(worker, signal)
 
 		renderer.close()
 
