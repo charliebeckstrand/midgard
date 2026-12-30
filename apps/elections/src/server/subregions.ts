@@ -5,7 +5,6 @@ import type { SubregionShape } from '../elections/regions'
 import { OUTLINE_SIZE, findRegionById } from '../elections/regions'
 import type { Ring } from '../utilities/atlas-shapes'
 import { iconRings, ringsBounds } from '../utilities/atlas-shapes'
-import { cacheByKey } from './cache-by-key'
 import { namedSubregions } from './subregion-features'
 
 /** Whether a ring is more than one place. The atlas draws some small cities, and their holes in a county, as a point. */
@@ -67,7 +66,7 @@ function iconPath(shape: MapFeature): string {
  * The subregions of a country with the outline of each, for the search. Their
  * names are the names of the map (`namedSubregions`).
  */
-export const subregions = cacheByKey(String, (country: CountryCode): readonly SubregionShape[] => {
+export function subregions(country: CountryCode): readonly SubregionShape[] {
 	const atlas = COUNTRY_SERVERS[country].subregions
 
 	if (atlas === null) return []
@@ -83,4 +82,4 @@ export const subregions = cacheByKey(String, (country: CountryCode): readonly Su
 			? []
 			: [{ id, name, parent, path: iconPath(shape) }]
 	})
-})
+}

@@ -7,7 +7,7 @@ import { GET as readSubregions } from '../../app/api/regions/[country]/route'
 import type { Election } from '../elections/registry'
 import { race } from '../server/races'
 import { electionResults } from '../server/results'
-import { subregions } from '../server/subregions'
+import * as places from '../server/subregions'
 
 vi.mock('../server/results', () => ({
 	electionResults: vi.fn(async () => []),
@@ -21,13 +21,38 @@ const request = new Request('http://localhost')
 
 const georgia = { year: '2026', country: 'us', election: 'midterms', region: 'ga' }
 
-it('gives the subregions of a country, and a 404 for a country with none', async () => {
+it('reuses the search JSON and gives each request a fresh response', async () => {
 	const read = (country: string) =>
 		readSubregions(request, { params: Promise.resolve({ country }) })
 
-	expect(await (await read('us')).json()).toEqual(subregions('us'))
+	const build = vi.spyOn(places, 'subregions')
+	const first = await read('us')
 
-	expect((await read('zz')).status).toBe(404)
+	expect(build).toHaveBeenCalledExactlyOnceWith('us')
+
+	expect(first.headers.get('Content-Type')).toBe('application/json')
+
+	expect(first.headers.get('Cache-Control')).toBe('public, max-age=86400')
+
+	const body = await first.text()
+
+	expect(body).toBe(JSON.stringify(build.mock.results[0]?.value))
+
+	expect(await (await read('nz')).json()).toEqual([])
+
+	build.mockClear()
+
+	expect(await (await read('us')).text()).toBe(body)
+
+	expect(build).not.toHaveBeenCalled()
+})
+
+it('gives a 404 for a country the registry does not have', async () => {
+	const response = await readSubregions(request, { params: Promise.resolve({ country: 'zz' }) })
+
+	expect(response.status).toBe(404)
+
+	expect(await response.json()).toEqual({ message: 'Unknown country' })
 })
 
 it('gives the shapes of the subregions of a region, and a 404 for a region that the country does not have', async () => {
