@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileBreaks, markdownBreaks, stringBreaks } from 'ui/scripts/source/prose'
+import { fileBreaks, markdownBreaks, mayContainAside, stringBreaks } from 'ui/scripts/source/prose'
 import { startTypeScript } from 'ui/scripts/source/ts-server'
 import { packageFiles } from 'ui/scripts/source/walk'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -22,11 +22,6 @@ const LIVING_MARKDOWN = ['.github/workflows/README.md']
 
 const SOURCE_FILE = /\.tsx?$/
 
-// Only cadence rule 5 applies to these source files. Skip the parse when
-// there is no em-dash in the source, including its escaped forms in strings.
-// The AST readers still decide which occurrences are prose, not data.
-const MAY_CONTAIN_ASIDE = /[\u2014]|\\u(?:2014|\{0*2014\})/i
-
 const server = startTypeScript(join(workspaceRoot, 'packages', 'shared'))
 
 afterAll(() => server.close())
@@ -37,7 +32,7 @@ describe('controlled-language boundary', () => {
 		String.raw`it('An aside \u2014 in a title', () => {})`,
 		String.raw`throw new Error('An aside \u{02014} in a message')`,
 	])('keeps a source that can carry an aside', (text) => {
-		expect(MAY_CONTAIN_ASIDE.test(text)).toBe(true)
+		expect(mayContainAside(text)).toBe(true)
 
 		const source = server.parseText('probe.ts', text)
 
@@ -47,7 +42,7 @@ describe('controlled-language boundary', () => {
 	})
 
 	it('drops a source that has no possible aside', () => {
-		expect(MAY_CONTAIN_ASIDE.test('const value = "ordinary text"')).toBe(false)
+		expect(mayContainAside('const value = "ordinary text"')).toBe(false)
 	})
 
 	it('the rule documents and the living documents keep rules 3, 6, and 10, and cadence rule 5 (CLAUDE.md §2.4)', () => {
@@ -69,7 +64,7 @@ describe('controlled-language boundary', () => {
 		)
 
 		const candidates = files.filter(
-			(file) => SOURCE_FILE.test(file) && MAY_CONTAIN_ASIDE.test(readFileSync(file, 'utf8')),
+			(file) => SOURCE_FILE.test(file) && mayContainAside(readFileSync(file, 'utf8')),
 		)
 
 		const sources = candidates.length === 0 ? [] : [...server.parse(candidates)]

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { startAuthentication } from '@simplewebauthn/browser'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it, vi } from 'vitest'
 import { ConfirmSignIn } from '../auth/confirm-sign-in'
@@ -50,19 +50,21 @@ function renderForm({
 	return { onVerified, sent }
 }
 
-function typePassword() {
+async function typePassword() {
 	fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'my-password' } })
 
-	fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+	await act(async () => {
+		fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+	})
 }
 
 describe('ConfirmSignIn', () => {
 	it('confirms with the password', async () => {
 		const { onVerified, sent } = renderForm()
 
-		typePassword()
+		await typePassword()
 
-		await waitFor(() => expect(onVerified).toHaveBeenCalled())
+		expect(onVerified).toHaveBeenCalled()
 
 		expect(sent).toEqual([['/auth/session/confirm', { password: 'my-password' }]])
 	})
@@ -125,9 +127,9 @@ describe('ConfirmSignIn', () => {
 			answer: () => Response.json({ message: 'That password is not correct' }, { status: 400 }),
 		})
 
-		typePassword()
+		await typePassword()
 
-		expect(await screen.findByText('That password is not correct')).toBeInTheDocument()
+		expect(screen.getByText('That password is not correct')).toBeInTheDocument()
 
 		const field = screen.getByLabelText('Password')
 
@@ -150,15 +152,15 @@ describe('ConfirmSignIn', () => {
 
 		renderForm({ answer: () => answers.shift() ?? ok() })
 
-		typePassword()
+		await typePassword()
 
-		expect(await screen.findByRole('alert')).toHaveTextContent('The server is busy')
+		expect(screen.getByRole('alert')).toHaveTextContent('The server is busy')
 
 		expect(screen.getByLabelText('Password')).toBeValid()
 
-		typePassword()
+		await typePassword()
 
-		expect(await screen.findByText('That password is not correct')).toBeInTheDocument()
+		expect(screen.getByText('That password is not correct')).toBeInTheDocument()
 
 		expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 	})
@@ -180,9 +182,9 @@ describe('ConfirmSignIn', () => {
 	it('goes to the sign-in page when the gateway ended the session', async () => {
 		renderForm({ answer: () => Response.json({ code: 'sign_in_expired' }, { status: 410 }) })
 
-		typePassword()
+		await typePassword()
 
-		await waitFor(() => expect(expireSession).toHaveBeenCalled())
+		expect(expireSession).toHaveBeenCalled()
 	})
 
 	it('emails a link that sets a password to a user with no password and no passkey', async () => {

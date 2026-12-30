@@ -4,7 +4,7 @@
 	"futureFlags": { "affectedUsingTaskInputs": true },
 	"globalDependencies": [".node-version"],
 	"globalEnv": ["VITEST_SEED"],
-	"globalPassThroughEnv": ["AI_AGENT", "CLAUDECODE"],
+	"globalPassThroughEnv": ["AI_AGENT", "CLAUDECODE", "MIDGARD_CONCURRENT_TESTS"],
 	"tasks": {
 		"build": {
 			"dependsOn": ["^build"],

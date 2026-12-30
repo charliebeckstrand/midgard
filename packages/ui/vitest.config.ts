@@ -5,7 +5,16 @@ import { configDefaults, defineConfig } from 'vitest/config'
 import { walkSource } from './scripts/source/walk.ts'
 import { docblockEnvironment, docsTestDir } from './src/__tests__/helpers/walk-source.ts'
 import { splitSequencer } from './src/__tests__/setup/split-sequencer.ts'
-import { CI, assertions, budgets, cleanup, coverage, reporters, sequence } from './vitest.base.ts'
+import {
+	CI,
+	assertions,
+	budgets,
+	cleanup,
+	coverage,
+	maxWorkers,
+	reporters,
+	sequence,
+} from './vitest.base.ts'
 
 // The test files that open with `// @vitest-environment node`: the `pure`
 // project runs exactly these, and `unit` and `docs` exclude them. The scan skips
@@ -69,6 +78,9 @@ const workspaceScans = [
 // the budget of whichever case runs first, and in a `beforeAll` it counts
 // against the shorter budget of a hook.
 const nodeScan = {
+	// Each scan worker can start its own TypeScript server. Reserve CPUs for
+	// the other Turbo task instead of letting every scan compete for all of them.
+	maxWorkers,
 	environment: 'node',
 	pool: 'threads',
 	testTimeout: 30_000,
@@ -169,11 +181,14 @@ export const projectDefaults = {
 	// runs lift the cap to one per core; CI keeps the default, because its
 	// agents are shared and the scaled timeouts below assume that slack.
 	//
+	// When Turbo runs simultaneous tasks, share the same CPU budget as the
+	// other suites rather than taking all of the cores.
 	// Measured at 4 cores, where the extra worker is clearly worth it. It buys
 	// less as the count rises: under `isolate: false` each worker pays for its
 	// own module graph, so the gain from one more shrinks while that cost stays
 	// flat. Re-measure before you trust this on a much larger machine.
 	...(CI ? {} : { maxWorkers: '100%' }),
+	...(process.env.MIDGARD_CONCURRENT_TESTS ? { maxWorkers } : {}),
 	globals: true,
 	expect: assertions,
 	// Keep the transformed module graph on disk between runs. A warm cache cuts

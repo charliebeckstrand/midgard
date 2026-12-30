@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { relative, sep } from 'node:path'
 import type { Break } from '../../../scripts/source/prose.ts'
-import { fileBreaks, stringBreaks } from '../../../scripts/source/prose.ts'
+import { fileBreaks, mayContainAside, stringBreaks } from '../../../scripts/source/prose.ts'
 import type { TypeScriptServer } from '../../../scripts/source/ts-server.ts'
 import { packageFiles, walkSource } from '../../../scripts/source/walk.ts'
 import { srcDir, srcRelative, uiRoot } from './walk-source.ts'
@@ -78,14 +79,19 @@ export function scanUnshipped(server: TypeScriptServer): Break[] {
 			SOURCE_FILE.test(file) && (!file.startsWith(srcDir + sep) || UNSHIPPED_TREE.test(file)),
 	)
 
-	const breaks = [...server.parse(files)].flatMap(([file, source]) => {
-		const key = relative(uiRoot, file).split(sep).join('/')
+	// Only the aside rule applies here. A file without a literal or escaped
+	// em-dash cannot break it. The AST readers still distinguish prose from data.
+	const candidates = files.filter((file) => mayContainAside(readFileSync(file, 'utf8')))
+	const breaks = (candidates.length === 0 ? [] : [...server.parse(candidates)]).flatMap(
+		([file, source]) => {
+			const key = relative(uiRoot, file).split(sep).join('/')
 
-		return [
-			...fileBreaks(key, source).filter((item) => item.rule === 'aside'),
-			...stringBreaks(key, source),
-		]
-	})
+			return [
+				...fileBreaks(key, source).filter((item) => item.rule === 'aside'),
+				...stringBreaks(key, source),
+			]
+		},
+	)
 
 	return breaks.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)
 }

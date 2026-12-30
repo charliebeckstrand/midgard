@@ -49,6 +49,7 @@ vi.mock('../auth/bifrost', () => ({
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 let unmount = () => {}
+let panelLoaded = false
 
 beforeEach(() => {
 	// A failed case can leave a one-shot proof in the mock. Each case starts
@@ -147,7 +148,11 @@ async function ask(check: () => Promise<boolean> = ensureSecondStep) {
 			}),
 		])
 
-		await vi.dynamicImportSettled()
+		// The dialog caches its successful import for the rest of this file.
+		if (!panelLoaded) {
+			await vi.dynamicImportSettled()
+			panelLoaded = true
+		}
 	})
 
 	expect(dialog()).not.toBeNull()
@@ -158,7 +163,7 @@ async function ask(check: () => Promise<boolean> = ensureSecondStep) {
 /** Runs the frames of the exit instead of waiting for wall-clock time. */
 async function closed() {
 	await act(async () => {
-		await vi.runAllTimersAsync()
+		vi.runAllTimers()
 	})
 
 	expect(dialog()).toBeNull()

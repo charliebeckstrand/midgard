@@ -34,6 +34,9 @@ The `test-apps` job runs the tests of the apps, `auth`, and `shared`, and the wo
 It runs two Turbo tasks at a time.
 Each of these Vitest suites uses half the available CPUs, rounded down, with one worker at least and four at most.
 The same limit applies when `pnpm check` runs these suites locally.
+The UI boundary and workspace scan projects also use this limit because each worker can start a TypeScript server.
+The root `pnpm check` and `pnpm test` commands set `MIDGARD_CONCURRENT_TESTS` so that the other UI test projects use it too.
+The dedicated UI CI jobs keep their own worker policy.
 Replay a shared test with `VITEST_SEED=<seed> pnpm -F shared test`.
 
 The `engines` job runs parts of the browser suite in Firefox and WebKit, in the Playwright image.
