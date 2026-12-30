@@ -70,7 +70,11 @@ Do not add a handler that serves an old race while it reads a new one, and do no
 The static shell of a page is a different cache (below).
 
 The page does not refresh its results: a reload or a navigation reads them again.
-A new render of the page reads the race of the Drawer again with it, so the Drawer has no clock of its own.
+A new render of the page reads the results of the Drawer again with it, so the Drawer has no clock of its own.
+The page seed and the result API mark the start of the read on the server.
+The Drawer keeps the newest source update of a race, or the later server read when the update times match or are not known.
+A subregion has many races and no one source update, so it keeps the later server read.
+A newer seed restarts a pending API read through the shared query client, because that read can have a newer result.
 
 Each minute, while the tab is visible, the page reads the build of the server from `/api/build`, and no data (`useBuildWatch` from `shared`).
 After a deploy, the footer shows "New build available", with a Refresh button that reloads the whole page.

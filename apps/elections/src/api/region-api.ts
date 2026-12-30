@@ -1,9 +1,11 @@
+import type { Seed } from 'shared/queries'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import type { CountryCode } from '../countries/types'
 import type { Region, SubregionShape } from '../elections/regions'
 import type { Election } from '../elections/registry'
 import { electionPath } from '../elections/registry'
 import type { SubregionResults } from '../types'
+import { resultSeed } from '../utilities/result-read'
 
 /**
  * The calls of the browser to the regions of a country. The atlas of the
@@ -41,15 +43,15 @@ export async function fetchSubregionResults(
 	{ key }: Region,
 	subregion: string,
 	signal?: AbortSignal,
-): Promise<SubregionResults | null> {
+): Promise<Seed<SubregionResults | null>> {
 	const response = await fetch(
 		`/api/elections${electionPath(election)}/regions/${key}/${subregion}`,
 		{ signal },
 	)
 
-	if (response.status === 404) return null
+	if (response.status === 404) return resultSeed(response, null)
 
 	if (!response.ok) throw new Error('The results did not load. Try again.')
 
-	return response.json()
+	return resultSeed<SubregionResults>(response, await response.json())
 }

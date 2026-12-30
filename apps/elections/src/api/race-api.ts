@@ -1,6 +1,8 @@
+import type { Seed } from 'shared/queries'
 import type { Election } from '../elections/registry'
 import { electionPath } from '../elections/registry'
 import type { Race } from '../types'
+import { resultSeed } from '../utilities/result-read'
 import type { OfficeRaces } from '../utilities/results'
 
 /**
@@ -13,12 +15,12 @@ export async function fetchRace(
 	election: Election,
 	id: number,
 	signal?: AbortSignal,
-): Promise<Race> {
+): Promise<Seed<Race>> {
 	const response = await fetch(`/api/elections${electionPath(election)}/races/${id}`, { signal })
 
 	if (!response.ok) throw new Error('The race did not load. Try again.')
 
-	return response.json()
+	return resultSeed<Race>(response, await response.json())
 }
 
 /** The races of each office of an election, in the order of the registry. */

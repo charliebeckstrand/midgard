@@ -2,6 +2,7 @@ import { findElection } from '@/elections/registry'
 import type { ElectionParams } from '@/server/params'
 import { race } from '@/server/races'
 import { isKnownRace } from '@/server/results'
+import { readResult, resultHeaders } from '@/utilities/result-read'
 
 type Context = { params: Promise<ElectionParams & { id: string }> }
 
@@ -21,5 +22,7 @@ export async function GET(_request: Request, { params }: Context) {
 		return Response.json({ message: 'Unknown race' }, { status: 404 })
 	}
 
-	return Response.json(await race(raceId))
+	const read = await readResult(() => race(raceId))
+
+	return Response.json(read.data, { headers: resultHeaders(read) })
 }

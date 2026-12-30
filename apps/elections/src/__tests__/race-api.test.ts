@@ -17,14 +17,32 @@ function answer(response: Response) {
 
 describe('race api', () => {
 	it('asks the route handler of the election for one race', async () => {
-		const fetch = answer(Response.json({ id: 87087 }))
+		const fetch = answer(
+			Response.json({ id: 87087 }, { headers: { 'X-Elections-Read-At': '123' } }),
+		)
 
-		await expect(fetchRace(midterms, 87087)).resolves.toEqual({ id: 87087 })
+		await expect(fetchRace(midterms, 87087)).resolves.toEqual({ data: { id: 87087 }, readAt: 123 })
 
 		expect(fetch).toHaveBeenCalledWith('/api/elections/2026/us/midterms/races/87087', {
 			signal: undefined,
 		})
 	})
+
+	it.each([undefined, 'bad', '0', '-1', '1.5'])(
+		'rejects an invalid read time (%s)',
+		async (readAt) => {
+			answer(
+				Response.json(
+					{ id: 87087 },
+					{ headers: readAt === undefined ? {} : { 'X-Elections-Read-At': readAt } },
+				),
+			)
+
+			await expect(fetchRace(midterms, 87087)).rejects.toThrow(
+				'The results did not load. Try again.',
+			)
+		},
+	)
 
 	it('asks the route handler of the election for its races', async () => {
 		const fetch = answer(Response.json([]))

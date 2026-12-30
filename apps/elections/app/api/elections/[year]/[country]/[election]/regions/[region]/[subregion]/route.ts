@@ -3,6 +3,7 @@ import { findElection } from '@/elections/registry'
 import type { ElectionParams } from '@/server/params'
 import { electionResults } from '@/server/results'
 import { subregionResults } from '@/server/subregion-results'
+import { readResult, resultHeaders } from '@/utilities/result-read'
 
 type Context = { params: Promise<ElectionParams & { region: string; subregion: string }> }
 
@@ -18,12 +19,15 @@ export async function GET(_request: Request, { params }: Context) {
 
 	const region = election && findRegion(election.country, key)
 
-	const results =
+	const read = await readResult(async () =>
 		election === undefined || region === undefined
 			? null
-			: await subregionResults(await electionResults(election), region, subregion)
+			: subregionResults(await electionResults(election), region, subregion),
+	)
 
-	return results === null
-		? Response.json({ message: 'Unknown region' }, { status: 404 })
-		: Response.json(results)
+	const headers = resultHeaders(read)
+
+	return read.data === null
+		? Response.json({ message: 'Unknown region' }, { status: 404, headers })
+		: Response.json(read.data, { headers })
 }

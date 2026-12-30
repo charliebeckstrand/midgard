@@ -45,7 +45,11 @@ it('gives the results of a county, and a 404 for an address that names none', as
 	const read = (params: Partial<typeof georgia> & { subregion: string }) =>
 		readResults(request, { params: Promise.resolve({ ...georgia, ...params }) })
 
-	expect(await (await read({ subregion: '13121' })).json()).toEqual({
+	const response = await read({ subregion: '13121' })
+
+	expect(Number(response.headers.get('X-Elections-Read-At'))).toBeGreaterThan(0)
+
+	expect(await response.json()).toEqual({
 		id: '13121',
 		name: 'Fulton',
 		races: [],
@@ -57,9 +61,13 @@ it('gives the results of a county, and a 404 for an address that names none', as
 		{ election: 'none', subregion: '13121' },
 	]
 
-	const statuses = await Promise.all(missing.map(async (params) => (await read(params)).status))
+	const responses = await Promise.all(missing.map(read))
 
-	expect(statuses).toEqual([404, 404, 404])
+	expect(responses.map(({ status }) => status)).toEqual([404, 404, 404])
+
+	for (const response of responses) {
+		expect(Number(response.headers.get('X-Elections-Read-At'))).toBeGreaterThan(0)
+	}
 })
 
 it('gives the races of an election, and a 404 for an election that the registry does not have', async () => {
@@ -75,7 +83,11 @@ it('gives a race of an election, and a 404 for a race or an election that it doe
 	const read = (election: string, id: string) =>
 		readRace(request, { params: Promise.resolve({ ...georgia, election, id }) })
 
-	expect(await (await read('midterms', '87087')).json()).toEqual({ id: 87087 })
+	const response = await read('midterms', '87087')
+
+	expect(Number(response.headers.get('X-Elections-Read-At'))).toBeGreaterThan(0)
+
+	expect(await response.json()).toEqual({ id: 87087 })
 
 	const missing = [read('midterms', '1'), read('midterms', 'x'), read('none', '87087')]
 
