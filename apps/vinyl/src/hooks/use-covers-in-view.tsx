@@ -34,17 +34,43 @@ export function CoversInViewProvider({ cookie, children }: CoversInViewProviderP
 
 /** The first and the last index of the cards that the screen shows, or `undefined` for none. */
 function findInView(wall: HTMLElement): string | undefined {
-	const cards = Array.from(wall.querySelectorAll<HTMLElement>('[data-row-index]')).filter(
-		(card) => {
-			const { top, bottom } = card.getBoundingClientRect()
+	// The cards and subtitles are in row order. Find the first item below the screen.
+	const items = wall.children
 
-			return bottom > 0 && top < window.innerHeight
-		},
-	)
+	let low = 0
+	let high = items.length
 
-	const first = cards[0]?.dataset.rowIndex
+	while (low < high) {
+		const middle = Math.floor((low + high) / 2)
 
-	return first && `${first}-${cards.at(-1)?.dataset.rowIndex}`
+		const item = items.item(middle)
+
+		if (item && item.getBoundingClientRect().top < window.innerHeight) low = middle + 1
+		else high = middle
+	}
+
+	let first: string | undefined
+	let last: string | undefined
+	let rowAbove: number | undefined
+
+	// Walk back through the visible rows. When a row starts above the screen,
+	// check each card in it, because one can be taller than the next.
+	for (let item = items.item(low - 1); item; item = item.previousElementSibling) {
+		const { top, bottom } = item.getBoundingClientRect()
+
+		if (rowAbove !== undefined && top < rowAbove) break
+
+		if (top < 0) rowAbove = top
+
+		const index = item.getAttribute('data-row-index')
+
+		if (index === null || bottom <= 0) continue
+
+		last ??= index
+		first = index
+	}
+
+	return first && `${first}-${last}`
 }
 
 /**
