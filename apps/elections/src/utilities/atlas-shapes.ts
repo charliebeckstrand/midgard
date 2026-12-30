@@ -16,7 +16,18 @@ export type Ring = number[][]
 export type Bounds = [x0: number, y0: number, x1: number, y1: number]
 
 /** One geometry of an atlas, with the id of its region. */
-type AtlasGeometry = { id?: string }
+type AtlasGeometry = { id?: string; properties?: { name?: string } }
+
+/** The rows of the atlas. A name or id needs no conversion of the arcs to coordinates. */
+export function atlasGeometries({ topology, object }: Atlas): readonly AtlasGeometry[] {
+	const { objects } = topology as { objects: Record<string, { geometries: AtlasGeometry[] }> }
+
+	const geometries = objects[object]?.geometries
+
+	if (geometries === undefined) throw new Error(`The atlas has no geometries for ${object}.`)
+
+	return geometries
+}
 
 /**
  * The features of the regions of an atlas, or of the regions that `shows` lets
@@ -24,24 +35,20 @@ type AtlasGeometry = { id?: string }
  * reads structurally.
  */
 export function atlasFeatures(
-	{ topology, object }: Atlas,
+	atlas: Atlas,
 	shows: (id: string) => boolean = () => true,
 ): MapFeatureCollection {
-	const { objects } = topology as { objects: Record<string, { geometries: AtlasGeometry[] }> }
-
-	const geometries = objects[object]?.geometries.filter(({ id = '' }) => shows(id))
+	const geometries = atlasGeometries(atlas).filter(({ id = '' }) => shows(id))
 
 	return feature(
-		topology as unknown as Topology,
+		atlas.topology as unknown as Topology,
 		{ type: 'GeometryCollection', geometries } as unknown as Parameters<typeof feature>[1],
 	) as unknown as MapFeatureCollection
 }
 
 /** The ids of the regions of an atlas. */
 export function atlasIds(atlas: Atlas): ReadonlySet<string> {
-	const { objects } = atlas.topology as { objects: Record<string, { geometries: AtlasGeometry[] }> }
-
-	return new Set(objects[atlas.object]?.geometries.flatMap(({ id }) => id ?? []))
+	return new Set(atlasGeometries(atlas).flatMap(({ id }) => id ?? []))
 }
 
 /** The polygons of a feature, each as its outer ring and then its holes. */
