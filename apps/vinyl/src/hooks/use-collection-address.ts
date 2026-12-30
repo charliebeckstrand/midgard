@@ -16,6 +16,11 @@ const NO_FILTER: AddressChange = Object.fromEntries(FILTER_KEYS.map((key) => [ke
 /** The change that shows each record, and opens none. The page of a folder or of an artist starts from it. */
 const EACH_RECORD: AddressChange = { ...NO_FILTER, folder: null, artist: null, record: null }
 
+/** An artist takes precedence over a folder in the same address. */
+function readFolder(params: URLSearchParams) {
+	return params.has('artist') ? null : params.get('folder')
+}
+
 /** The address of the page at `path` after `change`. It keeps each other param. */
 function toHref(path: string, params: URLSearchParams, change: AddressChange) {
 	const next = new URLSearchParams(params)
@@ -59,15 +64,13 @@ export function useCollectionAddress() {
 
 	const path = usePathname()
 
-	const artistId = params.get('artist')
-
 	return {
 		/** The id of the open record, or `null`. */
 		openId: params.get('record'),
 		/** The id of the artist whose records show, or `null` for no artist. */
-		artistId,
+		artistId: params.get('artist'),
 		/** The id of the folder whose records show, `NO_FOLDER` for those in none, or `null` for each record. An artist goes before it. */
-		folderId: artistId === null ? params.get('folder') : null,
+		folderId: readFolder(params),
 		/** The filter of the records. */
 		filter: readFilter(params),
 		/** Shows the records that match `filter`, and no filter shows each one. */
@@ -82,6 +85,12 @@ export function useCollectionAddress() {
 		/** The address of the records of a folder, for a link. It opens no record, and has no filter. */
 		folderHref: (id: string) => toHref(path, params, { ...EACH_RECORD, folder: id }),
 		showFolder: (id: string) => walk({ ...EACH_RECORD, folder: id }),
+		/** Leave the deleted folder only if the address still shows it when the request ends. */
+		leaveDeletedFolder: (id: string) => {
+			const { pathname, search } = window.location
+
+			if (pathname === path && readFolder(new URLSearchParams(search)) === id) walk(EACH_RECORD)
+		},
 		/** The address of each record, for a link. */
 		allHref: toHref(path, params, EACH_RECORD),
 		/** Shows each record again. */

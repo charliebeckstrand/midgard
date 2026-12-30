@@ -53,6 +53,7 @@ Each change uses the folder of the copy in the held list, not the folder of an o
 If the list has no copy, the request uses the earlier reference and Discogs can refuse it.
 If a collection read runs when a change updates the held list, the shared query client starts that read again.
 A deletion moves the records out first, because Discogs refuses to delete a folder that has a record.
+When the deletion ends, the page shows the whole collection only if the address still shows the deleted folder.
 Its Undo makes a new folder with a new id, because Discogs gives each folder its id.
 A new record goes into the folder that the page shows.
 
