@@ -4,13 +4,12 @@ import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { fetchCalls } from '../api/view-api'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
 import { OfficeView, OverviewView } from '../components/election-views/views'
 import { BR_READER } from '../countries/br/reader'
 import { US_READER } from '../countries/us/reader'
 import { findContest, findElection } from '../elections/registry'
-import { CivicUnavailable } from '../server/civic'
-import { race } from '../server/races'
 import { applyCountryRunoff } from '../server/runoffs'
 import type { RaceEntry } from '../utilities/results'
 import { readEntries } from '../utilities/results'
@@ -23,10 +22,8 @@ vi.mock('next/navigation', () => ({
 	useSearchParams: () => new URLSearchParams(window.location.search),
 }))
 
-// The latest calls read each called race for its call time.
-vi.mock('../server/races', () => ({
-	race: vi.fn(async () => ({ candidates: [], calledAt: null })),
-	nationalRace: vi.fn(),
+vi.mock('../api/view-api', () => ({
+	fetchCalls: vi.fn(async () => ({ calls: [], incomplete: false })),
 }))
 
 /** The Senate of the midterms, whose fixture has open races and called races. */
@@ -74,13 +71,13 @@ describe('OverviewView', () => {
 	it('keeps the overview when call times fail without claiming that no race was called', async () => {
 		const { election, result } = midtermSenate()
 
-		vi.mocked(race).mockRejectedValueOnce(new CivicUnavailable('No answer.'))
+		vi.mocked(fetchCalls).mockResolvedValueOnce({ calls: [], incomplete: true })
 
 		show(await OverviewView({ election, results: [result] }))
 
 		expect(screen.getByRole('heading', { name: 'Closest races' })).toBeTruthy()
 
-		expect(screen.getByText('Some call times are unavailable.')).toBeTruthy()
+		expect(await screen.findByText('Some call times are unavailable.')).toBeTruthy()
 
 		expect(screen.queryByText('No race called yet.')).toBeNull()
 	})
@@ -104,12 +101,16 @@ describe('OverviewView', () => {
 			false,
 			(entry: RaceEntry) => ({ ...entry, reporting: 100, called: true }),
 		],
-	])('%s the latest calls %s', async (_verb, _phase, listed, change) => {
+	])('%s the latest calls %s', (_verb, _phase, listed, change) => {
 		const { election, result } = midtermSenate()
 
 		const results = [{ ...result, entries: result.entries.map(change) }]
 
-		show(await OverviewView({ election, results }))
+		vi.mocked(fetchCalls).mockClear()
+
+		show(OverviewView({ election, results }))
+
+		expect(fetchCalls).toHaveBeenCalledTimes(listed ? 1 : 0)
 
 		expect(screen.queryByRole('heading', { name: 'Latest calls' }) !== null).toBe(listed)
 	})

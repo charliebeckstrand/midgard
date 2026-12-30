@@ -130,6 +130,9 @@ A new election is one more entry, with the same routes and screens: the screens 
 The status of an election comes from its races, and no one sets it.
 An election with no votes is still to come, and it is past once each of its races is fully in and called.
 The overview shows Latest calls only while the votes are counted, between these two.
+The browser asks for the newest five calls at `/api/elections/2026/us/midterms/calls` when the overview shows.
+The national result gives no call times, so the server checks each called statewide race before it takes the newest five.
+A list or a county map reads up to eight races at once and stops starting reads if the browser cancels the request.
 If a called race has no call time or its read fails, the overview says that some times are unavailable and still shows the newest calls it can date.
 
 ## The regions
@@ -298,7 +301,10 @@ A page holds only its Drawer.
 The layout of a state does the same for the pages of the state, and the trail of the header then ends at the state.
 
 A pick of the office switch writes the address in place, with no navigation, as a move of the Drawer does (`src/hooks/use-address.ts`).
-The views follow the address of the browser at once, so a pick reads nothing from the server and does not wait for a request in flight.
+The views follow the address of the browser at once.
+The layout gets all race cards and their update times from the national results.
+Hidden views have no query subscriptions, so the cards need no call times or county results.
+A switch shows the cards at once and can reuse the calls or the county map while the query is fresh.
 The router takes the address too, so Back and a reload go to the page of the pick.
 
 The overview of a state in the Drawer links to the page of the state.
@@ -307,6 +313,9 @@ On the page of an office in a state, an office with one race shows the counties 
 An office with more races, such as the districts of the House, shows the votes of each party in each county, added over the races.
 A county can be in more than one district, so a click on it opens nothing.
 The map has the ratio of the state, so its frame has its final size in the first paint.
+The browser loads the outlines and the county results of the visible office together.
+For example, `/api/elections/2026/us/midterms/maps/ga/house` reads only the districts of Georgia.
+The page offers Retry if the map results fail, because a map with missing districts would give the wrong totals.
 
 The build prerenders each election of the registry and each of its offices.
 The static shell of a page holds the layout with its results.

@@ -4,7 +4,7 @@ import type { Election } from '../../elections/registry'
 import type { RegionOffice } from '../../server/region'
 import { regionPath } from '../../utilities/elections-url'
 import { isCounting } from '../../utilities/race-math'
-import { closestFirst, newestUpdate, subregionRows } from '../../utilities/results'
+import { closestFirst, newestUpdate } from '../../utilities/results'
 import { ClosestRaces } from '../closest-races'
 import { OfficeCard } from '../office-card'
 import { PageBody } from '../page-frame'
@@ -31,11 +31,7 @@ export function RegionOverviewView({
 			status={{
 				country: election.country,
 				counting: isCounting(entries),
-				updated: newestUpdate(
-					offices.flatMap((office) =>
-						office.updated === null ? [] : [{ updated: office.updated }],
-					),
-				),
+				updated: newestUpdate(offices),
 			}}
 		>
 			<Columns columns={{ initial: 1, md: 2, lg: 3 }}>
@@ -70,7 +66,7 @@ export function RegionOfficeView({
 	/** The ratio of the width to the height of the region, for the frame of the map. */
 	aspect: number
 }) {
-	const { contest, entries, subregions, updated } = office
+	const { contest, entries, updated } = office
 
 	const uncalled = entries.filter((entry) => !entry.called)
 
@@ -81,7 +77,6 @@ export function RegionOfficeView({
 				contest={contest}
 				region={region}
 				entries={entries}
-				subregions={subregionRows(region.country, subregions)}
 				aspect={aspect}
 			/>
 

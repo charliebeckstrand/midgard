@@ -1,1 +1,1 @@
-export { LatestCalls } from './latest-calls'
+export { LatestCalls, LatestCallsSection } from './latest-calls'

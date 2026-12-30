@@ -42,8 +42,7 @@ describe('StateOfficeView', () => {
 				{ ...empty, called: false, lead: null },
 				{ ...counted, called: false, lead: 5 },
 			],
-			subregions: [],
-			updated: null,
+			updated: '2026-11-05T02:00:00.000Z',
 		}
 
 		render(h(RegionOfficeView, { election, region: empty.region, office, aspect: 1 }))

@@ -3,9 +3,11 @@
 import type { Region } from '../../elections/regions'
 import type { Contest, Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
+import { useOfficeMap } from '../../queries/view-queries'
 import { drawerStep } from '../../utilities/elections-url'
-import type { RaceEntry, SubregionRow } from '../../utilities/results'
+import type { RaceEntry } from '../../utilities/results'
 import { SubregionMap } from '../race-detail/subregion-map'
+import { RetryAlert } from '../retry-alert'
 
 /** Props for {@link RegionMap}. */
 export type RegionMapProps = {
@@ -14,8 +16,6 @@ export type RegionMapProps = {
 	region: Region
 	/** The races of the office in the region. */
 	entries: readonly RaceEntry[]
-	/** The subregions of the map, from `subregionRows`. */
-	subregions: SubregionRow[]
 	/** The ratio of the width to the height of the region, from `subregionAspect`. */
 	aspect: number
 }
@@ -31,20 +31,14 @@ const MAX_HEIGHT = 560
  * the vote of the office in each subregion, and a subregion opens nothing,
  * because the subregion can be in more than one district.
  *
- * The page renders the map on the server, with its legend, and the shapes
- * fill it once they load. The frame takes the ratio of the region, so it has
+ * The visible map loads the shapes and the votes together. The frame takes the ratio of the region, so it has
  * its final size in the first paint, and it is never taller than
  * {@link MAX_HEIGHT}.
  */
-export function RegionMap({
-	election,
-	contest,
-	region,
-	entries,
-	subregions,
-	aspect,
-}: RegionMapProps) {
+export function RegionMap({ election, contest, region, entries, aspect }: RegionMapProps) {
 	const go = useDrawerGo(election)
+
+	const read = useOfficeMap(election, region, contest)
 
 	const [only, ...others] = entries
 
@@ -52,11 +46,19 @@ export function RegionMap({
 
 	return (
 		<div className="mx-auto w-full" style={{ maxWidth: MAX_HEIGHT * aspect }}>
+			{read.isLoadingError ? (
+				<RetryAlert
+					description="The map results did not load."
+					error={{ onRetry: () => void read.refetch(), retrying: read.isFetching }}
+				/>
+			) : null}
+
 			<SubregionMap
 				label={`${region.name} ${contest.label}`}
 				region={region}
 				whole
-				subregions={subregions}
+				subregions={read.data}
+				failed={read.isLoadingError}
 				aspectRatio={aspect}
 				onSubregion={
 					single === null
