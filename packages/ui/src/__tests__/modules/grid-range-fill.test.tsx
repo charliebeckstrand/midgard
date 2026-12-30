@@ -1,19 +1,21 @@
 import '../setup/grid-modules'
 import type { Dispatch, SetStateAction } from 'react'
 import { useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, vi } from 'vitest'
 import type { GridColumn, GridEditableOptions } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import {
+	FIRST_WRITE_MS,
 	act,
 	applyChanges,
-	expectAnnouncement,
 	fireEvent,
 	getSlot,
 	gridCells,
+	liveRegion,
 	renderUI,
 	screen,
 } from '../helpers'
+import { it } from '../helpers/fake-clock'
 import { stubElementFromPoint } from '../helpers/stub-element-from-point'
 
 type Row = { id: number; name: string; count: number; code: string }
@@ -97,8 +99,10 @@ function renderFillGrid(props: { editable?: Partial<GridEditableOptions>; async?
 
 const dave: Row = { id: 4, name: 'Dave', count: 4, code: 'D' }
 
+// The selection starts a timer that announces the range. Read the first
+// write of the fill message before the range can replace it in the live region.
 describe('Grid range fill', () => {
-	it('fills down from the top row with Ctrl+D, as one save', async () => {
+	it('fills down from the top row with Ctrl+D, as one save', async ({ clock }) => {
 		const view = renderFillGrid()
 
 		view.select([0, 0], [2, 1])
@@ -115,7 +119,9 @@ describe('Grid range fill', () => {
 
 		expect(view.onCommit).toHaveBeenCalledTimes(2)
 
-		await expectAnnouncement('4 cells filled')
+		await clock.advance(FIRST_WRITE_MS)
+
+		expect(liveRegion()).toHaveTextContent('4 cells filled')
 
 		fireEvent.keyDown(view.grid, { key: 'z', ctrlKey: true })
 
@@ -142,7 +148,9 @@ describe('Grid range fill', () => {
 		expect(view.texts().map((row) => row[0])).toEqual(['Alice', 'Bob', 'Carol'])
 	})
 
-	it('fills right from the first column with Cmd+R, and skips a read-only cell', async () => {
+	it('fills right from the first column with Cmd+R, and skips a read-only cell', async ({
+		clock,
+	}) => {
 		const view = renderFillGrid()
 
 		view.select([1, 0], [1, 2])
@@ -153,7 +161,9 @@ describe('Grid range fill', () => {
 			{ rowKey: 2, columnId: 'count', value: 'Bob' },
 		])
 
-		await expectAnnouncement('Count filled for Bob, 1 skipped')
+		await clock.advance(FIRST_WRITE_MS)
+
+		expect(liveRegion()).toHaveTextContent('Count filled for Bob, 1 skipped')
 	})
 
 	it('fills and undoes with the physical keys under a layout with no Latin letters', () => {
