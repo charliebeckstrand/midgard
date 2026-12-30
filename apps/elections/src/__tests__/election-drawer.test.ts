@@ -311,7 +311,7 @@ describe('ElectionDrawer', () => {
 				client: new QueryClient(),
 				children: h(RaceSearchProvider, {
 					children: h(RaceSearch, {
-						elections: [{ ...election, status: 'live' }],
+						elections: [election],
 					}),
 				}),
 			}),

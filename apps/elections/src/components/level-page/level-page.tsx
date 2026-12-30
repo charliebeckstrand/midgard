@@ -1,6 +1,6 @@
 import { connection } from 'next/server'
 import type { Election } from '../../elections/registry'
-import { electionPath } from '../../elections/registry'
+import { ELECTIONS } from '../../elections/registry'
 import { listedElections } from '../../server/results'
 import { electionDays } from '../../utilities/levels'
 import type { Crumb } from '../../utilities/trail'
@@ -31,27 +31,25 @@ export type LevelPageProps = {
  * whole and shows the view of the address (`LevelView`).
  */
 export async function LevelPage({ crumbs, heading, elections }: LevelPageProps) {
-	const listed = await listedElections()
+	const listed = await listedElections(elections)
 
 	// The address gives the view, and a prerender has no search params. A static
 	// page cannot tell the server which view to render.
 	await connection()
-
-	const paths = new Set(elections.map(electionPath))
 
 	return (
 		<PageFrame
 			crumbs={crumbs}
 			search={
 				<RaceSearchProvider>
-					<RaceSearch elections={listed} />
+					<RaceSearch elections={ELECTIONS} />
 				</RaceSearchProvider>
 			}
 		>
 			<h1 className="sr-only">{heading}</h1>
 
 			<LevelView
-				elections={listed.filter((election) => paths.has(electionPath(election)))}
+				elections={listed}
 				flags={Object.fromEntries(
 					elections.map((election) => [
 						election.country,

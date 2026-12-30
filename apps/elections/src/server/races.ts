@@ -6,7 +6,7 @@ import { findRegion } from '../elections/regions'
 import type { NationalRace, Race } from '../types'
 import type { CountedRace } from '../utilities/race-math'
 import { countedRaces, isCounting } from '../utilities/race-math'
-import { fetchRace } from './civic'
+import { CivicUnavailable, fetchRace } from './civic'
 import type { CountryReader, RegionRead } from './readers/types'
 import { applyCountryRunoff, applyRunoffs } from './runoffs'
 import { subregionNames } from './subregion-names'
@@ -42,11 +42,11 @@ function failed(message: string): Read<never> {
 	return { ok: false, message }
 }
 
-/** Gives the race of a read, or throws its failure, which the error boundary of the page shows. */
+/** Gives the race of a read, or throws its failure outside the cache so the caller can omit an optional read. */
 async function unwrap<T>(read: Promise<Read<T>>): Promise<T> {
 	const result = await read
 
-	if (!result.ok) throw new Error(result.message)
+	if (!result.ok) throw new CivicUnavailable(result.message)
 
 	return result.value
 }

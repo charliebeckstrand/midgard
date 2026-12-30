@@ -130,6 +130,7 @@ A new election is one more entry, with the same routes and screens: the screens 
 The status of an election comes from its races, and no one sets it.
 An election with no votes is still to come, and it is past once each of its races is fully in and called.
 The overview shows Latest calls only while the votes are counted, between these two.
+If a called race has no call time or its read fails, the overview says that some times are unavailable and still shows the newest calls it can date.
 
 ## The regions
 
@@ -207,8 +208,10 @@ A state takes its name in lower case with no accents, with a hyphen for each spa
 No state has the slug of an office.
 
 The first three routes are the level pages.
-Each level page is the same compilation of the elections of its scope (`src/components/level-view`).
+Each level page reads the results of only the elections in its scope (`src/components/level-page`).
+The search in the header takes all elections from the registry, newest first.
 A Segment switches between two views: a list of the elections that are counted now, then the elections to come, then the past elections, and a calendar in which only an election day can be picked.
+An election whose results could not be read stays on the calendar and comes last in the list under Results unavailable.
 The elections under the calendar are always of the month that it shows: a move to another month picks its first election day.
 The days come from the registry, so a new election needs no change here.
 The view is in the search params: `?view=calendar` opens the calendar, and no param opens the list.
@@ -316,7 +319,11 @@ When a read gets no answer, an answer after 15 s, or an answer that is not OK, t
 The limit of 15 s is well under the 54 s that a prerender gives a cache fill.
 Each failure writes one warning with its cause, so the build log names each race that the build left out.
 A prerender leaves out an entry with this short life, so the static shell of each page that reads the race has no results, and the page reads them on a request.
-While civicAPI is down, that page shows the error page.
+A page that needs the missing results for its totals shows the error page.
+A shared link that needs a separate read for the Drawer still opens the page if that read fails.
+The browser then reads the race or county through the usual route and offers Retry if it cannot load.
+The query client skips automatic retries for refusals such as a missing race, but retries timeouts, rate limits and server errors.
+A missing county still gives an empty result with the time of the read.
 Thus the static shell keeps no failure and no old race.
 An answer that the parser cannot read still fails the build.
 

@@ -83,7 +83,7 @@ const electionsPanel = (client: QueryClient, query: string) =>
 	h(QueryClientProvider, {
 		client,
 		children: h(ElectionsSearchPanel, {
-			elections: [{ ...election, status: 'live' }],
+			elections: [election],
 			open: true,
 			onOpenChange: vi.fn(),
 			query,

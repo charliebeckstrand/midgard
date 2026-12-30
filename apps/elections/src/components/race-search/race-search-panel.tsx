@@ -20,7 +20,6 @@ import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
 import { useElectionsRaces } from '../../queries/race-queries'
 import { useSubregions } from '../../queries/region-queries'
-import type { ListedElection } from '../../utilities/levels'
 import { leaders, marginLabel, voteLeader, winningCandidate } from '../../utilities/race-math'
 import type { LinkGroup, SearchGroup, SearchRow } from '../../utilities/race-search'
 import { electionsSearchGroups, searchGroups } from '../../utilities/race-search'
@@ -230,7 +229,7 @@ export function RaceSearchPanel({ election, ...palette }: RaceSearchPanelProps) 
  * again on a keystroke. The elections show at once, and the races of an election
  * show when they load.
  */
-function ElectionsResults({ elections }: { elections: readonly ListedElection[] }) {
+function ElectionsResults({ elections }: { elections: readonly Election[] }) {
 	const query = useCommandPaletteDeferredQuery()
 
 	const read = useElectionsRaces(elections)
@@ -259,7 +258,7 @@ function ElectionsResults({ elections }: { elections: readonly ListedElection[] 
 }
 
 /** Props for {@link ElectionsSearchPanel}. */
-export type ElectionsSearchPanelProps = PaletteState & { elections: readonly ListedElection[] }
+export type ElectionsSearchPanelProps = PaletteState & { elections: readonly Election[] }
 
 /**
  * The command palette of the search of every election. An empty query lists

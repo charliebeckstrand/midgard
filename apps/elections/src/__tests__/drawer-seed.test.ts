@@ -14,6 +14,7 @@ import { RaceSearchProvider } from '../components/race-search'
 import { US_READER } from '../countries/us/reader'
 import type { Election } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
+import { CivicUnavailable } from '../server/civic'
 import { drawerSeed } from '../server/drawer'
 import { race } from '../server/races'
 import { subregionNames } from '../server/subregion-names'
@@ -66,6 +67,23 @@ async function readSeed(query: string) {
 }
 
 describe('drawerSeed', () => {
+	it.each(['region=ga&office=senate', 'region=ga&county=13121'])(
+		'leaves %s to the browser when civicAPI is down',
+		async (query) => {
+			vi.mocked(race).mockRejectedValueOnce(new CivicUnavailable('No answer.'))
+
+			await expect(seedPlace(query)).resolves.toBeNull()
+		},
+	)
+
+	it('keeps a malformed race visible to the error boundary', async () => {
+		const error = new SyntaxError('Invalid race.')
+
+		vi.mocked(race).mockRejectedValueOnce(error)
+
+		await expect(seedPlace('region=ga&office=senate')).rejects.toBe(error)
+	})
+
 	it.each([
 		['region=ga&office=senate', { kind: 'race', race: { readAt: 100 } }],
 		['region=ga&county=13121', { kind: 'subregion', results: { readAt: 100 } }],

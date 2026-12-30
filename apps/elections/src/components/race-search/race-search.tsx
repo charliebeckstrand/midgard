@@ -6,7 +6,6 @@ import { Button } from 'ui/button'
 import { useIntentLoad, useKeybindings } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import type { Election } from '../../elections/registry'
-import type { ListedElection } from '../../utilities/levels'
 import { useRaceSearch } from './context'
 
 /**
@@ -21,8 +20,7 @@ const loadPanel = () => import('./race-search-panel')
  * a level page.
  */
 export type RaceSearchProps =
-	| { election: Election; elections?: never }
-	| { elections: readonly ListedElection[]; election?: never }
+	{ election: Election; elections?: never } | { elections: readonly Election[]; election?: never }
 
 /**
  * The search of an election, in the header of each of its pages: an icon
