@@ -73,26 +73,46 @@ it('puts one subtitle above the first cover of each section', () => {
 })
 
 /** Renders rows 300 px apart in a window of 800 px. Each column has its own card height. */
-function setupScroll(length = 9, heights = [300]) {
+function setupScroll({
+	length = 9,
+	heights = [300],
+	section,
+}: {
+	length?: number
+	heights?: number[]
+	section?: string
+} = {}) {
 	writeCookie(COVERS_COOKIE, '', 0)
 
 	let scroll = 0
 
 	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-		const index = Number(this.getAttribute('data-row-index'))
+		const subtitleHeight = section ? 60 : 0
+
+		const card = this.getAttribute('data-row-index')
+
+		if (card === null) return new DOMRect(0, -scroll, 200, subtitleHeight)
+
+		const index = Number(card)
 
 		const row = Math.floor(index / heights.length)
 
-		return new DOMRect(0, row * 300 - scroll, 200, heights[index % heights.length])
+		return new DOMRect(0, subtitleHeight + row * 300 - scroll, 200, heights[index % heights.length])
 	})
 
 	vi.stubGlobal('innerHeight', 800)
 
 	const records = Array.from({ length }, (_, index) => makeRecord({ id: `r${index}` }))
 
-	render(<RecordWall records={records} recordHref={(id) => id} onOpen={vi.fn()} />, {
-		wrapper: UIProvider,
-	})
+	render(
+		<RecordWall
+			records={records}
+			section={section ? () => section : undefined}
+			recordHref={(id) => id}
+			onOpen={vi.fn()}
+		/>,
+		{ wrapper: UIProvider },
+	)
 
 	return (to: number) => {
 		scroll = to
@@ -116,8 +136,20 @@ describe('the cookie of the covers in view', () => {
 		expect(readCookie(COVERS_COOKIE)).toBe('2-4')
 	})
 
+	it.each([0, 30])('skips the subtitle when its top is %i px above the screen', (offset) => {
+		const scrollTo = setupScroll({ section: 'Fifties' })
+
+		scrollTo(900)
+
+		expect(readCookie(COVERS_COOKIE)).toBe('2-5')
+
+		scrollTo(offset)
+
+		expect(readCookie(COVERS_COOKIE)).toBe('0-2')
+	})
+
 	it('finds the covers after a long scroll without measuring the whole wall', () => {
-		const scrollTo = setupScroll(64)
+		const scrollTo = setupScroll({ length: 64 })
 
 		const measure = vi.mocked(Element.prototype.getBoundingClientRect)
 
@@ -136,7 +168,7 @@ describe('the cookie of the covers in view', () => {
 	})
 
 	it('keeps a taller card when its neighbor ends at the top of the screen', () => {
-		const scrollTo = setupScroll(9, [300, 200])
+		const scrollTo = setupScroll({ heights: [300, 200] })
 
 		scrollTo(200)
 
