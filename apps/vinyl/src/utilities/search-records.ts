@@ -15,8 +15,8 @@ function fold(text: string): string {
 }
 
 /** A catalog number with no space and no hyphen, because each label and each person writes them in another way. */
-function toCode(text: string): string {
-	return fold(text).replace(/[\s-]/g, '')
+function toCode(folded: string): string {
+	return folded.replace(/[\s-]/g, '')
 }
 
 // The query cache replaces changed records. Keep the folded text only as long as its record.
@@ -28,11 +28,13 @@ const searchText = new WeakMap<VinylRecord, { fields: string; code?: string }>()
  * number. No text matches each record.
  */
 export function searchRecords(records: readonly VinylRecord[], text: string): VinylRecord[] {
-	const words = fold(text).split(/\s+/).filter(Boolean)
+	const folded = fold(text)
+
+	const words = folded.split(/\s+/).filter(Boolean)
 
 	if (words.length === 0) return records.slice()
 
-	const code = toCode(text)
+	const code = toCode(folded)
 
 	return records.filter((record) => {
 		let entry = searchText.get(record)
@@ -40,7 +42,10 @@ export function searchRecords(records: readonly VinylRecord[], text: string): Vi
 		if (!entry) {
 			const { title, artist, catalogNumber } = record
 
-			entry = { fields: fold([title, artist, catalogNumber].join('\n')) }
+			// Keep the number on the first line so the prefix check can reuse the same fold.
+			const number = catalogNumber?.replaceAll('\n', ' ')
+
+			entry = { fields: fold([number, title, artist].join('\n')) }
 
 			searchText.set(record, entry)
 		}
@@ -49,9 +54,9 @@ export function searchRecords(records: readonly VinylRecord[], text: string): Vi
 
 		if (words.every((word) => fields.includes(word))) return true
 
-		if (!code || !record.catalogNumber) return false
+		if (!code || fields.startsWith('\n')) return false
 
-		entry.code ??= toCode(record.catalogNumber)
+		entry.code ??= toCode(fields.slice(0, fields.indexOf('\n')))
 
 		return entry.code.startsWith(code)
 	})

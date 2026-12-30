@@ -208,7 +208,8 @@ One field takes a title, an artist, a barcode, or the number on the spine.
 A switch beside the field changes the search from every record to the collection.
 The browser has the list of the collection, so that search takes the same kinds of text with no request (`src/utilities/search-records.ts`).
 A blank search skips the text of the records.
-The first search with text keeps a copy of each title and artist in lower case and without accents for later searches.
+The first search with text keeps each title, artist and catalog number in lower case and without accents for later searches.
+A search by the start of a catalog number uses the same text without spaces or hyphens.
 A change to a record replaces it, so the search reads its new text.
 
 A pick shows in the search, in the place of the results, with "Search >" before its title and its artist.
