@@ -85,13 +85,28 @@ function setup(buttons = <HeaderFinder />, held: VinylRecord[] | null = []) {
 
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
-/** Opens the search and types a text. */
-async function search(text: string) {
+function openSearch() {
 	press('Search')
 
-	const field = await screen.findByRole('combobox', { name: 'Search' })
+	return screen.findByRole('combobox', { name: 'Search' })
+}
+
+/** Types the text and advances only the typing delay. The panel opens and the results load on the real clock. */
+function typeAndSettle(field: HTMLElement, text: string, signal: AbortSignal) {
+	signal.throwIfAborted()
+	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
 	fireEvent.change(field, { target: { value: text } })
+
+	act(() => vi.advanceTimersByTime(400))
+
+	vi.useRealTimers()
+}
+
+async function search(text: string, signal: AbortSignal) {
+	const field = await openSearch()
+
+	typeAndSettle(field, text, signal)
 
 	return field
 }
@@ -121,10 +136,42 @@ it('opens the search and the scanner from an empty collection', async () => {
 })
 
 describe('the search', () => {
-	it('lists the albums, and shows the one that the reader picks in the place of the results', async () => {
+	it('waits 400 ms from the last edit and asks only for the latest text', async ({ signal }) => {
 		setup()
 
-		await search('rainbows ')
+		const field = await openSearch()
+
+		signal.throwIfAborted()
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+		fireEvent.change(field, { target: { value: 'rumours' } })
+
+		act(() => vi.advanceTimersByTime(399))
+
+		expect(searchCatalog).not.toHaveBeenCalled()
+
+		fireEvent.change(field, { target: { value: ' rainbows ' } })
+
+		// The first deadline passes, but the replacement still has 1 ms to go.
+		act(() => vi.advanceTimersByTime(399))
+
+		expect(searchCatalog).not.toHaveBeenCalled()
+
+		act(() => vi.advanceTimersByTime(1))
+
+		vi.useRealTimers()
+
+		expect(searchCatalog).toHaveBeenCalledExactlyOnceWith('rainbows', expect.anything())
+
+		expect(await screen.findByRole('option', { name: /In Rainbows/ })).toBeInTheDocument()
+	})
+
+	it('lists the albums, and shows the one that the reader picks in the place of the results', async ({
+		signal,
+	}) => {
+		setup()
+
+		await search('rainbows ', signal)
 
 		const panel = screen.getByRole('dialog')
 
@@ -141,10 +188,10 @@ describe('the search', () => {
 		expect(fetchRelease).toHaveBeenCalledWith('united', expect.anything())
 	})
 
-	it('goes back from an album to the same results', async () => {
+	it('goes back from an album to the same results', async ({ signal }) => {
 		setup()
 
-		await search('rainbows')
+		await search('rainbows', signal)
 
 		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
 
@@ -163,7 +210,7 @@ describe('the search', () => {
 		expect(searchCatalog).toHaveBeenCalledOnce()
 	})
 
-	it('gives the title, the artist, and the year each a line', async () => {
+	it('gives the title, the artist, and the year each a line', async ({ signal }) => {
 		vi.mocked(searchCatalog).mockResolvedValue([
 			makeAlbum(),
 			makeAlbum({ id: 'undated', title: 'Undated', year: undefined }),
@@ -171,7 +218,7 @@ describe('the search', () => {
 
 		setup()
 
-		await search('rainbows')
+		await search('rainbows', signal)
 
 		const album = await screen.findByRole('option', { name: /In Rainbows/ })
 
@@ -182,7 +229,7 @@ describe('the search', () => {
 		expect(screen.getByRole('option', { name: /Undated/ }).textContent).toBe('UndatedRadiohead')
 	})
 
-	it('marks an album that the collection holds', async () => {
+	it('marks an album that the collection holds', async ({ signal }) => {
 		vi.mocked(searchCatalog).mockResolvedValue([
 			makeAlbum(),
 			makeAlbum({ id: 'other', title: 'Kid A' }),
@@ -190,17 +237,17 @@ describe('the search', () => {
 
 		setup(<HeaderFinder />, [makeRecord()])
 
-		await search('radiohead')
+		await search('radiohead', signal)
 
 		const mark = await screen.findByRole('img', { name: 'In your collection' })
 
 		expect(mark.closest('[role="option"]')).toHaveTextContent('In Rainbows')
 	})
 
-	it('stays on an album that the reader adds', async () => {
+	it('stays on an album that the reader adds', async ({ signal }) => {
 		setup()
 
-		await search('rainbows')
+		await search('rainbows', signal)
 
 		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
 
@@ -213,10 +260,10 @@ describe('the search', () => {
 		expect(screen.getByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
 	})
 
-	it('takes no press on the albums of the last text while the reader types', async () => {
+	it('takes no press on the albums of the last text while the reader types', async ({ signal }) => {
 		setup()
 
-		const field = await search('rainbows')
+		const field = await search('rainbows', signal)
 
 		const album = await screen.findByRole('option', { name: /In Rainbows/ })
 
@@ -225,34 +272,35 @@ describe('the search', () => {
 		expect(album).toHaveAttribute('aria-disabled', 'true')
 	})
 
-	it('keeps the albums of the last text, with no press, until the next ones load', async () => {
+	it('keeps the albums of the last text, with no press, until the next ones load', async ({
+		signal,
+	}) => {
 		setup()
 
-		const field = await search('rainbows')
+		const field = await search('rainbows', signal)
 
 		const album = await screen.findByRole('option', { name: /In Rainbows/ })
 
+		signal.throwIfAborted()
 		vi.mocked(searchCatalog).mockReturnValue(new Promise(() => {}))
 
-		fireEvent.change(field, { target: { value: 'rumours' } })
+		typeAndSettle(field, 'rumours', signal)
 
-		await waitFor(() =>
-			expect(searchCatalog).toHaveBeenLastCalledWith('rumours', expect.anything()),
-		)
+		expect(searchCatalog).toHaveBeenLastCalledWith('rumours', expect.anything())
 
 		expect(album).toBeInTheDocument()
 
 		expect(album).toHaveAttribute('aria-disabled', 'true')
 	})
 
-	it('offers no press before the first albums load, so Enter opens nothing', async () => {
+	it('offers no press before the first albums load, so Enter opens nothing', async ({ signal }) => {
 		vi.mocked(searchCatalog).mockReturnValue(new Promise(() => {}))
 
 		setup()
 
-		await search('rainbows')
+		await search('rainbows', signal)
 
-		await waitFor(() => expect(searchCatalog).toHaveBeenCalled())
+		expect(searchCatalog).toHaveBeenCalled()
 
 		expect(document.querySelector('[data-slot="loading-grid"]')).toHaveTextContent('Searching')
 
@@ -271,10 +319,10 @@ describe('the search', () => {
 		expect(screen.getAllByRole('option')).toHaveLength(1)
 	})
 
-	it('lists the albums alone', async () => {
+	it('lists the albums alone', async ({ signal }) => {
 		setup()
 
-		await search('rainbows')
+		await search('rainbows', signal)
 
 		await screen.findByRole('option', { name: /In Rainbows/ })
 
@@ -284,12 +332,14 @@ describe('the search', () => {
 		expect(screen.queryByText(/Data provided by/)).toBeNull()
 	})
 
-	it('takes no press on the scanner while the reader types again after a search with no albums', async () => {
+	it('takes no press on the scanner while the reader types again after a search with no albums', async ({
+		signal,
+	}) => {
 		vi.mocked(searchCatalog).mockResolvedValue([])
 
 		setup()
 
-		const field = await search('rainbows')
+		const field = await search('rainbows', signal)
 
 		const row = await screen.findByRole('option', { name: 'Scan a barcode' })
 
@@ -301,12 +351,12 @@ describe('the search', () => {
 		expect(row).toHaveAttribute('aria-disabled', 'true')
 	})
 
-	it('tells that the catalog is busy', async () => {
+	it('tells that the catalog is busy', async ({ signal }) => {
 		vi.mocked(searchCatalog).mockRejectedValue(new Error('busy'))
 
 		setup()
 
-		await search('rainbows')
+		await search('rainbows', signal)
 
 		expect(
 			await screen.findByRole('option', { name: /Discogs is busy\. ?Trying again/ }),
@@ -337,10 +387,10 @@ describe('the search', () => {
 		expect(await screen.findByRole('combobox')).toHaveValue('')
 	})
 
-	it('opens with the keyboard, and starts empty again', async () => {
+	it('opens with the keyboard, and starts empty again', async ({ signal }) => {
 		setup()
 
-		await search('rainbows')
+		await search('rainbows', signal)
 
 		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
 
@@ -586,10 +636,10 @@ describe('a scan', () => {
 	})
 })
 
-it('shows the record of the collection in the search, from its album', async () => {
+it('shows the record of the collection in the search, from its album', async ({ signal }) => {
 	setup(<HeaderFinder />, [makeRecord()])
 
-	await search('rainbows')
+	await search('rainbows', signal)
 
 	fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
 
@@ -606,14 +656,21 @@ it('shows the record of the collection in the search, from its album', async () 
 })
 
 describe('the search of the collection', () => {
+	/** Switch before the catalog delay ends, as the reader can while typing. */
+	async function searchCollection(text: string) {
+		const field = await openSearch()
+
+		fireEvent.change(field, { target: { value: text } })
+
+		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
+	}
+
 	const kidA = makeRecord({ id: 'r2', title: 'Kid A', cover: undefined, releasedOn: '2000' })
 
 	it('lists the records at once, and shows the one that the reader picks', async () => {
 		setup(<HeaderFinder />, [makeRecord(), kidA])
 
-		await search('kid')
-
-		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
+		await searchCollection('kid')
 
 		const field = screen.getByRole('combobox', { name: 'Search collection' })
 
@@ -644,9 +701,7 @@ describe('the search of the collection', () => {
 	it('goes back to the results after the reader removes the record', async () => {
 		setup(<HeaderFinder />, [makeRecord(), kidA])
 
-		await search('')
-
-		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
+		await searchCollection('')
 
 		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
 
@@ -668,9 +723,7 @@ describe('the search of the collection', () => {
 
 		setup(<HeaderFinder />, [kidA])
 
-		await search('kid')
-
-		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
+		await searchCollection('kid')
 
 		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
 
@@ -688,9 +741,7 @@ describe('the search of the collection', () => {
 	it('closes for the records of a folder', async () => {
 		setup(<HeaderFinder />, [{ ...kidA, folderId: 'office' }])
 
-		await search('kid')
-
-		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
+		await searchCollection('kid')
 
 		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
 
@@ -704,9 +755,7 @@ describe('the search of the collection', () => {
 	it('starts with every record again at the next open', async () => {
 		setup(<HeaderFinder />, [kidA])
 
-		await search('kid')
-
-		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
+		await searchCollection('kid')
 
 		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
 
@@ -722,9 +771,7 @@ describe('the search of the collection', () => {
 	it('goes on in the catalog with the same text', async () => {
 		setup(<HeaderFinder />, [kidA])
 
-		await search('rainbows')
-
-		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
+		await searchCollection('rainbows')
 
 		expect(await screen.findByText('Not in your collection.')).toBeInTheDocument()
 
@@ -739,27 +786,30 @@ describe('the search of the collection', () => {
 })
 
 describe('the link of an artist', () => {
-	it.each([
-		[
-			'the search',
-			async () => {
-				await search('rainbows')
+	it.for([
+		{
+			source: 'the search',
+			find: async (signal: AbortSignal) => {
+				await search('rainbows', signal)
 
 				fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
 			},
-		],
-		['the scanner', scan],
-	])('closes an album from %s, and shows the records of the artist', async (_, find) => {
-		setup(<HeaderFinder />, [makeRecord()])
+		},
+		{ source: 'the scanner', find: scan },
+	])(
+		'closes an album from $source, and shows the records of the artist',
+		async ({ find }, { signal }) => {
+			setup(<HeaderFinder />, [makeRecord()])
 
-		await find()
+			await find(signal)
 
-		fireEvent.click(await screen.findByRole('link', { name: 'Radiohead' }))
+			fireEvent.click(await screen.findByRole('link', { name: 'Radiohead' }))
 
-		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+			await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-		expect(window.location.search).toBe('?artist=radiohead')
+			expect(window.location.search).toBe('?artist=radiohead')
 
-		expect(screen.queryByText('Camera')).toBeNull()
-	})
+			expect(screen.queryByText('Camera')).toBeNull()
+		},
+	)
 })
