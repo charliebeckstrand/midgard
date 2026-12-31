@@ -65,6 +65,9 @@ Each part is one list item that starts with its label and a colon.
 A necessary part with no item holds the word "None".
 An optional part with no item is not in the section, and its absence tells that it has no item.
 A part with one item, or with "None", keeps it on the same line.
+Use the words and the punctuation between the fields in this example.
+Replace each field in angle brackets with its value.
+Use the same form for each item of a part.
 A part with two or more items puts each item on its own line, in a nested list:
 
 ```md
@@ -75,6 +78,7 @@ A part with two or more items puts each item on its own line, in a nested list:
   - <finding> in `<file>`. Reach: <places searched>.
 - Rejected: <finding>, because <reason>.
 - Decided: <choice>, not <option not taken>, because <reason>.
+- Look again: <area or risk>, because <reason>.
 - Not verified: <check>, because <reason>.
 ```
 

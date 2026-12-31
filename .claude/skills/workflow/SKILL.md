@@ -112,7 +112,15 @@ The skill writes the `## Review` section of the description ([`rules.md`](../rev
 
 6.1 Push the branch, and open the pull request as a draft, only after the review of §5 is done.
 The first body of the pull request is the body that the last round of the review read, with the `## Review` section.
-Write it by [`rules.md`](../review/rules.md) §3.1.
+
+When you skip the review under §5.2, make the folder of [`review`](../review/SKILL.md) §1.1.
+Then prepare the two files of `review` §1.3.
+
+Before the first push, run `review` §6.3 with the final section, also after a fix of a Nit.
+Stop on failure and follow `review` §5.3 for a change after the last round.
+Use the file that passed as the body (`gh pr create --draft --body-file "$W/body.md"`).
+Do not copy the text by hand.
+
 A cloud session opens the pull request right after its first push.
 The CI review reads the description one time, when the pull request opens (`.github/workflows/claude-review.yml`), so a section that you add later does not get to it.
 It merges by squash, so its title becomes the commit subject on `main`, and the `PR title` workflow checks the title with commitlint.

@@ -40,10 +40,12 @@ mkdir -p "$W"
 
 Before you write the files, search the diff for each choice ([`rules.md`](rules.md) §3.1), and do not list the choices from memory.
 Give each choice a comment with its reason or a Decided item, as that section tells.
+For each such item, keep the option that you did not take and the reason with the choice in `$W/record.md`.
 Commit the new comments before the round.
 
 When a pull request is open, take the title and the description from it (`gh api repos/{owner}/{repo}/pulls/<number>`).
 Always write the section from the record.
+Run the check of §6.3 before you give the files to the reviewer.
 Do not give the reviewer a note of yours or your reasoning (`reviewer` §2.3).
 
 ## 2. Find
@@ -128,3 +130,14 @@ Fill each part from these sources:
 
 6.2 Each round reads the section (`reviewer` §2.3), but no round reads a Fixed item for a Nit of the last round.
 Before you add one, make sure that the final diff has the fix, and that the item gives each field of the table of `rules.md` §3.1.
+
+6.3 Assemble the body without the title and check it from the root of the repository:
+
+```sh
+{ tail -n +2 "$W/description.md" && printf '\n' && cat "$W/review-section.md"; } > "$W/body.md" &&
+  node .claude/skills/review/scripts/description.mjs < "$W/body.md"
+```
+
+On failure, correct the source files and run the step again.
+The script checks the form of each item.
+Compare each claim with the diff and the record, because the script cannot check the facts.
