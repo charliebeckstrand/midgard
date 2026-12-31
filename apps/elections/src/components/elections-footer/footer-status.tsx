@@ -1,8 +1,10 @@
 'use client'
 
+import { useState } from 'react'
 import { FOCUS_RING } from 'shared/focus-ring'
 import { useBuildWatch } from 'shared/refresh'
 import { cn } from 'ui/core'
+import { Loading } from 'ui/loading'
 import { StatusDot } from 'ui/status'
 import { Flex } from 'ui/structure/flex'
 import { TimeAgo } from 'ui/time-ago'
@@ -22,9 +24,16 @@ export type FooterStatusProps = {
  */
 export function FooterStatus({ counting, updated }: FooterStatusProps) {
 	const newBuild = useBuildWatch()
+	const [reloading, setReloading] = useState(false)
+
+	function reload() {
+		setReloading(true)
+
+		window.location.reload()
+	}
 
 	return (
-		<span>
+		<Flex as="span" direction="col" align="start" gap="sm">
 			{updated === null ? null : (
 				<Flex as="span" gap="sm">
 					{counting ? <StatusDot status="warning" pulse /> : null}
@@ -38,18 +47,28 @@ export function FooterStatus({ counting, updated }: FooterStatusProps) {
 			)}
 
 			{newBuild ? (
-				<span className="block">
+				<span>
 					{'New build available. '}
-					{/* Plain text with an underline, as the links of the footer. */}
-					<button
-						type="button"
-						onClick={() => window.location.reload()}
-						className={cn('cursor-pointer underline underline-offset-2', FOCUS_RING)}
-					>
-						Refresh
-					</button>
+					{/* Keep the button in the line so the spinner cannot change where it wraps. */}
+					<span className="relative inline-block">
+						<button
+							type="button"
+							onClick={reload}
+							disabled={reloading}
+							className={cn(
+								'cursor-pointer underline underline-offset-2 disabled:invisible',
+								FOCUS_RING,
+							)}
+						>
+							Refresh
+						</button>
+
+						{reloading ? (
+							<Loading size="xs" label="Refreshing" className="absolute inset-0 m-auto" />
+						) : null}
+					</span>
 				</span>
 			) : null}
-		</span>
+		</Flex>
 	)
 }

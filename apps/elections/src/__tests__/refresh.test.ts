@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -110,6 +110,27 @@ describe('the build watch of the footer', () => {
 		expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument()
 
 		expect(refresh).not.toHaveBeenCalled()
+	})
+
+	it('shows a spinner while the page reloads for a new build', async () => {
+		serve('build-a', 'build-b')
+
+		await openFooter()
+		await minute()
+
+		const button = screen.getByRole('button', { name: 'Refresh' })
+		const reload = vi.fn()
+
+		vi.stubGlobal('window', { location: { reload } })
+
+		fireEvent.click(button)
+		vi.unstubAllGlobals()
+
+		expect(reload).toHaveBeenCalledTimes(1)
+
+		expect(button).toBeDisabled()
+
+		expect(screen.getByText('Refreshing')).toBeInTheDocument()
 	})
 
 	it('reads nothing while the tab is hidden', async () => {
