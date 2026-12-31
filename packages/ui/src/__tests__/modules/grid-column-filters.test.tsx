@@ -2,6 +2,9 @@ import '../setup/grid-modules'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { GridColumn, GridColumnFilterState } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
+// The first open loads the filter sheet. Import it at collection to keep
+// the module load outside the setup hook's time limit.
+import '../../modules/grid/grid-column-filter-sheet'
 import type { QueryField, QueryGroup, QueryRule } from '../../modules/query'
 import { createGroup, createRule, parseQuery, serializeQuery } from '../../modules/query'
 import { PortalContext } from '../../primitives/portal/context'
@@ -20,14 +23,9 @@ import {
 	within,
 } from '../helpers'
 
-// The filter sheet loads its code on the first open, so that open waits for the
-// code. One open before the tests loads the code. Each test then opens the sheet
-// synchronously. The browser suite covers the first open.
-//
-// The hook waits for the code in `act`. In an `act` scope, React shows the sheet
-// when its code arrives. Outside one, React holds the reveal of a suspended
-// boundary until 300 ms after its fallback showed. If the code arrives after
-// the `act`, the `findByRole` waits for the sheet.
+// React.lazy still needs one render to resolve the loaded module. Open the
+// sheet in act so each test can open it synchronously. The browser suite
+// covers the first open.
 beforeAll(async () => {
 	const columns: GridColumn<{ id: number; name: string }>[] = [
 		{
@@ -43,10 +41,8 @@ beforeAll(async () => {
 		<Grid columns={columns} rows={[{ id: 1, name: 'Alice' }]} getKey={(row) => row.id} />,
 	)
 
-	fireEvent.click(screen.getByRole('button', { name: 'Filter Name' }))
-
 	await act(async () => {
-		await import('../../modules/grid/grid-column-filter-sheet')
+		fireEvent.click(screen.getByRole('button', { name: 'Filter Name' }))
 	})
 
 	await screen.findByRole('button', { name: 'Add rule' })
