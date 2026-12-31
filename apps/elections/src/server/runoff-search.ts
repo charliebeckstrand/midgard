@@ -23,10 +23,10 @@ type Runoff = {
 	names: string[]
 }
 
-function later(date: string, days: number): string {
+function nextDay(date: string): string {
 	const at = new Date(date)
 
-	at.setUTCDate(at.getUTCDate() + days)
+	at.setUTCDate(at.getUTCDate() + 1)
 
 	return at.toISOString().slice(0, 10)
 }
@@ -53,7 +53,7 @@ function placeKey(
 	return district ?? province
 }
 
-function readMatch(row: Json, country: CountryCode, start: string, end: string): Runoff | null {
+function readMatch(row: Json, country: CountryCode, start: string): Runoff | null {
 	if (
 		row.country !== country.toUpperCase() ||
 		(row.municipality !== null && row.municipality !== undefined)
@@ -69,7 +69,7 @@ function readMatch(row: Json, country: CountryCode, start: string, end: string):
 	if (!Number.isFinite(Date.parse(at))) return null
 
 	const day = new Date(at).toISOString().slice(0, 10)
-	if (!isElectionDay(at, day) || day < start || day > end) return null
+	if (!isElectionDay(at, day) || day < start) return null
 
 	const key = placeKey(row, country, name, office)
 	if (key === undefined) return null
@@ -91,12 +91,11 @@ function readMatch(row: Json, country: CountryCode, start: string, end: string):
 async function search(country: CountryCode, date: string): Promise<Runoff[] | null> {
 	'use cache'
 
-	const start = later(date, 1)
-	const end = later(date, 90)
+	const start = nextDay(date)
 	const matches: Runoff[] = []
 
 	try {
-		const read = await fetchRunoffs(country, start, end)
+		const read = await fetchRunoffs(country, start)
 
 		if (!read.ok) throw new CivicUnavailable(read.message)
 
@@ -106,7 +105,7 @@ async function search(country: CountryCode, date: string): Promise<Runoff[] | nu
 		if (result.count !== races.length) throw new CivicShapeError('Incomplete runoff search.')
 
 		for (const item of races) {
-			const match = readMatch(record(item, 'search.races[]'), country, start, end)
+			const match = readMatch(record(item, 'search.races[]'), country, start)
 			if (match) matches.push(match)
 		}
 	} catch (error) {

@@ -82,8 +82,10 @@ In the US, the first round marks the candidates who advance with `advanced`.
 In Brazil, civicAPI can mark both finalists as winners of one seat.
 The reader applies any confirmed result before it identifies the finalists.
 
-When an office has finalists, the server searches civicAPI for `Runoff` in that country in the next 90 days.
+When an office has finalists, the server searches civicAPI for `Runoff` in that country.
+The search starts the day after the first round and has no end date.
 The offices share the search cache for that country and first round date.
+
 The search gives the office in `type` and the details give it in `election_type`.
 The office, state, full district code and names of the finalists must match.
 A statewide race must have no district.
