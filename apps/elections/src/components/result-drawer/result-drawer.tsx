@@ -80,12 +80,15 @@ function CrumbLink({ crumb, current }: { crumb: TrailCrumb; current: boolean }) 
 		<BreadcrumbLink
 			current={current}
 			href={onPick === undefined ? undefined : crumb.href}
-			className={
-				crumb.subtitle === undefined ? 'font-semibold' : 'font-semibold [&>:first-child]:leading-8'
-			}
+			className="font-semibold"
 			onClick={onPick === undefined ? undefined : inPlaceClick(onPick)}
 		>
-			{crumb.label}
+			{/* Keep the full line height on the link for its overflow mark. */}
+			{crumb.subtitle === undefined ? (
+				crumb.label
+			) : (
+				<span className="block truncate leading-8">{crumb.label}</span>
+			)}
 		</BreadcrumbLink>
 	)
 }
@@ -165,11 +168,8 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 										<BreadcrumbItem>
 											<Stack
 												gap={0}
-												align="start"
 												className={
-													step.subtitle === undefined
-														? 'min-w-0 [&>:first-child]:max-w-full'
-														: 'min-w-0 [&>:first-child]:max-w-full [&_button]:leading-8'
+													step.subtitle !== undefined && current ? 'min-w-0 leading-8' : 'min-w-0'
 												}
 											>
 												{label}
