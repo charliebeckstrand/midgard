@@ -401,6 +401,7 @@ A page with no results has no footer.
 
 A call is a solid green dot before the percent reporting.
 The footer of a race overview or a subregion keeps the percent reporting and the total votes in view while the candidates scroll.
+Hover over the count or tap it on a touch screen to see the label `Total votes`.
 The percent reporting rounds down, so a count that is not full never shows 100%.
 A race that is not called has an amber dot that pulses.
 Green is for a call, so no party takes it but a party with green in its name, such as the Green Party of New Zealand.
