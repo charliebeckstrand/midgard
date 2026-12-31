@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { createRef } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { describe, expect, onTestFinished, vi } from 'vitest'
 import { Button } from '../../components/button'
 import { CardTitle } from '../../components/card'
 import { HoldButton } from '../../components/hold-button'
@@ -31,6 +31,7 @@ import {
 	unmountAtCleanup,
 	waitFor,
 } from '../helpers'
+import { it } from '../helpers/fake-clock'
 
 /** Opens a surface on the layer stack, which sends the overlay signal. Returns its close. */
 function openSurface(): () => void {
@@ -81,6 +82,45 @@ function tip(
 }
 
 describe('Tooltip', () => {
+	it.for([
+		[150, 250],
+		[400, 0],
+		[401, 0],
+	] as const)(
+		'after a load of %i ms, waits %i ms of the first hover delay',
+		async ([elapsed, remaining], { clock, signal }) => {
+			const props = { delay: 400, onOpenChange: vi.fn() }
+
+			// The suite preloads the module. Hide it until the load ends on the test clock.
+			const read = vi.spyOn(tooltipBody, 'read').mockReturnValue(null)
+
+			const { container, rerender } = renderUI(tip(props))
+
+			// Start the hover after time zero so that a lost start time changes the delay.
+			await clock.advance(100)
+
+			fireEvent.pointerEnter(getSlot(container, 'tooltip-trigger'), { pointerType: 'mouse' })
+
+			await clock.advance(elapsed)
+
+			expect(props.onOpenChange).not.toHaveBeenCalled()
+
+			signal.throwIfAborted()
+			read.mockRestore()
+			rerender(tip(props))
+
+			if (remaining > 0) {
+				await clock.advance(remaining - 1)
+
+				expect(props.onOpenChange).not.toHaveBeenCalled()
+			}
+
+			await clock.advance(remaining > 0 ? 1 : 0)
+
+			expect(props.onOpenChange).toHaveBeenCalledExactlyOnceWith(true)
+		},
+	)
+
 	it('closes when an overlay opens', async () => {
 		const user = setupUser()
 

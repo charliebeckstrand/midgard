@@ -82,70 +82,24 @@ function renderTip(
 }
 
 describe('Tooltip first intent before the state loads (real browser)', () => {
-	it('opens a hover at the end of the delay that started with the hover', async () => {
-		const delay = 400
+	// The unit tests check the delay on a fake clock. Here the real hover must survive the load.
+	it('opens the tooltip for a hover that starts before the state loads', async ({ signal }) => {
+		const onOpenChange = vi.fn()
 
-		// The time of the open comes from the open itself, not from the wait
-		// that sees the text, so the render and the poll do not add to it.
-		let opened = Number.NaN
-
-		const { container } = renderTip({
-			delay,
-			onOpenChange: (open) => {
-				if (open) opened = performance.now()
-			},
-		})
-
-		const trigger = getSlot(container, 'tooltip-trigger')
-
-		// The delay starts at the pointerenter, not when the hover call returns.
-		// The return comes after the round trip to the driver, so a clock that
-		// starts there reads short.
-		let start = Number.NaN
-
-		trigger.addEventListener(
-			'pointerenter',
-			() => {
-				start = performance.now()
-			},
-			{ once: true },
-		)
-
-		await userEvent.hover(trigger)
-
-		expect(start).not.toBeNaN()
-
-		await pause(200)
-
-		const released = performance.now()
-
-		tooltipLoad.release()
-
-		await expectOpen()
-
-		// The load does not skip the delay: the open comes at the end of the
-		// delay from the hover, or at the load if the delay ended before it.
-		// The trigger and the case read the clock in separate listeners, and the
-		// clock is coarse, so this bound keeps a margin.
-		expect(opened - start).toBeGreaterThanOrEqual(delay - 50)
-
-		// The load does not restart the delay, which would open one full delay
-		// after the release. This bound counts from the release, not from the
-		// hover. On a busy runner, the hover call can return late and move the
-		// release past the end of the delay.
-		expect(opened - released).toBeLessThan(delay)
-	})
-
-	it('opens a hover at once when the load ends after the delay', async () => {
-		const { container } = renderTip({ delay: 50 })
+		const { container } = renderTip({ delay: 400, onOpenChange })
 
 		await userEvent.hover(getSlot(container, 'tooltip-trigger'))
 
-		await pause(150)
+		expect(tooltipBody.read()).toBeNull()
 
+		expect(onOpenChange).not.toHaveBeenCalled()
+
+		signal.throwIfAborted()
 		tooltipLoad.release()
 
-		await expectOpen()
+		await waitFor(() => expect(screen.getByText('Tip')).toBeVisible())
+
+		expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(true)
 	})
 
 	it('does not open a hover that left the trigger before the load', async () => {
