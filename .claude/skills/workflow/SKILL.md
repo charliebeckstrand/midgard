@@ -6,7 +6,7 @@ description: Take a change from the first edit to an open draft pull request, an
 # Workflow
 
 Do the steps in order.
-Skip a step that the change does not need, and say in the pull request why a reviewer does not see it.
+Skip a step that the change does not need.
 Each step names the agent or the skill that holds its detail.
 
 ## 1. Test
@@ -15,8 +15,8 @@ Each step names the agent or the skill that holds its detail.
 Behavior is each effect that a test can observe, such as a return value, a render, a call, or a log line.
 A change to only comments, types, or Markdown changes no behavior.
 Before the review of §5, give the proof to the [`prover`](../../agents/prover.md) agent, or run the [`prove`](../prove/SKILL.md) skill when you cannot start an agent.
-Put each `survived` code hunk of the proof under `Not verified` in the `## Review` section.
-Give the reason that no test kills it, such as a refactor, a type, or a dead branch.
+Examine each `survived` code hunk of the proof.
+Tell the person why no test kills it, such as a refactor, a type, or a dead branch.
 
 1.2 While you edit, run only the tests of the unit that you change: `pnpm -F <package> test <path>`, with the path relative to the package.
 A path such as `src/__tests__/components/badge` selects each test file whose name starts with the name of the unit ([CONVENTIONS.md](../../../CONVENTIONS.md) §10.1).
@@ -34,12 +34,12 @@ The direct tests do not include the browser tests.
 Thus give the edits that survive, in a new file, to `prover` again, with `--browser direct` (`prove` §4.4).
 
 1.5 Sort each edit that survives.
-An edit that changes nothing that a caller sees goes under `Not verified`, with the reason.
+For an edit that changes nothing that a caller sees, explain why.
 Each other edit is a gap in the tests.
 When gaps stay, ask the person one time, with a decision card when the session has one, and not with an offer in plain text.
 List the gaps, give the options, recommend one with a reason, and do its work while you wait.
 A follow-up thread for the gaps starts only after the pull request merges.
-Put each gap that the pull request does not close under `Not verified`.
+Describe each unresolved gap in the pull request.
 
 ## 2. Docs
 
@@ -102,28 +102,21 @@ An example is a change of a kind that CLAUDE.md §3.2 lists.
 
 5.2 Before you open the pull request, run the [`review`](../review/SKILL.md) skill on the branch.
 When the change has no behavior (§1.1), you can skip the skill.
-Then write the `## Review` section yourself in the form of [`rules.md`](../review/rules.md) §3.1, and name the skip and its reason under `Not verified`.
 Fix or reject each finding under CLAUDE.md §1.5, and stop when the skill says that the review is done.
-The skill writes the `## Review` section of the description ([`rules.md`](../review/rules.md) §3).
 
 5.3 When a commit after the review changes more than the fixes of its findings, run the skill again.
 
 ## 6. Pull request
 
 6.1 Push the branch, and open the pull request as a draft, only after the review of §5 is done.
-The first body of the pull request is the body that the last round of the review read, with the `## Review` section.
-
-When you skip the review under §5.2, make the folder of [`review`](../review/SKILL.md) §1.1.
-Then prepare the two files of `review` §1.3.
-
-Before the first push, run `review` §6.3 with the final section, also after a fix of a Nit.
-Stop on failure and follow `review` §5.3 for a change after the last round.
-Use the file that passed as the body (`gh pr create --draft --body-file "$W/body.md"`).
-Do not copy the text by hand.
+Write the description by [`rules.md`](../review/rules.md) §3, also when you skip the review.
+When the review ran, use the title and body from `review` §1.3 with any disclosure from `review` §5.3.
+Check the description against the final diff before you push.
 
 A cloud session opens the pull request right after its first push.
-The CI review reads the description one time, when the pull request opens (`.github/workflows/claude-review.yml`), so a section that you add later does not get to it.
-It merges by squash, so its title becomes the commit subject on `main`, and the `PR title` workflow checks the title with commitlint.
+The automatic Claude review reads the description when the pull request opens.
+The title of the pull request becomes the commit subject on `main` after the squash merge.
+The `PR title` workflow checks the title with commitlint.
 
 6.2 When the change has diagrams, such as the diagrams of the [`architect`](../../agents/architect.md) agent, put each diagram in the description, in the section that it explains.
 An example is a diagram of the exports before and after a change, in a `## Migration` section.

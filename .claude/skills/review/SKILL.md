@@ -1,6 +1,6 @@
 ---
 name: review
-description: Review the branch against its base before a pull request opens, by the rules in its `rules.md`. One `reviewer` call finds, `verifier` judges each Important finding blind, and the skill ranks, caps, and writes the `## Review` section. Use it in place of the built-in `/code-review`, which reads CLAUDE.md and not these rules.
+description: Review the branch against its base before a pull request opens, by the rules in its `rules.md`. One `reviewer` call finds, `verifier` judges each Important finding blind, and the skill ranks and reports the findings. Use it in place of the built-in `/code-review`, which reads CLAUDE.md and not these rules.
 argument-hint: "[base branch, default main]"
 ---
 
@@ -33,25 +33,14 @@ mkdir -p "$W"
 - The round is the count of `round-*.json` files in `$W`, plus one.
 - Write the name of the branch to `$W/branch`.
 
-1.3 Before each round, write the body that the pull request would open with now ([`rules.md`](rules.md) §3.1), in two files:
-
-- `$W/description.md`: the title on the first line, then the description up to the line `## Review`.
-- `$W/review-section.md`: the `## Review` section, from the record so far (§6).
-
-Before you write the files, search the diff for each choice ([`rules.md`](rules.md) §3.1), and do not list the choices from memory.
-Give each choice a comment with its reason or a Decided item, as that section tells.
-For each such item, keep the option that you did not take and the reason with the choice in `$W/record.md`.
-Commit the new comments before the round.
-
-When a pull request is open, take the title and the description from it (`gh api repos/{owner}/{repo}/pulls/<number>`).
-Always write the section from the record.
-Run the check of §6.3 before you give the files to the reviewer.
-Do not give the reviewer a note of yours or your reasoning (`reviewer` §2.3).
+1.3 Before each round, write the title on the first line of `$W/description.md` and the full body below it ([`rules.md`](rules.md) §3).
+For an open pull request, read the current title and body with `gh pr view <number> --json title,body`.
+Keep the local record of findings separate from the description.
 
 ## 2. Find
 
 2.1 Run one `reviewer` agent.
-Give it the base ref `origin/$BASE`, the two files of §1.3, and the output path `$W/round-<n>.json`.
+Give it the base ref `origin/$BASE`, the file of §1.3, and the output path `$W/round-<n>.json`.
 
 2.2 In round 2 or 3, also give it the `head` of the last round file and the path of that file.
 In round 1 of a later review, give it the `head` and the path of `$W/last.json` in the same way.
@@ -82,7 +71,7 @@ Give it:
 - the digest `none`, and the output path `$W/verify-<n>.json`;
 - the output shape: §2 of [`calls.md`](../audit/calls.md) of the `audit` skill, word for word.
 
-3.3 Drop each finding that the verifier rules `REFUTED`, and keep its reason for the `## Review` section.
+3.3 Drop each finding that the verifier rules `REFUTED`, and keep its reason in the record (§4.3).
 Keep a finding that it rules `CONFIRMED`, `NARROWED`, or `RESTATED`, with the trigger that it gives.
 Keep a finding that it rules `UNLOCATED`, and mark it as not verified.
 
@@ -107,37 +96,12 @@ Fix the cause in each place that it reaches (CLAUDE.md §1.4).
 Write the file and the reach of each fix in the record when you make the change.
 Write the reason of each rejection in the record.
 
-5.2 Commit the fixes, write the files of §1.3 again, and run the skill again.
+5.2 Commit the fixes, write the file of §1.3 again, and run the skill again.
 The next round reviews the new commits.
 
 5.3 Stop when no Important finding is open, or after round 3, and write the file `$W/done`.
 The last round reads the final description.
 When you change the description after the last round, run the skill again.
-An exception is the Fixed items of the Nits of the last round.
-After round 3, put each open Important finding under `Look again` with its reason, and tell the person.
-
-## 6. Write the review section
-
-6.1 Write the `## Review` section of the description from the record, before each round (§1.3) and after the last round.
-Use the form and the example of [`rules.md`](rules.md) §3.1.
-Fill each part from these sources:
-
-- Fixed: each fixed finding of the record, with its file and its reach.
-- Rejected: each rejected finding with its reason, and each refuted finding with the reason of the verifier.
-- Decided: each choice of the search of §1.3 that needs an item, with the option that you did not take and the reason.
-- Look again: each open finding after round 3 with its reason, and each area or risk that you know needs a second view.
-- Not verified: each check that you did not do and that CI does not do.
-
-6.2 Each round reads the section (`reviewer` §2.3), but no round reads a Fixed item for a Nit of the last round.
-Before you add one, make sure that the final diff has the fix, and that the item gives each field of the table of `rules.md` §3.1.
-
-6.3 Assemble the body without the title and check it from the root of the repository:
-
-```sh
-{ tail -n +2 "$W/description.md" && printf '\n' && cat "$W/review-section.md"; } > "$W/body.md" &&
-  node .claude/skills/review/scripts/description.mjs < "$W/body.md"
-```
-
-On failure, correct the source files and run the step again.
-The script checks the form of each item.
-Compare each claim with the diff and the record, because the script cannot check the facts.
+After round 3, tell the person about each open Important finding.
+Include those findings and their risks in the description before publication, even when the last round found them.
+This disclosure does not start another round.
