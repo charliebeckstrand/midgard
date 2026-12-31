@@ -857,10 +857,9 @@ describe('ElectionDrawer', () => {
 
 		render(drawer(new QueryClient(), null))
 
-		// The padding of a flush button takes no room, so the label stays on the line of the trail.
-		expect(screen.getByRole('button', { name: 'Switch from House' })).toHaveAttribute(
-			'data-variant',
-			'flush',
+		// The button takes back its block padding, so the label stays on the line of the trail.
+		expect(screen.getByRole('button', { name: 'Switch from House' })).toHaveClass(
+			'density-my-[-0.75,-1,-1.25,-1.5,-1.75]',
 		)
 	})
 
