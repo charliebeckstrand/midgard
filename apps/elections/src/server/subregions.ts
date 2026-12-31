@@ -4,15 +4,8 @@ import type { CountryCode } from '../countries/types'
 import type { SubregionShape } from '../elections/regions'
 import { OUTLINE_SIZE, findRegionById } from '../elections/regions'
 import type { Ring } from '../utilities/atlas-shapes'
-import { iconRings, ringsBounds } from '../utilities/atlas-shapes'
+import { iconRings, ringArea, ringsBounds } from '../utilities/atlas-shapes'
 import { namedSubregions } from './subregion-features'
-
-/** Whether a ring is more than one place. The atlas draws some small cities, and their holes in a county, as a point. */
-function hasExtent(ring: Ring): boolean {
-	const [x0, y0, x1, y1] = ringsBounds([ring])
-
-	return x1 > x0 || y1 > y0
-}
 
 /** The path of a ring on whole units, relative from point to point. Points that round to the same place are one point. */
 function shortPath(ring: Ring, place: (position: number[]) => [number, number]): string {
@@ -44,7 +37,7 @@ function shortPath(ring: Ring, place: (position: number[]) => [number, number]):
 	return steps.length === 0 ? '' : `M${startX} ${startY}l${steps.join(' ')}z`.replaceAll(' -', '-')
 }
 
-/** The outline of a subregion that the atlas draws as a point, such as the city of Lexington in Virginia: a dot. */
+/** A dot for a subregion that the atlas reduces to a point or a line. */
 const DOT = 'M12 24a12 12 0 1 0 24 0a12 12 0 1 0-24 0z'
 
 /**
@@ -53,7 +46,7 @@ const DOT = 'M12 24a12 12 0 1 0 24 0a12 12 0 1 0-24 0z'
  * units keep its shape and make the list several times smaller.
  */
 function iconPath(shape: MapFeature): string {
-	const rings = iconRings(shape).filter(hasExtent)
+	const rings = iconRings(shape).filter((ring) => ringArea(ring) > 0)
 
 	if (rings.length === 0) return DOT
 
