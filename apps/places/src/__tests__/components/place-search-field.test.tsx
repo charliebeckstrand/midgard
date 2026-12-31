@@ -109,16 +109,65 @@ function stubInn() {
 	return fetchMock
 }
 
+/** Advance only the search delay. The provider and the menu run on the real clock. */
+function typeAndSettle(search: HTMLElement, text: string) {
+	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+	fireEvent.change(search, { target: { value: text } })
+
+	act(() => vi.advanceTimersByTime(500))
+
+	vi.useRealTimers()
+}
+
 /** Types a query in the search and picks its one match. */
 async function pick(search: HTMLElement, text: string) {
 	fireEvent.focus(search)
 
-	fireEvent.change(search, { target: { value: text } })
+	typeAndSettle(search, text)
 
 	fireEvent.click(await screen.findByRole('option'))
 }
 
 describe('PlaceSearchField', () => {
+	it('waits 500 ms from the last edit and asks only for the latest place', async ({ signal }) => {
+		const fetchMock = stubInn()
+
+		const { search, address } = renderFields({ address: '' })
+
+		fireEvent.focus(search)
+
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+		fireEvent.change(search, { target: { value: 'Cedar' } })
+
+		await act(() => vi.advanceTimersByTimeAsync(499))
+
+		expect(fetchMock).not.toHaveBeenCalled()
+
+		signal.throwIfAborted()
+		fireEvent.change(search, { target: { value: 'Harbor Inn' } })
+
+		// The first deadline passes, but the new query still has 1 ms to go.
+		await act(() => vi.advanceTimersByTimeAsync(499))
+
+		expect(fetchMock).not.toHaveBeenCalled()
+
+		signal.throwIfAborted()
+		act(() => vi.advanceTimersByTime(1))
+		vi.useRealTimers()
+
+		const option = await screen.findByRole('option', { name: /Harbor Inn/ })
+
+		expect(fetchMock.mock.calls.map(([url]) => new URL(url).searchParams.get('q'))).toEqual([
+			'Harbor Inn',
+		])
+
+		fireEvent.click(option)
+
+		expect(address).toHaveValue('1 Main St, Manzanita, Oregon')
+	})
+
 	it('offers coordinates with their town, and picks them', async () => {
 		stubInn()
 
@@ -126,7 +175,7 @@ describe('PlaceSearchField', () => {
 
 		fireEvent.focus(search)
 
-		fireEvent.change(search, { target: { value: '45.7184 N, 123.9351 W' } })
+		typeAndSettle(search, '45.7184 N, 123.9351 W')
 
 		const option = await screen.findByRole('option')
 
@@ -153,14 +202,16 @@ describe('PlaceSearchField', () => {
 		expect(address).toHaveValue('')
 	})
 
-	it('says that the search is not available when the geocoder fails, until a search answers', async () => {
+	it('says that the search is not available when the geocoder fails, until a search answers', async ({
+		signal,
+	}) => {
 		vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 429 }))
 
 		const { search } = renderFields({ address: '' })
 
 		fireEvent.focus(search)
 
-		fireEvent.change(search, { target: { value: 'Harbor' } })
+		typeAndSettle(search, 'Harbor')
 
 		await waitFor(() => expect(search).toHaveAccessibleDescription(SEARCH_UNAVAILABLE))
 
@@ -176,10 +227,12 @@ describe('PlaceSearchField', () => {
 
 		fireEvent.focus(search)
 
-		fireEvent.change(search, { target: { value: 'Harbor' } })
+		signal.throwIfAborted()
+		typeAndSettle(search, 'Harbor')
 
 		await waitFor(() => expect(search).toHaveAccessibleDescription(SEARCH_UNAVAILABLE))
 
+		signal.throwIfAborted()
 		stubInn()
 
 		await pick(search, 'Harbor Inn')
@@ -219,7 +272,9 @@ describe('PlaceSearchField', () => {
 		expect(fetchMock.mock.calls[0]?.[0]).toMatch(/lat=52\.4&lon=4\.9$/)
 	})
 
-	it('prefers the matches in the state on the map, but near the trip where there is one', async () => {
+	it('prefers the matches in the state on the map, but near the trip where there is one', async ({
+		signal,
+	}) => {
 		const oregon = { country: UNITED_STATES, state: 'Oregon' }
 
 		const fetchMock = stubInn()
@@ -228,6 +283,7 @@ describe('PlaceSearchField', () => {
 
 		expect(fetchMock.mock.calls[0]?.[0]).toMatch(/lat=43\.\d+&lon=-120\.\d+&zoom=7$/)
 
+		signal.throwIfAborted()
 		cleanup()
 
 		fetchMock.mockClear()
@@ -245,7 +301,7 @@ describe('PlaceSearchField', () => {
 		fireEvent.focus(search)
 
 		// The pick comes while the menu shows the matches of an earlier query.
-		fireEvent.change(search, { target: { value: 'Harbor' } })
+		typeAndSettle(search, 'Harbor')
 
 		const option = await screen.findByRole('option')
 
@@ -476,7 +532,7 @@ describe('Use my location', () => {
 		expect(address).toHaveValue('1 Main St, Manzanita, Oregon')
 	})
 
-	it('then prefers the matches near the reader over those near the trip', async () => {
+	it('then prefers the matches near the reader over those near the trip', async ({ signal }) => {
 		const fetchMock = stubInn()
 
 		const { answer } = stubLocation()
@@ -489,7 +545,8 @@ describe('Use my location', () => {
 
 		await screen.findAllByRole('option')
 
-		fireEvent.change(search, { target: { value: 'Harbor' } })
+		signal.throwIfAborted()
+		typeAndSettle(search, 'Harbor')
 
 		await waitFor(() =>
 			expect(fetchMock.mock.lastCall?.[0]).toMatch(/q=Harbor.*lat=45\.7184&lon=-123\.9351$/),
@@ -505,7 +562,7 @@ describe('Use my location', () => {
 
 		fireEvent.focus(search)
 
-		fireEvent.change(search, { target: { value: 'Harbor' } })
+		typeAndSettle(search, 'Harbor')
 
 		await waitFor(() => expect(search).toHaveAccessibleDescription(SEARCH_UNAVAILABLE))
 
