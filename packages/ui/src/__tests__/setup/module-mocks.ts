@@ -47,3 +47,19 @@ vi.mock(
 	'../../modules/map/engine/map-routing/osrm',
 	async () => (await import('../mocks/map-routing')).default,
 )
+
+// Tests call both entry points. RTL also uses act internally for synchronous
+// renders. Leave those calls alone.
+vi.mock('react', async (original) => {
+	const react = await original<typeof import('react')>()
+	const { watchAct } = await import('../helpers/act-scopes')
+
+	return { ...react, act: watchAct(react.act) }
+})
+
+vi.mock('@testing-library/react', async (original) => {
+	const rtl = await original<typeof import('@testing-library/react')>()
+	const { watchAct } = await import('../helpers/act-scopes')
+
+	return { ...rtl, act: watchAct(rtl.act) }
+})

@@ -1,9 +1,9 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, inject, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, inject, vi } from 'vitest'
 import { DEFAULT_FOOTER_SELECTOR } from '../../core/panel/base'
 import { releaseIntersection } from '../helpers/intersection-stub'
-import { settleAct, trackedAct } from '../helpers/pending-act'
+import { settleAct, trackedAct, waitForPreviousFile } from '../helpers/pending-act'
 import { installSingletonResets } from '../helpers/reset-singletons'
 import { installResidueGuard } from '../helpers/residue'
 import { restoreClock, restoreDoubles } from '../helpers/restore-test-state'
@@ -40,6 +40,8 @@ configure({ asyncUtilTimeout: inject('asyncUtilTimeout') })
 // case appended to the body outlives it. See `helpers/residue.ts` for the
 // placement this registration depends on.
 installResidueGuard()
+
+waitForPreviousFile()
 
 // RTL sets `IS_REACT_ACT_ENVIRONMENT` in a `beforeAll` that it registers when
 // its module loads, and it restores the old value in an `afterAll`. Under
@@ -80,6 +82,10 @@ installSingletonResets()
 function runLeftTimers(): void {
 	if (vi.isFakeTimers()) vi.runAllTimers()
 }
+
+// When the import wait exceeds the hook timeout, Vitest skips the rest of
+// the cleanup hooks. Wait before a new case can render on the same queue.
+beforeEach(settleAct)
 
 afterEach(async ({ signal }) => {
 	// A timeout ends the test before an axe scan or the cleanup between
