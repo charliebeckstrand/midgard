@@ -284,16 +284,19 @@ export function readAlbums(results: readonly ResultJson[]): Album[] {
 	for (const result of results) {
 		const id = albumId(result.id, result.master_id)
 
-		const album = albums.get(id) ?? { id, ...splitTitle(result.title), pressings: [] }
+		let album = albums.get(id)
+
+		if (!album) {
+			album = { id, ...splitTitle(result.title), pressings: [] }
+
+			albums.set(id, album)
+		}
 
 		const year = Math.min(album.year ?? Infinity, Number(result.year) || Infinity)
 
-		albums.set(id, {
-			...album,
-			year: Number.isFinite(year) ? year : undefined,
-			cover: album.cover ?? readResultCover(result),
-			pressings: [...album.pressings, readPressing(result)],
-		})
+		album.year = Number.isFinite(year) ? year : undefined
+		album.cover ??= readResultCover(result)
+		album.pressings.push(readPressing(result))
 	}
 
 	return [...albums.values()]
