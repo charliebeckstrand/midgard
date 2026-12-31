@@ -664,6 +664,21 @@ it('skips row measurements when CSS hides the phone list', () => {
 	expect(measure).not.toHaveBeenCalled()
 })
 
+it('keeps the same space above the first section when the phone view changes', () => {
+	onPhone()
+	setup()
+	const padding = () =>
+		Array.from(document.querySelector('[data-view="bar"]')?.classList ?? []).filter((name) =>
+			name.includes('pb-'),
+		)
+
+	expect(padding()).toEqual(['pb-4'])
+
+	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
+
+	expect(padding()).toEqual(['pb-4'])
+})
+
 it('divides phone rows only within a section, even across a batch of rows', () => {
 	onPhone()
 	setup({ view: 'list', sort: { by: 'year', direction: 'desc' } }, [
@@ -673,8 +688,6 @@ it('divides phone rows only within a section, even across a batch of rows', () =
 
 	const list = within(screen.getByRole('region', { name: 'Records' }))
 	const rows = list.getAllByRole('button')
-
-	expect(document.querySelector('[data-view="bar"]')).toHaveClass('max-sm:pb-3')
 
 	expect(list.getByRole('heading', { name: '2000s' })).toHaveClass('py-2')
 
