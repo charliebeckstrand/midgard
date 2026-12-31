@@ -4,6 +4,7 @@ import { contestResult } from '../server/results'
 import house from './fixtures/house.json'
 import fifthRunoff from './fixtures/la-05-runoff.json'
 import sixthRunoff from './fixtures/la-06-runoff.json'
+import search from './fixtures/runoff-search.json'
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn() }))
 
@@ -13,7 +14,7 @@ const contest = midterms && findContest(midterms, 'house')
 
 if (contest === undefined) throw new Error('The registry has no 2026 House.')
 
-/** The answer of civicAPI to each race of the House that the registry names. */
+/** The answer of civicAPI to the House and its two runoffs. */
 const ANSWERS: Record<string, unknown> = {
 	87524: house,
 	192000: fifthRunoff,
@@ -22,7 +23,9 @@ const ANSWERS: Record<string, unknown> = {
 
 function stubRaces(answers: Record<string, unknown>) {
 	vi.stubGlobal('fetch', async (url: string) =>
-		Response.json(answers[url.slice(url.lastIndexOf('/') + 1)]),
+		url.includes('/race/search')
+			? Response.json({ count: search.length, races: search })
+			: Response.json(answers[url.slice(url.lastIndexOf('/') + 1)]),
 	)
 }
 

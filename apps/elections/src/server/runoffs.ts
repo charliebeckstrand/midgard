@@ -32,9 +32,11 @@ function indexRegions(race: NationalRace) {
  */
 export function applyRunoffs(
 	national: NationalRace,
-	runoffs: ReadonlyMap<string, Race>,
+	runoffs: ReadonlyMap<string, Race & { date?: string }>,
 ): NationalRace {
 	const { regions, ids } = indexRegions(national)
+
+	if (runoffs.size === 0) return national
 
 	const previous: Candidate[] = []
 	const winners: Candidate[] = []
@@ -71,12 +73,14 @@ export function applyRunoffs(
 		regions.set(key, {
 			...region,
 			raceId: runoff.id,
+			finalists: undefined,
 			special: runoff.special,
 			reporting: runoff.reporting,
 			candidates: runoff.candidates,
 			seats: runoff.seats,
 			firstRound: region.firstRound ?? {
 				raceId: region.raceId,
+				runoffDate: runoff.date,
 				day: national.day,
 				candidates: region.candidates,
 			},
@@ -148,6 +152,9 @@ export function applyCountryRunoff(first: NationalRace, runoff: NationalRace): N
 
 	const { regions } = indexRegions(first)
 
+	const runoffDate =
+		runoff.day === null ? undefined : new Date(runoff.day.at).toISOString().slice(0, 10)
+
 	return {
 		...runoff,
 		id: first.id,
@@ -164,7 +171,7 @@ export function applyCountryRunoff(first: NationalRace, runoff: NationalRace): N
 				throw new Error(`The race ${first.id} has no region ${region.key} for its runoff.`)
 			}
 
-			return { ...region, firstRound: { day: first.day, candidates: round.candidates } }
+			return { ...region, firstRound: { runoffDate, day: first.day, candidates: round.candidates } }
 		}),
 	}
 }

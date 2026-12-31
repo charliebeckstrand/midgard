@@ -13,14 +13,6 @@ type ContestSource =
 			aggregate: number
 			/** The exact election_type that civicAPI gives the aggregate and each race of this office. */
 			electionType: string
-			/**
-			 * The civicAPI race of the runoff of each region that has one, by the key of
-			 * the region, such as `la-05`. The result of the runoff replaces the result
-			 * of that region in the aggregate, including any seats already called.
-			 */
-			runoffs?: Readonly<Record<string, number>>
-			/** The civicAPI race of the runoff of a race for the whole country. */
-			runoff?: number
 			declared?: never
 	  }
 	| {
@@ -31,8 +23,6 @@ type ContestSource =
 			declared: string
 			aggregate?: never
 			electionType?: never
-			runoffs?: never
-			runoff?: never
 	  }
 
 /** One office of an election, such as the Senate. */
@@ -68,8 +58,6 @@ export type Election = {
 	name: string
 	/** The election day, as an ISO date. */
 	date: string
-	/** The day of the runoffs of this election, where it has any. */
-	runoffDate?: string
 	/** The offices, in the order of the office switch. */
 	contests: readonly Contest[]
 }
@@ -100,7 +88,6 @@ export const ELECTIONS: readonly Election[] = [
 		slug: 'midterms',
 		name: 'Midterms',
 		date: '2026-11-03',
-		runoffDate: '2026-12-12',
 		contests: [
 			{
 				slug: 'senate',
@@ -118,7 +105,6 @@ export const ELECTIONS: readonly Election[] = [
 				plural: 'House',
 				aggregate: 87524,
 				electionType: 'House of Representatives',
-				runoffs: { 'la-05': 192000, 'la-06': 192001 },
 				depth: 'district',
 				seats: 435,
 				majority: 218,
@@ -140,7 +126,6 @@ export const ELECTIONS: readonly Election[] = [
 		slug: 'general',
 		name: 'General Election',
 		date: '2026-10-04',
-		runoffDate: '2026-10-25',
 		contests: [
 			{
 				slug: 'president',
@@ -148,7 +133,6 @@ export const ELECTIONS: readonly Election[] = [
 				plural: 'President',
 				aggregate: 130870,
 				electionType: 'President',
-				runoff: 162819,
 				depth: 'country',
 				seats: 1,
 			},
@@ -168,7 +152,6 @@ export const ELECTIONS: readonly Election[] = [
 				plural: 'Governors',
 				aggregate: 131009,
 				electionType: 'Governor',
-				runoffs: { ac: 162820, am: 162821, df: 162822, es: 162823, rn: 162824, to: 162826 },
 				depth: 'region',
 				seats: 27,
 			},

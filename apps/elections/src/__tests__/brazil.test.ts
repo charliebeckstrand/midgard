@@ -23,6 +23,7 @@ import matoGrossoSenate from './fixtures/br-mt-senate.json'
 import rioGovernor from './fixtures/br-rj-governor.json'
 import senate from './fixtures/br-senate.json'
 import saoPauloSenate from './fixtures/br-sp-senate.json'
+import search from './fixtures/runoff-search.json'
 import usSenate from './fixtures/senate.json'
 import { makeStateEntry } from './fixtures/state-entry'
 
@@ -75,6 +76,8 @@ function makeStateSenate(id: number) {
 
 beforeEach(() => {
 	vi.stubGlobal('fetch', async (url: string) => {
+		if (url.includes('/race/search')) return Response.json({ count: search.length, races: search })
+
 		const id = url.slice(url.lastIndexOf('/') + 1)
 
 		return id in ANSWERS ? Response.json(ANSWERS[id]) : new Response(null, { status: 503 })
@@ -468,9 +471,14 @@ describe('the results of Brazil', () => {
 		expect(national.parties.map(({ seats }) => seats)).toEqual([2, 1, 1])
 	})
 
-	it('rejects the runoff of Acre for Rio de Janeiro', async () => {
-		await expect(nationalRace(131009, 'br', 'Governor', { rj: 162820 })).rejects.toThrow(
-			'Runoff 162820 does not match region rj.',
+	it('rejects a runoff of Rio de Janeiro for Acre', async () => {
+		const answer = fetch
+		vi.stubGlobal('fetch', async (url: string) =>
+			url.endsWith('/162820') ? Response.json({ ...acreRunoff, province: 'BR-RJ' }) : answer(url),
+		)
+
+		await expect(nationalRace(131009, 'br', 'Governor')).rejects.toThrow(
+			'Runoff 162820 does not match region ac.',
 		)
 	})
 
@@ -479,10 +487,7 @@ describe('the results of Brazil', () => {
 
 		if (governor.declared !== undefined) throw new Error('civicAPI holds the governors.')
 
-		const { entries, national } = await contestResult('br', {
-			...governor,
-			runoffs: { ac: 162820 },
-		})
+		const { entries, national } = await contestResult('br', governor)
 
 		const acre = entries.find((entry) => entry.region.key === 'ac')
 
