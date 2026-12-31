@@ -326,6 +326,10 @@ function raceView(
 	const special = race?.special ? 'Special election' : undefined
 	const subtitle = entry.firstRound === null ? special : 'Runoff'
 
+	const raceCrumb = trail.at(-1)
+
+	if (raceCrumb !== undefined) raceCrumb.subtitle = subtitle
+
 	const subregion =
 		step.subregion === null ? undefined : race?.subregions.find(({ id }) => id === step.subregion)
 
@@ -334,7 +338,6 @@ function raceView(
 	if (name !== undefined) {
 		return {
 			steps: [...trail, { label: name }],
-			subtitle,
 			body:
 				subregion === undefined ? (
 					<CandidatePlaceholders count={entry.candidates.length} />
@@ -352,7 +355,6 @@ function raceView(
 
 	return {
 		steps: trail,
-		subtitle,
 		footer: views.view === 'overview' ? <RaceFooter entry={entry} race={race} /> : null,
 		body: (
 			<RaceDetail

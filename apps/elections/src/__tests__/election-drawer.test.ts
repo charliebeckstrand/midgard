@@ -566,23 +566,32 @@ describe('ElectionDrawer', () => {
 		expect(screen.queryByRole('link', { name: 'Senate' })).toBeNull()
 	})
 
-	it.each(['', '&county=13121'])('shows the special election below the trail with %s', (county) => {
-		window.history.replaceState(null, '', `/2026/us/midterms?region=ga&office=senate${county}`)
+	it.each(['', '&county=13121'])(
+		'keeps the special election on the Senate crumb with %s',
+		(county) => {
+			window.history.replaceState(null, '', `/2026/us/midterms?region=ga&office=senate${county}`)
 
-		render(drawer(new QueryClient(), seed({ ...georgia.data, special: true })))
+			render(drawer(new QueryClient(), seed({ ...georgia.data, special: true })))
 
-		const subtitle = screen.getByText('Special election')
+			const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
 
-		expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).not.toContainElement(subtitle)
-	})
+			expect(trail.getByText('Senate').closest('li')).toContainElement(
+				trail.getByText('Special election'),
+			)
+
+			if (county) expect(trail.getByText('Fulton')).toBeInTheDocument()
+		},
+	)
 
 	it('shows a runoff with its first round closed under the facts', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=la&office=house&district=05')
 
 		render(drawer(new QueryClient(), null))
 
-		expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).not.toContainElement(
-			screen.getByText('Runoff'),
+		const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+
+		expect(trail.getByText('5th District').closest('li')).toContainElement(
+			trail.getByText('Runoff'),
 		)
 
 		expect(screen.getByText('Gabe Firment')).toBeInTheDocument()
