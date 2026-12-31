@@ -2,6 +2,7 @@ import { cacheLife } from 'next/cache'
 import { isCountryCode } from '../countries'
 import { COUNTRY_SERVERS } from '../countries/server'
 import type { CountryCode } from '../countries/types'
+import { isSpecialElection } from '../countries/us/reader'
 import { findRegion } from '../elections/regions'
 import type { Election } from '../elections/registry'
 import { ELECTIONS } from '../elections/registry'
@@ -9,9 +10,16 @@ import type { NationalRace, Race } from '../types'
 import type { CountedRace } from '../utilities/race-math'
 import { countedRaces, isCounting } from '../utilities/race-math'
 import type { RaceEntry } from '../utilities/results'
-import { CivicUnavailable, fetchRace } from './civic'
+import { CivicUnavailable, fetchRace, fetchSpecialElections } from './civic'
 import { raceDetails } from './race-details'
-import { CivicShapeError, isCalendarDay, isElectionDay, record } from './readers/fields'
+import {
+	CivicShapeError,
+	isCalendarDay,
+	isElectionDay,
+	list,
+	raceId,
+	record,
+} from './readers/fields'
 import type { CountryReader, RegionRead } from './readers/types'
 import { applyCountryRunoff, applyRunoffs } from './runoffs'
 import { subregionNames } from './subregion-names'
@@ -23,6 +31,53 @@ import { subregionNames } from './subregion-names'
  */
 function countLife(races: readonly CountedRace[]): void {
 	cacheLife(isCounting(races) ? 'minutes' : 'hours')
+}
+
+/** Cache the IDs separately from vote counts. A search failure must not hide results. */
+export async function specialElectionIds(date: string): Promise<ReadonlySet<number>> {
+	'use cache'
+
+	const ids = new Set<number>()
+
+	try {
+		const read = await fetchSpecialElections(date)
+
+		if (!read.ok) throw new CivicUnavailable(read.message)
+
+		const answer = record(read.raw, 'search')
+		const races = list(answer.races, 'search.races')
+
+		if (answer.count !== races.length) throw new CivicShapeError('Incomplete search results.')
+
+		for (const row of races) {
+			const race = record(row, 'search.races[]')
+
+			if (
+				race.country === 'US' &&
+				isElectionDay(race.election_date, date) &&
+				isSpecialElection(race)
+			)
+				ids.add(raceId(race.id, 'search.races[].id'))
+		}
+	} catch (error) {
+		if (
+			!(
+				error instanceof CivicUnavailable ||
+				error instanceof CivicShapeError ||
+				error instanceof SyntaxError
+			)
+		)
+			throw error
+
+		console.warn(`Could not identify special elections on ${date}: ${error.message}`)
+		cacheLife('seconds')
+
+		return new Set<number>()
+	}
+
+	cacheLife('hours')
+
+	return ids
 }
 
 /** A read of the cache of a race: the parsed race, or the message of a failure of civicAPI. */

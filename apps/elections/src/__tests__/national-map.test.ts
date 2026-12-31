@@ -14,6 +14,7 @@ import type { OfficeRaces } from '../utilities/results'
 import { readEntries } from '../utilities/results'
 import { stubBox } from './fixtures/measured-box'
 import senate from './fixtures/senate.json'
+import { SENATE_SPECIALS } from './fixtures/specials'
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
@@ -77,7 +78,12 @@ describe('NationalMap', () => {
 	it('identifies the Florida special election in the state search', async () => {
 		stubBox(400, 400)
 		window.history.replaceState(null, '', '/2026/us/midterms/senate')
-		const entries = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
+		const entries = readEntries(
+			'us',
+			contest,
+			US_READER.readNationalRace(87528, senate, []),
+			SENATE_SPECIALS,
+		)
 		render(nationalMap({ election, contest, rows: [], closest: [] }, [{ contest, entries }]))
 		const search = await screen.findByRole('combobox', { name: 'Search states' })
 		fireEvent.change(search, { target: { value: 'Florida' } })

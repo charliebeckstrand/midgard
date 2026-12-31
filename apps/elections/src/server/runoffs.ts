@@ -71,10 +71,15 @@ export function applyRunoffs(
 		regions.set(key, {
 			...region,
 			raceId: runoff.id,
+			special: runoff.special,
 			reporting: runoff.reporting,
 			candidates: runoff.candidates,
 			seats: runoff.seats,
-			firstRound: region.firstRound ?? { day: national.day, candidates: region.candidates },
+			firstRound: region.firstRound ?? {
+				raceId: region.raceId,
+				day: national.day,
+				candidates: region.candidates,
+			},
 		})
 	}
 

@@ -82,6 +82,8 @@ export type SubregionResults = {
 
 /** The first round of a race that a runoff decides. */
 export type FirstRound = {
+	/** The original race id when a regional runoff takes its place. */
+	raceId?: number
 	/** The day of the round, where civicAPI gives it, such as `November 3`. */
 	day: DateText | null
 	/** The candidates, most votes first. */
@@ -90,6 +92,8 @@ export type FirstRound = {
 
 /** One region of a national race: a state, an electorate, or a district such as `ga-06`. */
 export type RegionRace = {
+	/** The runoff details name a special election. */
+	special?: boolean
 	/** The key of the region, such as `ga` or `ga-06`. */
 	key: string
 	/** The id of the race of the region, for `race/{id}`. In a declared result, it names no race of civicAPI. */

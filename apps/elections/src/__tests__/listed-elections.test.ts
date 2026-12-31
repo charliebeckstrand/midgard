@@ -23,7 +23,11 @@ function regionKey(id: number): string {
 	return id === HOUSE ? 'ga-06' : 'ga'
 }
 
-vi.mock('../server/races', () => ({ nationalRace, race: vi.fn() }))
+vi.mock('../server/races', () => ({
+	nationalRace,
+	race: vi.fn(),
+	specialElectionIds: async () => new Set(),
+}))
 
 describe('listedElections', () => {
 	it('keeps the links and dates of elections whose results are unavailable', async () => {

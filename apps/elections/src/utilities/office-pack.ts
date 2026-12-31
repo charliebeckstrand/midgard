@@ -24,6 +24,7 @@ type PackedEntry = [
 	firstRound: FirstRound | null,
 	called: boolean,
 	lead: number | null,
+	special: boolean,
 ]
 
 /** The layout sends the contest once for all the packed entries of an office. */
@@ -58,6 +59,7 @@ function packEntry(entry: RaceEntry): PackedEntry | RaceEntry {
 		firstRound,
 		called,
 		lead,
+		entry.special,
 	]
 }
 
@@ -84,6 +86,7 @@ export function unpackOffices(races: readonly PackedOffice[]): OfficeRaces[] {
 				firstRound,
 				called,
 				lead,
+				special,
 			] = entry
 
 			const region = findRegion(country, key)
@@ -109,6 +112,7 @@ export function unpackOffices(races: readonly PackedOffice[]): OfficeRaces[] {
 				firstRound,
 				called,
 				lead,
+				special,
 			}
 		}),
 	}))

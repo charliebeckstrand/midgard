@@ -15,7 +15,11 @@ import governors from './fixtures/governors.json'
 import house from './fixtures/house.json'
 import senate from './fixtures/senate.json'
 
-vi.mock('../server/races', () => ({ race: vi.fn(), nationalRace: vi.fn() }))
+vi.mock('../server/races', () => ({
+	race: vi.fn(),
+	nationalRace: vi.fn(),
+	specialElectionIds: async () => new Set(),
+}))
 
 // The markup stands in for the PNG, so a case reads what the picture draws.
 vi.mock('next/og', () => ({

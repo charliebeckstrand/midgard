@@ -27,6 +27,7 @@ import house from './fixtures/house.json'
 import runoff from './fixtures/la-05-runoff.json'
 import { stubBox } from './fixtures/measured-box'
 import senate from './fixtures/senate.json'
+import { SENATE_SPECIALS } from './fixtures/specials'
 
 // A press on Search races loads the search panel (`race-search.tsx`), which
 // carries the command palette of ui. This import loads it at collection, so a
@@ -74,7 +75,15 @@ const houseRace = applyRunoffs(
 )
 
 const races = [
-	{ contest, entries: readEntries('us', contest, US_READER.readNationalRace(87528, senate, [])) },
+	{
+		contest,
+		entries: readEntries(
+			'us',
+			contest,
+			US_READER.readNationalRace(87528, senate, []),
+			SENATE_SPECIALS,
+		),
+	},
 	{ contest: houseContest, entries: readEntries('us', houseContest, houseRace) },
 ]
 

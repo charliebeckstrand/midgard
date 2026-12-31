@@ -38,6 +38,8 @@ import {
 
 /** One race of a contest, such as the Georgia Senate race or the 6th District of Georgia. */
 export type RaceEntry = {
+	/** The search or the runoff details identify a special election. */
+	special: boolean
 	contest: Contest
 	region: Region
 	/** The district of a district race, such as `06`, or `null` for a statewide race. */
@@ -69,9 +71,10 @@ export function readEntries(
 	country: CountryCode,
 	contest: Contest,
 	national: NationalRace,
+	specials?: ReadonlySet<number>,
 ): RaceEntry[] {
 	return national.regions.map((race) =>
-		readEntry(country, contest, race, isCalled(national.whole ?? race)),
+		readEntry(country, contest, race, isCalled(national.whole ?? race), specials),
 	)
 }
 
@@ -80,6 +83,7 @@ function readEntry(
 	contest: Contest,
 	race: RegionRace,
 	called: boolean,
+	specials: ReadonlySet<number> | undefined,
 ): RaceEntry {
 	// Only the key of a district holds the key of its region, such as `ga-06`.
 	const [key = ''] = contest.depth === 'district' ? race.key.split('-') : [race.key]
@@ -100,6 +104,8 @@ function readEntry(
 		region,
 		district,
 		raceId: race.raceId,
+		special:
+			race.special === true || specials?.has(race.firstRound?.raceId ?? race.raceId) === true,
 		reporting: race.reporting,
 		candidates: race.candidates,
 		seats: race.seats,
@@ -223,7 +229,7 @@ export function matchesSearch(entry: RaceEntry, query: string): boolean {
 	return matchesWords([...placeTexts(entry), ...candidateNames(entry)], query)
 }
 
-/** The key of a race within its contest, as in the aggregate and registry. */
+/** The key of a race within its contest, as in the aggregate. */
 function placeKey(entry: RaceEntry): string {
 	return entry.district === null ? entry.region.key : `${entry.region.key}-${entry.district}`
 }
@@ -232,8 +238,7 @@ function placeKey(entry: RaceEntry): string {
 export function raceKind(entry: RaceEntry | CountryRace | null, special = false): string | null {
 	if (entry === null) return null
 
-	const isSpecial =
-		special || ('contest' in entry && entry.contest.specials?.includes(placeKey(entry)))
+	const isSpecial = special || ('special' in entry && entry.special)
 
 	if (entry.firstRound !== null) return isSpecial ? 'Special election runoff' : 'Runoff'
 

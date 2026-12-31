@@ -27,15 +27,15 @@ The repository holds the result of New Zealand ("The declared results", below).
 [civicAPI](https://civicapi.org) gives the results of the US and Brazil.
 It is free, needs no key, and asks for attribution, which the footer of each page with its results gives.
 The server of the app is the only reader.
-`src/server/civic.ts` reads `race/{id}`, and the reader of the country (`reader.ts` in `src/countries/<code>`) reads each field of the answer into the types of the app.
-A reader fails closed: an answer without a field that the screens need throws, and the error page shows it.
+`src/server/civic.ts` reads `race/{id}` and `race/search`, and the reader of the country (`reader.ts` in `src/countries/<code>`) reads the race results into the types of the app.
+A race reader fails closed: an answer without a field that the screens need throws, and the error page shows it.
 A skipped row would change a total with no sign.
 
 The readers accept only nonnegative safe integers for votes and seats, and only positive safe integers for race ids.
 A percentage of votes or of reporting can include a fraction and must be from 0 to 100.
 In Brazil, a race for governor without a seat count fills one seat.
 An invalid number gives its field path in the error message.
-If a complete answer is not JSON, the error message gives the race id.
+If a complete race answer is not JSON, the error message gives the race id.
 
 The app compares `last_updated` to find the newest result.
 Each race and aggregate must give a valid date and time with seconds and a time zone, such as `2026-11-03T23:30:00.123Z` or `2026-11-03T20:30:00-03:00`.
@@ -341,10 +341,18 @@ A region page names the office in the overline.
 A view with many races labels the individual races.
 In the Drawer, the overline stays above the trail when a subregion opens.
 The close button centers on both lines.
-The aggregate omits election names, so the registry lists the keys of special elections in `specials` for each contest.
-The Drawer also checks the election name from the race details.
-The first round identifies a runoff.
 
+The US aggregate omits election names.
+The server searches civicAPI once for the word `Special` in US election names on the first round date.
+The search runs with the counts and the cache keeps the IDs for hours.
+Each office matches the IDs to its races.
+A runoff keeps the ID of its first round for this check.
+
+If the search fails, takes more than 15 s or gives an incomplete answer, the counts still load.
+The cache keeps that failure for at most one minute.
+The Drawer, the latest calls and the regional runoffs also check the name in the race details.
+
+The first round identifies a runoff.
 A closed section after the candidates and any poll and call times shows the share of each candidate in the first round.
 The search also finds a candidate of only the first round.
 
@@ -437,7 +445,7 @@ The browser then reads the race or county through the usual route and offers Ret
 The query client skips automatic retries for refusals such as a missing race, but retries timeouts, rate limits and server errors.
 A missing county still gives an empty result with the time of the read.
 Thus the static shell keeps no failure and no old race.
-An answer that the parser cannot read still fails the build.
+A race answer that the parser cannot read still fails the build.
 
 ## The link previews
 
