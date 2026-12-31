@@ -36,6 +36,7 @@ function Views() {
 					title: item.label,
 					heading: `${item.label} heading`,
 					view: h('div', { 'data-view': item.value }),
+					control: item.value === 'senate' ? h('button', { type: 'button' }, 'Control') : undefined,
 				},
 			]),
 		),
@@ -98,6 +99,22 @@ describe('OfficeSwitch', () => {
 		expect(screen.getByRole('tab', { selected: true })).toBe(tab('Senate'))
 
 		expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Senate heading')
+	})
+
+	it('shows the control of the current view in the row of the switch', async () => {
+		window.history.replaceState(null, '', '/e')
+
+		render(h(Views))
+
+		expect(screen.queryByRole('button', { name: 'Control' })).toBeNull()
+
+		await act(async () => {
+			fireEvent.click(tab('Senate'))
+		})
+
+		const row = screen.getByRole('button', { name: 'Control' }).parentElement
+
+		expect(row).toContainElement(screen.getByRole('tablist'))
 	})
 
 	it('keeps the focus on the item of a pick', async () => {

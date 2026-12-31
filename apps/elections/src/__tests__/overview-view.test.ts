@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fetchCalls } from '../api/view-api'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
 import { OfficeView, OverviewView } from '../components/election-views/views'
+import { NationalAtlasProvider } from '../components/national-map'
 import { BR_READER } from '../countries/br/reader'
 import { US_READER } from '../countries/us/reader'
 import { findContest, findElection } from '../elections/registry'
@@ -62,7 +63,10 @@ function show(view: ReactNode) {
 	return render(
 		h(QueryClientProvider, {
 			client: new QueryClient(),
-			children: h(ElectionRacesProvider, { races: [], children: view }),
+			children: h(ElectionRacesProvider, {
+				races: [],
+				children: h(NationalAtlasProvider, { children: view }),
+			}),
 		}),
 	)
 }

@@ -4,7 +4,7 @@ import { act, render, screen } from '@testing-library/react'
 import { Activity, createElement as h, startTransition } from 'react'
 import { expect, it, vi } from 'vitest'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
-import { NationalMap } from '../components/national-map'
+import { NationalAtlasProvider, NationalMap, NationalMapSearch } from '../components/national-map'
 import { findContest, findElection } from '../elections/registry'
 import { deferred } from './fixtures/deferred'
 
@@ -43,9 +43,15 @@ it('keeps the previous map until the next country can render its map', async () 
 			children: h(ElectionRacesProvider, {
 				key: country,
 				races: [],
-				children: h(Activity, {
-					mode: 'visible',
-					children: h(NationalMap, { election, contest, rows: [], closest: [] }),
+				children: h(NationalAtlasProvider, {
+					children: [
+						h(NationalMapSearch, { key: 'search', election, contest }),
+						h(Activity, {
+							key: 'map',
+							mode: 'visible',
+							children: h(NationalMap, { election, contest, rows: [], closest: [] }),
+						}),
+					],
 				}),
 			}),
 		})

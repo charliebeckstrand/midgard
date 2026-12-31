@@ -46,6 +46,7 @@ describe('RaceDetail', () => {
 						entry,
 						race: undefined,
 						error,
+						query: '',
 						onSubregion: () => {},
 						view: 'map',
 						onViewChange: () => {},
@@ -68,37 +69,6 @@ describe('RaceDetail', () => {
 		expect(pulses(null)).toBe(true)
 
 		expect(pulses({ onRetry: () => {}, retrying: false })).toBe(false)
-	})
-
-	it('shows no search of the counties when the race does not load', () => {
-		/** Whether the search shows, with or with no error of the read. */
-		const shows = (error: ReadError | null) => {
-			const view = render(
-				h(QueryClientProvider, {
-					client: new QueryClient(),
-					children: h(RaceDetail, {
-						entry,
-						race: undefined,
-						error,
-						onSubregion: () => {},
-						view: 'map',
-						onViewChange: () => {},
-						shapes,
-						SubregionMap,
-					}),
-				}),
-			)
-
-			const search = screen.queryByRole('combobox', { name: 'Search counties' })
-
-			view.unmount()
-
-			return search !== null
-		}
-
-		expect(shows(null)).toBe(true)
-
-		expect(shows({ onRetry: () => {}, retrying: false })).toBe(false)
 	})
 
 	it('does not call the part of a race for the whole country before that race', () => {
@@ -138,6 +108,7 @@ describe('RaceDetail', () => {
 					entry: { ...entry, firstRound: { day: null, candidates: entry.candidates } },
 					race: undefined,
 					error: null,
+					query: '',
 					onSubregion: () => {},
 					view: 'overview',
 					onViewChange: () => {},
@@ -159,6 +130,7 @@ describe('RaceDetail', () => {
 						entry: { ...entry, region, called: true },
 						race: undefined,
 						error: null,
+						query: '',
 						onSubregion: () => {},
 						view: 'overview',
 						onViewChange: () => {},

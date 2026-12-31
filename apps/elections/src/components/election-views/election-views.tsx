@@ -5,24 +5,18 @@ import { Activity, useEffect } from 'react'
 import { formatTitle } from 'shared/pages'
 import { Container } from 'ui/structure/container'
 import { Stack } from 'ui/structure/stack'
-import { useAddressPath } from '../../hooks/use-address'
+import { useView } from '../../hooks/use-view'
 import type { OfficeItem } from '../../utilities/trail'
-import { APP_NAME, OVERVIEW } from '../../utilities/trail'
+import { APP_NAME } from '../../utilities/trail'
 import { PageTitle } from '../page-title'
 
 /** A view of a page of an election: the title of its page, the heading over the view, and the view. */
-export type ElectionView = { title: string; heading: string; view: ReactNode }
-
-/**
- * The key of the view of a path under `base`: {@link OVERVIEW} for `base`, else
- * the next segment. `null` for a path that is not under `base`.
- */
-function viewKey(base: string, path: string): string | null {
-	if (path === base) return OVERVIEW
-
-	if (!path.startsWith(`${base}/`)) return null
-
-	return path.slice(base.length + 1).split('/')[0] ?? null
+export type ElectionView = {
+	title: string
+	heading: string
+	view: ReactNode
+	/** A control of the view beside the office switch, such as `AtlasSwitch`. */
+	control?: ReactNode
 }
 
 /**
@@ -33,15 +27,12 @@ function viewKey(base: string, path: string): string | null {
  * The heading and the office switch are over the views, not in each view. Thus
  * one switch stays in place, and its mark travels to the item of a pick.
  *
- * The current page is the path of the browser (`useAddressPath`), so the view
- * that an office switch picks shows at once, with no wait for the router. A
- * path that names no view here, such as Back to a state under the layout of
- * the election, keeps the view of the router until the router renders that
- * page.
+ * `useView` gives the view of the current page, so the view that an office switch
+ * picks shows at once, with no wait for the router.
  *
  * @param base - The path of the overview: the election, or a region.
  * @param items - The items of the office switch.
- * @param views - The view of each key: {@link OVERVIEW}, or the slug of an office.
+ * @param views - The view of each key: `OVERVIEW`, or the slug of an office.
  */
 export function ElectionViews({
 	base,
@@ -52,11 +43,7 @@ export function ElectionViews({
 	items: readonly OfficeItem[]
 	views: Readonly<Record<string, ElectionView>>
 }) {
-	const { path, pathname } = useAddressPath()
-
-	const browserKey = viewKey(base, path)
-
-	const key = browserKey !== null && browserKey in views ? browserKey : viewKey(base, pathname)
+	const key = useView(base, Object.keys(views))
 
 	const shown = key === null ? undefined : views[key]
 
@@ -70,7 +57,7 @@ export function ElectionViews({
 		<Stack gap="xl" className="grow pt-6" hidden={shown === undefined}>
 			{key === null || shown === undefined ? null : (
 				<Container width="lg" padding="lg" className="h-auto">
-					<PageTitle heading={shown.heading} items={items} value={key} />
+					<PageTitle heading={shown.heading} items={items} value={key} control={shown.control} />
 				</Container>
 			)}
 

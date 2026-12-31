@@ -179,7 +179,7 @@ The registry says where the races of an office are (`depth`).
 An office has one race for the whole country, one in each region, or one in each district.
 
 The server can read all atlases from `atlases.ts`.
-The national map and the region icons in search share a separate chunk for each country through `atlas-loader.tsx`.
+The national map, its search in the bar, and the region icons in search share a separate chunk for each country through `atlas-loader.tsx`.
 The map renders on the server.
 The browser loads the shapes of another country only when it needs them.
 
@@ -195,7 +195,7 @@ The municipalities have one file for each state, because Biome reads no file ove
 
 The shapes of New Zealand come from Stats NZ: the [general and Māori electorates of 2025](https://datafinder.stats.govt.nz/data/category/electorates/2025/final/), under Creative Commons BY 4.0.
 The repository holds them (`src/countries/nz/electorates.json`).
-The Māori electorates cover the same land as the general electorates, so the country has two atlases, and a Select beside the electorate search switches between them.
+The Māori electorates cover the same land as the general electorates, so the country has two atlases, and a Segment beside the office switch changes between them.
 A picture of a link preview puts the two side by side.
 The line between its shapes is thinner for a map with many small shapes, or it covers the electorates of Auckland.
 The electorates of Stats NZ go 12 nautical miles into the sea.
@@ -252,7 +252,11 @@ The link preview takes the same step (`shownStep`).
 A switch of view writes over the history entry, so Back walks the trail and not the switches.
 A race card, a row of the latest calls, an office card of the Drawer, and a crumb of its trail are links to the address of their step, so a new tab or a copied link opens the same step.
 A plain click moves the Drawer in place, with no navigation.
-A search over the map finds a county of the race by its name, and a pick opens the county.
+The search of a race is in a bar under the trail of the Drawer.
+The bar stays on both views, so a switch of view does not move the content.
+On the overview, the search filters the candidates by name.
+For a runoff, it also filters the candidates of the first round, and opens that section.
+On the map, the search finds a county of the race by its name, and a pick opens the county.
 This search ignores periods and spaces, because civicAPI and the atlas write some names in two ways, such as `La Salle` and `LaSalle`.
 A county keeps the view of its race.
 A switch of office in the Drawer keeps the view and the county, and a green check marks the current office in the menu.
@@ -288,9 +292,9 @@ The route and the page check up to eight races of the state at a time, in the or
 If the browser cancels the request or a race fails, the route starts no more races.
 A failed read gives no partial list of cards.
 
-The Drawer of a special election shows "Special election" below the race crumb, even when a subregion follows it.
-The other crumbs and separators sit at the vertical center of the two lines.
-For a runoff, the subtitle reads "Runoff" instead.
+The Drawer of a runoff has an icon of two swords after the race crumb, even when a subregion follows it.
+The Drawer of a special election has a calendar with a clock there instead.
+A tooltip names each icon, "Runoff" or "Special election", and it opens as the tooltip of an incumbent does.
 A closed section after the candidates and any poll and call times shows the share of each candidate in the first round.
 The search also finds a candidate of only the first round.
 
@@ -300,6 +304,8 @@ A pick there opens the page of the election, with the Drawer on the pick.
 `src/utilities/race-search.ts` gives the rows of both.
 A state also matches by its postal code, such as `TX`, and a district by its code, such as `LA-05` or `LA-5`.
 The search for a district in the Drawer matches the same codes.
+It is in the bar under the trail, for a state with more than three districts.
+A step of the Drawer with nothing to search has no bar.
 Each search ignores marks, such as the apostrophe of `O'Connor`, but not the hyphen of a district code.
 A state whose postal code is in the query comes first, and then the order is by the name of the state.
 A group shows at most eight rows.
@@ -456,8 +462,13 @@ A race that is not called shows a soft tone of the color of the leader.
 A county shows the soft tone until its vote is fully in, or until its race is fully in and called.
 A House delegation of two parties shows the stripes of both.
 A state with no race ignores a click.
-The search above a national map lists the regions on that map with a race for the office.
+Each national page has a bar under the header, with no fill and the line of the header.
+The bar stays in place on an office switch, and its search follows the view.
+On an office, its search lists the regions on the national map with a race for the office.
 A selection opens the same Drawer as a click on the region.
+On the overview, its search lists each candidate with the race.
+A selection opens the race in the Drawer, or the page of the office for a race of the whole country.
+The page of a state has no bar.
 
 On a wide screen, the code of each state draws on the national map, such as its postal code in the US.
 An electorate has a name and no code, so the map of New Zealand draws none (`codes`).

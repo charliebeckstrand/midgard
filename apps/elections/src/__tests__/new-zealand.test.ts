@@ -10,12 +10,18 @@ import { ElectionDrawer } from '../components/election-drawer'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
 import { OverviewView } from '../components/election-views/views'
 import type { NationalMapProps } from '../components/national-map'
-import { NationalMap, regionRows } from '../components/national-map'
+import {
+	AtlasSwitch,
+	NationalAtlasProvider,
+	NationalMap,
+	NationalMapSearch,
+	regionRows,
+} from '../components/national-map'
 import { PartyVoteTable } from '../components/party-vote-table'
 import { loadSubregionMap } from '../components/race-detail/load-subregion-map'
 import { RaceSearchProvider } from '../components/race-search'
 import { COUNTRIES } from '../countries'
-import { COUNTRY_ATLASES } from '../countries/atlases'
+import { COUNTRY_ATLASES, atlasLabels } from '../countries/atlases'
 import { NZ_HOUSE_2026 } from '../countries/nz/house-2026'
 import { findRegion } from '../elections/regions'
 import { findContest, findElection } from '../elections/registry'
@@ -89,11 +95,24 @@ function electorate(key: string) {
 	return entry
 }
 
-/** The map under the races of its election, as the layout gives them. */
+/** The map, its switch, and its search under the races of the election, as the layout gives them. */
 const nationalMap = (props: NationalMapProps) =>
 	h(QueryClientProvider, {
 		client: new QueryClient(),
-		children: h(ElectionRacesProvider, { races: [], children: h(NationalMap, props) }),
+		children: h(ElectionRacesProvider, {
+			races: [{ contest, entries }],
+			children: h(NationalAtlasProvider, {
+				children: [
+					h(AtlasSwitch, { key: 'switch', labels: atlasLabels(props.election.country) }),
+					h(NationalMapSearch, {
+						key: 'search',
+						election: props.election,
+						contest: props.contest,
+					}),
+					h(NationalMap, { key: 'map', ...props }),
+				],
+			}),
+		}),
 	})
 
 describe('the electorates of New Zealand', () => {
@@ -316,9 +335,7 @@ describe('PartyVoteTable', () => {
 
 describe('the two maps', () => {
 	const selectMaori = async () => {
-		fireEvent.click(await screen.findByRole('combobox', { name: 'Map' }))
-
-		fireEvent.click(await screen.findByRole('option', { name: 'Māori' }))
+		fireEvent.click(await screen.findByRole('radio', { name: 'Māori' }))
 	}
 
 	it('puts the maps side by side in a picture, with no overlap', () => {
@@ -381,7 +398,7 @@ describe('the two maps', () => {
 
 		expect(await screen.findByText('GA', { selector: 'svg text' })).toBeInTheDocument()
 
-		expect(screen.queryByRole('combobox', { name: 'Map' })).toBeNull()
+		expect(screen.queryByRole('radiogroup', { name: 'Map' })).toBeNull()
 
 		us.unmount()
 
@@ -408,7 +425,7 @@ describe('the two maps', () => {
 			}),
 		)
 
-		expect(await screen.findByRole('combobox', { name: 'Map' })).toHaveTextContent('General')
+		expect(await screen.findByRole('radio', { name: 'General' })).toBeChecked()
 
 		const row = (name: string) => screen.queryByRole('rowheader', { name })
 
@@ -428,7 +445,7 @@ describe('the two maps', () => {
 
 		expect(row('Epsom')).toBeNull()
 
-		expect(screen.getByRole('combobox', { name: 'Map' })).toHaveTextContent('Māori')
+		expect(screen.getByRole('radio', { name: 'Māori' })).toBeChecked()
 
 		expect(search()).toHaveValue('')
 

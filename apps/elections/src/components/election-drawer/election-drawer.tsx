@@ -3,14 +3,13 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { usePathname } from 'next/navigation'
-import type { ComponentType } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import { useState } from 'react'
 import type { Seed } from 'shared/queries'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import { Placeholder } from 'ui/placeholder'
-import { SearchInput } from 'ui/search-input'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { COUNTRIES } from '../../countries'
@@ -37,6 +36,7 @@ import {
 	switchOffice,
 } from '../../utilities/results'
 import { contestItems } from '../../utilities/trail'
+import { MapSearch } from '../map-search'
 import { OfficeCard } from '../office-card'
 import { RaceCard } from '../race-card'
 import type { SubregionMapSeed } from '../race-detail'
@@ -44,10 +44,11 @@ import { RaceDetail, RaceFooter } from '../race-detail'
 import type { SubregionMapProps } from '../race-detail/subregion-map'
 import { usePreloadSubregionMap } from '../race-detail/use-preload-subregion-map'
 import { useBackToSearch } from '../race-search'
-import { CandidateList, DelegationSummary } from '../race-summary'
+import { CandidateList, DelegationSummary, RunoffMark, SpecialElectionMark } from '../race-summary'
 import type { DrawerView, TrailCrumb } from '../result-drawer'
 import { ResultDrawer } from '../result-drawer'
 import type { ReadError } from '../retry-alert'
+import { SearchBarInput } from '../search-bar'
 import { SubregionOverview } from '../subregion-overview'
 import { useElectionRaces } from './context'
 
@@ -100,8 +101,15 @@ type Place = {
 	error: ReadError | null
 }
 
-/** The search of the districts of an office, which the Drawer holds across a visit to a district. */
+/** The query of a search in the bar of the Drawer, which the Drawer holds. */
 type Search = { query: string; onQueryChange: (query: string) => void }
+
+/**
+ * The searches that filter a list. The Drawer holds the search of the districts
+ * across a visit to a district, and the search of the candidates across the map
+ * and a visit to a subregion.
+ */
+type Searches = { districts: Search; candidates: Search }
 
 /** The number of districts that an office must pass to get a search. */
 const SEARCH_ABOVE = 3
@@ -229,50 +237,37 @@ function RegionOverview({
 
 /**
  * The delegation of a region, then a card of each district, which leads to the
- * district. Above {@link SEARCH_ABOVE} districts, a search over the cards finds
- * a district by its name, its code, or the name of a candidate.
+ * district. The query of the search in the bar finds a district by its name, its
+ * code, or the name of a candidate. `null` for an office with no search.
  */
 function RegionDelegation({
 	office,
 	step,
 	go,
-	search,
+	query,
 }: {
 	office: OfficeRaces
 	step: DrawerStep
 	go: Go
-	search: Search
+	query: string | null
 }) {
 	const pathname = usePathname()
 
 	const preload = usePreloadSubregionMap()
 
-	const searchable = office.entries.length > SEARCH_ABOVE
-
-	const query = searchable ? search.query : ''
-
-	const districts = office.entries.filter((district) => matchesSearch(district, query))
+	const districts = office.entries.filter((district) => matchesSearch(district, query ?? ''))
 
 	return (
 		<Stack gap="lg">
 			<DelegationSummary delegation={delegation(office.entries.map((race) => race.candidates))} />
 
-			{searchable ? (
-				<SearchInput
-					value={search.query}
-					onValueChange={search.onQueryChange}
-					placeholder="Search districts and candidates"
-					aria-label="Search districts and candidates"
-				/>
-			) : null}
-
 			{/* The status stays in the page while the search shows, so a screen reader
 			    reads its text when a query matches nothing (WCAG 4.1.3). */}
-			{searchable ? (
+			{query === null ? null : (
 				<Text role="status" tone="muted" className={districts.length === 0 ? 'text-sm' : 'sr-only'}>
 					{districts.length === 0 ? 'No district matches.' : null}
 				</Text>
-			) : null}
+			)}
 
 			{districts.map((district) => {
 				const target = { ...step, district: district.district, subregion: null }
@@ -307,6 +302,16 @@ function CandidatePlaceholders({ count }: { count: number }) {
 }
 
 /**
+ * The mark of a race after its crumb. The results tell a runoff at once. Only
+ * the race tells a special election, so its mark comes when the race loads.
+ */
+function raceMark(entry: RaceEntry, race: Race | undefined): ReactNode {
+	if (entry.firstRound !== null) return <RunoffMark />
+
+	return race?.special ? <SpecialElectionMark /> : null
+}
+
+/**
  * The view of one race: the race in full, or one subregion of it. While the
  * race loads, `place` names the subregion, so a switch of office stays on the
  * subregion. With no name, the Drawer holds the race.
@@ -321,14 +326,11 @@ function raceView(
 	go: Go,
 	views: Views,
 	maps: Maps,
+	search: Search,
 ): DrawerView {
-	// Only the race tells us if the election is special. The results identify a runoff at once.
-	const special = race?.special ? 'Special election' : undefined
-	const subtitle = entry.firstRound === null ? special : 'Runoff'
-
 	const raceCrumb = trail.at(-1)
 
-	if (raceCrumb !== undefined) raceCrumb.subtitle = subtitle
+	if (raceCrumb !== undefined) raceCrumb.mark = raceMark(entry, race)
 
 	const subregion =
 		step.subregion === null ? undefined : race?.subregions.find(({ id }) => id === step.subregion)
@@ -353,15 +355,36 @@ function raceView(
 		}
 	}
 
+	const { subregion: level } = COUNTRIES[entry.region.country]
+
+	const onSubregion = (id: string) => go({ ...step, subregion: id })
+
 	return {
 		steps: trail,
+		// The bar shows on both views, so the Segment under it does not move on a switch.
+		search:
+			level !== null && views.view === 'map' ? (
+				<MapSearch
+					level={level}
+					regions={race?.subregions}
+					onRegion={onSubregion}
+					disabled={error !== null}
+				/>
+			) : (
+				<SearchBarInput
+					label="Search candidates"
+					value={search.query}
+					onValueChange={search.onQueryChange}
+				/>
+			),
 		footer: views.view === 'overview' ? <RaceFooter entry={entry} race={race} /> : null,
 		body: (
 			<RaceDetail
 				entry={entry}
 				race={race}
 				error={error}
-				onSubregion={(id) => go({ ...step, subregion: id })}
+				query={search.query}
+				onSubregion={onSubregion}
 				view={views.view}
 				onViewChange={views.onViewChange}
 				shapes={maps.shapes}
@@ -384,7 +407,7 @@ function drawerView(
 	error: ReadError | null,
 	go: Go,
 	views: Views,
-	search: Search,
+	searches: Searches,
 	path: string,
 	maps: Maps,
 	place: Place | null,
@@ -421,13 +444,27 @@ function drawerView(
 		}
 	}
 
-	if (entry !== undefined) return raceView(entry, race, error, place, trail, step, go, views, maps)
+	if (entry !== undefined)
+		return raceView(entry, race, error, place, trail, step, go, views, maps, searches.candidates)
 
 	if (office.contest.depth !== 'district' || step.district !== null) return null
 
+	const { query, onQueryChange } = searches.districts
+
+	const searchable = office.entries.length > SEARCH_ABOVE
+
 	return {
 		steps: trail,
-		body: <RegionDelegation office={office} step={step} go={go} search={search} />,
+		search: searchable ? (
+			<SearchBarInput
+				label="Search districts and candidates"
+				value={query}
+				onValueChange={onQueryChange}
+			/>
+		) : null,
+		body: (
+			<RegionDelegation office={office} step={step} go={go} query={searchable ? query : null} />
+		),
 	}
 }
 
@@ -472,6 +509,23 @@ function usePlace(
 }
 
 /**
+ * A query that belongs to a scope, such as the key of a race. A change of the
+ * scope empties it.
+ *
+ * @param scope - The key of the scope, or `null` for a step with no such search.
+ */
+function useScopedSearch(scope: string | null): Search {
+	const [held, setHeld] = useState({ scope, query: '' })
+
+	if (held.scope !== scope) setHeld({ scope, query: '' })
+
+	return {
+		query: held.scope === scope ? held.query : '',
+		onQueryChange: (query) => setHeld({ scope, query }),
+	}
+}
+
+/**
  * The Drawer of an election, on each page of it. A region opens it; the address
  * holds its step (see {@link useDrawerStep}). It reads the races from the
  * `ElectionRacesProvider` of the layout of the election.
@@ -491,6 +545,10 @@ function usePlace(
  *   overview and its subregions on a map, where the country has subregions.
  * - The House: the delegation of the region, then a card of each district.
  * - A subregion: the race in that subregion with each candidate in full.
+ *
+ * The search of a step is in a bar under the trail: the candidates of a race on
+ * its overview, its subregions on the map, and the districts of the House above
+ * {@link SEARCH_ABOVE} of them. Each other step has nothing to search, and no bar.
  *
  * A pick in the search of the header opens the Drawer with Back to search,
  * which closes the Drawer and opens the search again on the same query. The
@@ -545,17 +603,14 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 		},
 	}
 
-	// The search belongs to an office of a region: it stays across a visit to one
-	// of its districts, and empties once the Drawer leaves the office.
-	const scope = step === null || step.office === null ? null : `${step.region.key}:${step.office}`
-
-	const [held, setHeld] = useState({ scope, query: '' })
-
-	if (held.scope !== scope) setHeld({ scope, query: '' })
-
-	const search: Search = {
-		query: held.scope === scope ? held.query : '',
-		onQueryChange: (query) => setHeld({ scope, query }),
+	const searches: Searches = {
+		// The search of the districts belongs to an office of a region: it stays across
+		// a visit to one of its districts, and empties once the Drawer leaves the office.
+		districts: useScopedSearch(
+			step === null || step.office === null ? null : `${step.region.key}:${step.office}`,
+		),
+		// The search of the candidates belongs to a race.
+		candidates: useScopedSearch(entry === undefined ? null : entryKey(entry)),
 	}
 
 	const onBackToSearch = useBackToSearch(step !== null, () => go(null))
@@ -572,7 +627,7 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 					error,
 					go,
 					views,
-					search,
+					searches,
 					pathname,
 					maps,
 					place,

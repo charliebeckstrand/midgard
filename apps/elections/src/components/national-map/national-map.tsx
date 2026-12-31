@@ -1,12 +1,10 @@
 'use client'
 
-import { useState } from 'react'
 import type { MapFeature, MapFeatureCollection } from 'ui/modules/map'
 import { MapPlat } from 'ui/modules/map'
-import { Select, SelectOption } from 'ui/select'
-import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { COUNTRIES } from '../../countries'
+import type { Atlases } from '../../countries/atlas-loader'
 import { ATLAS_LOADERS } from '../../countries/atlas-loader'
 import type { RegionAtlas } from '../../countries/types'
 import { winnerCategories } from '../../elections/parties'
@@ -19,7 +17,7 @@ import type { RaceEntry } from '../../utilities/results'
 import { shownStep } from '../../utilities/results'
 import { ClosestRaces } from '../closest-races'
 import { useElectionRaces } from '../election-drawer/context'
-import { MapSearch } from '../map-search'
+import { useNationalAtlas } from './context'
 import type { RegionRow } from './region-rows'
 
 /** Props for {@link NationalMap}. */
@@ -70,9 +68,9 @@ const regionDetail = (row: RegionRow) => row.detail
  * region with no race of the office is disabled: it takes no click, no pointer
  * cursor, and no hover. The reader can zoom and pan the map with gestures and
  * keys, and it has no zoom buttons. The map is never taller than
- * {@link MAX_HEIGHT}. A country whose regions cover the land more than once has
- * a Select beside the search, with one option for each atlas. Under the map, the
- * closest races open the Drawer on their race.
+ * {@link MAX_HEIGHT}. It draws the atlas of the `NationalAtlasProvider`, which
+ * the `AtlasSwitch` sets. Under the map, the closest races open the Drawer on
+ * their race.
  */
 export function NationalMap(props: NationalMapProps) {
 	const Atlases = ATLAS_LOADERS[props.election.country]
@@ -86,14 +84,12 @@ function AtlasMap({
 	rows,
 	closest,
 	atlases,
-}: NationalMapProps & { atlases: readonly [RegionAtlas, ...RegionAtlas[]] }) {
+}: NationalMapProps & { atlases: Atlases }) {
 	const { step: addressStep, go } = useDrawerStep(election)
 
 	const step = shownStep(useElectionRaces(), addressStep)
 
-	const [label, setLabel] = useState<string | null>(atlases[0].label ?? null)
-
-	const atlas = atlases.find((held) => held.label === label) ?? atlases[0]
+	const atlas = useNationalAtlas(atlases)
 
 	const { geography, ids, aspect } = mapGeometry(atlas)
 
@@ -105,7 +101,7 @@ function AtlasMap({
 	// A region with no race of the office has no row, so the map disables it.
 	const raced = new Set(rows.map((row) => row.id))
 
-	const { region: level, codes, regions } = COUNTRIES[election.country]
+	const { region: level, codes } = COUNTRIES[election.country]
 
 	const openRegion = (id: string) => {
 		const region = findRegionById(election.country, id)
@@ -115,35 +111,6 @@ function AtlasMap({
 
 	return (
 		<Stack gap="xl">
-			<Flex wrap gap="sm">
-				{label === null ? null : (
-					<div className="w-28">
-						<Select<string>
-							displayValue={(value) => value}
-							aria-label="Map"
-							value={label}
-							onValueChange={setLabel}
-							nullable={false}
-						>
-							{atlases.map((held) => (
-								<SelectOption key={held.label} value={held.label ?? ''}>
-									{held.label}
-								</SelectOption>
-							))}
-						</Select>
-					</div>
-				)}
-
-				<div className="min-w-0 flex-[1_1_12rem]">
-					<MapSearch
-						key={atlas.label}
-						level={level}
-						regions={regions.filter(({ id }) => ids.has(id) && raced.has(id))}
-						onRegion={openRegion}
-					/>
-				</div>
-			</Flex>
-
 			<div
 				className="mx-auto w-full"
 				style={{ maxWidth: `calc(${MAX_HEIGHT * aspect}px + ${LEGEND_ROOM})` }}

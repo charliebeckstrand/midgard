@@ -16,9 +16,8 @@ import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogPanel, DialogTitl
 import { useHeldOnClose } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { MenuItem, MenuLabel } from 'ui/menu'
-import { Stack } from 'ui/structure/stack'
-import { Text } from 'ui/text'
 import { MenuCrumb } from '../menu-crumb'
+import { SearchBar } from '../search-bar'
 
 /** One choice of the menu of a crumb, such as an office of the office crumb. */
 export type CrumbChoice = {
@@ -49,16 +48,22 @@ export type TrailCrumb = {
 	 * crumb that leads nowhere opens them.
 	 */
 	menu?: readonly CrumbChoice[]
-	/** The type of election below the race label. */
-	subtitle?: string
+	/**
+	 * The mark after the crumb, such as the mark of a runoff. It is a control of
+	 * its own, so it is not part of the link or the menu of the crumb. It stays
+	 * whole while the label of the current crumb clips.
+	 */
+	mark?: ReactNode
 }
 
 /**
- * What a {@link ResultDrawer} shows: its trail, its
+ * What a {@link ResultDrawer} shows: its trail, an optional search, its
  * body, and an optional way back to the search that opened it.
  */
 export type DrawerView = {
 	steps: readonly TrailCrumb[]
+	/** The search of the view, in a bar under the trail. Without it, the panel has no bar. */
+	search?: ReactNode
 	body: ReactNode
 	/** The summary that stays visible while the body scrolls. */
 	footer?: ReactNode
@@ -83,12 +88,7 @@ function CrumbLink({ crumb, current }: { crumb: TrailCrumb; current: boolean }) 
 			className="font-semibold"
 			onClick={onPick === undefined ? undefined : inPlaceClick(onPick)}
 		>
-			{/* Keep the full line height on the link for its overflow mark. */}
-			{crumb.subtitle === undefined ? (
-				crumb.label
-			) : (
-				<span className="block truncate leading-8">{crumb.label}</span>
-			)}
+			{crumb.label}
 		</BreadcrumbLink>
 	)
 }
@@ -106,7 +106,9 @@ export type ResultDrawerProps = {
  * Its title is the trail, as in the summary Drawer of Places. A crumb is the way back along the trail, so the panel needs no Back
  * button. A view that a pick in the search opened leads back to the search,
  * with a button above the body. The close sits at the end of the trail row. A crumb with a menu switches between
- * its choices, as the office crumb does. The panel is as tall as its body, and
+ * its choices, as the office crumb does. The search is in a bar under the trail,
+ * from edge to edge, as the bar under the header of a page. The bar does not
+ * scroll with the body. The panel is as tall as its body, and
  * travels between heights as the step or the view changes. A body taller than
  * the cap of the panel scrolls under the trail, which stays.
  */
@@ -124,15 +126,9 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 					<DialogTitle className="sr-only">{title}</DialogTitle>
 
 					<Breadcrumb collapse>
-						{/* The collapsing list measures its row and overflow marks in line heights.
-						    Match the two lines of the race (8 + 5). */}
-						<BreadcrumbList
-							className={
-								shown?.steps.some((step) => step.subtitle !== undefined)
-									? 'text-base/13'
-									: 'text-base/7'
-							}
-						>
+						{/* Each trail has the same line height. A separator is as tall as a line of the
+						    list (`h-lh`), so a change of the line height moves its chevron. */}
+						<BreadcrumbList className="text-base/7">
 							{shown?.steps.map((step, index) => {
 								const current = index === shown.steps.length - 1
 								const label =
@@ -166,19 +162,8 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 									<Fragment key={index}>
 										{index > 0 ? <BreadcrumbSeparator /> : null}
 										<BreadcrumbItem>
-											<Stack
-												gap={0}
-												className={
-													step.subtitle !== undefined && current ? 'min-w-0 leading-8' : 'min-w-0'
-												}
-											>
-												{label}
-												{step.subtitle === undefined ? null : (
-													<Text as="span" tone="muted" className="max-w-full truncate text-sm/5">
-														{step.subtitle}
-													</Text>
-												)}
-											</Stack>
+											{label}
+											{step.mark}
 										</BreadcrumbItem>
 									</Fragment>
 								)
@@ -186,6 +171,13 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 						</BreadcrumbList>
 					</Breadcrumb>
 				</DialogHeader>
+
+				{/* The margin takes back the inset of the panel, so the lines of the bar go from edge to edge. */}
+				{shown?.search == null ? null : (
+					<div className="shrink-0 border-y border-zinc-950/10 density-mx-[-3,-4.5,-6,-7.5,-9] density-px-[3,4.5,6,7.5,9] dark:border-white/10">
+						<SearchBar>{shown.search}</SearchBar>
+					</div>
+				)}
 
 				{/* A panel body mutes its text, for the prose of a dialog. The body here holds
 				    results, so it takes the default text color, as the page does. The body

@@ -2,7 +2,8 @@ import dynamic from 'next/dynamic'
 import type { ReactNode } from 'react'
 import type { CountryCode, RegionAtlas } from './types'
 
-type Atlases = readonly [RegionAtlas, ...RegionAtlas[]]
+/** The atlases of one country. A country whose regions cover the land once has one. */
+export type Atlases = readonly [RegionAtlas, ...RegionAtlas[]]
 
 type AtlasProps = { children: (atlases: Atlases) => ReactNode }
 

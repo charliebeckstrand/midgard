@@ -2,8 +2,10 @@ import type { ReactNode } from 'react'
 import { ElectionRacesProvider } from '@/components/election-drawer'
 import { ElectionViews, OfficeView, OverviewView } from '@/components/election-views'
 import { ElectionHeader } from '@/components/elections-header'
+import { AtlasSwitch, NationalAtlasProvider } from '@/components/national-map'
 import { PageColumn } from '@/components/page-frame'
 import { RaceSearch, RaceSearchProvider } from '@/components/race-search'
+import { atlasLabels } from '@/countries/atlases'
 import { ELECTIONS, electionPath } from '@/elections/registry'
 import type { ElectionParams } from '@/server/params'
 import { readElection } from '@/server/params'
@@ -38,7 +40,8 @@ export function generateStaticParams(): ElectionParams[] {
  * and to the search in the header. A navigation between the pages keeps the
  * layout, so the races do not travel again with each page. The search and the
  * Drawer also share the state of the search, so the Drawer of a pick can lead
- * back to the search.
+ * back to the search. The `AtlasSwitch` beside the office switch, the bar under
+ * the header, and the national maps share the atlas that the maps draw.
  *
  * The layout renders the view of each page: the overview and the national map
  * of each office. The view of the current page shows, and the other views stay
@@ -72,6 +75,7 @@ export default async function ElectionLayout({
 					title: pageTitle(election, result.contest.label),
 					heading: result.contest.plural,
 					view: <OfficeView key={result.contest.slug} election={election} result={result} />,
+					control: <AtlasSwitch labels={atlasLabels(election.country)} />,
 				},
 			]),
 		),
@@ -80,19 +84,21 @@ export default async function ElectionLayout({
 	return (
 		<ElectionRacesProvider races={races}>
 			<RaceSearchProvider>
-				<PageColumn
-					header={
-						<ElectionHeader election={election} search={<RaceSearch election={election} />} />
-					}
-				>
-					<ElectionViews
-						base={electionPath(election)}
-						items={officeItems(election)}
-						views={views}
-					/>
+				<NationalAtlasProvider>
+					<PageColumn
+						header={
+							<ElectionHeader election={election} search={<RaceSearch election={election} />} />
+						}
+					>
+						<ElectionViews
+							base={electionPath(election)}
+							items={officeItems(election)}
+							views={views}
+						/>
 
-					{children}
-				</PageColumn>
+						{children}
+					</PageColumn>
+				</NationalAtlasProvider>
 			</RaceSearchProvider>
 		</ElectionRacesProvider>
 	)
