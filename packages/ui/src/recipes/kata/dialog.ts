@@ -30,6 +30,7 @@ export const k = defineKata(
 			space.panel.top,
 			space.panel.bottom,
 		],
+		slots: { header: space.panel.trail },
 		/**
 		 * The width of the panel. A step caps the width from `sm` up, and the
 		 * panel fills the width between its insets below it. `auto` takes the

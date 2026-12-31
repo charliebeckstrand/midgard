@@ -16,9 +16,11 @@ export function BreadcrumbNav(props: ComponentProps<'nav'>) {
 
 	return (
 		<nav
-			data-slot="breadcrumb"
 			aria-label={intl.formatMessage(breadcrumbMessages.label)}
 			{...props}
+			// After the spread: the header of a dialog and of a drawer selects on it
+			// (`space.panel.trail`).
+			data-slot="breadcrumb"
 		/>
 	)
 }

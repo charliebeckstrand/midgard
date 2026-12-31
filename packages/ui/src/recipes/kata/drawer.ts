@@ -80,8 +80,15 @@ export const k = defineKata(
 			// description in a header takes none of its own.
 			//
 			// A handle already is the space at the top edge. Under a handle the header
-			// would sit a whole step below the grip, so the handle removes the space.
-			header: [space.panel.x, space.panel.top, 'group-data-handle/drawer:pt-0'],
+			// would sit a whole step below the grip, so the handle removes the space. It
+			// also removes the margin of a header with a breadcrumb (`space.panel.trail`),
+			// which would put the trail under the grip.
+			header: [
+				space.panel.x,
+				space.panel.top,
+				space.panel.trail,
+				'group-data-handle/drawer:pt-0 group-data-handle/drawer:mt-0',
+			],
 			title: [
 				space.panel.x,
 				space.panel.top,

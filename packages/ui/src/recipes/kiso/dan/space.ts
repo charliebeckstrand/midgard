@@ -192,8 +192,17 @@ export const space = {
 		 * The inset above the first slot, on the panel or on the slot. It is the one
 		 * space above the heading of each panel: a dialog, a drawer, a sheet, and the
 		 * sheet of a menu on a phone. Thus a heading has the same position in each panel.
+		 * A header with a breadcrumb takes `trail` too.
 		 */
 		top: 'density-pt-[3,4.5,6,7.5,9]',
+		/**
+		 * The top margin of a header with a breadcrumb, in a dialog and in a drawer. It
+		 * takes the difference between the inset (`top`) and the slot gap
+		 * (`gap.scale.lg`) away from the space above the header. The space above the
+		 * trail is then equal to the space under it. Each step is the gap less the
+		 * inset, and `panel-body-room.test.ts` holds it.
+		 */
+		trail: 'has-data-[slot=breadcrumb]:density-mt-[-1,-1.5,-2,-2.5,-3]',
 		/** The inset under the last slot, on the panel or on the slot. */
 		bottom: 'density-pb-[3,4.5,6,7.5,9]',
 		/**
