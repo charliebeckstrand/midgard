@@ -102,8 +102,9 @@ function countryReader(id: number, country: CountryCode): CountryReader {
 /**
  * Reads one race of a region or a district from civicAPI and parses it. It sets
  * no cache life, so the cache scope that calls it sets its own.
+ * For a runoff, check the full code before the reader drops the district.
  */
-async function readRegionRace(id: number): Promise<Read<RegionRead>> {
+async function readRegionRace(id: number, runoffKey?: string): Promise<Read<RegionRead>> {
 	const read = await fetchRace(id)
 
 	if (!read.ok) return read
@@ -112,10 +113,28 @@ async function readRegionRace(id: number): Promise<Read<RegionRead>> {
 
 	const country = readCountry(id, raw)
 
-	const { province } = (raw ?? {}) as { province?: unknown }
+	const { province, district } = raw as { province?: unknown; district?: unknown }
 
 	// civicAPI names a state as `GA` in the US and as `BR-SP` in Brazil.
-	const key = String(province).toLowerCase().split('-').at(-1) ?? ''
+	const code = String(province).toLowerCase()
+
+	if (runoffKey !== undefined) {
+		const [state] = runoffKey.split('-')
+		const matchesDistrict =
+			runoffKey === state
+				? district === null || district === undefined
+				: typeof district === 'string' && district.toLowerCase() === runoffKey
+
+		if (
+			typeof province !== 'string' ||
+			(code !== state && code !== `${country}-${state}`) ||
+			!matchesDistrict
+		) {
+			throw new Error(`Runoff ${id} does not match region ${runoffKey}.`)
+		}
+	}
+
+	const key = code.split('-').at(-1) ?? ''
 
 	const region = findRegion(country, key)
 
@@ -130,12 +149,16 @@ async function readRegionRace(id: number): Promise<Read<RegionRead>> {
  * Reads a national race from civicAPI, with the race of each region that its
  * reader needs. It sets no cache life, as `readRegionRace`.
  */
-async function readNational(id: number): Promise<Read<NationalRace>> {
+async function readNational(
+	id: number,
+): Promise<Read<{ country: CountryCode; race: NationalRace }>> {
 	const read = await fetchRace(id)
 
 	if (!read.ok) return read
 
-	const reader = countryReader(id, readCountry(id, read.raw))
+	const country = readCountry(id, read.raw)
+
+	const reader = countryReader(id, country)
 
 	// The aggregate and two rounds of 15 s leave 9 s of the 54 s for a cache
 	// fill. Fourteen workers can read all 27 states of Brazil in two rounds.
@@ -151,7 +174,7 @@ async function readNational(id: number): Promise<Read<NationalRace>> {
 		races.push(each.value)
 	}
 
-	return { ok: true, value: reader.readNationalRace(id, read.raw, races) }
+	return { ok: true, value: { country, race: reader.readNationalRace(id, read.raw, races) } }
 }
 
 async function cachedNationalRace(
@@ -168,7 +191,7 @@ async function cachedNationalRace(
 		runoff === null ? null : readNational(runoff),
 		...Object.entries(runoffs).map(async ([key, raceId]) => ({
 			key,
-			read: await readRegionRace(raceId),
+			read: await readRegionRace(raceId, key),
 		})),
 	])
 
@@ -181,10 +204,17 @@ async function cachedNationalRace(
 	for (const round of rounds) {
 		if (!round.read.ok) return failed(`${round.read.message} Race ${id} needs it for a runoff.`)
 
-		held.set(round.key, round.read.value.race)
+		const { region, race } = round.read.value
+
+		if (region.country !== read.value.country) {
+			throw new Error(`Runoff ${race.id} does not match the country of race ${id}.`)
+		}
+
+		held.set(round.key, race)
 	}
 
-	const national = second === null ? read.value : applyCountryRunoff(read.value, second.value)
+	const national =
+		second === null ? read.value.race : applyCountryRunoff(read.value.race, second.value.race)
 
 	const race = applyRunoffs(national, held)
 
