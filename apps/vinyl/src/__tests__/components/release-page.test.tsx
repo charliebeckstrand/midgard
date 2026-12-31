@@ -199,6 +199,24 @@ const MORE_FACTS = [
 	['Genres', 'Alternative Rock, Art Rock'],
 ]
 
+it('aligns the first pair of cells directly only in the list with the pressing', () => {
+	setup()
+
+	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+
+	const first = screen.getByRole('combobox', { name: 'Pressing' }).closest('dl')
+	const more = screen.getByText('Number').closest('dl')
+
+	for (const rule of [
+		'max-md:[&>:is(dt,dd):first-of-type]:block',
+		'max-md:[&>:is(dt,dd):first-of-type]:self-baseline',
+	]) {
+		expect(first).toHaveClass(rule)
+
+		expect(more).not.toHaveClass(rule)
+	}
+})
+
 it('shows the first facts on a phone, and the others on request', async () => {
 	setup()
 
@@ -358,22 +376,6 @@ it('keeps a pressing that the full list leaves out', async () => {
 	expect(await screen.findByText('United States, 2008')).toBeInTheDocument()
 
 	expect(field).toHaveTextContent('United Kingdom, 2007')
-})
-
-it('centers the pressing term on the small control before and after it opens', () => {
-	setup()
-
-	const term = () => screen.getByText('Pressing').closest('dt')
-
-	expect(term()).toHaveClass('*:self-start', '*:leading-8')
-
-	const field = screen.getByRole('combobox', { name: 'Pressing' })
-
-	fireEvent.click(field)
-
-	expect(field).toHaveAttribute('aria-expanded', 'true')
-
-	expect(term()).toHaveClass('*:self-start', '*:leading-8')
 })
 
 it('keeps the choice for an album with one pressing', async () => {
