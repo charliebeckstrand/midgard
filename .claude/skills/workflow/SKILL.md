@@ -102,15 +102,15 @@ An example is a change of a kind that CLAUDE.md §3.2 lists.
 
 5.2 Before you open the pull request, run the [`review`](../review/SKILL.md) skill on the branch.
 When the change has no behavior (§1.1), you can skip the skill.
-Fix or reject each finding under CLAUDE.md §1.5, and stop when the skill says that the review is done.
 
-5.3 When a commit after the review changes more than the fixes of its findings, run the skill again.
+5.3 Run the skill again if a later commit adds work outside the fixes of the review.
+For the fixes, follow `review` §2.3.
 
 ## 6. Pull request
 
 6.1 Push the branch, and open the pull request as a draft, only after the review of §5 is done.
 Write the description by [`rules.md`](../review/rules.md) §3, also when you skip the review.
-When the review ran, use the title and body from `review` §1.3 with any disclosure from `review` §5.3.
+When the review ran, update the title and description to reflect the fixes and any unresolved risks.
 Check the description against the final diff before you push.
 
 A cloud session opens the pull request right after its first push.

@@ -2,11 +2,12 @@
 
 This file is the one rule set of a review of a change.
 The [`reviewer`](../../agents/reviewer.md) agent applies it for the [`review`](SKILL.md) skill, and the `Claude review` workflow applies it to each pull request.
-The [`rubric`](../rubric/SKILL.md) skill defines a defect, its kind, and the fix order.
+The [`rubric`](../rubric/SKILL.md) skill gives the exclusions (§2) and the polish list (§6.3).
 
 ## 1. Inputs
 
-1.1 Read CLAUDE.md, STE.md, the [`workflow`](../workflow/SKILL.md) skill, and the `rubric` skill.
+1.1 Read CLAUDE.md, STE.md and the [`workflow`](../workflow/SKILL.md) skill.
+Read §2 and §6.3 of the `rubric` skill.
 
 1.2 CONVENTIONS.md is an index of rule files in `.claude/rules/conventions/`, each with the paths that it covers.
 Read each rule file whose paths match a file that the diff changes.
@@ -24,8 +25,10 @@ Read a changed file in full when the diff alone does not show the effect of a ch
 | Important | A bug, a wrong result, a security problem, or a regression. A changed behavior with no test that fails without the change (`workflow` §1.1). A break of a rule of CLAUDE.md, of the `workflow` skill, or of a rule file of §1.2, except a break that `rubric` §6.3 lists. |
 | Nit | A break that `rubric` §6.3 lists, such as a break of STE.md or a stray from the scale. A false or unsupported claim or a material omission in the title or description (§3). |
 
-2.2 Write each finding as a claim of `rubric` §1, with the kind of `rubric` §6.
-For each behavior that a finding names, cite the `path:line` of the code that does it, not an inference from a name.
+2.2 Give the severity, location and evidence for each finding.
+For a behavior defect, cite the `path:line` of the code.
+Trace the input to the wrong result.
+For a rule violation, cite the rule and the text or code that breaks it.
 Do not report an item that `rubric` §2.2 to §2.5 excludes.
 
 2.3 Challenge each finding before you report it (CLAUDE.md §1.5).
@@ -33,7 +36,7 @@ Drop a finding that is only a different way to write the same code.
 Also drop a finding that you cannot support from the code.
 Do not restate the diff, and do not praise.
 
-2.4 Report each Important finding first, in the order of `rubric` §7.
+2.4 Report all Important findings first, in order of impact on users.
 Then report at most three Nits.
 
 2.5 Always check these items:
