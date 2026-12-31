@@ -55,6 +55,11 @@ export type RaceEntry = {
 	lead: number | null
 }
 
+/** A race in the uncalled table. A share of a national race has no seats of its own. */
+export function isOpenRace(entry: RaceEntry): boolean {
+	return !entry.called && entry.seats > 0
+}
+
 /**
  * The races of a contest from its national race. A region whose key names no
  * region throws, as the parser does for a field it cannot read.

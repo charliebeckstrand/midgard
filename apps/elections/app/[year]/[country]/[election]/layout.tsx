@@ -7,7 +7,8 @@ import { RaceSearch, RaceSearchProvider } from '@/components/race-search'
 import { ELECTIONS, electionPath } from '@/elections/registry'
 import type { ElectionParams } from '@/server/params'
 import { readElection } from '@/server/params'
-import { electionResults, officeRaces } from '@/server/results'
+import { electionResults } from '@/server/results'
+import { packOffices } from '@/utilities/office-pack'
 import { OVERVIEW, officeItems, pageTitle } from '@/utilities/trail'
 
 /**
@@ -56,7 +57,7 @@ export default async function ElectionLayout({
 
 	const results = await electionResults(election)
 
-	const races = officeRaces(results)
+	const races = packOffices(results)
 
 	const views = {
 		[OVERVIEW]: {

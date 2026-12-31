@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import ElectionLayout from '../../app/[year]/[country]/[election]/layout'
 import { fetchRace } from '../api/race-api'
 import { fetchSubregionShapes, fetchSubregions } from '../api/region-api'
 import { ElectionDrawer } from '../components/election-drawer'
@@ -29,6 +30,7 @@ import { subregionFeatures } from '../server/subregion-features'
 import { subregions } from '../server/subregions'
 import { atlasIds } from '../utilities/atlas-shapes'
 import { drawerHref, drawerStep, readDrawerStep } from '../utilities/elections-url'
+import { unpackOffices } from '../utilities/office-pack'
 import { searchGroups } from '../utilities/race-search'
 import { civicRaceId, partyVoteRows, raceWinner, readEntries } from '../utilities/results'
 import { stubBox } from './fixtures/measured-box'
@@ -69,6 +71,14 @@ const { parties, partyVote = [], regions } = NZ_HOUSE_2026
 const entries = readEntries('nz', contest, NZ_HOUSE_2026)
 
 const races = [{ contest, entries }]
+
+/** The initial layout of the general election. */
+function electionLayout() {
+	return ElectionLayout({
+		params: Promise.resolve({ year: '2026', country: 'nz', election: 'general' }),
+		children: null,
+	})
+}
 
 /** The race of an electorate, by its key. */
 function electorate(key: string) {
@@ -200,6 +210,8 @@ describe('an electorate, which is its own race', () => {
 	})
 
 	it('opens in the Drawer with its race alone, and reads no race', async () => {
+		const layout = await electionLayout()
+
 		window.history.replaceState(null, '', '/2026/nz/general?region=auckland-central')
 
 		expect(
@@ -212,7 +224,7 @@ describe('an electorate, which is its own race', () => {
 			h(QueryClientProvider, {
 				client: new QueryClient(),
 				children: h(ElectionRacesProvider, {
-					races,
+					races: layout.props.races,
 					children: h(RaceSearchProvider, {
 						children: h(ElectionDrawer, { election, seed: null }),
 					}),
@@ -239,6 +251,14 @@ describe('an electorate, which is its own race', () => {
 })
 
 describe('the overview of the election', () => {
+	it('sends the layout races in less than half the space of the full entries', async () => {
+		const layout = await electionLayout()
+
+		expect(JSON.stringify(layout.props.races).length).toBeLessThan(JSON.stringify(races).length / 2)
+
+		expect(unpackOffices(layout.props.races)).toStrictEqual(races)
+	})
+
 	it('shows the party vote', async () => {
 		const view = await OverviewView({
 			election,
