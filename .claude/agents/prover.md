@@ -3,7 +3,7 @@ name: prover
 description: |
   Finds, for each source hunk of a branch, the tests that fail without it, with the script of the `prove` skill, and returns one row for each hunk.
 
-  USE WHEN: a session must prove that a change has a test that fails without it (`workflow` §1.1), answer a test-gap finding, or run the tests "without the fix". The caller gives the base ref, the change, the source paths or "all non-test hunks", the browser test files that it wants, and an output path. Also to run the seeded edits that `seeder` wrote, when the caller gives their file in place of the base ref and the paths.
+  USE WHEN: a session selects automated hunk proof or mutation tests for a specific risk (`workflow` §1.4). The caller gives the base ref, the change, the source paths or "all non-test hunks", the browser test files that it wants, and an output path. Also to run the seeded edits that `seeder` wrote, when the caller gives their file in place of the base ref and the paths.
 
   DO NOT USE FOR: a judgment if a hunk that no test kills needs a test, a new test, a timed measure, or a flake count. The caller judges and writes tests, and `bencher` measures.
 model: sonnet
