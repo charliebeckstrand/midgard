@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Button } from 'ui/button'
 import type { DatePickerRelativeValue } from 'ui/date-picker'
 import { DatePicker } from 'ui/date-picker'
@@ -12,6 +13,33 @@ import type { ListedElection } from '../../utilities/levels'
 import { STATUS_LABELS } from '../../utilities/levels'
 import type { Filter } from './filters'
 import { emptyFilter, filterCount, matchingElections, presets } from './filters'
+
+function DateFilter() {
+	const { value } = useFormValue<DatePickerRelativeValue[]>('date')
+	const [initial, setInitial] = useState<DatePickerRelativeValue | null>()
+
+	return (
+		<Field name="date">
+			<Label>Date</Label>
+			<DatePicker
+				relative={{ presets, chips: false }}
+				placeholder="Any"
+				clearable
+				footer={{ clear: false }}
+				open={initial !== undefined}
+				onOpenChange={(open) => setInitial(open ? (value?.[0] ?? null) : undefined)}
+				onValueChange={(next: DatePickerRelativeValue[] | null) => {
+					const span = next?.[0]
+					// A custom edit keeps the Date object of the other field. A preset
+					// supplies two new objects, even when one day stays the same.
+					if (initial && span && (initial.from === span.from || initial.to === span.to)) return
+
+					setInitial(undefined)
+				}}
+			/>
+		</Field>
+	)
+}
 
 function Choice({
 	name,
@@ -62,10 +90,7 @@ export function FilterForm({
 			<DrawerBody>
 				<Stack gap="lg">
 					<Choice name="country" choices={options.country} />
-					<Field name="date">
-						<Label>Date</Label>
-						<DatePicker relative={{ presets, chips: false }} placeholder="Any" clearable />
-					</Field>
+					<DateFilter />
 					<Choice name="status" choices={options.status} />
 				</Stack>
 			</DrawerBody>
