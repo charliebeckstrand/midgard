@@ -95,7 +95,7 @@ describe('subregions', () => {
 			[50, 50],
 		]
 
-		const atlas = vi.spyOn(shapes, 'namedSubregions').mockReturnValueOnce([
+		vi.spyOn(shapes, 'namedSubregions').mockReturnValueOnce([
 			{
 				type: 'Feature',
 				id: '13121',
@@ -104,11 +104,7 @@ describe('subregions', () => {
 			},
 		])
 
-		try {
-			expect(subregions('us')[0]?.path).toBe('M0 0l48 0 0 48-48 0z')
-		} finally {
-			atlas.mockRestore()
-		}
+		expect(subregions('us')[0]?.path).toBe('M0 0l48 0 0 48-48 0z')
 	})
 
 	it('draws a dot for cities that the atlas reduces to a point or a line', () => {
@@ -154,20 +150,16 @@ it('fits the rounded shapes without the names or JSON, even for regions that sha
 
 	const names = vi.spyOn(shapes, 'namedSubregions')
 
-	try {
-		const us = subregionAspect(georgia)
-		const br = subregionAspect(amazonas)
+	const us = subregionAspect(georgia)
+	const br = subregionAspect(amazonas)
 
-		expect(names).not.toHaveBeenCalled()
+	expect(names).not.toHaveBeenCalled()
 
-		expect(us).not.toBe(br)
+	expect(us).not.toBe(br)
 
-		expect(us).toBe(boundsAspect(shapeBounds(subregionCollection(georgia))))
+	expect(us).toBe(boundsAspect(shapeBounds(subregionCollection(georgia))))
 
-		expect(br).toBe(boundsAspect(shapeBounds(subregionCollection(amazonas))))
-	} finally {
-		names.mockRestore()
-	}
+	expect(br).toBe(boundsAspect(shapeBounds(subregionCollection(amazonas))))
 })
 
 describe('subregionCollection', () => {
