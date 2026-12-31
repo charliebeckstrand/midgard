@@ -60,6 +60,31 @@ describe('for its owner', () => {
 		).not.toBeNull()
 	})
 
+	it('preloads only the saved phone thumbnails below the Grid breakpoint', async () => {
+		answer('the owner', {
+			records: Array.from({ length: 6 }, (_, index) =>
+				makeRecord({ id: `r${index}`, cover: makeCover(`c${index}`) }),
+			),
+		})
+		requestCookies.set(SETTINGS_COOKIE, { value: '{"view":"list"}' })
+		requestCookies.set(COVERS_COOKIE, { value: '3-4' })
+
+		const markup = await renderOnServer()
+		const phone = markup.getByRole('region', { name: 'Records' })
+		const pictures = [...phone.querySelectorAll('img')]
+		const links = [...document.querySelectorAll<HTMLLinkElement>('link[as="image"]')]
+
+		expect(links.map((link) => link.href)).toEqual(pictures.slice(3, 5).map((image) => image.src))
+
+		for (const link of links) {
+			expect(link.media).toBe('(width < 40rem)')
+
+			expect(link).toHaveAttribute('fetchpriority', 'high')
+		}
+
+		expect(phone.querySelectorAll('picture source[media="(width >= 40rem)"]')).toHaveLength(6)
+	})
+
 	it('loads the covers that the reader last had in view before the others', async () => {
 		answer('the owner', {
 			records: Array.from({ length: 12 }, (_, index) =>

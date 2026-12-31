@@ -621,6 +621,7 @@ it('restores the text and covers across two phone groups before the observer run
 	const rows = within(list).getAllByRole('button')
 	const last = rows[106] as HTMLElement
 	const cover = last.querySelector('img')
+	const writes = [...list.querySelectorAll('img')].map((image) => vi.spyOn(image, 'src', 'set'))
 
 	expect(last).toHaveTextContent('Radiohead')
 
@@ -640,6 +641,8 @@ it('restores the text and covers across two phone groups before the observer run
 	expect(last).toBeInTheDocument()
 
 	expect(last.querySelector('img')).toBe(cover)
+
+	for (const write of writes) expect(write).not.toHaveBeenCalled()
 	visit(last, false)
 
 	expect(last.querySelector('img')).toBeNull()

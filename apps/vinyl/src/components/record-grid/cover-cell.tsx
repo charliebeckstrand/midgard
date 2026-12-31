@@ -35,7 +35,7 @@ export function CoverCell({ record, picture, size, selecting }: CoverCellProps) 
 
 	return (
 		<Lightbox photos={[coverPhoto(record.cover, record.title)]} aria-label="Cover" closable>
-			<LightboxTrigger className={cn(box, COVER_EDGE)} />
+			<LightboxTrigger thumbnailMedia="(width >= 40rem)" className={cn(box, COVER_EDGE)} />
 		</Lightbox>
 	)
 }

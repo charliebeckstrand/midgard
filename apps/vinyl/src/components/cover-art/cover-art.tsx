@@ -16,14 +16,58 @@ export type CoverArtProps = {
 	className?: string
 	/** The cover is on screen when the page opens, so its picture loads before the others. */
 	eager?: boolean
+	/** Only the phone list shows this picture. The server sends both lists. */
+	phoneOnly?: boolean
 }
 
 /**
  * The cover of a record beside its title, so it has no text of its own. A
  * record whose picture does not load shows an empty sleeve.
  */
-export function CoverArt({ src, className, eager = false }: CoverArtProps) {
+export function CoverArt({ src, className, eager = false, phoneOnly = false }: CoverArtProps) {
 	const [failed, setFailed] = useState<string>()
+
+	const image = src !== undefined && failed !== src && (
+		// Discogs already serves the cover at the size that the caller chose.
+		<Image
+			src={src}
+			alt=""
+			fill
+			unoptimized
+			decoding={eager ? 'sync' : 'async'}
+			loading={eager ? 'eager' : 'lazy'}
+			fetchPriority={eager ? 'high' : undefined}
+			// A picture drags alone, also in a link that does not. On a long press, iOS then lifts it
+			// over the mark of the cover.
+			draggable={false}
+			className="object-cover"
+			// With onError, Next writes src again on mount to repeat a missed error.
+			// Check the result of the first request and catch later errors in capture.
+			ref={(node) => {
+				if (node?.complete && node.naturalWidth === 0) setFailed(src)
+			}}
+			onErrorCapture={() => setFailed(src)}
+		/>
+	)
+
+	// A picture has no automatic preload. Give its preload the same breakpoint as the list.
+	const picture =
+		image && phoneOnly ? (
+			<>
+				{eager && (
+					<link rel="preload" as="image" href={src} media="(width < 40rem)" fetchPriority="high" />
+				)}
+				<picture className="relative block size-full">
+					<source
+						media="(width >= 40rem)"
+						srcSet="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="
+					/>
+					{image}
+				</picture>
+			</>
+		) : (
+			image
+		)
 
 	return (
 		<Flex
@@ -37,24 +81,9 @@ export function CoverArt({ src, className, eager = false }: CoverArtProps) {
 				className,
 			)}
 		>
-			{src === undefined || failed === src ? (
+			{picture || (
 				// The disc grows with the sleeve. It is thin and pale, so a large one stays quiet.
 				<Icon icon={<Disc3 />} className="size-[max(--spacing(5),35%)] stroke-1 opacity-60" />
-			) : (
-				// Discogs has a small copy, so Next makes none of its own.
-				<Image
-					src={src}
-					alt=""
-					fill
-					unoptimized
-					loading={eager ? 'eager' : 'lazy'}
-					fetchPriority={eager ? 'high' : undefined}
-					// A picture drags alone, also in a link that does not. On a long press, iOS then lifts it
-					// over the mark of the cover.
-					draggable={false}
-					className="object-cover"
-					onError={() => setFailed(src)}
-				/>
 			)}
 		</Flex>
 	)

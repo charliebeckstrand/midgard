@@ -54,6 +54,9 @@ Then each radio or checkbox needs only its `value`.
 
 `dialog` · `drawer` · `sheet` · `popover` · `tooltip` · `confirm` · `alert` · `banner` · `toast` · `lightbox`
 
+When CSS hides a `LightboxTrigger` at some screen widths, give `thumbnailMedia` the media query that shows it.
+The browser then loads the thumbnail only at those widths.
+
 > A component that a tooltip can describe takes the one `tooltip` prop of `TooltipProp` from `tooltip`.
 > `<Tooltip content={tooltip}>` lets a component of an app take the prop too.
 

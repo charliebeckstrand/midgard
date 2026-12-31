@@ -138,6 +138,63 @@ describe('Lightbox', () => {
 		expect(screen.queryByRole('dialog')).toBeNull()
 	})
 
+	it('gives only the matching screen the thumbnail address', () => {
+		const { container } = renderUI(
+			<Lightbox photos={photos}>
+				<LightboxTrigger index={1} thumbnailMedia="(width >= 40rem)" />
+			</Lightbox>,
+		)
+
+		const trigger = getSlot(container, 'lightbox-trigger')
+		const source = trigger.querySelector('picture source')
+
+		expect(source).toHaveAttribute('media', '(width >= 40rem)')
+
+		expect(source).toHaveAttribute('srcset', '/b-small.jpg')
+
+		expect(trigger.querySelector('img')?.src).toMatch(/^data:image\//)
+	})
+
+	it('does not take the size of a pixel that loaded before hydration', () => {
+		vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+		vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(1)
+		vi.spyOn(HTMLImageElement.prototype, 'naturalHeight', 'get').mockReturnValue(1)
+		vi.spyOn(HTMLImageElement.prototype, 'currentSrc', 'get').mockImplementation(function (
+			this: HTMLImageElement,
+		) {
+			return this.src
+		})
+
+		const { container } = hydrateServerRender(
+			<Lightbox photos={[{ src: '/full.jpg', alt: 'Harbor' }]}>
+				<LightboxTrigger thumbnailMedia="not all" />
+			</Lightbox>,
+		)
+
+		expect(getSlot(container, 'lightbox-trigger')).toBeDisabled()
+	})
+
+	it('ignores the local pixel until the browser loads the thumbnail', () => {
+		const { container } = renderUI(
+			<Lightbox photos={[{ src: '/full.jpg', alt: 'Harbor' }]}>
+				<LightboxTrigger thumbnailMedia="(width >= 40rem)" />
+			</Lightbox>,
+		)
+		const trigger = getSlot(container, 'lightbox-trigger')
+		const image = present<HTMLImageElement>(trigger.querySelector('img'), 'thumbnail')
+		const current = vi.spyOn(image, 'currentSrc', 'get').mockReturnValue(image.src)
+		vi.spyOn(image, 'naturalWidth', 'get').mockReturnValue(1)
+		vi.spyOn(image, 'naturalHeight', 'get').mockReturnValue(1)
+		fireEvent.load(image)
+
+		expect(trigger).toBeDisabled()
+
+		current.mockReturnValue('/full.jpg')
+		fireEvent.load(image)
+
+		expect(trigger).toBeEnabled()
+	})
+
 	it('opens the viewer at the photo of the thumbnail that the reader presses', async () => {
 		const user = setupUser()
 
