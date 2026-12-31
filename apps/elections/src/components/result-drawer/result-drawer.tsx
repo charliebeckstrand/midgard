@@ -172,10 +172,13 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 					</Breadcrumb>
 				</DialogHeader>
 
-				{/* The margin takes back the inset of the panel, so the lines of the bar go from edge to edge. */}
+				{/* The margin takes back the inset of the panel, so the lines and
+				    the focus ring of the bar go from edge to edge. */}
 				{shown?.search == null ? null : (
-					<div className="shrink-0 border-y border-zinc-950/10 density-mx-[-3,-4.5,-6,-7.5,-9] density-px-[3,4.5,6,7.5,9] dark:border-white/10">
-						<SearchBar>{shown.search}</SearchBar>
+					<div className="shrink-0 border-y border-zinc-950/10 density-mx-[-3,-4.5,-6,-7.5,-9] dark:border-white/10">
+						<SearchBar>
+							<div className="h-full min-w-0 flex-1 density-px-[3,4.5,6,7.5,9]">{shown.search}</div>
+						</SearchBar>
 					</div>
 				)}
 

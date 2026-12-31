@@ -460,6 +460,31 @@ describe('ElectionDrawer', () => {
 		expect(screen.queryByRole('searchbox', { name: 'Search candidates' })).toBeNull()
 	})
 
+	it('draws the focus ring of the search from edge to edge of the panel', () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
+
+		render(drawer(new QueryClient()))
+
+		const bar = screen.getByRole('search')
+
+		expect(bar).toHaveClass(
+			'rounded-none',
+			'has-focus-visible:outline-2',
+			'has-focus-visible:-outline-offset-2',
+		)
+
+		// The place of the bar takes back the inset of the panel, and the bar puts it on the field.
+		const place = document.querySelector('[data-slot="dialog-body"]')?.previousElementSibling
+
+		expect(bar.parentElement).toBe(place)
+
+		expect(place?.className).toContain('density-mx-[-3,')
+
+		expect(place?.className).not.toContain('density-px-')
+
+		expect(bar.firstElementChild).toHaveClass('density-px-[3,4.5,6,7.5,9]')
+	})
+
 	it('keeps the search of the counties, with no query, when the race does not load', async () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate&view=counties')
 

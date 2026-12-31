@@ -161,6 +161,25 @@ describe('the bar under the header of an election', () => {
 		expect(screen.getByRole('search')).toHaveFocus()
 	})
 
+	it('draws the focus ring of its field from edge to edge', () => {
+		const { container } = show(us, '/2026/us/midterms')
+
+		const bar = screen.getByRole('search')
+
+		expect(bar).toHaveClass(
+			'rounded-none',
+			'has-focus-visible:outline-2',
+			'has-focus-visible:-outline-offset-2',
+		)
+
+		// The bar fills its place under the header, and its inset is in it.
+		expect(bar.parentElement).toBe(container.lastElementChild)
+
+		expect(bar.parentElement?.className).not.toContain('px-')
+
+		expect(bar.firstElementChild).toHaveAttribute('data-slot', 'container')
+	})
+
 	it('has the icon of a search as a label, so a press on it opens the options', async () => {
 		show(us, '/2026/us/midterms/senate')
 
