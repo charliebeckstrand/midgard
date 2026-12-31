@@ -46,15 +46,16 @@ describe('runoff discovery', () => {
 		const reads = stub(districts)
 		const result = await read()
 
-		expect(reads.filter((url) => url.searchParams.get('query') === 'Runoff')).toHaveLength(1)
+		const searches = reads.filter((url) => url.searchParams.get('query') === 'Runoff')
+		const params = searches[0]?.searchParams
 
-		expect(
-			Object.fromEntries(reads.find((url) => url.searchParams.has('query'))?.searchParams ?? []),
-		).toMatchObject({
-			country: 'US',
-			startDate: '2026-11-04',
-			endDate: '2027-02-01',
-		})
+		expect(searches).toHaveLength(1)
+
+		expect(params?.get('country')).toBe('US')
+
+		expect(params?.get('startDate')).toBe('2026-11-04')
+
+		expect(params?.has('endDate')).toBe(false)
 
 		expect(
 			result.regions.filter((race) => race.firstRound).map(({ key, raceId }) => [key, raceId]),
@@ -62,6 +63,17 @@ describe('runoff discovery', () => {
 			['la-05', 192000],
 			['la-06', 192001],
 		])
+	})
+
+	it('accepts a runoff more than 90 days after the first round', async () => {
+		const date = '2027-06-01'
+		const rows = districts.map((row) => (row.id === 192000 ? { ...row, election_date: date } : row))
+		stub(rows, { 192000: { ...fifth, election_date: date } })
+
+		const result = await read()
+		const district = result.regions.find(({ key }) => key === 'la-05')
+
+		expect(district?.firstRound?.runoffDate).toBe(date)
 	})
 
 	it.each([undefined, 'true'])(
@@ -84,6 +96,13 @@ describe('runoff discovery', () => {
 		await expect(read()).rejects.toThrow(CivicUnavailable)
 
 		expect(cacheLife).toHaveBeenLastCalledWith('seconds')
+	})
+
+	it('rejects a second match more than 90 days after the first round', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+		stub([...districts, { ...first, id: 234567, election_date: '2027-06-01' }])
+
+		await expect(read()).rejects.toThrow(CivicUnavailable)
 	})
 
 	it('does not reuse a disputed match during a later outage', async () => {
@@ -148,7 +167,7 @@ describe('runoff discovery', () => {
 		['a different district', { district: 'LA-09' }],
 		['the first day', { election_date: '2026-11-03' }],
 		['an invalid day', { election_date: '2026-11-31' }],
-		['a later election', { election_date: '2027-06-01' }],
+		['an earlier election', { election_date: '2026-11-02' }],
 		['a different race', { election_name: 'Special election' }],
 		['the wrong candidates', { candidates: [{ name: 'Other candidate' }] }],
 	])('rejects a match for %s', async (_, change) => {
