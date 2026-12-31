@@ -543,7 +543,9 @@ describe('ElectionDrawer', () => {
 
 		const total = municipality.candidates.reduce((sum, candidate) => sum + candidate.votes, 0)
 
-		expect(screen.getByText('total votes')).toHaveTextContent(total.toLocaleString('en'))
+		expect(
+			screen.getByRole('button', { name: `Total votes ${total.toLocaleString('en')}` }),
+		).toBeInTheDocument()
 
 		// The results of the municipality, not of the state.
 		expect(screen.getAllByText(votes).length).toBeGreaterThan(0)
@@ -625,6 +627,28 @@ describe('ElectionDrawer', () => {
 		expect(status().dataset.slot).toBe('text')
 	})
 
+	it('shows the total votes tooltip when the reader taps the count', async () => {
+		const matchMedia = window.matchMedia
+
+		vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+			Object.assign(matchMedia(query), { matches: query === '(hover: none)' }),
+		)
+
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
+
+		render(drawer(new QueryClient()))
+
+		const count = screen.getByRole('button', { name: /^Total votes / })
+
+		expect(within(count).getByText('Total votes')).toHaveClass('sr-only')
+
+		expect(screen.queryByRole('tooltip')).toBeNull()
+
+		fireEvent.click(count)
+
+		expect(await screen.findByRole('tooltip')).toHaveTextContent('Total votes')
+	})
+
 	it('keeps the rows of a race when the race loads', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
 
@@ -650,7 +674,9 @@ describe('ElectionDrawer', () => {
 
 		expect(before.terms).toEqual(['Polls closed', 'Called'])
 
-		const footer = screen.getByText('total votes').closest('[data-slot="dialog-footer"]')
+		const footer = screen
+			.getByRole('button', { name: /^Total votes / })
+			.closest('[data-slot="dialog-footer"]')
 
 		expect(footer).toHaveTextContent('reporting')
 
@@ -1052,7 +1078,7 @@ describe('ElectionDrawer', () => {
 			expect(screen.getByRole('dialog').querySelector('[aria-busy="true"]')).not.toBeNull()
 
 			// The votes of the race before do not show under the new office.
-			expect(screen.queryByText('total votes')).toBeNull()
+			expect(screen.queryByRole('button', { name: /^Total votes / })).toBeNull()
 
 			expect(screen.queryByText('Jon Ossoff')).toBeNull()
 

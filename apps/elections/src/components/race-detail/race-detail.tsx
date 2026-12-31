@@ -2,8 +2,11 @@
 
 import type { ComponentType } from 'react'
 import { Activity, Suspense, lazy, useMemo } from 'react'
+import { FOCUS_RING } from 'shared/focus-ring'
+import { cn } from 'ui/core'
 import { DateTime } from 'ui/date-time'
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from 'ui/description-list'
+import { useHasHover } from 'ui/hooks'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import { Odometer } from 'ui/odometer'
 import { Placeholder } from 'ui/placeholder'
@@ -12,6 +15,7 @@ import type { DateText } from 'ui/server'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
+import { Tooltip, TooltipContent, TooltipTrigger } from 'ui/tooltip'
 import { COUNTRIES } from '../../countries'
 import type { Race, RegionResult } from '../../types'
 import type { RaceView } from '../../utilities/elections-url'
@@ -153,16 +157,28 @@ export function RaceFooter({
 }: Pick<RaceDetailProps, 'entry' | 'race'> & { subregion?: RegionResult }) {
 	const results = subregion ?? race ?? entry
 
+	const trigger = useHasHover() ? 'hover' : 'click'
+
 	return (
 		<Flex full wrap justify="between" gap="sm">
 			<ReportingRow reporting={results.reporting} called={isRaceCalled(entry, race)} />
 
-			<Text as="span" tone="muted" className="whitespace-nowrap text-sm/6">
-				<span className="font-semibold text-zinc-950 dark:text-white">
-					<Odometer value={totalVotes(results.candidates)} />
-				</span>{' '}
-				total votes
-			</Text>
+			<Tooltip trigger={trigger} echo>
+				<TooltipTrigger>
+					<button
+						type="button"
+						className={cn(
+							'whitespace-nowrap text-sm/6 font-semibold text-zinc-950 dark:text-white',
+							FOCUS_RING,
+						)}
+					>
+						<span className="sr-only">Total votes</span>{' '}
+						<Odometer value={totalVotes(results.candidates)} />
+					</button>
+				</TooltipTrigger>
+
+				<TooltipContent>Total votes</TooltipContent>
+			</Tooltip>
 		</Flex>
 	)
 }
