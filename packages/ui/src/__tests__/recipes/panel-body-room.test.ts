@@ -40,4 +40,16 @@ describe('Panel body room', () => {
 			expect(Number(bleed[step]), step).toBe(-Number(inset[step]))
 		}
 	})
+
+	it('leaves the slot gap above a header with a breadcrumb', () => {
+		const top = findSteps([panel.top], 'density-pt-')
+
+		const trail = findSteps(margin(panel.trail), 'density-mt-')
+
+		const gap = findSteps([dan.gap.scale.lg], 'density-gap-')
+
+		for (const step of densitySteps) {
+			expect(Number(top[step]) + Number(trail[step]), step).toBe(Number(gap[step]))
+		}
+	})
 })

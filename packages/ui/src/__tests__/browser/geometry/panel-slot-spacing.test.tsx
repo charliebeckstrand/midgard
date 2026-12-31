@@ -1,6 +1,13 @@
 import type { ReactElement } from 'react'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
+import {
+	Breadcrumb,
+	BreadcrumbItem,
+	BreadcrumbLink,
+	BreadcrumbList,
+	BreadcrumbSeparator,
+} from '../../../components/breadcrumb'
 import { Button } from '../../../components/button'
 import {
 	Dialog,
@@ -37,6 +44,7 @@ import { DensityProvider } from '../../../providers/density'
 import { Flex } from '../../../structure/flex'
 import { NO_HOVER_QUERY, PHONE_QUERY } from '../../../utilities/media-query'
 import { getSlot, renderUI, screen, stubMatchMedia } from '../../helpers'
+import { getCenter } from '../../helpers/geometry/box'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { settledRect } from '../helpers/sample'
 
@@ -48,7 +56,8 @@ import { settledRect } from '../helpers/sample'
  * the part that scrolls, so the header and the footer stay in place while it
  * scrolls. The visible space must stay even then too: an inset that is padding
  * inside the scrolling body moves out of view with the content. The inset and
- * the gap take the step of the nearest density scope.
+ * the gap take the step of the nearest density scope. A header with a breadcrumb
+ * is the exception: it has the slot gap above it.
  */
 
 /** Text that is taller than each panel, so the body scrolls. */
@@ -488,6 +497,100 @@ describe.each(VIEWPORTS)('panel slot spacing at the $name width', ({ width, heig
 				expect(measure()).toEqual({ top: inset, bottom: inset })
 			})
 		})
+	})
+})
+
+/** A trail of two crumbs on one line. */
+const TRAIL = (
+	<Breadcrumb collapse>
+		<BreadcrumbList>
+			<BreadcrumbItem>
+				<BreadcrumbLink href="/montana">Montana</BreadcrumbLink>
+			</BreadcrumbItem>
+			<BreadcrumbSeparator />
+			<BreadcrumbItem>
+				<BreadcrumbLink current>Senate</BreadcrumbLink>
+			</BreadcrumbItem>
+		</BreadcrumbList>
+	</Breadcrumb>
+)
+
+/**
+ * A header with a breadcrumb has the slot gap above it and under it. A line under
+ * the header thus shows the trail in the middle of its row.
+ */
+describe.each(VIEWPORTS)('panel breadcrumb header at the $name width', ({ width, height }) => {
+	beforeAll(() => page.viewport(width, height))
+
+	const panels = [
+		{
+			slot: 'dialog',
+			panel: (
+				<Dialog open onOpenChange={() => {}}>
+					<DialogPanel aria-label="Senate" footer={false}>
+						<DialogHeader closable>
+							<DialogTitle className="sr-only">Senate</DialogTitle>
+							{TRAIL}
+						</DialogHeader>
+						<DialogBody>{LONG}</DialogBody>
+					</DialogPanel>
+				</Dialog>
+			),
+		},
+		{
+			slot: 'drawer',
+			panel: (
+				<Drawer open onOpenChange={() => {}}>
+					<DrawerPanel aria-label="Senate" footer={false}>
+						<DrawerHeader closable>
+							<DrawerTitle className="sr-only">Senate</DrawerTitle>
+							{TRAIL}
+						</DrawerHeader>
+						<DrawerBody>{LONG}</DrawerBody>
+					</DrawerPanel>
+				</Drawer>
+			),
+		},
+	]
+
+	describe.each(panels)('$slot', ({ slot, panel }) => {
+		it.each(DENSITIES)(
+			'puts equal space above and under the trail at the $density density',
+			async ({ density, gap }) => {
+				renderUI(<DensityProvider density={density}>{panel}</DensityProvider>)
+
+				const box = await settledRect(getSlot(document.body, slot))
+				const header = contentBox(getSlot(box, `${slot}-header`))
+
+				expect({
+					above: header.top - box.getBoundingClientRect().top,
+					under: visibleTop(getSlot(box, `${slot}-body`)) - header.bottom,
+				}).toEqual({ above: gap, under: gap })
+
+				const middle = (header.top + header.bottom) / 2
+
+				expect(getCenter(getSlot(box, 'breadcrumb-list')).y).toBeNear(middle, HALF_PIXEL)
+
+				expect(getCenter(getSlot(box, `${slot}-close`)).y).toBeNear(middle, HALF_PIXEL)
+			},
+		)
+	})
+
+	it('keeps the trail clear of the grip of a drawer', async () => {
+		renderUI(
+			<Drawer open onOpenChange={() => {}}>
+				<DrawerPanel aria-label="Senate" height="half" handle footer={false}>
+					<DrawerHeader closable>{TRAIL}</DrawerHeader>
+					<DrawerBody>{LONG}</DrawerBody>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		const panel = await settledRect(getSlot(document.body, 'drawer'))
+
+		expect(contentBox(getSlot(panel, 'drawer-header')).top).toBe(
+			getSlot(panel, 'drawer-handle').getBoundingClientRect().bottom,
+		)
 	})
 })
 

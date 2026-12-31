@@ -44,8 +44,9 @@ export type DialogCloseProps = Partial<PanelCloseProps>
 const Close = createPanelClose('dialog')
 
 /**
- * `<div>` grouping the dialog's title and description. A `closable` header puts
- * an X close at the end of the line of the title.
+ * `<div>` grouping the dialog's title and description. A header with a
+ * `<Breadcrumb>` has equal space above and below its row. A `closable` header
+ * puts an X close at the end of the line of the title.
  */
 const ClosableHeader = createPanelHeader('dialog', Header)
 
