@@ -97,6 +97,20 @@ describe('the bar under the header of an election', () => {
 		expect(bars()).toEqual(before)
 	})
 
+	it('empties the search of the map on a switch to another office', () => {
+		show(us, '/2026/us/midterms/senate')
+
+		const search = () => screen.getByRole('combobox', { name: 'Search states' })
+
+		fireEvent.change(search(), { target: { value: 'geo' } })
+
+		expect(search()).toHaveValue('geo')
+
+		act(() => writeAddress('/2026/us/midterms/governor', 'push'))
+
+		expect(search()).toHaveValue('')
+	})
+
 	it('has the Select of the map only on an office of a country with two maps', () => {
 		const overview = show(nz, '/2026/nz/general')
 
