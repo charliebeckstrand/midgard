@@ -8,6 +8,10 @@ import { recordYear } from './record-sort'
 /** Gives the subtitle that a record is under. */
 export type RecordSection = (record: VinylRecord) => string
 
+// The wall and list compare each record with the one before it. Only the
+// year changes the heading, so keep one text per UTC year.
+const addedYears = new Map<number, string>()
+
 /**
  * The subtitles of each sort. A text has too many values for one, so
  * those sorts have none.
@@ -16,8 +20,22 @@ export const RECORD_SECTIONS: Readonly<Partial<Record<SortKey, RecordSection>>> 
 	// The year is in UTC, because the server does not know the zone of the reader.
 	// In that zone, a record from the edge of a year would change its section
 	// after hydration, and move each record after it.
-	added: ({ createdAt }) =>
-		formatDateText(createdAt, { year: 'numeric', timeZone: 'UTC' })?.text ?? '',
+	added: ({ createdAt }) => {
+		const date = new Date(createdAt)
+		const year = date.getUTCFullYear()
+
+		if (Number.isNaN(year)) return ''
+
+		const saved = addedYears.get(year)
+
+		if (saved !== undefined) return saved
+
+		const text = formatDateText(date, { year: 'numeric', timeZone: 'UTC' })?.text ?? ''
+
+		addedYears.set(year, text)
+
+		return text
+	},
 	year: (record) => {
 		const year = recordYear(record)
 
