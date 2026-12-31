@@ -80,6 +80,28 @@ function setup(address = '/', folders = FOLDERS) {
 	)
 }
 
+// jsdom finishes an animation on a frame. Drive only those frames in cases
+// that wait for an exit. The queries and the Undo deadline keep real time.
+function setupWithFrames(address = '/') {
+	vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+
+	setup(address)
+}
+
+async function waitForExit(check: () => void) {
+	await waitFor(async () => {
+		await act(async () => {
+			vi.runAllTimers()
+		})
+
+		check()
+	})
+}
+
+const openMenu = () => document.querySelector('[role="menu"]')
+
+const waitForMenuExit = () => waitForExit(() => expect(openMenu()).toBeNull())
+
 /** The titles on the page. */
 const titles = () =>
 	screen
@@ -94,7 +116,7 @@ const titleButton = () =>
 
 /** Opens the menu of the page title, once the last menu is gone. */
 async function openTitle() {
-	await waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull())
+	if (openMenu()) await waitForMenuExit()
 
 	fireEvent.click(titleButton())
 }
@@ -154,7 +176,7 @@ async function manage(folder: string, action: string) {
 }
 
 it('shows the records of the folder that the title picks, and leads back', async () => {
-	setup()
+	setupWithFrames()
 
 	const button = titleButton()
 
@@ -267,7 +289,7 @@ it.each(['/?folder=living', '/?folder=office&genre=jazz', '/account?folder=offic
 				}),
 		)
 
-		setup('/?folder=office')
+		setupWithFrames('/?folder=office')
 
 		await pressTitle('New folder')
 
@@ -283,7 +305,7 @@ it.each(['/?folder=living', '/?folder=office&genre=jazz', '/account?folder=offic
 
 		finish(attic)
 
-		await waitFor(() => expect(dialog.isConnected).toBe(false))
+		await waitForExit(() => expect(dialog.isConnected).toBe(false))
 
 		expect(window.location.pathname + window.location.search).toBe(next)
 
@@ -302,7 +324,7 @@ it('keeps the filter of an empty folder within reach while a filter is on', () =
 })
 
 it('closes the dialog of a new folder with the x', async () => {
-	setup()
+	setupWithFrames()
 
 	await pressTitle('New folder')
 
@@ -310,7 +332,7 @@ it('closes the dialog of a new folder with the x', async () => {
 
 	fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
 
-	await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New folder' })).toBeNull())
+	await waitForExit(() => expect(screen.queryByRole('dialog', { name: 'New folder' })).toBeNull())
 })
 
 it('keeps the dialog open with the error of a folder that Discogs refuses', async () => {
@@ -350,7 +372,7 @@ it('renames a folder', async () => {
 })
 
 it('deletes a folder, keeps its records, and takes the deletion back', async () => {
-	setup('/?folder=office')
+	setupWithFrames('/?folder=office')
 
 	await pressTitle('Manage folders')
 
@@ -380,7 +402,7 @@ it('deletes a folder, keeps its records, and takes the deletion back', async () 
 
 	expect(createFolder).toHaveBeenCalledExactlyOnceWith('Office')
 
-	await waitFor(() => expect(screen.queryByText('Office deleted')).not.toBeInTheDocument())
+	await waitForExit(() => expect(screen.queryByText('Office deleted')).not.toBeInTheDocument())
 })
 
 it.each([
@@ -522,13 +544,13 @@ it('moves a record, and takes the move back', async () => {
 })
 
 it('keeps the Undo of each move', async () => {
-	setup('/?record=r1')
+	setupWithFrames('/?record=r1')
 
 	await moveRecord('Living room')
 
 	expect(await screen.findByText('Moved to Living room')).toBeInTheDocument()
 
-	await waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull())
+	await waitForMenuExit()
 
 	await moveRecord('No folder')
 
