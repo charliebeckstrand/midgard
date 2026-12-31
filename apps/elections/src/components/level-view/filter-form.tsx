@@ -15,7 +15,8 @@ import type { Filter } from './filters'
 import { emptyFilter, filterCount, matchingElections, presets } from './filters'
 
 function DateFilter() {
-	const [open, setOpen] = useState(false)
+	const { value } = useFormValue<DatePickerRelativeValue[]>('date')
+	const [initial, setInitial] = useState<DatePickerRelativeValue | null>()
 
 	return (
 		<Field name="date">
@@ -25,9 +26,16 @@ function DateFilter() {
 				placeholder="Any"
 				clearable
 				footer={{ clear: false }}
-				open={open}
-				onOpenChange={setOpen}
-				onValueChange={() => setOpen(false)}
+				open={initial !== undefined}
+				onOpenChange={(open) => setInitial(open ? (value?.[0] ?? null) : undefined)}
+				onValueChange={(next: DatePickerRelativeValue[] | null) => {
+					const span = next?.[0]
+					// A custom edit keeps the Date object of the other field. A preset
+					// supplies two new objects, even when one day stays the same.
+					if (initial && span && (initial.from === span.from || initial.to === span.to)) return
+
+					setInitial(undefined)
+				}}
 			/>
 		</Field>
 	)

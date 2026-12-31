@@ -102,6 +102,27 @@ describe('election lists', () => {
 		await waitFor(() => expect(date).toHaveAttribute('aria-expanded', 'false'))
 	})
 
+	it('lets the reader change both dates of a saved range in one opening', async () => {
+		stubBox(400, 400)
+		window.history.replaceState(null, '', '/?date=2026-10-02&through=2026-10-12')
+		render(view('home'))
+		fireEvent.click(screen.getByRole('button', { name: 'Filters (1)' }))
+		const date = await screen.findByRole('combobox', { name: 'Date' })
+		fireEvent.click(date)
+		fireEvent.click(await screen.findByRole('button', { name: 'Custom range' }))
+		fireEvent.change(screen.getByRole('textbox', { name: 'End' }), {
+			target: { value: '11/08/2026' },
+		})
+		expect(date).toHaveAttribute('aria-expanded', 'true')
+
+		fireEvent.change(screen.getByRole('textbox', { name: 'Start' }), {
+			target: { value: '11/04/2026' },
+		})
+		await waitFor(() => expect(date).toHaveAttribute('aria-expanded', 'false'))
+		fireEvent.click(await screen.findByRole('button', { name: 'Show 1 election' }))
+		await waitFor(() => expect(window.location.search).toBe('?date=2026-11-04&through=2026-11-08'))
+	})
+
 	it('applies a whole month as one Date filter and clears it in the drawer', async () => {
 		stubBox(400, 400)
 		vi.useFakeTimers({ toFake: ['Date'] })
@@ -132,7 +153,8 @@ describe('election lists', () => {
 			)
 
 			expect(screen.queryByText('Clear')).toBeNull()
-			fireEvent.keyDown(screen.getByRole('button', { name: 'This month' }), { key: 'Escape' })
+			// This week and This month both start on November 1.
+			fireEvent.click(screen.getByRole('button', { name: 'This week' }))
 			fireEvent.click(await screen.findByRole('button', { name: 'Clear filters' }))
 			expect(screen.queryByText('Clear filters')).toBeNull()
 			fireEvent.click(screen.getByRole('button', { name: 'Show 3 elections' }))

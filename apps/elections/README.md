@@ -219,7 +219,8 @@ The home page groups elections by year, newest year first.
 The Filters drawer narrows the list by country, date, and count status.
 Select the full week (Sunday to Saturday), this month, last month, this year, last year, or a custom range.
 For one day, select the same start and end date.
-The date picker closes when you select a preset or complete a custom range.
+The date picker closes when you select a preset or enter both dates of a custom range.
+To change only one date of a saved range, change that date and close the picker.
 Clear filters shows only when the drawer has a selection.
 The list and address change only when the reader confirms the selection.
 The address keeps the country and status in `country` and `status`.
