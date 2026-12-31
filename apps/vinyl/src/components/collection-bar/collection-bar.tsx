@@ -3,7 +3,6 @@
 import { CircleCheck, Columns3, Ellipsis, ListChecks, ListFilter } from 'lucide-react'
 import type { Ref } from 'react'
 import { Button } from 'ui/button'
-import { cn } from 'ui/core'
 import { useA11yAnnouncements } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from 'ui/menu'
@@ -119,7 +118,7 @@ export function CollectionBar({
 			align="center"
 			gap="md"
 			data-view="bar"
-			className={cn('sticky top-16 z-10 bg-(--surface-fill) px-6 pb-4', isList && 'max-sm:pb-3')}
+			className="sticky top-16 z-10 bg-(--surface-fill) px-6 pb-4"
 		>
 			<Segment
 				// The pick shows a different view, so an arrow key only moves the focus.
