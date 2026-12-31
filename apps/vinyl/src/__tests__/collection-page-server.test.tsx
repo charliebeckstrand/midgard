@@ -42,9 +42,19 @@ describe('for its owner', () => {
 
 		const grid = markup.getByRole('grid', { name: 'Records' })
 
-		// The page is as high as the screen, so the rows scroll under the headers.
+		const phone = markup.getByRole('region', { name: 'Records' })
+
+		expect(phone.closest('.sm\\:hidden')).not.toBeNull()
 		expect(
-			grid.closest('[data-view="list"]')?.closest('.has-data-\\[view\\=list\\]\\:h-dvh'),
+			within(phone)
+				.getByRole('button', { name: /In Rainbows/ })
+				.querySelector('img'),
+		).not.toBeNull()
+		expect(grid.closest('[data-view="list"]')).toHaveClass('max-sm:hidden')
+
+		// Only the wide list scrolls inside a page of fixed height.
+		expect(
+			grid.closest('[data-view="list"]')?.closest('.sm\\:has-data-\\[view\\=list\\]\\:h-dvh'),
 		).not.toBeNull()
 	})
 

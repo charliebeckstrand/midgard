@@ -63,8 +63,10 @@ The header and the bar under it stay at the top in each view.
 On a phone, the settings are in the menu of the account, so the title has room.
 
 The collection shows as a wall of pictures, or as a list.
-The server and wide screens use the Grid for the list (`src/components/record-grid`).
-After hydration on a phone, the list scrolls with the page like the wall, so a tap on the status bar can return to the top.
+The server renders both lists.
+CSS shows the phone list below 40rem and the Grid on wide screens (`src/components/record-grid`).
+After hydration, React removes the hidden list.
+On a phone, the list scrolls with the page like the wall, so a tap on the status bar can return to the top.
 Each record keeps its button, accessible name, and space on the page (`src/components/collection/phone-list.tsx`).
 The first group and those near the screen draw their pictures, text, and stars.
 The page names the views "Grid" and "List", and the cookie of the settings names them `wall` and `list`.

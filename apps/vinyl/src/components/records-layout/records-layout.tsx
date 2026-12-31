@@ -14,7 +14,7 @@ export type RecordsLayoutProps = {
  */
 export function RecordsLayout({ header, children }: RecordsLayoutProps) {
 	return (
-		<StackedLayout stickyHeader className="min-h-dvh has-data-[view=list]:h-dvh" header={header}>
+		<StackedLayout stickyHeader className="min-h-dvh sm:has-data-[view=list]:h-dvh" header={header}>
 			{children}
 		</StackedLayout>
 	)
