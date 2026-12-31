@@ -1,7 +1,10 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { useMemo } from 'react'
 import { createContext } from 'ui/core'
+import type { PackedOffice } from '../../utilities/office-pack'
+import { unpackOffices } from '../../utilities/office-pack'
 import type { OfficeRaces } from '../../utilities/results'
 
 const [ElectionRacesContext, useElectionRaces] = createContext<readonly OfficeRaces[]>(
@@ -19,10 +22,12 @@ export function ElectionRacesProvider({
 	children,
 }: {
 	/** The races of each office, in the order of the registry. */
-	races: readonly OfficeRaces[]
+	races: readonly PackedOffice[]
 	children: ReactNode
 }) {
-	return <ElectionRacesContext value={races}>{children}</ElectionRacesContext>
+	const offices = useMemo(() => unpackOffices(races), [races])
+
+	return <ElectionRacesContext value={offices}>{children}</ElectionRacesContext>
 }
 
 /** The races of each office of the election, from {@link ElectionRacesProvider}. */

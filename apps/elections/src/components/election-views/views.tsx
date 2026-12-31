@@ -6,8 +6,7 @@ import type { ContestResult } from '../../server/results'
 import { officePath } from '../../utilities/elections-url'
 import { electionStatus } from '../../utilities/levels'
 import { countedRaces, isCalled, isCounting } from '../../utilities/race-math'
-import type { RaceEntry } from '../../utilities/results'
-import { closestRaces, delegations, newestUpdate } from '../../utilities/results'
+import { closestRaces, delegations, isOpenRace, newestUpdate } from '../../utilities/results'
 import { ClosestRaces } from '../closest-races'
 import { LatestCallsSection } from '../latest-calls'
 import { NationalMap, regionRows } from '../national-map'
@@ -17,11 +16,6 @@ import { PartyVoteTable } from '../party-vote-table'
 import { FirstRoundSection, RaceSummary } from '../race-summary'
 import { SeatCard } from '../seat-card'
 import { UncalledTable } from '../uncalled-table'
-
-/** The races that are not called. A region holds only a part of a race for the whole country, and no race. */
-function openRaces(entries: readonly RaceEntry[]): RaceEntry[] {
-	return entries.filter((entry) => !entry.called && entry.seats > 0)
-}
 
 /**
  * The overview of an election: the balance of power or the result of each
@@ -41,7 +35,7 @@ export function OverviewView({
 
 	const entries = results.flatMap((result) => result.entries)
 
-	const uncalled = openRaces(entries)
+	const uncalled = entries.filter(isOpenRace)
 
 	return (
 		<PageBody
@@ -129,7 +123,7 @@ export function OfficeView({ election, result }: { election: Election; result: C
 					result.entries,
 					contest.depth === 'district' ? delegations(result.entries) : null,
 				)}
-				closest={closestRaces(openRaces(result.entries), 6)}
+				closest={closestRaces(result.entries.filter(isOpenRace), 6)}
 			/>
 		</PageBody>
 	)
