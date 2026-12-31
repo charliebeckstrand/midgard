@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useAlbum, useRelease } from '../../queries/catalog-queries'
 import { useHeldRecords } from '../../queries/records-queries'
-import type { Album, Pressing } from '../../types'
+import type { Album, Pressing, VinylRecord } from '../../types'
 import { sortPressings } from '../../utilities/pressing-text'
 import { readerCountry } from '../../utilities/reader-country'
 
@@ -12,6 +12,30 @@ function joinPressings(...albums: Album[]): Pressing[] {
 	const pressings = albums.flatMap((album) => album.pressings)
 
 	return [...new Map(pressings.map((pressing) => [pressing.id, pressing])).values()]
+}
+
+/** The first owned pressing in match order, or the first match when the reader owns none. */
+function preferredPressing(matches: readonly Pressing[], held: readonly VinylRecord[] | undefined) {
+	const first = matches[0]
+
+	if (matches.length < 2 || !held?.length) return first
+
+	// Build the set from the shorter list. An album can have more pressings than a small collection.
+	if (held.length < matches.length) {
+		const owned = new Set(held.map((record) => record.releaseId))
+
+		return matches.find(({ id }) => owned.has(id)) ?? first
+	}
+
+	const missing = new Set(matches.map(({ id }) => id))
+
+	for (const { releaseId } of held) {
+		if (releaseId === first?.id) return first
+
+		missing.delete(releaseId)
+	}
+
+	return matches.find(({ id }) => !missing.has(id)) ?? first
 }
 
 /**
@@ -31,11 +55,9 @@ export function usePressing(album: Album, scanned: boolean) {
 
 	const [chosen, setChosen] = useState<string>()
 
-	const held = new Set(useHeldRecords()?.map((record) => record.releaseId))
+	const held = useHeldRecords()
 
-	const first = matches.find((match) => held.has(match.id)) ?? matches[0]
-
-	const id = chosen ?? first?.id ?? ''
+	const id = chosen ?? preferredPressing(matches, held)?.id ?? ''
 
 	const sameBarcode = scanned && matches.length > 1
 

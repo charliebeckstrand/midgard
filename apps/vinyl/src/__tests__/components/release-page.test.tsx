@@ -128,6 +128,20 @@ it('shows the pressing of the collection before that of the country', () => {
 	)
 })
 
+it('prefers the earlier pressing when the collection holds two from the same country', () => {
+	const later = makePressing({ id: 'later', country: 'UK', releasedOn: '2010' })
+
+	setup(makeAlbum({ pressings: [makePressing(), later, british] }), [
+		makeRecord({ id: 'r1', releaseId: later.id }),
+		makeRecord({ id: 'other', releaseId: 'other' }),
+		makeRecord({ id: 'r2', releaseId: british.id }),
+	])
+
+	expect(screen.getByRole('combobox', { name: 'Pressing' })).toHaveTextContent(
+		'United Kingdom, 2007',
+	)
+})
+
 it.each([
 	['the copy of the pressing', makePressing().id, 'In your collection'],
 	['another pressing of the album', 'other', 'You own another'],
