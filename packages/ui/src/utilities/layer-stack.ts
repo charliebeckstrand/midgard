@@ -59,9 +59,10 @@ export type Layer = {
 	/**
 	 * The box that an overlay covers: the `scope` container, or the viewport
 	 * when `scope` is `null`. A float anchored under the overlay hides
-	 * ({@link isCoveredByOverlay}).
+	 * ({@link isCoveredByOverlay}). `dims` tells whether the overlay dims the box. The
+	 * viewer of a Lightbox covers the page and does not dim it.
 	 */
-	cover?: { scope: Element | null }
+	cover?: { scope: Element | null; dims?: boolean }
 	/**
 	 * The surface that the layer belongs to. A listener of the overlay signal
 	 * with the same owner does not get the signal of the layer.
@@ -492,9 +493,26 @@ export function isUnderEnteringOverlay(element: Element): boolean {
  * @internal
  */
 export function isCoveredByOverlay(anchor: Element): boolean {
+	return hasOverlayAbove(anchor, () => true)
+}
+
+/**
+ * Whether an overlay above `anchor` dims it. An overlay with no backdrop, such as the
+ * viewer of a Lightbox, covers the anchor ({@link isCoveredByOverlay}) and does not dim it.
+ *
+ * @internal
+ */
+export function isDimmedByOverlay(anchor: Element): boolean {
+	return hasOverlayAbove(anchor, ({ cover }) => cover?.dims === true)
+}
+
+/** Whether an overlay that covers `anchor` passes `test`. {@link isCoveredByOverlay} gives the rules. */
+function hasOverlayAbove(anchor: Element, test: (layer: Layer) => boolean): boolean {
 	const overlays = entries.flatMap(({ layer }) => (layer.cover ? [layer] : []))
 
 	if (overlays.length === 0) return false
+
+	const counts = (layer: Layer, element: Element) => covers(layer, element) && test(layer)
 
 	let element: Element = anchor
 
@@ -503,11 +521,11 @@ export function isCoveredByOverlay(anchor: Element): boolean {
 	for (;;) {
 		const index = overlays.findLastIndex((layer) => readNode(layer)?.contains(element) ?? false)
 
-		if (index !== -1) return overlays.slice(index + 1).some((layer) => covers(layer, element))
+		if (index !== -1) return overlays.slice(index + 1).some((layer) => counts(layer, element))
 
 		const portal = closestFloatingPortal(element)
 
-		if (!portal) return overlays.some((layer) => covers(layer, element))
+		if (!portal) return overlays.some((layer) => counts(layer, element))
 
 		if (visited.has(portal)) return false
 

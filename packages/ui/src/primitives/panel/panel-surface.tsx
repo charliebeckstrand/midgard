@@ -51,6 +51,8 @@ export type PanelSurfaceProps = PanelOverlayProps &
 		 * unless the target opens the on-screen keyboard.
 		 */
 		edge?: PanelEdge
+		/** Where the drawer paints the dim. */
+		dim?: 'page' | 'backdrop'
 		/** Whether a swipe down closes the panel, for a panel on the bottom edge. @defaultValue false */
 		swipe?: boolean
 		/** How the overlay follows the on-screen keyboard (`Overlay`). @defaultValue 'follow' */
@@ -179,6 +181,7 @@ function PanelPane({
 export function PanelSurface({
 	role = 'dialog',
 	edge,
+	dim,
 	swipe = false,
 	keyboard,
 	onOpenComplete,
@@ -314,6 +317,7 @@ export function PanelSurface({
 			backdrop={backdrop}
 			keyboard={keyboard}
 			dimRef={travel.setDim}
+			dim={dim}
 			container={container}
 			initialFocus={() => {
 				const target = initialFocus?.current

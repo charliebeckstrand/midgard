@@ -36,6 +36,15 @@ export type DrawerPanelProps = Omit<DrawerPanelVariants, 'surface' | 'height'> &
 		'children' | 'onAnimationStart' | 'onDrag' | 'onDragStart' | 'onDragEnd'
 	> & {
 		/**
+		 * Use `backdrop` for a drawer that does not open the on-screen keyboard.
+		 * It keeps the dim off the page through the slide, a swipe and the exit.
+		 * For a drawer that opens on the client, reduced motion and a stack of
+		 * overlays use the page dim. A drawer that the server paints open keeps
+		 * its scrim through the exit.
+		 * @defaultValue 'page'
+		 */
+		dim?: 'page' | 'backdrop'
+		/**
 		 * Fires when the panel has finished arriving: it is docked, at rest, and covering
 		 * whatever it covers.
 		 *

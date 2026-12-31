@@ -6,11 +6,14 @@ import { Dialog, DialogPanel } from '../../../components/dialog'
 import { Drawer, DrawerBody, DrawerPanel, DrawerTitle } from '../../../components/drawer'
 import { Input } from '../../../components/input'
 import { Form, FormGuard } from '../../../modules/form'
+import { ReducedMotionContext } from '../../../primitives/motion/context'
 import { UIProvider } from '../../../providers/ui'
+import { createFixedStore } from '../../../utilities/emitter'
 import { attach, fireEvent, getSlot, renderUI, screen, waitFor } from '../../helpers'
-import { pull, readDim, sampleDim } from '../helpers/drawer-swipe'
+import { pull, readBackdropDim, readDim, sampleDim } from '../helpers/drawer-swipe'
+import { holdExit } from '../helpers/exit'
 import { makeFinger } from '../helpers/finger'
-import { waitForOverlayRest } from '../helpers/motion-frame'
+import { holdTweens, waitForOverlayRest } from '../helpers/motion-frame'
 
 /**
  * A swipe on a `Drawer` lightens the dim behind it with the finger, and the dim
@@ -18,6 +21,11 @@ import { waitForOverlayRest } from '../helpers/motion-frame'
  *
  * Real Motion is necessary, because the instant mock ends the exit at once.
  */
+
+/** The blur radius of the backdrop in px. */
+function readBlur(scrim: Element) {
+	return Number.parseFloat(getComputedStyle(scrim).backdropFilter.slice('blur('.length))
+}
 
 function SwipePanel({ children }: { children?: ReactNode }) {
 	return (
@@ -44,6 +52,373 @@ async function openOver(ui: ReactElement) {
 }
 
 describe('Drawer swipe and the dim of the page', () => {
+	it('keeps one backdrop through each open, swipe and close', async () => {
+		const page = attach(document.createElement('main'))
+
+		const drawer = (open: boolean) => (
+			<Drawer open={open} onOpenChange={() => {}}>
+				<DrawerPanel height="half" dim="backdrop">
+					<DrawerTitle>Swipe</DrawerTitle>
+				</DrawerPanel>
+			</Drawer>
+		)
+
+		const { rerender } = renderUI(drawer(false))
+
+		for (let index = 0; index < 2; index++) {
+			rerender(drawer(true))
+
+			const panel = getSlot(document, 'drawer')
+
+			const scrim = getSlot(document, 'overlay-backdrop')
+
+			expect(page).not.toHaveAttribute('data-page-dim')
+
+			const tweens = await holdTweens(
+				() => [...panel.getAnimations(), ...scrim.getAnimations()],
+				0.25,
+			)
+
+			const [travel, ...others] = scrim.getAnimations()
+
+			expect(others).toEqual([])
+
+			// A color in the travel would run on the main thread, apart from the panel.
+			const [frame] = travel?.effect instanceof KeyframeEffect ? travel.effect.getKeyframes() : []
+
+			expect(frame).toHaveProperty('backdropFilter')
+
+			expect(frame).not.toHaveProperty('backgroundColor')
+
+			const shown = 1 - (panel.getBoundingClientRect().top - panel.offsetTop) / panel.offsetHeight
+
+			const blur = readBlur(scrim)
+
+			expect(blur).toBeGreaterThan(0)
+
+			expect(blur).toBeLessThan(8)
+
+			expect(blur).toBeCloseTo(8 * shown, 1)
+
+			expect(readBackdropDim(scrim)).toBeCloseTo(0.5 * shown, 2)
+
+			expect(page).not.toHaveAttribute('data-page-dim')
+
+			for (const tween of tweens) tween.play()
+
+			await waitForOverlayRest(panel)
+			expect(page).not.toHaveAttribute('data-page-dim')
+
+			expect(readBlur(scrim)).toBe(8)
+
+			expect(readBackdropDim(scrim)).toBeCloseTo(0.5, 2)
+
+			const { lift } = pull(0.4, panel.offsetHeight)
+
+			expect(page).not.toHaveAttribute('data-page-dim')
+
+			expect(readBlur(scrim)).toBeCloseTo(4.8, 1)
+
+			expect(readBackdropDim(scrim)).toBeCloseTo(0.3, 2)
+
+			lift()
+			await waitForOverlayRest(panel)
+			expect(scrim.style.getPropertyValue('--page-dim-share')).toBe('')
+
+			const finish = holdExit(panel)
+			const release = holdExit(scrim)
+
+			rerender(drawer(false))
+			await waitFor(() => expect(panel.getAnimations()).toHaveLength(1))
+
+			expect(scrim.getAnimations()).toHaveLength(1)
+
+			expect(page).not.toHaveAttribute('data-page-dim')
+
+			release()
+			finish()
+
+			await waitFor(() => expect(panel).not.toBeInTheDocument())
+			expect(page).not.toHaveAttribute('data-page-dim')
+		}
+	})
+
+	it('keeps the blur and fill when a finger stops the opening slide', async () => {
+		renderUI(
+			<Drawer defaultOpen>
+				<DrawerPanel height="half" dim="backdrop">
+					<DrawerTitle>Swipe</DrawerTitle>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		const panel = getSlot(document, 'drawer')
+		const scrim = getSlot(document, 'overlay-backdrop')
+
+		await holdTweens(() => [...panel.getAnimations(), ...scrim.getAnimations()], 0.25)
+
+		const before = readBackdropDim(scrim)
+		const blur = readBlur(scrim)
+
+		expect(before).toBeGreaterThan(0)
+
+		expect(before).toBeLessThan(0.5)
+
+		const finger = makeFinger(screen.getByText('Swipe'))
+
+		finger('touchstart', 50, 100, 0)
+		expect(scrim.getAnimations()).toEqual([])
+
+		expect(readBlur(scrim)).toBeCloseTo(blur, 2)
+
+		expect(readBackdropDim(scrim)).toBeCloseTo(before, 2)
+
+		expect(getComputedStyle(scrim).opacity).toBe('1')
+
+		finger('touchcancel', 50, 100, 100)
+		await waitForOverlayRest(panel)
+	})
+
+	it('keeps the glass backdrop clear of blur through a swipe to close', async ({
+		onTestFinished,
+	}) => {
+		const page = attach(document.createElement('main'))
+
+		document.documentElement.classList.add('surfaces-glass')
+		onTestFinished(() => document.documentElement.classList.remove('surfaces-glass'))
+
+		renderUI(
+			<Drawer defaultOpen>
+				<DrawerPanel height="half" dim="backdrop">
+					<DrawerTitle>Swipe</DrawerTitle>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		const panel = getSlot(document, 'drawer')
+		const scrim = getSlot(document, 'overlay-backdrop')
+
+		await waitForOverlayRest(panel)
+		expect(readBackdropDim(scrim)).toBeCloseTo(0.75, 2)
+
+		const { lift } = pull(0.6, panel.offsetHeight)
+
+		expect(readBlur(scrim)).toBe(0)
+
+		expect(readBackdropDim(scrim)).toBeCloseTo(0.3, 2)
+
+		expect(page).not.toHaveAttribute('data-page-dim')
+
+		lift()
+		await waitFor(() => expect(panel).not.toBeInTheDocument())
+		expect(scrim).not.toBeInTheDocument()
+
+		expect(page).not.toHaveAttribute('data-page-dim')
+	})
+
+	it('clears the backdrop when a dialog interrupts the exit', async () => {
+		const stack = (open: boolean, dialog: boolean) => (
+			<>
+				<Drawer open={open} onOpenChange={() => {}}>
+					<DrawerPanel height="half" dim="backdrop">
+						<DrawerTitle>Swipe</DrawerTitle>
+					</DrawerPanel>
+				</Drawer>
+				<Dialog open={dialog} onOpenChange={() => {}}>
+					<DialogPanel aria-label="Upper">Upper</DialogPanel>
+				</Dialog>
+			</>
+		)
+
+		const page = attach(document.createElement('main'))
+		const { rerender } = renderUI(stack(true, false))
+		const panel = getSlot(document, 'drawer')
+		const scrim = getSlot(document, 'overlay-backdrop')
+
+		await waitForOverlayRest(panel)
+
+		const finish = holdExit(panel)
+		const release = holdExit(scrim)
+
+		rerender(stack(false, false))
+		await holdTweens(() => [...panel.getAnimations(), ...scrim.getAnimations()], 0.5)
+
+		expect(readBackdropDim(scrim)).toBeGreaterThan(0)
+
+		// Let the dialog cancel the backdrop in this task. The drawer stays in its exit.
+		release()
+		rerender(stack(false, true))
+		expect(page).toHaveAttribute('data-page-dim')
+
+		expect(getComputedStyle(scrim).backdropFilter).toBe('none')
+
+		expect(readBackdropDim(scrim)).toBe(0)
+
+		finish()
+
+		await waitFor(() => expect(panel).not.toBeInTheDocument())
+	})
+
+	it('shares one page dim when a dialog opens over a drawer at rest', async () => {
+		const page = attach(document.createElement('main'))
+
+		const stack = (open: boolean) => (
+			<>
+				<Drawer defaultOpen>
+					<DrawerPanel height="half" dim="backdrop">
+						<DrawerTitle>Swipe</DrawerTitle>
+					</DrawerPanel>
+				</Drawer>
+				<Dialog open={open} onOpenChange={() => {}}>
+					<DialogPanel aria-label="Upper">Upper</DialogPanel>
+				</Dialog>
+			</>
+		)
+
+		const { rerender } = renderUI(stack(false))
+		const panel = getSlot(document, 'drawer')
+		const scrim = getSlot(document, 'overlay-backdrop')
+
+		await waitForOverlayRest(panel)
+		expect(page).not.toHaveAttribute('data-page-dim')
+
+		rerender(stack(true))
+		await waitForOverlayRest(getSlot(document, 'dialog'))
+
+		expect(getComputedStyle(scrim).backdropFilter).toBe('none')
+
+		expect(readDim(page)).toBe(0.5)
+
+		expect(readDim(panel)).toBe(0.5)
+
+		rerender(stack(false))
+		await waitFor(() => expect(screen.queryByText('Upper')).toBeNull())
+		expect(readDim(page)).toBe(0.5)
+
+		expect(readDim(panel)).toBe(0)
+	})
+
+	it('keeps the scrim through an exit that interrupts the opening slide', async () => {
+		const page = attach(document.createElement('main'))
+
+		renderUI(
+			<Drawer defaultOpen>
+				<DrawerPanel height="half" dim="backdrop">
+					<DrawerTitle>Swipe</DrawerTitle>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		const panel = getSlot(document, 'drawer')
+
+		const scrim = getSlot(document, 'overlay-backdrop')
+
+		const read = () => [...panel.getAnimations(), ...scrim.getAnimations()]
+
+		const entry = await holdTweens(read, 0.25)
+
+		fireEvent.keyDown(panel, { key: 'Escape' })
+
+		const exit = await holdTweens(read, 0.5, { exclude: entry })
+
+		expect(scrim.getAnimations()).toHaveLength(1)
+
+		expect(page).not.toHaveAttribute('data-page-dim')
+
+		for (const tween of exit) tween.play()
+
+		await waitFor(() => expect(panel).not.toBeInTheDocument())
+		expect(page).not.toHaveAttribute('data-page-dim')
+
+		expect(document.body.style.overflow).not.toBe('hidden')
+	})
+
+	it('keeps the dim of a fade when the reader enables motion after arrival', async () => {
+		const drawer = (reduced: boolean) => (
+			<ReducedMotionContext value={createFixedStore(reduced)}>
+				<Drawer defaultOpen>
+					<DrawerPanel height="half" dim="backdrop">
+						<DrawerTitle>Swipe</DrawerTitle>
+					</DrawerPanel>
+				</Drawer>
+			</ReducedMotionContext>
+		)
+
+		const { page, rerender } = await openOver(drawer(true))
+
+		rerender(drawer(false))
+
+		expect(readDim(page)).toBe(0.5)
+	})
+
+	it.each(['with', 'after'])('dims the lower dialog when the drawer opens %s it', async (when) => {
+		const stack = (open: boolean) => (
+			<>
+				<Dialog open onOpenChange={() => {}}>
+					<DialogPanel aria-label="Lower">Lower</DialogPanel>
+				</Dialog>
+				<Drawer open={open} onOpenChange={() => {}}>
+					<DrawerPanel height="half" dim="backdrop">
+						<DrawerTitle>Swipe</DrawerTitle>
+					</DrawerPanel>
+				</Drawer>
+			</>
+		)
+
+		const { rerender } = renderUI(stack(when === 'with'))
+
+		const lower = getSlot(document, 'dialog')
+
+		if (when === 'after') {
+			await waitForOverlayRest(lower)
+
+			rerender(stack(true))
+		}
+
+		expect(lower).toHaveAttribute('data-page-dim', 'flat')
+
+		await waitForOverlayRest(getSlot(document, 'drawer'))
+	})
+
+	it('gives the dim to the page when a dialog opens during the slide', async () => {
+		const stack = (open: boolean) => (
+			<>
+				<Drawer defaultOpen>
+					<DrawerPanel height="half" dim="backdrop">
+						<DrawerTitle>Swipe</DrawerTitle>
+					</DrawerPanel>
+				</Drawer>
+				<Dialog open={open} onOpenChange={() => {}}>
+					<DialogPanel aria-label="Upper">Upper</DialogPanel>
+				</Dialog>
+			</>
+		)
+
+		const page = attach(document.createElement('main'))
+
+		const { rerender } = renderUI(stack(false))
+
+		const panel = getSlot(document, 'drawer')
+
+		const scrim = getSlot(document, 'overlay-backdrop')
+
+		const entry = await holdTweens(() => [...panel.getAnimations(), ...scrim.getAnimations()], 0.25)
+
+		const shown = 1 - (panel.getBoundingClientRect().top - panel.offsetTop) / panel.offsetHeight
+
+		rerender(stack(true))
+
+		expect(readDim(page)).toBeCloseTo(0.5 * shown, 2)
+
+		expect(getComputedStyle(scrim).backdropFilter).toBe('none')
+
+		expect(scrim.getAnimations().some((animation) => entry.includes(animation))).toBe(false)
+
+		for (const tween of panel.getAnimations()) tween.play()
+
+		await waitForOverlayRest(panel)
+	})
+
 	it('lightens the page with the finger, and darkens it again as the panel springs back', async () => {
 		const { page, panel, height } = await openOver(
 			<Drawer defaultOpen>

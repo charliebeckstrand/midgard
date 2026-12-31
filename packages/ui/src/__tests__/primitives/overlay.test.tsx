@@ -300,6 +300,58 @@ describe('Overlay', () => {
 		expect(page).not.toHaveAttribute('data-page-dim')
 	})
 
+	it('dims the page through the backdrop with dim="backdrop"', () => {
+		const page = attach(document.createElement('main'))
+
+		const overlay = (surface: 'flat' | 'glass') => (
+			<Overlay open dim="backdrop" surface={surface} onOpenChange={() => {}}>
+				<span>content</span>
+			</Overlay>
+		)
+
+		const { rerender } = renderUI(overlay('flat'))
+
+		expect(backdrop()).toHaveAttribute('data-backdrop-dim', 'flat')
+
+		rerender(overlay('glass'))
+
+		expect(backdrop()).toHaveAttribute('data-backdrop-dim', 'glass')
+
+		expect(page).not.toHaveAttribute('data-page-dim')
+	})
+
+	// The viewer of a Lightbox is an overlay with no backdrop. It paints over the page
+	// and does not dim it, so the lower overlay keeps the dim of its backdrop.
+	it.each([
+		['keeps the dim on the backdrop under an overlay that does not dim the page', false],
+		['gives the dim to the page under an overlay that dims it too', true],
+	])('%s', (_, dims) => {
+		const page = attach(document.createElement('main'))
+
+		const stack = (open: boolean) => (
+			<>
+				<Overlay open dim="backdrop" onOpenChange={() => {}}>
+					<span>lower</span>
+				</Overlay>
+				<Overlay open={open} backdrop={dims} onOpenChange={() => {}}>
+					<span>upper</span>
+				</Overlay>
+			</>
+		)
+
+		const { rerender } = renderUI(stack(false))
+
+		const lower = backdrop()
+
+		rerender(stack(true))
+
+		expect(screen.getByText('upper')).toBeInTheDocument()
+
+		expect(page.hasAttribute('data-page-dim')).toBe(dims)
+
+		expect(lower.hasAttribute('data-backdrop-dim')).toBe(!dims)
+	})
+
 	// A Dialog over a Sheet: the page is dim once, at the strongest strength,
 	// and the lower overlay is dim under the upper one.
 	it('dims the page at the strongest strength of the open overlays', () => {

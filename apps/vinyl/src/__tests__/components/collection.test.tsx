@@ -107,6 +107,24 @@ it('shows the cover, the title, and the artist of each record', () => {
 	expect(second?.querySelector('img')).toBeNull()
 })
 
+it('moves the backdrop of the record drawer during the opening slide', async () => {
+	const animations = vi.spyOn(Element.prototype, 'animate')
+
+	const { update } = setup()
+
+	fireEvent.click(screen.getByRole('link', { name: /In Rainbows/ }))
+
+	update()
+
+	const drawer = await screen.findByRole('dialog', { name: 'In Rainbows' })
+
+	const backdrop = drawer.querySelector('[data-slot="overlay-backdrop"]')
+
+	expect(backdrop).not.toBeNull()
+
+	await waitFor(() => expect(animations.mock.contexts).toContain(backdrop))
+})
+
 it('opens a record in the address, and closes it', async () => {
 	window.history.replaceState(null, '', '/?artist=radiohead')
 

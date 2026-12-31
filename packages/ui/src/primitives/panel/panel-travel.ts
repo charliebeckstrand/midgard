@@ -286,25 +286,31 @@ export function createPanelTravel({
 		dim?.hold(dimShare(next))
 	}
 
+	/** The step on the clock of the panel, also between two keyframes. */
+	function currentStep({ playing, places }: Travel) {
+		return (playing?.progress() ?? 1) * (places.length - 1)
+	}
+
+	/** The place at a step of the travel. */
+	function atStep({ places }: Travel, step: number): Place {
+		const before = places[Math.floor(step)] ?? REST
+
+		const after = places[Math.ceil(step)] ?? REST
+
+		return {
+			away: mix(before.away, after.away)(step % 1),
+			opacity: mix(before.opacity, after.opacity)(step % 1),
+		}
+	}
+
 	/** Stops a travel, and gives the place of the panel now. */
 	function stop(): Place {
 		if (running) {
-			const { places, playing } = running
+			place = atStep(running, currentStep(running))
 
-			const step = (playing?.progress() ?? 1) * (places.length - 1)
-
-			const before = places[Math.floor(step)] ?? REST
-
-			const after = places[Math.ceil(step)] ?? REST
-
-			playing?.cancel()
+			running.playing?.cancel()
 
 			running = null
-
-			place = {
-				away: mix(before.away, after.away)(step % 1),
-				opacity: mix(before.opacity, after.opacity)(step % 1),
-			}
 		}
 
 		return place
@@ -437,7 +443,21 @@ export function createPanelTravel({
 		setDim: (next) => {
 			dim = next
 
-			if (place !== REST) dim?.hold(dimShare(place))
+			// A second overlay can move the dim from a scrim to the page
+			// during a slide. Join the slide where it is, not at its end.
+			if (dim && running) {
+				const step = currentStep(running)
+
+				const share = dimShare(atStep(running, step))
+
+				dim.hold(share)
+
+				const rest = running.places.slice(Math.floor(step) + 1)
+
+				if (rest.length) {
+					dim.travel([share, ...rest.map(dimShare)], (running.places.length - 1 - step) * STEP)
+				}
+			} else if (place !== REST) dim?.hold(dimShare(place))
 		},
 		open: (node, arrive, atRest) => {
 			const isNew = node !== panel
