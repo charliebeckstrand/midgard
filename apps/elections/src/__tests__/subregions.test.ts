@@ -110,10 +110,14 @@ describe('subregions', () => {
 		}
 	})
 
-	it('draws a dot for the city that the atlas draws as a point', () => {
+	it('draws a dot for cities that the atlas reduces to a point or a line', () => {
 		const dots = counties.filter(({ path }) => path.startsWith('M12 24a'))
 
-		expect(dots.map(({ id }) => id)).toEqual(['51678'])
+		expect(dots.map(({ name }) => name).sort()).toEqual([
+			'Falls Church',
+			'Lexington',
+			'Manassas Park',
+		])
 	})
 
 	it('draws each outline to two edges of its square, and inside it', () => {
