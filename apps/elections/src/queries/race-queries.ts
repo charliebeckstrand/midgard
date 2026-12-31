@@ -57,11 +57,14 @@ export function useRace(election: Election, id: number | null, seed: Seed<Race> 
  *
  * @returns The elections with their races, the loading state, and a way to retry failed reads.
  */
-export function useElectionsRaces(elections: readonly Election[]): SearchReads & {
+export function useElectionsRaces(
+	elections: readonly Election[],
+	enabled = true,
+): SearchReads & {
 	elections: ElectionRaces[]
 } {
 	const reads = useQueries({
-		queries: elections.map((election) => ({
+		queries: (enabled ? elections : []).map((election) => ({
 			queryKey: ['election-races', electionPath(election)],
 			queryFn: ({ signal }: { signal: AbortSignal }) => fetchElectionRaces(election, signal),
 		})),

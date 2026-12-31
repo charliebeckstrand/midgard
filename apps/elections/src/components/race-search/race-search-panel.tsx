@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import {
 	CommandPalette,
 	CommandPaletteDescription,
@@ -169,9 +170,23 @@ function LoadStatusRow({
 	)
 }
 
+/**
+ * Start the reads on the first term. Keep them active when the field clears
+ * so the next query can reuse a pending download.
+ */
+function useSearchQuery() {
+	const query = useCommandPaletteDeferredQuery()
+
+	const [started, setStarted] = useState(false)
+
+	if (!started && query.trim() !== '') setStarted(true)
+
+	return { query, started }
+}
+
 /** The groups that match the query. Only this part renders again on a keystroke. */
 function SearchResults({ election }: { election: Election }) {
-	const query = useCommandPaletteDeferredQuery()
+	const { query, started } = useSearchQuery()
 
 	const races = useElectionRaces()
 
@@ -181,7 +196,7 @@ function SearchResults({ election }: { election: Election }) {
 
 	const { country } = election
 
-	const places = useSubregions([country])
+	const places = useSubregions(started ? [country] : [])
 
 	const subregions = places.subregions.get(country) ?? []
 
@@ -243,13 +258,13 @@ export function RaceSearchPanel({ election, ...palette }: RaceSearchPanelProps) 
  * show when they load.
  */
 function ElectionsResults({ elections }: { elections: readonly Election[] }) {
-	const query = useCommandPaletteDeferredQuery()
+	const { query, started } = useSearchQuery()
 
-	const read = useElectionsRaces(elections)
+	const read = useElectionsRaces(elections, started)
 
 	const countries = [...new Set(elections.map((election) => election.country))]
 
-	const places = useSubregions(countries)
+	const places = useSubregions(started ? countries : [])
 
 	return (
 		<>

@@ -29,7 +29,7 @@ export type RaceSearchProps =
  * or the race, as a press on the map does. The races come from `ElectionRacesProvider`.
  *
  * On a level page, the search holds each election, and the places and the races
- * of each (`elections`). The browser reads the races when the search opens,
+ * of each (`elections`). The browser reads the races on the first nonblank query,
  * because the races of every election are too large for a page. A pick goes to
  * the page of the election, with the Drawer on the place or the race.
  *
