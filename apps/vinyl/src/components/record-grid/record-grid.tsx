@@ -7,14 +7,12 @@ import type { RecordSelection } from '../../hooks/use-record-selection'
 import { useSharedId } from '../../hooks/use-shared-id'
 import { useHeldFolders } from '../../queries/folders-queries'
 import type { VinylRecord } from '../../types'
-import type { ColumnId, RecordPicture } from '../../utilities/collection-settings'
+import type { ColumnId } from '../../utilities/collection-settings'
 import type { RecordSection } from '../../utilities/record-sections'
 import type { RecordSort, SortKey } from '../../utilities/record-sort'
 import { NEWEST_FIRST, PRIVATE_KEY } from '../../utilities/record-sort'
 import { useCollectionSettings } from '../collection-settings'
-import { CoverArt } from '../cover-art'
-import { PickMark } from '../pick-mark'
-import { VinylDisc } from '../vinyl-disc'
+import { PhonePicture } from '../phone-picture'
 import { gridColumns } from './grid-columns'
 
 /**
@@ -35,30 +33,6 @@ const SELECT = 'select'
 /** The checkboxes of the rows. A phone has the mark on the cover, so it shows them only when it has no cover to mark. */
 function selectColumn(onPhone: boolean): GridColumn<VinylRecord> {
 	return { id: SELECT, selectable: true, className: onPhone ? undefined : 'max-sm:hidden' }
-}
-
-/** Props for {@link PhonePicture}. */
-type PhonePictureProps = {
-	record: VinylRecord
-	/** What the list shows of the record. */
-	picture: RecordPicture
-	/** Whether the user chose the record, or `undefined` while the user does not select. */
-	picked?: boolean
-}
-
-/** The picture of a row on a phone. It has no viewer of its own, because a press belongs to the row, and the open record has the viewer. */
-function PhonePicture({ record: { cover, format }, picture, picked }: PhonePictureProps) {
-	return (
-		<span className="relative block size-full">
-			{picture === 'record' ? (
-				<VinylDisc format={format} className="size-full" />
-			) : (
-				<CoverArt src={cover?.thumbnail} className="size-full" />
-			)}
-
-			{picked !== undefined && <PickMark picked={picked} className="absolute end-1 top-1 size-5" />}
-		</span>
-	)
 }
 
 /**

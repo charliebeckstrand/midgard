@@ -9,7 +9,7 @@ export type RecordsLayoutProps = {
 
 /**
  * The layout of a page of records. The header stays at the top while the wall
- * scrolls. The list scrolls its rows, so with it the page is as high as the
+ * or phone list scrolls. The Grid scrolls its rows, so with it the page is as high as the
  * screen and no higher.
  */
 export function RecordsLayout({ header, children }: RecordsLayoutProps) {

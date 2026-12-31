@@ -62,7 +62,11 @@ A new record goes into the folder that the page shows.
 The header and the bar under it stay at the top in each view.
 On a phone, the settings are in the menu of the account, so the title has room.
 
-The collection shows as a wall of pictures, or as a list, which is the rows of a Grid (`src/components/record-grid`).
+The collection shows as a wall of pictures, or as a list.
+The server and wide screens use the Grid for the list (`src/components/record-grid`).
+After hydration on a phone, the list scrolls with the page like the wall, so a tap on the status bar can return to the top.
+Each record keeps its button, accessible name, and space on the page (`src/components/collection/phone-list.tsx`).
+The first group and those near the screen draw their pictures, text, and stars.
 The page names the views "Grid" and "List", and the cookie of the settings names them `wall` and `list`.
 An older cookie names the list `grid`.
 The setting "Show as" picks what the two views show of each record: its cover, or [the disc itself](#the-drawing-of-a-record).
@@ -74,7 +78,8 @@ The covers that the reader last had in view load before the others, because a pa
 At the end of a scroll, the wall uses a binary search to find the bottom of the view and checks the rows back to the top of the screen.
 A cookie holds their place, so the server can name them.
 With no cookie, the first covers of the wall load before the others.
-The code of the Grid and of the drawer of a record loads in idle time, so the page does not wait for it.
+The drawer of a record loads in idle time.
+On wide screens the Grid does too.
 A press on a record starts the load of the drawer as soon as the finger touches the wall or the list.
 Only the click opens the record, so a scroll or a long press does not open it.
 A page that starts in the Grid, or with an open record, loads the code that it needs at once.

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { Suspense } from 'react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { expect, it, vi } from 'vitest'
@@ -38,25 +39,56 @@ vi.mock('next/navigation', () => import('../next-address'))
 // (CONVENTIONS §10.14).
 await vi.importActual('../../components/record-grid')
 
-it('loads the code of the Grid in idle time, and keeps the covers until it is there', async () => {
-	// The idle load runs at once here.
-	vi.stubGlobal('requestIdleCallback', (call: () => void) => {
-		call()
-
-		return 0
+it('starts the Grid load only on a wide screen and keeps the wall or phone list until it is ready', async () => {
+	const phone = Object.assign(new EventTarget(), {
+		matches: true,
+		media: '(width < 40rem)',
+		onchange: null,
+		addListener() {},
+		removeListener() {},
 	})
+	const resize = (narrow: boolean) => {
+		act(() => {
+			phone.matches = narrow
+			phone.dispatchEvent(new Event('change'))
+		})
+	}
+	const match = window.matchMedia.bind(window)
+	vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+		query === phone.media ? phone : match(query),
+	)
+
+	// Run only the work scheduled when the screen widens. A Grid already
+	// scheduled on the phone would never start in this test.
+	const idle: Array<() => void> = []
+	vi.stubGlobal('requestIdleCallback', (call: () => void) => idle.push(call))
+	vi.stubGlobal('cancelIdleCallback', vi.fn())
 
 	render(
 		<AppProviders>
 			<CollectionSettingsProvider cookie={undefined}>
 				<FolderActionsProvider>
 					<RecordFinderProvider>
-						<Collection records={seed([makeRecord()])} folders={seed(FOLDERS)} />
+						<Suspense fallback={<p>Loading records</p>}>
+							<Collection records={seed([makeRecord()])} folders={seed(FOLDERS)} />
+						</Suspense>
 					</RecordFinderProvider>
 				</FolderActionsProvider>
 			</CollectionSettingsProvider>
 		</AppProviders>,
 	)
+
+	const waiting = idle.length
+
+	expect(code.asked).not.toHaveBeenCalled()
+
+	resize(false)
+
+	const wide = idle.slice(waiting)
+
+	expect(wide.length).toBeGreaterThan(0)
+
+	for (const load of wide) load()
 
 	await waitFor(() => expect(code.asked).toHaveBeenCalledOnce())
 
@@ -67,8 +99,30 @@ it('loads the code of the Grid in idle time, and keeps the covers until it is th
 
 	expect(screen.getByRole('link', { name: /In Rainbows/ })).toBeVisible()
 
-	// The stub also starts the other idle loads of the page, so the wait is for only the code of the
-	// Grid. In `act`, React then renders the whole Grid before the check, with no time limit of its own.
+	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
+
+	// The phone can show List while the Grid is still loading. Rotating
+	// back to landscape must keep that same row visible until the code arrives.
+	vi.stubGlobal(
+		'IntersectionObserver',
+		class {
+			observe() {}
+			unobserve() {}
+		},
+	)
+	resize(true)
+
+	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
+
+	const row = screen.getByRole('button', { name: /In Rainbows/ })
+
+	resize(false)
+
+	expect(row).toBeVisible()
+
+	expect(screen.queryByText('Loading records')).toBeNull()
+
+	// Wait for React to render the Grid after its code arrives.
 	await act(async () => {
 		code.release()
 
@@ -76,6 +130,8 @@ it('loads the code of the Grid in idle time, and keeps the covers until it is th
 	})
 
 	expect(screen.getByRole('grid', { name: 'Records' })).toBeInTheDocument()
+
+	expect(row).not.toBeInTheDocument()
 
 	expect(screen.queryByRole('link', { name: /In Rainbows/ })).toBeNull()
 })

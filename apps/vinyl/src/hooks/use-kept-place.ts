@@ -59,11 +59,16 @@ export function useKeptPlace(
 
 		place.current = undefined
 
+		// The first wall card can still be in view at an offset that hides a whole phone row.
+		if (index === 0 && inList && !grid.current && window.scrollY > 0) {
+			window.scrollTo({ top: 0, behavior: 'instant' })
+		}
+
 		const record = index ? records[index] : undefined
 
 		if (!record) return
 
-		if (inList) grid.current?.scrollToRow(record.id)
+		if (inList && grid.current) grid.current.scrollToRow(record.id)
 		else {
 			page.current
 				?.querySelector(`[data-row-index="${index}"]`)
