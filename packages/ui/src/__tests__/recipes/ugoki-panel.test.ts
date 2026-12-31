@@ -14,4 +14,9 @@ describe('ugoki.panel', () => {
 			expect(dampingRatio(ugoki.panel[travel])).toBeCloseTo(1, 2)
 		},
 	)
+
+	// With equal mass and critical damping, the stiffer spring settles sooner.
+	it('opens a drawer faster than other sliding panels', () => {
+		expect(ugoki.panel.drawerEnter.stiffness).toBeGreaterThan(ugoki.panel.enter.stiffness)
+	})
 })
