@@ -5,6 +5,7 @@ import { useDeferredValue } from 'react'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { dataAttr } from '../../core/data-attr'
+import { useHydrated } from '../../hooks/use-hydrated'
 import { usePlotMenu } from '../../plot/context'
 import { legendAside } from '../../plot/legend/schema'
 import { PlotBox } from '../../plot/plot-box'
@@ -155,14 +156,12 @@ export function MapFrame({
 }
 
 /**
- * The table of the map, one low-priority commit behind the plat.
+ * The visually hidden table has one row per region. A county atlas can have
+ * thousands of rows, so defer the table to let the geography render first.
  *
- * The visually-hidden table renders one row per region (thousands on a county
- * atlas) and none of it is mount-critical. It is deferred off the urgent render
- * the way the chart frame defers its data table, so the geography commits first
- * and the table hydrates a low-priority beat behind. The `null` initial value
- * holds the table out of the first commit. Parity is unchanged: the table
- * always converges on the current readout.
+ * React can skip the initial value of `useDeferredValue` in a deferred render.
+ * Keep the table out of the server markup and the hydration render.
+ * React can then reuse the plot.
  *
  * The deferral is in this child, not in the plat. The component that holds a
  * deferred value renders again for the low-priority pass. Here that pass renders
@@ -171,7 +170,7 @@ export function MapFrame({
  * @internal
  */
 function MapDeferredTable({ table }: { table: ReactNode }) {
-	return useDeferredValue(table, null)
+	return useDeferredValue(useHydrated() ? table : null, null)
 }
 
 /**
