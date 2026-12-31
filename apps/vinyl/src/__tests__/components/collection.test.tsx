@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { startTransition } from 'react'
 import { RequestError } from 'shared/auth'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import { fetchRelease } from '../../api/catalog-api'
 import { fetchRecords, removeRecords, saveRecord } from '../../api/records-api'
 import { Collection } from '../../components/collection'
@@ -134,6 +135,44 @@ it('opens a record in the address, and closes it', async () => {
 	update()
 
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+})
+
+it('opens the tapped record before Next finishes a step, then follows the new address', async ({
+	signal,
+}) => {
+	const { update } = setup()
+
+	// Hold the transition that Next starts on a history step. The page still reads the old address.
+	let finish = () => {}
+
+	const pending = new Promise<void>((resolve) => {
+		finish = resolve
+	})
+
+	onTestFinished(finish)
+
+	vi.spyOn(window.history, 'pushState').mockImplementationOnce(() => {
+		startTransition(() => pending)
+	})
+
+	fireEvent.click(screen.getByRole('link', { name: /In Rainbows/ }))
+
+	expect(await screen.findByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
+
+	// A second history step can select a different record before the first one finishes.
+	signal.throwIfAborted()
+
+	window.history.replaceState(null, '', '/?record=r2')
+
+	await act(async () => {
+		finish()
+
+		await pending
+	})
+
+	update()
+
+	expect(await screen.findByRole('dialog', { name: 'Pastel Blues' })).toBeInTheDocument()
 })
 
 it('skips the sort when only the open record changes', () => {
