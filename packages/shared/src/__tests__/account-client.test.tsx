@@ -7,6 +7,7 @@ import { UIProvider } from 'ui/providers/ui'
 import { describe, expect, it, vi } from 'vitest'
 import type { Identity, Passkey } from '../account/account-api'
 import { AccountClient } from '../account/account-client'
+import { accountKeys } from '../account/account-queries'
 import type { AccountTab } from '../account/account-tab'
 import { accountTabPath } from '../account/account-tab'
 
@@ -71,8 +72,9 @@ function renderAccount({
 
 	const { rerender } = render(page(hasPassword))
 
-	/** Renders the page as a refresh does after the password came or went. */
 	return {
+		client,
+		/** Renders the page as a refresh does after the password came or went. */
 		refreshWith: (hasPassword: boolean) => rerender(page(hasPassword)),
 		/** Renders the page as a refresh does after the user verified the email. */
 		verify: () => rerender(page(hasPassword, true)),
@@ -130,47 +132,37 @@ describe('AccountClient', () => {
 		expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Profile')
 	})
 
-	it('keeps the passkeys when a removal lands while the profile tab shows', async () => {
-		let respond = (_: Response) => {}
+	it('keeps the passkeys when a removal lands while the profile tab shows', async ({ signal }) => {
+		const { client, passkeys, respond } = await startPasskeyRemoval(2)
 
-		vi.stubGlobal(
-			'fetch',
-			vi.fn((request: Request) =>
-				request.method === 'DELETE'
-					? new Promise<Response>((resolve) => {
-							respond = resolve
-						})
-					: Promise.resolve(Response.json(factors)),
-			),
-		)
-
-		renderAccount({
-			passkeys: [
-				{ id: '1', created_at: '2026-01-01T00:00:00Z' },
-				{ id: '2', created_at: '2026-02-01T00:00:00Z' },
-			] as Passkey[],
-		})
-
-		fireEvent.click(screen.getAllByRole('button', { name: 'Remove Passkey 1' })[0] as HTMLElement)
-
-		const confirm = await screen.findByRole('alertdialog')
-
-		fireEvent.click(within(confirm).getByRole('button', { name: 'Remove' }))
-
-		await waitFor(() => expect(fetch).toHaveBeenCalled())
+		// The cache drops a seeded query with no reader on a timer with a delay of zero.
+		signal.throwIfAborted()
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
 		fireEvent.click(screen.getByRole('tab', { name: 'Profile' }))
 
-		// The garbage collection of a query with no reader runs in a timer.
-		await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(0)
+		})
 
-		await act(async () => respond(Response.json({ rp_id: 'example.com' })))
+		signal.throwIfAborted()
+		vi.useRealTimers()
+
+		expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Profile')
+
+		expect(client.getQueryData(accountKeys.passkeys)).toEqual(passkeys)
+
+		await act(async () => respond())
+
+		await waitFor(() => expect(client.getQueryData(accountKeys.passkeys)).toEqual([passkeys[1]]))
 
 		fireEvent.click(screen.getByRole('tab', { name: 'Security' }))
 
-		const list = screen.getByRole('list', { name: 'Passkeys' })
+		const list = within(screen.getByRole('list', { name: 'Passkeys' }))
 
-		expect(within(list).getAllByRole('listitem')).toHaveLength(1)
+		expect(list.getAllByRole('listitem')).toHaveLength(1)
+
+		expect(list.getByRole('button', { name: 'Remove Two' })).toBeVisible()
 	})
 
 	it.each([
@@ -344,7 +336,7 @@ describe('AccountClient', () => {
 	})
 
 	/** Answers each request by its method and path, and keeps what each write sent. */
-	function stubGateway(answers: Record<string, () => Response>) {
+	function stubGateway(answers: Record<string, () => Response | Promise<Response>>) {
 		const sent: Array<{ route: string; body: unknown }> = []
 
 		vi.stubGlobal(
@@ -710,26 +702,25 @@ describe('AccountClient', () => {
 		expect(sent).toHaveLength(1)
 	})
 
-	it.each([1, 2])('keeps the focus after the removal of one of %i passkeys', async (count) => {
-		let respond = (_: Response) => {}
+	/** Holds the reply to the removal of the first passkey until the test releases it. */
+	async function startPasskeyRemoval(count: number) {
+		let respond!: () => void
 
-		vi.stubGlobal(
-			'fetch',
-			vi.fn((request: Request) =>
-				request.method === 'DELETE'
-					? new Promise<Response>((resolve) => {
-							respond = resolve
-						})
-					: Promise.resolve(new Response(null, { status: 404 })),
-			),
-		)
-
-		renderAccount({
-			passkeys: [
-				{ id: '1', name: 'One', created_at: '2026-01-01T00:00:00Z' },
-				{ id: '2', name: 'Two', created_at: '2026-02-01T00:00:00Z' },
-			].slice(0, count) as Passkey[],
+		const response = new Promise<Response>((resolve) => {
+			respond = () => resolve(Response.json({ rp_id: 'example.com' }))
 		})
+
+		const remove = vi.fn(() => response)
+
+		// Let the next read fail so that it cannot hide a lost cache entry.
+		stubGateway({ 'DELETE /auth/passkeys/1': remove })
+
+		const passkeys = [
+			{ id: '1', name: 'One', created_at: '2026-01-01T00:00:00Z', last_used_at: null },
+			{ id: '2', name: 'Two', created_at: '2026-02-01T00:00:00Z', last_used_at: null },
+		].slice(0, count)
+
+		const { client } = renderAccount({ passkeys })
 
 		screen.getByRole('button', { name: 'Remove One' }).focus()
 
@@ -739,7 +730,15 @@ describe('AccountClient', () => {
 
 		fireEvent.click(within(confirmation).getByRole('button', { name: 'Remove' }))
 
+		await waitFor(() => expect(remove).toHaveBeenCalledOnce())
+
 		await waitForClose(confirmation, 'alertdialog')
+
+		return { client, passkeys, respond }
+	}
+
+	it.each([1, 2])('keeps the focus after the removal of one of %i passkeys', async (count) => {
+		const { respond } = await startPasskeyRemoval(count)
 
 		// One removal at a time, so that an error of the first one still shows.
 		if (count === 2) {
@@ -748,7 +747,7 @@ describe('AccountClient', () => {
 			expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
 		}
 
-		await act(async () => respond(Response.json({ rp_id: 'example.com' })))
+		await act(async () => respond())
 
 		await waitFor(() =>
 			expect(screen.queryByRole('button', { name: 'Remove One' })).not.toBeInTheDocument(),
