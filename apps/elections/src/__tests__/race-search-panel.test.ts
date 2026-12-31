@@ -122,10 +122,14 @@ const raceRow = (result: Partial<RaceEntry>) => {
 }
 
 describe('the row of a state in the search', () => {
-	it('starts with the shape of the state, and the row of a race does not', () => {
+	it('starts with the shape of the state, and the row of a race does not', async () => {
 		renderPanel({}, 'georgia')
 
 		const [region, race] = screen.getAllByRole('option', { name: /Georgia/ })
+
+		await waitFor(() =>
+			expect(region?.firstElementChild?.querySelector('path')).toBeInTheDocument(),
+		)
 
 		expect(region?.firstElementChild?.matches('svg[data-slot="icon"]')).toBe(true)
 

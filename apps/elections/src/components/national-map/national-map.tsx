@@ -7,7 +7,7 @@ import { Select, SelectOption } from 'ui/select'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { COUNTRIES } from '../../countries'
-import { COUNTRY_ATLASES } from '../../countries/atlases'
+import { ATLAS_LOADERS } from '../../countries/atlas-loader'
 import type { RegionAtlas } from '../../countries/types'
 import { winnerCategories } from '../../elections/parties'
 import { findRegionById } from '../../elections/regions'
@@ -74,12 +74,22 @@ const regionDetail = (row: RegionRow) => row.detail
  * a Select beside the search, with one option for each atlas. Under the map, the
  * closest races open the Drawer on their race.
  */
-export function NationalMap({ election, contest, rows, closest }: NationalMapProps) {
+export function NationalMap(props: NationalMapProps) {
+	const Atlases = ATLAS_LOADERS[props.election.country]
+
+	return <Atlases>{(atlases) => <AtlasMap {...props} atlases={atlases} />}</Atlases>
+}
+
+function AtlasMap({
+	election,
+	contest,
+	rows,
+	closest,
+	atlases,
+}: NationalMapProps & { atlases: readonly [RegionAtlas, ...RegionAtlas[]] }) {
 	const { step: addressStep, go } = useDrawerStep(election)
 
 	const step = shownStep(useElectionRaces(), addressStep)
-
-	const atlases = COUNTRY_ATLASES[election.country]
 
 	const [label, setLabel] = useState<string | null>(atlases[0].label ?? null)
 

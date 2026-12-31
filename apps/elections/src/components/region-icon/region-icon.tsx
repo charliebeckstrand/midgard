@@ -1,5 +1,8 @@
+import type { ReactNode } from 'react'
+import { Component, Suspense } from 'react'
 import { Icon } from 'ui/icon'
-import { COUNTRY_ATLASES } from '../../countries/atlases'
+import { ATLAS_LOADERS } from '../../countries/atlas-loader'
+import type { RegionAtlas } from '../../countries/types'
 import type { Region } from '../../elections/regions'
 import {
 	atlasFeatures,
@@ -35,7 +38,10 @@ export type RegionIconProps = {
 /** The atlases stay the same between searches. Keep only the outlines that a search shows. */
 const outlines = new Map<string, Outline>()
 
-function regionOutline({ country, id }: Region): Outline | undefined {
+function regionOutline(
+	{ country, id }: Region,
+	atlases: readonly RegionAtlas[],
+): Outline | undefined {
 	// Georgia and Amazonas both have the id 13.
 	const key = `${country}:${id}`
 
@@ -43,7 +49,7 @@ function regionOutline({ country, id }: Region): Outline | undefined {
 
 	if (held !== undefined) return held
 
-	const [shape] = COUNTRY_ATLASES[country].flatMap(
+	const [shape] = atlases.flatMap(
 		(atlas) => atlasFeatures(atlas, (regionId) => regionId === id).features,
 	)
 
@@ -58,12 +64,41 @@ function regionOutline({ country, id }: Region): Outline | undefined {
 	return outline
 }
 
+/** A failed atlas must leave the name and action of the search result available. */
+class OutlineBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+	state = { failed: false }
+
+	static getDerivedStateFromError() {
+		return { failed: true }
+	}
+
+	render() {
+		if (this.state.failed) return <Icon icon={<svg aria-hidden />} />
+
+		return (
+			<Suspense fallback={<Icon icon={<svg aria-hidden aria-busy="true" />} />}>
+				{this.props.children}
+			</Suspense>
+		)
+	}
+}
+
 /**
  * The shape of a region as an icon, from the atlas of the national map.
  * The `viewBox` is the bounds of the parts that show (`iconRings`).
  */
 export function RegionIcon({ region }: RegionIconProps) {
-	const outline = regionOutline(region)
+	const Atlases = ATLAS_LOADERS[region.country]
 
-	return outline === undefined ? null : <OutlineIcon {...outline} />
+	return (
+		<OutlineBoundary key={region.country}>
+			<Atlases>
+				{(atlases) => {
+					const outline = regionOutline(region, atlases)
+
+					return outline === undefined ? null : <OutlineIcon {...outline} />
+				}}
+			</Atlases>
+		</OutlineBoundary>
+	)
 }
