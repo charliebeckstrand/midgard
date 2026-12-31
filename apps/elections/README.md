@@ -68,7 +68,10 @@ Brazil has one national race for the Senate and one for the governors, but each 
 It names no candidate and no winner, so the reader of Brazil also reads the race of each state, and counts the seats from the winners there.
 The reader checks that each state returns the race that the aggregate names for it before it counts seats.
 It reads the state races from civicAPI because a cached result can be out of date.
+
 Each national race reads up to 14 of the 27 states at a time.
+If a required state race is unavailable, the reader starts no more state reads for that national race.
+It finishes the reads in progress so it can still report malformed results.
 The runoffs start with the national race and have their own reads.
 
 The registry gives the first round date (`date`) and the date of any runoffs (`runoffDate`) for each election.
