@@ -22,6 +22,7 @@ import matoGrossoSenate from './fixtures/br-mt-senate.json'
 import rioGovernor from './fixtures/br-rj-governor.json'
 import senate from './fixtures/br-senate.json'
 import saoPauloSenate from './fixtures/br-sp-senate.json'
+import usSenate from './fixtures/senate.json'
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn() }))
 
@@ -122,7 +123,7 @@ describe('the reader of Brazil', () => {
 
 		vi.stubGlobal('fetch', read)
 
-		await expect(nationalRace(131009)).rejects.toThrow(/repeats race id 130889/)
+		await expect(nationalRace(131009, 'br')).rejects.toThrow(/repeats race id 130889/)
 
 		expect(read).toHaveBeenCalledOnce()
 	})
@@ -143,7 +144,7 @@ describe('the reader of Brazil', () => {
 			url.endsWith('/130871') ? Response.json(rioGovernor) : answer(url),
 		)
 
-		await expect(nationalRace(131009)).rejects.toThrow(/130871.*rj/)
+		await expect(nationalRace(131009, 'br')).rejects.toThrow(/130871.*rj/)
 	})
 
 	it.each([1.5, null, undefined])('rejects a Senate seat count of %s', (seats) => {
@@ -238,6 +239,16 @@ describe('the reader of Brazil', () => {
 })
 
 describe('the results of Brazil', () => {
+	it('rejects a US aggregate even when Montana has the key of Mato Grosso', async () => {
+		const raw = { ...usSenate, region_results: { mt: usSenate.region_results.mt } }
+
+		vi.stubGlobal('fetch', async () => Response.json(raw))
+
+		await expect(contestResult('br', office('senate'))).rejects.toThrow(
+			'Race 131010 names country us instead of br.',
+		)
+	})
+
 	it('rejects a malformed aggregate update even when the states have valid times', async () => {
 		const answer = fetch
 		const raw = { ...senate, last_updated: 'yesterday' }
@@ -246,7 +257,7 @@ describe('the results of Brazil', () => {
 			url.endsWith('/131010') ? Response.json(raw) : answer(url),
 		)
 
-		await expect(nationalRace(131010)).rejects.toThrow('race.last_updated')
+		await expect(nationalRace(131010, 'br')).rejects.toThrow('race.last_updated')
 	})
 
 	it('limits simultaneous state reads and counts all 54 Senate seats in state order', async () => {
@@ -353,7 +364,7 @@ describe('the results of Brazil', () => {
 	})
 
 	it('rejects the runoff of Acre for Rio de Janeiro', async () => {
-		await expect(nationalRace(131009, { rj: 162820 })).rejects.toThrow(
+		await expect(nationalRace(131009, 'br', { rj: 162820 })).rejects.toThrow(
 			'Runoff 162820 does not match region rj.',
 		)
 	})

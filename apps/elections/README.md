@@ -49,6 +49,8 @@ A House key must contain only the state code, a hyphen and two digits (`ga-06`) 
 One race of a state gives its counties.
 
 The country code of each race must be a string.
+The aggregate and its national runoff must name the country of the election in the registry.
+The reader checks the country before it requests the state races of an aggregate.
 A regional race must also give a string for the province.
 The province can name the state alone (`GA`) or include the country of the race (`BR-SP`).
 The reader ignores case and rejects a foreign prefix or an extra segment.

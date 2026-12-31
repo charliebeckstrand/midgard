@@ -15,6 +15,7 @@ import { APP_DESCRIPTION } from '../utilities/trail'
 import acreRunoff from './fixtures/br-ac-president-runoff.json'
 import firstRound from './fixtures/br-president.json'
 import runoff from './fixtures/br-president-runoff.json'
+import usSenate from './fixtures/senate.json'
 
 const cacheLife = vi.hoisted(() => vi.fn())
 
@@ -113,7 +114,7 @@ describe('the reader of the president of Brazil', () => {
 
 describe('the runoff of a race for the whole country', () => {
 	it('gives the race and each state the runoff, and keeps their first round', async () => {
-		const national = await nationalRace(130870, {}, 162819)
+		const national = await nationalRace(130870, 'br', {}, 162819)
 
 		expect(national.id).toBe(130870)
 
@@ -137,7 +138,7 @@ describe('the runoff of a race for the whole country', () => {
 
 		vi.stubGlobal('fetch', async () => Response.json(open))
 
-		const read = await nationalRace(162819)
+		const read = await nationalRace(162819, 'br')
 
 		expect(isCounting(read.regions)).toBe(false)
 
@@ -188,10 +189,24 @@ describe('the runoff of a race for the whole country', () => {
 		expect(() => applyCountryRunoff({ ...first, whole: null }, second)).toThrow(/not the runoff/)
 	})
 
+	it('rejects a national runoff from another country before it combines the rounds', async () => {
+		const answer = fetch
+
+		vi.stubGlobal('fetch', async (url: string) =>
+			url.endsWith('/162819') ? Response.json(usSenate) : answer(url),
+		)
+
+		await expect(contestResult('br', contest)).rejects.toThrow(
+			'Race 162819 names country us instead of br.',
+		)
+
+		expect(cacheLife).not.toHaveBeenCalled()
+	})
+
 	it('fails when the runoff does not answer', async () => {
 		vi.spyOn(console, 'warn').mockImplementation(() => {})
 
-		await expect(nationalRace(130870, {}, 1)).rejects.toThrow(/race 1\..*130870/)
+		await expect(nationalRace(130870, 'br', {}, 1)).rejects.toThrow(/race 1\..*130870/)
 	})
 })
 
