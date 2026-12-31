@@ -54,10 +54,8 @@ Then each radio or checkbox needs only its `value`.
 
 `dialog` · `drawer` · `sheet` · `popover` · `tooltip` · `confirm` · `alert` · `banner` · `toast` · `lightbox`
 
-On a large page, `DrawerPanel deferPageDim` uses the backdrop until the slide ends.
-The page then takes the dim for a swipe or a close.
-Use this only when the drawer does not open the keyboard on entry.
-Reduced motion keeps the usual dim.
+Use `<DrawerPanel dim="backdrop">` on a large page only for drawers that do not open the on-screen keyboard.
+See `DrawerPanelProps` for reduced motion and stacks.
 
 When CSS hides a `LightboxTrigger` at some screen widths, give `thumbnailMedia` the media query that shows it.
 The browser then loads the thumbnail only at those widths.

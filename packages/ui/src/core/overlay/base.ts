@@ -2,7 +2,7 @@
  * The base styles that dim the page under an overlay. `ui/tailwind.css` loads
  * this plugin with `@plugin`.
  *
- * After any slide with a scrim, an overlay fixed to the viewport
+ * By default, an overlay fixed to the viewport
  * marks the elements of the page outside its box with {@link PAGE_DIM_ATTRIBUTE}
  * (`utilities/page-dim.ts`), and these rules give each marked element a
  * `filter`. The filter has the look of the scrim of a panel

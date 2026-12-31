@@ -26,7 +26,7 @@ export function RecordDrawer({ record, onClose }: RecordDrawerProps) {
 	return (
 		<>
 			<Drawer open={open} onOpenChange={(next) => next || onClose()}>
-				<DrawerPanel height="fit" footer={false} deferPageDim>
+				<DrawerPanel height="fit" footer={false} dim="backdrop">
 					{shown && <RecordPanel record={shown} onEdit={startEdit} onRemove={removeRecord} />}
 				</DrawerPanel>
 			</Drawer>

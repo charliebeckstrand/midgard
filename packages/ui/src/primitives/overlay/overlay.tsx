@@ -71,8 +71,8 @@ export type OverlayProps = {
 	 * overlay paints none. With no ref, it is whole while the overlay is on screen.
 	 */
 	dimRef?: Ref<OverlayDim | null>
-	/** Use the scrim until the panel arrives. */
-	deferPageDim?: boolean
+	/** Where a single viewport overlay paints its dim. */
+	dim?: 'page' | 'backdrop'
 	/**
 	 * How the box of an overlay fixed to the viewport follows the on-screen
 	 * keyboard of a field in it. `follow` fits the box to the keyboard as it
@@ -208,10 +208,9 @@ export type OverlayProps = {
  *
  * An overlay fixed to the viewport dims the page itself, with a `filter` on
  * the elements of the page outside its box, and a layer of the same strength
- * over the fill of `<body>` (`core/overlay/base.ts`). Its
- * backdrop can paint a scrim until the panel arrives. On iOS Chrome, a
- * scrim did not cover the band that
- * the on-screen keyboard uncovers as it moves, for one or two frames. The
+ * over the fill of `<body>` (`core/overlay/base.ts`). A drawer without a keyboard
+ * can use its backdrop instead. On iOS Chrome, a fixed scrim did not cover
+ * the band that the on-screen keyboard uncovers as it moves, for one or two frames. The
  * filter is a part of the page, so the band shows dim too. An overlay that the server
  * painted open keeps its scrim until its exit completes, so the server paint
  * does not change at hydration. An overlay in a container paints its scrim
@@ -239,7 +238,7 @@ export function Overlay({
 	dismissOnBackdrop = true,
 	surface = 'flat',
 	dimRef,
-	deferPageDim = false,
+	dim: strategy = 'page',
 	keyboard = 'follow',
 	children,
 	container: containerProp,
@@ -292,7 +291,7 @@ export function Overlay({
 		open,
 		backdrop && !scoped,
 		surface,
-		deferPageDim,
+		strategy === 'backdrop',
 	)
 
 	const setPanel = useComposedRefs<HTMLDivElement>(setFloating, mount, containerRef, ref)
@@ -337,6 +336,23 @@ export function Overlay({
 		close: () => onOpenChange(false),
 	})
 
+	// AnimatePresence keeps the last open class during an exit. If a second
+	// overlay takes the dim then, clear the old backdrop until the exit ends
+	// or the drawer opens again.
+	useLayoutEffect(() => {
+		const scrim = backdropRef.current
+
+		if (open || !dims || strategy !== 'backdrop' || !scrim) return
+
+		scrim.style.backgroundColor = 'transparent'
+		scrim.style.backdropFilter = 'none'
+
+		return () => {
+			scrim.style.backgroundColor = ''
+			scrim.style.backdropFilter = ''
+		}
+	}, [open, dims, strategy])
+
 	const scrimRef = useRef<OverlayDim | null>(null)
 
 	useLayoutEffect(() => {
@@ -374,12 +390,10 @@ export function Overlay({
 			rest: () => {
 				dim?.rest()
 
-				takePage?.()
-
 				arrive()
 			},
 		}
-	}, [floating, backdrop, dims, getDim, arrive, takePage])
+	}, [floating, backdrop, dims, getDim, arrive])
 
 	// The overlay absorbs the second tap of the double tap that opened it.
 	const absorb = useOverlayAbsorb(open)
@@ -555,8 +569,8 @@ export function Overlay({
  * hydration. `settle` ends this, at the end of the exit.
  *
  * A filter on a large page can take a full paint before the first step of
- * the slide. For a deferred entry, `takePage` replaces the scrim with the
- * page dim in one commit at arrival. The exit keeps that dim until it ends.
+ * the slide. A drawer can keep the dim on its backdrop. If a second
+ * overlay opens, `takePage` gives the stack one page dim through the exit.
  * @internal
  */
 function usePageDim(
@@ -564,7 +578,7 @@ function usePageDim(
 	open: boolean,
 	active: boolean,
 	surface: 'flat' | 'glass',
-	defer: boolean,
+	useBackdrop: boolean,
 ) {
 	const hydrated = useHydrated()
 
@@ -578,7 +592,7 @@ function usePageDim(
 	// not move a dim in progress. A scrim over a page that another overlay
 	// dims would dim that page twice.
 	const mount = useStableEvent((node: HTMLElement | null) => {
-		if (!node || !defer || phase !== 'pending') return
+		if (!node || !useBackdrop || phase !== 'pending') return
 
 		// A second overlay can mount in this commit, before it marks the page.
 		const alone = node.ownerDocument.querySelectorAll('[data-slot="overlay"]').length === 1

@@ -32,12 +32,12 @@ function countTurns(dims: readonly number[]) {
 }
 
 describe('Drawer swipe under reduced motion', () => {
-	it('dims the page from the start even when the drawer defers the dim for a slide', async () => {
+	it('dims the page from the start even when the drawer requests a backdrop', async () => {
 		const page = attach(document.createElement('main'))
 
 		renderUI(
 			<Drawer defaultOpen>
-				<DrawerPanel height="half" deferPageDim>
+				<DrawerPanel height="half" dim="backdrop">
 					<DrawerTitle>Swipe</DrawerTitle>
 				</DrawerPanel>
 			</Drawer>,
