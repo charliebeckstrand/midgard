@@ -9,23 +9,22 @@ import { subregionShapesQuery } from '../../queries/region-queries'
 import { loadSubregionMap } from './load-subregion-map'
 
 /**
- * Loads the subregion map of a region in the background while the Drawer shows
- * the region: the chunk of the map and the subregion shapes of the region. A
- * race of the region then draws its map with no wait for the network. A country
- * with no subregions has no such map, so it loads nothing.
+ * Load the map code and shapes together when the race offers a map. The
+ * overview hides the map in an Activity, so the map's own effects wait until
+ * it becomes visible. Other steps of the Drawer need neither download.
  *
  * Shapes that the page read on the server fill the entry with no read, as the
  * map does with them (`useSubregionShapes`). The preload can run before the map
  * mounts, so it must not read the shapes that the first paint drew.
  *
- * @param region - The region of the step, or `null` for a closed Drawer.
+ * @param region - The region of the race.
  * @param shapes - The shapes of the subregions that the page read on the server, or `null`.
  */
-export function usePreloadSubregionMap(region: Region | null, shapes: MapFeatureCollection | null) {
+export function usePreloadSubregionMap(region: Region, shapes: MapFeatureCollection | null) {
 	const queryClient = useQueryClient()
 
 	useEffect(() => {
-		if (region === null || COUNTRIES[region.country].subregion === null) return
+		if (COUNTRIES[region.country].subregion === null) return
 
 		void loadSubregionMap()
 

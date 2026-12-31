@@ -5,9 +5,10 @@ import { createElement as h } from 'react'
 import { seed } from 'shared/queries'
 import { describe, expect, it, vi } from 'vitest'
 import { fetchElectionRaces, fetchRace } from '../api/race-api'
-import { fetchSubregionResults } from '../api/region-api'
+import { fetchSubregionResults, fetchSubregionShapes } from '../api/region-api'
 import { ElectionDrawer } from '../components/election-drawer'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
+import { loadSubregionMap } from '../components/race-detail/load-subregion-map'
 import type { RaceSearchState } from '../components/race-search'
 import { RaceSearch, RaceSearchProvider, useRaceSearch } from '../components/race-search'
 import { BR_READER } from '../countries/br/reader'
@@ -48,7 +49,7 @@ vi.mock('../api/region-api', () => ({
 }))
 
 vi.mock('../components/race-detail/load-subregion-map', () => ({
-	loadSubregionMap: () => new Promise(() => {}),
+	loadSubregionMap: vi.fn(() => new Promise(() => {})),
 }))
 
 const midterms = findElection('2026', 'us', 'midterms')
@@ -726,6 +727,37 @@ describe('ElectionDrawer', () => {
 
 		expect(fetchRace).toHaveBeenCalledTimes(2)
 	})
+
+	it.each(['', '&office=house', '&county=13121', '&office=senate&county=13121'])(
+		'skips the map until the drawer shows a race from region=ga%s',
+		(suffix) => {
+			const path = '/2026/us/midterms?region=ga'
+
+			window.history.replaceState(null, '', path + suffix)
+
+			const client = new QueryClient()
+
+			const view = render(drawer(client))
+
+			expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+			expect(loadSubregionMap).not.toHaveBeenCalled()
+
+			expect(fetchSubregionShapes).not.toHaveBeenCalled()
+
+			act(() => {
+				window.history.pushState(null, '', `${path}&office=senate`)
+
+				view.rerender(drawer(client))
+			})
+
+			expect(screen.getByRole('radio', { name: 'Overview' })).toBeChecked()
+
+			expect(loadSubregionMap).toHaveBeenCalled()
+
+			expect(fetchSubregionShapes).toHaveBeenCalledTimes(1)
+		},
+	)
 
 	it('gives each office card of a state the address of the office, and moves in place on a plain click', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=ga')
