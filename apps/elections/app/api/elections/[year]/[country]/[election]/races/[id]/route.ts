@@ -1,7 +1,7 @@
 import { findElection } from '@/elections/registry'
 import type { ElectionParams } from '@/server/params'
 import { race } from '@/server/races'
-import { isKnownRace } from '@/server/results'
+import { findRaceEntry } from '@/server/results'
 import { readResult, resultHeaders } from '@/utilities/result-read'
 
 type Context = { params: Promise<ElectionParams & { id: string }> }
@@ -20,19 +20,18 @@ export async function GET(request: Request, { params }: Context) {
 
 	request.signal.throwIfAborted()
 
-	if (
-		election === undefined ||
-		!/^\d+$/.test(id) ||
-		!Number.isSafeInteger(raceId) ||
-		raceId < 1 ||
-		!(await isKnownRace(election, raceId))
-	) {
+	const entry =
+		election !== undefined && /^\d+$/.test(id) && Number.isSafeInteger(raceId) && raceId > 0
+			? await findRaceEntry(election, raceId)
+			: undefined
+
+	if (entry === undefined) {
 		return Response.json({ message: 'Unknown race' }, { status: 404 })
 	}
 
 	request.signal.throwIfAborted()
 
-	const read = await readResult(() => race(raceId))
+	const read = await readResult(() => race(entry))
 
 	request.signal.throwIfAborted()
 

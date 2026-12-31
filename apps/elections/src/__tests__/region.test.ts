@@ -76,10 +76,10 @@ describe('the first paint of a district map', () => {
 
 		if (!read) throw new Error('Missing race reader.')
 
-		vi.mocked(race).mockImplementationOnce(async (id) => {
+		vi.mocked(race).mockImplementationOnce(async (entry) => {
 			await last.promise
 
-			return read(id)
+			return read(entry)
 		})
 
 		return last

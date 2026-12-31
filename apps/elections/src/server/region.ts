@@ -33,11 +33,9 @@ export async function officeSubregions(
 	office: RegionOffice,
 	signal?: AbortSignal,
 ): Promise<RegionResult[]> {
-	const parts = await raceDetails(
-		office.entries,
-		async ({ raceId }) => (await race(raceId)).subregions,
-		{ signal },
-	)
+	const parts = await raceDetails(office.entries, async (entry) => (await race(entry)).subregions, {
+		signal,
+	})
 
 	const [only] = parts
 

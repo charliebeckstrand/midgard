@@ -55,6 +55,10 @@ A regional race must also give a string for the province.
 The province can name the state alone (`GA`) or include the country of the race (`BR-SP`).
 The reader ignores case and rejects a foreign prefix or an extra segment.
 
+For a race in the national results, the detail reader checks the country, state and full district code against the entry.
+A statewide race must have no district.
+The cache key includes the race id, country and place code.
+
 Brazil has one national race for the Senate and one for the governors, but each of the two gives only the votes of the parties.
 It names no candidate and no winner, so the reader of Brazil also reads the race of each state, and counts the seats from the winners there.
 The reader checks that each state returns the race that the aggregate names for it before it counts seats.

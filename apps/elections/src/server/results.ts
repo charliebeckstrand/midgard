@@ -52,18 +52,20 @@ export function officeRaces(results: readonly ContestResult[]): OfficeRaces[] {
 	return results.map(({ contest, entries }) => ({ contest, entries }))
 }
 
-/**
- * Whether a race id is a race of an election in civicAPI. The route of a race
- * asks it, so the route reads no race that the app does not show. The id of a
- * declared race names no race of civicAPI.
- */
-export async function isKnownRace(election: Election, id: number): Promise<boolean> {
-	const results = await electionResults(election)
+/** The entry that gives a civicAPI race its place in this election. Declared results have no civicAPI id. */
+export async function findRaceEntry(
+	election: Election,
+	id: number,
+): Promise<RaceEntry | undefined> {
+	for (const { contest, entries } of await electionResults(election)) {
+		if (contest.declared !== undefined) continue
 
-	return results.some(
-		({ contest, entries }) =>
-			contest.declared === undefined && entries.some((entry) => entry.raceId === id),
-	)
+		const entry = entries.find((entry) => entry.raceId === id)
+
+		if (entry !== undefined) return entry
+	}
+
+	return undefined
 }
 
 /**
@@ -90,7 +92,7 @@ export async function latestCalls(
 	const calls = await raceDetails(
 		called,
 		async (entry): Promise<RaceCall | null> => {
-			const read = await optionalRead(race(entry.raceId))
+			const read = await optionalRead(race(entry))
 
 			if (read === null) return null
 

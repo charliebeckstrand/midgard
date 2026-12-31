@@ -35,8 +35,8 @@ export async function subregionResults(
 
 	const races = await raceDetails(
 		entries,
-		async ({ raceId }): Promise<SubregionRace[]> => {
-			const read = await race(raceId)
+		async (entry): Promise<SubregionRace[]> => {
+			const read = await race(entry)
 
 			const result = read.subregions.find((held) => held.id === id)
 
@@ -44,7 +44,7 @@ export async function subregionResults(
 				? []
 				: [
 						{
-							raceId,
+							raceId: entry.raceId,
 							reporting: result.reporting,
 							candidates: result.candidates.slice(0, LEADERS),
 						},

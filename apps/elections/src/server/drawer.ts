@@ -70,13 +70,11 @@ export async function drawerSeed(
 
 	const entry = stepEntry(results, step)
 
-	const raceId = civicRaceId(entry)
-
-	if (entry === undefined || raceId === null) return null
+	if (entry === undefined || civicRaceId(entry) === null) return null
 
 	await connection()
 
-	const read = await optionalRead(readResult(() => race(raceId)))
+	const read = await optionalRead(readResult(() => race(entry)))
 
 	if (read === null || read.data.subregions.length > SEED_LIMIT) return null
 

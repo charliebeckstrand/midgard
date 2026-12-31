@@ -12,11 +12,15 @@ import * as places from '../server/subregions'
 
 vi.mock('../server/results', () => ({
 	electionResults: vi.fn(async () => []),
-	isKnownRace: vi.fn(async (_election: Election, id: number) => id === 87087),
+	findRaceEntry: vi.fn(async (_election: Election, id: number) =>
+		id === 87087 ? { raceId: id } : undefined,
+	),
 	officeRaces: vi.fn(() => ['races']),
 }))
 
-vi.mock('../server/races', () => ({ race: vi.fn(async (id: number) => ({ id })) }))
+vi.mock('../server/races', () => ({
+	race: vi.fn(async ({ raceId }: { raceId: number }) => ({ id: raceId })),
+}))
 
 const request = new Request('http://localhost')
 
@@ -147,7 +151,7 @@ it('gives a race of an election, and a 404 for a race or an election that it doe
 
 	const clock = vi.spyOn(Date, 'now').mockReturnValue(100)
 
-	vi.mocked(race, { partial: true }).mockImplementationOnce(async (id) => {
+	vi.mocked(race, { partial: true }).mockImplementationOnce(async ({ raceId: id }) => {
 		clock.mockReturnValue(200)
 
 		return { id }
