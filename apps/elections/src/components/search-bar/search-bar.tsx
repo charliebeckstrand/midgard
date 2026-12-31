@@ -11,7 +11,12 @@ import { Flex } from 'ui/structure/flex'
  * The bar of the search under a header: the header of an election, or the
  * header of the Drawer. It holds one field with no box of its own, and it has
  * the same height for each field, so the content under it stays in place when
- * the field changes. The place of the bar gives its borders.
+ * the field changes. The place of the bar gives its borders, and it insets the
+ * field with an element in the bar, not around it.
+ *
+ * The bar draws the focus ring of its field, from edge to edge. The ring has
+ * square corners and is inside the bar, so an edge of the page or of the Drawer
+ * does not clip it.
  *
  * A pick can change the field, such as a pick that shows another page. The
  * field that had the focus then goes away, and the bar takes the focus, so a
@@ -37,7 +42,12 @@ export function SearchBar({ children }: { children: ReactNode }) {
 			role="search"
 			tabIndex={-1}
 			align="center"
-			className={cn('h-12', FOCUS_RING, 'focus-visible:-outline-offset-2')}
+			className={cn(
+				'h-12',
+				FOCUS_RING,
+				'rounded-none focus-visible:-outline-offset-2',
+				'has-focus-visible:-outline-offset-2 has-focus-visible:outline-2 has-focus-visible:outline-focus-600 has-focus-visible:focus-hue dark:has-focus-visible:outline-focus-500',
+			)}
 			onFocus={() => {
 				focused.current = true
 			}}
@@ -57,18 +67,12 @@ export type SearchBarFieldProps = {
 }
 
 /**
- * One field of a {@link SearchBar}. The control draws no frame (`bare`), so the
- * field draws its focus ring, inside the bar. The padding at each side gives the
- * ring its room, and the margin takes it back, so the text stays in line with
- * the header.
+ * One field of a {@link SearchBar}, as tall as the bar. The control draws no
+ * frame (`bare`), so the bar draws its focus ring.
  */
 export function SearchBarField({ children }: SearchBarFieldProps) {
 	return (
-		<div
-			className={cn(
-				'-mx-2 h-full min-w-0 flex-1 rounded-sm px-2 has-disabled:opacity-50 has-focus-visible:-outline-offset-2 has-focus-visible:outline-2 has-focus-visible:outline-focus-600 has-focus-visible:focus-hue dark:has-focus-visible:outline-focus-500',
-			)}
-		>
+		<div className="h-full has-disabled:opacity-50">
 			<Control variant="bare" className="h-full">
 				{children}
 			</Control>

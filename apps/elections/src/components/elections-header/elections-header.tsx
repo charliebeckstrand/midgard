@@ -102,9 +102,11 @@ export function ElectionsHeader({ crumbs, search, bar }: ElectionsHeaderProps) {
 
 			{bar == null ? null : (
 				<div className={LINE}>
-					<Container width="lg" padding="lg">
-						<SearchBar>{bar}</SearchBar>
-					</Container>
+					<SearchBar>
+						<Container width="lg" padding="lg" className="min-w-0">
+							{bar}
+						</Container>
+					</SearchBar>
 				</div>
 			)}
 		</>
