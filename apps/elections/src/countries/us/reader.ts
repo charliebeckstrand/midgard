@@ -6,6 +6,7 @@ import {
 	foldName,
 	list,
 	raceDay,
+	raceUpdate,
 	readCandidates,
 	readRegionRace,
 	record,
@@ -116,7 +117,7 @@ function readNationalRace(id: number, value: unknown): NationalRace {
 	return {
 		id,
 		day: raceDay(raw.election_date),
-		updated: text(raw.last_updated, 'race.last_updated'),
+		updated: raceUpdate(raw.last_updated),
 		parties: readParties(raw.candidates),
 		whole: null,
 		regions: Object.entries(record(raw.region_results, 'race.region_results')).map(

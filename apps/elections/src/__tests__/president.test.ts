@@ -58,6 +58,12 @@ afterEach(() => {
 })
 
 describe('the reader of the president of Brazil', () => {
+	it('rejects a malformed update time in a presidential race', () => {
+		const raw = { ...firstRound, last_updated: 'yesterday' }
+
+		expect(() => BR_READER.readNationalRace(130870, raw, [])).toThrow('race.last_updated')
+	})
+
 	it('reads each state from the aggregate, and needs no other race', () => {
 		expect(BR_READER.regionRaceIds(firstRound)).toEqual([])
 

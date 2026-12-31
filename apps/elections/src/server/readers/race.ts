@@ -3,7 +3,7 @@ import { findRegionById } from '../../elections/regions'
 import type { Candidate } from '../../types'
 import { isCounting } from '../../utilities/race-math'
 import type { Json, RowPlace } from './fields'
-import { percent, raceTime, readCandidates, readSubregions, record, text } from './fields'
+import { percent, raceTime, raceUpdate, readCandidates, readSubregions, record } from './fields'
 import type { CountryReader } from './types'
 
 /** What the reader of one race needs to know of a country. */
@@ -74,7 +74,7 @@ export function createRaceReader(rules: RaceRules): CountryReader['readRace'] {
 			id,
 			special: rules.special(raw),
 			reporting,
-			updated: text(raw.last_updated, 'race.last_updated'),
+			updated: raceUpdate(raw.last_updated),
 			pollsClose: raceTime(raw.polls_close, region.zone),
 			calledAt: raceTime(raw.called_at, region.zone),
 			candidates,
