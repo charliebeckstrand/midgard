@@ -1,4 +1,4 @@
-import type { Album, Release, Track } from '../types'
+import type { Album, Release } from '../types'
 import { singleId } from '../utilities/is-id'
 import { readBarcode } from '../utilities/read-barcode'
 import { askDiscogs } from './discogs-client'
@@ -105,30 +105,31 @@ export async function getAlbum(id: string): Promise<Album | null> {
 	return album ? { ...album, id, pressings: results.map(readPressing) } : null
 }
 
-/** The tracks of an album, or none for an id that is that of a pressing. */
-async function getAlbumTracks(id: string): Promise<Track[]> {
-	if (singleId(id) !== undefined) return []
+/** How long the server keeps a pressing or the tracks of a master, in milliseconds. The terms of Discogs allow six hours. */
+const RELEASE_SPAN = 60 * 60 * 1000
 
+const getPressing = remember(RELEASE_SPAN, async (id) => {
+	const answer = (await askDiscogs(`releases/${id}`)) as ReleaseJson | null
+
+	return answer === null ? null : readRelease(answer)
+})
+
+const getMasterTracks = remember(RELEASE_SPAN, async (id) => {
 	const master = (await askDiscogs(`masters/${id}`)) as Pick<ReleaseJson, 'tracklist'> | null
 
 	return readTracks(master?.tracklist)
-}
-
-/** How long the server keeps a release, in milliseconds. The terms of Discogs allow six hours. */
-const RELEASE_SPAN = 60 * 60 * 1000
+})
 
 /**
- * One pressing with its tracks and its cover, or `null` for no such release. A
- * pressing that lists no track has those of its album.
+ * One pressing with its tracks and its cover, or `null` for no such release.
+ * Pressings that list no tracks share the tracks of their master. Keep the
+ * reads separate so that a later pressing does not extend the life of those tracks.
  */
-export const getRelease = remember(RELEASE_SPAN, async (id): Promise<Release | null> => {
-	const answer = (await askDiscogs(`releases/${id}`)) as ReleaseJson | null
+export async function getRelease(id: string): Promise<Release | null> {
+	const release = await getPressing(id)
 
-	if (answer === null) return null
+	if (release === null || release.tracks.length > 0 || singleId(release.albumId) !== undefined)
+		return release
 
-	const release = readRelease(answer)
-
-	if (release.tracks.length > 0) return release
-
-	return { ...release, tracks: await getAlbumTracks(release.albumId) }
-})
+	return { ...release, tracks: await getMasterTracks(release.albumId) }
+}

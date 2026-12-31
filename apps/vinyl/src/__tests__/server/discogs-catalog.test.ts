@@ -31,12 +31,16 @@ const release = (fields: object) => ({
 	...fields,
 })
 
+const tracks = (title: string) => ({
+	tracklist: [{ position: 'A1', type_: 'track', title, duration: '' }],
+})
+
 let catalog: typeof CatalogModule
 
 beforeEach(async () => {
 	ask.mockReset().mockResolvedValue({ results: [] })
 
-	// Each test starts with an empty cache of searches and releases.
+	// Each test starts with empty caches for searches, releases and tracks.
 	vi.resetModules()
 
 	catalog = await import('../../server/discogs-catalog')
@@ -227,6 +231,73 @@ it('takes the tracks of the album for a release that lists none, and keeps the a
 	await catalog.getRelease('9')
 
 	expect(ask).toHaveBeenCalledTimes(2)
+})
+
+it('shares a master read across pressings and keeps their own tracks first', async () => {
+	ask.mockImplementation(async (path) => {
+		if (path.startsWith('masters/')) return tracks(path)
+		if (path === 'releases/3') return release({ id: 3, master_id: 30 })
+		if (path === 'releases/4') return release({ id: 4, master_id: 90, ...tracks('Own') })
+		if (path === 'releases/5') return release({ id: 5 })
+
+		return release({ id: Number(path.split('/')[1]), master_id: 90 })
+	})
+
+	const pressings = await Promise.all(['1', '2', '3', '4', '5'].map((id) => catalog.getRelease(id)))
+
+	expect(pressings.map((one) => one?.tracks[0]?.title)).toEqual([
+		'masters/90',
+		'masters/90',
+		'masters/30',
+		'Own',
+		undefined,
+	])
+
+	expect(ask).toHaveBeenCalledTimes(7)
+})
+
+it('expires the tracks an hour after the master read, even for a later pressing', async () => {
+	vi.useFakeTimers({ toFake: ['Date'], now: 0 })
+
+	onTestFinished(() => void vi.useRealTimers())
+
+	ask.mockImplementation(async (path) =>
+		path === 'masters/90'
+			? tracks(Date.now() === 0 ? 'Original' : 'Updated')
+			: release({ id: Number(path.split('/')[1]), master_id: 90 }),
+	)
+
+	await catalog.getRelease('1')
+
+	vi.setSystemTime(3_599_999)
+
+	expect((await catalog.getRelease('2'))?.tracks[0]?.title).toBe('Original')
+
+	vi.setSystemTime(3_600_000)
+
+	expect((await catalog.getRelease('2'))?.tracks[0]?.title).toBe('Updated')
+
+	expect(ask.mock.calls.map(([path]) => path)).toEqual([
+		'releases/1',
+		'masters/90',
+		'releases/2',
+		'masters/90',
+	])
+})
+
+it('retries a failed master read without another read of the pressing', async () => {
+	ask
+		.mockResolvedValueOnce(release({ master_id: 90 }))
+		.mockRejectedValueOnce(new Error('down'))
+		.mockImplementation(async (path) =>
+			path === 'masters/90' ? tracks('Recovered') : release({ master_id: 90 }),
+		)
+
+	await expect(catalog.getRelease('1')).rejects.toThrow('down')
+
+	expect((await catalog.getRelease('1'))?.tracks[0]?.title).toBe('Recovered')
+
+	expect(ask.mock.calls.map(([path]) => path)).toEqual(['releases/1', 'masters/90', 'masters/90'])
 })
 
 it('gives nothing for a release or an album that does not exist', async () => {
