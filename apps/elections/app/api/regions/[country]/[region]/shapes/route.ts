@@ -16,12 +16,14 @@ const DAY = 86_400
  * for the map of the Drawer. The atlas of all of them is too large for the
  * browser, so the browser asks for the shapes of one region here.
  */
-export async function GET(_request: Request, { params }: Context) {
+export async function GET(request: Request, { params }: Context) {
 	const { country, region: key } = await params
 
 	const region = isCountryCode(country) ? findRegion(country, key) : undefined
 
 	if (region === undefined) return Response.json({ message: 'Unknown region' }, { status: 404 })
+
+	request.signal.throwIfAborted()
 
 	return new Response(subregionShapes(region), {
 		headers: {

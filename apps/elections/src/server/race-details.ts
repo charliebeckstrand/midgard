@@ -30,5 +30,8 @@ export async function raceDetails<Entry, T>(
 
 	await Promise.all(Array.from({ length: Math.min(entries.length, concurrency) }, worker))
 
+	// The last reads can finish after cancellation with no next entry to check.
+	signal?.throwIfAborted()
+
 	return results
 }

@@ -144,6 +144,47 @@ it.each([
 	},
 )
 
+it('skips the search response if the browser cancels during the national read', async () => {
+	const controller = new AbortController()
+
+	vi.mocked(nationalRace).mockImplementationOnce(async () => {
+		controller.abort()
+
+		return senateResult
+	})
+
+	const pending = new Request(request, { signal: controller.signal })
+
+	await expect(races(pending, { params: Promise.resolve(params) })).rejects.toMatchObject({
+		name: 'AbortError',
+	})
+})
+
+it.each([
+	['a race', detail],
+	['a single-race map', map],
+] as const)(
+	'skips the response for %s if the browser cancels during the last read',
+	async (_, read) => {
+		const controller = new AbortController()
+		const pending = new Request(request, { signal: controller.signal })
+
+		vi.mocked(race).mockImplementationOnce(async () => {
+			controller.abort()
+
+			return georgia
+		})
+
+		const route = { ...params, region: 'ga', office: 'senate', id: '87087' }
+
+		await expect(read(pending, { params: Promise.resolve(route) })).rejects.toMatchObject({
+			name: 'AbortError',
+		})
+
+		expect(race).toHaveBeenCalledExactlyOnceWith(87087)
+	},
+)
+
 it.each(['x', '0', '-1', '87087.5', '87087.0', '87087e0', '0x1542f', '9007199254740992'])(
 	'rejects race ID %s before any result read',
 	async (id) => {
