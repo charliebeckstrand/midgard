@@ -5,11 +5,11 @@ import type { ReleaseJson, ResultJson } from './discogs-reader'
 import {
 	byOwners,
 	byRelevance,
-	namesEach,
 	readAlbums,
 	readPressing,
 	readRelease,
 	readTracks,
+	scoredResults,
 	searchWords,
 	singleId,
 } from './discogs-reader'
@@ -60,11 +60,13 @@ export async function searchAlbums(text: string): Promise<Album[]> {
 
 	const found = await searchText(query)
 
+	const scored = scoredResults(found, words)
+
 	const shorter = query.split(/\s+/).slice(0, -1).join(' ')
 
 	// One word with a sign in it, such as `blink-182`, has no shorter text with a word.
-	if (searchWords(shorter).length === 0 || found.some((result) => namesEach(result, words))) {
-		return readAlbums(byRelevance(found, words))
+	if (searchWords(shorter).length === 0 || scored.some(({ named }) => named === words.length)) {
+		return readAlbums(byRelevance(scored))
 	}
 
 	// Discogs finds whole words only, and a search does not wait for the end of the last word.
@@ -75,7 +77,7 @@ export async function searchAlbums(text: string): Promise<Album[]> {
 
 	const extra = others.filter(({ id }) => !seen.has(id))
 
-	return readAlbums(byRelevance([...found, ...extra], words))
+	return readAlbums(byRelevance([...scored, ...scoredResults(extra, words)]))
 }
 
 /** The vinyl pressings of one album, those that most people have first, or `null` for no such album. */

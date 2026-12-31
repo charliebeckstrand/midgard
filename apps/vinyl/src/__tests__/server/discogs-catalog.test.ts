@@ -56,6 +56,26 @@ it('searches without the last word when nothing names each word, because that wo
 	])
 })
 
+it('ranks both searches by the original words and keeps the search order for ties', async () => {
+	const full = [
+		result(4, 'Radiohead - Kid A'),
+		result(2, 'Muse - Drones', { community: { have: 100 } }),
+	]
+
+	const shorter = [
+		result(1, 'Radiohead - The Bends', { community: { have: 0 } }),
+		result(3, 'Radiohead - In Rainbows'),
+	]
+
+	ask.mockImplementation(async (_, request) => ({
+		results: request?.search?.q === 'radiohead' ? shorter : full,
+	}))
+
+	const albums = await searchAlbums('radiohead rainb')
+
+	expect(albums.map(({ id }) => id)).toEqual(['30', '40', '10', '20'])
+})
+
 it('keeps each pressing once when the shorter search finds the same release', async () => {
 	const first = result(1, 'Radiohead - Kid A', { community: { have: 9 } })
 

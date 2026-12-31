@@ -196,9 +196,13 @@ export type ResultJson = {
 	community?: { have: number }
 }
 
+function compareOwners(one: ResultJson, other: ResultJson): number {
+	return (other.community?.have ?? 0) - (one.community?.have ?? 0)
+}
+
 /** The results that most people have first. The first results of Discogs are often records with few owners. */
 export function byOwners(results: readonly ResultJson[]): ResultJson[] {
-	return results.toSorted((one, other) => (other.community?.have ?? 0) - (one.community?.have ?? 0))
+	return results.toSorted(compareOwners)
 }
 
 /** The words of a text, without accents and signs, so that `beyonce` finds `Beyoncé`. */
@@ -215,20 +219,25 @@ function countNamed({ title, catno = '' }: ResultJson, words: readonly string[])
 	return words.filter((word) => own.some((one) => one.startsWith(word))).length
 }
 
-/** Whether a result names each of `words`. */
-export function namesEach(result: ResultJson, words: readonly string[]): boolean {
-	return countNamed(result, words) === words.length
+type ScoredResult = { result: ResultJson; named: number }
+
+/** Count the matches once for both the decision to search again and the order of the results. */
+export function scoredResults(
+	results: readonly ResultJson[],
+	words: readonly string[],
+): ScoredResult[] {
+	return results.map((result) => ({ result, named: countNamed(result, words) }))
 }
 
 /**
- * The results that name the most of `words` first, and of those, the ones that
- * most people have. Discogs also finds a word in the tracks, the credits, and
- * the notes, so a popular album can match with another title and artist.
+ * The results that name the most search words first, and of those, the ones
+ * that most people have. Discogs also finds a word in the tracks, the credits,
+ * and the notes, so a popular album can match with another title and artist.
  */
-export function byRelevance(results: readonly ResultJson[], words: readonly string[]) {
-	const named = new Map(results.map((result) => [result, countNamed(result, words)]))
-
-	return byOwners(results).toSorted((one, other) => (named.get(other) ?? 0) - (named.get(one) ?? 0))
+export function byRelevance(results: readonly ScoredResult[]): ResultJson[] {
+	return results
+		.toSorted((one, other) => other.named - one.named || compareOwners(one.result, other.result))
+		.map(({ result }) => result)
 }
 
 /** The part of an id that tells a pressing with no album from an album. */

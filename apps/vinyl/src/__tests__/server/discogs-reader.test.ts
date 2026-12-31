@@ -7,6 +7,7 @@ import {
 	readCredit,
 	readRelease,
 	readTracks,
+	scoredResults,
 	searchWords,
 } from '../../server/discogs-reader'
 
@@ -194,7 +195,7 @@ describe('readAlbums', () => {
 
 describe('byRelevance', () => {
 	it('puts a result that names the words before a popular one, then the one with more owners', () => {
-		expect(byRelevance(RESULTS, ['chev']).map(({ id }) => id)).toEqual([3, 2, 1])
+		expect(byRelevance(scoredResults(RESULTS, ['chev'])).map(({ id }) => id)).toEqual([3, 2, 1])
 	})
 })
 
