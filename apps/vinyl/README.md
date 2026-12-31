@@ -238,7 +238,10 @@ It also takes the number out of a name such as `Harbor (2)`.
 A search asks for vinyl releases only, and groups them by album.
 It does not ask for albums, because Discogs gives an album the format of its main release, which can be a CD.
 Each release is one pressing.
-When the search tries again without the last word, it keeps each pressing once, even if both searches find it.
+A search for the full text can share a read in progress for the same text.
+If no result names all the words, the search can try again without the last word.
+For this shorter text, the server can use a read that started less than 10 seconds ago.
+The search ranks the results by the full text and keeps each pressing once.
 A separate request for one album returns at most 100 pressings, those that most people own first.
 
 One field takes a title, an artist, a barcode, or the number on the spine.
