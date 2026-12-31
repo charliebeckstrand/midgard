@@ -6,10 +6,13 @@ import type { ReactNode, RefObject } from 'react'
 import {
 	lazy,
 	memo,
+	startTransition,
+	useCallback,
 	useDeferredValue,
 	useEffect,
 	useEffectEvent,
 	useLayoutEffect,
+	useOptimistic,
 	useRef,
 	useState,
 } from 'react'
@@ -242,7 +245,18 @@ export function Collection({
 
 	const address = useCollectionAddress()
 
-	const openId = useSearchParams().get('record')
+	const [openId, showRecord] = useOptimistic(useSearchParams().get('record'))
+
+	// Start the drawer on the click. When Next finishes the history step, the address takes over.
+	const openRecord = useCallback(
+		(id: string) => {
+			startTransition(() => {
+				showRecord(id)
+				address.openRecord(id)
+			})
+		},
+		[address, showRecord],
+	)
 
 	const page = useRef<HTMLDivElement>(null)
 
@@ -262,6 +276,7 @@ export function Collection({
 				records={records}
 				folders={folders}
 				address={address}
+				openRecord={openRecord}
 				shareId={shareId}
 			/>
 		</div>
@@ -272,6 +287,7 @@ type CollectionBodyProps = {
 	page: RefObject<HTMLDivElement | null>
 	records: VinylRecord[]
 	folders: VinylFolder[]
+	openRecord: (id: string) => void
 	address: ReturnType<typeof useCollectionAddress>
 	shareId?: string
 }
@@ -282,11 +298,12 @@ const CollectionBody = memo(function CollectionBody({
 	records,
 	folders,
 	address,
+	openRecord,
 	shareId,
 }: CollectionBodyProps) {
 	const isShared = useSharedId() !== undefined
 
-	const { filter, recordHref, openRecord, showFiltered, showAll } = address
+	const { filter, recordHref, showFiltered, showAll } = address
 
 	const { settings } = useCollectionSettings()
 
