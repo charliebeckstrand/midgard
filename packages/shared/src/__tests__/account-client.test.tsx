@@ -135,8 +135,10 @@ describe('AccountClient', () => {
 	it('keeps the passkeys when a removal lands while the profile tab shows', async ({ signal }) => {
 		const { client, passkeys, respond } = await startPasskeyRemoval(2)
 
-		// The cache drops a seeded query with no reader on a timer with a delay of zero.
+		// Switch from the dialog frames to the zero-delay timer that drops a
+		// seeded query with no reader.
 		signal.throwIfAborted()
+		vi.useRealTimers()
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
 		fireEvent.click(screen.getByRole('tab', { name: 'Profile' }))
@@ -215,7 +217,7 @@ describe('AccountClient', () => {
 	})
 
 	it('confirms a sign-out everywhere else in the neutral color, and a removal in red', async () => {
-		renderAccount()
+		renderWithDialogFrames()
 
 		/** Opens a confirmation, and gives the classes of its confirm button. */
 		const confirmClass = async (button: string, confirm: string) => {
@@ -375,14 +377,19 @@ describe('AccountClient', () => {
 		}
 	}
 
+	/** Drives panel animations in waitForClose. Gateway and query timers stay real. */
+	function renderWithDialogFrames(options?: Options) {
+		vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+
+		return renderAccount(options)
+	}
+
 	/** Waits for the panel to leave before the next press on the page. */
 	async function waitForClose(panel: HTMLElement, role: 'dialog' | 'alertdialog') {
 		await waitFor(async () => {
-			if (vi.isFakeTimers()) {
-				await act(async () => {
-					vi.runAllTimers()
-				})
-			}
+			await act(async () => {
+				vi.runAllTimers()
+			})
 
 			expect(panel.isConnected).toBe(false)
 		})
@@ -391,11 +398,7 @@ describe('AccountClient', () => {
 	}
 
 	async function editDetails(values: { name?: string; email?: string }) {
-		// The panel leaves on an animation frame. Keep the gateway and the
-		// query client on real timers while the test drives the frames.
-		vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
-
-		renderAccount({ name: 'Ann', tab: 'profile' })
+		renderWithDialogFrames({ name: 'Ann', tab: 'profile' })
 
 		const details = await openForm('Edit your details')
 
@@ -692,7 +695,7 @@ describe('AccountClient', () => {
 			}),
 		)
 
-		renderAccount({ hasPassword: false })
+		renderWithDialogFrames({ hasPassword: false })
 
 		const panel = await addPassword()
 
@@ -732,7 +735,7 @@ describe('AccountClient', () => {
 			{ id: '2', name: 'Two', created_at: '2026-02-01T00:00:00Z', last_used_at: null },
 		].slice(0, count)
 
-		const { client } = renderAccount({ passkeys })
+		const { client } = renderWithDialogFrames({ passkeys })
 
 		screen.getByRole('button', { name: 'Remove One' }).focus()
 
@@ -823,7 +826,7 @@ describe('AccountClient', () => {
 			'DELETE /auth/account/password': () => new Response(null, { status: 204 }),
 		})
 
-		const { refreshWith } = renderAccount({
+		const { refreshWith } = renderWithDialogFrames({
 			hasPassword: false,
 			passkeys: [{ id: '1', created_at: '2026-01-01T00:00:00Z' }] as Passkey[],
 		})
@@ -869,7 +872,7 @@ describe('AccountClient', () => {
 			vi.fn(() => new Promise(() => {})),
 		)
 
-		const { refreshWith } = renderAccount({
+		const { refreshWith } = renderWithDialogFrames({
 			passkeys: [{ id: '1', created_at: '2026-01-01T00:00:00Z' }] as Passkey[],
 		})
 
