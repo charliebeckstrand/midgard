@@ -16,7 +16,13 @@ import {
 import type { Seed } from 'shared/queries'
 import { Button } from 'ui/button'
 import { cn } from 'ui/core'
-import { useA11yAnnouncements, useIdleLoad, useIntentLoad, useMediaQuery } from 'ui/hooks'
+import {
+	useA11yAnnouncements,
+	useHydrated,
+	useIdleLoad,
+	useIntentLoad,
+	useMediaQuery,
+} from 'ui/hooks'
 import type { GridHandle } from 'ui/modules/grid'
 import { MotionRoot } from 'ui/primitives/motion'
 import { Flex } from 'ui/structure/flex'
@@ -127,10 +133,22 @@ function OpenRecord({ page, ...props }: OpenRecordProps) {
 	return module && <module.RecordDrawer {...props} />
 }
 
+/** The server and the first hydration render leave the choice of list to CSS. */
+function usePhoneList(): boolean | undefined {
+	// Rotation can also request the lazy Grid. Keep the phone rows until it is ready.
+	const hydrated = useHydrated()
+	const narrow = useMediaQuery('(width < 40rem)')
+	const phone = useDeferredValue(hydrated ? narrow : undefined)
+
+	useIdleLoad(phone === false ? loadGrid : null)
+
+	return phone
+}
+
 /** Props for {@link ShownRecords}. */
 type ShownRecordsProps = Omit<RecordWallProps & RecordGridProps, 'section'> & {
 	inList: boolean
-	phone: boolean
+	phone: boolean | undefined
 	sort: SortKey
 }
 
@@ -155,21 +173,32 @@ function ShownRecords({ inList, phone, sort, recordHref, ...props }: ShownRecord
 					selection && 'pointer-coarse:select-none [-webkit-touch-callout:none]',
 				)}
 			>
-				{inList && phone ? (
-					<PhoneList
-						records={records}
-						section={section}
-						selection={selection}
-						onOpen={props.onOpen}
-					/>
-				) : inList ? (
+				{/* CSS selects the first list. Keep its rows when the browser reports the width. */}
+				{inList && phone !== false && (
+					<div className={cn('contents', phone === undefined && 'sm:hidden')}>
+						<PhoneList
+							records={records}
+							section={section}
+							selection={selection}
+							onOpen={props.onOpen}
+						/>
+					</div>
+				)}
+				{inList && !phone && (
 					// The page takes the height of the screen, so many rows scroll under the headers.
 					// The foot of the page has the space under the rows.
 					// A cell has its own padding from `sm`, so the covers line up with the bar.
-					<div data-view="list" className="flex min-h-0 flex-col px-6 sm:px-4">
+					<div
+						data-view="list"
+						className={cn(
+							'flex min-h-0 flex-col px-6 sm:px-4',
+							phone === undefined && 'max-sm:hidden',
+						)}
+					>
 						<RecordGrid {...props} section={section} />
 					</div>
-				) : (
+				)}
+				{!inList && (
 					<RecordWall
 						records={records}
 						section={section}
@@ -279,10 +308,7 @@ const CollectionBody = memo(function CollectionBody({
 
 	const keepPlace = useKeptPlace(page, grid, shown, inList)
 
-	// Rotation can also request the lazy Grid. Keep the phone rows until it is ready.
-	const phone = useDeferredValue(useMediaQuery('(width < 40rem)'))
-
-	useIdleLoad(phone ? null : loadGrid)
+	const phone = usePhoneList()
 
 	const selectionPage = JSON.stringify([address.artistId, address.folderId, filter])
 
