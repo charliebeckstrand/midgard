@@ -13,7 +13,11 @@ function withAtlases(atlases: Atlases) {
 	}
 }
 
-/** Keep server rendering and let Next preload the chunk of the country the page draws. */
+/**
+ * Next can preload the atlas when the server renders the map. Leave out
+ * `loading` so the App Router adds no local Suspense boundary. A transition
+ * then keeps the previous page visible until the new atlas arrives.
+ */
 export const ATLAS_LOADERS = {
 	br: dynamic<AtlasProps>(() =>
 		import('./br/atlas').then(({ BR_ATLAS }) => withAtlases([BR_ATLAS])),
