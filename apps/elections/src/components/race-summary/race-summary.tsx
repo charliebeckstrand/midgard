@@ -1,6 +1,5 @@
 'use client'
 
-import { Avatar } from 'ui/avatar'
 import { Badge } from 'ui/badge'
 import { Odometer } from 'ui/odometer'
 import { useIntl } from 'ui/primitives/intl'
@@ -10,7 +9,7 @@ import { Stack } from 'ui/structure/stack'
 import { Swatch } from 'ui/swatch'
 import { Text } from 'ui/text'
 import type { Candidate } from '../../types'
-import { SHARE_DIGITS, initials, percentText } from '../../utilities/race-math'
+import { SHARE_DIGITS, percentText } from '../../utilities/race-math'
 import { PercentOdometer } from '../percent-odometer'
 import { IncumbentMark, ReportingRow, WinnerMark } from './reporting-row'
 
@@ -26,10 +25,10 @@ export type RaceSummaryProps = {
 	 */
 	rows?: number | 'all'
 	/**
-	 * Shows each candidate in full: an avatar, the mark of an incumbent, the
-	 * party, and the votes. The page of a race for the whole country sets it
-	 * on RaceSummary. The Drawer sets it on CandidateList for the overview
-	 * of a race and for a subregion.
+	 * Shows each candidate in full: the mark of an incumbent, the party as a
+	 * badge in place of the swatch, and the votes. The page of a race for the
+	 * whole country sets it on RaceSummary. The Drawer sets it on CandidateList
+	 * for the overview of a race and for a subregion.
 	 * @defaultValue false
 	 */
 	detail?: boolean
@@ -47,11 +46,7 @@ function CandidateRow({ candidate, detail }: { candidate: Candidate; detail: boo
 	return (
 		<Stack gap="sm" role="listitem">
 			<Flex gap="md">
-				{detail ? (
-					<Avatar initials={initials(candidate.name)} color={candidate.slot} variant="soft" />
-				) : (
-					<Swatch color={candidate.slot} label={candidate.party} />
-				)}
+				{detail ? null : <Swatch color={candidate.slot} label={candidate.party} />}
 
 				{/* The party always sits under the name, so each row has the same shape. */}
 				<Stack gap="xs" flex="1" className="min-w-0">

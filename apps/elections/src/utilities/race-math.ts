@@ -217,21 +217,6 @@ function nameWords(name: string): string[] {
 }
 
 /**
- * The initials of a candidate for an avatar, such as `JO` for Jon Ossoff, or
- * `NB` for Nick Begich III. A word that does not start with a letter, such as
- * a nickname in quotes, gives no initial.
- */
-export function initials(name: string): string {
-	const words = nameWords(name).filter((word) => /^\p{L}/u.test(word))
-
-	const first = words[0]?.charAt(0) ?? ''
-
-	const last = words.length > 1 ? (words.at(-1)?.charAt(0) ?? '') : ''
-
-	return `${first}${last}`.toUpperCase()
-}
-
-/**
  * The decimals of the share of a candidate on each screen. Two decimals show
  * the gap of a close race, where one decimal can show two equal shares.
  */

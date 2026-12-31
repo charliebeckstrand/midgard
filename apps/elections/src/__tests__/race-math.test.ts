@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { Candidate } from '../types'
 import {
 	delegation,
-	initials,
 	isCalled,
 	lead,
 	marginLabel,
@@ -118,19 +117,7 @@ describe('race math', () => {
 		})
 	})
 
-	it('reads the initials and the surname of a name past its suffix and its nickname', () => {
-		expect(initials('Jon Ossoff')).toBe('JO')
-
-		expect(initials('Nick Begich III')).toBe('NB')
-
-		expect(initials('Thomas Kean Jr.')).toBe('TK')
-
-		expect(initials('Henry J. Ward, III')).toBe('HW')
-
-		expect(initials('James C. "Jim" McDermott')).toBe('JM')
-
-		expect(initials('Ángel Pérez')).toBe('ÁP')
-
+	it('reads the surname of a name past its suffix', () => {
 		expect(surname('Nick Begich III')).toBe('Begich')
 
 		expect(surname('Stewart Cathey, Jr.')).toBe('Cathey')
