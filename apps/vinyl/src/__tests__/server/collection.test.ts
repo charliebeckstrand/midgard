@@ -139,6 +139,45 @@ describe('the lists that the server keeps for the owner', () => {
 		expect(readRecords).toHaveBeenCalledTimes(2)
 	})
 
+	it('share each refresh across two tabs until the read ends', async () => {
+		await collection.readOwnCollection('ada')
+
+		vi.mocked(readRecords).mockResolvedValue([added])
+		vi.mocked(readFolders).mockResolvedValue([])
+
+		const refresh = () => Promise.all([collection.refreshRecords(), collection.refreshFolders()])
+
+		const lists = [[added], []]
+
+		expect(await Promise.all([refresh(), refresh()])).toEqual([lists, lists])
+
+		expect(readRecords).toHaveBeenCalledTimes(2)
+
+		expect(readFolders).toHaveBeenCalledTimes(2)
+
+		await refresh()
+
+		expect(readRecords).toHaveBeenCalledTimes(3)
+
+		expect(readFolders).toHaveBeenCalledTimes(3)
+	})
+
+	it('start new reads after a write even while a refresh is in progress', async () => {
+		const earlier = collection.refreshRecords()
+
+		collection.forgetOwnCollection()
+
+		vi.mocked(readRecords).mockResolvedValue([added])
+
+		expect(await collection.refreshRecords()).toEqual([added])
+
+		expect(await earlier).toEqual([record])
+
+		expect((await collection.readOwnCollection('ada'))?.records.data).toEqual([added])
+
+		expect(readRecords).toHaveBeenCalledTimes(2)
+	})
+
 	it('are those of the last read of the browser, after which no page reads them again', async () => {
 		await collection.readOwnCollection('ada')
 

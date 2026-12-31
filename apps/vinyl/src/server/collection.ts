@@ -54,18 +54,14 @@ export function forgetOwnCollection(): void {
 	rememberFolders.forget()
 }
 
-/** The records from a new read, which the server then keeps. */
+/** The records from the read in progress or a new read. */
 export async function refreshRecords(): Promise<VinylRecord[]> {
-	rememberRecords.forget()
-
-	return (await rememberRecords('')).data
+	return (await rememberRecords('', 'refresh')).data
 }
 
-/** The folders from a new read, which the server then keeps. */
+/** The folders from the read in progress or a new read. */
 export async function refreshFolders(): Promise<VinylFolder[]> {
-	rememberFolders.forget()
-
-	return (await rememberFolders('')).data
+	return (await rememberFolders('', 'refresh')).data
 }
 
 /** A collection as its owner sees it, with the time of the read of each list (see {@link seedPage}). */

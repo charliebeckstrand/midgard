@@ -59,3 +59,47 @@ it('reads again after a read that fails', async () => {
 
 	expect(await get('a')).toBe('up')
 })
+
+it('shares a refresh with a read of the same key and keeps the other keys', async () => {
+	const read = vi.fn(async (key: string) => key)
+
+	const get = remember(1000, read)
+
+	await get('b')
+
+	const first = get('a')
+
+	expect(get('a', 'refresh')).toBe(first)
+
+	await first
+
+	const next = get('a', 'refresh')
+
+	expect(next).not.toBe(first)
+
+	expect(get('a')).toBe(next)
+
+	await get('b')
+
+	expect(read.mock.calls).toEqual([['b'], ['a'], ['a']])
+})
+
+it('lets the next reader try again after a shared refresh fails', async () => {
+	const read = vi.fn<() => Promise<string>>().mockResolvedValue('up')
+
+	const get = remember(1000, read)
+
+	await get('a')
+
+	read.mockRejectedValueOnce(new Error('down'))
+
+	const refresh = get('a', 'refresh')
+
+	expect(get('a', 'refresh')).toBe(refresh)
+
+	await expect(refresh).rejects.toThrow('down')
+
+	expect(await get('a')).toBe('up')
+
+	expect(read).toHaveBeenCalledTimes(3)
+})
