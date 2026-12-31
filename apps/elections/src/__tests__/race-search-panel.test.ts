@@ -224,6 +224,62 @@ describe('the row of a race in the search', () => {
 	})
 })
 
+describe('the first query', () => {
+	it('lists elections without loading races or places until there is a search term', async () => {
+		const client = new QueryClient()
+		const races = deferred<OfficeRaces[]>()
+
+		vi.mocked(fetchElectionRaces).mockReturnValueOnce(races.promise)
+
+		const view = render(electionsPanel(client, ''))
+
+		expect(screen.getByRole('option', { name: /Midterms/ })).toBeInTheDocument()
+
+		view.rerender(electionsPanel(client, '   '))
+
+		expect(fetchElectionRaces).not.toHaveBeenCalled()
+
+		expect(fetchSubregions).not.toHaveBeenCalled()
+
+		view.rerender(electionsPanel(client, 'georgia senate'))
+
+		expect(fetchSubregions).toHaveBeenCalledTimes(1)
+
+		expect(fetchElectionRaces).toHaveBeenCalledTimes(1)
+
+		view.rerender(electionsPanel(client, ''))
+
+		expect(screen.getByRole('option', { name: /Midterms/ })).toBeInTheDocument()
+
+		view.rerender(electionsPanel(client, 'fulton'))
+
+		await act(async () => races.resolve([{ contest, entries: [georgia] }]))
+
+		await waitFor(() =>
+			expect(screen.getByRole('option', { name: /Fulton.*Georgia/ })).toBeVisible(),
+		)
+		expect(fetchElectionRaces).toHaveBeenCalledTimes(1)
+
+		expect(fetchSubregions).toHaveBeenCalledTimes(1)
+	})
+
+	it('waits for a search term to load the places of one election', async () => {
+		const client = new QueryClient()
+		const view = render(racePanel(client, '   '))
+
+		expect(fetchSubregions).not.toHaveBeenCalled()
+
+		view.rerender(racePanel(client, 'fulton'))
+
+		await waitFor(() =>
+			expect(screen.getByRole('option', { name: /Fulton.*Georgia/ })).toBeVisible(),
+		)
+		expect(fetchSubregions).toHaveBeenCalledTimes(1)
+
+		expect(fetchElectionRaces).not.toHaveBeenCalled()
+	})
+})
+
 describe('the places of a search', () => {
 	it('says in the search of one election that they load, and then shows them', async () => {
 		let answer: (subregions: SubregionShape[]) => void = () => {}

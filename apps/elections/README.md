@@ -301,10 +301,11 @@ The row of a state starts with the shape of the state, which the browser draws f
 The row of a county starts with the shape of the county, and the name of its state is under the name of the county.
 A county matches by its own name, and a word for its state narrows the matches.
 For example, "washington or" finds the county in Oregon.
-The browser reads the counties and their shapes from `/api/regions/us` when the search opens.
+The first nonblank query loads the counties and their shapes from `/api/regions/us`.
 Thus they add nothing to the HTML of a page.
 The search of a level page also reads the races of each election then, from `/api/elections/2026/us/midterms/races`.
-The elections show at once.
+The elections show at once, without either request.
+When the field clears, the reads stay active until the search closes.
 For a query, the last row shows dots while the races or places load and no read has failed.
 If a read fails, the row offers Retry for the missing results, even while other reads continue.
 Retry keeps the search open, the query in the field, and the results that have loaded.

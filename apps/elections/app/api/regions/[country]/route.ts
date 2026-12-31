@@ -14,8 +14,8 @@ const searchJson = cacheByKey(String, (country: CountryCode) => JSON.stringify(s
 /**
  * The subregions of a country with their outlines, such as each county of the
  * US, for the search. They are too large for a page, because Messages shows no
- * link preview for a page over 1 MB, so the browser asks for them here when the
- * search opens.
+ * link preview for a page over 1 MB, so the browser asks for them here on the
+ * first nonblank search query.
  */
 export async function GET(request: Request, { params }: Context) {
 	const { country } = await params
