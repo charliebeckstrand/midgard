@@ -759,6 +759,37 @@ describe('ElectionDrawer', () => {
 		},
 	)
 
+	it.each(['pointerEnter', 'focus', 'pointerDown'] as const)(
+		'preloads only the race map on %s, without opening the race',
+		(intent) => {
+			window.history.replaceState(null, '', '/2026/us/midterms?region=ga')
+
+			render(drawer(new QueryClient()))
+
+			fireEvent[intent](screen.getByRole('link', { name: /^House/ }))
+
+			expect(loadSubregionMap).not.toHaveBeenCalled()
+
+			expect(fetchSubregionShapes).not.toHaveBeenCalled()
+
+			const senate = screen.getByRole('link', { name: /^Senate/ })
+
+			fireEvent[intent](senate)
+
+			expect(loadSubregionMap).toHaveBeenCalled()
+
+			expect(fetchSubregionShapes).toHaveBeenCalledTimes(1)
+
+			expect(window.location.search).toBe('?region=ga')
+
+			fireEvent.click(senate)
+
+			expect(window.location.search).toBe('?region=ga&office=senate')
+
+			expect(fetchSubregionShapes).toHaveBeenCalledTimes(1)
+		},
+	)
+
 	it('gives each office card of a state the address of the office, and moves in place on a plain click', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=ga')
 
@@ -787,6 +818,10 @@ describe('ElectionDrawer', () => {
 			.find((link) => link.textContent?.startsWith('Georgia 6th District'))
 
 		expect(sixth?.getAttribute('href')).toBe('/2026/us/midterms?region=ga&office=house&district=06')
+
+		fireEvent.focus(screen.getByRole('link', { name: /^Georgia 6th District/ }))
+
+		expect(fetchSubregionShapes).toHaveBeenCalledTimes(1)
 	})
 
 	describe('on the overview of a county', () => {

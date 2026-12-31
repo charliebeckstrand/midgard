@@ -1,7 +1,7 @@
 'use client'
 
 import type { ComponentType } from 'react'
-import { Activity, Suspense, lazy, useMemo } from 'react'
+import { Activity, Suspense, lazy, useEffect, useMemo } from 'react'
 import { FOCUS_RING } from 'shared/focus-ring'
 import { cn } from 'ui/core'
 import { DateTime } from 'ui/date-time'
@@ -82,7 +82,7 @@ export type RaceDetailProps = {
 	 *
 	 * After hydration, the Drawer moves into its portal and mounts again. The
 	 * lazy map then waits for its chunk again and shows the placeholder, so a
-	 * reload on the map takes the map from the page. A boundary also lets the
+	 * reload uses the map from the page when available. A boundary also lets the
 	 * server send a large map after its fallback, and the fallback then paints
 	 * first, so a map with its code takes no boundary.
 	 *
@@ -214,7 +214,9 @@ export function RaceDetail({
 	shapes,
 	SubregionMap,
 }: RaceDetailProps) {
-	usePreloadSubregionMap(entry.region, shapes)
+	const preload = usePreloadSubregionMap()
+
+	useEffect(() => preload(entry.region, shapes), [preload, entry.region, shapes])
 
 	const candidates = race?.candidates ?? entry.candidates
 

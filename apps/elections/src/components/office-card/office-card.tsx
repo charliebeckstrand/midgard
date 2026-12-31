@@ -17,6 +17,8 @@ export type OfficeCardProps = {
 	 * navigation. Omit it for a link to the page of the office.
 	 */
 	onPick?: () => void
+	/** Starts the map preload when a pointer enters or presses the card, or the card gets focus. */
+	onIntent?: () => void
 }
 
 /**
@@ -28,7 +30,7 @@ export type OfficeCardProps = {
  * page with the Drawer on the office. On the page of a region, it is a link to
  * the page of the office in the region.
  */
-export function OfficeCard({ contest, entries, onPick, href }: OfficeCardProps) {
+export function OfficeCard({ contest, entries, onPick, onIntent, href }: OfficeCardProps) {
 	const [only] = entries
 
 	if (only === undefined) return null
@@ -36,7 +38,7 @@ export function OfficeCard({ contest, entries, onPick, href }: OfficeCardProps) 
 	// The gap under the title is the inset of the card, as in a race card, so the
 	// title stands as far from the body as from the top edge.
 	return (
-		<LinkCard href={href} onPick={onPick}>
+		<LinkCard href={href} onPick={onPick} onIntent={onIntent}>
 			<Stack gap="md">
 				<span className="text-base/6 font-semibold">{contest.label}</span>
 

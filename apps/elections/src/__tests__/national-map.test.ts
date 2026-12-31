@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -37,7 +38,10 @@ if (brazil === undefined || president === undefined) {
 
 /** The map under the races of its election, as the layout gives them. */
 const nationalMap = (props: NationalMapProps, races: readonly OfficeRaces[] = []) =>
-	h(ElectionRacesProvider, { races, children: h(NationalMap, props) })
+	h(QueryClientProvider, {
+		client: new QueryClient(),
+		children: h(ElectionRacesProvider, { races, children: h(NationalMap, props) }),
+	})
 
 /** The codes that the map of Brazil draws in a box. */
 const brazilCodes = async (width: number, height: number) => {

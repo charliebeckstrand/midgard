@@ -81,7 +81,10 @@ function electorate(key: string) {
 
 /** The map under the races of its election, as the layout gives them. */
 const nationalMap = (props: NationalMapProps) =>
-	h(ElectionRacesProvider, { races: [], children: h(NationalMap, props) })
+	h(QueryClientProvider, {
+		client: new QueryClient(),
+		children: h(ElectionRacesProvider, { races: [], children: h(NationalMap, props) }),
+	})
 
 describe('the electorates of New Zealand', () => {
 	it('has one shape and one race for each electorate', () => {

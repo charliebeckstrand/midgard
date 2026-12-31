@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -45,7 +46,12 @@ describe('StateOfficeView', () => {
 			updated: '2026-11-05T02:00:00.000Z',
 		}
 
-		render(h(RegionOfficeView, { election, region: empty.region, office, aspect: 1 }))
+		render(
+			h(QueryClientProvider, {
+				client: new QueryClient(),
+				children: h(RegionOfficeView, { election, region: empty.region, office, aspect: 1 }),
+			}),
+		)
 
 		const cards = screen
 			.getAllByRole('link')

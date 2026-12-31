@@ -24,6 +24,8 @@ export type RaceCardProps = {
 	href: string
 	/** Fires on a plain click of the card. It opens the race in the Drawer in place. */
 	onPick: () => void
+	/** Starts the map preload when a pointer enters or presses the card, or the card gets focus. */
+	onIntent?: () => void
 }
 
 /**
@@ -76,11 +78,11 @@ export function HeadToHead({ leader, runnerUp }: { leader: Candidate; runnerUp: 
  * do not run against each other. The card is a link to the race, and a plain
  * click opens the race in the Drawer in place ({@link LinkCard}).
  */
-export function RaceCard({ entry, office = false, href, onPick }: RaceCardProps) {
+export function RaceCard({ entry, office = false, href, onPick, onIntent }: RaceCardProps) {
 	const { leader, runnerUp } = leaders(entry.candidates)
 
 	return (
-		<LinkCard href={href} onPick={onPick}>
+		<LinkCard href={href} onPick={onPick} onIntent={onIntent}>
 			<Stack gap="md" className="h-full">
 				<div>
 					<div className="font-semibold">{entryName(entry)}</div>

@@ -9,6 +9,7 @@ import { drawerHref } from '../../utilities/elections-url'
 import type { RaceEntry } from '../../utilities/results'
 import { entryKey, entryStep } from '../../utilities/results'
 import { RaceCard, RaceCardGrid } from '../race-card'
+import { usePreloadSubregionMap } from '../race-detail/use-preload-subregion-map'
 
 /**
  * The closest races of a page that are not called, under a heading. The page
@@ -33,6 +34,8 @@ export function ClosestRaces({
 }) {
 	const go = useDrawerGo(election)
 
+	const preload = usePreloadSubregionMap()
+
 	const pathname = usePathname()
 
 	if (entries.length === 0) return null
@@ -50,6 +53,7 @@ export function ClosestRaces({
 							office={office}
 							href={drawerHref(pathname, entryStep(entry))}
 							onPick={() => go(entryStep(entry))}
+							onIntent={() => preload(entry.region)}
 						/>
 					))}
 				</RaceCardGrid>
