@@ -83,7 +83,7 @@ export function race(id: number): Promise<Race> {
 function readCountry(id: number, raw: unknown): CountryCode {
 	const { country } = (raw ?? {}) as { country?: unknown }
 
-	const code = String(country).toLowerCase()
+	const code = typeof country === 'string' ? country.toLowerCase() : ''
 
 	if (!isCountryCode(code)) throw new Error(`Race ${id} names no country of the app.`)
 
@@ -116,7 +116,9 @@ async function readRegionRace(id: number, runoffKey?: string): Promise<Read<Regi
 	const { province, district } = raw as { province?: unknown; district?: unknown }
 
 	// civicAPI names a state as `GA` in the US and as `BR-SP` in Brazil.
-	const code = String(province).toLowerCase()
+	const code = typeof province === 'string' ? province.toLowerCase() : ''
+	const prefix = `${country}-`
+	const key = code.startsWith(prefix) ? code.slice(prefix.length) : code
 
 	if (runoffKey !== undefined) {
 		const [state] = runoffKey.split('-')
@@ -125,16 +127,10 @@ async function readRegionRace(id: number, runoffKey?: string): Promise<Read<Regi
 				? district === null || district === undefined
 				: typeof district === 'string' && district.toLowerCase() === runoffKey
 
-		if (
-			typeof province !== 'string' ||
-			(code !== state && code !== `${country}-${state}`) ||
-			!matchesDistrict
-		) {
+		if (key !== state || !matchesDistrict) {
 			throw new Error(`Runoff ${id} does not match region ${runoffKey}.`)
 		}
 	}
-
-	const key = code.split('-').at(-1) ?? ''
 
 	const region = findRegion(country, key)
 

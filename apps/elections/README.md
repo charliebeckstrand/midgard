@@ -48,6 +48,11 @@ Each state or district of a national race must have a unique key and race id.
 A House key must contain only the state code, a hyphen and two digits (`ga-06`) or `al` for an at-large seat (`ak-al`).
 One race of a state gives its counties.
 
+The country code of each race must be a string.
+A regional race must also give a string for the province.
+The province can name the state alone (`GA`) or include the country of the race (`BR-SP`).
+The reader ignores case and rejects a foreign prefix or an extra segment.
+
 Brazil has one national race for the Senate and one for the governors, but each of the two gives only the votes of the parties.
 It names no candidate and no winner, so the reader of Brazil also reads the race of each state, and counts the seats from the winners there.
 The reader checks that each state returns the race that the aggregate names for it before it counts seats.

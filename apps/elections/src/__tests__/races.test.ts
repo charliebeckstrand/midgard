@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CivicUnavailable } from '../server/civic'
 import { nationalRace, race } from '../server/races'
 import acre from './fixtures/br-ac-governor-runoff.json'
+import matoGrosso from './fixtures/br-mt-senate.json'
 import gaSenate from './fixtures/ga-senate.json'
 import governors from './fixtures/governors.json'
 import house from './fixtures/house.json'
@@ -234,6 +235,35 @@ describe('race', () => {
 		expect(read.subregions.length).toBeGreaterThan(0)
 
 		expect(cacheLife).toHaveBeenCalledOnce()
+	})
+
+	it.each([['BR-GA'], ['US-extra-GA'], ['US-US-GA'], ['-GA'], [['GA']]])(
+		'rejects the invalid province %j',
+		async (province) => {
+			stubCivic(async () => Response.json({ ...gaSenate, province }))
+
+			await expect(race(87087)).rejects.toThrow('Race 87087 names no region of its country.')
+
+			expect(cacheLife).not.toHaveBeenCalled()
+		},
+	)
+
+	it('rejects a US prefix on the state of Mato Grosso', async () => {
+		stubCivic(async () => Response.json({ ...matoGrosso, province: 'US-MT' }))
+
+		await expect(race(130908)).rejects.toThrow('Race 130908 names no region of its country.')
+	})
+
+	it('accepts a prefix that matches the country regardless of case', async () => {
+		stubCivic(async () => Response.json({ ...gaSenate, country: 'us', province: 'Us-Ga' }))
+
+		expect((await race(87087)).subregions.length).toBeGreaterThan(0)
+	})
+
+	it('rejects a list in place of a country code', async () => {
+		stubCivic(async () => Response.json({ ...gaSenate, country: ['US'] }))
+
+		await expect(race(87087)).rejects.toThrow('Race 87087 names no country of the app.')
 	})
 
 	it('cancels the error body and keeps the status even if the cancel fails', async () => {
