@@ -79,7 +79,7 @@ function useStableGeography(next: MapFeatureCollection | null) {
  * disabled, so it takes no click, no pointer cursor, and no hover. The reader
  * can zoom and pan the map with gestures and keys, and it has no zoom buttons.
  * In the Drawer, the map is the entry of a lazy chunk, which the Drawer loads
- * with the shapes when it opens on a region. A reload on the map takes the map
+ * with the shapes when it shows a race. A reload on the map takes the map
  * from the page instead (`SubregionMapSeed`). The page of a region shows the
  * map of each office.
  *

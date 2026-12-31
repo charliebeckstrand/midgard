@@ -18,7 +18,7 @@ import { searchReads } from './search-reads'
 /**
  * The read of the shapes of the subregions of a region. The shapes do not change
  * while the app runs, so a region reads them once. The Drawer prefetches them
- * with the same options when it opens on the region.
+ * with the same options when it shows a race with a map.
  */
 export function subregionShapesQuery(region: Region) {
 	return queryOptions({

@@ -40,7 +40,7 @@ import { contestItems } from '../../utilities/trail'
 import { OfficeCard } from '../office-card'
 import { RaceCard } from '../race-card'
 import type { SubregionMapSeed } from '../race-detail'
-import { RaceDetail, RaceFooter, usePreloadSubregionMap } from '../race-detail'
+import { RaceDetail, RaceFooter } from '../race-detail'
 import type { SubregionMapProps } from '../race-detail/subregion-map'
 import { useBackToSearch } from '../race-search'
 import { CandidateList, DelegationSummary } from '../race-summary'
@@ -518,8 +518,6 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 	)
 
 	const maps: Maps = { shapes, SubregionMap }
-
-	usePreloadSubregionMap(step?.region ?? null, shapes)
 
 	const race = read.data?.id === entry?.raceId ? read.data : undefined
 

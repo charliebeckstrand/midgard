@@ -28,6 +28,7 @@ import type { ReadError } from '../retry-alert'
 import { RetryAlert } from '../retry-alert'
 import { loadSubregionMap } from './load-subregion-map'
 import type { SubregionMapProps } from './subregion-map'
+import { usePreloadSubregionMap } from './use-preload-subregion-map'
 
 /**
  * The subregion map of a race whose address opens on the map, which the page
@@ -200,8 +201,8 @@ export function RaceFooter({
  * each view shows an alert with a Retry button.
  *
  * The map renders in the background while the overview shows, in a hidden
- * `Activity`. A switch to By county therefore shows a map that is already
- * drawn.
+ * `Activity`. This gives the code and shapes time to load before the reader
+ * switches to By county.
  */
 export function RaceDetail({
 	entry,
@@ -213,6 +214,8 @@ export function RaceDetail({
 	shapes,
 	SubregionMap,
 }: RaceDetailProps) {
+	usePreloadSubregionMap(entry.region, shapes)
+
 	const candidates = race?.candidates ?? entry.candidates
 
 	const subregions = race?.subregions
