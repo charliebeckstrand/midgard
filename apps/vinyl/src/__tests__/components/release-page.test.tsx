@@ -8,6 +8,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchAlbum, fetchRelease } from '../../api/catalog-api'
 import { createRecord, fetchRecords, removeRecords } from '../../api/records-api'
 import { ReleasePage } from '../../components/release-drawer'
+import { catalogKeys } from '../../queries/catalog-queries'
 import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { Album, Release, VinylRecord } from '../../types'
@@ -93,7 +94,7 @@ function setup(album: Album = makeAlbum(), held: VinylRecord[] | null = []) {
 
 	const { unmount } = render(page)
 
-	return { leave: unmount, visit: () => render(page) }
+	return { client, leave: unmount, visit: () => render(page) }
 }
 
 /** The button that adds the pressing. */
@@ -428,6 +429,117 @@ it('has a loader at the end of the list until the other pressings load', async (
 	expect(await screen.findByText('United Kingdom, 2007')).toBeInTheDocument()
 
 	expect(screen.queryByText('Loading pressings')).toBeNull()
+})
+
+it('keeps the pressing chosen during a retry and adds the other pressings when it succeeds', async () => {
+	let resolve = (_album: Album) => {}
+
+	vi.mocked(fetchAlbum)
+		.mockRejectedValueOnce(new RequestError('Album unavailable.', 404))
+		.mockReturnValueOnce(
+			new Promise((settle) => {
+				resolve = settle
+			}),
+		)
+
+	setup(makeAlbum({ pressings: [makePressing(), british] }))
+
+	const field = screen.getByRole('combobox', { name: 'Pressing' })
+
+	fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
+
+	expect(await screen.findByText('Loading more pressings…')).toBeInTheDocument()
+
+	expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+
+	expect(field).toHaveFocus()
+
+	expect(fetchRelease).toHaveBeenCalledOnce()
+
+	fireEvent.click(field)
+
+	expect(await screen.findByText('Loading pressings')).toBeInTheDocument()
+
+	fireEvent.click(screen.getByText('United Kingdom, 2007'))
+
+	expect(field).toHaveTextContent('United Kingdom, 2007')
+
+	resolve(makeAlbum({ pressings: [makePressing({ id: 'red', note: 'red vinyl' })] }))
+
+	await waitFor(() => expect(screen.queryByText('Loading more pressings…')).toBeNull())
+
+	expect(field).toHaveTextContent('United Kingdom, 2007')
+
+	expect(fetchAlbum).toHaveBeenCalledTimes(2)
+
+	fireEvent.click(field)
+
+	expect(await screen.findByText('Red vinyl')).toBeInTheDocument()
+
+	expect(screen.queryByText('Loading pressings')).toBeNull()
+})
+
+it('offers another retry after a second failure and keeps the matched pressing available', async () => {
+	vi.mocked(fetchAlbum).mockRejectedValue(new RequestError('Album unavailable.', 404))
+
+	setup()
+
+	const field = screen.getByRole('combobox', { name: 'Pressing' })
+
+	const retry = await screen.findByRole('button', { name: 'Retry' })
+
+	expect(field).toHaveAccessibleDescription(/List may be incomplete/)
+
+	fireEvent.click(retry)
+
+	await waitFor(() => expect(fetchAlbum).toHaveBeenCalledTimes(2))
+
+	expect(await screen.findByRole('button', { name: 'Retry' })).toBeEnabled()
+
+	expect(getAdd('Add to collection')).toBeEnabled()
+
+	fireEvent.click(field)
+
+	expect(await screen.findByText('United States, 2008')).toBeInTheDocument()
+
+	expect(screen.queryByText('Loading pressings')).toBeNull()
+})
+
+it('keeps a cached pressing if the next list leaves it out after a failed refresh', async () => {
+	const album = makeAlbum()
+
+	vi.mocked(fetchAlbum)
+		.mockResolvedValueOnce(makeAlbum({ pressings: [british] }))
+		.mockRejectedValueOnce(new RequestError('Album unavailable.', 404))
+		.mockResolvedValueOnce(album)
+
+	const { client } = setup(album)
+
+	const key = catalogKeys.album(album.id)
+
+	await waitFor(() => expect(client.getQueryData(key)).toBeDefined())
+
+	await act(() => client.invalidateQueries({ queryKey: key }))
+
+	const retry = await screen.findByRole('button', { name: 'Retry' })
+
+	const field = screen.getByRole('combobox', { name: 'Pressing' })
+
+	fireEvent.click(field)
+
+	fireEvent.click(await screen.findByText('United Kingdom, 2007'))
+
+	expect(field).toHaveTextContent('United Kingdom, 2007')
+
+	fireEvent.click(retry)
+
+	await waitFor(() => expect(field).not.toHaveAccessibleDescription())
+
+	expect(screen.getByRole('combobox', { name: 'Pressing' })).toHaveTextContent(
+		'United Kingdom, 2007',
+	)
+
+	expect(getAdd('Add to collection')).toBeEnabled()
 })
 
 it('loads the other pressings of a master with one match while the pressing still loads', async () => {

@@ -1,5 +1,7 @@
 'use client'
 
+import { useRef } from 'react'
+import { Button } from 'ui/button'
 import { Control } from 'ui/control'
 import { Description } from 'ui/fieldset'
 import { Listbox, ListboxDescription, ListboxLabel, ListboxOption, ListboxText } from 'ui/listbox'
@@ -41,6 +43,8 @@ export type PressingFieldProps = {
 	sameBarcode: boolean
 	/** Whether the other pressings still load. The end of the list then has a loader. */
 	loading: boolean
+	/** Reads the other pressings again after a failure. */
+	onRetry?: () => void
 }
 
 /** The choice of a pressing, each with a disc in its size. It is the value of a row of the facts, whose term is its label. */
@@ -50,11 +54,15 @@ export function PressingField({
 	onValueChange,
 	sameBarcode,
 	loading,
+	onRetry,
 }: PressingFieldProps) {
+	const field = useRef<HTMLButtonElement>(null)
+
 	return (
 		// The size of the other facts.
 		<Control size="sm">
 			<Listbox
+				ref={field}
 				aria-label="Pressing"
 				value={value.id}
 				onValueChange={(id) => id && onValueChange(id)}
@@ -73,6 +81,26 @@ export function PressingField({
 			</Listbox>
 
 			{sameBarcode && <Description>More than one has this barcode.</Description>}
+
+			{onRetry && (
+				<Description role="status">
+					{loading ? 'Loading more pressings…' : 'List may be incomplete. '}
+					{!loading && (
+						<Button
+							type="button"
+							variant="flush"
+							onClick={() => {
+								// The button goes away when the read starts.
+								field.current?.focus({ preventScroll: true })
+
+								onRetry()
+							}}
+						>
+							Retry
+						</Button>
+					)}
+				</Description>
+			)}
 		</Control>
 	)
 }

@@ -20,6 +20,7 @@ export function ReleaseDetails({
 	album,
 	pressings,
 	loadingPressings,
+	retryPressings,
 	pressing,
 	release,
 	sameBarcode,
@@ -49,6 +50,7 @@ export function ReleaseDetails({
 							onValueChange={choosePressing}
 							sameBarcode={sameBarcode}
 							loading={loadingPressings}
+							onRetry={retryPressings}
 						/>
 					}
 				/>
