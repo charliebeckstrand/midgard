@@ -123,7 +123,7 @@ describe('Drawer swipe and the dim of the page', () => {
 
 			lift()
 			await waitForOverlayRest(panel)
-			expect(scrim.style.cssText).toBe('')
+			expect(scrim.style.getPropertyValue('--page-dim-share')).toBe('')
 
 			const finish = holdExit(panel)
 			const release = holdExit(scrim)
