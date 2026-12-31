@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MotionGlobalConfig } from 'motion/react'
+import { renderToString } from 'react-dom/server'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
@@ -74,7 +75,7 @@ beforeEach(() => {
 })
 
 /** The collection with the settings of the request, which the browser holds too. */
-function setup(change?: Partial<CollectionSettings>, records = [rainbows, blues]) {
+function collection(change?: Partial<CollectionSettings>, records = [rainbows, blues]) {
 	const cookie = change && formatSettings({ ...parseSettings(undefined), ...change })
 
 	if (cookie) {
@@ -84,7 +85,7 @@ function setup(change?: Partial<CollectionSettings>, records = [rainbows, blues]
 
 	const client = new QueryClient({ defaultOptions: { queries: { staleTime: 60_000 } } })
 
-	render(
+	return (
 		<QueryClientProvider client={client}>
 			<UIProvider>
 				<CollectionSettingsProvider cookie={cookie}>
@@ -97,8 +98,12 @@ function setup(change?: Partial<CollectionSettings>, records = [rainbows, blues]
 					</FolderActionsProvider>
 				</CollectionSettingsProvider>
 			</UIProvider>
-		</QueryClientProvider>,
+		</QueryClientProvider>
 	)
+}
+
+function setup(...args: Parameters<typeof collection>) {
+	render(collection(...args))
 }
 
 // `lazy` holds back the first render of the Grid also when its code is there, so the tests start after it.
@@ -560,6 +565,37 @@ function onPhone() {
 		}
 	}
 }
+
+it('keeps the server row and its cover when the list hydrates on a phone', async () => {
+	onPhone()
+
+	const tree = collection({ view: 'list' }, [rainbows])
+
+	const container = document.body.appendChild(document.createElement('div'))
+
+	container.innerHTML = renderToString(tree)
+
+	const markup = within(container)
+
+	const list = within(markup.getByRole('region', { name: 'Records' }))
+
+	const row = list.getByRole('button', { name: /In Rainbows/ })
+
+	const cover = row.querySelector('img')
+
+	expect(cover).not.toBeNull()
+
+	expect(markup.getByRole('grid')).toBeInTheDocument()
+
+	// Testing Library calls hydrateRoot and unmounts it after the test.
+	render(tree, { container, hydrate: true })
+
+	await waitFor(() => expect(markup.queryByRole('grid')).toBeNull())
+
+	expect(markup.getByRole('button', { name: /In Rainbows/ })).toBe(row)
+
+	expect(row.querySelector('img')).toBe(cover)
+})
 
 it('scrolls the page in both phone views and keeps the first visible record', () => {
 	onPhone()

@@ -45,11 +45,13 @@ describe('for its owner', () => {
 		const phone = markup.getByRole('region', { name: 'Records' })
 
 		expect(phone.closest('.sm\\:hidden')).not.toBeNull()
+
 		expect(
 			within(phone)
 				.getByRole('button', { name: /In Rainbows/ })
 				.querySelector('img'),
 		).not.toBeNull()
+
 		expect(grid.closest('[data-view="list"]')).toHaveClass('max-sm:hidden')
 
 		// Only the wide list scrolls inside a page of fixed height.

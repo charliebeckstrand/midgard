@@ -133,6 +133,18 @@ function OpenRecord({ page, ...props }: OpenRecordProps) {
 	return module && <module.RecordDrawer {...props} />
 }
 
+/** The server and the first hydration render leave the choice of list to CSS. */
+function usePhoneList(): boolean | undefined {
+	// Rotation can also request the lazy Grid. Keep the phone rows until it is ready.
+	const hydrated = useHydrated()
+	const narrow = useMediaQuery('(width < 40rem)')
+	const phone = useDeferredValue(hydrated ? narrow : undefined)
+
+	useIdleLoad(phone === false ? loadGrid : null)
+
+	return phone
+}
+
 /** Props for {@link ShownRecords}. */
 type ShownRecordsProps = Omit<RecordWallProps & RecordGridProps, 'section'> & {
 	inList: boolean
@@ -296,12 +308,7 @@ const CollectionBody = memo(function CollectionBody({
 
 	const keepPlace = useKeptPlace(page, grid, shown, inList)
 
-	// Rotation can also request the lazy Grid. Keep the phone rows until it is ready.
-	const hydrated = useHydrated()
-	const narrow = useMediaQuery('(width < 40rem)')
-	const phone = useDeferredValue(hydrated ? narrow : undefined)
-
-	useIdleLoad(phone === false ? loadGrid : null)
+	const phone = usePhoneList()
 
 	const selectionPage = JSON.stringify([address.artistId, address.folderId, filter])
 
