@@ -163,6 +163,42 @@ it('fits the rounded shapes without the names or JSON, even for regions that sha
 })
 
 describe('subregionCollection', () => {
+	it('rounds the coordinates without rounding metadata or changing atlas points', () => {
+		const alaska = findRegion('us', 'ak')
+
+		if (alaska === undefined) throw new Error('The states have no Alaska.')
+
+		const point = [1.234, -2.678]
+
+		vi.spyOn(shapes, 'namedSubregions').mockReturnValueOnce([
+			{
+				type: 'Feature',
+				properties: { area: 1.234 },
+				geometry: { type: 'MultiPolygon', coordinates: [[[point, [3, 4], [5, 6], point]]] },
+			},
+		])
+
+		const [feature] = subregionCollection({ ...alaska, id: 'fixture' }).features
+
+		expect(feature?.geometry).toEqual({
+			type: 'MultiPolygon',
+			coordinates: [
+				[
+					[
+						[1.23, -2.68],
+						[3, 4],
+						[5, 6],
+						[1.23, -2.68],
+					],
+				],
+			],
+		})
+
+		expect(feature?.properties?.area).toBe(1.234)
+
+		expect(point).toEqual([1.234, -2.678])
+	})
+
 	it('gives the shapes of only the region', () => {
 		const georgia = findRegion('us', 'ga')
 

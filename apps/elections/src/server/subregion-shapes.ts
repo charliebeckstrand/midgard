@@ -1,6 +1,6 @@
 import type { MapFeatureCollection } from 'ui/modules/map'
 import type { Region } from '../elections/regions'
-import { boundsAspect, shapeBounds } from '../utilities/atlas-shapes'
+import { boundsAspect, featurePolygons, shapeBounds } from '../utilities/atlas-shapes'
 import { cacheByKey } from './cache-by-key'
 import { namedSubregions, subregionFeatures } from './subregion-features'
 
@@ -29,9 +29,17 @@ export const subregionShapes = cacheByKey(regionKey, (region: Region): string =>
 		features: namedSubregions(region.country, region.id),
 	}
 
-	return JSON.stringify(collection, (_key, value) =>
-		typeof value === 'number' ? round(value) : value,
-	)
+	// Round only the coordinates so JSON.stringify needs no callback for every value.
+	// The polygons are fresh, but their points can belong to the source atlas.
+	for (const feature of collection.features) {
+		for (const polygon of featurePolygons(feature)) {
+			for (const [index, ring] of polygon.entries()) {
+				polygon[index] = ring.map((point) => point.map(round))
+			}
+		}
+	}
+
+	return JSON.stringify(collection)
 })
 
 /**
