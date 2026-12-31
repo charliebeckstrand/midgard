@@ -76,7 +76,7 @@ describe('NationalMap', () => {
 			}),
 		)
 
-		const search = screen.getByRole('combobox', { name: 'Search states' })
+		const search = await screen.findByRole('combobox', { name: 'Search states' })
 
 		fireEvent.change(search, { target: { value: 'g' } })
 
@@ -91,12 +91,14 @@ describe('NationalMap', () => {
 		expect(search).toHaveValue('')
 	})
 
-	it('reuses the atlas of another office and shows the results of the current office', () => {
+	it('reuses the atlas of another office and shows the results of the current office', async () => {
 		const house = findContest(election, 'house')
 
 		if (house === undefined) throw new Error('The registry has no 2026 House.')
 
 		render(nationalMap({ election, contest, rows: [], closest: [] }))
+
+		await screen.findByRole('img', { name: '2026 Senate results by state' })
 
 		const decode = vi.spyOn(shapes, 'atlasFeatures')
 		const measure = vi.spyOn(shapes, 'shapeBounds')
@@ -110,9 +112,11 @@ describe('NationalMap', () => {
 			}),
 		)
 
-		expect(screen.getByRole('img', { name: '2026 House results by state' })).toBeInTheDocument()
+		expect(
+			await screen.findByRole('img', { name: '2026 House results by state' }),
+		).toBeInTheDocument()
 
-		expect(screen.getByText('Democratic', { selector: 'td' })).toBeInTheDocument()
+		expect(await screen.findByText('Democratic', { selector: 'td' })).toBeInTheDocument()
 
 		expect(decode.mock.calls.length).toBe(0)
 
@@ -131,10 +135,12 @@ describe('NationalMap', () => {
 		expect(await brazilCodes(342, 339)).toEqual([])
 	})
 
-	it('holds the width of the map, so that a tall country is at most 640 px tall', () => {
+	it('holds the width of the map, so that a tall country is at most 640 px tall', async () => {
 		const { container } = render(
 			nationalMap({ election: brazil, contest: president, rows: [], closest: [] }),
 		)
+
+		await screen.findByRole('img', { name: /President/ })
 
 		const frame = container.querySelector<HTMLElement>('[style*="max-width"]')
 
@@ -152,9 +158,11 @@ describe('NationalMap', () => {
 			}),
 		)
 
+		const plot = await screen.findByRole('img', { name: '2026 Senate results by state' })
+
 		expect(screen.queryByRole('group', { name: 'Zoom' })).toBeNull()
 
-		fireEvent.keyDown(screen.getByRole('img', { name: '2026 Senate results by state' }), {
+		fireEvent.keyDown(plot, {
 			key: '+',
 		})
 
@@ -180,6 +188,8 @@ describe('NationalMap', () => {
 			}),
 		)
 
+		await screen.findByRole('rowheader', { name: 'Georgia' })
+
 		const cell = (region: string) =>
 			screen.getByRole('rowheader', { name: region }).closest('tr')?.querySelector('td')
 				?.textContent
@@ -191,13 +201,25 @@ describe('NationalMap', () => {
 		expect(await screen.findByText('GA', { selector: 'svg text' })).toBeDefined()
 	})
 
-	it('selects the region of an open Drawer, and no region with no race', () => {
+	it('selects the region of an open Drawer, and no region with no race', async () => {
 		const entries = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
 
-		const selected = (query: string) => {
+		const selected = async (query: string) => {
 			window.history.replaceState(null, '', `/2026/us/midterms/senate?${query}`)
 
-			render(nationalMap({ election, contest, rows: [], closest: [] }, [{ contest, entries }]))
+			render(
+				nationalMap(
+					{
+						election,
+						contest,
+						rows: [{ id: '13', winner: 'Democratic', detail: [] }],
+						closest: [],
+					},
+					[{ contest, entries }],
+				),
+			)
+
+			await screen.findByRole('rowheader', { name: /Georgia/ })
 
 			const rows = screen.queryAllByRole('rowheader', { name: /selected/ })
 
@@ -206,9 +228,9 @@ describe('NationalMap', () => {
 			return rows.map((row) => row.textContent)
 		}
 
-		expect(selected('region=ga')).toEqual([expect.stringContaining('Georgia')])
+		expect(await selected('region=ga')).toEqual([expect.stringContaining('Georgia')])
 
 		// The Drawer is closed at this address.
-		expect(selected('region=dc')).toEqual([])
+		expect(await selected('region=dc')).toEqual([])
 	})
 })

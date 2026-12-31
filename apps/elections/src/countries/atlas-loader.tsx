@@ -1,0 +1,27 @@
+import dynamic from 'next/dynamic'
+import type { ReactNode } from 'react'
+import type { CountryCode, RegionAtlas } from './types'
+
+type Atlases = readonly [RegionAtlas, ...RegionAtlas[]]
+
+type AtlasProps = { children: (atlases: Atlases) => ReactNode }
+
+/** Each country keeps one set of atlases for all its maps and search icons. */
+function withAtlases(atlases: Atlases) {
+	return function CountryAtlases({ children }: AtlasProps) {
+		return children(atlases)
+	}
+}
+
+/** Keep server rendering and let Next preload the chunk of the country the page draws. */
+export const ATLAS_LOADERS = {
+	br: dynamic<AtlasProps>(() =>
+		import('./br/atlas').then(({ BR_ATLAS }) => withAtlases([BR_ATLAS])),
+	),
+	nz: dynamic<AtlasProps>(() =>
+		import('./nz/atlas').then(({ NZ_ATLASES }) => withAtlases(NZ_ATLASES)),
+	),
+	us: dynamic<AtlasProps>(() =>
+		import('./us/atlas').then(({ US_ATLAS }) => withAtlases([US_ATLAS])),
+	),
+} satisfies Record<CountryCode, unknown>
