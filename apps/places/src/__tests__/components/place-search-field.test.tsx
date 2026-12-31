@@ -518,10 +518,12 @@ describe('Use my location', () => {
 		)
 	})
 
-	it('lists again for a second press, also where the reader opened the search first', async () => {
-		stubInn()
+	it('lists again when the reader focuses the empty search before the second reply', async ({
+		signal,
+	}) => {
+		const fetchMock = stubInn()
 
-		const { answer } = stubLocation()
+		const { getCurrentPosition, answer } = stubLocation()
 
 		const { search } = renderFields({ address: '' })
 
@@ -529,17 +531,31 @@ describe('Use my location', () => {
 
 		answer()
 
-		await screen.findAllByRole('option')
+		const first = await screen.findAllByRole('option')
+
+		expect(first.at(-1)).toHaveTextContent('45.7184, -123.9351')
+
+		signal.throwIfAborted()
+		fetchMock.mockClear()
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
 		fireEvent.click(button())
 
-		// The focus asks for the list of an empty search in a timer of 0 ms, and that
-		// timer runs before the answer.
-		await act(async () => {
-			search.focus()
+		expect(getCurrentPosition).toHaveBeenCalledTimes(2)
 
-			await new Promise((resolve) => setTimeout(resolve, 20))
-		})
+		act(() => search.focus())
+
+		// When the first position stays, the empty search fetches its matches on this turn.
+		await act(() => vi.advanceTimersByTimeAsync(0))
+
+		signal.throwIfAborted()
+		vi.useRealTimers()
+
+		expect(search).toHaveFocus()
+
+		expect(search).toHaveValue('')
+
+		expect(fetchMock).not.toHaveBeenCalled()
 
 		answer({ latitude: 46.2, longitude: -123.8 })
 
