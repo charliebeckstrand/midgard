@@ -1,4 +1,5 @@
-export { type NationalAtlas, NationalAtlasProvider } from './context'
+export { AtlasSwitch } from './atlas-switch'
+export { NationalAtlasProvider } from './context'
 export { NationalMap, type NationalMapProps } from './national-map'
-export { NationalMapFields } from './national-map-fields'
+export { NationalMapSearch } from './national-map-search'
 export { type RegionRow, regionRows } from './region-rows'

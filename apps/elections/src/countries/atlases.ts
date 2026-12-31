@@ -17,3 +17,8 @@ export const COUNTRY_ATLASES: Readonly<
 	nz: NZ_ATLASES,
 	us: [US_ATLAS],
 }
+
+/** The labels of the atlases of a country. A country with one atlas has none. */
+export function atlasLabels(country: CountryCode): string[] {
+	return COUNTRY_ATLASES[country].flatMap(({ label }) => label ?? [])
+}

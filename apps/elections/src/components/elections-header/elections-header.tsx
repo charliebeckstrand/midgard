@@ -42,7 +42,7 @@ export type ElectionsHeaderProps = {
 	crumbs: readonly Crumb[]
 	/** The search of the page, before the appearance settings, such as `RaceSearch` on a page of an election. */
 	search?: ReactNode
-	/** The fields of the bar under the header, such as the search of the map. Without it, the page has no bar. */
+	/** The search in the bar under the header, such as the search of the map. Without it, the page has no bar. */
 	bar?: ReactNode
 }
 
@@ -60,7 +60,7 @@ const LINE = 'border-b border-zinc-950/10 dark:border-white/10'
  * picker to the appearance pickers. The bar is at the top of the page, and it
  * scrolls with the page (`PageColumn`).
  *
- * The bar under it (`bar`) holds the fields of the page. It has no fill, and the
+ * The bar under it (`bar`) holds the search of the page. It has no fill, and the
  * same line under it as the header.
  */
 export function ElectionsHeader({ crumbs, search, bar }: ElectionsHeaderProps) {

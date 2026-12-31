@@ -11,7 +11,13 @@ import { APP_NAME } from '../../utilities/trail'
 import { PageTitle } from '../page-title'
 
 /** A view of a page of an election: the title of its page, the heading over the view, and the view. */
-export type ElectionView = { title: string; heading: string; view: ReactNode }
+export type ElectionView = {
+	title: string
+	heading: string
+	view: ReactNode
+	/** A control of the view beside the office switch, such as `AtlasSwitch`. */
+	control?: ReactNode
+}
 
 /**
  * The views of an election or a region. The view of
@@ -51,7 +57,7 @@ export function ElectionViews({
 		<Stack gap="xl" className="grow pt-6" hidden={shown === undefined}>
 			{key === null || shown === undefined ? null : (
 				<Container width="lg" padding="lg" className="h-auto">
-					<PageTitle heading={shown.heading} items={items} value={key} />
+					<PageTitle heading={shown.heading} items={items} value={key} control={shown.control} />
 				</Container>
 			)}
 

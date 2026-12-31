@@ -69,8 +69,8 @@ const regionDetail = (row: RegionRow) => row.detail
  * cursor, and no hover. The reader can zoom and pan the map with gestures and
  * keys, and it has no zoom buttons. The map is never taller than
  * {@link MAX_HEIGHT}. It draws the atlas of the `NationalAtlasProvider`, which
- * the Select in the bar under the header sets (`NationalMapFields`). Under the
- * map, the closest races open the Drawer on their race.
+ * the `AtlasSwitch` sets. Under the map, the closest races open the Drawer on
+ * their race.
  */
 export function NationalMap(props: NationalMapProps) {
 	const Atlases = ATLAS_LOADERS[props.election.country]
@@ -89,7 +89,7 @@ function AtlasMap({
 
 	const step = shownStep(useElectionRaces(), addressStep)
 
-	const { atlas } = useNationalAtlas(atlases)
+	const atlas = useNationalAtlas(atlases)
 
 	const { geography, ids, aspect } = mapGeometry(atlas)
 

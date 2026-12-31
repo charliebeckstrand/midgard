@@ -5,7 +5,7 @@ import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
 import type { NationalMapProps } from '../components/national-map'
-import { NationalAtlasProvider, NationalMap, NationalMapFields } from '../components/national-map'
+import { NationalAtlasProvider, NationalMap, NationalMapSearch } from '../components/national-map'
 import { COUNTRIES } from '../countries'
 import { US_READER } from '../countries/us/reader'
 import { findContest, findElection } from '../elections/registry'
@@ -36,7 +36,7 @@ if (brazil === undefined || president === undefined) {
 	throw new Error('The registry has no 2026 President of Brazil.')
 }
 
-/** The map and its fields under the races of the election, as the layout gives them. */
+/** The map and its search under the races of the election, as the layout gives them. */
 const nationalMap = (props: NationalMapProps, races: readonly OfficeRaces[] = []) =>
 	h(QueryClientProvider, {
 		client: new QueryClient(),
@@ -44,8 +44,8 @@ const nationalMap = (props: NationalMapProps, races: readonly OfficeRaces[] = []
 			races,
 			children: h(NationalAtlasProvider, {
 				children: [
-					h(NationalMapFields, {
-						key: 'fields',
+					h(NationalMapSearch, {
+						key: 'search',
 						election: props.election,
 						contest: props.contest,
 					}),

@@ -8,7 +8,7 @@ import { electionPath, findContest } from '../../elections/registry'
 import { useView } from '../../hooks/use-view'
 import { OVERVIEW, electionCrumbs } from '../../utilities/trail'
 import { CandidateSearch } from '../candidate-search'
-import { NationalMapFields } from '../national-map'
+import { NationalMapSearch } from '../national-map'
 import { ElectionsHeader } from './elections-header'
 
 /**
@@ -19,8 +19,8 @@ import { ElectionsHeader } from './elections-header'
  * election for the region.
  *
  * The bar under it is on each national page, so an office switch does not move
- * the content. Its fields follow the view: the search of the candidates on the
- * overview, and the fields of the national map on an office. A page of a state
+ * the content. Its search follows the view: the candidates on the overview, and
+ * the regions of the national map on an office. A page of a state
  * has nothing to search, so it has no bar.
  */
 export function ElectionHeader({ election, search }: { election: Election; search?: ReactNode }) {
@@ -35,18 +35,18 @@ export function ElectionHeader({ election, search }: { election: Election; searc
 
 	const contest = view === null ? undefined : findContest(election, view)
 
-	const fields =
+	const field =
 		contest === undefined ? (
 			<CandidateSearch election={election} />
 		) : (
-			<NationalMapFields election={election} contest={contest} />
+			<NationalMapSearch election={election} contest={contest} />
 		)
 
 	return (
 		<ElectionsHeader
 			crumbs={electionCrumbs(election, region)}
 			search={search}
-			bar={view === null ? null : fields}
+			bar={view === null ? null : field}
 		/>
 	)
 }

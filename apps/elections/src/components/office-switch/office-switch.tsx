@@ -23,6 +23,9 @@ export function OfficeSwitch({ items, value }: { items: readonly OfficeItem[]; v
 	return (
 		<Segment
 			value={value}
+			// The switch shares its row, so it gives way to the width of the page, and
+			// its labels wrap or it scrolls.
+			className="min-w-0"
 			// A pick writes the address and shows a different view, so an arrow key
 			// moves only the focus, and Enter or Space picks.
 			activation="manual"

@@ -71,12 +71,12 @@ function show({ election, races }: typeof us, address: string) {
 	)
 }
 
-/** The names of the fields in the bar. */
+/** The names of the searches in the bar. */
 const fields = () =>
 	screen.queryAllByRole('combobox').map((field) => field.getAttribute('aria-label'))
 
 describe('the bar under the header of an election', () => {
-	it('keeps its place on an office switch, and changes its fields with the view', async () => {
+	it('keeps its place on an office switch, and changes its search with the view', async () => {
 		const { container } = show(us, '/2026/us/midterms')
 
 		const bars = () => [...container.children]
@@ -108,18 +108,6 @@ describe('the bar under the header of an election', () => {
 		act(() => writeAddress('/2026/us/midterms/governor', 'push'))
 
 		expect(search()).toHaveValue('')
-	})
-
-	it('has the Select of the map only on an office of a country with two maps', async () => {
-		const overview = show(nz, '/2026/nz/general')
-
-		expect(fields()).toEqual(['Search candidates'])
-
-		overview.unmount()
-
-		show(nz, '/2026/nz/general/house')
-
-		await waitFor(() => expect(fields()).toEqual(['Search electorates', 'Map']))
 	})
 
 	it('is not on a page of a state', () => {

@@ -4,7 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { expect, it, vi } from 'vitest'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
-import { NationalAtlasProvider, NationalMap, NationalMapFields } from '../components/national-map'
+import { NationalAtlasProvider, NationalMap, NationalMapSearch } from '../components/national-map'
 import { RegionIcon } from '../components/region-icon'
 import { findRegion } from '../elections/regions'
 import { findContest, findElection } from '../elections/registry'
@@ -50,7 +50,7 @@ it('loads only the atlas that a map or a search result needs', async () => {
 				races: [],
 				children: h(NationalAtlasProvider, {
 					children: [
-						h(NationalMapFields, { key: 'fields', election, contest }),
+						h(NationalMapSearch, { key: 'search', election, contest }),
 						h(NationalMap, { key: 'map', election, contest, rows: [], closest: [] }),
 					],
 				}),

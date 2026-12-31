@@ -179,7 +179,7 @@ The registry says where the races of an office are (`depth`).
 An office has one race for the whole country, one in each region, or one in each district.
 
 The server can read all atlases from `atlases.ts`.
-The national map, its fields in the bar, and the region icons in search share a separate chunk for each country through `atlas-loader.tsx`.
+The national map, its search in the bar, and the region icons in search share a separate chunk for each country through `atlas-loader.tsx`.
 The map renders on the server.
 The browser loads the shapes of another country only when it needs them.
 
@@ -195,7 +195,7 @@ The municipalities have one file for each state, because Biome reads no file ove
 
 The shapes of New Zealand come from Stats NZ: the [general and Māori electorates of 2025](https://datafinder.stats.govt.nz/data/category/electorates/2025/final/), under Creative Commons BY 4.0.
 The repository holds them (`src/countries/nz/electorates.json`).
-The Māori electorates cover the same land as the general electorates, so the country has two atlases, and a Select after the electorate search switches between them.
+The Māori electorates cover the same land as the general electorates, so the country has two atlases, and a Segment beside the office switch changes between them.
 A picture of a link preview puts the two side by side.
 The line between its shapes is thinner for a map with many small shapes, or it covers the electorates of Auckland.
 The electorates of Stats NZ go 12 nautical miles into the sea.
@@ -459,7 +459,7 @@ A county shows the soft tone until its vote is fully in, or until its race is fu
 A House delegation of two parties shows the stripes of both.
 A state with no race ignores a click.
 Each national page has a bar under the header, with no fill and the line of the header.
-The bar stays in place on an office switch, and its fields follow the view.
+The bar stays in place on an office switch, and its search follows the view.
 On an office, its search lists the regions on the national map with a race for the office.
 A selection opens the same Drawer as a click on the region.
 On the overview, its search lists each candidate with the race.

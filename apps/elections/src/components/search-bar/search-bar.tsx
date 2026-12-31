@@ -9,11 +9,11 @@ import { Flex } from 'ui/structure/flex'
 
 /**
  * The bar of the search under a header: the header of an election, or the
- * header of the Drawer. It is one row of fields with no box of their own, and it
- * has the same height for each content, so the content under it stays in place
- * when the fields change. The place of the bar gives its borders.
+ * header of the Drawer. It holds one field with no box of its own, and it has
+ * the same height for each field, so the content under it stays in place when
+ * the field changes. The place of the bar gives its borders.
  *
- * A pick can change the fields, such as a pick that shows another page. The
+ * A pick can change the field, such as a pick that shows another page. The
  * field that had the focus then goes away, and the bar takes the focus, so a
  * reader with a keyboard keeps the place (WCAG 2.4.3).
  */
@@ -37,7 +37,6 @@ export function SearchBar({ children }: { children: ReactNode }) {
 			role="search"
 			tabIndex={-1}
 			align="center"
-			gap="md"
 			className={cn('h-12', FOCUS_RING, 'focus-visible:-outline-offset-2')}
 			onFocus={() => {
 				focused.current = true
@@ -53,9 +52,7 @@ export function SearchBar({ children }: { children: ReactNode }) {
 
 /** Props for {@link SearchBarField}. */
 export type SearchBarFieldProps = {
-	/** The width of the field. A field with no class takes the free width. */
-	className?: string
-	/** One control, such as a Select or a SearchInput. */
+	/** One control, such as a SearchInput. */
 	children: ReactNode
 }
 
@@ -65,12 +62,11 @@ export type SearchBarFieldProps = {
  * ring its room, and the margin takes it back, so the text stays in line with
  * the header.
  */
-export function SearchBarField({ className = 'min-w-0 flex-1', children }: SearchBarFieldProps) {
+export function SearchBarField({ children }: SearchBarFieldProps) {
 	return (
 		<div
 			className={cn(
-				'-mx-2 h-full rounded-sm px-2 has-disabled:opacity-50 has-focus-visible:-outline-offset-2 has-focus-visible:outline-2 has-focus-visible:outline-focus-600 has-focus-visible:focus-hue dark:has-focus-visible:outline-focus-500',
-				className,
+				'-mx-2 h-full min-w-0 flex-1 rounded-sm px-2 has-disabled:opacity-50 has-focus-visible:-outline-offset-2 has-focus-visible:outline-2 has-focus-visible:outline-focus-600 has-focus-visible:focus-hue dark:has-focus-visible:outline-focus-500',
 			)}
 		>
 			<Control variant="bare" className="h-full">
