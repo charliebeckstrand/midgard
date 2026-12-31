@@ -44,6 +44,26 @@ describe('packRace', () => {
 	})
 })
 
+describe('unpackRace', () => {
+	it('skips an unknown index and keeps the other candidates in order', () => {
+		const race = packRace(georgia)
+
+		const [county] = race.subregions
+		const [first] = race.candidates
+
+		if (county === undefined || first === undefined) throw new Error('The fixture has no race.')
+
+		const other = { ...first, name: 'Other' }
+
+		county.candidates = [other, [race.candidates.length, 1, 1, false], [0, 20, 80, true]]
+
+		expect(unpackRace(race).subregions[0]?.candidates).toEqual([
+			other,
+			{ ...first, votes: 20, percent: 80, winner: true },
+		])
+	})
+})
+
 describe('unpackSeed', () => {
 	it('gives one seed for one packed seed, so a return to the page finds the last data', () => {
 		const packed = { data: packRace(georgia), readAt: 1 }
