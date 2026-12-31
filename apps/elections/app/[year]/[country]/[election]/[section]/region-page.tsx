@@ -9,6 +9,7 @@ import { officeMapSeed, regionOffices } from '@/server/region'
 import { electionResults } from '@/server/results'
 import { subregionAspect } from '@/server/subregion-shapes'
 import { regionPath } from '@/utilities/elections-url'
+import { regionOverline } from '@/utilities/results'
 import { OVERVIEW, officeItems, pageTitle } from '@/utilities/trail'
 
 /**
@@ -50,6 +51,7 @@ export async function regionPage(
 				{
 					title: pageTitle(election, region.name, office.contest.label),
 					heading: region.name,
+					overline: regionOverline(office.entries),
 					view: (
 						<RegionOfficeView
 							key={office.contest.slug}

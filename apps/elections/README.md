@@ -336,9 +336,15 @@ The route and the page check up to eight races of the state at a time, in the or
 If the browser cancels the request or a race fails, the route starts no more races.
 A failed read gives no partial list of cards.
 
-The Drawer of a runoff has an icon of two swords after the race crumb, even when a subregion follows it.
-The Drawer of a special election has a calendar with a clock there instead.
-A tooltip names each icon, "Runoff" or "Special election", and it opens as the tooltip of an incumbent does.
+A special election or runoff has an overline 8 px above its title on a page, card, or search result.
+A region page names the office in the overline.
+A view with many races labels the individual races.
+In the Drawer, the overline stays above the trail when a subregion opens.
+The close button centers on both lines.
+The aggregate omits election names, so the registry lists the keys of special elections in `specials` for each contest.
+The Drawer also checks the election name from the race details.
+The first round identifies a runoff.
+
 A closed section after the candidates and any poll and call times shows the share of each candidate in the first round.
 The search also finds a candidate of only the first round.
 

@@ -1,15 +1,18 @@
 import { Stack } from 'ui/structure/stack'
 import type { Contest } from '../../elections/registry'
+import type { CountryRace } from '../../types'
 import { delegation } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
+import { raceKind } from '../../utilities/results'
 import { LinkCard } from '../link-card'
+import { RaceHeading } from '../race-heading'
 import { DelegationSummary, RaceSummary } from '../race-summary'
 
 /** Props for {@link OfficeCard}: the office, its races in the region, and where a pick goes. */
 export type OfficeCardProps = {
 	contest: Contest
 	/** The races of the office: one race of a region or of the whole country, or each district of a region. */
-	entries: readonly Pick<RaceEntry, 'candidates' | 'reporting' | 'called'>[]
+	entries: readonly (RaceEntry | (CountryRace & { called: boolean }))[]
 	/** The address of the office: the page of the office in the region, or the page with the Drawer on the office. */
 	href: string
 	/**
@@ -40,7 +43,9 @@ export function OfficeCard({ contest, entries, onPick, onIntent, href }: OfficeC
 	return (
 		<LinkCard href={href} onPick={onPick} onIntent={onIntent}>
 			<Stack gap="md">
-				<span className="text-base/6 font-semibold">{contest.label}</span>
+				<RaceHeading overline={entries.length === 1 ? raceKind(only) : null}>
+					<span className="text-base/6 font-semibold">{contest.label}</span>
+				</RaceHeading>
 
 				{contest.depth === 'district' ? (
 					<DelegationSummary delegation={delegation(entries.map((race) => race.candidates))} />

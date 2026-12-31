@@ -14,6 +14,7 @@ import { PageTitle } from '../page-title'
 export type ElectionView = {
 	title: string
 	heading: string
+	overline?: string | null
 	view: ReactNode
 	/** A control of the view beside the office switch, such as `AtlasSwitch`. */
 	control?: ReactNode
@@ -57,7 +58,13 @@ export function ElectionViews({
 		<Stack gap="xl" className="grow pt-6" hidden={shown === undefined}>
 			{key === null || shown === undefined ? null : (
 				<Container width="lg" padding="lg" className="h-auto">
-					<PageTitle heading={shown.heading} items={items} value={key} control={shown.control} />
+					<PageTitle
+						heading={shown.heading}
+						overline={shown.overline}
+						items={items}
+						value={key}
+						control={shown.control}
+					/>
 				</Container>
 			)}
 

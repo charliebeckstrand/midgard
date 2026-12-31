@@ -35,6 +35,21 @@ if (winner === undefined) throw new Error('The race has no candidate.')
 const address = '/2026/us/midterms?region=ga&office=senate'
 
 describe('LatestCalls', () => {
+	it('identifies the special election on the Florida call', () => {
+		const entry = entries.find((race) => race.region.key === 'fl')
+		const first = entry?.candidates[0]
+		if (!entry || !first) throw new Error('Missing Florida race.')
+
+		render(
+			h(LatestCalls, {
+				election,
+				calls: [{ entry, winner: first, at: '2026-11-05T02:00:00.000Z' }],
+			}),
+		)
+
+		expect(screen.getByText('Special election').closest('a')).toHaveTextContent('Florida Senate')
+	})
+
 	it('links each row to its race, and opens the race in place on a plain click', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms')
 

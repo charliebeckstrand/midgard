@@ -4,7 +4,5 @@ export { CandidateList, RaceSummary, type RaceSummaryProps } from './race-summar
 export {
 	CallDot,
 	ReportingRow,
-	RunoffMark,
-	SpecialElectionMark,
 	WinnerMark,
 } from './reporting-row'

@@ -21,6 +21,25 @@ if (entry === undefined) throw new Error('The fixture has no race.')
 const href = '/2026/us/midterms?region=ga&office=senate'
 
 describe('RaceCard', () => {
+	it('names the two special Senate races on their cards', () => {
+		const entries = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
+		render(
+			h(
+				'div',
+				null,
+				entries.map((race) =>
+					h(RaceCard, { key: race.raceId, entry: race, href, onPick: vi.fn() }),
+				),
+			),
+		)
+		expect(
+			screen
+				.getAllByText('Special election')
+				.map((label) => label.nextElementSibling?.textContent)
+				.sort(),
+		).toEqual(['Florida', 'Ohio'])
+	})
+
 	it('is a link to the race, and a plain click opens the race in place', () => {
 		const onPick = vi.fn()
 

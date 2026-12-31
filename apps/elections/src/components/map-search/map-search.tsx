@@ -9,9 +9,10 @@ import {
 } from 'ui/combobox'
 import type { Region, RegionLevel } from '../../elections/regions'
 import { foldPlace } from '../../utilities/results'
+import { RaceHeading } from '../race-heading'
 import { SearchBarCombobox } from '../search-bar'
 
-type MapPlace = Pick<Region, 'id' | 'name'>
+type MapPlace = Pick<Region, 'id' | 'name'> & { overline?: string | null }
 
 /** Props for {@link MapSearch}. */
 export type MapSearchProps = {
@@ -41,7 +42,9 @@ function MatchingRegions({ regions }: { regions: readonly MapPlace[] }) {
 		>
 			{(region) => (
 				<ComboboxOption value={region.id}>
-					<ComboboxLabel>{region.name}</ComboboxLabel>
+					<RaceHeading as="span" overline={region.overline}>
+						<ComboboxLabel>{region.name}</ComboboxLabel>
+					</RaceHeading>
 				</ComboboxOption>
 			)}
 		</ComboboxOptions>

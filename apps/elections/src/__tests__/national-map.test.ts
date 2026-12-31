@@ -74,6 +74,18 @@ const brazilCodes = async (width: number, height: number) => {
 }
 
 describe('NationalMap', () => {
+	it('identifies the Florida special election in the state search', async () => {
+		stubBox(400, 400)
+		window.history.replaceState(null, '', '/2026/us/midterms/senate')
+		const entries = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
+		render(nationalMap({ election, contest, rows: [], closest: [] }, [{ contest, entries }]))
+		const search = await screen.findByRole('combobox', { name: 'Search states' })
+		fireEvent.change(search, { target: { value: 'Florida' } })
+		expect(
+			await screen.findByRole('option', { name: /Special election.*Florida/i }),
+		).toBeInTheDocument()
+	})
+
 	it('opens the office from a search of the states with a race, even before a call', async () => {
 		stubBox(400, 400)
 

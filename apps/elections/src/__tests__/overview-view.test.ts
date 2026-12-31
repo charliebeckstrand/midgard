@@ -167,6 +167,9 @@ describe('OverviewView', () => {
 		}
 
 		const lateOverview = show(await OverviewView({ election, results: [late] }))
+		expect(screen.getByText('Runoff').parentElement).toHaveClass('density-gap-[1,1.5,2,2.5,3]')
+
+		expect(screen.getByText('Runoff').nextElementSibling).toHaveTextContent('President')
 
 		expect(screen.getByText(/^Counting/)).toBeTruthy()
 

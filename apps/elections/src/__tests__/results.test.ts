@@ -15,8 +15,10 @@ import {
 	matchesSearch,
 	partySubregions,
 	raceDetail,
+	raceKind,
 	raceWinner,
 	readEntries,
+	regionOverline,
 	regionRaces,
 	seatGroups,
 	stepEntry,
@@ -46,6 +48,21 @@ const senateEntries = readEntries(
 const houseEntries = readEntries('us', houseContest, US_READER.readNationalRace(87524, house, []))
 
 describe('the races of a contest', () => {
+	it('keeps the election type with its race on a mixed map', () => {
+		const florida = senateEntries.find((entry) => entry.region.key === 'fl')
+		if (florida === undefined) throw new Error('The fixture has no Florida race.')
+
+		expect(regionOverline(senateEntries)).toBeNull()
+
+		expect(
+			regionRows(senateEntries, null).find((row) => row.id === florida.region.id)?.detail[0],
+		).toEqual({ value: 'Special election' })
+
+		expect(raceKind({ ...florida, firstRound: { day: null, candidates: [] } })).toBe(
+			'Special election runoff',
+		)
+	})
+
 	it('reads each region into its state and district', () => {
 		const ga06 = houseEntries.find((entry) => entry.region.key === 'ga' && entry.district === '06')
 

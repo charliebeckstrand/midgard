@@ -160,6 +160,11 @@ describe('the row of a county in the search', () => {
 })
 
 describe('the row of a race in the search', () => {
+	it('shows the runoff only on the race match', async () => {
+		renderPanel({ firstRound: { day: null, candidates: [leader, runnerUp] } }, 'Georgia')
+		expect((await screen.findByText('Runoff')).nextElementSibling).toHaveTextContent('Georgia')
+	})
+
 	it('shows the lead and the head-to-head bar of a called race, with no dot', () => {
 		const row = raceRow({})
 

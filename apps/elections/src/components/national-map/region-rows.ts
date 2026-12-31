@@ -1,7 +1,7 @@
 import type { MapRegionDetail } from 'ui/modules/map'
 import type { Delegation } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
-import { delegationWinner, raceDetail, raceWinner } from '../../utilities/results'
+import { delegationWinner, raceDetail, raceKind, raceWinner } from '../../utilities/results'
 
 /** One region of the national map. */
 export type RegionRow = {
@@ -10,6 +10,14 @@ export type RegionRow = {
 	winner: string | null
 	/** What the tooltip says after the winner: the leaders of the race, or the seats of each party. */
 	detail: MapRegionDetail[]
+}
+
+/** A mixed map identifies the election in the detail of its region. */
+function mapDetail(entry: RaceEntry): MapRegionDetail[] {
+	const kind = raceKind(entry)
+	const detail = raceDetail(entry)
+
+	return kind === null ? detail : [{ value: kind }, ...detail]
 }
 
 /**
@@ -34,7 +42,7 @@ export function regionRows(
 		? entries.map((entry) => ({
 				id: entry.region.id,
 				winner: raceWinner(entry),
-				detail: raceDetail(entry),
+				detail: mapDetail(entry),
 			}))
 		: [...byRegion].flatMap(([key, delegation]) => {
 				const region = regions.get(key)

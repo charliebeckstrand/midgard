@@ -17,6 +17,7 @@ import { useHeldOnClose } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { MenuItem, MenuLabel } from 'ui/menu'
 import { MenuCrumb } from '../menu-crumb'
+import { RaceOverline } from '../race-heading'
 import { SearchBar } from '../search-bar'
 
 /** One choice of the menu of a crumb, such as an office of the office crumb. */
@@ -48,12 +49,6 @@ export type TrailCrumb = {
 	 * crumb that leads nowhere opens them.
 	 */
 	menu?: readonly CrumbChoice[]
-	/**
-	 * The mark after the crumb, such as the mark of a runoff. It is a control of
-	 * its own, so it is not part of the link or the menu of the crumb. It stays
-	 * whole while the label of the current crumb clips.
-	 */
-	mark?: ReactNode
 }
 
 /**
@@ -62,6 +57,7 @@ export type TrailCrumb = {
  */
 export type DrawerView = {
 	steps: readonly TrailCrumb[]
+	overline?: string | null
 	/** The search of the view, in a bar under the trail. Without it, the panel has no bar. */
 	search?: ReactNode
 	body: ReactNode
@@ -105,7 +101,7 @@ export type ResultDrawerProps = {
  * between its insets, and from `sm` it stops at the `lg` width of a panel.
  * Its title is the trail, as in the summary Drawer of Places. A crumb is the way back along the trail, so the panel needs no Back
  * button. A view that a pick in the search opened leads back to the search,
- * with a button above the body. The close sits at the end of the trail row. A crumb with a menu switches between
+ * with a button above the body. The close button centers on the trail and its optional overline. A crumb with a menu switches between
  * its choices, as the office crumb does. The search is in a bar under the trail,
  * from edge to edge, as the bar under the header of a page. The bar does not
  * scroll with the body. The panel is as tall as its body, and
@@ -124,6 +120,8 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 				{/* The trail and the body are children of the panel, so the body is the scroll region of the panel. */}
 				<DialogHeader closable>
 					<DialogTitle className="sr-only">{title}</DialogTitle>
+
+					<RaceOverline label={shown?.overline} />
 
 					<Breadcrumb collapse>
 						{/* Each trail has the same line height. A separator is as tall as a line of the
@@ -161,10 +159,7 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 									// biome-ignore lint/suspicious/noArrayIndexKey: only the office crumb holds state (its open menu), and it is always second
 									<Fragment key={index}>
 										{index > 0 ? <BreadcrumbSeparator /> : null}
-										<BreadcrumbItem>
-											{label}
-											{step.mark}
-										</BreadcrumbItem>
+										<BreadcrumbItem>{label}</BreadcrumbItem>
 									</Fragment>
 								)
 							})}

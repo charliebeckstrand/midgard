@@ -8,6 +8,7 @@ import type { Contest, Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
 import { atlasIds } from '../../utilities/atlas-shapes'
 import { drawerStep } from '../../utilities/elections-url'
+import { raceKind } from '../../utilities/results'
 import { useElectionRaces } from '../election-drawer/context'
 import { MapSearch } from '../map-search'
 import { useNationalAtlas } from './context'
@@ -40,7 +41,13 @@ function AtlasSearch({
 
 	const entries = races.find((office) => office.contest.slug === contest.slug)?.entries ?? []
 
-	const raced = new Set(entries.map((entry) => entry.region.id))
+	// A delegation has several races. Its districts have their own labels.
+	const raced = new Map(
+		entries.map((entry) => [
+			entry.region.id,
+			contest.depth === 'district' ? null : raceKind(entry),
+		]),
+	)
 
 	const ids = atlasIds(atlas)
 
@@ -49,7 +56,9 @@ function AtlasSearch({
 			// A change of the office or the atlas empties the search.
 			key={`${contest.slug}:${atlas.label}`}
 			level={level}
-			regions={regions.filter(({ id }) => ids.has(id) && raced.has(id))}
+			regions={regions
+				.filter(({ id }) => ids.has(id) && raced.has(id))
+				.map((region) => ({ ...region, overline: raced.get(region.id) }))}
 			onRegion={(id) => {
 				const region = findRegionById(election.country, id)
 

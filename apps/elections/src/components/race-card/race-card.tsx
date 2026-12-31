@@ -10,9 +10,10 @@ import { Text } from 'ui/text'
 import type { Candidate } from '../../types'
 import { SHARE_DIGITS, leaders } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
-import { entryName } from '../../utilities/results'
+import { entryName, raceKind } from '../../utilities/results'
 import { LinkCard } from '../link-card'
 import { PercentOdometer } from '../percent-odometer'
+import { RaceHeading } from '../race-heading'
 import { ReportingRow, WinnerMark } from '../race-summary'
 
 /** Props for {@link RaceCard}. */
@@ -85,7 +86,9 @@ export function RaceCard({ entry, office = false, href, onPick, onIntent }: Race
 		<LinkCard href={href} onPick={onPick} onIntent={onIntent}>
 			<Stack gap="md" className="h-full">
 				<div>
-					<div className="font-semibold">{entryName(entry)}</div>
+					<RaceHeading overline={raceKind(entry)}>
+						<div className="font-semibold">{entryName(entry)}</div>
+					</RaceHeading>
 
 					{office ? (
 						<Text as="div" tone="muted" className="text-sm/5">

@@ -11,6 +11,7 @@ import type { ElectionParams } from '@/server/params'
 import { readElection } from '@/server/params'
 import { electionResults } from '@/server/results'
 import { packOffices } from '@/utilities/office-pack'
+import { raceKind } from '@/utilities/results'
 import { OVERVIEW, officeItems, pageTitle } from '@/utilities/trail'
 
 /**
@@ -74,6 +75,7 @@ export default async function ElectionLayout({
 				{
 					title: pageTitle(election, result.contest.label),
 					heading: result.contest.plural,
+					overline: raceKind(result.national.whole),
 					view: <OfficeView key={result.contest.slug} election={election} result={result} />,
 					control: <AtlasSwitch labels={atlasLabels(election.country)} />,
 				},
