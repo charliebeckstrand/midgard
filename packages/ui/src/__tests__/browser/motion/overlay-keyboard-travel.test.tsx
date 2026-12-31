@@ -3,6 +3,7 @@ import { Dialog, DialogPanel } from '../../../components/dialog'
 import { Drawer, DrawerPanel } from '../../../components/drawer'
 import { Input } from '../../../components/input'
 import { act, frames, getSlot, renderUI, screen, waitFor } from '../../helpers'
+import { waitForOverlayRest } from '../helpers/motion-frame'
 import { hasIntermediate, sampleTravel, sampleWindow, settledRect } from '../helpers/sample'
 import { budget, pause } from '../helpers/wall-clock'
 
@@ -78,7 +79,11 @@ async function renderDialog(height: 'auto' | 'fit') {
 		</Dialog>,
 	)
 
-	return settledRect(getSlot(document.body, 'dialog'), { frames: 5 })
+	const panel = getSlot(document.body, 'dialog')
+
+	await waitForOverlayRest(panel)
+
+	return panel
 }
 
 describe('the travel of a dialog as the on-screen keyboard goes down', () => {
@@ -150,7 +155,9 @@ describe('the travel of a dialog as the on-screen keyboard goes down', () => {
 
 		const panel = getSlot(document.body, 'drawer')
 
-		await settledRect(panel, { frames: 5 })
+		// The panel stands still off the edge until its slide starts, so a still box
+		// does not show that the panel is at rest.
+		await waitForOverlayRest(panel)
 
 		signal.throwIfAborted()
 
