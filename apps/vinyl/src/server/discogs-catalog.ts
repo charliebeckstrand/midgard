@@ -9,7 +9,7 @@ import {
 	readPressing,
 	readRelease,
 	readTracks,
-	scoreResults,
+	scoredResults,
 	searchWords,
 	singleId,
 } from './discogs-reader'
@@ -60,7 +60,7 @@ export async function searchAlbums(text: string): Promise<Album[]> {
 
 	const found = await searchText(query)
 
-	const scored = scoreResults(found, words)
+	const scored = scoredResults(found, words)
 
 	const shorter = query.split(/\s+/).slice(0, -1).join(' ')
 
@@ -77,7 +77,7 @@ export async function searchAlbums(text: string): Promise<Album[]> {
 
 	const extra = others.filter(({ id }) => !seen.has(id))
 
-	return readAlbums(byRelevance([...scored, ...scoreResults(extra, words)]))
+	return readAlbums(byRelevance([...scored, ...scoredResults(extra, words)]))
 }
 
 /** The vinyl pressings of one album, those that most people have first, or `null` for no such album. */

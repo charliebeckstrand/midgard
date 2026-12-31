@@ -222,7 +222,7 @@ function countNamed({ title, catno = '' }: ResultJson, words: readonly string[])
 type ScoredResult = { result: ResultJson; named: number }
 
 /** Count the matches once for both the decision to search again and the order of the results. */
-export function scoreResults(
+export function scoredResults(
 	results: readonly ResultJson[],
 	words: readonly string[],
 ): ScoredResult[] {
