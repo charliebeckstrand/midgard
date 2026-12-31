@@ -101,7 +101,7 @@ function setup(address = '/', cookie = gridCookie, shown = records) {
 
 // `lazy` holds back the first render of the Grid also when its code is there, so the tests start after it.
 beforeAll(async () => {
-	setup()
+	setup('/', gridCookie, records.slice(0, 1))
 
 	// Wait for the Grid only. The idle loads of the page can still be in progress.
 	await act(async () => {
@@ -239,25 +239,19 @@ it('has the checkboxes on a phone when the covers are hidden', () => {
 })
 
 it('shows each action as its icon alone on a phone, with its name', () => {
-	setup()
+	setupCovers()
 
-	select('Kid A')
+	fireEvent.click(screen.getByRole('button', { name: 'Select Kid A' }))
+
+	const actions = within(bar() as HTMLElement)
 
 	for (const name of ['Move', 'Remove']) {
-		expect(within(bar() as HTMLElement).getByRole('button', { name })).toHaveAttribute('aria-label')
+		expect(actions.getByRole('button', { name })).toHaveAttribute('aria-label')
 
-		expect(within(bar() as HTMLElement).getByText(name)).toHaveClass('max-sm:hidden')
+		expect(actions.getByText(name)).toHaveClass('max-sm:hidden')
 	}
-})
 
-it('gives the Move icon the color of the text, and not a muted one', () => {
-	setup()
-
-	select('Kid A')
-
-	expect(within(bar() as HTMLElement).getByRole('button', { name: 'Move' })).toHaveClass(
-		'text-inherit',
-	)
+	expect(actions.getByRole('button', { name: 'Move' })).toHaveClass('text-inherit')
 })
 
 /** Holds a finger on an element for a time, and lifts it, which clicks. */
@@ -369,11 +363,13 @@ describe.each([
 
 		await pick('Select')
 
-		expect(bar()).toHaveAccessibleName('0 records selected')
+		const empty = bar() as HTMLElement
 
-		expect(within(bar() as HTMLElement).getByRole('button', { name: 'Move' })).toBeDisabled()
+		expect(empty).toHaveAccessibleName('0 records selected')
 
-		expect(within(bar() as HTMLElement).getByRole('button', { name: 'Remove' })).toBeDisabled()
+		expect(within(empty).getByRole('button', { name: 'Move' })).toBeDisabled()
+
+		expect(within(empty).getByRole('button', { name: 'Remove' })).toBeDisabled()
 
 		fireEvent.click(screen.getByRole('button', { name: 'More' }))
 

@@ -377,12 +377,24 @@ describe('AccountClient', () => {
 
 	/** Waits for the panel to leave before the next press on the page. */
 	async function waitForClose(panel: HTMLElement, role: 'dialog' | 'alertdialog') {
-		await waitFor(() => expect(panel.isConnected).toBe(false))
+		await waitFor(async () => {
+			if (vi.isFakeTimers()) {
+				await act(async () => {
+					vi.runAllTimers()
+				})
+			}
+
+			expect(panel.isConnected).toBe(false)
+		})
 
 		expect(screen.queryByRole(role)).not.toBeInTheDocument()
 	}
 
 	async function editDetails(values: { name?: string; email?: string }) {
+		// The panel leaves on an animation frame. Keep the gateway and the
+		// query client on real timers while the test drives the frames.
+		vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+
 		renderAccount({ name: 'Ann', tab: 'profile' })
 
 		const details = await openForm('Edit your details')

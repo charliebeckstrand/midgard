@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, inject, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, inject, vi } from 'vitest'
 import { DEFAULT_FOOTER_SELECTOR } from '../../core/panel/base'
 import { releaseIntersection } from '../helpers/intersection-stub'
 import { settleAct, trackedAct } from '../helpers/pending-act'
@@ -48,7 +48,10 @@ installResidueGuard()
 // flag that the `afterAll` restored. A direct `act()` from `react` then logs
 // "The current testing environment is not configured to support act(...)".
 // This file runs again for each file, so this hook sets the flag for each file.
-beforeAll(() => {
+beforeAll(async () => {
+	// The last cleanup of the previous file can time out before this file renders.
+	await settleAct()
+
 	globalThis.IS_REACT_ACT_ENVIRONMENT = true
 })
 
@@ -80,6 +83,10 @@ installSingletonResets()
 function runLeftTimers(): void {
 	if (vi.isFakeTimers()) vi.runAllTimers()
 }
+
+// When the import wait exceeds the hook timeout, Vitest skips the rest of
+// the cleanup hooks. Wait before a new case can render on the same queue.
+beforeEach(settleAct)
 
 afterEach(async ({ signal }) => {
 	// A timeout ends the test before an axe scan or the cleanup between
