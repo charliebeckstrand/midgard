@@ -27,6 +27,25 @@ describe('UncalledTable', () => {
 		expect(container.childElementCount).toBe(0)
 	})
 
+	it('keeps the runoff label with the race in the grid', () => {
+		const contest = election && findContest(election, 'senate')
+		if (contest === undefined) throw new Error('Missing Senate contest.')
+
+		const [race] = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
+		if (race === undefined) throw new Error('Missing Senate race.')
+
+		render(
+			h(UncalledGrid, {
+				entries: [{ ...race, firstRound: { day: null, candidates: race.candidates } }],
+				sort: [],
+				onSortChange: vi.fn(),
+				onPick: vi.fn(),
+			}),
+		)
+
+		expect(screen.getByText('Runoff').closest('td')).toHaveTextContent(entryName(race))
+	})
+
 	it('never rounds a count that is not full up to 100% reporting', () => {
 		const contest = election && findContest(election, 'senate')
 

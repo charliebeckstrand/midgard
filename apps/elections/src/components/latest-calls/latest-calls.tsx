@@ -15,7 +15,8 @@ import { useLatestCalls } from '../../queries/view-queries'
 import { districtName, drawerHref } from '../../utilities/elections-url'
 import { surname } from '../../utilities/race-math'
 import type { RaceCall, RaceEntry } from '../../utilities/results'
-import { entryKey, entryStep } from '../../utilities/results'
+import { entryKey, entryStep, raceKind } from '../../utilities/results'
+import { RaceHeading } from '../race-heading'
 import { RetryAlert } from '../retry-alert'
 
 /** The overview can show the national totals and closest races while the call times load. */
@@ -107,7 +108,9 @@ export function LatestCalls({
 						</Text>
 					}
 				>
-					<ListLabel>{surname(call.winner.name)} wins</ListLabel>
+					<RaceHeading as="span" overline={raceKind(call.entry)}>
+						<ListLabel>{surname(call.winner.name)} wins</ListLabel>
+					</RaceHeading>
 
 					<ListDescription>{raceName(call.entry)}</ListDescription>
 				</ListItem>

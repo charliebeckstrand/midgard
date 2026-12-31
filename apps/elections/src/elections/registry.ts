@@ -21,6 +21,8 @@ type ContestSource =
 			runoffs?: Readonly<Record<string, number>>
 			/** The civicAPI race of the runoff of a race for the whole country. */
 			runoff?: number
+			/** Keys of special elections. The aggregate omits the election names. */
+			specials?: readonly string[]
 			declared?: never
 	  }
 	| {
@@ -31,6 +33,7 @@ type ContestSource =
 			declared: string
 			aggregate?: never
 			electionType?: never
+			specials?: never
 			runoffs?: never
 			runoff?: never
 	  }
@@ -108,6 +111,7 @@ export const ELECTIONS: readonly Election[] = [
 				plural: 'Senate',
 				aggregate: 87528,
 				electionType: 'US Senate',
+				specials: ['fl', 'oh'],
 				depth: 'region',
 				seats: 100,
 				majority: 51,

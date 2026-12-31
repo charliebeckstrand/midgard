@@ -7,6 +7,7 @@ import { findRegion } from '../elections/regions'
 import type { Contest } from '../elections/registry'
 import type {
 	Candidate,
+	CountryRace,
 	FirstRound,
 	NationalRace,
 	PartySeats,
@@ -222,11 +223,37 @@ export function matchesSearch(entry: RaceEntry, query: string): boolean {
 	return matchesWords([...placeTexts(entry), ...candidateNames(entry)], query)
 }
 
+/** The key of a race within its contest, as in the aggregate and registry. */
+function placeKey(entry: RaceEntry): string {
+	return entry.district === null ? entry.region.key : `${entry.region.key}-${entry.district}`
+}
+
+/** The kind of a single race. A detail read can identify another special election. */
+export function raceKind(entry: RaceEntry | CountryRace | null, special = false): string | null {
+	if (entry === null) return null
+
+	const isSpecial =
+		special || ('contest' in entry && entry.contest.specials?.includes(placeKey(entry)))
+
+	if (entry.firstRound !== null) return isSpecial ? 'Special election runoff' : 'Runoff'
+
+	return isSpecial ? 'Special election' : null
+}
+
+/** A region heading names the office only when the view shows one special election or runoff. */
+export function regionOverline(entries: readonly RaceEntry[]): string | null {
+	const [only] = entries
+
+	if (entries.length !== 1 || only === undefined) return null
+
+	const kind = raceKind(only)
+
+	return kind === null ? null : `${only.contest.label} ${kind.toLowerCase()}`
+}
+
 /** A key of a race that is unique in an election, such as `senate:ga` or `house:ga-06`. */
 export function entryKey(entry: RaceEntry): string {
-	const place = entry.district === null ? entry.region.key : `${entry.region.key}-${entry.district}`
-
-	return `${entry.contest.slug}:${place}`
+	return `${entry.contest.slug}:${placeKey(entry)}`
 }
 
 /**

@@ -1,6 +1,6 @@
 'use client'
 
-import { CalendarClock, CircleCheck, Landmark, Swords } from 'lucide-react'
+import { CircleCheck, Landmark } from 'lucide-react'
 import type { ReactElement } from 'react'
 import { FOCUS_RING } from 'shared/focus-ring'
 import { cn } from 'ui/core'
@@ -58,19 +58,6 @@ function NamedMark({ icon, label }: { icon: ReactElement; label: string }) {
 /** The mark of an incumbent after the name: a landmark, which a tooltip names `Incumbent`. */
 export function IncumbentMark() {
 	return <NamedMark icon={<Landmark />} label="Incumbent" />
-}
-
-/** The mark of a runoff after the crumb of the race: two swords, which a tooltip names `Runoff`. */
-export function RunoffMark() {
-	return <NamedMark icon={<Swords />} label="Runoff" />
-}
-
-/**
- * The mark of a special election after the crumb of the race: a calendar with a
- * clock, which a tooltip names `Special election`.
- */
-export function SpecialElectionMark() {
-	return <NamedMark icon={<CalendarClock />} label="Special election" />
 }
 
 /**

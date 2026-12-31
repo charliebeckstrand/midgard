@@ -105,6 +105,14 @@ function SearchProbe({ onState }: { onState: (state: RaceSearchState) => void })
 }
 
 describe('ElectionDrawer', () => {
+	it('names a special election before its detail arrives', () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=fl&office=senate')
+		render(drawer(new QueryClient(), null))
+		expect(screen.getByText('Special election').parentElement).toContainElement(
+			screen.getByRole('navigation', { name: 'Breadcrumb' }),
+		)
+	})
+
 	it('leads back to the search only from a Drawer that a pick in the search opened', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms')
 
@@ -714,25 +722,29 @@ describe('ElectionDrawer', () => {
 		expect(screen.queryByRole('link', { name: 'Senate' })).toBeNull()
 	})
 
-	it.each(['', '&county=13121'])(
-		'keeps the special election on the Senate crumb with %s',
-		(county) => {
-			window.history.replaceState(null, '', `/2026/us/midterms?region=ga&office=senate${county}`)
+	it.each(['', '&county=13121'])('shows the special election above the trail with %s', (county) => {
+		window.history.replaceState(null, '', `/2026/us/midterms?region=ga&office=senate${county}`)
 
-			render(drawer(new QueryClient(), seed({ ...georgia.data, special: true })))
+		render(drawer(new QueryClient(), seed({ ...georgia.data, special: true })))
 
-			const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+		const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
 
-			const mark = trail.getByRole('button', { name: 'Special election' })
+		const label = screen.getByText('Special election')
 
-			expect(trail.getByText('Senate').closest('li')).toContainElement(mark)
+		expect(label.parentElement).toContainElement(trail.getByText('Senate'))
 
-			// The mark takes its own press, so it is not in the button of the menu or in the link.
-			expect(mark.parentElement?.closest('a, button')).toBeNull()
+		expect(label.parentElement?.parentElement).toHaveClass('items-center')
 
-			if (county) expect(trail.getByText('Fulton')).toBeInTheDocument()
-		},
-	)
+		expect(label.parentElement?.parentElement).toContainElement(
+			screen.getByRole('button', { name: 'Close' }),
+		)
+
+		expect(label.closest('a, button')).toBeNull()
+
+		expect(trail.queryByRole('button', { name: 'Special election' })).toBeNull()
+
+		if (county) expect(trail.getByText('Fulton')).toBeInTheDocument()
+	})
 
 	it('gives the trail of each race the same line height, so its chevrons do not move', () => {
 		/** The classes of the list of the trail at an address. */
@@ -764,9 +776,11 @@ describe('ElectionDrawer', () => {
 
 		const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
 
-		expect(trail.getByText('5th District').closest('li')).toContainElement(
-			trail.getByRole('button', { name: 'Runoff' }),
+		expect(screen.getByText('Runoff').parentElement).toContainElement(
+			trail.getByText('5th District'),
 		)
+
+		expect(trail.queryByRole('button', { name: 'Runoff' })).toBeNull()
 
 		expect(screen.getByText('Gabe Firment')).toBeInTheDocument()
 
@@ -783,6 +797,10 @@ describe('ElectionDrawer', () => {
 		render(drawer(new QueryClient()))
 
 		expect(screen.queryByRole('button', { name: 'Runoff' })).toBeNull()
+
+		expect(screen.queryByText('Runoff')).toBeNull()
+
+		expect(screen.queryByText('Special election')).toBeNull()
 
 		expect(screen.queryByRole('button', { name: 'Special election' })).toBeNull()
 

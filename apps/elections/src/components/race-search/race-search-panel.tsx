@@ -26,8 +26,10 @@ import { leaders, marginLabel, voteLeader, winningCandidate } from '../../utilit
 import type { LinkGroup, SearchGroup, SearchRow } from '../../utilities/race-search'
 import { electionsSearchGroups, searchGroups } from '../../utilities/race-search'
 import type { RaceEntry } from '../../utilities/results'
+import { raceKind } from '../../utilities/results'
 import { useElectionRaces } from '../election-drawer/context'
 import { HeadToHead } from '../race-card'
+import { RaceHeading } from '../race-heading'
 import { CallDot } from '../race-summary'
 import { OutlineIcon, RegionIcon } from '../region-icon'
 import { useRaceSearch } from './context'
@@ -103,7 +105,9 @@ function RowContent({ row }: { row: Omit<SearchRow, 'step'> }) {
 			)}
 
 			<CommandPaletteText>
-				<CommandPaletteLabel>{row.label}</CommandPaletteLabel>
+				<RaceHeading as="span" overline={raceKind(row.race)}>
+					<CommandPaletteLabel>{row.label}</CommandPaletteLabel>
+				</RaceHeading>
 
 				{row.description === '' ? null : (
 					<CommandPaletteDescription>{row.description}</CommandPaletteDescription>

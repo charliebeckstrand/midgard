@@ -155,3 +155,35 @@ it('switches the House card in place before any county results arrive', async ()
 
 	expect(race).not.toHaveBeenCalled()
 })
+
+it('shows the special election on the card and only above the selected Senate view', async () => {
+	window.history.replaceState(null, '', '/2026/us/midterms/florida')
+
+	vi.mocked(fetchOfficeMap).mockReturnValueOnce(new Promise(() => {}))
+	vi.mocked(fetchSubregionShapes).mockReturnValueOnce(new Promise(() => {}))
+
+	const page = await SectionPage({
+		params: Promise.resolve({ ...(await params), section: 'florida' }),
+		searchParams: Promise.resolve({}),
+	})
+
+	render(h(QueryClientProvider, { client: new QueryClient(), children: page }))
+
+	expect(screen.queryByText('Senate special election')).toBeNull()
+
+	const card = screen.getByRole('link', { name: /Special election.*Senate/i })
+
+	fireEvent.click(card)
+
+	expect(screen.getByText('Senate special election').nextElementSibling).toHaveTextContent(
+		'Florida',
+	)
+
+	expect(screen.getByRole('link', { name: /Special election.*Florida/i })).toBeVisible()
+
+	fireEvent.click(screen.getByRole('tab', { name: 'Overview' }))
+
+	expect(screen.queryByText('Senate special election')).toBeNull()
+
+	expect(race).not.toHaveBeenCalled()
+})

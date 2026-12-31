@@ -5,8 +5,9 @@ import type { SubregionRace } from '../../types'
 import type { DrawerStep } from '../../utilities/elections-url'
 import { districtName, drawerHref } from '../../utilities/elections-url'
 import type { OfficeRaces, RaceEntry } from '../../utilities/results'
-import { entryKey, entryStep } from '../../utilities/results'
+import { entryKey, entryStep, raceKind } from '../../utilities/results'
 import { LinkCard } from '../link-card'
+import { RaceHeading } from '../race-heading'
 import { RaceSummary } from '../race-summary'
 import type { ReadError } from '../retry-alert'
 import { RetryAlert } from '../retry-alert'
@@ -88,7 +89,9 @@ export function SubregionOverview({
 							onPick={() => go(target)}
 						>
 							<Stack gap="md">
-								<span className="text-base/6 font-semibold">{raceTitle(entry)}</span>
+								<RaceHeading overline={raceKind(entry)}>
+									<span className="text-base/6 font-semibold">{raceTitle(entry)}</span>
+								</RaceHeading>
 
 								<RaceSummary
 									candidates={race.candidates}

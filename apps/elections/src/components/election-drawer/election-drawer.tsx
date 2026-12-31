@@ -3,7 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { usePathname } from 'next/navigation'
-import type { ComponentType, ReactNode } from 'react'
+import type { ComponentType } from 'react'
 import { useState } from 'react'
 import type { Seed } from 'shared/queries'
 import { Button } from 'ui/button'
@@ -30,6 +30,7 @@ import {
 	civicRaceId,
 	entryKey,
 	matchesSearch,
+	raceKind,
 	regionRaces,
 	shownStep,
 	stepEntry,
@@ -44,7 +45,7 @@ import { RaceAlert, RaceDetail, RaceFooter } from '../race-detail'
 import type { SubregionMapProps } from '../race-detail/subregion-map'
 import { usePreloadSubregionMap } from '../race-detail/use-preload-subregion-map'
 import { useBackToSearch } from '../race-search'
-import { CandidateList, DelegationSummary, RunoffMark, SpecialElectionMark } from '../race-summary'
+import { CandidateList, DelegationSummary } from '../race-summary'
 import type { DrawerView, TrailCrumb } from '../result-drawer'
 import { ResultDrawer } from '../result-drawer'
 import type { ReadError } from '../retry-alert'
@@ -302,16 +303,6 @@ function CandidatePlaceholders({ count }: { count: number }) {
 }
 
 /**
- * The mark of a race after its crumb. The results tell a runoff at once. Only
- * the race tells a special election, so its mark comes when the race loads.
- */
-function raceMark(entry: RaceEntry, race: Race | undefined): ReactNode {
-	if (entry.firstRound !== null) return <RunoffMark />
-
-	return race?.special ? <SpecialElectionMark /> : null
-}
-
-/**
  * The view of one race: the race in full, or one subregion of it. While the
  * race loads, `place` names the subregion, so a switch of office stays on the
  * subregion. With no name, the Drawer holds the race.
@@ -328,9 +319,7 @@ function raceView(
 	maps: Maps,
 	search: Search,
 ): DrawerView {
-	const raceCrumb = trail.at(-1)
-
-	if (raceCrumb !== undefined) raceCrumb.mark = raceMark(entry, race)
+	const overline = raceKind(entry, race?.special)
 
 	const subregion =
 		step.subregion === null ? undefined : race?.subregions.find(({ id }) => id === step.subregion)
@@ -340,6 +329,7 @@ function raceView(
 	if (name !== undefined) {
 		return {
 			steps: [...trail, { label: name }],
+			overline,
 			body:
 				subregion === undefined ? (
 					<CandidatePlaceholders count={entry.candidates.length} />
@@ -364,6 +354,7 @@ function raceView(
 
 	return {
 		steps: trail,
+		overline,
 		// The bar shows on both views, so the Segment under it does not move on a switch.
 		search:
 			level !== null && views.view === 'map' ? (

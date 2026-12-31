@@ -7,8 +7,9 @@ import { Flex } from 'ui/structure/flex'
 import { Swatch } from 'ui/swatch'
 import { marginLabel, voteLeader } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
-import { entryKey, entryName } from '../../utilities/results'
+import { entryKey, entryName, raceKind } from '../../utilities/results'
 import { PercentOdometer } from '../percent-odometer'
+import { RaceHeading } from '../race-heading'
 
 function ReportingCell({ reporting }: { reporting: number }) {
 	return (
@@ -24,7 +25,11 @@ const COLUMNS: GridColumn<RaceEntry>[] = [
 	{
 		id: 'race',
 		title: 'Race',
-		cell: entryName,
+		cell: (entry) => (
+			<RaceHeading as="span" overline={raceKind(entry)}>
+				<span>{entryName(entry)}</span>
+			</RaceHeading>
+		),
 		value: entryName,
 	},
 	{
