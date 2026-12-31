@@ -112,15 +112,7 @@ const readRace = createRaceReader({
 function regionRaceIds(value: unknown): number[] {
 	const raw = record(value, 'race')
 
-	if (isPresident(raw)) return []
-
-	const regions = record(raw.region_results, 'race.region_results')
-
-	return Object.entries(regions).map(([key, region]) => {
-		const path = `race.region_results.${key}`
-
-		return raceId(record(region, path).election_id, `${path}.election_id`)
-	})
+	return isPresident(raw) ? [] : [...stateRaces(raw).values()]
 }
 
 /** The seats of each party that won one, most seats first. */
@@ -136,6 +128,37 @@ const STATE_KEYS: ReadonlyMap<string, string> = new Map(
 	BR.regions.map((state) => [state.name, state.key]),
 )
 
+function stateKey(row: Json, path: string): string {
+	const key = STATE_KEYS.get(text(row.name, `${path}.name`))
+
+	if (key === undefined) throw new CivicShapeError(`${path} names no state of Brazil.`)
+
+	return key
+}
+
+/** Check the aggregate before a repeated race can cause a second read. */
+function stateRaces(raw: Json): Map<string, number> {
+	const regions = record(raw.region_results, 'race.region_results')
+	const states = new Map<string, number>()
+	const ids = new Set<number>()
+
+	for (const [slug, entry] of Object.entries(regions)) {
+		const path = `race.region_results.${slug}`
+		const row = record(entry, path)
+		const id = raceId(row.election_id, `${path}.election_id`)
+		const key = stateKey(row, path)
+
+		if (states.has(key)) throw new CivicShapeError(`${path} repeats region ${key}.`)
+
+		if (ids.has(id)) throw new CivicShapeError(`${path} repeats race id ${id}.`)
+
+		states.set(key, id)
+		ids.add(id)
+	}
+
+	return states
+}
+
 /**
  * The part of each state in the race for president. The votes from abroad are in
  * no state, so their row is left out. The totals of the race count them.
@@ -148,10 +171,7 @@ function readStateParts(value: unknown): RegionRace[] {
 
 		if (text(row.type, `${path}.type`) === 'Abroad') return []
 
-		const key = STATE_KEYS.get(text(row.name, `${path}.name`))
-
-		if (key === undefined) throw new CivicShapeError(`${path} names no state of Brazil.`)
-
+		const key = stateKey(row, path)
 		const part = readRegionRace('br', key, row, path, 0)
 
 		return [
@@ -189,7 +209,22 @@ function readNationalRace(id: number, value: unknown, reads: readonly RegionRead
 
 	const updated = text(raw.last_updated, 'race.last_updated')
 
-	const races = reads.map((read) => read.race)
+	const expected = stateRaces(raw)
+
+	if (reads.length !== expected.size)
+		throw new CivicShapeError(`Race ${id} has the wrong number of state results.`)
+
+	const races = reads.map(({ region, race }) => {
+		if (region.country !== 'br' || expected.get(region.key) !== race.id) {
+			throw new CivicShapeError(
+				`Race ${race.id} does not match region ${region.key} of race ${id}.`,
+			)
+		}
+
+		expected.delete(region.key)
+
+		return race
+	})
 
 	return {
 		id,

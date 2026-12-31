@@ -40,6 +40,46 @@ function makeRunoff(change: { winner?: boolean; party?: string }) {
 }
 
 describe('applyRunoffs', () => {
+	it('rejects a district that occurs twice even without a runoff', () => {
+		const district = findDistrict(national)
+
+		if (!district) throw new Error('Missing Louisiana district.')
+
+		const regions = [...national.regions, { ...district, raceId: 999999 }]
+
+		expect(() => applyRunoffs({ ...national, regions }, new Map())).toThrow(/87524.*la-05/)
+	})
+
+	it('rejects two districts that have the same race id', () => {
+		const district = findDistrict(national)
+
+		if (!district) throw new Error('Missing Louisiana district.')
+
+		const regions = [...national.regions, { ...district, key: 'la-99' }]
+
+		expect(() => applyRunoffs({ ...national, regions }, new Map())).toThrow(
+			`race id ${district.raceId}`,
+		)
+	})
+
+	it('rejects a runoff that has the race id of another district', () => {
+		const other = national.regions.find((region) => region.key !== 'la-05')
+
+		if (!other) throw new Error('Missing second district.')
+
+		const repeated = new Map([['la-05', { ...runoff, id: other.raceId }]])
+
+		expect(() => applyRunoffs(national, repeated)).toThrow(`race id ${other.raceId}`)
+	})
+
+	it('rejects two districts that share a new runoff race id', () => {
+		const repeated = new Map(runoffs)
+
+		repeated.set('la-06', runoff)
+
+		expect(() => applyRunoffs(national, repeated)).toThrow('Race 87524 repeats race id 192000')
+	})
+
 	it('takes the result of a region from its runoff, and leaves each other region', () => {
 		const result = applyRunoffs(national, runoffs)
 

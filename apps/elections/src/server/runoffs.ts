@@ -1,6 +1,23 @@
-import type { Candidate, NationalRace, PartySeats, Race } from '../types'
+import type { Candidate, NationalRace, PartySeats, Race, RegionRace } from '../types'
 import { winningCandidates } from '../utilities/race-math'
 import { newestUpdate } from '../utilities/results'
+
+/** Keep each result once, in the order of the source. */
+function indexRegions(race: NationalRace) {
+	const regions = new Map<string, RegionRace>()
+	const ids = new Set<number>()
+
+	for (const region of race.regions) {
+		if (regions.has(region.key)) throw new Error(`Race ${race.id} repeats region ${region.key}.`)
+
+		if (ids.has(region.raceId)) throw new Error(`Race ${race.id} repeats race id ${region.raceId}.`)
+
+		regions.set(region.key, region)
+		ids.add(region.raceId)
+	}
+
+	return { regions, ids }
+}
 
 /**
  * Gives each region the result of its runoff and keeps its first round.
@@ -17,7 +34,7 @@ export function applyRunoffs(
 	national: NationalRace,
 	runoffs: ReadonlyMap<string, Race>,
 ): NationalRace {
-	const regions = new Map(national.regions.map((region) => [region.key, region]))
+	const { regions, ids } = indexRegions(national)
 
 	const previous: Candidate[] = []
 	const winners: Candidate[] = []
@@ -28,6 +45,12 @@ export function applyRunoffs(
 		if (region === undefined) {
 			throw new Error(`The race ${national.id} has no region ${key} for the runoff ${runoff.id}.`)
 		}
+
+		if (runoff.id !== region.raceId && ids.has(runoff.id)) {
+			throw new Error(`Race ${national.id} repeats race id ${runoff.id}.`)
+		}
+
+		ids.add(runoff.id)
 
 		const before = winningCandidates(region.candidates)
 		const after = winningCandidates(runoff.candidates)
@@ -118,7 +141,7 @@ export function applyCountryRunoff(first: NationalRace, runoff: NationalRace): N
 		throw new Error(`The race ${runoff.id} is not the runoff of the race ${first.id}.`)
 	}
 
-	const regions = new Map(first.regions.map((region) => [region.key, region]))
+	const { regions } = indexRegions(first)
 
 	return {
 		...runoff,
@@ -129,7 +152,7 @@ export function applyCountryRunoff(first: NationalRace, runoff: NationalRace): N
 			...runoff.whole,
 			firstRound: { day: first.day, candidates: first.whole.candidates },
 		},
-		regions: runoff.regions.map((region) => {
+		regions: Array.from(indexRegions(runoff).regions.values(), (region) => {
 			const round = regions.get(region.key)
 
 			if (round === undefined) {

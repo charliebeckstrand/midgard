@@ -110,6 +110,42 @@ describe('the reader of Brazil', () => {
 		expect(fetch).toHaveBeenCalledTimes(1)
 	})
 
+	it('rejects a repeated governor race id before it reads the states', async () => {
+		const { acre, rio_de_janeiro: rio } = governors.region_results
+		const regions = { acre: { ...acre, election_id: rio.election_id }, rio }
+		const answer = fetch
+		const read = vi.fn(async (url: string) =>
+			url.endsWith('/131009')
+				? Response.json({ ...governors, region_results: regions })
+				: answer(url),
+		)
+
+		vi.stubGlobal('fetch', read)
+
+		await expect(nationalRace(131009)).rejects.toThrow(/repeats race id 130889/)
+
+		expect(read).toHaveBeenCalledOnce()
+	})
+
+	it('rejects two aggregate rows for one state even with different race ids', () => {
+		const { acre, rio_de_janeiro: rio } = governors.region_results
+		const regions = { acre, rio: { ...rio, name: acre.name } }
+
+		expect(() => BR_READER.regionRaceIds({ ...governors, region_results: regions })).toThrow(
+			/repeats region ac/,
+		)
+	})
+
+	it('rejects a result for a different state before it counts seats', async () => {
+		const answer = fetch
+
+		vi.stubGlobal('fetch', async (url: string) =>
+			url.endsWith('/130871') ? Response.json(rioGovernor) : answer(url),
+		)
+
+		await expect(nationalRace(131009)).rejects.toThrow(/130871.*rj/)
+	})
+
 	it.each([1.5, null, undefined])('rejects a Senate seat count of %s', (seats) => {
 		const raw = { ...saoPauloSenate, seats }
 
@@ -205,7 +241,7 @@ describe('the results of Brazil', () => {
 	it('limits simultaneous state reads and counts all 54 Senate seats in state order', async () => {
 		const states = COUNTRIES.br.regions
 		const regions = Object.fromEntries(
-			states.map(({ key }, index) => [key, { election_id: index + 1 }]),
+			states.map(({ key, name }, index) => [key, { name, election_id: index + 1 }]),
 		)
 
 		let pending = 0
@@ -259,6 +295,27 @@ describe('the results of Brazil', () => {
 			['União', 'zinc', 1],
 			['PP', 'sky', 1],
 		])
+	})
+
+	it('requires one result from each Brazilian state in the aggregate', async () => {
+		const mt = findRegion('br', 'mt')
+		const montana = findRegion('us', 'mt')
+		const sp = findRegion('br', 'sp')
+
+		if (!mt || !montana || !sp) throw new Error('Missing state in the registry.')
+
+		const read = { region: mt, race: await race(130908) }
+		const other = { region: sp, race: await race(130923) }
+
+		expect(() => BR_READER.readNationalRace(131010, senate, [read])).toThrow(
+			/number of state results/,
+		)
+
+		expect(() => BR_READER.readNationalRace(131010, senate, [read, read])).toThrow(/130908.*mt/)
+
+		expect(() =>
+			BR_READER.readNationalRace(131010, senate, [{ ...read, region: montana }, other]),
+		).toThrow(/130908.*mt/)
 	})
 
 	it('gives a national race the newest update of its states, and its parties by their seats', async () => {

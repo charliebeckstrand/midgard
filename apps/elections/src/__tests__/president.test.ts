@@ -138,6 +138,30 @@ describe('the runoff of a race for the whole country', () => {
 		expect(cacheLife).toHaveBeenCalledExactlyOnceWith('minutes')
 	})
 
+	it.each(['first round', 'runoff'])('rejects a repeated state in the %s', (round) => {
+		const first = BR_READER.readNationalRace(130870, firstRound, [])
+		const second = BR_READER.readNationalRace(162819, runoff, [])
+
+		const target = round === 'first round' ? first : second
+
+		target.regions = target.regions.map((region) => ({ ...region, key: 'ac' }))
+
+		expect(() => applyCountryRunoff(first, second)).toThrow(`Race ${target.id} repeats region ac`)
+	})
+
+	it('matches each state to its first round when the runoff changes the order', () => {
+		const first = BR_READER.readNationalRace(130870, firstRound, [])
+		const second = BR_READER.readNationalRace(162819, runoff, [])
+
+		const result = applyCountryRunoff(first, { ...second, regions: second.regions.toReversed() })
+
+		expect(result.regions.map(({ key }) => key)).toEqual(['sp', 'ac'])
+
+		expect(result.regions.map((region) => region.firstRound?.candidates)).toEqual(
+			first.regions.toReversed().map((region) => region.candidates),
+		)
+	})
+
 	it('throws for a runoff with other states, and for a race of another kind', () => {
 		const first = BR_READER.readNationalRace(130870, firstRound, [])
 

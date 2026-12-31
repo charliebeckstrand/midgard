@@ -39,10 +39,12 @@ If a complete answer is not JSON, the error message gives the race id.
 
 A national race of civicAPI gives an office: the race of each state or district, and the seats of each party.
 The US has three.
+Each state or district of a national race must have a unique key and race id.
 One race of a state gives its counties.
 
 Brazil has one national race for the Senate and one for the governors, but each of the two gives only the votes of the parties.
 It names no candidate and no winner, so the reader of Brazil also reads the race of each state, and counts the seats from the winners there.
+The reader checks that each state returns the race that the aggregate names for it before it counts seats.
 It reads them from civicAPI and not from the cache of each race, whose entry can be old already.
 Each national race reads up to 14 of the 27 states at a time.
 The runoffs start with the national race and have their own reads.
@@ -60,6 +62,8 @@ A change of party moves the seat, and a withdrawn call leaves the seat open.
 A change in the number of seats, too many winners or a missing seat in the previous totals fails the read.
 
 A race for the whole country has one runoff (`runoff`), which gives the result of the country and of each region.
+Both rounds must have the same set of regions.
+Their order and race ids can differ.
 In a first round of Brazil with no majority, civicAPI marks both candidates of the runoff as winners.
 Thus the reader does not call a race that has more marks than seats.
 
