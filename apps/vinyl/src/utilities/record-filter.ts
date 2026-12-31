@@ -115,5 +115,13 @@ export function listPicks(
 ): string[] {
 	const { read, compare } = FILTERS[key]
 
-	return [...new Set([...records.flatMap(read), ...(filter[key] ?? [])])].sort(compare)
+	const picks = new Set<string>()
+
+	for (const record of records) {
+		for (const pick of read(record)) picks.add(pick)
+	}
+
+	for (const pick of filter[key] ?? []) picks.add(pick)
+
+	return [...picks].sort(compare)
 }
