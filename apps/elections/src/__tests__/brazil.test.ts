@@ -124,7 +124,7 @@ describe('the reader of Brazil', () => {
 
 		vi.stubGlobal('fetch', read)
 
-		await expect(nationalRace(131009, 'br')).rejects.toThrow(/repeats race id 130889/)
+		await expect(nationalRace(131009, 'br', 'Governor')).rejects.toThrow(/repeats race id 130889/)
 
 		expect(read).toHaveBeenCalledOnce()
 	})
@@ -138,6 +138,31 @@ describe('the reader of Brazil', () => {
 		)
 	})
 
+	it('rejects a governor aggregate before it reads the Senate states', async () => {
+		const read = vi.fn(async () => Response.json(governors))
+
+		vi.stubGlobal('fetch', read)
+
+		await expect(contestResult('br', office('senate'))).rejects.toThrow(
+			'Race 131010 must have election_type Federal Senate.',
+		)
+
+		expect(read).toHaveBeenCalledOnce()
+	})
+
+	it('rejects a result for another office in the same state before it counts seats', async () => {
+		const answer = fetch
+		const state = { ...matoGrossoSenate, election_type: 'Governor' }
+
+		vi.stubGlobal('fetch', async (url: string) =>
+			url.endsWith('/130908') ? Response.json(state) : answer(url),
+		)
+
+		await expect(contestResult('br', office('senate'))).rejects.toThrow(
+			'Race 130908 must have election_type Federal Senate.',
+		)
+	})
+
 	it('rejects a district result before counting statewide Senate seats', async () => {
 		const answer = fetch
 		const district = { ...matoGrossoSenate, district: 'BR-MT-01' }
@@ -146,7 +171,7 @@ describe('the reader of Brazil', () => {
 			url.endsWith('/130908') ? Response.json(district) : answer(url),
 		)
 
-		await expect(nationalRace(131010, 'br')).rejects.toThrow(
+		await expect(nationalRace(131010, 'br', 'Federal Senate')).rejects.toThrow(
 			'Race 130908 does not match region mt.',
 		)
 	})
@@ -158,7 +183,7 @@ describe('the reader of Brazil', () => {
 			url.endsWith('/130871') ? Response.json(rioGovernor) : answer(url),
 		)
 
-		await expect(nationalRace(131009, 'br')).rejects.toThrow(/130871.*rj/)
+		await expect(nationalRace(131009, 'br', 'Governor')).rejects.toThrow(/130871.*rj/)
 	})
 
 	it.each([1.5, null, undefined])('rejects a Senate seat count of %s', (seats) => {
@@ -271,7 +296,7 @@ describe('the results of Brazil', () => {
 			url.endsWith('/131010') ? Response.json(raw) : answer(url),
 		)
 
-		await expect(nationalRace(131010, 'br')).rejects.toThrow('race.last_updated')
+		await expect(nationalRace(131010, 'br', 'Federal Senate')).rejects.toThrow('race.last_updated')
 	})
 
 	it('limits simultaneous state reads and counts all 54 Senate seats in state order', async () => {
@@ -340,8 +365,8 @@ describe('the results of Brazil', () => {
 
 		if (!mt || !montana || !sp) throw new Error('Missing state in the registry.')
 
-		const read = { region: mt, race: await race(makeStateEntry(130908, 'br', 'mt')) }
-		const other = { region: sp, race: await race(makeStateEntry(130923, 'br', 'sp')) }
+		const read = { region: mt, race: await race(makeStateEntry(130908, 'br', 'mt', 'senate')) }
+		const other = { region: sp, race: await race(makeStateEntry(130923, 'br', 'sp', 'senate')) }
 
 		expect(() => BR_READER.readNationalRace(131010, senate, [read])).toThrow(
 			/number of state results/,
@@ -358,8 +383,8 @@ describe('the results of Brazil', () => {
 		const updated = '2026-10-06T00:00:00.000Z'
 
 		const [mt, sp] = await Promise.all([
-			race(makeStateEntry(130908, 'br', 'mt')),
-			race(makeStateEntry(130923, 'br', 'sp')),
+			race(makeStateEntry(130908, 'br', 'mt', 'senate')),
+			race(makeStateEntry(130923, 'br', 'sp', 'senate')),
 		])
 
 		const region = (key: string, read: Race) => {
@@ -381,7 +406,7 @@ describe('the results of Brazil', () => {
 	})
 
 	it('rejects the runoff of Acre for Rio de Janeiro', async () => {
-		await expect(nationalRace(131009, 'br', { rj: 162820 })).rejects.toThrow(
+		await expect(nationalRace(131009, 'br', 'Governor', { rj: 162820 })).rejects.toThrow(
 			'Runoff 162820 does not match region rj.',
 		)
 	})
@@ -423,7 +448,7 @@ describe('the results of Brazil', () => {
 	})
 
 	it('reads one race by its id, with the region of its ISO code', async () => {
-		expect(winners(await race(makeStateEntry(130923, 'br', 'sp')))).toHaveLength(2)
+		expect(winners(await race(makeStateEntry(130923, 'br', 'sp', 'senate')))).toHaveLength(2)
 	})
 
 	it('names each winner of a race for two seats in a link preview', async () => {

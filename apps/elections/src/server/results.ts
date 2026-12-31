@@ -22,7 +22,13 @@ export type ContestResult = {
 /** The national race of a contest: the declared result that the repository holds, or a read of civicAPI. */
 function readContest(country: CountryCode, contest: Contest): Promise<NationalRace> {
 	if (contest.declared === undefined)
-		return nationalRace(contest.aggregate, country, contest.runoffs, contest.runoff)
+		return nationalRace(
+			contest.aggregate,
+			country,
+			contest.electionType,
+			contest.runoffs,
+			contest.runoff,
+		)
 
 	const declared = COUNTRY_SERVERS[country].declared[contest.declared]
 
@@ -42,9 +48,24 @@ export async function contestResult(
 	return { contest, national, entries: readEntries(country, contest, national) }
 }
 
-/** The results of every contest of an election, in the order of the registry. */
-export function electionResults(election: Election): Promise<ContestResult[]> {
-	return Promise.all(election.contests.map((contest) => contestResult(election.country, contest)))
+/** The results in registry order. A race id must identify one office, including in the drawer cache. */
+export async function electionResults(election: Election): Promise<ContestResult[]> {
+	const results = await Promise.all(
+		election.contests.map((contest) => contestResult(election.country, contest)),
+	)
+	const ids = new Set<number>()
+
+	for (const { contest, entries } of results) {
+		if (contest.declared !== undefined) continue
+
+		for (const { raceId } of entries) {
+			if (ids.has(raceId)) throw new Error(`Race ${raceId} belongs to more than one office.`)
+
+			ids.add(raceId)
+		}
+	}
+
+	return results
 }
 
 /** The races of each office, without the national race, which the browser does not read. */

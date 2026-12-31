@@ -94,7 +94,7 @@ describe('listedElections', () => {
 				updated: '2026-12-04T05:49:52.190Z',
 				parties: [],
 				whole: null,
-				regions: [{ ...region, key: regionKey(id), reporting, candidates }],
+				regions: [{ ...region, raceId: id, key: regionKey(id), reporting, candidates }],
 			}))
 
 			// The result of New Zealand is declared, so it moves with no read.
@@ -132,6 +132,18 @@ describe('findRaceEntry', () => {
 		})
 
 		expect(await findRaceEntry(midterms, 1)).toBeUndefined()
+	})
+
+	it('rejects a race id shared by two offices in the same state', async () => {
+		nationalRace.mockImplementation(async (id) => ({
+			...read,
+			id,
+			regions: id === 87528 || id === 87535 ? [region] : [],
+		}))
+
+		await expect(electionResults(midterms)).rejects.toThrow(
+			`Race ${region.raceId} belongs to more than one office.`,
+		)
 	})
 
 	it('knows no race of a declared result, because its id names no race of civicAPI', async () => {
