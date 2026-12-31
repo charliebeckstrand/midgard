@@ -68,6 +68,8 @@ export type Election = {
 	name: string
 	/** The election day, as an ISO date. */
 	date: string
+	/** The day of the runoffs of this election, where it has any. */
+	runoffDate?: string
 	/** The offices, in the order of the office switch. */
 	contests: readonly Contest[]
 }
@@ -98,6 +100,7 @@ export const ELECTIONS: readonly Election[] = [
 		slug: 'midterms',
 		name: 'Midterms',
 		date: '2026-11-03',
+		runoffDate: '2026-12-12',
 		contests: [
 			{
 				slug: 'senate',
@@ -137,6 +140,7 @@ export const ELECTIONS: readonly Election[] = [
 		slug: 'general',
 		name: 'General Election',
 		date: '2026-10-04',
+		runoffDate: '2026-10-25',
 		contests: [
 			{
 				slug: 'president',

@@ -62,7 +62,7 @@ For example, the Senate is `US Senate` in the US and `Federal Senate` in Brazil.
 The app rejects a civicAPI race id that names more than one office in the election before it sends results to the Drawer.
 For a race in the national results, the detail reader checks the country, state and full district code against the entry.
 A statewide race must have no district.
-The cache key includes the race id, country, place code and office type.
+The cache key includes the race id, country, place code, office type and expected date.
 
 Brazil has one national race for the Senate and one for the governors, but each of the two gives only the votes of the parties.
 It names no candidate and no winner, so the reader of Brazil also reads the race of each state, and counts the seats from the winners there.
@@ -70,6 +70,11 @@ The reader checks that each state returns the race that the aggregate names for 
 It reads the state races from civicAPI because a cached result can be out of date.
 Each national race reads up to 14 of the 27 states at a time.
 The runoffs start with the national race and have their own reads.
+
+The registry gives the first round date (`date`) and the date of any runoffs (`runoffDate`) for each election.
+The aggregate and its state reads must match the first round date.
+A runoff and its details must match the later date.
+The reader compares `election_date` as a calendar date or the UTC day of a timestamp with a time zone.
 
 A runoff is a race of its own in civicAPI.
 The registry names the runoff of each region that has one (`runoffs`).

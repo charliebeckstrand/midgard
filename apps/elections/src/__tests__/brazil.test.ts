@@ -163,6 +163,19 @@ describe('the reader of Brazil', () => {
 		)
 	})
 
+	it('rejects a runoff date in the first round of a state race', async () => {
+		const answer = fetch
+		const state = { ...acreGovernor, election_date: acreRunoff.election_date }
+
+		vi.stubGlobal('fetch', async (url: string) =>
+			url.endsWith('/130871') ? Response.json(state) : answer(url),
+		)
+
+		await expect(nationalRace(131009, 'br', 'Governor')).rejects.toThrow(
+			'Race 130871 must have election_date 2026-10-04.',
+		)
+	})
+
 	it('rejects a district result before counting statewide Senate seats', async () => {
 		const answer = fetch
 		const district = { ...matoGrossoSenate, district: 'BR-MT-01' }
