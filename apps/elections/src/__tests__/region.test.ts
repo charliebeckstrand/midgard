@@ -64,7 +64,7 @@ describe('the first paint of a district map', () => {
 		expect(vi.getTimerCount()).toBe(0)
 	})
 
-	it('lets the cards through after 200 ms and finishes the same district reads', async () => {
+	function holdRace() {
 		vi.useFakeTimers()
 		onTestFinished(() => {
 			vi.useRealTimers()
@@ -81,6 +81,28 @@ describe('the first paint of a district map', () => {
 
 			return read(id)
 		})
+
+		return last
+	}
+
+	it('waits for a single race even after the district deadline', async () => {
+		const [entry] = office.entries
+
+		if (!entry) throw new Error('Missing district.')
+
+		const last = holdRace()
+
+		const request = officeMapSeed(georgia, { ...office, entries: [entry] })
+
+		await vi.advanceTimersByTimeAsync(201)
+
+		last.resolve()
+
+		expect(await request).toHaveProperty('shapes.features.length', 159)
+	})
+
+	it('lets the cards through after 200 ms and finishes the same district reads', async () => {
+		const last = holdRace()
 
 		const ready = vi.fn()
 		const request = officeMapSeed(georgia, office).then((seed) => {
