@@ -1,9 +1,9 @@
 import { setImmediate } from 'node:timers/promises'
 import { renderHook, act as rtlAct } from '@testing-library/react'
 import { act, useState } from 'react'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { deferred } from './deferred'
-import { settleAct, trackedAct } from './pending-act'
+import { settleAct, trackedAct, waitForPreviousFile } from './pending-act'
 
 it('commits the pending update before cleanup reads the tree', async () => {
 	const { result } = renderHook(() => useState(0))
@@ -85,5 +85,35 @@ describe('an act scope that outlives cleanup', { shuffle: false }, () => {
 		await pending
 
 		expect(value).toBe(42)
+	})
+})
+
+// Use one suite for each file so the order holds under shuffle and both
+// suites use the same React queue. Capture the render before beforeEach.
+describe('an act scope that outlives a file', { shuffle: false }, () => {
+	let pending: Promise<void> | undefined
+
+	it('leaves a scope after cleanup', () => {
+		onTestFinished(() => {
+			pending = trackedAct(() => setImmediate())
+		})
+
+		expect(pending).toBeUndefined()
+	})
+
+	describe('the next file', () => {
+		let value: number | null
+
+		waitForPreviousFile()
+
+		beforeAll(() => {
+			value = renderHook(() => 42).result.current
+		})
+
+		it('can render in beforeAll', async () => {
+			await pending
+
+			expect(value).toBe(42)
+		})
 	})
 })

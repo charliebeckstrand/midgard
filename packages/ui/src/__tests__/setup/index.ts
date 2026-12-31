@@ -3,7 +3,7 @@ import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, inject, vi } from 'vitest'
 import { DEFAULT_FOOTER_SELECTOR } from '../../core/panel/base'
 import { releaseIntersection } from '../helpers/intersection-stub'
-import { settleAct, trackedAct } from '../helpers/pending-act'
+import { settleAct, trackedAct, waitForPreviousFile } from '../helpers/pending-act'
 import { installSingletonResets } from '../helpers/reset-singletons'
 import { installResidueGuard } from '../helpers/residue'
 import { restoreClock, restoreDoubles } from '../helpers/restore-test-state'
@@ -41,6 +41,8 @@ configure({ asyncUtilTimeout: inject('asyncUtilTimeout') })
 // placement this registration depends on.
 installResidueGuard()
 
+waitForPreviousFile()
+
 // RTL sets `IS_REACT_ACT_ENVIRONMENT` in a `beforeAll` that it registers when
 // its module loads, and it restores the old value in an `afterAll`. Under
 // `isolate: false`, the module loads one time for each worker. Thus only the
@@ -48,10 +50,7 @@ installResidueGuard()
 // flag that the `afterAll` restored. A direct `act()` from `react` then logs
 // "The current testing environment is not configured to support act(...)".
 // This file runs again for each file, so this hook sets the flag for each file.
-beforeAll(async () => {
-	// The last cleanup of the previous file can time out before this file renders.
-	await settleAct()
-
+beforeAll(() => {
 	globalThis.IS_REACT_ACT_ENVIRONMENT = true
 })
 
