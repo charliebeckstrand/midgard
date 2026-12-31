@@ -81,19 +81,36 @@ export function optionalText(value: unknown): string | null {
 }
 
 /** A date and a clock time with seconds and an explicit zone. */
-const UPDATE = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/
+
+/** Date.parse can move February 30 into March. Require the same day after parsing. */
+export function isCalendarDay(day: string): boolean {
+	return (
+		/^\d{4}-\d{2}-\d{2}$/.test(day) &&
+		Number.isFinite(Date.parse(day)) &&
+		new Date(day).toISOString().slice(0, 10) === day
+	)
+}
+
+function isIsoTime(at: string): boolean {
+	return ISO_TIME.test(at) && Number.isFinite(Date.parse(at)) && isCalendarDay(at.slice(0, 10))
+}
+
+/** The day of a round uses UTC, as the election day on the screen does. */
+export function isElectionDay(value: unknown, expected: string): boolean {
+	return (
+		value === expected ||
+		(typeof value === 'string' &&
+			isIsoTime(value) &&
+			new Date(value).toISOString().slice(0, 10) === expected)
+	)
+}
 
 /** The time of the last update, which the app needs to compare results. */
 export function raceUpdate(value: unknown): string {
 	const at = text(value, 'race.last_updated')
-	const day = at.slice(0, 10)
 
-	// Date.parse can move February 30 into March. Check the source day before the offset shifts it.
-	if (
-		!UPDATE.test(at) ||
-		!Number.isFinite(Date.parse(at)) ||
-		!new Date(day).toISOString().startsWith(day)
-	) {
+	if (!isIsoTime(at)) {
 		throw new CivicShapeError('race.last_updated must be an ISO time with a time zone.')
 	}
 

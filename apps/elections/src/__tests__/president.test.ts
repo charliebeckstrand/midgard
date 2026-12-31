@@ -190,6 +190,24 @@ describe('the runoff of a race for the whole country', () => {
 		expect(() => applyCountryRunoff({ ...first, whole: null }, second)).toThrow(/not the runoff/)
 	})
 
+	it('rejects a first round response for the national runoff', async () => {
+		vi.stubGlobal('fetch', async () => Response.json(firstRound))
+
+		await expect(contestResult('br', contest)).rejects.toThrow(
+			'Race 162819 must have election_date 2026-10-25.',
+		)
+	})
+
+	it('rejects a first round date in a state detail of the presidential runoff', async () => {
+		vi.stubGlobal('fetch', async () =>
+			Response.json({ ...acreRunoff, election_date: firstRound.election_date }),
+		)
+
+		await expect(race(makeStateEntry(162829, 'br', 'ac', 'president'))).rejects.toThrow(
+			'Race 162829 must have election_date 2026-10-25.',
+		)
+	})
+
 	it('rejects the wrong office in a national runoff', async () => {
 		const answer = fetch
 		const second = { ...runoff, election_type: 'Governor' }

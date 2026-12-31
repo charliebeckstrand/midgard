@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { GET as detail } from '../../app/api/elections/[year]/[country]/[election]/races/[id]/route'
+import { findElection } from '../elections/registry'
 import { CivicUnavailable } from '../server/civic'
 import { nationalRace, race } from '../server/races'
 import acre from './fixtures/br-ac-governor-runoff.json'
@@ -47,6 +48,62 @@ afterEach(() => {
 })
 
 describe('nationalRace', () => {
+	it('requests no result for an aggregate outside the registry', async () => {
+		const fetch = stubCivic(async () => Response.json(senate))
+
+		await expect(nationalRace(1, 'us', 'US Senate')).rejects.toThrow(
+			'Race 1 has no election in the registry.',
+		)
+
+		expect(fetch).not.toHaveBeenCalled()
+	})
+
+	it.each(['2026-11', '2026-02-29'])(
+		'rejects a first round date of %s in the registry',
+		async (date) => {
+			const election = findElection('2026', 'us', 'midterms')
+
+			if (!election) throw new Error('Missing midterms.')
+
+			const saved = election.date
+			const fetch = stubCivic(async () => Response.json(senate))
+
+			onTestFinished(() => {
+				election.date = saved
+			})
+
+			election.date = date
+
+			await expect(nationalRace(87528, 'us', 'US Senate')).rejects.toThrow('invalid election date')
+
+			expect(fetch).not.toHaveBeenCalled()
+		},
+	)
+
+	it.each([undefined, '2026-11-03', '2026-11-02', '2026-12', '2026-12-32', '2027-02-29'])(
+		'rejects a runoff date of %s in the registry',
+		async (date) => {
+			const election = findElection('2026', 'us', 'midterms')
+
+			if (!election) throw new Error('Missing midterms.')
+
+			const saved = election.runoffDate
+			const fetch = stubCivic(async () => Response.json(runoff))
+
+			onTestFinished(() => {
+				election.runoffDate = saved
+			})
+
+			election.runoffDate = date
+
+			await expect(
+				race({ ...makeStateEntry(192000, 'us', 'la', 'house'), district: '05' }),
+			).rejects.toThrow('needs a later runoff date')
+
+			expect(fetch).not.toHaveBeenCalled()
+		},
+	)
+
 	it('rejects another country before it requests the state races of the aggregate', async () => {
 		const fetch = stubCivic(async () => Response.json(brazilSenate))
 
@@ -89,6 +146,40 @@ describe('nationalRace', () => {
 		expect(cacheLife).toHaveBeenCalledExactlyOnceWith('minutes')
 
 		expect(warn).not.toHaveBeenCalled()
+	})
+
+	it.each(['2024-11-03T05:00:00Z', '2026-12-12T05:00:00Z', '2026-11-03Tbad', null, undefined])(
+		'rejects an aggregate with the election date %s',
+		async (election_date) => {
+			stubCivic(async () => Response.json({ ...senate, election_date }))
+
+			await expect(nationalRace(87528, 'us', 'US Senate')).rejects.toThrow(
+				'Race 87528 must have election_date 2026-11-03.',
+			)
+
+			expect(cacheLife).not.toHaveBeenCalled()
+		},
+	)
+
+	it.each(['2026-11-03', '2026-11-02T22:30:00-05:00'])(
+		'accepts the expected UTC day for %s',
+		async (election_date) => {
+			stubCivic(async () => Response.json({ ...senate, election_date }))
+
+			const read = await nationalRace(87528, 'us', 'US Senate')
+
+			expect(read.day?.text).toBe('November 3')
+		},
+	)
+
+	it('rejects the first round date for a district runoff', async () => {
+		const answer = { ...runoff, election_date: house.election_date }
+
+		stubCivic(async (url) => Response.json(String(url).endsWith('/192000') ? answer : house))
+
+		await expect(
+			nationalRace(87524, 'us', 'House of Representatives', { 'la-05': 192000 }),
+		).rejects.toThrow('Race 192000 must have election_date 2026-12-12.')
 	})
 
 	it('takes the result of a region from its runoff', async () => {
@@ -294,6 +385,18 @@ describe('the race detail route', () => {
 			)
 		},
 	)
+
+	it('rejects a Senate detail from an earlier election', async () => {
+		await expect(
+			read(87087, { ...gaSenate, election_date: '2020-11-03T05:00:00Z' }),
+		).rejects.toThrow('Race 87087 must have election_date 2026-11-03.')
+	})
+
+	it('keeps the runoff date when it reads the district detail', async () => {
+		const response = await read(192000, runoff)
+
+		expect(await response.json()).toMatchObject({ id: 192000 })
+	})
 
 	it('accepts the full district code regardless of case', async () => {
 		const response = await read(87078, { ...gaSixth, district: 'ga-06' })
