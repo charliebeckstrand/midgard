@@ -1,10 +1,9 @@
 'use client'
 
-import { CalendarDays, ListFilter, X } from 'lucide-react'
+import { ListFilter } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import { Calendar } from 'ui/calendar'
 import {
 	Combobox,
 	ComboboxLabel,
@@ -12,22 +11,22 @@ import {
 	ComboboxOptions,
 	useComboboxDeferredQuery,
 } from 'ui/combobox'
-import { fromIsoDay, toIsoDay } from 'ui/core'
-import { Drawer, DrawerBody, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
+import { Drawer, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
 import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
-import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { COUNTRIES } from '../../countries'
 import { electionPath } from '../../elections/registry'
 import { useAddressQuery, writeAddress } from '../../hooks/use-address'
 import type { ElectionDays, ListedElection } from '../../utilities/levels'
-import { openingDay, yearGroups } from '../../utilities/levels'
+import { yearGroups } from '../../utilities/levels'
 import { foldPlace } from '../../utilities/results'
 import type { CountryFlags } from '../election-list'
-import { ElectionDay, ElectionList } from '../election-list'
+import { ElectionList } from '../election-list'
 import type { LevelPageProps } from '../level-page'
-import { FilterForm, matches } from './filter-form'
+import { FilterForm } from './filter-form'
+import type { Filter } from './filters'
+import { emptyFilter, filterCount, filterParams, matchingElections, readFilter } from './filters'
 
 type ListProps = {
 	elections: readonly ListedElection[]
@@ -74,91 +73,45 @@ function YearSearch({ elections }: Pick<ListProps, 'elections'>) {
 }
 
 function HomeList({ elections, flags, days }: ListProps) {
-	const [panel, setPanel] = useState<'filters' | 'date' | null>(null)
+	const [open, setOpen] = useState(false)
 	const params = useAddressQuery()
-	const filter = {
-		country: params.get('country'),
-		year: params.get('year'),
-		status: params.get('status'),
-	}
-	const count = Object.values(filter).filter(Boolean).length
-	const eligible = elections.filter((election) => matches(election, filter))
-	const dates = new Set(eligible.map((election) => election.date))
-	const date = params.get('date')
-	const selected = date && dates.has(date) ? date : null
-	const start = selected ?? openingDay(eligible)
-	const shown = date ? eligible.filter((election) => election.date === date) : eligible
+	const filter = readFilter(params)
+	const count = filterCount(filter)
+	const shown = matchingElections(elections, filter)
 
-	function apply(changes: Record<string, string | null>) {
+	function apply(draft: Filter) {
 		const next = new URLSearchParams(params)
 		next.delete('view')
-		for (const [key, value] of Object.entries(changes)) {
+		next.delete('year')
+		for (const [key, value] of Object.entries(filterParams(draft))) {
 			if (value) next.set(key, value)
 			else next.delete(key)
 		}
 		writeAddress(next.size ? `/?${next}` : '/', 'replace')
-		setPanel(null)
+		setOpen(false)
 	}
 
 	return (
 		<>
-			<Flex align="center" gap="sm" wrap>
-				<Button onClick={() => setPanel('filters')}>
+			<div>
+				<Button variant="bare" onClick={() => setOpen(true)}>
 					<Icon icon={<ListFilter />} />
 					Filters{count ? ` (${count})` : null}
 				</Button>
-				<Button aria-label="Filter by date" disabled={!start} onClick={() => setPanel('date')}>
-					<Icon icon={<CalendarDays />} />
-				</Button>
-				{date ? (
-					<Button variant="plain" aria-label="Clear date" onClick={() => apply({ date: null })}>
-						{selected ? <ElectionDay date={selected} days={days} /> : 'Clear date'}
-						<Icon icon={<X />} />
-					</Button>
-				) : null}
-			</Flex>
-
-			<Drawer
-				open={panel === 'filters'}
-				onOpenChange={(open) => {
-					if (!open) setPanel(null)
-				}}
-			>
+			</div>
+			<Drawer open={open} onOpenChange={setOpen}>
 				<DrawerPanel height="fit">
 					<DrawerHeader closable>
 						<DrawerTitle>Filters</DrawerTitle>
 					</DrawerHeader>
-					<FilterForm elections={elections} filter={filter} date={date} onApply={apply} />
-				</DrawerPanel>
-			</Drawer>
-			<Drawer
-				open={panel === 'date'}
-				onOpenChange={(open) => {
-					if (!open) setPanel(null)
-				}}
-			>
-				<DrawerPanel height="fit" footer={false}>
-					<DrawerHeader closable>
-						<DrawerTitle>Filter by date</DrawerTitle>
-					</DrawerHeader>
-					<DrawerBody>
-						<Calendar
-							className="mx-auto w-fit"
-							defaultMonth={start ? fromIsoDay(start) : undefined}
-							value={selected ? fromIsoDay(selected) : null}
-							isDayDisabled={(day) => !dates.has(toIsoDay(day))}
-							onDayClick={(day) => apply({ date: toIsoDay(day) })}
-						/>
-					</DrawerBody>
+					<FilterForm elections={elections} filter={filter} onApply={apply} />
 				</DrawerPanel>
 			</Drawer>
 
 			{shown.length === 0 ? (
 				<Stack gap="sm">
 					No matching elections.
-					<Button onClick={() => apply({ country: null, year: null, status: null, date: null })}>
-						Clear all filters
-					</Button>
+					<Button onClick={() => apply(emptyFilter)}>Clear all filters</Button>
 				</Stack>
 			) : null}
 			{yearGroups(shown).map(([year, entries]) => (

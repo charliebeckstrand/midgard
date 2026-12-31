@@ -1,4 +1,6 @@
 import { Button } from 'ui/button'
+import type { DatePickerRelativeValue } from 'ui/date-picker'
+import { DatePicker } from 'ui/date-picker'
 import { DrawerBody, DrawerFooter } from 'ui/drawer'
 import { Field, Label } from 'ui/fieldset'
 import { Form, FormSubmit, useFormActions, useFormValue } from 'ui/modules/form'
@@ -8,15 +10,27 @@ import { Stack } from 'ui/structure/stack'
 import { COUNTRIES } from '../../countries'
 import type { ListedElection } from '../../utilities/levels'
 import { STATUS_LABELS } from '../../utilities/levels'
+import type { Filter } from './filters'
+import { emptyFilter, filterCount, matchingElections, presets } from './filters'
 
-const labels = { country: 'Country', year: 'Year', status: 'Status' }
-type Filter = Record<keyof typeof labels, string | null>
-
-export function matches(election: ListedElection, filter: Filter) {
+function Choice({
+	name,
+	choices,
+}: {
+	name: 'country' | 'status'
+	choices: ReadonlyMap<string, string>
+}) {
 	return (
-		(!filter.country || filter.country === election.country) &&
-		(!filter.year || filter.year === String(election.year)) &&
-		(!filter.status || filter.status === election.status)
+		<Field name={name}>
+			<Label>{name === 'country' ? 'Country' : 'Status'}</Label>
+			<Select<string> placeholder="Any" displayValue={(value) => choices.get(value) ?? value}>
+				{Array.from(choices, ([value, label]) => (
+					<SelectOption key={value} value={value}>
+						<SelectLabel>{label}</SelectLabel>
+					</SelectOption>
+				))}
+			</Select>
+		</Field>
 	)
 }
 
@@ -24,12 +38,10 @@ export function matches(election: ListedElection, filter: Filter) {
 export function FilterForm({
 	elections,
 	filter,
-	date,
 	onApply,
 }: {
 	elections: readonly ListedElection[]
 	filter: Filter
-	date: string | null
 	onApply: (filter: Filter) => void
 }) {
 	const options = {
@@ -37,11 +49,6 @@ export function FilterForm({
 			elections
 				.map((election) => [election.country, COUNTRIES[election.country].name] as const)
 				.sort((a, b) => a[1].localeCompare(b[1])),
-		),
-		year: new Map(
-			elections
-				.map((election) => [String(election.year), String(election.year)] as const)
-				.sort((a, b) => Number(b[0]) - Number(a[0])),
 		),
 		status: new Map(
 			Object.entries(STATUS_LABELS).filter(([key]) =>
@@ -54,60 +61,37 @@ export function FilterForm({
 		<Form<Filter> aria-label="Filters" defaultValues={filter} onSubmit={onApply}>
 			<DrawerBody>
 				<Stack gap="lg">
-					{(['country', 'year', 'status'] as const).map((key) => {
-						const choices: ReadonlyMap<string, string> = options[key]
-						return (
-							<Field key={key} name={key}>
-								<Label>{labels[key]}</Label>
-								<Select<string>
-									placeholder="Any"
-									displayValue={(value) => choices.get(value) ?? value}
-								>
-									{Array.from(choices, ([value, label]) => (
-										<SelectOption key={value} value={value}>
-											<SelectLabel>{label}</SelectLabel>
-										</SelectOption>
-									))}
-								</Select>
-							</Field>
-						)
-					})}
+					<Choice name="country" choices={options.country} />
+					<Field name="date">
+						<Label>Date</Label>
+						<DatePicker relative={{ presets, chips: false }} placeholder="Any" clearable />
+					</Field>
+					<Choice name="status" choices={options.status} />
 				</Stack>
 			</DrawerBody>
-			<FilterActions elections={elections} date={date} />
+			<FilterActions elections={elections} />
 		</Form>
 	)
 }
 
-/** The count includes the calendar day. Clear filters keeps that day. */
-function FilterActions({
-	elections,
-	date,
-}: {
-	elections: readonly ListedElection[]
-	date: string | null
-}) {
+function FilterActions({ elections }: { elections: readonly ListedElection[] }) {
 	const actions = useFormActions()
 
 	const draft = {
 		country: useFormValue<string>('country', {}).value ?? null,
-		year: useFormValue<string>('year', {}).value ?? null,
+		date: useFormValue<DatePickerRelativeValue[]>('date', {}).value ?? null,
 		status: useFormValue<string>('status', {}).value ?? null,
 	}
 
-	const count = elections.filter(
-		(election) => matches(election, draft) && (!date || date === election.date),
-	).length
+	const count = matchingElections(elections, draft).length
 	return (
 		<DrawerFooter>
 			<Flex gap="sm" justify="end" full>
-				<Button
-					type="button"
-					variant="plain"
-					onClick={() => actions?.reset({ country: null, year: null, status: null })}
-				>
-					Clear filters
-				</Button>
+				{filterCount(draft) > 0 ? (
+					<Button type="button" variant="plain" onClick={() => actions?.reset(emptyFilter)}>
+						Clear filters
+					</Button>
+				) : null}
 				<FormSubmit color="blue" disabled={!count}>
 					Show {count} {count === 1 ? 'election' : 'elections'}
 				</FormSubmit>

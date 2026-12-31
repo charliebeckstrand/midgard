@@ -84,26 +84,47 @@ describe('election lists', () => {
 		expect(push).toHaveBeenCalledWith('/2026/br/general')
 	})
 
-	it('filters only when a date is selected and clears it', async () => {
-		render(view('home'))
+	it('applies a whole month as one Date filter and clears it in the drawer', async () => {
+		stubBox(400, 400)
+		vi.useFakeTimers({ toFake: ['Date'] })
+		try {
+			vi.setSystemTime(new Date(2026, 10, 1))
+			render(view('home'))
+			expect(screen.queryByRole('button', { name: 'Filter by date' })).toBeNull()
+			fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+			const date = await screen.findByRole('combobox', { name: 'Date' })
+			expect(screen.queryByText('Year')).toBeNull()
 
-		fireEvent.click(screen.getByRole('button', { name: 'Filter by date' }))
+			expect(screen.queryByText('Clear filters')).toBeNull()
+			fireEvent.click(date)
+			fireEvent.click(await screen.findByRole('button', { name: 'This month' }))
+			fireEvent.keyDown(screen.getByRole('button', { name: 'This month' }), { key: 'Escape' })
+			expect(window.location.search).toBe('')
+			fireEvent.click(await screen.findByRole('button', { name: 'Show 2 elections' }))
+			await waitFor(() =>
+				expect(window.location.search).toBe('?date=2026-11-01&through=2026-11-30'),
+			)
+			await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+			expect(screen.getAllByRole('link')).toHaveLength(2)
+			fireEvent.click(screen.getByRole('button', { name: 'Filters (1)' }))
+			fireEvent.click(await screen.findByRole('button', { name: 'Clear filters' }))
+			expect(screen.queryByText('Clear filters')).toBeNull()
+			fireEvent.click(screen.getByRole('button', { name: 'Show 3 elections' }))
+			await waitFor(() => expect(window.location.search).toBe(''))
+		} finally {
+			vi.useRealTimers()
+		}
+	})
 
-		fireEvent.click(await screen.findByRole('button', { name: 'Previous month' }))
-
-		expect(window.location.search).toBe('')
-
-		fireEvent.click(await screen.findByRole('option', { name: /October 4,/ }))
-
-		expect(window.location.search).toBe('?date=2026-10-04')
-
-		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-
+	it('includes both ends of a shared range and accepts a legacy single day', () => {
+		window.history.replaceState(null, '', '/?date=2026-10-04&through=2026-11-03')
+		const { rerender } = render(view('home'))
+		expect(screen.getAllByRole('link')).toHaveLength(2)
+		window.history.replaceState(null, '', '/?year=2026&date=2026-11-07')
+		rerender(view('home'))
 		expect(screen.getAllByRole('link')).toHaveLength(1)
 
-		fireEvent.click(screen.getByRole('button', { name: 'Clear date' }))
-
-		expect(screen.getAllByRole('link')).toHaveLength(3)
+		expect(screen.getByRole('button', { name: 'Filters (1)' })).toBeInTheDocument()
 	})
 
 	it('renders the filters of a shared link on the server', () => {
@@ -162,7 +183,7 @@ describe('election lists', () => {
 
 		render(view('home'))
 
-		fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Filters (1)' }))
 
 		fireEvent.click(await screen.findByRole('combobox', { name: 'Country' }))
 

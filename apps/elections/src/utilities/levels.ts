@@ -97,13 +97,3 @@ export function electionDays(elections: readonly Election[]): ElectionDays {
 		}),
 	)
 }
-
-/**
- * The day that the calendar view opens on: the day of the first election that
- * is counted now, else of the nearest election to come, else of the newest
- * past election. If no results are available, the newest election opens.
- * `null` for no election.
- */
-export function openingDay(elections: readonly ListedElection[]): string | null {
-	return elections.toSorted(compareElections)[0]?.date ?? null
-}

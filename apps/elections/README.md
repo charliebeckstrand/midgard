@@ -216,10 +216,15 @@ The first three routes are the level pages.
 Each level page reads the results of only the elections in its scope (`src/components/level-page`).
 The search in the header takes all elections from the registry, newest first.
 The home page groups elections by year, newest year first.
-The Filters drawer narrows the list by country, year, and count status.
-The calendar lets the reader select an election day.
-A change of month keeps the filter.
-The address keeps the filters in `country`, `year`, `status`, and `date`.
+The Filters drawer narrows the list by country, date, and count status.
+Select the full week (Sunday to Saturday), this month, last month, this year, last year, or a custom range.
+For one day, select the same start and end date.
+Clear filters shows only when the drawer has a selection.
+The list and address change only when the reader confirms the selection.
+The address keeps the country and status in `country` and `status`.
+It keeps the first day in `date` and the last day of a longer range in `through`.
+Both days are in the range.
+Old links with only a `year` show that full year.
 The year page lists all elections of that year.
 If the year has more than three elections, the reader can search by country or election name.
 The country page lists only the elections of that country in that year.
