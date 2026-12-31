@@ -438,7 +438,12 @@ it.each([
 ] as const)('stacks the same picture as %s, which the browser has', (_, show, item, circle) => {
 	show()
 
-	const picture = screen.getByRole(item, { name: /Kid A/ }).querySelector('img')?.src
+	const record = screen.getByRole(item, { name: /Kid A/ })
+	// jsdom does not select a picture source. The wide Grid uses the source above the phone breakpoint.
+	const picture =
+		item === 'row'
+			? record.querySelector<HTMLSourceElement>('picture source[media="(width >= 40rem)"]')?.srcset
+			: record.querySelector('img')?.src
 
 	expect(picture).toMatch(/album-2/)
 

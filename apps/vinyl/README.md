@@ -66,6 +66,9 @@ The collection shows as a wall of pictures, or as a list.
 The server renders both lists.
 CSS shows the phone list below 40rem and the Grid on wide screens (`src/components/record-grid`).
 After hydration, React removes the hidden list.
+The phone list uses a `picture` and a preload with a media query for each visible cover.
+On a wide screen, the browser selects a local pixel for the hidden phone picture.
+The Grid gives `LightboxTrigger` the opposite query, so the hidden Grid requests no viewer thumbnails on a phone.
 On a phone, the list scrolls with the page like the wall, so a tap on the status bar can return to the top.
 Each record keeps its button, accessible name, and space on the page (`src/components/collection/phone-list.tsx`).
 The server draws the first group and the groups in view at the last scroll, including their pictures, text, and stars.
@@ -83,6 +86,9 @@ At the end of a scroll, the wall or phone list uses a binary search to find the 
 It checks the rows back to the top of the screen.
 A cookie holds their place, so the server can name them.
 With no cookie, the first covers load before the others.
+`CoverArt` asks the browser to decode a visible picture with the page.
+It checks for a failed image on mount and listens for later errors in the capture phase.
+Thus Next does not set the image address again to repeat a missed error.
 The drawer of a record loads in idle time.
 On wide screens the Grid does too.
 A press on a record starts the load of the drawer as soon as the finger touches the wall or the list.

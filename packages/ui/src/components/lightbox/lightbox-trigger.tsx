@@ -12,6 +12,9 @@ import { Placeholder } from '../placeholder'
 import { useLightboxContext } from './context'
 import { getSize, getThumbnail } from './lightbox-utilities'
 
+// Keep the fallback local. It must not give a size to the photo.
+const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='
+
 /** Props for {@link LightboxTrigger}: the index of its photo, and the `<button>` attributes. */
 export type LightboxTriggerProps = {
 	/**
@@ -19,6 +22,12 @@ export type LightboxTriggerProps = {
 	 * @defaultValue 0
 	 */
 	index?: number
+	/**
+	 * Load the thumbnail only while this media query matches. Use the same
+	 * query that shows the button. Outside it, a local pixel takes its place.
+	 * @defaultValue Load the thumbnail at every screen width.
+	 */
+	thumbnailMedia?: string
 	/** The `ref` of the button. */
 	ref?: Ref<HTMLButtonElement>
 } & Omit<ComponentProps<'button'>, 'children' | 'ref' | 'type'>
@@ -70,6 +79,7 @@ function TriggerButton({ disabled = false, onFocus, onBlur, ...props }: Componen
  */
 export function LightboxTrigger({
 	index = 0,
+	thumbnailMedia,
 	className,
 	onClick,
 	ref,
@@ -112,6 +122,44 @@ export function LightboxTrigger({
 		)
 	}
 
+	const isPixel = (image: HTMLImageElement) => thumbnailMedia && image.currentSrc === PIXEL
+
+	const thumbnail = (
+		<img
+			ref={(image) => {
+				if (!image) return
+
+				// An image that loaded or failed before hydration fires no event for
+				// React. A width of 0 is not proof of a failure, because an SVG can have no
+				// size of its own. The browser rejects the decode of an image that failed.
+				if (image.complete && !isPixel(image)) {
+					const { naturalWidth: width, naturalHeight: height } = image
+
+					const load = () => record(source, { width, height })
+
+					if (width > 0) load()
+					else image.decode().then(load, () => record(source, 'failed'))
+				}
+
+				return register(index, image)
+			}}
+			src={thumbnailMedia ? PIXEL : source}
+			alt={photo.alt}
+			width={photo.width}
+			height={photo.height}
+			draggable={false}
+			onLoad={(event) => {
+				if (isPixel(event.currentTarget)) return
+
+				const { naturalWidth: width, naturalHeight: height } = event.currentTarget
+
+				record(source, { width, height })
+			}}
+			onError={() => record(source, 'failed')}
+			className={k({ raised: shown === index || !ready }).trigger.image}
+		/>
+	)
+
 	return (
 		<TriggerButton
 			ref={ref}
@@ -126,37 +174,14 @@ export function LightboxTrigger({
 			className={cn(k({ interactive: true, sized }).trigger.base, className)}
 		>
 			{ready ? null : <Placeholder className={k().trigger.placeholder} />}
-			<img
-				ref={(image) => {
-					if (!image) return
-
-					// An image that loaded or failed before hydration fires no event for
-					// React. A width of 0 is not proof of a failure, because an SVG can have no
-					// size of its own. The browser rejects the decode of an image that failed.
-					if (image.complete) {
-						const { naturalWidth: width, naturalHeight: height } = image
-
-						const load = () => record(source, { width, height })
-
-						if (width > 0) load()
-						else image.decode().then(load, () => record(source, 'failed'))
-					}
-
-					return register(index, image)
-				}}
-				src={source}
-				alt={photo.alt}
-				width={photo.width}
-				height={photo.height}
-				draggable={false}
-				onLoad={(event) => {
-					const { naturalWidth: width, naturalHeight: height } = event.currentTarget
-
-					record(source, { width, height })
-				}}
-				onError={() => record(source, 'failed')}
-				className={k({ raised: shown === index || !ready }).trigger.image}
-			/>
+			{thumbnailMedia ? (
+				<picture className="contents rounded-[inherit]">
+					<source media={thumbnailMedia} srcSet={source} />
+					{thumbnail}
+				</picture>
+			) : (
+				thumbnail
+			)}
 		</TriggerButton>
 	)
 }
