@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
@@ -120,6 +120,38 @@ it('keeps the office page available when the map read fails', async () => {
 
 it('leaves the map to the browser when a direct link opens a Drawer', async () => {
 	await RegionOfficePage({ params, searchParams: Promise.resolve({ region: 'ga' }) })
+
+	expect(race).not.toHaveBeenCalled()
+})
+
+it('switches the House card in place before any county results arrive', async () => {
+	window.history.replaceState(null, '', '/2026/us/midterms/georgia')
+
+	vi.mocked(fetchOfficeMap).mockReturnValueOnce(new Promise(() => {}))
+
+	vi.mocked(fetchSubregionShapes).mockReturnValueOnce(new Promise(() => {}))
+
+	render(
+		h(QueryClientProvider, {
+			client: new QueryClient(),
+			children: await SectionPage({ params, searchParams: Promise.resolve({}) }),
+		}),
+	)
+
+	const card = screen.getByRole('link', { name: /House/ })
+	const tab = screen.getByRole('tab', { name: 'House' })
+
+	expect(card).toHaveAttribute('href', '/2026/us/midterms/georgia/house')
+
+	expect(fetchOfficeMap).not.toHaveBeenCalled()
+
+	fireEvent.click(card)
+
+	expect(window.location.pathname).toBe('/2026/us/midterms/georgia/house')
+
+	expect(tab).toHaveAttribute('aria-selected', 'true')
+
+	expect(fetchOfficeMap).toHaveBeenCalledTimes(1)
 
 	expect(race).not.toHaveBeenCalled()
 })

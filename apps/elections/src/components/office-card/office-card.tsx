@@ -13,8 +13,8 @@ export type OfficeCardProps = {
 	/** The address of the office: the page of the office in the region, or the page with the Drawer on the office. */
 	href: string
 	/**
-	 * Moves the Drawer to the office on a plain click, in place of the
-	 * navigation. Omit it for a link to the page of the office.
+	 * A plain click moves the Drawer or selects a mounted office.
+	 * Omit this for a router link.
 	 */
 	onPick?: () => void
 	/** Starts the map preload when a pointer enters or presses the card, or the card gets focus. */
@@ -27,8 +27,8 @@ export type OfficeCardProps = {
  * with one race for the whole country in it. An office with no race in the region shows
  * nothing. The whole card is one link. In the Drawer, a plain click moves the
  * Drawer to the office in place, as a race card does, and a new tab opens the
- * page with the Drawer on the office. On the page of a region, it is a link to
- * the page of the office in the region.
+ * page with the Drawer on the office. On a state page, a plain click selects the
+ * office in place. A new tab opens the page of that office.
  */
 export function OfficeCard({ contest, entries, onPick, onIntent, href }: OfficeCardProps) {
 	const [only] = entries

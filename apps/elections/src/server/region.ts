@@ -10,7 +10,7 @@ import { optionalRead } from './civic'
 import { raceDetails } from './race-details'
 import { race } from './races'
 import type { ContestResult } from './results'
-import { subregionCollection } from './subregion-shapes'
+import { SEED_LIMIT, subregionCollection } from './subregion-shapes'
 
 /** The cards of an office in a region and the time of the national result that supplies them. */
 export type RegionOffice = OfficeRaces & { updated: string }
@@ -57,7 +57,7 @@ export async function officeMapSeed(
 ): Promise<OfficeMapSeed | null> {
 	const shapes = subregionCollection(region)
 
-	if (shapes.features.length > 300) return null
+	if (shapes.features.length > SEED_LIMIT) return null
 
 	await connection()
 

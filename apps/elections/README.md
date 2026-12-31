@@ -329,7 +329,9 @@ The page knows the office in the address, so it can supply that map alone.
 The trail of the header ends at the state.
 
 A pick of the office switch writes the address in place, with no navigation, as a move of the Drawer does (`src/hooks/use-address.ts`).
+A plain click on an office card of a state does the same.
 The views follow the address of the browser at once.
+
 The views get all race cards and their update times from the national results.
 Hidden views have no query subscriptions, so the cards need no call times or county results.
 A switch shows the cards at once and can reuse the calls or the county map while the query is fresh.
@@ -344,7 +346,7 @@ The map has the ratio of the state, so its frame has its final size in the first
 
 On a direct visit, the server supplies the outlines and county results of the visible office.
 The first paint includes the colors and the legend.
-A slow detail read can delay that page.
+A cold page can wait for one read per district, up to eight at once.
 For a link with a region in the query, the Drawer takes priority.
 For that link, a map with more than 300 subregions, or a switch to another office, the browser loads the map.
 If civicAPI cannot supply the map on the server, the browser tries again.

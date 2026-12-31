@@ -10,7 +10,7 @@ import { civicRaceId, shownStep, stepEntry } from '../utilities/results'
 import { optionalRead } from './civic'
 import { race } from './races'
 import { subregionResults } from './subregion-results'
-import { subregionCollection } from './subregion-shapes'
+import { SEED_LIMIT, subregionCollection } from './subregion-shapes'
 
 /** The search params of a page, as Next gives them. */
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>
@@ -29,13 +29,6 @@ export async function readSearch(
 		},
 	}
 }
-
-/**
- * The most subregions of a race that a page sends with its Drawer. Texas has
- * 254 counties, and its page stays under 1 MB. Messages shows no link preview
- * for a page over 1 MB, which the 853 municipalities of Minas Gerais pass.
- */
-const SEED_LIMIT = 300
 
 /**
  * What the step of the Drawer that the address names shows, read on the
