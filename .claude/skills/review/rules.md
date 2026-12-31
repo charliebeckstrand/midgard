@@ -42,6 +42,9 @@ Then report at most three Nits.
 2.5 Always check these items:
 
 - Each changed behavior has a test that fails without the change (`workflow` §1.1).
+  Check whether the evidence covers the risk (`workflow` §1.4).
+  Name the uncovered behavior in a test gap.
+  The absence of a local mutation or hunk run alone is not a defect.
 - A changed public export of `ui` has current TSDoc, and the related surface index in `packages/ui/docs` changes in the same commit (`workflow` §2.1).
 - No sentence in Markdown, TSDoc, or a comment is false after the change (`workflow` §2.2).
   Read the full block around each changed line, because a new clause can make the next sentence false.

@@ -218,8 +218,8 @@ jobs:
       # focus, layout, or forced colors that only a browser test checks
       # survives them. Each edit that survived runs again with the direct test
       # files of its file that `test:browser` includes (`--browser direct`,
-      # `prove` §4.4). Only a survivor costs a browser run, as in `workflow`
-      # §1.4.
+      # `prove` §4.4). Only a survivor costs a browser run, as in `prove`
+      # §4.6.
       #
       # A failure of the browser run does not fail the job: the report then
       # gives each survivor of the direct tests as an edit with no result.
