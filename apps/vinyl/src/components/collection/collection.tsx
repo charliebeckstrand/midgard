@@ -279,7 +279,8 @@ const CollectionBody = memo(function CollectionBody({
 
 	const keepPlace = useKeptPlace(page, grid, shown, inList)
 
-	const phone = useMediaQuery('(width < 40rem)')
+	// Rotation can also request the lazy Grid. Keep the phone rows until it is ready.
+	const phone = useDeferredValue(useMediaQuery('(width < 40rem)'))
 
 	useIdleLoad(phone ? null : loadGrid)
 

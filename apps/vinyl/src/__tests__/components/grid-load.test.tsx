@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { Suspense } from 'react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { expect, it, vi } from 'vitest'
@@ -38,7 +39,7 @@ vi.mock('next/navigation', () => import('../next-address'))
 // (CONVENTIONS §10.14).
 await vi.importActual('../../components/record-grid')
 
-it('starts the idle Grid load only on a wide screen, and keeps the covers until it is ready', async () => {
+it('starts the Grid load only on a wide screen and keeps the wall or phone list until it is ready', async () => {
 	const phone = Object.assign(new EventTarget(), {
 		matches: true,
 		media: '(width < 40rem)',
@@ -46,6 +47,12 @@ it('starts the idle Grid load only on a wide screen, and keeps the covers until 
 		addListener() {},
 		removeListener() {},
 	})
+	const resize = (narrow: boolean) => {
+		act(() => {
+			phone.matches = narrow
+			phone.dispatchEvent(new Event('change'))
+		})
+	}
 	const match = window.matchMedia.bind(window)
 	vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
 		query === phone.media ? phone : match(query),
@@ -62,7 +69,9 @@ it('starts the idle Grid load only on a wide screen, and keeps the covers until 
 			<CollectionSettingsProvider cookie={undefined}>
 				<FolderActionsProvider>
 					<RecordFinderProvider>
-						<Collection records={seed([makeRecord()])} folders={seed(FOLDERS)} />
+						<Suspense fallback={<p>Loading records</p>}>
+							<Collection records={seed([makeRecord()])} folders={seed(FOLDERS)} />
+						</Suspense>
 					</RecordFinderProvider>
 				</FolderActionsProvider>
 			</CollectionSettingsProvider>
@@ -73,10 +82,7 @@ it('starts the idle Grid load only on a wide screen, and keeps the covers until 
 
 	expect(code.asked).not.toHaveBeenCalled()
 
-	act(() => {
-		phone.matches = false
-		phone.dispatchEvent(new Event('change'))
-	})
+	resize(false)
 
 	const wide = idle.slice(waiting)
 
@@ -93,6 +99,29 @@ it('starts the idle Grid load only on a wide screen, and keeps the covers until 
 
 	expect(screen.getByRole('link', { name: /In Rainbows/ })).toBeVisible()
 
+	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
+
+	// The phone can show List while the Grid is still loading. Rotating
+	// back to landscape must keep that same row visible until the code arrives.
+	vi.stubGlobal(
+		'IntersectionObserver',
+		class {
+			observe() {}
+			unobserve() {}
+		},
+	)
+	resize(true)
+
+	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
+
+	const row = screen.getByRole('button', { name: /In Rainbows/ })
+
+	resize(false)
+
+	expect(row).toBeVisible()
+
+	expect(screen.queryByText('Loading records')).toBeNull()
+
 	// Wait for React to render the Grid after its code arrives.
 	await act(async () => {
 		code.release()
@@ -101,6 +130,8 @@ it('starts the idle Grid load only on a wide screen, and keeps the covers until 
 	})
 
 	expect(screen.getByRole('grid', { name: 'Records' })).toBeInTheDocument()
+
+	expect(row).not.toBeInTheDocument()
 
 	expect(screen.queryByRole('link', { name: /In Rainbows/ })).toBeNull()
 })
