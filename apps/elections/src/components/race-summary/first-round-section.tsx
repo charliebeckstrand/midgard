@@ -9,9 +9,19 @@ import { CandidateList } from './race-summary'
  * The first round of a race that a runoff decides, in a section that opens on a
  * click: each candidate with the share. The result over it is the runoff.
  */
-export function FirstRoundSection({ round }: { round: FirstRound }) {
+export function FirstRoundSection({
+	round,
+	defaultOpen = false,
+}: {
+	round: FirstRound
+	/**
+	 * Opens the section at the start, such as for a search of the candidates.
+	 * @defaultValue false
+	 */
+	defaultOpen?: boolean
+}) {
 	return (
-		<Collapse>
+		<Collapse defaultOpen={defaultOpen}>
 			<CollapseTrigger>
 				<Flex as="span" gap="sm" className="text-base/6 font-semibold">
 					{round.day === null ? 'First round' : `First round, ${round.day.text}`}

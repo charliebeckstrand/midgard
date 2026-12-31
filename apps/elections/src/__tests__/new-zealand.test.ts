@@ -10,7 +10,12 @@ import { ElectionDrawer } from '../components/election-drawer'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
 import { OverviewView } from '../components/election-views/views'
 import type { NationalMapProps } from '../components/national-map'
-import { NationalMap, regionRows } from '../components/national-map'
+import {
+	NationalAtlasProvider,
+	NationalMap,
+	NationalMapFields,
+	regionRows,
+} from '../components/national-map'
 import { PartyVoteTable } from '../components/party-vote-table'
 import { loadSubregionMap } from '../components/race-detail/load-subregion-map'
 import { RaceSearchProvider } from '../components/race-search'
@@ -89,11 +94,24 @@ function electorate(key: string) {
 	return entry
 }
 
-/** The map under the races of its election, as the layout gives them. */
+/** The map and its fields under the races of the election, as the layout gives them. */
 const nationalMap = (props: NationalMapProps) =>
 	h(QueryClientProvider, {
 		client: new QueryClient(),
-		children: h(ElectionRacesProvider, { races: [], children: h(NationalMap, props) }),
+		children: h(ElectionRacesProvider, {
+			races: [{ contest, entries }],
+			children: h(NationalAtlasProvider, {
+				country: props.election.country,
+				children: [
+					h(NationalMapFields, {
+						key: 'fields',
+						election: props.election,
+						contest: props.contest,
+					}),
+					h(NationalMap, { key: 'map', ...props }),
+				],
+			}),
+		}),
 	})
 
 describe('the electorates of New Zealand', () => {

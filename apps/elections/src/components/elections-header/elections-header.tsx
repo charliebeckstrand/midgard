@@ -15,6 +15,7 @@ import { AppearanceSettings } from 'ui/providers/appearance'
 import { Container } from 'ui/structure/container'
 import { Flex } from 'ui/structure/flex'
 import type { Crumb } from '../../utilities/trail'
+import { SearchBar } from '../search-bar'
 
 /**
  * The label of a crumb. A crumb that leads to another page is a link. The crumb
@@ -41,7 +42,12 @@ export type ElectionsHeaderProps = {
 	crumbs: readonly Crumb[]
 	/** The search of the page, before the appearance settings, such as `RaceSearch` on a page of an election. */
 	search?: ReactNode
+	/** The fields of the bar under the header, such as the search of the map. Without it, the page has no bar. */
+	bar?: ReactNode
 }
+
+/** The line under the header, and under its bar. */
+const LINE = 'border-b border-zinc-950/10 dark:border-white/10'
 
 /**
  * The bar at the top of each page. The title is the trail, such as
@@ -53,41 +59,54 @@ export type ElectionsHeaderProps = {
  * The search and the settings sit on its right. The settings add the Surfaces
  * picker to the appearance pickers. The bar is at the top of the page, and it
  * scrolls with the page (`PageColumn`).
+ *
+ * The bar under it (`bar`) holds the fields of the page. It has no fill, and the
+ * same line under it as the header.
  */
-export function ElectionsHeader({ crumbs, search }: ElectionsHeaderProps) {
+export function ElectionsHeader({ crumbs, search, bar }: ElectionsHeaderProps) {
 	return (
-		<div className="border-b border-zinc-950/10 dark:border-white/10">
-			<Container width="lg" padding="lg">
-				<Flex justify="between" align="center" gap="md" className="h-16">
-					{/* `min-w-0` lets the trail give way, and `flex-1` gives it the room of its fit. */}
-					<div className="min-w-0 flex-1">
-						<Breadcrumb collapse>
-							<BreadcrumbList className="text-lg/7 sm:text-xl/8">
-								{crumbs.map((crumb, index) => (
-									// biome-ignore lint/suspicious/noArrayIndexKey: the trail grows and shrinks only at its tail
-									<Fragment key={index}>
-										{index > 0 ? <BreadcrumbSeparator /> : null}
+		<>
+			<div className={LINE}>
+				<Container width="lg" padding="lg">
+					<Flex justify="between" align="center" gap="md" className="h-16">
+						{/* `min-w-0` lets the trail give way, and `flex-1` gives it the room of its fit. */}
+						<div className="min-w-0 flex-1">
+							<Breadcrumb collapse>
+								<BreadcrumbList className="text-lg/7 sm:text-xl/8">
+									{crumbs.map((crumb, index) => (
+										// biome-ignore lint/suspicious/noArrayIndexKey: the trail grows and shrinks only at its tail
+										<Fragment key={index}>
+											{index > 0 ? <BreadcrumbSeparator /> : null}
 
-										<BreadcrumbItem>
-											<CrumbLink crumb={crumb} />
-										</BreadcrumbItem>
-									</Fragment>
-								))}
-							</BreadcrumbList>
-						</Breadcrumb>
-					</div>
+											<BreadcrumbItem>
+												<CrumbLink crumb={crumb} />
+											</BreadcrumbItem>
+										</Fragment>
+									))}
+								</BreadcrumbList>
+							</Breadcrumb>
+						</div>
 
-					<Flex
-						align="center"
-						gap="lg"
-						className="density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
-					>
-						{search}
+						<Flex
+							align="center"
+							gap="lg"
+							className="density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
+						>
+							{search}
 
-						<AppearanceSettings variant="flush" />
+							<AppearanceSettings variant="flush" />
+						</Flex>
 					</Flex>
-				</Flex>
-			</Container>
-		</div>
+				</Container>
+			</div>
+
+			{bar == null ? null : (
+				<div className={LINE}>
+					<Container width="lg" padding="lg">
+						<SearchBar>{bar}</SearchBar>
+					</Container>
+				</div>
+			)}
+		</>
 	)
 }

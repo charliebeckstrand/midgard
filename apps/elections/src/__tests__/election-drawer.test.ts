@@ -434,12 +434,134 @@ describe('ElectionDrawer', () => {
 		expect(lookup).toHaveBeenCalledTimes(1)
 	})
 
-	it('shows the search of the counties only over the map', () => {
+	it('keeps one bar under the trail on both views, with the search of the view', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
 
 		render(drawer(new QueryClient()))
 
+		const field = screen.getByRole('searchbox', { name: 'Search candidates' })
+
+		/** The part of the panel between the trail and the body. */
+		const bar = () => document.querySelector('[data-slot="dialog-body"]')?.previousElementSibling
+
+		const held = bar()
+
+		expect(held).toContainElement(field)
+
 		expect(screen.queryByRole('combobox', { name: 'Search counties' })).toBeNull()
+
+		fireEvent.click(screen.getByRole('radio', { name: 'By county' }))
+
+		// The same element, so the Segment under it does not move.
+		expect(bar()).toBe(held)
+
+		expect(held).toContainElement(screen.getByRole('combobox', { name: 'Search counties' }))
+
+		expect(screen.queryByRole('searchbox', { name: 'Search candidates' })).toBeNull()
+	})
+
+	it('keeps the search of the counties, with no query, when the race does not load', async () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate&view=counties')
+
+		vi.mocked(fetchRace).mockRejectedValueOnce(new Error('The race did not load. Try again.'))
+
+		render(drawer(new QueryClient({ defaultOptions: { queries: { retry: false } } }), null))
+
+		expect(screen.getByRole('combobox', { name: 'Search counties' })).toBeEnabled()
+
+		await screen.findByRole('alert')
+
+		expect(screen.getByRole('combobox', { name: 'Search counties' })).toBeDisabled()
+	})
+
+	it('has no search on a step with nothing to search', () => {
+		const searches = (query: string) => {
+			window.history.replaceState(null, '', `/2026/us/midterms?${query}`)
+
+			const view = render(drawer(new QueryClient()))
+
+			const count = within(screen.getByRole('dialog')).queryAllByRole('searchbox').length
+
+			view.unmount()
+
+			return count
+		}
+
+		expect(searches('region=ga&office=house')).toBe(1)
+
+		// The overview of a state, a county, and a House with too few districts.
+		expect(searches('region=ga')).toBe(0)
+
+		expect(searches('region=ga&office=senate&county=13121')).toBe(0)
+
+		expect(searches('region=id&office=house')).toBe(0)
+	})
+
+	it('filters the candidates of both rounds, and opens the first round for a match', () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=la&office=house&district=05')
+
+		render(drawer(new QueryClient(), null))
+
+		const search = screen.getByRole('searchbox', { name: 'Search candidates' })
+
+		const type = (value: string) => fireEvent.change(search, { target: { value } })
+
+		const status = () => within(screen.getByRole('dialog')).getByRole('status')
+
+		expect(status().textContent).toBe('')
+
+		// A candidate of only the first round.
+		type('misti')
+
+		expect(screen.getByText('Misti Cordell')).toBeInTheDocument()
+
+		expect(screen.queryByText('Gabe Firment')).toBeNull()
+
+		type('zzzz')
+
+		expect(screen.queryByRole('button', { name: /^First round/ })).toBeNull()
+
+		expect(status().textContent).toBe('No candidate matches.')
+
+		type('')
+
+		expect(screen.getByText('Gabe Firment')).toBeInTheDocument()
+
+		expect(screen.getByRole('button', { name: /^First round/ })).toHaveAttribute(
+			'aria-expanded',
+			'false',
+		)
+	})
+
+	it('empties the search of the candidates on another race, and not on a county', () => {
+		const path = '/2026/us/midterms?region=ga&office=senate'
+
+		window.history.replaceState(null, '', path)
+
+		const client = new QueryClient()
+
+		const view = render(drawer(client))
+
+		const search = () => screen.getByRole('searchbox', { name: 'Search candidates' })
+
+		const move = (address: string) =>
+			act(() => {
+				window.history.pushState(null, '', address)
+
+				view.rerender(drawer(client))
+			})
+
+		fireEvent.change(search(), { target: { value: 'oss' } })
+
+		move(`${path}&county=13121`)
+
+		move(path)
+
+		expect(search()).toHaveValue('oss')
+
+		move('/2026/us/midterms?region=ga&office=house&district=06')
+
+		expect(search()).toHaveValue('')
 	})
 
 	it('shows candidate details without a layout switch across counties', () => {

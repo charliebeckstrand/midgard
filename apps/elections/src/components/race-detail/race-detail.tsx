@@ -17,12 +17,11 @@ import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { Tooltip, TooltipContent, TooltipTrigger } from 'ui/tooltip'
 import { COUNTRIES } from '../../countries'
-import type { Race, RegionResult } from '../../types'
+import type { Candidate, Race, RegionResult } from '../../types'
 import type { RaceView } from '../../utilities/elections-url'
 import { totalVotes } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
-import { entryName, isRaceCalled, subregionRows } from '../../utilities/results'
-import { MapSearch } from '../map-search'
+import { entryName, isRaceCalled, matchesWords, subregionRows } from '../../utilities/results'
 import { CandidateList, FirstRoundSection, ReportingRow } from '../race-summary'
 import type { ReadError } from '../retry-alert'
 import { RetryAlert } from '../retry-alert'
@@ -65,6 +64,8 @@ export type RaceDetailProps = {
 	 * under the Segment, and the subregion map stops its pulse.
 	 */
 	error: ReadError | null
+	/** The query of the search of the candidates, which filters them on the overview. */
+	query: string
 	/** Opens a subregion of the race, by its id. */
 	onSubregion: (id: string) => void
 	/** The view. The address holds it, so a reload opens the same view. */
@@ -150,6 +151,47 @@ function RaceTimes({ entry, race }: Pick<RaceDetailProps, 'entry' | 'race'>) {
 	)
 }
 
+/**
+ * The overview of a race: its candidates, its times, and its first round. A
+ * query leaves the candidates whose name it matches. The first round then opens,
+ * so a candidate of only that round shows, and it goes when it has no match.
+ */
+function RaceOverview({ entry, race, query }: Pick<RaceDetailProps, 'entry' | 'race' | 'query'>) {
+	const matches = (candidates: readonly Candidate[]) =>
+		candidates.filter((candidate) => matchesWords([candidate.name], query))
+
+	const searching = query.trim() !== ''
+
+	const candidates = matches(race?.candidates ?? entry.candidates)
+
+	const { firstRound } = entry
+
+	const round = firstRound && { ...firstRound, candidates: matches(firstRound.candidates) }
+
+	const roundShown = round !== null && (!searching || round.candidates.length > 0)
+
+	const empty = searching && candidates.length === 0 && !roundShown
+
+	return (
+		<>
+			{/* The status stays in the page, so a screen reader reads its text when a
+			    query matches nothing (WCAG 4.1.3). */}
+			<Text role="status" tone="muted" className={empty ? 'text-sm' : 'sr-only'}>
+				{empty ? 'No candidate matches.' : null}
+			</Text>
+
+			{candidates.length === 0 ? null : <CandidateList candidates={candidates} detail />}
+
+			<RaceTimes entry={entry} race={race} />
+
+			{roundShown ? (
+				// The key opens the section on the first character, and closes it when the field clears.
+				<FirstRoundSection key={String(searching)} round={round} defaultOpen={searching} />
+			) : null}
+		</>
+	)
+}
+
 /** The count for the results in view. The call always belongs to the race. */
 export function RaceFooter({
 	entry,
@@ -191,10 +233,10 @@ export function RaceFooter({
  *
  * - Overview: the candidates with their party and votes, then the poll and
  *   call times where the country gives them. A race with a runoff ends with
- *   a closed section for the first round.
- * - By county: a search of the subregions of the race over their map. A pick in
- *   the search or a click on the map opens the subregion. A race that did not load
- *   has no search.
+ *   a closed section for the first round. The query of the search in the bar of
+ *   the Drawer filters the candidates of both rounds.
+ * - By county: the subregions of the race on a map. A click on the map opens the
+ *   subregion.
  *
  * The candidates show from the national results at once. The times and the
  * colors of the map show when the race loads. If the race does not load,
@@ -208,6 +250,7 @@ export function RaceDetail({
 	entry,
 	race,
 	error,
+	query,
 	onSubregion,
 	view,
 	onViewChange,
@@ -217,8 +260,6 @@ export function RaceDetail({
 	const preload = usePreloadSubregionMap()
 
 	useEffect(() => preload(entry.region, shapes), [preload, entry.region, shapes])
-
-	const candidates = race?.candidates ?? entry.candidates
 
 	const subregions = race?.subregions
 
@@ -254,19 +295,7 @@ export function RaceDetail({
 				<RetryAlert description="The details of this race did not load." error={error} />
 			)}
 
-			{view === 'overview' ? (
-				<>
-					<CandidateList candidates={candidates} detail />
-
-					<RaceTimes entry={entry} race={race} />
-
-					{entry.firstRound === null ? null : <FirstRoundSection round={entry.firstRound} />}
-				</>
-			) : null}
-
-			{level !== null && view === 'map' && error === null ? (
-				<MapSearch level={level} regions={subregions} onRegion={onSubregion} />
-			) : null}
+			{view === 'overview' ? <RaceOverview entry={entry} race={race} query={query} /> : null}
 
 			{level === null ? null : (
 				<Activity mode={view === 'map' ? 'visible' : 'hidden'}>

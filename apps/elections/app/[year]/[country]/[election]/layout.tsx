@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { ElectionRacesProvider } from '@/components/election-drawer'
 import { ElectionViews, OfficeView, OverviewView } from '@/components/election-views'
 import { ElectionHeader } from '@/components/elections-header'
+import { NationalAtlasProvider } from '@/components/national-map'
 import { PageColumn } from '@/components/page-frame'
 import { RaceSearch, RaceSearchProvider } from '@/components/race-search'
 import { ELECTIONS, electionPath } from '@/elections/registry'
@@ -38,7 +39,8 @@ export function generateStaticParams(): ElectionParams[] {
  * and to the search in the header. A navigation between the pages keeps the
  * layout, so the races do not travel again with each page. The search and the
  * Drawer also share the state of the search, so the Drawer of a pick can lead
- * back to the search.
+ * back to the search. The bar under the header and the national maps share the
+ * atlas that the maps draw.
  *
  * The layout renders the view of each page: the overview and the national map
  * of each office. The view of the current page shows, and the other views stay
@@ -80,19 +82,21 @@ export default async function ElectionLayout({
 	return (
 		<ElectionRacesProvider races={races}>
 			<RaceSearchProvider>
-				<PageColumn
-					header={
-						<ElectionHeader election={election} search={<RaceSearch election={election} />} />
-					}
-				>
-					<ElectionViews
-						base={electionPath(election)}
-						items={officeItems(election)}
-						views={views}
-					/>
+				<NationalAtlasProvider country={election.country}>
+					<PageColumn
+						header={
+							<ElectionHeader election={election} search={<RaceSearch election={election} />} />
+						}
+					>
+						<ElectionViews
+							base={electionPath(election)}
+							items={officeItems(election)}
+							views={views}
+						/>
 
-					{children}
-				</PageColumn>
+						{children}
+					</PageColumn>
+				</NationalAtlasProvider>
 			</RaceSearchProvider>
 		</ElectionRacesProvider>
 	)

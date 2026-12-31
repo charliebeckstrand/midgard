@@ -17,6 +17,7 @@ import { useHeldOnClose } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { MenuItem, MenuLabel } from 'ui/menu'
 import { MenuCrumb } from '../menu-crumb'
+import { SearchBar } from '../search-bar'
 
 /** One choice of the menu of a crumb, such as an office of the office crumb. */
 export type CrumbChoice = {
@@ -56,11 +57,13 @@ export type TrailCrumb = {
 }
 
 /**
- * What a {@link ResultDrawer} shows: its trail, its
+ * What a {@link ResultDrawer} shows: its trail, an optional search, its
  * body, and an optional way back to the search that opened it.
  */
 export type DrawerView = {
 	steps: readonly TrailCrumb[]
+	/** The search of the view, in a bar under the trail. Without it, the panel has no bar. */
+	search?: ReactNode
 	body: ReactNode
 	/** The summary that stays visible while the body scrolls. */
 	footer?: ReactNode
@@ -103,7 +106,9 @@ export type ResultDrawerProps = {
  * Its title is the trail, as in the summary Drawer of Places. A crumb is the way back along the trail, so the panel needs no Back
  * button. A view that a pick in the search opened leads back to the search,
  * with a button above the body. The close sits at the end of the trail row. A crumb with a menu switches between
- * its choices, as the office crumb does. The panel is as tall as its body, and
+ * its choices, as the office crumb does. The search is in a bar under the trail,
+ * from edge to edge, as the bar under the header of a page. The bar does not
+ * scroll with the body. The panel is as tall as its body, and
  * travels between heights as the step or the view changes. A body taller than
  * the cap of the panel scrolls under the trail, which stays.
  */
@@ -166,6 +171,13 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 						</BreadcrumbList>
 					</Breadcrumb>
 				</DialogHeader>
+
+				{/* The margin takes back the inset of the panel, so the lines of the bar go from edge to edge. */}
+				{shown?.search == null ? null : (
+					<div className="shrink-0 border-y border-zinc-950/10 density-mx-[-3,-4.5,-6,-7.5,-9] density-px-[3,4.5,6,7.5,9] dark:border-white/10">
+						<SearchBar>{shown.search}</SearchBar>
+					</div>
+				)}
 
 				{/* A panel body mutes its text, for the prose of a dialog. The body here holds
 				    results, so it takes the default text color, as the page does. The body

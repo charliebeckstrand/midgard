@@ -5,7 +5,7 @@ import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
 import type { NationalMapProps } from '../components/national-map'
-import { NationalMap } from '../components/national-map'
+import { NationalAtlasProvider, NationalMap, NationalMapFields } from '../components/national-map'
 import { COUNTRIES } from '../countries'
 import { US_READER } from '../countries/us/reader'
 import { findContest, findElection } from '../elections/registry'
@@ -36,11 +36,24 @@ if (brazil === undefined || president === undefined) {
 	throw new Error('The registry has no 2026 President of Brazil.')
 }
 
-/** The map under the races of its election, as the layout gives them. */
+/** The map and its fields under the races of the election, as the layout gives them. */
 const nationalMap = (props: NationalMapProps, races: readonly OfficeRaces[] = []) =>
 	h(QueryClientProvider, {
 		client: new QueryClient(),
-		children: h(ElectionRacesProvider, { races, children: h(NationalMap, props) }),
+		children: h(ElectionRacesProvider, {
+			races,
+			children: h(NationalAtlasProvider, {
+				country: props.election.country,
+				children: [
+					h(NationalMapFields, {
+						key: 'fields',
+						election: props.election,
+						contest: props.contest,
+					}),
+					h(NationalMap, { key: 'map', ...props }),
+				],
+			}),
+		}),
 	})
 
 /** The codes that the map of Brazil draws in a box. */
@@ -67,13 +80,17 @@ describe('NationalMap', () => {
 
 		window.history.replaceState(null, '', '/2026/us/midterms/senate')
 
+		const georgiaRace = readEntries(
+			'us',
+			contest,
+			US_READER.readNationalRace(87528, senate, []),
+		).filter(({ region }) => region.key === 'ga')
+
 		render(
-			nationalMap({
-				election,
-				contest,
-				rows: [{ id: '13', winner: null, detail: [] }],
-				closest: [],
-			}),
+			nationalMap(
+				{ election, contest, rows: [{ id: '13', winner: null, detail: [] }], closest: [] },
+				[{ contest, entries: georgiaRace }],
+			),
 		)
 
 		const search = screen.getByRole('combobox', { name: 'Search states' })
