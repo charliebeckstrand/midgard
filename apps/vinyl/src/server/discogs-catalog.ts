@@ -18,6 +18,9 @@ import { remember } from './remember'
 /** The most results that Discogs gives in one answer. */
 const SEARCH_LIMIT = 100
 
+/** How long a shorter search can use an earlier answer, in milliseconds. */
+const SEARCH_SPAN = 10_000
+
 /** The most characters of a search. A title with its artist is shorter. */
 const MAX_LENGTH = 200
 
@@ -35,14 +38,14 @@ async function search(query: Record<string, string>): Promise<ResultJson[]> {
  * pressings, and the second one can miss a small artist. A search for albums
  * would leave out each album whose main release is no vinyl record.
  */
-async function searchText(text: string): Promise<ResultJson[]> {
+const searchText = remember(SEARCH_SPAN, async (text) => {
 	const lists = await Promise.all([
 		search({ q: text }),
 		search({ q: text, sort: 'have', sort_order: 'desc' }),
 	])
 
 	return [...new Map(lists.flat().map((result) => [result.id, result])).values()]
-}
+})
 
 /** The albums that match what the reader typed or scanned, the best match first. */
 export async function searchAlbums(text: string): Promise<Album[]> {
@@ -58,7 +61,8 @@ export async function searchAlbums(text: string): Promise<Album[]> {
 
 	if (scanned.length > 0) return readAlbums(byOwners(scanned))
 
-	const found = await searchText(query)
+	// The full text can share a read in progress but needs a new read after it ends.
+	const found = await searchText(query, 'refresh')
 
 	const scored = scoredResults(found, words)
 

@@ -1,5 +1,5 @@
-import { beforeEach, expect, it, vi } from 'vitest'
-import { getAlbum, getRelease, searchAlbums } from '../../server/discogs-catalog'
+import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
+import type * as CatalogModule from '../../server/discogs-catalog'
 
 type Ask = (path: string, request?: { search?: Record<string, string> }) => Promise<unknown>
 
@@ -31,12 +31,21 @@ const release = (fields: object) => ({
 	...fields,
 })
 
-beforeEach(() => ask.mockReset().mockResolvedValue({ results: [] }))
+let catalog: typeof CatalogModule
+
+beforeEach(async () => {
+	ask.mockReset().mockResolvedValue({ results: [] })
+
+	// Each test starts with an empty cache of searches and releases.
+	vi.resetModules()
+
+	catalog = await import('../../server/discogs-catalog')
+})
 
 it('searches the vinyl releases two ways, and gives each album once', async () => {
 	ask.mockResolvedValue({ results: [result(1, 'Radiohead - Kid A'), result(2, 'Muse - Drones')] })
 
-	const albums = await searchAlbums(' Kid A ')
+	const albums = await catalog.searchAlbums(' Kid A ')
 
 	expect(albums.map(({ id }) => id)).toEqual(['10', '20'])
 
@@ -46,7 +55,7 @@ it('searches the vinyl releases two ways, and gives each album once', async () =
 })
 
 it('searches without the last word when nothing names each word, because that word can have no end yet', async () => {
-	await searchAlbums('radiohead rainb')
+	await catalog.searchAlbums('radiohead rainb')
 
 	expect(searches().map(({ q }) => q)).toEqual([
 		'radiohead rainb',
@@ -54,6 +63,66 @@ it('searches without the last word when nothing names each word, because that wo
 		'radiohead',
 		'radiohead',
 	])
+})
+
+it('uses a recent search for the shorter text and ranks its results by the new words', async () => {
+	vi.useFakeTimers({ toFake: ['Date'], now: 0 })
+
+	onTestFinished(() => void vi.useRealTimers())
+
+	const results = [result(1, 'Radiohead - The Bends'), result(2, 'Radiohead - In Rainbows')]
+
+	ask.mockImplementation(async (_, request) => ({
+		results: request?.search?.q === 'radiohead' ? results : [],
+	}))
+
+	await catalog.searchAlbums('radiohead')
+
+	vi.setSystemTime(9999)
+
+	const albums = await catalog.searchAlbums('radiohead rainb')
+
+	expect(albums.map(({ id }) => id)).toEqual(['20', '10'])
+
+	expect(searches().map(({ q }) => q)).toEqual([
+		'radiohead',
+		'radiohead',
+		'radiohead rainb',
+		'radiohead rainb',
+	])
+
+	vi.setSystemTime(10_000)
+
+	await catalog.searchAlbums('radiohead bend')
+
+	expect(ask).toHaveBeenCalledTimes(8)
+})
+
+it('shares a search in progress but reads the full text again after it ends', async () => {
+	await Promise.all([catalog.searchAlbums('muse'), catalog.searchAlbums('muse')])
+
+	expect(ask).toHaveBeenCalledTimes(2)
+
+	await catalog.searchAlbums('muse')
+
+	expect(ask).toHaveBeenCalledTimes(4)
+})
+
+it('tries a failed shorter search again and keeps the answer as the reader types', async () => {
+	ask
+		.mockResolvedValueOnce({ results: [] })
+		.mockResolvedValueOnce({ results: [] })
+		.mockRejectedValueOnce(new Error('down'))
+
+	await expect(catalog.searchAlbums('radiohead rai')).rejects.toThrow('down')
+
+	await catalog.searchAlbums('radiohead rain')
+
+	expect(ask).toHaveBeenCalledTimes(8)
+
+	await catalog.searchAlbums('radiohead rainb')
+
+	expect(searches().filter(({ q }) => q === 'radiohead')).toHaveLength(4)
 })
 
 it('ranks both searches by the original words and keeps the search order for ties', async () => {
@@ -71,7 +140,7 @@ it('ranks both searches by the original words and keeps the search order for tie
 		results: request?.search?.q === 'radiohead' ? shorter : full,
 	}))
 
-	const albums = await searchAlbums('radiohead rainb')
+	const albums = await catalog.searchAlbums('radiohead rainb')
 
 	expect(albums.map(({ id }) => id)).toEqual(['30', '40', '10', '20'])
 })
@@ -86,21 +155,21 @@ it('keeps each pressing once when the shorter search finds the same release', as
 			request?.search?.q === 'radiohead' ? [second, { ...first, community: { have: 1 } }] : [first],
 	}))
 
-	const albums = await searchAlbums('radiohead rainb')
+	const albums = await catalog.searchAlbums('radiohead rainb')
 
 	expect(albums.map(({ pressings }) => pressings.map(({ id }) => id))).toEqual([['1', '2']])
 })
 
 it('has no shorter text for one word with a sign in it', async () => {
-	await searchAlbums('blink-18')
+	await catalog.searchAlbums('blink-18')
 
-	await searchAlbums('& abcdx')
+	await catalog.searchAlbums('& abcdx')
 
 	expect(searches().map(({ q }) => q)).toEqual(['blink-18', 'blink-18', '& abcdx', '& abcdx'])
 })
 
 it('searches a barcode as one, and then as a text', async () => {
-	await searchAlbums('880882162313')
+	await catalog.searchAlbums('880882162313')
 
 	expect(searches().map(({ barcode, q }) => barcode ?? q)).toEqual([
 		'880882162313',
@@ -110,7 +179,7 @@ it('searches a barcode as one, and then as a text', async () => {
 })
 
 it('asks for nothing without a word', async () => {
-	expect(await searchAlbums(' - ')).toEqual([])
+	expect(await catalog.searchAlbums(' - ')).toEqual([])
 
 	expect(ask).not.toHaveBeenCalled()
 })
@@ -123,7 +192,7 @@ it('gives an album with the pressings that most people have first', async () => 
 		],
 	})
 
-	const album = await getAlbum('10')
+	const album = await catalog.getAlbum('10')
 
 	expect(album?.id).toBe('10')
 
@@ -135,7 +204,11 @@ it('gives a release with no album as an album of its own', async () => {
 		release({ id: 5, tracklist: [{ position: 'A', type_: 'track', title: 'One', duration: '' }] }),
 	)
 
-	expect(await getAlbum('r5')).toMatchObject({ id: 'r5', title: 'Kid A', pressings: [{ id: '5' }] })
+	expect(await catalog.getAlbum('r5')).toMatchObject({
+		id: 'r5',
+		title: 'Kid A',
+		pressings: [{ id: '5' }],
+	})
 
 	expect(ask.mock.calls.map(([path]) => path)).toEqual(['releases/5'])
 })
@@ -147,11 +220,11 @@ it('takes the tracks of the album for a release that lists none, and keeps the a
 		path === 'masters/90' ? { tracklist } : release({ id: 9, master_id: 90 }),
 	)
 
-	expect((await getRelease('9'))?.tracks).toEqual([
+	expect((await catalog.getRelease('9'))?.tracks).toEqual([
 		{ position: 'A1', title: 'Everything', seconds: 251 },
 	])
 
-	await getRelease('9')
+	await catalog.getRelease('9')
 
 	expect(ask).toHaveBeenCalledTimes(2)
 })
@@ -159,9 +232,9 @@ it('takes the tracks of the album for a release that lists none, and keeps the a
 it('gives nothing for a release or an album that does not exist', async () => {
 	ask.mockResolvedValue(null)
 
-	expect(await getRelease('404')).toBeNull()
+	expect(await catalog.getRelease('404')).toBeNull()
 
-	expect(await getAlbum('404')).toBeNull()
+	expect(await catalog.getAlbum('404')).toBeNull()
 
-	expect(await getAlbum('r405')).toBeNull()
+	expect(await catalog.getAlbum('r405')).toBeNull()
 })
