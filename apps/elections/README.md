@@ -282,7 +282,8 @@ The route and the page check up to eight races of the state at a time, in the or
 If the browser cancels the request or a race fails, the route starts no more races.
 A failed read gives no partial list of cards.
 
-The Drawer of a special election shows "Special election" below the current crumb in the race and its subregions.
+The Drawer of a special election shows "Special election" below the race crumb, even when a subregion follows it.
+The other crumbs and separators sit at the vertical center of the two lines.
 For a runoff, the subtitle reads "Runoff" instead.
 A closed section after the candidates and any poll and call times shows the share of each candidate in the first round.
 The search also finds a candidate of only the first round.

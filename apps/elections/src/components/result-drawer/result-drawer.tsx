@@ -16,6 +16,7 @@ import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogPanel, DialogTitl
 import { useHeldOnClose } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { MenuItem, MenuLabel } from 'ui/menu'
+import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { MenuCrumb } from '../menu-crumb'
 
@@ -48,16 +49,16 @@ export type TrailCrumb = {
 	 * crumb that leads nowhere opens them.
 	 */
 	menu?: readonly CrumbChoice[]
+	/** The type of election below the race label. */
+	subtitle?: string
 }
 
 /**
- * What a {@link ResultDrawer} shows: its trail, an optional subtitle, its
+ * What a {@link ResultDrawer} shows: its trail, its
  * body, and an optional way back to the search that opened it.
  */
 export type DrawerView = {
 	steps: readonly TrailCrumb[]
-	/** The type of election below the current crumb. */
-	subtitle?: string
 	body: ReactNode
 	/** The summary that stays visible while the body scrolls. */
 	footer?: ReactNode
@@ -79,7 +80,9 @@ function CrumbLink({ crumb, current }: { crumb: TrailCrumb; current: boolean }) 
 		<BreadcrumbLink
 			current={current}
 			href={onPick === undefined ? undefined : crumb.href}
-			className="font-semibold"
+			className={
+				crumb.subtitle === undefined ? 'font-semibold' : 'font-semibold [&>:first-child]:leading-8'
+			}
 			onClick={onPick === undefined ? undefined : inPlaceClick(onPick)}
 		>
 			{crumb.label}
@@ -117,55 +120,71 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 				<DialogHeader closable>
 					<DialogTitle className="sr-only">{title}</DialogTitle>
 
-					<div className="relative">
-						<Breadcrumb collapse className="[&_[aria-current=page]]:[anchor-name:--current-crumb]">
-							<BreadcrumbList className="text-base/7">
-								{shown?.steps.map((step, index) => (
+					<Breadcrumb collapse>
+						{/* The collapsing list measures its row and overflow marks in line heights.
+						    Match the two lines of the race (8 + 5). */}
+						<BreadcrumbList
+							className={
+								shown?.steps.some((step) => step.subtitle !== undefined)
+									? 'text-base/13'
+									: 'text-base/7'
+							}
+						>
+							{shown?.steps.map((step, index) => {
+								const current = index === shown.steps.length - 1
+								const label =
+									step.menu === undefined ? (
+										<CrumbLink crumb={step} current={current} />
+									) : (
+										<MenuCrumb
+											label={step.label}
+											current={current}
+											link={
+												step.onPick === undefined || current ? undefined : (
+													<CrumbLink crumb={step} current={current} />
+												)
+											}
+										>
+											{step.menu.map((choice) => (
+												<MenuItem
+													key={choice.label}
+													checked={choice.current}
+													disabled={choice.disabled}
+													onAction={choice.onPick}
+												>
+													<MenuLabel>{choice.label}</MenuLabel>
+												</MenuItem>
+											))}
+										</MenuCrumb>
+									)
+
+								return (
 									// biome-ignore lint/suspicious/noArrayIndexKey: only the office crumb holds state (its open menu), and it is always second
 									<Fragment key={index}>
 										{index > 0 ? <BreadcrumbSeparator /> : null}
-
 										<BreadcrumbItem>
-											{step.menu === undefined ? (
-												<CrumbLink crumb={step} current={index === shown.steps.length - 1} />
-											) : (
-												<MenuCrumb
-													label={step.label}
-													current={index === shown.steps.length - 1}
-													link={
-														step.onPick === undefined ||
-														index === shown.steps.length - 1 ? undefined : (
-															<CrumbLink crumb={step} current={index === shown.steps.length - 1} />
-														)
-													}
-												>
-													{step.menu.map((choice) => (
-														<MenuItem
-															key={choice.label}
-															checked={choice.current}
-															disabled={choice.disabled}
-															onAction={choice.onPick}
-														>
-															<MenuLabel>{choice.label}</MenuLabel>
-														</MenuItem>
-													))}
-												</MenuCrumb>
-											)}
+											<Stack
+												gap={0}
+												align="start"
+												className={
+													step.subtitle === undefined
+														? 'min-w-0 [&>:first-child]:max-w-full'
+														: 'min-w-0 [&>:first-child]:max-w-full [&_button]:leading-8'
+												}
+											>
+												{label}
+												{step.subtitle === undefined ? null : (
+													<Text as="span" tone="muted" className="max-w-full truncate text-sm/5">
+														{step.subtitle}
+													</Text>
+												)}
+											</Stack>
 										</BreadcrumbItem>
 									</Fragment>
-								))}
-							</BreadcrumbList>
-						</Breadcrumb>
-
-						{shown?.subtitle === undefined ? null : (
-							<Text tone="muted" className="mt-0.5 h-lh text-sm/5">
-								{/* A short last crumb can sit near the edge. Keep 8em for "Special election". */}
-								<span className="absolute left-[clamp(0px,anchor(--current-crumb_left,0px),100%-8em)] whitespace-nowrap">
-									{shown.subtitle}
-								</span>
-							</Text>
-						)}
-					</div>
+								)
+							})}
+						</BreadcrumbList>
+					</Breadcrumb>
 				</DialogHeader>
 
 				{/* A panel body mutes its text, for the prose of a dialog. The body here holds
