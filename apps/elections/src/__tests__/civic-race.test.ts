@@ -44,6 +44,34 @@ function readVoteOrder(lists: readonly { candidates: readonly { votes: number }[
 }
 
 describe('readRace', () => {
+	it.each([
+		'not a time',
+		'2026',
+		'2026-11-03',
+		'2026-11-03T18:00Z',
+		'2026-11-03T18:00:00',
+		'2026-11-03T24:00:00Z',
+		'2026-11-03T18:60:00Z',
+		'2026-11-03T18:00:00+25:00',
+		'2026-02-29T18:00:00.000Z',
+		'2026-04-31T23:00:00-03:00',
+	])('rejects the update time %s', (last_updated) => {
+		const raw = { ...gaSenate, last_updated }
+
+		expect(() => US_READER.readRace(87087, raw, '13', subregionNames('us'))).toThrow(
+			'race.last_updated',
+		)
+	})
+
+	it.each(['2024-02-29T23:59:59Z', '2026-11-03T23:30:00.123-03:00', '2026-11-03T01:00:00+05:30'])(
+		'keeps the update time %s',
+		(last_updated) => {
+			const raw = { ...gaSenate, last_updated }
+
+			expect(US_READER.readRace(87087, raw, '13', subregionNames('us')).updated).toBe(last_updated)
+		},
+	)
+
 	it('marks the winner of a race, and no winner in a county', () => {
 		// civicAPI marks the winner of this race in each parish too.
 		const race = US_READER.readRace(192000, la05, '22', subregionNames('us'))
@@ -396,6 +424,12 @@ describe('readRace', () => {
 })
 
 describe('readNationalRace', () => {
+	it('rejects a malformed update time in a US aggregate', () => {
+		const raw = { ...senate, last_updated: 'yesterday' }
+
+		expect(() => US_READER.readNationalRace(87528, raw, [])).toThrow('race.last_updated')
+	})
+
 	it('reads the election day in UTC, so the zone of the server does not change it', () => {
 		// This instant is still November 2 in each zone of the US.
 		const race = US_READER.readNationalRace(

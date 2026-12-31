@@ -238,6 +238,17 @@ describe('the reader of Brazil', () => {
 })
 
 describe('the results of Brazil', () => {
+	it('rejects a malformed aggregate update even when the states have valid times', async () => {
+		const answer = fetch
+		const raw = { ...senate, last_updated: 'yesterday' }
+
+		vi.stubGlobal('fetch', async (url: string) =>
+			url.endsWith('/131010') ? Response.json(raw) : answer(url),
+		)
+
+		await expect(nationalRace(131010)).rejects.toThrow('race.last_updated')
+	})
+
 	it('limits simultaneous state reads and counts all 54 Senate seats in state order', async () => {
 		const states = COUNTRIES.br.regions
 		const regions = Object.fromEntries(

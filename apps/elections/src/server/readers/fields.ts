@@ -80,6 +80,26 @@ export function optionalText(value: unknown): string | null {
 	return typeof value === 'string' && value !== '' ? value : null
 }
 
+/** A date and a clock time with seconds and an explicit zone. */
+const UPDATE = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/
+
+/** The time of the last update, which the app needs to compare results. */
+export function raceUpdate(value: unknown): string {
+	const at = text(value, 'race.last_updated')
+	const day = at.slice(0, 10)
+
+	// Date.parse can move February 30 into March. Check the source day before the offset shifts it.
+	if (
+		!UPDATE.test(at) ||
+		!Number.isFinite(Date.parse(at)) ||
+		!new Date(day).toISOString().startsWith(day)
+	) {
+		throw new CivicShapeError('race.last_updated must be an ISO time with a time zone.')
+	}
+
+	return at
+}
+
 /**
  * The format of a time of a race: the day and the time, with the name of the
  * zone, in the locale of the app.

@@ -6,6 +6,7 @@ import {
 	percent,
 	raceDay,
 	raceId,
+	raceUpdate,
 	readCandidates,
 	readRegionRace,
 	record,
@@ -190,7 +191,7 @@ function readPresident(id: number, raw: Json): NationalRace {
 	return {
 		id,
 		day: raceDay(raw.election_date),
-		updated: text(raw.last_updated, 'race.last_updated'),
+		updated: raceUpdate(raw.last_updated),
 		parties: [],
 		whole: {
 			reporting: percent(raw.percent_reporting, 'race.percent_reporting'),
@@ -207,7 +208,7 @@ function readNationalRace(id: number, value: unknown, reads: readonly RegionRead
 
 	if (isPresident(raw)) return readPresident(id, raw)
 
-	const updated = text(raw.last_updated, 'race.last_updated')
+	const updated = raceUpdate(raw.last_updated)
 
 	const expected = stateRaces(raw)
 

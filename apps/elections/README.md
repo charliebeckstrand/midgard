@@ -37,6 +37,11 @@ In Brazil, a race for governor without a seat count fills one seat.
 An invalid number gives its field path in the error message.
 If a complete answer is not JSON, the error message gives the race id.
 
+The app compares `last_updated` to find the newest result.
+Each race and aggregate must give a valid date and time with seconds and a time zone, such as `2026-11-03T23:30:00.123Z` or `2026-11-03T20:30:00-03:00`.
+An invalid update time fails the read.
+The times of a poll closure or a call remain optional.
+
 A national race of civicAPI gives an office: the race of each state or district, and the seats of each party.
 The US has three.
 Each state or district of a national race must have a unique key and race id.
