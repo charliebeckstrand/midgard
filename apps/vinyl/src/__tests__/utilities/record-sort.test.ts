@@ -78,6 +78,23 @@ it('puts equal records in the order of the artist, and then of the title', () =>
 	])
 })
 
+it('orders additions by millisecond and breaks ties by artist and title in both directions', () => {
+	const createdAt = '2026-12-31T23:59:59.009Z'
+
+	const records = [
+		makeRecord({ id: 'kid', createdAt, title: 'Kid A' }),
+		makeRecord({ id: 'later', createdAt: '2026-12-31T23:59:59.010Z', artist: 'Air' }),
+		makeRecord({ id: 'air', createdAt, artist: 'Air' }),
+		makeRecord({ id: 'amnesiac', createdAt, title: 'Amnesiac' }),
+	]
+
+	const tied = ['air', 'amnesiac', 'kid']
+
+	expect(ids(sortRecords(records, { by: 'added', direction: 'asc' }))).toEqual([...tied, 'later'])
+
+	expect(ids(sortRecords(records, { by: 'added', direction: 'desc' }))).toEqual(['later', ...tied])
+})
+
 it('reads the year of a day', () => {
 	expect(recordYear(early)).toBe(1969)
 

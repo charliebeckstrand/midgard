@@ -35,9 +35,10 @@ export function recordYear({ releasedOn }: VinylRecord): number | undefined {
 	return releasedOn === undefined ? undefined : Number(releasedOn.slice(0, 4))
 }
 
-/** What a record has for each key. A record with nothing there gives `undefined`, and is last in each direction. */
-const VALUES: Readonly<Record<SortKey, (record: VinylRecord) => string | number | undefined>> = {
-	added: ({ createdAt }) => createdAt,
+/** The values for the sorts other than date added. A record with nothing there gives `undefined`, and is last in each direction. */
+const VALUES: Readonly<
+	Record<Exclude<SortKey, 'added'>, (record: VinylRecord) => string | number | undefined>
+> = {
 	title: ({ title }) => title,
 	// A list of artists has `The Beatles` under B.
 	artist: ({ artist }) => artist.replace(/^the /i, ''),
@@ -55,10 +56,25 @@ const VALUES: Readonly<Record<SortKey, (record: VinylRecord) => string | number 
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
 
 /** Compares two records by `key` in `direction`. */
-function compareBy(key: SortKey, direction: SortDirection) {
+function compareBy(
+	key: SortKey,
+	direction: SortDirection,
+): (one: VinylRecord, other: VinylRecord) => number {
+	// The Discogs reader and the add action both use toISOString(). The UTC
+	// timestamps sort in time order without the collator for names and numbers.
+	if (key === 'added') {
+		const earlier = direction === 'asc' ? -1 : 1
+
+		return (one, other) => {
+			if (one.createdAt === other.createdAt) return 0
+
+			return one.createdAt < other.createdAt ? earlier : -earlier
+		}
+	}
+
 	const value = VALUES[key]
 
-	return (one: VinylRecord, other: VinylRecord): number => {
+	return (one, other) => {
 		const [a, b] = [value(one), value(other)]
 
 		if (a === undefined || b === undefined) return Number(a === undefined) - Number(b === undefined)
