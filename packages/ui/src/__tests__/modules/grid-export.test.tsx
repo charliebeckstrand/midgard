@@ -3,6 +3,9 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { GridColumn } from '../../modules/grid'
 import { Grid, useGridExportActions } from '../../modules/grid'
 import { rowsToCsv } from '../../modules/grid/engine/grid-export/csv'
+// The first Excel export loads the workbook serializer and its zip library.
+// Load them at collection so the download wait only times the export.
+import '../../modules/grid/engine/grid-export/excel'
 import { resolveExportActions } from '../../modules/grid/engine/grid-export/resolve'
 import type { GridExportRows, GridExportable } from '../../modules/grid/engine/grid-export/types'
 import { intlEn } from '../../primitives/intl/intl-catalog'
@@ -457,7 +460,7 @@ describe('Grid export', () => {
 		expect(text.trim().split(/\r?\n/)).toEqual(['Name', 'Alice', 'Bob', 'Carol'])
 	})
 
-	it('loads the Excel serializer, then downloads the workbook', async () => {
+	it('downloads the Excel workbook with its default filename and media type', async () => {
 		const download = captureDownload()
 
 		renderUI(<Grid exportable={['excel']} columns={columns} rows={rows} getKey={getKey} />)
