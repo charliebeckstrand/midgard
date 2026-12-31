@@ -16,8 +16,6 @@ import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogPanel, DialogTitl
 import { useHeldOnClose } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { MenuItem, MenuLabel } from 'ui/menu'
-import { Stack } from 'ui/structure/stack'
-import { Text } from 'ui/text'
 import { MenuCrumb } from '../menu-crumb'
 
 /** One choice of the menu of a crumb, such as an office of the office crumb. */
@@ -49,8 +47,12 @@ export type TrailCrumb = {
 	 * crumb that leads nowhere opens them.
 	 */
 	menu?: readonly CrumbChoice[]
-	/** The type of election below the race label. */
-	subtitle?: string
+	/**
+	 * The mark after the crumb, such as the mark of a runoff. It is a control of
+	 * its own, so it is not part of the link or the menu of the crumb. It stays
+	 * whole while the label of the current crumb clips.
+	 */
+	mark?: ReactNode
 }
 
 /**
@@ -83,12 +85,7 @@ function CrumbLink({ crumb, current }: { crumb: TrailCrumb; current: boolean }) 
 			className="font-semibold"
 			onClick={onPick === undefined ? undefined : inPlaceClick(onPick)}
 		>
-			{/* Keep the full line height on the link for its overflow mark. */}
-			{crumb.subtitle === undefined ? (
-				crumb.label
-			) : (
-				<span className="block truncate leading-8">{crumb.label}</span>
-			)}
+			{crumb.label}
 		</BreadcrumbLink>
 	)
 }
@@ -124,15 +121,9 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 					<DialogTitle className="sr-only">{title}</DialogTitle>
 
 					<Breadcrumb collapse>
-						{/* The collapsing list measures its row and overflow marks in line heights.
-						    Match the two lines of the race (8 + 5). */}
-						<BreadcrumbList
-							className={
-								shown?.steps.some((step) => step.subtitle !== undefined)
-									? 'text-base/13'
-									: 'text-base/7'
-							}
-						>
+						{/* Each trail has the same line height. A separator is as tall as a line of the
+						    list (`h-lh`), so a change of the line height moves its chevron. */}
+						<BreadcrumbList className="text-base/7">
 							{shown?.steps.map((step, index) => {
 								const current = index === shown.steps.length - 1
 								const label =
@@ -166,19 +157,8 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 									<Fragment key={index}>
 										{index > 0 ? <BreadcrumbSeparator /> : null}
 										<BreadcrumbItem>
-											<Stack
-												gap={0}
-												className={
-													step.subtitle !== undefined && current ? 'min-w-0 leading-8' : 'min-w-0'
-												}
-											>
-												{label}
-												{step.subtitle === undefined ? null : (
-													<Text as="span" tone="muted" className="max-w-full truncate text-sm/5">
-														{step.subtitle}
-													</Text>
-												)}
-											</Stack>
+											{label}
+											{step.mark}
 										</BreadcrumbItem>
 									</Fragment>
 								)

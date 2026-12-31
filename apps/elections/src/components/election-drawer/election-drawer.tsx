@@ -3,7 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowRight } from 'lucide-react'
 import { usePathname } from 'next/navigation'
-import type { ComponentType } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import { useState } from 'react'
 import type { Seed } from 'shared/queries'
 import { Button } from 'ui/button'
@@ -44,7 +44,7 @@ import { RaceDetail, RaceFooter } from '../race-detail'
 import type { SubregionMapProps } from '../race-detail/subregion-map'
 import { usePreloadSubregionMap } from '../race-detail/use-preload-subregion-map'
 import { useBackToSearch } from '../race-search'
-import { CandidateList, DelegationSummary } from '../race-summary'
+import { CandidateList, DelegationSummary, RunoffMark, SpecialElectionMark } from '../race-summary'
 import type { DrawerView, TrailCrumb } from '../result-drawer'
 import { ResultDrawer } from '../result-drawer'
 import type { ReadError } from '../retry-alert'
@@ -307,6 +307,16 @@ function CandidatePlaceholders({ count }: { count: number }) {
 }
 
 /**
+ * The mark of a race after its crumb. The results tell a runoff at once. Only
+ * the race tells a special election, so its mark comes when the race loads.
+ */
+function raceMark(entry: RaceEntry, race: Race | undefined): ReactNode {
+	if (entry.firstRound !== null) return <RunoffMark />
+
+	return race?.special ? <SpecialElectionMark /> : null
+}
+
+/**
  * The view of one race: the race in full, or one subregion of it. While the
  * race loads, `place` names the subregion, so a switch of office stays on the
  * subregion. With no name, the Drawer holds the race.
@@ -322,13 +332,9 @@ function raceView(
 	views: Views,
 	maps: Maps,
 ): DrawerView {
-	// Only the race tells us if the election is special. The results identify a runoff at once.
-	const special = race?.special ? 'Special election' : undefined
-	const subtitle = entry.firstRound === null ? special : 'Runoff'
-
 	const raceCrumb = trail.at(-1)
 
-	if (raceCrumb !== undefined) raceCrumb.subtitle = subtitle
+	if (raceCrumb !== undefined) raceCrumb.mark = raceMark(entry, race)
 
 	const subregion =
 		step.subregion === null ? undefined : race?.subregions.find(({ id }) => id === step.subregion)

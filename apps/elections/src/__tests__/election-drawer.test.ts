@@ -575,13 +575,39 @@ describe('ElectionDrawer', () => {
 
 			const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
 
-			expect(trail.getByText('Senate').closest('li')).toContainElement(
-				trail.getByText('Special election'),
-			)
+			const mark = trail.getByRole('button', { name: 'Special election' })
+
+			expect(trail.getByText('Senate').closest('li')).toContainElement(mark)
+
+			// The mark takes its own press, so it is not in the button of the menu or in the link.
+			expect(mark.parentElement?.closest('a, button')).toBeNull()
 
 			if (county) expect(trail.getByText('Fulton')).toBeInTheDocument()
 		},
 	)
+
+	it('gives the trail of each race the same line height, so its chevrons do not move', () => {
+		/** The classes of the list of the trail at an address. */
+		const line = (query: string) => {
+			window.history.replaceState(null, '', `/2026/us/midterms?${query}`)
+
+			const view = render(drawer(new QueryClient(), null))
+
+			const list = within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByRole('list')
+
+			const classes = [...list.classList]
+
+			view.unmount()
+
+			return classes
+		}
+
+		const race = line('region=ga&office=senate')
+
+		expect(race).toContain('text-base/7')
+
+		expect(line('region=la&office=house&district=05')).toEqual(race)
+	})
 
 	it('shows a runoff with its first round closed under the facts', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=la&office=house&district=05')
@@ -591,7 +617,7 @@ describe('ElectionDrawer', () => {
 		const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
 
 		expect(trail.getByText('5th District').closest('li')).toContainElement(
-			trail.getByText('Runoff'),
+			trail.getByRole('button', { name: 'Runoff' }),
 		)
 
 		expect(screen.getByText('Gabe Firment')).toBeInTheDocument()
@@ -608,9 +634,9 @@ describe('ElectionDrawer', () => {
 
 		render(drawer(new QueryClient()))
 
-		expect(screen.queryByText('Runoff')).toBeNull()
+		expect(screen.queryByRole('button', { name: 'Runoff' })).toBeNull()
 
-		expect(screen.queryByText('Special election')).toBeNull()
+		expect(screen.queryByRole('button', { name: 'Special election' })).toBeNull()
 
 		expect(screen.queryByRole('button', { name: /^First round/ })).toBeNull()
 	})
