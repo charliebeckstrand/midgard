@@ -1,4 +1,5 @@
 import type { Album, Release, Track } from '../types'
+import { singleId } from '../utilities/is-id'
 import { readBarcode } from '../utilities/read-barcode'
 import { askDiscogs } from './discogs-client'
 import type { ReleaseJson, ResultJson } from './discogs-reader'
@@ -11,7 +12,6 @@ import {
 	readTracks,
 	scoredResults,
 	searchWords,
-	singleId,
 } from './discogs-reader'
 import { remember } from './remember'
 
