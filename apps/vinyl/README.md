@@ -185,7 +185,7 @@ The collection has no tracks.
 The drawer of a record reads its pressing from the catalog, and the server keeps the answer for an hour.
 When a pressing lists no tracks, the drawer shows the tracks of its master on Discogs, if it has one.
 The server keeps these tracks for an hour from the start of the master read.
-Other pressings of the same master can use that read without starting the hour again.
+Other pressings of the same master can use that read, but they do not extend the hour.
 
 On a wide screen, the tracks are beside the cover and spread over its height (`src/components/record-view`).
 When two or more do not fit, "Show more" has the last line.
