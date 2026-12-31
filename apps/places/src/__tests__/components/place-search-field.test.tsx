@@ -545,7 +545,7 @@ describe('Use my location', () => {
 
 		act(() => search.focus())
 
-		// If the first position stayed, the empty search would fetch its matches on this turn.
+		// When the first position stays, the empty search fetches its matches on this turn.
 		await act(() => vi.advanceTimersByTimeAsync(0))
 
 		signal.throwIfAborted()
