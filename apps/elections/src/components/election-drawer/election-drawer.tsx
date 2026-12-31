@@ -42,6 +42,7 @@ import { RaceCard } from '../race-card'
 import type { SubregionMapSeed } from '../race-detail'
 import { RaceDetail, RaceFooter } from '../race-detail'
 import type { SubregionMapProps } from '../race-detail/subregion-map'
+import { usePreloadSubregionMap } from '../race-detail/use-preload-subregion-map'
 import { useBackToSearch } from '../race-search'
 import { CandidateList, DelegationSummary } from '../race-summary'
 import type { DrawerView, TrailCrumb } from '../result-drawer'
@@ -187,6 +188,8 @@ function RegionOverview({
 }) {
 	const pathname = usePathname()
 
+	const preload = usePreloadSubregionMap()
+
 	const page = regionPath(election, step.region, null)
 
 	const onPage = pathname === page || pathname.startsWith(`${page}/`)
@@ -203,6 +206,7 @@ function RegionOverview({
 						entries={entries}
 						href={drawerHref(pathname, target)}
 						onPick={() => go(target)}
+						onIntent={contest.depth === 'district' ? undefined : () => preload(step.region)}
 					/>
 				)
 			})}
@@ -241,6 +245,8 @@ function RegionDelegation({
 }) {
 	const pathname = usePathname()
 
+	const preload = usePreloadSubregionMap()
+
 	const searchable = office.entries.length > SEARCH_ABOVE
 
 	const query = searchable ? search.query : ''
@@ -274,6 +280,7 @@ function RegionDelegation({
 				return (
 					<RaceCard
 						key={entryKey(district)}
+						onIntent={() => preload(district.region)}
 						entry={district}
 						href={drawerHref(pathname, target)}
 						onPick={() => go(target)}

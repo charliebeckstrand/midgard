@@ -78,10 +78,10 @@ function useStableGeography(next: MapFeatureCollection | null) {
  * district. A click on a subregion opens it. A subregion with no result is
  * disabled, so it takes no click, no pointer cursor, and no hover. The reader
  * can zoom and pan the map with gestures and keys, and it has no zoom buttons.
- * In the Drawer, the map is the entry of a lazy chunk, which the Drawer loads
- * with the shapes when it shows a race. A reload on the map takes the map
- * from the page instead (`SubregionMapSeed`). The page of a region shows the
- * map of each office.
+ * A race card can load the map chunk and shapes before the race opens in
+ * the Drawer. On a reload, the Drawer uses the map from the page when the
+ * page supplies it (`SubregionMapSeed`). The page of a region shows the map
+ * of each office.
  *
  * Until the subregions of the race load, a region-wide race draws the shapes of
  * its region, and they pulse. The subregions of a district are known only from

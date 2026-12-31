@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { fetchSubregionShapes } from '../api/region-api'
 import { ClosestRaces } from '../components/closest-races'
 import { US_READER } from '../countries/us/reader'
 import { findContest, findElection } from '../elections/registry'
@@ -11,6 +13,14 @@ import senate from './fixtures/senate.json'
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
 	useSearchParams: () => new URLSearchParams(window.location.search),
+}))
+
+vi.mock('../api/region-api', () => ({
+	fetchSubregionShapes: vi.fn(() => new Promise(() => {})),
+}))
+
+vi.mock('../components/race-detail/load-subregion-map', () => ({
+	loadSubregionMap: vi.fn().mockRejectedValue(new Error('The map chunk did not load.')),
 }))
 
 const election = findElection('2026', 'us', 'midterms')
@@ -31,14 +41,27 @@ if (georgia === undefined) throw new Error('The fixture has no Georgia race.')
 const address = '/2026/us/midterms?region=ga&office=senate'
 
 describe('ClosestRaces', () => {
-	it('links each card to its race, and opens the race in place on a plain click', () => {
+	it('opens the linked race in place even when the map preload fails', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms')
 
-		render(h(ClosestRaces, { election, entries: [georgia] }))
+		render(
+			h(QueryClientProvider, {
+				client: new QueryClient(),
+				children: h(ClosestRaces, { election, entries: [georgia] }),
+			}),
+		)
 
 		const card = screen.getByRole('link')
 
 		expect(card.getAttribute('href')).toBe(address)
+
+		expect(fetchSubregionShapes).not.toHaveBeenCalled()
+
+		fireEvent.pointerDown(card, { pointerType: 'touch' })
+
+		expect(fetchSubregionShapes).toHaveBeenCalledWith(georgia.region, expect.anything())
+
+		expect(window.location.search).toBe('')
 
 		expect(fireEvent.click(card)).toBe(false)
 
