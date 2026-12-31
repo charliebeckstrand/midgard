@@ -202,10 +202,10 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 					{shown?.body}
 				</DialogBody>
 
+				{/* The inset under the footer is larger than the slot gap above it. The
+				    margin takes the difference back, so the two spaces are equal. */}
 				{shown?.footer == null ? null : (
-					<DialogFooter className="border-zinc-950/10 border-t pt-3 dark:border-white/10">
-						{shown.footer}
-					</DialogFooter>
+					<DialogFooter className="density-mb-[-1,-1.5,-2,-2.5,-3]">{shown.footer}</DialogFooter>
 				)}
 			</DialogPanel>
 		</Dialog>

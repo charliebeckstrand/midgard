@@ -133,7 +133,7 @@ function RaceTimes({ entry, race }: Pick<RaceDetailProps, 'entry' | 'race'>) {
 	if (!COUNTRIES[entry.region.country].times) return null
 
 	return (
-		<DescriptionList>
+		<DescriptionList variant="plain">
 			<DescriptionTerm>Polls closed</DescriptionTerm>
 			<DescriptionDetails>
 				<FactTime time={race?.pollsClose} />
@@ -238,6 +238,10 @@ export function RaceFooter({
  * - By county: the subregions of the race on a map. A click on the map opens the
  *   subregion.
  *
+ * The gap between two parts is the slot gap of the panel. Thus the Segment, the
+ * candidates, and the times stand as far apart as the header, the body, and the
+ * footer.
+ *
  * The candidates show from the national results at once. The times and the
  * colors of the map show when the race loads. If the race does not load,
  * each view shows an alert with a Retry button.
@@ -281,7 +285,7 @@ export function RaceDetail({
 	}
 
 	return (
-		<Stack gap="xl">
+		<Stack gap="lg">
 			{level === null ? null : (
 				<Segment value={view} onValueChange={(next) => onViewChange(next as RaceView)}>
 					<SegmentControl aria-label="View">

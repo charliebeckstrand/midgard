@@ -6,6 +6,7 @@ import { TrailMenu } from 'shared/trail'
 import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
 import { Menu, MenuContent, MenuTrigger } from 'ui/menu'
+import { Flex } from 'ui/structure/flex'
 
 /** Props for {@link MenuCrumb}. */
 export type MenuCrumbProps = {
@@ -25,9 +26,9 @@ export type MenuCrumbProps = {
  * A crumb with a menu, such as the office crumb of the Drawer. A crumb that
  * leads somewhere keeps its label as the link, and a chevron after it opens the
  * menu. A crumb that leads nowhere is one button of its label and its chevron,
- * so a press on any part of it opens the menu. The chevron is within a pixel of
- * its place in the other form. In both forms the label gives way to a mark when
- * the row runs out of room, and the chevron stays.
+ * so a press on any part of it opens the menu. In both forms the chevron is at
+ * the same place, the label gives way to a mark when the row runs out of room,
+ * and the chevron stays.
  */
 export function MenuCrumb({ label, current, link, children }: MenuCrumbProps) {
 	if (link === undefined) {
@@ -35,14 +36,16 @@ export function MenuCrumb({ label, current, link, children }: MenuCrumbProps) {
 	}
 
 	return (
-		<span className="inline-flex min-w-0 items-center">
+		<Flex as="span" align="center" gap="xs" className="min-w-0">
 			{link}
 
 			<Menu placement="bottom-start">
 				<MenuTrigger>
 					<Button
 						type="button"
-						variant="bare"
+						// The padding takes no room, so the crumb is as tall as its line and its
+						// label stands on the line of the other crumbs.
+						variant="flush"
 						aria-label={`Switch from ${label}`}
 						className="shrink-0"
 					>
@@ -52,6 +55,6 @@ export function MenuCrumb({ label, current, link, children }: MenuCrumbProps) {
 
 				<MenuContent>{children}</MenuContent>
 			</Menu>
-		</span>
+		</Flex>
 	)
 }
