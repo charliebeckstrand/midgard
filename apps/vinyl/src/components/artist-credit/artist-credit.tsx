@@ -5,7 +5,7 @@ import { Link } from 'ui/link'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { useHeldRecords } from '../../queries/records-queries'
 import type { RecordArtist } from '../../types'
-import { recordsBy, splitCredit } from '../../utilities/artist-credit'
+import { artistName, splitCredit } from '../../utilities/artist-credit'
 
 /** Props for {@link ArtistCredit}. */
 export type ArtistCreditProps = {
@@ -28,7 +28,7 @@ export function ArtistCredit({ artist, artists, onFollow }: ArtistCreditProps) {
 	const held = useHeldRecords() ?? []
 
 	return splitCredit(artist, artists).map(({ at, text, artist: named }) =>
-		named !== undefined && recordsBy(named.id, held).length > 0 ? (
+		named !== undefined && artistName(named.id, held) !== undefined ? (
 			<Link
 				key={at}
 				href={artistHref(named.id)}
