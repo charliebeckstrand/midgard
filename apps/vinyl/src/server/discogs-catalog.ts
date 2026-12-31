@@ -70,7 +70,12 @@ export async function searchAlbums(text: string): Promise<Album[]> {
 	// Discogs finds whole words only, and a search does not wait for the end of the last word.
 	const others = await searchText(shorter)
 
-	return readAlbums(byRelevance([...found, ...others], words))
+	// Keep the result of the full search when both searches find the same pressing.
+	const seen = new Set(found.map(({ id }) => id))
+
+	const extra = others.filter(({ id }) => !seen.has(id))
+
+	return readAlbums(byRelevance([...found, ...extra], words))
 }
 
 /** The vinyl pressings of one album, those that most people have first, or `null` for no such album. */

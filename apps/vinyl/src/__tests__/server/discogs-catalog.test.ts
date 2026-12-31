@@ -56,6 +56,21 @@ it('searches without the last word when nothing names each word, because that wo
 	])
 })
 
+it('keeps each pressing once when the shorter search finds the same release', async () => {
+	const first = result(1, 'Radiohead - Kid A', { community: { have: 9 } })
+
+	const second = result(2, 'Radiohead - Kid A', { master_id: 10, community: { have: 3 } })
+
+	ask.mockImplementation(async (_, request) => ({
+		results:
+			request?.search?.q === 'radiohead' ? [second, { ...first, community: { have: 1 } }] : [first],
+	}))
+
+	const albums = await searchAlbums('radiohead rainb')
+
+	expect(albums.map(({ pressings }) => pressings.map(({ id }) => id))).toEqual([['1', '2']])
+})
+
 it('has no shorter text for one word with a sign in it', async () => {
 	await searchAlbums('blink-18')
 
