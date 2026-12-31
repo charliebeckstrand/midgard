@@ -1,9 +1,8 @@
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/tooltip'
-import { tooltipBody } from '../../../components/tooltip/tooltip-body-loader'
 import { renderUI, screen, waitFor } from '../../helpers'
-import { tooltipLoad } from '../../mocks/tooltip-body-loader'
+import { holdTooltipLoad } from '../../mocks/tooltip-body-loader'
 import { hits } from '../helpers/exit'
 
 /**
@@ -22,18 +21,13 @@ import { hits } from '../helpers/exit'
  * load.
  */
 
-// The last release leaves the module loaded for the files after this one.
-afterAll(async () => {
-	tooltipLoad.release()
-
-	await tooltipBody.load()
-})
-
 /**
  * Renders a link and, under it, a trigger whose tooltip opens above the trigger
  * and covers the link. Focus opens the tooltip.
  */
-const openOverLink = vi.defineHelper(async () => {
+const openOverLink = vi.defineHelper(async (hold: boolean) => {
+	const release = hold ? holdTooltipLoad() : undefined
+
 	renderUI(
 		<div style={{ paddingBlockStart: 120, inlineSize: 320 }}>
 			<a href="#next" style={{ display: 'block', blockSize: 24 }}>
@@ -52,7 +46,7 @@ const openOverLink = vi.defineHelper(async () => {
 
 	await waitFor(() => expect(screen.getByRole('button', { name: 'Details' })).toHaveFocus())
 
-	tooltipLoad.release()
+	release?.()
 
 	await screen.findByRole('tooltip')
 
@@ -69,9 +63,7 @@ describe('a tooltip that focus opened, on the blur (real engine)', () => {
 		{ state: 'first', hold: true },
 		{ state: 'full', hold: false },
 	])('closes in the task of the blur in its $state state', async ({ hold }) => {
-		if (hold) tooltipLoad.hold()
-
-		const link = await openOverLink()
+		const link = await openOverLink(hold)
 
 		link.focus()
 
@@ -98,8 +90,6 @@ describe('a tooltip that focus opened, on the blur (real engine)', () => {
 		)
 
 		await userEvent.keyboard('{Tab}')
-
-		tooltipLoad.release()
 
 		const inside = await screen.findByRole('button', { name: 'Read more' })
 

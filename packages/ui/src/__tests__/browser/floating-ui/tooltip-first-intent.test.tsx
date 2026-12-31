@@ -1,28 +1,18 @@
 import type { ComponentProps } from 'react'
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/tooltip'
 import { tooltipBody } from '../../../components/tooltip/tooltip-body-loader'
 import { getSlot, renderUI, screen, waitFor } from '../../helpers'
-import { tooltipLoad } from '../../mocks/tooltip-body-loader'
+import { holdTooltipLoad } from '../../mocks/tooltip-body-loader'
 import { pause } from '../helpers/wall-clock'
 
 /**
  * The first intent on a tooltip trigger, before the state module loads. The
- * setup of the project holds the loader, and each case releases it. A hover, a keyboard focus,
+ * case holds the loader until after the intent. A hover, a keyboard focus,
  * or a click before the load must open the tooltip as it does after the load:
  * a hover after the same delay, a focus at once, and a click as a toggle.
  */
-
-// The hold forgets the loaded module, so each case starts before the load.
-// The last release leaves the module loaded for the files after this one.
-beforeEach(() => tooltipLoad.hold())
-
-afterAll(async () => {
-	tooltipLoad.release()
-
-	await tooltipBody.load()
-})
 
 /** Waits until the tooltip text is present. @internal */
 const expectOpen = vi.defineHelper(async () => {
@@ -84,6 +74,8 @@ function renderTip(
 describe('Tooltip first intent before the state loads (real browser)', () => {
 	// The unit tests check the delay on a fake clock. Here the real hover must survive the load.
 	it('opens the tooltip for a hover that starts before the state loads', async ({ signal }) => {
+		const release = holdTooltipLoad()
+
 		const onOpenChange = vi.fn()
 
 		const { container } = renderTip({ delay: 400, onOpenChange })
@@ -95,7 +87,7 @@ describe('Tooltip first intent before the state loads (real browser)', () => {
 		expect(onOpenChange).not.toHaveBeenCalled()
 
 		signal.throwIfAborted()
-		tooltipLoad.release()
+		release()
 
 		await waitFor(() => expect(screen.getByText('Tip')).toBeVisible())
 
@@ -103,40 +95,48 @@ describe('Tooltip first intent before the state loads (real browser)', () => {
 	})
 
 	it('does not open a hover that left the trigger before the load', async () => {
+		const release = holdTooltipLoad()
+
 		const { container } = renderTip({ delay: 0 }, { outside: true })
 
 		await userEvent.hover(getSlot(container, 'tooltip-trigger'))
 
 		await userEvent.hover(getSlot(container, 'outside'))
 
-		tooltipLoad.release()
+		release()
 
 		await expectClosed()
 	})
 
 	it('opens a keyboard focus at once when the state loads', async () => {
+		const release = holdTooltipLoad()
+
 		renderTip()
 
 		await userEvent.keyboard('{Tab}')
 
-		tooltipLoad.release()
+		release()
 
 		await expectOpen()
 	})
 
 	it('keeps a keyboard focus shut that Escape dismissed before the load', async () => {
+		const release = holdTooltipLoad()
+
 		renderTip()
 
 		await userEvent.keyboard('{Tab}')
 
 		await userEvent.keyboard('{Escape}')
 
-		tooltipLoad.release()
+		release()
 
 		await expectClosed()
 	})
 
 	it('opens a click tooltip on a click, and keeps it shut after a second click', async () => {
+		const release = holdTooltipLoad()
+
 		const { container } = renderTip({ trigger: 'click' })
 
 		const trigger = getSlot(container, 'tooltip-trigger')
@@ -145,7 +145,7 @@ describe('Tooltip first intent before the state loads (real browser)', () => {
 
 		await userEvent.click(trigger)
 
-		tooltipLoad.release()
+		release()
 
 		await expectClosed()
 
@@ -155,26 +155,32 @@ describe('Tooltip first intent before the state loads (real browser)', () => {
 	})
 
 	it('opens a click tooltip that a click before the load opened', async () => {
+		const release = holdTooltipLoad()
+
 		const { container } = renderTip({ trigger: 'click' })
 
 		await userEvent.click(getSlot(container, 'tooltip-trigger'))
 
-		tooltipLoad.release()
+		release()
 
 		await expectOpen()
 	})
 
 	it('keeps a disabled trigger shut after a hover before the load', async () => {
+		const release = holdTooltipLoad()
+
 		const { container } = renderTip({ delay: 0 }, { disabled: true })
 
 		await userEvent.hover(getSlot(container, 'tooltip-trigger'))
 
-		tooltipLoad.release()
+		release()
 
 		await expectClosed()
 	})
 
 	it('does not open a hover tooltip for a tap that starts the state', async () => {
+		const release = holdTooltipLoad()
+
 		const { container } = renderTip({ delay: 0 })
 
 		const trigger = getSlot(container, 'tooltip-trigger')
@@ -189,7 +195,7 @@ describe('Tooltip first intent before the state loads (real browser)', () => {
 		trigger.dispatchEvent(new PointerEvent('pointerdown', touch))
 		trigger.dispatchEvent(new PointerEvent('pointerup', touch))
 
-		tooltipLoad.release()
+		release()
 
 		await waitFor(() => expect(tooltipBody.read()).not.toBeNull())
 
@@ -204,6 +210,8 @@ describe('Tooltip first intent before the state loads (real browser)', () => {
 	})
 
 	it('does not open a hover tooltip for a mouse click focus before the load', async () => {
+		const release = holdTooltipLoad()
+
 		const { container } = renderTip({ delay: 0 }, { outside: true })
 
 		const trigger = getSlot(container, 'tooltip-trigger')
@@ -216,7 +224,7 @@ describe('Tooltip first intent before the state loads (real browser)', () => {
 
 		expect(trigger).toHaveFocus()
 
-		tooltipLoad.release()
+		release()
 
 		await expectClosed()
 	})
@@ -229,8 +237,8 @@ describe('Tooltip first intent before the state loads (real browser)', () => {
  */
 describe('Tooltip first intent after the idle load (real browser)', () => {
 	/** Releases the loader and waits for the module, with no intent on the trigger. */
-	async function loadIdle() {
-		tooltipLoad.release()
+	async function loadIdle(release: () => void) {
+		release()
 
 		await tooltipBody.load()
 
@@ -238,9 +246,11 @@ describe('Tooltip first intent after the idle load (real browser)', () => {
 	}
 
 	it('opens a hover at the end of the delay', async () => {
+		const release = holdTooltipLoad()
+
 		const { container } = renderTip({ delay: 0 })
 
-		await loadIdle()
+		await loadIdle(release)
 
 		expect(screen.queryByText('Tip')).not.toBeInTheDocument()
 
@@ -250,9 +260,11 @@ describe('Tooltip first intent after the idle load (real browser)', () => {
 	})
 
 	it('opens a keyboard focus at once', async () => {
+		const release = holdTooltipLoad()
+
 		renderTip()
 
-		await loadIdle()
+		await loadIdle(release)
 
 		await userEvent.keyboard('{Tab}')
 
@@ -260,9 +272,11 @@ describe('Tooltip first intent after the idle load (real browser)', () => {
 	})
 
 	it('opens a click tooltip on the first click, and closes it on the second', async () => {
+		const release = holdTooltipLoad()
+
 		const { container } = renderTip({ trigger: 'click' })
 
-		await loadIdle()
+		await loadIdle(release)
 
 		const trigger = getSlot(container, 'tooltip-trigger')
 
@@ -276,9 +290,11 @@ describe('Tooltip first intent after the idle load (real browser)', () => {
 	})
 
 	it('does not open a hover that left the trigger before the delay', async () => {
+		const release = holdTooltipLoad()
+
 		const { container } = renderTip({ delay: 150 }, { outside: true })
 
-		await loadIdle()
+		await loadIdle(release)
 
 		await userEvent.hover(getSlot(container, 'tooltip-trigger'))
 

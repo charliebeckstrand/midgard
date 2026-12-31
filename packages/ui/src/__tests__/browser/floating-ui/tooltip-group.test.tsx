@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react'
-import { describe, expect, it, onTestFinished } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Toolbar } from '../../../components/toolbar'
 import { Tooltip, TooltipContent, TooltipGroup, TooltipTrigger } from '../../../components/tooltip'
-import { tooltipBody } from '../../../components/tooltip/tooltip-body-loader'
 import { renderUI, screen } from '../../helpers'
-import { tooltipLoad } from '../../mocks/tooltip-body-loader'
+import { holdTooltipLoad } from '../../mocks/tooltip-body-loader'
 import { pause } from '../helpers/wall-clock'
 
 /**
@@ -72,20 +71,13 @@ describe('TooltipGroup (real browser)', () => {
 	})
 
 	it('opens a sibling with no delay when the tooltips mounted before the load', async () => {
-		tooltipLoad.hold()
-
-		// The release leaves the module loaded for the cases after this one.
-		onTestFinished(async () => {
-			tooltipLoad.release()
-
-			await tooltipBody.load()
-		})
+		const release = holdTooltipLoad()
 
 		renderUI(<Tips group={(children) => <TooltipGroup>{children}</TooltipGroup>} />)
 
 		await userEvent.hover(button('Bold'))
 
-		tooltipLoad.release()
+		release()
 
 		await screen.findByText('Bold tip')
 
