@@ -832,6 +832,37 @@ describe('ElectionDrawer', () => {
 		expect(await screen.findByRole('tooltip')).toHaveTextContent('Total votes')
 	})
 
+	it('sets the parts of the overview apart with one even space and no line', () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
+
+		render(drawer(new QueryClient()))
+
+		const footer = screen
+			.getByRole('button', { name: /^Total votes / })
+			.closest('[data-slot="dialog-footer"]')
+
+		// The footer gives back the difference between the inset under it and the gap above it.
+		expect(footer).toHaveClass('density-mb-[-1,-1.5,-2,-2.5,-3]')
+
+		expect(footer?.className).not.toMatch(/border|\bpt-/)
+
+		expect(document.querySelector('dl')).toHaveAttribute('data-variant', 'plain')
+
+		// The slot gap of the panel is between the Segment, the candidates, and the times.
+		expect(document.querySelector('dl')?.parentElement).toHaveClass('density-gap-[2,3,4,5,6]')
+	})
+
+	it('keeps the crumb of a menu as tall as its line', () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=house&district=06')
+
+		render(drawer(new QueryClient(), null))
+
+		// The button takes back its block padding, so the label stays on the line of the trail.
+		expect(screen.getByRole('button', { name: 'Switch from House' })).toHaveClass(
+			'density-my-[-0.75,-1,-1.25,-1.5,-1.75]',
+		)
+	})
+
 	it('keeps the rows of a race when the race loads', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
 

@@ -44,7 +44,9 @@ export function MenuCrumb({ label, current, link, children }: MenuCrumbProps) {
 						type="button"
 						variant="bare"
 						aria-label={`Switch from ${label}`}
-						className="shrink-0"
+						// The margin takes back the block padding, so the crumb is as tall as its
+						// line and its label stands on the line of the other crumbs.
+						className="shrink-0 density-my-[-0.75,-1,-1.25,-1.5,-1.75]"
 					>
 						<Icon icon={<ChevronDown />} />
 					</Button>
