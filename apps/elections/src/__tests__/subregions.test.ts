@@ -60,6 +60,23 @@ describe('subregions', () => {
 		expect(broken.map(({ name }) => name)).toEqual([])
 	})
 
+	it('leaves the last line of each ring to the close command', () => {
+		const rings = counties.flatMap(({ path }) =>
+			path.split('M').filter((part) => part.includes('l')),
+		)
+
+		const broken = rings.filter((ring) => {
+			const all = points(ring)
+
+			const first = all[0]
+			const last = all.at(-1)
+
+			return !ring.endsWith('z') || (first?.[0] === last?.[0] && first?.[1] === last?.[1])
+		})
+
+		expect(broken.length).toBe(0)
+	})
+
 	it('draws a dot for the city that the atlas draws as a point', () => {
 		const dots = counties.filter(({ path }) => path.startsWith('M12 24a'))
 

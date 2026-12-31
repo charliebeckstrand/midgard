@@ -16,23 +16,32 @@ function hasExtent(ring: Ring): boolean {
 
 /** The path of a ring on whole units, relative from point to point. Points that round to the same place are one point. */
 function shortPath(ring: Ring, place: (position: number[]) => [number, number]): string {
-	const [start, ...rest] = ring.map(place)
+	const first = ring[0]
 
-	if (start === undefined) return ''
+	if (first === undefined) return ''
 
-	let [x, y] = start
+	const [startX, startY] = place(first)
 
-	const steps = rest.flatMap(([nextX, nextY]) => {
-		const step = [nextX - x, nextY - y]
+	let x = startX
+	let y = startY
+
+	const steps: string[] = []
+
+	for (const point of ring) {
+		const [nextX, nextY] = place(point)
+
+		if (nextX === x && nextY === y) continue
+
+		steps.push(`${nextX - x} ${nextY - y}`)
 
 		x = nextX
-
 		y = nextY
+	}
 
-		return step.some((length) => length !== 0) ? [step.join(' ')] : []
-	})
+	// The close command draws the last line back to the first point.
+	if (x === startX && y === startY) steps.pop()
 
-	return `M${start.join(' ')}l${steps.join(' ')}z`.replaceAll(' -', '-')
+	return steps.length === 0 ? '' : `M${startX} ${startY}l${steps.join(' ')}z`.replaceAll(' -', '-')
 }
 
 /** The outline of a subregion that the atlas draws as a point, such as the city of Lexington in Virginia: a dot. */
