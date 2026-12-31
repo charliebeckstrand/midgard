@@ -2,12 +2,19 @@ import { screen } from '../../helpers'
 import { makeFinger } from './finger'
 import { sampleMotionFrames } from './motion-frame'
 
-/** The dim that `element` paints: 0 for the page as it is, and 0.5 for a flat dim. */
-export function readDim(element: Element) {
-	const [, brightness] = /brightness\(([\d.]+)\)/.exec(getComputedStyle(element).filter) ?? []
+/** The dim in `filter`: 0 for the page as it is, and 0.5 for a flat dim. */
+function parseDim(filter: string) {
+	const [, brightness] = /brightness\(([\d.]+)\)/.exec(filter) ?? []
 
 	return 1 - Number(brightness ?? 1)
 }
+
+/** The dim that `element` paints on itself. */
+export const readDim = (element: Element) => parseDim(getComputedStyle(element).filter)
+
+/** The dim that `backdrop` paints on the page under it. */
+export const readBackdropDim = (backdrop: Element) =>
+	parseDim(getComputedStyle(backdrop).backdropFilter)
 
 /** The dim of `page` in each frame until `ended`. */
 export async function sampleDim(page: Element, ended = () => !page.hasAttribute('data-page-dim')) {

@@ -3,6 +3,7 @@ import { publishPortalReference } from '../../utilities/floating-portal-registry
 import type { Layer, LayerPhase } from '../../utilities/layer-stack'
 import {
 	isCoveredByOverlay,
+	isDimmedByOverlay,
 	isUnderEnteringOverlay,
 	registerLayer,
 	setLayerPhase,
@@ -261,6 +262,18 @@ describe('subscribeLayers', () => {
 		setLayerPhase(layer, 'open')
 
 		expect(listener).toHaveBeenCalledTimes(2)
+	})
+})
+
+describe('isDimmedByOverlay', () => {
+	it.each([true, false])('reads whether the overlay above dims its box: %s', (dims) => {
+		const anchor = box()
+
+		onTestFinished(registerLayer({ node: () => null, cover: { scope: null, dims } }))
+
+		expect(isCoveredByOverlay(anchor)).toBe(true)
+
+		expect(isDimmedByOverlay(anchor)).toBe(dims)
 	})
 })
 

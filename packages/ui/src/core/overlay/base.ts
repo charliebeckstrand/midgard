@@ -2,8 +2,8 @@
  * The base styles that dim the page under an overlay. `ui/tailwind.css` loads
  * this plugin with `@plugin`.
  *
- * By default, an overlay fixed to the viewport
- * marks the elements of the page outside its box with {@link PAGE_DIM_ATTRIBUTE}
+ * By default, an overlay fixed to the viewport marks the elements of the page
+ * outside its box with {@link PAGE_DIM_ATTRIBUTE}
  * (`utilities/page-dim.ts`), and these rules give each marked element a
  * `filter`. The filter has the look of the scrim of a panel
  * (`omote.backdrop`): a `flat` dim is the page at half strength toward the
@@ -33,6 +33,10 @@
  * so a write restyles only the marked element. {@link HELD_DIM_ATTRIBUTE} gives
  * the filter a layer of its own while the panel moves, and in the frame before.
  *
+ * A drawer with no text field opens no keyboard, so it can keep the dim off a large page
+ * (`dim="backdrop"` of `DrawerPanel`). Its backdrop has {@link BACKDROP_DIM_ATTRIBUTE}, and the
+ * rules give it the same filter as a `backdrop-filter`. The filter takes the ground too.
+ *
  * The fill of `<body>` is the ground of the page, and it is not in a marked
  * element. The overlay can be in `<body>`, so `<body>` takes no filter. It has
  * {@link PAGE_GROUND_ATTRIBUTE}, and the rules paint white or black over its fill
@@ -58,6 +62,9 @@ export const PAGE_DIM_ATTRIBUTE = 'data-page-dim'
 
 /** The attribute that marks `<body>`, the ground of the page, under an overlay. */
 export const PAGE_GROUND_ATTRIBUTE = 'data-page-ground'
+
+/** The attribute that marks the backdrop of an overlay that dims the page through it. */
+export const BACKDROP_DIM_ATTRIBUTE = 'data-backdrop-dim'
 
 /** The attribute on the root of an overlay that is closed and plays its exit. */
 export const CLOSED_OVERLAY_ATTRIBUTE = 'data-overlay-closed'
@@ -97,6 +104,22 @@ const filters = {
 	dark: { flat: dim('dark', 'flat', 8), glass: dim('dark', 'glass', 0) },
 } as const
 
+/** The rules that give each element with `attribute` the filter of its strength, as `property`. */
+function dimRules(attribute: string, property: 'filter' | 'backdrop-filter') {
+	const flat = `[${attribute}='flat']`
+
+	const glass = `[${attribute}='glass']`
+
+	const root = `:root.${ROOT_GLASS_SURFACES_CLASS}`
+
+	return {
+		[flat]: { [property]: filters.light.flat },
+		[`${glass}, ${root} ${flat}`]: { [property]: filters.light.glass },
+		[`:root.dark ${flat}`]: { [property]: filters.dark.flat },
+		[`:root.dark ${glass}, ${root}.dark ${flat}`]: { [property]: filters.dark.glass },
+	}
+}
+
 /** How much `surface` covers of the ground, for the share of the dim that stays. */
 const groundDim = (surface: PageDim) => ({
 	[PAGE_GROUND_DIM]: `calc(${PAGE_DIM_STRENGTH[surface]} * ${SHARE})`,
@@ -114,10 +137,6 @@ function groundLayer(channels: string) {
  * the module needs no default export.
  */
 export const handler: PluginCreator = ({ addBase }) => {
-	const flat = `[${PAGE_DIM_ATTRIBUTE}='flat']`
-
-	const glass = `[${PAGE_DIM_ATTRIBUTE}='glass']`
-
 	const ground = `[${PAGE_GROUND_ATTRIBUTE}]`
 
 	const root = `:root.${ROOT_GLASS_SURFACES_CLASS}`
@@ -133,10 +152,8 @@ export const handler: PluginCreator = ({ addBase }) => {
 			inherits: 'false',
 			'initial-value': '0',
 		},
-		[flat]: { filter: filters.light.flat },
-		[`${glass}, ${root} ${flat}`]: { filter: filters.light.glass },
-		[`:root.dark ${flat}`]: { filter: filters.dark.flat },
-		[`:root.dark ${glass}, ${root}.dark ${flat}`]: { filter: filters.dark.glass },
+		...dimRules(PAGE_DIM_ATTRIBUTE, 'filter'),
+		...dimRules(BACKDROP_DIM_ATTRIBUTE, 'backdrop-filter'),
 		[`[${PAGE_GROUND_ATTRIBUTE}='flat']`]: groundDim('flat'),
 		[`[${PAGE_GROUND_ATTRIBUTE}='glass'], ${root} ${ground}`]: groundDim('glass'),
 		[ground]: groundLayer('255 255 255'),

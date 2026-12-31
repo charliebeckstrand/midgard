@@ -2,9 +2,9 @@
  * Overlay kata: the unit of the Overlay primitive. The root slot `base` is the
  * box of the overlay, on the `overlay` rung of the stacking order. The
  * `scoped` axis picks the viewport or a container as its box. The `backdrop`
- * slot paints the scrim of a scoped overlay or a drawer with `dim="backdrop"`.
- * Its `surface` axis gives a glass panel a denser scrim. A viewport overlay
- * normally dims the page itself (`core/overlay/base.ts`).
+ * slot is the scrim of an overlay in a container. Its `surface` axis sets the
+ * fill: a glass panel takes a denser scrim. An overlay fixed to the viewport
+ * paints no scrim. It dims the page itself (`core/overlay/base.ts`).
  */
 import { defineKata } from '../../core/recipe'
 import { omote, sou, ugoki } from '../kiso'

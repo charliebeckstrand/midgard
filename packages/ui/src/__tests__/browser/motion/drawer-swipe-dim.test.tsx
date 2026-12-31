@@ -10,10 +10,9 @@ import { ReducedMotionContext } from '../../../primitives/motion/context'
 import { UIProvider } from '../../../providers/ui'
 import { createFixedStore } from '../../../utilities/emitter'
 import { attach, fireEvent, getSlot, renderUI, screen, waitFor } from '../../helpers'
-import { pull, readDim, sampleDim } from '../helpers/drawer-swipe'
+import { pull, readBackdropDim, readDim, sampleDim } from '../helpers/drawer-swipe'
 import { holdExit } from '../helpers/exit'
 import { makeFinger } from '../helpers/finger'
-import { fillAlpha } from '../helpers/mark-fade'
 import { holdTweens, waitForOverlayRest } from '../helpers/motion-frame'
 
 /**
@@ -80,7 +79,16 @@ describe('Drawer swipe and the dim of the page', () => {
 				0.25,
 			)
 
-			expect(scrim.getAnimations()).toHaveLength(1)
+			const [travel, ...others] = scrim.getAnimations()
+
+			expect(others).toEqual([])
+
+			// A color in the travel would run on the main thread, apart from the panel.
+			const [frame] = travel?.effect instanceof KeyframeEffect ? travel.effect.getKeyframes() : []
+
+			expect(frame).toHaveProperty('backdropFilter')
+
+			expect(frame).not.toHaveProperty('backgroundColor')
 
 			const shown = 1 - (panel.getBoundingClientRect().top - panel.offsetTop) / panel.offsetHeight
 
@@ -92,7 +100,7 @@ describe('Drawer swipe and the dim of the page', () => {
 
 			expect(blur).toBeCloseTo(8 * shown, 1)
 
-			expect(fillAlpha(scrim)).toBeCloseTo(0.5 * shown, 2)
+			expect(readBackdropDim(scrim)).toBeCloseTo(0.5 * shown, 2)
 
 			expect(page).not.toHaveAttribute('data-page-dim')
 
@@ -101,9 +109,9 @@ describe('Drawer swipe and the dim of the page', () => {
 			await waitForOverlayRest(panel)
 			expect(page).not.toHaveAttribute('data-page-dim')
 
-			expect(getComputedStyle(scrim).backdropFilter).toBe('blur(8px)')
+			expect(readBlur(scrim)).toBe(8)
 
-			expect(fillAlpha(scrim)).toBeCloseTo(0.5, 2)
+			expect(readBackdropDim(scrim)).toBeCloseTo(0.5, 2)
 
 			const { lift } = pull(0.4, panel.offsetHeight)
 
@@ -111,13 +119,11 @@ describe('Drawer swipe and the dim of the page', () => {
 
 			expect(readBlur(scrim)).toBeCloseTo(4.8, 1)
 
-			expect(fillAlpha(scrim)).toBeCloseTo(0.3, 2)
+			expect(readBackdropDim(scrim)).toBeCloseTo(0.3, 2)
 
 			lift()
 			await waitForOverlayRest(panel)
-			expect(scrim.style.backgroundColor).toBe('')
-
-			expect(scrim.style.backdropFilter).toBe('')
+			expect(scrim.style.cssText).toBe('')
 
 			const finish = holdExit(panel)
 			const release = holdExit(scrim)
@@ -151,7 +157,7 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		await holdTweens(() => [...panel.getAnimations(), ...scrim.getAnimations()], 0.25)
 
-		const before = fillAlpha(scrim)
+		const before = readBackdropDim(scrim)
 		const blur = readBlur(scrim)
 
 		expect(before).toBeGreaterThan(0)
@@ -165,7 +171,7 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		expect(readBlur(scrim)).toBeCloseTo(blur, 2)
 
-		expect(fillAlpha(scrim)).toBeCloseTo(before, 2)
+		expect(readBackdropDim(scrim)).toBeCloseTo(before, 2)
 
 		expect(getComputedStyle(scrim).opacity).toBe('1')
 
@@ -193,13 +199,13 @@ describe('Drawer swipe and the dim of the page', () => {
 		const scrim = getSlot(document, 'overlay-backdrop')
 
 		await waitForOverlayRest(panel)
-		expect(fillAlpha(scrim)).toBeCloseTo(0.75, 2)
+		expect(readBackdropDim(scrim)).toBeCloseTo(0.75, 2)
 
 		const { lift } = pull(0.6, panel.offsetHeight)
 
-		expect(getComputedStyle(scrim).backdropFilter).toBe('none')
+		expect(readBlur(scrim)).toBe(0)
 
-		expect(fillAlpha(scrim)).toBeCloseTo(0.3, 2)
+		expect(readBackdropDim(scrim)).toBeCloseTo(0.3, 2)
 
 		expect(page).not.toHaveAttribute('data-page-dim')
 
@@ -237,7 +243,7 @@ describe('Drawer swipe and the dim of the page', () => {
 		rerender(stack(false, false))
 		await holdTweens(() => [...panel.getAnimations(), ...scrim.getAnimations()], 0.5)
 
-		expect(fillAlpha(scrim)).toBeGreaterThan(0)
+		expect(readBackdropDim(scrim)).toBeGreaterThan(0)
 
 		// Let the dialog cancel the backdrop in this task. The drawer stays in its exit.
 		release()
@@ -246,7 +252,7 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		expect(getComputedStyle(scrim).backdropFilter).toBe('none')
 
-		expect(fillAlpha(scrim)).toBe(0)
+		expect(readBackdropDim(scrim)).toBe(0)
 
 		finish()
 

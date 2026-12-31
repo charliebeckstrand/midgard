@@ -1,6 +1,7 @@
 import { mix } from 'motion'
 import type { PageDim } from '../core/overlay/base'
 import {
+	BACKDROP_DIM_ATTRIBUTE,
 	HELD_DIM_ATTRIBUTE,
 	PAGE_DIM_ATTRIBUTE,
 	PAGE_DIM_SHARE,
@@ -230,6 +231,68 @@ export function createPageDim(page: Iterable<Element>, box: Element, dim: PageDi
 					run(element, dims[index] ?? '', [0, 1], HANDOVER)
 				}
 			}
+		},
+	}
+}
+
+/**
+ * Creates the dim of the page that `backdrop` paints with a `backdrop-filter`. It has the
+ * filter of {@link createPageDim}, so the two look the same, and the page gets no filter.
+ *
+ * @remarks The travel changes the filter alone. A color in the same keyframes would run on the
+ * main thread, and a long render would then hold the color while the panel goes on.
+ *
+ * @param backdrop - The backdrop of the overlay, over the full viewport.
+ * @param dim - The strength of the dim.
+ * @internal
+ */
+export function createBackdropDim(backdrop: HTMLElement, dim: PageDim): PageDimHandle {
+	const { style } = backdrop
+
+	let playing: Playing | null = null
+
+	function rest() {
+		playing?.cancel()
+
+		playing = null
+
+		style.removeProperty(PAGE_DIM_SHARE)
+	}
+
+	function hold(share: number) {
+		rest()
+
+		style.setProperty(PAGE_DIM_SHARE, String(share))
+	}
+
+	/** The filter of the backdrop at `share`. */
+	function readFilter(share: number) {
+		hold(share)
+
+		return getComputedStyle(backdrop).getPropertyValue('backdrop-filter')
+	}
+
+	backdrop.setAttribute(BACKDROP_DIM_ATTRIBUTE, dim)
+
+	return {
+		set: (next) => backdrop.setAttribute(BACKDROP_DIM_ATTRIBUTE, next),
+		hold,
+		travel: (shares, duration) => {
+			const mixed = mix(readFilter(0), readFilter(1))
+
+			hold(shares.at(-1) ?? 1)
+
+			playing = play(
+				backdrop,
+				shares.map((share) => ({ backdropFilter: mixed(share) })),
+				duration,
+			)
+		},
+		rest,
+		release: () => {
+			rest()
+
+			backdrop.removeAttribute(BACKDROP_DIM_ATTRIBUTE)
 		},
 	}
 }

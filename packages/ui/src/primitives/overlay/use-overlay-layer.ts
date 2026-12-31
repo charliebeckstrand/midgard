@@ -124,7 +124,7 @@ export function useOverlayLayer({
 			node,
 			modal,
 			onOutsidePress: !modal && dismissOnBackdrop ? () => dismiss() : undefined,
-			cover: modal || backdrop ? { scope: container ?? null } : undefined,
+			cover: modal || backdrop ? { scope: container ?? null, dims: backdrop } : undefined,
 		}
 
 		layerRef.current = layer

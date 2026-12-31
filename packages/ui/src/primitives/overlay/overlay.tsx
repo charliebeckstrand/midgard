@@ -21,11 +21,11 @@ import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-m
 import { useScrollLock } from '../../hooks/use-scroll-lock'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { k } from '../../recipes/kata/overlay'
-import { isCoveredByOverlay, subscribeLayers } from '../../utilities/layer-stack'
+import { isDimmedByOverlay, subscribeLayers } from '../../utilities/layer-stack'
 import type { OverlayDim } from '../../utilities/overlay-dim'
 import { createScrimDim } from '../../utilities/overlay-dim'
 import type { PageDimHandle } from '../../utilities/page-dim'
-import { createPageDim } from '../../utilities/page-dim'
+import { createBackdropDim, createPageDim } from '../../utilities/page-dim'
 import { FocusManager } from '../focus/focus-manager'
 import { keepFocusOnClosePress } from '../focus/focus-press'
 import { useFocusKeep } from '../focus/use-focus-keep'
@@ -286,13 +286,15 @@ export function Overlay({
 
 	if (open && !present) setPresent(true)
 
-	const { dims, settle, getDim, takePage, mount } = usePageDim(
-		floating,
+	// An overlay fixed to the viewport dims the page, in place of a scrim.
+	const { painter, mount, settle, getDim } = usePageDim({
+		box: floating,
+		backdropRef,
 		open,
-		backdrop && !scoped,
+		active: backdrop && !scoped,
 		surface,
-		strategy === 'backdrop',
-	)
+		strategy,
+	})
 
 	const setPanel = useComposedRefs<HTMLDivElement>(setFloating, mount, containerRef, ref)
 
@@ -336,52 +338,11 @@ export function Overlay({
 		close: () => onOpenChange(false),
 	})
 
-	// AnimatePresence keeps the last open class during an exit. If a second
-	// overlay takes the dim then, clear the old backdrop until the exit ends
-	// or the drawer opens again.
-	useLayoutEffect(() => {
-		const scrim = backdropRef.current
-
-		if (open || !dims || strategy !== 'backdrop' || !scrim) return
-
-		scrim.style.backgroundColor = 'transparent'
-		scrim.style.backdropFilter = 'none'
-
-		return () => {
-			scrim.style.backgroundColor = ''
-			scrim.style.backdropFilter = ''
-		}
-	}, [open, dims, strategy])
-
-	const scrimRef = useRef<OverlayDim | null>(null)
-
-	useLayoutEffect(() => {
-		const scrim = backdropRef.current
-
-		if (!floating || !backdrop || dims || !scrim) return
-
-		const dim = createScrimDim(scrim, takePage != null)
-
-		scrimRef.current = dim
-
-		// Two overlays must share one page dim, even when the second
-		// opens before the first slide ends.
-		const unsubscribe =
-			takePage &&
-			subscribeLayers(() => {
-				if (isCoveredByOverlay(floating)) takePage()
-			})
-
-		return () => {
-			unsubscribe?.()
-			dim.rest()
-			scrimRef.current = null
-		}
-	}, [floating, backdrop, dims, takePage])
-
 	// The panel moves the dim of the page, or the scrim of an overlay that paints one.
 	useImperativeHandle<OverlayDim | null, OverlayDim>(dimRef, () => {
-		const dim = floating && backdrop && !dims ? scrimRef.current : getDim()
+		const scrim = floating && backdrop && !painter ? backdropRef.current : null
+
+		const dim = scrim ? createScrimDim(scrim) : getDim()
 
 		return {
 			hold: (share) => dim?.hold(share),
@@ -393,7 +354,7 @@ export function Overlay({
 				arrive()
 			},
 		}
-	}, [floating, backdrop, dims, getDim, arrive])
+	}, [floating, backdrop, painter, getDim, arrive])
 
 	// The overlay absorbs the second tap of the double tap that opened it.
 	const absorb = useOverlayAbsorb(open)
@@ -488,7 +449,7 @@ export function Overlay({
 				<div
 					ref={backdropRef}
 					data-slot="overlay-backdrop"
-					className={backdrop && !dims ? slots.backdrop : 'absolute inset-0'}
+					className={backdrop && !painter ? slots.backdrop : 'absolute inset-0'}
 					// React carries a click in the portal up the component tree, and each
 					// panel stops its own clicks. The backdrop stops its clicks too. If it
 					// did not, the press that dismisses a menu sheet would also click the
@@ -561,66 +522,93 @@ export function Overlay({
 }
 
 /**
- * Dims the page outside `box` while `active` (`createPageDim`), at the strength
- * `surface`, until the overlay leaves the page.
+ * Dims the page outside `box` while `active`, at the strength `surface`, until the
+ * overlay leaves the page.
  *
  * @remarks An overlay that the server painted open keeps its scrim until its
  * exit completes, so the page that the server painted does not change at
  * hydration. `settle` ends this, at the end of the exit.
  *
  * A filter on a large page can take a full paint before the first step of
- * the slide. A drawer can keep the dim on its backdrop. If a second
- * overlay opens, `takePage` gives the stack one page dim through the exit.
+ * the slide. With the `backdrop` strategy, the backdrop paints the dim
+ * (`createBackdropDim`). When a second overlay dims the page too, the page takes the
+ * dim until the end of the exit, so the stack dims it once.
+ *
+ * @returns The painter of the dim, or `null` while the overlay paints a scrim or no
+ * dim, the ref that picks the painter as the box mounts, the call for the end of the
+ * exit, and the dim.
  * @internal
  */
-function usePageDim(
-	box: HTMLElement | null,
-	open: boolean,
-	active: boolean,
-	surface: 'flat' | 'glass',
-	useBackdrop: boolean,
-) {
+function usePageDim({
+	box,
+	backdropRef,
+	open,
+	active,
+	surface,
+	strategy,
+}: {
+	box: HTMLElement | null
+	backdropRef: RefObject<HTMLElement | null>
+	open: boolean
+	active: boolean
+	surface: 'flat' | 'glass'
+	strategy: 'page' | 'backdrop'
+}) {
 	const hydrated = useHydrated()
 
 	const readReducedMotion = usePrefersReducedMotionReader()
 
-	const [phase, setPhase] = useState<'restored' | 'pending' | 'scrim' | 'page'>(
-		open && !hydrated ? 'restored' : 'pending',
+	const [picked, setPicked] = useState<'restored' | 'backdrop' | 'page'>(
+		open && !hydrated ? 'restored' : 'page',
 	)
 
 	// Choose once, when the box mounts. A change of the motion setting must
-	// not move a dim in progress. A scrim over a page that another overlay
+	// not move a dim in progress. A backdrop over a page that another overlay
 	// dims would dim that page twice.
 	const mount = useStableEvent((node: HTMLElement | null) => {
-		if (!node || !useBackdrop || phase !== 'pending') return
+		if (!node || picked === 'restored') return
 
-		// A second overlay can mount in this commit, before it marks the page.
-		const alone = node.ownerDocument.querySelectorAll('[data-slot="overlay"]').length === 1
+		const fits =
+			strategy === 'backdrop' &&
+			!readReducedMotion() &&
+			// A second overlay can mount in this commit, before it marks the page.
+			node.ownerDocument.querySelectorAll('[data-slot="overlay"]').length === 1
 
-		setPhase(active && alone && !readReducedMotion() ? 'scrim' : 'page')
+		setPicked(fits ? 'backdrop' : 'page')
 	})
 
-	const dims = active && phase !== 'restored' && phase !== 'scrim'
-
-	const takePage = useCallback(() => setPhase('page'), [])
+	const painter = active && picked !== 'restored' ? picked : null
 
 	const currentSurface = useEffectEvent(() => surface)
 
 	const handleRef = useRef<PageDimHandle | null>(null)
 
 	useLayoutEffect(() => {
-		if (!dims || !box) return
+		if (!painter || !box) return
 
-		const handle = createPageDim(outside(box), box, currentSurface())
+		const backdrop = painter === 'backdrop' ? backdropRef.current : null
+
+		const handle = backdrop
+			? createBackdropDim(backdrop, currentSurface())
+			: createPageDim(outside(box), box, currentSurface())
 
 		handleRef.current = handle
 
+		// The second overlay can open before the slide of the first one ends.
+		const unsubscribe =
+			backdrop &&
+			subscribeLayers(() => {
+				if (isDimmedByOverlay(box)) setPicked('page')
+			})
+
 		return () => {
+			unsubscribe?.()
+
 			handle.release()
 
 			handleRef.current = null
 		}
-	}, [dims, box])
+	}, [painter, box, backdropRef])
 
 	useLayoutEffect(() => {
 		handleRef.current?.set(surface)
@@ -629,11 +617,10 @@ function usePageDim(
 	const getDim = useCallback(() => handleRef.current, [])
 
 	return {
-		dims,
+		painter,
 		mount,
-		settle: () => setPhase('pending'),
+		settle: () => setPicked((last) => (last === 'restored' ? 'page' : last)),
 		getDim,
-		takePage: phase === 'scrim' ? takePage : undefined,
 	}
 }
 

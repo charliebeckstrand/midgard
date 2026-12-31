@@ -121,9 +121,11 @@ Import these from `utilities/layer-stack`.
 | `isCoveredByOverlay` | Whether an open overlay is above the anchor of a float. The DOM order of the portals cannot tell. `useFloatingPanel` hides the panel then. |
 | `isUnderEnteringOverlay` | Whether the backdrop of an overlay that covers an element still travels in. `MapPlat` holds a change of its selection then. |
 | `subscribeOverlaySignal` | Subscribes to the overlay signal: a surface on the stack opens. A tooltip closes on it, and its listener can give a function that runs when no surface is open any more. |
+| `isDimmedByOverlay` | Whether an overlay above an anchor dims it. The viewer of a Lightbox covers the page and does not dim it. |
 | `claimEscape` | Claims Escape for a live gesture: holds the top of the layer stack, and with a listener cancels the gesture on Escape. Returns the release. The one Escape path of a drag or a resize. |
 | `EscapeClaimListener` *(type)* | The listener of `claimEscape`: the window of the gesture, and the cancel that an Escape press runs. |
 | `createPageDim` | Dims the elements of the page under an overlay and the fill of `<body>`, and returns a `PageDimHandle`. An element under more than one overlay shows the strongest dim. Import it from `utilities/page-dim`. |
+| `createBackdropDim` | Dims the page through the backdrop of an overlay, with the filter of `createPageDim`, and returns a `PageDimHandle`. The page itself gets no filter. Import it from `utilities/page-dim`. |
 | `PageDimHandle` *(type)* | The dim of the page that an overlay holds. |
 | `createScrimDim` | Creates the dim of an overlay that paints a scrim. Returns an `OverlayDim`. Import it from `utilities/overlay-dim`. |
 | `OverlayDim` *(type)* | The dim under an overlay, which its panel moves. It holds a share of the dim, takes it through a travel, or rests at the whole dim. Import it from `utilities/overlay-dim`. |
