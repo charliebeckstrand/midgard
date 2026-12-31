@@ -64,7 +64,7 @@ function FactForms({ isWide, first, others, shortTerms }: FactFormsProps) {
 
 			{!isWide && (
 				<Collapse className="md:hidden">
-					<FactList facts={first} shortTerms={shortTerms} />
+					<FactList facts={first} shortTerms={shortTerms} pressingFirst={shortTerms} />
 
 					{others.length > 0 && (
 						<>

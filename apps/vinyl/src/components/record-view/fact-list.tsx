@@ -30,11 +30,20 @@ const SQUARE = [
 	'md:max-lg:[--ui-pair-y:--spacing(1)]!',
 ]
 
+// On a phone, align the two cells directly. In a subgrid, the term can start above the
+// value until the list opens. A barcode hint below the value must not move the term.
+const PRESSING_PAIR = [
+	'max-md:[&>:is(dt,dd):first-of-type]:block',
+	'max-md:[&>:is(dt,dd):first-of-type]:self-baseline',
+]
+
 /** Props for {@link FactList}. */
 export type FactListProps = {
 	facts: readonly Fact[]
 	/** Whether the terms take less width, for an album of the catalog. It has no long term, and its choice of the pressing needs the space. */
 	shortTerms: boolean
+	/** Whether the first fact is the choice of a pressing. */
+	pressingFirst?: boolean
 	/** The space on each side of a divider, in pixels. With none, it is that of the list. */
 	pad?: number
 	/** Whether a tablet spreads the list over the height of the cover, which is the width of the list. */
@@ -42,7 +51,7 @@ export type FactListProps = {
 }
 
 /** The facts in rows. The terms have one width, so the lists on each side of a divider line up. */
-export function FactList({ facts, shortTerms, pad, square }: FactListProps) {
+export function FactList({ facts, shortTerms, pressingFirst, pad, square }: FactListProps) {
 	return (
 		<div className="@container">
 			<DescriptionList
@@ -51,6 +60,7 @@ export function FactList({ facts, shortTerms, pad, square }: FactListProps) {
 					shortTerms
 						? 'grid-cols-[--spacing(22)_minmax(0,1fr)]'
 						: 'grid-cols-[--spacing(26)_minmax(0,1fr)]',
+					pressingFirst && PRESSING_PAIR,
 					STARS_UNDER_TERM,
 					square && SQUARE,
 				)}

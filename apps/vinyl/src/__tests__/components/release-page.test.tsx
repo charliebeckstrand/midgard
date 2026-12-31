@@ -199,6 +199,24 @@ const MORE_FACTS = [
 	['Genres', 'Alternative Rock, Art Rock'],
 ]
 
+it('aligns the first pair of cells directly only in the list with the pressing', () => {
+	setup()
+
+	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+
+	const first = screen.getByRole('combobox', { name: 'Pressing' }).closest('dl')
+	const more = screen.getByText('Number').closest('dl')
+
+	for (const rule of [
+		'max-md:[&>:is(dt,dd):first-of-type]:block',
+		'max-md:[&>:is(dt,dd):first-of-type]:self-baseline',
+	]) {
+		expect(first).toHaveClass(rule)
+
+		expect(more).not.toHaveClass(rule)
+	}
+})
+
 it('shows the first facts on a phone, and the others on request', async () => {
 	setup()
 
