@@ -17,7 +17,11 @@ export async function GET(request: Request, { params }: Context) {
 
 	request.signal.throwIfAborted()
 
-	return election === undefined
-		? Response.json({ message: 'Unknown election' }, { status: 404 })
-		: Response.json(officeRaces(await electionResults(election)))
+	if (election === undefined) return Response.json({ message: 'Unknown election' }, { status: 404 })
+
+	const results = await electionResults(election)
+
+	request.signal.throwIfAborted()
+
+	return Response.json(officeRaces(results))
 }

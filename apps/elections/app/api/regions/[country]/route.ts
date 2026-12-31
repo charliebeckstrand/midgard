@@ -17,10 +17,12 @@ const searchJson = cacheByKey(String, (country: CountryCode) => JSON.stringify(s
  * link preview for a page over 1 MB, so the browser asks for them here when the
  * search opens.
  */
-export async function GET(_request: Request, { params }: Context) {
+export async function GET(request: Request, { params }: Context) {
 	const { country } = await params
 
 	if (!isCountryCode(country)) return Response.json({ message: 'Unknown country' }, { status: 404 })
+
+	request.signal.throwIfAborted()
 
 	return new Response(searchJson(country), {
 		headers: {

@@ -7,6 +7,7 @@ import { GET as readSubregions } from '../../app/api/regions/[country]/route'
 import type { Election } from '../elections/registry'
 import { race } from '../server/races'
 import { electionResults } from '../server/results'
+import * as shapes from '../server/subregion-shapes'
 import * as places from '../server/subregions'
 
 vi.mock('../server/results', () => ({
@@ -20,6 +21,30 @@ vi.mock('../server/races', () => ({ race: vi.fn(async (id: number) => ({ id })) 
 const request = new Request('http://localhost')
 
 const georgia = { year: '2026', country: 'us', election: 'midterms', region: 'ga' }
+
+it.each([
+	['search outlines', readSubregions],
+	['map shapes', readShapes],
+] as const)(
+	'skips %s if the browser cancels while the route awaits its params',
+	async (_, read) => {
+		const controller = new AbortController()
+		const outlines = vi.spyOn(places, 'subregions')
+		const geometry = vi.spyOn(shapes, 'subregionShapes')
+
+		const pending = read(new Request(request, { signal: controller.signal }), {
+			params: Promise.resolve({ country: 'br', region: 'mg' }),
+		})
+
+		controller.abort()
+
+		await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+
+		expect(outlines).not.toHaveBeenCalled()
+
+		expect(geometry).not.toHaveBeenCalled()
+	},
+)
 
 it('reuses the search JSON and gives each request a fresh response', async () => {
 	const read = (country: string) =>

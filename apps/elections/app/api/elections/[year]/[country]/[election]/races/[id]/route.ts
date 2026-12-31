@@ -34,5 +34,7 @@ export async function GET(request: Request, { params }: Context) {
 
 	const read = await readResult(() => race(raceId))
 
+	request.signal.throwIfAborted()
+
 	return Response.json(read.data, { headers: resultHeaders(read) })
 }
