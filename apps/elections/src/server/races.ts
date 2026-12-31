@@ -262,6 +262,7 @@ async function readNational(
 		(raceId) => readRegionRace(raceId, { country, electionType, date, key: null }),
 		{
 			concurrency: 14,
+			shouldStop: (result) => !result.ok,
 		},
 	)
 

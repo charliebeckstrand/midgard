@@ -5,6 +5,7 @@ import { BR_READER } from '../countries/br/reader'
 import { findRegion, findRegionBySlug } from '../elections/regions'
 import type { Contest } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
+import { CivicUnavailable } from '../server/civic'
 import { nationalRace, race } from '../server/races'
 import { CivicShapeError } from '../server/readers/fields'
 import { contestResult } from '../server/results'
@@ -53,6 +54,23 @@ function office(slug: string): Contest {
 	if (contest === undefined) throw new Error(`The registry has no 2026 ${slug} of Brazil.`)
 
 	return contest
+}
+
+/** A Senate aggregate with one race per state and ids in registry order. */
+function makeSenate() {
+	const regions = Object.fromEntries(
+		COUNTRIES.br.regions.map(({ key, name }, index) => [key, { name, election_id: index + 1 }]),
+	)
+
+	return { ...senate, region_results: regions }
+}
+
+function makeStateSenate(id: number) {
+	const state = COUNTRIES.br.regions[id - 1]
+
+	if (!state) throw new Error(`Unexpected race ${id}.`)
+
+	return { ...saoPauloSenate, province: state.key, region_results: {} }
 }
 
 beforeEach(() => {
@@ -312,22 +330,54 @@ describe('the results of Brazil', () => {
 		await expect(nationalRace(131010, 'br', 'Federal Senate')).rejects.toThrow('race.last_updated')
 	})
 
-	it('limits simultaneous state reads and counts all 54 Senate seats in state order', async () => {
-		const states = COUNTRIES.br.regions
-		const regions = Object.fromEntries(
-			states.map(({ key, name }, index) => [key, { name, election_id: index + 1 }]),
+	it('starts no more state reads after a required race is unavailable', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+		const read = vi.fn(async (url: string) => {
+			if (url.endsWith('/131010')) return Response.json(makeSenate())
+
+			const id = Number(url.split('/').at(-1))
+
+			if (id === 2) return new Response(null, { status: 503 })
+
+			return Response.json(makeStateSenate(id))
+		})
+
+		vi.stubGlobal('fetch', read)
+
+		const result = contestResult('br', office('senate'))
+
+		await expect(result).rejects.toThrow(CivicUnavailable)
+
+		expect(warn).toHaveBeenCalledExactlyOnceWith(
+			'civicAPI answered 503 for race 2. Race 131010 needs it for a region.',
 		)
 
+		expect(read).toHaveBeenCalledTimes(1 + 14)
+	})
+
+	it('still reports a malformed state result in flight when another state is unavailable', async () => {
+		const answer = fetch
+
+		vi.stubGlobal('fetch', async (url: string) => {
+			if (url.endsWith('/130908')) return new Response(null, { status: 503 })
+
+			if (url.endsWith('/130923')) return Response.json({ ...saoPauloSenate, seats: -1 })
+
+			return answer(url)
+		})
+
+		await expect(contestResult('br', office('senate'))).rejects.toThrow(CivicShapeError)
+	})
+
+	it('limits simultaneous state reads and counts all 54 Senate seats in state order', async () => {
+		const states = COUNTRIES.br.regions
 		let pending = 0
 		let peak = 0
 
 		const fetch = vi.fn(async (url: string) => {
-			if (url.endsWith('/131010')) return Response.json({ ...senate, region_results: regions })
+			if (url.endsWith('/131010')) return Response.json(makeSenate())
 
 			const id = Number(url.split('/').at(-1))
-			const state = states[id - 1]
-
-			if (!state) throw new Error(`Unexpected race ${id}.`)
 
 			pending += 1
 			peak = Math.max(peak, pending)
@@ -339,7 +389,7 @@ describe('the results of Brazil', () => {
 
 			pending -= 1
 
-			return Response.json({ ...saoPauloSenate, province: state.key, region_results: {} })
+			return Response.json(makeStateSenate(id))
 		})
 
 		vi.stubGlobal('fetch', fetch)

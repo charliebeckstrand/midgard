@@ -2,26 +2,40 @@
  * Read the detail of each race, in input order even when two calls have the
  * same time. Workers share the iterator, so each takes the next race as soon
  * as it finishes one. A cancelled request starts no more reads.
+ * When shouldStop returns true, workers keep that result and finish
+ * the active reads. They start no more reads.
  */
 export async function raceDetails<Entry, T>(
 	entries: readonly Entry[],
 	read: (entry: Entry) => Promise<T>,
-	{ signal, concurrency = 8 }: { signal?: AbortSignal; concurrency?: number },
+	{
+		signal,
+		concurrency = 8,
+		shouldStop,
+	}: {
+		signal?: AbortSignal
+		concurrency?: number
+		shouldStop?: (result: T) => boolean
+	},
 ): Promise<T[]> {
 	const remaining = entries.entries()
 	const results: T[] = []
-	let failed = false
+	let stopped = false
 
 	async function worker() {
 		for (const [index, entry] of remaining) {
-			if (failed) return
+			if (stopped) return
 
 			signal?.throwIfAborted()
 
 			try {
-				results[index] = await read(entry)
+				const result = await read(entry)
+
+				results[index] = result
+
+				if (shouldStop?.(result)) stopped = true
 			} catch (error) {
-				failed = true
+				stopped = true
 
 				throw error
 			}
