@@ -363,13 +363,17 @@ it('keeps a pressing that the full list leaves out', async () => {
 it('centers the pressing term on the small control before and after it opens', () => {
 	setup()
 
-	const term = screen.getByText('Pressing').closest('dt')
+	const term = () => screen.getByText('Pressing').closest('dt')
 
-	expect(term).toHaveClass('*:self-start', '*:leading-8')
+	expect(term()).toHaveClass('*:self-start', '*:leading-8')
 
-	fireEvent.click(screen.getByRole('combobox', { name: 'Pressing' }))
+	const field = screen.getByRole('combobox', { name: 'Pressing' })
 
-	expect(term).toHaveClass('*:self-start', '*:leading-8')
+	fireEvent.click(field)
+
+	expect(field).toHaveAttribute('aria-expanded', 'true')
+
+	expect(term()).toHaveClass('*:self-start', '*:leading-8')
 })
 
 it('keeps the choice for an album with one pressing', async () => {
