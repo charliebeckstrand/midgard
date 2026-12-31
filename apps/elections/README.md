@@ -40,6 +40,7 @@ If a complete answer is not JSON, the error message gives the race id.
 A national race of civicAPI gives an office: the race of each state or district, and the seats of each party.
 The US has three.
 Each state or district of a national race must have a unique key and race id.
+A House key must contain only the state code, a hyphen and two digits (`ga-06`) or `al` for an at-large seat (`ak-al`).
 One race of a state gives its counties.
 
 Brazil has one national race for the Senate and one for the governors, but each of the two gives only the votes of the parties.

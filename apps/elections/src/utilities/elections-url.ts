@@ -170,9 +170,11 @@ export function drawerHref(path: string, step: DrawerStep | null): string {
 	return query === '' ? path : `${path}?${query}`
 }
 
-/** The district of a civicAPI key such as `ga-06`, or `null` for a key with no district. */
+/** The district of a civicAPI key such as `ga-06`, or `null` for a missing or malformed district key. */
 export function districtOfKey(key: string): string | null {
-	const [, district] = key.split('-')
+	const [region, district, extra] = key.split('-')
+
+	if (!region || extra !== undefined) return null
 
 	return district !== undefined && DISTRICT.test(district) ? district : null
 }
