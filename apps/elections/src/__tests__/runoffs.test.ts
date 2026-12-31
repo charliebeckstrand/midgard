@@ -86,10 +86,12 @@ describe('applyRunoffs', () => {
 		expect(findDistrict(result)).toEqual({
 			key: 'la-05',
 			raceId: 192000,
+			special: false,
 			reporting: runoff.reporting,
 			candidates: runoff.candidates,
 			seats: 1,
 			firstRound: {
+				raceId: findDistrict(national)?.raceId,
 				day: { at: '2026-11-03T05:00:00.000Z', locale: 'en', text: 'November 3' },
 				candidates: findDistrict(national)?.candidates,
 			},

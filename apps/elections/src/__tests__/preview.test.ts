@@ -16,7 +16,11 @@ import la5 from './fixtures/la-05-runoff.json'
 import la6 from './fixtures/la-06-runoff.json'
 import senate from './fixtures/senate.json'
 
-vi.mock('../server/races', () => ({ race: vi.fn(), nationalRace: vi.fn() }))
+vi.mock('../server/races', () => ({
+	race: vi.fn(),
+	nationalRace: vi.fn(),
+	specialElectionIds: async () => new Set(),
+}))
 
 const midterms = findElection('2026', 'us', 'midterms')
 

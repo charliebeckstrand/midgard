@@ -28,6 +28,7 @@ import {
 import { contestItems, electionCrumbs, officeItems } from '../utilities/trail'
 import house from './fixtures/house.json'
 import senate from './fixtures/senate.json'
+import { SENATE_SPECIALS } from './fixtures/specials'
 
 const midterms = findElection('2026', 'us', 'midterms')
 
@@ -43,6 +44,7 @@ const senateEntries = readEntries(
 	'us',
 	senateContest,
 	US_READER.readNationalRace(87528, senate, []),
+	SENATE_SPECIALS,
 )
 
 const houseEntries = readEntries('us', houseContest, US_READER.readNationalRace(87524, house, []))

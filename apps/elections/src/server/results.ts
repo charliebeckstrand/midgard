@@ -10,7 +10,7 @@ import type { CallList, OfficeRaces, RaceCall, RaceEntry } from '../utilities/re
 import { readEntries } from '../utilities/results'
 import { optionalRead } from './civic'
 import { raceDetails } from './race-details'
-import { nationalRace, race } from './races'
+import { nationalRace, race, specialElectionIds } from './races'
 
 /** The results of one contest: its national race and the race of each region. */
 export type ContestResult = {
@@ -42,26 +42,45 @@ function readContest(country: CountryCode, contest: Contest): Promise<NationalRa
 export async function contestResult(
 	country: CountryCode,
 	contest: Contest,
+	specials?: Promise<ReadonlySet<number>>,
 ): Promise<ContestResult> {
-	const national = await readContest(country, contest)
+	const [national, ids] = await Promise.all([readContest(country, contest), specials])
 
-	return { contest, national, entries: readEntries(country, contest, national) }
+	return { contest, national, entries: readEntries(country, contest, national, ids) }
+}
+
+/** The views share one search across all offices. The search runs with the counts. */
+export function electionResults(election: Election): Promise<ContestResult[]> {
+	return readResults(
+		election,
+		election.country === 'us' ? specialElectionIds(election.date) : undefined,
+	)
 }
 
 /** The results in registry order. A race id must identify one office, including in the drawer cache. */
-export async function electionResults(election: Election): Promise<ContestResult[]> {
+async function readResults(
+	election: Election,
+	specials?: Promise<ReadonlySet<number>>,
+): Promise<ContestResult[]> {
 	const results = await Promise.all(
-		election.contests.map((contest) => contestResult(election.country, contest)),
+		election.contests.map((contest) => contestResult(election.country, contest, specials)),
 	)
 	const ids = new Set<number>()
+
+	function checkId(id: number) {
+		if (ids.has(id)) throw new Error(`Race ${id} belongs to more than one office.`)
+
+		ids.add(id)
+	}
 
 	for (const { contest, entries } of results) {
 		if (contest.declared !== undefined) continue
 
-		for (const { raceId } of entries) {
-			if (ids.has(raceId)) throw new Error(`Race ${raceId} belongs to more than one office.`)
+		for (const { raceId, firstRound } of entries) {
+			checkId(raceId)
 
-			ids.add(raceId)
+			if (firstRound?.raceId !== undefined && firstRound.raceId !== raceId)
+				checkId(firstRound.raceId)
 		}
 	}
 
@@ -78,7 +97,7 @@ export async function findRaceEntry(
 	election: Election,
 	id: number,
 ): Promise<RaceEntry | undefined> {
-	for (const { contest, entries } of await electionResults(election)) {
+	for (const { contest, entries } of await readResults(election)) {
 		if (contest.declared !== undefined) continue
 
 		const entry = entries.find((entry) => entry.raceId === id)
@@ -121,7 +140,11 @@ export async function latestCalls(
 
 			if (winner === undefined || read.calledAt === null) return null
 
-			return { entry, winner, at: read.calledAt.at }
+			return {
+				entry: read.special ? { ...entry, special: true } : entry,
+				winner,
+				at: read.calledAt.at,
+			}
 		},
 		{ signal },
 	)
@@ -139,7 +162,7 @@ export async function listedElections(
 ): Promise<ListedElection[]> {
 	const listed = await Promise.all(
 		elections.map(async (election): Promise<ListedElection> => {
-			const results = await optionalRead(electionResults(election))
+			const results = await optionalRead(readResults(election))
 
 			return { ...election, status: results === null ? 'unavailable' : electionStatus(results) }
 		}),

@@ -13,7 +13,11 @@ import gaSenate from './fixtures/ga-senate.json'
 import house from './fixtures/house.json'
 import senate from './fixtures/senate.json'
 
-vi.mock('../server/races', () => ({ race: vi.fn(), nationalRace: vi.fn() }))
+vi.mock('../server/races', () => ({
+	race: vi.fn(),
+	nationalRace: vi.fn(),
+	specialElectionIds: async () => new Set(),
+}))
 
 const request = new Request('http://localhost')
 const params = { year: '2026', country: 'us', election: 'midterms' }

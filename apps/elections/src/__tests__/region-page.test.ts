@@ -19,6 +19,7 @@ import { readEntries } from '../utilities/results'
 import gaSenate from './fixtures/ga-senate.json'
 import house from './fixtures/house.json'
 import senate from './fixtures/senate.json'
+import { SENATE_SPECIALS } from './fixtures/specials'
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
@@ -52,7 +53,7 @@ const offices = (['senate', 'house'] as const).map((slug) => {
 		[],
 	)
 
-	return { contest, national, entries: readEntries('us', contest, national) }
+	return { contest, national, entries: readEntries('us', contest, national, SENATE_SPECIALS) }
 })
 
 vi.mocked(electionResults).mockResolvedValue(offices)

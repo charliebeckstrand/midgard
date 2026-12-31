@@ -7,6 +7,7 @@ import { US_READER } from '../countries/us/reader'
 import { findContest, findElection } from '../elections/registry'
 import { readEntries } from '../utilities/results'
 import senate from './fixtures/senate.json'
+import { SENATE_SPECIALS } from './fixtures/specials'
 
 const election = findElection('2026', 'us', 'midterms')
 
@@ -22,7 +23,12 @@ const href = '/2026/us/midterms?region=ga&office=senate'
 
 describe('RaceCard', () => {
 	it('names the two special Senate races on their cards', () => {
-		const entries = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
+		const entries = readEntries(
+			'us',
+			contest,
+			US_READER.readNationalRace(87528, senate, []),
+			SENATE_SPECIALS,
+		)
 		render(
 			h(
 				'div',

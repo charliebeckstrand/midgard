@@ -35,24 +35,41 @@ export type CivicRead = { ok: true; raw: unknown } | { ok: false; message: strin
  * reader of civicAPI. A failure is a value, so that the cache of the race can
  * give it a short life (`src/server/races.ts`).
  */
-export async function fetchRace(id: number): Promise<CivicRead> {
+export function fetchRace(id: number): Promise<CivicRead> {
+	return fetchCivic(String(id), `race ${id}`)
+}
+
+/** One search for all US offices. Ask for the maximum number of matches. */
+export function fetchSpecialElections(date: string): Promise<CivicRead> {
+	const params = new URLSearchParams({
+		startDate: date,
+		endDate: date,
+		query: 'Special',
+		country: 'US',
+		limit: '50000',
+	})
+
+	return fetchCivic(`search?${params}`, `special elections on ${date}`)
+}
+
+async function fetchCivic(path: string, subject: string): Promise<CivicRead> {
 	let response: Response
 
 	// The signal also stops the read of the body.
 	try {
-		response = await fetch(`${CIVIC_API}/race/${id}`, {
+		response = await fetch(`${CIVIC_API}/race/${path}`, {
 			headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
 			signal: AbortSignal.timeout(CIVIC_TIMEOUT),
 		})
 	} catch (error) {
-		return { ok: false, message: `civicAPI did not answer for race ${id} (${readCause(error)}).` }
+		return { ok: false, message: `civicAPI did not answer for ${subject} (${readCause(error)}).` }
 	}
 
 	if (!response.ok) {
 		// Stop the body without a wait. A failure to cancel must not hide the HTTP status.
 		void response.body?.cancel().catch(() => undefined)
 
-		return { ok: false, message: `civicAPI answered ${response.status} for race ${id}.` }
+		return { ok: false, message: `civicAPI answered ${response.status} for ${subject}.` }
 	}
 
 	let body: string
@@ -63,14 +80,14 @@ export async function fetchRace(id: number): Promise<CivicRead> {
 	} catch (error) {
 		return {
 			ok: false,
-			message: `civicAPI broke off the answer for race ${id} (${readCause(error)}).`,
+			message: `civicAPI broke off the answer for ${subject} (${readCause(error)}).`,
 		}
 	}
 
 	try {
 		return { ok: true, raw: JSON.parse(body) }
 	} catch (cause) {
-		throw new SyntaxError(`civicAPI returned invalid JSON for race ${id}.`, { cause })
+		throw new SyntaxError(`civicAPI returned invalid JSON for ${subject}.`, { cause })
 	}
 }
 

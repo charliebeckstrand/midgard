@@ -7,6 +7,7 @@ import { US_READER } from '../countries/us/reader'
 import { findContest, findElection } from '../elections/registry'
 import { readEntries } from '../utilities/results'
 import senate from './fixtures/senate.json'
+import { SENATE_SPECIALS } from './fixtures/specials'
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
@@ -21,7 +22,12 @@ if (election === undefined || contest === undefined) {
 	throw new Error('The registry has no 2026 Senate.')
 }
 
-const entries = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
+const entries = readEntries(
+	'us',
+	contest,
+	US_READER.readNationalRace(87528, senate, []),
+	SENATE_SPECIALS,
+)
 
 const georgia = entries.find((entry) => entry.region.key === 'ga')
 

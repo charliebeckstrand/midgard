@@ -79,9 +79,14 @@ function readCounty(
 	return fips === null ? null : (MERGED[fips] ?? { id: fips, name })
 }
 
+/** The search and the race details both give the election name. */
+export function isSpecialElection(raw: Json): boolean {
+	return /\bspecial\b/i.test(text(raw.election_name, 'race.election_name'))
+}
+
 const readRace = createRaceReader({
 	country: 'us',
-	special: (raw) => /\bspecial\b/i.test(text(raw.election_name, 'race.election_name')),
+	special: isSpecialElection,
 	seats: () => SEATS,
 	place: readCounty,
 })

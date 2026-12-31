@@ -26,6 +26,22 @@ const result = { contest, national: US_READER.readNationalRace(87528, senate, []
 const called = US_READER.readRace(87087, gaSenate, '13', subregionNames('us'))
 
 describe('latestCalls', () => {
+	it('keeps a special election from the details when the search missed it', async () => {
+		const entry = entries.find((race) => race.called)
+		if (!entry) throw new Error('Missing called race.')
+
+		vi.mocked(race).mockResolvedValueOnce({
+			...called,
+			special: true,
+			id: entry.raceId,
+			calledAt: { at: '2026-11-05T02:00:00.000Z', locale: 'en', text: 'November 5' },
+		})
+
+		const { calls } = await latestCalls([{ ...result, entries: [entry] }], 1)
+
+		expect(calls[0]?.entry.special).toBe(true)
+	})
+
 	it('limits simultaneous reads and still finds the last call across both offices', async () => {
 		const governor = midterms && findContest(midterms, 'governor')
 
