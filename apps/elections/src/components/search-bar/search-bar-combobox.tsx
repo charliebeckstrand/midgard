@@ -2,7 +2,7 @@
 
 import { Search } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Fragment } from 'react'
+import { Fragment, useId } from 'react'
 import { Combobox } from 'ui/combobox'
 import { Icon } from 'ui/icon'
 import { SearchBarField } from './search-bar'
@@ -33,9 +33,12 @@ export function SearchBarCombobox({
 	disabled,
 	children,
 }: SearchBarComboboxProps) {
+	const id = useId()
+
 	return (
 		<SearchBarField>
 			<Combobox<string>
+				id={id}
 				aria-label={label}
 				placeholder={label}
 				value={null}
@@ -44,8 +47,13 @@ export function SearchBarCombobox({
 				}}
 				loading={loading}
 				disabled={disabled}
-				// The margin gives the icon the same place as in a SearchBarInput.
-				prefix={<Icon icon={<Search />} className="me-1" />}
+				// The icon is a label, so a press on it focuses the field, and the focus opens the
+				// options. The padding gives the icon the same place as in a SearchBarInput.
+				prefix={
+					<label htmlFor={id} className="flex cursor-pointer items-center self-stretch pe-1">
+						<Icon icon={<Search />} />
+					</label>
+				}
 				// An empty suffix takes the place of the chevron.
 				suffix={<Fragment />}
 				// The frame fills the height of the bar, so a press above or below the text opens the options too.

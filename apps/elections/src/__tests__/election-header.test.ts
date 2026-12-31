@@ -138,9 +138,11 @@ describe('the bar under the header of an election', () => {
 	it('opens the page of the office for a candidate of the whole country', async () => {
 		show(br, '/2026/br/general')
 
-		fireEvent.change(screen.getByRole('combobox', { name: 'Search candidates' }), {
-			target: { value: 'bolsonaro' },
-		})
+		const search = screen.getByRole('combobox', { name: 'Search candidates' })
+
+		act(() => search.focus())
+
+		fireEvent.change(search, { target: { value: 'bolsonaro' } })
 
 		const option = await screen.findByRole('option', { name: /Bolsonaro/ })
 
@@ -151,6 +153,19 @@ describe('the bar under the header of an election', () => {
 		expect(`${window.location.pathname}${window.location.search}`).toBe(
 			'/2026/br/general/president',
 		)
+
+		// The field of the overview is gone, so the bar holds the focus.
+		expect(search).not.toBeInTheDocument()
+
+		expect(screen.getByRole('search')).toHaveFocus()
+	})
+
+	it('has the icon of a search as a label, so a press on it opens the options', () => {
+		show(us, '/2026/us/midterms/senate')
+
+		const search = screen.getByRole<HTMLInputElement>('combobox', { name: 'Search states' })
+
+		expect(search.labels?.[0]?.querySelector('svg')).not.toBeNull()
 	})
 })
 

@@ -1,4 +1,8 @@
+'use client'
+
 import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef } from 'react'
+import { FOCUS_RING } from 'shared/focus-ring'
 import { Control } from 'ui/control'
 import { cn } from 'ui/core'
 import { Flex } from 'ui/structure/flex'
@@ -8,10 +12,40 @@ import { Flex } from 'ui/structure/flex'
  * header of the Drawer. It is one row of fields with no box of their own, and it
  * has the same height for each content, so the content under it stays in place
  * when the fields change. The place of the bar gives its borders.
+ *
+ * A pick can change the fields, such as a pick that shows another page. The
+ * field that had the focus then goes away, and the bar takes the focus, so a
+ * reader with a keyboard keeps the place (WCAG 2.4.3).
  */
 export function SearchBar({ children }: { children: ReactNode }) {
+	const bar = useRef<HTMLDivElement>(null)
+
+	// React sends no blur for a field that it removes, so the mark stays then.
+	const focused = useRef(false)
+
+	useLayoutEffect(() => {
+		const { current } = bar
+
+		if (focused.current && current?.ownerDocument.activeElement === current?.ownerDocument.body) {
+			current?.focus()
+		}
+	})
+
 	return (
-		<Flex align="center" gap="md" className="h-12">
+		<Flex
+			ref={bar}
+			role="search"
+			tabIndex={-1}
+			align="center"
+			gap="md"
+			className={cn('h-12', FOCUS_RING, 'focus-visible:-outline-offset-2')}
+			onFocus={() => {
+				focused.current = true
+			}}
+			onBlur={() => {
+				focused.current = false
+			}}
+		>
 			{children}
 		</Flex>
 	)
