@@ -17,6 +17,7 @@ pnpm --filter vinyl test
 To check the covers on a phone across page loads, run the WebKit test with a local image server.
 
 ```bash
+pnpm turbo run build --filter='vinyl^...'
 pnpm --filter vinyl exec playwright install webkit
 pnpm --filter vinyl test:webkit
 ```

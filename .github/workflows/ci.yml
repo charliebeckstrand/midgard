@@ -407,6 +407,7 @@ jobs:
       - name: Prune the Turbo cache to this run's tasks
         run: .github/actions/turbo-cache/prune.sh
 
+  # This job runs the WebKit test of Vinyl and the UI tests below.
   # The files of the browser suite that run in Firefox and WebKit, the
   # instances of packages/ui/vitest.browser.config.ts that `ALL_ENGINES`
   # adds: the density files in the two browsers (`density-firefox`,
@@ -429,13 +430,12 @@ jobs:
   # apt for about 185 packages and 140 MB. A slow Ubuntu mirror stalled it,
   # and the job hung until its time limit on several pull requests. In the
   # image, the job downloads no browser and runs no apt. The tag must match
-  # the `playwright` package of packages/ui, or the browsers in the image do
-  # not launch. The tag is a literal, because `container` resolves before the
-  # steps of its job run, and a job that read the version made `engines` wait
-  # for a second runner. `playwright-image-boundary.test.ts` fails when the
-  # tag and the package differ, and a regex manager in `renovate.json` moves
-  # the tag in the branch that moves the package. `resolute` is the Ubuntu of
-  # `ubuntu-latest`.
+  # the `playwright` packages of UI and Vinyl. The tag is a literal, because
+  # `container` resolves before the steps of its job run. A job that read the
+  # version made `engines` wait for a second runner. The boundary test
+  # `playwright-image-boundary.test.ts` checks each tag against the UI pin.
+  # This job checks the Vinyl pin against the same version. Renovate moves
+  # the pins and tags together. `resolute` is the Ubuntu of `ubuntu-latest`.
   #
   # `--ipc=host` gives the container the shared memory of the runner.
   # Docker gives a container a /dev/shm of 64 MB, and the processes of
@@ -459,6 +459,14 @@ jobs:
       - uses: ./.github/actions/turbo-cache
         with:
           name: engines
+      - name: Check the Playwright version of Vinyl against the UI pin
+        run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict')
+          const vinyl = require('./apps/vinyl/package.json')
+          const ui = require('./packages/ui/package.json')
+          assert.equal(vinyl.devDependencies.playwright, ui.devDependencies.playwright)
+          NODE
       # Filtered to `ui`, as in `browser`. The container runs as root, and
       # Firefox does not start as root when HOME belongs to another user.
       # GitHub sets HOME to a directory of the runner user.
@@ -474,6 +482,8 @@ jobs:
           DEBUG: pw:browser
           ALL_ENGINES: 1
           HOME: /root
+      # The server fixture imports auth, which exports its build output.
+      - run: pnpm turbo run build --filter='vinyl^...' --summarize
       - run: pnpm --filter vinyl test:webkit
         env:
           HOME: /root
