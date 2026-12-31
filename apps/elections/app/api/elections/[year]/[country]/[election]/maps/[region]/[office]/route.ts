@@ -23,6 +23,8 @@ export async function GET(request: Request, { params }: Context) {
 	)
 		return Response.json({ message: 'Unknown office or region' }, { status: 404 })
 
+	request.signal.throwIfAborted()
+
 	const [own] = regionOffices([await contestResult(region.country, contest)], region)
 
 	if (own === undefined) return Response.json({ message: 'No race in region' }, { status: 404 })

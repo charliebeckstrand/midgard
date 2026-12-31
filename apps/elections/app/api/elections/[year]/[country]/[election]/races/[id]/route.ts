@@ -11,16 +11,20 @@ type Context = { params: Promise<ElectionParams & { id: string }> }
  * results give each race but not its subregions, so the browser asks for them
  * here when the Drawer opens on a race. The race reader caches each race.
  */
-export async function GET(_request: Request, { params }: Context) {
+export async function GET(request: Request, { params }: Context) {
 	const { year, country, election: slug, id } = await params
 
 	const election = findElection(year, country, slug)
 
 	const raceId = Number(id)
 
+	request.signal.throwIfAborted()
+
 	if (election === undefined || !(await isKnownRace(election, raceId))) {
 		return Response.json({ message: 'Unknown race' }, { status: 404 })
 	}
+
+	request.signal.throwIfAborted()
 
 	const read = await readResult(() => race(raceId))
 
