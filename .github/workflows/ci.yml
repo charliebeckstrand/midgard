@@ -474,6 +474,9 @@ jobs:
           DEBUG: pw:browser
           ALL_ENGINES: 1
           HOME: /root
+      - run: pnpm --filter vinyl test:webkit
+        env:
+          HOME: /root
       - name: Prune the Turbo cache to this run's tasks
         run: .github/actions/turbo-cache/prune.sh
 

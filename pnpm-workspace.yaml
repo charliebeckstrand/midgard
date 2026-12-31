@@ -8,7 +8,7 @@ packages:
 # edits one line here rather than every manifest that names the package. A peer
 # range stays literal in its manifest, because it states a compatibility
 # contract and not a version to track. `playwright` is the one exception:
-# `packages/ui` and `tools/diagram` each pin it as a literal, because the
+# `packages/ui`, `apps/vinyl` and `tools/diagram` pin it as a literal, because the
 # Playwright image tags of CI copy the version that ui pins, and
 # `playwright-image-boundary.test.ts` reads that literal from its manifest.
 catalog:

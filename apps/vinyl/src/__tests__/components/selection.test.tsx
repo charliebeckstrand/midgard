@@ -207,35 +207,16 @@ it('selects each record on view, and lets go of them on another page', async () 
 /** The covers, with the settings of a new user. */
 const setupCovers = () => setup('/', formatSettings(parseSettings(undefined)))
 
-it('marks the covers of a phone in the Grid, and shows checkboxes there only with no covers', () => {
-	setup()
-
-	select('Kid A')
-
-	expect(checkbox('Select Kid A').closest('td')).toHaveClass('max-sm:hidden')
-
-	const marks = () =>
-		document.querySelectorAll(
-			'[role="row"] .bg-blue-600.rounded-full, tr .bg-blue-600.rounded-full',
-		)
-
-	expect(marks()).toHaveLength(1)
-
-	press('Done')
-
-	expect(marks()).toHaveLength(0)
-})
-
-it('has the checkboxes on a phone when the covers are hidden', () => {
+it('keeps the wide checkboxes when the covers are hidden', () => {
 	setup('/', formatSettings({ ...parseSettings(undefined), view: 'list', hidden: ['Cover'] }))
 
-	const cell = checkbox('Select Kid A').closest('td')
+	const box = checkbox('Select Kid A')
 
-	expect(cell).toHaveClass('max-sm:hidden')
-
+	expect(box).not.toBeChecked()
 	select('Kid A')
-
-	expect(cell).not.toHaveClass('max-sm:hidden')
+	expect(box).toBeChecked()
+	press('Done')
+	expect(box).not.toBeChecked()
 })
 
 it('shows each action as its icon alone on a phone, with its name', () => {
