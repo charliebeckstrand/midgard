@@ -1,13 +1,12 @@
 ---
 name: workflow
-description: Take a change from the first edit to an open draft pull request, and through its CI. It gives the tests, the docs, the commit, the gate, the browser check, the review, and the pull request. Use when you change a file of the repository, and before you report a change as done.
+description: Use when you change a repository file. Take the change from the first edit through review, a draft pull request and CI.
 ---
 
 # Workflow
 
 Do the steps in order.
 Skip a step that the change does not need.
-Each step names the agent or the skill that holds its detail.
 
 ## 1. Test
 
@@ -58,15 +57,13 @@ Correct each sentence that the change makes false.
 Use `midgard` for a change outside one package.
 
 3.2 Run `pnpm check` from the root.
-The pre-push hook runs the same gate again, and the Turbo cache makes that run short.
-Before the pull request opens, do not push to run the gate: the first push comes at §6.1.
-Do not also run Biome, `check-types`, or Knip alone, because the gate runs them.
-The pre-commit hook formats each staged file with Biome.
-Outside a project thread, a hook of `.claude/settings.json` also formats each file that you edit.
-Leave the full suites, the builds, and the browser suite to the CI of the pull request.
+Leave Biome, `check-types` and Knip to the gate.
+The pre-commit hook formats staged files.
+Leave the full suites, builds and browser suite to CI.
 
-3.3 A wide diff can push the gate past a two-minute timeout.
-Run `pnpm check` and `git push` with a ten-minute timeout, and never bypass hooks to beat one.
+3.3 Use a ten-minute timeout for both `pnpm check` and `git push`.
+The pre-push hook repeats the gate with the Turbo cache.
+Never bypass a hook to avoid a timeout.
 
 3.4 When the gate fails in a cloud session before it tests anything, give its output to the [`triage`](../../agents/triage.md) agent.
 
@@ -82,48 +79,33 @@ For a refactor, also compare its pages with main.
 
 ## 5. Review
 
-5.1 First, read the diff of the branch for excess and for drift.
-Excess is a part that the call sites do not need:
+5.1 Check the branch diff against the callers and similar code.
+Look for redundant wrappers, parameters that all callers set to the same value and helpers that only rename a value.
+Follow the usual local form for names, text and structure ([CONVENTIONS.md](../../../CONVENTIONS.md) §8.7).
+Keep the behavior that callers and tests observe.
+Apply CLAUDE.md §1.5 to each proposed edit.
+Commit the fixes before independent review.
 
-- a wrapper that only forwards;
-- a prop or a parameter that each caller gives the same value;
-- a one-use constant, type, or helper that only renames its value;
-- an indirection where a direct call does the same work.
+5.2 Run [`review`](../review/SKILL.md) before you open the pull request.
+You can skip independent review only for a change without behavior (§1.1).
 
-Drift is a name, a piece of copy, or a shape that differs from the form that its siblings use for the same idea ([CONVENTIONS.md](../../../CONVENTIONS.md) §8.7).
-A sibling is a unit in the same folder, or a unit of the same kind.
-When the siblings disagree, the form that most of them use wins.
-Find the call sites and the siblings with a search.
-A cut or a fix keeps each behavior that a caller or a test can observe.
-Fix or reject each candidate under CLAUDE.md §1.5, and commit the fixes before the review of §5.2.
-The pull request keeps no record of the candidates.
-Name a candidate in the description only when it needs the assent of the person.
-An example is a change of a kind that CLAUDE.md §3.2 lists.
-
-5.2 Before you open the pull request, run the [`review`](../review/SKILL.md) skill on the branch.
-When the change has no behavior (§1.1), you can skip the skill.
-
-5.3 Run the skill again if a later commit adds work outside the fixes of the review.
-For the fixes, follow `review` §2.3.
+5.3 For fixes, follow `review` §2.
+Run a new review if a later commit adds work outside those fixes.
 
 ## 6. Pull request
 
-6.1 Push the branch, and open the pull request as a draft, only after the review of §5 is done.
-Write the description by [`rules.md`](../review/rules.md) §3, also when you skip the review.
-When the review ran, update the title and description to reflect the fixes and any unresolved risks.
-Check the description against the final diff before you push.
+6.1 After §5, check the title and description against the final diff ([review rules](../review/rules.md) §3).
+Use the same rules if you skipped independent review.
+Use a title that passes commitlint, because the squash merge uses it as the commit subject on `main`.
 
-A cloud session opens the pull request right after its first push.
-The automatic Claude review reads the description when the pull request opens.
-The title of the pull request becomes the commit subject on `main` after the squash merge.
-The `PR title` workflow checks the title with commitlint.
+Wait until the gate and review steps are complete before the first push.
+Open the pull request as a draft.
+In a cloud session, open it immediately after the push.
 
-6.2 When the change has diagrams, such as the diagrams of the [`architect`](../../agents/architect.md) agent, put each diagram in the description, in the section that it explains.
-An example is a diagram of the exports before and after a change, in a `## Migration` section.
-Follow the [`diagram`](../diagram/SKILL.md) skill, §3.3.
+6.2 Put each diagram next to the text that it explains ([`diagram`](../diagram/SKILL.md) §3.3).
 
 6.3 To merge the base branch in, follow [`base.md`](base.md).
 
 ## 7. CI
 
-7.1 When a CI job fails, the `Claude review` workflow posts a finding, or the `Seed` workflow posts a comment, follow [`ci.md`](ci.md).
+7.1 Follow [`ci.md`](ci.md) for failed jobs, Claude review findings and Seed comments.

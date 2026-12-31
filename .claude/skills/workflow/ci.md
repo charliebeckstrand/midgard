@@ -1,7 +1,5 @@
 # Workflow: CI
 
-Load this part when a CI job of the pull request fails, when the `Claude review` workflow posts a finding, or when the `Seed` workflow posts a comment.
-
 ## 1. A failed job
 
 1.1 Give the run id and the number of the pull request to the [`triage`](../../agents/triage.md) agent.
@@ -22,15 +20,15 @@ A failure in a test that the change reaches is real until you find its cause.
 
 ## 2. A finding of the Claude review workflow
 
-2.1 When you accept a finding, reply with the reason that the [`review`](../review/SKILL.md) skill did not find it.
+2.1 Assess each finding by [`review`](../review/SKILL.md) §2.
+If you dispute a finding, explain why with evidence in the discussion.
 
-2.2 When no rule of [`rules.md`](../review/rules.md) covers the finding, propose a rule.
-When a rule covers it, name the step of the `review` skill or of the [`reviewer`](../../agents/reviewer.md) agent that missed it, or tell that no step applies the rule.
-When an earlier pull request had the same miss, propose a change to that step, or a new step.
+2.2 Fix each accepted finding, even a Nit.
+Push each branch fix as soon as it passes the gate.
+For a change to the title or description alone, edit the pull request directly.
+If the finding has a thread, resolve it after you verify the fix.
 
-2.3 Fix each finding that you accept, also a Nit, and push the fix at once.
-Then resolve its thread.
-Do not keep a fix for a later push, because there can be no later push.
+2.3 Propose a change to the review process only when repeated misses show a common cause.
 
 ## 3. A comment of the Seed workflow
 
