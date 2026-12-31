@@ -39,6 +39,7 @@ The page reads the records and the folders on the server before it renders, so t
 It then has the name of the folder or of the artist in the title (`src/hooks/use-server-lists.tsx`), and the drawer of the record that the address opens.
 The server keeps the lists for its owner in memory for three hours, so the page does not wait for Discogs (`src/server/collection.ts`).
 The browser then reads them again when the page opens, and a change on Discogs then shows a moment after the page.
+If two tabs refresh the same list at the same time, the server reads it from Discogs once.
 Each edit makes the server drop the lists, so the next page after it waits for Discogs.
 The browser reads the lists again each 30 minutes, because the terms of Discogs let no page show data that is older than six hours.
 A change of the open record alone leaves the wall or list in place, so the page skips the filter and the sort.
