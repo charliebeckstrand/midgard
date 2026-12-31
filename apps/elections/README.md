@@ -447,6 +447,7 @@ A winner has a green circle check after the name.
 A county shows no check, because a race is not won in a county.
 
 The party is the only badge in a candidate row.
+A detail row has no avatar, so only the badge and the bar carry the color of the party.
 A status mark is an icon after the name.
 In a detail row, an incumbent has a grey `Landmark` icon, and its tooltip says "Incumbent".
 The tooltip opens on hover with a mouse and on a tap on a touch screen.
