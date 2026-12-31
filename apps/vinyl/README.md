@@ -74,6 +74,7 @@ On a wide screen, a press on a cover of the list opens the viewer, and a press o
 On a phone, a row of the list has the title, the artist, and the stars, each on a line of its own.
 A record with no stars has two lines.
 The first record in view stays in view when the user changes the view (`src/hooks/use-kept-place.ts`).
+A binary search finds the row at the sticky bar, then the page checks each card in that row because their heights can differ.
 The covers that the reader last had in view load before the others, because a page that loads again opens at the same scroll (`src/hooks/use-covers-in-view.tsx`).
 At the end of a scroll, the wall uses a binary search to find the bottom of the view and checks the rows back to the top of the screen.
 A cookie holds their place, so the server can name them.

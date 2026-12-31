@@ -671,3 +671,56 @@ it('returns to the start if a partly covered first card becomes a shorter phone 
 
 	expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: 'instant' })
 })
+
+it('measures only a few rows when changing views deep in the collection', () => {
+	onPhone()
+	setup(
+		undefined,
+		Array.from({ length: 80 }, (_, index) => ({
+			...blues,
+			id: String(index),
+			title: `Album ${index}`,
+		})),
+	)
+
+	const read = Element.prototype.getBoundingClientRect
+	let cards = 0
+	let buttons = 0
+
+	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+		const value = this.getAttribute('data-row-index')
+
+		if (value === null) return read.call(this)
+
+		const index = Number(value)
+
+		// In the list, row 65 is exactly half covered.
+		if (this.tagName === 'BUTTON') {
+			buttons++
+
+			return new DOMRect(0, (index - 65) * 80 - 40, 100, 80)
+		}
+
+		cards++
+
+		// Wall cards 64 and 65 share a top. Only the taller first card qualifies.
+		const top = (Math.floor(index / 2) - 32) * 160 - 60
+
+		return new DOMRect(0, top, 100, index % 2 === 0 ? 140 : 100)
+	})
+
+	const scroll = vi.fn()
+	Element.prototype.scrollIntoView = scroll
+	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
+
+	expect(scroll.mock.contexts[0]).toHaveAttribute('data-row-index', '64')
+
+	expect(cards).toBeLessThan(16)
+
+	// The wall can measure its covers again on mount. Count only the outgoing rows.
+	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
+
+	expect(scroll.mock.contexts[1]).toHaveAttribute('data-row-index', '66')
+
+	expect(buttons).toBeLessThan(16)
+})
