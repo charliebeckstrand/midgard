@@ -119,7 +119,7 @@ describe('the bar under the header of an election', () => {
 
 		show(nz, '/2026/nz/general/house')
 
-		await waitFor(() => expect(fields()).toEqual(['Map', 'Search electorates']))
+		await waitFor(() => expect(fields()).toEqual(['Search electorates', 'Map']))
 	})
 
 	it('is not on a page of a state', () => {

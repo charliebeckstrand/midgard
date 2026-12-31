@@ -21,8 +21,8 @@ type NationalMapFieldsProps = { election: Election; contest: Contest }
  * The fields of the national map of an office, in the bar under the header. The
  * search lists the regions on the map with a race of the office, and a pick
  * opens the Drawer as a click on the region does. A country whose regions cover
- * the land more than once has a Select before the search, with one option for
- * each atlas.
+ * the land more than once has a Select after the search, at the end of the bar,
+ * with one option for each atlas.
  */
 export function NationalMapFields(props: NationalMapFieldsProps) {
 	const Atlases = ATLAS_LOADERS[props.election.country]
@@ -51,31 +51,6 @@ function AtlasFields({
 
 	return (
 		<>
-			{atlas.label === undefined ? null : (
-				<>
-					<SearchBarField className="shrink-0 density-w-[22,24,26,29,32]">
-						<Select<string>
-							displayValue={(value) => value}
-							aria-label="Map"
-							value={atlas.label}
-							onValueChange={(label) => {
-								if (label !== null) onAtlasChange(label)
-							}}
-							nullable={false}
-							className="grid h-full"
-						>
-							{atlases.map(({ label = '' }) => (
-								<SelectOption key={label} value={label}>
-									{label}
-								</SelectOption>
-							))}
-						</Select>
-					</SearchBarField>
-
-					<Divider orientation="vertical" />
-				</>
-			)}
-
 			<MapSearch
 				// A change of the office or the atlas empties the search.
 				key={`${contest.slug}:${atlas.label}`}
@@ -87,6 +62,33 @@ function AtlasFields({
 					if (region !== undefined) go(drawerStep(region, { office: contest.slug }))
 				}}
 			/>
+
+			{atlas.label === undefined ? null : (
+				<>
+					<Divider orientation="vertical" />
+
+					<SearchBarField className="shrink-0 density-w-[22,24,26,29,32]">
+						<Select<string>
+							displayValue={(value) => value}
+							aria-label="Map"
+							value={atlas.label}
+							onValueChange={(label) => {
+								if (label !== null) onAtlasChange(label)
+							}}
+							nullable={false}
+							// The field ends at the right side of the page, and so does its panel.
+							placement="bottom-end"
+							className="grid h-full"
+						>
+							{atlases.map(({ label = '' }) => (
+								<SelectOption key={label} value={label}>
+									{label}
+								</SelectOption>
+							))}
+						</Select>
+					</SearchBarField>
+				</>
+			)}
 		</>
 	)
 }

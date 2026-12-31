@@ -195,7 +195,7 @@ The municipalities have one file for each state, because Biome reads no file ove
 
 The shapes of New Zealand come from Stats NZ: the [general and Māori electorates of 2025](https://datafinder.stats.govt.nz/data/category/electorates/2025/final/), under Creative Commons BY 4.0.
 The repository holds them (`src/countries/nz/electorates.json`).
-The Māori electorates cover the same land as the general electorates, so the country has two atlases, and a Select before the electorate search switches between them.
+The Māori electorates cover the same land as the general electorates, so the country has two atlases, and a Select after the electorate search switches between them.
 A picture of a link preview puts the two side by side.
 The line between its shapes is thinner for a map with many small shapes, or it covers the electorates of Auckland.
 The electorates of Stats NZ go 12 nautical miles into the sea.
