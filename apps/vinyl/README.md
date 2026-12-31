@@ -144,6 +144,12 @@ It stays when the user lets go of the last record.
 The first fact of an album of the catalog is the choice of its pressing (`src/components/release-drawer/pressing-field.tsx`).
 It is there from the start, also for an album with one pressing, so the page does not move when the other pressings load.
 While they load, the open list ends with a loader.
+
+If the read fails, a message below the field tells the user that the list can be incomplete.
+Retry requests only the list of pressings.
+The user can still select a pressing and add it to the collection.
+If the new list omits the selected pressing, the list keeps that pressing with the matches of the search.
+
 A release with no master on Discogs is an album of its own.
 For that release, the page skips the request for other pressings and the list has no loader.
 

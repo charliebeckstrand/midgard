@@ -8,11 +8,18 @@ import { singleId } from '../../utilities/is-id'
 import { sortPressings } from '../../utilities/pressing-text'
 import { readerCountry } from '../../utilities/reader-country'
 
-/** The pressings of two reads of one album. The catalog gives the first 100, which can leave out a match. */
-function joinPressings(...albums: Album[]): Pressing[] {
-	const pressings = albums.flatMap((album) => album.pressings)
+/**
+ * The first 100 pressings can omit a match or a pressing that the reader chose
+ * before a refresh. Keep the saved choice only if both lists omit it.
+ */
+function joinPressings(full: Album, album: Album, chosen: Pressing | undefined): Pressing[] {
+	const pressings = new Map(
+		[...full.pressings, ...album.pressings].map((pressing) => [pressing.id, pressing]),
+	)
 
-	return [...new Map(pressings.map((pressing) => [pressing.id, pressing])).values()]
+	if (chosen && !pressings.has(chosen.id)) pressings.set(chosen.id, chosen)
+
+	return [...pressings.values()]
 }
 
 /** The first owned pressing in match order, or the first match when the reader owns none. */
@@ -54,11 +61,11 @@ export function usePressing(album: Album, scanned: boolean) {
 
 	const matches = sortPressings(album.pressings, country)
 
-	const [chosen, setChosen] = useState<string>()
+	const [chosen, setChosen] = useState<Pressing>()
 
 	const held = useHeldRecords()
 
-	const id = chosen ?? preferredPressing(matches, held)?.id ?? ''
+	const id = chosen?.id ?? preferredPressing(matches, held)?.id ?? ''
 
 	const sameBarcode = scanned && matches.length > 1
 
@@ -70,18 +77,25 @@ export function usePressing(album: Album, scanned: boolean) {
 	const full = useAlbum(album.id, loadPressings)
 
 	const pressings =
-		full.data && loadPressings ? sortPressings(joinPressings(full.data, album), country) : matches
+		full.data && loadPressings
+			? sortPressings(joinPressings(full.data, album, chosen), country)
+			: matches
 
 	return {
 		pressings,
 		/** Whether the full list still loads. */
-		loadingPressings: loadPressings && full.isPending,
+		loadingPressings: loadPressings && !full.isSuccess && full.fetchStatus !== 'idle',
+		// A retry can clear the error before it gives an answer. Keep the message until success.
+		retryPressings:
+			loadPressings && full.errorUpdateCount > 0 && !full.isSuccess
+				? () => void full.refetch({ cancelRefetch: false })
+				: undefined,
 		/** The pressing that shows. */
 		pressing: pressings.find((one) => one.id === id),
 		/** The query of everything that the catalog tells about it. */
 		release,
 		/** Whether the pressings have one barcode, so the scan does not tell which one the reader has. */
 		sameBarcode,
-		choosePressing: setChosen,
+		choosePressing: (id: string) => setChosen(pressings.find((one) => one.id === id)),
 	}
 }
