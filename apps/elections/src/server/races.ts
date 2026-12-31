@@ -9,6 +9,7 @@ import { countedRaces, isCounting } from '../utilities/race-math'
 import type { RaceEntry } from '../utilities/results'
 import { CivicUnavailable, fetchRace } from './civic'
 import { raceDetails } from './race-details'
+import { CivicShapeError, record } from './readers/fields'
 import type { CountryReader, RegionRead } from './readers/types'
 import { applyCountryRunoff, applyRunoffs } from './runoffs'
 import { subregionNames } from './subregion-names'
@@ -64,6 +65,7 @@ async function unwrap<T>(read: Promise<Read<T>>): Promise<T> {
  *
  * @param id - The id of the national race.
  * @param country - The country of the election in the registry.
+ * @param electionType - The office name that civicAPI uses for this contest.
  * @param runoffs - The race of the runoff of each region that has one, by the
  * key of the region. The region takes its result from the runoff.
  * @param runoff - The runoff of a race for the whole country.
@@ -71,21 +73,25 @@ async function unwrap<T>(read: Promise<Read<T>>): Promise<T> {
 export function nationalRace(
 	id: number,
 	country: CountryCode,
+	electionType: string,
 	runoffs: Readonly<Record<string, number>> = {},
 	runoff: number | null = null,
 ): Promise<NationalRace> {
-	return unwrap(cachedNationalRace(id, country, runoffs, runoff))
+	return unwrap(cachedNationalRace(id, country, electionType, runoffs, runoff))
 }
 
 /** One race of a region or a district, with its subregions. */
-export function race({
+export async function race({
 	raceId,
 	region,
 	district,
-}: Pick<RaceEntry, 'raceId' | 'region' | 'district'>): Promise<Race> {
+	contest,
+}: Pick<RaceEntry, 'raceId' | 'region' | 'district' | 'contest'>): Promise<Race> {
+	if (contest.electionType === undefined) throw new Error(`Race ${raceId} has no civicAPI office.`)
+
 	const key = district === null ? region.key : `${region.key}-${district}`
 
-	return unwrap(cachedRace(raceId, region.country, key))
+	return unwrap(cachedRace(raceId, region.country, key, contest.electionType))
 }
 
 /** The code of the country of the answer of a race, such as `us`. A country that the app does not have throws. */
@@ -97,6 +103,13 @@ function readCountry(id: number, raw: unknown): CountryCode {
 	if (!isCountryCode(code)) throw new Error(`Race ${id} names no country of the app.`)
 
 	return code
+}
+
+/** The same place can hold races for more than one office. */
+function checkOffice(id: number, raw: unknown, expected: string): void {
+	if (record(raw, 'race').election_type !== expected) {
+		throw new CivicShapeError(`Race ${id} must have election_type ${expected}.`)
+	}
 }
 
 /** The reader of a country. A country with only declared results has none, and throws. */
@@ -126,7 +139,7 @@ function isExpectedRegion(expected: string, state: string, district: unknown): b
  */
 async function readRegionRace(
 	id: number,
-	expected: { country: CountryCode; key: string | null; runoffOf?: number },
+	expected: { country: CountryCode; electionType: string; key: string | null; runoffOf?: number },
 ): Promise<Read<RegionRead>> {
 	const read = await fetchRace(id)
 
@@ -164,6 +177,8 @@ async function readRegionRace(
 
 	if (region === undefined) throw new Error(`Race ${id} names no region of its country.`)
 
+	checkOffice(id, raw, expected.electionType)
+
 	const race = countryReader(id, country).readRace(id, raw, region.id, subregionNames(country))
 
 	return { ok: true, value: { region, race } }
@@ -173,7 +188,11 @@ async function readRegionRace(
  * Reads a national race from civicAPI, with the race of each region that its
  * reader needs. It sets no cache life, as `readRegionRace`.
  */
-async function readNational(id: number, country: CountryCode): Promise<Read<NationalRace>> {
+async function readNational(
+	id: number,
+	country: CountryCode,
+	electionType: string,
+): Promise<Read<NationalRace>> {
 	const read = await fetchRace(id)
 
 	if (!read.ok) return read
@@ -183,13 +202,15 @@ async function readNational(id: number, country: CountryCode): Promise<Read<Nati
 	if (source !== country)
 		throw new Error(`Race ${id} names country ${source} instead of ${country}.`)
 
+	checkOffice(id, read.raw, electionType)
+
 	const reader = countryReader(id, country)
 
 	// The aggregate and two rounds of 15 s leave 9 s of the 54 s for a cache
 	// fill. Fourteen workers can read all 27 states of Brazil in two rounds.
 	const reads = await raceDetails(
 		reader.regionRaceIds(read.raw),
-		(raceId) => readRegionRace(raceId, { country, key: null }),
+		(raceId) => readRegionRace(raceId, { country, electionType, key: null }),
 		{
 			concurrency: 14,
 		},
@@ -209,6 +230,7 @@ async function readNational(id: number, country: CountryCode): Promise<Read<Nati
 async function cachedNationalRace(
 	id: number,
 	country: CountryCode,
+	electionType: string,
 	runoffs: Readonly<Record<string, number>>,
 	runoff: number | null,
 ): Promise<Read<NationalRace>> {
@@ -217,11 +239,11 @@ async function cachedNationalRace(
 	// Each race comes from civicAPI, not from the cache of the race, whose
 	// entry can be old already. This entry would then serve it after its time.
 	const [read, second, ...rounds] = await Promise.all([
-		readNational(id, country),
-		runoff === null ? null : readNational(runoff, country),
+		readNational(id, country, electionType),
+		runoff === null ? null : readNational(runoff, country, electionType),
 		...Object.entries(runoffs).map(async ([key, raceId]) => ({
 			key,
-			read: await readRegionRace(raceId, { country, key, runoffOf: id }),
+			read: await readRegionRace(raceId, { country, electionType, key, runoffOf: id }),
 		})),
 	])
 
@@ -246,10 +268,15 @@ async function cachedNationalRace(
 	return { ok: true, value: race }
 }
 
-async function cachedRace(id: number, country: CountryCode, key: string): Promise<Read<Race>> {
+async function cachedRace(
+	id: number,
+	country: CountryCode,
+	key: string,
+	electionType: string,
+): Promise<Read<Race>> {
 	'use cache'
 
-	const read = await readRegionRace(id, { country, key })
+	const read = await readRegionRace(id, { country, electionType, key })
 
 	if (!read.ok) return failed(read.message)
 

@@ -55,9 +55,14 @@ A regional race must also give a string for the province.
 The province can name the state alone (`GA`) or include the country of the race (`BR-SP`).
 The reader ignores case and rejects a foreign prefix or an extra segment.
 
+Each civicAPI contest in the registry gives the exact `electionType` of its office.
+The aggregate, runoffs and individual races must give that value in `election_type`.
+For example, the Senate is `US Senate` in the US and `Federal Senate` in Brazil.
+
+The app rejects a civicAPI race id that names more than one office in the election before it sends results to the Drawer.
 For a race in the national results, the detail reader checks the country, state and full district code against the entry.
 A statewide race must have no district.
-The cache key includes the race id, country and place code.
+The cache key includes the race id, country, place code and office type.
 
 Brazil has one national race for the Senate and one for the governors, but each of the two gives only the votes of the parties.
 It names no candidate and no winner, so the reader of Brazil also reads the race of each state, and counts the seats from the winners there.

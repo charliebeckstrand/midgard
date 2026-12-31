@@ -103,7 +103,7 @@ describe('the reader of the president of Brazil', () => {
 	})
 
 	it('reads the part of a state with no winner, whose count ends', async () => {
-		const read = await race(makeStateEntry(162829, 'br', 'ac'))
+		const read = await race(makeStateEntry(162829, 'br', 'ac', 'president'))
 
 		expect(read.seats).toBe(0)
 
@@ -115,7 +115,7 @@ describe('the reader of the president of Brazil', () => {
 
 describe('the runoff of a race for the whole country', () => {
 	it('gives the race and each state the runoff, and keeps their first round', async () => {
-		const national = await nationalRace(130870, 'br', {}, 162819)
+		const national = await nationalRace(130870, 'br', 'President', {}, 162819)
 
 		expect(national.id).toBe(130870)
 
@@ -139,7 +139,7 @@ describe('the runoff of a race for the whole country', () => {
 
 		vi.stubGlobal('fetch', async () => Response.json(open))
 
-		const read = await nationalRace(162819, 'br')
+		const read = await nationalRace(162819, 'br', 'President')
 
 		expect(isCounting(read.regions)).toBe(false)
 
@@ -190,6 +190,19 @@ describe('the runoff of a race for the whole country', () => {
 		expect(() => applyCountryRunoff({ ...first, whole: null }, second)).toThrow(/not the runoff/)
 	})
 
+	it('rejects the wrong office in a national runoff', async () => {
+		const answer = fetch
+		const second = { ...runoff, election_type: 'Governor' }
+
+		vi.stubGlobal('fetch', async (url: string) =>
+			url.endsWith('/162819') ? Response.json(second) : answer(url),
+		)
+
+		await expect(contestResult('br', contest)).rejects.toThrow(
+			'Race 162819 must have election_type President.',
+		)
+	})
+
 	it('rejects a national runoff from another country before it combines the rounds', async () => {
 		const answer = fetch
 
@@ -207,7 +220,7 @@ describe('the runoff of a race for the whole country', () => {
 	it('fails when the runoff does not answer', async () => {
 		vi.spyOn(console, 'warn').mockImplementation(() => {})
 
-		await expect(nationalRace(130870, 'br', {}, 1)).rejects.toThrow(/race 1\..*130870/)
+		await expect(nationalRace(130870, 'br', 'President', {}, 1)).rejects.toThrow(/race 1\..*130870/)
 	})
 })
 
@@ -251,7 +264,9 @@ describe('the results of the president of Brazil', () => {
 		const [acre] = entries
 
 		// The race of the state is fully in, but only the whole race can be called.
-		expect(acre && isRaceCalled(acre, await race(makeStateEntry(162829, 'br', 'ac')))).toBe(false)
+		expect(
+			acre && isRaceCalled(acre, await race(makeStateEntry(162829, 'br', 'ac', 'president'))),
+		).toBe(false)
 	})
 
 	it('names the winner of the race, and the leader of a state, in a link preview', async () => {

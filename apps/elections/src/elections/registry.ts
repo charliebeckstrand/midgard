@@ -11,6 +11,8 @@ type ContestSource =
 	| {
 			/** The civicAPI race that gives the race of each region and the seats of each party. */
 			aggregate: number
+			/** The exact election_type that civicAPI gives the aggregate and each race of this office. */
+			electionType: string
 			/**
 			 * The civicAPI race of the runoff of each region that has one, by the key of
 			 * the region, such as `la-05`. The result of the runoff replaces the result
@@ -28,6 +30,7 @@ type ContestSource =
 			 */
 			declared: string
 			aggregate?: never
+			electionType?: never
 			runoffs?: never
 			runoff?: never
 	  }
@@ -101,6 +104,7 @@ export const ELECTIONS: readonly Election[] = [
 				label: 'Senate',
 				plural: 'Senate',
 				aggregate: 87528,
+				electionType: 'US Senate',
 				depth: 'region',
 				seats: 100,
 				majority: 51,
@@ -110,6 +114,7 @@ export const ELECTIONS: readonly Election[] = [
 				label: 'House',
 				plural: 'House',
 				aggregate: 87524,
+				electionType: 'House of Representatives',
 				runoffs: { 'la-05': 192000, 'la-06': 192001 },
 				depth: 'district',
 				seats: 435,
@@ -120,6 +125,7 @@ export const ELECTIONS: readonly Election[] = [
 				label: 'Governor',
 				plural: 'Governors',
 				aggregate: 87535,
+				electionType: 'Governor',
 				depth: 'region',
 				seats: 50,
 			},
@@ -137,6 +143,7 @@ export const ELECTIONS: readonly Election[] = [
 				label: 'President',
 				plural: 'President',
 				aggregate: 130870,
+				electionType: 'President',
 				runoff: 162819,
 				depth: 'country',
 				seats: 1,
@@ -146,6 +153,7 @@ export const ELECTIONS: readonly Election[] = [
 				label: 'Senate',
 				plural: 'Senate',
 				aggregate: 131010,
+				electionType: 'Federal Senate',
 				depth: 'region',
 				// Two of the three seats of each state. The other 27 are up in 2030.
 				seats: 54,
@@ -155,6 +163,7 @@ export const ELECTIONS: readonly Election[] = [
 				label: 'Governor',
 				plural: 'Governors',
 				aggregate: 131009,
+				electionType: 'Governor',
 				runoffs: { ac: 162820, am: 162821, df: 162822, es: 162823, rn: 162824, to: 162826 },
 				depth: 'region',
 				seats: 27,

@@ -16,6 +16,7 @@ const contest: Contest = {
 	label: 'Senate',
 	plural: 'Senate',
 	aggregate: 1,
+	electionType: 'US Senate',
 	depth: 'region',
 	seats: 20,
 }
