@@ -91,7 +91,7 @@ function openSearch() {
 	return screen.findByRole('combobox', { name: 'Search' })
 }
 
-/** Advance only the typing delay. Open the panel and wait for results on real time. */
+/** Types the text and advances only the typing delay. The panel opens and the results load on the real clock. */
 function typeAndSettle(field: HTMLElement, text: string, signal: AbortSignal) {
 	signal.throwIfAborted()
 	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
