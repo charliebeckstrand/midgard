@@ -197,10 +197,9 @@ it('shows the records in the list too, with no viewer', () => {
 		)
 	}
 
-	// jsdom has no width, so the row has the picture of the column and that of the phone.
-	expect(sizes('Pastel Blues')).toEqual(['58%', '58%'])
+	expect(sizes('Pastel Blues')).toEqual(['58%'])
 
-	expect(sizes('In Rainbows')).toEqual(['100%', '100%'])
+	expect(sizes('In Rainbows')).toEqual(['100%'])
 
 	expect(screen.getByRole('grid', { name: 'Records' }).querySelector('img')).toBeNull()
 
@@ -375,13 +374,14 @@ it('does not sort by the cover', () => {
 	expect(header.queryByRole('button')).toBeNull()
 })
 
-it('shows the cover on a phone, unless the user hid the covers', () => {
+it('shows one cover in the wide row when the column is visible or pinned', () => {
 	setup({ view: 'list' })
 
 	const row = screen.getByText('In Rainbows').closest('tr') as HTMLElement
 
-	// jsdom has no width, so the row has the cover of the column and that of the phone.
-	expect(row.querySelectorAll('img')).toHaveLength(2)
+	expect(row.querySelectorAll('img')).toHaveLength(1)
+
+	expect(screen.getByRole('columnheader', { name: 'Year' })).toBeInTheDocument()
 
 	cleanup()
 
@@ -394,48 +394,32 @@ it('shows the cover on a phone, unless the user hid the covers', () => {
 	// The Grid shows a pinned column, also when it is hidden.
 	setup({ view: 'list', hidden: ['Cover'], pins: { Cover: 'left' } })
 
-	expect(document.querySelectorAll('td img')).toHaveLength(2)
+	expect(document.querySelectorAll('td img')).toHaveLength(1)
 })
 
-it('has the title, the artist, and the stars as the lines of a row on a phone', () => {
+it('shows the title and artist on a phone, with stars only for a rated record', () => {
+	onPhone()
 	setup({ view: 'list' })
 
-	const row = (title: string) => screen.getByText(title).closest('tr') as HTMLTableRowElement
+	const rated = screen.getByRole('button', { name: 'In Rainbows, Radiohead, 4 out of 5 stars' })
+	const unrated = screen.getByRole('button', { name: 'Pastel Blues, Nina Simone' })
 
-	/** The columns of a row that a phone does not hide. */
-	const lines = [...row('In Rainbows').cells]
-		.filter(({ classList }) => !classList.contains('[:where(&)]:hidden'))
-		.flatMap(({ dataset }) => dataset.gridCol ?? [])
+	expect(rated).toHaveTextContent('In RainbowsRadiohead')
 
-	expect(lines).toEqual(['title', 'artist', 'rating'])
+	expect(within(rated).getByRole('img')).toBeInTheDocument()
 
-	// The stars start a line of their own, also in a row with no cover.
-	expect(row('In Rainbows')).toHaveClass('after:order-4')
+	expect(unrated).toHaveTextContent('Pastel BluesNina Simone')
 
-	expect(screen.getByRole('columnheader', { name: 'Year' })).toBeInTheDocument()
-
-	const stars = (title: string) => row(title).querySelector('[data-grid-col="rating"]')
-
-	// A row with no stars takes no space for them, and keeps their cell for the cursor of the keyboard.
-	expect(stars('Pastel Blues')).toHaveClass('max-sm:-my-(--grid-row-padding)')
-
-	expect(stars('In Rainbows')).not.toHaveClass('max-sm:-my-(--grid-row-padding)')
-
-	// The artist is right under the title.
-	expect(row('In Rainbows').querySelector('[data-grid-col="artist"]')).toHaveClass(
-		'max-sm:-mt-(--grid-row-padding)',
-	)
+	expect(within(unrated).queryByRole('img')).toBeNull()
 })
 
 it('has one control for the sort on a phone', () => {
+	onPhone()
 	setup({ view: 'list', sort: { by: 'artist', direction: 'asc' } })
 
-	// A phone hides the headers, which have the other buttons.
-	const buttons = screen
-		.getAllByRole('button', { name: /^Sort/ })
-		.filter((button) => !button.closest('th'))
-
-	expect(buttons).toEqual([screen.getByRole('button', { name: 'Sort: Artist, A to Z' })])
+	expect(screen.getAllByRole('button', { name: /^Sort/ })).toEqual([
+		screen.getByRole('button', { name: 'Sort: Artist, A to Z' }),
+	])
 })
 
 it('sorts the covers from the menu, first in the usual direction of the key', async () => {
@@ -800,25 +784,34 @@ it('keeps a distant phone record reachable and draws its cover only near the scr
 	expect(last).toHaveFocus()
 })
 
-it('selects with a hold and toggles the next phone row without opening a record', () => {
-	vi.useFakeTimers()
-	onPhone()
-	setup({ view: 'list', hidden: ['Cover'] })
-	const first = screen.getByRole('button', { name: /In Rainbows/ })
-	const next = screen.getByRole('button', { name: /Pastel Blues/ })
-	const finger = { pointerType: 'touch', isPrimary: true }
-	fireEvent.pointerDown(first, finger)
-	act(() => vi.advanceTimersByTime(600))
-	fireEvent.pointerUp(first, finger)
-	fireEvent.click(first)
+it.each([true, false])(
+	'marks a held phone row and toggles the next one with covers shown: %s',
+	(covers) => {
+		vi.useFakeTimers()
+		onPhone()
+		setup({ view: 'list', hidden: covers ? [] : ['Cover'] })
+		const first = screen.getByRole('button', { name: /In Rainbows/ })
+		const next = screen.getByRole('button', { name: /Pastel Blues/ })
+		const finger = { pointerType: 'touch', isPrimary: true }
+		fireEvent.pointerDown(first, finger)
+		act(() => vi.advanceTimersByTime(600))
+		fireEvent.pointerUp(first, finger)
+		fireEvent.click(first)
 
-	expect(first).toHaveAttribute('aria-pressed', 'true')
-	fireEvent.click(next)
+		expect(first).toHaveAttribute('aria-pressed', 'true')
 
-	expect(next).toHaveAttribute('aria-pressed', 'true')
+		expect(first.querySelector('.bg-blue-600.rounded-full')).toBeInTheDocument()
 
-	expect(window.location.search).toBe('')
-})
+		expect(next.querySelector('.bg-blue-600.rounded-full')).toBeNull()
+		fireEvent.click(next)
+
+		expect(next).toHaveAttribute('aria-pressed', 'true')
+		fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+		expect(first.querySelector('.bg-blue-600.rounded-full')).toBeNull()
+
+		expect(window.location.search).toBe('')
+	},
+)
 
 it('returns to the start if a partly covered first card becomes a shorter phone row', () => {
 	onPhone()

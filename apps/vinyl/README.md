@@ -14,6 +14,14 @@ Each push to `main` deploys the app to `vinyl.ivoryimage.dev`, through the `viny
 pnpm --filter vinyl test
 ```
 
+To check the covers on a phone across page loads, run the WebKit test with a local image server.
+
+```bash
+pnpm turbo run build --filter='vinyl^...'
+pnpm --filter vinyl exec playwright install webkit
+pnpm --filter vinyl test:webkit
+```
+
 `withAuth` sends each `/auth/*` path to the gateway at `BIFROST_URL` (see [`.env.example`](.env.example)).
 The sign-in pages and the account page at `/account` come from `shared`, as in the places app.
 
@@ -66,6 +74,9 @@ The collection shows as a wall of pictures, or as a list.
 The server renders both lists.
 CSS shows the phone list below 40rem and the Grid on wide screens (`src/components/record-grid`).
 After hydration, React removes the hidden list.
+In the List that the server sends, only the phone list renders the phone thumbnails.
+A second, lazy copy in the hidden Grid can remove the image from the WebKit cache.
+The next page load can then show an empty sleeve before the cover.
 The phone list uses a `picture` and a preload with a media query for each visible cover.
 On a wide screen, the browser selects a local pixel for the hidden phone picture.
 The Grid gives `LightboxTrigger` the opposite query, so the hidden Grid requests no viewer thumbnails on a phone.

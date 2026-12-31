@@ -74,6 +74,14 @@ describe('for its owner', () => {
 		const pictures = [...phone.querySelectorAll('img')]
 		const links = [...document.querySelectorAll<HTMLLinkElement>('link[as="image"]')]
 
+		// A second, lazy copy in the hidden Grid can displace the first from the WebKit cache.
+		const grid = markup.getByRole('grid', { name: 'Records' })
+		const thumbnails = new Set(pictures.map((image) => image.src))
+
+		expect(thumbnails.size).toBe(6)
+
+		expect([...grid.querySelectorAll('img')].some((image) => thumbnails.has(image.src))).toBe(false)
+
 		expect(links.map((link) => link.href)).toEqual(pictures.slice(3, 5).map((image) => image.src))
 
 		for (const link of links) {
