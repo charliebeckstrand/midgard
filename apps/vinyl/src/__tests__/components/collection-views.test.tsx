@@ -663,6 +663,20 @@ it.each([
 	expect(list.querySelector(`[data-row-index="${count}"] img`)).toBeNull()
 })
 
+it('skips row measurements when CSS hides the phone list', () => {
+	onPhone()
+	setup({ view: 'list' }, [rainbows])
+	const list = screen.getByRole('region', { name: 'Records' })
+	const row = within(list).getByRole('button')
+	const measure = vi.spyOn(row, 'getBoundingClientRect')
+
+	// A hidden list has no height. Every row would otherwise report the same zero bounds.
+	list.hidden = true
+	fireEvent(document, new Event('scrollend'))
+
+	expect(measure).not.toHaveBeenCalled()
+})
+
 it('saves the phone rows in view across a group boundary at the end of a scroll', () => {
 	onPhone()
 	setup(
