@@ -27,16 +27,14 @@ export type CoversInViewProviderProps = {
 	children: ReactNode
 }
 
-/** Gives the covers that the reader last had in view to the wall, for the server render. */
+/** Gives the covers that the reader last had in view to the collection for the server render. */
 export function CoversInViewProvider({ cookie, children }: CoversInViewProviderProps) {
 	return <CoversInViewContext value={cookie}>{children}</CoversInViewContext>
 }
 
 /** The first and the last index of the cards that the screen shows, or `undefined` for none. */
-function findInView(wall: HTMLElement): string | undefined {
+function findInView(items: HTMLCollection | NodeListOf<Element>): string | undefined {
 	// The cards and subtitles are in row order. Find the first item below the screen.
-	const items = wall.children
-
 	let low = 0
 	let high = items.length
 
@@ -55,7 +53,7 @@ function findInView(wall: HTMLElement): string | undefined {
 
 	// Walk back through the visible rows. When a row starts above the screen,
 	// check each card in it, because one can be taller than the next.
-	for (let item = items.item(low - 1); item; item = item.previousElementSibling) {
+	for (let item = items.item(--low); item; item = items.item(--low)) {
 		const { top, bottom } = item.getBoundingClientRect()
 
 		if (rowAbove !== undefined && top < rowAbove) break
@@ -74,7 +72,7 @@ function findInView(wall: HTMLElement): string | undefined {
 }
 
 /**
- * Tells which covers of the wall load before the others: those that the reader last had in
+ * Tells which covers load before the others: those that the reader last had in
  * view, or the first ones. A page that loads again opens at the same scroll
  * (`ScrollRestoration`). A lazy image starts to load only after the first paint, so there it
  * would show an empty sleeve for a moment. No other cover loads early, because it would delay
@@ -83,11 +81,17 @@ function findInView(wall: HTMLElement): string | undefined {
  * The browser sends the request of a reload before `pagehide`. Thus the hook writes the cookie
  * when the page opens and at the end of each scroll.
  *
- * @param wall - The box that holds the cards.
- * @returns A test of the index of a cover.
+ * @param container - The box that holds the records.
+ * @param view - The phone list groups its rows and fits more covers on the first screen.
+ * @returns Whether a cover or a group of covers overlaps the saved range.
  */
-export function useCoversInView(wall: RefObject<HTMLElement | null>): (index: number) => boolean {
-	const [first = 0, last = 0] = (use(CoversInViewContext) ?? FIRST_COVERS).split('-').map(Number)
+export function useCoversInView(
+	container: RefObject<HTMLElement | null>,
+	view: 'wall' | 'list' = 'wall',
+): (start: number, end?: number) => boolean {
+	const list = view === 'list'
+	const fallback = list ? '0-15' : FIRST_COVERS
+	const [first = 0, last = 0] = (use(CoversInViewContext) ?? fallback).split('-').map(Number)
 
 	useEffect(() => {
 		// With no `scrollend`, the cookie would name covers that the reader left long ago.
@@ -95,7 +99,12 @@ export function useCoversInView(wall: RefObject<HTMLElement | null>): (index: nu
 		if (!('onscrollend' in document)) return
 
 		const save = () => {
-			const inView = wall.current && findInView(wall.current)
+			const box = container.current
+
+			// The server also renders the phone list on wide screens, where CSS hides it.
+			if (!box || (list && !box.getBoundingClientRect().height)) return
+
+			const inView = findInView(list ? box.querySelectorAll('[data-row-index]') : box.children)
 
 			if (inView) writeCookie(COVERS_COOKIE, inView, MAX_AGE)
 		}
@@ -105,7 +114,10 @@ export function useCoversInView(wall: RefObject<HTMLElement | null>): (index: nu
 		document.addEventListener('scrollend', save)
 
 		return () => document.removeEventListener('scrollend', save)
-	}, [wall])
+	}, [container, list])
 
-	return (index) => index >= first && index <= last
+	// A malformed cookie must not draw the entire list.
+	const limit = list ? Math.min(last, first + 31) : last
+
+	return (start, end = start) => end >= first && start <= limit
 }

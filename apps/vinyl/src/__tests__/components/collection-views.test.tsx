@@ -4,8 +4,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MotionGlobalConfig } from 'motion/react'
 import { renderToString } from 'react-dom/server'
 import { seed } from 'shared/queries'
+import { readCookie, writeCookie } from 'ui/core'
 import { UIProvider } from 'ui/providers/ui'
-import { beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import { Collection } from '../../components/collection'
 import {
 	CollectionSettingsProvider,
@@ -17,6 +18,7 @@ import { RecordFinderProvider } from '../../components/record-finder'
 // The first render of the List starts the first load of the Grid. A cold load can take longer than
 // the limit of a hook, so the file loads the Grid at collection (CONVENTIONS §10.14).
 import '../../components/record-grid'
+import { CoversInViewProvider } from '../../hooks/use-covers-in-view'
 import type { CollectionSettings } from '../../utilities/collection-settings'
 import {
 	COLUMN_IDS,
@@ -24,6 +26,7 @@ import {
 	formatSettings,
 	parseSettings,
 } from '../../utilities/collection-settings'
+import { COVERS_COOKIE } from '../../utilities/covers-cookie'
 import { FOLDERS, makeCover, makeRecord } from '../fixtures'
 
 // jsdom has no animation engine for the selection card.
@@ -572,6 +575,7 @@ it('keeps the server row and its cover when the list hydrates on a phone', async
 	const tree = collection({ view: 'list' }, [rainbows])
 
 	const container = document.body.appendChild(document.createElement('div'))
+	onTestFinished(() => container.remove())
 
 	container.innerHTML = renderToString(tree)
 
@@ -583,7 +587,7 @@ it('keeps the server row and its cover when the list hydrates on a phone', async
 
 	const cover = row.querySelector('img')
 
-	expect(cover).not.toBeNull()
+	expect(cover).toHaveAttribute('loading', 'eager')
 
 	expect(markup.getByRole('grid')).toBeInTheDocument()
 
@@ -595,6 +599,87 @@ it('keeps the server row and its cover when the list hydrates on a phone', async
 	expect(markup.getByRole('button', { name: /In Rainbows/ })).toBe(row)
 
 	expect(row.querySelector('img')).toBe(cover)
+})
+
+it('restores the text and covers across two phone groups before the observer runs', async () => {
+	const visit = onPhone()
+	const records = Array.from({ length: 107 }, (_, index) => ({
+		...rainbows,
+		id: String(index),
+		title: `Album ${index}`,
+	}))
+	const tree = (
+		<CoversInViewProvider cookie="94-106">
+			{collection({ view: 'list' }, records)}
+		</CoversInViewProvider>
+	)
+	const container = document.body.appendChild(document.createElement('div'))
+	onTestFinished(() => container.remove())
+	container.innerHTML = renderToString(tree)
+	const markup = within(container)
+	const list = markup.getByRole('region', { name: 'Records' })
+	const rows = within(list).getAllByRole('button')
+	const last = rows[106] as HTMLElement
+	const cover = last.querySelector('img')
+
+	expect(last).toHaveTextContent('Radiohead')
+
+	expect(cover).toHaveAttribute('loading', 'eager')
+
+	expect(rows[94]?.querySelector('img')).toHaveAttribute('fetchpriority', 'high')
+
+	expect(rows[93]?.querySelector('img')).toHaveAttribute('loading', 'lazy')
+
+	expect(rows[50]?.querySelector('img')).toBeNull()
+
+	render(tree, { container, hydrate: true })
+
+	await waitFor(() => expect(markup.queryByRole('grid')).toBeNull())
+	visit(last, true)
+
+	expect(last).toBeInTheDocument()
+
+	expect(last.querySelector('img')).toBe(cover)
+	visit(last, false)
+
+	expect(last.querySelector('img')).toBeNull()
+})
+
+it.each([
+	{ cookie: undefined, count: 16 },
+	{ cookie: '0-106', count: 32 },
+])('loads only $count phone covers early with a range of $cookie', ({ cookie, count }) => {
+	const records = Array.from({ length: 50 }, (_, index) => ({ ...rainbows, id: String(index) }))
+	const container = document.createElement('div')
+	container.innerHTML = renderToString(
+		<CoversInViewProvider cookie={cookie}>
+			{collection({ view: 'list' }, records)}
+		</CoversInViewProvider>,
+	)
+	const list = within(container).getByRole('region', { name: 'Records' })
+
+	expect(list.querySelectorAll('img[loading="eager"]')).toHaveLength(count)
+
+	expect(list.querySelector(`[data-row-index="${count}"] img`)).toBeNull()
+})
+
+it('saves the phone rows in view across a group boundary at the end of a scroll', () => {
+	onPhone()
+	setup(
+		{ view: 'list' },
+		Array.from({ length: 40 }, (_, index) => ({ ...rainbows, id: String(index) })),
+	)
+	vi.stubGlobal('innerHeight', 300)
+	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+		return new DOMRect(0, (Number(this.getAttribute('data-row-index')) - 30) * 60, 100, 60)
+	})
+	try {
+		fireEvent(document, new Event('scrollend'))
+
+		expect(readCookie(COVERS_COOKIE)).toBe('30-34')
+	} finally {
+		writeCookie(COVERS_COOKIE, '', 0)
+	}
 })
 
 it('scrolls the page in both phone views and keeps the first visible record', () => {
