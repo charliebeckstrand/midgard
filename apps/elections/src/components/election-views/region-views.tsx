@@ -1,7 +1,7 @@
 import { Columns } from 'ui/structure/columns'
 import type { Region } from '../../elections/regions'
 import type { Election } from '../../elections/registry'
-import type { RegionOffice } from '../../server/region'
+import type { OfficeMapSeed, RegionOffice } from '../../server/region'
 import { regionPath } from '../../utilities/elections-url'
 import { isCounting } from '../../utilities/race-math'
 import { closestFirst, newestUpdate } from '../../utilities/results'
@@ -59,12 +59,14 @@ export function RegionOfficeView({
 	region,
 	office,
 	aspect,
+	seed,
 }: {
 	election: Election
 	region: Region
 	office: RegionOffice
 	/** The ratio of the width to the height of the region, for the frame of the map. */
 	aspect: number
+	seed?: OfficeMapSeed | null
 }) {
 	const { contest, entries, updated } = office
 
@@ -78,6 +80,7 @@ export function RegionOfficeView({
 				region={region}
 				entries={entries}
 				aspect={aspect}
+				seed={seed}
 			/>
 
 			<ClosestRaces election={election} entries={closestFirst(uncalled)} />

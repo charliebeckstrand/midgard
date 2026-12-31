@@ -26,7 +26,7 @@ function viewKey(base: string, path: string): string | null {
 }
 
 /**
- * The view of each page of an election, which the layout renders. The view of
+ * The views of an election or a region. The view of
  * the current page is visible. The other views stay mounted and hidden, so a
  * switch to them shows a view that is already rendered.
  *

@@ -33,9 +33,12 @@ const contest = election && findContest(election, 'house')
 
 if (!election || !region || !contest) throw new Error('Missing Georgia House.')
 
+const mapResponse = () =>
+	Response.json([{ id: '13121' }], { headers: { 'X-Elections-Read-At': String(Date.now()) } })
+
 it('reads only visible views and reuses the calls and map on a return', async () => {
 	const fetch = vi.fn(async (url: string) =>
-		Response.json(url.endsWith('/calls') ? { calls: [], incomplete: false } : [{ id: '13121' }]),
+		url.endsWith('/calls') ? Response.json({ calls: [], incomplete: false }) : mapResponse(),
 	)
 
 	vi.stubGlobal('fetch', fetch)
@@ -103,7 +106,7 @@ it('stops the map loading state on failure and shows the county rows after Retry
 	const fetch = vi
 		.fn<typeof globalThis.fetch>()
 		.mockRejectedValueOnce(new TypeError('No connection'))
-		.mockResolvedValueOnce(Response.json([{ id: '13121' }]))
+		.mockResolvedValueOnce(mapResponse())
 
 	vi.stubGlobal('fetch', fetch)
 
@@ -185,4 +188,38 @@ it('keeps focus on Retry when the latest calls fail again and shows the calls on
 	expect(screen.queryByRole('alert')).toBeNull()
 
 	expect(fetch).toHaveBeenCalledTimes(3)
+})
+
+it('uses newer page results on a return and keeps them over an older seed', async () => {
+	const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })
+	const now = Date.now()
+
+	const page = (id: string, readAt: number) =>
+		h(QueryClientProvider, {
+			client,
+			children: h(RegionMap, {
+				election,
+				region,
+				contest,
+				entries: [],
+				aspect: 1,
+				seed: {
+					shapes: { type: 'FeatureCollection', features: [] },
+					rows: { data: [{ id, winner: null, detail: [] }], readAt },
+				},
+			}),
+		})
+
+	const previous = page('13121', now - 1000)
+	const view = render(previous)
+
+	expect(screen.getByText('Map ready: 13121')).toBeVisible()
+
+	view.rerender(page('13001', now))
+
+	expect(await screen.findByText('Map ready: 13001')).toBeVisible()
+
+	view.rerender(previous)
+
+	expect(screen.getByText('Map ready: 13001')).toBeVisible()
 })

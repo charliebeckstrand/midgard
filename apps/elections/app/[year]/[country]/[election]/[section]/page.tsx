@@ -9,6 +9,7 @@ import { readSection } from '@/server/params'
 import { ELECTION_SCOPE, readPreview } from '@/server/preview'
 import { electionResults } from '@/server/results'
 import { pageTitle } from '@/utilities/trail'
+import { regionPage } from './region-page'
 
 type Params = { params: Promise<SectionParams>; searchParams: SearchParams }
 
@@ -44,27 +45,20 @@ export async function generateMetadata({ params, searchParams }: Params): Promis
 	}
 }
 
-/**
- * The page of an office of an election, or the overview of a region. A layout
- * renders the view: the national map of the office, or the overview of the
- * region. The page holds the Drawer. A section with no race renders the
- * not-found page.
- */
+/** The overview of a region, or the Drawer for the national view of an office. */
 export default async function SectionPage({ params, searchParams }: Params) {
 	const section = await readSection(params)
 
 	const { election } = section
 
+	if (section.kind === 'region') return regionPage(election, section.region, null, searchParams)
+
 	const all = await electionResults(election)
 
-	const entries = all.flatMap((result) => result.entries)
-
-	const own =
-		section.kind === 'office'
-			? entries.filter((entry) => entry.contest.slug === section.contest.slug)
-			: entries.filter((entry) => entry.region.key === section.region.key)
-
-	if (own.length === 0) notFound()
+	if (
+		!all.some(({ contest, entries }) => contest.slug === section.contest.slug && entries.length > 0)
+	)
+		notFound()
 
 	const seed = await drawerSeed(election, all, searchParams)
 

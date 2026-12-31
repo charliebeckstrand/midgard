@@ -5,6 +5,7 @@ import type { Contest, Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
 import { readError } from '../../queries/read-error'
 import { useOfficeMap } from '../../queries/view-queries'
+import type { OfficeMapSeed } from '../../server/region'
 import { drawerStep } from '../../utilities/elections-url'
 import type { RaceEntry } from '../../utilities/results'
 import { SubregionMap } from '../race-detail/subregion-map'
@@ -19,6 +20,8 @@ export type RegionMapProps = {
 	entries: readonly RaceEntry[]
 	/** The ratio of the width to the height of the region, from `subregionAspect`. */
 	aspect: number
+	/** The page supplies the map of the initial office. */
+	seed?: OfficeMapSeed | null
 }
 
 /** The tallest that the map draws, in px, so a tall region does not fill the screen. */
@@ -32,14 +35,14 @@ const MAX_HEIGHT = 560
  * the vote of the office in each subregion, and a subregion opens nothing,
  * because the subregion can be in more than one district.
  *
- * The visible map loads the shapes and the votes together. The frame takes the ratio of the region, so it has
+ * Without a seed, the map loads the shapes and votes together. The frame takes the ratio of the region, so it has
  * its final size in the first paint, and it is never taller than
  * {@link MAX_HEIGHT}.
  */
-export function RegionMap({ election, contest, region, entries, aspect }: RegionMapProps) {
+export function RegionMap({ election, contest, region, entries, aspect, seed }: RegionMapProps) {
 	const go = useDrawerGo(election)
 
-	const read = useOfficeMap(election, region, contest)
+	const read = useOfficeMap(election, region, contest, seed)
 
 	const error = readError(read, read.data !== undefined)
 
@@ -58,6 +61,7 @@ export function RegionMap({ election, contest, region, entries, aspect }: Region
 				region={region}
 				whole
 				subregions={read.data}
+				shapes={seed?.shapes}
 				failed={error !== null}
 				aspectRatio={aspect}
 				onSubregion={

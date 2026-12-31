@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement as h } from 'react'
+import type { Seed } from 'shared/queries'
 import type { MapFeatureCollection } from 'ui/modules/map'
 import { expect, it, vi } from 'vitest'
 import { fetchSubregionShapes } from '../api/region-api'
@@ -36,7 +37,7 @@ const map = () =>
 it('reads only the missing outlines on Retry and draws the results it already has', async () => {
 	const retry = deferred<MapFeatureCollection>()
 
-	vi.mocked(fetchOfficeMap).mockResolvedValueOnce(rows)
+	vi.mocked(fetchOfficeMap).mockResolvedValueOnce({ data: rows, readAt: Date.now() })
 	vi.mocked(fetchSubregionShapes)
 		.mockRejectedValueOnce(new Error('Offline'))
 		.mockReturnValueOnce(retry.promise)
@@ -65,7 +66,7 @@ it('reads only the missing outlines on Retry and draws the results it already ha
 })
 
 it('keeps one Retry for the results until they load when both reads fail', async () => {
-	const retry = deferred<SubregionRow[]>()
+	const retry = deferred<Seed<SubregionRow[]>>()
 
 	vi.mocked(fetchOfficeMap)
 		.mockRejectedValueOnce(new Error('Offline'))
@@ -88,7 +89,7 @@ it('keeps one Retry for the results until they load when both reads fail', async
 
 	expect(screen.getByRole('alert')).toHaveTextContent('The map results did not load.')
 
-	retry.resolve(rows)
+	retry.resolve({ data: rows, readAt: Date.now() })
 
 	await screen.findByText('The map outlines did not load.')
 

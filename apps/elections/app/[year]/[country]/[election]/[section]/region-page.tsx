@@ -1,41 +1,40 @@
 import { notFound } from 'next/navigation'
-import type { ReactNode } from 'react'
+import { ElectionDrawer } from '@/components/election-drawer'
 import { ElectionViews, RegionOfficeView, RegionOverviewView } from '@/components/election-views'
-import type { SectionParams } from '@/server/params'
-import { readSection } from '@/server/params'
-import { regionOffices } from '@/server/region'
+import type { Region } from '@/elections/regions'
+import type { Contest, Election } from '@/elections/registry'
+import type { SearchParams } from '@/server/drawer'
+import { drawerSeed, readSearch } from '@/server/drawer'
+import { officeMapSeed, regionOffices } from '@/server/region'
 import { electionResults } from '@/server/results'
 import { subregionAspect } from '@/server/subregion-shapes'
 import { regionPath } from '@/utilities/elections-url'
 import { OVERVIEW, officeItems, pageTitle } from '@/utilities/trail'
 
 /**
- * The frame of a section of an election: an office, or a region. The layout of
- * the election renders the national map of an office, so an office passes its
- * page through.
- *
- * A region renders the view of each of its pages: the overview of the region
- * and each office with a race in the region. As in the layout of the election,
- * the view of the current page shows, and the other views stay mounted and
- * hidden, so a switch between the offices of the region shows a view that is
- * already rendered. The visible map reads its own county results. A page holds only its Drawer.
+ * The page knows the initial office. Keep all views together so an office
+ * switch can still show the next view without a navigation.
  */
-export default async function SectionLayout({
-	params,
-	children,
-}: {
-	params: Promise<SectionParams>
-	children: ReactNode
-}) {
-	const section = await readSection(params)
+export async function regionPage(
+	election: Election,
+	region: Region,
+	contest: Contest | null,
+	searchParams: SearchParams,
+) {
+	const all = await electionResults(election)
 
-	if (section.kind === 'office') return children
+	const offices = regionOffices(all, region)
 
-	const { election, region } = section
+	const selected = offices.find((office) => office.contest.slug === contest?.slug)
 
-	const offices = regionOffices(await electionResults(election), region)
+	if (offices.length === 0 || (contest !== null && !selected)) notFound()
 
-	if (offices.length === 0) notFound()
+	// A direct link to a Drawer spends the page's map budget on the Drawer.
+	const search = await readSearch(searchParams)
+
+	const map = selected && !search.get('region') ? await officeMapSeed(region, selected) : null
+
+	const seed = await drawerSeed(election, all, searchParams)
 
 	const aspect = subregionAspect(region)
 
@@ -58,6 +57,7 @@ export default async function SectionLayout({
 							region={region}
 							office={office}
 							aspect={aspect}
+							seed={office === selected ? map : null}
 						/>
 					),
 				},
@@ -76,7 +76,7 @@ export default async function SectionLayout({
 				views={views}
 			/>
 
-			{children}
+			<ElectionDrawer election={election} seed={seed} />
 		</>
 	)
 }

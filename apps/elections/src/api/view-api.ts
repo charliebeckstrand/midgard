@@ -1,7 +1,9 @@
 import { RequestError } from 'shared/auth'
+import type { Seed } from 'shared/queries'
 import type { Region } from '../elections/regions'
 import type { Contest, Election } from '../elections/registry'
 import { electionPath } from '../elections/registry'
+import { resultSeed } from '../utilities/result-read'
 import type { CallList, SubregionRow } from '../utilities/results'
 
 /** The calls of the overview, or null if the count ended since the page loaded. */
@@ -22,7 +24,7 @@ export async function fetchOfficeMap(
 	region: Region,
 	contest: Contest,
 	signal: AbortSignal,
-): Promise<SubregionRow[]> {
+): Promise<Seed<SubregionRow[]>> {
 	const response = await fetch(
 		`/api/elections${electionPath(election)}/maps/${region.key}/${contest.slug}`,
 		{ signal },
@@ -30,5 +32,5 @@ export async function fetchOfficeMap(
 
 	if (!response.ok) throw new RequestError('The map results did not load.', response.status)
 
-	return response.json()
+	return resultSeed(response, await response.json())
 }
