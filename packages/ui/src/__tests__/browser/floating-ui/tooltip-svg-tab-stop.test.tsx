@@ -1,20 +1,10 @@
-import {
-	afterAll,
-	afterEach,
-	beforeAll,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	onTestFinished,
-	vi,
-} from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/tooltip'
 import { tooltipBody } from '../../../components/tooltip/tooltip-body-loader'
 import { BarChart } from '../../../modules/chart'
 import { renderUI, screen, waitFor } from '../../helpers'
-import { tooltipLoad } from '../../mocks/tooltip-body-loader'
+import { holdTooltipLoad } from '../../mocks/tooltip-body-loader'
 import { pause } from '../helpers/wall-clock'
 
 /**
@@ -37,18 +27,9 @@ import { pause } from '../helpers/wall-clock'
  * Tab, which is when the focus dropped.
  */
 
-beforeEach(() => tooltipLoad.hold())
-
-// The last release leaves the module loaded for the files after this one.
-afterAll(async () => {
-	tooltipLoad.release()
-
-	await tooltipBody.load()
-})
-
 /** Releases the load of the tooltip state, and waits for the load and two frames. */
-async function releaseLoad() {
-	tooltipLoad.release()
+async function releaseLoad(release: () => void) {
+	release()
 
 	await tooltipBody.load()
 
@@ -87,7 +68,9 @@ afterEach(() => {
 describe('a tooltip on an SVG trigger (real browser)', () => {
 	beforeAll(() => page.viewport(960, 640))
 
-	it('adds no Tab stop between the controls around it', async () => {
+	it('adds no Tab stop between the controls around it', async ({ signal }) => {
+		const release = holdTooltipLoad()
+
 		renderUI(
 			<>
 				<button type="button">Before</button>
@@ -118,7 +101,8 @@ describe('a tooltip on an SVG trigger (real browser)', () => {
 
 		await userEvent.keyboard('{Tab}')
 
-		await releaseLoad()
+		signal.throwIfAborted()
+		await releaseLoad(release)
 
 		expect(focus.svg()).toEqual([])
 
@@ -134,7 +118,11 @@ describe('a tooltip on an SVG trigger (real browser)', () => {
 		expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
 	})
 
-	it('keeps the focus off body when Tab leaves a chart plot past its reference lines', async () => {
+	it('keeps the focus off body when Tab leaves a chart plot past its reference lines', async ({
+		signal,
+	}) => {
+		const release = holdTooltipLoad()
+
 		const { container } = renderUI(
 			<BarChart
 				aria-label="Revenue by month against a target and ceiling"
@@ -165,7 +153,8 @@ describe('a tooltip on an SVG trigger (real browser)', () => {
 
 		await waitFor(() => expect(document.activeElement).not.toBe(plot))
 
-		await releaseLoad()
+		signal.throwIfAborted()
+		await releaseLoad(release)
 
 		// On the bug, Tab went to the `<g>` of the first rule. The focus then
 		// dropped to body when the tooltip state took over the trigger.
@@ -180,7 +169,9 @@ describe('a tooltip on an SVG trigger (real browser)', () => {
 		expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
 	})
 
-	it('still reads the first keyboard focus on a trigger in a shadow root', async () => {
+	it('still reads the first keyboard focus on a trigger in a shadow root', async ({ signal }) => {
+		const release = holdTooltipLoad()
+
 		// In a shadow tree, the document gets the shadow host as the target of a
 		// focus and as its active element. The listeners and the replay of the
 		// intent must read the shadow root.
@@ -219,7 +210,8 @@ describe('a tooltip on an SVG trigger (real browser)', () => {
 
 		expect(host.shadowRoot?.activeElement).toBe(trigger)
 
-		await releaseLoad()
+		signal.throwIfAborted()
+		await releaseLoad(release)
 
 		expect(onOpenChange).toHaveBeenCalledWith(true)
 	})

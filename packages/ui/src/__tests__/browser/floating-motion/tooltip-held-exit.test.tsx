@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { afterAll, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../components/tooltip'
 import { tooltipBody } from '../../../components/tooltip/tooltip-body-loader'
 import { fireEvent, renderUI, screen, waitFor } from '../../helpers'
-import { tooltipLoad } from '../../mocks/tooltip-body-loader'
+import { holdTooltipLoad } from '../../mocks/tooltip-body-loader'
 
 /**
  * A prop that closes the tooltip often changes its content in the same render,
@@ -51,12 +51,6 @@ function CopyHint() {
 	)
 }
 
-afterAll(async () => {
-	tooltipLoad.release()
-
-	await tooltipBody.load()
-})
-
 describe.each([
 	{ mount: 'before the load', held: true },
 	{ mount: 'after the load', held: false },
@@ -64,11 +58,11 @@ describe.each([
 	'the exit of a Tooltip that mounts $mount and that a prop closes (real engine, real Motion)',
 	({ held }) => {
 		it.each(['Release', 'Disable'])('keeps the last open content (%s)', async (close) => {
-			if (held) tooltipLoad.hold()
+			const release = held ? holdTooltipLoad() : undefined
 
 			renderUI(<CopyHint />)
 
-			tooltipLoad.release()
+			release?.()
 
 			await tooltipBody.load()
 
