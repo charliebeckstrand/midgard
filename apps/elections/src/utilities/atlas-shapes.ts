@@ -72,11 +72,13 @@ export function ringsBounds(rings: readonly Ring[]): Bounds {
 		Number.NEGATIVE_INFINITY,
 	]
 
-	for (const [x = 0, y = 0] of rings.flat()) {
-		bounds[0] = Math.min(bounds[0], x)
-		bounds[1] = Math.min(bounds[1], y)
-		bounds[2] = Math.max(bounds[2], x)
-		bounds[3] = Math.max(bounds[3], y)
+	for (const ring of rings) {
+		for (const [x = 0, y = 0] of ring) {
+			bounds[0] = Math.min(bounds[0], x)
+			bounds[1] = Math.min(bounds[1], y)
+			bounds[2] = Math.max(bounds[2], x)
+			bounds[3] = Math.max(bounds[3], y)
+		}
 	}
 
 	return bounds

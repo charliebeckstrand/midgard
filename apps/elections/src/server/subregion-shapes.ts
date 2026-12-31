@@ -2,7 +2,7 @@ import type { MapFeatureCollection } from 'ui/modules/map'
 import type { Region } from '../elections/regions'
 import { boundsAspect, shapeBounds } from '../utilities/atlas-shapes'
 import { cacheByKey } from './cache-by-key'
-import { namedSubregions } from './subregion-features'
+import { namedSubregions, subregionFeatures } from './subregion-features'
 
 /**
  * The scale that rounds a coordinate: `100` keeps two decimals. The atlas is
@@ -11,6 +11,8 @@ import { namedSubregions } from './subregion-features'
  * the size of the shapes.
  */
 const PLACES = 100
+
+const round = (value: number) => Math.round(value * PLACES) / PLACES
 
 /** The key of a region across the countries. */
 export const regionKey = ({ country, id }: Region) => `${country}:${id}`
@@ -28,7 +30,7 @@ export const subregionShapes = cacheByKey(regionKey, (region: Region): string =>
 	}
 
 	return JSON.stringify(collection, (_key, value) =>
-		typeof value === 'number' ? Math.round(value * PLACES) / PLACES : value,
+		typeof value === 'number' ? round(value) : value,
 	)
 })
 
@@ -45,6 +47,11 @@ export function subregionCollection(region: Region): MapFeatureCollection {
  * atlas projects them. The map of the region takes it as its frame, so the
  * frame has its final size in the first paint, before the shapes load.
  */
-export const subregionAspect = cacheByKey(regionKey, (region: Region): number =>
-	boundsAspect(shapeBounds(subregionCollection(region))),
-)
+export const subregionAspect = cacheByKey(regionKey, (region: Region): number => {
+	const features = subregionFeatures(region.country, region.id)
+
+	// The order stays the same when rounded. Only the four limits need the precision of the JSON.
+	const [x0, y0, x1, y1] = shapeBounds({ type: 'FeatureCollection', features })
+
+	return boundsAspect([round(x0), round(y0), round(x1), round(y1)])
+})
