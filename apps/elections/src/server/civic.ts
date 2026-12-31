@@ -48,8 +48,12 @@ export async function fetchRace(id: number): Promise<CivicRead> {
 		return { ok: false, message: `civicAPI did not answer for race ${id} (${readCause(error)}).` }
 	}
 
-	if (!response.ok)
+	if (!response.ok) {
+		// Stop the body without a wait. A failure to cancel must not hide the HTTP status.
+		void response.body?.cancel().catch(() => undefined)
+
 		return { ok: false, message: `civicAPI answered ${response.status} for race ${id}.` }
+	}
 
 	let body: string
 
