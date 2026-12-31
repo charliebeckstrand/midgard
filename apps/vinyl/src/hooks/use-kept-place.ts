@@ -5,30 +5,67 @@ import { useLayoutEffect, useRef } from 'react'
 import type { GridHandle } from 'ui/modules/grid'
 import type { VinylRecord } from '../types'
 
-/**
- * The number of the first record in view, or `undefined` for none. The bar covers the records
- * that scroll under it, and in the list, the headers do too. A record that is more than half
- * covered is not in view.
- */
-function findFirstInView(page: HTMLElement): number | undefined {
+/** The bottom of the sticky controls above the records. */
+function visibleEdge(page: HTMLElement): number {
 	const bar = page.querySelector('[data-view="bar"]')
 
 	const list = page.querySelector('[data-view="list"]')
 
 	// A header sticks, and its row does not. A phone hides the headers, and their bottom is then 0.
-	const edge = Math.max(
+	return Math.max(
 		bar?.getBoundingClientRect().bottom ?? 0,
 		list?.getBoundingClientRect().top ?? 0,
 		list?.querySelector('th')?.getBoundingClientRect().bottom ?? 0,
 	)
+}
+
+/**
+ * The number of the first record in view, or `undefined` for none. The bar covers the records
+ * that scroll under it, and in the list, the headers do too. A record counts only when more
+ * than half of it clears the bar and headers.
+ */
+function findFirstInView(page: HTMLElement): number | undefined {
+	const edge = visibleEdge(page)
 
 	const rows = page.querySelectorAll<HTMLElement>('[data-row-index]')
 
-	const first = Array.from(rows).find((row) => {
+	const start = rows[0]
+
+	if (!start) return
+
+	// At the start of a collection one measurement is enough.
+	const box = start.getBoundingClientRect()
+
+	if ((box.top + box.bottom) / 2 > edge) return Number(start.dataset.rowIndex)
+
+	// The tops are in row order, but two cards in one wall row can have
+	// different heights. Find the first row that starts below the edge.
+	let low = 1
+	let high = rows.length
+
+	while (low < high) {
+		const middle = Math.floor((low + high) / 2)
+
+		if (rows.item(middle).getBoundingClientRect().top <= edge) low = middle + 1
+		else high = middle
+	}
+
+	let first = rows[low]
+	let rowTop: number | undefined
+
+	// Only the preceding row can straddle the edge. Check every card in
+	// it, keeping the earliest one with more than half its height visible.
+	for (let index = low - 1; index > 0; index--) {
+		const row = rows.item(index)
+
 		const { top, bottom } = row.getBoundingClientRect()
 
-		return (top + bottom) / 2 > edge
-	})
+		if (rowTop !== undefined && top < rowTop) break
+
+		rowTop = top
+
+		if ((top + bottom) / 2 > edge) first = row
+	}
 
 	return first && Number(first.dataset.rowIndex)
 }
