@@ -311,8 +311,14 @@ On a phone, it fills the width between its insets, and from `sm` it stops at the
 Its height travels to each new height of its content (`height="fit"`).
 
 The Drawer shows a race from the national results at once, and reads the race for its counties and its times.
-When that read fails, an alert under the view switch says so, and its Retry button reads the race again.
+When the first read fails, an alert under the view switch says so, and its Retry button reads the race again.
 The county map then stops its pulse.
+
+If a refresh fails, the Drawer keeps the results and shows an amber warning with Retry.
+A race shows the time of its last source update in the zone of the region.
+A county overview has no single update time for its races.
+The warning stays during a retry and clears when the read succeeds.
+
 On the map in the Drawer and on the page of an office in a state, Retry reads the outlines again if they did not load.
 It keeps the results that already loaded.
 If both reads fail, the map offers Retry for the results first and then for the outlines.

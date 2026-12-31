@@ -40,7 +40,7 @@ import { MapSearch } from '../map-search'
 import { OfficeCard } from '../office-card'
 import { RaceCard } from '../race-card'
 import type { SubregionMapSeed } from '../race-detail'
-import { RaceDetail, RaceFooter } from '../race-detail'
+import { RaceAlert, RaceDetail, RaceFooter } from '../race-detail'
 import type { SubregionMapProps } from '../race-detail/subregion-map'
 import { usePreloadSubregionMap } from '../race-detail/use-preload-subregion-map'
 import { useBackToSearch } from '../race-search'
@@ -344,7 +344,10 @@ function raceView(
 				subregion === undefined ? (
 					<CandidatePlaceholders count={entry.candidates.length} />
 				) : (
-					<CandidateList candidates={subregion.candidates} detail />
+					<Stack gap="lg">
+						<RaceAlert entry={entry} race={race} error={error} />
+						<CandidateList candidates={subregion.candidates} detail />
+					</Stack>
 				),
 			footer:
 				subregion === undefined ? (
@@ -368,7 +371,7 @@ function raceView(
 					level={level}
 					regions={race?.subregions}
 					onRegion={onSubregion}
-					disabled={error !== null}
+					disabled={race === undefined && error !== null}
 				/>
 			) : (
 				<SearchBarInput
@@ -504,7 +507,7 @@ function usePlace(
 			race?.subregions.find((place) => place.id === id)?.name ??
 			cachedSubregionName(client, election.country, id),
 		results: read.data,
-		error: readError(read, read.data !== undefined),
+		error: readError(read, read.isSuccess),
 	}
 }
 
@@ -588,7 +591,7 @@ export function ElectionDrawer({ election, seed }: ElectionDrawerProps) {
 
 	const race = read.data?.id === entry?.raceId ? read.data : undefined
 
-	const error = readError(read, race !== undefined)
+	const error = readError(read, race !== undefined && read.isSuccess)
 
 	const place = usePlace(election, step, seed, read.data)
 
