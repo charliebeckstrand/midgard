@@ -5,6 +5,7 @@ import { cn } from 'ui/core'
 import { Rating } from 'ui/rating'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
+import { useCoversInView } from '../../hooks/use-covers-in-view'
 import type { CollectionSettings, ColumnId } from '../../utilities/collection-settings'
 import { useCollectionSettings } from '../collection-settings'
 import { PhonePicture } from '../phone-picture'
@@ -20,16 +21,20 @@ const GROUP = 16
 export function PhoneList(props: PhoneListProps) {
 	const { settings } = useCollectionSettings()
 
+	const list = useRef<HTMLElement>(null)
+	const isEager = useCoversInView(list, 'list')
+
 	const selected = new Set(props.selection?.picked.map(({ id }) => id))
 
 	return (
-		<section aria-label="Records" className="px-6">
+		<section ref={list} aria-label="Records" className="px-6">
 			{Array.from({ length: Math.ceil(props.records.length / GROUP) }, (_, group) => {
 				const start = group * GROUP
 				return (
 					<Rows
 						key={props.records[start]?.id}
 						{...props}
+						isEager={isEager}
 						settings={settings}
 						start={start}
 						selected={selected}
@@ -51,14 +56,16 @@ function Rows({
 	onOpen,
 	start,
 	selected,
+	isEager,
 	settings,
 }: PhoneListProps & {
+	isEager: ReturnType<typeof useCoversInView>
 	settings: CollectionSettings
 	start: number
 	selected: ReadonlySet<string>
 }) {
 	const group = useRef<HTMLDivElement>(null)
-	const near = useInView(group, { margin: '900px 0px' })
+	const near = useInView(group, { margin: '900px 0px', initial: isEager(start, start + GROUP - 1) })
 	const draw = start === 0 || near
 	const { hidden, pins, picture, coverSize } = settings
 	const shows = (id: ColumnId) => !hidden.includes(id) || (pins[id] ?? 'none') !== 'none'
@@ -116,7 +123,12 @@ function Rows({
 												{ sm: 'size-10', md: 'size-15', lg: 'size-20' }[coverSize],
 											)}
 										>
-											<PhonePicture record={record} picture={picture} picked={picked} />
+											<PhonePicture
+												eager={isEager(index)}
+												record={record}
+												picture={picture}
+												picked={picked}
+											/>
 										</span>
 									) : (
 										picked !== undefined && <PickMark picked={picked} className="size-5 shrink-0" />

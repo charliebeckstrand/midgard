@@ -68,7 +68,8 @@ CSS shows the phone list below 40rem and the Grid on wide screens (`src/componen
 After hydration, React removes the hidden list.
 On a phone, the list scrolls with the page like the wall, so a tap on the status bar can return to the top.
 Each record keeps its button, accessible name, and space on the page (`src/components/collection/phone-list.tsx`).
-The first group and those near the screen draw their pictures, text, and stars.
+The server draws the first group and the groups in view at the last scroll, including their pictures, text, and stars.
+After hydration, the list also draws groups near the screen.
 The page names the views "Grid" and "List", and the cookie of the settings names them `wall` and `list`.
 An older cookie names the list `grid`.
 The setting "Show as" picks what the two views show of each record: its cover, or [the disc itself](#the-drawing-of-a-record).
@@ -78,9 +79,10 @@ A record with no stars has two lines.
 The first record in view stays in view when the user changes the view (`src/hooks/use-kept-place.ts`).
 A binary search finds the row at the sticky bar, then the page checks each card in that row because their heights can differ.
 The covers that the reader last had in view load before the others, because a page that loads again opens at the same scroll (`src/hooks/use-covers-in-view.tsx`).
-At the end of a scroll, the wall uses a binary search to find the bottom of the view and checks the rows back to the top of the screen.
+At the end of a scroll, the wall or phone list uses a binary search to find the bottom of the view.
+It checks the rows back to the top of the screen.
 A cookie holds their place, so the server can name them.
-With no cookie, the first covers of the wall load before the others.
+With no cookie, the first covers load before the others.
 The drawer of a record loads in idle time.
 On wide screens the Grid does too.
 A press on a record starts the load of the drawer as soon as the finger touches the wall or the list.
