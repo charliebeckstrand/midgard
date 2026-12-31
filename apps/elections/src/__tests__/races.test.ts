@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CivicUnavailable } from '../server/civic'
 import { nationalRace, race } from '../server/races'
+import acre from './fixtures/br-ac-governor-runoff.json'
 import gaSenate from './fixtures/ga-senate.json'
+import governors from './fixtures/governors.json'
 import house from './fixtures/house.json'
 import runoff from './fixtures/la-05-runoff.json'
+import sixth from './fixtures/la-06-runoff.json'
 import senate from './fixtures/senate.json'
 
 // Next keeps the shortest life of all the `cacheLife` calls in one cache scope.
@@ -79,6 +82,41 @@ describe('nationalRace', () => {
 		expect(read.regions.find((region) => region.key === 'la-05')?.raceId).toBe(192000)
 
 		expect(cacheLife).toHaveBeenCalledOnce()
+	})
+
+	it.each([
+		['another district in the same state', sixth],
+		['a list instead of a state code', { ...runoff, province: ['LA'] }],
+		['an invalid state prefix', { ...runoff, province: 'BR-LA' }],
+		['no district', { ...runoff, district: null }],
+		['a different state for the same district', { ...runoff, province: 'GA' }],
+		['a district with an extra segment', { ...runoff, district: 'LA-05-extra' }],
+	])('rejects a House runoff with %s', async (_, answer) => {
+		stubCivic(async (url) => Response.json(String(url).endsWith('/192000') ? answer : house))
+
+		await expect(nationalRace(87524, { 'la-05': 192000 })).rejects.toThrow(
+			'Runoff 192000 does not match region la-05.',
+		)
+
+		expect(cacheLife).not.toHaveBeenCalled()
+	})
+
+	it('rejects a state runoff that names a district', async () => {
+		stubCivic(async (url) => Response.json(String(url).endsWith('/192000') ? runoff : senate))
+
+		await expect(nationalRace(87528, { la: 192000 })).rejects.toThrow(
+			'Runoff 192000 does not match region la.',
+		)
+	})
+
+	it('distinguishes Maranhão from Massachusetts when both use ma', async () => {
+		const brazil = { ...acre, province: 'BR-MA', region_results: {} }
+
+		stubCivic(async (url) => Response.json(String(url).endsWith('/162820') ? brazil : governors))
+
+		await expect(nationalRace(87535, { ma: 162820 })).rejects.toThrow(
+			'Runoff 162820 does not match the country of race 87535.',
+		)
 	})
 
 	// Without the runoff, the national race would show the first round as the result.

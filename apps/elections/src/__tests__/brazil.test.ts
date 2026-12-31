@@ -5,7 +5,7 @@ import { BR_READER } from '../countries/br/reader'
 import { findRegion, findRegionBySlug } from '../elections/regions'
 import type { Contest } from '../elections/registry'
 import { findContest, findElection } from '../elections/registry'
-import { race } from '../server/races'
+import { nationalRace, race } from '../server/races'
 import { CivicShapeError } from '../server/readers/fields'
 import { contestResult } from '../server/results'
 import { subregionNames } from '../server/subregion-names'
@@ -282,6 +282,12 @@ describe('the results of Brazil', () => {
 		expect(national.updated).toBe(updated)
 
 		expect(national.parties.map(({ seats }) => seats)).toEqual([2, 1, 1])
+	})
+
+	it('rejects the runoff of Acre for Rio de Janeiro', async () => {
+		await expect(nationalRace(131009, { rj: 162820 })).rejects.toThrow(
+			'Runoff 162820 does not match region rj.',
+		)
 	})
 
 	it('gives a governor the result of the runoff, and one seat', async () => {

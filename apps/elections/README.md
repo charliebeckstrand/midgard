@@ -49,6 +49,10 @@ The runoffs start with the national race and have their own reads.
 
 A runoff is a race of its own in civicAPI.
 The registry names the runoff of each region that has one (`runoffs`).
+The country of the runoff must match the country of the national race.
+The state and the full district code must agree with the key in the registry.
+A runoff for the whole state must have no district.
+
 The region keeps the first round and takes its votes, winners, counties and times from the runoff.
 The national totals can already include a call for the region.
 The app removes the seats of the previous winners before it counts the seats of the runoff winners (`src/server/runoffs.ts`).
