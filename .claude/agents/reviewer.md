@@ -31,7 +31,7 @@ Do not fix, praise, or restate the diff.
 2.1 The caller gives:
 
 - the base ref, such as `origin/main`;
-- the title, the path of the description up to its `## Review` section, and the path of that section;
+- the path of the file with the title and the full description;
 - an output path, or no path when the caller reads the return only.
 
 2.2 In a later round, the caller also gives the head of the last review and the findings of that round, in the form of §4.
@@ -40,10 +40,8 @@ A merge of the base brings in commits that are not part of the change.
 Read the new commits with `git log <base>..HEAD` and `git diff <base>...HEAD`.
 Skip each file that only the base changed.
 
-2.3 Read the file of the `## Review` section only after you have your own findings.
-Then use it as `.claude/skills/review/rules.md` §3.2 and §3.3 tell, as the `Claude review` workflow does.
-Never read a note or the reasoning of the author.
-The caller does not give them, so that the claims of the author do not steer the review.
+2.3 Judge the change from the code and tests.
+Keep the private notes of the author out of the review.
 
 ## 3. Method
 
@@ -63,10 +61,7 @@ Read the names of the tests first, and read a test body only for a finding that 
 A test that passes on the base too does not prove the change (`workflow` skill, §1.1).
 
 3.5 Do each check of the "Always check" list of `.claude/skills/review/rules.md` §2.5.
-Before you read the `## Review` section, list each choice of the diff, as §3.1 of that file defines it.
-Then read the file of the section (§2.3), and check the description by `.claude/skills/review/rules.md` §3.
-Compare your list with the Decided items and with the comments at the code.
-Test each statement of the section as §2.5 of that file tells for the description, and trace each branch that the statement covers.
+Check the full description by §3 of that file.
 
 3.6 Challenge each finding before you report it (CLAUDE.md §1.5).
 A behavior claim cites the `path:line` that does it, not an inference from a name.

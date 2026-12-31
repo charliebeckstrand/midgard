@@ -9,7 +9,7 @@ When a skill disagrees with this file, [CONVENTIONS.md](CONVENTIONS.md), [STE.md
 When a second component needs a behavior that one component holds, follow [CONVENTIONS.md](CONVENTIONS.md) §3.10.
 
 1.2 Solve only the stated problem; surface adjacent issues.
-Name each adjacent issue in your reply, and in the description of the pull request, outside its `## Review` section.
+Name each adjacent issue in your reply, and in the description of the pull request.
 
 1.3 Flag irreversible actions; perform only on instruction.
 
