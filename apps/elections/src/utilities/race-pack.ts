@@ -45,21 +45,31 @@ export function packRace(race: Race): PackedRace {
 
 /** The race of a {@link packRace}, with the candidates of each subregion in full. */
 export function unpackRace(race: PackedRace): Race {
-	const unpack = (packed: SubregionTally | Candidate): Candidate[] => {
-		if (!Array.isArray(packed)) return [packed]
+	const unpack = (tallies: (SubregionTally | Candidate)[]): Candidate[] => {
+		const candidates: Candidate[] = []
 
-		const [index, votes, percent, winner] = packed
+		for (const tally of tallies) {
+			if (!Array.isArray(tally)) {
+				candidates.push(tally)
 
-		const held = race.candidates[index]
+				continue
+			}
 
-		return held === undefined ? [] : [{ ...held, votes, percent, winner }]
+			const [index, votes, percent, winner] = tally
+
+			const held = race.candidates[index]
+
+			if (held !== undefined) candidates.push({ ...held, votes, percent, winner })
+		}
+
+		return candidates
 	}
 
 	return {
 		...race,
 		subregions: race.subregions.map((subregion) => ({
 			...subregion,
-			candidates: subregion.candidates.flatMap(unpack),
+			candidates: unpack(subregion.candidates),
 		})),
 	}
 }
