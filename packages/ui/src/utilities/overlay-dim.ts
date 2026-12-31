@@ -1,3 +1,4 @@
+import { mix } from 'motion'
 import type { Playing } from './motion-clock'
 import { play } from './motion-clock'
 
@@ -20,8 +21,25 @@ export type OverlayDim = {
 	rest: () => void
 }
 
+/**
+ * Match the blur of the page during the slide. A change of opacity alone
+ * shows the sharp page through a copy with the full blur. Read the color
+ * and blur from the recipe so the fill follows the mode of the reader.
+ */
+function openingFrames(scrim: HTMLElement, shares: readonly number[]): Keyframe[] {
+	const { backgroundColor, backdropFilter } = getComputedStyle(scrim)
+
+	const blur = backdropFilter === 'none' ? null : mix('blur(0px)', backdropFilter)
+
+	return shares.map((share) => ({
+		backgroundColor: `color-mix(in srgb, ${backgroundColor} ${share * 100}%, transparent)`,
+		backdropFilter: blur?.(share) ?? 'none',
+		opacity: 1,
+	}))
+}
+
 /** Creates the dim of an overlay that paints a scrim. @internal */
-export function createScrimDim(scrim: HTMLElement): OverlayDim {
+export function createScrimDim(scrim: HTMLElement, deferred = false): OverlayDim {
 	const { style } = scrim
 
 	let playing: Playing | null = null
@@ -43,7 +61,7 @@ export function createScrimDim(scrim: HTMLElement): OverlayDim {
 
 			playing = play(
 				scrim,
-				shares.map((share) => ({ opacity: share })),
+				deferred ? openingFrames(scrim, shares) : shares.map((share) => ({ opacity: share })),
 				duration,
 			)
 		},

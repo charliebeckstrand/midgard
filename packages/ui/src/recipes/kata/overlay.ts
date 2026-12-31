@@ -3,8 +3,8 @@
  * box of the overlay, on the `overlay` rung of the stacking order. The
  * `scoped` axis picks the viewport or a container as its box. The `backdrop`
  * slot is the scrim of an overlay in a container. Its `surface` axis sets the
- * fill: a glass panel takes a denser scrim. An overlay fixed to the viewport
- * paints no scrim. It dims the page itself (`core/overlay/base.ts`).
+ * fill: a glass panel takes a denser scrim. After a deferred entry, a viewport
+ * overlay dims the page itself (`core/overlay/base.ts`).
  */
 import { defineKata } from '../../core/recipe'
 import { omote, sou, ugoki } from '../kiso'

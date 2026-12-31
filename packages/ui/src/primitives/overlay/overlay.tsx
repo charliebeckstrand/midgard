@@ -17,8 +17,11 @@ import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
 import { CLOSED_OVERLAY_ATTRIBUTE } from '../../core/overlay/base'
 import { useHydrated } from '../../hooks/use-hydrated'
+import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-motion'
 import { useScrollLock } from '../../hooks/use-scroll-lock'
+import { useStableEvent } from '../../hooks/use-stable-event'
 import { k } from '../../recipes/kata/overlay'
+import { isCoveredByOverlay, subscribeLayers } from '../../utilities/layer-stack'
 import type { OverlayDim } from '../../utilities/overlay-dim'
 import { createScrimDim } from '../../utilities/overlay-dim'
 import type { PageDimHandle } from '../../utilities/page-dim'
@@ -68,6 +71,8 @@ export type OverlayProps = {
 	 * overlay paints none. With no ref, it is whole while the overlay is on screen.
 	 */
 	dimRef?: Ref<OverlayDim | null>
+	/** Use the scrim until the panel arrives. */
+	deferPageDim?: boolean
 	/**
 	 * How the box of an overlay fixed to the viewport follows the on-screen
 	 * keyboard of a field in it. `follow` fits the box to the keyboard as it
@@ -204,7 +209,8 @@ export type OverlayProps = {
  * An overlay fixed to the viewport dims the page itself, with a `filter` on
  * the elements of the page outside its box, and a layer of the same strength
  * over the fill of `<body>` (`core/overlay/base.ts`). Its
- * backdrop paints nothing. On iOS Chrome, a scrim did not cover the band that
+ * backdrop can paint a scrim until the panel arrives. On iOS Chrome, a
+ * scrim did not cover the band that
  * the on-screen keyboard uncovers as it moves, for one or two frames. The
  * filter is a part of the page, so the band shows dim too. An overlay that the server
  * painted open keeps its scrim until its exit completes, so the server paint
@@ -233,6 +239,7 @@ export function Overlay({
 	dismissOnBackdrop = true,
 	surface = 'flat',
 	dimRef,
+	deferPageDim = false,
 	keyboard = 'follow',
 	children,
 	container: containerProp,
@@ -268,8 +275,6 @@ export function Overlay({
 
 	const backdropRef = useRef<HTMLDivElement>(null)
 
-	const setPanel = useComposedRefs<HTMLDivElement>(setFloating, containerRef, ref)
-
 	// An overlay that opens in the content counts as a part of this one.
 	const getNode = useCallback(() => containerRef.current, [])
 
@@ -282,8 +287,15 @@ export function Overlay({
 
 	if (open && !present) setPresent(true)
 
-	// An overlay fixed to the viewport dims the page, in place of a scrim.
-	const { dims, settle, getDim } = usePageDim(floating, open, backdrop && !scoped, surface)
+	const { dims, settle, getDim, takePage, mount } = usePageDim(
+		floating,
+		open,
+		backdrop && !scoped,
+		surface,
+		deferPageDim,
+	)
+
+	const setPanel = useComposedRefs<HTMLDivElement>(setFloating, mount, containerRef, ref)
 
 	useScrollLock(present && !scoped && modal)
 
@@ -325,11 +337,35 @@ export function Overlay({
 		close: () => onOpenChange(false),
 	})
 
+	const scrimRef = useRef<OverlayDim | null>(null)
+
+	useLayoutEffect(() => {
+		const scrim = backdropRef.current
+
+		if (!floating || !backdrop || dims || !scrim) return
+
+		const dim = createScrimDim(scrim, takePage != null)
+
+		scrimRef.current = dim
+
+		// Two overlays must share one page dim, even when the second
+		// opens before the first slide ends.
+		const unsubscribe =
+			takePage &&
+			subscribeLayers(() => {
+				if (isCoveredByOverlay(floating)) takePage()
+			})
+
+		return () => {
+			unsubscribe?.()
+			dim.rest()
+			scrimRef.current = null
+		}
+	}, [floating, backdrop, dims, takePage])
+
 	// The panel moves the dim of the page, or the scrim of an overlay that paints one.
 	useImperativeHandle<OverlayDim | null, OverlayDim>(dimRef, () => {
-		const scrim = floating && backdrop && !dims ? backdropRef.current : null
-
-		const dim = scrim ? createScrimDim(scrim) : getDim()
+		const dim = floating && backdrop && !dims ? scrimRef.current : getDim()
 
 		return {
 			hold: (share) => dim?.hold(share),
@@ -338,10 +374,12 @@ export function Overlay({
 			rest: () => {
 				dim?.rest()
 
+				takePage?.()
+
 				arrive()
 			},
 		}
-	}, [floating, backdrop, dims, getDim, arrive])
+	}, [floating, backdrop, dims, getDim, arrive, takePage])
 
 	// The overlay absorbs the second tap of the double tap that opened it.
 	const absorb = useOverlayAbsorb(open)
@@ -516,8 +554,9 @@ export function Overlay({
  * exit completes, so the page that the server painted does not change at
  * hydration. `settle` ends this, at the end of the exit.
  *
- * @returns Whether the overlay dims the page, the call for the end of its exit, and
- * the dim.
+ * A filter on a large page can take a full paint before the first step of
+ * the slide. For a deferred entry, `takePage` replaces the scrim with the
+ * page dim in one commit at arrival. The exit keeps that dim until it ends.
  * @internal
  */
 function usePageDim(
@@ -525,12 +564,31 @@ function usePageDim(
 	open: boolean,
 	active: boolean,
 	surface: 'flat' | 'glass',
-): { dims: boolean; settle: () => void; getDim: () => OverlayDim | null } {
+	defer: boolean,
+) {
 	const hydrated = useHydrated()
 
-	const [restored, setRestored] = useState(open && !hydrated)
+	const readReducedMotion = usePrefersReducedMotionReader()
 
-	const dims = active && !restored
+	const [phase, setPhase] = useState<'restored' | 'pending' | 'scrim' | 'page'>(
+		open && !hydrated ? 'restored' : 'pending',
+	)
+
+	// Choose once, when the box mounts. A change of the motion setting must
+	// not move a dim in progress. A scrim over a page that another overlay
+	// dims would dim that page twice.
+	const mount = useStableEvent((node: HTMLElement | null) => {
+		if (!node || !defer || phase !== 'pending') return
+
+		// A second overlay can mount in this commit, before it marks the page.
+		const alone = node.ownerDocument.querySelectorAll('[data-slot="overlay"]').length === 1
+
+		setPhase(active && alone && !readReducedMotion() ? 'scrim' : 'page')
+	})
+
+	const dims = active && phase !== 'restored' && phase !== 'scrim'
+
+	const takePage = useCallback(() => setPhase('page'), [])
 
 	const currentSurface = useEffectEvent(() => surface)
 
@@ -556,7 +614,13 @@ function usePageDim(
 
 	const getDim = useCallback(() => handleRef.current, [])
 
-	return { dims, settle: () => setRestored(false), getDim }
+	return {
+		dims,
+		mount,
+		settle: () => setPhase('pending'),
+		getDim,
+		takePage: phase === 'scrim' ? takePage : undefined,
+	}
 }
 
 /**

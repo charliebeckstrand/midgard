@@ -106,6 +106,8 @@ A press on a record starts the load of the drawer as soon as the finger touches 
 Only the click opens the record, so a scroll or a long press does not open it.
 When the reader opens a record, the drawer can show it as soon as its code is ready.
 It need not wait for Next to update the address.
+The record drawer uses `deferPageDim` so that the first step of the slide does not wait for a paint of the collection.
+The edit drawer keeps the usual dim for the keyboard.
 When that step ends, the drawer follows the latest address.
 A page that starts in the Grid, or with an open record, loads the code that it needs at once.
 `src/utilities/record-sort.ts` sorts the records for both, and a record with no value for the sort comes last.

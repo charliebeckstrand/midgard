@@ -36,6 +36,13 @@ export type DrawerPanelProps = Omit<DrawerPanelVariants, 'surface' | 'height'> &
 		'children' | 'onAnimationStart' | 'onDrag' | 'onDragStart' | 'onDragEnd'
 	> & {
 		/**
+		 * On a large page, use the backdrop for the slide in. The page takes the
+		 * dim when the drawer arrives. Use this only for a drawer that does not
+		 * open the keyboard on entry. Reduced motion keeps the usual dim.
+		 * @defaultValue false
+		 */
+		deferPageDim?: boolean
+		/**
 		 * Fires when the panel has finished arriving: it is docked, at rest, and covering
 		 * whatever it covers.
 		 *

@@ -32,6 +32,22 @@ function countTurns(dims: readonly number[]) {
 }
 
 describe('Drawer swipe under reduced motion', () => {
+	it('dims the page from the start even when the drawer defers the dim for a slide', async () => {
+		const page = attach(document.createElement('main'))
+
+		renderUI(
+			<Drawer defaultOpen>
+				<DrawerPanel height="half" deferPageDim>
+					<DrawerTitle>Swipe</DrawerTitle>
+				</DrawerPanel>
+			</Drawer>,
+		)
+
+		expect(page).toHaveAttribute('data-page-dim', 'flat')
+
+		await waitForOverlayRest(getSlot(document, 'drawer'))
+	})
+
 	it('follows the finger, and lands at once after the release', async () => {
 		renderUI(
 			<Drawer defaultOpen>
