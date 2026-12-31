@@ -10,10 +10,12 @@ type Context = { params: Promise<ElectionParams> }
  * a page: Messages shows no link preview for a page over 1 MB. Thus the browser
  * asks for the races of each election here when the search opens.
  */
-export async function GET(_request: Request, { params }: Context) {
+export async function GET(request: Request, { params }: Context) {
 	const { year, country, election: slug } = await params
 
 	const election = findElection(year, country, slug)
+
+	request.signal.throwIfAborted()
 
 	return election === undefined
 		? Response.json({ message: 'Unknown election' }, { status: 404 })

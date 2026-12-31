@@ -15,6 +15,8 @@ export async function GET(request: Request, { params }: Context) {
 	if (election === undefined || !COUNTRIES[election.country].times)
 		return Response.json({ message: 'Unknown election or no call times' }, { status: 404 })
 
+	request.signal.throwIfAborted()
+
 	const results = await electionResults(election)
 
 	// The count can end between the page and its request for calls.

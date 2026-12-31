@@ -1,6 +1,8 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { GET as calls } from '../../app/api/elections/[year]/[country]/[election]/calls/route'
 import { GET as map } from '../../app/api/elections/[year]/[country]/[election]/maps/[region]/[office]/route'
+import { GET as detail } from '../../app/api/elections/[year]/[country]/[election]/races/[id]/route'
+import { GET as races } from '../../app/api/elections/[year]/[country]/[election]/races/route'
 import { GET as county } from '../../app/api/elections/[year]/[country]/[election]/regions/[region]/[subregion]/route'
 import { US_READER } from '../countries/us/reader'
 import { CivicUnavailable } from '../server/civic'
@@ -121,12 +123,42 @@ it('starts no more districts after the browser cancels a map', async () => {
 	expect(race).toHaveBeenCalledOnce()
 })
 
-it('reads no call times after the browser cancels the overview', async () => {
-	const cancelled = new Request(request, { signal: AbortSignal.abort() })
+it.each([
+	['the overview', calls],
+	['a map', map],
+	['the search', races],
+	['a race', detail],
+] as const)(
+	'starts no reads for %s if the browser already cancelled the request',
+	async (_, read) => {
+		const cancelled = new Request(request, { signal: AbortSignal.abort() })
+		const route = { ...params, region: 'ga', office: 'senate', id: '87087' }
 
-	await expect(calls(cancelled, { params: Promise.resolve(params) })).rejects.toMatchObject({
-		name: 'AbortError',
+		await expect(read(cancelled, { params: Promise.resolve(route) })).rejects.toMatchObject({
+			name: 'AbortError',
+		})
+
+		expect(nationalRace).not.toHaveBeenCalled()
+
+		expect(race).not.toHaveBeenCalled()
+	},
+)
+
+it('skips race detail if the browser cancels while the route checks the race ID', async () => {
+	const controller = new AbortController()
+	const pending = new Request(request, { signal: controller.signal })
+
+	vi.mocked(nationalRace).mockImplementationOnce(async () => {
+		controller.abort()
+
+		return senateResult
 	})
+
+	await expect(
+		detail(pending, { params: Promise.resolve({ ...params, id: '87087' }) }),
+	).rejects.toMatchObject({ name: 'AbortError' })
+
+	expect(nationalRace).toHaveBeenCalled()
 
 	expect(race).not.toHaveBeenCalled()
 })
