@@ -57,7 +57,13 @@ export function FactList({ facts, shortTerms, pad, square }: FactListProps) {
 				style={pad === undefined ? undefined : ({ '--ui-pair-y': `${pad}px` } as CSSProperties)}
 			>
 				{facts.map(([term, value]) => [
-					<DescriptionTerm key={term}>{term}</DescriptionTerm>,
+					// Match the line to the small Listbox, even with a barcode hint below it.
+					<DescriptionTerm
+						key={term}
+						className={term === 'Pressing' ? '*:self-start *:leading-8' : undefined}
+					>
+						{term}
+					</DescriptionTerm>,
 					<DescriptionDetails key={`${term}-value`}>{value}</DescriptionDetails>,
 				])}
 			</DescriptionList>
