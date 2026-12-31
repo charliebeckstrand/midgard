@@ -144,6 +144,29 @@ it.each([
 	},
 )
 
+it.each(['x', '0', '-1', '87087.5', '87087.0', '87087e0', '0x1542f', '9007199254740992'])(
+	'rejects race ID %s before any result read',
+	async (id) => {
+		const response = await detail(request, { params: Promise.resolve({ ...params, id }) })
+
+		expect(response.status).toBe(404)
+
+		expect(await response.json()).toEqual({ message: 'Unknown race' })
+
+		expect(nationalRace).not.toHaveBeenCalled()
+
+		expect(race).not.toHaveBeenCalled()
+	},
+)
+
+it('accepts a decimal race ID with a leading zero', async () => {
+	const response = await detail(request, { params: Promise.resolve({ ...params, id: '087087' }) })
+
+	expect(response.status).toBe(200)
+
+	expect(race).toHaveBeenCalledExactlyOnceWith(87087)
+})
+
 it('skips race detail if the browser cancels while the route checks the race ID', async () => {
 	const controller = new AbortController()
 	const pending = new Request(request, { signal: controller.signal })

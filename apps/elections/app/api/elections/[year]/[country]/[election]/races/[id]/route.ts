@@ -20,7 +20,13 @@ export async function GET(request: Request, { params }: Context) {
 
 	request.signal.throwIfAborted()
 
-	if (election === undefined || !(await isKnownRace(election, raceId))) {
+	if (
+		election === undefined ||
+		!/^\d+$/.test(id) ||
+		!Number.isSafeInteger(raceId) ||
+		raceId < 1 ||
+		!(await isKnownRace(election, raceId))
+	) {
 		return Response.json({ message: 'Unknown race' }, { status: 404 })
 	}
 
