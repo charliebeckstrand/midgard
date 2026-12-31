@@ -74,17 +74,15 @@ function Rows({
 	const artists = shows('artist')
 	const ratings = shows('rating')
 
-	const rowClass = (rated: boolean) =>
+	const rowClass = (rated: boolean, startsSection: boolean) =>
 		cn(
 			FOCUS_RING,
-			'flex w-full scroll-mt-24 scroll-mb-14 cursor-pointer items-center rounded-none border-zinc-950/5 border-b text-start text-sm leading-5 dark:border-white/10',
+			'flex w-full scroll-mt-24 scroll-mb-14 cursor-pointer items-center rounded-none border-zinc-950/5 text-start text-sm leading-5 dark:border-white/10',
+			!startsSection && 'border-t',
 			// One line per field and room above and below the picture.
 			artists && rated ? 'h-[5.1875rem]' : artists || rated ? 'h-16' : 'h-11',
 			covers && { sm: 'min-h-14', md: 'min-h-19', lg: 'min-h-24' }[coverSize],
 		)
-
-	const withStars = rowClass(true)
-	const withoutStars = rowClass(false)
 
 	return (
 		<div ref={group}>
@@ -100,7 +98,7 @@ function Rows({
 				return (
 					<Fragment key={id}>
 						{subtitle && startsSection && (
-							<Text as="h2" tone="muted" className="pt-2 pb-4 font-medium">
+							<Text as="h2" tone="muted" className="py-2 font-medium">
 								{subtitle}
 							</Text>
 						)}
@@ -112,7 +110,7 @@ function Rows({
 								.join(', ')}
 							aria-pressed={picked}
 							onClick={() => (selection?.active ? selection.toggle(id) : onOpen(id))}
-							className={rated ? withStars : withoutStars}
+							className={rowClass(rated, startsSection)}
 						>
 							{draw && (
 								<Flex as="span" gap="md" full>

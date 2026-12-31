@@ -680,6 +680,33 @@ it('skips row measurements when CSS hides the phone list', () => {
 	expect(measure).not.toHaveBeenCalled()
 })
 
+it('divides phone rows only within a section, even across a batch of rows', () => {
+	onPhone()
+	setup({ view: 'list', sort: { by: 'year', direction: 'desc' } }, [
+		...Array.from({ length: 17 }, (_, index) => ({ ...rainbows, id: String(index) })),
+		blues,
+	])
+
+	const list = within(screen.getByRole('region', { name: 'Records' }))
+	const rows = list.getAllByRole('button')
+
+	expect(document.querySelector('[data-view="bar"]')).toHaveClass('max-sm:pb-3')
+
+	expect(list.getByRole('heading', { name: '2000s' })).toHaveClass('py-2')
+
+	expect(list.getByRole('heading', { name: '1960s' })).toHaveClass('py-2')
+
+	expect(rows[0]).not.toHaveClass('border-t')
+
+	expect(rows[16]).toHaveClass('border-t')
+
+	expect(rows[16]).not.toHaveClass('border-b')
+
+	expect(rows[17]).not.toHaveClass('border-t')
+
+	expect(rows[17]).not.toHaveClass('border-b')
+})
+
 it('saves the phone rows in view across a group boundary at the end of a scroll', () => {
 	onPhone()
 	setup(
