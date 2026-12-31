@@ -24,9 +24,6 @@ export type RegionMapProps = {
 	seed?: OfficeMapSeed | null
 }
 
-/** The tallest that the map draws, in px, so a tall region does not fill the screen. */
-const MAX_HEIGHT = 560
-
 /**
  * The county map of an office on the page of a state. With one race, such as
  * the Senate or an at-large seat of the House, the map is the race, and a click
@@ -35,9 +32,7 @@ const MAX_HEIGHT = 560
  * the vote of the office in each subregion, and a subregion opens nothing,
  * because the subregion can be in more than one district.
  *
- * Without a seed, the map loads the shapes and votes together. The frame takes the ratio of the region, so it has
- * its final size in the first paint, and it is never taller than
- * {@link MAX_HEIGHT}.
+ * Without a seed, the map loads the shapes and votes together.
  */
 export function RegionMap({ election, contest, region, entries, aspect, seed }: RegionMapProps) {
 	const go = useDrawerGo(election)
@@ -51,7 +46,7 @@ export function RegionMap({ election, contest, region, entries, aspect, seed }: 
 	const single = only !== undefined && others.length === 0 ? only : null
 
 	return (
-		<div className="mx-auto w-full" style={{ maxWidth: MAX_HEIGHT * aspect }}>
+		<>
 			{error === null ? null : (
 				<RetryAlert description="The map results did not load." error={error} />
 			)}
@@ -60,6 +55,7 @@ export function RegionMap({ election, contest, region, entries, aspect, seed }: 
 				label={`${region.name} ${contest.label}`}
 				region={region}
 				whole
+				legend={entries.length > 1 ? true : undefined}
 				subregions={read.data}
 				shapes={seed?.shapes}
 				failed={error !== null}
@@ -77,6 +73,6 @@ export function RegionMap({ election, contest, region, entries, aspect, seed }: 
 								)
 				}
 			/>
-		</div>
+		</>
 	)
 }
