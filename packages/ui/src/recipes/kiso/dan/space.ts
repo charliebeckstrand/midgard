@@ -199,9 +199,8 @@ export const space = {
 		 * The top margin of a header with a breadcrumb, in a dialog and in a drawer. It
 		 * takes the difference between the inset (`top`) and the slot gap
 		 * (`gap.scale.lg`) away from the space above the header. The space above the
-		 * trail is then equal to the space under it, and a line under the header shows
-		 * the trail in the middle of its row. Each step is the gap less the inset, and
-		 * `panel-body-room.test.ts` holds it.
+		 * trail is then equal to the space under it. Each step is the gap less the
+		 * inset, and `panel-body-room.test.ts` holds it.
 		 */
 		trail: 'has-data-[slot=breadcrumb]:density-mt-[-1,-1.5,-2,-2.5,-3]',
 		/** The inset under the last slot, on the panel or on the slot. */
