@@ -54,6 +54,21 @@ describe('the races of a contest', () => {
 		expect(senateEntries.every((entry) => entry.district === null)).toBe(true)
 	})
 
+	it('rejects a House result with a suffix after the district', () => {
+		const national = US_READER.readNationalRace(
+			87524,
+			{
+				...house,
+				region_results: { 'ga-06-extra': house.region_results['ga-06'] },
+			},
+			[],
+		)
+
+		expect(() => readEntries('us', houseContest, national)).toThrow(
+			'The race of ga-06-extra names no district.',
+		)
+	})
+
 	it('finds a race by its district or a candidate, with each word of the query', () => {
 		const ga06 = houseEntries.find((entry) => entry.region.key === 'ga' && entry.district === '06')
 

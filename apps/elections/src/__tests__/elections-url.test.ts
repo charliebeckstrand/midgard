@@ -193,6 +193,13 @@ describe('districts', () => {
 		expect(districtOfKey('ga')).toBeNull()
 	})
 
+	it.each(['ga-06-extra', 'ga-06-', 'ak-al-extra', '-06', 'ga-', 'ga-6', 'ga--06'])(
+		'rejects the malformed district key %s',
+		(key) => {
+			expect(districtOfKey(key)).toBeNull()
+		},
+	)
+
 	it('names a district with its ordinal', () => {
 		expect(districtName('01')).toBe('1st District')
 
