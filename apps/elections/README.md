@@ -72,18 +72,32 @@ It reads the state races from civicAPI because a cached result can be out of dat
 Each national race reads up to 14 of the 27 states at a time.
 If a required state race is unavailable, the reader starts no more state reads for that national race.
 It finishes the reads in progress so it can still report malformed results.
-The runoffs start with the national race and have their own reads.
 
-The registry gives the first round date (`date`) and the date of any runoffs (`runoffDate`) for each election.
-The aggregate and its state reads must match the first round date.
-A runoff and its details must match the later date.
+The registry gives the date of the first round.
+The aggregate and its state reads must match this date.
 The reader compares `election_date` as a calendar date or the UTC day of a timestamp with a time zone.
 
-A runoff is a race of its own in civicAPI.
-The registry names the runoff of each region that has one (`runoffs`).
-The country of the runoff must match the country of the national race.
-The state and the full district code must agree with the key in the registry.
-A runoff for the whole state must have no district.
+A runoff is a separate race in civicAPI.
+In the US, the first round marks the candidates who advance with `advanced`.
+In Brazil, civicAPI can mark both finalists as winners of one seat.
+The reader applies any confirmed result before it identifies the finalists.
+
+When an office has finalists, the server searches civicAPI for `Runoff` in that country in the next 90 days.
+The offices share the search cache for that country and first round date.
+The search gives the office in `type` and the details give it in `election_type`.
+The office, state, full district code and names of the finalists must match.
+A statewide race must have no district.
+For a national runoff, the full name excludes the separate results from abroad.
+
+The server needs one match per race with finalists.
+It checks the date, office, place and candidates again in the runoff results.
+The cache keeps the counts of the two rounds separately.
+The race entry keeps the runoff date for detail reads.
+
+If the search fails, the server can reuse the last verified matches in the same process.
+It checks the finalists again and reads the runoff counts through the usual cache.
+Without a match or with more than one match, the result is unavailable.
+The first round cannot take the place of the runoff.
 
 The region keeps the first round and takes its votes, winners, counties and times from the runoff.
 The national totals can already include a call for the region.
@@ -91,7 +105,7 @@ The app removes the seats of the previous winners before it counts the seats of 
 A change of party moves the seat, and a withdrawn call leaves the seat open.
 A change in the number of seats, too many winners or a missing seat in the previous totals fails the read.
 
-A race for the whole country has one runoff (`runoff`), which gives the result of the country and of each region.
+A race for the whole country can have one runoff, which gives the result of the country and of each region.
 Both rounds must have the same set of regions.
 Their order and race ids can differ.
 In a first round of Brazil with no majority, civicAPI marks both candidates of the runoff as winners.
@@ -114,7 +128,8 @@ civicAPI does not have the winner of the governor of Rio de Janeiro.
 The electoral court confirmed that winner after a new count, so the reader of Brazil names the winner by hand, with the source (`CONFIRMED` in `src/countries/br/reader.ts`).
 The name counts only while civicAPI marks more winners than seats.
 
-The cache keeps each parsed race for a minute while the count goes on, and for hours once the race is fully in and called.
+The cache keeps each parsed race for a minute while the count goes on.
+A race that is fully in stays for hours once it has a winner for each seat or a set of finalists.
 A race is fully in at 99.9% reporting, because civicAPI ends a count there and not at 100% (`src/utilities/race-math.ts`).
 The cache of the races never serves a race after its time.
 Do not add a handler that serves an old race while it reads a new one, and do not make the time of a race longer (#3399, closed).

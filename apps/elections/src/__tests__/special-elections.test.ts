@@ -8,6 +8,7 @@ import governors from './fixtures/governors.json'
 import house from './fixtures/house.json'
 import fifth from './fixtures/la-05-runoff.json'
 import sixth from './fixtures/la-06-runoff.json'
+import runoffs from './fixtures/runoff-search.json'
 import senate from './fixtures/senate.json'
 
 const cacheLife = vi.hoisted(() => vi.fn())
@@ -38,6 +39,9 @@ function stubSearch(search: () => Response, results = answers) {
 		const address = new URL(url)
 
 		if (address.pathname === '/api/v2/race/search') {
+			if (address.searchParams.get('query') === 'Runoff')
+				return Response.json({ count: runoffs.length, races: runoffs })
+
 			requests.push(address)
 			return search()
 		}

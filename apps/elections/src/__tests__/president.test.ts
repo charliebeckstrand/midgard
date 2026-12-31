@@ -15,6 +15,7 @@ import { APP_DESCRIPTION } from '../utilities/trail'
 import acreRunoff from './fixtures/br-ac-president-runoff.json'
 import firstRound from './fixtures/br-president.json'
 import runoff from './fixtures/br-president-runoff.json'
+import search from './fixtures/runoff-search.json'
 import usSenate from './fixtures/senate.json'
 import { makeStateEntry } from './fixtures/state-entry'
 
@@ -45,11 +46,29 @@ const names = (candidates: readonly { name: string }[]) => candidates.map(({ nam
 
 beforeEach(() => {
 	vi.stubGlobal('fetch', async (url: string) => {
+		if (url.includes('/race/search')) return Response.json({ count: search.length, races: search })
+
 		const id = url.slice(url.lastIndexOf('/') + 1)
 
 		return id in ANSWERS ? Response.json(ANSWERS[id]) : new Response(null, { status: 503 })
 	})
 })
+
+/** The first count before civicAPI names the two finalists. */
+function stubOpenRace() {
+	const answer = fetch
+	const open = {
+		...firstRound,
+		candidates: firstRound.candidates.map((candidate) => ({
+			...candidate,
+			winner: false,
+			advanced: false,
+		})),
+	}
+	vi.stubGlobal('fetch', async (url: string) =>
+		url.endsWith('/130870') ? Response.json(open) : answer(url),
+	)
+}
 
 afterEach(() => {
 	vi.unstubAllGlobals()
@@ -103,7 +122,10 @@ describe('the reader of the president of Brazil', () => {
 	})
 
 	it('reads the part of a state with no winner, whose count ends', async () => {
-		const read = await race(makeStateEntry(162829, 'br', 'ac', 'president'))
+		const read = await race({
+			...makeStateEntry(162829, 'br', 'ac', 'president'),
+			firstRound: { runoffDate: '2026-10-25' },
+		})
 
 		expect(read.seats).toBe(0)
 
@@ -115,7 +137,7 @@ describe('the reader of the president of Brazil', () => {
 
 describe('the runoff of a race for the whole country', () => {
 	it('gives the race and each state the runoff, and keeps their first round', async () => {
-		const national = await nationalRace(130870, 'br', 'President', {}, 162819)
+		const national = await nationalRace(130870, 'br', 'President')
 
 		expect(national.id).toBe(130870)
 
@@ -137,13 +159,16 @@ describe('the runoff of a race for the whole country', () => {
 	it('keeps the race for a minute while only the whole race is open', async () => {
 		const open = { ...runoff, percent_reporting: 99.5 }
 
-		vi.stubGlobal('fetch', async () => Response.json(open))
+		const answer = fetch
+		vi.stubGlobal('fetch', async (url: string) =>
+			url.endsWith('/162819') ? Response.json(open) : answer(url),
+		)
 
-		const read = await nationalRace(162819, 'br', 'President')
+		const read = await nationalRace(130870, 'br', 'President')
 
 		expect(isCounting(read.regions)).toBe(false)
 
-		expect(cacheLife).toHaveBeenCalledExactlyOnceWith('minutes')
+		expect(cacheLife).toHaveBeenLastCalledWith('minutes')
 	})
 
 	it.each(['first round', 'runoff'])('rejects a repeated state in the %s', (round) => {
@@ -191,7 +216,10 @@ describe('the runoff of a race for the whole country', () => {
 	})
 
 	it('rejects a first round response for the national runoff', async () => {
-		vi.stubGlobal('fetch', async () => Response.json(firstRound))
+		const answer = fetch
+		vi.stubGlobal('fetch', async (url: string) =>
+			url.endsWith('/162819') ? Response.json(firstRound) : answer(url),
+		)
 
 		await expect(contestResult('br', contest)).rejects.toThrow(
 			'Race 162819 must have election_date 2026-10-25.',
@@ -203,9 +231,12 @@ describe('the runoff of a race for the whole country', () => {
 			Response.json({ ...acreRunoff, election_date: firstRound.election_date }),
 		)
 
-		await expect(race(makeStateEntry(162829, 'br', 'ac', 'president'))).rejects.toThrow(
-			'Race 162829 must have election_date 2026-10-25.',
-		)
+		await expect(
+			race({
+				...makeStateEntry(162829, 'br', 'ac', 'president'),
+				firstRound: { runoffDate: '2026-10-25' },
+			}),
+		).rejects.toThrow('Race 162829 must have election_date 2026-10-25.')
 	})
 
 	it('rejects the wrong office in a national runoff', async () => {
@@ -232,13 +263,18 @@ describe('the runoff of a race for the whole country', () => {
 			'Race 162819 names country us instead of br.',
 		)
 
-		expect(cacheLife).not.toHaveBeenCalled()
+		expect(cacheLife.mock.calls).toEqual([['hours'], ['minutes']])
 	})
 
 	it('fails when the runoff does not answer', async () => {
 		vi.spyOn(console, 'warn').mockImplementation(() => {})
 
-		await expect(nationalRace(130870, 'br', 'President', {}, 1)).rejects.toThrow(/race 1\..*130870/)
+		const answer = fetch
+		vi.stubGlobal('fetch', async (url: string) =>
+			url.endsWith('/162819') ? new Response(null, { status: 503 }) : answer(url),
+		)
+
+		await expect(nationalRace(130870, 'br', 'President')).rejects.toThrow(/503 for race 162819/)
 	})
 })
 
@@ -251,6 +287,8 @@ describe('the results of the president of Brazil', () => {
 		const acre = entries.find(({ region }) => region.key === 'ac')
 
 		if (acre === undefined) throw new Error('The race has no part of Acre.')
+
+		await expect(race(acre)).resolves.toMatchObject({ id: 162829 })
 
 		expect(acre.called).toBe(true)
 
@@ -269,7 +307,8 @@ describe('the results of the president of Brazil', () => {
 	})
 
 	it('calls no state before the race is called', async () => {
-		const result = await contestResult('br', { ...contest, runoff: undefined })
+		stubOpenRace()
+		const result = await contestResult('br', contest)
 
 		const { entries } = result
 
@@ -283,7 +322,14 @@ describe('the results of the president of Brazil', () => {
 
 		// The race of the state is fully in, but only the whole race can be called.
 		expect(
-			acre && isRaceCalled(acre, await race(makeStateEntry(162829, 'br', 'ac', 'president'))),
+			acre &&
+				isRaceCalled(
+					acre,
+					await race({
+						...makeStateEntry(162829, 'br', 'ac', 'president'),
+						firstRound: { runoffDate: '2026-10-25' },
+					}),
+				),
 		).toBe(false)
 	})
 
@@ -312,7 +358,8 @@ describe('the results of the president of Brazil', () => {
 	})
 
 	it('tells no leader of a state in a link preview before the race is called', async () => {
-		const result = await contestResult('br', { ...contest, runoff: undefined })
+		stubOpenRace()
+		const result = await contestResult('br', contest)
 
 		const region = findRegion('br', 'ac') ?? null
 

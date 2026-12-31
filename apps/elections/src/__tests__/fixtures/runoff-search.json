@@ -1,0 +1,155 @@
+[
+	{
+		"id": 162819,
+		"country": "BR",
+		"type": "President",
+		"province": null,
+		"district": null,
+		"election_name": "Brazil President Runoff",
+		"election_date": "2026-10-25T05:00:00.000Z",
+		"candidates": [
+			{
+				"name": "Luiz Inácio Lula da Silva"
+			},
+			{
+				"name": "Flavio Nantes Bolsonaro"
+			}
+		]
+	},
+	{
+		"id": 162820,
+		"country": "BR",
+		"type": "Governor",
+		"province": "BR-AC",
+		"district": null,
+		"election_name": "Brazil Governor Runoff - Acre",
+		"election_date": "2026-10-25T05:00:00.000Z",
+		"candidates": [
+			{
+				"name": "Mailza Assis Cameli"
+			},
+			{
+				"name": "Alan Rick Miranda"
+			}
+		]
+	},
+	{
+		"id": 162821,
+		"country": "BR",
+		"type": "Governor",
+		"province": "BR-AM",
+		"district": null,
+		"election_name": "Brazil Governor Runoff - Amazonas",
+		"election_date": "2026-10-25T05:00:00.000Z",
+		"candidates": [
+			{
+				"name": "Omar Jose Abdelaziz"
+			},
+			{
+				"name": "Maria do Carmo Seffair Lins de Albuquerque"
+			}
+		]
+	},
+	{
+		"id": 162822,
+		"country": "BR",
+		"type": "Governor",
+		"province": "BR-DF",
+		"district": null,
+		"election_name": "Brazil Governor Runoff - Distrito Federal",
+		"election_date": "2026-10-25T05:00:00.000Z",
+		"candidates": [
+			{
+				"name": "Celina Leao Hizim Ferreira"
+			},
+			{
+				"name": "Leandro Antônio Grass Peixoto"
+			}
+		]
+	},
+	{
+		"id": 162823,
+		"country": "BR",
+		"type": "Governor",
+		"province": "BR-ES",
+		"district": null,
+		"election_name": "Brazil Governor Runoff - Espírito Santo",
+		"election_date": "2026-10-25T05:00:00.000Z",
+		"candidates": [
+			{
+				"name": "Lorenzo Silva de Pazolini"
+			},
+			{
+				"name": "Ricardo de Rezende Ferraço"
+			}
+		]
+	},
+	{
+		"id": 162824,
+		"country": "BR",
+		"type": "Governor",
+		"province": "BR-RN",
+		"district": null,
+		"election_name": "Brazil Governor Runoff - Rio Grande do Norte",
+		"election_date": "2026-10-25T05:00:00.000Z",
+		"candidates": [
+			{
+				"name": "Carlos Eduardo Xavier"
+			},
+			{
+				"name": "Allyson Leandro Bezerra Silva"
+			}
+		]
+	},
+	{
+		"id": 162826,
+		"country": "BR",
+		"type": "Governor",
+		"province": "BR-TO",
+		"district": null,
+		"election_name": "Brazil Governor Runoff - Tocantins",
+		"election_date": "2026-10-25T05:00:00.000Z",
+		"candidates": [
+			{
+				"name": "Vicente Alves de Oliveira Júnior"
+			},
+			{
+				"name": "Maria Auxiliadora Seabra Rezende"
+			}
+		]
+	},
+	{
+		"id": 192000,
+		"country": "US",
+		"type": "House of Representatives",
+		"province": "LA",
+		"district": "LA-05",
+		"election_name": "Louisiana US House 5 Runoff",
+		"election_date": "2026-12-12T05:00:00.000Z",
+		"candidates": [
+			{
+				"name": "Gabe Firment"
+			},
+			{
+				"name": "Patricia \"Pat\" Moore"
+			}
+		]
+	},
+	{
+		"id": 192001,
+		"country": "US",
+		"type": "House of Representatives",
+		"province": "LA",
+		"district": "LA-06",
+		"election_name": "Louisiana US House 6 Runoff",
+		"election_date": "2026-12-12T05:00:00.000Z",
+		"candidates": [
+			{
+				"name": "Blake Miguez"
+			},
+			{
+				"name": "Chauna Banks"
+			}
+		]
+	}
+]

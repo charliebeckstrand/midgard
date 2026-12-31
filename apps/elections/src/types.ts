@@ -41,6 +41,8 @@ export type RegionResult = {
 
 /** One race, as `race/{id}` gives it. */
 export type Race = {
+	/** The candidates who advance to another round. */
+	finalists?: string[]
 	id: number
 	/** A special election, such as the Ohio Senate race of 2026. */
 	special: boolean
@@ -82,6 +84,8 @@ export type SubregionResults = {
 
 /** The first round of a race that a runoff decides. */
 export type FirstRound = {
+	/** The day of the runoff for detail reads of the second round. */
+	runoffDate?: string
 	/** The original race id when a regional runoff takes its place. */
 	raceId?: number
 	/** The day of the round, where civicAPI gives it, such as `November 3`. */
@@ -92,6 +96,8 @@ export type FirstRound = {
 
 /** One region of a national race: a state, an electorate, or a district such as `ga-06`. */
 export type RegionRace = {
+	/** The candidates who advance to another round. */
+	finalists?: string[]
 	/** The runoff details name a special election. */
 	special?: boolean
 	/** The key of the region, such as `ga` or `ga-06`. */
@@ -135,7 +141,10 @@ export type PartyVote = {
 }
 
 /** A race for the whole country, such as the race for president. */
-export type CountryRace = Pick<RegionRace, 'reporting' | 'candidates' | 'seats' | 'firstRound'>
+export type CountryRace = Pick<
+	RegionRace,
+	'reporting' | 'candidates' | 'seats' | 'firstRound' | 'finalists'
+>
 
 /** A national race, as an aggregate such as `race/87528` gives it. */
 export type NationalRace = {

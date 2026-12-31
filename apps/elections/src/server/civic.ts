@@ -52,6 +52,23 @@ export function fetchSpecialElections(date: string): Promise<CivicRead> {
 	return fetchCivic(`search?${params}`, `special elections on ${date}`)
 }
 
+/** Search all offices together. A runoff can be in the next calendar year. */
+export function fetchRunoffs(
+	country: string,
+	startDate: string,
+	endDate: string,
+): Promise<CivicRead> {
+	const params = new URLSearchParams({
+		startDate,
+		endDate,
+		query: 'Runoff',
+		country: country.toUpperCase(),
+		limit: '50000',
+	})
+
+	return fetchCivic(`search?${params}`, `runoffs in ${country} from ${startDate}`)
+}
+
 async function fetchCivic(path: string, subject: string): Promise<CivicRead> {
 	let response: Response
 

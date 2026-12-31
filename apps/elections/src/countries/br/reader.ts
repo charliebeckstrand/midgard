@@ -187,6 +187,7 @@ function readStateParts(value: unknown): RegionRace[] {
 /** The race for president: one race for the whole country, with the part of each state. */
 function readPresident(id: number, raw: Json): NationalRace {
 	const candidates = readCandidates('br', raw.candidates, 'race.candidates')
+	const winners = winnerNames(id, candidates, 1)
 
 	return {
 		id,
@@ -195,7 +196,9 @@ function readPresident(id: number, raw: Json): NationalRace {
 		parties: [],
 		whole: {
 			reporting: percent(raw.percent_reporting, 'race.percent_reporting'),
-			candidates: markWinners(candidates, winnerNames(id, candidates, 1)),
+			candidates: markWinners(candidates, winners),
+			finalists:
+				winners.size === 0 ? winningCandidates(candidates).map(({ name }) => name) : undefined,
 			seats: 1,
 			firstRound: null,
 		},
@@ -236,6 +239,7 @@ function readNationalRace(id: number, value: unknown, reads: readonly RegionRead
 		regions: reads.map(({ region, race }) => ({
 			key: region.key,
 			raceId: race.id,
+			finalists: race.finalists,
 			reporting: race.reporting,
 			candidates: race.candidates,
 			seats: race.seats,

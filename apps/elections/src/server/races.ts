@@ -4,11 +4,10 @@ import { COUNTRY_SERVERS } from '../countries/server'
 import type { CountryCode } from '../countries/types'
 import { isSpecialElection } from '../countries/us/reader'
 import { findRegion } from '../elections/regions'
-import type { Election } from '../elections/registry'
 import { ELECTIONS } from '../elections/registry'
 import type { NationalRace, Race } from '../types'
 import type { CountedRace } from '../utilities/race-math'
-import { countedRaces, isCounting } from '../utilities/race-math'
+import { isCounting } from '../utilities/race-math'
 import type { RaceEntry } from '../utilities/results'
 import { CivicUnavailable, fetchRace, fetchSpecialElections } from './civic'
 import { raceDetails } from './race-details'
@@ -21,6 +20,7 @@ import {
 	record,
 } from './readers/fields'
 import type { CountryReader, RegionRead } from './readers/types'
+import { checkFinalists, findRunoffs, rememberRunoffs } from './runoff-search'
 import { applyCountryRunoff, applyRunoffs } from './runoffs'
 import { subregionNames } from './subregion-names'
 
@@ -111,58 +111,66 @@ async function unwrap<T>(read: Promise<Read<T>>): Promise<T> {
 	return result.value
 }
 
-type RaceDates = Pick<Election, 'date' | 'runoffDate'>
+/** The first round date of a registered aggregate. */
+function electionDay(aggregate: number): string {
+	const election = ELECTIONS.find(({ contests }) =>
+		contests.some((contest) => contest.aggregate === aggregate),
+	)
 
-/** Keep only the dates of the election in the cache key. */
-function raceDates(aggregate: number): RaceDates {
-	for (const election of ELECTIONS) {
-		for (const contest of election.contests) {
-			if (contest.aggregate !== aggregate && contest.runoff !== aggregate) continue
+	if (!election) throw new Error(`Race ${aggregate} has no election in the registry.`)
 
-			if (!isCalendarDay(election.date))
-				throw new Error(`Race ${aggregate} has an invalid election date.`)
+	if (!isCalendarDay(election.date))
+		throw new Error(`Race ${aggregate} has an invalid election date.`)
 
-			if (contest.runoff === aggregate) return { date: runoffDay(election) }
-
-			return { date: election.date, runoffDate: election.runoffDate }
-		}
-	}
-
-	throw new Error(`Race ${aggregate} has no election in the registry.`)
+	return election.date
 }
 
-function runoffDay(dates: RaceDates): string {
-	if (!dates.runoffDate || !isCalendarDay(dates.runoffDate) || dates.runoffDate <= dates.date) {
-		throw new Error(`The election of ${dates.date} needs a later runoff date.`)
-	}
-
-	return dates.runoffDate
-}
-
-/**
- * A national race, such as every Senate race and the seats of each party.
- *
- * @remarks
- * The cache keeps the parsed race, not the answer, which is large for the
- * House. Each refresh reads the cache, so a hundred readers cost one upstream
- * read a minute, one more for each runoff, and one for each race that the reader
- * of the country needs (`regionRaceIds`).
- *
- * @param id - The id of the national race.
- * @param country - The country of the election in the registry.
- * @param electionType - The office name that civicAPI uses for this contest.
- * @param runoffs - The race of the runoff of each region that has one, by the
- * key of the region. The region takes its result from the runoff.
- * @param runoff - The runoff of a race for the whole country.
- */
+/** A race of one office. Each round has its own cache life and its own date. */
 export async function nationalRace(
 	id: number,
 	country: CountryCode,
 	electionType: string,
-	runoffs: Readonly<Record<string, number>> = {},
-	runoff: number | null = null,
 ): Promise<NationalRace> {
-	return unwrap(cachedNationalRace(id, country, electionType, runoffs, runoff, raceDates(id)))
+	const date = electionDay(id)
+	const first = await unwrap(cachedNationalRace(id, country, electionType, date))
+	const matches = await findRunoffs(first, country, electionType, date)
+
+	if (matches.length === 0) return first
+
+	const [whole] = matches
+
+	if (whole?.key === null) {
+		const second = await unwrap(cachedNationalRace(whole.id, country, electionType, whole.date))
+
+		if (!second.whole) throw new CivicShapeError(`Race ${whole.id} is not a national runoff.`)
+
+		checkFinalists(whole, second.whole.candidates)
+		const result = applyCountryRunoff(first, second)
+		rememberRunoffs(id, matches)
+
+		return result
+	}
+
+	const rounds = await raceDetails(
+		matches,
+		async (match) => {
+			const { key, date } = match
+
+			if (key === null) throw new CivicShapeError(`Runoff ${match.id} needs a region.`)
+
+			const result = await unwrap(cachedRace(match.id, country, key, electionType, date, id))
+
+			checkFinalists(match, result.candidates)
+
+			return [key, { ...result, date }] as const
+		},
+		{},
+	)
+
+	const result = applyRunoffs(first, new Map(rounds))
+	rememberRunoffs(id, matches)
+
+	return result
 }
 
 /** One race of a region or a district, with its subregions. */
@@ -171,18 +179,29 @@ export async function race({
 	region,
 	district,
 	contest,
-}: Pick<RaceEntry, 'raceId' | 'region' | 'district' | 'contest'>): Promise<Race> {
+	firstRound,
+}: Pick<RaceEntry, 'raceId' | 'region' | 'district' | 'contest'> & {
+	firstRound?: { runoffDate?: string } | null
+}): Promise<Race> {
 	if (contest.electionType === undefined) throw new Error(`Race ${raceId} has no civicAPI office.`)
 
 	const key = district === null ? region.key : `${region.key}-${district}`
+	const first = electionDay(contest.aggregate)
+	const date = firstRound ? firstRound.runoffDate : first
 
-	const dates = raceDates(contest.aggregate)
-	const date =
-		contest.runoff !== undefined || contest.runoffs?.[key] !== undefined
-			? runoffDay(dates)
-			: dates.date
+	if (!date || !isCalendarDay(date) || (firstRound && date <= first))
+		throw new Error(`The election of ${first} needs a later runoff date.`)
 
-	return unwrap(cachedRace(raceId, region.country, key, contest.electionType, date))
+	return unwrap(
+		cachedRace(
+			raceId,
+			region.country,
+			key,
+			contest.electionType,
+			date,
+			firstRound ? contest.aggregate : undefined,
+		),
+	)
 }
 
 /** The code of the country of the answer of a race, such as `us`. A country that the app does not have throws. */
@@ -241,7 +260,7 @@ async function readRegionRace(
 		electionType: string
 		date: string
 		key: string | null
-		runoffOf?: number
+		aggregateId?: number
 	},
 ): Promise<Read<RegionRead>> {
 	const read = await fetchRace(id)
@@ -260,8 +279,8 @@ async function readRegionRace(
 	const key = code.startsWith(prefix) ? code.slice(prefix.length) : code
 
 	if (country !== expected.country) {
-		if (expected.runoffOf !== undefined) {
-			throw new Error(`Runoff ${id} does not match the country of race ${expected.runoffOf}.`)
+		if (expected.aggregateId !== undefined) {
+			throw new Error(`Runoff ${id} does not match the country of race ${expected.aggregateId}.`)
 		}
 
 		throw new Error(`Race ${id} does not match country ${expected.country}.`)
@@ -271,7 +290,7 @@ async function readRegionRace(
 	const place = expected.key ?? key
 
 	if (!isExpectedRegion(place, key, district)) {
-		const kind = expected.runoffOf === undefined ? 'Race' : 'Runoff'
+		const kind = expected.aggregateId === undefined ? 'Race' : 'Runoff'
 
 		throw new Error(`${kind} ${id} does not match region ${place}.`)
 	}
@@ -336,49 +355,19 @@ async function cachedNationalRace(
 	id: number,
 	country: CountryCode,
 	electionType: string,
-	runoffs: Readonly<Record<string, number>>,
-	runoff: number | null,
-	dates: RaceDates,
+	date: string,
 ): Promise<Read<NationalRace>> {
 	'use cache'
 
-	// Each race comes from civicAPI, not from the cache of the race, whose
-	// entry can be old already. This entry would then serve it after its time.
-	const nationalRunoff =
-		runoff === null ? null : readNational(runoff, country, electionType, runoffDay(dates))
-
-	const [read, second, ...rounds] = await Promise.all([
-		readNational(id, country, electionType, dates.date),
-		nationalRunoff,
-		...Object.entries(runoffs).map(async ([key, raceId]) => ({
-			key,
-			read: await readRegionRace(raceId, {
-				country,
-				electionType,
-				date: runoffDay(dates),
-				key,
-				runoffOf: id,
-			}),
-		})),
-	])
+	const read = await readNational(id, country, electionType, date)
 
 	if (!read.ok) return failed(read.message)
 
-	if (second?.ok === false) return failed(`${second.message} Race ${id} needs it for its runoff.`)
+	const race = applyRunoffs(read.value, new Map())
 
-	const held = new Map<string, Race>()
-
-	for (const round of rounds) {
-		if (!round.read.ok) return failed(`${round.read.message} Race ${id} needs it for a runoff.`)
-
-		held.set(round.key, round.read.value.race)
-	}
-
-	const national = second === null ? read.value : applyCountryRunoff(read.value, second.value)
-
-	const race = applyRunoffs(national, held)
-
-	countLife(countedRaces([{ national: race, entries: race.regions }]))
+	// A complete first round with finalists can rest while the runoff count changes.
+	const counts = race.whole ? [race.whole, ...race.regions] : race.regions
+	countLife(counts.map((count) => (count.finalists?.length ? { ...count, called: true } : count)))
 
 	return { ok: true, value: race }
 }
@@ -389,12 +378,16 @@ async function cachedRace(
 	key: string,
 	electionType: string,
 	date: string,
+	aggregateId?: number,
 ): Promise<Read<Race>> {
 	'use cache'
 
-	const read = await readRegionRace(id, { country, electionType, date, key })
+	const read = await readRegionRace(id, { country, electionType, date, key, aggregateId })
 
-	if (!read.ok) return failed(read.message)
+	if (!read.ok)
+		return failed(
+			aggregateId ? `${read.message} Race ${aggregateId} needs it for a runoff.` : read.message,
+		)
 
 	const { race } = read.value
 

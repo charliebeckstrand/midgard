@@ -1,7 +1,7 @@
 import type { CountryCode } from '../../countries/types'
 import { findRegionById } from '../../elections/regions'
 import type { Candidate } from '../../types'
-import { isCounting } from '../../utilities/race-math'
+import { isCounting, winningCandidates } from '../../utilities/race-math'
 import type { Json, RowPlace } from './fields'
 import { percent, raceTime, raceUpdate, readCandidates, readSubregions, record } from './fields'
 import type { CountryReader } from './types'
@@ -73,6 +73,10 @@ export function createRaceReader(rules: RaceRules): CountryReader['readRace'] {
 		return {
 			id,
 			special: rules.special(raw),
+			finalists:
+				seats === 1 && winners?.size === 0
+					? winningCandidates(listed).map(({ name }) => name)
+					: undefined,
 			reporting,
 			updated: raceUpdate(raw.last_updated),
 			pollsClose: raceTime(raw.polls_close, region.zone),

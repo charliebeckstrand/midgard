@@ -3,6 +3,7 @@ import type { Json, RowPlace } from '../../server/readers/fields'
 import {
 	CivicShapeError,
 	count,
+	flag,
 	foldName,
 	list,
 	raceDay,
@@ -129,7 +130,17 @@ function readNationalRace(id: number, value: unknown): NationalRace {
 			([key, region]) => {
 				const path = `race.region_results.${key}`
 
-				return readRegionRace('us', key, record(region, path), path, SEATS)
+				const row = record(region, path)
+				const race = readRegionRace('us', key, row, path, SEATS)
+				const finalists = list(row.candidates, `${path}.candidates`).flatMap((item, index) => {
+					const at = `${path}.candidates[${index}]`
+					const candidate = record(item, at)
+					return flag(candidate.advanced, `${at}.advanced`)
+						? [text(candidate.name, `${at}.name`)]
+						: []
+				})
+
+				return finalists.length > SEATS ? { ...race, finalists } : race
 			},
 		),
 	}

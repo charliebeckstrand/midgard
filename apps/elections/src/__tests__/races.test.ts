@@ -12,11 +12,12 @@ import governors from './fixtures/governors.json'
 import house from './fixtures/house.json'
 import runoff from './fixtures/la-05-runoff.json'
 import sixth from './fixtures/la-06-runoff.json'
+import search from './fixtures/runoff-search.json'
 import senate from './fixtures/senate.json'
 import { makeStateEntry } from './fixtures/state-entry'
 
 // Next keeps the shortest life of all the `cacheLife` calls in one cache scope.
-// So each case expects exactly one call.
+// Check each cache separately for races with a runoff.
 const cacheLife = vi.hoisted(() => vi.fn())
 
 vi.mock('next/cache', () => ({ cacheLife }))
@@ -46,6 +47,44 @@ afterEach(() => {
 
 	cacheLife.mockReset()
 })
+
+/** One district so the cache assertions cover one read of each round and one search. */
+function stubDistrict(answer: () => Response) {
+	const first = { ...house, region_results: { 'la-05': house.region_results['la-05'] } }
+	stubCivic(async (url) => {
+		if (String(url).includes('/race/search'))
+			return Response.json({ count: search.length, races: search })
+
+		return String(url).endsWith('/192000') ? answer() : Response.json(first)
+	})
+}
+
+function stubState(
+	key: string,
+	aggregate: typeof senate | typeof governors,
+	row: typeof senate.region_results.la | typeof governors.region_results.ma,
+	answer: unknown,
+) {
+	const candidates = row.candidates
+		.slice(0, 2)
+		.map((candidate) => ({ ...candidate, advanced: true }))
+	const first = { ...aggregate, region_results: { [key]: { ...row, candidates } } }
+	const match = {
+		id: 192000,
+		type: aggregate.election_type,
+		country: 'US',
+		province: key,
+		district: null,
+		election_name: 'State Runoff',
+		election_date: runoff.election_date,
+		candidates,
+	}
+	stubCivic(async (url) => {
+		if (String(url).includes('/race/search')) return Response.json({ count: 1, races: [match] })
+
+		return Response.json(String(url).endsWith('/192000') ? answer : first)
+	})
+}
 
 describe('nationalRace', () => {
 	it('requests no result for an aggregate outside the registry', async () => {
@@ -81,23 +120,16 @@ describe('nationalRace', () => {
 	)
 
 	it.each([undefined, '2026-11-03', '2026-11-02', '2026-12', '2026-12-32', '2027-02-29'])(
-		'rejects a runoff date of %s in the registry',
+		'rejects an invalid date of %s for a runoff detail',
 		async (date) => {
-			const election = findElection('2026', 'us', 'midterms')
-
-			if (!election) throw new Error('Missing midterms.')
-
-			const saved = election.runoffDate
 			const fetch = stubCivic(async () => Response.json(runoff))
 
-			onTestFinished(() => {
-				election.runoffDate = saved
-			})
-
-			election.runoffDate = date
-
 			await expect(
-				race({ ...makeStateEntry(192000, 'us', 'la', 'house'), district: '05' }),
+				race({
+					...makeStateEntry(192000, 'us', 'la', 'house'),
+					district: '05',
+					firstRound: { runoffDate: date },
+				}),
 			).rejects.toThrow('needs a later runoff date')
 
 			expect(fetch).not.toHaveBeenCalled()
@@ -175,21 +207,21 @@ describe('nationalRace', () => {
 	it('rejects the first round date for a district runoff', async () => {
 		const answer = { ...runoff, election_date: house.election_date }
 
-		stubCivic(async (url) => Response.json(String(url).endsWith('/192000') ? answer : house))
+		stubDistrict(() => Response.json(answer))
 
-		await expect(
-			nationalRace(87524, 'us', 'House of Representatives', { 'la-05': 192000 }),
-		).rejects.toThrow('Race 192000 must have election_date 2026-12-12.')
+		await expect(nationalRace(87524, 'us', 'House of Representatives')).rejects.toThrow(
+			'Race 192000 must have election_date 2026-12-12.',
+		)
 	})
 
 	it('takes the result of a region from its runoff', async () => {
-		stubCivic(async (url) => Response.json(String(url).endsWith('/race/192000') ? runoff : house))
+		stubDistrict(() => Response.json(runoff))
 
-		const read = await nationalRace(87524, 'us', 'House of Representatives', { 'la-05': 192000 })
+		const read = await nationalRace(87524, 'us', 'House of Representatives')
 
 		expect(read.regions.find((region) => region.key === 'la-05')?.raceId).toBe(192000)
 
-		expect(cacheLife).toHaveBeenCalledOnce()
+		expect(cacheLife.mock.calls).toEqual([['hours'], ['minutes'], ['hours']])
 	})
 
 	it.each([
@@ -200,31 +232,31 @@ describe('nationalRace', () => {
 		['a different state for the same district', { ...runoff, province: 'GA' }],
 		['a district with an extra segment', { ...runoff, district: 'LA-05-extra' }],
 	])('rejects a House runoff with %s', async (_, answer) => {
-		stubCivic(async (url) => Response.json(String(url).endsWith('/192000') ? answer : house))
+		stubDistrict(() => Response.json(answer))
 
-		await expect(
-			nationalRace(87524, 'us', 'House of Representatives', { 'la-05': 192000 }),
-		).rejects.toThrow('Runoff 192000 does not match region la-05.')
+		await expect(nationalRace(87524, 'us', 'House of Representatives')).rejects.toThrow(
+			'Runoff 192000 does not match region la-05.',
+		)
 
-		expect(cacheLife).not.toHaveBeenCalled()
+		expect(cacheLife.mock.calls).toEqual([['hours'], ['minutes']])
 	})
 
 	it('rejects the wrong office for the right runoff district', async () => {
 		const answer = { ...runoff, election_type: 'US Senate' }
 
-		stubCivic(async (url) => Response.json(String(url).endsWith('/192000') ? answer : house))
+		stubDistrict(() => Response.json(answer))
 
-		await expect(
-			nationalRace(87524, 'us', 'House of Representatives', { 'la-05': 192000 }),
-		).rejects.toThrow('Race 192000 must have election_type House of Representatives.')
+		await expect(nationalRace(87524, 'us', 'House of Representatives')).rejects.toThrow(
+			'Race 192000 must have election_type House of Representatives.',
+		)
 
-		expect(cacheLife).not.toHaveBeenCalled()
+		expect(cacheLife.mock.calls).toEqual([['hours'], ['minutes']])
 	})
 
 	it('rejects a state runoff that names a district', async () => {
-		stubCivic(async (url) => Response.json(String(url).endsWith('/192000') ? runoff : senate))
+		stubState('la', senate, senate.region_results.la, runoff)
 
-		await expect(nationalRace(87528, 'us', 'US Senate', { la: 192000 })).rejects.toThrow(
+		await expect(nationalRace(87528, 'us', 'US Senate')).rejects.toThrow(
 			'Runoff 192000 does not match region la.',
 		)
 	})
@@ -232,28 +264,22 @@ describe('nationalRace', () => {
 	it('distinguishes Maranhão from Massachusetts when both use ma', async () => {
 		const brazil = { ...acre, province: 'BR-MA', region_results: {} }
 
-		stubCivic(async (url) => Response.json(String(url).endsWith('/162820') ? brazil : governors))
+		stubState('ma', governors, governors.region_results.ma, brazil)
 
-		await expect(nationalRace(87535, 'us', 'Governor', { ma: 162820 })).rejects.toThrow(
-			'Runoff 162820 does not match the country of race 87535.',
+		await expect(nationalRace(87535, 'us', 'Governor')).rejects.toThrow(
+			'Runoff 192000 does not match the country of race 87535.',
 		)
 	})
 
 	// Without the runoff, the national race would show the first round as the result.
 	it('throws when a runoff has no answer, and the cache keeps it for seconds', async () => {
-		stubCivic(async (url) =>
-			String(url).endsWith('/race/192000')
-				? new Response('', { status: 503 })
-				: Response.json(house),
-		)
+		stubDistrict(() => new Response('', { status: 503 }))
 
 		const message = 'civicAPI answered 503 for race 192000. Race 87524 needs it for a runoff.'
 
-		await expect(
-			nationalRace(87524, 'us', 'House of Representatives', { 'la-05': 192000 }),
-		).rejects.toThrow(message)
+		await expect(nationalRace(87524, 'us', 'House of Representatives')).rejects.toThrow(message)
 
-		expect(cacheLife).toHaveBeenCalledExactlyOnceWith('seconds')
+		expect(cacheLife.mock.calls).toEqual([['hours'], ['minutes'], ['seconds']])
 
 		expect(warn).toHaveBeenCalledExactlyOnceWith(message)
 	})
@@ -360,7 +386,11 @@ describe('the race detail route', () => {
 			[id]: answer,
 		}
 
-		stubCivic(async (url) => Response.json(answers[String(url).split('/').at(-1) ?? '']))
+		stubCivic(async (url) =>
+			String(url).includes('/race/search')
+				? Response.json({ count: search.length, races: search })
+				: Response.json(answers[String(url).split('/').at(-1) ?? '']),
+		)
 
 		const params = { year: '2026', country: 'us', election: 'midterms', id: String(id) }
 

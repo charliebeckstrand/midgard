@@ -22,13 +22,7 @@ export type ContestResult = {
 /** The national race of a contest: the declared result that the repository holds, or a read of civicAPI. */
 function readContest(country: CountryCode, contest: Contest): Promise<NationalRace> {
 	if (contest.declared === undefined)
-		return nationalRace(
-			contest.aggregate,
-			country,
-			contest.electionType,
-			contest.runoffs,
-			contest.runoff,
-		)
+		return nationalRace(contest.aggregate, country, contest.electionType)
 
 	const declared = COUNTRY_SERVERS[country].declared[contest.declared]
 
